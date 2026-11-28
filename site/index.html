@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Porthole: open-source games for the Waveshare ESP32-S3 round touchscreen</title>
-  <meta name="description" content="Porthole is a home project: firmware with a collection of games for the Waveshare ESP32-S3 round touchscreen, how to put it on a board, and a 3D-printed case.">
+  <title>Porthole · An open-source ESP32-S3 handheld</title>
+  <meta name="description" content="Build a Porthole ESP32-S3 handheld, flash its open-source game firmware over USB, or play the same games in your browser.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://porthole.dreamiurg.net/"> <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- a canonical URL loads nothing -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Porthole">
   <meta property="og:url" content="https://porthole.dreamiurg.net/">
-  <meta property="og:title" content="Porthole: games for a round touchscreen">
-  <meta property="og:description" content="Open-source games for the Waveshare ESP32-S3 round touchscreen, installed from Chrome, with a 3D-printed case.">
+  <meta property="og:title" content="Porthole · An ESP32-S3 handheld for games">
+  <meta property="og:description" content="A family-built gaming handheld with open-source firmware, a round touchscreen and a printable twist-lock case.">
   <meta property="og:image" content="https://porthole.dreamiurg.net/images/og.png?v=p014">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareSourceCode",
     "name": "Porthole",
-    "description": "Open-source firmware with a collection of games for the Waveshare ESP32-S3 2.1-inch round touchscreen, a browser installer and a 3D-printed case.",
+    "description": "Open-source game firmware for the Waveshare ESP32-S3-Touch-LCD-2.1 board, with a browser emulator, USB installer and printable handheld case.",
     "url": "https://porthole.dreamiurg.net/",
     "codeRepository": "https://github.com/dreamiurg/porthole",
     "license": "https://opensource.org/licenses/MIT",
@@ -244,6 +244,7 @@
   <div class="wrap">
     <a class="brand" href="./">porthole</a>
     <nav aria-label="Site">
+      <a href="hardware/">Hardware</a>
       <a href="https://github.com/dreamiurg/porthole"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
       <a class="wide-only" href="https://dreamiurg.net/">Blog</a>
       <a class="wide-only" href="https://dreamiurg.net/projects/">More projects</a>
@@ -253,10 +254,10 @@
 
 <div class="wrap hero">
   <div class="text">
-    <h1>Porthole: games my kids and I made for a round touchscreen</h1>
-    <p>Porthole is a home project: firmware for one small board, the Waveshare ESP32-S3-Touch-LCD-2.1. It is a round 2.1-inch touchscreen with a little computer behind it, about $35. With Porthole on it, the board shows a menu of ten games we made together: a pixel puppy, tilt games, a racer, a live plane radar and a few more.</p>
-    <p>I am sharing it as it is. The <a href="https://github.com/dreamiurg/porthole">GitHub repo</a> has the source code and the 3D models for the <a href="#case">puck case</a> and the <a href="#wheel">steering wheel</a>. If you have the same board, this page shows how to <a href="#install">put the games on it</a>.</p>
-    <p>You can play it right here, no board needed: the screen on this page is the same firmware, built for the web. Pick Stable or Beta under it.</p>
+    <h1>Porthole, our ESP32-S3 handheld</h1>
+    <p>My kids and I built Porthole around the Waveshare ESP32-S3-Touch-LCD-2.1. The board has a round 2.1-inch touchscreen and a motion sensor. Tap to pick a game, tilt to steer in Rally or see which planes are flying overhead.</p>
+    <p>The <a href="https://github.com/dreamiurg/porthole">firmware is open source</a>. You can <a href="#install">flash it to the board over USB</a>, <a href="hardware/">print and assemble the handheld</a>, and add a <a href="#wheel">steering wheel</a>.</p>
+    <p>The browser emulator runs the same firmware. Choose Stable or Beta, then tap Play here to try it.</p>
   </div>
   <div class="shot">
     <div class="player" id="play" tabindex="-1">
@@ -288,13 +289,14 @@
     <summary>On this page</summary>
     <nav aria-label="On this page">
     <ol>
-      <li><a href="#what">What it is</a></li>
+      <li><a href="#what">The handheld</a></li>
       <li><a href="#games">Games</a></li>
-      <li><a href="#install">Put it on a board</a></li>
+      <li><a href="#install">Install the firmware</a></li>
       <li><a href="#updates">Updates and settings</a></li>
       <li><a href="#board">The board</a></li>
       <li><a href="#wheel">Accessories</a></li>
-      <li><a href="#build">Make your own</a></li>
+      <li><a href="hardware/">Hardware guide</a></li>
+      <li><a href="#build">Make a game</a></li>
       <li><a href="#story">How this started</a></li>
     </ol>
     </nav>
@@ -302,8 +304,8 @@
 
   <main>
     <section id="what">
-      <h2>What it is</h2>
-      <p>Porthole is a round handheld we made for our kids. A 3D-printed case holds the touchscreen and a small rechargeable battery.</p>
+      <h2>The handheld</h2>
+      <p>A 3D-printed case holds the board and a rechargeable battery. The touchscreen sits behind the bezel, and a slider on the side operates the board’s power switch.</p>
       <div id="case">
         <div class="stage" id="stage">
           <img class="poster" src="images/puck.webp" alt="A round midnight-blue handheld with an orange ring around the game menu" loading="lazy">
@@ -311,7 +313,7 @@
         </div>
       </div>
       <p>Turn it on, pick your profile, and choose a game. Up to four people can play on the same handheld, each with their own saved progress. Once connected to Wi-Fi, Porthole updates itself when I publish a new version.</p>
-      <p><a href="https://github.com/dreamiurg/porthole/tree/main/hardware/case/stl/twist-lock/r4-p004">Print the case</a></p>
+      <p><a href="hardware/">Build the handheld</a> · Parts, print files and assembly instructions</p>
     </section>
 
     <section id="games">
@@ -352,8 +354,8 @@
     </section>
 
     <section id="install">
-      <h2>Put it on a board</h2>
-      <p>You need the board, a USB-C cable and Chrome or Edge on a computer. Plug the board in, press Install and pick the board in the list. It takes about a minute, and the board restarts with the games.</p>
+      <h2>Install the firmware</h2>
+      <p>Connect the board to a computer with a USB-C data cable. In Chrome or Edge, press Install and select its serial port. It takes about a minute, and the board restarts with the games.</p>
       <div class="parts channel" role="group" aria-label="Version to install">
         <button type="button" data-flash="stable" aria-pressed="true">Stable __STABLE__</button>
         <button type="button" data-flash="beta" aria-pressed="false">Beta __BETA__</button>
@@ -420,7 +422,7 @@
     </section>
 
     <section id="build">
-      <h2>Make your own</h2>
+      <h2>Make a game</h2>
       <p>The repo is set up so anyone can add the next game: a simulator that runs on a computer, an emulator in the browser, automatic tests and releases. Point Claude Code or Codex at it and describe the game you want.</p>
       <p><a href="https://github.com/dreamiurg/porthole"><strong>dreamiurg/porthole</strong></a> on GitHub, MIT license.</p>
     </section>
@@ -428,7 +430,7 @@
     <section id="story">
       <h2>How this started</h2>
       <p>It started with a small project on MakerWorld, <a href="https://makerworld.com/en/models/2872376-esp32-plane-radar-live-ads-b-on-a-round-display">ESP32 Plane Radar</a> by MatixYo. A tiny ESP32 board and a 1.28-inch round screen pull live flight data from the internet and draw the planes overhead on a little radar. I built one with my kids, and then I showed them how to change it with Claude Code. They asked for changes and watched them show up on the little screen. I loved that.</p>
-      <p>So we went one step further and bought a bigger round screen, this Waveshare board. In one sitting with Claude and Codex we had a couple of games running on it. Since then it has grown to ten games, a case and updates over Wi-Fi.</p>
+      <p>So we went one step further and bought the Waveshare board with the larger round display. In one sitting with Claude and Codex we had a couple of games running on it. Since then it has grown to ten games, a case and updates over Wi-Fi.</p>
     </section>
   </main>
 </div>
@@ -467,22 +469,22 @@
   zoom.addEventListener("click", () => zoom.close());
 </script>
 <script type="module">
-  // The handheld and mounted wheel share the same P014 bezel and P019 lid.
+  // The handheld and mounted wheel use the R9 case.
   let puckShell;
   async function loadPuck(THREE, screenImage) {
     if (!puckShell) puckShell = (async () => {
       const { STLLoader } = await import("three/addons/loaders/STLLoader.js");
       const loader = new STLLoader();
-      const midnight = new THREE.MeshStandardMaterial({ color: 0x09182c, roughness: 0.55 });
+      const blue = new THREE.MeshStandardMaterial({ color: 0x164678, roughness: 0.55 });
       const orange = new THREE.MeshStandardMaterial({ color: 0xff7900, roughness: 0.5 });
       const shell = new THREE.Group();
       // The bezel is printed lip-down. These positions put the print files back in the board frame (mm).
       await Promise.all([
-        ["components/P014-bezel-body.stl", midnight, 0, 0, 4.6, Math.PI],
+        ["components/P014-bezel-body.stl", blue, 0, 0, 4.6, Math.PI],
         ["components/P014-bezel-pinstripe.stl", orange, 0, 0, 4.6, Math.PI],
-        ["puck_plate.stl", midnight, 0, 0, 0, 0],
-        ["P019-lid.stl", midnight, 0, 0, -21, 0],
-        ["puck_slider.stl", orange, 35.5, -7.3, -5.6, 0],
+        ["P025-plate.stl", blue, 0, 0, 0, 0],
+        ["P024-lid.stl", orange, 0, 0, -21, 0],
+        ["puck_slider.stl", blue, 35.5, -7.3, -5.6, 0],
       ].map(async ([path, material, x, y, z, rotation]) => {
         const mesh = new THREE.Mesh(await loader.loadAsync(`case/${path}`), material);
         mesh.position.set(x, y, z); mesh.rotation.x = rotation; shell.add(mesh);
