@@ -168,6 +168,8 @@ static void markValid() {
   Serial.println("[porthole] new firmware started; marked valid");
 }
 
+static battery::Calibration g_batCal;   // the board's battery scale, loaded in setup (readBattery, below)
+
 void setup() {
   Serial.begin(115200);
   delay(50);
@@ -185,6 +187,7 @@ void setup() {
     for (int i = 0; i < C_COUNT; i++) g_pal[t][i] = rgb888_to_565(rgb[i]);
   }
   g_bootUtcEpoch = buildEpoch(); g_bootMillis = millis();
+  board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal);   // missing: the default, 10000 (learning)
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
@@ -216,16 +219,10 @@ static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
 // The board's scale (battery::Calibration, NVS "sys"/"batcal"): learned from the charger's 4.20 V plateau, or set from a
 // meter over serial (B<mV>). Readings are scaled before the gauge sees them; raw ones still reach PostHog.
-static battery::Calibration g_batCal;
 static battery::FullLearner g_batLearner;
 static uint16_t g_batRaw = 0;
 static void saveBatCal() { board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
-static void loadBatCal() {
-  static bool loaded = false;
-  if (!loaded) { loaded = true; board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
-}
 static void learnBattery(uint32_t utc) {
-  loadBatCal();
   const uint16_t k = g_batLearner.sample(utc, g_batRaw);
   if (!k || g_batCal.manual || abs((int)k - (int)g_batCal.scale) <= 30) return;   // 0.3 %: not worth a flash write
   g_batCal.scale = k; saveBatCal();
@@ -263,7 +260,8 @@ static void printBattery(const char* line, const battery::Reading& r) {
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
 static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
 static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
-// Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity.
+// Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity. After a wake
+// g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
 static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
@@ -288,7 +286,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
 }
 
 // The picker's battery tap: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
-static void sleepButton(uint32_t ms) {
+static void sleepOnTap(uint32_t ms) {
   if (!g_shell.takeSleep()) return;
   g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
   g_sleepAsked = true; g_wakeGate.quiet(ms);
@@ -447,7 +445,6 @@ static void resetCommand() {
 // B<mV>: the battery's voltage from a meter, now; the board keeps the scale that makes its reading match. B0: back to
 // learning from the charger.
 static void meterCommand(long mv) {
-  loadBatCal();
   const uint16_t raw = board::batteryMv();
   const uint32_t k = mv > 0 && raw ? (uint32_t)mv * 10000 / raw : 10000;
   if (k < battery::SCALE_MIN || k > battery::SCALE_MAX) { Serial.printf("[battery] %ld mV vs %u read: off by over 3%%, not kept\n", mv, raw); return; }
@@ -528,7 +525,7 @@ void loop() {
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
   g_shell.update(nowSec(), ms, progress ? Input{} : shellInput);
-  sleepButton(ms);
+  sleepOnTap(ms);
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).

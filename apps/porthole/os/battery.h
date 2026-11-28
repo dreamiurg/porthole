@@ -26,6 +26,11 @@ inline uint8_t percent(uint16_t mv) {
   return (uint8_t)((i - 1) * 5 + 5 * (mv - MV[i - 1]) / (MV[i] - MV[i - 1]));
 }
 
+// After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
+// of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.
+// For SETTLE_S after the first sample or a gap, Gauge and FullLearner only take the reading.
+constexpr uint32_t SETTLE_S = 180;
+
 // Fed a smoothed reading every few seconds with UTC seconds (millis() drifts through light sleep; the RTC does not).
 // shortcut: thresholds guessed from the datasheets and one plug-in seen on the board; tune them from PostHog's battery events.
 class Gauge {
@@ -41,10 +46,6 @@ class Gauge {
   // A gap this long (a sleep, or the clock set) starts the points over: time left is for a board in use, and a fit
   // across hours of sleep reads hundreds of hours. A clock set back would mix two clocks.
   static constexpr uint32_t RESET_S = 600;
-  // After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
-  // of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.
-  // Until SETTLE_S has passed, a sample only updates the reading.
-  static constexpr uint32_t SETTLE_S = 180;
   void sample(uint32_t utc, uint16_t mv) {
     if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) { n_ = head_ = 0; since_ = 0; start_ = utc; }
     if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; return; }
@@ -130,7 +131,7 @@ class FullLearner {
   static constexpr int RISE_MV = 15, FLAT_MV = 6;            // the rise before the flat; the flat's spread
   static constexpr int FLAT_MIN = 15, RISE_MIN = 30;         // the flat, and how far before it the rise is measured
   static constexpr int N = FLAT_MIN + RISE_MIN + 1;
-  static constexpr uint32_t GAP_S = 120, SETTLE_S = 180;
+  static constexpr uint32_t GAP_S = 120;
   // Returns a learned scale, or 0.
   uint16_t sample(uint32_t utc, uint16_t raw) {
     if (!start_ || utc < last_ || utc - last_ > GAP_S) { n_ = 0; start_ = utc; }

@@ -1,6 +1,7 @@
 // Converts raw touch samples into edges/taps/long-presses. Shared by firmware and host sim.
 #pragma once
 #include <stdint.h>
+#include "ticks.h"
 
 // Audit registry: every hit test the game performs is recorded so a checker can measure tap
 // targets (size, spacing, overlap, distance from the round edge) without knowing the screens.
@@ -77,7 +78,8 @@ class WakeGate {
     return down && !swallow_;
   }
   void quiet(uint32_t ms) { until_ = ms + QUIET_MS; }
-  bool quieting(uint32_t ms) const { return (int32_t)(ms - until_) < 0; }
+  bool quieting(uint32_t ms) const { return os::before(ms, until_); }
+  bool wakes(bool down, uint32_t ms) const { return down && !quieting(ms); }   // lights a dark glass (not just after a sleep tap)
  private:
   bool swallow_ = false;
   uint32_t until_ = 0;

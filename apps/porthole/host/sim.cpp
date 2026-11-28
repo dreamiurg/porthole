@@ -528,7 +528,7 @@ static double since(std::chrono::steady_clock::time_point t) {
 }
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
   const bool dark = g_dark;
-  if (down && g_dark && !g_wakeGate.quieting(g_ms)) g_dark = false;   // just after the battery tap, a tap does not wake it
+  if (g_dark && g_wakeGate.wakes(down, g_ms)) g_dark = false;
   Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
