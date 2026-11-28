@@ -84,12 +84,37 @@ static void clockMoves() {
   CHECK(s.now().minutesLeft == -1);
 }
 
+// The learner, on a charge that reads 2.4 % low (the board of 2026-11-28 read ~4.1 V full): a rise, then the charger's
+// constant voltage, flat. A full cell resting, a boot's sag, and a plateau out of range teach nothing.
+static void learn() {
+  using battery::FullLearner;
+  const uint16_t low = 4100;   // what a 4200 mV plateau reads here
+  FullLearner l; uint16_t got = 0; uint32_t t = 1000000;
+  for (int s = 0; s < 3600 && !got; s += 10, t += 10) got = l.sample(t, s < 1800 ? (uint16_t)(low - 60 + s / 30) : low);
+  CHECK(got > 10230 && got < 10250 && battery::calibrated(low, got) >= 4195 && battery::calibrated(low, got) <= 4205);
+  FullLearner rest; got = 0;   // flat from the start: no rise
+  for (int s = 0; s < 7200; s += 10) got |= rest.sample(1000000 + s, 4150);
+  CHECK(!got);
+  FullLearner boot; got = 0;   // the boot sag climbs back within the settle, then a cell resting
+  for (int s = 0; s < 7200; s += 10) got |= boot.sample(1000000 + s, s < 120 ? 4012 : 4079);
+  CHECK(!got);
+  FullLearner far; got = 0;   // a plateau 10 % low is a broken reading, not an offset
+  for (int s = 0; s < 7200; s += 10) got |= far.sample(1000000 + s, (uint16_t)(s < 3600 ? 3700 + s / 60 : 3760));
+  CHECK(!got);
+  FullLearner slept; got = 0;   // the rise and the flat split by a sleep: nothing
+  for (int s = 0; s < 1800; s += 10) got |= slept.sample(1000000 + s, (uint16_t)(4040 + s / 30));
+  for (int s = 0; s < 1800; s += 10) got |= slept.sample(1010000 + s, 4100);
+  CHECK(!got);
+  CHECK(battery::calibrated(4000, 10000) == 4000 && battery::calibrated(4000, 10250) == 4100);
+}
+
 int main() {
   curve();
   plugAndUnplug();
   slowTrends();
   timeLeft();
   clockMoves();
+  learn();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }

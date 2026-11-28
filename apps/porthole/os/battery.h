@@ -108,4 +108,54 @@ class Gauge {
   bool charging_ = false, decided_ = false;
 };
 
+// The board's own scale for the voltage. The divider's resistors are +-1% (up to 2% on the ratio, ~80 mV at 4 V) and
+// the ADC's eFuse curve adds its own error, so one board can read 0.1 V low: 4.07 V on a full cell, "80%".
+// Persisted in NVS "sys"/"batcal" (4 bytes, append only). scale is in 1/10000: 10000 = the vendor's formula as is.
+struct Calibration {
+  uint16_t scale = 10000;
+  uint8_t manual = 0;   // set from a meter (serial B<mV>): the learner leaves it alone
+  uint8_t spare = 0;
+};
+constexpr uint16_t SCALE_MIN = 9700, SCALE_MAX = 10300;   // +-3 %: past that the reading is broken, not off
+inline uint16_t calibrated(uint16_t raw, uint16_t scale) { return (uint16_t)((uint32_t)raw * scale / 10000); }
+
+// Learns the scale from the charger: in its constant-voltage phase it holds the cell at 4.20 V (+-0.5 %) while the
+// current tapers, so a raw reading that rose and then stays flat is 4200 mV. A plateau with no rise before it (a full
+// cell resting, a board left alone) teaches nothing. Fed raw (uncalibrated) samples with UTC seconds; keeps a point a
+// minute and starts over on a gap (a sleep) or after a boot, past the first SETTLE_S (the load settling).
+// shortcut: one plateau sets the scale; if PostHog's raw readings show bad plateaus, require two that agree.
+class FullLearner {
+ public:
+  static constexpr uint16_t FULL_MV = 4200, LOW_MV = 3950;   // a plateau below LOW_MV is not the charger's
+  static constexpr int RISE_MV = 15, FLAT_MV = 6;            // the rise before the flat; the flat's spread
+  static constexpr int FLAT_MIN = 15, RISE_MIN = 30;         // the flat, and how far before it the rise is measured
+  static constexpr int N = FLAT_MIN + RISE_MIN + 1;
+  static constexpr uint32_t GAP_S = 120, SETTLE_S = 180;
+  // Returns a learned scale, or 0.
+  uint16_t sample(uint32_t utc, uint16_t raw) {
+    if (!start_ || utc < last_ || utc - last_ > GAP_S) { n_ = 0; start_ = utc; }
+    last_ = utc;
+    if (utc - start_ < SETTLE_S || (n_ && utc - at_ < 60)) return 0;
+    at_ = utc;
+    for (int i = N - 1; i > 0; i--) mv_[i] = mv_[i - 1];   // newest first
+    mv_[0] = raw;
+    if (n_ < N) n_++;
+    return n_ == N ? plateau() : 0;
+  }
+ private:
+  uint16_t plateau() {
+    uint32_t sum = 0; uint16_t lo = mv_[0], hi = mv_[0];
+    for (int i = 0; i < FLAT_MIN; i++) { sum += mv_[i]; lo = mv_[i] < lo ? mv_[i] : lo; hi = mv_[i] > hi ? mv_[i] : hi; }
+    const uint16_t flat = (uint16_t)(sum / FLAT_MIN);
+    if (hi - lo > FLAT_MV || flat < LOW_MV || flat < mv_[N - 1] + RISE_MV) return 0;
+    const uint32_t scale = (uint32_t)FULL_MV * 10000 / flat;
+    if (scale < SCALE_MIN || scale > SCALE_MAX) return 0;
+    n_ = 0;   // one answer per plateau
+    return (uint16_t)scale;
+  }
+  uint16_t mv_[N] = {0};
+  int n_ = 0;
+  uint32_t start_ = 0, last_ = 0, at_ = 0;
+};
+
 }  // namespace battery

@@ -214,8 +214,28 @@ static void dimWhenIdle(uint8_t want, bool progress) {
 // while awake and one each side of a light sleep, at the same load (dark, radio idle): docs/telemetry-events.md.
 static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
+// The board's scale (battery::Calibration, NVS "sys"/"batcal"): learned from the charger's 4.20 V plateau, or set from a
+// meter over serial (B<mV>). Readings are scaled before the gauge sees them; raw ones still reach PostHog.
+static battery::Calibration g_batCal;
+static battery::FullLearner g_batLearner;
+static uint16_t g_batRaw = 0;
+static void saveBatCal() { board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
+static void loadBatCal() {
+  static bool loaded = false;
+  if (!loaded) { loaded = true; board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
+}
+static void learnBattery(uint32_t utc) {
+  loadBatCal();
+  const uint16_t k = g_batLearner.sample(utc, g_batRaw);
+  if (!k || g_batCal.manual || abs((int)k - (int)g_batCal.scale) <= 30) return;   // 0.3 %: not worth a flash write
+  g_batCal.scale = k; saveBatCal();
+  Serial.printf("[battery] learned scale=%u from the charger's plateau\n", k);
+}
 static battery::Reading readBattery() {
-  g_battery.sample(utcNow(), board::batteryMv());
+  const uint32_t utc = utcNow();
+  g_batRaw = board::batteryMv();
+  learnBattery(utc);
+  g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
   const battery::Reading r = g_battery.now();
   g_sys.batteryNow = r;
   return r;
@@ -223,8 +243,8 @@ static battery::Reading readBattery() {
 static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1) {   // slept_s only on a wake
   using telemetry::P;
   const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("charging", r.charging ? 1 : 0), P("backlight", g_backlight),
-                               P("at", at), P("slept_s", sleptS)};
-  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sleptS < 0 ? 5 : 6);
+                               P("raw", g_batRaw), P("scale", g_batCal.scale), P("at", at), P("slept_s", sleptS)};
+  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sleptS < 0 ? 7 : 8);
 }
 static void batteryTick(uint32_t ms) {
   static uint32_t next = 0, tell = 0;
@@ -235,7 +255,8 @@ static void batteryTick(uint32_t ms) {
   if (g_backlight && !os::before(ms, tell)) { tell = ms + BATTERY_TELL_MS; tellBattery(r, "awake"); }
 }
 static void printBattery(const char* line, const battery::Reading& r) {
-  Serial.printf("%s battery_mv=%u battery_pct=%u charging=%d left_min=%d\n", line, r.mv, r.pct, r.charging, r.minutesLeft);
+  Serial.printf("%s battery_mv=%u battery_pct=%u charging=%d left_min=%d battery_raw=%u scale=%u%s\n", line, r.mv, r.pct,
+                r.charging, r.minutesLeft, g_batRaw, g_batCal.scale, g_batCal.manual ? " (meter)" : "");
 }
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
@@ -423,6 +444,17 @@ static void resetCommand() {
   for (App* a : APPS) board::eraseNamespace(a->store());
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
 }
+// B<mV>: the battery's voltage from a meter, now; the board keeps the scale that makes its reading match. B0: back to
+// learning from the charger.
+static void meterCommand(long mv) {
+  loadBatCal();
+  const uint16_t raw = board::batteryMv();
+  const uint32_t k = mv > 0 && raw ? (uint32_t)mv * 10000 / raw : 10000;
+  if (k < battery::SCALE_MIN || k > battery::SCALE_MAX) { Serial.printf("[battery] %ld mV vs %u read: off by over 3%%, not kept\n", mv, raw); return; }
+  g_batCal.scale = (uint16_t)k; g_batCal.manual = mv > 0; saveBatCal();
+  Serial.printf("[battery] scale=%u%s\n", g_batCal.scale, g_batCal.manual ? " from the meter" : ", learning again");
+}
+
 static void serialCommand(int c) {
   if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
   else if (c == 'R') resetCommand();
@@ -432,6 +464,7 @@ static void serialCommand(int c) {
     int n = arg.toInt(); g_shell.clearPin(n); Serial.printf("[porthole] profile %d code cleared\n", n);
   }
   else if (c == 'S') { g_shell.debugPrint(); printSystem(); printBattery("[battery]", g_battery.now()); }
+  else if (c == 'B') meterCommand(Serial.parseInt());
   else if (c == 'X') {  // X<x>,<y>,<ms>: press at logical (x, y) for ms (the harness's tap/hold)
     int x = Serial.parseInt(), y = Serial.parseInt(), dur = Serial.parseInt();
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};

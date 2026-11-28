@@ -78,6 +78,24 @@ Non-goals:
   voltage climbs back. A boot on 2026-11-28 read 4012 mV, then 4079 two minutes later, and showed a bolt with the
   charger idle.
 
+### Calibration *(user: "build an algorithm that calibrates itself"; the method is Claude's call, 2026-11-28)*
+
+- **Why.** A board on USB all night read ~4.07 V ("80 %") with the charger's light off. The divider's resistors are
+  +-1 % (up to 2 % on the ratio, ~80 mV at 4 V) and the ADC's eFuse curve adds its own error, so one board can read
+  0.1 V low.
+- **What.** One scale per board (`battery::Calibration`, NVS `"sys"/"batcal"`, 4 bytes), applied to every reading before
+  the gauge: `mv = raw * scale / 10000`. Bounded to +-3 %: past that the reading is broken, not off.
+- **Learned** (`battery::FullLearner`): the charger's constant-voltage phase holds the cell at 4.20 V (+-0.5 %) while
+  the current tapers. A raw reading that rose 15 mV over 30 min and then stayed within 6 mV for 15 min, above 3.95 V,
+  is 4200 mV. A plateau with no rise before it (a full cell resting) teaches nothing; the points start over after a
+  gap (a sleep) and skip 3 min after a boot (the load settling). A change under 0.3 % is not written.
+- **From a meter**, if ever wanted: serial `B<mV>` with the battery's voltage measured now; the learner then leaves the
+  scale alone. `B0` goes back to learning.
+- **Seen in PostHog**: the `battery` event carries `raw` and `scale`, so a wrong learn shows and the thresholds can be
+  tuned.
+- Approaches considered: a fixed offset (rejected: divider errors scale with the voltage); taking the highest reading
+  ever seen as full (rejected: a cell that never finishes a charge, or a load-free moment, would set it wrong).
+
 ### Firmware *(Claude's call)*
 
 - `board::batteryMv()`: 16 reads of GPIO4 averaged, times 3 / 0.992857 (the vendor's calibration).
