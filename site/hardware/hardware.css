@@ -43,6 +43,9 @@ h2 { font-size:clamp(29px,3.5vw,44px); letter-spacing:-.045em; line-height:1.08;
 .chapter-title>p { color:var(--muted); max-width:28ch; }
 .content,.inventory { min-width:0; }
 .content>p+p,.content>p+ul,.content>ul+p { margin-top:16px; }
+.wheel-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin-bottom:22px; }
+.wheel-options img { display:block; width:100%; height:auto; border-radius:8px; margin:8px 0; }
+@media (max-width:540px) { .wheel-options { grid-template-columns:1fr; } }
 table { width:100%; border-collapse:collapse; text-align:left; }
 caption { text-align:left; font-weight:800; font-size:20px; padding-bottom:8px; }
 td,th { padding:10px 8px; vertical-align:top; border-bottom:1px solid var(--line); }
