@@ -188,6 +188,7 @@ void setup() {
   }
   g_bootUtcEpoch = buildEpoch(); g_bootMillis = millis();
   board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal);   // missing: the default, 10000 (learning)
+  if (g_batCal.scale < battery::SCALE_MIN || g_batCal.scale > battery::SCALE_MAX) g_batCal = {};   // garbled: learn again
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
@@ -444,7 +445,10 @@ static void resetCommand() {
 }
 // B<mV>: the battery's voltage from a meter, now; the board keeps the scale that makes its reading match. B0: back to
 // learning from the charger.
-static void meterCommand(long mv) {
+static void meterCommand() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();   // digits required: a bare "B" would read as 0 and drop a meter's scale
+  if (!arg.length() || !isDigit(arg[0])) { Serial.println("[battery] usage: B<mV from a meter>, or B0 to learn again"); return; }
+  const long mv = arg.toInt();
   const uint16_t raw = board::batteryMv();
   const uint32_t k = mv > 0 && raw ? (uint32_t)mv * 10000 / raw : 10000;
   if (k < battery::SCALE_MIN || k > battery::SCALE_MAX) { Serial.printf("[battery] %ld mV vs %u read: off by over 3%%, not kept\n", mv, raw); return; }
@@ -461,7 +465,7 @@ static void serialCommand(int c) {
     int n = arg.toInt(); g_shell.clearPin(n); Serial.printf("[porthole] profile %d code cleared\n", n);
   }
   else if (c == 'S') { g_shell.debugPrint(); printSystem(); printBattery("[battery]", g_battery.now()); }
-  else if (c == 'B') meterCommand(Serial.parseInt());
+  else if (c == 'B') meterCommand();
   else if (c == 'X') {  // X<x>,<y>,<ms>: press at logical (x, y) for ms (the harness's tap/hold)
     int x = Serial.parseInt(), y = Serial.parseInt(), dur = Serial.parseInt();
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};

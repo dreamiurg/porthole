@@ -82,6 +82,12 @@ static void clockMoves() {
   t = run(s, 1000000, 30 * 60, 4084, -0.1);
   run(s, t + 47897, 60, 4051, 0);
   CHECK(s.now().minutesLeft == -1);
+  Gauge u;   // charging when it slept, unplugged meanwhile: no bolt on waking
+  t = run(u, 1000000, 300, 4000, 0);
+  u.sample(t, 4100);
+  CHECK(u.now().charging);
+  u.sample(t + 8 * 3600, 4020);
+  CHECK(!u.now().charging);
 }
 
 // The learner, on a charge that reads 2.4 % low (the board of 2026-11-28 read ~4.1 V full): a rise, then the charger's

@@ -47,7 +47,9 @@ class Gauge {
   // across hours of sleep reads hundreds of hours. A clock set back would mix two clocks.
   static constexpr uint32_t RESET_S = 600;
   void sample(uint32_t utc, uint16_t mv) {
-    if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) { n_ = head_ = 0; since_ = 0; start_ = utc; }
+    if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) {   // the cable may have come or gone meanwhile: ask again
+      n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false;
+    }
     if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; return; }
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);

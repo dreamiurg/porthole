@@ -89,6 +89,9 @@ Non-goals:
   the current tapers. A raw reading that rose 15 mV over 30 min and then stayed within 6 mV for 15 min, above 3.95 V,
   is 4200 mV. A plateau with no rise before it (a full cell resting) teaches nothing; the points start over after a
   gap (a sleep) and skip 3 min after a boot (the load settling). A change under 0.3 % is not written.
+- **Limit.** The learner needs about 50 awake minutes on the charger (the plateau and the 30 min before it, no
+  sleep between). A board on a wall adapter sleeps after 5 idle minutes and never sees it; one on a computer's USB
+  (no idle sleep) does. Waking from sleep now and then to sample would lift this; not built.
 - **From a meter**, if ever wanted: serial `B<mV>` with the battery's voltage measured now; the learner then leaves the
   scale alone. `B0` goes back to learning.
 - **Seen in PostHog**: the `battery` event carries `raw` and `scale`, so a wrong learn shows and the thresholds can be
