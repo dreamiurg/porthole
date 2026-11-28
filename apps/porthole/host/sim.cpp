@@ -448,7 +448,9 @@ static void wipe() {   // every namespace, every key: all the .sav files
   }
   closedir(d);
 }
+static bool g_dark = false, g_swallow = false;   // the picker's sleep button: a dark glass until a touch, swallowed as on the board
 static void boot(bool seedClock = true) {
+  g_dark = false;   // a board boots lit
   const int n = N_APPS;
   for (int k = 0; k < n; k++) {   // every game's name fits the launcher's press caption; every picture fits its tile
     assert(launcher::nameFits(APPS[k]->name()));
@@ -480,7 +482,6 @@ static uint32_t dimmed(uint32_t c) {
   if (g_shell.backlight() != pct) { pct = g_shell.backlight(); k = (int)(256 * powf(pct / 100.0f, 1 / 2.2f)); }
   return (uint32_t)(((c >> 16 & 255) * k >> 8) << 16 | ((c >> 8 & 255) * k >> 8) << 8 | ((c & 255) * k >> 8));
 }
-static bool g_dark = false, g_swallow = false;   // the picker's sleep button: a dark glass until a touch, swallowed as on the board
 static uint32_t framePixel(int x, int y) {
   int dx = x - 240, dy = y - 240;
   if (dx * dx + dy * dy > 240 * 240) return 0x202020;   // outside the round glass: dark

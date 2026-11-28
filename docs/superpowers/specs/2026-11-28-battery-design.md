@@ -90,7 +90,7 @@ Non-goals:
   hold (44,3 72x22). The rows moved up 2 px.
 - **Sleep button** *(user asked for one; placement is Claude's call)*: a navy 36x22 button with a yellow moon and "z"
   under the rows, where the version was (Admin Info shows the version). A tap makes the firmware idle at once: dark, then
-  light sleep when it may (never on a computer's USB, as before). The touch that wakes it is swallowed. A kid who taps
+  light sleep once the radio is idle, even on a computer's USB (the idle sleep still skips that: the serial harness). The touch that wakes it is swallowed. A kid who taps
   it loses nothing: a tap brings the same picker back.
 
 - **Placement.** It sits centered at the top, at y 10-18:

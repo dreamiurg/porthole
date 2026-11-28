@@ -240,8 +240,12 @@ static void printBattery(const char* line, const battery::Reading& r) {
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
+static bool g_sleepAsked = false;   // the picker's sleep button: a grown-up's choice, so a computer's USB does not stop it
 static void sleepWhenIdle(bool progress, uint32_t ms) {
-  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy() || board::usbHost()) return;
+  if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
+  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy()) return;
+  if (board::usbHost() && !g_sleepAsked) return;
+  g_sleepAsked = false;
   const uint32_t before = utcNow();
   const battery::Reading r = readBattery();
   tellBattery(r, "sleep");
@@ -257,9 +261,11 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery(line, w);
 }
 
-// The picker's sleep button: dark at once, and asleep this pass when sleepWhenIdle may (not on a computer's USB).
+// The picker's sleep button: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
 static void sleepButton(uint32_t ms) {
-  if (g_shell.takeSleep()) g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
+  if (!g_shell.takeSleep()) return;
+  g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
+  g_sleepAsked = true;
 }
 
 static bool updateDisplay(const Input& in) {
