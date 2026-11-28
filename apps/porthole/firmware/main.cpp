@@ -257,6 +257,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
   g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)
+  g_wakeGate.quiet(millis());   // the finger may be up before the loop sees it: a double tap's second touch still waits
   // millis() counts the sleep on the RC slow clock, which drifts: hours of it are worth the RTC's word.
   if (g_rtcUtcReady && board::rtcValid()) { g_bootUtcEpoch = board::rtcNow(); g_bootMillis = millis(); }
   const battery::Reading w = readBattery();
