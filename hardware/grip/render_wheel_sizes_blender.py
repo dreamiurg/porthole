@@ -3,10 +3,12 @@
 blender -b --factory-startup --python-exit-code 1 -P hardware/grip/render_wheel_sizes_blender.py
 """
 
+import sys
 from math import pi, radians
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 GRIP = Path(__file__).resolve().parent
@@ -14,9 +16,13 @@ HARDWARE = GRIP.parent
 SITE = HARDWARE.parent / "site"
 
 
-def finish(name, hex_rgb):
+def linear_rgb(hex_rgb):
     channels = [int(hex_rgb[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    rgba = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels] + [1.0]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+
+
+def finish(name, hex_rgb):
+    rgba = (*linear_rgb(hex_rgb), 1.0)
     material = bpy.data.materials.new(name)
     material.diffuse_color = rgba
     if material.node_tree is None:
@@ -27,18 +33,71 @@ def finish(name, hex_rgb):
     return material
 
 
+def grip_paint_distance(vertices, filename):
+    """Signed distance to the inner projected edge of a real V13 grip, sampled every 0.2 mm."""
+    triangles = np.fromfile(filename, dtype=np.dtype([("normal", "<f4", 3), ("v", "<f4", (3, 3)), ("flags", "<u2")]), offset=84)["v"]
+    # The four accent volumes were cut along the valley around each ribbed pad.
+    # Their XY outlines follow the same yoke as V9. The rear prints in assembly XY on V13.
+    starts = triangles[:, [0, 1, 2], :2].reshape(-1, 2)
+    ends = triangles[:, [1, 2, 0], :2].reshape(-1, 2)
+    low, high = np.min(starts[:, 1]), np.max(starts[:, 1])
+    rows = np.linspace(low + 0.0001, high - 0.0001, int((high - low) / 0.2) + 1)
+    border = []
+    for y in rows:
+        crossing = (starts[:, 1] < y) != (ends[:, 1] < y)
+        start, end = starts[crossing], ends[crossing]
+        x = start[:, 0] + (end[:, 0] - start[:, 0]) * (y - start[:, 1]) / (end[:, 1] - start[:, 1])
+        border.append(np.min(np.abs(x)))
+    x, y = vertices[:, 0], vertices[:, 1]
+    return np.minimum.reduce((np.abs(x) - np.interp(y, rows, border), y - low, high - y))
+
+
+def adult_paint(obj, half, material):
+    # Interpolate a signed distance at the triangle vertices. A shader cutoff keeps the
+    # contour smooth across large triangles instead of coloring whole facets at the boundary.
+    vertices = np.zeros(len(obj.data.vertices) * 3, dtype=np.float32)
+    obj.data.vertices.foreach_get("co", vertices)
+    child_mm = vertices.reshape(-1, 3) * (1000 * 172 / 215)
+    distance = np.zeros(len(child_mm), dtype=np.float32)
+    part = "P017-front" if half == "front" else "P016-back"
+    for side, selected in (("left", child_mm[:, 0] < 0), ("right", child_mm[:, 0] >= 0)):
+        grip = GRIP / "stl/v13-kid/components" / f"{part}-{side}-grip.stl"
+        distance[selected] = grip_paint_distance(child_mm[selected], grip)
+    attribute = obj.data.attributes.new("Grip paint distance", "FLOAT", "POINT")
+    attribute.data.foreach_set("value", distance)
+    obj.data.materials.append(material)
+
+
+def midnight_lime():
+    shell = finish("Deep Midnight PLA with lime grip paint", "09182C")
+    nodes, links = shell.node_tree.nodes, shell.node_tree.links
+    distance = nodes.new("ShaderNodeAttribute")
+    distance.attribute_name = "Grip paint distance"
+    inside = nodes.new("ShaderNodeMath")
+    inside.operation = "GREATER_THAN"
+    inside.inputs[1].default_value = 0
+    links.new(distance.outputs["Fac"], inside.inputs[0])
+    mix = nodes.new("ShaderNodeMixRGB")
+    mix.inputs[1].default_value = shell.diffuse_color
+    mix.inputs[2].default_value = (*linear_rgb("BFFF00"), 1.0)
+    links.new(inside.outputs[0], mix.inputs[0])
+    links.new(mix.outputs[0], nodes["Principled BSDF"].inputs["Base Color"])
+    return shell
+
+
 def wheel_parts(adult):
     if not adult:
         bpy.ops.import_scene.gltf(filepath=str(GRIP / "source/P017-assembled.glb"))
         return list(bpy.context.selected_objects)
     objects = []
-    for half, color in (("front", "214D43"), ("back", "E7D9B7")):
+    material = midnight_lime()
+    for half in ("front", "back"):
         bpy.ops.wm.stl_import(filepath=str(GRIP / f"stl/v9-adult/{half}.stl"))
         obj = bpy.context.object
         # The V9 rear prints mating face on the bed; reflect Y and Z for assembly.
         turn = Matrix.Rotation(pi, 4, "X") if half == "back" else Matrix.Identity(4)
         obj.data.transform(Matrix.Scale(0.001, 4) @ turn)
-        obj.data.materials.append(finish("Pine" if half == "front" else "Ivory", color))
+        adult_paint(obj, half, material)
         for face in obj.data.polygons:
             face.use_smooth = True
         obj.data.set_sharp_from_angle(angle=radians(38))
@@ -128,5 +187,5 @@ def render(adult):
 
 
 if __name__ == "__main__":
-    for is_adult in (False, True):
+    for is_adult in (True,) if "--adult-only" in sys.argv else (False, True):
         render(is_adult)

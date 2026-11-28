@@ -62,10 +62,10 @@ Both steering wheels fit the same Porthole. Set the puck in the centre and twist
 
 | Kids’ steering wheel · 172 mm | Adult steering wheel · 215 mm |
 | :---: | :---: |
-| <img src="site/images/wheel-kid-v13-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-v9-mounted.webp" width="380" alt="Wider adult steering wheel in pine green and ivory, with the puck mounted for Rally"> |
+| <img src="site/images/wheel-kid-v13-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-v9-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
 | The recessed centre brings the touchscreen close to smaller thumbs. [Download the complete H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v13-kid/bambu/V13-wheel-H2D.3mf) · [Individual parts](hardware/grip/stl/v13-kid/) | The wider grip leaves more room for larger hands. [Front STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/front.stl) · [Back STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/back.stl) · [Four pins STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/pins-4.stl) |
 
-Both kits print in two halves. Dry-fit the front and back with the four alignment pins, then glue the halves together. The kids’ H2D project includes both halves and all four pins on one plate. For the pictured adult colourway, print its front half in pine green and its back half in ivory. [Wheel print guide](hardware/grip/README.md)
+Both kits print in two halves. Dry-fit the front and back with the four alignment pins, then glue the halves together. The kids’ H2D project includes both halves and all four pins on one plate. For the adult Midnight Lime colourway shown here, use midnight-blue PLA for the wheel and assign neon lime to the ribbed grip panels with your slicer’s colour-painting tool. [Wheel print guide](hardware/grip/README.md)
 
 ## Contributing
 
