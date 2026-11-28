@@ -16,10 +16,10 @@
 using namespace gfx;
 using namespace shell;
 
-// ---------------------------------------------------------------- the picker's title, held SYS_HOLD_MS
+// ---------------------------------------------------------------- the picker's top strip (the battery), held SYS_HOLD_MS
 // Long enough that no kid gets in by accident; the rows' long press (delete) is below it, so neither sees the other.
 static const uint32_t SYS_HOLD_MS = 5000;
-static const ui::Box TITLE = {44, 5, 72, 22};   // ends 2 px above the first row with four profiles (y 29)
+static const ui::Box TITLE = {44, 3, 72, 22};   // ends 2 px above the first row with four profiles (y 27)
 bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it

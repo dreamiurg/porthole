@@ -72,8 +72,8 @@ Non-goals:
   - A gap longer than a minute (sleep) never counts as a jump.
 - **Time left only after a steady fall.** It needs at least 20 minutes of minute points since charging last ended. The
   slope comes from a least-squares fit of percent over time, then `minutesLeft = pct / rate`. Otherwise it is unknown
-  (-1), and the screen shows nothing rather than a wrong number. Sleep inside the window counts too. The result is the
-  board's real mix of use and sleep, which is what "time left" should mean.
+  (-1), and the screen shows nothing rather than a wrong number. A gap over 10 minutes (a sleep, or the clock set) starts the points over, so
+  time left is for a board in use. The first board night showed why: a fit across 13 h of sleep read about 500 h.
 
 ### Firmware *(Claude's call)*
 

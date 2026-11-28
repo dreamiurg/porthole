@@ -38,9 +38,11 @@ class Gauge {
   static constexpr int LEFT_MIN = 20;         // minutes of steady fall before a time left
   static constexpr int POINTS = 60;           // one a minute: the last hour
 
-  static constexpr uint32_t JUMP_S = 86400;   // the clock moved further than any sleep (set, or synced): start over
+  // A gap this long (a sleep, or the clock set) starts the points over: time left is for a board in use, and a fit
+  // across hours of sleep reads hundreds of hours. A clock set back would mix two clocks.
+  static constexpr uint32_t RESET_S = 600;
   void sample(uint32_t utc, uint16_t mv) {
-    if (last_ && (utc < lastUtc_ || utc - lastUtc_ > JUMP_S)) { n_ = head_ = 0; since_ = 0; }   // points would mix two clocks
+    if (last_ && (utc < lastUtc_ || utc - lastUtc_ > RESET_S)) { n_ = head_ = 0; since_ = 0; }
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);
       else if (mv + JUMP_MV <= last_) setCharging(false, utc);

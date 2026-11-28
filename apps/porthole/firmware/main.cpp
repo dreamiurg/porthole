@@ -257,6 +257,11 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery(line, w);
 }
 
+// The picker's sleep button: dark at once, and asleep this pass when sleepWhenIdle may (not on a computer's USB).
+static void sleepButton(uint32_t ms) {
+  if (g_shell.takeSleep()) g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
+}
+
 static bool updateDisplay(const Input& in) {
   static bool active = false;
   if (!g_sys.progressRequested()) {
@@ -482,6 +487,7 @@ void loop() {
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
   g_shell.update(nowSec(), ms, progress ? Input{} : shellInput);
+  sleepButton(ms);
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).

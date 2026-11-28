@@ -73,6 +73,10 @@ static void clockMoves() {
   t = run(h, 1000000, 30 * 60, 4000, -1);
   run(h, t + 30 * 86400, 60, 3970, 0);
   CHECK(h.now().minutesLeft == -1);
+  Gauge s;   // the board that slept 13 h on 2026-11-28 woke to "~500 h left": a sleep starts the window over
+  t = run(s, 1000000, 30 * 60, 4084, -0.1);
+  run(s, t + 47897, 60, 4051, 0);
+  CHECK(s.now().minutesLeft == -1);
 }
 
 int main() {

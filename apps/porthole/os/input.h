@@ -58,6 +58,7 @@ class ActivityTracker {
     ref_[0] = in.gx; ref_[1] = in.gy; ref_[2] = in.gz; lastMs_ = ms;
   }
   uint32_t idleMs(uint32_t ms) const { return ms - lastMs_; }
+  void idleFor(uint32_t ms, uint32_t idle) { lastMs_ = ms - idle; }   // as if nothing happened for idle ms (wraps fine)
  private:
   int16_t ref_[3] = {0, 0, -1000};
   uint32_t lastMs_ = 0;
