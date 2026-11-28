@@ -30,6 +30,8 @@ Why this board works well for toys: the round screen feels like a toy, not a sma
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
 clock keeps time while it is off; and one USB-C cable gives power, flashing and the serial console.
 
+For the printed case, see the [Porthole hardware and assembly guide](https://porthole.dreamiurg.net/hardware/). It lists the board, battery, fasteners and print files and includes an exploded view of the R9 handheld.
+
 ## Other boards
 
 The apps support one board only, and there is no plan to port them. To use another board, fork the repo and
@@ -48,7 +50,6 @@ points for a new app or feature.
 - Wi-Fi: set the clock automatically, update firmware without a cable, or
   download new stories.
 - microSD slot: room for more stories, art or sound than the 16 MB flash holds.
-- Battery header: a small lithium cell would make the device fully cordless.
 
 ## Pins that matter
 

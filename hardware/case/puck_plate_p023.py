@@ -23,8 +23,8 @@ POCKET_DEPTH = 4.00
 LEAD_IN = 0.20  # 45-degree edge break, opening to 4.50 mm at the lid-side face.
 
 
-def insert_plate(bore_diameter=BORE_DIAMETER, pocket_depth=POCKET_DEPTH):
-    plate = access_plate("P023").split(bd.Plane.XY.offset(POST_FACE_Z), keep=bd.Keep.TOP)
+def insert_plate(bore_diameter=BORE_DIAMETER, pocket_depth=POCKET_DEPTH, *, part_id="P023"):
+    plate = access_plate(part_id).split(bd.Plane.XY.offset(POST_FACE_Z), keep=bd.Keep.TOP)
     for angle in POST_ANGLES:
         x, y = polar(INSERT_AXIS_R, angle)
         # Join the pad to the full back of the plate so it rises from the flat
@@ -38,7 +38,7 @@ def insert_plate(bore_diameter=BORE_DIAMETER, pocket_depth=POCKET_DEPTH):
         lead = cone(bore_diameter / 2 + LEAD_IN + 0.1, POST_FACE_Z - 0.1, bore_diameter / 2, POST_FACE_Z + LEAD_IN, x, y)
         plate -= bore + lead
     assert plate.is_valid and len(plate.solids()) == 1
-    plate.label = "P023 M3 heat-set insert plate"
+    plate.label = f"{part_id} M3 heat-set insert plate"
     return plate
 
 

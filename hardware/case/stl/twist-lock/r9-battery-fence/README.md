@@ -1,0 +1,42 @@
+# R9 pinstripe puck case
+
+[Download the complete H2D print plate](bambu/P025-P024-P014-H2D.3mf) or [view the illustrated assembly guide](https://porthole.dreamiurg.net/hardware/). One plate makes four pieces. The blue bezel has an orange ring printed into its face. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
+
+Bambu Studio estimates **1 h 44 min and 52.30 g of PLA** on the H2D, with 30.17 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+
+## Replacement parts
+
+| Print | Bambu Studio project | Individual mesh | H2D estimate |
+| --- | --- | --- | --- |
+| P025 middle plate | [Middle plate](bambu/P025-plate.3mf) | [P025 STL](P025-plate.stl) | 23 min, 9.66 g |
+| P024 lower lid | [Lower lid](bambu/P024-lid.3mf) | [P024 STL](P024-lid.stl) | 37 min, 20.22 g |
+| P014 two-colour bezel | [Pinstripe bezel](bambu/P014-Pinstripe.3mf) | [Body](components/P014-bezel-body.stl) and [pinstripe](components/P014-bezel-pinstripe.stl) | 34 min, 13.21 g |
+| Power slider | Select the slider in the complete project | [Slider STL](puck_slider.stl) | |
+
+For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
+
+For other slicers, import the two bezel meshes as parts of one object, keep their alignment, and put the screen-side lip on the bed. Put the middle plate’s broad board-facing surface on the bed with the insert holes facing up. Print the lower lid flat exterior down.
+
+## Parts for one puck
+
+| Qty | Part | Where it goes |
+| --- | --- | --- |
+| 1 | Waveshare ESP32-S3-Touch-LCD-2.1, flat 2.1-inch version | Screen and controller |
+| 1 | Protected single-cell 3.7 V LiPo pouch, two-pin 1.25 mm connector | The pocket is 36.2 × 57.0 × 10.6 mm. The model uses the EEMB LP103454 pouch, about 34.5 × 55–56 × 10.3 mm. Check the wrapped pack, lead exit and connector polarity against your board. |
+| 4 | M2 × 4 mm countersunk machine screws | Through the middle plate into the board’s metal standoffs |
+| 3 | M2 × 6 mm self-tapping screws for plastic, flat underside, about Ø3.5 × 1.8 mm socket-cap head | Through the bezel side into the middle plate’s Ø1.8 mm pilots |
+| 3 | M3 brass heat-set inserts, 3 mm long, Ø4.50 mm over the knurl and Ø3.90 mm at the pilot | In the ends of the three P025 posts facing the lid |
+| 3 | M3 × 8 mm, 90° countersunk machine screws, length including head | Through the lower lid into the inserts. The seats accommodate Ø6.0–6.7 mm heads. |
+
+## Assembly
+
+1. With the middle plate out of the device, insert each brass pilot into a post from the battery side. Press it in square with a heated insert tip until flush. Let the plate cool. The nominal pockets are Ø4.10 mm and 4.00 mm deep.
+2. Place the bezel screen-side down on a clean, soft surface. Fit the slider into the bezel from inside, with the thumb tab outside. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings, engage the slider fork with the power switch and check both positions.
+3. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
+4. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
+5. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
+6. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section from R8](../r8-insert-plate/fastener-section.svg) shows the same screw and insert fit.
+
+## Model sources
+
+From the repository root, run `cad run hardware/case/puck_plate_p025.py` for the middle plate and `cad run hardware/case/puck_twist_p024.py` for the lid. In the CAD Python environment, run `python hardware/case/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and both rendered views. [Open the assembled model](../../../source/P025-assembled.glb).

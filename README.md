@@ -48,24 +48,24 @@ a 2.1-inch round 480x480 touchscreen with an ESP32-S3, a motion sensor, a clock,
 About $35 from Waveshare or $45 on [Amazon](https://www.amazon.com/dp/B0DDPQSKJD). Get the flat 2.1-inch
 model; the other sizes and the curved 2.1B are not supported. Specs and pins: [docs/hardware.md](docs/hardware.md).
 
-**The case** holds the board and a protected 3.7 V LiPo (2000 mAh or more, 1.25 mm plug).
-Check the plug polarity first, as many batteries ship reversed. The [pinstripe case](hardware/case/stl/twist-lock/r4-p004) has a Deep Midnight bezel with a thin Hot Orange ring and a lid that locks into the wheel with a 40° turn. [Rotate the handheld in 3D](https://porthole.dreamiurg.net/#case).
+**The R9 case** holds the board and a protected 3.7 V LiPo behind four printed pieces. Its blue bezel carries a thin orange ring. The orange lid locks into the wheel with a 40° clockwise turn. The P025 middle plate adds six short battery stops and leaves room at the sides for the lead. Choose a pouch that fits the 36.2 × 57.0 × 10.6 mm pocket and check the polarity of its 1.25 mm plug against the board.
 
-### V13 kid steering wheel
+**Case fasteners** are four M2 × 4 mm countersunk board screws, three M2 × 6 mm flat-underside self-tappers for the bezel, and three M3 × 8 mm countersunk lid screws with three M3 brass heat-set inserts (3 mm long, Ø4.50 mm knurl, Ø3.90 mm pilot).
 
-<p align="center"><img src="site/images/kid-wheel-v13.webp" width="760" alt="Deep Midnight V13 kid wheel with Hot Orange grips and Rally running on the mounted puck"></p>
+[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/case/stl/twist-lock/r9-battery-fence/bambu/P025-P024-P014-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.dreamiurg.net/hardware/) · [Individual print files](hardware/case/stl/twist-lock/r9-battery-fence/)
 
-The 172 mm wheel has ribbed Hot Orange grips on a Deep Midnight blue body. Drop the puck into the recessed hub and turn it 30° clockwise to lock. The screen sits about 4 mm above the grips so small thumbs have a shorter reach to Rally’s buttons.
+## Accessories
 
-[Download the complete wheel on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v13-kid/bambu/V13-wheel-H2D.3mf) · [Rotate the assembled wheel in 3D](https://porthole.dreamiurg.net/#wheel)
+### Steering wheels for Rally
 
-<p align="center"><img src="site/images/kid-wheel-v13-exploded.webp" width="640" alt="V13 wheel halves separated to show the open front and three bayonet catches in the rear cup"></p>
+Both steering wheels fit the same Porthole. Set the puck in the centre and twist it clockwise until it clicks. Choose the width by thumb reach. For younger children up to about age 10, start with the kids’ wheel. From around age 10, either size can work, depending on hand size.
 
-The single-plate project includes both halves and four pins. For replacement parts, use the [P017 front](hardware/grip/stl/v13-kid/bambu/P017-front.3mf) and the [P016 back with four alignment pins](hardware/grip/stl/v13-kid/bambu/P016-back.3mf). The Bambu Studio projects assign both PLA colors. If you already have a P016 back, print just the new front. Both the pictured pinstripe case and the [standard R2 case](hardware/case/stl/twist-lock/r2) also fit the [215 mm adult wheel](hardware/grip/stl/v9-adult).
+| Kids’ steering wheel · 172 mm | Adult steering wheel · 215 mm |
+| :---: | :---: |
+| <img src="site/images/wheel-kid-v13-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-v9-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
+| The recessed centre brings the touchscreen close to smaller thumbs. [Download the complete H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v13-kid/bambu/V13-wheel-H2D.3mf) · [Individual parts](hardware/grip/stl/v13-kid/) | The wider grip leaves more room for larger hands. [Front STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/front.stl) · [Back STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/back.stl) · [Four pins STL](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v9-adult/pins-4.stl) |
 
-To retrofit a printed V8 kid wheel, remove the center cover and steel ring, dry-fit the [R2 hub](hardware/case/stl/twist-lock/r2/retrofit/wheel-hub-r2.stl)
-with its index pointing up, then glue it in place. For a quick fit test, use the [lid and hub gauges](hardware/case/stl/twist-lock/r2/fit-test).
-Browse the [wheel versions](hardware/grip) and [puck versions](hardware/case/stl) for earlier builds.
+Both kits print in two halves. Dry-fit the front and back with the four alignment pins, then glue the halves together. The kids’ H2D project includes both halves and all four pins on one plate. For the adult Midnight Lime colourway shown here, use midnight-blue PLA for the wheel and assign neon lime to the ribbed grip panels with your slicer’s colour-painting tool. [Wheel print guide](hardware/grip/README.md)
 
 ## Contributing
 
