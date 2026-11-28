@@ -84,15 +84,22 @@ Non-goals:
   - sends the telemetry below;
   - adds `battery_mv= battery_pct= charging= left_min=` to `S` and to the `sleep` / `woke` serial lines.
 
-### Picker *(Claude's call on layout)*
+### Picker *(Claude's call on layout; no title and a sleep button: user, 2026-11-28)*
 
-- **Placement.** It sits centered above "Who's playing?", at y 6-13 (the glass is 60 px wide there):
+- **No title.** The user dropped "Who's playing?": the battery sits alone in the top strip, which stays the 5 s Admin
+  hold (44,3 72x22). The rows moved up 2 px.
+- **Sleep button** *(user asked for one; placement is Claude's call)*: a navy 36x22 button with a yellow moon and "z"
+  under the rows, where the version was (Admin Info shows the version). A tap makes the firmware idle at once: dark, then
+  light sleep when it may (never on a computer's USB, as before). The touch that wakes it is swallowed. A kid who taps
+  it loses nothing: a tap brings the same picker back.
+
+- **Placement.** It sits centered at the top, at y 10-18:
   - a 12x7 battery outline with a nub, filled in proportion to the charge;
   - then the percentage rounded to 5 ("80%", 8x8 font);
   - then a 5x8 bolt while charging.
 - **Fill color:** green above 20 %, orange at 20 % or less.
 - Shell palette only, no sound.
-- Display only. It lies inside the title's 5 s Admin hold box, which is unchanged.
+- Display only. It lies inside the top strip's 5 s Admin hold box.
 - No reading (sim without one, or under 3.0 V): no icon.
 
 ### Admin *(Claude's call on placement)*
