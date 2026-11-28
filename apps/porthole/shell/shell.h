@@ -55,7 +55,7 @@ class Shell {
   Surface surface() const { return screen_ == SH_APP ? app_->surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
   bool asleep() const { return screen_ == SH_APP && app_->asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
-  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's sleep button was tapped, once
+  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's battery was tapped (sleep), once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // serial and sim hooks
@@ -190,6 +190,7 @@ class Shell {
   void updateApp(); void drawApp();
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
+  bool titleTapped();
   void enterSystem();
   void askAdmin(Screen next); void adminPassed();   // next: SH_SYS_INFO, SH_NAME (New) or SH_DELETE
   void updateSysAdmin(); void drawSysAdmin();

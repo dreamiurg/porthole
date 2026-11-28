@@ -74,6 +74,9 @@ Non-goals:
   slope comes from a least-squares fit of percent over time, then `minutesLeft = pct / rate`. Otherwise it is unknown
   (-1), and the screen shows nothing rather than a wrong number. A gap over 10 minutes (a sleep, or the clock set) starts the points over, so
   time left is for a board in use. The first board night showed why: a fit across 13 h of sleep read about 500 h.
+- **Settling.** For 3 minutes after a boot or a wake, samples only update the reading: the load settles and the
+  voltage climbs back. A boot on 2026-11-28 read 4012 mV, then 4079 two minutes later, and showed a bolt with the
+  charger idle.
 
 ### Firmware *(Claude's call)*
 
@@ -84,22 +87,23 @@ Non-goals:
   - sends the telemetry below;
   - adds `battery_mv= battery_pct= charging= left_min=` to `S` and to the `sleep` / `woke` serial lines.
 
-### Picker *(Claude's call on layout; no title and a sleep button: user, 2026-11-28)*
+### Picker *(Claude's call on layout; no title, and a tap on the battery sleeps: user, 2026-11-28)*
 
-- **No title.** The user dropped "Who's playing?": the battery sits alone in the top strip, which stays the 5 s Admin
-  hold (44,3 72x22). The rows moved up 2 px.
-- **Sleep button** *(user asked for one; placement is Claude's call)*: a navy 36x22 button with a yellow moon and "z"
-  under the rows, where the version was (Admin Info shows the version). A tap makes the firmware idle at once: dark, then
-  light sleep once the radio is idle, even on a computer's USB (the idle sleep still skips that: the serial harness). The touch that wakes it is swallowed. A kid who taps
-  it loses nothing: a tap brings the same picker back.
-
-- **Placement.** It sits centered at the top, at y 10-18:
+- **No title.** The user dropped "Who's playing?": the battery sits alone in the top strip (44,5 72x22).
+- **Sleep.** A short tap on that strip sleeps the board; a 5 s hold there still opens Admin; a press held past the
+  long-press mark and let go does nothing. No button is drawn (a moon button under the rows was tried first; the user
+  found it too big). The firmware makes the board idle at once: dark, then light sleep once the radio is idle, even
+  on a computer's USB (the idle sleep still skips that: the serial harness). A kid who taps it loses nothing.
+- **Double taps** (playtest-sleep.md): the waking touch and any touch within 450 ms after it, or after the sleep tap,
+  are swallowed (`WakeGate`, os/input.h), so a double tap on black glass does not open the row under it.
+- The version stays under the rows.
+- **Placement.** It sits centered at the top, at y 12-20:
   - a 12x7 battery outline with a nub, filled in proportion to the charge;
   - then the percentage rounded to 5 ("80%", 8x8 font);
   - then a 5x8 bolt while charging.
 - **Fill color:** green above 20 %, orange at 20 % or less.
 - Shell palette only, no sound.
-- Display only. It lies inside the top strip's 5 s Admin hold box.
+- It lies inside the top strip: tap to sleep, hold 5 s for Admin.
 - No reading (sim without one, or under 3.0 V): no icon.
 
 ### Admin *(Claude's call on placement)*

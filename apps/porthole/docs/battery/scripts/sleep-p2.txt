@@ -1,0 +1,25 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+# kid (Kai, 6) curious: taps the moon
+tap 80 143
+wait 300
+snap sl_p2_after_moon
+screen
+wait 3000
+snap sl_p2_dark_3s
+screen
+# wakes it by tapping own face (Kai row)
+tap 40 78
+wait 300
+snap sl_p2_after_wake_tap
+screen
+debug
+wait 600
+# now taps Kai for real
+tap 40 78
+wait 1200
+snap sl_p2_after_kai
+screen

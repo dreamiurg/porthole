@@ -1,0 +1,16 @@
+reset
+profile P1 6
+profile P2 7
+reboot
+wait 1500
+tap 80 143
+wait 1000
+snap sl_p9_dark_2
+tap 80 143
+wait 100
+tap 80 143
+wait 300
+snap sl_p9_darkdouble_2
+wait 2000
+snap sl_p9_darkdouble_2_2s
+screen

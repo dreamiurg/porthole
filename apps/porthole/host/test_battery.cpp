@@ -47,8 +47,13 @@ static void slowTrends() {
   t = run(g, t, 900, 4100, -1.5);   // unplugged gently: the fall turns it off
   CHECK(!g.now().charging);
   Gauge full;   // on the charger and full: flat at the float voltage
-  run(full, 1000000, 120, 4190, 0);
+  run(full, 1000000, 240, 4190, 0);
   CHECK(full.now().charging);
+  Gauge boot;   // the board on 2026-11-28: 4012 mV at boot, 4079 two minutes later, the charger idle
+  t = run(boot, 1000000, 60, 4012, 0);
+  t = run(boot, t, 120, 4079, 0);
+  run(boot, t, 600, 4079, 0);
+  CHECK(!boot.now().charging && boot.now().mv == 4079);
 }
 
 static void timeLeft() {

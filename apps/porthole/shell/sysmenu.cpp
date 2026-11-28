@@ -16,14 +16,17 @@
 using namespace gfx;
 using namespace shell;
 
-// ---------------------------------------------------------------- the picker's top strip (the battery), held SYS_HOLD_MS
-// Long enough that no kid gets in by accident; the rows' long press (delete) is below it, so neither sees the other.
+// ---------------------------------------------------------------- the picker's top strip (the battery)
+// Held SYS_HOLD_MS: Admin, long enough that no kid gets in by accident; the rows' long press (delete) is below it, so
+// neither sees the other. A short tap (a user decision of 2026-11-28): the board sleeps (takeSleep()); a press held
+// past the long-press mark and let go (a grown-up who gave up on Admin) does nothing. Device only (a System).
 static const uint32_t SYS_HOLD_MS = 5000;
-static const ui::Box TITLE = {44, 3, 72, 22};   // ends 2 px above the first row with four profiles (y 27)
+static const ui::Box TITLE = {44, 5, 72, 22};   // ends 2 px above the first row with four profiles (y 29)
 bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
 }
+bool Shell::titleTapped() { return sys_ && in_.tapIn(TITLE.x, TITLE.y, TITLE.w, TITLE.h) && !in_.longTap; }
 
 // ---------------------------------------------------------------- the menu's font and widgets
 // Geometry remains logical (160 x 160) so drawing and touch targets share one layout. Only this adult renderer

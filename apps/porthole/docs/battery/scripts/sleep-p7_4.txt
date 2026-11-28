@@ -1,0 +1,28 @@
+reset
+profile P1 6
+profile P2 7
+profile P3 8
+profile P4 9
+reboot
+wait 1500
+echo LIT_DOUBLE_4
+tap 80 143
+wait 100
+tap 80 143
+wait 300
+snap sl_p7_litdouble_4
+wait 600
+snap sl_p7_litdouble_4_later
+screen
+tap 80 60
+wait 800
+echo DARK_DOUBLE_AT_MOON_4
+tap 80 143
+wait 1000
+tap 80 143
+wait 100
+tap 80 143
+wait 300
+snap sl_p7_darkdouble_4
+wait 600
+screen

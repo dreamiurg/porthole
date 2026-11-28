@@ -64,6 +64,25 @@ class ActivityTracker {
   uint32_t lastMs_ = 0;
 };
 
+// The touch that wakes a dark screen is not input, and neither is one that starts within QUIET_MS after it: a 6-year-old
+// double-taps black glass, and the second tap would open whatever row was under it (playtest-sleep.md, 2026-11-28).
+// quiet() starts the same window by hand (the picker's battery tap: a double tap would sleep and wake at once).
+// Each swallowed touch restarts the window when it lifts, so hammering stays ignored until a pause.
+class WakeGate {
+ public:
+  static constexpr uint32_t QUIET_MS = 450;
+  bool pass(bool down, bool dark, uint32_t ms) {   // the finger as the game should see it
+    if (down && (dark || quieting(ms))) swallow_ = true;
+    else if (!down && swallow_) { swallow_ = false; quiet(ms); }
+    return down && !swallow_;
+  }
+  void quiet(uint32_t ms) { until_ = ms + QUIET_MS; }
+  bool quieting(uint32_t ms) const { return (int32_t)(ms - until_) < 0; }
+ private:
+  bool swallow_ = false;
+  uint32_t until_ = 0;
+};
+
 class InputTracker {
  public:
   Input step(bool rawDown, int rx, int ry, uint32_t ms) {

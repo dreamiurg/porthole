@@ -1,0 +1,27 @@
+[2 profiles] tap 80 105; => screen=new_name
+[2 profiles] tap 80 115; => screen=new_name
+[2 profiles] tap 80 117; => screen=picker
+[2 profiles] tap 80 124; => screen=picker
+[2 profiles] tap 80 131; => screen=picker
+[2 profiles] tap 80 133; => [sim] sleep screen=picker
+[2 profiles] tap 60 143; => screen=picker
+[2 profiles] tap 62 143; => [sim] sleep screen=picker
+[2 profiles] tap 98 143; => screen=picker
+[2 profiles] tap 100 143; => screen=picker
+[2 profiles] tap 80 156; => screen=picker
+[2 profiles] hold 80 143; => [sim] sleep screen=picker
+[2 profiles] down 80 143;wait 100;move 80 125;move 80 110;up; => screen=picker
+[2 profiles] down 80 143;wait 100;move 110 143;up; => screen=picker
+[4 profiles] tap 65 128; => screen=launcher
+[4 profiles] tap 65 130; => screen=picker
+[4 profiles] tap 65 131; => screen=picker
+[4 profiles] tap 65 132; => [sim] sleep screen=picker
+[4 profiles] tap 70 134; => [sim] sleep screen=picker
+[4 profiles] down 80 8;wait 5200;up; => screen=sys_info
+[4 profiles] down 80 14;wait 5200;up; => screen=sys_info
+[4 profiles] down 80 22;wait 5200;up; => screen=sys_info
+[4 profiles] down 80 25;wait 5200;up; => screen=picker
+[4 profiles] down 80 30;wait 5200;up; => screen=no_delete
+[4 profiles] down 80 14;wait 3000;up; => screen=picker
+[4 profiles] sys nobattery;wait 200;down 80 14;wait 5200;up; => screen=sys_info
+[1 profiles] down 80 14;wait 5200;up; => screen=sys_info

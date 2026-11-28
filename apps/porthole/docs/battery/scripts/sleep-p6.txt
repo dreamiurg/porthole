@@ -1,0 +1,32 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+down 80 14
+wait 5200
+up
+wait 600
+screen
+tap 80 14
+wait 800
+screen
+snap sl_p6_back_from_admin
+tap 80 143
+wait 500
+skip 7200
+wait 2000
+snap sl_p6_dark_after_skip
+tap 80 60
+wait 600
+screen
+snap sl_p6_wake_after_skip
+tap 80 143
+wait 500
+reboot
+wait 1500
+screen
+snap sl_p6_reboot_while_dark
+tap 40 52
+wait 1200
+screen

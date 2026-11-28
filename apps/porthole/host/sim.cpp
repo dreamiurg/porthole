@@ -448,7 +448,8 @@ static void wipe() {   // every namespace, every key: all the .sav files
   }
   closedir(d);
 }
-static bool g_dark = false, g_swallow = false;   // the picker's sleep button: a dark glass until a touch, swallowed as on the board
+static bool g_dark = false;   // the picker's battery tap: a dark glass until a touch, swallowed as on the board (WakeGate)
+static WakeGate g_wakeGate;
 static void boot(bool seedClock = true) {
   g_dark = false;   // a board boots lit
   const int n = N_APPS;
@@ -526,15 +527,15 @@ static double since(std::chrono::steady_clock::time_point t) {
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
-  if (!down) g_swallow = false;
-  else if (g_dark) { g_dark = false; g_swallow = true; }
-  Input in = g_tracker.step(down && !g_swallow, x, y, g_ms);
+  const bool dark = g_dark;
+  if (down && g_dark && !g_wakeGate.quieting(g_ms)) g_dark = false;   // just after the battery tap, a tap does not wake it
+  Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
   auto t = std::chrono::steady_clock::now();
   g_sys.tickClockRetry();
   g_shell.update(now(), g_ms, in);
-  if (g_shell.takeSleep()) { g_dark = true; printf("[sim] sleep\n"); }
+  if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
   t = std::chrono::steady_clock::now();
   g_shown ^= 1;
@@ -702,7 +703,7 @@ static const Named COMMANDS[] = {
   {"profile", [](Finger&, const char* a, const char* b, const char* c) { g_shell.createProfile(a, (uint8_t)atoi(b), c); }},
   {"app", [](Finger&, const char* a, const char*, const char*) { if (!g_shell.openApp(a)) printf("app %s: not opened\n", a); }},
   {"newgame", [](Finger& f, const char* a, const char* b, const char*) { newgame(a, b); f.down = false; }},
-  {"debug", [](Finger&, const char*, const char*, const char*) { g_shell.debugPrint(); g_sys.print(); g_feed.print(); }},
+  {"debug", [](Finger&, const char*, const char*, const char*) { g_shell.debugPrint(); g_sys.print(); g_feed.print(); printf("[sim dark=%d]\n", g_dark); }},
   {"ui", [](Finger& f, const char*, const char*, const char*) { audit(f); }},
   {"dbg", [](Finger&, const char* a, const char* b, const char*) { dbg(a, b); }},
   {"screen", [](Finger&, const char*, const char*, const char*) { printf("screen=%s\n", g_shell.screenName()); }},

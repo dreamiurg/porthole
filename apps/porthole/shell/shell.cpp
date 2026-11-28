@@ -238,16 +238,13 @@ void Shell::budgetTick() {   // per profile, across every game
 }
 
 // ---------------------------------------------------------------- the picker: one row per profile, "+" below
-static ui::Box pickRow(int i, int rows) { return {24, 78 - (rows * 26 - 2) / 2 + i * 26, 112, 24}; }   // an 8-letter name clears the lock
+static ui::Box pickRow(int i, int rows) { return {24, 80 - (rows * 26 - 2) / 2 + i * 26, 112, 24}; }   // an 8-letter name clears the lock
 // A 6-year-old holds their own name 1-3 s to play (playtest 8): any shorter press opens it, and only a hold this long
 // asks to delete. A bar fills under the name from DELETE_HINT_MS, so the longer meaning shows before it acts.
 static const uint32_t DELETE_HOLD_MS = 3000, DELETE_HINT_MS = 1000;
-// Under the rows, on the device only: the screen goes dark now and the board light-sleeps until a tap (takeSleep()).
-// The chord at its bottom (y 154) is 60 px wide.
-static const ui::Box SLEEP_BUTTON = {62, 132, 36, 22};
 void Shell::updatePick() {
   if (titleHeld()) { enterSystem(); return; }
-  if (sys_ && in_.tapIn(SLEEP_BUTTON.x, SLEEP_BUTTON.y, SLEEP_BUTTON.w, SLEEP_BUTTON.h)) { sleep_ = true; return; }
+  if (titleTapped()) { sleep_ = true; return; }
   int n = prof_.count(), rows = prof_.firstFree() < 0 ? n : n + 1;
   for (int i = 0; i < rows; i++) {
     ui::Box b = pickRow(i, rows);
@@ -259,14 +256,14 @@ void Shell::updatePick() {
   }
 }
 // The battery, at the top where the glass is about 70 px wide: an outline filled to the charge, the percentage
-// rounded to 5 (an estimate from the voltage, os/battery.h), and a bolt while charging. Display only: it lies inside
-// the top strip's Admin hold. Nothing without a reading.
+// rounded to 5 (an estimate from the voltage, os/battery.h), and a bolt while charging. It lies inside the top strip:
+// a short tap there sleeps the board, a 5 s hold opens Admin (sysmenu.cpp). Nothing drawn without a reading.
 void Shell::drawBattery() {
   const battery::Reading b = sys_ ? sys_->battery() : battery::Reading{};
   if (!b.present()) return;
   const int shown = (b.pct + 2) / 5 * 5, edge = shown <= 20 ? C_ORANGE : C_NAVY;   // low: an orange outline too
   char pct[8]; snprintf(pct, sizeof pct, "%d%%", shown);
-  const int body = 12, w = body + 4 + textWidth(pct) + (b.charging ? 2 + SPR_BOLT.w : 0), y = 10;   // "100%" and the bolt clear the glass
+  const int body = 12, w = body + 4 + textWidth(pct) + (b.charging ? 2 + SPR_BOLT.w : 0), y = 12;   // "100%" and the bolt clear the glass
   int x = 80 - w / 2;
   frame(x, y + 1, body, 7, edge); rect(x + body, y + 3, 2, 3, edge);
   rect(x + 1, y + 2, (body - 2) * shown / 100, 5, shown <= 20 ? C_ORANGE : C_DKGREEN);
@@ -289,10 +286,10 @@ void Shell::drawPick() {
     if (dy && in_.heldMs > DELETE_HINT_MS)   // under the name, clear of the face and the lock
       rect(b.x + 30, b.y + 19 + dy, (int)((b.w - 46) * (in_.heldMs - DELETE_HINT_MS) / (DELETE_HOLD_MS - DELETE_HINT_MS)), 2, C_PLUM);
   }
-  if (!sys_) return;   // the version moved to Admin's Info page
-  const int dy = ui::pressing(in_, SLEEP_BUTTON) ? 1 : 0;
-  ui::drawButton({SLEEP_BUTTON, nullptr, nullptr, (uint8_t)C_NAVY}, dy);
-  blitTint(SPR_SLEEP, 80 - SPR_SLEEP.w / 2, SLEEP_BUTTON.y + 6 + dy, C_YELLOW);
+  if (!sys_) return;   // the running firmware, small, under the rows: "v0.16.2", or "dev" for a local build
+  int v[3]; char ver[16];   // at most 10 characters: 80 px, inside the glass's 84 px chord at the text's bottom row
+  snprintf(ver, sizeof ver, "%s%.9s", shell::parseVersion(info_.version, v) ? "v" : "", info_.version);
+  textCentered(80, 140, ver, C_DKGRAY);
 }
 
 // ---------------------------------------------------------------- new profile: name -> face -> age -> code

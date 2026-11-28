@@ -240,11 +240,15 @@ static void printBattery(const char* line, const battery::Reading& r) {
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
-static bool g_sleepAsked = false;   // the picker's sleep button: a grown-up's choice, so a computer's USB does not stop it
+static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
+static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
+// Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity.
+static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
   if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy()) return;
   if (board::usbHost() && !g_sleepAsked) return;
+  if (sleepQuiet(ms)) return;
   g_sleepAsked = false;
   const uint32_t before = utcNow();
   const battery::Reading r = readBattery();
@@ -261,11 +265,11 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery(line, w);
 }
 
-// The picker's sleep button: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
+// The picker's battery tap: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
 static void sleepButton(uint32_t ms) {
   if (!g_shell.takeSleep()) return;
   g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
-  g_sleepAsked = true;
+  g_sleepAsked = true; g_wakeGate.quiet(ms);
 }
 
 static bool updateDisplay(const Input& in) {
@@ -480,14 +484,11 @@ void loop() {
   uint32_t ms = millis();
   applyClock(ms);
   board::Touch t = touchNow(ms);
-  static bool swallow = false;  // the touch that wakes a dark screen is not a game input, until released
-  if (!t.down) swallow = false;
-  else if (g_backlight == 0) swallow = true;
-  Input in = g_input.step(t.down && !swallow, t.x / 3, t.y / 3, ms);
+  Input in = g_input.step(g_wakeGate.pass(t.down, g_backlight == 0, ms), t.x / 3, t.y / 3, ms);
   if (in.pressed && g_touchLog) Serial.printf("[touch] %d,%d\n", t.x, t.y);
   if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
   in.gx = g_grav[0]; in.gy = g_grav[1]; in.gz = g_grav[2];
-  g_activity.step(in, t.down, ms);   // picking up a dark board lights it; only a touch gets swallowed
+  g_activity.step(in, t.down && !sleepQuiet(ms), ms);   // picking up a dark board lights it; only a touch gets swallowed
   uint32_t t1 = micros();
   bool progress = updateDisplay(in);
   Input shellInput = in;

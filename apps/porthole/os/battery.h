@@ -41,8 +41,13 @@ class Gauge {
   // A gap this long (a sleep, or the clock set) starts the points over: time left is for a board in use, and a fit
   // across hours of sleep reads hundreds of hours. A clock set back would mix two clocks.
   static constexpr uint32_t RESET_S = 600;
+  // After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
+  // of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.
+  // Until SETTLE_S has passed, a sample only updates the reading.
+  static constexpr uint32_t SETTLE_S = 180;
   void sample(uint32_t utc, uint16_t mv) {
-    if (last_ && (utc < lastUtc_ || utc - lastUtc_ > RESET_S)) { n_ = head_ = 0; since_ = 0; }
+    if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) { n_ = head_ = 0; since_ = 0; start_ = utc; }
+    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; return; }
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);
       else if (mv + JUMP_MV <= last_) setCharging(false, utc);
@@ -99,7 +104,7 @@ class Gauge {
   uint16_t mv_[POINTS] = {0};
   int head_ = 0, n_ = 0;
   uint16_t last_ = 0;
-  uint32_t lastUtc_ = 0, since_ = 0;
+  uint32_t lastUtc_ = 0, since_ = 0, start_ = 0;
   bool charging_ = false, decided_ = false;
 };
 
