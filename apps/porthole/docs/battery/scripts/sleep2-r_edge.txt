@@ -1,0 +1,21 @@
+reset
+profile Sam 8
+profile Kai 6
+profile Ava 7
+profile Mia 9
+reboot
+wait 1500
+down 80 26
+snap s2_press_26
+wait 80
+up
+wait 600
+snap s2_after_26
+tap 40 80
+wait 600
+down 80 30
+snap s2_press_30
+wait 80
+up
+wait 600
+snap s2_after_30

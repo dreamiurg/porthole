@@ -1,0 +1,9 @@
+tap 40 55;wait 800;ui; => dark=0 screen=launcher
+tap 40 55;wait 800;tap 80 19;wait 200;tap 80 19; => dark=0 screen=picker
+tap 40 55;wait 800;tap 80 19;wait 400;tap 80 19; => dark=0 screen=picker
+tap 40 55;wait 800;tap 80 19;wait 500;tap 80 19; => dark=1 screen=picker
+tap 40 55;wait 800;tap 80 19;wait 700;tap 80 19; => dark=1 screen=picker
+down 80 14;wait 5200;up;wait 600;tap 80 14;wait 200;tap 80 14; => dark=0 screen=picker
+down 80 14;wait 5200;up;wait 600;tap 80 14;wait 500;tap 80 14; => dark=1 screen=picker
+sys nobattery;wait 200;tap 80 14; => dark=1 screen=picker
+sys charging 4120;wait 200;tap 80 14; => dark=1 screen=picker

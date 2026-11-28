@@ -1,0 +1,14 @@
+reset
+profile Sam 8
+reboot
+wait 1500
+snap s2_one
+sys charging 4120
+wait 200
+snap s2_one_charging
+sys battery 3720
+wait 200
+snap s2_one_low
+sys nobattery
+wait 200
+snap s2_one_nobat

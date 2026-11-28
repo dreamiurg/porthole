@@ -230,3 +230,149 @@ lost; the grown-up finds the moon and the Admin hold. The double-tap leak/re-sle
   above the first row), and the card that shows says to ask a grown-up, which is harmless.
 - **Nits:** the instant cut to black is kept (it is what sleep is); no battery reading leaves an invisible strip, as
   the Admin hold always was.
+
+## Retest 2 (battery strip sleeps; moon removed)
+
+### Build and change under test
+
+| | Revision | `build/host/snap` sha256 (first 16) |
+| --- | --- | --- |
+| Retest 2 | `67b2173`; `d1c0b3c` landed during the retest (one line in `firmware/main.cpp`, no sim/shell change; the snap hash did not change) | `a25b7e495e530120` |
+
+The change as the coordinator described it: the moon button is gone. A **short tap** on the battery strip at the top
+sleeps the board. A 5 s hold there still opens Admin, and a press held past about 0.6 s and then let go does nothing.
+The version label is back under the rows. A 450 ms `WakeGate` follows the waking touch and the sleep tap, and each
+swallowed touch restarts it on lift. The sim's `debug` prints `[sim dark=0|1]`.
+
+Retest brief additions: the same two personas, plus three questions. Does a kid tap the battery by accident, whether out
+of curiosity or while aiming for Sam's row with 4 profiles, and is the result OK? Can a grown-up who knows "tap the
+battery to sleep" do it reliably? How do double taps behave at various gaps? Replay `sleep-g*`, `p7` and `p9` against
+the new target.
+
+Disclosure: I am the same agent as round 1, and the coordinator described the new gesture, so this is not a fresh
+first-time-comprehension pass for the grown-up's "how do I sleep it" question. I did not read any implementation.
+I read `c5_battery_taps.txt` and `c6_sleep_wake.txt` (rewritten by the owner) after the probes below. I used `ui`,
+`screen` and `debug` (`dark=`) to read the outcomes.
+
+Scripts and logs are in `docs/battery/scripts/`: `sleep2-r*.txt` and `sleep2-{boundary,press,double,back}.log`.
+
+### Outcomes
+
+| Probe | Result |
+| --- | --- |
+| Tap anywhere on the strip x 44..115, y 5..26 (2 or 4 kids, at 75%, charging, low, or no reading) | dark |
+| Tap at x 40 or 116, or at y 28 | nothing |
+| Press lengths of 40-560 ms on (80,14) | dark every time. A press of 590 ms, 700 ms or 3 s, then let go, does nothing. A 5.2 s hold opens `sys_info` |
+| Drag from the strip onto a row, or from a row onto the strip | nothing |
+| Dark, wake press on a row, second tap 40/120/200/330 ms after the lift | swallowed, stays on the picker (old `sleep-g*`: **fixed**) |
+| Same, with the second tap 440/460/600 ms after the lift | opens that kid (a deliberate tap) |
+| Dark, double tap on the strip, 40-330 ms apart | wakes and stays lit (old `p9`: **fixed**) |
+| Dark, the same two taps 440+ ms apart | wakes, then sleeps again (deliberate) |
+| Lit, double tap on the strip, 40-330 ms apart | stays dark (old `p7`: **fixed**) |
+| Sleep tap, then a row tapped 40-330 ms later | stays dark, nothing opens |
+| Dark, 4 taps on a row 300 ms apart | all swallowed, lit picker |
+| Dark, wake press held 3.5 s on a row | picker, no delete |
+| Dark, 5.2 s hold on the strip | wakes only, no Admin (the grown-up has to hold again) |
+| **Launcher back arrow (64..96, -4..28), then the same spot again 500/700 ms later** | **dark**. At 200/400 ms: picker (FreshGate) |
+| **4 kids: tap at (80,26), 1 px above the strip's bottom and 3 px above Sam's row** | **dark**. (80,30) opens Sam |
+| 4 kids: grown-up holds (80,30) for 5.2 s | `no_delete` card (unchanged) |
+
+### Personas
+
+**Kai, 6.** The picker reads the same as before: faces and names, then tap your own. Kai's ordinary goal of reaching
+the launcher still takes one tap. The battery is a small picture with a number that does not look like a button.
+Kai might poke it once out of curiosity, and the glass goes black. Unlike the moon, nothing told Kai that this means
+"sleep", and at 15% the icon is an orange, almost empty outline (`sleep2-states.png`). A 6-year-old may well conclude
+the battery ran out. One tap brings everything back and nothing is lost; the wake is swallowed even when Kai
+double-taps (`sleep2-wake.png`). The double-tap problems from round 1 are gone at every gap a kid would produce.
+Removing the moon also removed the round-1 Mia/moon mis-tap at the bottom.
+
+Two new accidental paths:
+- **The back arrow.** Every way back to the picker uses the orange back arrow at the top, and the launcher's arrow
+  sits exactly over the sleep strip. A kid mashing "back" to get out, or tapping it again because they are unsure,
+  half a second or more after the picker appears, turns the screen off (`sleep2-back-arrow.png`).
+- **The strip's hidden lower edge.** With 4 kids, the strip's hit area reaches about 7 px below the drawn icon, to
+  3 px above Sam's row. A tap aimed at the top edge of Sam's row sleeps the screen (`sleep2-sam-edge.png`).
+
+Both recover with one tap, and both are less likely than the round-1 double tap, which fired on every double tap on
+black glass.
+
+**Grown-up.** A grown-up who knows "tap the battery" gets a reliable sleep: anywhere on a 72x22 strip (24 x 7 mm),
+with any ordinary press up to about 0.55 s, at every charge state, including no reading. Holding for Admin is
+unchanged. A press of 0.6-5 s does nothing and gives no feedback, which is fine for a hidden gesture. Nothing on the
+screen tells a grown-up who has not been told that the battery sleeps the board, so this relies on the README or
+word of mouth.
+
+### Retest 2 findings
+
+**Round-1 Major: fixed.** I replayed it at 40-330 ms gaps on a row, on the strip while dark and on the strip while lit.
+Evidence: `sleep2-wake.png`, `scripts/sleep2-double.log`.
+
+**Round-1 Minor (Mia/moon): resolved** by removing the moon.
+
+**Minor (new).**
+- **Screen**: picker, reached from the launcher (and any screen whose back arrow returns to the picker).
+- **Issue**: The back arrow sits on the same spot as the sleep strip. A second "back" tap 0.45 s or more after the
+  picker appears turns the screen off.
+- **Concern**: consistency / recovery.
+- **Repro**: `scripts/sleep2-r_back.txt`. With 2 profiles: `tap 40 55`, `wait 800`, `tap 80 19`, `wait 500`,
+  `tap 80 19` gives `dark=1`. `sleep2-back.log` covers gaps of 200/400/500/700 ms.
+- **Screenshot**: `apps/porthole/docs/battery/sleep2-back-arrow.png`.
+- **Suggestion (owner's call)**: ignore a sleep tap until the picker has been up for about 1-1.5 s, or until a press
+  that began on the picker itself.
+
+**Minor.**
+- **Screen**: picker, 4 profiles.
+- **Issue**: The strip's hit box (y 5..26) extends about 7 px below the drawn icon, to within 3 px of Sam's row. A
+  tap a hair high on Sam sleeps the screen.
+- **Concern**: spacing.
+- **Repro**: `scripts/sleep2-r_edge.txt`. `tap 80 26` gives dark; `tap 80 30` opens Sam's launcher.
+- **Screenshot**: `apps/porthole/docs/battery/sleep2-sam-edge.png`.
+
+**Minor (carried over).**
+- **Screen**: picker, 4 profiles (grown-up).
+- **Issue**: A 5 s hold slightly below the strip lands on Sam's row and shows the kid's `no_delete` card.
+- **Concern**: spacing (adult).
+- **Repro**: 4 profiles, `down 80 30`, `wait 5200`, `up` gives `screen=no_delete`.
+- **Screenshot**: `apps/porthole/docs/battery/sleep-admin-hold.png`, frame 3 (this behavior did not change).
+
+**Nits.**
+- Nothing shows that the battery sleeps the board. A kid at a low charge may read the blackout as "the battery died".
+  See `sleep2-states.png`.
+- With no reading, the strip is invisible but still sleeps the board and opens Admin. See `sleep2-states.png`,
+  frame 4.
+- A 5 s hold on black glass only wakes the board; Admin needs a second hold.
+- The version label ("dev") is back at the bottom. It is not tappable, the audit found no contrast or clipping issue,
+  and it means nothing to a kid. Neutral.
+
+### Automated suite (Retest 2)
+
+`make -C apps/porthole playtest` at `d1c0b3c`, snap `a25b7e495e530120`: 111 of 111 scenarios pass, 0 UI FAIL and
+0 UI WARN. `c4_battery` ran 14 checks, `c5_battery_taps` 16 and `c6_sleep_wake` 15. The rewritten `c5` and `c6` now
+assert `dark=`, and they cover the double tap on black glass, the double tap on the strip, a 1.5 s and a 3 s press
+let go, and a row tapped right after a sleep tap. Neither covers the back-arrow-then-strip path or the 4-profile
+strip/Sam edge. Proposed lines for `c6`, once the owner decides the intended behavior: `tap 40 55`, `wait 800`,
+`tap 80 19`, `wait 500`, `tap 80 19`, `wait 600`, `expect dark=0`.
+
+### Gaps (unchanged)
+
+- Profiles with a kid PIN or an admin code set.
+- The night tint.
+- Real hardware wake timing: `d1c0b3c` changes the firmware's wake window, and this sim cannot see that change.
+
+### Retest 2 verdict
+
+**Ready, with two Minor deferrals the coordinator must accept or fix.** The round-1 Major is fixed at every gap a
+child produces. The picker still reads without a title, and a sleep is always undone by one tap with nothing lost.
+The remaining Minors (a back arrow over the sleep strip, and the strip's lower edge 1 mm from Sam's row with 4 kids)
+cause a surprise blackout, not a loss, and recover in one tap. For the back-arrow path, a short "picker settled" delay
+before a sleep tap counts would be a cheap fix, and I recommend it. This is emulator roleplay only, with no real
+child and no physical board.
+
+## Resolutions after retest 2
+
+- **Back arrow over the strip:** fixed. A tap on the strip sleeps only after the picker has been up 1 s
+  (`SLEEP_TAP_AFTER_MS`, `shell/sysmenu.cpp`); `c6_sleep_wake.txt` replays back, then a second tap 0.5 s later.
+- **Strip reaching below the icon, and a low Admin hold reaching Sam's row:** kept. The strip is the Admin hold box it
+  has always been; a tap at its bottom edge sleeps, a tap 4 px lower opens Sam, and either is undone by one tap.
+- **Nits:** kept: the gesture is for grown-ups who know it (the README says so), and Admin needs the screen lit.

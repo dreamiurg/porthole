@@ -26,7 +26,12 @@ bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
 }
-bool Shell::titleTapped() { return sys_ && in_.tapIn(TITLE.x, TITLE.y, TITLE.w, TITLE.h) && !in_.longTap; }
+// Not in the picker's first second: the launcher's back arrow sits right over the strip, and a kid mashing back would
+// put the board to sleep (playtest-sleep.md, retest 2).
+static const uint32_t SLEEP_TAP_AFTER_MS = 1000;
+bool Shell::titleTapped() {
+  return sys_ && in_.tapIn(TITLE.x, TITLE.y, TITLE.w, TITLE.h) && !in_.longTap && ms_ - screenMs_ >= SLEEP_TAP_AFTER_MS;
+}
 
 // ---------------------------------------------------------------- the menu's font and widgets
 // Geometry remains logical (160 x 160) so drawing and touch targets share one layout. Only this adult renderer

@@ -1,0 +1,16 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+tap 40 55
+wait 800
+snap s2_launcher
+ui
+tap 80 19
+wait 500
+snap s2_back_picker
+tap 80 19
+wait 600
+snap s2_back_second_tap
+debug

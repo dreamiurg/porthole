@@ -1,0 +1,24 @@
+[4] tap 80 14; => dark=1 screen=picker
+[4] tap 50 14; => dark=1 screen=picker
+[4] tap 110 14; => dark=1 screen=picker
+[4] tap 44 14; => dark=1 screen=picker
+[4] tap 40 14; => dark=0 screen=picker
+[4] tap 116 14; => dark=0 screen=picker
+[4] tap 80 5; => dark=1 screen=picker
+[4] tap 80 26; => dark=1 screen=picker
+[4] tap 80 28; => dark=0 screen=picker
+[4] tap 80 30; => dark=0 screen=launcher
+[4] tap 60 30; => dark=0 screen=launcher
+[4] tap 80 32; => dark=0 screen=launcher
+[2] tap 80 28; => dark=0 screen=picker
+[2] tap 80 35; => dark=0 screen=picker
+[2] tap 80 41; => dark=0 screen=picker
+[2] tap 80 43; => dark=0 screen=launcher
+[2] down 80 14;wait 700;up; => dark=0 screen=picker
+[2] down 80 14;wait 590;up; => dark=0 screen=picker
+[2] down 80 14;wait 3000;up; => dark=0 screen=picker
+[2] down 80 14;wait 5200;up; => dark=0 screen=sys_info
+[2] down 80 14;move 80 30;move 80 50;up; => dark=0 screen=picker
+[2] down 80 50;move 80 30;move 80 14;up; => dark=0 screen=picker
+[2] tap 80 140; => dark=0 screen=picker
+[2] tap 80 150; => dark=0 screen=picker

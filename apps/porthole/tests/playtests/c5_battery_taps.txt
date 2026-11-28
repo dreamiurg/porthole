@@ -13,6 +13,7 @@ sys charging 4200
 wait 200
 ui-check picker-battery-charging-full
 snap 01_charging_full
+wait 1000
 tap 66 10
 wait 600
 expect dark=1
