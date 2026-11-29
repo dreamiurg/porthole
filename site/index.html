@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Porthole · An open-source ESP32-S3 handheld</title>
-  <meta name="description" content="Build a Porthole ESP32-S3 handheld, flash its open-source game firmware over USB, or play the same games in your browser.">
+  <title>Porthole: a round handheld game console</title>
+  <meta name="description" content="A round handheld game console built around a Waveshare ESP32-S3 touchscreen board. Play the games in your browser, print the case or flash the firmware over USB.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://porthole.dreamiurg.net/"> <!-- nosemgrep: html.security.audit.missing-integrity.missing-integrity -- a canonical URL loads nothing -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Porthole">
   <meta property="og:url" content="https://porthole.dreamiurg.net/">
-  <meta property="og:title" content="Porthole · An ESP32-S3 handheld for games">
-  <meta property="og:description" content="A family-built gaming handheld with open-source firmware, a round touchscreen and a printable twist-lock case.">
+  <meta property="og:title" content="Porthole: a round handheld game console">
+  <meta property="og:description" content="A round handheld game console built around a Waveshare ESP32-S3 touchscreen board. Play the games in your browser, print the case or flash the firmware over USB.">
   <meta property="og:image" content="https://porthole.dreamiurg.net/images/og.png?v=p014">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -63,6 +63,7 @@
     .hero .text { flex: 999 1 480px; min-width: 0; }
     .hero h1 { margin: 0 0 16px; font-size: clamp(30px, 5vw, 44px); line-height: 1.15; font-weight: 800; }
     .hero p { margin: 0 0 14px; font-size: 19px; color: var(--body); }
+    .hero .subtitle { font-size: clamp(20px, 2.4vw, 26px); line-height: 1.3; font-weight: 700; color: var(--ink); }
     .hero .shot { flex: 1 1 300px; display: flex; justify-content: center; }
     .hero .shot { flex-direction: column; align-items: center; }
     /* The home page's player: a still of the menu until a tap loads the firmware (about 4 MB). It takes only the
@@ -254,10 +255,11 @@
 
 <div class="wrap hero">
   <div class="text">
-    <h1>Porthole, our ESP32-S3 handheld</h1>
-    <p>My kids and I built Porthole around the Waveshare ESP32-S3-Touch-LCD-2.1. The board has a round 2.1-inch touchscreen and a motion sensor. Tap to pick a game, tilt to steer in Rally or see which planes are flying overhead.</p>
-    <p>The <a href="https://github.com/dreamiurg/porthole">firmware is open source</a>. You can <a href="#install">flash it to the board over USB</a>, <a href="hardware/">print and assemble the handheld</a>, and add a <a href="#wheel">steering wheel</a>.</p>
-    <p>The browser emulator runs the same firmware. Choose Stable or Beta, then tap Play here to try it.</p>
+    <h1>Porthole</h1>
+    <p class="subtitle">A round handheld game console built around a Waveshare ESP32-S3 touchscreen board.</p>
+    <p>I wrote the firmware and designed a 3D-printable case and two steering wheels. My kids have been playing the games, and it’s been fun building this for them. I wanted to share it here.</p>
+    <p>You can play the games in your browser below. If you’d like to build one, the hardware guide has the parts list and assembly instructions. You can <a href="#install">flash the firmware over USB</a>.</p>
+    <p><a href="#play">Play in your browser</a> · <a href="hardware/">Build a Porthole</a> · <a href="https://github.com/dreamiurg/porthole">GitHub</a></p>
   </div>
   <div class="shot">
     <div class="player" id="play" tabindex="-1">

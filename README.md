@@ -1,14 +1,15 @@
 # Porthole
 
+A round handheld game console built around a Waveshare ESP32-S3 touchscreen board.
+
 [![Beta](https://img.shields.io/github/v/release/dreamiurg/porthole?include_prereleases&filter=porthole-v*&label=beta)](https://github.com/dreamiurg/porthole/releases)
 [![Stable](https://img.shields.io/github/v/release/dreamiurg/porthole?filter=porthole-v*&label=stable)](https://github.com/dreamiurg/porthole/releases/latest)
 
-Open source firmware for a round Waveshare ESP32 touchscreen, with 12 small games and printable 3D models for a
-case and a steering wheel. I built it for my kids, and hope yours will enjoy it, too.
+I wrote the firmware and designed a 3D-printable case and two steering wheels. My kids have been playing the games, and it’s been fun building this for them. I wanted to share it here.
 
-**[Play it in your browser](https://porthole.dreamiurg.net/play/)**, no board needed: it is the real firmware,
-built for the web. The [project page](https://porthole.dreamiurg.net/) has the same demo, a 3D hardware viewer
-and an install guide. I write about this and other projects on my [blog](https://dreamiurg.net/).
+You can [play the games in your browser](https://porthole.dreamiurg.net/#play). If you’d like to build one, the [hardware guide](https://porthole.dreamiurg.net/hardware/) has the parts list and assembly instructions. You can [flash the firmware over USB](https://porthole.dreamiurg.net/#install).
+
+I write about this and other projects on my [blog](https://dreamiurg.net/).
 
 <p align="center"><img src="site/images/puck.webp" width="420" alt="The board in its 3D-printed case, with its orange pinstripe and the Porthole menu"></p>
 
