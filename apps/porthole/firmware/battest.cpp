@@ -58,10 +58,12 @@ static bool currentMa(int& ma) {
   ma = (int)(-rate * 60.0f / 100.0f * CAPACITY_MAH);
   return true;
 }
-// The same over the whole run: first point to now.
+// The same over the last hour, end to end: the minutes on the cable before an unplug drop out of it.
+static constexpr int AVG = 60;
 static bool averageMa(int& ma) {
   if (g_n < FIT_MIN) return false;
-  ma = (int)((battery::percentF(g_mv[0]) - battery::percentF(g_mv[g_n - 1])) / (float)(g_n - 1) * 60.0f / 100.0f * CAPACITY_MAH);
+  const int first = g_n > AVG ? g_n - AVG : 0;
+  ma = (int)((battery::percentF(g_mv[first]) - battery::percentF(g_mv[g_n - 1])) / (float)(g_n - 1 - first) * 60.0f / 100.0f * CAPACITY_MAH);
   return true;
 }
 
