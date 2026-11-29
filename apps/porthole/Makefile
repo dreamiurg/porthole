@@ -255,7 +255,7 @@ art:
 webemu: snap
 	python3 tools/webemu.py
 
-# The sim for a browser (site/play/, published by .github/workflows/pages.yml): every source through Emscripten into
+# The sim for a browser (shipped with each versioned firmware release): every source through Emscripten into
 # build/web/porthole.js + .wasm. Needs em++ on PATH (emsdk). Rebuilds whole every time; it is only CI's and a test's.
 EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1

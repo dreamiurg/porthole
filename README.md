@@ -7,7 +7,7 @@ A round handheld game console built around a Waveshare ESP32-S3 touchscreen boar
 
 I wrote the firmware and designed a 3D-printable case and two steering wheels. My kids have been playing the games, and it’s been fun building this for them. I wanted to share it here.
 
-You can [play the games in your browser](https://porthole.dreamiurg.net/#play). If you’d like to build one, the [hardware guide](https://porthole.dreamiurg.net/hardware/) has the parts list and assembly instructions. You can [flash the firmware over USB](https://porthole.dreamiurg.net/#install).
+You can [play the games in your browser](https://porthole.games/#play). If you’d like to build one, the [hardware guide](https://porthole.games/hardware/) has the parts list and assembly instructions. You can [flash the firmware over USB](https://porthole.games/#install).
 
 I write about this and other projects on my [blog](https://dreamiurg.net/).
 
@@ -32,7 +32,7 @@ The firmware is C++ on Arduino and PlatformIO. A host simulator and a browser em
 computer, so you can build and test a game without the board.
 
 - **Put it on a board:** plug the board into a computer over USB-C, open
-  [porthole.dreamiurg.net](https://porthole.dreamiurg.net/#install) in Chrome or Edge and press **Install**.
+  [porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.
   You do this once: after that the board updates itself over Wi-Fi. Details and the manual way:
   [docs/install.md](docs/install.md).
 - **Build from source:** `make check`, then `make flash APP=porthole`. Setup:
@@ -53,7 +53,7 @@ model; the other sizes and the curved 2.1B are not supported. Specs and pins: [d
 
 **Case fasteners** are four M2 × 4 mm countersunk board screws, three M2 × 6 mm flat-underside self-tappers for the bezel, and three M3 × 8 mm countersunk lid screws with three M3 brass heat-set inserts (3 mm long, Ø4.50 mm knurl, Ø3.90 mm pilot).
 
-[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/P025-P024-P014-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.dreamiurg.net/hardware/) · [Individual print files](hardware/puck/source/)
+[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/P025-P024-P014-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/) · [Individual print files](hardware/puck/source/)
 
 ## Accessories
 
