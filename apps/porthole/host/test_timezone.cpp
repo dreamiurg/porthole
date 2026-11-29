@@ -58,7 +58,7 @@ static void ruleTails() {
   for (int i = 0; i < timezones::count(); i++) {
     const timezones::Zone& z = timezones::at(i);
 #ifndef __GLIBC__
-    if (strstr(z.rule, "/-")) continue;   // macOS libc reads a negative change time (Nuuk's M3.5.0/-1) as UTC; glibc in CI covers it
+    if (strstr(z.rule, "/-")) continue;   // macOS libc reads a negative transition time (Nuuk's M3.5.0/-1) as no DST; glibc, CI's oracle, does not
 #endif
     assert(timezones::select(z.id) && !setenv("TZ", z.rule, 1));
     tzset();
