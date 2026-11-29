@@ -23,3 +23,11 @@ after they publish.
 Releases are automatic. After CI passes on `main`, each new `feat:` or `fix:` in an app makes a new
 patch version of that app, published as a beta with notes and a flashable factory image. See
 [Releases](https://github.com/dreamiurg/porthole/releases).
+
+## Browser builds
+
+Each versioned Porthole release publishes its emulator and ESP32-S3 factory image together. Resolve stable from [the latest release’s version file](https://github.com/dreamiurg/porthole/releases/latest/download/porthole-version.txt) and beta from [the rolling beta version file](https://github.com/dreamiurg/porthole/releases/download/porthole-beta/porthole-version.txt). For version `X.Y.Z`, fetch `porthole-web.json` from `https://github.com/dreamiurg/porthole/releases/download/porthole-vX.Y.Z/`.
+
+The manifest carries schema version 1, the firmware version, the source commit and a `files` object keyed by `porthole.js`, `porthole.wasm` and `factory.bin`. For each file, download its `name` from the same release and verify its hex `sha256`. Serve the loader and module side by side as `porthole.js` and `porthole.wasm`. The factory image flashes to ESP32-S3 at offset zero.
+
+To add browser assets to an existing release, run **Backfill browser release** with its existing version number. It builds that exact tag and publishes the manifest after both browser files are in place.

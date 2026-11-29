@@ -56,7 +56,7 @@ jobs:
             files=ALL
           fi
           code=$(printf '%s\n' "$files" | grep -Ev '\.md$|(^|/)docs/' || true)
-          shared='^(ALL$|\.github/|platform/|tools/fail-on-warning\.sh$|Makefile$|\.pre-commit-config\.yaml$|pyproject\.toml$)'
+          shared='^(ALL$|\.github/|platform/|tools/(fail-on-warning\.sh|package_web_release\.py)$|Makefile$|\.pre-commit-config\.yaml$|pyproject\.toml$)'
           hit() { printf '%s\n' "$code" | grep -Eq "$shared|$1" && echo true || echo false; }
           {
             echo "porthole=$(hit '^apps/porthole/')"

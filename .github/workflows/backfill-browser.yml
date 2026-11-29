@@ -1,0 +1,58 @@
+name: Backfill browser release
+
+# Existing firmware and channel pointers stay intact. Only historical versions predating
+# the browser assets need this workflow. Release and Promote package new ones atomically.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing Porthole release version, for example 0.44.0
+        required: true
+        type: string
+
+concurrency:
+  group: backfill-browser-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="porthole-v$VERSION"
+          gh release view "$tag" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/assets"
+          if grep -Fxq porthole-web.json "$RUNNER_TEMP/assets"; then
+            grep -Fxq "porthole-$VERSION.js" "$RUNNER_TEMP/assets"
+            grep -Fxq "porthole-$VERSION.wasm" "$RUNNER_TEMP/assets"
+            echo "Browser files already published for $tag."
+            exit 0
+          fi
+          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          git worktree add --detach "$RUNNER_TEMP/firmware" "$tag"
+          gh release download "$tag" --pattern "porthole-$VERSION-factory.bin" --dir dist
+          echo "build=true" >> "$GITHUB_OUTPUT"
+      - if: steps.prepare.outputs.build == 'true'
+        uses: ./.github/actions/build-browser-release
+        with:
+          root: ${{ runner.temp }}/firmware
+          version: ${{ inputs.version }}
+      - if: steps.prepare.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A retry can repair a partial upload before the manifest becomes visible.
+          gh release upload "porthole-v$VERSION" "dist/porthole-$VERSION.js" "dist/porthole-$VERSION.wasm" --clobber
+          gh release upload "porthole-v$VERSION" dist/porthole-web.json
