@@ -252,13 +252,15 @@ static void trackCharge(const battery::Reading& r, uint32_t utc) {
   static battery::Reading prev;
   static battery::Reading from;
   static uint32_t fromUtc = 0;
+  static bool usb = false;   // a computer on the USB port at any point of the charge: its current, not the charger's
   if (!r.present()) return;
-  if (r.charging && !prev.charging && prev.present()) { from = prev; fromUtc = utc; }
+  if (r.charging && !prev.charging && prev.present()) { from = prev; fromUtc = utc; usb = false; }
+  usb = usb || board::usbHost();
   if (!r.charging && prev.charging && fromUtc && utc > fromUtc && telemetry::active()) {
     using telemetry::P;
     const telemetry::Prop p[] = {P("minutes", (long)((utc - fromUtc) / 60)), P("from_mv", from.mv), P("from_pct", from.pct),
                                  P("to_mv", prev.mv), P("to_pct", prev.pct), P("full", g_battery.full()),
-                                 P("usb", board::usbHost() ? 1 : 0)};
+                                 P("usb", usb ? 1 : 0)};
     telemetry::slot()->record("battery_charge", p, sizeof p / sizeof p[0]);
   }
   if (!r.charging) fromUtc = 0;

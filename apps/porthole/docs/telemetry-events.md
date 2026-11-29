@@ -36,7 +36,7 @@ RTC). Drain in sleep is a `sleep` and the next `wake`; drain in use the `awake` 
 stop or an unplug). `from_*` is the last reading before the plug-in, `to_*` the last one on the charger (`to_pct` 99
 for a charge the charger finished; less, unplugged early). The charger's current is fixed, so `minutes` per percent
 gained is the cell's capacity: watch it per `device` over the months. A charge under way at boot is not sent; `usb` 1:
-it ended with a computer on the USB port (the board cannot tell a computer's unplug from a charger's).
+a computer was on the USB port during it (its current, not the charger's: leave those out of the capacity).
 A dead battery shows as `device_started` and `crashed` with `reset` `brownout`.
 Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026-11-28-battery-design.md`.
 
