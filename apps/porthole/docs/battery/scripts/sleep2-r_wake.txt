@@ -1,0 +1,20 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+tap 80 14
+wait 600
+snap s2_dark
+down 40 80
+snap s2_wake_press
+wait 40
+up
+wait 120
+tap 40 80
+wait 300
+snap s2_wake_double_120
+wait 600
+tap 40 80
+wait 800
+snap s2_deliberate_kai

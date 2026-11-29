@@ -1,0 +1,14 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+tap 80 143
+wait 1000
+down 40 78
+wait 40
+up
+wait 40
+tap 40 78
+wait 800
+screen

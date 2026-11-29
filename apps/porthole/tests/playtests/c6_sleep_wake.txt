@@ -1,0 +1,62 @@
+# The picker's battery tap (sleep) and the touch that wakes it, with a 6-year-old's fingers (playtest-sleep.md,
+# 2026-11-28). The waking touch does nothing else: a 3.5 s hold on a row starts no delete, a drag ends on the picker.
+# A double tap on black glass wakes it and nothing more (the second tap fell on a row and opened that kid), and a
+# double tap on the battery does not sleep and wake at once. A press on the battery held past the long-press mark
+# and let go (a grown-up who gave up on Admin) does nothing, and so does a second tap on back, which lands on the strip
+# in the picker's first second.
+reset
+profile Sam 8
+profile Kai 6
+reboot
+expect-screen picker
+ui-check picker-sleep-two
+down 80 16
+wait 1500
+up
+wait 450
+expect dark=0
+tap 80 16
+wait 600
+expect dark=1
+down 40 78
+wait 3500
+up
+wait 450
+expect-screen picker
+expect dark=0
+expect profile=-1/2
+tap 80 16
+wait 600
+down 40 78
+move 60 90
+move 80 110
+up
+wait 450
+expect-screen picker
+expect dark=0
+tap 80 16
+wait 600
+tap 40 78
+wait 100
+tap 40 78
+wait 450
+expect-screen picker
+expect dark=0
+tap 80 16
+wait 100
+tap 80 16
+wait 600
+expect dark=1
+tap 40 78
+wait 600
+expect dark=0
+tap 40 78
+wait 600
+expect-screen launcher
+expect profile=1
+tap 80 19
+wait 500
+tap 80 19
+wait 600
+expect-screen picker
+expect dark=0

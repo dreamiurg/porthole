@@ -254,7 +254,21 @@ struct SimSystem : shell::System {
     if (st.state == shell::UP_CHECKING || st.state == shell::UP_DOWNLOADING || st.state == shell::UP_READY) return;
     st.state = shell::UP_IDLE; st.available[0] = 0;
   }
+  // The battery the board would read (os/battery.h): "sys battery MV" discharging, about 4 min left a percent;
+  // "sys charging MV"; "sys nobattery". A boot starts at 3990 mV, discharging (none in the web player).
+  battery::Reading bat;
+  battery::Reading battery() override { return bat; }
+  bool setBattery(const char* what, const char* arg) {
+    if (!strcmp(what, "nobattery")) { bat = {}; return true; }
+    if (strcmp(what, "battery") && strcmp(what, "charging")) return false;
+    bat.mv = (uint16_t)atoi(arg); bat.pct = battery::percent(bat.mv, battery::FULL_DEFAULT_MV); bat.charging = what[0] == 'c';
+    bat.minutesLeft = bat.charging ? -1 : (int16_t)(bat.pct * 4);
+    return true;
+  }
   void powerOn() {   // a READY image starts in the other slot; the status is RAM: idle again, but lastCheck is in NVS
+#ifndef __EMSCRIPTEN__
+    setBattery("battery", "3990");
+#endif
     if (st.state == shell::UP_READY) { snprintf(version, sizeof version, "%s", st.available); slot ^= 1; }
     const uint32_t last = st.lastCheck;
     st = {}; st.lastCheck = last; nNets = tested = looked = 0;
@@ -269,12 +283,14 @@ struct SimSystem : shell::System {
     snprintf(clock.zone, sizeof clock.zone, "%s", zoneSettings.zone);
     clock.automaticZone = zoneSettings.automatic != 0;
   }
+  bool setFixture(const char* what, const char* arg) {
+    if (!strcmp(what, "wifi")) { saveWifi(arg, ""); return true; }   // host-only saved-network race fixture
+    if (strcmp(what, "telemetry")) return false;
+    telemetry::Config c; telemetry::parseConfig("posthog https://us.i.posthog.com phc_sim", c); c.device[0] = c.salt[0] = 1; telem().configure(c);
+    return true;
+  }
   void set(const char* what, const char* arg) {
-    if (!strcmp(what, "wifi")) { saveWifi(arg, ""); return; }   // host-only saved-network race fixture
-    if (!strcmp(what, "telemetry")) {
-      telemetry::Config c; telemetry::parseConfig("posthog https://us.i.posthog.com phc_sim", c); c.device[0] = c.salt[0] = 1; telem().configure(c); return;
-    }
-    if (setZone(what, arg) || setClock(what, arg) || setWifi(what)) return;
+    if (setFixture(what, arg) || setZone(what, arg) || setClock(what, arg) || setWifi(what) || setBattery(what, arg)) return;
     if (!strcmp(what, "version")) snprintf(version, sizeof version, "%s", arg);
     else if (!strcmp(what, "newest")) snprintf(st.available, sizeof st.available, "%s", arg);
     else if (!strcmp(what, "nowifi")) { ssid[0] = pass[0] = 0; st.state = shell::UP_NO_WIFI; }
@@ -432,7 +448,10 @@ static void wipe() {   // every namespace, every key: all the .sav files
   }
   closedir(d);
 }
+static bool g_dark = false;   // the picker's battery tap: a dark glass until a touch, swallowed as on the board (WakeGate)
+static WakeGate g_wakeGate;
 static void boot(bool seedClock = true) {
+  g_dark = false;   // a board boots lit
   const int n = N_APPS;
   for (int k = 0; k < n; k++) {   // every game's name fits the launcher's press caption; every picture fits its tile
     assert(launcher::nameFits(APPS[k]->name()));
@@ -467,6 +486,7 @@ static uint32_t dimmed(uint32_t c) {
 static uint32_t framePixel(int x, int y) {
   int dx = x - 240, dy = y - 240;
   if (dx * dx + dy * dy > 240 * 240) return 0x202020;   // outside the round glass: dark
+  if (g_dark) return 0;
   if (g_hires) return dimmed(gfx565::rgb888(g_fb565[g_shown][y * gfx565::W + x]));
   return dimmed(g_pal[g_shell.tint()][gfx::fb[(y / 3) * gfx::W + x / 3]]);   // at full RGB888, as snapshots always were
 }
@@ -507,12 +527,15 @@ static double since(std::chrono::steady_clock::time_point t) {
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
-  Input in = g_tracker.step(down, x, y, g_ms);
+  const bool dark = g_dark;
+  if (g_dark && g_wakeGate.wakes(down, g_ms)) g_dark = false;
+  Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
   auto t = std::chrono::steady_clock::now();
   g_sys.tickClockRetry();
   g_shell.update(now(), g_ms, in);
+  if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
   t = std::chrono::steady_clock::now();
   g_shown ^= 1;
@@ -680,7 +703,7 @@ static const Named COMMANDS[] = {
   {"profile", [](Finger&, const char* a, const char* b, const char* c) { g_shell.createProfile(a, (uint8_t)atoi(b), c); }},
   {"app", [](Finger&, const char* a, const char*, const char*) { if (!g_shell.openApp(a)) printf("app %s: not opened\n", a); }},
   {"newgame", [](Finger& f, const char* a, const char* b, const char*) { newgame(a, b); f.down = false; }},
-  {"debug", [](Finger&, const char*, const char*, const char*) { g_shell.debugPrint(); g_sys.print(); g_feed.print(); }},
+  {"debug", [](Finger&, const char*, const char*, const char*) { g_shell.debugPrint(); g_sys.print(); g_feed.print(); printf("[sim dark=%d]\n", g_dark); }},
   {"ui", [](Finger& f, const char*, const char*, const char*) { audit(f); }},
   {"dbg", [](Finger&, const char* a, const char* b, const char*) { dbg(a, b); }},
   {"screen", [](Finger&, const char*, const char*, const char*) { printf("screen=%s\n", g_shell.screenName()); }},

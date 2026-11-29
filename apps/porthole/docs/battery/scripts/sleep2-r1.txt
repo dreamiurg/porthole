@@ -1,0 +1,16 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+snap s2_two
+ui
+reset
+profile Sam 8
+profile Kai 6
+profile Ava 7
+profile Mia 9
+reboot
+wait 1500
+snap s2_four
+ui

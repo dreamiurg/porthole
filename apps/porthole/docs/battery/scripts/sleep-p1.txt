@@ -1,0 +1,7 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+snap sl_p1_picker
+ui

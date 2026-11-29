@@ -1,0 +1,23 @@
+reset
+profile Sam 8
+profile Kai 6
+profile Ava 7
+profile Mia 9
+reboot
+wait 1500
+down 80 14
+wait 2500
+snap sl_p5_hold_2500
+wait 2700
+up
+wait 600
+snap sl_p5_hold_5200
+screen
+tap 80 14
+wait 600
+down 80 30
+wait 3500
+up
+wait 600
+snap sl_p5_grownup_low_hold
+screen

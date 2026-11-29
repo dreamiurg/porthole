@@ -1,0 +1,29 @@
+reset
+profile Sam 8
+profile Kai 6
+profile Ava 7
+profile Mia 9
+reboot
+wait 1500
+snap sl_p4_four
+ui
+sys battery 3990
+wait 300
+snap sl_p4_four_b3990
+sys charging 4120
+wait 300
+snap sl_p4_four_charging
+sys battery 3720
+wait 300
+snap sl_p4_four_b3720
+ui
+sys nobattery
+wait 300
+snap sl_p4_four_nobat
+ui
+reset
+profile Sam 8
+reboot
+wait 1500
+snap sl_p4_one
+ui

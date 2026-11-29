@@ -1,6 +1,8 @@
 // Porthole firmware entry point: the shell (profiles, launcher) hosting the games in APPS.
 #include <Arduino.h>
 #include <Preferences.h>
+#include "battest.h"
+#include "battery.h"
 #include "board.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
@@ -10,6 +12,7 @@
 #include "net.h"
 #include "nvs.h"
 #include "shell.h"
+#include "telemetry.h"
 #include "timezone.h"
 #include "update_picture.h"
 
@@ -166,6 +169,9 @@ static void markValid() {
   Serial.println("[porthole] new firmware started; marked valid");
 }
 
+static battery::Calibration g_batCal;   // the board's battery scale and full, loaded in setup (readBattery, below)
+static battery::Gauge& g_battery = psram::make<battery::Gauge>();
+
 // "sys"/"ran": the release running here, as text (written on a change only). tools/safe_flash.py reads it with "tried" and
 // refuses to USB-flash a build from before it. A local build leaves it: "dev" says nothing about the saves' age.
 static void recordRelease() {
@@ -194,6 +200,12 @@ void setup() {
     for (int i = 0; i < C_COUNT; i++) g_pal[t][i] = rgb888_to_565(rgb[i]);
   }
   g_bootUtcEpoch = buildEpoch(); g_bootMillis = millis();
+  board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal);   // missing: the vendor's formula, the default full
+  if (g_batCal.scale < battery::SCALE_MIN || g_batCal.scale > battery::SCALE_MAX) g_batCal = {};   // garbled
+  if (!g_batCal.manual && g_batCal.scale != 10000) {   // an older build learned it from a 4.20 V the charger never reaches
+    g_batCal.scale = 10000; board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal);
+  }
+  g_battery.full(g_batCal.fullMv());
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
@@ -219,17 +231,107 @@ static void dimWhenIdle(uint8_t want, bool progress) {
   }
 }
 
+// The battery (os/battery.h): a reading every 10 s for the picker's icon and Admin's line; for PostHog, one every 5 min
+// while awake and one each side of a light sleep, at the same load (dark, radio idle): docs/telemetry-events.md.
+static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
+// The board's scale and resting full (battery::Calibration, NVS "sys"/"batcal"): the scale from a meter over serial
+// (B<mV>), the full learned from the charger finishing (Gauge::learned). Readings are scaled before the gauge sees them;
+// raw ones still reach PostHog.
+static uint16_t g_batRaw = 0;
+static void saveBatCal() { board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
+static void learnFull() {
+  const uint16_t mv = g_battery.learned();
+  if (!mv || abs((int)mv - (int)g_batCal.fullMv()) <= 5) return;   // not worth a flash write
+  g_batCal.full = (uint8_t)(mv - 4000); saveBatCal();
+  Serial.printf("[battery] learned full=%u mV from the charger finishing\n", mv);
+}
+// One `battery_charge` per charge, sent when it ends (the charger's stop or an unplug): the fleet's capacity over the
+// months is the minutes a percent takes, at the charger's fixed current. From the last reading before the charge to the
+// last one in it, so neither the plug-in lift nor the stop step is in it. A charge already running at boot is not sent.
+static void trackCharge(const battery::Reading& r, uint32_t utc) {
+  static battery::Reading prev;
+  static battery::Reading from;
+  static uint32_t fromUtc = 0;
+  static bool usb = false;   // a computer on the USB port at any point of the charge: its current, not the charger's
+  if (!r.present()) return;
+  if (r.charging && !prev.charging && prev.present()) { from = prev; fromUtc = utc; usb = false; }
+  usb = usb || board::usbHost();
+  if (!r.charging && prev.charging && fromUtc && utc > fromUtc && telemetry::active()) {
+    using telemetry::P;
+    const telemetry::Prop p[] = {P("minutes", (long)((utc - fromUtc) / 60)), P("from_mv", from.mv), P("from_pct", from.pct),
+                                 P("to_mv", prev.mv), P("to_pct", prev.pct), P("full", g_battery.full()),
+                                 P("usb", usb ? 1 : 0)};
+    telemetry::slot()->record("battery_charge", p, sizeof p / sizeof p[0]);
+  }
+  if (!r.charging) fromUtc = 0;
+  prev = r;
+}
+static battery::Reading readBattery() {
+  const uint32_t utc = utcNow();
+  g_batRaw = board::batteryMv();
+  g_battery.powered(board::usbHost());
+  g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
+  learnFull();
+  const battery::Reading r = g_battery.now();
+  g_sys.batteryNow = r;
+  trackCharge(r, utc);
+  return r;
+}
+static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1) {   // slept_s only on a wake
+  using telemetry::P;
+  const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("charging", r.charging ? 1 : 0), P("backlight", g_backlight),
+                               P("raw", g_batRaw), P("scale", g_batCal.scale), P("full", g_battery.full()), P("usb", board::usbHost() ? 1 : 0), P("at", at),
+                               P("slept_s", sleptS)};
+  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sizeof p / sizeof p[0] - (sleptS < 0));   // slept_s last
+}
+static void batteryTick(uint32_t ms) {
+  static uint32_t next = 0, tell = 0;
+  if (os::before(ms, next)) return;
+  next = ms + BATTERY_MS;
+  const battery::Reading r = readBattery();
+  // Lit only: a board kept awake in the dark (a computer on USB) would fill the queue with nothing new.
+  if (g_backlight && !os::before(ms, tell)) { tell = ms + BATTERY_TELL_MS; tellBattery(r, "awake"); }
+}
+static void printBattery(const char* line, const battery::Reading& r) {
+  Serial.printf("%s battery_mv=%u battery_pct=%u charging=%d left_min=%d battery_raw=%u scale=%u%s full=%u%s\n", line, r.mv,
+                r.pct, r.charging, r.minutesLeft, g_batRaw, g_batCal.scale, g_batCal.manual ? " (meter)" : "",
+                g_battery.full(), g_batCal.full ? " (learned)" : "");
+}
+
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
+static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
+static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
+// Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity. After a wake
+// g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
+static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
-  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy() || board::usbHost()) return;
-  Serial.println("[porthole] sleep"); Serial.flush();
+  if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
+  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy()) return;
+  if (board::usbHost() && !g_sleepAsked) return;
+  if (sleepQuiet(ms)) return;
+  g_sleepAsked = false;
+  const uint32_t before = utcNow();
+  const battery::Reading r = readBattery();
+  tellBattery(r, "sleep");
+  printBattery("[porthole] sleep", r); Serial.flush();
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
   g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)
+  g_wakeGate.quiet(millis());   // the finger may be up before the loop sees it: a double tap's second touch still waits
   // millis() counts the sleep on the RC slow clock, which drifts: hours of it are worth the RTC's word.
   if (g_rtcUtcReady && board::rtcValid()) { g_bootUtcEpoch = board::rtcNow(); g_bootMillis = millis(); }
-  Serial.printf("[porthole] woke after %lu s\n", (unsigned long)((millis() - ms) / 1000));
+  const battery::Reading w = readBattery();
+  tellBattery(w, "wake", (long)(utcNow() - before));
+  char line[40]; snprintf(line, sizeof line, "[porthole] woke after %lu s", (unsigned long)((millis() - ms) / 1000));
+  printBattery(line, w);
+}
+
+// The picker's battery tap: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
+static void sleepOnTap(uint32_t ms) {
+  if (!g_shell.takeSleep()) return;
+  g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
+  g_sleepAsked = true; g_wakeGate.quiet(ms);
 }
 
 static bool updateDisplay(const Input& in) {
@@ -351,7 +453,8 @@ static void telemetryCommand() {
   const shell::TelemetryStatus t = g_sys.telemetryStatus();
   Serial.printf("[porthole] telemetry %s%s\n", t.level ? "on: " : "off", t.host);
 }
-static void motionCommand(int c) {   // A, G, M, W, U, L, Y: split out of serialCommand for the complexity gate
+static void meterCommand();
+static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();
@@ -359,6 +462,8 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y: split out of serial
   else if (c == 'U') updateCommand();
   else if (c == 'L') homeCommand();
   else if (c == 'Y') telemetryCommand();
+  else if (c == 'B') meterCommand();
+  else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
   shell::UpdStatus u = g_sys.status();
@@ -382,6 +487,21 @@ static void resetCommand() {
   for (App* a : APPS) board::eraseNamespace(a->store());
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
 }
+// B<mV>: the battery's voltage from a meter, now; the board keeps the scale that makes its reading match. B0: back to
+// the vendor's formula and the default full (learned again at the next charge).
+static void meterCommand() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();   // digits required: a bare "B" would read as 0 and drop a meter's scale
+  if (!arg.length() || !isDigit(arg[0])) { Serial.println("[battery] usage: B<mV from a meter>, or B0 to start over"); return; }
+  const long mv = arg.toInt();
+  const uint16_t raw = board::batteryMv();
+  const uint32_t k = mv > 0 && raw ? (uint32_t)mv * 10000 / raw : 10000;
+  if (k < battery::SCALE_MIN || k > battery::SCALE_MAX) { Serial.printf("[battery] %ld mV vs %u read: off by over 3%%, not kept\n", mv, raw); return; }
+  g_batCal.scale = (uint16_t)k; g_batCal.manual = mv > 0;
+  if (!mv) { g_batCal.full = 0; g_battery.full(0); }
+  saveBatCal();
+  Serial.printf("[battery] scale=%u%s\n", g_batCal.scale, g_batCal.manual ? " from the meter" : ", full forgotten");
+}
+
 static void serialCommand(int c) {
   if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
   else if (c == 'R') resetCommand();
@@ -390,7 +510,7 @@ static void serialCommand(int c) {
     if (!arg.length() || !isDigit(arg[0])) { Serial.println("[porthole] usage: P<n>"); return; }
     int n = arg.toInt(); g_shell.clearPin(n); Serial.printf("[porthole] profile %d code cleared\n", n);
   }
-  else if (c == 'S') { g_shell.debugPrint(); printSystem(); }
+  else if (c == 'S') { g_shell.debugPrint(); printSystem(); printBattery("[battery]", g_battery.now()); }
   else if (c == 'X') {  // X<x>,<y>,<ms>: press at logical (x, y) for ms (the harness's tap/hold)
     int x = Serial.parseInt(), y = Serial.parseInt(), dur = Serial.parseInt();
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};
@@ -424,6 +544,7 @@ static board::Touch touchNow(uint32_t ms) {
   return t;
 }
 static void renderFrame() {
+  if (battest::on()) { battest::draw(g_battery.now(), millis()); board::expand(gfx::fb, g_pal[TINT_DAY]); return; }
   if (g_hires) gfx565::target(board::backBuffer());
   g_shell.render();
   if (!g_hires) board::expand(gfx::fb, g_pal[g_shell.tint()]);   // counted as render: present is the wait alone
@@ -436,6 +557,12 @@ static void present() {   // and, for "M", the longest wait for the driver's fra
   if (waited > g_mt.presentMax) g_mt.presentMax = waited;
 }
 
+// The shell, or the battery test, which keeps the board lit (as a touch would) and takes the taps itself.
+static void updateShell(const Input& in, uint32_t ms, bool progress) {
+  if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
+  g_shell.update(nowSec(), ms, progress ? Input{} : in);
+}
+
 void loop() {
   static uint32_t prevUs = micros();
   uint32_t* mt = g_mt.frame[g_mtAt];
@@ -444,19 +571,17 @@ void loop() {
   uint32_t ms = millis();
   applyClock(ms);
   board::Touch t = touchNow(ms);
-  static bool swallow = false;  // the touch that wakes a dark screen is not a game input, until released
-  if (!t.down) swallow = false;
-  else if (g_backlight == 0) swallow = true;
-  Input in = g_input.step(t.down && !swallow, t.x / 3, t.y / 3, ms);
+  Input in = g_input.step(g_wakeGate.pass(t.down, g_backlight == 0, ms), t.x / 3, t.y / 3, ms);
   if (in.pressed && g_touchLog) Serial.printf("[touch] %d,%d\n", t.x, t.y);
   if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
   in.gx = g_grav[0]; in.gy = g_grav[1]; in.gz = g_grav[2];
-  g_activity.step(in, t.down, ms);   // picking up a dark board lights it; only a touch gets swallowed
+  g_activity.step(in, t.down && !sleepQuiet(ms), ms);   // picking up a dark board lights it; only a touch gets swallowed
   uint32_t t1 = micros();
   bool progress = updateDisplay(in);
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
-  g_shell.update(nowSec(), ms, progress ? Input{} : shellInput);
+  updateShell(shellInput, ms, progress);
+  sleepOnTap(ms);
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).
@@ -472,5 +597,6 @@ void loop() {
   dimWhenIdle(light, progress);
   g_sys.tick(ms);
   while (Serial.available()) serialCommand(Serial.read());
+  batteryTick(ms);
   sleepWhenIdle(progress, ms);
 }

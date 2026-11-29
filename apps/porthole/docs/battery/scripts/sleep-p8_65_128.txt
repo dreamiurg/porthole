@@ -1,0 +1,14 @@
+reset
+profile P1 6
+profile P2 7
+profile P3 8
+profile P4 9
+reboot
+wait 1500
+down 65 128
+snap sl_p8_press_65_128
+wait 80
+up
+wait 800
+snap sl_p8_65_128
+screen

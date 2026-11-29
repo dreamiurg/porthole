@@ -23,6 +23,23 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
 
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.
 
+## The battery (the firmware)
+
+`battery` {mv, pct, charging, backlight, raw, scale, full, usb, at, slept_s}: the battery as `os/battery.h` reads it from its voltage
+(the only reading the board has). `mv` the voltage under load after the board's calibration, `raw` before it, `scale`
+the calibration (1/10000, 10000 = none; `battery::Calibration`), `full` the resting full in mV that reads 100 % (learned when the charger finishes, else 4100), `usb` 1 while a computer is on the board's own USB port (power for sure; `charging` is 1 then too), `pct` the percent on screen (smoothed: a step a
+minute, see `battery::Gauge`; use `mv` for the voltage's own), `charging` 1 or 0 (inferred:
+a jump or a steady rise), `backlight` 0-100. `at` is `awake` (every 5 min while the screen is lit), `sleep` (right
+before a light sleep, dark and the radio idle) or `wake` (right after it, at the same load, with `slept_s` from the
+RTC). Drain in sleep is a `sleep` and the next `wake`; drain in use the `awake` series beside `game_heartbeat`.
+`battery_charge` {minutes, from_mv, from_pct, to_mv, to_pct, full, usb}: one charge, sent when it ends (the charger's
+stop or an unplug). `from_*` is the last reading before the plug-in, `to_*` the last one on the charger (`to_pct` 99
+for a charge the charger finished; less, unplugged early). The charger's current is fixed, so `minutes` per percent
+gained is the cell's capacity: watch it per `device` over the months. A charge under way at boot is not sent; `usb` 1:
+a computer was on the USB port during it (its current, not the charger's: leave those out of the capacity).
+A dead battery shows as `device_started` and `crashed` with `reset` `brownout`.
+Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026-11-28-battery-design.md`.
+
 ## One line per game: rounds
 
 A game with rounds, races, matches or levels calls `telemetry::roundFinished()` when one ends:

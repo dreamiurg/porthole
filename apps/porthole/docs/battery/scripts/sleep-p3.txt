@@ -1,0 +1,60 @@
+reset
+profile Sam 8
+profile Kai 6
+reboot
+wait 1500
+echo A_wake_hold_row_1s
+tap 80 143
+wait 1000
+hold 40 78
+wait 600
+screen
+snap sl_p3_a
+echo B_wake_hold_row_3500ms
+tap 80 143
+wait 1000
+down 40 78
+wait 3500
+snap sl_p3_b_holding
+up
+wait 600
+screen
+snap sl_p3_b
+echo C_wake_doubletap_row
+tap 80 143
+wait 1000
+tap 40 78
+wait 200
+tap 40 78
+wait 800
+screen
+snap sl_p3_c
+echo D_wake_then_tap_500ms
+reboot
+wait 1500
+tap 80 143
+wait 1000
+tap 40 78
+wait 500
+tap 40 78
+wait 800
+screen
+reboot
+wait 1500
+echo E_wake_drag
+tap 80 143
+wait 1000
+down 40 78
+move 60 90
+move 80 110
+up
+wait 600
+screen
+snap sl_p3_e
+echo F_wake_tap_on_moon_again
+tap 80 143
+wait 1000
+tap 80 143
+wait 600
+screen
+snap sl_p3_f

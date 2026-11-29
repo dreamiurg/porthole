@@ -1,6 +1,7 @@
 // Converts raw touch samples into edges/taps/long-presses. Shared by firmware and host sim.
 #pragma once
 #include <stdint.h>
+#include "ticks.h"
 
 // Audit registry: every hit test the game performs is recorded so a checker can measure tap
 // targets (size, spacing, overlap, distance from the round edge) without knowing the screens.
@@ -58,9 +59,30 @@ class ActivityTracker {
     ref_[0] = in.gx; ref_[1] = in.gy; ref_[2] = in.gz; lastMs_ = ms;
   }
   uint32_t idleMs(uint32_t ms) const { return ms - lastMs_; }
+  void idleFor(uint32_t ms, uint32_t idle) { lastMs_ = ms - idle; }   // as if nothing happened for idle ms (wraps fine)
  private:
   int16_t ref_[3] = {0, 0, -1000};
   uint32_t lastMs_ = 0;
+};
+
+// The touch that wakes a dark screen is not input, and neither is one that starts within QUIET_MS after it: a 6-year-old
+// double-taps black glass, and the second tap would open whatever row was under it (playtest-sleep.md, 2026-11-28).
+// quiet() starts the same window by hand (the picker's battery tap: a double tap would sleep and wake at once).
+// Each swallowed touch restarts the window when it lifts, so hammering stays ignored until a pause.
+class WakeGate {
+ public:
+  static constexpr uint32_t QUIET_MS = 450;
+  bool pass(bool down, bool dark, uint32_t ms) {   // the finger as the game should see it
+    if (down && (dark || quieting(ms))) swallow_ = true;
+    else if (!down && swallow_) { swallow_ = false; quiet(ms); }
+    return down && !swallow_;
+  }
+  void quiet(uint32_t ms) { until_ = ms + QUIET_MS; }
+  bool quieting(uint32_t ms) const { return os::before(ms, until_); }
+  bool wakes(bool down, uint32_t ms) const { return down && !quieting(ms); }   // lights a dark glass (not just after a sleep tap)
+ private:
+  bool swallow_ = false;
+  uint32_t until_ = 0;
 };
 
 class InputTracker {

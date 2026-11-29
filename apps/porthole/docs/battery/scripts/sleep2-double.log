@@ -1,0 +1,27 @@
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 40;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 120;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 200;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 330;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 440;tap 40 80; => dark=0 screen=launcher
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 460;tap 40 80; => dark=0 screen=launcher
+tap 80 14;wait 1000;down 40 80;wait 40;up;wait 600;tap 40 80; => dark=0 screen=launcher
+tap 80 14;wait 1000;tap 80 14;wait 40;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 100;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 200;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 330;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 440;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 460;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 1000;tap 80 14;wait 600;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 40;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 100;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 200;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 330;tap 80 14; => dark=1 screen=picker
+tap 80 14;wait 440;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 460;tap 80 14; => dark=0 screen=picker
+tap 80 14;wait 40;tap 40 80; => dark=1 screen=picker
+tap 80 14;wait 100;tap 40 80; => dark=1 screen=picker
+tap 80 14;wait 330;tap 40 80; => dark=1 screen=picker
+tap 80 14;wait 460;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;tap 40 80;wait 300;tap 40 80;wait 300;tap 40 80;wait 300;tap 40 80; => dark=0 screen=picker
+tap 80 14;wait 1000;down 40 80;wait 3500;up; => dark=0 screen=picker
+tap 80 14;wait 1000;down 80 14;wait 5200;up; => dark=0 screen=picker
