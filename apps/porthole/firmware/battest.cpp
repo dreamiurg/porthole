@@ -33,6 +33,7 @@ void start(uint32_t ms) {
   Serial.println("[battest] started: lit, no sleep, core 0 busy; reset to end");
 }
 bool on() { return g_on; }
+void tap(uint32_t ms) { g_start = g_lastPoint = ms; g_n = 0; Serial.println("[battest] restarted"); }
 
 static void record(const battery::Reading& r, uint32_t ms) {
   if (g_n && ms - g_lastPoint < 60000) return;
@@ -97,7 +98,7 @@ void draw(const battery::Reading& r, uint32_t ms) {
   else snprintf(s, sizeof s, "mA after %d min", FIT_MIN);
   textCentered(80, 80, s, C_YELLOW);
   graph(22, 92, 116, 36);
-  textCentered(80, 134, "reset to end", C_DKGRAY);
+  textCentered(80, 134, "tap: start over", C_DKGRAY);
 }
 
 void print() {
