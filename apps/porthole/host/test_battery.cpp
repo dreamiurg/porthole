@@ -152,6 +152,13 @@ static void steady() {
   const int low = boot.now().pct;
   run(boot, t, 300, 3950, 0);
   CHECK(boot.now().pct > low);
+  Gauge usb;   // on a computer's USB, a cell that does not move: power is known, so the bolt shows
+  t = run(usb, 1000000, 600, 4088, 0);
+  CHECK(!usb.now().charging);
+  usb.powered(true);
+  CHECK(usb.now().charging && usb.now().minutesLeft == -1);
+  usb.powered(false);
+  CHECK(!usb.now().charging);
 }
 
 int main() {

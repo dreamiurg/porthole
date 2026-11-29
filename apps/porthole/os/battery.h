@@ -63,16 +63,21 @@ class Gauge {
     trend(utc);
   }
 
+  // Power known for sure: a computer on the board's own USB port (board::usbHost()). The voltage can only guess at a
+  // wall adapter, and a full cell on a computer's USB does not move at all (flat at 4.09 V on 2026-11-28).
+  void powered(bool on) { powered_ = on; }
+
   Reading now() const {
     Reading r;
     if (!last_) return r;
-    r.mv = last_; r.pct = shown_; r.charging = charging_;
-    if (!charging_) r.minutesLeft = left();
+    r.mv = last_; r.pct = shown_; r.charging = charge();
+    if (!charge()) r.minutesLeft = left();
     return r;
   }
 
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
+  bool charge() const { return charging_ || powered_; }
   // The percent shown moves toward the voltage's, one step a minute, and only the way the charge can go: up while
   // charging, down otherwise. The voltage itself jumps with the load and the cable (plugging in lifts it ~70 mV:
   // 75 % to 91 % on the board of 2026-11-28 with the cell near 80 %), which no real charge does. Discharging, the target
@@ -89,9 +94,9 @@ class Gauge {
       const int i = (head_ + k) % POINTS;
       if (utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
     }
-    const uint8_t target = percent(charging_ ? last_ : top);
-    if (target > shown_ && (charging_ || !decided_)) shown_++;
-    else if (target < shown_ && !charging_) shown_--;
+    const uint8_t target = percent(charge() ? last_ : top);
+    if (target > shown_ && (charge() || !decided_)) shown_++;
+    else if (target < shown_ && !charge()) shown_--;
   }
   void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
   // The newest point at least `mins` old, or -1.
@@ -140,7 +145,7 @@ class Gauge {
   uint8_t shown_ = 0;
   uint32_t shownAt_ = 0;
   uint32_t lastUtc_ = 0, since_ = 0, start_ = 0;
-  bool charging_ = false, decided_ = false;
+  bool charging_ = false, decided_ = false, powered_ = false;
 };
 
 // The board's own scale for the voltage. The divider's resistors are +-1% (up to 2% on the ratio, ~80 mV at 4 V) and

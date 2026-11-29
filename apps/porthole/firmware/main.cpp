@@ -233,6 +233,7 @@ static battery::Reading readBattery() {
   const uint32_t utc = utcNow();
   g_batRaw = board::batteryMv();
   learnBattery(utc);
+  g_battery.powered(board::usbHost());
   g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
   const battery::Reading r = g_battery.now();
   g_sys.batteryNow = r;
@@ -241,8 +242,9 @@ static battery::Reading readBattery() {
 static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1) {   // slept_s only on a wake
   using telemetry::P;
   const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("charging", r.charging ? 1 : 0), P("backlight", g_backlight),
-                               P("raw", g_batRaw), P("scale", g_batCal.scale), P("at", at), P("slept_s", sleptS)};
-  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sleptS < 0 ? 7 : 8);
+                               P("raw", g_batRaw), P("scale", g_batCal.scale), P("usb", board::usbHost() ? 1 : 0), P("at", at),
+                               P("slept_s", sleptS)};
+  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sleptS < 0 ? 8 : 9);
 }
 static void batteryTick(uint32_t ms) {
   static uint32_t next = 0, tell = 0;

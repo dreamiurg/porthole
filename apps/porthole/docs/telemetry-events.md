@@ -25,9 +25,9 @@ The shell also sends `player_selected` {avatar, age}; the firmware `device_start
 
 ## The battery (the firmware)
 
-`battery` {mv, pct, charging, backlight, raw, scale, at, slept_s}: the battery as `os/battery.h` reads it from its voltage
+`battery` {mv, pct, charging, backlight, raw, scale, usb, at, slept_s}: the battery as `os/battery.h` reads it from its voltage
 (the only reading the board has). `mv` the voltage under load after the board's calibration, `raw` before it, `scale`
-the calibration (1/10000, 10000 = none; `battery::Calibration`), `pct` the percent on screen (smoothed: a step a
+the calibration (1/10000, 10000 = none; `battery::Calibration`), `usb` 1 while a computer is on the board's own USB port (power for sure; `charging` is 1 then too), `pct` the percent on screen (smoothed: a step a
 minute, see `battery::Gauge`; use `mv` for the voltage's own), `charging` 1 or 0 (inferred:
 a jump or a steady rise), `backlight` 0-100. `at` is `awake` (every 5 min while the screen is lit), `sleep` (right
 before a light sleep, dark and the radio idle) or `wake` (right after it, at the same load, with `slept_s` from the

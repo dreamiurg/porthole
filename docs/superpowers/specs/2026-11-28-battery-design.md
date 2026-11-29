@@ -86,6 +86,10 @@ Non-goals:
   highest point of the last 20 minutes, so a load sag (a game, the radio) is not locked in. The first 3 minutes after
   a boot or a wake follow the voltage freely, and until a jump or a trend says which way the charge goes it moves both
   ways. Admin's volts stay the live reading; its time left is from the percent shown.
+- **A computer's USB is known power** (2026-11-28): the user plugged the board into the computer and saw no bolt, the
+  cell flat at 4.09 V. `board::usbHost()` (the chip's own USB port answering a host) is certain, so it shows the bolt
+  and counts as charging for the percent; a wall adapter still has only the voltage's guess. The `battery` event
+  carries `usb`.
 - **The charger finishing.** It drops the cell once (4.2 V to ~4.1 V), then the voltage drifts mV an hour: a fall of
   30 mV over the 10 minutes ends the charge, which no charging cell does.
 - **Trends in both halves.** A slow rise or fall counts only if it shows in both halves of the 10 minutes: a load step
