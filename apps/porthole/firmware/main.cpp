@@ -1,6 +1,7 @@
 // Porthole firmware entry point: the shell (profiles, launcher) hosting the games in APPS.
 #include <Arduino.h>
 #include <Preferences.h>
+#include "battest.h"
 #include "battery.h"
 #include "board.h"
 #include "esp_heap_caps.h"
@@ -414,7 +415,8 @@ static void telemetryCommand() {
   const shell::TelemetryStatus t = g_sys.telemetryStatus();
   Serial.printf("[porthole] telemetry %s%s\n", t.level ? "on: " : "off", t.host);
 }
-static void motionCommand(int c) {   // A, G, M, W, U, L, Y: split out of serialCommand for the complexity gate
+static void meterCommand();
+static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();
@@ -422,6 +424,8 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y: split out of serial
   else if (c == 'U') updateCommand();
   else if (c == 'L') homeCommand();
   else if (c == 'Y') telemetryCommand();
+  else if (c == 'B') meterCommand();
+  else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
   shell::UpdStatus u = g_sys.status();
@@ -467,7 +471,6 @@ static void serialCommand(int c) {
     int n = arg.toInt(); g_shell.clearPin(n); Serial.printf("[porthole] profile %d code cleared\n", n);
   }
   else if (c == 'S') { g_shell.debugPrint(); printSystem(); printBattery("[battery]", g_battery.now()); }
-  else if (c == 'B') meterCommand();
   else if (c == 'X') {  // X<x>,<y>,<ms>: press at logical (x, y) for ms (the harness's tap/hold)
     int x = Serial.parseInt(), y = Serial.parseInt(), dur = Serial.parseInt();
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};
@@ -501,6 +504,7 @@ static board::Touch touchNow(uint32_t ms) {
   return t;
 }
 static void renderFrame() {
+  if (battest::on()) { battest::draw(g_battery.now(), millis()); board::expand(gfx::fb, g_pal[TINT_DAY]); return; }
   if (g_hires) gfx565::target(board::backBuffer());
   g_shell.render();
   if (!g_hires) board::expand(gfx::fb, g_pal[g_shell.tint()]);   // counted as render: present is the wait alone
@@ -511,6 +515,12 @@ static void present() {   // and, for "M", the longest wait for the driver's fra
   board::presentHires();
   const uint32_t waited = micros() - t0;
   if (waited > g_mt.presentMax) g_mt.presentMax = waited;
+}
+
+// The shell, or the battery test, which keeps the board lit (as a touch would) and lets no tap through.
+static void updateShell(const Input& in, uint32_t ms, bool progress) {
+  if (battest::on()) { g_activity.step(Input{}, true, ms); return; }
+  g_shell.update(nowSec(), ms, progress ? Input{} : in);
 }
 
 void loop() {
@@ -530,7 +540,7 @@ void loop() {
   bool progress = updateDisplay(in);
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
-  g_shell.update(nowSec(), ms, progress ? Input{} : shellInput);
+  updateShell(shellInput, ms, progress);
   sleepOnTap(ms);
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
