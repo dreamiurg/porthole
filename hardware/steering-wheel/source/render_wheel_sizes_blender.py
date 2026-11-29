@@ -87,7 +87,7 @@ def midnight_lime():
 
 def wheel_parts(adult):
     if not adult:
-        bpy.ops.import_scene.gltf(filepath=str(GRIP / "source/P018-assembled.glb"))
+        bpy.ops.import_scene.gltf(filepath=str(GRIP / "source/P027-assembled.glb"))
         return list(bpy.context.selected_objects)
     objects = []
     material = midnight_lime()
@@ -106,7 +106,7 @@ def wheel_parts(adult):
 
 
 def mount_puck(adult):
-    bpy.ops.import_scene.gltf(filepath=str(HARDWARE / "puck/source/P025-assembled.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(HARDWARE / "puck/source/P026-assembled.glb"))
     parts = bpy.context.selected_objects
     # Positions use the board-centred case frame. Its lid underside lies 21 mm behind that datum.
     location = Vector((0, 1, 25.85) if adult else (0.12, 0.75, 9.85)) * 0.001
@@ -180,7 +180,7 @@ def render(adult):
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "WEBP"
     scene.render.image_settings.quality = 88
-    filename = "wheel-adult-v9-mounted.webp" if adult else "wheel-kid-p018-mounted.webp"
+    filename = "wheel-adult-p028-mounted.webp" if adult else "wheel-kid-p027-mounted.webp"
     scene.render.filepath = str(SITE / "images" / filename)
     bpy.ops.render.render(write_still=True)
     print(f"{filename}: wheel width {width:.2f} mm")

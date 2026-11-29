@@ -2,6 +2,9 @@
 
 | Size and revision | Print or inspect | What changed |
 | --- | --- | --- |
+| P018 kids and V9 adult | [Original two-plate H2D project](p018-v9/Porthole-Steering-Wheel-H2D.3mf) | Both wheels before the domain engraving. |
+| Kids’ P018, 172 mm | [Original upright H2D project](../source/P018-upright-H2D.3mf) | One-piece upright wheel preceding the branded P027. |
+| Adult V9, 215 mm | [Split wheel kit](adult/v9/) | Original front-mounted twist lock preceding the branded P028. |
 | Kids’ V13, 172 mm | [Split wheel kit](kids/v13/README.md) | P017 upper spokes reach the recessed P016 socket wall. Two printed halves and four pins. |
 | Kids’ V12, 172 mm | [P015 front and P016 rear](kids/v12/) | Recessed twist lock in the back, open front and rounded upper spoke ends. |
 | Kids’ V11, 172 mm | [P012 front and P013 rear](kids/v11/) | First full two-color wheel with integral PLA grip accents. |

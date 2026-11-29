@@ -61,12 +61,12 @@ def stripe_tool():
     return tool
 
 
-def engrave_revision(body):
+def engrave_revision(body, label="P014"):
     # Readable from inside an empty case. The mark is a recess in the upper
     # inner wall opposite the slider, well above the radial screw seats.
     bpy.ops.object.text_add()
     text = bpy.context.object
-    text.data.body = "P014"
+    text.data.body = label
     text.data.size = 4.0
     text.data.align_x = text.data.align_y = "CENTER"
     text.data.extrude = 0.25

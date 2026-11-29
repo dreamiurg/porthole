@@ -1,4 +1,4 @@
-"""Build and light the R9 assembly. Invoked by render_p025.py with a staging directory."""
+"""Build and light the engraved puck assembly. Invoked by render_p025.py with a staging directory."""
 
 import math
 import sys
@@ -199,9 +199,9 @@ lid_motion = (0, 0, -74)
 insert_motion = (0, 0, -22)
 battery_motion = (0, 0, -37)
 transform = translate((0, 0, 4.6)) @ Matrix.Rotation(pi, 4, "X")
-bezel = import_part("P014 bezel", SOURCE / "P014-bezel-body.stl", blue, "bezel", bezel_motion, transform)
+bezel = import_part("P026 bezel", SOURCE / "P026-bezel-body.stl", blue, "bezel", bezel_motion, transform)
 stripe = import_part("P014 orange inlay", SOURCE / "P014-bezel-pinstripe.stl", orange, "bezel", bezel_motion, transform)
-join([bezel, stripe], "P014 bezel and pinstripe")
+join([bezel, stripe], "P026 bezel and pinstripe")
 plate = import_part("P025 battery fence plate", SOURCE / "P025-plate.stl", blue, "plate", plate_motion)
 lid = import_part("P024 twist-lock lid", SOURCE / "P024-lid.stl", orange, "lid", lid_motion, translate((0, 0, -21)))
 slider = import_part("Power slider", SOURCE / "puck_slider.stl", blue, "slider", (28, 1, 38), translate((35.5, -7.3, -5.6)))
@@ -337,3 +337,4 @@ def shoot(label, direction, roll, value, include, size):
 
 shoot("hero", (0.75, -1, 0.71), -60, 0.62, {obj["role"] for obj in parts}, (1500, 940))
 shoot("detail", (-0.36, -0.78, -1.50), -28, 0.37, {"plate", "insert"}, (1160, 780))
+shoot("far-side", (0, 1, 0.15), 0, 0, {obj["role"] for obj in parts}, (1300, 560))

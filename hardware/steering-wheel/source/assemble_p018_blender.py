@@ -1,8 +1,9 @@
-"""Extract the current kids' wheel from its print project into driving position.
+"""Extract a kids' wheel from its print project into driving position.
 
-blender -b --factory-startup --python-exit-code 1 -P hardware/steering-wheel/source/assemble_p018_blender.py
+blender -b --factory-startup --python-exit-code 1 -P hardware/steering-wheel/source/assemble_p018_blender.py [-- --current]
 """
 
+import sys
 from math import radians
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -28,15 +29,17 @@ def color(name, hex_rgb):
     return material
 
 
-def assemble():
+def assemble(current=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = [color("Deep Midnight PLA", "09182C"), color("Hot Orange PLA", "FF7900")]
     # P018 prints standing on the lower crossbar. In wheel coordinates its flat is at y = -56.5 mm.
     driving_pose = Matrix.Scale(0.001, 4) @ Matrix.Rotation(radians(-90), 4, "X") @ Matrix.Translation((0, 0, -56.5))
-    with ZipFile(HERE / "P018-upright-H2D.3mf") as project:
+    project_path = HERE.parent / "Porthole-Steering-Wheel-H2D.3mf" if current else HERE / "P018-upright-H2D.3mf"
+    with ZipFile(project_path) as project:
         assembly = ET.fromstring(project.read("3D/3dmodel.model"))
         settings = ET.fromstring(project.read("Metadata/model_settings.config"))
-        components = list(assembly.iter(CORE + "component"))
+        kids = assembly.find(f"{CORE}resources/{CORE}object[@id='4']")
+        components = list(kids.iter(CORE + "component"))
         drawings = {name: ET.fromstring(project.read(name)) for name in {c.attrib[PRODUCTION + "path"].lstrip("/") for c in components}}
         for component in components:
             part_id = component.attrib["objectid"]
@@ -59,8 +62,14 @@ def assemble():
             mesh.materials.append(materials[int(info["extruder"]) - 1])
             obj = bpy.data.objects.new(name, mesh)
             bpy.context.collection.objects.link(obj)
-    bpy.ops.export_scene.gltf(filepath=str(HERE / "P018-assembled.glb"), export_format="GLB", export_animations=False, export_cameras=False, export_lights=False)
+    bpy.ops.export_scene.gltf(
+        filepath=str(HERE / ("P027-assembled.glb" if current else "P018-assembled.glb")),
+        export_format="GLB",
+        export_animations=False,
+        export_cameras=False,
+        export_lights=False,
+    )
 
 
 if __name__ == "__main__":
-    assemble()
+    assemble("--current" in sys.argv)
