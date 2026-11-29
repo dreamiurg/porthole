@@ -519,7 +519,7 @@ static void present() {   // and, for "M", the longest wait for the driver's fra
 
 // The shell, or the battery test, which keeps the board lit (as a touch would) and takes the taps itself.
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
-  if (battest::on()) { g_activity.step(Input{}, true, ms); if (in.tap) battest::tap(ms); return; }
+  if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
   g_shell.update(nowSec(), ms, progress ? Input{} : in);
 }
 

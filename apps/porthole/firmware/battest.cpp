@@ -33,7 +33,12 @@ void start(uint32_t ms) {
   Serial.println("[battest] started: lit, no sleep, core 0 busy; reset to end");
 }
 bool on() { return g_on; }
-void tap(uint32_t ms) { g_start = g_lastPoint = ms; g_n = 0; Serial.println("[battest] restarted"); }
+static constexpr int BX = 50, BY = 132, BW = 60, BH = 20;   // the Restart button: the glass is ~70 px wide at its bottom
+void input(const Input& in, uint32_t ms) {
+  if (!in.tapIn(BX, BY, BW, BH)) return;
+  g_start = g_lastPoint = ms; g_n = 0;
+  Serial.println("[battest] restarted");
+}
 
 static void record(const battery::Reading& r, uint32_t ms) {
   if (g_n && ms - g_lastPoint < 60000) return;
@@ -98,7 +103,8 @@ void draw(const battery::Reading& r, uint32_t ms) {
   else snprintf(s, sizeof s, "mA after %d min", FIT_MIN);
   textCentered(80, 80, s, C_YELLOW);
   graph(22, 92, 116, 36);
-  textCentered(80, 134, "tap: start over", C_DKGRAY);
+  roundRect(BX, BY, BW, BH, C_LTGRAY);
+  textCentered(80, BY + 6, "Restart", C_NAVY);
 }
 
 void print() {
