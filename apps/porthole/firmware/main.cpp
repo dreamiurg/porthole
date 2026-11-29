@@ -245,6 +245,25 @@ static void learnFull() {
   g_batCal.full = (uint8_t)(mv - 4000); saveBatCal();
   Serial.printf("[battery] learned full=%u mV from the charger finishing\n", mv);
 }
+// One `battery_charge` per charge, sent when it ends (the charger's stop or an unplug): the fleet's capacity over the
+// months is the minutes a percent takes, at the charger's fixed current. From the last reading before the charge to the
+// last one in it, so neither the plug-in lift nor the stop step is in it. A charge already running at boot is not sent.
+static void trackCharge(const battery::Reading& r, uint32_t utc) {
+  static battery::Reading prev;
+  static battery::Reading from;
+  static uint32_t fromUtc = 0;
+  if (!r.present()) return;
+  if (r.charging && !prev.charging && prev.present()) { from = prev; fromUtc = utc; }
+  if (!r.charging && prev.charging && fromUtc && utc > fromUtc && telemetry::active()) {
+    using telemetry::P;
+    const telemetry::Prop p[] = {P("minutes", (long)((utc - fromUtc) / 60)), P("from_mv", from.mv), P("from_pct", from.pct),
+                                 P("to_mv", prev.mv), P("to_pct", prev.pct), P("full", g_battery.full()),
+                                 P("usb", board::usbHost() ? 1 : 0)};
+    telemetry::slot()->record("battery_charge", p, sizeof p / sizeof p[0]);
+  }
+  if (!r.charging) fromUtc = 0;
+  prev = r;
+}
 static battery::Reading readBattery() {
   const uint32_t utc = utcNow();
   g_batRaw = board::batteryMv();
@@ -253,6 +272,7 @@ static battery::Reading readBattery() {
   learnFull();
   const battery::Reading r = g_battery.now();
   g_sys.batteryNow = r;
+  trackCharge(r, utc);
   return r;
 }
 static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1) {   // slept_s only on a wake

@@ -32,6 +32,12 @@ minute, see `battery::Gauge`; use `mv` for the voltage's own), `charging` 1 or 0
 a jump or a steady rise), `backlight` 0-100. `at` is `awake` (every 5 min while the screen is lit), `sleep` (right
 before a light sleep, dark and the radio idle) or `wake` (right after it, at the same load, with `slept_s` from the
 RTC). Drain in sleep is a `sleep` and the next `wake`; drain in use the `awake` series beside `game_heartbeat`.
+`battery_charge` {minutes, from_mv, from_pct, to_mv, to_pct, full, usb}: one charge, sent when it ends (the charger's
+stop or an unplug). `from_*` is the last reading before the plug-in, `to_*` the last one on the charger (`to_pct` 99
+for a charge the charger finished; less, unplugged early). The charger's current is fixed, so `minutes` per percent
+gained is the cell's capacity: watch it per `device` over the months. A charge under way at boot is not sent; `usb` 1:
+it ended with a computer on the USB port (the board cannot tell a computer's unplug from a charger's).
+A dead battery shows as `device_started` and `crashed` with `reset` `brownout`.
 Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026-11-28-battery-design.md`.
 
 ## One line per game: rounds
