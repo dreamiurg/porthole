@@ -25,8 +25,6 @@ inline float percentF(uint16_t mv) {
   while (MV[i] < mv) i++;
   return (float)((i - 1) * 5) + 5.0f * (float)(mv - MV[i - 1]) / (float)(MV[i] - MV[i - 1]);
 }
-inline uint8_t percent(uint16_t mv) { return (uint8_t)percentF(mv); }
-
 // The charge, with `full` (a resting cell the charger has just finished) as 100 %: the curve's percent stretched so
 // full reads 100. This board's ETA6098 ends its charge with the cell near 4.15 V and it rests at ~4.10 V (2026-11-28,
 // both boards), which the typical curve calls 88 %. Phones and fuel gauges call the charger's end 100 % too.
@@ -79,8 +77,8 @@ class Gauge {
   // The resting full, learned or the default (Calibration::full).
   void full(uint16_t mv) { full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
   uint16_t full() const { return full_; }
-  // A new resting full, once: the charger ended a charge (the stop step after a taper, not a jump) and the cell then
-  // stayed within FLAT_MV for FLAT_MIN. 0 otherwise. The caller keeps it (NVS) and hands it back through full().
+  // A new resting full, once, already in use: the charger ended a charge (the stop step after a taper, not a jump) and
+  // the cell then stayed within FLAT_MV for FLAT_MIN. 0 otherwise. For the caller to keep (NVS).
   uint16_t learned() { const uint16_t v = learned_; learned_ = 0; return v; }
 
   // Power known for sure: a computer on the board's own USB port (board::usbHost()). The voltage can only guess at a
@@ -90,7 +88,8 @@ class Gauge {
   Reading now() const {
     Reading r;
     if (!last_) return r;
-    r.mv = last_; r.pct = shown_; r.charging = charge();
+    r.mv = last_; r.charging = charge();
+    r.pct = charging_ && shown_ > 99 ? 99 : shown_;   // 100 once the charger is done: its voltage reads high under charge
     if (!charge()) r.minutesLeft = left();
     return r;
   }
@@ -114,10 +113,8 @@ class Gauge {
       const int i = (head_ + k) % POINTS;
       if (utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
     }
-    uint8_t target = pct(charge() ? last_ : top);
-    if (charging_ && target > 99) target = 99;   // 100 once the charger is done: its voltage reads high under charge
-    if (charging_ && shown_ > 99) shown_ = 99;   // a boot on the charger took 100 from the voltage
-    if (target > shown_ && (charge() || !decided_ || restFrom_)) shown_++;   // restFrom_: the charger just finished
+    const uint8_t target = pct(charge() ? last_ : top);
+    if (target > shown_ && (charge() || !decided_)) shown_++;
     else if (target < shown_ && !charge()) shown_--;
   }
   void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
@@ -146,8 +143,10 @@ class Gauge {
     else if (above && (!decided_ || charging_)) setCharging(true, utc);
     // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
     // unplug mid-charge, and a resting cell then is not full.
-    const int before = pointAgo(utc, 2 * TREND_MIN);
-    if (was && !charging_ && before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
+    if (was && !charging_) {
+      const int before = pointAgo(utc, 2 * TREND_MIN);
+      if (before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
+    }
   }
   static constexpr int FLAT_MIN = 15, FLAT_MV = 12;
   void rest(uint32_t utc) {
@@ -162,7 +161,7 @@ class Gauge {
     }
     restFrom_ = 0;
     const uint16_t mean = m ? (uint16_t)(sum / m) : 0;
-    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) learned_ = mean;
+    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) full_ = learned_ = mean;
   }
   uint8_t pct(uint16_t mv) const { return percent(mv, full_); }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.

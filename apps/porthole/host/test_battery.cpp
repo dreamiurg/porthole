@@ -15,10 +15,11 @@ static uint32_t run(Gauge& g, uint32_t t, int secs, int mv, double mvPerMin) {
 }
 
 static void curve() {
-  CHECK(battery::percent(3000) == 0 && battery::percent(3270) == 0);
-  CHECK(battery::percent(4200) == 100 && battery::percent(4300) == 100);
-  CHECK(battery::percent(3730) == 20 && battery::percent(3840) == 50);
-  for (int mv = 3000; mv < 4300; mv++) CHECK(battery::percent(mv + 1) >= battery::percent(mv));
+  using battery::percent;   // with a 4.20 V full, the curve as it is
+  CHECK(percent(3000, 4200) == 0 && percent(3270, 4200) == 0);
+  CHECK(percent(4200, 4200) == 100 && percent(4300, 4200) == 100);
+  CHECK(percent(3730, 4200) == 20 && percent(3840, 4200) == 50);
+  for (int mv = 3000; mv < 4300; mv++) CHECK(percent(mv + 1, 4100) >= percent(mv, 4100));
   CHECK(!battery::Reading{}.present() && battery::Reading{4000}.present());
 }
 
@@ -101,7 +102,7 @@ static uint32_t play(Gauge& g, uint32_t t, const uint16_t* mv, int n, int from, 
   for (int m = from; m < to && m < n; m++)
     for (int s = 0; s < 6; s++, t += 10) {
       g.sample(t, mv[m]);
-      if (uint16_t v = g.learned()) { *got = v; g.full(v); }
+      if (uint16_t v = g.learned()) *got = v;
     }
   return t;
 }

@@ -170,6 +170,7 @@ static void markValid() {
 }
 
 static battery::Calibration g_batCal;   // the board's battery scale and full, loaded in setup (readBattery, below)
+static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 
 void setup() {
   Serial.begin(115200);
@@ -190,7 +191,10 @@ void setup() {
   g_bootUtcEpoch = buildEpoch(); g_bootMillis = millis();
   board::loadBlob("sys", "batcal", &g_batCal, sizeof g_batCal);   // missing: the vendor's formula, the default full
   if (g_batCal.scale < battery::SCALE_MIN || g_batCal.scale > battery::SCALE_MAX) g_batCal = {};   // garbled
-  if (!g_batCal.manual) g_batCal.scale = 10000;   // an older build learned it from a 4.20 V the charger never reaches
+  if (!g_batCal.manual && g_batCal.scale != 10000) {   // an older build learned it from a 4.20 V the charger never reaches
+    g_batCal.scale = 10000; board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal);
+  }
+  g_battery.full(g_batCal.fullMv());
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
@@ -218,7 +222,6 @@ static void dimWhenIdle(uint8_t want, bool progress) {
 
 // The battery (os/battery.h): a reading every 10 s for the picker's icon and Admin's line; for PostHog, one every 5 min
 // while awake and one each side of a light sleep, at the same load (dark, radio idle): docs/telemetry-events.md.
-static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
 // The board's scale and resting full (battery::Calibration, NVS "sys"/"batcal"): the scale from a meter over serial
 // (B<mV>), the full learned from the charger finishing (Gauge::learned). Readings are scaled before the gauge sees them;
@@ -235,7 +238,6 @@ static battery::Reading readBattery() {
   const uint32_t utc = utcNow();
   g_batRaw = board::batteryMv();
   g_battery.powered(board::usbHost());
-  g_battery.full(g_batCal.fullMv());
   g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
   learnFull();
   const battery::Reading r = g_battery.now();
@@ -247,7 +249,7 @@ static void tellBattery(const battery::Reading& r, const char* at, long sleptS =
   const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("charging", r.charging ? 1 : 0), P("backlight", g_backlight),
                                P("raw", g_batRaw), P("scale", g_batCal.scale), P("full", g_battery.full()), P("usb", board::usbHost() ? 1 : 0), P("at", at),
                                P("slept_s", sleptS)};
-  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sleptS < 0 ? 9 : 10);
+  if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sizeof p / sizeof p[0] - (sleptS < 0));   // slept_s last
 }
 static void batteryTick(uint32_t ms) {
   static uint32_t next = 0, tell = 0;
@@ -462,7 +464,7 @@ static void meterCommand() {
   const uint32_t k = mv > 0 && raw ? (uint32_t)mv * 10000 / raw : 10000;
   if (k < battery::SCALE_MIN || k > battery::SCALE_MAX) { Serial.printf("[battery] %ld mV vs %u read: off by over 3%%, not kept\n", mv, raw); return; }
   g_batCal.scale = (uint16_t)k; g_batCal.manual = mv > 0;
-  if (!mv) g_batCal.full = 0;
+  if (!mv) { g_batCal.full = 0; g_battery.full(0); }
   saveBatCal();
   Serial.printf("[battery] scale=%u%s\n", g_batCal.scale, g_batCal.manual ? " from the meter" : ", full forgotten");
 }

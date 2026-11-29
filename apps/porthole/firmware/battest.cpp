@@ -26,9 +26,10 @@ static void spin(void*) {
   }
 }
 
+static void reset(uint32_t ms) { g_start = g_lastPoint = ms; g_n = 0; }
 void start(uint32_t ms) {
   if (g_on) return;
-  g_on = true; g_start = g_lastPoint = ms; g_n = 0;
+  g_on = true; reset(ms);
   xTaskCreatePinnedToCore(spin, "battest", 2048, nullptr, 1, nullptr, 0);
   Serial.println("[battest] started: lit, no sleep, core 0 busy; reset to end");
 }
@@ -36,7 +37,7 @@ bool on() { return g_on; }
 static constexpr int BX = 50, BY = 132, BW = 60, BH = 20;   // the Restart button: the glass is ~70 px wide at its bottom
 void input(const Input& in, uint32_t ms) {
   if (!in.tapIn(BX, BY, BW, BH)) return;
-  g_start = g_lastPoint = ms; g_n = 0;
+  reset(ms);
   Serial.println("[battest] restarted");
 }
 
