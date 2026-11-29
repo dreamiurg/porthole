@@ -1,6 +1,6 @@
 # R9 pinstripe puck case
 
-[Download the complete H2D print plate](P025-P024-P014-H2D.3mf) or [view the illustrated assembly guide](https://porthole.dreamiurg.net/hardware/). One plate makes four pieces. The blue bezel has an orange ring printed into its face. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
+[Download the complete H2D print plate](P025-P024-P014-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The blue bezel has an orange ring printed into its face. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
 
 Bambu Studio estimates **1 h 44 min and 52.30 g of PLA** on the H2D, with 30.17 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 

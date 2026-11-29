@@ -1,4 +1,4 @@
-"""Renders of the steering-wheel grip with the puck in it, for the README and porthole.dreamiurg.net, plus light
+"""Renders of the steering-wheel grip with the puck in it, for the README and porthole.games, plus light
 copies of the grip halves for the site's 3D viewer.
 
 Headless, from the repo root, with Blender 4.2+ or the bpy module (`pip install bpy`), Pillow alongside:

@@ -1,16 +1,16 @@
 # Put Porthole on a board
 
-The easiest way is the step-by-step guide at [porthole.dreamiurg.net](https://porthole.dreamiurg.net/).
+The easiest way is the step-by-step guide at [porthole.games](https://porthole.games/).
 This page has the same steps and the details behind them.
 
 ## Install from the browser
 
 1. Connect the board to a computer over USB-C. Either port works.
-2. Open [porthole.dreamiurg.net](https://porthole.dreamiurg.net/#install) in Chrome or Edge and press **Install**.
+2. Open [porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.
 3. Pick the board in the list Chrome shows and wait about a minute.
 
 The button writes the newest stable release, or the newest beta if you pick **Beta** above it, with [ESP Web Tools](https://esphome.github.io/esp-web-tools/). The
-Pages workflow copies both releases' `factory.bin` next to the page (`site/flash/`) each time it deploys, and
+website build copies each channel’s checksummed factory image next to the installer, and
 again after every release and promotion, so Stable installs what boards on Stable get and Beta what boards on Beta
 get. A board installed from Beta still updates over Wi-Fi by its own Stable or Beta setting (below).
 

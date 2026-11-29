@@ -4,4 +4,4 @@ Disallow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://porthole.dreamiurg.net/sitemap.xml
+Sitemap: https://porthole.games/sitemap.xml

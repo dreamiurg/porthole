@@ -64,8 +64,10 @@ hardware/           the 3D-printed case and the steering-wheel grip
 tools/gallery.py    README screenshot strips from panel captures
 docs/               hardware, install, releases, this page, new-app.md (the app contract)
 .github/            CI, releases, Pages, Dependabot
-site/               the project page and web demo at porthole.dreamiurg.net
+site/               legacy Pages redirects, download aliases and artwork
 .claude/            agents and skills for AI-assisted work (see AGENTS.md)
 ```
 
 Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+The public website is maintained in [dreamiurg/porthole-site](https://github.com/dreamiurg/porthole-site) and published at [porthole.games](https://porthole.games/). This repository supplies its firmware, browser release assets and printable hardware.
