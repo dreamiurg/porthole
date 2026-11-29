@@ -14,8 +14,8 @@ struct Reading {
   bool present() const { return mv >= 3000; }
 };
 
-// A typical Li-ion open-circuit curve, linear between its points.
-inline uint8_t percent(uint16_t mv) {
+// A typical Li-ion open-circuit curve, linear between its points; percentF unrounded (for slopes).
+inline float percentF(uint16_t mv) {
   static const uint16_t MV[] = {3270, 3610, 3690, 3710, 3730, 3750, 3770, 3790, 3800, 3820, 3840,
                                 3850, 3870, 3910, 3950, 3980, 4020, 4080, 4110, 4150, 4200};
   const int n = sizeof MV / sizeof MV[0];   // 0 %, then every 5 %
@@ -23,8 +23,9 @@ inline uint8_t percent(uint16_t mv) {
   if (mv >= MV[n - 1]) return 100;
   int i = 1;
   while (MV[i] < mv) i++;
-  return (uint8_t)((i - 1) * 5 + 5 * (mv - MV[i - 1]) / (MV[i] - MV[i - 1]));
+  return (float)((i - 1) * 5) + 5.0f * (float)(mv - MV[i - 1]) / (float)(MV[i] - MV[i - 1]);
 }
+inline uint8_t percent(uint16_t mv) { return (uint8_t)percentF(mv); }
 
 // After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
 // of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.

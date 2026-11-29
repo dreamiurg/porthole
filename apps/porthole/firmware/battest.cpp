@@ -41,6 +41,30 @@ static void record(const battery::Reading& r, uint32_t ms) {
   g_mv[g_n] = r.mv; g_pct[g_n] = r.pct; g_n++;
 }
 
+// The current, from how fast the charge moves: the slope of the percent (the voltage through the open-circuit curve)
+// over the last FIT points, times the cell's capacity. Only an estimate: the curve is a typical cell's, not this one's,
+// so expect +-30 %; the average over a long run is the honest number. 0 until FIT_MIN points.
+static constexpr float CAPACITY_MAH = 2000;   // the user's cell, 2026-11-28
+static constexpr int FIT = 20, FIT_MIN = 10;
+static bool currentMa(int& ma) {
+  const int m = g_n < FIT ? g_n : FIT;
+  if (m < FIT_MIN) return false;
+  float sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (int k = 0; k < m; k++) {
+    const float x = (float)k, y = battery::percentF(g_mv[g_n - m + k]);
+    sx += x; sy += y; sxx += x * x; sxy += x * y;
+  }
+  const float rate = (m * sxy - sx * sy) / (m * sxx - sx * sx);   // percent a minute
+  ma = (int)(-rate * 60.0f / 100.0f * CAPACITY_MAH);
+  return true;
+}
+// The same over the whole run: first point to now.
+static bool averageMa(int& ma) {
+  if (g_n < FIT_MIN) return false;
+  ma = (int)((battery::percentF(g_mv[0]) - battery::percentF(g_mv[g_n - 1])) / (float)(g_n - 1) * 60.0f / 100.0f * CAPACITY_MAH);
+  return true;
+}
+
 static void graph(int x, int y, int w, int h) {
   frame(x - 1, y - 1, w + 2, h + 2, C_DKGRAY);
   if (g_n < 2) return;
@@ -66,11 +90,17 @@ void draw(const battery::Reading& r, uint32_t ms) {
   const int drop = g_n ? (int)r.mv - (int)g_mv[0] : 0;
   snprintf(s, sizeof s, "%lu:%02lu  %+d mV", (unsigned long)(min / 60), (unsigned long)(min % 60), drop);
   textCentered(80, 68, s, C_LTGRAY);
-  graph(22, 82, 116, 44);
+  int now = 0, avg = 0;
+  if (currentMa(now) && averageMa(avg)) snprintf(s, sizeof s, "~%d mA, avg %d", now, avg);
+  else snprintf(s, sizeof s, "mA after %d min", FIT_MIN);
+  textCentered(80, 80, s, C_YELLOW);
+  graph(22, 92, 116, 36);
   textCentered(80, 134, "reset to end", C_DKGRAY);
 }
 
 void print() {
+  int now = 0, avg = 0;
+  if (currentMa(now) && averageMa(avg)) Serial.printf("[battest] ~%d mA now, %d mA average (2000 mAh)\n", now, avg);
   Serial.println("min,mv,pct");
   for (int i = 0; i < g_n; i++) Serial.printf("%d,%u,%u\n", i, g_mv[i], g_pct[i]);
 }
