@@ -2,7 +2,7 @@ name: Build release images
 description: >
   Build one app's firmware under a release version and package everything a release publishes into dist/ in the
   workspace: <app>-<version>-factory.bin, -web.zip, -ota.bin and <app>-version.txt. Workflows upload dist/*. release.yml (betas) and promote.yml
-  (stable rebuilds) share it, so a stable release ships exactly the images a beta does.
+  (stable rebuilds) share it. Porthole also ships a JS loader, WebAssembly module and checksummed web manifest.
 
 inputs:
   app:
@@ -63,3 +63,8 @@ runs:
         fi
         printf '%s' "$VERSION" > "$dist/$APP-version.txt"  # no newline: the board compares it as-is
         (cd "$(dirname "$image")/web" && zip -q "$dist/$APP-$VERSION-web.zip" ./*)
+    - if: inputs.app == 'porthole'
+      uses: ./.github/actions/build-browser-release
+      with:
+        root: ${{ inputs.root }}
+        version: ${{ inputs.version }}

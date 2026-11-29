@@ -1,0 +1,17 @@
+name: Set up Emscripten
+description: Restore or install the toolchain shared by the release emulator and Pages.
+
+runs:
+  using: composite
+  steps:
+    - id: emsdk
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ~/emsdk
+        key: emsdk-4.0.10
+    - if: steps.emsdk.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
+        ~/emsdk/emsdk install 4.0.10
+        ~/emsdk/emsdk activate 4.0.10
