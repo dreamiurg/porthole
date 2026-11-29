@@ -31,3 +31,5 @@ Each versioned Porthole release publishes its emulator and ESP32-S3 factory imag
 The manifest carries schema version 1, the firmware version, the source commit and a `files` object keyed by `porthole.js`, `porthole.wasm` and `factory.bin`. For each file, download its `name` from the same release and verify its hex `sha256`. Serve the loader and module side by side as `porthole.js` and `porthole.wasm`. The factory image flashes to ESP32-S3 at offset zero.
 
 To add browser assets to an existing release, run **Backfill browser release** with its existing version number. It builds that exact tag and publishes the manifest after both browser files are in place.
+
+A separate site can follow the channels automatically. Store its production Vercel Deploy Hook in the repository Actions secret `PORTHOLE_SITE_DEPLOY_HOOK`. After a successful Release, Promote or Yank on main, **Refresh the product site** requests a rebuild. A missing secret skips the request, and a failed site notification leaves the firmware release available.
