@@ -122,6 +122,11 @@ static void learnFull() {
   for (int m = 0; m < 60; m++) climb[m] = m < 30 ? (uint16_t)(3990 + m * 3) : (uint16_t)(m == 30 ? 4050 : 4040);
   play(off, 1000000, climb, 60, 0, 60, &got);
   CHECK(!off.now().charging && !got && off.full() == battery::FULL_DEFAULT_MV);
+  Gauge high; got = 0;   // a charger that leaves the cell over the default + 25 mV: its stop still ends the charge
+  uint16_t top[60];
+  for (int m = 0; m < 60; m++) top[m] = m < 35 ? (uint16_t)(4190 - m / 4) : (uint16_t)4150;
+  play(high, 1000000, top, 60, 0, 60, &got);
+  CHECK(!high.now().charging && got >= 4145 && got <= 4155);
   Gauge night;   // a night on the charger asleep: it wakes resting at the full, and reads 100 % with no learning
   run(night, 1000000, 600, 4100, 0);
   CHECK(night.now().pct == 100 && !night.now().charging);

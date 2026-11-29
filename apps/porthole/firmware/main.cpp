@@ -227,7 +227,7 @@ static uint16_t g_batRaw = 0;
 static void saveBatCal() { board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
 static void learnFull() {
   const uint16_t mv = g_battery.learned();
-  if (!mv || abs((int)mv - (int)g_battery.full()) <= 5) return;   // not worth a flash write
+  if (!mv || abs((int)mv - (int)g_batCal.fullMv()) <= 5) return;   // not worth a flash write
   g_batCal.full = (uint8_t)(mv - 4000); saveBatCal();
   Serial.printf("[battery] learned full=%u mV from the charger finishing\n", mv);
 }

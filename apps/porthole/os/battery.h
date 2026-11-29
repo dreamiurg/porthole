@@ -116,6 +116,7 @@ class Gauge {
     }
     uint8_t target = pct(charge() ? last_ : top);
     if (charging_ && target > 99) target = 99;   // 100 once the charger is done: its voltage reads high under charge
+    if (charging_ && shown_ > 99) shown_ = 99;   // a boot on the charger took 100 from the voltage
     if (target > shown_ && (charge() || !decided_ || restFrom_)) shown_++;   // restFrom_: the charger just finished
     else if (target < shown_ && !charge()) shown_--;
   }
@@ -136,12 +137,13 @@ class Gauge {
   // ends the charge (a brightness step while charging may too; the next rise brings the bolt back).
   static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
-    if (last_ >= full_ + ABOVE_MV) { setCharging(true, utc); return; }
+    const bool above = last_ >= full_ + ABOVE_MV;   // the charger's: no slow fall ends it, only its stop step
     const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     const bool was = charging_;
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
-    else if ((d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
+    else if ((!above && d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
+    else if (above && (!decided_ || charging_)) setCharging(true, utc);
     // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
     // unplug mid-charge, and a resting cell then is not full.
     const int before = pointAgo(utc, 2 * TREND_MIN);
