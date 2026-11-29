@@ -27,9 +27,18 @@ inline float percentF(uint16_t mv) {
 }
 inline uint8_t percent(uint16_t mv) { return (uint8_t)percentF(mv); }
 
+// The charge, with `full` (a resting cell the charger has just finished) as 100 %: the curve's percent stretched so
+// full reads 100. This board's ETA6098 ends its charge with the cell near 4.15 V and it rests at ~4.10 V (2026-11-28,
+// both boards), which the typical curve calls 88 %. Phones and fuel gauges call the charger's end 100 % too.
+constexpr uint16_t FULL_DEFAULT_MV = 4100, FULL_MIN_MV = 4050, FULL_MAX_MV = 4200;
+inline uint8_t percent(uint16_t mv, uint16_t full) {
+  const float p = percentF(mv) * 100.0f / percentF(full);
+  return (uint8_t)(p > 100 ? 100 : p);
+}
+
 // After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
 // of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.
-// For SETTLE_S after the first sample or a gap, Gauge and FullLearner only take the reading.
+// For SETTLE_S after the first sample or a gap, the Gauge only takes the reading.
 constexpr uint32_t SETTLE_S = 180;
 
 // Fed a smoothed reading every few seconds with UTC seconds (millis() drifts through light sleep; the RTC does not).
@@ -40,7 +49,9 @@ class Gauge {
   static constexpr uint32_t GAP_S = 60;       // longer (a sleep) is never a jump
   static constexpr int RISE_MV = 20, FALL_MV = 10;   // over TREND_MIN minutes: a slow charge, or a discharge
   static constexpr int TREND_MIN = 10;
-  static constexpr uint16_t FLOAT_MV = 4170;  // the charger holds the cell here: charging unless a fall says otherwise
+  // A cell this far over its resting full is the charger's: it held 4.13-4.15 V for 20 min on 2026-11-28 while the
+  // current tapered and the voltage drifted down 1-2 mV a minute, which read as a discharge before.
+  static constexpr int ABOVE_MV = 25;
   static constexpr int LEFT_MIN = 20;         // minutes of steady fall before a time left
   static constexpr int POINTS = 60;           // one a minute: the last hour
 
@@ -49,9 +60,9 @@ class Gauge {
   static constexpr uint32_t RESET_S = 600;
   void sample(uint32_t utc, uint16_t mv) {
     if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) {   // the cable may have come or gone meanwhile: ask again
-      n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false;
+      n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false; restFrom_ = 0;
     }
-    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = percent(mv); shownAt_ = utc; return; }
+    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = pct(mv); shownAt_ = utc; return; }
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);
       else if (mv + JUMP_MV <= last_) setCharging(false, utc);
@@ -62,7 +73,15 @@ class Gauge {
     at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
     if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
     trend(utc);
+    rest(utc);
   }
+
+  // The resting full, learned or the default (Calibration::full).
+  void full(uint16_t mv) { full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
+  uint16_t full() const { return full_; }
+  // A new resting full, once: the charger ended a charge (the stop step after a taper, not a jump) and the cell then
+  // stayed within FLAT_MV for FLAT_MIN. 0 otherwise. The caller keeps it (NVS) and hands it back through full().
+  uint16_t learned() { const uint16_t v = learned_; learned_ = 0; return v; }
 
   // Power known for sure: a computer on the board's own USB port (board::usbHost()). The voltage can only guess at a
   // wall adapter, and a full cell on a computer's USB does not move at all (flat at 4.09 V on 2026-11-28).
@@ -95,8 +114,9 @@ class Gauge {
       const int i = (head_ + k) % POINTS;
       if (utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
     }
-    const uint8_t target = percent(charge() ? last_ : top);
-    if (target > shown_ && (charge() || !decided_)) shown_++;
+    uint8_t target = pct(charge() ? last_ : top);
+    if (charging_ && target > 99) target = 99;   // 100 once the charger is done: its voltage reads high under charge
+    if (target > shown_ && (charge() || !decided_ || restFrom_)) shown_++;   // restFrom_: the charger just finished
     else if (target < shown_ && !charge()) shown_--;
   }
   void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
@@ -116,12 +136,33 @@ class Gauge {
   // ends the charge (a brightness step while charging may too; the next rise brings the bolt back).
   static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
+    if (last_ >= full_ + ABOVE_MV) { setCharging(true, utc); return; }
     const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
+    const bool was = charging_;
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
     else if ((d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
-    else if (!decided_ && last_ >= FLOAT_MV) setCharging(true, utc);
+    // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
+    // unplug mid-charge, and a resting cell then is not full.
+    const int before = pointAgo(utc, 2 * TREND_MIN);
+    if (was && !charging_ && before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
   }
+  static constexpr int FLAT_MIN = 15, FLAT_MV = 12;
+  void rest(uint32_t utc) {
+    if (!restFrom_) return;
+    if (charging_) { restFrom_ = 0; return; }
+    if (utc - restFrom_ < (uint32_t)FLAT_MIN * 60) return;
+    uint32_t sum = 0; int m = 0; uint16_t lo = 0xFFFF, hi = 0;
+    for (int k = 0; k < n_; k++) {
+      const int i = (head_ + k) % POINTS;
+      if (at_[i] < restFrom_) continue;
+      sum += mv_[i]; m++; lo = mv_[i] < lo ? mv_[i] : lo; hi = mv_[i] > hi ? mv_[i] : hi;
+    }
+    restFrom_ = 0;
+    const uint16_t mean = m ? (uint16_t)(sum / m) : 0;
+    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) learned_ = mean;
+  }
+  uint8_t pct(uint16_t mv) const { return percent(mv, full_); }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.
   int16_t left() const {
     float sx = 0, sy = 0, sxx = 0, sxy = 0; int m = 0; uint32_t first = 0;   // float: the S3 has no double FPU
@@ -129,7 +170,7 @@ class Gauge {
       int i = (head_ + k) % POINTS;
       if (since_ && at_[i] < since_) continue;
       if (!m) first = at_[i];
-      float x = (at_[i] - first) / 60.0f, y = percent(mv_[i]);
+      float x = (at_[i] - first) / 60.0f, y = pct(mv_[i]);
       sx += x; sy += y; sxx += x * x; sxy += x * y; m++;
     }
     if (m < 2 || (lastUtc_ - first) < (uint32_t)LEFT_MIN * 60) return -1;
@@ -145,58 +186,21 @@ class Gauge {
   uint16_t last_ = 0;
   uint8_t shown_ = 0;
   uint32_t shownAt_ = 0;
-  uint32_t lastUtc_ = 0, since_ = 0, start_ = 0;
+  uint32_t lastUtc_ = 0, since_ = 0, start_ = 0, restFrom_ = 0;
+  uint16_t full_ = FULL_DEFAULT_MV, learned_ = 0;
   bool charging_ = false, decided_ = false, powered_ = false;
 };
 
-// The board's own scale for the voltage. The divider's resistors are +-1% (up to 2% on the ratio, ~80 mV at 4 V) and
-// the ADC's eFuse curve adds its own error, so one board can read 0.1 V low: 4.07 V on a full cell, "80%".
-// Persisted in NVS "sys"/"batcal" (4 bytes, append only). scale is in 1/10000: 10000 = the vendor's formula as is.
+// The board's own scale for the voltage, and its resting full. The divider's resistors are +-1% (up to 2% on the ratio,
+// ~80 mV at 4 V) and the ADC's eFuse curve adds its own error; a meter sets the scale (serial B<mV>), nothing guesses
+// it. Persisted in NVS "sys"/"batcal" (4 bytes, append only). scale is in 1/10000: 10000 = the vendor's formula as is.
 struct Calibration {
   uint16_t scale = 10000;
-  uint8_t manual = 0;   // set from a meter (serial B<mV>): the learner leaves it alone
-  uint8_t spare = 0;
+  uint8_t manual = 0;   // the scale came from a meter; 0: the vendor's formula
+  uint8_t full = 0;     // the learned resting full, minus 4000 mV (Gauge::learned); 0 = not learned. Was a spare byte
+  uint16_t fullMv() const { return full ? (uint16_t)(4000 + full) : 0; }
 };
 constexpr uint16_t SCALE_MIN = 9700, SCALE_MAX = 10300;   // +-3 %: past that the reading is broken, not off
 inline uint16_t calibrated(uint16_t raw, uint16_t scale) { return (uint16_t)((uint32_t)raw * scale / 10000); }
-
-// Learns the scale from the charger: in its constant-voltage phase it holds the cell at 4.20 V (+-0.5 %) while the
-// current tapers, so a raw reading that rose and then stays flat is 4200 mV. A plateau with no rise before it (a full
-// cell resting, a board left alone) teaches nothing. Fed raw (uncalibrated) samples with UTC seconds; keeps a point a
-// minute and starts over on a gap (a sleep) or after a boot, past the first SETTLE_S (the load settling).
-// shortcut: one plateau sets the scale; if PostHog's raw readings show bad plateaus, require two that agree.
-class FullLearner {
- public:
-  static constexpr uint16_t FULL_MV = 4200, LOW_MV = 3950;   // a plateau below LOW_MV is not the charger's
-  static constexpr int RISE_MV = 15, FLAT_MV = 6;            // the rise before the flat; the flat's spread
-  static constexpr int FLAT_MIN = 15, RISE_MIN = 30;         // the flat, and how far before it the rise is measured
-  static constexpr int N = FLAT_MIN + RISE_MIN + 1;
-  static constexpr uint32_t GAP_S = 120;
-  // Returns a learned scale, or 0.
-  uint16_t sample(uint32_t utc, uint16_t raw) {
-    if (!start_ || utc < last_ || utc - last_ > GAP_S) { n_ = 0; start_ = utc; }
-    last_ = utc;
-    if (utc - start_ < SETTLE_S || (n_ && utc - at_ < 60)) return 0;
-    at_ = utc;
-    for (int i = N - 1; i > 0; i--) mv_[i] = mv_[i - 1];   // newest first
-    mv_[0] = raw;
-    if (n_ < N) n_++;
-    return n_ == N ? plateau() : 0;
-  }
- private:
-  uint16_t plateau() {
-    uint32_t sum = 0; uint16_t lo = mv_[0], hi = mv_[0];
-    for (int i = 0; i < FLAT_MIN; i++) { sum += mv_[i]; lo = mv_[i] < lo ? mv_[i] : lo; hi = mv_[i] > hi ? mv_[i] : hi; }
-    const uint16_t flat = (uint16_t)(sum / FLAT_MIN);
-    if (hi - lo > FLAT_MV || flat < LOW_MV || flat < mv_[N - 1] + RISE_MV) return 0;
-    const uint32_t scale = (uint32_t)FULL_MV * 10000 / flat;
-    if (scale < SCALE_MIN || scale > SCALE_MAX) return 0;
-    n_ = 0;   // one answer per plateau
-    return (uint16_t)scale;
-  }
-  uint16_t mv_[N] = {0};
-  int n_ = 0;
-  uint32_t start_ = 0, last_ = 0, at_ = 0;
-};
 
 }  // namespace battery

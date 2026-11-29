@@ -26,7 +26,7 @@ static void plugAndUnplug() {
   Gauge g;
   CHECK(!g.now().present());
   uint32_t t = run(g, 1000000, 300, 3900, 0);
-  CHECK(!g.now().charging && g.now().pct == 63);
+  CHECK(!g.now().charging && g.now().pct == battery::percent(3900, battery::FULL_DEFAULT_MV));
   g.sample(t, 3920); g.sample(t + 10, 3900);   // the backlight's load: not a plug
   CHECK(!g.now().charging);
   g.sample(t + 20, 4040);   // plugged in
@@ -46,7 +46,7 @@ static void slowTrends() {
   CHECK(g.now().charging);
   t = run(g, t, 900, 4100, -1.5);   // unplugged gently: the fall turns it off
   CHECK(!g.now().charging);
-  Gauge full;   // on the charger and full: flat at the float voltage
+  Gauge full;   // on the charger, held over the resting full
   run(full, 1000000, 240, 4190, 0);
   CHECK(full.now().charging);
   Gauge boot;   // the board on 2026-11-28: 4012 mV at boot, 4079 two minutes later, the charger idle
@@ -90,27 +90,43 @@ static void clockMoves() {
   CHECK(!u.now().charging);
 }
 
-// The learner, on a charge that reads 2.4 % low (the board of 2026-11-28 read ~4.1 V full): a rise, then the charger's
-// constant voltage, flat. A full cell resting, a boot's sag, and a plateau out of range teach nothing.
-static void learn() {
-  using battery::FullLearner;
-  const uint16_t low = 4100;   // what a 4200 mV plateau reads here
-  FullLearner l; uint16_t got = 0; uint32_t t = 1000000;
-  for (int s = 0; s < 3600 && !got; s += 10, t += 10) got = l.sample(t, s < 1800 ? (uint16_t)(low - 60 + s / 30) : low);
-  CHECK(got > 10230 && got < 10250 && battery::calibrated(low, got) >= 4195 && battery::calibrated(low, got) <= 4205);
-  FullLearner rest; got = 0;   // flat from the start: no rise
-  for (int s = 0; s < 7200; s += 10) got |= rest.sample(1000000 + s, 4150);
-  CHECK(!got);
-  FullLearner boot; got = 0;   // the boot sag climbs back within the settle, then a cell resting
-  for (int s = 0; s < 7200; s += 10) got |= boot.sample(1000000 + s, s < 120 ? 4012 : 4079);
-  CHECK(!got);
-  FullLearner far; got = 0;   // a plateau 10 % low is a broken reading, not an offset
-  for (int s = 0; s < 7200; s += 10) got |= far.sample(1000000 + s, (uint16_t)(s < 3600 ? 3700 + s / 60 : 3760));
-  CHECK(!got);
-  FullLearner slept; got = 0;   // the rise and the flat split by a sleep: nothing
-  for (int s = 0; s < 1800; s += 10) got |= slept.sample(1000000 + s, (uint16_t)(4040 + s / 30));
-  for (int s = 0; s < 1800; s += 10) got |= slept.sample(1010000 + s, 4100);
-  CHECK(!got);
+// The charge of 2026-11-28 on the new board, a reading a minute (calibrated by a meter): the climb, 20 min of the
+// charger's taper drifting down from 4153 mV, its stop at minute 37 (the CHG light off), then the cell resting.
+static const uint16_t CHARGE[] = {
+    4020, 4031, 4051, 4054, 4060, 4068, 4071, 4081, 4090, 4099, 4095, 4110, 4116, 4130, 4132, 4136, 4144, 4147, 4153, 4143,
+    4144, 4146, 4138, 4138, 4140, 4137, 4134, 4133, 4133, 4139, 4137, 4137, 4135, 4133, 4137, 4135, 4132, 4105, 4100, 4101,
+    4098, 4098, 4099, 4098, 4096, 4097, 4095, 4098, 4095, 4096, 4097, 4096, 4096, 4097, 4096, 4100, 4095, 4093, 4099, 4096,
+    4095, 4097, 4093, 4095};
+static uint32_t play(Gauge& g, uint32_t t, const uint16_t* mv, int n, int from, int to, uint16_t* got) {
+  for (int m = from; m < to && m < n; m++)
+    for (int s = 0; s < 6; s++, t += 10) {
+      g.sample(t, mv[m]);
+      if (uint16_t v = g.learned()) { *got = v; g.full(v); }
+    }
+  return t;
+}
+
+// The resting full: learned when the charger finishes, and 100 % from then on. The bolt holds through the taper.
+static void learnFull() {
+  const int n = sizeof CHARGE / sizeof CHARGE[0];
+  CHECK(battery::percent(4100, 4100) == 100 && battery::percent(4200, 4100) == 100 && battery::percent(3000, 4100) == 0);
+  CHECK(battery::percent(3840, 4200) == 50 && battery::percent(3840, 4100) == 56);   // mid-range barely moves
+  Gauge g; uint16_t got = 0;
+  uint32_t t = run(g, 1000000, 600, 3960, 0);   // resting, then plugged in: the jump to 4020
+  t = play(g, t, CHARGE, n, 0, 37, &got);
+  CHECK(g.now().charging && g.now().pct <= 99 && !got);   // the taper is a charge, and 99 % until the charger is done
+  t = play(g, t, CHARGE, n, 37, n, &got);
+  CHECK(!g.now().charging && got >= 4093 && got <= 4103 && g.full() == got && g.now().pct == 100);
+  Gauge off; got = 0;   // unplugged mid-climb: the step comes after a rise, so the cell resting then is not full
+  uint16_t climb[60];
+  for (int m = 0; m < 60; m++) climb[m] = m < 30 ? (uint16_t)(3990 + m * 3) : (uint16_t)(m == 30 ? 4050 : 4040);
+  play(off, 1000000, climb, 60, 0, 60, &got);
+  CHECK(!off.now().charging && !got && off.full() == battery::FULL_DEFAULT_MV);
+  Gauge night;   // a night on the charger asleep: it wakes resting at the full, and reads 100 % with no learning
+  run(night, 1000000, 600, 4100, 0);
+  CHECK(night.now().pct == 100 && !night.now().charging);
+  night.full(3900);   // out of range: the default
+  CHECK(night.full() == battery::FULL_DEFAULT_MV);
   CHECK(battery::calibrated(4000, 10000) == 4000 && battery::calibrated(4000, 10250) == 4100);
 }
 
@@ -128,7 +144,7 @@ static void steady() {
   t = run(d, 1000000, 300, 3950, 0);
   const int p0 = d.now().pct;
   for (int i = 0; i < 60; i++, t += 10) d.sample(t, (uint16_t)(i % 2 ? 3990 : 3950));   // the backlight's load coming and going
-  CHECK(!d.now().charging && d.now().pct >= p0 && d.now().pct <= battery::percent(3990));   // the lighter load's
+  CHECK(!d.now().charging && d.now().pct >= p0 && d.now().pct <= battery::percent(3990, battery::FULL_DEFAULT_MV));   // the lighter load's
   Gauge step;   // the screen dimmed for good: the voltage steps up 40 mV and stays, no charge
   t = run(step, 1000000, 600, 3950, 0);
   run(step, t, 1200, 3990, 0);
@@ -167,7 +183,7 @@ int main() {
   slowTrends();
   timeLeft();
   clockMoves();
-  learn();
+  learnFull();
   steady();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;

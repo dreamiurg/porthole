@@ -261,7 +261,7 @@ struct SimSystem : shell::System {
   bool setBattery(const char* what, const char* arg) {
     if (!strcmp(what, "nobattery")) { bat = {}; return true; }
     if (strcmp(what, "battery") && strcmp(what, "charging")) return false;
-    bat.mv = (uint16_t)atoi(arg); bat.pct = battery::percent(bat.mv); bat.charging = what[0] == 'c';
+    bat.mv = (uint16_t)atoi(arg); bat.pct = battery::percent(bat.mv, battery::FULL_DEFAULT_MV); bat.charging = what[0] == 'c';
     bat.minutesLeft = bat.charging ? -1 : (int16_t)(bat.pct * 4);
     return true;
   }

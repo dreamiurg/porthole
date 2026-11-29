@@ -59,7 +59,7 @@ Non-goals:
 ### `os/battery.h`: pure logic, host-tested *(Claude's call)*
 
 - `battery::percent(mv)`: a typical Li-ion open-circuit curve (4.20 V = 100 %, 3.73 V = 20 %, 3.27 V = 0 %), linear
-  between its points.
+  between its points; `battery::percent(mv, full)` the same stretched to the board's resting full (Calibration, below).
 - `battery::Gauge`: fed a smoothed reading every 10 s with the UTC time. It keeps one point a minute for the last hour
   in RAM. It answers `Reading { mv, pct, charging, minutesLeft }`.
 - **Charging needs positive evidence.** The thresholds are named constants with a `shortcut:` note, to tune from the
@@ -67,7 +67,8 @@ Non-goals:
   - It goes on after a jump of ≥ 60 mV between two samples under a minute apart (plug in), or a rise of ≥ 20 mV over
     10 minutes.
   - It goes off after a drop of ≥ 60 mV between such samples (unplug), or a fall of ≥ 10 mV over 10 minutes.
-  - A reading at 4.17 V or more counts as charging when nothing says otherwise: the charger holds the cell there.
+  - A reading 25 mV or more over the resting full counts as charging: the charger holds the cell there (Calibration,
+    below).
   - Backlight steps change the load by tens of mV, not 60.
   - A gap longer than a minute (sleep) never counts as a jump.
 - **Time left only after a steady fall.** It needs at least 20 minutes of minute points since charging last ended. The
@@ -99,24 +100,37 @@ Non-goals:
 
 ### Calibration *(user: "build an algorithm that calibrates itself"; the method is Claude's call, 2026-11-28)*
 
-- **Why.** A board on USB all night read ~4.07 V ("80 %") with the charger's light off. The divider's resistors are
-  +-1 % (up to 2 % on the ratio, ~80 mV at 4 V) and the ADC's eFuse curve adds its own error, so one board can read
-  0.1 V low.
-- **What.** One scale per board (`battery::Calibration`, NVS `"sys"/"batcal"`, 4 bytes), applied to every reading before
-  the gauge: `mv = raw * scale / 10000`. Bounded to +-3 %: past that the reading is broken, not off.
-- **Learned** (`battery::FullLearner`): the charger's constant-voltage phase holds the cell at 4.20 V (+-0.5 %) while
-  the current tapers. A raw reading that rose 15 mV over 30 min and then stayed within 6 mV for 15 min, above 3.95 V,
-  is 4200 mV. A plateau with no rise before it (a full cell resting) teaches nothing; the points start over after a
-  gap (a sleep) and skip 3 min after a boot (the load settling). A change under 0.3 % is not written.
-- **Limit.** The learner needs about 50 awake minutes on the charger (the plateau and the 30 min before it, no
-  sleep between). A board on a wall adapter sleeps after 5 idle minutes and never sees it; one on a computer's USB
-  (no idle sleep) does. Waking from sleep now and then to sample would lift this; not built.
-- **From a meter**, if ever wanted: serial `B<mV>` with the battery's voltage measured now; the learner then leaves the
-  scale alone. `B0` goes back to learning.
-- **Seen in PostHog**: the `battery` event carries `raw` and `scale`, so a wrong learn shows and the thresholds can be
-  tuned.
-- Approaches considered: a fixed offset (rejected: divider errors scale with the voltage); taking the highest reading
-  ever seen as full (rejected: a cell that never finishes a charge, or a load-free moment, would set it wrong).
+- **Why.** Boards on USB all night read 4.07-4.10 V ("80-88 %") with the charger's light off. It is not the ADC: a
+  multimeter at the cell agreed with the board to 10 mV. It is the charger: a full charge seen on the new board
+  (2026-11-28, `local/logs/charge-20261128.log`) climbed to 4.153 V, held 4.13-4.15 V for 20 minutes while the current
+  tapered and the voltage drifted down 1-2 mV a minute, then stopped (the CHG light off) with a 30 mV step, and the cell
+  rested at 4.095-4.100 V. It never reaches 4.20 V. The ETA6098's datasheet gives 4.20 V (4.16-4.24) for its constant
+  voltage; the ~50 mV missing at the cell is the path between them (protection board, connector, wires) or a low unit,
+  not confirmed (the schematic was not read).
+- **What 100 % is.** The resting voltage the charger leaves, as phones and fuel gauges do: `battery::percent(mv, full)`
+  stretches the typical curve so `full` reads 100 (mid-range barely moves: 3.84 V is 50 % on the curve, 56 % with a
+  4.10 V full). Until a board learns its own, `FULL_DEFAULT_MV` = 4100, so a board that slept on the charger wakes to
+  100 % with nothing learned. Bounded to 4.05-4.20 V.
+- **Learned** (`Gauge::learned`): the charger finishing is a stop (a fall of 30 mV in 10 minutes, not a 60 mV jump)
+  after a taper (no rise in the 10 minutes before). The mean of the next 15 minutes, if within 12 mV, is the full. A
+  stop after a rise is an unplug mid-charge, and the cell resting then is not full. Stored in the spare byte of NVS
+  `"sys"/"batcal"` as mV over 4000 (`Calibration::full`, 0 = not learned); a change of 5 mV or less is not written.
+- **Charging while over the full.** A reading 25 mV or more over the full is the charger's (a resting cell cannot sit
+  over its own full): the bolt stays through the taper's drift, which the slow-fall rule read as a discharge (the bolt
+  went off 8 minutes early on 2026-11-28). This replaced the fixed 4.17 V float rule, a voltage this board never
+  reaches. While charging the percent stops at 99; it goes to 100 when the charger finishes (its voltage reads high
+  under charge).
+- **The scale** (`Calibration::scale`, `mv = raw * scale / 10000`, +-3 %) now comes only from a meter: serial `B<mV>`
+  with the cell's voltage measured now. `B0` drops the meter's scale and the learned full. An older build learned a
+  scale from a 4.20 V plateau the charger never reaches; a scale not from a meter resets to 10000 on boot.
+- **Limit.** The learner needs the board awake through the charger's stop and the 15 minutes after it. A board asleep
+  on the charger keeps the default, which on these boards is within a few mV.
+- **Not fixed:** on the left (CH343) port after the charger stops, the board cannot see the cable, and the voltage's
+  settling after the stop reads as a slow discharge: Admin can show "~4 h left" on the cable.
+- **Seen in PostHog**: the `battery` event carries `raw`, `scale` and `full`.
+- Approaches considered: learning the ADC scale from a 4.20 V plateau (built first, removed: the premise is false on
+  this board and it would have read 55 mV high); a fixed offset (rejected: divider errors scale with the voltage); the
+  highest reading ever seen as full (rejected: the charger holds the cell 40 mV over its rest).
 
 ### Firmware *(Claude's call)*
 
