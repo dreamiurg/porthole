@@ -1,6 +1,6 @@
 # Snap-on tilt grip for the puck
 
-Approved in chat 2026-10-31. Model: `hardware/grip/grip_v1.py`; lid change in `hardware/case/puck_v1.py` (v1.2).
+Approved in chat 2026-10-31. The original `grip_v1.py` generator was retired. Its printed models remain in the archive. The lid change is in `hardware/puck/source/puck_v1.py` (v1.2).
 
 ## Why
 
@@ -29,10 +29,10 @@ tap anywhere, so a thumb must reach the glass while both hands are on the grips.
 
 ## Test plan
 
-1. Print `hardware/case/stl/v1.2/puck_lid.stl` and `hardware/grip/stl/prototypes/snap_test.stl` (the cradle alone).
+1. Print `hardware/puck/archive/v1.2/puck_lid.stl` and `hardware/steering-wheel/archive/legacy/prototypes/snap_test.stl` (the cradle alone).
    Check the click, the hold when shaken, and push-out through the thumb hole.
 2. Adjust BUMP / FINGER_T / FIT in `grip_v1.py` if it is too loose or too stiff, then print
-   `hardware/grip/stl/v1/wheel.stl`.
+   `hardware/steering-wheel/archive/legacy/v1/wheel.stl`.
 3. Hand it to a kid: thumb reach to the glass, grip size, weight.
 
 ## Unverified
@@ -43,12 +43,12 @@ tap anywhere, so a thumb must reach the glass while both hands are on the grips.
 ## v3 (same day): Meshy handles, exact centre
 
 The v1 shape read as crude, so the handles now come from a Meshy multi-image-to-3D of the ChatGPT
-"Yoke Pro" concept (`hardware/grip/source/meshy_yoke_v2.glb`). `hardware/grip/build_grip_blender.py`
+"Yoke Pro" concept (`hardware/steering-wheel/source/meshy_yoke_v2.glb`). `hardware/steering-wheel/source/build_grip_blender.py`
 (run in Blender) keeps only Meshy's handles and bottom bar and replaces the centre with exact geometry:
 the snap cradle from `grip_v1.py`, two rounded spokes, and a pad to the bar. 215 x 129 x 25 mm, 277 cm3.
 The puck is taken out to charge, so the grip has no USB access.
 
 Prototypes before the full print (about 3.5 h at standard settings):
-- Fit: `hardware/case/stl/v1.2/puck_lid.stl` + `hardware/grip/stl/prototypes/snap_test.stl`.
-- Ergonomics: `hardware/grip/stl/prototypes/ergo_gauge.stl`, the real right handle plus a 2.6 mm outline of the rest
+- Fit: `hardware/puck/archive/v1.2/puck_lid.stl` + `hardware/steering-wheel/archive/legacy/prototypes/snap_test.stl`.
+- Ergonomics: `hardware/steering-wheel/archive/legacy/prototypes/ergo_gauge.stl`, the real right handle plus a 2.6 mm outline of the rest
   with a ring the puck drops into: span, thumb reach to the screen, handle girth.
