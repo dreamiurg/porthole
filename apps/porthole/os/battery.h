@@ -141,12 +141,13 @@ class Gauge {
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
     else if ((!above && d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
     else if (above && (!decided_ || charging_)) setCharging(true, utc);
-    // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
-    // unplug mid-charge, and a resting cell then is not full.
-    if (was && !charging_) {
-      const int before = pointAgo(utc, 2 * TREND_MIN);
-      if (before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
-    }
+    if (was && !charging_) stopped(utc, then);
+  }
+  // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
+  // unplug mid-charge, and a resting cell then is not full.
+  void stopped(uint32_t utc, int then) {
+    const int before = pointAgo(utc, 2 * TREND_MIN);
+    if (before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
   }
   static constexpr int FLAT_MIN = 15, FLAT_MV = 12;
   void rest(uint32_t utc) {

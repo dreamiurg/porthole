@@ -98,11 +98,13 @@ static const uint16_t CHARGE[] = {
     4144, 4146, 4138, 4138, 4140, 4137, 4134, 4133, 4133, 4139, 4137, 4137, 4135, 4133, 4137, 4135, 4132, 4105, 4100, 4101,
     4098, 4098, 4099, 4098, 4096, 4097, 4095, 4098, 4095, 4096, 4097, 4096, 4096, 4097, 4096, 4100, 4095, 4093, 4099, 4096,
     4095, 4097, 4093, 4095};
-static uint32_t play(Gauge& g, uint32_t t, const uint16_t* mv, int n, int from, int to, uint16_t* got) {
-  for (int m = from; m < to && m < n; m++)
+static uint16_t got = 0;   // the last full play() saw learned
+// Six samples a minute of mv[from..to), from t.
+static uint32_t play(Gauge& g, uint32_t t, const uint16_t* mv, int from, int to) {
+  for (int m = from; m < to; m++)
     for (int s = 0; s < 6; s++, t += 10) {
       g.sample(t, mv[m]);
-      if (uint16_t v = g.learned()) *got = v;
+      if (uint16_t v = g.learned()) got = v;
     }
   return t;
 }
@@ -112,21 +114,25 @@ static void learnFull() {
   const int n = sizeof CHARGE / sizeof CHARGE[0];
   CHECK(battery::percent(4100, 4100) == 100 && battery::percent(4200, 4100) == 100 && battery::percent(3000, 4100) == 0);
   CHECK(battery::percent(3840, 4200) == 50 && battery::percent(3840, 4100) == 56);   // mid-range barely moves
-  Gauge g; uint16_t got = 0;
+  Gauge g; got = 0;
   uint32_t t = run(g, 1000000, 600, 3960, 0);   // resting, then plugged in: the jump to 4020
-  t = play(g, t, CHARGE, n, 0, 37, &got);
+  t = play(g, t, CHARGE, 0, 37);
   CHECK(g.now().charging && g.now().pct <= 99 && !got);   // the taper is a charge, and 99 % until the charger is done
-  t = play(g, t, CHARGE, n, 37, n, &got);
+  play(g, t, CHARGE, 37, n);
   CHECK(!g.now().charging && got >= 4093 && got <= 4103 && g.full() == got && g.now().pct == 100);
+}
+
+// What is not the charger finishing teaches nothing; one that rests high still finishes.
+static void learnFullEdges() {
   Gauge off; got = 0;   // unplugged mid-climb: the step comes after a rise, so the cell resting then is not full
   uint16_t climb[60];
   for (int m = 0; m < 60; m++) climb[m] = m < 30 ? (uint16_t)(3990 + m * 3) : (uint16_t)(m == 30 ? 4050 : 4040);
-  play(off, 1000000, climb, 60, 0, 60, &got);
+  play(off, 1000000, climb, 0, 60);
   CHECK(!off.now().charging && !got && off.full() == battery::FULL_DEFAULT_MV);
   Gauge high; got = 0;   // a charger that leaves the cell over the default + 25 mV: its stop still ends the charge
   uint16_t top[60];
   for (int m = 0; m < 60; m++) top[m] = m < 35 ? (uint16_t)(4190 - m / 4) : (uint16_t)4150;
-  play(high, 1000000, top, 60, 0, 60, &got);
+  play(high, 1000000, top, 0, 60);
   CHECK(!high.now().charging && got >= 4145 && got <= 4155);
   Gauge night;   // a night on the charger asleep: it wakes resting at the full, and reads 100 % with no learning
   run(night, 1000000, 600, 4100, 0);
@@ -190,6 +196,7 @@ int main() {
   timeLeft();
   clockMoves();
   learnFull();
+  learnFullEdges();
   steady();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
