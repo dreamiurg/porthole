@@ -114,6 +114,27 @@ static void learn() {
   CHECK(battery::calibrated(4000, 10000) == 4000 && battery::calibrated(4000, 10250) == 4100);
 }
 
+// The percent shown: plugging in lifts the voltage ~70 mV at once, the shown charge climbs a step a minute; load
+// noise while discharging never raises it.
+static void steady() {
+  Gauge g;
+  uint32_t t = run(g, 1000000, 300, 4055, 0);
+  const int before = g.now().pct;
+  t = run(g, t, 60, 4125, 0);   // plugged in: a jump
+  CHECK(g.now().charging && g.now().pct <= before + 1);
+  t = run(g, t, 5 * 60, 4125, 0);
+  CHECK(g.now().pct > before + 3 && g.now().pct <= before + 7);
+  Gauge d;
+  t = run(d, 1000000, 300, 3950, 0);
+  const int p0 = d.now().pct;
+  for (int i = 0; i < 60; i++, t += 10) d.sample(t, (uint16_t)(i % 2 ? 3990 : 3950));   // the backlight's load coming and going
+  CHECK(!d.now().charging && d.now().pct == p0);
+  Gauge step;   // the screen dimmed for good: the voltage steps up 40 mV and stays, no charge
+  t = run(step, 1000000, 600, 3950, 0);
+  run(step, t, 1200, 3990, 0);
+  CHECK(!step.now().charging);
+}
+
 int main() {
   curve();
   plugAndUnplug();
@@ -121,6 +142,7 @@ int main() {
   timeLeft();
   clockMoves();
   learn();
+  steady();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }

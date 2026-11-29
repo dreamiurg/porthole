@@ -50,12 +50,13 @@ class Gauge {
     if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) {   // the cable may have come or gone meanwhile: ask again
       n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false;
     }
-    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; return; }
+    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = percent(mv); shownAt_ = utc; return; }
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);
       else if (mv + JUMP_MV <= last_) setCharging(false, utc);
     }
     last_ = mv; lastUtc_ = utc;
+    show(utc);
     if (n_ && utc - at_[newest()] < 60) return;   // one point a minute
     at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
     if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
@@ -65,25 +66,43 @@ class Gauge {
   Reading now() const {
     Reading r;
     if (!last_) return r;
-    r.mv = last_; r.pct = percent(last_); r.charging = charging_;
+    r.mv = last_; r.pct = shown_; r.charging = charging_;
     if (!charging_) r.minutesLeft = left();
     return r;
   }
 
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
+  // The percent shown moves toward the voltage's, one step a minute, and only the way the charge can go: up while
+  // charging, down otherwise. The voltage itself jumps with the load and the cable (plugging in lifts it ~70 mV:
+  // 75 % to 91 % on the board of 2026-11-28 with the cell near 80 %), which no real charge does.
+  static constexpr uint32_t STEP_S = 60;
+  void show(uint32_t utc) {
+    if (utc - shownAt_ < STEP_S) return;
+    shownAt_ = utc;
+    const uint8_t target = percent(last_);
+    if (charging_ && target > shown_) shown_++;
+    else if (!charging_ && target < shown_) shown_--;
+  }
   void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
   // Against the newest point at least TREND_MIN minutes old, if any.
-  void trend(uint32_t utc) {
+  // The newest point at least `mins` old, or -1.
+  int pointAgo(uint32_t utc, int mins) const {
     int then = -1;
     for (int k = 0; k < n_; k++) {
       int i = (head_ + k) % POINTS;
-      if (utc - at_[i] < (uint32_t)TREND_MIN * 60) break;
+      if (utc - at_[i] < (uint32_t)mins * 60) break;
       then = i;
     }
-    const int d = then < 0 ? 0 : (int)last_ - (int)mv_[then];
-    if (d >= RISE_MV) setCharging(true, utc);
-    else if (d <= -FALL_MV) setCharging(false, utc);
+    return then;
+  }
+  // A charge or a discharge moves the voltage in both halves of TREND_MIN; a load step (the backlight dimming, a game
+  // ending) moves it once and stays, so it counts in one half only and is not a trend.
+  void trend(uint32_t utc) {
+    const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
+    const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
+    if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
+    else if (d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) setCharging(false, utc);
     else if (!decided_ && last_ >= FLOAT_MV) setCharging(true, utc);
   }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.
@@ -107,6 +126,8 @@ class Gauge {
   uint16_t mv_[POINTS] = {0};
   int head_ = 0, n_ = 0;
   uint16_t last_ = 0;
+  uint8_t shown_ = 0;
+  uint32_t shownAt_ = 0;
   uint32_t lastUtc_ = 0, since_ = 0, start_ = 0;
   bool charging_ = false, decided_ = false;
 };
