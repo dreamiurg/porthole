@@ -26,11 +26,11 @@ repos:
         args: [--branch, main]
       - id: check-added-large-files
         args: [--maxkb=500]
-        exclude: \.(ttf|png|bmp)$|^hardware/(case/stl|grip/stl)/.*\.(stl|3mf)$|^hardware/(case|grip)/source/.*\.glb$  # art, fonts, print meshes are big by nature
+        exclude: \.(ttf|png|bmp)$|^hardware/(puck|steering-wheel)/.*\.(stl|3mf|glb)$  # art, fonts, print meshes are big by nature
       - id: check-added-large-files
         name: check for added large files (print meshes)
         args: [--maxkb=12000]
-        files: ^hardware/(case/stl|grip/stl)/.*\.(stl|3mf)$|^hardware/(case|grip)/source/.*\.glb$
+        files: ^hardware/(puck|steering-wheel)/.*\.(stl|3mf|glb)$
       - id: detect-private-key
 
   - repo: https://github.com/gitleaks/gitleaks

@@ -30,7 +30,7 @@ Why this board works well for toys: the round screen feels like a toy, not a sma
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
 clock keeps time while it is off; and one USB-C cable gives power, flashing and the serial console.
 
-For the printed case, see the [Porthole hardware and assembly guide](https://porthole.dreamiurg.net/hardware/). It lists the board, battery, fasteners and print files and includes an exploded view of the R9 handheld.
+The [hardware and assembly guide](https://porthole.dreamiurg.net/hardware/) lists the battery and fasteners and shows how the handheld fits together. The [puck](../hardware/puck/) and [steering wheel](../hardware/steering-wheel/) folders each contain a complete Bambu Studio project. The wheel project has a separate plate for each size.
 
 ## Other boards
 

@@ -414,13 +414,13 @@
 
     <section id="wheel">
       <h2>Accessories</h2>
-      <h3>Steering wheel</h3>
-      <p>We made a steering wheel for kids’ hands. Drop Porthole into the center and give it a twist to lock it in. You’re ready to race.</p>
+      <h3>Kids’ steering wheel</h3>
+      <p>We made a one-piece steering wheel for kids’ hands. Drop Porthole into the center and give it a twist to lock it in. You’re ready to race.</p>
       <div class="stage" id="wheel-model">
-        <img class="poster" src="images/kid-wheel-v13.webp" alt="A midnight-blue steering wheel with orange grips and Rally on the round screen" loading="lazy">
+        <img class="poster" src="images/wheel-kid-p018-mounted.webp" alt="A midnight-blue steering wheel with orange grips and Rally on the round screen" loading="lazy">
         <div class="hint">Drag to turn.</div>
       </div>
-      <p><a href="https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/grip/stl/v13-kid/bambu/V13-wheel-H2D.3mf">Print the steering wheel</a></p>
+      <p><a href="hardware/Porthole-Steering-Wheel-H2D.3mf" download>Download the wheel project</a> · <a href="hardware/#wheel">Choose a size and print plate</a></p>
     </section>
 
     <section id="build">
@@ -506,7 +506,7 @@
   async function loadMountedWheel(THREE) {
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     const [wheel, puck] = await Promise.all([
-      new GLTFLoader().loadAsync("grip/P017-assembled.glb"), loadPuck(THREE, "images/rally-display.png")
+      new GLTFLoader().loadAsync("grip/P018-assembled.glb"), loadPuck(THREE, "images/rally-display.png")
     ]);
     // Convert the wheel from Y-up metres to Z-up millimetres, then seat the puck at its locked datum.
     wheel.scene.rotation.x = Math.PI / 2; wheel.scene.scale.setScalar(1000);
