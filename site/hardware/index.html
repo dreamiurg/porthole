@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build a Porthole ESP32-S3 handheld · Hardware guide</title>
+  <meta name="description" content="Build the Porthole ESP32-S3 handheld with a round touchscreen, protected LiPo battery and printed twist-lock case. Get the parts list, print files and assembly guide.">
+  <link rel="canonical" href="/hardware/">
+  <meta property="og:title" content="Build a Porthole ESP32-S3 handheld">
+  <meta property="og:image" content="https://porthole.dreamiurg.net/images/puck-hardware-hero.webp">
+  <link rel="stylesheet" href="hardware.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="../">porthole</a>
+  <nav aria-label="Site"><a href="../">Home</a><a href="./" aria-current="page">Hardware</a><a href="https://github.com/dreamiurg/porthole">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="title">
+    <div class="intro-copy">
+      <h1 id="title">Build a Porthole</h1>
+      <p>This ESP32-S3 handheld uses the Waveshare ESP32-S3-Touch-LCD-2.1 board. Its round touchscreen sits behind a printed bezel. A middle plate holds the board and battery, and the lid twists into the steering wheel.</p>
+      <a class="button" href="P025-P024-P014-H2D.3mf" download>Download the case <span>3MF</span></a>
+      <p class="sub">R9 handheld · One H2D plate · 52.3 g PLA</p>
+    </div>
+    <figure class="model">
+      <div class="stage" id="assembly">
+        <img src="../images/puck-hardware-hero.webp" alt="Exploded view of the Porthole, from the round display and orange-striped bezel to the battery, middle plate, screws and bottom lid." fetchpriority="high">
+      </div>
+      <figcaption>
+        <div id="model-controls" hidden>
+          <label for="spacing">Assembly spacing</label>
+          <div class="range"><span>Assembled</span><input id="spacing" type="range" min="0" max="100" value="62" autocomplete="off" aria-valuetext="62% exploded"><span>Exploded</span></div>
+          <p>Drag or use the arrow keys to rotate. Scroll or pinch to zoom.</p>
+        </div>
+        <p id="still-caption">Exploded view of the handheld and its fasteners.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <nav class="jump" aria-label="Build guide"><a href="#parts">Parts list</a><a href="#print">Print the case</a><a href="#assemble">Assembly</a><a href="#wheel">Accessories</a></nav>
+
+  <section id="parts" class="chapter">
+    <div class="chapter-title"><h2>Parts list</h2><p>For one handheld. The touchscreen comes attached to the board.</p></div>
+    <div class="inventory">
+      <table><caption>Electronics and hardware</caption><thead><tr><th scope="col">Qty</th><th scope="col">Part</th></tr></thead><tbody>
+        <tr><td>1</td><td><strong>Waveshare ESP32-S3-Touch-LCD-2.1</strong><br>Flat 2.1-inch round 480 × 480 touchscreen board. The case follows its glass, switch and USB port positions. <a href="https://www.waveshare.com/esp32-s3-touch-lcd-2.1.htm">Board photos and specifications</a></td></tr>
+        <tr><td>1</td><td><strong>Protected 3.7 V LiPo pouch cell</strong><br>The case was drawn around the EEMB LP103454, about 34.5 × 55–56 × 10.3 mm, with a two-pin 1.25 mm battery plug. Check the actual wrapped pack dimensions, lead exit and plug polarity against the board.</td></tr>
+        <tr><td>4</td><td><strong>M2 × 4 mm countersunk machine screws</strong><br>These pass through the middle plate into the board’s four threaded standoffs.</td></tr>
+        <tr><td>3</td><td><strong>2 × 6 mm self-tapping screws for plastic</strong><br>These enter through the side of the bezel. Use a flat underside with a head around 3.5 mm wide and 1.8 mm tall to fit its recess.</td></tr>
+        <tr><td>3</td><td><strong>M3 short brass heat-set inserts</strong><br>3.0 mm long, 4.5 mm across the knurls, 3.9 mm across the pilot. The middle plate has a 4.1 mm bore, 4 mm deep. <a href="https://ozfdm.com.au/products/threaded-inserts-knurled-brass-threaded-heat-insert">Insert photos and dimensions</a></td></tr>
+        <tr><td>3</td><td><strong>M3 × 8 mm flat-head machine screws</strong><br>90° countersink, head diameter 6.0–6.7 mm. The 8 mm length includes the head. These go through the bottom lid into the brass inserts.</td></tr>
+      </tbody></table>
+      <p class="tools"><strong>At the bench</strong> &nbsp; A soldering iron with an M3 heat-set tip, drivers that fit your screw heads and a USB-C data cable. A multimeter lets you check battery polarity before connection.</p>
+    </div>
+  </section>
+
+  <section id="print" class="chapter">
+    <div class="chapter-title"><h2>Print the case</h2><p>The bezel, middle plate, lid and power slider are the four printed pieces.</p></div>
+    <div class="content">
+      <p>Open the <a href="P025-P024-P014-H2D.3mf" download>complete H2D project</a> in Bambu Studio. Use blue PLA for the bezel body, middle plate and slider, and orange PLA for the pinstripe and lower lid. The ring prints into the bezel as a second material. The H2D estimate is 1 hour 44 minutes and 52.3 g total, including 30.2 g of blue and 22.1 g of orange.</p>
+      <ul class="print-list">
+        <li><strong>P014 bezel.</strong> Print the visible lip against the bed. If importing the body and orange stripe separately, load both meshes as parts of one object and keep their shared position.</li>
+        <li><strong>P025 middle plate.</strong> Place the broad board-facing side on the bed. The six short battery stops and the three insert openings point up.</li>
+        <li><strong>P024 lower lid.</strong> Put the flat exterior on the bed with the battery pocket open above it. The three grooves around the outside engage the wheel.</li>
+        <li><strong>Power slider.</strong> Print one and free it from the bed. Check the small fork and thumb tab before fitting it into the bezel.</li>
+      </ul>
+      <p>For another printer or a replacement part, use the <a href="https://github.com/dreamiurg/porthole/tree/main/hardware/puck/source">individual STLs and print files</a>.</p>
+    </div>
+  </section>
+
+  <section id="assemble" class="chapter">
+    <div class="chapter-title"><h2>Assemble the puck</h2><p>Start with the battery unplugged. Install the brass inserts while the middle plate is still on its own.</p></div>
+    <div class="content">
+      <ol class="steps">
+        <li><h3>Seat the brass inserts</h3><p>Stand P025 on its flat face. For PLA, start around 225 °C (437 °F) and try the iron on a scrap printed in the same material. Place the small pilot end of an insert in a post. Hold the heated tip square and press gently until the insert is almost flush. Lift the iron away, finish with a flat tool and hold it level as the plastic sets. Repeat for all three posts. <a href="https://www.cnckitchen.com/blog/tips-and-tricks-for-heat-set-inserts">CNC Kitchen’s installation guide</a>.</p>
+          <figure class="detail insert-photo"><img src="../images/heat-set-insert.png" width="640" height="480" alt="Two brass inserts seated flush in the top face of a printed sample bracket." loading="lazy"><figcaption>Flush inserts in a printed sample. Photo by <a href="https://learn.adafruit.com/assets/75307">Ruiz Brothers / Adafruit</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</figcaption></figure></li>
+        <li><h3>Fit the board and power slider</h3><p>Lay the bezel face down on a clean, soft surface. Fit the slider in its side channel with the thumb tab outside. Lower the board into the bezel with the touchscreen face down, lining up both USB-C ports with their cutouts. Engage the slider fork around the board’s switch lever and check that it moves to both positions.</p></li>
+        <li><h3>Fasten the middle plate to the board</h3><p>Face the smooth side toward the board, with the battery stops facing you. Align the lead opening with the battery socket. Drive the four M2 × 4 mm countersunk machine screws from the battery side into the board’s metal standoffs.</p></li>
+        <li><h3>Fasten the bezel to the middle plate</h3><p>Align the three holes around the side of the bezel with the plate’s plastic posts. Install one 2 × 6 mm self-tapping screw in each hole. Tighten them gently by hand.</p></li>
+        <li><h3>Connect and seat the battery</h3><p>With USB disconnected and the switch off, compare the battery plug’s positive and negative contacts with the board’s pinout. Plugs can look identical with their wires reversed. Pass the lead through the opening, connect it to the board and lay the cell between the six short stops. Leave the lead in the open gap, clear of the pouch edges, screw posts and case seam.</p></li>
+        <li><h3>Close the lid</h3><p>Lower P024 over the pouch. Its inner fence surrounds the cell. Check that the case seats freely and the lead stays inside. Start all three M3 × 8 mm screws in the brass threads, then snug them evenly by hand. The heads should sit in their countersinks. Switch on and test touch and slider travel. <a href="../#install">Install the firmware over USB</a>.</p></li>
+      </ol>
+      <figure class="detail"><img src="../images/puck-hardware-detail.webp" alt="Battery-side view showing the six stops and three brass inserts just above the openings in the middle plate." loading="lazy"><figcaption>The six short stops locate the cell on P025. The three brass inserts receive the lid screws.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="wheel" class="chapter">
+    <div class="chapter-title"><h2>Accessories</h2><p>Two steering wheel sizes fit the same twist-lock puck. Around age 10, choose by hand size and comfortable reach.</p></div>
+    <div class="content">
+      <div class="wheel-options">
+        <article><h3>Kids’ steering wheel</h3>
+          <img src="../images/wheel-kid-p018-mounted.webp" width="1200" height="920" alt="Kids’ wheel with a mounted Porthole and orange grips." loading="lazy">
+          <p>The 172 mm wheel suits smaller hands, roughly up to age 10. Open the <a href="Porthole-Steering-Wheel-H2D.3mf" download>wheel H2D project</a> and choose <strong>plate 1</strong>. The wheel prints upright in one piece, with orange grip panels. Remove the brim and tree supports from the grips and centre socket.</p>
+        </article>
+        <article><h3>Adult steering wheel</h3>
+          <img src="../images/wheel-adult-v9-mounted.webp" width="1200" height="920" alt="Midnight-blue adult wheel with neon lime grips and a mounted Porthole." loading="lazy">
+          <p>The 215 mm wheel gives larger hands more room. Choose <strong>plate 2</strong> in the <a href="Porthole-Steering-Wheel-H2D.3mf" download>same H2D project</a> for the solid midnight-blue front, back and four pins. For the lime grips pictured here, colour-paint the ribbed panels in your slicer.</p>
+        </article>
+      </div>
+      <h3>Fit the puck</h3>
+      <p>For the adult wheel, dry-fit both halves on the four pins. With the display facing you, align the lid grooves with the three catches, lower the puck into the socket and turn it clockwise about 40° to the stop. Check the display finishes upright and the grips feel comfortable before gluing the adult wheel halves together. Turn the puck back and lift it out to remove it or connect USB.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a href="../">Porthole home</a><a href="https://github.com/dreamiurg/porthole/tree/main/hardware">Hardware source files</a></footer>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ Bambu printer, assembled with a screwdriver and no soldering. It must not block 
   edges. Thickness = board stack (9.5 mm) + cell (8 mm) + walls. A flat back sits still on a table
   while a kid taps, and seats cleanly in a dock. Try to save ~1 mm by holding the board with four lugs
   at the standoffs instead of a full internal plate.
-- **CAD is code.** build123d (Python, OpenCascade) in `hardware/case/`, run with `uv`. It imports
+- **CAD is code.** build123d (Python, OpenCascade) in `hardware/puck/source/`, run with `uv`. It imports
   Waveshare's board STEP for fit checks and exports 3MF (Bambu Studio) and STEP (Fusion, if anyone wants
   to edit by hand). No Fusion 360 dependency.
 - **Material: PETG** (drop-tough, does not soften in a hot car like PLA).
@@ -56,9 +56,9 @@ the back, so every control lives in the back part, which goes on after the board
 5. **Fasteners**: 3 x M2x20 pan head from the Cup floor into the Ring. They clamp the stack
    lip - glass - board - Plate - ledge; the seam keeps a 0.2 mm gap.
 
-Overall: 83.2 mm across, 24.8 mm thick. Source of truth: `hardware/case/puck_case_fusion.py`
+Overall: 83.2 mm across, 24.8 mm thick. Source of truth: `hardware/puck/source/puck_case_fusion.py`
 (rebuilds the Fusion document, checks part/board/cell interference, both slider travel ends and
-the assembly path); v2 print files in `hardware/case/stl/v2/`, later Fusion exports in `hardware/case/stl/v3/`; Fusion project "Porthole".
+the assembly path); v2 print files in `hardware/puck/archive/v2/`, later Fusion exports in `hardware/puck/archive/v3/`; Fusion project "Porthole".
 
 ## Openings
 
