@@ -75,17 +75,25 @@ class Gauge {
   int newest() const { return (head_ + n_ - 1) % POINTS; }
   // The percent shown moves toward the voltage's, one step a minute, and only the way the charge can go: up while
   // charging, down otherwise. The voltage itself jumps with the load and the cable (plugging in lifts it ~70 mV:
-  // 75 % to 91 % on the board of 2026-11-28 with the cell near 80 %), which no real charge does.
+  // 75 % to 91 % on the board of 2026-11-28 with the cell near 80 %), which no real charge does. Discharging, the target
+  // is the highest point of the last REST_MIN: a load sag (a game, the radio) pulls the voltage down for a while and
+  // lets go, so only a fall that outlasts it counts. Until a jump or a trend has said which way the charge goes (after a
+  // boot or a wake), it moves both ways, so a reading taken during the settle does not stick.
   static constexpr uint32_t STEP_S = 60;
+  static constexpr int REST_MIN = 20;
   void show(uint32_t utc) {
     if (utc - shownAt_ < STEP_S) return;
     shownAt_ = utc;
-    const uint8_t target = percent(last_);
-    if (charging_ && target > shown_) shown_++;
-    else if (!charging_ && target < shown_) shown_--;
+    uint16_t top = last_;
+    for (int k = 0; k < n_; k++) {
+      const int i = (head_ + k) % POINTS;
+      if (utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
+    }
+    const uint8_t target = percent(charging_ ? last_ : top);
+    if (target > shown_ && (charging_ || !decided_)) shown_++;
+    else if (target < shown_ && !charging_) shown_--;
   }
   void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
-  // Against the newest point at least TREND_MIN minutes old, if any.
   // The newest point at least `mins` old, or -1.
   int pointAgo(uint32_t utc, int mins) const {
     int then = -1;
@@ -97,12 +105,15 @@ class Gauge {
     return then;
   }
   // A charge or a discharge moves the voltage in both halves of TREND_MIN; a load step (the backlight dimming, a game
-  // ending) moves it once and stays, so it counts in one half only and is not a trend.
+  // ending) moves it once and stays, so it counts in one half only and is not a trend. A charging cell never falls
+  // STOP_MV, though: the charger finishing drops it once (4.2 V to ~4.1 V) and then it drifts mV an hour, so that step
+  // ends the charge (a brightness step while charging may too; the next rise brings the bolt back).
+  static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
     const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
-    else if (d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) setCharging(false, utc);
+    else if ((d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
     else if (!decided_ && last_ >= FLOAT_MV) setCharging(true, utc);
   }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.
@@ -118,7 +129,7 @@ class Gauge {
     if (m < 2 || (lastUtc_ - first) < (uint32_t)LEFT_MIN * 60) return -1;
     float rate = -(m * sxy - sx * sy) / (m * sxx - sx * sx);   // percent a minute, falling
     if (rate <= 0) return -1;
-    float mins = percent(last_) / rate;
+    float mins = shown_ / rate;   // from the percent on screen, so Admin's "80%, ~5 h left" agree
     return (int16_t)(mins > 30000 ? 30000 : mins < 1 ? 1 : mins);
   }
 

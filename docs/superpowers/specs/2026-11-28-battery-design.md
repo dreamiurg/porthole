@@ -82,8 +82,12 @@ Non-goals:
 
 - **Steady percent.** The percent shown moves toward the voltage's one step a minute, and only the way the charge can
   go: up while charging, down otherwise. Plugging in lifts the voltage ~70 mV at once (75 % to 91 % on the board with
-  the cell near 80 %), and load steps move it tens of mV; no real charge does either. The first 3 minutes after a boot
-  or a wake follow the voltage freely. Admin's volts stay the live reading.
+  the cell near 80 %), and load steps move it tens of mV; no real charge does either. Discharging, it aims at the
+  highest point of the last 20 minutes, so a load sag (a game, the radio) is not locked in. The first 3 minutes after
+  a boot or a wake follow the voltage freely, and until a jump or a trend says which way the charge goes it moves both
+  ways. Admin's volts stay the live reading; its time left is from the percent shown.
+- **The charger finishing.** It drops the cell once (4.2 V to ~4.1 V), then the voltage drifts mV an hour: a fall of
+  30 mV over the 10 minutes ends the charge, which no charging cell does.
 - **Trends in both halves.** A slow rise or fall counts only if it shows in both halves of the 10 minutes: a load step
   (the screen dimming for good) moves the voltage once and stays, which read as a slow charge before.
 - **The meter (2026-11-28):** on the new board a multimeter at the battery read 4.05-4.06 V while Admin showed

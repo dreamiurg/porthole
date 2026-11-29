@@ -115,7 +115,7 @@ static void learn() {
 }
 
 // The percent shown: plugging in lifts the voltage ~70 mV at once, the shown charge climbs a step a minute; load
-// noise while discharging never raises it.
+// noise never makes a charge, and the shown percent stays within the load's swing.
 static void steady() {
   Gauge g;
   uint32_t t = run(g, 1000000, 300, 4055, 0);
@@ -128,11 +128,30 @@ static void steady() {
   t = run(d, 1000000, 300, 3950, 0);
   const int p0 = d.now().pct;
   for (int i = 0; i < 60; i++, t += 10) d.sample(t, (uint16_t)(i % 2 ? 3990 : 3950));   // the backlight's load coming and going
-  CHECK(!d.now().charging && d.now().pct == p0);
+  CHECK(!d.now().charging && d.now().pct >= p0 && d.now().pct <= battery::percent(3990));   // the lighter load's
   Gauge step;   // the screen dimmed for good: the voltage steps up 40 mV and stays, no charge
   t = run(step, 1000000, 600, 3950, 0);
   run(step, t, 1200, 3990, 0);
   CHECK(!step.now().charging);
+  Gauge done;   // charging, then the charger finishes: one drop of ~80 mV over a couple of minutes, then a slow drift
+  t = run(done, 1000000, 300, 4050, 0);
+  done.sample(t, 4130); t += 10;
+  t = run(done, t, 1200, 4130, 3);
+  CHECK(done.now().charging);
+  t = run(done, t, 120, 4190, -40);
+  t = run(done, t, 1200, 4110, -0.05);
+  CHECK(!done.now().charging);
+  Gauge sag;   // a 15 min game sags the voltage 40 mV, then the screen rests: the shown percent comes back where it was
+  t = run(sag, 1000000, 600, 3950, -0.1);
+  const int rest = sag.now().pct;
+  t = run(sag, t, 900, 3910, 0);
+  t = run(sag, t, 300, 3948, 0);
+  CHECK(sag.now().pct >= rest - 1);
+  Gauge boot;   // a sag that outlasts the settle: no charge evidence yet, so the shown percent still climbs back
+  t = run(boot, 1000000, 240, 3900, 0);
+  const int low = boot.now().pct;
+  run(boot, t, 300, 3950, 0);
+  CHECK(boot.now().pct > low);
 }
 
 int main() {
