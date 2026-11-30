@@ -233,7 +233,7 @@ at the kid's level (or the nearest level with one, above first), one unread a le
 already read from two below to one above, newest first, then every other book (the rest read, then the rest unread,
 nearest the level first), so no book ever leaves the shelf; a chapter book (`Book::part` 1..n, its chapters in a row with one title, 2026-11-27) shows only chapter 1 until it is read, then each next chapter, which goes first on the shelf (`books::nextChapter`) with "Part k" under its title; the library's preview draws the first eight spines. Paws on a cover: 1 easy, 2 just right,
 3 a stretch. The question at a book's end is one answer to the engine, weighted by the book's length (one per 50
-words, up to 6, `skills::Item::weight`). Reading pace (`books::skimMs`): half the kid's own careful pace in ms a word
+words, up to 6, `skills::Item::weight`). Reading pace (`books::skimMs`): a third of the kid's own careful pace in ms a word
 (`readPace`, learned a quarter of the way from each first read answered right, within half to four times a guess by
 age: 600 ms a word at 6, 400 at 7 or unknown, 300 at 8, 240 from 9, twice that in Ukrainian), never under 150. A page
 of a book not read yet turns only after its words at that pace (the next arrow is grey until then); a book paged
