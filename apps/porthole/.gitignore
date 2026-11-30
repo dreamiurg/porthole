@@ -11,6 +11,7 @@ build/
 !docs/toy-town-life/visual-choices/*.png
 !docs/flash-optimization/blackbox/*.png
 !games/racing/art/*.png
+!games/pets-club/art/covers/*/*.png
 !docs/racing/*.png
 !docs/racing/blackbox/*.png
 !docs/racing/adaptive-playtest/*.png

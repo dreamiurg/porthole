@@ -13,6 +13,25 @@ wait 450
 expect-screen books
 expect shelf=en
 snap 01b_shelf
+# the close-up shelf under the cover: dragged, the books follow the finger, one per 8 px; back to the first
+expect sel=0
+down 100 110
+wait 50
+move 70 110
+wait 50
+move 52 110
+wait 50
+up
+wait 200
+expect sel=6
+snap 01c_shelf_dragged
+down 40 110
+wait 50
+move 90 110
+wait 50
+up
+wait 200
+expect sel=0
 tap 80 132
 wait 450
 expect-screen read
