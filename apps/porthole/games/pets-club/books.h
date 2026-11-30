@@ -47,7 +47,7 @@ inline int pageWords(const char* c) {
 inline int words(const Book& b) { int n = 0; for (int p = 0; p < pages(b); p++) n += pageWords(b.pages[p]); return n; }
 
 // Reading pace, in ms a word. A kid's careful pace is their own (Save::readPace, learned from first reads answered
-// right), until then a guess by age, twice as slow in Ukrainian. Paging faster than half of it is not reading: a page
+// right), until then a guess by age, twice as slow in Ukrainian. Paging faster than a third of it is not reading: a page
 // of a book not read yet turns only after its words at that pace (the reader's next arrow waits), and a book paged
 // through faster rates and pays nothing. Never under MS_PER_WORD (400 words a minute), the line for every kid before.
 inline uint32_t pacePrior(int age, Lang l) {
@@ -55,7 +55,8 @@ inline uint32_t pacePrior(int age, Lang l) {
   return l == UK ? en * 2 : en;
 }
 inline uint32_t carefulMs(const Save& s, Lang l) { return s.readPace[l] ? s.readPace[l] : pacePrior(s.kidAge, l); }
-inline uint32_t skimMs(const Save& s, Lang l) { const uint32_t m = carefulMs(s, l) / 2; return m < MS_PER_WORD ? MS_PER_WORD : m; }
+// A third, not half: at half, a kid who reads well waited on pages already read (2026-11-30).
+inline uint32_t skimMs(const Save& s, Lang l) { const uint32_t m = carefulMs(s, l) / 3; return m < MS_PER_WORD ? MS_PER_WORD : m; }
 // A first read answered right moves the kid's pace a quarter of the way to this book's, kept within a half to four
 // times the guess by age, so one slow or quick book can't run away with it.
 inline void learnPace(Save& s, Lang l, const Book& b, uint32_t pagesMs) {
