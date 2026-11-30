@@ -49,21 +49,21 @@ a 2.1-inch round 480x480 touchscreen with an ESP32-S3, a motion sensor, a clock,
 About $35 from Waveshare or $45 on [Amazon](https://www.amazon.com/dp/B0DDPQSKJD). Get the flat 2.1-inch
 model; the other sizes and the curved 2.1B are not supported. Specs and pins: [docs/hardware.md](docs/hardware.md).
 
-**The puck case** holds the board and a protected 3.7 V LiPo behind four printed pieces. Its blue bezel carries a thin orange ring. The orange lid locks into the wheel with a 40° clockwise turn. The P025 middle plate adds six short battery stops and leaves room at the sides for the lead. Choose a pouch that fits the 36.2 × 57.0 × 10.6 mm pocket and check the polarity of its 1.25 mm plug against the board.
+**The puck case** holds the board and a protected 3.7 V LiPo behind four printed pieces. Its blue bezel carries a thin orange ring and `porthole.games` engraved above the side screw opposite the player. The orange lid locks into the wheel with a 40° clockwise turn. The P025 middle plate adds six short battery stops and leaves room at the sides for the lead. Choose a pouch that fits the 36.2 × 57.0 × 10.6 mm pocket and check the polarity of its 1.25 mm plug against the board.
 
 **Case fasteners** are four M2 × 4 mm countersunk board screws, three M2 × 6 mm flat-underside self-tappers for the bezel, and three M3 × 8 mm countersunk lid screws with three M3 brass heat-set inserts (3 mm long, Ø4.50 mm knurl, Ø3.90 mm pilot).
 
-[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/P025-P024-P014-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/) · [Individual print files](hardware/puck/source/)
+[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/P026-P025-P024-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/) · [Individual print files](hardware/puck/source/)
 
 ## Accessories
 
 ### Steering wheels for Rally
 
-Both steering wheels fit the same Porthole. Set the puck in the centre and twist it clockwise until it clicks. Choose the width by thumb reach. For younger children up to about age 10, start with the kids’ wheel. From around age 10, either size can work, depending on hand size.
+Both steering wheels fit the same Porthole and have `porthole.games` engraved inside the puck socket. Set the puck in the centre and twist it clockwise until it clicks. For younger children up to about age 10, start with the kids’ wheel. From around age 10, either size can work, depending on hand size and thumb reach.
 
 | Kids’ steering wheel · 172 mm | Adult steering wheel · 215 mm |
 | :---: | :---: |
-| <img src="site/images/wheel-kid-p018-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-v9-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
+| <img src="site/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-p028-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
 | **Plate 1.** Print the kids’ wheel upright in one piece. Remove the brim and tree supports from the grips and socket. | **Plate 2.** Print the adult front, back and four pins in midnight blue. The pictured neon lime grip panels are an optional colour treatment you can paint in the slicer. |
 
 [Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/Porthole-Steering-Wheel-H2D.3mf) and select the plate for your size. For the adult wheel, dry-fit the halves on the pins and check the puck fits before gluing them together. [Wheel print guide and individual models](hardware/steering-wheel/)

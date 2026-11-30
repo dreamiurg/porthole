@@ -1,4 +1,4 @@
-"""Regenerate the hardware page's GLB and both rendered WebPs from the R9 print kit.
+"""Regenerate the hardware page's GLB and three rendered views from the current print kit.
 
 Use the project CAD Python environment (build123d, text-to-cad, Pillow and NumPy)
 and Blender 5.3. From any directory, run:
@@ -111,12 +111,16 @@ def build(blender):
             [blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(Path(__file__).with_name("render_p025_blender.py")), "--", str(staging)],
             check=True,
         )
-        pack_model(staging / "raw.glb", CASE / "source/P025-assembled.glb")
-        for name in ("hero", "detail"):
+        pack_model(staging / "raw.glb", CASE / "source/P026-assembled.glb")
+        for name, target in (
+            ("hero", SITE / "images/puck-hardware-hero.webp"),
+            ("detail", SITE / "images/puck-hardware-detail.webp"),
+            ("far-side", CASE / "source/P026-far-side.webp"),
+        ):
             with Image.open(staging / f"{name}.png") as image:
                 background = Image.new("RGB", image.size, "#f0efed")
                 background.paste(image, mask=image.getchannel("A"))
-                background.save(SITE / f"images/puck-hardware-{name}.webp", quality=87, method=6)
+                background.save(target, quality=87, method=6)
 
 
 if __name__ == "__main__":

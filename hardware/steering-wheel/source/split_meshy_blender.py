@@ -4,7 +4,7 @@ Headless:
   Blender -b --factory-startup --python-expr "p='hardware/steering-wheel/source/split_meshy_blender.py'; exec(open(p).read(), {'__file__': p})"
 Input:  source/meshy_yoke_v3.glb (Meshy "Kids Game Yoke Grip CAD Ready", task 2a61e941)
 Output: archive/adult/v7 and archive/kids/v8 each hold a front, back, cover and set of four pins.
-        -- --bayonet builds archive/kids/v9; -- --bayonet-adult builds source/adult.
+        -- --bayonet builds archive/kids/v9; -- --bayonet-adult builds archive/adult/v9.
         -- --bayonet-kid-p008 builds the rounded finger-clearance trial in archive/kids/v10.
 
 The mesh is scaled to each variant's width and otherwise left alone, cut at half its depth so each half prints as a dome
@@ -243,8 +243,6 @@ def export_pins(folder):
 
 
 def kit_folder(tag):
-    if tag == "v9-adult":
-        return os.path.join(HERE, "adult")
     version, size = tag.split("-")
     return os.path.join(HERE, "../archive", "kids" if size == "kid" else "adult", version)
 

@@ -1,10 +1,12 @@
-# R9 pinstripe puck case
+# Pinstripe puck case
 
-[Download the complete H2D print plate](P025-P024-P014-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The blue bezel has an orange ring printed into its face. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
+[Download the complete H2D print plate](P026-P025-P024-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
 
-Bambu Studio estimates **1 h 44 min and 52.30 g of PLA** on the H2D, with 30.17 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+Bambu Studio estimates **1 h 45 min and 52.35 g of PLA** on the H2D, with 30.22 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 
-For an earlier puck or fit ring, use the [archived print kits](archive/).
+![The engraved domain viewed from across the table](source/P026-far-side.webp)
+
+To add the lettering to a P014 puck, replace only the bezel. For an earlier puck or fit ring, use the [archived print kits](archive/).
 
 ## Replacement parts
 
@@ -12,7 +14,7 @@ For an earlier puck or fit ring, use the [archived print kits](archive/).
 | --- | --- | --- | --- |
 | P025 middle plate | [Middle plate](source/P025-plate.3mf) | [P025 STL](source/P025-plate.stl) | 23 min, 9.66 g |
 | P024 lower lid | [Lower lid](source/P024-lid.3mf) | [P024 STL](source/P024-lid.stl) | 37 min, 20.22 g |
-| P014 two-colour bezel | [Pinstripe bezel](source/P014-Pinstripe.3mf) | [Body](source/P014-bezel-body.stl) and [pinstripe](source/P014-bezel-pinstripe.stl) | 34 min, 13.21 g |
+| P026 two-colour bezel | [Pinstripe bezel](source/P026-Pinstripe.3mf) | [Body](source/P026-bezel-body.stl) and [pinstripe](source/P014-bezel-pinstripe.stl) | 35 min, 13.26 g |
 | Power slider | Select the slider in the complete project | [Slider STL](source/puck_slider.stl) | |
 
 For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
@@ -41,4 +43,4 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 
 ## Model sources
 
-From the repository root, run `cad run hardware/puck/source/puck_plate_p025.py` for the middle plate and `cad run hardware/puck/source/puck_twist_p024.py` for the lid. In the CAD Python environment, run `python hardware/puck/source/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and both rendered views. [Open the assembled model](source/P025-assembled.glb).
+From the repository root, run `cad run hardware/puck/source/puck_plate_p025.py` for the middle plate and `cad run hardware/puck/source/puck_twist_p024.py` for the lid. Regenerate the P026 bezel with `blender -b --python hardware/puck/source/marked_bezel_blender.py`. In the CAD Python environment, run `python hardware/puck/source/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and three rendered views. [Open the assembled model](source/P026-assembled.glb).
