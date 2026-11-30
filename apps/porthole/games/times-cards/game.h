@@ -1,9 +1,10 @@
 // Times Cards: the times tables as flash cards, one deck per kid. A card shows "7 x 8"; the kid says the answer and
 // taps the card; four answers show, and the kid picks one: green if right, and if not, the right one shows a moment.
 // The deck grades the pick from right or wrong and how long it took (deck.h), and decides when each card comes back,
-// what the next card is and when the next table opens. A round is ten cards; Again deals the next. No sound, no
+// what the next card is and when the next table opens. A round is eight cards; Again deals the next. No sound, no
 // timer on screen in a round (only in the fast round a kid picks for 6x, 8x and 9x), nothing lost: a missed card only
-// comes back sooner. All on the RGB565 surface.
+// comes back sooner. All on the RGB565 surface. The same deck is the shell's warm-up between other games' rounds
+// (AppEnter::warmup): three cards, then back to the game.
 #pragma once
 #include <stdint.h>
 #include "app.h"
@@ -21,6 +22,7 @@ class Game : public App {
   void update(uint32_t nowSec, uint32_t ms, const Input& in) override;
   void render() override;
   Surface surface() const override { return SURFACE_RGB565; }
+  bool quiz() const override { return true; }   // the warm-up: AppEnter::warmup cards straight away, no way home
   Tint tint() const override { return TINT_DAY; }
   bool asleep() const override { return false; }
   bool soundOn(uint32_t) override { return false; }   // the buzzer is for rare moments; a card is not one
@@ -54,8 +56,9 @@ class Game : public App {
   skills::Round pay_{};   // this round's points toward stars (os/skills.h)
   int paid_ = 0;          // the stars the last finished round paid, bonuses included
   bool home_ = false, dirty_ = false;
+  uint8_t warmup_ = 0;   // AppEnter::warmup: a round of this many cards, then home (the shell goes back to its game)
   bool keep_ = false;   // a deck is stored that this build cannot read: it is left as it is until the kid answers a card
-  // The answer page: its card (the round moves on as soon as the kid picks), its "k of 10", the four answers, the right
+  // The answer page: its card (the round moves on as soon as the kid picks), its "k of 8", the four answers, the right
   // one's place, the kid's pick (-1 none yet) and when the page gives way to the next card.
   int face_ = 0, faceNumber_ = 0, options_[OPTIONS] = {}, right_ = 0, picked_ = -1;
   bool faceRedo_ = false;

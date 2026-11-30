@@ -22,6 +22,9 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   light_ = l < shell::LIGHT_COUNT ? (shell::Light)l : shell::LIGHT_AUTO;
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
+  uint8_t warm = 0; warmupOn_ = st.load("sys", "warmup", &warm, 1) == 1 && warm == 1;
+  quiz_ = nullptr; warm_ = false;
+  for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
   locks_ = shell::loadPinLocks(st);
   if (sys_) sys_->info(info_);
@@ -79,14 +82,14 @@ void Shell::render() {
   else if (os::before(ms_, toastUntil_) && !pinScreen && surface() == SURFACE_INDEXED) ui::toast(toast_);   // gfx::fb is not on the glass under an RGB565 game
 }
 Tint Shell::tint() const {   // the game's light, or the clock's: a night game never hands back to a daylight launcher
-  if (screen_ == SH_APP) return app_->tint();
+  if (screen_ == SH_APP) return shown().tint();
   if (light_ != shell::LIGHT_AUTO) return TINT_DAY;   // a picked brightness is daylight on every screen, resting too
   Tint t = clockTint(now_);
   return screen_ == SH_REST && t == TINT_DAY ? TINT_EVENING : t;   // resting is never broad daylight
 }
 // One switch for the whole device, in the grown-ups' Admin menu: kids never reach for the buzzer, so the launcher has no
 // mute button. A profile's old `muted` byte stays in its record (append-only) and is no longer read.
-bool Shell::soundOn(uint32_t ms) { return screen_ == SH_APP && app_->soundOn(ms) && sound_; }
+bool Shell::soundOn(uint32_t ms) { return screen_ == SH_APP && shown().soundOn(ms) && sound_; }
 
 // ---------------------------------------------------------------- flow
 void Shell::startNew() {
@@ -198,6 +201,7 @@ void Shell::openIdx(int k) {
   savedStars_ = openedStars_ = rec().stars;
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
+  warm_ = due_ = false; heldMs_ = 0; rounds_ = telemetry::roundsEnded();
   go(SH_APP);
 }
 void Shell::flushApp(bool allowed) {
@@ -221,6 +225,7 @@ void Shell::flushApp(bool allowed) {
   lastSaveMs_ = ms_;
 }
 void Shell::closeApp(const char* why) {
+  if (warm_) endWarmup();   // screen time ran out in the warm-up: its answers are kept
   played_.close(ms_, (long)(rec().stars - openedStars_), why);
   app_->leave();
   flushApp(true);
@@ -681,9 +686,18 @@ void Shell::drawRest() {
 
 // ---------------------------------------------------------------- a game is open
 void Shell::updateApp() {
-  app_->update(now_, ms_, in_);
+  if (!warm_ && warmupNow(true)) startWarmup();   // the tap that moves on from a round's results opens it, swallowed
+  if (warm_) updateWarmup();
+  else {
+    char before[sizeof playScreen_];
+    snprintf(before, sizeof before, "%s", app_->screenName());
+    app_->update(now_, ms_ - heldMs_, in_);
+    warmFrom_ = ms_;   // the game's last frame: a warm-up from here stops its clock here
+    noteRound(before);
+  }
   played_.tick(ms_, activity_.idleMs(ms_) >= shell::IDLE_MS, app_->screenName());
-  if (app_->wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }
+  if (!warm_ && app_->wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }
+  if (!warm_ && warmupNow(false)) startWarmup();
   if (now_ != lastTick_ || ms_ - playTickMs_ >= 1000) budgetTick();
   const uint32_t sinceSave = ms_ - lastSaveMs_;   // an urgent checkpoint still waits a second: one flash write per tap at most
   // A write that keeps failing (storage full, or worn out) is tried ever less often, from 5 s up to about 5 minutes:
@@ -691,7 +705,7 @@ void Shell::updateApp() {
   const uint32_t cadence = 5000u << saveFails_;
   if (screen_ == SH_APP) flushApp(sinceSave > cadence || (!saveFails_ && app_->saveUrgent() && sinceSave >= 1000));
 }
-void Shell::drawApp() { app_->render(); }
+void Shell::drawApp() { shown().render(); }
 
 // ---------------------------------------------------------------- serial and sim hooks
 bool Shell::clearPin(int id) {
@@ -708,13 +722,14 @@ const char* Shell::screenName() const {
                               "sys_reset", "sys_remove", "sys_players", "sys_player_pin", "sys_clock", "sys_time", "sys_window", "sys_allow", "sys_zone", "sys_zone_search",
                               "sys_games"};
   static_assert(sizeof N / sizeof N[0] == SH_APP, "one name per shell screen, in Screen order");
-  return screen_ == SH_APP ? app_->screenName() : N[screen_];
+  return screen_ == SH_APP ? shown().screenName() : N[screen_];
 }
 void Shell::debugPrint() {
   // Every game's pet (a kid may have wandered from one game into another), the open or last one last so its keys win
   // where two games share a name, then the profile, whose keys (age, screen) win over a game's stale ones.
   for (int k = 0; k < nApps_; k++) if (opened_[k] && apps_[k] != app_) apps_[k]->debugPrint();
   if (app_) app_->debugPrint();
+  debugWarmup();
   const Record* r = active_ >= 0 ? &prof_.rec[active_] : nullptr;
   static const char* const TINTS[TINT_COUNT] = {"day", "evening", "night"};
   static const char* const LIGHTS[shell::LIGHT_COUNT] = {"auto", "bright", "medium", "soft"};
@@ -746,5 +761,9 @@ void Shell::debugCmd(const char* cmd) {
     else if (!strcmp(cmd, "older")) rec().age = 9;
     else if (!strcmp(cmd, "news")) news_.forget();   // as if this kid came from before Kid news: an update's news is all theirs
   }
-  if (screen_ == SH_APP) app_->debugCmd(cmd);
+  if (!strcmp(cmd, "roundend")) {   // as if the open game's round just ended, played on another page: a tap moves on
+    telemetry::roundsEnded()++;
+    if (screen_ == SH_APP && !warm_) noteRound("");
+  }
+  if (screen_ == SH_APP) shown().debugCmd(cmd);
 }

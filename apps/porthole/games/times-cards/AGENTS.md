@@ -47,6 +47,12 @@ exception is the fast round the kid picks (a user decision of 2026-11-27, for th
 still works out at 7 to 10 s a fact): it shows its running time and the best, but a slow answer is still right and
 nothing is lost; it pays as any round.
 
+The warm-up (`AppEnter::warmup`, root `AGENTS.md`, a parent's Admin switch): the shell opens this game between another
+game's rounds for that many cards (3). `buildShort` deals them as a normal round would (no cards put back); the ask
+reads "Warm-up k of n", there is no home screen, and the last answer or the house hands back to the game (`wantsHome`).
+The answers grade, schedule and pay as in a round, but start no new sitting (`startSession`: the step carries on);
+telemetry marks them `warmup` (below).
+
 ## Rules (`deck.h`, header-only, checked by `host/test_times_cards.cpp`)
 
 - A card is one fact: table × n, tables 1..10, n 1..10 (100 cards), or a division, n ÷ d for divisors 2..10 and
@@ -73,7 +79,7 @@ nothing is lost; it pays as any round.
 - **The step** (a staircase, −2..+2, `noteStep`): two fast right answers in a row move it up, a wrong one down, a slow
   right one starts the count again. Only met cards and probes count; a card come back does not. A new session starts
   where the last left off, at most +1. Aimed at about 85% right.
-- **A round** is ten cards dealt one at a time (`choose`), so a miss changes the very next card:
+- **A round** is eight cards (a user decision of 2026-11-30: ten felt long) dealt one at a time (`choose`), so a miss changes the very next card:
   - −2: easy wins first (known facts, due ones before others, not seen this half);
   - a new fact: at +2 a probe (below) or a new fact every card, at +1 every other card, at 0 one card in three, never
     below 0;

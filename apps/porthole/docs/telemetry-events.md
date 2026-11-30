@@ -56,13 +56,14 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Marble Kick | level number | the level's stars | |
 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
-`what` is `round`, or `fast_round` for its fast round of 6, 8 and 9 facts.
+`what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
+game's rounds (the Admin "Math quiz" switch).
 
 A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's garage).
 
 ## Learning games
 
-- `times_cards_answer` {fact, grade, correct, ms, box, retry}
+- `times_cards_answer` {fact, grade, correct, ms, box, retry, warmup} (warmup: 1 between another game's rounds)
 - `uk_answer` {kind, word, step, rating, correct, ms}, `uk_sentence` {sentence, step, dir, misses, ms, rating,
   correct}, `uk_calibrated` {rating, answers}
 - `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h)

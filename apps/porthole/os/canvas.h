@@ -37,12 +37,16 @@ void roundBox(const Box& b, int r, uint16_t c);   // corners of radius r (0: squ
 // gets each changed mover's old and new boxes (one pass over both when they overlap enough), and nothing when none
 // changed. With the UI audit on, every frame is whole: the audit logs every glyph. N: the most movers a page has.
 struct Mover { Box box; int key; };
+// Bumped when something other than the game painted the panel over it (the shell's warm-up): every Frames then
+// forgets what the buffers held.
+inline uint32_t& overdrawn() { static uint32_t n = 0; return n; }
 template <int N>
 class Frames {
  public:
   void reset() { held_[0].fb = held_[1].fb = nullptr; }
   template <class Draw>   // draw(): the whole page, as clipped by clip()
   void render(const Mover* now, int n, uint32_t look, Draw draw) {
+    catchUp();
     Held* h = held_[0].fb == gfx565::fb ? &held_[0] : held_[1].fb == gfx565::fb ? &held_[1] : nullptr;
     if (!h) { h = &held_[held_[0].fb ? 1 : 0]; h->fb = gfx565::fb; h->n = -1; }
     if (n > N) n = -1;   // more movers than it can hold: draw it whole, and the next frame whole too
@@ -65,7 +69,9 @@ class Frames {
   }
 
  private:
+  void catchUp() { if (epoch_ != overdrawn()) { reset(); epoch_ = overdrawn(); } }   // the glass was drawn over
   struct Held { const uint16_t* fb; Mover movers[N]; int n; uint32_t look; };
   Held held_[2] = {};
+  uint32_t epoch_ = 0;
 };
 }  // namespace canvas

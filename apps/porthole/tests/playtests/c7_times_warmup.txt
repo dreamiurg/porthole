@@ -1,0 +1,86 @@
+# The warm-up: a grown-up's switch on Admin 2/2, off by default. While it is on, every time a game's round ends the kid
+# answers three times-table cards from their own Times Cards deck (the same grading and save) once they move on from
+# the round's result, then the game goes on where it was; the house skips the rest. Screen pictures for the PR.
+profile Zak 6
+wait 600
+expect-screen launcher
+expect warmup_on=0
+# the switch, on Admin 2/2 (off by default: tests/test_shell.cpp checks that a round's end then starts nothing)
+tap 80 32
+wait 450
+expect-screen picker
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_info
+tap 106 132
+wait 450
+expect-screen sys_admin
+tap 124 35
+wait 450
+ui-check sys_admin-warmup-off
+snap w1_admin_off
+tap 80 94
+wait 450
+expect warmup_on=1
+ui-check sys_admin-warmup-on
+snap w2_admin_on
+# kept across a reboot
+reboot
+wait 600
+expect warmup_on=1
+tap 80 67
+wait 600
+expect-screen launcher
+app marble-kick
+wait 600
+snap w3_game
+dbg roundend
+wait 100
+expect warm=0
+# the round's result shows first: a tap in its first 1.5 s is the game's, the next one moves on to the cards
+wait 1500
+tap 80 150
+wait 100
+expect warm=1
+expect-screen cards_ask
+expect base=3
+ui-check cards_warmup_ask
+snap w4_warmup_ask
+wait 500
+tap 80 70
+wait 600
+expect-screen cards_answer
+ui-check cards_warmup_answer
+snap w5_warmup_answer
+dbg right
+wait 1100
+expect-screen cards_ask
+tap 80 70
+wait 600
+dbg wrong
+# a 1 x n missed: its groups of dots show 3.5 s
+wait 4000
+expect-screen cards_ask
+expect answers=2
+tap 80 70
+wait 600
+dbg right
+wait 50
+expect answers=3
+wait 650
+# three answered: back to the game, which repaints whole
+expect warm=0
+expect-screen mk_calibrate
+snap w6_back_in_game
+# the house skips the rest, back to the game
+dbg roundend
+wait 1600
+tap 80 150
+wait 600
+expect warm=1
+tap 80 12
+wait 600
+expect warm=0
+expect-screen mk_calibrate

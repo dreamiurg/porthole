@@ -69,7 +69,7 @@ constexpr int TABLES = 10, FACTS = 10, CARDS = TABLES * FACTS;   // 1x1 .. 10x10
 constexpr int DIVS = (TABLES - 1) * FACTS;   // n / d for divisors 2..10 and quotients 1..10: cards CARDS..ALL-1
 constexpr int ALL = CARDS + DIVS;
 constexpr int DIV_FROM_LEVEL = 4;        // division joins once 1x to 3x are known (a third-grade standard)
-constexpr int ROUND = 10;                // cards in a round (before missed and slow ones come back)
+constexpr int ROUND = 8;                 // cards in a round (before missed and slow ones come back)
 constexpr int NEW_PER_ROUND = 4;         // at most this many never-seen cards in one round (a jump's probe aside)
 constexpr int WORKING_SET = 6;           // at most this many facts being learned (shown, below MASTER_BOX) at once
 constexpr int DUE_MOST = ROUND / 2;      // due cards take at most this many of a round's places
@@ -558,6 +558,14 @@ inline void next(Round& r, const Save& s, int32_t now) {
 }
 inline void build(Round& r, const Save& s, int32_t now) {
   r = Round{};
+  next(r, s, now);
+}
+// The warm-up between another game's rounds (AppEnter::warmup): n cards dealt as a round's are, none put back, so it
+// is over after n answers.
+inline void buildShort(Round& r, const Save& s, int32_t now, int n) {
+  r = Round{};
+  r.base = n < ROUND ? n : ROUND;
+  r.puts = AGAIN_ROOM;   // putBack's room, all taken
   next(r, s, now);
 }
 

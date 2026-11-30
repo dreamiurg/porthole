@@ -70,12 +70,12 @@ wait 1100
 end
 expect-screen cards_done
 expect wrong=1
-expect answers=11
+expect answers=9
 expect stars=2
 ui-check cards_done
 snap t05_done
-# fast right answers moved the step up; the missed 1x fact is learned again, and the deck stays on 2x
-expect step=2
+# fast right answers moved the step back up past where it started; the missed 1x fact is learned again, and the deck stays on 2x
+expect step=1
 expect level=2
 # Again, then the house mid-round: back to the deck, nothing lost
 tap 80 133
@@ -85,11 +85,11 @@ tap 80 70
 wait 600
 dbg right
 wait 1100
-expect answers=12
+expect answers=10
 tap 80 12
 wait 600
 expect-screen cards_home
-expect answers=12
+expect answers=10
 snap t06_home_started
 # out to the launcher and back in: the same deck
 tap 80 12
@@ -98,7 +98,7 @@ expect-screen launcher|home
 app timescards
 wait 600
 expect-screen cards_home
-expect answers=12
+expect answers=10
 # The rest of day one: a kid who answers every card fast moves up to +2, where three fast right answers on a table's
 # hardest facts (x6, x7, x8) mark the table known (a jump)
 tap 80 133
@@ -121,7 +121,7 @@ wait 1100
 end
 tap 80 12
 wait 600
-expect jumps=6
+expect jumps=4
 expect level=2
 # Two rounds a day, and the jumped tables come back due over the next days: 2x settles fact by fact
 skip 86400
@@ -169,7 +169,7 @@ end
 tap 80 12
 wait 600
 expect level=2
-expect known=7
+expect known=4
 # the fourth day 2x is known, and the level moves past every jumped table: all ten known
 skip 86400
 tap 80 133
