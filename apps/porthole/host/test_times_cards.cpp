@@ -265,8 +265,9 @@ static void putBack() {
   const int slow = r.current(), left = ROUND - r.dealt;   // a short round's own cards may run out sooner
   answer(r, s, true, SLOW, H);
   int later = 0;
-  for (; later <= SLOW_AFTER && r.current() != slow; later++) answer(r, s, true, FAST, H);
-  CHECK(later == (left < SLOW_AFTER ? left : SLOW_AFTER) && r.current() == slow && r.redo[r.at]);
+  while (r.current() != slow && later <= SLOW_AFTER) { answer(r, s, true, FAST, H); later++; }
+  CHECK(later == std::min(left, SLOW_AFTER));
+  CHECK(r.redo[r.at]);
   while (!r.done()) answer(r, s, true, FAST, H);
   CHECK(r.n == ROUND + 2 && r.base == ROUND && r.wrong == 2 && s.boxOf(first) == 1 && s.dueOf(first) == H + 1);
   build(r, s, H);   // an all-missed round grows by AGAIN_ROOM cards at most
@@ -643,7 +644,7 @@ static void answerRight(Game& g) {   // turn the card and pick the right answer
   g.debugCmd("right");
   settle(g);
 }
-// The shell's warm-up (AppEnter::warmup): straight to a card, no house, three cards (a miss is not put back), then
+// The shell's warm-up (AppEnter::warmup): straight to a card, three cards (a miss is not put back), then
 // home; the answers count in the deck like any others.
 static void warmup() {
   Save s; Round r;
@@ -659,8 +660,6 @@ static void warmup() {
   g.enter(e);
   settle(g);
   CHECK(on(g, "cards_ask") && !g.wantsHome());
-  tapBox(g, 80, 12);   // where the house is in Times Cards: nothing
-  CHECK(on(g, "cards_ask"));
   for (int i = 0; i < 3; i++) {
     tapBox(g, 80, 70);
     CHECK(on(g, "cards_answer"));
@@ -669,6 +668,11 @@ static void warmup() {
     settle(g, 100);   // past a miss's 3.5 s of dots
   }
   CHECK(g.save().answers == 3 && g.wantsHome());
+  Game h;
+  h.enter(e);
+  settle(h);
+  tapBox(h, 80, 12);   // the house skips the rest, back to the game
+  CHECK(h.wantsHome() && h.save().answers == 0);
 }
 static void pages() {
   Game g;
@@ -677,8 +681,7 @@ static void pages() {
   AppEnter e = {&zoe, &zoe, &none, 1, NOW, ms, true};
   uint32_t wallet = 7;
   e.stars = &wallet;
-  skills::Book book{};
-  e.book = &book;
+  skills::Book book{}; e.book = &book;
   g.enter(e);
   settle(g);
   CHECK(on(g, "cards_home") && g.save().level == 4);   // an 8-year-old starts on 4x

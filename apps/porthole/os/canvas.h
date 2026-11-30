@@ -46,7 +46,7 @@ class Frames {
   void reset() { held_[0].fb = held_[1].fb = nullptr; }
   template <class Draw>   // draw(): the whole page, as clipped by clip()
   void render(const Mover* now, int n, uint32_t look, Draw draw) {
-    if (epoch_ != overdrawn()) { reset(); epoch_ = overdrawn(); }
+    catchUp();
     Held* h = held_[0].fb == gfx565::fb ? &held_[0] : held_[1].fb == gfx565::fb ? &held_[1] : nullptr;
     if (!h) { h = &held_[held_[0].fb ? 1 : 0]; h->fb = gfx565::fb; h->n = -1; }
     if (n > N) n = -1;   // more movers than it can hold: draw it whole, and the next frame whole too
@@ -69,6 +69,7 @@ class Frames {
   }
 
  private:
+  void catchUp() { if (epoch_ != overdrawn()) { reset(); epoch_ = overdrawn(); } }   // the glass was drawn over
   struct Held { const uint16_t* fb; Mover movers[N]; int n; uint32_t look; };
   Held held_[2] = {};
   uint32_t epoch_ = 0;

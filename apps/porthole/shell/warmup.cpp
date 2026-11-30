@@ -81,6 +81,11 @@ void Shell::flushQuiz() {
   st_->save(quiz_->store(), shell::key('s', active_), quizBlob_, quizLen_);
 }
 
+void Shell::debugWarmup() {   // its cards print after the game's, so their keys win
+  if (warm_) quiz_->debugPrint();
+  printf("[warmup warmup_on=%d warm=%d]\n", warmupOn_ ? 1 : 0, warm_ ? 1 : 0);
+}
+
 // Read back, like the sound: a failed flash write must not claim the switch changed.
 bool Shell::saveWarmup(bool on) {
   const uint8_t v = on ? 1 : 0;

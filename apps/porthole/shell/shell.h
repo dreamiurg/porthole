@@ -207,7 +207,7 @@ class Shell {
   // warmup.cpp
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
-  bool saveWarmup(bool on);
+  bool saveWarmup(bool on); void debugWarmup();
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
   bool titleTapped();

@@ -729,11 +729,10 @@ void Shell::debugPrint() {
   // where two games share a name, then the profile, whose keys (age, screen) win over a game's stale ones.
   for (int k = 0; k < nApps_; k++) if (opened_[k] && apps_[k] != app_) apps_[k]->debugPrint();
   if (app_) app_->debugPrint();
-  if (warm_) quiz_->debugPrint();
+  debugWarmup();
   const Record* r = active_ >= 0 ? &prof_.rec[active_] : nullptr;
   static const char* const TINTS[TINT_COUNT] = {"day", "evening", "night"};
   static const char* const LIGHTS[shell::LIGHT_COUNT] = {"auto", "bright", "medium", "soft"};
-  printf("[warmup warmup_on=%d warm=%d]\n", warmupOn_ ? 1 : 0, warm_ ? 1 : 0);
   printf("[shell profile=%d/%d age=%d sound=%d play=%lus today=%lu rest=%lu tint=%s bright=%s backlight=%u]\n", active_, prof_.count(),
          r ? r->age : 0, sound_ ? 1 : 0, (unsigned long)(r ? r->playSec : 0),
          (unsigned long)(r && r->playDay == now_ / shell::DAY_SEC ? r->dayPlaySec : 0),
