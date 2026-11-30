@@ -6,7 +6,7 @@
 platformio==6.1.19
 click==8.1.8
 rich-click==1.9.9
-PyYAML==6.0.3
+PyYAML==6.0.4
 intelhex==2.3.0
 rich==15.0.0
 pyserial==3.5
