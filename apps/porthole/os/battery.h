@@ -60,7 +60,8 @@ class Gauge {
     if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) {   // the cable may have come or gone meanwhile: ask again
       n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false; restFrom_ = 0;
     }
-    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = pct(mv); shownAt_ = utc; return; }
+    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = pct(mv) > floor_ ? pct(mv) : floor_; shownAt_ = utc; return; }
+    floor_ = 0;
     if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
       if (mv >= last_ + JUMP_MV) setCharging(true, utc);
       else if (mv + JUMP_MV <= last_) setCharging(false, utc);
@@ -73,6 +74,12 @@ class Gauge {
     trend(utc);
     rest(utc);
   }
+
+  // The percent shown before the board went off (the firmware keeps it in NVS). The cell barely moves while off, but a
+  // boot's load sags the voltage for minutes: a board showing 85 % read 75 % right after its power switch on 2026-11-29.
+  // Until the first settle ends the shown percent is at least this; a charge while off reads higher and wins. Then the
+  // shown percent moves to the voltage's as after any settle, a step a minute.
+  void seed(uint8_t pct) { shown_ = floor_ = pct > 100 ? 100 : pct; }
 
   // The resting full, learned or the default (Calibration::full).
   void full(uint16_t mv) { full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
@@ -186,7 +193,7 @@ class Gauge {
   uint16_t mv_[POINTS] = {0};
   int head_ = 0, n_ = 0;
   uint16_t last_ = 0;
-  uint8_t shown_ = 0;
+  uint8_t shown_ = 0, floor_ = 0;
   uint32_t shownAt_ = 0;
   uint32_t lastUtc_ = 0, since_ = 0, start_ = 0, restFrom_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, learned_ = 0;
