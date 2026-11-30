@@ -92,7 +92,7 @@ void Game::countFinish() {
   if (save_.finishes < 255) { save_.finishes++; dirty_ = true; }
   rankUp_ = (int8_t)(garage::rank(save_.finishes) > before ? garage::rank(save_.finishes) : -1);
   telemetry::roundFinished({name(), race_.level, race_.place == 1 ? "won" : "done", (long)(race_.car[PLAYER].finishMs / 1000),
-                            race_.place, telemetry::P("track", (long)track_)});
+                            race_.place, telemetry::P("track", (long)track_), !duo_});   // together: no warm-up, the link waits for nobody
 }
 
 // Once per finish: the kid's own record for this track, kept only when it improves, and the rivals' next level. A

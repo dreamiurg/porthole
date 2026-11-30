@@ -12,7 +12,7 @@ tap 106 132
 wait 450
 tap 124 35
 wait 450
-tap 80 70
+tap 54 70
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Los_Angeles
@@ -54,7 +54,7 @@ tap 106 132
 wait 450
 tap 124 35
 wait 450
-tap 80 70
+tap 54 70
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Denver
@@ -203,7 +203,7 @@ tap 106 132
 wait 450
 tap 124 35
 wait 450
-tap 80 70
+tap 54 70
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Los_Angeles

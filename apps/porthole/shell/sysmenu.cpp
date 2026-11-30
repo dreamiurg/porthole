@@ -179,13 +179,16 @@ void Shell::adminPassed() {
 }
 static const ui::Box ADMIN_CODE = {30, 60, 100, 20}, ADMIN_RESET = {30, 84, 100, 20}, ADMIN_REMOVE = {30, 108, 100, 20};
 static const ui::Box ADMIN_PLAYERS = {42, 132, 76, 18};
+// Admin 2/2: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) takes the middle one.
+static const ui::Box ADMIN_CLOCK = {30, 60, 48, 20}, ADMIN_SOUND = {82, 60, 48, 20}, ADMIN_WARMUP = ADMIN_RESET;
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 void Shell::updateSysAdmin() {
   if (ui::back(in_)) { go(SH_SYS_INFO); return; }
   if (tapped(in_, adminPageArrow(!adminPage_))) { adminPage_ = !adminPage_; return; }
   if (adminPage_) {
-    if (tapped(in_, ADMIN_CODE)) go(SH_SYS_CLOCK);
-    if (tapped(in_, ADMIN_RESET)) saveSound(!sound_);   // a failed write leaves the switch as it was
+    if (tapped(in_, ADMIN_CLOCK)) go(SH_SYS_CLOCK);
+    if (tapped(in_, ADMIN_SOUND)) saveSound(!sound_);   // a failed write leaves the switch as it was
+    if (tapped(in_, ADMIN_WARMUP) && !saveWarmup(!warmupOn_)) toast("Could not save");
     if (tapped(in_, ADMIN_REMOVE)) telemetryTap();
     return;
   }
@@ -211,8 +214,9 @@ void Shell::drawSysAdmin() {
   if (adminPage_) {
     char bat[48]; batteryLine(bat, sizeof bat);
     stextC(80, 46, bat, C_LTGRAY);
-    sbutton(ADMIN_CODE, "Clock", C_SKY, down(in_, ADMIN_CODE));
-    sbutton(ADMIN_RESET, sound_ ? "Sound: on" : "Sound: off", sound_ ? C_SKY : C_LTGRAY, down(in_, ADMIN_RESET));
+    sbutton(ADMIN_CLOCK, "Clock", C_SKY, down(in_, ADMIN_CLOCK));
+    sbutton(ADMIN_SOUND, sound_ ? "Sound: on" : "Sound: off", sound_ ? C_SKY : C_LTGRAY, down(in_, ADMIN_SOUND));
+    sbutton(ADMIN_WARMUP, warmupOn_ ? "Math quiz: on" : "Math quiz: off", warmupOn_ ? C_SKY : C_LTGRAY, down(in_, ADMIN_WARMUP));
     drawTelemetry();
     sback(); return;
   }

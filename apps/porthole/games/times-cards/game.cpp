@@ -99,10 +99,15 @@ void Game::enter(const AppEnter& e) {
   // The engine's times facts start where this deck stands: its level is known, so no calibration (os/skills.h).
   skills::seed(*book_, skills::TIMES_FACTS, save_.level, true);
   clampDue(save_, half());
-  startSession(save_);
+  if (!e.warmup) startSession(save_);   // a warm-up's three cards are not a sitting: the step carries on
   round_ = Round{};
   picked_ = -1;
-  go(P_HOME);
+  warmup_ = e.warmup;
+  if (!warmup_) { go(P_HOME); return; }
+  buildShort(round_, save_, half(), warmup_);
+  pay_ = skills::start(*book_, now_);
+  go(round_.done() ? P_HOME : P_ASK);
+  home_ = round_.done();   // nothing to deal: no warm-up
 }
 
 // A new page ignores touches for a moment. The answer page ignores only the finger that turned the card, by place, so
@@ -138,9 +143,10 @@ void Game::tell(int card, Grade g, bool retry, uint32_t ms) const {
   else snprintf(fact, sizeof fact, "%dx%d", tableOf(card), factorOf(card));
   using telemetry::P;
   telemetry::emit("times_cards_answer", {P("fact", fact), P("grade", GRADES[g]), P("correct", (long)(g != WRONG)),
-                                         P("ms", (long)ms), P("box", (long)save_.boxOf(card)), P("retry", (long)retry)});
+                                         P("ms", (long)ms), P("box", (long)save_.boxOf(card)), P("retry", (long)retry),
+                                         P("warmup", (long)(warmup_ != 0))});
   if (!round_.done()) return;
-  telemetry::emit("level_finished", {P("game", name()), P("what", round_.fast ? "fast_round" : "round"),
+  telemetry::emit("level_finished", {P("game", name()), P("what", warmup_ ? "warmup" : round_.fast ? "fast_round" : "round"),
                                      P("easy", (long)round_.easy), P("hard", (long)round_.hard), P("wrong", (long)round_.wrong),
                                      P("level_up", (long)round_.leveledUp)});
 }
@@ -167,7 +173,8 @@ void Game::updateAnswer() {
     for (int i = 0; i < OPTIONS; i++)
       if (ui::clicked(in_, CHOICE[i])) { pick(i); return; }
   } else if (ms_ - pickedMs_ >= (picked_ == right_ ? RIGHT_MS : showsOnes(face_, false) ? ONES_MS : WRONG_MS)) {
-    go(round_.done() ? P_DONE : P_ASK);
+    if (warmup_ && round_.done()) home_ = true;   // back to the game it broke into
+    else go(round_.done() ? P_DONE : P_ASK);
   }
 }
 
@@ -195,8 +202,8 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   ms_ = ms; now_ = nowSec;
   in_ = in;
   gate_.filter(in_, ms);
-  if (ui::clicked(in_, HOME)) {   // from a card back to the deck; from the deck out to the launcher
-    if (page_ == P_HOME) home_ = true; else go(P_HOME);
+  if (ui::clicked(in_, HOME)) {   // from a card back to the deck; from the deck out to the launcher; a warm-up's, to the game
+    if (page_ == P_HOME || warmup_) home_ = true; else go(P_HOME);
     return;
   }
   if (heldTitle()) { go(P_STATS); return; }
@@ -346,6 +353,7 @@ uint32_t Game::elapsed() const {
 void Game::heading(int number, bool redo) const {
   char s[32];
   if (redo) snprintf(s, sizeof s, "One more try");
+  else if (warmup_) snprintf(s, sizeof s, "Warm-up %d of %d", number, round_.base);
   else if (round_.fast) snprintf(s, sizeof s, "%d of %d   %u s", number, round_.base, (unsigned)(elapsed() / 1000));
   else snprintf(s, sizeof s, "%d of %d", number, round_.base);
   centered(FONT28, s, 240, 84, SOFT);

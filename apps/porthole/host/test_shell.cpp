@@ -1491,6 +1491,62 @@ static void windowSettingsFlow() {
 }
 
 // Closing the window takes priority over a running game's next input, even with no activity; progress is flushed.
+// The warm-up (shell/warmup.cpp): off by default. On, a round's end opens the quiz game (Times Cards) for its few cards
+// over the open game, which waits un-updated; the quiz's save is stored as it changes, and when the quiz is done the
+// game goes on. A round that asks for no pause (a race together) and the quiz game itself start none.
+struct QuizStub : StubApp {
+  uint8_t warmup = 0;
+  QuizStub() : StubApp("Quiz") {}
+  const char* store() const override { return "quiz"; }
+  bool quiz() const override { return true; }
+  void enter(const AppEnter& e) override { StubApp::enter(e); warmup = e.warmup; }
+};
+struct PlayStub : StubApp {   // a game with a play page and a results page, and the clock it was given
+  const char* page = "play"; uint32_t sawMs = 0;
+  PlayStub() : StubApp("Game") {}
+  const char* screenName() const override { return page; }
+  void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; }
+};
+static void warmupBetweenRounds() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  PlayStub game; QuizStub quiz; App* apps[] = {&game, &quiz};
+  bootWithoutHours(sh, st, apps, 2); sh.createProfile("Sam", 8, "");
+  assert(!sh.warmupOn() && sh.openApp("Game"));
+  telemetry::roundFinished({"Game", 0, "won", 1, 0}); frame(sh, ms, Input{});
+  game.page = "results"; frame(sh, ms, Input{}); frame(sh, ms, Input{}); tapAt(sh, ms, {0, 0, 160, 160});
+  assert(!sh.warming() && !quiz.entered);   // off: nothing, and the switch turned on later does not catch up
+  const uint8_t on1 = 1; st.save("sys", "warmup", &on1, 1);   // Admin 2/2's switch (playtest c7 taps it)
+  sh.begin(st, apps, 2); sh.createProfile("Kai", 8, ""); game.page = "play"; assert(sh.warmupOn() && sh.openApp("Game"));
+  frame(sh, ms, Input{}); assert(!sh.warming());
+  telemetry::roundFinished({"Game", 0, "won", 1, 0, {nullptr, nullptr, 0}, false}); frame(sh, ms, Input{});
+  game.page = "results"; frame(sh, ms, Input{}); frame(sh, ms, Input{}); tapAt(sh, ms, {0, 0, 160, 160});
+  assert(!sh.warming());   // a race together: no warm-up
+  game.page = "play"; frame(sh, ms, Input{});
+  telemetry::roundFinished({"Game", 0, "won", 1, 0}); frame(sh, ms, Input{});
+  game.page = "results"; frame(sh, ms, Input{});
+  assert(!sh.warming());   // the round's result shows first
+  int updates = game.updated;
+  tapAt(sh, ms, {0, 0, 160, 160}); assert(!sh.warming() && game.updated == updates + 1);   // a tap too soon is the game's
+  frame(sh, ms, Input{}); updates = game.updated; const uint32_t saw = game.sawMs;
+  tapAt(sh, ms, {0, 0, 160, 160});   // moving on from the result: the cards, and the tap does not reach the game
+  assert(sh.warming() && quiz.entered == 1 && quiz.warmup == 3 && sh.surface() == quiz.surface() && game.updated == updates);
+  quiz.saving = true; quiz.payload = 7; frame(sh, ms, Input{});
+  uint32_t stored = 0; assert(st.load("quiz", "s1", &stored, sizeof stored) == sizeof stored && stored == 7);
+  quiz.saving = false; quiz.home = true; frame(sh, ms, Input{});
+  assert(!sh.warming() && quiz.left == 1 && game.updated == updates && on(sh, "results"));
+  frame(sh, ms, Input{}); assert(game.updated == updates + 1 && game.sawMs == saw + 700);   // its clock stood still
+  quiz.home = false;
+  // a game that moves on by itself (Marble Kick's next level): the cards come as play starts again
+  game.page = "play"; frame(sh, ms, Input{});
+  telemetry::roundFinished({"Game", 0, "won", 1, 0}); frame(sh, ms, Input{});
+  game.page = "goal"; frame(sh, ms, Input{}); assert(!sh.warming());
+  game.page = "play"; frame(sh, ms, Input{}); assert(sh.warming() && quiz.entered == 2);
+  quiz.home = true; frame(sh, ms, Input{}); assert(!sh.warming()); quiz.home = false;
+  sh.begin(st, apps, 2); sh.createProfile("Ada", 8, ""); assert(sh.openApp("Quiz"));
+  telemetry::roundFinished({"Quiz", 0, "won", 1, 0}); frame(sh, ms, Input{});
+  frame(sh, ms, Input{}); frame(sh, ms, Input{}); tapAt(sh, ms, {0, 0, 160, 160});
+  assert(!sh.warming() && quiz.entered == 3 && quiz.warmup == 0);   // the quiz game itself: no break from it
+}
 static void scheduleClosesGame() {
   MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app};
   const uint32_t day = NOW - NOW % shell::DAY_SEC, opens = day + 14 * 3600, closes = day + 19 * 3600 + 30 * 60;
@@ -1532,7 +1588,7 @@ static void familyAllowanceFlow() {
 static void zoneSelectionFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {114, 26, 20, 18}); tapAt(sh, ms, CODE_SET);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {114, 26, 20, 18}); tapAt(sh, ms, {30, 60, 48, 20});   // Admin 2/2: Clock
   assert(on(sh, "sys_clock")); tapAt(sh, ms, {30, 77, 100, 20}); assert(on(sh, "sys_zone"));
   tapAt(sh, ms, {30, 93, 100, 20}); assert(on(sh, "sys_clock") && !strcmp(sys.clock.zone, "America/Chicago") && !sys.clock.automaticZone);
   tapAt(sh, ms, {30, 77, 100, 20}); sys.zoneWrite = false; tapAt(sh, ms, {30, 45, 100, 20});
@@ -1752,6 +1808,7 @@ int main() {
   systemDefaults();
   failingSavesToldToGrownUp();
   scheduleClosesGame();
+  warmupBetweenRounds();
   familyAllowanceFlow();
   zoneSelectionFlow();
   windowSettingsFlow();

@@ -40,6 +40,9 @@ struct AppEnter {
   int avatarCount = 0;
   skills::Book* book = nullptr;   // the kid's skill ratings (os/skills.h); null in tests that need none
   NewSpots* news = nullptr;
+  // A quick break between another game's rounds (the shell's warm-up, shell/warmup.cpp): this many questions, then
+  // wantsHome(). 0: the game itself, opened from the launcher. Only a game whose quiz() is true is entered so.
+  uint8_t warmup = 0;
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the
@@ -60,6 +63,7 @@ class App {
   virtual void update(uint32_t nowSec, uint32_t ms, const Input& in) = 0;
   virtual void render() = 0;
   virtual Surface surface() const { return SURFACE_INDEXED; }   // polled every frame: a game may switch per screen
+  virtual bool quiz() const { return false; }    // takes AppEnter::warmup (one game: Times Cards)
   virtual Tint tint() const = 0;
   virtual bool asleep() const = 0;               // backlight dimming policy
   virtual bool soundOn(uint32_t ms) = 0;         // the shell gates this with the profile's mute

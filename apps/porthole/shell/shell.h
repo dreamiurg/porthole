@@ -52,12 +52,14 @@ class Shell {
   void render();
   Tint tint() const;
   uint8_t backlight() const { return shell::LIGHT_BACKLIGHT[light_]; }   // % while active (shell::Light)
-  Surface surface() const { return screen_ == SH_APP ? app_->surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
-  bool asleep() const { return screen_ == SH_APP && app_->asleep(); }
+  Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
+  bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
   bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's battery was tapped (sleep), once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
+  bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
+  bool warming() const { return warm_; }
   // serial and sim hooks
   void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
@@ -130,6 +132,19 @@ class Shell {
   bool writtenOk_ = true;                          // false: the last write failed; flushApp retries written_
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
+  // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
+  App* quiz_ = nullptr;                            // the game that takes AppEnter::warmup, if the image has one
+  bool warmupOn_ = false;                          // device-wide, "sys"/"warmup" (one byte, 1 = on; missing = off)
+  bool warm_ = false;                              // the warm-up is on the glass; the open game waits under it
+  uint32_t rounds_ = 0;                            // telemetry::roundsEnded() as last seen
+  bool due_ = false;                               // a round ended: the warm-up waits for the kid to move on
+  bool left_ = false;                              // ... and the game has left the screen the round was played on
+  char playScreen_[24] = {};                       // that screen's name
+  uint32_t dueMs_ = 0, warmFrom_ = 0;            // the round's end; the open game's last frame
+  uint32_t warmStars_ = 0;                         // rec().stars when it opened
+  uint32_t heldMs_ = 0;                            // the open game's clock stops while the warm-up is up: ms_ - this
+  uint8_t quizBlob_[shell::BLOB_MAX];              // the active kid's quiz save, as loaded or last written
+  size_t quizLen_ = 0;
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
@@ -188,6 +203,11 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
+  App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
+  // warmup.cpp
+  void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
+  void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
+  bool saveWarmup(bool on);
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
   bool titleTapped();

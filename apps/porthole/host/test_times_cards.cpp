@@ -172,7 +172,7 @@ static void rounds() {
   // Day one for an 8-year-old who knows it all: known facts and a new one; two fast in a row step up, and on +2 the
   // next untouched table is probed, and jumped.
   setUp(s, 4, H);
-  CHECK(dealt(r, s, H, isNew) == 6 && r.n == ROUND && r.easy == ROUND && r.jumped && known(s, 5) == FACTS);
+  CHECK(dealt(r, s, H, isNew) == 4 && r.n == ROUND && r.easy == ROUND && r.jumped && known(s, 5) == FACTS);
   CHECK(s.step == STEP_MAX && s.boxOf(cardOf(4, 1)) == 2 && s.level == 4);
   setUp(s, 1, H);   // a first-timer on 1x, nothing known to fall back on: the new facts a round allows, a short round
   CHECK(dealt(r, s, H, isNew) == NEW_PER_ROUND && r.n == NEW_PER_ROUND && r.base == NEW_PER_ROUND);
@@ -262,10 +262,11 @@ static void putBack() {
   for (int i = 0; i < AGAIN_AFTER; i++) { CHECK(r.current() != first && !r.redo[r.at]); answer(r, s, true, FAST, H); }
   CHECK(r.current() == first && r.redo[r.at] && r.number() == 1 + AGAIN_AFTER && r.wrong == 1);   // "One more try"
   answer(r, s, false, FAST, H);   // missed again: not put back twice
-  const int slow = r.current();
+  const int slow = r.current(), left = ROUND - r.dealt;   // a short round's own cards may run out sooner
   answer(r, s, true, SLOW, H);
-  for (int i = 0; i < SLOW_AFTER; i++) { CHECK(r.current() != slow); answer(r, s, true, FAST, H); }
-  CHECK(r.current() == slow && r.redo[r.at]);
+  int later = 0;
+  for (; later <= SLOW_AFTER && r.current() != slow; later++) answer(r, s, true, FAST, H);
+  CHECK(later == (left < SLOW_AFTER ? left : SLOW_AFTER) && r.current() == slow && r.redo[r.at]);
   while (!r.done()) answer(r, s, true, FAST, H);
   CHECK(r.n == ROUND + 2 && r.base == ROUND && r.wrong == 2 && s.boxOf(first) == 1 && s.dueOf(first) == H + 1);
   build(r, s, H);   // an all-missed round grows by AGAIN_ROOM cards at most
@@ -642,6 +643,33 @@ static void answerRight(Game& g) {   // turn the card and pick the right answer
   g.debugCmd("right");
   settle(g);
 }
+// The shell's warm-up (AppEnter::warmup): straight to a card, no house, three cards (a miss is not put back), then
+// home; the answers count in the deck like any others.
+static void warmup() {
+  Save s; Round r;
+  setUp(s, 4, H);
+  buildShort(r, s, H, 3);
+  answer(r, s, false, FAST, H); answer(r, s, true, FAST, H); answer(r, s, true, FAST, H);
+  CHECK(r.done() && r.n == 3 && s.answers == 3);
+  Game g;
+  Profile zak = {2, "Zak", 0, 6, 0};
+  SaveSlot none = {nullptr, 0};
+  AppEnter e = {&zak, &zak, &none, 1, NOW, ms, true};
+  e.warmup = 3;
+  g.enter(e);
+  settle(g);
+  CHECK(on(g, "cards_ask") && !g.wantsHome());
+  tapBox(g, 80, 12);   // where the house is in Times Cards: nothing
+  CHECK(on(g, "cards_ask"));
+  for (int i = 0; i < 3; i++) {
+    tapBox(g, 80, 70);
+    CHECK(on(g, "cards_answer"));
+    settle(g, 5);
+    g.debugCmd(i == 1 ? "wrong" : "right");
+    settle(g, 100);   // past a miss's 3.5 s of dots
+  }
+  CHECK(g.save().answers == 3 && g.wantsHome());
+}
 static void pages() {
   Game g;
   Profile zoe = {1, "Zoe", 0, 8, 0};
@@ -649,6 +677,8 @@ static void pages() {
   AppEnter e = {&zoe, &zoe, &none, 1, NOW, ms, true};
   uint32_t wallet = 7;
   e.stars = &wallet;
+  skills::Book book{};
+  e.book = &book;
   g.enter(e);
   settle(g);
   CHECK(on(g, "cards_home") && g.save().level == 4);   // an 8-year-old starts on 4x
@@ -672,7 +702,7 @@ static void pages() {
   CHECK(on(g, "cards_ask"));
   for (int i = 1; i < ROUND + 1; i++) answerRight(g);   // the rest, and the missed card's second look
   CHECK(on(g, "cards_done") && g.save().answers == ROUND + 1 && g.save().step >= 1);
-  CHECK(wallet > 7);   // a finished round pays the kid's shared stars (how many: os/skills.h, host/test_skills.cpp)
+  CHECK(wallet > 7 || book.carry > 0);   // a finished round pays toward the kid's shared stars (os/skills.h: points carry)
   CHECK(g.takeSave(&data, &len, true));
   uint8_t saved[sizeof(Save)]; const size_t savedLen = len; memcpy(saved, data, len);
   settle(g);
@@ -779,6 +809,7 @@ int main() {
   anyDeckPacks();
   playedDecksPack();
   unreadableDeckKept();
+  warmup();
   pages();
   fastPages();
   printf("test_times_cards: %d checks ok\n", checks);

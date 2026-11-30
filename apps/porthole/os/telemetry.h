@@ -108,8 +108,13 @@ inline void emit(const char* name, std::initializer_list<Prop> p = {}) {
 // The one event every game sends when a round, race, match or level ends, in one shape so the weekly review can
 // compare games (docs/telemetry-events.md). result: "won", "lost" or "done" (no winner); level: how hard it was;
 // score: the game's own (a place, points, a stage reached); extra: one more of the game's own, or none.
-struct Round { const char* game; long level; const char* result; long secs; long score; Prop extra = {nullptr, nullptr, 0}; };
+// pause: a break may follow (the shell's warm-up, shell/warmup.cpp); false where nothing may wait, a race together.
+struct Round { const char* game; long level; const char* result; long secs; long score; Prop extra = {nullptr, nullptr, 0}; bool pause = true; };
+// Rounds ended since boot where a break may follow, counted whether telemetry is on or off: the shell's warm-up
+// starts when this moves.
+inline uint32_t& roundsEnded() { static uint32_t n = 0; return n; }
 inline void roundFinished(const Round& r) {
+  if (r.pause) roundsEnded()++;
   const Prop p[] = {P("game", r.game), P("level", r.level), P("result", r.result), P("secs", r.secs), P("score", r.score), r.extra};
   if (active()) slot()->record("round_finished", p, r.extra.key ? 6 : 5);
 }
