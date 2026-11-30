@@ -1004,7 +1004,7 @@ static int arrowClick(const Input& in, int y) { return ui::clicked(in, ARROW_LX,
 static const ui::Box SHELVES[2] = {{30, 32, 100, 50}, {30, 88, 100, 50}};
 static const ui::Box READ_BTN = {36, 120, 88, 24};   // "Read to me!" with room; inside the round edge at y 144
 namespace sv = books::shelfview;
-static const ui::Box BOOK_SHELF = {sv::X0 - 2, sv::TOP - 2, sv::W + 4, sv::BASE - sv::TOP + 3};
+static const ui::Box BOOK_SHELF = {sv::X0 - 2, sv::TOP - 6, sv::W + 4, sv::BASE - sv::TOP + 7};   // y 94..117, 2 px over Read
 constexpr int SHELF_STEP = 8;   // px of drag a book: the books follow the finger
 static const uint32_t ANSWER_PAUSE_MS = 1400;   // the picked answer shows green or red this long before The End
 void Game::refreshShelf() {

@@ -232,6 +232,265 @@
    "seed": 11
   },
   {
+   "lang": "en",
+   "title": "Museum Mystery",
+   "file": "en/museum-mystery.png",
+   "scene": "big friendly golden dog wearing a blue police cap sitting proudly in front of a cute white dinosaur skeleton, pale yellow wall",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Grandma's Attic",
+   "file": "en/grandma-s-attic.png",
+   "scene": "big close-up of a shaggy cream dog peeking into an open wooden trunk of old books, light peach background",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Camp Project",
+   "file": "en/the-camp-project.png",
+   "scene": "happy camp dog next to a toy volcano bubbling red foam on a table, pine trees, blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Lost Locket",
+   "file": "en/the-lost-locket.png",
+   "scene": "scruffy black and white stray dog sniffing a shiny gold heart locket under a park bench, sunny morning",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Big Splash",
+   "file": "en/the-big-splash.png",
+   "scene": "white duck swimming up to a red ball floating in a blue pond, happy dog watching from the grass",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Snack on the Step",
+   "file": "en/snack-on-the-step.png",
+   "scene": "hopeful brown dog wagging its tail sitting on a front step beside a bag of chips, sunny yellow house",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Bath Time for Tuck",
+   "file": "en/bath-time-for-tuck.png",
+   "scene": "muddy white puppy grinning in a mud puddle next to a bathtub full of bubbles, green backyard",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Gran's Lost Ring",
+   "file": "en/gran-s-lost-ring.png",
+   "scene": "big cute black puppy with floppy ears and shiny eyes holding a gold ring in its mouth, front view, pale yellow background",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Snowman's Nose",
+   "file": "en/the-snowman-s-nose.png",
+   "scene": "smiling snowman with an orange carrot nose and a happy brown dog beside it in white snow, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Seed Thief",
+   "file": "en/the-seed-thief.png",
+   "scene": "playful spotted dog digging in a garden row with dirt flying, seed packet and little red shed, sunny day",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Fife and Sage",
+   "file": "en/fife-and-sage.png",
+   "scene": "eager brown dog holding a ball looking up at a sleepy gray cat yawning on a wooden gate, sunny garden",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Leaf Pile",
+   "file": "en/the-leaf-pile.png",
+   "scene": "happy white dog leaping into a big pile of red and gold autumn leaves, leaves flying, blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "file": "en/the-thunder-storm.png",
+   "scene": "shy golden dog peeking out from under a bed with a cozy patchwork quilt, warm lamp-lit bedroom",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Waiting for Ellie",
+   "file": "en/waiting-for-ellie.png",
+   "scene": "fluffy puppy sitting by an open front door watching a yellow school bus drive away, sunny street",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Mitten Mystery",
+   "file": "en/the-mitten-mystery.png",
+   "scene": "big cheeky white puppy holding a pair of bright red mittens in its mouth, falling snowflakes, light blue background",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Lemonade Stand",
+   "file": "en/the-lemonade-stand.png",
+   "scene": "little lemonade stand with a big yellow jug of lemonade and cups, happy dog sitting beside it, hot sunny day",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Hide and Seek",
+   "file": "en/hide-and-seek.png",
+   "scene": "playful terrier sniffing behind a big tree in a green backyard, following the smell of peanut butter cookies",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Crow Gifts",
+   "file": "en/crow-gifts.png",
+   "scene": "three friendly cartoon crows sitting on a wire looking down at peanuts, bright light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Smoke Season",
+   "file": "en/smoke-season.png",
+   "scene": "big close-up of a floppy eared brown puppy with a blue bandana resting its chin on a windowsill, orange sky outside",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Ballpark Pup",
+   "file": "en/ballpark-pup.png",
+   "scene": "cute tan puppy with floppy ears wearing a red baseball cap, holding a white baseball, green grass field, blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Wild Cat",
+   "file": "en/the-wild-cat.png",
+   "scene": "proud striped orange cat walking alone with tail held high through bright green wild woods",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Long Nose",
+   "file": "en/the-long-nose.png",
+   "scene": "curious baby elephant with a short stubby nose standing by a green river, sunny African savanna",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Ugly Duckling",
+   "file": "en/ugly-duckling.png",
+   "scene": "big fluffy gray duckling standing apart from little yellow ducklings beside a blue pond with reeds",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Velveteen Rabbit",
+   "file": "en/velveteen-rabbit.png",
+   "scene": "soft brown spotted velveteen toy rabbit with pink-lined ears sitting in a red Christmas stocking, cream background",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Lion's Thorn",
+   "file": "en/the-lion-s-thorn.png",
+   "scene": "gentle friendly lion with a big golden mane holding up one paw to a kind man, sunny green forest",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Four Musicians",
+   "file": "en/four-musicians.png",
+   "scene": "gray donkey, brown dog, orange cat and red rooster stacked on top of each other, sunny country road",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Cyclone",
+   "file": "en/the-cyclone.png",
+   "scene": "girl with braids in a blue gingham dress hugging a little black terrier on a golden prairie farm, wide sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Rabbit Hole",
+   "file": "en/the-rabbit-hole.png",
+   "scene": "white rabbit in a red waistcoat holding a gold pocket watch, hurrying across a green meadow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Toad's Motor Car",
+   "file": "en/toad-s-motor-car.png",
+   "scene": "cheerful green toad in goggles driving a shiny red old-fashioned motor car down a country road",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Robin's Key",
+   "file": "en/the-robin-s-key.png",
+   "scene": "plump robin with an orange red breast perched on an old brass key on an ivy covered garden wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Two Dinners",
+   "file": "en/two-dinners.png",
+   "scene": "hungry-looking beagle sitting beside an empty licked-clean food bowl, giving big puppy eyes, sunny kitchen floor",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Old Barnaby",
+   "file": "en/old-barnaby.png",
+   "scene": "happy girl hugging a gentle old gray hound with droopy ears, wagging tail, warm sunny yellow background",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Bottle",
+   "file": "en/the-bottle.png",
+   "scene": "proud spotted dog on a sandy beach with a green glass bottle at its paws, seashells, blue sea and sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Voice",
+   "file": "en/the-voice.png",
+   "scene": "excited white dog with a black eye patch dashing out of a dog door into a rainy green garden, ears perked",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pumpkin Guard",
+   "file": "en/pumpkin-guard.png",
+   "scene": "giant round orange pumpkin as big as a beach ball on a green vine, alert little dog guarding it, sunny farm field",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "file": "en/heidi.png",
+   "scene": "big smiling little girl with rosy cheeks and a bright red scarf hugging a white baby goat, green alpine meadow, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "file": "en/sand-fairy.png",
+   "scene": "cute furry brown sand fairy with snail-like eyes on stalks and bat ears peeking out of golden sand, toy spade, blue sky",
+   "seed": 11
+  },
+  {
    "lang": "uk",
    "title": "Кіт Мурко",
    "file": "uk/kit-murko.png",
@@ -383,6 +642,132 @@
    "title": "Дві мови Марічки",
    "file": "uk/dvi-movy-marichky.png",
    "scene": "a proud smiling girl with braids and a blue and yellow ribbon waving in a sunny school yard",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Бублик загубився",
+   "file": "uk/bublyk-zahubyvsya.png",
+   "scene": "close-up of a big happy brown dog with a red leash running in a sunny green forest, filling the frame",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Татів принтер",
+   "file": "uk/tativ-prynter.png",
+   "scene": "a small 3D printer printing a bright orange bone-shaped dog tag, a curious puppy watching",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Гора на обрії",
+   "file": "uk/hora-na-obriyi.png",
+   "scene": "a huge white snow-capped mountain rising above tall green pine trees under a clear blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Їжачок у саду",
+   "file": "uk/yizhachok-u-sadu.png",
+   "scene": "a cute round hedgehog sitting in green garden grass under a bush with red berries, sunny day",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Пиріг для мами",
+   "file": "uk/pyrih-dlya-mamy.png",
+   "scene": "a big golden apple pie centered on a white plate, two red apples beside it, plain pastel pink background",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Похід у Карпати",
+   "file": "uk/pokhid-u-karpaty.png",
+   "scene": "an orange camping tent on a green mountain meadow with a happy gray dog in front, Carpathian hills, blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Хто зʼїв моркву?",
+   "file": "uk/khto-z-yiv-morkvu.png",
+   "scene": "a cute little brown rabbit nibbling a big orange carrot in a green vegetable garden, sunny day",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Пташина їдальня",
+   "file": "uk/ptashyna-yidalnya.png",
+   "scene": "two round red-breasted bullfinch birds eating seeds at a little wooden bird feeder in white snow, pale blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Новий сусід",
+   "file": "uk/novyi-susid.png",
+   "scene": "a shy little girl peeking over a white picket fence waving hello, sunny green yard",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Синя пташка",
+   "file": "uk/synya-ptashka.png",
+   "scene": "a cute blue clay bird whistle toy with painted flowers on a wooden table at a village fair",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Чесне слово",
+   "file": "uk/chesne-slovo.png",
+   "scene": "a tipped-over flower pot with a red flower and spilled soil on a rug, a soccer ball beside it, bright living room",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Перша ніч Пушинки",
+   "file": "uk/persha-nich-pushynky.png",
+   "scene": "a tiny fluffy white kitten curled up in a cozy wicker basket with a pink pillow",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Санчата на двох",
+   "file": "uk/sanchata-na-dvokh.png",
+   "scene": "a boy and a girl laughing together on one red wooden sled sliding down a white snowy hill",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Старий Сірко",
+   "file": "uk/staryi-sirko.png",
+   "scene": "a kind old brown dog with a white muzzle resting happily on a red rug, side view, plain light green background",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Шурхіт над стелею",
+   "file": "uk/shurkhit-nad-steleyu.png",
+   "scene": "a white Ukrainian village cottage with blue shutters and a thatched roof, a pear tree beside it, sunny summer day",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Ліхтарики в траві",
+   "file": "uk/likhtaryky-v-travi.png",
+   "scene": "a big cute smiling firefly bug with a glowing yellow tail on a green grass blade, bright pink and orange sunset sky",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Дідусева мапа",
+   "file": "uk/diduseva-mapa.png",
+   "scene": "an old yellowed paper treasure map with a drawn cottage, a well, a pear tree and a big red X, on a wooden table",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Лелеки повертаються",
+   "file": "uk/leleky-povertayutsya.png",
+   "scene": "a white stork with long red legs and red beak standing in a big twig nest on a tall pole, sunny blue sky",
    "seed": 11
   }
  ]
