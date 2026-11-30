@@ -174,7 +174,8 @@ class Game : public App {
   void startWords(); void nextWord(); void updateWords(); void drawWords(); void drawWordsDone(); void drawWordTiles();
   void updateLibrary(); void drawLibrary();
   void updateBooks(); void drawBooks(); void drawPaws(int cx, int y, int paws);
-  void refreshShelf(); void openShelf(int lang); void openBook(); void drawBookShelf(); bool pageWaits() const; void bookDone(bool right);
+  void refreshShelf(); void openShelf(int lang); void openBook(); void drawBookShelf(); void updateBookShelf();
+  void drawCoverIcon(int cx, int cy, int icon); bool pageWaits() const; void bookDone(bool right);
   int bookTitleLines(const struct Book& bk) const; int bookAnswerTop(const struct Book& bk) const;
   void updateRead(); void drawRead(); void drawReadPage(int top, int npages); void drawReadQuestion(int qTop);
   bool ukBook() const { return lang_ == 1 && (screen_ == SC_BOOKS || screen_ == SC_READ); }

@@ -1047,7 +1047,12 @@ void Game::updateBooks() {
   if (bookSel_ >= nShelf_) bookSel_ = 0;
   const int was = bookSel_;
   if (const int d = arrowTap(in_, 60)) bookSel_ = (bookSel_ + nShelf_ + d) % nShelf_;
-  // The shelf under the cover: dragged, the books follow the finger; a tap picks the spine under it.
+  updateBookShelf();
+  if (bookSel_ != was) shelfMoves_++;
+  if (in_.tapIn(READ_BTN.x, READ_BTN.y, READ_BTN.w, READ_BTN.h) || in_.tapIn(56, 33, 48, 55)) openBook();
+}
+// The shelf under the cover: dragged, the books follow the finger; a tap picks the spine under it.
+void Game::updateBookShelf() {
   const bool onShelf = in_.hit(BOOK_SHELF.x, BOOK_SHELF.y, BOOK_SHELF.w, BOOK_SHELF.h);
   if (in_.pressed && onShelf) shelfDrag_ = bookSel_;
   if (in_.down && shelfDrag_ >= 0) {
@@ -1056,8 +1061,6 @@ void Game::updateBooks() {
   }
   if (in_.tap && onShelf) { const int i = sv::spineAt(L(lang_), shelf_, nShelf_, bookSel_, in_.x); if (i >= 0) bookSel_ = i; }
   if (!in_.down) shelfDrag_ = -1;
-  if (bookSel_ != was) shelfMoves_++;
-  if (in_.tapIn(READ_BTN.x, READ_BTN.y, READ_BTN.w, READ_BTN.h) || in_.tapIn(56, 33, 48, 55)) openBook();
 }
 void Game::openBook() {
   using telemetry::P;   // how far down the shelf the kid went for it, and how many moves it took
@@ -1084,12 +1087,14 @@ void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
   } else { rect(x + 3, y, 2, h, C_CREAM); rect(x + 8, y + 5, w - 12, h - 10, C_CREAM); frame(x + 8, y + 5, w - 12, h - 10, C_DKBROWN); }
   if (ribbon) { rect(x + w - 8, y, 4, 7, C_BLUE); rect(x + w - 8, y + 7, 4, 6, C_YELLOW); }   // a Ukrainian book's bookmark
   if (art) return;
-  int cx = x + 8 + (w - 12) / 2, cy = y + h / 2;
-  const Sprite* ic = &SPR_HEART;
-  switch (bk.icon) { case 0: ic = nullptr; break; case 1: ic = &SPR_MOON; break; case 2: ic = &SPR_STAR; break; case 3: ic = &SPR_HEART; break;
-    case 4: ic = &SPR_CLOUD; break; case 5: ic = &SPR_BONE; break; case 6: ic = &SPR_BOOK; break; case 7: ic = &SPR_PAW; break; }
+  drawCoverIcon(x + 8 + (w - 12) / 2, y + h / 2, bk.icon);
+}
+// A cover with no picture yet: its icon, or the pup itself for icon 0.
+void Game::drawCoverIcon(int cx, int cy, int icon) {
+  static const Sprite* const ICONS[] = {nullptr, &SPR_MOON, &SPR_STAR, &SPR_HEART, &SPR_CLOUD, &SPR_BONE, &SPR_BOOK, &SPR_PAW};
+  const Sprite* ic = icon >= 0 && icon < 8 ? ICONS[icon] : &SPR_HEART;
   if (!ic) blit(DOG_FRAMES[save_.breed][SZ_PUP][(ms_ / 600) % 2 ? P_IDLE1 : P_IDLE0], cx - 12, cy - 9);
-  else if (bk.icon == 7) blitTint(*ic, cx - ic->w / 2, cy - ic->h / 2, C_DKBROWN);
+  else if (icon == 7) blitTint(*ic, cx - ic->w / 2, cy - ic->h / 2, C_DKBROWN);
   else blit(*ic, cx - ic->w / 2, cy - ic->h / 2);
 }
 // The close-up shelf under the cover (books::shelfview): the chosen book raised and outlined, a white dot over each

@@ -106,7 +106,11 @@ def header(pal):
     return "\n".join(out)
 
 
-def import_cover(lang, title, src, prompt, seed, pal, native=NATIVE):
+def import_cover(lang, title, src, opt):
+    """opt: --prompt (the scene), --seed, and --native WxH, the generator's own size if not 88x100."""
+    pal = palette()
+    prompt, seed = opt.get("--prompt", ""), int(opt.get("--seed", 11))
+    native = tuple(map(int, opt.get("--native", "x".join(map(str, NATIVE))).split("x")))
     im = Image.open(src).convert("RGB")
     nw, nh = native
     if im.size != native:  # an upscaled copy of the generator's pixels: sample each cell's centre
@@ -135,9 +139,7 @@ def main():
     if args[:1] == ["import"]:
         lang, title, src = args[1:4]
         assert lang in ("en", "uk"), "lang is en or uk"
-        opt = dict(zip(args[4::2], args[5::2], strict=True))
-        native = tuple(map(int, opt.get("--native", "88x100").split("x")))  # the generator's own size, if not 88x100
-        import_cover(lang, title, src, opt.get("--prompt", ""), int(opt.get("--seed", 11)), pal, native)
+        import_cover(lang, title, src, dict(zip(args[4::2], args[5::2], strict=True)))
         args = []
     elif args[:1] == ["palette"]:
         im = Image.new("RGB", (len(pal), 1))
