@@ -194,8 +194,8 @@ void Game::debugBookPrint() {
   uint32_t gate = 0;   // the longest a page of this book waits before it turns (0: read already, it never waits)
   if (!books::read(save_, L(lang_), shelf_[bookSel_]))
     for (int p = 0; p < books::pages(bk); p++) { const uint32_t g = (uint32_t)books::pageWords(bk.pages[p]) * books::skimMs(save_, L(lang_)); gate = g > gate ? g : gate; }
-  printf("shelf=%s level=%d covers=%d book=%d title=\"%s\" book_level=%d pages=%d page=%d correct=%d read=%d answer_y=%d answer_step=%d page_gate=%lu pace=%lu\n", lang_ == books::EN ? "en" : "uk",
-         shelfLevel_, nShelf_, shelf_[bookSel_], bk.title, bk.level, books::pages(bk), page_, bk.correct, books::read(save_, L(lang_), shelf_[bookSel_]),
+  printf("shelf=%s level=%d covers=%d sel=%d book=%d title=\"%s\" book_level=%d pages=%d page=%d correct=%d read=%d answer_y=%d answer_step=%d page_gate=%lu pace=%lu\n", lang_ == books::EN ? "en" : "uk",
+         shelfLevel_, nShelf_, bookSel_, shelf_[bookSel_], bk.title, bk.level, books::pages(bk), page_, bk.correct, books::read(save_, L(lang_), shelf_[bookSel_]),
          bookAnswerTop(bk), ANSWER_STEP, (unsigned long)gate, (unsigned long)books::carefulMs(save_, L(lang_)));
 }
 void Game::debugPrint() {
@@ -1003,11 +1003,14 @@ static int arrowClick(const Input& in, int y) { return ui::clicked(in, ARROW_LX,
 // the expanded frame by drawBookText (ukrainian.cpp); everything else here is the indexed frame's own art.
 static const ui::Box SHELVES[2] = {{30, 32, 100, 50}, {30, 88, 100, 50}};
 static const ui::Box READ_BTN = {36, 120, 88, 24};   // "Read to me!" with room; inside the round edge at y 144
+namespace sv = books::shelfview;
+static const ui::Box BOOK_SHELF = {sv::X0 - 2, sv::TOP - 2, sv::W + 4, sv::BASE - sv::TOP + 3};
+constexpr int SHELF_STEP = 8;   // px of drag a book: the books follow the finger
 static const uint32_t ANSWER_PAUSE_MS = 1400;   // the picked answer shows green or red this long before The End
 void Game::refreshShelf() {
   shelfLevel_ = books::target(*book_, save_, L(lang_));
   nShelf_ = books::shelf(save_, L(lang_), shelfLevel_, shelf_);
-  bookSel_ = 0;
+  bookSel_ = 0; shelfMoves_ = 0; shelfDrag_ = -1;
 }
 void Game::openShelf(int l) { lang_ = (uint8_t)l; refreshShelf(); if (nShelf_) go(SC_BOOKS); }
 void Game::updateLibrary() {
@@ -1030,7 +1033,7 @@ void Game::drawLibrary() {
     rect(b.x + 6, base, b.w - 12, 3, C_DKWOOD);
     for (int i = 0; i < n; i++) {
       const int h = 16 + sh[i] % 4, x = x0 + i * 7;
-      rect(x, base - h, 5, h, books::at(lang, sh[i]).cover); pixel(x + 2, base - h + 2, C_WHITE);
+      rect(x, base - h, 5, h, books::shelfview::color(lang, sh, 0, i)); pixel(x + 2, base - h + 2, C_WHITE);
       if (lang == books::UK) { pixel(x + 2, base - h, C_BLUE); pixel(x + 2, base - h + 1, C_YELLOW); }
     }
     if (lang == books::UK && news_ && news_->isNew("books")) ui::newDot({b.x, b.y + dy, b.w, b.h});
@@ -1042,10 +1045,25 @@ void Game::drawLibrary() {
 void Game::updateBooks() {
   if (backButton()) { go(SC_LIBRARY); return; }
   if (bookSel_ >= nShelf_) bookSel_ = 0;
+  const int was = bookSel_;
   if (const int d = arrowTap(in_, 60)) bookSel_ = (bookSel_ + nShelf_ + d) % nShelf_;
+  // The shelf under the cover: dragged, the books follow the finger; a tap picks the spine under it.
+  const bool onShelf = in_.hit(BOOK_SHELF.x, BOOK_SHELF.y, BOOK_SHELF.w, BOOK_SHELF.h);
+  if (in_.pressed && onShelf) shelfDrag_ = bookSel_;
+  if (in_.down && shelfDrag_ >= 0) {
+    const int to = shelfDrag_ + (in_.downX - in_.x) / SHELF_STEP;
+    bookSel_ = to < 0 ? 0 : to >= nShelf_ ? nShelf_ - 1 : to;
+  }
+  if (in_.tap && onShelf) { const int i = sv::spineAt(L(lang_), shelf_, nShelf_, bookSel_, in_.x); if (i >= 0) bookSel_ = i; }
+  if (!in_.down) shelfDrag_ = -1;
+  if (bookSel_ != was) shelfMoves_++;
   if (in_.tapIn(READ_BTN.x, READ_BTN.y, READ_BTN.w, READ_BTN.h) || in_.tapIn(56, 33, 48, 55)) openBook();
 }
-void Game::openBook() { page_ = 0; answerPick_ = -1; bookOpenMs_ = bookAskMs_ = pageAtMs_ = ms_; go(SC_READ); }
+void Game::openBook() {
+  using telemetry::P;   // how far down the shelf the kid went for it, and how many moves it took
+  telemetry::emit("book_opened", {P("lang", lang_ == books::EN ? "en" : "uk"), P("pos", (long)bookSel_),
+                                  P("shelf", (long)nShelf_), P("moves", (long)shelfMoves_)});
+  page_ = 0; answerPick_ = -1; bookOpenMs_ = bookAskMs_ = pageAtMs_ = ms_; go(SC_READ); }
 // A book not read yet turns a page only once its words had time at the kid's pace (books::pageTooSoon).
 bool Game::pageWaits() const {
   const int i = shelf_[bookSel_];
@@ -1059,8 +1077,13 @@ void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
   const bool ribbon = &bk >= UK_BOOKS && &bk < UK_BOOKS + NUM_UK_BOOKS;
   rect(x + 2, y + 2, w, h, C_DKBROWN);
   rect(x, y, w, h, bk.cover); frame(x, y, w, h, C_DKBROWN);
-  rect(x + 3, y, 2, h, C_CREAM); rect(x + 8, y + 5, w - 12, h - 10, C_CREAM); frame(x + 8, y + 5, w - 12, h - 10, C_DKBROWN);
+  const covers::Cover* art = books::coverOf(ribbon ? books::UK : books::EN, bk);
+  if (art) {   // the generated picture right of a spine in its color
+    blit(Sprite{covers::W, covers::H, art->px}, x + 5, y + 1);
+    rect(x + 1, y + 1, 4, h - 2, art->spine[0]); rect(x + 3, y + 1, 1, h - 2, C_CREAM);
+  } else { rect(x + 3, y, 2, h, C_CREAM); rect(x + 8, y + 5, w - 12, h - 10, C_CREAM); frame(x + 8, y + 5, w - 12, h - 10, C_DKBROWN); }
   if (ribbon) { rect(x + w - 8, y, 4, 7, C_BLUE); rect(x + w - 8, y + 7, 4, 6, C_YELLOW); }   // a Ukrainian book's bookmark
+  if (art) return;
   int cx = x + 8 + (w - 12) / 2, cy = y + h / 2;
   const Sprite* ic = &SPR_HEART;
   switch (bk.icon) { case 0: ic = nullptr; break; case 1: ic = &SPR_MOON; break; case 2: ic = &SPR_STAR; break; case 3: ic = &SPR_HEART; break;
@@ -1068,6 +1091,26 @@ void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
   if (!ic) blit(DOG_FRAMES[save_.breed][SZ_PUP][(ms_ / 600) % 2 ? P_IDLE1 : P_IDLE0], cx - 12, cy - 9);
   else if (bk.icon == 7) blitTint(*ic, cx - ic->w / 2, cy - ic->h / 2, C_DKBROWN);
   else blit(*ic, cx - ic->w / 2, cy - ic->h / 2);
+}
+// The close-up shelf under the cover (books::shelfview): the chosen book raised and outlined, a white dot over each
+// unread one, a cream band near each top (two for a chapter book), and the plank lit where the shown stretch sits.
+void Game::drawBookShelf() {
+  const books::Lang lg = L(lang_);
+  const sv::Window w = sv::window(lg, shelf_, nShelf_, bookSel_);
+  rect(sv::X0 - 2, sv::TOP, sv::W + 4, sv::BASE - sv::TOP + 3, C_DKBROWN);
+  for (int i = w.lo, x = w.x; i <= w.hi; i++) {
+    const Book& k = books::at(lg, shelf_[i]); const bool sel = i == bookSel_;
+    const int sw = sv::width(k) + (sel ? sv::SEL_GROW : 0), h = sv::height(k) + (sel ? sv::SEL_GROW : 0), top = sv::BASE - h;
+    if (sel) rect(x - 1, top - 1, sw + 2, h + 1, C_YELLOW);
+    rect(x, top, sw, h, sv::color(lg, shelf_, w.lo, i));
+    hline(x, top + 2, sw, C_CREAM); if (k.part) hline(x, top + 4, sw, C_CREAM);
+    rect(x + sw - 1, top, 1, h, C_DKBROWN);   // its shadow side
+    if (!books::read(save_, lg, shelf_[i])) pixel(x + sw / 2, top - (sel ? 3 : 2), C_WHITE);
+    x += sw + 1;
+  }
+  rect(sv::X0, sv::BASE, sv::W, 2, C_WOOD);   // the plank is the whole shelf's map: lit where these books stand
+  const int a = sv::X0 + sv::W * w.lo / nShelf_, b = sv::X0 + sv::W * (w.hi + 1) / nShelf_;
+  rect(a, sv::BASE, b - a, 2, C_YELLOW);
 }
 void Game::drawBooks() {
   clear(C_DKWOOD);
@@ -1077,17 +1120,21 @@ void Game::drawBooks() {
   const bool done = books::read(save_, L(lang_), shelf_[bookSel_]);
   if (!done) { blit(SPR_SPARKLE, 108, 30 + (int)((ms_ / 400) % 2)); textCentered(122, 40, "NEW!", C_YELLOW); }
   else blitTint(SPR_CHECK, 96, 78, C_GREEN);
-  char lines[2][40]; const int nl = lang_ == books::EN ? wrap(bk.title, 110, lines, 2) : 1;
-  rect(22, 89, 116, (nl + (bk.part ? 1 : 0)) * 9 + 3, C_DKBROWN);
-  if (bk.part) {   // a chapter book (one-line title, check_content): which part, under its title on the plate
-    char pt[12]; snprintf(pt, sizeof pt, "Part %d", bk.part);
-    textCentered(80, 91 + nl * 9, pt, C_YELLOW);
-  }   // the title's plate; a Ukrainian title (one line) is Andika, over the frame (drawBookText)
-  if (lang_ == books::EN) for (int i = 0; i < nl; i++) textCentered(80, 91 + i * 9, lines[i], C_WHITE);
-  drawPaws(80, 110, books::paws(bk.level, shelfLevel_));
+  // The title's plate, one line: an English title cut with ".." to fit; a Ukrainian one is Andika, over the frame
+  // (drawBookText, held to one line by test_pets_books).
+  rect(12, 89, 136, 11, C_DKBROWN);
+  if (lang_ == books::EN) {
+    char t[44]; snprintf(t, sizeof t, "%s", bk.title);
+    for (int n = (int)strlen(t); n > 2 && textWidth(t) > 130;) { t[--n] = 0; t[n - 2] = t[n - 1] = '.'; }
+    textCentered(80, 91, t, C_WHITE);
+  }
+  drawPaws(38, 79, books::paws(bk.level, shelfLevel_));
+  drawBookShelf();
   drawArrows(in_, 60);
   ui::button(in_, {READ_BTN, done ? "Read again" : "Read to me!", nullptr, C_GREEN});
-  char b[32]; snprintf(b, sizeof b, "%s %d of %d", lang_ == books::EN ? "English" : "Ukrainian", bookSel_ + 1, nShelf_);
+  char b[32];   // a chapter book (one title for its parts) says which part here
+  if (bk.part) snprintf(b, sizeof b, "Part %d, %d of %d", bk.part, bookSel_ + 1, nShelf_);
+  else snprintf(b, sizeof b, "%s %d of %d", lang_ == books::EN ? "English" : "Ukrainian", bookSel_ + 1, nShelf_);
   textCentered(80, 24, b, C_CREAM);
   drawBackButton();
 }

@@ -178,6 +178,7 @@ lint: snap
 	$(PY) games/pets-club/tools/check_learn.py
 	$(PY) games/pets-club/tools/uk_words.py --check
 	$(PY) games/pets-club/tools/art.py --check
+	$(PY) games/pets-club/tools/covers.py --check
 	$(PY) tools/shell_art.py --check
 	$(PY) games/biscuit/tools/check_content.py
 	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set: $(NODE_ART) --check can't run"; exit 1; }; \
