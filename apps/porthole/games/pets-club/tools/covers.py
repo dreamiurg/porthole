@@ -37,7 +37,7 @@ W, H = 42, 52
 NATIVE = (88, 100)
 # Colors too dark, grey or pale to stand for a book on the wooden shelf (indices in os/palette.h)
 DULL = {0, 1, 5, 6, 7, 17, 18, 20, 22, 23, 28, 31}
-UK_LATIN = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "a b v h g d e ye zh z y i yi i k l m n o p r s t u f kh ts ch sh shch _ yu ya".split()))
+UK_LATIN = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "a b v h g d e ye zh z y i yi i k l m n o p r s t u f kh ts ch sh shch _ yu ya".split(), strict=True))
 
 
 def palette():
@@ -54,12 +54,12 @@ def slug(title):
 
 
 def pixels(im):
-    b = im.tobytes()   # RGB rows; getdata() is going away in Pillow 14
+    b = im.tobytes()  # RGB rows; getdata() is going away in Pillow 14
     return [tuple(b[i : i + 3]) for i in range(0, len(b), 3)]
 
 
 def nearest(rgb, pal):
-    return min(range(len(pal)), key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb, pal[i])))
+    return min(range(len(pal)), key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb, pal[i], strict=True)))
 
 
 def load(path, pal):
@@ -75,7 +75,7 @@ def load(path, pal):
 
 
 def spines(px):
-    vivid = [c for c, _ in Counter(px).most_common() if c not in DULL] or [21]   # no bright color: the shelf's wood
+    vivid = [c for c, _ in Counter(px).most_common() if c not in DULL] or [21]  # no bright color: the shelf's wood
     return (vivid + vivid * 2)[:3]
 
 
@@ -101,7 +101,7 @@ def header(pal):
         px = load(DIR / e["file"], pal)
         title = e["title"].replace("\\", "\\\\").replace('"', '\\"')
         out.append(f'  {{{0 if e["lang"] == "en" else 1}, "{title}", {{{", ".join(map(str, spines(px)))}}},')
-        out += ["   {" + ",".join(map(str, px[:W * H // 2])) + ",", "    " + ",".join(map(str, px[W * H // 2 :])) + "}},"]
+        out += ["   {" + ",".join(map(str, px[: W * H // 2])) + ",", "    " + ",".join(map(str, px[W * H // 2 :])) + "}},"]
     out += ["};", f"constexpr int COUNT = {len(entries)};", "}  // namespace covers", ""]
     return "\n".join(out)
 
@@ -109,7 +109,7 @@ def header(pal):
 def import_cover(lang, title, src, prompt, seed, pal, native=NATIVE):
     im = Image.open(src).convert("RGB")
     nw, nh = native
-    if im.size != native:   # an upscaled copy of the generator's pixels: sample each cell's centre
+    if im.size != native:  # an upscaled copy of the generator's pixels: sample each cell's centre
         sw, sh = im.size
         px = im.load()
         im = Image.new("RGB", native)
@@ -135,8 +135,8 @@ def main():
     if args[:1] == ["import"]:
         lang, title, src = args[1:4]
         assert lang in ("en", "uk"), "lang is en or uk"
-        opt = dict(zip(args[4::2], args[5::2]))
-        native = tuple(map(int, opt.get("--native", "88x100").split("x")))   # the generator's own size, if not 88x100
+        opt = dict(zip(args[4::2], args[5::2], strict=True))
+        native = tuple(map(int, opt.get("--native", "88x100").split("x")))  # the generator's own size, if not 88x100
         import_cover(lang, title, src, opt.get("--prompt", ""), int(opt.get("--seed", 11)), pal, native)
         args = []
     elif args[:1] == ["palette"]:
