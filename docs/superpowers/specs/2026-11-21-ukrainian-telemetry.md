@@ -33,7 +33,7 @@ change there goes to the stars thread's owner with the numbers, not into this ga
 The calibration should take 6–10 answers (`uk_calibrated.answers`) and the first rounds after it run near 80% right.
 If either is off, that is the engine's, and goes to its owner.
 
-## Queries (PostHog project Porthole, HogQL)
+## Queries (PostHog, HogQL)
 
 Right rate and speed per word, against how far the kid is above it:
 

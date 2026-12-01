@@ -1,6 +1,6 @@
 # Puck case: Porthole on battery
 
-Status: design approved 2026-09-24 (round puck); v2 controls design built in Fusion. Owner: Dmytro (PM). Issue: #14.
+Status: design approved 2026-09-24 (round puck); v2 controls design built in Fusion. Issue: #14.
 
 ## Goal
 
@@ -77,7 +77,7 @@ Rendered from the real board and cell envelopes next to an 8-year-old's palm (~6
 | --- | --- | --- |
 | Pebble back, 10x40x50 cell | 80 x 24 mm (rim 13.5) | Rejected: the cell's corners reach r = 33.5 of 40 mm, so the dome only curves in the outer few mm and the puck ends up thicker. |
 | **Flat back, 8x50x50 cell** | **80 x 22 mm** | **Chosen.** |
-| Egg, cell in a lobe below the screen | 80 x 122 x 13.5 mm | Rejected by Dmytro: must be a round puck. |
+| Egg, cell in a lobe below the screen | 80 x 122 x 13.5 mm | Rejected: must be a round puck. |
 
 Constraint to keep in mind: the cell's diagonal must stay under ~70 mm to fit inside the wall
 (a 50 x 60 cell, 78 mm diagonal, does not fit).

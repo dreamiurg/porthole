@@ -1,8 +1,7 @@
 # Tilt FC: design
 
 Status: slice 1 built, 2026-09-27 (`apps/porthole/games/tilt-fc/`), with the defense and full match the table below
-first put in slice 2: see "Slice 1 as built". Built after Marble Kick. Concept canvas (research, mockups, the other concepts):
-https://claude.ai/artifact/QVizBtdL6G9X854bVxi32S
+first put in slice 2: see "Slice 1 as built". Built after Marble Kick.
 
 ## What and why
 

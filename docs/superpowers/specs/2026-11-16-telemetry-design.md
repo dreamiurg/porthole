@@ -1,14 +1,14 @@
 # Telemetry
 
-A user decision of 2026-11-16 (Дмитро): telemetry for the family that owns the board, so Claude can see what the kids
+A user decision of 2026-11-16: telemetry for the family that owns the board, so Claude can see what the kids
 play and how Times Cards works for each of them, without changing anything for other families.
 
 ## Rules
 
-- On by default since 2026-11-21 (Дмитро: opt-out, not opt-in; until then off on every board). A board with no
+- On by default since 2026-11-21 (opt-out, not opt-in; until then off on every board). A board with no
   stored setting starts with Usage stats on and makes its random ids; an Off from the menu, the SD file or serial is
   stored and kept, so a board whose owner turned it off on an older version stays off.
-- One switch on Admin 2/2, "Usage stats" (Дмитро, 2026-11-20; it replaced the two switches of 2026-11-17). On is the personal level: random board and player ids, never a name, the usual meaning of "anonymous"
+- One switch on Admin 2/2, "Usage stats" (2026-11-20; it replaced the two switches of 2026-11-17). On is the personal level: random board and player ids, never a name, the usual meaning of "anonymous"
   in products like Home Assistant, Firefox and VS Code. The board's id shows under the switch, so the owner finds the
   board in PostHog and labels the kids' player ids there. Off wipes the device id and salt. The anonymous level stays,
   for the SD file and serial only.
@@ -44,7 +44,7 @@ turns it off. Serial: `Y posthog https://us.i.posthog.com phc_<key>` (one line, 
 Games and the shell call `telemetry::emit()`; with no queue installed (the sim, the tests, a board left off) it does
 nothing. The firmware keeps a 1024-event queue in PSRAM, and while wifi is saved it sends the oldest events as one
 request a minute after boot and then every 2 minutes, during play too (5 s between batches while more wait), as a radio
-job like the update check. Until 2026-11-21 it waited for a dark screen every 15 minutes; Дмитро asked for sooner,
+job like the update check. Until 2026-11-21 it waited for a dark screen every 15 minutes; it now sends sooner,
 because the kids unplug a battery-powered board right after playing and the queue is lost at power-off. 2xx drops the sent events; 400, 413 and 422 drop them as bad; anything else keeps them for the next try.
 
 ## Events

@@ -1,7 +1,6 @@
 # Marble Kick: design
 
 Status: draft for review, 2026-09-27. Built first; Tilt FC (`2026-09-27-tilt-fc-design.md`) comes second.
-Concept canvas with research and mockups: https://claude.ai/artifact/QVizBtdL6G9X854bVxi32S
 
 ## What and why
 

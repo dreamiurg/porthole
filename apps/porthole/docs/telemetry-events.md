@@ -1,7 +1,7 @@
 # Telemetry events
 
 What a board sends when "Usage stats" is on (`os/telemetry.h`, root `AGENTS.md` rule 4), and how a game gets it.
-The weekly review reads this page: it queries the Porthole PostHog project (events where `$lib = 'porthole'`).
+Every event is sent with `$lib = 'porthole'`.
 
 Every event carries `app_version`, `device` (the board's random id), `player` (the kid's random id, once a kid
 is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.

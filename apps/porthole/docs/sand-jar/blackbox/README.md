@@ -243,8 +243,8 @@ pill and resume should be replayed on the new build.
 
 - **F1 (pill reads as four choices):** not changed. Picking a dot per tap needs four
   targets inside the 48-cell pill, 12 cells each, and the UI audit wants 18 (6 mm)
-  for a child's finger. A wider pill or a single "next" look is a design call left
-  to Дмитро.
+  for a child's finger. A wider pill or a single "next" look is a design call
+  still open.
 - **F2 (jar not kept across a restart) and F3 (a new mode starts fresh):** as
   designed. Sand Jar saves nothing; its mode is kept only until the device restarts.
 - **F4-F6 and the nits:** left as they are for now; the launcher picture can be redrawn later.

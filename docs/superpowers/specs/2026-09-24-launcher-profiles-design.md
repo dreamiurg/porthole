@@ -1,6 +1,6 @@
 # Porthole shell: profiles and an app launcher
 
-Status: approved in conversation 2026-09-24. Owner: Dmytro (PM). Device firmware name: **Porthole**.
+Status: approved in conversation 2026-09-24. Device firmware name: **Porthole**.
 
 ## Goal
 
