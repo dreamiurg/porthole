@@ -121,7 +121,7 @@ inline int nextChapter(const Save& s, Lang l) {
 
 // The shelf for level t: the next unread book just right (or the nearest unread level, above first), one unread a
 // stretch above it and one unread easier, then books already read from two below to one above, to read again, then
-// every other book, so no book ever leaves the shelf (Дмитро, 2026-11-24: a kid's old favorites must stay): the rest
+// every other book, so no book ever leaves the shelf (a kid's old favorites must stay): the rest
 // already read, newest first, then the rest unread, nearest the level first. Returns how many indices went into out,
 // the new ones first: every book of the language but the chapters still waiting for the one before (waiting).
 inline int shelf(const Save& s, Lang l, int t, uint8_t* out) {

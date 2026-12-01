@@ -1,7 +1,6 @@
 # Wireless updates: design
 
-Status: approved for build, 2026-10-17. Not started. Design page with diagrams and the reasoning behind each cut:
-https://claude.ai/artifact/DzEsXDuUVM7atoBN9ywFBb
+Status: approved for build, 2026-10-17. Not started.
 
 ## What and why
 
