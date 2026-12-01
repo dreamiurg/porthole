@@ -198,13 +198,6 @@
   },
   {
    "lang": "en",
-   "title": "Juniper's Map",
-   "file": "en/juniper-s-map.png",
-   "scene": "excited fluffy dog holding an old paper treasure map with a red X in its mouth, sunny park with oak tree",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Winter Coat",
    "file": "en/winter-coat.png",
    "scene": "short haired brown dog wearing a cozy red and white striped knitted sweater in white snow",
@@ -471,13 +464,6 @@
   },
   {
    "lang": "en",
-   "title": "Pumpkin Guard",
-   "file": "en/pumpkin-guard.png",
-   "scene": "giant round orange pumpkin as big as a beach ball on a green vine, alert little dog guarding it, sunny farm field",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Heidi",
    "file": "en/heidi.png",
    "scene": "big smiling little girl with rosy cheeks and a bright red scarf hugging a white baby goat, green alpine meadow, light blue sky",
@@ -716,13 +702,6 @@
   },
   {
    "lang": "uk",
-   "title": "Чесне слово",
-   "file": "uk/chesne-slovo.png",
-   "scene": "a tipped-over flower pot with a red flower and spilled soil on a rug, a soccer ball beside it, bright living room",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
    "title": "Перша ніч Пушинки",
    "file": "uk/persha-nich-pushynky.png",
    "scene": "a tiny fluffy white kitten curled up in a cozy wicker basket with a pink pillow",
@@ -758,16 +737,37 @@
   },
   {
    "lang": "uk",
-   "title": "Дідусева мапа",
-   "file": "uk/diduseva-mapa.png",
-   "scene": "an old yellowed paper treasure map with a drawn cottage, a well, a pear tree and a big red X, on a wooden table",
+   "title": "Лелеки повертаються",
+   "file": "uk/leleky-povertayutsya.png",
+   "scene": "a white stork with long red legs and red beak standing in a big twig nest on a tall pole, sunny blue sky",
    "seed": 11
   },
   {
    "lang": "uk",
-   "title": "Лелеки повертаються",
-   "file": "uk/leleky-povertayutsya.png",
-   "scene": "a white stork with long red legs and red beak standing in a big twig nest on a tall pole, sunny blue sky",
+   "title": "Чесне слово",
+   "file": "uk/chesne-slovo.png",
+   "scene": "big close-up of a happy brown dog sniffing spilled dark soil next to a tipped-over red flower pot, a black and white soccer ball beside it, light blue wall",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Дідусева мапа",
+   "file": "uk/diduseva-mapa.png",
+   "scene": "big close-up of an old yellow paper treasure map with a little cottage, a well, a pear tree and a big red X, lying in an open brown wooden chest, warm cream background",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Juniper's Map",
+   "file": "en/juniper-s-map.png",
+   "scene": "a fluffy tan dog standing on a big unrolled paper treasure map with a dotted red path and a big red X, light green grass background",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Pumpkin Guard",
+   "file": "en/pumpkin-guard.png",
+   "scene": "a small brown and white dog sitting proudly in front of a huge round orange pumpkin, green grass, light blue sky",
    "seed": 11
   }
  ]
