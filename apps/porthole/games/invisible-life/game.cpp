@@ -42,13 +42,14 @@ constexpr int binX(int b) { return (BIN_X[b].x0 + BIN_X[b].x1) / 2; }
 constexpr canvas::Box binBox(int b) { return {BIN_X[b].x0 - 14, BIN_BOX_TOP, BIN_X[b].x1 + 14, BIN_FLOOR}; }   // with room to hop
 constexpr int SPAWN_Y = 142;                 // the item's middle as it appears, under the home button
 constexpr int INSIDE_Y = BIN_TOP + 26;       // where an item is when it has gone in
+constexpr int HOVER_PX = 34;                 // how far over the bins an item nobody touched waits
 constexpr int POP_Y = BIN_TOP - 64;          // how high a wrong item bounces back out
 // Timing, ms.
 constexpr uint32_t SINK_MS = 220, POP_MS = 320, HOP_MS = 480, GAP_RIGHT_MS = 260, GAP_WRONG_MS = 160;
 constexpr uint32_t JOY_MS = 420, SHAKE_MS = 420, BLINK_MS = 140, SPARK_MS = 650, MAX_FRAME_MS = 50;
 constexpr int FALL_FIRST_MS = 3800, FALL_STEP_MS = 220, FALL_LAST_MS = 1900;   // each item falls a bit faster
 constexpr int DROP_PX_S = 620, DRAG_PX_S = 1100, STEER_PX_S = 330;
-constexpr int DEAD_MG = 60, FULL_MG = 440;   // a tilt this far from how the round began steers at full speed
+constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;   // a tilt this far from how the round began steers at full speed
 constexpr int TEXT_LINE = 29;                // FONT24's line height
 constexpr int STRIP_Y = 402, DOTS_Y = 452, DOT_GAP = 22;
 
@@ -195,9 +196,18 @@ void Game::spawn() {
   if (art.width > SPRITE || art.height > SPRITE || !packed565::decode(art, sprite_)) spriteW_ = spriteH_ = 0;   // a broken picture: the eyes still fall
   x_ = gfx565::CX << 8; y_ = SPAWN_Y << 8;
   scale_ = 256; look_ = 0;
-  dropping_ = false;
+  dropping_ = acted_ = false; waitAt_ = 0;
+  // A tilt still held from the last item steers this one only once it is let go or pushed further.
+  spawnTiltX_ = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
+  tiltArmed_ = abs(spawnTiltX_) <= DEAD_MG;
   phase_ = FALL; phaseMs_ = ms_;
   blinkAt_ = ms_ + 1200 + rand() % 1800;
+}
+
+// An item nobody has touched waits over the bins, and now and then the hint says how to play.
+void Game::nudge() {
+  if (!waitAt_) waitAt_ = ms_;
+  if (since(waitAt_) > 4000 && !popFor_) { popup(gfx565::CX, "Tilt or tap a bin!", CREAM, 1600); waitAt_ = ms_; }
 }
 
 // Where the falling item goes in: the bin nearest its middle, so one between two bins still lands somewhere.
@@ -258,22 +268,36 @@ int Game::steer(uint32_t dt, const Input& in) const {
   if (dropping_) return clampi((dropX_ - x) << 8, -most, most);
   if (in.down && !homeStarted(in)) return clampi(((in.x * 3) << 8) - x_, -most, most);
   const tilt::Vec t = tilt::from({gx_, gy_, gz_}, neutral_);
-  const float k = fabsf(t.x) <= DEAD_MG ? 0 : fminf(1, (fabsf(t.x) - DEAD_MG) / (FULL_MG - DEAD_MG));
+  const float k = !tiltArmed_ || fabsf(t.x) <= DEAD_MG ? 0 : fminf(1, (fabsf(t.x) - DEAD_MG) / (FULL_MG - DEAD_MG));
   if (k > 0) return (int)((t.x > 0 ? k : -k) * STEER_PX_S * 256 * dt / 1000);
   return (int)(((int64_t)(binX(nearestBin(x)) << 8) - x_) * (int64_t)dt * 3 / 1000);
 }
 
+// Has the kid done anything with this item yet? Until then it never lands: it waits over the bins.
+void Game::watchKid(const Input& in) {
+  const int tx = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
+  if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG)) tiltArmed_ = true;
+  if ((in.down && !homeStarted(in)) || (tiltArmed_ && abs(tx) > DEAD_MG) || dropping_) acted_ = true;
+}
+
+// 1/256 px a ms: fast when dropped, still while the round's first hint shows, else a bit faster each item.
+int Game::fallSpeed(int landY) const {
+  if (dropping_) return DROP_PX_S * 256 / 1000;
+  if (turn_ == 0 && os::before(ms_, hintUntil_)) return 0;
+  const int fallMs = FALL_FIRST_MS - FALL_STEP_MS * turn_ > FALL_LAST_MS ? FALL_FIRST_MS - FALL_STEP_MS * turn_ : FALL_LAST_MS;
+  return (landY - SPAWN_Y) * 256 / fallMs;
+}
+
 void Game::fall(uint32_t dt, const Input& in) {
+  watchKid(in);
   const int move = steer(dt, in);   // px this frame, x 256
   look_ = move > 40 ? 1 : move < -40 ? -1 : 0;
   x_ = clampi(x_ + move, binX(0) << 8, binX(BIN_COUNT - 1) << 8);
   // A finger lifted (a tap on a bin, or the end of a drag) sends it down into the bin under the finger.
   if (in.released && !homeStarted(in)) { dropping_ = true; dropX_ = binX(nearestBin(in.x * 3)); }
   const int landY = BIN_TOP + 10 - spriteH_ / 2;
-  const int fallMs = FALL_FIRST_MS - FALL_STEP_MS * turn_ > FALL_LAST_MS ? FALL_FIRST_MS - FALL_STEP_MS * turn_ : FALL_LAST_MS;
-  const bool hinting = turn_ == 0 && os::before(ms_, hintUntil_) && !dropping_;   // the first item waits while the round's hint shows
-  const int speed = dropping_ ? DROP_PX_S * 256 / 1000 : hinting ? 0 : (landY - SPAWN_Y) * 256 / fallMs;   // 1/256 px a ms
-  y_ += speed * (int)dt;
+  y_ += fallSpeed(landY) * (int)dt;
+  if (!acted_ && y_ >= (landY - HOVER_PX) << 8) { y_ = (landY - HOVER_PX) << 8; nudge(); return; }
   if (y_ >= landY << 8 && (!dropping_ || abs((x_ >> 8) - dropX_) < 4)) land();
   else if (y_ > landY << 8) y_ = landY << 8;   // waits over the bin a tap chose until it is there
 }

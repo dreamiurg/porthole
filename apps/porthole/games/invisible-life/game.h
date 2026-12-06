@@ -1,6 +1,7 @@
 // Invisible Life: sort the trash, arcade style. Pick your city (Seattle or Kirkland: they take different things), then
 // ten items fall one at a time toward the compost, recycling and garbage bins: tilt the board to steer the item over a
-// bin (or drag it with a finger, or tap a bin to drop it there). Each item has googly eyes and the bins watch it fall.
+// bin (or drag it with a finger, or tap a bin to drop it there); one nobody has touched waits over the bins, so nothing
+// is lost for being away. Each item has googly eyes and the bins watch it fall.
 // Right: the bin hops and sparkles. Wrong: the item bounces back out and hops over to the right bin, whose name pops up
 // for a moment, and the next item comes as soon as it has been read. Items fall faster as the round goes.
 // The end card shows the score, stars, and one thing to remember about an item that was missed. The look is the short
@@ -63,6 +64,9 @@ class Game : public App {
   int steer(uint32_t dt, const Input& in) const;
   void fall(uint32_t dt, const Input& in);
   void sink(uint32_t t);
+  void watchKid(const Input& in);
+  void nudge();
+  int fallSpeed(int landY) const;
   void tick();
   void land();
   void judge(Bin b);
@@ -102,7 +106,9 @@ class Game : public App {
   // The item: middle and speed in 1/256 physical px, squash in 1/256; the target column while a tap drops it.
   int32_t x_ = 0, y_ = 0, fromX_ = 0, fromY_ = 0;
   int scale_ = 256, dropX_ = -1;
-  bool dropping_ = false;
+  bool dropping_ = false, acted_ = false, tiltArmed_ = true;
+  int spawnTiltX_ = 0;
+  uint32_t waitAt_ = 0;
   int look_ = 0;   // where the item's eyes look: -1 left, 0 down, 1 right
   uint32_t phaseMs_ = 0, blinkAt_ = 0, startMs_ = 0, ms_ = 0;
   // The bins: when each last hopped (joy) or shook (a wrong item), and when it next blinks.

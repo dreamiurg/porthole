@@ -6,6 +6,7 @@
 // Run: make test
 #include "host/check.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "font.h"
 #include "games/invisible-life/game.h"
@@ -144,12 +145,35 @@ static void home() {
   game.leave();
 }
 
+// Left alone, an item never lands (nothing is lost for being away): it waits over the bins until the kid acts.
+// A tilt still held from the last item does not steer the next one until it is let go.
+static void waiting() {
+  open();
+  tap(50, 75);
+  frames(30);
+  for (int i = 0; i < 600; i++) frame();   // 20 s with nobody there
+  assert(game.phase() == Game::FALL && game.turn() == 0 && game.right() == 0);
+  const int x0 = game.itemX();
+  lean(-400);   // a tilt now steers it, and it can land
+  frames(20);
+  assert(game.itemX() < x0 - 40);
+  const int turn = game.turn();
+  for (int i = 0; i < 300 && game.phase() == Game::FALL; i++) frame();
+  assert(game.phase() != Game::FALL);
+  untilNext(turn);
+  assert(game.turn() == turn + 1 && game.phase() == Game::FALL);
+  frames(30);   // still held: the new item stays put
+  assert(abs(game.itemX() - gfx565::CX) < 30);
+  lean(0);
+}
+
 int main() {
   gfx565::target(fb);
   content();
   round(SEATTLE, true);
   round(KIRKLAND, false);
   steering();
+  waiting();
   home();
   printf("invisible life: ok\n");
   return 0;
