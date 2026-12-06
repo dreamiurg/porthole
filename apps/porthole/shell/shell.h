@@ -11,7 +11,7 @@
 #include "ticks.h"
 #include "ui.h"
 
-constexpr int MAX_APPS = 12;
+constexpr int MAX_APPS = 18;
 
 namespace shell {
 // The system menu's text entry (a wifi password): any printable ASCII, up to TEXT_MAX bytes. Keys 0..TK_CHARS-1 type
