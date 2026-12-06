@@ -32,4 +32,4 @@ The manifest carries schema version 1, the firmware version, the source commit a
 
 To add browser assets to an existing release, run **Backfill browser release** with its existing version number. It builds that exact tag and publishes the manifest after both browser files are in place.
 
-A separate site can follow the channels automatically. Store its production Vercel Deploy Hook in the repository Actions secret `PORTHOLE_SITE_DEPLOY_HOOK`. After a successful Release, Promote or Yank on main, **Refresh the product site** requests a rebuild. A missing secret skips the request, and a failed site notification leaves the firmware release available.
+[porthole.games](https://porthole.games/) is the only website; it is built from its own repository and reads the channels above at build time. Its production Vercel Deploy Hook lives in the repository Actions secret `PORTHOLE_SITE_DEPLOY_HOOK`. After a successful Release, Promote or Yank on main, **Refresh the product site** requests a rebuild. A missing secret or a failed request fails that workflow so a stale site is noticed; the firmware release stays available either way.

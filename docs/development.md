@@ -63,8 +63,8 @@ platform/           shared PlatformIO base, pinned requirements, factory-image s
 hardware/           the 3D-printed case and the steering-wheel grip
 tools/gallery.py    README screenshot strips from panel captures
 docs/               hardware, install, releases, this page, new-app.md (the app contract)
-.github/            CI, releases, Pages, Dependabot
-site/               legacy Pages redirects, download aliases and artwork
+.github/            CI, releases, site refresh, Dependabot
+site/images/        product photos and renders used by the README and porthole.games
 .claude/            agents and skills for AI-assisted work (see AGENTS.md)
 ```
 
