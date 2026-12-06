@@ -21,10 +21,12 @@ other hardware is welcome; see [Other boards](#other-boards) below.
 | Battery | MX1.25 header for a 3.7 V lithium cell, with a charging chip onboard |
 
 Buy the flat version, `ESP32-S3-Touch-LCD-2.1`
-([Amazon](https://www.amazon.com/dp/B0DDPQSKJD),
+([Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20),
 [Waveshare](https://www.waveshare.com/esp32-s3-touch-lcd-2.1.htm)). The
 `ESP32-S3-Touch-LCD-2.1B` has curved 2.5D glass over the same size screen; no
 app here has been tested on it. Round boards in other sizes won't run these apps.
+
+<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
 
 Why this board works well for toys: the round screen feels like a toy, not a small phone; touch is the only
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
