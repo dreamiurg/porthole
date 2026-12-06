@@ -1,0 +1,16 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+tap 40 40
+wait 300
+snap et_1
+wait 600
+snap et_2

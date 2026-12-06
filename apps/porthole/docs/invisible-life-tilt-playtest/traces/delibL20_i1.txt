@@ -1,0 +1,60 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+tilt -342 940 0
+wait 250
+snap delibL20_i1_250
+wait 250
+snap delibL20_i1_500
+wait 250
+snap delibL20_i1_750
+wait 250
+snap delibL20_i1_1000
+wait 250
+snap delibL20_i1_1250
+wait 250
+snap delibL20_i1_1500
+wait 250
+snap delibL20_i1_1750
+wait 250
+snap delibL20_i1_2000
+wait 250
+snap delibL20_i1_2250
+wait 250
+snap delibL20_i1_2500
+wait 250
+snap delibL20_i1_2750
+wait 250
+snap delibL20_i1_3000
+wait 250
+snap delibL20_i1_3250
+wait 250
+snap delibL20_i1_3500
+wait 250
+snap delibL20_i1_3750
+wait 250
+snap delibL20_i1_4000
+wait 250
+snap delibL20_i1_4250
+wait 250
+snap delibL20_i1_4500
+wait 250
+snap delibL20_i1_4750
+wait 250
+snap delibL20_i1_5000
+wait 250
+snap delibL20_i1_5250
+wait 250
+snap delibL20_i1_5500
+wait 250
+snap delibL20_i1_5750
+wait 250
+snap delibL20_i1_6000
