@@ -30,7 +30,7 @@ Why this board works well for toys: the round screen feels like a toy, not a sma
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
 clock keeps time while it is off; and one USB-C cable gives power, flashing and the serial console.
 
-The [hardware and assembly guide](https://porthole.games/hardware/) lists the battery and fasteners and shows how the handheld fits together. The [puck](../hardware/puck/) and [steering wheel](../hardware/steering-wheel/) folders each contain a complete Bambu Studio project. The wheel project has a separate plate for each size.
+The [hardware and assembly guide](https://porthole.games/hardware/) lists the battery and fasteners and shows how the handheld fits together. Parts on Amazon: [EEMB 103454 LiPo](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20), [M3 heat-set inserts](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20), [self-tapping screw kit](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20), [insert pliers](https://www.amazon.com/dp/B08ZCCCV8V?tag=dreamiurg-20). The [puck](../hardware/puck/) and [steering wheel](../hardware/steering-wheel/) folders each contain a complete Bambu Studio project. The wheel project has a separate plate for each size.
 
 ## Other boards
 
