@@ -629,7 +629,7 @@ const char* Game::screenName() const {
 }
 void Game::debugPrint() {
   printf("[invisible screen=%s city=%s turn=%d right=%d phase=%d x=%d y=%d item=%s]\n", screenName(), CITY_NAMES[city_],
-         turn_, right_, (int)phase_, x_ >> 8, y_ >> 8, screen_ == SC_PLAY ? current().name : "-");
+         turn_, right_, (int)phase_, itemX(), (int)(y_ >> 8), screen_ == SC_PLAY ? current().name : "-");
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {
