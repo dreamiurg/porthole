@@ -142,16 +142,19 @@ static void learnFullEdges() {
   CHECK(battery::calibrated(4000, 10000) == 4000 && battery::calibrated(4000, 10250) == 4100);
 }
 
-// The percent shown: plugging in lifts the voltage ~70 mV at once, the shown charge climbs a step a minute; load
-// noise never makes a charge, and the shown percent stays within the load's swing.
+// The percent shown: plugging in lifts the voltage ~70 mV at once, which is the charger's and not charge; the shown
+// charge climbs with the voltage under it, a step a minute at most. Load noise never makes a charge, and the shown
+// percent stays within the load's swing.
 static void steady() {
   Gauge g;
   uint32_t t = run(g, 1000000, 300, 4055, 0);
   const int before = g.now().pct;
   t = run(g, t, 60, 4125, 0);   // plugged in: a jump
-  CHECK(g.now().charging && g.now().pct <= before + 1);
+  CHECK(g.now().charging && g.now().pct <= before + 1 && g.lift() == 70);
   t = run(g, t, 5 * 60, 4125, 0);
-  CHECK(g.now().pct > before + 3 && g.now().pct <= before + 7);
+  CHECK(g.now().pct == before);   // the lift alone: no charge yet
+  t = run(g, t, 10 * 60, 4125, 2);   // charging up 20 mV
+  CHECK(g.now().pct > before + 1 && g.now().pct <= battery::percent(4075, battery::FULL_DEFAULT_MV));
   Gauge d;
   t = run(d, 1000000, 300, 3950, 0);
   const int p0 = d.now().pct;
@@ -185,8 +188,107 @@ static void steady() {
   CHECK(!usb.now().charging);
   usb.powered(true);
   CHECK(usb.now().charging && usb.now().minutesLeft == -1);
+  Gauge pc;   // booted under load, then on a computer's USB with the cell flat: it follows the voltage, no lift off
+  t = run(pc, 1000000, 240, 3900, 0);
+  pc.powered(true);
+  run(pc, t, 20 * 60, 3950, 0);
+  CHECK(pc.now().charging && pc.now().pct == battery::percent(3950, battery::FULL_DEFAULT_MV));
   usb.powered(false);
   CHECK(!usb.now().charging);
+}
+
+// Light sleeps, read dark each side: the percent goes on from where it was (2026-12-05 and 12-01 on the main board).
+static void sleeps() {
+  using battery::percent;
+  const uint16_t F = battery::FULL_DEFAULT_MV;
+  Gauge g;   // asleep at 9 %, woken on the charger 19 s later at 3767 mV: it read 33 % at once
+  uint32_t t = run(g, 1000000, 600, 3661, 0);
+  const int low = g.now().pct;
+  g.sample(t, 3660); t += 19;
+  g.sample(t, 3767);
+  CHECK(g.now().charging && g.now().pct <= low + 1 && g.lift() == 107);
+  t = run(g, t + 10, 17 * 60, 3767, 6);   // 17 min on the charger, to 3871
+  const int charged = g.now().pct;
+  CHECK(charged > low + 5 && charged <= percent(3871 - 107, F) + 1);
+  t = run(g, t, 60, 3757, 0);   // unplugged: it read 30 % at once
+  CHECK(!g.now().charging && g.now().pct >= charged - 1 && g.now().pct <= charged);
+}
+
+// Sleeps that ended a charge or began one, and sleeps between games.
+static void overSleeps() {
+  using battery::percent;
+  const uint16_t F = battery::FULL_DEFAULT_MV;
+  uint32_t t;
+  Gauge night;   // a charge left on overnight, asleep: woke at 4047 mV and read 93 %, then 90 %
+  t = run(night, 1000000, 600, 3800, 0);
+  t = run(night, t, 60, 3903, 0);   // plugged in
+  CHECK(night.now().charging);
+  night.sample(t + 37119, 4047);
+  CHECK(!night.now().charging && night.now().pct == 100);
+  CHECK(night.full() == 4047 && !night.learned());   // 100 % until the next charge; the learned full stays
+  t = run(night, t + 37129, 30 * 60, 4047, 0);
+  CHECK(night.now().pct == 100 && !night.now().charging);
+  t = run(night, t, 60, 4110, 0);   // plugged in again: the learned full is back
+  CHECK(night.now().charging && night.full() == F);
+  night.sample(t + 37119, 4120);   // and this night the cell rests over it: learned, for good
+  CHECK(!night.now().charging && night.now().pct == 100 && night.full() == 4120 && night.learned() == 4120);
+  Gauge plugged;   // plugged in while asleep, two hours: woken on the charger, the lift taken off
+  t = run(plugged, 1000000, 600, 3700, 0);
+  const int p0 = plugged.now().pct;
+  plugged.sample(t, 3700);
+  plugged.sample(t + 7200, 3950);
+  CHECK(plugged.now().charging && plugged.now().pct > p0 && plugged.now().pct <= percent(3950 - Gauge::LIFT_MV, F));
+  Gauge early;   // the same, the charger long done and the cable out before the wake: a full charge, learned
+  t = run(early, 1000000, 600, 3700, 0);
+  early.sample(t + 10 * 3600, 4070);
+  CHECK(!early.now().charging && early.now().pct == 100 && early.full() == 4070 && !early.learned());
+}
+
+// Sleeps around the end of a charge that are not a finished charge, and a load step that stops one.
+static void notFull() {
+  using battery::percent;
+  const uint16_t F = battery::FULL_DEFAULT_MV;
+  uint32_t t;
+  Gauge pulled;   // unplugged at 91 % just before the sleep: the drop says so, and it is not a full
+  t = run(pulled, 1000000, 600, 3950, 0);
+  t = run(pulled, t, 30 * 60, 4060, 1.5);   // plugged in, climbing to ~4105
+  pulled.sample(t, 4110);
+  pulled.sample(t + 10 * 3600, 4050);
+  CHECK(!pulled.now().charging && pulled.now().pct < 100 && pulled.full() == F && !pulled.learned());
+  Gauge gone;   // charged an hour asleep, unplugged before the wake: the bolt goes once no rise shows
+  t = run(gone, 1000000, 600, 3700, 0);
+  gone.sample(t, 3700);
+  t += 3600;
+  gone.sample(t, 3800);
+  CHECK(gone.now().charging);
+  t = run(gone, t + 10, 20 * 60, 3795, -0.3);
+  CHECK(!gone.now().charging && gone.now().pct >= percent(3700, F));
+  Gauge stepped;   // a charge going flat, then a load step stops it: no 100 % until the cell rests flat at a full
+  t = run(stepped, 1000000, 600, 3950, 0);
+  t = run(stepped, t, 60, 4030, 0);
+  t = run(stepped, t, 25 * 60, 4075, 0.1);
+  const int mid = stepped.now().pct;
+  t = run(stepped, t, 10 * 60, 4038, 0);
+  CHECK(!stepped.now().charging && stepped.now().pct <= mid);
+  Gauge play;   // sessions and sleeps, discharging: a wake rests a little higher than the game, never shows more
+  t = run(play, 1000000, 600, 3800, 0);
+  int shown = play.now().pct;
+  for (int s = 0; s < 6; s++) {
+    t = run(play, t, 15 * 60, 3790 - s * 12, -0.4);   // a game
+    play.sample(t, 3796 - s * 12);   // dark, asleep
+    t += 3600;
+    play.sample(t, 3799 - s * 12);   // dark, awake: 3 mV over the sleep reading
+    CHECK(!play.now().charging && play.now().pct <= shown && play.now().pct + 2 >= percent(3799 - s * 12, F));
+    shown = play.now().pct;
+    t += 10;
+  }
+  CHECK(shown < percent(3800, F) - 5);
+  Gauge lit;   // woken off the charger, plugged in while lighting up: seen when the quiet ends
+  t = run(lit, 1000000, 600, 3800, 0);
+  lit.sample(t, 3800);
+  t = run(lit, t + 600, 50, 3800, 0);
+  t = run(lit, t, 90, 3900, 0);
+  CHECK(lit.now().charging && lit.lift() == Gauge::LIFT_MV);
 }
 
 int main() {
@@ -198,6 +300,9 @@ int main() {
   learnFull();
   learnFullEdges();
   steady();
+  sleeps();
+  overSleeps();
+  notFull();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }

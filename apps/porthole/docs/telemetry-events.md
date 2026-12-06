@@ -25,18 +25,25 @@ The shell also sends `player_selected` {avatar, age}; the firmware `device_start
 
 ## The battery (the firmware)
 
-`battery` {mv, pct, charging, backlight, raw, scale, full, usb, at, slept_s}: the battery as `os/battery.h` reads it from its voltage
-(the only reading the board has). `mv` the voltage under load after the board's calibration, `raw` before it, `scale`
-the calibration (1/10000, 10000 = none; `battery::Calibration`), `full` the resting full in mV that reads 100 % (learned when the charger finishes, else 4100), `usb` 1 while a computer is on the board's own USB port (power for sure; `charging` is 1 then too), `pct` the percent on screen (smoothed: a step a
-minute, see `battery::Gauge`; use `mv` for the voltage's own), `charging` 1 or 0 (inferred:
-a jump or a steady rise), `backlight` 0-100. `at` is `awake` (every 5 min while the screen is lit), `sleep` (right
-before a light sleep, dark and the radio idle) or `wake` (right after it, at the same load, with `slept_s` from the
-RTC). Drain in sleep is a `sleep` and the next `wake`; drain in use the `awake` series beside `game_heartbeat`.
+`battery` {mv, pct, vpct, charging, backlight, scale, full, usb, at, slept_s}: the battery as `os/battery.h` reads it from
+its voltage (the only reading the board has). `mv` the voltage under load after the board's calibration, `scale` the
+calibration (1/10000, 10000 = none; `battery::Calibration`; the raw reading is `mv` * 10000 / `scale`, sent as `raw`
+until 2026-12-06), `full` the resting full in mV that reads 100 % (learned when the charger finishes or a charge ends
+in a sleep, else 4100), `usb` 1 while a computer is on the board's own USB port (power for sure; `charging` is 1 then
+too), `pct` the percent on screen (smoothed: a step a minute, the charger's lift taken off, and kept across sleeps; see
+`battery::Gauge`), `vpct` the voltage's own percent against `full` (what the screen would say with no smoothing; since
+2026-12-06), `charging` 1 or 0 (inferred: a jump, a steady rise, or a wake well over the sleep reading),
+`backlight` 0-100. `at` is `awake` (every 5 min while the screen is lit), `sleep` (right before a light sleep, dark
+and the radio idle), `wake` (right after it, at the same load, with `slept_s` from the RTC), or `charge_on` /
+`charge_off` (the moment the bolt comes or goes, a computer's USB included: see `usb`; since 2026-12-06). Drain in sleep is a `sleep` and
+the next `wake`; drain in use the `awake` series beside `game_heartbeat`; the charger's lift is a `charge_on`'s `mv`
+less the reading before it.
 `battery_charge` {minutes, from_mv, from_pct, to_mv, to_pct, full, usb}: one charge, sent when it ends (the charger's
 stop or an unplug). `from_*` is the last reading before the plug-in, `to_*` the last one on the charger (`to_pct` 99
 for a charge the charger finished; less, unplugged early). The charger's current is fixed, so `minutes` per percent
 gained is the cell's capacity: watch it per `device` over the months. A charge under way at boot is not sent; `usb` 1:
-a computer was on the USB port during it (its current, not the charger's: leave those out of the capacity).
+a computer was on the USB port during it (its current, not the charger's: leave those out of the capacity). A charge
+begun and finished inside one sleep sends none: the `sleep` and `wake` pair shows it (the wake at `pct` 100).
 A dead battery shows as `device_started` and `crashed` with `reset` `brownout`.
 Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026-11-28-battery-design.md`.
 
