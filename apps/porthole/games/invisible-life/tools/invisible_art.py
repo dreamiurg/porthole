@@ -51,7 +51,11 @@ ITEMS = [
 ]
 
 
-def pixel_text(text, size, color, outline=(40, 32, 44)):
+OUTLINE = (40, 32, 44)
+CUT = [255 if a > 100 else 0 for a in range(256)]  # hard-edged alpha for the blown-up letters
+
+
+def pixel_text(text, size, color):
     """Lettering drawn small and blown up 3x with nearest-neighbor, with a dark outline: the film's chunky labels."""
     font = ImageFont.truetype(str(FONT), size)
     l, t, r, b = font.getbbox(text)
@@ -59,10 +63,10 @@ def pixel_text(text, size, color, outline=(40, 32, 44)):
     d = ImageDraw.Draw(im)
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
-            d.text((2 - l + dx, 2 - t + dy), text, font=font, fill=outline)
+            d.text((2 - l + dx, 2 - t + dy), text, font=font, fill=OUTLINE)
     d.text((2 - l, 2 - t), text, font=font, fill=color)
     big = im.resize((im.width * 3, im.height * 3), Image.NEAREST)
-    alpha = big.getchannel("A").point(lambda a: 255 if a > 100 else 0)
+    alpha = big.getchannel("A").point(CUT)
     big.putalpha(alpha)
     return big
 
