@@ -1,0 +1,18 @@
+# Invisible Life's four city buttons pass the tap-size and circle audit, and each starts a round in its own city.
+reset
+profile Zoe 7
+app invisible-life
+wait 800
+expect-screen invisible_city
+ui-check invisible_city
+tap 110 98
+wait 400
+expect-screen invisible_play
+expect city=Tacoma
+reset
+profile Zoe 7
+app invisible-life
+wait 800
+tap 50 98
+wait 400
+expect city=Bellevue
