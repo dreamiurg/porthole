@@ -9,7 +9,7 @@ enum Bin : uint8_t { COMPOST, RECYCLE, GARBAGE, BIN_COUNT };
 enum City : uint8_t { SEATTLE, KIRKLAND, CITY_COUNT };
 struct Item {
   const char* name;
-  uint8_t art;                 // index into the art's ITEM_ART (tools/art.py ITEMS)
+  uint8_t art;                 // index into the art's ITEM_ART (tools/invisible_art.py ITEMS)
   Bin bin[CITY_COUNT];
   const char* fact[CITY_COUNT];   // one line each; the same text twice where the cities agree
 };

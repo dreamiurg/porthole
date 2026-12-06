@@ -1,7 +1,7 @@
 // Invisible Life: sort the trash. Pick your city (Seattle or Kirkland: they take different things), then ten items
 // one at a time: tap the compost, recycling or garbage bin. Right or wrong, a card says where it goes and one thing to
 // learn; a wrong answer lights up the right bin. Ten items make a round. The look is the short film it comes from
-// ((In)visible Work, used with the author's permission): its skyline, its bins, its chunky labels (tools/art.py).
+// ((In)visible Work, used with the author's permission): its skyline, its bins, its chunky labels (tools/invisible_art.py).
 // Nothing is saved.
 #pragma once
 #include <stdint.h>

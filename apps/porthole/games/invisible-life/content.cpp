@@ -4,7 +4,7 @@ namespace invisible {
 const char* const CITY_NAMES[CITY_COUNT] = {"Seattle", "Kirkland"};
 const char* const BIN_NAMES[BIN_COUNT] = {"Compost", "Recycling", "Garbage"};
 
-// art indexes follow tools/art.py ITEMS: can 0, jug 1, jar 2, cereal 3, carton 4, yogurt 5, news 6, banana 7, bone 8,
+// art indexes follow tools/invisible_art.py ITEMS: can 0, jug 1, jar 2, cereal 3, carton 4, yogurt 5, news 6, banana 7, bone 8,
 // pizza 9, napkin 10, leaves 11, apple 12, bag 13, chips 14, poop 15, foam 16, shred 17, foil 18, clamshell 19, fork 20.
 #define SAME(text) {text, text}
 const Item ITEMS[] = {

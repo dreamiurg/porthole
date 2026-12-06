@@ -20,11 +20,11 @@ constexpr uint16_t GOOD = rgb(0x28783c), MISS = rgb(0xaa3c32);
 // Logical px (physical / 3). The home button sits where every game has it.
 constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;
 constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 66, 54, 18}, {83, 66, 54, 18}};
-// The bins of the film frame, physical px as tools/art.py places them (BINS), standing on y = 370, labels under.
+// The bins of the film frame, physical px as tools/invisible_art.py places them (BINS), standing on y = 370, labels under.
 struct Span { int x0, x1; };
 constexpr Span BIN_X[BIN_COUNT] = {{74, 152}, {207, 285}, {339, 416}};
 constexpr int BIN_TOP = 272, BIN_BOTTOM = 372, LABEL_BOTTOM = 400;
-constexpr int ITEM_X = 165, ITEM_Y = 108;   // tools/art.py ITEM_BOX
+constexpr int ITEM_X = 165, ITEM_Y = 108;   // tools/invisible_art.py ITEM_BOX
 constexpr gfx565::Rect CARD = {62, 96, 356, 166};
 
 bool onHome(const Input& in) { return in.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R); }
