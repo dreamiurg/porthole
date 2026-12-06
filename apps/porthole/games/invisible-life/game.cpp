@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "font.h"
 #include "gfx565.h"
 #include "launcher_icon.h"
@@ -32,7 +33,7 @@ constexpr uint16_t SPARK_COLORS[4] = {GOLD, GLOW, rgb(0x9be6a0), rgb(0xffa0c8)};
 constexpr uint16_t KEY = 0xF81F;   // tools/invisible_art.py KEY: a clear pixel of an item
 // Logical px (physical / 3). The home button sits where every game has it.
 constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;
-constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 66, 54, 18}, {83, 66, 54, 18}};
+constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 62, 54, 22}, {83, 62, 54, 22}, {23, 87, 54, 22}, {83, 87, 54, 22}};
 // Physical px from here on. The bins of the film frame as tools/invisible_art.py places them (BINS), standing on
 // y = 372, labels under.
 struct Span { int x0, x1; };
@@ -173,21 +174,27 @@ uint32_t Game::rand() {   // xorshift32
   return seed_;
 }
 
-// A round: ten different items, shuffled, with at least two of those the cities sort differently (the point of the
-// city choice). The tilt is read from how the board is held as it starts.
-void Game::start(City c) {
-  city_ = c;
+// A round: ten different items this city's bins take, shuffled, with at least two of those the cities sort differently
+// (the point of the city choice).
+void Game::deal() {
   uint8_t pool[64];
   int n = 0;
-  for (int i = 0; i < ITEM_COUNT && n < 64; i++) pool[n++] = (uint8_t)i;
+  for (int i = 0; i < ITEM_COUNT && n < 64; i++)
+    if (sortedIn(ITEMS[i], city_)) pool[n++] = (uint8_t)i;
   for (int i = n - 1; i > 0; i--) { const int j = (int)(rand() % (uint32_t)(i + 1)); const uint8_t t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   int differ = 0;
-  for (int i = 0; i < ROUND; i++) differ += citiesDiffer(ITEMS[pool[i]]);
+  for (int i = 0; i < ROUND; i++) differ += citiesDiffer(ITEMS[pool[i]], city_);
   for (int i = ROUND; i < n && differ < 2; i++)   // swap a differing item in for an ordinary one
-    if (citiesDiffer(ITEMS[pool[i]]))
+    if (citiesDiffer(ITEMS[pool[i]], city_))
       for (int k = 0; k < ROUND; k++)
-        if (!citiesDiffer(ITEMS[pool[k]])) { const uint8_t t = pool[k]; pool[k] = pool[i]; pool[i] = t; differ++; break; }
+        if (!citiesDiffer(ITEMS[pool[k]], city_)) { const uint8_t t = pool[k]; pool[k] = pool[i]; pool[i] = t; differ++; break; }
   memcpy(deck_, pool, ROUND);
+}
+
+// The tilt is read from how the board is held as a round starts.
+void Game::start(City c) {
+  city_ = c;
+  deal();
   memset(result_, 0, sizeof result_);
   turn_ = right_ = streak_ = 0;
   startMs_ = ms_;
@@ -333,7 +340,7 @@ void Game::sink(uint32_t t) {
   if (t < SINK_MS) return;
   if (phase_ == SINK) { judge(landed_); return; }
   char line[40];
-  if (citiesDiffer(current())) snprintf(line, sizeof line, "In %s: %s!", CITY_NAMES[city_], BIN_NAMES[want]);
+  if (citiesDiffer(current(), city_)) snprintf(line, sizeof line, "In %s: %s!", CITY_NAMES[city_], BIN_NAMES[want]);
   else snprintf(line, sizeof line, "%s!", BIN_NAMES[want]);
   popup(binX(want), line, CREAM, 1200);
   phase_ = GAP; phaseMs_ = ms_;
@@ -582,8 +589,18 @@ void Game::drawStrip() {
   }
 }
 
-// The end of a round: stars, the score, and one thing worth remembering about an item that was missed (or, with none
-// missed, one the two cities sort differently).
+// The item the end card explains: a missed one the cities sort differently, else any missed one, else (with none
+// missed) one the cities sort differently; -1 for none.
+int Game::tipItem() const {
+  int best = -1, bestScore = 0;
+  for (int i = 0; i < ROUND; i++) {
+    const int score = 2 * (result_[i] < 0) + citiesDiffer(ITEMS[deck_[i]], city_);
+    if (score > bestScore) { best = deck_[i]; bestScore = score; }
+  }
+  return best;
+}
+
+// The end of a round: stars, the score, and one thing worth remembering.
 void Game::drawDone() {
   packed565::draw(TITLE, 0, 0, 1);
   const canvas::Box card = {54, 148, 426, 404};
@@ -595,9 +612,7 @@ void Game::drawDone() {
   char line[40];
   snprintf(line, sizeof line, "%d of %d sorted right", right_, ROUND);
   centered(ukfont::FONT24, line, 246, INK);
-  int tip = -1;
-  for (int i = 0; i < ROUND && tip < 0; i++) if (result_[i] < 0) tip = deck_[i];
-  for (int i = 0; i < ROUND && tip < 0; i++) if (citiesDiffer(ITEMS[deck_[i]])) tip = deck_[i];
+  const int tip = tipItem();
   if (tip >= 0) {
     centered(ukfont::FONT24, ITEMS[tip].name, 280, MISS);
     font::textBox({&ukfont::FONT24, 340, 3 * TEXT_LINE, 0, font::Align::CENTER}, ITEMS[tip].fact[city_], 70, 307, MUTED);
@@ -633,9 +648,9 @@ void Game::debugPrint() {
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {
-  if (!strcmp(cmd, "seattle")) start(SEATTLE);
-  else if (!strcmp(cmd, "kirkland")) start(KIRKLAND);
-  else if (!strncmp(cmd, "bin ", 4) && screen_ == SC_PLAY && phase_ == FALL && cmd[4] >= '0' && cmd[4] < '0' + BIN_COUNT) {
+  for (int c = 0; c < CITY_COUNT; c++)
+    if (!strcasecmp(cmd, CITY_NAMES[c])) return start((City)c);
+  if (!strncmp(cmd, "bin ", 4) && screen_ == SC_PLAY && phase_ == FALL && cmd[4] >= '0' && cmd[4] < '0' + BIN_COUNT) {
     dropping_ = true;
     dropX_ = binX(cmd[4] - '0');
   }

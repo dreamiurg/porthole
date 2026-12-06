@@ -41,19 +41,20 @@ static void tap(int x, int y) {
 
 static void content() {
   assert(ITEM_COUNT >= ROUND);
-  int differ = 0;
+  int differ[CITY_COUNT] = {}, dealt[CITY_COUNT] = {};
   for (int i = 0; i < ITEM_COUNT; i++) {
     const Item& it = ITEMS[i];
     assert(it.name && strlen(it.name) > 0 && strlen(it.name) < 20);
     for (int c = 0; c < CITY_COUNT; c++) {
-      assert(it.bin[c] < BIN_COUNT);
+      assert(it.bin[c] < BIN_COUNT || (c != SEATTLE && it.bin[c] == NOT_HERE));   // Seattle takes everything
+      dealt[c] += sortedIn(it, (City)c);
+      differ[c] += citiesDiffer(it, (City)c);
       assert(it.fact[c] && strlen(it.fact[c]) < 80);
       assert(font::textHeight(ukfont::FONT24, it.fact[c], 340, 0) <= 3 * ukfont::FONT24.lineHeight);   // the end card
     }
     for (int j = 0; j < i; j++) assert(ITEMS[j].art != it.art);
-    differ += citiesDiffer(it);
   }
-  assert(differ >= 2);
+  for (int c = 0; c < CITY_COUNT; c++) assert(dealt[c] >= ROUND && differ[c] >= 2);
 }
 
 static void open() {
@@ -86,7 +87,7 @@ static void sortOne(Bin want, bool allRight) {
 
 static void round(City city, bool allRight) {
   open();
-  tap(city == SEATTLE ? 50 : 110, 75);   // the city buttons
+  tap(city % 2 ? 110 : 50, city < 2 ? 73 : 98);   // the city buttons, two rows of two
   assert(game.screen() == Game::SC_PLAY && game.city() == city);
   frames(30);   // past the fresh screen's guard
   int seen[ROUND], differ = 0;
@@ -95,7 +96,8 @@ static void round(City city, bool allRight) {
     const Item& it = game.current();
     seen[t] = (int)(&it - ITEMS);
     for (int k = 0; k < t; k++) assert(seen[k] != seen[t]);
-    differ += citiesDiffer(it);
+    assert(sortedIn(it, city));
+    differ += citiesDiffer(it, city);
     sortOne(it.bin[city], allRight);
     untilNext(t);
   }
@@ -190,6 +192,8 @@ int main() {
   content();
   round(SEATTLE, true);
   round(KIRKLAND, false);
+  round(BELLEVUE, true);
+  round(TACOMA, true);
   steering();
   waiting();
   home();

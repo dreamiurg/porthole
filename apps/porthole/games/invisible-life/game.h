@@ -1,4 +1,4 @@
-// Invisible Life: sort the trash, arcade style. Pick your city (Seattle or Kirkland: they take different things), then
+// Invisible Life: sort the trash, arcade style. Pick your city (Seattle, Kirkland, Bellevue or Tacoma: they take different things), then
 // ten items fall one at a time toward the compost, recycling and garbage bins: tilt the board to steer the item over a
 // bin (or drag it with a finger, or tap a bin to drop it there); one waits over the bins until the kid has chosen (a
 // tilt chooses only while held), so nothing is lost for being away or for a bump. Each item has googly eyes and the bins watch it fall.
@@ -43,7 +43,7 @@ class Game : public App {
   void leave() override;
   const char* screenName() const override;
   void debugPrint() override;
-  // "seattle" / "kirkland": start a round there; "bin N": drop the falling item into bin N.
+  // a city name ("seattle", "tacoma", any case): start a round there; "bin N": drop the falling item into bin N.
   void debugCmd(const char* cmd) override;
 
   // For tests.
@@ -58,6 +58,7 @@ class Game : public App {
 
  private:
   struct Spark { int16_t x, y, vx, vy; uint8_t color; };
+  void deal();
   void start(City c);
   void spawn();
   void play(uint32_t dt, const Input& in);
@@ -89,6 +90,7 @@ class Game : public App {
   int itemLook() const;
   void drawItem();
   void drawStrip();
+  int tipItem() const;
   void drawDone();
   void drawHome() const;
   uint32_t rand();
