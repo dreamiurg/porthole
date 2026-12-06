@@ -1,20 +1,42 @@
-// Self-check for Invisible Life (games/invisible-life): every item has a bin and a fact in each city and its art;
-// a round deals ten different items with at least two the cities sort differently; a right tap scores and a wrong one
-// does not; ten answers end the round; the city screen's buttons, the bins and the home button do what they say; and
-// every screen draws.
+// Self-check for Invisible Life (games/invisible-life): every item has a bin and a fact in each city and its art, and
+// every fact fits the end card; a round deals ten different items with at least two the cities sort differently; a
+// falling item lands in the bin a tap picks, a right one scores and a wrong one does not (it hops over to the right
+// bin by itself); tilting steers it; ten items end the round; the city screen's buttons, the bins and the home button
+// (a tap off the play screen, a hold on it) do what they say; and every screen draws.
 // Run: make test
 #include "host/check.h"
 #include <stdio.h>
 #include <string.h>
+#include "font.h"
 #include "games/invisible-life/game.h"
 #include "gfx565.h"
+#include "host/grip.h"
+#include "uk_fonts.h"
 
 using namespace invisible;
 static uint16_t fb[gfx565::W * gfx565::H];
 static Game game;
+static int16_t g_tilt[3] = {0, 1000, 0};   // held upright, as the sim starts
+static void lean(int tx) {   // tilted tx milli-g sideways from upright
+  const grip::Grav g = grip::gravityFor(tx, 0, grip::UPRIGHT);
+  g_tilt[0] = (int16_t)g.x; g_tilt[1] = (int16_t)g.y; g_tilt[2] = (int16_t)g.z;
+}
 
-static Input tapAt(int x, int y) { Input in; in.tap = in.released = true; in.x = in.downX = x; in.y = in.downY = y; return in; }
-static void frame(const Input& in = Input()) { static uint32_t ms = 1000; ms += 16; game.update(ms / 1000, ms, in); game.render(); }
+static void frame(Input in = Input()) {
+  static uint32_t ms = 1000;
+  ms += 16;
+  in.gx = g_tilt[0]; in.gy = g_tilt[1]; in.gz = g_tilt[2];
+  game.update(ms / 1000, ms, in);
+  game.render();
+}
+static void frames(int n) { for (int i = 0; i < n; i++) frame(); }
+// A finger: down for a frame, then lifted with little movement (a tap).
+static void tap(int x, int y) {
+  Input in; in.down = in.pressed = true; in.x = in.downX = x; in.y = in.downY = y;
+  frame(in);
+  in.down = in.pressed = false; in.tap = in.released = true;
+  frame(in);
+}
 
 static void content() {
   assert(ITEM_COUNT >= ROUND);
@@ -22,41 +44,104 @@ static void content() {
   for (int i = 0; i < ITEM_COUNT; i++) {
     const Item& it = ITEMS[i];
     assert(it.name && strlen(it.name) > 0 && strlen(it.name) < 20);
-    for (int c = 0; c < CITY_COUNT; c++) { assert(it.bin[c] < BIN_COUNT); assert(it.fact[c] && strlen(it.fact[c]) < 80); }
+    for (int c = 0; c < CITY_COUNT; c++) {
+      assert(it.bin[c] < BIN_COUNT);
+      assert(it.fact[c] && strlen(it.fact[c]) < 80);
+      assert(font::textHeight(ukfont::FONT24, it.fact[c], 340, 0) <= 3 * ukfont::FONT24.lineHeight);   // the end card
+    }
     for (int j = 0; j < i; j++) assert(ITEMS[j].art != it.art);
     differ += citiesDiffer(it);
   }
   assert(differ >= 2);
 }
 
-static void round(City city, bool allRight) {
+static void open() {
   AppEnter e{}; e.ms = 1000;
   game.enter(e);
-  frame();
+  frames(40);   // past the fresh screen's guard
   assert(game.screen() == Game::SC_CITY);
-  frame(tapAt(city == SEATTLE ? 50 : 110, 75));   // the city buttons
+}
+
+// Waits (a few seconds at most) until the item in play is a new one, or the round is over.
+static void untilNext(int turn) {
+  for (int i = 0; i < 600 && game.screen() == Game::SC_PLAY && game.turn() == turn; i++) frame();
+}
+
+// Taps the bin to drop the falling item in (its own, or the next one over), and watches it land and score.
+static void sortOne(Bin want, bool allRight) {
+  const int binX[BIN_COUNT] = {38, 82, 126};   // logical px: over each bin
+  const Bin pick = allRight ? want : (Bin)((want + 1) % BIN_COUNT);
+  const int before = game.right();
+  tap(binX[pick], 100);
+  for (int i = 0; i < 300 && game.phase() == Game::FALL; i++) frame();   // it drops into that bin
+  assert(game.phase() == Game::SINK);
+  frames(30);
+  assert(game.right() == before + (allRight ? 1 : 0));
+  if (allRight) return;
+  bool hopped = false;   // the wrong bin spits it out and it hops into the right one
+  for (int i = 0; i < 200 && game.phase() != Game::GAP; i++) { frame(); hopped |= game.phase() == Game::HOP; }
+  assert(hopped);
+}
+
+static void round(City city, bool allRight) {
+  open();
+  tap(city == SEATTLE ? 50 : 110, 75);   // the city buttons
   assert(game.screen() == Game::SC_PLAY && game.city() == city);
+  frames(30);   // past the fresh screen's guard
   int seen[ROUND], differ = 0;
   for (int t = 0; t < ROUND; t++) {
-    assert(game.turn() == t);
+    assert(game.turn() == t && game.phase() == Game::FALL);
     const Item& it = game.current();
     seen[t] = (int)(&it - ITEMS);
     for (int k = 0; k < t; k++) assert(seen[k] != seen[t]);
     differ += citiesDiffer(it);
-    const Bin want = it.bin[city], pick = allRight ? want : (Bin)((want + 1) % BIN_COUNT);
-    const int binX[BIN_COUNT] = {38, 82, 126};
-    const int before = game.right();
-    frame(tapAt(binX[pick], 110));
-    assert(game.screen() == Game::SC_CARD);
-    assert(game.right() == before + (allRight ? 1 : 0));
-    frame();
-    frame(tapAt(80, 60));   // tap the card: on to the next
+    sortOne(it.bin[city], allRight);
+    untilNext(t);
   }
   assert(differ >= 2);
   assert(game.screen() == Game::SC_DONE);
   assert(game.right() == (allRight ? ROUND : 0));
-  frame(tapAt(80, 80));   // play again, same city
+  frames(40);
+  tap(80, 80);   // play again, same city
   assert(game.screen() == Game::SC_PLAY && game.turn() == 0 && game.right() == 0);
+}
+
+// Tilting right moves the item right, left moves it left; level, it settles over the bin under it and lands there.
+static void steering() {
+  open();
+  tap(50, 75);
+  frames(30);
+  const int x0 = game.itemX();
+  lean(400);
+  frames(20);
+  assert(game.itemX() > x0 + 40);
+  lean(-400);
+  frames(40);
+  assert(game.itemX() < x0 - 40);
+  lean(0);
+  const int turn = game.turn();
+  for (int i = 0; i < 400 && game.phase() == Game::FALL; i++) frame();   // falls on its own
+  assert(game.phase() != Game::FALL || game.turn() != turn);
+  untilNext(turn);
+  assert(game.turn() == turn + 1);
+}
+
+// The home button: a tap leaves the city screen; in play a brush does nothing, a hold leaves.
+static void home() {
+  open();
+  tap(80, 12);
+  assert(game.wantsHome() && !game.wantsHome());
+  open();
+  tap(50, 75);
+  frames(40);
+  tap(80, 12);
+  assert(!game.wantsHome());
+  Input in; in.down = in.pressed = true; in.x = in.downX = 80; in.y = in.downY = 12;
+  frame(in);
+  in.pressed = false;
+  for (int i = 0; i < 60 && !game.wantsHome(); i++) frame(in);
+  assert(game.screen() == Game::SC_PLAY);
+  game.leave();
 }
 
 int main() {
@@ -64,8 +149,8 @@ int main() {
   content();
   round(SEATTLE, true);
   round(KIRKLAND, false);
-  frame(tapAt(80, 12));
-  assert(game.wantsHome() && !game.wantsHome());
+  steering();
+  home();
   printf("invisible life: ok\n");
   return 0;
 }
