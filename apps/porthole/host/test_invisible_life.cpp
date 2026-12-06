@@ -153,6 +153,10 @@ static void waiting() {
   frames(30);
   for (int i = 0; i < 600; i++) frame();   // 20 s with nobody there
   assert(game.phase() == Game::FALL && game.turn() == 0 && game.right() == 0);
+  tap(80, 70);   // a tap on the item itself, and one between two bins, decide nothing
+  tap(60, 104);
+  frames(300);
+  assert(game.phase() == Game::FALL && game.turn() == 0);
   const int x0 = game.itemX();
   lean(-400);   // a tilt now steers it, and it can land
   frames(20);

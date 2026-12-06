@@ -66,6 +66,7 @@ class Game : public App {
   void sink(uint32_t t);
   void watchKid(const Input& in);
   void nudge();
+  bool home(const Input& in);
   int fallSpeed(int landY) const;
   void tick();
   void land();
@@ -108,7 +109,7 @@ class Game : public App {
   int scale_ = 256, dropX_ = -1;
   bool dropping_ = false, acted_ = false, tiltArmed_ = true;
   int spawnTiltX_ = 0;
-  uint32_t waitAt_ = 0;
+  uint32_t waitAt_ = 0, wiggleAt_ = 0;
   int look_ = 0;   // where the item's eyes look: -1 left, 0 down, 1 right
   uint32_t phaseMs_ = 0, blinkAt_ = 0, startMs_ = 0, ms_ = 0;
   // The bins: when each last hopped (joy) or shook (a wrong item), and when it next blinks.

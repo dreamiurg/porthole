@@ -42,11 +42,12 @@ constexpr int binX(int b) { return (BIN_X[b].x0 + BIN_X[b].x1) / 2; }
 constexpr canvas::Box binBox(int b) { return {BIN_X[b].x0 - 14, BIN_BOX_TOP, BIN_X[b].x1 + 14, BIN_FLOOR}; }   // with room to hop
 constexpr int SPAWN_Y = 142;                 // the item's middle as it appears, under the home button
 constexpr int INSIDE_Y = BIN_TOP + 26;       // where an item is when it has gone in
+constexpr const char* HINT = "Tilt or tap a bin!";
 constexpr int HOVER_PX = 34;                 // how far over the bins an item nobody touched waits
 constexpr int POP_Y = BIN_TOP - 64;          // how high a wrong item bounces back out
 // Timing, ms.
 constexpr uint32_t SINK_MS = 220, POP_MS = 320, HOP_MS = 480, GAP_RIGHT_MS = 260, GAP_WRONG_MS = 160;
-constexpr uint32_t JOY_MS = 420, SHAKE_MS = 420, BLINK_MS = 140, SPARK_MS = 650, MAX_FRAME_MS = 50;
+constexpr uint32_t WIGGLE_MS = 450, JOY_MS = 420, SHAKE_MS = 420, BLINK_MS = 140, SPARK_MS = 650, MAX_FRAME_MS = 50;
 constexpr int FALL_FIRST_MS = 3800, FALL_STEP_MS = 220, FALL_LAST_MS = 1900;   // each item falls a bit faster
 constexpr int DROP_PX_S = 620, DRAG_PX_S = 1100, STEER_PX_S = 330;
 constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;   // a tilt this far from how the round began steers at full speed
@@ -71,6 +72,14 @@ int nearestBin(int x) {
   int best = 0;
   for (int b = 1; b < BIN_COUNT; b++) if (abs(binX(b) - x) < abs(binX(best) - x)) best = b;
   return best;
+}
+// The bin a lifted finger chose: at the end of a drag the one under it; a tap counts only on a bin (or just over it).
+int binUnder(const Input& in) {
+  if (!in.tap) return nearestBin(in.x * 3);
+  const int x = in.x * 3, y = in.y * 3;
+  for (int b = 0; b < BIN_COUNT; b++)
+    if (y >= BIN_BOX_TOP - 30 && x >= BIN_X[b].x0 - 12 && x <= BIN_X[b].x1 + 12) return b;
+  return -1;
 }
 int lerp(int a, int b, uint32_t t, uint32_t of) { return a + (int)((int64_t)(b - a) * (int64_t)(t > of ? of : t) / (int64_t)of); }
 float ease(uint32_t t, uint32_t of) { const float k = t >= of ? 1 : (float)t / of; return 1 - (1 - k) * (1 - k); }
@@ -186,7 +195,7 @@ void Game::start(City c) {
   screen_ = SC_PLAY;
   gate_.shown(ms_);
   spawn();
-  popup(gfx565::CX, "Tilt or tap a bin!", CREAM, 1800);
+  popup(gfx565::CX, HINT, CREAM, 1800);
   hintUntil_ = ms_ + 1800;
 }
 
@@ -196,7 +205,7 @@ void Game::spawn() {
   if (art.width > SPRITE || art.height > SPRITE || !packed565::decode(art, sprite_)) spriteW_ = spriteH_ = 0;   // a broken picture: the eyes still fall
   x_ = gfx565::CX << 8; y_ = SPAWN_Y << 8;
   scale_ = 256; look_ = 0;
-  dropping_ = acted_ = false; waitAt_ = 0;
+  dropping_ = acted_ = false; waitAt_ = 0; wiggleAt_ = ms_ - WIGGLE_MS;
   // A tilt still held from the last item steers this one only once it is let go or pushed further.
   spawnTiltX_ = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   tiltArmed_ = abs(spawnTiltX_) <= DEAD_MG;
@@ -207,7 +216,7 @@ void Game::spawn() {
 // An item nobody has touched waits over the bins, and now and then the hint says how to play.
 void Game::nudge() {
   if (!waitAt_) waitAt_ = ms_;
-  if (since(waitAt_) > 4000 && !popFor_) { popup(gfx565::CX, "Tilt or tap a bin!", CREAM, 1600); waitAt_ = ms_; }
+  if (since(waitAt_) > 4000 && !popFor_) { popup(gfx565::CX, HINT, CREAM, 1600); waitAt_ = ms_; }
 }
 
 // Where the falling item goes in: the bin nearest its middle, so one between two bins still lands somewhere.
@@ -277,7 +286,8 @@ int Game::steer(uint32_t dt, const Input& in) const {
 void Game::watchKid(const Input& in) {
   const int tx = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG)) tiltArmed_ = true;
-  if ((in.down && !homeStarted(in)) || (tiltArmed_ && abs(tx) > DEAD_MG) || dropping_) acted_ = true;
+  const bool dragged = in.down && !homeStarted(in) && abs(in.x - in.downX) > 4;   // a still finger decides nothing
+  if (dragged || (tiltArmed_ && abs(tx) > DEAD_MG) || dropping_) acted_ = true;
 }
 
 // 1/256 px a ms: fast when dropped, still while the round's first hint shows, else a bit faster each item.
@@ -294,7 +304,11 @@ void Game::fall(uint32_t dt, const Input& in) {
   look_ = move > 40 ? 1 : move < -40 ? -1 : 0;
   x_ = clampi(x_ + move, binX(0) << 8, binX(BIN_COUNT - 1) << 8);
   // A finger lifted (a tap on a bin, or the end of a drag) sends it down into the bin under the finger.
-  if (in.released && !homeStarted(in)) { dropping_ = true; dropX_ = binX(nearestBin(in.x * 3)); }
+  if (in.released && !homeStarted(in)) {
+    const int b = binUnder(in);
+    if (b >= 0) { dropping_ = true; dropX_ = binX(b); }
+    else wiggleAt_ = ms_;   // a tap on the item, or between bins: it giggles, and nothing is decided
+  }
   const int landY = BIN_TOP + 10 - spriteH_ / 2;
   y_ += fallSpeed(landY) * (int)dt;
   if (!acted_ && y_ >= (landY - HOVER_PX) << 8) { y_ = (landY - HOVER_PX) << 8; nudge(); return; }
@@ -354,6 +368,15 @@ void Game::tick() {
   if (popFor_ && since(popAt_) > popFor_) popFor_ = 0;
 }
 
+// In play a hand holding the board may brush the home button, so there it takes a hold (a tap says so); elsewhere a tap.
+bool Game::home(const Input& in) {
+  homeDown_ = in.down && ui::pressing(in, HOME_CX, HOME_CY, HOME_HIT_R);
+  hold_.step(screen_ == SC_PLAY && homeDown_, ms_);
+  if (screen_ != SC_PLAY) return onHome(in);
+  if (onHome(in) && (!popFor_ || !strcmp(popText_, HINT))) popup(gfx565::CX, "Hold to go home", CREAM, 1800);
+  return hold_.progress() >= 1;
+}
+
 void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   const uint32_t dt = ms - ms_ > MAX_FRAME_MS ? MAX_FRAME_MS : ms - ms_;
   ms_ = ms;
@@ -361,11 +384,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   gate_.filter(in, ms_);
   gx_ = raw.gx; gy_ = raw.gy; gz_ = raw.gz;
   steady_.add(raw.gx, raw.gy, raw.gz, ms_);
-  homeDown_ = in.down && ui::pressing(in, HOME_CX, HOME_CY, HOME_HIT_R);
-  // In play a hand holding the board may brush the home button, so there it takes a hold; elsewhere a tap.
-  hold_.step(screen_ == SC_PLAY && homeDown_, ms_);
-  if (screen_ == SC_PLAY ? hold_.progress() >= 1 : onHome(in)) { wantsHome_ = true; return; }
-  if (screen_ == SC_PLAY && onHome(in) && !popFor_) popup(gfx565::CX, "Hold to go home", CREAM, 1100);   // a tap there: how
+  if (home(in)) { wantsHome_ = true; return; }
   tick();
   switch (screen_) {
     case SC_CITY:
@@ -426,7 +445,10 @@ void Game::render() {
   frames_.render(m, 8, look, [&] { draw(); });
 }
 
-int Game::wobble() const { return phase_ == FALL ? (int)(sinf(ms_ * 0.011f) * 9) : 0; }
+int Game::wobble() const {
+  if (phase_ != FALL) return 0;
+  return (int)(sinf(ms_ * (since(wiggleAt_) < WIGGLE_MS ? 0.05f : 0.011f)) * (since(wiggleAt_) < WIGGLE_MS ? 22 : 9));
+}
 
 // A bin's hop (it stretches up from its floor) and shake (side to side), packed for the frame key.
 // Where a bin's eye i looks: toward the item, except between items.
