@@ -25,20 +25,22 @@ bool prepareDictionary() {
   return dictionary != nullptr;
 }
 struct Origin { int x, y, scale; };
+struct Target { uint16_t* px; int w, h; };   // where the rows go: the panel, or a buffer of the image's own size
 
 struct ImageSink {
   const Image& image;
   Origin at;
+  Target to;
   uint32_t total = 0;
   size_t filled = 0;
   uint8_t row[gfx565::W * 2] = {};
 
   void drawRow(int sourceY) const {
     int top = std::max(0, at.y + sourceY * at.scale);
-    int bottom = std::min(gfx565::H, at.y + (sourceY + 1) * at.scale);
+    int bottom = std::min(to.h, at.y + (sourceY + 1) * at.scale);
     if (bottom <= top) return;
-    int left = std::max(0, at.x), right = std::min(gfx565::W, at.x + image.width * at.scale);
-    uint16_t* target = gfx565::fb + top * gfx565::W;
+    int left = std::max(0, at.x), right = std::min(to.w, at.x + image.width * at.scale);
+    uint16_t* target = to.px + top * to.w;
     int sourceX = (left - at.x) / at.scale;
     for (int x = left; x < right;) {
       uint16_t color = row[sourceX * 2] | (uint16_t)row[sourceX * 2 + 1] << 8;
@@ -47,7 +49,7 @@ struct ImageSink {
       x = end; ++sourceX;
     }
     for (int y = top + 1; y < bottom; ++y)
-      memcpy(gfx565::fb + y * gfx565::W + left, target + left, (size_t)(right - left) * 2);
+      memcpy(to.px + y * to.w + left, target + left, (size_t)(right - left) * 2);
   }
 
   bool accept(const uint8_t* data, size_t count) {
@@ -120,7 +122,14 @@ bool draw(const Image& image, int x, int y, int scale) {
   if (scale <= 0 || scale > gfx565::W) return false;
   int64_t right = (int64_t)x + image.width * scale, bottom = (int64_t)y + image.height * scale;
   if (x >= gfx565::W || y >= gfx565::H || right <= 0 || bottom <= 0) return true;
-  ImageSink sink{image, {x, y, scale}};
+  ImageSink sink{image, {x, y, scale}, {gfx565::fb, gfx565::W, gfx565::H}};
+  return inflateImage(image, sink);
+}
+
+bool decode(const Image& image, uint16_t* out) {
+  if (!out || !image.data || !image.byteCount || image.byteCount > 2000000) return false;
+  if (!image.width || !image.height || image.width > gfx565::W || image.height > gfx565::H) return false;
+  ImageSink sink{image, {0, 0, 1}, {out, image.width, image.height}};
   return inflateImage(image, sink);
 }
 }  // namespace packed565
