@@ -49,6 +49,12 @@ wait 450
 expect games_off=3267
 ui-check sys_games_page4
 snap ag4_page4
+tap 119 130
+wait 450
+tap 80 40
+wait 450
+expect games_off=7363
+ui-check sys_games_page5
 tap 80 12
 wait 450
 expect-screen sys_info
@@ -65,7 +71,7 @@ ui-check launcher_six_on
 snap ag5_home_six
 reboot
 wait 600
-expect games_off=3267
+expect games_off=7363
 down 80 16
 wait 5000
 up
@@ -87,12 +93,12 @@ tap 119 130
 wait 450
 tap 80 86
 wait 450
-expect games_off=3583
+expect games_off=7679
 tap 119 130
 wait 450
 tap 80 40
 wait 100
-expect games_off=3583
+expect games_off=7679
 snap ag6_last_stays_on
 wait 1500
 tap 80 12
