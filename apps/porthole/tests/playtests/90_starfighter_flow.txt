@@ -6,8 +6,6 @@ profile Sam 8
 wait 600
 tap 96 135
 wait 600
-tap 96 135
-wait 600
 expect-screen launcher
 ui-check
 snap sf00_launcher
