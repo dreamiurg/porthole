@@ -107,7 +107,7 @@ static void round(City city, bool allRight) {
   assert(game.screen() == Game::SC_PLAY && game.turn() == 0 && game.right() == 0);
 }
 
-// Tilting right moves the item right, left moves it left; level, it settles over the bin under it and lands there.
+// Tilting right moves the item right, left moves it left; held, it lands in the bin it reached.
 static void steering() {
   open();
   tap(50, 75);
@@ -119,10 +119,10 @@ static void steering() {
   lean(-400);
   frames(40);
   assert(game.itemX() < x0 - 40);
-  lean(0);
   const int turn = game.turn();
-  for (int i = 0; i < 400 && game.phase() == Game::FALL; i++) frame();   // falls on its own
+  for (int i = 0; i < 400 && game.phase() == Game::FALL; i++) frame();   // held, it falls into the bin it reached
   assert(game.phase() != Game::FALL || game.turn() != turn);
+  lean(0);
   untilNext(turn);
   assert(game.turn() == turn + 1);
 }
@@ -161,6 +161,11 @@ static void waiting() {
   lean(0);
   frames(300);
   assert(game.phase() == Game::FALL && game.turn() == 0);
+  lean(130);   // nor a grip shift: a small tilt for a second, then level again
+  frames(30);
+  lean(0);
+  frames(300);
+  assert(game.phase() == Game::FALL && game.turn() == 0);
   lean(80);   // nor a board set down a little crooked
   frames(600);
   lean(0);
@@ -175,7 +180,7 @@ static void waiting() {
   assert(game.phase() != Game::FALL);
   untilNext(turn);
   assert(game.turn() == turn + 1 && game.phase() == Game::FALL);
-  frames(30);   // still held: the new item stays put
+  frames(20);   // still held: the new item stays put for a moment
   assert(abs(game.itemX() - gfx565::CX) < 30);
   lean(0);
 }
