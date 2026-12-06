@@ -90,4 +90,4 @@ to pick one.
 - There are no physical buttons. Every screen needs a visible way back.
 - Fingers are big: aim for touch targets of at least 8 mm (72 physical px).
 
-<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
+<sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>

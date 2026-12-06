@@ -72,4 +72,4 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 Fixes, new stories and new games are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow.
 
-<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
+<sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>

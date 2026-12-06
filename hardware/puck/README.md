@@ -45,4 +45,4 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 
 From the repository root, run `cad run hardware/puck/source/puck_plate_p025.py` for the middle plate and `cad run hardware/puck/source/puck_twist_p024.py` for the lid. Regenerate the P026 bezel with `blender -b --python hardware/puck/source/marked_bezel_blender.py`. In the CAD Python environment, run `python hardware/puck/source/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and three rendered views. [Open the assembled model](source/P026-assembled.glb).
 
-<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
+<sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
