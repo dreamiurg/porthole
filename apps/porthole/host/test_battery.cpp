@@ -183,17 +183,6 @@ static void steady() {
   const int low = boot.now().pct;
   run(boot, t, 300, 3950, 0);
   CHECK(boot.now().pct > low);
-  Gauge on;   // the power switch: 85 % before, and the boot's load sags the voltage 60 mV through the settle
-  on.full(4100);
-  on.seed(85);
-  t = run(on, 1000000, 170, 3922, 0);
-  CHECK(on.now().pct == 85);
-  run(on, t, 1800, 3922, 0);   // the sag that outlasts the settle is real: the percent steps down to it
-  CHECK(on.now().pct == battery::percent(3922, 4100));
-  Gauge charged;   // charged while off: the voltage's percent is higher, and it shows at once
-  charged.seed(40);
-  run(charged, 1000000, 30, 4050, 0);
-  CHECK(charged.now().pct > 80);
   Gauge usb;   // on a computer's USB, a cell that does not move: power is known, so the bolt shows
   t = run(usb, 1000000, 600, 4088, 0);
   CHECK(!usb.now().charging);
@@ -302,6 +291,22 @@ static void notFull() {
   CHECK(lit.now().charging && lit.lift() == Gauge::LIFT_MV);
 }
 
+// The percent kept over a power-off (Gauge::seed).
+static void powerSwitch() {
+  uint32_t t;
+  Gauge on;   // the power switch: 85 % before, and the boot's load sags the voltage 60 mV through the settle
+  on.full(4100);
+  on.seed(85);
+  t = run(on, 1000000, 170, 3922, 0);
+  CHECK(on.now().pct == 85);
+  run(on, t, 1800, 3922, 0);   // the sag that outlasts the settle is real: the percent steps down to it
+  CHECK(on.now().pct == battery::percent(3922, 4100));
+  Gauge charged;   // charged while off: the voltage's percent is higher, and it shows at once
+  charged.seed(40);
+  run(charged, 1000000, 30, 4050, 0);
+  CHECK(charged.now().pct > 80);
+}
+
 int main() {
   curve();
   plugAndUnplug();
@@ -311,6 +316,7 @@ int main() {
   learnFull();
   learnFullEdges();
   steady();
+  powerSwitch();
   sleeps();
   overSleeps();
   notFull();
