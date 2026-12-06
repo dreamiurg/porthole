@@ -156,6 +156,15 @@ static void waiting() {
   tap(80, 70);   // a tap on the item itself, and one between two bins, decide nothing
   tap(60, 104);
   frames(300);
+  lean(110);   // a bump, about 6 degrees for a third of a second, decides nothing either
+  frames(10);
+  lean(0);
+  frames(300);
+  assert(game.phase() == Game::FALL && game.turn() == 0);
+  lean(80);   // nor a board set down a little crooked
+  frames(600);
+  lean(0);
+  assert(game.phase() == Game::FALL && game.turn() == 0);
   assert(game.phase() == Game::FALL && game.turn() == 0);
   const int x0 = game.itemX();
   lean(-400);   // a tilt now steers it, and it can land

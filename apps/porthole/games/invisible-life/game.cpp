@@ -50,7 +50,8 @@ constexpr uint32_t SINK_MS = 220, POP_MS = 320, HOP_MS = 480, GAP_RIGHT_MS = 260
 constexpr uint32_t WIGGLE_MS = 450, JOY_MS = 420, SHAKE_MS = 420, BLINK_MS = 140, SPARK_MS = 650, MAX_FRAME_MS = 50;
 constexpr int FALL_FIRST_MS = 3800, FALL_STEP_MS = 220, FALL_LAST_MS = 1900;   // each item falls a bit faster
 constexpr int DROP_PX_S = 620, DRAG_PX_S = 1100, STEER_PX_S = 330;
-constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;   // a tilt this far from how the round began steers at full speed
+constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;
+constexpr int ACT_MG = 120, ACT_PX = 40;   // a tilt past about 7 degrees that moves the item this far decides   // a tilt this far from how the round began steers at full speed
 constexpr int TEXT_LINE = 29;                // FONT24's line height
 constexpr int STRIP_Y = 402, DOTS_Y = 452, DOT_GAP = 22;
 
@@ -205,7 +206,7 @@ void Game::spawn() {
   if (art.width > SPRITE || art.height > SPRITE || !packed565::decode(art, sprite_)) spriteW_ = spriteH_ = 0;   // a broken picture: the eyes still fall
   x_ = gfx565::CX << 8; y_ = SPAWN_Y << 8;
   scale_ = 256; look_ = 0;
-  dropping_ = acted_ = false; waitAt_ = 0; wiggleAt_ = ms_ - WIGGLE_MS;
+  dropping_ = acted_ = false; waitAt_ = 0; tiltTravel_ = 0; wiggleAt_ = ms_ - WIGGLE_MS;
   // A tilt still held from the last item steers this one only once it is let go or pushed further.
   spawnTiltX_ = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   tiltArmed_ = abs(spawnTiltX_) <= DEAD_MG;
@@ -282,12 +283,14 @@ int Game::steer(uint32_t dt, const Input& in) const {
   return (int)(((int64_t)(binX(nearestBin(x)) << 8) - x_) * (int64_t)dt * 3 / 1000);
 }
 
-// Has the kid done anything with this item yet? Until then it never lands: it waits over the bins.
-void Game::watchKid(const Input& in) {
+// Has the kid done anything with this item yet? Until then it never lands: it waits over the bins. A still finger, a
+// bump or a board set down a little crooked decides nothing; a drag does, and so does a real tilt that has moved it.
+void Game::watchKid(const Input& in, int move) {
   const int tx = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG)) tiltArmed_ = true;
-  const bool dragged = in.down && !homeStarted(in) && abs(in.x - in.downX) > 4;   // a still finger decides nothing
-  if (dragged || (tiltArmed_ && abs(tx) > DEAD_MG) || dropping_) acted_ = true;
+  if (tiltArmed_ && !in.down && abs(tx) > ACT_MG) tiltTravel_ += abs(move);
+  const bool dragged = in.down && !homeStarted(in) && abs(in.x - in.downX) > 4;
+  if (dragged || tiltTravel_ > ACT_PX << 8 || dropping_) acted_ = true;
 }
 
 // 1/256 px a ms: fast when dropped, still while the round's first hint shows, else a bit faster each item.
@@ -299,8 +302,8 @@ int Game::fallSpeed(int landY) const {
 }
 
 void Game::fall(uint32_t dt, const Input& in) {
-  watchKid(in);
   const int move = steer(dt, in);   // px this frame, x 256
+  watchKid(in, move);
   look_ = move > 40 ? 1 : move < -40 ? -1 : 0;
   x_ = clampi(x_ + move, binX(0) << 8, binX(BIN_COUNT - 1) << 8);
   // A finger lifted (a tap on a bin, or the end of a drag) sends it down into the bin under the finger.
