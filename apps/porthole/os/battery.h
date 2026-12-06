@@ -28,23 +28,23 @@ inline float percentF(uint16_t mv) {
 // The charge, with `full` (a resting cell the charger has just finished) as 100 %: the curve's percent stretched so
 // full reads 100. This board's ETA6098 ends its charge with the cell near 4.15 V and it rests at ~4.10 V (2026-11-28,
 // both boards), which the typical curve calls 88 %. Phones and fuel gauges call the charger's end 100 % too.
-constexpr uint16_t FULL_DEFAULT_MV = 4100, FULL_MIN_MV = 4050, FULL_MAX_MV = 4200;
+constexpr uint16_t FULL_DEFAULT_MV = 4100, FULL_MIN_MV = 4030, FULL_MAX_MV = 4200;
 inline uint8_t percent(uint16_t mv, uint16_t full) {
   const float p = percentF(mv) * 100.0f / percentF(full);
   return (uint8_t)(p > 100 ? 100 : p);
 }
 
-// After a boot or a wake the load settles (the radio joining, the screen coming up) and the voltage climbs back tens
-// of mV: on 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle.
-// For SETTLE_S after the first sample or a gap, the Gauge only takes the reading.
+// After a boot the load settles (the radio joining, the screen coming up) and the voltage climbs back tens of mV: on
+// 2026-11-28 a boot read 4012 mV, then 4079 two minutes later, and showed a bolt with the charger idle. For SETTLE_S
+// after the first sample the Gauge only takes the reading. A wake keeps what the Gauge knew (wake(), below).
 constexpr uint32_t SETTLE_S = 180;
 
 // Fed a smoothed reading every few seconds with UTC seconds (millis() drifts through light sleep; the RTC does not).
-// shortcut: thresholds guessed from the datasheets and one plug-in seen on the board; tune them from PostHog's battery events.
+// shortcut: thresholds from the datasheets and the boards' battery events (2026-11-28 to 12-05); retune them from those.
 class Gauge {
  public:
   static constexpr int JUMP_MV = 60;          // a plug-in or unplug between two samples under GAP_S apart
-  static constexpr uint32_t GAP_S = 60;       // longer (a sleep) is never a jump
+  static constexpr uint32_t GAP_S = 60;       // longer is a sleep (the samples come every 10 s while awake): wake()
   static constexpr int RISE_MV = 20, FALL_MV = 10;   // over TREND_MIN minutes: a slow charge, or a discharge
   static constexpr int TREND_MIN = 10;
   // A cell this far over its resting full is the charger's: it held 4.13-4.15 V for 20 min on 2026-11-28 while the
@@ -52,34 +52,41 @@ class Gauge {
   static constexpr int ABOVE_MV = 25;
   static constexpr int LEFT_MIN = 20;         // minutes of steady fall before a time left
   static constexpr int POINTS = 60;           // one a minute: the last hour
+  // The charger's current lifts the voltage over the cell's own: 107 mV on 2026-12-05 (3660 mV asleep, 3767 woken on
+  // the charger 19 s later, at ~10 %), ~70 mV on 2026-11-28 near 80 %. Measured at each plug-in seen as a jump; LIFT_MV
+  // when only a trend or a sleep saw it.
+  static constexpr int LIFT_MV = 100, LIFT_MIN_MV = 40, LIFT_MAX_MV = 200;
 
-  // A gap this long (a sleep, or the clock set) starts the points over: time left is for a board in use, and a fit
-  // across hours of sleep reads hundreds of hours. A clock set back would mix two clocks.
-  static constexpr uint32_t RESET_S = 600;
   void sample(uint32_t utc, uint16_t mv) {
-    if (!last_ || utc < lastUtc_ || utc - lastUtc_ > RESET_S) {   // the cable may have come or gone meanwhile: ask again
-      n_ = head_ = 0; since_ = 0; start_ = utc; charging_ = decided_ = false; restFrom_ = 0;
+    if (!last_) coldStart(utc);
+    else if (utc < lastUtc_) wake(utc, mv, 0);   // the clock set back (or the RTC's word after a sleep): gap unknown
+    else if (utc - lastUtc_ >= GAP_S) wake(utc, mv, utc - lastUtc_);
+    if (utc < settleUntil_) { shown_ = pct(mv); shownAt_ = utc; keep(utc, mv); return; }
+    if (quietUntil_) {
+      if (utc < quietUntil_) { keep(utc, mv); return; }
+      quietUntil_ = 0;
+      if (!charging_ && mv >= wakeMv_ + PLUG_MV) plug(utc, LIFT_MV);   // plugged in while it lit up
+    } else if (mv >= last_ + JUMP_MV) {
+      plug(utc, mv - last_);
+    } else if (mv + JUMP_MV <= last_) {
+      setCharging(false, utc);
     }
-    if (utc - start_ < SETTLE_S) { last_ = mv; lastUtc_ = utc; shown_ = pct(mv); shownAt_ = utc; return; }
-    if (last_ && utc >= lastUtc_ && utc - lastUtc_ < GAP_S) {
-      if (mv >= last_ + JUMP_MV) setCharging(true, utc);
-      else if (mv + JUMP_MV <= last_) setCharging(false, utc);
-    }
-    last_ = mv; lastUtc_ = utc;
+    keep(utc, mv);
     show(utc);
     if (n_ && utc - at_[newest()] < 60) return;   // one point a minute
-    at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
-    if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
+    point(utc, mv);
     trend(utc);
     rest(utc);
   }
 
   // The resting full, learned or the default (Calibration::full).
-  void full(uint16_t mv) { full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
+  void full(uint16_t mv) { base_ = full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
   uint16_t full() const { return full_; }
   // A new resting full, once, already in use: the charger ended a charge (the stop step after a taper, not a jump) and
-  // the cell then stayed within FLAT_MV for FLAT_MIN. 0 otherwise. For the caller to keep (NVS).
+  // the cell then stayed within FLAT_MV for FLAT_MIN, or the board woke from a charge done asleep resting over the one
+  // before (finished()). 0 otherwise. For the caller to keep (NVS).
   uint16_t learned() { const uint16_t v = learned_; learned_ = 0; return v; }
+  uint16_t lift() const { return lift_; }   // the charger's lift in use
 
   // Power known for sure: a computer on the board's own USB port (board::usbHost()). The voltage can only guess at a
   // wall adapter, and a full cell on a computer's USB does not move at all (flat at 4.09 V on 2026-11-28).
@@ -97,27 +104,98 @@ class Gauge {
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
   bool charge() const { return charging_ || powered_; }
-  // The percent shown moves toward the voltage's, one step a minute, and only the way the charge can go: up while
-  // charging, down otherwise. The voltage itself jumps with the load and the cable (plugging in lifts it ~70 mV:
-  // 75 % to 91 % on the board of 2026-11-28 with the cell near 80 %), which no real charge does. Discharging, the target
-  // is the highest point of the last REST_MIN: a load sag (a game, the radio) pulls the voltage down for a while and
-  // lets go, so only a fall that outlasts it counts. Until a jump or a trend has said which way the charge goes (after a
-  // boot or a wake), it moves both ways, so a reading taken during the settle does not stick.
+  void keep(uint32_t utc, uint16_t mv) { last_ = mv; lastUtc_ = utc; }
+  void point(uint32_t utc, uint16_t mv) {
+    at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
+    if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
+  }
+  // The points start over: time left is for a board in use, and a fit across hours of sleep reads hundreds of hours.
+  void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = 0; }
+  void coldStart(uint32_t utc) {
+    restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false;
+  }
+  // A sleep, read at the same load each side (dark, radio idle): the wake reading is the cell's own unless a charger is
+  // on it. Before 2026-12-06 a sleep over 10 min started the Gauge over and took the wake reading as the charge, so a
+  // board plugged in while asleep woke at 9 % and showed 33 % at once, and one charged overnight woke at 93 % of the
+  // default full and never read more. Now the percent goes on from where it was: up only by what a charge could add,
+  // down only to what the resting cell says.
+  static constexpr int PLUG_MV = 30, UNPLUG_MV = 40;   // the wake over or under the sleep reading
+  static constexpr uint32_t QUIET_S = 120;   // lighting up and the radio rejoining: no jumps, no points
+  void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
+    const int dv = (int)mv - (int)last_;
+    restart(utc);
+    settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
+    if (!charging_ && dv >= PLUG_MV) {   // a short sleep measures the lift; after a long one the cable may be out again
+      const bool measured = gap && gap < 2 * GAP_S;
+      plug(utc, measured ? dv : LIFT_MV);
+      unsure_ = !measured;
+    }
+    const uint8_t gain = lower(100, gap / FILL_S_PER_PCT);   // the most a charge could have added
+    if (charging_ && dv <= -UNPLUG_MV) {   // unplugged meanwhile: the cell's own now, though no more than it could gain
+      setCharging(false, utc);
+      shown_ = lower(pct(mv), (uint32_t)shown_ + gain);
+    } else if (charging_ && filled(gap, mv)) {
+      finished(utc, mv);
+    } else if (charging_) {
+      shown_ = higher(shown_, lower(target(mv), (uint32_t)shown_ + gain));
+    } else {   // the resting reading starts the points, so a game's sag after the wake counts only past REST_MIN
+      shown_ = lower(shown_, pct(mv)); decided_ = true; point(utc, mv);
+    }
+  }
+  // Long enough on the charger to have finished, and resting near the full: the ETA6098's 1 A fills the 2000 mAh cell
+  // at ~1 % in 72 s, then its taper.
+  static constexpr uint32_t FILL_S_PER_PCT = 72, TAPER_S = 1800;
+  static constexpr int NEAR_MV = 60;
+  bool filled(uint32_t gap, uint16_t mv) const {
+    return gap >= (100u - shown_) * FILL_S_PER_PCT + TAPER_S && mv + NEAR_MV >= base_;
+  }
+  // The charge done in a sleep: 100 %, like a phone that charged overnight. A board charged asleep never sees the
+  // charger's stop step, and a full cell left on the charger with the board asleep sags tens of mV before the wake
+  // (4047 mV on 2026-12-01 after 10 h, against a resting full of ~4100 seen at a stop): so this reading is the full
+  // until the next charge starts, and is kept (NVS) only when it is over the one learned before, never lower. Still over
+  // the full: the charger holds it.
+  void finished(uint32_t utc, uint16_t mv) {
+    if (mv >= base_ + ABOVE_MV) { shown_ = higher(shown_, 99); return; }
+    setCharging(false, utc); shown_ = 100;
+    if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
+    else if (mv < base_) full_ = mv < FULL_MIN_MV ? FULL_MIN_MV : mv;
+  }
+  void plug(uint32_t utc, int lift) {
+    setCharging(true, utc); full_ = base_;
+    lift_ = (uint16_t)(lift < LIFT_MIN_MV ? LIFT_MIN_MV : lift > LIFT_MAX_MV ? LIFT_MAX_MV : lift);
+  }
+  // Charging from a long sleep's rise but not since seen rising: the cable came out before the wake. Once TREND_MIN
+  // of points are in (a charging cell gains tens of mV in them), the bolt goes and the percent follows the voltage.
+  void unplugged(uint32_t utc, int rise, bool above) {
+    unsure_ = false;
+    if (rise < RISE_MV / 2 && !above) { setCharging(false, utc); decided_ = false; }
+  }
+  static uint8_t lower(uint32_t a, uint32_t b) { return (uint8_t)(a < b ? a : b); }
+  static uint8_t higher(uint8_t a, uint8_t b) { return a > b ? a : b; }
+  // The percent shown moves toward the target one step a minute, and only the way the charge can go: up while
+  // charging, down otherwise. Charging, the target is the voltage less the charger's lift. Discharging, it is the highest
+  // point of the last REST_MIN since the charge ended: a load sag (a game, the radio) pulls the voltage down for a while
+  // and lets go, so only a fall that outlasts it counts. Until a jump, a trend or a wake has said which way the charge
+  // goes (after a boot), it moves both ways, so a reading taken during the settle does not stick.
   static constexpr uint32_t STEP_S = 60;
   static constexpr int REST_MIN = 20;
+  uint8_t target(uint16_t mv) const { return pct(mv > lift_ ? (uint16_t)(mv - lift_) : 0); }
   void show(uint32_t utc) {
     if (utc - shownAt_ < STEP_S) return;
     shownAt_ = utc;
     uint16_t top = last_;
     for (int k = 0; k < n_; k++) {
       const int i = (head_ + k) % POINTS;
-      if (utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
+      if (at_[i] >= since_ && utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
     }
-    const uint8_t target = pct(charge() ? last_ : top);
-    if (target > shown_ && (charge() || !decided_)) shown_++;
-    else if (target < shown_ && !charge()) shown_--;
+    const uint8_t want = charging_ ? target(last_) : pct(charge() ? last_ : top);   // a computer's USB: no lift
+    if (want > shown_ && (charge() || !decided_)) shown_++;
+    else if (want < shown_ && !charge()) shown_--;
   }
-  void setCharging(bool on, uint32_t utc) { if (on != charging_) { charging_ = on; since_ = utc; } decided_ = true; }
+  void setCharging(bool on, uint32_t utc) {
+    if (on != charging_) { charging_ = on; since_ = utc; if (on) lift_ = LIFT_MV; }
+    decided_ = true; unsure_ = unsure_ && on;
+  }
   // The newest point at least `mins` old, or -1.
   int pointAgo(uint32_t utc, int mins) const {
     int then = -1;
@@ -134,17 +212,21 @@ class Gauge {
   // ends the charge (a brightness step while charging may too; the next rise brings the bolt back).
   static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
-    const bool above = last_ >= full_ + ABOVE_MV;   // the charger's: no slow fall ends it, only its stop step
+    const bool above = last_ >= base_ + ABOVE_MV;   // the charger's: no slow fall ends it, only its stop step
     const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     const bool was = charging_;
+    if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
+    else decide(utc, d1, d2, above);
+    if (was && !charging_) stopped(utc, then);
+  }
+  void decide(uint32_t utc, int d1, int d2, bool above) {
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
     else if ((!above && d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
     else if (above && (!decided_ || charging_)) setCharging(true, utc);
-    if (was && !charging_) stopped(utc, then);
   }
   // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
-  // unplug mid-charge, and a resting cell then is not full.
+  // unplug mid-charge, and a resting cell then is not full. A load step can stop a charge too, so 100 % waits for rest().
   void stopped(uint32_t utc, int then) {
     const int before = pointAgo(utc, 2 * TREND_MIN);
     if (before >= 0 && (int)mv_[then] - (int)mv_[before] <= RISE_MV / 4) restFrom_ = utc;
@@ -162,7 +244,7 @@ class Gauge {
     }
     restFrom_ = 0;
     const uint16_t mean = m ? (uint16_t)(sum / m) : 0;
-    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) full_ = learned_ = mean;
+    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) { base_ = full_ = learned_ = mean; shown_ = 100; }
   }
   uint8_t pct(uint16_t mv) const { return percent(mv, full_); }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.
@@ -188,9 +270,10 @@ class Gauge {
   uint16_t last_ = 0;
   uint8_t shown_ = 0;
   uint32_t shownAt_ = 0;
-  uint32_t lastUtc_ = 0, since_ = 0, start_ = 0, restFrom_ = 0;
-  uint16_t full_ = FULL_DEFAULT_MV, learned_ = 0;
-  bool charging_ = false, decided_ = false, powered_ = false;
+  uint32_t lastUtc_ = 0, since_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
+  uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
+  uint16_t learned_ = 0, wakeMv_ = 0, lift_ = LIFT_MV;
+  bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false;
 };
 
 // The board's own scale for the voltage, and its resting full. The divider's resistors are +-1% (up to 2% on the ratio,
