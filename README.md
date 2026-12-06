@@ -55,8 +55,6 @@ model; the other sizes and the curved 2.1B are not supported. Specs and pins: [d
 
 [Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/P026-P025-P024-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/) · [Individual print files](hardware/puck/source/)
 
-<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
-
 ## Accessories
 
 ### Steering wheels for Rally
@@ -73,3 +71,5 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 ## Contributing
 
 Fixes, new stories and new games are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow.
+
+<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>

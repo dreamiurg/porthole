@@ -26,8 +26,6 @@ Buy the flat version, `ESP32-S3-Touch-LCD-2.1`
 `ESP32-S3-Touch-LCD-2.1B` has curved 2.5D glass over the same size screen; no
 app here has been tested on it. Round boards in other sizes won't run these apps.
 
-<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
-
 Why this board works well for toys: the round screen feels like a toy, not a small phone; touch is the only
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
 clock keeps time while it is off; and one USB-C cable gives power, flashing and the serial console.
@@ -91,3 +89,5 @@ to pick one.
   and button against the circle.
 - There are no physical buttons. Every screen needs a visible way back.
 - Fingers are big: aim for touch targets of at least 8 mm (72 physical px).
+
+<sub>As an Amazon Associate I earn from qualifying purchases: same price for you, a little filament and coffee money for me.</sub>
