@@ -1,0 +1,90 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+snap rd_01
+tap 81 66
+wait 800
+snap rd_02
+tilt -342 940 0
+wait 1000
+snap rd_03
+wait 1500
+snap rd_04
+wait 1500
+snap rd_05
+tilt 0 1000 0
+wait 1500
+snap rd_06
+tap 124 120
+wait 2200
+snap rd_07
+down 80 50
+wait 100
+move 80 80
+wait 100
+move 81 112
+wait 100
+up
+wait 2200
+snap rd_08
+tap 81 120
+wait 500
+snap rd_09
+wait 1700
+snap rd_10
+tap 124 118
+wait 2200
+snap rd_11
+tilt 122 993 0
+wait 800
+tilt 0 1000 0
+wait 2000
+snap rd_12
+tilt -259 966 0
+wait 3500
+snap rd_13
+tilt 0 1000 0
+wait 1500
+snap rd_14
+tap 95 135
+wait 2200
+snap rd_15
+tilt 0 940 342
+wait 3000
+snap rd_16
+tilt 0 1000 0
+wait 500
+down 80 60
+move 80 90
+wait 100
+move 80 118
+wait 100
+up
+wait 2200
+snap rd_17
+tilt 342 940 0
+wait 3000
+snap rd_18
+tilt 0 1000 0
+wait 1500
+snap rd_19
+tap 81 108
+wait 2200
+snap rd_20
+tap 83 122
+wait 600
+snap rd_21
+wait 1800
+snap rd_22
+wait 2000
+snap rd_23
+wait 3000
+snap rd_24

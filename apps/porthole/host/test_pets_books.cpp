@@ -169,7 +169,39 @@ static void answers() {
   CHECK(target(kb, s, UK) == 1 && skills::calibrating(kb, skills::READ_UK) && target(kb, s, EN) >= 3);
 }
 
+// Every book has a generated cover (tools/covers.py), and the close-up shelf under it holds the chosen book, stays on
+// the plank, finds each spine under a finger and gives no two neighbours one color when the covers allow another.
+static void shelfAt(Lang l, const uint8_t* sh, int n, int sel) {
+  const shelfview::Window w = shelfview::window(l, sh, n, sel);
+  CHECK(w.lo <= sel && sel <= w.hi && w.hi - w.lo >= 6 && w.x >= shelfview::X0);
+  int x = w.x; uint8_t prev = 255;
+  for (int i = w.lo; i <= w.hi; i++) {
+    const int sw = shelfview::width(at(l, sh[i])) + (i == sel ? 2 : 0);
+    CHECK(shelfview::spineAt(l, sh, n, sel, x + sw / 2) == i);
+    const uint8_t c = shelfview::color(l, sh, w.lo, i);
+    const covers::Cover* cv = coverOf(l, at(l, sh[i]));
+    const bool sameBook = i > w.lo && !strcmp(at(l, sh[i]).title, at(l, sh[i - 1]).title);
+    if (i > w.lo && !sameBook && (cv->spine[1] != prev || cv->spine[2] != prev)) CHECK(c != prev);
+    prev = c; x += sw + 1;
+  }
+  CHECK(x - 1 <= shelfview::X0 + shelfview::W);
+  CHECK(shelfview::spineAt(l, sh, n, sel, 2) == -1);
+}
+static void coversAndShelf() {
+  for (int l = 0; l < 2; l++) for (int i = 0; i < count((Lang)l); i++) {
+    const Book& b = at((Lang)l, i);
+    if (!coverOf((Lang)l, b)) printf("no cover: %s %s (generate one, games/pets-club/tools/covers.py)\n", l ? "uk" : "en", b.title);
+    CHECK(coverOf((Lang)l, b));
+  }
+  for (int l = 0; l < 2; l++) {
+    Save s{}; uint8_t sh[SHELF_MAX]; const int n = shelf(s, (Lang)l, 3, sh);
+    CHECK(n >= 20);
+    for (int sel = 0; sel < n; sel++) shelfAt((Lang)l, sh, n, sel);
+  }
+}
+
 int main() {
+  coversAndShelf();
   ukrainianFits();
   shelves();
   marksPastSixtyFour();

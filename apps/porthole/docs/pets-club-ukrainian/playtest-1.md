@@ -190,7 +190,7 @@ Judgment: no Major remains from this report. The heart fix lets this child finis
 
 - **M1, the blank round end:** fixed in 25ae40e, so a round with no stars now ends on the pup's heart. The retest marks it Minor: it no longer reads as "nothing", but the heart doesn't clearly mean "the pup is happy". Deferred: showing the pup itself on the end screen is a bigger art change for a follow-up.
 - **The tap swallowed after a miss** (found in code review, 38779aa): fixed. The retest saw a second try 120 ms after a miss count.
-- **Guessing costs nothing visible (m1):** kept as is. Дмитро asked that a kid keeps trying until the answer is right and that the answer is never given away (2026-11-22). Only the first answer rates the word and pays the stars.
+- **Guessing costs nothing visible (m1):** kept as is. By design, a kid keeps trying until the answer is right, and the answer is never given away. Only the first answer rates the word and pays the stars.
 - **Instructions shown only the first time (m2):** kept as is. The redesign exists to cut text, and the big word and the choices carry the question. Revisit if the board shows kids stuck on the second round.
 - **Puzzles hidden in the play menu (m3), the word "your" (m4), and leaving mid-round dropping the round (m6):** these predate this change and are left for their own tasks.
 - **Back after the last answer skips the star screen (m5):** the stars are paid (fixed in 38779aa). Skipping the screen is what Back asks for.

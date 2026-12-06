@@ -7,8 +7,10 @@
 #pragma once
 #include <initializer_list>
 #include <stdint.h>
+#include <string.h>
 #include "content.h"
 #include "content_books_uk.h"
+#include "covers.h"
 #include "font.h"
 #include "pet.h"
 #include "skills.h"
@@ -119,7 +121,7 @@ inline int nextChapter(const Save& s, Lang l) {
 
 // The shelf for level t: the next unread book just right (or the nearest unread level, above first), one unread a
 // stretch above it and one unread easier, then books already read from two below to one above, to read again, then
-// every other book, so no book ever leaves the shelf (Дмитро, 2026-11-24: a kid's old favorites must stay): the rest
+// every other book, so no book ever leaves the shelf (a kid's old favorites must stay): the rest
 // already read, newest first, then the rest unread, nearest the level first. Returns how many indices went into out,
 // the new ones first: every book of the language but the chapters still waiting for the one before (waiting).
 inline int shelf(const Save& s, Lang l, int t, uint8_t* out) {
@@ -149,6 +151,51 @@ inline skills::Item item(Lang l, int i) {
   int w = words(b) / WORDS_PER_ITEM; w = w < 1 ? 1 : w > MAX_WEIGHT ? MAX_WEIGHT : w;
   return {skill(l), (b.level - 1) * skills::LEVEL, answers(b), 0, (uint16_t)(l << 8 | i), skills::QUICK, (uint8_t)w};
 }
+
+// A book's cover picture (covers.h, made by tools/covers.py from a generated image); chapters share their title's.
+inline const covers::Cover* coverOf(Lang l, const Book& b) {
+  for (const covers::Cover& c : covers::ALL) if (c.lang == l && !strcmp(c.title, b.title)) return &c;
+  return nullptr;
+}
+
+// The close-up shelf under the cover (design page "Bookshelf navigation", variant D, approved 2026-11-30): about a
+// dozen spines around the chosen book, each its own height (from its title) and width (from its pages), its color
+// from its cover; the plank under them lights the stretch shown, as a map of the whole shelf.
+namespace shelfview {
+constexpr int X0 = 15, W = 130, BASE = 117, TOP = 100, SEL_GROW = 2;
+inline int height(const Book& b) { uint32_t h = 5381; for (const char* q = b.title; *q; q++) h = h * 33 + (uint8_t)*q; return 8 + (int)(h % 6); }
+inline int width(const Book& b) { return 5 + pages(b) * 2 / 3; }
+struct Window { int lo, hi, x; };   // spines lo..hi of the shelf are drawn, the first at x
+inline int spineW(Lang l, const uint8_t* sh, int sel, int i) { return width(at(l, sh[i])) + (i == sel ? SEL_GROW : 0); }
+// Grows one book at a time on each side of sel while the spines (and a pixel between each two) fit in W, centred.
+inline Window window(Lang l, const uint8_t* sh, int n, int sel) {
+  int lo = sel, hi = sel, used = spineW(l, sh, sel, sel);
+  for (bool grew = true; grew;) {
+    grew = false;
+    if (lo > 0 && used + spineW(l, sh, sel, lo - 1) + 1 <= W) { used += spineW(l, sh, sel, --lo) + 1; grew = true; }
+    if (hi < n - 1 && used + spineW(l, sh, sel, hi + 1) + 1 <= W) { used += spineW(l, sh, sel, ++hi) + 1; grew = true; }
+  }
+  return {lo, hi, X0 + (W - used) / 2};
+}
+// The shelf index of the spine under x, or -1.
+inline int spineAt(Lang l, const uint8_t* sh, int n, int sel, int x) {
+  const Window w = window(l, sh, n, sel);
+  for (int i = w.lo, xa = w.x; i <= w.hi; xa += spineW(l, sh, sel, i++) + 1) if (x >= xa && x <= xa + spineW(l, sh, sel, i)) return i;
+  return -1;
+}
+// Spine i's color: its cover's first spine color, or the next one when the book on its left (drawn from lo) has it;
+// a chapter book's chapters keep one color.
+inline uint8_t color(Lang l, const uint8_t* sh, int lo, int i) {
+  uint8_t prev = 255;
+  for (int k = lo; k <= i; k++) {
+    const covers::Cover* c = coverOf(l, at(l, sh[k]));
+    const bool sameBook = k > lo && !strcmp(at(l, sh[k]).title, at(l, sh[k - 1]).title);
+    if (!c) prev = at(l, sh[k]).cover;
+    else if (!sameBook) prev = c->spine[0] != prev ? c->spine[0] : c->spine[1] != prev ? c->spine[1] : c->spine[2];
+  }
+  return prev;
+}
+}  // namespace shelfview
 
 // A Ukrainian book is drawn in Andika (os/uk_fonts.h) at native size: its boxes, in physical px. The reader
 // (game.cpp, ukrainian.cpp) lays out by these, tools/check_books_uk.py holds the stories to them and

@@ -237,8 +237,8 @@ static void dimWhenIdle(uint8_t want, bool progress) {
 // while awake and one each side of a light sleep, at the same load (dark, radio idle): docs/telemetry-events.md.
 static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
 // The board's scale and resting full (battery::Calibration, NVS "sys"/"batcal"): the scale from a meter over serial
-// (B<mV>), the full learned from the charger finishing (Gauge::learned). Readings are scaled before the gauge sees them;
-// raw ones still reach PostHog.
+// (B<mV>), the full learned from the charger finishing or a charge done asleep (Gauge::learned). Readings are scaled
+// before the gauge sees them; PostHog gets the scale, so the raw reading is mv * 10000 / scale.
 static uint16_t g_batRaw = 0;
 // The percent shown, kept for the next boot (g_batPct, Gauge::seed): the power switch gives no warning, so it is written
 // as it moves, only when the picker's figure (rounded to 5) changes: a few writes a day.
@@ -252,8 +252,9 @@ static void learnFull() {
   const uint16_t mv = g_battery.learned();
   if (!mv || abs((int)mv - (int)g_batCal.fullMv()) <= 5) return;   // not worth a flash write
   g_batCal.full = (uint8_t)(mv - 4000); saveBatCal();
-  Serial.printf("[battery] learned full=%u mV from the charger finishing\n", mv);
+  Serial.printf("[battery] learned full=%u mV\n", mv);
 }
+static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1);
 // One `battery_charge` per charge, sent when it ends (the charger's stop or an unplug): the fleet's capacity over the
 // months is the minutes a percent takes, at the charger's fixed current. From the last reading before the charge to the
 // last one in it, so neither the plug-in lift nor the stop step is in it. A charge already running at boot is not sent.
@@ -282,15 +283,20 @@ static battery::Reading readBattery() {
   g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
   learnFull();
   const battery::Reading r = g_battery.now();
+  static int8_t was = -1;   // the bolt coming or going, at the moment the gauge decides (not at boot)
+  if (r.present() && was >= 0 && r.charging != (bool)was) tellBattery(r, r.charging ? "charge_on" : "charge_off");
+  if (r.present()) was = r.charging;
   g_sys.batteryNow = r;
   keepPct(r);
   trackCharge(r, utc);
   return r;
 }
-static void tellBattery(const battery::Reading& r, const char* at, long sleptS = -1) {   // slept_s only on a wake
+static void tellBattery(const battery::Reading& r, const char* at, long sleptS) {   // slept_s only on a wake
   using telemetry::P;
-  const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("charging", r.charging ? 1 : 0), P("backlight", g_backlight),
-                               P("raw", g_batRaw), P("scale", g_batCal.scale), P("full", g_battery.full()), P("usb", board::usbHost() ? 1 : 0), P("at", at),
+  // raw left out for vpct (telemetry::MAX_PROPS): it is mv * 10000 / scale.
+  const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("vpct", battery::percent(r.mv, g_battery.full())),
+                               P("charging", r.charging ? 1 : 0), P("backlight", g_backlight), P("scale", g_batCal.scale),
+                               P("full", g_battery.full()), P("usb", board::usbHost() ? 1 : 0), P("at", at),
                                P("slept_s", sleptS)};
   if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sizeof p / sizeof p[0] - (sleptS < 0));   // slept_s last
 }

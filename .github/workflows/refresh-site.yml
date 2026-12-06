@@ -19,7 +19,7 @@ jobs:
           DEPLOY_HOOK: ${{ secrets.PORTHOLE_SITE_DEPLOY_HOOK }}
         run: |
           if [[ -z "$DEPLOY_HOOK" ]]; then
-            echo "No product site hook configured."
-            exit 0
+            echo "::error::PORTHOLE_SITE_DEPLOY_HOOK is not set, so porthole.games was not rebuilt for this release."
+            exit 1
           fi
           curl --fail --silent --show-error --max-time 30 --request POST --output /dev/null "$DEPLOY_HOOK"

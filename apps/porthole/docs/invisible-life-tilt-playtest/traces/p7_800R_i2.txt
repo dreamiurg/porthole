@@ -1,0 +1,46 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+tap 37 120
+wait 2200
+tilt 122 993 0
+wait 800
+tilt 0 1000 0
+wait 1000
+snap p7_800R_i2_1000
+wait 1000
+snap p7_800R_i2_2000
+wait 1000
+snap p7_800R_i2_3000
+wait 1000
+snap p7_800R_i2_4000
+wait 1000
+snap p7_800R_i2_5000
+wait 1000
+snap p7_800R_i2_6000
+wait 1000
+snap p7_800R_i2_7000
+wait 1000
+snap p7_800R_i2_8000
+wait 1000
+snap p7_800R_i2_9000
+wait 1000
+snap p7_800R_i2_10000
+wait 1000
+snap p7_800R_i2_11000
+wait 1000
+snap p7_800R_i2_12000
+wait 1000
+snap p7_800R_i2_13000
+wait 1000
+snap p7_800R_i2_14000
+wait 1000
+snap p7_800R_i2_15000

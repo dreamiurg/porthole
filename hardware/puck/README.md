@@ -25,11 +25,11 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 
 | Qty | Part | Where it goes |
 | --- | --- | --- |
-| 1 | Waveshare ESP32-S3-Touch-LCD-2.1, flat 2.1-inch version | Screen and controller |
-| 1 | Protected single-cell 3.7 V LiPo pouch, two-pin 1.25 mm connector | The pocket is 36.2 × 57.0 × 10.6 mm. The model uses the EEMB LP103454 pouch, about 34.5 × 55–56 × 10.3 mm. Check the wrapped pack, lead exit and connector polarity against your board. |
+| 1 | Waveshare ESP32-S3-Touch-LCD-2.1, flat 2.1-inch version | Screen and controller. [Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20) |
+| 1 | Protected single-cell 3.7 V LiPo pouch, two-pin 1.25 mm connector | The pocket is 36.2 × 57.0 × 10.6 mm. The model uses the EEMB LP103454 pouch, about 34.5 × 55–56 × 10.3 mm. Check the wrapped pack, lead exit and connector polarity against your board. [Amazon](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20) |
 | 4 | M2 × 4 mm countersunk machine screws | Through the middle plate into the board’s metal standoffs |
-| 3 | M2 × 6 mm self-tapping screws for plastic, flat underside, about Ø3.5 × 1.8 mm socket-cap head | Through the bezel side into the middle plate’s Ø1.8 mm pilots |
-| 3 | M3 brass heat-set inserts, 3 mm long, Ø4.50 mm over the knurl and Ø3.90 mm at the pilot | In the ends of the three P025 posts facing the lid |
+| 3 | M2 × 6 mm self-tapping screws for plastic, flat underside, about Ø3.5 × 1.8 mm socket-cap head | Through the bezel side into the middle plate’s Ø1.8 mm pilots. [Screw kit on Amazon](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20) |
+| 3 | M3 brass heat-set inserts, 3 mm long, Ø4.50 mm over the knurl and Ø3.90 mm at the pilot | In the ends of the three P025 posts facing the lid. [Amazon](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20) |
 | 3 | M3 × 8 mm, 90° countersunk machine screws, length including head | Through the lower lid into the inserts. The seats accommodate Ø6.0–6.7 mm heads. |
 
 ## Assembly
@@ -44,3 +44,5 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 ## Model sources
 
 From the repository root, run `cad run hardware/puck/source/puck_plate_p025.py` for the middle plate and `cad run hardware/puck/source/puck_twist_p024.py` for the lid. Regenerate the P026 bezel with `blender -b --python hardware/puck/source/marked_bezel_blender.py`. In the CAD Python environment, run `python hardware/puck/source/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and three rendered views. [Open the assembled model](source/P026-assembled.glb).
+
+<sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>

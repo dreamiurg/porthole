@@ -144,7 +144,7 @@ Two kids race the same race on two Portholes on the same home wifi (the multipla
 user decisions of 2026-11-15: profile
 names are the player names, the name and avatar go over the home network only, no sound).
 
-- Like a second player at an arcade (Dmytro, 2026-11-15: "easy, fun, in and out"): Rally joins the saved wifi on entry
+- Like a second player at an arcade ("easy, fun, in and out"): Rally joins the saved wifi on entry
   (only on a build with a radio, `lan::radio()`), and while its track cards are open it says the kid is there. When
   another Porthole's cards are open too, the title gives way to that kid's face and name with "Race!" (green). A tap
   says this kid is in ("Waiting", gold; another tap takes it back); the other device's Race! flashes. Once both are

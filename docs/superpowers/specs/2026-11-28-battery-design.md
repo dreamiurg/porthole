@@ -84,9 +84,35 @@ Non-goals:
 - **Steady percent.** The percent shown moves toward the voltage's one step a minute, and only the way the charge can
   go: up while charging, down otherwise. Plugging in lifts the voltage ~70 mV at once (75 % to 91 % on the board with
   the cell near 80 %), and load steps move it tens of mV; no real charge does either. Discharging, it aims at the
-  highest point of the last 20 minutes, so a load sag (a game, the radio) is not locked in. The first 3 minutes after
-  a boot or a wake follow the voltage freely, and until a jump or a trend says which way the charge goes it moves both
-  ways. Admin's volts stay the live reading; its time left is from the percent shown.
+  highest point of the last 20 minutes since the charge ended, so a load sag (a game, the radio) is not locked in and
+  the charger's lifted readings do not hold it up after an unplug. The first 3 minutes after a boot follow the voltage
+  freely, and until a jump or a trend says which way the charge goes it moves both ways. Admin's volts stay the live
+  reading; its time left is from the percent shown.
+- **The charger's lift** *(user: "it tends to stay at 10%… I plug it into a charger, and immediately it jumps from 10%
+  to 35%, and when I charge it, it never goes above 90%", 2026-12-06; the method is Claude's call)*. Charging, the
+  percent aims at the voltage less the charger's lift: measured at each plug-in seen as a jump (107 mV on 2026-12-05 at
+  ~10 %, ~70 mV on 2026-11-28 near 80 %), 100 mV when only a trend or a sleep saw it, kept within 40-200 mV. A
+  computer's USB with no charge seen takes no lift off. The charger's stop after a taper reads 100 % once the cell has
+  rested flat 15 minutes (a load step can stop a charge too).
+- **Sleeps keep the percent** (2026-12-06). Until then a sleep over 10 minutes started the gauge over and took the
+  wake reading as the charge, which made the three things the user saw: a board plugged in while asleep woke at 9 % and
+  read 33 % at once (and 30 % again on the unplug, minutes later); one charged overnight woke at 4047 mV, 93 % of the
+  default full, and the full never moved, because a board charged asleep never sees the charger's stop step; and every
+  wake took the rested reading again, so a low battery climbed back after each game. Now a wake compares its reading
+  with the sleep's, both dark with the radio idle (no wake without a charger ever read more than 3 mV over its sleep in
+  the boards' events, 2026-11-28 to 12-05):
+  - 30 mV or more over it, not charging: plugged in meanwhile, the lift measured if the sleep was under 2 minutes.
+    After a longer sleep the cable may be out again: if the first 10 minutes awake show no 10 mV rise, the bolt goes.
+  - Charging and 40 mV or more under it: unplugged meanwhile; the cell's own percent, no more than it could have gained.
+  - Charging (before the sleep, or just found), long enough to have filled (72 s a percent at the ETA6098's 1 A on
+    2000 mAh, plus 30 minutes of taper) and within 60 mV of the learned full: 100 %, as a phone reads after a night on
+    the charger. A full cell left asleep on it sags tens of mV before the wake (4047 mV after 10 h on 2026-12-01), so
+    this reading is the full until the next charge starts; it is learned for good (NVS) only when over the learned one,
+    never lower (4030 to 4200 mV; 4050 before). Over the full by 25 mV or more, the charger still holds it: 99 %.
+  - Charging otherwise: up toward the voltage less the lift, no faster than the charger could fill it.
+  - Not charging: the lower of the percent before and the resting reading's; the resting reading starts the 20 minutes.
+  - For 2 minutes the screen lights up and the radio rejoins: no jumps and no points. A reading 30 mV over the wake's
+    at the end is a plug-in in those 2 minutes.
 - **A computer's USB is known power** (2026-11-28): the user plugged the board into the computer and saw no bolt, the
   cell flat at 4.09 V. `board::usbHost()` (the chip's own USB port answering a host) is certain, so it shows the bolt
   and counts as charging for the percent; a wall adapter still has only the voltage's guess. The `battery` event
@@ -195,7 +221,8 @@ One event, `battery` {mv, pct, charging, backlight, at, slept_s}:
   - the percent curve's ends and monotonicity;
   - plug in, unplug and slow-charge detection;
   - no flip on backlight-size steps or across a sleep gap;
-  - time left appearing only after 20 minutes of fall.
+  - time left appearing only after 20 minutes of fall;
+  - the sleeps of 2026-12-05 and 2026-12-01 (plugged in asleep, unplugged, charged overnight) and games between sleeps.
 
 ## Left to verify on the board
 

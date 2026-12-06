@@ -115,3 +115,21 @@ game = "times-cards"
 size = "big"
 spot = "fast"
 text = "Fast rounds!"
+
+[[news]]
+date = "2026-11-30"
+game = "pets-club"
+size = "game"
+text = "Slide the book shelf!"
+
+[[news]]
+date = "2026-12-05"
+game = "invisible-life"
+size = "game"
+text = "Sort the trash!"
+
+[[news]]
+date = "2026-12-06"
+game = "invisible-life"
+size = "big"
+text = "Tilt to sort trash!"

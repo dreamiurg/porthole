@@ -1,0 +1,41 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+tilt 122 993 0
+wait 500
+snap rc1_3000_500
+wait 500
+snap rc1_3000_1000
+wait 500
+snap rc1_3000_1500
+wait 500
+snap rc1_3000_2000
+wait 500
+snap rc1_3000_2500
+wait 500
+snap rc1_3000_3000
+tilt 0 1000 0
+wait 1000
+snap rc1_3000_L1000
+wait 1000
+snap rc1_3000_L2000
+wait 1000
+snap rc1_3000_L3000
+wait 1000
+snap rc1_3000_L4000
+wait 1000
+snap rc1_3000_L5000
+wait 1000
+snap rc1_3000_L6000
+wait 1000
+snap rc1_3000_L7000
+wait 1000
+snap rc1_3000_L8000

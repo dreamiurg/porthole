@@ -21,7 +21,7 @@ other hardware is welcome; see [Other boards](#other-boards) below.
 | Battery | MX1.25 header for a 3.7 V lithium cell, with a charging chip onboard |
 
 Buy the flat version, `ESP32-S3-Touch-LCD-2.1`
-([Amazon](https://www.amazon.com/dp/B0DDPQSKJD),
+([Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20),
 [Waveshare](https://www.waveshare.com/esp32-s3-touch-lcd-2.1.htm)). The
 `ESP32-S3-Touch-LCD-2.1B` has curved 2.5D glass over the same size screen; no
 app here has been tested on it. Round boards in other sizes won't run these apps.
@@ -30,7 +30,7 @@ Why this board works well for toys: the round screen feels like a toy, not a sma
 input, so it fits a case with no buttons; it has enough memory to double-buffer the full screen; a real-time
 clock keeps time while it is off; and one USB-C cable gives power, flashing and the serial console.
 
-The [hardware and assembly guide](https://porthole.games/hardware/) lists the battery and fasteners and shows how the handheld fits together. The [puck](../hardware/puck/) and [steering wheel](../hardware/steering-wheel/) folders each contain a complete Bambu Studio project. The wheel project has a separate plate for each size.
+The [hardware and assembly guide](https://porthole.games/hardware/) lists the battery and fasteners and shows how the handheld fits together. Parts on Amazon: [EEMB 103454 LiPo](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20), [M3 heat-set inserts](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20), [self-tapping screw kit](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20), [insert pliers](https://www.amazon.com/dp/B08ZCCCV8V?tag=dreamiurg-20). The [puck](../hardware/puck/) and [steering wheel](../hardware/steering-wheel/) folders each contain a complete Bambu Studio project. The wheel project has a separate plate for each size.
 
 ## Other boards
 
@@ -89,3 +89,5 @@ to pick one.
   and button against the circle.
 - There are no physical buttons. Every screen needs a visible way back.
 - Fingers are big: aim for touch targets of at least 8 mm (72 physical px).
+
+<sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>

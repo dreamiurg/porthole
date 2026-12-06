@@ -538,7 +538,7 @@ void Game::drawBookText() {
     font::textBox({&f, (int16_t)w, 0, 0, font::Align::CENTER}, s, 241 - w / 2, y, fg);   // on the screen's middle
   };
   if (screen_ == SC_BOOKS) {
-    centered(ukfont::FONT24, bx::COVER_W, 91 * 3, bk.title, pal[C_WHITE]);   // on drawBooks' plate
+    centered(ukfont::FONT24, bx::TITLE_W, 91 * 3, bk.title, pal[C_WHITE]);   // on drawBooks' one-line plate
     return;
   }
   const int npages = books::pages(bk);

@@ -1,0 +1,44 @@
+reset
+profile Kid 7
+wait 500
+tap 95 145
+wait 400
+tap 95 145
+wait 400
+tap 80 83
+wait 800
+tap 50 75
+wait 1500
+tilt -122 993 0
+wait 800
+tilt 0 1000 0
+wait 1000
+snap p7_800L_i1_1000
+wait 1000
+snap p7_800L_i1_2000
+wait 1000
+snap p7_800L_i1_3000
+wait 1000
+snap p7_800L_i1_4000
+wait 1000
+snap p7_800L_i1_5000
+wait 1000
+snap p7_800L_i1_6000
+wait 1000
+snap p7_800L_i1_7000
+wait 1000
+snap p7_800L_i1_8000
+wait 1000
+snap p7_800L_i1_9000
+wait 1000
+snap p7_800L_i1_10000
+wait 1000
+snap p7_800L_i1_11000
+wait 1000
+snap p7_800L_i1_12000
+wait 1000
+snap p7_800L_i1_13000
+wait 1000
+snap p7_800L_i1_14000
+wait 1000
+snap p7_800L_i1_15000

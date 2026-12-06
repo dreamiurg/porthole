@@ -78,6 +78,7 @@ test_racing_together_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
 test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
+test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp
 test_saves_SRC := $(SRC)
@@ -178,6 +179,7 @@ lint: snap
 	$(PY) games/pets-club/tools/check_learn.py
 	$(PY) games/pets-club/tools/uk_words.py --check
 	$(PY) games/pets-club/tools/art.py --check
+	$(PY) games/pets-club/tools/covers.py --check
 	$(PY) tools/shell_art.py --check
 	$(PY) games/biscuit/tools/check_content.py
 	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set: $(NODE_ART) --check can't run"; exit 1; }; \
