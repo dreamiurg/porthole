@@ -3,6 +3,7 @@
 // step deals, the jump, a card put back, division, the save in every version and a clock set back; then the pages
 // through the App interface, each one drawn.
 #include "host/check.h"
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include "games/times-cards/deck.h"

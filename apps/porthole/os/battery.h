@@ -61,7 +61,8 @@ class Gauge {
     if (!last_) coldStart(utc);
     else if (utc < lastUtc_) wake(utc, mv, 0);   // the clock set back (or the RTC's word after a sleep): gap unknown
     else if (utc - lastUtc_ >= GAP_S) wake(utc, mv, utc - lastUtc_);
-    if (utc < settleUntil_) { shown_ = pct(mv); shownAt_ = utc; keep(utc, mv); return; }
+    if (utc < settleUntil_) { shown_ = pct(mv) > floor_ ? pct(mv) : floor_; shownAt_ = utc; keep(utc, mv); return; }
+    floor_ = 0;
     if (quietUntil_) {
       if (utc < quietUntil_) { keep(utc, mv); return; }
       quietUntil_ = 0;
@@ -78,6 +79,12 @@ class Gauge {
     trend(utc);
     rest(utc);
   }
+
+  // The percent shown before the board went off (the firmware keeps it in NVS). The cell barely moves while off, but a
+  // boot's load sags the voltage for minutes: a board showing 85 % read 75 % right after its power switch on 2026-11-29.
+  // Until the first settle ends the shown percent is at least this; a charge while off reads higher and wins. Then the
+  // shown percent moves to the voltage's as after any settle, a step a minute.
+  void seed(uint8_t pct) { shown_ = floor_ = pct > 100 ? 100 : pct; }
 
   // The resting full, learned or the default (Calibration::full).
   void full(uint16_t mv) { base_ = full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
@@ -268,7 +275,7 @@ class Gauge {
   uint16_t mv_[POINTS] = {0};
   int head_ = 0, n_ = 0;
   uint16_t last_ = 0;
-  uint8_t shown_ = 0;
+  uint8_t shown_ = 0, floor_ = 0;
   uint32_t shownAt_ = 0;
   uint32_t lastUtc_ = 0, since_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it

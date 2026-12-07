@@ -171,6 +171,7 @@ static void markValid() {
 
 static battery::Calibration g_batCal;   // the board's battery scale and full, loaded in setup (readBattery, below)
 static battery::Gauge& g_battery = psram::make<battery::Gauge>();
+static uint8_t g_batPct = 0xFF;   // the percent last kept in NVS "sys"/"batpct" (keepPct, below)
 
 // "sys"/"ran": the release running here, as text (written on a change only). tools/safe_flash.py reads it with "tried" and
 // refuses to USB-flash a build from before it. A local build leaves it: "dev" says nothing about the saves' age.
@@ -206,6 +207,7 @@ void setup() {
     g_batCal.scale = 10000; board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal);
   }
   g_battery.full(g_batCal.fullMv());
+  if (board::loadBlob("sys", "batpct", &g_batPct, 1) == 1) g_battery.seed(g_batPct);   // the percent before the power-off
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
@@ -238,6 +240,13 @@ static const uint32_t BATTERY_MS = 10000, BATTERY_TELL_MS = 5 * 60000u;
 // (B<mV>), the full learned from the charger finishing or a charge done asleep (Gauge::learned). Readings are scaled
 // before the gauge sees them; PostHog gets the scale, so the raw reading is mv * 10000 / scale.
 static uint16_t g_batRaw = 0;
+// The percent shown, kept for the next boot (g_batPct, Gauge::seed): the power switch gives no warning, so it is written
+// as it moves, only when the picker's figure (rounded to 5) changes: a few writes a day.
+static void keepPct(const battery::Reading& r) {
+  if (!r.present() || (r.pct + 2) / 5 == (g_batPct + 2) / 5) return;
+  g_batPct = r.pct;
+  board::saveBlob("sys", "batpct", &g_batPct, 1);
+}
 static void saveBatCal() { board::saveBlob("sys", "batcal", &g_batCal, sizeof g_batCal); }
 static void learnFull() {
   const uint16_t mv = g_battery.learned();
@@ -278,6 +287,7 @@ static battery::Reading readBattery() {
   if (r.present() && was >= 0 && r.charging != (bool)was) tellBattery(r, r.charging ? "charge_on" : "charge_off");
   if (r.present()) was = r.charging;
   g_sys.batteryNow = r;
+  keepPct(r);
   trackCharge(r, utc);
   return r;
 }
