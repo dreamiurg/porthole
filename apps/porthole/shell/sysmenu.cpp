@@ -186,17 +186,20 @@ static const ui::Box ADMIN_DEMO = {30, 60, 100, 20};
 static const ui::Box ADMIN_CLOCK = {30, 60, 48, 20}, ADMIN_SOUND = {82, 60, 48, 20}, ADMIN_WARMUP = ADMIN_RESET;
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 static const char* const ADMIN_TITLES[] = {"Admin 1/3", "Admin 2/3", "Admin 3/3"};
+// Admin's page arrows, and all of page 3 (the demo switch): true when the tap was theirs.
+bool Shell::adminPaging() {
+  if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
+  if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
+  if (adminPage_ != ADMIN_DEMO_PAGE) return false;
+  if (!tapped(in_, ADMIN_DEMO)) return true;
+  const bool on = !demo_;
+  if (!saveDemo(on)) toast("Could not save");
+  else if (!on) toast("Demo mode off");
+  return true;
+}
 void Shell::updateSysAdmin() {
   if (ui::back(in_)) { go(SH_SYS_INFO); return; }
-  if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return; }
-  if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return; }
-  if (adminPage_ == ADMIN_DEMO_PAGE) {
-    if (!tapped(in_, ADMIN_DEMO)) return;
-    const bool on = !demo_;
-    if (!saveDemo(on)) toast("Could not save");
-    else if (!on) toast("Demo mode off");
-    return;
-  }
+  if (adminPaging()) return;
   if (adminPage_) {
     if (tapped(in_, ADMIN_CLOCK)) go(SH_SYS_CLOCK);
     if (tapped(in_, ADMIN_SOUND)) saveSound(!sound_);   // a failed write leaves the switch as it was

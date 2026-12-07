@@ -216,7 +216,7 @@ class Shell {
   void updateApp(); void drawApp();
   int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
   // demo.cpp
-  void enterMode(bool demo); bool saveDemo(bool on);
+  void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
   void startShow(bool attract); void updateShow(); void drawShow();
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP

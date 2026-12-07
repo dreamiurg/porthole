@@ -64,6 +64,8 @@ bool Shell::saveDemo(bool on) {
   enterMode(on);
   return true;
 }
+// The sim's `dbg demo`: Admin 3/3's switch, from anywhere but a game.
+void Shell::debugDemo(const char* cmd) { if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_); }
 bool Shell::attractDue(bool inGame) const {
   return demo_ && activity_.idleMs(ms_) >= (inGame ? ATTRACT_GAME_MS : ATTRACT_LAUNCHER_MS);
 }

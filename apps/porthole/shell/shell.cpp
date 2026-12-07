@@ -768,7 +768,7 @@ void Shell::debugHome() const {   // the launcher's page: its tiles, the first o
 }
 void Shell::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "anytime")) { window_.enabled = 0; shell::savePlayWindow(*st_, window_); }   // declared host test fixture
-  if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_);   // Admin 3/3's switch
+  debugDemo(cmd);
   if (!strcmp(cmd, "light")) setLight((shell::Light)((light_ + 1) % shell::LIGHT_COUNT));   // the sim's `b` key
   if (active_ >= 0) {
     if (!strcmp(cmd, "tired")) rec().playSec = (uint32_t)limits_.sessionMinutes * 60;
