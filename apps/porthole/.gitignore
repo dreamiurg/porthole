@@ -21,3 +21,4 @@ build/
 !docs/times-cards/*.png
 !games/invisible-life/art/items/*.png
 !docs/invisible-life/*.png
+!shell/showcase/*.png
