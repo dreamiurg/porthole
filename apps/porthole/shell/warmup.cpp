@@ -1,4 +1,4 @@
-// The warm-up: a grown-up's switch on Admin 2/2 ("Math quiz", off by default; a parent decision of 2026-11-30). While
+// The warm-up: a grown-up's switch on Admin 2/3 ("Math quiz", off by default; a parent decision of 2026-11-30). While
 // it is on, after a game's round, race, match or level ends (telemetry::roundFinished, the one hook every game
 // already calls) and the kid moves on from its result, they answer a few times-table cards from their own Times Cards deck:
 // the same cards, grading and spacing as in Times Cards (games/times-cards/deck.h), kept in the same save, so what
@@ -22,10 +22,10 @@ void Shell::noteRound(const char* before) {
   const uint32_t n = telemetry::roundsEnded();
   if (n == rounds_) return;
   rounds_ = n;
-  int on[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  int on[MAX_APPS]; const int m = games(on);
   bool shown = false;   // a grown-up's Games switch hides the quiz between rounds too
   for (int i = 0; i < m; i++) shown |= apps_[on[i]] == quiz_;
-  if (!warmupOn_ || !quiz_ || app_ == quiz_ || !shown) return;
+  if (!warmupOn_ || demo_ || !quiz_ || app_ == quiz_ || !shown) return;
   due_ = true; left_ = false; dueMs_ = ms_;
   snprintf(playScreen_, sizeof playScreen_, "%s", before);
 }

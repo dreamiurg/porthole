@@ -306,6 +306,8 @@ static void printBattery(const char* line, const battery::Reading& r) {
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
+// Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims, darkens or sleeps.
+static uint32_t lightIdleMs(uint32_t ms) { return g_shell.keepLit() ? 0 : g_activity.idleMs(ms); }
 static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
 static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
 // Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity. After a wake
@@ -313,7 +315,7 @@ static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double ta
 static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
-  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), g_activity.idleMs(ms)) || g_sys.busy()) return;
+  if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), lightIdleMs(ms)) || g_sys.busy()) return;
   if (board::usbHost() && !g_sleepAsked) return;
   if (sleepQuiet(ms)) return;
   g_sleepAsked = false;
@@ -591,7 +593,7 @@ void loop() {
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).
-  const uint8_t light = shell::backlightFor(g_shell.asleep(), g_activity.idleMs(ms), g_shell.backlight());
+  const uint8_t light = shell::backlightFor(g_shell.asleep(), lightIdleMs(ms), g_shell.backlight());
   const bool dark = !progress && g_backlight == 0 && light == 0;
   if (!progress && !dark) renderFrame();
   uint32_t t3 = micros();

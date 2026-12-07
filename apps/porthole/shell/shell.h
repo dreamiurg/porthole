@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include "app.h"
+#include "demo.h"
 #include "game_telemetry.h"
 #include "news.h"
 #include "pinlock.h"
@@ -58,6 +59,10 @@ class Shell {
   bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's battery was tapped (sleep), once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
+  // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
+  // six games, posters and "How it's made" slides when nobody plays. The screen stays lit while it is on.
+  bool demo() const { return demo_; }
+  bool keepLit() const { return demo_; }
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
   bool warming() const { return warm_; }
   // serial and sim hooks
@@ -76,9 +81,14 @@ class Shell {
                          SH_SYS_ADMIN, SH_SYS_PIN, SH_SYS_PIN_SET, SH_SYS_PIN_AGAIN, SH_SYS_RESET, SH_SYS_REMOVE,
                          SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
-                         SH_SYS_GAMES, SH_APP };   // SH_APP last: the tables in shell.cpp
+                         SH_SYS_GAMES, SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
 
-  shell::Store* st_ = nullptr;
+  shell::Store* st_ = nullptr;                     // real_, or demoStore_ while demo mode is on
+  shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
+  shell::DemoStore demoStore_;
+  bool demo_ = false;                              // "sys"/"demo" (one byte, 1 = on; missing = off)
+  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (posters and slides), or the slides asked for
+  uint8_t show_ = 0; uint32_t showMs_ = 0;         // the picture up now and when it came
   shell::System* sys_ = nullptr;
   App* const* apps_ = nullptr; int nApps_ = 0;
   uint8_t ids_[MAX_APPS] = {};                     // each game's stable id (games/apps.h)
@@ -94,6 +104,7 @@ class Shell {
   uint16_t adminPin_ = 0;                          // optional device-wide code, "sys"/"admin" (pinCode, 0 = off)
   shell::PinLocks locks_{};                        // wrong tries per code, "sys"/"pinlock" (pinlock.h)
   bool sound_ = true;                              // the buzzer, device-wide: "sys"/"sound" (one byte, 0 = off; missing = on)
+  static constexpr uint8_t ADMIN_PAGES = 3, ADMIN_DEMO_PAGE = 2;   // Admin 1/3 .. 3/3 (sysmenu.cpp)
   uint8_t adminPage_ = 0;
   Screen afterAdmin_ = SH_SYS_INFO;                // where the admin code leads
   shell::Limits limits_{};
@@ -148,12 +159,12 @@ class Shell {
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
-  bool unlimited() const { return !limitsOn_ || allowance_.active(ms_); }   // screen time off, or a grown-up's 30 minutes
+  bool unlimited() const { return demo_ || !limitsOn_ || allowance_.active(ms_); }   // demo mode, screen time off, or a grown-up's 30 minutes
   void enforceCurrentBudget();
   bool guardScreenTime();
   void go(Screen s);
   void land();   // the picker, or the first profile's name on a fresh device
-  bool adultScreen() const { return (screen_ >= SH_SYS_INFO && screen_ <= SH_SYS_FIND) || (screen_ >= SH_SYS_ADMIN && screen_ <= SH_SYS_GAMES); }
+  bool adultScreen() const { return (screen_ >= SH_SYS_INFO && screen_ <= SH_SYS_FIND) || (screen_ >= SH_SYS_ADMIN && screen_ <= SH_SHOW); }
   void toast(const char* s);
   void drawSysToast();
   void resetPin() { pinLen_ = 0; pin_[0] = 0; }
@@ -203,6 +214,11 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
+  int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
+  // demo.cpp
+  void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
+  void startShow(bool attract); void updateShow(); void drawShow();
+  bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);

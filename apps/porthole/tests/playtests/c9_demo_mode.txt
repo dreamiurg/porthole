@@ -1,0 +1,89 @@
+# Demo mode (shell/demo.cpp): Admin 3/3's switch for a meetup table. A guest in RAM plays six games with no picker,
+# codes or limits; the kids' profiles and saves are untouched and come back when it is switched off; idle shows posters.
+profile Zoe 7
+wait 450
+tap 80 12
+wait 450
+expect-screen picker
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_info
+tap 106 132
+wait 450
+expect-screen sys_admin
+tap 124 35
+wait 450
+tap 124 35
+wait 450
+ui-check sys_admin-demo-off
+snap c9_admin_demo_off
+tap 80 70
+wait 450
+expect-screen launcher
+expect demo=1
+expect profile=0/1
+expect home_tiles=6
+expect home_first=racing
+ui-check launcher-demo
+snap c9_demo_launcher
+# the guest has no back arrow and no profile to tap: the header and the top strip do nothing on a tap
+tap 80 12
+wait 450
+tap 80 40
+wait 450
+expect-screen launcher
+# How it's made: six slides, a tap each, back to the games after the last
+tap 80 136
+wait 450
+expect-screen show
+snap c9_slide_1
+tap 80 80
+wait 500
+tap 80 80
+wait 500
+tap 80 80
+wait 500
+tap 80 80
+wait 500
+tap 80 80
+wait 500
+snap c9_slide_6
+tap 80 80
+wait 500
+expect-screen launcher
+# nobody touches it: the attract loop, a game's poster first; a tap on it opens that game
+wait 41000
+expect-screen show
+snap c9_attract_poster
+tap 80 80
+wait 450
+screen
+expect-screen race_tracks
+# a game put down for 90 s goes back to the posters
+wait 91000
+expect-screen show
+# a reboot keeps the mode, with a fresh guest
+reboot
+wait 450
+expect-screen launcher
+expect demo=1
+expect profile=0/1
+# the grown-up's way out: hold the top strip, Admin opens on its demo page
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_admin
+snap c9_admin_demo_on
+tap 80 70
+wait 450
+expect-screen sys_admin
+expect demo=0
+tap 80 12
+wait 450
+tap 80 12
+wait 450
+expect-screen picker
+expect profile=-1/1
