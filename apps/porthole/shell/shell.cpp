@@ -12,7 +12,7 @@ using namespace gfx;
 using shell::Record;
 
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
-  st_ = &st; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
+  st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
   for (int k = 0; k < nApps_; k++) ids_[k] = ids ? ids[k] : (uint8_t)(k + 1);
   gamesOff_ = shell::loadGamesOff(st);
@@ -28,7 +28,8 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   if (adminPin_ > 10000) adminPin_ = 0;
   locks_ = shell::loadPinLocks(st);
   if (sys_) sys_->info(info_);
-  land();
+  uint8_t demo = 0;
+  if (st.load("sys", "demo", &demo, 1) == 1 && demo == 1) enterMode(true); else land();
   gate_.closed = false;   // boot: no finger to guard against
 }
 void Shell::land() { if (prof_.count()) go(SH_PICK); else startNew(); }   // a fresh device goes straight to making the first profile
@@ -38,6 +39,7 @@ uint32_t Shell::lastSeen() const {
   return t;
 }
 void Shell::go(Screen s) {
+  if (demo_ && s == SH_PICK) s = SH_LAUNCHER;   // demo mode has one guest and no picker: "back" is the games
   screen_ = s; screenMs_ = ms_; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
   if (pad) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);   // a keypad takes a quick first key (os/ui.h)
@@ -54,7 +56,7 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSysJoin, &Shell::updateSysHome, &Shell::updateSysAddr, &Shell::updateSysFind, &Shell::updateLight, &Shell::updateSysAdmin, &Shell::updateSysPin, &Shell::updateSysPin,
     &Shell::updateSysPin, &Shell::updateSysConfirm, &Shell::updateSysConfirm, &Shell::updateSysPlayers, &Shell::updateSysPlayerPin,
     &Shell::updateSysClock, &Shell::updateSysTime, &Shell::updateSysWindow, &Shell::updateSysAllowance,
-    &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateApp};
+    &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
   // None is ever set more than 2 s ahead. Without this a screen left alone for 24.8 days shows its old ones again.
@@ -73,7 +75,7 @@ void Shell::render() {
     &Shell::drawSysJoin, &Shell::drawSysHome, &Shell::drawSysAddr, &Shell::drawSysFind, &Shell::drawLight, &Shell::drawSysAdmin, &Shell::drawSysPin, &Shell::drawSysPin,
     &Shell::drawSysPin, &Shell::drawSysConfirm, &Shell::drawSysConfirm, &Shell::drawSysPlayers, &Shell::drawSysPlayerPin,
     &Shell::drawSysClock, &Shell::drawSysTime, &Shell::drawSysWindow, &Shell::drawSysAllowance,
-    &Shell::drawSysZone, &Shell::drawSysZoneSearch, &Shell::drawSysGames, &Shell::drawApp};
+    &Shell::drawSysZone, &Shell::drawSysZoneSearch, &Shell::drawSysGames, &Shell::drawShow, &Shell::drawApp};
   static_assert(sizeof DRAW / sizeof DRAW[0] == SH_APP + 1, "one draw per screen, in Screen order");
   const ScreenFn fn = DRAW[screen_];     // see update()
   (this->*fn)();
@@ -132,14 +134,15 @@ void Shell::select(int id) {
   shell::recharge(rec(), now_); enforceCurrentBudget();
   if (!rec().age) { creating_ = false; go(SH_AGE); return; }   // migrated from a v1 Pets Club save: ask once
   news_.load(*st_, prof_, id);
-  go(restingNow() ? SH_REST : newsDue() ? SH_NEWS : SH_LAUNCHER);   // news waits out a rest: the kid sees it on the way in
+  go(restingNow() ? SH_REST : !demo_ && newsDue() ? SH_NEWS : SH_LAUNCHER);   // news waits out a rest; a demo guest has none
 }
 // The kid's player id (os/telemetry.h): from the profile and the device's secret, never stored and never the name; the
 // owner labels the ids in their own dashboard.
 void Shell::tellPlayer() {
   if (!telemetry::active()) return;
   char id[telemetry::ID];
-  telemetry::slot()->playerId(active_, rec().name, id);
+  if (demo_) snprintf(id, sizeof id, "demo");   // strangers at a demo table: one player, never mixed in with the kids
+  else telemetry::slot()->playerId(active_, rec().name, id);
   telemetry::player(id);
   telemetry::emit("player_selected", {telemetry::P("avatar", (long)rec().avatar), telemetry::P("age", (long)rec().age)});
 }
@@ -176,7 +179,7 @@ static bool sameName(const char* a, const char* b) {   // "pets-club" matches "P
 }
 bool Shell::openApp(const char* name) {
   if (active_ < 0 || screen_ == SH_APP) return false;
-  int on[MAX_APPS]; const int n = shell::enabledGames(ids_, nApps_, gamesOff_, on);   // a game switched off is not there
+  int on[MAX_APPS]; const int n = games(on);   // a game switched off is not there
   for (int i = 0; i < n; i++) {   // by its label or its store (which never changes: scripts outlive a renamed label)
     const int k = on[i];
     if (sameName(apps_[k]->name(), name) || sameName(apps_[k]->store(), name)) { openIdx(k); gate_.closed = false; return screen_ == SH_APP; }
@@ -188,7 +191,7 @@ void Shell::openIdx(int k) {
   if (restingNow()) { go(SH_REST); return; }
   app_ = apps_[k]; opened_[k] = true;
   news_.open(app_->store(), now_);
-  int on[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  int on[MAX_APPS]; const int m = games(on);
   for (int i = 0; i < m; i++) if (on[i] == k) page_ = launcher::pageOf(m, i);   // back from a game: its page
   Profile all[MAX_PROFILES]; SaveSlot saves[MAX_PROFILES]; int n = 0, who = 0;
   for (int id; (id = prof_.nth(n)) >= 0; n++) {
@@ -518,10 +521,19 @@ void Shell::drawDelete() {
 using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
+// Demo mode (shell/demo.cpp): no back arrow, profile or sun; "How it's made" on the grass under the games, and the
+// picker's top strip held 5 s is the grown-up's way back to Admin.
+static const ui::Box SHOW_BTN = {36, 123, 88, 22};
 void Shell::updateLauncher() {
-  if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
-  if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
-  int on[MAX_APPS]; const int n = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  if (demo_) {
+    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
+    if (attractDue(false)) { startShow(true); return; }
+    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return; }
+  } else {
+    if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
+    if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
+  }
+  int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
   const ui::Box l = launcher::arrow(false), r = launcher::arrow(true);   // only where there is a page that way
   if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) page_--;
@@ -536,7 +548,7 @@ void Shell::drawLauncher() {
   clear(C_SKY);
   rect(0, launcher::GRASS_Y, 160, 160 - launcher::GRASS_Y, C_LEAF);
   drawHeader();
-  int on[MAX_APPS]; const int n = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
   const int k0 = launcher::first(n, page_), m = launcher::count(n, page_);
   int games[launcher::PER_PAGE] = {}; ui::Box tiles[launcher::PER_PAGE];
@@ -546,9 +558,11 @@ void Shell::drawLauncher() {
   for (int i = 0; i < n; i++) if (launcher::pageOf(n, i) != page_ && tileDot(on[i])) (launcher::pageOf(n, i) < page_ ? before : after) = true;
   if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false)); }
   if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true)); }
+  if (demo_) { ui::drawButton({SHOW_BTN, "How it's made", nullptr, C_YELLOW}, ui::pressing(in_, SHOW_BTN)); return; }
   ui::drawBack();
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
+  if (demo_) { textCentered(80, HEADER.y + 8, "Pick a game!", C_NAVY); return; }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);
@@ -613,7 +627,7 @@ void Shell::drawLight() {
 // for the rest ("Look for dots"): never more than two screens. OK counts it all as seen. No sound, no back button.
 bool Shell::newsDue() {
   bool ok[shell::NEWS_COUNT];   // the launcher's own news, and the games in the image and switched on
-  int on[MAX_APPS]; const int n = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  int on[MAX_APPS]; const int n = games(on);
   for (int i = 0; i < shell::NEWS_COUNT; i++) {
     ok[i] = !shell::NEWS[i].store[0];
     for (int j = 0; j < n && !ok[i]; j++) ok[i] = !strcmp(apps_[on[j]]->store(), shell::NEWS[i].store);
@@ -697,6 +711,7 @@ void Shell::updateApp() {
   }
   played_.tick(ms_, activity_.idleMs(ms_) >= shell::IDLE_MS, app_->screenName());
   if (!warm_ && app_->wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }
+  if (attractDue(true)) { closeApp("idle"); startShow(true); return; }   // demo mode: a game a stranger put down
   if (!warm_ && warmupNow(false)) startWarmup();
   if (now_ != lastTick_ || ms_ - playTickMs_ >= 1000) budgetTick();
   const uint32_t sinceSave = ms_ - lastSaveMs_;   // an urgent checkpoint still waits a second: one flash write per tap at most
@@ -720,7 +735,7 @@ const char* Shell::screenName() const {
   static const char* const N[] = {"picker", "new_name", "new_avatar", "age", "pin_set", "pin_again", "pin", "delete", "no_delete", "launcher", "rest", "news", "sys_info", "sys_updates",
                               "sys_wifi", "sys_pass", "sys_join", "sys_home", "sys_addr", "sys_find", "light", "sys_admin", "sys_pin", "sys_pin_set", "sys_pin_again",
                               "sys_reset", "sys_remove", "sys_players", "sys_player_pin", "sys_clock", "sys_time", "sys_window", "sys_allow", "sys_zone", "sys_zone_search",
-                              "sys_games"};
+                              "sys_games", "show"};
   static_assert(sizeof N / sizeof N[0] == SH_APP, "one name per shell screen, in Screen order");
   return screen_ == SH_APP ? shown().screenName() : N[screen_];
 }
@@ -733,6 +748,7 @@ void Shell::debugPrint() {
   const Record* r = active_ >= 0 ? &prof_.rec[active_] : nullptr;
   static const char* const TINTS[TINT_COUNT] = {"day", "evening", "night"};
   static const char* const LIGHTS[shell::LIGHT_COUNT] = {"auto", "bright", "medium", "soft"};
+  printf("[demo demo=%d]\n", demo_ ? 1 : 0);
   printf("[shell profile=%d/%d age=%d sound=%d play=%lus today=%lu rest=%lu tint=%s bright=%s backlight=%u]\n", active_, prof_.count(),
          r ? r->age : 0, sound_ ? 1 : 0, (unsigned long)(r ? r->playSec : 0),
          (unsigned long)(r && r->playDay == now_ / shell::DAY_SEC ? r->dayPlaySec : 0),
@@ -745,13 +761,14 @@ void Shell::debugPrint() {
   if (screen_ != SH_APP) printf("screen=%s\n", screenName());
 }
 void Shell::debugHome() const {   // the launcher's page: its tiles, the first one's game by its store ("-" for none)
-  int on[MAX_APPS]; const int n = shell::enabledGames(ids_, nApps_, gamesOff_, on);
+  int on[MAX_APPS]; const int n = games(on);
   const int page = page_ < launcher::pages(n) ? page_ : 0, m = launcher::count(n, page);
   printf("[home home_tiles=%d home_first=%s home_page=%d home_pages=%d games_off=%lu]\n", m,
          m ? apps_[on[launcher::first(n, page)]]->store() : "-", page, launcher::pages(n), (unsigned long)gamesOff_);
 }
 void Shell::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "anytime")) { window_.enabled = 0; shell::savePlayWindow(*st_, window_); }   // declared host test fixture
+  if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_);   // Admin 3/3's switch
   if (!strcmp(cmd, "light")) setLight((shell::Light)((light_ + 1) % shell::LIGHT_COUNT));   // the sim's `b` key
   if (active_ >= 0) {
     if (!strcmp(cmd, "tired")) rec().playSec = (uint32_t)limits_.sessionMinutes * 60;

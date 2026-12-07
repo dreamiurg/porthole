@@ -175,16 +175,28 @@ void Shell::askAdmin(Screen next) {
 void Shell::adminPassed() {
   if (afterAdmin_ == SH_NAME) startNew();
   else if (afterAdmin_ == SH_DELETE) authorized();
+  else if (afterAdmin_ == SH_SYS_ADMIN) { adminPage_ = ADMIN_DEMO_PAGE; go(SH_SYS_ADMIN); }   // demo mode's way out (shell/demo.cpp)
   else go(SH_SYS_INFO);
 }
 static const ui::Box ADMIN_CODE = {30, 60, 100, 20}, ADMIN_RESET = {30, 84, 100, 20}, ADMIN_REMOVE = {30, 108, 100, 20};
 static const ui::Box ADMIN_PLAYERS = {42, 132, 76, 18};
-// Admin 2/2: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) takes the middle one.
+// Admin 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here.
+static const ui::Box ADMIN_DEMO = {30, 60, 100, 20};
+// Admin 2/3: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) takes the middle one.
 static const ui::Box ADMIN_CLOCK = {30, 60, 48, 20}, ADMIN_SOUND = {82, 60, 48, 20}, ADMIN_WARMUP = ADMIN_RESET;
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
+static const char* const ADMIN_TITLES[] = {"Admin 1/3", "Admin 2/3", "Admin 3/3"};
 void Shell::updateSysAdmin() {
   if (ui::back(in_)) { go(SH_SYS_INFO); return; }
-  if (tapped(in_, adminPageArrow(!adminPage_))) { adminPage_ = !adminPage_; return; }
+  if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return; }
+  if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return; }
+  if (adminPage_ == ADMIN_DEMO_PAGE) {
+    if (!tapped(in_, ADMIN_DEMO)) return;
+    const bool on = !demo_;
+    if (!saveDemo(on)) toast("Could not save");
+    else if (!on) toast("Demo mode off");
+    return;
+  }
   if (adminPage_) {
     if (tapped(in_, ADMIN_CLOCK)) go(SH_SYS_CLOCK);
     if (tapped(in_, ADMIN_SOUND)) saveSound(!sound_);   // a failed write leaves the switch as it was
@@ -197,7 +209,7 @@ void Shell::updateSysAdmin() {
   if (tapped(in_, ADMIN_PLAYERS)) { target_ = -1; go(SH_SYS_PLAYERS); return; }
   if (adminPin_ && tapped(in_, ADMIN_REMOVE)) go(SH_SYS_REMOVE);
 }
-// Admin 2/2's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
+// Admin 2/3's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
 void Shell::batteryLine(char* out, size_t n) {
   const battery::Reading b = sys_->battery();
   if (!b.present()) { snprintf(out, n, "Device settings"); return; }
@@ -208,9 +220,20 @@ void Shell::batteryLine(char* out, size_t n) {
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
-  shead(80, 33, adminPage_ ? "Admin 2/2" : "Admin 1/2", C_WHITE);
-  const ui::Box arrow = adminPageArrow(!adminPage_);
-  sbutton(arrow, adminPage_ ? "<" : ">", C_SKY, down(in_, arrow));
+  static_assert(sizeof ADMIN_TITLES / sizeof ADMIN_TITLES[0] == ADMIN_PAGES, "one title per Admin page");
+  shead(80, 33, ADMIN_TITLES[adminPage_], C_WHITE);
+  const ui::Box prev = adminPageArrow(false), next = adminPageArrow(true);
+  if (adminPage_ > 0) sbutton(prev, "<", C_SKY, down(in_, prev));
+  if (adminPage_ + 1 < ADMIN_PAGES) sbutton(next, ">", C_SKY, down(in_, next));
+  if (adminPage_ == ADMIN_DEMO_PAGE) {   // for a meetup table: what it does, and the way back here
+    stextC(80, 46, "For a table of strangers", C_LTGRAY);
+    sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
+    stextC(80, 86, "A guest, six games, no codes", C_LTGRAY);
+    stextC(80, 96, "or limits. Nothing is saved.", C_LTGRAY);
+    stextC(80, 110, "To leave: hold the top", C_LTGRAY);
+    stextC(80, 120, "of the games 5 s.", C_LTGRAY);
+    sback(); return;
+  }
   if (adminPage_) {
     char bat[48]; batteryLine(bat, sizeof bat);
     stextC(80, 46, bat, C_LTGRAY);

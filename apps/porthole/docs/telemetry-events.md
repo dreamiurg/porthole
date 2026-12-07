@@ -19,9 +19,14 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
   minutes; the last heartbeat tells where it stopped.
 - `game_closed` {game, seconds, stars, exit, active_s, where}: `seconds` from open to close, `active_s` without idle
   stretches (a minute without a touch or a move), `stars` earned minus spent, `exit` is `home`, `rest` (the kid
-  rested) or `time_up` (the day's play time ran out), `where` the screen it was on: the quit point.
+  rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 90 s), `where`
+  the screen it was on: the quit point.
 
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.
+
+Demo mode (Admin 3/3, `shell/demo.cpp`) sends `demo_mode` {on} when it is switched on or off and
+`demo_attract` {} each time an idle board starts the attract loop. While it is on, `player` is the fixed id
+`demo`, so a meetup table's plays never mix with a kid's.
 
 ## The battery (the firmware)
 

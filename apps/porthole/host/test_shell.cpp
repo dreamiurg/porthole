@@ -1507,7 +1507,7 @@ struct PlayStub : StubApp {   // a game with a play page and a results page, and
   const char* screenName() const override { return page; }
   void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; }
 };
-static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid) {   // Admin 2/2's switch (playtest c7)
+static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid) {   // Admin 2/3's switch (playtest c7)
   const uint8_t on1 = 1; st.save("sys", "warmup", &on1, 1);
   bootWithoutHours(sh, st, apps, 2); sh.createProfile(kid, 8, ""); assert(sh.warmupOn());
 }
@@ -1595,7 +1595,7 @@ static void familyAllowanceFlow() {
 static void zoneSelectionFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {114, 26, 20, 18}); tapAt(sh, ms, {30, 60, 48, 20});   // Admin 2/2: Clock
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {114, 26, 20, 18}); tapAt(sh, ms, {30, 60, 48, 20});   // Admin 2/3: Clock
   assert(on(sh, "sys_clock")); tapAt(sh, ms, {30, 77, 100, 20}); assert(on(sh, "sys_zone"));
   tapAt(sh, ms, {30, 93, 100, 20}); assert(on(sh, "sys_clock") && !strcmp(sys.clock.zone, "America/Chicago") && !sys.clock.automaticZone);
   tapAt(sh, ms, {30, 77, 100, 20}); sys.zoneWrite = false; tapAt(sh, ms, {30, 45, 100, 20});
@@ -1810,6 +1810,41 @@ static void failingSavesToldToGrownUp() {
   assert(on(sh, "sys_info") && noticePixels() == 0);
 }
 
+// Demo mode (shell/demo.cpp): a guest in RAM, the six demo games in their order, the screen kept lit, an idle board
+// on the attract loop; the kids' profiles and saves on flash are never written, and switching off brings them back.
+struct StoreApp : StubApp {
+  const char* st;
+  StoreApp(const char* n, const char* s) : StubApp(n), st(s) {}
+  const char* store() const override { return st; }
+};
+static void demoMode() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StoreApp sand("Sand Jar", "sandjar"), tilt("Tilt FC", "tiltfc"), rally("Rally", "racing"), pets("Pets Club", "crago");
+  App* const list[4] = {&sand, &tilt, &rally, &pets};
+  bootWithoutHours(sh, st, list, 4); sh.createProfile("Sam", 8, "");
+  frame(sh, ms, Input{});
+  assert(!sh.demo() && !sh.keepLit() && sh.profileCount() == 1);
+  int writes = st.writes;
+  sh.debugCmd("demo");
+  assert(sh.demo() && sh.keepLit() && on(sh, "launcher") && sh.profileCount() == 1);
+  assert(st.writes == writes + 1 && !strcmp(st.last, "sys/demo"));   // the switch, and nothing of the guest's
+  tapAt(sh, ms, launcher::tile(1, 3)); assert(tilt.entered == 1); home(sh, ms, tilt);   // Rally, Tilt FC, Pets Club
+  rally.saving = true;
+  tapAt(sh, ms, launcher::tile(0, 3)); assert(rally.entered == 1);
+  home(sh, ms, rally);
+  assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
+  for (int i = 0; i < 60; i++) frame(sh, ms, Input{});     // 42 s with nobody there: the attract loop
+  assert(on(sh, "show"));
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(rally.entered == 2);   // the first poster is Rally's: a tap opens it
+  // A reboot keeps the mode, with a fresh guest.
+  static Shell again; ms = 0; bootWithoutHours(again, st, list, 4); frame(again, ms, Input{});
+  assert(again.demo() && on(again, "launcher") && again.profileCount() == 1);
+  // Off: the kids' profiles are back, untouched.
+  writes = st.writes;
+  again.debugCmd("demo");
+  assert(!again.demo() && !again.keepLit() && again.profileCount() == 1 && st.writes == writes + 1);
+  shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1 && !strcmp(p.rec[p.nth(0)].name, "Sam"));
+}
 int main() {
   gfx565::target(nativePixels); telemetryEvents();
   systemDefaults();
@@ -1865,6 +1900,7 @@ int main() {
   capAfterClockGuess();
   launcherLayout();
   launcherGames();
+  demoMode();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));
