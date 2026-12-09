@@ -113,6 +113,7 @@ class Shell {
   shell::Limits limits_{};
   bool limitsOn_ = true;                           // screen time's master switch, "sys"/"stime" (off: no limits at all)
   shell::PlayWindow window_{}, windowDraft_{};
+  bool windowSet_ = false;   // a grown-up saved the hours ("sys"/"window"): they hold on the first day too
   shell::Allowance allowance_{};
   shell::TextEntry zoneQuery_{}, zoneSearch_{}; int zonePage_ = 0;
   int page_ = 0;                                   // the launcher's page: 0 for a new kid, else the last game's
@@ -163,6 +164,7 @@ class Shell {
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
+  shell::PlayWindow playWindow() const;   // window_, or none on a board's first day (shell::firstDay)
   bool unlimited() const { return demo_ || !limitsOn_ || allowance_.active(ms_); }   // demo mode, screen time off, or a grown-up's 30 minutes
   void enforceCurrentBudget();
   bool guardScreenTime();

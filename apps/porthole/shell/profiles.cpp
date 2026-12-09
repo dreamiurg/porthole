@@ -47,6 +47,15 @@ uint32_t windowWait(const PlayWindow& w, uint32_t now) {
   if (windowAllows(w, now)) return 0;
   return (w.startMinute * 60u + DAY_SEC - now % DAY_SEC) % DAY_SEC;
 }
+bool firstDay(const Profiles& p, uint32_t now) {
+  int n = 0;
+  for (int id = 0; id < MAX_PROFILES; id++) {
+    if (!p.used[id]) continue;
+    if (!p.rec[id].madeDay || p.rec[id].madeDay != os::dayOf(now)) return false;
+    n++;
+  }
+  return n > 0;
+}
 int Profiles::count() const { int n = 0; for (bool u : used) n += u; return n; }
 int Profiles::firstFree() const {
   for (int id = 0; id < MAX_PROFILES; id++) if (!used[id] && !blocked[id]) return id;
@@ -103,7 +112,7 @@ int create(Store& st, Profiles& p, const Record& draft, const char* const* store
   Record& r = p.rec[id];
   memset(&r, 0, sizeof r);
   memcpy(r.name, draft.name, sizeof r.name); r.name[sizeof r.name - 1] = 0;
-  r.avatar = draft.avatar; r.age = draft.age; r.pin = draft.pin;
+  r.avatar = draft.avatar; r.age = draft.age; r.pin = draft.pin; r.madeDay = draft.madeDay;
   p.used[id] = true;
   saveRecord(st, p, id);
   return id;
