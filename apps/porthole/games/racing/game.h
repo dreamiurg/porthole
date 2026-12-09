@@ -13,7 +13,7 @@
 
 namespace racing {
 constexpr uint32_t RESUME_MS = 1000;   // the Ready beat before a paused race moves again
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Rally"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }

@@ -16,7 +16,7 @@ namespace learn { int lines(int y, const char* s, uint8_t col, int maxLines = 3,
 
 enum Sound : uint8_t { SND_NONE = 0, SND_TAP, SND_YIP, SND_HAPPY, SND_SAD, SND_CHIME, SND_BARK, SND_FANFARE };
 
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Pets Club"; }
   const gfx::Sprite& icon() const override;

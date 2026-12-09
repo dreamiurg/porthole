@@ -8,6 +8,7 @@
 #include "shell.h"
 #include "adult_fonts.h"
 #include "canvas.h"
+#include "launcher.h"
 #include "telemetry.h"
 #include "timezone.h"
 #include "uk_fonts.h"
@@ -249,10 +250,10 @@ void Shell::drawSysAdmin() {
   if (adminPage_ == ADMIN_DEMO_PAGE) {   // for a meetup table: what it does, and the way back here
     stextC(80, 46, "For a table of strangers", C_LTGRAY);
     sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
-    stextC(80, 86, "A guest, six games, no codes", C_LTGRAY);
+    stextC(80, 86, "A guest, every game, no codes", C_LTGRAY);
     stextC(80, 96, "or limits. Nothing is saved.", C_LTGRAY);
-    stextC(80, 110, "To leave: hold the top", C_LTGRAY);
-    stextC(80, 120, "of the games 5 s.", C_LTGRAY);
+    stextC(80, 110, "To leave: hold the battery", C_LTGRAY);
+    stextC(80, 120, "on the games 5 s.", C_LTGRAY);
     sback(); return;
   }
   if (adminPage_) {

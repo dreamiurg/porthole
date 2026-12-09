@@ -2,8 +2,10 @@
 
 import io
 import os
+import subprocess
 import sys
-from contextlib import redirect_stdout
+import tempfile
+from contextlib import chdir, redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -29,4 +31,32 @@ assert run("text", "Ada liked it", deny="ada, Bo") == 1
 assert run("text", "Adam liked it", deny="ada") == 0  # whole words only
 assert run("text", "nothing private here", deny="ada") == 0
 assert run("text", "telemetry key phc_public is by design") == 0
+
+
+def git(*args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], check=True, capture_output=True)
+
+
+def commit(name: str, data: bytes) -> None:
+    with open(name, "wb") as f:
+        f.write(data)
+    git("add", name)
+    git("commit", "-qm", name)
+
+
+# Committing a merge checks only what this branch adds to the other side, and reads a binary fixture git calls text.
+with mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, clear=True):
+    with tempfile.TemporaryDirectory() as repo, chdir(repo):
+        git("init", "-qb", "main")
+        commit("base", b"x\n")
+        git("checkout", "-qb", "topic")
+        commit("mine", b"clean\n")
+        git("checkout", "-q", "main")
+        commit("theirs", ("see " + dash + "\n").encode())
+        git("checkout", "-q", "topic")
+        commit("seed", b"+\xd0%\x01<\xff")
+        git("merge", "--no-commit", "-q", "main")
+        assert sorted(pc.added_lines(None)) == ["theirs"]  # not known to be public: checked whole
+        git("update-ref", "refs/remotes/origin/main", "main")
+        assert sorted(pc.added_lines(None)) == ["mine", "seed"]
 print("privacy_check self-test: ok")

@@ -7,7 +7,7 @@
 #include "ui.h"
 
 namespace kingdom {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Kingdom"; }
   const gfx::Sprite& icon() const override { return art::icon(); }

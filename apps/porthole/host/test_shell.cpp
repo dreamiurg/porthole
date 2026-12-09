@@ -796,6 +796,15 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
     assert(seen == n);
   }
 }
+// Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
+static void demoLauncherLayout() {
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 4; a++) {
+    assert(target(demo[a]));
+    for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
+    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
+  }
+}
 static void launcherLayout() {
   headerName();
   launcherPages();
@@ -805,6 +814,7 @@ static void launcherLayout() {
     for (int b = 0; b < a; b++) assert(apart(fixed[a], fixed[b]));
   }
   assert(within(launcher::CAPTION, 2));
+  demoLauncherLayout();
   for (int m = 1; m <= launcher::PER_PAGE; m++)
     for (int i = 0; i < m; i++) {
       const int rowStart = i / 3 * 3, rowEnd = rowStart + 3 < m ? rowStart + 3 : m;   // this tile's row: [rowStart, rowEnd)
@@ -936,6 +946,11 @@ static void launcherPaging() {
   tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
   tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
   tapAt(sh, ms, first); assert(a[0].entered == 3 && a[7].entered == 2);
+  // A page turned is a new screen: a second tap 100 ms later (a kid's double tap, here on the other arrow) is not taken.
+  home(sh, ms, a[0]); tapAt(sh, ms, r);
+  Input quick{}; quick.pressed = quick.tap = quick.released = true; quick.x = quick.downX = l.x + 12; quick.y = quick.downY = l.y + 11;
+  ms += 100; sh.update(testNow, ms, quick); sh.render();
+  tapAt(sh, ms, p1); assert(a[7].entered == 3);   // still page 1
 }
 // The device's games ("sys"/"games"): versioned, crc'd, read back; anything else loads as all on. Ids are unique and
 // 1..32. A profile's create and delete still erase porthole/f<id>, the favorites older firmware wrote, and so does
@@ -1926,6 +1941,31 @@ struct StoreApp : StubApp {
   StoreApp(const char* n, const char* s) : StubApp(n), st(s) {}
   const char* store() const override { return st; }
 };
+// Demo mode's pictures: the attract loop (lifting the board, a tap on a poster), the QR key and the cards.
+static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
+  assert(on(sh, "show"));
+  Input held{}; held.gx = 600;                             // in a hand, tilted
+  frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/input.h): the games, not a game
+  assert(on(sh, "launcher") && rally.entered == 1);
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
+  assert(on(sh, "show"));
+  for (int i = 0; i < 12; i++) frame(sh, ms, held);        // the brand card's 8 s, then Rally's poster
+  Input tap = held; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = tap.y = tap.downY = 80;
+  frame(sh, ms, tap); assert(rally.entered == 2);          // a tap on a poster opens its game
+  home(sh, ms, rally);
+  // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
+  // the board for a phone); its back button returns to the games.
+  const ui::Box back = {68, 2, 24, 20}, what = launcher::DEMO_WHAT, key = launcher::DEMO_QR, cardKey = {68, 134, 24, 22};
+  tapAt(sh, ms, key); assert(on(sh, "show"));
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  // "What is this?": the first card has the back button too, and the QR key on a card skips to the code.
+  tapAt(sh, ms, what); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  tapAt(sh, ms, what); tapAt(sh, ms, cardKey); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+}
 static void demoMode() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StoreApp sand("Sand Jar", "sandjar"), tilt("Tilt FC", "tiltfc"), rally("Rally", "racing"), pets("Pets Club", "crago");
@@ -1937,17 +1977,20 @@ static void demoMode() {
   sh.debugCmd("demo");
   assert(sh.demo() && sh.keepLit() && on(sh, "launcher") && sh.profileCount() == 1);
   assert(st.writes == writes + 1 && !strcmp(st.last, "sys/demo"));   // the switch, and nothing of the guest's
-  tapAt(sh, ms, launcher::tile(1, 3)); assert(tilt.entered == 1); home(sh, ms, tilt);   // Rally, Tilt FC, Pets Club
+  // The demo's picks first (Rally, Tilt FC, Pets Club), then every other game switched on (Sand Jar)
+  tapAt(sh, ms, launcher::tile(1, 4)); assert(tilt.entered == 1); home(sh, ms, tilt);
+  tapAt(sh, ms, launcher::tile(3, 4)); assert(sand.entered == 1); home(sh, ms, sand);
   rally.saving = true;
-  tapAt(sh, ms, launcher::tile(0, 3)); assert(rally.entered == 1);
+  tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.entered == 1);
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
-  for (int i = 0; i < 60; i++) frame(sh, ms, Input{});     // 42 s with nobody there: the attract loop
-  assert(on(sh, "show"));
-  tapAt(sh, ms, {60, 60, 40, 40}); assert(rally.entered == 2);   // the first poster is Rally's: a tap opens it
-  // A reboot keeps the mode, with a fresh guest.
+  demoShow(sh, ms, rally);
+  // A reboot keeps the mode, with a fresh guest. A pick a grown-up switched off (Rally, the third game) is not shown.
+  assert(shell::saveGamesOff(st, shell::gameBit(3)));
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 4); frame(again, ms, Input{});
   assert(again.demo() && on(again, "launcher") && again.profileCount() == 1);
+  const int tilts = tilt.entered, rallies = rally.entered;
+  tapAt(again, ms, launcher::tile(0, 3)); assert(tilt.entered == tilts + 1 && rally.entered == rallies); home(again, ms, tilt);
   // Off: the kids' profiles are back, untouched.
   writes = st.writes;
   again.debugCmd("demo");

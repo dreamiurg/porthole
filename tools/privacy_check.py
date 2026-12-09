@@ -57,7 +57,12 @@ def numbered(text: str) -> list[tuple[int, str]]:
 def added_lines(base: str | None) -> dict[str, list[tuple[int, str]]]:
     args = ["git", "diff", "-U0", "--no-color", "--no-ext-diff"]
     args += [f"{base}...HEAD"] if base else ["--cached"]
-    out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    # Committing a merge of main: its lines are public already; check what this side adds to it. Any other merge is
+    # checked whole.
+    if not base and not subprocess.run(["git", "merge-base", "--is-ancestor", "MERGE_HEAD", "origin/main"], capture_output=True).returncode:
+        args.append("MERGE_HEAD")
+    # errors="replace": a small binary fixture has no NUL byte, so git diffs it as text.
+    out = subprocess.run(args, check=True, capture_output=True, text=True, errors="replace").stdout
     added: dict[str, list[tuple[int, str]]] = {}
     path, n = "", 0
     for line in out.splitlines():
