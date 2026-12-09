@@ -163,7 +163,7 @@ jobs:
           app: porthole
           version: 0.0.0
           cache: "false"
-      # How much of the app slot is left (flash_free), so the next flash-budget call has a number (Lead · Platform).
+      # How much of the app slot is left (flash_free), so the next flash-budget call has a number (platform).
       - run: python3 tools/flash_report.py
         working-directory: apps/porthole
       - if: github.event_name != 'pull_request' && steps.pio.outputs.cache-hit != 'true'
