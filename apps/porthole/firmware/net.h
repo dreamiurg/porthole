@@ -85,17 +85,19 @@ class Radar final : public air::Feed {
   bool spot(double* lat, double* lon) override;
 };
 
-// Rally's race together: UDP on the home wifi, as one more radio job. While Rally is open (started) and the screen is
-// lit, a core-0 task joins the saved wifi and moves datagrams between the network and two small buffers; the game
-// reads and writes those from the main loop. Power save is off only while datagrams are going out.
-class Lan final : public lan::Radio {
+// Games played together (os/party.h, Rally's race together): ESP-NOW broadcasts to the boards nearby, as one more radio
+// job. While a game wants it (started) and the screen is lit, a core-0 task puts wifi in station mode on channel 1
+// without joining any network and moves frames between the air and two small rings in PSRAM; the game reads and
+// writes those from the main loop. It lets go when the game stops it or the screen goes dark, so updates still run.
+class Nearby final : public lan::Radio {
  public:
   void start() override;
   void stop() override;
   lan::State state() override;
-  uint32_t self() override;
+  uint32_t self() override;   // the low 32 bits of the MAC
   void send(const void* data, size_t len, uint32_t to) override;
   size_t recv(void* buf, size_t cap, uint32_t* from) override;
+  int8_t rssi() override;
 };
 
 }  // namespace net

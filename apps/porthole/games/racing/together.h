@@ -1,4 +1,4 @@
-// Rally together: two kids race the same race on two Portholes on the same home wifi (AGENTS.md, Together). Like a
+// Rally together: two kids race the same race on two Portholes near each other (AGENTS.md, Together). Like a
 // second player at an arcade cabinet: while Rally's track cards are open, a device says it is there (a broadcast a few
 // times a second); the other device shows "Race!" with that kid's face, and once both kids tap it they are paired.
 // Paired, each device sends its whole state as one small datagram (Wire) about 20 times a second, so a lost one
