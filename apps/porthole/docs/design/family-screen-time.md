@@ -10,7 +10,9 @@ remain unchanged when updating firmware.
 
 The optional play window defaults to 2:00 p.m. inclusive through 7:30 p.m.
 exclusive. Parents can turn it off or change either endpoint, including an
-overnight window. Equal endpoints are rejected. The window applies to idle
+overnight window. Equal endpoints are rejected. Until a parent saves hours, the
+window waits on a board's first day (every profile made today), so a board set
+up in the evening plays at once. The window applies to idle
 launchers and running games as well as entry; stopping a game flushes its save
 before showing a gentle return-time message. Midnight resets the daily allowance
 according to the selected local time zone. All screens retain a visible exit.
