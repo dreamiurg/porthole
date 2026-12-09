@@ -116,7 +116,7 @@ void lobby() {
   r.run(100);
   r[2].nearby(r.hub.now, near, 4);
   assert(!near[0]->in);
-  r.run(party::SEEN_MS + 100);
+  r.run(party::DROP_MS + 100);
   assert(!r[0].amIn() && r[2].nearby(r.hub.now, near, 4) == 1);
 }
 

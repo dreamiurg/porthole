@@ -106,7 +106,8 @@ class Game : public App {
     uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
     uint32_t pausedMs = 0;          // when its pause began, 0 none
     bool heard = false, said = false;   // said: its drop was told
-    float shown = 0;                    // its car on this screen: carried forward and blended, never a jump (0 off)
+    float shown = 0;                    // its car on this screen: carried forward and blended, never a jump
+    bool showing = false;               // ... since it came on the road
   };
   Mate mates_[party::MAX];
   bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
@@ -165,6 +166,7 @@ class Game : public App {
   bool holdsAll(int i) const;     // member i's pause holds everyone (for HOLD_ALL_MS)
   bool inRace(int i) const;       // member i is in this race, wherever this kid is
   bool racing(int i) const;       // member i is in this race and its frames are about it
+  bool onRoad(int i) const;       // ... and its car is still on the road (not home, not gone)
   bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
   float mateDist(int i) const;
   float windTop() const;

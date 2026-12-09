@@ -24,8 +24,9 @@ namespace party {
 constexpr int MAX = 4;                // a party at most; a fifth board is left out and can start another
 constexpr int NEAR = 8;               // other boards remembered for the lobby
 constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
-// SEEN_MS: listed (and counted in) while heard within: a face held through a short drop, as long as a member's
-constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000, SEEN_MS = DROP_MS;
+// DROP_MS: a member silent this long is gone; a lobby board is listed and counted in while heard within it, so a face
+// holds through a short drop.
+constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000;
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 1;
@@ -70,7 +71,7 @@ class Party {
   lan::State state() const { return radio_ ? radio_->state() : lan::S_OFF; }
   uint32_t self() const { return radio_ ? radio_->self() : 0; }
 
-  // Lobby: other boards on this game's lobby heard within SEEN_MS and not in another party, nearest first.
+  // Lobby: other boards on this game's lobby heard within DROP_MS and not in another party, nearest first.
   int nearby(uint32_t ms, const Peer** out, int max) const;
   bool gathering() const { return gathering_; }
   uint32_t msLeft(uint32_t ms) const;   // until the window ends (0 when not gathering)

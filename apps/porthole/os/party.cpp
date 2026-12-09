@@ -68,7 +68,7 @@ int Party::nearby(uint32_t ms, const Peer** out, int max) const {
   const Peer* all[NEAR];
   int n = 0;
   for (const Peer& p : near_)
-    if (p.addr && !p.session && ms - p.heardMs <= SEEN_MS) all[n++] = &p;
+    if (p.addr && !p.session && ms - p.heardMs <= DROP_MS) all[n++] = &p;
   for (int i = 1; i < n; i++)   // strongest signal first, ties to the lower address
     for (int j = i; j > 0 && (all[j]->rssi > all[j - 1]->rssi ||
                               (all[j]->rssi == all[j - 1]->rssi && all[j]->addr < all[j - 1]->addr)); j--) {
@@ -186,7 +186,7 @@ int Party::ins(uint32_t* order) const {
   int n = 0;
   if (in_) in[n++] = {self(), inSinceMs_};
   for (const Peer& p : near_)
-    if (p.addr && p.in && !p.session && ms_ - p.heardMs <= SEEN_MS) in[n++] = {p.addr, p.inSinceMs};
+    if (p.addr && p.in && !p.session && ms_ - p.heardMs <= DROP_MS) in[n++] = {p.addr, p.inSinceMs};
   for (int i = 1; i < n; i++)   // tap order, ties to the lower address
     for (int j = i; j > 0; j--) {
       const int32_t d = (int32_t)(in[j].since - in[j - 1].since);

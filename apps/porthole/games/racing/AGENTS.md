@@ -193,8 +193,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   race is a pure function of state and inputs). A kid who finishes after everyone else went gets a place among the
   rivals and no stars (a playtest finding: "no winner" told a kid who raced on that it failed). Before the race the
   rest carry on; a kid left alone goes back to the cards ("<Name> left", "Race is off": a gold pill across the cards
-  for `NOTICE_MS`, 4 s). In the lobby a board is listed, and counted in, for `party::SEEN_MS` after its last frame (the
-  drop window, 3 s), so a face and "In! Go in N" hold through a short drop.
+  for `NOTICE_MS`, 4 s). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
+  frame, so a face and "In! Go in N" hold through a short drop.
 - Not built: cheering, titles, picking the track together, rejoining a race.
 - Protocol (`together.h`): one 136-byte `Wire` as the party's payload, the board's whole state, every
   `party::SEND_MS` and at once on a change; magic "RLY3", version 4 (a board on version 3 or older is a stranger). The party's game id is `0x10 | VERSION`, so boards on

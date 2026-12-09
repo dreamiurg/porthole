@@ -41,9 +41,9 @@ struct Wire {
   uint32_t magic;
   uint8_t version, stage, track, paused;   // track: the last one this kid picked (the first kid in's is raced)
   uint32_t seed;           // the host's race: seed, level and track, the same field on every board
-  uint8_t raceId, finished;
+  uint8_t raceId;
   uint8_t racers;          // the host's: the member slots (bits) in this race
-  uint8_t pad;
+  uint8_t pad[2];
   int8_t level[TRACKS];    // the level each track would race at for this kid: the rivals race at the weakest kid's
   int8_t raceLevel;
   uint8_t hits[CARS - 1];  // this kid's rockets that found each rival this race, counted up (the host applies them)

@@ -143,6 +143,11 @@ void button(const ui::Box& b, const char* label, bool on) {
   centered(b.x * 3 + b.w * 3 / 2, b.y * 3 + b.h * 3 / 2 - 10, label, 2, on ? CREAM : DIM);
 }
 void heading(int y, const char* s, int scale, uint32_t color) { centered(240, y, s, scale, color); }
+void pill(int y, const char* s, uint32_t color) {   // a line of news, ink on a colored pill
+  const int w = textWidth(s, 2) + 30;
+  gfx565::roundRect({240 - w / 2, y, w, 34}, 14, rgb888_to_565(color));
+  centered(240, y + 8, s, 2, INK);
+}
 void sky(int track, int bottom) {   // flat bands from the theme's two sky colors, then its clouds
   const art::Theme& t = art::THEME[track];
   for (int i = 0; i < 6; i++) {
@@ -606,11 +611,7 @@ void tracksPage(const View& v) {
   centered(cx, MODE_CHIP.y * 3 + 12, "Rivals", 2, DIM);
   centered(cx, MODE_CHIP.y * 3 + 40, MODE_NAME[mode], 2, GOLD);
   // Why a race together ended ("Race is off", "Zoe left"): a gold pill across the cards, where the eye already is.
-  if (v.notice) {
-    const int w = textWidth(v.notice, 2) + 32;
-    gfx565::roundRect({240 - w / 2, 244, w, 38}, 16, rgb888_to_565(GOLD));
-    centered(240, 250, v.notice, 2, INK);
-  }
+  if (v.notice) pill(244, v.notice, GOLD);
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
 struct Name8 { char s[12]; explicit Name8(const char* n) { utf8::copy(s, sizeof s, n, 8); } };
@@ -712,9 +713,7 @@ void rankBanner(const View& v) {
   if (v.rankUp < 0) return;
   char line[48];
   snprintf(line, sizeof line, "%s! New parts in Garage", garage::RANK_NAME[v.rankUp]);
-  const int w = textWidth(line, 2) + 30;
-  gfx565::roundRect({240 - w / 2, 258, w, 34}, 14, rgb888_to_565(ORANGE));
-  centered(240, 266, line, 2, INK);
+  pill(258, line, ORANGE);
 }
 // A Times / Results board's class: Tuned (every time, with its Power) or Stock (parts off).
 void chip(const ui::Box& b, const char* label, bool on) {
@@ -760,7 +759,8 @@ void boardPage(const View& v) {
 // A race together: every kid's place and time in finishing order ("racing..." until they're home), no Best times.
 struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; bool car = false; };
 void kidRow(const Kid& k, int y) {
-  if (k.face) pic(*k.face, k.car ? 103 : 100, y - (k.car ? 6 : 8), k.car ? 1 : 2, k.gone);   // a rival: its car
+  if (k.face && k.car) pic(*k.face, 103, y - 6, 1, k.gone);   // a rival: its car
+  else if (k.face) pic(*k.face, 100, y - 8, 2, k.gone);
   char t[16], line[48];
   if (k.home) clock(t, sizeof t, k.ms);
   if (k.place && k.home) snprintf(line, sizeof line, "%s %s %s", ordinal(k.place), Name8(k.name).s, t);
