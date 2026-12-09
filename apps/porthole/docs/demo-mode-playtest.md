@@ -143,3 +143,65 @@ New nits, left as they are: the rim cuts the baked "WAVE" on the Star Fighter po
 ## Smoke replay (2026-12-08, commit 78f18a7)
 
 After a refactor behind the cards' back button, the QR key and the demo launcher's arrows and header button (no intended change). Same playtester, emulator only, `build/host/snap` sha256 prefix `5c096e7df74e2ef0`; scripts and snaps in `build/host/dm4/` (gitignored). Everything holds, nothing new: launcher (gap taps, a double tap on an arrow, the QR key and back keeping page 2, a page 2 game and its exit; `L.txt`), cards (advance, the orange button on cards 1 and 2, edge taps on the QR key; `C.txt`), the code page (taps on the code and URL keep it, taps just outside the orange button do nothing; `Q.txt`, `Q2.txt`), the idle loop (brand card tap, a poster's QR key, a poster tap, a lift; `I1.txt`..`I4.txt`). Launcher page 1, card 1, the code page and the Rally poster are pixel-identical to the retest's snaps. Not replayed: the timeouts, a finger held across the flip, 90 s in a game.
+
+## Replay after the main merge (2026-12-09, commit 918c488)
+
+Emulator roleplay only (headless `snap`), not a real stranger, a real child or the physical board. Same personas as above: a grown-up at a meetup table who has never seen the device, imprecise fingers, a few minutes; then an 8-year-old for a short stretch. Not a fresh first-play agent: the app brief (which describes the battery strip, its 1 s sleep and 5 s Admin hold) was in context, `ui` dumps gave coordinates before the strip probes, and `debug` gave `dark=`, `attract=` and `screen=`. So this is supplementary QA of the changed flow.
+
+- Build: `build/host/snap` sha256 prefix `73a11b9e9422eb85` (up to date with the sources; `make snap` had nothing to do). The worktree showed two unrelated modified files under the repo-root `tools/`, so the playtest report says `918c488-dirty`; no app source was modified.
+- Every script starts `profile Oki 7`, `wait 450`, `dbg demo`, `wait 600`, run with `./build/host/snap --fresh --script`. Scripts and snaps: `build/host/dm5/<name>.txt`, `build/host/dm5/<name>_*.bmp` (gitignored).
+
+### What was done
+
+1. Launcher (`L1`): the battery and "85%" now sit above "What is this?"; nothing else changed. Pages 2 and 3 (`P1`) show the same strip.
+2. Cards and code (`C1`, `Q1`): card 1, card 2, the code; the code is pixel-identical to the smoke replay's (`dm4/code.bmp`), card 1 too. A tap on the code keeps it; the orange button returns to the launcher. Tapping the orange button and pressing again at once on the battery beneath it (1.5 s) does nothing (`Q1_c_rest`).
+3. Battery strip (`B1`, `T900`..`T3000`, `E1`..`E3`, `H2`, `H3`): a tap does nothing. Held, a navy frame fills around the battery; at 1 s it turns green (`T900_ring`, `T1000_ring`). Let go before 1 s: nothing. Let go at 1 s to 3 s: the glass goes black. Both ends of the strip (`down 112 10`, `down 46 24`) sleep too. Slid off after 1.5 s (`H2`) or slid onto from "What is this?" (`E3`): nothing. A 1.5 s hold on the top edge of "What is this?" (`down 80 29`, `H3`): nothing.
+4. Asleep (`W2`, `W3`): a lift (`tilt 0 -700 700`) does not light it; still black after 2 min, no posters. A tap within about 450 ms of letting go is swallowed and it stays black; a later tap lights the launcher, without opening the tile under the finger (`W2_c_waketap`); the loop starts 40 s later.
+5. 5 s hold (`H1`): green ring from 1 s, nothing more until Admin 3/3 opens at 5 s. With an admin code set (`A3`, `A4`: Admin 1/3, Set admin code, `1234` twice, two back arrows land on the demo launcher): a 1.3 s hold still sleeps, the 5 s hold shows "Admin code?", its back arrow returns to the launcher.
+6. Idle loop and lift (`I1`, `I2`, `X1`..`X4`): brand card at about 41 s, Rally poster at 49 s; a tap on the poster opens Rally's track cards. During a poster, a one-frame jolt (`tilt 0 -700 700`, `wait 40`) and a 180 mg tilt leave the poster; a two-frame lift (`wait 80`) and a 260 mg tilt open the launcher, on page 1. A finger held on a poster through a lift keeps the poster and opens its game on release (`H4`).
+7. Rally (`R1`..`R8`): track card, "How to race", "Hold like a wheel", Go, a race steered by tilt. A 1.5 s hold just above the lap chip (`43 25`) missed it; on the chip (`42 36`, 2 s) it paused. Home, "Go home? This race ends.", Yes: the demo launcher, whose strip still sleeps. Steering by tilt alone for 100 s keeps the race (`R7`); a race left untouched and untilted goes to the loop by 95 s (`R6`).
+8. Kid (`K1`..`K5`): taps the ship, taps through calibrate and the mission card, fires and banks in the squadron stage. Then holds the battery to see what the ring does: green at 1 s, keeps holding, Admin 3/3 at 5 s, taps the big yellow "Demo mode: on": demo off (`K5_a_tap`).
+
+### Findings
+
+Major
+- M1 (carried, unchanged). With no admin code, holding the battery strip 5 s opens Admin, and one tap turns demo mode off. Repro `K5`: `down 80 18`, `wait 5500`, `up`, `tap 80 70`: `demo=0` (`H1_b_5_2s`, `K5_a_tap`). The filling ring now invites a curious child to keep holding. With a code set, the same hold shows the code pad (`A4_a_pad`): safe.
+
+Minor
+- m8. A 1-3 s press on the battery and let go puts the table's board to sleep, and nothing brings it back but a touch: the attract loop stops, a lift does not light it, and the first tap within about 450 ms is swallowed. Repro `W2`: `down 80 16`, `wait 1300`, `up`, lift, `wait 120000`: still `dark=1` (`B1_d_release`, `B1_e_2s`). A slow press on the battery picture, or a thumb on the top rim while picking the board up, does it. One tap recovers, nothing is lost, but an unattended table shows a black puck. Options for the owner: in demo mode, wake back into the loop after a while, or let a lift wake it.
+- m7 (carried). The "Admin code?" pad still shows after 120 s untouched (`A4`, `PAD120`).
+
+Nit
+- n5. Admin 3/3 says "To leave: hold Sleep on the games 5 s." The launcher shows a battery, not the word Sleep; the line also stays after demo mode is switched off (`H1_b_5_2s`, `K5_a_tap`).
+- n6. Between 1 s (green ring) and 5 s (Admin) nothing changes, so whoever holds cannot tell a second thing is coming (`H1_a_3s`).
+- n7. The QR key is not centered on page 1 or page 3; it moves to the middle only on page 2, where the left arrow appears (`P1_a_p2`, `P1_b_p3`, `L1_a`).
+
+### Gesture and interruption matrix (this pass)
+
+| Case | Result |
+| --- | --- |
+| Tap / hold under 1 s on the battery | nothing |
+| Hold 1-5 s, let go (center or either end) | sleeps (m8) |
+| Hold, slide off; slide onto the strip and hold | nothing |
+| Hold 5 s | Admin with no code (M1); code pad with one |
+| Back arrow then a quick second press on the battery | nothing |
+| Asleep: lift; tap within 450 ms; later tap | stays dark; stays dark; launcher, tile not opened |
+| Poster: one-frame jolt, 180 mg | nothing |
+| Poster: two-frame lift, 260 mg | launcher page 1 |
+| Rally: Home from pause, Yes | demo launcher |
+| Rally: tilt only 100 s / untouched 95 s | race kept / loop |
+| Not replayed | card timeout, brand-card tap, a poster's QR key, Star Fighter's exit, the left page arrow, reboot, the real motion sensor and touch panel |
+
+### Automated
+
+`make -C apps/porthole playtest` (both sims built): 115 of 115 scenarios pass, UI 0 FAIL / 0 WARN; `c9_demo_mode` 54 checks, and it covers the demo launcher's sleep ring and waking. No new scenario was added in this pass.
+
+### Verdict
+
+The changed flow works as described: the battery strip, its ring, sleep and wake, the lift from two readings, opening Rally and getting home. Acceptable for a meetup table with an admin code set and someone nearby to tap a dark board awake; M1 still blocks a device without a code, and m8 is worth deciding before an unattended table.
+
+### Resolutions to the replay
+
+- Admin 3/3's "To leave: hold Sleep" now reads "To leave: hold the battery on the games 5 s."
+- Holding the battery 1 s sleeps the board until it is tapped: the same as on the picker, kept.
+- M1 and m7 stay open, as before. The off-centre QR key on pages 1 and 3 is kept: it sits between the page arrows' places.

@@ -56,5 +56,7 @@ with mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.s
         git("checkout", "-q", "topic")
         commit("seed", b"+\xd0%\x01<\xff")
         git("merge", "--no-commit", "-q", "main")
+        assert sorted(pc.added_lines(None)) == ["theirs"]  # not known to be public: checked whole
+        git("update-ref", "refs/remotes/origin/main", "main")
         assert sorted(pc.added_lines(None)) == ["mine", "seed"]
 print("privacy_check self-test: ok")
