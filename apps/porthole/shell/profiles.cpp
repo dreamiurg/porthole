@@ -31,6 +31,10 @@ bool loadSetup(Store& st, Setup& out) {
   out = ok ? s : Setup{};
   return ok;
 }
+bool newerSetup(Store& st) {
+  uint8_t blob[BLOB_MAX];
+  return st.load("sys", "setup", blob, sizeof blob) && blob[0] > Setup{}.version;
+}
 bool saveSetup(Store& st, const Setup& s) {
   st.save("sys", "setup", &s, sizeof s);
   Setup saved{};

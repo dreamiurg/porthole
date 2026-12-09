@@ -274,12 +274,12 @@ void Shell::updateSysPin() {
     const char next = adminDigit();
     if (!next && (ms_ - pinMs_ < 400 || in_.down)) return;   // a finger down waits: its lift is that key
     submitSysPin();
-    if (next && screen_ >= SH_SYS_PIN && screen_ <= SH_SYS_PIN_AGAIN && !adminKeysHeld()) { pinWrongUntil_ = ms_; typeDigit(next); }
+    if (next && screen_ >= SH_SYS_PIN && screen_ <= SH_SYS_PIN_AGAIN && !adminKeysHeld()) typeDigit(next);
     return;
   }
   if (adminKeysHeld()) return;
   if (ui::clicked(in_, ADMIN_ERASE)) { if (pinLen_) pin_[--pinLen_] = 0; return; }
-  if (const char d = adminDigit()) { pinWrongUntil_ = ms_; typeDigit(d); }   // a key ends a wrong code's shake: a quick retype counts
+  if (const char d = adminDigit()) typeDigit(d);
 }
 // The grown-up's code for a delete reached from a kid's pad goes back to that pad; otherwise the picker, or Admin.
 void Shell::sysPinBack() {
@@ -287,8 +287,9 @@ void Shell::sysPinBack() {
   resetPin(); firstPin_ = 0;
   go(kidPad ? SH_PIN : screen_ == SH_SYS_PIN ? SH_PICK : wizard_ ? SH_SETUP_CODE : SH_SYS_ADMIN);
 }
-// Too many wrong tries (pinlock.h) hold the keys; a wrong code's shake does not, so a grown-up's quick retype counts.
-bool Shell::adminKeysHeld() { return screen_ == SH_SYS_PIN && pinWait(shell::ADMIN_LOCK); }
+// A wrong code's shake, or too many wrong tries (pinlock.h), holds the keys: a kid mashing the grown-up code is slowed
+// (a tap on a grown-up's row opens it). Choosing a code has no shake: a mismatch starts the pad over.
+bool Shell::adminKeysHeld() { return os::before(ms_, pinWrongUntil_) || (screen_ == SH_SYS_PIN && pinWait(shell::ADMIN_LOCK)); }
 char Shell::adminDigit() const {   // on release, however long the press
   for (int k = 0; k < 10; k++) if (ui::clicked(in_, adminKey(k))) return k == 9 ? '0' : (char)('1' + k);
   return 0;
@@ -487,7 +488,7 @@ bool Shell::timeButtons() {
 // Teens too: screen time holds a teen's profile as well (a grown-up's never). "sys"/"setup", read back.
 bool Shell::saveTeens(bool on) {
   shell::Setup next = setup_; next.teens = on ? 1 : 0;
-  if (!saveSetup(*st_, next)) return false;
+  if (shell::newerSetup(*st_) || !saveSetup(*st_, next)) return false;   // a newer build's answers stay
   setup_ = next; setupSaved_ = true;
   return true;
 }
@@ -730,13 +731,19 @@ struct NetLayout { int rows, y; ui::Box prev, next; const char* busyTail; const 
 static NetLayout netLayout(bool setup) {   // the wizard has no Rescan: Not now goes on
   static const char* const LATER = "or set it in Settings later";
   return setup ? NetLayout{SETUP_ROWS, 76, SETUP_PREV, SETUP_NEXT, LATER, LATER}
-               : NetLayout{NET_ROWS, 60, NET_PREV, NET_NEXT, "Rescan when it is done", "Rescan in a moment"};
+               : NetLayout{NET_ROWS, 60, NET_PREV, NET_NEXT, "it looks again after.", "it looks again soon."};
 }
-void Shell::scan() { scanRefused_ = !sys_->startScan(); nNets_ = scanRefused_ ? 0 : -1; }
+// A scan refused because one from before still runs (Back, then on again) is that one: its list is this one's.
+void Shell::scan() {
+  nNets_ = -1;
+  if (sys_->startScan()) { scanRefused_ = false; return; }
+  scanRefused_ = sys_->scanResult(nets_, MAX_NETWORKS) >= 0;
+  if (scanRefused_) nNets_ = 0;
+}
 void Shell::wifiDone() { if (wizard_) setupNext(ST_WIFI); else go(SH_SYS_INFO); }
 void Shell::pollScan() {
   upd_ = sys_->status();
-  if (scanRefused_ && sys_->startScan()) { scanRefused_ = false; nNets_ = -1; }   // the radio is free again: look now
+  if (scanRefused_) scan();   // the radio busy with another job: look once it is free
   if (nNets_ < 0) nNets_ = sys_->scanResult(nets_, MAX_NETWORKS);
 }
 void Shell::updateSysWifi() {

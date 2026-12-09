@@ -19,7 +19,24 @@
 using namespace gfx;
 using namespace sysui;
 
-void Shell::setupStart() { wizard_ = true; go(SH_SETUP_WHO); }
+void Shell::setupStart() {
+  undo_ = {setup_, limitsOn_, windowSet_, limits_, window_};
+  wizard_ = true; setupFirst_ = ST_WHO; go(SH_SETUP_WHO);
+}
+// A Just me board's first kid (shell.cpp finishCreate): screen time is asked now that kids play, and the code after
+// it, as for Me and my kids.
+void Shell::setupKid() {
+  setup_.who = shell::WHO_FAMILY; wizard_ = true; setupFirst_ = ST_TIME; go(SH_SETUP_TIME);
+}
+// Back out of Set up again at its first screen: the answers, limits and hours as they were, on the glass and stored.
+void Shell::setupUndo() {
+  setup_ = undo_.setup;
+  if (limitsOn_ != undo_.limitsOn && shell::saveLimitsOn(*st_, undo_.limitsOn)) limitsOn_ = undo_.limitsOn;
+  if (memcmp(&limits_, &undo_.limits, sizeof limits_) && shell::saveLimits(*st_, undo_.limits)) limits_ = undo_.limits;
+  if (!memcmp(&window_, &undo_.window, sizeof window_) && windowSet_ == undo_.windowSet) return;
+  if (!undo_.windowSet) st_->erase("sys", "window");
+  if (!undo_.windowSet || shell::savePlayWindow(*st_, undo_.window)) { window_ = undo_.window; windowSet_ = undo_.windowSet; }
+}
 int Shell::adultId() const {   // the first grown-up's profile, or -1
   for (int id = 0; id < MAX_PROFILES; id++) if (prof_.used[id] && prof_.rec[id].age >= shell::AGE_ADULT) return id;
   return -1;
@@ -50,7 +67,7 @@ void Shell::setupNext(SetupStep from) {
 }
 void Shell::setupBack(SetupStep from) {
   int s = from - 1;
-  while (s > ST_WHO && !setupHas((SetupStep)s)) s--;
+  while (s > setupFirst_ && !setupHas((SetupStep)s)) s--;
   setupGo((SetupStep)s);
 }
 // The grown-up's own profile: the name typed, Adult, the first face nobody has, no code.
@@ -60,21 +77,28 @@ void Shell::makeAdult() {
   if (!setupHoursOff() || makeProfile(0) < 0) { toast("Could not save"); return; }
   setupNext(ST_NAME);
 }
+// The answers on the glass are stored (Just me's hours off too), written only if they differ.
+bool Shell::setupStored() {
+  shell::Setup s;
+  const bool same = shell::loadSetup(*st_, s) && !memcmp(&s, &setup_, sizeof s);
+  const bool ok = (setup_.who != shell::WHO_ME || setupHoursOff()) && (same || shell::saveSetup(*st_, setup_));
+  setupSaved_ |= ok;
+  return ok;
+}
 // The answers are kept once the grown-up sees the last screen: a board switched off before then asks again. A write
 // that does not land says so here, and the button tries it again.
 void Shell::finishSetup() {
   if (sys_) sys_->info(info_);
   telemetry::emit("setup_finished", {telemetry::P("who", (long)setup_.who), telemetry::P("wifi", (long)(sys_ && info_.wifiSaved))});
   go(SH_SETUP_DONE);
-  const bool hours = setup_.who != shell::WHO_ME || setupHoursOff();
-  if (hours && shell::saveSetup(*st_, setup_)) setupSaved_ = true; else toast("Could not save");
+  if (!setupStored()) toast("Could not save");
 }
 
 // ---------------------------------------------------------------- who will play
 static ui::Box whoButton(int i) { return {28, 44 + i * 28, 104, 24}; }
 static const char* const WHO[shell::WHO_COUNT] = {"Just me", "Me and my kids", "My kids"};
 void Shell::updateSetupWho() {   // run again from Device 2/2, back leaves the saved answers as they were
-  if (setupSaved_ && ui::back(in_)) { shell::loadSetup(*st_, setup_); go(SH_SYS_ADMIN); return; }
+  if (setupSaved_ && ui::back(in_)) { setupUndo(); go(SH_SYS_ADMIN); return; }
   for (int i = 0; i < shell::WHO_COUNT; i++)
     if (tapped(in_, whoButton(i))) { setup_.who = (uint8_t)i; setupNext(ST_WHO); return; }
 }
@@ -93,6 +117,7 @@ static const char* const TIMES[3] = {"30 minutes", "1 hour", "No limit"};
 // The play window is never a new family's default: off from the wizard's first write (the grown-up's profile, the
 // time asked, or Just me's last screen), so a wizard cut short by a reboot leaves no hours nobody chose.
 bool Shell::setupHoursOff() {
+  if (windowSet_ && !window_.enabled) return true;   // already off and stored
   shell::PlayWindow w = window_; w.enabled = 0;
   if (!savePlayWindow(*st_, w)) return false;
   window_ = w; windowSet_ = true; return true;
@@ -106,7 +131,7 @@ void Shell::pickTime(int i) {
   if (ok && setupHoursOff()) setupNext(ST_TIME); else toast("Could not save");
 }
 void Shell::updateSetupTime() {
-  if (ui::back(in_)) { setupBack(ST_TIME); return; }
+  if (setupFirst_ < ST_TIME && ui::back(in_)) { setupBack(ST_TIME); return; }
   for (int i = 0; i < 3; i++) if (tapped(in_, timeButton(i))) { pickTime(i); return; }
 }
 void Shell::drawSetupTime() {
@@ -114,7 +139,7 @@ void Shell::drawSetupTime() {
   stextC(80, 40, "How long can kids play a day?", C_WHITE);
   for (int i = 0; i < 3; i++) sbutton(timeButton(i), TIMES[i], C_SKY, down(in_, timeButton(i)));
   stextC(80, 137, "With short breaks.", C_LTGRAY);
-  sback();
+  if (setupFirst_ < ST_TIME) sback();   // a Just me board's first kid starts here: the kid is made
 }
 
 // ---------------------------------------------------------------- lock Settings: the grown-up code, or not now
@@ -137,10 +162,10 @@ void Shell::drawSetupCode() {
 static const ui::Box DONE_GO = {36, 112, 88, 22};
 void Shell::updateSetupDone() {
   if (!tapped(in_, DONE_GO)) return;
-  if ((setup_.who == shell::WHO_ME && !setupHoursOff()) || !shell::saveSetup(*st_, setup_)) { toast("Could not save"); return; }
-  setupSaved_ = true; wizard_ = false;
+  if (!setupStored()) { toast("Could not save"); return; }
+  wizard_ = false;
   if (setup_.who == shell::WHO_ME) { const int id = adultId(); if (id >= 0) select(id); else go(SH_PICK); return; }   // the grown-up's own launcher
-  if (prof_.firstFree() < 0) { go(SH_PICK); return; }
+  if (kidsHere() || prof_.firstFree() < 0) { go(SH_PICK); return; }   // the kids are here: they pick themselves
   startNew(); grownUpNew_ = true;   // the kids' own New, the grown-up still here: name, face, age, code
 }
 // A gear like the picker's: eight square teeth around a ring, a hole in the middle (native px).
@@ -159,9 +184,9 @@ void Shell::drawSetupDone() {
   sclear(C_NAVY); shead(80, 27, "You're all set!", C_WHITE);
   bigGear(240, 186, 39, C_SKY);
   const bool me = setup_.who == shell::WHO_ME, kids = !me || kidsHere();   // how the gear opens (sysmenu.cpp gearUsed)
-  stextC(80, 84, "Settings: the gear on Who's", C_WHITE);
-  stextC(80, 94, adminPin_ ? "playing. Your code opens it." : kids ? "playing. Hold it 5 s to open." : "playing. Tap it to open.", C_WHITE);
-  sbutton(DONE_GO, me ? "Start playing" : "Add a kid", C_GREEN, down(in_, DONE_GO));
+  stextC(80, 84, "Settings: the gear under the", C_WHITE);
+  stextC(80, 94, adminPin_ ? "names. Your code opens it." : kids ? "names. Hold it 5 s to open." : "names. Tap it to open.", C_WHITE);
+  sbutton(DONE_GO, me || kidsHere() ? "Start playing" : "Add a kid", C_GREEN, down(in_, DONE_GO));
 }
 
 // ---------------------------------------------------------------- Set up again? (Device 2/2)

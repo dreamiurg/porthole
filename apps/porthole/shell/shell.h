@@ -124,6 +124,8 @@ class Shell {
   shell::Allowance allowance_{};
   shell::Setup setup_{};                           // "sys"/"setup": who plays, and whether teens have screen time
   bool setupSaved_ = false;                        // ... is stored: a fresh board without it gets the wizard
+  SetupStep setupFirst_ = ST_WHO;                  // the run's first step: no back there (ST_TIME: a Just me board's first kid)
+  struct SetupUndo { shell::Setup setup; bool limitsOn, windowSet; shell::Limits limits; shell::PlayWindow window; } undo_{};   // Set up again's back
   bool wizard_ = false;                            // the wizard runs: Wi-Fi, the name and the code pad are its steps
   shell::TextEntry zoneQuery_{}, zoneSearch_{}; int zonePage_ = 0;
   int page_ = 0;                                   // the launcher's page: 0 for a new kid, else the last game's
@@ -246,9 +248,9 @@ class Shell {
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);
-  bool setupHoursOff(); int adultId() const; bool faceTaken(int face) const; bool olderAges() const;
+  bool setupHoursOff(); bool setupStored(); void setupUndo(); int adultId() const; bool faceTaken(int face) const; bool olderAges() const;
   // setup.cpp: the first-run wizard, and Set up again
-  void setupStart();
+  void setupStart(); void setupKid();
   bool setupHas(SetupStep s) const; void setupGo(SetupStep s); void setupNext(SetupStep from); void setupBack(SetupStep from);
   void makeAdult(); void pickTime(int i); void finishSetup(); void wifiDone();
   void updateSetupWho(); void drawSetupWho();

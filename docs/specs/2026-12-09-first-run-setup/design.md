@@ -12,14 +12,14 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
 - **The answers.** NVS `"sys"/"setup"`, `shell::Setup` (4 bytes: version 1, `who`, `teens`, reserved; `who`: 0 Just
   me, 1 Me and my kids, 2 My kids). A bad version or size reads as missing. A board with profiles and no key is a
   board from before the wizard: it never sees it, plays on as My kids with teens free, and the key is written so at
-  boot (so deleting every profile later still opens the kids' name keyboard, as before). A key this build cannot
-  read (a newer firmware's) is never written over, and a board with profiles never opens the wizard, even when that
+  boot (so deleting every profile later still opens the kids' name keyboard, as before). A key with a higher version
+  (a newer firmware's) is never written over, by the boot or by Teens too; a broken one of ours is rewritten; and a board with profiles never opens the wizard, even when that
   boot write fails.
 - **When the wizard shows.** `land()` with no profiles, no `"sys"/"setup"` and not demo mode. The sim's `profile`
   hook (`Shell::createProfile`) bypasses it, so `reset` + `profile` scripts and the web emulator's Guest launcher are
   unchanged.
 - **The steps** (each skipped forwards and back where it does not apply): `setup_who` (the root; back only when run
-  again from Device 2/2, to Device with the saved answers unchanged); Wi-Fi
+  again from Device 2/2, to Device with the answers, limits and hours put back as they were); Wi-Fi
   (only with a `System`: the menu's own `sys_wifi`/`sys_pass`/`sys_join` with a heading, a line and Not now); the
   grown-up's name (Just me, Me and my kids: the kids' name keyboard; OK makes an Adult profile with a free face and no
   code; skipped while a grown-up's profile exists); `setup_time` (kids: 30 minutes or 1 hour a day in 15-minute
@@ -28,7 +28,11 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
   `setup_code` (only after a limit: the grown-up code pad, or Not now); `setup_done` (saves the answers, sends
   `setup_finished {who, wifi}`, says where Settings is and how the gear opens it; a write that fails says "Could not
   save" and the button tries again; Start playing opens the grown-up's launcher, Add a kid the kids' own New, not
-  behind the code just set).
+  behind the code just set, or the picker when kids are already there). The done screen calls the gear "the gear
+  under the names": the picker has no title.
+- **Just me, then kids** (grown-up retest, 2026-12-09): on a Just me board the New that makes the first kid goes on
+  into `setup_time` (no back there: the kid is made), `setup_code` and `setup_done`, and the board is saved as Me and
+  my kids. Screen time is asked when kids start to play, not before.
 - **Ages.** The age screen's 10+ is 10, and a third row adds Teen (13) and Adult (18) (`shell::AGE_TEEN`,
   `AGE_ADULT`, `KID_MAX_AGE` = 10). Every game reader already clamps an age. The Teen / Adult row shows only for a
   New no kid reached alone: no limited kid on the board, behind the grown-up code, or Add a kid in the wizard; the

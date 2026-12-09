@@ -54,6 +54,7 @@ inline bool limitedAge(uint8_t age, bool teens) { return age <= KID_MAX_AGE || (
 enum Who : uint8_t { WHO_ME, WHO_FAMILY, WHO_KIDS, WHO_COUNT };
 struct Setup { uint8_t version = 1, who = WHO_KIDS, teens = 0, reserved = 0; };
 static_assert(sizeof(Setup) == 4, "sys/setup is a versioned four-byte blob");
+bool newerSetup(Store& st);   // a record from a newer build is stored: never written over
 bool loadSetup(Store& st, Setup& out);         // false (out the default) when missing or not a valid version 1
 bool saveSetup(Store& st, const Setup& s);     // read back: false if it did not land
 

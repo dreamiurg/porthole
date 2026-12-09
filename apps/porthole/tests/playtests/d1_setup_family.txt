@@ -6,6 +6,22 @@ expect-screen setup_who
 tap 80 84
 wait 450
 expect-screen sys_wifi
+# back while it looks, then on again: the scan still running is this one, and its list shows when it ends
+tap 80 12
+wait 450
+expect-screen setup_who
+tap 80 84
+wait 450
+expect-screen sys_wifi
+sys scan
+wait 450
+expect sys_scans=1
+tap 80 62
+wait 450
+expect-screen sys_pass
+tap 80 12
+wait 450
+expect-screen sys_wifi
 tap 80 130
 wait 450
 expect-screen new_name

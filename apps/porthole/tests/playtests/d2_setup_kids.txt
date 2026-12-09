@@ -89,10 +89,8 @@ tap 80 112
 wait 450
 expect-screen setup_done
 expect profile=-1/1
+# a kid is here already: Start playing, to the picker
 tap 80 123
-wait 450
-expect-screen new_name
-tap 80 12
 wait 450
 expect-screen picker
 sheet setup_kids

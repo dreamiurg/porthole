@@ -2030,7 +2030,8 @@ static void wizardKids() {
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_wifi"));
   tapAt(sh, ms, WIFI_LATER); tapAt(sh, ms, timeBox(0)); tapAt(sh, ms, CODE_YES); assert(on(sh, "sys_pin_set"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_code"));
-  tapAt(sh, ms, CODE_YES); typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "2468");
+  tapAt(sh, ms, CODE_YES); typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "1357"); assert(on(sh, "sys_pin_set"));
+  typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "2468");   // straight after the mismatch: no shake there
   assert(on(sh, "setup_done") && storedAdmin(st) == 2469);
   tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));   // not behind the code just set
   sh.createProfile("Kai", 7, "");
@@ -2043,7 +2044,7 @@ static void wizardKids() {
   tapAt(sh, ms, whoBox(1)); tapAt(sh, ms, WIFI_LATER); assert(on(sh, "new_name"));   // no grown-up yet: their name
   typeName(sh, ms); tapAt(sh, ms, timeBox(2)); assert(on(sh, "setup_done") && !shell::loadLimitsOn(st));
   shell::loadAll(st, p); assert(p.count() == 2 && storedAdmin(st) == 2469);
-  tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "picker"));   // the kids are here: they pick themselves
 }
 // Screen time holds kids (and age 0, never asked), a teen only with Teens too, never a grown-up.
 static void limitsByAge() {
@@ -2093,7 +2094,8 @@ static void adultBehindCode() {
   bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, dad); assert(on(sh, "sys_pin"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
   tapAt(sh, ms, dad); typeAdminCode(sh, ms, "1111"); assert(on(sh, "sys_pin"));
-  typeAdminCode(sh, ms, "1234"); assert(on(sh, "launcher"));   // typed straight after the wrong one: it counts
+  frame(sh, ms, Input{}); frame(sh, ms, Input{});   // the wrong code's shake holds the keys a moment
+  typeAdminCode(sh, ms, "1234"); assert(on(sh, "launcher"));
   sh.debugCmd("tired"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // the grown-up's: no limits
 }
 // Teen and Adult are offered only where no kid got alone: no kid on the board, behind the grown-up code, or the
@@ -2125,6 +2127,12 @@ static void setupKept() {
   sh.begin(st, nullptr, 0); sh.createProfile("Kai", 7, "");
   const uint8_t newer[6] = {2, 0, 1, 0, 9, 9}; st.save("sys", "setup", newer, sizeof newer);
   sh.begin(st, nullptr, 0); uint8_t back[6] = {}; assert(st.load("sys", "setup", back, sizeof back) == 6 && !memcmp(back, newer, 6));
+  sh.begin(st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME); tapAt(sh, ms, {82, 38, 58, 18});
+  assert(on(sh, "sys_time") && st.load("sys", "setup", back, sizeof back) == 6 && !memcmp(back, newer, 6));   // Teens too leaves it too
+  uint8_t longer[300] = {3}; st.save("sys", "setup", longer, sizeof longer); sh.begin(st, nullptr, 0);
+  assert(st.load("sys", "setup", longer, sizeof longer) == sizeof longer);
+  const uint8_t corrupt[4] = {1, 9, 0, 0}; st.save("sys", "setup", corrupt, 4); sh.begin(st, nullptr, 0);
+  shell::Setup mine; assert(shell::loadSetup(st, mine) && mine.who == shell::WHO_KIDS);   // ours, broken: written again
   st.erase("sys", "setup"); st.budget = st.writes; sh.begin(st, nullptr, 0); st.budget = -1;
   shell::Profiles p; shell::loadAll(st, p); shell::removeProfile(st, p, 0, STORES, 2);
   sh.begin(st, nullptr, 0); assert(!st.has("sys", "setup"));
@@ -2136,14 +2144,37 @@ static void setupKept() {
   sh.createProfile("Kai", 7, ""); sh.begin(fresh, nullptr, 0, &sys); holdTitle(sh, ms, 5000);
   tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, {30, 102, 100, 19}); tapAt(sh, ms, CODE_REMOVE);
   assert(on(sh, "setup_who"));
-  tapAt(sh, ms, whoBox(0)); assert(on(sh, "sys_wifi"));
-  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
-  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_admin"));
-  shell::Setup s; assert(shell::loadSetup(fresh, s) && s.who == shell::WHO_KIDS);
+  tapAt(sh, ms, whoBox(1)); tapAt(sh, ms, WIFI_LATER); assert(on(sh, "new_name"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_wifi"));
+  tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, whoBox(2)); tapAt(sh, ms, WIFI_LATER); tapAt(sh, ms, timeBox(0));
+  assert(on(sh, "setup_code") && shell::loadLimitsOn(fresh));   // 30 minutes, stored at once
+  tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_admin"));   // back out: No limit again, as it was
+  shell::Setup s; assert(shell::loadSetup(fresh, s) && s.who == shell::WHO_KIDS && !shell::loadLimitsOn(fresh));
+}
+// Just me, then a kid from the picker's New: the wizard asks screen time and the code now that kids play, with no back
+// at its first step (the kid is made), and the board becomes Me and my kids.
+static void justMeFirstKid() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT); assert(on(sh, "launcher"));
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));
+  tapAt(sh, ms, {24, 81, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));   // 6, no code of their own
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, timeBox(1)); assert(on(sh, "setup_code"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, timeBox(0)); tapAt(sh, ms, CODE_LATER); assert(on(sh, "setup_done"));
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "picker"));
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_FAMILY);
+  assert(shell::loadLimitsOn(st) && shell::loadLimits(st).dailyMinutes == 30);
+  shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 2);
+  tapAt(sh, ms, {24, 94, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "launcher"));   // the second kid: asked once already
 }
 static void firstRun() {
   setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear();
-  adultBehindCode(); agesOffered(); setupKept();
+  adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid();
 }
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();

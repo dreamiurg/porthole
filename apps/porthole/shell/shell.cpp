@@ -12,10 +12,9 @@ using namespace gfx;
 using shell::Record;
 
 // A board from before the wizard has profiles and no answers: it never sees the wizard, and plays on as "My kids".
-// A record this build cannot read (a newer firmware's) is an answer too: it is never written over.
+// A record from a newer firmware is an answer too: it is never written over.
 static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
-  uint8_t any[64];
-  if (shell::loadSetup(st, s) || st.load("sys", "setup", any, sizeof any)) return true;
+  if (shell::loadSetup(st, s) || shell::newerSetup(st)) return true;   // a corrupt one of ours is rewritten
   if (hasProfiles) shell::saveSetup(st, s);
   return hasProfiles;   // a write that failed never opens the wizard either
 }
@@ -198,8 +197,10 @@ int Shell::makeProfile(uint16_t pin) {
   return id;
 }
 void Shell::finishCreate(uint16_t pin) {
+  const bool firstKid = setup_.who == shell::WHO_ME && !kidsHere() && shell::limitedAge(draft_.age, setup_.teens);
   const int id = makeProfile(pin);
   if (id < 0) { go(SH_PICK); return; }   // full: the picker hides "+" at four, so only a sim script gets here
+  if (firstKid) { setupKid(); return; }
   select(id);
 }
 int Shell::appStores(const char** out) const {
@@ -391,7 +392,7 @@ void Shell::drawAvatar() {
 static const int AGES[] = {5, 6, 7, 8, 9, 10, shell::AGE_TEEN, shell::AGE_ADULT};
 constexpr int N_AGES = sizeof AGES / sizeof AGES[0], N_KID_AGES = 6;
 bool Shell::olderAges() const { return creating_ && (grownUpNew_ || !kidsHere()); }
-static ui::Box ageButton(int i) { return i < 6 ? ui::Box{17 + (i % 3) * 42, 56 + (i / 3) * 32, 40, 26} : ui::Box{35 + (i - 6) * 46, 119, 44, 22}; }
+static ui::Box ageButton(int i) { return i < N_KID_AGES ? ui::Box{17 + (i % 3) * 42, 56 + (i / 3) * 32, 40, 26} : ui::Box{35 + (i - N_KID_AGES) * 46, 119, 44, 22}; }
 void Shell::updateAge() {
   if (ui::back(in_)) { go(creating_ ? SH_AVATAR : SH_PICK); return; }
   const int n = olderAges() ? N_AGES : N_KID_AGES;
@@ -411,7 +412,7 @@ void Shell::drawAge() {
   const int n = olderAges() ? N_AGES : N_KID_AGES;
   for (int i = 0; i < n; i++) {
     const ui::Box b = ageButton(i); const bool pr = ui::pressing(in_, b);
-    if (i >= 6) { ui::drawButton({b, i == 6 ? "Teen" : "Adult", nullptr, COLS[i]}, pr); continue; }
+    if (i >= N_KID_AGES) { ui::drawButton({b, i == N_KID_AGES ? "Teen" : "Adult", nullptr, COLS[i]}, pr); continue; }
     char l[4]; snprintf(l, sizeof l, "%d", AGES[i]);
     ui::drawButton({b, nullptr, nullptr, COLS[i]}, pr);
     textCentered(b.x + 20, b.y + 5 + (pr ? 1 : 0), l, ui::inkOn(COLS[i]), 2);
