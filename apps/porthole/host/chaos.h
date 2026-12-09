@@ -78,7 +78,7 @@ inline const Faults* profile(const char* name) {
 // What the air did, for the closing line.
 struct Stats {   // all uint64_t: --keep-going adds a child's to the total word by word
   uint64_t sent = 0, heard = 0, lost = 0, late = 0, dups = 0, bad = 0, overflow = 0, outages = 0, stalls = 0, noise = 0;
-  uint64_t strays = 0, splits = 0, jumps = 0, nowins = 0;   // the outcomes a test counts rather than fails (see strict())
+  uint64_t strays = 0, splits = 0, jumps = 0, nowins = 0, clashes = 0;   // the outcomes a test counts rather than fails (see strict())
 };
 // --strict: the outcomes a test counts (a kid stranded, a party split) fail too.
 inline bool& strict() { static bool s = false; return s; }
@@ -152,7 +152,7 @@ class Link final : public lan::Radio {
 
   bool deaf() const { return (int32_t)(now_ - deafUntil_) < 0; }
   bool stalled() const { return (int32_t)(now_ - stallUntil_) < 0; }
-  void calm() { calm_ = true; deafUntil_ = stallUntil_ = now_; }   // the room settles: no new outages or stalls
+  void calm() { calm_ = true; deafUntil_ = stallUntil_ = now_; }   // the room settles: no outages, stalls or fades
 
   void pump(uint32_t now) {
     const uint32_t step = std::min(now - now_, 100u);   // a board back on after a while is one step, not its time off
@@ -203,6 +203,7 @@ class Link final : public lan::Radio {
   }
   bool lost(uint32_t from) {   // the fade moves on with every frame on its link, lost or not
     Way& w = way(from);
+    if (calm_) { w.faded = false; return rng_.pct(f_.loss + w.extra); }   // calm: the fades end, plain loss stays
     if (w.faded) w.faded = !rng_.pct(f_.fadeOut);
     else w.faded = f_.fadeIn && rng_.permille(f_.fadeIn);
     return rng_.pct(f_.loss + w.extra) || (w.faded && rng_.pct(f_.fadeLoss));
@@ -335,9 +336,9 @@ inline void summary(const Sweep& s, const char* name) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
   printf("); %llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
          "overflows, %llu outages, %llu stalls, %llu strangers; outcomes: %llu stranded, %llu split, %llu rival jumps, "
-         "%llu \"no winner\" after a finish\n", u(st.sent), u(st.heard), 100.0 * (double)st.lost / heard,
+         "%llu \"no winner\" after a finish, %llu shared places\n", u(st.sent), u(st.heard), 100.0 * (double)st.lost / heard,
          100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow), u(st.outages), u(st.stalls),
-         u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins));
+         u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins), u(st.clashes));
   if (s.failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", name, s.failed, s.hi - s.lo + 1);
 }
 
