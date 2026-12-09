@@ -53,8 +53,8 @@ with mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.s
         commit("mine", b"clean\n")
         git("checkout", "-q", "main")
         commit("theirs", ("see " + dash + "\n").encode())
-        commit("seed", b"+\xd0%\x01<\xff")
         git("checkout", "-q", "topic")
+        commit("seed", b"+\xd0%\x01<\xff")
         git("merge", "--no-commit", "-q", "main")
-        assert sorted(pc.added_lines(None)) == ["mine"]
+        assert sorted(pc.added_lines(None)) == ["mine", "seed"]
 print("privacy_check self-test: ok")
