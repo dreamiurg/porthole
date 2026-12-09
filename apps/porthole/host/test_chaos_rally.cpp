@@ -94,7 +94,7 @@ struct Kid {
   chaos::Rng* hands = nullptr;   // the draws for this kid's extra presses (the room's second stream)
   std::unique_ptr<chaos::Touch> glass;   // what the board's touch controller makes of this kid's finger
   int tries = 0;
-  Game::Screen page = Game::Screen::Tracks;
+  Game::Screen page = Game::Screen::Tracks, before = Game::Screen::Tracks;   // this page and the one before
   float rival[CARS] = {};                 // last frame's rivals, to catch a jump
   Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per);
   void press(uint32_t at, const ui::Box& b, chaos::Rng& rng, int frames = 2) {
@@ -126,7 +126,7 @@ struct Kid {
   void look(uint32_t t, Game::Screen s) {
     if (s == page) return;
     if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s: page %d -> %d\n", t, who.name, (int)page, (int)s);
-    page = s; pageAt = t; triedAt = 0; presses.clear();
+    before = page; page = s; pageAt = t; triedAt = 0; presses.clear();
   }
   void act(uint32_t t, chaos::Rng& rng) {
     const Game::Screen s = screen();
@@ -393,12 +393,14 @@ bool lobbyNap(const Room& r) {
 // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
 // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
 // A slipped press opened a page the kid then waits on, not a board left behind: a racer's tap on Pause's Leave
-// (Confirm asks), or a press cut in two while a second finger rested on the cards' How to, Times or Garage button.
+// (Confirm asks) or on Results' race again (the grip page, waiting for mates who stayed on Results), or a press cut
+// in two while a second finger rested on the cards' How to, Times or Garage button.
 bool slipped(const Room& r, const Kid& a) {
   using S = Game::Screen;
   const S at = a.screen();
   return r.fingers != chaos::fingers("clean") &&
-         (a.raced ? at == S::Confirm : !a.g->duo().on && (at == S::HowTo || at == S::Board || at == S::Garage));
+         (a.raced ? at == S::Confirm || (at == S::Calibrate && a.before == S::Results)
+                  : !a.g->duo().on && (at == S::HowTo || at == S::Board || at == S::Garage));
 }
 void nobodyWaits(Room& r) {
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
