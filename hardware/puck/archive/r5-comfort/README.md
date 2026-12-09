@@ -7,5 +7,3 @@ The lower corners of the puck’s three bayonet entrances rest against the finge
 **For an existing puck, print only the [P020 lid for Bambu Studio](bambu/P020-lid.3mf).** The [standalone STL](P020-lid.stl) is also floor-down. Transfer the three lid screws. To insert the puck with the screen upright, start 40° counterclockwise from vertical and twist clockwise to the stop.
 
 For a complete case, also print the [P014 two-color bezel](bambu/P014-Pinstripe.3mf), [board plate](puck_plate.stl) and [power slider](puck_slider.stl). The two bezel meshes are in [components](components/).
-
-Regenerate the lid with `cad run hardware/puck/source/puck_twist_p020.py` from the repository root.

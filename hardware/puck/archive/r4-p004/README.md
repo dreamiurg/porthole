@@ -15,4 +15,4 @@ The P019 project puts the flat exterior on the bed and the battery pocket upward
 
 To mount the puck with the display upright, start with the top of the display **40° counterclockwise from upright**, lower the three guide mouths over the wheel catches and turn clockwise to the stop. Turn it back 40° to lift it out. The three entry positions are spaced 120° apart. P019 uses the P004 trial’s tapered entry, retaining shelf and single detent. It fits the V13 kid wheel and the R2 hub geometry.
 
-Regenerate the lid STL from the repository root with `cad run hardware/puck/source/puck_twist_p019.py`. The [generator](../../source/puck_twist_p019.py) uses the production battery fence, buzzer vents, and asymmetric screw bosses.
+The lid uses the production battery fence, buzzer vents, and asymmetric screw bosses.

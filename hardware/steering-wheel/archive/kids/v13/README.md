@@ -6,4 +6,4 @@ The projects use a Bambu Lab H2D with two 0.4 mm nozzles and 0.20 mm layers. The
 
 Remove the supports, dry-fit the halves on the four pins, then seat and twist the puck to check screen orientation and thumb reach. Glue the halves together after the fit check. The wheel accepts the R2 side-groove puck lid. Remove the puck from the wheel to plug in a USB cable. [R2 lid](../../../../puck/archive/r2/side-groove-lid-r2.stl)
 
-Open the assembled wheel in a glTF viewer. For editable Blender meshes, start Blender from the repository root with `blender -P hardware/steering-wheel/source/assemble_v13_blender.py`. The scene uses millimetres and includes both bodies, four grip accents and four installed pins. [3D assembly](../../../source/P017-assembled.glb) · [Blender assembly script](../../../source/assemble_v13_blender.py)
+Open the [3D assembly](../../../source/P017-assembled.glb) in a glTF viewer. It includes both bodies, four grip accents and four installed pins.

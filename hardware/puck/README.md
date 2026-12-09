@@ -41,8 +41,8 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 5. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
 6. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section from R8](archive/r8-insert-plate/fastener-section.svg) shows the same screw and insert fit.
 
-## Model sources
+## Models
 
-From the repository root, run `cad run hardware/puck/source/puck_plate_p025.py` for the middle plate and `cad run hardware/puck/source/puck_twist_p024.py` for the lid. Regenerate the P026 bezel with `blender -b --python hardware/puck/source/marked_bezel_blender.py`. In the CAD Python environment, run `python hardware/puck/source/render_p025.py --blender /path/to/blender` to rebuild the 19-part web assembly and three rendered views. [Open the assembled model](source/P026-assembled.glb).
+[Open the assembled model](source/P026-assembled.glb). The model sources are kept separately; this folder holds the finished files.
 
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
