@@ -984,7 +984,7 @@ void tellBoot() {
 void takeTelemetryResult(uint32_t ms) {
   const int r = g_tresult.exchange(0);
   if (!r) return;
-  if (r != 2 && g_tsentGen == g_tgen) g_tq.drop(g_ttaken);
+  if (r != 2 && g_tsentGen == g_tgen) { g_tq.drop(g_ttaken); g_tq.save(); }   // the log says sent at once: no resend
   if (r == 1) g_tq.lastSent = g_now();
   g_nextTelem = ms + (r == 1 && g_tq.size() ? TELEM_MORE_MS : TELEM_MS);
 }

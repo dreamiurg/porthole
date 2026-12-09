@@ -125,6 +125,7 @@ void Queue::configure(const Config& c) {
   if (c.level != cfg_.level) {   // what was kept under one level never goes out under another
     head_ = n_ = 0;
     wipe_ = flash_ != nullptr;
+    savedSeq_ = seq_;   // what is recorded from now on is the new level's, for the log after the wipe
   }
   cfg_ = c;
 }
@@ -232,6 +233,8 @@ void otlpRecord(Out& o, const Event& e, const char* device) {
 }
 }  // namespace
 
+// shortcut: a batch whose reply was lost, or that went out less than a save before a power-off, is sent again; PostHog
+// keeps one per uuid, an OTLP collector counts it twice. Add an id to the OTLP record if a family's numbers look doubled.
 size_t Queue::posthog(char* out, size_t cap, int* taken) const {
   static const char END[] = "]}";
   Out o(out, cap > sizeof END ? cap - sizeof END + 1 : 0);

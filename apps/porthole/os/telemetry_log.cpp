@@ -110,27 +110,33 @@ bool Queue::replay(const uint8_t* rec, size_t n) {
   return r.ok;
 }
 
-void Queue::replaySector(uint32_t at) {
+// A sector's records into the queue. Where its blank tail starts, or 0 when a record was cut short (or it is full).
+uint32_t Queue::replaySector(uint32_t at) {
   const uint32_t end = at + Flash::SECTOR;
   uint8_t rec[REC];
   for (at += HEAD; at + 4 <= end;) {
     uint16_t lc[2];
-    if (!flash_->read(at, lc, sizeof lc) || lc[0] == 0xffff || !lc[0] || lc[0] > REC || at + 4 + lc[0] > end) return;
-    if (!flash_->read(at + 4, rec, lc[0]) || check(rec, lc[0]) != lc[1] || !replay(rec, lc[0])) return;
+    if (!flash_->read(at, lc, sizeof lc)) return 0;
+    if (lc[0] == 0xffff && lc[1] == 0xffff) return at;
+    if (!lc[0] || lc[0] > REC || at + 4 + lc[0] > end || !flash_->read(at + 4, rec, lc[0]) || check(rec, lc[0]) != lc[1]) return 0;
+    replay(rec, lc[0]);   // whole but not understood (a newer build's): skipped
     at += 4 + lc[0];
   }
+  return 0;
 }
 
 namespace {
-// The sectors' headers; a sector that is not this level's log gets magic 0. True when any sector is not blank.
+// The sectors' headers; a sector that is not this level's log gets magic 0. True when one of those is not blank:
+// another level's events, or a crash's core dump.
 bool heads(Flash* f, Head* h, uint32_t count, uint8_t level) {
-  bool any = false;
+  bool foreign = false;
   for (uint32_t i = 0; i < count; i++) {
     if (!f->read(i * Flash::SECTOR, &h[i], HEAD)) h[i] = Head{};
-    any = any || h[i].magic != 0xffffffffu || h[i].gen != 0xffffffffu;
-    if (h[i].magic != MAGIC || h[i].level != level) h[i].magic = 0;
+    if (h[i].magic == MAGIC && h[i].level == level) continue;
+    foreign = foreign || h[i].magic != 0xffffffffu || h[i].gen != 0xffffffffu;
+    h[i].magic = 0;
   }
-  return any;
+  return foreign;
 }
 // The log's sector with the smallest number after last (any, the first time); -1 when none is left.
 int oldestAfter(const Head* h, uint32_t count, bool first, uint32_t last) {
@@ -146,16 +152,17 @@ void Queue::restore(Flash* f) {
   const uint32_t count = f ? f->size() / Flash::SECTOR : 0;
   if (count < 2 || count > MAX_SECTORS) { flash_ = nullptr; return; }
   Head h[MAX_SECTORS];
-  const bool any = heads(f, h, count, cfg_.level);
+  // Off, every sector is foreign: nothing of before stays on the board. Another level's never goes out under this one.
+  wipe_ = heads(f, h, count, cfg_.level);
   bool found = false;
   for (int next; (next = oldestAfter(h, count, !found, found ? h[sector_].gen : 0)) >= 0; found = true) {
-    if (on()) replaySector((uint32_t)next * Flash::SECTOR);
+    at_ = replaySector((uint32_t)next * Flash::SECTOR);   // the newest's blank tail is where the log goes on
     sector_ = (uint32_t)next;
   }
   gen_ = found ? h[sector_].gen + 1 : 0;
   if (!found) sector_ = count - 1;   // the first record opens sector 0
-  savedSeq_ = seq_;
-  wipe_ = !on() && any;   // off: nothing of before stays on the board
+  savedSeq_ = wipe_ && n_ ? q_[head_].seq : seq_;   // a wipe takes what was taken back with it: write it again
+  if (wipe_) at_ = 0;
 }
 
 void Queue::wipe() {
@@ -164,7 +171,7 @@ void Queue::wipe() {
     uint32_t w[HEAD / 4];
     if (!flash_->read(i * Flash::SECTOR, w, HEAD) || w[0] != 0xffffffffu || w[1] != 0xffffffffu) flash_->erase(i * Flash::SECTOR);
   }
-  at_ = 0; wipe_ = false; sent_ = false; savedSeq_ = seq_;
+  at_ = 0; wipe_ = false; sent_ = false;
 }
 
 bool Queue::openSector() {

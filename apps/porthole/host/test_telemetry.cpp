@@ -290,7 +290,9 @@ static void optOut() {
   CHECK(!f.blank());
   telemetry::Queue& a = boot("posthog https://h.example phc_k anonymous", &f, 2);
   CHECK(a.size() == 0);   // kept under personal: never sent under anonymous
+  a.save();   // the anonymous boot wipes the personal log
   telemetry::Queue& b = boot(PH, &f, 3);
+  CHECK(b.size() == 0);   // nothing of before comes back under personal either
   b.record("game_opened", p, 1); b.save();
   telemetry::Config off; telemetry::parseConfig("off", off);
   b.configure(off); b.save();
@@ -307,6 +309,25 @@ static void optOut() {
   const int erased = f.erases;
   boot("off", &f, 6).save();
   CHECK(f.erases == erased);   // a blank log is not erased again
+  // Turned on again from the menu: what is played right after it is kept, past the wipe of the old level's log.
+  telemetry::Queue& e = boot("off", &f, 7);
+  telemetry::Config on; telemetry::parseConfig(PH, on);
+  e.configure(on);
+  e.record("game_opened", p, 1); e.save();
+  CHECK(boot(PH, &f, 8).size() == 1);
+}
+
+// Switched on and off on a car ride: each boot writes on where the last one stopped, so the ring keeps every boot's.
+static void manyBoots() {
+  using telemetry::P;
+  static RamFlash f;
+  const telemetry::Prop p[] = {P("game", "racing")};
+  for (uint32_t i = 0; i < 40; i++) {
+    telemetry::Queue& q = boot(PH, &f, i);
+    CHECK(q.size() == (int)i);
+    q.record("device_started", p, 1); q.save();
+  }
+  CHECK(f.erases == 1);   // all forty in the first sector
 }
 
 int main() {
@@ -320,6 +341,7 @@ int main() {
   cutShort();
   full();
   optOut();
+  manyBoots();
   printf("test_telemetry: %d checks passed\n", checks);
   return 0;
 }
