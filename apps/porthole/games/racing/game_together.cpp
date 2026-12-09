@@ -104,8 +104,8 @@ void Game::driveRivals(uint32_t dt) {
 // A car over the line in the last steps, on the race clock: now, less the steps not yet run, less how long ago it
 // crossed in the race (holds stop the race, not the clock, so a kid who paused longer than the others is timed so).
 uint32_t Game::lineNow(int car) const {
-  const uint32_t at = ms_ - goMs_ - stepMs_ - (race_.raceMs - race_.car[car].finishMs);
-  return at ? at : 1;   // 0 means not yet
+  const int32_t at = (int32_t)(clockMs_ - goMs_) - (int32_t)stepMs_ - (int32_t)(race_.raceMs - race_.car[car].finishMs);
+  return at > 0 ? (uint32_t)at : 1;   // 0 means not yet; a GO sooner than the countdown (a test's skip) is 1
 }
 
 void Game::timeLines() {
@@ -340,7 +340,7 @@ bool Game::missedRace(int me) const {
   for (int i = 0; i < party_.count(); i++) {
     const together::Wire& w = mates_[i].w;
     const Stage s = (Stage)w.stage;
-    if (i != me && mates_[i].heard && (s == Stage::Race || s == Stage::Done) && w.raceId != raceId_ && (w.racers & bit(me)))
+    if (i != me && mates_[i].heard && !party_.member(i).gone && (s == Stage::Race || s == Stage::Done) && w.raceId != raceId_ && (w.racers & bit(me)))
       return true;
   }
   return false;
@@ -395,7 +395,7 @@ void Game::startJointRace() {
   car.x = k % 2 ? -0.35f : 0.35f;
   memset(applied_, 0, sizeof applied_);
   memset(line_, 0, sizeof line_); memset(rivalLine_, 0, sizeof rivalLine_);
-  goMs_ = ms_ + COUNTDOWN_MS;
+  goMs_ = clockMs_ + COUNTDOWN_MS;
   for (int i = 0; i < party_.count(); i++) {
     mates_[i].frames = 0;
     if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);

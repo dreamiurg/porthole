@@ -47,7 +47,7 @@ class Game : public App {
   ui::FreshGate gate_;
   ui::Hold hold_;
   paint::Leave leave_ = paint::Leave::Restart;
-  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
+  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, clockMs_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
   int track_ = 0;
   float steer_ = 0;
   bool home_ = false, daylight_ = false, seenHowTo_ = false, recenter_ = false, gripLost_ = false, gripSet_ = false;
@@ -72,6 +72,7 @@ class Game : public App {
   bool gripReady() const { return gripSet_ && controls::upright(gravity()); }   // a steady grip, still held like a wheel
   void go(Screen s);
   void startRace();
+  uint32_t tickClock(uint32_t ms);
   void updateTracks();
   void updateHowTo();
   void updateCalibrate();
@@ -117,7 +118,7 @@ class Game : public App {
   uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
   uint8_t applied_[party::MAX][CARS] = {};   // each member's rocket hits taken so far (the host's)
   // The finishes every board ranks from (together.h Wire::line): the kids' by slot, the rivals' as the host sends them;
-  // 0 not yet. goMs_: this board's GO, on ms_ (the race clock's zero).
+  // 0 not yet. goMs_: this board's GO, on clockMs_ (the race clock's zero).
   uint32_t line_[party::MAX] = {}, rivalLine_[CARS] = {}, goMs_ = 0;
   uint8_t drops_ = 0, hostMoved_ = 0;        // this race, for telemetry
   uint32_t hostAddr_ = 0, readyMs_ = 0, dueMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;

@@ -122,6 +122,7 @@ class Party {
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();
+  uint32_t hostOf(uint32_t* order, int n, int m) const;
   void lock(const uint32_t* order, int n, uint32_t session);
   void send();
 };

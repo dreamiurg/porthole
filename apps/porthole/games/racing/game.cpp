@@ -97,7 +97,8 @@ void Game::countFinish() {
   telemetry::Prop more[4];
   if (duo_) raceTelemetry(more);
   const uint8_t place = duo_ ? placeOf(party_.selfIndex()) : race_.place;
-  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(race_.car[PLAYER].finishMs / 1000),
+  const uint32_t ms = duo_ && line_[party_.selfIndex()] ? line_[party_.selfIndex()] : race_.car[PLAYER].finishMs;   // what Results shows
+  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(ms / 1000),
                             place, telemetry::P("track", (long)track_), !duo_,   // together: no warm-up, the party waits for nobody
                             duo_ ? more : nullptr, duo_ ? 4 : 0});
 }
@@ -176,12 +177,22 @@ void Game::fresh() {
   go(Screen::Race);
 }
 
-void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
+// One frame's time: ms_ is wall time (a dark screen or a stalled loop included: the party's drops need it); the race
+// steps at most MAX_FRAME_MS a frame, and so does clockMs_, the race clock a finish is timed on, so a stall costs no
+// kid a place they drove to on screen.
+uint32_t Game::tickClock(uint32_t ms) {
   const int32_t elapsed = (int32_t)(ms - rawMs_);
-  const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
-  // ms_ is wall time (a dark screen or a stalled loop included: the party's drops and the race clock need it); the
-  // race steps at most MAX_FRAME_MS a frame.
-  rawMs_ = ms; now_ = nowSec; ms_ += elapsed > 0 ? (uint32_t)elapsed : 0; in_ = in;
+  rawMs_ = ms;
+  if (elapsed <= 0) return 0;
+  ms_ += (uint32_t)elapsed;
+  const uint32_t dt = (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
+  clockMs_ += dt;
+  return dt;
+}
+
+void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
+  const uint32_t dt = tickClock(ms);
+  now_ = nowSec; in_ = in;
   gate_.filter(in_, ms_);
   const Screen was = screen_;
   togetherTick(dt);
