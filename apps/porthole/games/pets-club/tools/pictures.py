@@ -32,7 +32,7 @@ MANIFEST = DIR / "pictures.json"
 GEN = APP / "games/pets-club/generated"
 W, H = 96, 64
 NATIVE = (192, 128)
-BUDGET = 400 * 1024  # bytes of flash for every book picture together (Lead · Platform, 2026-12-09)
+BUDGET = 400 * 1024  # bytes of flash for every book picture together (2026-12-09)
 
 
 def entries():
