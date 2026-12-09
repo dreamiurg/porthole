@@ -1,0 +1,95 @@
+# English middle shelf picture book: "Where Is Bear?" (book 4) has 5 text pages and 2 pictures, after pages 2 and 5.
+# From the black-box persona run in docs/book-pictures/playtest-en-middle.md (played on Moon Puppy, whose pictures were
+# then held back for a redraw). A reader turns every page, double-taps into a picture (the second tap is ignored),
+# pokes the dog in the picture (that turns the page), goes back across a picture, and answers the question after the last picture.
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 450
+expect-screen pets_library
+tap 80 57
+wait 450
+expect-screen books
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+expect book=4
+expect pictures=2
+tap 80 132
+wait 450
+expect-screen read
+expect page=0
+wait 4000
+tap 118 130
+expect page=1
+wait 4000
+# a double tap into the picture: the second tap is ignored
+tap 118 130
+wait 150
+tap 118 130
+expect picture=2
+snap d1_bear_bed
+ui-check
+# a poke at the dog inside the picture turns the page
+wait 650
+tap 76 66
+expect page=2
+expect picture=0
+# back across the picture, then forward again
+tap 40 128
+expect picture=2
+wait 650
+tap 118 130
+expect page=2
+wait 4000
+tap 118 130
+expect page=3
+wait 4000
+tap 118 130
+expect page=4
+wait 4000
+tap 118 130
+expect picture=5
+snap d1_bear_asleep
+wait 650
+tap 118 130
+expect page=5
+expect picture=0
+snap d1_question
+ui-check
+tap 80 102
+wait 3500
+expect-screen celebrate

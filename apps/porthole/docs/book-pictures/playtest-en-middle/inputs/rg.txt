@@ -1,0 +1,71 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+down 140 110
+move 108 110
+move 76 110
+up
+wait 300
+down 140 110
+move 108 110
+move 76 110
+up
+wait 600
+snap mila/mp_shelf
+debug
+tap 80 132
+wait 1500
+snap mila/mp_p0
+wait 3000
+snap mila/mp_p0b
+tap 118 130
+wait 700
+snap mila/mp_p1
+debug
+wait 4000
+snap mila/mp_p1b
+tap 118 130
+wait 700
+snap mila/mp_p2
+wait 5000
+tap 118 130
+wait 300
+snap mila/mp_pic1_early
+tap 118 130
+wait 400
+debug
+snap mila/mp_pic1
+wait 700
+tap 118 130
+wait 5000
+echo AT_P3_READ
+debug
+tap 40 128
+wait 400
+tap 118 130
+wait 1000
+echo REENTER_1000
+tap 118 130
+wait 50
+debug
+wait 1000
+tap 118 130
+wait 50
+echo REENTER_2050
+debug
+tap 40 128
+wait 300
+tap 40 128
+wait 300
+echo BACK2
+debug
+tap 118 130
+wait 300
+debug
+tap 118 130
+wait 50
+echo FWD_FROM_P2
+debug
