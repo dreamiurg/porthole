@@ -122,34 +122,44 @@ struct Twitch {
   int frames = 0, run = 0, longest = 0;
   void add(bool moved) { run = moved ? run + 1 : 0; frames += moved; longest = longest > run ? longest : run; }
 };
+// One frame of a still upright board (a, its neutral nu) and a still flat one (b, nf) through every game's mapping.
+struct Hands {
+  Twitch wheel{"rally"}, bank{"starfighter"}, fc{"tilt fc"}, marble{"marble kick"}, side{"pumpkin, invisible life"};
+  void frame(Grav a, Grav b, Grav nu, Grav nf) {
+    wheel.add(racing::controls::steer(a, nu) != 0);
+    bank.add(starfighter::controls::bank(a, nu) != 0);
+    bool fcMoved = false, marbleMoved = false, sideMoved = false;   // either board, one add a frame
+    for (const auto& [g, n] : {std::pair<Grav, Grav>{a, nu}, {b, nf}}) {
+      const tilt::Vec t = tilt::from(g, n);
+      const fc::Vec h = fc::heading(t);
+      const marble::Vec m = marble::tiltAccel(g, n);
+      fcMoved |= h.x != 0 || h.y != 0;
+      marbleMoved |= m.x != 0 || m.y != 0;
+      sideMoved |= fabsf(t.x) > SIDEWAYS_DEAD_MG;
+    }
+    fc.add(fcMoved); marble.add(marbleMoved); side.add(sideMoved);
+  }
+};
 void stillHand(Run& r) {
   chaos::Sensor s = r.sensor(2), s2 = r.sensor(8);   // one sensor a board: a frozen one holds its own last reading
   const Grav up = uprightGrip(r.rng), flat = flatGrip(r.rng);
   tilt::Steady su, sf;
   uint32_t ms = 0;
   Grav nu{}, nf{};
-  for (bool okU = false, okF = false; !(okU && okF) && ms < 20000; ms += FRAME) {   // the games' Calibrate pages
+  bool okU = false, okF = false;
+  for (; !(okU && okF) && ms < 20000; ms += FRAME) {   // the games' Calibrate pages
     const Grav a = s.read(wobble(up, ms), ms), b = s2.read(wobble(flat, ms), ms);
     su.add(a.x, a.y, a.z, ms); sf.add(b.x, b.y, b.z, ms);
     okU = okU || su.get(ms, &nu); okF = okF || sf.get(ms, &nf);
   }
-  if (!racing::controls::upright(nu)) nu = s.biased(up);   // a frozen odd reading: carry on from the true hold
-  Twitch wheel{"rally"}, bank{"starfighter"}, fc{"tilt fc"}, marble{"marble kick"}, side{"pumpkin, invisible life"};
+  if (!okU || !racing::controls::upright(nu)) nu = s.biased(up);   // never settled: carry on from the true hold
+  if (!okF) nf = s2.biased(flat);
+  Hands h;
   for (const uint32_t end = ms + 60000; ms < end; ms += FRAME) {
     const Grav a = s.read(wobble(up, ms), ms);
-    const Grav b = s2.read(wobble(flat, ms), ms);
-    wheel.add(racing::controls::steer(a, nu) != 0);
-    bank.add(starfighter::controls::bank(a, nu) != 0);
-    for (const auto& [g, n] : {std::pair<Grav, Grav>{a, nu}, {b, nf}}) {
-      const tilt::Vec t = tilt::from(g, n);
-      const fc::Vec h = fc::heading(t);
-      const marble::Vec m = marble::tiltAccel(g, n);
-      fc.add(h.x != 0 || h.y != 0);
-      marble.add(m.x != 0 || m.y != 0);
-      side.add(fabsf(t.x) > SIDEWAYS_DEAD_MG);
-    }
+    h.frame(a, s2.read(wobble(flat, ms), ms), nu, nf);
   }
-  for (const Twitch* t : {&wheel, &bank, &fc, &marble, &side}) {
+  for (const Twitch* t : {&h.wheel, &h.bank, &h.fc, &h.marble, &h.side}) {
     if (chaos::trace() && t->frames)
       fprintf(stderr, "%s moved for %d frames (longest %d) from a still hand, neutrals %d,%d,%d and %d,%d,%d\n", t->name,
               t->frames, t->longest, nu.x, nu.y, nu.z, nf.x, nf.y, nf.z);
@@ -335,4 +345,4 @@ void room(uint32_t seed, const chaos::Imu& f, chaos::ImuStats& st) {
 }
 }  // namespace
 
-int main(int argc, char** argv) { return chaos::sweep(argc, argv, 18, chaos::IMUS, room, chaos::report); }
+int main(int argc, char** argv) { return chaos::sweep(argc, argv, 18, chaos::IMUS, chaos::Job<chaos::Imu, chaos::ImuStats>{room, chaos::report}); }

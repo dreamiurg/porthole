@@ -73,6 +73,7 @@ class Sensor {
     wander(step);
     schedule(step);
     st_.samples++;
+    countLong();
     if (before(frozeUntil_)) return last_;
     int g[3] = {truth.x + bias_[0], truth.y + bias_[1], truth.z + bias_[2]};
     if (before(oddUntil_)) for (int& v : g) v = v * oddScale_ / 100;
@@ -89,20 +90,24 @@ class Sensor {
   tilt::Grav biased(tilt::Grav t) const { return {t.x + bias_[0], t.y + bias_[1], t.z + bias_[2]}; }
   bool faulty() const { return before(frozeUntil_) || before(oddUntil_) || before(bumpUntil_); }
   // Faults so far that may rightly stop a race (implausible for Rally's GRIP_LOST_MS, 300 ms, which frames of up to
-  // 50 ms see as two frames longer): a bump or an odd stretch of 200 ms or more, or any freeze (it can hold an
-  // implausible reading).
+  // 50 ms see as two frames longer): a run of bumps and odd stretches, back to back, of 200 ms or more, or any freeze
+  // (it can hold an implausible reading).
   uint32_t excuses() const { return longs_ + freezes_; }
 
  private:
   Imu f_;
   Rng rng_;
   ImuStats& st_;
-  uint32_t now_ = 0, bumpUntil_ = 0, frozeUntil_ = 0, oddUntil_ = 0, drifted_ = 0, longs_ = 0, freezes_ = 0;
+  uint32_t now_ = 0, bumpUntil_ = 0, frozeUntil_ = 0, oddUntil_ = 0, drifted_ = 0, longs_ = 0, freezes_ = 0, runFrom_ = 0;
   int bias_[3] = {0, 0, 0}, oddScale_ = 100;
-  bool started_ = false;
+  bool started_ = false, counted_ = false;
   tilt::Grav last_ = {0, 0, -1000};
 
   bool before(uint32_t until) const { return os::before(now_, until); }
+  void countLong() {   // one excuse per run of implausible faults once it has lasted 200 ms
+    if (!before(bumpUntil_) && !before(oddUntil_)) { runFrom_ = now_; counted_ = false; return; }
+    if (!counted_ && now_ - runFrom_ >= 200) { longs_++; counted_ = true; }
+  }
   void wander(uint32_t step) {   // a random walk, a step of +-1 mg per axis every second, kept within +-drift
     if (!f_.drift) return;
     for (drifted_ += step; drifted_ >= 1000; drifted_ -= 1000)
@@ -117,12 +122,12 @@ class Sensor {
     if (!step) return;
     if (!before(bumpUntil_) && !before(oddUntil_) && starts(f_.bump, step)) {
       const uint32_t len = rng_.range((uint32_t)f_.bumpMin, (uint32_t)f_.bumpMax);
-      bumpUntil_ = now_ + len; longs_ += len >= 200;
+      bumpUntil_ = now_ + len;
       st_.bumps++;
     }
     if (!before(oddUntil_) && !before(bumpUntil_) && starts(f_.odd, step)) {
       const uint32_t len = rng_.range((uint32_t)f_.oddMin, (uint32_t)f_.oddMax);
-      oddUntil_ = now_ + len; longs_ += len >= 200;
+      oddUntil_ = now_ + len;
       oddScale_ = rng_.pct(50) ? (int)rng_.range(20, 70) : (int)rng_.range(130, 250);
       st_.odds++;
     }

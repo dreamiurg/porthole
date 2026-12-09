@@ -356,9 +356,13 @@ inline void report(const Stats& st) {
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
 //   --keep-going      each seed in its own process: every failing seed is listed, not just the first
+template <class P, class S>
+struct Job {
+  void (*run)(uint32_t seed, const P& room, S& st);   // one seed in its room
+  void (*print)(const S&);                            // the figures, after the rooms in the closing line
+};
 template <class P, class S, size_t N>
-int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], void (*run)(uint32_t seed, const P& f, S& st),
-          void (*print)(const S&)) {
+int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> job) {
   Sweep s;
   int per[N] = {}, failed = 0;
   s.hi = fast;
@@ -373,20 +377,20 @@ int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], void (*run)
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
              rooms[k].name, argv[0], seed, rooms[k].name);
     per[k]++;
-    if (!s.keepGoing) run(seed, rooms[k], st);
-    else if (!forked(seed, rooms[k], run, st)) failed++;
+    if (!s.keepGoing) job.run(seed, rooms[k], st);
+    else if (!forked(seed, rooms[k], job.run, st)) failed++;
   }
   printf("%s: %u seeds run (", argv[0], s.hi - s.lo + 1);
   for (size_t k = 0, first = 1; k < N; k++)
     if (per[k]) { printf("%s%s %d", first ? "" : ", ", rooms[k].name, per[k]); first = 0; }
   printf(")");
-  print(st);
+  job.print(st);
   if (failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", argv[0], failed, s.hi - s.lo + 1);
   return failed ? 1 : 0;
 }
 // The radio's sweep, over PROFILES.
 inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st)) {
-  return sweep(argc, argv, fast, PROFILES, run, report);
+  return sweep(argc, argv, fast, PROFILES, Job<Faults, Stats>{run, report});
 }
 
 }  // namespace chaos
