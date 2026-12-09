@@ -38,6 +38,8 @@ wait 450
 expect-screen setup_done
 expect setup_saved=1
 expect setup_who=0
+# hours nobody chose: the play window is off
+expect window_on=0
 ui-check setup_done-me
 snap s03_done_me
 tap 80 123

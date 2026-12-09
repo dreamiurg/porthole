@@ -113,9 +113,10 @@ class Shell {
   uint16_t adminPin_ = 0;                          // optional device-wide code, "sys"/"admin" (pinCode, 0 = off)
   shell::PinLocks locks_{};                        // wrong tries per code, "sys"/"pinlock" (pinlock.h)
   bool sound_ = true;                              // the buzzer, device-wide: "sys"/"sound" (one byte, 0 = off; missing = on)
-  static constexpr uint8_t ADMIN_PAGES = 2, ADMIN_DEMO_PAGE = 1;   // Device 1/2 and 2/2 (sysmenu.cpp)
+  static constexpr uint8_t ADMIN_PAGES = 2, DEV_DEMO_PAGE = 1;   // Device 1/2 and 2/2 (sysmenu.cpp)
   uint8_t adminPage_ = 0;
   Screen afterAdmin_ = SH_SYS_INFO;                // where the admin code leads
+  bool grownUpNew_ = false;                        // this New came through the grown-up code, or the wizard: Teen and Adult offered
   shell::Limits limits_{};
   bool limitsOn_ = true;                           // screen time's master switch, "sys"/"stime" (off: no limits at all)
   shell::PlayWindow window_{}, windowDraft_{};
@@ -245,6 +246,7 @@ class Shell {
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);
+  bool setupHoursOff(); int adultId() const; bool faceTaken(int face) const; bool olderAges() const;
   // setup.cpp: the first-run wizard, and Set up again
   void setupStart();
   bool setupHas(SetupStep s) const; void setupGo(SetupStep s); void setupNext(SetupStep from); void setupBack(SetupStep from);
@@ -259,7 +261,7 @@ class Shell {
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
   void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed
   void enterSystem();
-  void askAdmin(Screen next); void adminPassed();   // next: SH_SYS_INFO, SH_NAME (New) or SH_DELETE
+  void askAdmin(Screen next); void adminPassed();   // next: SH_SYS_INFO, SH_NAME (New), SH_DELETE or SH_LAUNCHER (target_)
   void updateSysAdmin(); void drawSysAdmin();
   void updateSysPin(); void sysPinBack(); void submitSysPin(); void drawSysPin();
   bool saveAdminPin(uint16_t code);
@@ -281,7 +283,7 @@ class Shell {
   void debugHome() const;   // debugPrint's [home] line
   void updateSysInfo(); void drawSysInfo();
   void updateSysUpd(); void drawSysUpd(); void drawSysAction();
-  void scan();
+  void scan(); void pollScan();
   void updateSysWifi(); void drawSysWifi(); void drawNetRow(int i, const shell::Network& n); void drawNetStatus(int y);
   void pickNet(int rows);
   void updateSysPass(); void drawSysPass(); void drawKeys(const shell::TextEntry& t);

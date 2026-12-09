@@ -147,13 +147,14 @@ void Shell::enterSystem() { askAdmin(SH_SYS_INFO); }
 // The system menu and the picker's New: behind the grown-up code when one is set, so a new profile cannot dodge the
 // limits. Delete comes here only as the grown-up's way in: a profile's own code deletes it too (shell.cpp's choose).
 void Shell::askAdmin(Screen next) {
-  resetPin(); firstPin_ = 0; afterAdmin_ = next;
+  resetPin(); firstPin_ = 0; afterAdmin_ = next; grownUpNew_ = false;
   if (adminPin_) go(SH_SYS_PIN); else adminPassed();
 }
 void Shell::adminPassed() {
-  if (afterAdmin_ == SH_NAME) startNew();
+  if (afterAdmin_ == SH_NAME) { startNew(); grownUpNew_ = adminPin_ != 0; }
+  else if (afterAdmin_ == SH_LAUNCHER) select(target_);   // a grown-up's profile, opened where kids play
   else if (afterAdmin_ == SH_DELETE) authorized();
-  else if (afterAdmin_ == SH_SYS_ADMIN) { adminPage_ = ADMIN_DEMO_PAGE; go(SH_SYS_ADMIN); }   // demo mode's way out (shell/demo.cpp)
+  else if (afterAdmin_ == SH_SYS_ADMIN) { adminPage_ = DEV_DEMO_PAGE; go(SH_SYS_ADMIN); }   // demo mode's way out (shell/demo.cpp)
   else go(SH_SYS_INFO);
 }
 // The picker's gear: with no kid on the board, or behind a grown-up code, a tap opens Settings (through the code);
@@ -162,14 +163,14 @@ bool Shell::gearUsed() {
   if (!sys_) return false;
   if (ui::pressing(in_, GEAR) && in_.heldMs >= SYS_HOLD_MS) { enterSystem(); return true; }
   if (!in_.tapIn(GEAR.x, GEAR.y, GEAR.w, GEAR.h)) return false;
-  if (!kidsHere() || adminPin_) enterSystem(); else toast("Grown-ups: hold 5 s");
+  if (!kidsHere() || adminPin_) enterSystem(); else toast("For grown-ups");
   return true;
 }
 // Device 1/2: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) and Usage stats the next two, About last.
 static const ui::Box DEV_CLOCK = {30, 58, 48, 19}, DEV_SOUND = {82, 58, 48, 19}, DEV_WARMUP = {30, 80, 100, 19};
 static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 18};
 // Device 2/2: the grown-up code, demo mode (shell/demo.cpp) and the wizard again.
-static const ui::Box DEV_CODE = {30, 58, 100, 19}, ADMIN_DEMO = {30, 80, 100, 19}, DEV_AGAIN = {30, 102, 100, 19};
+static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_DEMO = {30, 80, 100, 19}, DEV_AGAIN = {30, 102, 100, 19};
 static const ui::Box DEV_REMOVE = {42, 126, 76, 18};
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 static const char* const ADMIN_TITLES[] = {"Device 1/2", "Device 2/2"};
@@ -177,7 +178,7 @@ static const char* const ADMIN_TITLES[] = {"Device 1/2", "Device 2/2"};
 bool Shell::adminPaging() {
   if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
   if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
-  if (adminPage_ != ADMIN_DEMO_PAGE || !tapped(in_, ADMIN_DEMO)) return false;
+  if (adminPage_ != DEV_DEMO_PAGE || !tapped(in_, DEV_DEMO)) return false;
   const bool on = !demo_;
   if (!saveDemo(on)) toast("Could not save");
   else toast(on ? "Hold the top 5 s to leave" : "Demo mode off");   // on: the demo launcher shows it
@@ -231,7 +232,7 @@ void Shell::drawAdminPage0() {
 void Shell::drawAdminPage1() {
   stextC(80, 46, adminPin_ ? "Grown-up code: on" : "Grown-up code: off", C_LTGRAY);
   sbutton(DEV_CODE, adminPin_ ? "Change code" : "Set grown-up code", C_SKY, down(in_, DEV_CODE));
-  sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
+  sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
   if (!demo_) sbutton(DEV_AGAIN, "Set up again", C_SKY, down(in_, DEV_AGAIN));
   if (adminPin_) sbutton(DEV_REMOVE, "Remove code", C_LTGRAY, down(in_, DEV_REMOVE));
 }
@@ -273,12 +274,12 @@ void Shell::updateSysPin() {
     const char next = adminDigit();
     if (!next && (ms_ - pinMs_ < 400 || in_.down)) return;   // a finger down waits: its lift is that key
     submitSysPin();
-    if (next && screen_ >= SH_SYS_PIN && screen_ <= SH_SYS_PIN_AGAIN && !adminKeysHeld()) typeDigit(next);
+    if (next && screen_ >= SH_SYS_PIN && screen_ <= SH_SYS_PIN_AGAIN && !adminKeysHeld()) { pinWrongUntil_ = ms_; typeDigit(next); }
     return;
   }
   if (adminKeysHeld()) return;
   if (ui::clicked(in_, ADMIN_ERASE)) { if (pinLen_) pin_[--pinLen_] = 0; return; }
-  if (const char d = adminDigit()) typeDigit(d);
+  if (const char d = adminDigit()) { pinWrongUntil_ = ms_; typeDigit(d); }   // a key ends a wrong code's shake: a quick retype counts
 }
 // The grown-up's code for a delete reached from a kid's pad goes back to that pad; otherwise the picker, or Admin.
 void Shell::sysPinBack() {
@@ -286,8 +287,8 @@ void Shell::sysPinBack() {
   resetPin(); firstPin_ = 0;
   go(kidPad ? SH_PIN : screen_ == SH_SYS_PIN ? SH_PICK : wizard_ ? SH_SETUP_CODE : SH_SYS_ADMIN);
 }
-// A wrong code's shake, or too many wrong tries (pinlock.h), holds the keys.
-bool Shell::adminKeysHeld() { return os::before(ms_, pinWrongUntil_) || (screen_ == SH_SYS_PIN && pinWait(shell::ADMIN_LOCK)); }
+// Too many wrong tries (pinlock.h) hold the keys; a wrong code's shake does not, so a grown-up's quick retype counts.
+bool Shell::adminKeysHeld() { return screen_ == SH_SYS_PIN && pinWait(shell::ADMIN_LOCK); }
 char Shell::adminDigit() const {   // on release, however long the press
   for (int k = 0; k < 10; k++) if (ui::clicked(in_, adminKey(k))) return k == 9 ? '0' : (char)('1' + k);
   return 0;
@@ -733,9 +734,13 @@ static NetLayout netLayout(bool setup) {   // the wizard has no Rescan: Not now 
 }
 void Shell::scan() { scanRefused_ = !sys_->startScan(); nNets_ = scanRefused_ ? 0 : -1; }
 void Shell::wifiDone() { if (wizard_) setupNext(ST_WIFI); else go(SH_SYS_INFO); }
-void Shell::updateSysWifi() {
+void Shell::pollScan() {
   upd_ = sys_->status();
+  if (scanRefused_ && sys_->startScan()) { scanRefused_ = false; nNets_ = -1; }   // the radio is free again: look now
   if (nNets_ < 0) nNets_ = sys_->scanResult(nets_, MAX_NETWORKS);
+}
+void Shell::updateSysWifi() {
+  pollScan();
   if (ui::back(in_)) { if (wizard_) setupBack(ST_WIFI); else go(SH_SYS_INFO); return; }
   if (wizard_ && tapped(in_, NOT_NOW)) { setupNext(ST_WIFI); return; }
   const NetLayout l = netLayout(wizard_);

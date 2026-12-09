@@ -1082,7 +1082,8 @@ struct StubSys : shell::System {
   void restart() override {}
   shell::Channel channel() override { return shell::CH_STABLE; }
   void setChannel(shell::Channel) override {}
-  bool startScan() override { return false; }
+  bool radio = false; int scans = 0;   // radio: a scan may start
+  bool startScan() override { scans += radio; return radio; }
   int scanResult(shell::Network*, int) override { return 0; }
   bool startTest(const char*, const char*) override { return false; }
   int testResult() override { return 0; }
@@ -1109,7 +1110,6 @@ static void holdTitle(Shell& sh, uint32_t& ms, uint32_t heldMs) {
   Input in{}; in.pressed = in.down = true; in.x = in.downX = 80; in.y = in.downY = 16; in.heldMs = heldMs; frame(sh, ms, in);
 }
 static const ui::Box ADMIN_HOME = {64, -4, 32, 32}, ADMIN_OPEN = {82, 122, 48, 20};
-// Settings: Screen time; Device 2/2 (past Device 1/2's arrow): the grown-up code and its removal.
 // Settings: Screen time; Device 2/2 (past Device 1/2's arrow): the grown-up code and its removal. The confirm screens'
 // Cancel and Yes keep the old Admin boxes: LIMIT_RESET and CODE_REMOVE.
 static const ui::Box DEV_NEXT = {114, 26, 20, 18}, SCREEN_TIME = {30, 64, 100, 20}, DEV_REMOVE = {42, 126, 76, 18};
@@ -1991,6 +1991,7 @@ static void wizardJustMe() {
   tapAt(sh, ms, whoBox(0)); assert(on(sh, "new_name"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));   // back: the step before
   tapAt(sh, ms, whoBox(0)); typeName(sh, ms); assert(on(sh, "setup_done"));
+  bool hours = false; assert(!shell::loadPlayWindow(st, &hours).enabled && hours);   // nobody chose hours: none
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);
   shell::Profiles p; shell::loadAll(st, p);
   assert(p.count() == 1 && p.rec[0].age == shell::AGE_ADULT && !p.rec[0].pin && !strcmp(p.rec[0].name, "B"));
@@ -2022,7 +2023,8 @@ static void wizardFamily() {
 static void wizardKids() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   sh.begin(st, nullptr, 0, &sys); frame(sh, ms, Input{});
-  tapAt(sh, ms, whoBox(2)); assert(on(sh, "sys_wifi"));
+  tapAt(sh, ms, whoBox(2)); assert(on(sh, "sys_wifi") && !sys.scans);   // the radio busy: it looks once it is free
+  sys.radio = true; frame(sh, ms, Input{}); assert(sys.scans == 1);
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
   tapAt(sh, ms, whoBox(2)); tapAt(sh, ms, WIFI_LATER); assert(on(sh, "setup_time"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_wifi"));
@@ -2079,7 +2081,70 @@ static void pickerGear() {
   bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "picker"));
   assert(shell::GEAR.y >= 132 && target(shell::GEAR));   // under four rows (they end at 131), inside the glass
 }
-static void firstRun() { setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear(); }
+// A grown-up's profile is behind the grown-up code where kids play: a kid out of time cannot open it instead. With no
+// code set the grown-up chose no lock, and it opens as before.
+static void adultBehindCode() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubApp app("One"); App* const apps[1] = {&app};
+  bootWithoutHours(sh, st, apps, 1); sh.createProfile("Dad", shell::AGE_ADULT, ""); sh.createProfile("Kai", 7, "");
+  sh.debugCmd("tired"); frame(sh, ms, Input{}); assert(on(sh, "rest"));
+  const ui::Box dad = {24, 42, 112, 24};   // three rows: Dad, Kai, New
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, dad); assert(on(sh, "launcher"));
+  const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, dad); assert(on(sh, "sys_pin"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
+  tapAt(sh, ms, dad); typeAdminCode(sh, ms, "1111"); assert(on(sh, "sys_pin"));
+  typeAdminCode(sh, ms, "1234"); assert(on(sh, "launcher"));   // typed straight after the wrong one: it counts
+  sh.debugCmd("tired"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // the grown-up's: no limits
+}
+// Teen and Adult are offered only where no kid got alone: no kid on the board, behind the grown-up code, or the
+// wizard. The age asked once of an old profile (age 0) is always 5 to 10.
+static void agesOffered() {
+  const ui::Box teen = {35, 119, 44, 22}, ten = {101, 88, 40, 26}, face = {20, 42, 28, 30};
+  auto toAge = [](Shell& sh, uint32_t& ms, const ui::Box& add) { tapAt(sh, ms, add); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); };
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  bootWithoutHours(sh, st, nullptr, 0); sh.createProfile("Dad", shell::AGE_ADULT, ""); bootWithoutHours(sh, st, nullptr, 0);
+  frame(sh, ms, Input{}); toAge(sh, ms, {24, 81, 112, 24}); assert(on(sh, "age"));
+  tapAt(sh, ms, teen); assert(on(sh, "pin_set"));   // no kid here yet
+  sh.createProfile("Kai", 7, ""); bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{});
+  toAge(sh, ms, {24, 94, 112, 24}); tapAt(sh, ms, teen); assert(on(sh, "age"));   // a kid could have walked in: 5 to 10
+  const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
+  bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, {24, 94, 112, 24}); typeAdminCode(sh, ms, "1234"); assert(on(sh, "new_name"));
+  typeName(sh, ms); tapAt(sh, ms, face); tapAt(sh, ms, teen); assert(on(sh, "pin_set"));
+  MemStore old; static Shell sh2;   // an old profile asked its age once
+  bootWithoutHours(sh2, old, nullptr, 0); sh2.createProfile("Old", 8, "");
+  shell::Profiles p; shell::loadAll(old, p); p.rec[0].age = 0; assert(shell::saveRecord(old, p, 0));
+  bootWithoutHours(sh2, old, nullptr, 0); frame(sh2, ms, Input{}); tapAt(sh2, ms, FIRST_ROW); assert(on(sh2, "age"));
+  tapAt(sh2, ms, teen); assert(on(sh2, "age"));
+  tapAt(sh2, ms, ten); shell::loadAll(old, p); assert(p.rec[0].age == 10);
+}
+// The answers: a newer record is never written over at boot, a boot write that fails never opens the wizard, a write
+// that fails on the last screen says so and stays, and Set up again's back leaves them as they were.
+static void setupKept() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  sh.begin(st, nullptr, 0); sh.createProfile("Kai", 7, "");
+  const uint8_t newer[6] = {2, 0, 1, 0, 9, 9}; st.save("sys", "setup", newer, sizeof newer);
+  sh.begin(st, nullptr, 0); uint8_t back[6] = {}; assert(st.load("sys", "setup", back, sizeof back) == 6 && !memcmp(back, newer, 6));
+  st.erase("sys", "setup"); st.budget = st.writes; sh.begin(st, nullptr, 0); st.budget = -1;
+  shell::Profiles p; shell::loadAll(st, p); shell::removeProfile(st, p, 0, STORES, 2);
+  sh.begin(st, nullptr, 0); assert(!st.has("sys", "setup"));
+  MemStore fresh; sh.begin(fresh, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(2)); fresh.refuse = "sys/setup"; tapAt(sh, ms, timeBox(2));
+  assert(on(sh, "setup_done") && !fresh.has("sys", "setup"));
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "setup_done") && !fresh.has("sys", "setup"));
+  fresh.refuse = nullptr; tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name") && fresh.has("sys", "setup"));
+  sh.createProfile("Kai", 7, ""); sh.begin(fresh, nullptr, 0, &sys); holdTitle(sh, ms, 5000);
+  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, {30, 102, 100, 19}); tapAt(sh, ms, CODE_REMOVE);
+  assert(on(sh, "setup_who"));
+  tapAt(sh, ms, whoBox(0)); assert(on(sh, "sys_wifi"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_admin"));
+  shell::Setup s; assert(shell::loadSetup(fresh, s) && s.who == shell::WHO_KIDS);
+}
+static void firstRun() {
+  setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear();
+  adultBehindCode(); agesOffered(); setupKept();
+}
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();

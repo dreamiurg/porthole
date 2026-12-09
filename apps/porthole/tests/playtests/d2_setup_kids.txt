@@ -65,6 +65,17 @@ wait 450
 tap 80 118
 wait 450
 expect-screen setup_who
+ui-check setup_who-again
+# run again, back leaves it: Device 2/2, nothing changed
+tap 80 12
+wait 450
+expect-screen sys_admin
+expect setup_who=2
+tap 80 111
+wait 450
+tap 80 118
+wait 450
+expect-screen setup_who
 tap 80 112
 wait 450
 tap 80 130

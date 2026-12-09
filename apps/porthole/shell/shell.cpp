@@ -12,8 +12,12 @@ using namespace gfx;
 using shell::Record;
 
 // A board from before the wizard has profiles and no answers: it never sees the wizard, and plays on as "My kids".
+// A record this build cannot read (a newer firmware's) is an answer too: it is never written over.
 static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
-  return shell::loadSetup(st, s) || (hasProfiles && shell::saveSetup(st, s));
+  uint8_t any[64];
+  if (shell::loadSetup(st, s) || st.load("sys", "setup", any, sizeof any)) return true;
+  if (hasProfiles) shell::saveSetup(st, s);
+  return hasProfiles;   // a write that failed never opens the wizard either
 }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
@@ -53,6 +57,8 @@ uint32_t Shell::lastSeen() const {
 }
 // The wizard's steps include screens of its own and a few it borrows; anywhere else it is over.
 bool Shell::wizardStep(Screen s) {
+  static_assert(SH_SETUP_TIME == SH_SETUP_WHO + 1 && SH_SETUP_CODE == SH_SETUP_WHO + 2 && SH_SETUP_DONE == SH_SETUP_WHO + 3, "the wizard's own screens in a row");
+  static_assert(SH_SYS_PASS == SH_SYS_WIFI + 1 && SH_SYS_JOIN == SH_SYS_WIFI + 2, "the wifi screens in a row");
   return s == SH_NAME || (s >= SH_SETUP_WHO && s <= SH_SETUP_DONE) || (s >= SH_SYS_WIFI && s <= SH_SYS_JOIN) || s == SH_SYS_PIN_SET || s == SH_SYS_PIN_AGAIN;
 }
 void Shell::go(Screen s) {
@@ -63,6 +69,7 @@ void Shell::go(Screen s) {
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
   // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/ui.h).
   if (pad || (s == SH_AVATAR && screen0 == SH_NAME)) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);
+  grownUpNew_ &= s != SH_PICK;
   if (s == SH_PICK && active_ >= 0) { active_ = -1; telemetry::player(""); }   // nobody is playing while the picker shows
   if (s == SH_SYS_INFO || s == SH_SYS_UPD || s == SH_SYS_ABOUT) { sys_->info(info_); upd_ = sys_->status(); }   // drawn before their first update
 }
@@ -123,9 +130,12 @@ void Shell::startNew() {
 // Deleting always takes a code (a parent decision of 2026-11-09: two long presses by a small kid must not delete a
 // profile): the kid's own, or the grown-up's from "Admin" on that pad; with no kid code, the grown-up's; with
 // neither, nobody can, and a card says who can fix that.
+// A grown-up's (or an unlimited teen's) profile with no code of its own is behind the grown-up code where kids play,
+// so a kid out of time cannot open it instead.
 void Shell::choose(int id, bool del) {
   target_ = id; deleting_ = del;
   if (prof_.rec[id].pin) { resetPin(); go(SH_PIN); }
+  else if (!del && adminPin_ && kidsHere() && !shell::limitedAge(prof_.rec[id].age, setup_.teens)) askAdmin(SH_LAUNCHER);
   else if (!del) select(id);
   else if (adminPin_) askAdmin(SH_DELETE);
   else go(SH_NO_DELETE);
@@ -349,6 +359,10 @@ void Shell::updateName() {   // in the wizard, the grown-up's own name: their pr
 }
 void Shell::drawName() { clear(C_WALL); ui::drawKeyboard(in_, name_, namePage_, "Your name?", sizeof name_); ui::drawBack(); }
 
+bool Shell::faceTaken(int face) const {
+  for (int id = 0; id < MAX_PROFILES; id++) if (prof_.used[id] && prof_.rec[id].avatar % NUM_AVATARS == face) return true;
+  return false;
+}
 static ui::Box avatarCell(int i) { return {20 + (i % 4) * 30, 42 + (i / 4) * 32, 28, 30}; }
 void Shell::updateAvatar() {
   if (ui::back(in_)) { go(SH_NAME); return; }
@@ -363,8 +377,7 @@ void Shell::drawAvatar() {
   for (int i = 0; i < NUM_AVATARS; i++) {
     ui::Box b = avatarCell(i);
     int dy = ui::pressing(in_, b) ? 1 : 0;
-    bool taken = false;   // another profile's face: a gray tile (still allowed, faces may repeat)
-    for (int id = 0; id < MAX_PROFILES; id++) taken |= prof_.used[id] && prof_.rec[id].avatar % NUM_AVATARS == i;
+    const bool taken = faceTaken(i);   // another profile's face: a gray tile (still allowed, faces may repeat)
     ui::drawButton({{b.x + 1, b.y + 1, b.w - 2, b.h - 4}, nullptr, nullptr, dy ? (uint8_t)C_YELLOW : taken ? (uint8_t)C_LTGRAY : (uint8_t)C_WHITE}, dy);
     blit(SPR_AVATARS[i], b.x + 4, b.y + 4 + dy);
   }
@@ -373,12 +386,16 @@ void Shell::drawAvatar() {
 }
 
 // 5 to 10, then a teen and a grown-up on a row of their own (screen time holds neither unless a grown-up says so).
+// That row is only for a New no kid could have reached alone: no kid on the board, or behind the grown-up code or
+// in the wizard; the age asked once of an old profile is always a kid's.
 static const int AGES[] = {5, 6, 7, 8, 9, 10, shell::AGE_TEEN, shell::AGE_ADULT};
-constexpr int N_AGES = sizeof AGES / sizeof AGES[0];
+constexpr int N_AGES = sizeof AGES / sizeof AGES[0], N_KID_AGES = 6;
+bool Shell::olderAges() const { return creating_ && (grownUpNew_ || !kidsHere()); }
 static ui::Box ageButton(int i) { return i < 6 ? ui::Box{17 + (i % 3) * 42, 56 + (i / 3) * 32, 40, 26} : ui::Box{35 + (i - 6) * 46, 119, 44, 22}; }
 void Shell::updateAge() {
   if (ui::back(in_)) { go(creating_ ? SH_AVATAR : SH_PICK); return; }
-  for (int i = 0; i < N_AGES; i++) {
+  const int n = olderAges() ? N_AGES : N_KID_AGES;
+  for (int i = 0; i < n; i++) {
     ui::Box b = ageButton(i);
     if (!in_.tapIn(b.x, b.y, b.w, b.h)) continue;
     if (creating_) { draft_.age = (uint8_t)AGES[i]; resetPin(); go(SH_PIN_SET); return; }
@@ -391,7 +408,8 @@ void Shell::drawAge() {
   clear(C_WALL);
   textCentered(80, 30, "How old are you?", C_DKBROWN);
   static const uint8_t COLS[N_AGES] = {C_GREEN, C_GREEN, C_BLUE, C_BLUE, C_PLUM, C_PLUM, C_DKWOOD, C_SLATE};   // dark wood: C_WOOD holds no ink at 4:1
-  for (int i = 0; i < N_AGES; i++) {
+  const int n = olderAges() ? N_AGES : N_KID_AGES;
+  for (int i = 0; i < n; i++) {
     const ui::Box b = ageButton(i); const bool pr = ui::pressing(in_, b);
     if (i >= 6) { ui::drawButton({b, i == 6 ? "Teen" : "Adult", nullptr, COLS[i]}, pr); continue; }
     char l[4]; snprintf(l, sizeof l, "%d", AGES[i]);
