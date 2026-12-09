@@ -1,6 +1,6 @@
 # The battery (os/battery.h) the sim hands the shell: on the picker, an outline filled to the charge, the percentage
 # rounded to 5 and a bolt while charging, at the top and inside the glass; on Admin 2/3, the volts, the estimate
-# and a time left. No reading, no icon. A short tap on the battery darkens the glass; the touch that wakes it does nothing else.
+# and a time left. No reading, no icon. The battery held 1 s and let go darkens the glass; the touch that wakes it does nothing else.
 reset
 profile Sam 8
 profile Kai 6
@@ -28,7 +28,9 @@ ui-check picker-no-battery
 snap 05_no_battery
 sys battery 3990
 wait 200
-tap 80 16
+down 80 16
+wait 1100
+up
 wait 600
 expect dark=1
 snap 09_asleep

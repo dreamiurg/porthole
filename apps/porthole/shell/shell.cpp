@@ -40,7 +40,7 @@ uint32_t Shell::lastSeen() const {
 }
 void Shell::go(Screen s) {
   if (demo_ && s == SH_PICK) s = SH_LAUNCHER;   // demo mode has one guest and no picker: "back" is the games
-  screen_ = s; screenMs_ = ms_; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
+  screen_ = s; screenMs_ = ms_; titleMs_ = 0; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
   if (pad) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);   // a keypad takes a quick first key (os/ui.h)
   if (s == SH_PICK && active_ >= 0) { active_ = -1; telemetry::player(""); }   // nobody is playing while the picker shows
@@ -252,7 +252,7 @@ static ui::Box pickRow(int i, int rows) { return {24, 80 - (rows * 26 - 2) / 2 +
 static const uint32_t DELETE_HOLD_MS = 3000, DELETE_HINT_MS = 1000;
 void Shell::updatePick() {
   if (titleHeld()) { enterSystem(); return; }
-  if (titleTapped()) { sleep_ = true; return; }
+  if (askSleep()) return;
   int n = prof_.count(), rows = prof_.firstFree() < 0 ? n : n + 1;
   for (int i = 0; i < rows; i++) {
     ui::Box b = pickRow(i, rows);
@@ -265,10 +265,11 @@ void Shell::updatePick() {
 }
 // The battery, at the top where the glass is about 70 px wide: an outline filled to the charge, the percentage
 // rounded to 5 (an estimate from the voltage, os/battery.h), and a bolt while charging. It lies inside the top strip:
-// a short tap there sleeps the board, a 5 s hold opens Admin (sysmenu.cpp). Nothing drawn without a reading.
+// a 1 s hold there sleeps the board, with its ring around it, a 5 s hold opens Admin (sysmenu.cpp). Without a reading
+// only the ring, while the strip is held.
 void Shell::drawBattery() {
   const battery::Reading b = sys_ ? sys_->battery() : battery::Reading{};
-  if (!b.present()) return;
+  if (!b.present()) { drawSleepRing(textWidth("100%") + 16); return; }   // as wide as a full battery
   const int shown = (b.pct + 2) / 5 * 5, edge = shown <= 20 ? C_ORANGE : C_NAVY;   // low: an orange outline too
   char pct[8]; snprintf(pct, sizeof pct, "%d%%", shown);
   const int body = 12, w = body + 4 + textWidth(pct) + (b.charging ? 2 + SPR_BOLT.w : 0), y = 12;   // "100%" and the bolt clear the glass
@@ -277,6 +278,7 @@ void Shell::drawBattery() {
   rect(x + 1, y + 2, (body - 2) * shown / 100, 5, shown <= 20 ? C_ORANGE : C_DKGREEN);
   x = text(x + body + 4, y, pct, C_NAVY);
   if (b.charging) blitTint(SPR_BOLT, x + 2, y, C_NAVY);
+  drawSleepRing(w);
 }
 void Shell::drawPick() {
   clear(C_SKY);
@@ -522,13 +524,19 @@ using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
 // Demo mode (shell/demo.cpp): no back arrow, profile or sun; "How it's made" on the grass under the games, and the
-// picker's top strip held 5 s is the grown-up's way back to Admin.
+// picker's top strip with its battery: held 1 s it sleeps the board, held 5 s it is the grown-up's way back to Admin.
 static const ui::Box SHOW_BTN = {36, 123, 88, 22};
+bool Shell::demoControls() {   // demo mode's top strip, posters and slides; true once one acted
+  if (askSleep()) return true;
+  if (titleHeld()) askAdmin(SH_SYS_ADMIN);
+  else if (attractDue(false)) startShow(true);
+  else if (ui::clicked(in_, SHOW_BTN)) startShow(false);
+  else return false;
+  return true;
+}
 void Shell::updateLauncher() {
   if (demo_) {
-    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
-    if (attractDue(false)) { startShow(true); return; }
-    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return; }
+    if (demoControls()) return;
   } else {
     if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
     if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
@@ -562,7 +570,7 @@ void Shell::drawLauncher() {
   ui::drawBack();
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
-  if (demo_) { textCentered(80, HEADER.y + 8, "Pick a game!", C_NAVY); return; }
+  if (demo_) { textCentered(80, HEADER.y + 8, "Pick a game!", C_NAVY); drawBattery(); return; }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);

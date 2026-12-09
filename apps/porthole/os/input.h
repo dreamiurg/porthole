@@ -67,7 +67,7 @@ class ActivityTracker {
 
 // The touch that wakes a dark screen is not input, and neither is one that starts within QUIET_MS after it: a 6-year-old
 // double-taps black glass, and the second tap would open whatever row was under it (playtest-sleep.md, 2026-11-28).
-// quiet() starts the same window by hand (the picker's battery tap: a double tap would sleep and wake at once).
+// quiet() starts the same window by hand (the sleep hold on the top strip: a tap right after it would wake the board at once).
 // Each swallowed touch restarts the window when it lifts, so hammering stays ignored until a pause.
 class WakeGate {
  public:

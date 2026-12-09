@@ -34,6 +34,21 @@ wait 450
 tap 80 40
 wait 450
 expect-screen launcher
+expect dark=0
+# the battery on the top strip held 1 s and let go: the table's board sleeps; a touch wakes it on the games
+down 80 16
+wait 1100
+ui-check launcher-demo-sleep-ring
+snap c9_demo_sleep_ring
+up
+wait 600
+expect dark=1
+# a minute asleep: no posters meanwhile, and the games, not the posters, once woken
+wait 60000
+tap 80 100
+wait 600
+expect dark=0
+expect-screen launcher
 # How it's made: six slides, a tap each, back to the games after the last
 tap 80 136
 wait 450

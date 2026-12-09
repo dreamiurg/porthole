@@ -448,7 +448,7 @@ static void wipe() {   // every namespace, every key: all the .sav files
   }
   closedir(d);
 }
-static bool g_dark = false;   // the picker's battery tap: a dark glass until a touch, swallowed as on the board (WakeGate)
+static bool g_dark = false;   // the top strip's sleep hold: a dark glass until a touch, swallowed as on the board (WakeGate)
 static WakeGate g_wakeGate;
 static void boot(bool seedClock = true) {
   g_dark = false;   // a board boots lit
@@ -528,7 +528,7 @@ static double since(std::chrono::steady_clock::time_point t) {
 }
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
   const bool dark = g_dark;
-  if (g_dark && g_wakeGate.wakes(down, g_ms)) g_dark = false;
+  if (g_dark && g_wakeGate.wakes(down, g_ms)) { g_dark = false; g_shell.woke(g_ms); }
   Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
