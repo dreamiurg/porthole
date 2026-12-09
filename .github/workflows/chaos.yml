@@ -1,10 +1,14 @@
 name: Chaos
 
-# The games played together in seeded bad air (apps/porthole/host/chaos.h), many more seeds than the fast set every
-# PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
-# failing seed is printed with the command that replays it on any computer:
+# The games played together in seeded bad air (apps/porthole/host/chaos.h), and the tilt games on a bad motion sensor
+# (host/chaos_imu.h), many more seeds than the fast sets every PR already runs in `make test`. Each night takes a new
+# window of seeds, so the sweep keeps finding new rooms; every failing seed is printed with the command that replays it
+# on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
-# A red run is a finding for the multiplayer owners, not a flake: the same seed fails the same way every time.
+# (test_chaos_party and test_chaos_imu the same). A red run is a finding for the owners, not a flake: the same seed
+# fails the same way every time.
+# The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
+# libFuzzer on them; a parser's finding goes to Lead · Quality with its replay.
 
 on:
   schedule:
@@ -13,6 +17,9 @@ on:
     inputs:
       seeds:
         description: "Seeds A-B (empty: tonight's window)"
+        required: false
+      imu_seeds:
+        description: "Seeds A-B for the motion-sensor sweep (empty: tonight's window)"
         required: false
 
 concurrency:
@@ -32,10 +39,12 @@ jobs:
       matrix:
         include:
           - build: plain
-            span: 20000      # ~4 min for both sweeps on a runner
+            span: 20000      # ~4 min for both radio sweeps on a runner
+            imu_span: 2000   # ~1.5 min: a seed of the motion-sensor sweep plays minutes of every tilt game
             flags: ""
           - build: sanitizers
             span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
+            imu_span: 200
             flags: CHAOS_ASAN=1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -44,32 +53,86 @@ jobs:
         id: seeds
         env:
           INPUT: ${{ github.event.inputs.seeds }}
+          IMU_INPUT: ${{ github.event.inputs.imu_seeds }}
           SPAN: ${{ matrix.span }}
+          IMU_SPAN: ${{ matrix.imu_span }}
         run: |
-          if [ -n "$INPUT" ]; then seeds="$INPUT"; else
-            day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
-            lo=$(( (day % 5000) * SPAN + 1 )); seeds="$lo-$(( lo + SPAN - 1 ))"
-          fi
-          [[ "$seeds" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $seeds"; exit 1; }
-          echo "seeds=$seeds" | tee -a "$GITHUB_OUTPUT"
+          day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
+          window() { local lo=$(( (day % 5000) * $1 + 1 )); echo "$lo-$(( lo + $1 - 1 ))"; }
+          seeds=${INPUT:-$(window "$SPAN")}
+          imu=${IMU_INPUT:-$(window "$IMU_SPAN")}
+          for s in "$seeds" "$imu"; do [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }; done
+          { echo "seeds=$seeds"; echo "imu=$imu"; } | tee -a "$GITHUB_OUTPUT"
       - name: Sweep
         env:
           SEEDS: ${{ steps.seeds.outputs.seeds }}
+          IMU_SEEDS: ${{ steps.seeds.outputs.imu }}
         run: |
           set -o pipefail
-          make -C apps/porthole chaos SEEDS="$SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+          make -C apps/porthole chaos SEEDS="$SEEDS" IMU_SEEDS="$IMU_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
       - name: Summary
         if: always()
         run: |
           {
-            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }}"
+            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }})"
             echo '```'
-            grep -E 'seeds run|seeds FAILED' chaos.log || true
+            grep -E 'seeds run|seeds FAILED|^test_fuzz: seeds' chaos.log || true
             echo '```'
-            if grep -q 'FAILED seed' chaos.log; then
+            if grep -qE 'FAILED seed|^fuzz: FAILED' chaos.log; then
               echo "Failing seeds, each with its replay:"
               echo '```'
-              grep -A1 'FAILED seed' chaos.log | grep -v '^--$' | head -200
+              grep -A1 -E 'FAILED seed|^fuzz: FAILED' chaos.log | grep -v '^--$' | head -200
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # libFuzzer on every parser (apps/porthole/host/fuzz.h): coverage-guided, under ASan + UBSan, a few minutes a target,
+  # from the committed corpus plus what earlier nights learned (cached). A crash fails the run; its input is uploaded
+  # and printed with the command that replays it on any computer. Fixed, it is committed under host/fuzz/<target>/ and
+  # every `make test` replays it from then on.
+  fuzz:
+    name: Fuzz the parsers (libFuzzer)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev clang-18 libclang-rt-18-dev
+      - name: Restore what earlier nights learned
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/porthole/build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz
+        run: |
+          set -o pipefail
+          make -C apps/porthole -k -O -j4 fuzz FUZZ_CXX=clang++-18 FUZZ_SECONDS=300 2>&1 | tee fuzz.log
+      - name: Keep what tonight learned
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/porthole/build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Fuzz the parsers"
+            echo '```'
+            grep -E '^fuzz:|  replay:|stat::number_of_executed_units|SUMMARY' fuzz.log || true
+            echo '```'
+            for f in apps/porthole/build/fuzz/crashes/*; do   # each crash's bytes, to save as the file its replay names
+              [ -e "$f" ] || continue
+              echo "$(basename "$f") (base64):"
+              echo '```'
+              base64 -w 0 "$f"; echo
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the crashes
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: apps/porthole/build/fuzz/crashes/
+          if-no-files-found: ignore

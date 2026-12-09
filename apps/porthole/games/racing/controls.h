@@ -40,7 +40,7 @@ class Calibration {
     lastMs_ = ms;
     if (!upright(g)) { reset(); return; }
     const int64_t dx = g.x - anchor_.x, dy = g.y - anchor_.y, dz = g.z - anchor_.z;
-    if (!started_ || dt > SAMPLE_GAP_MS || dx * dx + dy * dy + dz * dz > 90 * 90) {
+    if (!started_ || dt > SAMPLE_GAP_MS || dx * dx + dy * dy + dz * dz > tilt::Steady::AGREE_MG * tilt::Steady::AGREE_MG) {
       reset(); anchor_ = g; started_ = true;
     } else duration_ = duration_ + dt > STEADY_MS ? STEADY_MS : duration_ + dt;
     steady_.add(g.x, g.y, g.z, ms);
