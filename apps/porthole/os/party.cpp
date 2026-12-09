@@ -107,10 +107,17 @@ void Party::take(const Frame& f, size_t len, uint32_t from, int8_t rssi) {
   if (locked()) hearMember(f, len, from);
 }
 
+// The bigger lock wins, then the one with the lower address in its list (gone or not): the order never flips.
+bool Party::beats(int n, uint32_t host) const {
+  uint32_t lowest = member_[0].addr;
+  for (int i = 1; i < count_; i++) if (member_[i].addr < lowest) lowest = member_[i].addr;
+  return n > count_ || (n == count_ && host < lowest);
+}
+
 // A lock that lists this board joins it while its kid is in, heard first from a board this one saw gathering: never a
 // party that locked without it (one it left, or one from before a reboot, still listing its address). Two boards that
-// saw the taps in a different order can both lock (five or more in at once): a board locked a moment ago moves to the bigger party (the lower addresses at a
-// tie), so they end as one.
+// saw the taps in a different order can both lock (five or more in at once): a board locked a moment ago moves to the
+// bigger party (the lower addresses at a tie), so they end as one.
 void Party::takeLock(const Frame& f, const Peer& p, bool lobby) {
   int n = 0;
   bool mine = false;
@@ -119,16 +126,13 @@ void Party::takeLock(const Frame& f, const Peer& p, bool lobby) {
     mine |= f.member[n] == self();
     if (f.member[n] < host) host = f.member[n];
   }
-  // The bigger lock wins, then the one with the lower address in its list (gone or not): the order never flips.
-  uint32_t lowest = member_[0].addr;
-  for (int i = 1; i < count_; i++) if (member_[i].addr < lowest) lowest = member_[i].addr;
-  const bool better = n > count_ || (n == count_ && host < lowest);
-  // A move only to a board heard gathering around this lock: a party from before this board's reboot never takes it.
-  const bool gathered = p.lobbyMs && (int32_t)(lockMs_ - p.lobbyMs) < (int32_t)DROP_MS;
+  if (!mine) return;
   // Unlocked: the first locked frame after unlocked ones, or a lock heard gathering just now (tapped in again at once).
+  // Locked: a move only to a board heard gathering around this lock, never a party from before this board's reboot.
   const bool fresh = lobby || (p.lobbyMs && ms_ - p.lobbyMs < DROP_MS);
-  const bool join = !locked() ? in_ && fresh : gathered && ms_ - lockMs_ < DROP_MS && better;
-  if (mine && join) lock(f.member, n, f.session);
+  const bool gathered = p.lobbyMs && (int32_t)(lockMs_ - p.lobbyMs) < (int32_t)DROP_MS;
+  const bool join = !locked() ? in_ && fresh : gathered && ms_ - lockMs_ < DROP_MS && beats(n, host);
+  if (join) lock(f.member, n, f.session);
 }
 
 // This session's payload from member m, kept even once it is gone (its finish still counts). False: one this game

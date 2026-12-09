@@ -112,6 +112,7 @@ class Party {
   void drain();
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
   void takeLock(const Frame& f, const Peer& p, bool lobby);
+  bool beats(int n, uint32_t host) const;
   void hearMember(const Frame& f, size_t len, uint32_t from);
   bool keepPayload(Member& m, const Frame& f, size_t len);
   void hearLost(uint8_t flags, int from);
