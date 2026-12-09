@@ -391,11 +391,11 @@ static SimLan g_lan;
 // with its own seed (tools/together.py --chaos ROOM does). Loop stalls are not modelled here: the sim runs as it runs.
 static chaos::Link* g_chaos = nullptr;
 static bool chaosArg(int argc, char** argv) {
-  for (int i = 1; i + 1 < argc; i++) {
+  for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--chaos")) continue;
     char room[32] = {};
     unsigned seed = 1;
-    const chaos::Faults* f = sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) >= 1 ? chaos::profile(room) : nullptr;
+    const chaos::Faults* f = i + 1 < argc && sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) >= 1 ? chaos::profile(room) : nullptr;
     if (!f) {
       fprintf(stderr, "--chaos ROOM[:SEED], ROOM one of host/chaos.h's PROFILES\n");
       return false;

@@ -64,7 +64,7 @@ struct Kid {
     const uint32_t ms = clock0 + t;
     Input in = tracker.step(down, px, py, ms);
     in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
-    g->update(1000000 + ms / 1000, ms, in);
+    g->update(1000000 + t / 1000, ms, in);   // millis() wraps; the wall clock does not
   }
   Game::Screen screen() const { return g->screen(); }
   bool due(uint32_t t, uint32_t every) const { return !triedAt || t - triedAt > every; }

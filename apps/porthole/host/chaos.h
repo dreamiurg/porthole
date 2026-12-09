@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <algorithm>
 #include <deque>
 #include <vector>
 #include "lan.h"
@@ -154,7 +155,7 @@ class Link final : public lan::Radio {
   void calm() { calm_ = true; deafUntil_ = stallUntil_ = now_; }   // the room settles: no new outages or stalls
 
   void pump(uint32_t now) {
-    const uint32_t step = now - now_;
+    const uint32_t step = std::min(now - now_, 100u);   // a board back on after a while is one step, not its time off
     now_ = now;
     schedule(step);
     uint8_t buf[lan::MAX_PACKET];
@@ -213,7 +214,7 @@ class Link final : public lan::Radio {
       if (rng_.pct(50)) h.data[rng_.below((uint32_t)len)] ^= (uint8_t)(1u << rng_.below(8));
       else h.data.resize(rng_.below((uint32_t)len) + 1);
     }
-    if (h.due != now_ && st_) st_->late++;
+    if (h.due != now_ + (uint32_t)f_.delay && st_) st_->late++;   // jittered past the room's usual delay
     line_.push_back(h);
   }
   void arrive(const uint8_t* d, size_t len, uint32_t from) {
@@ -266,6 +267,22 @@ struct Sweep {
   Stats st;
   int per[PROFILE_COUNT] = {}, failed = 0;
 };
+// "N" or "A-B": digits only, A <= B, B short of UINT32_MAX (the sweep's loop counts past B).
+inline bool seedRange(const char* v, Sweep& s, bool range) {
+  char* end = nullptr;
+  const unsigned long lo = strtoul(v, &end, 10);
+  unsigned long hi = lo;
+  if (end == v) return false;
+  if (range) {
+    if (*end != '-') return false;
+    const char* b = end + 1;
+    hi = strtoul(b, &end, 10);
+    if (end == b) return false;
+  }
+  if (*end || lo > hi || hi >= 0xFFFFFFFFul) return false;
+  s.lo = (uint32_t)lo; s.hi = (uint32_t)hi;
+  return true;
+}
 inline bool parse(Sweep& s, int argc, char** argv) {
   for (int i = 1; i < argc; i++) {
     const char* a = argv[i];
@@ -273,8 +290,8 @@ inline bool parse(Sweep& s, int argc, char** argv) {
     if (!strcmp(a, "--keep-going")) s.keepGoing = true;
     else if (!strcmp(a, "--strict")) strict() = true;
     else if (!v) return false;
-    else if (!strcmp(a, "--seed")) s.lo = s.hi = (uint32_t)strtoul(argv[++i], nullptr, 10);
-    else if (!strcmp(a, "--seeds")) { if (sscanf(argv[++i], "%u-%u", &s.lo, &s.hi) != 2) return false; }
+    else if (!strcmp(a, "--seed")) { if (!seedRange(argv[++i], s, false)) return false; }
+    else if (!strcmp(a, "--seeds")) { if (!seedRange(argv[++i], s, true)) return false; }
     else if (!strcmp(a, "--profile")) { if (!(s.only = profile(argv[++i]))) return false; }
     else return false;
   }
@@ -297,7 +314,13 @@ inline bool forked(Sweep& s, uint32_t seed, const Faults& f, void (*run)(uint32_
   const bool told = pid > 0 && read(fd[0], &got, sizeof got) == (ssize_t)sizeof got;
   close(fd[0]);
   int status = 0;
-  if (pid < 0 || waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status) || !told) return false;
+  if (pid < 0 || waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status) || !told) {
+    // A failed check already printed the replay (onAbort, exit 134); a sanitizer, a signal or a lost pipe did not.
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 134)
+      fprintf(stderr, "%s  (child %s %d)\n", replayLine(), WIFSIGNALED(status) ? "signal" : "exit",
+              WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status));
+    return false;
+  }
   const uint64_t* a = (const uint64_t*)&got;
   uint64_t* sum = (uint64_t*)&s.st;
   for (size_t i = 0; i < sizeof got / sizeof *a; i++) sum[i] += a[i];
@@ -334,7 +357,7 @@ inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed
     return 2;
   }
   signal(SIGABRT, onAbort);
-  for (uint32_t seed = s.lo; seed >= s.lo && seed <= s.hi; seed++) {
+  for (uint32_t seed = s.lo; seed <= s.hi; seed++) {
     const int k = s.only ? (int)(s.only - PROFILES) : (int)(seed % PROFILE_COUNT);
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
              PROFILES[k].name, argv[0], seed, PROFILES[k].name);
