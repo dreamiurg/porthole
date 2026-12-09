@@ -95,17 +95,19 @@ Peer* Party::peer(uint32_t addr) {
 
 void Party::take(const Frame& f, size_t len, uint32_t from, int8_t rssi) {
   Peer& p = *peer(from);
+  const bool lobby = p.heardMs && !p.session;   // until this frame, heard only unlocked: it locked just now
   const bool in = f.flags & F_IN;
   if (in && (!p.in || p.session != f.session)) p.inSinceMs = ms_ - f.inFor;
   copyName(p.name, f.name);
   p.avatar = f.avatar; p.in = in; p.ready = f.flags & F_READY; p.rssi = rssi; p.heardMs = ms_; p.session = f.session;
-  if (f.session && f.session != session_) takeLock(f);
+  if (f.session && f.session != session_) takeLock(f, lobby);
   if (locked()) hearMember(f, len, from);
 }
 
-// A lock that lists this board joins it while its kid is in. Two boards that saw the taps in a different order can
+// A lock that lists this board joins it while its kid is in, heard first from a board this one saw gathering: never a
+// party that locked without it (one it left, or one from before a reboot, still listing its address). Two boards that saw the taps in a different order can
 // both lock (five or more in at once): a board locked a moment ago moves to the lower host's party, so they end as one.
-void Party::takeLock(const Frame& f) {
+void Party::takeLock(const Frame& f, bool lobby) {
   int n = 0;
   bool mine = false;
   uint32_t host = f.member[0];
@@ -113,7 +115,7 @@ void Party::takeLock(const Frame& f) {
     mine |= f.member[n] == self();
     if (f.member[n] < host) host = f.member[n];
   }
-  const bool join = !locked() ? in_ : ms_ - lockMs_ < DROP_MS && host < this->host();
+  const bool join = !locked() ? in_ && lobby : ms_ - lockMs_ < DROP_MS && host < this->host();
   if (mine && join) lock(f.member, n, f.session);
 }
 
@@ -123,6 +125,7 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
     if (m.addr != from || i == selfIdx_) continue;
     if (m.gone && !(m.quit && f.session == session_)) return;   // gone for good, unless it went to another party
     if (f.session == session_) {                               // that gave way to this one (takeLock)
+      if (len > HEAD && check_ && !check_(f.payload, (uint16_t)(len - HEAD))) { m.gone = m.quit = true; return; }
       m.gone = m.quit = false;
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
       copyName(m.name, f.name); m.avatar = f.avatar;
@@ -166,8 +169,8 @@ void Party::gather() {
   uint32_t host = order[0];
   for (int i = 1; i < m; i++) if (order[i] < host) host = order[i];
   if (host != self()) return;   // the host locks; until its lock is heard, the window stays over
-  locks_ = locks_ == 255 ? 1 : locks_ + 1;
-  const uint32_t session = self() + ((uint32_t)locks_ << 24);   // the host's address + its counter
+  // The host's address and the moment, on its own clock: unique across locks and reboots (a counter restarts at 0).
+  const uint32_t session = self() * 2654435761u + ms_;
   lock(order, m, session ? session : 1);
 }
 

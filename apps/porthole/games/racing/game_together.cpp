@@ -24,6 +24,8 @@ bool ahead(const Entry& a, const Entry& b) {   // finished by time, others by pr
 int bit(int slot) { return 1 << slot; }
 // Any board on the air can send anything: numbers that would not draw are held to the track (the grid starts behind 0).
 float sane(float v, float lo, float hi) { return isfinite(v) ? (v < lo ? lo : v > hi ? hi : v) : 0; }
+// A time kept where 0 means none: never 0, and never past `ms` (ms | 1 could be ms + 1, and ms - it would wrap).
+uint32_t stamp(uint32_t ms) { return ms ? ms : ms - 1; }
 }  // namespace
 
 Stage Game::stageNow() const {
@@ -51,7 +53,8 @@ void Game::fillWire() {
   for (int i = 1; i < CARS; i++) {
     w.hits[i - 1] = race_.struck[i];
     const Car& c = race_.car[i];
-    if (host_) w.bot[i - 1] = {c.dist, c.x, c.vx, c.speed, c.finishMs, (uint16_t)c.boostMs, (uint16_t)c.airMs, c.finished, {}};
+    // every board: the rivals as it shows them, so a new host's first frame carries them on (never zeros)
+    w.bot[i - 1] = {c.dist, c.x, c.vx, c.speed, c.finishMs, (uint16_t)c.boostMs, (uint16_t)c.airMs, c.finished, {}};
   }
   if (w.stage != was.stage || w.paused != was.paused || w.raceId != was.raceId || w.finished != was.finished) party_.sendNow();
   party_.setPayload(&w, sizeof w);
@@ -68,10 +71,11 @@ void Game::togetherTick(uint32_t dt) {
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
-  if (duo_ && host_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
+  if (duo_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
 }
 
-// The host's rivals keep driving after its kid is home, while another kid is still out there.
+// The rivals keep driving after this kid is home, while another kid is still out there: the host's for everyone, a
+// guest's carried on between the host's frames (and from there, should it become the host).
 void Game::driveRivals(uint32_t dt) {
   bool out = false;
   for (int i = 0; i < party_.count(); i++) {
@@ -104,7 +108,7 @@ void Game::hear() {
       t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
       memcpy(&t.w, m.payload, sizeof t.w);
       if (!t.w.paused) t.pausedMs = 0;
-      else if (!t.pausedMs) t.pausedMs = ms_ | 1;
+      else if (!t.pausedMs) t.pausedMs = stamp(ms_);
       onMate(i);
     }
     if (m.gone && !t.said) { mateGone(i); if (!duo_) return; }
@@ -132,7 +136,9 @@ void Game::onMate(int i) {
   for (int c = 1; c < CARS; c++) {
     const together::Bot& b = w.bot[c - 1];
     Car& car = race_.car[c];
-    car.dist = b.dist; car.x = b.x; car.vx = b.vx; car.speed = b.speed; car.finishMs = b.finishMs;
+    // A share of the gap each frame, not a snap: after lost frames or a new host, the rival glides back in ~0.5 s.
+    car.dist += (b.dist - car.dist) * together::BLEND; car.x += (b.x - car.x) * together::BLEND;
+    car.vx = b.vx; car.speed = b.speed; car.finishMs = b.finishMs;
     car.boostMs = b.boostMs; car.airMs = b.airMs; car.finished = b.finished;
   }
 }
@@ -259,7 +265,7 @@ void Game::awaitStart() {
   const int me = party_.selfIndex();
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
-  if (ready && !readyMs_) readyMs_ = ms_ | 1;
+  if (ready && !readyMs_) readyMs_ = stamp(ms_);
   if (!host_) { followHost(hostSlot(), me); return; }
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
@@ -325,7 +331,7 @@ void Game::startJointRace() {
     mates_[i].frames = 0;
     if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);
   }
-  pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; pausedBy_ = nullptr; starsGot_ = 0;
+  pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; finishedWith_ = false; pausedBy_ = nullptr; starsGot_ = 0;
   drops_ = hostMoved_ = 0; readyMs_ = 0; slotMs_ = ms_; sendSlots_ = 0;
   partyEvent("raced");
   fresh();
@@ -341,6 +347,7 @@ void Game::jointFinish() {
   countFinish();   // a rank counts every finish, together too
   bool with = false;   // stars are for a race finished together
   for (int i = 0; i < party_.count(); i++) with = with || counted(i);
+  finishedWith_ = with;
   if (with) starsGot_ = (uint8_t)purse::payFinish(book_, wallet_, pay_, now_, true);
 }
 
@@ -470,7 +477,7 @@ void Game::raceView(paint::Duo& d) {
     any = any || counted(i);
     if (i != me) mateView(i, d.mate[d.mates++], d);
   }
-  d.noWinner = raced_ && !any;
+  d.noWinner = raced_ && !any && !finishedWith_;   // the others went later: this kid still finished a race
   d.place = raced_ ? placeOf(me) : 0;
 }
 

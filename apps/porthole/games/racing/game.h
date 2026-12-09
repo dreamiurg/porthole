@@ -109,6 +109,7 @@ class Game : public App {
   };
   Mate mates_[party::MAX];
   bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
+  bool finishedWith_ = false;       // a mate was still in this race when this kid finished: it was a race, won or not
   bool told_ = true;        // together_party sent for this party (or none to send)
   uint8_t avatar_ = 0;      // this kid's
   uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;

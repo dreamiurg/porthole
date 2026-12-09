@@ -84,6 +84,9 @@ class Party {
 
   // The game's state for the others (len <= PAYLOAD). Sent every SEND_MS while locked; sendNow() at the next tick.
   void setPayload(const void* p, size_t len);
+  // The game's own check of a payload (its magic and version): a member whose payload fails it is gone, as one that
+  // went with another party (a board on another version of the game that locked in anyway).
+  void setCheck(bool (*ok)(const void* p, uint16_t len)) { check_ = ok; }
   void sendNow() { due_ = true; }
   void leave();                 // out of the party, telling the others at once (a few frames), back to the lobby
 
@@ -91,6 +94,7 @@ class Party {
 
  private:
   lan::Radio* radio_ = nullptr;
+  bool (*check_)(const void*, uint16_t) = nullptr;
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
   bool open_ = false, in_ = false, ready_ = false, due_ = false, gathering_ = false;
@@ -98,7 +102,6 @@ class Party {
   int ins_ = 0;                 // boards in (this one included) when the window last moved
   Peer near_[NEAR];
   uint32_t session_ = 0;
-  uint8_t locks_ = 0;           // this board's sessions so far: the counter in its session ids
   int count_ = 0, selfIdx_ = -1;
   Member member_[MAX];
   uint16_t len_ = 0;
@@ -106,7 +109,7 @@ class Party {
 
   void drain();
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
-  void takeLock(const Frame& f);
+  void takeLock(const Frame& f, bool lobby);
   void hearMember(const Frame& f, size_t len, uint32_t from);
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
