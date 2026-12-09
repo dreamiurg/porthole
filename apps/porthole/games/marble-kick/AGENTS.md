@@ -39,8 +39,7 @@ contract, module map and Save layout.
   most 350 mg, aim a few degrees off; knocked back twice by one defender or the keeper, it parks clear of that mover's
   track for 0.5-1.5 of its periods, then goes on), with 30 s a level, and prints a per-level table (share solved,
   median time, hole gap, bumps, stars) for judging difficulty; over the fixed set every level must be solved in at
-  least 80 % of its 450 runs (make test's subset only reports it; level 6, at about 80 %, is only reported until
-  its defender change lands). The recorded solutions themselves are a physics
+  least 80 % of its 450 runs (make test's subset only reports it). The recorded solutions themselves are a physics
   regression and the playtests' input, not a proof of solvability: `host/test_marble.cpp` replays them open loop,
   exactly, from a perfect sensor and three grips, each tilt turned into a real 1 g reading by the test's own inverse
   of the tilt mapping, so any change to the physics or a level shows; under any sensor noise an open-loop replay can
@@ -132,7 +131,8 @@ downgrade after a Save change resets progress (see `save.h`): a v1 firmware igno
 - How hard the levels are was judged in the sim: the recorded solutions take 3-10 s, a few coarse hand tilts solve
   levels 3, 7 and 8 in 3-7 s, and a greedy tilt never solves 3-12. Whether a 6-year-old finds them fun rather than
   frustrating is for slice 2, on the device. `build/host/test_marble_bot --seeds 1-150` prints the kid's-hands table
-  (2026-12-09, with the kid's wait and 30 s: level 6 76-82 %, 12 83 %, 11 93 %, the rest 98-100 %:
+  (2026-12-09, with the kid's wait and 30 s: 12 84 %, 11 91 %, the rest 99-100 %; level 6 was 76-82 % until its upper
+  defender slowed from 2.8 to 3.4 s:
   /mnt/project-files/herd/testing/marble-solvability-2026-12-09.md has the reading).
 - The QMI8658's axes were measured by hand on the board (2026-09-27, `SCREEN_FROM_CHIP` in `firmware/board.cpp`), so
   a tilt rolls the ball the way the device leans. The knobs in `tune.h` and the calibration dish were set in the sim;
