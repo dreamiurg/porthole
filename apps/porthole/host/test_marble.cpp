@@ -1,6 +1,7 @@
 // Self-check for Marble Kick (games/marble-kick/): the tilt mapping, the ball staying on the tray except through the
 // goal, no tunneling through a peg, no pockets or parking spots, goal detection, the save blob, every level's recorded
-// solution replayed to a goal from three grips (and kept in step with the playtests), and the renderer's shortcut:
+// solution replayed exactly to a goal from three grips (a physics regression; host/test_marble_bot.cpp shows the
+// levels can be played) and kept in step with the playtests, and the renderer's shortcut:
 // every frame drawn incrementally into the panel's two buffers equals the frame painted whole.
 // Run: make test
 #include "host/check.h"
@@ -359,8 +360,9 @@ static int replay(const Level& l, Grav neutral, int* total) {
   return goalMs;
 }
 // Each level's solution scores from every way of holding the device, and in its last second: the playtests stop
-// tilting when the sequence ends, before the Goal page moves on.
-static void everyLevelSolvable() {
+// tilting when the sequence ends, before the Goal page moves on. A physics regression, exact from a perfect sensor;
+// that a level can be played is host/test_marble_bot.cpp's closed-loop bot.
+static void everySolutionReplays() {
   int bad = 0;
   for (const Level& l : LEVELS)
     for (Grav n : NEUTRALS) {
@@ -614,7 +616,7 @@ static void dayOnPickedLight() {
 
 int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "--write-playtests")) { playtestSolutions(true); return 0; }
-  if (argc > 1 && !strcmp(argv[1], "--levels")) { lab = true; noBallSizedGaps(); greedyFails(); neverStuck(); everyLevelSolvable(); return 0; }
+  if (argc > 1 && !strcmp(argv[1], "--levels")) { lab = true; noBallSizedGaps(); greedyFails(); neverStuck(); everySolutionReplays(); return 0; }
   tiltMapping();
   neverLeavesTheTray();
   noTunneling();
@@ -631,7 +633,7 @@ int main(int argc, char** argv) {
   saveMigration();
   greedyFails();
   neverStuck();
-  everyLevelSolvable();
+  everySolutionReplays();
   incrementalEqualsFull();
   dayOnPickedLight();
   playtestSolutions(false);

@@ -59,6 +59,7 @@ test_kingdom_content_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom
 test_kingdom_shell_SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
 test_kingdom_reader_SRC := $(wildcard os/*.cpp) games/living-kingdom/reader.cpp
 test_marble_SRC := $(wildcard os/*.cpp) $(wildcard games/marble-kick/*.cpp)
+test_marble_bot_SRC := $(test_marble_SRC)
 # os/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
@@ -162,13 +163,15 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
+#   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_fuzz
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_marble_bot test_fuzz
 SEEDS ?= 1-2000
 IMU_SEEDS ?= 1-200
+MARBLE_SEEDS ?= 1-150
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
-	@rc=0; for t in $^; do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; esac; \
+	@rc=0; for t in $^; do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; esac; \
 	  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
 
 # libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the

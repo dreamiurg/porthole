@@ -30,10 +30,19 @@ contract, module map and Save layout.
   level's start after a short sink (its stars stay picked up, the level's clock runs on); a level is only not
   finished yet. The ball is never stuck for good: wherever it comes to rest under a tilt, some other tilt frees it
   (`neverStuck` samples resting spots on every level), no gap is ball-sized (`noBallSizedGaps`: narrower, or a ball's
-  width plus 8 px), the goal's mouth has no corner to park in, and every level ships with a recorded solution that
-  `host/test_marble.cpp` replays to a goal. The replay runs from three grips, each tilt turned into a real 1 g
-  reading by the test's own inverse of the tilt mapping, so it shows the solutions survive whole-milli-g rounding
-  at each grip; that the mapping itself tilts the right way is checked separately, against plain rotations.
+  width plus 8 px), the goal's mouth has no corner to park in, and every level can be played to its goal:
+  `host/test_marble_bot.cpp` steers a closed-loop bot along the ball's path from the level's recorded solution,
+  reading the ball each frame and tilting through a seeded noisy sensor (`host/chaos_imu.h`'s calm rooms `table`,
+  `hand`, `drift`) and a neutral its own calibration settled, from three grips, and it must score on every level
+  within 3x the recording's time (at most 30 s) on a fixed set of 50 seeds a room (`make test` runs 10 a room,
+  `make chaos` and the nightly sweep all 50). The same test plays a kid's hands (240 ms late, 5 corrections a second,
+  at most 350 mg, aim a few degrees off) and prints a per-level table (share solved, median time, hole gap, bumps,
+  stars) for judging difficulty; it fails nothing. The recorded solutions themselves are a physics regression and
+  the playtests' input, not a proof of solvability: `host/test_marble.cpp` replays them open loop, exactly, from a
+  perfect sensor and three grips, each tilt turned into a real 1 g reading by the test's own inverse of the tilt
+  mapping, so any change to the physics or a level shows; under any sensor noise an open-loop replay can miss, which
+  says nothing about the level. That the mapping itself tilts the right way is checked separately, against plain
+  rotations.
 - **Its own look** (root rule 7): walnut rim, maple tray with turned grain, striped felt with chalk lines, maple rails,
   red lacquer pegs and defenders (with a groove pressed into the felt along a defender's track), a brass keeper in a
   red band, dark holes with a maple lip, brass stars, brass posts, home knob (a carved house) and coins, a cream
@@ -76,9 +85,9 @@ Everything is in `namespace marble` (Pets Club owns the global `Game`).
   (`Step{tx, ty, ms}`: milli-g from neutral, whole 40 ms frames). The index is persisted (the save holds an index
   and per-index stars): append levels, never reorder or remove; a level's content may change. A changed level must
   keep the rules above (`build/host/test_marble --levels` prints greedy, stuck, gap and solution results for every
-  level without stopping at the first) and its solution must still score when replayed from lying flat, 45 degrees
-  and upright (see the Nothing punishes point above for what that replay proves). The playtests replay the same
-  solutions: each `# solution N from X Y Z` block in `tests/playtests/` must match what `levels.h` gives for that
+  level without stopping at the first), its solution must still score when replayed from lying flat, 45 degrees and
+  upright (a physics regression: see the Nothing punishes point above), and the bot must still score it. The
+  playtests replay the same solutions: each `# solution N from X Y Z` block in `tests/playtests/` must match what `levels.h` gives for that
   grip, and `build/host/test_marble --write-playtests` rewrites them. The recorder that made the solutions was a
   throwaway waypoint-following controller, not kept: it steered toward hand-placed waypoints round the walls and
   holes, the last one the mouth wherever it was, and kept a run that scored from all three grips.
@@ -119,7 +128,9 @@ downgrade after a Save change resets progress (see `save.h`): a v1 firmware igno
   frame and stays as it is.
 - How hard the levels are was judged in the sim: the recorded solutions take 3-10 s, a few coarse hand tilts solve
   levels 3, 7 and 8 in 3-7 s, and a greedy tilt never solves 3-12. Whether a 6-year-old finds them fun rather than
-  frustrating is for slice 2, on the device.
+  frustrating is for slice 2, on the device. `build/host/test_marble_bot --seeds 1-150` prints the kid's-hands table
+  (2026-12-09: levels 1-5 and 7-12 solved 93-100 %, level 6 about 3 %:
+  /mnt/project-files/herd/testing/marble-solvability-2026-12-09.md has the reading).
 - The QMI8658's axes were measured by hand on the board (2026-09-27, `SCREEN_FROM_CHIP` in `firmware/board.cpp`), so
   a tilt rolls the ball the way the device leans. The knobs in `tune.h` and the calibration dish were set in the sim;
   slice 2 tunes them with the kid playing on the device.
