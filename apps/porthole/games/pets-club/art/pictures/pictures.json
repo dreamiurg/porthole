@@ -39,6 +39,186 @@
    "character": "a cute chubby fluffy orange tabby cat with a big round head and green eyes",
    "scene": "sitting awake on top of a tall wooden wardrobe looking down, cozy village house room, warm cream wall",
    "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Frog in the Shed",
+   "part": 0,
+   "after": 1,
+   "file": "en/frog-in-the-shed-1.png",
+   "character": "a cute small girl with two brown pigtails in a yellow dress, and a cute chubby gray puppy with floppy ears and a blue collar",
+   "scene": "the puppy sniffing at the closed door of a little wooden garden shed, the girl standing behind it, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Frog in the Shed",
+   "part": 0,
+   "after": 3,
+   "file": "en/frog-in-the-shed-3.png",
+   "character": "a cute small girl with two brown pigtails in a yellow dress, and a cute chubby gray puppy with floppy ears and a blue collar",
+   "scene": "inside a wooden shed the puppy barks at a lumpy brown sack on the floor while the girl jumps back surprised, warm cream wooden wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Snack on the Step",
+   "part": 0,
+   "after": 2,
+   "file": "en/snack-on-the-step-2.png",
+   "character": "a cute small girl with a short black bob in a green shirt, and a cute chubby brown puppy with floppy ears and a red collar",
+   "scene": "the girl sitting on the front step of a yellow house holding a bag of chips, the puppy sitting beside her looking at the bag and wagging, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Snack on the Step",
+   "part": 0,
+   "after": 4,
+   "file": "en/snack-on-the-step-4.png",
+   "character": "a cute small girl with a short black bob in a green shirt, and a cute chubby brown puppy with floppy ears and a red collar",
+   "scene": "the girl running in through the open front door of a yellow house, the puppy waiting on the step, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Bath Time for Tuck",
+   "part": 0,
+   "after": 1,
+   "file": "en/bath-time-for-tuck-1.png",
+   "character": "a cute chubby cream white puppy with a big round head, floppy ears and a red collar, and a kind mom with a brown ponytail in a blue shirt",
+   "scene": "one puppy sneaking away across a bathroom floor with its ears down, behind it a white bathtub filling with water from the tap, full view (mom left out: she would not hold), pale yellow bathroom wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Bath Time for Tuck",
+   "part": 0,
+   "after": 5,
+   "file": "en/bath-time-for-tuck-5.png",
+   "character": "a cute chubby cream white puppy with a big round head, floppy ears and a red collar, and a kind mom with a brown ponytail in a blue shirt",
+   "scene": "the clean puppy sitting in a white bathtub full of big white soap bubbles, happy, pale pink bathroom wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Gran's Lost Ring",
+   "part": 0,
+   "after": 2,
+   "file": "en/gran-s-lost-ring-2.png",
+   "character": "a cute plump grandma with a gray hair bun, round glasses and a purple cardigan, and a cute chubby small black puppy with floppy ears and big shiny eyes",
+   "scene": "the grandma holding up her bare hand with a worried face, the black puppy looking up at her ready to help, pale green wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Gran's Lost Ring",
+   "part": 0,
+   "after": 5,
+   "file": "en/gran-s-lost-ring-5.png",
+   "character": "a cute plump grandma with a gray hair bun, round glasses and a purple cardigan, and a cute chubby small black puppy with floppy ears and big shiny eyes",
+   "scene": "the grandma on the left smiling and holding up a big shiny gold ring high in one hand, the black puppy on the right jumping up happily, plain warm yellow wall",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "The Snowman's Nose",
+   "part": 0,
+   "after": 2,
+   "file": "en/the-snowman-s-nose-2.png",
+   "character": "a cute small girl in a purple winter coat and a yellow knit hat, and a cute chubby brown puppy with floppy ears and a blue collar",
+   "scene": "the girl rolling a big snowball next to a snowman with no nose, the puppy watching, light blue sky, white snow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Snowman's Nose",
+   "part": 0,
+   "after": 5,
+   "file": "en/the-snowman-s-nose-5.png",
+   "character": "a cute small girl in a purple winter coat and a yellow knit hat, and a cute chubby brown puppy with floppy ears and a blue collar",
+   "scene": "close-up of the snowman's round white head, the girl reaching up to press a brown pine cone into its face as a nose, the puppy wagging its tail at her feet, light blue sky, white snow",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Kite Day",
+   "part": 0,
+   "after": 2,
+   "file": "en/kite-day-2.png",
+   "character": "a cute chubby small brown puppy with floppy ears and a red collar, and a big red diamond kite with a long tail",
+   "scene": "the puppy running and leaping in the air on the sand, chasing the long tail of the red kite flying low above it, side view, light blue sky, golden beach",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Kite Day",
+   "part": 0,
+   "after": 3,
+   "file": "en/kite-day-3.png",
+   "character": "a cute chubby small brown puppy with floppy ears and a red collar, and a big red diamond kite with a long tail",
+   "scene": "close-up of a green leafy treetop with the red kite stuck in the leaves, its long tail draped over the branches, the puppy standing on its back legs against the trunk looking up, light blue sky",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "The Seed Thief",
+   "part": 0,
+   "after": 1,
+   "file": "en/the-seed-thief-1.png",
+   "character": "a cute small girl with red curly hair in blue overalls, and a cute chubby white puppy with big black and brown patches and floppy ears",
+   "scene": "the girl kneeling and dropping tiny seeds from her hand into a row of bare brown soil beside a little red shed, no plants yet, the puppy sitting close watching her, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Seed Thief",
+   "part": 0,
+   "after": 4,
+   "file": "en/the-seed-thief-4.png",
+   "character": "a cute small girl with red curly hair in blue overalls, and a cute chubby white puppy with big black and brown patches and floppy ears",
+   "scene": "close-up, the girl alone kneeling with her chin in her hands, sad, looking at an empty row of wet bare brown soil with small puddles beside a little red shed, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Fife and Sage",
+   "part": 0,
+   "after": 1,
+   "file": "en/fife-and-sage-1.png",
+   "character": "a cute chubby tan puppy with floppy ears and a blue collar, and a cute chubby gray cat with a white chest",
+   "scene": "the puppy looking through a gap in a wooden fence at the gray cat in the next garden, light blue sky, green garden",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Fife and Sage",
+   "part": 0,
+   "after": 3,
+   "file": "en/fife-and-sage-3.png",
+   "character": "a cute chubby tan puppy with floppy ears and a blue collar, and a cute chubby gray cat with a white chest",
+   "scene": "the gray cat sitting high on top of a wooden garden gate, eyes shut, nose in the air; down on the grass the tan puppy panting, looking up at it, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Leaf Pile",
+   "part": 0,
+   "after": 1,
+   "file": "en/the-leaf-pile-1.png",
+   "character": "a cute small girl with a blonde ponytail in an orange sweater, and a cute chubby white puppy with floppy ears and a red collar",
+   "scene": "the girl raking red and gold leaves into a huge pile under a big tree, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Leaf Pile",
+   "part": 0,
+   "after": 3,
+   "file": "en/the-leaf-pile-3.png",
+   "character": "a cute small girl with a blonde ponytail in an orange sweater, and a cute chubby white puppy with floppy ears and a red collar",
+   "scene": "the girl alone with a rake peeking around the corner of a gray garden shed, calling, no dog anywhere, light blue sky, autumn leaves",
+   "seed": 23
   }
  ]
 }
