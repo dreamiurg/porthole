@@ -401,7 +401,7 @@ void Game::celebrate(const char* title, const char* text, int icon, Screen next)
 void Game::updateSplash() {
   if (ms_ - screenMs_ <= 1800 && !in_.tap) return;
   if (kidHas_[self_]) enterHouse();
-  else { memset(&save_, 0, sizeof save_); dogAct_ = 0; go(SC_INTRO); }
+  else { memset(&save_, 0, sizeof save_); dogAct_ = 0; go(SC_INTRO); gate_.shownAt(ms_, -999, -999); }   // any new press opens the parcel, even one meant for the splash
 }
 void Game::drawSplash() {
   clear(C_NAVY);
@@ -418,7 +418,7 @@ void Game::drawSplash() {
 // ---------------------------------------------------------------- intro (adoption)
 void Game::updateIntro() {
   // phase encoded in dogAct_: 0 box wobbling, 1 opened
-  if (homeButton()) { wantsHome_ = true; return; }
+  if (ms_ - screenMs_ >= ui::FreshGate::FRESH_MS && homeButton()) { wantsHome_ = true; return; }   // the parcel's open gate leaves the house to wait
   if (dogAct_ == 0 && in_.tap) { dogAct_ = 1; screenMs_ = ms_; spawn(80, 96, 1, 12); }
   else if (dogAct_ == 1 && ms_ - screenMs_ > 900 && in_.tap) { dogAct_ = 0; setNameBuf(""); namePage_ = 0; memset(&save_, 0, sizeof save_); go(SC_NAME_PET); }
 }
