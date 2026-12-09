@@ -260,7 +260,7 @@ straight quotes, and the apostrophe is ʼ (U+02BC). Debug: `dbg read uk5` marks 
 puts the rating at level 5 (`en` the same); `debug` prints `shelf= level= covers= sel= book_level= answer_y=` on the
 cover picker and the reader. Playtest: `tests/playtests/05_read.txt`.
 
-Pictures in books (design of 2026-12-09, from a kid who missed them): a picture is a page of its own after
+Pictures in books (game design, 2026-12-09, from playtest feedback): a picture is a page of its own after
 the text page it shows ("read, then see"), 96x64 in the palette on a white mat under the title, no words, no ruled
 paper. It turns at once both ways (no reading wait; the text page after it waits from when it appears), except
 that a forward tap in its first 600 ms (`PICTURE_MIN_MS`) is ignored so a double tap never skips it unseen; a page
