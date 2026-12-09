@@ -1,0 +1,39 @@
+newgame Taras Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 100
+wait 600
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+debug
+wait 5000
+echo tap-text-middle-p1
+tap 70 70
+wait 500
+debug
+echo tap-text-blank-low
+tap 80 105
+wait 3000
+debug
+echo tap-left-margin-text
+tap 30 80
+wait 3000
+debug
+echo picture-tap-blank-edge
+tap 30 60
+wait 600
+debug
