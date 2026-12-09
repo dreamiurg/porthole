@@ -10,8 +10,9 @@ exclude: |
     apps/porthole/games/biscuit/generated/.*|
     apps/porthole/games/tilt-fc/generated/.*|
     apps/porthole/games/tilt-fc/fonts/OFL\.txt|
-    apps/porthole/os/font8x8_basic\.h
-  )$
+    apps/porthole/os/font8x8_basic\.h|
+    apps/porthole/host/fuzz/.*
+  )$  # host/fuzz: the fuzz corpus is exact bytes, which no fixer may touch
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

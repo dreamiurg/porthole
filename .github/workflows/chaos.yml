@@ -7,6 +7,8 @@ name: Chaos
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
 # (test_chaos_party and test_chaos_imu the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.
+# The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
+# libFuzzer on them; a parser's finding goes to Lead · Quality with its replay.
 
 on:
   schedule:
@@ -74,12 +76,63 @@ jobs:
           {
             echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }})"
             echo '```'
-            grep -E 'seeds run|seeds FAILED' chaos.log || true
+            grep -E 'seeds run|seeds FAILED|^test_fuzz: seeds' chaos.log || true
             echo '```'
-            if grep -q 'FAILED seed' chaos.log; then
+            if grep -qE 'FAILED seed|^fuzz: FAILED' chaos.log; then
               echo "Failing seeds, each with its replay:"
               echo '```'
-              grep -A1 'FAILED seed' chaos.log | grep -v '^--$' | head -200
+              grep -A1 -E 'FAILED seed|^fuzz: FAILED' chaos.log | grep -v '^--$' | head -200
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # libFuzzer on every parser (apps/porthole/host/fuzz.h): coverage-guided, under ASan + UBSan, a few minutes a target,
+  # from the committed corpus plus what earlier nights learned (cached). A crash fails the run; its input is uploaded
+  # and printed with the command that replays it on any computer. Fixed, it is committed under host/fuzz/<target>/ and
+  # every `make test` replays it from then on.
+  fuzz:
+    name: Fuzz the parsers (libFuzzer)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev clang-18 libclang-rt-18-dev
+      - name: Restore what earlier nights learned
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/porthole/build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz
+        run: |
+          set -o pipefail
+          make -C apps/porthole -k -O -j4 fuzz FUZZ_CXX=clang++-18 FUZZ_SECONDS=300 2>&1 | tee fuzz.log
+      - name: Keep what tonight learned
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/porthole/build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Fuzz the parsers"
+            echo '```'
+            grep -E '^fuzz:|  replay:|stat::number_of_executed_units|SUMMARY' fuzz.log || true
+            echo '```'
+            for f in apps/porthole/build/fuzz/crashes/*; do   # each crash's bytes, to save as the file its replay names
+              [ -e "$f" ] || continue
+              echo "$(basename "$f") (base64):"
+              echo '```'
+              base64 -w 0 "$f"; echo
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the crashes
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fuzz-crashes
+          path: apps/porthole/build/fuzz/crashes/
+          if-no-files-found: ignore
