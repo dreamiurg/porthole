@@ -210,4 +210,16 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 }
 }  // namespace
 
-int main(int argc, char** argv) { return chaos::sweep(argc, argv, 90, room); }
+// Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 4 (4330: a rebooted board
+// slips back into its old party), and the lock rule's own (471: a lock heard late, 1281: tapped in again after it, 956:
+// a board flipping between two locks).
+const char* const FIXED[][2] = {{"4330", "home"}, {"471", "bursty"}, {"1281", "bursty"}, {"956", "lossy"}};
+
+int main(int argc, char** argv) {
+  if (argc == 1)
+    for (auto& c : FIXED) {
+      char* one[] = {argv[0], (char*)"--seed", (char*)c[0], (char*)"--profile", (char*)c[1]};
+      if (chaos::sweep(5, one, 0, room)) return 1;
+    }
+  return chaos::sweep(argc, argv, 90, room);
+}
