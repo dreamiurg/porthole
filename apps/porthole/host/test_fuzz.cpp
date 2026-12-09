@@ -127,23 +127,24 @@ std::string replayOf(const char* self, uint32_t seed, const fuzz::Target& t) {
   return std::string(self) + " --seed " + std::to_string(seed) + " --target " + t.name;
 }
 
+// A flag with a value; false for one this does not know, or a bad value.
+bool option(Run& r, const char* a, const char* v) {
+  chaos::Sweep s;
+  if (!strcmp(a, "--profile")) return true;   // make chaos's room: no air here
+  if (!strcmp(a, "--target")) return (r.only = fuzz::target(v)) != nullptr;
+  if (!strcmp(a, "--dump")) { r.dump = v; return true; }
+  const bool many = !strcmp(a, "--seeds");
+  if ((!many && strcmp(a, "--seed")) || !chaos::seedRange(v, s, many)) return false;
+  r.lo = s.lo; r.hi = s.hi; r.one = !many; r.given = true;
+  return true;
+}
 bool parse(Run& r, int argc, char** argv) {
   for (int i = 1; i < argc; i++) {
     const char* a = argv[i];
-    const char* v = i + 1 < argc ? argv[i + 1] : nullptr;
-    chaos::Sweep s;
     if (!strcmp(a, "--corpus")) r.corpus = true;
     else if (!strcmp(a, "--keep-going") || !strcmp(a, "--strict")) {}   // make chaos's: every input runs apart anyway
-    else if (!strcmp(a, "--profile") && v) i++;                            // make chaos's room: no air here
     else if (a[0] != '-') r.inputs.push_back(a);
-    else if (!v) return false;
-    else if (!strcmp(a, "--seed") || !strcmp(a, "--seeds")) {
-      const bool many = !strcmp(a, "--seeds");
-      if (!chaos::seedRange(argv[++i], s, many)) return false;
-      r.lo = s.lo; r.hi = s.hi; r.one = !many; r.given = true;
-    } else if (!strcmp(a, "--target")) { if (!(r.only = fuzz::target(argv[++i]))) return false; }
-    else if (!strcmp(a, "--dump")) r.dump = argv[++i];
-    else return false;
+    else if (i + 1 >= argc || !option(r, a, argv[++i])) return false;
   }
   return r.inputs.empty() || r.only;
 }
