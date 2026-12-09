@@ -10,8 +10,9 @@
 //   recorded solution's time and at most 30 s. A level it cannot score is a level that cannot be played.
 // - A kid's hands (counted, never failed): sees the ball 240 ms late (and guesses where it went since, at the speed it
 //   saw), corrects 5 times a second, tilts at most KID_MG (a comfortable wrist), aims a few degrees and some 10 % off
-//   each time; knocked back twice by one defender or the keeper, it waits clear of its track (Hands). Its per-level share solved, median time and smallest clearance are a difficulty curve for game design;
-//   a level it fails is a finding about the level, never a reason to tune it.
+//   each time; knocked back twice by one defender or the keeper, it waits clear of its track (Hands). Its per-level
+//   share solved, median time and closest pass are a difficulty curve for game design; a level it fails is a finding
+//   about the level, never a reason to tune it.
 //
 // Stars stay out of the proof: the goal only (the kid's stars are reported, not gated).
 // Replay a seed: build/host/test_marble_bot --seed N --profile ROOM (CHAOS_TRACE=1 says which level missed and where).
