@@ -2004,8 +2004,7 @@ int main() {
   newerSaveKept();
   dailyCap();
   idleNotCounted();
-  tiltIsActivity();
-  activitySpikes();
+  tiltIsActivity(); activitySpikes();
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
