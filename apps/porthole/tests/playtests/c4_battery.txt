@@ -1,5 +1,5 @@
 # The battery (os/battery.h) the sim hands the shell: on the picker, an outline filled to the charge, the percentage
-# rounded to 5 and a bolt while charging, at the top and inside the glass; on Admin 2/3, the volts, the estimate
+# rounded to 5 and a bolt while charging, at the top and inside the glass; on Device 1/2, the volts, the estimate
 # and a time left. No reading, no icon. The battery held 1 s and let go darkens the glass; the touch that wakes it does nothing else.
 reset
 profile Sam 8
@@ -47,8 +47,6 @@ expect-screen sys_info
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 124 35
-wait 450
 ui-check sys_admin-battery
 snap 06_admin_battery
 sys charging 4185

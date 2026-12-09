@@ -30,7 +30,11 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
 
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.
 
-Demo mode (Admin 3/3, `shell/demo.cpp`) sends `demo_mode` {on} when it is switched on or off and
+The first-run wizard (`shell/setup.cpp`) sends `setup_finished` {who, wifi} once its last screen shows: `who` 0 (Just
+me), 1 (Me and my kids) or 2 (My kids), `wifi` 1 when a network is saved. Set up again (Settings > Device 2/2) sends it
+again. No name and nothing typed goes with it.
+
+Demo mode (Settings > Device 2/2, `shell/demo.cpp`) sends `demo_mode` {on} when it is switched on or off and
 `demo_attract` {} each time an idle board starts the attract loop. While it is on, `player` is the fixed id
 `demo`, so a meetup table's plays never mix with a kid's.
 
@@ -75,7 +79,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
-game's rounds (the Admin "Math quiz" switch).
+game's rounds (the Settings > Device "Math quiz" switch).
 
 Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
 first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the

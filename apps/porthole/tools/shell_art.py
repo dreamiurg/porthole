@@ -224,6 +224,22 @@ kkk.kkk
 kkk.kkk
 kkkkkkk
 """,
+    # The picker's Settings button: a gear, eight teeth around a hole.
+    "GEAR": """
+.....kkk.....
+.kk..kkk..kk.
+.kkkkkkkkkkk.
+..kkkkkkkkk..
+..kkk...kkk..
+kkkk.....kkkk
+kkkk.....kkkk
+kkkk.....kkkk
+..kkk...kkk..
+..kkkkkkkkk..
+.kkkkkkkkkkk.
+.kk..kkk..kk.
+.....kkk.....
+""",
     # The picker's charging mark, after the battery's percentage.
     "BOLT": """
 ...kk

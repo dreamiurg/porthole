@@ -1,4 +1,4 @@
-// Demo mode: a switch on Admin 3/3 for a meetup table, where strangers pick the board up and play. While it is on:
+// Demo mode: a switch on Device 2/2 for a meetup table, where strangers pick the board up and play. While it is on:
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
 // - the launcher holds six games, the ones that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets Club
@@ -11,7 +11,7 @@
 //   updates before a demo;
 // - telemetry calls the player "demo", so a meetup's plays never mix with the kids'.
 // The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture), the admin code if one is set, and
-// Admin 3/3 opens with the switch. The pictures are made by tools/showcase_art.py.
+// Device 2/2 opens with the switch. The pictures are made by tools/showcase_art.py.
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
@@ -65,7 +65,7 @@ bool Shell::saveDemo(bool on) {
   enterMode(on);
   return true;
 }
-// The sim's `dbg demo`: Admin 3/3's switch, from anywhere but a game.
+// The sim's `dbg demo`: Device 2/2's switch, from anywhere but a game.
 void Shell::debugDemo(const char* cmd) { if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_); }
 bool Shell::attractDue(bool inGame) const {
   return demo_ && !slept_ && activity_.idleMs(ms_) >= (inGame ? ATTRACT_GAME_MS : ATTRACT_LAUNCHER_MS);

@@ -42,6 +42,8 @@ inline uint8_t backlightFor(bool asleep, uint32_t idleMs, uint8_t active) {
 // True once the dark has lasted SLEEP_AFTER_DARK_MS more: the firmware light-sleeps until a tap (a move no longer wakes it).
 constexpr uint32_t SLEEP_AFTER_DARK_MS = 10000;
 inline bool sleepFor(bool asleep, uint32_t idleMs) { return idleMs > (asleep ? ASLEEP_DARK_MS : DARK_MS) + SLEEP_AFTER_DARK_MS; }
+// The picker's Settings gear, under four rows (they end at y 131), a kids' size button inside the glass.
+constexpr ui::Box GEAR = {68, 134, 24, 22};
 }
 
 class Shell {
@@ -85,7 +87,10 @@ class Shell {
                          SH_SYS_ADMIN, SH_SYS_PIN, SH_SYS_PIN_SET, SH_SYS_PIN_AGAIN, SH_SYS_RESET, SH_SYS_REMOVE,
                          SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
-                         SH_SYS_GAMES, SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
+                         SH_SYS_GAMES, SH_SYS_ABOUT, SH_SYS_SETUP_AGAIN, SH_SETUP_WHO, SH_SETUP_TIME, SH_SETUP_CODE, SH_SETUP_DONE,
+                         SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
+  // The first-run wizard's steps (shell/setup.cpp), in order; a step that does not apply is passed over both ways.
+  enum SetupStep : uint8_t { ST_WHO, ST_WIFI, ST_NAME, ST_TIME, ST_CODE, ST_DONE };
 
   shell::Store* st_ = nullptr;                     // real_, or demoStore_ while demo mode is on
   shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
@@ -108,7 +113,7 @@ class Shell {
   uint16_t adminPin_ = 0;                          // optional device-wide code, "sys"/"admin" (pinCode, 0 = off)
   shell::PinLocks locks_{};                        // wrong tries per code, "sys"/"pinlock" (pinlock.h)
   bool sound_ = true;                              // the buzzer, device-wide: "sys"/"sound" (one byte, 0 = off; missing = on)
-  static constexpr uint8_t ADMIN_PAGES = 3, ADMIN_DEMO_PAGE = 2;   // Admin 1/3 .. 3/3 (sysmenu.cpp)
+  static constexpr uint8_t ADMIN_PAGES = 2, ADMIN_DEMO_PAGE = 1;   // Device 1/2 and 2/2 (sysmenu.cpp)
   uint8_t adminPage_ = 0;
   Screen afterAdmin_ = SH_SYS_INFO;                // where the admin code leads
   shell::Limits limits_{};
@@ -116,6 +121,9 @@ class Shell {
   shell::PlayWindow window_{}, windowDraft_{};
   bool windowSet_ = false;   // a grown-up saved the hours ("sys"/"window"): they hold on the first day too
   shell::Allowance allowance_{};
+  shell::Setup setup_{};                           // "sys"/"setup": who plays, and whether teens have screen time
+  bool setupSaved_ = false;                        // ... is stored: a fresh board without it gets the wizard
+  bool wizard_ = false;                            // the wizard runs: Wi-Fi, the name and the code pad are its steps
   shell::TextEntry zoneQuery_{}, zoneSearch_{}; int zonePage_ = 0;
   int page_ = 0;                                   // the launcher's page: 0 for a new kid, else the last game's
   int target_ = -1; bool deleting_ = false;        // the picker row a PIN or a delete is about
@@ -166,11 +174,15 @@ class Shell {
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
   shell::PlayWindow playWindow() const;   // window_, or none on a board's first day (shell::firstDay)
-  bool unlimited() const { return demo_ || !limitsOn_ || allowance_.active(ms_); }   // demo mode, screen time off, or a grown-up's 30 minutes
+  // demo mode, screen time off, a grown-up's 30 minutes, or a player screen time does not hold (a grown-up, a teen)
+  bool unlimited() const {
+    return demo_ || !limitsOn_ || allowance_.active(ms_) || (active_ >= 0 && !shell::limitedAge(prof_.rec[active_].age, setup_.teens));
+  }
+  bool kidsHere() const;   // a profile screen time holds: the picker's gear then wants a hold or the code
   void enforceCurrentBudget();
   bool guardScreenTime();
   void go(Screen s);
-  void land();   // the picker, or the first profile's name on a fresh device
+  void land();   // the picker; on a fresh device the wizard, or the first profile's name once it ran
   bool adultScreen() const { return (screen_ >= SH_SYS_INFO && screen_ <= SH_SYS_FIND) || (screen_ >= SH_SYS_ADMIN && screen_ <= SH_SHOW); }
   void toast(const char* s);
   void drawSysToast();
@@ -183,6 +195,7 @@ class Shell {
   void authorized();
   void select(int id);
   int appStores(const char** out) const;   // every app's save namespace, for delete and create
+  int makeProfile(uint16_t pin);   // draft_ with this code, as a new profile; its id, -1 when full
   void finishCreate(uint16_t pin);
   void openIdx(int k);
   void closeApp(const char* why);   // why: telemetry's exit, "home", "rest" or "time_up"
@@ -231,8 +244,18 @@ class Shell {
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
+  static bool wizardStep(Screen s);
+  // setup.cpp: the first-run wizard, and Set up again
+  void setupStart();
+  bool setupHas(SetupStep s) const; void setupGo(SetupStep s); void setupNext(SetupStep from); void setupBack(SetupStep from);
+  void makeAdult(); void pickTime(int i); void finishSetup(); void wifiDone();
+  void updateSetupWho(); void drawSetupWho();
+  void updateSetupTime(); void drawSetupTime();
+  void updateSetupCode(); void drawSetupCode();
+  void updateSetupDone(); void drawSetupDone();
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
+  bool gearUsed();                   // the picker's gear: Settings, through the code or a hold where kids play
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
   void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed
   void enterSystem();
@@ -241,7 +264,11 @@ class Shell {
   void updateSysPin(); void sysPinBack(); void submitSysPin(); void drawSysPin();
   bool saveAdminPin(uint16_t code);
   bool saveSound(bool on);
-  void updateSysConfirm(); void drawSysConfirm();   // reset all limits, or remove the admin code
+  void updateSysConfirm(); void drawSysConfirm();   // reset all limits, or remove the grown-up code
+  void updateSysAbout(); void drawSysAbout();
+  void updateSysSetupAgain(); void drawSysSetupAgain();
+  void adminPage0(); void adminPage1(); void drawAdminPage0(); void drawAdminPage1();
+  bool saveTeens(bool on);
   void updateSysPlayers(); void drawSysPlayers();   // select whose profile PIN to remove
   void updateSysPlayerPin(); void drawSysPlayerPin();
   void updateSysClock(); void drawSysClock();
@@ -255,7 +282,8 @@ class Shell {
   void updateSysInfo(); void drawSysInfo();
   void updateSysUpd(); void drawSysUpd(); void drawSysAction();
   void scan();
-  void updateSysWifi(); void drawSysWifi(); void drawNetRow(int i, const shell::Network& n);
+  void updateSysWifi(); void drawSysWifi(); void drawNetRow(int i, const shell::Network& n); void drawNetStatus(int y);
+  void pickNet(int rows);
   void updateSysPass(); void drawSysPass(); void drawKeys(const shell::TextEntry& t);
   void join(); void pollJoin(); bool save(); void saved();
   void updateSysJoin(); void drawSysJoin();

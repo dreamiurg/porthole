@@ -16,9 +16,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 expect limits_on=1
@@ -95,9 +93,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 tap 52 131
 wait 450
@@ -134,9 +130,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 40 89
@@ -162,9 +156,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 120 89
@@ -207,9 +199,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 52 131
@@ -236,9 +226,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 expect session_min=1
@@ -267,7 +255,7 @@ end
 expect daily_min=1
 expect session_min=1
 # The master switch: off lifts every limit and keeps the settings for when it is back on.
-tap 80 47
+tap 49 47
 wait 450
 expect-screen sys_time
 expect limits_on=0
@@ -279,9 +267,9 @@ wait 450
 expect daily_min=1
 tap 80 12
 wait 450
-expect-screen sys_admin
-ui-check sys_admin-time-off
-tap 80 94
+expect-screen sys_info
+ui-check sys_info-time-off
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 80 12
@@ -310,11 +298,9 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
+tap 80 74
 wait 450
-tap 80 94
-wait 450
-tap 80 47
+tap 49 47
 wait 450
 expect limits_on=1
 expect daily_min=1

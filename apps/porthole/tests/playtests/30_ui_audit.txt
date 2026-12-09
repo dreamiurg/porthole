@@ -2,6 +2,18 @@
 # The shell's screens (new profile, picker, code, launcher, rest, delete) and Pets Club's, for two kids.
 reset
 wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
+wait 450
 ui-check new_name
 snap a01_new_name
 tap 67 125

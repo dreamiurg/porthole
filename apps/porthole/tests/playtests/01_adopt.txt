@@ -1,5 +1,17 @@
-# A fresh device: straight into a new profile (name, face, age, code), the launcher, then Pets Club's adoption
-# (parcel, pup name, house) and home.
+# A fresh device: the grown-up's first-run wizard (My kids, no wifi now, 30 minutes, no code, Add a kid), then a new
+# profile (name, face, age, code), the launcher, then Pets Club's adoption (parcel, pup name, house) and home.
+wait 450
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+expect-screen setup_done
+tap 80 123
 wait 450
 expect-screen new_name
 ui-check new_name

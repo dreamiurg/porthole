@@ -1,0 +1,73 @@
+# First-run setup, Just me (shell/setup.cpp): a fresh board asks who plays; a grown-up alone joins wifi, types their
+# name and lands on their own launcher, with no face, age, code or screen time steps. The picker's gear then opens
+# Settings with a tap: nobody on the board has screen time. Visible taps only.
+wait 450
+expect-screen setup_who
+expect setup_saved=0
+ui-check setup_who
+snap s01_who
+tap 80 56
+wait 450
+expect-screen sys_wifi
+sys scan
+wait 450
+ui-check sys_wifi-setup
+snap s02_wifi
+# the open network: no password, a test join, then OK goes on
+tap 80 103
+wait 450
+expect-screen sys_join
+sys joinok
+wait 450
+ui-check sys_join-setup
+tap 80 108
+wait 450
+expect-screen new_name
+ui-check new_name-setup
+# back: the wifi list again; Not now this time
+tap 80 12
+wait 450
+expect-screen sys_wifi
+tap 80 130
+wait 450
+expect-screen new_name
+tap 93 53
+tap 41 53
+tap 119 125
+wait 450
+expect-screen setup_done
+expect setup_saved=1
+expect setup_who=0
+ui-check setup_done-me
+snap s03_done_me
+tap 80 123
+wait 450
+expect-screen launcher
+expect profile=0/1
+expect age=18
+tap 80 12
+wait 450
+expect-screen picker
+ui-check picker-gear
+snap s04_picker_gear
+tap 80 145
+wait 450
+expect-screen sys_info
+ui-check sys_info
+snap s05_settings
+tap 106 132
+wait 450
+tap 80 142
+wait 450
+expect-screen sys_about
+ui-check sys_about
+snap s06_about
+tap 80 12
+wait 450
+expect-screen sys_admin
+tap 80 12
+wait 450
+tap 80 12
+wait 450
+expect-screen picker
+sheet setup_just_me

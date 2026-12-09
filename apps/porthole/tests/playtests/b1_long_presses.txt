@@ -4,6 +4,18 @@
 # "No, keep!" and a Pets Club care button. A finger slid onto a button from another never shows that one pressed.
 reset
 wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
+wait 450
 expect-screen new_name
 # A, held 1.2 s
 down 41 53

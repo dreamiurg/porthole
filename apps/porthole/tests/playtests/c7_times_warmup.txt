@@ -1,11 +1,11 @@
-# The warm-up: a grown-up's switch on Admin 2/3, off by default. While it is on, every time a game's round ends the kid
+# The warm-up: a grown-up's switch on Device 1/2, off by default. While it is on, every time a game's round ends the kid
 # answers three times-table cards from their own Times Cards deck (the same grading and save) once they move on from
 # the round's result, then the game goes on where it was; the house skips the rest. Screen pictures for the PR.
 profile Zak 6
 wait 600
 expect-screen launcher
 expect warmup_on=0
-# the switch, on Admin 2/3 (off by default: tests/test_shell.cpp checks that a round's end then starts nothing)
+# the switch, on Device 1/2 (off by default: tests/test_shell.cpp checks that a round's end then starts nothing)
 tap 80 32
 wait 450
 expect-screen picker
@@ -17,11 +17,9 @@ expect-screen sys_info
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 124 35
-wait 450
 ui-check sys_admin-warmup-off
 snap w1_admin_off
-tap 80 94
+tap 80 89
 wait 450
 expect warmup_on=1
 ui-check sys_admin-warmup-on

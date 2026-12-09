@@ -9,9 +9,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 expect-screen sys_clock
 sys nowifi
@@ -81,9 +79,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 tap 57 135
 wait 450
@@ -100,9 +96,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 tap 103 135
 wait 450

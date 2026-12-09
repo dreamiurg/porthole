@@ -109,6 +109,12 @@ GROWN_UPS = {
     "sys_zone",
     "sys_zone_search",
     "sys_games",
+    "sys_about",
+    "sys_setup_again",
+    "setup_who",
+    "setup_time",
+    "setup_code",
+    "setup_done",
 }
 # The grown-ups' full QWERTY keyboard (a user decision of 2026-10-18): 12 px (4 mm) keys pass on these screens. Every
 # tap goes to the nearest key and the pressed key shows big above the finger; under 12 px still fails.

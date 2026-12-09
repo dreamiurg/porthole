@@ -10,9 +10,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Los_Angeles
@@ -52,9 +50,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Denver
@@ -201,9 +197,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 54 70
+tap 54 67
 wait 450
 expect-screen sys_clock
 expect sys_zone=America/Los_Angeles

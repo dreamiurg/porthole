@@ -1,0 +1,91 @@
+# First-run setup, Me and my kids (shell/setup.cpp): who, wifi (Not now), the grown-up's name, back and forth, an hour
+# a day, a grown-up code, then Add a kid makes the first kid without asking that code. The picker's gear then asks the
+# code. Visible taps only.
+wait 450
+expect-screen setup_who
+tap 80 84
+wait 450
+expect-screen sys_wifi
+tap 80 130
+wait 450
+expect-screen new_name
+# back from the name: the wifi step
+tap 80 12
+wait 450
+expect-screen sys_wifi
+tap 80 130
+wait 450
+tap 41 53
+tap 119 125
+wait 450
+expect-screen setup_time
+ui-check setup_time
+snap f01_time
+# back from screen time: the name is made already, so the wifi step
+tap 80 12
+wait 450
+expect-screen sys_wifi
+expect profile=-1/1
+tap 80 130
+wait 450
+expect-screen setup_time
+tap 80 92
+wait 450
+expect-screen setup_code
+expect daily_min=60
+expect session_min=15
+expect window_on=0
+ui-check setup_code
+snap f02_code
+tap 80 85
+wait 450
+expect-screen sys_pin_set
+# back from the pad: Lock Settings? again
+tap 80 12
+wait 450
+expect-screen setup_code
+tap 80 85
+wait 450
+tap 49 63
+tap 79 63
+tap 109 63
+tap 49 84
+wait 900
+expect-screen sys_pin_again
+tap 49 63
+tap 79 63
+tap 109 63
+tap 49 84
+wait 900
+expect-screen setup_done
+expect setup_who=1
+ui-check setup_done-code
+snap f03_done_code
+tap 80 123
+wait 450
+expect-screen new_name
+tap 41 53
+tap 119 125
+wait 450
+tap 34 57
+wait 450
+expect-screen age
+ui-check age
+snap f04_age
+tap 37 101
+wait 450
+tap 80 145
+wait 450
+expect-screen launcher
+expect profile=1/2
+expect age=8
+tap 80 12
+wait 450
+expect-screen picker
+tap 80 145
+wait 450
+expect-screen sys_pin
+tap 80 12
+wait 450
+expect-screen picker
+sheet setup_family

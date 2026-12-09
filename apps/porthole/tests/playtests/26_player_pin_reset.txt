@@ -2,6 +2,18 @@
 # Empty/full lists, fourth-player selection, cancellation, repeated taps, drag-off, and persistence are covered.
 reset
 wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
+wait 450
 tap 80 12
 wait 450
 expect-screen picker
@@ -10,16 +22,14 @@ wait 5000
 up
 wait 450
 expect-screen sys_info
-tap 106 132
-wait 450
-tap 80 141
+tap 80 50
 wait 450
 expect-screen sys_players
 ui-check sys_players-empty
 snap 01_empty
 tap 80 12
 wait 450
-expect-screen sys_admin
+expect-screen sys_info
 tap 80 12
 wait 450
 tap 80 12
@@ -36,9 +46,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 141
+tap 80 50
 wait 450
 expect-screen sys_players
 ui-check sys_players-full
@@ -54,7 +62,11 @@ expect-screen sys_players
 wait 1500
 tap 80 12
 wait 450
-tap 80 70
+tap 106 130
+wait 450
+tap 124 35
+wait 450
+tap 80 67
 wait 450
 tap 79 63
 tap 79 63
@@ -93,9 +105,7 @@ tap 79 63
 tap 79 126
 wait 900
 expect-screen sys_info
-tap 106 132
-wait 450
-tap 80 141
+tap 80 50
 wait 450
 expect-screen sys_players
 tap 80 122
@@ -132,9 +142,7 @@ tap 79 63
 tap 79 63
 tap 79 126
 wait 900
-tap 106 132
-wait 450
-tap 80 141
+tap 80 50
 wait 450
 expect-screen sys_players
 tap 80 122
@@ -221,9 +229,7 @@ tap 79 63
 tap 79 126
 wait 900
 expect-screen sys_info
-tap 106 132
-wait 450
-tap 80 141
+tap 80 50
 wait 450
 expect-screen sys_players
 ui-check sys_players-rebooted
@@ -231,9 +237,6 @@ snap 10_rebooted
 tap 80 122
 wait 450
 expect-screen sys_players
-tap 80 12
-wait 450
-expect-screen sys_admin
 tap 80 12
 wait 450
 expect-screen sys_info

@@ -842,9 +842,12 @@ struct StubApp : App {
   void debugPrint() override {}
   void debugCmd(const char*) override {}
 };
-// These pre-existing tests isolate profiles, brightness, PIN recovery and cap behavior from the new schedule.
+// These pre-existing tests isolate profiles, brightness, PIN recovery and cap behavior from the new schedule, and from
+// the first-run wizard: their board was set up already (a fresh one makes its first profile on the name keyboard).
 static void bootWithoutHours(Shell& sh, shell::Store& st, App* const* apps, int n, shell::System* sys = nullptr) {
   auto window = shell::loadPlayWindow(st); window.enabled = 0;
+  shell::Setup setup;
+  if (!shell::loadSetup(st, setup)) assert(shell::saveSetup(st, setup));
   assert(shell::savePlayWindow(st, window)); sh.begin(st, apps, n, sys);
 }
 static uint32_t testNow = NOW;   // the wall clock frame() hands the shell; tests that move it put it back
@@ -1106,6 +1109,10 @@ static void holdTitle(Shell& sh, uint32_t& ms, uint32_t heldMs) {
   Input in{}; in.pressed = in.down = true; in.x = in.downX = 80; in.y = in.downY = 16; in.heldMs = heldMs; frame(sh, ms, in);
 }
 static const ui::Box ADMIN_HOME = {64, -4, 32, 32}, ADMIN_OPEN = {82, 122, 48, 20};
+// Settings: Screen time; Device 2/2 (past Device 1/2's arrow): the grown-up code and its removal.
+// Settings: Screen time; Device 2/2 (past Device 1/2's arrow): the grown-up code and its removal. The confirm screens'
+// Cancel and Yes keep the old Admin boxes: LIMIT_RESET and CODE_REMOVE.
+static const ui::Box DEV_NEXT = {114, 26, 20, 18}, SCREEN_TIME = {30, 64, 100, 20}, DEV_REMOVE = {42, 126, 76, 18};
 static const ui::Box CODE_SET = {30, 60, 100, 20}, LIMIT_RESET = {30, 84, 100, 20}, CODE_REMOVE = {30, 108, 100, 20};
 static void keyAt(Shell& sh, uint32_t& ms, const ui::Box& b) {   // a key: pressed and lifted in one frame
   Input in{}; in.pressed = in.released = true; in.x = in.downX = b.x + b.w / 2; in.y = in.downY = b.y + b.h / 2;
@@ -1289,7 +1296,7 @@ static void uptimeWraps() {
 static void adminRepeatRightAway() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, CODE_SET); assert(on(sh, "sys_pin_set"));
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, CODE_SET); assert(on(sh, "sys_pin_set"));
   auto quick = [&](const char* code) {   // 100 ms apart
     for (; *code; code++) {
       const int k = *code == '0' ? 9 : *code - '1';
@@ -1324,7 +1331,7 @@ static void adminCodeLockout() {
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); holdTitle(sh, ms, 5000);
   for (int i = 0; i < 5; i++) { typeAdminCode(sh, ms, "9999"); frame(sh, ms, Input{}); }   // 5 s wait after the 4th
   assert(storedStrikes(st, shell::ADMIN_LOCK) == 4);
-  testNow += 5; typeAdminCode(sh, ms, "1234"); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, CODE_SET);
+  testNow += 5; typeAdminCode(sh, ms, "1234"); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, CODE_SET);
   assert(on(sh, "sys_pin_set")); typeAdminCode(sh, ms, "4321"); frame(sh, ms, Input{});   // setting a code is not throttled
   typeAdminCode(sh, ms, "4321"); assert(on(sh, "sys_admin") && storedAdmin(st) == 4322);
   testNow = NOW;
@@ -1335,7 +1342,7 @@ static void adminAccess() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "1111"); bootWithoutHours(sh, st, nullptr, 0, &sys);
   holdTitle(sh, ms, 5000); assert(on(sh, "sys_info")); tapAt(sh, ms, ADMIN_OPEN);
-  tapAt(sh, ms, CODE_SET); typeAdminCode(sh, ms, "0000"); assert(on(sh, "sys_pin_again"));
+  tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, CODE_SET); typeAdminCode(sh, ms, "0000"); assert(on(sh, "sys_pin_again"));
   typeAdminCode(sh, ms, "1234"); assert(on(sh, "sys_pin_set") && !storedAdmin(st));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_admin") && !storedAdmin(st));
   tapAt(sh, ms, CODE_SET); typeAdminCode(sh, ms, "0000"); typeAdminCode(sh, ms, "0000");
@@ -1346,7 +1353,7 @@ static void adminAccess() {
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "1111"); assert(on(sh, "sys_pin")); frame(sh, ms, Input{});
   typeAdminCode(sh, ms, "0000"); assert(on(sh, "sys_info"));
-  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, CODE_SET);
+  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, CODE_SET);
   typeAdminCode(sh, ms, "9870"); typeAdminCode(sh, ms, "9870"); assert(storedAdmin(st) == 9871);
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000);
   typeAdminCode(sh, ms, "0000"); assert(on(sh, "sys_pin")); frame(sh, ms, Input{});
@@ -1456,7 +1463,7 @@ static void slowPresses() {
   assert(on(sh, "sys_pin")); ms += 40; sh.update(testNow, ms, tr.step(false, 80, 67, ms)); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "1234"); assert(on(sh, "delete"));
   slow({30, 66, 100, 28}, 1500); assert(on(sh, "picker") && sh.profileCount() == 1);   // No, keep!
-  holdTitle(sh, ms, 5000); typeAdminCode(sh, ms, "1234"); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
+  holdTitle(sh, ms, 5000); typeAdminCode(sh, ms, "1234"); tapAt(sh, ms, SCREEN_TIME);
   assert(on(sh, "sys_time"));
   slow({108, 59, 24, 18}, 1000);   // the session's + held: 15 -> 25, not 26, saved at once
   assert(on(sh, "sys_time") && shell::loadLimits(st).sessionMinutes == 25);
@@ -1471,18 +1478,18 @@ static void adminChangesAndReset() {
   shell::saveRecord(st, p, 0); shell::saveRecord(st, p, 1);
   uint16_t pin = 1235; st.save("sys", "admin", &pin, sizeof pin);
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); typeAdminCode(sh, ms, "1234");
-  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_time"));
+  tapAt(sh, ms, SCREEN_TIME); assert(on(sh, "sys_time"));
   tapAt(sh, ms, {27, 122, 52, 18}); assert(on(sh, "sys_reset"));
   int w = st.writes; tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_time") && st.writes == w);
   tapAt(sh, ms, {27, 122, 52, 18}); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_time"));
-  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_admin"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_info")); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT);
   shell::loadAll(st, p); assert(!p.rec[0].restUntil && !p.rec[0].playSec && !p.rec[1].dayPlaySec && p.rec[0].pin == 1112);
   tapAt(sh, ms, CODE_SET); typeAdminCode(sh, ms, "0000");
   st.budget = st.writes; typeAdminCode(sh, ms, "0000"); assert(on(sh, "sys_admin") && storedAdmin(st) == 1235);
-  tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_remove")); tapAt(sh, ms, LIMIT_RESET); assert(storedAdmin(st) == 1235);
-  tapAt(sh, ms, CODE_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_admin") && storedAdmin(st) == 1235);
+  tapAt(sh, ms, DEV_REMOVE); assert(on(sh, "sys_remove")); tapAt(sh, ms, LIMIT_RESET); assert(storedAdmin(st) == 1235);
+  tapAt(sh, ms, DEV_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_admin") && storedAdmin(st) == 1235);
   st.budget = -1;
-  tapAt(sh, ms, CODE_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_admin") && !storedAdmin(st));
+  tapAt(sh, ms, DEV_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_admin") && !storedAdmin(st));
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info"));
 }
 // Grown-ups choose a stable profile id, then confirm. Cancel and failed writes preserve that PIN; a successful
@@ -1496,7 +1503,7 @@ static void resetSelectedPlayerPin() {
   Save pet = house("Ava", "Rex", 7, 0); st.save("crago", "s2", &pet, sizeof pet);
   const auto before = p.rec[2]; const uint16_t admin = 9871; st.save("sys", "admin", &admin, sizeof admin);
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); assert(on(sh, "sys_pin"));
-  typeAdminCode(sh, ms, "9870"); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {42, 132, 76, 18});
+  typeAdminCode(sh, ms, "9870"); tapAt(sh, ms, {30, 40, 100, 20});   // Settings: Players
   assert(on(sh, "sys_players")); tapAt(sh, ms, {30, 68, 100, 20}); assert(on(sh, "sys_player_pin"));
   int w = st.writes; tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_players") && st.writes == w);
   tapAt(sh, ms, {30, 68, 100, 20}); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_players") && st.writes == w);
@@ -1513,11 +1520,11 @@ static void resetSelectedPlayerPin() {
 
 // Session and daily total step on Screen time itself, each tap saved at once; the session never passes the daily total.
 static const ui::Box SESSION_MINUS = {28, 59, 24, 18}, SESSION_PLUS = {108, 59, 24, 18}, DAILY_MINUS = {28, 80, 24, 18};
-static const ui::Box LIMITS_SWITCH = {42, 38, 76, 18};
+static const ui::Box LIMITS_SWITCH = {20, 38, 58, 18};
 static void limitSettingsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_time"));
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME); assert(on(sh, "sys_time"));
   tapAt(sh, ms, SESSION_PLUS); assert(on(sh, "sys_time") && shell::loadLimits(st).sessionMinutes == 16);
   st.budget = st.writes; tapAt(sh, ms, SESSION_PLUS); assert(shell::loadLimits(st).sessionMinutes == 16);   // did not land
   st.budget = -1;
@@ -1539,7 +1546,7 @@ static void limitsSwitch() {
   shell::Profiles p; shell::loadAll(st, p);
   p.rec[0].playDay = NOW / shell::DAY_SEC; p.rec[0].dayPlaySec = shell::DAILY_SEC; shell::saveRecord(st, p, 0);
   sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest"));
-  sh.begin(st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
+  sh.begin(st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   st.budget = st.writes; tapAt(sh, ms, LIMITS_SWITCH); assert(shell::loadLimitsOn(st));   // a failed write: still on
   st.budget = -1; tapAt(sh, ms, LIMITS_SWITCH); assert(!shell::loadLimitsOn(st) && on(sh, "sys_time"));
   const int w = st.writes; tapAt(sh, ms, SESSION_PLUS); assert(st.writes == w);   // no steppers while off
@@ -1574,7 +1581,7 @@ static void firstDayPlays() {
 static void windowSettingsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   sh.begin(st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); sh.begin(st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   tapAt(sh, ms, {30, 101, 100, 18}); assert(on(sh, "sys_window"));
   tapAt(sh, ms, {110, 70, 24, 20}); tapAt(sh, ms, {37, 125, 40, 20});
   assert(on(sh, "sys_time") && shell::loadPlayWindow(st).startMinute == 840);
@@ -1610,7 +1617,7 @@ struct PlayStub : StubApp {   // a game with a play page and a results page, and
   const char* screenName() const override { return page; }
   void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; }
 };
-static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid) {   // Admin 2/3's switch (playtest c7)
+static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid) {   // Device 1/2's switch (playtest c7)
   const uint8_t on1 = 1; st.save("sys", "warmup", &on1, 1);
   bootWithoutHours(sh, st, apps, 2); sh.createProfile(kid, 8, ""); assert(sh.warmupOn());
 }
@@ -1678,11 +1685,11 @@ static void familyAllowanceFlow() {
   p.rec[0].playDay = NOW / shell::DAY_SEC; p.rec[0].dayPlaySec = shell::DAILY_SEC;
   p.rec[0].restUntil = NOW + 600; p.rec[0].playSec = shell::SESSION_SEC;
   p.rec[0].newsSeen = shell::NEWS_COUNT; shell::saveRecord(st, p, 0);   // the launcher's own Kid news already seen
-  sh.begin(st, apps, 1, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
+  sh.begin(st, apps, 1, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   tapAt(sh, ms, {81, 122, 52, 18}); tapAt(sh, ms, LIMIT_RESET);   // cancel does not grant an allowance
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME);
   tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest")); tapAt(sh, ms, {50, 120, 60, 24});
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   tapAt(sh, ms, {81, 122, 52, 18}); tapAt(sh, ms, CODE_REMOVE); const uint32_t started = ms;
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME);
   tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "launcher") && sh.openApp("One")); app.saving = true;
@@ -1700,7 +1707,7 @@ static void familyAllowanceFlow() {
 static void zoneSelectionFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
-  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {114, 26, 20, 18}); tapAt(sh, ms, {30, 60, 48, 20});   // Admin 2/3: Clock
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, {30, 58, 48, 19});   // Device 1/2: Clock
   assert(on(sh, "sys_clock")); tapAt(sh, ms, {30, 77, 100, 20}); assert(on(sh, "sys_zone"));
   tapAt(sh, ms, {30, 93, 100, 20}); assert(on(sh, "sys_clock") && !strcmp(sys.clock.zone, "America/Chicago") && !sys.clock.automaticZone);
   tapAt(sh, ms, {30, 77, 100, 20}); sys.zoneWrite = false; tapAt(sh, ms, {30, 45, 100, 20});
@@ -1894,10 +1901,10 @@ static uint16_t nativePixels[gfx565::W * gfx565::H];
 // A game save that will not land (storage full, or worn out): the shell tries ever less often, still once on leaving,
 // and Info tells the grown-up in one line, which the next save that lands takes away. The game plays on; a kid sees
 // nothing of it.
-static int noticePixels() {   // lit pixels on Info's line between the last row and the buttons
-  int n = 0;
-  for (int y = 90 * 3; y < 96 * 3; y++)
-    for (int x = 0; x < gfx565::W; x++) n += nativePixels[y * gfx565::W + x] != nativePixels[y * gfx565::W + 30];
+static int noticePixels() {   // yellow pixels on Settings' line under Screen time (the version's, in light gray)
+  int n = 0; const uint16_t yellow = rgb888_to_565(PALETTE_RGB[C_YELLOW]);
+  for (int y = 87 * 3; y < 96 * 3; y++)
+    for (int x = 0; x < gfx565::W; x++) n += nativePixels[y * gfx565::W + x] == yellow;
   return n;
 }
 static void failingSavesToldToGrownUp() {
@@ -1954,6 +1961,125 @@ static void demoMode() {
   assert(!again.demo() && !again.keepLit() && again.profileCount() == 1 && st.writes == writes + 1);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1 && !strcmp(p.rec[p.nth(0)].name, "Sam"));
 }
+// ---------------------------------------------------------------- the first-run wizard (shell/setup.cpp)
+static const ui::Box SET_NEXT = {36, 112, 88, 22}, WIFI_LATER = {56, 120, 48, 20}, CODE_YES = {30, 74, 100, 22}, CODE_LATER = {42, 102, 76, 20};
+static ui::Box whoBox(int i) { return {28, 44 + i * 28, 104, 24}; }
+static ui::Box timeBox(int i) { return {30, 54 + i * 27, 100, 22}; }
+static void typeName(Shell& sh, uint32_t& ms) { tapAt(sh, ms, {65, 52, 1, 1}); tapAt(sh, ms, {119, 127, 1, 1}); }   // "B", OK
+// "sys"/"setup": four bytes, version 1; anything else is missing. A board with profiles and none is a board from before
+// the wizard: it never sees it, and its answers are written as "My kids" with teens free.
+static void setupBlob() {
+  MemStore st; shell::Setup s;
+  assert(!shell::loadSetup(st, s) && s.who == shell::WHO_KIDS && !s.teens);
+  s.who = shell::WHO_ME; s.teens = 1; assert(shell::saveSetup(st, s));
+  shell::Setup back; assert(shell::loadSetup(st, back) && back.who == shell::WHO_ME && back.teens == 1);
+  const uint8_t bad[][4] = {{2, 0, 0, 0}, {1, 3, 0, 0}, {1, 0, 2, 0}, {1, 0, 0, 1}};
+  for (const auto& b : bad) { st.save("sys", "setup", b, 4); assert(!shell::loadSetup(st, back) && back.who == shell::WHO_KIDS); }
+  st.save("sys", "setup", bad[0], 3); assert(!shell::loadSetup(st, back));
+  st.budget = st.writes; assert(!shell::saveSetup(st, s)); st.budget = -1;
+  MemStore old; static Shell sh; uint32_t ms = 0;
+  sh.begin(old, nullptr, 0); sh.createProfile("Sam", 8, "");
+  old.erase("sys", "setup"); sh.begin(old, nullptr, 0); frame(sh, ms, Input{});
+  assert(on(sh, "picker") && shell::loadSetup(old, back) && back.who == shell::WHO_KIDS);
+  shell::Profiles p; shell::loadAll(old, p); shell::removeProfile(old, p, 0, STORES, 2);
+  sh.begin(old, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "new_name"));   // an old board's last profile gone: as before
+}
+// Just me, with no System (no Wi-Fi step): who, the grown-up's name, done; Start playing opens their launcher.
+static void wizardJustMe() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubApp app("One"); App* const apps[1] = {&app};
+  sh.begin(st, apps, 1); frame(sh, ms, Input{}); assert(on(sh, "setup_who") && !st.has("sys", "setup"));
+  tapAt(sh, ms, whoBox(0)); assert(on(sh, "new_name"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));   // back: the step before
+  tapAt(sh, ms, whoBox(0)); typeName(sh, ms); assert(on(sh, "setup_done"));
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);
+  shell::Profiles p; shell::loadAll(st, p);
+  assert(p.count() == 1 && p.rec[0].age == shell::AGE_ADULT && !p.rec[0].pin && !strcmp(p.rec[0].name, "B"));
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "launcher"));
+  sh.debugCmd("tired"); frame(sh, ms, Input{}); assert(on(sh, "launcher") && sh.openApp("One"));   // a grown-up has no limits
+  sh.begin(st, apps, 1); frame(sh, ms, Input{}); assert(on(sh, "picker"));   // never again
+}
+// Me and my kids, no System: who, name, screen time (1 hour), code later, done; Add a kid is the kids' New, not behind
+// any code. Back from screen time passes the name, whose profile is made, and lands on who.
+static void wizardFamily() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(1)); typeName(sh, ms); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
+  tapAt(sh, ms, whoBox(1)); assert(on(sh, "setup_time"));   // the grown-up is there already
+  tapAt(sh, ms, timeBox(1)); assert(on(sh, "setup_code"));
+  const shell::Limits l = shell::loadLimits(st);
+  bool saved = false; const shell::PlayWindow w = shell::loadPlayWindow(st, &saved);
+  assert(l.sessionMinutes == 15 && l.dailyMinutes == 60 && shell::loadLimitsOn(st) && saved && !w.enabled);
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, timeBox(0)); tapAt(sh, ms, CODE_LATER); assert(on(sh, "setup_done") && shell::loadLimits(st).dailyMinutes == 30);
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));
+  typeName(sh, ms); assert(on(sh, "new_avatar"));   // the kids' flow: face, age, code
+  shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1);
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_FAMILY);
+}
+// My kids, with a System: who, Wi-Fi (Not now), screen time, a code, done (which says the code opens Settings).
+// No limit skips the code. Set up again keeps every profile and goes round once more.
+static void wizardKids() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  sh.begin(st, nullptr, 0, &sys); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(2)); assert(on(sh, "sys_wifi"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_who"));
+  tapAt(sh, ms, whoBox(2)); tapAt(sh, ms, WIFI_LATER); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_wifi"));
+  tapAt(sh, ms, WIFI_LATER); tapAt(sh, ms, timeBox(0)); tapAt(sh, ms, CODE_YES); assert(on(sh, "sys_pin_set"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_code"));
+  tapAt(sh, ms, CODE_YES); typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "2468");
+  assert(on(sh, "setup_done") && storedAdmin(st) == 2469);
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));   // not behind the code just set
+  sh.createProfile("Kai", 7, "");
+  shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1);
+  // Set up again (Device 2/2): every profile and the code stay; this time No limit, so no code step.
+  sh.begin(st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); typeAdminCode(sh, ms, "2468");
+  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, {30, 102, 100, 19}); assert(on(sh, "sys_setup_again"));
+  tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_admin"));   // Cancel
+  tapAt(sh, ms, {30, 102, 100, 19}); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "setup_who"));
+  tapAt(sh, ms, whoBox(1)); tapAt(sh, ms, WIFI_LATER); assert(on(sh, "new_name"));   // no grown-up yet: their name
+  typeName(sh, ms); tapAt(sh, ms, timeBox(2)); assert(on(sh, "setup_done") && !shell::loadLimitsOn(st));
+  shell::loadAll(st, p); assert(p.count() == 2 && storedAdmin(st) == 2469);
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));
+}
+// Screen time holds kids (and age 0, never asked), a teen only with Teens too, never a grown-up.
+static void limitsByAge() {
+  for (int teens = 0; teens < 2; teens++)
+    for (const uint8_t age : {(uint8_t)5, (uint8_t)10, shell::AGE_TEEN, shell::AGE_ADULT}) {
+      MemStore st; static Shell sh; uint32_t ms = 0; StubApp app("One"); App* const apps[1] = {&app};
+      shell::Setup s; s.teens = (uint8_t)teens; assert(shell::saveSetup(st, s));
+      bootWithoutHours(sh, st, apps, 1); sh.createProfile("Sam", age, "");
+      assert(on(sh, "launcher") && shell::limitedAge(0, teens));   // age 0 (never asked) asks first, and counts as a kid
+      sh.debugCmd("tired"); frame(sh, ms, Input{});
+      assert(on(sh, "rest") == shell::limitedAge(age, teens));
+      assert(shell::limitedAge(age, teens) == (age <= shell::KID_MAX_AGE || (teens && age == shell::AGE_TEEN)));
+    }
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";   // the switch on Screen time
+  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME); tapAt(sh, ms, {82, 38, 58, 18});
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.teens == 1);
+  st.budget = st.writes; tapAt(sh, ms, {82, 38, 58, 18}); st.budget = -1; assert(shell::loadSetup(st, s) && s.teens == 1);
+  tapAt(sh, ms, {82, 38, 58, 18}); assert(shell::loadSetup(st, s) && !s.teens);
+}
+// The picker's gear: no kid on the board, a tap opens Settings; a grown-up code, a tap asks it; kids and no code, a
+// tap only says to hold, and a 5 s hold opens Settings. No System, no gear.
+static void pickerGear() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Dad", shell::AGE_ADULT, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
+  frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "sys_info"));
+  sh.createProfile("Kai", 7, ""); bootWithoutHours(sh, st, nullptr, 0, &sys); frame(sh, ms, Input{});
+  tapAt(sh, ms, shell::GEAR); assert(on(sh, "picker"));
+  Input hold{}; hold.pressed = hold.down = true; hold.x = hold.downX = 80; hold.y = hold.downY = 145; hold.heldMs = 4000;
+  frame(sh, ms, hold); assert(on(sh, "picker"));
+  hold.pressed = false; hold.heldMs = 5000; frame(sh, ms, hold); assert(on(sh, "sys_info"));
+  const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
+  bootWithoutHours(sh, st, nullptr, 0, &sys); frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "sys_pin"));
+  typeAdminCode(sh, ms, "1234"); assert(on(sh, "sys_info"));
+  bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "picker"));
+  assert(shell::GEAR.y >= 132 && target(shell::GEAR));   // under four rows (they end at 131), inside the glass
+}
+static void firstRun() { setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear(); }
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
@@ -2008,7 +2134,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode();
+  launcherGames(); demoMode(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));
