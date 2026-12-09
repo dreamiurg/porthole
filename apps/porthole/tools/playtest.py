@@ -5,7 +5,9 @@
   python3 tools/playtest.py 06 monkey  only scenarios whose file name contains one of the words
 
 PLAYTEST_SNAP and PLAYTEST_OUT override the non-monkey sim binary and the report directory, and PLAYTEST_TIMEOUT_SCALE
-multiplies every scenario's time limit (make coverage sets all three: its -O0 sim is slower).
+multiplies every scenario's time limit (make coverage sets all three: its -O0 sim is slower). PLAYTEST_TOUCH=ROOM plays
+every scripted scenario through one of host/touch_noise.h's rooms (`shaky`: noise the board must absorb, so every check
+still holds), PLAYTEST_TOUCH_MONKEY=ROOM the monkeys' gestures (make playtest-touch), each seeded by its scenario's name.
 
 A scenario is a sim script (host/sim.cpp) plus runner directives; docs/playtesting.md has the syntax and the rules.
 Directives that need live state (follow-glow, solve-word, turn-pages, answer-book, answer-puzzle, answer-read, answer-uk, wait-until) run the script so far, read the
@@ -19,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -235,13 +238,13 @@ def plan(d, seg, where, arg=""):
             raise Fail(f"{where}: no glow in 6 s", seg)
         return [c for x, y in glows for c in (f"tap {x} {y}", "wait 250")]
     kv = pairs(seg)
-    if d == "turn-pages":  # Pets Club: page through the open book to its question
-        if "pages" not in kv or "page" not in kv:
+    if d == "turn-pages":  # Pets Club: page through the open book, its picture pages too, to its question
+        if "turns" not in kv:
             raise Fail(f"{where}: no book open", seg)
         # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time
         gate = int(kv.get("page_gate", 0))
         step = [f"wait {gate + 50}", "tap 120 80"] if gate else ["tap 120 80"]
-        return step * max(0, int(kv["pages"]) - int(kv["page"]))
+        return step * max(0, int(kv["turns"]))
     if d == "answer-book":
         if "correct" not in kv:
             raise Fail(f"{where}: no book open", seg)
@@ -373,11 +376,21 @@ def scenario_limit(path):
     return (120 if "monkey" in path.stem or path.stem in ("29_family_controls", "30_ui_audit") else 30) * TIMEOUT_SCALE
 
 
-def run_script(binary, cwd, lines, deadline, limit):
+def touch_args(path):
+    """The sim's --touch ROOM:SEED for this scenario (none unless PLAYTEST_TOUCH or PLAYTEST_TOUCH_MONKEY names a room)."""
+    monkey = "monkey" in path.stem  # a monkey scenario's noise plays only during its `monkey` commands
+    room = os.environ.get("PLAYTEST_TOUCH_MONKEY" if monkey else "PLAYTEST_TOUCH")
+    flag = "--touch-monkey" if monkey else "--touch"
+    return [flag, f"{room}:{zlib.crc32(path.stem.encode()) % 100000 + 1}"] if room else []
+
+
+def run_script(cmd, cwd, lines, deadline, limit):
+    """Runs the sim `cmd` (its binary, then any flags) on the script so far."""
+    binary = Path(cmd[0])
     (cwd / "script.txt").write_text("\n".join(lines) + "\n")
     try:
         p = subprocess.run(
-            [str(binary), "--fresh", "--script", "script.txt"],
+            [cmd[0], "--fresh", "--script", "script.txt", *cmd[1:]],
             cwd=cwd,
             capture_output=True,
             text=True,
@@ -464,7 +477,7 @@ def play(path, cwd, res, start):
         return qid
 
     def run(extra=()):
-        return run_script(binary, cwd, lines + list(extra), start + limit, limit)
+        return run_script([str(binary), *touch_args(path)], cwd, lines + list(extra), start + limit, limit)
 
     for no, raw in unroll(path.read_text()):
         w = raw.split()

@@ -2,13 +2,13 @@
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
 // - the launcher's first page holds the six games that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets
-//   Club first, the owner's pick of 2026-12-06), then every other game switched on, a page at a time behind the usual
-//   arrows (the owner's ask of 2026-12-08); no back arrow or sun;
+//   Club first), then every other game switched on, a page at a time behind the usual
+//   arrows; no back arrow or sun;
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
 //   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
 //   alone goes back by itself;
 // - a QR key sits at the bottom of the launcher, every poster and the first two cards: one tap from anywhere but a
-//   game to the code a phone can read (the owner's ask of 2026-12-08). The code closes by its back button or by
+//   game to the code a phone can read. The code closes by its back button or by
 //   itself, never by a tap on it;
 // - nobody touching it for ATTRACT_LAUNCHER_MS on the launcher, or ATTRACT_GAME_MS in a game, starts the attract
 //   loop: the brand card, then each game's poster, round and round, with no text to read (a device on a shop stand).

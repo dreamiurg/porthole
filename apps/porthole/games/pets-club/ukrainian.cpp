@@ -544,6 +544,7 @@ void Game::drawBookText() {
   const int npages = books::pages(bk);
   centered(ukfont::FONT24, bx::TITLE_W, 24 * 3 - 4, bk.title, pal[C_PLUM]);
   if (page_ < npages) {
+    if (picView_) return;   // a picture page has no words
     font::textBox({&bx::pageFont(bk), bx::PAGE_W, 0, 0, font::Align::LEFT}, bk.pages[page_], 19 * 3, 38 * 3, pal[C_DKBROWN]);
     return;
   }

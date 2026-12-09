@@ -9,14 +9,14 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 ## Setup
 
 - Build: branch `feat/porthole-demo-all-games`, commit `6a315c3`, `build/host/snap` sha256 prefix `1e01b8bce08b3d05` (built 16:44 PT, not rebuilt).
-- Every script starts `profile Zoe 7`, `wait 450`, `dbg demo`, `wait 600`, then the lines quoted below, run with `./build/host/snap --fresh --script`. Scripts: `build/host/dm2/<name>.txt`; snaps: `build/host/dm2/<snap>.bmp` (gitignored). `t5.txt` was reused in a loop, so only its 260 mg variant is on disk; the 100 and 180 mg lines are quoted below.
+- Every script starts `profile Oki 7`, `wait 450`, `dbg demo`, `wait 600`, then the lines quoted below, run with `./build/host/snap --fresh --script`. Scripts: `build/host/dm2/<name>.txt`; snaps: `build/host/dm2/<snap>.bmp` (gitignored). `t5.txt` was reused in a loop, so only its 260 mg variant is on disk; the 100 and 180 mg lines are quoted below.
 - Disclosure: no file under `shell/` or `tools/showcase_art.py` was read. The app brief `apps/porthole/AGENTS.md`, which describes demo mode (timings, the 5 s top-strip hold as the way out, baked card art), was loaded into my context automatically; m6 and the framing of M1 rely on it. `host/sim.cpp` was grepped for the `tilt` command and the default gravity (upright, `0 1000 0`). `debug` was read after actions for screen names and timing, and the poster waits (`wait 50000`, `wait 64000`, `wait 72000`) were chosen from that timing to land on a given poster. A `ui` dump of the launcher (`ui_launch`) ran before the launcher near-miss probes and gave their coordinates. So the mistake probes are supplementary QA, not blind first play; the first-play part is steps 1-5 below.
 
 ## Persona and brief
 
-- Primary: a grown-up in their 30s at a tech meetup, never seen the device; sees it on a stand from two steps, picks it up for a few minutes, imprecise fingers, wants to know what it is and where to get one. The owner sometimes reaches over to tap the QR key.
+- Primary: a grown-up in their 30s at a tech meetup, never seen the device; sees it on a stand from two steps, picks it up for a few minutes, imprecise fingers, wants to know what it is and where to get one. Someone running the table sometimes reaches over to tap the QR key.
 - Secondary: an 8-year-old dragged along, taps the most attractive picture.
-- Owner's ask (the yardstick): nothing to read on idle, the games sell it; each picture stays long enough; no fine print; a stranger can tell what to do; every game reachable, most popular first; a QR key from "anywhere"; a visible way back everywhere.
+- The brief (the yardstick): nothing to read on idle, the games sell it; each picture stays long enough; no fine print; a stranger can tell what to do; every game reachable, most popular first; a QR key from "anywhere"; a visible way back everywhere.
 
 ## What happened
 
@@ -32,7 +32,7 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 10. Kid pass (`k1`): taps the Pets Club poster, sees "Knock knock!", the parcel, the puppy and the name keyboard. That is as far as it went; the pictures and big buttons were enough to get there without reading help.
 11. Top-strip hold (`h3`, `h4`, `a3`, `a4`, `a5`): see M1 and m7.
 
-## Owner's asks
+## The brief, point by point
 
 | Ask | Met? | Evidence |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 
 ### Major
 
-- M1. Without an admin code, the 5 s hold on the top strip opens Admin for any stranger. The hold is the designed way out of demo mode; the problem is the no-code case, which is how a device starts. Screen: launcher. Repro `h3`/`h4`: `down 80 12`, `wait 6000`, `up` shows Admin 3/3 with no feedback during the hold (`h3_a_2500`, `h3_c_admin`); `tap 80 70` turns demo off (`h4_a_off`); two back arrows show Info with the home wifi name (`h4_b_back`) and the kids' real picker (`h4_c_back2`). The strip is invisible, just above "What is this?", and a thumb on the top rim of a round puck is a natural grip. With a code set (`a3`: Admin 1/3, Set admin code, `1234` twice) the same hold shows "Admin code?" with a back arrow to the launcher (`a3_hold_pad`, `a3_pad_back`): safe. Fix ideas: require an admin code before demo mode can be switched on, or ignore the hold in demo mode without one; show hold progress so the owner knows it is working.
+- M1. Without an admin code, the 5 s hold on the top strip opens Admin for any stranger. The hold is the designed way out of demo mode; the problem is the no-code case, which is how a device starts. Screen: launcher. Repro `h3`/`h4`: `down 80 12`, `wait 6000`, `up` shows Admin 3/3 with no feedback during the hold (`h3_a_2500`, `h3_c_admin`); `tap 80 70` turns demo off (`h4_a_off`); two back arrows show Info with the home wifi name (`h4_b_back`) and the kids' real picker (`h4_c_back2`). The strip is invisible, just above "What is this?", and a thumb on the top rim of a round puck is a natural grip. With a code set (`a3`: Admin 1/3, Set admin code, `1234` twice) the same hold shows "Admin code?" with a back arrow to the launcher (`a3_hold_pad`, `a3_pad_back`): safe. Fix ideas: require an admin code before demo mode can be switched on, or ignore the hold in demo mode without one; show hold progress so whoever holds knows it is working.
 
 ### Minor
 
@@ -56,7 +56,7 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 - m2. Any tap on the QR page closes it, the code and the URL included. Repro `s8_qr_exits`: `tap 80 145`, `tap 80 78` shows the launcher (`s8_a_tapcode`); `s10_qr_url`: `tap 80 138` too. A stranger steadying the device or touching the code while aiming a phone loses it. Only the back arrow and the timeout should close it.
 - m3. A swipe on a poster does nothing. Repro `p2`: `down 40 70`, `move` to 120, `up`: the same poster (`p2_drag`). The most phone-like gesture gets no response.
 - m4. Posters hide their subject under the caption band: Pets Club's pup (`k1_a_poster.png`), Invisible Life's bins (`s1_t29.png`), Tilt FC's own players (`s1_t21.png`).
-- m5. No QR key inside a game; the owner needs the game's home, then the key. The design says "anywhere but a game"; the owner asked for "anywhere".
+- m5. No QR key inside a game; the player needs the game's home, then the key. The design says "anywhere but a game"; the brief asked for "anywhere".
 - m6. Card 1's "13 games" is baked into the art (per `AGENTS.md`); it goes stale when a game is hidden in Admin > Games or added. Not verified by play.
 - m7. Admin and its code pad never fall back to the loop. Repro `a4`: with a code set, hold the strip and leave the "Admin code?" pad: still there after 120 s (`a4_pad_120s`); `a5`: with no code, Admin 3/3 still open after 120 s. A stranger who wanders off leaves the table showing a code pad, or an open Admin for the next one.
 
@@ -65,7 +65,7 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 - n1. Admin 3/3 still says "A guest, six games" now that every game is reachable (`h3_c_admin`). Doc mismatch with the 2026-12-08 change in `AGENTS.md`.
 - n2. Pumpkin's tile caption reads "Spooky"; the game's title is "Pumpkin Hide & Seek" (`g1_a_finger`).
 - n3. Posters keep game HUD bits that look like buttons or fine print (Pets Club's and Invisible Life's home buttons, Tilt FC's back arrow, Rally's "II Hold", Star Fighter's "HOLD"/"WAVE"). Tapping them opens the game, which is fine (`p3`, `p4`).
-- n4. "Make your own" on the QR card may read as DIY-only to someone asking where to buy one. A copy question for the owner.
+- n4. "Make your own" on the QR card may read as DIY-only to someone asking where to buy one. A copy question to decide.
 
 ## Qualitative assessment
 
@@ -108,18 +108,18 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 
 | Finding | Resolution |
 | --- | --- |
-| M1 Admin by the top-strip hold with no admin code | Not changed here: the hold is demo mode's designed way out (PR #307) and the meetup board has a code. Whether demo mode should require a code is the owner's call. |
+| M1 Admin by the top-strip hold with no admin code | Not changed here: the hold is demo mode's designed way out (PR #307). Whether demo mode should require a code is an open decision. |
 | m1 last visitor's page | Fixed: the attract loop puts the launcher back on page 1. |
 | m2 any tap closes the code | Fixed: only the orange button or 60 s closes it. |
 | m3 swipe on a poster | Not changed: a tap is the only gesture the shell has. |
 | m4 caption covers the subject | Fixed: Star Fighter, Tilt FC, Pets Club and Invisible Life posters are moved up so the ship, players, pup and bins show. |
-| m5 no QR key inside a game | Not changed: it would touch every game; from a game it is home, then the key. Told to the owner. |
-| m6 "13 games" on card 1 | Gone: the card now reads "Open source. Open hardware. / Round-screen console for kids" (the owner's words). |
+| m5 no QR key inside a game | Not changed: it would touch every game; from a game it is home, then the key. Reported. |
+| m6 "13 games" on card 1 | Gone: the card now reads "Open source. Open hardware. / Round-screen console for kids" (a user decision). |
 | m7 Admin and its code pad never return to the loop | Not changed here: same screens as PR #307; the code pad has a back arrow. |
 | n1 "A guest, six games" | Fixed: "A guest, every game, no codes". |
 | n2 "Spooky" caption | Not from this change. |
 | n3 game HUD bits in posters | Partly: moving four posters up takes their home buttons and top HUD out of the picture. |
-| n4 "Make your own" | The owner's wording to keep or change. |
+| n4 "Make your own" | Wording left as it is. |
 
 Code review also found, and this pass fixed: a poster could flip under a held finger; a demo pick switched off in Admin > Games still showed; the code's timeout flashed the launcher for a frame.
 

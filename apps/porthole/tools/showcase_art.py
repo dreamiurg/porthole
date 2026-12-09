@@ -40,7 +40,7 @@ POSTERS = [
     ("marble", "MARBLE KICK", "Tilt to score", 0),
     ("invlife", "INVISIBLE LIFE", "Sort the trash", 100),
 ]
-# The budget (the owner's ask of 2026-12-08, a device on a shop stand): 10 words a picture at most, no text under
+# The budget (read from two steps away): 10 words a picture at most, no text under
 # SMALL px (3.3 mm on the 53 mm glass), a headline of 46 px or more.
 SMALL = 30
 # Baked-in buttons; shell/demo.cpp hit-tests the same places (QR_BTN from the generated file, ui::back's circle).

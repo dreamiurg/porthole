@@ -14,10 +14,11 @@ using shell::Record;
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
+  activity_ = {};   // a boot is someone there: the first update counts as activity
   for (int k = 0; k < nApps_; k++) ids_[k] = ids ? ids[k] : (uint8_t)(k + 1);
   gamesOff_ = shell::loadGamesOff(st);
   shell::loadAll(st, prof_);
-  limits_ = shell::loadLimits(st); limitsOn_ = shell::loadLimitsOn(st); window_ = shell::loadPlayWindow(st); allowance_.stop(); adminPage_ = 0;
+  limits_ = shell::loadLimits(st); limitsOn_ = shell::loadLimitsOn(st); window_ = shell::loadPlayWindow(st, &windowSet_); allowance_.stop(); adminPage_ = 0;
   uint8_t l = shell::LIGHT_AUTO; st.load("sys", "lite", &l, 1);   // nothing saved yet (or a stray value): Auto
   light_ = l < shell::LIGHT_COUNT ? (shell::Light)l : shell::LIGHT_AUTO;
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
@@ -40,9 +41,11 @@ uint32_t Shell::lastSeen() const {
 }
 void Shell::go(Screen s) {
   if (demo_ && s == SH_PICK) s = SH_LAUNCHER;   // demo mode has one guest and no picker: "back" is the games
+  const Screen screen0 = screen_;
   screen_ = s; screenMs_ = ms_; titleMs_ = 0; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
-  if (pad) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);   // a keypad takes a quick first key (os/ui.h)
+  // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/ui.h).
+  if (pad || (s == SH_AVATAR && screen0 == SH_NAME)) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);
   if (s == SH_PICK && active_ >= 0) { active_ = -1; telemetry::player(""); }   // nobody is playing while the picker shows
   if (s == SH_SYS_INFO || s == SH_SYS_UPD) { sys_->info(info_); upd_ = sys_->status(); }   // drawn before their first update
 }
@@ -112,8 +115,18 @@ void Shell::authorized() {
   if (!deleting_) { select(target_); return; }
   holdTop_ = in_.y >= 80; go(SH_DELETE);   // the finger (long press or the code's last digit) is where "No" is safe
 }
+shell::PlayWindow Shell::playWindow() const {
+  shell::PlayWindow w = window_;
+  if (!windowSet_ && shell::firstDay(prof_, now_)) w.enabled = 0;
+  return w;
+}
+void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
+  if (windowSet_ || !shell::firstDay(prof_, from)) return;
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }
+}
 bool Shell::restingNow() const {
-  return !unlimited() && (!shell::windowAllows(window_, now_) || shell::restLeft(prof_.rec[active_], now_, limits_) > 0);
+  return !unlimited() && (!shell::windowAllows(playWindow(), now_) || shell::restLeft(prof_.rec[active_], now_, limits_) > 0);
 }
 void Shell::enforceCurrentBudget() {
   if (unlimited()) return;
@@ -147,7 +160,7 @@ void Shell::tellPlayer() {
   telemetry::emit("player_selected", {telemetry::P("avatar", (long)rec().avatar), telemetry::P("age", (long)rec().age)});
 }
 void Shell::finishCreate(uint16_t pin) {
-  draft_.pin = pin;
+  draft_.pin = pin; draft_.madeDay = (uint16_t)os::dayOf(now_);
   const char* stores[MAX_APPS]; int n = appStores(stores);
   int id = shell::create(*st_, prof_, draft_, stores, n);
   if (id < 0) { go(SH_PICK); return; }   // full: the picker hides "+" at four, so only a sim script gets here
@@ -692,7 +705,7 @@ void Shell::drawRest() {
   blitScaled(SPR_AVATARS[rec().avatar % NUM_AVATARS], 60, 24, 2);
   textCentered(106, 20 - (int)((ms_ / 400) % 3), "z", C_YELLOW);
   textCentered(80, 70, rec().name, C_YELLOW);
-  const shell::RestHint hint = shell::restHint(rec(), window_, now_, limits_);
+  const shell::RestHint hint = shell::restHint(rec(), playWindow(), now_, limits_);
   if (hint == shell::REST_DAY) {
     textCentered(80, 80, "played today.", C_WHITE);
     textCentered(80, 94, "Back tomorrow!", C_LTGRAY);
@@ -782,7 +795,7 @@ void Shell::debugHome() const {   // the launcher's page: its tiles, the first o
          m ? apps_[on[launcher::first(n, page)]]->store() : "-", page, launcher::pages(n), (unsigned long)gamesOff_);
 }
 void Shell::debugCmd(const char* cmd) {
-  if (!strcmp(cmd, "anytime")) { window_.enabled = 0; shell::savePlayWindow(*st_, window_); }   // declared host test fixture
+  if (!strcmp(cmd, "anytime")) { window_.enabled = 0; windowSet_ = shell::savePlayWindow(*st_, window_); }   // declared host test fixture
   debugDemo(cmd);
   if (!strcmp(cmd, "light")) setLight((shell::Light)((light_ + 1) % shell::LIGHT_COUNT));   // the sim's `b` key
   if (active_ >= 0) {

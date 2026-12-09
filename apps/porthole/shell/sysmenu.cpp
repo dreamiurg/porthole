@@ -572,7 +572,7 @@ void Shell::updateSysWindow() {
   if (!tapped(in_, WINDOW_SAVE)) return;
   if (windowDraft_.startMinute == windowDraft_.endMinute) { toast("Choose different times"); return; }
   if (!savePlayWindow(*st_, windowDraft_)) { toast("Could not save hours"); return; }
-  window_ = windowDraft_; go(SH_SYS_TIME); toast("Play window saved");
+  window_ = windowDraft_; windowSet_ = true; go(SH_SYS_TIME); toast("Play window saved");
 }
 void Shell::drawSysWindow() {
   sclear(C_NAVY); shead(80, 28, "Play window", C_WHITE);

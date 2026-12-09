@@ -7,6 +7,12 @@ Every event carries `app_version`, `device` (the board's random id), `player` (t
 is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
 An event holds at most 10 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
 
+Events are sent when the board has wifi. Until then they wait on the board, with the time they happened: up to 1024
+in memory, and every 30 s and before a sleep in a 64 KB flash log (`os/telemetry_log.cpp`, the coredump partition),
+so a board played offline (a meetup table, a car ride) and switched off sends them on its next boot with wifi. A
+full log or memory drops the oldest. The uuid stays the event's own across boots, so a resend still counts once. With
+"Usage stats" Off nothing waits: the log is erased. `app_version` is the version that sends, not the one that recorded.
+
 ## Free for every game (the shell)
 
 `shell/game_telemetry.h` runs around the open game. A new game gets all of this without a line of its own, as long
@@ -61,7 +67,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 
 | Game | level | score | extra |
 |---|---|---|---|
-| Rally | the rivals' level on the track | place, 1 to 5 | `track` |
+| Rally | the rivals' level on the track | place, 1 to 5 | `track`; a race together adds `players` (kids in it, 2-4), `drops` (kids who went mid-race), `host_moved` (0/1: the rivals changed board), `lost_pct` (the others' frames lost, %) |
 | Star Fighter | 0 | points | `stage` reached |
 | Tilt FC | difficulty | the kid's goals | `against` |
 | Spooky | 0 | candies | |
@@ -71,6 +77,11 @@ Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, wha
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
 game's rounds (the Admin "Math quiz" switch).
 
+Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
+first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the
+others raced on without this kid's grip) or `no_start` (a race was due and none came: "Race is off"); `players` the kids in it (1 for a kid who backed out before anyone joined),
+`wait_ms` from the kid's tap on Race!. No names.
+
 A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's garage).
 
 ## Learning games
@@ -79,7 +90,7 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 - `uk_answer` {kind, word, step, rating, correct, ms}, `uk_sentence` {sentence, step, dir, misses, ms, rating,
   correct}, `uk_calibrated` {rating, answers}
 - `book_opened` {lang, pos, shelf, moves} (pos: its place on the shelf from 0; moves: picks since the shelf opened)
-- `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h)
+- `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h). `pages` counts text pages only; `secs` is the whole read, picture pages included (2026-12-09), while the pace and the skim check leave the pictures out.
 
 Before this page (when an event held 6 properties) `uk_sentence` lost `correct` and `book_finished` lost `first`,
 `counted` and `rating`.

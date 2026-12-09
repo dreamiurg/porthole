@@ -14,7 +14,7 @@
 #include "ui.h"
 
 namespace marble {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Marble Kick"; }
   const gfx::Sprite& icon() const override;

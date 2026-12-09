@@ -71,6 +71,7 @@ class Shell {
   bool warming() const { return warm_; }
   // serial and sim hooks
   void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
+  void clockMoved(uint32_t from, uint32_t to);   // the clock was put right: a board's first day moves to the new date
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
@@ -114,6 +115,7 @@ class Shell {
   shell::Limits limits_{};
   bool limitsOn_ = true;                           // screen time's master switch, "sys"/"stime" (off: no limits at all)
   shell::PlayWindow window_{}, windowDraft_{};
+  bool windowSet_ = false;   // a grown-up saved the hours ("sys"/"window"): they hold on the first day too
   shell::Allowance allowance_{};
   shell::TextEntry zoneQuery_{}, zoneSearch_{}; int zonePage_ = 0;
   int page_ = 0;                                   // the launcher's page: 0 for a new kid, else the last game's
@@ -164,6 +166,7 @@ class Shell {
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
+  shell::PlayWindow playWindow() const;   // window_, or none on a board's first day (shell::firstDay)
   bool unlimited() const { return demo_ || !limitsOn_ || allowance_.active(ms_); }   // demo mode, screen time off, or a grown-up's 30 minutes
   void enforceCurrentBudget();
   bool guardScreenTime();

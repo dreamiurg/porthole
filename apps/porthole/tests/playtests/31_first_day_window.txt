@@ -1,0 +1,43 @@
+# A board set up after the play window ends still plays on its first day (the window starts from day two),
+# unless a grown-up saved hours first. Visible taps only; default sim clock is 16:00 local.
+# 21:00 on day one: create a kid through the name, face, age and code steps.
+skip 18000
+tap 43 126
+tap 47 101
+tap 65 52
+tap 119 127
+wait 1000
+tap 66 60
+wait 1000
+tap 118 70
+wait 1000
+tap 82 146
+wait 1500
+expect-screen launcher
+snap fd01_day_one_launcher
+tap 82 106
+wait 2000
+expect-screen pumpkin_intro
+tap 80 12
+wait 1000
+expect-screen launcher
+tap 80 12
+wait 1000
+expect-screen picker
+reboot
+wait 1500
+tap 78 56
+wait 1500
+expect-screen launcher
+tap 80 12
+wait 1000
+# 21:00 the next day: the window applies, gently, with a way back.
+skip 86400
+tap 78 56
+wait 1500
+expect-screen rest
+ui-check rest-day-two
+snap fd02_day_two_rest
+tap 80 132
+wait 1000
+expect-screen picker

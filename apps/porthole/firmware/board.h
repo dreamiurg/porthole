@@ -26,6 +26,7 @@ void endUpdateDisplay();
 // The finger (board::Touch, physical pixels). One failed read keeps the last sample; see touch_hold.h.
 Touch readTouch();
 uint32_t touchMisses();   // failed touch reads since boot
+uint32_t imuMisses();     // accelerometer reads since boot that failed or repeated the last sample exactly
 
 // RTC: seconds since 1970-01-01 00:00 in *local* wall-clock terms (no timezone handling).
 bool rtcValid();
