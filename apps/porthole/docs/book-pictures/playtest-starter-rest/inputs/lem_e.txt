@@ -1,0 +1,66 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 6000
+tap 121 128
+wait 6000
+tap 121 128
+wait 2000
+echo ONPIC
+debug
+tap 45 80
+wait 500
+echo DOGTAP
+debug
+snap lem_dogtap
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 3000
+echo Q
+debug
+ui
+snap lem_q

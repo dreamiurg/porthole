@@ -1,0 +1,68 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+down 140 110
+move 108 110
+move 76 110
+up
+wait 300
+down 140 110
+move 108 110
+move 76 110
+up
+wait 600
+debug
+tap 80 132
+wait 1500
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_1
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_2
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_3
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_4
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_5
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_6
+debug
+wait 5000
+tap 118 130
+wait 150
+tap 118 130
+wait 700
+snap mila/dt_7
+debug
