@@ -363,8 +363,8 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
   if (!m.finished || !m.place) return;
   for (auto& b : r.k)
     if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
-      r.st.clashes++;   // the same shape as two kids on one place: each board settles places from its own view
-      assert(!r.hard);
+      r.st.clashes++;   // places agree in every room where boards must agree (Wire v4)
+      assert(false);
     }
 }
 
@@ -377,7 +377,8 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 }
 
 // The finish: everyone on Results agrees on every finisher's place, nobody in a race shares one, stars once each. Five
-// boards can lock as two parties, two races each with a 1st: a split, counted (and failing in clean air).
+// boards can lock as two parties, two races each with a 1st: a split, counted (and failing in clean air, unless a board
+// went dark). A shared or disputed place fails in every room where boards must agree.
 int results(Room& r) {
   uint32_t race[5] = {};
   uint8_t seen[5] = {};
@@ -394,13 +395,15 @@ int results(Room& r) {
     while (g < races && race[g] != mine) g++;
     if (g == races) race[races++] = mine;
     assert(d.place >= 1 && d.place <= together::FIELD);
-    if (seen[g] & (1 << d.place)) { r.st.clashes++; assert(!r.hard); }   // two kids told the same place: bad air may
+    if (seen[g] & (1 << d.place)) { r.st.clashes++; assert(false); }   // two kids told the same place, in any room
     seen[g] |= (uint8_t)(1 << d.place);
     places++;
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  if (races > 1) { r.st.splits++; assert(!r.hard); }
+  bool dark = false;   // a board that woke after the others had gone may race in a second party: fair
+  for (auto& a : r.k) dark |= a->sleepAt != 0;
+  if (races > 1) { r.st.splits++; assert(!r.hard || dark); }
   return places;
 }
 
