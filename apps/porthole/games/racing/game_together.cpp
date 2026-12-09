@@ -269,13 +269,17 @@ void Game::awaitStart() {
   const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
-  // A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
-  if (!(ready == here || waited)) dueMs_ = 0;
-  else if (!dueMs_) dueMs_ = stamp(ms_);
-  if (dueMs_ && ms_ - dueMs_ >= together::START_BY_MS) { leftOut("no_start", "Race is off"); return; }
+  if (overdue(ready == here || waited)) { leftOut("no_start", "Race is off"); return; }
   if (!host_) { followHost(hostSlot(), me); return; }
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut("not_ready", "They started. Join the next race!");
+}
+
+// A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
+bool Game::overdue(bool due) {
+  if (!due) dueMs_ = 0;
+  else if (!dueMs_) dueMs_ = stamp(ms_);
+  return dueMs_ && ms_ - dueMs_ >= together::START_BY_MS;
 }
 
 // A guest starts the host's race as soon as it hears a new one, or goes back to the cards if it was left out.

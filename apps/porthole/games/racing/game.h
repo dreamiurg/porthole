@@ -154,6 +154,7 @@ class Game : public App {
   void finishLine(uint32_t dt);
   void jointFinish();
   void payTogether();
+  bool overdue(bool due);
   bool peerHold();                // another kid paused: this race waits, then a Ready beat
   bool holdsAll(int i) const;     // member i's pause holds everyone (for HOLD_ALL_MS)
   bool inRace(int i) const;       // member i is in this race, wherever this kid is
