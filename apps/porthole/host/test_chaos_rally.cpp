@@ -258,9 +258,20 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
     if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results) assert(b->g->duo().place == m.place);
 }
 
-// The finish: everyone on Results agrees on every finisher's place, nobody shares one, stars once each.
-uint8_t results(Room& r) {
-  uint8_t seen = 0;
+// Who raced together, as this board's Results lists them: its kid and its mates, a bit a kid.
+uint32_t raceOf(const Kid& a, const paint::Duo& d) {
+  uint32_t m = 1u << a.who.id;
+  for (int i = 0; i < d.mates; i++)
+    for (int n = 0; n < 5; n++) if (!strcmp(d.mate[i].name, NAMES[n])) m |= 1u << n;
+  return m;
+}
+
+// The finish: everyone on Results agrees on every finisher's place, nobody in a race shares one, stars once each. Five
+// boards can lock as two parties, two races each with a 1st: a split, counted (and failing in clean air).
+int results(Room& r) {
+  uint32_t race[5] = {};
+  uint8_t seen[5] = {};
+  int races = 0, places = 0;
   for (auto& a : r.k) {
     if (a->off || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
@@ -268,12 +279,18 @@ uint8_t results(Room& r) {
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
       continue;
     }
-    assert(d.place >= 1 && d.place <= together::FIELD && !(seen & (1 << d.place)));
-    seen |= (uint8_t)(1 << d.place);
+    const uint32_t mine = raceOf(*a, d);
+    int g = 0;
+    while (g < races && race[g] != mine) g++;
+    if (g == races) race[races++] = mine;
+    assert(d.place >= 1 && d.place <= together::FIELD && !(seen[g] & (1 << d.place)));
+    seen[g] |= (uint8_t)(1 << d.place);
+    places++;
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  return seen;
+  if (races > 1) { r.st.splits++; assert(!r.hard); }
+  return places;
 }
 
 void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
@@ -299,7 +316,7 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
     r.st.strays++;
     assert(!r.hard);
   }
-  assert(__builtin_popcount(results(r)) <= finished);
+  assert(results(r) <= finished);
 }
 }  // namespace
 
