@@ -1276,28 +1276,36 @@ void Game::drawPicture(int top) {
 }
 // The row of marks under a page: a dot a text page, a little framed picture for each picture page, the heart for the
 // question; the one open is plum. Long books squeeze the row to stay between the arrows (11 pages, 5 pictures).
+namespace {
+enum Mark : uint8_t { MARK_PAGE, MARK_PIC, MARK_HEART };
+int markWidth(Mark k, bool on, bool small) { return k == MARK_HEART ? 7 : k == MARK_PIC || on ? 5 : small ? 2 : 3; }
+// The row's width at a gap and dot size: the gap goes 2 -> 1, then the dots get small, until it fits 72 px.
+int fitMarks(const Mark* kind, const uint8_t* on, int n, int* gap, bool* small) {
+  for (;;) {
+    int total = *gap * (n - 1);
+    for (int i = 0; i < n; i++) total += markWidth(kind[i], on[i], *small);
+    if (total <= 72 || *small) return total;
+    if (*gap > 1) *gap = 1; else *small = true;
+  }
+}
+void drawMark(Mark k, bool on, bool small, int x) {
+  if (k == MARK_HEART) blit(SPR_HEART, x, 127);
+  else if (k == MARK_PIC) { rect(x, 128, 5, 5, on ? C_PLUM : C_GOLD); rect(x + 1, 129, 3, 2, C_SKY); rect(x + 1, 131, 3, 1, C_LEAF); }
+  else if (on) { rect(x, 128, 5, 5, C_PLUM); pixel(x, 128, C_CREAM); pixel(x + 4, 128, C_CREAM); pixel(x, 132, C_CREAM); pixel(x + 4, 132, C_CREAM); }
+  else rect(x, small ? 130 : 129, markWidth(k, on, small), small ? 2 : 3, C_LTGRAY);
+}
+}  // namespace
 void Game::drawReadMarks(int npages) {
   const Book& bk = curBook();
-  enum { PAGE, PIC, HEART };
-  uint8_t kind[24], on[24]; int n = 0;
+  Mark kind[24]; uint8_t on[24]; int n = 0;
   for (int p = 0; p < npages; p++) {
-    kind[n] = PAGE; on[n++] = !picView_ && p == page_;
-    if (books::pictureAfter(L(lang_), bk, p + 1)) { kind[n] = PIC; on[n++] = picView_ && p == page_; }
+    kind[n] = MARK_PAGE; on[n++] = !picView_ && p == page_;
+    if (books::pictureAfter(L(lang_), bk, p + 1)) { kind[n] = MARK_PIC; on[n++] = picView_ && p == page_; }
   }
-  kind[n] = HEART; on[n++] = 0;
-  auto width = [&](int i, bool small) { return kind[i] == HEART ? 7 : kind[i] == PIC || on[i] ? 5 : small ? 2 : 3; };
-  int gap = 2, total = 0; bool small = false;
-  for (;;) {
-    total = gap * (n - 1); for (int i = 0; i < n; i++) total += width(i, small);
-    if (total <= 72 || small) break;
-    if (gap > 1) gap = 1; else small = true;
-  }
-  for (int i = 0, x = 80 - total / 2; i < n; x += width(i, small) + gap, i++) {
-    if (kind[i] == HEART) blit(SPR_HEART, x, 127);
-    else if (kind[i] == PIC) { rect(x, 128, 5, 5, on[i] ? C_PLUM : C_GOLD); rect(x + 1, 129, 3, 2, C_SKY); rect(x + 1, 131, 3, 1, C_LEAF); }
-    else if (on[i]) { rect(x, 128, 5, 5, C_PLUM); pixel(x, 128, C_CREAM); pixel(x + 4, 128, C_CREAM); pixel(x, 132, C_CREAM); pixel(x + 4, 132, C_CREAM); }
-    else rect(x, small ? 130 : 129, width(i, small), small ? 2 : 3, C_LTGRAY);
-  }
+  kind[n] = MARK_HEART; on[n++] = 0;
+  int gap = 2; bool small = false;
+  const int total = fitMarks(kind, on, n, &gap, &small);
+  for (int i = 0, x = 80 - total / 2; i < n; x += markWidth(kind[i], on[i], small) + gap, i++) drawMark(kind[i], on[i], small, x);
 }
 void Game::drawReadQuestion(int qTop) {
   const Book& bk = curBook();
