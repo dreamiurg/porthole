@@ -81,6 +81,8 @@ struct Stats {   // all uint64_t: --keep-going adds a child's to the total word 
 };
 // --strict: the outcomes a test counts (a kid stranded, a party split) fail too.
 inline bool& strict() { static bool s = false; return s; }
+// Whether a counted outcome fails this room: always in clean air, where nothing excuses it, and with --strict.
+inline bool hard(const Faults& f) { return strict() || !strcmp(f.name, "clean"); }
 
 // A perfect room: every radio on hears every frame at once. The Links on top make it bad.
 struct Bus;
@@ -96,7 +98,7 @@ struct Port final : lan::Radio {
   void send(const void* d, size_t len, uint32_t to) override;
   size_t recv(void* buf, size_t cap, uint32_t* from) override {
     if (inbox.empty()) return 0;
-    Pkt p = inbox.front(); inbox.pop_front();
+    Pkt p = std::move(inbox.front()); inbox.pop_front();
     if (p.data.size() > cap) return 0;
     memcpy(buf, p.data.data(), p.data.size());
     *from = p.from;
@@ -140,7 +142,7 @@ class Link final : public lan::Radio {
   }
   size_t recv(void* buf, size_t cap, uint32_t* from) override {
     if (ring_.empty()) return 0;
-    Held h = ring_.front(); ring_.pop_front();
+    Held h = std::move(ring_.front()); ring_.pop_front();
     if (h.data.size() > cap) return 0;
     memcpy(buf, h.data.data(), h.data.size());
     *from = h.from;
@@ -224,8 +226,13 @@ class Link final : public lan::Radio {
   }
 };
 
-// Strangers on the same channel: old firmware, another game's party, junk. `magic` is the party frame's first word.
-inline void noise(Bus& bus, Rng& rng, uint32_t magic, uint8_t version, uint8_t game) {
+// Whose frames strangers imitate: the party frame's first word, its version and the game.
+struct Kin { uint32_t magic; uint8_t version, game; };
+
+// Strangers on the same channel: old firmware, another game's party, junk.
+inline void noise(Bus& bus, Rng& rng, const Kin& kin) {
+  const uint32_t magic = kin.magic;
+  const uint8_t version = kin.version, game = kin.game;
   uint8_t f[lan::MAX_PACKET];
   for (uint8_t& b : f) b = (uint8_t)rng.next();
   size_t len = rng.range(1, lan::MAX_PACKET);
@@ -237,6 +244,11 @@ inline void noise(Bus& bus, Rng& rng, uint32_t magic, uint8_t version, uint8_t g
   }
   if (bus.stats) bus.stats->noise++;
   bus.broadcast(0xF0000000u + rng.below(16), f, len);
+}
+
+// One step of `stepMs` on a channel with `f.noise` strangers a second (draws nothing in a room without them).
+inline void strangers(Bus& bus, Rng& rng, const Faults& f, uint32_t stepMs, const Kin& kin) {
+  if (f.noise && rng.below(1000) < (uint32_t)f.noise * stepMs) noise(bus, rng, kin);
 }
 
 // A failed check aborts; the handler prints the seed and the command that replays it (set before each seed).

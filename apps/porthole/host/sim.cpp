@@ -389,18 +389,19 @@ class SimLan final : public lan::Radio {
 static SimLan g_lan;
 // --chaos ROOM[:SEED]: this sim's link in one of host/chaos.h's rooms (loss, fades, jitter, ...), seeded; run each sim
 // with its own seed (tools/together.py --chaos ROOM does). Loop stalls are not modelled here: the sim runs as it runs.
-static chaos::Stats g_chaosStats;
 static chaos::Link* g_chaos = nullptr;
 static bool chaosArg(int argc, char** argv) {
   for (int i = 1; i + 1 < argc; i++) {
     if (strcmp(argv[i], "--chaos")) continue;
     char room[32] = {};
     unsigned seed = 1;
-    if (sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) < 1 || !chaos::profile(room)) {
+    const chaos::Faults* f = sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) >= 1 ? chaos::profile(room) : nullptr;
+    if (!f) {
       fprintf(stderr, "--chaos ROOM[:SEED], ROOM one of host/chaos.h's PROFILES\n");
       return false;
     }
-    g_chaos = new chaos::Link(&g_lan, *chaos::profile(room), seed, &g_chaosStats);
+    delete g_chaos;
+    g_chaos = new chaos::Link(&g_lan, *f, seed, nullptr);
   }
   return true;
 }

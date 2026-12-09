@@ -18,7 +18,6 @@
 using namespace racing;
 namespace {
 constexpr uint32_t STEP = 10;            // the room's clock step, ms
-constexpr uint32_t PARTY_MAGIC = 0x31595450;
 
 uint8_t AVATAR_PX[4][20 * 20];
 const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
@@ -94,7 +93,7 @@ struct Room {
   int pull = -1;        // the host (Sam, the lowest address) loses power mid-race, in some rooms
   uint32_t pullAt = 0;
   Room(uint32_t s, const chaos::Faults& faults, chaos::Stats& stats)
-      : f(faults), st(stats), rng(s), seed(s), hard(chaos::strict() || !strcmp(faults.name, "clean")) {
+      : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)) {
     bus.stats = &st;
   }
 };
@@ -145,8 +144,7 @@ void smooth(Room& r, Kid& a, uint32_t t) {
 }
 
 void step(Room& r, uint32_t t) {
-  if (r.f.noise && r.rng.below(1000) < (uint32_t)r.f.noise * STEP / 10)
-    chaos::noise(r.bus, r.rng, PARTY_MAGIC, party::VERSION, together::GAME);
+  chaos::strangers(r.bus, r.rng, r.f, STEP, {party::MAGIC, party::VERSION, together::GAME});
   if (r.pull >= 0 && t >= r.pullAt && !r.k[(size_t)r.pull]->off) {
     r.k[(size_t)r.pull]->off = true;
     r.k[(size_t)r.pull]->link.stop();
@@ -174,6 +172,15 @@ void dump(const Room& r) {
   }
 }
 
+// One board's Results line for a mate: a board that lost power is gone (unless it was home first), and a finisher's
+// place is the place that mate's own Results shows.
+template <class Mate> void mateAgrees(Room& r, const Mate& m) {
+  if (r.pull >= 0 && !strcmp(m.name, NAMES[r.pull]) && r.k[(size_t)r.pull]->off) assert(m.gone || m.finished);
+  if (!m.finished || !m.place) return;
+  for (auto& b : r.k)
+    if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results) assert(b->g->duo().place == m.place);
+}
+
 // The finish: everyone on Results agrees on every finisher's place, nobody shares one, stars once each.
 uint8_t results(Room& r) {
   uint8_t seen = 0;
@@ -187,14 +194,7 @@ uint8_t results(Room& r) {
     assert(d.place >= 1 && d.place <= together::FIELD && !(seen & (1 << d.place)));
     seen |= (uint8_t)(1 << d.place);
     assert(a->wallet == (uint32_t)together::STARS);
-    for (int m = 0; m < d.mates; m++) {
-      if (r.pull >= 0 && !strcmp(d.mate[m].name, NAMES[r.pull]) && r.k[(size_t)r.pull]->off)
-        assert(d.mate[m].gone || d.mate[m].finished);   // a board that lost power is gone, unless it was home first
-      if (!d.mate[m].finished || !d.mate[m].place) continue;
-      for (auto& b : r.k)
-        if (!strcmp(b->who.name, d.mate[m].name) && !b->off && b->screen() == Game::Screen::Results)
-          assert(b->g->duo().place == d.mate[m].place);
-    }
+    for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
   return seen;
 }
@@ -209,11 +209,13 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   if (getenv("CHAOS_TRACE")) dump(r);
   if (!f.agree) return;   // hostile air: surviving it sanely is the test
   // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
-  int finished = 0;
+  int finished = 0, on = 0;
+  for (auto& a : r.k) on += !a->off;
   for (auto& a : r.k) {
     if (a->off) continue;
     if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
     assert(a->screen() == Game::Screen::Tracks);
+    if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
     r.st.strays++;
     assert(!r.hard);
   }

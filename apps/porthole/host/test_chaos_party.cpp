@@ -13,7 +13,6 @@
 #include "party.h"
 
 namespace {
-constexpr uint32_t MAGIC = 0x31595450;   // the party frame's first word, "PTY1"
 constexpr uint8_t GAME = 7;
 constexpr uint32_t STEP = 5;             // the room's clock step, ms
 
@@ -97,6 +96,14 @@ void dump(const Room& r) {
   }
 }
 
+// A board loses power once the party may have locked, and maybe boots again, after its drop or before.
+void powerCut(Room& r, Board& k) {
+  r.cycled = true;
+  k.offAt = r.rng.range(4000, 10000);
+  if (r.rng.pct(60)) k.onAt = k.offAt + r.rng.range(500, 8000);
+  if (getenv("CHAOS_TRACE")) fprintf(stderr, "board %08x: off at %u, on at %u\n", k.port.addr, k.offAt, k.onAt);
+}
+
 // Two to five boards, distinct addresses (never 0, never a stranger's). Who taps in and when; at least two do. Some
 // tap again (out), and some of those a third time (back in).
 void populate(Room& r) {
@@ -111,14 +118,7 @@ void populate(Room& r) {
   for (size_t i = 0; tappers < 2; i++) if (!r.b[i]->tapAt) { r.b[i]->tapAt = r.rng.range(300, 3000); tappers++; }
   for (auto& k : r.b) if (k->tapAt && r.rng.pct(15)) k->againAt = k->tapAt + r.rng.range(200, 4000);
   for (auto& k : r.b) if (k->againAt && r.rng.pct(50)) r.thirds++;
-  // Some rooms: a board loses power once the party may have locked, and maybe boots again, after its drop or before.
-  if (r.rng.pct(20)) {
-    Board& k = *r.b[r.rng.below((uint32_t)n)];
-    r.cycled = true;
-    k.offAt = r.rng.range(4000, 10000);
-    if (r.rng.pct(60)) k.onAt = k.offAt + r.rng.range(500, 8000);
-    if (getenv("CHAOS_TRACE")) fprintf(stderr, "board %08x: off at %u, on at %u\n", k.port.addr, k.offAt, k.onAt);
-  }
+  if (r.rng.pct(20)) powerCut(r, *r.b[r.rng.below((uint32_t)n)]);
 }
 
 // The power switch: off, the board is silent and stops; on, it boots fresh, its lobby open, its kid not in.
@@ -147,7 +147,7 @@ void frame(Room& r, Board& k, uint32_t t) {
 
 void run(Room& r, uint32_t from, uint32_t to) {
   for (uint32_t t = from; t < to; t += STEP) {
-    if (r.f.noise && r.rng.below(1000) < (uint32_t)r.f.noise * STEP) chaos::noise(r.bus, r.rng, MAGIC, party::VERSION, GAME);
+    chaos::strangers(r.bus, r.rng, r.f, STEP, {party::MAGIC, party::VERSION, GAME});
     bool locked = false;
     for (auto& k : r.b) {
       power(*k, t);
@@ -193,7 +193,7 @@ void settled(Room& r) {
   }
   assert(waiting < 2);   // two in and not locked, in calm air long after: a lobby stuck for good
   if (r.cycled) return;   // a board lost power: whoever it leaves alone is right to be alone
-  const bool hard = chaos::strict() || !strcmp(r.f.name, "clean");
+  const bool hard = chaos::hard(r.f);
   if (strays > (in == 5 ? 1 : 0)) { r.st.strays++; assert(!hard); }
   if (sessions.size() > 1) { r.st.splits++; assert(!hard); }
 }
