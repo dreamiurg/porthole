@@ -124,7 +124,7 @@ void Queue::begin(uint32_t (*utcNow)(), const char* version, uint32_t boot) { ut
 void Queue::configure(const Config& c) {
   if (c.level != cfg_.level) {   // what was kept under one level never goes out under another
     head_ = n_ = 0;
-    wipe_ = flash_ != nullptr;
+    wipe_ = true;
     savedSeq_ = seq_;   // what is recorded from now on is the new level's, for the log after the wipe
   }
   cfg_ = c;

@@ -8,6 +8,7 @@
 #include <string.h>
 #include "crc32.h"
 #include "telemetry.h"
+#include "ticks.h"
 
 namespace telemetry {
 namespace {
@@ -46,8 +47,9 @@ struct Get {
     memcpy(out, s, len); out[len] = 0;
   }
 };
+bool blank(const Head& h) { return h.magic == 0xffffffffu && h.gen == 0xffffffffu; }
 uint16_t check(const uint8_t* rec, size_t n) { return (uint16_t)(os::crc32(rec, n) & 0xffff); }
-bool after(uint32_t a, uint32_t b) { return (int32_t)(a - b) > 0; }   // a is newer than b, across the wrap
+bool after(uint32_t a, uint32_t b) { return os::before(b, a); }   // a is newer than b, across the wrap
 
 size_t eventRecord(const Event& e, uint8_t* out) {
   Put w(out);
@@ -133,7 +135,7 @@ bool heads(Flash* f, Head* h, uint32_t count, uint8_t level) {
   for (uint32_t i = 0; i < count; i++) {
     if (!f->read(i * Flash::SECTOR, &h[i], HEAD)) h[i] = Head{};
     if (h[i].magic == MAGIC && h[i].level == level) continue;
-    foreign = foreign || h[i].magic != 0xffffffffu || h[i].gen != 0xffffffffu;
+    foreign = foreign || !blank(h[i]);
     h[i].magic = 0;
   }
   return foreign;
@@ -162,14 +164,13 @@ void Queue::restore(Flash* f) {
   gen_ = found ? h[sector_].gen + 1 : 0;
   if (!found) sector_ = count - 1;   // the first record opens sector 0
   savedSeq_ = wipe_ && n_ ? q_[head_].seq : seq_;   // a wipe takes what was taken back with it: write it again
-  if (wipe_) at_ = 0;
 }
 
 void Queue::wipe() {
   const uint32_t count = flash_->size() / Flash::SECTOR;
   for (uint32_t i = 0; i < count; i++) {
-    uint32_t w[HEAD / 4];
-    if (!flash_->read(i * Flash::SECTOR, w, HEAD) || w[0] != 0xffffffffu || w[1] != 0xffffffffu) flash_->erase(i * Flash::SECTOR);
+    Head h;
+    if (!flash_->read(i * Flash::SECTOR, &h, HEAD) || !blank(h)) flash_->erase(i * Flash::SECTOR);
   }
   at_ = 0; wipe_ = false; sent_ = false;
 }
@@ -188,14 +189,16 @@ bool Queue::append(const uint8_t* rec, size_t n) {
   if (!n) return true;   // too big for a record: it stays in RAM only
   const uint32_t end = (sector_ + 1) * Flash::SECTOR;
   if ((!at_ || at_ + 4 + n > end) && !openSector()) { at_ = 0; return false; }
+  uint8_t out[4 + REC];   // one write: each one stops the caches
   const uint16_t lc[2] = {(uint16_t)n, check(rec, n)};
-  if (!flash_->write(at_, lc, sizeof lc) || !flash_->write(at_ + 4, rec, n)) { at_ = 0; return false; }
+  memcpy(out, lc, 4); memcpy(out + 4, rec, n);
+  if (!flash_->write(at_, out, 4 + n)) { at_ = 0; return false; }
   at_ += 4 + (uint32_t)n;
   return true;
 }
 
 void Queue::save() {
-  if (!flash_) return;
+  if (!flash_ || (!wipe_ && !sent_ && savedSeq_ == seq_)) return;   // nothing new
   if (wipe_) wipe();
   if (!on()) return;
   uint8_t rec[REC];
@@ -204,7 +207,8 @@ void Queue::save() {
     if (!append(rec, w.n)) return;
     sent_ = false;
   }
-  for (int i = 0; i < n_; i++) {
+  const uint32_t fresh = seq_ - savedSeq_;
+  for (int i = fresh < (uint32_t)n_ ? n_ - (int)fresh : 0; i < n_; i++) {   // the newest are the unsaved
     const Event& e = q_[(head_ + i) % CAP];
     if (after(savedSeq_, e.seq)) continue;   // in the log already
     if (!append(rec, eventRecord(e, rec))) return;
