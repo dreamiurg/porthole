@@ -189,6 +189,7 @@ void Party::gather() {
   for (int i = 1; i < m; i++) if (order[i] < host) host = order[i];
   if (host != self()) return;   // the host locks; until its lock is heard, the window stays over
   // The host's address and the moment, on its own clock: unique across locks and reboots (a counter restarts at 0).
+  // shortcut: repeats only if a reboot re-locks at the same host ms; move to a hardware random number if one is seen.
   const uint32_t session = self() * 2654435761u + ms_;
   lock(order, m, session ? session : 1);
 }
