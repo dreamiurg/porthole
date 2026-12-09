@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar and Times Cards.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards and Invisible Life.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -78,6 +78,15 @@ switches between four jars: **Sand Jar** (warm sand that heaps and avalanches), 
 scatters it.
 
 Design and state contract: [game brief](games/sand-jar/AGENTS.md)
+
+## Invisible Life: sort the trash
+
+Open **Invisible Life** on the launcher's last page and pick your city: Seattle, Kirkland, Bellevue or Tacoma.
+Ten things fall one at a time, a banana peel, a milk carton, a pizza box, toward the Compost, Recycling and
+Garbage bins. Tilt the board to steer the falling item, or drag it, or tap a bin. A right bin hops and
+sparkles; a wrong one says "Oops!" and spits it into the right one, so play never stops for a lesson. Each
+city sorts a few things differently, as the real cities do. The end card shows the score, the stars and one
+fact about something missed. Items and bins have googly eyes. Nothing is saved, and there are no sounds.
 
 ## Times Cards: the times tables, a few minutes a day
 
