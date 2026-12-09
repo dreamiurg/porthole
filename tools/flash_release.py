@@ -11,8 +11,8 @@ ALLOW_OLDER=1 overrides), then writes each part at its offset with esptool write
 
 import json
 import os
+import subprocess
 import sys
-import urllib.request
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -27,8 +27,10 @@ CACHE = sf.BACKUPS.parent / "releases"  # local/, gitignored
 
 
 def fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 (a fixed https URL)
-        return r.read()
+    r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--max-time", "300", url], capture_output=True)
+    if r.returncode:
+        sys.exit(f"flash_release: download failed: {url}\n{r.stderr.decode()}Nothing flashed.")
+    return r.stdout
 
 
 def resolve(ver: str, get: Callable[[str], bytes]) -> str:
