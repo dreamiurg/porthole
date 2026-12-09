@@ -67,7 +67,7 @@ def save_bin(m, path):
             put(m.output.weight)
 
 
-def main():
+def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", required=True)
     ap.add_argument("--val")
@@ -85,7 +85,27 @@ def main():
     ap.add_argument("--warmup", type=int, default=100)
     ap.add_argument("--wd", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=1337)
-    a = ap.parse_args()
+    return ap.parse_args()
+
+
+def estimate(m, sources, batch):
+    """Mean loss over four batches of each source."""
+    m.eval()
+    losses = []
+    with torch.no_grad():
+        for src in sources:
+            ls = []
+            for _ in range(4):
+                x, y = batch(src)
+                m(x, y)
+                ls.append(m.last_loss.item())
+            losses.append(sum(ls) / len(ls))
+    m.train()
+    return losses
+
+
+def main():
+    a = parse_args()
     torch.manual_seed(a.seed)
     data = np.concatenate([np.fromfile(d, dtype=np.uint16) for d in a.data]).astype(np.int64)
     val = np.fromfile(a.val, dtype=np.uint16).astype(np.int64) if a.val else None
@@ -113,19 +133,9 @@ def main():
     t0 = time.time()
     for it in range(a.iters + 1):
         if it % 100 == 0 or it == a.iters:
-            m.eval()
-            with torch.no_grad():
-                losses = []
-                for src in [data] + ([val] if val is not None else []):
-                    ls = []
-                    for _ in range(4):
-                        x, y = batch(src)
-                        m(x, y)
-                        ls.append(m.last_loss.item())
-                    losses.append(sum(ls) / len(ls))
+            losses = estimate(m, [data] + ([val] if val is not None else []), batch)
             print(f"it {it} loss {' / '.join(f'{v:.3f}' for v in losses)} {time.time() - t0:.0f}s", flush=True)
             save_bin(m, a.out)
-            m.train()
         if it == a.iters:
             break
         for g in opt.param_groups:

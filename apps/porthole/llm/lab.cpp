@@ -113,10 +113,11 @@ static void startLine(uint64_t seed, const char* prompt = nullptr) {
   llm::Settings set;
   set.quote = !e.cues;
   set.oneSentence = s.starts;
+  set.seed = seed;
   if (!prompt && s.starts) prompt = labdata::STARTS[(seed - 1) % labdata::N_STARTS];
   if (!prompt) prompt = e.cues ? e.cues[(seed - 1) % e.nCues] : STORY_PROMPTS[(seed - 1) % 5];
   if (s.allowN) s.allow.set(allowWords(s.allowN), allowCount(s.allowN));
-  s.g.start(s.m, s.t, prompt, seed, set, s.allowN ? &s.allow : nullptr);
+  s.g.start(s.m, s.t, prompt, set, s.allowN ? &s.allow : nullptr);
   s.seed = seed; s.generating = true;
   s.lineStart = nowUs(); s.lineStep = s.ttftWall = s.ttftStep = 0;
   snprintf(s.status, sizeof s.status, "%s", prompt);
@@ -240,6 +241,21 @@ static void startBench() {
 
 bool on() { return S && S->on; }
 
+static llm::Place placeOf(const char* p) {
+  if (!strncmp(p, "float", 5)) return llm::FLOAT;
+  return *p == 'r' ? llm::COPY : llm::AS_IS;
+}
+
+// the commands that only change a setting; false for any other
+static bool setting(State& s, const char* a) {
+  if (!strncmp(a, "model ", 6)) { const int i = atoi(a + 6); if (i >= 0 && i < labdata::N_MODELS) loadModel(i, s.place); return true; }
+  if (!strncmp(a, "place ", 6)) { loadModel(s.model < 0 ? 0 : s.model, placeOf(a + 6)); return true; }
+  if (!strncmp(a, "budget ", 7)) { s.budgetUs = atoi(a + 7) * 1000LL; return true; }
+  if (!strncmp(a, "allow ", 6)) { s.allowN = atoi(a + 6); return true; }
+  if (!strncmp(a, "starts ", 7)) { s.starts = atoi(a + 7) != 0; return true; }
+  return false;
+}
+
 void cmd(const char* args) {
   State& s = st();
   char buf[128];
@@ -250,11 +266,7 @@ void cmd(const char* args) {
   if (!*a) { s.on = !s.on; if (s.on && s.model < 0) loadModel(0, llm::AS_IS); say("[llm] lab %s\n", s.on ? "on" : "off"); return; }
   s.on = true;
   if (!strncmp(a, "bench", 5)) { startBench(); return; }
-  if (!strncmp(a, "model ", 6)) { const int i = atoi(a + 6); if (i >= 0 && i < labdata::N_MODELS) loadModel(i, s.place); return; }
-  if (!strncmp(a, "place ", 6)) { const char* p = a + 6; loadModel(s.model < 0 ? 0 : s.model, *p == 'f' && p[1] == 'l' && p[2] == 'o' ? llm::FLOAT : *p == 'r' ? llm::COPY : llm::AS_IS); return; }
-  if (!strncmp(a, "budget ", 7)) { s.budgetUs = atoi(a + 7) * 1000LL; return; }
-  if (!strncmp(a, "allow ", 6)) { s.allowN = atoi(a + 6); return; }
-  if (!strncmp(a, "starts ", 7)) { s.starts = atoi(a + 7) != 0; return; }
+  if (setting(s, a)) return;
   if (!strncmp(a, "gen", 3)) { if (s.model < 0) loadModel(0, llm::AS_IS); a += 3; while (*a == ' ') a++; startLine(s.seed + 1, *a ? a : nullptr); return; }
   say("[llm] commands: (none) bench model N place flash|ram|float budget MS allow 0|20|100|300 starts 0|1 gen [PROMPT]\n");
 }

@@ -44,6 +44,7 @@ class Model {
   bool mapQ8(const uint8_t* d, size_t len);
   bool dequantize();
   bool allocState();
+  bool sane() const;
   void attention(int l, int pos);
   void ffn(int l);
 };
@@ -64,6 +65,10 @@ class Tokenizer {
   char* pool_ = nullptr;
   int n_ = 0;
   int find(const char* s, int len) const;
+  bool readEntries(const uint8_t* data, size_t len, int vocab);
+  void sortVocab();
+  int bytesOf(const char* text, int n, int* out, int max) const;
+  bool mergeBest(int* out, int& n) const;
 };
 
 // xorshift64*, as llama2.c: the same seed draws the same numbers on every platform.
@@ -94,13 +99,13 @@ class Allow {
 struct ProbIndex { float p; int i; };
 constexpr int MAX_VOCAB = 512;
 
-struct Settings { float temp = 0.8f, topp = 0.9f; int maxNew = 40; bool quote = false, oneSentence = false; };
+struct Settings { float temp = 0.8f, topp = 0.9f; int maxNew = 40; bool quote = false, oneSentence = false; uint64_t seed = 1; };
 
 // One line: the prompt fed a token per step, then sampled tokens until a stop (BOS/EOS, a newline, the closing quote
 // in quote mode, the end of a sentence on an allowlist or with oneSentence, or maxNew).
 class Gen {
  public:
-  void start(Model& m, const Tokenizer& t, const char* prompt, uint64_t seed, const Settings& s, Allow* allow = nullptr);
+  void start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow* allow = nullptr);
   int step();   // 0 a prompt token, 1 a token written, -1 done
   bool done() const { return done_; }
   const char* text() const { return text_; }
@@ -115,6 +120,8 @@ class Gen {
   char text_[256] = {0}; int len_ = 0;
   ProbIndex idx_[MAX_VOCAB];
   int sample(float* logits);
+  void mask(float* logits, int n);
+  int topP(float* logits, int n);
   bool stopAt(int next, const char* p);
   void append(const char* p);
 };

@@ -94,7 +94,15 @@ def main():
             entries.append(f'{{"{name}", M{i}, sizeof M{i}, nullptr, 0}}')
     out.append("inline const Entry MODELS[] = {" + ", ".join(entries) + "};")
     out.append(f"constexpr int N_MODELS = {len(entries)}, VOICE_MODEL = {max(voice, 0)};")
-    out.append(strings("STARTS", STARTS))
+    out += tables(voice_corpus)
+    out.append("}  // namespace labdata\n")
+    write(os.path.join(LLM, "generated", "lab_data.h"), "\n".join(out))
+    print(f"{len(entries)} models", file=sys.stderr)
+
+
+def tables(voice_corpus):
+    """The starts, the word lists and the scoring sentences."""
+    out = [strings("STARTS", STARTS)]
     out.append(f"constexpr int N_STARTS = {len(STARTS)};")
     ranked = words_by_frequency(voice_corpus or "parrot")
     for n in (20, 100, 300):
@@ -109,10 +117,12 @@ def main():
     out.append(strings("SENTENCES", sentences))
     out.append(strings("SENTENCE_SET", sets))
     out.append(f"constexpr int N_SENTENCES = {len(sentences)};")
-    out.append("}  // namespace labdata\n")
-    dst = os.path.join(LLM, "generated", "lab_data.h")
+    return out
+
+
+def write(dst, text):
+    """Writes only a change, so make does not rebuild for nothing."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    text = "\n".join(out)
     old = None
     if os.path.exists(dst):
         with open(dst) as f:
@@ -120,7 +130,6 @@ def main():
     if old != text:
         with open(dst, "w") as f:
             f.write(text)
-    print(f"{dst}: {len(entries)} models", file=sys.stderr)
 
 
 if __name__ == "__main__":

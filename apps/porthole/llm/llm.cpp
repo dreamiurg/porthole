@@ -119,6 +119,10 @@ bool Model::allocState() {
   return true;
 }
 
+bool Model::sane() const {
+  return c_.dim > 0 && c_.heads > 0 && c_.kv > 0 && c_.heads % c_.kv == 0 && c_.vocab > 0;
+}
+
 bool Model::load(const uint8_t* data, size_t len, int maxSeq, Place place) {
   release();
   if (!data || len < PQ_HEAD) return false;
@@ -130,7 +134,7 @@ bool Model::load(const uint8_t* data, size_t len, int maxSeq, Place place) {
   }
   const bool ok = magic == PQ81 ? mapQ8(data, len) : mapFloat(data, len);
   weights_ = len;
-  if (!ok || c_.dim <= 0 || c_.heads <= 0 || c_.kv <= 0 || c_.heads % c_.kv || c_.vocab <= 0) { release(); return false; }
+  if (!ok || !sane()) { release(); return false; }
   maxSeq_ = maxSeq < c_.seq ? maxSeq : c_.seq;
   if (place == FLOAT && quantized() && !dequantize()) { release(); return false; }
   if (!allocState()) { release(); return false; }
@@ -244,23 +248,32 @@ bool Tokenizer::load(const uint8_t* data, size_t len, int vocab) {
   sorted_ = (int*)calloc(vocab, sizeof(int)); pool_ = (char*)malloc(len); bytes_ = (char*)malloc(512);
   if (!vocab_ || !scores_ || !sorted_ || !pool_ || !bytes_) { release(); return false; }
   for (int i = 0; i < 256; i++) { bytes_[i * 2] = (char)i; bytes_[i * 2 + 1] = 0; }
+  if (!readEntries(data, len, vocab)) { release(); return false; }
+  n_ = vocab;
+  sortVocab();
+  return true;
+}
+
+bool Tokenizer::readEntries(const uint8_t* data, size_t len, int vocab) {
   size_t at = 4, out = 0;
   for (int i = 0; i < vocab; i++) {
     int n;
-    if (at + 8 > len) { release(); return false; }
+    if (at + 8 > len) return false;
     memcpy(&scores_[i], data + at, 4); memcpy(&n, data + at + 4, 4); at += 8;
-    if (n < 0 || at + n > len || out + n + 1 > len) { release(); return false; }
+    if (n < 0 || at + n > len || out + n + 1 > len) return false;
     vocab_[i] = pool_ + out; memcpy(vocab_[i], data + at, n); vocab_[i][n] = 0; out += n + 1; at += n;
     sorted_[i] = i;
   }
-  n_ = vocab;
-  // insertion sort by string: 512 entries once, and no qsort context needed
+  return true;
+}
+
+// insertion sort by string: 512 entries once, and no qsort context needed
+void Tokenizer::sortVocab() {
   for (int i = 1; i < n_; i++) {
     const int v = sorted_[i]; int j = i - 1;
     while (j >= 0 && strcmp(vocab_[sorted_[j]], vocab_[v]) > 0) { sorted_[j + 1] = sorted_[j]; j--; }
     sorted_[j + 1] = v;
   }
-  return true;
 }
 
 void Tokenizer::release() {
@@ -294,7 +307,14 @@ int Tokenizer::encode(const char* text, bool bos, int* out, int max) const {
   int n = 0;
   if (bos && n < max) out[n++] = BOS;
   if (text[0] && n < max) { const int sp = find(" ", 1); if (sp >= 0) out[n++] = sp; }   // sentencepiece's dummy prefix
-  for (const char* c = text; *c && n < max;) {   // one token per UTF-8 character, or its bytes
+  n = bytesOf(text, n, out, max);
+  while (mergeBest(out, n)) {}
+  return n;
+}
+
+// one token per UTF-8 character, or its bytes
+int Tokenizer::bytesOf(const char* text, int n, int* out, int max) const {
+  for (const char* c = text; *c && n < max;) {
     int len = 1;
     while (len < 4 && (c[len] & 0xC0) == 0x80) len++;
     const int id = find(c, len);
@@ -302,22 +322,25 @@ int Tokenizer::encode(const char* text, bool bos, int* out, int max) const {
     else for (int i = 0; i < len && n < max; i++) out[n++] = (uint8_t)c[i] + 3;
     c += len;
   }
-  char buf[64];
-  for (;;) {   // merge the best-scoring neighbors until none merges
-    float best = -1e10f; int at = -1, id = -1;
-    for (int i = 0; i + 1 < n; i++) {
-      const size_t la = strlen(vocab_[out[i]]), lb = strlen(vocab_[out[i + 1]]);
-      if (la + lb >= sizeof buf) continue;
-      memcpy(buf, vocab_[out[i]], la); memcpy(buf + la, vocab_[out[i + 1]], lb);
-      const int m = find(buf, (int)(la + lb));
-      if (m >= 0 && scores_[m] > best) { best = scores_[m]; at = i; id = m; }
-    }
-    if (at < 0) break;
-    out[at] = id;
-    memmove(out + at + 1, out + at + 2, (n - at - 2) * sizeof(int));
-    n--;
-  }
   return n;
+}
+
+// merges the best-scoring pair of neighbors; false when none merges
+bool Tokenizer::mergeBest(int* out, int& n) const {
+  char buf[64];
+  float best = -1e10f; int at = -1, id = -1;
+  for (int i = 0; i + 1 < n; i++) {
+    const size_t la = strlen(vocab_[out[i]]), lb = strlen(vocab_[out[i + 1]]);
+    if (la + lb >= sizeof buf) continue;
+    memcpy(buf, vocab_[out[i]], la); memcpy(buf + la, vocab_[out[i + 1]], lb);
+    const int m = find(buf, (int)(la + lb));
+    if (m >= 0 && scores_[m] > best) { best = scores_[m]; at = i; id = m; }
+  }
+  if (at < 0) return false;
+  out[at] = id;
+  memmove(out + at + 1, out + at + 2, (n - at - 2) * sizeof(int));
+  n--;
+  return true;
 }
 
 // ---- the allowlist
@@ -374,8 +397,8 @@ void Allow::take(const char* piece) {
 
 // ---- generation
 
-void Gen::start(Model& m, const Tokenizer& t, const char* prompt, uint64_t seed, const Settings& s, Allow* allow) {
-  m_ = &m; t_ = &t; s_ = s; allow_ = allow; rng_.s = seed ? seed : 1;
+void Gen::start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow* allow) {
+  m_ = &m; t_ = &t; s_ = s; allow_ = allow; rng_.s = s.seed ? s.seed : 1;
   n_ = t.encode(prompt, true, prompt_, (int)(sizeof prompt_ / sizeof prompt_[0]));
   pos_ = 0; token_ = prompt_[0]; written_ = 0; len_ = 0; text_[0] = 0; done_ = false;
   if (allow_) allow_->reset();
@@ -386,20 +409,26 @@ static int byProb(const void* a, const void* b) {
   return x > y ? -1 : x < y ? 1 : 0;
 }
 
+void Gen::mask(float* logits, int n) {
+  for (int i = 0; i < n; i++) {
+    const bool stop = i == Tokenizer::BOS || i == Tokenizer::EOS;
+    const bool ok = stop ? written_ > 0 && allow_->atWordEnd() : allow_->fits(t_->piece(token_, i));
+    if (!ok) logits[i] = -1e30f;
+  }
+}
+
 int Gen::sample(float* logits) {
   const int n = m_->config().vocab;
-  if (allow_ && allow_->on()) {
-    for (int i = 0; i < n; i++) {
-      const bool stop = i == Tokenizer::BOS || i == Tokenizer::EOS;
-      const bool ok = stop ? written_ > 0 && allow_->atWordEnd() : allow_->fits(t_->piece(token_, i));
-      if (!ok) logits[i] = -1e30f;
-    }
-  }
+  if (allow_ && allow_->on()) mask(logits, n);
   if (s_.temp <= 0) {
     int best = 0;
     for (int i = 1; i < n; i++) if (logits[i] > logits[best]) best = i;
     return best;
   }
+  return topP(logits, n);
+}
+
+int Gen::topP(float* logits, int n) {
   for (int i = 0; i < n; i++) logits[i] /= s_.temp;
   softmax(logits, n);
   ProbIndex* idx = idx_;
