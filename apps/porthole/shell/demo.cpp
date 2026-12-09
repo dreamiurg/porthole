@@ -13,7 +13,8 @@
 // - nobody touching it for ATTRACT_LAUNCHER_MS on the launcher, or ATTRACT_GAME_MS in a game, starts the attract
 //   loop: the brand card, then each game's poster, round and round, with no text to read (a device on a shop stand).
 //   A tap on a poster opens that game, anywhere else the launcher, and so does picking the board up;
-// - the screen stays lit (keepLit(): the firmware never dims or sleeps it), so a wireless update waits for the switch
+// - the screen stays lit (keepLit(): the firmware never dims or sleeps it by itself, only on the launcher's Sleep
+//   button, shell.cpp launcherChrome), so a wireless update waits for the switch
 //   off: set the channel and check for updates before a demo;
 // - telemetry calls the player "demo", so a meetup's plays never mix with the kids'.
 // The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture), the admin code if one is set, and

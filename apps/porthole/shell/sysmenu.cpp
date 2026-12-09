@@ -8,6 +8,7 @@
 #include "shell.h"
 #include "adult_fonts.h"
 #include "canvas.h"
+#include "launcher.h"
 #include "telemetry.h"
 #include "timezone.h"
 #include "uk_fonts.h"
@@ -22,15 +23,17 @@ using namespace shell;
 // past the long-press mark and let go (a grown-up who gave up on Admin) does nothing. Device only (a System).
 static const uint32_t SYS_HOLD_MS = 5000;
 static const ui::Box TITLE = {44, 5, 72, 22};   // ends 2 px above the first row with four profiles (y 29)
+// Demo mode has no picker: its launcher's Sleep button (shell.cpp launcherChrome) takes both gestures.
 bool Shell::titleHeld() {
   if (!sys_) return false;
-  return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
+  return ui::pressing(in_, demo_ ? launcher::DEMO_SLEEP : TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
 }
 // Not in the picker's first second: the launcher's back arrow sits right over the strip, and a kid mashing back would
 // put the board to sleep (playtest-sleep.md, retest 2).
 static const uint32_t SLEEP_TAP_AFTER_MS = 1000;
 bool Shell::titleTapped() {
-  return sys_ && in_.tapIn(TITLE.x, TITLE.y, TITLE.w, TITLE.h) && !in_.longTap && ms_ - screenMs_ >= SLEEP_TAP_AFTER_MS;
+  const ui::Box& t = demo_ ? launcher::DEMO_SLEEP : TITLE;
+  return sys_ && in_.tapIn(t.x, t.y, t.w, t.h) && !in_.longTap && ms_ - screenMs_ >= SLEEP_TAP_AFTER_MS;
 }
 
 // ---------------------------------------------------------------- the menu's font and widgets
@@ -233,8 +236,8 @@ void Shell::drawSysAdmin() {
     sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
     stextC(80, 86, "A guest, every game, no codes", C_LTGRAY);
     stextC(80, 96, "or limits. Nothing is saved.", C_LTGRAY);
-    stextC(80, 110, "To leave: hold the top", C_LTGRAY);
-    stextC(80, 120, "of the games 5 s.", C_LTGRAY);
+    stextC(80, 110, "To leave: hold Sleep", C_LTGRAY);
+    stextC(80, 120, "on the games 5 s.", C_LTGRAY);
     sback(); return;
   }
   if (adminPage_) {

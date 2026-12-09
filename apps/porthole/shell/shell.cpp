@@ -522,11 +522,12 @@ using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
 // Demo mode (shell/demo.cpp): no back arrow, profile or sun; "What is this?" in the header row, the QR key between
-// the page arrows (which stand 12 px further apart for it), and the picker's top strip held 5 s is the grown-up's way
-// back to Admin.
+// the page arrows (which stand 12 px further apart for it), and a Sleep button in the picker's top strip: a tap
+// sleeps the board, 5 s held is the grown-up's way back to Admin.
 bool Shell::launcherChrome() {   // everything on the launcher but the pages and tiles; true when it left the screen
   if (demo_) {
     if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return true; }
+    if (titleTapped()) { sleep_ = true; return true; }   // the Sleep button: dark until a touch, as from the picker
     if (attractDue(false)) { startShow(true); return true; }
     if (ui::clicked(in_, launcher::DEMO_WHAT)) { startShow(false); return true; }
     if (ui::clicked(in_, launcher::DEMO_QR)) { startShow(false, true); return true; }
@@ -570,7 +571,11 @@ void Shell::drawLauncher() {
   blit(SPR_QR, launcher::DEMO_QR.x + 5, launcher::DEMO_QR.y + 4 + dy);
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
-  if (demo_) { ui::drawButton({launcher::DEMO_WHAT, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, launcher::DEMO_WHAT)); return; }
+  if (demo_) {
+    ui::drawButton({launcher::DEMO_WHAT, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, launcher::DEMO_WHAT));
+    if (sys_) ui::drawButton({launcher::DEMO_SLEEP, "Sleep", nullptr, C_CREAM}, ui::pressing(in_, launcher::DEMO_SLEEP));
+    return;
+  }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);

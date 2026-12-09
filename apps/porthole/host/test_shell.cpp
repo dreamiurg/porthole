@@ -766,8 +766,8 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
 }
 // Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
 static void demoLauncherLayout() {
-  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
-  for (int a = 0; a < 4; a++) {
+  const ui::Box demo[] = {launcher::DEMO_SLEEP, launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 5; a++) {
     assert(target(demo[a]));
     for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
     for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));

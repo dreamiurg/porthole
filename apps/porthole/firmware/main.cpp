@@ -316,9 +316,10 @@ static void printBattery(const char* line, const battery::Reading& r) {
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
-// Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims, darkens or sleeps.
-static uint32_t lightIdleMs(uint32_t ms) { return g_shell.keepLit() ? 0 : g_activity.idleMs(ms); }
-static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
+// Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims, darkens or sleeps by itself, only when
+// its Sleep button asks.
+static bool g_sleepAsked = false;   // the picker's battery tap or the demo's Sleep: a grown-up's choice, so a computer's USB does not stop it
+static uint32_t lightIdleMs(uint32_t ms) { return g_shell.keepLit() && !g_sleepAsked ? 0 : g_activity.idleMs(ms); }
 static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
 // Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity. After a wake
 // g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
