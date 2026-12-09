@@ -1,7 +1,8 @@
-# A kid's fingers on the picker's battery icon (the top strip: a short tap sleeps, a 5 s hold opens Admin): a tap darkens
-# the glass and the next touch wakes it; a double tap sleeps once; a 3 s hold let go and a drag onto a row do nothing;
-# a row tapped right after a battery tap does not open (the board is asleep). The widest charging label (100% and the
-# bolt) stays inside the glass.
+# A kid's fingers on the picker's battery (the top strip: held 1 s and let go it sleeps, a 5 s hold opens Admin):
+# short taps, a double tap and a hold let go early never sleep; a ring fills around the battery while it is held and
+# turns green when full; let go then, the glass goes dark and the next touch wakes it. A hold slid off and a drag onto a
+# row do nothing; a row tapped right after the board went to sleep does not open (the board is asleep). The widest
+# charging label (100% and the bolt) and its ring stay inside the glass.
 reset
 profile Sam 8
 profile Kai 6
@@ -16,26 +17,32 @@ snap 01_charging_full
 wait 1000
 tap 66 10
 wait 600
-expect dark=1
-tap 66 10
-wait 600
-expect-screen picker
 expect dark=0
 tap 88 9
 wait 100
 tap 88 9
 wait 600
-expect dark=1
-tap 88 9
-wait 600
 expect dark=0
-down 68 10
-wait 3000
+down 80 14
+wait 500
+snap 02_ring_half
+wait 600
+ui-check picker-sleep-ring-full
+snap 03_ring_full
 up
-wait 300
+wait 600
+expect dark=1
+tap 66 10
+wait 600
 expect-screen picker
 expect dark=0
+down 68 10
+wait 700
+up
+wait 300
+expect dark=0
 down 66 10
+wait 1200
 move 66 20
 move 67 30
 move 68 40
@@ -43,8 +50,10 @@ up
 wait 400
 expect-screen picker
 expect dark=0
-snap 02_after_taps
-tap 68 10
+snap 04_after_taps
+down 68 10
+wait 1100
+up
 wait 150
 tap 70 40
 wait 600

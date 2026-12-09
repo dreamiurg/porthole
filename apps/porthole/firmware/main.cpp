@@ -235,6 +235,7 @@ static void dimWhenIdle(uint8_t want, bool progress) {
   if (progress && g_sys.manualCheck()) want = g_shell.backlight();
   if (want != g_backlight) {
     if (g_backlight == 0 && !progress && !board::settlePanel()) return;
+    if (g_backlight == 0) g_shell.woke(millis());
     g_backlight = want; board::setBacklight(want);
   }
 }
@@ -322,11 +323,11 @@ static void printBattery(const char* line, const battery::Reading& r) {
 
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
-// Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims, darkens or sleeps.
-static uint32_t lightIdleMs(uint32_t ms) { return g_shell.keepLit() ? 0 : g_activity.idleMs(ms); }
-static bool g_sleepAsked = false;   // the picker's battery tap: a grown-up's choice, so a computer's USB does not stop it
-static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the battery tap
-// Just after the battery tap: a second tap of a double tap neither wakes the glass nor counts as activity. After a wake
+// Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims or darkens by itself, only when asked.
+static bool g_sleepAsked = false;   // the top strip's sleep hold: a grown-up's choice, so a computer's USB does not stop it
+static uint32_t lightIdleMs(uint32_t ms) { return g_shell.keepLit() && !g_sleepAsked ? 0 : g_activity.idleMs(ms); }
+static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double tap after it or after the sleep hold
+// Just after the sleep hold: a tap of a double tap neither wakes the glass nor counts as activity. After a wake
 // g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
 static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
@@ -351,8 +352,9 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery(line, w);
 }
 
-// The picker's battery tap: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is busy).
-static void sleepOnTap(uint32_t ms) {
+// The top strip's sleep hold, let go: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is
+// busy). The finger is already up.
+static void sleepWhenAsked(uint32_t ms) {
   if (!g_shell.takeSleep()) return;
   g_activity.idleFor(ms, shell::DARK_MS + shell::SLEEP_AFTER_DARK_MS + 1);
   g_sleepAsked = true; g_wakeGate.quiet(ms);
@@ -608,13 +610,17 @@ void loop() {
   if (in.pressed && g_touchLog) Serial.printf("[touch] %d,%d\n", t.x, t.y);
   if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
   in.gx = g_grav[0]; in.gy = g_grav[1]; in.gz = g_grav[2];
-  g_activity.step(in, t.down && !sleepQuiet(ms), ms);   // picking up a dark board lights it; only a touch gets swallowed
+  // Picking up a dark board lights it, but not once sleep was asked: the radio may hold the sleep off for seconds (the
+  // daily check starts in the dark, telemetry sends every 2 min), and a board held in the hand moved and lit again
+  // (the blink-and-wake of 2026-12-09). Then only a new touch after the quiet window lights it.
+  const bool touch = t.down && !sleepQuiet(ms);
+  if (touch || !g_sleepAsked) g_activity.step(in, touch, ms);
   uint32_t t1 = micros();
   bool progress = updateDisplay(in);
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
   updateShell(shellInput, ms, progress);
-  sleepOnTap(ms);
+  sleepWhenAsked(ms);
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).

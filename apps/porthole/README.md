@@ -149,8 +149,8 @@ backlight, and the light follows the clock into evening and night, as before). E
 tomorrow" until local midnight. Each player rests for 10 minutes after their session allowance (15 minutes by default),
 even with only one profile. A minute without a touch or a move of the board does not count as play.
 Holding a profile for 3 seconds (then its code, or the grown-ups' admin code) deletes
-it and everything it made; any shorter press just opens it. A short tap on the battery at the top turns the screen off and
-puts the board to sleep; a tap wakes it.
+it and everything it made; any shorter press just opens it. Holding the battery at the top for a second (a ring fills
+around it) and letting go turns the screen off and puts the board to sleep; a tap wakes it.
 
 For grown-ups, hold the top of the profile picker (where the battery shows) for five seconds to open the system menu,
 then tap **Admin**. The adult menus use smooth, native-resolution Atkinson Hyperlegible text

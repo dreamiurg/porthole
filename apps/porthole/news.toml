@@ -133,3 +133,9 @@ date = "2026-12-06"
 game = "invisible-life"
 size = "big"
 text = "Tilt to sort trash!"
+
+[[news]]
+date = "2026-12-09"
+game = "porthole"
+size = "big"
+text = "Hold top to sleep!"
