@@ -38,7 +38,7 @@ class RunnerChecks(unittest.TestCase):
             for status, error, message in cases:
                 with self.subTest(message=message), patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], status, "", error)):
                     with self.assertRaisesRegex(runner.Fail, message):
-                        runner.run_script(Path("snap"), Path(directory), [], 100, 30)
+                        runner.run_script(["snap"], Path(directory), [], 100, 30)
 
 
 if __name__ == "__main__":
