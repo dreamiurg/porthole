@@ -273,7 +273,7 @@ void shellSeeds(Seeds& s) {
   Shell& sh = *keep;
   sh.begin(st, APPS, N_APPS, nullptr, APP_IDS);
   sh.createProfile("Sam", 6, "1234");
-  sh.createProfile("Zoe", 9, "");
+  sh.createProfile("Oki", 9, "");
   shell::saveLimits(st, shell::Limits{20, 45});
   shell::PlayWindow w; w.startMinute = 15 * 60; shell::savePlayWindow(st, w);
   uint8_t on = 1; st.save("sys", "warmup", &on, 1); st.save("sys", "sound", &on, 1);

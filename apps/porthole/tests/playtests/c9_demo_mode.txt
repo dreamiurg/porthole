@@ -1,6 +1,6 @@
 # Demo mode (shell/demo.cpp): Admin 3/3's switch for a meetup table. A guest in RAM plays six games with no picker,
 # codes or limits; the kids' profiles and saves are untouched and come back when it is switched off; idle shows posters.
-profile Zoe 7
+profile Oki 7
 wait 450
 tap 80 12
 wait 450

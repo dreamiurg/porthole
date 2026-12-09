@@ -485,9 +485,9 @@ static void fieldDecksMove() {
          (unsigned)sizeof TIMES_CARDS_SAVE_V4, (unsigned)small, (unsigned)n);
 
   Game g;
-  Profile zoe = {1, "Zoe", 0, 8, 0};
+  Profile oki = {1, "Oki", 0, 8, 0};
   SaveSlot slot = {TIMES_CARDS_SAVE_V4, sizeof TIMES_CARDS_SAVE_V4};
-  AppEnter e = {&zoe, &zoe, &slot, 1, 20830u * 86400u, ms, true};   // the day after the deck's last round
+  AppEnter e = {&oki, &oki, &slot, 1, 20830u * 86400u, ms, true};   // the day after the deck's last round
   uint32_t wallet = 0;
   e.stars = &wallet;
   g.enter(e);
@@ -611,9 +611,9 @@ static void unreadableDeckKept() {
   memcpy(newer, TIMES_CARDS_SAVE_V3, sizeof newer);
   newer[4] = 9;   // a version this build does not know
   Game g;
-  Profile zoe = {1, "Zoe", 0, 8, 0};
+  Profile oki = {1, "Oki", 0, 8, 0};
   SaveSlot slot = {newer, sizeof newer};
-  AppEnter e = {&zoe, &zoe, &slot, 1, NOW, ms, true};
+  AppEnter e = {&oki, &oki, &slot, 1, NOW, ms, true};
   uint32_t wallet = 0;
   e.stars = &wallet;
   g.enter(e);
@@ -677,9 +677,9 @@ static void warmup() {
 }
 static void pages() {
   Game g;
-  Profile zoe = {1, "Zoe", 0, 8, 0};
+  Profile oki = {1, "Oki", 0, 8, 0};
   SaveSlot none = {nullptr, 0};
-  AppEnter e = {&zoe, &zoe, &none, 1, NOW, ms, true};
+  AppEnter e = {&oki, &oki, &none, 1, NOW, ms, true};
   uint32_t wallet = 7;
   e.stars = &wallet;
   skills::Book book{}; e.book = &book;

@@ -611,7 +611,7 @@ void tracksPage(const View& v) {
   const int cx = MODE_CHIP.x * 3 + MODE_CHIP.w * 3 / 2;
   centered(cx, MODE_CHIP.y * 3 + 12, "Rivals", 2, DIM);
   centered(cx, MODE_CHIP.y * 3 + 40, MODE_NAME[mode], 2, GOLD);
-  // Why a race together ended ("Race is off", "Zoe left"): a gold pill across the cards, where the eye already is.
+  // Why a race together ended ("Race is off", "Oki left"): a gold pill across the cards, where the eye already is.
   if (v.notice) pill(244, v.notice, GOLD);
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
