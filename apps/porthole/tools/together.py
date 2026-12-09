@@ -2,7 +2,7 @@
 """Rally's race together on two to four sims at once: `snap --serve` processes on this computer, each in its own
 directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here.
 
-  python3 tools/together.py OUTDIR [--players N]   # after `make build/host/snap`; writes OUTDIR/<kid>_*.bmp
+  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]]   # after `make build/host/snap`; writes OUTDIR/<kid>_*.bmp
 
 All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
 seconds; all set their grip and race on Sam's last track; the last kid in finishes first.
@@ -21,11 +21,12 @@ RACE, GO = (80, 20), (106, 124)
 
 
 class Sim:
-    def __init__(self, name, profiles, out):
+    def __init__(self, name, profiles, out, chaos=None):
         self.name, self.out = name, out
         self.dir = tempfile.mkdtemp(prefix=f"porthole-{name}-")
         os.makedirs(os.path.join(self.dir, "build", "host"))
-        self.p = subprocess.Popen([SNAP, "--serve", "--fresh"], cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        args = [SNAP, "--serve", "--fresh"] + (["--chaos", chaos] if chaos else [])
+        self.p = subprocess.Popen(args, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         for kid in profiles:
             self.do(f"profile {kid} 7")
         self.do("app Rally")
@@ -72,11 +73,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default=".")
     ap.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
+    ap.add_argument("--chaos", metavar="ROOM[:SEED]", help="each sim's link in a host/chaos.h room, seeds SEED, SEED+1, ...")
     a = ap.parse_args()
     players, out = a.players, os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     kids = [("sam", ["Sam"]), ("zoe", ["Kai", "Zoe"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
-    sims = [Sim(name, profiles, out) for name, profiles in kids]
+    room, _, seed = (a.chaos or "").partition(":")
+    chaos = [f"{room}:{int(seed or 1) + i}" if room else None for i in range(players)]
+    sims = [Sim(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
     try:
         tick(sims, 1000)
         sims[0].snap("tracks")

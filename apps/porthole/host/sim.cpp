@@ -43,6 +43,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "host/chaos.h"
 #endif
 #ifdef HAVE_SDL
 #include <SDL.h>
@@ -386,6 +387,23 @@ class SimLan final : public lan::Radio {
   }
 };
 static SimLan g_lan;
+// --chaos ROOM[:SEED]: this sim's link in one of host/chaos.h's rooms (loss, fades, jitter, ...), seeded; run each sim
+// with its own seed (tools/together.py --chaos ROOM does). Loop stalls are not modelled here: the sim runs as it runs.
+static chaos::Stats g_chaosStats;
+static chaos::Link* g_chaos = nullptr;
+static bool chaosArg(int argc, char** argv) {
+  for (int i = 1; i + 1 < argc; i++) {
+    if (strcmp(argv[i], "--chaos")) continue;
+    char room[32] = {};
+    unsigned seed = 1;
+    if (sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) < 1 || !chaos::profile(room)) {
+      fprintf(stderr, "--chaos ROOM[:SEED], ROOM one of host/chaos.h's PROFILES\n");
+      return false;
+    }
+    g_chaos = new chaos::Link(&g_lan, *chaos::profile(room), seed, &g_chaosStats);
+  }
+  return true;
+}
 #endif
 
 static FileStore g_store;
@@ -460,7 +478,7 @@ static void boot(bool seedClock = true) {
   g_sys.powerOn();
   air::setFeed(&g_feed);
 #ifndef __EMSCRIPTEN__
-  lan::setRadio(&g_lan);
+  lan::setRadio(g_chaos ? (lan::Radio*)g_chaos : &g_lan);
 #endif
   g_shell.begin(g_store, APPS, n, &g_sys, APP_IDS);
   if (seedClock) g_shell.update(now(), g_ms, Input{});   // fixture creation must see the current local play window
@@ -534,6 +552,9 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
   auto t = std::chrono::steady_clock::now();
   g_sys.tickClockRetry();
+#ifndef __EMSCRIPTEN__
+  if (g_chaos) g_chaos->pump(g_ms);
+#endif
   g_shell.update(now(), g_ms, in);
   if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
@@ -801,6 +822,9 @@ int main(int argc, char** argv) {
     else if (!strcmp(argv[i], "--now") && i + 1 < argc) g_epoch = (uint32_t)atol(argv[++i]);
     else if (!strcmp(argv[i], "--fresh")) wipe();
   }
+#ifndef __EMSCRIPTEN__
+  if (!chaosArg(argc, argv)) return 2;
+#endif
 #ifdef __EMSCRIPTEN__
   mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore's saves, in the page's memory: gone on reload
 #endif
