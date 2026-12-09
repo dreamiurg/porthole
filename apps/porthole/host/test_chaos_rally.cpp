@@ -5,12 +5,15 @@
 // forever, a rival on a guest's screen never jumps, every finisher's place agrees on every board and nobody shares
 // one, stars once per finish. Some rooms add, from a second stream of draws so the others replay as before: a fifth
 // board (the party takes four), a board on the last firmware (Rally's Wire version 2, a stranger to version 3), and a
-// kid who holds the lap chip to pause everyone. `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
+// kid who holds the lap chip to pause everyone (two at once, or as the host loses power), and boards that go dark for a
+// while and light again, in the lobby or mid-race. Every face on a race or Results screen must be that kid's avatar.
+// `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
 #include "host/check.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
 #include <memory>
 #include <vector>
 #include "gfx565.h"
@@ -79,8 +82,12 @@ struct Kid {
   // grip gripWait after the page shows (again every 2 s until it takes), the last lap at homeAt.
   uint32_t raceAt = 0, gripWait = 0, homeAt = 0, pageAt = 0, triedAt = 0;
   // Some kids hold the lap chip pauseAt into the race (once), then tap Resume resumeWait after the Pause page shows.
-  uint32_t pauseAt = 0, resumeWait = 0, raceFrom = 0;
+  // pauseT instead: at that moment of the room's clock (a pause timed to the host's hand-over).
+  uint32_t pauseAt = 0, pauseT = 0, resumeWait = 0, raceFrom = 0;
   bool paused = false;
+  // Some boards go dark at sleepAt for sleepFor: the radio let go, the game not run, then lit again.
+  uint32_t sleepAt = 0, sleepFor = 0, lookAt = 0;
+  bool asleep = false;
   chaos::Rng* hands = nullptr;   // the draws for this kid's extra presses (the room's second stream)
   int tries = 0;
   Game::Screen page = Game::Screen::Tracks;
@@ -98,6 +105,7 @@ struct Kid {
     px = p.box.x + p.box.w / 2 + p.dx; py = p.box.y + p.box.h / 2 + p.dy;
     presses.erase(presses.begin());
     pressFrames = p.frames;   // down this frame and the next (or held)
+    if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s: press %d,%d on %d\n", t, who.name, px, py, (int)screen());
     return true;
   }
   void frame(uint32_t t) {
@@ -109,10 +117,16 @@ struct Kid {
   }
   Game::Screen screen() const { return g->screen(); }
   bool due(uint32_t t, uint32_t every) const { return !triedAt || t - triedAt > every; }
+  // A new page: the kid taps what's there now, not what was queued for the last one.
+  void look(uint32_t t, Game::Screen s) {
+    if (s == page) return;
+    if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s: page %d -> %d\n", t, who.name, (int)page, (int)s);
+    page = s; pageAt = t; triedAt = 0; presses.clear();
+  }
   void act(uint32_t t, chaos::Rng& rng) {
     const Game::Screen s = screen();
-    if (s != page) { page = s; pageAt = t; triedAt = 0; }
-    if (!presses.empty() || pressFrames) return;
+    look(t, s);
+    if (t < lookAt || !presses.empty() || pressFrames) return;
     if (s == Game::Screen::Tracks && !raced && t >= raceAt && tries < 4 && !g->duo().ready && due(t, 3000)) {
       press(t, paint::TOGETHER, rng);
       if (rng.pct(10)) press(t + 150, paint::TOGETHER, rng);   // a double tap stays in
@@ -124,7 +138,8 @@ struct Kid {
   // The lap chip held once, pauseAt into the race; Resume resumeWait after the Pause page shows.
   void pause(uint32_t t, Game::Screen s) {
     if (s == Game::Screen::Race && !raceFrom) raceFrom = t;
-    if (s == Game::Screen::Race && pauseAt && !paused && t - raceFrom >= pauseAt) {
+    const bool time = (pauseAt && t - raceFrom >= pauseAt) || (pauseT && t >= pauseT);
+    if (s == Game::Screen::Race && time && !paused) {
       press(t, paint::LAP, *hands, 1000 / (int)period + 2);   // a second's hold: past the chip's 600 ms
       paused = true;
     }
@@ -182,6 +197,29 @@ void extras(Room& r, int n) {
   e.homeAt = 14000 + r.more.below(30000);
 }
 
+constexpr uint32_t SLEEP_PCT = 10, TWIN_PCT = 30, HANDOVER_PCT = 50;
+
+// More from r.more, drawn after the extras so their rooms stay as they were: boards that go dark for a while and wake
+// (in the lobby or mid-race), a second kid pausing with the first, a pause timed to the host's power cut.
+void naps(Room& r) {
+  for (auto& a : r.k)
+    if (r.more.pct(SLEEP_PCT)) { a->sleepAt = r.more.range(1000, 40000); a->sleepFor = r.more.range(2000, 25000); }
+  const size_t n = r.k.size();
+  for (size_t i = 0; i < n; i++)
+    if (r.k[i]->pauseAt) {
+      if (!r.more.pct(TWIN_PCT)) break;
+      Kid& b = *r.k[(i + 1) % n];
+      b.pauseAt = r.k[i]->pauseAt + r.more.below(300);
+      b.resumeWait = r.more.range(500, 15000);
+      break;
+    }
+  if (r.pull < 0 || !r.more.pct(HANDOVER_PCT)) return;
+  Kid& c = *r.k[1 + r.more.below((uint32_t)n - 1)];
+  c.pauseAt = 0;
+  c.pauseT = r.pullAt - 500 + r.more.below(1500);
+  c.resumeWait = r.more.range(500, 15000);
+}
+
 // Two to four kids: unrelated clocks (some near the uptime wrap), Race! up to 2 s apart, most set the grip within a
 // few seconds and some take a while (under the 30 s wait), each reaches the last lap when they do.
 void populate(Room& r) {
@@ -201,6 +239,38 @@ void populate(Room& r) {
   r.pullAt = 15000 + r.rng.below(20000);
   for (auto& a : r.k) a->homeAt = 14000 + r.rng.below(30000);
   extras(r, n);
+  naps(r);
+}
+
+// A board going dark: its radio let go and its game not run until it lights again (the firmware's light sleep).
+bool dark(Kid& a, uint32_t t) {
+  if (!a.sleepFor || t < a.sleepAt) return false;
+  const bool trace = getenv("CHAOS_TRACE") != nullptr;
+  if (t < a.sleepAt + a.sleepFor) {
+    if (!a.asleep) { a.asleep = true; a.link.stop(); a.presses.clear(); a.pressFrames = 0; if (trace) fprintf(stderr, "t %u: %s's board goes dark\n", t, a.who.name); }
+    return true;
+  }
+  a.sleepFor = 0; a.asleep = false;
+  a.link.start();
+  a.lookAt = t + 1000;   // the waking touch lands on nothing; the kid looks a second before tapping again
+  if (trace) fprintf(stderr, "t %u: %s's board lights again\n", t, a.who.name);
+  return false;
+}
+
+// Every face on a race or Results screen is that kid's own avatar (the test's avatars are one color each). Not in
+// hostile air: its corrupt frames, which a real radio's FCS drops, can carry another avatar.
+uint16_t faceColor(int kid) { return rgb888_to_565(PALETTE_RGB[3 + kid % 4]); }
+void faces(const Kid& a) {
+  if (a.screen() != Game::Screen::Race && a.screen() != Game::Screen::Results) return;
+  const paint::Duo d = a.g->duo();
+  assert(d.face && d.face->px[1] == faceColor(a.who.id));
+  for (int i = 0; i < d.mates; i++)
+    for (int n = 0; n < 5; n++)
+      if (!strcmp(d.mate[i].name, NAMES[n]) && !(d.mate[i].face && d.mate[i].face->px[1] == faceColor(n))) {
+        fprintf(stderr, "%s screen %d: mate %d %s face %p px %04x want %04x\n", a.who.name, (int)a.screen(), i, NAMES[n],
+                (const void*)d.mate[i].face, d.mate[i].face ? d.mate[i].face->px[1] : 0, faceColor(n));
+        assert(false);
+      }
 }
 
 // A rival on a guest's screen moves smoothly: no jump of more than a few metres between frames.
@@ -217,6 +287,20 @@ void smooth(Room& r, Kid& a, uint32_t t) {
   }
 }
 
+// One kid's board this step: its radio, then (on its own frame period) the kid, the game and the checks.
+void play(Room& r, Kid& a, uint32_t t) {
+  if (a.off || dark(a, t)) return;
+  a.link.pump(t);
+  if (a.link.stalled() || t < a.next) return;
+  a.next = t + a.period;
+  a.act(t, a.who.id == 4 ? r.more : r.rng);   // the fifth board draws from the second stream
+  a.frame(t);
+  if (a.screen() == Game::Screen::Race) a.raced = true;
+  if (a.screen() == Game::Screen::Race && t >= a.homeAt && !a.home) { a.g->debugCmd("lastlap"); a.home = true; }
+  smooth(r, a, t);
+  if (r.f.agree) faces(a);
+}
+
 void step(Room& r, uint32_t t) {
   chaos::strangers(r.bus, r.rng, r.f, STEP, {party::MAGIC, party::VERSION, together::GAME});
   if (r.pull >= 0 && t >= r.pullAt && !r.k[(size_t)r.pull]->off) {
@@ -224,23 +308,15 @@ void step(Room& r, uint32_t t) {
     r.k[(size_t)r.pull]->link.stop();
     if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u: %s's board loses power\n", t, r.k[(size_t)r.pull]->who.name);
   }
-  for (auto& p : r.k) {
-    Kid& a = *p;
-    if (a.off) continue;
-    a.link.pump(t);
-    if (a.link.stalled() || t < a.next) continue;
-    a.next = t + a.period;
-    a.act(t, a.who.id == 4 ? r.more : r.rng);   // the fifth board draws from the second stream
-    a.frame(t);
-    if (a.screen() == Game::Screen::Race) a.raced = true;
-    if (a.screen() == Game::Screen::Race && t >= a.homeAt && !a.home) { a.g->debugCmd("lastlap"); a.home = true; }
-    smooth(r, a, t);
-  }
+  for (auto& p : r.k) play(r, *p, t);
 }
+
 
 void dump(const Room& r) {
   fprintf(stderr, "extras: old %d%s fifth %d pauses", r.old, r.oldLobby ? " (lobby)" : "", r.fifth);
-  for (auto& a : r.k) if (a->pauseAt) fprintf(stderr, " %s@%u+%u", a->who.name, a->pauseAt, a->resumeWait);
+  for (auto& a : r.k) if (a->pauseAt || a->pauseT) fprintf(stderr, " %s@%u%s+%u", a->who.name, a->pauseAt ? a->pauseAt : a->pauseT, a->pauseT ? "(t)" : "", a->resumeWait);
+  fprintf(stderr, " sleeps");
+  for (auto& a : r.k) if (a->sleepAt) fprintf(stderr, " %s@%u", a->who.name, a->sleepAt);
   fputc('\n', stderr);
   for (auto& a : r.k) {
     const paint::Duo d = a->g->duo();
@@ -297,6 +373,34 @@ int results(Room& r) {
   return places;
 }
 
+// Some board went dark before any race started: the others may have given up on Race! while it was.
+bool lobbyNap(const Room& r) {
+  uint32_t start = UINT32_MAX;
+  for (auto& a : r.k) if (a->raceFrom) start = std::min(start, a->raceFrom);
+  for (auto& a : r.k) if (a->sleepAt && a->sleepAt < start) return true;
+  return false;
+}
+
+int ends(Room& r) {
+  // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
+  // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
+  // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
+  int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
+  for (auto& a : r.k) on += !a->off && a->who.id != r.old;
+  const bool napped = lobbyNap(r);
+  for (auto& a : r.k) {
+    if (a->off || a->who.id == r.old) continue;
+    if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
+    assert(a->screen() == Game::Screen::Tracks);
+    if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
+    if (a->sleepAt || napped) continue;   // it went dark, or a board went dark in the lobby: missing the race is fair
+    if (spare) { spare--; continue; }
+    r.st.strays++;
+    assert(!r.hard);
+  }
+  return finished;
+}
+
 void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   Room r(seed, f, st);
   populate(r);
@@ -306,21 +410,7 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   }
   if (getenv("CHAOS_TRACE")) dump(r);
   if (!f.agree) return;   // hostile air: surviving it sanely is the test
-  // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
-  // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
-  // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
-  int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
-  for (auto& a : r.k) on += !a->off && a->who.id != r.old;
-  for (auto& a : r.k) {
-    if (a->off || a->who.id == r.old) continue;
-    if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
-    assert(a->screen() == Game::Screen::Tracks);
-    if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
-    if (spare) { spare--; continue; }
-    r.st.strays++;
-    assert(!r.hard);
-  }
-  assert(results(r) <= finished);
+  assert(results(r) <= ends(r));
 }
 }  // namespace
 
