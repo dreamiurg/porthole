@@ -1,7 +1,8 @@
 // libFuzzer's entry for the parsers' targets (host/fuzz.h): `make fuzz` builds build/fuzz/porthole-fuzz with clang
 // (-fsanitize=fuzzer,address,undefined) and runs each target on its committed corpus. The target is FUZZ_TARGET:
 //   FUZZ_TARGET=rally build/fuzz/porthole-fuzz build/fuzz/corpus/rally host/fuzz/rally
-// A crash file it writes replays with any compiler: build/host/test_fuzz --target rally CRASH; once fixed, commit it
+// A crash file it writes replays with any compiler, under the sanitizers to see what they saw:
+// build/host/asan/test_fuzz --target rally CRASH; once fixed, commit it
 // as host/fuzz/<target>/crash-<name> and every `make test` replays it.
 #include "host/check.h"
 #include <stdio.h>

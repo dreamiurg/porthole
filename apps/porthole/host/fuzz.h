@@ -263,7 +263,10 @@ inline void fill(Store& st, const uint8_t* d, size_t n) {
 inline void shellBoot(const uint8_t* d, size_t n) {
   static Store st;
   static std::unique_ptr<Shell> sh;
+  static App* open = nullptr;   // the last input's game, left before its shell goes (it holds a loan, a radio)
   static std::vector<uint16_t> fb(480 * 480);
+  if (open) open->leave();
+  open = nullptr;
   st.e.clear();
   fill(st, d, n);
   sh = std::make_unique<Shell>();
@@ -280,7 +283,9 @@ inline void shellBoot(const uint8_t* d, size_t n) {
   };
   frames(3);
   (void)sh->lastSeen();
-  if (sh->createProfile("Ava", 7, "") >= 0) { sh->openApp(APPS[n % N_APPS]->name()); frames(3); }
+  if (sh->createProfile("Ava", 7, "") < 0) return;
+  if (sh->openApp(APPS[n % N_APPS]->name())) open = APPS[n % N_APPS];
+  frames(3);
 }
 
 // --- the flash log: a board's telemetry queue restores what a power-off left in its log. --------------------------
@@ -376,6 +381,9 @@ inline void batcal(const uint8_t* d, size_t n) {
   battery::Calibration c;   // no crc: four raw bytes
   if (n < sizeof c) return;
   memcpy(&c, d, sizeof c);
+  // What firmware/main.cpp does with it at boot: a garbled scale is no calibration, a learned one goes back to 10000.
+  if (c.scale < battery::SCALE_MIN || c.scale > battery::SCALE_MAX) c = {};
+  if (!c.manual) c.scale = 10000;
   battery::Gauge g;
   g.full(c.fullMv());
   if (n > 4) g.seed(d[4]);

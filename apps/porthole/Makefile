@@ -170,7 +170,7 @@ chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
 # libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the
 # committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash
 # is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
-#   build/host/test_fuzz --target rally build/fuzz/crashes/rally-crash-...
+#   build/host/asan/test_fuzz --target rally build/fuzz/crashes/rally-crash-...   (the plain build may miss a sanitizer's find)
 # then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
 FUZZ := build/fuzz
 FUZZ_CXX ?= clang++
@@ -183,12 +183,15 @@ $(FUZZ)/porthole-fuzz: $(call objs,$(FUZZ)/obj,$(SRC) host/fuzz_main.cpp)
 	$(FUZZ_CXX) $(FUZZ_SAN) -fsanitize=fuzzer $^ -o $@ $(HOST_LIBS)
 # One target a job: `make -k -O -j4 fuzz` runs four at once and every one to its end.
 fuzz: $(FUZZ_TARGETS:%=fuzz-%)
+# libFuzzer's own status counts too: a target it cannot start writes no crash file. Earlier runs' crashes go first.
 fuzz-%: $(FUZZ)/porthole-fuzz
-	@mkdir -p $(FUZZ)/corpus/$* $(FUZZ)/crashes; echo "fuzz: $* for $(FUZZ_SECONDS) s"
+	@mkdir -p $(FUZZ)/corpus/$* $(FUZZ)/crashes; rm -f $(FUZZ)/crashes/$*-*; echo "fuzz: $* for $(FUZZ_SECONDS) s"
 	@FUZZ_TARGET=$* $< -max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=16384 -print_final_stats=1 \
-	  -artifact_prefix=$(FUZZ)/crashes/$*- $(FUZZ)/corpus/$* host/fuzz/$* 2>&1 | grep -v '^#[0-9]' || true
-	@for f in $(FUZZ)/crashes/$*-*; do [ -e "$$f" ] || exit 0; echo "fuzz: FAILED $*: $$f"; \
-	  echo "  replay: make build/host/test_fuzz && build/host/test_fuzz --target $* $$f"; done; exit 1
+	  -artifact_prefix=$(FUZZ)/crashes/$*- $(FUZZ)/corpus/$* host/fuzz/$* > $(FUZZ)/$*.log 2>&1; status=$$?; \
+	  grep -v '^#[0-9]' $(FUZZ)/$*.log; \
+	  for f in $(FUZZ)/crashes/$*-*; do [ -e "$$f" ] || continue; echo "fuzz: FAILED $*: $$f"; \
+	    echo "  replay: make build/host/asan/test_fuzz && UBSAN_OPTIONS=halt_on_error=1 build/host/asan/test_fuzz --target $* $$f"; status=1; done; \
+	  [ $$status = 0 ] || echo "fuzz: FAILED $* (libFuzzer exit $$status)"; exit $$status
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.

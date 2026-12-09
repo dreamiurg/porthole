@@ -65,10 +65,11 @@ bool isolated(const fuzz::Target& t, const Bytes& in, const std::string& replay)
   if (pid == 0) {
     alarm(20);
     t.run(in.data(), in.size());
-    _exit(0);
+    exit(0);   // not _exit: LeakSanitizer and the coverage counters run at exit
   }
+  if (pid < 0) { perror("fuzz: fork"); return false; }
   int status = 0;
-  if (pid > 0 && waitpid(pid, &status, 0) == pid && WIFEXITED(status) && !WEXITSTATUS(status)) return true;
+  if (waitpid(pid, &status, 0) == pid && WIFEXITED(status) && !WEXITSTATUS(status)) return true;
   fprintf(stderr, "\nfuzz: FAILED %s (%s %d)\n  replay: %s\n", t.name, WIFSIGNALED(status) ? "signal" : "exit",
           WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status), replay.c_str());
   return false;
@@ -100,6 +101,8 @@ const std::vector<Bytes>& corpusOf(const fuzz::Target& t) {
   if (c.empty()) {
     c.push_back({});
     for (const std::string& f : files(t.name)) c.push_back(readFile(f));
+    // Run from elsewhere it would find no corpus, mutate nothing real and pass: a replay that does not reproduce.
+    if (c.size() == 1) { fprintf(stderr, "fuzz: no corpus in %s/%s: run from apps/porthole\n", DIR_ROOT, t.name); exit(2); }
   }
   return c;
 }
@@ -131,6 +134,7 @@ bool parse(Run& r, int argc, char** argv) {
     chaos::Sweep s;
     if (!strcmp(a, "--corpus")) r.corpus = true;
     else if (!strcmp(a, "--keep-going") || !strcmp(a, "--strict")) {}   // make chaos's: every input runs apart anyway
+    else if (!strcmp(a, "--profile") && v) i++;                            // make chaos's room: no air here
     else if (a[0] != '-') r.inputs.push_back(a);
     else if (!v) return false;
     else if (!strcmp(a, "--seed") || !strcmp(a, "--seeds")) {
@@ -149,6 +153,7 @@ int replayCorpus(const Run& r, const char* self) {
   int failed = 0, n = 0;
   for (const fuzz::Target& t : fuzz::TARGETS) {
     if (r.only && r.only != &t) continue;
+    (void)corpusOf(t);   // fails when there is none
     for (const std::string& f : files(t.name)) {
       n++;
       if (!isolated(t, readFile(f), std::string(self) + " --target " + t.name + " " + f)) failed++;
