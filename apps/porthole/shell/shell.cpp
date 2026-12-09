@@ -544,16 +544,20 @@ static ui::Box pageArrow(bool right, bool demo) {
   if (demo) b.x += right ? 12 : -12;
   return b;
 }
-void Shell::updateLauncher() {
+bool Shell::launcherChrome() {   // everything on the launcher but the pages and tiles; true when it left the screen
   if (demo_) {
-    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
-    if (attractDue(false)) { startShow(true); return; }
-    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return; }
-    if (ui::clicked(in_, QR_KEY)) { startShow(false, true); return; }
-  } else {
-    if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
-    if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
+    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return true; }
+    if (attractDue(false)) { startShow(true); return true; }
+    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return true; }
+    if (ui::clicked(in_, QR_KEY)) { startShow(false, true); return true; }
+    return false;
   }
+  if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return true; }
+  if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return true; }
+  return false;
+}
+void Shell::updateLauncher() {
+  if (launcherChrome()) return;
   int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
   const ui::Box l = pageArrow(false, demo_), r = pageArrow(true, demo_);   // only where there is a page that way

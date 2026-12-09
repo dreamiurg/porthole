@@ -206,7 +206,7 @@ class Shell {
   void updateDelete(); void drawDelete();
   void updateNoDelete(); void drawNoDelete();   // a long press on a profile with no code to ask: nobody may delete
   bool adminSwitch() const { return screen_ == SH_PIN && deleting_ && adminPin_; }   // "Admin" on a kid's pad: delete
-  void updateLauncher(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
+  void updateLauncher(); bool launcherChrome(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
   void drawHeader(); void drawCaption(const ui::Box* tiles, const int* games, int m);
   void setLight(shell::Light l);
   void updateLight(); void drawLight();
@@ -218,7 +218,7 @@ class Shell {
   int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
   // demo.cpp
   void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
-  void startShow(bool attract, bool qr = false); void updateShow(); void drawShow(); void debugShow() const;
+  void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp

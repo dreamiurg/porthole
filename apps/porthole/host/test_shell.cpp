@@ -1817,6 +1817,26 @@ struct StoreApp : StubApp {
   StoreApp(const char* n, const char* s) : StubApp(n), st(s) {}
   const char* store() const override { return st; }
 };
+// Demo mode's pictures: the attract loop (lifting the board, a tap on a poster), the QR key and the cards.
+static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
+  assert(on(sh, "show"));
+  { Input lift{}; lift.gx = 600; frame(sh, ms, lift); }    // picked up: the games, not a game
+  assert(on(sh, "launcher") && rally.entered == 1);
+  { Input held{}; held.gx = 600; for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held); }
+  assert(on(sh, "show"));
+  { Input held{}; held.gx = 600; for (int i = 0; i < 12; i++) frame(sh, ms, held); }   // the brand card's 8 s, then Rally's poster
+  { Input in{}; in.gx = 600; in.pressed = in.tap = in.released = true; in.x = in.downX = 80; in.y = in.downY = 80; frame(sh, ms, in); }
+  assert(rally.entered == 2);                               // a tap on a poster opens its game
+  home(sh, ms, rally);
+  // The QR key, bottom center of the launcher: straight to the code, whose back button returns to the games.
+  tapAt(sh, ms, {68, 124, 24, 22}); assert(on(sh, "show"));
+  tapAt(sh, ms, {68, 2, 24, 20}); assert(on(sh, "launcher"));
+  // "What is this?": three cards, a tap each, and the QR key on a card skips to the code (the last one).
+  tapAt(sh, ms, {26, 30, 108, 24}); assert(on(sh, "show"));
+  tapAt(sh, ms, {68, 134, 24, 22}); assert(on(sh, "show"));
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "launcher"));
+}
 static void demoMode() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StoreApp sand("Sand Jar", "sandjar"), tilt("Tilt FC", "tiltfc"), rally("Rally", "racing"), pets("Pets Club", "crago");
@@ -1835,23 +1855,7 @@ static void demoMode() {
   tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.entered == 1);
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
-  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
-  assert(on(sh, "show"));
-  { Input lift{}; lift.gx = 600; frame(sh, ms, lift); }    // picked up: the games, not a game
-  assert(on(sh, "launcher") && rally.entered == 1);
-  { Input held{}; held.gx = 600; for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held); }
-  assert(on(sh, "show"));
-  { Input held{}; held.gx = 600; for (int i = 0; i < 12; i++) frame(sh, ms, held); }   // the brand card's 8 s, then Rally's poster
-  { Input in{}; in.gx = 600; in.pressed = in.tap = in.released = true; in.x = in.downX = 80; in.y = in.downY = 80; frame(sh, ms, in); }
-  assert(rally.entered == 2);                               // a tap on a poster opens its game
-  home(sh, ms, rally);
-  // The QR key, bottom center of the launcher: straight to the code, whose back button returns to the games.
-  tapAt(sh, ms, {68, 124, 24, 22}); assert(on(sh, "show"));
-  tapAt(sh, ms, {68, 2, 24, 20}); assert(on(sh, "launcher"));
-  // "What is this?": three cards, a tap each, and the QR key on a card skips to the code (the last one).
-  tapAt(sh, ms, {26, 30, 108, 24}); assert(on(sh, "show"));
-  tapAt(sh, ms, {68, 134, 24, 22}); assert(on(sh, "show"));
-  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "launcher"));
+  demoShow(sh, ms, rally);
   // A reboot keeps the mode, with a fresh guest.
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 4); frame(again, ms, Input{});
   assert(again.demo() && on(again, "launcher") && again.profileCount() == 1);

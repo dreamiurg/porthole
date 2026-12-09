@@ -27,8 +27,8 @@ AND = HERE / "os/fonts/Andika-Bold.ttf"
 W, C = 480, 240
 
 NAVY, NAVY2, MUTED = (24, 40, 82), (36, 58, 112), (170, 185, 215)
-WHITE, SKY, GREEN, PINK = (255, 255, 255), (173, 227, 255), (110, 220, 140), (255, 120, 160)
-YELLOW, ORANGE, LINE = (255, 214, 80), (255, 160, 40), (90, 110, 160)
+WHITE, SKY = (255, 255, 255), (173, 227, 255)
+YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
 
 # The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, what the hands do (3 words at most).
 POSTERS = [
@@ -57,12 +57,13 @@ def chord(y0, y1):
     return 2 * math.sqrt(max(C * C - dy * dy, 0)) - 28
 
 
-def ctext(d, y, s, size, fill=WHITE, bold=True, least=SMALL):
-    """Centered at row y, shrunk until it fits the round glass there; never under `least`."""
+def ctext(d, y, s, look):
+    """Centered at row y, shrunk until it fits the round glass there; never under SMALL. look: (size, fill, bold)."""
+    size, fill, bold = look
     while True:
         f = font(size, bold)
         box = d.textbbox((0, y), s, font=f)
-        if box[2] - box[0] <= chord(box[1], box[3]) or size <= least:
+        if box[2] - box[0] <= chord(box[1], box[3]) or size <= SMALL:
             break
         size -= 2
     assert box[2] - box[0] <= chord(box[1], box[3]), f"{s!r} does not fit the glass at y {y}"
@@ -94,8 +95,8 @@ def poster(name, title, action):
     ImageDraw.Draw(shade).rectangle((0, 286, W, W), fill=(10, 14, 30, 235))
     im = Image.alpha_composite(im, shade).convert("RGB")
     d = ImageDraw.Draw(im)
-    ctext(d, 288, title, 54, YELLOW)
-    ctext(d, 352, action, 34)
+    ctext(d, 288, title, (54, YELLOW, True))
+    ctext(d, 352, action, (34, WHITE, True))
     qr_button(d)
     return im
 
@@ -103,8 +104,8 @@ def poster(name, title, action):
 def brand():
     im = Image.new("RGB", (W, W), SKY)
     d = ImageDraw.Draw(im)
-    ctext(d, 132, "Porthole", 92, NAVY)
-    ctext(d, 262, "Pick me up", 42, NAVY2)
+    ctext(d, 132, "Porthole", (92, NAVY, True))
+    ctext(d, 262, "Pick me up", (42, NAVY2, True))
     qr_button(d)
     return im
 
@@ -114,9 +115,9 @@ def card(lines, sub):
     im = Image.new("RGB", (W, W), NAVY)
     d = ImageDraw.Draw(im)
     back_button(d)
-    ctext(d, 112, lines[0], 52)
-    ctext(d, 176, lines[1], 52, YELLOW)
-    ctext(d, 268, sub, 34, MUTED, bold=False)
+    ctext(d, 112, lines[0], (52, WHITE, True))
+    ctext(d, 176, lines[1], (52, YELLOW, True))
+    ctext(d, 268, sub, (34, MUTED, False))
     qr_button(d)
     return im
 
@@ -125,20 +126,20 @@ def make_your_own():
     im = Image.new("RGB", (W, W), NAVY)
     d = ImageDraw.Draw(im)
     back_button(d)
-    ctext(d, 72, "Make your own", 40)
+    ctext(d, 72, "Make your own", (40, WHITE, True))
     qr = Image.open(SRC / "qr.png").convert("RGB")
     cell, quiet = 7, 3  # whole pixels a module, so a phone reads it at arm's length
     side = qr.width * cell
     d.rounded_rectangle((C - side // 2 - quiet * cell, 132, C + side // 2 + quiet * cell, 132 + side + 2 * quiet * cell), 10, fill=WHITE)
     im.paste(qr.resize((side, side), Image.NEAREST), (C - side // 2, 132 + quiet * cell))
-    ctext(d, 384, "porthole.games", 36, YELLOW)
+    ctext(d, 384, "porthole.games", (36, YELLOW, True))
     return im
 
 
 def pictures():
     posters = [(f"POSTER_{n.upper()}", poster(n, t, a)) for n, t, a in POSTERS]
     cards = [
-        ("CARD_WHAT", card(("A game console", "for kids"), "13 games. No ads.")),
+        ("CARD_WHAT", card(("Open source.", "Open hardware."), "Round-screen console for kids")),
         ("CARD_GROWS", card(("It gets harder", "as they get better"), "Math, reading, spelling.")),
         ("CARD_MAKE", make_your_own()),
     ]

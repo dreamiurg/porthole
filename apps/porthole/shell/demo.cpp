@@ -97,15 +97,7 @@ void Shell::startShow(bool attract, bool qr) {
 void Shell::updateShow() {
   const bool code = !showAuto_ && show_ == QR_CARD;
   if (!code && in_.tapIn(QR_BTN.x, QR_BTN.y, QR_BTN.w, QR_BTN.h)) { startShow(false, true); return; }
-  if (showAuto_) {
-    if (in_.tap) {   // a poster: that game; the brand card: the games
-      for (int k = 0; show_ > 0 && k < nApps_; k++) if (!strcmp(apps_[k]->store(), DEMO_GAMES[show_ - 1])) { openIdx(k); return; }
-      go(SH_LAUNCHER); return;
-    }
-    if (!in_.down && activity_.idleMs(ms_) == 0) { go(SH_LAUNCHER); return; }   // picked up: a move this frame
-    if (ms_ - showMs_ >= POSTER_MS) { showMs_ = ms_; show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); }
-    return;
-  }
+  if (showAuto_) { updateAttract(); return; }
   if (in_.tapInCircle(80, 12, 16)) { go(SH_LAUNCHER); return; }   // the orange back button
   if (in_.tap) {
     if (show_ + 1 >= CARD_COUNT) { go(SH_LAUNCHER); return; }
@@ -113,6 +105,14 @@ void Shell::updateShow() {
     return;
   }
   if (ms_ - showMs_ >= (code ? QR_MS : CARD_MS)) go(SH_LAUNCHER);
+}
+void Shell::updateAttract() {
+  if (in_.tap) {   // a poster: that game; the brand card: the games
+    for (int k = 0; show_ > 0 && k < nApps_; k++) if (!strcmp(apps_[k]->store(), DEMO_GAMES[show_ - 1])) { openIdx(k); return; }
+    go(SH_LAUNCHER); return;
+  }
+  if (!in_.down && activity_.idleMs(ms_) == 0) { go(SH_LAUNCHER); return; }   // picked up: a move this frame
+  if (ms_ - showMs_ >= POSTER_MS) { showMs_ = ms_; show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); }
 }
 void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
