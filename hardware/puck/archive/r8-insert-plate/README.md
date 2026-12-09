@@ -22,7 +22,3 @@ Use three **M3 × 3 mm heat-set inserts** with a measured 4.50 mm knurled diamet
 3. Bring the lid and plate together and tighten the three machine screws by hand. Each nominal Ø4.10 mm insert pocket is 4.00 mm deep. A 90° screw with a 6.0–6.7 mm head leaves about 0.5–0.85 mm under its tip.
 
 ![Section through a P024 countersunk screw and a P023 insert](fastener-section.svg)
-
-## Model sources
-
-From the repository root, run `cad run hardware/puck/source/puck_plate_p023.py` and `cad run hardware/puck/source/puck_twist_p024.py` to regenerate the two STLs. The shared P024 lid is written to the current puck’s `source/P024-lid.stl`. Run `blender -b -P hardware/puck/source/assemble_r7_blender.py -- --kit r8-insert-plate --plate P023 --lid P024` to create an inspection model at `preview/Puck-case-assembly.glb` in this folder.

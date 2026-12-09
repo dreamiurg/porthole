@@ -19,4 +19,4 @@ The plate prints in one filament. Bambu Studio estimates **5 h 27 min and 172 g 
 
 With the screen facing you, line up the three groove openings with the catches. Press the puck into the socket and turn it clockwise about 40° to the stop. Turn counterclockwise and lift to release. Remove the puck to connect a USB cable.
 
-[Earlier wheels and fit trials](archive/) · [CAD and rendering sources](source/)
+[Earlier wheels and fit trials](archive/) · [Meshes and assembled models](source/)
