@@ -111,6 +111,7 @@ class Party {
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
   void takeLock(const Frame& f, bool lobby);
   void hearMember(const Frame& f, size_t len, uint32_t from);
+  bool keepPayload(Member& m, const Frame& f, size_t len);
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();

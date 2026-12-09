@@ -121,19 +121,25 @@ void Party::takeLock(const Frame& f, bool lobby) {
   if (mine && join) lock(f.member, n, f.session);
 }
 
+// This session's payload from member m, kept even once it is gone (its finish still counts). False: one this game
+// can't read (another version), which drops a member that never sent one it could.
+bool Party::keepPayload(Member& m, const Frame& f, size_t len) {
+  if (len <= HEAD) return true;
+  const uint16_t n = (uint16_t)(len - HEAD);
+  if (check_ && !check_(f.payload, n)) {
+    if (!m.gen) m.gone = m.quit = true;
+    return false;
+  }
+  m.len = n; memcpy(m.payload, f.payload, n); m.gen++;
+  return true;
+}
+
 void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
   for (int i = 0; i < count_; i++) {
     Member& m = member_[i];
     if (m.addr != from || i == selfIdx_) continue;
     const bool ours = f.session == session_;
-    if (ours && len > HEAD) {
-      const uint16_t n = (uint16_t)(len - HEAD);
-      if (check_ && !check_(f.payload, n)) {   // never one it can read: another version of the game
-        if (!m.gen) m.gone = m.quit = true;
-        return;
-      }
-      m.len = n; memcpy(m.payload, f.payload, n); m.gen++;   // a gone member's word still counts (its finish)
-    }
+    if (ours && !keepPayload(m, f, len)) return;
     // Gone for good, unless it went to another party that gave way to this one (takeLock), or it never joined: it
     // heard the lock late, after the others gave up on it.
     if (m.gone && !(ours && (m.quit || !m.joined))) return;
