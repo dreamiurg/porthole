@@ -25,8 +25,28 @@ def strings(name, items):
 
 
 # "You start, Kiwi ends": the first words a kid might give (Lead's ask of 2026-12-09), some not in any corpus.
-STARTS = ["I want", "Kiwi likes", "Look at", "Good night", "Hello, my", "I love", "Play with", "Where is", "Kiwi is",
-          "Thank you", "Pretty", "Fly to", "Ring the", "I see", "More", "Let's", "Sing", "You are", "Wake", "A present"]
+STARTS = [
+    "I want",
+    "Kiwi likes",
+    "Look at",
+    "Good night",
+    "Hello, my",
+    "I love",
+    "Play with",
+    "Where is",
+    "Kiwi is",
+    "Thank you",
+    "Pretty",
+    "Fly to",
+    "Ring the",
+    "I see",
+    "More",
+    "Let's",
+    "Sing",
+    "You are",
+    "Wake",
+    "A present",
+]
 
 
 def corpus_lines(name):
