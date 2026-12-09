@@ -4,6 +4,7 @@
 #pragma once
 #include <math.h>
 #include <stdint.h>
+#include <algorithm>
 
 namespace tilt {
 struct Grav { int x, y, z; };   // gravity, milli-g, screen frame (Input::gx/gy/gz)
@@ -27,34 +28,52 @@ inline Vec from(Grav g, Grav neutral) {
 }
 
 // The neutral: the average gravity of the last WINDOW_MS, as long as every reading in it is a plausible 1 g (a jolt
-// or a shake is not a way of holding it; a kid's press then waits until it has passed). Fed every frame.
+// or a shake is not a way of holding it; a kid's press then waits until it has passed). A reading more than AGREE_MG
+// from the window's median is a spike and left out, and it takes two that agree (chaos findings, 2026-12-09); Rally's
+// and Starfighter's Calibration hold their anchor to the same AGREE_MG. Fed every frame.
 class Steady {
  public:
   static constexpr uint32_t WINDOW_MS = 300;
-  static constexpr int MIN_MG = 800, MAX_MG = 1200;
+  static constexpr int MIN_MG = 800, MAX_MG = 1200, AGREE_MG = 90;
   void add(int x, int y, int z, uint32_t ms) {
     s_[at_] = {(int16_t)x, (int16_t)y, (int16_t)z, ms};
     at_ = (at_ + 1) % SAMPLES;
     if (n_ < SAMPLES) n_++;   // a count, not a running index: an int frame counter would overflow in a year of play
   }
   bool get(uint32_t ms, Grav* neutral) const {
-    long sx = 0, sy = 0, sz = 0;
+    int16_t v[3][SAMPLES];   // the window's readings, by axis
     int n = 0;
     for (int i = 0; i < n_; i++) {
       const Sample& s = s_[i];
       if (ms - s.ms > WINDOW_MS) continue;
       const long m2 = (long)s.x * s.x + (long)s.y * s.y + (long)s.z * s.z;
       if (m2 < (long)MIN_MG * MIN_MG || m2 > (long)MAX_MG * MAX_MG) return false;
-      sx += s.x; sy += s.y; sz += s.z; n++;
+      v[0][n] = s.x; v[1][n] = s.y; v[2][n] = s.z; n++;
     }
-    if (!n) return false;
-    *neutral = {(int)lroundf((float)sx / n), (int)lroundf((float)sy / n), (int)lroundf((float)sz / n)};
+    int med[3];
+    for (int a = 0; a < 3; a++) med[a] = median(v[a], n);
+    long sum[3] = {};
+    int k = 0;
+    for (int i = 0; i < n; i++) {
+      const long dx = v[0][i] - med[0], dy = v[1][i] - med[1], dz = v[2][i] - med[2];
+      if (dx * dx + dy * dy + dz * dz > (long)AGREE_MG * AGREE_MG) continue;
+      for (int a = 0; a < 3; a++) sum[a] += v[a][i];
+      k++;
+    }
+    if (k < 2) return false;
+    *neutral = {(int)lroundf((float)sum[0] / k), (int)lroundf((float)sum[1] / k), (int)lroundf((float)sum[2] / k)};
     return true;
   }
 
  private:
   static constexpr int SAMPLES = 24;   // WINDOW_MS at up to 80 frames a second
   struct Sample { int16_t x, y, z; uint32_t ms; };
+  static int median(const int16_t* v, int n) {   // the middle of n (the upper one of an even n); 0 for none
+    int16_t c[SAMPLES];
+    std::copy(v, v + n, c);
+    std::nth_element(c, c + n / 2, c + n);
+    return n ? c[n / 2] : 0;
+  }
   Sample s_[SAMPLES] = {};
   int at_ = 0, n_ = 0;
 };

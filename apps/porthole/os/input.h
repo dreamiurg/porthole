@@ -52,16 +52,28 @@ struct Input {
 class ActivityTracker {
  public:
   static constexpr int MOVE_MG = 200;
+  // A move counts once two readings in a row are both over MOVE_MG from the reference and within MOVE_MG of each
+  // other: one sensor spike (and its return) is not a move (chaos findings, 2026-12-09). A finger counts at once, and
+  // so does the first reading: a shell just started (a boot) has someone there.
   void step(const Input& in, bool touching, uint32_t ms) {   // touching: the raw finger (the firmware swallows some)
-    // 64-bit: an axis can differ by up to 65535, and three squares of that overflow an int.
-    int64_t dx = in.gx - ref_[0], dy = in.gy - ref_[1], dz = in.gz - ref_[2];
-    if (!touching && dx * dx + dy * dy + dz * dz <= MOVE_MG * MOVE_MG) return;
-    ref_[0] = in.gx; ref_[1] = in.gy; ref_[2] = in.gz; lastMs_ = ms;
+    const int16_t g[3] = {in.gx, in.gy, in.gz};
+    const bool far = !near(g, ref_), agree = far && pending_ && near(g, last_);
+    pending_ = far;
+    for (int i = 0; i < 3; i++) last_[i] = g[i];
+    if (!touching && !agree && started_) return;
+    for (int i = 0; i < 3; i++) ref_[i] = g[i];
+    pending_ = false; started_ = true; lastMs_ = ms;
   }
   uint32_t idleMs(uint32_t ms) const { return ms - lastMs_; }
   void idleFor(uint32_t ms, uint32_t idle) { lastMs_ = ms - idle; }   // as if nothing happened for idle ms (wraps fine)
  private:
-  int16_t ref_[3] = {0, 0, -1000};
+  static bool near(const int16_t a[3], const int16_t b[3]) {
+    // 64-bit: an axis can differ by up to 65535, and three squares of that overflow an int.
+    const int64_t dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+    return dx * dx + dy * dy + dz * dz <= MOVE_MG * MOVE_MG;
+  }
+  int16_t ref_[3] = {0, 0, -1000}, last_[3] = {0, 0, -1000};
+  bool pending_ = false, started_ = false;
   uint32_t lastMs_ = 0;
 };
 

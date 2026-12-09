@@ -69,8 +69,8 @@ Grav wobble(Grav g, uint32_t ms) {   // a hand holding still: a few mg, slowly
   return {g.x + (int)lroundf(10 * sinf((float)ms / 270)), g.y, g.z + (int)lroundf(8 * sinf((float)ms / 410))};
 }
 
-// tilt::Steady checks only each reading's magnitude: a spike or the end of a bump of a plausible size lands in its
-// average (findings, 2026-12-09), so a neutral 5 degrees or more off what the chip reads for the hold is counted.
+// tilt::Steady once took a spike or the end of a bump of a plausible size into its average (findings, 2026-12-09), so
+// a neutral 5 degrees or more off what the chip reads for the hold is counted.
 bool skewed(Grav n, Grav clean, uint32_t ms) {
   const float off = degrees(n, clean);
   if (off >= 5 && chaos::trace())
@@ -343,6 +343,22 @@ void room(uint32_t seed, const chaos::Imu& f, chaos::ImuStats& st) {
   activity(r);
   games(r);
 }
+// The replays of the findings of 2026-12-09, run with the fast set: spikes alone no longer keep a still board awake
+// (ActivityTracker), and tilt::Steady no longer settles on a spike.
+const chaos::Imu& named(const char* name) {
+  for (const chaos::Imu& f : chaos::IMUS) if (!strcmp(f.name, name)) return f;
+  abort();
+}
+void replays() {
+  chaos::ImuStats spiky, hostile;
+  room(4, named("spiky"), spiky);
+  CHECK(spiky.awake == 0);
+  room(638, named("hostile"), hostile);
+  CHECK(hostile.skews == 0);
+}
 }  // namespace
 
-int main(int argc, char** argv) { return chaos::sweep(argc, argv, 18, chaos::IMUS, chaos::Job<chaos::Imu, chaos::ImuStats>{room, chaos::report}); }
+int main(int argc, char** argv) {
+  if (argc == 1) replays();
+  return chaos::sweep(argc, argv, 18, chaos::IMUS, chaos::Job<chaos::Imu, chaos::ImuStats>{room, chaos::report});
+}
