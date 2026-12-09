@@ -54,7 +54,7 @@ def scrambled(rng):
 if __name__ == "__main__":
     for name, fn in [("ordinary", ordinary), ("silly", silly), ("scrambled", scrambled)]:
         rng = random.Random(name)
-        seen = []
+        seen: list[str] = []
         while len(seen) < 40:
             s = fn(rng)
             if s not in seen:

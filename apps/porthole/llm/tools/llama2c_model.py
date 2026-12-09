@@ -1,4 +1,5 @@
-# Vendored unchanged from https://github.com/karpathy/llama2.c (model.py, MIT License, Copyright (c) 2023 Andrej Karpathy).
+# Vendored from https://github.com/karpathy/llama2.c (model.py, MIT License, Copyright (c) 2023 Andrej Karpathy); only these two header lines added.
+# mypy: ignore-errors
 import math
 import inspect
 from dataclasses import dataclass
