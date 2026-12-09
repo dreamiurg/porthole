@@ -8,11 +8,11 @@
 // - The precise bot (the gate): sees the ball every 40 ms frame, steers by any tilt up to full (FULL_MG), aims
 //   exactly. It must score on every level from each of test_marble's three grips, on every seed, within 3x the
 //   recorded solution's time and at most 30 s. A level it cannot score is a level that cannot be played.
-// - A kid's hands (counted, never failed): sees the ball 240 ms late (and guesses where it went since, at the speed it
-//   saw), corrects 5 times a second, tilts at most KID_MG (a comfortable wrist), aims a few degrees and some 10 % off
-//   each time; knocked back twice by one defender or the keeper, it waits clear of its track (Hands). Its per-level
-//   share solved, median time and closest pass are a difficulty curve for game design; a level it fails is a finding
-//   about the level, never a reason to tune it.
+// - A kid's hands (gated over the fixed set: each level solved in at least KID_GATE_PCT of runs, within 30 s): sees
+//   the ball 240 ms late (and guesses where it went since, at the speed it saw), corrects 5 times a second, tilts at
+//   most KID_MG (a comfortable wrist), aims a few degrees and some 10 % off each time; knocked back twice by one
+//   defender or the keeper, it waits clear of its track (Hands). Its per-level share solved, median time and closest pass are a difficulty curve for game design; a level under the gate is a
+//   finding for game design, never a reason to tune the kid.
 //
 // Stars stay out of the proof: the goal only (the kid's stars are reported, not gated).
 // Replay a seed: build/host/test_marble_bot --seed N --profile ROOM (CHAOS_TRACE=1 says which level missed and where).
@@ -37,6 +37,10 @@ const chaos::Imu CALM[] = {chaos::IMUS[1], chaos::IMUS[2], chaos::IMUS[3]};   //
 constexpr float KP = 30, KD = 9;
 // A kid's hands.
 constexpr uint32_t KID_LAG_MS = 240, KID_EVERY_MS = 200;
+constexpr uint32_t KID_LIMIT_MS = 30000;
+// The kid's gate holds on the fixed set (150 seeds x 3 grips = 450 runs a level: make chaos, nightly); make test's 90
+// runs a level are too few to tell 80 % from 79 % (level 12 is 84 % over 450, 79 % over the first 90).
+constexpr int KID_GATE_PCT = 80, KID_GATE_RUNS = 450;
 constexpr int KID_MG = 350;              // about 20 degrees
 constexpr float KID_AIM_DEG = 4, KID_SIZE = 0.10f;   // sigma of the aim and of how hard
 constexpr int TIME_BUCKET_MS = 200, TIME_BUCKETS = 151, CLEAR_PX = 64;
@@ -186,22 +190,28 @@ void resume(Hands& h, const Path& r, const marble::Ball& b) {
   h.parked = false;
 }
 
+// This frame's tilt: the precise bot every frame; a kid every KID_EVERY_MS, after a wait that is over.
+void steer(Hands& h, const Path& r, const marble::Ball& b, int f) {
+  const marble::Level& l = *b.level;
+  if (!h.kid) tiltFor(want(l, r, (int)(b.ms / FRAME), b.ms, {b.p, b.v}), marble::FULL_MG, &h.tx, &h.ty);
+  else if (f * FRAME % KID_EVERY_MS == 0) {
+    if (h.parked && !os::before(b.ms, h.parkUntil)) resume(h, r, b);
+    kidAims(h, l, r, b.ms, f);
+  }
+}
 struct Hold { Grav grip, neutral; };   // how the board is held, and the neutral its calibration settled
 Played play(int level, chaos::Sensor& s, Hold hold, Hands& h, uint32_t& clock) {
   const Grav grip = hold.grip, neutral = hold.neutral;
   const marble::Level& l = marble::LEVELS[level];
   const Path& r = path(level);
-  const uint32_t limit = r.recorded * 3 < 30000 ? r.recorded * 3 : 30000;
+  // The precise bot gets 3x the recording; a kid, with no timer in the game, gets KID_LIMIT_MS.
+  const uint32_t limit = h.kid ? KID_LIMIT_MS : r.recorded * 3 < 30000 ? r.recorded * 3 : 30000;
   marble::Ball b = marble::start(l);
   Played out{false, false, false, 0, CLEAR_PX, 0};
   for (int f = 0; (uint32_t)f * FRAME < limit && !b.goal; f++, clock += FRAME) {
     h.seen[f % 16] = b.p;
     h.seenV[f % 16] = b.v;
-    if (!h.kid) tiltFor(want(l, r, (int)(b.ms / FRAME), b.ms, {b.p, b.v}), marble::FULL_MG, &h.tx, &h.ty);
-    else if (f * FRAME % KID_EVERY_MS == 0) {
-      if (h.parked && !os::before(b.ms, h.parkUntil)) resume(h, r, b);
-      kidAims(h, l, r, b.ms, f);
-    }
+    steer(h, r, b, f);
     const Vec a = marble::tiltAccel(s.read(grip::gravityFor(h.tx, h.ty, grip), clock), neutral);
     for (uint32_t u = 0; u < FRAME && !b.goal; u += marble::STEP_MS) {
       marble::step(b, a);
@@ -287,6 +297,7 @@ int smallest(const uint64_t (&h)[CLEAR_PX]) {   // -1: nothing that costs ever c
 // One row a level. Of the kid's solved runs: median time, the closest its ball came to a hole's drop line ("-": no
 // hole on the level, or never within CLEAR_PX), and the share that dropped into a hole or touched a defender on the
 // way. Stars: the mean of a solved run's.
+bool kidShort = false;   // the kid's gate: a level under KID_GATE_PCT over a sweep big enough to say so
 void print(const Stats& s) {
   printf("; %llu sensor samples\n", (unsigned long long)s.imu.samples);
   printf("level  recorded   bot solved  bot slowest |  kid solved       median  hole gap  dropped  bumped  stars\n");
@@ -301,10 +312,17 @@ void print(const Stats& s) {
            100.0 * (double)s.kidSolved[i] / (double)(s.kidRuns[i] ? s.kidRuns[i] : 1),
            median(s.kidMs[i], s.kidSolved[i]) / 1000.0, g, 100 * (double)s.kidDropped[i] / ks,
            100 * (double)s.kidBumped[i] / ks, (double)s.kidStars[i] / ks);
+    if (s.kidRuns[i] >= KID_GATE_RUNS && s.kidSolved[i] * 100 < s.kidRuns[i] * KID_GATE_PCT) {
+      printf("FAILED: a kid's hands solve level %d in under %d %% of runs\n", i + 1, KID_GATE_PCT);
+      kidShort = true;
+    }
   }
 }
 }  // namespace
 
 // make test: 30 seeds, 10 a calm room (~0.5 s). The gate's fixed set is 1-150, 50 a room: make chaos and the nightly
 // sweep run it whole (MARBLE_SEEDS). Every seed in every room is hard.
-int main(int argc, char** argv) { return chaos::sweep(argc, argv, 30, CALM, chaos::Job<chaos::Imu, Stats>{run, print}); }
+int main(int argc, char** argv) {
+  const int rc = chaos::sweep(argc, argv, 30, CALM, chaos::Job<chaos::Imu, Stats>{run, print});
+  return rc ? rc : kidShort;
+}
