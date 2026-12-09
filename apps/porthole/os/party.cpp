@@ -115,7 +115,9 @@ void Party::takeLock(const Frame& f, bool lobby) {
     mine |= f.member[n] == self();
     if (f.member[n] < host) host = f.member[n];
   }
-  const bool join = !locked() ? in_ && lobby : ms_ - lockMs_ < DROP_MS && host < this->host();
+  uint32_t ours = member_[0].addr;   // the lowest in this lock's list, gone or not: the order on locks never flips
+  for (int i = 1; i < count_; i++) if (member_[i].addr < ours) ours = member_[i].addr;
+  const bool join = !locked() ? in_ && lobby : ms_ - lockMs_ < DROP_MS && host < ours;
   if (mine && join) lock(f.member, n, f.session);
 }
 
@@ -123,15 +125,21 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
   for (int i = 0; i < count_; i++) {
     Member& m = member_[i];
     if (m.addr != from || i == selfIdx_) continue;
-    if (m.gone && !(m.quit && f.session == session_)) return;   // gone for good, unless it went to another party
-    if (f.session == session_) {                               // that gave way to this one (takeLock)
-      if (len > HEAD && check_ && !check_(f.payload, (uint16_t)(len - HEAD))) { m.gone = m.quit = true; return; }
+    const bool ours = f.session == session_;
+    if (ours && len > HEAD) {
+      const uint16_t n = (uint16_t)(len - HEAD);
+      if (check_ && !check_(f.payload, n)) { m.gone = m.quit = true; return; }   // another version of the game
+      m.len = n; memcpy(m.payload, f.payload, n); m.gen++;   // a gone member's word still counts (its finish)
+    }
+    if (m.gone && !(m.quit && ours)) return;   // gone for good, unless it went to another party
+    if (ours) {                                // that gave way to this one (takeLock)
       m.gone = m.quit = false;
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
       copyName(m.name, f.name); m.avatar = f.avatar;
-      if (len > HEAD) { m.len = (uint16_t)(len - HEAD); memcpy(m.payload, f.payload, m.len); m.gen++; }
     } else if (!f.session && (f.flags & F_IN)) {
-      if (!m.joined) m.heardMs = ms_;   // still in the lobby: it has not heard the lock yet (joined: a late frame)
+      // Still in the lobby: it has not heard the lock yet (joined: a late frame). Not for long: one that won't take it
+      // (it tapped in again after the lock) is gone like a silent one.
+      if (!m.joined && ms_ - lockMs_ < DROP_MS) m.heardMs = ms_;
     } else {
       m.gone = m.quit = true;   // it left, or went with another party
     }

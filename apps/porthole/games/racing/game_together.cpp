@@ -111,7 +111,8 @@ void Game::hear() {
       else if (!t.pausedMs) t.pausedMs = stamp(ms_);
       onMate(i);
     }
-    if (m.gone && !t.said) { mateGone(i); if (!duo_) return; }
+    if (!m.gone) t.said = false;   // back (it went to a party that gave way to this one): its next drop is news too
+    else if (!t.said) { mateGone(i); if (!duo_) return; }
   }
   if (party_.host() != hostAddr_) hostMoved();
 }
@@ -266,6 +267,13 @@ void Game::awaitStart() {
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
+  if (readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) {   // no race came: nobody waits on this page for good
+    partyEvent("not_ready");
+    endTogether();
+    say("Race is off", "");
+    go(Screen::Tracks);
+    return;
+  }
   if (!host_) { followHost(hostSlot(), me); return; }
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
@@ -464,7 +472,7 @@ void Game::mateView(int i, paint::Mate& m, paint::Duo& d) {
   m.onRoad = on && !w.finished && !pm.gone;
   m.dist = on ? mateDist(i) : 0; m.x = w.x;
   m.finished = on && w.finished; m.finishMs = w.finishMs;
-  m.place = placeOf(i);
+  m.place = m.finished && w.place ? w.place : placeOf(i);   // a finisher's place as its own board shows it
   const Stage s = (Stage)w.stage;
   if (screen_ == Screen::Results && !pm.gone && (s == Stage::Grip || s == Stage::Ready)) d.again = pm.name;
 }
