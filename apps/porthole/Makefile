@@ -59,6 +59,7 @@ test_kingdom_content_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom
 test_kingdom_shell_SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
 test_kingdom_reader_SRC := $(wildcard os/*.cpp) games/living-kingdom/reader.cpp
 test_marble_SRC := $(wildcard os/*.cpp) $(wildcard games/marble-kick/*.cpp)
+test_marble_bot_SRC := $(test_marble_SRC)
 # os/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
@@ -137,13 +138,22 @@ playtest: snap snap-asan
 playtest-monkey: snap-asan
 	$(PY) tools/playtest.py monkey
 
+# Every scenario once more with fingers that are not clean (host/touch_noise.h): the scripted flows through `shaky`
+# (jitter and failed reads the board must absorb: every check still holds), the monkeys through `slips` (presses cut in
+# two, a second finger, very quick and very long presses). The nightly chaos sweep runs it.
+playtest-touch: snap snap-asan
+	PLAYTEST_TOUCH=shaky PLAYTEST_TOUCH_MONKEY=slips PLAYTEST_OUT=build/playtest-touch $(PY) tools/playtest.py
+
 $(foreach t,$(TESTS),$(eval $(BUILD)/$(t): $(call objs,$(BUILD)/obj,$($(t)_SRC) host/$(t).cpp)))
 $(BUILD)/test_%:
 	$(CXX) $^ -o $@ $(HOST_LIBS)
 # No .PHONY: make skips pattern rules for phony targets. Nothing creates a run-* file, so these always run.
 run-%: $(BUILD)/%
 	$<
-test: $(TESTS:%=run-%)
+test: $(TESTS:%=run-%) run-touch-sweep
+# The touch sweep's fast set (host/sim.cpp --touch-sweep: the whole device behind host/touch_noise.h's fingers).
+run-touch-sweep: $(BUILD)/snap
+	$< --touch-sweep
 
 # The same tests under AddressSanitizer + UBSan (ci): snap-asan's objects plus each test's own. The monkeys only reach
 # what a finger can; the tests feed the save loaders, parsers and time math their edge cases directly. UBSan only
@@ -157,19 +167,28 @@ asan-run-%: $(BUILD)/asan/%
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $<
 test-asan: $(ASAN_TESTS:%=asan-run-%)
 
-# The chaos sweep (host/chaos.h): the games played together in seeded bad air, many more seeds than `make test`'s fast
-# set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
+# The chaos sweep (host/chaos.h): the games played together in seeded bad air, and the whole device behind fingers
+# that are not clean (host/touch_noise.h, the sim's --touch-sweep), many more seeds than `make test`'s fast sets, every
+# failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
 #   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
+#   make chaos TOUCH_SEEDS=1-5000       the touch sweep, ~40 ms a seed; replay: build/host/snap --touch-sweep --seed N
+#                                       --profile ghosts (CHAOS_TRACE=1: its scene, the way out)
+#   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_fuzz
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_marble_bot test_fuzz
 SEEDS ?= 1-2000
 IMU_SEEDS ?= 1-200
-chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
-	@rc=0; for t in $^; do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; esac; \
-	  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+MARBLE_SEEDS ?= 1-150
+TOUCH_SEEDS ?= 1-500
+TOUCH_SIM := $(BUILD)/$(if $(CHAOS_ASAN),snap-asan,snap)
+chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
+	@rc=0; export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; \
+	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; esac; \
+	    $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; \
+	  $(TOUCH_SIM) --touch-sweep --seeds $(TOUCH_SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; exit $$rc
 
 # libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the
 # committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash
@@ -336,5 +355,5 @@ monitor:
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

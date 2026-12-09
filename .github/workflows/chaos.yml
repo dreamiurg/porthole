@@ -1,10 +1,12 @@
 name: Chaos
 
-# The games played together in seeded bad air (apps/porthole/host/chaos.h), and the tilt games on a bad motion sensor
-# (host/chaos_imu.h), many more seeds than the fast sets every PR already runs in `make test`. Each night takes a new
-# window of seeds, so the sweep keeps finding new rooms; every failing seed is printed with the command that replays it
-# on any computer:
+# The games played together in seeded bad air (apps/porthole/host/chaos.h), the tilt games on a bad motion sensor
+# (host/chaos_imu.h), and the whole device behind fingers that are not clean (host/touch_noise.h, the sim's
+# --touch-sweep, then every playtest through them), many more seeds than the fast sets every PR already runs in
+# `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every failing seed is
+# printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
+#   make -C apps/porthole snap && cd apps/porthole && build/host/snap --touch-sweep --seed N --profile ROOM
 # (test_chaos_party and test_chaos_imu the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.
 # The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
@@ -20,6 +22,8 @@ on:
         required: false
       imu_seeds:
         description: "Seeds A-B for the motion-sensor sweep (empty: tonight's window)"
+      touch_seeds:
+        description: "Seeds A-B for the touch sweep (empty: tonight's window)"
         required: false
 
 concurrency:
@@ -41,10 +45,12 @@ jobs:
           - build: plain
             span: 20000      # ~4 min for both radio sweeps on a runner
             imu_span: 2000   # ~1.5 min: a seed of the motion-sensor sweep plays minutes of every tilt game
+            touch_span: 5000 # ~3 min: a touch seed boots the whole device
             flags: ""
           - build: sanitizers
             span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
             imu_span: 200
+            touch_span: 500
             flags: CHAOS_ASAN=1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -56,27 +62,37 @@ jobs:
           IMU_INPUT: ${{ github.event.inputs.imu_seeds }}
           SPAN: ${{ matrix.span }}
           IMU_SPAN: ${{ matrix.imu_span }}
+          TOUCH_INPUT: ${{ github.event.inputs.touch_seeds }}
+          TOUCH_SPAN: ${{ matrix.touch_span }}
         run: |
           day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
           window() { local lo=$(( (day % 5000) * $1 + 1 )); echo "$lo-$(( lo + $1 - 1 ))"; }
           seeds=${INPUT:-$(window "$SPAN")}
           imu=${IMU_INPUT:-$(window "$IMU_SPAN")}
-          for s in "$seeds" "$imu"; do [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }; done
-          { echo "seeds=$seeds"; echo "imu=$imu"; } | tee -a "$GITHUB_OUTPUT"
+          touch=${TOUCH_INPUT:-$(window "$TOUCH_SPAN")}
+          for s in "$seeds" "$imu" "$touch"; do [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }; done
+          { echo "seeds=$seeds"; echo "imu=$imu"; echo "touch=$touch"; } | tee -a "$GITHUB_OUTPUT"
       - name: Sweep
         env:
           SEEDS: ${{ steps.seeds.outputs.seeds }}
           IMU_SEEDS: ${{ steps.seeds.outputs.imu }}
+          TOUCH_SEEDS: ${{ steps.seeds.outputs.touch }}
         run: |
           set -o pipefail
-          make -C apps/porthole chaos SEEDS="$SEEDS" IMU_SEEDS="$IMU_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+          make -C apps/porthole chaos SEEDS="$SEEDS" IMU_SEEDS="$IMU_SEEDS" TOUCH_SEEDS="$TOUCH_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+      # Every playtest once more through noisy fingers: the scripted flows must pass unchanged under `shaky`.
+      - name: Playtests with noisy fingers
+        if: ${{ !cancelled() && steps.seeds.outcome == 'success' && matrix.build == 'plain' }}
+        run: |
+          set -o pipefail
+          make -C apps/porthole playtest-touch 2>&1 | tee -a chaos.log
       - name: Summary
         if: always()
         run: |
           {
-            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }})"
+            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }}, touch ${{ steps.seeds.outputs.touch }})"
             echo '```'
-            grep -E 'seeds run|seeds FAILED|^test_fuzz: seeds' chaos.log || true
+            grep -E 'seeds run|seeds FAILED|^test_fuzz: seeds|scenarios pass' chaos.log || true
             echo '```'
             if grep -qE 'FAILED seed|^fuzz: FAILED' chaos.log; then
               echo "Failing seeds, each with its replay:"
