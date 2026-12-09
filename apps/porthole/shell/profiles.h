@@ -52,7 +52,7 @@ struct PlayWindow {
   uint8_t enabled = 1, reserved = 0;
 };
 static_assert(sizeof(PlayWindow) == 8, "sys/window is a versioned independent blob");
-PlayWindow loadPlayWindow(Store& st);
+PlayWindow loadPlayWindow(Store& st, bool* saved = nullptr);   // *saved: a valid window is stored (a grown-up's hours)
 bool savePlayWindow(Store& st, const PlayWindow& window);
 bool windowAllows(const PlayWindow& window, uint32_t now);
 uint32_t windowWait(const PlayWindow& window, uint32_t now);
