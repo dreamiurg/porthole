@@ -1499,6 +1499,30 @@ static void limitsSwitch() {
   assert(shell::loadLimits(st).dailyMinutes == 30);
   assert(shell::saveLimitsOn(st, true)); sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest"));
 }
+// A board set up after the play window closed plays on its first day (the 2026-12-09 fix), and the next day the window
+// holds; hours a grown-up saved hold on day one too, and a profile from before (madeDay 0) never gets the pass.
+static void firstDayPlays() {
+  const uint32_t evening = NOW - NOW % shell::DAY_SEC + 21 * 3600;
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  testNow = evening; sh.begin(st, nullptr, 0, &sys); frame(sh, ms, Input{});
+  sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // a reboot keeps the day
+  testNow = evening + shell::DAY_SEC; sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));
+  sh.clockMoved(evening + shell::DAY_SEC, evening + 9 * shell::DAY_SEC); testNow = evening + 9 * shell::DAY_SEC;
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));   // not the first day: nothing moves
+  MemStore fresh; static Shell sf; testNow = evening - 5 * shell::DAY_SEC;   // set up on the build date's clock
+  sf.begin(fresh, nullptr, 0, &sys); frame(sf, ms, Input{}); sf.createProfile("Bo", 6, "");
+  sf.clockMoved(testNow, evening); testNow = evening;   // wifi puts it right: still the first day
+  sf.begin(fresh, nullptr, 0, &sys); tapAt(sf, ms, FIRST_ROW); assert(on(sf, "launcher"));
+  MemStore adult; static Shell sa; testNow = evening;
+  shell::PlayWindow hours{}; assert(shell::savePlayWindow(adult, hours));
+  sa.begin(adult, nullptr, 0, &sys); frame(sa, ms, Input{}); sa.createProfile("Ada", 9, ""); frame(sa, ms, Input{});
+  assert(on(sa, "rest"));
+  shell::Profiles p; shell::loadAll(st, p); p.rec[0].madeDay = 0; shell::saveRecord(st, p, 0);
+  assert(!shell::firstDay(p, evening));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));
+  testNow = NOW;
+}
 static void windowSettingsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   sh.begin(st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); sh.begin(st, nullptr, 0, &sys);
@@ -1588,6 +1612,7 @@ static void warmupMovesOnByItself() {
 static void scheduleClosesGame() {
   MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app};
   const uint32_t day = NOW - NOW % shell::DAY_SEC, opens = day + 14 * 3600, closes = day + 19 * 3600 + 30 * 60;
+  assert(shell::savePlayWindow(st, shell::PlayWindow{}));   // a grown-up's hours: a new board's own skip its first day
   sh.begin(st, apps, 1); sh.update(opens, 0, Input{}); sh.createProfile("Sam", 8, "");
   assert(on(sh, "launcher") && sh.openApp("One")); app.saving = true;
   sh.update(opens + 60, 60000, Input{}); const int before = app.updated;
@@ -1885,7 +1910,7 @@ int main() {
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
-  windowSettingsFlow();
+  windowSettingsFlow(); firstDayPlays();
   combinedRestPrompts();
   playWindowRules();
   temporaryAllowance();
