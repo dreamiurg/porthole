@@ -260,15 +260,21 @@ inline void onAbort(int) {
   _exit(134);
 }
 
-struct Sweep {
+// A sweep over any table of rooms (Room has a `name`; St is plain uint64_t counters, added word by word): the air's
+// Faults and Stats here, a power cut's own in test_chaos_power.cpp.
+constexpr int MAX_ROOMS = 16;
+template <class Room, class St> struct SweepOf {
+  const Room* rooms; int count;
   uint32_t lo = 1, hi = 0;
-  const Faults* only = nullptr;
+  const Room* only = nullptr;
   bool keepGoing = false;
-  Stats st;
-  int per[PROFILE_COUNT] = {}, failed = 0;
+  St st;
+  int per[MAX_ROOMS] = {}, failed = 0;
+  SweepOf(const Room* r, int n) : rooms(r), count(n) {}
 };
+using Sweep = SweepOf<Faults, Stats>;
 // "N" or "A-B": digits only, A <= B, B short of UINT32_MAX (the sweep's loop counts past B).
-inline bool seedRange(const char* v, Sweep& s, bool range) {
+template <class S> inline bool seedRange(const char* v, S& s, bool range) {
   char* end = nullptr;
   const unsigned long lo = strtoul(v, &end, 10);
   unsigned long hi = lo;
@@ -283,7 +289,11 @@ inline bool seedRange(const char* v, Sweep& s, bool range) {
   s.lo = (uint32_t)lo; s.hi = (uint32_t)hi;
   return true;
 }
-inline bool parse(Sweep& s, int argc, char** argv) {
+template <class Room, class St> inline const Room* room(const SweepOf<Room, St>& s, const char* name) {
+  for (int k = 0; k < s.count; k++) if (!strcmp(s.rooms[k].name, name)) return &s.rooms[k];
+  return nullptr;
+}
+template <class Room, class St> inline bool parse(SweepOf<Room, St>& s, int argc, char** argv) {
   for (int i = 1; i < argc; i++) {
     const char* a = argv[i];
     const char* v = i + 1 < argc ? argv[i + 1] : nullptr;
@@ -292,25 +302,26 @@ inline bool parse(Sweep& s, int argc, char** argv) {
     else if (!v) return false;
     else if (!strcmp(a, "--seed")) { if (!seedRange(argv[++i], s, false)) return false; }
     else if (!strcmp(a, "--seeds")) { if (!seedRange(argv[++i], s, true)) return false; }
-    else if (!strcmp(a, "--profile")) { if (!(s.only = profile(argv[++i]))) return false; }
+    else if (!strcmp(a, "--profile")) { if (!(s.only = room(s, argv[++i]))) return false; }
     else return false;
   }
   return true;
 }
-// One seed in its own process: a failure is listed and the sweep goes on. The child hands its air's figures back.
-inline bool forked(Sweep& s, uint32_t seed, const Faults& f, void (*run)(uint32_t, const Faults&, Stats&)) {
+// One seed in its own process: a failure is listed and the sweep goes on. The child hands its figures back.
+template <class Room, class St>
+inline bool forked(SweepOf<Room, St>& s, uint32_t seed, const Room& f, void (*run)(uint32_t, const Room&, St&)) {
   fflush(stdout);
   int fd[2];
   if (pipe(fd)) { perror("pipe"); return false; }
   const pid_t pid = fork();
   if (pid == 0) {
     close(fd[0]);
-    Stats mine;
+    St mine;
     run(seed, f, mine);
     _exit(write(fd[1], &mine, sizeof mine) == (ssize_t)sizeof mine ? 0 : 3);
   }
   close(fd[1]);
-  Stats got;
+  St got;
   const bool told = pid > 0 && read(fd[0], &got, sizeof got) == (ssize_t)sizeof got;
   close(fd[0]);
   int status = 0;
@@ -326,22 +337,26 @@ inline bool forked(Sweep& s, uint32_t seed, const Faults& f, void (*run)(uint32_
   for (size_t i = 0; i < sizeof got / sizeof *a; i++) sum[i] += a[i];
   return true;
 }
-inline void summary(const Sweep& s, const char* name) {
+// The closing line: the seeds per room, then `tell` the figures (after "; ").
+template <class Room, class St> inline void summary(const SweepOf<Room, St>& s, const char* name, void (*tell)(const St&)) {
   printf("%s: %u seeds run (", name, s.hi - s.lo + 1);
-  for (int k = 0, first = 1; k < PROFILE_COUNT; k++)
-    if (s.per[k]) { printf("%s%s %d", first ? "" : ", ", PROFILES[k].name, s.per[k]); first = 0; }
-  const Stats& st = s.st;
+  for (int k = 0, first = 1; k < s.count; k++)
+    if (s.per[k]) { printf("%s%s %d", first ? "" : ", ", s.rooms[k].name, s.per[k]); first = 0; }
+  printf("); ");
+  tell(s.st);
+  if (s.failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", name, s.failed, s.hi - s.lo + 1);
+}
+inline void tellAir(const Stats& st) {
   const double heard = st.heard ? (double)st.heard : 1;   // a frame to each board that could hear it
   auto u = [](uint64_t v) { return (unsigned long long)v; };
-  printf("); %llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
+  printf("%llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
          "overflows, %llu outages, %llu stalls, %llu strangers; outcomes: %llu stranded, %llu split, %llu rival jumps, "
          "%llu \"no winner\" after a finish\n", u(st.sent), u(st.heard), 100.0 * (double)st.lost / heard,
          100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow), u(st.outages), u(st.stalls),
          u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins));
-  if (s.failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", name, s.failed, s.hi - s.lo + 1);
 }
 
-// The sweep: each seed picks its room (PROFILES[seed % count], or the one --profile names) and runs. A failed check
+// The sweep: each seed picks its room (rooms[seed % count], or the one --profile names) and runs. A failed check
 // aborts; the handler then prints the seed and the command that replays it. Arguments:
 //   (none)            seeds 1..fast, what `make test` runs on every commit
 //   --seeds A-B       a range (CI's nightly sweep)
@@ -349,8 +364,11 @@ inline void summary(const Sweep& s, const char* name) {
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
 //   --keep-going      each seed in its own process: every failing seed is listed, not just the first
-inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st)) {
-  Sweep s;
+template <class Room, class St, int N>
+inline int sweepOver(int argc, char** argv, uint32_t fast, const Room (&rooms)[N],
+                     void (*run)(uint32_t seed, const Room& f, St& st), void (*tell)(const St&)) {
+  static_assert(N <= MAX_ROOMS, "raise MAX_ROOMS");
+  SweepOf<Room, St> s(rooms, N);
   s.hi = fast;
   if (!parse(s, argc, argv)) {
     fprintf(stderr, "usage: %s [--seed N | --seeds A-B] [--profile NAME] [--strict] [--keep-going]\n", argv[0]);
@@ -358,15 +376,18 @@ inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed
   }
   signal(SIGABRT, onAbort);
   for (uint32_t seed = s.lo; seed <= s.hi; seed++) {
-    const int k = s.only ? (int)(s.only - PROFILES) : (int)(seed % PROFILE_COUNT);
+    const int k = s.only ? (int)(s.only - rooms) : (int)(seed % (uint32_t)s.count);
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
-             PROFILES[k].name, argv[0], seed, PROFILES[k].name);
+             rooms[k].name, argv[0], seed, rooms[k].name);
     s.per[k]++;
-    if (!s.keepGoing) run(seed, PROFILES[k], s.st);
-    else if (!forked(s, seed, PROFILES[k], run)) s.failed++;
+    if (!s.keepGoing) run(seed, rooms[k], s.st);
+    else if (!forked(s, seed, rooms[k], run)) s.failed++;
   }
-  summary(s, argv[0]);
+  summary(s, argv[0], tell);
   return s.failed ? 1 : 0;
+}
+inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st)) {
+  return sweepOver(argc, argv, fast, PROFILES, run, tellAir);
 }
 
 }  // namespace chaos

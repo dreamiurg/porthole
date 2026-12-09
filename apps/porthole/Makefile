@@ -85,6 +85,7 @@ test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
 test_saves_SRC := $(SRC)
+test_chaos_power_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -155,14 +156,20 @@ asan-run-%: $(BUILD)/asan/%
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $<
 test-asan: $(ASAN_TESTS:%=asan-run-%)
 
-# The chaos sweep (host/chaos.h): the games played together in seeded bad air, many more seeds than `make test`'s fast
-# set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
-#   make chaos SEEDS=1-20000            both sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
+# The chaos sweeps (host/chaos.h): the games played together in seeded bad air, and power cuts during saves
+# (host/power.h: every save path through the real shell, the sys keys, telemetry's flash log), many more seeds than
+# `make test`'s fast sets, every failing seed listed with the command that replays it. CI runs them nightly
+# (.github/workflows/chaos.yml). A power seed plays a device's whole life and costs about ten air seeds: its own window.
+#   make chaos SEEDS=1-20000 POWER_SEEDS=1-2000   these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 CHAOS := test_chaos_party test_chaos_rally
 SEEDS ?= 1-2000
-chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
-	@rc=0; for t in $^; do UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+POWER_SEEDS ?= 1-200
+CHAOS_DIR := $(BUILD)/$(if $(CHAOS_ASAN),asan/,)
+chaos: $(CHAOS:%=$(CHAOS_DIR)%) $(CHAOS_DIR)test_chaos_power
+	@rc=0; export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; \
+	for t in $(CHAOS:%=$(CHAOS_DIR)%); do $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; \
+	$(CHAOS_DIR)test_chaos_power --seeds $(POWER_SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; exit $$rc
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.

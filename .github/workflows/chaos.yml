@@ -1,10 +1,10 @@
 name: Chaos
 
-# The games played together in seeded bad air (apps/porthole/host/chaos.h), many more seeds than the fast set every
-# PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
+# The games played together in seeded bad air (apps/porthole/host/chaos.h), and power cuts during saves
+# (apps/porthole/host/power.h), many more seeds than the fast sets every PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
 # failing seed is printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
-# A red run is a finding for the multiplayer owners, not a flake: the same seed fails the same way every time.
+# (test_chaos_power the same way). A red run is a finding for the owners (multiplayer, or saves and the shell), not a flake: the same seed fails the same way every time.
 
 on:
   schedule:
@@ -12,7 +12,10 @@ on:
   workflow_dispatch:
     inputs:
       seeds:
-        description: "Seeds A-B (empty: tonight's window)"
+        description: "Air seeds A-B (empty: tonight's window)"
+        required: false
+      power_seeds:
+        description: "Power-cut seeds A-B (empty: tonight's window)"
         required: false
 
 concurrency:
@@ -32,10 +35,12 @@ jobs:
       matrix:
         include:
           - build: plain
-            span: 20000      # ~4 min for both sweeps on a runner
+            span: 20000      # ~4 min for both air sweeps on a runner
+            power: 2000      # a power seed is a device's whole life: ~4 min
             flags: ""
           - build: sanitizers
             span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
+            power: 200       # torn saves and logs meet the loaders: ~2 min
             flags: CHAOS_ASAN=1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -44,25 +49,29 @@ jobs:
         id: seeds
         env:
           INPUT: ${{ github.event.inputs.seeds }}
+          POWER_INPUT: ${{ github.event.inputs.power_seeds }}
           SPAN: ${{ matrix.span }}
+          POWER: ${{ matrix.power }}
         run: |
-          if [ -n "$INPUT" ]; then seeds="$INPUT"; else
-            day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
-            lo=$(( (day % 5000) * SPAN + 1 )); seeds="$lo-$(( lo + SPAN - 1 ))"
-          fi
-          [[ "$seeds" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $seeds"; exit 1; }
-          echo "seeds=$seeds" | tee -a "$GITHUB_OUTPUT"
+          day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
+          window() { local lo=$(( (day % 5000) * $1 + 1 )); echo "$lo-$(( lo + $1 - 1 ))"; }
+          seeds="${INPUT:-$(window "$SPAN")}"; power="${POWER_INPUT:-$(window "$POWER")}"
+          for s in "$seeds" "$power"; do
+            [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }
+          done
+          { echo "seeds=$seeds"; echo "power=$power"; } | tee -a "$GITHUB_OUTPUT"
       - name: Sweep
         env:
           SEEDS: ${{ steps.seeds.outputs.seeds }}
+          POWER_SEEDS: ${{ steps.seeds.outputs.power }}
         run: |
           set -o pipefail
-          make -C apps/porthole chaos SEEDS="$SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+          make -C apps/porthole chaos SEEDS="$SEEDS" POWER_SEEDS="$POWER_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
       - name: Summary
         if: always()
         run: |
           {
-            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }}"
+            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }}, power ${{ steps.seeds.outputs.power }}"
             echo '```'
             grep -E 'seeds run|seeds FAILED' chaos.log || true
             echo '```'
