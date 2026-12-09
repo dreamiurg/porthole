@@ -84,6 +84,7 @@ test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
+test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
@@ -157,12 +158,15 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 
 # The chaos sweep (host/chaos.h): the games played together in seeded bad air, many more seeds than `make test`'s fast
 # set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
-#   make chaos SEEDS=1-20000            both sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
+#   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
-CHAOS := test_chaos_party test_chaos_rally
+#   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu
 SEEDS ?= 1-2000
+IMU_SEEDS ?= 1-200
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
-	@rc=0; for t in $^; do UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+	@rc=0; for t in $^; do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; esac; \
+	  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
