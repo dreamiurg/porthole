@@ -85,6 +85,7 @@ test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
 test_saves_SRC := $(SRC)
+test_chaos_time_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -157,12 +158,16 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 
 # The chaos sweep (host/chaos.h): the games played together in seeded bad air, many more seeds than `make test`'s fast
 # set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
-#   make chaos SEEDS=1-20000            both sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
+# test_chaos_time (clock jumps, zones, the uptime wrap under kids playing) takes its own, smaller window: a seed is a
+# fortnight of visits, about half a second.
+#   make chaos SEEDS=1-20000 TIME_SEEDS=1-600    the sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
-CHAOS := test_chaos_party test_chaos_rally
+CHAOS := test_chaos_party test_chaos_rally test_chaos_time
 SEEDS ?= 1-2000
+TIME_SEEDS ?= 1-200
+test_chaos_time_SEEDS = $(TIME_SEEDS)
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
-	@rc=0; for t in $^; do UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+	@rc=0; $(foreach t,$^,UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $(t) --seeds $(or $($(notdir $(t))_SEEDS),$(SEEDS)) --keep-going $(CHAOS_FLAGS) || rc=1;) exit $$rc
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
