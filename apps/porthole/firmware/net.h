@@ -24,6 +24,8 @@ class Updater final : public shell::System {
   // A radio job runs (an update check, a clock or zone sync, a menu job, Radar), or today's daily check is still due:
   // it only starts in the dark, so the board must stay awake in the dark until it has.
   bool busy();
+  // Writes the telemetry not sent yet to flash (it does every 30 s too): before a sleep, which may end in a power-off.
+  void saveTelemetry();
   // Daily checks start in the dark and stop on activity. Explicit checks wait for the loop to install an
   // SRAM-backed display before any flash writes; it remains installed through all cleanup. A daily check
   // respects the idle backlight; only a manual check keeps its progress lit.

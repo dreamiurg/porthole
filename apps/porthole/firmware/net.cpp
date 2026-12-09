@@ -30,6 +30,7 @@
 #include "psram.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
+#include "esp_partition.h"
 
 // ESP-IDF's built-in root CA bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL), linked in from libmbedtls.
 extern const uint8_t CA_BUNDLE[] asm("_binary_x509_crt_bundle_start");
@@ -889,12 +890,26 @@ void wifiFromSd() {
 // stats on; an Off saved from the menu, the SD card's /porthole/telemetry.txt or serial Y stays off. Its device id and
 // salt are random, made when it is turned on and wiped when it is turned off; its fileCrc is the card file last taken,
 // so the menu's Off holds until the file changes. Events wait in
-// PSRAM (lost at power-off) and go out as one radio job a minute after boot, then every 2 minutes, during play too.
+// PSRAM and go out as one radio job a minute after boot, then every 2 minutes, during play too. What is not sent yet
+// goes to a flash log every 30 s and before a sleep (Queue::save), so a board played offline and switched off sends
+// it on its next boot with wifi. The log lives in the coredump partition: nothing on the board or in this project reads
+// a core dump (a crash is the `crashed` event), and a crash's dump over the log only loses the unsent events.
 const char* resetName(esp_reset_reason_t r);
-// Between sends, lit or dark (kids unplug a battery-powered board right after playing, and the queue is lost at
-// power-off); sooner while a send left some behind.
+// Between sends, lit or dark (kids unplug a battery-powered board right after playing: the flash log keeps the queue,
+// but it would wait for the next boot); sooner while a send left some behind.
 const uint32_t TELEM_MS = 2 * 60000u, TELEM_MORE_MS = 5000;
 const size_t TELEM_BODY = 32 * 1024;
+const uint32_t TELEM_SAVE_MS = 30000;
+// The flash log's place (os/telemetry.h, telemetry::Flash).
+struct PartitionFlash final : telemetry::Flash {
+  const esp_partition_t* p = nullptr;
+  uint32_t size() const override { return p ? (uint32_t)p->size : 0; }
+  bool read(uint32_t at, void* out, size_t n) override { return esp_partition_read(p, at, out, n) == ESP_OK; }
+  bool write(uint32_t at, const void* in, size_t n) override { return esp_partition_write(p, at, in, n) == ESP_OK; }
+  bool erase(uint32_t at) override { return esp_partition_erase_range(p, at, SECTOR) == ESP_OK; }
+};
+PartitionFlash g_tflash;
+uint32_t g_nextSave = TELEM_SAVE_MS;
 telemetry::Queue& g_tq = psram::make<telemetry::Queue>();
 char* g_tbody = nullptr;            // the request body: the main loop's until spawn, then the job's until g_tresult
 size_t g_tlen = 0;
@@ -975,7 +990,7 @@ void tellBoot() {
 void takeTelemetryResult(uint32_t ms) {
   const int r = g_tresult.exchange(0);
   if (!r) return;
-  if (r != 2 && g_tsentGen == g_tgen) g_tq.drop(g_ttaken);
+  if (r != 2 && g_tsentGen == g_tgen) { g_tq.drop(g_ttaken); g_tq.save(); }   // the log says sent at once: no resend
   if (r == 1) g_tq.lastSent = g_now();
   g_nextTelem = ms + (r == 1 && g_tq.size() ? TELEM_MORE_MS : TELEM_MS);
 }
@@ -987,6 +1002,7 @@ bool telemetryDue(uint32_t ms) {
 void telemetryTick(uint32_t ms) {
   if (!g_toldBoot) tellBoot();
   takeTelemetryResult(ms);
+  if ((int32_t)(ms - g_nextSave) >= 0) { g_nextSave = ms + TELEM_SAVE_MS; g_tq.save(); }
   if (!telemetryDue(ms) || g_busy.exchange(true)) return;
   g_nextTelem = ms + TELEM_MS;
   g_tlen = g_tq.batch(g_tbody, TELEM_BODY, &g_ttaken);
@@ -1034,6 +1050,9 @@ void Updater::begin(uint32_t (*utcNow)()) {
   telemetry::Config tc;
   if (loadTelemetry(tc)) g_tq.configure(tc);
   else if (!storeTelemetry(telemetry::withLevel(tc, telemetry::PERSONAL), 0)) g_tq.configure(tc);   // never set: on by default
+  g_tflash.p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
+  g_tq.restore(&g_tflash);
+  Serial.printf("[net] telemetry: %d unsent from before\n", g_tq.size());
   if (g_sd) { wifiFromSd(); telemetryFromSd(); SD_MMC.end(); }   // read once: the FAT and driver state go back to the heap
   telemetry::install(&g_tq);
 }
@@ -1062,6 +1081,7 @@ void Updater::tick(uint32_t ms) {
   startCheck(channel(), false);
 }
 // Until today's check has been tried: a refused start (an update already waiting, no RAM) must not keep the board up.
+void Updater::saveTelemetry() { g_tq.save(); }
 bool Updater::busy() { return g_busy || (checkDue() && g_triedDay != today()); }
 
 // "No wifi" or "Check failed" was about the network before: idle again, as setChannel does. Only those resting states:
