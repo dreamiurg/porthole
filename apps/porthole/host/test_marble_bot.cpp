@@ -41,6 +41,8 @@ constexpr uint32_t KID_LIMIT_MS = 30000;
 // The kid's gate holds on the fixed set (150 seeds x 3 grips = 450 runs a level: make chaos, nightly); make test's 90
 // runs a level are too few to tell 80 % from 79 % (level 12 is 84 % over 450, 79 % over the first 90).
 constexpr int KID_GATE_PCT = 80, KID_GATE_RUNS = 450;
+// The kid follows the recorded path on its clock, so its share depends on the recording too (level 6 read 72-100 %
+// across valid ones): under 80 %, re-record first (the middle of the widest scoring window), then ask Game design.
 constexpr int KID_MG = 350;              // about 20 degrees
 constexpr float KID_AIM_DEG = 4, KID_SIZE = 0.10f;   // sigma of the aim and of how hard
 constexpr int TIME_BUCKET_MS = 200, TIME_BUCKETS = 151, CLEAR_PX = 64;
