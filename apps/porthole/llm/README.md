@@ -33,3 +33,36 @@ Nothing here is built into the shipping firmware or the shipping sim: only `make
 
 Lab commands after `K`: `bench`, `model N`, `place flash|ram|float` (weights read in place, copied to PSRAM, or
 dequantized to fp32 in PSRAM), `budget MS` (model time per frame, default 8), `allow 0|20|100|300`, `gen [PROMPT]`.
+
+## Results so far (host and browser; board numbers pending)
+
+Lines of 20 per model. "Unusable" = wrong English, off voice, or not about the scene.
+
+| Model | Size (PQ81) | Host tok/s | Browser tok/s | Line (host / browser, frame-stepped) | Unusable /20 |
+| --- | --- | --- | --- | --- | --- |
+| stories260K (dialogue prompts) | 276 KB | ~6,500 | ~5,000 | 6 / 28 ms | 10 |
+| stories1M (trained here, val loss 1.25) | 1,019 KB | ~2,000 | ~1,500 | 18 / 61 ms | 6 |
+| parrot260K "Kiwi" (in voice) | 276 KB | ~6,700 | ~5,000 | 4 / 21 ms | 0 (193/200 copied from the corpus) |
+| pup260K (host only) | 276 KB | ~6,700 | — | — | 1 (190/200 copied) |
+
+Kiwi under a word mask (unusable /20): 20 words 18, 100 words 0, all 162 corpus words 0.
+"You start, Kiwi ends" (a 2–3 word start): no mask 1, 100 words 3, all words 1.
+Pup under a mask: 20 words 17, 100 words 8, 300 words 1.
+
+Same seed, same line: yes on every job, host x86 and browser wasm give identical text.
+Browser holds 60 fps through every job (worst frame ~22 ms vs 19 ms idle).
+
+Surprise scoring (mean NLL per word, 40 ordinary / 40 silly / 40 scrambled sentences; AUC):
+
+| Scorer | ordinary < silly | ordinary < scrambled | silly < scrambled | 7-word score, host / browser |
+| --- | --- | --- | --- | --- |
+| stories260K | 0.73 | 1.00 | 0.98 | 2.3 / 2.7 ms |
+| stories1M | 0.77 | 1.00 | 0.99 | 7.7 / 10.3 ms |
+| parrot260K | 0.62 | 0.78 | 0.75 | 2.2 ms |
+| pup260K | 0.66 | 0.95 | 0.91 | — |
+
+Scrambled vs well-formed separates cleanly with a general model; silly vs ordinary does not.
+Fine-tuning on a small voice corpus ruins the model as a scorer: score with stories260K/1M.
+
+Board image (260K + 1M + Kiwi): 8,110,970 of 8,323,072 bytes per OTA slot; static RAM 85,944 of 98,304.
+PSRAM: 214 KB state for 260K, ~600 KB for 1M at 160 tokens.
