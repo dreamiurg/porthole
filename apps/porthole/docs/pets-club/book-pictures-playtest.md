@@ -191,3 +191,64 @@ The verdict is fail because of F1 (Major): the double tap typical of the 6-year-
 - the double tap and fast taps on all three books
 - F2, if it is changed
 - one natural run of "The Big Splash"
+
+## Iteration 2
+
+- **Build:** `git rev-parse HEAD` = `7458e8ac8ba791c947b287d7137fc60535ca8751` ("fix(porthole): a double tap never skips a book picture; pages turned past don't wait again"). `build/host/snap` sha256 = `97980040194a13842e3087d74864c0db12e822c30d1addaafa7f14cdf9771e28`. `make snap` was up to date with this commit.
+- **What the owner changed:**
+  - F1: a forward tap in a picture's first 600 ms is ignored.
+  - F2: a page already turned past in this read no longer waits again.
+  - Crow Gifts' pictures were removed from this PR, to be redrawn with crows later. That retires F3's Crow Gifts part.
+- **Persona:** the same 6-year-old, with the same rules: ordinary taps and `wait` only, no `dbg`, no source. The brief was not revised; the coordinator only narrowed the scope to the affected flow.
+- **Inputs:** `book-pictures-playtest/inputs/it2/`.
+
+### What was replayed
+
+1. **Two taps on "The Big Splash", page 1 to picture 1** (`it2_dbl_<gap>.txt`), with gaps of 80, 250, 400, 550 and 700 ms between taps.
+   - At 80, 250 and 400 ms the picture stays. The ignored tap makes the dog show a heart.
+   - At 550 and 700 ms the second tap turns the page. The script's tap takes time itself, so the second press lands past the 600 ms window.
+   - The original F1 double tap is fixed.
+   - Screenshots: `it2_01_two_taps_gap*.png`.
+2. **Mashing** (`it2_b.txt`: taps 150 ms apart, each 50 ms long; `it2_a.txt`: four taps onto picture 2).
+   - Taps 2 and 3 are ignored. Tap 4, about 0.6 s in, turns past the picture.
+   - The next text page then waits for its words, which stops the mash.
+   - So a kid hammering the glass now sees each picture for about 0.6 s instead of about 0.1 s.
+   - Screenshots: `it2_02`–`it2_05`.
+3. **Back and forward across the pictures** (`it2_a.txt`).
+   - Going back from page 6 passes picture 2, page 4, page 3 and picture 1, down to page 1.
+   - Page 4 and page 1 show the orange arrow at once, with no second wait (F2 fixed). Forward from page 1 goes to picture 1.
+   - Page 6, which was reached but never turned past, still waits on its first full view. That is correct.
+   - A forward tap within 600 ms of returning to a picture is ignored too. This is harmless, because the next tap works.
+   - Screenshots: `it2_06`–`it2_08`.
+4. **"Кіт Мурко"** (`it2_uk.txt`).
+   - A double tap 200 ms apart onto picture 1 and onto picture 2: both pictures stay.
+   - Back from picture 2 to page 5: no wait. Forward to picture 2, then the question.
+   - The kid picked "Кіт Мурко": +2 stars.
+   - Screenshots: `it2_09`–`it2_12`.
+5. **Natural run of "The Big Splash"** (`it2/s1.txt`: new profile through the visible screens, an early tap during page 1's wait, then every page read).
+   - Picture 1, then page 3 waits on its first view (grey arrow, `it2_15`).
+   - Picture 2, page 6, the question, "Chip and Dad", "The End! +4 stars" and the sticker.
+   - Screenshots: `it2_13`–`it2_16`.
+6. **Crow Gifts:** the row of marks now has 12 page marks and a heart, with no picture squares, as expected (`it2_17`).
+
+### Findings after iteration 2
+
+| ID | Status | Note |
+| --- | --- | --- |
+| F1 (Major) | **Resolved** | A double tap (up to about 400 ms between taps) never skips a picture in either book. |
+| F1a (new, Nit) | Open, accepted as a nit | Steady mashing at about 6 taps a second still passes a picture after about 0.6 s, the designed window. The kid sees the picture briefly, the ignored taps give the dog's heart as feedback, and the next text page stops the mash. If kids are later seen flicking past pictures, the window could grow to about 1 s or require a calm finger. Repro: `inputs/it2/it2_b.txt`; screenshots `it2_02`–`it2_04`. |
+| F2 (Minor) | **Resolved** | Pages already turned past no longer wait again (`it2_06`, `it2_07`, `it2_11`). |
+| F3 (Minor) | Partly retired | The Crow Gifts pictures are out of this PR. The low contrast of Murko's picture 2 (orange cat on an orange wall) remains an art nit for pixel-artist. |
+| F4, F5, F6 (Nit) | Open, out of scope | These are pre-existing reader behaviour, not changed by this PR, as agreed with the coordinator: the back zone ends at about x 65; the dog's hearts drift onto the question screen and are clipped by the bezel; the row of marks shows no progress. |
+
+**Not covered in this pass:** a swipe on a ready page, a process restart or reboot mid-book, and `skip` time jumps. `make playtest` was not run, at the coordinator's instruction, because another job is running `make ci`.
+
+### Verdict (iteration 2)
+
+**Pass.** No Blocker or Major remains.
+- The double tap that hid pictures is fixed in both picture books.
+- Going back to look at a picture and turning forward again no longer costs a wait.
+- A full natural run of "The Big Splash" plays cleanly to the question, the stars and the sticker.
+- The remaining items are nits, listed above with their player impact.
+
+This is emulator roleplay, not a real-child or physical-device test.

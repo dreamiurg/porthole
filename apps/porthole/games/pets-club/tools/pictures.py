@@ -42,14 +42,18 @@ def entries():
 PART_LIMIT = 400_000  # source bytes per file, under the repo's 500 KB large-file check
 
 
+def key(e):
+    return (e["lang"], e["title"], e.get("part", 0), e["after"])
+
+
 def build(pal):
     """{file name: text} for generated/: pictures.h (the table) and pictures_part_N.inc (the bytes), and the total."""
     seen, total, rows, chunks = set(), 0, [], [[]]
-    for i, e in enumerate(sorted(entries(), key=lambda e: (e["lang"], e["title"], e.get("part", 0), e["after"]))):
-        key = (e["lang"], e["title"], e.get("part", 0), e["after"])
-        if key in seen:
+    for i, e in enumerate(sorted(entries(), key=key)):
+        k = key(e)
+        if k in seen:
             sys.exit(f"pictures.json: two pictures after page {e['after']} of {e['lang']} '{e['title']}'")
-        seen.add(key)
+        seen.add(k)
         data = zlib.compress(bytes(load(DIR / e["file"], pal, W, H)), 9)
         total += len(data)
         arr = f"inline constexpr uint8_t PIC{i}[] = {{{','.join(map(str, data))}}};\n"
@@ -100,7 +104,7 @@ def import_picture(lang, title, src, opt):
     path = Path(lang) / f"{slug(title)}{f'-part{part}' if part else ''}-{after}.png"
     (DIR / lang).mkdir(parents=True, exist_ok=True)
     out.save(DIR / path)
-    data = {"pictures": [e for e in entries() if (e["lang"], e["title"], e.get("part", 0), e["after"]) != (lang, title, part, after)]}
+    data = {"pictures": [e for e in entries() if key(e) != (lang, title, part, after)]}
     data["pictures"].append({"lang": lang, "title": title, "part": part, "after": after, "file": str(path),
                              "character": opt.get("--character", ""), "scene": opt.get("--scene", ""), "seed": int(opt.get("--seed", 11))})
     MANIFEST.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
@@ -112,11 +116,9 @@ def main():
     if args[:1] == ["import"]:
         lang, title, *rest = args[1:]
         assert lang in ("en", "uk"), "lang is en or uk"
-        opts = [a for a in rest if a.startswith("--")]
         src = next(a for i, a in enumerate(rest) if not a.startswith("--") and (i == 0 or not rest[i - 1].startswith("--")))
         rest.remove(src)
         import_picture(lang, title, src, dict(zip(rest[::2], rest[1::2], strict=True)))
-        assert opts
     total, files = build(palette())
     present = {p.name for p in GEN.glob("pictures*")}
     if "--check" in args:
