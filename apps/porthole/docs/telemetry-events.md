@@ -7,6 +7,12 @@ Every event carries `app_version`, `device` (the board's random id), `player` (t
 is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
 An event holds at most 10 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
 
+Events are sent when the board has wifi. Until then they wait on the board, with the time they happened: up to 1024
+in memory, and every 30 s and before a sleep in a 64 KB flash log (`os/telemetry_log.cpp`, the coredump partition),
+so a board played offline (a meetup table, a car ride) and switched off sends them on its next boot with wifi. A
+full log or memory drops the oldest. The uuid stays the event's own across boots, so a resend still counts once. With
+"Usage stats" Off nothing waits: the log is erased. `app_version` is the version that sends, not the one that recorded.
+
 ## Free for every game (the shell)
 
 `shell/game_telemetry.h` runs around the open game. A new game gets all of this without a line of its own, as long

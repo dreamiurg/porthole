@@ -333,6 +333,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   const uint32_t before = utcNow();
   const battery::Reading r = readBattery();
   tellBattery(r, "sleep");
+  g_sys.saveTelemetry();   // the sleep event too: a board put to sleep is often switched off next
   printBattery("[porthole] sleep", r); Serial.flush();
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];

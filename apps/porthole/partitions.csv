@@ -1,7 +1,8 @@
 # Porthole flash layout (16 MB). nvs and otadata sit exactly where PlatformIO's default_16MB.csv has them, so the
 # saves in nvs survive a reflash with this table. Two 7.9 MB app slots for wireless updates (firmware/net.cpp): the
 # running slot stays untouched while the next release streams into the other, and the stock bootloader goes back to
-# the old slot if the new one never marks itself valid (main.cpp setup()). Then the core dump.
+# the old slot if the new one never marks itself valid (main.cpp setup()). Then the core dump, which also holds the telemetry
+# not sent yet (os/telemetry_log.cpp): a crash's dump only costs those events.
 # ota_0 must stay at 0x10000: pioarduino's upload flashes firmware.bin at that fixed offset, plus boot_app0.bin into
 # otadata, which selects ota_0 again, so a USB flash always boots what it just wrote.
 # Name, Type, SubType, Offset, Size, Flags
