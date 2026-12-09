@@ -78,7 +78,7 @@ struct Kid {
   Game::Screen screen() const { return g.screen(); }
 };
 
-const char* const NAMES[4] = {"Sam", "Zoe", "Kai", "Mia"};
+const char* const NAMES[4] = {"Sam", "Oki", "Kai", "Mia"};
 struct Room {
   Air air;
   std::vector<std::unique_ptr<MemRadio>> radio;
@@ -156,7 +156,7 @@ void cards() {
 }
 
 void raceStarts(Room& r, int kids) {
-  r[1].g.debugCmd("track 2");   // Zoe taps in first, so her last track is raced
+  r[1].g.debugCmd("track 2");   // Oki taps in first, so her last track is raced
   r.wait(800);
   for (int i = 1; i < kids; i++) r.tap(i, paint::TOGETHER);
   r.tap(0, paint::TOGETHER);

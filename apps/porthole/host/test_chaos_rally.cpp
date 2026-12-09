@@ -30,7 +30,7 @@ constexpr uint32_t STEP = 10;            // the room's clock step, ms
 uint8_t AVATAR_PX[4][20 * 20];
 const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
 std::vector<uint16_t> FB(480 * 480);
-const char* const NAMES[5] = {"Sam", "Zoe", "Kai", "Mia", "Ava"};
+const char* const NAMES[5] = {"Sam", "Oki", "Kai", "Mia", "Ava"};
 
 // A board on the last firmware: Rally's payload is version 2 both ways, so to it the others are strangers and it is one
 // to them. (Its game is today's code with every Rally frame marked old.) Half the time it is the real thing: the

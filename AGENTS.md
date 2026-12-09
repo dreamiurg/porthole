@@ -65,6 +65,14 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    even when reuse would be faster. Two games side by side in the launcher must
    never look like twins. Reusing runtime, shell widgets and tooling is fine;
    what the kid sees inside a game is not shared.
+8. **This repository is public; strangers read it.** Everything that lands here (code, comments, docs, specs,
+   playtest records, fixtures, screenshots, commit messages, PR titles and bodies, issues, release notes) is written
+   for a stranger. Keep out the maintainer's family (names, ages, schools, places, routines, quotes), private
+   conversations and plans, real usage numbers or per-board data, analytics project or dashboard ids and URLs,
+   hosting team or project ids, links to private pages, files or threads, and secrets. Write the product reason, not
+   the personal one: "playtest feedback", not who said it. Playtest personas get invented names. The telemetry ingest
+   key in the firmware is public by design. `tools/privacy_check.py` runs in the hooks and CI (rules on every file;
+   a private denylist on added lines and PR text).
 
 ## Commands
 

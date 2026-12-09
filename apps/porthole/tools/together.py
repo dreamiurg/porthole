@@ -77,7 +77,7 @@ def main():
     a = ap.parse_args()
     players, out = a.players, os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    kids = [("sam", ["Sam"]), ("zoe", ["Kai", "Zoe"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
+    kids = [("sam", ["Sam"]), ("oki", ["Kai", "Oki"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
     room, _, seed = (a.chaos or "").partition(":")
     chaos = [f"{room}:{int(seed or 1) + i}" if room else None for i in range(players)]
     sims = [Sim(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]

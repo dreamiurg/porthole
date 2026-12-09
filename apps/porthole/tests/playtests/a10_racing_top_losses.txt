@@ -5,7 +5,7 @@
 # the black-box pass is docs/racing/pro-playtest/README.md.
 reset
 tilt 0 1000 0
-profile Zoe 10
+profile Oki 10
 app racing
 wait 600
 expect level=0
