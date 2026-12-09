@@ -128,7 +128,9 @@ static void finishLine() {
   const int toks = s.g.written() + s.g.promptLen();
   s.lastTokS = s.lineStep ? toks * 1e6f / (float)s.lineStep : 0;
   s.lastTtftMs = s.ttftWall / 1000.0f;
-  snprintf(s.line, sizeof s.line, "%s%s%s", s.starts ? s.status : "", s.starts ? " " : "", s.g.text());
+  const char* t = s.g.text();
+  const bool joined = !s.starts || !*t || strchr(".,!?", *t);   // "Good night" + "!" needs no space
+  snprintf(s.line, sizeof s.line, "%s%s%s", s.starts ? s.status : "", joined ? "" : " ", t);
   say("[llm] %s prompt=\"%s\" seed=%llu ttft_ms=%.1f ttft_compute_ms=%.1f tokens=%d+%d tok_s=%.1f line_ms=%.1f \"%s\"\n",
       labdata::MODELS[s.model].name, s.status, (unsigned long long)s.seed, s.ttftWall / 1000.0, s.ttftStep / 1000.0,
       s.g.promptLen(), s.g.written(), s.lastTokS, (nowUs() - s.lineStart) / 1000.0, s.line);
