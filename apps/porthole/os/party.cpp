@@ -125,7 +125,9 @@ void Party::takeLock(const Frame& f, const Peer& p, bool lobby) {
   const bool better = n > count_ || (n == count_ && host < lowest);
   // A move only to a board heard gathering around this lock: a party from before this board's reboot never takes it.
   const bool gathered = p.lobbyMs && (int32_t)(lockMs_ - p.lobbyMs) < (int32_t)DROP_MS;
-  const bool join = !locked() ? in_ && lobby : gathered && ms_ - lockMs_ < DROP_MS && better;
+  // Unlocked: the first locked frame after unlocked ones, or a lock heard gathering just now (tapped in again at once).
+  const bool fresh = lobby || (p.lobbyMs && ms_ - p.lobbyMs < DROP_MS);
+  const bool join = !locked() ? in_ && fresh : gathered && ms_ - lockMs_ < DROP_MS && better;
   if (mine && join) lock(f.member, n, f.session);
 }
 
