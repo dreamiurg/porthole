@@ -132,8 +132,7 @@ downgrade after a Save change resets progress (see `save.h`): a v1 firmware igno
   levels 3, 7 and 8 in 3-7 s, and a greedy tilt never solves 3-12. Whether a 6-year-old finds them fun rather than
   frustrating is for slice 2, on the device. `build/host/test_marble_bot --seeds 1-150` prints the kid's-hands table
   (2026-12-09, with the kid's wait and 30 s: 12 84 %, 11 91 %, the rest 99-100 %; level 6 was 76-82 % until its upper
-  defender slowed from 2.8 to 3.4 s:
-  /mnt/project-files/herd/testing/marble-solvability-2026-12-09.md has the reading).
+  defender slowed from 2.8 to 3.4 s).
 - The QMI8658's axes were measured by hand on the board (2026-09-27, `SCREEN_FROM_CHIP` in `firmware/board.cpp`), so
   a tilt rolls the ball the way the device leans. The knobs in `tune.h` and the calibration dish were set in the sim;
   slice 2 tunes them with the kid playing on the device.

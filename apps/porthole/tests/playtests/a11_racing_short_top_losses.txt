@@ -4,7 +4,7 @@
 # Found by the Pro pass-2 black-box run (docs/racing/pro-playtest/README.md); finishes come from dbg fixtures.
 reset
 tilt 0 1000 0
-profile Zoe 10
+profile Oki 10
 app racing
 wait 600
 tap 106 55

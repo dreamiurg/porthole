@@ -54,10 +54,10 @@ tracks, platform contract, and the two approved reference boards the look follow
   the track cards (a user request of 2026-11-01): "Best times", the track between two arrows that go round all four
   (starting on the last one picked), the fastest race and the fastest lap across every kid in green, then the rows;
   "No times yet" on a track nobody has finished; Back to the cards. Looking saves nothing. Two boards (the garage,
-  2026-11-21): Tuned, every time with the Power it was set with ("1 Zoe 1:29.8  P7"), and Stock, races run with Power 0
+  2026-11-21): Tuned, every time with the Power it was set with ("1 Oki 1:29.8  P7"), and Stock, races run with Power 0
   only; chips switch them on Times, and Results shows the class just raced. Rows carry no lap (it would not fit with
   the badge); the Tuned board names the fastest lap on top. Laps run line to line, the first from the flying
-  crossing just after GO. The grip page shows the time to beat ("To beat: Zoe 1:31.2", or "Your record ..."). Fourth
+  crossing just after GO. The grip page shows the time to beat ("To beat: Oki 1:31.2", or "Your record ..."). Fourth
   place is a finish like any other. Replay starts a fresh race on the same track and grip.
 - In Auto, rivals adapt to each kid on each track, never shown (a user decision of 2026-10-31): a hidden `level`
   from -16 up to the track's top (14 on Desert Canyon, 15 on Industrial Ruins, 19 on Snow Track, 16 on Night Run:

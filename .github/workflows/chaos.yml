@@ -10,7 +10,7 @@ name: Chaos
 # (test_chaos_party and test_chaos_imu the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.
 # The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
-# libFuzzer on them; a parser's finding goes to Lead · Quality with its replay.
+# libFuzzer on them; a parser's finding goes to the test owners with its replay.
 
 on:
   schedule:

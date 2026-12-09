@@ -5,7 +5,7 @@ Emulator roleplay only (four `snap --serve` sims on one host over `SimLan`). Thi
 ## Build and setup
 
 - Revision: `02d0b7e642f8c2ef267a235850c915ffac9abd22` (working tree dirty only by this folder). `build/host/snap` sha256 `8448aa523853b352be1eaf489930a20d558978a260c6b4f84a93b98c5acfeb59`.
-- Driver: `herd/testing/rally4-polish-playtest/drive.py` in the project files (not in the repo; its serve loop is over the complexity gate) (four sims: Sam alone on his board, Zoe/Kai/Mia each as the last of 2-4 profiles, so every kid has a different face). Rooms: clean air (`/tmp/pt4`), `--chaos laggy:3` (`/tmp/pt5`), `--chaos venue:5` (`/tmp/pt6`). Fresh state dirs each time.
+- Driver: a `drive.py` kept outside the repo (its serve loop is over the complexity gate) (four sims: Sam alone on his board, Zoe/Kai/Mia each as the last of 2-4 profiles, so every kid has a different face). Rooms: clean air (`/tmp/pt4`), `--chaos laggy:3` (`/tmp/pt5`), `--chaos venue:5` (`/tmp/pt6`). Fresh state dirs each time.
 - Steering used the driver's `steer` helper (reads where the road is in the rendered frame, adds noise; reaction 200-400 ms per kid), standing in for a kid's eyes and hands. Every other action was a tap, hold or tilt chosen from the frames.
 - No game source under `games/` or `os/` was read. I did read `host/sim.cpp`'s serve loop for one thing: to find out why holds through the driver never landed (see "Driver limitation"). That is harness code, not game logic. One supplementary solo raw script (`app racing`, a hold on the lap chip) confirmed that the solo pause works.
 
@@ -103,7 +103,7 @@ Mistake probes: taps 4-8 px off centre on every button, double-taps on Go and Ra
   alone over the road, under the place and its faces (`docs/racing/rally4-polish/pr.png`).
 - Major 2 (Again with a slow kid), Major 3 (a restarted board rejoining), Minors 4, 5, 7-10 and the nits: these
   change the approved design ("Not built: rejoining a race", the Again flow, pause and results copy). Handed to
-  Lead · Rally, not changed here.
+  Rally's design owner, not changed here.
 
 ## Retest (2026-12-09, same persona, black-box)
 
@@ -129,4 +129,4 @@ Build: `build/host/snap` sha256 `292b18cc0f3f0503bb8164180f911ff4f1c4edeafd20467
 **Status after retest.**
 
 - Major 1 is now Minor (fixed as reported, residue above). Minor 6 is fixed.
-- Major 2 (Again with a slow kid) and Major 3 (a restarted board rejoining) are unchanged and handed to Lead · Rally. They still keep the overall verdict at **needs another pass** for this flow's acceptance, unless the coordinator and reviewer accept them as design deferrals.
+- Major 2 (Again with a slow kid) and Major 3 (a restarted board rejoining) are unchanged and handed to Rally's design owner. They still keep the overall verdict at **needs another pass** for this flow's acceptance, unless the coordinator and reviewer accept them as design deferrals.

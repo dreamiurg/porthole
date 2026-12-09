@@ -84,17 +84,17 @@ count, before the crc. Saves stay append-only; a v3 save gets its levels from th
    new cards ("56 ÷ 8", "56 ÷ 7"), on the same Leitner schedule and the same pace rule. The deck grows from 100 to
    at most 190 cards; the save grows to match (append-only).
 2. **Self-grading at age 6 (open question).** A 6-year-old may not judge their own recall honestly, and the research
-   reviewed does not cover self-grading. Proposal: watch how the 6-year-old grades for a week before changing
+   reviewed does not cover self-grading. Proposal: watch how a 6-year-old grades for a week before changing
    anything. If the grades look unreliable, ask the kid to say the answer and then tap which of three numbers they
    said, which keeps recall first and makes the grade checkable. The watching is built in: Times Cards counts first-sight
    Easy, Easy held the next day, quick turns and think time on a grown-up page (hold the title 2 s; see its brief).
 
-   2026-11-16: decided without waiting for the week, from the kids' own feedback. The grade is no longer the kid's: see
+   2026-11-16: decided without waiting for the week, from playtest feedback. The grade is no longer the kid's: see
    the next section.
 
 ## Times Cards: chosen answers, timed grades (2026-11-16)
 
-Built after feedback on the kids' play: the self-grade was easy to tap through, and difficulty moved only
+Built after playtest feedback: the self-grade was easy to tap through, and difficulty moved only
 between sessions. What changed, and why (the rules in full are in `games/times-cards/AGENTS.md`):
 
 | Rule | Why | Source |
@@ -123,7 +123,7 @@ Each piece lists the files it owns. Pieces with no shared files can run at the s
 | B | Biscuit review queue (2) and "how" lines (4) | the same files as A | A |
 | C | Times Cards division facts | `games/times-cards/*`, `host/test_times_cards.cpp` | none |
 | D | Times Cards self-grading check at age 6: counters now, the decision after a week (replaced 2026-11-16 by chosen answers and timed grades) | `games/times-cards/*`, `host/test_times_cards.cpp` | C |
-| E | Short decodable stories for the 6-year-old, with one question each (`learning-principles.md`, principle 11). Built as Little reads: `content_reads.h`, `screens_reads.cpp`, `answerRead` in `pet.h` (it uses the save's reserved bytes, not v4) | `games/biscuit/content_reads.h`, `screens_reads.cpp` and their tests | none; coordinate with A only on `game.h` if a screen is needed |
+| E | Short decodable stories for a 6-year-old, with one question each (`learning-principles.md`, principle 11). Built as Little reads: `content_reads.h`, `screens_reads.cpp`, `answerRead` in `pet.h` (it uses the save's reserved bytes, not v4) | `games/biscuit/content_reads.h`, `screens_reads.cpp` and their tests | none; coordinate with A only on `game.h` if a screen is needed |
 
 A and B go to the same session, one after the other. C and E can each go to a separate session in parallel with
 A. Every piece ships as its own PR with green CI, an independent kid playtest where it is visible, and screenshots
@@ -136,4 +136,4 @@ From `learning-principles.md`, in the order we would build them:
 1. **Number line** (principle 7): place a number on a line from 0 to 20 or 0 to 100 by counting on from a marker
    (age 6), and fractions on 0 to 1 with denominators 2, 3, 4, 6 and 8 (age 8, 3.NF.2).
 2. **Doghouse shop with a budget**: "You have 23 stars: buy two things, how many are left?", with multiplication for
-   the 8-year-old ("3 balls at 4 stars each"). Subtraction within 100 and 3.OA.3; money (2.MD.8) as review.
+   an 8-year-old ("3 balls at 4 stars each"). Subtraction within 100 and 3.OA.3; money (2.MD.8) as review.

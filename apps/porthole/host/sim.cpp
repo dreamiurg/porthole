@@ -802,7 +802,7 @@ static void runScript(const char* path) {
 
 #ifndef __EMSCRIPTEN__
 // ---- the touch sweep (sim --touch-sweep [--seed N | --seeds A-B] [--profile ROOM] [--keep-going]): each seed boots a
-// fresh board with two kids (Sam with a code, Zoe without), puts it somewhere (the picker, the launcher, a game, Sam's
+// fresh board with two kids (Sam with a code, Oki without), puts it somewhere (the picker, the launcher, a game, Sam's
 // code pad in a wait) and lets one of host/touch_noise.h's rooms at the glass, then checks what noise must never do:
 //   - crash, or leave a screen with no way out: once the room calms, a kid pressing the top button gets home;
 //   - with nobody touching (`ghosts`), anything that takes a hold: sleep, Admin, delete, a game's held way out during
@@ -820,13 +820,13 @@ static bool home() { return is(g_shell.screenName(), "launcher") || is(g_shell.s
 static uint8_t strikes() { return shell::loadPinLocks(g_store).lock[0].strikes; }
 
 // Two kids; Sam (id 0) has the code 1234, and an admin code 2468 is set unless `codes` is false (a tap on the
-// picker's New then asks it: a ghost's tap would reach a grown-ups' screen without any hold). Lands on Zoe's launcher.
+// picker's New then asks it: a ghost's tap would reach a grown-ups' screen without any hold). Lands on Oki's launcher.
 static void family(bool codes) {
   wipe();
   if (codes) { const uint16_t admin = shell::pinCode("2468"); g_store.save("sys", "admin", &admin, sizeof admin); }
   boot();
   g_shell.createProfile("Sam", 8, codes ? "1234" : "");   // no codes: a row's delete hold shows no_delete, seen
-  g_shell.createProfile("Zoe", 7, "");
+  g_shell.createProfile("Oki", 7, "");
   step(false, 0, 0);
 }
 static void tapAt(int x, int y) { press(x, y, 80); for (int i = 0; i < 15; i++) step(false, x, y); }

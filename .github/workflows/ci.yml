@@ -86,6 +86,26 @@ jobs:
       - run: pre-commit run complexity --all-files --hook-stage pre-push
       - run: pre-commit gc  # drop envs of bumped-away hook revisions before the cache is saved
 
+  # AGENTS.md rule 8: the PR's title, body and added lines against the private denylist (a secret, so the list itself
+  # never lands here; empty on forks, where only the rules apply). Whole files get the rules in the static job.
+  privacy:
+    name: Privacy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+        run: |
+          printf '%s\n%s\n' "$TITLE" "$BODY" | python3 tools/privacy_check.py text
+          python3 tools/privacy_check.py diff "$BASE"
+
   porthole:
     name: Porthole
     needs: changes
@@ -157,7 +177,7 @@ jobs:
     name: Required Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [changes, static, porthole, porthole-firmware]
+    needs: [changes, static, privacy, porthole, porthole-firmware]
     if: always()
     steps:
       - name: Check results
