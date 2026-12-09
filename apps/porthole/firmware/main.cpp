@@ -578,9 +578,20 @@ static void present() {   // and, for "M", the longest wait for the driver's fra
 }
 
 // The shell, or the battery test, which keeps the board lit (as a touch would) and takes the taps itself.
+// The clock put right (wifi's time, a zone picked or guessed, serial T) moves local time by more than the frame took:
+// the shell hears of it, so a new board's first day follows the corrected date. Per frame, so millis' whole seconds
+// never add up.
+static uint32_t followClock(uint32_t ms) {
+  static uint32_t lastMs = 0, lastNow = 0;
+  const uint32_t now = nowSec(), expected = lastNow + (ms - lastMs) / 1000;
+  if (lastNow && (int32_t)(now - expected) / 3600 != 0) g_shell.clockMoved(expected, now);
+  lastMs = ms; lastNow = now;
+  return now;
+}
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
+  const uint32_t now = followClock(ms);
   if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
-  g_shell.update(nowSec(), ms, progress ? Input{} : in);
+  g_shell.update(now, ms, progress ? Input{} : in);
 }
 
 void loop() {

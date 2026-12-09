@@ -50,7 +50,7 @@ uint32_t windowWait(const PlayWindow& w, uint32_t now) {
   return (w.startMinute * 60u + DAY_SEC - now % DAY_SEC) % DAY_SEC;
 }
 bool firstDay(const Profiles& p, uint32_t now) {
-  for (int id = 0; id < MAX_PROFILES; id++) if (p.used[id] && p.rec[id].madeDay != os::dayOf(now)) return false;
+  for (int id = 0; id < MAX_PROFILES; id++) if (p.used[id] && p.rec[id].madeDay != (uint16_t)os::dayOf(now)) return false;
   return p.count() > 0;
 }
 int Profiles::count() const { int n = 0; for (bool u : used) n += u; return n; }

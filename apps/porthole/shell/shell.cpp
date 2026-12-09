@@ -117,6 +117,11 @@ shell::PlayWindow Shell::playWindow() const {
   if (!windowSet_ && shell::firstDay(prof_, now_)) w.enabled = 0;
   return w;
 }
+void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
+  if (windowSet_ || !shell::firstDay(prof_, from)) return;
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }
+}
 bool Shell::restingNow() const {
   return !unlimited() && (!shell::windowAllows(playWindow(), now_) || shell::restLeft(prof_.rec[active_], now_, limits_) > 0);
 }

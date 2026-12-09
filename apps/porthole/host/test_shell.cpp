@@ -1508,6 +1508,12 @@ static void firstDayPlays() {
   sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
   sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // a reboot keeps the day
   testNow = evening + shell::DAY_SEC; sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));
+  sh.clockMoved(evening + shell::DAY_SEC, evening + 9 * shell::DAY_SEC); testNow = evening + 9 * shell::DAY_SEC;
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));   // not the first day: nothing moves
+  MemStore fresh; static Shell sf; testNow = evening - 5 * shell::DAY_SEC;   // set up on the build date's clock
+  sf.begin(fresh, nullptr, 0, &sys); frame(sf, ms, Input{}); sf.createProfile("Bo", 6, "");
+  sf.clockMoved(testNow, evening); testNow = evening;   // wifi puts it right: still the first day
+  sf.begin(fresh, nullptr, 0, &sys); tapAt(sf, ms, FIRST_ROW); assert(on(sf, "launcher"));
   MemStore adult; static Shell sa; testNow = evening;
   shell::PlayWindow hours{}; assert(shell::savePlayWindow(adult, hours));
   sa.begin(adult, nullptr, 0, &sys); frame(sa, ms, Input{}); sa.createProfile("Ada", 9, ""); frame(sa, ms, Input{});

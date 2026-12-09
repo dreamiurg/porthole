@@ -70,6 +70,7 @@ class Shell {
   bool warming() const { return warm_; }
   // serial and sim hooks
   void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
+  void clockMoved(uint32_t from, uint32_t to);   // the clock was put right: a board's first day moves to the new date
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
