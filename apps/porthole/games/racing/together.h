@@ -21,7 +21,7 @@ static_assert(VERSION < 16, "the version fits GAME's low nibble");
 constexpr uint32_t NOTICE_MS = 3000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
 constexpr float BLEND = 0.3f;            // a host frame closes this share of a rival's gap on a guest: ~0.5 s at 20 Hz
 constexpr uint32_t READY_WAIT_MS = 30000;   // a kid whose grip is not set this long after another's is left out
-constexpr uint32_t START_BY_MS = READY_WAIT_MS + 5000;   // a race due and none by then: the grip page gives up
+constexpr uint32_t START_BY_MS = 5000;   // a race due (all ready, or two after READY_WAIT_MS) this long and none came: give up
 constexpr int FIELD = 5;                 // kids plus rivals, always
 constexpr int PAUSES = 2;                  // pause holds a kid gets each race (losing the grip always pauses)
 constexpr uint32_t HOLD_ALL_MS = 10000;    // the others wait this long for a kid who paused, then race on

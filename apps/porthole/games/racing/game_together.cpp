@@ -71,6 +71,7 @@ void Game::togetherTick(uint32_t dt) {
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
+  payTogether();
   if (host_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
 }
 
@@ -223,7 +224,7 @@ bool Game::tracksTogether() {
 void Game::joinParty() {
   duo_ = true; raced_ = gone_ = false; pausedBy_ = nullptr;
   host_ = party_.amHost(); hostAddr_ = party_.host();
-  raceId_ = racers_ = 0; readyMs_ = 0;
+  raceId_ = racers_ = 0; readyMs_ = dueMs_ = 0;
   for (Mate& m : mates_) m = {};
   go(Screen::Calibrate);
 }
@@ -267,11 +268,12 @@ void Game::awaitStart() {
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
-  // A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
-  const bool due = ready == here || __builtin_popcount(ready) >= 2;
-  if (due && readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) { leftOut("no_start", "Race is off"); return; }
-  if (!host_) { followHost(hostSlot(), me); return; }
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
+  // A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
+  if (!(ready == here || waited)) dueMs_ = 0;
+  else if (!dueMs_) dueMs_ = stamp(ms_);
+  if (dueMs_ && ms_ - dueMs_ >= together::START_BY_MS) { leftOut("no_start", "Race is off"); return; }
+  if (!host_) { followHost(hostSlot(), me); return; }
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut("not_ready", "They started. Join the next race!");
 }
@@ -336,7 +338,7 @@ void Game::startJointRace() {
     if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);
   }
   pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; finishedWith_ = false; pausedBy_ = nullptr; starsGot_ = 0;
-  drops_ = hostMoved_ = 0; readyMs_ = 0; slotMs_ = ms_; sendSlots_ = 0;
+  drops_ = hostMoved_ = 0; readyMs_ = dueMs_ = 0; slotMs_ = ms_; sendSlots_ = 0;
   partyEvent("raced");
   fresh();
 }
@@ -349,10 +351,14 @@ bool Game::counted(int i) const { return racing(i) && (!party_.member(i).gone ||
 
 void Game::jointFinish() {
   countFinish();   // a rank counts every finish, together too
-  bool with = false;   // stars are for a race finished together
-  for (int i = 0; i < party_.count(); i++) with = with || counted(i);
-  finishedWith_ = with;
-  if (with) starsGot_ = (uint8_t)purse::payFinish(book_, wallet_, pay_, now_, true);
+  payTogether();
+}
+
+// Stars are for a race finished together: a mate counted when this kid finished, or one whose finish is heard later.
+void Game::payTogether() {
+  if (finishedWith_ || !recorded_ || !raced_) return;
+  for (int i = 0; i < party_.count(); i++) finishedWith_ = finishedWith_ || counted(i);
+  if (finishedWith_) starsGot_ = (uint8_t)purse::payFinish(book_, wallet_, pay_, now_, true);
 }
 
 // round_finished's own fields for a race together: who raced, who dropped, whether the rivals changed hands, and the

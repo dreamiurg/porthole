@@ -115,7 +115,7 @@ class Game : public App {
   uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
   uint8_t applied_[party::MAX][CARS] = {};   // each member's rocket hits taken so far (the host's)
   uint8_t drops_ = 0, hostMoved_ = 0;        // this race, for telemetry
-  uint32_t hostAddr_ = 0, readyMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;
+  uint32_t hostAddr_ = 0, readyMs_ = 0, dueMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;
   uint32_t* wallet_ = nullptr;
   skills::Book* book_ = nullptr;   // the engine that caps play stars a day (purse.h)
   char notice_[40] = {};
@@ -153,6 +153,7 @@ class Game : public App {
   void startJointRace();
   void finishLine(uint32_t dt);
   void jointFinish();
+  void payTogether();
   bool peerHold();                // another kid paused: this race waits, then a Ready beat
   bool holdsAll(int i) const;     // member i's pause holds everyone (for HOLD_ALL_MS)
   bool inRace(int i) const;       // member i is in this race, wherever this kid is

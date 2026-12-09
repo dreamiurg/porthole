@@ -308,6 +308,10 @@ void notReady() {
   two.tap(0, paint::NEXT);
   two.wait(together::READY_WAIT_MS + 2000);
   assert(two[0].screen() == Game::Screen::Calibrate && two[1].screen() == Game::Screen::Calibrate);
+  two.wait(10000);   // the friend comes back long after the first grip: the race starts, it is not given up
+  two.tap(1, paint::NEXT);
+  two.wait(1500);
+  assert(two[0].screen() == Game::Screen::Race && two[1].screen() == Game::Screen::Race);
   // The host itself not ready: it steps out and the next one starts the race.
   Room h(3);
   h.join();

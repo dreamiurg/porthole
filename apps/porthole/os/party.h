@@ -10,7 +10,8 @@
 //            every frame; the others listed take it on hearing it. Members keep their index (tap order) all session.
 //   Play:    each member sends the game's payload (setPayload) every SEND_MS, sendNow() for a change that can't wait.
 //   Host:    the lowest address among the members still there; re-elected when it goes. Nobody sees it.
-//   Drops:   a member silent for DROP_MS, or one that left (leave() says so at once), is gone; its slot stays.
+//   Drops:   a member silent for DROP_MS, or one that left (leave() says so at once), is gone; its slot stays. Every
+//            frame says which members its board lost, so a member lost by one is lost to all.
 // What goes over the air: the profile's name (12 bytes) and avatar, and the game's payload. Nothing else about the kid
 // (AGENTS.md rule 4). A frame from another version or game is ignored.
 #pragma once
@@ -36,6 +37,7 @@ struct Peer {
   bool in = false, ready = false;
   int8_t rssi = 0;         // dBm of its last frame (0 where the radio can't tell)
   uint32_t heardMs = 0, inSinceMs = 0;   // inSinceMs: when its kid tapped in, on this board's clock
+  uint32_t lobbyMs = 0;    // last heard unlocked (0 never)
   uint32_t session = 0;    // the party it is locked in, 0 for none
 };
 
@@ -109,9 +111,10 @@ class Party {
 
   void drain();
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
-  void takeLock(const Frame& f, bool lobby);
+  void takeLock(const Frame& f, const Peer& p, bool lobby);
   void hearMember(const Frame& f, size_t len, uint32_t from);
   bool keepPayload(Member& m, const Frame& f, size_t len);
+  void hearLost(uint8_t flags, int from);
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();

@@ -159,7 +159,7 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   ("Waiting for <Name> 25", and "Friends are ready! 25" to the kid not ready): the others start ("<Name> is not
   ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
   long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
-  ready, or two and the wait over) that hasn't started `START_BY_MS` (35 s) after the first grip: "Race is off", back
+  ready, or two and the wait over) that hasn't started `START_BY_MS` (5 s) after it fell due: "Race is off", back
   to the cards (a lost host's lock, say: nobody waits on the grip page for good).
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
   rivals' slots go first). The host (the party's lowest address still there) runs the rivals and sends them; the
