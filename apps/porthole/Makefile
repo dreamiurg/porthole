@@ -1,7 +1,7 @@
 # Porthole: the device firmware, with Pets Club as its first game. Host simulator, pet self-test,
 # checks and coverage; firmware through PlatformIO.
 # The monorepo's root Makefile and CI call these as `make -C apps/porthole <target>`:
-#   lint check test coverage ci firmware flash monitor   (plus sim snap snap-asan playtest chaos art webemu web clean)
+#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest chaos art webemu web clean)
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
 # launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
@@ -293,11 +293,15 @@ factory:
 flash:
 	$(PY) ../../tools/safe_flash.py --port "$(PORT)" -- pio run -e firmware -t upload
 
+# A published release (VER=beta, the default; stable; or x.y.z) over USB, saves kept (tools/flash_release.py).
+flash-release:
+	$(PY) ../../tools/flash_release.py "$(VER)" "$(PORT)"
+
 monitor:
 	pio device monitor -b 115200 $(if $(PORT),-p $(PORT))
 
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

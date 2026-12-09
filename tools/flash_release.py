@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Put a published Porthole release on a board over USB and keep every save. Run by `make flash-release`.
+
+    flash_release.py [VER] [PORT]    VER: beta (default), stable, or x.y.z; PORT found on its own if empty
+
+A dev build never updates itself; this returns a board to the release channel after bench work. It downloads
+porthole-<ver>-web.zip (the release's parts, written one by one, no nvs), refuses a parts.json that is not the four
+expected parts or that touches nvs, then backs up nvs and refuses a release older than the board (safe_flash.py;
+ALLOW_OLDER=1 overrides), then writes each part at its offset with esptool write_flash. Nothing is erased.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import zipfile
+from collections.abc import Callable
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import safe_flash as sf  # noqa: E402
+
+RELEASES = "https://github.com/dreamiurg/porthole/releases"
+CHANNELS = {"beta": "download/porthole-beta", "stable": "latest/download"}
+PARTS = {"bootloader.bin": 0x0, "partitions.bin": 0x8000, "boot_app0.bin": 0xE000, "firmware.bin": 0x10000}
+CACHE = sf.BACKUPS.parent / "releases"  # local/, gitignored
+
+
+def fetch(url: str) -> bytes:
+    r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--max-time", "300", url], capture_output=True)
+    if r.returncode:
+        sys.exit(f"flash_release: download failed: {url}\n{r.stderr.decode()}Nothing flashed.")
+    return r.stdout
+
+
+def resolve(ver: str, get: Callable[[str], bytes]) -> str:
+    """x.y.z for a channel name or a version; exits on anything else."""
+    if ver in CHANNELS:
+        ver = get(f"{RELEASES}/{CHANNELS[ver]}/porthole-version.txt").decode().strip()
+    if not sf.version(ver):
+        sys.exit(f"flash_release: {ver!r} is not beta, stable or a version like 0.45.10. Nothing flashed.")
+    return ver
+
+
+def check_parts(zf: zipfile.ZipFile) -> list[tuple[int, str]]:
+    """(offset, name) of each part, if parts.json lists exactly the four expected parts and none reaches nvs."""
+    listed = json.loads(zf.read("parts.json"))
+    found = {p["path"]: p["offset"] for p in listed}
+    if len(listed) != len(PARTS) or found != PARTS:
+        sys.exit(f"flash_release: unexpected parts.json {listed}; expected {PARTS}. Nothing flashed.")
+    for name, offset in found.items():
+        if offset < sf.NVS_OFFSET + sf.NVS_SIZE and offset + zf.getinfo(name).file_size > sf.NVS_OFFSET:
+            sys.exit(f"flash_release: {name} at {offset:#x} would overwrite the saves (nvs). Nothing flashed.")
+    return sorted((offset, name) for name, offset in found.items())
+
+
+def download(ver: str, get: Callable[[str], bytes]) -> tuple[Path, list[tuple[int, str]]]:
+    folder = CACHE / ver
+    archive = folder / f"porthole-{ver}-web.zip"
+    if not archive.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        part = archive.with_suffix(".part")
+        part.write_bytes(get(f"{RELEASES}/download/porthole-v{ver}/{archive.name}"))
+        part.rename(archive)
+    with zipfile.ZipFile(archive) as zf:
+        parts = check_parts(zf)
+        for _, name in parts:
+            zf.extract(name, folder)  # only the four fixed names: nothing lands outside folder
+    return folder, parts
+
+
+def write_cmd(port: str, folder: Path, parts: list[tuple[int, str]]) -> list[str]:
+    cmd = [*sf.esptool_cmd(port), "-b", "921600", "write_flash"]  # upload_speed in apps/porthole/platformio.ini
+    for offset, name in parts:
+        cmd += [hex(offset), str(folder / name)]
+    return cmd
+
+
+def main(argv: list[str], get: Callable[[str], bytes] = fetch) -> None:
+    ver, port = (*argv, "", "")[:2]
+    ver = resolve(ver or "beta", get)
+    folder, parts = download(ver, get)
+    print(f"flash_release: porthole {ver}, parts checked: {', '.join(f'{n}@{o:#x}' for o, n in parts)}", flush=True)
+    port = sf.backup_and_check(port, release=ver)
+    cmd = write_cmd(port, folder, parts)
+    os.execvp(cmd[0], cmd)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
