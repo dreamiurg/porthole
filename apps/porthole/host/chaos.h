@@ -344,9 +344,9 @@ inline void report(const Stats& st) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
   printf("; %llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
          "overflows, %llu outages, %llu stalls, %llu strangers; outcomes: %llu stranded, %llu split, %llu rival jumps, "
-         "%llu \"no winner\" after a finish, %llu shared places\n", u(st.sent), u(st.heard), 100.0 * (double)st.lost / heard,
-         100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow), u(st.outages), u(st.stalls),
-         u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins), u(st.clashes));
+         "%llu \"no winner\" after a finish, %llu shared places\n", u(st.sent), u(st.heard),
+         100.0 * (double)st.lost / heard, 100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow),
+         u(st.outages), u(st.stalls), u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins), u(st.clashes));
 }
 
 // The sweep: each seed picks its room (rooms[seed % N], or the one --profile names) and runs. A failed check aborts;
@@ -357,11 +357,27 @@ inline void report(const Stats& st) {
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
 //   --keep-going      each seed in its own process: every failing seed is listed, not just the first
+// `fixed`: seeds that once failed, each with its room, replayed strict before the fast set when there are no arguments.
+struct Fixed { uint32_t seed; const char* room; };
 template <class P, class S>
 struct Job {
   void (*run)(uint32_t seed, const P& room, S& st);   // one seed in its room
   void (*print)(const S&);                            // the figures, after the rooms in the closing line
+  const Fixed* fixed = nullptr;
+  int fixedCount = 0;
 };
+template <class P, class S, size_t N>
+void replayFixed(char** argv, const P (&rooms)[N], const Job<P, S>& job, S& st) {
+  for (int i = 0; i < job.fixedCount; i++) {
+    const int k = room(rooms, job.fixed[i].room);
+    assert(k >= 0);
+    strict() = true;
+    snprintf(replayLine(), 256, "\nchaos: FAILED fixed seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n",
+             job.fixed[i].seed, rooms[k].name, argv[0], job.fixed[i].seed, rooms[k].name);
+    job.run(job.fixed[i].seed, rooms[k], st);
+    strict() = false;
+  }
+}
 template <class P, class S, size_t N>
 int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> job) {
   Sweep s;
@@ -373,6 +389,7 @@ int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> j
   }
   signal(SIGABRT, onAbort);
   S st;
+  if (argc == 1) replayFixed(argv, rooms, job, st);
   for (uint32_t seed = s.lo; seed <= s.hi; seed++) {
     const int k = s.only >= 0 ? s.only : (int)(seed % N);
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
@@ -390,8 +407,9 @@ int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> j
   return failed ? 1 : 0;
 }
 // The radio's sweep, over PROFILES.
-inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st)) {
-  return sweep(argc, argv, fast, PROFILES, Job<Faults, Stats>{run, report});
+inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st),
+                 const Fixed* fixed = nullptr, int fixedCount = 0) {
+  return sweep(argc, argv, fast, PROFILES, Job<Faults, Stats>{run, report, fixed, fixedCount});
 }
 
 }  // namespace chaos

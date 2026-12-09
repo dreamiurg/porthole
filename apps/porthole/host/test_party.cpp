@@ -1,6 +1,7 @@
 // os/party.h on an in-memory hub of N radios that can lose, delay and reorder frames: the lobby, the gather window,
 // the lock, the host and its hand-over, drops, a fifth board, and frames from another version or game.
 #include "host/check.h"
+#include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
@@ -167,6 +168,29 @@ void fifth() {
   assert(r[4].nearby(r.hub.now, near, 4) == 0);
 }
 
+// A board that reboots out of a locked party (its old mates still list it) forms a new party with a fifth board and
+// stays in it: it never slips back into the old one.
+void rebootedJoinsNew() {
+  Room r(5);
+  r.run(300);
+  for (int i = 0; i < 4; i++) { r[i].tap(); r.run(100); }
+  r.run(400);
+  sameParty(r, {0, 1, 2, 3});
+  const uint32_t old = r[0].session();
+  Board* b = r.boards[2];
+  b->p.~Party();
+  new (&b->p) Party();
+  b->p.begin(&b->radio, 7);
+  b->p.setMe("Cy", 0x40);
+  b->p.open(true);
+  r.run(600);
+  r[2].tap();
+  r[4].tap();
+  r.run(party::GATHER_MS + 2 * party::DROP_MS);
+  sameParty(r, {2, 4});
+  assert(r[2].session() != old);
+}
+
 // Board i holds every other member's latest payload ("lap<board>"), heard many times over.
 void heardAll(Room& r, int i) {
   for (int k = 0; k < 3; k++) {
@@ -266,6 +290,7 @@ int main() {
   lossyLocks();
   fiveAtOnce();
   strangers();
+  rebootedJoinsNew();
   puts("test_party: ok");
   return 0;
 }
