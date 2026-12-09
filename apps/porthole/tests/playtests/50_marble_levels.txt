@@ -279,6 +279,8 @@ tilt 170 364 -916
 wait 240
 tilt 40 507 -861
 wait 240
+tilt 0 707 -707
+wait 560
 tilt 10 534 -845
 wait 240
 tilt 0 707 -707

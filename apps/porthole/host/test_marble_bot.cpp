@@ -41,10 +41,6 @@ constexpr uint32_t KID_LIMIT_MS = 30000;
 // The kid's gate holds on the fixed set (150 seeds x 3 grips = 450 runs a level: make chaos, nightly); make test's 90
 // runs a level are too few to tell 80 % from 79 % (level 12 is 84 % over 450, 79 % over the first 90).
 constexpr int KID_GATE_PCT = 80, KID_GATE_RUNS = 450;
-// Level 6 (index 5) is reported, not gated: its kid share sits right on 80 % (79-81 % a room over 1350 runs). Pending
-// Game design's change to it (the upper defender's period 2800 -> 3400 ms, with a re-recorded solution); remove this
-// exception (-1) when that lands. Lead · Quality, 2026-12-09.
-constexpr int KID_UNGATED = 5;
 constexpr int KID_MG = 350;              // about 20 degrees
 constexpr float KID_AIM_DEG = 4, KID_SIZE = 0.10f;   // sigma of the aim and of how hard
 constexpr int TIME_BUCKET_MS = 200, TIME_BUCKETS = 151, CLEAR_PX = 64;
@@ -316,7 +312,7 @@ void print(const Stats& s) {
            100.0 * (double)s.kidSolved[i] / (double)(s.kidRuns[i] ? s.kidRuns[i] : 1),
            median(s.kidMs[i], s.kidSolved[i]) / 1000.0, g, 100 * (double)s.kidDropped[i] / ks,
            100 * (double)s.kidBumped[i] / ks, (double)s.kidStars[i] / ks);
-    if (i != KID_UNGATED && s.kidRuns[i] >= KID_GATE_RUNS && s.kidSolved[i] * 100 < s.kidRuns[i] * KID_GATE_PCT) {
+    if (s.kidRuns[i] >= KID_GATE_RUNS && s.kidSolved[i] * 100 < s.kidRuns[i] * KID_GATE_PCT) {
       printf("FAILED: a kid's hands solve level %d in under %d %% of runs\n", i + 1, KID_GATE_PCT);
       kidShort = true;
     }
