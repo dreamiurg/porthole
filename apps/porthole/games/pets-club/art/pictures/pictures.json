@@ -509,6 +509,146 @@
    "character": "a cute small girl with two blond braids in a white vyshyvanka embroidered with red, a cute plump grandma in a red flowered headscarf and a white apron, and a cute chubby gray dog with floppy ears",
    "scene": "the grandma giving the gray dog a bone, the dog wagging and jumping up happily, warm cream village kitchen wall",
    "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Lost Ball",
+   "part": 0,
+   "after": 2,
+   "file": "en/the-lost-ball-2.png",
+   "character": "a cute chubby small brown puppy with a big round head, one white floppy ear and a blue collar, and a shiny red ball",
+   "scene": "the puppy running fast past a little blue pond on a windy green hill, ears flying, the red ball rolling far ahead of it, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Lost Ball",
+   "part": 0,
+   "after": 4,
+   "file": "en/the-lost-ball-4.png",
+   "character": "a cute chubby small brown puppy with a big round head, one white floppy ear and a blue collar, and a shiny red ball",
+   "scene": "the puppy splashing into tall green reeds at the edge of a pond, reaching for the red ball stuck in the reeds, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Moon Puppy",
+   "part": 0,
+   "after": 3,
+   "file": "en/moon-puppy-3.png",
+   "character": "a cute chubby big white fluffy puppy with a round head, floppy ears and a pink collar",
+   "scene": "the puppy on top of a tall green hill jumping as high as it can with its front paws stretched up toward a huge yellow full moon, soft dark blue night sky, light enough to see",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Moon Puppy",
+   "part": 0,
+   "after": 5,
+   "file": "en/moon-puppy-5.png",
+   "character": "a cute chubby big white fluffy puppy with a round head, floppy ears and a pink collar",
+   "scene": "the puppy waking up and stretching on a blue blanket on a green hill, a warm yellow sun rising, pale yellow morning sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Biscuit's Big Day",
+   "part": 0,
+   "after": 2,
+   "file": "en/biscuit-s-big-day-2.png",
+   "character": "a cute chubby shy golden puppy with floppy ears and a small red backpack, and a cute chubby big gray dog with pointy ears and a green collar",
+   "scene": "the golden puppy hiding behind a round green bush, only its eyes peeking out, while the big gray dog barks loudly on the lawn, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Biscuit's Big Day",
+   "part": 0,
+   "after": 4,
+   "file": "en/biscuit-s-big-day-4.png",
+   "character": "a cute chubby shy golden puppy with floppy ears and a small red backpack, and a cute chubby big gray dog with pointy ears and a green collar",
+   "scene": "the big gray dog rolling over on its back on a green lawn with its paws in the air, the golden puppy sitting up straight beside it, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Where Is Bear?",
+   "part": 0,
+   "after": 2,
+   "file": "en/where-is-bear-2.png",
+   "character": "a cute chubby cream puppy with brown spots, floppy ears and a red collar",
+   "scene": "the puppy with its head and front paws under a bed looking for something, only its back end and wagging tail sticking out, pale yellow bedroom wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Where Is Bear?",
+   "part": 0,
+   "after": 5,
+   "file": "en/where-is-bear-5.png",
+   "character": "a cute chubby cream puppy with brown spots, floppy ears and a red collar",
+   "scene": "the puppy curled up asleep and smiling on a soft blue rug, warm cream wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Library Dog",
+   "part": 0,
+   "after": 3,
+   "file": "en/the-library-dog-3.png",
+   "character": "a cute chubby calm golden dog with floppy ears and a green collar",
+   "scene": "the golden dog trotting happily between tall shelves of colorful books in a library, warm cream wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Library Dog",
+   "part": 0,
+   "after": 5,
+   "file": "en/the-library-dog-5.png",
+   "character": "a cute chubby calm golden dog with floppy ears and a green collar",
+   "scene": "the golden dog sitting up proudly with a big round biscuit in its mouth, tail wagging, a stack of colorful books beside it, warm yellow wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Snow Paws",
+   "part": 0,
+   "after": 2,
+   "file": "en/snow-paws-2.png",
+   "character": "a cute chubby chocolate brown puppy with floppy ears and a red collar, and a cute small round brown sparrow",
+   "scene": "the puppy at an open back door touching smooth white snow with one front paw, surprised face, light blue sky, white snow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Snow Paws",
+   "part": 0,
+   "after": 4,
+   "file": "en/snow-paws-4.png",
+   "character": "a cute chubby chocolate brown puppy with floppy ears and a red collar, and a cute small round brown sparrow",
+   "scene": "the puppy digging a soft hollow in smooth white snow beside a wooden fence, the small sparrow sitting on the fence fluffed up and shivering, light blue sky, white snow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Brave Little Bark",
+   "part": 0,
+   "after": 2,
+   "file": "en/the-brave-little-bark-2.png",
+   "character": "a cute small tiny white puppy with pointy ears and a pink collar, and a cute chubby big brown dog with floppy ears and a blue collar",
+   "scene": "the big brown dog laughing down at the tiny white puppy on a sunny sidewalk, the tiny puppy drooping its ears, pale yellow sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Brave Little Bark",
+   "part": 0,
+   "after": 5,
+   "file": "en/the-brave-little-bark-5.png",
+   "character": "a cute small tiny white puppy with pointy ears and a pink collar, and a cute chubby big brown dog with floppy ears and a blue collar",
+   "scene": "the tiny white puppy standing proudly on a low garden wall with its chest puffed out, the big brown dog smiling up at it, light blue sky",
+   "seed": 11
   }
  ]
 }
