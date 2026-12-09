@@ -184,12 +184,13 @@ void drive(Race& r, int i, float steer) {
     r.finishedCount++;
   }
 }
+bool onRoad(const Car& c) { return !c.finished && !c.out && !airborne(c); }   // a car another can touch
 void contacts(Race& r) {
   int pair = 0;
   for (int i = 0; i < CARS; i++) for (int j = i + 1; j < CARS; j++, pair++) {
     Car &a = r.car[i], &b = r.car[j];
     const uint8_t bit = (uint8_t)(1u << pair);
-    const bool touch = !a.finished && !b.finished && !a.out && !b.out && !airborne(a) && !airborne(b) &&
+    const bool touch = onRoad(a) && onRoad(b) &&
                        fabsf(a.dist - b.dist) < CAR_REACH && fabsf(a.x - b.x) < 2 * CAR_HALF_W;   // drawn bodies overlap
     if (touch && !(r.contact & bit)) impact(r, a.dist < b.dist ? i : j, CONTACT_LOSS);   // the car behind
     if (touch) {   // ease apart sideways until separated

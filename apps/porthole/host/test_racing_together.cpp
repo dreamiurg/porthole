@@ -155,10 +155,7 @@ void cards() {
   for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Calibrate && r[i].g.duo().mates == 2);
 }
 
-// A whole race of `kids`: the first kid in's track, a field of five, the weakest first on the grid, places that agree
-// on every board, everyone's row on Results, stars for all.
-void wholeRace(int kids) {
-  Room r(kids);
+void raceStarts(Room& r, int kids) {
   r[1].g.debugCmd("track 2");   // Zoe taps in first, so her last track is raced
   r.wait(800);
   for (int i = 1; i < kids; i++) r.tap(i, paint::TOGETHER);
@@ -173,6 +170,9 @@ void wholeRace(int kids) {
     for (int c = 1; c < CARS; c++) out += a.car[c].out;
     assert(out == CARS - 1 - rivals);
   }
+}
+
+void sameRaceEverywhere(Room& r, int kids) {
   r.wait(5000);
   for (int c = 1; c < CARS; c++)   // the host's rivals on every board
     for (int i = 1; i < kids; i++) assert(fabsf(r[0].g.race().car[c].dist - r[i].g.race().car[c].dist) < 10);
@@ -181,33 +181,40 @@ void wholeRace(int kids) {
     assert(d.mates == kids - 1 && d.place >= 1 && d.place <= together::FIELD);
     for (int m = 0; m < d.mates; m++) assert(d.mate[m].onRoad && d.mate[m].place >= 1);
   }
-  for (int i = kids - 1; i >= 0; i--) { r[i].g.debugCmd("lastlap"); r.wait(1500); }   // Mia home first
-  r.wait(6000);
+}
+
+// Every board agrees on every kid's place, and nobody shares one.
+void placesAgree(Room& r, int kids) {
   int seen = 0;
   for (int i = 0; i < kids; i++) {
     const paint::Duo d = r[i].g.duo();
     assert(r[i].screen() == Game::Screen::Results && !d.noWinner && r[i].wallet == together::STARS);
     seen |= 1 << d.place;
-    for (int m = 0; m < d.mates; m++) {   // every board agrees on every kid's place
+    for (int m = 0; m < d.mates; m++) {
       assert(d.mate[m].finished && d.mate[m].place);
       for (int k = 0; k < kids; k++) if (!strcmp(NAMES[k], d.mate[m].name)) assert(r[k].g.duo().place == d.mate[m].place);
     }
   }
-  assert(__builtin_popcount(seen) == kids);   // nobody shares a place
+  assert(__builtin_popcount(seen) == kids);
   assert(r[kids - 1].g.duo().place < r[0].g.duo().place);
-  gfx::textLogEnabled = true; gfx::textLogReset();   // every row on the glass
+}
+
+void rowsOnGlass(Room& r) {
+  gfx::textLogEnabled = true; gfx::textLogReset();
   r[0].frame();
   gfx::textLogEnabled = false;
   for (int i = 0; i < gfx::textLogCount; i++) {
     const gfx::TextBox& t = gfx::textLog[i];
     for (int k = 0; k < 4; k++) assert(gfx::inCircle(t.x + (k & 1) * t.w, t.y + (k >> 1) * t.h, 1));
   }
-  // Again keeps the party: everyone back on the grip page, and the next race starts with all.
+}
+
+// Again keeps the party: everyone back on the grip page, and the next race starts with all. Tracks leaves it.
+void againThenLeave(Room& r, int kids) {
   for (int i = 0; i < kids; i++) r.tap(i, paint::REPLAY);
   for (int i = 0; i < kids; i++) assert(r[i].screen() == Game::Screen::Calibrate && r[i].g.duo().on);
   r.grips(kids);
   for (int i = 0; i < kids; i++) assert(r[i].screen() == Game::Screen::Race);
-  // Tracks leaves it: the others race on.
   r.wait(1000);
   for (int f = 0; f < 18; f++) { r[kids - 1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); for (int i = 0; i < kids - 1; i++) r[i].frame(); }
   r.wait(100);
@@ -216,6 +223,19 @@ void wholeRace(int kids) {
   r.wait(1500);
   assert(r[kids - 1].screen() == Game::Screen::Tracks);
   for (int i = 0; i < kids - 1; i++) assert(r[i].screen() == Game::Screen::Race);
+}
+
+// A whole race of `kids`: the first kid in's track, a field of five, the weakest first on the grid, places that agree
+// on every board, everyone's row on Results, stars for all.
+void wholeRace(int kids) {
+  Room r(kids);
+  raceStarts(r, kids);
+  sameRaceEverywhere(r, kids);
+  for (int i = kids - 1; i >= 0; i--) { r[i].g.debugCmd("lastlap"); r.wait(1500); }   // Mia home first
+  r.wait(6000);
+  placesAgree(r, kids);
+  rowsOnGlass(r);
+  againThenLeave(r, kids);
 }
 
 // The kid behind gets the tailwind; the leading kid never does.
@@ -299,20 +319,18 @@ void notReady() {
 }
 
 // The host's board loses power on lap `lap`: the next lowest takes the rivals on from its copy, the others race on.
-void hostPulled(int lap) {
-  Room r(3);
-  r.toRace();
-  r.wait(4000);
+// Everyone on lap `lap` (a fixture: a lap's worth of race is long).
+void toLap(Room& r, int lap) {
   const float len = r[0].g.race().track->length;
-  if (lap > 1) for (int i = 0; i < 3; i++) {   // everyone on that lap (a fixture: a lap's worth of race is long)
+  for (int i = 0; i < 3; i++) {
     Race& a = const_cast<Race&>(r[i].g.race());
     a.car[PLAYER].dist += (lap - 1) * len;
     if (i == 0) for (int c = 1; c < CARS; c++) a.car[c].dist += (lap - 1) * len;
   }
-  r.wait(600);
-  r.pull(0);
-  r.wait(party::DROP_MS + 600);
-  assert(r[1].g.duo().host && !r[2].g.duo().host && r[1].g.duo().gone);
+}
+
+// The new host's rivals still drive, and the other board shows them.
+void rivalsDriveOn(Room& r) {
   float before[CARS];
   for (int c = 1; c < CARS; c++) before[c] = r[2].g.race().car[c].dist;
   r.wait(2000);
@@ -320,18 +338,33 @@ void hostPulled(int lap) {
     const Car& a = r[1].g.race().car[c];
     const Car& b = r[2].g.race().car[c];
     if (a.out) continue;
-    assert(a.finished || a.dist > before[c] + 10);   // still driving
-    assert(fabsf(a.dist - b.dist) < 10);             // the new host's, on both
+    assert(a.finished || a.dist > before[c] + 10);
+    assert(fabsf(a.dist - b.dist) < 10);
   }
+}
+
+bool samLeft(const paint::Duo& d) {
+  for (int m = 0; m < d.mates; m++)
+    if (!strcmp(d.mate[m].name, "Sam") && d.mate[m].gone && !d.mate[m].place) return true;
+  return false;
+}
+
+void hostPulled(int lap) {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  toLap(r, lap);
+  r.wait(600);
+  r.pull(0);
+  r.wait(party::DROP_MS + 600);
+  assert(r[1].g.duo().host && !r[2].g.duo().host && r[1].g.duo().gone);
+  rivalsDriveOn(r);
   r[1].g.debugCmd("lastlap");
   r[2].g.debugCmd("lastlap");
   r.wait(8000);
   for (int i = 1; i < 3; i++) {
-    const paint::Duo d = r[i].g.duo();
-    assert(r[i].screen() == Game::Screen::Results && !d.noWinner);
-    bool samLeft = false;
-    for (int m = 0; m < d.mates; m++) samLeft = samLeft || (!strcmp(d.mate[m].name, "Sam") && d.mate[m].gone && !d.mate[m].place);
-    assert(samLeft);
+    assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().noWinner);
+    assert(samLeft(r[i].g.duo()));
   }
 }
 

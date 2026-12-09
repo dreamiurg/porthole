@@ -138,6 +138,13 @@ class Game : public App {
   bool tracksTogether();
   void joinParty();
   void awaitStart();
+  void followHost(int host, int me);
+  void gripTogether();
+  void driveRivals(uint32_t dt);
+  uint8_t readyNow(uint8_t* here, int* host) const;
+  void startAs(int me);
+  int gridSlot(int me) const;
+  void mateView(int i, paint::Mate& m, paint::Duo& d);
   void startJointRace();
   void finishLine(uint32_t dt);
   void jointFinish();

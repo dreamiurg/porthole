@@ -549,6 +549,16 @@ void wheelPreview(const View& v, int y) {   // a strip of road and the kid's car
   const pic::Pic& s = kidCar(v.paint, v.stripe);
   pic(s, 240 + (int)(steer * 90) - s.w, y + 6, 2);
 }
+// The faces on Race!: this kid's once in, then the boards near, lit when in (all lit before this kid is in).
+void faceRow(const Duo& d, int cx, int y) {
+  const pic::Pic* f[MATES + 1];
+  bool lit[MATES + 1];
+  int n = 0;
+  if (d.ready) { f[n] = d.face; lit[n++] = true; }
+  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; lit[n++] = !d.ready || d.mate[i].in; }
+  const int x0 = cx - (n * 44 - 4) / 2;
+  for (int i = 0; i < n; i++) if (f[i]) pic(*f[i], x0 + i * 44, y, 2, !lit[i]);
+}
 // Friends at an arcade, in place of the title: the faces of the boards near and Race!; once this kid tapped it, their own
 // face too, lit with everyone in (the others dim) and "In! Go in N" in gold.
 void raceButton(const View& v) {
@@ -559,13 +569,7 @@ void raceButton(const View& v) {
   for (int i = 0; i < d.mates; i++) other = other || d.mate[i].in;
   const bool flash = other && !d.ready && (v.ms / 250) % 2;
   plate(b, flash ? GREEN : PLATE_HI, d.ready ? GOLD : GREEN);
-  const pic::Pic* f[MATES + 1];
-  bool lit[MATES + 1];
-  int n = 0;
-  if (d.ready) { f[n] = d.face; lit[n++] = true; }
-  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; lit[n++] = !d.ready || d.mate[i].in; }
-  const int x0 = b.x * 3 + b.w * 3 / 2 - (n * 44 - 4) / 2;
-  for (int i = 0; i < n; i++) if (f[i]) pic(*f[i], x0 + i * 44, b.y * 3 + 8, 2, !lit[i]);
+  faceRow(d, b.x * 3 + b.w * 3 / 2, b.y * 3 + 8);
   char line[24];
   if (d.ready && d.goIn) snprintf(line, sizeof line, "In! Go in %d", d.goIn);
   else snprintf(line, sizeof line, "%s", d.ready ? "In!" : "Race!");
@@ -632,13 +636,16 @@ void readyRow(const View& v) {
     centered(x0 + i * 56 + 20, 310, ok[i] ? "ok" : "...", 2, ok[i] ? GREEN : DIM);
   }
 }
+void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first kid whose grip is not set
+  const Mate* late = nullptr;
+  for (int i = 0; i < d.mates && !late; i++) if (d.mate[i].in && !d.mate[i].ready) late = &d.mate[i];
+  snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
+}
 void calibratePage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
   heading(60, "Hold like a wheel", 2, ORANGE);
   char wait[40];
-  const Mate* late = nullptr;   // together: the first kid whose grip is not set
-  for (int i = 0; i < v.duo.mates && !late; i++) if (v.duo.mate[i].in && !v.duo.mate[i].ready) late = &v.duo.mate[i];
-  snprintf(wait, sizeof wait, "Waiting for %s...", late ? Name8(late->name).s : "...");
+  waitingFor(v.duo, wait, sizeof wait);
   const char* status = v.duo.waiting ? wait : v.gripReady ? "Ready! Turn to test" : v.gripUpright ? "Hold it steady" : "Lift it up";
   heading(96, status, 2, v.gripReady || v.duo.waiting ? GREEN : CREAM);
   fill(150, 134, 180, 8, PLATE);
@@ -646,9 +653,9 @@ void calibratePage(const View& v) {
   wheelPreview(v, 162);
   char line[48];
   if (v.duo.on) { readyRow(v); button(BACK, "Back", true); button(NEXT, "Go", v.gripReady && !v.duo.waiting); return; }
-  centered(240, 252, "Turn right: car goes right", 2, DIM);   // the time to beat on this track, before the kid starts
-  if (toBeat(v, line, sizeof line)) centered(240, 282, line, 2, GOLD);
-  if (v.shop.save && !v.duo.on) {   // the class this race counts in
+  centered(240, 252, "Turn right: car goes right", 2, DIM);
+  if (toBeat(v, line, sizeof line)) centered(240, 282, line, 2, GOLD);   // the time to beat, before the kid starts
+  if (v.shop.save) {   // the class this race counts in
     const int power = garage::racePower(*v.shop.save);
     if (power) snprintf(line, sizeof line, "Power %d", power);
     centered(240, 308, power ? line : "Stock", 2, power ? CREAM : GREEN);

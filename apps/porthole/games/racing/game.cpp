@@ -287,11 +287,9 @@ void Game::updateCalibrate() {
     go(Screen::Tracks);
     return;
   }
-  if (duo_ && !recenter_) { awaitStart(); if (screen_ != Screen::Calibrate) return; }
-  if (gripDone_) return;
+  if (!recenter_ && duo_) { gripTogether(); return; }
   if (!ui::clicked(in_, paint::NEXT) || !gripReady()) return;
   neutral_ = grip_;
-  if (!recenter_ && duo_) { gripDone_ = true; awaitStart(); return; }   // set: now the other kid's grip
   if (!recenter_) { startRace(); return; }
   recenter_ = false; gripLost_ = false; resumeMs_ = RESUME_MS; steer_ = 0;   // the race waits a beat, then goes on
   go(Screen::Race);
