@@ -2154,12 +2154,16 @@ static void setupKept() {
 }
 // Just me, then a kid from the picker's New: the wizard asks screen time and the code now that kids play, with no back
 // at its first step (the kid is made), and the board becomes Me and my kids.
+// The picker's New (at row) to a kid of 6: name, the first face, age 6; the code screen next.
+static void newKid(Shell& sh, uint32_t& ms, ui::Box row) {
+  tapAt(sh, ms, row); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+}
 static void justMeFirstKid() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
   tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT); assert(on(sh, "launcher"));
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));
-  tapAt(sh, ms, {24, 81, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  newKid(sh, ms, {24, 81, 112, 24});
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));   // 6, no code of their own
   tapAt(sh, ms, timeBox(1)); assert(on(sh, "setup_code"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
@@ -2168,7 +2172,7 @@ static void justMeFirstKid() {
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_FAMILY);
   assert(shell::loadLimitsOn(st) && shell::loadLimits(st).dailyMinutes == 30);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 2);
-  tapAt(sh, ms, {24, 94, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  newKid(sh, ms, {24, 94, 112, 24});
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "launcher"));   // the second kid: asked once already
 }
 // Back on a first kid's screen time: the picker, the kid kept, the board still Just me and its limits untouched.
@@ -2177,7 +2181,7 @@ static void justMeKidBack() {
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
   tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT);
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
-  tapAt(sh, ms, {24, 81, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  newKid(sh, ms, {24, 81, 112, 24});
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);

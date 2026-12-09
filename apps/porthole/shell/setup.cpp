@@ -170,7 +170,7 @@ void Shell::updateSetupDone() {
   wizard_ = false;
   if (setup_.who == shell::WHO_ME) { const int id = adultId(); if (id >= 0) select(id); else go(SH_PICK); return; }   // the grown-up's own launcher
   if (kidsHere() || prof_.firstFree() < 0) { go(SH_PICK); return; }   // the kids are here: they pick themselves
-  startNew(); grownUpNew_ = true;   // the kids' own New, the grown-up still here: name, face, age, code
+  startNew();   // the kids' own New, the grown-up still here: name, face, age, code (no kid yet, so Teen and Adult show)
 }
 // A gear like the picker's: eight square teeth around a ring, a hole in the middle (native px).
 static void bigGear(int cx, int cy, int r, uint8_t col) {

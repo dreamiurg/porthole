@@ -32,7 +32,7 @@ bool loadSetup(Store& st, Setup& out) {
   return ok;
 }
 bool newerSetup(Store& st) {
-  uint8_t blob[BLOB_MAX];
+  uint8_t blob[BLOB_MAX];   // the store reads a record bigger than the buffer as missing: probe at the largest
   return st.load("sys", "setup", blob, sizeof blob) && blob[0] > Setup{}.version;
 }
 bool saveSetup(Store& st, const Setup& s) {

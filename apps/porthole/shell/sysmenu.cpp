@@ -162,7 +162,7 @@ void Shell::adminPassed() {
 bool Shell::gearUsed() {
   if (!sys_) return false;
   if (ui::pressing(in_, GEAR) && in_.heldMs >= SYS_HOLD_MS) { enterSystem(); return true; }
-  if (!in_.tapIn(GEAR.x, GEAR.y, GEAR.w, GEAR.h)) return false;
+  if (!tapped(in_, GEAR)) return false;
   if (!kidsHere() || adminPin_) enterSystem(); else toast("For grown-ups");
   return true;
 }
