@@ -24,7 +24,9 @@ namespace party {
 constexpr int MAX = 4;                // a party at most; a fifth board is left out and can start another
 constexpr int NEAR = 8;               // other boards remembered for the lobby
 constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
-constexpr uint32_t HERE_MS = 250, SEND_MS = 50, SEEN_MS = 1500, DROP_MS = 3000;   // SEEN_MS: listed while heard within
+// DROP_MS: a member silent this long is gone; a lobby board is listed and counted in while heard within it, so a face
+// holds through a short drop.
+constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000;
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 1;
@@ -69,7 +71,7 @@ class Party {
   lan::State state() const { return radio_ ? radio_->state() : lan::S_OFF; }
   uint32_t self() const { return radio_ ? radio_->self() : 0; }
 
-  // Lobby: other boards on this game's lobby heard within SEEN_MS and not in another party, nearest first.
+  // Lobby: other boards on this game's lobby heard within DROP_MS and not in another party, nearest first.
   int nearby(uint32_t ms, const Peer** out, int max) const;
   bool gathering() const { return gathering_; }
   uint32_t msLeft(uint32_t ms) const;   // until the window ends (0 when not gathering)
@@ -100,7 +102,8 @@ class Party {
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
   bool open_ = false, in_ = false, ready_ = false, due_ = false, gathering_ = false;
-  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0;
+  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0, liveMs_ = 0;   // liveMs_: last tick on the air
+  uint32_t overMs_ = 0;         // when the gather window went over with no lock yet (0: not over)
   int ins_ = 0;                 // boards in (this one included) when the window last moved
   Peer near_[NEAR];
   uint32_t session_ = 0;
@@ -119,6 +122,7 @@ class Party {
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();
+  uint32_t hostOf(uint32_t* order, int n, int m) const;
   void lock(const uint32_t* order, int n, uint32_t session);
   void send();
 };

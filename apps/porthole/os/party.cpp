@@ -68,7 +68,7 @@ int Party::nearby(uint32_t ms, const Peer** out, int max) const {
   const Peer* all[NEAR];
   int n = 0;
   for (const Peer& p : near_)
-    if (p.addr && !p.session && ms - p.heardMs <= SEEN_MS) all[n++] = &p;
+    if (p.addr && !p.session && ms - p.heardMs <= DROP_MS) all[n++] = &p;
   for (int i = 1; i < n; i++)   // strongest signal first, ties to the lower address
     for (int j = i; j > 0 && (all[j]->rssi > all[j - 1]->rssi ||
                               (all[j]->rssi == all[j - 1]->rssi && all[j]->addr < all[j - 1]->addr)); j--) {
@@ -140,10 +140,7 @@ void Party::takeLock(const Frame& f, const Peer& p, bool lobby) {
 bool Party::keepPayload(Member& m, const Frame& f, size_t len) {
   if (len <= HEAD) return true;
   const uint16_t n = (uint16_t)(len - HEAD);
-  if (check_ && !check_(f.payload, n)) {
-    if (!m.gen) m.gone = m.quit = true;
-    return false;
-  }
+  if (check_ && !check_(f.payload, n)) return false;   // dropped like a lost frame: one that sends no good one goes after DROP_MS
   m.len = n; memcpy(m.payload, f.payload, n); m.gen++;
   return true;
 }
@@ -153,8 +150,7 @@ bool Party::keepPayload(Member& m, const Frame& f, size_t len) {
 void Party::hearLost(uint8_t flags, int from) {
   for (int k = 0; k < count_; k++) {
     if (!(flags & (1 << (F_LOST + k)))) continue;
-    member_[k == selfIdx_ ? from : k].gone = true;   // it lost me: it is gone to me too
-    member_[k == selfIdx_ ? from : k].quit = false;
+    member_[k == selfIdx_ ? from : k].gone = true;   // it lost me: it is gone to me too (one that left stays left)
   }
 }
 
@@ -163,7 +159,7 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
     Member& m = member_[i];
     if (m.addr != from || i == selfIdx_) continue;
     const bool ours = f.session == session_;
-    if (ours && !keepPayload(m, f, len)) return;
+    if (ours && !keepPayload(m, f, len)) return;   // a gone one's too: a board that went dark still has its finish
     if (m.gone && !(m.quit && ours)) return;   // gone for good, unless it went to another party that gave way to this one
     if (ours) {
       m.gone = m.quit = false;
@@ -186,7 +182,7 @@ int Party::ins(uint32_t* order) const {
   int n = 0;
   if (in_) in[n++] = {self(), inSinceMs_};
   for (const Peer& p : near_)
-    if (p.addr && p.in && !p.session && ms_ - p.heardMs <= SEEN_MS) in[n++] = {p.addr, p.inSinceMs};
+    if (p.addr && p.in && !p.session && ms_ - p.heardMs <= DROP_MS) in[n++] = {p.addr, p.inSinceMs};
   for (int i = 1; i < n; i++)   // tap order, ties to the lower address
     for (int j = i; j > 0; j--) {
       const int32_t d = (int32_t)(in[j].since - in[j - 1].since);
@@ -197,19 +193,38 @@ int Party::ins(uint32_t* order) const {
   return n;
 }
 
+static uint32_t lowest(const uint32_t* a, int n) {
+  uint32_t low = a[0];
+  for (int i = 1; i < n; i++) if (a[i] < low) low = a[i];
+  return low;
+}
+
+// Who locks: the lowest address of the first MAX in by tap order. Boards that saw two taps in a different order can
+// each name another, and nobody locks. Over for DROP_MS with no lock heard (a board that locked stops counting as in
+// once its lobby frames are DROP_MS old): the lowest address of all in locks, in place of the last of its first MAX if
+// it is not among them.
+uint32_t Party::hostOf(uint32_t* order, int n, int m) const {
+  const uint32_t host = lowest(order, m);
+  if (host == self() || ms_ - overMs_ < DROP_MS || lowest(order, n) != self()) return host;
+  bool listed = false;
+  for (int i = 0; i < m; i++) listed = listed || order[i] == self();
+  if (!listed) order[m - 1] = self();
+  return self();
+}
+
 // The gather window, as this board sees it. Only the one that would host locks; the rest take its lock.
 void Party::gather() {
   uint32_t order[NEAR + 1];
   const int n = open_ && in_ ? ins(order) : 0;
-  if (n < 2) { gathering_ = false; ins_ = n; return; }
+  if (n < 2) { gathering_ = false; ins_ = n; overMs_ = 0; return; }
   if (!gathering_) { gathering_ = true; endMs_ = ms_ + GATHER_MS; }
   else if (n > ins_ && os::before(endMs_, ms_ + JOIN_MS)) endMs_ = ms_ + JOIN_MS;   // at least JOIN_MS after a new one
   ins_ = n;
   if (n >= MAX) endMs_ = ms_;
-  if (os::before(ms_, endMs_)) return;
+  if (os::before(ms_, endMs_)) { overMs_ = 0; return; }
+  if (!overMs_) overMs_ = ms_ ? ms_ : 1;
   const int m = n < MAX ? n : MAX;
-  uint32_t host = order[0];
-  for (int i = 1; i < m; i++) if (order[i] < host) host = order[i];
+  const uint32_t host = hostOf(order, n, m);
   if (host != self()) return;   // the host locks; until its lock is heard, the window stays over
   // The host's address and the moment, on its own clock: unique across locks and reboots (a counter restarts at 0).
   // shortcut: repeats only if a reboot re-locks at the same host ms; move to a hardware random number if one is seen.
@@ -259,7 +274,10 @@ void Party::drain() {
 
 void Party::tick(uint32_t ms) {
   ms_ = ms;
+  // Off the air for DROP_MS (a dark screen, the radio let go): the others have lost this board, so it loses them.
+  if (ms - liveMs_ > DROP_MS) for (int i = 0; i < count_; i++) if (i != selfIdx_) member_[i].gone = true;
   if (!radio_ || radio_->state() != lan::S_READY) return;
+  liveMs_ = ms;
   drain();
   if (locked()) {
     for (int i = 0; i < count_; i++)

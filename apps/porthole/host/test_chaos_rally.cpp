@@ -2,14 +2,14 @@
 // Race! at slightly different moments with imprecise fingers, set their grips late or never, race to the line at
 // their own pace, and sometimes the host's board loses power mid-race. The air loses, fades, delays, reorders and
 // doubles frames, links are lopsided, boards drop out for a while, loops stall, strangers talk. Checked: nobody waits
-// forever, a rival on a guest's screen never jumps, every finisher's place agrees on every board and nobody shares
-// one, stars once per finish. Some rooms add, from a second stream of draws so the others replay as before: a fifth
-// board (the party takes four), a board on the last firmware (Rally's Wire version 2, a stranger to version 3), and a
-// kid who holds the lap chip to pause everyone (two at once, or as the host loses power), and boards that go dark for a
-// while and light again, in the lobby or mid-race. Every face on a race or Results screen must be that kid's avatar.
-// Outside clean air the kids' fingers are not clean either: a third stream picks host/touch_noise.h's `shaky` or
-// `slips` for the room (jitter, failed reads, presses cut in two, a second finger). `make test` runs a fast set;
-// `--seeds A-B` sweeps, `--seed N` replays.
+// forever, a rival on a guest's screen never jumps, nor a friend's car on any screen, every finisher's place agrees on
+// every board and nobody shares one, stars once per finish. Some rooms add, from a second stream of draws so the others
+// replay as before: a fifth board (the party takes four), a board on an older firmware (Rally's Wire version 2, a
+// stranger to today's), a kid who holds the lap chip to pause everyone (two at once, or as the host loses power), and
+// boards that go dark for a while and light again, in the lobby or mid-race. Every face on a race or Results screen must
+// be that kid's avatar. Outside clean air the kids' fingers are not clean either: a third stream picks
+// host/touch_noise.h's `shaky` or `slips` for the room (jitter, failed reads, presses cut in two, a second finger).
+// `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
 #include "host/check.h"
 #include <math.h>
 #include <stdio.h>
@@ -96,6 +96,7 @@ struct Kid {
   int tries = 0;
   Game::Screen page = Game::Screen::Tracks, before = Game::Screen::Tracks;   // this page and the one before
   float rival[CARS] = {};                 // last frame's rivals, to catch a jump
+  float mate[4] = {};                     // last frame's friends' cars as drawn here (0: not on the road)
   Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per);
   void press(uint32_t at, const ui::Box& b, chaos::Rng& rng, int frames = 2) {
     const int dx = (int)rng.below((uint32_t)b.w * 6 / 10) - b.w * 3 / 10;
@@ -281,8 +282,30 @@ void faces(const Kid& a) {
       }
 }
 
+// A friend's car on any screen moves smoothly in every room: at most a frame's driving (MAX_FRAME_MS at a boost) and
+// FIX_M between frames, never a jump, and it never vanishes while still racing, however late, lost or out of order its
+// frames come.
+void lurch(Room& r, const Kid& a, const char* name, uint32_t t, const char* what) {
+  if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s sees %s %s\n", t, a.who.name, name, what);
+  r.st.jumps++;
+  assert(!r.f.agree);   // hostile air only has to stay sane
+}
+void friends(Room& r, Kid& a, uint32_t t) {
+  const paint::Duo d = a.g->duo();
+  const bool race = a.screen() == Game::Screen::Race;
+  for (int i = 0; i < 4; i++) {
+    const paint::Mate* m = race && i < d.mates ? &d.mate[i] : nullptr;
+    const bool on = m && m->onRoad;
+    const float now = on ? m->dist : 0;
+    if (on && a.mate[i] != 0 && fabsf(now - a.mate[i]) > 8) lurch(r, a, m->name, t, "jump");
+    if (m && !on && a.mate[i] != 0 && !m->finished && !m->gone) lurch(r, a, m->name, t, "vanish");   // mid-race
+    a.mate[i] = now;
+  }
+}
+
 // A rival on a guest's screen moves smoothly: no jump of more than a few metres between frames.
 void smooth(Room& r, Kid& a, uint32_t t) {
+  friends(r, a, t);
   if (a.screen() != Game::Screen::Race || a.g->duo().host) { for (float& v : a.rival) v = 0; return; }
   for (int c = 1; c < CARS; c++) {
     const float d = a.g->race().car[c].dist;
@@ -362,7 +385,7 @@ int results(Room& r) {
   for (auto& a : r.k) {
     if (a->off || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
-    if (d.noWinner) {   // everyone else went: a race alone, no stars. One who had finished first still won, though
+    if (d.soloEnd) {   // everyone else went before the line: a place among the rivals, no stars (one who had finished first still won)
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
       continue;
     }
@@ -434,9 +457,10 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 
 // Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 8 (27, 1458: a grip left
 // out at once), 1 (72: rivals jump at a hand-over), 2 (2412, 2894: a grip page waiting for good), 6 (1215: "no
-// winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally).
+// winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally); 7090 (a finish heard by some
+// boards only, before its board lost power: places disagreed until every board passed finishes on).
 const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {2412, "clean"}, {1215, "clean"},
-                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}};
+                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"}};
 
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }

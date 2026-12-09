@@ -65,7 +65,12 @@ struct Duo {
   const pic::Pic* face = nullptr;       // this kid's
   Mate mate[MATES];             // in a party: the others in join order; on the cards: the boards near, nearest first
   int mates = 0;
-  bool gone = false, noWinner = false, holdOff = false;   // gone: a kid left this race
+  bool gone = false, holdOff = false;   // gone: a kid left this race
+  bool soloEnd = false;         // everyone else went before finishing: a place among the rivals, no stars
+  uint32_t lineMs = 0;          // this kid's finish on the race clock (the time Results shows)
+  struct Rival { uint8_t place = 0, paint = 0; uint32_t ms = 0; };
+  Rival rival[CARS - 1];        // Results: the rivals home ahead of every kid, so the list starts at 1st
+  int rivals = 0;
   bool alone = false;           // everyone else has gone: Again is a race alone
   float wind = 0;               // the tailwind's help, 0..1
   uint8_t place = 0;            // 1..5 among the kids and the rivals
