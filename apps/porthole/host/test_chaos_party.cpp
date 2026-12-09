@@ -24,7 +24,7 @@ struct Board {
   uint32_t clock0 = 0, period = 0, next = 0;   // its own uptime at the room's 0; its loop's frame time
   uint32_t tapAt = 0, againAt = 0;             // 0: never
   uint32_t offAt = 0, onAt = 0;                // loses power at offAt (0: never), boots again at onAt (0: stays off)
-  bool off = false;
+  bool off = false, retapped = false;          // retapped: tapped out and back in
   int inAtLock = -1;                           // in when the room's first party locked (-1: none locked yet)
   Board(Room& r, uint32_t addr, int i);
 };
@@ -139,7 +139,7 @@ void frame(Room& r, Board& k, uint32_t t) {
   if (k.againAt && t >= k.againAt) {
     k.againAt = 0;
     k.p.tap();
-    if (r.thirds > 0 && !k.p.amIn()) { r.thirds--; k.tapAt = t + r.rng.range(100, 1500); }
+    if (r.thirds > 0 && !k.p.amIn()) { r.thirds--; k.tapAt = t + r.rng.range(100, 1500); k.retapped = true; }
   }
   k.p.tick(k.clock0 + t);
   sane(k.p);
@@ -178,6 +178,7 @@ void agrees(const Room& r, const party::Party& p) {
 // are counted, and fail with --strict or in clean air, where there is no excuse.
 void settled(Room& r) {
   int in = 0, strays = 0, waiting = 0;
+  bool rejoined = false;   // a kid who tapped out and back in may well start a party of their own: not a split
   std::vector<uint32_t> sessions;
   for (auto& k : r.b) {
     const party::Party& p = k->p;
@@ -189,13 +190,14 @@ void settled(Room& r) {
     bool seen = false;
     for (uint32_t s : sessions) seen = seen || s == p.session();
     if (!seen) sessions.push_back(p.session());
+    rejoined = rejoined || k->retapped;
     agrees(r, p);
   }
   assert(waiting < 2);   // two in and not locked, in calm air long after: a lobby stuck for good
   if (r.cycled) return;   // a board lost power: whoever it leaves alone is right to be alone
   const bool hard = chaos::hard(r.f);
   if (strays > (in == 5 ? 1 : 0)) { r.st.strays++; assert(!hard); }
-  if (sessions.size() > 1) { r.st.splits++; assert(!hard); }
+  if (sessions.size() > 1 && !rejoined) { r.st.splits++; assert(!hard); }
 }
 
 void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
@@ -210,4 +212,13 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 }
 }  // namespace
 
-int main(int argc, char** argv) { return chaos::sweep(argc, argv, 90, room); }
+// Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 4 (4330: a rebooted board
+// slips back into its old party), and the lock rule's own (471: a lock heard late, 1281: tapped in again after it, 956:
+// a board flipping between two locks, 5715: tapped out at the lock and in again at once), and two of the first nightly
+// sweep's power-cycled rooms (15926004, 15930285).
+const chaos::Fixed FIXED[] = {{4330, "home"},       {471, "bursty"},       {1281, "bursty"}, {956, "lossy"},
+                              {5715, "clean"},       {15926004, "clean"}, {15930285, "outages"}};
+
+int main(int argc, char** argv) {
+  return chaos::sweep(argc, argv, 90, room, FIXED, (int)(sizeof FIXED / sizeof *FIXED));
+}
