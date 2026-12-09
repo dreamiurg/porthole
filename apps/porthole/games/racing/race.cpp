@@ -124,7 +124,7 @@ float aroundCars(const Race& r, int i, float line) {   // never sit in the back 
   const Car& c = r.car[i];
   for (int j = 0; j < CARS; j++) {
     const Car& o = r.car[j];
-    if (j == i || o.finished || o.dist < c.dist || o.dist - c.dist > 14 || fabsf(o.x - line) > 0.35f) continue;
+    if (j == i || o.finished || o.out || o.dist < c.dist || o.dist - c.dist > 14 || fabsf(o.x - line) > 0.35f) continue;
     line = o.x + (o.x > 0 ? -0.4f : 0.4f);
   }
   return line;
@@ -189,7 +189,7 @@ void contacts(Race& r) {
   for (int i = 0; i < CARS; i++) for (int j = i + 1; j < CARS; j++, pair++) {
     Car &a = r.car[i], &b = r.car[j];
     const uint8_t bit = (uint8_t)(1u << pair);
-    const bool touch = !a.finished && !b.finished && !airborne(a) && !airborne(b) &&
+    const bool touch = !a.finished && !b.finished && !a.out && !b.out && !airborne(a) && !airborne(b) &&
                        fabsf(a.dist - b.dist) < CAR_REACH && fabsf(a.x - b.x) < 2 * CAR_HALF_W;   // drawn bodies overlap
     if (touch && !(r.contact & bit)) impact(r, a.dist < b.dist ? i : j, CONTACT_LOSS);   // the car behind
     if (touch) {   // ease apart sideways until separated
@@ -222,7 +222,7 @@ void flyRocket(Race& r, Rocket& k) {
   }
   for (int i = 1; i < CARS; i++) {
     Car& c = r.car[i];
-    if (c.finished || c.dist < prev - CAR_LEN / 2 || c.dist > k.dist + CAR_LEN / 2) continue;
+    if (c.finished || c.out || c.dist < prev - CAR_LEN / 2 || c.dist > k.dist + CAR_LEN / 2) continue;
     if (fabsf(c.x - k.x) > CAR_HALF_W + 0.06f) continue;
     impact(r, i, ROCKET_LOSS);
     r.rocketHits++;
@@ -249,7 +249,7 @@ void rivalBoosts(Race& r) {
   for (int i = 1; i < CARS && !r.rivalBoostMs; i++) {
     Car& c = r.car[i];
     const float gap = r.car[PLAYER].dist - c.dist;
-    if (!c.boosts || c.boostMs || c.finished || gap <= CHASE_MIN || gap >= CHASE_MAX) continue;
+    if (!c.boosts || c.boostMs || c.finished || c.out || gap <= CHASE_MIN || gap >= CHASE_MAX) continue;
     c.boosts--;
     c.boostMs = BOOST_MS;
     r.rivalBoostMs = RIVAL_BOOST_GAP_MS;
@@ -394,7 +394,7 @@ void step(Race& r, const Controls& in) {
   if (!home) actions(r, in);
   rivalBoosts(r);
   for (int i = 0; i < CARS; i++) {
-    if (r.car[i].finished) continue;   // finished rivals keep their order and leave the road
+    if (r.car[i].finished || r.car[i].out) continue;   // finished rivals keep their order and leave the road
     drive(r, i, i == PLAYER ? in.steer : rivalSteer(r, i));
   }
   contacts(r);
@@ -403,8 +403,12 @@ void step(Race& r, const Controls& in) {
 }
 
 void strike(Race& r, int car) {
-  if (car <= PLAYER || car >= CARS || r.car[car].finished) return;
+  if (car <= PLAYER || car >= CARS || r.car[car].finished || r.car[car].out) return;
   impact(r, car, ROCKET_LOSS);
+}
+
+void field(Race& r, int rivals) {
+  for (int i = 1; i < CARS; i++) r.car[i].out = i < CARS - rivals;
 }
 
 int lapOf(const Race& r, int car) {
@@ -418,6 +422,7 @@ void order(const Race& r, uint8_t out[CARS]) {
   for (int i = 0; i < CARS; i++) out[i] = (uint8_t)i;
   auto ahead = [&](int a, int b) {   // finished by crossing time, others by progress, ties by grid
     const Car &x = r.car[a], &y = r.car[b];
+    if (x.out != y.out) return y.out;
     if (x.finished != y.finished) return x.finished;
     if (x.finished && x.finishMs != y.finishMs) return x.finishMs < y.finishMs;
     if (!x.finished && x.dist != y.dist) return x.dist > y.dist;

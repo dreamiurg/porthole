@@ -140,44 +140,54 @@ A user decision of 2026-11-21 (design: `docs/superpowers/specs/porthole-racing/g
 
 ## Together
 
-Two kids race the same race on two Portholes near each other, no wifi needed (the multiplayer concept's "One track"
-variant; user decisions of 2026-11-15: profile names are the player names, no sound; 2026-12-09: ESP-NOW replaces the
-home wifi, and the name and avatar go over the air to boards nearby).
+Up to four kids race one race on Portholes near each other (the multiplayer concept's "One track" variant; user
+decisions of 2026-11-15: profile names are the player names, no sound; Rally for four, approved 2026-12-09:
+`docs/specs/2026-12-09-rally-for-four/design.md` at the repository root, with its mockups). The boards find each other
+through the party (`os/party.h`: the lobby, the lock, the host, drops) with no wifi network: on the board `net::Nearby`
+(ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while Rally is open and lit), in the sim `SimLan`. The
+name and avatar go over the air to boards nearby (a user decision of 2026-12-09, root AGENTS.md rule 4).
 
-- Like a second player at an arcade ("easy, fun, in and out"): Rally starts the radio on entry
-  (only on a build with a radio, `lan::radio()`), and while its track cards are open it says the kid is there. When
-  another Porthole's cards are open too, the title gives way to that kid's face and name with "Race!" (green). A tap
-  says this kid is in ("Waiting", gold; another tap takes it back); the other device's Race! flashes. Once both are
-  in, the device with the higher address joins the other, which hosts, and both go straight to the grip page on the
-  host's last track. Nobody to race: the plain title, no button. The cards stay usable throughout.
-  Both set their grip; Go waits for the other ("Waiting for <Name>..."), then both count down into the same race.
-- The race: the host's device runs the three rivals and sends them; the guest shows them (and carries them on between
-  datagrams). The other kid is a car with their avatar on a flag, never touched: no contact between the kids, and a
-  rocket only ever hits a rival (the guest's hits go to the host, `Race::struck`, applied with `strike`). Places are
-  1st..5th among both kids and the rivals; a marker under the place shows the other kid's face and whether they are
-  ahead or behind.
-- Help for the kid behind, visible: a tailwind (streaks) of up to `TAILWIND` more top speed from 1 s behind, full at
-  5 s; the rivals race at the weaker kid's level on that track; the weaker kid starts half a grid slot ahead.
-- Pause: each kid gets `PAUSES` holds a race (losing the grip always pauses); a hold pauses both ("<Name> paused").
+- Like friends at an arcade ("easy, fun, in and out"): while the track cards are open the board says its kid is
+  there. With other boards' cards open near it, the title gives way to their faces (up to three, nearest first) and
+  "Race!" (green). A tap puts this kid in: their own face joins, lit with everyone in (the others dim), "In!" in gold
+  and, once a second kid is in, "In! Go in N" (the party's gather window, `party::GATHER_MS`, at once at four); a tap
+  again takes it back. When the window ends everyone in goes to the grip page; a fifth board stays on its cards and can
+  start another party. Nobody near: the plain title, no button. The cards stay usable throughout.
+- The grip page together: the track is the first kid in's last track, shown under the wheel with a row of everyone's
+  faces, "ok" under each grip set. Go waits for all ("Waiting for <Name>..."), but once one grip is set, a kid not
+  ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready: the others start ("<Name> is not
+  ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
+  long as it takes. A host not ready steps out the same way, and the next one starts the race.
+- The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
+  rivals' slots go first). The host (the party's lowest address still there) runs the rivals and sends them; the
+  others show them (and carry them on between frames). Another kid is a car with their avatar on a flag, never
+  touched: no contact between kids, and a rocket only ever hits a rival (each kid's hits go to the host, `Race::struck`,
+  applied with `strike`). Places are 1st..5th among the kids and the rivals; under the place, the nearest kid ahead
+  (their face and a green up arrow) and the nearest behind (orange, down). A kid's car not heard for `GUESS_MS`
+  freezes in place.
+- Help for the kids behind, visible: a tailwind (streaks) of up to `TAILWIND` more top speed for any kid from 1 s
+  behind the leading kid still racing, full at 5 s; the rivals race at the weakest kid's level on that track; the grid
+  puts the kids weakest first, half a slot apart (ties: who joined first). Garage parts and looks are ignored: every
+  car races stock and red.
+- Pause: each kid gets `PAUSES` holds a race (losing the grip always pauses); a hold pauses everyone ("<Name> paused").
   No restart mid-race.
-- The finish: no cutoff, the first home waits ("<Name> racing..."); both rows in finishing order with places and times;
-  `STARS` stars each for the first `STAR_RACES` races finished together a day; Again takes the host back to its grip
-  page and the guest to the Lobby (two faces, "Waiting for <Name>...") until the host is there.
-  Together times never enter Best times, and the adaptive level does not move.
-- A drop (`LOST_MS` silent, or the other kid leaves): mid-race the kid finishes alone ("Lost <Name>, keep racing!")
-  and the results say "Connection lost: no winner" ("<Name> left. Keep racing!" when they quit); before the race it says
-  "<Name> left" and returns to the cards.
-- Not built: cheering, titles, picking the track together, more than two kids, picking among several devices,
-  rejoining.
-- Protocol (`together.h`): one 144-byte `Wire`, the device's whole state, every `SEND_MS` and at once on a change;
-  magic "RLY2", version 2. A device on its track cards broadcasts (`to` 0, stage `Looking`, `in` once its kid tapped
-  Race!) every `HERE_MS`; the guest answers addressed to it;
-  once paired each addresses only its peer (on the board every frame is still a broadcast every board in range hears) and takes datagrams only from its peer addressed to itself (the levels go
-  only once paired). Numbers from the network are held to the track (`onPeer`); the peer's race fields count only when
-  its `raceId` is this race's (`sameRace`), and a guest's race id resets when it joins. `lan::Radio` (`os/lan.h`) is the
-  transport: `net::Nearby` on the board (ESP-NOW broadcasts on channel 1, no network joined, a radio job like Radar's; a datagram
-  "to" one device reaches every board and the receiver keeps only what is addressed to it), `SimLan` in the sim
-  (127.0.0.1, ports 47800..47803, so two sims on one computer pair: `python3 tools/together.py OUTDIR`).
+- The finish: no cutoff, those home wait ("<Name> racing..."); every kid's row in finishing order with places and
+  times ("<Name> left" for one who went first); `STARS` stars each for the first `STAR_RACES` races finished together
+  a day. Again keeps the party: everyone back on the grip page ("<Name> wants again!" to those still on Results);
+  Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
+- A drop (silent `party::DROP_MS`, or the kid left): mid-race the others race on ("Lost <Name>, keep racing!", or
+  "<Name> left. Keep racing!"); if the host went, the next-lowest address takes the rivals on from its own copy (the
+  race is a pure function of state and inputs). With nobody left who could finish, the results say "Connection lost:
+  no winner" and pay no stars. Before the race the rest carry on; a kid left alone goes back to the cards ("<Name>
+  left").
+- Not built: cheering, titles, picking the track together, rejoining a race.
+- Protocol (`together.h`): one 124-byte `Wire` as the party's payload, the board's whole state, every
+  `party::SEND_MS` and at once on a change; magic "RLY3", version 3 (a board on version 2 is a stranger). The host's
+  frame carries the race (seed, level, track, race id, `racers`: the party slots in it) and its rivals. Numbers from
+  the air are held to the track (`onMate`); a kid's race fields count only when its `raceId` is this race's
+  (`racing`). Telemetry: `together_party` and `round_finished`'s together fields (`docs/telemetry-events.md`). In the
+  sim, `SimLan` (127.0.0.1, ports 47800..47803) lets up to four sims race: `python3 tools/together.py OUTDIR
+  --players 4`.
 
 ## Module map
 
@@ -188,9 +198,8 @@ home wifi, and the name and avatar go over the air to boards nearby).
 - `race.h` / `race.cpp`: the pure race: cars, rockets, pickups, swept gate/ramp/finish crossing, contacts, rival
   lines, ranking. No input or drawing dependencies.
 - `controls.h`: the wheel and its calibration.
-- `together.h` / `together.cpp`: Together's datagram (`Wire`) and one device's end of it (`Link`): who is on
-  their cards, pairing, sending. `game_together.cpp`: the game's side (Race! on the cards, the guest's Lobby, the joint
-  race, results, drops).
+- `together.h` / `together.cpp`: Together's payload (`Wire`) on the party (`os/party.h`). `game_together.cpp`: the
+  game's side (Race! on the cards, the grip page's wait, the joint race, results, drops, the host hand-over).
 - `game.h` / `game.cpp`: the App and its pages, fresh-touch rules, pause/resume/recenter, grip loss.
 - `render.h` / `render.cpp`: the pseudo-3D road, things on it, the HUD and menu pages; hit boxes in logical px.
 - `pictures.h`, `skyline0-3.h`: generated by `tools/pictures.py` from `art/*.png` (Codex images made with both
@@ -223,7 +232,9 @@ field goes right before `crc` with a version bump, and `loadBlob` must keep load
 wrong magic, size, version or crc is ignored (no times shown for that kid), never half-loaded. On entry the game reads
 every profile's save for the leaderboard and writes only the current kid's.
 
-Host tests: `host/test_racing_together.cpp` (Together: the protocol, Race! on the cards, a whole race on two devices, drops),
+Host tests: `host/test_racing_together.cpp` (Together on an in-memory radio: Race! on the cards, a whole race of 2, 3
+and 4 kids, the tailwind, pause, 10% and 30% loss with late frames, a kid not ready, the host pulled on every lap, a
+kid left alone, backing out, a fifth board, the pages of four on the glass),
 `host/test_racing_rules.cpp` (race rules, every track finishes for idle, steady and busy drivers, the
 idle one last at every level, the level rules, rival boosts, the `competent` driver and the `kid` driver (300 ms late,
 bends at 70%, a wobbly line), the competent-driver `staircase`, `modeBands`, `proHazards` (on from their rung only)
@@ -243,7 +254,7 @@ are `docs/racing/adaptive-playtest/` and `docs/racing/pro-playtest/`.
 ## Screens and test hooks
 
 Screens: `race_tracks`, `race_howto`, `race_calibrate`, `race_countdown`, `race_play`, `race_pause`, `race_confirm`,
-`race_results`, the garage's `race_garage`, `race_shop`, `race_buy`, and Together's `race_lobby`. `debug` prints `screen track phase lap place boost rocket speed x dist`, then `race_ms finished
+`race_results`, `race_board`, and the garage's `race_garage`, `race_shop`, `race_buy`. `debug` prints `screen track phase lap place boost rocket speed x dist`, then `race_ms finished
 finish_ms cars_done jumps pickups fired hits impacts`, then `best_race best_lap new_best kids level mode race_level` (this track; `level` the stored adaptive
 level, `race_level` the one the next race runs at), then `stars power race_power finishes rank paint stripe tiers stock looks item undo board_stock earned` (the
 garage: `tiers` one digit a part, `item` group:index with 0 paint, 1 stripe, 2 part), then `steer grip_lost resume

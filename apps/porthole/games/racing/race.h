@@ -20,6 +20,7 @@ struct Car {
   uint8_t boosts = 0;                                 // a rival's Boost charges (the player's are Race::inventory)
   bool refill = false;                                // a rival taking its charges back at every lap line
   bool finished = false;
+  bool out = false;                                   // not in this race: a rival slot a kid took (a race together)
 };
 struct Rocket { float dist = 0, x = 0; uint32_t ageMs = 0; bool live = false; };
 struct Puff { float dist = 0, x = 0; uint32_t ms = 0; };
@@ -67,6 +68,9 @@ int rungOf(int level, int track);       // the ladder rung a level puts the riva
 int nextLevel(int level, int track, int place, bool runaway);
 bool runaway(const Race& r);   // the player led for at least RUNAWAY_LED / RUNAWAY_OF of the race
 void step(Race& r, const Controls& in);
+// A race together keeps a field of five: kids beyond two take rival slots, the slowest rivals' first (out: never
+// driven, hit or placed). Call right after start(); `rivals` 1..CARS-1.
+void field(Race& r, int rivals);
 void strike(Race& r, int car);   // a rival hit by the other kid's rocket (a race together), as if by the player's
 int lapOf(const Race& r, int car);       // 1..LAPS, the lap being driven (LAPS once finished)
 int placeOf(const Race& r, int car);     // 1..CARS

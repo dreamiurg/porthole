@@ -7,6 +7,7 @@
 #include "race.h"
 #include "render.h"
 #include "save.h"
+#include "telemetry.h"
 #include "together.h"
 #include "ui.h"
 
@@ -97,42 +98,60 @@ class Game : public App {
   int levelOn(int track) const;   // the level this kid's next race on `track` runs at
   void fresh();                   // a new run's timers and flags, then the race page
 
-  // Together: a race with a kid on another Porthole on the same wifi (together.h). game_together.cpp.
-  together::Link link_;
-  together::Wire wire_{}, peer_{};   // what this device says; the other kid's last word (kept after they go)
+  // Together: a race with up to three kids on Portholes near this one (together.h, os/party.h). game_together.cpp.
+  party::Party party_;
+  together::Wire wire_{};   // what this board says
+  struct Mate {             // another member, by party slot: its last word (kept after it goes)
+    together::Wire w{};
+    uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
+    bool heard = false, said = false;   // said: its drop was told
+  };
+  Mate mates_[party::MAX];
   bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false, peerPaused_ = false;
-  bool ready_ = false;   // this kid tapped Race! on the track cards
-  uint8_t raceId_ = 0, applied_[CARS] = {}, pausesLeft_ = 0, starsGot_ = 0;
-  uint32_t lastGen_ = 0, noticeMs_ = 0;
+  bool ready_ = false;      // this kid tapped Race! on the track cards
+  bool told_ = true;        // together_party sent for this party (or none to send)
+  uint8_t avatar_ = 0;      // this kid's
+  uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
+  uint8_t applied_[party::MAX][CARS] = {};   // each member's rocket hits taken so far (the host's)
+  uint8_t drops_ = 0, hostMoved_ = 0;        // this race, for telemetry
+  uint32_t hostAddr_ = 0, readyMs_ = 0, noticeMs_ = 0, joinMs_ = 0, raceStartMs_ = 0;
   uint32_t* wallet_ = nullptr;
   skills::Book* book_ = nullptr;   // the engine that caps play stars a day (purse.h)
-  char notice_[32] = {};
+  char notice_[40] = {};
+  const char* pausedBy_ = nullptr;
   const gfx::Sprite* avatars_ = nullptr;
   NewSpots* news_ = nullptr;   // the red dot on Race! (Kid news)
   int nAvatars_ = 0;
-  uint16_t facePx_[3][20 * 20] = {};   // this kid, the other kid, a kid on the cards: the avatars in RGB565
-  pic::Pic faces_[3] = {};
+  uint16_t facePx_[party::MAX + 1][20 * 20] = {};   // the kids' avatars in RGB565: by party slot, or the boards near
+  pic::Pic faces_[party::MAX + 1] = {};
   void togetherTick(uint32_t dt);
   void fillWire();
   together::Stage stageNow() const;
-  void onPeer();
-  void peerGone();
-  void joinInvite();
+  void hear();
+  void onMate(int i);
+  void mateGone(int i);
+  void hostMoved();
+  void partyEvent(const char* outcome);
+  void leftOut();
   void endTogether();
   void say(const char* fmt, const char* name);
   bool tracksTogether();
-  void updateLobby();
+  void joinParty();
   void awaitStart();
   void startJointRace();
   void finishLine(uint32_t dt);
   void jointFinish();
-  bool peerHold();                // the other kid paused: this race waits, then a Ready beat
-  float peerDist() const;
+  bool peerHold();                // another kid paused: this race waits, then a Ready beat
+  bool racing(int i) const;       // member i is in this race and its frames are about it
+  bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
+  float mateDist(int i) const;
   float windTop() const;
-  void places(uint8_t* mine, uint8_t* theirs) const;
+  uint8_t placeOf(int who) const; // who: a member slot; 1..5 among the kids and the rivals
+  int kidsIn(uint8_t racers) const;
   const pic::Pic* face(int slot, int avatar);
   void duoView(paint::Duo& d);
-  void peerView(paint::Duo& d);
-  bool sameRace() const;   // the other kid's datagrams are about this race (not the last one, or none yet)
+  void nearView(paint::Duo& d);
+  void raceView(paint::Duo& d);
+  void raceTelemetry(telemetry::Prop* p) const;   // 4 props
 };
 }  // namespace racing

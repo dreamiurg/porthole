@@ -25,17 +25,19 @@ void Game::enter(const AppEnter& e) {
   track_ = 0;
   loadKids(e);
   start(race_, TRACK[track_], seed_, raceLevel());
-  duo_ = host_ = raced_ = gone_ = ready_ = false; wire_ = {}; peer_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
+  duo_ = host_ = raced_ = gone_ = ready_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
-  if (e.who) { snprintf(wire_.name, sizeof wire_.name, "%s", e.who->name); wire_.avatar = e.who->avatar; }
-  link_.begin(lan::radio());   // on the track cards, says this kid is here (Together)
+  party_.begin(lan::radio(), together::GAME);   // on the track cards, says this kid is here (Together)
+  avatar_ = e.who ? e.who->avatar : 0;
+  if (e.who) party_.setMe(e.who->name, avatar_);
   if (lan::radio()) lan::radio()->start();
   go(Screen::Tracks);
 }
 
 void Game::leave() {
   endTogether();
+  party_.open(false);
   if (lan::radio()) lan::radio()->stop();
 }
 
@@ -91,8 +93,12 @@ void Game::countFinish() {
   const int before = garage::rank(save_.finishes);
   if (save_.finishes < 255) { save_.finishes++; dirty_ = true; }
   rankUp_ = (int8_t)(garage::rank(save_.finishes) > before ? garage::rank(save_.finishes) : -1);
-  telemetry::roundFinished({name(), race_.level, race_.place == 1 ? "won" : "done", (long)(race_.car[PLAYER].finishMs / 1000),
-                            race_.place, telemetry::P("track", (long)track_), !duo_});   // together: no warm-up, the link waits for nobody
+  telemetry::Prop more[4];
+  if (duo_) raceTelemetry(more);
+  const uint8_t place = duo_ ? placeOf(party_.selfIndex()) : race_.place;
+  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(race_.car[PLAYER].finishMs / 1000),
+                            place, telemetry::P("track", (long)track_), !duo_,   // together: no warm-up, the party waits for nobody
+                            duo_ ? more : nullptr, duo_ ? 4 : 0});
 }
 
 // Once per finish: the kid's own record for this track, kept only when it improves, and the rivals' next level. A
@@ -185,7 +191,6 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     case Screen::Confirm: updateConfirm(); break;
     case Screen::Results: updateResults(); break;
     case Screen::Board: updateBoard(); break;
-    case Screen::Lobby: updateLobby(); break;
     case Screen::Garage: updateGarage(); break;
     case Screen::Shop: updateShop(); break;
     case Screen::Buy: updateBuy(); break;
@@ -282,7 +287,8 @@ void Game::updateCalibrate() {
     go(Screen::Tracks);
     return;
   }
-  if (gripDone_) { awaitStart(); return; }
+  if (duo_ && !recenter_) { awaitStart(); if (screen_ != Screen::Calibrate) return; }
+  if (gripDone_) return;
   if (!ui::clicked(in_, paint::NEXT) || !gripReady()) return;
   neutral_ = grip_;
   if (!recenter_ && duo_) { gripDone_ = true; awaitStart(); return; }   // set: now the other kid's grip
@@ -361,7 +367,7 @@ void Game::updateConfirm() {
 
 void Game::updateResults() {
   if (ui::clicked(in_, paint::REPLAY)) {
-    if (duo_ && link_.paired()) { raced_ = false; go(host_ ? Screen::Calibrate : Screen::Lobby); return; }   // Again
+    if (duo_ && party_.left() > 1) { raced_ = gone_ = false; go(Screen::Calibrate); return; }   // Again: the party stays
     endTogether();
     startRace();
   } else if (ui::clicked(in_, paint::RESULT_TRACKS)) { endTogether(); go(Screen::Tracks); }
@@ -392,7 +398,7 @@ void Game::render() {
 
 const char* Game::screenName() const {
   static const char* const N[] = {"race_tracks", "race_howto", "race_calibrate", "race_play", "race_pause", "race_confirm",
-                            "race_results", "race_board", "race_lobby", "race_garage", "race_shop", "race_buy"};
+                            "race_results", "race_board", "race_garage", "race_shop", "race_buy"};
   if (screen_ == Screen::Race && race_.phase == Phase::Countdown) return "race_countdown";
   return N[(int)screen_];
 }
