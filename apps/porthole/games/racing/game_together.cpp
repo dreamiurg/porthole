@@ -8,6 +8,7 @@
 #include "game.h"
 #include "palette.h"
 #include "telemetry.h"
+#include "ticks.h"
 
 namespace racing {
 using together::Stage;
@@ -362,7 +363,7 @@ void Game::raceTelemetry(telemetry::Prop* p) const {
 bool Game::peerHold() {
   for (int i = 0; duo_ && i < party_.count(); i++)
     if (holdsAll(i)) {
-      pausedBy_ = party_.member(i).name; boost_ = rocket_ = false;
+      pausedBy_ = party_.member(i).name; pausedEnd_ = mates_[i].pausedMs + together::HOLD_ALL_MS; boost_ = rocket_ = false;
       return true;
     }
   if (pausedBy_) { pausedBy_ = nullptr; resumeMs_ = RESUME_MS; }   // they're back: a Ready beat for everyone
@@ -481,6 +482,7 @@ void Game::duoView(paint::Duo& d) {
   d.gone = gone_; d.alone = duo_ && party_.left() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;
   d.wind = clamp01((race_.car[PLAYER].top - 1) / together::TAILWIND);
   d.paused = pausedBy_;
+  d.pauseIn = (uint8_t)(pausedBy_ && os::before(ms_, pausedEnd_) ? (pausedEnd_ - ms_ + 999) / 1000 : 0);
   d.races = pay_.joint; d.stars = starsGot_;
   if (duo_) raceView(d);
   else if (screen_ == Screen::Tracks && party_.state() != lan::S_OFF) nearView(d);

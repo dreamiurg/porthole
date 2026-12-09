@@ -171,7 +171,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   puts the kids weakest first, half a slot apart (ties: who joined first). Garage parts and looks are ignored: every
   car races stock and red.
 - Pause: each kid gets `PAUSES` holds a race (losing the grip always pauses); a hold pauses everyone ("<Name> paused")
-  for `HOLD_ALL_MS` (10 s) at most, then the others race on (a playtest finding: one kid on a menu froze three).
+  for `HOLD_ALL_MS` (10 s) at most ("Go again in N"), then the others race on (a playtest finding: one kid on a
+  menu froze three).
   No restart mid-race.
 - The finish: no cutoff, those home wait ("<Name> racing..."); every kid's row in finishing order with places and
   times ("<Name> left" for one who went first); `STARS` stars each for the first `STAR_RACES` races finished together

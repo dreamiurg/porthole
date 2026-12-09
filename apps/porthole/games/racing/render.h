@@ -71,6 +71,7 @@ struct Duo {
   uint8_t place = 0;            // 1..5 among the kids and the rivals
   uint8_t races = 0, stars = 0; // races together today, stars this finish earned
   const char* paused = nullptr; // a kid who paused everyone
+  uint8_t pauseIn = 0;          // seconds until the race goes on without them
   const char* again = nullptr;  // a kid already back on the grip page after a race
   // The track cards: Race! with the faces near; once this kid tapped, "In! Go in N".
   bool ready = false;           // this kid tapped Race!

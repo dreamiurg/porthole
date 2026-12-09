@@ -331,6 +331,7 @@ void pauseCapped() {
   for (int f = 0; f < 18; f++) { r[2].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[1].frame(); }
   r.wait(300);
   assert(r[2].screen() == Game::Screen::Pause && r[0].g.duo().paused);
+  assert(r[0].g.duo().pauseIn >= 9 && r[0].g.duo().pauseIn <= 10);
   r.wait(together::HOLD_ALL_MS + 2000);
   const float was = r[0].g.race().car[PLAYER].dist;
   r.wait(1000);

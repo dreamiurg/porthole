@@ -525,7 +525,10 @@ void callouts(const View& v) {
   if (r.hitMs) banner(196, "Hit!", 4, ORANGE);
   if (r.phase == Phase::Finished) banner(186, "Finish!", 6, GOLD);   // under the lap chip
   char line[48];
-  if (v.duo.paused) { snprintf(line, sizeof line, "%s paused", v.duo.paused); banner(150, line, 4, GOLD); }
+  if (v.duo.paused) {
+    snprintf(line, sizeof line, "%s paused", v.duo.paused); banner(150, line, 4, GOLD);
+    snprintf(line, sizeof line, "Go again in %d", v.duo.pauseIn); banner(196, line, 2, CREAM);
+  }
   if (v.notice) banner(260, v.notice, 2, CREAM);
 }
 

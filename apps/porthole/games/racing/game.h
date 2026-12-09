@@ -119,6 +119,7 @@ class Game : public App {
   skills::Book* book_ = nullptr;   // the engine that caps play stars a day (purse.h)
   char notice_[40] = {};
   const char* pausedBy_ = nullptr;
+  uint32_t pausedEnd_ = 0;   // when the others race on without pausedBy_
   const gfx::Sprite* avatars_ = nullptr;
   NewSpots* news_ = nullptr;   // the red dot on Race! (Kid news)
   int nAvatars_ = 0;
