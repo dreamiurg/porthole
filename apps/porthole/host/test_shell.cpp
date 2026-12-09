@@ -676,6 +676,11 @@ static void activitySpikes() {
   assert(a.idleMs(320) == 40);
   a.step(in, true, 360);    // a finger counts at once
   assert(a.idleMs(360) == 0);
+  in.gx = 900; a.step(in, false, 400);   // shaken: three readings in a row far off, each far from the last
+  in.gx = -900; a.step(in, false, 440);
+  assert(a.idleMs(440) == 80);
+  in.gx = 900; a.step(in, false, 480);
+  assert(a.idleMs(480) == 0);
   ActivityTracker b;        // and so does the first reading (a shell just booted)
   b.step(in, false, 90000);
   assert(b.idleMs(90000) == 0);

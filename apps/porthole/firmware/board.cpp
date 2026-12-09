@@ -269,11 +269,13 @@ bool readAccel(int16_t& gx, int16_t& gy, int16_t& gz, int16_t* raw) {
   static uint8_t last[6];
   uint8_t b[6];
   if (!g_imu || !i2cRead(g_imu, IMU_AX_L, b, 6)) { g_imuMisses++; return false; }
-  if (!memcmp(b, last, sizeof b)) g_imuMisses++;   // no new sample: a still board's noise moves some bit at 224 Hz
-  memcpy(last, b, sizeof b);
   int16_t chip[3];
   for (int i = 0; i < 3; i++) chip[i] = (int16_t)(b[2 * i] | b[2 * i + 1] << 8);
-  if (!chip[0] && !chip[1] && !chip[2]) return false;   // no sample yet (a real 0 g on all three is free fall)
+  const bool none = !chip[0] && !chip[1] && !chip[2];   // no sample yet (a real 0 g on all three is free fall)
+  // A repeat is no new sample either: a still board's noise moves some bit at 224 Hz.
+  if (none || !memcmp(b, last, sizeof b)) g_imuMisses++;
+  memcpy(last, b, sizeof b);
+  if (none) return false;
   if (raw) for (int i = 0; i < 3; i++) raw[i] = chip[i];
   int16_t* out[3] = {&gx, &gy, &gz};
   // The chip reports specific force (+1 g up at rest); gravity points the other way.
