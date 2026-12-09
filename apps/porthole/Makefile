@@ -1,7 +1,7 @@
 # Porthole: the device firmware, with Pets Club as its first game. Host simulator, pet self-test,
 # checks and coverage; firmware through PlatformIO.
 # The monorepo's root Makefile and CI call these as `make -C apps/porthole <target>`:
-#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest art webemu web clean)
+#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest chaos art webemu web clean)
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
 # launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
@@ -75,6 +75,7 @@ test_starfighter_rules_SRC := games/starfighter/rules.cpp
 test_racing_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
 test_racing_rules_SRC := games/racing/race.cpp games/racing/track.cpp
 test_racing_together_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
+test_chaos_rally_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
 test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
@@ -82,6 +83,7 @@ test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
+test_chaos_party_SRC := os/party.cpp
 test_saves_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
@@ -152,6 +154,15 @@ $(BUILD)/asan/test_%:
 asan-run-%: $(BUILD)/asan/%
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $<
 test-asan: $(ASAN_TESTS:%=asan-run-%)
+
+# The chaos sweep (host/chaos.h): the games played together in seeded bad air, many more seeds than `make test`'s fast
+# set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
+#   make chaos SEEDS=1-20000            both sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
+#   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
+CHAOS := test_chaos_party test_chaos_rally
+SEEDS ?= 1-2000
+chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
+	@rc=0; for t in $^; do UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
@@ -292,5 +303,5 @@ monitor:
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

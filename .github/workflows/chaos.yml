@@ -1,0 +1,75 @@
+name: Chaos
+
+# The games played together in seeded bad air (apps/porthole/host/chaos.h), many more seeds than the fast set every
+# PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
+# failing seed is printed with the command that replays it on any computer:
+#   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
+# A red run is a finding for the multiplayer owners, not a flake: the same seed fails the same way every time.
+
+on:
+  schedule:
+    - cron: "17 9 * * *"  # nightly, ~1-2 AM Pacific
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds A-B (empty: tonight's window)"
+        required: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Chaos sweep (${{ matrix.build }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: plain
+            span: 20000      # ~4 min for both sweeps on a runner
+            flags: ""
+          - build: sanitizers
+            span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
+            flags: CHAOS_ASAN=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev
+      - name: Pick the seeds
+        id: seeds
+        env:
+          INPUT: ${{ github.event.inputs.seeds }}
+          SPAN: ${{ matrix.span }}
+        run: |
+          if [ -n "$INPUT" ]; then seeds="$INPUT"; else
+            day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
+            lo=$(( (day % 5000) * SPAN + 1 )); seeds="$lo-$(( lo + SPAN - 1 ))"
+          fi
+          [[ "$seeds" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $seeds"; exit 1; }
+          echo "seeds=$seeds" | tee -a "$GITHUB_OUTPUT"
+      - name: Sweep
+        env:
+          SEEDS: ${{ steps.seeds.outputs.seeds }}
+        run: |
+          set -o pipefail
+          make -C apps/porthole chaos SEEDS="$SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }}"
+            echo '```'
+            grep -E 'seeds run|seeds FAILED' chaos.log || true
+            echo '```'
+            if grep -q 'FAILED seed' chaos.log; then
+              echo "Failing seeds, each with its replay:"
+              echo '```'
+              grep -A1 'FAILED seed' chaos.log | grep -v '^--$' | head -200
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

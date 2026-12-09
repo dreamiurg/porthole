@@ -25,6 +25,7 @@ constexpr int NEAR = 8;               // other boards remembered for the lobby
 constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
 constexpr uint32_t HERE_MS = 250, SEND_MS = 50, SEEN_MS = 1500, DROP_MS = 3000;   // SEEN_MS: listed while heard within
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
+constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 1;
 
 // Another board, as the lobby lists it.

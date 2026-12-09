@@ -241,7 +241,7 @@ void fiveAtOnce() {
 // Old firmware, another game, junk: none of it is a board in the lobby.
 void strangers() {
   Room r(2);
-  struct Junk { uint32_t magic; uint8_t version, game; uint8_t pad[50]; } j{0x31595450, 2, 7, {}};
+  struct Junk { uint32_t magic; uint8_t version, game; uint8_t pad[50]; } j{party::MAGIC, 2, 7, {}};
   Radio odd(&r.hub, 0x99, -30);
   r.hub.radios.push_back(&odd);
   for (int i = 0; i < 5; i++) {

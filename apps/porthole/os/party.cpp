@@ -6,7 +6,6 @@
 
 namespace party {
 
-constexpr uint32_t MAGIC = 0x31595450;   // "PTY1"
 constexpr uint8_t F_IN = 1, F_READY = 2;
 constexpr int GOODBYES = 3;              // leave(): frames get lost, so say it a few times
 
