@@ -1,0 +1,88 @@
+reset
+tap 41 52
+wait 300
+tap 118 52
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 600
+tap 41 56
+wait 600
+tap 79 69
+wait 700
+snap bp_04
+tap 80 145
+wait 900
+snap bp_05
+wait 2000
+down 36 70
+wait 300
+snap bp_07
+up
+wait 1500
+snap bp_08
+wait 3000
+snap bp_09
+tap 80 90
+wait 1500
+snap bp_10
+wait 2500
+snap bp_11
+tap 80 90
+wait 1500
+snap bp_12
+tap 67 52
+wait 300
+tap 41 76
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 1500
+snap bp_13
+wait 3000
+tap 61 88
+wait 2000
+snap bp_15
+wait 3000
+snap bp_16
+tap 80 80
+wait 1500
+snap bp_17
+tap 92 130
+wait 1200
+snap bp_18
+tap 80 57
+wait 1200
+snap bp_19
+tap 80 132
+wait 6000
+# double tap on ready page 1
+tap 120 90
+wait 80
+tap 121 91
+wait 300
+snap bp_40_dbl_from_p1
+wait 1000
+# double tap on picture page
+tap 120 90
+wait 80
+tap 121 91
+wait 300
+snap bp_41_dbl_from_pic
+wait 6000
+# back across picture with left half
+tap 40 90
+wait 400
+snap bp_42_back_to_pic
+tap 40 90
+wait 400
+snap bp_43_back_to_p1
+wait 200
+tap 120 90
+wait 400
+snap bp_44_fwd_pic_again
+tap 120 90
+wait 400
+snap bp_45_fwd_p3_again
