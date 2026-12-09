@@ -50,6 +50,7 @@ class Steady {
       if (m2 < (long)MIN_MG * MIN_MG || m2 > (long)MAX_MG * MAX_MG) return false;
       v[0][n] = s.x; v[1][n] = s.y; v[2][n] = s.z; n++;
     }
+    if (n < 2) return false;
     int med[3];
     for (int a = 0; a < 3; a++) med[a] = median(v[a], n);
     long sum[3] = {};
@@ -68,11 +69,11 @@ class Steady {
  private:
   static constexpr int SAMPLES = 24;   // WINDOW_MS at up to 80 frames a second
   struct Sample { int16_t x, y, z; uint32_t ms; };
-  static int median(const int16_t* v, int n) {   // the middle of n (the upper one of an even n); 0 for none
+  static int median(const int16_t* v, int n) {   // the middle of n > 0 (the upper one of an even n)
     int16_t c[SAMPLES];
     std::copy(v, v + n, c);
     std::nth_element(c, c + n / 2, c + n);
-    return n ? c[n / 2] : 0;
+    return c[n / 2];
   }
   Sample s_[SAMPLES] = {};
   int at_ = 0, n_ = 0;

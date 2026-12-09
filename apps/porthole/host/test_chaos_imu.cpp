@@ -346,8 +346,9 @@ void room(uint32_t seed, const chaos::Imu& f, chaos::ImuStats& st) {
 // The replays of the findings of 2026-12-09, run with the fast set: spikes alone no longer keep a still board awake
 // (ActivityTracker), and tilt::Steady no longer settles on a spike.
 const chaos::Imu& named(const char* name) {
-  for (const chaos::Imu& f : chaos::IMUS) if (!strcmp(f.name, name)) return f;
-  abort();
+  const int k = chaos::room(chaos::IMUS, name);
+  CHECK(k >= 0);
+  return chaos::IMUS[k];
 }
 void replays() {
   chaos::ImuStats spiky, hostile;

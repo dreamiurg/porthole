@@ -57,12 +57,12 @@ class ActivityTracker {
   // so does the first reading: a shell just started (a boot) has someone there.
   void step(const Input& in, bool touching, uint32_t ms) {   // touching: the raw finger (the firmware swallows some)
     const int16_t g[3] = {in.gx, in.gy, in.gz};
-    const bool far = !near(g, ref_), agree = far && pending_ && near(g, last_);
-    pending_ = far;
+    // the last reading was far too (it is the reference after one that counted) and this one agrees with it
+    const bool agree = !near(g, ref_) && !near(last_, ref_) && near(g, last_);
     for (int i = 0; i < 3; i++) last_[i] = g[i];
     if (!touching && !agree && started_) return;
     for (int i = 0; i < 3; i++) ref_[i] = g[i];
-    pending_ = false; started_ = true; lastMs_ = ms;
+    started_ = true; lastMs_ = ms;
   }
   uint32_t idleMs(uint32_t ms) const { return ms - lastMs_; }
   void idleFor(uint32_t ms, uint32_t idle) { lastMs_ = ms - idle; }   // as if nothing happened for idle ms (wraps fine)
@@ -73,7 +73,7 @@ class ActivityTracker {
     return dx * dx + dy * dy + dz * dz <= MOVE_MG * MOVE_MG;
   }
   int16_t ref_[3] = {0, 0, -1000}, last_[3] = {0, 0, -1000};
-  bool pending_ = false, started_ = false;
+  bool started_ = false;
   uint32_t lastMs_ = 0;
 };
 

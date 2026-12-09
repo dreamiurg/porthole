@@ -31,7 +31,6 @@ static Shell& g_shell = psram::make<Shell>();   // ~12 KB kept off static intern
 static InputTracker g_input;
 static ui::FreshGate g_updateInputGate;
 static uint16_t g_pal[TINT_COUNT][C_COUNT];
-static uint32_t g_imuMiss = 0;      // accelerometer reads since boot that failed or repeated the last (a stuck sensor)
 static ActivityTracker g_activity;   // raw touch (even a swallowed one) or a move of the board: wakes and keeps it lit
 static uint8_t g_backlight = 0;   // board::init() leaves it off; the first lit frame goes through dimWhenIdle, like a wake
 static bool g_touchLog = false;
@@ -417,7 +416,7 @@ static void printMetrics() {
                 "present_max=%.2fms touch_miss=%lu imu_miss=%lu heap=%lu psram=%lu largest_internal=%lu\n",
                 MT_N, ms(MT_FRAME), ms(MT_FRAME) > 0 ? 1000.0 / ms(MT_FRAME) : 0.0, worst / 1000.0, ms(MT_UPDATE),
                 ms(MT_RENDER), ms(MT_PRESENT), g_mt.presentMax / 1000.0, (unsigned long)board::touchMisses(),
-                (unsigned long)g_imuMiss,
+                (unsigned long)board::imuMisses(),
                 (unsigned long)board::freeHeap(),
                 (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
@@ -607,12 +606,7 @@ void loop() {
   board::Touch t = touchNow(ms);
   Input in = g_input.step(g_wakeGate.pass(t.down, g_backlight == 0, ms), t.x / 3, t.y / 3, ms);
   if (in.pressed && g_touchLog) Serial.printf("[touch] %d,%d\n", t.x, t.y);
-  if (!g_gravFake) {   // keeps the last good value on a failed read; a failed or unchanged one counts in M's imu_miss=
-    static int16_t lastRaw[3];
-    int16_t raw[3];
-    if (!board::readAccel(g_grav[0], g_grav[1], g_grav[2], raw) || !memcmp(raw, lastRaw, sizeof raw)) g_imuMiss++;
-    else memcpy(lastRaw, raw, sizeof raw);
-  }
+  if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
   in.gx = g_grav[0]; in.gy = g_grav[1]; in.gz = g_grav[2];
   // Picking up a dark board lights it, but not once sleep was asked: the radio may hold the sleep off for seconds (the
   // daily check starts in the dark, telemetry sends every 2 min), and a board held in the hand moved and lit again
