@@ -1,0 +1,55 @@
+# The LLM research POC (apps/porthole/llm/README.md): builds the board image with the lab and its models, and the
+# browser emulator with the lab, for the POC branch only. Never released: the artifacts are for flashing one board by
+# hand and for measuring in a browser.
+name: LLM POC images
+
+on:
+  push:
+    branches: [claude/project-thread-r6s5vg]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platform/*.ini') }}
+      - run: pip install -r platform/requirements.txt
+      - run: make -C apps/porthole firmware-llm
+        env:
+          PLATFORMIO_CACHE_DIR: /tmp/pio-downloads
+      - run: |
+          mkdir -p dist
+          b=apps/porthole/.pio/build/llm
+          cp "$b/factory.bin" dist/porthole-llm-factory.bin
+          cp "$b/firmware.bin" dist/porthole-llm-app.bin
+          (cd "$b/web" && zip -q "$GITHUB_WORKSPACE/dist/porthole-llm-web-parts.zip" ./*)
+          ls -l dist "$b"/firmware.*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: porthole-llm-board
+          path: dist/
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: ./.github/actions/setup-emsdk
+      - run: |
+          source ~/emsdk/emsdk_env.sh
+          make -C apps/porthole LLM=1 web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: porthole-llm-web
+          path: apps/porthole/build/web/

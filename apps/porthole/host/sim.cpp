@@ -20,6 +20,9 @@
 // nospot | nowifi | joining | lost | off. Home comes from the stub system (`sys nohome|found|notfound|homefail`).
 // `debug` adds feed_state/feed_on/feed_km/feed_starts and sys_home/sys_lat/sys_lon/sys_lookups/sys_addr.
 // Rally's Together finds other sims on this computer over UDP (SimLan below); not in the browser build.
+#ifdef PORTHOLE_LLM
+#include "llm/lab.h"   // the LLM POC's hidden screen (`make LLM=1`): `llm` below
+#endif
 #include <assert.h>
 #include <dirent.h>
 #include <math.h>
@@ -532,6 +535,13 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
   Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
+#ifdef PORTHOLE_LLM
+  if (lab::on()) {   // the lab takes the glass, as the battery test does on the board
+    lab::input(in); lab::tick(); lab::draw();
+    g_shown ^= 1; g_hires = false; upscale(g_fb565[g_shown], g_pal565[g_shell.tint()]);
+    return;
+  }
+#endif
   auto t = std::chrono::steady_clock::now();
   g_sys.tickClockRetry();
   g_shell.update(now(), g_ms, in);
@@ -721,6 +731,9 @@ static void scriptLine(const char* line) {
   static Finger finger;
   char cmd[32] = {0}, a[64] = {0}, b[64] = {0}, c[64] = {0};
   if (sscanf(line, "%31s %63s %63s %63s", cmd, a, b, c) < 1 || cmd[0] == '#') return;
+#ifdef PORTHOLE_LLM
+  if (!strcmp(cmd, "llm")) { lab::cmd(strstr(line, "llm") + 3); return; }
+#endif
   const Named* hit = nullptr;
   for (const Named& n : COMMANDS) if (!strcmp(cmd, n.name)) hit = &n;
   if (hit) hit->fn(finger, a, b, c); else fprintf(stderr, "unknown command: %s\n", cmd);
