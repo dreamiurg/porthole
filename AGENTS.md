@@ -38,11 +38,12 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    about the kid. The only traffic is the daily firmware update check, its download, a clock sync, and an optional public-IP time-zone guess to ipapi.co;
    while Radar is open, home rounded to ~1 km goes to adsb.fi every 5 s and the callsigns it sees to
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
-   The one exception, a user decision of 2026-11-15: Rally's race together sends the kid's profile name
-   and avatar to the other Porthole on the same home wifi (UDP on the local network only, never off it),
-   so the kids see who is joining; nothing else about the kid goes with it (while Rally's track cards are open, a
-   broadcast says who is there with only the name and avatar; once paired, the race itself, such as the levels and the
-   car's place, goes to that device alone).
+   The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together sends the kid's profile name
+   and avatar over a short-range radio link (ESP-NOW broadcasts, no wifi network, never past the room) to
+   Portholes nearby, so the kids see who is joining; only while Rally's track cards or a race together are open, and
+   nothing else about the kid goes with it (on the cards a broadcast says who is there with only the name and avatar;
+   in a party, the race itself, such as the levels and the car's place). ESP-NOW broadcasts are not encrypted: any
+   radio in range on channel 1 could read them.
    The second exception, a user decision of 2026-11-16: telemetry (`apps/porthole/os/telemetry.h`). "Usage stats" on
    Admin 2/2 (one switch, 2026-11-20) is on by default since 2026-11-21 (opt-out); a grown-up's Off is kept. It sends what was played
    to PostHog, with a public ingest key built in and a random board id and a random player id

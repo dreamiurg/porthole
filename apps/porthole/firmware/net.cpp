@@ -12,6 +12,8 @@
 #include <Update.h>
 #include "update_gate.h"
 #include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
 #include <WiFiUdp.h>
 #include <sys/time.h>
 #include "esp_random.h"
@@ -85,7 +87,7 @@ shell::UpdStatus g_st;             // written by the task, read by the main loop
 // test join from the menu's Wifi screens. g_scanCount and g_tested are -1 while theirs runs; g_found belongs to the scan
 // task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home lookup and
 // Radar's feed (below) are the other two.
-enum Job : uintptr_t { J_CHECK, J_SCAN, J_TEST, J_LOOK, J_RADAR, J_CLOCK, J_ZONE, J_LAN, J_TELEM };
+enum Job : uintptr_t { J_CHECK, J_SCAN, J_TEST, J_LOOK, J_RADAR, J_CLOCK, J_ZONE, J_NEARBY, J_TELEM };
 shell::Channel g_checkChan = shell::CH_STABLE;
 shell::Network g_found[shell::MAX_NETWORKS];
 std::atomic<int> g_scanCount{0}, g_tested{0};
@@ -430,7 +432,7 @@ void zoneJob() {
 
 void lookup();
 void radar();
-void lanJob();
+void nearbyJob();
 void telemJob();
 bool waitForProgress() {
   for (uint32_t start = millis(); !g_screen.ready(); vTaskDelay(1)) {
@@ -449,7 +451,7 @@ void task(void* arg) {
   else if (job == J_TEST) test();
   else if (job == J_LOOK) lookup();
   else if (job == J_RADAR) radar();
-  else if (job == J_LAN) lanJob();
+  else if (job == J_NEARBY) nearbyJob();
   else if (job == J_CLOCK) clockJob();
   else if (job == J_ZONE) zoneJob();
   else if (job == J_TELEM) telemJob();
@@ -750,94 +752,86 @@ void radar() {
 
 // Main loop: starts the radar task when the feed is wanted, the screen lit and the radio free. Covers a radio busy at
 // start (an update or a wifi job) and the screen waking after the dark sent the task away. At most a try a second.
-// ---------------------------------------------------------------------------------------------------- Rally's network
-// The datagrams: what came in (a small ring, the oldest dropped when full) and the one going out (the newest wins:
-// each is a whole state). Both under g_lanMux; only the task touches the socket.
-const uint16_t LAN_PORT = 47800;
-const uint32_t LAN_AWAKE_MS = 2000;   // power save back on this long after the last datagram out
-constexpr int LAN_RING = 6;
-struct LanPkt { uint32_t addr; uint16_t len; uint8_t data[lan::MAX_PACKET]; };
-std::atomic<bool> g_lanWant{false}, g_lanRun{false};
-std::atomic<uint8_t> g_lanState{lan::S_OFF};
-std::atomic<uint32_t> g_lanSelf{0};
-uint32_t g_lanTry = 0;
-portMUX_TYPE g_lanMux = portMUX_INITIALIZER_UNLOCKED;
-struct LanBufs { LanPkt in[LAN_RING], out; };
-LanBufs& g_lanBuf = psram::make<LanBufs>();   // ~1.2 KB kept off static internal RAM
-LanPkt* const g_lanIn = g_lanBuf.in;
-LanPkt& g_lanOut = g_lanBuf.out;
-int g_lanHead = 0, g_lanCount = 0;
-bool g_lanOutFull = false;
+// ------------------------------------------------------------------------------------------------- boards nearby
+// Games played together (os/party.h): ESP-NOW broadcasts on a fixed channel, wifi in station mode joining no network.
+// What came in goes to a small ring (the oldest dropped when full), what goes out to another; both under g_nearMux. The
+// receive callback runs in the wifi task; only the job's task sends.
+const uint8_t NEAR_CHANNEL = 1;
+constexpr int NEAR_RING = 12, NEAR_OUT = 4;   // in: four boards at 20 Hz, a few frames a loop each
+struct NearPkt { uint32_t addr; uint16_t len; int8_t rssi; uint8_t data[lan::MAX_PACKET]; };
+std::atomic<bool> g_nearWant{false}, g_nearRun{false};
+std::atomic<uint8_t> g_nearState{lan::S_OFF};
+std::atomic<uint32_t> g_nearSelf{0};
+uint32_t g_nearTry = 0;
+portMUX_TYPE g_nearMux = portMUX_INITIALIZER_UNLOCKED;
+struct NearBufs { NearPkt in[NEAR_RING], out[NEAR_OUT]; };
+NearBufs& g_nearBuf = psram::make<NearBufs>();   // ~4 KB kept off static internal RAM
+int g_nearHead = 0, g_nearCount = 0, g_outHead = 0, g_outCount = 0;
+int8_t g_nearRssi = 0;   // the main loop's: the frame recv() last returned
 
-uint32_t ipWord(const IPAddress& ip) { return (uint32_t)ip[0] | (uint32_t)ip[1] << 8 | (uint32_t)ip[2] << 16 | (uint32_t)ip[3] << 24; }
-IPAddress ipOf(uint32_t v) { return IPAddress(v & 255, v >> 8 & 255, v >> 16 & 255, v >> 24); }
-
-void lanReceive(WiFiUDP& udp) {
-  for (int n = 0; n < LAN_RING; n++) {
-    const int len = udp.parsePacket();
-    if (len <= 0) return;
-    LanPkt p;
-    p.len = (uint16_t)udp.read(p.data, sizeof p.data);
-    p.addr = ipWord(udp.remoteIP());
-    if (len > (int)sizeof p.data) continue;   // not ours: too big
-    portENTER_CRITICAL(&g_lanMux);
-    g_lanIn[(g_lanHead + g_lanCount) % LAN_RING] = p;
-    if (g_lanCount < LAN_RING) g_lanCount++;
-    else g_lanHead = (g_lanHead + 1) % LAN_RING;
-    portEXIT_CRITICAL(&g_lanMux);
-  }
+// A board's address: the low 32 bits of its MAC (never 0).
+uint32_t nearAddr(const uint8_t* mac) {
+  const uint32_t a = (uint32_t)mac[2] << 24 | (uint32_t)mac[3] << 16 | (uint32_t)mac[4] << 8 | mac[5];
+  return a ? a : 1;
 }
-bool lanSend(WiFiUDP& udp) {
-  LanPkt p;
-  portENTER_CRITICAL(&g_lanMux);
-  const bool full = g_lanOutFull;
-  if (full) { p = g_lanOut; g_lanOutFull = false; }
-  portEXIT_CRITICAL(&g_lanMux);
-  if (!full) return false;
-  udp.beginPacket(p.addr ? ipOf(p.addr) : WiFi.broadcastIP(), LAN_PORT);
-  udp.write(p.data, p.len);
-  udp.endPacket();
-  return true;
+void nearReceive(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
+  if (len <= 0 || len > (int)lan::MAX_PACKET) return;
+  portENTER_CRITICAL(&g_nearMux);
+  NearPkt& p = g_nearBuf.in[(g_nearHead + g_nearCount) % NEAR_RING];
+  p.addr = nearAddr(info->src_addr); p.len = (uint16_t)len; p.rssi = (int8_t)info->rx_ctrl->rssi;
+  memcpy(p.data, data, (size_t)len);
+  if (g_nearCount < NEAR_RING) g_nearCount++;
+  else g_nearHead = (g_nearHead + 1) % NEAR_RING;
+  portEXIT_CRITICAL(&g_nearMux);
 }
-void lanPump(WiFiUDP& udp) {
-  uint32_t sentMs = 0;
-  bool asleep = true;
-  for (; g_lanWant && !g_dark; vTaskDelay(pdMS_TO_TICKS(5))) {
-    lanReceive(udp);
-    if (lanSend(udp)) sentMs = millis();
-    const bool idle = millis() - sentMs > LAN_AWAKE_MS;
-    // The clock sync can block for seconds (no internet, NTP blocked): only while no race is sending.
-    if (idle && (int32_t)(millis() - g_nextClock) >= 0) syncConnected();
-    if (idle != asleep) { WiFi.setSleep(idle); asleep = idle; }   // awake while racing: no 100 ms beacon waits
-  }
+const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+bool nearSend() {
+  NearPkt p;
+  portENTER_CRITICAL(&g_nearMux);
+  const bool any = g_outCount > 0;
+  if (any) { p = g_nearBuf.out[g_outHead]; g_outHead = (g_outHead + 1) % NEAR_OUT; g_outCount--; }
+  portEXIT_CRITICAL(&g_nearMux);
+  if (any) esp_now_send(BROADCAST, p.data, p.len);   // no retry: a lost frame is replaced by the next
+  return any;
 }
-void lanJob() {
-  Wifi w;
-  g_lanState = lan::S_JOINING;
-  if (!loadWifi(w) || !joinWifi(w)) g_lanState = lan::S_NO_WIFI;   // a dead end until Rally starts again
-  else {
-    WiFiUDP udp;
-    udp.begin(LAN_PORT);
-    g_lanSelf = ipWord(WiFi.localIP());
-    g_lanState = lan::S_READY;
-    lanPump(udp);
-    udp.stop();
-    g_lanSelf = 0;
-    if (g_lanWant) g_lanState = lan::S_JOINING;   // the dark sent it away: it joins again when the screen wakes
+bool nearStart() {
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect(false, false);   // station mode for the radio, never a network
+  WiFi.setSleep(false);            // power save would sleep through broadcasts
+  if (esp_wifi_set_channel(NEAR_CHANNEL, WIFI_SECOND_CHAN_NONE) != ESP_OK || esp_now_init() != ESP_OK) return false;
+  esp_now_peer_info_t peer{};
+  memcpy(peer.peer_addr, BROADCAST, 6);
+  peer.channel = NEAR_CHANNEL; peer.ifidx = WIFI_IF_STA; peer.encrypt = false;
+  return esp_now_add_peer(&peer) == ESP_OK && esp_now_register_recv_cb(nearReceive) == ESP_OK;
+}
+void nearbyJob() {
+  g_nearState = lan::S_JOINING;
+  if (!nearStart()) {
+    g_nearState = lan::S_NO_WIFI;   // a dead end until the game starts it again
+  } else {
+    uint8_t mac[6];
+    esp_wifi_get_mac(WIFI_IF_STA, mac);
+    g_nearSelf = nearAddr(mac);
+    g_nearState = lan::S_READY;
+    while (g_nearWant && !g_dark) { while (nearSend()) {} vTaskDelay(pdMS_TO_TICKS(5)); }
+    g_nearSelf = 0;
+    if (g_nearWant) g_nearState = lan::S_JOINING;   // the dark sent it away: it starts again when the screen wakes
   }
+  esp_now_unregister_recv_cb();
+  esp_now_deinit();
   wifiOff();
-  Serial.printf("[lan] radio released, stack to spare %u\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
-  g_lanRun = false;
+  Serial.printf("[nearby] radio released, stack to spare %u\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+  g_nearRun = false;
 }
-// Main loop: like pokeRadar, starts the task when Rally wants it, the screen is lit and the radio is free.
-void pokeLan() {
-  if (!g_lanWant || g_lanRun || g_dark || g_lanState == lan::S_NO_WIFI) return;
+// Main loop: like pokeRadar, starts the task when a game wants it, the screen is lit and the radio is free.
+void pokeNearby() {
+  if (!g_nearWant || g_nearRun || g_dark || g_nearState == lan::S_NO_WIFI) return;
   const uint32_t ms = millis();
-  if (ms - g_lanTry < 1000) return;
-  g_lanTry = ms;
+  if (ms - g_nearTry < 1000) return;
+  g_nearTry = ms;
   if (g_busy.exchange(true)) return;
-  g_lanRun = true;
-  if (!spawn(J_LAN)) g_lanRun = false;
+  g_nearRun = true;
+  if (!spawn(J_NEARBY)) g_nearRun = false;
 }
 
 void pokeRadar() {
@@ -1293,37 +1287,41 @@ void Radar::read(air::Snapshot& out) {
   out.state = s;
   if (s != air::S_LIVE) out.n = 0;
 }
-void Lan::start() {
-  if (!g_lanRun) g_lanState = lan::S_JOINING;   // a retry after "no wifi"; a task still running keeps its state
-  portENTER_CRITICAL(&g_lanMux); g_lanCount = 0; g_lanOutFull = false; portEXIT_CRITICAL(&g_lanMux);
-  g_lanWant = true;
-  pokeLan();
+void Nearby::start() {
+  if (!g_nearRun) g_nearState = lan::S_JOINING;   // a retry after a failed start; a task still running keeps its state
+  portENTER_CRITICAL(&g_nearMux); g_nearCount = 0; g_outCount = 0; portEXIT_CRITICAL(&g_nearMux);
+  g_nearWant = true;
+  pokeNearby();
 }
-void Lan::stop() { g_lanWant = false; }   // the task sees it within 5 ms and lets the radio go
-lan::State Lan::state() {
-  pokeLan();
-  return g_lanWant ? (lan::State)g_lanState.load() : lan::S_OFF;
+void Nearby::stop() { g_nearWant = false; }   // the task sees it within 5 ms and lets the radio go
+lan::State Nearby::state() {
+  pokeNearby();
+  return g_nearWant ? (lan::State)g_nearState.load() : lan::S_OFF;
 }
-uint32_t Lan::self() { return g_lanSelf; }
-void Lan::send(const void* data, size_t len, uint32_t to) {
-  if (len > lan::MAX_PACKET || g_lanState != lan::S_READY) return;
-  portENTER_CRITICAL(&g_lanMux);
-  g_lanOut.addr = to; g_lanOut.len = (uint16_t)len;
-  memcpy(g_lanOut.data, data, len);
-  g_lanOutFull = true;
-  portEXIT_CRITICAL(&g_lanMux);
+uint32_t Nearby::self() { return g_nearSelf; }
+void Nearby::send(const void* data, size_t len, uint32_t) {   // always a broadcast: the receiver checks who it is for
+  if (!len || len > lan::MAX_PACKET || g_nearState != lan::S_READY) return;
+  portENTER_CRITICAL(&g_nearMux);
+  NearPkt& p = g_nearBuf.out[(g_outHead + g_outCount) % NEAR_OUT];
+  p.len = (uint16_t)len;
+  memcpy(p.data, data, len);
+  if (g_outCount < NEAR_OUT) g_outCount++;
+  else g_outHead = (g_outHead + 1) % NEAR_OUT;   // full: the oldest goes (the newest is a whole state)
+  portEXIT_CRITICAL(&g_nearMux);
 }
-size_t Lan::recv(void* buf, size_t cap, uint32_t* from) {
-  LanPkt p;
-  portENTER_CRITICAL(&g_lanMux);
-  const bool any = g_lanCount > 0;
-  if (any) { p = g_lanIn[g_lanHead]; g_lanHead = (g_lanHead + 1) % LAN_RING; g_lanCount--; }
-  portEXIT_CRITICAL(&g_lanMux);
-  if (!any || p.len > cap) return 0;   // a datagram bigger than the caller's is not one of its own: dropped
+size_t Nearby::recv(void* buf, size_t cap, uint32_t* from) {
+  NearPkt p;
+  portENTER_CRITICAL(&g_nearMux);
+  const bool any = g_nearCount > 0;
+  if (any) { p = g_nearBuf.in[g_nearHead]; g_nearHead = (g_nearHead + 1) % NEAR_RING; g_nearCount--; }
+  portEXIT_CRITICAL(&g_nearMux);
+  if (!any || p.len > cap) return 0;   // a frame bigger than the caller's is not one of its own: dropped
   memcpy(buf, p.data, p.len);
   *from = p.addr;
+  g_nearRssi = p.rssi;
   return p.len;
 }
+int8_t Nearby::rssi() { return g_nearRssi; }
 
 bool Radar::spot(double* lat, double* lon) {
   *lat = g_home.lat;

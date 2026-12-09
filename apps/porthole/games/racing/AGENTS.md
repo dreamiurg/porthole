@@ -140,11 +140,11 @@ A user decision of 2026-11-21 (design: `docs/superpowers/specs/porthole-racing/g
 
 ## Together
 
-Two kids race the same race on two Portholes on the same home wifi (the multiplayer concept's "One track" variant;
-user decisions of 2026-11-15: profile
-names are the player names, the name and avatar go over the home network only, no sound).
+Two kids race the same race on two Portholes near each other, no wifi needed (the multiplayer concept's "One track"
+variant; user decisions of 2026-11-15: profile names are the player names, no sound; 2026-12-09: ESP-NOW replaces the
+home wifi, and the name and avatar go over the air to boards nearby).
 
-- Like a second player at an arcade ("easy, fun, in and out"): Rally joins the saved wifi on entry
+- Like a second player at an arcade ("easy, fun, in and out"): Rally starts the radio on entry
   (only on a build with a radio, `lan::radio()`), and while its track cards are open it says the kid is there. When
   another Porthole's cards are open too, the title gives way to that kid's face and name with "Race!" (green). A tap
   says this kid is in ("Waiting", gold; another tap takes it back); the other device's Race! flashes. Once both are
@@ -175,7 +175,8 @@ names are the player names, the name and avatar go over the home network only, n
   once paired each sends only to its peer and takes datagrams only from its peer addressed to itself (the levels go
   only once paired). Numbers from the network are held to the track (`onPeer`); the peer's race fields count only when
   its `raceId` is this race's (`sameRace`), and a guest's race id resets when it joins. `lan::Radio` (`os/lan.h`) is the
-  transport: `net::Lan` on the board (UDP port 47800 on the saved wifi, a radio job like Radar's), `SimLan` in the sim
+  transport: `net::Nearby` on the board (ESP-NOW broadcasts on channel 1, no network joined, a radio job like Radar's; a datagram
+  "to" one device reaches every board and the receiver keeps only what is addressed to it), `SimLan` in the sim
   (127.0.0.1, ports 47800..47803, so two sims on one computer pair: `python3 tools/together.py OUTDIR`).
 
 ## Module map

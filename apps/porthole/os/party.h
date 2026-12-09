@@ -46,6 +46,7 @@ struct Member {
   bool ready = false;
   bool joined = false;     // it has taken the lock (its frames carry this session)
   bool gone = false;       // left, or silent for DROP_MS: for good, this session
+  bool quit = false;       // gone because it said it left (leave(), another party), not lost
   uint32_t heardMs = 0;
   uint32_t gen = 0;        // +1 for every payload from it
   uint16_t len = 0;
@@ -85,8 +86,9 @@ class Party {
   void sendNow() { due_ = true; }
   void leave();                 // out of the party, telling the others at once (a few frames), back to the lobby
 
+  struct Frame;                 // one frame on the air (party.cpp)
+
  private:
-  struct Frame;
   lan::Radio* radio_ = nullptr;
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
@@ -101,6 +103,7 @@ class Party {
   uint16_t len_ = 0;
   uint8_t payload_[PAYLOAD] = {};
 
+  void drain();
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
   void takeLock(const Frame& f);
   void hearMember(const Frame& f, size_t len, uint32_t from);

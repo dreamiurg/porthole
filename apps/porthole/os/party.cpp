@@ -1,0 +1,220 @@
+#include "party.h"
+#include <string.h>
+
+namespace party {
+
+constexpr uint32_t MAGIC = 0x31595450;   // "PTY1"
+constexpr uint8_t F_IN = 1, F_READY = 2;
+constexpr int GOODBYES = 3;              // leave(): frames get lost, so say it a few times
+
+// One frame on the air: who is sending, its party, then the game's payload (only while locked).
+struct Party::Frame {
+  uint32_t magic;
+  uint8_t version, game, flags, avatar;
+  uint32_t session;        // the party it is locked in, 0 for none
+  uint32_t inFor;          // ms since its kid tapped in (0: out): every board puts them in the same tap order
+  uint32_t member[MAX];    // locked: the party in tap order
+  char name[12];
+  uint8_t payload[PAYLOAD];
+};
+constexpr size_t HEAD = offsetof(Party::Frame, payload);
+static_assert(HEAD == 44 && sizeof(Party::Frame) == HEAD + PAYLOAD, "the frame layout: little-endian 32-bit both ends");
+static_assert(sizeof(Party::Frame) <= lan::MAX_PACKET, "one radio frame");
+
+namespace {
+bool after(uint32_t ms, uint32_t at) { return (int32_t)(ms - at) >= 0; }
+void copyName(char* to, const char* from) { strncpy(to, from, 11); to[11] = 0; }
+}  // namespace
+
+void Party::begin(lan::Radio* r, uint8_t game) {
+  *this = Party();
+  radio_ = r; game_ = game;
+}
+
+void Party::setMe(const char* name, uint8_t avatar) { copyName(name_, name ? name : ""); avatar_ = avatar; }
+
+void Party::open(bool on) {
+  open_ = on;
+  if (!on && !locked()) in_ = false;
+}
+
+void Party::tap() {
+  if (locked() || !open_) return;
+  in_ = !in_;
+  inSinceMs_ = ms_;
+  due_ = true;
+}
+
+uint32_t Party::msLeft(uint32_t ms) const { return gatherMs_ && !after(ms, endMs_) ? endMs_ - ms : 0; }
+
+int Party::left() const {
+  int n = 0;
+  for (int i = 0; i < count_; i++) n += !member_[i].gone;
+  return n;
+}
+
+uint32_t Party::host() const {
+  uint32_t h = 0;
+  for (int i = 0; i < count_; i++)
+    if (!member_[i].gone && (!h || member_[i].addr < h)) h = member_[i].addr;
+  return h;
+}
+
+int Party::nearby(uint32_t ms, const Peer** out, int max) const {
+  const Peer* all[NEAR];
+  int n = 0;
+  for (const Peer& p : near_)
+    if (p.addr && !p.session && ms - p.heardMs <= SEEN_MS) all[n++] = &p;
+  for (int i = 1; i < n; i++)   // strongest signal first, ties to the lower address
+    for (int j = i; j > 0 && (all[j]->rssi > all[j - 1]->rssi ||
+                              (all[j]->rssi == all[j - 1]->rssi && all[j]->addr < all[j - 1]->addr)); j--) {
+      const Peer* t = all[j]; all[j] = all[j - 1]; all[j - 1] = t;
+    }
+  if (n > max) n = max;
+  for (int i = 0; i < n; i++) out[i] = all[i];
+  return n;
+}
+
+void Party::setPayload(const void* p, size_t len) {
+  len_ = (uint16_t)(len < PAYLOAD ? len : PAYLOAD);
+  memcpy(payload_, p, len_);
+}
+
+Peer* Party::peer(uint32_t addr) {
+  Peer* slot = nullptr;   // a free one, else the one heard longest ago
+  for (Peer& p : near_) {
+    if (p.addr == addr) return &p;
+    if (!slot || (slot->addr && (!p.addr || ms_ - p.heardMs > ms_ - slot->heardMs))) slot = &p;
+  }
+  *slot = Peer();
+  slot->addr = addr;
+  return slot;
+}
+
+void Party::take(const Frame& f, size_t len, uint32_t from, int8_t rssi) {
+  Peer& p = *peer(from);
+  const bool in = f.flags & F_IN;
+  if (in && (!p.in || p.session != f.session)) p.inSinceMs = ms_ - f.inFor;
+  copyName(p.name, f.name);
+  p.avatar = f.avatar; p.in = in; p.ready = f.flags & F_READY; p.rssi = rssi; p.heardMs = ms_; p.session = f.session;
+  if (!locked() && in_ && f.session) takeLock(f);
+  if (locked()) hearMember(f, len, from);
+}
+
+// A lock that lists this board, while its kid is in: it joins that party.
+void Party::takeLock(const Frame& f) {
+  int n = 0;
+  bool mine = false;
+  for (; n < MAX && f.member[n]; n++) mine |= f.member[n] == self();
+  if (mine) lock(f.member, n, f.session);
+}
+
+void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
+  for (int i = 0; i < count_; i++) {
+    Member& m = member_[i];
+    if (m.addr != from || i == selfIdx_ || m.gone) continue;
+    if (f.session == session_) {
+      m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
+      copyName(m.name, f.name); m.avatar = f.avatar;
+      if (len > HEAD) { m.len = (uint16_t)(len - HEAD); memcpy(m.payload, f.payload, m.len); m.gen++; }
+    } else if (!f.session && (f.flags & F_IN)) {
+      if (!m.joined) m.heardMs = ms_;   // still in the lobby: it has not heard the lock yet (joined: a late frame)
+    } else {
+      m.gone = m.quit = true;   // it left, or went with another party
+    }
+    return;
+  }
+}
+
+int Party::ins(uint32_t* order) const {
+  struct In { uint32_t addr, since; } in[NEAR + 1];
+  int n = 0;
+  if (in_) in[n++] = {self(), inSinceMs_};
+  for (const Peer& p : near_)
+    if (p.addr && p.in && !p.session && ms_ - p.heardMs <= SEEN_MS) in[n++] = {p.addr, p.inSinceMs};
+  for (int i = 1; i < n; i++)   // tap order, ties to the lower address
+    for (int j = i; j > 0; j--) {
+      const int32_t d = (int32_t)(in[j].since - in[j - 1].since);
+      if (d > 0 || (d == 0 && in[j].addr > in[j - 1].addr)) break;
+      const In t = in[j]; in[j] = in[j - 1]; in[j - 1] = t;
+    }
+  for (int i = 0; i < n; i++) order[i] = in[i].addr;
+  return n;
+}
+
+// The gather window, as this board sees it. Only the one that would host locks; the rest take its lock.
+void Party::gather() {
+  uint32_t order[NEAR + 1];
+  const int n = open_ && in_ ? ins(order) : 0;
+  if (n < 2) { gatherMs_ = 0; ins_ = n; return; }
+  if (!gatherMs_) { gatherMs_ = ms_; endMs_ = ms_ + GATHER_MS; }
+  else if (n > ins_ && after(ms_ + JOIN_MS, endMs_)) endMs_ = ms_ + JOIN_MS;   // at least JOIN_MS after a new one
+  ins_ = n;
+  if (n >= MAX) endMs_ = ms_;
+  if (!after(ms_, endMs_)) return;
+  const int m = n < MAX ? n : MAX;
+  uint32_t host = order[0];
+  for (int i = 1; i < m; i++) if (order[i] < host) host = order[i];
+  if (host != self()) return;   // the host locks; until its lock is heard, the window stays over
+  locks_ = locks_ == 255 ? 1 : locks_ + 1;
+  lock(order, m, self() << 8 | locks_);
+}
+
+void Party::lock(const uint32_t* order, int n, uint32_t session) {
+  session_ = session; count_ = n; selfIdx_ = -1;
+  gatherMs_ = 0; ins_ = 0; due_ = true;
+  for (int i = 0; i < n; i++) {
+    Member& m = member_[i];
+    m = Member();
+    m.addr = order[i]; m.heardMs = ms_;
+    if (m.addr == self()) { selfIdx_ = i; m.joined = true; copyName(m.name, name_); m.avatar = avatar_; continue; }
+    const Peer& p = *peer(m.addr);
+    copyName(m.name, p.name); m.avatar = p.avatar;
+  }
+}
+
+void Party::send(bool in) {
+  Frame f{};
+  f.magic = MAGIC; f.version = VERSION; f.game = game_; f.avatar = avatar_;
+  f.flags = (uint8_t)((in ? F_IN : 0) | (ready_ ? F_READY : 0));
+  f.session = session_;
+  f.inFor = in ? ms_ - inSinceMs_ : 0;
+  for (int i = 0; i < count_; i++) f.member[i] = member_[i].addr;
+  copyName(f.name, name_);
+  const size_t len = locked() ? len_ : 0;
+  memcpy(f.payload, payload_, len);
+  radio_->send(&f, HEAD + len, 0);
+  sentMs_ = ms_; due_ = false;
+}
+
+void Party::drain() {
+  Frame f;
+  uint32_t from = 0;
+  for (int n = 0; n < 32; n++) {   // a bounded drain: four boards at 20 Hz leave a few a frame
+    const size_t len = radio_->recv(&f, sizeof f, &from);
+    if (!len) return;
+    const bool ours = len >= HEAD && f.magic == MAGIC && f.version == VERSION && f.game == game_;
+    if (ours && from && from != self()) take(f, len, from, radio_->rssi());
+  }
+}
+
+void Party::tick(uint32_t ms) {
+  ms_ = ms;
+  if (!radio_ || radio_->state() != lan::S_READY) return;
+  drain();
+  if (locked()) {
+    for (int i = 0; i < count_; i++)
+      if (i != selfIdx_ && ms - member_[i].heardMs > DROP_MS) member_[i].gone = true;
+  } else {
+    gather();
+  }
+  const uint32_t every = locked() ? SEND_MS : HERE_MS;
+  if ((locked() || open_) && (due_ || ms - sentMs_ >= every)) send(in_);
+}
+
+void Party::leave() {
+  in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; gatherMs_ = 0; ins_ = 0; ready_ = false; len_ = 0;
+  if (radio_ && radio_->state() == lan::S_READY) for (int i = 0; i < GOODBYES; i++) send(false);
+}
+
+}  // namespace party
