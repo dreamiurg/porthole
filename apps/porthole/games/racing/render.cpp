@@ -605,8 +605,12 @@ void tracksPage(const View& v) {
   const int cx = MODE_CHIP.x * 3 + MODE_CHIP.w * 3 / 2;
   centered(cx, MODE_CHIP.y * 3 + 12, "Rivals", 2, DIM);
   centered(cx, MODE_CHIP.y * 3 + 40, MODE_NAME[mode], 2, GOLD);
-  // The first line fits below the buttons. A long name can have "left" beneath it at the narrower rim.
-  if (v.notice) font::textBox({&fonts::SMALL, 256, 56, 0, font::Align::CENTER}, v.notice, 112, 405, rgb888_to_565(GOLD));
+  // Why a race together ended ("Race is off", "Zoe left"): a gold pill across the cards, where the eye already is.
+  if (v.notice) {
+    const int w = textWidth(v.notice, 2) + 32;
+    gfx565::roundRect({240 - w / 2, 244, w, 38}, 16, rgb888_to_565(GOLD));
+    centered(240, 250, v.notice, 2, INK);
+  }
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
 struct Name8 { char s[12]; explicit Name8(const char* n) { utf8::copy(s, sizeof s, n, 8); } };
@@ -645,12 +649,20 @@ void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first ki
   if (d.readyIn) snprintf(out, n, "Waiting for %s %d", late ? Name8(late->name).s : "...", d.readyIn);
   else snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
 }
+// Together, before this kid's grip is set: who is ready already, and the time left when someone will be left out.
+bool readyNudge(const Duo& d, char* out, size_t n) {
+  const Mate* one = nullptr;
+  int ready = 0;
+  for (int i = 0; i < d.mates; i++) if (d.mate[i].in && d.mate[i].ready) { one = &d.mate[i]; ready++; }
+  if (!d.on || d.waiting || !ready) return false;
+  const int len = ready == 1 ? snprintf(out, n, "%s is ready!", Name8(one->name).s) : snprintf(out, n, "Friends are ready!");
+  if (d.readyIn && len > 0 && (size_t)len < n) snprintf(out + len, n - (size_t)len, " %d", d.readyIn);
+  return true;
+}
 void gripHeadings(const View& v) {
   char wait[40];
-  if (v.duo.on && !v.duo.waiting && v.duo.readyIn) {   // friends are ready: a nudge with the time left
-    snprintf(wait, sizeof wait, "Friends are ready! %d", v.duo.readyIn);
-    heading(60, wait, 2, GOLD);
-  } else heading(60, "Hold like a wheel", 2, ORANGE);
+  if (readyNudge(v.duo, wait, sizeof wait)) heading(60, wait, 2, GOLD);   // a nudge, with the time left if any
+  else heading(60, "Hold like a wheel", 2, ORANGE);
   waitingFor(v.duo, wait, sizeof wait);
   const char* status = v.duo.waiting ? wait : v.gripReady ? "Ready! Turn to test" : v.gripUpright ? "Hold it steady" : "Lift it up";
   heading(96, status, 2, v.gripReady || v.duo.waiting ? GREEN : CREAM);
@@ -746,9 +758,9 @@ void boardPage(const View& v) {
   button(BOARD_BACK, "Back", true);
 }
 // A race together: every kid's place and time in finishing order ("racing..." until they're home), no Best times.
-struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; };
+struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; bool car = false; };
 void kidRow(const Kid& k, int y) {
-  if (k.face) pic(*k.face, 100, y - 8, 2, k.gone);
+  if (k.face) pic(*k.face, k.car ? 103 : 100, y - (k.car ? 6 : 8), k.car ? 1 : 2, k.gone);   // a rival: its car
   char t[16], line[48];
   if (k.home) clock(t, sizeof t, k.ms);
   if (k.place && k.home) snprintf(line, sizeof line, "%s %s %s", ordinal(k.place), Name8(k.name).s, t);
@@ -761,28 +773,36 @@ bool before(const Kid& a, const Kid& b) {   // home first by place, then those r
   if (a.home) return a.place < b.place;
   return !a.gone && b.gone;
 }
+int addRow(Kid* k, int n, const Kid& row) {   // in order: returns the rows now
+  int j = n;
+  for (; j > 0 && before(row, k[j - 1]); j--) k[j] = k[j - 1];
+  k[j] = row;
+  return n + 1;
+}
+// Results' rows after this kid's own (k[0]): the rivals home ahead of every kid (named, so the list starts at 1st; their
+// car for a face), then the kids in the race. Returns the rows.
+int resultRows(const Duo& d, Kid* k) {
+  int n = 1;
+  for (int i = 0; i < d.rivals; i++)
+    n = addRow(k, n, {pic::CAR[d.rival[i].paint % 4], "Rival", d.rival[i].place, true, false, false, d.rival[i].ms, true});
+  for (int i = 0; i < d.mates; i++) {
+    const Mate& m = d.mate[i];
+    if (m.in) n = addRow(k, n, {m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs});
+  }
+  return n;
+}
 void jointResults(const View& v) {
-  const Race& r = *v.race;
   const Duo& d = v.duo;
   gfx565::clear(rgb888_to_565(INK));
   heading(40, "Finished!", 3, ORANGE);
-  Kid k[MATES + 1] = {{d.face, "You", d.noWinner ? 0 : d.place, true, false, true, r.car[PLAYER].finishMs}};
-  int n = 1;
-  for (int i = 0; i < d.mates; i++) {
-    const Mate& m = d.mate[i];
-    if (!m.in) continue;
-    Kid row{m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs};
-    int j = n++;
-    for (; j > 0 && before(row, k[j - 1]); j--) k[j] = k[j - 1];
-    k[j] = row;
-  }
-  const int gapY = n > 3 ? 40 : 46;
+  Kid k[MATES + CARS] = {{d.face, "You", d.place, true, false, true, d.lineMs}};
+  const int n = resultRows(d, k);
+  const int gapY = n > 4 ? 34 : n > 3 ? 40 : 46;
   for (int i = 0; i < n; i++) kidRow(k[i], 92 + i * gapY);
   char line[48];
-  if (d.noWinner) snprintf(line, sizeof line, "Connection lost: no winner");   // no stars to show then
-  else if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
+  if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
   else snprintf(line, sizeof line, "Races together: %d", d.races);
-  heading(n > 3 ? 254 : 236, line, 2, d.noWinner ? DIM : GREEN);
+  if (d.stars || d.races) heading(n > 3 ? 254 : 236, line, 2, GREEN);   // none yet: the others left before the line
   if (d.again) { snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s); heading(n > 3 ? 278 : 266, line, 2, GOLD); }
   button(REPLAY, d.alone ? "Replay" : "Again", true);
   button(RESULT_TRACKS, "Tracks", true);

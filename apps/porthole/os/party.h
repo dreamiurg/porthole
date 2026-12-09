@@ -24,7 +24,8 @@ namespace party {
 constexpr int MAX = 4;                // a party at most; a fifth board is left out and can start another
 constexpr int NEAR = 8;               // other boards remembered for the lobby
 constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
-constexpr uint32_t HERE_MS = 250, SEND_MS = 50, SEEN_MS = 1500, DROP_MS = 3000;   // SEEN_MS: listed while heard within
+// SEEN_MS: listed (and counted in) while heard within: a face held through a short drop, as long as a member's
+constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000, SEEN_MS = DROP_MS;
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 1;

@@ -188,7 +188,7 @@ void placesAgree(Room& r, int kids) {
   int seen = 0;
   for (int i = 0; i < kids; i++) {
     const paint::Duo d = r[i].g.duo();
-    assert(r[i].screen() == Game::Screen::Results && !d.noWinner && r[i].wallet == together::STARS);
+    assert(r[i].screen() == Game::Screen::Results && !d.soloEnd && r[i].wallet == together::STARS);
     seen |= 1 << d.place;
     for (int m = 0; m < d.mates; m++) {
       assert(d.mate[m].finished && d.mate[m].place);
@@ -279,7 +279,7 @@ void lossy(int loss, int delay) {
   }
   for (int i = 0; i < 4; i++) r[i].g.debugCmd("lastlap");
   r.wait(8000);
-  for (int i = 0; i < 4; i++) assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().noWinner);
+  for (int i = 0; i < 4; i++) assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().soloEnd);
   int seen = 0;
   for (int i = 0; i < 4; i++) seen |= 1 << r[i].g.duo().place;
   assert(__builtin_popcount(seen) == 4);
@@ -415,7 +415,7 @@ void hostPulled(int lap) {
   r[2].g.debugCmd("lastlap");
   r.wait(8000);
   for (int i = 1; i < 3; i++) {
-    assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().noWinner);
+    assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().soloEnd);
     assert(samLeft(r[i].g.duo()));
   }
 }
@@ -430,7 +430,7 @@ void aloneAtTheEnd() {
   assert(r[1].screen() == Game::Screen::Race && r[1].g.duo().gone && !r[1].g.duo().mate[0].onRoad);
   r[1].g.debugCmd("lastlap");
   r.wait(6000);
-  assert(r[1].screen() == Game::Screen::Results && r[1].g.duo().noWinner && r[1].wallet == 0);
+  assert(r[1].screen() == Game::Screen::Results && r[1].g.duo().soloEnd && r[1].wallet == 0);
   r.tap(1, paint::REPLAY);
   assert(r[1].screen() == Game::Screen::Race && !r[1].g.duo().on);
 }

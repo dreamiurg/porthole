@@ -340,6 +340,7 @@ void Game::simulate(uint32_t dt) {
     race_.car[PLAYER].top = windTop();
     step(race_, c);
   }
+  timeLines();   // together: a finish in these steps, on the race clock
 }
 
 void Game::updatePause() {

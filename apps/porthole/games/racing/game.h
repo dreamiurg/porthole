@@ -106,6 +106,7 @@ class Game : public App {
     uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
     uint32_t pausedMs = 0;          // when its pause began, 0 none
     bool heard = false, said = false;   // said: its drop was told
+    float shown = 0;                    // its car on this screen: carried forward and blended, never a jump (0 off)
   };
   Mate mates_[party::MAX];
   bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
@@ -114,6 +115,9 @@ class Game : public App {
   uint8_t avatar_ = 0;      // this kid's
   uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
   uint8_t applied_[party::MAX][CARS] = {};   // each member's rocket hits taken so far (the host's)
+  // The finishes every board ranks from (together.h Wire::line): the kids' by slot, the rivals' as the host sends them;
+  // 0 not yet. goMs_: this board's GO, on ms_ (the race clock's zero).
+  uint32_t line_[party::MAX] = {}, rivalLine_[CARS] = {}, goMs_ = 0;
   uint8_t drops_ = 0, hostMoved_ = 0;        // this race, for telemetry
   uint32_t hostAddr_ = 0, readyMs_ = 0, dueMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;
   uint32_t* wallet_ = nullptr;
@@ -134,6 +138,8 @@ class Game : public App {
   void onMate(int i);
   void mateGone(int i);
   void hostMoved();
+  void followRivals(const together::Wire& w);
+  void rivalsAhead(paint::Duo& d) const;
   void partyEvent(const char* outcome);
   void leftOut(const char* outcome, const char* why);
   void endTogether();
@@ -162,7 +168,10 @@ class Game : public App {
   bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
   float mateDist(int i) const;
   float windTop() const;
-  uint8_t placeOf(int who) const; // who: a member slot; 1..5 among the kids and the rivals
+  uint8_t placeOf(int who) const; // who: a member slot, or MAX + a rival's car; 1..5 among the kids and the rivals
+  uint32_t lineNow(int car) const;   // a car that just finished, on this board's race clock
+  void timeLines();               // this kid's finish and (the host's) the rivals', on the race clock
+  void showMates(uint32_t dt);    // friends' cars on this screen follow their frames smoothly
   const pic::Pic* face(int slot, int avatar);
   void duoView(paint::Duo& d);
   void nearView(paint::Duo& d);
