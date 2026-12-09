@@ -168,7 +168,11 @@ inline const pictures::Picture* pictureAfter(Lang l, const Book& b, int after) {
   }
   return nullptr;
 }
-inline int pictureCount(Lang l, const Book& b) { int n = 0; for (int a = 1; a <= pages(b); a++) n += pictureAfter(l, b, a) != nullptr; return n; }
+inline int pictureCount(Lang l, const Book& b) {
+  int n = 0;
+  for (int i = 0; i < pictures::COUNT; i++) n += pictures::ALL[i].lang == l && pictures::ALL[i].part == b.part && !strcmp(pictures::ALL[i].title, b.title);
+  return n;
+}
 // How many pictures a book must have (Lead · Game design, 2026-12-09): one every step text pages, step 2 on the starter
 // shelf (English levels 2-4, Ukrainian 1-2), 3 in the middle (5-7, 3), 4 for strong readers (8-10, 4-5); at least 2.
 inline int picturesWanted(Lang l, const Book& b) {
