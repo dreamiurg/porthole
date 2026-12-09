@@ -1,0 +1,50 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+down 120 106
+move 116 106
+move 112 106
+move 108 106
+move 104 106
+up
+wait 500
+tap 80 132
+wait 4000
+snap frog_02_p1
+ui
+tap 121 128
+wait 300
+snap frog_03_after1
+debug
+ui
+wait 3000
+snap frog_04_pic1
+tap 121 128
+wait 1500
+snap frog_05_p2
+debug
+wait 3500
+tap 121 128
+wait 1500
+snap frog_06_p3
+debug
+wait 3500
+tap 121 128
+wait 1500
+snap frog_07_p4
+debug
+wait 3500
+tap 121 128
+wait 1500
+snap frog_08_p5
+debug
+ui
+wait 3500
+tap 121 128
+wait 1500
+snap frog_09_p6
+debug
+ui
