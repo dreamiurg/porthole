@@ -1,0 +1,111 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 6000
+tap 121 128
+wait 2500
+snap lem_s01a
+echo STEP1
+debug
+wait 4000
+snap lem_s01b
+tap 121 128
+wait 2500
+snap lem_s02a
+echo STEP2
+debug
+wait 4000
+snap lem_s02b
+tap 121 128
+wait 2500
+snap lem_s03a
+echo STEP3
+debug
+wait 4000
+snap lem_s03b
+tap 121 128
+wait 2500
+snap lem_s04a
+echo STEP4
+debug
+wait 4000
+snap lem_s04b
+tap 121 128
+wait 2500
+snap lem_s05a
+echo STEP5
+debug
+wait 4000
+snap lem_s05b
+tap 121 128
+wait 2500
+snap lem_s06a
+echo STEP6
+debug
+wait 4000
+snap lem_s06b
+tap 121 128
+wait 2500
+snap lem_s07a
+echo STEP7
+debug
+wait 4000
+snap lem_s07b
+tap 121 128
+wait 2500
+snap lem_s08a
+echo STEP8
+debug
+wait 4000
+snap lem_s08b
+tap 121 128
+wait 2500
+snap lem_s09a
+echo STEP9
+debug
+wait 4000
+snap lem_s09b
+tap 121 128
+wait 2500
+snap lem_s10a
+echo STEP10
+debug
+wait 4000
+snap lem_s10b
+tap 121 128
+wait 2500
+snap lem_s11a
+echo STEP11
+debug
+wait 4000
+snap lem_s11b
