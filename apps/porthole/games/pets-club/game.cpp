@@ -1154,7 +1154,7 @@ int Game::bookTitleLines(const Book& bk) const {
   char tl[2][40]; return wrap(bk.title, 108, tl, 2);
 }
 int Game::bookAnswerTop(const Book& bk) const {
-  const int qTop = bookTitleLines(bk) == 2 ? 44 : 36;
+  const int qTop = bookTitleLines(bk) == 2 ? 46 : 36;
   if (lang_ == books::UK) {
     const int qn = books::ukbox::lines(ukfont::FONT24, bk.question, books::ukbox::QUESTION_W);
     return qTop + (qn * ukfont::FONT24.lineHeight + 2) / 3 + 4;
@@ -1166,7 +1166,7 @@ void Game::updateRead() {
   const int npages = books::pages(bk);
   if (backButton()) { go(SC_BOOKS); return; }
   if (page_ < npages) {
-    if (in_.tap && in_.y > 26) turnPage(in_.x >= 64 ? 1 : -1);
+    if (in_.tap && in_.y > 26) turnPage(in_.x >= 80 ? 1 : -1);   // the left half turns back
     return;
   }
   // question page
@@ -1197,7 +1197,7 @@ void Game::turnPage(int dir) {
   }
   if (dir > 0) page_++;
   pageAtMs_ = ms_;
-  if (page_ == npages) { bookAskMs_ = ms_; spawn(40, 120, 0, 3); }
+  if (page_ == npages) bookAskMs_ = ms_;   // no hearts: the question has no dog, they fell off the glass
 }
 // The question answered: the book is read. Its first read is one answer to the engine, unless it was paged through
 // faster than this kid reads with care (books::skimmed at books::skimMs): then it is read all the same, and rates and
@@ -1236,21 +1236,21 @@ void Game::bookDone(bool right) {
 }
 void Game::drawRead() {
   const Book& bk = curBook();
-  const int npages = books::pages(bk), tn = bookTitleLines(bk), top = tn == 2 ? 46 : 38;
+  const int npages = books::pages(bk), tn = bookTitleLines(bk), top = tn == 2 ? 48 : 38;
   clear(C_CREAM);
   if (lang_ == books::EN) {   // Ukrainian: no ruling, its lines are Andika's (drawBookText)
     char tl[2][40]; wrap(bk.title, 108, tl, 2);
     for (int y = top + 2; y < 160; y += 10) if (!picView_ || y > 122) hline(24, y, 112, C_PEACH);  // ruled paper, none under a picture
-    for (int i = 0; i < tn; i++) textCentered(80, (tn == 2 ? 16 : 24) + i * 9, tl[i], C_PLUM);
+    for (int i = 0; i < tn; i++) textCentered(80, 24 + i * 9, tl[i], C_PLUM);   // both lines under the back button
   }
   hline(30, top - 5, 100, C_PLUM);
-  if (page_ < npages) drawReadPage(top, npages); else drawReadQuestion(tn == 2 ? 44 : 36);
+  if (page_ < npages) drawReadPage(top, npages); else drawReadQuestion(tn == 2 ? 46 : 36);
   drawBackButton();
 }
 void Game::drawReadPage(int top, int npages) {
   if (picView_) drawPicture(top);
   else if (lang_ == books::EN) {
-    char lines[8][40]; int nl = wrap(curBook().pages[page_], 122, lines, top == 46 ? 7 : 8);
+    char lines[8][40]; int nl = wrap(curBook().pages[page_], 122, lines, top == 48 ? 7 : 8);
     for (int i = 0; i < nl; i++) text(19, top + i * 10, lines[i], C_DKBROWN);
   }
   drawReadMarks(npages);

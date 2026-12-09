@@ -69,8 +69,8 @@ expect page=1
 wait 9000
 tap 120 80
 expect page=2
-# the left half turns back
-tap 40 80
+# the left half turns back, right up to the middle (a tap at x 72 used to turn forward)
+tap 72 80
 expect page=1
 wait 9000
 tap 120 80
