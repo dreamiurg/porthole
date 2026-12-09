@@ -106,7 +106,7 @@ struct Kid {
   bool finger(uint32_t t) {
     if (pressFrames > 0) return pressFrames-- > 1;
     if (presses.empty() || t < presses.front().at) return false;
-    const Press& p = presses.front();
+    const Press p = presses.front();   // a copy: erased just below
     px = p.box.x + p.box.w / 2 + p.dx; py = p.box.y + p.box.h / 2 + p.dy;
     presses.erase(presses.begin());
     pressFrames = p.frames;   // down this frame and the next (or held)
