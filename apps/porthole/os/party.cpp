@@ -128,11 +128,16 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
     const bool ours = f.session == session_;
     if (ours && len > HEAD) {
       const uint16_t n = (uint16_t)(len - HEAD);
-      if (check_ && !check_(f.payload, n)) { m.gone = m.quit = true; return; }   // another version of the game
+      if (check_ && !check_(f.payload, n)) {   // never one it can read: another version of the game
+        if (!m.gen) m.gone = m.quit = true;
+        return;
+      }
       m.len = n; memcpy(m.payload, f.payload, n); m.gen++;   // a gone member's word still counts (its finish)
     }
-    if (m.gone && !(m.quit && ours)) return;   // gone for good, unless it went to another party
-    if (ours) {                                // that gave way to this one (takeLock)
+    // Gone for good, unless it went to another party that gave way to this one (takeLock), or it never joined: it
+    // heard the lock late, after the others gave up on it.
+    if (m.gone && !(ours && (m.quit || !m.joined))) return;
+    if (ours) {
       m.gone = m.quit = false;
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
       copyName(m.name, f.name); m.avatar = f.avatar;

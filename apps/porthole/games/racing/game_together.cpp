@@ -71,11 +71,10 @@ void Game::togetherTick(uint32_t dt) {
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
-  if (raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
+  if (host_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
 }
 
-// The rivals keep driving after this kid is home, while another kid is still out there: the host's for everyone, a
-// guest's carried on between the host's frames (and from there, should it become the host).
+// The host's rivals keep driving after its kid is home, while another kid is still out there.
 void Game::driveRivals(uint32_t dt) {
   bool out = false;
   for (int i = 0; i < party_.count(); i++) {
@@ -138,7 +137,8 @@ void Game::onMate(int i) {
     const together::Bot& b = w.bot[c - 1];
     Car& car = race_.car[c];
     // A share of the gap each frame, not a snap: after lost frames or a new host, the rival glides back in ~0.5 s.
-    car.dist += (b.dist - car.dist) * together::BLEND; car.x += (b.x - car.x) * together::BLEND;
+    const float k = b.finished ? 1 : together::BLEND;   // one over the line is on it, off the road
+    car.dist += (b.dist - car.dist) * k; car.x += (b.x - car.x) * k;
     car.vx = b.vx; car.speed = b.speed; car.finishMs = b.finishMs;
     car.boostMs = b.boostMs; car.airMs = b.airMs; car.finished = b.finished;
   }
@@ -267,11 +267,13 @@ void Game::awaitStart() {
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
-  if (readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) { leftOut("Race is off"); return; }   // nobody waits for good
+  // A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
+  const bool due = ready == here || __builtin_popcount(ready) >= 2;
+  if (due && readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) { leftOut("no_start", "Race is off"); return; }
   if (!host_) { followHost(hostSlot(), me); return; }
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
-  else if (waited) leftOut("They started. Join the next race!");
+  else if (waited) leftOut("not_ready", "They started. Join the next race!");
 }
 
 // A guest starts the host's race as soon as it hears a new one, or goes back to the cards if it was left out.
@@ -280,12 +282,12 @@ void Game::followHost(int host, int me) {
   const together::Wire& w = mates_[host].w;
   if ((Stage)w.stage != Stage::Race || w.raceId == raceId_) return;
   if (w.racers & bit(me)) startJointRace();
-  else leftOut("They started. Join the next race!");
+  else leftOut("not_ready", "They started. Join the next race!");
 }
 
 // Not ready in time (the others race on), or no race came: this kid is back on the cards, free to join the next party.
-void Game::leftOut(const char* why) {
-  partyEvent("not_ready");
+void Game::leftOut(const char* outcome, const char* why) {
+  partyEvent(outcome);
   endTogether();
   say(why, "");
   go(Screen::Tracks);

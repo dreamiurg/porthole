@@ -158,7 +158,9 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready, with the seconds left shown to all
   ("Waiting for <Name> 25", and "Friends are ready! 25" to the kid not ready): the others start ("<Name> is not
   ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
-  long as it takes. A host not ready steps out the same way, and the next one starts the race.
+  long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
+  ready, or two and the wait over) that hasn't started `START_BY_MS` (35 s) after the first grip: "Race is off", back
+  to the cards (a lost host's lock, say: nobody waits on the grip page for good).
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
   rivals' slots go first). The host (the party's lowest address still there) runs the rivals and sends them; the
   others show them (and carry them on between frames). Another kid is a car with their avatar on a flag, never
@@ -185,7 +187,10 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   left").
 - Not built: cheering, titles, picking the track together, rejoining a race.
 - Protocol (`together.h`): one 124-byte `Wire` as the party's payload, the board's whole state, every
-  `party::SEND_MS` and at once on a change; magic "RLY3", version 3 (a board on version 2 is a stranger). The host's
+  `party::SEND_MS` and at once on a change; magic "RLY3", version 3 (a board on version 2 is a stranger). The party's game id is `0x10 | VERSION`, so boards on
+  other Rally versions never meet in the lobby (0.45.9 sent 1), and a member whose payload fails `together::valid()`
+  is dropped from the party (`Party::setCheck`). Every board sends its rivals as it shows them, so a new host's first
+  frame carries them on; a guest closes a `BLEND` share of the gap on each host frame (~0.5 s), never a snap. The host's
   frame carries the race (seed, level, track, race id, `racers`: the party slots in it) and its rivals. Numbers from
   the air are held to the track (`onMate`); a kid's race fields count only when its `raceId` is this race's
   (`racing`). Telemetry: `together_party` and `round_finished`'s together fields (`docs/telemetry-events.md`). In the

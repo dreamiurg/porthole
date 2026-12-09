@@ -135,7 +135,7 @@ class Game : public App {
   void mateGone(int i);
   void hostMoved();
   void partyEvent(const char* outcome);
-  void leftOut(const char* why);
+  void leftOut(const char* outcome, const char* why);
   void endTogether();
   void say(const char* fmt, const char* name);
   bool tracksTogether();
