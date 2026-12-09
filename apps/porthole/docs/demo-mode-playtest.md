@@ -139,3 +139,7 @@ Same playtester, same personas, emulator only (`build/host/snap` sha256 prefix `
 | Regressions | None: gap taps, double tap on an arrow, a page 2 game and its exit, 90 s in a game; `tools/playtest.py c9` PASS, 51 checks, UI 0 FAIL / 0 WARN | `r1`, `r2` |
 
 New nits, left as they are: the rim cuts the baked "WAVE" on the Star Fighter poster to "AVE", and the score chip on the Tilt FC poster, whose baked back arrow still shows. Not retested: M1, m3, m5, m7, n2, n4; Admin > Games hiding a pick (unit test `demoMode` covers it); the physical board.
+
+## Smoke replay (2026-12-08, commit 78f18a7)
+
+After a refactor behind the cards' back button, the QR key and the demo launcher's arrows and header button (no intended change). Same playtester, emulator only, `build/host/snap` sha256 prefix `5c096e7df74e2ef0`; scripts and snaps in `build/host/dm4/` (gitignored). Everything holds, nothing new: launcher (gap taps, a double tap on an arrow, the QR key and back keeping page 2, a page 2 game and its exit; `L.txt`), cards (advance, the orange button on cards 1 and 2, edge taps on the QR key; `C.txt`), the code page (taps on the code and URL keep it, taps just outside the orange button do nothing; `Q.txt`, `Q2.txt`), the idle loop (brand card tap, a poster's QR key, a poster tap, a lift; `I1.txt`..`I4.txt`). Launcher page 1, card 1, the code page and the Rally poster are pixel-identical to the retest's snaps. Not replayed: the timeouts, a finger held across the flip, 90 s in a game.

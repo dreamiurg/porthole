@@ -764,6 +764,15 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
     assert(seen == n);
   }
 }
+// Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
+static void demoLauncherLayout() {
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 4; a++) {
+    assert(target(demo[a]));
+    for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
+    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
+  }
+}
 static void launcherLayout() {
   headerName();
   launcherPages();
@@ -773,12 +782,7 @@ static void launcherLayout() {
     for (int b = 0; b < a; b++) assert(apart(fixed[a], fixed[b]));
   }
   assert(within(launcher::CAPTION, 2));
-  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
-  for (int a = 0; a < 4; a++) {
-    assert(target(demo[a]));
-    for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
-    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
-  }
+  demoLauncherLayout();
   for (int m = 1; m <= launcher::PER_PAGE; m++)
     for (int i = 0; i < m; i++) {
       const int rowStart = i / 3 * 3, rowEnd = rowStart + 3 < m ? rowStart + 3 : m;   // this tile's row: [rowStart, rowEnd)
@@ -894,6 +898,11 @@ static void launcherPaging() {
   tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
   tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
   tapAt(sh, ms, first); assert(a[0].entered == 3 && a[7].entered == 2);
+  // A page turned is a new screen: a second tap 100 ms later (a kid's double tap, here on the other arrow) is not taken.
+  home(sh, ms, a[0]); tapAt(sh, ms, r);
+  Input quick{}; quick.pressed = quick.tap = quick.released = true; quick.x = quick.downX = l.x + 12; quick.y = quick.downY = l.y + 11;
+  ms += 100; sh.update(testNow, ms, quick); sh.render();
+  tapAt(sh, ms, p1); assert(a[7].entered == 3);   // still page 1
 }
 // The device's games ("sys"/"games"): versioned, crc'd, read back; anything else loads as all on. Ids are unique and
 // 1..32. A profile's create and delete still erase porthole/f<id>, the favorites older firmware wrote, and so does
