@@ -152,7 +152,7 @@ class Link final : public lan::Radio {
 
   bool deaf() const { return (int32_t)(now_ - deafUntil_) < 0; }
   bool stalled() const { return (int32_t)(now_ - stallUntil_) < 0; }
-  void calm() { calm_ = true; deafUntil_ = stallUntil_ = now_; }   // the room settles: no new outages or stalls
+  void calm() { calm_ = true; deafUntil_ = stallUntil_ = now_; }   // the room settles: no outages, stalls or fades
 
   void pump(uint32_t now) {
     const uint32_t step = std::min(now - now_, 100u);   // a board back on after a while is one step, not its time off
@@ -203,6 +203,7 @@ class Link final : public lan::Radio {
   }
   bool lost(uint32_t from) {   // the fade moves on with every frame on its link, lost or not
     Way& w = way(from);
+    if (calm_) { w.faded = false; return rng_.pct(f_.loss + w.extra); }   // calm: the fades end, plain loss stays
     if (w.faded) w.faded = !rng_.pct(f_.fadeOut);
     else w.faded = f_.fadeIn && rng_.permille(f_.fadeIn);
     return rng_.pct(f_.loss + w.extra) || (w.faded && rng_.pct(f_.fadeLoss));
