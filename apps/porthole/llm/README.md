@@ -66,7 +66,7 @@ Surprise scoring (mean NLL per word, 40 ordinary / 40 silly / 40 scrambled sente
 Scrambled vs well-formed separates cleanly with a general model; silly vs ordinary does not.
 Fine-tuning on a small voice corpus ruins the model as a scorer: score with stories260K/1M.
 
-Board image (260K + 0.8M + Kiwi; 260K + 1M + Kiwi was 8,110,970 of 8,323,072 bytes per OTA slot, and all four do not fit).
+Board image (260K + 0.8M + Kiwi): 7,920,854 of 8,323,072 bytes per OTA slot; static RAM 85,944 of 98,304 (260K + 1M + Kiwi was 8,110,970 of 8,323,072 bytes per OTA slot, and all four do not fit).
 The 1M is not on the board: its per-token cost there is about the 0.8M's × 1.25 (same width, 5 layers instead of 4).
 PSRAM state at 160 tokens: 214 KB for 260K, 340 KB for 0.8M, ~422 KB for 1M (computed).
 
