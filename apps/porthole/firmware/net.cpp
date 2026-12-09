@@ -889,8 +889,8 @@ void wifiFromSd() {
 // it on its next boot with wifi. The log lives in the coredump partition: nothing on the board or in this project reads
 // a core dump (a crash is the `crashed` event), and a crash's dump over the log only loses the unsent events.
 const char* resetName(esp_reset_reason_t r);
-// Between sends, lit or dark (kids unplug a battery-powered board right after playing, and the queue is lost at
-// power-off); sooner while a send left some behind.
+// Between sends, lit or dark (kids unplug a battery-powered board right after playing: the flash log keeps the queue,
+// but it would wait for the next boot); sooner while a send left some behind.
 const uint32_t TELEM_MS = 2 * 60000u, TELEM_MORE_MS = 5000;
 const size_t TELEM_BODY = 32 * 1024;
 const uint32_t TELEM_SAVE_MS = 30000;
