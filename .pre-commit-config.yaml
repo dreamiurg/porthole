@@ -98,6 +98,7 @@ repos:
         name: privacy (public repo, AGENTS.md rule 8)
         entry: python3 -W error tools/privacy_check.py files
         language: system
+        types: [text]
       - id: privacy-denylist
         name: privacy denylist on the staged change
         entry: python3 -W error tools/privacy_check.py diff

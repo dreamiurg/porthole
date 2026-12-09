@@ -42,25 +42,32 @@ def denylist() -> list[re.Pattern[str]]:
     return [re.compile(rf"(?<!\w){re.escape(w)}(?!\w)", re.IGNORECASE) for w in sorted(words)]
 
 
-def scan(where: str, lines: list[str], words: list[re.Pattern[str]]) -> list[str]:
+def scan(where: str, lines: list[tuple[int, str]], words: list[re.Pattern[str]]) -> list[str]:
     found = []
-    for n, line in enumerate(lines, 1):
+    for n, line in lines:
         found += [f"{where}:{n}: {why}" for why, rx in RULES if rx.search(line)]
         found += [f"{where}:{n}: a word on the private denylist" for rx in words if rx.search(line)]
     return found
 
 
-def added_lines(base: str | None) -> dict[str, list[str]]:
+def numbered(text: str) -> list[tuple[int, str]]:
+    return list(enumerate(text.splitlines(), 1))
+
+
+def added_lines(base: str | None) -> dict[str, list[tuple[int, str]]]:
     args = ["git", "diff", "-U0", "--no-color", "--no-ext-diff"]
     args += [f"{base}...HEAD"] if base else ["--cached"]
     out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
-    added: dict[str, list[str]] = {}
-    path = ""
+    added: dict[str, list[tuple[int, str]]] = {}
+    path, n = "", 0
     for line in out.splitlines():
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else ""
+        elif line.startswith("@@"):
+            n = int(re.search(r"\+(\d+)", line).group(1))  # type: ignore[union-attr]
         elif line.startswith("+") and path and path != "tools/privacy_check.py":  # the patterns themselves
-            added.setdefault(path, []).append(line[1:])
+            added.setdefault(path, []).append((n, line[1:]))
+            n += 1
     return added
 
 
@@ -72,13 +79,13 @@ def main(argv: list[str]) -> int:
             if Path(name).resolve() == Path(__file__).resolve():
                 continue  # the patterns themselves
             text = Path(name).read_text(encoding="utf-8", errors="ignore")
-            found += scan(name, text.splitlines(), [])
+            found += scan(name, numbered(text), [])
     elif mode == "diff":
         words = denylist()
         for name, lines in added_lines(rest[0] if rest else None).items():
-            found += scan(f"{name}, added line", lines, words)
+            found += scan(name, lines, words)
     elif mode == "text":
-        found = scan("PR title/body", sys.stdin.read().splitlines(), denylist())
+        found = scan("PR title/body", numbered(sys.stdin.read()), denylist())
     else:
         print(__doc__)
         return 2
