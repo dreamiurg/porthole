@@ -6,7 +6,7 @@
 //   name   Just me, Me and my kids: the kids' name keyboard; OK makes the grown-up's profile (Adult, a free face, no
 //          code), so no face, age or code screens. Skipped while a grown-up's profile is there (Set up again)
 //   time   Me and my kids, My kids: 30 minutes, 1 hour or No limit, with the play window off
-//   code   only after a limit: the grown-up code (sysmenu.cpp's pad), or Not now
+//   code   only after a limit and while no code is set: the grown-up code (sysmenu.cpp's pad), or Not now
 //   done   "sys"/"setup" is saved here (its button tries again if it did not land); Start playing, or Add a kid (the
 //          kids' own New, not behind the code, Teen and Adult offered)
 // Set up again (Device 2/2) runs it from who, keeping every profile and save. Drawn in the grown-ups' look (sysui.h).
@@ -46,7 +46,7 @@ bool Shell::setupHas(SetupStep s) const {
     case ST_WIFI: return sys_ != nullptr;
     case ST_NAME: return setup_.who != shell::WHO_KIDS && adultId() < 0 && prof_.firstFree() >= 0;
     case ST_TIME: return setup_.who != shell::WHO_ME;
-    case ST_CODE: return setup_.who != shell::WHO_ME && limitsOn_;
+    case ST_CODE: return setup_.who != shell::WHO_ME && limitsOn_ && !adminPin_;   // a code already set stays
     default: return true;
   }
 }
@@ -131,7 +131,11 @@ void Shell::pickTime(int i) {
   if (ok && setupHoursOff()) setupNext(ST_TIME); else toast("Could not save");
 }
 void Shell::updateSetupTime() {
-  if (setupFirst_ < ST_TIME && ui::back(in_)) { setupBack(ST_TIME); return; }
+  if (ui::back(in_)) {
+    if (setupFirst_ < ST_TIME) setupBack(ST_TIME);
+    else { setup_.who = shell::WHO_ME; wizard_ = false; go(SH_PICK); }   // a first kid's: the kid stays, limits as they were
+    return;
+  }
   for (int i = 0; i < 3; i++) if (tapped(in_, timeButton(i))) { pickTime(i); return; }
 }
 void Shell::drawSetupTime() {
@@ -139,7 +143,7 @@ void Shell::drawSetupTime() {
   stextC(80, 40, "How long can kids play a day?", C_WHITE);
   for (int i = 0; i < 3; i++) sbutton(timeButton(i), TIMES[i], C_SKY, down(in_, timeButton(i)));
   stextC(80, 137, "With short breaks.", C_LTGRAY);
-  if (setupFirst_ < ST_TIME) sback();   // a Just me board's first kid starts here: the kid is made
+  sback();
 }
 
 // ---------------------------------------------------------------- lock Settings: the grown-up code, or not now

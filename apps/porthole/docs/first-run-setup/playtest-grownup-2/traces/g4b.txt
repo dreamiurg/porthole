@@ -1,0 +1,17 @@
+reset
+wait 1000
+tap 79 84
+wait 800
+tap 80 10
+wait 800
+tap 79 84
+wait 800
+sys scan
+wait 500
+snap g4_06_scan1
+wait 15000
+snap g4_07_wait15s
+sys scan
+wait 500
+snap g4_08_scan2
+ui

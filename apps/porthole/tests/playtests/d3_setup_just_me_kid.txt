@@ -1,6 +1,6 @@
 # First-run setup, Just me, then a kid later (shell/setup.cpp setupKid): when the picker's New makes the board's first
 # kid, the wizard asks screen time and the grown-up code now that kids play, as for Me and my kids, and the board is
-# Me and my kids from then on. Its first step has no back: the kid is made. Visible taps only.
+# Me and my kids from then on. Its back leaves for the picker, the kid kept (test_shell justMeKidBack). Visible taps only.
 wait 450
 expect-screen setup_who
 tap 80 56
@@ -41,9 +41,6 @@ wait 450
 expect-screen setup_time
 ui-check setup_time-first-kid
 snap j02_time
-tap 80 12
-wait 450
-expect-screen setup_time
 tap 80 65
 wait 450
 expect-screen setup_code

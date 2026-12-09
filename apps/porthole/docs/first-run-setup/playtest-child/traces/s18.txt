@@ -1,0 +1,17 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+# kid holds own name 2.5 s
+down 80 80
+wait 1500
+snap pt_28_hold_kid_1_5s
+wait 1000
+snap pt_28_hold_kid_2_5s
+up
+wait 800
+screen
+snap pt_28_after

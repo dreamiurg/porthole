@@ -1,0 +1,28 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+tap 82 108
+wait 600
+tap 44 127
+wait 400
+tap 39 99
+wait 400
+tap 43 55
+wait 400
+tap 121 127
+wait 700
+# kid taps the gray dog (already used)
+tap 35 58
+wait 300
+snap pt_17_taken_dog
+screen
+wait 800
+# picks the frog, a bit off
+tap 96 92
+wait 700
+snap pt_18_age
+ui

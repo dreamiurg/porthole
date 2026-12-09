@@ -1,0 +1,58 @@
+reset
+wait 1000
+tap 79 84
+wait 800
+sys scan
+wait 500
+tap 80 128
+wait 800
+tap 119 53
+wait 300
+tap 41 53
+wait 300
+tap 119 53
+wait 300
+tap 119 125
+wait 800
+tap 86 94
+wait 800
+tap 80 85
+wait 800
+tap 79 63
+wait 250
+tap 79 84
+wait 250
+tap 79 105
+wait 250
+tap 79 126
+wait 900
+tap 79 63
+wait 250
+tap 79 84
+wait 250
+tap 79 105
+wait 250
+tap 79 126
+wait 900
+tap 80 123
+wait 800
+tap 67 125
+wait 300
+tap 41 125
+wait 300
+tap 67 53
+wait 300
+tap 67 125
+wait 300
+tap 41 77
+wait 300
+tap 119 125
+wait 800
+tap 94 58
+wait 800
+tap 38 100
+wait 800
+tap 80 145
+wait 1000
+tap 80 10
+wait 800

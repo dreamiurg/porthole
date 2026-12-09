@@ -1,0 +1,38 @@
+reset
+wait 500
+tap 80 56
+wait 500
+sys scan
+wait 1000
+tap 80 130
+wait 500
+tap 118 54
+wait 200
+tap 42 52
+wait 200
+tap 120 55
+wait 300
+snap a05
+tap 119 125
+wait 500
+tap 80 123
+wait 800
+snap a07
+tap 80 14
+wait 600
+snap a08
+tap 85 151
+wait 600
+tap 35 108
+wait 800
+sys scan
+wait 800
+snap b_wifi
+tap 80 80
+wait 800
+sys joinok
+wait 1500
+snap b_wifi_ok
+ui
+wait 3000
+snap b_wifi_ok2

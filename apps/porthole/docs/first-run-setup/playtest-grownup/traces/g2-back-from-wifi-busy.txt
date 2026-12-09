@@ -1,0 +1,14 @@
+reset
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+tap 78 12
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+snap c02d
+ui

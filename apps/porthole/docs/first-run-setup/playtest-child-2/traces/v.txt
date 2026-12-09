@@ -1,0 +1,48 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+tap 81 13
+wait 600
+down 78 144
+wait 3000
+wait 5500
+up
+wait 400
+tap 94 128
+wait 800
+tap 124 35
+wait 800
+tap 80 67
+wait 800
+tap 79 63
+wait 200
+tap 79 84
+wait 200
+tap 79 105
+wait 200
+tap 79 126
+wait 800
+tap 79 63
+wait 200
+tap 79 84
+wait 200
+tap 79 105
+wait 200
+tap 79 126
+wait 800
+wait 2000
+tap 80 12
+wait 600
+tap 80 12
+wait 600
+tap 58 56
+wait 800
+snap k2_v1_mom_f2
+ui
+tap 80 12
+wait 600
+snap k2_v2_mom_back
+tap 85 108
+wait 800
+snap k2_v3_new_f2

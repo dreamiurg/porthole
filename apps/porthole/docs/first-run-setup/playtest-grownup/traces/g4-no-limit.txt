@@ -1,0 +1,20 @@
+reset
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 300
+tap 80 130
+wait 600
+tap 41 53
+wait 150
+tap 119 125
+wait 800
+tap 80 119
+wait 700
+snap h01
+screen
+tap 80 112
+wait 1000
+snap h02_done
+screen

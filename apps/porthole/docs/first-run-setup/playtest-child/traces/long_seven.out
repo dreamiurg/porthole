@@ -1,0 +1,6 @@
+[shell profile=2/3 age=7 sound=1 play=0s today=0 rest=0 tint=day bright=auto backlight=100]
+screen=launcher
+screen=rest
+screen=biscuit_home fetch=-1 activity=0 feeds=0 plays=0 pets=45 daily=4 tricks=000000 trick=0 step=0 watching=1 page=0
+[shell profile=2/3 age=7 sound=1 play=0s today=900 rest=289 tint=evening bright=auto backlight=100]
+screen=rest

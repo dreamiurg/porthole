@@ -1,0 +1,57 @@
+reset
+wait 500
+tap 70 57
+wait 500
+tap 84 131
+wait 500
+tap 42 125
+wait 300
+tap 66 124
+wait 300
+tap 67 53
+wait 300
+tap 66 124
+wait 300
+tap 42 125
+wait 300
+tap 120 124
+wait 500
+tap 80 122
+wait 800
+reboot
+wait 1500
+tap 66 97
+wait 600
+tap 41 53
+wait 200
+tap 119 101
+wait 200
+tap 41 77
+wait 200
+tap 66 124
+wait 200
+tap 94 101
+wait 200
+tap 120 124
+wait 600
+tap 122 57
+wait 600
+tap 35 101
+wait 600
+tap 42 60
+wait 200
+tap 80 60
+wait 200
+tap 118 60
+wait 200
+tap 42 88
+wait 800
+tap 42 60
+wait 200
+tap 80 60
+wait 200
+tap 118 60
+wait 200
+tap 42 88
+wait 800
+snap g1_31

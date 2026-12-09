@@ -1,0 +1,19 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+tap 82 108
+wait 600
+tap 44 127
+wait 400
+tap 39 99
+wait 400
+tap 43 55
+wait 400
+tap 121 127
+wait 700
+tap 96 92
+wait 700

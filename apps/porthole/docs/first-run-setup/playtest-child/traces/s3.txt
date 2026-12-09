@@ -1,0 +1,17 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+# kid taps gear a bit off-centre
+tap 76 148
+wait 150
+snap pt_02_gear_tap
+ui
+wait 1500
+snap pt_03_gear_tap_after
+wait 3000
+snap pt_04_gear_tap_5s
+ui

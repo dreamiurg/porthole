@@ -1,0 +1,14 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+snap k2_c1_launcher
+tap 81 13
+wait 600
+snap k2_c2_picker
+down 60 82
+wait 3200
+up
+wait 800
+snap k2_y1_f1_holdkid
+ui

@@ -1,0 +1,5 @@
+reset
+wait 500
+snap g1_01_boot
+wait 3000
+snap g1_02_boot3s

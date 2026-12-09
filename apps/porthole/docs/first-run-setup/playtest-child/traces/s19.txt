@@ -1,0 +1,13 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+# tap gear then tap on the toast text over Kid's row
+tap 80 146
+wait 300
+tap 100 69
+wait 800
+screen

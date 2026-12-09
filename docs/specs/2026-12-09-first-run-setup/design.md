@@ -31,7 +31,7 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
   behind the code just set, or the picker when kids are already there). The done screen calls the gear "the gear
   under the names": the picker has no title.
 - **Just me, then kids** (grown-up retest, 2026-12-09): on a Just me board the New that makes the first kid goes on
-  into `setup_time` (no back there: the kid is made), `setup_code` and `setup_done`, and the board is saved as Me and
+  into `setup_time` (its back leaves for the picker with the kid kept and the board still Just me), `setup_code` and `setup_done`, and the board is saved as Me and
   my kids. Screen time is asked when kids start to play, not before.
 - **Ages.** The age screen's 10+ is 10, and a third row adds Teen (13) and Adult (18) (`shell::AGE_TEEN`,
   `AGE_ADULT`, `KID_MAX_AGE` = 10). Every game reader already clamps an age. The Teen / Adult row shows only for a
@@ -55,3 +55,17 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
 - Teen's button is `C_DKWOOD`, not `C_WOOD`: no ink holds 4:1 on `C_WOOD`, which the UI audit fails.
 - The wizard's Wi-Fi step pages three networks a screen between arrows beside Not now, and has no Rescan.
 - Device 2/2 drops demo mode's explanation lines (no room beside Set up again); switching it on toasts how to leave.
+
+## Accepted limits (playtests and review, 2026-12-09)
+
+- **No grown-up code, no lock.** With limits on and no code, a kid can still tap a grown-up's profile, make a new
+  profile for another session, or hold the gear 5 s. The code is the lock: the wizard offers it right after a limit
+  is chosen, and with a code set the child retest could not get past limits, Settings, New or the grown-up's row.
+- **Who answers.** On a Just me board with no code, whoever taps New for the first kid answers screen time, a kid
+  included. Before that kid exists Settings is open to them anyway.
+- **A reboot during a first kid's screen time** leaves the board Just me with the default limits (15/30) and does not
+  ask again.
+- **Set up again** writes its answers over a newer build's record: it is an explicit grown-up choice. Teens too
+  does not.
+- Not changed here, older behavior: the kids' code pad's quick repeat after its first screen, a forgotten kid code
+  has no "ask a grown-up" line, the delete hold's "Grown-up code?" pad does not say Delete, ages stop at 10.

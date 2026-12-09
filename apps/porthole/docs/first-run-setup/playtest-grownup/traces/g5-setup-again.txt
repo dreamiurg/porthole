@@ -1,0 +1,63 @@
+reset
+wait 500
+tap 80 56
+wait 500
+sys scan
+wait 1000
+tap 80 130
+wait 500
+tap 118 54
+wait 200
+tap 42 52
+wait 200
+tap 120 55
+wait 300
+snap a05
+tap 119 125
+wait 500
+tap 80 123
+wait 800
+snap a07
+tap 80 14
+wait 600
+snap a08
+tap 85 151
+wait 600
+tap 106 130
+wait 700
+tap 124 35
+wait 700
+tap 80 111
+wait 700
+tap 80 117
+wait 800
+tap 80 112
+wait 600
+sys scan
+wait 300
+tap 80 130
+wait 600
+tap 80 65
+wait 600
+snap j01
+screen
+tap 80 85
+wait 600
+tap 49 63
+wait 150
+tap 49 63
+wait 150
+tap 49 63
+wait 150
+tap 49 63
+wait 1000
+tap 49 63
+wait 150
+tap 49 63
+wait 150
+tap 49 63
+wait 150
+tap 49 63
+wait 1500
+snap j02
+screen

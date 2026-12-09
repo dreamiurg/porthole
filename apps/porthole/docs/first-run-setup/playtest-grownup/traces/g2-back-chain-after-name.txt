@@ -1,0 +1,69 @@
+reset
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+tap 78 12
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+tap 80 61
+wait 600
+tap 67 97
+wait 150
+tap 24 77
+wait 150
+tap 73 57
+wait 150
+snap c04_typed
+tap 124 117
+wait 800
+sys joinfail
+wait 800
+tap 80 12
+wait 600
+tap 80 12
+wait 600
+snap c08_list
+screen
+tap 80 130
+wait 600
+tap 41 125
+wait 150
+tap 67 125
+tap 93 53
+wait 150
+tap 67 125
+wait 150
+tap 41 125
+wait 150
+tap 93 125
+wait 150
+tap 93 125
+wait 150
+tap 67 125
+wait 150
+tap 67 53
+wait 150
+tap 67 125
+wait 150
+tap 41 125
+wait 150
+snap c11_mom
+tap 119 125
+wait 600
+tap 80 12
+wait 500
+tap 80 12
+wait 500
+snap c16_back2
+screen
+tap 80 84
+wait 500
+tap 80 130
+wait 500
+snap c17
+screen

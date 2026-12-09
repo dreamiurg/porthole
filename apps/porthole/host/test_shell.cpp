@@ -2161,7 +2161,6 @@ static void justMeFirstKid() {
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));
   tapAt(sh, ms, {24, 81, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));   // 6, no code of their own
-  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
   tapAt(sh, ms, timeBox(1)); assert(on(sh, "setup_code"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
   tapAt(sh, ms, timeBox(0)); tapAt(sh, ms, CODE_LATER); assert(on(sh, "setup_done"));
@@ -2172,9 +2171,21 @@ static void justMeFirstKid() {
   tapAt(sh, ms, {24, 94, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "launcher"));   // the second kid: asked once already
 }
+// Back on a first kid's screen time: the picker, the kid kept, the board still Just me and its limits untouched.
+static void justMeKidBack() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT);
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, {24, 81, 112, 24}); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));
+  tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);
+  shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 2);
+}
 static void firstRun() {
   setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear();
-  adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid();
+  adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid(); justMeKidBack();
 }
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();

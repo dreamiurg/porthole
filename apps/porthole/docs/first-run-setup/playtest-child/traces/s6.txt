@@ -1,0 +1,20 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+# hold battery 6 s from awake picker
+down 80 14
+wait 1100
+snap pt_12_bat_1_1s
+wait 2000
+snap pt_12_bat_3s
+wait 2900
+snap pt_12_bat_6s
+screen
+up
+wait 500
+snap pt_12_bat_after
+screen
