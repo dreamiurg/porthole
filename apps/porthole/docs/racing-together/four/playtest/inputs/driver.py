@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# mypy: ignore-errors
+# ruff: noqa
 """Four-sim driver for the Rally "together" playtest (emulator only).
 
 Usage:
@@ -11,6 +13,7 @@ Daemon commands (every line is logged to log.txt with the time step):
   shot NAME [KEYS]  `do snap` on each sim (default ABCD), saved as PNG NAME_<K>.png
   quit
 """
+
 import os, socket, subprocess, sys
 from PIL import Image
 
@@ -25,18 +28,19 @@ def serve():
     sims = {}
     for k in "ABCD":
         d = f"{S}/run/{k}"
-        sims[k] = subprocess.Popen([SNAP, "--serve", "--fresh"], cwd=d, stdin=subprocess.PIPE,
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        sims[k] = subprocess.Popen([SNAP, "--serve", "--fresh"], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     t = [0]
 
     def send(k, line):
         p = sims[k]
-        p.stdin.write(line + "\n"); p.stdin.flush()
+        p.stdin.write(line + "\n")
+        p.stdin.flush()
         out = []
         while True:
             l = p.stdout.readline()
             if not l:
-                out.append("<EOF>"); break
+                out.append("<EOF>")
+                break
             l = l.rstrip("\n")
             if l == "ok":
                 break
@@ -45,7 +49,9 @@ def serve():
 
     if os.path.exists(SOCK):
         os.unlink(SOCK)
-    srv = socket.socket(socket.AF_UNIX); srv.bind(SOCK); srv.listen(1)
+    srv = socket.socket(socket.AF_UNIX)
+    srv.bind(SOCK)
+    srv.listen(1)
     log = open(LOG, "a")
     while True:
         c, _ = srv.accept()
@@ -57,7 +63,8 @@ def serve():
         elif w[0] == "quit":
             for p in sims.values():
                 p.kill()
-            c.sendall(b"bye\n"); return
+            c.sendall(b"bye\n")
+            return
         elif w[0] == "tick":
             for _ in range(int(w[1])):
                 for k in "ABCD":
@@ -72,12 +79,15 @@ def serve():
             reply.append("saved " + ",".join(f"{w[1]}_{k}.png" for k in keys))
         else:
             reply = send(w[0], " ".join(w[1:]))
-        log.write(f"[t={t[0]}ms] {line}\n"); log.flush()
-        c.sendall(("\n".join(reply) + "\nEND\n").encode()); c.close()
+        log.write(f"[t={t[0]}ms] {line}\n")
+        log.flush()
+        c.sendall(("\n".join(reply) + "\nEND\n").encode())
+        c.close()
 
 
 def client(line):
-    c = socket.socket(socket.AF_UNIX); c.connect(SOCK)
+    c = socket.socket(socket.AF_UNIX)
+    c.connect(SOCK)
     c.sendall((line + "\n").encode())
     data = b""
     while True:

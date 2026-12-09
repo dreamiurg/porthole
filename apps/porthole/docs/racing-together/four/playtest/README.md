@@ -9,7 +9,7 @@ boards. Four headless sims on one machine stood in for four Portholes in one roo
 - Four copies, `snap --serve --fresh`, each in its own empty working dir, paired over UDP on 127.0.0.1.
   Driver: `inputs/driver.py` (one daemon holding the four sims; every command is logged with the sim time
   in `inputs/log.txt.gz`; `tick N` advances all four in step, 66 ms each, A, B, C, D in turn).
-- Steering: `inputs/drive.py` tilts a board toward the grey road it sees in its own rendered frame
+- Steering: `inputs/rally4_drive.py` tilts a board toward the grey road it sees in its own rendered frame
   (centre of road pixels on one row), a stand-in for a kid's eyes and hands. A "sloppy" setting
   (low gain, re-steer only every 6th look) played Sam when he was meant to finish last.
 - Profiles: A = Sam, B = Zoe, C = Kai, D = Mia, all age 7, made with `do profile <Name> 7`. All four

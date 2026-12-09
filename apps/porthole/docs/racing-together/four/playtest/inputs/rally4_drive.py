@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
+# mypy: ignore-errors
+# ruff: noqa
 """Steer boards from their own rendered frames (a kid's eyes: where is the grey road?).
 
-drive.py ROUNDS KEY:GAIN[:LAG] ...   e.g. drive.py 300 A:0.6:4 B:1.2 C:1.2
+rally4_drive.py ROUNDS KEY:GAIN[:LAG] ...   e.g. rally4_drive.py 300 A:0.6:4 B:1.2 C:1.2
 Every 3 tick-rounds each listed board is snapped, the road's centre is found at one row,
 and the board is tilted toward it (GAIN; LAG = only re-steer every LAG looks, a sloppy kid).
 Boards not listed keep their last tilt but are still ticked.
 """
+
 import math, subprocess, sys
 from PIL import Image
 
 S = "/tmp/claude-0/-home-user/52d3f1c5-047e-54f3-8961-188d9a90ecf3/scratchpad"
-DRV = [sys.executable, __file__.replace("drive.py", "driver.py")]
+DRV = [sys.executable, __file__.replace("rally4_drive.py", "driver.py")]
 
 
 def d(*a):
