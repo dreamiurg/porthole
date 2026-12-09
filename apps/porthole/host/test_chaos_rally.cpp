@@ -3,7 +3,9 @@
 // their own pace, and sometimes the host's board loses power mid-race. The air loses, fades, delays, reorders and
 // doubles frames, links are lopsided, boards drop out for a while, loops stall, strangers talk. Checked: nobody waits
 // forever, a rival on a guest's screen never jumps, every finisher's place agrees on every board and nobody shares
-// one, stars once per finish. `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
+// one, stars once per finish. Some rooms add, from a second stream of draws so the others replay as before: a fifth
+// board (the party takes four), a board on the last firmware (Rally's Wire version 2, a stranger to version 3), and a
+// kid who holds the lap chip to pause everyone. `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
 #include "host/check.h"
 #include <math.h>
 #include <stdio.h>
@@ -22,33 +24,66 @@ constexpr uint32_t STEP = 10;            // the room's clock step, ms
 uint8_t AVATAR_PX[4][20 * 20];
 const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
 std::vector<uint16_t> FB(480 * 480);
-const char* const NAMES[4] = {"Sam", "Zoe", "Kai", "Mia"};
+const char* const NAMES[5] = {"Sam", "Zoe", "Kai", "Mia", "Ava"};
+
+// A board on the last firmware: Rally's payload is version 2 both ways, so to it the others are strangers and it is one
+// to them; the party underneath is the same. (Its game is today's code with every Rally frame marked old.)
+struct Old : lan::Radio {
+  lan::Radio* in;
+  explicit Old(lan::Radio* r) : in(r) {}
+  static void mark(uint8_t* f, size_t len) {
+    const size_t at = 44;   // the party header; Rally's Wire starts with its magic, then its version
+    if (len > at + 4 && !memcmp(f + at, &together::MAGIC, 4)) f[at + 4] = 2;
+  }
+  void start() override { in->start(); }
+  void stop() override { in->stop(); }
+  lan::State state() override { return in->state(); }
+  uint32_t self() override { return in->self(); }
+  void send(const void* d, size_t len, uint32_t to) override {
+    uint8_t f[lan::MAX_PACKET];
+    if (len > sizeof f) return;
+    memcpy(f, d, len);
+    mark(f, len);
+    in->send(f, len, to);
+  }
+  size_t recv(void* d, size_t cap, uint32_t* from) override {
+    const size_t n = in->recv(d, cap, from);
+    mark((uint8_t*)d, n);
+    return n;
+  }
+  int8_t rssi() override { return in->rssi(); }
+};
 
 struct Room;
 struct Kid {
   chaos::Port port;
   chaos::Link link;
+  Old old{&link};
   std::unique_ptr<Game> g;
   InputTracker tracker;
   Profile who;
   uint32_t clock0, period, next = 0, wallet = 0;
   bool off = false;                       // the board lost power
   bool raced = false, home = false;       // home: sent to the last lap
-  // A press for two frames, somewhere inside the box (fingers are not precise).
-  struct Press { uint32_t at; ui::Box box; int dx, dy; };
+  // A press for two frames (or held longer), somewhere inside the box (fingers are not precise).
+  struct Press { uint32_t at; ui::Box box; int dx, dy, frames; };
   std::vector<Press> presses;
   int pressFrames = 0, px = 0, py = 0;
   // What this kid does, reacting to the screen: Race! at raceAt (again now and then while not in, a few times), the
   // grip gripWait after the page shows (again every 2 s until it takes), the last lap at homeAt.
   uint32_t raceAt = 0, gripWait = 0, homeAt = 0, pageAt = 0, triedAt = 0;
+  // Some kids hold the lap chip pauseAt into the race (once), then tap Resume resumeWait after the Pause page shows.
+  uint32_t pauseAt = 0, resumeWait = 0, raceFrom = 0;
+  bool paused = false;
+  chaos::Rng* hands = nullptr;   // the draws for this kid's extra presses (the room's second stream)
   int tries = 0;
   Game::Screen page = Game::Screen::Tracks;
   float rival[CARS] = {};                 // last frame's rivals, to catch a jump
   Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per);
-  void press(uint32_t at, const ui::Box& b, chaos::Rng& rng) {
+  void press(uint32_t at, const ui::Box& b, chaos::Rng& rng, int frames = 2) {
     const int dx = (int)rng.below((uint32_t)b.w * 6 / 10) - b.w * 3 / 10;
     const int dy = (int)rng.below((uint32_t)b.h * 6 / 10) - b.h * 3 / 10;
-    presses.push_back({at, b, dx, dy});
+    presses.push_back({at, b, dx, dy, frames});
   }
   bool finger(uint32_t t) {
     if (pressFrames > 0) return pressFrames-- > 1;
@@ -56,7 +91,7 @@ struct Kid {
     const Press& p = presses.front();
     px = p.box.x + p.box.w / 2 + p.dx; py = p.box.y + p.box.h / 2 + p.dy;
     presses.erase(presses.begin());
-    pressFrames = 2;   // down this frame and the next
+    pressFrames = p.frames;   // down this frame and the next (or held)
     return true;
   }
   void frame(uint32_t t) {
@@ -78,6 +113,16 @@ struct Kid {
       triedAt = t; tries++;
     }
     if (s == Game::Screen::Calibrate && t - pageAt >= gripWait && due(t, 2000)) { press(t, paint::NEXT, rng); triedAt = t; }
+    pause(t, s);
+  }
+  // The lap chip held once, pauseAt into the race; Resume resumeWait after the Pause page shows.
+  void pause(uint32_t t, Game::Screen s) {
+    if (s == Game::Screen::Race && !raceFrom) raceFrom = t;
+    if (s == Game::Screen::Race && pauseAt && !paused && t - raceFrom >= pauseAt) {
+      press(t, paint::LAP, *hands, 1000 / (int)period + 2);   // a second's hold: past the chip's 600 ms
+      paused = true;
+    }
+    if (s == Game::Screen::Pause && paused && t - pageAt >= resumeWait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
   }
 };
 
@@ -92,28 +137,48 @@ struct Room {
   std::vector<std::unique_ptr<Kid>> k;
   int pull = -1;        // the host (Sam, the lowest address) loses power mid-race, in some rooms
   uint32_t pullAt = 0;
+  chaos::Rng more;      // the extra scenarios' draws, apart, so a room without them replays as it always did
+  int old = -1;         // the kid on the last firmware, if any
+  bool fifth = false;   // a fifth board taps in too
   Room(uint32_t s, const chaos::Faults& faults, chaos::Stats& stats)
-      : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)) {
+      : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)), more((uint64_t)s * 0x9E3779B97F4A7C15ull + 5) {
     bus.stats = &st;
   }
 };
 
 Kid::Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per)
     : port(&r.bus, addr), link(&port, r.f, (uint64_t)r.seed * 31 + (uint64_t)i, &r.st, &r.weather),
-      who{(uint8_t)i, {}, (uint8_t)i, 8, 0}, clock0(c0), period(per) {
+      who{(uint8_t)i, {}, (uint8_t)(i % 4), 8, 0}, clock0(c0), period(per), hands(&r.more) {
   r.bus.ports.push_back(&port);
   snprintf(who.name, sizeof who.name, "%s", NAMES[i]);
   g = std::make_unique<Game>();
-  lan::setRadio(&link);
+  lan::setRadio(i == r.old ? (lan::Radio*)&old : &link);
   gfx565::target(FB.data());
   g->enter(AppEnter{&who, &who, nullptr, 1, 1000000, clock0, false, &wallet, AVATARS, 4});
   lan::setRadio(nullptr);
+}
+
+constexpr uint32_t OLD_PCT = 15, FIFTH_PCT = 15, PAUSE_PCT = 15;
+
+// The extra scenarios, all from r.more: pause holds, and in some rooms with four a fifth board (Ava) tapping in too.
+void extras(Room& r, int n) {
+  for (auto& a : r.k)
+    if (r.more.pct(PAUSE_PCT)) { a->pauseAt = r.more.range(3000, 20000); a->resumeWait = r.more.range(500, 15000); }
+  if (n < 4 || !r.more.pct(FIFTH_PCT)) return;
+  r.fifth = true;
+  const uint32_t c0 = r.more.next(), addr = 0x500u + r.more.below(0x100), per = r.more.range(30, 50);
+  r.k.push_back(std::make_unique<Kid>(r, 4, addr, c0, per));
+  Kid& e = *r.k.back();
+  e.raceAt = 1500 + r.more.below(2000);
+  e.gripWait = r.more.range(300, 3000);
+  e.homeAt = 14000 + r.more.below(30000);
 }
 
 // Two to four kids: unrelated clocks (some near the uptime wrap), Race! up to 2 s apart, most set the grip within a
 // few seconds and some take a while (under the 30 s wait), each reaches the last lap when they do.
 void populate(Room& r) {
   const int n = (int)r.rng.range(2, 4);
+  if (r.more.pct(OLD_PCT)) r.old = (int)r.more.range(1, (uint32_t)n - 1);   // never the host: Sam's board is new
   for (int i = 0; i < n; i++) {
     const uint32_t c0 = r.rng.pct(25) ? 0xFFFFFFFFu - r.rng.below(60000) : r.rng.next();
     const uint32_t addr = 0x100u * (uint32_t)(i + 1) + r.rng.below(0x100);   // Sam lowest: he hosts
@@ -127,6 +192,7 @@ void populate(Room& r) {
   if (r.rng.pct(25)) r.pull = 0;
   r.pullAt = 15000 + r.rng.below(20000);
   for (auto& a : r.k) a->homeAt = 14000 + r.rng.below(30000);
+  extras(r, n);
 }
 
 // A rival on a guest's screen moves smoothly: no jump of more than a few metres between frames.
@@ -156,7 +222,7 @@ void step(Room& r, uint32_t t) {
     a.link.pump(t);
     if (a.link.stalled() || t < a.next) continue;
     a.next = t + a.period;
-    a.act(t, r.rng);
+    a.act(t, a.who.id == 4 ? r.more : r.rng);   // the fifth board draws from the second stream
     a.frame(t);
     if (a.screen() == Game::Screen::Race) a.raced = true;
     if (a.screen() == Game::Screen::Race && t >= a.homeAt && !a.home) { a.g->debugCmd("lastlap"); a.home = true; }
@@ -165,6 +231,9 @@ void step(Room& r, uint32_t t) {
 }
 
 void dump(const Room& r) {
+  fprintf(stderr, "extras: old %d fifth %d pauses", r.old, r.fifth);
+  for (auto& a : r.k) if (a->pauseAt) fprintf(stderr, " %s@%u+%u", a->who.name, a->pauseAt, a->resumeWait);
+  fputc('\n', stderr);
   for (auto& a : r.k) {
     const paint::Duo d = a->g->duo();
     fprintf(stderr, "%s: off %d raced %d screen %d wallet %u place %d host %d on %d waiting %d mates %d\n", a->who.name,
@@ -185,7 +254,7 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
 uint8_t results(Room& r) {
   uint8_t seen = 0;
   for (auto& a : r.k) {
-    if (a->off || a->screen() != Game::Screen::Results) continue;
+    if (a->off || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
     if (d.noWinner) {   // everyone else went: a race alone, no stars. One who had finished first still won, though
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
@@ -209,13 +278,16 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   if (getenv("CHAOS_TRACE")) dump(r);
   if (!f.agree) return;   // hostile air: surviving it sanely is the test
   // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
-  int finished = 0, on = 0;
+  // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
+  // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
+  int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
   for (auto& a : r.k) on += !a->off;
   for (auto& a : r.k) {
-    if (a->off) continue;
+    if (a->off || a->who.id == r.old) continue;
     if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
     assert(a->screen() == Game::Screen::Tracks);
     if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
+    if (spare) { spare--; continue; }
     r.st.strays++;
     assert(!r.hard);
   }
