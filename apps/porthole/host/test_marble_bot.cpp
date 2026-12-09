@@ -10,7 +10,7 @@
 //   recorded solution's time and at most 30 s. A level it cannot score is a level that cannot be played.
 // - A kid's hands (counted, never failed): sees the ball 240 ms late (and guesses where it went since, at the speed it
 //   saw), corrects 5 times a second, tilts at most KID_MG (a comfortable wrist), aims a few degrees and some 10 % off
-//   each time. Its per-level share solved, median time and smallest clearance are a difficulty curve for game design;
+//   each time; knocked back twice by one defender or the keeper, it waits clear of its track (Hands). Its per-level share solved, median time and smallest clearance are a difficulty curve for game design;
 //   a level it fails is a finding about the level, never a reason to tune it.
 //
 // Stars stay out of the proof: the goal only (the kid's stars are reported, not gated).
@@ -78,8 +78,11 @@ void tiltFor(Vec a, int most, int* tx, int* ty) {
   *ty = (int)lroundf(a.y / s * m);
 }
 // What to ask for at level time `ms`, seeing the ball at p, v: follow the path, then roll on into the goal's mouth.
-Vec want(const marble::Level& l, const Path& r, uint32_t ms, Vec p, Vec v) {
-  const int k = (int)(ms / FRAME);
+// k: the reference's frame to follow (the precise bot: the level clock's own; a kid's shifts after a wait).
+struct Seen { Vec p, v; };   // the ball, as the steering sees it
+Vec want(const marble::Level& l, const Path& r, int k, uint32_t ms, Seen b) {
+  const Vec p = b.p, v = b.v;
+  if (k < 0) k = 0;
   if (k >= r.n) {
     const Vec m = marble::mouthAt(l, ms);
     return {(m.x * 1.2f - p.x) * KP - v.x * KD, (m.y * 1.2f - p.y) * KP - v.y * KD};
@@ -113,6 +116,15 @@ struct Hands {
   chaos::Rng* rng;
   int tx = 0, ty = 0;
   Vec seen[16] = {}, seenV[16] = {};   // the ball, a frame at a time, for a kid's lag
+  // A kid's wait (Lead · Game design, 2026-12-09, fixed before any level was looked at): knocked back twice by the
+  // same defender or keeper, the kid parks out of its track for 0.5-1.5 of its periods, then goes on along the
+  // recorded path from the point of it nearest the ball.
+  int shiftMs = 0;                      // the reference's time less the level clock
+  uint8_t knocks[marble::MAX_PEGS] = {};
+  bool touching[marble::MAX_PEGS] = {};
+  uint32_t parkUntil = 0;
+  bool parked = false;
+  Vec park = {0, 0};
 };
 struct Played { bool goal, bumped, dropped; uint32_t ms; float clear; int stars; };
 
@@ -121,11 +133,56 @@ void kidAims(Hands& h, const marble::Level& l, const Path& r, uint32_t ms, int f
   const int lag = (int)(KID_LAG_MS / FRAME), back = frame >= lag ? frame - lag : 0;
   const Vec p0 = h.seen[back % 16], v0 = h.seenV[back % 16];
   const float dt = (float)(frame - back) * FRAME / 1000.0f;
-  Vec a = want(l, r, ms, {p0.x + v0.x * dt, p0.y + v0.y * dt}, v0);
+  const Vec at = {p0.x + v0.x * dt, p0.y + v0.y * dt};
+  Vec a = h.parked ? Vec{(h.park.x - at.x) * KP - v0.x * KD, (h.park.y - at.y) * KP - v0.y * KD}
+                   : want(l, r, (int)((int)ms + h.shiftMs) / (int)FRAME, ms, {at, v0});
   const float turn = (float)chaos::gauss(*h.rng, (int)(KID_AIM_DEG * 100)) / 100 * (float)M_PI / 180;
   const float size = 1 + (float)chaos::gauss(*h.rng, (int)(KID_SIZE * 1000)) / 1000;
   a = {(a.x * cosf(turn) - a.y * sinf(turn)) * size, (a.x * sinf(turn) + a.y * cosf(turn)) * size};
   tiltFor(a, KID_MG, &h.tx, &h.ty);
+}
+
+// Where a kid parks clear of a mover: from the nearest point of its track (sampled over a period), out to a ball's
+// width plus a little; where the ball is already if it is clear.
+Vec parkFrom(const marble::Level& l, const marble::Peg& m, uint32_t ms, Vec p) {
+  Vec q = marble::pegAt(l, m, ms);
+  float best = 1e9f;
+  for (int j = 0; j < 16; j++) {
+    const Vec t = marble::pegAt(l, m, ms + m.periodMs * (uint32_t)j / 16);
+    const float d = hypotf(p.x - t.x, p.y - t.y);
+    if (d < best) { best = d; q = t; }
+  }
+  const float clear = (float)(m.r + marble::BALL_R + 12);
+  if (best >= clear || best < 1) return p;
+  return {q.x + (p.x - q.x) / best * clear, q.y + (p.y - q.y) / best * clear};
+}
+// Once a substep: count each new touch of a mover; the second from one mover starts a wait.
+void knocks(Hands& h, const marble::Ball& b) {
+  const marble::Level& l = *b.level;
+  for (int i = 0; i < l.pegCount; i++) {
+    const marble::Peg& m = l.pegs[i];
+    if (m.kind == marble::STILL) continue;
+    const Vec q = marble::pegAt(l, m, b.ms);
+    const bool on = hypotf(b.p.x - q.x, b.p.y - q.y) < m.r + marble::BALL_R + 1;
+    if (on && !h.touching[i] && !h.parked && ++h.knocks[i] >= 2) {
+      h.parked = true;
+      h.parkUntil = b.ms + (uint32_t)(m.periodMs * (50 + h.rng->below(101)) / 100);
+      h.park = parkFrom(l, m, b.ms, b.p);
+      for (uint8_t& k : h.knocks) k = 0;
+    }
+    h.touching[i] = on;
+  }
+}
+// The wait over: go on from the recorded path's point nearest the ball, on its clock from there.
+void resume(Hands& h, const Path& r, const marble::Ball& b) {
+  int best = 0;
+  float d = 1e9f;
+  for (int k = 0; k < r.n; k++) {
+    const float e = hypotf(r.pt[k].p.x - b.p.x, r.pt[k].p.y - b.p.y);
+    if (e < d) { d = e; best = k; }
+  }
+  h.shiftMs = best * (int)FRAME - (int)b.ms;
+  h.parked = false;
 }
 
 struct Hold { Grav grip, neutral; };   // how the board is held, and the neutral its calibration settled
@@ -139,14 +196,18 @@ Played play(int level, chaos::Sensor& s, Hold hold, Hands& h, uint32_t& clock) {
   for (int f = 0; (uint32_t)f * FRAME < limit && !b.goal; f++, clock += FRAME) {
     h.seen[f % 16] = b.p;
     h.seenV[f % 16] = b.v;
-    if (!h.kid) tiltFor(want(l, r, b.ms, b.p, b.v), marble::FULL_MG, &h.tx, &h.ty);
-    else if (f * FRAME % KID_EVERY_MS == 0) kidAims(h, l, r, b.ms, f);
+    if (!h.kid) tiltFor(want(l, r, (int)(b.ms / FRAME), b.ms, {b.p, b.v}), marble::FULL_MG, &h.tx, &h.ty);
+    else if (f * FRAME % KID_EVERY_MS == 0) {
+      if (h.parked && !os::before(b.ms, h.parkUntil)) resume(h, r, b);
+      kidAims(h, l, r, b.ms, f);
+    }
     const Vec a = marble::tiltAccel(s.read(grip::gravityFor(h.tx, h.ty, grip), clock), neutral);
     for (uint32_t u = 0; u < FRAME && !b.goal; u += marble::STEP_MS) {
       marble::step(b, a);
       if (marble::sinking(b)) { out.dropped = true; continue; }
       out.clear = fminf(out.clear, holeGap(b));
       out.bumped |= bumped(b);
+      if (h.kid) knocks(h, b);
     }
     out.ms = (uint32_t)(f + 1) * FRAME;
   }
@@ -196,8 +257,8 @@ void run(uint32_t seed, const chaos::Imu& room, Stats& st) {
       chaos::Sensor s(room, seed * 8 + (uint64_t)(g * 2 + kid), st.imu);
       uint32_t clock = 0;
       const Grav neutral = calibrate(s, GRIP[g], clock);
-      Hands h{kid == 1, &rng};
       for (int level = 0; level < N; level++) {
+        Hands h{kid == 1, &rng};
         const Played p = play(level, s, {GRIP[g], neutral}, h, clock);
         count(st, level, kid == 1, p);
         if (!kid) CHECK(p.goal);   // the gate: every calm room is hard
@@ -231,7 +292,7 @@ void print(const Stats& s) {
   for (int i = 0; i < N; i++) {
     const double ks = s.kidSolved[i] ? (double)s.kidSolved[i] : 1;
     const int gap = smallest(s.kidClear[i]);
-    char g[8] = "    -";
+    char g[16] = "    -";
     if (gap >= 0) snprintf(g, sizeof g, "%2d px", gap);
     printf("%5d  %6.1f s  %5llu/%-5llu  %9.1f s | %5llu/%-5llu %4.0f%%  %4.1f s     %s     %3.0f%%    %3.0f%%  %5.1f\n", i + 1,
            path(i).recorded / 1000.0, (unsigned long long)s.solved[i], (unsigned long long)s.runs[i],

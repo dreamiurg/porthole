@@ -36,7 +36,8 @@ contract, module map and Save layout.
   `hand`, `drift`) and a neutral its own calibration settled, from three grips, and it must score on every level
   within 3x the recording's time (at most 30 s) on a fixed set of 50 seeds a room (`make test` runs 10 a room,
   `make chaos` and the nightly sweep all 50). The same test plays a kid's hands (240 ms late, 5 corrections a second,
-  at most 350 mg, aim a few degrees off) and prints a per-level table (share solved, median time, hole gap, bumps,
+  at most 350 mg, aim a few degrees off; knocked back twice by one defender or the keeper, it parks clear of that
+  mover's track for 0.5-1.5 of its periods, then goes on) and prints a per-level table (share solved, median time, hole gap, bumps,
   stars) for judging difficulty; it fails nothing. The recorded solutions themselves are a physics regression and
   the playtests' input, not a proof of solvability: `host/test_marble.cpp` replays them open loop, exactly, from a
   perfect sensor and three grips, each tilt turned into a real 1 g reading by the test's own inverse of the tilt
@@ -129,7 +130,7 @@ downgrade after a Save change resets progress (see `save.h`): a v1 firmware igno
 - How hard the levels are was judged in the sim: the recorded solutions take 3-10 s, a few coarse hand tilts solve
   levels 3, 7 and 8 in 3-7 s, and a greedy tilt never solves 3-12. Whether a 6-year-old finds them fun rather than
   frustrating is for slice 2, on the device. `build/host/test_marble_bot --seeds 1-150` prints the kid's-hands table
-  (2026-12-09: levels 1-5 and 7-12 solved 93-100 %, level 6 about 3 %:
+  (2026-12-09, with the kid's wait: levels 1-5 and 7-10 solved 91-100 %, 11 and 12 about 75 %, level 6 about 37 %:
   /mnt/project-files/herd/testing/marble-solvability-2026-12-09.md has the reading).
 - The QMI8658's axes were measured by hand on the board (2026-09-27, `SCREEN_FROM_CHIP` in `firmware/board.cpp`), so
   a tilt rolls the ball the way the device leans. The knobs in `tune.h` and the calibration dish were set in the sim;
