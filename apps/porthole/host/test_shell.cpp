@@ -866,6 +866,22 @@ static void telemetryEvents() {
   assert(strcmp(sam, again));     // turned off and on: a new secret, new ids
   telemetry::install(nullptr);
 }
+// A tap on a face right after the name's OK picks it; a slow double tap on OK does not pick what lies under it.
+static bool faceAfterName(int x, int y, uint32_t after) {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StubApp app("One"); App* const apps[1] = {&app};
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); assert(on(sh, "new_name"));
+  tapAt(sh, ms, {65, 52, 1, 1}); tapAt(sh, ms, {119, 127, 1, 1}); assert(on(sh, "new_avatar"));   // a letter, then OK
+  Input in{}; in.pressed = in.tap = in.released = true; in.x = in.downX = x; in.y = in.downY = y;
+  ms += after; sh.update(testNow, ms, in);
+  return on(sh, "age");
+}
+static void quickTapAfterName() {
+  assert(faceAfterName(34, 57, 300));   // the first face
+  ui::FreshGate g; g.shownAt(1000, 119, 127);   // where OK lifted: a slow double tap's second press waits
+  Input again{}; again.pressed = again.tap = true; again.x = 121; again.y = 125;
+  g.filter(again, 1300); assert(!again.tap && g.closed);
+}
 static void launcherPaging() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -1907,7 +1923,7 @@ static void demoMode() {
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1 && !strcmp(p.rec[p.nth(0)].name, "Sam"));
 }
 int main() {
-  gfx565::target(nativePixels); telemetryEvents();
+  gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
   failingSavesToldToGrownUp();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
