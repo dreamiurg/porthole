@@ -1829,13 +1829,17 @@ static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
   { Input in{}; in.gx = 600; in.pressed = in.tap = in.released = true; in.x = in.downX = 80; in.y = in.downY = 80; frame(sh, ms, in); }
   assert(rally.entered == 2);                               // a tap on a poster opens its game
   home(sh, ms, rally);
-  // The QR key, bottom center of the launcher: straight to the code, whose back button returns to the games.
+  // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
+  // the board for a phone); its back button returns to the games.
+  const ui::Box back = {68, 2, 24, 20}, what = {26, 30, 108, 24};
   tapAt(sh, ms, {68, 124, 24, 22}); assert(on(sh, "show"));
-  tapAt(sh, ms, {68, 2, 24, 20}); assert(on(sh, "launcher"));
-  // "What is this?": three cards, a tap each, and the QR key on a card skips to the code (the last one).
-  tapAt(sh, ms, {26, 30, 108, 24}); assert(on(sh, "show"));
-  tapAt(sh, ms, {68, 134, 24, 22}); assert(on(sh, "show"));
-  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "launcher"));
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  // "What is this?": the first card has the back button too, and the QR key on a card skips to the code.
+  tapAt(sh, ms, what); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  tapAt(sh, ms, what); tapAt(sh, ms, {68, 134, 24, 22}); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
 }
 static void demoMode() {
   MemStore st; static Shell sh; uint32_t ms = 0;
@@ -1856,9 +1860,12 @@ static void demoMode() {
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
   demoShow(sh, ms, rally);
-  // A reboot keeps the mode, with a fresh guest.
+  // A reboot keeps the mode, with a fresh guest. A pick a grown-up switched off (Rally, the third game) is not shown.
+  assert(shell::saveGamesOff(st, shell::gameBit(3)));
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 4); frame(again, ms, Input{});
   assert(again.demo() && on(again, "launcher") && again.profileCount() == 1);
+  const int tilts = tilt.entered, rallies = rally.entered;
+  tapAt(again, ms, launcher::tile(0, 3)); assert(tilt.entered == tilts + 1 && rally.entered == rallies); home(again, ms, tilt);
   // Off: the kids' profiles are back, untouched.
   writes = st.writes;
   again.debugCmd("demo");

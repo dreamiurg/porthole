@@ -33,7 +33,10 @@ snap c9_demo_launcher
 tap 80 12
 wait 450
 expect-screen launcher
-# every other game is a page further on, behind the usual arrows, which stand either side of the QR key
+# every other game is a page further on, behind the usual arrows, which stand either side of the QR key;
+# a quick double tap turns one page
+tap 108 135
+wait 120
 tap 108 135
 wait 500
 expect home_page=1
@@ -42,21 +45,33 @@ snap c9_demo_page_2
 tap 52 135
 wait 500
 expect home_page=0
-# the QR key: straight to the code; the orange button goes back to the games
+# the QR key: straight to the code; a tap on the code keeps it, the orange button goes back to the games
 tap 80 135
 wait 500
 expect-screen show
 expect pic=2
+ui-check show-qr
 snap c9_qr
+tap 80 78
+wait 500
+expect-screen show
+expect pic=2
 tap 80 12
 wait 500
 expect-screen launcher
-# What is this?: the header row, three cards, a tap each, back to the games after the last
+# What is this?: the header row; the first card's orange button goes back
 tap 80 41
 wait 500
 expect-screen show
 expect pic=0
+ui-check show-card
 snap c9_card_1
+tap 80 12
+wait 500
+expect-screen launcher
+# three cards, a tap each; the last is the code, which a tap does not close
+tap 80 41
+wait 500
 tap 80 80
 wait 500
 expect pic=1
@@ -65,6 +80,9 @@ tap 80 80
 wait 500
 expect pic=2
 tap 80 80
+wait 500
+expect pic=2
+tap 80 12
 wait 500
 expect-screen launcher
 # the QR key on a card skips to the code
@@ -76,15 +94,31 @@ expect pic=2
 tap 80 12
 wait 500
 expect-screen launcher
-# nobody touches it: the attract loop, the brand card first, then a game's poster; a tap on it opens that game
+# nobody touches it on page 2: the attract loop, the brand card first, then a game's poster
+tap 108 135
+wait 500
+expect home_page=1
 wait 41000
 expect-screen show
 expect attract=1
 expect pic=0
+ui-check show-attract
 snap c9_attract_brand
 wait 8100
 expect pic=1
 snap c9_attract_poster
+# the QR key on a poster; back from the code is the games, on the first page again
+tap 80 145
+wait 500
+expect attract=0
+expect pic=2
+tap 80 12
+wait 500
+expect-screen launcher
+expect home_page=0
+# a tap on a poster opens that game
+wait 49500
+expect pic=1
 tap 80 80
 wait 450
 screen

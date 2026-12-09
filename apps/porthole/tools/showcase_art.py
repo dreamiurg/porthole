@@ -30,14 +30,15 @@ NAVY, NAVY2, MUTED = (24, 40, 82), (36, 58, 112), (170, 185, 215)
 WHITE, SKY = (255, 255, 255), (173, 227, 255)
 YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
 
-# The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, what the hands do (3 words at most).
+# The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, what the hands do (3 words at
+# most), and how many px the screen moves up so its subject (the ship, the pup, the bins) clears the caption.
 POSTERS = [
-    ("rally", "RALLY", "Turn to steer"),
-    ("starfighter", "STAR FIGHTER", "Tilt and fire"),
-    ("tiltfc", "TILT FC", "Tilt to dribble"),
-    ("pets", "PETS CLUB", "Raise a pup"),
-    ("marble", "MARBLE KICK", "Tilt to score"),
-    ("invlife", "INVISIBLE LIFE", "Sort the trash"),
+    ("rally", "RALLY", "Turn to steer", 0),
+    ("starfighter", "STAR FIGHTER", "Tilt and fire", 110),
+    ("tiltfc", "TILT FC", "Tilt to dribble", 120),
+    ("pets", "PETS CLUB", "Raise a pup", 100),
+    ("marble", "MARBLE KICK", "Tilt to score", 0),
+    ("invlife", "INVISIBLE LIFE", "Sort the trash", 100),
 ]
 # The budget (the owner's ask of 2026-12-08, a device on a shop stand): 10 words a picture at most, no text under
 # SMALL px (3.3 mm on the 53 mm glass), a headline of 46 px or more.
@@ -48,7 +49,8 @@ BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/ui.cpp)
 
 
 def font(size, bold=False):
-    return ImageFont.truetype(str(AND if bold else ATK), size)
+    # BASIC, like the games' font tools: raqm, where a machine has it, shapes a few px differently and --check goes stale.
+    return ImageFont.truetype(str(AND if bold else ATK), size, layout_engine=ImageFont.Layout.BASIC)
 
 
 def chord(y0, y1):
@@ -67,7 +69,7 @@ def ctext(d, y, s, look):
             break
         size -= 2
     assert box[2] - box[0] <= chord(box[1], box[3]), f"{s!r} does not fit the glass at y {y}"
-    d.text((C - d.textlength(s, font=f) / 2, y), s, font=f, fill=fill)
+    d.text((C - (box[0] + box[2]) / 2, y), s, font=f, fill=fill)
 
 
 def qr_button(d):
@@ -89,8 +91,9 @@ def back_button(d):
     d.rectangle((cx + 2, cy - 5, cx + 16, cy + 5), fill=WHITE)
 
 
-def poster(name, title, action):
-    im = Image.open(SRC / f"{name}.png").convert("RGBA")
+def poster(name, title, action, up):
+    im = Image.new("RGBA", (W, W), (10, 14, 30, 255))
+    im.paste(Image.open(SRC / f"{name}.png").convert("RGBA"), (0, -up))
     shade = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     ImageDraw.Draw(shade).rectangle((0, 286, W, W), fill=(10, 14, 30, 235))
     im = Image.alpha_composite(im, shade).convert("RGB")
@@ -137,7 +140,7 @@ def make_your_own():
 
 
 def pictures():
-    posters = [(f"POSTER_{n.upper()}", poster(n, t, a)) for n, t, a in POSTERS]
+    posters = [(f"POSTER_{p[0].upper()}", poster(*p)) for p in POSTERS]
     cards = [
         ("CARD_WHAT", card(("Open source.", "Open hardware."), "Round-screen console for kids")),
         ("CARD_GROWS", card(("It gets harder", "as they get better"), "Math, reading, spelling.")),

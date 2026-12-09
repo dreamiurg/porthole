@@ -7,8 +7,9 @@
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
 //   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
 //   alone goes back by itself;
-// - a QR key sits at the bottom of the launcher, every poster and every card: one tap from anywhere but a game to
-//   the code a phone can read (the owner's ask of 2026-12-08);
+// - a QR key sits at the bottom of the launcher, every poster and the first two cards: one tap from anywhere but a
+//   game to the code a phone can read (the owner's ask of 2026-12-08). The code closes by its back button or by
+//   itself, never by a tap on it;
 // - nobody touching it for ATTRACT_LAUNCHER_MS on the launcher, or ATTRACT_GAME_MS in a game, starts the attract
 //   loop: the brand card, then each game's poster, round and round, with no text to read (a device on a shop stand).
 //   A tap on a poster opens that game, anywhere else the launcher, and so does picking the board up;
@@ -40,12 +41,17 @@ constexpr uint32_t CARD_MS = 30000, QR_MS = 60000;      // a card nobody taps; t
 constexpr ui::Box QR_BTN = {68, 134, 24, 22};
 }  // namespace
 
+// The app behind demo pick i, or -1 when it is not in the image (a test's app array) or a grown-up switched it off.
+int Shell::demoPick(int i) const {
+  int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
+  for (int j = 0; j < m; j++) if (!strcmp(apps_[all[j]]->store(), DEMO_GAMES[i])) return all[j];
+  return -1;
+}
 int Shell::games(int* on) const {
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
   if (!demo_) { memcpy(on, all, m * sizeof *on); return m; }
-  int n = 0;   // the demo's picks first, a page of them (one missing from the image, a test's app array, is skipped)
-  for (const char* store : DEMO_GAMES)
-    for (int k = 0; k < nApps_; k++) if (!strcmp(apps_[k]->store(), store)) on[n++] = k;
+  int n = 0;   // the demo's picks first, a page of them
+  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) on[n++] = k; }
   const int picks = n;   // then every other game switched on, in the launcher's order
   for (int i = 0; i < m; i++) {
     bool listed = false;
@@ -91,7 +97,7 @@ bool Shell::attractDue(bool inGame) const {
 // Attract (showAuto_): picture 0 is the brand card, then a poster a demo game. Cards: "What is this?", QR_CARD last.
 void Shell::startShow(bool attract, bool qr) {
   showAuto_ = attract; show_ = qr ? QR_CARD : 0; showMs_ = ms_;
-  if (attract) telemetry::emit("demo_attract");
+  if (attract) { page_ = 0; telemetry::emit("demo_attract"); }   // the next stranger starts at the picks
   go(SH_SHOW);
 }
 void Shell::updateShow() {
@@ -99,20 +105,23 @@ void Shell::updateShow() {
   if (!code && in_.tapIn(QR_BTN.x, QR_BTN.y, QR_BTN.w, QR_BTN.h)) { startShow(false, true); return; }
   if (showAuto_) { updateAttract(); return; }
   if (in_.tapInCircle(80, 12, 16)) { go(SH_LAUNCHER); return; }   // the orange back button
-  if (in_.tap) {
-    if (show_ + 1 >= CARD_COUNT) { go(SH_LAUNCHER); return; }
-    show_++; showMs_ = ms_; gate_.shown(ms_);
-    return;
-  }
-  if (ms_ - showMs_ >= (code ? QR_MS : CARD_MS)) go(SH_LAUNCHER);
+  // The code stays under a finger that steadies the board for a phone: only the back button or time closes it.
+  if (in_.tap && !code) { show_++; showMs_ = ms_; gate_.shown(ms_); return; }
+  if (in_.down) showMs_ = ms_;   // a card being touched is not a card left alone
+  if (ms_ - showMs_ < (code ? QR_MS : CARD_MS)) return;
+  if (attractDue(false)) startShow(true); else go(SH_LAUNCHER);   // straight on, not a flash of the launcher
 }
 void Shell::updateAttract() {
   if (in_.tap) {   // a poster: that game; the brand card: the games
-    for (int k = 0; show_ > 0 && k < nApps_; k++) if (!strcmp(apps_[k]->store(), DEMO_GAMES[show_ - 1])) { openIdx(k); return; }
-    go(SH_LAUNCHER); return;
+    const int k = show_ ? demoPick(show_ - 1) : -1;
+    if (k >= 0) openIdx(k); else go(SH_LAUNCHER);
+    return;
   }
-  if (!in_.down && activity_.idleMs(ms_) == 0) { go(SH_LAUNCHER); return; }   // picked up: a move this frame
-  if (ms_ - showMs_ >= POSTER_MS) { showMs_ = ms_; show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); }
+  if (in_.down) { showMs_ = ms_; return; }   // a poster stays under a finger, so the tap opens the game it pressed
+  if (activity_.idleMs(ms_) == 0) { go(SH_LAUNCHER); return; }   // picked up: a move this frame
+  if (ms_ - showMs_ < POSTER_MS) return;
+  showMs_ = ms_;
+  do show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); while (show_ && demoPick(show_ - 1) < 0);   // no poster for a game that is off
 }
 void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
