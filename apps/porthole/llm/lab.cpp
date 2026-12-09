@@ -64,7 +64,7 @@ struct State {
   char line[320] = {0};
   char status[48] = {0};
   // the bench
-  bool bench = false; int job = 0, done = 0; Stats st{}; char first[320] = {0};
+  bool bench = false, repro = false, reproDone = false; int job = 0, done = 0; Stats st{}; char first[320] = {0};
   int64_t baseUntil = 0;
 };
 static State* S = nullptr;
@@ -135,6 +135,12 @@ static void finishLine() {
       labdata::MODELS[s.model].name, s.status, (unsigned long long)s.seed, s.ttftWall / 1000.0, s.ttftStep / 1000.0,
       s.g.promptLen(), s.g.written(), s.lastTokS, (nowUs() - s.lineStart) / 1000.0, s.line);
   if (!s.bench) return;
+  if (s.repro) {   // seed 1 again: the same text means a game can keep a seed instead of the line
+    s.repro = false; s.reproDone = true;
+    say("[llm] repro %s allow=%d starts=%d seed=1 same=%s\n", labdata::MODELS[s.model].name, s.allowN, s.starts,
+        strcmp(s.g.text(), s.first) ? "no" : "yes");
+    return;
+  }
   Stats& b = s.st;
   b.lines++; b.tokens += s.g.written(); b.prompt += s.g.promptLen(); b.stepUs += s.lineStep;
   b.ttftWallUs += s.ttftWall; b.ttftStepUs += s.ttftStep; b.lineWallUs += nowUs() - s.lineStart;
@@ -186,22 +192,12 @@ static void report(const Job& j) {
       b.frames * 1e6 / (double)(b.frameUs ? b.frameUs : 1), b.worstFrameUs / 1000.0);
 }
 
-// Seed 1 again, start to end in one go: the same text means a game can keep a seed instead of the line.
-static void reproCheck(const Job& j) {
-  State& s = st();
-  if (j.score || j.count < 20) return;
-  s.allowN = j.allow;
-  startLine(1);
-  while (s.generating) { const int r = s.g.step(); if (r < 0) s.generating = false; }
-  say("[llm] repro %s allow=%d seed=1 same=%s\n", labdata::MODELS[j.model].name, j.allow, strcmp(s.g.text(), s.first) ? "no" : "yes");
-}
-
 static void startJob() {
   State& s = st();
   int n; const Job* list = jobs(n);
   if (s.job >= n) { s.bench = false; say("[llm] bench done in %.1f s\n", (nowUs() - s.startedUs) / 1e6); return; }
   const Job& j = list[s.job];
-  s.st = Stats{}; s.done = 0; s.first[0] = 0; s.allowN = j.allow; s.starts = j.starts;
+  s.st = Stats{}; s.done = 0; s.first[0] = 0; s.allowN = j.allow; s.starts = j.starts; s.repro = s.reproDone = false;
   if (!loadModel(j.model, j.place)) { s.job++; startJob(); }
 }
 
@@ -226,9 +222,11 @@ static void benchTick() {
   if (!s.bench) return;
   const Job& j = list[s.job];
   if (j.score) { scoreOne(j); if (++s.done < j.count) return; }
-  else if (!s.generating) { if (s.done < j.count) { startLine((uint64_t)++s.done); return; } }
-  else { runSteps(); return; }
-  report(j); reproCheck(j); s.job++; startJob();
+  else if (s.generating) { runSteps(); return; }
+  else if (s.done < j.count) { startLine((uint64_t)++s.done); return; }
+  else if (j.count >= 20 && !s.reproDone) { report(j); s.repro = true; startLine(1); return; }
+  if (!s.reproDone) report(j);
+  s.job++; startJob();
 }
 
 static void startBench() {
