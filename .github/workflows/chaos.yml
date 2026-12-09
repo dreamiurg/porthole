@@ -1,10 +1,10 @@
 name: Chaos
 
-# The games played together in seeded bad air (apps/porthole/host/chaos.h), many more seeds than the fast set every
-# PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
+# The games played together in seeded bad air (apps/porthole/host/chaos.h), and sleep, wake and brown-out at random
+# points (test_chaos_sleep), many more seeds than the fast set every PR already runs in `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every
 # failing seed is printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
-# A red run is a finding for the multiplayer owners, not a flake: the same seed fails the same way every time.
+# A red run is a finding for the owners (multiplayer, or the shell and battery for test_chaos_sleep), not a flake: the same seed fails the same way every time.
 
 on:
   schedule:
@@ -32,7 +32,7 @@ jobs:
       matrix:
         include:
           - build: plain
-            span: 20000      # ~4 min for both sweeps on a runner
+            span: 20000      # ~4 min for the air's two sweeps on a runner, ~9 more for sleep
             flags: ""
           - build: sanitizers
             span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
