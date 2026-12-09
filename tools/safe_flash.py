@@ -9,6 +9,7 @@ Run by `make flash` as: safe_flash.py [--port P] -- <upload command...>; the res
   2. reads "sys"/"ran" (the release last booted, firmware/main.cpp) and "sys"/"tried" (the last one downloaded over
      the air) from that copy, and stops unless the newer one's tag is in HEAD. A build from a branch cut before it is older firmware than the board's: in 2026-11 one
      ran over 0.43.9 and hid three of four profiles until a newer build went back on. ALLOW_OLDER=1 skips the check.
+tools/flash_release.py runs the same two steps (backup_and_check) against a published release's version instead of HEAD.
 Restore a copy with: pio pkg exec -p tool-esptoolpy -- esptool.py -p PORT write_flash 0x9000 <copy>
 The copies hold the kids' names and progress: local/ is gitignored, so they stay on this computer and out of git.
 """
@@ -32,9 +33,12 @@ _common = subprocess.run(
 BACKUPS = Path(_common).parent / "local" / "nvs"
 
 
+def esptool_cmd(port: str) -> list[str]:
+    return ["pio", "pkg", "exec", "-p", "tool-esptoolpy", "--", "esptool.py", "--chip", "esp32s3", "-p", port]
+
+
 def esptool(port: str, *args: str) -> str:
-    cmd = ["pio", "pkg", "exec", "-p", "tool-esptoolpy", "--", "esptool.py", "--chip", "esp32s3", "-p", port]
-    r = subprocess.run([*cmd, *args], capture_output=True, text=True)
+    r = subprocess.run([*esptool_cmd(port), *args], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"safe_flash: esptool failed, nothing flashed:\n{r.stdout}{r.stderr}")
     return r.stdout
@@ -90,11 +94,10 @@ def has_release(release: str) -> bool:
     return not subprocess.run(["git", "merge-base", "--is-ancestor", tag, "HEAD"], capture_output=True).returncode
 
 
-def main() -> None:
-    args = sys.argv[1:]
-    sep = args.index("--")
-    port = args[1] if args[0] == "--port" and sep == 2 and args[1] else find_port()  # make passes "" for none
-    upload = args[sep + 1 :]
+def backup_and_check(port: str, release: str | None = None) -> str:
+    """Back up the board's nvs and stop if what goes on is older than what the board has run or downloaded: this
+    checkout (it must contain that release's tag), or `release`, a published version. Returns the port."""
+    port = port or find_port()  # make passes "" for none
     BACKUPS.mkdir(parents=True, exist_ok=True)
     read = BACKUPS / "reading.bin"
     # watchdog_reset: the board boots its firmware again, even if the checks below stop here (an RTS reset can leave
@@ -110,12 +113,23 @@ def main() -> None:
     newest = max((v for k in ("ran", "tried") if (v := version(nvs_string(nvs, "sys", k)))), default=None)
     board = ".".join(map(str, newest)) if newest else "no release recorded"
     print(f"safe_flash: saves backed up to {copy}; the board has run or downloaded: {board}", flush=True)
-    if newest and not has_release(board) and os.environ.get("ALLOW_OLDER") != "1":
-        sys.exit(
-            f"safe_flash: the board has run or downloaded {board}, and this checkout does not contain porthole-v{board}.\n"
-            "Flashing it would put older firmware over the kids' newer saves. Rebase on origin/main, or flash the\n"
-            "release itself; ALLOW_OLDER=1 overrides. Nothing flashed."
-        )
+    if newest and os.environ.get("ALLOW_OLDER") != "1":
+        older = newest > (version(release) or ()) if release else not has_release(board)
+        if older:
+            what = f"release {release}" if release else f"this checkout, which does not contain porthole-v{board}"
+            sys.exit(
+                f"safe_flash: the board has run or downloaded {board}, newer than {what}.\n"
+                "Flashing it would put older firmware over the kids' newer saves. Flash a newer release, or rebase on\n"
+                "origin/main; ALLOW_OLDER=1 overrides. Nothing flashed."
+            )
+    return port
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    sep = args.index("--")
+    port = backup_and_check(args[1] if args[0] == "--port" and sep == 2 else "")
+    upload = args[sep + 1 :]
     os.execvp(upload[0], [*upload, "--upload-port", port])
 
 

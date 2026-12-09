@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Self-check for tools/safe_flash.py's NVS reader on a hand-built partition. Run: python3 tools/test_safe_flash.py"""
 
-import importlib.util
+import os
 import struct
+import sys
+import tempfile
 import zlib
 from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("safe_flash", Path(__file__).with_name("safe_flash.py"))
-assert spec and spec.loader
-sf = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(sf)
+sys.path.insert(0, str(Path(__file__).parent))
+import safe_flash as sf  # noqa: E402
 
 WRITTEN, ERASED = 2, 0
 
@@ -55,3 +55,27 @@ assert sf.nvs_string(b"\xff" * sf.NVS_SIZE, "sys", "tried") is None  # an erased
 assert sf.version("0.44.10") == (0, 44, 10) and sf.version("0.44.10") > sf.version("0.44.9")  # not text order
 assert sf.version("dev") is None and sf.version(None) is None and sf.version("1.2") is None
 print("safe_flash self-check passed")
+
+# The guard against a published release (tools/flash_release.py): the board above has downloaded 0.43.9.
+
+
+def fake_esptool(port: str, *args: str) -> str:
+    Path(args[-1]).write_bytes(bytes(nvs))
+    return "MAC: aa:bb:cc:dd:ee:ff\n"
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    sf.BACKUPS = Path(tmp)
+    sf.esptool = fake_esptool
+    assert sf.backup_and_check("/dev/fake", release="0.43.9") == "/dev/fake"
+    assert sf.backup_and_check("/dev/fake", release="0.44.0") == "/dev/fake"
+    try:
+        sf.backup_and_check("/dev/fake", release="0.43.8")
+        raise AssertionError("an older release was not refused")
+    except SystemExit as e:
+        assert "newer than release 0.43.8" in str(e.code), e.code
+    os.environ["ALLOW_OLDER"] = "1"
+    assert sf.backup_and_check("/dev/fake", release="0.43.8") == "/dev/fake"
+    del os.environ["ALLOW_OLDER"]
+    assert len(list((Path(tmp) / "aabbccddeeff").glob("nvs-*.bin"))) >= 1  # every run kept a copy
+print("safe_flash release guard passed")
