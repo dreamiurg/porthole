@@ -1,5 +1,6 @@
-# Demo mode (shell/demo.cpp): Admin 3/3's switch for a meetup table. A guest in RAM plays six games with no picker,
-# codes or limits; the kids' profiles and saves are untouched and come back when it is switched off; idle shows posters.
+# Demo mode (shell/demo.cpp): Admin 3/3's switch for a meetup table. A guest in RAM plays every game with no picker,
+# codes or limits, the six that hook a stranger first; the kids' profiles and saves are untouched and come back when it
+# is switched off; idle shows posters.
 profile Zoe 7
 wait 450
 tap 80 12
@@ -28,34 +29,61 @@ expect home_tiles=6
 expect home_first=racing
 ui-check launcher-demo
 snap c9_demo_launcher
-# the guest has no back arrow and no profile to tap: the header and the top strip do nothing on a tap
+# the guest has no back arrow and no profile to tap: the top strip does nothing on a tap
 tap 80 12
 wait 450
-tap 80 40
-wait 450
 expect-screen launcher
-# How it's made: six slides, a tap each, back to the games after the last
-tap 80 136
-wait 450
+# every other game is a page further on, behind the usual arrows, which stand either side of the QR key
+tap 108 135
+wait 500
+expect home_page=1
+ui-check launcher-demo-page-2
+snap c9_demo_page_2
+tap 52 135
+wait 500
+expect home_page=0
+# the QR key: straight to the code; the orange button goes back to the games
+tap 80 135
+wait 500
 expect-screen show
-snap c9_slide_1
+expect pic=2
+snap c9_qr
+tap 80 12
+wait 500
+expect-screen launcher
+# What is this?: the header row, three cards, a tap each, back to the games after the last
+tap 80 41
+wait 500
+expect-screen show
+expect pic=0
+snap c9_card_1
 tap 80 80
 wait 500
+expect pic=1
+snap c9_card_2
 tap 80 80
 wait 500
-tap 80 80
-wait 500
-tap 80 80
-wait 500
-tap 80 80
-wait 500
-snap c9_slide_6
+expect pic=2
 tap 80 80
 wait 500
 expect-screen launcher
-# nobody touches it: the attract loop, a game's poster first; a tap on it opens that game
+# the QR key on a card skips to the code
+tap 80 41
+wait 500
+tap 80 145
+wait 500
+expect pic=2
+tap 80 12
+wait 500
+expect-screen launcher
+# nobody touches it: the attract loop, the brand card first, then a game's poster; a tap on it opens that game
 wait 41000
 expect-screen show
+expect attract=1
+expect pic=0
+snap c9_attract_brand
+wait 8100
+expect pic=1
 snap c9_attract_poster
 tap 80 80
 wait 450

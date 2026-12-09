@@ -60,7 +60,8 @@ class Shell {
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
-  // six games, posters and "How it's made" slides when nobody plays. The screen stays lit while it is on.
+  // the six games that hook a stranger first, then every other game, "What is this?" cards, a QR key, and posters
+  // when nobody plays. The screen stays lit while it is on.
   bool demo() const { return demo_; }
   bool keepLit() const { return demo_; }
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
@@ -87,7 +88,7 @@ class Shell {
   shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
   shell::DemoStore demoStore_;
   bool demo_ = false;                              // "sys"/"demo" (one byte, 1 = on; missing = off)
-  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (posters and slides), or the slides asked for
+  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (the posters), or the cards asked for
   uint8_t show_ = 0; uint32_t showMs_ = 0;         // the picture up now and when it came
   shell::System* sys_ = nullptr;
   App* const* apps_ = nullptr; int nApps_ = 0;
@@ -217,7 +218,7 @@ class Shell {
   int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
   // demo.cpp
   void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
-  void startShow(bool attract); void updateShow(); void drawShow();
+  void startShow(bool attract, bool qr = false); void updateShow(); void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
