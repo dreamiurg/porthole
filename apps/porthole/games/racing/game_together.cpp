@@ -71,7 +71,7 @@ void Game::togetherTick(uint32_t dt) {
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
-  if (duo_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
+  if (raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
 }
 
 // The rivals keep driving after this kid is home, while another kid is still out there: the host's for everyone, a
@@ -104,7 +104,7 @@ void Game::hear() {
     if (i == party_.selfIndex()) continue;
     const party::Member& m = party_.member(i);
     Mate& t = mates_[i];
-    if (m.gen != t.gen && together::valid(m.payload, m.len)) {
+    if (m.gen != t.gen) {   // whole and this version: the party checks it (setCheck)
       t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
       memcpy(&t.w, m.payload, sizeof t.w);
       if (!t.w.paused) t.pausedMs = 0;
@@ -267,17 +267,11 @@ void Game::awaitStart() {
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
-  if (readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) {   // no race came: nobody waits on this page for good
-    partyEvent("not_ready");
-    endTogether();
-    say("Race is off", "");
-    go(Screen::Tracks);
-    return;
-  }
+  if (readyMs_ && ms_ - readyMs_ >= together::START_BY_MS) { leftOut("Race is off"); return; }   // nobody waits for good
   if (!host_) { followHost(hostSlot(), me); return; }
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
-  else if (waited) leftOut();
+  else if (waited) leftOut("They started. Join the next race!");
 }
 
 // A guest starts the host's race as soon as it hears a new one, or goes back to the cards if it was left out.
@@ -286,14 +280,14 @@ void Game::followHost(int host, int me) {
   const together::Wire& w = mates_[host].w;
   if ((Stage)w.stage != Stage::Race || w.raceId == raceId_) return;
   if (w.racers & bit(me)) startJointRace();
-  else leftOut();
+  else leftOut("They started. Join the next race!");
 }
 
-// Not ready in time: the others race on; this kid is back on the cards, free to join the next party.
-void Game::leftOut() {
+// Not ready in time (the others race on), or no race came: this kid is back on the cards, free to join the next party.
+void Game::leftOut(const char* why) {
   partyEvent("not_ready");
   endTogether();
-  say("They started. Join the next race!", "");
+  say(why, "");
   go(Screen::Tracks);
 }
 

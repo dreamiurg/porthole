@@ -17,6 +17,7 @@ constexpr uint8_t VERSION = 3;
 // Rally's id in the party's frames: Rally in the high nibble, its Wire version in the low, so boards on different Rally
 // versions never meet in the lobby (0.45.9 sent 1 with Wire version 2).
 constexpr uint8_t GAME = 0x10 | VERSION;
+static_assert(VERSION < 16, "the version fits GAME's low nibble");
 constexpr uint32_t NOTICE_MS = 3000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
 constexpr float BLEND = 0.3f;            // a host frame closes this share of a rival's gap on a guest: ~0.5 s at 20 Hz
 constexpr uint32_t READY_WAIT_MS = 30000;   // a kid whose grip is not set this long after another's is left out

@@ -115,9 +115,9 @@ void Party::takeLock(const Frame& f, bool lobby) {
     mine |= f.member[n] == self();
     if (f.member[n] < host) host = f.member[n];
   }
-  uint32_t ours = member_[0].addr;   // the lowest in this lock's list, gone or not: the order on locks never flips
-  for (int i = 1; i < count_; i++) if (member_[i].addr < ours) ours = member_[i].addr;
-  const bool join = !locked() ? in_ && lobby : ms_ - lockMs_ < DROP_MS && host < ours;
+  uint32_t lowest = member_[0].addr;   // in this lock's list, gone or not: the order on locks never flips
+  for (int i = 1; i < count_; i++) if (member_[i].addr < lowest) lowest = member_[i].addr;
+  const bool join = !locked() ? in_ && lobby : ms_ - lockMs_ < DROP_MS && host < lowest;
   if (mine && join) lock(f.member, n, f.session);
 }
 
