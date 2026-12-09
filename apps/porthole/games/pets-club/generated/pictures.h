@@ -6,15 +6,13 @@
 namespace pictures {   // inline: one copy in flash however many files include it
 #include "pictures_part_0.inc"
 constexpr int W = 96, H = 64;
-constexpr uint32_t BYTES = 6118;   // every picture together, under the budget of 409600
+constexpr uint32_t BYTES = 4090;   // every picture together, under the budget of 409600
 struct Picture { uint8_t lang; const char* title; uint8_t part, after; uint32_t size; const uint8_t* data; };
 inline constexpr Picture ALL[] = {
-  {0, "Crow Gifts", 0, 5, 998, PIC0},
-  {0, "Crow Gifts", 0, 8, 1030, PIC1},
-  {0, "The Big Splash", 0, 1, 1064, PIC2},
-  {0, "The Big Splash", 0, 3, 1076, PIC3},
-  {1, "Кіт Мурко", 0, 1, 1245, PIC4},
-  {1, "Кіт Мурко", 0, 5, 705, PIC5},
+  {0, "The Big Splash", 0, 1, 1064, PIC0},
+  {0, "The Big Splash", 0, 3, 1076, PIC1},
+  {1, "Кіт Мурко", 0, 1, 1245, PIC2},
+  {1, "Кіт Мурко", 0, 5, 705, PIC3},
 };
-constexpr int COUNT = 6;
+constexpr int COUNT = 4;
 }  // namespace pictures

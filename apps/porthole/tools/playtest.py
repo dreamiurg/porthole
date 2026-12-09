@@ -238,13 +238,13 @@ def plan(d, seg, where, arg=""):
             raise Fail(f"{where}: no glow in 6 s", seg)
         return [c for x, y in glows for c in (f"tap {x} {y}", "wait 250")]
     kv = pairs(seg)
-    if d == "turn-pages":  # Pets Club: page through the open book to its question
-        if "pages" not in kv or "page" not in kv:
+    if d == "turn-pages":  # Pets Club: page through the open book, its picture pages too, to its question
+        if "turns" not in kv:
             raise Fail(f"{where}: no book open", seg)
         # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time
         gate = int(kv.get("page_gate", 0))
         step = [f"wait {gate + 50}", "tap 120 80"] if gate else ["tap 120 80"]
-        return step * max(0, int(kv["pages"]) - int(kv["page"]))
+        return step * max(0, int(kv["turns"]))
     if d == "answer-book":
         if "correct" not in kv:
             raise Fail(f"{where}: no book open", seg)
