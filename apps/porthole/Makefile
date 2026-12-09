@@ -86,6 +86,7 @@ test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
 test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
+test_fuzz_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -161,12 +162,40 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu
+# test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
+# coverage-guided half, below.
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_fuzz
 SEEDS ?= 1-2000
 IMU_SEEDS ?= 1-200
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
 	@rc=0; for t in $^; do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; esac; \
 	  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+
+# libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the
+# committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash
+# is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
+#   build/host/asan/test_fuzz --target rally build/fuzz/crashes/rally-crash-...   (the plain build may miss a sanitizer's find)
+# then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
+FUZZ := build/fuzz
+FUZZ_CXX ?= clang++
+FUZZ_SAN := $(ASAN) -fno-sanitize-recover=undefined
+FUZZ_SECONDS ?= 60
+FUZZ_TARGETS ?= $(notdir $(wildcard host/fuzz/*))
+$(FUZZ)/obj/%.o: %.cpp Makefile
+	mkdir -p $(@D) && $(FUZZ_CXX) $(CXXFLAGS) $(FUZZ_SAN) -fsanitize=fuzzer-no-link -MMD -MP -c $< -o $@
+$(FUZZ)/porthole-fuzz: $(call objs,$(FUZZ)/obj,$(SRC) host/fuzz_main.cpp)
+	$(FUZZ_CXX) $(FUZZ_SAN) -fsanitize=fuzzer $^ -o $@ $(HOST_LIBS)
+# One target a job: `make -k -O -j4 fuzz` runs four at once and every one to its end.
+fuzz: $(FUZZ_TARGETS:%=fuzz-%)
+# libFuzzer's own status counts too: a target it cannot start writes no crash file. Earlier runs' crashes go first.
+fuzz-%: $(FUZZ)/porthole-fuzz
+	@mkdir -p $(FUZZ)/corpus/$* $(FUZZ)/crashes; rm -f $(FUZZ)/crashes/$*-*; echo "fuzz: $* for $(FUZZ_SECONDS) s"
+	@FUZZ_TARGET=$* $< -max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=16384 -print_final_stats=1 \
+	  -artifact_prefix=$(FUZZ)/crashes/$*- $(FUZZ)/corpus/$* host/fuzz/$* > $(FUZZ)/$*.log 2>&1; status=$$?; \
+	  grep -v '^#[0-9]' $(FUZZ)/$*.log; \
+	  for f in $(FUZZ)/crashes/$*-*; do [ -e "$$f" ] || continue; echo "fuzz: FAILED $*: $$f"; \
+	    echo "  replay: make build/host/asan/test_fuzz && UBSAN_OPTIONS=halt_on_error=1 build/host/asan/test_fuzz --target $* $$f"; status=1; done; \
+	  [ $$status = 0 ] || echo "fuzz: FAILED $* (libFuzzer exit $$status)"; exit $$status
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
@@ -307,5 +336,5 @@ monitor:
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)
