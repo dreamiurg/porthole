@@ -222,36 +222,6 @@
   },
   {
    "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 1,
-   "file": "en/the-thunder-storm-1.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "a red farmhouse with a lit window in the rain at night, a bright lightning bolt in the sky, dark blue night sky, light enough to see",
-   "seed": 23
-  },
-  {
-   "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 3,
-   "file": "en/the-thunder-storm-3.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "the small girl peeking out from under a blanket on her bed, hugging a brown teddy bear, soft blue bedroom wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 5,
-   "file": "en/the-thunder-storm-5.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "the older girl sitting on the floor by a lamp, the golden puppy resting its head on her leg, warm orange lamp-lit wall",
-   "seed": 37
-  },
-  {
-   "lang": "en",
    "title": "Waiting for Ellie",
    "part": 0,
    "after": 1,
@@ -268,7 +238,7 @@
    "file": "en/waiting-for-ellie-3.png",
    "character": "a cute chubby fluffy golden puppy with floppy ears and a blue collar, and a cute small girl with brown braids and a red backpack",
    "scene": "the puppy sitting on a kitchen floor beside a full food bowl and a yellow rubber duck, looking toward the front door, pale green wall",
-   "seed": 11
+   "seed": 41
   },
   {
    "lang": "en",
@@ -279,36 +249,6 @@
    "character": "a cute chubby fluffy golden puppy with floppy ears and a blue collar, and a cute small girl with brown braids and a red backpack",
    "scene": "the puppy seen from behind sitting at the front door with both ears pointing straight up, pale yellow wall",
    "seed": 23
-  },
-  {
-   "lang": "en",
-   "title": "The Mitten Mystery",
-   "part": 0,
-   "after": 2,
-   "file": "en/the-mitten-mystery-2.png",
-   "character": "a cute small boy with short brown hair in a blue sweater, and a cute chubby fluffy white puppy with floppy ears, and red mittens",
-   "scene": "a dad on his knees reaching under a green sofa for one red mitten, pale yellow living room wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "The Mitten Mystery",
-   "part": 0,
-   "after": 4,
-   "file": "en/the-mitten-mystery-4.png",
-   "character": "a cute small boy with short brown hair in a blue sweater, and a cute chubby fluffy white puppy with floppy ears, and red mittens",
-   "scene": "the boy in pajamas lifting the corner of a blanket in a dog basket, a pile of red mittens and gloves under it, the white puppy beside, soft blue night wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "The Mitten Mystery",
-   "part": 0,
-   "after": 6,
-   "file": "en/the-mitten-mystery-6.png",
-   "character": "a cute small boy with short brown hair in a blue sweater, and a cute chubby fluffy white puppy with floppy ears, and red mittens",
-   "scene": "the boy smiling and putting his red mittens on a shelf in a closet, warm cream wall",
-   "seed": 11
   },
   {
    "lang": "en",
@@ -328,7 +268,7 @@
    "file": "en/the-lemonade-stand-5.png",
    "character": "a cute chubby golden puppy with floppy ears and a red collar, a cute small boy with curly black hair in a green t-shirt, and his sister with two puffs of black hair in a pink t-shirt",
    "scene": "a smiling lady on a blue bike stopping at a small lemonade stand where the boy and the girl pour a cup, sunny yellow sky",
-   "seed": 11
+   "seed": 41
   },
   {
    "lang": "en",
@@ -368,7 +308,7 @@
    "file": "en/hide-and-seek-6.png",
    "character": "a cute chubby white terrier puppy with brown patches and pointy ears, and a cute plump grandma with a gray bun, round glasses and a blue apron",
    "scene": "the grandma laughing and patting the terrier puppy beside the shed, light blue sky",
-   "seed": 37
+   "seed": 41
   },
   {
    "lang": "uk",
@@ -498,7 +438,7 @@
    "file": "uk/bublyk-i-m-yach-6.png",
    "character": "a cute chubby brown puppy with floppy ears and a blue collar, a cute chubby fluffy orange cat, and a shiny red ball",
    "scene": "the brown puppy pulling an old striped sock out from under a wooden bed with its teeth, looking puzzled, pale yellow room wall",
-   "seed": 23
+   "seed": 41
   },
   {
    "lang": "uk",
@@ -518,7 +458,7 @@
    "file": "uk/bublyk-i-m-yach-11.png",
    "character": "a cute chubby brown puppy with floppy ears and a blue collar, a cute chubby fluffy orange cat, and a shiny red ball",
    "scene": "the brown puppy and the orange cat playing together, the shiny red ball bouncing between them, plain soft mint background",
-   "seed": 11
+   "seed": 41
   },
   {
    "lang": "uk",
@@ -569,156 +509,6 @@
    "character": "a cute small girl with two blond braids in a white vyshyvanka embroidered with red, a cute plump grandma in a red flowered headscarf and a white apron, and a cute chubby gray dog with floppy ears",
    "scene": "the grandma giving the gray dog a bone, the dog wagging and jumping up happily, warm cream village kitchen wall",
    "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 2,
-   "file": "uk/de-shapka-2.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy in a hallway patting his bare head with both hands, mouth open in surprise, pale blue hallway wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 4,
-   "file": "uk/de-shapka-4.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy with his head and shoulders inside an open wooden wardrobe full of coats, only his back and legs showing, warm cream wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 6,
-   "file": "uk/de-shapka-6.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy on tiptoe with a finger on his lips, smiling softly and peeking down at something just outside the picture, warm cream wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 9,
-   "file": "uk/de-shapka-9.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy holding up a big brown fur hat with both hands, eyes wide, pale blue hallway wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 11,
-   "file": "uk/de-shapka-11.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy wearing the big brown fur hat slipped down over his eyes to his nose, grinning, pale blue hallway wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Соломія і насіння",
-   "part": 0,
-   "after": 1,
-   "file": "uk/solomiya-i-nasinnya-1.png",
-   "character": "a cute small girl with long dark braids and a red ribbon in a white vyshyvanka with red embroidery and a blue skirt, and two cute chubby brown sparrows",
-   "scene": "the girl kneeling and pressing seeds into a row of brown soil in a garden bed beside a woven wattle fence, light blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Соломія і насіння",
-   "part": 0,
-   "after": 4,
-   "file": "uk/solomiya-i-nasinnya-4.png",
-   "character": "a cute small girl with long dark braids and a red ribbon in a white vyshyvanka with red embroidery and a blue skirt, and two cute chubby brown sparrows",
-   "scene": "the girl lying on her tummy beside the bare brown garden bed, chin in her hands, peering at the soil with a puzzled face, light blue sky",
-   "seed": 23
-  },
-  {
-   "lang": "uk",
-   "title": "Соломія і насіння",
-   "part": 0,
-   "after": 6,
-   "file": "uk/solomiya-i-nasinnya-6.png",
-   "character": "a cute small girl with long dark braids and a red ribbon in a white vyshyvanka with red embroidery and a blue skirt, and two cute chubby brown sparrows",
-   "scene": "the girl crouching and gasping with delight, pointing at one tiny green sprout in the brown soil, light blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Соломія і насіння",
-   "part": 0,
-   "after": 8,
-   "file": "uk/solomiya-i-nasinnya-8.png",
-   "character": "a cute small girl with long dark braids and a red ribbon in a white vyshyvanka with red embroidery and a blue skirt, and two cute chubby brown sparrows",
-   "scene": "the girl standing beside a leafy green young plant as tall as her waist, measuring it with her hand, no flower and no bud, light blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Соломія і насіння",
-   "part": 0,
-   "after": 10,
-   "file": "uk/solomiya-i-nasinnya-10.png",
-   "character": "a cute small girl with long dark braids and a red ribbon in a white vyshyvanka with red embroidery and a blue skirt, and two cute chubby brown sparrows",
-   "scene": "two brown sparrows sitting side by side on a woven wattle fence, looking hungry and waiting, light blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Жовтий змій",
-   "part": 0,
-   "after": 2,
-   "file": "uk/zhovtyi-zmii-2.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt and red shorts, a cute chubby ginger dog with floppy ears and a green collar, and a big yellow diamond kite with a long tail",
-   "scene": "the boy carrying the big yellow kite out through a wooden village gate, his hair blowing in the wind, light blue sky, green grass",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Жовтий змій",
-   "part": 0,
-   "after": 4,
-   "file": "uk/zhovtyi-zmii-4.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt and red shorts, a cute chubby ginger dog with floppy ears and a green collar, and a big yellow diamond kite with a long tail",
-   "scene": "the boy running up a green hill holding the string, the yellow kite rising just behind him, light blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Жовтий змій",
-   "part": 0,
-   "after": 6,
-   "file": "uk/zhovtyi-zmii-6.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt and red shorts, a cute chubby ginger dog with floppy ears and a green collar, and a big yellow diamond kite with a long tail",
-   "scene": "the ginger dog leaping up with its paws in the air toward the long tail of the yellow kite flying just above, not touching it, light blue sky, green grass",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Жовтий змій",
-   "part": 0,
-   "after": 8,
-   "file": "uk/zhovtyi-zmii-8.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt and red shorts, a cute chubby ginger dog with floppy ears and a green collar, and a big yellow diamond kite with a long tail",
-   "scene": "the yellow kite landing on top of the surprised ginger dog on the grass, light blue sky, green grass",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Жовтий змій",
-   "part": 0,
-   "after": 10,
-   "file": "uk/zhovtyi-zmii-10.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt and red shorts, a cute chubby ginger dog with floppy ears and a green collar, and a big yellow diamond kite with a long tail",
-   "scene": "the boy laughing and hugging the happy ginger dog, the yellow kite lying on the grass beside them, light blue sky, green grass",
-   "seed": 37
   }
  ]
 }
