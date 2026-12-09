@@ -172,7 +172,7 @@ home wifi, and the name and avatar go over the air to boards nearby).
 - Protocol (`together.h`): one 144-byte `Wire`, the device's whole state, every `SEND_MS` and at once on a change;
   magic "RLY2", version 2. A device on its track cards broadcasts (`to` 0, stage `Looking`, `in` once its kid tapped
   Race!) every `HERE_MS`; the guest answers addressed to it;
-  once paired each sends only to its peer and takes datagrams only from its peer addressed to itself (the levels go
+  once paired each addresses only its peer (on the board every frame is still a broadcast every board in range hears) and takes datagrams only from its peer addressed to itself (the levels go
   only once paired). Numbers from the network are held to the track (`onPeer`); the peer's race fields count only when
   its `raceId` is this race's (`sameRace`), and a guest's race id resets when it joins. `lan::Radio` (`os/lan.h`) is the
   transport: `net::Nearby` on the board (ESP-NOW broadcasts on channel 1, no network joined, a radio job like Radar's; a datagram

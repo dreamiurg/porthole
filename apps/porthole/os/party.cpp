@@ -38,7 +38,7 @@ void Party::setMe(const char* name, uint8_t avatar) { copyName(name_, name ? nam
 
 void Party::open(bool on) {
   open_ = on;
-  if (!on && !locked()) in_ = false;
+  if (!on && !locked() && in_) { in_ = false; due_ = true; }   // one last frame says this kid is out
 }
 
 void Party::tap() {
@@ -100,23 +100,31 @@ void Party::take(const Frame& f, size_t len, uint32_t from, int8_t rssi) {
   if (in && (!p.in || p.session != f.session)) p.inSinceMs = ms_ - f.inFor;
   copyName(p.name, f.name);
   p.avatar = f.avatar; p.in = in; p.ready = f.flags & F_READY; p.rssi = rssi; p.heardMs = ms_; p.session = f.session;
-  if (!locked() && in_ && f.session) takeLock(f);
+  if (f.session && f.session != session_) takeLock(f);
   if (locked()) hearMember(f, len, from);
 }
 
-// A lock that lists this board, while its kid is in: it joins that party.
+// A lock that lists this board joins it while its kid is in. Two boards that saw the taps in a different order can
+// both lock (five or more in at once): a board locked a moment ago moves to the lower host's party, so they end as one.
 void Party::takeLock(const Frame& f) {
   int n = 0;
   bool mine = false;
-  for (; n < MAX && f.member[n]; n++) mine |= f.member[n] == self();
-  if (mine) lock(f.member, n, f.session);
+  uint32_t host = f.member[0];
+  for (; n < MAX && f.member[n]; n++) {
+    mine |= f.member[n] == self();
+    if (f.member[n] < host) host = f.member[n];
+  }
+  const bool join = !locked() ? in_ : ms_ - lockMs_ < DROP_MS && host < this->host();
+  if (mine && join) lock(f.member, n, f.session);
 }
 
 void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
   for (int i = 0; i < count_; i++) {
     Member& m = member_[i];
-    if (m.addr != from || i == selfIdx_ || m.gone) continue;
-    if (f.session == session_) {
+    if (m.addr != from || i == selfIdx_) continue;
+    if (m.gone && !(m.quit && f.session == session_)) return;   // gone for good, unless it went to another party
+    if (f.session == session_) {                               // that gave way to this one (takeLock)
+      m.gone = m.quit = false;
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
       copyName(m.name, f.name); m.avatar = f.avatar;
       if (len > HEAD) { m.len = (uint16_t)(len - HEAD); memcpy(m.payload, f.payload, m.len); m.gen++; }
@@ -165,7 +173,7 @@ void Party::gather() {
 }
 
 void Party::lock(const uint32_t* order, int n, uint32_t session) {
-  session_ = session; count_ = n; selfIdx_ = -1;
+  session_ = session; count_ = n; selfIdx_ = -1; lockMs_ = ms_;
   gathering_ = false; ins_ = 0; due_ = true;
   for (int i = 0; i < n; i++) {
     Member& m = member_[i];
@@ -214,7 +222,7 @@ void Party::tick(uint32_t ms) {
     gather();
   }
   const uint32_t every = locked() ? SEND_MS : HERE_MS;
-  if ((locked() || open_) && (due_ || ms - sentMs_ >= every)) send();
+  if (due_ || ((locked() || open_) && ms - sentMs_ >= every)) send();
 }
 
 void Party::leave() {

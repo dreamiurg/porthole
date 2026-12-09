@@ -824,9 +824,11 @@ void nearbyJob() {
     g_nearSelf = nearAddr(mac);
     g_nearState = lan::S_READY;
     while (g_nearWant && !g_dark) { while (nearSend()) {} vTaskDelay(pdMS_TO_TICKS(5)); }
+    while (nearSend()) {}   // a game's goodbyes, queued just before it stopped the radio
     g_nearSelf = 0;
     if (g_nearWant) g_nearState = lan::S_JOINING;   // the dark sent it away: it starts again when the screen wakes
   }
+  WiFi.setSleep(true);   // power save back on for the jobs after this one (Arduino keeps the flag)
   esp_now_unregister_recv_cb();
   esp_now_deinit();
   wifiOff();

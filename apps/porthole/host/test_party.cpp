@@ -111,7 +111,10 @@ void lobby() {
   r.run(100);
   r[2].nearby(r.hub.now, near, 4);
   assert(near[0]->in && !r[0].gathering());   // one in: no window yet
-  r.boards[0]->p.open(false);                 // left the lobby page: out, and quiet
+  r.boards[0]->p.open(false);                 // left the lobby page: out at once, then quiet
+  r.run(100);
+  r[2].nearby(r.hub.now, near, 4);
+  assert(!near[0]->in);
   r.run(party::SEEN_MS + 100);
   assert(!r[0].amIn() && r[2].nearby(r.hub.now, near, 4) == 1);
 }
@@ -214,6 +217,27 @@ void lossyLocks() {
   for (int loss : {0, 10, 30}) payloadAndHandOver(loss, 10, 30, (uint32_t)loss + 3);
 }
 
+// Five tap in at once on jittery air: the boards can see the taps in different orders and two may lock, but they end
+// as one party of four, and anyone left over is on their own.
+void fiveAtOnce() {
+  for (uint32_t seed = 1; seed <= 40; seed++) {
+    Room r(5, 10, 10, 60, seed);
+    r.run(300);
+    for (int i = 0; i < 5; i++) r[i].tap();
+    r.run(party::DROP_MS + 1500);
+    int four = -1;
+    for (int i = 0; i < 5; i++) if (r[i].locked() && r[i].left() == 4) four = i;
+    assert(four >= 0);
+    std::vector<int> in;
+    for (int i = 0; i < 5; i++) {
+      if (r[i].session() == r[four].session()) { in.push_back(i); continue; }
+      assert(!r[i].locked() || r[i].left() == 1);
+    }
+    assert(in.size() == 4);
+    sameParty(r, in);
+  }
+}
+
 // Old firmware, another game, junk: none of it is a board in the lobby.
 void strangers() {
   Room r(2);
@@ -240,6 +264,7 @@ int main() {
   fifth();
   payloadAndHandOver(0, 0, 0, 1);
   lossyLocks();
+  fiveAtOnce();
   strangers();
   puts("test_party: ok");
   return 0;
