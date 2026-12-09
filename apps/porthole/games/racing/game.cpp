@@ -9,6 +9,7 @@ namespace racing {
 namespace {
 using paint::Leave;
 constexpr uint32_t GRIP_LOST_MS = 300, FINISH_MS = 1500;
+constexpr uint32_t QUICK_GO_MS = 1500;   // demo: the grip page shows this long before a held grip starts the race
 bool inside(const ui::Box& b, int x, int y) { return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 // A fresh press that began on the button: holding, sliding in from elsewhere or a carried touch never fires.
 bool press(const Input& in, const ui::Box& b) { return in.hit(b.x, b.y, b.w, b.h) && in.pressed && inside(b, in.downX, in.downY); }
@@ -31,7 +32,8 @@ void Game::enter(const AppEnter& e) {
   if (e.who) { snprintf(wire_.name, sizeof wire_.name, "%s", e.who->name); wire_.avatar = e.who->avatar; }
   link_.begin(lan::radio());   // on the track cards, says this kid is here (Together)
   if (lan::radio()) lan::radio()->start();
-  go(Screen::Tracks);
+  quick_ = e.demo;   // a stranger: Desert Canyon, straight to the grip page
+  go(quick_ ? Screen::Calibrate : Screen::Tracks);
 }
 
 void Game::leave() {
@@ -149,7 +151,8 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::go(Screen s) {
   screen_ = s;
-  if (s == Screen::Calibrate) { calibration_ = {}; gripSet_ = false; }
+  if (s != Screen::Calibrate) quick_ = false;   // only the visit's first race starts by itself
+  if (s == Screen::Calibrate) { calibration_ = {}; gripSet_ = false; gripMs_ = ms_; }
   else if (s != Screen::Race) recenter_ = false;   // a recenter only ever returns to the race it paused
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
@@ -283,7 +286,8 @@ void Game::updateCalibrate() {
     return;
   }
   if (gripDone_) { awaitStart(); return; }
-  if (!ui::clicked(in_, paint::NEXT) || !gripReady()) return;
+  const bool held = quick_ && ms_ - gripMs_ >= QUICK_GO_MS;   // demo: held like a wheel is Go, once the page was seen
+  if (!(held || ui::clicked(in_, paint::NEXT)) || !gripReady()) return;
   neutral_ = grip_;
   if (!recenter_ && duo_) { gripDone_ = true; awaitStart(); return; }   // set: now the other kid's grip
   if (!recenter_) { startRace(); return; }

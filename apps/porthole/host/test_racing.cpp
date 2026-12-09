@@ -115,6 +115,25 @@ void calibrationGate() {
   assert(r.g.race().track == &TRACK[1]);
 }
 
+// Demo mode: no cards, no lesson, no Go. Flat on the table it waits on the grip page; lifted like a wheel, the race
+// counts down on Desert Canyon by itself. Only that first race: Tracks and a card are the usual way.
+void demoStartsARace() {
+  Rig r;
+  static const Profile who = {0, "Guest", 0, 8, 0};
+  r.grav = {0, 0, -1000};
+  AppEnter e{&who, &who, nullptr, 1, 1000000, r.ms, false};
+  e.demo = true;
+  r.g.enter(e);
+  r.wait(1000);
+  assert(r.g.screen() == Game::Screen::Calibrate);
+  r.grav = {0, 1000, 0};
+  r.wait(600);
+  assert(r.g.screen() == Game::Screen::Race && r.g.race().phase == Phase::Countdown && r.g.race().track == &TRACK[0]);
+  r.g.debugCmd("calibrate");
+  r.wait(1000);
+  assert(r.g.screen() == Game::Screen::Calibrate);   // a recenter or a later grip page waits for Go again
+}
+
 void countdownAndButtons() {
   Rig r;
   r.toRace(0);
@@ -873,6 +892,7 @@ int main() {
   geometry();
   wheel();
   calibrationGate();
+  demoStartsARace();
   countdownAndButtons();
   pauseHoldAndResume();
   recenterAndLeave();

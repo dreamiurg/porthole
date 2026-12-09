@@ -8,7 +8,10 @@ tracks, platform contract, and the two approved reference boards the look follow
 
 ## Player contract
 
-- Every launcher entry starts at the four track cards (Desert Canyon, Industrial Ruins, Snow Track, Night Run), all
+- In demo mode (`AppEnter::demo`, 2026-12-09) an entry skips the cards and the lesson: the grip page on Desert Canyon,
+  and the race counts down by itself once the page has shown 1.5 s and the puck is held like a wheel (`quick_`; only
+  that first race, never a recenter). Tracks and Results lead to the cards as usual.
+- Every other launcher entry starts at the four track cards (Desert Canyon, Industrial Ruins, Snow Track, Night Run), all
   open, with Home, Times, Car (the garage, below) and the difficulty chip under them ("Rivals" over Auto / Easy / Normal / Hard, a user request of
   2026-10-31; a tap cycles it and checkpoints it at once (`saveUrgent`), per kid, Auto by default; a quick double tap
   skips a setting, by design: it cycles). Easy races at level -8, Normal at level 0 on every track (each track's

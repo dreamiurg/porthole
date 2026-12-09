@@ -19,7 +19,7 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
   minutes; the last heartbeat tells where it stopped.
 - `game_closed` {game, seconds, stars, exit, active_s, where}: `seconds` from open to close, `active_s` without idle
   stretches (a minute without a touch or a move), `stars` earned minus spent, `exit` is `home`, `rest` (the kid
-  rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 90 s), `where`
+  rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 3 min), `where`
   the screen it was on: the quit point.
 
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.

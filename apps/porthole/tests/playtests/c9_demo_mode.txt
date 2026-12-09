@@ -60,9 +60,12 @@ snap c9_attract_poster
 tap 80 80
 wait 450
 screen
-expect-screen race_tracks
-# a game put down for 90 s goes back to the posters
-wait 91000
+# demo mode: no track cards; the grip page shows a moment, then a held grip starts the race
+expect-screen race_calibrate
+wait 1500
+expect-screen race_countdown
+# a game put down for 3 min goes back to the posters
+wait 181000
 expect-screen show
 # a reboot keeps the mode, with a fresh guest
 reboot

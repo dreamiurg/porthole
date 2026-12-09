@@ -358,6 +358,18 @@ static void homeFrame(uint8_t breed, uint8_t* out) {
   g.enter({&kid, &kid, &slot, 1, day0, 0}); g.update(day0, 2000, Input{}); g.render();   // past the splash: home
   memcpy(out, gfx::fb, sizeof gfx::fb);
 }
+// Demo mode: no parcel, no name, no house. Past the splash a guest is home with a Golden pup, Connor.
+static void demoAdoptsAtOnce() {
+  static Game g; const Profile kid = {0, "Guest", 0, 8, 0};
+  const SaveSlot none = {nullptr, 0};
+  AppEnter e{&kid, &kid, &none, 1, day0, 0};
+  e.demo = true;
+  g.enter(e); g.update(day0, 2000, Input{});
+  assert(!strcmp(g.screenName(), "home"));
+  const void* data; size_t len; Save s;
+  assert(g.takeSave(&data, &len, true) && pet::loadBlob(data, len, s));
+  assert(s.hasDog && s.breed == 0 && !strcmp(s.petName, "Connor") && !strcmp(s.kidName, "Guest"));
+}
 static void breedDraws() {
   static uint8_t golden[sizeof gfx::fb], corgi[sizeof gfx::fb];
   homeFrame(0, golden); homeFrame(5, corgi);
@@ -658,6 +670,7 @@ int main() {
   collarTable();
   learningPaysStars();
   retireKeepsKidProgress();
+  demoAdoptsAtOnce();
   giftAfterClockSetBack();
   wallRollsAtFour();
   simulateEmptyRoom();
