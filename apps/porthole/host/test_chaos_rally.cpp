@@ -324,7 +324,13 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 }
 }  // namespace
 
+// Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 8 (27, 1458: a grip left
+// out at once), 1 (72: rivals jump at a hand-over), 2 (2412, 2894: a grip page waiting for good), 6 (1215: "no
+// winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally).
+const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {2412, "clean"}, {1215, "clean"},
+                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}};
+
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
-  return chaos::sweep(argc, argv, 18, room);
+  return chaos::sweep(argc, argv, 18, room, FIXED, (int)(sizeof FIXED / sizeof *FIXED));
 }

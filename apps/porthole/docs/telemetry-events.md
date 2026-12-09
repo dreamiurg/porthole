@@ -79,7 +79,7 @@ game's rounds (the Admin "Math quiz" switch).
 
 Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
 first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the
-others raced on without this kid's grip); `players` the kids in it (1 for a kid who backed out before anyone joined),
+others raced on without this kid's grip) or `no_start` (a race was due and none came: "Race is off"); `players` the kids in it (1 for a kid who backed out before anyone joined),
 `wait_ms` from the kid's tap on Race!. No names.
 
 A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's garage).
