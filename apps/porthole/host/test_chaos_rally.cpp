@@ -7,7 +7,9 @@
 // board (the party takes four), a board on the last firmware (Rally's Wire version 2, a stranger to version 3), and a
 // kid who holds the lap chip to pause everyone (two at once, or as the host loses power), and boards that go dark for a
 // while and light again, in the lobby or mid-race. Every face on a race or Results screen must be that kid's avatar.
-// `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N` replays.
+// Outside clean air the kids' fingers are not clean either: a third stream picks host/touch_noise.h's `shaky` or
+// `slips` for the room (jitter, failed reads, presses cut in two, a second finger). `make test` runs a fast set;
+// `--seeds A-B` sweeps, `--seed N` replays.
 #include "host/check.h"
 #include <math.h>
 #include <stdio.h>
@@ -19,6 +21,7 @@
 #include "gfx565.h"
 #include "games/racing/game.h"
 #include "host/chaos.h"
+#include "host/touch_noise.h"
 
 using namespace racing;
 namespace {
@@ -89,6 +92,7 @@ struct Kid {
   uint32_t sleepAt = 0, sleepFor = 0, lookAt = 0;
   bool asleep = false;
   chaos::Rng* hands = nullptr;   // the draws for this kid's extra presses (the room's second stream)
+  std::unique_ptr<chaos::Touch> glass;   // what the board's touch controller makes of this kid's finger
   int tries = 0;
   Game::Screen page = Game::Screen::Tracks;
   float rival[CARS] = {};                 // last frame's rivals, to catch a jump
@@ -111,7 +115,8 @@ struct Kid {
   void frame(uint32_t t) {
     const bool down = finger(t);
     const uint32_t ms = clock0 + t;
-    Input in = tracker.step(down, px, py, ms);
+    const board::Touch seen = glass->step(down, px, py);
+    Input in = tracker.step(seen.down, seen.x, seen.y, ms);
     in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
     g->update(1000000 + t / 1000, ms, in);   // millis() wraps; the wall clock does not
   }
@@ -162,15 +167,18 @@ struct Room {
   int old = -1;         // the kid on the last firmware, if any
   bool oldLobby = false;   // ... and its party frames carry the old game id too
   bool fifth = false;   // a fifth board taps in too
+  const chaos::Fingers* fingers;   // the kids' touch: clean in clean air, else shaky or slips (a third stream)
   Room(uint32_t s, const chaos::Faults& faults, chaos::Stats& stats)
-      : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)), more((uint64_t)s * 0x9E3779B97F4A7C15ull + 5) {
+      : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)), more((uint64_t)s * 0x9E3779B97F4A7C15ull + 5),
+        fingers(chaos::fingers(strcmp(faults.name, "clean") ? (chaos::Rng((uint64_t)s * 0xD1B54A32D192ED03ull + 7).below(2) ? "slips" : "shaky") : "clean")) {
     bus.stats = &st;
   }
 };
 
 Kid::Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per)
     : port(&r.bus, addr), link(&port, r.f, (uint64_t)r.seed * 31 + (uint64_t)i, &r.st, &r.weather),
-      who{(uint8_t)i, {}, (uint8_t)(i % 4), 8, 0}, clock0(c0), period(per), hands(&r.more) {
+      who{(uint8_t)i, {}, (uint8_t)(i % 4), 8, 0}, clock0(c0), period(per), hands(&r.more),
+      glass(std::make_unique<chaos::Touch>(*r.fingers, (uint64_t)r.seed * 131 + (uint64_t)i, nullptr)) {
   r.bus.ports.push_back(&port);
   snprintf(who.name, sizeof who.name, "%s", NAMES[i]);
   g = std::make_unique<Game>();
@@ -313,7 +321,7 @@ void step(Room& r, uint32_t t) {
 
 
 void dump(const Room& r) {
-  fprintf(stderr, "extras: old %d%s fifth %d pauses", r.old, r.oldLobby ? " (lobby)" : "", r.fifth);
+  fprintf(stderr, "extras: old %d%s fifth %d fingers %s pauses", r.old, r.oldLobby ? " (lobby)" : "", r.fifth, r.fingers->name);
   for (auto& a : r.k) if (a->pauseAt || a->pauseT) fprintf(stderr, " %s@%u%s+%u", a->who.name, a->pauseAt ? a->pauseAt : a->pauseT, a->pauseT ? "(t)" : "", a->resumeWait);
   fprintf(stderr, " sleeps");
   for (auto& a : r.k) if (a->sleepAt) fprintf(stderr, " %s@%u", a->who.name, a->sleepAt);
@@ -381,16 +389,26 @@ bool lobbyNap(const Room& r) {
   return false;
 }
 
-int ends(Room& r) {
-  // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
-  // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
-  // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
+// Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
+// Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
+// the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
+// A slipped press opened a page the kid then waits on, not a board left behind: a racer's tap on Pause's Leave
+// (Confirm asks), or a press cut in two while a second finger rested on the cards' How to, Times or Garage button.
+bool slipped(const Room& r, const Kid& a) {
+  using S = Game::Screen;
+  const S at = a.screen();
+  return r.fingers != chaos::fingers("clean") &&
+         (a.raced ? at == S::Confirm : !a.g->duo().on && (at == S::HowTo || at == S::Board || at == S::Garage));
+}
+void nobodyWaits(Room& r) {
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
   for (auto& a : r.k) on += !a->off && a->who.id != r.old;
   const bool napped = lobbyNap(r);
   for (auto& a : r.k) {
     if (a->off || a->who.id == r.old) continue;
-    if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
+    finished += a->raced;
+    if (slipped(r, *a)) { r.st.strays++; assert(!r.hard); continue; }
+    if (a->raced) { assert(a->screen() == Game::Screen::Results); continue; }
     assert(a->screen() == Game::Screen::Tracks);
     if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
     if (a->sleepAt || napped) continue;   // it went dark, or a board went dark in the lobby: missing the race is fair
@@ -398,9 +416,8 @@ int ends(Room& r) {
     r.st.strays++;
     assert(!r.hard);
   }
-  return finished;
+  assert(results(r) <= finished);
 }
-
 void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   Room r(seed, f, st);
   populate(r);
@@ -409,8 +426,7 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
     step(r, t);
   }
   if (getenv("CHAOS_TRACE")) dump(r);
-  if (!f.agree) return;   // hostile air: surviving it sanely is the test
-  assert(results(r) <= ends(r));
+  if (f.agree) nobodyWaits(r);   // hostile air: surviving it sanely is the test
 }
 }  // namespace
 

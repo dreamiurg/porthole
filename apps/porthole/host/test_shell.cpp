@@ -650,8 +650,40 @@ static void tiltIsActivity() {
   ActivityTracker c; Input e; e.gx = e.gz = -32768; e.gy = 32767;
   c.step(e, true, 0);
   e.gx = e.gz = 32767; e.gy = -32768;
-  c.step(e, false, 70000);
+  c.step(e, false, 69960);
+  c.step(e, false, 70000);   // a move takes two readings that agree
   assert(c.idleMs(70000) == 0);
+}
+
+// One sensor spike is not a move: a move takes two readings in a row, both over MOVE_MG from the reference and within
+// MOVE_MG of each other, so a real tilt counts one sample late; a finger counts at once (chaos findings, 2026-12-09).
+static void activitySpikes() {
+  ActivityTracker a;
+  Input in; in.gz = -1000;   // lying flat
+  a.step(in, true, 0);
+  in.gz = 1500; a.step(in, false, 40);    // a spike...
+  in.gz = -1000; a.step(in, false, 80);   // ...and its return
+  assert(a.idleMs(80) == 80);
+  in.gx = 900; a.step(in, false, 120);    // two far readings that disagree
+  in.gx = -900; a.step(in, false, 160);
+  in.gx = 0; a.step(in, false, 200);
+  assert(a.idleMs(200) == 200);
+  in.gy = 500; in.gz = -860; a.step(in, false, 240);   // picked up: 30 degrees
+  assert(a.idleMs(240) == 240);
+  in.gy = 520; a.step(in, false, 280);                 // the next reading agrees
+  assert(a.idleMs(280) == 0);
+  a.step(in, false, 320);   // held there: the reference moved with it
+  assert(a.idleMs(320) == 40);
+  a.step(in, true, 360);    // a finger counts at once
+  assert(a.idleMs(360) == 0);
+  in.gx = 900; a.step(in, false, 400);   // shaken: three readings in a row far off, each far from the last
+  in.gx = -900; a.step(in, false, 440);
+  assert(a.idleMs(440) == 80);
+  in.gx = 900; a.step(in, false, 480);
+  assert(a.idleMs(480) == 0);
+  ActivityTracker b;        // and so does the first reading (a shell just booted)
+  b.step(in, false, 90000);
+  assert(b.idleMs(90000) == 0);
 }
 
 // The clock set back never strands anyone: to an earlier day it lifts the cap; within the day the rest still ends
@@ -1972,7 +2004,7 @@ int main() {
   newerSaveKept();
   dailyCap();
   idleNotCounted();
-  tiltIsActivity();
+  tiltIsActivity(); activitySpikes();
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
