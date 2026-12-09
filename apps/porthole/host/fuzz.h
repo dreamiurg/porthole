@@ -9,7 +9,7 @@
 //                     of them receives takes the stream's next byte, which passes it, flips bytes, cuts it short,
 //                     overwrites or grows it, or says it came from another board (Tamper). An empty input is clean air.
 //   saves             first byte: the game (APPS order; top bit: reseal), the rest the blob every profile slot holds
-//   shell             the NVS the shell boots from: records of [key index, top bit: reseal][length lo][length hi][bytes]
+//   shell             the NVS the shell boots from: records of [key (fuzz::key), top bit: reseal][length lo][hi][bytes]
 //   telemetry_log     the flash log's first bytes (the rest erased), restored by telemetry::Queue::restore
 //   telemetry_txt     the SD card's /porthole/telemetry.txt (the firmware reads 511 bytes of it)
 //   version           the update server's version text (shell::parseVersion, shell::newer)
@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -53,10 +54,15 @@ struct Feed {
   uint8_t byte() { return at < n ? d[at++] : 0; }
 };
 
+// The addresses a frame can claim: the boards of the scripted session, a stranger, nobody.
+constexpr uint32_t ADDRS[] = {11, 22, 33, 44, 0xF0000001u, 0};
+constexpr int N_ADDRS = (int)std::size(ADDRS);
+
 // A board's radio as the stream treats it: what it receives is tampered with, what it sends goes out as is.
 struct Tamper final : lan::Radio {
-  lan::Radio* in; Feed* feed; const uint32_t* addrs; int nAddrs;
-  Tamper(lan::Radio* r, Feed* f, const uint32_t* a, int n) : in(r), feed(f), addrs(a), nAddrs(n) {}
+  lan::Radio* in; Feed* feed;
+  Tamper(lan::Radio* r, Feed* f) : in(r), feed(f) {}
+  int8_t rssi() override { return in->rssi(); }
   void start() override { in->start(); }
   void stop() override { in->stop(); }
   lan::State state() override { return in->state(); }
@@ -76,26 +82,22 @@ struct Tamper final : lan::Radio {
         for (int k = feed->byte(); k && at < cap; k--) b[at++] = feed->byte();
         return at > n ? at : n;
       }
-      case 7: *from = addrs[(op & 31) % nAddrs]; return n;   // someone else's (a stranger, a member, itself)
+      case 7: *from = ADDRS[(op & 31) % N_ADDRS]; return n;   // someone else's (a stranger, a member, itself)
       default: return n;
     }
   }
 };
-// The addresses a frame can claim: the boards of the scripted session, a stranger, nobody.
-constexpr uint32_t ADDRS[] = {11, 22, 33, 44, 0xF0000001u, 0};
-constexpr int N_ADDRS = (int)(sizeof ADDRS / sizeof ADDRS[0]);
 
 // --- party: three boards in a lobby, all tap in, lock, send payloads; one leaves. ---------------------------------
 inline void saneParty(const party::Party& p, uint32_t ms) {
-  int checks = 0;
-  CHECK(p.count() >= 0 && p.count() <= party::MAX);
-  if (p.locked()) CHECK(p.selfIndex() >= 0 && p.selfIndex() < p.count());
-  for (int i = 0; i < p.count(); i++) CHECK(memchr(p.member(i).name, 0, 12) && p.member(i).len <= party::PAYLOAD);
+  assert(p.count() >= 0 && p.count() <= party::MAX);
+  if (p.locked()) assert(p.selfIndex() >= 0 && p.selfIndex() < p.count());
+  for (int i = 0; i < p.count(); i++) assert(memchr(p.member(i).name, 0, 12) && p.member(i).len <= party::PAYLOAD);
   const party::Peer* near[party::NEAR];
   const int k = p.nearby(ms, near, party::NEAR);
-  CHECK(k >= 0 && k <= party::NEAR);
-  for (int i = 0; i < k; i++) CHECK(memchr(near[i]->name, 0, 12));
-  (void)p.left(); (void)p.host(); (void)p.msLeft(ms); (void)checks;
+  assert(k >= 0 && k <= party::NEAR);
+  for (int i = 0; i < k; i++) assert(memchr(near[i]->name, 0, 12));
+  (void)p.left(); (void)p.host(); (void)p.msLeft(ms);
 }
 inline void party(const uint8_t* d, size_t n) {
   constexpr int B = 3;
@@ -108,7 +110,7 @@ inline void party(const uint8_t* d, size_t n) {
   for (int i = 0; i < B; i++) {
     port.push_back(std::make_unique<chaos::Port>(&bus, ADDRS[i]));
     bus.ports.push_back(port.back().get());
-    radio.push_back(std::make_unique<Tamper>(port.back().get(), &feed, ADDRS, N_ADDRS));
+    radio.push_back(std::make_unique<Tamper>(port.back().get(), &feed));
     radio.back()->start();
     p[i].begin(radio.back().get(), 7);
     p[i].setMe(names[i], (uint8_t)i);
@@ -126,9 +128,7 @@ inline void party(const uint8_t* d, size_t n) {
     }
   }
   // Clean air (no input) must reach the states the fuzzing is for, or a harness that drifted would test the lobby only.
-  int checks = 0;
-  if (!n) CHECK(p[0].locked() && p[0].count() == B && p[0].left() == B - 1 && p[0].member(1).gen > 50);
-  (void)checks;
+  if (!n) assert(p[0].locked() && p[0].count() == B && p[0].left() == B - 1 && p[0].member(1).gen > 50);
 }
 
 // --- rally: two kids race together from the track cards to the finish, both boards in the tampered air. ------------
@@ -139,7 +139,7 @@ struct Racer {
   InputTracker tracker;
   Profile who;
   uint32_t ms = 1000, wallet = 0;
-  Racer(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed, ADDRS, N_ADDRS), who{(uint8_t)i, {}, (uint8_t)i, 8, 0} {
+  Racer(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed), who{(uint8_t)i, {}, (uint8_t)i, 8, 0} {
     static uint8_t px[2][20 * 20];
     static const gfx::Sprite avatars[2] = {{20, 20, px[0]}, {20, 20, px[1]}};
     snprintf(who.name, sizeof who.name, "%s", i ? "Zoe" : "Sam");
@@ -174,9 +174,7 @@ inline void rally(const uint8_t* d, size_t n) {
       raced |= k == 1 && r[1]->g.screen() == racing::Game::Screen::Race && r[1]->g.duo().on;
     }
   for (auto& x : r) x->g.leave();
-  int checks = 0;
-  if (!n) CHECK(raced);   // clean air reaches the race together (see party)
-  (void)checks;
+  if (!n) assert(raced);   // clean air reaches the race together (see party)
 }
 
 // --- saves: one game entered with the blob in every profile slot, played a few frames, its save taken. -----------
@@ -202,19 +200,26 @@ inline void saves(const uint8_t* d, size_t n) {
     a->takeSave(&out, &outLen, true);
   }
   a->leave();
-  if (a->takeSave(&out, &outLen, true)) { int checks = 0; CHECK(outLen <= shell::BLOB_MAX); (void)checks; }
+  if (a->takeSave(&out, &outLen, true)) { assert(outLen <= shell::BLOB_MAX); }
 }
 
 // --- shell: the shell boots on the NVS from the input, shows the picker, a kid is made and opens a game. ----------
-// Every key the shell, its migrations and the firmware's "sys" settings read.
+// Every key the shell, its migrations and the firmware's "sys" settings read; then every game's four slots (key()).
 struct Key { const char* ns; const char* key; };
 constexpr Key KEYS[] = {
     {"sys", "lite"}, {"sys", "admin"}, {"sys", "sound"}, {"sys", "warmup"}, {"sys", "demo"}, {"sys", "limits"},
     {"sys", "stime"}, {"sys", "window"}, {"sys", "games"}, {"sys", "pinlock"}, {"porthole", "p0"}, {"porthole", "p1"},
     {"porthole", "p2"}, {"porthole", "p3"}, {"porthole", "m"}, {"porthole", "mb"}, {"crago", "s0"}, {"crago", "s1"},
     {"crago", "s2"}, {"crago", "s3"}, {"crago", "save"}, {"biscuit", "s0"}, {"biscuit", "pet1"}, {"zoegotchi", "pet1"},
-    {"zoegotchi", "pet2"}, {"zoegotchi", "pet3"}, {"timescards", "s0"}, {"racing", "s0"}};
-constexpr int N_KEYS = (int)(sizeof KEYS / sizeof KEYS[0]);
+    {"zoegotchi", "pet2"}, {"zoegotchi", "pet3"}};
+constexpr int N_KEYS = (int)std::size(KEYS), N_ALL = N_KEYS + 4 * N_APPS;
+static_assert(N_ALL <= 128, "a record's key is seven bits");
+// Key k of N_ALL: the shell's, or game (k - N_KEYS) / 4's slot s0..s3.
+inline Key key(int k) {
+  if (k < N_KEYS) return KEYS[k];
+  static char slot[4][3] = {"s0", "s1", "s2", "s3"};
+  return {APPS[(k - N_KEYS) / 4]->store(), slot[(k - N_KEYS) % 4]};
+}
 struct Store final : shell::Store {
   struct Entry { std::string ns, key; std::vector<uint8_t> data; };
   std::vector<Entry> e;
@@ -243,7 +248,7 @@ struct Store final : shell::Store {
 inline void fill(Store& st, const uint8_t* d, size_t n) {
   for (size_t at = 0; at + 3 <= n;) {
     static uint8_t b[shell::BLOB_MAX];
-    const Key& k = KEYS[(d[at] & 0x7F) % N_KEYS];
+    const Key k = key((d[at] & 0x7F) % N_ALL);
     const bool seal = d[at] & 0x80;
     size_t len = d[at + 1] | (size_t)d[at + 2] << 8;
     at += 3;
@@ -338,15 +343,13 @@ inline void telemetryTxt(const uint8_t* d, size_t n) {
 inline void version(const uint8_t* d, size_t n) {
   char t[16];   // the firmware refuses a body of 16 bytes or more
   int v[3];
-  if (shell::parseVersion(text(d, n, t, sizeof t), v)) { int checks = 0; CHECK(v[0] >= 0 && v[1] >= 0 && v[2] >= 0); (void)checks; }
+  if (shell::parseVersion(text(d, n, t, sizeof t), v)) { assert(v[0] >= 0 && v[1] >= 0 && v[2] >= 0); }
   (void)shell::newer(t, "0.45.9"); (void)shell::newer("0.45.9", t);
 }
 inline void ipapi(const uint8_t* d, size_t n) {
   char out[64];
   if (n >= 64 || !timezones::detectedZone((const char*)d, n, out)) return;   // the firmware reads at most 63 bytes
-  int checks = 0;
-  CHECK(memchr(out, 0, sizeof out) && timezones::find(out));
-  (void)checks;
+  assert(memchr(out, 0, sizeof out) && timezones::find(out));
 }
 template <typename T> inline bool blob(const uint8_t* d, size_t n, T& out) {
   if (n < sizeof out) return false;   // the firmware's loadBlob: a key of another size is no key
@@ -382,7 +385,7 @@ inline void batcal(const uint8_t* d, size_t n) {
     utc += raw & 1 ? 600 : 10;   // now and then a sleep between two readings
     g.sample(utc, battery::calibrated(raw, c.scale));
     const battery::Reading r = g.now();
-    int checks = 0; CHECK(r.pct <= 100); (void)checks;
+    assert(r.pct <= 100);
   }
 }
 
@@ -391,7 +394,7 @@ constexpr Target TARGETS[] = {
     {"party", party}, {"rally", rally}, {"saves", saves}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
     {"telemetry_txt", telemetryTxt}, {"version", version}, {"ipapi", ipapi}, {"tz", tz}, {"rtc_clock", rtcClock},
     {"batcal", batcal}};
-constexpr int N_TARGETS = (int)(sizeof TARGETS / sizeof TARGETS[0]);
+constexpr int N_TARGETS = (int)std::size(TARGETS);
 inline const Target* target(const char* name) {
   for (const Target& t : TARGETS) if (name && !strcmp(t.name, name)) return &t;
   return nullptr;

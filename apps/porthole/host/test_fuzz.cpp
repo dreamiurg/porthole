@@ -10,6 +10,7 @@
 //   test_fuzz --corpus               rewrite the seed files (seed-*) from real blobs; crash files stay
 #include "host/check.h"
 #include <dirent.h>
+#include <sys/stat.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +20,8 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "host/fixtures/kingdom_save_v1.h"
+#include "host/fixtures/times_cards_save_v3.h"
 #include "host/fuzz.h"
 
 namespace {
@@ -27,10 +30,14 @@ constexpr const char* DIR_ROOT = "host/fuzz";
 constexpr uint32_t FAST = 220;   // seeds in `make test`: about a second
 
 Bytes readFile(const std::string& path) {
-  Bytes b;
   FILE* f = fopen(path.c_str(), "rb");
-  if (!f) { fprintf(stderr, "fuzz: cannot read %s\n", path.c_str()); exit(2); }
-  for (int c; (c = fgetc(f)) != EOF;) b.push_back((uint8_t)c);
+  long n = -1;
+  if (f && !fseek(f, 0, SEEK_END)) n = ftell(f);
+  Bytes b(n > 0 ? (size_t)n : 0);
+  if (n < 0 || fseek(f, 0, SEEK_SET) || fread(b.data(), 1, b.size(), f) != b.size()) {
+    fprintf(stderr, "fuzz: cannot read %s\n", path.c_str());
+    exit(2);
+  }
   fclose(f);
   return b;
 }
@@ -86,9 +93,18 @@ void mutateOnce(Bytes& b, chaos::Rng& r, const std::vector<Bytes>& corpus) {
     }
   }
 }
+// A target's corpus with an empty input first, read once.
+const std::vector<Bytes>& corpusOf(const fuzz::Target& t) {
+  static std::vector<Bytes> cache[fuzz::N_TARGETS];
+  std::vector<Bytes>& c = cache[&t - fuzz::TARGETS];
+  if (c.empty()) {
+    c.push_back({});
+    for (const std::string& f : files(t.name)) c.push_back(readFile(f));
+  }
+  return c;
+}
 Bytes mutated(uint32_t seed, const fuzz::Target& t) {
-  std::vector<Bytes> corpus{Bytes{}};
-  for (const std::string& f : files(t.name)) corpus.push_back(readFile(f));
+  const std::vector<Bytes>& corpus = corpusOf(t);
   chaos::Rng r(seed);
   Bytes b = corpus[r.below((uint32_t)corpus.size())];
   for (int k = (int)r.range(1, 8); k; k--) mutateOnce(b, r, corpus);
@@ -98,7 +114,7 @@ Bytes mutated(uint32_t seed, const fuzz::Target& t) {
 
 struct Run {
   uint32_t lo = 0, hi = FAST;
-  bool one = false, corpus = false;
+  bool one = false, given = false, corpus = false;   // given: --seed or --seeds (no corpus replay)
   const fuzz::Target* only = nullptr;
   const char* dump = nullptr;
   std::vector<const char*> inputs;
@@ -118,23 +134,24 @@ bool parse(Run& r, int argc, char** argv) {
     else if (a[0] != '-') r.inputs.push_back(a);
     else if (!v) return false;
     else if (!strcmp(a, "--seed") || !strcmp(a, "--seeds")) {
-      if (!chaos::seedRange(argv[++i], s, a[6] == 's')) return false;
-      r.lo = s.lo; r.hi = s.hi; r.one = a[6] != 's';
+      const bool many = !strcmp(a, "--seeds");
+      if (!chaos::seedRange(argv[++i], s, many)) return false;
+      r.lo = s.lo; r.hi = s.hi; r.one = !many; r.given = true;
     } else if (!strcmp(a, "--target")) { if (!(r.only = fuzz::target(argv[++i]))) return false; }
     else if (!strcmp(a, "--dump")) r.dump = argv[++i];
     else return false;
   }
-  return !(r.inputs.size() && !r.only);
+  return r.inputs.empty() || r.only;
 }
 
 // Every committed file of every target (or the one named), each in its own process.
-int replayCorpus(const Run& r) {
+int replayCorpus(const Run& r, const char* self) {
   int failed = 0, n = 0;
   for (const fuzz::Target& t : fuzz::TARGETS) {
     if (r.only && r.only != &t) continue;
     for (const std::string& f : files(t.name)) {
       n++;
-      if (!isolated(t, readFile(f), std::string("test_fuzz --target ") + t.name + " " + f)) failed++;
+      if (!isolated(t, readFile(f), std::string(self) + " --target " + t.name + " " + f)) failed++;
     }
   }
   printf("test_fuzz: %d corpus files replayed, %d failed\n", n, failed);
@@ -165,7 +182,157 @@ int runFiles(const Run& r) {
 }
 }  // namespace
 
-#include "host/fuzz_corpus.h"
+// The seed corpus (--corpus): real bytes from the code that writes them, one file each under
+// host/fuzz/<target>/seed-*. Rewritten whole on purpose only (a seed's bytes change when a save layout grows);
+// crash-* files are regressions and stay.
+namespace {
+struct Seeds {
+  std::string dir;
+  int n = 0;
+  explicit Seeds(const char* root, const char* target) : dir(std::string(root) + "/" + target) {
+    mkdir(root, 0755); mkdir(dir.c_str(), 0755);
+    for (const std::string& f : files(target))   // the old seeds go; the crashes stay
+      if (f.compare(dir.size() + 1, 5, "seed-") == 0) unlink(f.c_str());
+  }
+  void add(const Bytes& b) { char name[16]; snprintf(name, sizeof name, "/seed-%02d", n++); writeFile(dir + name, b); }
+  void add(const char* s) { add(Bytes(s, s + strlen(s))); }
+  template <typename T> void add(const T& v, uint8_t flag) {
+    Bytes b((const uint8_t*)&v, (const uint8_t*)&v + sizeof v);
+    b.push_back(flag);
+    add(b);
+  }
+};
+Bytes random(uint32_t seed, size_t n) {
+  chaos::Rng r(seed);
+  Bytes b(n);
+  for (uint8_t& x : b) x = (uint8_t)r.next();
+  return b;
+}
+
+// A save the game wrote: from its own header where random play would not make one, else from a minute of play.
+template <typename T, typename Seal> Bytes sealed(T s, Seal seal) { seal(s); return Bytes((uint8_t*)&s, (uint8_t*)&s + sizeof s); }
+Bytes made(App* a) {
+  const char* ns = a->store();
+  if (!strcmp(ns, "crago")) { Save s; pet::adopt(s, 1790000000u - 86400 * 40, "Sam", "Rex"); return sealed(s, pet::seal); }
+  if (!strcmp(ns, biscuit::STORE)) return sealed(biscuit::create(1790000000u - 86400), biscuit::seal);
+  if (!strcmp(ns, marble::STORE)) return sealed(marble::Save{}, marble::seal);
+  if (!strcmp(ns, fc::STORE)) return sealed(fc::Save{}, fc::seal);
+  if (!strcmp(ns, "radar")) return sealed(radar::Save{}, radar::seal);
+  if (!strcmp(ns, "racing")) return sealed(racing::Save{}, racing::seal);
+  if (!strcmp(ns, "toytown")) return sealed(toytown::fresh(), toytown::seal);
+  Profile p{0, "Sam", 0, 8, 0}; SaveSlot slot{nullptr, 0};
+  uint32_t stars = 0, ms = 1000;
+  a->enter({&p, &p, &slot, 1, 1790000000u, ms, false, &stars});
+  InputTracker t; chaos::Rng r(5);
+  static std::vector<uint16_t> fb(480 * 480);
+  for (int f = 0; f < 1800; f++) {   // a minute of a kid tapping about
+    ms += 33;
+    a->update(1790000000u + f / 30, ms, t.step(r.pct(40), (int)r.below(160), (int)r.below(160), ms));
+    if (f % 30 == 0) { if (a->surface() == SURFACE_RGB565) gfx565::target(fb.data()); a->render(); }
+  }
+  a->leave();
+  const void* d; size_t n;
+  return a->takeSave(&d, &n, true) && n ? Bytes((const uint8_t*)d, (const uint8_t*)d + n) : Bytes{};
+}
+// [game][blob]: each game's own save, and the older layouts that still load (from the fixtures).
+Bytes prefixed(int game, const uint8_t* d, size_t n) {
+  Bytes b{(uint8_t)game};
+  b.insert(b.end(), d, d + n);
+  return b;
+}
+void saveSeeds(Seeds& s) {
+  for (int i = 0; i < N_APPS; i++) {
+    const Bytes b = made(APPS[i]);
+    if (!b.empty()) s.add(prefixed(i, b.data(), b.size()));   // a game that saves nothing has none
+    if (!strcmp(APPS[i]->store(), "kingdom")) s.add(prefixed(i, KINGDOM_SAVE_V1, sizeof KINGDOM_SAVE_V1));
+    if (!strcmp(APPS[i]->store(), cards::STORE)) s.add(prefixed(i, TIMES_CARDS_SAVE_V3, sizeof TIMES_CARDS_SAVE_V3));
+  }
+}
+
+// The NVS of a board in use: two kids, a grown-up's settings, a game played; as records of the keys the target knows.
+Bytes records(const fuzz::Store& st) {
+  Bytes b;
+  for (const auto& e : st.e)
+    for (int k = 0; k < fuzz::N_ALL; k++) {
+      if (e.ns != fuzz::key(k).ns || e.key != fuzz::key(k).key) continue;
+      b.push_back((uint8_t)k); b.push_back((uint8_t)e.data.size()); b.push_back((uint8_t)(e.data.size() >> 8));
+      b.insert(b.end(), e.data.begin(), e.data.end());
+    }
+  return b;
+}
+void shellSeeds(Seeds& s) {
+  fuzz::Store st;
+  static std::unique_ptr<Shell> keep;   // outlives this: the games it entered keep pointers into it
+  keep = std::make_unique<Shell>();
+  Shell& sh = *keep;
+  sh.begin(st, APPS, N_APPS, nullptr, APP_IDS);
+  sh.createProfile("Sam", 6, "1234");
+  sh.createProfile("Zoe", 9, "");
+  shell::saveLimits(st, shell::Limits{20, 45});
+  shell::PlayWindow w; w.startMinute = 15 * 60; shell::savePlayWindow(st, w);
+  uint8_t on = 1; st.save("sys", "warmup", &on, 1); st.save("sys", "sound", &on, 1);
+  sh.openApp("Pets Club");
+  InputTracker t; uint32_t ms = 1000;
+  for (int f = 0; f < 200; f++) { ms += 33; sh.update(1790000000u + ms / 1000, ms, t.step(false, 0, 0, ms)); }
+  s.add(records(st));
+  Save old; pet::adopt(old, 1790000000u - 86400 * 3, "Kai", "Max"); pet::seal(old);   // a Pets Club board not yet migrated
+  fuzz::Store pets; pets.save("crago", "s1", &old, sizeof old);
+  s.add(records(pets));
+}
+
+// The flash log as a board leaves it: events saved, some sent, more saved.
+void logSeeds(Seeds& s) {
+  static fuzz::RamFlash f;
+  memset(f.b, 0xff, sizeof f.b);
+  telemetry::Queue& q = fuzz::bootQueue(&f);
+  q.player("00aa11bb22cc33dd");
+  const telemetry::Prop p[] = {telemetry::P("game", "racing"), telemetry::P("secs", 61L), telemetry::P("result", "won")};
+  for (int i = 0; i < 6; i++) q.record(i % 2 ? "round_finished" : "game_heartbeat", p, 1 + i % 3);
+  q.save();
+  const auto image = [&] {
+    Bytes b(f.b, f.b + sizeof f.b);
+    while (!b.empty() && b.back() == 0xff) b.pop_back();   // the erased tail is what the target fills in
+    return b;
+  };
+  s.add(image());
+  static char body[8192]; int taken = 0;
+  q.batch(body, sizeof body, &taken); q.drop(taken / 2);
+  q.record("game_closed", p, 2); q.save();
+  s.add(image());
+}
+
+void smallSeeds(const char* root) {
+  Seeds txt(root, "telemetry_txt");
+  for (const char* t : {"off", "posthog https://us.i.posthog.com phc_abc", "otlp https://otel.example/v1/logs Bearer tok anonymous",
+                        "posthog https://h.example phc_k personal\n", ""}) txt.add(t);
+  Seeds ver(root, "version");
+  for (const char* t : {"0.45.9", "v1.2.3", "dev", "99999.0.1", "1.2"}) ver.add(t);
+  Seeds ip(root, "ipapi");
+  for (const char* t : {"America/Los_Angeles", "Europe/Kyiv\n", "Asia/Kolkata", "US/Pacific", "Undefined"}) ip.add(t);
+  Seeds tz(root, "tz");
+  tz.add(timezones::settings("America/Los_Angeles", true), 0);
+  tz.add(timezones::settings("Europe/Kyiv", false, true), 1);
+  Seeds rtc(root, "rtc_clock");
+  rtc.add(timezones::journal(1790000000u, 1790003600u, false), 0);
+  rtc.add(timezones::journal(1790000000u, 1790000000u, true), 1);
+  Seeds bat(root, "batcal");
+  Bytes b = {0x10, 0x27, 0, 0, 80};   // the vendor's scale, nothing learned, 80 %
+  for (uint16_t mv = 4100; mv > 3600; mv -= 7) { b.push_back((uint8_t)mv); b.push_back((uint8_t)(mv >> 8)); }
+  bat.add(b);
+  bat.add(Bytes{0xD0, 0x25, 1, 60, 255});
+}
+
+void writeCorpus(const char* root) {
+  Seeds party(root, "party"), rally(root, "rally"), saves(root, "saves"), shell(root, "shell"), log(root, "telemetry_log");
+  for (Seeds* s : {&party, &rally}) { s->add(Bytes{}); s->add(random(1, 64)); s->add(random(2, 600)); }
+  saveSeeds(saves);
+  shellSeeds(shell);
+  logSeeds(log);
+  smallSeeds(root);
+  printf("test_fuzz: corpus written under %s\n", root);
+}
+}  // namespace
+
 
 int main(int argc, char** argv) {
   Run r;
@@ -176,7 +343,6 @@ int main(int argc, char** argv) {
   if (r.corpus) { writeCorpus(DIR_ROOT); return 0; }
   if (!r.inputs.empty()) return runFiles(r);
   if (r.one) return replayOne(r);
-  const bool fast = r.lo == 0 && r.hi == FAST;
-  const int failed = (fast ? replayCorpus(r) : 0) + sweep(r, argv[0]);
+  const int failed = (r.given ? 0 : replayCorpus(r, argv[0])) + sweep(r, argv[0]);
   return failed ? 1 : 0;
 }

@@ -174,20 +174,21 @@ chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
 # then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
 FUZZ := build/fuzz
 FUZZ_CXX ?= clang++
-FUZZ_SAN := -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+FUZZ_SAN := $(ASAN) -fno-sanitize-recover=undefined
 FUZZ_SECONDS ?= 60
 FUZZ_TARGETS ?= $(notdir $(wildcard host/fuzz/*))
 $(FUZZ)/obj/%.o: %.cpp Makefile
 	mkdir -p $(@D) && $(FUZZ_CXX) $(CXXFLAGS) $(FUZZ_SAN) -fsanitize=fuzzer-no-link -MMD -MP -c $< -o $@
 $(FUZZ)/porthole-fuzz: $(call objs,$(FUZZ)/obj,$(SRC) host/fuzz_main.cpp)
 	$(FUZZ_CXX) $(FUZZ_SAN) -fsanitize=fuzzer $^ -o $@ $(HOST_LIBS)
-fuzz: $(FUZZ)/porthole-fuzz
-	@status=0; for t in $(FUZZ_TARGETS); do mkdir -p $(FUZZ)/corpus/$$t $(FUZZ)/crashes; \
-	  echo "fuzz: $$t for $(FUZZ_SECONDS) s"; \
-	  FUZZ_TARGET=$$t $< -max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=16384 -print_final_stats=1 \
-	    -artifact_prefix=$(FUZZ)/crashes/$$t- $(FUZZ)/corpus/$$t host/fuzz/$$t 2>&1 | grep -v '^#[0-9]' || true; \
-	  if ls $(FUZZ)/crashes/$$t-* >/dev/null 2>&1; then echo "fuzz: $$t FAILED:" $(FUZZ)/crashes/$$t-*; status=1; fi; \
-	done; exit $$status
+# One target a job: `make -k -O -j4 fuzz` runs four at once and every one to its end.
+fuzz: $(FUZZ_TARGETS:%=fuzz-%)
+fuzz-%: $(FUZZ)/porthole-fuzz
+	@mkdir -p $(FUZZ)/corpus/$* $(FUZZ)/crashes; echo "fuzz: $* for $(FUZZ_SECONDS) s"
+	@FUZZ_TARGET=$* $< -max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=16384 -print_final_stats=1 \
+	  -artifact_prefix=$(FUZZ)/crashes/$*- $(FUZZ)/corpus/$* host/fuzz/$* 2>&1 | grep -v '^#[0-9]' || true
+	@for f in $(FUZZ)/crashes/$*-*; do [ -e "$$f" ] || exit 0; echo "fuzz: FAILED $*: $$f"; \
+	  echo "  replay: make build/host/test_fuzz && build/host/test_fuzz --target $* $$f"; done; exit 1
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.

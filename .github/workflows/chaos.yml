@@ -96,7 +96,7 @@ jobs:
       - name: Fuzz
         run: |
           set -o pipefail
-          make -C apps/porthole fuzz FUZZ_CXX=clang++-18 FUZZ_SECONDS=150 2>&1 | tee fuzz.log
+          make -C apps/porthole -k -O -j4 fuzz FUZZ_CXX=clang++-18 FUZZ_SECONDS=300 2>&1 | tee fuzz.log
       - name: Keep what tonight learned
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -109,12 +109,11 @@ jobs:
           {
             echo "### Fuzz the parsers"
             echo '```'
-            grep -E '^fuzz:|stat::number_of_executed_units|SUMMARY' fuzz.log || true
+            grep -E '^fuzz:|  replay:|stat::number_of_executed_units|SUMMARY' fuzz.log || true
             echo '```'
-            for f in apps/porthole/build/fuzz/crashes/*; do
+            for f in apps/porthole/build/fuzz/crashes/*; do   # each crash's bytes, to save as the file its replay names
               [ -e "$f" ] || continue
-              t=$(basename "$f"); t=${t%%-*}
-              echo "Crash in **$t**, replay: \`make -C apps/porthole build/host/test_fuzz && apps/porthole/build/host/test_fuzz --target $t CRASH\` with CRASH from:"
+              echo "$(basename "$f") (base64):"
               echo '```'
               base64 -w 0 "$f"; echo
               echo '```'
