@@ -49,7 +49,7 @@ Stage Game::stageNow() const {
 void Game::fillWire() {
   together::Wire& w = wire_;
   const together::Wire was = w;
-  w.magic = together::MAGIC; w.version = together::VERSION;
+  w.magic = together::MAGIC; w.version = together::VERSION; w.seq++;
   w.stage = (uint8_t)stageNow();
   w.paused = screen_ == Screen::Pause || screen_ == Screen::Confirm || (screen_ == Screen::Calibrate && recenter_);
   w.track = (uint8_t)track_; w.raceId = raceId_; w.racers = racers_;
@@ -138,13 +138,22 @@ void Game::gripTogether() {
   awaitStart();
 }
 
+// A frame that came late, after a newer one (reordered air): skipped, or the friend's car and place would step back.
+bool Game::stale(Mate& t, const party::Member& m) {
+  together::Wire w;
+  memcpy(&w, m.payload, sizeof w);
+  if (!t.heard || (int16_t)(w.seq - t.w.seq) > 0) return false;
+  t.gen = m.gen;
+  return true;
+}
+
 // The party's news since the last frame: new payloads, kids gone, a new host.
 void Game::hear() {
   for (int i = 0; i < party_.count(); i++) {
     if (i == party_.selfIndex()) continue;
     const party::Member& m = party_.member(i);
     Mate& t = mates_[i];
-    if (m.gen != t.gen) {   // whole and this version: the party checks it (setCheck)
+    if (m.gen != t.gen && !stale(t, m)) {   // whole and this version: the party checks it (setCheck)
       t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
       memcpy(&t.w, m.payload, sizeof t.w);
       if (!t.w.paused) t.pausedMs = 0;
@@ -460,6 +469,10 @@ bool Game::holdsAll(int i) const {
 }
 
 // Where member i is now: carried on its last speed for GUESS_MS after its last frame, then frozen in place.
+// Where a friend's car is for this board's live place: where it is drawn while it is on the road, so the place and
+// the picture never disagree.
+float Game::liveDist(int i) const { return mates_[i].showing ? mates_[i].shown : mateDist(i); }
+
 float Game::mateDist(int i) const {
   const together::Wire& w = mates_[i].w;
   if (line_[i] || w.paused || party_.member(i).gone) return w.dist;
@@ -493,7 +506,7 @@ uint8_t Game::placeOf(int who) const {
   for (int i = 0; i < party_.count(); i++) {
     if (i != me && !counted(i)) continue;
     if (i == who) at = n;
-    e[n++] = {line_[i] != 0, line_[i], i == me ? race_.car[PLAYER].dist : mateDist(i), party_.member(i).addr};
+    e[n++] = {line_[i] != 0, line_[i], i == me ? race_.car[PLAYER].dist : liveDist(i), party_.member(i).addr};
   }
   for (int c = 1; c < CARS; c++) {
     if (race_.car[c].out) continue;

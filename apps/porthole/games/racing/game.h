@@ -170,12 +170,14 @@ class Game : public App {
   bool racing(int i) const;       // member i is in this race and its frames are about it
   bool onRoad(int i) const;       // ... and its car is still on the road (not home, not gone)
   bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
+  float liveDist(int i) const;
   float mateDist(int i) const;
   float windTop() const;
   uint8_t placeOf(int who) const; // who: a member slot, or MAX + a rival's car; 1..5 among the kids and the rivals
   uint32_t lineNow(int car) const;   // a car that just finished, on this board's race clock
   void timeLines();               // this kid's finish and (the host's) the rivals', on the race clock
   void showMates(uint32_t dt);    // friends' cars on this screen follow their frames smoothly
+  static bool stale(Mate& t, const party::Member& m);   // a frame heard after a newer one
   const pic::Pic* face(int slot, int avatar);
   void duoView(paint::Duo& d);
   void nearView(paint::Duo& d);

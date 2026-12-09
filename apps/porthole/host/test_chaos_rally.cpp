@@ -283,18 +283,22 @@ void faces(const Kid& a) {
 }
 
 // A friend's car on any screen moves smoothly in every room: at most a frame's driving (MAX_FRAME_MS at a boost) and
-// FIX_M between frames, never a jump, however late, lost or out of order its frames come.
+// FIX_M between frames, never a jump, and it never vanishes while still racing, however late, lost or out of order its
+// frames come.
+void lurch(Room& r, const Kid& a, const char* name, uint32_t t, const char* what) {
+  if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s sees %s %s\n", t, a.who.name, name, what);
+  r.st.jumps++;
+  assert(!r.f.agree);   // hostile air only has to stay sane
+}
 void friends(Room& r, Kid& a, uint32_t t) {
   const paint::Duo d = a.g->duo();
   const bool race = a.screen() == Game::Screen::Race;
   for (int i = 0; i < 4; i++) {
-    const bool on = race && i < d.mates && d.mate[i].onRoad;
-    const float now = on ? d.mate[i].dist : 0;
-    if (on && a.mate[i] != 0 && fabsf(now - a.mate[i]) > 8) {
-      if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s sees %s: %.1f -> %.1f\n", t, a.who.name, d.mate[i].name, (double)a.mate[i], (double)now);
-      r.st.jumps++;
-      assert(!r.f.agree);   // hostile air only has to stay sane
-    }
+    const paint::Mate* m = race && i < d.mates ? &d.mate[i] : nullptr;
+    const bool on = m && m->onRoad;
+    const float now = on ? m->dist : 0;
+    if (on && a.mate[i] != 0 && fabsf(now - a.mate[i]) > 8) lurch(r, a, m->name, t, "jump");
+    if (m && !on && a.mate[i] != 0 && !m->finished && !m->gone) lurch(r, a, m->name, t, "vanish");   // mid-race
     a.mate[i] = now;
   }
 }

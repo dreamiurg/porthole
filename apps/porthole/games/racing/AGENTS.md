@@ -170,7 +170,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   (their face and a green up arrow) and the nearest behind (orange, down). A kid's car not heard for `GUESS_MS`
   freezes in place. On the screen a friend's car is carried on at its speed and closes a `BLEND` share of the gap to
   where its frames put it, at most `FIX_M` (2 m) a frame: late, lost or out-of-order frames never make it jump (a
-  chaos playtest finding in laggy air).
+  chaos playtest finding in laggy air): a frame heard after a newer one (`Wire::seq`) is skipped, and the live place
+  counts a friend where its car is drawn.
 - Help for the kids behind, visible: a tailwind (streaks) of up to `TAILWIND` more top speed for any kid from 1 s
   behind the leading kid still racing, full at 5 s; the rivals race at the weakest kid's level on that track; the grid
   puts the kids weakest first, half a slot apart (ties: who joined first). Garage parts and looks are ignored: every

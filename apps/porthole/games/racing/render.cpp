@@ -525,15 +525,16 @@ void callouts(const View& v) {
     char line[48];   // the time to beat again on a Replay, which skips the grip page
     if (toBeat(v, line, sizeof line)) outlined(240 - textWidth(line, 2) / 2, 232, line, 2, GOLD);
   } else if (r.raceMs < 700) banner(150, "GO!", 8, GREEN);
-  if (r.calloutMs) banner(170, r.playerLap >= LAPS ? "Final lap" : "Lap 2", 4, CREAM);
-  if (v.resumeMs) banner(160, "Ready", 5, GOLD);
-  if (r.hitMs) banner(196, "Hit!", 4, ORANGE);
-  if (r.phase == Phase::Finished) banner(186, "Finish!", 6, GOLD);   // under the lap chip
   char line[48];
-  if (v.duo.paused) {
-    snprintf(line, sizeof line, "%s paused", v.duo.paused); banner(150, line, 4, GOLD);
-    snprintf(line, sizeof line, "Go again in %d", v.duo.pauseIn); banner(196, line, 2, CREAM);
+  if (v.duo.paused) {   // alone over the road, under the place and its faces
+    snprintf(line, sizeof line, "%s paused", v.duo.paused); banner(200, line, 4, GOLD);
+    snprintf(line, sizeof line, "Go again in %d", v.duo.pauseIn); banner(244, line, 2, CREAM);
+  } else {
+    if (r.calloutMs) banner(170, r.playerLap >= LAPS ? "Final lap" : "Lap 2", 4, CREAM);
+    if (v.resumeMs) banner(160, "Ready", 5, GOLD);
+    if (r.hitMs) banner(196, "Hit!", 4, ORANGE);
   }
+  if (r.phase == Phase::Finished) banner(186, "Finish!", 6, GOLD);   // under the lap chip
   if (v.notice) banner(260, v.notice, 2, CREAM);
 }
 

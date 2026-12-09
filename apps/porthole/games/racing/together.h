@@ -43,7 +43,7 @@ struct Wire {
   uint32_t seed;           // the host's race: seed, level and track, the same field on every board
   uint8_t raceId;
   uint8_t racers;          // the host's: the member slots (bits) in this race
-  uint8_t pad[2];
+  uint16_t seq;            // counts up each frame the board fills: one heard late, after a newer one, is stale
   int8_t level[TRACKS];    // the level each track would race at for this kid: the rivals race at the weakest kid's
   int8_t raceLevel;
   uint8_t hits[CARS - 1];  // this kid's rockets that found each rival this race, counted up (the host applies them)
