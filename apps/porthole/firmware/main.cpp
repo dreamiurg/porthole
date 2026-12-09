@@ -29,7 +29,7 @@ struct NvsStore : shell::Store {
 static NvsStore g_store;
 static net::Updater g_sys;
 static net::Radar g_feed;   // Radar's planes; shares the radio with g_sys
-static net::Lan g_lan;      // Rally's race together; shares the radio too
+static net::Nearby g_nearby;// games played together (Rally) over ESP-NOW; shares the radio too
 static Shell& g_shell = psram::make<Shell>();   // ~12 KB kept off static internal RAM
 static InputTracker g_input;
 static ui::FreshGate g_updateInputGate;
@@ -217,7 +217,7 @@ void setup() {
   g_sys.begin(utcNow);   // SD card's wifi.txt and the "sys" settings, before the shell can ask info(); nowSec is read later
   feedLoopWDT();
   air::setFeed(&g_feed);
-  lan::setRadio(&g_lan);
+  lan::setRadio(&g_nearby);
   g_shell.begin(g_store, APPS, N_APPS, &g_sys, APP_IDS);   // first boot after Pets Club: its houses become profiles here
   beginClock();
   Serial.printf("[porthole] profiles=%d now=%lu utc=%lu heap=%lu\n", g_shell.profileCount(), (unsigned long)nowSec(),
@@ -339,6 +339,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   const uint32_t before = utcNow();
   const battery::Reading r = readBattery();
   tellBattery(r, "sleep");
+  g_sys.saveTelemetry();   // the sleep event too: a board put to sleep is often switched off next
   printBattery("[porthole] sleep", r); Serial.flush();
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
@@ -418,9 +419,10 @@ static void printMetrics() {
   for (auto& f : g_mt.frame) { for (int k = 0; k < MT_COUNT; k++) sum[k] += f[k]; if (f[MT_FRAME] > worst) worst = f[MT_FRAME]; }
   auto ms = [&](int k) { return sum[k] / 1000.0 / MT_N; };
   Serial.printf("[metrics] frames=%d frame=%.2fms fps=%.1f max=%.2fms update=%.2fms render=%.2fms present=%.2fms "
-                "present_max=%.2fms touch_miss=%lu heap=%lu psram=%lu largest_internal=%lu\n",
+                "present_max=%.2fms touch_miss=%lu imu_miss=%lu heap=%lu psram=%lu largest_internal=%lu\n",
                 MT_N, ms(MT_FRAME), ms(MT_FRAME) > 0 ? 1000.0 / ms(MT_FRAME) : 0.0, worst / 1000.0, ms(MT_UPDATE),
                 ms(MT_RENDER), ms(MT_PRESENT), g_mt.presentMax / 1000.0, (unsigned long)board::touchMisses(),
+                (unsigned long)board::imuMisses(),
                 (unsigned long)board::freeHeap(),
                 (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
@@ -590,12 +592,23 @@ static void present() {   // and, for "M", the longest wait for the driver's fra
 }
 
 // The shell, or the battery test, which keeps the board lit (as a touch would) and takes the taps itself.
+// The clock put right (wifi's time, a zone picked or guessed, serial T) moves local time by more than the frame took:
+// the shell hears of it, so a new board's first day follows the corrected date. Per frame, so millis' whole seconds
+// never add up.
+static uint32_t followClock(uint32_t ms) {
+  static uint32_t lastMs = 0, lastNow = 0;
+  const uint32_t now = nowSec(), expected = lastNow + (ms - lastMs) / 1000;
+  if (lastNow && (int32_t)(now - expected) / 3600 != 0) g_shell.clockMoved(expected, now);
+  lastMs = ms; lastNow = now;
+  return now;
+}
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
+  const uint32_t now = followClock(ms);
   if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
 #ifdef PORTHOLE_LLM
   if (lab::on()) { g_activity.step(Input{}, true, ms); lab::input(in); lab::tick(); return; }
 #endif
-  g_shell.update(nowSec(), ms, progress ? Input{} : in);
+  g_shell.update(now, ms, progress ? Input{} : in);
 }
 
 void loop() {

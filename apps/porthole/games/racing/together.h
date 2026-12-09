@@ -1,82 +1,64 @@
-// Rally together: two kids race the same race on two Portholes on the same home wifi (AGENTS.md, Together). Like a
-// second player at an arcade cabinet: while Rally's track cards are open, a device says it is there (a broadcast a few
-// times a second); the other device shows "Race!" with that kid's face, and once both kids tap it they are paired.
-// Paired, each device sends its whole state as one small datagram (Wire) about 20 times a second, so a lost one
-// changes nothing. The host (the lower address) runs the three rivals and sends them along; the other device drives its
-// own car and shows the host's rivals. What goes over the network: the
-// profile's name and avatar, the levels, the car's place on the track, and nothing else about the kid (AGENTS.md rule 4).
+// Rally together: up to four kids race the same race on Portholes near each other (AGENTS.md, Together). Like
+// friends at an arcade: while Rally's track cards are open, a board shows the faces of the boards near it and Race!;
+// everyone who taps it within a few seconds is in (os/party.h: the lobby, the lock, the host). Locked, each board sends
+// its whole state as one small payload (Wire) about 20 times a second, so a lost one changes nothing. The host (the
+// party's lowest address still there) runs the rivals and sends them along; the others drive their own cars and show
+// the host's rivals. What goes over the air: the profile's name and avatar (the party's), the levels, the car's place
+// on the track, and nothing else about the kid (AGENTS.md rule 4).
 #pragma once
 #include <stdint.h>
-#include "lan.h"
+#include "party.h"
 #include "track.h"
 #include "tune.h"
 
 namespace racing::together {
-constexpr uint32_t MAGIC = 0x32594C52;   // "RLY2"
-constexpr uint8_t VERSION = 2;
-constexpr uint32_t SEND_MS = 50, HERE_MS = 250, LOST_MS = 3000, INVITE_MS = 1500;   // HERE_MS: the broadcast, unpaired
-constexpr uint32_t NOTICE_MS = 3000, GUESS_MS = 300;   // GUESS_MS: how far the other car is carried on between datagrams
+constexpr uint32_t MAGIC = 0x33594C52;   // "RLY3"
+constexpr uint8_t VERSION = 4;
+// Rally's id in the party's frames: Rally in the high nibble, its Wire version in the low, so boards on different Rally
+// versions never meet in the lobby (0.45.9 sent 1 with Wire version 2).
+constexpr uint8_t GAME = 0x10 | VERSION;
+static_assert(VERSION < 16, "the version fits GAME's low nibble");
+constexpr uint32_t NOTICE_MS = 4000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
+constexpr float BLEND = 0.3f;            // a host frame closes this share of a rival's gap on a guest: ~0.5 s at 20 Hz
+constexpr float FIX_M = 2;               // a friend's car on the screen closes at most this much of its gap a frame
+constexpr uint32_t READY_WAIT_MS = 30000;   // a kid whose grip is not set this long after another's is left out
+constexpr uint32_t START_BY_MS = 5000;   // a race due (all ready, or two after READY_WAIT_MS) this long and none came: give up
+constexpr int FIELD = 5;                 // kids plus rivals, always
 constexpr int PAUSES = 2;                  // pause holds a kid gets each race (losing the grip always pauses)
+constexpr uint32_t HOLD_ALL_MS = 10000;    // the others wait this long for a kid who paused, then race on
+constexpr uint32_t UNTAP_MS = 1000;        // Race! can't be taken back sooner: a double tap stays in
 constexpr int STARS = 2, STAR_RACES = 5;   // stars for each finish together, for the first STAR_RACES a day
-// The tailwind: the kid behind gets up to TAILWIND more top speed, from WIND_FROM_S s behind, full at WIND_FULL_S s.
+// The tailwind: a kid behind the leading kid gets up to TAILWIND more top speed, from WIND_FROM_S s behind, full at
+// WIND_FULL_S s.
 constexpr float TAILWIND = 0.08f, WIND_FROM_S = 1, WIND_FULL_S = 5;
 
-// What a device is doing, as the other one sees it.
-enum class Stage : uint8_t { Idle, Looking, Lobby, Grip, Ready, Race, Done };   // Looking: on the track cards
+// What a board is doing, as the others see it.
+enum class Stage : uint8_t { Idle, Grip, Ready, Race, Done };
 
+// finishMs: when it crossed the line on the race clock of the board that runs it (ms since its GO, holds included).
 struct Bot { float dist, x, vx, speed; uint32_t finishMs; uint16_t boostMs, airMs; uint8_t finished, pad[3]; };
 struct Wire {
   uint32_t magic;
-  uint8_t version, stage, track, paused;
-  uint32_t to;             // the paired device's address; 0 = anyone (on the track cards)
-  uint32_t seed;           // the host's race: seed, level and track, the same field on both devices
-  char name[12];           // the profile's name and avatar: who is joining (AGENTS.md rule 4, LAN only)
-  uint8_t avatar, raceId, in, finished;   // in: this kid tapped Race! on the track cards
-  int8_t level[TRACKS];    // the level each track would race at for this kid: the host races at the weaker one
+  uint8_t version, stage, track, paused;   // track: the last one this kid picked (the first kid in's is raced)
+  uint32_t seed;           // the host's race: seed, level and track, the same field on every board
+  uint8_t raceId;
+  uint8_t racers;          // the host's: the member slots (bits) in this race
+  uint16_t seq;            // counts up each frame the board fills: one heard late, after a newer one, is stale
+  int8_t level[TRACKS];    // the level each track would race at for this kid: the rivals race at the weakest kid's
   int8_t raceLevel;
-  uint8_t place;           // 1..5 among both kids and the rivals, once finished
-  uint8_t hits[CARS - 1], pad[3];   // the guest's rockets that found each rival this race, counted up (the host applies them)
+  uint8_t hits[CARS - 1];  // this kid's rockets that found each rival this race, counted up (the host applies them)
   float dist, x, speed;
-  uint32_t finishMs;
+  // Each member's finish (by party slot) as its own board timed it on its race clock (ms since the host's GO reached
+  // it, holds included), passed on by every board that heard it: 0 not yet. Every board ranks from these same numbers.
+  uint32_t line[party::MAX];
   Bot bot[CARS - 1];       // the host's rivals
 };
-static_assert(sizeof(Bot) == 28 && sizeof(Wire) == 144, "the wire layout: both ends are little-endian 32-bit");
-static_assert(sizeof(Wire) <= lan::MAX_PACKET, "one datagram");
+static_assert(sizeof(Bot) == 28 && sizeof(Wire) == 136, "the wire layout: every end is little-endian 32-bit");
+static_assert(sizeof(Wire) <= party::PAYLOAD, "one party payload");
+static_assert(FIELD - 2 == CARS - 1 && FIELD - party::MAX == 1, "two kids race three rivals, four kids one");
 
-// One device's end: listens for invites while idle, pairs with one peer, and sends this device's Wire.
-class Link {
- public:
-  void begin(lan::Radio* r) { radio_ = r; peer_ = invite_ = {}; }
-  // Drains the radio, then sends `mine` when it changed or SEND_MS (HERE_MS unpaired) passed. mine.to is filled in here.
-  void tick(uint32_t ms, Wire& mine);
-  lan::State state() const { return radio_ ? radio_->state() : lan::S_OFF; }
-  bool on() const { return radio_ != nullptr; }   // this build has a network at all
-
-  // Another Porthole on its track cards, heard within INVITE_MS: the kid there, and whether they tapped Race!.
-  bool invited(uint32_t ms) const { return invite_.addr && ms - invite_.heardMs < INVITE_MS; }
-  const Wire& invite() const { return invite_.w; }
-  uint32_t inviter() const { return invite_.addr; }
-  uint32_t self() const { return radio_ ? radio_->self() : 0; }
-
-  // Pairing: the guest (the higher address) pairs when it joins; the host when a Lobby addressed to it comes in while
-  // on its cards.
-  void join(uint32_t ms) { peer_ = invite_; peer_.heardMs = ms; heard_ = false; }
-  void unpair() { peer_ = {}; heard_ = false; }
-  void leave(Wire& mine);   // tells the peer this device left (Stage::Idle, a few times: datagrams get lost), unpairs
-  bool paired() const { return peer_.addr != 0; }
-  bool heard() const { return heard_; }   // the peer has answered since pairing (addressed to this device)
-  bool lost(uint32_t ms) const { return paired() && ms - peer_.heardMs > LOST_MS; }
-  const Wire& peer() const { return peer_.w; }
-  uint32_t peerAge(uint32_t ms) const { return ms - peer_.heardMs; }
-  uint32_t gen() const { return gen_; }   // +1 for every datagram from the peer
-
- private:
-  struct End { uint32_t addr = 0, heardMs = 0; Wire w{}; };
-  lan::Radio* radio_ = nullptr;
-  End peer_, invite_;
-  uint32_t gen_ = 0, sentMs_ = 0;
-  bool heard_ = false;
-  Wire last_{};
-  void take(const Wire& w, uint32_t from, uint32_t ms, Stage mine);
-};
+// The rivals in a race of `kids`: the field stays five.
+constexpr int rivalsFor(int kids) { return FIELD - kids; }   // 2..4 kids: 3..1 rivals
+// A payload from the air: this game's, this version, whole.
+bool valid(const void* p, uint16_t len);
 }  // namespace racing::together

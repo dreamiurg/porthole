@@ -1,0 +1,42 @@
+06:06:01 17105 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:06:09 17321 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:06:11 17376 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:06:13 17431 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py D do snap drv
+06:06:15 17487 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:06:25 17752 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:06:27 17807 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py D do snap drv
+06:06:29 17860 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py D do snap drv
+06:06:31 17916 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py D do snap drv
+06:06:53 18270 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:06:55 18325 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:06:57 18379 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:06:59 18434 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:07:01 18489 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:07:05 18597 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:07:17 18954 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:07:22 19067 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:07:24 19122 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:07:30 19288 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:07:32 19341 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:07:40 19562 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:07:54 19950 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:07:58 20049 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:08:06 20265 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:08:08 20320 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:08:10 20386 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:08:14 20492 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:08:22 20707 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:08:38 21203 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:08:42 21322 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:08:52 21692 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:09:00 21979 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:09:16 22464 [python3]
+06:09:18 22554 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py C do snap drv
+06:09:26 22784 /bin/sh -c mkdir -p build/host/obj/host && g++ -std=c++2b -O1 -g -ffp-contract=off -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -Ios -Ishell -I. -DHOST_BUILD -UNDEBUG -MMD -MP -c host/sim.cpp -o build/host/obj/host/sim.o
+22791 g++ -std=c++2b -O1 -g -ffp-contract=off -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -Ios -Ishell -I. -DHOST_BUILD -UNDEBUG -MMD -MP -c host/sim.cpp -o build/host/obj/host/sim.o
+22795 /usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus -quiet -I os -I shell -I . -imultiarch x86_64-linux-gnu -MMD build/host/obj/host/sim.d -MP -MQ build/host/obj/host/sim.o -D_GNU_SOURCE -D HOST_BUILD -U NDEBUG host/sim.cpp -D_FORTIFY_SOURCE=3 -quiet -dumpdir build/host/obj/host/ -dumpbase sim.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -g -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -std=c++23 -ffp-contract=off -funsigned-char -fasynchronous-unwind-tables -fstack-protector-strong -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/ccQGLcQa.s
+06:09:28 22884 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py B do snap drv
+06:09:37 23171 /usr/local/bin/python3 /home/user/porthole/apps/porthole/docs/racing-together/four/playtest/inputs/driver.py A do snap drv
+06:14:22 25779 /bin/sh -c mkdir -p build/host/obj/host && g++ -std=c++2b -O1 -g -ffp-contract=off -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -Ios -Ishell -I. -DHOST_BUILD -UNDEBUG -MMD -MP -c host/sim.cpp -o build/host/obj/host/sim.o
+25782 g++ -std=c++2b -O1 -g -ffp-contract=off -funsigned-char -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -Ios -Ishell -I. -DHOST_BUILD -UNDEBUG -MMD -MP -c host/sim.cpp -o build/host/obj/host/sim.o
+25783 /usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus -quiet -I os -I shell -I . -imultiarch x86_64-linux-gnu -MMD build/host/obj/host/sim.d -MP -MQ build/host/obj/host/sim.o -D_GNU_SOURCE -D HOST_BUILD -U NDEBUG host/sim.cpp -D_FORTIFY_SOURCE=3 -quiet -dumpdir build/host/obj/host/ -dumpbase sim.cpp -dumpbase-ext .cpp -mtune=generic -march=x86-64 -g -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers -std=c++23 -ffp-contract=off -funsigned-char -fasynchronous-unwind-tables -fstack-protector-strong -Wformat-security -fstack-clash-protection -fcf-protection -o /tmp/ccz5HAZL.s

@@ -28,9 +28,11 @@ bool saveLimitsOn(Store& st, bool on) {
 static bool validWindow(const PlayWindow& w) {
   return w.version == 1 && w.enabled <= 1 && !w.reserved && w.startMinute < 1440 && w.endMinute < 1440 && w.startMinute != w.endMinute;
 }
-PlayWindow loadPlayWindow(Store& st) {
+PlayWindow loadPlayWindow(Store& st, bool* saved) {
   PlayWindow w{};
-  return st.load("sys", "window", &w, sizeof w) == sizeof w && validWindow(w) ? w : PlayWindow{};
+  const bool ok = st.load("sys", "window", &w, sizeof w) == sizeof w && validWindow(w);
+  if (saved) *saved = ok;
+  return ok ? w : PlayWindow{};
 }
 bool savePlayWindow(Store& st, const PlayWindow& w) {
   if (!validWindow(w)) return false;
@@ -46,6 +48,10 @@ bool windowAllows(const PlayWindow& w, uint32_t now) {
 uint32_t windowWait(const PlayWindow& w, uint32_t now) {
   if (windowAllows(w, now)) return 0;
   return (w.startMinute * 60u + DAY_SEC - now % DAY_SEC) % DAY_SEC;
+}
+bool firstDay(const Profiles& p, uint32_t now) {
+  for (int id = 0; id < MAX_PROFILES; id++) if (p.used[id] && p.rec[id].madeDay != (uint16_t)os::dayOf(now)) return false;
+  return p.count() > 0;
 }
 int Profiles::count() const { int n = 0; for (bool u : used) n += u; return n; }
 int Profiles::firstFree() const {
@@ -103,7 +109,7 @@ int create(Store& st, Profiles& p, const Record& draft, const char* const* store
   Record& r = p.rec[id];
   memset(&r, 0, sizeof r);
   memcpy(r.name, draft.name, sizeof r.name); r.name[sizeof r.name - 1] = 0;
-  r.avatar = draft.avatar; r.age = draft.age; r.pin = draft.pin;
+  r.avatar = draft.avatar; r.age = draft.age; r.pin = draft.pin; r.madeDay = draft.madeDay;
   p.used[id] = true;
   saveRecord(st, p, id);
   return id;

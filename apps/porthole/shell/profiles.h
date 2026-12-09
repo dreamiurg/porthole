@@ -52,7 +52,7 @@ struct PlayWindow {
   uint8_t enabled = 1, reserved = 0;
 };
 static_assert(sizeof(PlayWindow) == 8, "sys/window is a versioned independent blob");
-PlayWindow loadPlayWindow(Store& st);
+PlayWindow loadPlayWindow(Store& st, bool* saved = nullptr);   // *saved: a valid window is stored (a grown-up's hours)
 bool savePlayWindow(Store& st, const PlayWindow& window);
 bool windowAllows(const PlayWindow& window, uint32_t now);
 uint32_t windowWait(const PlayWindow& window, uint32_t now);
@@ -79,7 +79,8 @@ struct Record {
   uint16_t version, size;
   char name[12];
   uint8_t avatar, age, muted, reserved0;   // age 0 = not asked yet (profiles migrated from v1 Pets Club saves)
-  uint16_t pin, reserved1;                 // 4-digit code + 1 (pinCode), 0 = none
+  uint16_t pin, madeDay;                   // 4-digit code + 1 (pinCode), 0 = none; the local day it was made, 0 = before
+                                           // 2026-12 (this was a spare that was always 0, so no version bump)
   uint32_t restUntil, playSec, lastPlayed; // rest budget; lastPlayed also restores the clock when the RTC is lost
   uint32_t dayPlaySec, playDay;            // v2: play counted on local day playDay (now / DAY_SEC)
   uint32_t stars;                          // v3: the kid's star balance, earned and spent in any game (os/stars.h)
@@ -154,6 +155,10 @@ inline bool allOff(const uint8_t* ids, int n, uint32_t off) {   // every game in
 // The image's games a kid sees (indexes into the app table, launcher order): never none, so a mask that switches
 // off every game in the image (they all left but the switched-off ones) counts as all on.
 int enabledGames(const uint8_t* ids, int n, uint32_t off, int* out);
+
+// A board's first day plays at any hour (a fix of 2026-12-09: a board set up after 7:30 PM sent its first kid to "Come
+// back at 2 PM"): the play window waits while every profile on it was made today. Profiles from before have madeDay 0.
+bool firstDay(const Profiles& p, uint32_t now);
 
 // Rest budget.
 // Never more than REST_SEC from now: a clock set backwards must not strand a kid on the rest screen for hours.

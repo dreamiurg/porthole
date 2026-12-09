@@ -8,7 +8,7 @@
 #include "ui.h"
 
 namespace racing::paint {
-enum class Page : uint8_t { Tracks, HowTo, Calibrate, Race, Pause, Confirm, Results, Board, Lobby, Garage, Shop, Buy };
+enum class Page : uint8_t { Tracks, HowTo, Calibrate, Race, Pause, Confirm, Results, Board, Garage, Shop, Buy };
 constexpr ui::Box CARD[TRACKS] = {{27, 33, 52, 36}, {81, 33, 52, 36}, {27, 71, 52, 36}, {81, 71, 52, 36}};
 constexpr ui::Box HOME{25, 110, 24, 24};                          // Tracks: back to the launcher
 constexpr ui::Box TIMES{51, 110, 26, 24};                         // Tracks: every kid's best times, no race needed
@@ -47,24 +47,42 @@ struct Shop {
   bool dot = false;                       // something new to buy: the gold dot on the Car button
 };
 // A race together (together.h), as the pages show it. Faces: the profiles' avatars, 20x20.
+constexpr int MATES = 3;   // the other kids of a party of four, at most
+struct Mate {              // another kid: near on the cards, or in this party
+  const pic::Pic* face = nullptr;
+  const char* name = "";
+  bool in = false;         // the cards: tapped Race!; the grip page: in this race
+  bool ready = false;      // the grip page: their grip is set
+  bool onRoad = false, finished = false, gone = false;
+  float dist = 0, x = 0;
+  uint8_t place = 0;       // 1..5 among the kids and the rivals; 0 when they went before finishing
+  uint32_t finishMs = 0;
+};
 struct Duo {
-  bool on = false;              // in a together session (lobby, grip, race, results)
-  bool radio = false;           // this build has a network (no Together button without one)
-  uint8_t net = 0;              // lan::State
-  bool host = false, paired = false, waiting = false;   // waiting: this kid's grip is set, the other's is not
-  const pic::Pic* face = nullptr;     // this kid's
-  const pic::Pic* peerFace = nullptr;
-  const char* peerName = "";
-  bool peerOnRoad = false, peerBoost = false, peerPaused = false, peerFinished = false, peerAgain = false;
-  bool gone = false, noWinner = false, holdOff = false;
-  float peerDist = 0, peerX = 0, wind = 0;   // wind: the tailwind's help, 0..1
-  uint8_t place = 0, peerPlace = 0;          // 1..5 among both kids and the rivals
-  uint8_t races = 0, stars = 0;              // races together today, stars this finish earned
-  uint32_t peerFinishMs = 0;
-  const char* inviteName = nullptr;          // a kid on another Porthole's track cards
-  const pic::Pic* inviteFace = nullptr;
-  bool ready = false, peerReady = false;     // this kid / that kid tapped Race!
-  bool isNew = false;                        // Race! is news to this kid (Kid news): the red dot
+  bool on = false;              // in a party (grip, race, results)
+  bool radio = false;           // this build has a network (no Race! without one)
+  bool host = false, waiting = false;   // waiting: this kid's grip is set, someone else's is not
+  const pic::Pic* face = nullptr;       // this kid's
+  Mate mate[MATES];             // in a party: the others in join order; on the cards: the boards near, nearest first
+  int mates = 0;
+  bool gone = false, holdOff = false;   // gone: a kid left this race
+  bool soloEnd = false;         // everyone else went before finishing: a place among the rivals, no stars
+  uint32_t lineMs = 0;          // this kid's finish on the race clock (the time Results shows)
+  struct Rival { uint8_t place = 0, paint = 0; uint32_t ms = 0; };
+  Rival rival[CARS - 1];        // Results: the rivals home ahead of every kid, so the list starts at 1st
+  int rivals = 0;
+  bool alone = false;           // everyone else has gone: Again is a race alone
+  float wind = 0;               // the tailwind's help, 0..1
+  uint8_t place = 0;            // 1..5 among the kids and the rivals
+  uint8_t races = 0, stars = 0; // races together today, stars this finish earned
+  const char* paused = nullptr; // a kid who paused everyone
+  uint8_t pauseIn = 0;          // seconds until the race goes on without them
+  const char* again = nullptr;  // a kid already back on the grip page after a race
+  // The track cards: Race! with the faces near; once this kid tapped, "In! Go in N".
+  bool ready = false;           // this kid tapped Race!
+  uint8_t readyIn = 0;          // the grip page: seconds until a kid not ready is left out, 0 none
+  uint8_t goIn = 0;             // seconds until the party locks, 0 while nobody else is in
+  bool isNew = false;           // Race! is news to this kid (Kid news): the red dot
 };
 struct View {
   Page page = Page::Tracks;
