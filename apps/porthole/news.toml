@@ -139,3 +139,10 @@ date = "2026-12-09"
 game = "porthole"
 size = "big"
 text = "Hold top to sleep!"
+
+[[news]]
+date = "2026-12-09"
+game = "racing"
+size = "big"
+spot = "together"
+text = "Race 3 friends!"

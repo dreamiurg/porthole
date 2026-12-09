@@ -67,7 +67,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 
 | Game | level | score | extra |
 |---|---|---|---|
-| Rally | the rivals' level on the track | place, 1 to 5 | `track` |
+| Rally | the rivals' level on the track | place, 1 to 5 | `track`; a race together adds `players` (kids in it, 2-4), `drops` (kids who went mid-race), `host_moved` (0/1: the rivals changed board), `lost_pct` (the others' frames lost, %) |
 | Star Fighter | 0 | points | `stage` reached |
 | Tilt FC | difficulty | the kid's goals | `against` |
 | Spooky | 0 | candies | |
@@ -76,6 +76,11 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
 game's rounds (the Admin "Math quiz" switch).
+
+Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
+first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the
+others raced on without this kid's grip); `players` the kids in it (1 for a kid who backed out before anyone joined),
+`wait_ms` from the kid's tap on Race!. No names.
 
 A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's garage).
 

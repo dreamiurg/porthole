@@ -306,13 +306,14 @@ void placeCars(const Camera& cam) {
   const Race& r = *cam.r;
   for (int i = 1; i < CARS; i++) {
     const Car& c = r.car[i];
-    if (c.finished) continue;   // home rivals leave the road
+    if (c.finished || c.out) continue;   // home rivals leave the road; a kid took an out one's slot
     const float lift = hop(c) * 0.9f;
     const int look = c.paint == cam.lookalike ? 0 : c.paint;   // never a twin of the kid's paint: stock red instead
     add({c.dist - cam.dist, pic::CAR[look], c.x, lift, true, 1, c.boostMs > 0});
   }
-  const Duo& d = *cam.duo;   // the other kid: the player's car with their avatar over it, never in the way
-  if (d.peerOnRoad) add({d.peerDist - cam.dist, pic::CAR[0], d.peerX, 0, true, 1, false, 1, d.peerFace});
+  const Duo& d = *cam.duo;   // the other kids: the player's car with their avatar over it, never in the way
+  for (int i = 0; i < d.mates; i++)
+    if (d.mate[i].onRoad) add({d.mate[i].dist - cam.dist, pic::CAR[0], d.mate[i].x, 0, true, 1, false, 1, d.mate[i].face});
   for (const Rocket& k : r.rocket) if (k.live) add({k.dist - cam.dist, &pic::MISSILE, k.x, 0.15f, false, 2.6f});   // easy to follow
   for (const Puff& p : r.puff) if (p.ms) add({p.dist - cam.dist + 0.5f, &pic::PUFF, p.x, 0.2f, false, 1.8f});
 }
@@ -448,14 +449,29 @@ void speedo(const Race& r) {
   outlined(262 - textWidth(n, 5), 40, n, 5, color);
   outlined(268, 62, "mph", 2, color);
 }
-// Where the other kid is, under the place: their avatar and an arrow, up when they're ahead, down when behind.
-void gap(const Duo& d, float myDist) {
-  const int x = PLACE.x * 3 + 6, y = PLACE.y * 3 + 60;
-  if (d.peerFace) pic(*d.peerFace, x, y, 2);
-  const bool up = d.peerDist > myDist;
+// The nearest friends under the place: the one ahead (green, up) and the one behind (orange, down), face then arrow.
+void arrow(int x, int y, bool up) {
   for (int i = 0; i < 12; i++) {   // a 24 px triangle
     const int w = up ? 2 + i * 2 : 24 - i * 2;
-    fill(x + 64 - w / 2, y + 8 + i * 2, w, 2, up ? ORANGE : GREEN);
+    fill(x + 12 - w / 2, y + 8 + i * 2, w, 2, up ? GREEN : ORANGE);
+  }
+}
+void gap(const Duo& d, float myDist) {
+  int ahead = -1, behind = -1;
+  for (int i = 0; i < d.mates; i++) {
+    const Mate& m = d.mate[i];
+    if (!m.onRoad) continue;
+    if (m.dist > myDist ? ahead < 0 || m.dist < d.mate[ahead].dist : behind < 0 || m.dist > d.mate[behind].dist)
+      (m.dist > myDist ? ahead : behind) = i;
+  }
+  int x = PLACE.x * 3 + 6;
+  const int y = PLACE.y * 3 + 60;
+  const int near[2] = {ahead, behind};
+  for (int k : near) {
+    if (k < 0) continue;
+    if (d.mate[k].face) pic(*d.mate[k].face, x, y, 2);
+    arrow(x + 44, y, k == ahead);
+    x += 72;
   }
 }
 void hud(const View& v) {
@@ -476,7 +492,7 @@ void hud(const View& v) {
   const int px = PLACE.x * 3 + 4, py = PLACE.y * 3 + 2;
   outlined(px, py, num, 6, GOLD);   // the reference's big place digit and its small suffix
   outlined(px + textWidth(num, 6) + 6, py + 4, place + 1, 3, GOLD);
-  if (v.duo.on && v.duo.peerOnRoad) gap(v.duo, r.car[PLAYER].dist);
+  if (v.duo.on) gap(v.duo, r.car[PLAYER].dist);
   action(ROCKET_BTN, ROCKET, r.inventory[ROCKET], r.cooldownMs > 0, r.fullMs[ROCKET] > 0);
   action(BOOST_BTN, BOOST, r.inventory[BOOST], r.car[PLAYER].boostMs > 0, r.fullMs[BOOST] > 0);
 }
@@ -509,7 +525,10 @@ void callouts(const View& v) {
   if (r.hitMs) banner(196, "Hit!", 4, ORANGE);
   if (r.phase == Phase::Finished) banner(186, "Finish!", 6, GOLD);   // under the lap chip
   char line[48];
-  if (v.duo.peerPaused) { snprintf(line, sizeof line, "%s paused", v.duo.peerName); banner(150, line, 4, GOLD); }
+  if (v.duo.paused) {
+    snprintf(line, sizeof line, "%s paused", v.duo.paused); banner(150, line, 4, GOLD);
+    snprintf(line, sizeof line, "Go again in %d", v.duo.pauseIn); banner(196, line, 2, CREAM);
+  }
   if (v.notice) banner(260, v.notice, 2, CREAM);
 }
 
@@ -533,31 +552,37 @@ void wheelPreview(const View& v, int y) {   // a strip of road and the kid's car
   const pic::Pic& s = kidCar(v.paint, v.stripe);
   pic(s, 240 + (int)(steer * 90) - s.w, y + 6, 2);
 }
-// The arcade's second player, in place of the title: the other kid's face and Race!; gold once this kid tapped it and
-// waits; flashing once the other kid tapped it first.
+// The faces on Race!: this kid's once in, then the boards near, lit when in (all lit before this kid is in).
+void faceRow(const Duo& d, int cx, int y) {
+  const pic::Pic* f[MATES + 1];
+  bool lit[MATES + 1];
+  int n = 0;
+  if (d.ready) { f[n] = d.face; lit[n++] = true; }
+  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; lit[n++] = !d.ready || d.mate[i].in; }
+  const int x0 = cx - (n * 44 - 4) / 2;
+  for (int i = 0; i < n; i++) if (f[i]) pic(*f[i], x0 + i * 44, y, 2, !lit[i]);
+}
+// Friends at an arcade, in place of the title: the faces of the boards near and Race!; once this kid tapped it, their own
+// face too, lit with everyone in (the others dim) and "In! Go in N" in gold.
 void raceButton(const View& v) {
   const Duo& d = v.duo;
   const ui::Box& b = TOGETHER;
   UiAudit::add(b.x, b.y, b.w, b.h);
-  const bool flash = d.peerReady && !d.ready && (v.ms / 250) % 2;
+  bool other = false;
+  for (int i = 0; i < d.mates; i++) other = other || d.mate[i].in;
+  const bool flash = other && !d.ready && (v.ms / 250) % 2;
   plate(b, flash ? GREEN : PLATE_HI, d.ready ? GOLD : GREEN);
-  if (d.inviteFace) pic(*d.inviteFace, b.x * 3 + 10, b.y * 3 + 13, 2);
-  const int x = b.x * 3 + 58;
-  const int room = (b.x + b.w) * 3 - x - (d.isNew ? 30 : 8);   // clear the news dot or the right rim
-  char name[14];   // the 12-byte profile name, plus room for the two dots
-  utf8::copy(name, sizeof name - 2, d.inviteName, 8);
-  for (int n = (int)strlen(name); n && textWidth(name, 2) > room;) {
-    utf8::popLetter(name, n);
-    strcpy(name + n, "..");
-  }
-  text(x, b.y * 3 + 9, name, 2, flash ? INK : CREAM);
-  text(x, b.y * 3 + 35, d.ready ? "Waiting" : "Race!", 2, flash ? INK : d.ready ? GOLD : GREEN);
+  faceRow(d, b.x * 3 + b.w * 3 / 2, b.y * 3 + 8);
+  char line[24];
+  if (d.ready && d.goIn) snprintf(line, sizeof line, "In! Go in %d", d.goIn);
+  else snprintf(line, sizeof line, "%s", d.ready ? "In!" : "Race!");
+  centered(b.x * 3 + b.w * 3 / 2, b.y * 3 + 44, line, 2, flash ? INK : d.ready ? GOLD : GREEN);
   if (d.isNew) ui::newDot565(b);
 }
 void tracksPage(const View& v) {
   const int mode = v.mode;
   gfx565::clear(rgb888_to_565(INK));
-  if (v.duo.inviteName) raceButton(v);
+  if (v.duo.mates) raceButton(v);
   else {
     banner(30, "RALLY", 4, ORANGE);
     heading(70, "Pick a track", 2, CREAM);
@@ -583,27 +608,8 @@ void tracksPage(const View& v) {
   // The first line fits below the buttons. A long name can have "left" beneath it at the narrower rim.
   if (v.notice) font::textBox({&fonts::SMALL, 256, 56, 0, font::Align::CENTER}, v.notice, 112, 405, rgb888_to_565(GOLD));
 }
-void face(const pic::Pic* f, const char* name, int cx, bool gold) {
-  if (f) pic(*f, cx - 30, 84, 3);
-  centered(cx, 156, name, 2, gold ? GOLD : CREAM);
-}
-// The guest, until the host is on its grip page: two faces and the host's track.
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
 struct Name8 { char s[12]; explicit Name8(const char* n) { utf8::copy(s, sizeof s, n, 8); } };
-void lobbyPage(const View& v) {
-  gfx565::clear(rgb888_to_565(INK));
-  const Duo& d = v.duo;
-  char line[40];
-  if (d.paired) snprintf(line, sizeof line, "Waiting for %s...", Name8(d.peerName).s);
-  else snprintf(line, sizeof line, "Joining...");
-  heading(46, line, 2, ORANGE);
-  face(d.face, "You", 180, true);
-  face(d.paired ? d.peerFace : nullptr, d.paired ? d.peerName : "...", 300, false);
-  track(v.track, 156, 196, 168, 54);
-  centered(240, 262, TRACK[v.track].line1, 2, CREAM);
-  centered(240, 286, TRACK[v.track].line2, 2, CREAM);
-  button(BACK, "Back", true);
-}
 void howToPage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
   heading(54, "How to race", 3, ORANGE);
@@ -617,20 +623,49 @@ void howToPage(const View& v) {
   button(BACK, "Back", true);
   button(NEXT, "Next", true);
 }
-void calibratePage(const View& v) {
-  gfx565::clear(rgb888_to_565(INK));
-  heading(60, "Hold like a wheel", 2, ORANGE);
+// Together, under the wheel: the track (the first kid in's last one) and everyone's face, "ok" once their grip is set.
+void readyRow(const View& v) {
+  const Duo& d = v.duo;
+  char line[48];
+  snprintf(line, sizeof line, "%s %s", TRACK[v.track].line1, TRACK[v.track].line2);
+  centered(240, 240, line, 2, CREAM);
+  const pic::Pic* f[MATES + 1] = {d.face};
+  bool ok[MATES + 1] = {d.waiting};
+  int n = 1;
+  for (int i = 0; i < d.mates; i++) if (d.mate[i].in) { f[n] = d.mate[i].face; ok[n++] = d.mate[i].ready; }
+  const int x0 = 240 - (n * 56 - 16) / 2;
+  for (int i = 0; i < n; i++) {
+    if (f[i]) pic(*f[i], x0 + i * 56, 268, 2, !ok[i]);
+    centered(x0 + i * 56 + 20, 310, ok[i] ? "ok" : "...", 2, ok[i] ? GREEN : DIM);
+  }
+}
+void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first kid whose grip is not set
+  const Mate* late = nullptr;
+  for (int i = 0; i < d.mates && !late; i++) if (d.mate[i].in && !d.mate[i].ready) late = &d.mate[i];
+  if (d.readyIn) snprintf(out, n, "Waiting for %s %d", late ? Name8(late->name).s : "...", d.readyIn);
+  else snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
+}
+void gripHeadings(const View& v) {
   char wait[40];
-  snprintf(wait, sizeof wait, "Waiting for %s...", v.duo.peerName);
+  if (v.duo.on && !v.duo.waiting && v.duo.readyIn) {   // friends are ready: a nudge with the time left
+    snprintf(wait, sizeof wait, "Friends are ready! %d", v.duo.readyIn);
+    heading(60, wait, 2, GOLD);
+  } else heading(60, "Hold like a wheel", 2, ORANGE);
+  waitingFor(v.duo, wait, sizeof wait);
   const char* status = v.duo.waiting ? wait : v.gripReady ? "Ready! Turn to test" : v.gripUpright ? "Hold it steady" : "Lift it up";
   heading(96, status, 2, v.gripReady || v.duo.waiting ? GREEN : CREAM);
+}
+void calibratePage(const View& v) {
+  gfx565::clear(rgb888_to_565(INK));
+  gripHeadings(v);
   fill(150, 134, 180, 8, PLATE);
   fill(150, 134, 180 * v.calibration / 1000, 8, v.gripReady ? GREEN : GOLD);
   wheelPreview(v, 162);
+  char line[48];
+  if (v.duo.on) { readyRow(v); button(BACK, "Back", true); button(NEXT, "Go", v.gripReady && !v.duo.waiting); return; }
   centered(240, 252, "Turn right: car goes right", 2, DIM);
-  char line[48];   // the time to beat on this track, before the kid starts
-  if (toBeat(v, line, sizeof line)) centered(240, 282, line, 2, GOLD);
-  if (v.shop.save && !v.duo.on) {   // the class this race counts in
+  if (toBeat(v, line, sizeof line)) centered(240, 282, line, 2, GOLD);   // the time to beat, before the kid starts
+  if (v.shop.save) {   // the class this race counts in
     const int power = garage::racePower(*v.shop.save);
     if (power) snprintf(line, sizeof line, "Power %d", power);
     centered(240, 308, power ? line : "Stock", 2, power ? CREAM : GREEN);
@@ -710,33 +745,46 @@ void boardPage(const View& v) {
   boardRows(v, 254);
   button(BOARD_BACK, "Back", true);
 }
-// A race together: both kids' places and times (the other kid's "racing..." until they're home), no Best times.
-struct Kid { const pic::Pic* face; const char* name; int place; bool home; uint32_t ms; };
-void kidRow(const Kid& k, int y, bool gold) {
-  if (k.face) pic(*k.face, 100, y - 8, 2);
+// A race together: every kid's place and time in finishing order ("racing..." until they're home), no Best times.
+struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; };
+void kidRow(const Kid& k, int y) {
+  if (k.face) pic(*k.face, 100, y - 8, 2, k.gone);
   char t[16], line[48];
   if (k.home) clock(t, sizeof t, k.ms);
   if (k.place && k.home) snprintf(line, sizeof line, "%s %s %s", ordinal(k.place), Name8(k.name).s, t);
+  else if (k.gone && !k.home) snprintf(line, sizeof line, "%s left", Name8(k.name).s);
   else snprintf(line, sizeof line, "%s %s", Name8(k.name).s, k.home ? t : "racing...");
-  text(152, y, line, 2, gold ? GOLD : CREAM);
+  text(152, y, line, 2, k.me ? GOLD : k.gone ? DIM : CREAM);
+}
+bool before(const Kid& a, const Kid& b) {   // home first by place, then those racing, those who left last
+  if (a.home != b.home) return a.home;
+  if (a.home) return a.place < b.place;
+  return !a.gone && b.gone;
 }
 void jointResults(const View& v) {
   const Race& r = *v.race;
   const Duo& d = v.duo;
   gfx565::clear(rgb888_to_565(INK));
   heading(40, "Finished!", 3, ORANGE);
-  const int peer = d.noWinner ? 0 : d.peerPlace;
-  const bool peerFirst = peer && d.peerFinished && peer < d.place;   // the rows read in finishing order
-  kidRow({d.face, "You", d.noWinner ? 0 : d.place, true, r.car[PLAYER].finishMs}, peerFirst ? 150 : 104, true);
-  if (peer || !d.noWinner) kidRow({d.peerFace, d.peerName, peer, d.peerFinished, d.peerFinishMs}, peerFirst ? 104 : 150, false);
-  else heading(150, "Connection lost: no winner", 2, DIM);
+  Kid k[MATES + 1] = {{d.face, "You", d.noWinner ? 0 : d.place, true, false, true, r.car[PLAYER].finishMs}};
+  int n = 1;
+  for (int i = 0; i < d.mates; i++) {
+    const Mate& m = d.mate[i];
+    if (!m.in) continue;
+    Kid row{m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs};
+    int j = n++;
+    for (; j > 0 && before(row, k[j - 1]); j--) k[j] = k[j - 1];
+    k[j] = row;
+  }
+  const int gapY = n > 3 ? 40 : 46;
+  for (int i = 0; i < n; i++) kidRow(k[i], 92 + i * gapY);
   char line[48];
-  if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together today: %d", d.stars, d.races);
-  else snprintf(line, sizeof line, "Races together today: %d", d.races);
-  heading(206, line, 2, GREEN);
-  if (d.peerAgain) { snprintf(line, sizeof line, "%s wants again!", Name8(d.peerName).s); heading(250, line, 2, GOLD); }
-  else if (d.gone && !d.noWinner) { snprintf(line, sizeof line, "%s left", Name8(d.peerName).s); heading(250, line, 2, DIM); }
-  button(REPLAY, d.gone ? "Replay" : "Again", true);
+  if (d.noWinner) snprintf(line, sizeof line, "Connection lost: no winner");   // no stars to show then
+  else if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
+  else snprintf(line, sizeof line, "Races together: %d", d.races);
+  heading(n > 3 ? 254 : 236, line, 2, d.noWinner ? DIM : GREEN);
+  if (d.again) { snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s); heading(n > 3 ? 278 : 266, line, 2, GOLD); }
+  button(REPLAY, d.alone ? "Replay" : "Again", true);
   button(RESULT_TRACKS, "Tracks", true);
   button(RESULT_HOME, "Home", true);
   rankBanner(v);
@@ -932,7 +980,6 @@ void draw(const View& v) {
     case Page::Confirm: confirmPage(v); break;
     case Page::Results: resultsPage(v); break;
     case Page::Board: boardPage(v); break;
-    case Page::Lobby: lobbyPage(v); break;
     case Page::Garage: garagePage(v); break;
     case Page::Shop: shopPage(v); break;
     case Page::Buy: buyPage(v); break;
