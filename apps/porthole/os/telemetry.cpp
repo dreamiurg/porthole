@@ -122,7 +122,10 @@ const char* host(const Config& c, char* out, size_t cap) {
 
 void Queue::begin(uint32_t (*utcNow)(), const char* version, uint32_t boot) { utc_ = utcNow; version_ = version; boot_ = boot; }
 void Queue::configure(const Config& c) {
-  if (c.level != cfg_.level) { head_ = n_ = 0; }   // what was kept under one level never goes out under another
+  if (c.level != cfg_.level) {   // what was kept under one level never goes out under another
+    head_ = n_ = 0;
+    wipe_ = flash_ != nullptr;
+  }
   cfg_ = c;
 }
 void Queue::player(const char* id) { snprintf(player_, sizeof player_, "%s", id ? id : ""); }
@@ -131,9 +134,8 @@ bool Queue::keep(const char* name) const {
 }
 void Queue::record(const char* name, const Prop* p, int n) {
   if (!keep(name)) return;
-  if (n_ == CAP) { head_ = (head_ + 1) % CAP; n_--; }   // full: the oldest goes
-  Event& e = q_[(head_ + n_++) % CAP];
-  e.name = name; e.utc = utc_ ? utc_() : 0; e.seq = seq_++; e.n = 0;
+  Event& e = push();
+  e.name = name; e.utc = utc_ ? utc_() : 0; e.seq = seq_++; e.boot = boot_; e.n = 0;
   const bool personal = cfg_.level == PERSONAL;
   snprintf(e.player, sizeof e.player, "%s", personal ? player_ : "");
   for (int i = 0; i < n && e.n < MAX_PROPS; i++) {
@@ -143,8 +145,14 @@ void Queue::record(const char* name, const Prop* p, int n) {
     snprintf(q.str, sizeof q.str, "%s", q.text ? p[i].str : "");
   }
 }
+Event& Queue::push() {
+  if (n_ == CAP) { head_ = (head_ + 1) % CAP; n_--; }   // full: the oldest goes
+  return q_[(head_ + n_++) % CAP];
+}
 void Queue::drop(int n) {
   if (n > n_) n = n_;
+  if (n <= 0) return;
+  sentSeq_ = q_[(head_ + n - 1) % CAP].seq; sent_ = true;
   head_ = (head_ + n) % CAP; n_ -= n;
 }
 // Two crc32s over the secret salt, the profile and the name: stable, short, and with the salt unknown to whoever reads
@@ -183,12 +191,12 @@ size_t Queue::batch(char* out, size_t cap, int* taken) const {
 }
 
 namespace {
-void posthogEvent(Out& o, const Event& e, const char* device, const char* version, uint32_t boot) {
+void posthogEvent(Out& o, const Event& e, const char* device, const char* version) {
   // The event's uuid, from the board's id, this boot and the event's count: a batch sent again after its reply was
   // lost is the same events to PostHog, not new ones.
   char ts[32], uuid[40]; iso(e.utc, ts);
-  snprintf(uuid, sizeof uuid, "%.8s-%.4s-%.4s-%04lx-%04lx%08lx", device, device + 8, device + 12, (unsigned long)(boot >> 16),
-           (unsigned long)(boot & 0xffff), (unsigned long)e.seq);
+  snprintf(uuid, sizeof uuid, "%.8s-%.4s-%.4s-%04lx-%04lx%08lx", device, device + 8, device + 12, (unsigned long)(e.boot >> 16),
+           (unsigned long)(e.boot & 0xffff), (unsigned long)e.seq);
   o.put("{\"event\":"); o.str(e.name);
   o.put(",\"distinct_id\":"); o.str(e.player[0] ? e.player : device);
   o.put(",\"timestamp\":"); o.str(ts);
@@ -224,8 +232,6 @@ void otlpRecord(Out& o, const Event& e, const char* device) {
 }
 }  // namespace
 
-// shortcut: a batch whose reply was lost is sent again whole, so PostHog may count those events twice; add a $insert_id
-// if the numbers ever look doubled.
 size_t Queue::posthog(char* out, size_t cap, int* taken) const {
   static const char END[] = "]}";
   Out o(out, cap > sizeof END ? cap - sizeof END + 1 : 0);
@@ -234,7 +240,7 @@ size_t Queue::posthog(char* out, size_t cap, int* taken) const {
     const size_t mark = o.n;
     char device[ID]; distinctId(q_[(head_ + i) % CAP], device);
     if (i) o.put(",");
-    posthogEvent(o, q_[(head_ + i) % CAP], device, version_, boot_);
+    posthogEvent(o, q_[(head_ + i) % CAP], device, version_);
     if (!o.ok) { o.n = mark; out[mark] = 0; break; }
     *taken = i + 1;
   }

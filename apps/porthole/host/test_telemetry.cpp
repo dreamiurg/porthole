@@ -166,6 +166,149 @@ static void queue() {
   CHECK(strlen(id) == 16 && strcmp(id, other) && !strstr(id, "Sam"));   // another profile slot: another kid
 }
 
+
+// A NOR flash in RAM: erase sets a sector to 0xFF, a write only clears bits (a write that would set one fails).
+struct RamFlash final : telemetry::Flash {
+  static constexpr uint32_t SIZE = 16 * SECTOR;
+  uint8_t b[SIZE];
+  int erases = 0;
+  RamFlash() { memset(b, 0xff, sizeof b); }
+  uint32_t size() const override { return SIZE; }
+  bool read(uint32_t at, void* out, size_t n) override { if (at + n > SIZE) return false; memcpy(out, b + at, n); return true; }
+  bool write(uint32_t at, const void* in, size_t n) override {
+    if (at + n > SIZE) return false;
+    const uint8_t* v = (const uint8_t*)in;
+    for (size_t i = 0; i < n; i++) { if ((b[at + i] & v[i]) != v[i]) return false; b[at + i] = v[i]; }
+    return true;
+  }
+  bool erase(uint32_t at) override { if (at % SECTOR || at >= SIZE) return false; memset(b + at, 0xff, SECTOR); erases++; return true; }
+  bool blank() const { for (uint8_t x : b) if (x != 0xff) return false; return true; }
+};
+
+// A boot: a new queue (PSRAM starts empty), the same settings and the same flash.
+static telemetry::Queue& boot(const char* text, RamFlash* f, uint32_t bootId) {
+  static telemetry::Queue* q = nullptr;
+  delete q; q = new telemetry::Queue();
+  q->begin(nowUtc, "1.2.3", bootId);
+  telemetry::Config c; CHECK(telemetry::parseConfig(text, c));
+  for (int i = 0; i < 8; i++) { c.device[i] = (uint8_t)(i + 1); c.salt[i] = (uint8_t)(0x40 + i); }
+  q->configure(c);
+  q->restore(f);
+  return *q;
+}
+static const char* const PH = "posthog https://h.example phc_k";
+
+// The meetup: played with no wifi, switched off, and sent from home the next day with the table's own times.
+static void offline() {
+  using telemetry::P;
+  static RamFlash f;
+  g_utc = 1794817800u;   // 2026-11-16T08:30:00Z
+  telemetry::Queue& q = boot(PH, &f, 0x11112222u);
+  q.player("00aa11bb22cc33dd");
+  const telemetry::Prop p[] = {P("game", "racing"), P("secs", 61L), P("result", "won")};
+  q.record("round_finished", p, 3);
+  g_utc += 60;
+  q.record("game_heartbeat", p, 1);
+  q.save();
+  static char before[8192], body[8192]; int taken = 0;
+  q.batch(before, sizeof before, &taken);
+  CHECK(taken == 2);
+  g_utc += 86400;   // the next day, at home
+  telemetry::Queue& r = boot(PH, &f, 0x33334444u);
+  CHECK(r.size() == 2);
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == 2 && !strcmp(body, before));   // the same events: times, uuids, kid, properties
+  CHECK(has(body, "\"timestamp\":\"2026-11-16T08:30:00Z\"") && has(body, "\"timestamp\":\"2026-11-16T08:31:00Z\""));
+  CHECK(has(body, "-1111-2222") && !has(body, "-3333-4444"));   // the uuid of the boot that played them
+  // A new event after them: a newer count, never a uuid of the old ones.
+  r.record("device_started", p, 0);
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == 3 && has(body, "-3333-444400000002\""));
+  r.drop(1);   // the first one went out; then a power-off
+  r.save();
+  telemetry::Queue& s = boot(PH, &f, 5);
+  CHECK(s.size() == 2);
+  s.batch(body, sizeof body, &taken);
+  CHECK(!has(body, "round_finished") && has(body, "game_heartbeat") && has(body, "device_started"));
+  s.drop(2); s.save();
+  CHECK(boot(PH, &f, 6).size() == 0);   // all sent: nothing again
+}
+
+// A power-off in the middle of a write: the records before it stay, and the board writes on in a new sector.
+static void cutShort() {
+  using telemetry::P;
+  static RamFlash f;
+  const telemetry::Prop p[] = {P("i", 0L)};
+  telemetry::Queue& q = boot(PH, &f, 1);
+  q.record("a", p, 1); q.save();
+  static RamFlash was; memcpy(was.b, f.b, sizeof f.b);
+  q.record("b", p, 1); q.save();
+  for (uint32_t i = 0; i < sizeof f.b; i++) if (f.b[i] != was.b[i]) { f.b[i + 6] = 0xff; break; }   // b's record, cut
+  telemetry::Queue& r = boot(PH, &f, 2);
+  CHECK(r.size() == 1);
+  r.record("c", p, 1); r.save();
+  telemetry::Queue& s = boot(PH, &f, 3);
+  static char body[8192]; int taken = 0;
+  s.batch(body, sizeof body, &taken);
+  CHECK(taken == 2 && has(body, "\"event\":\"a\"") && has(body, "\"event\":\"c\""));
+  // A crash's core dump over the log: nothing of it is taken for an event, and the log starts again.
+  for (uint32_t i = 0; i < sizeof f.b; i++) f.b[i] = (uint8_t)(i * 7 + (i >> 9));
+  telemetry::Queue& t = boot(PH, &f, 4);
+  CHECK(t.size() == 0);
+  t.record("d", p, 1); t.save();
+  CHECK(boot(PH, &f, 5).size() == 1);
+}
+
+// Days offline: the log keeps the newest events it holds, in order; the oldest go first.
+static void full() {
+  using telemetry::P;
+  static RamFlash f;
+  telemetry::Queue& q = boot(PH, &f, 1);
+  for (long i = 0; i < 3000; i++) {
+    const telemetry::Prop p[] = {P("game", "racing"), P("i", i)};
+    q.record("game_heartbeat", p, 2);
+    if (i % 25 == 24) q.save();
+  }
+  q.save();
+  telemetry::Queue& r = boot(PH, &f, 2);
+  CHECK(r.size() > 900 && r.size() <= telemetry::Queue::CAP);   // short events: about 70 a sector
+  static char body[1 << 20]; int taken = 0;
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == r.size() && has(body, "\"i\":2999}"));
+  char want[32]; snprintf(want, sizeof want, "\"i\":%d}", 3000 - r.size());
+  const char* first = strstr(body, "\"i\":");
+  CHECK(first && !strncmp(first, want, strlen(want)));   // the newest, with none missing
+}
+
+// Usage stats Off keeps nothing, in RAM or in flash; another level never sends what the last one kept.
+static void optOut() {
+  using telemetry::P;
+  static RamFlash f;
+  const telemetry::Prop p[] = {P("game", "racing")};
+  telemetry::Queue& q = boot(PH, &f, 1);
+  q.record("game_opened", p, 1); q.save();
+  CHECK(!f.blank());
+  telemetry::Queue& a = boot("posthog https://h.example phc_k anonymous", &f, 2);
+  CHECK(a.size() == 0);   // kept under personal: never sent under anonymous
+  telemetry::Queue& b = boot(PH, &f, 3);
+  b.record("game_opened", p, 1); b.save();
+  telemetry::Config off; telemetry::parseConfig("off", off);
+  b.configure(off); b.save();
+  CHECK(b.size() == 0 && f.blank());
+  b.record("game_opened", p, 1); b.save();
+  CHECK(f.blank());
+  // Off at boot with a log from before (switched off and unplugged before it was wiped): wiped at the first save.
+  telemetry::Queue& c = boot(PH, &f, 4);
+  c.record("game_opened", p, 1); c.save();
+  telemetry::Queue& d = boot("off", &f, 5);
+  CHECK(d.size() == 0);
+  d.save();
+  CHECK(f.blank());
+  const int erased = f.erases;
+  boot("off", &f, 6).save();
+  CHECK(f.erases == erased);   // a blank log is not erased again
+}
+
 int main() {
   settings();
   menuSwitches();
@@ -173,6 +316,10 @@ int main() {
   anonymous();
   otlp();
   queue();
+  offline();
+  cutShort();
+  full();
+  optOut();
   printf("test_telemetry: %d checks passed\n", checks);
   return 0;
 }
