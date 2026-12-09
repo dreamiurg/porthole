@@ -66,7 +66,7 @@ void Game::togetherTick(uint32_t dt) {
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
-  if (duo_ && host_ && raced_ && race_.phase == Phase::Finished && !peerPaused_) driveRivals(dt);
+  if (duo_ && host_ && raced_ && race_.phase == Phase::Finished && !pausedBy_) driveRivals(dt);
 }
 
 // The host's rivals keep driving after its kid is home, while another kid is still out there.
@@ -119,7 +119,7 @@ void Game::onMate(int i) {
     for (int c = 1; c < CARS; c++) for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
     return;
   }
-  if (party_.member(i).addr != party_.host()) return;
+  if (i != hostSlot()) return;
   for (int c = 1; c < CARS; c++) {
     const together::Bot& b = w.bot[c - 1];
     Car& car = race_.car[c];
@@ -168,16 +168,16 @@ void Game::partyEvent(const char* outcome) {
   if (told_) return;
   told_ = true;
   long players = 1;
-  if (party_.locked()) players = racers_ ? kidsIn(racers_) : party_.count();
+  if (party_.locked()) players = racers_ ? __builtin_popcount(racers_) : party_.count();
   telemetry::emit("together_party", {telemetry::P("players", players), telemetry::P("wait_ms", (long)(ms_ - joinMs_)),
                                      telemetry::P("outcome", outcome)});
 }
 
 void Game::endTogether() {
   if (duo_ && !told_) partyEvent(raced_ ? "raced" : "backed_out");
-  if (party_.locked()) { wire_.stage = (uint8_t)Stage::Idle; party_.setPayload(&wire_, sizeof wire_); party_.leave(); }
+  if (party_.locked()) party_.leave();
   if (raced_) notice_[0] = 0;   // "keep racing" belongs to the race we just left
-  duo_ = host_ = raced_ = ready_ = peerPaused_ = false;
+  duo_ = host_ = raced_ = false; pausedBy_ = nullptr;
   racers_ = 0;
   wire_.stage = (uint8_t)Stage::Idle;
 }
@@ -191,11 +191,9 @@ bool Game::tracksTogether() {
   const party::Peer* near[paint::MATES];
   const int n = party_.nearby(ms_, near, paint::MATES);
   if (!n && party_.amIn()) party_.tap();   // they went: nobody to wait for
-  ready_ = party_.amIn();
   if (n && ui::clicked(in_, paint::TOGETHER)) {
     party_.tap();
-    ready_ = party_.amIn();
-    if (ready_) { joinMs_ = ms_; told_ = false; }
+    if (party_.amIn()) { joinMs_ = ms_; told_ = false; }
     if (news_) news_->seen("together");
     return true;
   }
@@ -204,31 +202,29 @@ bool Game::tracksTogether() {
 
 // Locked: everyone in goes to the grip page on the first kid in's last track.
 void Game::joinParty() {
-  duo_ = true; ready_ = raced_ = gone_ = peerPaused_ = false;
+  duo_ = true; raced_ = gone_ = false; pausedBy_ = nullptr;
   host_ = party_.amHost(); hostAddr_ = party_.host();
   raceId_ = racers_ = 0; readyMs_ = 0;
   for (Mate& m : mates_) m = {};
   go(Screen::Calibrate);
 }
 
-int Game::kidsIn(uint8_t racers) const {
-  int n = 0;
-  for (int i = 0; i < party::MAX; i++) n += racers >> i & 1;
-  return n;
+// Who could race now (`here`: still in the party) and whose grip is set, as party slot bits; *host the host's slot.
+int Game::hostSlot() const {
+  for (int i = 0; i < party_.count(); i++) if (party_.member(i).addr == party_.host()) return i;
+  return -1;
 }
 
-// Who could race now (`here`: still in the party) and whose grip is set, as party slot bits; *host the host's slot.
-uint8_t Game::readyNow(uint8_t* here, int* host) const {
+uint8_t Game::readyNow(uint8_t* here) const {
   const int me = party_.selfIndex();
   uint8_t ready = 0;
-  *here = 0; *host = -1;
+  *here = 0;
   for (int i = 0; i < party_.count(); i++) {
     const party::Member& m = party_.member(i);
     if (m.gone) continue;
     *here = (uint8_t)(*here | bit(i));
     const bool set = i == me ? gripDone_ : mates_[i].heard && (Stage)mates_[i].w.stage == Stage::Ready;
     if (set) ready = (uint8_t)(ready | bit(i));
-    if (m.addr == party_.host()) *host = i;
   }
   return ready;
 }
@@ -239,12 +235,11 @@ uint8_t Game::readyNow(uint8_t* here, int* host) const {
 void Game::awaitStart() {
   const int me = party_.selfIndex();
   uint8_t here = 0;
-  int host = -1;
-  const uint8_t ready = readyNow(&here, &host);
+  const uint8_t ready = readyNow(&here);
   if (ready && !readyMs_) readyMs_ = ms_ | 1;
-  if (!host_) { followHost(host, me); return; }
-  const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && kidsIn(ready) >= 2;
-  if ((ready == here && kidsIn(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
+  if (!host_) { followHost(hostSlot(), me); return; }
+  const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
+  if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut();
 }
 
@@ -276,8 +271,9 @@ void Game::startAs(int me) {
     start(race_, TRACK[track_], wire_.seed, level);
     return;
   }
-  const together::Wire* h = nullptr;
-  for (int i = 0; i < party_.count(); i++) if (party_.member(i).addr == party_.host()) h = &mates_[i].w;
+  const int hs = hostSlot();
+  if (hs < 0) return;   // awaitStart only calls this on hearing the host
+  const together::Wire* h = &mates_[hs].w;
   raceId_ = h->raceId; racers_ = h->racers; track_ = h->track % TRACKS; wire_.seed = h->seed;
   start(race_, TRACK[track_], h->seed, h->raceLevel);
 }
@@ -295,7 +291,7 @@ int Game::gridSlot(int me) const {
 void Game::startJointRace() {
   const int me = party_.selfIndex();
   startAs(me);
-  field(race_, together::rivalsFor(kidsIn(racers_)));
+  field(race_, together::rivalsFor(__builtin_popcount(racers_)));
   race_.keepField = true;
   const int k = gridSlot(me);
   Car& car = race_.car[PLAYER];
@@ -306,7 +302,7 @@ void Game::startJointRace() {
     mates_[i].frames = 0;
     if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);
   }
-  pausesLeft_ = together::PAUSES; raced_ = true; gone_ = peerPaused_ = false; starsGot_ = 0;
+  pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; pausedBy_ = nullptr; starsGot_ = 0;
   drops_ = hostMoved_ = 0; readyMs_ = 0; raceStartMs_ = ms_;
   partyEvent("raced");
   fresh();
@@ -334,7 +330,7 @@ void Game::raceTelemetry(telemetry::Prop* p) const {
     got += (long)mates_[i].frames;
   }
   const long lost = want > 0 && got < want ? (want - got) * 100 / want : 0;
-  p[0] = telemetry::P("players", (long)kidsIn(racers_));
+  p[0] = telemetry::P("players", (long)__builtin_popcount(racers_));
   p[1] = telemetry::P("drops", (long)drops_);
   p[2] = telemetry::P("host_moved", (long)hostMoved_);
   p[3] = telemetry::P("lost_pct", lost);
@@ -343,10 +339,10 @@ void Game::raceTelemetry(telemetry::Prop* p) const {
 bool Game::peerHold() {
   for (int i = 0; duo_ && i < party_.count(); i++)
     if (racing(i) && !party_.member(i).gone && mates_[i].w.paused) {
-      peerPaused_ = true; pausedBy_ = party_.member(i).name; boost_ = rocket_ = false;
+      pausedBy_ = party_.member(i).name; boost_ = rocket_ = false;
       return true;
     }
-  if (peerPaused_) { peerPaused_ = false; resumeMs_ = RESUME_MS; }   // they're back: a Ready beat for everyone
+  if (pausedBy_) { pausedBy_ = nullptr; resumeMs_ = RESUME_MS; }   // they're back: a Ready beat for everyone
   return false;
 }
 
@@ -399,6 +395,8 @@ const pic::Pic* Game::face(int slot, int avatar) {
   if (!avatars_ || nAvatars_ <= 0) return nullptr;
   const gfx::Sprite& s = avatars_[avatar % nAvatars_];
   if (s.w * s.h > 20 * 20) return nullptr;
+  if (faceOf_[slot] == avatar + 1) return &faces_[slot];   // decoded already: avatars never change mid-visit
+  faceOf_[slot] = (int16_t)(avatar + 1);
   for (int i = 0; i < s.w * s.h; i++)
     facePx_[slot][i] = s.px[i] == C_T ? pic::CLEAR : rgb888_to_565(PALETTE_RGB[s.px[i] % C_COUNT]);
   faces_[slot] = {s.w, s.h, facePx_[slot]};
@@ -428,7 +426,7 @@ void Game::mateView(int i, paint::Mate& m, paint::Duo& d) {
   m.ready = mates_[i].heard && (Stage)w.stage == Stage::Ready;
   m.onRoad = on && !w.finished && !pm.gone;
   m.dist = on ? mateDist(i) : 0; m.x = w.x;
-  m.paused = on && w.paused; m.finished = on && w.finished; m.finishMs = w.finishMs;
+  m.finished = on && w.finished; m.finishMs = w.finishMs;
   m.place = placeOf(i);
   const Stage s = (Stage)w.stage;
   if (screen_ == Screen::Results && !pm.gone && (s == Stage::Grip || s == Stage::Ready)) d.again = pm.name;
@@ -447,12 +445,12 @@ void Game::raceView(paint::Duo& d) {
 }
 
 void Game::duoView(paint::Duo& d) {
-  d.on = duo_; d.radio = party_.state() != lan::S_OFF; d.net = (uint8_t)party_.state(); d.host = host_;
+  d.on = duo_; d.radio = party_.state() != lan::S_OFF; d.host = host_;
   d.waiting = gripDone_;
   d.face = face(party::MAX, avatar_);
   d.gone = gone_; d.alone = duo_ && party_.left() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;
   d.wind = clamp01((race_.car[PLAYER].top - 1) / together::TAILWIND);
-  d.paused = peerPaused_ ? pausedBy_ : nullptr;
+  d.paused = pausedBy_;
   d.races = pay_.joint; d.stars = starsGot_;
   if (duo_) raceView(d);
   else if (screen_ == Screen::Tracks && party_.state() != lan::S_OFF) nearView(d);

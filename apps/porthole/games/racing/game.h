@@ -107,8 +107,7 @@ class Game : public App {
     bool heard = false, said = false;   // said: its drop was told
   };
   Mate mates_[party::MAX];
-  bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false, peerPaused_ = false;
-  bool ready_ = false;      // this kid tapped Race! on the track cards
+  bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
   bool told_ = true;        // together_party sent for this party (or none to send)
   uint8_t avatar_ = 0;      // this kid's
   uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
@@ -124,6 +123,7 @@ class Game : public App {
   int nAvatars_ = 0;
   uint16_t facePx_[party::MAX + 1][20 * 20] = {};   // the kids' avatars in RGB565: by party slot, or the boards near
   pic::Pic faces_[party::MAX + 1] = {};
+  int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);
   void fillWire();
   together::Stage stageNow() const;
@@ -141,7 +141,8 @@ class Game : public App {
   void followHost(int host, int me);
   void gripTogether();
   void driveRivals(uint32_t dt);
-  uint8_t readyNow(uint8_t* here, int* host) const;
+  uint8_t readyNow(uint8_t* here) const;
+  int hostSlot() const;
   void startAs(int me);
   int gridSlot(int me) const;
   void mateView(int i, paint::Mate& m, paint::Duo& d);
@@ -154,7 +155,6 @@ class Game : public App {
   float mateDist(int i) const;
   float windTop() const;
   uint8_t placeOf(int who) const; // who: a member slot; 1..5 among the kids and the rivals
-  int kidsIn(uint8_t racers) const;
   const pic::Pic* face(int slot, int avatar);
   void duoView(paint::Duo& d);
   void nearView(paint::Duo& d);

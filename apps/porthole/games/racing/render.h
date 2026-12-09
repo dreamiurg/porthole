@@ -53,7 +53,7 @@ struct Mate {              // another kid: near on the cards, or in this party
   const char* name = "";
   bool in = false;         // the cards: tapped Race!; the grip page: in this race
   bool ready = false;      // the grip page: their grip is set
-  bool onRoad = false, paused = false, finished = false, gone = false;
+  bool onRoad = false, finished = false, gone = false;
   float dist = 0, x = 0;
   uint8_t place = 0;       // 1..5 among the kids and the rivals; 0 when they went before finishing
   uint32_t finishMs = 0;
@@ -61,7 +61,6 @@ struct Mate {              // another kid: near on the cards, or in this party
 struct Duo {
   bool on = false;              // in a party (grip, race, results)
   bool radio = false;           // this build has a network (no Race! without one)
-  uint8_t net = 0;              // lan::State
   bool host = false, waiting = false;   // waiting: this kid's grip is set, someone else's is not
   const pic::Pic* face = nullptr;       // this kid's
   Mate mate[MATES];             // in a party: the others in join order; on the cards: the boards near, nearest first

@@ -25,7 +25,7 @@ void Game::enter(const AppEnter& e) {
   track_ = 0;
   loadKids(e);
   start(race_, TRACK[track_], seed_, raceLevel());
-  duo_ = host_ = raced_ = gone_ = ready_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
+  duo_ = host_ = raced_ = gone_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
   party_.begin(lan::radio(), together::GAME);   // on the track cards, says this kid is here (Together)
@@ -159,7 +159,6 @@ void Game::go(Screen s) {
   else if (s != Screen::Race) recenter_ = false;   // a recenter only ever returns to the race it paused
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
-  if (s != Screen::Tracks) ready_ = false;   // Race! is only ever asked on the cards
   if (s == Screen::Results) resultsMs_ = ms_;
   hintMs_ = 0;
   badGripMs_ = 0;
@@ -316,7 +315,7 @@ void Game::updateRace(uint32_t dt) {
   if (race_.phase == Phase::Finished) { finishLine(dt); return; }
   if (!gripOk(dt)) return;
   // Together: a few pauses a race, and always one while the other kid is paused (a way to the menu).
-  hold_.step(holding(in_, paint::LAP) && (!duo_ || pausesLeft_ || peerPaused_), ms_);
+  hold_.step(holding(in_, paint::LAP) && (!duo_ || pausesLeft_ || pausedBy_), ms_);
   if (hold_.progress() >= 1) { gripLost_ = false; if (duo_ && pausesLeft_) pausesLeft_--; go(Screen::Pause); return; }
   boost_ = boost_ || press(in_, paint::BOOST_BTN);
   rocket_ = rocket_ || press(in_, paint::ROCKET_BTN);

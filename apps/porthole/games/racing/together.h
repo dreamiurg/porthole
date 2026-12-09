@@ -47,7 +47,7 @@ static_assert(sizeof(Wire) <= party::PAYLOAD, "one party payload");
 static_assert(FIELD - 2 == CARS - 1 && FIELD - party::MAX == 1, "two kids race three rivals, four kids one");
 
 // The rivals in a race of `kids`: the field stays five.
-constexpr int rivalsFor(int kids) { return FIELD - kids > CARS - 1 ? CARS - 1 : FIELD - kids < 1 ? 1 : FIELD - kids; }
+constexpr int rivalsFor(int kids) { return FIELD - kids; }   // 2..4 kids: 3..1 rivals
 // A payload from the air: this game's, this version, whole.
 bool valid(const void* p, uint16_t len);
 }  // namespace racing::together

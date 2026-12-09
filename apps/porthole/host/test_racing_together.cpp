@@ -439,7 +439,7 @@ void drawn() {
   v.race = &race;
   v.duo.face = &face;
   v.duo.mates = 3;
-  for (int i = 0; i < 3; i++) v.duo.mate[i] = {&face, "WWWWWWWW", true, i != 1, false, false, true, false, 0, 0, (uint8_t)(i + 2), 81000};
+  for (int i = 0; i < 3; i++) v.duo.mate[i] = {&face, "WWWWWWWW", true, i != 1, false, true, false, 0, 0, (uint8_t)(i + 2), 81000};
   gfx::textLogEnabled = true;
   for (paint::Page page : {paint::Page::Tracks, paint::Page::Calibrate, paint::Page::Results}) {
     v.page = page;
