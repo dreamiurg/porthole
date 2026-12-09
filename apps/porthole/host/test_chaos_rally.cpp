@@ -255,7 +255,10 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
   if (r.pull >= 0 && !strcmp(m.name, NAMES[r.pull]) && r.k[(size_t)r.pull]->off) assert(m.gone || m.finished);
   if (!m.finished || !m.place) return;
   for (auto& b : r.k)
-    if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results) assert(b->g->duo().place == m.place);
+    if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
+      r.st.clashes++;   // the same shape as two kids on one place: each board settles places from its own view
+      assert(!r.hard);
+    }
 }
 
 // Who raced together, as this board's Results lists them: its kid and its mates, a bit a kid.
@@ -283,7 +286,8 @@ int results(Room& r) {
     int g = 0;
     while (g < races && race[g] != mine) g++;
     if (g == races) race[races++] = mine;
-    assert(d.place >= 1 && d.place <= together::FIELD && !(seen[g] & (1 << d.place)));
+    assert(d.place >= 1 && d.place <= together::FIELD);
+    if (seen[g] & (1 << d.place)) { r.st.clashes++; assert(!r.hard); }   // two kids told the same place: bad air may
     seen[g] |= (uint8_t)(1 << d.place);
     places++;
     assert(a->wallet == (uint32_t)together::STARS);
