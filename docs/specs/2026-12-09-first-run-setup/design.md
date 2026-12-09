@@ -65,6 +65,8 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
   included. Before that kid exists Settings is open to them anyway.
 - **A reboot during a first kid's screen time** leaves the board Just me with the default limits (15/30) and does not
   ask again.
+- **A reboot after the grown-up's name** keeps the answers given (they are stored with that profile); the steps
+  after it (screen time, code) are not asked again.
 - **Set up again** writes its answers over a newer build's record: it is an explicit grown-up choice. Teens too
   does not.
 - Not changed here, older behavior: the kids' code pad's quick repeat after its first screen, a forgotten kid code

@@ -20,7 +20,7 @@ using namespace gfx;
 using namespace sysui;
 
 void Shell::setupStart() {
-  undo_ = {setup_, limitsOn_, windowSet_, limits_, window_};
+  undo_ = {setup_, limitsOn_, windowSet_, limits_, window_, setupSaved_};
   wizard_ = true; setupFirst_ = ST_WHO; go(SH_SETUP_WHO);
 }
 // A Just me board's first kid (shell.cpp finishCreate): screen time is asked now that kids play, and the code after
@@ -70,11 +70,13 @@ void Shell::setupBack(SetupStep from) {
   while (s > setupFirst_ && !setupHas((SetupStep)s)) s--;
   setupGo((SetupStep)s);
 }
-// The grown-up's own profile: the name typed, Adult, the first face nobody has, no code.
+// The grown-up's own profile: the name typed, Adult, the first face nobody has, no code. The answers are stored first,
+// so a board switched off after this is the board answered (a Just me board still asks at its first kid), never one
+// from before the wizard.
 void Shell::makeAdult() {
   draft_.age = shell::AGE_ADULT; draft_.avatar = 0;
   for (int f = 0; f < NUM_AVATARS; f++) if (!faceTaken(f)) { draft_.avatar = (uint8_t)f; break; }
-  if (!setupHoursOff() || makeProfile(0) < 0) { toast("Could not save"); return; }
+  if (!setupHoursOff() || !setupStored() || makeProfile(0) < 0) { toast("Could not save"); return; }
   setupNext(ST_NAME);
 }
 // The answers on the glass are stored (Just me's hours off too), written only if they differ.
@@ -85,7 +87,8 @@ bool Shell::setupStored() {
   setupSaved_ |= ok;
   return ok;
 }
-// The answers are kept once the grown-up sees the last screen: a board switched off before then asks again. A write
+// The answers are kept once the grown-up sees the last screen (or makes their own profile): a board switched off
+// before either asks again. A write
 // that does not land says so here, and the button tries it again.
 void Shell::finishSetup() {
   if (sys_) sys_->info(info_);
@@ -98,7 +101,7 @@ void Shell::finishSetup() {
 static ui::Box whoButton(int i) { return {28, 44 + i * 28, 104, 24}; }
 static const char* const WHO[shell::WHO_COUNT] = {"Just me", "Me and my kids", "My kids"};
 void Shell::updateSetupWho() {   // run again from Device 2/2, back leaves the saved answers as they were
-  if (setupSaved_ && ui::back(in_)) { setupUndo(); go(SH_SYS_ADMIN); return; }
+  if (undo_.rerun && ui::back(in_)) { setupUndo(); go(SH_SYS_ADMIN); return; }
   for (int i = 0; i < shell::WHO_COUNT; i++)
     if (tapped(in_, whoButton(i))) { setup_.who = (uint8_t)i; setupNext(ST_WHO); return; }
 }
@@ -106,7 +109,7 @@ void Shell::drawSetupWho() {
   sclear(C_NAVY); shead(80, 27, "Hi! Who will play?", C_WHITE);
   for (int i = 0; i < shell::WHO_COUNT; i++) sbutton(whoButton(i), WHO[i], C_SKY, down(in_, whoButton(i)));
   stextC(80, 131, "Add players any time.", C_LTGRAY);
-  if (setupSaved_) sback();
+  if (undo_.rerun) sback();
 }
 
 // ---------------------------------------------------------------- screen time: a daily total, with short breaks
@@ -165,6 +168,7 @@ void Shell::drawSetupCode() {
 // ---------------------------------------------------------------- done: where Settings is, and the first step
 static const ui::Box DONE_GO = {36, 112, 88, 22};
 void Shell::updateSetupDone() {
+  if (ui::back(in_)) { setupBack(ST_DONE); return; }
   if (!tapped(in_, DONE_GO)) return;
   if (!setupStored()) { toast("Could not save"); return; }
   wizard_ = false;
@@ -185,7 +189,7 @@ static void bigGear(int cx, int cy, int r, uint8_t col) {
   gfx565::circle(cx, cy, r / 3, scol(C_NAVY));
 }
 void Shell::drawSetupDone() {
-  sclear(C_NAVY); shead(80, 27, "You're all set!", C_WHITE);
+  sclear(C_NAVY); shead(80, 27, "You're all set!", C_WHITE); sback();
   bigGear(240, 186, 39, C_SKY);
   const bool me = setup_.who == shell::WHO_ME, kids = !me || kidsHere();   // how the gear opens (sysmenu.cpp gearUsed)
   stextC(80, 84, "Settings: the gear under the", C_WHITE);

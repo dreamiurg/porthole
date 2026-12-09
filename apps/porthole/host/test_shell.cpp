@@ -2187,9 +2187,17 @@ static void justMeKidBack() {
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 2);
 }
+// Switched off after the grown-up's name: the board is what was answered, not one from before the wizard.
+static void wizardCutShort() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
+  tapAt(sh, ms, whoBox(1)); typeName(sh, ms); assert(on(sh, "setup_time"));
+  sh.begin(st, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));
+  shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_FAMILY);
+}
 static void firstRun() {
   setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear();
-  adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid(); justMeKidBack();
+  adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid(); justMeKidBack(); wizardCutShort();
 }
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
