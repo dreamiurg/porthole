@@ -263,8 +263,11 @@ cover picker and the reader. Playtest: `tests/playtests/05_read.txt`.
 Pictures in books (a design decision of 2026-12-09, from playtest feedback): a picture is a page of its own after
 the text page it shows ("read, then see"), 96x64 in the palette on a white mat under the title, no words, no ruled
 paper. It turns at once both ways (no reading wait; the text page after it waits from when it appears), except
-that a forward tap in its first 600 ms (`PICTURE_MIN_MS`) is ignored so a double tap never skips it unseen; a page
-already turned past in this read (`readTo_`) never waits again, so going back to look at a picture costs nothing. The row of
+that a forward tap in its first 600 ms (`SETTLE_MS`) is ignored so a double tap never skips it unseen; the question
+ignores taps for its first 600 ms too, so a double tap on the last page never answers it unseen. A tap on the picture
+itself only makes a heart; the arrows' row and the sides turn (the left half back, the right half forward). A page
+already turned past in this read, or left backward once its wait was over (`readTo_`), never waits again, so going
+back to look at a picture costs nothing. After a book the shelf stays on the book just read. The row of
 marks under the page shows a dot a text page, a little framed square a picture and a heart for the question, and
 squeezes to fit between the arrows (11 pages, 5 pictures). Pictures are not pages: `pages`, the level, the pace, the
 skim check and "counted" use text pages only, and time on a picture (`picMs_`) is left out of the pace; `secs` in

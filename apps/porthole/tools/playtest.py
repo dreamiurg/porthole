@@ -241,14 +241,14 @@ def plan(d, seg, where, arg=""):
     if d == "turn-pages":  # Pets Club: page through the open book, its picture pages too, to its question
         if "turns" not in kv:
             raise Fail(f"{where}: no book open", seg)
-        # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time
+        # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time,
+        # and at least a picture's 600 ms; tap the arrow's row, since a tap on a picture itself does not turn it
         gate = int(kv.get("page_gate", 0))
-        step = [f"wait {gate + 50}", "tap 120 80"] if gate else ["tap 120 80"]
-        return step * max(0, int(kv["turns"]))
+        return [f"wait {max(gate + 50, 650)}", "tap 120 130"] * max(0, int(kv["turns"]))
     if d == "answer-book":
         if "correct" not in kv:
             raise Fail(f"{where}: no book open", seg)
-        return [f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
+        return ["wait 650", f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
     if d == "answer-puzzle":  # Pets Club: `answer-puzzle right` or `wrong` taps that answer of the question shown
         if kv.get("answered") != "-1" or "answer" not in kv:
             raise Fail(f"{where}: no puzzle waiting for an answer", seg)

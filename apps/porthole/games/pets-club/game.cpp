@@ -1161,16 +1161,24 @@ int Game::bookAnswerTop(const Book& bk) const {
   }
   char ql[3][40]; return qTop + wrap(bk.question, 116, ql, 3) * 9 + 4;
 }
+// A picture or the question ignores a forward tap for its first 600 ms, so a double tap's second tap never skips a
+// picture unseen or answers the question (its bottom answer sits where the forward arrow was) (playtest F1).
+static const uint32_t SETTLE_MS = 600;
+// The picture's frame on the reader (drawPicture): a poke at the picture is not a page turn.
+static bool inPicture(const Input& in, int top) { return in.x >= 29 && in.x < 131 && in.y >= top + 2 && in.y < top + 72; }
 void Game::updateRead() {
   const Book& bk = curBook();
   const int npages = books::pages(bk);
   if (backButton()) { go(SC_BOOKS); return; }
   if (page_ < npages) {
-    if (in_.tap && in_.y > 26) turnPage(in_.x >= 80 ? 1 : -1);   // the left half turns back
+    if (!in_.tap || in_.y <= 26) return;
+    if (picView_ && inPicture(in_, bookTitleLines(bk) == 2 ? 48 : 38)) { spawn(in_.x, in_.y, 0, 2); return; }
+    turnPage(in_.x >= 80 ? 1 : -1);   // the left half turns back
     return;
   }
   // question page
   if (answerPick_ >= 0) { if (ms_ >= answerUntil_) bookDone(answerPick_ == bk.correct); return; }
+  if (ms_ - bookAskMs_ < SETTLE_MS) return;
   const int na = books::answers(bk), ay = bookAnswerTop(bk);
   for (int i = 0; i < na; i++) if (in_.tapIn(26, ay + i * ANSWER_STEP, 108, 22)) {
     answerPick_ = i; answerUntil_ = ms_ + ANSWER_PAUSE_MS;
@@ -1179,11 +1187,10 @@ void Game::updateRead() {
 }
 // A picture is a page of its own after the text page it shows (books::pictureAfter): it turns at once both ways, and
 // its time is kept apart (picMs_) so it never makes the kid look like a slower reader.
-static const uint32_t PICTURE_MIN_MS = 600;   // a picture shows at least this long before a tap turns it on (playtest F1)
 void Game::turnPage(int dir) {
   const Book& bk = curBook(); const int npages = books::pages(bk);
   if (picView_) {
-    if (dir > 0 && ms_ - picAtMs_ < PICTURE_MIN_MS) return;   // a double tap's second tap does not skip the picture
+    if (dir > 0 && ms_ - picAtMs_ < SETTLE_MS) return;   // a double tap's second tap does not skip the picture
     picView_ = false; picMs_ += ms_ - picAtMs_;
   } else if (dir > 0) {
     if (pageWaits()) return;
@@ -1191,6 +1198,7 @@ void Game::turnPage(int dir) {
     if (books::pictureAfter(L(lang_), bk, page_ + 1)) { picView_ = true; picAtMs_ = ms_; return; }
   } else {
     if (page_ == 0) return;
+    if (!pageWaits() && readTo_ < page_ + 1) readTo_ = page_ + 1;   // read to its end: coming back to it costs no wait
     page_--;
     if (books::pictureAfter(L(lang_), bk, page_ + 1)) { picView_ = true; picAtMs_ = ms_; return; }
     pageAtMs_ = ms_; return;
@@ -1231,7 +1239,8 @@ void Game::bookDone(bool right) {
   else if (right) snprintf(b, sizeof b, "%s loved that story!", save_.petName);
   else if (lang_ == books::EN) snprintf(b, sizeof b, "It was: %s", bk.answers[bk.correct]);
   else snprintf(b, sizeof b, "%s loved it anyway!", save_.petName);   // a Ukrainian answer in UTF-8 can outgrow the card's 48 bytes
-  refreshShelf();   // back to the shelf, the next book on it first
+  refreshShelf();   // back to the shelf, still on the book just read
+  for (int k = 0; k < nShelf_; k++) if (shelf_[k] == i) bookSel_ = k;
   celebrate("The End!", b, right ? (roundStars_ ? 2 : 0) : 3, SC_BOOKS);
 }
 void Game::drawRead() {
