@@ -766,8 +766,8 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
 }
 // Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
 static void demoLauncherLayout() {
-  const ui::Box demo[] = {launcher::DEMO_SLEEP, launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
-  for (int a = 0; a < 5; a++) {
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 4; a++) {
     assert(target(demo[a]));
     for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
     for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
@@ -1095,6 +1095,37 @@ static void typeKidCode(Shell& sh, uint32_t& ms, const char* code) {   // the ki
 }
 // Info -> Games: a switch per game, three a page; off hides a game from the launcher and `open`; the last game
 // on stays on; a failed write changes nothing.
+// The top strip's sleep hold (a user decision of 2026-12-09): held 1 s and let go there, the board sleeps; let go
+// sooner, or slid off, nothing; held on to 5 s, Admin and no sleep. The ring fills over the second. Demo mode's
+// launcher has the same strip.
+static void sleepHold() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys;
+  StubApp a("One"); App* const list[1] = {&a};
+  bootWithoutHours(sh, st, list, 1, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, list, 1, &sys);
+  frame(sh, ms, Input{}); assert(on(sh, "picker"));
+  auto hold = [&](uint32_t heldMs, int liftX, int liftY) {   // pressed on the strip, held, let go at (liftX, liftY)
+    holdTitle(sh, ms, heldMs);
+    Input up{}; up.released = true; up.downX = 80; up.downY = 16; up.x = liftX; up.y = liftY; up.tap = liftY < 30;
+    frame(sh, ms, up);
+    return sh.takeSleep();
+  };
+  auto ringAt = [&](uint32_t heldMs) {   // the ring's top-middle block, under a press held heldMs
+    holdTitle(sh, ms, heldMs); const uint8_t c = gfx::fb[8 * gfx::W + 80];
+    frame(sh, ms, Input{}); return c;
+  };
+  for (int i = 0; i < 10; i++) assert(!hold(120, 80, 16));     // ten short taps: never
+  for (int i = 0; i < 10; i++) assert(hold(1000, 80, 16));     // ten holds: every time
+  assert(!hold(900, 80, 16));                                  // let go before the ring is full
+  assert(!hold(1500, 80, 60));                                 // slid off the strip
+  assert(!sh.takeSleep() && on(sh, "picker"));
+  assert(ringAt(500) == C_NAVY && ringAt(10) == C_WHITE && ringAt(1000) == C_DKGREEN);
+  frame(sh, ms, Input{}); assert(gfx::fb[8 * gfx::W + 80] == C_SKY);   // no ring without a finger
+  holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_info"));   // held on: Admin
+  sh.debugCmd("demo"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
+  assert(!hold(300, 80, 16) && hold(1200, 80, 16));
+  for (int i = 0; i < 90; i++) frame(sh, ms, Input{});   // a minute asleep: no posters meanwhile
+  assert(on(sh, "launcher")); sh.woke(ms); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // nor once woken
+}
 static void adminGames() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -1124,7 +1155,7 @@ static void adminGames() {
   tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
 }
 static void launcherGames() {
-  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); adminGames();
+  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); adminGames(); sleepHold();
 }
 // The waits: three wrong tries are free, then 5 s doubling to a 60 s cap. An hour quiet forgets them, a clock set
 // back never makes a wait longer than the cap, and strikes against one code never slow a new one.
@@ -1587,7 +1618,8 @@ static void familyAllowanceFlow() {
   MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app}; StubSys sys; sys.version = "dev"; uint32_t ms = 0;
   shell::Profiles p{}; shell::loadAll(st, p); shell::create(st, p, draft("Sam", 8, 0), STORES, 2);
   p.rec[0].playDay = NOW / shell::DAY_SEC; p.rec[0].dayPlaySec = shell::DAILY_SEC;
-  p.rec[0].restUntil = NOW + 600; p.rec[0].playSec = shell::SESSION_SEC; shell::saveRecord(st, p, 0);
+  p.rec[0].restUntil = NOW + 600; p.rec[0].playSec = shell::SESSION_SEC;
+  p.rec[0].newsSeen = shell::NEWS_COUNT; shell::saveRecord(st, p, 0);   // the launcher's own Kid news already seen
   sh.begin(st, apps, 1, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, LIMIT_RESET);
   tapAt(sh, ms, {81, 122, 52, 18}); tapAt(sh, ms, LIMIT_RESET);   // cancel does not grant an allowance
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME);
@@ -1753,7 +1785,7 @@ struct NewsApp : StubApp {   // a stub with a real game's store, so its news.tom
   void enter(const AppEnter& e) override { StubApp::enter(e); spots = e.news; }
 };
 static bool dotAt(const ui::Box& b) { return gfx::fb[(b.y + 4) * 160 + b.x + b.w - 4] == C_RED; }
-// The flow: a kid from before Kid news picks themselves and sees "New for" (Rally's big news, Sand Jar's game) once;
+// The flow: a kid from before Kid news picks themselves and sees "New for" (Rally's big news, Sand Jar's game, the launcher's own) once;
 // the tiles keep their dots until opened; Rally gets its spot through AppEnter; a new kid sees none of it.
 static void newsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0;
@@ -1762,6 +1794,7 @@ static void newsFlow() {
   frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(0, 2)));   // new: nothing is news to Sam
   sh.debugCmd("news");
   tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "news"));
+  tapAt(sh, ms, {68, 117, 24, 22}); assert(on(sh, "news"));   // the launcher's own news too: a second screen
   tapAt(sh, ms, {45, 116, 70, 26}); assert(on(sh, "launcher") && dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
   tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // seen: not again
   tapAt(sh, ms, launcher::tile(0, 2)); assert(on(sh, "stub") || rally.entered == 1);

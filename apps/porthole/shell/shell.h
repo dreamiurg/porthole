@@ -56,7 +56,10 @@ class Shell {
   Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
   bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
-  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's battery was tapped (sleep), once
+  // The glass lit again after being dark: the touch that woke it was swallowed, but it was someone there (demo
+  // mode's posters must not start on a board just woken, nor while it sleeps).
+  void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; }
+  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the top strip's sleep hold was let go, once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
@@ -126,7 +129,8 @@ class Shell {
   uint32_t openedStars_ = 0;                       // telemetry's game_closed: the stars earned
   shell::GameTelemetry played_;                    // the open game's session, screens and heartbeat (telemetry)
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
-  bool sleep_ = false;
+  bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
+  uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
   Screen screen_ = SH_PICK;
   Input in_{};
@@ -227,7 +231,8 @@ class Shell {
   bool saveWarmup(bool on); void debugWarmup();
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
-  bool titleTapped();
+  bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
+  void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed
   void enterSystem();
   void askAdmin(Screen next); void adminPassed();   // next: SH_SYS_INFO, SH_NAME (New) or SH_DELETE
   void updateSysAdmin(); void drawSysAdmin();

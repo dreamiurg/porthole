@@ -32,8 +32,7 @@ inline ui::Box tile(int i, int m) {
 inline ui::Box sun(int i) { return {8 + i * 50, 57, 44, 44}; }
 // Page arrows: a pair on the grass under the grid, 8 px apart; any lower and a corner leaves the glass. Demo mode
 // (shell/demo.cpp) stands them 12 px further apart, either side of its QR key, and puts "What is this?" in the header row.
-// Its Sleep button stands where the picker's top strip is (shell/sysmenu.cpp TITLE) and takes that strip's tap and 5 s hold.
-constexpr ui::Box DEMO_WHAT = {26, HEADER.y, 108, HEADER.h}, DEMO_QR = {68, 124, 24, 22}, DEMO_SLEEP = {59, 5, 42, 22};
+constexpr ui::Box DEMO_WHAT = {26, HEADER.y, 108, HEADER.h}, DEMO_QR = {68, 124, 24, 22};
 inline ui::Box arrow(bool right, bool demo = false) { return {right ? 84 + 12 * demo : 52 - 12 * demo, 124, 24, 22}; }
 // A name fits the caption with a 2 px margin each side (the sim asserts this for every game at boot).
 inline bool nameFits(const char* name) { return gfx::textWidth(name) <= CAPTION.w - 4; }

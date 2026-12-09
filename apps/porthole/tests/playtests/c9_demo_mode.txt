@@ -29,14 +29,18 @@ expect home_tiles=6
 expect home_first=racing
 ui-check launcher-demo
 snap c9_demo_launcher
-# the guest has no back arrow and no profile to tap: the top is a Sleep button, the only way to a dark glass here;
-# the touch that wakes it is swallowed (a tap in the screen's first second does not sleep it, as on the picker)
-wait 700
-tap 80 16
+# the battery on the top strip held 1 s and let go: the table's board sleeps; a touch wakes it on the games
+down 80 16
+wait 1100
+ui-check launcher-demo-sleep-ring
+snap c9_demo_sleep_ring
+up
 wait 600
 expect dark=1
-tap 60 80
-wait 450
+# a minute asleep: no posters meanwhile, and the games, not the posters, once woken
+wait 60000
+tap 80 100
+wait 600
 expect dark=0
 expect-screen launcher
 # every other game is a page further on, behind the usual arrows, which stand either side of the QR key;
