@@ -102,7 +102,8 @@ class Party {
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
   bool open_ = false, in_ = false, ready_ = false, due_ = false, gathering_ = false;
-  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0;
+  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0, liveMs_ = 0;   // liveMs_: last tick on the air
+  uint32_t overMs_ = 0;         // when the gather window went over with no lock yet (0: not over)
   int ins_ = 0;                 // boards in (this one included) when the window last moved
   Peer near_[NEAR];
   uint32_t session_ = 0;

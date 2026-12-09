@@ -179,9 +179,13 @@ void Game::fresh() {
 void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   const int32_t elapsed = (int32_t)(ms - rawMs_);
   const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
-  rawMs_ = ms; now_ = nowSec; ms_ += dt; in_ = in;
+  // ms_ is wall time (a dark screen or a stalled loop included: the party's drops and the race clock need it); the
+  // race steps at most MAX_FRAME_MS a frame.
+  rawMs_ = ms; now_ = nowSec; ms_ += elapsed > 0 ? (uint32_t)elapsed : 0; in_ = in;
   gate_.filter(in_, ms_);
+  const Screen was = screen_;
   togetherTick(dt);
+  if (screen_ != was) gate_.filter(in_, ms_);   // the party moved the page: this frame's tap was meant for the last one
   switch (screen_) {
     case Screen::Tracks: updateTracks(); break;
     case Screen::HowTo: updateHowTo(); break;

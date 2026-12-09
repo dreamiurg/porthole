@@ -313,6 +313,7 @@ void Game::awaitStart() {
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if (overdue(ready == here || waited)) { leftOut("no_start", "Race is off"); return; }
   if (!host_) { followHost(hostSlot(), me); return; }
+  if (missedRace(me)) { leftOut("not_ready", "They started. Join the next race!"); return; }
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut("not_ready", "They started. Join the next race!");
 }
@@ -333,6 +334,18 @@ void Game::followHost(int host, int me) {
   else leftOut("not_ready", "They started. Join the next race!");
 }
 
+// Host now, but a mate races (or raced) a race with this kid in it that this board never started: the host that
+// started it went while this board was off the air. The others have lost this kid; it is left out, not a late start.
+bool Game::missedRace(int me) const {
+  for (int i = 0; i < party_.count(); i++) {
+    const together::Wire& w = mates_[i].w;
+    const Stage s = (Stage)w.stage;
+    if (i != me && mates_[i].heard && (s == Stage::Race || s == Stage::Done) && w.raceId != raceId_ && (w.racers & bit(me)))
+      return true;
+  }
+  return false;
+}
+
 // Not ready in time (the others race on), or no race came: this kid is back on the cards, free to join the next party.
 void Game::leftOut(const char* outcome, const char* why) {
   partyEvent(outcome);
@@ -344,7 +357,9 @@ void Game::leftOut(const char* outcome, const char* why) {
 // The same race on every board: the host's track, seed and level (the weakest kid's, so the rivals suit everyone).
 void Game::startAs(int me) {
   if (host_) {
-    raceId_ = raceId_ == 255 ? 1 : raceId_ + 1;
+    // The host's slot in the low bits: two hosts that never heard each other (one board dark) never share an id.
+    static_assert(party::MAX <= 4, "the slot fits two bits");
+    raceId_ = (uint8_t)(((raceId_ >> 2) % 63 + 1) << 2 | me);
     wire_.seed = seed_ + ++runs_;
     int level = levelOn(track_);
     for (int i = 0; i < party_.count(); i++)

@@ -198,12 +198,13 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
 - Not built: cheering, titles, picking the track together, rejoining a race.
 - Protocol (`together.h`): one 136-byte `Wire` as the party's payload, the board's whole state, every
   `party::SEND_MS` and at once on a change; magic "RLY3", version 4 (a board on version 3 or older is a stranger). The party's game id is `0x10 | VERSION`, so boards on
-  other Rally versions never meet in the lobby (0.45.9 sent 1, 0.45.12 0x13), and a member whose payload fails `together::valid()`
-  is dropped from the party (`Party::setCheck`). Every board sends its rivals as it shows them, so a new host's first
+  other Rally versions never meet in the lobby (0.45.9 sent 1, 0.45.12 0x13), and a frame whose payload fails `together::valid()`
+  is dropped (`Party::setCheck`); a member that sends no valid one for `party::DROP_MS` is gone like a silent one. Every board sends its rivals as it shows them, so a new host's first
   frame carries them on; a guest closes a `BLEND` share of the gap on each host frame (~0.5 s), never a snap. The host's
   frame carries the race (seed, level, track, race id, `racers`: the party slots in it) and its rivals. Numbers from
   the air are held to the track (`onMate`); a kid's race fields count only when its `raceId` is this race's
-  (`racing`). Telemetry: `together_party` and `round_finished`'s together fields (`docs/telemetry-events.md`). In the
+  (`racing`); a race id carries its host's slot in its low two bits, so two hosts that never heard each other (one
+  board dark) never start races with the same id. Telemetry: `together_party` and `round_finished`'s together fields (`docs/telemetry-events.md`). In the
   sim, `SimLan` (127.0.0.1, ports 47800..47803) lets up to four sims race: `python3 tools/together.py OUTDIR
   --players 4`.
 

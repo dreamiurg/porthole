@@ -227,6 +227,47 @@ void payloadAndHandOver(int loss, int delay, int jitter, uint32_t seed) {
   assert(!r[0].locked() && r[2].left() == 1 && r[2].member(0).quit && r[2].amHost());
 }
 
+// A member whose first readable frame fails the game's check is not dropped for it: its next good frame counts. One
+// that never sends a good one goes after DROP_MS, like a silent one.
+bool notBad(const void* p, uint16_t len) { return len < 3 || memcmp(p, "bad", 3) != 0; }
+void badFirstFrame() {
+  Room r(2);
+  r.run(300);
+  r[0].tap(); r[1].tap();
+  r.run(party::GATHER_MS + 1500);
+  sameParty(r, {0, 1});
+  r[0].setCheck(notBad);
+  const int bo = 1 - r[0].selfIndex();
+  r[1].setPayload("bad", 4);
+  r.run(400);
+  assert(!r[0].member(bo).gone && r[0].member(bo).gen == 0);
+  r[1].setPayload("good", 5);
+  r.run(400);
+  assert(!r[0].member(bo).gone && r[0].member(bo).gen > 0);
+  r[1].setPayload("bad", 4);
+  r.run(party::DROP_MS + 200);
+  assert(r[0].member(bo).gone && !r[0].member(bo).quit);
+}
+
+// A kid who left stays left on a board that heard it go, though another board (which missed the goodbyes) passes on
+// that it lost them: "left" never turns into "lost".
+void leftStaysLeft() {
+  Room r(3);
+  r.run(300);
+  for (int i = 0; i < 3; i++) r[i].tap();
+  r.run(party::GATHER_MS + 1500);
+  sameParty(r, {0, 1, 2});
+  int annOnCy = 0;
+  while (r[2].member(annOnCy).addr != r[0].self()) annOnCy++;
+  r.boards[0]->p.open(false);
+  r[0].leave();
+  r.boards[1]->radio.inbox.clear();   // Bo misses the goodbyes; Ann is quiet after them
+  r.run(100);
+  assert(r[2].member(annOnCy).gone && r[2].member(annOnCy).quit);
+  r.run(party::DROP_MS + 500);        // Bo loses Ann by silence and says so in every frame
+  assert(r[2].member(annOnCy).gone && r[2].member(annOnCy).quit);
+}
+
 // Lossy air: the party still locks the same on every board, over many seeds.
 void lossyLocks() {
   for (int loss : {0, 10, 30})
@@ -291,6 +332,8 @@ int main() {
   fiveAtOnce();
   strangers();
   rebootedJoinsNew();
+  badFirstFrame();
+  leftStaysLeft();
   puts("test_party: ok");
   return 0;
 }

@@ -149,6 +149,7 @@ class Game : public App {
   void joinParty();
   void awaitStart();
   void followHost(int host, int me);
+  bool missedRace(int me) const;
   void gripTogether();
   void driveRivals(uint32_t dt);
   uint8_t readyNow(uint8_t* here) const;
