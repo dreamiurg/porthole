@@ -85,6 +85,7 @@ test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
 test_saves_SRC := $(SRC)
+test_fuzz_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -159,10 +160,34 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 # set, every failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
 #   make chaos SEEDS=1-20000            both sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
-CHAOS := test_chaos_party test_chaos_rally
+# test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
+# coverage-guided half, below.
+CHAOS := test_chaos_party test_chaos_rally test_fuzz
 SEEDS ?= 1-2000
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%)
 	@rc=0; for t in $^; do UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 $$t --seeds $(SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; done; exit $$rc
+
+# libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the
+# committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash
+# is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
+#   build/host/test_fuzz --target rally build/fuzz/crashes/rally-crash-...
+# then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
+FUZZ := build/fuzz
+FUZZ_CXX ?= clang++
+FUZZ_SAN := -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer
+FUZZ_SECONDS ?= 60
+FUZZ_TARGETS ?= $(notdir $(wildcard host/fuzz/*))
+$(FUZZ)/obj/%.o: %.cpp Makefile
+	mkdir -p $(@D) && $(FUZZ_CXX) $(CXXFLAGS) $(FUZZ_SAN) -fsanitize=fuzzer-no-link -MMD -MP -c $< -o $@
+$(FUZZ)/porthole-fuzz: $(call objs,$(FUZZ)/obj,$(SRC) host/fuzz_main.cpp)
+	$(FUZZ_CXX) $(FUZZ_SAN) -fsanitize=fuzzer $^ -o $@ $(HOST_LIBS)
+fuzz: $(FUZZ)/porthole-fuzz
+	@status=0; for t in $(FUZZ_TARGETS); do mkdir -p $(FUZZ)/corpus/$$t $(FUZZ)/crashes; \
+	  echo "fuzz: $$t for $(FUZZ_SECONDS) s"; \
+	  FUZZ_TARGET=$$t $< -max_total_time=$(FUZZ_SECONDS) -timeout=10 -max_len=16384 -print_final_stats=1 \
+	    -artifact_prefix=$(FUZZ)/crashes/$$t- $(FUZZ)/corpus/$$t host/fuzz/$$t 2>&1 | grep -v '^#[0-9]' || true; \
+	  if ls $(FUZZ)/crashes/$$t-* >/dev/null 2>&1; then echo "fuzz: $$t FAILED:" $(FUZZ)/crashes/$$t-*; status=1; fi; \
+	done; exit $$status
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
@@ -303,5 +328,5 @@ monitor:
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey test test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)
