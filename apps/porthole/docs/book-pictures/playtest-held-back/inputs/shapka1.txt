@@ -1,0 +1,97 @@
+newgame Taras Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 100
+wait 600
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+snap uk_cover
+tap 80 132
+wait 5000
+snap uk_p01
+debug
+tap 121 128
+wait 5000
+snap uk_p02
+debug
+tap 121 128
+wait 5000
+snap uk_p03
+debug
+tap 121 128
+wait 5000
+snap uk_p04
+debug
+tap 121 128
+wait 5000
+snap uk_p05
+debug
+tap 121 128
+wait 5000
+snap uk_p06
+debug
+tap 121 128
+wait 5000
+snap uk_p07
+debug
+tap 121 128
+wait 5000
+snap uk_p08
+debug
+tap 121 128
+wait 5000
+snap uk_p09
+debug
+tap 121 128
+wait 5000
+snap uk_p10
+debug
+tap 121 128
+wait 5000
+snap uk_p11
+debug
+tap 121 128
+wait 5000
+snap uk_p12
+debug
+tap 121 128
+wait 5000
+snap uk_p13
+debug
+tap 121 128
+wait 5000
+snap uk_p14
+debug
+tap 121 128
+wait 5000
+snap uk_p15
+debug
+tap 121 128
+wait 5000
+snap uk_p16
+debug
+tap 121 128
+wait 5000
+snap uk_p17
+debug
+tap 121 128
+wait 5000
+snap uk_p18
+debug
+tap 121 128
+wait 5000
+snap uk_p19
+debug

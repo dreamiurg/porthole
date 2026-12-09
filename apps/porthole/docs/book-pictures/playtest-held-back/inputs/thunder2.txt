@@ -1,0 +1,69 @@
+newgame Mila Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 80 132
+wait 1000
+echo impatient-tap-at-1s
+tap 121 128
+wait 100
+snap ts2_gated
+debug
+wait 2500
+echo tap-after-gate
+tap 121 128
+wait 300
+debug
+echo picture-tap-300ms
+tap 121 128
+wait 600
+debug
+echo picture-tap-900ms
+tap 121 128
+wait 500
+debug
+snap ts2_after_pic
+echo back-arrow-to-picture
+tap 39 128
+wait 600
+snap ts2_back_pic
+debug
+echo back-again-to-p1
+tap 39 128
+wait 600
+debug
+echo forward-double-tap
+tap 121 128
+wait 80
+tap 121 128
+wait 600
+debug
+snap ts2_dbl
+echo double-tap-again
+tap 121 128
+wait 80
+tap 121 128
+wait 600
+debug
