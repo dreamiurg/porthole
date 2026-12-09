@@ -27,13 +27,19 @@ std::vector<uint16_t> FB(480 * 480);
 const char* const NAMES[5] = {"Sam", "Zoe", "Kai", "Mia", "Ava"};
 
 // A board on the last firmware: Rally's payload is version 2 both ways, so to it the others are strangers and it is one
-// to them; the party underneath is the same. (Its game is today's code with every Rally frame marked old.)
+// to them. (Its game is today's code with every Rally frame marked old.) Half the time it is the real thing: the
+// party's game byte is the old Rally id, 1, so a build that keeps its own id apart never meets it in the lobby; the
+// other half it got past the lobby anyway, and Rally's own check has to keep it out.
 struct Old : lan::Radio {
   lan::Radio* in;
+  bool lobby = false;   // the party frame's game byte is the old id too
   explicit Old(lan::Radio* r) : in(r) {}
-  static void mark(uint8_t* f, size_t len) {
+  void mark(uint8_t* f, size_t len, bool out) const {
     const size_t at = 44;   // the party header; Rally's Wire starts with its magic, then its version
     if (len > at + 4 && !memcmp(f + at, &together::MAGIC, 4)) f[at + 4] = 2;
+    if (!lobby || len < 6) return;   // byte 5: the party's game. Old 1 and today's id swap (the same while equal)
+    if (out && f[5] == together::GAME) f[5] = 1;
+    else if (!out) f[5] = f[5] == 1 ? together::GAME : f[5] == together::GAME ? 1 : f[5];
   }
   void start() override { in->start(); }
   void stop() override { in->stop(); }
@@ -43,12 +49,12 @@ struct Old : lan::Radio {
     uint8_t f[lan::MAX_PACKET];
     if (len > sizeof f) return;
     memcpy(f, d, len);
-    mark(f, len);
+    mark(f, len, true);
     in->send(f, len, to);
   }
   size_t recv(void* d, size_t cap, uint32_t* from) override {
     const size_t n = in->recv(d, cap, from);
-    mark((uint8_t*)d, n);
+    mark((uint8_t*)d, n, false);
     return n;
   }
   int8_t rssi() override { return in->rssi(); }
@@ -139,6 +145,7 @@ struct Room {
   uint32_t pullAt = 0;
   chaos::Rng more;      // the extra scenarios' draws, apart, so a room without them replays as it always did
   int old = -1;         // the kid on the last firmware, if any
+  bool oldLobby = false;   // ... and its party frames carry the old game id too
   bool fifth = false;   // a fifth board taps in too
   Room(uint32_t s, const chaos::Faults& faults, chaos::Stats& stats)
       : f(faults), st(stats), rng(s), seed(s), hard(chaos::hard(faults)), more((uint64_t)s * 0x9E3779B97F4A7C15ull + 5) {
@@ -152,6 +159,7 @@ Kid::Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per)
   r.bus.ports.push_back(&port);
   snprintf(who.name, sizeof who.name, "%s", NAMES[i]);
   g = std::make_unique<Game>();
+  old.lobby = r.oldLobby;
   lan::setRadio(i == r.old ? (lan::Radio*)&old : &link);
   gfx565::target(FB.data());
   g->enter(AppEnter{&who, &who, nullptr, 1, 1000000, clock0, false, &wallet, AVATARS, 4});
@@ -178,7 +186,7 @@ void extras(Room& r, int n) {
 // few seconds and some take a while (under the 30 s wait), each reaches the last lap when they do.
 void populate(Room& r) {
   const int n = (int)r.rng.range(2, 4);
-  if (r.more.pct(OLD_PCT)) r.old = (int)r.more.range(1, (uint32_t)n - 1);   // never the host: Sam's board is new
+  if (r.more.pct(OLD_PCT)) { r.old = (int)r.more.range(1, (uint32_t)n - 1); r.oldLobby = r.more.pct(50); }   // never Sam
   for (int i = 0; i < n; i++) {
     const uint32_t c0 = r.rng.pct(25) ? 0xFFFFFFFFu - r.rng.below(60000) : r.rng.next();
     const uint32_t addr = 0x100u * (uint32_t)(i + 1) + r.rng.below(0x100);   // Sam lowest: he hosts
@@ -231,7 +239,7 @@ void step(Room& r, uint32_t t) {
 }
 
 void dump(const Room& r) {
-  fprintf(stderr, "extras: old %d fifth %d pauses", r.old, r.fifth);
+  fprintf(stderr, "extras: old %d%s fifth %d pauses", r.old, r.oldLobby ? " (lobby)" : "", r.fifth);
   for (auto& a : r.k) if (a->pauseAt) fprintf(stderr, " %s@%u+%u", a->who.name, a->pauseAt, a->resumeWait);
   fputc('\n', stderr);
   for (auto& a : r.k) {
@@ -281,7 +289,7 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
   // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
   // the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
-  for (auto& a : r.k) on += !a->off;
+  for (auto& a : r.k) on += !a->off && a->who.id != r.old;
   for (auto& a : r.k) {
     if (a->off || a->who.id == r.old) continue;
     if (a->raced) { assert(a->screen() == Game::Screen::Results); finished++; continue; }
