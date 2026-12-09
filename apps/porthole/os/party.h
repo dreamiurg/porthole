@@ -68,7 +68,7 @@ class Party {
 
   // Lobby: other boards on this game's lobby heard within SEEN_MS and not in another party, nearest first.
   int nearby(uint32_t ms, const Peer** out, int max) const;
-  bool gathering() const { return gatherMs_ != 0; }
+  bool gathering() const { return gathering_; }
   uint32_t msLeft(uint32_t ms) const;   // until the window ends (0 when not gathering)
 
   // Locked.
@@ -92,8 +92,8 @@ class Party {
   lan::Radio* radio_ = nullptr;
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
-  bool open_ = false, in_ = false, ready_ = false, due_ = false;
-  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, gatherMs_ = 0, joinMs_ = 0, endMs_ = 0;
+  bool open_ = false, in_ = false, ready_ = false, due_ = false, gathering_ = false;
+  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0;
   int ins_ = 0;                 // boards in (this one included) when the window last moved
   Peer near_[NEAR];
   uint32_t session_ = 0;
@@ -111,7 +111,7 @@ class Party {
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();
   void lock(const uint32_t* order, int n, uint32_t session);
-  void send(bool in);
+  void send();
 };
 
 }  // namespace party

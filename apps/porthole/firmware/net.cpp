@@ -757,16 +757,28 @@ void radar() {
 // What came in goes to a small ring (the oldest dropped when full), what goes out to another; both under g_nearMux. The
 // receive callback runs in the wifi task; only the job's task sends.
 const uint8_t NEAR_CHANNEL = 1;
-constexpr int NEAR_RING = 12, NEAR_OUT = 4;   // in: four boards at 20 Hz, a few frames a loop each
+constexpr int NEAR_IN = 12, NEAR_OUT = 4;   // in: four boards at 20 Hz, a few frames a loop each
 struct NearPkt { uint32_t addr; uint16_t len; int8_t rssi; uint8_t data[lan::MAX_PACKET]; };
+// A ring of frames, the oldest dropped when full (each frame is a whole state). Used under g_nearMux.
+template <int N> struct NearRing {
+  NearPkt p[N];
+  int head = 0, count = 0;
+  NearPkt& push() {
+    NearPkt& slot = p[(head + count) % N];
+    if (count < N) count++;
+    else head = (head + 1) % N;
+    return slot;
+  }
+  NearPkt* front() { return count ? &p[head] : nullptr; }
+  void pop() { head = (head + 1) % N; count--; }
+};
 std::atomic<bool> g_nearWant{false}, g_nearRun{false};
 std::atomic<uint8_t> g_nearState{lan::S_OFF};
 std::atomic<uint32_t> g_nearSelf{0};
 uint32_t g_nearTry = 0;
 portMUX_TYPE g_nearMux = portMUX_INITIALIZER_UNLOCKED;
-struct NearBufs { NearPkt in[NEAR_RING], out[NEAR_OUT]; };
-NearBufs& g_nearBuf = psram::make<NearBufs>();   // ~4 KB kept off static internal RAM
-int g_nearHead = 0, g_nearCount = 0, g_outHead = 0, g_outCount = 0;
+struct NearBufs { NearRing<NEAR_IN> in; NearRing<NEAR_OUT> out; };
+NearBufs& g_near = psram::make<NearBufs>();   // ~4 KB kept off static internal RAM
 int8_t g_nearRssi = 0;   // the main loop's: the frame recv() last returned
 
 // A board's address: the low 32 bits of its MAC (never 0).
@@ -777,22 +789,20 @@ uint32_t nearAddr(const uint8_t* mac) {
 void nearReceive(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   if (len <= 0 || len > (int)lan::MAX_PACKET) return;
   portENTER_CRITICAL(&g_nearMux);
-  NearPkt& p = g_nearBuf.in[(g_nearHead + g_nearCount) % NEAR_RING];
+  NearPkt& p = g_near.in.push();
   p.addr = nearAddr(info->src_addr); p.len = (uint16_t)len; p.rssi = (int8_t)info->rx_ctrl->rssi;
   memcpy(p.data, data, (size_t)len);
-  if (g_nearCount < NEAR_RING) g_nearCount++;
-  else g_nearHead = (g_nearHead + 1) % NEAR_RING;
   portEXIT_CRITICAL(&g_nearMux);
 }
 const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 bool nearSend() {
-  NearPkt p;
+  uint8_t buf[lan::MAX_PACKET];
+  uint16_t len = 0;
   portENTER_CRITICAL(&g_nearMux);
-  const bool any = g_outCount > 0;
-  if (any) { p = g_nearBuf.out[g_outHead]; g_outHead = (g_outHead + 1) % NEAR_OUT; g_outCount--; }
+  if (NearPkt* p = g_near.out.front()) { len = p->len; memcpy(buf, p->data, len); g_near.out.pop(); }
   portEXIT_CRITICAL(&g_nearMux);
-  if (any) esp_now_send(BROADCAST, p.data, p.len);   // no retry: a lost frame is replaced by the next
-  return any;
+  if (len) esp_now_send(BROADCAST, buf, len);   // no retry: a lost frame is replaced by the next
+  return len;
 }
 bool nearStart() {
   WiFi.mode(WIFI_STA);
@@ -1289,7 +1299,7 @@ void Radar::read(air::Snapshot& out) {
 }
 void Nearby::start() {
   if (!g_nearRun) g_nearState = lan::S_JOINING;   // a retry after a failed start; a task still running keeps its state
-  portENTER_CRITICAL(&g_nearMux); g_nearCount = 0; g_outCount = 0; portEXIT_CRITICAL(&g_nearMux);
+  portENTER_CRITICAL(&g_nearMux); g_near.in.count = g_near.out.count = 0; portEXIT_CRITICAL(&g_nearMux);
   g_nearWant = true;
   pokeNearby();
 }
@@ -1302,24 +1312,22 @@ uint32_t Nearby::self() { return g_nearSelf; }
 void Nearby::send(const void* data, size_t len, uint32_t) {   // always a broadcast: the receiver checks who it is for
   if (!len || len > lan::MAX_PACKET || g_nearState != lan::S_READY) return;
   portENTER_CRITICAL(&g_nearMux);
-  NearPkt& p = g_nearBuf.out[(g_outHead + g_outCount) % NEAR_OUT];
+  NearPkt& p = g_near.out.push();
   p.len = (uint16_t)len;
   memcpy(p.data, data, len);
-  if (g_outCount < NEAR_OUT) g_outCount++;
-  else g_outHead = (g_outHead + 1) % NEAR_OUT;   // full: the oldest goes (the newest is a whole state)
   portEXIT_CRITICAL(&g_nearMux);
 }
 size_t Nearby::recv(void* buf, size_t cap, uint32_t* from) {
-  NearPkt p;
+  size_t len = 0;
   portENTER_CRITICAL(&g_nearMux);
-  const bool any = g_nearCount > 0;
-  if (any) { p = g_nearBuf.in[g_nearHead]; g_nearHead = (g_nearHead + 1) % NEAR_RING; g_nearCount--; }
+  if (NearPkt* p = g_near.in.front()) {
+    if (p->len <= cap) {   // a frame bigger than the caller's is not one of its own: dropped
+      len = p->len; memcpy(buf, p->data, len); *from = p->addr; g_nearRssi = p->rssi;
+    }
+    g_near.in.pop();
+  }
   portEXIT_CRITICAL(&g_nearMux);
-  if (!any || p.len > cap) return 0;   // a frame bigger than the caller's is not one of its own: dropped
-  memcpy(buf, p.data, p.len);
-  *from = p.addr;
-  g_nearRssi = p.rssi;
-  return p.len;
+  return len;
 }
 int8_t Nearby::rssi() { return g_nearRssi; }
 

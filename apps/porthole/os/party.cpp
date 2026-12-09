@@ -1,5 +1,8 @@
 #include "party.h"
 #include <string.h>
+#include <new>
+#include "ticks.h"
+#include "utf8.h"
 
 namespace party {
 
@@ -22,12 +25,12 @@ static_assert(HEAD == 44 && sizeof(Party::Frame) == HEAD + PAYLOAD, "the frame l
 static_assert(sizeof(Party::Frame) <= lan::MAX_PACKET, "one radio frame");
 
 namespace {
-bool after(uint32_t ms, uint32_t at) { return (int32_t)(ms - at) >= 0; }
-void copyName(char* to, const char* from) { strncpy(to, from, 11); to[11] = 0; }
+void copyName(char* to, const char* from) { utf8::copy(to, 12, from); }   // never half a letter, always terminated
 }  // namespace
 
 void Party::begin(lan::Radio* r, uint8_t game) {
-  *this = Party();
+  this->~Party();
+  new (this) Party();   // in place: no 1.4 KB temporary on the loop's stack
   radio_ = r; game_ = game;
 }
 
@@ -45,7 +48,7 @@ void Party::tap() {
   due_ = true;
 }
 
-uint32_t Party::msLeft(uint32_t ms) const { return gatherMs_ && !after(ms, endMs_) ? endMs_ - ms : 0; }
+uint32_t Party::msLeft(uint32_t ms) const { return gathering_ && os::before(ms, endMs_) ? endMs_ - ms : 0; }
 
 int Party::left() const {
   int n = 0;
@@ -146,23 +149,24 @@ int Party::ins(uint32_t* order) const {
 void Party::gather() {
   uint32_t order[NEAR + 1];
   const int n = open_ && in_ ? ins(order) : 0;
-  if (n < 2) { gatherMs_ = 0; ins_ = n; return; }
-  if (!gatherMs_) { gatherMs_ = ms_; endMs_ = ms_ + GATHER_MS; }
-  else if (n > ins_ && after(ms_ + JOIN_MS, endMs_)) endMs_ = ms_ + JOIN_MS;   // at least JOIN_MS after a new one
+  if (n < 2) { gathering_ = false; ins_ = n; return; }
+  if (!gathering_) { gathering_ = true; endMs_ = ms_ + GATHER_MS; }
+  else if (n > ins_ && os::before(endMs_, ms_ + JOIN_MS)) endMs_ = ms_ + JOIN_MS;   // at least JOIN_MS after a new one
   ins_ = n;
   if (n >= MAX) endMs_ = ms_;
-  if (!after(ms_, endMs_)) return;
+  if (os::before(ms_, endMs_)) return;
   const int m = n < MAX ? n : MAX;
   uint32_t host = order[0];
   for (int i = 1; i < m; i++) if (order[i] < host) host = order[i];
   if (host != self()) return;   // the host locks; until its lock is heard, the window stays over
   locks_ = locks_ == 255 ? 1 : locks_ + 1;
-  lock(order, m, self() << 8 | locks_);
+  const uint32_t session = self() + ((uint32_t)locks_ << 24);   // the host's address + its counter
+  lock(order, m, session ? session : 1);
 }
 
 void Party::lock(const uint32_t* order, int n, uint32_t session) {
   session_ = session; count_ = n; selfIdx_ = -1;
-  gatherMs_ = 0; ins_ = 0; due_ = true;
+  gathering_ = false; ins_ = 0; due_ = true;
   for (int i = 0; i < n; i++) {
     Member& m = member_[i];
     m = Member();
@@ -173,12 +177,13 @@ void Party::lock(const uint32_t* order, int n, uint32_t session) {
   }
 }
 
-void Party::send(bool in) {
-  Frame f{};
+void Party::send() {
+  Frame f;
+  memset(&f, 0, HEAD);   // the payload's bytes past len never go out
   f.magic = MAGIC; f.version = VERSION; f.game = game_; f.avatar = avatar_;
-  f.flags = (uint8_t)((in ? F_IN : 0) | (ready_ ? F_READY : 0));
+  f.flags = (uint8_t)((in_ ? F_IN : 0) | (ready_ ? F_READY : 0));
   f.session = session_;
-  f.inFor = in ? ms_ - inSinceMs_ : 0;
+  f.inFor = in_ ? ms_ - inSinceMs_ : 0;
   for (int i = 0; i < count_; i++) f.member[i] = member_[i].addr;
   copyName(f.name, name_);
   const size_t len = locked() ? len_ : 0;
@@ -209,12 +214,12 @@ void Party::tick(uint32_t ms) {
     gather();
   }
   const uint32_t every = locked() ? SEND_MS : HERE_MS;
-  if ((locked() || open_) && (due_ || ms - sentMs_ >= every)) send(in_);
+  if ((locked() || open_) && (due_ || ms - sentMs_ >= every)) send();
 }
 
 void Party::leave() {
-  in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; gatherMs_ = 0; ins_ = 0; ready_ = false; len_ = 0;
-  if (radio_ && radio_->state() == lan::S_READY) for (int i = 0; i < GOODBYES; i++) send(false);
+  in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; gathering_ = false; ins_ = 0; ready_ = false; len_ = 0;
+  if (radio_ && radio_->state() == lan::S_READY) for (int i = 0; i < GOODBYES; i++) send();
 }
 
 }  // namespace party

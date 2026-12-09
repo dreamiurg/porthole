@@ -164,6 +164,19 @@ void fifth() {
   assert(r[4].nearby(r.hub.now, near, 4) == 0);
 }
 
+// Board i holds every other member's latest payload ("lap<board>"), heard many times over.
+void heardAll(Room& r, int i) {
+  for (int k = 0; k < 3; k++) {
+    if (k == r[i].selfIndex()) continue;
+    const party::Member& m = r[i].member(k);
+    int from = 0;
+    while (r[from].self() != m.addr) from++;
+    char want[16];
+    snprintf(want, sizeof want, "lap%d", from);
+    assert(m.gen > 3 && m.len == strlen(want) + 1 && !strcmp((const char*)m.payload, want));
+  }
+}
+
 // Payloads go round; a member that goes quiet is gone after DROP_MS and the host moves to the next lowest.
 void payloadAndHandOver(int loss, int delay, int jitter, uint32_t seed) {
   Room r(3, loss, delay, jitter, seed);
@@ -173,16 +186,7 @@ void payloadAndHandOver(int loss, int delay, int jitter, uint32_t seed) {
   sameParty(r, {0, 1, 2});
   for (int i = 0; i < 3; i++) { char s[16]; snprintf(s, sizeof s, "lap%d", i); r[i].setPayload(s, strlen(s) + 1); }
   r.run(1000);
-  for (int i = 0; i < 3; i++)
-    for (int k = 0; k < 3; k++) {
-      if (k == r[i].selfIndex()) continue;
-      const party::Member& m = r[i].member(k);
-      char want[16];
-      int from = 0;
-      while (r[from].self() != m.addr) from++;
-      snprintf(want, sizeof want, "lap%d", from);
-      assert(m.gen > 3 && m.len == strlen(want) + 1 && !strcmp((const char*)m.payload, want));
-    }
+  for (int i = 0; i < 3; i++) heardAll(r, i);
   // The host (Bo, 0x20) loses power: the others carry on with Cy (0x40).
   assert(r[0].host() == 0x20);
   r.boards[1]->radio.stop();
