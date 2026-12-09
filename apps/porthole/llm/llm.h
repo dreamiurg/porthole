@@ -94,10 +94,10 @@ class Allow {
 struct ProbIndex { float p; int i; };
 constexpr int MAX_VOCAB = 512;
 
-struct Settings { float temp = 0.8f, topp = 0.9f; int maxNew = 40; bool quote = false; };
+struct Settings { float temp = 0.8f, topp = 0.9f; int maxNew = 40; bool quote = false, oneSentence = false; };
 
 // One line: the prompt fed a token per step, then sampled tokens until a stop (BOS/EOS, a newline, the closing quote
-// in quote mode, the end of a sentence on an allowlist, or maxNew).
+// in quote mode, the end of a sentence on an allowlist or with oneSentence, or maxNew).
 class Gen {
  public:
   void start(Model& m, const Tokenizer& t, const char* prompt, uint64_t seed, const Settings& s, Allow* allow = nullptr);

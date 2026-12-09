@@ -1,6 +1,6 @@
 """Writes llm/generated/lab_data.h: the lab's models, tokenizer, word allowlists and scoring sentences as C arrays.
 
-  embed.py            (reads llm/models/models.txt: one "name path [pup]" a line, paths relative to llm/models/)
+  embed.py            (reads llm/models/models.txt: one "name path [corpus]" a line, corpus pup or parrot for a voice model, paths relative to llm/models/)
 
 The arrays are const, so on the board they stay in flash and are read in place.
 """
@@ -24,12 +24,25 @@ def strings(name, items):
     return f"inline const char* const {name}[] = {{{body}}};\n"
 
 
-def words_by_frequency():
+# "You start, Kiwi ends": the first words a kid might give (Lead's ask of 2026-12-09), some not in any corpus.
+STARTS = ["I want", "Kiwi likes", "Look at", "Good night", "Hello, my", "I love", "Play with", "Where is", "Kiwi is",
+          "Thank you", "Pretty", "Fly to", "Ring the", "I see", "More", "Let's", "Sing", "You are", "Wake", "A present"]
+
+
+def corpus_lines(name):
+    with open(os.path.join(LLM, "corpus", f"{name}.txt")) as f:
+        return [line.rstrip("\n") for line in f if line.strip()]
+
+
+def words_by_frequency(name):
     c = collections.Counter()
-    with open(os.path.join(LLM, "corpus", "pup.txt")) as f:
-        for line in f:
-            c.update(w.lower() for w in re.findall(r"[A-Za-z']+", line.split("] ", 1)[1]))
+    for line in corpus_lines(name):
+        c.update(w.lower() for w in re.findall(r"[A-Za-z']+", line.split("] ", 1)[-1]))
     return [w for w, _ in c.most_common()]
+
+
+def cues(name):
+    return sorted({line.split("]", 1)[0] + "]" for line in corpus_lines(name) if line.startswith("[")})
 
 
 def main():
@@ -39,9 +52,9 @@ def main():
         "#include <stddef.h>",
         "#include <stdint.h>",
         "namespace labdata {",
-        "struct Entry { const char* name; const uint8_t* data; size_t len; bool pup; };",
+        "struct Entry { const char* name; const uint8_t* data; size_t len; const char* const* cues; int nCues; };",
     ]
-    entries, pup = [], 0
+    entries, voice, voice_corpus = [], -1, None
     with open(os.path.join(LLM, "models", "models.txt")) as f:
         specs = [line.split() for line in f if line.strip() and not line.startswith("#")]
     with open(os.path.join(LLM, "models", "tok512.bin"), "rb") as f:
@@ -50,13 +63,20 @@ def main():
         name, path = spec[0], spec[1]
         with open(os.path.join(LLM, "models", path), "rb") as f:
             out.append(array(f"M{i}", f.read()))
-        is_pup = len(spec) > 2 and spec[2] == "pup"
-        if is_pup and not pup:
-            pup = i
-        entries.append(f'{{"{name}", M{i}, sizeof M{i}, {"true" if is_pup else "false"}}}')
+        corpus = spec[2] if len(spec) > 2 else None
+        if corpus:
+            c = cues(corpus)
+            out.append(strings(f"CUES{i}", c))
+            entries.append(f'{{"{name}", M{i}, sizeof M{i}, CUES{i}, {len(c)}}}')
+            if voice < 0 or corpus == "parrot":
+                voice, voice_corpus = i, corpus
+        else:
+            entries.append(f'{{"{name}", M{i}, sizeof M{i}, nullptr, 0}}')
     out.append("inline const Entry MODELS[] = {" + ", ".join(entries) + "};")
-    out.append(f"constexpr int N_MODELS = {len(entries)}, PUP_MODEL = {pup};")
-    ranked = words_by_frequency()
+    out.append(f"constexpr int N_MODELS = {len(entries)}, VOICE_MODEL = {max(voice, 0)};")
+    out.append(strings("STARTS", STARTS))
+    out.append(f"constexpr int N_STARTS = {len(STARTS)};")
+    ranked = words_by_frequency(voice_corpus or "parrot")
     for n in (20, 100, 300):
         out.append(strings(f"WORDS{n}", sorted(ranked[:n])))
         out.append(f"constexpr int N_WORDS{n} = {min(n, len(ranked))};")

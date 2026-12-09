@@ -41,7 +41,6 @@ static const char* const STORY_PROMPTS[] = {
   "Mom smiled at the puppy and said, \"", "The puppy found a big bone and said, \"",
   "It was raining. The dog looked out the window and said, \"",
 };
-static const char* const PUP_EVENTS[] = {"[eat]", "[play]", "[bath]", "[walk]", "[trick]", "[nap]", "[story]", "[gift]", "[morning]", "[hello]"};
 static const char* const PLACES[] = {"flash", "ram", "float"};
 
 // What a run of lines (or sentences scored) measured.
@@ -51,21 +50,21 @@ struct Stats {
 };
 
 // One bench job: count lines (or sentences, score) from a model, placed, with an allowlist (0 none, else its size).
-struct Job { int model; llm::Place place; int allow; int count; bool score; };
+struct Job { int model; llm::Place place; int allow; int count; bool score; bool starts = false; };
 
 struct State {
   bool on = false;
   int model = -1; llm::Place place = llm::AS_IS;
   llm::Model m; llm::Tokenizer t; llm::Gen g; llm::Allow allow;
-  bool generating = false; uint64_t seed = 0; int allowN = 0;
+  bool generating = false, starts = false; uint64_t seed = 0; int allowN = 0;
   int64_t lineStart = 0, lineStep = 0, ttftWall = 0, ttftStep = 0;
   int64_t budgetUs = 8000, lastFrame = 0, startedUs = 0;
   float lastTokS = 0, lastTtftMs = 0, fps = 0, worstMs = 0;
   int64_t fpsWindowStart = 0; int fpsFrames = 0; int64_t fpsWorst = 0;
-  char line[256] = {0};
+  char line[320] = {0};
   char status[48] = {0};
   // the bench
-  bool bench = false; int job = 0, done = 0; Stats st{}; char first[256] = {0};
+  bool bench = false; int job = 0, done = 0; Stats st{}; char first[320] = {0};
   int64_t baseUntil = 0;
 };
 static State* S = nullptr;
@@ -112,8 +111,10 @@ static void startLine(uint64_t seed, const char* prompt = nullptr) {
   State& s = st();
   const labdata::Entry& e = labdata::MODELS[s.model];
   llm::Settings set;
-  set.quote = !e.pup;
-  if (!prompt) prompt = e.pup ? PUP_EVENTS[(seed - 1) % 10] : STORY_PROMPTS[(seed - 1) % 5];
+  set.quote = !e.cues;
+  set.oneSentence = s.starts;
+  if (!prompt && s.starts) prompt = labdata::STARTS[(seed - 1) % labdata::N_STARTS];
+  if (!prompt) prompt = e.cues ? e.cues[(seed - 1) % e.nCues] : STORY_PROMPTS[(seed - 1) % 5];
   if (s.allowN) s.allow.set(allowWords(s.allowN), allowCount(s.allowN));
   s.g.start(s.m, s.t, prompt, seed, set, s.allowN ? &s.allow : nullptr);
   s.seed = seed; s.generating = true;
@@ -127,15 +128,15 @@ static void finishLine() {
   const int toks = s.g.written() + s.g.promptLen();
   s.lastTokS = s.lineStep ? toks * 1e6f / (float)s.lineStep : 0;
   s.lastTtftMs = s.ttftWall / 1000.0f;
-  snprintf(s.line, sizeof s.line, "%s", s.g.text());
-  say("[llm] %s seed=%llu ttft_ms=%.1f ttft_compute_ms=%.1f tokens=%d+%d tok_s=%.1f line_ms=%.1f \"%s\"\n",
-      labdata::MODELS[s.model].name, (unsigned long long)s.seed, s.ttftWall / 1000.0, s.ttftStep / 1000.0,
+  snprintf(s.line, sizeof s.line, "%s%s%s", s.starts ? s.status : "", s.starts ? " " : "", s.g.text());
+  say("[llm] %s prompt=\"%s\" seed=%llu ttft_ms=%.1f ttft_compute_ms=%.1f tokens=%d+%d tok_s=%.1f line_ms=%.1f \"%s\"\n",
+      labdata::MODELS[s.model].name, s.status, (unsigned long long)s.seed, s.ttftWall / 1000.0, s.ttftStep / 1000.0,
       s.g.promptLen(), s.g.written(), s.lastTokS, (nowUs() - s.lineStart) / 1000.0, s.line);
   if (!s.bench) return;
   Stats& b = s.st;
   b.lines++; b.tokens += s.g.written(); b.prompt += s.g.promptLen(); b.stepUs += s.lineStep;
   b.ttftWallUs += s.ttftWall; b.ttftStepUs += s.ttftStep; b.lineWallUs += nowUs() - s.lineStart;
-  if (b.lines == 1) snprintf(s.first, sizeof s.first, "%s", s.line);
+  if (b.lines == 1) snprintf(s.first, sizeof s.first, "%s", s.g.text());
 }
 
 // Model steps until the frame's budget is spent (at least one).
@@ -161,7 +162,8 @@ static const Job* jobs(int& n) {
   for (int i = 0; i < labdata::N_MODELS; i++) list[n++] = {i, llm::AS_IS, 0, 20, false};
   list[n++] = {0, llm::COPY, 0, 5, false};
   list[n++] = {0, llm::FLOAT, 0, 5, false};
-  for (int a : {20, 100, 300}) list[n++] = {labdata::PUP_MODEL, llm::AS_IS, a, 20, false};
+  for (int a : {20, 100, 300}) list[n++] = {labdata::VOICE_MODEL, llm::AS_IS, a, 20, false};
+  for (int a : {0, 100, 300}) list[n++] = {labdata::VOICE_MODEL, llm::AS_IS, a, 20, false, true};
   for (int i = 0; i < labdata::N_MODELS; i++) list[n++] = {i, llm::AS_IS, 0, labdata::N_SENTENCES, true};
   return list;
 }
@@ -175,9 +177,9 @@ static void report(const Job& j) {
     return;
   }
   const int n = b.lines ? b.lines : 1;
-  say("[llm] summary %s place=%s allow=%d lines=%d tok_s=%.1f ttft_ms=%.1f ttft_compute_ms=%.1f line_ms=%.1f "
+  say("[llm] summary %s place=%s allow=%d starts=%d lines=%d tok_s=%.1f ttft_ms=%.1f ttft_compute_ms=%.1f line_ms=%.1f "
       "written_mean=%.1f fps=%.1f worst_frame_ms=%.1f\n",
-      name, PLACES[j.place], j.allow, b.lines, (b.tokens + b.prompt) * 1e6 / (double)(b.stepUs ? b.stepUs : 1),
+      name, PLACES[j.place], j.allow, j.starts, b.lines, (b.tokens + b.prompt) * 1e6 / (double)(b.stepUs ? b.stepUs : 1),
       b.ttftWallUs / 1000.0 / n, b.ttftStepUs / 1000.0 / n, b.lineWallUs / 1000.0 / n, (double)b.tokens / n,
       b.frames * 1e6 / (double)(b.frameUs ? b.frameUs : 1), b.worstFrameUs / 1000.0);
 }
@@ -197,7 +199,7 @@ static void startJob() {
   int n; const Job* list = jobs(n);
   if (s.job >= n) { s.bench = false; say("[llm] bench done in %.1f s\n", (nowUs() - s.startedUs) / 1e6); return; }
   const Job& j = list[s.job];
-  s.st = Stats{}; s.done = 0; s.first[0] = 0; s.allowN = j.allow;
+  s.st = Stats{}; s.done = 0; s.first[0] = 0; s.allowN = j.allow; s.starts = j.starts;
   if (!loadModel(j.model, j.place)) { s.job++; startJob(); }
 }
 
@@ -252,8 +254,9 @@ void cmd(const char* args) {
   if (!strncmp(a, "place ", 6)) { const char* p = a + 6; loadModel(s.model < 0 ? 0 : s.model, *p == 'f' && p[1] == 'l' && p[2] == 'o' ? llm::FLOAT : *p == 'r' ? llm::COPY : llm::AS_IS); return; }
   if (!strncmp(a, "budget ", 7)) { s.budgetUs = atoi(a + 7) * 1000LL; return; }
   if (!strncmp(a, "allow ", 6)) { s.allowN = atoi(a + 6); return; }
+  if (!strncmp(a, "starts ", 7)) { s.starts = atoi(a + 7) != 0; return; }
   if (!strncmp(a, "gen", 3)) { if (s.model < 0) loadModel(0, llm::AS_IS); a += 3; while (*a == ' ') a++; startLine(s.seed + 1, *a ? a : nullptr); return; }
-  say("[llm] commands: (none) bench model N place flash|ram|float budget MS allow 0|20|100|300 gen [PROMPT]\n");
+  say("[llm] commands: (none) bench model N place flash|ram|float budget MS allow 0|20|100|300 starts 0|1 gen [PROMPT]\n");
 }
 
 void input(const Input& in) {

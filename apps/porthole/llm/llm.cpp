@@ -417,6 +417,7 @@ int Gen::sample(float* logits) {
 }
 
 void Gen::append(const char* p) {
+  if (!len_) while (*p == ' ') p++;   // the line starts at its first word
   const int n = (int)strlen(p);
   if (len_ + n >= (int)sizeof text_) { done_ = true; return; }
   memcpy(text_ + len_, p, n + 1); len_ += n;
@@ -445,7 +446,8 @@ int Gen::step() {
   token_ = next; written_++;
   if (written_ >= s_.maxNew) done_ = true;
   // on an allowlist, a sentence's end is the line's end: the list has no way to say more than one
-  if (allow_ && allow_->on() && written_ > 2 && (strchr(p, '.') || strchr(p, '!') || strchr(p, '?'))) done_ = true;
+  const bool one = s_.oneSentence || (allow_ && allow_->on());
+  if (one && written_ > 2 && (strchr(p, '.') || strchr(p, '!') || strchr(p, '?'))) done_ = true;
   return 1;
 }
 
