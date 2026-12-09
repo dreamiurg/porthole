@@ -59,6 +59,7 @@ test_kingdom_content_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom
 test_kingdom_shell_SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
 test_kingdom_reader_SRC := $(wildcard os/*.cpp) games/living-kingdom/reader.cpp
 test_marble_SRC := $(wildcard os/*.cpp) $(wildcard games/marble-kick/*.cpp)
+test_marble_bot_SRC := $(test_marble_SRC)
 # os/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
@@ -174,16 +175,18 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
 #   make chaos TOUCH_SEEDS=1-5000       the touch sweep, ~40 ms a seed; replay: build/host/snap --touch-sweep --seed N
 #                                       --profile ghosts (CHAOS_TRACE=1: its scene, the way out)
+#   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_fuzz
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_marble_bot test_fuzz
 SEEDS ?= 1-2000
 IMU_SEEDS ?= 1-200
+MARBLE_SEEDS ?= 1-150
 TOUCH_SEEDS ?= 1-500
 TOUCH_SIM := $(BUILD)/$(if $(CHAOS_ASAN),snap-asan,snap)
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
 	@rc=0; export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; \
-	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; esac; \
+	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; esac; \
 	    $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; \
 	  $(TOUCH_SIM) --touch-sweep --seeds $(TOUCH_SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; exit $$rc
 

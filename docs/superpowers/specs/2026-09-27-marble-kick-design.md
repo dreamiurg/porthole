@@ -69,8 +69,9 @@ cannot tunnel through a peg.
 - **Pegs:** circles. The ball is pushed out and reflected with restitution about 0.5. A moving peg adds its own
   velocity to the ball, which is how it "nudges".
 - **Goal:** the ball's center crosses the rim inside the goal gap.
-- **Pegs never trap the ball:** every level has a recorded solution (see Testing), and the level test proves that
-  the ball can always reach the goal.
+- **Pegs never trap the ball:** every level has a recorded solution (see Testing), and a closed-loop bot steering
+  along its path through a noisy sensor (`host/test_marble_bot.cpp`, added 2026-12-09) proves the ball can always
+  reach the goal.
 
 ## Levels
 
@@ -142,8 +143,9 @@ we learn it here, before Tilt FC.
   - no tunneling through a peg at maximum speed;
   - goal detection;
   - save round trip, with a wrong crc or size rejected;
-  - **every level is solvable:** each level has a recorded tilt sequence (its solution) and the test replays it to
-    a goal. The same recordings later seed ghosts.
+  - **every solution replays:** each level has a recorded tilt sequence (its solution) and the test replays it to
+    a goal, exactly, from a perfect sensor: a physics regression and the playtests' input. The same recordings later
+    seed ghosts. Solvability itself is `host/test_marble_bot.cpp`'s closed-loop bot (2026-12-09).
 - `tests/playtests/marble_*.txt`: open the game, calibrate, `tilt` toward the goal, check `screen`, reach the Goal
   page, advance a level. The UI audit covers the back button and the Calibrate page.
 - Coverage thresholds in the Makefile must not drop.
