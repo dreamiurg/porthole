@@ -1910,10 +1910,9 @@ int main() {
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
-  windowSettingsFlow();
+  windowSettingsFlow(); firstDayPlays();
   combinedRestPrompts();
   playWindowRules();
-  firstDayPlays();
   temporaryAllowance();
   limitSettingsFlow(); limitsSwitch();
   monotonicPlayDuration();
