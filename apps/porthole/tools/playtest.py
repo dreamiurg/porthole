@@ -248,7 +248,7 @@ def plan(d, seg, where, arg=""):
     if d == "answer-book":
         if "correct" not in kv:
             raise Fail(f"{where}: no book open", seg)
-        return ["wait 650", f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
+        return ["wait 1050", f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
     if d == "answer-puzzle":  # Pets Club: `answer-puzzle right` or `wrong` taps that answer of the question shown
         if kv.get("answered") != "-1" or "answer" not in kv:
             raise Fail(f"{where}: no puzzle waiting for an answer", seg)

@@ -1,0 +1,9 @@
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+snap m2_a_booktap
+ui

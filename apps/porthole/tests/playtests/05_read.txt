@@ -93,7 +93,7 @@ tap 120 130
 expect page=3
 # a double tap on the last page: the second tap lands where the bottom answer is, and answers nothing
 tap 120 80
-wait 150
+wait 600
 tap 118 130
 wait 1400
 expect-screen read

@@ -1,0 +1,29 @@
+# double tap on the last page at (100,120), gap 350 ms; then look
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 100 120
+wait 350
+tap 100 120
+wait 300
+snap m7_g350_a
+wait 1200
+snap m7_g350_b

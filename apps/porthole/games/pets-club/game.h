@@ -78,7 +78,7 @@ class Game : public App {
   uint8_t lang_ = 0, shelf_[128] = {}; int nShelf_ = 0, shelfLevel_ = 1;   // books::Lang, books::SHELF_MAX (game.cpp asserts)
   int shelfDrag_ = -1, shelfMoves_ = 0;   // the shelf picker: the book a drag began at, moves since the shelf opened
   int bookSel_ = 0, page_ = 0, answerPick_ = -1; uint32_t answerUntil_ = 0, bookOpenMs_ = 0, bookAskMs_ = 0, pageAtMs_ = 0;
-  bool picView_ = false; int readTo_ = 0; uint32_t picAtMs_ = 0, picMs_ = 0;   // the reader shows the picture after page_; time spent on pictures; pages before readTo_ were turned past once
+  bool picView_ = false; int readTo_ = 0; uint32_t picAtMs_ = 0, picMs_ = 0, pokeMs_ = 0;   // the reader shows the picture after page_; time spent on pictures; pages before readTo_ were turned past once; pokeMs_: the last tap on a picture
   // tricks / training
   int trickSel_ = 0; uint8_t seq_[6] = {0}; int seqLen_ = 2, seqShow_ = -1, seqInput_ = 0, trainRound_ = 0; uint32_t seqStepMs_ = 0;
   uint8_t trainPhase_ = 0;  // 0 intro 1 showing 2 input 3 round ok 4 fail 5 passed

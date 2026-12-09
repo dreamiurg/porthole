@@ -1,0 +1,66 @@
+# Leo: arrows to 'Where Is Bear?', Read to me, slow reading, imprecise taps on the forward side
+reset
+newgame Leo Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+snap l3_00_shelf
+tap 84 133
+wait 1500
+wait 6000
+snap l3_01
+tap 114 125
+wait 300
+wait 6000
+snap l3_02
+tap 114 125
+wait 300
+wait 6000
+snap l3_03
+tap 114 125
+wait 300
+wait 6000
+snap l3_04
+tap 114 125
+wait 300
+wait 6000
+snap l3_05
+tap 114 125
+wait 300
+wait 6000
+snap l3_06
+tap 114 125
+wait 300
+wait 6000
+snap l3_07
+tap 114 125
+wait 300
+wait 6000
+snap l3_08
+tap 114 125
+wait 300
+wait 6000
+snap l3_09
+tap 114 125
+wait 300
+wait 6000
+snap l3_10
+tap 114 125
+wait 300
+wait 2000
+snap l3_11

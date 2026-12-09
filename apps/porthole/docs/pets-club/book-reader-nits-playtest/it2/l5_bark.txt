@@ -1,0 +1,81 @@
+# Leo opens 'The Brave Little Bark' (16 right-arrow taps) and reads with left/right halves
+reset
+newgame Leo Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+snap l5_bark_00_shelf
+tap 84 133
+wait 1500
+wait 5000
+snap l5_bark_01_p1
+ui
+tap 104 84
+wait 5000
+snap l5_bark_02_p2
+ui
+tap 50 84
+wait 900
+snap l5_bark_03_back_left_half
+tap 104 84
+wait 5000
+snap l5_bark_04
+screen
+tap 104 84
+wait 5000
+snap l5_bark_05
+screen
+tap 104 84
+wait 5000
+snap l5_bark_06
+screen
+tap 104 84
+wait 5000
+snap l5_bark_07
+screen
+tap 104 84
+wait 5000
+snap l5_bark_08
+screen
+tap 104 84
+wait 5000
+snap l5_bark_09
+screen
+ui

@@ -1161,9 +1161,10 @@ int Game::bookAnswerTop(const Book& bk) const {
   }
   char ql[3][40]; return qTop + wrap(bk.question, 116, ql, 3) * 9 + 4;
 }
-// A picture or the question ignores a forward tap for its first 600 ms, so a double tap's second tap never skips a
-// picture unseen or answers the question (its bottom answer sits where the forward arrow was) (playtest F1).
-static const uint32_t SETTLE_MS = 600;
+// A picture ignores a forward tap for its first 600 ms, so a double tap's second tap never skips it unseen; the
+// question ignores a press begun in its first second, so it is never answered blind (its bottom answer sits where
+// the forward arrow was).
+static const uint32_t SETTLE_MS = 600, QUESTION_SETTLE_MS = 1000;
 // The picture's frame on the reader (drawPicture): a poke at the picture is not a page turn.
 static bool inPicture(const Input& in, int top) { return in.x >= 29 && in.x < 131 && in.y >= top + 2 && in.y < top + 72; }
 void Game::updateRead() {
@@ -1172,13 +1173,13 @@ void Game::updateRead() {
   if (backButton()) { go(SC_BOOKS); return; }
   if (page_ < npages) {
     if (!in_.tap || in_.y <= 26) return;
-    if (picView_ && inPicture(in_, bookTitleLines(bk) == 2 ? 48 : 38)) { spawn(in_.x, in_.y, 0, 2); return; }
+    if (picView_ && inPicture(in_, bookTitleLines(bk) == 2 ? 48 : 38)) { spawn(in_.x, in_.y, 0, 2); pokeMs_ = ms_; return; }   // and the arrow nods
     turnPage(in_.x >= 80 ? 1 : -1);   // the left half turns back
     return;
   }
   // question page
   if (answerPick_ >= 0) { if (ms_ >= answerUntil_) bookDone(answerPick_ == bk.correct); return; }
-  if (ms_ - bookAskMs_ < SETTLE_MS) return;
+  if ((int32_t)(pressMs_ - bookAskMs_) < (int32_t)QUESTION_SETTLE_MS) return;
   const int na = books::answers(bk), ay = bookAnswerTop(bk);
   for (int i = 0; i < na; i++) if (in_.tapIn(26, ay + i * ANSWER_STEP, 108, 22)) {
     answerPick_ = i; answerUntil_ = ms_ + ANSWER_PAUSE_MS;
@@ -1205,7 +1206,7 @@ void Game::turnPage(int dir) {
   }
   if (dir > 0) page_++;
   pageAtMs_ = ms_;
-  if (page_ == npages) bookAskMs_ = ms_;   // no hearts: the question has no dog, they fell off the glass
+  if (page_ == npages) { bookAskMs_ = ms_; for (auto& p : parts_) p.life = 0; }   // no hearts here: the question has no dog
 }
 // The question answered: the book is read. Its first read is one answer to the engine, unless it was paged through
 // faster than this kid reads with care (books::skimmed at books::skimMs): then it is read all the same, and rates and
@@ -1263,7 +1264,8 @@ void Game::drawReadPage(int top, int npages) {
     for (int i = 0; i < nl; i++) text(19, top + i * 10, lines[i], C_DKBROWN);
   }
   drawReadMarks(npages);
-  blitTint(SPR_ARROW, 118, 124, pageWaits() ? (uint8_t)C_LTGRAY : (uint8_t)C_ORANGE);   // grey: still reading
+  const int nod = picView_ && ms_ - pokeMs_ < 600 ? (int)((ms_ - pokeMs_) / 100 % 2) * 3 : 0;   // after a poke at the picture: this way on
+  blitTint(SPR_ARROW, 118 + nod, 124, pageWaits() ? (uint8_t)C_LTGRAY : (uint8_t)C_ORANGE);   // grey: still reading
   if (page_ > 0 || picView_) blitTint(SPR_ARROW, 36, 124, C_ORANGE, true);
   // listening dog
   int pose = (ms_ / 700) % 5 == 0 ? P_LISTEN : P_SIT;

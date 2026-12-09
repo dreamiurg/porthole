@@ -92,8 +92,8 @@ expect page=5
 expect picture=0
 snap d1_question
 ui-check
-# the question ignores taps for its first 600 ms
-wait 650
+# the question ignores a press begun in its first second
+wait 1050
 tap 80 102
 wait 3500
 expect-screen celebrate
