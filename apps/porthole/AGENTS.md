@@ -144,6 +144,7 @@ The repo root and CI call these by name; keep them working:
 - `make ci`: `lint` + `test` + `test-asan` (the same tests under AddressSanitizer + UBSan, minus the long `test_racing_rules`; `test_saves` there plays every game in `APPS` on junk, cut-short and crc-valid changed saves, and a new saving game gets a line in its `base()`) + `coverage` + the sanitizer monkey playtests (`make playtest-monkey`) + the build of the windowed `sim` where SDL2 is installed (CI installs it), everything CI runs for this app except the firmware build. `coverage` plays every other scenario, so none plays twice. Every build is incremental and parallel (`NPROC=1` for serial output).
 - `make coverage`: builds every `test_*` binary and `snap` with `--coverage` under `build/coverage/`, runs all the tests plus the non-monkey playtests, and writes line coverage of `os/`, `shell/` and `games/*/` (sources and headers, a template counted once however many games use it) and of the firmware headers the host builds to `build/coverage/coverage.xml` (Cobertura, via gcovr). Fails below `COV_MIN` in the Makefile, and prints how many lines of `firmware/*.cpp` (board-only) it cannot see. On macOS gcovr uses `xcrun llvm-cov gcov`; elsewhere `gcov`. Uses `gcovr` 8.3 or newer from PATH, else `uvx` fetches one.
 - `make firmware` / `make flash [PORT=...]` / `make monitor [PORT=...]`: `pio run -e firmware`, upload, and the 115200-baud serial monitor. PlatformIO auto-detects the port when `PORT` is not given. `flash` goes through `../../tools/safe_flash.py`: it copies nvs to `local/nvs/<mac>/` at the repo root (gitignored), then refuses a checkout that lacks the release in the board's `sys/ran` (written at boot by `firmware/main.cpp` `recordRelease`) or `sys/tried` (`ALLOW_OLDER=1` overrides).
+- `make flash-release [VER=beta|stable|x.y.z] [PORT=...]`: a published release over USB with every save kept (`../../tools/flash_release.py`; host test `tools/test_flash_release.py`). A dev build never updates itself and its telemetry says "dev": after bench work, put the board back on a release with this, and it rides its channel's updates again. It downloads `porthole-<ver>-web.zip`, refuses a `parts.json` other than bootloader 0x0, partitions 0x8000, boot_app0 0xE000, firmware 0x10000 or one that reaches nvs (0x9000-0xDFFF), backs up nvs and refuses a release older than the board as `make flash` does (`ALLOW_OLDER=1`), then `esptool write_flash`es the four parts, no erase. Downloads are cached in `local/releases/` at the repo root.
 
 Development targets:
 
@@ -165,6 +166,7 @@ Development targets:
 ```bash
 make firmware                                  # pio run -e firmware
 make flash                                     # or: make flash PORT=/dev/cu.usbmodemXXXX (Linux: usually /dev/ttyACM0)
+make flash-release                             # the current beta back on after bench work, saves kept (VER=stable|x.y.z)
 make monitor
 ```
 
