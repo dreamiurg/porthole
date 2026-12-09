@@ -146,3 +146,9 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race 3 friends!"
+
+[[news]]
+date = "2026-12-09"
+game = "pets-club"
+size = "new"
+text = "Books have pictures!"

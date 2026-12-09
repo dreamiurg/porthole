@@ -1,0 +1,64 @@
+{
+ "pictures": [
+  {
+   "lang": "en",
+   "title": "The Big Splash",
+   "part": 0,
+   "after": 3,
+   "file": "en/the-big-splash-3.png",
+   "character": "a cute chubby golden tan puppy with a big round head, floppy ears and a pink collar",
+   "scene": "swimming in a blue pond with a red ball in its mouth, water splashing, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Big Splash",
+   "part": 0,
+   "after": 1,
+   "file": "en/the-big-splash-1.png",
+   "character": "a cute chubby golden tan puppy with a big round head, floppy ears and a pink collar",
+   "scene": "standing on the grassy edge of a blue pond, a red ball splashing into the water in front of it, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Crow Gifts",
+   "part": 0,
+   "after": 5,
+   "file": "en/crow-gifts-5.png",
+   "character": "a cute small girl with brown pigtails in a red coat and yellow boots and a cute chubby brown and white puppy with floppy ears and a blue collar",
+   "scene": "the girl props an old tablet on a box pointing at a wooden fence post in a snowy yard, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Crow Gifts",
+   "part": 0,
+   "after": 8,
+   "file": "en/crow-gifts-8.png",
+   "character": "a cute small girl with brown pigtails in a red coat and yellow boots and a cute chubby brown and white puppy with floppy ears and a blue collar",
+   "scene": "no character: a big glass jar on a sunny windowsill filled with colorful buttons, shiny beads, a glass marble and a paper clip, soft yellow wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Кіт Мурко",
+   "part": 0,
+   "after": 1,
+   "file": "uk/kit-murko-1.png",
+   "character": "a cute chubby fluffy orange tabby cat with a big round head and green eyes",
+   "scene": "sitting awake on a round blue rug in a cozy village house room, warm cream wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Кіт Мурко",
+   "part": 0,
+   "after": 5,
+   "file": "uk/kit-murko-5.png",
+   "character": "a cute chubby fluffy orange tabby cat with a big round head and green eyes",
+   "scene": "sitting awake on top of a tall wooden wardrobe looking down, cozy village house room, warm cream wall",
+   "seed": 11
+  }
+ ]
+}

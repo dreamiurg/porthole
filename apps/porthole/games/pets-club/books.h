@@ -12,6 +12,7 @@
 #include "content_books_uk.h"
 #include "covers.h"
 #include "font.h"
+#include "generated/pictures.h"
 #include "pet.h"
 #include "skills.h"
 #include "uk_fonts.h"
@@ -156,6 +157,24 @@ inline skills::Item item(Lang l, int i) {
 inline const covers::Cover* coverOf(Lang l, const Book& b) {
   for (const covers::Cover& c : covers::ALL) if (c.lang == l && !strcmp(c.title, b.title)) return &c;
   return nullptr;
+}
+
+// A book's pictures (generated/pictures.h, made by tools/pictures.py): each is a page of its own after a text page,
+// a rest from reading. after counts text pages from 1; a chapter is found by its title and part.
+inline const pictures::Picture* pictureAfter(Lang l, const Book& b, int after) {
+  for (int i = 0; i < pictures::COUNT; i++) {
+    const pictures::Picture& p = pictures::ALL[i];
+    if (p.lang == l && p.after == after && p.part == b.part && !strcmp(p.title, b.title)) return &p;
+  }
+  return nullptr;
+}
+inline int pictureCount(Lang l, const Book& b) { int n = 0; for (int a = 1; a <= pages(b); a++) n += pictureAfter(l, b, a) != nullptr; return n; }
+// How many pictures a book must have (Lead · Game design, 2026-12-09): one every step text pages, step 2 on the starter
+// shelf (English levels 2-4, Ukrainian 1-2), 3 in the middle (5-7, 3), 4 for strong readers (8-10, 4-5); at least 2.
+inline int picturesWanted(Lang l, const Book& b) {
+  const int step = l == EN ? (b.level <= 4 ? 2 : b.level <= 7 ? 3 : 4) : (b.level <= 2 ? 2 : b.level == 3 ? 3 : 4);
+  const int n = pages(b) / step;
+  return n < 2 ? 2 : n;
 }
 
 // The close-up shelf under the cover (design page "Bookshelf navigation", variant D, approved 2026-11-30): about a
