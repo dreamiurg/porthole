@@ -3,3 +3,4 @@
 #include "showcase_part_1.inc"
 static const PackedImage* const POSTERS[] = {&POSTER_RALLY, &POSTER_STARFIGHTER, &POSTER_TILTFC, &POSTER_PETS, &POSTER_MARBLE, &POSTER_INVLIFE};
 static const PackedImage* const CARDS[] = {&CARD_WHAT, &CARD_GROWS, &CARD_MAKE};
+constexpr ui::Box QR_BTN = {68, 134, 24, 22};

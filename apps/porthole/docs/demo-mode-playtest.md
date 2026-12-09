@@ -122,3 +122,20 @@ Acceptable for a meetup table once the device has an admin code; not acceptable 
 | n4 "Make your own" | The owner's wording to keep or change. |
 
 Code review also found, and this pass fixed: a poster could flip under a held finger; a demo pick switched off in Admin > Games still showed; the code's timeout flashed the launcher for a frame.
+
+## Retest (2026-12-08, commit 2142f1c)
+
+Same playtester, same personas, emulator only (`build/host/snap` sha256 prefix `0d4ff286542b2743`); so not a fresh first-play check. Scripts and snaps: `build/host/dm3/` (gitignored). Verdict: acceptable for a meetup table with an admin code set.
+
+| Item | Result | Evidence |
+| --- | --- | --- |
+| m1 launcher back on page 1 after the loop | Holds: after a brand-card tap, a lift, the poster's QR key and back, and a poster tap | `m1a`, `m1b`, `m1c`, `m1d` |
+| m2 the code stays under a tap | Holds: taps on the code, URL, headline and empty space keep it; the orange button leaves; alone, the loop starts at about 58 s with no launcher frame between; a finger resting 90 s keeps it and it is not stuck after the lift | `m2a`, `m2b`, `m2f`, `m2d`, `m2e` |
+| Cards | Holds: card 1, card 2, the code; more taps stay on the code; the orange button leaves; card timeout unchanged; the code decodes as `https://porthole.games` | `c1`, `c2`, `c3` |
+| m4 posters show their subject | Holds at 480 px: the ship, the players, the pup, the three bins | `posters0.png`, `posters1.png`, `posters2.png` |
+| A finger held across the 8 s flip | Holds: the same poster stays and its game opens on release; a 20 px drift opens nothing | `h5`, `h6`, `h7` |
+| Card 1's new words | Fit the glass and read at arm's length; the third line is the smallest text on the cards | `cards480.png` |
+| n1 "A guest, every game, no codes" | Fits | `a1_admin3` |
+| Regressions | None: gap taps, double tap on an arrow, a page 2 game and its exit, 90 s in a game; `tools/playtest.py c9` PASS, 51 checks, UI 0 FAIL / 0 WARN | `r1`, `r2` |
+
+New nits, left as they are: the rim cuts the baked "WAVE" on the Star Fighter poster to "AVE", and the score chip on the Tilt FC poster, whose baked back arrow still shows. Not retested: M1, m3, m5, m7, n2, n4; Admin > Games hiding a pick (unit test `demoMode` covers it); the physical board.

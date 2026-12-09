@@ -37,8 +37,6 @@ static_assert(sizeof POSTERS / sizeof POSTERS[0] == GAMES, "one poster per demo 
 constexpr uint32_t ATTRACT_LAUNCHER_MS = 40000, ATTRACT_GAME_MS = 90000;   // a game a stranger put down
 constexpr uint32_t POSTER_MS = 8000;                    // long enough to see the game and read three words
 constexpr uint32_t CARD_MS = 30000, QR_MS = 60000;      // a card nobody taps; the code, while a phone finds it
-// Baked into the pictures by tools/showcase_art.py (QR_BOX and the top button), so the hit areas are its.
-constexpr ui::Box QR_BTN = {68, 134, 24, 22};
 }  // namespace
 
 // The app behind demo pick i, or -1 when it is not in the image (a test's app array) or a grown-up switched it off.
@@ -50,14 +48,9 @@ int Shell::demoPick(int i) const {
 int Shell::games(int* on) const {
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
   if (!demo_) { memcpy(on, all, m * sizeof *on); return m; }
-  int n = 0;   // the demo's picks first, a page of them
-  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) on[n++] = k; }
-  const int picks = n;   // then every other game switched on, in the launcher's order
-  for (int i = 0; i < m; i++) {
-    bool listed = false;
-    for (int j = 0; j < picks; j++) listed = listed || on[j] == all[i];
-    if (!listed) on[n++] = all[i];
-  }
+  int n = 0; bool picked[MAX_APPS] = {};   // the demo's picks first, a page of them
+  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) { on[n++] = k; picked[k] = true; } }
+  for (int i = 0; i < m; i++) if (!picked[all[i]]) on[n++] = all[i];   // then every other game switched on
   return n;
 }
 
@@ -104,7 +97,7 @@ void Shell::updateShow() {
   const bool code = !showAuto_ && show_ == QR_CARD;
   if (!code && in_.tapIn(QR_BTN.x, QR_BTN.y, QR_BTN.w, QR_BTN.h)) { startShow(false, true); return; }
   if (showAuto_) { updateAttract(); return; }
-  if (in_.tapInCircle(80, 12, 16)) { go(SH_LAUNCHER); return; }   // the orange back button
+  if (ui::back(in_)) { go(SH_LAUNCHER); return; }   // baked into the card where the shell draws it
   // The code stays under a finger that steadies the board for a phone: only the back button or time closes it.
   if (in_.tap && !code) { show_++; showMs_ = ms_; gate_.shown(ms_); return; }
   if (in_.down) showMs_ = ms_;   // a card being touched is not a card left alone
@@ -123,6 +116,8 @@ void Shell::updateAttract() {
   showMs_ = ms_;
   do show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); while (show_ && demoPick(show_ - 1) < 0);   // no poster for a game that is off
 }
+// TODO: draw the back button and the QR key over the picture with sysmenu.cpp's native helpers (sback, sround; file-
+// static today) instead of baking them in tools/showcase_art.py: press feedback, and one glyph instead of two.
 void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
   canvas::clip(canvas::FULL);

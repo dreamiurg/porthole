@@ -524,32 +524,12 @@ static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "o
 // Demo mode (shell/demo.cpp): no back arrow, profile or sun; "What is this?" in the header row, the QR key between
 // the page arrows (which stand 12 px further apart for it), and the picker's top strip held 5 s is the grown-up's way
 // back to Admin.
-static const ui::Box SHOW_BTN = {26, HEADER.y, 108, HEADER.h}, QR_KEY = {68, 124, 24, 22};
-#define Q C_NAVY,
-#define o C_T,
-static const uint8_t QR_PX[] = {   // a small code, as on the pictures (tools/showcase_art.py qr_button)
-  Q Q Q Q Q Q o o Q Q Q Q Q Q   Q Q Q Q Q Q o o Q Q Q Q Q Q
-  Q Q o o Q Q o o Q Q o o Q Q   Q Q o o Q Q o o Q Q o o Q Q
-  Q Q Q Q Q Q o o Q Q Q Q Q Q   Q Q Q Q Q Q o o Q Q Q Q Q Q
-  o o o o o o Q Q o o o o o o   o o o o o o Q Q o o o o o o
-  Q Q Q Q Q Q o o Q Q o o Q Q   Q Q Q Q Q Q o o Q Q o o Q Q
-  Q Q o o Q Q o o o o Q Q o o   Q Q o o Q Q o o o o Q Q o o
-  Q Q Q Q Q Q o o Q Q o o Q Q   Q Q Q Q Q Q o o Q Q o o Q Q
-};
-#undef Q
-#undef o
-static const Sprite QR_GLYPH = {14, 14, QR_PX};
-static ui::Box pageArrow(bool right, bool demo) {
-  ui::Box b = launcher::arrow(right);
-  if (demo) b.x += right ? 12 : -12;
-  return b;
-}
 bool Shell::launcherChrome() {   // everything on the launcher but the pages and tiles; true when it left the screen
   if (demo_) {
     if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return true; }
     if (attractDue(false)) { startShow(true); return true; }
-    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return true; }
-    if (ui::clicked(in_, QR_KEY)) { startShow(false, true); return true; }
+    if (ui::clicked(in_, launcher::DEMO_WHAT)) { startShow(false); return true; }
+    if (ui::clicked(in_, launcher::DEMO_QR)) { startShow(false, true); return true; }
     return false;
   }
   if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return true; }
@@ -560,7 +540,7 @@ void Shell::updateLauncher() {
   if (launcherChrome()) return;
   int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
-  const ui::Box l = pageArrow(false, demo_), r = pageArrow(true, demo_);   // only where there is a page that way
+  const ui::Box l = launcher::arrow(false, demo_), r = launcher::arrow(true, demo_);   // only where there is a page that way
   // A page turned is a new screen: a quick second tap must not turn another (or open the tile now under the finger).
   if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) { page_--; gate_.shown(ms_); return; }
   if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) { page_++; gate_.shown(ms_); return; }
@@ -582,15 +562,15 @@ void Shell::drawLauncher() {
   drawCaption(tiles, games, m);
   bool before = false, after = false;   // a new game on another page: its arrow gets the dot
   for (int i = 0; i < n; i++) if (launcher::pageOf(n, i) != page_ && tileDot(on[i])) (launcher::pageOf(n, i) < page_ ? before : after) = true;
-  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(pageArrow(false, demo_)); }
-  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(pageArrow(true, demo_)); }
+  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false, demo_)); }
+  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true, demo_)); }
   if (!demo_) { ui::drawBack(); return; }
-  const int dy = ui::pressing(in_, QR_KEY) ? 1 : 0;
-  ui::drawButton({QR_KEY, nullptr, nullptr, C_YELLOW}, dy);
-  blit(QR_GLYPH, QR_KEY.x + 5, QR_KEY.y + 4 + dy);
+  const int dy = ui::pressing(in_, launcher::DEMO_QR) ? 1 : 0;
+  ui::drawButton({launcher::DEMO_QR, nullptr, nullptr, C_YELLOW}, dy);
+  blit(SPR_QR, launcher::DEMO_QR.x + 5, launcher::DEMO_QR.y + 4 + dy);
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
-  if (demo_) { ui::drawButton({SHOW_BTN, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, SHOW_BTN)); return; }
+  if (demo_) { ui::drawButton({launcher::DEMO_WHAT, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, launcher::DEMO_WHAT)); return; }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);
@@ -613,7 +593,7 @@ void Shell::drawAppTile(int k, const ui::Box& b) {   // a game's picture
   if (tileDot(k)) ui::newDot({b.x, b.y + dy, b.w, b.h});   // news this kid has not opened yet (shell/news.h)
 }
 void Shell::drawPageArrow(bool right) {   // a yellow button with a brown triangle pointing the way
-  const ui::Box b = pageArrow(right, demo_);
+  const ui::Box b = launcher::arrow(right, demo_);
   const int dy = ui::pressing(in_, b) ? 1 : 0, cy = b.y + b.h / 2 + dy;
   ui::drawButton({b, nullptr, nullptr, C_YELLOW}, dy);
   for (int i = 0; i < 6; i++) { const int x = right ? b.x + 9 + i : b.x + 14 - i; line(x, cy - 5 + i, x, cy + 5 - i, C_DKBROWN); }

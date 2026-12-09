@@ -773,6 +773,12 @@ static void launcherLayout() {
     for (int b = 0; b < a; b++) assert(apart(fixed[a], fixed[b]));
   }
   assert(within(launcher::CAPTION, 2));
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 4; a++) {
+    assert(target(demo[a]));
+    for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
+    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
+  }
   for (int m = 1; m <= launcher::PER_PAGE; m++)
     for (int i = 0; i < m; i++) {
       const int rowStart = i / 3 * 3, rowEnd = rowStart + 3 < m ? rowStart + 3 : m;   // this tile's row: [rowStart, rowEnd)
@@ -1821,24 +1827,25 @@ struct StoreApp : StubApp {
 static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
   assert(on(sh, "show"));
-  { Input lift{}; lift.gx = 600; frame(sh, ms, lift); }    // picked up: the games, not a game
+  Input held{}; held.gx = 600;                             // in a hand, tilted
+  frame(sh, ms, held);                                     // picked up: the games, not a game
   assert(on(sh, "launcher") && rally.entered == 1);
-  { Input held{}; held.gx = 600; for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held); }
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
   assert(on(sh, "show"));
-  { Input held{}; held.gx = 600; for (int i = 0; i < 12; i++) frame(sh, ms, held); }   // the brand card's 8 s, then Rally's poster
-  { Input in{}; in.gx = 600; in.pressed = in.tap = in.released = true; in.x = in.downX = 80; in.y = in.downY = 80; frame(sh, ms, in); }
-  assert(rally.entered == 2);                               // a tap on a poster opens its game
+  for (int i = 0; i < 12; i++) frame(sh, ms, held);        // the brand card's 8 s, then Rally's poster
+  Input tap = held; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = tap.y = tap.downY = 80;
+  frame(sh, ms, tap); assert(rally.entered == 2);          // a tap on a poster opens its game
   home(sh, ms, rally);
   // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
   // the board for a phone); its back button returns to the games.
-  const ui::Box back = {68, 2, 24, 20}, what = {26, 30, 108, 24};
-  tapAt(sh, ms, {68, 124, 24, 22}); assert(on(sh, "show"));
+  const ui::Box back = {68, 2, 24, 20}, what = launcher::DEMO_WHAT, key = launcher::DEMO_QR, cardKey = {68, 134, 24, 22};
+  tapAt(sh, ms, key); assert(on(sh, "show"));
   tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
   tapAt(sh, ms, back); assert(on(sh, "launcher"));
   // "What is this?": the first card has the back button too, and the QR key on a card skips to the code.
   tapAt(sh, ms, what); assert(on(sh, "show"));
   tapAt(sh, ms, back); assert(on(sh, "launcher"));
-  tapAt(sh, ms, what); tapAt(sh, ms, {68, 134, 24, 22}); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, what); tapAt(sh, ms, cardKey); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
   tapAt(sh, ms, back); assert(on(sh, "launcher"));
 }
 static void demoMode() {

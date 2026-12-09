@@ -43,8 +43,9 @@ POSTERS = [
 # The budget (the owner's ask of 2026-12-08, a device on a shop stand): 10 words a picture at most, no text under
 # SMALL px (3.3 mm on the 53 mm glass), a headline of 46 px or more.
 SMALL = 30
-# Baked-in buttons, in physical px; shell/demo.cpp hit-tests the same places (QR_BTN, the top button's circle).
-QR_BOX = (204, 402, 276, 468)  # logical {68, 134, 24, 22}
+# Baked-in buttons; shell/demo.cpp hit-tests the same places (QR_BTN from the generated file, ui::back's circle).
+QR_BTN = (68, 134, 24, 22)  # logical x, y, w, h; written into showcase.inc for the hit test
+QR_BOX = (3 * QR_BTN[0], 3 * QR_BTN[1], 3 * (QR_BTN[0] + QR_BTN[2]), 3 * (QR_BTN[1] + QR_BTN[3]))
 BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/ui.cpp)
 
 
@@ -185,6 +186,8 @@ def build():
         + ", ".join("&" + n for n, _ in posters)
         + "};\nstatic const PackedImage* const CARDS[] = {"
         + ", ".join("&" + n for n, _ in cards)
+        + "};\nconstexpr ui::Box QR_BTN = {"
+        + ", ".join(map(str, QR_BTN))
         + "};\n"
     )
     return files
