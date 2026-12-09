@@ -316,9 +316,36 @@ void notReady() {
   h.tap(2, paint::NEXT);
   h.wait(together::READY_WAIT_MS + 2 * party::DROP_MS + 2000);
   assert(h[0].screen() == Game::Screen::Tracks && h[1].screen() == Game::Screen::Race && h[2].screen() == Game::Screen::Race);
+  // The left-out kid's board goes quiet mid-race after the other racer did: Sam, alone, races on.
+  r.pull(1);
+  r.pull(2);
+  r.wait(party::DROP_MS + 600);
+  assert(r[0].screen() == Game::Screen::Race);
 }
 
-// The host's board loses power on lap `lap`: the next lowest takes the rivals on from its copy, the others race on.
+// The host's kid is home first: its rivals wait while another kid pauses, and keep driving after the host's Again.
+void hostHomeFirst() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  r[0].g.debugCmd("lastlap");
+  r.wait(6000);
+  assert(r[0].screen() == Game::Screen::Results);
+  for (int f = 0; f < 18; f++) { r[1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[2].frame(); }
+  r.wait(300);
+  assert(r[1].screen() == Game::Screen::Pause);
+  const float held = r[0].g.race().car[CARS - 1].dist;
+  r.wait(1500);
+  assert(r[0].g.race().car[CARS - 1].dist == held);
+  r.tap(1, paint::RESUME);
+  r.wait(2000);
+  r.tap(0, paint::REPLAY);
+  assert(r[0].screen() == Game::Screen::Calibrate);
+  const float was = r[2].g.race().car[CARS - 1].dist;
+  r.wait(2000);
+  assert(r[2].g.race().car[CARS - 1].finished || r[2].g.race().car[CARS - 1].dist > was + 10);
+}
+
 // Everyone on lap `lap` (a fixture: a lap's worth of race is long).
 void toLap(Room& r, int lap) {
   const float len = r[0].g.race().track->length;
@@ -349,6 +376,7 @@ bool samLeft(const paint::Duo& d) {
   return false;
 }
 
+// The host's board loses power on lap `lap`: the next lowest takes the rivals on from its copy, the others race on.
 void hostPulled(int lap) {
   Room r(3);
   r.toRace();
@@ -495,6 +523,7 @@ int main() {
   lossy(10, 0);
   lossy(30, 2);
   notReady();
+  hostHomeFirst();
   for (int lap = 1; lap <= LAPS; lap++) hostPulled(lap);
   aloneAtTheEnd();
   backOut();

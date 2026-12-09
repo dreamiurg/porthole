@@ -768,11 +768,11 @@ void jointResults(const View& v) {
   }
   const int gapY = n > 3 ? 40 : 46;
   for (int i = 0; i < n; i++) kidRow(k[i], 92 + i * gapY);
-  if (d.noWinner) heading(92 + n * gapY, "Connection lost: no winner", 2, DIM);
   char line[48];
-  if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
+  if (d.noWinner) snprintf(line, sizeof line, "Connection lost: no winner");   // no stars to show then
+  else if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
   else snprintf(line, sizeof line, "Races together: %d", d.races);
-  heading(n > 3 ? 254 : 236, line, 2, GREEN);
+  heading(n > 3 ? 254 : 236, line, 2, d.noWinner ? DIM : GREEN);
   if (d.again) { snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s); heading(n > 3 ? 278 : 266, line, 2, GOLD); }
   button(REPLAY, d.alone ? "Replay" : "Again", true);
   button(RESULT_TRACKS, "Tracks", true);

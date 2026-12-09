@@ -1781,8 +1781,9 @@ static void kidNewsRecord() {
   assert(!k.tileDot("racing", now + 200 * 86400u));   // long past its 60 days
   k.open("racing", now); assert(k.isNew("together") && !k.isNew("rivals"));
   shell::Profiles again; shell::loadAll(st, again); k.load(st, again, id);   // kept on flash
-  // Another game's dot stays (one inside the 16-entry window: news.cpp's shortcut lets an older one fall out).
-  assert(!k.tileDot("racing", now) && k.tileDot("invlife", now));
+  // Another game's dot stays while inside the 16-entry window. Known limit (news.cpp's shortcut): Rally's entry 21
+  // slid the window past Sand Jar's entry 5, so its dot fell out with Rally opened; a wider record lifts it.
+  assert(!k.tileDot("racing", now) && k.tileDot("invlife", now) && !k.tileDot("sandjar", now));
   k.open("racing", now); k.seen("together"); assert(!k.isNew("together"));
   int w = st.writes; k.seen("together"); k.open("racing", now); assert(st.writes == w);
   shell::loadAll(st, again); k.load(st, again, id); k.open("racing", now); assert(!k.isNew("together"));

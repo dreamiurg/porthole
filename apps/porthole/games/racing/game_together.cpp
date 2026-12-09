@@ -62,17 +62,24 @@ void Game::togetherTick(uint32_t dt) {
   party_.open(screen_ == Screen::Tracks && !duo_);
   party_.setReady(duo_ && gripDone_);
   if (duo_) fillWire();
+  if (raced_ && ms_ - slotMs_ >= party::SEND_MS) { slotMs_ = ms_; sendSlots_++; }   // what the others could send
   party_.tick(ms_);
   if (wasIn && !party_.amIn() && !party_.locked()) partyEvent("backed_out");
   if (!duo_) return;
   hear();
-  if (duo_ && host_ && raced_ && race_.phase == Phase::Finished && !pausedBy_) driveRivals(dt);
+  if (duo_ && host_ && raceId_ && race_.phase == Phase::Finished) driveRivals(dt);
 }
 
 // The host's rivals keep driving after its kid is home, while another kid is still out there.
 void Game::driveRivals(uint32_t dt) {
   bool out = false;
-  for (int i = 0; i < party_.count(); i++) out = out || (racing(i) && !mates_[i].w.finished && !party_.member(i).gone);
+  for (int i = 0; i < party_.count(); i++) {
+    const Mate& t = mates_[i];   // racing(i) without raced_: the host's Again must not stop the others' rivals
+    if (i == party_.selfIndex() || !(racers_ & bit(i)) || !t.heard || t.w.raceId != raceId_) continue;
+    if (t.w.finished || party_.member(i).gone) continue;
+    if (t.w.paused) return;   // everyone's race waits for a kid who paused
+    out = true;
+  }
   if (!out) return;
   stepMs_ += dt;
   while (stepMs_ >= STEP_MS) { stepMs_ -= STEP_MS; step(race_, Controls{}); }
@@ -94,7 +101,7 @@ void Game::hear() {
     const party::Member& m = party_.member(i);
     Mate& t = mates_[i];
     if (m.gen != t.gen && together::valid(m.payload, m.len)) {
-      t.gen = m.gen; t.heard = true; t.frames++;
+      t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
       memcpy(&t.w, m.payload, sizeof t.w);
       onMate(i);
     }
@@ -140,9 +147,11 @@ void Game::mateGone(int i) {
   t.said = true;
   const char* name = party_.member(i).name;
   const bool left = party_.member(i).quit;
-  if (raced_ && (racers_ & bit(i))) {
+  if (raced_) {   // in a race, whoever goes, the race goes on (one left out is no news)
+    if (!(racers_ & bit(i)) || (racing(i) && t.w.finished)) return;
     drops_ = (uint8_t)(drops_ + 1);
-    if (!(racing(i) && t.w.finished)) { gone_ = true; say(left ? "%s left. Keep racing!" : "Lost %s, keep racing!", name); }
+    gone_ = true;
+    say(left ? "%s left. Keep racing!" : "Lost %s, keep racing!", name);
     return;
   }
   if (party_.left() > 1) { say("%s left", name); return; }
@@ -174,7 +183,7 @@ void Game::partyEvent(const char* outcome) {
 }
 
 void Game::endTogether() {
-  if (duo_ && !told_) partyEvent(raced_ ? "raced" : "backed_out");
+  if ((duo_ || party_.amIn()) && !told_) partyEvent(raced_ ? "raced" : "backed_out");
   if (party_.locked()) party_.leave();
   if (raced_) notice_[0] = 0;   // "keep racing" belongs to the race we just left
   duo_ = host_ = raced_ = false; pausedBy_ = nullptr;
@@ -209,12 +218,13 @@ void Game::joinParty() {
   go(Screen::Calibrate);
 }
 
-// Who could race now (`here`: still in the party) and whose grip is set, as party slot bits; *host the host's slot.
+// The party slot of the host, -1 before one is known.
 int Game::hostSlot() const {
   for (int i = 0; i < party_.count(); i++) if (party_.member(i).addr == party_.host()) return i;
   return -1;
 }
 
+// Who could race now (`here`: still in the party) and whose grip is set, as party slot bits.
 uint8_t Game::readyNow(uint8_t* here) const {
   const int me = party_.selfIndex();
   uint8_t ready = 0;
@@ -303,7 +313,7 @@ void Game::startJointRace() {
     if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);
   }
   pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; pausedBy_ = nullptr; starsGot_ = 0;
-  drops_ = hostMoved_ = 0; readyMs_ = 0; raceStartMs_ = ms_;
+  drops_ = hostMoved_ = 0; readyMs_ = 0; slotMs_ = ms_; sendSlots_ = 0;
   partyEvent("raced");
   fresh();
 }
@@ -326,7 +336,7 @@ void Game::raceTelemetry(telemetry::Prop* p) const {
   long want = 0, got = 0;
   for (int i = 0; i < party_.count(); i++) {
     if (i == party_.selfIndex() || !(racers_ & bit(i))) continue;
-    want += (long)((ms_ - raceStartMs_) / party::SEND_MS);
+    want += (long)sendSlots_;   // a frame each SEND_MS, at most one a game frame, as Party::tick sends
     got += (long)mates_[i].frames;
   }
   const long lost = want > 0 && got < want ? (want - got) * 100 / want : 0;
