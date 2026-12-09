@@ -1,6 +1,6 @@
-# Leo opens 'The Mitten Mystery' (12 right-arrow taps) and reads with left/right halves
+# Remy opens 'The Mitten Mystery' (12 right-arrow taps) and reads with left/right halves
 reset
-newgame Leo Dot
+newgame Remy Dot
 dbg readlevel en5
 wait 1500
 tap 80 80

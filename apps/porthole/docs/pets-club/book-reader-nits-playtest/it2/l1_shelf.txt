@@ -1,6 +1,6 @@
-# Leo (6), slow reader, level-5 fixture; opens the English shelf
+# Remy (6), slow reader, level-5 fixture; opens the English shelf
 reset
-newgame Leo Dot
+newgame Remy Dot
 dbg readlevel en5
 wait 1500
 tap 80 80

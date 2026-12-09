@@ -89,7 +89,7 @@ Date: 2026-12-09. Emulator roleplay by an independent agent that did not write t
 ### Personas and brief
 
 - **"Mila"** (invented), 7: pokes pictures, double-taps a lot and taps the middle of the screen. She adopts a fresh pup ("Bun") and reads "The Big Splash", then "Кіт Мурко" on the Ukrainian shelf.
-- **"Leo"** (invented), 6: a slow reader who sounds words out and has imprecise fingers. He waits about 6 s per page and taps a few px off target. Fixture: `dbg readlevel en5`, run once after the pup ("Dot") is adopted. He reads "Where Is Bear?", "The Mitten Mystery" and "The Brave Little Bark".
+- **"Remy"** (invented), 6: a slow reader who sounds words out and has imprecise fingers. He waits about 6 s per page and taps a few px off target. Fixture: `dbg readlevel en5`, run once after the pup ("Dot") is adopted. He reads "Where Is Bear?", "The Mitten Mystery" and "The Brave Little Bark".
 - **Brief (from the coordinator):** verify five things on the final build.
   1. A double tap on the last page never answers the question. The question ignores taps for about its first 0.6 s, because its bottom answer sits where the forward arrow was. Probe gaps of 80-500 ms, then answer normally.
   2. A tap inside a picture's frame makes a heart and does not turn the page. The arrow row and the left/right sides turn it. Does a kid find how to move on, and does the heart read as a response?
@@ -111,10 +111,10 @@ Date: 2026-12-09. Emulator roleplay by an independent agent that did not write t
 | `m8_answer_end` | A quick double tap, a right answer 1 s later, the end cards, then the shelf. |
 | `m9_back_to_picture` | Item 3: a page that was read, back to a picture, then forward; and a page not read yet, back and forward. |
 | `m10_ukrainian` | "Кіт Мурко": cover tap, picture, a 900 ms long-press and a right-to-left drag on the picture, then back to the shelf. |
-| `l1_shelf`, `l2_strip` | Leo's shelf at level 5, and taps along the strip of book spines. |
+| `l1_shelf`, `l2_strip` | Remy's shelf at level 5, and taps along the strip of book spines. |
 | `l3_bear` | "Where Is Bear?" read slowly, tapping forward at (114,125) every 6 s, through to the shelf. |
 | `l4_mitten`, `l5_bark` | Two-line titles, the left half going back, and right-half taps on a picture page. |
-| `l6_bark_picture` | Leo taps the right half of a picture three times, then uses the right arrow, the left arrow and the left side. |
+| `l6_bark_picture` | Remy taps the right half of a picture three times, then uses the right arrow, the left arrow and the left side. |
 | `l7_heart_to_question` | A tap inside the last picture of "Where Is Bear?", then the arrow 150 ms later. Question frames at 50 ms, 300 ms and 1 s. |
 | `l8_picdbl_{80..500}` | Double taps on the last picture's forward arrow (118,126), with gaps of 80-500 ms. |
 | `l9_shelf_after` | After finishing "Where Is Bear?": the shelf, then the next and previous books. |
@@ -133,7 +133,7 @@ Automated: `python3 -W error tools/playtest.py 05_read 0a_puzzles_reads d0_uk_bo
    - A tap inside the frame makes a small red heart at the finger, then it is gone (`sheet_picture_hearts.png`, `l6_b/c/d_heart*.png`). It reads clearly as "I like it", on a white dog as well as a brown one.
    - The arrow row turns the page: (120,129), (126,132), (112,126), (88,129) and (80,145) go forward; (40,129) and (42,124) go back. The sides do too: (134,70) and (140,80) go forward, (20,80) and (24,80) go back.
    - Mila found the arrows quickly, because they are the same orange arrows as on the text pages.
-   - Leo had just learned that the right half of a page goes forward. He tapped the right half of "The Brave Little Bark" picture five times over 25 s and stayed there (`l5_06`..`l5_10`). Hearts are a pleasant answer, so he keeps poking instead of looking down. A 6-year-old most likely finds the arrow after a few hearts, but some will say "it's stuck".
+   - Remy had just learned that the right half of a page goes forward. He tapped the right half of "The Brave Little Bark" picture five times over 25 s and stayed there (`l5_06`..`l5_10`). Hearts are a pleasant answer, so he keeps poking instead of looking down. A 6-year-old most likely finds the arrow after a few hearts, but some will say "it's stuck".
 3. **Fixed.** A page read to its orange arrow, then back to the picture and forward, turns on the next tap (`m9_c` to `m9_d`). A page not read yet still waits (`m9_f`, `m9_g`), which matches the old "read before you turn" gate.
 4. **Fixed.** The shelf comes back on the book just read: "The Big Splash" (`m8_f`) and "Where Is Bear?" (`l3_11`, `l9_a`). The back button from the middle of a book also returns to that book (`m10_h_back`).
 5. **Still true, with one exception: hearts can still reach the question.**
@@ -166,7 +166,7 @@ Automated: `python3 -W error tools/playtest.py 05_read 0a_puzzles_reads d0_uk_bo
   - **Suggestion:** a short pulse of the right arrow after a heart.
 - **Minor, carried over**
   - **Screen:** question.
-  - **Issue:** the bottom answer sits where the forward arrow was. Leo, tapping "next" at his own pace 6 s after each page, answered "A bunny" without reading the question.
+  - **Issue:** the bottom answer sits where the forward arrow was. Remy, tapping "next" at his own pace 6 s after each page, answered "A bunny" without reading the question.
   - **Concern:** comprehension.
   - **Repro:** `it2/l3_bear.txt`, the last tap.
   - **Screenshot:** `it2/l3_10.png`, `it2/l3_11.png`.
@@ -198,8 +198,73 @@ Automated: `python3 -W error tools/playtest.py 05_read 0a_puzzles_reads d0_uk_bo
 ### Qualitative judgment
 
 - **Mila:** enjoys the hearts and pokes the pictures several times, which is a good, cheap delight. She moves on with the orange arrows without help. Her double-tap habit is still the main risk, at the question.
-- **Leo:** reads at his own pace with no pressure. Picture pages slow him down until he notices the arrow. Both personas would finish a short book, and neither would stop out of boredom inside one. The end cards and sticker reward them.
+- **Remy:** reads at his own pace with no pressure. Picture pages slow him down until he notices the arrow. Both personas would finish a short book, and neither would stop out of boredom inside one. The end cards and sticker reward them.
 
 ### Verdict
 
 **Fail.** Items 3 and 4 are fixed, and item 5 holds apart from a brief carry-over of hearts onto the question. Item 2 works, though its rule differs from text pages. Item 1 is only partly fixed: double taps with a gap of 450-500 ms still answer the question blind. After the fix, the affected flow needs a replay: last-page double taps at 80-700 ms, and a picture tap followed by a quick turn.
+
+## Iteration 3
+
+### Build and setup
+
+- Commit `bcbe39b7f11177bd8783df55b32555feadd61a14`; `build/host/snap` sha256 `faab27a0ca870333a624ac5e5764efdc6cc78e6a15e97fd3c6b3ece66a3a230c` (prebuilt, not rebuilt for this pass).
+- Independent black-box retest in the emulator (`snap --fresh --script`), ordinary `tap`/`down`/`up`/`wait` input only. No game source was read, no `debug` queries; `dbg readlevel en5` once per Remy script after adoption, as in iteration 2. Emulator roleplay, not a real-child or physical-device test.
+- Input scripts and PNG sheets: `book-reader-nits-playtest/it3/`.
+
+### Brief
+
+Retest of Pets Club's book reader after three changes: (1) the question ignores any press that began in its first second; (2) hearts from a picture tap are cleared when the question appears; (3) a tap on a picture makes a heart and the forward arrow nods. Personas (invented): "Mila", 7, picture-poker and double-tapper; "Remy", 6, slow reader, imprecise fingers, taps the right half for "next". Re-check: picture double tap, back across a picture, a read page not waiting again, the shelf staying on the book read, two-line titles, left half back. Out of scope: the bottom answer sits where the forward arrow was (carried over from iteration 2).
+
+### What was played
+
+| Script | What it covers |
+| --- | --- |
+| `a_text_dbl_{80..900}` | Mila double-taps the last text page of "The Big Splash" at (100,120), gaps 80, 150, 250, 350, 450, 500, 600, 700, 800, 900 ms. |
+| `b_pic_dbl_{80..900}` | Remy double-taps the forward arrow of the last picture of "Where Is Bear?" at (118,126), same gaps. |
+| `c_answer_at_{700,900,1100,1300}`, `c_held_press`, `h_retap` | A single deliberate answer at 0.7-1.3 s; a press begun at 0.6 s and lifted at 1.5 s on the bottom answer; an answer too soon followed by the same answer again. |
+| `c_leo_answer` | Remy reads the question for 4 s and answers "Baby Sam". |
+| `d_heart_to_question`, `d_heart_to_question_80` | A picture tap (or three quick pokes) and then the arrow 80-150 ms later; question frames at 30-1000 ms. |
+| `e_nod`, `f_nod_timing`, `g_nod_slow_press` | Remy taps the right half of the "Brave Little Bark" picture; arrow frames every 20 ms after a quick tap and after an 800 ms press. |
+| `r_m4_mila_read`, `r_m9_back_to_picture`, `r_m8_answer_end`, `r_l4_mitten`, `r_l9_shelf_after` | Iteration 2's regression scripts, replayed unchanged (snap names prefixed). |
+
+Automated: `python3 -W error tools/playtest.py 05_read 0a_puzzles_reads d0_uk_book_pictures d1_en_book_pictures` gave 4 of 4 PASS, 0 UI FAIL, 0 WARN. The full `make playtest` was not run (this pass was told not to run make).
+
+### Results for the brief
+
+1. **Fixed.** Every double tap, 80-900 ms, on the last text page and on the last picture page leaves the question unanswered 1.8 s later (`it3/sheet_text_dbl.png`, `it3/sheet_pic_dbl.png`). Single answers at 700 and 900 ms are ignored; 1100 and 1300 ms answer, and the right answer goes green and leads to "The End!" (`it3/sheet_answer_timing.png`). A press begun at 600 ms and lifted after the first second is ignored too (`c_held_press`, last tile). An answer ignored at 700 ms followed by the same tap at 1.3 s works (`it3/sheet_retap.png`). Remy, reading for 4 s, answers "Baby Sam" and gets "+5 stars" (`it3/sheet_heart_question.png`, last tile).
+2. **Fixed.** No heart shows on the question at 30, 50, 230, 300 or 1000 ms after a picture tap followed by a quick turn, even after three quick pokes (`it3/sheet_heart_question.png`).
+3. **Works, but the cue is weak.** The forward arrow shifts 3 logical px (about 1 mm) to the right three times over about 0.26 s, starting about 20-40 ms after the finger lifts: `.RR...RR...RR....` in 20 ms frames (`f_nod_timing`, `it3/nod_crop.png`, `it3/sheet_arrow_nod.png`). After a slow 800 ms press nothing moves until the lift; then the same nod (`g_nod_slow_press`, `it3/sheet_slow_press.png`). Remy's eyes are on the heart at his finger, about 45 px (15 mm) above the arrow, and on the board his own hand, coming from below on the right, sits over the arrow during and just after the lift. The falling hearts do draw the eye down toward the arrow row (`it3_e_n330` in the sheet). Roleplay judgment: Remy now probably finds the arrow after two or three hearts (about 10-15 s) instead of five over 25 s, but that is not shown, and a few kids will still miss a 1 mm twitch that is over in a quarter of a second. Better, not solved.
+4. **No regressions.** Picture double tap makes hearts and stays on the picture (`r_m4`); a read page, back to the picture and forward, turns at once, and an unread page still waits (`r_m9`); the shelf comes back on the book just read ("English 3 of 70", "English 4 of 70"; `r_m8`, `r_l9`); two-line titles fit, with the question under them (`r_l4`); the left half goes back (`r_l4_mitten_03`). See `it3/sheet_regress_mila.png`, `it3/sheet_regress_leo.png`.
+
+### Findings (prioritized)
+
+- **Minor**
+  - **Screen:** book reader, picture pages.
+  - **Issue:** the arrow's nod is 3 px (1 mm) for about 0.26 s, after the lift, under where the kid's hand usually is; a kid poking the picture can easily miss it.
+  - **Concern:** comprehension and feedback.
+  - **Repro:** `it3/f_nod_timing.txt`, `it3/e_nod.txt`.
+  - **Screenshot:** `it3/nod_crop.png`, `it3/sheet_arrow_nod.png`.
+  - **Suggestion:** a bigger, longer nod (6-8 px, or a brighter flash of the arrow, for about 1 s), or a nod that waits until the second or third picture tap and repeats then.
+- **Nit**
+  - **Screen:** question.
+  - **Issue:** a tap in the question's first second is ignored silently: no pressed look, nothing. A quick reader who taps at 0.8 s may think the button is broken (a second tap works).
+  - **Concern:** feedback.
+  - **Repro:** `it3/c_answer_at_700.txt`, `it3/h_retap.txt`.
+  - **Screenshot:** `it3/sheet_answer_timing.png` (first two tiles), `it3/sheet_retap.png`.
+- **Nit**
+  - **Screen:** picture pages.
+  - **Issue:** a long press on the picture shows nothing until the finger lifts.
+  - **Concern:** feedback.
+  - **Repro:** `it3/g_nod_slow_press.txt`.
+  - **Screenshot:** `it3/sheet_slow_press.png`.
+- **Carried over, out of scope:** the bottom answer sits where the forward arrow was (Remy's slow "next" can still answer); the falling-heart direction and the shelf reorder nits from iteration 2 are unchanged.
+
+### Qualitative judgment
+
+- **Mila:** her double taps no longer answer for her, at any rhythm she uses. She reads the question, answers in a second or two, and gets the end card. If she answers in under a second, her tap is ignored without a sign; she taps again and it works. She would finish the book happily.
+- **Remy:** the question waits for him and no stray hearts sit on it. On pictures he still pokes a few times before he looks down; the nod helps a little. He would not quit over it inside a short book.
+
+### Verdict
+
+**Pass.** Item 1, the iteration 2 Major, is fixed for every gap tested (80-900 ms, text and picture), while a deliberate answer after about a second works. Item 2 is fixed; item 3 works, with a weak cue left as a Minor. No regressions in the re-checked flows. No Blocker or Major remains.

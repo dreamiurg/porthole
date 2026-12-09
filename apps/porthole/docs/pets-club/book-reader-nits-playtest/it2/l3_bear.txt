@@ -1,6 +1,6 @@
-# Leo: arrows to 'Where Is Bear?', Read to me, slow reading, imprecise taps on the forward side
+# Remy: arrows to 'Where Is Bear?', Read to me, slow reading, imprecise taps on the forward side
 reset
-newgame Leo Dot
+newgame Remy Dot
 dbg readlevel en5
 wait 1500
 tap 80 80

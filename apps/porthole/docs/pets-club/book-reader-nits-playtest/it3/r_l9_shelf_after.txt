@@ -1,0 +1,63 @@
+# After finishing Where Is Bear?, Remy looks at the next and previous books on the shelf
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 84 133
+wait 1500
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 2000
+snap it3_r_l9_a_shelf_after
+tap 134 60
+wait 600
+snap it3_r_l9_b_next
+tap 26 60
+wait 600
+tap 26 60
+wait 600
+snap it3_r_l9_c_prev

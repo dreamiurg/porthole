@@ -1,0 +1,51 @@
+# Remy double taps the last picture's forward arrow (118,126) in Where Is Bear?, gap 600 ms
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 84 133
+wait 1500
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+wait 1500
+snap it3_b600_pic
+tap 118 126
+wait 600
+tap 118 126
+wait 300
+snap it3_b600_a
+wait 1500
+snap it3_b600_b

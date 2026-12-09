@@ -1,6 +1,6 @@
-# Leo on the Brave Little Bark picture: taps the right half of the picture as he did on text pages, then finds the arrow
+# Remy on the Brave Little Bark picture: taps the right half of the picture as he did on text pages, then finds the arrow
 reset
-newgame Leo Dot
+newgame Remy Dot
 dbg readlevel en5
 wait 1500
 tap 80 80

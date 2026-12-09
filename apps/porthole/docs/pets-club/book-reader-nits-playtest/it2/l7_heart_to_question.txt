@@ -1,6 +1,6 @@
-# Leo: on the last picture of Where Is Bear? taps the picture low-left, then the arrow 150 ms later; is a heart carried onto the question?
+# Remy: on the last picture of Where Is Bear? taps the picture low-left, then the arrow 150 ms later; is a heart carried onto the question?
 reset
-newgame Leo Dot
+newgame Remy Dot
 dbg readlevel en5
 wait 1500
 tap 80 80
