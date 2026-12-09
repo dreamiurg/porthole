@@ -29,6 +29,7 @@ void Game::enter(const AppEnter& e) {
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
   party_.begin(lan::radio(), together::GAME);   // on the track cards, says this kid is here (Together)
+  party_.setCheck(together::valid);
   avatar_ = e.who ? e.who->avatar : 0;
   if (e.who) party_.setMe(e.who->name, avatar_);
   if (lan::radio()) lan::radio()->start();

@@ -350,7 +350,10 @@ inline void summary(const Sweep& s, const char* name) {
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
 //   --keep-going      each seed in its own process: every failing seed is listed, not just the first
-inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st)) {
+// `fixed`: rooms that once failed, replayed strict before the fast set when there are no arguments.
+struct Fixed { uint32_t seed; const char* room; };
+inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st),
+                 const Fixed* fixed = nullptr, int fixedCount = 0) {
   Sweep s;
   s.hi = fast;
   if (!parse(s, argc, argv)) {
@@ -358,6 +361,16 @@ inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed
     return 2;
   }
   signal(SIGABRT, onAbort);
+  for (int i = 0; argc == 1 && i < fixedCount; i++) {
+    const Faults* known = profile(fixed[i].room);
+    assert(known);
+    const Faults& f = *known;
+    strict() = true;
+    snprintf(replayLine(), 256, "\nchaos: FAILED fixed seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n",
+             fixed[i].seed, f.name, argv[0], fixed[i].seed, f.name);
+    run(fixed[i].seed, f, s.st);
+    strict() = false;
+  }
   for (uint32_t seed = s.lo; seed <= s.hi; seed++) {
     const int k = s.only ? (int)(s.only - PROFILES) : (int)(seed % PROFILE_COUNT);
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
