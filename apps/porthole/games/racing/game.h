@@ -104,6 +104,7 @@ class Game : public App {
   struct Mate {             // another member, by party slot: its last word (kept after it goes)
     together::Wire w{};
     uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
+    uint32_t pausedMs = 0;          // when its pause began, 0 none
     bool heard = false, said = false;   // said: its drop was told
   };
   Mate mates_[party::MAX];
@@ -143,6 +144,7 @@ class Game : public App {
   void driveRivals(uint32_t dt);
   uint8_t readyNow(uint8_t* here) const;
   int hostSlot() const;
+  uint8_t readyIn() const;
   void startAs(int me);
   int gridSlot(int me) const;
   void mateView(int i, paint::Mate& m, paint::Duo& d);
@@ -150,6 +152,8 @@ class Game : public App {
   void finishLine(uint32_t dt);
   void jointFinish();
   bool peerHold();                // another kid paused: this race waits, then a Ready beat
+  bool holdsAll(int i) const;     // member i's pause holds everyone (for HOLD_ALL_MS)
+  bool inRace(int i) const;       // member i is in this race, wherever this kid is
   bool racing(int i) const;       // member i is in this race and its frames are about it
   bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
   float mateDist(int i) const;

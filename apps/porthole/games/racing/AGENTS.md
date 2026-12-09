@@ -151,11 +151,12 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   there. With other boards' cards open near it, the title gives way to their faces (up to three, nearest first) and
   "Race!" (green). A tap puts this kid in: their own face joins, lit with everyone in (the others dim), "In!" in gold
   and, once a second kid is in, "In! Go in N" (the party's gather window, `party::GATHER_MS`, at once at four); a tap
-  again takes it back. When the window ends everyone in goes to the grip page; a fifth board stays on its cards and can
-  start another party. Nobody near: the plain title, no button. The cards stay usable throughout.
+  again takes it back (from `UNTAP_MS`, 1 s, on: a double tap stays in). When the window ends everyone in goes to
+  the grip page; a fifth board stays on its cards and can start another party. Nobody near: the plain title, no button. The cards stay usable throughout.
 - The grip page together: the track is the first kid in's last track, shown under the wheel with a row of everyone's
   faces, "ok" under each grip set. Go waits for all ("Waiting for <Name>..."), but once one grip is set, a kid not
-  ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready: the others start ("<Name> is not
+  ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready, with the seconds left shown to all
+  ("Waiting for <Name> 25", and "Friends are ready! 25" to the kid not ready): the others start ("<Name> is not
   ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
   long as it takes. A host not ready steps out the same way, and the next one starts the race.
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
@@ -169,7 +170,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   behind the leading kid still racing, full at 5 s; the rivals race at the weakest kid's level on that track; the grid
   puts the kids weakest first, half a slot apart (ties: who joined first). Garage parts and looks are ignored: every
   car races stock and red.
-- Pause: each kid gets `PAUSES` holds a race (losing the grip always pauses); a hold pauses everyone ("<Name> paused").
+- Pause: each kid gets `PAUSES` holds a race (losing the grip always pauses); a hold pauses everyone ("<Name> paused")
+  for `HOLD_ALL_MS` (10 s) at most, then the others race on (a playtest finding: one kid on a menu froze three).
   No restart mid-race.
 - The finish: no cutoff, those home wait ("<Name> racing..."); every kid's row in finishing order with places and
   times ("<Name> left" for one who went first); `STARS` stars each for the first `STAR_RACES` races finished together

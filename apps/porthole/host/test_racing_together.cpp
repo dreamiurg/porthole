@@ -323,6 +323,25 @@ void notReady() {
   assert(r[0].screen() == Game::Screen::Race);
 }
 
+// One kid left on a menu holds the others for HOLD_ALL_MS at most; a double tap on Race! stays in.
+void pauseCapped() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  for (int f = 0; f < 18; f++) { r[2].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[1].frame(); }
+  r.wait(300);
+  assert(r[2].screen() == Game::Screen::Pause && r[0].g.duo().paused);
+  r.wait(together::HOLD_ALL_MS + 2000);
+  const float was = r[0].g.race().car[PLAYER].dist;
+  r.wait(1000);
+  assert(!r[0].g.duo().paused && r[0].g.race().car[PLAYER].dist > was);
+  Room two(2);
+  two.wait(800);
+  two.tap(0, paint::TOGETHER);
+  two.tap(0, paint::TOGETHER);
+  assert(two[0].g.duo().ready);
+}
+
 // The host's kid is home first: its rivals wait while another kid pauses, and keep driving after the host's Again.
 void hostHomeFirst() {
   Room r(3);
@@ -475,13 +494,16 @@ void drawn() {
     v.duo.ready = true; v.duo.goIn = 4; v.duo.isNew = true;
     v.duo.place = 1; v.duo.stars = 2; v.duo.races = 3; v.duo.again = "WWWWWWWW";
     v.notice = page == paint::Page::Tracks ? "They started. Join the next race!" : nullptr;   // the left-out kid's line
-    gfx::textLogReset();
-    paint::draw(v);
-    for (int i = 0; i < gfx::textLogCount; i++) {
-      const gfx::TextBox& t = gfx::textLog[i];
-      for (int k = 0; k < 4; k++) assert(gfx::inCircle(t.x + (k & 1) * t.w, t.y + (k >> 1) * t.h, 1));
-      if (page == paint::Page::Tracks && t.y < paint::TOGETHER.y + paint::TOGETHER.h)
-        assert(t.x >= paint::TOGETHER.x && t.x + t.w <= paint::TOGETHER.x + paint::TOGETHER.w);
+    for (int w = 0; w < 2; w++) {   // the grip page both ways: waiting for a friend, and nudged by them
+      v.duo.waiting = w; v.duo.readyIn = 25;
+      gfx::textLogReset();
+      paint::draw(v);
+      for (int i = 0; i < gfx::textLogCount; i++) {
+        const gfx::TextBox& t = gfx::textLog[i];
+        for (int k = 0; k < 4; k++) assert(gfx::inCircle(t.x + (k & 1) * t.w, t.y + (k >> 1) * t.h, 1));
+        if (page == paint::Page::Tracks && t.y < paint::TOGETHER.y + paint::TOGETHER.h)
+          assert(t.x >= paint::TOGETHER.x && t.x + t.w <= paint::TOGETHER.x + paint::TOGETHER.w);
+      }
     }
   }
   gfx::textLogEnabled = false;
@@ -524,6 +546,7 @@ int main() {
   lossy(30, 2);
   notReady();
   hostHomeFirst();
+  pauseCapped();
   for (int lap = 1; lap <= LAPS; lap++) hostPulled(lap);
   aloneAtTheEnd();
   backOut();

@@ -74,10 +74,9 @@ void Game::togetherTick(uint32_t dt) {
 void Game::driveRivals(uint32_t dt) {
   bool out = false;
   for (int i = 0; i < party_.count(); i++) {
-    const Mate& t = mates_[i];   // racing(i) without raced_: the host's Again must not stop the others' rivals
-    if (i == party_.selfIndex() || !(racers_ & bit(i)) || !t.heard || t.w.raceId != raceId_) continue;
-    if (t.w.finished || party_.member(i).gone) continue;
-    if (t.w.paused) return;   // everyone's race waits for a kid who paused
+    // inRace, not racing: the host's Again must not stop the others' rivals
+    if (!inRace(i) || mates_[i].w.finished || party_.member(i).gone) continue;
+    if (holdsAll(i)) return;   // everyone's race waits for a kid who paused
     out = true;
   }
   if (!out) return;
@@ -103,6 +102,8 @@ void Game::hear() {
     if (m.gen != t.gen && together::valid(m.payload, m.len)) {
       t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
       memcpy(&t.w, m.payload, sizeof t.w);
+      if (!t.w.paused) t.pausedMs = 0;
+      else if (!t.pausedMs) t.pausedMs = ms_ | 1;
       onMate(i);
     }
     if (m.gone && !t.said) { mateGone(i); if (!duo_) return; }
@@ -201,6 +202,7 @@ bool Game::tracksTogether() {
   const int n = party_.nearby(ms_, near, paint::MATES);
   if (!n && party_.amIn()) party_.tap();   // they went: nobody to wait for
   if (n && ui::clicked(in_, paint::TOGETHER)) {
+    if (party_.amIn() && ms_ - joinMs_ < together::UNTAP_MS) return true;
     party_.tap();
     if (party_.amIn()) { joinMs_ = ms_; told_ = false; }
     if (news_) news_->seen("together");
@@ -216,6 +218,16 @@ void Game::joinParty() {
   raceId_ = racers_ = 0; readyMs_ = 0;
   for (Mate& m : mates_) m = {};
   go(Screen::Calibrate);
+}
+
+// Seconds until a kid not ready is left out (two or more ready, not everyone), 0 when nobody will be.
+uint8_t Game::readyIn() const {
+  if (!duo_ || raced_ || screen_ != Screen::Calibrate || !readyMs_) return 0;
+  uint8_t here = 0;
+  const uint8_t ready = readyNow(&here);
+  if (ready == here || __builtin_popcount(ready) < 2) return 0;
+  const uint32_t gone = ms_ - readyMs_;
+  return (uint8_t)(gone >= together::READY_WAIT_MS ? 1 : (together::READY_WAIT_MS - gone + 999) / 1000);
 }
 
 // The party slot of the host, -1 before one is known.
@@ -318,9 +330,10 @@ void Game::startJointRace() {
   fresh();
 }
 
-bool Game::racing(int i) const {
-  return raced_ && i != party_.selfIndex() && (racers_ & bit(i)) && mates_[i].heard && mates_[i].w.raceId == raceId_;
+bool Game::inRace(int i) const {
+  return i != party_.selfIndex() && (racers_ & bit(i)) && mates_[i].heard && mates_[i].w.raceId == raceId_;
 }
+bool Game::racing(int i) const { return raced_ && inRace(i); }
 bool Game::counted(int i) const { return racing(i) && (!party_.member(i).gone || mates_[i].w.finished); }
 
 void Game::jointFinish() {
@@ -348,12 +361,18 @@ void Game::raceTelemetry(telemetry::Prop* p) const {
 
 bool Game::peerHold() {
   for (int i = 0; duo_ && i < party_.count(); i++)
-    if (racing(i) && !party_.member(i).gone && mates_[i].w.paused) {
+    if (holdsAll(i)) {
       pausedBy_ = party_.member(i).name; boost_ = rocket_ = false;
       return true;
     }
   if (pausedBy_) { pausedBy_ = nullptr; resumeMs_ = RESUME_MS; }   // they're back: a Ready beat for everyone
   return false;
+}
+
+// Member i paused, and everyone waits for it, for HOLD_ALL_MS at most (one kid on a menu can't stop the race).
+bool Game::holdsAll(int i) const {
+  const Mate& t = mates_[i];
+  return inRace(i) && !party_.member(i).gone && t.w.paused && ms_ - t.pausedMs < together::HOLD_ALL_MS;
 }
 
 // Where member i is now: carried on its last speed for GUESS_MS after its last frame, then frozen in place.
@@ -457,6 +476,7 @@ void Game::raceView(paint::Duo& d) {
 void Game::duoView(paint::Duo& d) {
   d.on = duo_; d.radio = party_.state() != lan::S_OFF; d.host = host_;
   d.waiting = gripDone_;
+  d.readyIn = readyIn();
   d.face = face(party::MAX, avatar_);
   d.gone = gone_; d.alone = duo_ && party_.left() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;
   d.wind = clamp01((race_.car[PLAYER].top - 1) / together::TAILWIND);

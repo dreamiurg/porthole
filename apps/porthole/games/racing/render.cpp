@@ -639,15 +639,22 @@ void readyRow(const View& v) {
 void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first kid whose grip is not set
   const Mate* late = nullptr;
   for (int i = 0; i < d.mates && !late; i++) if (d.mate[i].in && !d.mate[i].ready) late = &d.mate[i];
-  snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
+  if (d.readyIn) snprintf(out, n, "Waiting for %s %d", late ? Name8(late->name).s : "...", d.readyIn);
+  else snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
 }
-void calibratePage(const View& v) {
-  gfx565::clear(rgb888_to_565(INK));
-  heading(60, "Hold like a wheel", 2, ORANGE);
+void gripHeadings(const View& v) {
   char wait[40];
+  if (v.duo.on && !v.duo.waiting && v.duo.readyIn) {   // friends are ready: a nudge with the time left
+    snprintf(wait, sizeof wait, "Friends are ready! %d", v.duo.readyIn);
+    heading(60, wait, 2, GOLD);
+  } else heading(60, "Hold like a wheel", 2, ORANGE);
   waitingFor(v.duo, wait, sizeof wait);
   const char* status = v.duo.waiting ? wait : v.gripReady ? "Ready! Turn to test" : v.gripUpright ? "Hold it steady" : "Lift it up";
   heading(96, status, 2, v.gripReady || v.duo.waiting ? GREEN : CREAM);
+}
+void calibratePage(const View& v) {
+  gfx565::clear(rgb888_to_565(INK));
+  gripHeadings(v);
   fill(150, 134, 180, 8, PLATE);
   fill(150, 134, 180 * v.calibration / 1000, 8, v.gripReady ? GREEN : GOLD);
   wheelPreview(v, 162);
