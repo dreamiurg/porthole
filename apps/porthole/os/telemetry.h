@@ -11,6 +11,8 @@
 // events below, no player, no details, and a device id that changes every month.
 // Two wire formats, so a family can use their own backend: PostHog's /batch/ events, or OpenTelemetry logs as OTLP/HTTP
 // JSON. Games and the shell only call emit(); the firmware owns the queue (firmware/net.cpp) and sends it on wifi.
+// Offline (a meetup table, a car ride) the queue also goes to a small flash log (Flash below), so a power-off keeps
+// what was not sent yet and the next boot sends it with its own times (telemetry_log.cpp).
 // Design: docs/superpowers/specs/2026-11-16-telemetry-design.md.
 #pragma once
 #include <stddef.h>
@@ -53,10 +55,29 @@ constexpr int MAX_PROPS = 10, TEXT = 24, ID = 17;   // ID: 16 hex digits and the
 struct Event {
   const char* name;    // a literal
   uint32_t utc;
-  uint32_t seq;        // this boot's count: with the boot's random number, the event's uuid (a resent batch counts once)
+  uint32_t seq;        // the board's count, kept across boots by the flash log: with boot, the event's uuid
+  uint32_t boot;       // the random number of the boot that recorded it (a resent batch counts once)
   char player[ID];     // "" = nobody picked
   uint8_t n;
   struct { const char* key; bool text; int32_t num; char str[TEXT]; } p[MAX_PROPS];
+};
+
+// The flash log's place: whole 4 KB sectors, erased to 0xFF; the firmware's is the coredump partition (net.cpp).
+struct Flash {
+  static constexpr uint32_t SECTOR = 4096;
+  virtual uint32_t size() const = 0;
+  virtual bool read(uint32_t at, void* out, size_t n) = 0;
+  virtual bool write(uint32_t at, const void* in, size_t n) = 0;
+  virtual bool erase(uint32_t sector) = 0;   // the sector starting at that offset
+ protected:
+  ~Flash() = default;
+};
+
+// Names and keys of events taken back from the flash log, kept once each (they are literals for the rest).
+struct Pool {
+  char b[2048];
+  size_t n = 0;
+  const char* intern(const char* s, size_t len);   // nullptr when full
 };
 
 // The events not yet sent, oldest first; a full queue drops the oldest. Main core only: emit(), the shell and the
@@ -74,6 +95,11 @@ class Queue {
   // The oldest events that fit into out as one request body; *taken = how many. 0 when none (or none fit).
   size_t batch(char* out, size_t cap, int* taken) const;
   void drop(int n);   // after the body with them was accepted
+  // The flash log: restore() once after configure() at boot takes back what a power-off left unsent (from this
+  // level only); save() writes what is new since, and what was sent, and wipes the log when the level changed or is
+  // off. Without restore() (the sim, most tests) save() does nothing.
+  void restore(Flash* f);
+  void save();
   // Where batch() goes, and the Authorization header's value ("" = none).
   void endpoint(char* out, size_t cap) const;
   void auth(char* out, size_t cap) const;
@@ -88,6 +114,12 @@ class Queue {
   size_t posthog(char* out, size_t cap, int* taken) const;
   size_t otlp(char* out, size_t cap, int* taken) const;
   void distinctId(const Event& e, char out[ID]) const;
+  Event& push();   // a new slot at the end; a full queue drops the oldest
+  bool replay(const uint8_t* rec, size_t n);
+  uint32_t replaySector(uint32_t at);
+  bool append(const uint8_t* rec, size_t n);
+  bool openSector();
+  void wipe();
   uint32_t (*utc_)() = nullptr;
   const char* version_ = "dev";
   uint32_t boot_ = 0, seq_ = 0;
@@ -95,6 +127,13 @@ class Queue {
   char player_[ID] = {0};
   Event q_[CAP];
   int head_ = 0, n_ = 0;
+  Flash* flash_ = nullptr;
+  uint32_t at_ = 0;                // where the next record goes; 0: open a new sector first
+  uint32_t sector_ = 0, gen_ = 0;  // the newest sector and the next one's number in the ring
+  uint32_t savedSeq_ = 0;          // events from this seq on are not in the log yet
+  uint32_t sentSeq_ = 0;           // the newest event sent, for the log's next 'A' record
+  bool sent_ = false, wipe_ = false;
+  Pool pool_;                      // the names and keys of events taken back from the log
 };
 
 // The queue the firmware installed; nullptr (the sim, the tests, a board with telemetry off): every call is a no-op.
@@ -109,13 +148,18 @@ inline void emit(const char* name, std::initializer_list<Prop> p = {}) {
 // compare games (docs/telemetry-events.md). result: "won", "lost" or "done" (no winner); level: how hard it was;
 // score: the game's own (a place, points, a stage reached); extra: one more of the game's own, or none.
 // pause: a break may follow (the shell's warm-up, shell/warmup.cpp); false where nothing may wait, a race together.
-struct Round { const char* game; long level; const char* result; long secs; long score; Prop extra = {nullptr, nullptr, 0}; bool pause = true; };
+struct Round {
+  const char* game; long level; const char* result; long secs; long score; Prop extra = {nullptr, nullptr, 0}; bool pause = true;
+  const Prop* more = nullptr; int nMore = 0;   // a game's further fields (Rally's race together: 4)
+};
 // Rounds ended since boot where a break may follow, counted whether telemetry is on or off: the shell's warm-up
 // starts when this moves.
 inline uint32_t& roundsEnded() { static uint32_t n = 0; return n; }
 inline void roundFinished(const Round& r) {
   if (r.pause) roundsEnded()++;
-  const Prop p[] = {P("game", r.game), P("level", r.level), P("result", r.result), P("secs", r.secs), P("score", r.score), r.extra};
-  if (active()) slot()->record("round_finished", p, r.extra.key ? 6 : 5);
+  Prop p[MAX_PROPS] = {P("game", r.game), P("level", r.level), P("result", r.result), P("secs", r.secs), P("score", r.score), r.extra};
+  int n = r.extra.key ? 6 : 5;
+  for (int i = 0; i < r.nMore && n < MAX_PROPS; i++) p[n++] = r.more[i];
+  if (active()) slot()->record("round_finished", p, n);
 }
 }  // namespace telemetry

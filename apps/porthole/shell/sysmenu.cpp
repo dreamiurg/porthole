@@ -8,6 +8,7 @@
 #include "shell.h"
 #include "adult_fonts.h"
 #include "canvas.h"
+#include "launcher.h"
 #include "telemetry.h"
 #include "timezone.h"
 #include "uk_fonts.h"
@@ -18,21 +19,39 @@ using namespace shell;
 
 // ---------------------------------------------------------------- the picker's top strip (the battery)
 // Held SYS_HOLD_MS: Admin, long enough that no kid gets in by accident; the rows' long press (delete) is below it, so
-// neither sees the other. A short tap (a user decision of 2026-11-28): the board sleeps (takeSleep()); a press held
-// past the long-press mark and let go (a grown-up who gave up on Admin) does nothing. Device only (a System).
-static const uint32_t SYS_HOLD_MS = 5000;
+// neither sees the other. Held SLEEP_HOLD_MS and let go on the strip (a user decision of 2026-12-09, replacing the
+// short tap of 2026-11-28, which kids missed): the board sleeps (takeSleep()), while a ring filling around the battery
+// shows it coming; let go sooner, or slide off, and nothing happens. It sleeps only once the finger is up, so the finger
+// that asked can never wake it, and a grown-up holding on for Admin passes through it. Device only (a System).
+static const uint32_t SYS_HOLD_MS = 5000, SLEEP_HOLD_MS = 1000;
 static const ui::Box TITLE = {44, 5, 72, 22};   // ends 2 px above the first row with four profiles (y 29)
 bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
 }
-// Not in the picker's first second: the launcher's back arrow sits right over the strip, and a kid mashing back would
-// put the board to sleep (playtest-sleep.md, retest 2).
-static const uint32_t SLEEP_TAP_AFTER_MS = 1000;
-bool Shell::titleTapped() {
-  return sys_ && in_.tapIn(TITLE.x, TITLE.y, TITLE.w, TITLE.h) && !in_.longTap && ms_ - screenMs_ >= SLEEP_TAP_AFTER_MS;
+bool Shell::askSleep() {
+  if (!sys_) return false;
+  if (ui::clicked(in_, TITLE) && titleMs_ >= SLEEP_HOLD_MS) sleep_ = slept_ = true;   // the lift's frame: heldMs is already 0
+  titleMs_ = ui::pressing(in_, TITLE) ? in_.heldMs : 0;
+  return sleep_;
 }
-
+// The ring: 2 px around the battery (w wide), white, filling navy
+// clockwise from the top's middle over SLEEP_HOLD_MS, then green and pulsing: let go now. Its corners stay inside the glass.
+void Shell::drawSleepRing(int w) {
+  if (!titleMs_) return;
+  const int l = 80 - w / 2 - 5, r = 80 + (w + 1) / 2 + 4, t = 8, b = 23;   // 2x2 blocks' corners: [l, r-1] x [t, b-1]
+  const int top = r - 1 - l, side = b - 1 - t, len = 2 * (top + side);
+  const int done = titleMs_ >= SLEEP_HOLD_MS ? len : (int)(titleMs_ * (uint32_t)len / SLEEP_HOLD_MS);
+  for (int i = 0; i < len; i++) {
+    int k = (i + top / 2) % len, x, y;   // the top's middle first
+    if (k < top) { x = l + k; y = t; }
+    else if ((k -= top) < side) { x = r - 1; y = t + k; }
+    else if ((k -= side) < top) { x = r - 1 - k; y = b - 1; }
+    else { k -= top; x = l; y = b - 1 - k; }
+    rect(x, y, 2, 2, done == len ? C_DKGREEN : i < done ? C_NAVY : C_WHITE);
+  }
+  if (done == len && titleMs_ / 250 % 2) frame(l + 2, t + 2, r - l - 3, b - t - 3, C_DKGREEN);   // full: it pulses, let go
+}
 // ---------------------------------------------------------------- the menu's font and widgets
 // Geometry remains logical (160 x 160) so drawing and touch targets share one layout. Only this adult renderer
 // scales it to physical pixels; font glyphs are rasterized at their final size, never enlarged pixel art.
@@ -231,10 +250,10 @@ void Shell::drawSysAdmin() {
   if (adminPage_ == ADMIN_DEMO_PAGE) {   // for a meetup table: what it does, and the way back here
     stextC(80, 46, "For a table of strangers", C_LTGRAY);
     sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
-    stextC(80, 86, "A guest, six games, no codes", C_LTGRAY);
+    stextC(80, 86, "A guest, every game, no codes", C_LTGRAY);
     stextC(80, 96, "or limits. Nothing is saved.", C_LTGRAY);
-    stextC(80, 110, "To leave: hold the top", C_LTGRAY);
-    stextC(80, 120, "of the games 5 s.", C_LTGRAY);
+    stextC(80, 110, "To leave: hold the battery", C_LTGRAY);
+    stextC(80, 120, "on the games 5 s.", C_LTGRAY);
     sback(); return;
   }
   if (adminPage_) {
@@ -553,7 +572,7 @@ void Shell::updateSysWindow() {
   if (!tapped(in_, WINDOW_SAVE)) return;
   if (windowDraft_.startMinute == windowDraft_.endMinute) { toast("Choose different times"); return; }
   if (!savePlayWindow(*st_, windowDraft_)) { toast("Could not save hours"); return; }
-  window_ = windowDraft_; go(SH_SYS_TIME); toast("Play window saved");
+  window_ = windowDraft_; windowSet_ = true; go(SH_SYS_TIME); toast("Play window saved");
 }
 void Shell::drawSysWindow() {
   sclear(C_NAVY); shead(80, 28, "Play window", C_WHITE);

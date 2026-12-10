@@ -1,0 +1,96 @@
+# Ukrainian shelf picture book: "Бабусині вареники" (book 6) has 11 text pages and 5 pictures, after pages 0, 3, 5, 8 and 10.
+# A slow reader turns every page; back crosses a picture; the question still asks after the last picture.
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 450
+expect-screen pets_library
+# the Ukrainian shelf
+tap 80 100
+wait 450
+expect-screen books
+expect shelf=uk
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+expect book=6
+expect pictures=5
+tap 80 132
+wait 450
+expect-screen read
+expect page=0
+wait 4000
+tap 121 128
+expect picture=1
+snap d0_pic_village
+wait 650
+tap 121 128
+expect page=1
+expect picture=0
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+expect page=3
+wait 4000
+tap 121 128
+expect picture=4
+wait 650
+tap 121 128
+expect page=4
+# back across the picture, then the page before it, then forward again
+tap 38 130
+expect picture=4
+tap 38 130
+expect page=3
+expect picture=0
+tap 121 128
+expect picture=4
+wait 650
+tap 121 128
+expect page=4
+wait 4000
+tap 121 128
+expect page=5
+wait 4000
+tap 121 128
+expect picture=6
+wait 650
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+expect page=8
+wait 4000
+tap 121 128
+expect picture=9
+wait 650
+tap 121 128
+wait 4000
+tap 121 128
+expect page=10
+wait 4000
+tap 121 128
+expect picture=11
+snap d0_pic_bone
+wait 650
+tap 121 128
+expect page=11
+expect picture=0
+snap d0_question
+ui-check
+# a plausible wrong pick (potato) is gentle: the end card, no stuck screen (the question takes a press begun after its first second)
+wait 1050
+tap 76 60
+wait 3500
+expect-screen celebrate

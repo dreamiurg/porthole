@@ -543,10 +543,10 @@ void tunedRaces(Rig& r, const uint32_t& wallet) {
 }
 // The garage through its pages, for a kid whose sibling already has Stock and Tuned times.
 void garageFlow() {
-  static const Profile all[2] = {{0, "Zoe", 0, 9, 0}, {1, "WWWWWWWW", 1, 7, 0}};
-  Save zoe{};
-  zoe.best[0] = {91000, 30000}; zoe.stock[0] = 930; zoe.power = 7; seal(zoe);
-  const SaveSlot slots[2] = {{&zoe, sizeof zoe}, {nullptr, 0}};
+  static const Profile all[2] = {{0, "Oki", 0, 9, 0}, {1, "WWWWWWWW", 1, 7, 0}};
+  Save oki{};
+  oki.best[0] = {91000, 30000}; oki.stock[0] = 930; oki.power = 7; seal(oki);
+  const SaveSlot slots[2] = {{&oki, sizeof oki}, {nullptr, 0}};
   uint32_t wallet = 12;
   Rig r;
   r.g.enter(AppEnter{&all[1], all, slots, 2, 1000000, r.ms, false, &wallet});
@@ -575,7 +575,7 @@ void pay() {
 // A finish in the game pays through the kid's book: one star short of the cap pays one, the next finish none, and
 // Results says only what was paid.
 void payCap() {
-  static const Profile all[1] = {{0, "Zoe", 0, 9, 0}};
+  static const Profile all[1] = {{0, "Oki", 0, 9, 0}};
   const SaveSlot slots[1] = {{nullptr, 0}};
   uint32_t wallet = 0;
   skills::Book book{};
@@ -597,12 +597,12 @@ void payCap() {
 // Three kids share the board: everyone's best on the track, fastest first, this kid's row marked; a slower race
 // keeps the record, a faster one becomes the new best and is handed to the shell once.
 void leaderboard() {
-  static const Profile all[3] = {{0, "Zoe", 0, 9, 0}, {1, "Sam", 1, 7, 0}, {2, "Kai", 2, 6, 0}};
-  Save zoe{}, kai{};
-  zoe.best[0] = {91200, 29800}; seal(zoe);
+  static const Profile all[3] = {{0, "Oki", 0, 9, 0}, {1, "Sam", 1, 7, 0}, {2, "Kai", 2, 6, 0}};
+  Save oki{}, kai{};
+  oki.best[0] = {91200, 29800}; seal(oki);
   kai.best[0] = {99000, 32000}; seal(kai);
   const uint8_t junk[8] = {1, 2, 3};
-  const SaveSlot slots[3] = {{&zoe, sizeof zoe}, {junk, sizeof junk}, {&kai, sizeof kai}};
+  const SaveSlot slots[3] = {{&oki, sizeof oki}, {junk, sizeof junk}, {&kai, sizeof kai}};
   Rig r;
   r.g.enter(AppEnter{&all[1], all, slots, 3, 1000000, r.ms, false});
   const void* data = nullptr; size_t len = 0;
@@ -681,15 +681,15 @@ void timesPage() {
 // The difficulty chip cycles Auto, Easy, Normal, Hard and back, saving at once. A fixed setting races at its own
 // level and leaves the adaptive levels alone; the setting is the kid's own, back on the next entry.
 void modes() {
-  static const Profile all[2] = {{0, "Zoe", 0, 9, 0}, {1, "Sam", 1, 6, 0}};
-  Save zoe{};
-  zoe.mode = EASY; zoe.level[0] = 5; zoe.best[0] = {91000, 30000};
-  seal(zoe);
-  const SaveSlot slots[2] = {{&zoe, sizeof zoe}, {nullptr, 0}};
+  static const Profile all[2] = {{0, "Oki", 0, 9, 0}, {1, "Sam", 1, 6, 0}};
+  Save oki{};
+  oki.mode = EASY; oki.level[0] = 5; oki.best[0] = {91000, 30000};
+  seal(oki);
+  const SaveSlot slots[2] = {{&oki, sizeof oki}, {nullptr, 0}};
   Rig r;
   r.g.enter(AppEnter{&all[0], all, slots, 2, 1000000, r.ms, false});
   r.toRace(0);
-  assert(r.g.race().level == EASY_LEVEL);   // Zoe's own setting
+  assert(r.g.race().level == EASY_LEVEL);   // Oki's own setting
   r.wait(500);
   r.g.debugCmd("lastlap");   // a win on Easy: a record, but her adaptive level stays 5
   r.wait(5200);
@@ -735,10 +735,10 @@ void saveMigration() {
   Save v2{};
   v2.best[0] = {91000, 30000}; v2.level[0] = 18;
   seal(v2);
-  static const Profile zoe = {0, "Zoe", 0, 9, 0};
+  static const Profile oki = {0, "Oki", 0, 9, 0};
   const SaveSlot slot = {&v2, sizeof v2};
   Rig r;
-  r.g.enter(AppEnter{&zoe, &zoe, &slot, 1, 1000000, r.ms, false});
+  r.g.enter(AppEnter{&oki, &oki, &slot, 1, 1000000, r.ms, false});
   const void* data = nullptr; size_t len = 0;   // the clamp alone is written back
   assert(r.g.takeSave(&data, &len, true) && loadBlob(data, len, back) && back.level[0] == clampLevel(LEVEL_MAX, 0));
   r.toRace(0);

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Rally's race together on two sims at once: two `snap --serve` processes on this computer, each in its own
+"""Rally's race together on two to four sims at once: `snap --serve` processes on this computer, each in its own
 directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here.
 
-  python3 tools/together.py OUTDIR      # after `make build/host/snap`; writes OUTDIR/{sam,zoe}_*.bmp
+  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]]   # after `make build/host/snap`; writes OUTDIR/<kid>_*.bmp
 
-Both on the track cards: each sees the other's Race!. Sam taps it, then Zoe; both set their grip and race on Sam's
-last track; Zoe finishes first.
+All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
+seconds; all set their grip and race on Sam's last track; the last kid in finishes first.
 Exits non-zero when a screen is not the one expected."""
 
+import argparse
 import os
 import subprocess
 import sys
@@ -20,11 +21,12 @@ RACE, GO = (80, 20), (106, 124)
 
 
 class Sim:
-    def __init__(self, name, profiles, out):
+    def __init__(self, name, profiles, out, chaos=None):
         self.name, self.out = name, out
         self.dir = tempfile.mkdtemp(prefix=f"porthole-{name}-")
         os.makedirs(os.path.join(self.dir, "build", "host"))
-        self.p = subprocess.Popen([SNAP, "--serve", "--fresh"], cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        args = [SNAP, "--serve", "--fresh"] + (["--chaos", chaos] if chaos else [])
+        self.p = subprocess.Popen(args, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         for kid in profiles:
             self.do(f"profile {kid} 7")
         self.do("app Rally")
@@ -53,56 +55,70 @@ class Sim:
     def close(self):
         self.p.stdin.close()
         self.p.wait()
+        self.p.stdout.close()
 
 
-def both(a, b, ms):
+def tick(sims, ms):
     for _ in range(0, ms, 66):
-        a.cmd("tick 66")
-        b.cmd("tick 66")
+        for s in sims:
+            s.cmd("tick 66")
+
+
+def expect(sims, screen):
+    for s in sims:
+        s.expect(screen)
 
 
 def main():
-    out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out", nargs="?", default=".")
+    ap.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
+    ap.add_argument("--chaos", metavar="ROOM[:SEED]", help="each sim's link in a host/chaos.h room, seeds SEED, SEED+1, ...")
+    a = ap.parse_args()
+    players, out = a.players, os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    sam, zoe = Sim("sam", ["Sam"], out), Sim("zoe", ["Kai", "Zoe"], out)
+    kids = [("sam", ["Sam"]), ("oki", ["Kai", "Oki"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
+    room, _, seed = (a.chaos or "").partition(":")
+    chaos = [f"{room}:{int(seed or 1) + i}" if room else None for i in range(players)]
+    sims = [Sim(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
     try:
-        both(sam, zoe, 1000)
-        sam.snap("tracks")
-        sam.do(f"tap {RACE[0]} {RACE[1]}")
-        both(sam, zoe, 300)
-        sam.snap("waiting_tracks")
-        zoe.snap("ready_tracks")
-        zoe.do(f"tap {RACE[0]} {RACE[1]}")
-        both(sam, zoe, 600)
-        sam.expect("race_calibrate")
-        zoe.expect("race_calibrate")
-        sam.do(f"tap {GO[0]} {GO[1]}")
-        both(sam, zoe, 1200)
-        sam.do(f"tap {GO[0]} {GO[1]}")
-        both(sam, zoe, 400)
-        sam.snap("waiting")
-        zoe.do(f"tap {GO[0]} {GO[1]}")
-        both(sam, zoe, 600)
-        sam.expect("race_countdown")
-        zoe.expect("race_countdown")
-        both(sam, zoe, 9000)
-        sam.expect("race_play")
-        zoe.expect("race_play")
-        sam.snap("race")
-        zoe.snap("race")
-        zoe.do("dbg lastlap")
-        both(sam, zoe, 7000)
-        zoe.expect("race_results")
-        zoe.snap("results_waiting")
-        sam.do("dbg lastlap")
-        both(sam, zoe, 7000)
-        sam.expect("race_results")
-        sam.snap("results")
-        zoe.snap("results")
+        tick(sims, 1000)
+        sims[0].snap("tracks")
+        for i, s in enumerate(sims):
+            s.do(f"tap {RACE[0]} {RACE[1]}")
+            tick(sims, 300)
+            if i == 1:
+                sims[0].snap("in_tracks")  # two in: "In! Go in N"
+                sims[-1].snap("ready_tracks")
+        tick(sims, 6000)
+        expect(sims, "race_calibrate")
+        for s in sims[:-1]:
+            s.do(f"tap {GO[0]} {GO[1]}")
+            tick(sims, 1200)
+            s.do(f"tap {GO[0]} {GO[1]}")
+        tick(sims, 400)
+        sims[0].snap("waiting")
+        sims[-1].do(f"tap {GO[0]} {GO[1]}")
+        tick(sims, 1200)
+        sims[-1].do(f"tap {GO[0]} {GO[1]}")
+        tick(sims, 600)
+        expect(sims, "race_countdown")
+        tick(sims, 9000)
+        expect(sims, "race_play")
+        for s in sims:
+            s.snap("race")
+        for s in reversed(sims):
+            s.do("dbg lastlap")
+            tick(sims, 1500)
+        sims[0].snap("results_waiting")
+        tick(sims, 7000)
+        expect(sims, "race_results")
+        for s in sims:
+            s.snap("results")
     finally:
-        sam.close()
-        zoe.close()
-    print("together: ok,", out)
+        for s in sims:
+            s.close()
+    print(f"together: ok, {players} players,", out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+# Mila double taps the last text page of The Big Splash at (100,120), gap 600 ms; then looks
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 100 120
+wait 600
+tap 100 120
+wait 300
+snap it3_a600_a
+wait 1500
+snap it3_a600_b

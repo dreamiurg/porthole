@@ -1,0 +1,42 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 100
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+echo AT
+debug
+tap 80 10
+wait 1000
+echo OUT
+screen
+snap varx_out
+tap 80 132
+wait 1500
+echo IN
+debug
+snap varx_in

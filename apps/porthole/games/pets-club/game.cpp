@@ -1,6 +1,7 @@
 #include "launcher_icon.h"
 #include "game.h"
 #include "books.h"
+#include "packed_image.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -192,9 +193,11 @@ void Game::debugBookPrint() {
   uint32_t gate = 0;   // the longest a page of this book waits before it turns (0: read already, it never waits)
   if (!books::read(save_, L(lang_), shelf_[bookSel_]))
     for (int p = 0; p < books::pages(bk); p++) { const uint32_t g = (uint32_t)books::pageWords(bk.pages[p]) * books::skimMs(save_, L(lang_)); gate = g > gate ? g : gate; }
-  printf("shelf=%s level=%d covers=%d sel=%d book=%d title=\"%s\" book_level=%d pages=%d page=%d correct=%d read=%d answer_y=%d answer_step=%d page_gate=%lu pace=%lu\n", lang_ == books::EN ? "en" : "uk",
+  int turns = books::pages(bk) - page_ - picView_;   // taps to the question, a picture page each one more
+  for (int a = page_ + 1; a <= books::pages(bk); a++) turns += books::pictureAfter(L(lang_), bk, a) != nullptr;
+  printf("shelf=%s level=%d covers=%d sel=%d book=%d title=\"%s\" book_level=%d pages=%d page=%d correct=%d read=%d answer_y=%d answer_step=%d page_gate=%lu pace=%lu picture=%d pictures=%d turns=%d\n", lang_ == books::EN ? "en" : "uk",
          shelfLevel_, nShelf_, bookSel_, shelf_[bookSel_], bk.title, bk.level, books::pages(bk), page_, bk.correct, books::read(save_, L(lang_), shelf_[bookSel_]),
-         bookAnswerTop(bk), ANSWER_STEP, (unsigned long)gate, (unsigned long)books::carefulMs(save_, L(lang_)));
+         bookAnswerTop(bk), ANSWER_STEP, (unsigned long)gate, (unsigned long)books::carefulMs(save_, L(lang_)), picView_ ? page_ + 1 : 0, books::pictureCount(L(lang_), bk), turns);
 }
 void Game::debugPrint() {
   if (screen_ == SC_TRAIN) printf("train: trick=%d phase=%d round=%d len=%d seq=%d%d%d%d%d%d input=%d\n", trickSel_, trainPhase_, trainRound_, seqLen_, seq_[0], seq_[1], seq_[2], seq_[3], seq_[4], seq_[5], seqInput_);
@@ -400,7 +403,7 @@ void Game::updateSplash() {
   if (ms_ - screenMs_ <= 1800 && !in_.tap) return;
   if (kidHas_[self_]) { enterHouse(); return; }
   memset(&save_, 0, sizeof save_); dogAct_ = 0;
-  if (!demo_) { go(SC_INTRO); return; }
+  if (!demo_) { go(SC_INTRO); gate_.shownAt(ms_, -999, -999); return; }   // any new press opens the parcel, even one meant for the splash
   snprintf(save_.petName, sizeof save_.petName, "%s", SHELTER_NAMES[0]);   // the Golden pup, the first house
   finishAdoption();
 }
@@ -419,7 +422,7 @@ void Game::drawSplash() {
 // ---------------------------------------------------------------- intro (adoption)
 void Game::updateIntro() {
   // phase encoded in dogAct_: 0 box wobbling, 1 opened
-  if (homeButton()) { wantsHome_ = true; return; }
+  if (ms_ - screenMs_ >= ui::FreshGate::FRESH_MS && homeButton()) { wantsHome_ = true; return; }   // the parcel's open gate leaves the house to wait
   if (dogAct_ == 0 && in_.tap) { dogAct_ = 1; screenMs_ = ms_; spawn(80, 96, 1, 12); }
   else if (dogAct_ == 1 && ms_ - screenMs_ > 900 && in_.tap) { dogAct_ = 0; setNameBuf(""); namePage_ = 0; memset(&save_, 0, sizeof save_); go(SC_NAME_PET); }
 }
@@ -1067,11 +1070,12 @@ void Game::openBook() {
   using telemetry::P;   // how far down the shelf the kid went for it, and how many moves it took
   telemetry::emit("book_opened", {P("lang", lang_ == books::EN ? "en" : "uk"), P("pos", (long)bookSel_),
                                   P("shelf", (long)nShelf_), P("moves", (long)shelfMoves_)});
-  page_ = 0; answerPick_ = -1; bookOpenMs_ = bookAskMs_ = pageAtMs_ = ms_; go(SC_READ); }
-// A book not read yet turns a page only once its words had time at the kid's pace (books::pageTooSoon).
+  page_ = 0; answerPick_ = -1; bookOpenMs_ = bookAskMs_ = pageAtMs_ = ms_; picView_ = false; readTo_ = 0; picMs_ = 0; go(SC_READ); }
+// A book not read yet turns a page only once its words had time at the kid's pace (books::pageTooSoon); a page already
+// turned past once (back to look at a picture again) never waits again.
 bool Game::pageWaits() const {
   const int i = shelf_[bookSel_];
-  return !books::read(save_, L(lang_), i) && page_ < books::pages(curBook()) &&
+  return !picView_ && page_ >= readTo_ && !books::read(save_, L(lang_), i) && page_ < books::pages(curBook()) &&
          books::pageTooSoon(save_, L(lang_), curBook().pages[page_], ms_ - pageAtMs_);
 }
 void Game::drawPaws(int cx, int y, int n) {
@@ -1151,31 +1155,59 @@ int Game::bookTitleLines(const Book& bk) const {
   char tl[2][40]; return wrap(bk.title, 108, tl, 2);
 }
 int Game::bookAnswerTop(const Book& bk) const {
-  const int qTop = bookTitleLines(bk) == 2 ? 44 : 36;
+  const int qTop = bookTitleLines(bk) == 2 ? 46 : 36;
   if (lang_ == books::UK) {
     const int qn = books::ukbox::lines(ukfont::FONT24, bk.question, books::ukbox::QUESTION_W);
     return qTop + (qn * ukfont::FONT24.lineHeight + 2) / 3 + 4;
   }
   char ql[3][40]; return qTop + wrap(bk.question, 116, ql, 3) * 9 + 4;
 }
+// A picture ignores a forward tap for its first 600 ms, so a double tap's second tap never skips it unseen; the
+// question ignores a press begun in its first second, so it is never answered blind (its bottom answer sits where
+// the forward arrow was).
+static const uint32_t SETTLE_MS = 600, QUESTION_SETTLE_MS = 1000;
+// The picture's frame on the reader (drawPicture): a poke at the picture is not a page turn.
+static bool inPicture(const Input& in, int top) { return in.x >= 29 && in.x < 131 && in.y >= top + 2 && in.y < top + 72; }
 void Game::updateRead() {
   const Book& bk = curBook();
   const int npages = books::pages(bk);
   if (backButton()) { go(SC_BOOKS); return; }
   if (page_ < npages) {
-    if (in_.tap && in_.y > 26) {
-      if (in_.x >= 64) { if (pageWaits()) return; page_++; pageAtMs_ = ms_; if (page_ == npages) { bookAskMs_ = ms_; spawn(40, 120, 0, 3); } }
-      else if (page_ > 0) { page_--; pageAtMs_ = ms_; }
-    }
+    if (!in_.tap || in_.y <= 26) return;
+    if (picView_ && inPicture(in_, bookTitleLines(bk) == 2 ? 48 : 38)) { spawn(in_.x, in_.y, 0, 2); pokeMs_ = ms_; return; }   // and the arrow nods
+    turnPage(in_.x >= 80 ? 1 : -1);   // the left half turns back
     return;
   }
   // question page
   if (answerPick_ >= 0) { if (ms_ >= answerUntil_) bookDone(answerPick_ == bk.correct); return; }
+  if ((int32_t)(pressMs_ - bookAskMs_) < (int32_t)QUESTION_SETTLE_MS) return;
   const int na = books::answers(bk), ay = bookAnswerTop(bk);
   for (int i = 0; i < na; i++) if (in_.tapIn(26, ay + i * ANSWER_STEP, 108, 22)) {
     answerPick_ = i; answerUntil_ = ms_ + ANSWER_PAUSE_MS;
     if (i == bk.correct) spawn(80, ay + i * ANSWER_STEP + 11, 1, 8);
   }
+}
+// A picture is a page of its own after the text page it shows (books::pictureAfter): it turns at once both ways, and
+// its time is kept apart (picMs_) so it never makes the kid look like a slower reader.
+void Game::turnPage(int dir) {
+  const Book& bk = curBook(); const int npages = books::pages(bk);
+  if (picView_) {
+    if (dir > 0 && ms_ - picAtMs_ < SETTLE_MS) return;   // a double tap's second tap does not skip the picture
+    picView_ = false; picMs_ += ms_ - picAtMs_;
+  } else if (dir > 0) {
+    if (pageWaits()) return;
+    if (readTo_ < page_ + 1) readTo_ = page_ + 1;
+    if (books::pictureAfter(L(lang_), bk, page_ + 1)) { picView_ = true; picAtMs_ = ms_; return; }
+  } else {
+    if (page_ == 0) return;
+    if (!pageWaits() && readTo_ < page_ + 1) readTo_ = page_ + 1;   // read to its end: coming back to it costs no wait
+    page_--;
+    if (books::pictureAfter(L(lang_), bk, page_ + 1)) { picView_ = true; picAtMs_ = ms_; return; }
+    pageAtMs_ = ms_; return;
+  }
+  if (dir > 0) page_++;
+  pageAtMs_ = ms_;
+  if (page_ == npages) { bookAskMs_ = ms_; for (auto& p : parts_) p.life = 0; }   // no hearts here: the question has no dog
 }
 // The question answered: the book is read. Its first read is one answer to the engine, unless it was paged through
 // faster than this kid reads with care (books::skimmed at books::skimMs): then it is read all the same, and rates and
@@ -1183,7 +1215,8 @@ void Game::updateRead() {
 void Game::bookDone(bool right) {
   const Book& bk = curBook(); const int i = shelf_[bookSel_];
   const bool first = !books::read(save_, L(lang_), i);
-  const uint32_t pagesMs = bookAskMs_ - bookOpenMs_, tookMs = answerUntil_ - ANSWER_PAUSE_MS - bookOpenMs_;
+  // secs counts the pictures' time too (a kid stuck on one shows there); the pace and the skim check do not
+  const uint32_t allMs = bookAskMs_ - bookOpenMs_, pagesMs = allMs - picMs_, tookMs = answerUntil_ - ANSWER_PAUSE_MS - bookOpenMs_;
   const bool counted = first && !books::skimmed(bk, pagesMs, books::skimMs(save_, L(lang_)));
   if (counted && right) books::learnPace(save_, L(lang_), bk, pagesMs);
   const int paws = books::paws(bk.level, shelfLevel_);
@@ -1198,7 +1231,7 @@ void Game::bookDone(bool right) {
   }
   using telemetry::P;
   telemetry::emit("book_finished", {P("lang", lang_ == books::EN ? "en" : "uk"), P("level", (long)bk.level),
-                                    P("paws", (long)paws), P("pages", (long)books::pages(bk)), P("secs", (long)(pagesMs / 1000)),
+                                    P("paws", (long)paws), P("pages", (long)books::pages(bk)), P("secs", (long)(allMs / 1000)),
                                     P("right", (long)right), P("first", (long)first), P("counted", (long)counted),
                                     P("pace", (long)books::carefulMs(save_, L(lang_))),
                                     P("rating", (long)skills::get(*book_, books::skill(L(lang_))).theta)});
@@ -1208,34 +1241,83 @@ void Game::bookDone(bool right) {
   else if (right) snprintf(b, sizeof b, "%s loved that story!", save_.petName);
   else if (lang_ == books::EN) snprintf(b, sizeof b, "It was: %s", bk.answers[bk.correct]);
   else snprintf(b, sizeof b, "%s loved it anyway!", save_.petName);   // a Ukrainian answer in UTF-8 can outgrow the card's 48 bytes
-  refreshShelf();   // back to the shelf, the next book on it first
+  refreshShelf();   // back to the shelf, still on the book just read
+  for (int k = 0; k < nShelf_; k++) if (shelf_[k] == i) bookSel_ = k;
   celebrate("The End!", b, right ? (roundStars_ ? 2 : 0) : 3, SC_BOOKS);
 }
 void Game::drawRead() {
   const Book& bk = curBook();
-  const int npages = books::pages(bk), tn = bookTitleLines(bk), top = tn == 2 ? 46 : 38;
+  const int npages = books::pages(bk), tn = bookTitleLines(bk), top = tn == 2 ? 48 : 38;
   clear(C_CREAM);
   if (lang_ == books::EN) {   // Ukrainian: no ruling, its lines are Andika's (drawBookText)
     char tl[2][40]; wrap(bk.title, 108, tl, 2);
-    for (int y = top + 2; y < 160; y += 10) hline(24, y, 112, C_PEACH);  // ruled paper
-    for (int i = 0; i < tn; i++) textCentered(80, (tn == 2 ? 16 : 24) + i * 9, tl[i], C_PLUM);
+    for (int y = top + 2; y < 160; y += 10) if (!picView_ || y > 122) hline(24, y, 112, C_PEACH);  // ruled paper, none under a picture
+    for (int i = 0; i < tn; i++) textCentered(80, 24 + i * 9, tl[i], C_PLUM);   // both lines under the back button
   }
   hline(30, top - 5, 100, C_PLUM);
-  if (page_ < npages) drawReadPage(top, npages); else drawReadQuestion(tn == 2 ? 44 : 36);
+  if (page_ < npages) drawReadPage(top, npages); else drawReadQuestion(tn == 2 ? 46 : 36);
   drawBackButton();
 }
 void Game::drawReadPage(int top, int npages) {
-  if (lang_ == books::EN) {
-    char lines[8][40]; int nl = wrap(curBook().pages[page_], 122, lines, top == 46 ? 7 : 8);
+  if (picView_) drawPicture(top);
+  else if (lang_ == books::EN) {
+    char lines[8][40]; int nl = wrap(curBook().pages[page_], 122, lines, top == 48 ? 7 : 8);
     for (int i = 0; i < nl; i++) text(19, top + i * 10, lines[i], C_DKBROWN);
   }
-  for (int i = 0; i < npages; i++) circle(80 - npages * 3 + i * 6, 130, i == page_ ? 2 : 1, i == page_ ? C_PLUM : C_LTGRAY);
-  blitTint(SPR_ARROW, 118, 124, pageWaits() ? (uint8_t)C_LTGRAY : (uint8_t)C_ORANGE);   // grey: still reading
-  if (page_ > 0) blitTint(SPR_ARROW, 36, 124, C_ORANGE, true);
+  drawReadMarks(npages);
+  const int nod = picView_ && ms_ - pokeMs_ < 600 ? (int)((ms_ - pokeMs_) / 100 % 2) * 3 : 0;   // after a poke at the picture: this way on
+  blitTint(SPR_ARROW, 118 + nod, 124, pageWaits() ? (uint8_t)C_LTGRAY : (uint8_t)C_ORANGE);   // grey: still reading
+  if (page_ > 0 || picView_) blitTint(SPR_ARROW, 36, 124, C_ORANGE, true);
   // listening dog
   int pose = (ms_ / 700) % 5 == 0 ? P_LISTEN : P_SIT;
   drawDog(58, 152, pose, false);
-  if ((ms_ / 5000) % 3 == 1) blit(SPR_HEART, 84, 128);
+  if ((ms_ / 5000) % 3 == 1) blit(SPR_HEART, 76, 136);
+}
+// The picture after page_, framed on a white mat (96x64 under the title; generated/pictures.h, inflated once a page).
+void Game::drawPicture(int top) {
+  static uint16_t px[pictures::W * pictures::H / 2];   // palette bytes, two to a word
+  static const pictures::Picture* tried = nullptr; static bool ok = false;   // inflated once, not every frame
+  const pictures::Picture* p = books::pictureAfter(L(lang_), curBook(), page_ + 1);
+  // shortcut: the bytes ride packed565's RGB565 inflater as an image half as wide (both targets are little-endian)
+  if (p != tried) { tried = p; ok = packed565::decode({pictures::W / 2, pictures::H, p->data, p->size}, px); }
+  const int x = 32, y = top + 5;
+  rect(x - 1, y - 1, pictures::W + 6, pictures::H + 6, C_PEACH);   // its shadow
+  rect(x - 3, y - 3, pictures::W + 6, pictures::H + 6, C_DKBROWN);
+  rect(x - 2, y - 2, pictures::W + 4, pictures::H + 4, C_WHITE);
+  if (ok) blit(Sprite{pictures::W, pictures::H, (const uint8_t*)px}, x, y);
+}
+// The row of marks under a page: a dot a text page, a little framed picture for each picture page, the heart for the
+// question; the one open is plum. Long books squeeze the row to stay between the arrows (11 pages, 5 pictures).
+namespace {
+enum Mark : uint8_t { MARK_PAGE, MARK_PIC, MARK_HEART };
+int markWidth(Mark k, bool on, bool small) { return k == MARK_HEART ? 7 : k == MARK_PIC || on ? 5 : small ? 2 : 3; }
+// The row's width at a gap and dot size: the gap goes 2 -> 1, then the dots get small, until it fits 72 px.
+int fitMarks(const Mark* kind, const uint8_t* on, int n, int* gap, bool* small) {
+  for (;;) {
+    int total = *gap * (n - 1);
+    for (int i = 0; i < n; i++) total += markWidth(kind[i], on[i], *small);
+    if (total <= 72 || *small) return total;
+    if (*gap > 1) *gap = 1; else *small = true;
+  }
+}
+void drawMark(Mark k, bool on, bool small, int x) {
+  if (k == MARK_HEART) blit(SPR_HEART, x, 127);
+  else if (k == MARK_PIC) { rect(x, 128, 5, 5, on ? C_PLUM : C_GOLD); rect(x + 1, 129, 3, 2, C_SKY); rect(x + 1, 131, 3, 1, C_LEAF); }
+  else if (on) { rect(x, 128, 5, 5, C_PLUM); pixel(x, 128, C_CREAM); pixel(x + 4, 128, C_CREAM); pixel(x, 132, C_CREAM); pixel(x + 4, 132, C_CREAM); }
+  else rect(x, small ? 130 : 129, markWidth(k, on, small), small ? 2 : 3, C_LTGRAY);
+}
+}  // namespace
+void Game::drawReadMarks(int npages) {
+  const Book& bk = curBook();
+  Mark kind[24]; uint8_t on[24]; int n = 0;
+  for (int p = 0; p < npages; p++) {
+    kind[n] = MARK_PAGE; on[n++] = !picView_ && p == page_;
+    if (books::pictureAfter(L(lang_), bk, p + 1)) { kind[n] = MARK_PIC; on[n++] = picView_ && p == page_; }
+  }
+  kind[n] = MARK_HEART; on[n++] = 0;
+  int gap = 2; bool small = false;
+  const int total = fitMarks(kind, on, n, &gap, &small);
+  for (int i = 0, x = 80 - total / 2; i < n; x += markWidth(kind[i], on[i], small) + gap, i++) drawMark(kind[i], on[i], small, x);
 }
 void Game::drawReadQuestion(int qTop) {
   const Book& bk = curBook();

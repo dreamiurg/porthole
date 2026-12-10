@@ -68,7 +68,7 @@ static void open() {
 static void demo() {
   AppEnter e{}; e.ms = 1000; e.demo = true;
   game.enter(e);
-  frame();
+  frames(2);   // a steady tilt takes two readings (tilt::Steady)
   assert(game.screen() == Game::SC_PLAY && game.city() == SEATTLE);
 }
 

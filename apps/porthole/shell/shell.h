@@ -56,17 +56,22 @@ class Shell {
   Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
   bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
-  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the picker's battery was tapped (sleep), once
+  // The glass lit again after being dark: the touch that woke it was swallowed, but it was someone there (demo
+  // mode's posters must not start on a board just woken, nor while it sleeps).
+  void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; }
+  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the top strip's sleep hold was let go, once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
-  // six games, posters and "How it's made" slides when nobody plays. The screen stays lit while it is on.
+  // the six games that hook a stranger first, then every other game, "What is this?" cards, a QR key, and posters
+  // when nobody plays. The screen stays lit while it is on.
   bool demo() const { return demo_; }
   bool keepLit() const { return demo_; }
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
   bool warming() const { return warm_; }
   // serial and sim hooks
   void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
+  void clockMoved(uint32_t from, uint32_t to);   // the clock was put right: a board's first day moves to the new date
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
@@ -87,7 +92,7 @@ class Shell {
   shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
   shell::DemoStore demoStore_;
   bool demo_ = false;                              // "sys"/"demo" (one byte, 1 = on; missing = off)
-  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (posters and slides), or the slides asked for
+  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (the posters), or the cards asked for
   uint8_t show_ = 0; uint32_t showMs_ = 0;         // the picture up now and when it came
   shell::System* sys_ = nullptr;
   App* const* apps_ = nullptr; int nApps_ = 0;
@@ -110,6 +115,7 @@ class Shell {
   shell::Limits limits_{};
   bool limitsOn_ = true;                           // screen time's master switch, "sys"/"stime" (off: no limits at all)
   shell::PlayWindow window_{}, windowDraft_{};
+  bool windowSet_ = false;   // a grown-up saved the hours ("sys"/"window"): they hold on the first day too
   shell::Allowance allowance_{};
   shell::TextEntry zoneQuery_{}, zoneSearch_{}; int zonePage_ = 0;
   int page_ = 0;                                   // the launcher's page: 0 for a new kid, else the last game's
@@ -125,7 +131,8 @@ class Shell {
   uint32_t openedStars_ = 0;                       // telemetry's game_closed: the stars earned
   shell::GameTelemetry played_;                    // the open game's session, screens and heartbeat (telemetry)
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
-  bool sleep_ = false;
+  bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
+  uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
   Screen screen_ = SH_PICK;
   Input in_{};
@@ -159,6 +166,7 @@ class Shell {
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
+  shell::PlayWindow playWindow() const;   // window_, or none on a board's first day (shell::firstDay)
   bool unlimited() const { return demo_ || !limitsOn_ || allowance_.active(ms_); }   // demo mode, screen time off, or a grown-up's 30 minutes
   void enforceCurrentBudget();
   bool guardScreenTime();
@@ -205,7 +213,7 @@ class Shell {
   void updateDelete(); void drawDelete();
   void updateNoDelete(); void drawNoDelete();   // a long press on a profile with no code to ask: nobody may delete
   bool adminSwitch() const { return screen_ == SH_PIN && deleting_ && adminPin_; }   // "Admin" on a kid's pad: delete
-  void updateLauncher(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
+  void updateLauncher(); bool launcherChrome(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
   void drawHeader(); void drawCaption(const ui::Box* tiles, const int* games, int m);
   void setLight(shell::Light l);
   void updateLight(); void drawLight();
@@ -214,10 +222,10 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
-  int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
+  int games(int* on) const;   // the launcher's games, in order: the ones switched on (demo mode: its picks first)
   // demo.cpp
   void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
-  void startShow(bool attract); void updateShow(); void drawShow();
+  void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
@@ -226,7 +234,8 @@ class Shell {
   bool saveWarmup(bool on); void debugWarmup();
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
-  bool titleTapped();
+  bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
+  void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed
   void enterSystem();
   void askAdmin(Screen next); void adminPassed();   // next: SH_SYS_INFO, SH_NAME (New) or SH_DELETE
   void updateSysAdmin(); void drawSysAdmin();

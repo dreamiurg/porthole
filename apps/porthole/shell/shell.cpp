@@ -14,10 +14,11 @@ using shell::Record;
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
+  activity_ = {};   // a boot is someone there: the first update counts as activity
   for (int k = 0; k < nApps_; k++) ids_[k] = ids ? ids[k] : (uint8_t)(k + 1);
   gamesOff_ = shell::loadGamesOff(st);
   shell::loadAll(st, prof_);
-  limits_ = shell::loadLimits(st); limitsOn_ = shell::loadLimitsOn(st); window_ = shell::loadPlayWindow(st); allowance_.stop(); adminPage_ = 0;
+  limits_ = shell::loadLimits(st); limitsOn_ = shell::loadLimitsOn(st); window_ = shell::loadPlayWindow(st, &windowSet_); allowance_.stop(); adminPage_ = 0;
   uint8_t l = shell::LIGHT_AUTO; st.load("sys", "lite", &l, 1);   // nothing saved yet (or a stray value): Auto
   light_ = l < shell::LIGHT_COUNT ? (shell::Light)l : shell::LIGHT_AUTO;
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
@@ -40,9 +41,11 @@ uint32_t Shell::lastSeen() const {
 }
 void Shell::go(Screen s) {
   if (demo_ && s == SH_PICK) s = SH_LAUNCHER;   // demo mode has one guest and no picker: "back" is the games
-  screen_ = s; screenMs_ = ms_; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
+  const Screen screen0 = screen_;
+  screen_ = s; screenMs_ = ms_; titleMs_ = 0; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
-  if (pad) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);   // a keypad takes a quick first key (os/ui.h)
+  // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/ui.h).
+  if (pad || (s == SH_AVATAR && screen0 == SH_NAME)) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);
   if (s == SH_PICK && active_ >= 0) { active_ = -1; telemetry::player(""); }   // nobody is playing while the picker shows
   if (s == SH_SYS_INFO || s == SH_SYS_UPD) { sys_->info(info_); upd_ = sys_->status(); }   // drawn before their first update
 }
@@ -112,8 +115,18 @@ void Shell::authorized() {
   if (!deleting_) { select(target_); return; }
   holdTop_ = in_.y >= 80; go(SH_DELETE);   // the finger (long press or the code's last digit) is where "No" is safe
 }
+shell::PlayWindow Shell::playWindow() const {
+  shell::PlayWindow w = window_;
+  if (!windowSet_ && shell::firstDay(prof_, now_)) w.enabled = 0;
+  return w;
+}
+void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
+  if (windowSet_ || !shell::firstDay(prof_, from)) return;
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }
+}
 bool Shell::restingNow() const {
-  return !unlimited() && (!shell::windowAllows(window_, now_) || shell::restLeft(prof_.rec[active_], now_, limits_) > 0);
+  return !unlimited() && (!shell::windowAllows(playWindow(), now_) || shell::restLeft(prof_.rec[active_], now_, limits_) > 0);
 }
 void Shell::enforceCurrentBudget() {
   if (unlimited()) return;
@@ -147,7 +160,7 @@ void Shell::tellPlayer() {
   telemetry::emit("player_selected", {telemetry::P("avatar", (long)rec().avatar), telemetry::P("age", (long)rec().age)});
 }
 void Shell::finishCreate(uint16_t pin) {
-  draft_.pin = pin;
+  draft_.pin = pin; draft_.madeDay = (uint16_t)os::dayOf(now_);
   const char* stores[MAX_APPS]; int n = appStores(stores);
   int id = shell::create(*st_, prof_, draft_, stores, n);
   if (id < 0) { go(SH_PICK); return; }   // full: the picker hides "+" at four, so only a sim script gets here
@@ -254,7 +267,7 @@ static ui::Box pickRow(int i, int rows) { return {24, 80 - (rows * 26 - 2) / 2 +
 static const uint32_t DELETE_HOLD_MS = 3000, DELETE_HINT_MS = 1000;
 void Shell::updatePick() {
   if (titleHeld()) { enterSystem(); return; }
-  if (titleTapped()) { sleep_ = true; return; }
+  if (askSleep()) return;
   int n = prof_.count(), rows = prof_.firstFree() < 0 ? n : n + 1;
   for (int i = 0; i < rows; i++) {
     ui::Box b = pickRow(i, rows);
@@ -267,10 +280,11 @@ void Shell::updatePick() {
 }
 // The battery, at the top where the glass is about 70 px wide: an outline filled to the charge, the percentage
 // rounded to 5 (an estimate from the voltage, os/battery.h), and a bolt while charging. It lies inside the top strip:
-// a short tap there sleeps the board, a 5 s hold opens Admin (sysmenu.cpp). Nothing drawn without a reading.
+// a 1 s hold there sleeps the board, with its ring around it, a 5 s hold opens Admin (sysmenu.cpp). Without a reading
+// only the ring, while the strip is held.
 void Shell::drawBattery() {
   const battery::Reading b = sys_ ? sys_->battery() : battery::Reading{};
-  if (!b.present()) return;
+  if (!b.present()) { drawSleepRing(textWidth("100%") + 16); return; }   // as wide as a full battery
   const int shown = (b.pct + 2) / 5 * 5, edge = shown <= 20 ? C_ORANGE : C_NAVY;   // low: an orange outline too
   char pct[8]; snprintf(pct, sizeof pct, "%d%%", shown);
   const int body = 12, w = body + 4 + textWidth(pct) + (b.charging ? 2 + SPR_BOLT.w : 0), y = 12;   // "100%" and the bolt clear the glass
@@ -279,6 +293,7 @@ void Shell::drawBattery() {
   rect(x + 1, y + 2, (body - 2) * shown / 100, 5, shown <= 20 ? C_ORANGE : C_DKGREEN);
   x = text(x + body + 4, y, pct, C_NAVY);
   if (b.charging) blitTint(SPR_BOLT, x + 2, y, C_NAVY);
+  drawSleepRing(w);
 }
 void Shell::drawPick() {
   clear(C_SKY);
@@ -523,23 +538,30 @@ void Shell::drawDelete() {
 using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
-// Demo mode (shell/demo.cpp): no back arrow, profile or sun; "How it's made" on the grass under the games, and the
-// picker's top strip held 5 s is the grown-up's way back to Admin.
-static const ui::Box SHOW_BTN = {36, 123, 88, 22};
-void Shell::updateLauncher() {
+// Demo mode (shell/demo.cpp): no back arrow, profile or sun; "What is this?" in the header row, the QR key between
+// the page arrows (which stand 12 px further apart for it), and the picker's top strip with its battery: held 1 s it
+// sleeps the board, held 5 s it is the grown-up's way back to Admin.
+bool Shell::launcherChrome() {   // everything on the launcher but the pages and tiles; true when it left the screen
   if (demo_) {
-    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
-    if (attractDue(false)) { startShow(true); return; }
-    if (ui::clicked(in_, SHOW_BTN)) { startShow(false); return; }
-  } else {
-    if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
-    if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
+    if (askSleep()) return true;
+    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return true; }
+    if (attractDue(false)) { startShow(true); return true; }
+    if (ui::clicked(in_, launcher::DEMO_WHAT)) { startShow(false); return true; }
+    if (ui::clicked(in_, launcher::DEMO_QR)) { startShow(false, true); return true; }
+    return false;
   }
+  if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return true; }
+  if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return true; }
+  return false;
+}
+void Shell::updateLauncher() {
+  if (launcherChrome()) return;
   int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
-  const ui::Box l = launcher::arrow(false), r = launcher::arrow(true);   // only where there is a page that way
-  if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) page_--;
-  else if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) page_++;
+  const ui::Box l = launcher::arrow(false, demo_), r = launcher::arrow(true, demo_);   // only where there is a page that way
+  // A page turned is a new screen: a quick second tap must not turn another (or open the tile now under the finger).
+  if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) { page_--; gate_.shown(ms_); return; }
+  if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) { page_++; gate_.shown(ms_); return; }
   const int k0 = launcher::first(n, page_), m = launcher::count(n, page_);
   for (int i = 0; i < m; i++) {
     const ui::Box b = launcher::tile(i, m);
@@ -558,13 +580,19 @@ void Shell::drawLauncher() {
   drawCaption(tiles, games, m);
   bool before = false, after = false;   // a new game on another page: its arrow gets the dot
   for (int i = 0; i < n; i++) if (launcher::pageOf(n, i) != page_ && tileDot(on[i])) (launcher::pageOf(n, i) < page_ ? before : after) = true;
-  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false)); }
-  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true)); }
-  if (demo_) { ui::drawButton({SHOW_BTN, "How it's made", nullptr, C_YELLOW}, ui::pressing(in_, SHOW_BTN)); return; }
-  ui::drawBack();
+  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false, demo_)); }
+  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true, demo_)); }
+  if (!demo_) { ui::drawBack(); return; }
+  const int dy = ui::pressing(in_, launcher::DEMO_QR) ? 1 : 0;
+  ui::drawButton({launcher::DEMO_QR, nullptr, nullptr, C_YELLOW}, dy);
+  blit(SPR_QR, launcher::DEMO_QR.x + 5, launcher::DEMO_QR.y + 4 + dy);
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
-  if (demo_) { textCentered(80, HEADER.y + 8, "Pick a game!", C_NAVY); return; }
+  if (demo_) {
+    ui::drawButton({launcher::DEMO_WHAT, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, launcher::DEMO_WHAT));
+    drawBattery();
+    return;
+  }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);
@@ -587,7 +615,7 @@ void Shell::drawAppTile(int k, const ui::Box& b) {   // a game's picture
   if (tileDot(k)) ui::newDot({b.x, b.y + dy, b.w, b.h});   // news this kid has not opened yet (shell/news.h)
 }
 void Shell::drawPageArrow(bool right) {   // a yellow button with a brown triangle pointing the way
-  const ui::Box b = launcher::arrow(right);
+  const ui::Box b = launcher::arrow(right, demo_);
   const int dy = ui::pressing(in_, b) ? 1 : 0, cy = b.y + b.h / 2 + dy;
   ui::drawButton({b, nullptr, nullptr, C_YELLOW}, dy);
   for (int i = 0; i < 6; i++) { const int x = right ? b.x + 9 + i : b.x + 14 - i; line(x, cy - 5 + i, x, cy + 5 - i, C_DKBROWN); }
@@ -679,7 +707,7 @@ void Shell::drawRest() {
   blitScaled(SPR_AVATARS[rec().avatar % NUM_AVATARS], 60, 24, 2);
   textCentered(106, 20 - (int)((ms_ / 400) % 3), "z", C_YELLOW);
   textCentered(80, 70, rec().name, C_YELLOW);
-  const shell::RestHint hint = shell::restHint(rec(), window_, now_, limits_);
+  const shell::RestHint hint = shell::restHint(rec(), playWindow(), now_, limits_);
   if (hint == shell::REST_DAY) {
     textCentered(80, 80, "played today.", C_WHITE);
     textCentered(80, 94, "Back tomorrow!", C_LTGRAY);
@@ -750,7 +778,7 @@ void Shell::debugPrint() {
   const Record* r = active_ >= 0 ? &prof_.rec[active_] : nullptr;
   static const char* const TINTS[TINT_COUNT] = {"day", "evening", "night"};
   static const char* const LIGHTS[shell::LIGHT_COUNT] = {"auto", "bright", "medium", "soft"};
-  printf("[demo demo=%d]\n", demo_ ? 1 : 0);
+  debugShow();
   printf("[shell profile=%d/%d age=%d sound=%d play=%lus today=%lu rest=%lu tint=%s bright=%s backlight=%u]\n", active_, prof_.count(),
          r ? r->age : 0, sound_ ? 1 : 0, (unsigned long)(r ? r->playSec : 0),
          (unsigned long)(r && r->playDay == now_ / shell::DAY_SEC ? r->dayPlaySec : 0),
@@ -769,7 +797,7 @@ void Shell::debugHome() const {   // the launcher's page: its tiles, the first o
          m ? apps_[on[launcher::first(n, page)]]->store() : "-", page, launcher::pages(n), (unsigned long)gamesOff_);
 }
 void Shell::debugCmd(const char* cmd) {
-  if (!strcmp(cmd, "anytime")) { window_.enabled = 0; shell::savePlayWindow(*st_, window_); }   // declared host test fixture
+  if (!strcmp(cmd, "anytime")) { window_.enabled = 0; windowSet_ = shell::savePlayWindow(*st_, window_); }   // declared host test fixture
   debugDemo(cmd);
   if (!strcmp(cmd, "light")) setLight((shell::Light)((light_ + 1) % shell::LIGHT_COUNT));   // the sim's `b` key
   if (active_ >= 0) {

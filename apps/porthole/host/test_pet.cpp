@@ -406,6 +406,19 @@ static int celebrateDogInk(bool retired) {
   for (int y = 100; y < 134; y++) for (int x = 50; x < 110; x++) { const uint8_t c = gfx::fb[y * gfx::W + x]; ink += c != C_NAVY && (c < C_RED || c > C_PEACH); }
   return ink;
 }
+// The parcel opens on every tap: one right after the splash's own tap or right after the splash moved on by itself.
+static bool parcelOpens(uint32_t splashTapMs, uint32_t parcelMs) {
+  static Game g; const Profile kid = {0, "Sam", 0, 8, 0}; const SaveSlot none = {nullptr, 0};
+  g.enter({&kid, &kid, &none, 1, day0, 0});
+  Input tap; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = 80; tap.y = tap.downY = 120;
+  g.update(day0, 100, Input{}); g.update(day0, splashTapMs, splashTapMs < 1800 ? tap : Input{});
+  assert(!strcmp(g.screenName(), "intro"));
+  tap.x = tap.downX = 80; tap.y = tap.downY = 92;   // on the parcel
+  g.update(day0, splashTapMs + parcelMs, tap);
+  g.update(day0, splashTapMs + parcelMs + 1000, tap);   // "tap to adopt": the parcel opened
+  return !strcmp(g.screenName(), "name_pet");
+}
+static void parcelTapsCount() { for (const uint32_t ms : (const uint32_t[]){40, 300, 600}) assert(parcelOpens(500, ms) && parcelOpens(1850, ms)); }
 static void emptyRoomCelebratesWithoutDog() { assert(celebrateDogInk(false) > 0 && celebrateDogInk(true) == 0); }
 // A buzzer pattern ends at its last pair: the firmware asks soundOn() every frame, and one read past its end plays
 // whatever lies after it in memory. The streak card's fanfare is 25 ms three times, 40 ms apart, then 70: 145 ms of
@@ -656,6 +669,7 @@ static void learningPaysStars() {
 int main() {
   Save s;
   decayCarryStaysWithTheVisit();
+  parcelTapsCount();
   homeOverTheUptimeWrap();
   decayAndGrowth(s);
   uint32_t t = day0 + 3 * 86400;

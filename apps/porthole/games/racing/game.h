@@ -7,12 +7,13 @@
 #include "race.h"
 #include "render.h"
 #include "save.h"
+#include "telemetry.h"
 #include "together.h"
 #include "ui.h"
 
 namespace racing {
 constexpr uint32_t RESUME_MS = 1000;   // the Ready beat before a paused race moves again
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Rally"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }
@@ -46,7 +47,7 @@ class Game : public App {
   ui::FreshGate gate_;
   ui::Hold hold_;
   paint::Leave leave_ = paint::Leave::Restart;
-  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
+  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, clockMs_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
   int track_ = 0;
   float steer_ = 0;
   bool quick_ = false;   // demo mode: the grip page starts the race by itself, no cards, no Go
@@ -72,6 +73,7 @@ class Game : public App {
   bool gripReady() const { return gripSet_ && controls::upright(gravity()); }   // a steady grip, still held like a wheel
   void go(Screen s);
   void startRace();
+  uint32_t tickClock(uint32_t ms);
   void updateTracks();
   void updateHowTo();
   void updateCalibrate();
@@ -98,42 +100,89 @@ class Game : public App {
   int levelOn(int track) const;   // the level this kid's next race on `track` runs at
   void fresh();                   // a new run's timers and flags, then the race page
 
-  // Together: a race with a kid on another Porthole on the same wifi (together.h). game_together.cpp.
-  together::Link link_;
-  together::Wire wire_{}, peer_{};   // what this device says; the other kid's last word (kept after they go)
-  bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false, peerPaused_ = false;
-  bool ready_ = false;   // this kid tapped Race! on the track cards
-  uint8_t raceId_ = 0, applied_[CARS] = {}, pausesLeft_ = 0, starsGot_ = 0;
-  uint32_t lastGen_ = 0, noticeMs_ = 0;
+  // Together: a race with up to three kids on Portholes near this one (together.h, os/party.h). game_together.cpp.
+  party::Party party_;
+  together::Wire wire_{};   // what this board says
+  struct Mate {             // another member, by party slot: its last word (kept after it goes)
+    together::Wire w{};
+    uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
+    uint32_t pausedMs = 0;          // when its pause began, 0 none
+    bool heard = false, said = false;   // said: its drop was told
+    float shown = 0;                    // its car on this screen: carried forward and blended, never a jump
+    bool showing = false;               // ... since it came on the road
+  };
+  Mate mates_[party::MAX];
+  bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
+  bool finishedWith_ = false;       // a mate was still in this race when this kid finished: it was a race, won or not
+  bool told_ = true;        // together_party sent for this party (or none to send)
+  uint8_t avatar_ = 0;      // this kid's
+  uint8_t raceId_ = 0, racers_ = 0, pausesLeft_ = 0, starsGot_ = 0;
+  uint8_t applied_[party::MAX][CARS] = {};   // each member's rocket hits taken so far (the host's)
+  // The finishes every board ranks from (together.h Wire::line): the kids' by slot, the rivals' as the host sends them;
+  // 0 not yet. goMs_: this board's GO, on clockMs_ (the race clock's zero).
+  uint32_t line_[party::MAX] = {}, rivalLine_[CARS] = {}, goMs_ = 0;
+  uint8_t drops_ = 0, hostMoved_ = 0;        // this race, for telemetry
+  uint32_t hostAddr_ = 0, readyMs_ = 0, dueMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;
   uint32_t* wallet_ = nullptr;
   skills::Book* book_ = nullptr;   // the engine that caps play stars a day (purse.h)
-  char notice_[32] = {};
+  char notice_[40] = {};
+  const char* pausedBy_ = nullptr;
+  uint32_t pausedEnd_ = 0;   // when the others race on without pausedBy_
   const gfx::Sprite* avatars_ = nullptr;
   NewSpots* news_ = nullptr;   // the red dot on Race! (Kid news)
   int nAvatars_ = 0;
-  uint16_t facePx_[3][20 * 20] = {};   // this kid, the other kid, a kid on the cards: the avatars in RGB565
-  pic::Pic faces_[3] = {};
+  uint16_t facePx_[party::MAX + 1][20 * 20] = {};   // the kids' avatars in RGB565: by party slot, or the boards near
+  pic::Pic faces_[party::MAX + 1] = {};
+  int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);
   void fillWire();
   together::Stage stageNow() const;
-  void onPeer();
-  void peerGone();
-  void joinInvite();
+  void hear();
+  void onMate(int i);
+  void mateGone(int i);
+  void hostMoved();
+  void followRivals(const together::Wire& w);
+  void rivalsAhead(paint::Duo& d) const;
+  void partyEvent(const char* outcome);
+  void leftOut(const char* outcome, const char* why);
   void endTogether();
   void say(const char* fmt, const char* name);
   bool tracksTogether();
-  void updateLobby();
+  void joinParty();
   void awaitStart();
+  void followHost(int host, int me);
+  bool missedRace(int me) const;
+  void gripTogether();
+  void driveRivals(uint32_t dt);
+  uint8_t readyNow(uint8_t* here) const;
+  int hostSlot() const;
+  uint8_t readyIn() const;
+  void startAs(int me);
+  int gridSlot(int me) const;
+  void mateView(int i, paint::Mate& m, paint::Duo& d);
   void startJointRace();
   void finishLine(uint32_t dt);
   void jointFinish();
-  bool peerHold();                // the other kid paused: this race waits, then a Ready beat
-  float peerDist() const;
+  void payTogether();
+  bool overdue(bool due);
+  bool peerHold();                // another kid paused: this race waits, then a Ready beat
+  bool holdsAll(int i) const;     // member i's pause holds everyone (for HOLD_ALL_MS)
+  bool inRace(int i) const;       // member i is in this race, wherever this kid is
+  bool racing(int i) const;       // member i is in this race and its frames are about it
+  bool onRoad(int i) const;       // ... and its car is still on the road (not home, not gone)
+  bool counted(int i) const;      // member i has a place in this race (still there, or home before it went)
+  float liveDist(int i) const;
+  float mateDist(int i) const;
   float windTop() const;
-  void places(uint8_t* mine, uint8_t* theirs) const;
+  uint8_t placeOf(int who) const; // who: a member slot, or MAX + a rival's car; 1..5 among the kids and the rivals
+  uint32_t lineNow(int car) const;   // a car that just finished, on this board's race clock
+  void timeLines();               // this kid's finish and (the host's) the rivals', on the race clock
+  void showMates(uint32_t dt);    // friends' cars on this screen follow their frames smoothly
+  static bool stale(Mate& t, const party::Member& m);   // a frame heard after a newer one
   const pic::Pic* face(int slot, int avatar);
   void duoView(paint::Duo& d);
-  void peerView(paint::Duo& d);
-  bool sameRace() const;   // the other kid's datagrams are about this race (not the last one, or none yet)
+  void nearView(paint::Duo& d);
+  void raceView(paint::Duo& d);
+  void raceTelemetry(telemetry::Prop* p) const;   // 4 props
 };
 }  // namespace racing

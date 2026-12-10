@@ -42,7 +42,10 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
+#include "host/chaos.h"
+#include "host/touch_noise.h"
 #endif
 #ifdef HAVE_SDL
 #include <SDL.h>
@@ -386,6 +389,58 @@ class SimLan final : public lan::Radio {
   }
 };
 static SimLan g_lan;
+// --chaos ROOM[:SEED]: this sim's link in one of host/chaos.h's rooms (loss, fades, jitter, ...), seeded; run each sim
+// with its own seed (tools/together.py --chaos ROOM does). Loop stalls are not modelled here: the sim runs as it runs.
+static chaos::Link* g_chaos = nullptr;
+static bool touchArg(int argc, char** argv);   // --touch, below
+static bool chaosArg(int argc, char** argv) {   // and --touch
+  for (int i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "--chaos")) continue;
+    char room[32] = {};
+    unsigned seed = 1;
+    const chaos::Faults* f = i + 1 < argc && sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) >= 1 ? chaos::profile(room) : nullptr;
+    if (!f) {
+      fprintf(stderr, "--chaos ROOM[:SEED], ROOM one of host/chaos.h's PROFILES\n");
+      return false;
+    }
+    delete g_chaos;
+    g_chaos = new chaos::Link(&g_lan, *f, seed, nullptr);
+  }
+  return touchArg(argc, argv);
+}
+// --touch ROOM[:SEED]: the finger through one of host/touch_noise.h's rooms (jitter, failed reads, a second finger,
+// ghosts, palms), seeded, as the board's touch controller and TouchHold would report it.
+// --touch-monkey ROOM[:SEED]: the same, only while a `monkey` command plays (the script around it stays clean).
+static chaos::Touch* g_touch = nullptr;
+static bool g_touchMonkey = false;
+static bool touchSweepAsked(int argc, char** argv) { return argc > 1 && !strcmp(argv[1], "--touch-sweep"); }
+// The sweep's saves (build/host under the cwd) in a private directory of build/, entered before the first boot, so
+// the developer's own sim saves are never read and sweeps side by side never share one. A failed seed leaves it.
+static char g_sweepDir[] = "build/touch-XXXXXX";
+static bool intoSweepDir() {
+  mkdir("build", 0755);
+  if (mkdtemp(g_sweepDir) && chdir(g_sweepDir) == 0 && mkdir("build", 0755) == 0 && mkdir("build/host", 0755) == 0)
+    return true;
+  perror(g_sweepDir);
+  return false;
+}
+static bool touchArg(int argc, char** argv) {
+  for (int i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "--touch") && strcmp(argv[i], "--touch-monkey")) continue;
+    g_touchMonkey = !strcmp(argv[i], "--touch-monkey");
+    char room[32] = {};
+    unsigned seed = 1;
+    const chaos::Fingers* f = i + 1 < argc && sscanf(argv[i + 1], "%31[^:]:%u", room, &seed) >= 1 ? chaos::fingers(room) : nullptr;
+    if (!f) {
+      fprintf(stderr, "--touch[-monkey] ROOM[:SEED], ROOM one of host/touch_noise.h's FINGERS\n");
+      return false;
+    }
+    delete g_touch;
+    g_touch = new chaos::Touch(*f, seed, nullptr);
+    g_touch->settle(g_touchMonkey);
+  }
+  return !touchSweepAsked(argc, argv) || intoSweepDir();
+}
 #endif
 
 static FileStore g_store;
@@ -448,7 +503,7 @@ static void wipe() {   // every namespace, every key: all the .sav files
   }
   closedir(d);
 }
-static bool g_dark = false;   // the picker's battery tap: a dark glass until a touch, swallowed as on the board (WakeGate)
+static bool g_dark = false;   // the top strip's sleep hold: a dark glass until a touch, swallowed as on the board (WakeGate)
 static WakeGate g_wakeGate;
 static void boot(bool seedClock = true) {
   g_dark = false;   // a board boots lit
@@ -460,7 +515,7 @@ static void boot(bool seedClock = true) {
   g_sys.powerOn();
   air::setFeed(&g_feed);
 #ifndef __EMSCRIPTEN__
-  lan::setRadio(&g_lan);
+  lan::setRadio(g_chaos ? (lan::Radio*)g_chaos : &g_lan);
 #endif
   g_shell.begin(g_store, APPS, n, &g_sys, APP_IDS);
   if (seedClock) g_shell.update(now(), g_ms, Input{});   // fixture creation must see the current local play window
@@ -527,13 +582,19 @@ static double since(std::chrono::steady_clock::time_point t) {
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
+#ifndef __EMSCRIPTEN__
+  if (g_touch) { const board::Touch t = g_touch->step(down, x, y); down = t.down; x = t.x; y = t.y; }
+#endif
   const bool dark = g_dark;
-  if (g_dark && g_wakeGate.wakes(down, g_ms)) g_dark = false;
+  if (g_dark && g_wakeGate.wakes(down, g_ms)) { g_dark = false; g_shell.woke(g_ms); }
   Input in = g_tracker.step(g_wakeGate.pass(down, dark, g_ms), x, y, g_ms);
   in.gx = g_gravity[0]; in.gy = g_gravity[1]; in.gz = g_gravity[2];
   if (g_shakeFrames > 0) { in.gx = (int16_t)(g_shakeFrames-- & 1 ? 1800 : -1800); in.gz = 900; }   // hard jolts side to side
   auto t = std::chrono::steady_clock::now();
   g_sys.tickClockRetry();
+#ifndef __EMSCRIPTEN__
+  if (g_chaos) g_chaos->pump(g_ms);
+#endif
   g_shell.update(now(), g_ms, in);
   if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
@@ -640,6 +701,9 @@ static void drag(int x, int y) {
 }
 // Chaos monkey: a kid mashing the glass. 65% taps, 10% double taps, 10% drags, 10% slow taps (30-200 ms), 5% long presses.
 static void monkey(int n, uint32_t seed) {
+#ifndef __EMSCRIPTEN__
+  if (g_touch && g_touchMonkey) g_touch->settle(false);
+#endif
   g_rng = seed;
   for (int i = 1; i <= n; i++) {
     int x, y, r = mrand(100); monkeyPoint(x, y);
@@ -651,6 +715,9 @@ static void monkey(int n, uint32_t seed) {
     for (int t = 0, w = 40 + mrand(461); t < w; t += 40) step(false, x, y);
     if (i % 100 == 0) printf("monkey %d screen=%s\n", i, g_shell.screenName());
   }
+#ifndef __EMSCRIPTEN__
+  if (g_touch && g_touchMonkey) g_touch->settle(true);
+#endif
   puts("monkey done");
 }
 // Steps frames like `wait` and reports each trick-lesson glow: the orange (C_ORANGE) ring at the lit zone. Rows above
@@ -733,6 +800,232 @@ static void runScript(const char* path) {
   fclose(f);
 }
 
+#ifndef __EMSCRIPTEN__
+// ---- the touch sweep (sim --touch-sweep [--seed N | --seeds A-B] [--profile ROOM] [--keep-going]): each seed boots a
+// fresh board with two kids (Sam with a code, Oki without), puts it somewhere (the picker, the launcher, a game, Sam's
+// code pad in a wait) and lets one of host/touch_noise.h's rooms at the glass, then checks what noise must never do:
+//   - crash, or leave a screen with no way out: once the room calms, a kid pressing the top button gets home;
+//   - with nobody touching (`ghosts`), anything that takes a hold: sleep, Admin, delete, a game's held way out during
+//     play, Rally's lap chip (`palms` counts those instead: a resting palm is a hand on the glass);
+//   - a profile gone without its "Hold to delete" screen first;
+//   - a code typed while a kid taps through the end of a wait (PIN_CALM_MS: the keys stay away until the glass rests).
+static const char* const HELD_PLAY[] = {"invisible_play", "pumpkin_play", "mk_play", "fc_match", "race_play", "sf_squadron",
+                                        "sf_entry", "sf_trench", "sf_target", "sf_torpedo"};   // a held way out
+static bool heldPlay(const char* s) {
+  for (const char* p : HELD_PLAY) if (!strcmp(p, s)) return true;
+  return false;
+}
+static bool is(const char* a, const char* b) { return !strcmp(a, b); }
+static bool home() { return is(g_shell.screenName(), "launcher") || is(g_shell.screenName(), "picker"); }
+static uint8_t strikes() { return shell::loadPinLocks(g_store).lock[0].strikes; }
+
+// Two kids; Sam (id 0) has the code 1234, and an admin code 2468 is set unless `codes` is false (a tap on the
+// picker's New then asks it: a ghost's tap would reach a grown-ups' screen without any hold). Lands on Oki's launcher.
+static void family(bool codes) {
+  wipe();
+  if (codes) { const uint16_t admin = shell::pinCode("2468"); g_store.save("sys", "admin", &admin, sizeof admin); }
+  boot();
+  g_shell.createProfile("Sam", 8, codes ? "1234" : "");   // no codes: a row's delete hold shows no_delete, seen
+  g_shell.createProfile("Oki", 7, "");
+  step(false, 0, 0);
+}
+static void tapAt(int x, int y) { press(x, y, 80); for (int i = 0; i < 15; i++) step(false, x, y); }
+// Sam's pad, its keys away for a 5 s wait (four wrong tries) that started this second.
+static void padInAWait() {
+  family(true);
+  shell::PinLocks l;
+  l.lock[0] = {now(), 4, 0, shell::pinCode("1234")};
+  shell::savePinLocks(g_store, l);
+  boot();
+  step(false, 0, 0);
+  tapAt(80, 80 - (3 * 26 - 2) / 2 + 12);   // pickRow(0, 3)'s middle: Sam
+}
+enum Scene { SC_PICKER, SC_LAUNCHER, SC_PAD, SC_GAME };
+static Scene setScene(chaos::Rng& rng, const chaos::Fingers& f) {
+  const uint32_t r = rng.below(10);   // half the seeds in a game (more in an empty room: holds), the rest at the shell
+  const Scene at = r < (f.kid ? 5u : 7u) ? SC_GAME : r < 8 ? SC_PICKER : r < 9 || !f.kid ? SC_LAUNCHER : SC_PAD;
+  if (at == SC_PAD) { padInAWait(); return at; }
+  family(f.kid);
+  if (at == SC_PICKER) { boot(); step(false, 0, 0); }
+  if (at == SC_GAME) {
+    g_shell.openApp(APPS[rng.below(N_APPS)]->name());
+    for (int i = 0; i < 60; i++) step(false, 0, 0);
+  }
+  return at;
+}
+
+// The kid's next gesture: the monkey's mix (taps, double taps, drags, slow taps, long presses) plus the room's very
+// quick and very long presses, then a pause. On the pad, quick taps on the keys and nothing longer.
+struct Hand { int x = 80, y = 80, ex = 80, ey = 80, left = 0, len = 0, gap = 0; bool down = false; };
+static void nextGesture(Hand& h, chaos::Rng& rng, const chaos::Fingers& f, bool pad) {
+  do { h.x = (int)rng.below(160); h.y = (int)rng.below(160); } while (!gfx::inCircle(h.x, h.y, 2));
+  if (pad) { h.x = 40 + (int)rng.below(81); h.y = 45 + (int)rng.below(95); }
+  h.ex = h.x; h.ey = h.y;
+  const int r = (int)rng.below(100);
+  if (pad) h.len = (int)rng.range(1, 4);
+  else if (r < f.quick) h.len = 1;
+  else if (r < f.quick + f.slow) h.len = (int)rng.range(50, 150);
+  else if (r < 70) h.len = 2;
+  else if (r < 80) { h.len = (int)rng.range(4, 9); h.ex = (int)rng.below(160); h.ey = (int)rng.below(160); }   // a drag
+  else if (r < 95) h.len = (int)rng.range(1, 5);
+  else h.len = 18;
+  h.left = h.len;
+  h.gap = pad ? (int)rng.range(2, 8) : (int)rng.range(1, 12);
+}
+static void kidFrame(Hand& h, chaos::Rng& rng, const chaos::Fingers& f, bool pad) {
+  if (!h.left && !h.gap) nextGesture(h, rng, f, pad);
+  if (h.left) {
+    const int k = h.len - h.left--;
+    step(true, h.x + (h.ex - h.x) * k / h.len, h.y + (h.ey - h.y) * k / h.len);
+    return;
+  }
+  h.gap--;
+  step(false, h.ex, h.ey);
+}
+
+struct Seen { char was[32]; int kids; bool dark; };
+// Something only a hold does, seen since the last frame (`ghosts`: nothing else touched the glass).
+static const char* heldBy(const Seen& w) {
+  const char* now = g_shell.screenName();
+  if (!w.dark && g_dark) return "the board went to sleep";
+  if (!strncmp(now, "sys_", 4) && strncmp(w.was, "sys_", 4)) return "Admin opened";
+  if ((is(now, "delete") || is(now, "no_delete")) && !is(w.was, now)) return "a delete hold";
+  if (heldPlay(w.was) && is(now, "launcher")) return "a game's held way out";
+  if (is(w.was, "race_play") && is(now, "race_pause")) return "Rally's lap chip";
+  return nullptr;
+}
+static void checkFrame(Seen& w, const chaos::Fingers& f, chaos::TouchStats& st) {
+  const char* now = g_shell.screenName();
+  assert(now && *now);
+  if (!f.kid) {
+    const char* held = heldBy(w);
+    if (held && !strcmp(f.name, "palms")) {
+      st.held++;
+      if (getenv("CHAOS_TRACE")) fprintf(stderr, "a palm: %s (%s -> %s)\n", held, w.was, now);
+    }
+    else if (held) { fprintf(stderr, "touch: %s from noise alone (%s -> %s)\n", held, w.was, now); abort(); }
+  }
+  if (g_shell.profileCount() < w.kids && !is(w.was, "delete")) {
+    fprintf(stderr, "touch: a profile went without its confirmation (%s -> %s)\n", w.was, now);
+    abort();
+  }
+  snprintf(w.was, sizeof w.was, "%s", now);
+  w.kids = g_shell.profileCount();
+  w.dark = g_dark;
+}
+// One frame with the UI audit on: the screen's targets land in UiAudit::regions.
+template <class F> static void audited(F frame) {
+  UiAudit::enabled = true; UiAudit::reset();
+  frame();
+  UiAudit::enabled = false;
+}
+// Once the room calms, a kid looking for home: wakes the glass, then presses the screen's targets one after another
+// (held 760 ms on a page whose way out is held, tapped elsewhere), the one nearest the top's middle first (the back
+// or home button), then the biggest, each once a screen, until the launcher or the picker shows. A screen none of
+// them leaves is stuck.
+struct Tried { char screen[32]; int x, y; };
+static bool tried(const std::vector<Tried>& t, int x, int y) {
+  for (const Tried& a : t) if (is(a.screen, g_shell.screenName()) && a.x == x && a.y == y) return true;
+  return false;
+}
+static long rank(const UiAudit::Rect& r) {
+  const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return cy <= 30 ? (long)(cx - 80) * (cx - 80) + (long)(cy - 12) * (cy - 12) : (1L << 20) - (long)r.w * r.h;
+}
+static bool target(int& x, int& y, const std::vector<Tried>& done) {
+  audited([&] { step(false, x, y); });
+  long best = 1L << 30;
+  for (int i = 0; i < UiAudit::count; i++) {
+    const UiAudit::Rect& r = UiAudit::regions[i];
+    const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    if (gfx::inCircle(cx, cy) && !tried(done, cx, cy) && rank(r) < best) { best = rank(r); x = cx; y = cy; }
+  }
+  return best < (1L << 30);
+}
+// Before the room: a kid starting the game, tapping its biggest target (Play, Go, OK) until a page with a held way out
+// shows, so the noise meets the pages where holds matter. Gives up after a few: the room plays wherever it is.
+static void intoPlay() {
+  for (int tries = 0; tries < 8 && !heldPlay(g_shell.screenName()) && !home(); tries++) {
+    audited([] { step(false, 0, 0); });
+    int x = -1, y = -1, area = 0;
+    for (int i = 0; i < UiAudit::count; i++) {
+      const UiAudit::Rect& r = UiAudit::regions[i];
+      if (r.w * r.h > area && gfx::inCircle(r.x + r.w / 2, r.y + r.h / 2) && r.y + r.h / 2 > 30) {
+        area = r.w * r.h; x = r.x + r.w / 2; y = r.y + r.h / 2;
+      }
+    }
+    if (x < 0) return;
+    tapAt(x, y);
+  }
+}
+static void wayOut() {
+  for (int i = 0; i < 25; i++) step(false, 0, 0);
+  std::vector<Tried> done;
+  for (int tries = 0; tries < 150 && !home(); tries++) {
+    if (g_dark) { tapAt(80, 80); continue; }
+    int x = 80, y = 12;
+    if (!target(x, y, done)) {   // every target on this screen tried: round again here
+      std::erase_if(done, [](const Tried& t) { return is(t.screen, g_shell.screenName()); });
+      target(x, y, done);
+    }
+    Tried t = {{}, x, y};
+    snprintf(t.screen, sizeof t.screen, "%s", g_shell.screenName());
+    done.push_back(t);
+    if (getenv("CHAOS_TRACE")) fprintf(stderr, "way out: %s, press %d %d\n", t.screen, x, y);
+    if (heldPlay(t.screen)) { press(x, y, 760); for (int i = 0; i < 15; i++) step(false, x, y); }
+    else tapAt(x, y);
+  }
+  if (!home()) { fprintf(stderr, "touch: no way out of %s\n", g_shell.screenName()); abort(); }
+}
+
+// The ghosts' aim: the targets this frame's screen tested (the UI audit's regions), where a phantom touch matters.
+static void aimGhosts() {
+  auto& at = g_touch->aims();
+  at.clear();
+  for (int i = 0; i < UiAudit::count; i++) at.push_back({UiAudit::regions[i].x + UiAudit::regions[i].w / 2, UiAudit::regions[i].y + UiAudit::regions[i].h / 2});
+}
+static uint32_t g_sweepEpoch = 0, g_sweepMs = 0;   // every seed starts on the same clock: a replay is the sweep's run
+static void touchRoom(uint32_t seed, const chaos::Fingers& f, chaos::TouchStats& st) {
+  chaos::Rng rng(seed ^ 0x70C4u);
+  g_ms = g_sweepMs; g_epoch = g_sweepEpoch;
+  delete g_touch; g_touch = nullptr;
+  g_tracker = InputTracker{}; g_wakeGate = WakeGate{};
+  const Scene scene = setScene(rng, f);
+  if (scene == SC_GAME && rng.pct(60)) intoPlay();
+  g_touch = new chaos::Touch(f, seed, &st);
+  Seen w = {};
+  snprintf(w.was, sizeof w.was, "%s", g_shell.screenName());
+  w.kids = g_shell.profileCount(); w.dark = g_dark;
+  const bool pad = scene == SC_PAD && is(w.was, "pin");
+  char at[32];
+  snprintf(at, sizeof at, "%s", w.was);
+  const int frames = pad ? 175 : (int)rng.range(150, 400);   // the pad: 7 s, through the 5 s wait's end
+  Hand h;
+  for (int i = 0; i < frames; i++) {
+    audited([&] { if (f.kid) kidFrame(h, rng, f, pad); else step(false, 0, 0); });
+    if (f.aim) aimGhosts();
+    checkFrame(w, f, st);
+  }
+  st.frames += (uint64_t)frames;
+  if (getenv("CHAOS_TRACE")) fprintf(stderr, "seed %u %s: scene %d from %s, after %d frames %s\n", seed, f.name, (int)scene, at,
+                                     frames, g_shell.screenName());
+  if (pad && strikes() != 4) { fprintf(stderr, "touch: a code was typed while the kid tapped through the wait (strikes %u)\n", strikes()); abort(); }
+  g_touch->settle(true);
+  wayOut();
+}
+static int touchSweep(int argc, char** argv) {
+  static char cmd[200];   // the sweep's argv[0]: what its replay line prints
+  snprintf(cmd, sizeof cmd, "%s --touch-sweep", argv[0]);
+  argv[1] = cmd;
+  g_sweepEpoch = g_epoch; g_sweepMs = g_ms;
+  const int rc = chaos::sweep(argc - 1, argv + 1, 30, chaos::FINGERS,
+                              chaos::Job<chaos::Fingers, chaos::TouchStats>{touchRoom, chaos::report});
+  wipe(); rmdir("build/host"); rmdir("build");
+  if (chdir("../..") == 0) rmdir(g_sweepDir);
+  return rc;
+}
+#endif
+
 #ifdef HAVE_SDL
 static void onKey(SDL_Keycode k, bool& run) {
   if (k == SDLK_q || k == SDLK_ESCAPE) run = false;
@@ -801,12 +1094,18 @@ int main(int argc, char** argv) {
     else if (!strcmp(argv[i], "--now") && i + 1 < argc) g_epoch = (uint32_t)atol(argv[++i]);
     else if (!strcmp(argv[i], "--fresh")) wipe();
   }
+#ifndef __EMSCRIPTEN__
+  if (!chaosArg(argc, argv)) return 2;
+#endif
 #ifdef __EMSCRIPTEN__
   mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore's saves, in the page's memory: gone on reload
 #endif
   boot(false);
   g_epoch = timezones::toUtc(g_epoch);   // --now and the deterministic default remain local-wall inputs
   g_shell.update(now(), g_ms, Input{});   // initial programmatic profile/newgame hooks run before the first rendered frame
+#ifndef __EMSCRIPTEN__
+  if (touchSweepAsked(argc, argv)) return touchSweep(argc, argv);
+#endif
 #ifdef __EMSCRIPTEN__
   demoProfile();
   return 0;   // the runtime stays up; the page drives it through web_cmd

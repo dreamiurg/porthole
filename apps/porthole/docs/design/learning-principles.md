@@ -3,8 +3,8 @@
 > 2026-11-16: the puzzles and Little reads described here as Biscuit's moved to Pets Club (`games/pets-club/learn.cpp`,
 > its Play menu); Biscuit keeps its stories and discoveries. The plan below is unchanged.
 
-Porthole is built for two kids: one at the start of US first grade (about 6) and one at the start of third grade
-(about 8). Several games teach on purpose (Biscuit's puzzles and stories, Times Cards). This page is the guidance for
+Porthole's learning games aim at two bands: a kid at the start of US first grade (about 6) and one at the start of
+third grade (about 8). Several games teach on purpose (Biscuit's puzzles and stories, Times Cards). This page is the guidance for
 choosing and shaping a learning mechanic: what the research supports, how strongly, and what that means on a round
 touchscreen with no sound. Read it before proposing or building any mechanic that is meant to teach.
 
@@ -39,8 +39,8 @@ theory, one small study or advocacy. Where a number comes from a secondary sourc
 7. **Number sense comes from placing numbers on a line.** Linear number board games close gaps in number-line
    estimation in four 15-minute sessions (Siegler & Ramani 2008, preschoolers), and only when the child counts on from
    the current square, not from 1 (Laski & Siegler 2013, kindergarten). Fraction magnitude on a line predicts maths
-   achievement (Siegler et al. 2011) and drives fraction interventions (Fuchs et al. 2016, fourth grade). For the
-   6-year-old: placing and counting on along 0 to 20 and 0 to 100. For the 8-year-old: fractions with denominators 2,
+   achievement (Siegler et al. 2011) and drives fraction interventions (Fuchs et al. 2016, fourth grade). For a
+   6-year-old: placing and counting on along 0 to 20 and 0 to 100. For an 8-year-old: fractions with denominators 2,
    3, 4, 6 and 8 as points on 0 to 1 (Common Core 3.NF.2). *Moderate.*
 8. **Build fact fluency on strategies, and keep time pressure invisible.** Grade 1 expects fluency within 10 by
    strategies such as making ten (1.OA.6); grade 3 expects all single-digit products and their divisions by the end of
@@ -58,7 +58,7 @@ theory, one small study or advocacy. Where a number comes from a secondary sourc
     must never cost stars. *Moderate.*
 11. **Reading for a first grader is decoding first.** Systematic phonics helps most in kindergarten and first grade,
     and in first grade lifts comprehension too (National Reading Panel 2000); reading is decoding times language
-    comprehension (Gough & Tunmer 1986). Text for the 6-year-old should use letter patterns already met (decodable
+    comprehension (Gough & Tunmer 1986). Text for a 6-year-old should use letter patterns already met (decodable
     text; immediate accuracy gains, long-term effect unproven: Cheatham & Allor 2012), short, with a comprehension
     question. With no sound we cannot teach phonics properly; "fill in the missing letter" is spelling, and there is no
     direct evidence for it. *Strong for phonics in general, weak for our format.*

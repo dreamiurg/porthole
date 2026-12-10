@@ -1,0 +1,31 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 66 130
+wait 1000
+tap 80 123
+wait 1500
+snap s12_a
+ui
+tap 110 90
+wait 2500
+snap s12_b
+ui
+tap 110 90
+wait 2500
+snap s12_c
+ui
+tap 75 90
+wait 2500
+snap s12_d_back_x75
+tap 64 60
+wait 2500
+snap s12_e_back_x64
+tap 79 120
+wait 2500
+snap s12_f_back_x79_first
+tap 80 120
+wait 2500
+snap s12_g_fwd_x80

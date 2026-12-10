@@ -6,7 +6,7 @@
 #include "ui.h"
 
 namespace starfighter {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Star Fighter"; }
   const gfx::Sprite& icon() const override;

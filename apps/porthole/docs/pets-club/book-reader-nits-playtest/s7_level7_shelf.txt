@@ -1,0 +1,40 @@
+reset
+newgame Ava Pip
+dbg readlevel en7
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+snap s7_shelf15
+tap 134 60
+wait 500
+snap s7_shelf16
+tap 134 60
+wait 500
+snap s7_shelf17
+tap 134 60
+wait 500
+snap s7_shelf18
+tap 134 60
+wait 500
+snap s7_shelf19
+tap 134 60
+wait 500
+snap s7_shelf20

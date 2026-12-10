@@ -1,0 +1,70 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 6000
+tap 121 128
+wait 5000
+tap 121 128
+wait 300
+tap 121 128
+wait 100
+snap lem_dbl
+echo DBL
+debug
+wait 1500
+ui
+tap 121 128
+wait 5000
+echo P2
+debug
+snap lem_bk0
+tap 40 128
+wait 300
+snap lem_bk1
+echo BK1
+debug
+tap 40 128
+wait 1500
+snap lem_bk2
+echo BK2
+debug
+tap 121 128
+wait 800
+echo F1
+debug
+snap lem_fw1
+tap 121 128
+wait 1200
+echo F2
+debug
+snap lem_fw2
