@@ -89,7 +89,8 @@ expect page=11
 expect picture=0
 snap d0_question
 ui-check
-# a plausible wrong pick (potato) is gentle: the end card, no stuck screen
+# a plausible wrong pick (potato) is gentle: the end card, no stuck screen (the question takes a press begun after its first second)
+wait 1050
 tap 76 60
 wait 3500
 expect-screen celebrate

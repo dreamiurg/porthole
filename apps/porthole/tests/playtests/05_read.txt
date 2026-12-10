@@ -52,25 +52,30 @@ snap 02b_picture
 tap 120 80
 expect picture=1
 wait 650
-tap 120 80
+# a poke at the picture itself is not a page turn, on either half
+tap 90 80
+expect picture=1
+tap 60 80
+expect picture=1
+tap 120 130
 expect page=1
 expect picture=0
-# back across the picture: the picture again, then page 1, which no longer waits once turned past
+# back across the picture: the picture again (its arrow row turns it), then page 1, which no longer waits once turned past
 tap 40 80
 expect picture=1
-tap 40 80
+tap 40 130
 expect page=0
 expect picture=0
 tap 120 80
 expect picture=1
 wait 650
-tap 120 80
+tap 120 130
 expect page=1
 wait 9000
 tap 120 80
 expect page=2
-# the left half turns back
-tap 40 80
+# the left half turns back, right up to the middle (a tap at x 72 used to turn forward)
+tap 72 80
 expect page=1
 wait 9000
 tap 120 80
@@ -78,10 +83,19 @@ wait 9000
 tap 120 80
 expect picture=3
 wait 650
-tap 120 80
+tap 120 130
 wait 9000
+# a page read to its end and left backward does not wait again: back to the picture and forward, it turns at once
+tap 40 80
+expect picture=3
+wait 650
+tap 120 130
+expect page=3
+# a double tap on the last page: the second tap lands where the bottom answer is, and answers nothing
 tap 120 80
-wait 450
+wait 600
+tap 118 130
+wait 1400
 expect-screen read
 expect page=4
 snap 03_question
@@ -103,8 +117,9 @@ expect-screen celebrate
 wait 800
 tap 80 80
 wait 450
-# back to the shelf, the next book on it first
+# back to the shelf, still on the book just read
 expect-screen books
+expect book=30
 expect books=1
 # first read +15 bond, right answer +5
 expect bond=20

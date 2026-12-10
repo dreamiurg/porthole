@@ -1,0 +1,22 @@
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 60 106
+wait 700
+snap l2_strip_60
+tap 80 106
+wait 700
+snap l2_strip_80
+tap 100 106
+wait 700
+snap l2_strip_100
+tap 140 106
+wait 700
+snap l2_strip_140

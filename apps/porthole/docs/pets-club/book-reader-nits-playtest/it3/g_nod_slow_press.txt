@@ -1,0 +1,231 @@
+# Remy presses the picture's right half for 800 ms (slow finger); frames every 20 ms from press to 1 s after lift
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 84 133
+wait 6500
+tap 104 84
+wait 6000
+tap 104 84
+wait 1500
+down 106 82
+wait 20
+snap it3_g_20
+wait 20
+snap it3_g_40
+wait 20
+snap it3_g_60
+wait 20
+snap it3_g_80
+wait 20
+snap it3_g_100
+wait 20
+snap it3_g_120
+wait 20
+snap it3_g_140
+wait 20
+snap it3_g_160
+wait 20
+snap it3_g_180
+wait 20
+snap it3_g_200
+wait 20
+snap it3_g_220
+wait 20
+snap it3_g_240
+wait 20
+snap it3_g_260
+wait 20
+snap it3_g_280
+wait 20
+snap it3_g_300
+wait 20
+snap it3_g_320
+wait 20
+snap it3_g_340
+wait 20
+snap it3_g_360
+wait 20
+snap it3_g_380
+wait 20
+snap it3_g_400
+wait 20
+snap it3_g_420
+wait 20
+snap it3_g_440
+wait 20
+snap it3_g_460
+wait 20
+snap it3_g_480
+wait 20
+snap it3_g_500
+wait 20
+snap it3_g_520
+wait 20
+snap it3_g_540
+wait 20
+snap it3_g_560
+wait 20
+snap it3_g_580
+wait 20
+snap it3_g_600
+wait 20
+snap it3_g_620
+wait 20
+snap it3_g_640
+wait 20
+snap it3_g_660
+wait 20
+snap it3_g_680
+wait 20
+snap it3_g_700
+wait 20
+snap it3_g_720
+wait 20
+snap it3_g_740
+wait 20
+snap it3_g_760
+wait 20
+snap it3_g_780
+wait 20
+snap it3_g_800
+up
+wait 20
+snap it3_g_820
+wait 20
+snap it3_g_840
+wait 20
+snap it3_g_860
+wait 20
+snap it3_g_880
+wait 20
+snap it3_g_900
+wait 20
+snap it3_g_920
+wait 20
+snap it3_g_940
+wait 20
+snap it3_g_960
+wait 20
+snap it3_g_980
+wait 20
+snap it3_g_1000
+wait 20
+snap it3_g_1020
+wait 20
+snap it3_g_1040
+wait 20
+snap it3_g_1060
+wait 20
+snap it3_g_1080
+wait 20
+snap it3_g_1100
+wait 20
+snap it3_g_1120
+wait 20
+snap it3_g_1140
+wait 20
+snap it3_g_1160
+wait 20
+snap it3_g_1180
+wait 20
+snap it3_g_1200
+wait 20
+snap it3_g_1220
+wait 20
+snap it3_g_1240
+wait 20
+snap it3_g_1260
+wait 20
+snap it3_g_1280
+wait 20
+snap it3_g_1300
+wait 20
+snap it3_g_1320
+wait 20
+snap it3_g_1340
+wait 20
+snap it3_g_1360
+wait 20
+snap it3_g_1380
+wait 20
+snap it3_g_1400
+wait 20
+snap it3_g_1420
+wait 20
+snap it3_g_1440
+wait 20
+snap it3_g_1460
+wait 20
+snap it3_g_1480
+wait 20
+snap it3_g_1500
+wait 20
+snap it3_g_1520
+wait 20
+snap it3_g_1540
+wait 20
+snap it3_g_1560
+wait 20
+snap it3_g_1580
+wait 20
+snap it3_g_1600
+wait 20
+snap it3_g_1620
+wait 20
+snap it3_g_1640
+wait 20
+snap it3_g_1660
+wait 20
+snap it3_g_1680
+wait 20
+snap it3_g_1700
+wait 20
+snap it3_g_1720
+wait 20
+snap it3_g_1740
+wait 20
+snap it3_g_1760
+wait 20
+snap it3_g_1780
+wait 20
+snap it3_g_1800

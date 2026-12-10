@@ -1,0 +1,31 @@
+# Mila (7) opens The Big Splash by tapping its cover, taps the middle of the screen to go on
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+snap it3_r_m4_a_p1_ready
+tap 82 90
+wait 300
+snap it3_r_m4_b_pic1
+ui
+# she pokes the middle of the picture
+tap 80 70
+wait 150
+snap it3_r_m4_c_pic1_tap_150ms
+wait 600
+snap it3_r_m4_d_pic1_tap_750ms
+# double tap on picture
+tap 75 60
+wait 120
+tap 75 60
+wait 200
+snap it3_r_m4_e_pic1_dbl
+wait 1500
+snap it3_r_m4_f_pic1_later

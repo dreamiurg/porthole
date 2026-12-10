@@ -1,7 +1,7 @@
 # English middle shelf picture book: "Where Is Bear?" (book 4) has 5 text pages and 2 pictures, after pages 2 and 5.
 # From the black-box persona run in docs/book-pictures/playtest-en-middle.md (played on Moon Puppy, whose pictures were
 # then held back for a redraw). A reader turns every page, double-taps into a picture (the second tap is ignored),
-# pokes the dog in the picture (that turns the page), goes back across a picture, and answers the question after the last picture.
+# pokes the dog in the picture (it stays), goes back across a picture, and answers the question after the last picture.
 newgame Sam Biscuit
 wait 2400
 tap 92 129
@@ -63,9 +63,11 @@ tap 118 130
 expect picture=2
 snap d1_bear_bed
 ui-check
-# a poke at the dog inside the picture turns the page
+# a poke at the dog inside the picture makes a heart and keeps the picture; the arrow's row turns it
 wait 650
 tap 76 66
+expect picture=2
+tap 118 130
 expect page=2
 expect picture=0
 # back across the picture, then forward again
@@ -90,6 +92,8 @@ expect page=5
 expect picture=0
 snap d1_question
 ui-check
+# the question ignores a press begun in its first second
+wait 1050
 tap 80 102
 wait 3500
 expect-screen celebrate
