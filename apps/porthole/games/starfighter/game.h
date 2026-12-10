@@ -36,7 +36,8 @@ class Game final : public App {
   tilt::Grav neutral_ = {0, 1000, 0};
   ui::FreshGate gate_;
   ui::Hold hold_;
-  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, taps_ = 0, seed_ = 1, runNo_ = 0;
+  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, taps_ = 0, seed_ = 1, runNo_ = 0, gripMs_ = 0;
+  bool demo_ = false;   // AppEnter::demo: no title page, and a held grip is Continue
   float bank_ = 0;
   bool home_ = false, daylight_ = false;
 

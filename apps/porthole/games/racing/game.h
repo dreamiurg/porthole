@@ -50,6 +50,7 @@ class Game final : public App {
   uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, clockMs_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
   int track_ = 0;
   float steer_ = 0;
+  bool quick_ = false;   // demo mode: the grip page starts the race by itself, no cards, no Go
   bool home_ = false, daylight_ = false, seenHowTo_ = false, recenter_ = false, gripLost_ = false, gripSet_ = false;
   bool boost_ = false, rocket_ = false;   // fresh presses waiting for the next simulation step
   // The leaderboard: every profile's best times (their saves, read on entry), this kid's own among them.
@@ -63,7 +64,7 @@ class Game final : public App {
   // The garage (garage.h): the page's item, this visit's purchases for Undo, the not-enough-stars hint's timer.
   garage::Item item_{};
   garage::Visit visit_{};
-  uint32_t hintMs_ = 0, resultsMs_ = 0;
+  uint32_t hintMs_ = 0, resultsMs_ = 0, gripMs_ = 0;
   int8_t rankUp_ = -1;             // the rank this finish reached, for the Results banner (-1: none)
   bool boardStock_ = false;        // Times: the Stock board (parts off) rather than Tuned (every time)
   purse::Day pay_;                 // today's paid finishes (purse.h)

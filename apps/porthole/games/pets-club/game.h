@@ -51,6 +51,7 @@ class Game final : public App {
   // every profile on the device, for Paw Street; kids_[self_] is the one playing
   Profile kids_[MAX_PROFILES] = {}; Save kidSaves_[MAX_PROFILES]; bool kidHas_[MAX_PROFILES] = {}; int nKids_ = 0, self_ = 0;
   bool dirty_ = false, urgent_ = false, haveSave_ = false, wantsHome_ = false;
+  bool demo_ = false;   // AppEnter::demo: a guest gets a pup at once, no parcel, naming or house
   ui::FreshGate gate_;   // every screen change ignores touches for a moment (os/ui.h)
   int wordCols_ = 3;
   uint32_t now_ = 0, ms_ = 0, screenMs_ = 0, pressMs_ = 0, lastTickSec_ = 0;   // pressMs_: when the current (or last) press began

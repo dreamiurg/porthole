@@ -8,7 +8,9 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
 
 ## Player contract
 
-- Every launcher entry begins at Title. Start opens the grip lesson; hold the
+- In demo mode (`AppEnter::demo`, 2026-12-09) an entry skips Title, and the grip page goes on to the brief by itself
+  once the grip is steady and the page has shown 1.5 s (`DEMO_GRIP_MS`); FLY stays.
+- Every other launcher entry begins at Title. Start opens the grip lesson; hold the
   puck upright like a steering wheel and steady for 350 ms, then tap Continue.
   A short mission brief leads to a fresh three-life run. Flat tabletop yaw
   cannot be measured by the current accelerometer-only firmware, so flat or
