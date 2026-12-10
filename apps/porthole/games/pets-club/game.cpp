@@ -164,21 +164,21 @@ bool Game::debugBooks(const char* cmd) {
   if (!lvl && !ask && strncmp(cmd, "read ", 5)) return false;
   const char* a = cmd + (lvl ? 10 : ask ? 4 : 5);
   const books::Lang l = !strncmp(a, "uk", 2) ? books::UK : books::EN; const int n = atoi(a + 2);   // "uk5" or "uk 5": the sim passes one argument
-  if (ask) {   // "ask en|uk N": book N open on its question, as if just turned to
-    if (n < 0 || n >= books::count(l)) return true;
-    int at = -1;
-    for (int pass = 0; pass < 2 && at < 0; pass++) {   // a later chapter is on the shelf once the chapters before it are read
-      if (pass) for (int k = 0; k < n; k++) books::markRead(save_, l, k);
-      openShelf(l); for (int k = 0; k < nShelf_; k++) if (shelf_[k] == n) at = k;
-    }
-    if (at < 0) return true;
-    bookSel_ = at; openBook(); page_ = readTo_ = books::pages(curBook()); askQuestion();
-    return true;
-  }
+  if (ask) { debugAsk(l, n); return true; }
   if (lvl) { skills::State k = skills::get(*book_, books::skill(l)); k.started = true; k.calibrating = false; k.theta = k.peak = n * skills::LEVEL; skills::put(*book_, books::skill(l), k); }
   else if (n >= 0 && n < books::count(l)) books::markRead(save_, l, n);
   if (screen_ == SC_BOOKS) openShelf(lang_);
   return true;
+}
+void Game::debugAsk(int l, int n) {   // "ask en|uk N": book N open on its question, as if just turned to
+  if (n < 0 || n >= books::count(L(l))) return;
+  int at = -1;
+  for (int pass = 0; pass < 2 && at < 0; pass++) {   // a later chapter is on the shelf once the chapters before it are read
+    if (pass) for (int k = 0; k < n; k++) books::markRead(save_, L(l), k);
+    openShelf(l); for (int k = 0; k < nShelf_; k++) if (shelf_[k] == n) at = k;
+  }
+  if (at < 0) return;
+  bookSel_ = at; openBook(); page_ = readTo_ = books::pages(curBook()); askQuestion();
 }
 void Game::debugAge(const char* cmd) {   // the dog's age and breed, the farm, the kid's age
   if (!strcmp(cmd, "grown")) save_.adoptedAt -= 10 * 86400;

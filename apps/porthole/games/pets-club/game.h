@@ -181,7 +181,7 @@ class Game final : public App {
   void refreshShelf(); void openShelf(int lang); void openBook(); void drawBookShelf(); void updateBookShelf();
   void drawCoverIcon(int cx, int cy, int icon); bool pageWaits() const; void bookDone(bool right);
   int bookTitleLines(const struct Book& bk) const; int bookAnswerTop(const struct Book& bk) const;
-  ui::Box bookAnswerBox(const struct Book& bk, int i) const; bool answersOnArrow(const struct Book& bk) const; void askQuestion();
+  ui::Box bookAnswerBox(const struct Book& bk, int i) const; bool answersOnArrow(const struct Book& bk) const; void askQuestion(); void debugAsk(int lang, int n);
   void updateRead(); void turnPage(int dir); void drawRead(); void drawReadPage(int top, int npages); void drawReadMarks(int npages); void drawPicture(int top); void drawReadQuestion(int qTop);
   bool ukBook() const { return lang_ == 1 && (screen_ == SC_BOOKS || screen_ == SC_READ); }
   void drawBookText();   // a Ukrainian book's Andika over the expanded frame (ukrainian.cpp)
