@@ -40,7 +40,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
    The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together sends the kid's profile name
    and avatar over a short-range radio link (ESP-NOW broadcasts, no wifi network, never past the room) to
-   Portholes nearby, so the kids see who is joining; only while Rally's track cards or a race together are open, and
+   Portholes nearby, so the kids see who is joining; only while Admin's Race together is on (off by default) and
+   Rally's track cards or a race together are open, and
    nothing else about the kid goes with it (on the cards a broadcast says who is there with only the name and avatar;
    in a party, the race itself, such as the levels and the car's place). ESP-NOW broadcasts are not encrypted: any
    radio in range on channel 1 could read them.

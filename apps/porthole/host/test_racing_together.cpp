@@ -478,6 +478,21 @@ void noRadio() {
   assert(k.screen() == Game::Screen::Tracks && !k.g.duo().mates && !k.g.duo().on);
 }
 
+// Race together switched off (Admin 3/3, os/lan.h): the game is given no radio, never starts it, and its cards are a
+// solo board's; a board nearby with the switch on sees nobody.
+void switchedOff() {
+  Air air;
+  MemRadio a(&air, 11), b(&air, 22);
+  Kid near("Sam", 0, &a);
+  lan::setEnabled(false);
+  Kid off("Oki", 1, &b);
+  lan::setEnabled(true);
+  for (int i = 0; i < 25; i++) { air.now++; near.frame(); off.frame(); }
+  off.frame(true, paint::TOGETHER.x + 20, paint::TOGETHER.y + 10); off.frame(true, paint::TOGETHER.x + 20, paint::TOGETHER.y + 10); off.frame();
+  assert(!b.on && !off.g.duo().radio && !off.g.duo().mates && !off.g.duo().on && off.screen() == Game::Screen::Tracks);
+  assert(a.on && !near.g.duo().mates);
+}
+
 // Race! with four faces, the grip row of four and the results of four stay on the glass and inside their boxes.
 void drawn() {
   std::vector<uint16_t> fb(480 * 480);
@@ -539,7 +554,9 @@ void geometry() {
 
 int main() {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
+  lan::setEnabled(true);   // Race together on (Admin 3/3), as on every board these tests stand for; switchedOff turns it off
   geometry();
+  switchedOff();
   fieldOfFive();
   drawn();
   noRadio();

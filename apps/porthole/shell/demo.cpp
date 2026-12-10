@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
+#include "lan.h"
 #include "packed_image.h"
 #include "shell.h"
 #include "telemetry.h"
@@ -83,8 +84,12 @@ bool Shell::saveDemo(bool on) {
   enterMode(on);
   return true;
 }
-// The sim's `dbg demo`: Admin 3/3's switch, from anywhere but a game.
-void Shell::debugDemo(const char* cmd) { if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_); }
+// The sim's `dbg demo` and `dbg together`: Admin 3/3's switches, from anywhere but a game (it keeps its radio).
+void Shell::debugDemo(const char* cmd) {
+  if (screen_ == SH_APP) return;
+  if (!strcmp(cmd, "demo")) saveDemo(!demo_);
+  if (!strcmp(cmd, "together")) saveTogether(!lan::enabled());
+}
 bool Shell::attractDue(bool inGame) const {
   return demo_ && !slept_ && activity_.idleMs(ms_) >= (inGame ? ATTRACT_GAME_MS : ATTRACT_LAUNCHER_MS);
 }
@@ -129,4 +134,6 @@ void Shell::drawShow() {
 void Shell::debugShow() const {
   const bool show = screen_ == SH_SHOW;
   printf("[demo demo=%d attract=%d pic=%d]\n", demo_ ? 1 : 0, show && showAuto_ ? 1 : 0, show ? show_ : -1);
+  lan::Radio* const air = lan::radioSlot();   // Admin 3/3's other switch, and the radio itself, gate or not
+  printf("[together together=%d radio_on=%d]\n", lan::enabled() ? 1 : 0, air && air->state() != lan::S_OFF ? 1 : 0);
 }

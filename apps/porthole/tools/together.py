@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rally's race together on two to four sims at once: `snap --serve` processes on this computer, each in its own
-directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here.
+directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here. Each turns
+Race together on first (Admin 3/3; off by default, so a sim's Rally is solo).
 
   python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]]   # after `make build/host/snap`; writes OUTDIR/<kid>_*.bmp
 
@@ -27,6 +28,7 @@ class Sim:
         os.makedirs(os.path.join(self.dir, "build", "host"))
         args = [SNAP, "--serve", "--fresh"] + (["--chaos", chaos] if chaos else [])
         self.p = subprocess.Popen(args, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.do("dbg together")  # Admin 3/3's Race together: off on a fresh board
         for kid in profiles:
             self.do(f"profile {kid} 7")
         self.do("app Rally")
