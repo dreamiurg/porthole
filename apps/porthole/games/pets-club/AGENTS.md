@@ -269,7 +269,9 @@ unseen. No answer sits on the forward arrow's spot (`ARROW_SPOT`, 24x22 around i
 last page taps again: the answers lift 2 px if that clears it, or else narrow to x 26..108 (83 px, text 77); a book
 with an answer too wide for that keeps them wide and swallows the question's first tap on the spot, and each next one there within 2 s of the last (`arrowGuard_`, `spotTapMs_`, `SPOT_RUN_MS`;
 `host/test_pet.cpp` allows at most 4 such books, so a new one is reworded shorter; `dbg ask en|uk N` opens a question,
-playtest `d2_question_arrow`). A tap on the picture itself only makes a heart, and a forward tap on a page still
+playtest `d2_question_arrow`). The run carries on past the question: a tap on the spot within 2 s of the last one there
+(`spotRunOn`, recorded on the reader and The End card) never presses "Read again" on the cover picker, which lies under
+it; after a 2 s pause it does (playtest `d3_end_card_arrow`). A tap on the picture itself only makes a heart, and a forward tap on a page still
 waiting does nothing; both nod the forward arrow (6 px, four nods). The arrows' row and the sides turn (the left half
 back, the right half forward). A page
 already turned past in this read, or left backward once its wait was over (`readTo_`), never waits again, so going

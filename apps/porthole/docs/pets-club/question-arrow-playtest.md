@@ -150,3 +150,15 @@ No Blocker.
 - **m3 (the nod reads "this way" for both a waiting page and a picture):** kept by design; game design asked for the same nod on both.
 - **"Read again" under the arrow's spot on the end card:** existing behaviour, not changed here; noted for game design as a follow-up.
 - **Nits (off-centre column, tight padding on two-line answers, the shadow corner on uk30):** accepted; every answer box stays inside the circle (`host/test_pet.cpp`).
+
+## Iteration 3: The End card and "Read again"
+
+Follow-up: run-on taps on the arrow's spot (each within 2 s of the last there) now carry through The End card and are
+swallowed on the cover picker, whose "Read again" lies under the spot. Report: `question-arrow-playtest/iteration-3-end-card.md`
+(persona Tess, 6). Verdict: Pass; fast tapping never reopened the book in over 100 run-on taps, and a 2 s pause or a tap on
+the middle of the button opens it. Scenarios `d3_end_card_arrow` and `d4_end_card_center`.
+
+Resolutions: the Minor (a kid re-tapping the button's right edge about once a second keeps extending the wait) is kept as
+designed: the rule is that run-on taps there never press "Read again", and the middle of the button always works. The Nit
+(a quick tap on the edge of "Read to me!" right after picking another book with the arrow is ignored) is the same rule
+and is kept. Fast tapping past the answer's "It was:" line predates this change and is out of scope.
