@@ -5,7 +5,22 @@ Print files for the handheld case and the steering wheels:
 - [puck/](puck/): the case, its replacement parts and the assembly guide
 - [steering-wheel/](steering-wheel/): the kids' and adult wheels
 
-Each folder has a complete Bambu Studio project for the H2D, individual meshes for other slicers in `source/`, and earlier print kits and fit trials in `archive/`. The model sources are kept separately; this folder holds the finished files.
+Only the latest version of each piece is kept. Each part folder has the same shape:
+
+| Path | What it holds |
+| --- | --- |
+| `<part>/<name>-H2D.3mf` | The complete Bambu Studio project for the H2D |
+| `<part>/[<variant>/]parts/` | Individual meshes and single-piece projects for other slicers or replacements |
+| `<part>/[<variant>/]preview/` | Assembled models and pictures |
+| `<part>/<variant>/next/` | A candidate waiting on a test print, with the same names; it replaces its parent once it fits |
+
+| Part | Variant | Current | Project |
+| --- | --- | --- | --- |
+| [Puck](puck/) | | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf) |
+| [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1 |
+| [Steering wheel](steering-wheel/) | Adult | P028 (P029 in `adult/next/`) | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2 |
+
+All projects use the H2D with two 0.4 mm nozzles, 0.20 mm layers and PLA. File names never change between versions; part numbers are raised on each piece and listed in the part READMEs. Earlier versions stay in the git history. The model sources are kept separately; this folder holds the finished files.
 
 ## Design intent
 
