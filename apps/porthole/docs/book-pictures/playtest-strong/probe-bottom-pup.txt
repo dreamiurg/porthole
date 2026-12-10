@@ -1,0 +1,55 @@
+# Probe: on a picture page, tap the reading pup under the arrows. Left half (70,148) goes back, right half (88,148) goes forward.
+reset
+profile Oleh 8
+app pets-club
+wait 3000
+tap 78 88
+wait 3000
+tap 80 80
+wait 3000
+tap 67 53
+tap 41 77
+tap 41 53
+tap 119 125
+wait 3000
+tap 63 78
+wait 3000
+tap 80 100
+wait 3000
+tap 92 130
+wait 1500
+tap 80 100
+wait 1500
+tap 26 60
+wait 300
+tap 26 60
+wait 300
+tap 26 60
+wait 300
+tap 26 60
+wait 300
+tap 26 60
+wait 300
+tap 80 132
+wait 500
+wait 5000
+tap 120 128
+wait 5000
+tap 120 128
+wait 5000
+tap 120 128
+wait 600
+snap probe_pic_before
+debug
+tap 70 148
+wait 300
+snap probe_after_left_pup_tap
+debug
+wait 600
+tap 120 128
+wait 600
+debug
+tap 88 148
+wait 300
+snap probe_after_right_pup_tap
+debug
