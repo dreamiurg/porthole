@@ -1,0 +1,11 @@
+wrote build/host/probe_early_tap.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=en level=3 covers=70 sel=67 book=60 title="Black Beauty" book_level=10 pages=11 page=0 correct=1 read=0 answer_y=67 answer_step=24 page_gate=4200 pace=240 picture=0 pictures=2 turns=13
+wrote build/host/probe_swipe.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=en level=3 covers=70 sel=67 book=60 title="Black Beauty" book_level=10 pages=11 page=0 correct=1 read=0 answer_y=67 answer_step=24 page_gate=4200 pace=240 picture=0 pictures=2 turns=13
+wrote build/host/probe_double_tap_into_picture.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=en level=3 covers=70 sel=67 book=60 title="Black Beauty" book_level=10 pages=11 page=3 correct=1 read=0 answer_y=67 answer_step=24 page_gate=4200 pace=240 picture=4 pictures=2 turns=9
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=en level=3 covers=70 sel=67 book=60 title="Black Beauty" book_level=10 pages=11 page=4 correct=1 read=0 answer_y=67 answer_step=24 page_gate=4200 pace=240 picture=0 pictures=2 turns=8
