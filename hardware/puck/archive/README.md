@@ -20,8 +20,8 @@ For a new build, [use the current puck kit](../). Download replacement parts fro
 | [v1.3 with slider](v1.3/) | Bezel, plate, lid, `puck_slider.stl` | Revised bezel and curved SW1 slider. Magnetic lid. |
 | [v1.4](v1.4/) | Bezel, plate, lid, `puck_slider.stl` | Straight SW1 slider and magnetic lid. One screw post moved from 350° to 335°, so use this kit's matching plate and lid. |
 | [Twist-lock R2](r2/) | `puck_bezel.stl`, `puck_plate.stl`, `puck_slider.stl`, `side-groove-lid-r2.stl` | Straight SW1 slider. Magnet-free lid fits the integrated v9 wheel or a converted v8 kid wheel. |
-| [Fusion v2](v2/) | `puck_ring.stl`, `puck_plate.stl`, `puck_cup.stl`, `puck_slider.stl` | Historical ring-and-cup enclosure with captured slider and flex buttons. |
-| [Fusion v3](v3/) | `puck_ring.stl`, `puck_plate.stl`, `puck_cup.stl`, `puck_slider.stl` | Revised ring, plate, cup and matching slider. |
+| [Ring and cup v2](v2/) | `puck_ring.stl`, `puck_plate.stl`, `puck_cup.stl`, `puck_slider.stl` | Historical ring-and-cup enclosure with captured slider and flex buttons. |
+| [Ring and cup v3](v3/) | `puck_ring.stl`, `puck_plate.stl`, `puck_cup.stl`, `puck_slider.stl` | Revised ring, plate, cup and matching slider. |
 
 **P014 Pinstripe.** The Bambu Studio project prints the Deep Midnight body (`#09182C`) and 1.35 mm Hot Orange ring (`#FF7900`) together as one bezel. Print the other three STL files once each: the board plate and grooved lid in Deep Midnight, and the power slider in Hot Orange. For an existing R2 case, the bezel alone replaces the original single-color bezel. The two component STLs share one lip-down print position. Import them as parts of one object when using another slicer. [Two-color bezel · 3MF](r3-pinstripe/bambu/P014-Pinstripe.3mf) · [Complete kit](r3-pinstripe/)
 
@@ -33,4 +33,4 @@ The v1.3, v1.4 and R2 kits each include a single ready-to-print **one-dimple sli
 
 [Unbuilt case concepts](ideas/) are preserved alongside the print kits.
 
-The original v1.3 parts come from [the magnetic-case change](https://github.com/dreamiurg/porthole/commit/9a622cd). The Fusion v2 kit comes from [the original ring-and-cup revision](https://github.com/dreamiurg/porthole/commit/12736bb). Its dimensions and slider differ from Fusion v3.
+The original v1.3 parts come from [the magnetic-case change](https://github.com/dreamiurg/porthole/commit/9a622cd). The ring-and-cup v2 kit comes from [the original ring-and-cup revision](https://github.com/dreamiurg/porthole/commit/12736bb). Its dimensions and slider differ from v3.
