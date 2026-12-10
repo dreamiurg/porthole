@@ -27,8 +27,8 @@ The two sizes are the only variants: `kids/` and `adult/` each hold their parts 
 | --- | --- | --- |
 | Kids’ | P027 | `wheel-H2D.3mf` plate 1, `kids/preview/assembled.glb` |
 | Adult | P028 | `wheel-H2D.3mf` plate 2, `adult/parts/front.stl`, `back.stl`, `pins-4.stl` |
-| Adult, next | P029, not yet print-tested | `adult/next/`: front and back projects, pins, assembled model and previews |
+| Adult, next | P030, not yet print-tested | `adult/next/`: `parts/wheel.3mf`, assembled model and previews |
 
-`adult/next/` holds the candidate that replaces P028 once a test print fits. It uses the kids’ recessed puck socket. When it is accepted its files replace the ones above under the same names and `next/` goes away.
+`adult/next/` holds the candidate that replaces P028 once a test print fits. It uses the kids’ recessed puck socket and is one piece that prints upright on a flat, like the kids’ wheel. When it is accepted it replaces the two halves and pins above and `next/` goes away.
 
 [Earlier wheels and fit trials](https://github.com/dreamiurg/porthole/tree/d47fbd24c4dcc3b658761fa85bf64104faded53a/hardware/steering-wheel/archive) are kept in the history.
