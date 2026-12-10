@@ -88,7 +88,7 @@
 - p10: Priya and Sunny together. OK.
 
 ## Grandma's Attic - PASS
-- p2: Bramble (red bandana) and Leo (blond, green) on the attic stairs. OK.
+- p2: Bramble (red bandana) and the boy (blond, green) on the attic stairs. OK.
 - p5: Bramble sneezes at a dust cloud. No key yet. OK.
 - p9: Grandma (white curls, glasses, pink) shows the photo, Bramble beside her. OK.
 

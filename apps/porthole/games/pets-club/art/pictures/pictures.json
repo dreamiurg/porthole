@@ -1801,66 +1801,6 @@
    "seed": 11
   },
   {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 1,
-   "after": 5,
-   "file": "en/heidi-part1-5.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the little girl climbing a wooden ladder into a hayloft full of golden hay, smiling, warm cream wooden wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 1,
-   "after": 7,
-   "file": "en/heidi-part1-7.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the little girl drinking a big bowl of milk with both hands at a wooden table, a golden toasted cheese on a plate, warm orange firelit wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 2,
-   "after": 3,
-   "file": "en/heidi-part2-3.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the little girl in a flowery meadow with her apron bursting with blue, yellow and red flowers, light blue sky, green alpine meadow",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 2,
-   "after": 8,
-   "file": "en/heidi-part2-8.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the little girl pointing at snowy mountain peaks glowing pink and red in the evening, the little white goat beside her, pink evening sky",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 4,
-   "after": 3,
-   "file": "en/heidi-part4-3.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the little girl handing a bunch of flowers to the gentle girl sitting in a wheelchair outside a wooden hut, light blue sky, green alpine meadow",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Heidi",
-   "part": 4,
-   "after": 7,
-   "file": "en/heidi-part4-7.png",
-   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
-   "scene": "the gentle girl taking a first wobbly step on the grass, holding the little girl's hands, light blue sky, green alpine meadow",
-   "seed": 11
-  },
-  {
    "lang": "uk",
    "title": "Дощовик для Бублика",
    "part": 0,

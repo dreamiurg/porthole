@@ -18,7 +18,7 @@
 
 ## Відеодзвінок бабусі - HOLD
 - p3: Grandma on the tablet screen with a sandwich and coffee. Matches.
-- p6: Bublyk stands PHYSICALLY beside grandma in her room and licks the tablet she is holding. Grandma lives across the ocean (p1). The text has Bublyk licking Marichka's screen in Lynnwood. A kid would read this as Bublyk being at grandma's house, which contradicts the text (rule 1).
+- p6: Bublyk stands PHYSICALLY beside grandma in her room and licks the tablet she is holding. Grandma lives across the ocean (p1). The text has Bublyk licking Marichka's screen at home. A kid would read this as Bublyk being at grandma's house, which contradicts the text (rule 1).
 
 ## Їжачок у саду - PASS (minors)
 - p2: Dad with a flashlight beam and Marichka at the bushes in the evening. Minor: Bublyk is missing (the text has him barking at the bushes). The small brown dots in the bushes read as berries, not as a hedgehog.
