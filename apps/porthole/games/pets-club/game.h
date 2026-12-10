@@ -35,8 +35,10 @@ class Game final : public App {
   Surface surface() const override { return screen_ == SC_UK || ukBook() ? SURFACE_RGB565 : SURFACE_INDEXED; }   // Andika over the frame
   void debugBookPrint();   // the shelf and the open book, for debugPrint
   void debugPrint() override;
-  void debugCmd(const char* cmd) override;  // test hook: "dirty" "poop" "hungry" "hearts" "books" "tricks" "hats" "grown" "dog" "old" "wall5" "sleepy" "younger" "older" "breed N" "rich" "ukmeaning|uklook|uksyl MEANING" "uksent N" "read en|uk N" "readlevel en|uk N" (or "uk5": the sim passes one argument)
+  void debugCmd(const char* cmd) override;  // test hook: "dirty" "poop" "hungry" "hearts" "books" "tricks" "hats" "grown" "dog" "old" "wall5" "sleepy" "younger" "older" "breed N" "rich" "ukmeaning|uklook|uksyl MEANING" "uksent N" "read en|uk N" "readlevel en|uk N" "ask en|uk N" (or "uk5": the sim passes one argument)
   bool nightSky() const;                    // stars in the window and over Paw Street (public for host/test_pet.cpp)
+  const struct Book& debugBook() const { return curBook(); }   // the book open on the reader (host/test_pet.cpp)
+  bool questionClearsArrow(bool* swallows) const;   // the open question's answers: whole on the glass, none on the forward arrow's spot unless its press is swallowed (*swallows; host/test_pet.cpp)
 
  private:
   enum Screen : uint8_t { SC_SPLASH, SC_INTRO, SC_NAME_PET, SC_HOME, SC_FEED, SC_PLAYMENU, SC_FETCH, SC_WORDS,
@@ -79,7 +81,8 @@ class Game final : public App {
   uint8_t lang_ = 0, shelf_[128] = {}; int nShelf_ = 0, shelfLevel_ = 1;   // books::Lang, books::SHELF_MAX (game.cpp asserts)
   int shelfDrag_ = -1, shelfMoves_ = 0;   // the shelf picker: the book a drag began at, moves since the shelf opened
   int bookSel_ = 0, page_ = 0, answerPick_ = -1; uint32_t answerUntil_ = 0, bookOpenMs_ = 0, bookAskMs_ = 0, pageAtMs_ = 0;
-  bool picView_ = false; int readTo_ = 0; uint32_t picAtMs_ = 0, picMs_ = 0, pokeMs_ = 0;   // the reader shows the picture after page_; time spent on pictures; pages before readTo_ were turned past once; pokeMs_: the last tap on a picture
+  bool picView_ = false; int readTo_ = 0; uint32_t picAtMs_ = 0, picMs_ = 0, pokeMs_ = 0;   // the reader shows the picture after page_; time spent on pictures; pages before readTo_ were turned past once; pokeMs_: the last tap the page did not turn for (the arrow nods)
+  bool arrowGuard_ = false; uint32_t spotTapMs_ = 0;   // the question still swallows a tap on the forward arrow's spot (answersOnArrow), and taps there running on from spotTapMs_
   // tricks / training
   int trickSel_ = 0; uint8_t seq_[6] = {0}; int seqLen_ = 2, seqShow_ = -1, seqInput_ = 0, trainRound_ = 0; uint32_t seqStepMs_ = 0;
   uint8_t trainPhase_ = 0;  // 0 intro 1 showing 2 input 3 round ok 4 fail 5 passed
@@ -179,6 +182,7 @@ class Game final : public App {
   void refreshShelf(); void openShelf(int lang); void openBook(); void drawBookShelf(); void updateBookShelf();
   void drawCoverIcon(int cx, int cy, int icon); bool pageWaits() const; void bookDone(bool right);
   int bookTitleLines(const struct Book& bk) const; int bookAnswerTop(const struct Book& bk) const;
+  ui::Box bookAnswerBox(const struct Book& bk, int i) const; bool answersOnArrow(const struct Book& bk) const; void askQuestion(); void debugAsk(int lang, int n);
   void updateRead(); void turnPage(int dir); void drawRead(); void drawReadPage(int top, int npages); void drawReadMarks(int npages); void drawPicture(int top); void drawReadQuestion(int qTop);
   bool ukBook() const { return lang_ == 1 && (screen_ == SC_BOOKS || screen_ == SC_READ); }
   void drawBookText();   // a Ukrainian book's Andika over the expanded frame (ukrainian.cpp)

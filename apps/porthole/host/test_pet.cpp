@@ -7,6 +7,7 @@
 #include "games/pets-club/pet.h"
 #include "games/pets-club/content.h"
 #include "games/pets-club/game.h"
+#include "games/pets-club/books.h"
 #include "games/pets-club/puzzles.h"
 
 static const uint32_t day0 = 1790000000u - (1790000000u % 86400u) + 10 * 3600;  // 10:00
@@ -358,6 +359,25 @@ static void homeFrame(uint8_t breed, uint8_t* out) {
   g.enter({&kid, &kid, &slot, 1, day0, 0}); g.update(day0, 2000, Input{}); g.render();   // past the splash: home
   memcpy(out, gfx::fb, sizeof gfx::fb);
 }
+// Every book's question, both languages: its answers sit whole on the glass and off the forward arrow's spot, where a
+// kid tapping on through the last page taps again, or that spot swallows the question's first press there.
+static void questionsClearTheArrow() {
+  static Game g; const Profile kid = {0, "Sam", 0, 8, 0};
+  Save s; pet::adopt(s, day0, "Sam", "Rex"); pet::seal(s);
+  const SaveSlot slot = {&s, sizeof s};
+  g.enter({&kid, &kid, &slot, 1, day0, 0}); g.update(day0, 2000, Input{});
+  char cmd[24]; int swallowing = 0;
+  for (int l = 0; l < 2; l++)
+    for (int n = 0; n < books::count((books::Lang)l); n++) {
+      snprintf(cmd, sizeof cmd, "ask %s%d", l ? "uk" : "en", n); g.debugCmd(cmd);
+      assert(&g.debugBook() == &books::at((books::Lang)l, n));
+      bool sw = false;
+      if (!g.questionClearsArrow(&sw)) { printf("question of %s book %d: an answer on the arrow's spot\n", l ? "uk" : "en", n); assert(false); }
+      swallowing += sw;
+    }
+  // Only books with an answer too wide for the narrow box (4 on 2026-12-10): a new one means rewording it shorter.
+  if (swallowing > 4) { printf("%d questions keep an answer on the arrow's spot (at most 4)\n", swallowing); assert(false); }
+}
 // Demo mode: no parcel, no name, no house. Past the splash a guest is home with a Golden pup, Connor.
 static void demoAdoptsAtOnce() {
   static Game g; const Profile kid = {0, "Guest", 0, 8, 0};
@@ -696,6 +716,7 @@ int main() {
   levels(s);
   dayOnPickedLight();
   breedDraws();
+  questionsClearTheArrow();
   retiredSleeperLeavesDay();
   emptyRoomCelebratesWithoutDog();
   fanfareEnds();
