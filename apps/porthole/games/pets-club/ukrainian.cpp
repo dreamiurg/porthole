@@ -534,8 +534,8 @@ void Game::drawBookText() {
   const uint16_t* pal = palette565(tint());
   gfx565::expandIndexed3(gfx::fb, pal);
   const Book& bk = curBook();
-  auto centered = [](const font::Font& f, int w, int y, const char* s, uint16_t fg) {
-    font::textBox({&f, (int16_t)w, 0, 0, font::Align::CENTER}, s, 241 - w / 2, y, fg);   // on the screen's middle
+  auto centered = [](const font::Font& f, int w, int y, const char* s, uint16_t fg, int cx = 241) {
+    font::textBox({&f, (int16_t)w, 0, 0, font::Align::CENTER}, s, cx - w / 2, y, fg);   // on the screen's middle by default
   };
   if (screen_ == SC_BOOKS) {
     centered(ukfont::FONT24, bx::TITLE_W, 91 * 3, bk.title, pal[C_WHITE]);   // on drawBooks' one-line plate
@@ -549,11 +549,11 @@ void Game::drawBookText() {
     return;
   }
   centered(ukfont::FONT24, bx::QUESTION_W, 36 * 3 - 2, bk.question, pal[C_DKBROWN]);
-  const int ay = bookAnswerTop(bk);
   for (int i = 0; i < books::answers(bk); i++) {
-    const ui::Box b = {26, ay + i * 24, 108, 22};   // game.cpp's ANSWER_STEP and answer box
+    const ui::Box b = bookAnswerBox(bk, i);
     const uint8_t col = answerPick_ < 0 ? C_BLUE : i == bk.correct ? C_GREEN : i == answerPick_ ? C_RED : C_LTGRAY;
-    const int h = bx::lines(ukfont::FONT24, bk.answers[i], bx::ANSWER_W) * ukfont::FONT24.lineHeight;
-    centered(ukfont::FONT24, bx::ANSWER_W, b.y * 3 + (b.h * 3 - h) / 2 + (ui::pressing(in_, b) ? 3 : 0), bk.answers[i], pal[ui::inkOn(col)]);
+    const int w = b.w * 3 - 18, h = bx::lines(ukfont::FONT24, bk.answers[i], w) * ukfont::FONT24.lineHeight;   // bx::ANSWER_W when wide
+    centered(ukfont::FONT24, w, b.y * 3 + (b.h * 3 - h) / 2 + (ui::pressing(in_, b) ? 3 : 0), bk.answers[i], pal[ui::inkOn(col)],
+             (2 * b.x + b.w) * 3 / 2 + 1);   // on the answer's middle
   }
 }

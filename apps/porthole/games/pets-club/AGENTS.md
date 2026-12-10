@@ -265,7 +265,13 @@ the text page it shows ("read, then see"), 96x64 in the palette on a white mat u
 paper. It turns at once both ways (no reading wait; the text page after it waits from when it appears), except
 that a forward tap in its first 600 ms (`SETTLE_MS`) is ignored so a double tap never skips it unseen; the question
 ignores a press begun in its first second (`QUESTION_SETTLE_MS`), so a double tap on the last page never answers it
-unseen. A tap on the picture itself only makes a heart and nods the forward arrow; the arrows' row and the sides turn (the left half back, the right half forward). A page
+unseen. No answer sits on the forward arrow's spot (`ARROW_SPOT`, 24x22 around it), where a kid tapping on through the
+last page taps again: the answers lift 2 px if that clears it, or else narrow to x 26..108 (83 px, text 77); a book
+with an answer too wide for that keeps them wide and swallows the question's first tap on the spot, and each next one there within 2 s of the last (`arrowGuard_`, `spotTapMs_`, `SPOT_RUN_MS`;
+`host/test_pet.cpp` allows at most 4 such books, so a new one is reworded shorter; `dbg ask en|uk N` opens a question,
+playtest `d2_question_arrow`). A tap on the picture itself only makes a heart, and a forward tap on a page still
+waiting does nothing; both nod the forward arrow (6 px, four nods). The arrows' row and the sides turn (the left half
+back, the right half forward). A page
 already turned past in this read, or left backward once its wait was over (`readTo_`), never waits again, so going
 back to look at a picture costs nothing. After a book the shelf stays on the book just read. The row of
 marks under the page shows a dot a text page, a little framed square a picture and a heart for the question, and
