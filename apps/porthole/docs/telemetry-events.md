@@ -77,7 +77,7 @@ Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, wha
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
 game's rounds (the Admin "Math quiz" switch).
 
-Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
+Rally's race together (only while Admin's Race together is on; off by default, so a board with it off never sends it) sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
 first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the
 others raced on without this kid's grip) or `no_start` (a race was due and none came: "Race is off"); `players` the kids in it (1 for a kid who backed out before anyone joined),
 `wait_ms` from the kid's tap on Race!. No names.

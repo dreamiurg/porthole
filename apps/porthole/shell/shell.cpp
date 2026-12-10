@@ -2,6 +2,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "lan.h"
 #include "launcher.h"
 #include "news_entries.h"
 #include "save.h"
@@ -11,6 +12,8 @@
 using namespace gfx;
 using shell::Record;
 
+// An Admin switch's one byte in "sys": only a stored 1 is on (missing, or a stray value, is off).
+static bool storedOn(shell::Store& st, const char* key) { uint8_t v = 0; return st.load("sys", key, &v, 1) == 1 && v == 1; }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
@@ -23,14 +26,14 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   light_ = l < shell::LIGHT_COUNT ? (shell::Light)l : shell::LIGHT_AUTO;
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
-  uint8_t warm = 0; warmupOn_ = st.load("sys", "warmup", &warm, 1) == 1 && warm == 1;
+  warmupOn_ = storedOn(st, "warmup");
+  lan::setEnabled(storedOn(st, "together"));   // Race together (Admin 3/3): off on a board from before it
   quiz_ = nullptr; warm_ = false;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
   locks_ = shell::loadPinLocks(st);
   if (sys_) sys_->info(info_);
-  uint8_t demo = 0;
-  if (st.load("sys", "demo", &demo, 1) == 1 && demo == 1) enterMode(true); else land();
+  if (storedOn(st, "demo")) enterMode(true); else land();
   gate_.closed = false;   // boot: no finger to guard against
 }
 void Shell::land() { if (prof_.count()) go(SH_PICK); else startNew(); }   // a fresh device goes straight to making the first profile

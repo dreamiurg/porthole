@@ -147,7 +147,11 @@ Up to four kids race one race on Portholes near each other (the multiplayer conc
 decisions of 2026-11-15: profile names are the player names, no sound; Rally for four, approved 2026-12-09:
 `docs/specs/2026-12-09-rally-for-four/design.md` at the repository root, with its mockups). The boards find each other
 through the party (`os/party.h`: the lobby, the lock, the host, drops) with no wifi network: on the board `net::Nearby`
-(ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while Rally is open and lit), in the sim `SimLan`. The
+(ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while Rally is open and lit), in the sim `SimLan`.
+Off by default (2026-12-10, until it has been tested on real boards): a grown-up turns on "Race together" on Admin 3/3
+(`"sys"/"together"`). While it is off `lan::radio()` is nullptr, so Rally takes its no-radio path (a solo board's cards,
+no faces, no Race!) and never starts the radio. The switch only changes while no game is open. Its two Kid news entries
+are `gone` while it is off by default. The tests, `tools/together.py` and the chaos sweeps turn it on (`lan::setEnabled`, sim `dbg together`). The
 name and avatar go over the air to boards nearby (a user decision of 2026-12-09, root AGENTS.md rule 4).
 
 - Like friends at an arcade ("easy, fun, in and out"): while the track cards are open the board says its kid is

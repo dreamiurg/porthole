@@ -145,6 +145,7 @@ struct Racer {
     snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
     lan::setRadio(&radio);
+    lan::setEnabled(true);   // Race together on (Admin 3/3); the shell target may have left it off
     g.enter(AppEnter{&who, &who, nullptr, 1, 1000000, ms, false, &wallet, avatars, 2});
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }

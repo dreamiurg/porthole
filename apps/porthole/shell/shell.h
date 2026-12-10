@@ -232,6 +232,7 @@ class Shell {
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
+  bool saveTogether(bool on); void drawAdminSwitches();   // sysmenu.cpp: Admin 3/3's demo mode and Race together
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
