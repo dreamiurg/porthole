@@ -1,25 +1,36 @@
 # Pinstripe puck case
 
-[Download the complete H2D print plate](P026-P025-P024-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
+[Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
 
 Bambu Studio estimates **1 h 45 min and 52.35 g of PLA** on the H2D, with 30.22 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 
-![The engraved domain viewed from across the table](source/P026-far-side.webp)
+![The engraved domain viewed from across the table](preview/far-side.webp)
 
-To add the lettering to a P014 puck, replace only the bezel. For an earlier puck or fit ring, use the [archived print kits](archive/).
+To add the lettering to a P014 puck, replace only the bezel. Earlier pucks, fit rings and print kits are in the [last tree that kept them](https://github.com/dreamiurg/porthole/tree/d47fbd24c4dcc3b658761fa85bf64104faded53a/hardware/puck/archive).
 
 ## Replacement parts
 
 | Print | Bambu Studio project | Individual mesh | H2D estimate |
 | --- | --- | --- | --- |
-| P025 middle plate | [Middle plate](source/P025-plate.3mf) | [P025 STL](source/P025-plate.stl) | 23 min, 9.66 g |
-| P024 lower lid | [Lower lid](source/P024-lid.3mf) | [P024 STL](source/P024-lid.stl) | 37 min, 20.22 g |
-| P026 two-colour bezel | [Pinstripe bezel](source/P026-Pinstripe.3mf) | [Body](source/P026-bezel-body.stl) and [pinstripe](source/P014-bezel-pinstripe.stl) | 35 min, 13.26 g |
-| Power slider | Select the slider in the complete project | [Slider STL](source/puck_slider.stl) | |
+| P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 23 min, 9.66 g |
+| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid STL](parts/lid.stl) | 37 min, 20.22 g |
+| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 35 min, 13.26 g |
+| Power slider | Select the slider in the complete project | [Slider STL](parts/slider.stl) | |
 
 For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
 
 For other slicers, import the two bezel meshes as parts of one object, keep their alignment, and put the screen-side lip on the bed. Put the middle plate’s broad board-facing surface on the bed with the insert holes facing up. Print the lower lid flat exterior down.
+
+## Part numbers
+
+Each piece carries its part number raised on a visible face. File names stay the same when a piece is revised; this table names the current one.
+
+| Number | Piece | Files |
+| --- | --- | --- |
+| P026 | Two-colour bezel with `porthole.games` lettering (its orange ring is the P014 pinstripe) | `parts/bezel.stl`, `parts/bezel-pinstripe.stl`, `parts/bezel.3mf` |
+| P025 | Middle plate with six battery stops | `parts/plate.stl`, `parts/plate.3mf` |
+| P024 | Lower lid with countersunk M3 seats | `parts/lid.stl`, `parts/lid.3mf` |
+| — | Power slider | `parts/slider.stl` |
 
 ## Parts for one puck
 
@@ -39,10 +50,10 @@ For other slicers, import the two bezel meshes as parts of one object, keep thei
 3. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
 4. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
 5. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
-6. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section from R8](archive/r8-insert-plate/fastener-section.svg) shows the same screw and insert fit.
+6. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section](preview/fastener-section.svg) shows the screw and insert fit.
 
 ## Models
 
-[Open the assembled model](source/P026-assembled.glb). The model sources are kept separately; this folder holds the finished files.
+[Open the assembled model](preview/assembled.glb). The model sources are kept separately; this folder holds the finished files.
 
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
