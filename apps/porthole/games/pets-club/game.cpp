@@ -1019,6 +1019,21 @@ static int arrowClick(const Input& in, int y) { return ui::clicked(in, ARROW_LX,
 // the expanded frame by drawBookText (ukrainian.cpp); everything else here is the indexed frame's own art.
 static const ui::Box SHELVES[2] = {{30, 32, 100, 50}, {30, 88, 100, 50}};
 static const ui::Box READ_BTN = {36, 120, 88, 24};   // "Read to me!" with room; inside the round edge at y 144
+// The reader's forward arrow (drawn at 118,124) with room around it. A kid taps through a book there, and the taps run
+// on past the last page, the question and The End: one there within 2 s of the last one there runs on from it, and
+// never answers the question nor presses "Read again" (which lies under it) on the cover picker.
+static const ui::Box ARROW_SPOT = {109, 117, 24, 22};
+static const uint32_t SPOT_RUN_MS = 2000;
+// by hand, not tapIn: the spot is no target, and it may lie over an answer, which the UI audit would flag
+static bool onSpot(const Input& in) {
+  return in.tap && in.x >= ARROW_SPOT.x && in.x < ARROW_SPOT.x + ARROW_SPOT.w && in.y >= ARROW_SPOT.y && in.y < ARROW_SPOT.y + ARROW_SPOT.h;
+}
+bool Game::spotRunOn() {   // this frame's tap is on the spot and runs on from the last one there; records it
+  if (!onSpot(in_)) return false;
+  const bool run = pressMs_ - spotTapMs_ < SPOT_RUN_MS;
+  spotTapMs_ = ms_;
+  return run;
+}
 namespace sv = books::shelfview;
 static const ui::Box BOOK_SHELF = {sv::X0 - 2, sv::TOP - 6, sv::W + 4, sv::BASE - sv::TOP + 7};   // y 94..117, 2 px over Read
 constexpr int SHELF_STEP = 8;   // px of drag a book: the books follow the finger
@@ -1060,6 +1075,7 @@ void Game::drawLibrary() {
 // The cover picker: one shelf's books, the new ones first. Paws say how hard a book is for this kid.
 void Game::updateBooks() {
   if (backButton()) { go(SC_LIBRARY); return; }
+  if (spotRunOn()) return;   // still tapping on from the book just read
   if (bookSel_ >= nShelf_) bookSel_ = 0;
   const int was = bookSel_;
   if (const int d = arrowTap(in_, 60)) bookSel_ = (bookSel_ + nShelf_ + d) % nShelf_;
@@ -1174,12 +1190,9 @@ int Game::bookAnswerTop(const Book& bk) const {
   }
   char ql[3][40]; return qTop + wrap(bk.question, 116, ql, 3) * 9 + 4;
 }
-// The forward arrow's spot on a text or picture page (its sprite at 118,124, in a 24x22 box). A kid tapping on through
-// the last page taps there again, so no answer sits on it: the answers move up 2 px if that clears it, or else narrow
-// to end left of it (x 26..108). A book whose answers do not fit that narrow keeps them wide and swallows the
-// question's first tap on the spot instead, and every next one there within 2 s of the one before.
-static const ui::Box ARROW_SPOT = {109, 117, 24, 22};
-static const uint32_t SPOT_RUN_MS = 2000;   // a tap on the spot this soon after the last one there runs on from it
+// No answer sits on the arrow's spot (ARROW_SPOT): the answers move up 2 px if that clears it, or else narrow to end
+// left of it (x 26..108). A book whose answers do not fit that narrow keeps them wide and swallows the question's first
+// tap on the spot instead (arrowGuard_); spotRunOn swallows the rest of the run.
 static const int ANSWER_W = 108, NARROW_W = 83;
 static bool overlaps(const ui::Box& a, const ui::Box& b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
 static bool fitsNarrow(bool uk, const char* s) {   // two lines in the narrow box's text width (the box less 3 px a side)
@@ -1197,7 +1210,7 @@ ui::Box Game::bookAnswerBox(const Book& bk, int i) const {
 }
 bool Game::answersOnArrow(const Book& bk) const { return overlaps(bookAnswerBox(bk, books::answers(bk) - 1), ARROW_SPOT); }
 void Game::askQuestion() {   // the book's question opens
-  bookAskMs_ = ms_; arrowGuard_ = answersOnArrow(curBook()); spotTapMs_ = ms_ - SPOT_RUN_MS;
+  bookAskMs_ = ms_; arrowGuard_ = answersOnArrow(curBook());
   for (auto& p : parts_) p.life = 0;   // no hearts here: the question has no dog
 }
 bool Game::questionClearsArrow(bool* swallows) const {
@@ -1220,6 +1233,7 @@ void Game::updateRead() {
   const Book& bk = curBook();
   const int npages = books::pages(bk);
   if (backButton()) { go(SC_BOOKS); return; }
+  const bool runOn = spotRunOn();
   if (page_ < npages) {
     if (!in_.tap || in_.y <= 26) return;
     if (picView_ && inPicture(in_, bookTitleLines(bk) == 2 ? 48 : 38)) { spawn(in_.x, in_.y, 0, 2); pokeMs_ = ms_; return; }   // and the arrow nods
@@ -1229,11 +1243,7 @@ void Game::updateRead() {
   // question page
   if (answerPick_ >= 0) { if (ms_ >= answerUntil_) bookDone(answerPick_ == bk.correct); return; }
   if ((int32_t)(pressMs_ - bookAskMs_) < (int32_t)QUESTION_SETTLE_MS) return;
-  // by hand, not tapIn: the spot is no target, and it may lie over an answer, which the UI audit would flag
-  if (in_.tap && in_.x >= ARROW_SPOT.x && in_.x < ARROW_SPOT.x + ARROW_SPOT.w && in_.y >= ARROW_SPOT.y &&
-      in_.y < ARROW_SPOT.y + ARROW_SPOT.h && (arrowGuard_ || pressMs_ - spotTapMs_ < SPOT_RUN_MS)) {
-    arrowGuard_ = false; spotTapMs_ = ms_; return;   // the arrow's taps run on: each one within 2 s of the last is swallowed too
-  }
+  if (runOn || (arrowGuard_ && onSpot(in_))) { arrowGuard_ = false; return; }   // swallowed: never an answer
   for (int i = 0; i < books::answers(bk); i++) {
     const ui::Box b = bookAnswerBox(bk, i);
     if (!in_.tapIn(b.x, b.y, b.w, b.h)) continue;
@@ -1923,6 +1933,7 @@ void Game::drawGift() {
 }
 void Game::updateCelebrate() {
   if ((ms_ / 200) % 3 == 0 && (ms_ / 33) % 4 == 0) spawn(20 + (int)(pet::rnd(save_) % 120), 10, 4, 1);
+  spotRunOn();   // every card keeps the run going; only a book's The End leads to the cover picker, which reads it
   if ((celebAnyRelease_ ? in_.released : in_.tap) && ms_ - screenMs_ > 700) { go(nextAfterCelebrate_); }
 }
 void Game::drawCelebrate() {

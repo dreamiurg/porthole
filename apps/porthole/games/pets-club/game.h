@@ -82,7 +82,7 @@ class Game final : public App {
   int shelfDrag_ = -1, shelfMoves_ = 0;   // the shelf picker: the book a drag began at, moves since the shelf opened
   int bookSel_ = 0, page_ = 0, answerPick_ = -1; uint32_t answerUntil_ = 0, bookOpenMs_ = 0, bookAskMs_ = 0, pageAtMs_ = 0;
   bool picView_ = false; int readTo_ = 0; uint32_t picAtMs_ = 0, picMs_ = 0, pokeMs_ = 0;   // the reader shows the picture after page_; time spent on pictures; pages before readTo_ were turned past once; pokeMs_: the last tap the page did not turn for (the arrow nods)
-  bool arrowGuard_ = false; uint32_t spotTapMs_ = 0;   // the question still swallows a tap on the forward arrow's spot (answersOnArrow), and taps there running on from spotTapMs_
+  bool arrowGuard_ = false; uint32_t spotTapMs_ = 0;   // the question still swallows a tap on the forward arrow's spot (answersOnArrow); spotTapMs_ = the last tap there (spotRunOn)
   // tricks / training
   int trickSel_ = 0; uint8_t seq_[6] = {0}; int seqLen_ = 2, seqShow_ = -1, seqInput_ = 0, trainRound_ = 0; uint32_t seqStepMs_ = 0;
   uint8_t trainPhase_ = 0;  // 0 intro 1 showing 2 input 3 round ok 4 fail 5 passed
@@ -182,7 +182,7 @@ class Game final : public App {
   void refreshShelf(); void openShelf(int lang); void openBook(); void drawBookShelf(); void updateBookShelf();
   void drawCoverIcon(int cx, int cy, int icon); bool pageWaits() const; void bookDone(bool right);
   int bookTitleLines(const struct Book& bk) const; int bookAnswerTop(const struct Book& bk) const;
-  ui::Box bookAnswerBox(const struct Book& bk, int i) const; bool answersOnArrow(const struct Book& bk) const; void askQuestion(); void debugAsk(int lang, int n);
+  ui::Box bookAnswerBox(const struct Book& bk, int i) const; bool answersOnArrow(const struct Book& bk) const; void askQuestion(); void debugAsk(int lang, int n); bool spotRunOn();
   void updateRead(); void turnPage(int dir); void drawRead(); void drawReadPage(int top, int npages); void drawReadMarks(int npages); void drawPicture(int top); void drawReadQuestion(int qTop);
   bool ukBook() const { return lang_ == 1 && (screen_ == SC_BOOKS || screen_ == SC_READ); }
   void drawBookText();   // a Ukrainian book's Andika over the expanded frame (ukrainian.cpp)
