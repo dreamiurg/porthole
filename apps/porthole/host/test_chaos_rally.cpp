@@ -76,6 +76,7 @@ struct Kid {
   Profile who;
   uint32_t clock0, period, next = 0, wallet = 0;
   bool off = false;                       // the board lost power
+  bool quit = false;                      // a finger took Home: the shell closed Rally (seed 15941626 venue)
   bool raced = false, home = false;       // home: sent to the last lap
   // A press for two frames (or held longer), somewhere inside the box (fingers are not precise).
   struct Press { uint32_t at; ui::Box box; int dx, dy, frames; };
@@ -120,8 +121,13 @@ struct Kid {
     Input in = tracker.step(seen.down, seen.x, seen.y, ms);
     in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
     g->update(1000000 + t / 1000, ms, in);   // millis() wraps; the wall clock does not
+    if (!g->wantsHome()) return;
+    g->leave();   // what the shell does with Home
+    quit = true;
+    if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s: home\n", t, who.name);
   }
   Game::Screen screen() const { return g->screen(); }
+  bool out() const { return off || quit; }   // no board in the room any more: nothing to check on it
   bool due(uint32_t t, uint32_t every) const { return !triedAt || t - triedAt > every; }
   // A new page: the kid taps what's there now, not what was queued for the last one.
   void look(uint32_t t, Game::Screen s) {
@@ -320,7 +326,7 @@ void smooth(Room& r, Kid& a, uint32_t t) {
 
 // One kid's board this step: its radio, then (on its own frame period) the kid, the game and the checks.
 void play(Room& r, Kid& a, uint32_t t) {
-  if (a.off || dark(a, t)) return;
+  if (a.out() || dark(a, t)) return;
   a.link.pump(t);
   if (a.link.stalled() || t < a.next) return;
   a.next = t + a.period;
@@ -362,7 +368,7 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
   if (r.pull >= 0 && !strcmp(m.name, NAMES[r.pull]) && r.k[(size_t)r.pull]->off) assert(m.gone || m.finished);
   if (!m.finished || !m.place) return;
   for (auto& b : r.k)
-    if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
+    if (!strcmp(b->who.name, m.name) && !b->out() && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
       r.st.clashes++;   // places agree in every room where boards must agree (Wire v4)
       assert(false);
     }
@@ -389,7 +395,7 @@ int results(Room& r) {
   uint8_t seen[5] = {};
   int races = 0, places = 0;
   for (auto& a : r.k) {
-    if (a->off || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
+    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
     if (d.soloEnd) {   // everyone else went before the line: a place among the rivals, no stars (one who had finished first still won)
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
@@ -433,10 +439,10 @@ bool slipped(const Room& r, const Kid& a) {
 }
 void nobodyWaits(Room& r) {
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
-  for (auto& a : r.k) on += !a->off && a->who.id != r.old;
+  for (auto& a : r.k) on += !a->out() && a->who.id != r.old;
   const bool napped = lobbyNap(r);
   for (auto& a : r.k) {
-    if (a->off || a->who.id == r.old) continue;
+    if (a->out() || a->who.id == r.old) continue;
     finished += a->raced;
     if (slipped(r, *a)) { r.st.strays++; assert(!r.hard); continue; }
     if (a->raced) { assert(a->screen() == Game::Screen::Results); continue; }
@@ -464,9 +470,11 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 // Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 8 (27, 1458: a grip left
 // out at once), 1 (72: rivals jump at a hand-over), 2 (2412, 2894: a grip page waiting for good), 6 (1215: "no
 // winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally); 7090 (a finish heard by some
-// boards only, before its board lost power: places disagreed until every board passed finishes on).
+// boards only, before its board lost power: places disagreed until every board passed finishes on); 15941626 (a
+// second finger tapped Results' Home: the harness kept checking a board whose kid had gone).
 const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {2412, "clean"}, {1215, "clean"},
-                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"}};
+                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"},
+                               {15941626, "venue"}};
 
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
