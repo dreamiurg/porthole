@@ -126,6 +126,7 @@ class Game final : public App {
   uint32_t sparkAt_ = 0;
   bool sparking_ = false;
   bool wantsHome_ = false, homeDown_ = false;
+  bool demo_ = false;   // AppEnter::demo: a stranger plays Seattle's bins, no city question
   ui::Hold hold_;
   ui::FreshGate gate_;
   uint32_t seed_ = 1;

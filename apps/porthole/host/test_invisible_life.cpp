@@ -64,6 +64,14 @@ static void open() {
   assert(game.screen() == Game::SC_CITY);
 }
 
+// Demo mode: no "Where do you live?", Seattle's bins at once.
+static void demo() {
+  AppEnter e{}; e.ms = 1000; e.demo = true;
+  game.enter(e);
+  frames(2);   // a steady tilt takes two readings (tilt::Steady)
+  assert(game.screen() == Game::SC_PLAY && game.city() == SEATTLE);
+}
+
 // Waits (a few seconds at most) until the item in play is a new one, or the round is over.
 static void untilNext(int turn) {
   for (int i = 0; i < 600 && game.screen() == Game::SC_PLAY && game.turn() == turn; i++) frame();
@@ -197,6 +205,7 @@ int main() {
   steering();
   waiting();
   home();
+  demo();
   printf("invisible life: ok\n");
   return 0;
 }

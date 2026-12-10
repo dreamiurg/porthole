@@ -28,7 +28,7 @@ static const int BTN_X[4] = {28, 54, 80, 106};
 
 const Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
-  now_ = e.nowSec; ms_ = e.ms; daylight_ = e.daylight; wallet_ = e.stars; news_ = e.news;
+  now_ = e.nowSec; ms_ = e.ms; daylight_ = e.daylight; wallet_ = e.stars; news_ = e.news; demo_ = e.demo;
   book_ = e.book ? e.book : &own_;
   pet::dropCarry();
   rng_ = 0; readsSeen_ = 0;   // the puzzles' dice start from the dog's seed; a visit's reads start over
@@ -84,8 +84,6 @@ void Game::finishAdoption() {
   pet::adopt(s, now_, kids_[self_].name, name); s.theme = theme; pet::seal(s);
   kidHas_[self_] = true;
   enterHouse();
-  char b[48]; snprintf(b, sizeof b, "%s and %s, best friends.", s.kidName, s.petName);
-  celebrate("Welcome home!", b, 0, SC_HOME);
 }
 const Book& Game::curBook() const { return books::at(L(lang_), shelf_[bookSel_ < nShelf_ ? bookSel_ : 0]); }
 
@@ -415,8 +413,11 @@ void Game::celebrate(const char* title, const char* text, int icon, Screen next)
 // ---------------------------------------------------------------- splash
 void Game::updateSplash() {
   if (ms_ - screenMs_ <= 1800 && !in_.tap) return;
-  if (kidHas_[self_]) enterHouse();
-  else { memset(&save_, 0, sizeof save_); dogAct_ = 0; go(SC_INTRO); gate_.shownAt(ms_, -999, -999); }   // any new press opens the parcel, even one meant for the splash
+  if (kidHas_[self_]) { enterHouse(); return; }
+  memset(&save_, 0, sizeof save_); dogAct_ = 0;
+  if (!demo_) { go(SC_INTRO); gate_.shownAt(ms_, -999, -999); return; }   // any new press opens the parcel, even one meant for the splash
+  snprintf(save_.petName, sizeof save_.petName, "%s", SHELTER_NAMES[0]);   // the Golden pup, the first house
+  finishAdoption();
 }
 void Game::drawSplash() {
   clear(C_NAVY);
@@ -1979,7 +1980,12 @@ void Game::drawStreetHouse(int i, bool night) {   // the house, its pup by the d
 // ---------------------------------------------------------------- house colors
 void Game::updateTheme() {
   if (backButton()) { go(SC_NAME_PET); return; }
-  for (int i = 0; i < 4; i++) if (in_.tapIn(17 + i * 32, 56, 30, 44)) { save_.theme = (uint8_t)i; finishAdoption(); return; }
+  for (int i = 0; i < 4; i++) if (in_.tapIn(17 + i * 32, 56, 30, 44)) {
+      save_.theme = (uint8_t)i; finishAdoption();
+      char b[48]; snprintf(b, sizeof b, "%s and %s, best friends.", save_.kidName, save_.petName);
+      celebrate("Welcome home!", b, 0, SC_HOME);
+      return;
+    }
 }
 void Game::drawTheme() {
   clear(C_SKY);

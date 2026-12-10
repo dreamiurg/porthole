@@ -35,7 +35,9 @@ constexpr const char* DEMO_GAMES[] = {"racing", "starfighter", "tiltfc", "crago"
 constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
 constexpr int QR_CARD = CARD_COUNT - 1;   // the last card is the code
 static_assert(sizeof POSTERS / sizeof POSTERS[0] == GAMES, "one poster per demo game, in DEMO_GAMES order");
-constexpr uint32_t ATTRACT_LAUNCHER_MS = 40000, ATTRACT_GAME_MS = 90000;   // a game a stranger put down
+// a game a stranger put down: longer than a whole Rally race (about 2 min), whose gentle steering may never count as a
+// move (ActivityTracker::MOVE_MG) and whose touches are few
+constexpr uint32_t ATTRACT_LAUNCHER_MS = 40000, ATTRACT_GAME_MS = 180000;
 constexpr uint32_t POSTER_MS = 8000;                    // long enough to see the game and read three words
 constexpr uint32_t CARD_MS = 30000, QR_MS = 60000;      // a card nobody taps; the code, while a phone finds it
 }  // namespace
