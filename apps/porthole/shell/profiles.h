@@ -188,6 +188,9 @@ void liftCaps(Store& st, Profiles& p);
 // not read back: that record keeps its old in-memory limits so the grown-up can retry (others may have reset).
 bool resetLimits(Store& st, Profiles& p);
 void recharge(Record& r, uint32_t now);   // a real break (REST_SEC away) refills the session budget
+// The clock was guessed after a lost RTC: a lastPlayed ahead of now hides how long the kid was away, so recharge()
+// cannot see the break. Refill those sessions, as liftCaps does the day. Saves only what changed.
+void restAhead(Store& st, Profiles& p, uint32_t now);
 // Counts dt seconds of play (none while idle or resting); true when the profile must stop now (a rest began, or the
 // day's play is used up).
 // Count ordinary active play while an explicit allowance bypasses restrictions, including a pre-existing rest.

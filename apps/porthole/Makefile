@@ -153,6 +153,13 @@ $(BUILD)/test_%:
 # No .PHONY: make skips pattern rules for phony targets. Nothing creates a run-* file, so these always run.
 run-%: $(BUILD)/%
 	$<
+# The clock sweep's fast set, then its findings of 2026-12-11 held strict: a break with a game left open, a clock set
+# back past the last play (both cut a session short). Seeds shift whenever the shell, a game or the harness changes;
+# test_shell's breakInAGame and clockBackRefills hold the same rules for good.
+run-test_chaos_time: $(BUILD)/test_chaos_time
+	$<
+	$< --seed 17 --profile ntp --strict
+	$< --seed 5 --profile rtc --strict
 test: $(TESTS:%=run-%) run-touch-sweep
 # The touch sweep's fast set (host/sim.cpp --touch-sweep: the whole device behind host/touch_noise.h's fingers).
 run-touch-sweep: $(BUILD)/snap

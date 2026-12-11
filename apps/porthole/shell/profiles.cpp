@@ -180,6 +180,10 @@ bool resetLimits(Store& st, Profiles& p) {
 void recharge(Record& r, uint32_t now) {   // lastPlayed ahead of now is a clock set back, not a break
   if (!resting(r, now) && os::elapsed(now, r.lastPlayed) >= REST_SEC) r.playSec = 0;
 }
+void restAhead(Store& st, Profiles& p, uint32_t now) {
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (p.used[id] && p.rec[id].lastPlayed > now && p.rec[id].playSec) { p.rec[id].playSec = 0; saveRecord(st, p, id); }
+}
 void playUnrestricted(Record& r, uint32_t now, uint32_t dt, bool idle) {
   r.lastPlayed = now;
   if (os::newDay(os::dayOf(now), r.playDay)) { r.playDay = os::dayOf(now); r.dayPlaySec = 0; }
