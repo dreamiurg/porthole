@@ -136,7 +136,7 @@ struct Board {
   Board(uint32_t s, const Room& r, Stats& stats) : room(r), st(stats), rng(chaos::stream(s)) {
     flash.rng = &rng; flash.refused = &st.refused;
     cell.soc = (float)rng.range((uint32_t)r.socLo, (uint32_t)r.socHi);
-    cell.lift = (int)rng.range(60, 120); cell.sag = (int)rng.range(10, 45);   // the backlight and a game: tens of mV (2026-11-28); 60 would read as a plug-in
+    cell.lift = (int)rng.range(60, 120); cell.sag = (int)rng.range(10, 70);   // the backlight and a game: ~60 mV at 100 % (battery events, 2026-11-28 on)
     cell.noise = r.noiseMv; flash.flakyPct = r.flakyPct;
     cell.plugged = r.plugPct && rng.pct(30);
   }

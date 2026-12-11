@@ -130,7 +130,7 @@ class Gauge {
   // A plug-in or an unplug between two readings. Across a backlight step (load()) a jump its way takes twice JUMP_MV:
   // the step and the charger together.
   void jump(uint32_t utc, uint16_t mv) {
-    const bool stepped = loadAt_ > lastUtc_;   // the firmware dims before it reads, in one pass
+    const bool stepped = loadAt_ && loadAt_ >= lastUtc_;   // same second counts: a dim may follow that pass's reading
     const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = JUMP_MV * (stepped && brighter_ ? 2 : 1);
     if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
     else if (mv + down <= last_) setCharging(false, utc);
