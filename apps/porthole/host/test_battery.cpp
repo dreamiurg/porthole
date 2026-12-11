@@ -344,6 +344,11 @@ static void backlightSteps() {
   t = run(g, t, 20, 4010, 0);   // lit: under the dark reading by the glass's load
   g.sample(t + 300, 4012);   // the clock put right while lit: a wake(), but no unplug
   CHECK(g.now().charging);
+  t = run(g, t + 310, 200, 4015, 0);
+  g.load(t, 0); g.sample(t, 4075);   // dark, read in the same second
+  g.load(t, 100); g.sample(t, 4015);   // lit, read in that second too: the step is spent
+  g.sample(t + 10, 3937);   // unplugged: 78 mV, one jump
+  CHECK(!g.now().charging);
 }
 
 // The percent kept over a power-off (Gauge::seed).
