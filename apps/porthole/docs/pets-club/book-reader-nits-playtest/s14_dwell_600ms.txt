@@ -1,0 +1,15 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 600
+tap 110 90
+wait 2500
+screen
+snap dw600

@@ -10,7 +10,8 @@
 //            every frame; the others listed take it on hearing it. Members keep their index (tap order) all session.
 //   Play:    each member sends the game's payload (setPayload) every SEND_MS, sendNow() for a change that can't wait.
 //   Host:    the lowest address among the members still there; re-elected when it goes. Nobody sees it.
-//   Drops:   a member silent for DROP_MS, or one that left (leave() says so at once), is gone; its slot stays.
+//   Drops:   a member silent for DROP_MS, or one that left (leave() says so at once), is gone; its slot stays. Every
+//            frame says which members its board lost, so a member lost by one is lost to all.
 // What goes over the air: the profile's name (12 bytes) and avatar, and the game's payload. Nothing else about the kid
 // (AGENTS.md rule 4). A frame from another version or game is ignored.
 #pragma once
@@ -23,7 +24,9 @@ namespace party {
 constexpr int MAX = 4;                // a party at most; a fifth board is left out and can start another
 constexpr int NEAR = 8;               // other boards remembered for the lobby
 constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
-constexpr uint32_t HERE_MS = 250, SEND_MS = 50, SEEN_MS = 1500, DROP_MS = 3000;   // SEEN_MS: listed while heard within
+// DROP_MS: a member silent this long is gone; a lobby board is listed and counted in while heard within it, so a face
+// holds through a short drop.
+constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000;
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 1;
@@ -36,6 +39,7 @@ struct Peer {
   bool in = false, ready = false;
   int8_t rssi = 0;         // dBm of its last frame (0 where the radio can't tell)
   uint32_t heardMs = 0, inSinceMs = 0;   // inSinceMs: when its kid tapped in, on this board's clock
+  uint32_t lobbyMs = 0;    // last heard unlocked (0 never)
   uint32_t session = 0;    // the party it is locked in, 0 for none
 };
 
@@ -67,7 +71,7 @@ class Party {
   lan::State state() const { return radio_ ? radio_->state() : lan::S_OFF; }
   uint32_t self() const { return radio_ ? radio_->self() : 0; }
 
-  // Lobby: other boards on this game's lobby heard within SEEN_MS and not in another party, nearest first.
+  // Lobby: other boards on this game's lobby heard within DROP_MS and not in another party, nearest first.
   int nearby(uint32_t ms, const Peer** out, int max) const;
   bool gathering() const { return gathering_; }
   uint32_t msLeft(uint32_t ms) const;   // until the window ends (0 when not gathering)
@@ -84,6 +88,9 @@ class Party {
 
   // The game's state for the others (len <= PAYLOAD). Sent every SEND_MS while locked; sendNow() at the next tick.
   void setPayload(const void* p, size_t len);
+  // The game's own check of a payload (its magic and version): a member whose payload fails it is gone, as one that
+  // went with another party (a board on another version of the game that locked in anyway).
+  void setCheck(bool (*ok)(const void* p, uint16_t len)) { check_ = ok; }
   void sendNow() { due_ = true; }
   void leave();                 // out of the party, telling the others at once (a few frames), back to the lobby
 
@@ -91,14 +98,15 @@ class Party {
 
  private:
   lan::Radio* radio_ = nullptr;
+  bool (*check_)(const void*, uint16_t) = nullptr;
   uint8_t game_ = 0, avatar_ = 0;
   char name_[12] = {};
   bool open_ = false, in_ = false, ready_ = false, due_ = false, gathering_ = false;
-  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0;
+  uint32_t ms_ = 0, inSinceMs_ = 0, sentMs_ = 0, endMs_ = 0, lockMs_ = 0, liveMs_ = 0;   // liveMs_: last tick on the air
+  uint32_t overMs_ = 0;         // when the gather window went over with no lock yet (0: not over)
   int ins_ = 0;                 // boards in (this one included) when the window last moved
   Peer near_[NEAR];
   uint32_t session_ = 0;
-  uint8_t locks_ = 0;           // this board's sessions so far: the counter in its session ids
   int count_ = 0, selfIdx_ = -1;
   Member member_[MAX];
   uint16_t len_ = 0;
@@ -106,11 +114,15 @@ class Party {
 
   void drain();
   void take(const Frame& f, size_t len, uint32_t from, int8_t rssi);
-  void takeLock(const Frame& f);
+  void takeLock(const Frame& f, const Peer& p, bool lobby);
+  bool beats(int n, uint32_t host) const;
   void hearMember(const Frame& f, size_t len, uint32_t from);
+  bool keepPayload(Member& m, const Frame& f, size_t len);
+  void hearLost(uint8_t flags, int from);
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();
+  uint32_t hostOf(uint32_t* order, int n, int m) const;
   void lock(const uint32_t* order, int n, uint32_t session);
   void send();
 };

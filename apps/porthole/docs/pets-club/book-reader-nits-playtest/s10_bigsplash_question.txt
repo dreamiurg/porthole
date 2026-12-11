@@ -1,0 +1,48 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 3000
+tap 110 90
+wait 2500
+tap 110 90
+wait 2500
+tap 110 90
+wait 2500
+tap 110 90
+wait 2500
+tap 110 90
+wait 2500
+snap s10_a_lastpage
+tap 110 90
+wait 50
+snap s10_b_q_50ms
+wait 450
+snap s10_c_q_500ms
+wait 1000
+snap s10_d_q_1500ms
+ui
+# kid taps the middle of the screen (gap between answers?)
+tap 80 80
+wait 500
+snap s10_e_q_tapmiddle
+# wrong answer: "Just the duck"
+tap 80 78
+wait 400
+snap s10_f_wrong
+wait 1500
+snap s10_g_wrong_later
+tap 80 102
+wait 400
+snap s10_h_right
+wait 1500
+snap s10_i_right_later
+wait 3000
+snap s10_j_end
+screen

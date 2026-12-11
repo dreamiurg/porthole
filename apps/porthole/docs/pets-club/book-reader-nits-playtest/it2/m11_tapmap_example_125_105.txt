@@ -1,0 +1,18 @@
+# the same prefix was run once per point: 120,129 126,132 112,126 140,80 134,70 125,105 110,117 88,129 80,145 40,129 20,80 34,105 78,75
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 82 90
+wait 1500
+tap 125 105
+wait 400
+screen
+snap pp_125_105

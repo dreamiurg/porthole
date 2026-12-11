@@ -1,0 +1,97 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 100
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+echo AT
+debug
+tap 38 130
+wait 400
+echo B1
+debug
+snap varb_1
+tap 121 128
+wait 200
+echo F200
+debug
+wait 500
+tap 121 128
+wait 300
+echo F700
+debug
+snap varb_2
+tap 38 130
+wait 400
+tap 38 130
+wait 400
+echo B2
+debug
+snap varb_3
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+tap 121 128
+wait 4000
+echo Q
+debug
+ui
+tap 80 84
+wait 800
+snap varb_wrong
+echo WR
+debug
+wait 3000
+snap varb_wrong2
+screen
+tap 80 80
+wait 2000
+snap varb_after
+screen

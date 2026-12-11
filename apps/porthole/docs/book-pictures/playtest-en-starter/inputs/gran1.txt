@@ -1,0 +1,53 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+down 120 106
+move 116 106
+move 112 106
+move 108 106
+move 104 106
+move 100 106
+move 96 106
+move 92 106
+move 88 106
+move 84 106
+move 80 106
+up
+wait 500
+snap gran_00_shelf
+debug
+tap 80 132
+wait 4500
+snap gran_01_p1
+tap 121 128
+wait 2500
+snap gran_02
+debug
+tap 121 128
+wait 2500
+snap gran_03
+debug
+tap 121 128
+wait 2500
+snap gran_04
+debug
+tap 121 128
+wait 2500
+snap gran_05
+debug
+tap 121 128
+wait 2500
+snap gran_06
+debug
+tap 121 128
+wait 2500
+snap gran_07
+debug
+tap 121 128
+wait 2500
+snap gran_08
+debug
+ui

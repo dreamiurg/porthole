@@ -22,7 +22,7 @@ constexpr int ROUND = 10;    // items a round
 constexpr int SPRITE = 100;  // tools/invisible_art.py SPRITE: an item fits SPRITE x SPRITE physical px
 constexpr int SPARKS = 10;
 
-class Game : public App {
+class Game final : public App {
  public:
   enum Screen : uint8_t { SC_CITY, SC_PLAY, SC_DONE, SC_COUNT };
   // What the falling item is doing: falling, sinking into the bin it landed on, popping back out of a wrong one,
@@ -126,6 +126,7 @@ class Game : public App {
   uint32_t sparkAt_ = 0;
   bool sparking_ = false;
   bool wantsHome_ = false, homeDown_ = false;
+  bool demo_ = false;   // AppEnter::demo: a stranger plays Seattle's bins, no city question
   ui::Hold hold_;
   ui::FreshGate gate_;
   uint32_t seed_ = 1;

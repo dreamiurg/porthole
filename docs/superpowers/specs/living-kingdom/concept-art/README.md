@@ -24,7 +24,7 @@ All eight original PNGs are committed in this directory at their original
 1536×1024 resolution. Each file is byte-for-byte identical to its ZIP entry;
 none has been regenerated, recompressed, or replaced with SVG.
 
-Source: [original concept-art ZIP on Google Drive](https://drive.google.com/file/d/1ZRhYuGQ8jxlkiqYv4sr6WItBClGclIUx/view).
+Source: the original concept-art ZIP, kept outside the repository.
 
 Verified ZIP SHA-256:
 

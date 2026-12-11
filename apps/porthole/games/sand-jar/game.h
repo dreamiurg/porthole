@@ -21,7 +21,7 @@ constexpr int JOLT_MG = 900;         // ...and so is a jump this big from one fr
 constexpr float TRAIL_MID = 1.5f, TRAIL_SIDE = 0.25f;   // Orbits: light a body leaves in its cell and the four around
 constexpr float CORE = 0.4f;         // Orbits: a body's own cell, as a share of the prototype's one-pixel core
 
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Sand Jar"; }
   const gfx::Sprite& icon() const override;

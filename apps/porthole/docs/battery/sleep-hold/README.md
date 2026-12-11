@@ -26,7 +26,7 @@ Admin; (5) the frame inside the glass at 100% and charging. Retests narrowed to 
 ## Findings and what happened to them
 
 1. Major, first play: uncoached, nothing says the battery puts the board to sleep; a tap shows nothing
-   (`first-uncoached-taps.png`). Accepted: it is a taught gesture (Dmytro's mechanic), and the Kid news card
+   (`first-uncoached-taps.png`). Accepted: it is a taught gesture (the approved design), and the Kid news card
    "Hold top to sleep!" tells each kid once after the update.
 2. Minor, first play: let go at 850 ms, when the frame looks nearly full, and nothing happens. Resolved: the frame now
    turns green and pulses exactly when letting go will sleep, so "full" has its own look.
@@ -37,7 +37,7 @@ Admin; (5) the frame inside the glass at 100% and charging. Retests narrowed to 
    Fixed: no posters while asleep (`Shell::slept_`), and waking counts as activity (`Shell::woke()`); regression test
    in `sleepHold` (`host/test_shell.cpp`) and a minute asleep in `tests/playtests/c9_demo_mode.txt`
    (`final-demo-wake.png`).
-5. Nits: the indicator is a rounded frame, not a circle (Dmytro asked for a rim around the button; kept). Admin 2/3
+5. Nits: the indicator is a rounded frame, not a circle (the design asks for a rim around the button; kept). Admin 2/3
    shows 86% where the picker shows 85% (rounding, older than this change). A tap on Admin 1/3's arrow 800 ms after
    the page opened was ignored once (not reproduced or investigated; outside this change).
 
@@ -48,4 +48,4 @@ Mistakes cost nothing: sliding off cancels, an early release does nothing, wakin
 clear payoff. Uncoached, Sam reads the battery as "how full" and gives up after two or three dead taps.
 
 Not covered: sleeping from inside a game (the strip is on the picker and demo launcher only), restarting while
-asleep, the real board's touch and timing (Dmytro checks the beta on his board).
+asleep, the real board's touch and timing (to be checked on a real board with the beta).

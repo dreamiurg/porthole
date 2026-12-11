@@ -1,0 +1,9 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 66 130
+wait 1000
+snap s11_a_play
+ui

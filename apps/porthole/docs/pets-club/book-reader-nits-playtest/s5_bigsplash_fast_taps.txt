@@ -1,0 +1,45 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 1000
+tap 110 90
+wait 800
+snap s5_a_pic1
+tap 75 70
+wait 800
+snap s5_b_back_p1
+tap 85 70
+wait 800
+tap 85 70
+wait 800
+snap s5_c_p2
+tap 64 100
+wait 800
+snap s5_d_x64_back_pic1
+tap 100 60
+wait 600
+tap 100 60
+wait 600
+snap s5_e_p3
+tap 100 60
+wait 600
+snap s5_f_pic2
+ui
+tap 100 60
+wait 600
+snap s5_g
+tap 100 60
+wait 300
+snap s5_h_q0
+ui
+wait 1000
+snap s5_i_q1
+wait 2000
+snap s5_j_q3

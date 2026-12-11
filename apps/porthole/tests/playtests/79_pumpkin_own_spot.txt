@@ -1,7 +1,7 @@
 # Grandma checks the spot the pumpkin is hiding in: on the warning's first step it startles out, hops and looks scared under a "!" for about 1 s (and keeps the scared face, without the "!", while it stays in the open by the named table), the label says RUN AWAY! and the finger still on the sign gets the "no" chevrons for as long as it stays; drifted off the sign but still held, the chevrons stay, since that hold hides nothing at the named table; still held and tilted, it hides in the plant and the check passes.
 reset
 tilt 0 1000 0
-profile Leo 6
+profile Pim 6
 app pumpkin
 wait 600
 tap 80 131

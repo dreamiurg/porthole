@@ -1,0 +1,108 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 100
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+snap var_00cover
+tap 80 132
+wait 6000
+snap var_00
+debug
+tap 121 128
+wait 6000
+snap var_01
+echo STEP1
+debug
+tap 121 128
+wait 6000
+snap var_02
+echo STEP2
+debug
+tap 121 128
+wait 6000
+snap var_03
+echo STEP3
+debug
+tap 121 128
+wait 6000
+snap var_04
+echo STEP4
+debug
+tap 121 128
+wait 6000
+snap var_05
+echo STEP5
+debug
+tap 121 128
+wait 6000
+snap var_06
+echo STEP6
+debug
+tap 121 128
+wait 6000
+snap var_07
+echo STEP7
+debug
+tap 121 128
+wait 6000
+snap var_08
+echo STEP8
+debug
+tap 121 128
+wait 6000
+snap var_09
+echo STEP9
+debug
+tap 121 128
+wait 6000
+snap var_10
+echo STEP10
+debug
+tap 121 128
+wait 6000
+snap var_11
+echo STEP11
+debug
+tap 121 128
+wait 6000
+snap var_12
+echo STEP12
+debug
+tap 121 128
+wait 6000
+snap var_13
+echo STEP13
+debug
+tap 121 128
+wait 6000
+snap var_14
+echo STEP14
+debug
+tap 121 128
+wait 6000
+snap var_15
+echo STEP15
+debug
+tap 121 128
+wait 6000
+snap var_16
+echo STEP16
+debug
+tap 121 128
+wait 6000
+snap var_17
+echo STEP17
+debug

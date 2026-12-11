@@ -1,11 +1,18 @@
 // Demo mode: a switch on Admin 3/3 for a meetup table, where strangers pick the board up and play. While it is on:
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
-// - the launcher holds six games, the ones that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets Club
-//   first, the owner's pick of 2026-12-06), with "Pick a game!" in place of the profile and no back arrow;
-// - "How it's made" under the games opens six slides on how Porthole is built (tap for the next one);
+// - the launcher's first page holds the six games that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets
+//   Club first), then every other game switched on, a page at a time behind the usual
+//   arrows; no back arrow or sun;
+// - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
+//   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
+//   alone goes back by itself;
+// - a QR key sits at the bottom of the launcher, every poster and the first two cards: one tap from anywhere but a
+//   game to the code a phone can read. The code closes by its back button or by
+//   itself, never by a tap on it;
 // - nobody touching it for ATTRACT_LAUNCHER_MS on the launcher, or ATTRACT_GAME_MS in a game, starts the attract
-//   loop: each game's poster, then a slide, and so on. A tap on a poster opens that game, anywhere else the launcher;
+//   loop: the brand card, then each game's poster, round and round, with no text to read (a device on a shop stand).
+//   A tap on a poster opens that game, anywhere else the launcher, and so does picking the board up;
 // - the screen stays lit (keepLit(): the firmware never dims or sleeps it by itself; the top strip's battery held 1 s
 //   sleeps it, as on the picker), so a wireless update waits for the switch off: set the channel and check for
 //   updates before a demo;
@@ -15,6 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
+#include "lan.h"
 #include "packed_image.h"
 #include "shell.h"
 #include "telemetry.h"
@@ -25,17 +33,28 @@ using PackedImage = packed565::Image;
 
 // The demo launcher's games by store, in order; POSTERS (tools/showcase_art.py) holds one per game, in this order.
 constexpr const char* DEMO_GAMES[] = {"racing", "starfighter", "tiltfc", "crago", "marblekick", "invlife"};
-constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], SLIDE_COUNT = sizeof SLIDES / sizeof SLIDES[0];
+constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
+constexpr int QR_CARD = CARD_COUNT - 1;   // the last card is the code
 static_assert(sizeof POSTERS / sizeof POSTERS[0] == GAMES, "one poster per demo game, in DEMO_GAMES order");
-constexpr uint32_t ATTRACT_LAUNCHER_MS = 40000, ATTRACT_GAME_MS = 90000;   // a game a stranger put down
-constexpr uint32_t POSTER_MS = 5000, SLIDE_MS = 9000;   // a slide has a few lines to read
+// a game a stranger put down: longer than a whole Rally race (about 2 min), whose gentle steering may never count as a
+// move (ActivityTracker::MOVE_MG) and whose touches are few
+constexpr uint32_t ATTRACT_LAUNCHER_MS = 40000, ATTRACT_GAME_MS = 180000;
+constexpr uint32_t POSTER_MS = 8000;                    // long enough to see the game and read three words
+constexpr uint32_t CARD_MS = 30000, QR_MS = 60000;      // a card nobody taps; the code, while a phone finds it
 }  // namespace
 
+// The app behind demo pick i, or -1 when it is not in the image (a test's app array) or a grown-up switched it off.
+int Shell::demoPick(int i) const {
+  int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
+  for (int j = 0; j < m; j++) if (!strcmp(apps_[all[j]]->store(), DEMO_GAMES[i])) return all[j];
+  return -1;
+}
 int Shell::games(int* on) const {
-  if (!demo_) return shell::enabledGames(ids_, nApps_, gamesOff_, on);
-  int n = 0;   // a demo game missing from the image (a test's app array) is skipped
-  for (const char* store : DEMO_GAMES)
-    for (int k = 0; k < nApps_; k++) if (!strcmp(apps_[k]->store(), store)) on[n++] = k;
+  int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
+  if (!demo_) { memcpy(on, all, m * sizeof *on); return m; }
+  int n = 0; bool picked[MAX_APPS] = {};   // the demo's picks first, a page of them
+  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) { on[n++] = k; picked[k] = true; } }
+  for (int i = 0; i < m; i++) if (!picked[all[i]]) on[n++] = all[i];   // then every other game switched on
   return n;
 }
 
@@ -65,38 +84,56 @@ bool Shell::saveDemo(bool on) {
   enterMode(on);
   return true;
 }
-// The sim's `dbg demo`: Admin 3/3's switch, from anywhere but a game.
-void Shell::debugDemo(const char* cmd) { if (!strcmp(cmd, "demo") && screen_ != SH_APP) saveDemo(!demo_); }
+// The sim's `dbg demo` and `dbg together`: Admin 3/3's switches, from anywhere but a game (it keeps its radio).
+void Shell::debugDemo(const char* cmd) {
+  if (screen_ == SH_APP) return;
+  if (!strcmp(cmd, "demo")) saveDemo(!demo_);
+  if (!strcmp(cmd, "together")) saveTogether(!lan::enabled());
+}
 bool Shell::attractDue(bool inGame) const {
   return demo_ && !slept_ && activity_.idleMs(ms_) >= (inGame ? ATTRACT_GAME_MS : ATTRACT_LAUNCHER_MS);
 }
 
-// ---------------------------------------------------------------- the attract loop and "How it's made"
-// Attract: poster 1, slide 1, poster 2, slide 2... round and round. The slides alone (the launcher's button): one
-// after another, a tap or SLIDE_MS for the next, back to the launcher after the last.
-void Shell::startShow(bool attract) {
-  showAuto_ = attract; show_ = 0; showMs_ = ms_;
-  if (attract) telemetry::emit("demo_attract");
+// ---------------------------------------------------------------- the attract loop and the cards
+// Attract (showAuto_): picture 0 is the brand card, then a poster a demo game. Cards: "What is this?", QR_CARD last.
+void Shell::startShow(bool attract, bool qr) {
+  showAuto_ = attract; show_ = qr ? QR_CARD : 0; showMs_ = ms_;
+  if (attract) { page_ = 0; telemetry::emit("demo_attract"); }   // the next stranger starts at the picks
   go(SH_SHOW);
 }
 void Shell::updateShow() {
-  const bool poster = showAuto_ && show_ % 2 == 0;
-  const int count = showAuto_ ? 2 * GAMES : SLIDE_COUNT;
-  if (in_.tap) {
-    if (poster) {   // "Tap to play": that game
-      for (int k = 0; k < nApps_; k++) if (!strcmp(apps_[k]->store(), DEMO_GAMES[show_ / 2])) { openIdx(k); return; }
-    }
-    if (showAuto_ || show_ + 1 >= count) { go(SH_LAUNCHER); return; }
-    show_++; showMs_ = ms_; gate_.shown(ms_);
+  const bool code = !showAuto_ && show_ == QR_CARD;
+  if (!code && in_.tapIn(QR_BTN.x, QR_BTN.y, QR_BTN.w, QR_BTN.h)) { startShow(false, true); return; }
+  if (showAuto_) { updateAttract(); return; }
+  if (ui::back(in_)) { go(SH_LAUNCHER); return; }   // baked into the card where the shell draws it
+  // The code stays under a finger that steadies the board for a phone: only the back button or time closes it.
+  if (in_.tap && !code) { show_++; showMs_ = ms_; gate_.shown(ms_); return; }
+  if (in_.down) showMs_ = ms_;   // a card being touched is not a card left alone
+  if (ms_ - showMs_ < (code ? QR_MS : CARD_MS)) return;
+  if (attractDue(false)) startShow(true); else go(SH_LAUNCHER);   // straight on, not a flash of the launcher
+}
+void Shell::updateAttract() {
+  if (in_.tap) {   // a poster: that game; the brand card: the games
+    const int k = show_ ? demoPick(show_ - 1) : -1;
+    if (k >= 0) openIdx(k); else go(SH_LAUNCHER);
     return;
   }
-  if (ms_ - showMs_ < (poster ? POSTER_MS : SLIDE_MS)) return;
+  if (in_.down) { showMs_ = ms_; return; }   // a poster stays under a finger, so the tap opens the game it pressed
+  if (activity_.idleMs(ms_) == 0) { go(SH_LAUNCHER); return; }   // picked up: a move this frame
+  if (ms_ - showMs_ < POSTER_MS) return;
   showMs_ = ms_;
-  if (!showAuto_ && show_ + 1 >= count) { go(SH_LAUNCHER); return; }
-  show_ = (uint8_t)((show_ + 1) % count);
+  do show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); while (show_ && demoPick(show_ - 1) < 0);   // no poster for a game that is off
 }
+// TODO: draw the back button and the QR key over the picture with sysmenu.cpp's native helpers (sback, sround; file-
+// static today) instead of baking them in tools/showcase_art.py: press feedback, and one glyph instead of two.
 void Shell::drawShow() {
-  const PackedImage& pic = showAuto_ ? (show_ % 2 ? *SLIDES[show_ / 2 % SLIDE_COUNT] : *POSTERS[show_ / 2]) : *SLIDES[show_];
+  const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
   canvas::clip(canvas::FULL);
   if (!packed565::draw(pic, 0, 0, 1)) gfx565::clear(0);   // a broken picture: black, the loop goes on
+}
+void Shell::debugShow() const {
+  const bool show = screen_ == SH_SHOW;
+  printf("[demo demo=%d attract=%d pic=%d]\n", demo_ ? 1 : 0, show && showAuto_ ? 1 : 0, show ? show_ : -1);
+  lan::Radio* const air = lan::radioSlot();   // Admin 3/3's other switch, and the radio itself, gate or not
+  printf("[together together=%d radio_on=%d]\n", lan::enabled() ? 1 : 0, air && air->state() != lan::S_OFF ? 1 : 0);
 }

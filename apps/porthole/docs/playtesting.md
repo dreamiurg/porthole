@@ -83,7 +83,8 @@ hidden-state QA separate from this first-play session.
 
 Record the following in the dispatch brief and report:
 
-- **Persona:** target age, reading fluency, familiarity with this kind of game,
+- **Persona:** an invented name (never a real child's; the repository is public, root AGENTS.md rule 8),
+  target age, reading fluency, familiarity with this kind of game,
   patience for reading/waiting and touch/tilt precision. This is a simulated
   perspective, not evidence from a real child or a measured attention span.
 - **First play:** enter through the launcher and on-screen instructions without

@@ -1,0 +1,107 @@
+reset
+newgame Ava Pip
+dbg readlevel en7
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+snap s8_00_shelf
+tap 80 132
+wait 2500
+snap s8_01
+ui
+tap 120 90
+wait 300
+snap s8_02_early
+wait 2700
+snap s8_02
+ui
+tap 120 90
+wait 300
+snap s8_03_early
+wait 2700
+snap s8_03
+ui
+tap 120 90
+wait 300
+snap s8_04_early
+wait 2700
+snap s8_04
+ui
+tap 120 90
+wait 300
+snap s8_05_early
+wait 2700
+snap s8_05
+ui
+tap 120 90
+wait 300
+snap s8_06_early
+wait 2700
+snap s8_06
+ui
+tap 120 90
+wait 300
+snap s8_07_early
+wait 2700
+snap s8_07
+ui
+tap 120 90
+wait 300
+snap s8_08_early
+wait 2700
+snap s8_08
+ui
+tap 120 90
+wait 300
+snap s8_09_early
+wait 2700
+snap s8_09
+ui
+tap 120 90
+wait 300
+snap s8_10_early
+wait 2700
+snap s8_10
+ui
+tap 120 90
+wait 300
+snap s8_11_early
+wait 2700
+snap s8_11
+ui
+tap 120 90
+wait 300
+snap s8_12_early
+wait 2700
+snap s8_12
+ui

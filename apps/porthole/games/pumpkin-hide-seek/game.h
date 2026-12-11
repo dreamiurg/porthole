@@ -6,7 +6,7 @@
 #include "ui.h"
 
 namespace pumpkin {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Spooky"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }

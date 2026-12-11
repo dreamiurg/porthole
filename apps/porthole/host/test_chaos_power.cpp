@@ -461,7 +461,7 @@ void seed(uint32_t seed, const Room& room, Stats& st) {
 }
 void tell(const Stats& s) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
-  printf("%llu boots, %llu frames, %llu writes landed (%llu game saves tried), %llu cuts (%llu torn), %llu refused, "
+  printf("; %llu boots, %llu frames, %llu writes landed (%llu game saves tried), %llu cuts (%llu torn), %llu refused, "
          "%llu reads failed, %llu sys writes cut, %llu events, %llu flash writes (%llu cut), %llu star records, %llu newer saves kept; outcomes: %llu kids lost to a "
          "torn record, %llu boots missing a kid, %llu saves written over unread, %llu stars ahead of their save, "
          "%llu sys values mixed, %llu events lost, %llu sent again\n",
@@ -473,5 +473,5 @@ void tell(const Stats& s) {
 
 int main(int argc, char** argv) {
   gfx565::target(g_fb);
-  return chaos::sweepOver(argc, argv, 12, power::ROOMS, seed, tell);
+  return chaos::sweep(argc, argv, 12, power::ROOMS, chaos::Job<power::Room, power::Stats>{seed, tell});
 }

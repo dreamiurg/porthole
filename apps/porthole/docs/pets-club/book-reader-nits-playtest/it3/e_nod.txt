@@ -1,0 +1,75 @@
+# Remy on the Brave Little Bark picture: one tap on the picture's right half, frames over the next second; then the right-half rhythm of iteration 2
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 84 133
+wait 6500
+tap 104 84
+wait 6000
+tap 104 84
+wait 1500
+snap it3_e_pic
+ui
+tap 106 82
+wait 60
+snap it3_e_n60
+wait 120
+snap it3_e_n180
+wait 150
+snap it3_e_n330
+wait 200
+snap it3_e_n530
+wait 300
+snap it3_e_n830
+wait 700
+snap it3_e_n1530
+tap 100 90
+wait 250
+snap it3_e_t2
+wait 4000
+tap 104 84
+wait 250
+snap it3_e_t3
+wait 4000
+tap 117 123
+wait 700
+snap it3_e_arrow

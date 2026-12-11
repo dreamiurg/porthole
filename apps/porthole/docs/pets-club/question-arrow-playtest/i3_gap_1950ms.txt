@@ -1,0 +1,141 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 92 129
+wait 800
+tap 82 62
+wait 800
+tap 80 132
+wait 800
+screen
+ui
+tap 128 120
+wait 400
+screen
+echo tap1_128_120
+tap 118 119
+wait 250
+screen
+echo tap2_118_119
+tap 114 136
+wait 400
+screen
+echo tap3_114_136
+tap 121 128
+wait 250
+screen
+echo tap4_121_128
+tap 118 133
+wait 300
+screen
+echo tap5_118_133
+tap 123 135
+wait 500
+screen
+echo tap6_123_135
+tap 131 121
+wait 300
+screen
+echo tap7_131_121
+tap 128 135
+wait 600
+screen
+echo tap8_128_135
+tap 118 137
+wait 600
+screen
+echo tap9_118_137
+tap 112 131
+wait 350
+screen
+echo tap10_112_131
+tap 112 129
+wait 400
+screen
+echo tap11_112_129
+tap 118 132
+wait 600
+screen
+echo tap12_118_132
+tap 113 124
+wait 600
+screen
+echo tap13_113_124
+tap 130 127
+wait 250
+screen
+echo tap14_130_127
+tap 111 136
+wait 300
+screen
+echo tap15_111_136
+tap 130 129
+wait 400
+screen
+echo tap16_130_129
+tap 116 134
+wait 500
+screen
+echo tap17_116_134
+tap 130 134
+wait 250
+screen
+echo tap18_130_134
+tap 130 129
+wait 300
+screen
+echo tap19_130_129
+tap 129 131
+wait 350
+screen
+echo tap20_129_131
+tap 121 136
+wait 250
+screen
+echo tap21_121_136
+tap 112 134
+wait 600
+screen
+echo tap22_112_134
+wait 700
+tap 58 70
+wait 120
+screen
+wait 600
+wait 1200
+screen
+ui
+tap 64 97
+wait 100
+screen
+wait 700
+screen
+tap 128 120
+wait 400
+screen
+echo etap1_128_120
+tap 118 119
+wait 250
+screen
+echo etap2_118_119
+tap 114 136
+wait 400
+screen
+echo etap3_114_136
+tap 121 128
+wait 250
+screen
+echo etap4_121_128
+tap 118 133
+wait 300
+screen
+echo etap5_118_133
+tap 123 135
+wait 500
+screen
+echo etap6_123_135
+wait 1450
+tap 119 129
+wait 300
+screen

@@ -1,8 +1,8 @@
-# Rally's leaderboard across profiles: Zoe's best time is saved, survives a reboot, shows as the time to beat on
+# Rally's leaderboard across profiles: Oki's best time is saved, survives a reboot, shows as the time to beat on
 # Sam's grip page, and both kids are on the results board. The finishes come from the dbg fixtures (reachability).
 reset
 tilt 0 1000 0
-profile Zoe 9
+profile Oki 9
 app racing
 wait 600
 dbg lastlap
