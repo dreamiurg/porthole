@@ -88,6 +88,7 @@ test_chaos_party_SRC := os/party.cpp
 test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
 test_chaos_power_SRC := $(SRC)
+test_chaos_time_SRC := $(SRC)
 test_fuzz_SRC := $(SRC)
 test_chaos_sleep_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
@@ -175,6 +176,8 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 # failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
 #   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   make chaos POWER_SEEDS=1-2000       test_chaos_power: a seed plays a device's whole life, ~10 air seeds' time
+#   make chaos TIME_SEEDS=1-600         test_chaos_time (kids playing through clock jumps, zones, the uptime wrap) is
+#                                       ~0.5 s a seed
 #   build/host/test_chaos_rally --seed N --profile venue          replay one; CHAOS_TRACE=1 prints the room's end state
 #   make chaos SEEDS=1-20000 IMU_SEEDS=1-2000   test_chaos_imu (the tilt games on a bad motion sensor) is ~40 ms a seed
 #   make chaos TOUCH_SEEDS=1-5000       the touch sweep, ~40 ms a seed; replay: build/host/snap --touch-sweep --seed N
@@ -182,16 +185,17 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep test_chaos_time
 SEEDS ?= 1-2000
 POWER_SEEDS ?= 1-200
+TIME_SEEDS ?= 1-200
 IMU_SEEDS ?= 1-200
 MARBLE_SEEDS ?= 1-150
 TOUCH_SEEDS ?= 1-500
 TOUCH_SIM := $(BUILD)/$(if $(CHAOS_ASAN),snap-asan,snap)
 chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
 	@rc=0; export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; \
-	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *power) s=$(POWER_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; esac; \
+	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *power) s=$(POWER_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; *chaos_time) s=$(TIME_SEEDS);; esac; \
 	    $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; \
 	  $(TOUCH_SIM) --touch-sweep --seeds $(TOUCH_SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; exit $$rc
 
