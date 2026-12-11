@@ -148,7 +148,7 @@ struct Board {
   int owner = -1;                        // whose game is open (the last kid who went into one)
   std::vector<uint32_t> daysIn[MAX_PROFILES];   // the board days each kid's open game saw since their last visit's check
   bool wasIn = false;                                                      // at a whole second on each (openIdx)
-  uint64_t outAt[MAX_PROFILES] = {}; uint32_t wallOut[MAX_PROFILES] = {};
+  uint64_t outAt[MAX_PROFILES] = {};
   uint32_t restSeen[MAX_PROFILES] = {}; uint64_t restAt[MAX_PROFILES] = {}; int64_t restAhead[MAX_PROFILES] = {};
   bool resting[MAX_PROFILES] = {};
   ActivityTracker act;                   // the kid's last touch or move, by the true clock
@@ -292,7 +292,7 @@ void playing(Board& b, const Rules& r, int id, uint32_t stepMs, bool opened) {
   restKept(b, id);
   if (opened) { b.dayOpens[id]++; b.sessionOpens[id]++; }
   b.dayPlayed[id] += stepMs / 1000.0; b.session[id] += stepMs / 1000.0;
-  b.outAt[id] = b.trueMs; b.wallOut[id] = now;
+  b.outAt[id] = b.trueMs;
   b.fig.playSec += stepMs;
   if (!r.on) return;
   // The daily cap and the session. Each game opened restarts the shell's count at a whole second (Shell::openIdx), so
@@ -314,10 +314,10 @@ void clockBack(Board& b, uint32_t now) {
   for (int id = 0; id < MAX_PROFILES; id++)
     if (r.p.used[id] && r.p.rec[id].lastPlayed > now) b.session[id] = b.sessionOpens[id] = 0;
 }
-// A real break, by the true clock, or by the board's once the kid left the game (shell::recharge); in a game left
-// open only the true clock counts (Shell::update).
-void away(Board& b, int id, uint32_t now, bool left) {
-  if (b.trueMs - b.outAt[id] >= shell::REST_SEC * 1000ull || (left && os::elapsed(now, b.wallOut[id]) >= shell::REST_SEC))
+// A real break, by the true clock, or by the board's once the kid left the game (shell::recharge, from the record's
+// own lastPlayed); in a game left open only the true clock counts (Shell::update).
+void away(Board& b, int id, uint32_t now, bool left, uint32_t lastPlayed) {
+  if (b.trueMs - b.outAt[id] >= shell::REST_SEC * 1000ull || (left && os::elapsed(now, lastPlayed) >= shell::REST_SEC))
     b.session[id] = b.sessionOpens[id] = 0;
 }
 // Nothing waits on a future date: no rest, cap or window keeps a kid out for more than a day.
@@ -347,7 +347,7 @@ void countPlay(Board& b, const Rules& r, uint32_t stepMs, bool present, bool in)
     watchRest(b, id, r.p.rec[id], r.limits, now);
     if (shell::playedToday(r.p.rec[id], now, r.limits)) b.session[id] = b.sessionOpens[id] = 0;   // as shell::play does
     if (id == b.owner && in && active) playing(b, r, id, stepMs, !b.wasIn);
-    else away(b, id, now, id != b.owner || !in);   // an open game left alone is a break too
+    else away(b, id, now, id != b.owner || !in, r.p.rec[id].lastPlayed);   // an open game left alone is a break too
   }
 }
 // kid: who is at the board (-1: nobody); picked: they have picked their own name this visit.
