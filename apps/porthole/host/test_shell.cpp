@@ -2088,8 +2088,7 @@ int main() {
   migrateGap();
   migrateCrash();
   deleteAllStaysDeleted();
-  corruptNoRemigrate();
-  unreadableKept();
+  corruptNoRemigrate(); unreadableKept();
   migrateV1();
   migrateLegacyKey();
   biscuitToNamedProfile();
