@@ -231,6 +231,7 @@ static void dimWhenIdle(uint8_t want, bool progress) {
     if (g_backlight == 0 && !progress && !board::settlePanel()) return;
     if (g_backlight == 0) g_shell.woke(millis());
     g_backlight = want; board::setBacklight(want);
+    g_battery.load(utcNow(), want);   // its load steps the reading: not a plug-in or a charge
   }
 }
 

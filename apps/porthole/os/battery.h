@@ -40,7 +40,9 @@ inline uint8_t percent(uint16_t mv, uint16_t full) {
 constexpr uint32_t SETTLE_S = 180;
 
 // Fed a smoothed reading every few seconds with UTC seconds (millis() drifts through light sleep; the RTC does not).
-// shortcut: thresholds from the datasheets and the boards' battery events (2026-11-28 to 12-05); retune them from those.
+// shortcut: thresholds from the datasheets and the boards' battery events (2026-11-28 to 12-06); retune them from those.
+// Rechecked 2026-12-11: a wake and the reading after it agree within ~5 mV (the 16-sample average's noise), the backlight
+// 100 % vs dark or 30 % is ~60 mV, the charger's lift 70-107 mV; UNPLUG_MV (40) sits between noise and lift.
 class Gauge {
  public:
   static constexpr int JUMP_MV = 60;          // a plug-in or unplug between two samples under GAP_S apart
@@ -67,10 +69,8 @@ class Gauge {
       if (utc < quietUntil_) { keep(utc, mv); return; }
       quietUntil_ = 0;
       if (!charging_ && mv >= wakeMv_ + PLUG_MV) plug(utc, LIFT_MV);   // plugged in while it lit up
-    } else if (mv >= last_ + JUMP_MV) {
-      plug(utc, mv - last_);
-    } else if (mv + JUMP_MV <= last_) {
-      setCharging(false, utc);
+    } else {
+      jump(utc, mv);
     }
     keep(utc, mv);
     show(utc);
@@ -99,6 +99,17 @@ class Gauge {
   // wall adapter, and a full cell on a computer's USB does not move at all (flat at 4.09 V on 2026-11-28).
   void powered(bool on) { powered_ = on; }
 
+  // The backlight changed level (the firmware's dimWhenIdle). Its load moves the reading at once, and as much as a
+  // plug-in: ~60 mV between 100 % and 30 % (battery events, 2026-11-28 to 12-06), which read as a jump to a bolt. The
+  // reading across it needs twice the jump the way the step goes (dimmer reads higher), and no TREND window starts
+  // before it.
+  void load(uint32_t utc, uint8_t level) {
+    if (level == level_) return;
+    if (!level_) darkMv_ = last_;
+    unsure_ = unsure_ || charging_;   // its step can hide an unplug's drop (lit after a wake: the quiet's too)
+    loadAt_ = utc; brighter_ = level > level_; level_ = level;
+  }
+
   Reading now() const {
     Reading r;
     if (!last_) return r;
@@ -116,10 +127,18 @@ class Gauge {
     at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
     if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
   }
+  // A plug-in or an unplug between two readings. Across a backlight step (load()) a jump its way takes twice JUMP_MV:
+  // the step and the charger together.
+  void jump(uint32_t utc, uint16_t mv) {
+    const bool stepped = loadAt_ > lastUtc_;   // the firmware dims before it reads, in one pass
+    const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = JUMP_MV * (stepped && brighter_ ? 2 : 1);
+    if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
+    else if (mv + down <= last_) setCharging(false, utc);
+  }
   // The points start over: time left is for a board in use, and a fit across hours of sleep reads hundreds of hours.
-  void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = 0; }
+  void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; }
   void coldStart(uint32_t utc) {
-    restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false;
+    restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false; darkMv_ = 0;
   }
   // A sleep, read at the same load each side (dark, radio idle): the wake reading is the cell's own unless a charger is
   // on it. Before 2026-12-06 a sleep over 10 min started the Gauge over and took the wake reading as the charge, so a
@@ -129,6 +148,7 @@ class Gauge {
   static constexpr int PLUG_MV = 30, UNPLUG_MV = 40;   // the wake over or under the sleep reading
   static constexpr uint32_t QUIET_S = 120;   // lighting up and the radio rejoining: no jumps, no points
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
+    if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
     restart(utc);
     settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
@@ -138,7 +158,7 @@ class Gauge {
       unsure_ = !measured;
     }
     const uint8_t gain = lower(100, gap / FILL_S_PER_PCT);   // the most a charge could have added
-    if (charging_ && dv <= -UNPLUG_MV) {   // unplugged meanwhile: the cell's own now, though no more than it could gain
+    if (charging_ && pulled(gap, dv, mv)) {   // the cell's own now, though no more than it could gain
       setCharging(false, utc);
       shown_ = lower(pct(mv), (uint32_t)shown_ + gain);
     } else if (charging_ && filled(gap, mv)) {
@@ -148,6 +168,16 @@ class Gauge {
     } else {   // the resting reading starts the points, so a game's sag after the wake counts only past REST_MIN
       shown_ = lower(shown_, pct(mv)); decided_ = true; point(utc, mv);
     }
+  }
+  // The sleep reading under the last one before the glass lit, both dark: the cable came out while it was lit, maybe
+  // in the quiet after a wake, which compares no jumps. Before 2026-12-11 the bolt stayed on through sleeps.
+  // Dark only: a clock put right while lit is a wake() too, and the glass's load alone is ~60 mV.
+  bool pulledLit() const { return !level_ && darkMv_ && last_ + UNPLUG_MV <= darkMv_; }
+  // Unplugged while asleep, or charging unconfirmed (unsure_) and no rise across a sleep a charge lifts tens of mV
+  // (unless it finished: filled(), below).
+  bool pulled(uint32_t gap, int dv, uint16_t mv) const {
+    const bool flat = unsure_ && !level_ && gap >= (uint32_t)TREND_MIN * 60 && noRise(dv, mv >= base_ + ABOVE_MV);
+    return dv <= -UNPLUG_MV || (flat && !filled(gap, mv));
   }
   // Long enough on the charger to have finished, and resting near the full: the ETA6098's 1 A fills the 2000 mAh cell
   // at ~1 % in 72 s, then its taper.
@@ -175,8 +205,9 @@ class Gauge {
   // of points are in (a charging cell gains tens of mV in them), the bolt goes and the percent follows the voltage.
   void unplugged(uint32_t utc, int rise, bool above) {
     unsure_ = false;
-    if (rise < RISE_MV / 2 && !above) { setCharging(false, utc); decided_ = false; }
+    if (noRise(rise, above)) { setCharging(false, utc); decided_ = false; }
   }
+  static bool noRise(int rise, bool above) { return rise < RISE_MV / 2 && !above; }   // no charger, as far as it shows
   static uint8_t lower(uint32_t a, uint32_t b) { return (uint8_t)(a < b ? a : b); }
   static uint8_t higher(uint8_t a, uint8_t b) { return a > b ? a : b; }
   // The percent shown moves toward the target one step a minute, and only the way the charge can go: up while
@@ -216,11 +247,13 @@ class Gauge {
   // A charge or a discharge moves the voltage in both halves of TREND_MIN; a load step (the backlight dimming, a game
   // ending) moves it once and stays, so it counts in one half only and is not a trend. A charging cell never falls
   // STOP_MV, though: the charger finishing drops it once (4.2 V to ~4.1 V) and then it drifts mV an hour, so that step
-  // ends the charge (a brightness step while charging may too; the next rise brings the bolt back).
+  // ends the charge. A window across a brightness step (load()) decides nothing.
   static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
     const bool above = last_ >= base_ + ABOVE_MV;   // the charger's: no slow fall ends it, only its stop step
-    const int then = pointAgo(utc, TREND_MIN), mid = pointAgo(utc, TREND_MIN / 2);
+    int then = pointAgo(utc, TREND_MIN);
+    if (then >= 0 && at_[then] <= loadAt_) then = -1;   // a backlight step in the window: one half only, not a trend
+    const int mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     const bool was = charging_;
     if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
@@ -277,9 +310,11 @@ class Gauge {
   uint16_t last_ = 0;
   uint8_t shown_ = 0, floor_ = 0;
   uint32_t shownAt_ = 0;
-  uint32_t lastUtc_ = 0, since_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
+  uint32_t lastUtc_ = 0, since_ = 0, loadAt_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
-  uint16_t learned_ = 0, wakeMv_ = 0, lift_ = LIFT_MV;
+  uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
+  uint8_t level_ = 0;   // the backlight, as load() last had it
+  bool brighter_ = false;
   bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false;
 };
 
