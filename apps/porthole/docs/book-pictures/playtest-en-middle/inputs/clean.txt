@@ -1,0 +1,52 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+down 140 110
+move 108 110
+move 76 110
+up
+wait 300
+down 140 110
+move 108 110
+move 76 110
+up
+wait 600
+tap 80 132
+wait 1500
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+wait 5000
+tap 118 130
+wait 700
+snap mila/cl_mp_q
+wait 4000
+tap 80 102
+wait 800
+snap mila/cl_mp_ans
+debug
+wait 3000
+snap mila/cl_mp_after
+debug
+tap 80 120
+wait 1500
+snap mila/cl_after_cel
+debug

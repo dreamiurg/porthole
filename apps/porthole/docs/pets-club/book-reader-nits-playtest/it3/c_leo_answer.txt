@@ -1,0 +1,51 @@
+# Remy turns the last picture, reads the question for 4 s, taps Baby Sam (middle)
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 84 133
+wait 1500
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+wait 1500
+tap 118 126
+wait 4000
+snap it3_cl_q
+tap 82 100
+wait 400
+snap it3_cl_a
+wait 2500
+snap it3_cl_b

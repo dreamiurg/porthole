@@ -202,6 +202,23 @@ wppwwwwkwk
 }
 
 ICONS = {
+    # Demo mode's QR key: the 7x7 code of tools/showcase_art.py qr_button, doubled.
+    "QR": """
+nnnnnn..nnnnnn
+nnnnnn..nnnnnn
+nn..nn..nn..nn
+nn..nn..nn..nn
+nnnnnn..nnnnnn
+nnnnnn..nnnnnn
+......nn......
+......nn......
+nnnnnn..nn..nn
+nnnnnn..nn..nn
+nn..nn....nn..
+nn..nn....nn..
+nnnnnn..nn..nn
+nnnnnn..nn..nn
+""",
     "PLUS": """
 ...kkk...
 ...kkk...

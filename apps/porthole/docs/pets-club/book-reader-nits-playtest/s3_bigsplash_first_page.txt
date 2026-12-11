@@ -1,0 +1,23 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 50
+wait 800
+snap s3_cover_tap
+screen
+tap 80 132
+wait 1000
+snap s3_p1
+ui
+# first page: kid taps left half (back) - should do nothing
+tap 40 90
+wait 600
+snap s3_p1_backtap
+screen
+tap 70 100
+wait 600
+snap s3_p1_back70

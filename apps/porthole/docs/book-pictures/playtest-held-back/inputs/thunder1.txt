@@ -1,0 +1,84 @@
+newgame Mila Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+snap ts_cover
+tap 80 132
+wait 3500
+snap ts_p01
+ui
+debug
+tap 121 128
+wait 3500
+snap ts_p02
+debug
+tap 121 128
+wait 3500
+snap ts_p03
+debug
+tap 121 128
+wait 3500
+snap ts_p04
+debug
+tap 121 128
+wait 3500
+snap ts_p05
+debug
+tap 121 128
+wait 3500
+snap ts_p06
+debug
+tap 121 128
+wait 3500
+snap ts_p07
+debug
+tap 121 128
+wait 3500
+snap ts_p08
+debug
+tap 121 128
+wait 3500
+snap ts_p09
+debug
+tap 121 128
+wait 3500
+snap ts_p10
+debug
+tap 121 128
+wait 3500
+snap ts_p11
+debug
+tap 121 128
+wait 3500
+snap ts_p12
+debug
+tap 121 128
+wait 3500
+snap ts_p13
+debug
+tap 121 128
+wait 3500
+snap ts_p14
+debug

@@ -205,6 +205,17 @@ static void stageTransitions() {
   s.wait(EXPLOSION_MS + 20);
   CHECK(s.on("sf_victory"));
 }
+// Demo mode: no title page, and a steady grip is Continue.
+static void demoSkipsTitle() {
+  Game g;
+  AppEnter e{}; e.ms = 1000; e.demo = true;
+  g.enter(e);
+  CHECK(!strcmp(g.screenName(), "sf_calibrate"));
+  Input in{}; in.gy = 1000; in.gz = 0;   // held upright: after a moment on the page, the mission without a tap
+  for (uint32_t ms = 1020; ms <= 3000; ms += 20) g.update(0, ms, in);
+  CHECK(!strcmp(g.screenName(), "sf_brief"));
+}
+
 // The scene is drawn in an internal-RAM loan (fastmem.h) while open and lit; leave() and the dark give it back, and a
 // frame drawn in either buffer is the same picture.
 static uint16_t panel[2][gfx565::W * gfx565::H];
@@ -234,6 +245,6 @@ static void sceneLoan() {
 }
 int main() {
   banking(); calibration(); naturalFlow(); invalidGrip(); queuedTaps(); steeringAndClocks();
-  backEverywhere(); heldExitGuard(); replay(); stageTransitions(); sceneLoan();
+  backEverywhere(); heldExitGuard(); replay(); stageTransitions(); sceneLoan(); demoSkipsTitle();
   printf("Starfighter controls: %d checks\n", checks);
 }

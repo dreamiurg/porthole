@@ -10,7 +10,7 @@ namespace radar {
 // The live scope around the device's home (air::Feed), or a note while there is nothing to show. A tap on the scope
 // steps the range; the middle button opens the menu (which way is up, range, what the labels show). Each kid's
 // settings are saved; home is the device's, set by a grown-up and kept by the feed.
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Radar"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }

@@ -1,0 +1,90 @@
+newgame Mila Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 80 132
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 1500
+debug
+snap ts3_pic3
+echo leave-from-picture
+tap 80 12
+wait 800
+snap ts3_left
+debug
+echo reopen
+tap 80 132
+wait 800
+snap ts3_reopen
+debug
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 1000
+snap ts3_question
+debug
+echo answer-right
+tap 80 77
+wait 1500
+snap ts3_answer
+debug
+wait 3000
+snap ts3_after
+tap 80 80
+wait 1500
+snap ts3_after2
+debug
+tap 80 80
+wait 1500
+snap ts3_after3
+debug

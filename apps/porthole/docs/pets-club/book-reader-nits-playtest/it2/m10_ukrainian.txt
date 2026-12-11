@@ -1,0 +1,44 @@
+# Mila opens the Ukrainian shelf, taps the cover of the first book, reads to its picture; long-press, drag and pokes on it
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 112
+wait 1000
+snap m10_a_shelf
+tap 80 60
+wait 3500
+snap m10_b_p1
+tap 100 90
+wait 1000
+snap m10_c_next
+tap 100 90
+wait 3500
+snap m10_d_next2
+tap 100 90
+wait 1000
+snap m10_e
+ui
+# long press on the picture
+down 84 70
+wait 900
+up
+wait 200
+snap m10_f_longpress
+# drag right-to-left across the picture
+down 110 70
+wait 50
+move 90 70
+wait 50
+move 60 70
+wait 50
+up
+wait 600
+snap m10_g_drag
+# home back button from mid book
+tap 80 12
+wait 800
+snap m10_h_back

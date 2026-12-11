@@ -1,10 +1,10 @@
-# Rally's Times button: from the track cards, every kid's best times without a race. Zoe finishes Desert Canyon,
-# then Sam opens Times and sees Zoe's record there before racing at all; the arrows go round the tracks (an empty
+# Rally's Times button: from the track cards, every kid's best times without a race. Oki finishes Desert Canyon,
+# then Sam opens Times and sees Oki's record there before racing at all; the arrows go round the tracks (an empty
 # one says so) and Back returns to the cards. The finish uses the `lastlap` fixture, marked below.
 reset
 tilt 0 1000 0
 profile Sam 6
-profile Zoe 9
+profile Oki 9
 app racing
 wait 600
 expect-screen race_tracks
@@ -16,7 +16,7 @@ tap 106 124
 wait 600
 tap 106 124
 wait 200
-# fixture: Zoe 60 m from the finish, for a recorded time
+# fixture: Oki 60 m from the finish, for a recorded time
 dbg lastlap
 wait 7000
 expect-screen race_results

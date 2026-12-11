@@ -10,8 +10,9 @@ exclude: |
     apps/porthole/games/biscuit/generated/.*|
     apps/porthole/games/tilt-fc/generated/.*|
     apps/porthole/games/tilt-fc/fonts/OFL\.txt|
-    apps/porthole/os/font8x8_basic\.h
-  )$
+    apps/porthole/os/font8x8_basic\.h|
+    apps/porthole/host/fuzz/.*
+  )$  # host/fuzz: the fuzz corpus is exact bytes, which no fixer may touch
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -92,6 +93,24 @@ repos:
         language: system
         pass_filenames: false
         files: ^tools/((flash_release|test_flash_release|safe_flash)\.py|fail-on-warning\.sh)$
+
+      - id: privacy
+        name: privacy (public repo, AGENTS.md rule 8)
+        entry: python3 -W error tools/privacy_check.py files
+        language: system
+        types: [text]
+      - id: privacy-denylist
+        name: privacy denylist on the staged change
+        entry: python3 -W error tools/privacy_check.py diff
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: privacy-self-test
+        name: privacy_check self-test
+        entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error tools/test_privacy_check.py"
+        language: system
+        pass_filenames: false
+        files: ^tools/(privacy_check|test_privacy_check)\.py$
 
       # Per-app gates: each runs only when that app's files change. language: python gives them the same
       # Python packages CI installs (Pillow for the golden screenshots and art checks, gcovr for coverage),

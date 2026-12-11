@@ -1,6 +1,7 @@
 // os/party.h on an in-memory hub of N radios that can lose, delay and reorder frames: the lobby, the gather window,
 // the lock, the host and its hand-over, drops, a fifth board, and frames from another version or game.
 #include "host/check.h"
+#include <new>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
@@ -115,7 +116,7 @@ void lobby() {
   r.run(100);
   r[2].nearby(r.hub.now, near, 4);
   assert(!near[0]->in);
-  r.run(party::SEEN_MS + 100);
+  r.run(party::DROP_MS + 100);
   assert(!r[0].amIn() && r[2].nearby(r.hub.now, near, 4) == 1);
 }
 
@@ -167,6 +168,29 @@ void fifth() {
   assert(r[4].nearby(r.hub.now, near, 4) == 0);
 }
 
+// A board that reboots out of a locked party (its old mates still list it) forms a new party with a fifth board and
+// stays in it: it never slips back into the old one.
+void rebootedJoinsNew() {
+  Room r(5);
+  r.run(300);
+  for (int i = 0; i < 4; i++) { r[i].tap(); r.run(100); }
+  r.run(400);
+  sameParty(r, {0, 1, 2, 3});
+  const uint32_t old = r[0].session();
+  Board* b = r.boards[2];
+  b->p.~Party();
+  new (&b->p) Party();
+  b->p.begin(&b->radio, 7);
+  b->p.setMe("Cy", 0x40);
+  b->p.open(true);
+  r.run(600);
+  r[2].tap();
+  r[4].tap();
+  r.run(party::GATHER_MS + 2 * party::DROP_MS);
+  sameParty(r, {2, 4});
+  assert(r[2].session() != old);
+}
+
 // Board i holds every other member's latest payload ("lap<board>"), heard many times over.
 void heardAll(Room& r, int i) {
   for (int k = 0; k < 3; k++) {
@@ -201,6 +225,47 @@ void payloadAndHandOver(int loss, int delay, int jitter, uint32_t seed) {
   r[0].leave();
   r.run(100);
   assert(!r[0].locked() && r[2].left() == 1 && r[2].member(0).quit && r[2].amHost());
+}
+
+// A member whose first readable frame fails the game's check is not dropped for it: its next good frame counts. One
+// that never sends a good one goes after DROP_MS, like a silent one.
+bool notBad(const void* p, uint16_t len) { return len < 3 || memcmp(p, "bad", 3) != 0; }
+void badFirstFrame() {
+  Room r(2);
+  r.run(300);
+  r[0].tap(); r[1].tap();
+  r.run(party::GATHER_MS + 1500);
+  sameParty(r, {0, 1});
+  r[0].setCheck(notBad);
+  const int bo = 1 - r[0].selfIndex();
+  r[1].setPayload("bad", 4);
+  r.run(400);
+  assert(!r[0].member(bo).gone && r[0].member(bo).gen == 0);
+  r[1].setPayload("good", 5);
+  r.run(400);
+  assert(!r[0].member(bo).gone && r[0].member(bo).gen > 0);
+  r[1].setPayload("bad", 4);
+  r.run(party::DROP_MS + 200);
+  assert(r[0].member(bo).gone && !r[0].member(bo).quit);
+}
+
+// A kid who left stays left on a board that heard it go, though another board (which missed the goodbyes) passes on
+// that it lost them: "left" never turns into "lost".
+void leftStaysLeft() {
+  Room r(3);
+  r.run(300);
+  for (int i = 0; i < 3; i++) r[i].tap();
+  r.run(party::GATHER_MS + 1500);
+  sameParty(r, {0, 1, 2});
+  int annOnCy = 0;
+  while (r[2].member(annOnCy).addr != r[0].self()) annOnCy++;
+  r.boards[0]->p.open(false);
+  r[0].leave();
+  r.boards[1]->radio.inbox.clear();   // Bo misses the goodbyes; Ann is quiet after them
+  r.run(100);
+  assert(r[2].member(annOnCy).gone && r[2].member(annOnCy).quit);
+  r.run(party::DROP_MS + 500);        // Bo loses Ann by silence and says so in every frame
+  assert(r[2].member(annOnCy).gone && r[2].member(annOnCy).quit);
 }
 
 // Lossy air: the party still locks the same on every board, over many seeds.
@@ -266,6 +331,9 @@ int main() {
   lossyLocks();
   fiveAtOnce();
   strangers();
+  rebootedJoinsNew();
+  badFirstFrame();
+  leftStaysLeft();
   puts("test_party: ok");
   return 0;
 }

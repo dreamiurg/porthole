@@ -3,7 +3,7 @@
 #include "state.h"
 #include "ui.h"
 namespace toytown {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Toy Town"; }
   const gfx::Sprite& icon() const override;

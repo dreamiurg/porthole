@@ -1,0 +1,9 @@
+reset
+newgame Mila Bun
+wait 1500
+snap m1_a_home
+ui
+tap 80 80
+wait 1500
+snap m1_b
+ui

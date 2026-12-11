@@ -1,0 +1,23 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+down 140 110
+move 108 110
+move 76 110
+up
+wait 300
+down 140 110
+move 108 110
+move 76 110
+up
+wait 600
+snap mila/mp_shelf
+debug
+tap 80 132
+wait 1500
+snap mila/mp_p0
+ui
+debug

@@ -1,0 +1,54 @@
+newgame Mila Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 134 60
+wait 300
+tap 80 132
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 1500
+debug
+echo skip-20-min-on-picture
+skip 1200
+wait 500
+snap ts5_skip
+debug
+echo reboot-on-picture
+tap 121 128
+wait 3500
+tap 121 128
+wait 3500
+tap 121 128
+wait 1000
+debug
+reboot
+wait 3000
+snap ts5_reboot
+screen

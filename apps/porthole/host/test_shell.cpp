@@ -14,6 +14,7 @@
 #include "input.h"
 #include "gfx565.h"
 #include "timezone.h"
+#include "lan.h"
 #include "launcher.h"
 #include "news_entries.h"
 #include "profiles.h"
@@ -650,8 +651,40 @@ static void tiltIsActivity() {
   ActivityTracker c; Input e; e.gx = e.gz = -32768; e.gy = 32767;
   c.step(e, true, 0);
   e.gx = e.gz = 32767; e.gy = -32768;
-  c.step(e, false, 70000);
+  c.step(e, false, 69960);
+  c.step(e, false, 70000);   // a move takes two readings that agree
   assert(c.idleMs(70000) == 0);
+}
+
+// One sensor spike is not a move: a move takes two readings in a row, both over MOVE_MG from the reference and within
+// MOVE_MG of each other, so a real tilt counts one sample late; a finger counts at once (chaos findings, 2026-12-09).
+static void activitySpikes() {
+  ActivityTracker a;
+  Input in; in.gz = -1000;   // lying flat
+  a.step(in, true, 0);
+  in.gz = 1500; a.step(in, false, 40);    // a spike...
+  in.gz = -1000; a.step(in, false, 80);   // ...and its return
+  assert(a.idleMs(80) == 80);
+  in.gx = 900; a.step(in, false, 120);    // two far readings that disagree
+  in.gx = -900; a.step(in, false, 160);
+  in.gx = 0; a.step(in, false, 200);
+  assert(a.idleMs(200) == 200);
+  in.gy = 500; in.gz = -860; a.step(in, false, 240);   // picked up: 30 degrees
+  assert(a.idleMs(240) == 240);
+  in.gy = 520; a.step(in, false, 280);                 // the next reading agrees
+  assert(a.idleMs(280) == 0);
+  a.step(in, false, 320);   // held there: the reference moved with it
+  assert(a.idleMs(320) == 40);
+  a.step(in, true, 360);    // a finger counts at once
+  assert(a.idleMs(360) == 0);
+  in.gx = 900; a.step(in, false, 400);   // shaken: three readings in a row far off, each far from the last
+  in.gx = -900; a.step(in, false, 440);
+  assert(a.idleMs(440) == 80);
+  in.gx = 900; a.step(in, false, 480);
+  assert(a.idleMs(480) == 0);
+  ActivityTracker b;        // and so does the first reading (a shell just booted)
+  b.step(in, false, 90000);
+  assert(b.idleMs(90000) == 0);
 }
 
 // The clock set back never strands anyone: to an earlier day it lifts the cap; within the day the rest still ends
@@ -764,6 +797,15 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
     assert(seen == n);
   }
 }
+// Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
+static void demoLauncherLayout() {
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  for (int a = 0; a < 4; a++) {
+    assert(target(demo[a]));
+    for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
+    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
+  }
+}
 static void launcherLayout() {
   headerName();
   launcherPages();
@@ -773,6 +815,7 @@ static void launcherLayout() {
     for (int b = 0; b < a; b++) assert(apart(fixed[a], fixed[b]));
   }
   assert(within(launcher::CAPTION, 2));
+  demoLauncherLayout();
   for (int m = 1; m <= launcher::PER_PAGE; m++)
     for (int i = 0; i < m; i++) {
       const int rowStart = i / 3 * 3, rowEnd = rowStart + 3 < m ? rowStart + 3 : m;   // this tile's row: [rowStart, rowEnd)
@@ -904,6 +947,11 @@ static void launcherPaging() {
   tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
   tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
   tapAt(sh, ms, first); assert(a[0].entered == 3 && a[7].entered == 2);
+  // A page turned is a new screen: a second tap 100 ms later (a kid's double tap, here on the other arrow) is not taken.
+  home(sh, ms, a[0]); tapAt(sh, ms, r);
+  Input quick{}; quick.pressed = quick.tap = quick.released = true; quick.x = quick.downX = l.x + 12; quick.y = quick.downY = l.y + 11;
+  ms += 100; sh.update(testNow, ms, quick); sh.render();
+  tapAt(sh, ms, p1); assert(a[7].entered == 3);   // still page 1
 }
 // The device's games ("sys"/"games"): versioned, crc'd, read back; anything else loads as all on. Ids are unique and
 // 1..32. A profile's create and delete still erase porthole/f<id>, the favorites older firmware wrote, and so does
@@ -1793,18 +1841,18 @@ static void kidNewsRecord() {
   const int id = shell::create(st, p, draft("Sam", 8, 0), STORES, 2); shell::create(st, p, draft("Kai", 6, 0), STORES, 2);
   k.load(st, p, id); k.fresh(); assert(k.seen() == shell::NEWS_COUNT);
   for (const shell::NewsEntry& e : shell::NEWS) assert(!k.tileDot(e.store, now));
-  k.forget(); assert(k.seen() == 0 && k.tileDot("racing", now) && k.tileDot("sandjar", now));
-  assert(!k.tileDot("racing", now + 200 * 86400u));   // long past its 60 days
-  k.open("racing", now); assert(k.isNew("together") && !k.isNew("rivals"));
+  k.forget(); assert(k.seen() == 0 && k.tileDot("crago", now) && k.tileDot("sandjar", now));
+  assert(!k.tileDot("crago", now + 200 * 86400u));   // long past its 60 days
+  k.open("crago", now); assert(k.isNew("books") && !k.isNew("rivals"));
   shell::Profiles again; shell::loadAll(st, again); k.load(st, again, id);   // kept on flash
-  // Another game's dot stays while inside the 16-entry window. Known limit (news.cpp's shortcut): Rally's entry 21
-  // slid the window past Sand Jar's entry 5, so its dot fell out with Rally opened; a wider record lifts it.
-  assert(!k.tileDot("racing", now) && k.tileDot("invlife", now) && !k.tileDot("sandjar", now));
-  k.open("racing", now); k.seen("together"); assert(!k.isNew("together"));
-  int w = st.writes; k.seen("together"); k.open("racing", now); assert(st.writes == w);
-  shell::loadAll(st, again); k.load(st, again, id); k.open("racing", now); assert(!k.isNew("together"));
+  // Another game's dot stays while inside the 16-entry window. Known limit (news.cpp's shortcut): Pets Club's entry 21
+  // slid the window past Sand Jar's entry 5, so its dot fell out with Pets Club opened; a wider record lifts it.
+  assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && !k.tileDot("sandjar", now));
+  k.open("crago", now); k.seen("books"); assert(!k.isNew("books"));
+  int w = st.writes; k.seen("books"); k.open("crago", now); assert(st.writes == w);
+  shell::loadAll(st, again); k.load(st, again, id); k.open("crago", now); assert(!k.isNew("books"));
   k.showed(); assert(k.seen() == shell::NEWS_COUNT);
-  k.load(st, again, 1 - id); assert(k.seen() == 0 && k.tileDot("racing", now));   // another kid's is their own
+  k.load(st, again, 1 - id); assert(k.seen() == 0 && k.tileDot("crago", now));   // another kid's is their own
 }
 struct NewsApp : StubApp {   // a stub with a real game's store, so its news.toml entries count
   const char* ns; NewSpots* spots = nullptr;
@@ -1813,12 +1861,12 @@ struct NewsApp : StubApp {   // a stub with a real game's store, so its news.tom
   void enter(const AppEnter& e) override { StubApp::enter(e); spots = e.news; }
 };
 static bool dotAt(const ui::Box& b) { return gfx::fb[(b.y + 4) * 160 + b.x + b.w - 4] == C_RED; }
-// The flow: a kid from before Kid news picks themselves and sees "New for" (Rally's big news, Invisible Life's, the launcher's own) once;
-// the tiles keep their dots until opened; Rally gets its spot through AppEnter; a new kid sees none of it.
+// The flow: a kid from before Kid news picks themselves and sees "New for" (Pets Club's big news, Invisible Life's, the launcher's own) once;
+// the tiles keep their dots until opened; Pets Club gets its spot through AppEnter; a new kid sees none of it.
 static void newsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   // The second game's news sits inside the 16-entry window (news.cpp's shortcut lets an older dot fall out).
-  NewsApp rally("Rally", "racing"), sand("Invisible Life", "invlife"); App* const list[2] = {&rally, &sand};
+  NewsApp pets("Pets Club", "crago"), sand("Invisible Life", "invlife"); App* const list[2] = {&pets, &sand};
   bootWithoutHours(sh, st, list, 2); sh.createProfile("Sam", 8, "");
   frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(0, 2)));   // new: nothing is news to Sam
   sh.debugCmd("news");
@@ -1826,10 +1874,10 @@ static void newsFlow() {
   tapAt(sh, ms, {68, 117, 24, 22}); assert(on(sh, "news"));   // the launcher's own news too: a second screen
   tapAt(sh, ms, {45, 116, 70, 26}); assert(on(sh, "launcher") && dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
   tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // seen: not again
-  tapAt(sh, ms, launcher::tile(0, 2)); assert(on(sh, "stub") || rally.entered == 1);
-  assert(rally.spots && rally.spots->isNew("together"));
-  rally.spots->seen("together"); assert(!rally.spots->isNew("together"));
-  home(sh, ms, rally); assert(!dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
+  tapAt(sh, ms, launcher::tile(0, 2)); assert(on(sh, "stub") || pets.entered == 1);
+  assert(pets.spots && pets.spots->isNew("books"));
+  pets.spots->seen("books"); assert(!pets.spots->isNew("books"));
+  home(sh, ms, pets); assert(!dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
   sh.createProfile("Ava", 7, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(1, 2)));
 }
 // The menu is a 5 s hold on the picker's title, and only on a device with a System.
@@ -1894,6 +1942,56 @@ struct StoreApp : StubApp {
   StoreApp(const char* n, const char* s) : StubApp(n), st(s) {}
   const char* store() const override { return st; }
 };
+// Demo mode's pictures: the attract loop (lifting the board, a tap on a poster), the QR key and the cards.
+static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
+  assert(on(sh, "show"));
+  Input held{}; held.gx = 600;                             // in a hand, tilted
+  frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/input.h): the games, not a game
+  assert(on(sh, "launcher") && rally.entered == 1);
+  for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
+  assert(on(sh, "show"));
+  for (int i = 0; i < 12; i++) frame(sh, ms, held);        // the brand card's 8 s, then Rally's poster
+  Input tap = held; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = tap.y = tap.downY = 80;
+  frame(sh, ms, tap); assert(rally.entered == 2);          // a tap on a poster opens its game
+  home(sh, ms, rally);
+  // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
+  // the board for a phone); its back button returns to the games.
+  const ui::Box back = {68, 2, 24, 20}, what = launcher::DEMO_WHAT, key = launcher::DEMO_QR, cardKey = {68, 134, 24, 22};
+  tapAt(sh, ms, key); assert(on(sh, "show"));
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  // "What is this?": the first card has the back button too, and the QR key on a card skips to the code.
+  tapAt(sh, ms, what); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+  tapAt(sh, ms, what); tapAt(sh, ms, cardKey); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
+  tapAt(sh, ms, back); assert(on(sh, "launcher"));
+}
+// Race together (Admin 3/3, "sys"/"together"): off on a fresh board and on an upgraded one with no key, so no game is
+// given the radio (os/lan.h) and nothing starts it; only a stored 1 is on. The switch is read back: a refused write
+// changes nothing. It holds across a reboot.
+static void raceTogether() {
+  struct FakeRadio final : lan::Radio {
+    int starts = 0;
+    void start() override { starts++; } void stop() override {}
+    lan::State state() override { return lan::S_OFF; } uint32_t self() override { return 0; }
+    void send(const void*, size_t, uint32_t) override {} size_t recv(void*, size_t, uint32_t*) override { return 0; }
+  } air;
+  lan::setRadio(&air);
+  MemStore st; static Shell sh; StubApp one("One"); App* const apps[] = {&one};
+  lan::setEnabled(true);   // whatever came before: begin reads the board's own setting
+  bootWithoutHours(sh, st, apps, 1); sh.createProfile("Sam", 8, "");
+  assert(!lan::radio() && !st.has("sys", "together"));
+  const uint8_t odd = 2; st.save("sys", "together", &odd, 1);
+  sh.begin(st, apps, 1); assert(!lan::radio());
+  sh.debugCmd("together");
+  uint8_t v = 0; assert(st.load("sys", "together", &v, 1) == 1 && v == 1 && lan::radio() == &air);
+  sh.begin(st, apps, 1); assert(lan::radio() == &air);   // kept across a reboot
+  st.refuse = "sys/together"; sh.debugCmd("together"); assert(lan::radio() == &air);   // could not save: still on
+  st.refuse = nullptr; sh.debugCmd("together"); assert(!lan::radio());
+  assert(!air.starts);   // the shell itself never starts the radio
+  lan::setRadio(nullptr);
+}
 static void demoMode() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StoreApp sand("Sand Jar", "sandjar"), tilt("Tilt FC", "tiltfc"), rally("Rally", "racing"), pets("Pets Club", "crago");
@@ -1905,17 +2003,20 @@ static void demoMode() {
   sh.debugCmd("demo");
   assert(sh.demo() && sh.keepLit() && on(sh, "launcher") && sh.profileCount() == 1);
   assert(st.writes == writes + 1 && !strcmp(st.last, "sys/demo"));   // the switch, and nothing of the guest's
-  tapAt(sh, ms, launcher::tile(1, 3)); assert(tilt.entered == 1); home(sh, ms, tilt);   // Rally, Tilt FC, Pets Club
+  // The demo's picks first (Rally, Tilt FC, Pets Club), then every other game switched on (Sand Jar)
+  tapAt(sh, ms, launcher::tile(1, 4)); assert(tilt.entered == 1); home(sh, ms, tilt);
+  tapAt(sh, ms, launcher::tile(3, 4)); assert(sand.entered == 1); home(sh, ms, sand);
   rally.saving = true;
-  tapAt(sh, ms, launcher::tile(0, 3)); assert(rally.entered == 1);
+  tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.entered == 1);
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
-  for (int i = 0; i < 60; i++) frame(sh, ms, Input{});     // 42 s with nobody there: the attract loop
-  assert(on(sh, "show"));
-  tapAt(sh, ms, {60, 60, 40, 40}); assert(rally.entered == 2);   // the first poster is Rally's: a tap opens it
-  // A reboot keeps the mode, with a fresh guest.
+  demoShow(sh, ms, rally);
+  // A reboot keeps the mode, with a fresh guest. A pick a grown-up switched off (Rally, the third game) is not shown.
+  assert(shell::saveGamesOff(st, shell::gameBit(3)));
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 4); frame(again, ms, Input{});
   assert(again.demo() && on(again, "launcher") && again.profileCount() == 1);
+  const int tilts = tilt.entered, rallies = rally.entered;
+  tapAt(again, ms, launcher::tile(0, 3)); assert(tilt.entered == tilts + 1 && rally.entered == rallies); home(again, ms, tilt);
   // Off: the kids' profiles are back, untouched.
   writes = st.writes;
   again.debugCmd("demo");
@@ -1972,11 +2073,11 @@ int main() {
   newerSaveKept();
   dailyCap();
   idleNotCounted();
-  tiltIsActivity();
+  tiltIsActivity(); activitySpikes();
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode();
+  launcherGames(); demoMode(); raceTogether();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));

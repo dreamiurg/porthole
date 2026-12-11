@@ -9,6 +9,7 @@ namespace racing {
 namespace {
 using paint::Leave;
 constexpr uint32_t GRIP_LOST_MS = 300, FINISH_MS = 1500;
+constexpr uint32_t QUICK_GO_MS = 1500;   // demo: the grip page shows this long before a held grip starts the race
 bool inside(const ui::Box& b, int x, int y) { return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 // A fresh press that began on the button: holding, sliding in from elsewhere or a carried touch never fires.
 bool press(const Input& in, const ui::Box& b) { return in.hit(b.x, b.y, b.w, b.h) && in.pressed && inside(b, in.downX, in.downY); }
@@ -29,10 +30,12 @@ void Game::enter(const AppEnter& e) {
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
   party_.begin(lan::radio(), together::GAME);   // on the track cards, says this kid is here (Together)
+  party_.setCheck(together::valid);
   avatar_ = e.who ? e.who->avatar : 0;
   if (e.who) party_.setMe(e.who->name, avatar_);
   if (lan::radio()) lan::radio()->start();
-  go(Screen::Tracks);
+  quick_ = e.demo;   // a stranger: Desert Canyon, straight to the grip page
+  go(quick_ ? Screen::Calibrate : Screen::Tracks);
 }
 
 void Game::leave() {
@@ -96,7 +99,8 @@ void Game::countFinish() {
   telemetry::Prop more[4];
   if (duo_) raceTelemetry(more);
   const uint8_t place = duo_ ? placeOf(party_.selfIndex()) : race_.place;
-  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(race_.car[PLAYER].finishMs / 1000),
+  const uint32_t ms = duo_ && line_[party_.selfIndex()] ? line_[party_.selfIndex()] : race_.car[PLAYER].finishMs;   // what Results shows
+  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(ms / 1000),
                             place, telemetry::P("track", (long)track_), !duo_,   // together: no warm-up, the party waits for nobody
                             duo_ ? more : nullptr, duo_ ? 4 : 0});
 }
@@ -155,7 +159,8 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::go(Screen s) {
   screen_ = s;
-  if (s == Screen::Calibrate) { calibration_ = {}; gripSet_ = false; }
+  if (s != Screen::Calibrate) quick_ = false;   // only the visit's first race starts by itself
+  if (s == Screen::Calibrate) { calibration_ = {}; gripSet_ = false; gripMs_ = ms_; }
   else if (s != Screen::Race) recenter_ = false;   // a recenter only ever returns to the race it paused
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
@@ -175,12 +180,26 @@ void Game::fresh() {
   go(Screen::Race);
 }
 
-void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
+// One frame's time: ms_ is wall time (a dark screen or a stalled loop included: the party's drops need it); the race
+// steps at most MAX_FRAME_MS a frame, and so does clockMs_, the race clock a finish is timed on, so a stall costs no
+// kid a place they drove to on screen.
+uint32_t Game::tickClock(uint32_t ms) {
   const int32_t elapsed = (int32_t)(ms - rawMs_);
-  const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
-  rawMs_ = ms; now_ = nowSec; ms_ += dt; in_ = in;
+  rawMs_ = ms;
+  if (elapsed <= 0) return 0;
+  ms_ += (uint32_t)elapsed;
+  const uint32_t dt = (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
+  clockMs_ += dt;
+  return dt;
+}
+
+void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
+  const uint32_t dt = tickClock(ms);
+  now_ = nowSec; in_ = in;
   gate_.filter(in_, ms_);
+  const Screen was = screen_;
   togetherTick(dt);
+  if (screen_ != was) gate_.filter(in_, ms_);   // the party moved the page: this frame's tap was meant for the last one
   switch (screen_) {
     case Screen::Tracks: updateTracks(); break;
     case Screen::HowTo: updateHowTo(); break;
@@ -287,7 +306,8 @@ void Game::updateCalibrate() {
     return;
   }
   if (!recenter_ && duo_) { gripTogether(); return; }
-  if (!ui::clicked(in_, paint::NEXT) || !gripReady()) return;
+  const bool held = quick_ && ms_ - gripMs_ >= QUICK_GO_MS;   // demo: held like a wheel is Go, once the page was seen
+  if (!(held || ui::clicked(in_, paint::NEXT)) || !gripReady()) return;
   neutral_ = grip_;
   if (!recenter_) { startRace(); return; }
   recenter_ = false; gripLost_ = false; resumeMs_ = RESUME_MS; steer_ = 0;   // the race waits a beat, then goes on
@@ -339,6 +359,7 @@ void Game::simulate(uint32_t dt) {
     race_.car[PLAYER].top = windTop();
     step(race_, c);
   }
+  timeLines();   // together: a finish in these steps, on the race clock
 }
 
 void Game::updatePause() {

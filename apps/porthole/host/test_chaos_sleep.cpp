@@ -375,7 +375,7 @@ void run(uint32_t seed, const Room& room, Stats& st) {
 
 void figures(const Stats& s) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
-  printf("%llu frames, %llu sleeps and wakes (%llu by the hold), %llu touches swallowed, %llu power cuts, %llu brown-outs, "
+  printf("; %llu frames, %llu sleeps and wakes (%llu by the hold), %llu touches swallowed, %llu power cuts, %llu brown-outs, "
          "%llu plugs, %llu flash writes refused; outcomes: %llu saves not on flash at a sleep, %llu bolts with no charger, %llu wakes up past the rules, %llu readings with the bolt on 30 min after an unplug\n",
          u(s.frames), u(s.sleeps), u(s.holds), u(s.swallowed), u(s.cuts), u(s.brownouts), u(s.plugs),
          u(s.refused), u(s.unsaved), u(s.falseBolts), u(s.wakeJumps), u(s.staleBolts));
@@ -384,4 +384,6 @@ void figures(const Stats& s) {
 }  // namespace
 
 // Each seed in its own process, always: the games are globals, and a seed must replay alone as it ran in the sweep.
-int main(int argc, char** argv) { return chaos::sweepRooms(argc, argv, 27, ROOMS, run, figures, true); }
+int main(int argc, char** argv) {
+  return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, nullptr, 0, true});
+}

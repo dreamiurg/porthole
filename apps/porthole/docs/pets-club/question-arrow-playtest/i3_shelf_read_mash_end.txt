@@ -1,0 +1,441 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 92 129
+wait 800
+tap 82 62
+wait 800
+tap 80 132
+wait 800
+snap m_00
+screen
+ui
+tap 128 120
+wait 400
+snap m_01
+screen
+echo tap1_128_120
+tap 118 119
+wait 250
+snap m_02
+screen
+echo tap2_118_119
+tap 114 136
+wait 400
+snap m_03
+screen
+echo tap3_114_136
+tap 121 128
+wait 250
+snap m_04
+screen
+echo tap4_121_128
+tap 118 133
+wait 300
+snap m_05
+screen
+echo tap5_118_133
+tap 123 135
+wait 500
+snap m_06
+screen
+echo tap6_123_135
+tap 131 121
+wait 300
+snap m_07
+screen
+echo tap7_131_121
+tap 128 135
+wait 600
+snap m_08
+screen
+echo tap8_128_135
+tap 118 137
+wait 600
+snap m_09
+screen
+echo tap9_118_137
+tap 112 131
+wait 350
+snap m_10
+screen
+echo tap10_112_131
+tap 112 129
+wait 400
+snap m_11
+screen
+echo tap11_112_129
+tap 118 132
+wait 600
+snap m_12
+screen
+echo tap12_118_132
+tap 113 124
+wait 600
+snap m_13
+screen
+echo tap13_113_124
+tap 130 127
+wait 250
+snap m_14
+screen
+echo tap14_130_127
+tap 111 136
+wait 300
+snap m_15
+screen
+echo tap15_111_136
+tap 130 129
+wait 400
+snap m_16
+screen
+echo tap16_130_129
+tap 116 134
+wait 500
+snap m_17
+screen
+echo tap17_116_134
+tap 130 134
+wait 250
+snap m_18
+screen
+echo tap18_130_134
+tap 130 129
+wait 300
+snap m_19
+screen
+echo tap19_130_129
+tap 129 131
+wait 350
+snap m_20
+screen
+echo tap20_129_131
+tap 121 136
+wait 250
+snap m_21
+screen
+echo tap21_121_136
+tap 112 134
+wait 600
+snap m_22
+screen
+echo tap22_112_134
+wait 700
+tap 58 70
+wait 120
+snap a_wrong0
+screen
+wait 600
+snap a_wrong1
+wait 1200
+snap a_wrong2
+screen
+ui
+tap 64 97
+wait 100
+snap a_right0
+screen
+wait 700
+snap a_right1
+screen
+tap 128 120
+wait 400
+snap e_01
+screen
+echo etap1_128_120
+tap 118 119
+wait 250
+snap e_02
+screen
+echo etap2_118_119
+tap 114 136
+wait 400
+snap e_03
+screen
+echo etap3_114_136
+tap 121 128
+wait 250
+snap e_04
+screen
+echo etap4_121_128
+tap 118 133
+wait 300
+snap e_05
+screen
+echo etap5_118_133
+tap 123 135
+wait 500
+snap e_06
+screen
+echo etap6_123_135
+tap 131 121
+wait 300
+snap e_07
+screen
+echo etap7_131_121
+tap 128 135
+wait 350
+snap e_08
+screen
+echo etap8_128_135
+tap 131 137
+wait 250
+snap e_09
+screen
+echo etap9_131_137
+tap 123 128
+wait 250
+snap e_10
+screen
+echo etap10_123_128
+tap 121 131
+wait 350
+snap e_11
+screen
+echo etap11_121_131
+tap 124 121
+wait 300
+snap e_12
+screen
+echo etap12_124_121
+tap 130 127
+wait 250
+snap e_13
+screen
+echo etap13_130_127
+tap 111 136
+wait 300
+snap e_14
+screen
+echo etap14_111_136
+tap 130 129
+wait 400
+snap e_15
+screen
+echo etap15_130_129
+tap 116 134
+wait 500
+snap e_16
+screen
+echo etap16_116_134
+tap 130 134
+wait 250
+snap e_17
+screen
+echo etap17_130_134
+tap 130 129
+wait 300
+snap e_18
+screen
+echo etap18_130_129
+tap 129 131
+wait 350
+snap e_19
+screen
+echo etap19_129_131
+tap 121 136
+wait 250
+snap e_20
+screen
+echo etap20_121_136
+tap 112 134
+wait 500
+snap e_21
+screen
+echo etap21_112_134
+tap 116 121
+wait 500
+snap e_22
+screen
+echo etap22_116_121
+tap 131 126
+wait 350
+snap e_23
+screen
+echo etap23_131_126
+tap 116 130
+wait 400
+snap e_24
+screen
+echo etap24_116_130
+tap 117 122
+wait 500
+snap e_25
+screen
+echo etap25_117_122
+tap 116 134
+wait 250
+snap e_26
+screen
+echo etap26_116_134
+tap 116 123
+wait 250
+snap e_27
+screen
+echo etap27_116_123
+tap 130 128
+wait 500
+snap e_28
+screen
+echo etap28_130_128
+tap 131 137
+wait 500
+snap e_29
+screen
+echo etap29_131_137
+tap 119 129
+wait 400
+snap e_30
+screen
+echo etap30_119_129
+tap 126 130
+wait 350
+snap e_31
+screen
+echo etap31_126_130
+tap 114 133
+wait 250
+snap e_32
+screen
+echo etap32_114_133
+tap 115 131
+wait 500
+snap e_33
+screen
+echo etap33_115_131
+tap 122 121
+wait 400
+snap e_34
+screen
+echo etap34_122_121
+tap 117 120
+wait 500
+snap e_35
+screen
+echo etap35_117_120
+tap 131 132
+wait 400
+snap e_36
+screen
+echo etap36_131_132
+tap 122 120
+wait 500
+snap e_37
+screen
+echo etap37_122_120
+tap 123 133
+wait 350
+snap e_38
+screen
+echo etap38_123_133
+tap 123 120
+wait 300
+snap e_39
+screen
+echo etap39_123_120
+tap 131 126
+wait 400
+snap e_40
+screen
+echo etap40_131_126
+tap 125 123
+wait 250
+snap e_41
+screen
+echo etap41_125_123
+tap 110 135
+wait 250
+snap e_42
+screen
+echo etap42_110_135
+tap 118 136
+wait 350
+snap e_43
+screen
+echo etap43_118_136
+tap 116 126
+wait 500
+snap e_44
+screen
+echo etap44_116_126
+tap 124 128
+wait 500
+snap e_45
+screen
+echo etap45_124_128
+tap 118 131
+wait 400
+snap e_46
+screen
+echo etap46_118_131
+tap 129 133
+wait 350
+snap e_47
+screen
+echo etap47_129_133
+tap 129 133
+wait 400
+snap e_48
+screen
+echo etap48_129_133
+tap 125 122
+wait 400
+snap e_49
+screen
+echo etap49_125_122
+tap 125 127
+wait 400
+snap e_50
+screen
+echo etap50_125_127
+tap 120 129
+wait 300
+snap e_51
+screen
+echo etap51_120_129
+tap 129 130
+wait 500
+snap e_52
+screen
+echo etap52_129_130
+tap 118 128
+wait 400
+snap e_53
+screen
+echo etap53_118_128
+tap 125 123
+wait 350
+snap e_54
+screen
+echo etap54_125_123
+tap 127 118
+wait 500
+snap e_55
+screen
+echo etap55_127_118
+tap 124 119
+wait 300
+snap e_56
+screen
+echo etap56_124_119
+tap 110 137
+wait 500
+snap e_57
+screen
+echo etap57_110_137
+tap 113 129
+wait 350
+snap e_58
+screen
+echo etap58_113_129
+tap 125 136
+wait 250
+snap e_59
+screen
+echo etap59_125_136
+tap 116 122
+wait 350
+snap e_60
+screen
+echo etap60_116_122
