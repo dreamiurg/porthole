@@ -152,6 +152,7 @@ void powerOn(Board& b) {
   b.sh->begin(b.flash, APPS, N_APPS, &b.sys, APP_IDS);
   b.gate = WakeGate(); b.input = InputTracker(); b.act = ActivityTracker(); b.gauge = battery::Gauge();
   b.gauge.seed(b.batPct);
+  b.gauge.load(b.utc, 100);   // lit from the start (the firmware: dark until its first frame lights it)
   b.backlight = 100; b.sleepAsked = false; b.charged = b.cell.plugged; b.bootUtc = b.utc; b.nextBattery = b.ms;
   b.shown = {}; b.sleptSince = b.plugSince = false; b.waking = false;
   b.act.step(Input{}, true, b.ms);
@@ -161,13 +162,16 @@ void powerOn(Board& b) {
 bool sleepQuiet(const Board& b) { return b.sleepAsked && b.gate.quieting(b.ms); }
 uint32_t lightIdle(const Board& b) { return b.sh->keepLit() && !b.sleepAsked ? 0 : b.act.idleMs(b.ms); }
 
-// The bolt: never without a charger since boot; half an hour after an unplug it is counted (findings 1 and 3 of
-// herd/testing/chaos-sleep-findings-2026-12-09.md), and fails only with --strict.
+// The bolt: never without a charger since boot, and never half an hour after an unplug (findings 1 and 3 of the
+// 2026-12-09 sleep sweep). A noisy ADC (the noisy room, +-30 mV) can pass for either, so it is counted there.
 void checkBolt(Board& b, const battery::Reading& r) {
   if (!r.charging) return;
-  // Without a charger: a noisy reading on a load step can pass for a rise (finding 3), so only a quiet ADC fails it.
   if (!b.charged) { b.st.falseBolts++; assert(b.room.noiseMv && !chaos::strict()); }
-  if (!b.cell.plugged && b.utc - b.unplugUtc > 1800) { b.st.staleBolts++; assert(!chaos::strict()); }
+  if (!b.cell.plugged && b.utc - b.unplugUtc > 1800) {
+    b.st.staleBolts++;
+    if (hard(b)) fprintf(stderr, "bolt: still on %u s after the unplug\n", b.utc - b.unplugUtc);
+    assert(!hard(b));
+  }
 }
 // Across a sleep: down to the resting cell, up only by what a charge could add (or full: a charge done asleep).
 void checkWake(Board& b, const battery::Reading& was, const battery::Reading& r) {
@@ -205,6 +209,7 @@ void dimWhenIdle(Board& b, uint8_t want) {
   if (want == b.backlight) return;
   if (b.backlight == 0) b.sh->woke(b.ms);
   b.backlight = want;
+  b.gauge.load(b.utc, want);
 }
 
 // The kid's play today, as the profile record on flash has it (false: no kid, or demo mode's guest in RAM).
