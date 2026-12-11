@@ -131,7 +131,7 @@ class Game final : public App {
   const gfx::Sprite* avatars_ = nullptr;
   NewSpots* news_ = nullptr;   // the red dot on Race! (Kid news)
   int nAvatars_ = 0;
-  uint16_t facePx_[party::MAX + 1][20 * 20] = {};   // the kids' avatars in RGB565: by party slot, or the boards near
+  uint8_t facePx_[party::MAX + 1][20 * 20] = {};   // the kids' avatars (indices): by party slot, or the boards near
   pic::Pic faces_[party::MAX + 1] = {};
   int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);

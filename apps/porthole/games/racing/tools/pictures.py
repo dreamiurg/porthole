@@ -8,15 +8,20 @@ Every PNG came from Codex's built-in image generator with both approved referenc
 showcase), asked to match that style exactly, on a flat #00FF00 (or #FF00FF) key. PROMPTS below keeps
 each asset's description; the shared preamble is in apps/porthole/docs/racing/art.md.
 
-Each output cell takes the most common 4-bit-per-channel color bucket among its source pixels and
-the integer mean of the pixels in that bucket; a cell that is mostly key is transparent. Integer math
-only, so --check is byte-identical on every machine. Rivals and the garage's paints are the player's car
-with the body hue turned; the garage's stripes are bit masks over its body. Needs Pillow.
+Each output cell takes the most common colour among its source pixels (within the most common 4-bit-per-channel
+bucket, so noise does not split a flat area), never an average, which would invent colours; a cell that is mostly key
+is transparent. Then each palette group (a track's backdrop, props and obstacle; the cars, pickups and clouds every
+track shares) is reduced to one palette by a median cut whose entries are each box's most common colour, and every
+picture is stored as 1-byte indices into its group's palette (0 = transparent). Backdrops are first pulled toward
+their track's low sky, so the far layer is paler and lower in contrast than the road (docs/pixel-art.md, depth from
+layers). Integer math only, so --check is byte-identical on every machine. Rivals and the garage's paints are the
+player's car with the body hue turned; the garage's stripes are bit masks over its body. Needs Pillow.
   python3 games/racing/tools/pictures.py           regenerate the headers
   python3 games/racing/tools/pictures.py --check   fail if any header is stale
 """
 
 import colorsys
+import functools
 import sys
 from collections import Counter
 from pathlib import Path
@@ -24,7 +29,6 @@ from pathlib import Path
 from PIL import Image
 
 GAME = Path(__file__).resolve().parents[1]
-CLEAR = 0xF81F  # pure magenta never survives quantization of the art (the key is removed first)
 GREEN, MAGENTA = "g", "m"
 # (name, source, max w, max h, key): sizes in art pixels; the game draws them 2 panel px per art px at the player's depth.
 SPRITES = (
@@ -49,6 +53,9 @@ SPRITES = (
 )
 BACKDROPS = (("BG0", "bg_desert.png"), ("BG1", "bg_industrial.png"), ("BG2", "bg_snow.png"), ("BG3", "bg_night.png"))  # skyline<N>.h
 BACKDROP_W = 320  # 640 panel px at 2x; the game mirrors it to tile
+HAZE = (0xF6D9A8, 0xFFA040, 0xD8ECFF, 0x4A2482)  # the air each track fades into: sand haze, then its low sky (art.py)
+HAZE_PCT = 28  # how far a backdrop is pulled toward its haze
+TRACK_COLOURS, KIT_COLOURS = 64, 128  # palette sizes: a track's scenery; the cars (twelve paints), pickups, clouds
 RIVAL_HUES = (0.60, 0.13, 0.33)  # blue, gold, green
 # The kid's paints (garage.h PAINT_NAME order; Red is CAR0): the same body recolor as the rivals, by
 # (hue, saturation scale, lightness scale, lightness lift). Blue and Gold are the rivals' own hues (that rival then
@@ -71,8 +78,7 @@ def keyed(p, key):
 
 
 def rgb565(r, g, b):
-    c = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
-    return 0xF81E if c == CLEAR else c
+    return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
 
 
 def bbox(img, key):
@@ -92,9 +98,8 @@ def cell(px, xs, ys, key):
     if len(solid) * 2 < len(pixels):
         return None
     bucket = Counter((r >> 4, g >> 4, b >> 4) for r, g, b in solid).most_common(1)[0][0]
-    chosen = [p for p in solid if (p[0] >> 4, p[1] >> 4, p[2] >> 4) == bucket]
-    n = len(chosen)
-    return tuple(sum(p[i] for p in chosen) // n for i in range(3))
+    chosen = Counter(p for p in solid if (p[0] >> 4, p[1] >> 4, p[2] >> 4) == bucket)
+    return min(chosen, key=lambda p: (-chosen[p], p))  # the most common colour; ties by value, so it is stable
 
 
 def grid(img, box, w, h, key):
@@ -125,13 +130,50 @@ def sprite(source, mw, mh, key):
     return grid(img, box, w, h, key)
 
 
-def backdrop(source):
+def backdrop(source, haze):
     img = Image.open(GAME / "art" / source).convert("RGB")
     h = (img.height * BACKDROP_W + img.width // 2) // img.width
     rows = grid(img, (0, 0, img.width, img.height), BACKDROP_W, h, GREEN)
     while rows and all(c is None for c in rows[0]):  # empty sky above the tallest peak
         rows.pop(0)
-    return rows
+    hz = (haze >> 16 & 255, haze >> 8 & 255, haze & 255)
+    return [[None if p is None else tuple((v * (100 - HAZE_PCT) + w * HAZE_PCT) // 100 for v, w in zip(p, hz)) for p in row] for row in rows]
+
+
+def spread(box, k):
+    return max(c[k] for c, _ in box) - min(c[k] for c, _ in box)
+
+
+def median_cut(counts, n):
+    """At most n colours for a Counter of colours: split the box with the widest channel at its weighted median until
+    there are n boxes; each box keeps its most common colour (a colour of the art, never a mean)."""
+    boxes = [sorted(counts.items())]
+    while len(boxes) < n:
+        i = max(range(len(boxes)), key=lambda j: (max(spread(boxes[j], k) for k in range(3)), -j))
+        k = max(range(3), key=lambda k: (spread(boxes[i], k), -k))
+        if spread(boxes[i], k) == 0:
+            break
+        box = sorted(boxes[i], key=lambda e: (e[0][k], e[0]))
+        half, run, cut = sum(w for _, w in box) // 2, 0, 1
+        for j, (_, w) in enumerate(box[:-1]):
+            run += w
+            cut = j + 1
+            if run >= half:
+                break
+        boxes[i : i + 1] = [box[:cut], box[cut:]]
+    return sorted(min(b, key=lambda e: (-e[1], e[0]))[0] for b in boxes)
+
+
+def snap(group, n):
+    """(palette, {name: rows of indices}) for pictures {name: rows of colours} that share one palette; index 0 is
+    transparent, so colours start at 1. Each colour goes to its nearest palette entry (RGB weighted 2:4:3)."""
+    palette = median_cut(Counter(p for rows in group.values() for row in rows for p in row if p is not None), n)
+
+    @functools.cache
+    def pick(p):
+        return 1 + min(range(len(palette)), key=lambda i: (sum(w * (a - b) ** 2 for w, a, b in zip((2, 4, 3), p, palette[i])), i))
+
+    return palette, {name: [[0 if p is None else pick(p) for p in row] for row in rows] for name, rows in group.items()}
 
 
 def body(p):  # the car's red paint, not its tail lights, glass or tires
@@ -187,25 +229,51 @@ def emit_mask(name, data):
     return [f"inline constexpr uint8_t {name}[] = {{{','.join(f'0x{b:02X}' for b in data)}}};"]
 
 
-def emit(name, rows):
-    data = ",".join(f"0x{CLEAR if p is None else rgb565(*p):04X}" for row in rows for p in row)
+def emit_palette(name, palette):
+    data = ",".join(f"0x{rgb565(*p):04X}" for p in palette)
+    return [f"inline constexpr uint16_t {name}[] = {{0,{data}}};  // [0] unused: transparent"]
+
+
+def emit(name, rows, palette):
+    data = ",".join(str(p) for row in rows for p in row)
     return [
-        f"inline constexpr uint16_t {name}_PX[] = {{{data}}};",
-        f"inline constexpr Pic {name}{{{len(rows[0])},{len(rows)},{name}_PX}};",
+        f"inline constexpr uint8_t {name}_PX[] = {{{data}}};",
+        f"inline constexpr Pic {name}{{{len(rows[0])},{len(rows)},{name}_PX,{palette}}};",
     ]
 
 
 PREAMBLE = "// AUTO-GENERATED by tools/pictures.py from art/*.png. Edit the PNGs or the generator, never this file."
 
 
-def skyline(i, source):
+TRACK_PICS = (("CACTUS", "SPIRE", "ROCK"), ("PYLON", "DRUMS", "CRATES"), ("PINE", "CHEVRON", "SNOWBLOCK"), ("LAMP", "NEON", "BARRIER"))
+
+
+@functools.cache
+def pictures():
+    """(kit palette, kit pictures, [(track palette, track pictures)]): every picture as rows of palette indices."""
+    raw = {name: sprite(source, mw, mh, key) for name, source, mw, mh, key in SPRITES}
+    kit = {n: r for n, r in raw.items() if not any(n in t for t in TRACK_PICS)}
+    for i, hue in enumerate(RIVAL_HUES):
+        kit[f"CAR{i + 1}"] = recolor(raw["CAR0"], hue)
+    for name, look in PAINTS:
+        kit[f"PAINT_{name}"] = recolor(raw["CAR0"], *look)
+    tracks = []
+    for i, (_, source) in enumerate(BACKDROPS):
+        group = {f"BG{i}": backdrop(source, HAZE[i]), **{n: raw[n] for n in TRACK_PICS[i]}}
+        tracks.append(snap(group, TRACK_COLOURS))
+    return (*snap(kit, KIT_COLOURS), tracks)
+
+
+def skyline(i):
+    palette, rows = pictures()[2][i]
     return "\n".join(
         [
             PREAMBLE,
             "#pragma once",
             '#include "pic.h"',
             "namespace racing::pic {",
-            *emit(f"BG{i}", backdrop(source)),
+            *emit_palette(f"PAL_TRACK{i}", palette),
+            *emit(f"BG{i}", rows[f"BG{i}"], f"PAL_TRACK{i}"),
             "}  // namespace racing::pic",
             "",
         ]
@@ -213,18 +281,17 @@ def skyline(i, source):
 
 
 def header():
+    kit_palette, kit, tracks = pictures()
     lines = [PREAMBLE, "#pragma once", '#include "pic.h"']
     lines += [f'#include "skyline{i}.h"' for i in range(len(BACKDROPS))]
     lines += ["namespace racing::pic {"]
-    car = None
-    for name, source, mw, mh, key in SPRITES:
-        rows = sprite(source, mw, mh, key)
-        car = rows if name == "CAR0" else car
-        lines += emit(name, rows)
-    for i, hue in enumerate(RIVAL_HUES):
-        lines += emit(f"CAR{i + 1}", recolor(car, hue))
-    for name, look in PAINTS:
-        lines += emit(f"PAINT_{name}", recolor(car, *look))
+    lines += emit_palette("PAL_KIT", kit_palette)
+    for name in kit:
+        lines += emit(name, kit[name], "PAL_KIT")
+    for i, (_, rows) in enumerate(tracks):
+        for name in TRACK_PICS[i]:
+            lines += emit(name, rows[name], f"PAL_TRACK{i}")
+    car = [[None if p == 0 else kit_palette[p - 1] for p in row] for row in kit["CAR0"]]
     for name, shape in STRIPES:
         lines += emit_mask(f"STRIPE_{name}", mask(car, shape))
     paints = ", ".join(f"&PAINT_{n}" for n, _ in PAINTS)
@@ -247,8 +314,8 @@ def header():
 
 def outputs():
     yield GAME / "pictures.h", header()
-    for i, (_, source) in enumerate(BACKDROPS):
-        yield GAME / f"skyline{i}.h", skyline(i, source)
+    for i in range(len(BACKDROPS)):
+        yield GAME / f"skyline{i}.h", skyline(i)
 
 
 def main():
