@@ -20,7 +20,7 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 | Spooky (Pumpkin Hide & Seek) | 160x160 | 3x | 19, its own | |
 | Star Fighter | 160x160 | 3x | 24, its own | |
 | Sand Jar | 160x160 cells | 3x | no cap | Grains are lit and blended at runtime (approved); its buttons are native circles |
-| Toy Town | 240x240 scenes | 2x | 64 per image | Native text and buttons over the scenes |
+| Toy Town | 240x240 scenes | 2x | 64 per source image (not checked on screen) | Native text and buttons over the scenes |
 | Kingdom | 240x120 scenes | 2x | not reduced, on purpose | Native text panels beside the scenes |
 
 Rally, Biscuit, Marble Kick, Tilt FC, Radar, Times Cards and Invisible Life are drawn at native resolution and are not

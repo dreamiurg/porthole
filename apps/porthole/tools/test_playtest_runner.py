@@ -50,12 +50,14 @@ class RunnerChecks(unittest.TestCase):
             clean.save(Path(directory) / "clean.bmp")
             ImageDraw.Draw(clean).line((200, 200, 300, 201), fill=(255, 255, 255))  # one native line: off the grid
             clean.save(Path(directory) / "mixed.bmp")
-            out = "wrote clean.bmp\nlook rgb565 Spooky\nwrote mixed.bmp\nlook rgb565 Spooky\nwrote menu.bmp\nlook rgb565 shell\n"
+            clean.save(Path(directory) / "menu.bmp")
+            out = "wrote clean.bmp\nlook rgb565 Spooky\nwrote mixed.bmp\nlook rgb565 Spooky\nwrote menu.bmp\nlook rgb565 shell\nwrote gone.bmp\nlook rgb565 Spooky\n"
             looks = runner.pixel_looks(Path(directory), out)
         self.assertEqual(looks[0], ("clean", "Spooky", []))
         self.assertEqual(looks[1][:2], ("mixed", "Spooky"))
         self.assertIn("off the 3x grid", looks[1][2][0])
         self.assertEqual(looks[2], ("menu", "shell", []))  # the grown-ups' menu is native by decision, never measured
+        self.assertEqual(len(looks), 3)  # a snap the sim could not write is skipped
 
 
 if __name__ == "__main__":

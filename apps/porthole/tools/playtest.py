@@ -459,15 +459,14 @@ def pixel_looks(cwd, out):
         if e.name != "PIL":
             raise
         return None
-    looks, shot = [], None
+    last, shot = {}, None  # a name snapped twice holds only its last picture: measure that one, once
     for line in out.splitlines():
         if line.startswith("wrote "):
             shot = cwd / line[6:]
         elif line.startswith("look ") and shot:
-            surface, game = line[5:].split(" ", 1)
-            looks.append((shot.stem, game, pixel_audit.audit(shot, game, surface)))
+            last[shot] = line[5:].split(" ", 1)
             shot = None
-    return looks
+    return [(p.stem, game, pixel_audit.audit(p, game, surface)) for p, (surface, game) in last.items() if p.exists()]
 
 
 def collect_results(path, cwd, res, out, checks):
