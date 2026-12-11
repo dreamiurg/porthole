@@ -341,11 +341,10 @@ size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed
   if (e == ESP_OK) {
     e = nvs_get_blob(h, key, nullptr, &have);
     if (e == ESP_OK && have && have <= n) e = nvs_get_blob(h, key, d, &have);
-    else have = 0;
     nvs_close(h);
   }
   if (failed) *failed = e != ESP_OK && e != ESP_ERR_NVS_NOT_FOUND;
-  return e == ESP_OK ? have : 0;
+  return e == ESP_OK && have <= n ? have : 0;   // bigger than the buffer: not loaded at all, as before
 }
 void eraseBlob(const char* ns, const char* key) { Preferences p; if (p.begin(ns, false)) p.remove(key); }
 void eraseNamespace(const char* ns) { Preferences p; if (p.begin(ns, false)) p.clear(); }

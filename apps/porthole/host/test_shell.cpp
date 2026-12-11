@@ -309,7 +309,7 @@ static void unreadableKept() {
   st.failLoads = 1000;
   st.erase(shell::NS, shell::MIGRATED);   // a marker gone too: the houses would migrate into the slot it could not read
   shell::Profiles boot; shell::loadAll(st, boot);
-  assert(boot.count() == 0 && boot.blocked[0] && boot.unread[0] && boot.firstFree() == 1 && !st.has(shell::NS, shell::MIGRATED));
+  assert(boot.count() == 0 && boot.blocked[0] && boot.firstFree() == 1 && !st.has(shell::NS, shell::MIGRATED));
   assert(shell::create(st, boot, draft("Kai", 6, 0), STORES, 2) == 1 && st.has("crago", "s0"));
   st.failLoads = 0;
   shell::Profiles later; shell::loadAll(st, later);

@@ -44,7 +44,7 @@ bool Shell::warmupNow(bool beforeUpdate) {
 
 void Shell::startWarmup() {
   const Profile me = shell::toProfile(prof_, active_);
-  quizLen_ = st_->load(quiz_->store(), shell::key('s', active_), quizBlob_, shell::BLOB_MAX);
+  quizLen_ = shell::loadRetry(*st_, quiz_->store(), shell::key('s', active_), quizBlob_, shell::BLOB_MAX);
   const SaveSlot save = {quizBlob_, quizLen_};
   AppEnter e{&me, &me, &save, 1, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, nullptr, 0, &rec().book};
   e.warmup = WARMUP_CARDS;

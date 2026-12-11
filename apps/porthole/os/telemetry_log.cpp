@@ -115,7 +115,7 @@ bool Queue::replay(const uint8_t* rec, size_t n) {
 }
 
 // The rest of a sector it could not read: its events' numbers are not known, so new ones start past any it could hold.
-uint32_t Queue::unread() {
+uint32_t Queue::skipUnreadable() {
   seq_ += Flash::SECTOR / 4;   // a record takes more than 4 bytes
   return 0;
 }
@@ -127,10 +127,10 @@ uint32_t Queue::replaySector(uint32_t at) {
   uint8_t rec[REC];
   for (at += HEAD; at + 4 <= end;) {
     uint16_t lc[2];
-    if (!read(flash_, at, lc, sizeof lc)) return unread();
+    if (!read(flash_, at, lc, sizeof lc)) return skipUnreadable();
     if (lc[0] == 0xffff && lc[1] == 0xffff) return at;
     if (!lc[0] || lc[0] > REC || at + 4 + lc[0] > end) return 0;
-    if (!read(flash_, at + 4, rec, lc[0])) return unread();
+    if (!read(flash_, at + 4, rec, lc[0])) return skipUnreadable();
     if (check(rec, lc[0]) != lc[1]) return 0;
     replay(rec, lc[0]);   // whole but not understood (a newer build's): skipped
     at += 4 + lc[0];
