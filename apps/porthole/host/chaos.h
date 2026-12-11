@@ -35,6 +35,9 @@ struct Rng {
   bool pct(int p) { return (int)below(100) < p; }
   bool permille(int p) { return (int)below(1000) < p; }
 };
+// Rng(n + 1)'s stream is Rng(n)'s one draw on, so neighbouring seeds share nearly every draw. A new harness seeds with
+// this instead (Rng itself stays: changing it would move every seed already filed).
+inline Rng stream(uint32_t seed) { return Rng(Rng(seed).next() | (uint64_t)seed << 32); }
 
 // One room's faults. Rates are per frame on each one-way link unless said otherwise.
 struct Faults {
@@ -365,6 +368,7 @@ struct Job {
   void (*print)(const S&);                            // the figures, after the rooms in the closing line
   const Fixed* fixed = nullptr;
   int fixedCount = 0;
+  bool alwaysFork = false;   // every seed in its own process, --keep-going or not (state that outlives a seed: globals)
 };
 template <class P, class S, size_t N>
 void replayFixed(char** argv, const P (&rooms)[N], const Job<P, S>& job, S& st) {
@@ -382,7 +386,7 @@ template <class P, class S, size_t N>
 int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> job) {
   Sweep s;
   int per[N] = {}, failed = 0;
-  s.hi = fast;
+  s.hi = fast; s.keepGoing = job.alwaysFork;
   if (!parse(s, argc, argv, rooms)) {
     fprintf(stderr, "usage: %s [--seed N | --seeds A-B] [--profile NAME] [--strict] [--keep-going]\n", argv[0]);
     return 2;
