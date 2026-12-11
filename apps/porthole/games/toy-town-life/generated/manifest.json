@@ -13,10 +13,10 @@
     "scene-pictures-atlas.png": "938207d069f0ecc1a7305a6685af7ea24556c5977307e40bb2715399a505cd33",
     "fonts/OpenSans-Semibold.ttf": "aa3b0ef53db12e3d45094030cac0e69d384e44cc5978643dd4390041cad546e2",
     "fonts/OpenSans-Bold.ttf": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323",
-    "../../os/palette.h": "8bf833d02941525fbcc232576963e389592712aebc93b1fc635f7ee600e84631"
+    "../../os/palette.h": "59d5c1db7515a980f04ba436d468669ad859c3c2ebcccf0ac1bd0ae19406a393"
   },
   "conversion_pillow": "12.3.0",
-  "conversion_cache_sha256": "e88d7342191fa698dbaaf5042658c631f4de152e105dde3f7a5ad2e0ae0b35c4",
+  "conversion_cache_sha256": "be0401e46e7592fa458708ba0c51ef83e53d3d77cd2d4c1d02c83d4ef59b6b22",
   "runtime_bytes": 569682,
   "scene_resolution": [
     240,
@@ -27,13 +27,13 @@
     160
   ],
   "palette_colors": 64,
-  "runtime_source_sha256": "3a8c74a2be5002dd86385eca7870bc816213fcedded9ed11ced6aabd689d078f",
+  "runtime_source_sha256": "39e598264b3f54ab868f425dcc7853722e9f48b09ed1ab0e84ab3b5971058dbf",
   "parts": {
     "art_part_0.inc": "df26921b9c527e7f080ee3bfb2b6d2fedc1253d4f44a2efb995e66777bea6c8d",
     "art_part_1.inc": "2106e067c37b017f0dd1f4b90965bab63076a2bfa404a9844557751c95106354",
     "art_part_2.inc": "0fa70e912db7202baebd392841b19139700b581e6d7e8b235f11a98df8333a3d",
     "art_part_3.inc": "c3f060166bc4cde90868772909e189e661a0fd50dd5f3b6ef02ab32efa55d0e3",
     "art_part_4.inc": "67ae4abec15aba285b793b3a9e648ed45d685bf9dcffd5d7de8c0c2f6720bf4d",
-    "art_part_5.inc": "ca5552aa17948bac13a77a99343121dc4724f7c055c68c78d246c54d4bb74086"
+    "art_part_5.inc": "d0f6174cfbd6968365111c883c7aff2b73ddc352008a5225bd8149f434b1f5cf"
   }
 }
