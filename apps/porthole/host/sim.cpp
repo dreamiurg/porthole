@@ -22,6 +22,7 @@
 // Rally's Together finds other sims on this computer over UDP (SimLan below); not in the browser build.
 #include <assert.h>
 #include <dirent.h>
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,10 +63,14 @@ struct FileStore : shell::Store {
     static char p[64]; snprintf(p, sizeof p, "build/host/%s-%s.sav", ns, key); return p;
   }
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
-    FILE* f = fopen(path(ns, key), "rb"); if (!f) return 0;
-    size_t got = fread(buf, 1, max, f); bool more = fgetc(f) != EOF; fclose(f);
-    return more ? 0 : got;   // like NVS: a blob bigger than the buffer is not loaded at all
+    FILE* f = fopen(path(ns, key), "rb");
+    failed_ = !f && errno != ENOENT;   // like the board: a file that is not there is missing, any other error unreadable
+    if (!f) return 0;
+    size_t got = fread(buf, 1, max, f); bool more = fgetc(f) != EOF; failed_ = ferror(f); fclose(f);
+    return more || failed_ ? 0 : got;   // like NVS: a blob bigger than the buffer is not loaded at all
   }
+  bool failed() const override { return failed_; }
+  bool failed_ = false;
   bool save(const char* ns, const char* key, const void* data, size_t len) override {
     FILE* f = fopen(path(ns, key), "wb"); if (!f) return false;
     const bool ok = fwrite(data, 1, len, f) == len;

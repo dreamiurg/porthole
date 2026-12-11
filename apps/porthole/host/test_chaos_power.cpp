@@ -478,7 +478,11 @@ void tell(const Stats& s) {
 }
 }  // namespace
 
+// Seeds that once failed, replayed strict first: a kid's unread record handed to a new kid (5), a failed log read
+// dropping the rest of its sector (8, 1).
+const chaos::Fixed FIXED[] = {{5, "readfail"}, {8, "readfail"}, {1, "readfail"}};
 int main(int argc, char** argv) {
   gfx565::target(g_fb);
-  return chaos::sweep(argc, argv, 12, power::ROOMS, chaos::Job<power::Room, power::Stats>{seed, tell});
+  return chaos::sweep(argc, argv, 12, power::ROOMS,
+                      chaos::Job<power::Room, power::Stats>{seed, tell, FIXED, (int)(sizeof FIXED / sizeof *FIXED)});
 }

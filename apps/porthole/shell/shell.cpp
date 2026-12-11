@@ -212,8 +212,8 @@ void Shell::openIdx(int k) {
   Profile all[MAX_PROFILES]; SaveSlot saves[MAX_PROFILES]; int n = 0, who = 0;
   for (int id; (id = prof_.nth(n)) >= 0; n++) {
     all[n] = shell::toProfile(prof_, id);
-    saves[n] = {blobs_[n], st_->load(app_->store(), shell::key('s', id), blobs_[n], shell::BLOB_MAX)};
-    if (id == active_) who = n;
+    saves[n] = {blobs_[n], shell::loadRetry(*st_, app_->store(), shell::key('s', id), blobs_[n], shell::BLOB_MAX)};
+    if (id == active_) { who = n; unreadSave_ = st_->failed(); }
   }
   memcpy(written_, blobs_[who], saves[who].len); writtenLen_ = saves[who].len; writtenOk_ = true;   // on flash already
   AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
@@ -234,8 +234,9 @@ void Shell::flushApp(bool allowed) {
     // A newer firmware's save (an older build was flashed over it) is not this build's to replace: the game plays on
     // from nothing, and that save and the stars it accounts for are there again after the next update. Nor is any
     // save a game's to erase (an erase has no version to compare): a game starts over by writing a fresh one.
+    // A save it could not read is the same: maybe the kid's progress, so never written over from a fresh start.
     if (!len) return;
-    if (os::save::newer(written_, writtenLen_, data, len)) { rec().stars = savedStars_; return; }
+    if (unreadSave_ || os::save::newer(written_, writtenLen_, data, len)) { rec().stars = savedStars_; return; }
     memcpy(written_, data, len); writtenLen_ = len;
   } else if (writtenOk_ || !allowed) return;
   const char* k = shell::key('s', active_);

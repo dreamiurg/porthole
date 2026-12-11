@@ -67,6 +67,7 @@ struct Disk final : shell::Store {
   long writes = 0, reads = 0, cutAt = -1, failRead = -1;
   bool down = false, refusing = false, faulted = false;   // faulted: a fault hit since the caller last cleared it
   bool lastGameOk = true;                                 // the last save of a game's s<id> landed
+  bool lastFailed = false;                                // the last load could not read
   void (*landed)(void* who, const std::string& k, const Bytes& v) = nullptr;
   void* who = nullptr;
 
@@ -76,7 +77,8 @@ struct Disk final : shell::Store {
 
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
     const std::string k = name(ns, key);
-    if (reads++ == failRead) { st->readFails++; unread.insert(k); faulted = true; return 0; }
+    lastFailed = reads++ == failRead;
+    if (lastFailed) { st->readFails++; unread.insert(k); faulted = true; return 0; }
     const auto* v = get(k);
     if (!v || v->size() > max) return 0;
     memcpy(buf, v->data(), v->size()); unread.erase(k);
@@ -91,6 +93,7 @@ struct Disk final : shell::Store {
     if (game) { lastGameOk = ok; st->gameSaves++; }
     return ok;
   }
+  bool failed() const override { return lastFailed; }
   void erase(const char* ns, const char* key) override {
     const std::string k = name(ns, key);
     // A kid's game save erased while that kid's record could not be read: the slot looked free (a new kid in it).

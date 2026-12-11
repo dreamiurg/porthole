@@ -37,7 +37,10 @@ struct MemStore : shell::Store {
     for (auto& x : e) if (x.used && !strcmp(x.ns, ns) && !strcmp(x.key, key)) return &x;
     return nullptr;
   }
+  const char* unreadable = nullptr; int failLoads = 0; bool lastFailed = false;   // loads of `unreadable` fail failLoads times
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
+    char name[32]; snprintf(name, sizeof name, "%s/%s", ns, key);
+    if ((lastFailed = unreadable && !strcmp(unreadable, name) && failLoads && failLoads--)) return 0;
     Entry* x = find(ns, key);
     if (!x || x->len > max) return 0;
     memcpy(buf, x->data, x->len); return x->len;
@@ -54,6 +57,7 @@ struct MemStore : shell::Store {
     return true;
   }
   void erase(const char* ns, const char* key) override { if (!land(ns, key)) return; if (Entry* x = find(ns, key)) x->used = false; }
+  bool failed() const override { return lastFailed; }
   bool has(const char* ns, const char* key) { return find(ns, key) != nullptr; }
 };
 
@@ -293,6 +297,34 @@ static void corruptNoRemigrate() {
   assert(boot.firstFree() < 0 && shell::create(st, boot, draft("Extra", 7, 0), STORES, 2) == -1 && st.has("crago", "s0"));
 }
 
+// A kid's record the board cannot read at a boot (not missing): read again once; still not, the slot stays the kid's.
+// No new kid takes it or erases its saves, no migration runs over it, and a later boot that reads it shows the kid.
+static void unreadableKept() {
+  MemStore st; Save a = house("Sam", "Biscuit", 8, 0); st.save("crago", "s0", &a, sizeof a);
+  shell::Profiles p; shell::loadAll(st, p);
+  assert(p.count() == 1 && p.used[0]);
+  st.unreadable = "porthole/p0"; st.failLoads = 1;   // once: the second read works
+  shell::Profiles once; shell::loadAll(st, once);
+  assert(once.count() == 1 && once.used[0] && !once.blocked[0]);
+  st.failLoads = 1000;
+  shell::Profiles boot; shell::loadAll(st, boot);
+  assert(boot.count() == 0 && boot.blocked[0] && boot.firstFree() == 1);
+  assert(shell::create(st, boot, draft("Kai", 6, 0), STORES, 2) == 1 && st.has("crago", "s0"));
+  // Before the houses migrated (no marker), a house may wait for any slot: the migration and new kids wait a boot.
+  MemStore old; old.save("crago", "s0", &a, sizeof a); Save b = house("Mia", "Pip", 7, 1); old.save("crago", "s1", &b, sizeof b);
+  old.save(shell::NS, "p0", &boot.rec[1], sizeof boot.rec[1]);   // any record: it is not read
+  old.unreadable = "porthole/p0"; old.failLoads = 1000;
+  shell::Profiles waits; shell::loadAll(old, waits);
+  assert(waits.count() == 0 && waits.firstFree() < 0 && !old.has(shell::NS, shell::MIGRATED) && old.has("crago", "s1"));
+  // The marker itself unread: no migration and no new kid this boot either.
+  st.unreadable = "porthole/m";
+  shell::Profiles marker; shell::loadAll(st, marker);
+  assert(marker.count() == 2 && marker.firstFree() < 0 && st.has(shell::NS, shell::MIGRATED));
+  st.failLoads = 0;
+  shell::Profiles later; shell::loadAll(st, later);
+  assert(later.count() == 2 && !strcmp(later.rec[0].name, "Sam") && !strcmp(later.rec[1].name, "Kai") && !later.blocked[0]);
+}
+
 // A v1 blob (140 bytes, before names and ages were per house) still becomes a profile; age stays unknown.
 static void migrateV1() {
   MemStore st;
@@ -477,7 +509,7 @@ static void migrateFailedWrites() {
   shell::Profiles p, boot;
   MemStore st; setupLegacy(st); st.refuse = "crago/s0";                // the copy of the pre-house save
   shell::loadAll(st, p);
-  assert(st.has("crago", "save") && !st.has(shell::NS, "m"));
+  assert(st.has("crago", "save") && !st.has(shell::NS, shell::MIGRATED));
   st.refuse = nullptr; shell::loadAll(st, boot);
   assert(boot.count() == 1 && !strcmp(petIn(st, "s0"), "Biscuit") && st.has(shell::NS, "m") && !st.has("crago", "save"));
   MemStore rec; setupHouses(rec); rec.refuse = "porthole/p1";          // one house's record
@@ -2056,7 +2088,7 @@ int main() {
   migrateGap();
   migrateCrash();
   deleteAllStaysDeleted();
-  corruptNoRemigrate();
+  corruptNoRemigrate(); unreadableKept();
   migrateV1();
   migrateLegacyKey();
   biscuitToNamedProfile();

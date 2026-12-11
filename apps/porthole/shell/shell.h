@@ -149,6 +149,7 @@ class Shell {
   uint8_t written_[shell::BLOB_MAX];               // the open game's save as last written (or loaded)
   size_t writtenLen_ = 0;
   bool writtenOk_ = true;                          // false: the last write failed; flushApp retries written_
+  bool unreadSave_ = false;                        // the kid's save could not be read: this visit plays from RAM only
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
   // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
@@ -164,6 +165,7 @@ class Shell {
   uint32_t heldMs_ = 0;                            // the open game's clock stops while the warm-up is up: ms_ - this
   uint8_t quizBlob_[shell::BLOB_MAX];              // the active kid's quiz save, as loaded or last written
   size_t quizLen_ = 0;
+  bool quizUnread_ = false;   // the deck could not be read: the warm-up plays from RAM only
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
