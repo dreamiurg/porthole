@@ -515,12 +515,13 @@ void Game::drawShelf(int x, int y) {
 }
 // The room's light comes from the top left, so what stands on the floor casts a short flat shadow: each color under
 // it becomes a darker one of its ramp (an index lookup, like the night tint, never a blend). A rug's two checker
-// colors (THEMES) share one, so the shadow on a rug is solid, not dithered.
+// colors (THEMES) share one, so the shadow on a rug is solid, not dithered; a floor's (FLOOR, WOOD) is BROWN, not
+// its plank lines' color, so the shadow never reads as wood grain.
 static const uint8_t SHADOW[C_COUNT] = {
   C_BLACK, C_NIGHT, C_DKBROWN, C_SLATE, C_DKWOOD, C_SLATE, C_LAVENDER, C_LTGRAY,
   C_PLUM, C_BROWN, C_BROWN, C_LEAF, C_NAVY, C_DKGRAY, C_PLUM, C_TAN,
-  C_FLOOR, C_BLACK, C_WALL, C_NAVY, C_BLACK, C_DKWOOD, C_DKBROWN, C_TAN,
-  C_WOOD, C_LEAF, C_DKGREEN, C_BROWN, C_SLATE, C_BLUE, C_PLUM, C_NIGHT,
+  C_FLOOR, C_BLACK, C_WALL, C_NAVY, C_BLACK, C_BROWN, C_DKBROWN, C_TAN,
+  C_BROWN, C_LEAF, C_DKGREEN, C_BROWN, C_SLATE, C_BLUE, C_PLUM, C_NIGHT,
 };
 static void shade(int x, int y, int w) {
   for (int i = x; i < x + w; i++) if ((unsigned)i < W && (unsigned)y < H) fb[y * W + i] = SHADOW[fb[y * W + i] % C_COUNT];

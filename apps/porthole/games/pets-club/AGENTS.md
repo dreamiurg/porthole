@@ -140,7 +140,7 @@ gives each coat color the next swatch of its ramp on the lower-right rim (`SHADE
 upper-left corners (`LIT`, toward yellow), at every size and pose, and the room's dog, bowl and ball stand on a flat
 two-row contact shadow (`contactShadow` in `game.cpp`: each color under it swapped through the `SHADOW` index table,
 a rug's two checker colors to one, never a blend). The browns and the dark gray of `os/palette.h` turn toward plum
-as they darken (`C_DKBROWN` 0x4A2630, `C_DKWOOD` 0x80402E, `C_FLOOR` 0xC98F5C) and the wall toward yellow
+as they darken (`C_DKBROWN` 0x5E3440, `C_DKWOOD` 0x80402E, `C_FLOOR` 0xC98F5C) and the wall toward yellow
 (`C_WALL` 0xF5E3B3).
 
 ## The farm, the shelter and the wall
