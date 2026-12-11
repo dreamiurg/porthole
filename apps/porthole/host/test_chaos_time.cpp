@@ -213,6 +213,7 @@ void pickZone(Board& b) {
   const int z = (int)b.rng.below(NZONES); assert(timezones::select(ZONES[z]));
   b.fig.zones++; b.log(ZONES[z]);
 }
+void clockBack(Board& b, uint32_t now);
 void newBudget(Board& b) { for (int id = 0; id < MAX_PROFILES; id++) b.dayPlayed[id] = b.dayOpens[id] = 0; }
 // The RTC lost its time: firmware/main.cpp beginClock() resumes from its last hourly UTC checkpoint (sys/rtc_clock),
 // else the newest play (lastSeen() + 60 s), else the build date, and tells the shell. Then a normal boot.
@@ -227,6 +228,7 @@ void reboot(Board& b) {
   b.err = (int64_t)utc - b.trueUtc();
   b.sh->clockRestored();
   newBudget(b);   // liftCaps: "today" cannot be trusted, every cap lifts
+  clockBack(b, b.local());
   b.fig.guessed++; b.log("rtc lost, guessed", (long)b.err);
 }
 
@@ -306,8 +308,16 @@ void playing(Board& b, const Rules& r, int id, uint32_t stepMs, bool opened) {
   assert(!over);
   assert(windowOpen(r, now));   // the play window
 }
-void away(Board& b, int id, uint32_t now) {   // a real break, by the true clock or by the board's (shell::recharge)
-  if (b.trueMs - b.outAt[id] >= shell::REST_SEC * 1000ull || os::elapsed(now, b.wallOut[id]) >= shell::REST_SEC)
+// The clock was guessed behind a kid's last play (shell::restAhead): their session refills.
+void clockBack(Board& b, uint32_t now) {
+  const Rules& r = rules(b);
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (r.p.used[id] && r.p.rec[id].lastPlayed > now) b.session[id] = b.sessionOpens[id] = 0;
+}
+// A real break, by the true clock, or by the board's once the kid left the game (shell::recharge); in a game left
+// open only the true clock counts (Shell::update).
+void away(Board& b, int id, uint32_t now, bool left) {
+  if (b.trueMs - b.outAt[id] >= shell::REST_SEC * 1000ull || (left && os::elapsed(now, b.wallOut[id]) >= shell::REST_SEC))
     b.session[id] = b.sessionOpens[id] = 0;
 }
 // Nothing waits on a future date: no rest, cap or window keeps a kid out for more than a day.
@@ -337,7 +347,7 @@ void countPlay(Board& b, const Rules& r, uint32_t stepMs, bool present, bool in)
     watchRest(b, id, r.p.rec[id], r.limits, now);
     if (shell::playedToday(r.p.rec[id], now, r.limits)) b.session[id] = b.sessionOpens[id] = 0;   // as shell::play does
     if (id == b.owner && in && active) playing(b, r, id, stepMs, !b.wasIn);
-    else if (id != b.owner || !in) away(b, id, now);
+    else away(b, id, now, id != b.owner || !in);   // an open game left alone is a break too
   }
 }
 // kid: who is at the board (-1: nobody); picked: they have picked their own name this visit.

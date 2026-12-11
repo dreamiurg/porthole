@@ -868,6 +868,49 @@ static bool on(const Shell& sh, const char* screen) { return !strcmp(sh.screenNa
 static void home(Shell& sh, uint32_t& ms, StubApp& a) { a.home = true; frame(sh, ms, Input{}); assert(on(sh, "launcher")); }
 // Paging through a Shell with eight stub games (6 + 2): the arrows, a game's page kept after it, page 0 for a new pick.
 static const ui::Box FIRST_ROW = {24, 55, 112, 24};   // the picker's first row
+// A break with the game left open refills the session: idle frames keep moving lastPlayed, so the picker's recharge
+// never sees it; the first touch after REST_SEC without one does (clock chaos finding 1, 2026-12-11). A shorter
+// pause keeps the session.
+static void breakInAGame() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StubApp app("One"); App* const apps[1] = {&app};
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); sh.createProfile("Sam", 8, "");
+  Input touch{}; touch.down = true;
+  auto played = [&](uint32_t idleMs) {   // 5 min of play, idleMs put down, one touch; the session as saved
+    assert(sh.openApp("One"));
+    for (int i = 0; i < 300; i++) { testNow++; frame(sh, ms, touch); ms += 300; }
+    ms += idleMs; testNow += idleMs / 1000; frame(sh, ms, Input{});
+    testNow++; frame(sh, ms, touch); home(sh, ms, app);
+    shell::Profiles p; shell::loadAll(st, p); return p.rec[0].playSec;
+  };
+  assert(played(5 * 60000) >= 300);                 // a short pause: the session goes on
+  assert(played(shell::REST_SEC * 1000) <= 5);      // a real break: a fresh session
+  testNow = NOW;
+}
+// The clock went back past a kid's last play: recharge cannot see the break (clock chaos finding 2, 2026-12-11). A
+// guessed clock (lost RTC) refills the session; a clock put right moves the last play back by the same jump.
+static void clockBackRefills() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  shell::create(st, p, draft("Sam", 8, 0), STORES, 2); shell::create(st, p, draft("Kai", 6, 0), STORES, 2);
+  p.rec[0].playSec = 500; p.rec[0].lastPlayed = NOW + 1800; shell::saveRecord(st, p, 0);
+  p.rec[1].playSec = 400; p.rec[1].lastPlayed = NOW - 60; shell::saveRecord(st, p, 1);
+  const int before = st.writes;
+  shell::restAhead(st, p, NOW);
+  assert(p.rec[0].playSec == 0 && p.rec[1].playSec == 400 && st.writes == before + 1);
+  StubApp app("One"); App* const apps[1] = {&app}; uint32_t ms = 0;
+  static Shell sh; bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{});
+  shell::loadAll(st, p); p.rec[1].lastPlayed = NOW + 3600; shell::saveRecord(st, p, 1);
+  sh.begin(st, apps, 1); sh.clockRestored(); frame(sh, ms, Input{});
+  shell::loadAll(st, p); assert(p.rec[1].playSec == 0);
+  p.rec[0].playSec = 300; p.rec[0].lastPlayed = NOW; shell::saveRecord(st, p, 0); sh.begin(st, apps, 1);
+  sh.clockMoved(NOW, NOW + 7200);   // forward: no break hides
+  shell::loadAll(st, p); assert(p.rec[0].playSec == 300);
+  sh.clockMoved(NOW, NOW - 7200);   // back, mid-game: the last play moves with it and the session goes on
+  shell::loadAll(st, p); assert(p.rec[0].playSec == 300 && p.rec[0].lastPlayed == NOW - 7200);
+  p.rec[0].lastPlayed = NOW - 1800; shell::saveRecord(st, p, 0); sh.begin(st, apps, 1);
+  sh.clockMoved(NOW, NOW - 7200);   // back, half an hour after the last play: that break counts
+  shell::loadAll(st, p); shell::recharge(p.rec[0], NOW - 7200); assert(p.rec[0].playSec == 0);
+}
 // Telemetry from the shell: a kid's player id comes from their name and the device's secret, so it is the same on
 // every pick and nothing is stored for it; then the game's open and close with how long, the stars and the way out.
 static uint32_t telemetryClock() { return testNow; }
@@ -2030,7 +2073,7 @@ int main() {
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
-  windowSettingsFlow(); firstDayPlays();
+  windowSettingsFlow(); firstDayPlays(); breakInAGame(); clockBackRefills();
   combinedRestPrompts();
   playWindowRules();
   temporaryAllowance();

@@ -65,10 +65,18 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
+  if (clockBack_) { clockBack_ = false; shell::restAhead(*st_, prof_, now_); }
   // None is ever set more than 2 s ahead. Without this a screen left alone for 24.8 days shows its old ones again.
   uint32_t* const timers[] = {&toastUntil_, &pinWrongUntil_, &pinCalmUntil_, &pinNudgeUntil_};
   for (uint32_t* t : timers) os::settle(ms_, *t, 60000);
   activity_.step(in, in.down, ms);
+  if (activity_.idleMs(ms_) == 0) {   // someone is here: REST_SEC since the last time was a break, wherever it was spent
+    // (a game left open keeps lastPlayed moving, so select()'s recharge would never see it)
+    if (active_ >= 0 && ms_ - activeMs_ >= shell::REST_SEC * 1000u && !shell::resting(rec(), now_) && rec().playSec) {
+      rec().playSec = 0; shell::saveRecord(*st_, prof_, active_);
+    }
+    activeMs_ = ms_;
+  }
   gate_.filter(in_, ms_);   // the game's screens count as one: it gates its own
   if (guardScreenTime()) return;
   const ScreenFn fn = UPDATE[screen_];   // never (this->*TABLE[i])(): gcc 13.3/14.2 -fsanitize=bounds on aarch64 miscompiles it
@@ -124,6 +132,9 @@ shell::PlayWindow Shell::playWindow() const {
   return w;
 }
 void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
+  if (to < from)   // last plays move back with the clock: recharge then sees the real gap, and nobody playing now gains
+    for (int id = 0; id < MAX_PROFILES; id++)
+      if (prof_.used[id] && prof_.rec[id].lastPlayed > to) { prof_.rec[id].lastPlayed -= from - to; shell::saveRecord(*st_, prof_, id); }
   if (windowSet_ || !shell::firstDay(prof_, from)) return;
   for (int id = 0; id < MAX_PROFILES; id++)
     if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }

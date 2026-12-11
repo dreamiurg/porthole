@@ -70,8 +70,11 @@ class Shell {
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
   bool warming() const { return warm_; }
   // serial and sim hooks
-  void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
-  void clockMoved(uint32_t from, uint32_t to);   // the clock was put right: a board's first day moves to the new date
+  // The RTC was lost and the clock guessed: no cap holds, and the next frame's clock refills a session it hides.
+  void clockRestored() { shell::liftCaps(*st_, prof_); clockBack_ = true; }
+  // The clock was put right: a board's first day moves to the new date, and set back, every lastPlayed ahead of it
+  // moves back with it (so a break it would hide still counts).
+  void clockMoved(uint32_t from, uint32_t to);
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
@@ -132,6 +135,8 @@ class Shell {
   uint32_t openedStars_ = 0;                       // telemetry's game_closed: the stars earned
   shell::GameTelemetry played_;                    // the open game's session, screens and heartbeat (telemetry)
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
+  uint32_t activeMs_ = 0;                          // the last touch or move: REST_SEC without one is a break
+  bool clockBack_ = false;                         // clockRestored(): refill (shell::restAhead) once now_ is the new clock
   bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
