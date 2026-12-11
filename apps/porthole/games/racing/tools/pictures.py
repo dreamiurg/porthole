@@ -137,7 +137,7 @@ def backdrop(source, haze, pct):
     while rows and all(c is None for c in rows[0]):  # empty sky above the tallest peak
         rows.pop(0)
     hz = (haze >> 16 & 255, haze >> 8 & 255, haze & 255)
-    return [[None if p is None else tuple((v * (100 - pct) + w * pct) // 100 for v, w in zip(p, hz)) for p in row] for row in rows]
+    return [[None if p is None else tuple((v * (100 - pct) + w * pct) // 100 for v, w in zip(p, hz, strict=True)) for p in row] for row in rows]
 
 
 def spread(box, k):
@@ -171,7 +171,7 @@ def snap(group, n):
 
     @functools.cache
     def pick(p):
-        return 1 + min(range(len(palette)), key=lambda i: (sum(w * (a - b) ** 2 for w, a, b in zip((2, 4, 3), p, palette[i])), i))
+        return 1 + min(range(len(palette)), key=lambda i: (sum(w * (a - b) ** 2 for w, a, b in zip((2, 4, 3), p, palette[i], strict=True)), i))
 
     return palette, {name: [[0 if p is None else pick(p) for p in row] for row in rows] for name, rows in group.items()}
 
