@@ -89,6 +89,7 @@ test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpk
 test_saves_SRC := $(SRC)
 test_chaos_time_SRC := $(SRC)
 test_fuzz_SRC := $(SRC)
+test_chaos_sleep_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -180,8 +181,8 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   make chaos TIME_SEEDS=1-600         test_chaos_time (kids playing through clock jumps, zones, the uptime wrap) is
 #                                       ~0.5 s a seed
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
-# coverage-guided half, below.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_marble_bot test_fuzz test_chaos_time
+# coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_marble_bot test_fuzz test_chaos_sleep test_chaos_time
 SEEDS ?= 1-2000
 IMU_SEEDS ?= 1-200
 MARBLE_SEEDS ?= 1-150
