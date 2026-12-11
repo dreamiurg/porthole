@@ -34,7 +34,14 @@ uint16_t g_fb[gfx565::W * gfx565::H];
 constexpr uint32_t START = 1790000000u - 1790000000u % 86400u + 15 * 3600;   // a weekday, 15:00 local: in play hours
 const char* const NAMES[MAX_PROFILES] = {"Ana", "Bo", "Cy", "Di"};
 
-template <class T> void fresh(T& g) { g.~T(); new (&g) T(); }   // a boot: the object as psram::make builds it
+// A boot: the object as psram::make builds it. A power-off wipes RAM, but a game frees nothing (no destructor frees
+// what Sand Jar or Invisible Life take on first entry), so the old object's bytes are kept: what it held stays
+// reachable instead of reading as a leak to the sanitizers.
+template <class T> void fresh(T& g) {
+  static auto* ram = new std::vector<Bytes>;   // never destroyed: the leak check runs after static destructors
+  ram->emplace_back((const uint8_t*)&g, (const uint8_t*)&g + sizeof g);
+  g.~T(); new (&g) T();
+}
 // Every game's RAM gone, as at a power-on. One line a game: apps.h's table, by name.
 void rebootGames() {
   fresh(g_pets); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
