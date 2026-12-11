@@ -389,6 +389,10 @@ void figures(const Stats& s) {
 }  // namespace
 
 // Each seed in its own process, always: the games are globals, and a seed must replay alone as it ran in the sweep.
+// Seeds that once failed, replayed strict before the fast set: a backlight step in the same second as the last reading
+// (713) and a reading after it in that second (13816).
+constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}};
+
 int main(int argc, char** argv) {
-  return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, nullptr, 0, true});
+  return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, FIXED, (int)(sizeof FIXED / sizeof FIXED[0]), true});
 }

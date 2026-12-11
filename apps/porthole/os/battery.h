@@ -107,7 +107,7 @@ class Gauge {
     if (level == level_) return;
     if (!level_) darkMv_ = last_;
     unsure_ = unsure_ || charging_;   // its step can hide an unplug's drop (lit after a wake: the quiet's too)
-    loadAt_ = utc; brighter_ = level > level_; level_ = level;
+    loadAt_ = utc; brighter_ = level > level_; level_ = level; stepPending_ = true;
   }
 
   Reading now() const {
@@ -122,7 +122,7 @@ class Gauge {
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
   bool charge() const { return charging_ || powered_; }
-  void keep(uint32_t utc, uint16_t mv) { last_ = mv; lastUtc_ = utc; }
+  void keep(uint32_t utc, uint16_t mv) { last_ = mv; lastUtc_ = utc; stepPending_ = false; }
   void point(uint32_t utc, uint16_t mv) {
     at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
     if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
@@ -130,13 +130,13 @@ class Gauge {
   // A plug-in or an unplug between two readings. Across a backlight step (load()) a jump its way takes twice JUMP_MV:
   // the step and the charger together.
   void jump(uint32_t utc, uint16_t mv) {
-    const bool stepped = loadAt_ && loadAt_ >= lastUtc_;   // same second counts: a dim may follow that pass's reading
+    const bool stepped = stepPending_;   // a step since the last reading, whatever the clock says
     const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = JUMP_MV * (stepped && brighter_ ? 2 : 1);
     if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
     else if (mv + down <= last_) setCharging(false, utc);
   }
   // The points start over: time left is for a board in use, and a fit across hours of sleep reads hundreds of hours.
-  void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; }
+  void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; stepPending_ = false; }
   void coldStart(uint32_t utc) {
     restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false; darkMv_ = 0;
   }
@@ -314,7 +314,7 @@ class Gauge {
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
   uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
   uint8_t level_ = 0;   // the backlight, as load() last had it
-  bool brighter_ = false;
+  bool brighter_ = false, stepPending_ = false;   // stepPending_: load() since the last reading
   bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false;
 };
 
