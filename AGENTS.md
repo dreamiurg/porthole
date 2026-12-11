@@ -65,7 +65,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    and never borrows another game's sprites, palette, colors or visual idiom,
    even when reuse would be faster. Two games side by side in the launcher must
    never look like twins. Reusing runtime, shell widgets and tooling is fine;
-   what the kid sees inside a game is not shared.
+   what the kid sees inside a game is not shared. How a pixel-art game keeps its grid, palette, outlines, light and
+   animation, and how to check it: `apps/porthole/docs/pixel-art.md`.
 8. **This repository is public; strangers read it.** Everything that lands here (code, comments, docs, specs,
    playtest records, fixtures, screenshots, commit messages, PR titles and bodies, issues, release notes) is written
    for a stranger. Keep out the maintainer's family (names, ages, schools, places, routines, quotes), private

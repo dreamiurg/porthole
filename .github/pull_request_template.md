@@ -7,7 +7,8 @@ After:
 <!-- Required for a new game mechanic or new screen, or a visible change to one; delete this section otherwise.
 Embed images so they render here, pinned to a commit:
 ![what it shows](https://raw.githubusercontent.com/dreamiurg/porthole/<sha>/apps/porthole/docs/<feature>/pr.png)
-How to shoot them: AGENTS.md, "Done means shown". -->
+How to shoot them: AGENTS.md, "Done means shown". New or changed art in a pixel-art game: say what the playtest
+report's Pixel art section found for it (apps/porthole/docs/pixel-art.md). -->
 
 ## Kid news
 

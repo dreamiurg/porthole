@@ -402,3 +402,4 @@ workflows.
 * Panel init sequence and pin map: Waveshare ESP32-S3-Touch-LCD-2.1 demo code.
 * Palette: PICO-8's 16 colors plus 16 extras.
 * Stories, art rig and game design: written for this project.
+* Pixel-art standard (`docs/pixel-art.md`): adapted from ["How to Make Real Pixel Art Games with AI"](https://mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai) by the Mopan Team.

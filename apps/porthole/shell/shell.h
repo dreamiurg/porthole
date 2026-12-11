@@ -76,6 +76,7 @@ class Shell {
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
   const char* screenName() const;
+  const App* onGlass() const { return screen_ == SH_APP ? &shown() : nullptr; }   // the game drawn now, or none
   bool savesFailing() const { return saveFailing_; }   // the last game save did not land (Info says so)
   void debugPrint();
   void debugCmd(const char* cmd);     // "tired" "bedtime" "rested" "younger" "older" "news" "light" (the next level), then the open game

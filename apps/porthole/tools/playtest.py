@@ -450,8 +450,28 @@ def sheet_outputs(cwd, out, checks):
     return sheet_at
 
 
+def pixel_looks(cwd, out):
+    """(snap, game, findings) for every snap, measured by tools/pixel_audit.py against the game on the glass; None
+    without Pillow. Report only: docs/pixel-art.md says what each game's look is."""
+    try:
+        import pixel_audit
+    except ModuleNotFoundError as e:
+        if e.name != "PIL":
+            raise
+        return None
+    last, shot = {}, None  # a name snapped twice holds only its last picture: measure that one, once
+    for line in out.splitlines():
+        if line.startswith("wrote "):
+            shot = cwd / line[6:]
+        elif line.startswith("look ") and shot:
+            last[shot] = line[5:].split(" ", 1)
+            shot = None
+    return [(p.stem, game, pixel_audit.audit(p, game, surface)) for p, (surface, game) in last.items() if p.exists()]
+
+
 def collect_results(path, cwd, res, out, checks):
     seg, sheet_at = segments(out), sheet_outputs(cwd, out, checks)
+    res["looks"] = pixel_looks(cwd, out)
     for qid, where, kind, data in checks:
         output = seg.get(qid)
         if output is None:
@@ -509,6 +529,31 @@ def failed(r):
     return bool(r["fails"]) or ui_count(r, "FAIL") > 0 or ui_count(r, "WARN") > 0  # warnings are errors
 
 
+def pixel_report(results):
+    """The "Pixel art" section: every snap against its game's look (tools/pixel_audit.py). Report only."""
+    if any(r.get("looks", ()) is None for r in results):
+        return ["", "## Pixel art", "", "Not measured: tools/pixel_audit.py needs Pillow (pip install pillow)."]
+    games = {}
+    for r in results:
+        for snap, game, found in r.get("looks") or []:
+            games.setdefault(game, []).append((f"{r['name']}/{snap}", found))
+    md = [
+        "",
+        "## Pixel art",
+        "",
+        "Report only, never a failure: each snap measured against its game's look (`docs/pixel-art.md`, "
+        "`LOOKS` in `tools/pixel_audit.py`): colours on the glass over the palette cap, and art pixels off the game's grid.",
+        "",
+        "| Game | Snaps | With findings | Examples |",
+        "| --- | --- | --- | --- |",
+    ]
+    for game, shots in sorted(games.items()):
+        bad = [(where, found) for where, found in shots if found]
+        shown = "<br>".join(f"{where}: {'; '.join(found)}" for where, found in bad[:3])
+        md.append(f"| {game} | {len(shots)} | {len(bad)} | {shown} |")
+    return md
+
+
 def report(results):
     try:
         rev = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -559,6 +604,7 @@ def report(results):
         md += ["", "### Complete lists", ""]
         for (sev, rule, tag), details in long:
             md += [f"<details><summary>{sev} {rule} on {tag}: {len(details)}</summary>", "", *[f"- {d}" for d in details], "", "</details>", ""]
+    md += pixel_report(results)
     sheets = [s for r in results for s in r["sheets"]]
     if sheets:
         md += ["", "## Contact sheets", ""] + [f"- {os.path.relpath(s, ROOT)}" for s in sheets]

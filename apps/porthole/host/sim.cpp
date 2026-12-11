@@ -765,7 +765,9 @@ static const Named COMMANDS[] = {
   {"wait", [](Finger& f, const char* a, const char*, const char*) { for (int t = 0; t < atoi(a); t += 40) step(f.down, f.x, f.y); }},
   {"skip", [](Finger& f, const char* a, const char*, const char*) { g_epoch += (uint32_t)atol(a); step(f.down, f.x, f.y); }},
   {"snap", [](Finger& f, const char* a, const char*, const char*) {
-     char p[256]; snprintf(p, sizeof p, "build/host/%s.bmp", a[0] ? a : "snap"); frame(f.down, f.x, f.y); writeBMP(p); printf("wrote %s\n", p); }},
+     char p[256]; snprintf(p, sizeof p, "build/host/%s.bmp", a[0] ? a : "snap"); frame(f.down, f.x, f.y); writeBMP(p); printf("wrote %s\n", p);
+     const App* on = g_shell.onGlass();   // tools/pixel_audit.py measures the shot against this game's look
+     printf("look %s %s\n", g_shell.surface() == SURFACE_RGB565 ? "rgb565" : "indexed", on ? on->name() : "shell"); }},
   {"reset", [](Finger& f, const char*, const char*, const char*) { reset(); f.down = false; }},
   {"profile", [](Finger&, const char* a, const char* b, const char* c) { g_shell.createProfile(a, (uint8_t)atoi(b), c); }},
   {"app", [](Finger&, const char* a, const char*, const char*) { if (!g_shell.openApp(a)) printf("app %s: not opened\n", a); }},
