@@ -191,6 +191,7 @@ void ballShadow(int x, int y) { shadeDisc(x + 3, y + 4, BALL_R - 1); }
 void ring(int x, int y) {
   disc(x, y, 23, SUN_EDGE);
   disc(x, y, 21, SUN);
+  disc(x, y, 19, SUN_EDGE);   // a dark band inside too: the light kit is nearly as light as the yellow in grayscale
 }
 // A player from above: shoulders in the kit with the number big on them, his head a bump at the edge he faces, a
 // keeper's gloves at his sides; the pass target gets a sun-yellow marker over him.
