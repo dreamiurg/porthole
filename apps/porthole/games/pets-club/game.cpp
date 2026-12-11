@@ -513,6 +513,34 @@ void Game::drawShelf(int x, int y) {
   }
   blit(SPR_HEART, x + 27, y + 2);  // a little decoration on top shelf
 }
+// The room's light comes from the top left, so what stands on the floor casts a short flat shadow: each color under
+// it becomes a darker one of its ramp (an index lookup, like the night tint, never a blend). A rug's two checker
+// colors (THEMES) share one, so the shadow on a rug is solid, not dithered; a floor's (FLOOR, WOOD) is BROWN, not
+// its plank lines' color, so the shadow never reads as wood grain.
+static const uint8_t SHADOW[C_COUNT] = {
+  C_BLACK, C_NIGHT, C_DKBROWN, C_SLATE, C_DKWOOD, C_SLATE, C_LAVENDER, C_LTGRAY,
+  C_PLUM, C_BROWN, C_BROWN, C_LEAF, C_NAVY, C_DKGRAY, C_PLUM, C_TAN,
+  C_FLOOR, C_BLACK, C_WALL, C_NAVY, C_BLACK, C_BROWN, C_DKBROWN, C_TAN,
+  C_BROWN, C_LEAF, C_DKGREEN, C_BROWN, C_SLATE, C_BLUE, C_PLUM, C_NIGHT,
+};
+static void shade(int x, int y, int w) {
+  for (int i = x; i < x + w; i++) if ((unsigned)i < W && (unsigned)y < H) fb[y * W + i] = SHADOW[fb[y * W + i] % C_COUNT];
+}
+// Under a sprite drawn with its bottom-left at (x, y), the drawDog/blit convention: as wide as its lowest drawn row and
+// a pixel more each side on that row, a pixel less each side on the row below. Drawn before the sprite, which then
+// covers its own part, so the shadow shows between the feet and under them.
+static void contactShadow(const Sprite& s, int x, int y, int scale = 1, bool flip = false) {
+  for (int row = s.h - 1; row >= 0; row--) {
+    int lo = s.w, hi = -1;
+    for (int i = 0; i < s.w; i++) if (s.px[row * s.w + i] != C_T) { if (lo > i) lo = i; hi = i; }
+    if (hi < 0) continue;
+    if (flip) { const int l = s.w - 1 - hi; hi = s.w - 1 - lo; lo = l; }
+    const int left = x + lo * scale, w = (hi - lo + 1) * scale, feet = y - (s.h - row - 1) * scale;
+    shade(left - 1, feet - 1, w + 2);
+    shade(left + 1, feet, w - 2);
+    return;
+  }
+}
 static void wallpaper(const Theme& th, int h) {   // the room's wall color and its dots, rows 0..h-1
   rect(0, 0, 160, h, th.wall);
   for (int y = 6; y < h; y += 12) for (int x = (y / 12) % 2 ? 6 : 0; x < 160; x += 12) pixel(x, y, th.dots);
@@ -555,8 +583,8 @@ void Game::drawRoom() {
   }
   blitScaled(night ? SPR_LAMP_OFF : SPR_LAMP_ON, 14, 68, 2);
   if (!night) { for (int i = 0; i < 3; i++) pixel(32 + i * 2, 70 + i, C_YELLOW); }
-  blitScaled(SPR_BOWL, 20, 100, 2);
-  blitScaled(SPR_BALL, 124, 98, 2);
+  contactShadow(SPR_BOWL, 20, 114, 2); blitScaled(SPR_BOWL, 20, 100, 2);
+  contactShadow(SPR_BALL, 124, 114, 2); blitScaled(SPR_BALL, 124, 98, 2);
 }
 int Game::idlePose() {
   if (save_.asleep) return (ms_ / 1000) % 2 ? P_SLEEP1 : P_SLEEP0;
@@ -722,7 +750,7 @@ void Game::drawHome() {
   if (save_.poop) blit(SPR_POOP, poopX() + (POOP_W - SPR_POOP.w) / 2, POOP_Y + POOP_H - SPR_POOP.h - 4);
   bool flip = dogFlip_;
   int pose = dogAct_ == 10 && trickShow_ >= 0 ? trickPose(flip) : idlePose();
-  drawDog(dogX_, DOG_BASE_Y, pose, flip);
+  contactShadow(dogFrame(pose), dogX_, DOG_BASE_Y, 1, flip); drawDog(dogX_, DOG_BASE_Y, pose, flip);
   drawThought();
   if (save_.asleep) { textCentered(dogX_ + 20, DOG_BASE_Y - 40 - (int)((ms_ / 400) % 4), "z", C_NAVY); textCentered(dogX_ + 26, DOG_BASE_Y - 46 - (int)((ms_ / 400) % 4), "Z", C_NAVY); }
   if (event_ == 1) blit((ms_ / 150) % 2 ? SPR_BUTTERFLY0 : SPR_BUTTERFLY1, eventX_, eventY_ + (int)((ms_ / 200) % 3));
@@ -796,7 +824,8 @@ void Game::drawFeed() {
   if (feedAnimFood_ >= 0) {
     static const Sprite* icons[3] = {&SPR_BOWL, &SPR_BONE, &SPR_COOKIE};
     blitScaled(*icons[feedAnimFood_], 90, 100, 2);
-    drawDog(56, DOG_BASE_Y, (ms_ / 250) % 2 ? P_EAT0 : P_EAT1, false);
+    const int pose = (ms_ / 250) % 2 ? P_EAT0 : P_EAT1;
+    contactShadow(dogFrame(pose), 56, DOG_BASE_Y); drawDog(56, DOG_BASE_Y, pose, false);
     return;
   }
   ui::panel({14, 40, 132, 62}, C_CREAM, C_DKBROWN);

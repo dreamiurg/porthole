@@ -135,6 +135,14 @@ is 0 or 1, a `hat` past `NUM_HATS` is no hat, a `collar` past `NUM_COLLARS` is t
 draw indexes the art with them directly. A new profile's first dog is still the
 parcel intro's Golden pup.
 
+One light, from the top left: `paint_light` in `tools/art.py`
+gives each coat color the next swatch of its ramp on the lower-right rim (`SHADE`, toward red and purple) and in its
+upper-left corners (`LIT`, toward yellow), at every size and pose, and the room's dog, bowl and ball stand on a flat
+two-row contact shadow (`contactShadow` in `game.cpp`: each color under it swapped through the `SHADOW` index table,
+a rug's two checker colors to one, never a blend). The browns and the dark gray of `os/palette.h` turn toward plum
+as they darken (`C_DKBROWN` 0x5E3440, `C_DKWOOD` 0x80402E, `C_FLOOR` 0xC98F5C) and the wall toward yellow
+(`C_WALL` 0xF5E3B3).
+
 ## The farm, the shelter and the wall
 
 The one way a dog leaves, and only on the kid's yes (a parent decision of 2026-11-08):

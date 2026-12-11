@@ -7,6 +7,7 @@ Emits games/pets-club/sprites.h and a preview sheet at build/art/sheet.png (need
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -449,6 +450,27 @@ def paint_collar(im, p, s, pose):
     im.set(cx, cy + 2, GOLD)
 
 
+# One light, from the top left: a coat color's shade sits on its lower-right rim and its light in its upper-left
+# corners, each the next swatch of that color's ramp (shadows toward red and purple, lights toward yellow).
+SHADE = {TAN: FLOOR, WHITE: LTGRAY, LTGRAY: LAV, WOOD: DKWOOD, CREAM: PEACH, ORANGE: BROWN}
+LIT = {TAN: CREAM, LTGRAY: WHITE, WOOD: TAN, K: SLATE}
+
+
+def paint_light(im, line):
+    """Recolor coat pixels just inside the outline: below or below-right of one is the outline -> shade; the outline
+    both above and to the left -> lit. Collected first, so one recolor never feeds the next."""
+    marks = []
+    for y in range(im.h):
+        for x in range(im.w):
+            c = im.px[y][x]
+            if c in SHADE and line in (im.get(x, y + 1), im.get(x + 1, y + 1)):
+                marks.append((x, y, SHADE[c]))
+            elif c in LIT and im.get(x, y - 1) == line == im.get(x - 1, y):
+                marks.append((x, y, LIT[c]))
+    for x, y, c in marks:
+        im.px[y][x] = c
+
+
 def draw_dog(size, pose, breed="GOLDEN"):
     b = BREEDS[breed]
     p = rig(size, b)
@@ -460,6 +482,7 @@ def draw_dog(size, pose, breed="GOLDEN"):
         if ly + lh >= ground:
             im.rect(lx, ground - 1, p["legW"], 1, b["paw"])
     paint_markings(im, p, s, b, size)
+    paint_light(im, b["line"])
     EX, EY = p["eye"][0] + s["hdx"], p["eye"][1] + s["hdy"]
     paint_eyes(im, EX, EY, s["eyes"], b)
     paint_mouth(im, p["nose"][0] + s["hdx"], p["nose"][1] + s["hdy"], s["mouth"], b["ink"])
@@ -970,8 +993,12 @@ def emit(check=False):
 
 
 # ---------------------------------------------------------------- preview sheet
-PAL = [0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8, 0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA]
-PAL += [0xE6B27A, 0x5C3A1E, 0xFFF7D6, 0xA8E0FF, 0x16213E, 0xC47A3A, 0x8A4B22, 0xF2D9B5, 0xD9A066, 0x6EE7B7, 0x3BAA3B, 0xF5C400, 0x6B4423, 0x5FB8F5, 0xE0587A, 0x3A3F58]
+def palette():
+    """os/palette.h's PALETTE_RGB, so the sheet shows the colors the panel does."""
+    block = Path("os/palette.h").read_text(encoding="utf-8").split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
+    return [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{6})", block)]
+
+
 SHEET_SCALE, CELL_W, CELL_H, HAT_CELL_H = 4, 40, 30, 42
 HAT_CHECKS = [("IDLE0", "HAT_PARTY"), ("SIT", "HAT_WIZARD"), ("IDLE0", "HAT_GLASSES"), ("BEG", "HAT_BANDANA")]
 
@@ -985,13 +1012,13 @@ def hat_xy(name, h, parts):
     return parts["headX"] - h.w // 2 + 1, parts["headY"] - parts["headR"] - h.h + 2
 
 
-def sheet_put(px, im, ox, oy):
+def sheet_put(px, im, ox, oy, pal):
     S = SHEET_SCALE
     for y in range(im.h):
         for x in range(im.w):
             if im.px[y][x] == T:
                 continue
-            rgb = PAL[im.px[y][x]]
+            rgb = pal[im.px[y][x]]
             for dy in range(S):
                 for dx in range(S):
                     px[(ox + x) * S + dx, (oy + y) * S + dy] = ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)
@@ -1007,20 +1034,20 @@ def preview(frames, icons):
     rows = len(BREEDS) * len(SIZE_ORDER)
     W, hat_top = len(POSES) * CELL_W, rows * CELL_H
     img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 40) * SHEET_SCALE), (0x60, 0x80, 0x60))
-    px = img.load()
+    px, pal = img.load(), palette()
     for (br, sz, pose), (im, parts) in frames.items():
         bi, si = list(BREEDS).index(br), SIZE_ORDER.index(sz)
         put_y = (bi * len(SIZE_ORDER) + si) * CELL_H + CELL_H - im.h - 2
-        sheet_put(px, im, POSES.index(pose) * CELL_W + 2, put_y)
+        sheet_put(px, im, POSES.index(pose) * CELL_W + 2, put_y, pal)
         for ci, (hat_pose, hat) in enumerate(HAT_CHECKS):
             if hat_pose == pose:
                 ox, oy = (si * len(HAT_CHECKS) + ci) * CELL_W + 2, hat_top + (bi + 1) * HAT_CELL_H - im.h - 2
-                sheet_put(px, im, ox, oy)
+                sheet_put(px, im, ox, oy, pal)
                 hx, hy = hat_xy(hat, icons[hat], parts)
-                sheet_put(px, icons[hat], ox + hx, oy + hy)
+                sheet_put(px, icons[hat], ox + hx, oy + hy, pal)
     x = 1
     for im in icons.values():
-        sheet_put(px, im, x, hat_top + len(BREEDS) * HAT_CELL_H + 4)
+        sheet_put(px, im, x, hat_top + len(BREEDS) * HAT_CELL_H + 4, pal)
         x += im.w + 3
         if x > W - 20:
             break
