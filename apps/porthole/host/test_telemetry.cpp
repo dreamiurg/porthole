@@ -174,7 +174,13 @@ struct RamFlash final : telemetry::Flash {
   int erases = 0;
   RamFlash() { memset(b, 0xff, sizeof b); }
   uint32_t size() const override { return SIZE; }
-  bool read(uint32_t at, void* out, size_t n) override { if (at + n > SIZE) return false; memcpy(out, b + at, n); return true; }
+  bool flaky = false, tried = false;   // flaky: every read fails once, then works when tried again
+  uint32_t deadFrom = SIZE;             // reads at or past this never work (a sector the board cannot read this boot)
+  bool read(uint32_t at, void* out, size_t n) override {
+    if (flaky && (tried = !tried)) return false;
+    if (at + n > SIZE || at >= deadFrom) return false;
+    memcpy(out, b + at, n); return true;
+  }
   bool write(uint32_t at, const void* in, size_t n) override {
     if (at + n > SIZE) return false;
     const uint8_t* v = (const uint8_t*)in;
@@ -259,6 +265,42 @@ static void cutShort() {
   CHECK(boot(PH, &f, 5).size() == 1);
 }
 
+// A failed read of the log is not a bad record: tried again, every event and every 'sent' comes back. One that keeps
+// failing skips the rest of its sector for that boot (nothing taken as sent), and a later boot reads it all.
+static void readFails() {
+  using telemetry::P;
+  static RamFlash f;
+  const telemetry::Prop p[] = {P("i", 0L)};
+  telemetry::Queue& q = boot(PH, &f, 1);
+  q.record("a", p, 1); q.record("b", p, 1); q.save();
+  q.drop(1); q.save();   // a went out: its 'A' is on flash
+  q.record("c", p, 1); q.save();
+  static char body[8192]; int taken = 0;
+  f.flaky = true;
+  telemetry::Queue& r = boot(PH, &f, 2);
+  f.flaky = false;
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == 2 && !has(body, "\"event\":\"a\"") && has(body, "\"event\":\"b\"") && has(body, "\"event\":\"c\""));
+  // The sector cannot be read past b's record this boot: a and b come back, nothing is sent twice for good, and the
+  // new event goes to a fresh sector, never into the part it could not read.
+  for (uint32_t at = 12; f.deadFrom == RamFlash::SIZE; ) {   // a's 'A' record, after b's
+    uint16_t len; memcpy(&len, f.b + at, 2);
+    if (f.b[at + 4] == 'A') f.deadFrom = at;
+    at += 4 + len;
+  }
+  telemetry::Queue& s = boot(PH, &f, 3);
+  CHECK(s.size() == 2);   // a and b: its 'A' was not read, so a waits (sent again only if this boot sends it)
+  s.record("d", p, 1); s.save();
+  CHECK(f.b[telemetry::Flash::SECTOR] != 0xff);   // d opened the next sector
+  f.deadFrom = RamFlash::SIZE;
+  telemetry::Queue& t = boot(PH, &f, 4);
+  t.batch(body, sizeof body, &taken);
+  CHECK(taken == 3 && !has(body, "\"event\":\"a\"") && has(body, "\"event\":\"b\"") && has(body, "\"event\":\"c\"") &&
+        has(body, "\"event\":\"d\""));
+  t.drop(2); t.save();   // b and c went out; d, numbered at the boot that could not read c, is not taken for one of them
+  CHECK(boot(PH, &f, 5).size() == 1);
+}
+
 // Days offline: the log keeps the newest events it holds, in order; the oldest go first.
 static void full() {
   using telemetry::P;
@@ -339,6 +381,7 @@ int main() {
   queue();
   offline();
   cutShort();
+  readFails();
   full();
   optOut();
   manyBoots();

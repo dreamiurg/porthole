@@ -64,6 +64,12 @@ int Profiles::nth(int i) const {
 }
 
 const char* key(char prefix, int id) { static char k[4]; snprintf(k, sizeof k, "%c%d", prefix, id); return k; }
+size_t loadRetry(Store& st, const char* ns, const char* key, void* buf, size_t max, bool* unreadable) {
+  size_t n = st.load(ns, key, buf, max);
+  if (!n && st.failed()) n = st.load(ns, key, buf, max);
+  if (unreadable) *unreadable = !n && st.failed();
+  return n;
+}
 
 static uint32_t recCrc(const Record& r) { return os::crc32(&r, sizeof r - sizeof r.crc); }
 void seal(Record& r) { r.magic = REC_MAGIC; r.version = REC_VERSION; r.size = sizeof(Record); r.crc = recCrc(r); }
@@ -85,16 +91,17 @@ bool loadRecord(const void* data, size_t n, Record& out) {   // this version's s
 __attribute__((noinline)) static void loadRecords(Store& st, Profiles& p) {
   for (int id = 0; id < MAX_PROFILES; id++) {
     uint8_t blob[BLOB_MAX];
-    size_t n = st.load(NS, key('p', id), blob, sizeof blob);
+    size_t n = loadRetry(st, NS, key('p', id), blob, sizeof blob, &p.unread[id]);
     p.used[id] = n && loadRecord(blob, n, p.rec[id]);
     p.rec[id].pin = kidPin(p.rec[id].pin);
-    p.blocked[id] = n && !p.used[id];
+    p.blocked[id] = (n && !p.used[id]) || p.unread[id];   // unread: maybe a kid with saves, so never a new kid's slot
     if (n && n < sizeof(Record)) st.erase(NS, key('f', id));   // an older record's favorites (porthole/f<id>) are dead: free their NVS entries
   }
 }
 void loadAll(Store& st, Profiles& p) {
   memset(&p, 0, sizeof p);
   loadRecords(st, p);
+  for (bool unread : p.unread) if (unread) return;   // a record not read may be the kid a migration matches: a later boot
   uint8_t mark;
   if (!st.load(NS, MIGRATED, &mark, sizeof mark)) migrate(st, p);
   migrateBiscuit(st, p);   // after migrate: it matches the migrated names; a no-op once porthole/mb exists

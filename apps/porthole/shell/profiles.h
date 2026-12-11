@@ -34,6 +34,7 @@ class Store {
   virtual size_t load(const char* ns, const char* key, void* buf, size_t max) = 0;   // 0 = missing or bigger than max
   virtual bool save(const char* ns, const char* key, const void* data, size_t len) = 0;   // false = it did not land
   virtual void erase(const char* ns, const char* key) = 0;
+  virtual bool failed() const { return false; }   // the last load could not read (not missing): its 0 says nothing
 
  protected:
   ~Store() = default;
@@ -101,12 +102,15 @@ struct Profiles {   // indexed by stable id (a migrated house keeps its slot num
   Record rec[MAX_PROFILES];
   bool used[MAX_PROFILES];
   bool blocked[MAX_PROFILES];   // a record is there but will not load: not shown, and never handed to a new profile
+  bool unread[MAX_PROFILES];    // blocked because its record could not be read this boot: a later boot may show it
   int count() const;
   int firstFree() const;  // the id a new profile gets, -1 when none is left
   int nth(int i) const;   // id of the i-th used profile, -1 past the end
 };
 
 const char* key(char prefix, int id);   // "p0", "s3" (static buffer)
+// Store::load, tried once more when it could not read. *unreadable: it still could not (0 is not "missing" then).
+size_t loadRetry(Store& st, const char* ns, const char* key, void* buf, size_t max, bool* unreadable = nullptr);
 void seal(Record& r);
 bool loadRecord(const void* data, size_t n, Record& out);
 // The stored form of a typed code ("0000".."9999"): value + 1, so 0000 is a real code; nullptr or "" = none.

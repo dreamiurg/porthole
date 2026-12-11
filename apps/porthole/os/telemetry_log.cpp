@@ -47,6 +47,8 @@ struct Get {
     memcpy(out, s, len); out[len] = 0;
   }
 };
+// A read that fails is tried once more: a failed read is not a bad record, and taking it for one drops a sector.
+bool read(Flash* f, uint32_t at, void* out, size_t n) { return f->read(at, out, n) || f->read(at, out, n); }
 bool blank(const Head& h) { return h.magic == 0xffffffffu && h.gen == 0xffffffffu; }
 uint16_t check(const uint8_t* rec, size_t n) { return (uint16_t)(os::crc32(rec, n) & 0xffff); }
 bool after(uint32_t a, uint32_t b) { return os::before(b, a); }   // a is newer than b, across the wrap
@@ -112,15 +114,24 @@ bool Queue::replay(const uint8_t* rec, size_t n) {
   return r.ok;
 }
 
-// A sector's records into the queue. Where its blank tail starts, or 0 when a record was cut short (or it is full).
+// The rest of a sector it could not read: its events' numbers are not known, so new ones start past any it could hold.
+uint32_t Queue::unread() {
+  seq_ += Flash::SECTOR / 4;   // a record takes more than 4 bytes
+  return 0;
+}
+
+// A sector's records into the queue. Where its blank tail starts, or 0 when a record was cut short, a read failed
+// twice (the rest is skipped this boot, nothing taken as sent, and the log goes on in a fresh sector) or it is full.
 uint32_t Queue::replaySector(uint32_t at) {
   const uint32_t end = at + Flash::SECTOR;
   uint8_t rec[REC];
   for (at += HEAD; at + 4 <= end;) {
     uint16_t lc[2];
-    if (!flash_->read(at, lc, sizeof lc)) return 0;
+    if (!read(flash_, at, lc, sizeof lc)) return unread();
     if (lc[0] == 0xffff && lc[1] == 0xffff) return at;
-    if (!lc[0] || lc[0] > REC || at + 4 + lc[0] > end || !flash_->read(at + 4, rec, lc[0]) || check(rec, lc[0]) != lc[1]) return 0;
+    if (!lc[0] || lc[0] > REC || at + 4 + lc[0] > end) return 0;
+    if (!read(flash_, at + 4, rec, lc[0])) return unread();
+    if (check(rec, lc[0]) != lc[1]) return 0;
     replay(rec, lc[0]);   // whole but not understood (a newer build's): skipped
     at += 4 + lc[0];
   }
@@ -133,7 +144,7 @@ namespace {
 bool heads(Flash* f, Head* h, uint32_t count, uint8_t level) {
   bool foreign = false;
   for (uint32_t i = 0; i < count; i++) {
-    if (!f->read(i * Flash::SECTOR, &h[i], HEAD)) h[i] = Head{};
+    if (!read(f, i * Flash::SECTOR, &h[i], HEAD)) { h[i].magic = 0; continue; }   // unknown this boot, not foreign: no wipe
     if (h[i].magic == MAGIC && h[i].level == level) continue;
     foreign = foreign || !blank(h[i]);
     h[i].magic = 0;
@@ -170,7 +181,7 @@ void Queue::wipe() {
   const uint32_t count = flash_->size() / Flash::SECTOR;
   for (uint32_t i = 0; i < count; i++) {
     Head h;
-    if (!flash_->read(i * Flash::SECTOR, &h, HEAD) || !blank(h)) flash_->erase(i * Flash::SECTOR);
+    if (!read(flash_, i * Flash::SECTOR, &h, HEAD) || !blank(h)) flash_->erase(i * Flash::SECTOR);
   }
   at_ = 0; wipe_ = false; sent_ = false;
 }

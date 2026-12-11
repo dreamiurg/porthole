@@ -117,6 +117,7 @@ class Queue {
   Event& push();   // a new slot at the end; a full queue drops the oldest
   bool replay(const uint8_t* rec, size_t n);
   uint32_t replaySector(uint32_t at);
+  uint32_t unread();
   bool append(const uint8_t* rec, size_t n);
   bool openSector();
   void wipe();
