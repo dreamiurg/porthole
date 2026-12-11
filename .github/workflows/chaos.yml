@@ -1,13 +1,13 @@
 name: Chaos
 
 # The games played together in seeded bad air (apps/porthole/host/chaos.h), the tilt games on a bad motion sensor
-# (host/chaos_imu.h), and the whole device behind fingers that are not clean (host/touch_noise.h, the sim's
+# (host/chaos_imu.h), power cuts during saves (host/power.h), and the whole device behind fingers that are not clean (host/touch_noise.h, the sim's
 # --touch-sweep, then every playtest through them), many more seeds than the fast sets every PR already runs in
 # `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every failing seed is
 # printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
 #   make -C apps/porthole snap && cd apps/porthole && build/host/snap --touch-sweep --seed N --profile ROOM
-# (test_chaos_party, test_chaos_imu and test_chaos_sleep, sleep, wake and brown-out, the same). A red run is a finding for the owners, not a flake: the same seed
+# (test_chaos_party, test_chaos_imu, test_chaos_power and test_chaos_sleep, sleep, wake and brown-out, the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.
 # The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
 # libFuzzer on them; a parser's finding goes to the test owners with its replay.
@@ -18,7 +18,10 @@ on:
   workflow_dispatch:
     inputs:
       seeds:
-        description: "Seeds A-B (empty: tonight's window)"
+        description: "Air seeds A-B (empty: tonight's window)"
+        required: false
+      power_seeds:
+        description: "Power-cut seeds A-B (empty: tonight's window)"
         required: false
       imu_seeds:
         description: "Seeds A-B for the motion-sensor sweep (empty: tonight's window)"
@@ -46,11 +49,13 @@ jobs:
             span: 20000      # ~4 min for both radio sweeps on a runner, ~2 more for sleep
             imu_span: 2000   # ~1.5 min: a seed of the motion-sensor sweep plays minutes of every tilt game
             touch_span: 5000 # ~3 min: a touch seed boots the whole device
+            power_span: 2000 # ~4 min: a power seed is a device's whole life
             flags: ""
           - build: sanitizers
             span: 2000       # ASan + UBSan, ~5x slower: hostile air's corrupt and cut-short frames meet the parsers
             imu_span: 200
             touch_span: 500
+            power_span: 200  # torn saves and logs meet the loaders: ~2 min
             flags: CHAOS_ASAN=1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -64,22 +69,26 @@ jobs:
           IMU_SPAN: ${{ matrix.imu_span }}
           TOUCH_INPUT: ${{ github.event.inputs.touch_seeds }}
           TOUCH_SPAN: ${{ matrix.touch_span }}
+          POWER_INPUT: ${{ github.event.inputs.power_seeds }}
+          POWER_SPAN: ${{ matrix.power_span }}
         run: |
           day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
           window() { local lo=$(( (day % 5000) * $1 + 1 )); echo "$lo-$(( lo + $1 - 1 ))"; }
           seeds=${INPUT:-$(window "$SPAN")}
           imu=${IMU_INPUT:-$(window "$IMU_SPAN")}
           touch=${TOUCH_INPUT:-$(window "$TOUCH_SPAN")}
-          for s in "$seeds" "$imu" "$touch"; do [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }; done
-          { echo "seeds=$seeds"; echo "imu=$imu"; echo "touch=$touch"; } | tee -a "$GITHUB_OUTPUT"
+          power=${POWER_INPUT:-$(window "$POWER_SPAN")}
+          for s in "$seeds" "$imu" "$touch" "$power"; do [[ "$s" =~ ^[0-9]+-[0-9]+$ ]] || { echo "seeds must be A-B, got: $s"; exit 1; }; done
+          { echo "seeds=$seeds"; echo "imu=$imu"; echo "touch=$touch"; echo "power=$power"; } | tee -a "$GITHUB_OUTPUT"
       - name: Sweep
         env:
           SEEDS: ${{ steps.seeds.outputs.seeds }}
           IMU_SEEDS: ${{ steps.seeds.outputs.imu }}
           TOUCH_SEEDS: ${{ steps.seeds.outputs.touch }}
+          POWER_SEEDS: ${{ steps.seeds.outputs.power }}
         run: |
           set -o pipefail
-          make -C apps/porthole chaos SEEDS="$SEEDS" IMU_SEEDS="$IMU_SEEDS" TOUCH_SEEDS="$TOUCH_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
+          make -C apps/porthole chaos SEEDS="$SEEDS" IMU_SEEDS="$IMU_SEEDS" TOUCH_SEEDS="$TOUCH_SEEDS" POWER_SEEDS="$POWER_SEEDS" ${{ matrix.flags }} 2>&1 | tee chaos.log
       # Every playtest once more through noisy fingers: the scripted flows must pass unchanged under `shaky`.
       - name: Playtests with noisy fingers
         if: ${{ !cancelled() && steps.seeds.outcome == 'success' && matrix.build == 'plain' }}
@@ -90,7 +99,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }}, touch ${{ steps.seeds.outputs.touch }})"
+            echo "### Chaos sweep (${{ matrix.build }}), seeds ${{ steps.seeds.outputs.seeds }} (motion sensor ${{ steps.seeds.outputs.imu }}, touch ${{ steps.seeds.outputs.touch }}, power ${{ steps.seeds.outputs.power }})"
             echo '```'
             grep -E 'seeds run|seeds FAILED|^test_fuzz: seeds|scenarios pass' chaos.log || true
             echo '```'
