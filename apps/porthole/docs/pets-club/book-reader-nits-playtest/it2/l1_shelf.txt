@@ -1,0 +1,13 @@
+# Remy (6), slow reader, level-5 fixture; opens the English shelf
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+snap l1_a_shelf
+ui

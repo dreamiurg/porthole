@@ -4,8 +4,7 @@
 // links that are worse one way than the other, late frames and frames out of order, duplicates, a small receive
 // ring that overflows while the loop is stalled, a board going deaf and mute for a while (walked out of range), and
 // corruption (hostile profile only: on a board the radio's FCS drops a corrupted frame). Every draw comes from the
-// seed, so a failing seed replays the same run exactly. Test-only, host-only. The Rng and the sweep (sweepRooms, over
-// any table of rooms with a name) serve other seeded sweeps too: host/test_chaos_time.cpp's clocks.
+// seed, so a failing seed replays the same run exactly. Test-only, host-only.
 #pragma once
 #include <signal.h>
 #include <sys/wait.h>
@@ -85,6 +84,8 @@ struct Stats {   // all uint64_t: --keep-going adds a child's to the total word 
 inline bool& strict() { static bool s = false; return s; }
 // Whether a counted outcome fails this room: always in clean air, where nothing excuses it, and with --strict.
 inline bool hard(const Faults& f) { return strict() || !strcmp(f.name, "clean"); }
+// CHAOS_TRACE=1: a replay prints what went wrong (read once).
+inline bool trace() { static const bool t = getenv("CHAOS_TRACE") != nullptr; return t; }
 
 // A perfect room: every radio on hears every frame at once. The Links on top make it bad.
 struct Bus;
@@ -262,50 +263,52 @@ inline void onAbort(int) {
   _exit(134);
 }
 
-// The sweep's rooms are any table of structs with a `name` (the air's Faults, test_chaos_time's clocks) and its figures
-// any struct of uint64_t counters (--keep-going adds a child's to the total word by word).
-template <class S> struct Sweep {
+// The sweep's arguments (see sweep below). `only`: the room --profile named, else -1.
+struct Sweep {
   uint32_t lo = 1, hi = 0;
-  int only = -1;   // --profile: this room's index
+  int only = -1;
   bool keepGoing = false;
-  S st;
-  int failed = 0;
 };
 // "N" or "A-B": digits only, A <= B, B short of UINT32_MAX (the sweep's loop counts past B).
-inline bool seedRange(const char* v, uint32_t& lo, uint32_t& hi, bool range) {
+inline bool seedRange(const char* v, Sweep& s, bool range) {
   char* end = nullptr;
-  const unsigned long a = strtoul(v, &end, 10);
-  unsigned long b = a;
+  const unsigned long lo = strtoul(v, &end, 10);
+  unsigned long hi = lo;
   if (end == v) return false;
   if (range) {
     if (*end != '-') return false;
-    const char* c = end + 1;
-    b = strtoul(c, &end, 10);
-    if (end == c) return false;
+    const char* b = end + 1;
+    hi = strtoul(b, &end, 10);
+    if (end == b) return false;
   }
-  if (*end || a > b || b >= 0xFFFFFFFFul) return false;
-  lo = (uint32_t)a; hi = (uint32_t)b;
+  if (*end || lo > hi || hi >= 0xFFFFFFFFul) return false;
+  s.lo = (uint32_t)lo; s.hi = (uint32_t)hi;
   return true;
 }
-template <class R, class S, size_t N> bool parse(Sweep<S>& s, const R (&rooms)[N], int argc, char** argv) {
+template <class P, size_t N>
+int room(const P (&rooms)[N], const char* name) {
+  for (size_t k = 0; k < N; k++) if (!strcmp(rooms[k].name, name)) return (int)k;
+  return -1;
+}
+template <class P, size_t N>
+bool parse(Sweep& s, int argc, char** argv, const P (&rooms)[N]) {
   for (int i = 1; i < argc; i++) {
     const char* a = argv[i];
     const char* v = i + 1 < argc ? argv[i + 1] : nullptr;
     if (!strcmp(a, "--keep-going")) s.keepGoing = true;
     else if (!strcmp(a, "--strict")) strict() = true;
     else if (!v) return false;
-    else if (!strcmp(a, "--seed")) { if (!seedRange(argv[++i], s.lo, s.hi, false)) return false; }
-    else if (!strcmp(a, "--seeds")) { if (!seedRange(argv[++i], s.lo, s.hi, true)) return false; }
-    else if (!strcmp(a, "--profile")) {
-      s.only = -1; i++;
-      for (size_t k = 0; k < N; k++) if (!strcmp(rooms[k].name, argv[i])) s.only = (int)k;
-      if (s.only < 0) return false;
-    } else return false;
+    else if (!strcmp(a, "--seed")) { if (!seedRange(argv[++i], s, false)) return false; }
+    else if (!strcmp(a, "--seeds")) { if (!seedRange(argv[++i], s, true)) return false; }
+    else if (!strcmp(a, "--profile")) { if ((s.only = room(rooms, argv[++i])) < 0) return false; }
+    else return false;
   }
   return true;
 }
-// One seed in its own process: a failure is listed and the sweep goes on. The child hands its figures back.
-template <class R, class S> bool forked(Sweep<S>& s, uint32_t seed, const R& room, void (*run)(uint32_t, const R&, S&)) {
+// One seed in its own process: a failure is listed and the sweep goes on. The child hands its figures back; S is all
+// uint64_t, so the total adds them word by word.
+template <class P, class S>
+bool forked(uint32_t seed, const P& f, void (*run)(uint32_t, const P&, S&), S& sum) {
   fflush(stdout);
   int fd[2];
   if (pipe(fd)) { perror("pipe"); return false; }
@@ -313,7 +316,7 @@ template <class R, class S> bool forked(Sweep<S>& s, uint32_t seed, const R& roo
   if (pid == 0) {
     close(fd[0]);
     S mine;
-    run(seed, room, mine);
+    run(seed, f, mine);
     _exit(write(fd[1], &mine, sizeof mine) == (ssize_t)sizeof mine ? 0 : 3);
   }
   close(fd[1]);
@@ -328,72 +331,85 @@ template <class R, class S> bool forked(Sweep<S>& s, uint32_t seed, const R& roo
               WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status));
     return false;
   }
+  static_assert(sizeof(S) % sizeof(uint64_t) == 0, "a sweep's figures are uint64_t words");
   const uint64_t* a = (const uint64_t*)&got;
-  uint64_t* sum = (uint64_t*)&s.st;
-  for (size_t i = 0; i < sizeof got / sizeof *a; i++) sum[i] += a[i];
+  uint64_t* total = (uint64_t*)&sum;
+  for (size_t i = 0; i < sizeof got / sizeof *a; i++) total[i] += a[i];
   return true;
 }
-inline void airSummary(const Stats& st) {
+
+// The air's figures, after the rooms in the closing line.
+inline void report(const Stats& st) {
   const double heard = st.heard ? (double)st.heard : 1;   // a frame to each board that could hear it
   auto u = [](uint64_t v) { return (unsigned long long)v; };
-  printf("%llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
+  printf("; %llu frames sent, %llu deliveries: %.1f%% lost, %.1f%% late, %llu twice, %llu corrupt, %llu ring "
          "overflows, %llu outages, %llu stalls, %llu strangers; outcomes: %llu stranded, %llu split, %llu rival jumps, "
-         "%llu \"no winner\" after a finish, %llu shared places\n", u(st.sent), u(st.heard), 100.0 * (double)st.lost / heard,
-         100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow), u(st.outages), u(st.stalls),
-         u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins), u(st.clashes));
+         "%llu \"no winner\" after a finish, %llu shared places\n", u(st.sent), u(st.heard),
+         100.0 * (double)st.lost / heard, 100.0 * (double)st.late / heard, u(st.dups), u(st.bad), u(st.overflow),
+         u(st.outages), u(st.stalls), u(st.noise), u(st.strays), u(st.splits), u(st.jumps), u(st.nowins), u(st.clashes));
 }
 
-// The sweep: each seed picks its room (rooms[seed % count], or the one --profile names) and runs. A failed check
-// aborts; the handler then prints the seed and the command that replays it. Arguments:
+// The sweep: each seed picks its room (rooms[seed % N], or the one --profile names) and runs. A failed check aborts;
+// the handler then prints the seed and the command that replays it. Arguments:
 //   (none)            seeds 1..fast, what `make test` runs on every commit
 //   --seeds A-B       a range (CI's nightly sweep)
 //   --seed N          one seed, to replay a failure
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
 //   --keep-going      each seed in its own process: every failing seed is listed, not just the first
-template <class R, class S, size_t N>
-int sweepRooms(int argc, char** argv, uint32_t fast, const R (&rooms)[N], void (*run)(uint32_t, const R&, S&),
-               void (*report)(const S&)) {
-  Sweep<S> s;
-  int per[N] = {};
+// `fixed`: seeds that once failed, each with its room, replayed strict before the fast set when there are no arguments.
+struct Fixed { uint32_t seed; const char* room; };
+template <class P, class S>
+struct Job {
+  void (*run)(uint32_t seed, const P& room, S& st);   // one seed in its room
+  void (*print)(const S&);                            // the figures, after the rooms in the closing line
+  const Fixed* fixed = nullptr;
+  int fixedCount = 0;
+};
+template <class P, class S, size_t N>
+void replayFixed(char** argv, const P (&rooms)[N], const Job<P, S>& job, S& st) {
+  for (int i = 0; i < job.fixedCount; i++) {
+    const int k = room(rooms, job.fixed[i].room);
+    assert(k >= 0);
+    strict() = true;
+    snprintf(replayLine(), 256, "\nchaos: FAILED fixed seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n",
+             job.fixed[i].seed, rooms[k].name, argv[0], job.fixed[i].seed, rooms[k].name);
+    job.run(job.fixed[i].seed, rooms[k], st);
+    strict() = false;
+  }
+}
+template <class P, class S, size_t N>
+int sweep(int argc, char** argv, uint32_t fast, const P (&rooms)[N], Job<P, S> job) {
+  Sweep s;
+  int per[N] = {}, failed = 0;
   s.hi = fast;
-  if (!parse(s, rooms, argc, argv)) {
+  if (!parse(s, argc, argv, rooms)) {
     fprintf(stderr, "usage: %s [--seed N | --seeds A-B] [--profile NAME] [--strict] [--keep-going]\n", argv[0]);
     return 2;
   }
   signal(SIGABRT, onAbort);
+  S st;
+  if (argc == 1) replayFixed(argv, rooms, job, st);
   for (uint32_t seed = s.lo; seed <= s.hi; seed++) {
     const int k = s.only >= 0 ? s.only : (int)(seed % N);
     snprintf(replayLine(), 256, "\nchaos: FAILED seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n", seed,
              rooms[k].name, argv[0], seed, rooms[k].name);
     per[k]++;
-    if (!s.keepGoing) run(seed, rooms[k], s.st);
-    else if (!forked(s, seed, rooms[k], run)) s.failed++;
+    if (!s.keepGoing) job.run(seed, rooms[k], st);
+    else if (!forked(seed, rooms[k], job.run, st)) failed++;
   }
   printf("%s: %u seeds run (", argv[0], s.hi - s.lo + 1);
   for (size_t k = 0, first = 1; k < N; k++)
     if (per[k]) { printf("%s%s %d", first ? "" : ", ", rooms[k].name, per[k]); first = 0; }
-  printf("); ");
-  report(s.st);
-  if (s.failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", argv[0], s.failed, s.hi - s.lo + 1);
-  return s.failed ? 1 : 0;
+  printf(")");
+  job.print(st);
+  if (failed) printf("%s: %d of %u seeds FAILED (each listed above with its replay)\n", argv[0], failed, s.hi - s.lo + 1);
+  return failed ? 1 : 0;
 }
-// `fixed`: rooms that once failed, replayed strict before the fast set when there are no arguments.
-struct Fixed { uint32_t seed; const char* room; };
+// The radio's sweep, over PROFILES.
 inline int sweep(int argc, char** argv, uint32_t fast, void (*run)(uint32_t seed, const Faults& f, Stats& st),
                  const Fixed* fixed = nullptr, int fixedCount = 0) {
-  signal(SIGABRT, onAbort);
-  Stats st;   // the fixed seeds' own figures stay out of the closing line
-  for (int i = 0; argc == 1 && i < fixedCount; i++) {
-    const Faults* known = profile(fixed[i].room);
-    assert(known);
-    strict() = true;
-    snprintf(replayLine(), 256, "\nchaos: FAILED fixed seed %u in room \"%s\"\n  replay: %s --seed %u --profile %s\n",
-             fixed[i].seed, known->name, argv[0], fixed[i].seed, known->name);
-    run(fixed[i].seed, *known, st);
-    strict() = false;
-  }
-  return sweepRooms(argc, argv, fast, PROFILES, run, airSummary);
+  return sweep(argc, argv, fast, PROFILES, Job<Faults, Stats>{run, report, fixed, fixedCount});
 }
 
 }  // namespace chaos

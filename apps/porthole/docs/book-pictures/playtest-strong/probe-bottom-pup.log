@@ -1,0 +1,11 @@
+wrote build/host/probe_pic_before.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=2 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=3 pictures=2 turns=9
+wrote build/host/probe_after_left_pup_tap.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=2 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=10
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=2 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=3 pictures=2 turns=9
+wrote build/host/probe_after_right_pup_tap.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=3 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=8

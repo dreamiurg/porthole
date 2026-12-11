@@ -37,6 +37,12 @@ class Radio {
 // The one radio, set by the firmware or the sim before the shell starts; nullptr reads as S_OFF.
 inline Radio*& radioSlot() { static Radio* r = nullptr; return r; }
 inline void setRadio(Radio* r) { radioSlot() = r; }
-inline Radio* radio() { return radioSlot(); }
+// Race together's switch (Admin 3/3, "sys"/"together"; the shell sets it at boot and on a toggle). Off, no game is
+// given the radio, so nothing ever starts it: the board's ESP-NOW stays dark. The shell changes it only while no game is
+// open, so a game's enter and leave see the same radio.
+inline bool& enabledSlot() { static bool on = false; return on; }
+inline void setEnabled(bool on) { enabledSlot() = on; }
+inline bool enabled() { return enabledSlot(); }
+inline Radio* radio() { return enabledSlot() ? radioSlot() : nullptr; }
 
 }  // namespace lan

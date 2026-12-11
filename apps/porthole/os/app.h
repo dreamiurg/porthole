@@ -43,6 +43,10 @@ struct AppEnter {
   // A quick break between another game's rounds (the shell's warm-up, shell/warmup.cpp): this many questions, then
   // wantsHome(). 0: the game itself, opened from the launcher. Only a game whose quiz() is true is entered so.
   uint8_t warmup = 0;
+  // Demo mode (shell/demo.cpp): a stranger at a meetup table. A game skips its setup (names, picks, title pages) and
+  // goes straight to play. Saves stay in RAM until a reboot or the
+  // switch off, shared by every guest in between (one guest, "Guest").
+  bool demo = false;
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the

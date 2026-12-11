@@ -1,0 +1,80 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 800
+tap 80 57
+wait 800
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 134 60
+wait 400
+tap 80 132
+wait 1000
+tap 121 128
+wait 200
+echo EARLY
+debug
+snap lem_early
+wait 5000
+tap 80 75
+wait 1000
+echo PICTAP
+debug
+tap 80 75
+wait 300
+echo PICTAP2
+debug
+tap 40 75
+wait 300
+echo PICLEFT
+debug
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 5000
+tap 121 128
+wait 3000
+echo Q
+debug
+ui
+snap lem_q
+tap 80 92
+wait 600
+snap lem_wrong
+echo WRONG
+debug
+ui
+wait 3000
+snap lem_wrong2
+debug

@@ -1,7 +1,7 @@
 # Kid news: after an update, a kid who played before it picks themselves and gets "New for <name>!": a line per game
 # that got something (news.toml), two to a screen, then OK to the launcher, where those games' tiles keep a red dot
 # until opened. Once OK'd it does not come back. A kid made after the update has nothing new. Every screen is audited.
-profile Zoe 7
+profile Oki 7
 dbg news
 tap 60 42
 wait 450

@@ -1,0 +1,29 @@
+# Mila turns the last text page with the arrow, then taps the middle answer 1100 ms later
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 3500
+tap 120 129
+wait 1100
+tap 80 102
+wait 400
+snap it3_c1100_a
+wait 1500
+snap it3_c1100_b

@@ -1,0 +1,12 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+dbg ask en54
+wait 1200
+tap 126 100
+wait 60
+snap wi_mid_right
+tap 50 126
+wait 60
+snap wi_bottom_left

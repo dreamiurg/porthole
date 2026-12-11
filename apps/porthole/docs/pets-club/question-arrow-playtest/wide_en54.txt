@@ -1,0 +1,19 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+dbg ask en54
+wait 1200
+snap w_en54_0
+tap 121 128
+wait 50
+snap w_en54_t1
+wait 1200
+snap w_en54_t1b
+screen
+tap 119 126
+wait 50
+snap w_en54_t2
+wait 900
+snap w_en54_t2b
+screen

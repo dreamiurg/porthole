@@ -1,0 +1,103 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+dbg ask uk17
+wait 1200
+snap q_uk17
+ui
+tap 119 124
+wait 300
+tap 118 118
+wait 300
+tap 118 118
+wait 300
+tap 131 125
+wait 300
+tap 114 130
+wait 300
+screen
+tap 60 72
+wait 300
+snap q_uk17_ans
+screen
+tap 118 128
+wait 600
+screen
+tap 128 137
+wait 600
+screen
+tap 127 135
+wait 400
+screen
+tap 114 137
+wait 250
+screen
+tap 123 123
+wait 250
+screen
+tap 115 126
+wait 900
+screen
+tap 121 128
+wait 250
+screen
+tap 115 137
+wait 400
+screen
+tap 121 125
+wait 400
+screen
+tap 113 131
+wait 400
+screen
+tap 123 125
+wait 600
+screen
+tap 126 119
+wait 600
+screen
+tap 123 132
+wait 400
+screen
+tap 118 137
+wait 400
+screen
+tap 122 129
+wait 400
+screen
+tap 118 136
+wait 600
+screen
+tap 112 132
+wait 400
+screen
+tap 130 133
+wait 900
+screen
+tap 111 126
+wait 250
+screen
+tap 116 134
+wait 250
+screen
+tap 126 118
+wait 900
+screen
+tap 112 120
+wait 400
+screen
+tap 130 137
+wait 600
+screen
+tap 127 125
+wait 400
+screen
+tap 121 132
+wait 400
+screen
+snap q_uk17_pick
+tap 80 8
+wait 600
+screen
+snap q_uk17_back

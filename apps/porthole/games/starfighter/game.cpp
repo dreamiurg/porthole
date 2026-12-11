@@ -6,6 +6,7 @@
 
 namespace starfighter {
 namespace {
+constexpr uint32_t DEMO_GRIP_MS = 1500;   // demo: the grip page shows this long before a steady grip goes on
 bool hit(const Input& in, const paint::Box& b) { return in.hit(b.x, b.y, b.w, b.h); }
 bool tapped(const Input& in, const paint::Box& b) { return hit(in, b) && in.tap; }
 bool pressing(const Input& in, const paint::Box& b) {
@@ -18,12 +19,13 @@ void Game::enter(const AppEnter& e) {
   now_ = e.nowSec; rawMs_ = e.ms; seed_ = e.ms; ms_ = runNo_ = 0;
   daylight_ = e.daylight; home_ = false; in_ = {}; neutral_ = {0, 1000, 0};
   restart(run_, seed_);
-  go(Screen::Title);
+  demo_ = e.demo;
+  go(demo_ ? Screen::Calibrate : Screen::Title);   // demo mode: no title page, the grip first
 }
 void Game::leave() { paint::release(); }
 void Game::go(Screen screen) {
   screen_ = screen;
-  if (screen == Screen::Calibrate) calibration_ = {};
+  if (screen == Screen::Calibrate) { calibration_ = {}; gripMs_ = ms_; }
   transition();
 }
 void Game::transition() {
@@ -57,7 +59,8 @@ void Game::updateCalibrate() {
   const tilt::Grav gravity = {in_.gx, in_.gy, in_.gz};
   calibration_.add(gravity, rawMs_);
   bank_ = controls::bank(gravity, neutral_);
-  if (tapped(in_, paint::MAIN) && calibration_.get(&neutral_)) go(Screen::Brief);
+  const bool held = demo_ && ms_ - gripMs_ >= DEMO_GRIP_MS;   // demo: the page was seen, a steady grip goes on
+  if ((held || tapped(in_, paint::MAIN)) && calibration_.get(&neutral_)) go(Screen::Brief);
 }
 void Game::updateFlight(uint32_t dt) {
   if (terminal()) {

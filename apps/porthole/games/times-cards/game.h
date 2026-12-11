@@ -13,7 +13,7 @@
 #include "ui.h"
 
 namespace cards {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Times Cards"; }
   const gfx::Sprite& icon() const override;

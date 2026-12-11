@@ -636,7 +636,7 @@ void room(uint32_t seed, const Clocks& c, Figures& fig) {
 }
 void report(const Figures& f) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
-  printf("%llu visits, %llu frames, %.1f h played; %llu rests, %llu ntp fixes, %llu set by hand, %llu zones, "
+  printf("; %llu visits, %llu frames, %.1f h played; %llu rests, %llu ntp fixes, %llu set by hand, %llu zones, "
          "%llu reboots (%llu with the RTC lost), %llu first-day moves, %llu near the uptime wrap; checked %llu pup "
          "visits, %llu decks, %llu race days, %llu gifts; outcomes: %llu rests cut short, %llu sessions cut short, %llu gifts not found\n",
          u(f.visits), u(f.frames), (double)f.playSec / 3.6e6, u(f.rests), u(f.ntp), u(f.byHand), u(f.zones),
@@ -656,5 +656,5 @@ int main(int argc, char** argv) {
   std::vector<char*> args(argv, argv + argc);
   char keepGoing[] = "--keep-going";
   args.push_back(keepGoing);
-  return chaos::sweepRooms((int)args.size(), args.data(), 8, ROOMS, room, report);   // make test: every room once
+  return chaos::sweep((int)args.size(), args.data(), 8, ROOMS, chaos::Job<Clocks, Figures>{room, report});   // make test: every room once
 }

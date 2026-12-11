@@ -1,0 +1,38 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 91 131
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 700
+snap qa_nod_before
+tap 121 129
+snap qa_nod_0
+wait 33
+snap qa_nod_1
+wait 33
+snap qa_nod_2
+wait 33
+snap qa_nod_3
+wait 33
+snap qa_nod_4
+wait 33
+snap qa_nod_5
+wait 33
+snap qa_nod_6
+wait 33
+snap qa_nod_7
+wait 33
+snap qa_nod_8
+wait 33
+snap qa_nod_9
+wait 33
+snap qa_nod_10
+wait 33
+snap qa_nod_11
+wait 33
+snap qa_nod_12
+wait 33

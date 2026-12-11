@@ -40,7 +40,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
    The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together sends the kid's profile name
    and avatar over a short-range radio link (ESP-NOW broadcasts, no wifi network, never past the room) to
-   Portholes nearby, so the kids see who is joining; only while Rally's track cards or a race together are open, and
+   Portholes nearby, so the kids see who is joining; only while Admin's Race together is on (off by default) and
+   Rally's track cards or a race together are open, and
    nothing else about the kid goes with it (on the cards a broadcast says who is there with only the name and avatar;
    in a party, the race itself, such as the levels and the car's place). ESP-NOW broadcasts are not encrypted: any
    radio in range on channel 1 could read them.
@@ -65,6 +66,14 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    even when reuse would be faster. Two games side by side in the launcher must
    never look like twins. Reusing runtime, shell widgets and tooling is fine;
    what the kid sees inside a game is not shared.
+8. **This repository is public; strangers read it.** Everything that lands here (code, comments, docs, specs,
+   playtest records, fixtures, screenshots, commit messages, PR titles and bodies, issues, release notes) is written
+   for a stranger. Keep out the maintainer's family (names, ages, schools, places, routines, quotes), private
+   conversations and plans, real usage numbers or per-board data, analytics project or dashboard ids and URLs,
+   hosting team or project ids, links to private pages, files or threads, and secrets. Write the product reason, not
+   the personal one: "playtest feedback", not who said it. Playtest personas get invented names. The telemetry ingest
+   key in the firmware is public by design. `tools/privacy_check.py` runs in the hooks and CI (rules on every file;
+   a private denylist on added lines and PR text).
 
 ## Commands
 

@@ -47,7 +47,8 @@ static void asHeld() {
   const tilt::Vec wheel = tilt::from({342, 940, 0}, UPRIGHT);
   CHECK(fabsf(wheel.x - 342) < 3 && fabsf(wheel.y) < 3);
 }
-// The neutral is the average of the last 300 ms, and nothing while a reading in it is not a plausible 1 g.
+// The neutral is the average of the last 300 ms, and nothing while a reading in it is not a plausible 1 g; a reading
+// over AGREE_MG from the window's median is left out, and it takes two that agree.
 static void steadyNeutral() {
   tilt::Steady s;
   Grav n = {9, 9, 9};
@@ -58,6 +59,17 @@ static void steadyNeutral() {
   CHECK(!s.get(1040, &n));
   for (uint32_t ms = 1080; ms <= 1400; ms += 40) s.add(20, 1000, -40, ms);
   CHECK(s.get(1400, &n) && n.x == 20);
+  s = {};
+  s.add(500, 850, 0, 0);    // one reading alone is no neutral
+  CHECK(!s.get(0, &n));
+  s.add(0, 1000, 0, 40);    // two that disagree by more than AGREE_MG are none either
+  CHECK(!s.get(40, &n));
+  for (uint32_t ms = 80; ms <= 240; ms += 40) s.add(0, 1000, 0, ms);
+  CHECK(s.get(240, &n) && n.x == 0 && n.y == 1000);   // a plausible spike among them is left out, not averaged in
+  s = {};
+  s.add(0, 1000, 0, 0);
+  s.add(40, 990, 0, 40);   // two that agree
+  CHECK(s.get(40, &n) && n.x == 20 && n.y == 995);
   s = {};
   s.add(0, 300, -300, 0);   // weightless or falling (0.42 g) is not a way of holding it either
   CHECK(!s.get(0, &n));

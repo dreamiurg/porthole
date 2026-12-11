@@ -1,0 +1,41 @@
+reset
+newgame Ava Pip
+dbg readlevel en7
+wait 1500
+tap 80 80
+wait 1500
+tap 66 130
+wait 1000
+tap 80 123
+wait 1500
+snap s13_a_p1
+ui
+tap 110 90
+wait 2500
+snap s13_b_p2
+ui
+tap 70 90
+wait 2500
+snap s13_c_back_x70
+tap 40 90
+wait 2500
+snap s13_d_back_on_first
+tap 120 100
+wait 2500
+tap 120 100
+wait 2500
+snap s13_e
+ui
+tap 120 100
+wait 2500
+snap s13_f
+ui
+tap 120 100
+wait 100
+snap s13_g_q_100ms
+wait 1400
+snap s13_h_q_1500ms
+ui
+tap 80 65
+wait 600
+snap s13_i_answer

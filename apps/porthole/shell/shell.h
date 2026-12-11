@@ -63,7 +63,8 @@ class Shell {
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
-  // six games, posters and "How it's made" slides when nobody plays. The screen stays lit while it is on.
+  // the six games that hook a stranger first, then every other game, "What is this?" cards, a QR key, and posters
+  // when nobody plays. The screen stays lit while it is on.
   bool demo() const { return demo_; }
   bool keepLit() const { return demo_; }
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
@@ -91,7 +92,7 @@ class Shell {
   shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
   shell::DemoStore demoStore_;
   bool demo_ = false;                              // "sys"/"demo" (one byte, 1 = on; missing = off)
-  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (posters and slides), or the slides asked for
+  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (the posters), or the cards asked for
   uint8_t show_ = 0; uint32_t showMs_ = 0;         // the picture up now and when it came
   shell::System* sys_ = nullptr;
   App* const* apps_ = nullptr; int nApps_ = 0;
@@ -212,7 +213,7 @@ class Shell {
   void updateDelete(); void drawDelete();
   void updateNoDelete(); void drawNoDelete();   // a long press on a profile with no code to ask: nobody may delete
   bool adminSwitch() const { return screen_ == SH_PIN && deleting_ && adminPin_; }   // "Admin" on a kid's pad: delete
-  void updateLauncher(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
+  void updateLauncher(); bool launcherChrome(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
   void drawHeader(); void drawCaption(const ui::Box* tiles, const int* games, int m);
   void setLight(shell::Light l);
   void updateLight(); void drawLight();
@@ -221,16 +222,17 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
-  int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
+  int games(int* on) const;   // the launcher's games, in order: the ones switched on (demo mode: its picks first)
   // demo.cpp
   void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
-  void startShow(bool attract); void updateShow(); void drawShow(); bool demoControls();
+  void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
+  bool saveTogether(bool on); void drawAdminSwitches();   // sysmenu.cpp: Admin 3/3's demo mode and Race together
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it

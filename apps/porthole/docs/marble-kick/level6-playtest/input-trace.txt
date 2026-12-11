@@ -1,0 +1,940 @@
+reset
+do profile Sam 7
+tick 500
+frame
+down 123 72
+tick 120
+frame
+up
+tick 800
+tilt 0 707 -707
+tick 300
+frame
+down 81 111
+tick 150
+up
+tick 400
+frame
+tilt 0 500 -866
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 500 -866
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 707 -707
+tick 1500
+frame
+tilt 250 600 -760
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -150 450 -880
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 30 700 -700
+tick 1500
+frame
+tilt 350 600 -720
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -250 450 -860
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -20 720 -690
+tick 1500
+frame
+tilt 60 500 -866
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 400 750 -530
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 250 480 -840
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -450 650 -610
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -200 450 -870
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 300 480 -820
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+# LEVEL5 START
+tilt 10 710 -700
+tick 1500
+frame
+tilt 450 600 -660
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -300 480 -830
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 250 450 -860
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 0 700 -710
+tick 1500
+frame
+tick 500
+frame
+tilt 40 500 -866
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 700 -710
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -350 550 -760
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 100 480 -850
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 80 450 -870
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 350 500 -790
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt -150 500 -850
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 300 380 -870
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 450 760 -470
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 150 420 -900
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 200 450 -870
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 600 -800
+tick 500
+frame
+tick 500
+frame
+tilt 0 650 -760
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 400 500 -770
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 0 700 -710
+tick 1500
+frame
+tick 1000
+frame
+# LEVEL7 START
+tilt 400 600 -690
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -250 450 -860
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt 0 700 -710
+tick 2500
+frame
+down 80 145
+tick 150
+up
+tick 600
+frame
+down 80 146
+tick 100
+up
+tick 100
+frame
+down 80 146
+tick 500
+frame
+tick 700
+frame
+up
+tick 600
+frame
+down 124 71
+tick 120
+up
+tick 900
+frame
+down 130 125
+tick 120
+up
+tick 600
+frame
+# RUN2
+reset
+do_profile_Mia_7
+tick_500
+down_123_72
+tick_120
+up
+tick_800
+tilt_0_707_-707
+tick_300
+down_81_111
+tick_150
+up
+tick_400
+tilt_0_500_-866
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_0_500_-866
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_0_707_-707
+tick_1500
+tilt_250_600_-760
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_-150_450_-880
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_30_700_-700
+tick_1500
+tilt_350_600_-720
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_-250_450_-860
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_-20_720_-690
+tick_1500
+tilt_60_500_-866
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_400_750_-530
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_250_480_-840
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_-450_650_-610
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_-200_450_-870
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tilt_300_480_-820
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+tick_250
+reset
+do profile Mia 7
+tick 500
+down 123 72
+tick 120
+up
+tick 800
+tilt 0 707 -707
+tick 300
+down 81 111
+tick 150
+up
+tick 400
+tilt 0 500 -866
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 0 500 -866
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 0 707 -707
+tick 1500
+tilt 250 600 -760
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt -150 450 -880
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 30 700 -700
+tick 1500
+tilt 350 600 -720
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt -250 450 -860
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt -20 720 -690
+tick 1500
+tilt 60 500 -866
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 400 750 -530
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 250 480 -840
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt -450 650 -610
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt -200 450 -870
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tilt 300 480 -820
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+tick 250
+frame
+tilt 10 710 -700
+tick 1500
+frame
+# RUN2 LEVEL5 START
+tilt 700 500 -500
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 100 400 -910
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -350 420 -840
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 700 -710
+tick 2500
+frame
+# RUN2 LEVEL6 START
+tilt 450 550 -700
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -350 500 -790
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -300 480 -820
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+frame
+tilt -200 700 -680
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -100 880 -470
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -500 600 -620
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -100 430 -890
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 400 500 -770
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 150 420 -890
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 450 450 -770
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 700 -710
+tick 2500
+# RUN2 LEVEL7 START
+tilt 0 450 -890
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt -500 550 -670
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 250 420 -870
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tick 250
+frame
+tilt 0 700 -710
+tick 2500
+down 81 147
+tick 1300
+up
+tick 600
+frame
+down 124 71
+tick 120
+up
+tick 900
+down 81 111
+tick 120
+up
+tick 800
+down 80 146
+tick 150
+up
+tick 300
+frame
+tick 600
+frame

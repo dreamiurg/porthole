@@ -1,0 +1,30 @@
+# One tap inside the picture near its bottom-right corner, then frames as the heart moves
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 82 90
+wait 1500
+tap 125 104
+wait 50
+snap m5_a_50
+wait 150
+snap m5_b_200
+wait 200
+snap m5_c_400
+wait 200
+snap m5_d_600
+wait 300
+snap m5_e_900
+tap 36 104
+wait 200
+snap m5_f_left_200
+wait 200
+snap m5_g_left_400

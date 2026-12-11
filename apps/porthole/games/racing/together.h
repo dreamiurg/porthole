@@ -13,13 +13,14 @@
 
 namespace racing::together {
 constexpr uint32_t MAGIC = 0x33594C52;   // "RLY3"
-constexpr uint8_t VERSION = 3;
+constexpr uint8_t VERSION = 4;
 // Rally's id in the party's frames: Rally in the high nibble, its Wire version in the low, so boards on different Rally
 // versions never meet in the lobby (0.45.9 sent 1 with Wire version 2).
 constexpr uint8_t GAME = 0x10 | VERSION;
 static_assert(VERSION < 16, "the version fits GAME's low nibble");
-constexpr uint32_t NOTICE_MS = 3000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
+constexpr uint32_t NOTICE_MS = 4000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
 constexpr float BLEND = 0.3f;            // a host frame closes this share of a rival's gap on a guest: ~0.5 s at 20 Hz
+constexpr float FIX_M = 2;               // a friend's car on the screen closes at most this much of its gap a frame
 constexpr uint32_t READY_WAIT_MS = 30000;   // a kid whose grip is not set this long after another's is left out
 constexpr uint32_t START_BY_MS = 5000;   // a race due (all ready, or two after READY_WAIT_MS) this long and none came: give up
 constexpr int FIELD = 5;                 // kids plus rivals, always
@@ -34,22 +35,25 @@ constexpr float TAILWIND = 0.08f, WIND_FROM_S = 1, WIND_FULL_S = 5;
 // What a board is doing, as the others see it.
 enum class Stage : uint8_t { Idle, Grip, Ready, Race, Done };
 
+// finishMs: when it crossed the line on the race clock of the board that runs it (ms since its GO, holds included).
 struct Bot { float dist, x, vx, speed; uint32_t finishMs; uint16_t boostMs, airMs; uint8_t finished, pad[3]; };
 struct Wire {
   uint32_t magic;
   uint8_t version, stage, track, paused;   // track: the last one this kid picked (the first kid in's is raced)
   uint32_t seed;           // the host's race: seed, level and track, the same field on every board
-  uint8_t raceId, finished;
-  uint8_t place;           // 1..5 among the kids and the rivals, once finished
+  uint8_t raceId;
   uint8_t racers;          // the host's: the member slots (bits) in this race
+  uint16_t seq;            // counts up each frame the board fills: one heard late, after a newer one, is stale
   int8_t level[TRACKS];    // the level each track would race at for this kid: the rivals race at the weakest kid's
   int8_t raceLevel;
   uint8_t hits[CARS - 1];  // this kid's rockets that found each rival this race, counted up (the host applies them)
   float dist, x, speed;
-  uint32_t finishMs;
+  // Each member's finish (by party slot) as its own board timed it on its race clock (ms since the host's GO reached
+  // it, holds included), passed on by every board that heard it: 0 not yet. Every board ranks from these same numbers.
+  uint32_t line[party::MAX];
   Bot bot[CARS - 1];       // the host's rivals
 };
-static_assert(sizeof(Bot) == 28 && sizeof(Wire) == 124, "the wire layout: every end is little-endian 32-bit");
+static_assert(sizeof(Bot) == 28 && sizeof(Wire) == 136, "the wire layout: every end is little-endian 32-bit");
 static_assert(sizeof(Wire) <= party::PAYLOAD, "one party payload");
 static_assert(FIELD - 2 == CARS - 1 && FIELD - party::MAX == 1, "two kids race three rivals, four kids one");
 
