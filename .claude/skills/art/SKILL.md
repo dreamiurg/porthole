@@ -6,7 +6,9 @@ description: Any game (apps/porthole). Use when adding, changing, or regeneratin
 Every game's art is generated from a source tool, never hand-edited -- the generated
 header says so in its own comment, and a hand-edit is silently overwritten by the next
 `make -C apps/porthole art`. Regenerate, review the visual output, then confirm the game
-still builds and runs.
+still builds and runs. Every game's art follows `apps/porthole/docs/pixel-art.md` (its grid, palette cap, outlines,
+light, animation and the conversion every generated picture goes through); check new screens with
+`python3 apps/porthole/tools/pixel_audit.py "<Game name>" <shots>` or the Pixel art section of the playtest report.
 
 ## Pets Club (`apps/porthole/games/pets-club/`)
 

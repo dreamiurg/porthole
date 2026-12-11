@@ -40,6 +40,23 @@ class RunnerChecks(unittest.TestCase):
                     with self.assertRaisesRegex(runner.Fail, message):
                         runner.run_script(["snap"], Path(directory), [], 100, 30)
 
+    def test_pixel_looks_measure_each_snap(self):
+        from PIL import Image, ImageDraw
+
+        art = Image.new("RGB", (160, 160), (10, 20, 30))
+        ImageDraw.Draw(art).rectangle((40, 40, 100, 90), fill=(200, 100, 50))
+        with tempfile.TemporaryDirectory() as directory:
+            clean = art.resize((480, 480), Image.Resampling.NEAREST)
+            clean.save(Path(directory) / "clean.bmp")
+            ImageDraw.Draw(clean).line((200, 200, 300, 201), fill=(255, 255, 255))  # one native line: off the grid
+            clean.save(Path(directory) / "mixed.bmp")
+            out = "wrote clean.bmp\nlook rgb565 Spooky\nwrote mixed.bmp\nlook rgb565 Spooky\nwrote menu.bmp\nlook rgb565 shell\n"
+            looks = runner.pixel_looks(Path(directory), out)
+        self.assertEqual(looks[0], ("clean", "Spooky", []))
+        self.assertEqual(looks[1][:2], ("mixed", "Spooky"))
+        self.assertIn("off the 3x grid", looks[1][2][0])
+        self.assertEqual(looks[2], ("menu", "shell", []))  # the grown-ups' menu is native by decision, never measured
+
 
 if __name__ == "__main__":
     unittest.main()
