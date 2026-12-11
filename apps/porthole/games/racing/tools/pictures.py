@@ -54,7 +54,7 @@ SPRITES = (
 BACKDROPS = (("BG0", "bg_desert.png"), ("BG1", "bg_industrial.png"), ("BG2", "bg_snow.png"), ("BG3", "bg_night.png"))  # skyline<N>.h
 BACKDROP_W = 320  # 640 panel px at 2x; the game mirrors it to tile
 HAZE = (0xF6D9A8, 0xFFA040, 0xD8ECFF, 0x4A2482)  # the air each track fades into: sand haze, then its low sky (art.py)
-HAZE_PCT = 28  # how far a backdrop is pulled toward its haze
+HAZE_PCT = (28, 12, 16, 28)  # how far each backdrop is pulled toward its haze: less where the haze is a strong colour
 TRACK_COLOURS, KIT_COLOURS = 64, 128  # palette sizes: a track's scenery; the cars (twelve paints), pickups, clouds
 RIVAL_HUES = (0.60, 0.13, 0.33)  # blue, gold, green
 # The kid's paints (garage.h PAINT_NAME order; Red is CAR0): the same body recolor as the rivals, by
@@ -130,14 +130,14 @@ def sprite(source, mw, mh, key):
     return grid(img, box, w, h, key)
 
 
-def backdrop(source, haze):
+def backdrop(source, haze, pct):
     img = Image.open(GAME / "art" / source).convert("RGB")
     h = (img.height * BACKDROP_W + img.width // 2) // img.width
     rows = grid(img, (0, 0, img.width, img.height), BACKDROP_W, h, GREEN)
     while rows and all(c is None for c in rows[0]):  # empty sky above the tallest peak
         rows.pop(0)
     hz = (haze >> 16 & 255, haze >> 8 & 255, haze & 255)
-    return [[None if p is None else tuple((v * (100 - HAZE_PCT) + w * HAZE_PCT) // 100 for v, w in zip(p, hz)) for p in row] for row in rows]
+    return [[None if p is None else tuple((v * (100 - pct) + w * pct) // 100 for v, w in zip(p, hz)) for p in row] for row in rows]
 
 
 def spread(box, k):
@@ -259,7 +259,7 @@ def pictures():
         kit[f"PAINT_{name}"] = recolor(raw["CAR0"], *look)
     tracks = []
     for i, (_, source) in enumerate(BACKDROPS):
-        group = {f"BG{i}": backdrop(source, HAZE[i]), **{n: raw[n] for n in TRACK_PICS[i]}}
+        group = {f"BG{i}": backdrop(source, HAZE[i], HAZE_PCT[i]), **{n: raw[n] for n in TRACK_PICS[i]}}
         tracks.append(snap(group, TRACK_COLOURS))
     return (*snap(kit, KIT_COLOURS), tracks)
 
