@@ -275,7 +275,7 @@ void roadRow(const Camera& cam, int y) {
   fill(cx - hw, y, 2 * hw, 1, band ? th.roadA : th.roadB);
   fill(cx + hw, y, rumble, 1, edge);
   fill(cx + hw + rumble, y, 480 - (cx + hw + rumble), 1, grass);
-  const int line = hw / 40 + 1;
+  const int line = hw / 40 + 1 < 2 ? 2 : hw / 40 + 1;   // at least one 2x2 block, so grid2 never drops a far line
   fill(cx - hw + rumble / 2, y, line, 1, CREAM); fill(cx + hw - rumble / 2 - line, y, line, 1, CREAM);
   if ((int)floorf(world / 4) % 3 == 0) {   // dashed lane guides: visual only, steering stays continuous
     fill(cx - line / 2 - line, y, 2 * line, 1, th.lane);
