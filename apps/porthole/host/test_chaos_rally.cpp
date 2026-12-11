@@ -280,12 +280,12 @@ uint16_t faceColor(int kid) { return rgb888_to_565(PALETTE_RGB[3 + kid % 4]); }
 void faces(const Kid& a) {
   if (a.screen() != Game::Screen::Race && a.screen() != Game::Screen::Results) return;
   const paint::Duo d = a.g->duo();
-  assert(d.face && d.face->px[1] == faceColor(a.who.id));
+  assert(d.face && d.face->pal[d.face->px[1]] == faceColor(a.who.id));
   for (int i = 0; i < d.mates; i++)
     for (int n = 0; n < 5; n++)
-      if (!strcmp(d.mate[i].name, NAMES[n]) && !(d.mate[i].face && d.mate[i].face->px[1] == faceColor(n))) {
+      if (!strcmp(d.mate[i].name, NAMES[n]) && !(d.mate[i].face && d.mate[i].face->pal[d.mate[i].face->px[1]] == faceColor(n))) {
         fprintf(stderr, "%s screen %d: mate %d %s face %p px %04x want %04x\n", a.who.name, (int)a.screen(), i, NAMES[n],
-                (const void*)d.mate[i].face, d.mate[i].face ? d.mate[i].face->px[1] : 0, faceColor(n));
+                (const void*)d.mate[i].face, d.mate[i].face ? d.mate[i].face->pal[d.mate[i].face->px[1]] : 0, faceColor(n));
         assert(false);
       }
 }

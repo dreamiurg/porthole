@@ -497,9 +497,9 @@ void switchedOff() {
 void drawn() {
   std::vector<uint16_t> fb(480 * 480);
   gfx565::target(fb.data());
-  pic::Pic face{20, 20, nullptr};
-  std::vector<uint16_t> px(400, 0x1234);
-  face.px = px.data();
+  const std::vector<uint8_t> px(400, 1);
+  const uint16_t pal[2] = {0, 0x1234};
+  pic::Pic face{20, 20, px.data(), pal};
   paint::View v{};
   Race race{};
   start(race, TRACK[0], 1, 0);

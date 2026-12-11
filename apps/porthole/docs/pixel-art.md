@@ -24,8 +24,9 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 | Kingdom | 240x120 scenes | 2x | not reduced, on purpose | Native text panels beside the scenes |
 
 Rally, Biscuit, Marble Kick, Tilt FC, Radar, Times Cards and Invisible Life are drawn at native resolution and are not
-pixel art; only the "every game" parts apply to them. Rally's sprites scale with depth on its pseudo-3D road, and its
-smooth Russo One type replaced a pixel face that read poorly.
+pixel art; only the "every game" parts apply to them. Rally's skyline and road share one 2x grid and each track's
+pictures one 64-colour palette (the cars and pickups another of 128), but its sprites scale with depth on its
+pseudo-3D road and its smooth Russo One type replaced a pixel face that read poorly, so it is checked as native.
 
 `LOOKS` in `tools/pixel_audit.py` holds the grid and cap for the checks. A new game, or one that changes its grid or
 palette, updates both tables, and a game that knowingly differs says so in its own `AGENTS.md`.
