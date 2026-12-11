@@ -307,10 +307,19 @@ static void unreadableKept() {
   shell::Profiles once; shell::loadAll(st, once);
   assert(once.count() == 1 && once.used[0] && !once.blocked[0]);
   st.failLoads = 1000;
-  st.erase(shell::NS, shell::MIGRATED);   // a marker gone too: the houses would migrate into the slot it could not read
   shell::Profiles boot; shell::loadAll(st, boot);
-  assert(boot.count() == 0 && boot.blocked[0] && boot.firstFree() == 1 && !st.has(shell::NS, shell::MIGRATED));
+  assert(boot.count() == 0 && boot.blocked[0] && boot.firstFree() == 1);
   assert(shell::create(st, boot, draft("Kai", 6, 0), STORES, 2) == 1 && st.has("crago", "s0"));
+  // Before the houses migrated (no marker), a house may wait for any slot: the migration and new kids wait a boot.
+  MemStore old; old.save("crago", "s0", &a, sizeof a); Save b = house("Mia", "Pip", 7, 1); old.save("crago", "s1", &b, sizeof b);
+  old.save(shell::NS, "p0", &boot.rec[1], sizeof boot.rec[1]);   // any record: it is not read
+  old.unreadable = "porthole/p0"; old.failLoads = 1000;
+  shell::Profiles waits; shell::loadAll(old, waits);
+  assert(waits.count() == 0 && waits.firstFree() < 0 && !old.has(shell::NS, shell::MIGRATED) && old.has("crago", "s1"));
+  // The marker itself unread: no migration and no new kid this boot either.
+  st.unreadable = "porthole/m";
+  shell::Profiles marker; shell::loadAll(st, marker);
+  assert(marker.count() == 2 && marker.firstFree() < 0 && st.has(shell::NS, shell::MIGRATED));
   st.failLoads = 0;
   shell::Profiles later; shell::loadAll(st, later);
   assert(later.count() == 2 && !strcmp(later.rec[0].name, "Sam") && !strcmp(later.rec[1].name, "Kai") && !later.blocked[0]);

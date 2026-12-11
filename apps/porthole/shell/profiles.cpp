@@ -103,9 +103,15 @@ __attribute__((noinline)) static bool loadRecords(Store& st, Profiles& p) {
 }
 void loadAll(Store& st, Profiles& p) {
   memset(&p, 0, sizeof p);
-  if (loadRecords(st, p)) return;   // a record not read may be the kid a migration matches: a later boot migrates
+  const bool unread = loadRecords(st, p);
   uint8_t mark;
-  if (!st.load(NS, MIGRATED, &mark, sizeof mark)) migrate(st, p);
+  const bool migrated = loadRetry(st, NS, MIGRATED, &mark, sizeof mark) != 0;
+  if (!migrated && (unread || st.failed())) {   // a house may still be waiting for its slot: no new kid takes one this boot
+    for (int id = 0; id < MAX_PROFILES; id++) p.blocked[id] |= !p.used[id];
+    return;
+  }
+  if (unread) return;   // a record not read may be the kid a migration matches: a later boot migrates
+  if (!migrated) migrate(st, p);
   migrateBiscuit(st, p);   // after migrate: it matches the migrated names; a no-op once porthole/mb exists
 }
 bool saveRecord(Store& st, Profiles& p, int id) { seal(p.rec[id]); return st.save(NS, key('p', id), &p.rec[id], sizeof(Record)); }

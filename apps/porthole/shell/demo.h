@@ -12,7 +12,8 @@ class DemoStore : public Store {
   void attach(Store* real) { real_ = real; }
   void clear() { for (Entry& e : e_) e.used = false; }
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
-    if (passes(ns)) return real_->load(ns, key, buf, max);
+    failed_ = false;
+    if (passes(ns)) { const size_t n = real_->load(ns, key, buf, max); failed_ = real_->failed(); return n; }
     const Entry* e = find(ns, key);
     if (!e || e->len > max) return 0;
     memcpy(buf, e->data, e->len); return e->len;
@@ -27,12 +28,14 @@ class DemoStore : public Store {
     memcpy(e->data, data, len); e->len = (uint16_t)len; e->used = true;
     return true;
   }
+  bool failed() const override { return failed_; }
   void erase(const char* ns, const char* key) override {
     if (passes(ns)) { real_->erase(ns, key); return; }
     if (Entry* e = find(ns, key)) e->used = false;
   }
 
  private:
+  bool failed_ = false;
   struct Entry { char ns[16], key[16]; uint16_t len; bool used; uint8_t data[BLOB_MAX]; };
   static constexpr int SLOTS = 24;   // the guest's record, Kid news, the migration marks and six games, with room
   static bool passes(const char* ns) { return !strcmp(ns, "sys"); }

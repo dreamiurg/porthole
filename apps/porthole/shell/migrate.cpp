@@ -96,7 +96,7 @@ static int biscuitOwner(Store& st, Profiles& p, const Kid& kid) {
 
 void migrateBiscuit(Store& st, Profiles& p) {
   uint8_t mark = 1;
-  if (st.load(NS, MIGRATED_BISCUIT, &mark, sizeof mark)) return;
+  if (loadRetry(st, NS, MIGRATED_BISCUIT, &mark, sizeof mark) || st.failed()) return;   // done, or not known this boot
   biscuit::Save s{}; Kid kid = "";
   OldBiscuit from = findOldBiscuit(st, s, kid);
   if (from) {   // before the marker; with no profile to take it, or a copy that did not land, the old save stays for the next boot

@@ -133,7 +133,7 @@ class Queue {
   uint32_t sector_ = 0, gen_ = 0;  // the newest sector and the next one's number in the ring
   uint32_t savedSeq_ = 0;          // events from this seq on are not in the log yet
   uint32_t sentSeq_ = 0;           // the newest event sent, for the log's next 'A' record
-  bool sent_ = false, wipe_ = false;
+  bool sent_ = false, wipe_ = false, skipped_ = false;   // skipped_: part of the log could not be read this boot
   Pool pool_;                      // the names and keys of events taken back from the log
 };
 

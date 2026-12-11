@@ -175,10 +175,10 @@ struct RamFlash final : telemetry::Flash {
   RamFlash() { memset(b, 0xff, sizeof b); }
   uint32_t size() const override { return SIZE; }
   bool flaky = false, tried = false;   // flaky: every read fails once, then works when tried again
-  uint32_t deadFrom = SIZE;             // reads at or past this never work (a sector the board cannot read this boot)
+  uint32_t deadFrom = SIZE, deadTo = SIZE;   // reads in [deadFrom, deadTo) never work (flash it cannot read this boot)
   bool read(uint32_t at, void* out, size_t n) override {
     if (flaky && (tried = !tried)) return false;
-    if (at + n > SIZE || at >= deadFrom) return false;
+    if (at + n > SIZE || (at >= deadFrom && at < deadTo)) return false;
     memcpy(out, b + at, n); return true;
   }
   bool write(uint32_t at, const void* in, size_t n) override {
@@ -283,6 +283,7 @@ static void readFails() {
   CHECK(taken == 2 && !has(body, "\"event\":\"a\"") && has(body, "\"event\":\"b\"") && has(body, "\"event\":\"c\""));
   // The sector cannot be read past b's record this boot: a and b come back, nothing is sent twice for good, and the
   // new event goes to a fresh sector, never into the part it could not read.
+  f.deadTo = telemetry::Flash::SECTOR;
   for (uint32_t at = 12; f.deadFrom == RamFlash::SIZE; ) {   // a's 'A' record, after b's
     uint16_t len; memcpy(&len, f.b + at, 2);
     if (f.b[at + 4] == 'A') f.deadFrom = at;
@@ -292,6 +293,7 @@ static void readFails() {
   CHECK(s.size() == 2);   // a and b: its 'A' was not read, so a waits (sent again only if this boot sends it)
   s.record("d", p, 1); s.save();
   CHECK(f.b[telemetry::Flash::SECTOR] != 0xff);   // d opened the next sector
+  s.drop(3); s.save();    // a, b and d went out: no 'A' this boot, it would cover c, which it never saw
   f.deadFrom = RamFlash::SIZE;
   telemetry::Queue& t = boot(PH, &f, 4);
   t.batch(body, sizeof body, &taken);
@@ -299,6 +301,14 @@ static void readFails() {
         has(body, "\"event\":\"d\""));
   t.drop(2); t.save();   // b and c went out; d, numbered at the boot that could not read c, is not taken for one of them
   CHECK(boot(PH, &f, 5).size() == 1);
+  // The newest sector's header unread: the log is left alone that boot (the ring would erase that sector next).
+  f.deadFrom = telemetry::Flash::SECTOR; f.deadTo = f.deadFrom + 1;
+  telemetry::Queue& u = boot(PH, &f, 6);
+  u.record("e", p, 1); u.save();
+  f.deadFrom = RamFlash::SIZE;
+  telemetry::Queue& v = boot(PH, &f, 7);
+  v.batch(body, sizeof body, &taken);
+  CHECK(taken == 1 && has(body, "\"event\":\"d\""));   // d kept; e lived in RAM only
 }
 
 // Days offline: the log keeps the newest events it holds, in order; the oldest go first.
