@@ -89,6 +89,7 @@ test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpk
 test_saves_SRC := $(SRC)
 test_chaos_power_SRC := $(SRC)
 test_fuzz_SRC := $(SRC)
+test_chaos_sleep_SRC := $(SRC)
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null)
 SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
@@ -180,8 +181,8 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #                                       --profile ghosts (CHAOS_TRACE=1: its scene, the way out)
 #   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
-# coverage-guided half, below.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_chaos_power test_marble_bot test_fuzz
+# coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
+CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep
 SEEDS ?= 1-2000
 POWER_SEEDS ?= 1-200
 IMU_SEEDS ?= 1-200

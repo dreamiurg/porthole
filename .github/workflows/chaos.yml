@@ -7,7 +7,7 @@ name: Chaos
 # printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
 #   make -C apps/porthole snap && cd apps/porthole && build/host/snap --touch-sweep --seed N --profile ROOM
-# (test_chaos_party, test_chaos_imu and test_chaos_power the same). A red run is a finding for the owners, not a flake: the same seed
+# (test_chaos_party, test_chaos_imu, test_chaos_power and test_chaos_sleep, sleep, wake and brown-out, the same). A red run is a finding for the owners, not a flake: the same seed
 # fails the same way every time.
 # The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
 # libFuzzer on them; a parser's finding goes to the test owners with its replay.
@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - build: plain
-            span: 20000      # ~4 min for both radio sweeps on a runner
+            span: 20000      # ~4 min for both radio sweeps on a runner, ~2 more for sleep
             imu_span: 2000   # ~1.5 min: a seed of the motion-sensor sweep plays minutes of every tilt game
             touch_span: 5000 # ~3 min: a touch seed boots the whole device
             power_span: 2000 # ~4 min: a power seed is a device's whole life
