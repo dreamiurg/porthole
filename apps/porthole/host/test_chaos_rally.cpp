@@ -155,7 +155,9 @@ struct Kid {
       press(t, paint::LAP, *hands, 1000 / (int)period + 2);   // a second's hold: past the chip's 600 ms
       paused = true;
     }
-    if (s == Game::Screen::Pause && paused && t - pageAt >= resumeWait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
+    // A pause the kid never planned (a slipped finger held the chip): they see it and tap Resume after a few seconds.
+    const uint32_t wait = paused ? resumeWait : 3000;
+    if (s == Game::Screen::Pause && t - pageAt >= wait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
   }
 };
 
