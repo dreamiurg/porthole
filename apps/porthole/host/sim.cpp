@@ -678,7 +678,7 @@ static void runServe() {
 }
 
 #ifdef __EMSCRIPTEN__
-// The browser build (make web, site/play): the page sends --serve commands through web_cmd and paints web_frame, the
+// The browser build (make web, a release asset that porthole.games plays): the page sends --serve commands through web_cmd and paints web_frame, the
 // panel as RGBA, every animation frame.
 extern "C" EMSCRIPTEN_KEEPALIVE void web_cmd(const char* line) { serveLine(line); }
 extern "C" EMSCRIPTEN_KEEPALIVE const uint8_t* web_frame() {
