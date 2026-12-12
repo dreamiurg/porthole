@@ -1,5 +1,5 @@
-// The save partition is small and the host cannot feel it: the sim's FileStore takes any number of bytes, the board's
-// NVS (partitions.csv: nvs, 0x5000) does not. This adds up what the firmware keeps there at its fullest and fails
+// The save stores are small and the host cannot feel it: the sim's FileStore takes any number of bytes, the board's
+// two NVS stores (os/nvs_stores.h: nvs, 20 KB, and nvs2, 32 KB) do not. This adds up what the firmware keeps there at its fullest and fails
 // unless a whole household fits: MAX_PROFILES kids who have each played every game to its end, the device's own keys,
 // and room to rewrite the largest save. On a board a save past that is a write that does not land (Shell::flushApp
 // backs off and Info tells the grown-up, but the progress is gone at power-off).
@@ -11,6 +11,7 @@
 // A game that keeps a save gets a line in main()'s `games` (there is no way to ask an App for its largest save). A
 // fixed struct counts at its size. Kingdom and Times Cards store theirs bit-packed, so their size depends on what was
 // played: each is measured here with the game's own packer on the fullest save play can make (kingdomFull, cardsFull).
+// Each store is checked on its own: a namespace in stores::NVS2 counts in nvs2's rows, never in nvs's.
 #include "host/check.h"
 #include <stdio.h>
 #include "games/biscuit/pet.h"
@@ -28,11 +29,13 @@
 #include "shell/pinlock.h"
 #include "shell/profiles.h"
 #include "shell/system.h"
+#include "os/nvs_stores.h"
 #include "os/telemetry.h"
 #include "os/timezone.h"
 
 constexpr int blob(size_t bytes) { return (int)((bytes + 31) / 32) + 2; }
-constexpr int NVS_PAGES = 0x5000 / 4096, USABLE = (NVS_PAGES - 1) * 126;   // 504 entries
+constexpr int usable(uint32_t bytes) { return (int)(bytes / 4096 - 1) * 126; }
+constexpr int USABLE = usable(0x5000), USABLE2 = usable(stores::NVS2_BYTES);   // 504 (partitions.csv's nvs), 882
 
 struct Kept { const char* what; size_t bytes; };
 
@@ -107,6 +110,12 @@ constexpr Kept DEVICE[] = {
 constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the image (a load creates it), the radio's "phy"
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
+// nvs2: nothing of the device's yet but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid
+// one placeholder save that proves the arithmetic until a real one takes its place (a new game's or the parrot's).
+constexpr Kept DEVICE2[] = {{"probe", 63}};
+constexpr Kept KID2[] = {{"placeholder", 120}};
+constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2) + 1;   // the list, and the placeholder's
+
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }
 template <size_t N> constexpr size_t largest(const Kept (&list)[N]) { size_t n = 0; for (const Kept& k : list) n = k.bytes > n ? k.bytes : n; return n; }
 
@@ -134,5 +143,12 @@ int main() {
   // A ratchet: lower it when a save shrinks. Raised once, 78 -> 79, for Pets Club's v5 (the two bookshelves' read
   // marks and the Shop's room and toys), on the approved design of 2026-11-22; any later growth needs the same.
   assert(profile <= 79);
+  for (const auto& g : games) assert(!stores::second(g.what));   // every save above shipped in nvs and stays there
+
+  const int device2 = entries(DEVICE2) + NAMESPACES2, profile2 = entries(KID2);
+  const int need2 = device2 + MAX_PROFILES * profile2 + blob(largest(KID2));
+  printf("nvs2 budget: %d entries; the device keeps %d, a profile %d; %d profiles and a rewrite need %d, %d to spare\n",
+         USABLE2, device2, profile2, MAX_PROFILES, need2, USABLE2 - need2);
+  assert(need2 <= USABLE2);
   puts("nvs budget: ok");
 }

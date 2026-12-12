@@ -31,6 +31,7 @@
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "nvs_stores.h"
 
 // ESP-IDF's built-in root CA bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL), linked in from libmbedtls.
 extern const uint8_t CA_BUNDLE[] asm("_binary_x509_crt_bundle_start");
@@ -892,21 +893,23 @@ void wifiFromSd() {
 // so the menu's Off holds until the file changes. Events wait in
 // PSRAM and go out as one radio job a minute after boot, then every 2 minutes, during play too. What is not sent yet
 // goes to a flash log every 30 s and before a sleep (Queue::save), so a board played offline and switched off sends
-// it on its next boot with wifi. The log lives in the coredump partition: nothing on the board or in this project reads
-// a core dump (a crash is the `crashed` event), and a crash's dump over the log only loses the unsent events.
+// it on its next boot with wifi. The log lives in the coredump partition's lower half (os/nvs_stores.h LOG_BYTES; the
+// upper half is the second save store, nvs2): no core dump is written any more (board.cpp), and a crash is the
+// `crashed` event.
 const char* resetName(esp_reset_reason_t r);
 // Between sends, lit or dark (kids unplug a battery-powered board right after playing: the flash log keeps the queue,
 // but it would wait for the next boot); sooner while a send left some behind.
 const uint32_t TELEM_MS = 2 * 60000u, TELEM_MORE_MS = 5000;
 const size_t TELEM_BODY = 32 * 1024;
 const uint32_t TELEM_SAVE_MS = 30000;
-// The flash log's place (os/telemetry.h, telemetry::Flash).
+// The flash log's place (os/telemetry.h, telemetry::Flash): the partition's first LOG_BYTES, never past them.
 struct PartitionFlash final : telemetry::Flash {
   const esp_partition_t* p = nullptr;
-  uint32_t size() const override { return p ? (uint32_t)p->size : 0; }
-  bool read(uint32_t at, void* out, size_t n) override { return esp_partition_read(p, at, out, n) == ESP_OK; }
-  bool write(uint32_t at, const void* in, size_t n) override { return esp_partition_write(p, at, in, n) == ESP_OK; }
-  bool erase(uint32_t at) override { return esp_partition_erase_range(p, at, SECTOR) == ESP_OK; }
+  uint32_t size() const override { return p && p->size >= stores::LOG_BYTES ? stores::LOG_BYTES : 0; }
+  bool in(uint32_t at, size_t n) const { return at + n <= size(); }
+  bool read(uint32_t at, void* out, size_t n) override { return in(at, n) && esp_partition_read(p, at, out, n) == ESP_OK; }
+  bool write(uint32_t at, const void* d, size_t n) override { return in(at, n) && esp_partition_write(p, at, d, n) == ESP_OK; }
+  bool erase(uint32_t at) override { return in(at, SECTOR) && esp_partition_erase_range(p, at, SECTOR) == ESP_OK; }
 };
 PartitionFlash g_tflash;
 uint32_t g_nextSave = TELEM_SAVE_MS;

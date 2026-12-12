@@ -55,7 +55,7 @@ bool saveBlob(const char* ns, const char* key, const void* data, size_t len);
 // 0 if missing, bigger than maxLen or unreadable; *failed: it could not be read (an NVS error other than not found)
 size_t loadBlob(const char* ns, const char* key, void* data, size_t maxLen, bool* failed = nullptr);
 void eraseBlob(const char* ns, const char* key);
-void eraseNamespace(const char* ns);  // every key in ns
+void eraseNamespace(const char* ns);  // every key in ns; each blob call goes to the store os/nvs_stores.h puts ns in
 
 // The optional microSD card (1-bit SDMMC), mounted at SD_MMC's "/sdcard". False with no card. Only after init().
 bool mountSd();

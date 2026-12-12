@@ -11,6 +11,10 @@
 #include "driver/usb_serial_jtag.h"
 #include "esp_sleep.h"
 #include "nvs.h"
+#include "nvs_flash.h"
+#include "esp_partition.h"
+#include "esp_private/panic_internal.h"
+#include "nvs_stores.h"
 #include "hal/lcd_ll.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_rgb.h"
@@ -330,14 +334,42 @@ uint16_t batteryMv() {
 bool usbHost() { return usb_serial_jtag_is_connected(); }
 void buzzer(bool on) { static int last = -1; if ((int)on == last) return; last = on; expSet(EX_BUZZER, on); }
 
+// The second NVS store (os/nvs_stores.h): the coredump partition's upper half, as a partition of its own made here.
+// Every write it takes stays in [coredump + LOG_BYTES, coredump + 64 KB): NVS reads, writes and erases only inside
+// the esp_partition_t it is given. The lower half is telemetry's log (net.cpp), and no core dump is written any more
+// (__wrap_esp_core_dump_write below), so nothing else writes there.
+static esp_partition_t g_nvs2;
+static bool openNvs2() {
+  const esp_partition_t* cd = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
+  if (!cd || cd->size != stores::LOG_BYTES + stores::NVS2_BYTES) return false;   // another table: no second store
+  g_nvs2 = *cd;
+  g_nvs2.subtype = ESP_PARTITION_SUBTYPE_DATA_NVS;
+  g_nvs2.address = cd->address + stores::LOG_BYTES;
+  g_nvs2.size = stores::NVS2_BYTES;
+  strlcpy(g_nvs2.label, "nvs2", sizeof g_nvs2.label);
+  esp_err_t e = nvs_flash_init_partition_ptr(&g_nvs2);
+  if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+    // The first boot of the split: the whole partition was the telemetry log. Erased whole, once: the log's lower half
+    // too, so its restore never meets a ring cut in two (events whose 'sent' mark was in the upper half would go again).
+    // At most one batch of unsent events is lost. Before net.cpp opens the log: init() runs first.
+    Serial.printf("[nvs2] not a store yet (%s): erasing the coredump partition once\n", esp_err_to_name(e));
+    if (esp_partition_erase_range(cd, 0, cd->size) != ESP_OK) return false;
+    e = nvs_flash_init_partition_ptr(&g_nvs2);
+  }
+  if (e != ESP_OK) Serial.printf("[nvs2] not opened: %s\n", esp_err_to_name(e));
+  return e == ESP_OK;
+}
+// The store a namespace is in. Unopened, nvs2's namespaces fail to open: a load says unreadable, a save fails.
+static const char* part(const char* ns) { return stores::second(ns) ? "nvs2" : NVS_DEFAULT_PART_NAME; }
+
 // Each call opens its namespace read-write (creating it, as the old boot-time begin() did) and the
 // Preferences destructor closes it again; saves come at most every few seconds, so the open is cheap.
-bool saveBlob(const char* ns, const char* key, const void* d, size_t n) { Preferences p; return p.begin(ns, false) && p.putBytes(key, d, n) == n; }
+bool saveBlob(const char* ns, const char* key, const void* d, size_t n) { Preferences p; return p.begin(ns, false, part(ns)) && p.putBytes(key, d, n) == n; }
 // Straight on NVS, not Preferences: Preferences answers 0 for a key that is not there and for a read that failed alike,
 // and a kid's record that could not be read must not look free (shell::loadRetry).
 size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed) {
   nvs_handle_t h; size_t have = 0;
-  esp_err_t e = nvs_open(ns, NVS_READONLY, &h);   // a namespace never written: not found
+  esp_err_t e = nvs_open_from_partition(part(ns), ns, NVS_READONLY, &h);   // a namespace never written: not found
   if (e == ESP_OK) {
     e = nvs_get_blob(h, key, nullptr, &have);
     if (e == ESP_OK && have && have <= n) e = nvs_get_blob(h, key, d, &have);
@@ -346,8 +378,8 @@ size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed
   if (failed) *failed = e != ESP_OK && e != ESP_ERR_NVS_NOT_FOUND;
   return e == ESP_OK && have <= n ? have : 0;   // bigger than the buffer: not loaded at all, as before
 }
-void eraseBlob(const char* ns, const char* key) { Preferences p; if (p.begin(ns, false)) p.remove(key); }
-void eraseNamespace(const char* ns) { Preferences p; if (p.begin(ns, false)) p.clear(); }
+void eraseBlob(const char* ns, const char* key) { Preferences p; if (p.begin(ns, false, part(ns))) p.remove(key); }
+void eraseNamespace(const char* ns) { Preferences p; if (p.begin(ns, false, part(ns))) p.clear(); }
 uint32_t freeHeap() { return (uint32_t)ESP.getFreeHeap(); }
 
 // ---- microSD (1-bit SDMMC; pins from the Waveshare wiki's table, not their demo code) ----
@@ -358,6 +390,7 @@ static const int PIN_SD_CLK = PIN_LCD_SPI_CLK, PIN_SD_CMD = PIN_LCD_SPI_MOSI, PI
 bool mountSd() { return SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0) && SD_MMC.begin("/sdcard", true); }
 
 void init() {
+  openNvs2();
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
   uint8_t cfg = 0x00; i2cWrite(EXP_ADDR, EXP_CFG, &cfg, 1);   // all expander pins output
   g_expOut = (uint8_t)((1 << EX_LCD_RST) | (1 << EX_TP_RST) | (1 << EX_LCD_CS) | (1 << EX_SD_CS));  // buzzer off
@@ -372,3 +405,8 @@ void init() {
   // The backlight stays off: the loop lights it at the saved brightness once a frame is on the glass (main.cpp).
 }
 }  // namespace board
+
+// A crash writes no core dump (the framework's is on, into the coredump partition from its start): one bigger than the
+// log's half would erase into nvs2. Nothing reads dumps anyway; a crash is the telemetry `crashed` event (net.cpp).
+// Linked in by -Wl,--wrap=esp_core_dump_write (platformio.ini); the panic handler goes on to its reboot.
+extern "C" void __wrap_esp_core_dump_write(panic_info_t*) {}
