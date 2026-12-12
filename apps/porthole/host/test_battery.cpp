@@ -351,6 +351,28 @@ static void backlightSteps() {
   CHECK(!g.now().charging);
 }
 
+// A board that stays lit: an unplug under JUMP_MV, and a charge that stopped rising.
+static void litUnplugs() {
+  uint32_t t;
+  Gauge small;   // a 66 mV lift, a 59 mV drop: 3/4 of the lift is an unplug
+  t = run(small, 1000000, 600, 3800, 0);
+  small.load(t, 100);
+  t = run(small, t, 600, 3800, 0);
+  t = run(small, t, 60, 3866, 0);
+  CHECK(small.now().charging);
+  t = run(small, t, 60, 3866, 0);
+  t = run(small, t, 0, 3807, 0);   // 59 mV down, before any window could see it
+  CHECK(!small.now().charging);
+  Gauge flat;   // a missed unplug: lit, no rise for a whole window, ends the charge
+  t = run(flat, 1000000, 600, 3800, 0);
+  flat.load(t, 100);
+  t = run(flat, t, 600, 3800, 0);
+  t = run(flat, t, 60, 3870, 0);
+  CHECK(flat.now().charging);
+  t = run(flat, t, 1500, 3870, -0.25);
+  CHECK(!flat.now().charging);
+}
+
 // The percent kept over a power-off (Gauge::seed).
 static void powerSwitch() {
   uint32_t t;
@@ -382,6 +404,7 @@ int main() {
   notFull();
   unplugInTheQuiet();
   backlightSteps();
+  litUnplugs();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }
