@@ -649,7 +649,7 @@ static void idleNotCounted() {
   shell::Record r = draft("Sam", 8, 0);
   uint32_t t = NOW;
   for (int i = 0; i < 3600; i++) assert(!shell::play(r, t += 1, 1, true));
-  assert(r.dayPlaySec == 0 && r.playSec == 0 && r.lastPlayed == t);
+  assert(r.dayPlaySec == 0 && r.playSec == 0 && r.lastPlayed == 0);   // idle is not play: lastPlayed stays
   assert(!shell::play(r, t += 1, 1, false) && r.dayPlaySec == 1 && r.playSec == 1);
   r.dayPlaySec = shell::DAILY_SEC;
   assert(shell::play(r, t += 1, 1, true));

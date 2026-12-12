@@ -185,7 +185,7 @@ void restAhead(Store& st, Profiles& p, uint32_t now) {
     if (p.used[id] && p.rec[id].lastPlayed > now && p.rec[id].playSec) { p.rec[id].playSec = 0; saveRecord(st, p, id); }
 }
 void playUnrestricted(Record& r, uint32_t now, uint32_t dt, bool idle) {
-  r.lastPlayed = now;
+  if (!idle) r.lastPlayed = now;   // an idle game is not play: a break with it left open still counts after a reboot
   if (os::newDay(os::dayOf(now), r.playDay)) { r.playDay = os::dayOf(now); r.dayPlaySec = 0; }
   const uint32_t add = idle ? 0 : dt > 5 ? 5 : dt;
   r.dayPlaySec += add; r.playSec += add;
