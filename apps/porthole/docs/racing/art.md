@@ -7,6 +7,14 @@ with both approved reference boards attached to every request (`docs/superpowers
 `pictures.h` and `skyline0-3.h`: the most common colour per cell, one palette per track plus one for the cars and
 pickups, stored as indices. Rivals are the player's car with the body hue turned by the generator.
 
+The car is the exception (2026-12-12): the generated car was noisy at its 34x28 size, so `car.png`, `car_left.png` and
+`car_right.png` are drawn by hand on that grid (transparent outside the car) and read pixel for pixel. Its body is
+painted in the five-step red ramp `BODY_RAMP` in `pictures.py` (shadows turned toward blue, lights toward yellow, the
+outline taken from the ramp: lighter on the lit top and left, darkest in shadow), with light from the top left and no
+lone pixels. The two leaning frames roll the cabin 3 art px toward the turn, the deck 2, the wing and shoulders 1, and
+show the outer flank: shaded on the right, lit on the left, so the right frame is drawn, not a mirror. Every paint and
+rival swaps that ramp for the same ramp at its own hue. The row below is the original generated car's prompt.
+
 Command (one per asset, run in an empty directory):
 
 ```bash

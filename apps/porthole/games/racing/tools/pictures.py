@@ -14,8 +14,9 @@ is transparent. Then each palette group (a track's backdrop, props and obstacle;
 track shares) is reduced to one palette by a median cut whose entries are each box's most common colour, and every
 picture is stored as 1-byte indices into its group's palette (0 = transparent). Backdrops are first pulled toward
 their track's low sky, so the far layer is paler and lower in contrast than the road (docs/pixel-art.md, depth from
-layers). Integer math only, so --check is byte-identical on every machine. Rivals and the garage's paints are the
-player's car with the body hue turned; the garage's stripes are bit masks over its body. Needs Pillow.
+layers). Integer math only, so --check is byte-identical on every machine. The car is drawn by hand (CAR_FRAMES, read
+pixel for pixel, its colours kept exact); rivals and the garage's paints are it with the body ramp swapped for their
+own hue; the garage's stripes are bit masks over its body, one set per frame. Needs Pillow.
   python3 games/racing/tools/pictures.py           regenerate the headers
   python3 games/racing/tools/pictures.py --check   fail if any header is stale
 """
@@ -31,8 +32,11 @@ from PIL import Image
 GAME = Path(__file__).resolve().parents[1]
 GREEN, MAGENTA = "g", "m"
 # (name, source, max w, max h, key): sizes in art pixels; the game draws them 2 panel px per art px at the player's depth.
+# The car is drawn by hand on its own grid (art/car*.png, 34x28, transparent outside it) and read pixel for pixel:
+# straight, then leaning into a left and a right turn (render.cpp picks one from the steering).
+CAR_FRAMES = ("car.png", "car_left.png", "car_right.png")
+FRAME_SUFFIX = ("", "_L", "_R")
 SPRITES = (
-    ("CAR0", "car.png", 34, 30, GREEN),
     ("BOOST", "boost.png", 20, 20, MAGENTA),
     ("ROCKET", "rocket.png", 20, 20, GREEN),
     ("MISSILE", "missile.png", 10, 14, GREEN),
@@ -130,6 +134,11 @@ def sprite(source, mw, mh, key):
     return grid(img, box, w, h, key)
 
 
+def drawn(source):
+    img = Image.open(GAME / "art" / source).convert("RGBA")
+    return [[img.getpixel((x, y))[:3] if img.getpixel((x, y))[3] else None for x in range(img.width)] for y in range(img.height)]
+
+
 def backdrop(source, haze, pct):
     img = Image.open(GAME / "art" / source).convert("RGB")
     h = (img.height * BACKDROP_W + img.width // 2) // img.width
@@ -164,10 +173,13 @@ def median_cut(counts, n):
     return sorted(min(b, key=lambda e: (-e[1], e[0]))[0] for b in boxes)
 
 
-def snap(group, n):
+def snap(group, n, keep=()):
     """(palette, {name: rows of indices}) for pictures {name: rows of colours} that share one palette; index 0 is
-    transparent, so colours start at 1. Each colour goes to its nearest palette entry (RGB weighted 2:4:3)."""
-    palette = median_cut(Counter(p for rows in group.values() for row in rows for p in row if p is not None), n)
+    transparent, so colours start at 1. The colours in keep stay exact; the rest are cut down to fill the palette, and
+    each colour goes to its nearest palette entry (RGB weighted 2:4:3)."""
+    keep = set(keep)
+    rest = Counter(p for rows in group.values() for row in rows for p in row if p is not None and p not in keep)
+    palette = sorted(keep | set(median_cut(rest, n - len(keep))))
 
     @functools.cache
     def pick(p):
@@ -176,51 +188,74 @@ def snap(group, n):
     return palette, {name: [[0 if p is None else pick(p) for p in row] for row in rows] for name, rows in group.items()}
 
 
-def body(p):  # the car's red paint, not its tail lights, glass or tires
-    r, g, b = (v / 255 for v in p)
-    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
-    return (hue < 0.04 or hue > 0.94) and sat > 0.35 and 0.18 < light < 0.62
+# The car's body ramp, dark to light (docs/pixel-art.md, one palette): (hue turn in degrees, lightness, saturation).
+# Shadows turn toward blue, lights toward yellow, so every paint keeps the hue shift. art/car*.png are painted in
+# STOCK, the red ramp; every other colour on them (glass, tires, lamps) stays as drawn.
+BODY_RAMP = ((-22, 0.18, 0.62), (-10, 0.33, 0.72), (0, 0.48, 0.85), (12, 0.60, 0.95), (26, 0.74, 1.0))
+
+
+def toward(deg, goal, step):
+    """deg turned at most step degrees toward goal, the short way round."""
+    gap = (goal - deg + 180) % 360 - 180
+    return (deg + max(-step, min(step, gap))) % 360
+
+
+def body_ramp(hue, sat_k=1.0, light_k=1.0, lift=0.0):
+    out = []
+    for turn, light, sat in BODY_RAMP:
+        h = toward(hue * 360, 240 if turn < 0 else 60, abs(turn))
+        rgb = colorsys.hls_to_rgb(h / 360, min(0.95, light * light_k + lift), min(1.0, sat * sat_k))
+        out.append(tuple(round(v * 255) for v in rgb))
+    return out
+
+
+STOCK = body_ramp(0.0)
 
 
 def recolor(rows, hue, sat_k=1.0, light_k=1.0, lift=0.0):
-    def turn(p):
-        if p is None or not body(p):
-            return p
-        _, light, sat = colorsys.rgb_to_hls(*(v / 255 for v in p))
-        light = min(0.95, light * light_k + lift)
-        return tuple(round(v * 255) for v in colorsys.hls_to_rgb(hue, light, min(1.0, sat * sat_k)))
-
-    return [[turn(p) for p in row] for row in rows]
+    swap = dict(zip(STOCK, body_ramp(hue, sat_k, light_k, lift), strict=True))
+    return [[swap.get(p, p) for p in row] for row in rows]
 
 
 # Stripes (garage.h STRIPE_NAME order from 1): a bit per car pixel, row-major, set only on the body's paint, so a stripe
 # never covers glass, lights or tires. render.cpp colors the set pixels by the paint under them.
-def racing_stripe(x, y, w, h):
-    return abs(x * 2 + 1 - w) in range(3, 8)
+# Each shape gets the body's left and right ends on that row of the straight car; a leaning frame takes the straight
+# car's stripe, each row moved as far as that row of the car moved.
+def racing_stripe(x, y, left, right):
+    return abs(x * 2 - left - right) in range(3, 8)
 
 
 FLAME_REACH = (3, 7, 10, 5, 9, 12, 6, 10, 7, 4, 2)  # rows 12..22, the lower body: tongues from both sides inward
 
 
-def flames(x, y, w, h):
-    side = min(x, w - 1 - x)
+def flames(x, y, left, right):
+    side = min(x - left, right - x)
     return 12 <= y < 12 + len(FLAME_REACH) and side < FLAME_REACH[y - 12]
 
 
 BOLT = (10, 9, 8, 7, 6, 10, 9, 8, 7, 6, 5)  # rows 12..22: a zigzag bolt on each flank
 
 
-def lightning(x, y, w, h):
-    side = min(x, w - 1 - x)
+def lightning(x, y, left, right):
+    side = min(x - left, right - x)
     return 12 <= y < 12 + len(BOLT) and BOLT[y - 12] - 2 <= side <= BOLT[y - 12]
 
 
 STRIPES = (("RACING", racing_stripe), ("FLAMES", flames), ("LIGHTNING", lightning))
 
 
-def mask(rows, shape):
-    h, w = len(rows), len(rows[0])
-    bits = [1 if rows[y][x] is not None and body(rows[y][x]) and shape(x, y, w, h) else 0 for y in range(h) for x in range(w)]
+def moved(a, b, last):
+    """How far row b is row a moved sideways: the shift that lines up the most pixels, on a tie the nearest to last
+    (the row above's), as a plain row lines up equally well at more than one."""
+    return max(range(-3, 4), key=lambda d: (sum(p is not None and 0 <= x + d < len(b) and b[x + d] == p for x, p in enumerate(a)), -abs(d - last)))
+
+
+def mask(rows, shape, straight):
+    bits, d = [], 0
+    for y, (row, ref) in enumerate(zip(rows, straight, strict=True)):
+        xs = [x for x, p in enumerate(ref) if p in STOCK] or [0]
+        d = moved(ref, row, d)
+        bits += [int(0 <= x - d < len(ref) and p in STOCK and ref[x - d] in STOCK and shape(x - d, y, xs[0], xs[-1])) for x, p in enumerate(row)]
     data = [sum(bits[i + k] << k for k in range(8) if i + k < len(bits)) for i in range(0, len(bits), 8)]
     return data
 
@@ -234,11 +269,12 @@ def emit_palette(name, palette):
     return [f"inline constexpr uint16_t {name}[] = {{0,{data}}};  // [0] unused: transparent"]
 
 
-def emit(name, rows, palette):
+def emit(name, rows, palette, same=None):
+    """A picture; same: an earlier one with the same pixels, whose array it shares (a rival in a paint's colour)."""
     data = ",".join(str(p) for row in rows for p in row)
-    return [
-        f"inline constexpr uint8_t {name}_PX[] = {{{data}}};",
-        f"inline constexpr Pic {name}{{{len(rows[0])},{len(rows)},{name}_PX,{palette}}};",
+    px = f"{same}_PX" if same else f"{name}_PX"
+    return [f"inline constexpr uint8_t {px}[] = {{{data}}};"] * (not same) + [
+        f"inline constexpr Pic {name}{{{len(rows[0])},{len(rows)},{px},{palette}}};",
     ]
 
 
@@ -253,15 +289,20 @@ def pictures():
     """(kit palette, kit pictures, [(track palette, track pictures)]): every picture as rows of palette indices."""
     raw = {name: sprite(source, mw, mh, key) for name, source, mw, mh, key in SPRITES}
     kit = {n: r for n, r in raw.items() if not any(n in t for t in TRACK_PICS)}
-    for i, hue in enumerate(RIVAL_HUES):
-        kit[f"CAR{i + 1}"] = recolor(raw["CAR0"], hue)
-    for name, look in PAINTS:
-        kit[f"PAINT_{name}"] = recolor(raw["CAR0"], *look)
+    cars = {}
+    for suffix, source in zip(FRAME_SUFFIX, CAR_FRAMES, strict=True):
+        car = cars[f"CAR0{suffix}"] = drawn(source)
+        for name, look in PAINTS:
+            cars[f"PAINT_{name}{suffix}"] = recolor(car, *look)
+        for i, hue in enumerate(RIVAL_HUES):
+            cars[f"CAR{i + 1}{suffix}"] = recolor(car, hue)
+    kit.update(cars)
+    keep = {p for rows in cars.values() for row in rows for p in row if p is not None}
     tracks = []
     for i, (_, source) in enumerate(BACKDROPS):
         group = {f"BG{i}": backdrop(source, HAZE[i], HAZE_PCT[i]), **{n: raw[n] for n in TRACK_PICS[i]}}
         tracks.append(snap(group, TRACK_COLOURS))
-    return (*snap(kit, KIT_COLOURS), tracks)
+    return (*snap(kit, KIT_COLOURS, keep), tracks)
 
 
 def skyline(i):
@@ -286,22 +327,33 @@ def header():
     lines += [f'#include "skyline{i}.h"' for i in range(len(BACKDROPS))]
     lines += ["namespace racing::pic {"]
     lines += emit_palette("PAL_KIT", kit_palette)
+    seen = {}
     for name in kit:
-        lines += emit(name, kit[name], "PAL_KIT")
+        key = str(kit[name])
+        lines += emit(name, kit[name], "PAL_KIT", seen.get(key))
+        seen.setdefault(key, name)
     for i, (_, rows) in enumerate(tracks):
         for name in TRACK_PICS[i]:
             lines += emit(name, rows[name], f"PAL_TRACK{i}")
-    car = [[None if p == 0 else kit_palette[p - 1] for p in row] for row in kit["CAR0"]]
-    for name, shape in STRIPES:
-        lines += emit_mask(f"STRIPE_{name}", mask(car, shape))
-    paints = ", ".join(f"&PAINT_{n}" for n, _ in PAINTS)
-    stripes = ", ".join(f"STRIPE_{n}" for n, _ in STRIPES)
+
+    def colours(name):
+        return [[None if p == 0 else kit_palette[p - 1] for p in row] for row in kit[name]]
+
+    for s in FRAME_SUFFIX:
+        for name, shape in STRIPES:
+            lines += emit_mask(f"STRIPE_{name}{s}", mask(colours(f"CAR0{s}"), shape, colours("CAR0")))
+
+    def table(f):
+        return "{" + ", ".join(f(s) for s in FRAME_SUFFIX) + "}"
+
+    frames, n = len(FRAME_SUFFIX), len(PAINTS) + 1
     lines += [
-        f"inline constexpr const Pic* PAINT[{len(PAINTS) + 1}] = {{&CAR0, {paints}}};",
-        f"inline constexpr const uint8_t* STRIPE[{len(STRIPES) + 1}] = {{nullptr, {stripes}}};  // a bit per CAR0 pixel",
-    ]
-    lines += [
-        "inline constexpr const Pic* CAR[4] = {&CAR0, &CAR1, &CAR2, &CAR3};",
+        "// By frame: straight, leaning left, leaning right.",
+        f"inline constexpr const Pic* PAINT[{frames}][{n}] = " + table(lambda s: "{" + ", ".join([f"&CAR0{s}"] + [f"&PAINT_{p}{s}" for p, _ in PAINTS]) + "}") + ";",
+        f"inline constexpr const uint8_t* STRIPE[{frames}][{len(STRIPES) + 1}] = "
+        + table(lambda s: "{" + ", ".join(["nullptr"] + [f"STRIPE_{p}{s}" for p, _ in STRIPES]) + "}")
+        + ";  // a bit per car pixel",
+        f"inline constexpr const Pic* CAR[{frames}][4] = " + table(lambda s: "{" + ", ".join(f"&CAR{i}{s}" for i in range(4)) + "}") + ";",
         "inline constexpr const Pic* PICKUP[2] = {&BOOST, &ROCKET};",
         "inline constexpr const Pic* OBSTACLE[4] = {&ROCK, &CRATES, &SNOWBLOCK, &BARRIER};",
         "inline constexpr const Pic* PROP[4][2] = {{&CACTUS, &SPIRE}, {&PYLON, &DRUMS}, {&PINE, &CHEVRON}, {&LAMP, &NEON}};",

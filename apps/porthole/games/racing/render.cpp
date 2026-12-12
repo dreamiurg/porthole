@@ -86,31 +86,44 @@ void scaled(const pic::Pic& p, int cx, int bottom, float scale) {
   }
 }
 
+// The car's drawn frames (tools/pictures.py): straight, leaning into a left turn, a right one. A car leans once its
+// steering (-1..1) is past LEAN_ON and straightens under LEAN_OFF, so a wheel held near the edge does not flicker.
+enum { STRAIGHT, LEFT, RIGHT };
+constexpr float LEAN_ON = 0.4f, LEAN_OFF = 0.25f;
+int lean(float steer, int& frame) {
+  if (steer < -LEAN_ON) frame = LEFT;
+  else if (steer > LEAN_ON) frame = RIGHT;
+  else if (fabsf(steer) < LEAN_OFF) frame = STRAIGHT;
+  return frame;
+}
+int kidLean(float steer) { static int frame = STRAIGHT; return lean(steer, frame); }
 // The kid's car (garage.h): its paint (tools/pictures.py, the rivals' recolor) and a stripe over the body, colored by
 // the stock car's shade under it, two tones; on a light paint the stripe goes dark so it shows.
 constexpr uint32_t STRIPE_TONE[STRIPES][2] = {{0, 0}, {CREAM, 0xC8CCD8}, {GOLD, ORANGE}, {GOLD, 0xE0A020}};
 constexpr uint32_t STRIPE_ON_LIGHT[STRIPES][2] = {{0, 0}, {PLATE, INK}, {HELD, 0xC8301E}, {PLATE, INK}};
 constexpr bool LIGHT_PAINT[PAINTS] = {false, false, false, false, false, true, false, true, true};   // White, Gold, Chrome
-const pic::Pic& kidCar(int paint, int stripe) {
+const pic::Pic& kidCar(int paint, int stripe, int frame = STRAIGHT) {
   paint = paint < PAINTS ? paint : 0; stripe = stripe < STRIPES ? stripe : 0;
-  if (!stripe) return *pic::PAINT[paint];
+  if (!stripe) return *pic::PAINT[frame][paint];
   // The car's palette with the stripe's two tones in its last two entries (the kit's palette leaves them free).
   constexpr int LIGHT = 254, SHADE = 255;
   static_assert(sizeof pic::PAL_KIT / sizeof pic::PAL_KIT[0] <= LIGHT, "the kit palette leaves room for two tones");
+  static_assert(sizeof pic::CAR0_L_PX == sizeof pic::CAR0_PX && sizeof pic::CAR0_R_PX == sizeof pic::CAR0_PX, "every frame one size");
   static uint8_t px[sizeof pic::CAR0_PX];
   static uint16_t pal[256];
   static pic::Pic out{pic::CAR0.w, pic::CAR0.h, px, pal};
   static int made = -1;
-  if (made == paint * STRIPES + stripe) return out;
-  made = paint * STRIPES + stripe;
-  const pic::Pic& base = *pic::PAINT[paint];
-  const uint8_t* mask = pic::STRIPE[stripe];
+  if (made == (frame * PAINTS + paint) * STRIPES + stripe) return out;
+  made = (frame * PAINTS + paint) * STRIPES + stripe;
+  const pic::Pic& base = *pic::PAINT[frame][paint];
+  const pic::Pic& stock = *pic::PAINT[frame][0];
+  const uint8_t* mask = pic::STRIPE[frame][stripe];
   const uint32_t* tone = LIGHT_PAINT[paint] ? STRIPE_ON_LIGHT[stripe] : STRIPE_TONE[stripe];
   memcpy(pal, pic::PAL_KIT, sizeof pic::PAL_KIT);
   pal[LIGHT] = rgb888_to_565(tone[0]); pal[SHADE] = rgb888_to_565(tone[1]);
   for (int i = 0; i < base.w * base.h; i++) {
     const bool on = mask[i / 8] >> (i % 8) & 1;
-    px[i] = on ? ((pic::PAL_KIT[pic::CAR0.px[i]] >> 11) >= 20 ? LIGHT : SHADE) : base.px[i];   // the red's light or shade
+    px[i] = on ? ((pic::PAL_KIT[stock.px[i]] >> 11) >= 20 ? LIGHT : SHADE) : base.px[i];   // the red's light or shade
   }
   return out;
 }
@@ -325,16 +338,19 @@ void placeTrack(const Camera& cam) {
 float hop(const Car& c) { return airborne(c) ? sinf((float)(AIR_MS - c.airMs) / AIR_MS * 3.14159f) : 0; }   // 0..1..0
 void placeCars(const Camera& cam) {
   const Race& r = *cam.r;
+  static int leaning[CARS];   // each rival's lean frame, kept for the hysteresis
   for (int i = 1; i < CARS; i++) {
     const Car& c = r.car[i];
     if (c.finished || c.out) continue;   // home rivals leave the road; a kid took an out one's slot
     const float lift = hop(c) * 0.9f;
     const int look = c.paint == cam.lookalike ? 0 : c.paint;   // never a twin of the kid's paint: stock red instead
-    add({c.dist - cam.dist, pic::CAR[look], c.x, lift, true, 1, c.boostMs > 0});
+    // A rival leans by the steering its sideways motion needs (race.cpp slide): what it pulls plus what the bend pushes.
+    const int frame = lean((c.vx + curve(*r.track, c.dist) * DRIFT * c.speed * c.speed) / STEER_RATE, leaning[i]);
+    add({c.dist - cam.dist, pic::CAR[frame][look], c.x, lift, true, 1, c.boostMs > 0});
   }
   const Duo& d = *cam.duo;   // the other kids: the player's car with their avatar over it, never in the way
   for (int i = 0; i < d.mates; i++)
-    if (d.mate[i].onRoad) add({d.mate[i].dist - cam.dist, pic::CAR[0], d.mate[i].x, 0, true, 1, false, 1, d.mate[i].face});
+    if (d.mate[i].onRoad) add({d.mate[i].dist - cam.dist, pic::CAR[STRAIGHT][0], d.mate[i].x, 0, true, 1, false, 1, d.mate[i].face});
   for (const Rocket& k : r.rocket) if (k.live) add({k.dist - cam.dist, &pic::MISSILE, k.x, 0.15f, false, 2.6f});   // easy to follow
   for (const Puff& p : r.puff) if (p.ms) add({p.dist - cam.dist + 0.5f, &pic::PUFF, p.x, 0.2f, false, 1.8f});
 }
@@ -395,7 +411,7 @@ void scene(const View& v) {
   if (!sc) { sc = new (std::nothrow) Scratch(); if (sc) buildArc(); }
   if (!sc) return;
   const Car& p = r.car[PLAYER];
-  Camera cam{&r, track, p.dist - CAMERA_BACK, p.x * 0.7f, &duo, &kidCar(v.paint, v.stripe),
+  Camera cam{&r, track, p.dist - CAMERA_BACK, p.x * 0.7f, &duo, &kidCar(v.paint, v.stripe, kidLean(v.steer)),
              garage::RIVAL_LOOKALIKE[v.paint < PAINTS ? v.paint : 0]};
   if (fabsf(p.dist - scrollDist) < 50) scroll = fmodf(scroll + curve(*r.track, p.dist) * (p.dist - scrollDist) * 0.9f, 3600);
   else scroll = 0;   // a new race starts the skyline afresh
@@ -572,7 +588,7 @@ void wheelPreview(const View& v, int y) {   // a strip of road and the kid's car
   fill(110, y, 260, 72, th.roadA);
   fill(110, y, 260, 6, th.rumbleA); fill(110, y + 66, 260, 6, th.rumbleA);
   const float steer = v.steer;
-  const pic::Pic& s = kidCar(v.paint, v.stripe);
+  const pic::Pic& s = kidCar(v.paint, v.stripe, kidLean(steer));
   pic(s, 240 + (int)(steer * 90) - s.w, y + 6, 2);
 }
 // The faces on Race!: this kid's once in, then the boards near, lit when in (all lit before this kid is in).
@@ -636,7 +652,8 @@ struct Name8 { char s[12]; explicit Name8(const char* n) { utf8::copy(s, sizeof 
 void howToPage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
   heading(54, "How to race", 3, ORANGE);
-  pic(kidCar(v.paint, v.stripe), 92 + (int)(sinf(v.ms / 300.0f) * 6), 100, 2);
+  const float sway = cosf(v.ms / 300.0f);   // which way the car below is moving: it leans that way
+  pic(kidCar(v.paint, v.stripe, sway < -0.5f ? LEFT : sway > 0.5f ? RIGHT : STRAIGHT), 92 + (int)(sinf(v.ms / 300.0f) * 6), 100, 2);
   text(176, 118, "Turn to steer", 2, CREAM);
   pic(pic::BOOST, 86, 176, 2); pic(pic::ROCKET, 126, 176, 2);
   text(176, 182, "Grab boosts", 2, CREAM);
@@ -802,7 +819,7 @@ int addRow(Kid* k, int n, const Kid& row) {   // in order: returns the rows now
 int resultRows(const Duo& d, Kid* k) {
   int n = 1;
   for (int i = 0; i < d.rivals; i++)
-    n = addRow(k, n, {pic::CAR[d.rival[i].paint % 4], "Rival", d.rival[i].place, true, false, false, d.rival[i].ms, true});
+    n = addRow(k, n, {pic::CAR[STRAIGHT][d.rival[i].paint % 4], "Rival", d.rival[i].place, true, false, false, d.rival[i].ms, true});
   for (int i = 0; i < d.mates; i++) {
     const Mate& m = d.mate[i];
     if (m.in) n = addRow(k, n, {m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs});
@@ -1025,9 +1042,9 @@ void draw(const View& v) {
 }
 
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }
-float carReach() { return DEPTH_K / (float)(CAR_DEPTH - PIC_SCALE * pic::CAR[0]->h) - DEPTH_K / CAR_DEPTH; }
+float carReach() { return DEPTH_K / (float)(CAR_DEPTH - PIC_SCALE * pic::CAR[STRAIGHT][0]->h) - DEPTH_K / CAR_DEPTH; }
 float pxPerHalfWidth() { return ROAD_SLOPE * CAR_DEPTH; }
-float carHalf() { return (float)(pic::CAR[0]->w * PIC_SCALE / 2) / (ROAD_SLOPE * CAR_DEPTH); }
+float carHalf() { return (float)(pic::CAR[STRAIGHT][0]->w * PIC_SCALE / 2) / (ROAD_SLOPE * CAR_DEPTH); }
 float obstacleHalf(int track, const Feature& o) {
   const int copies = obstacleCopies(track, o);
   const float scale = obstacleSize(track, o, copies) * PIC_SCALE;
