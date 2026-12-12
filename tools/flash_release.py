@@ -5,8 +5,11 @@
 
 A dev build never updates itself; this returns a board to the release channel after bench work. It downloads
 porthole-<ver>-web.zip (the release's parts, written one by one, no nvs), refuses a parts.json that is not the four
-expected parts or that touches nvs, then backs up nvs and refuses a release older than the board (safe_flash.py;
-ALLOW_OLDER=1 overrides), then writes each part at its offset with esptool write_flash. Nothing is erased.
+expected parts or that touches nvs, then backs up nvs and nvs2 and refuses a release older than the board
+(safe_flash.py; ALLOW_OLDER=1 overrides), then writes each part at its offset with esptool write_flash. Nothing is
+erased. A release from before nvs2 (the second save store, in the coredump partition's upper half) put on with
+ALLOW_OLDER=1 erases nvs2 at its first boot: its telemetry log takes the whole partition. Restore nvs2's copy after
+going back to a newer release (safe_flash.py says how).
 """
 
 import json

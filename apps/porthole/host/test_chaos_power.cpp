@@ -1,13 +1,14 @@
 // Power cuts during saves (host/power.h), one seeded room a seed: a device with up to four kids lives a few lives,
 // each ended by pulling the power; in a life the kids play every game in the image through the real shell, with
-// random fingers and tilt. The NVS loses power at a write (that write lost, or torn: a prefix of its new bytes over
+// random fingers and tilt. Each seed puts about half the games' namespaces in the second store (nvs2), as a new game's
+// will be, so a cut, a tear, a full store or a failed read meets both. The NVS loses power at a write (that write lost, or torn: a prefix of its new bytes over
 // the old), is full for a while (writes refused), or fails one read at a boot. After each boot:
 //   - the shell comes up; every kid whose record landed is there (torn: a record its crc refuses is counted)
 //   - a newer firmware's save is never written over (power.h asserts each write)
 //   - a game's save the shell was handed is on flash by the end of that frame unless a fault hit it, and on flash when
 //     the game is left; the stars a record writes are accounted for by the open game's save, already on flash
-//   - storage full: Info's line says so exactly while the last game save failed, retries back off to about 5 minutes
-//     and catch up once there is room
+//   - storage full (the open game's store, or both): Info's line says so exactly while the last game save failed,
+//     retries back off to about 5 minutes and catch up once there is room
 // Then the sys keys' writers one at a time (old value, a cut new one, the loader), and telemetry's flash log through
 // cuts in writes and erases: nothing sent comes back, nothing comes twice, nothing out of order.
 // `make test` runs a fast set; `--seeds A-B` sweeps (make chaos), `--seed N --profile ROOM` replays.
@@ -100,7 +101,10 @@ struct World {
   int tries = 0, opens = 0;               // writes at the open game's key while full; games opened while full
   World(uint32_t seed, const Room& r, Stats& s) : room(r), st(s), rng(seed) {
     disk.rng = &rng; disk.st = &st; disk.room = &room; disk.who = this; disk.landed = onLand;
-    for (int k = 0; k < N_APPS; k++) { spy[k].g = APPS[k]; list[k] = &spy[k]; }
+    for (int k = 0; k < N_APPS; k++) {
+      spy[k].g = APPS[k]; list[k] = &spy[k];
+      if (APPS[k]->store() && rng.pct(50)) disk.second.insert(APPS[k]->store());   // before any write: for good
+    }
   }
   ~World() { sh.~Shell(); free(&sh); }
   static void onLand(void* w, const std::string& k, const Bytes& v) { ((World*)w)->landed(k, v); }
@@ -239,10 +243,10 @@ bool step(World& w, uint32_t dt, bool quiet = false) {
 // on flash within the retries' longest wait (320 s), and Info's line is gone.
 void fullSpell(World& w) {
   w.fullSince = w.ms; w.fullUntil = w.ms + w.rng.range(3000, 400000); w.tries = w.opens = 0;
-  w.disk.refusing = true;
   const std::string k = w.open;
+  w.disk.refusing = w.disk.store(w.spy[w.openK].store()) | (w.rng.pct(30) ? Disk::NVS | Disk::NVS2 : 0);
   while (w.ms < w.fullUntil && !w.disk.down) step(w, w.rng.pct(50) ? 2000 : 33, w.rng.pct(50));
-  w.disk.refusing = false;
+  w.disk.refusing = 0;
   for (const uint32_t end = w.ms + 330000; w.ms < end && !w.disk.down && w.open == k;) step(w, 1000, true);
   Spy* s = openSpy(w);
   if (w.disk.down || w.open != k || !s || s->last.empty() || w.disk.pinned.count(k)) return;
@@ -344,7 +348,7 @@ void sysWriter(World& w) {
   assert(k.get(d) == g_a);
   d.boot();
   if (w.room.cut) d.cutAt = d.writes;
-  else if (w.room.full) d.refusing = true;
+  else if (w.room.full) d.refusing = Disk::NVS;   // sys is in nvs
   k.put(d, g_b);
   w.st.sysCuts++;
   d.boot();
@@ -470,10 +474,11 @@ void seed(uint32_t seed, const Room& room, Stats& st) {
 void tell(const Stats& s) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
   printf("; %llu boots, %llu frames, %llu writes landed (%llu game saves tried), %llu cuts (%llu torn), %llu refused, "
-         "%llu reads failed, %llu sys writes cut, %llu events, %llu flash writes (%llu cut), %llu star records, %llu newer saves kept; outcomes: %llu kids lost to a "
+         "%llu reads failed (nvs2: %llu writes, %llu cuts, %llu torn, %llu refused, %llu reads failed), %llu sys writes cut, %llu events, %llu flash writes (%llu cut), %llu star records, %llu newer saves kept; outcomes: %llu kids lost to a "
          "torn record, %llu boots missing a kid, %llu saves written over unread, %llu stars ahead of their save, "
          "%llu sys values mixed, %llu events lost, %llu sent again\n",
          u(s.boots), u(s.frames), u(s.writes), u(s.gameSaves), u(s.cuts), u(s.torn), u(s.refused), u(s.readFails),
+         u(s.writes2), u(s.cuts2), u(s.torn2), u(s.refused2), u(s.readFails2),
          u(s.sysCuts), u(s.events), u(s.flashWrites), u(s.flashCuts), u(s.starSaves), u(s.newerKept), u(s.profilesTorn), u(s.profilesHidden),
          u(s.overwroteUnread), u(s.starsAhead), u(s.sysMixed), u(s.eventsLost), u(s.eventsResent));
 }

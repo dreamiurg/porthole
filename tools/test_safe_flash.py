@@ -60,8 +60,12 @@ print("safe_flash self-check passed")
 
 
 def fake_esptool(port: str, *args: str) -> str:
-    Path(args[-1]).write_bytes(bytes(nvs))
+    reads.append(args[-3:-1])
+    Path(args[-1]).write_bytes(bytes(nvs) if args[-3] == hex(sf.NVS_OFFSET) else b"\xff" * int(args[-2], 16))
     return "MAC: aa:bb:cc:dd:ee:ff\n"
+
+
+reads: list[tuple[str, ...]] = []
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -78,4 +82,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert sf.backup_and_check("/dev/fake", release="0.43.8") == "/dev/fake"
     del os.environ["ALLOW_OLDER"]
     assert len(list((Path(tmp) / "aabbccddeeff").glob("nvs-*.bin"))) >= 1  # every run kept a copy
+    assert len(list((Path(tmp) / "aabbccddeeff").glob("nvs2-*.bin"))) >= 1  # and of nvs2
+    assert set(reads) == {("0x9000", "0x5000"), ("0xff8000", "0x8000")}, reads  # only the two stores are read
 print("safe_flash release guard passed")

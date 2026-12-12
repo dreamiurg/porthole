@@ -4,13 +4,15 @@
 Run by `make flash` as: safe_flash.py [--port P] -- <upload command...>; the resolved port is appended as
 `--upload-port P`. Before the upload it
   1. copies the board's nvs partition (every profile and save) to local/nvs/<mac>/nvs-<time>.bin in the main checkout
-     (gitignored), and stops
-     if it cannot: no backup, no flash;
+     (gitignored), and the second save store, nvs2 (the coredump partition's upper 32 KB, apps/porthole/os/nvs_stores.h),
+     to nvs2-<time>.bin beside it, and stops if it cannot: no backup, no flash;
   2. reads "sys"/"ran" (the release last booted, firmware/main.cpp) and "sys"/"tried" (the last one downloaded over
      the air) from that copy, and stops unless the newer one's tag is in HEAD. A build from a branch cut before it is older firmware than the board's: in 2026-11 one
      ran over 0.43.9 and hid three of four profiles until a newer build went back on. ALLOW_OLDER=1 skips the check.
 tools/flash_release.py runs the same two steps (backup_and_check) against a published release's version instead of HEAD.
 Restore a copy with: pio pkg exec -p tool-esptoolpy -- esptool.py -p PORT write_flash 0x9000 <copy>
+(an nvs2 copy at 0xFF8000). ALLOW_OLDER=1 onto a build from before nvs2 can lose nvs2: that build's telemetry log
+takes the whole coredump partition, reads nvs2 as a broken log and erases it. Its copy is how to put it back.
 The copies hold the kids' names and progress: local/ is gitignored, so they stay on this computer and out of git.
 """
 
@@ -24,6 +26,7 @@ import zlib
 from pathlib import Path
 
 NVS_OFFSET, NVS_SIZE = 0x9000, 0x5000  # apps/porthole/partitions.csv
+NVS2_OFFSET, NVS2_SIZE = 0xFF8000, 0x8000  # coredump (0xFF0000, 64 KB) after the log's 32 KB: os/nvs_stores.h
 PAGE, ENTRIES = 4096, 126
 BOARD_VIDS = ("VID:PID=1A86:", "VID:PID=303A:")  # the CH343 bridge, the ESP32-S3's own USB
 # The main checkout's local/, never a worktree's: removing a worktree would delete the copies with it.
@@ -99,16 +102,20 @@ def backup_and_check(port: str, release: str | None = None) -> str:
     checkout (it must contain that release's tag), or `release`, a published version. Returns the port."""
     port = port or find_port()  # make passes "" for none
     BACKUPS.mkdir(parents=True, exist_ok=True)
-    read = BACKUPS / "reading.bin"
-    # watchdog_reset: the board boots its firmware again, even if the checks below stop here (an RTS reset can leave
-    # it in download mode, a black screen).
+    read, read2 = BACKUPS / "reading.bin", BACKUPS / "reading2.bin"
+    # One read a store (esptool reads one range a call). watchdog_reset after each: the board boots its firmware
+    # again, even if the second read or the checks below stop here (an RTS reset can leave it in download mode, a
+    # black screen).
     out = esptool(port, "--after", "watchdog_reset", "read_flash", hex(NVS_OFFSET), hex(NVS_SIZE), str(read))
-    if read.stat().st_size != NVS_SIZE:
+    esptool(port, "--after", "watchdog_reset", "read_flash", hex(NVS2_OFFSET), hex(NVS2_SIZE), str(read2))
+    if read.stat().st_size != NVS_SIZE or read2.stat().st_size != NVS2_SIZE:
         sys.exit("safe_flash: short nvs read, nothing flashed")
     mac = next((ln.split()[-1] for ln in out.splitlines() if ln.startswith("MAC:")), "board")
     folder = BACKUPS / mac.replace(":", "")
     folder.mkdir(exist_ok=True)
-    copy = read.rename(folder / time.strftime("nvs-%Y%m%d-%H%M%S.bin"))
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    copy = read.rename(folder / f"nvs-{stamp}.bin")
+    read2.rename(folder / f"nvs2-{stamp}.bin")
     nvs = copy.read_bytes()
     newest = max((v for k in ("ran", "tried") if (v := version(nvs_string(nvs, "sys", k)))), default=None)
     board = ".".join(map(str, newest)) if newest else "no release recorded"

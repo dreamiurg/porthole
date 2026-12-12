@@ -479,6 +479,7 @@ static void telemetryCommand() {
   Serial.printf("[porthole] telemetry %s%s\n", t.level ? "on: " : "off", t.host);
 }
 static void meterCommand();
+static void nvs2Command();
 static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
   else if (c == 'G') gravityCommand();
@@ -488,6 +489,7 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of 
   else if (c == 'L') homeCommand();
   else if (c == 'Y') telemetryCommand();
   else if (c == 'B') meterCommand();
+  else if (c == 'N') nvs2Command();
   else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
@@ -495,8 +497,12 @@ static void printSystem() {   // the tail of "S": version, slot and where the up
   const shell::ClockStatus clock = g_sys.clockStatus();
   nvs_stats_t nvs = {};
   nvs_get_stats(nullptr, &nvs);   // saves share the 5-page nvs partition with wifi and the clock; when it fills, saves fail
+  nvs_stats_t nvs2 = {};
+  const bool open2 = nvs_get_stats("nvs2", &nvs2) == ESP_OK;   // the second store (os/nvs_stores.h); -1: not open
   // stack_free: the least the 8 KB loop stack ever had left, in bytes. Boot's save migrations are its deepest known path.
-  Serial.printf("nvs_used=%u nvs_free=%u stack_free=%u ", (unsigned)nvs.used_entries, (unsigned)nvs.available_entries,
+  Serial.printf("nvs_used=%u nvs_free=%u nvs2_used=%ld nvs2_free=%ld stack_free=%u ", (unsigned)nvs.used_entries,
+                (unsigned)nvs.available_entries, open2 ? (long)nvs2.used_entries : -1L,
+                open2 ? (long)nvs2.available_entries : -1L,
                 (unsigned)uxTaskGetStackHighWaterMark(nullptr));
   Serial.printf("heap=%lu now=%lu version=%s slot=%s update=%d pct=%d available=%s last_check=%lu "
                 "sys_time=%d sys_sync=%lu sys_off=%d\n",
@@ -511,6 +517,17 @@ static void resetCommand() {
   board::eraseNamespace(shell::NS);
   for (App* a : APPS) board::eraseNamespace(a->store());
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
+}
+// N<text>: the board check of the second store (os/nvs_stores.h): writes text to nvs2's probe key and reads it back;
+// a bare N reads it (after a reboot: it must still be there).
+static void nvs2Command() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
+  if (arg.length() && !board::saveBlob("nvs2probe", "k", arg.c_str(), arg.length() < 63 ? arg.length() : 63)) {
+    Serial.println("[nvs2] write failed"); return;
+  }
+  char got[64] = {0}; bool failed = false;
+  board::loadBlob("nvs2probe", "k", got, sizeof got - 1, &failed);
+  Serial.printf("[nvs2] probe=\"%s\"%s\n", got, failed ? " (unreadable)" : "");
 }
 // B<mV>: the battery's voltage from a meter, now; the board keeps the scale that makes its reading match. B0: back to
 // the vendor's formula and the default full (learned again at the next charge).

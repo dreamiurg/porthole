@@ -173,21 +173,26 @@ struct RamFlash final : telemetry::Flash {
   uint8_t b[SIZE];
   int erases = 0;
   RamFlash() { memset(b, 0xff, sizeof b); }
-  uint32_t size() const override { return SIZE; }
+  uint32_t shown = SIZE;   // the size the log is given: less than the flash it sits in (the coredump partition's half)
+  uint32_t reach = 0;      // one past the highest byte the log read, wrote or erased
+  uint32_t size() const override { return shown; }
   bool flaky = false, tried = false;   // flaky: every read fails once, then works when tried again
   uint32_t deadFrom = SIZE, deadTo = SIZE;   // reads in [deadFrom, deadTo) never work (flash it cannot read this boot)
   bool read(uint32_t at, void* out, size_t n) override {
+    reached(at, n);
     if (flaky && (tried = !tried)) return false;
     if (at + n > SIZE || (at >= deadFrom && at < deadTo)) return false;
     memcpy(out, b + at, n); return true;
   }
   bool write(uint32_t at, const void* in, size_t n) override {
+    reached(at, n);
     if (at + n > SIZE) return false;
     const uint8_t* v = (const uint8_t*)in;
     for (size_t i = 0; i < n; i++) { if ((b[at + i] & v[i]) != v[i]) return false; b[at + i] = v[i]; }
     return true;
   }
-  bool erase(uint32_t at) override { if (at % SECTOR || at >= SIZE) return false; memset(b + at, 0xff, SECTOR); erases++; return true; }
+  void reached(uint32_t at, size_t n) { reach = at + (uint32_t)n > reach ? at + (uint32_t)n : reach; }
+  bool erase(uint32_t at) override { reached(at, SECTOR); if (at % SECTOR || at >= SIZE) return false; memset(b + at, 0xff, SECTOR); erases++; return true; }
   bool blank() const { for (uint8_t x : b) if (x != 0xff) return false; return true; }
 };
 
@@ -370,6 +375,32 @@ static void optOut() {
 }
 
 // Switched on and off on a car ride: each boot writes on where the last one stopped, so the ring keeps every boot's.
+// The log in the coredump partition's lower half (firmware/net.cpp): whatever it holds from the whole-partition log of
+// before, and however often its ring goes round, it never reads, writes or erases the upper half, nvs2's.
+static void lowerHalf() {
+  using telemetry::P;
+  static RamFlash f;
+  const telemetry::Prop p[] = {P("game", "racing"), P("secs", 61L)};
+  telemetry::Queue& old = boot(PH, &f, 1);   // the old firmware: the log had all sixteen sectors
+  for (int i = 0; i < 1500; i++) { old.record("game_heartbeat", p, 2); old.save(); old.drop(1); }
+  CHECK(f.b[RamFlash::SIZE - telemetry::Flash::SECTOR] != 0xff);   // it went round into the upper half
+  f.shown = RamFlash::SIZE / 2;
+  memset(f.b + f.shown, 0x5a, RamFlash::SIZE - f.shown);   // nvs2 there now
+  f.reach = 0;
+  for (uint32_t b = 2; b < 6; b++) {
+    telemetry::Queue& q = boot(PH, &f, b);
+    for (int i = 0; i < 800; i++) { q.record("game_heartbeat", p, 2); q.save(); if (i % 3) q.drop(1); }
+  }
+  telemetry::Queue& q = boot(PH, &f, 6);
+  CHECK(q.size() > 0);
+  telemetry::Config off; telemetry::parseConfig("off", off);
+  q.configure(off); q.save();   // Off wipes the log: its half only
+  CHECK(f.reach <= f.shown);
+  bool upperKept = true, lowerBlank = true;
+  for (uint32_t i = 0; i < RamFlash::SIZE; i++) (i < f.shown ? lowerBlank : upperKept) &= f.b[i] == (i < f.shown ? 0xff : 0x5a);
+  CHECK(upperKept && lowerBlank);
+}
+
 static void manyBoots() {
   using telemetry::P;
   static RamFlash f;
@@ -395,6 +426,7 @@ int main() {
   full();
   optOut();
   manyBoots();
+  lowerHalf();
   printf("test_telemetry: %d checks passed\n", checks);
   return 0;
 }
