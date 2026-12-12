@@ -1,0 +1,36 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+snap k2_c1_launcher
+tap 81 13
+wait 600
+snap k2_c2_picker
+tap 85 108
+wait 800
+tap 42 127
+wait 300
+tap 38 55
+wait 300
+tap 66 126
+wait 300
+tap 93 103
+wait 300
+tap 117 127
+wait 800
+tap 122 59
+wait 800
+tap 124 103
+wait 800
+tap 40 117
+wait 300
+tap 41 119
+wait 300
+tap 39 118
+wait 300
+tap 42 116
+wait 900
+snap k2_pw_before_900
+tap 40 117
+wait 300
+snap k2_pw_after_900

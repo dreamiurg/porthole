@@ -32,12 +32,15 @@ wait 450
 expect-screen sys_admin
 ui-check sys_admin-off
 snap 01_admin
-down 80 94
+tap 80 12
+wait 450
+expect-screen sys_info
+down 80 74
 move 140 80
 up
 wait 450
 # a slow press counts like a tap
-hold 80 94
+hold 80 74
 wait 450
 expect-screen sys_time
 tap 52 129
@@ -50,8 +53,12 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-expect-screen sys_admin
-tap 80 70
+expect-screen sys_info
+tap 106 132
+wait 450
+tap 124 35
+wait 450
+tap 80 67
 wait 450
 expect-screen sys_pin_set
 ui-check sys_pin_set
@@ -85,7 +92,9 @@ expect-screen sys_info
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 80 70
+tap 124 35
+wait 450
+tap 80 67
 wait 450
 tap 49 63
 tap 79 126
@@ -133,10 +142,7 @@ tap 79 63
 tap 79 126
 wait 900
 expect-screen sys_info
-tap 106 132
-wait 450
-expect-screen sys_admin
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 52 129
@@ -174,10 +180,7 @@ tap 79 126
 tap 79 63
 tap 79 126
 wait 900
-tap 106 132
-wait 450
-expect-screen sys_admin
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 52 129
@@ -235,7 +238,9 @@ wait 900
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 80 70
+tap 124 35
+wait 450
+tap 80 67
 wait 450
 tap 79 63
 tap 49 84
@@ -273,7 +278,9 @@ expect-screen sys_info
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 80 118
+tap 124 35
+wait 450
+tap 80 90
 wait 450
 expect-screen sys_remove
 ui-check sys_remove
@@ -281,11 +288,11 @@ snap 07_remove
 tap 80 94
 wait 450
 expect-screen sys_admin
-tap 80 118
+tap 80 90
 wait 450
 tap 80 12
 wait 450
-tap 80 118
+tap 80 90
 wait 450
 tap 80 118
 wait 450

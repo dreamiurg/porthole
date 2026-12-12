@@ -1,0 +1,18 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+tap 81 13
+wait 600
+down 78 144
+wait 3000
+wait 5500
+up
+wait 400
+tap 80 50
+wait 800
+snap k2_z1_f1_players
+tap 80 78
+wait 800
+snap k2_z2_f1_player_kid
+ui

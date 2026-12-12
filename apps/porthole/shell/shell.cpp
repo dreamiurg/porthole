@@ -12,6 +12,13 @@
 using namespace gfx;
 using shell::Record;
 
+// A board from before the wizard has profiles and no answers: it never sees the wizard, and plays on as "My kids".
+// A record from a newer firmware is an answer too: it is never written over.
+static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
+  if (shell::loadSetup(st, s) || shell::newerSetup(st)) return true;   // a corrupt one of ours is rewritten
+  if (hasProfiles) shell::saveSetup(st, s);
+  return hasProfiles;   // a write that failed never opens the wizard either
+}
 // An Admin switch's one byte in "sys": only a stored 1 is on (missing, or a stray value, is off).
 static bool storedOn(shell::Store& st, const char* key) { uint8_t v = 0; return st.load("sys", key, &v, 1) == 1 && v == 1; }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
@@ -27,30 +34,46 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
   warmupOn_ = storedOn(st, "warmup");
-  lan::setEnabled(storedOn(st, "together"));   // Race together (Admin 3/3): off on a board from before it
+  lan::setEnabled(storedOn(st, "together"));   // Race together (Device 3/3): off on a board from before it
   quiz_ = nullptr; warm_ = false;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
   locks_ = shell::loadPinLocks(st);
+  setupSaved_ = setupKnown(st, setup_, prof_.count() > 0);
+  wizard_ = false;
   if (sys_) sys_->info(info_);
   if (storedOn(st, "demo")) enterMode(true); else land();
   gate_.closed = false;   // boot: no finger to guard against
 }
-void Shell::land() { if (prof_.count()) go(SH_PICK); else startNew(); }   // a fresh device goes straight to making the first profile
+void Shell::land() {   // a fresh device asks the grown-up first; once that is done, no profile left means making one
+  if (prof_.count()) go(SH_PICK); else if (!setupSaved_) setupStart(); else startNew();
+}
+bool Shell::kidsHere() const {
+  for (int id = 0; id < MAX_PROFILES; id++) if (prof_.used[id] && shell::limitedAge(prof_.rec[id].age, setup_.teens)) return true;
+  return false;
+}
 uint32_t Shell::lastSeen() const {
   uint32_t t = 0;
   for (int id = 0; id < MAX_PROFILES; id++) if (prof_.used[id] && prof_.rec[id].lastPlayed > t) t = prof_.rec[id].lastPlayed;
   return t;
 }
+// The wizard's steps include screens of its own and a few it borrows; anywhere else it is over.
+bool Shell::wizardStep(Screen s) {
+  static_assert(SH_SETUP_TIME == SH_SETUP_WHO + 1 && SH_SETUP_CODE == SH_SETUP_WHO + 2 && SH_SETUP_DONE == SH_SETUP_WHO + 3, "the wizard's own screens in a row");
+  static_assert(SH_SYS_PASS == SH_SYS_WIFI + 1 && SH_SYS_JOIN == SH_SYS_WIFI + 2, "the wifi screens in a row");
+  return s == SH_NAME || (s >= SH_SETUP_WHO && s <= SH_SETUP_DONE) || (s >= SH_SYS_WIFI && s <= SH_SYS_JOIN) || s == SH_SYS_PIN_SET || s == SH_SYS_PIN_AGAIN;
+}
 void Shell::go(Screen s) {
   if (demo_ && s == SH_PICK) s = SH_LAUNCHER;   // demo mode has one guest and no picker: "back" is the games
   const Screen screen0 = screen_;
+  if (!wizardStep(s)) wizard_ = false;
   screen_ = s; screenMs_ = ms_; titleMs_ = 0; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
   // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/ui.h).
   if (pad || (s == SH_AVATAR && screen0 == SH_NAME)) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);
+  grownUpNew_ &= s != SH_PICK;
   if (s == SH_PICK && active_ >= 0) { active_ = -1; telemetry::player(""); }   // nobody is playing while the picker shows
-  if (s == SH_SYS_INFO || s == SH_SYS_UPD) { sys_->info(info_); upd_ = sys_->status(); }   // drawn before their first update
+  if (s == SH_SYS_INFO || s == SH_SYS_UPD || s == SH_SYS_ABOUT) { sys_->info(info_); upd_ = sys_->status(); }   // drawn before their first update
 }
 void Shell::toast(const char* s) { snprintf(toast_, sizeof toast_, "%s", s); toastUntil_ = ms_ + 1500; }
 
@@ -62,7 +85,8 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSysJoin, &Shell::updateSysHome, &Shell::updateSysAddr, &Shell::updateSysFind, &Shell::updateLight, &Shell::updateSysAdmin, &Shell::updateSysPin, &Shell::updateSysPin,
     &Shell::updateSysPin, &Shell::updateSysConfirm, &Shell::updateSysConfirm, &Shell::updateSysPlayers, &Shell::updateSysPlayerPin,
     &Shell::updateSysClock, &Shell::updateSysTime, &Shell::updateSysWindow, &Shell::updateSysAllowance,
-    &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateShow, &Shell::updateApp};
+    &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateSysAbout, &Shell::updateSysSetupAgain,
+    &Shell::updateSetupWho, &Shell::updateSetupTime, &Shell::updateSetupCode, &Shell::updateSetupDone, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
   if (clockBack_) { clockBack_ = false; shell::restAhead(*st_, prof_, now_); }
@@ -89,7 +113,8 @@ void Shell::render() {
     &Shell::drawSysJoin, &Shell::drawSysHome, &Shell::drawSysAddr, &Shell::drawSysFind, &Shell::drawLight, &Shell::drawSysAdmin, &Shell::drawSysPin, &Shell::drawSysPin,
     &Shell::drawSysPin, &Shell::drawSysConfirm, &Shell::drawSysConfirm, &Shell::drawSysPlayers, &Shell::drawSysPlayerPin,
     &Shell::drawSysClock, &Shell::drawSysTime, &Shell::drawSysWindow, &Shell::drawSysAllowance,
-    &Shell::drawSysZone, &Shell::drawSysZoneSearch, &Shell::drawSysGames, &Shell::drawShow, &Shell::drawApp};
+    &Shell::drawSysZone, &Shell::drawSysZoneSearch, &Shell::drawSysGames, &Shell::drawSysAbout, &Shell::drawSysSetupAgain,
+    &Shell::drawSetupWho, &Shell::drawSetupTime, &Shell::drawSetupCode, &Shell::drawSetupDone, &Shell::drawShow, &Shell::drawApp};
   static_assert(sizeof DRAW / sizeof DRAW[0] == SH_APP + 1, "one draw per screen, in Screen order");
   const ScreenFn fn = DRAW[screen_];     // see update()
   (this->*fn)();
@@ -115,9 +140,12 @@ void Shell::startNew() {
 // Deleting always takes a code (a parent decision of 2026-11-09: two long presses by a small kid must not delete a
 // profile): the kid's own, or the grown-up's from "Admin" on that pad; with no kid code, the grown-up's; with
 // neither, nobody can, and a card says who can fix that.
+// A grown-up's (or an unlimited teen's) profile with no code of its own is behind the grown-up code where kids play,
+// so a kid out of time cannot open it instead.
 void Shell::choose(int id, bool del) {
   target_ = id; deleting_ = del;
   if (prof_.rec[id].pin) { resetPin(); go(SH_PIN); }
+  else if (!del && adminPin_ && kidsHere() && !shell::limitedAge(prof_.rec[id].age, setup_.teens)) askAdmin(SH_LAUNCHER);
   else if (!del) select(id);
   else if (adminPin_) askAdmin(SH_DELETE);
   else go(SH_NO_DELETE);
@@ -173,13 +201,20 @@ void Shell::tellPlayer() {
   telemetry::player(id);
   telemetry::emit("player_selected", {telemetry::P("avatar", (long)rec().avatar), telemetry::P("age", (long)rec().age)});
 }
-void Shell::finishCreate(uint16_t pin) {
+int Shell::makeProfile(uint16_t pin) {
   draft_.pin = pin; draft_.madeDay = (uint16_t)os::dayOf(now_);
   const char* stores[MAX_APPS]; int n = appStores(stores);
-  int id = shell::create(*st_, prof_, draft_, stores, n);
-  if (id < 0) { go(SH_PICK); return; }   // full: the picker hides "+" at four, so only a sim script gets here
+  const int id = shell::create(*st_, prof_, draft_, stores, n);
+  if (id < 0) return id;
   pinClear(id);   // a new kid never inherits a deleted one's strikes, even with the same code
   news_.load(*st_, prof_, id); news_.fresh();   // nor news from before they came: everything there is now is theirs to find
+  return id;
+}
+void Shell::finishCreate(uint16_t pin) {
+  const bool firstKid = setup_.who == shell::WHO_ME && !kidsHere() && shell::limitedAge(draft_.age, setup_.teens);
+  const int id = makeProfile(pin);
+  if (id < 0) { go(SH_PICK); return; }   // full: the picker hides "+" at four, so only a sim script gets here
+  if (firstKid) { setupKid(); return; }
   select(id);
 }
 int Shell::appStores(const char** out) const {
@@ -187,7 +222,8 @@ int Shell::appStores(const char** out) const {
   for (int k = 0; k < nApps_ && n < MAX_APPS; k++) out[n++] = apps_[k]->store();
   return n;
 }
-int Shell::createProfile(const char* name, uint8_t age, const char* code) {
+int Shell::createProfile(const char* name, uint8_t age, const char* code) {   // a board set up outside the wizard
+  if (!setupSaved_) setupSaved_ = shell::saveSetup(*st_, setup_);
   memset(&draft_, 0, sizeof draft_);
   snprintf(draft_.name, sizeof draft_.name, "%s", name); draft_.age = age;
   const int id = prof_.firstFree();
@@ -282,7 +318,7 @@ static ui::Box pickRow(int i, int rows) { return {24, 80 - (rows * 26 - 2) / 2 +
 static const uint32_t DELETE_HOLD_MS = 3000, DELETE_HINT_MS = 1000;
 void Shell::updatePick() {
   if (titleHeld()) { enterSystem(); return; }
-  if (askSleep()) return;
+  if (askSleep() || gearUsed()) return;
   int n = prof_.count(), rows = prof_.firstFree() < 0 ? n : n + 1;
   for (int i = 0; i < rows; i++) {
     ui::Box b = pickRow(i, rows);
@@ -326,19 +362,25 @@ void Shell::drawPick() {
     if (dy && in_.heldMs > DELETE_HINT_MS)   // under the name, clear of the face and the lock
       rect(b.x + 30, b.y + 19 + dy, (int)((b.w - 46) * (in_.heldMs - DELETE_HINT_MS) / (DELETE_HOLD_MS - DELETE_HINT_MS)), 2, C_PLUM);
   }
-  if (!sys_) return;   // the running firmware, small, under the rows: "v0.16.2", or "dev" for a local build
-  int v[3]; char ver[16];   // at most 10 characters: 80 px, inside the glass's 84 px chord at the text's bottom row
-  snprintf(ver, sizeof ver, "%s%.9s", shell::parseVersion(info_.version, v) ? "v" : "", info_.version);
-  textCentered(80, 140, ver, C_DKGRAY);
+  if (!sys_) return;   // Settings, under the rows (the version is in Settings now)
+  const int dy = ui::pressing(in_, shell::GEAR) ? 1 : 0;
+  ui::drawButton({shell::GEAR, nullptr, nullptr, C_CREAM}, dy);
+  blitTint(SPR_GEAR, shell::GEAR.x + (shell::GEAR.w - SPR_GEAR.w) / 2, shell::GEAR.y + (shell::GEAR.h - SPR_GEAR.h) / 2 + dy, C_DKBROWN);
 }
 
 // ---------------------------------------------------------------- new profile: name -> face -> age -> code
-void Shell::updateName() {
-  if (ui::back(in_)) { go(SH_PICK); return; }
-  if (ui::keyboard(in_, name_, nameLen_, namePage_, sizeof name_)) { snprintf(draft_.name, sizeof draft_.name, "%s", name_); go(SH_AVATAR); }
+void Shell::updateName() {   // in the wizard, the grown-up's own name: their profile, with no face, age or code to pick
+  if (ui::back(in_)) { if (wizard_) setupBack(ST_NAME); else go(SH_PICK); return; }
+  if (!ui::keyboard(in_, name_, nameLen_, namePage_, sizeof name_)) return;
+  snprintf(draft_.name, sizeof draft_.name, "%s", name_);
+  if (wizard_) makeAdult(); else go(SH_AVATAR);
 }
 void Shell::drawName() { clear(C_WALL); ui::drawKeyboard(in_, name_, namePage_, "Your name?", sizeof name_); ui::drawBack(); }
 
+bool Shell::faceTaken(int face) const {
+  for (int id = 0; id < MAX_PROFILES; id++) if (prof_.used[id] && prof_.rec[id].avatar % NUM_AVATARS == face) return true;
+  return false;
+}
 static ui::Box avatarCell(int i) { return {20 + (i % 4) * 30, 42 + (i / 4) * 32, 28, 30}; }
 void Shell::updateAvatar() {
   if (ui::back(in_)) { go(SH_NAME); return; }
@@ -353,8 +395,7 @@ void Shell::drawAvatar() {
   for (int i = 0; i < NUM_AVATARS; i++) {
     ui::Box b = avatarCell(i);
     int dy = ui::pressing(in_, b) ? 1 : 0;
-    bool taken = false;   // another profile's face: a gray tile (still allowed, faces may repeat)
-    for (int id = 0; id < MAX_PROFILES; id++) taken |= prof_.used[id] && prof_.rec[id].avatar % NUM_AVATARS == i;
+    const bool taken = faceTaken(i);   // another profile's face: a gray tile (still allowed, faces may repeat)
     ui::drawButton({{b.x + 1, b.y + 1, b.w - 2, b.h - 4}, nullptr, nullptr, dy ? (uint8_t)C_YELLOW : taken ? (uint8_t)C_LTGRAY : (uint8_t)C_WHITE}, dy);
     blit(SPR_AVATARS[i], b.x + 4, b.y + 4 + dy);
   }
@@ -362,11 +403,17 @@ void Shell::drawAvatar() {
   ui::drawBack();
 }
 
-static const int AGES[6] = {5, 6, 7, 8, 9, 10};
-static ui::Box ageButton(int i) { return {17 + (i % 3) * 42, 56 + (i / 3) * 32, 40, 26}; }
+// 5 to 10, then a teen and a grown-up on a row of their own (screen time holds neither unless a grown-up says so).
+// That row is only for a New no kid could have reached alone: no kid on the board, or behind the grown-up code or
+// in the wizard; the age asked once of an old profile is always a kid's.
+static const int AGES[] = {5, 6, 7, 8, 9, 10, shell::AGE_TEEN, shell::AGE_ADULT};
+constexpr int N_AGES = sizeof AGES / sizeof AGES[0], N_KID_AGES = 6;
+bool Shell::olderAges() const { return creating_ && (grownUpNew_ || !kidsHere()); }
+static ui::Box ageButton(int i) { return i < N_KID_AGES ? ui::Box{17 + (i % 3) * 42, 56 + (i / 3) * 32, 40, 26} : ui::Box{35 + (i - N_KID_AGES) * 46, 119, 44, 22}; }
 void Shell::updateAge() {
   if (ui::back(in_)) { go(creating_ ? SH_AVATAR : SH_PICK); return; }
-  for (int i = 0; i < 6; i++) {
+  const int n = olderAges() ? N_AGES : N_KID_AGES;
+  for (int i = 0; i < n; i++) {
     ui::Box b = ageButton(i);
     if (!in_.tapIn(b.x, b.y, b.w, b.h)) continue;
     if (creating_) { draft_.age = (uint8_t)AGES[i]; resetPin(); go(SH_PIN_SET); return; }
@@ -378,14 +425,14 @@ void Shell::updateAge() {
 void Shell::drawAge() {
   clear(C_WALL);
   textCentered(80, 30, "How old are you?", C_DKBROWN);
-  for (int i = 0; i < 6; i++) {
-    ui::Box b = ageButton(i); char l[4]; snprintf(l, sizeof l, "%d", AGES[i]);
-    bool pr = ui::pressing(in_, b);
-    uint8_t col = i < 2 ? C_GREEN : i < 4 ? C_BLUE : C_PLUM, ink = ui::inkOn(col); int y = b.y + 5 + (pr ? 1 : 0);
-    ui::drawButton({b, nullptr, nullptr, col}, pr);
-    if (i < 5) { textCentered(b.x + 20, y, l, ink, 2); continue; }
-    int w = textWidth(l, 2) + 1 + textWidth("+");   // "10+" at full size fills the button edge to edge: a small +
-    text(text(b.x + 20 - w / 2, y, l, ink, 2) - 1, y, "+", ink);
+  static const uint8_t COLS[N_AGES] = {C_GREEN, C_GREEN, C_BLUE, C_BLUE, C_PLUM, C_PLUM, C_DKWOOD, C_SLATE};   // dark wood: C_WOOD holds no ink at 4:1
+  const int n = olderAges() ? N_AGES : N_KID_AGES;
+  for (int i = 0; i < n; i++) {
+    const ui::Box b = ageButton(i); const bool pr = ui::pressing(in_, b);
+    if (i >= N_KID_AGES) { ui::drawButton({b, i == N_KID_AGES ? "Teen" : "Adult", nullptr, COLS[i]}, pr); continue; }
+    char l[4]; snprintf(l, sizeof l, "%d", AGES[i]);
+    ui::drawButton({b, nullptr, nullptr, COLS[i]}, pr);
+    textCentered(b.x + 20, b.y + 5 + (pr ? 1 : 0), l, ui::inkOn(COLS[i]), 2);
   }
   ui::drawBack();
 }
@@ -529,7 +576,7 @@ void Shell::drawNoDelete() {
   char b[32]; snprintf(b, sizeof b, "To delete %s,", r.name); textCentered(80, 74, b, C_NAVY);
   textCentered(80, 86, "ask a grown-up", C_NAVY);
   textCentered(80, 96, "to set a code", C_NAVY);
-  textCentered(80, 106, "in Admin.", C_NAVY);
+  textCentered(80, 106, "in Settings.", C_NAVY);
   ui::drawButton({NO_DELETE_OK, "OK", nullptr, C_GREEN}, ui::pressing(in_, NO_DELETE_OK));
   ui::drawBack();
 }
@@ -780,7 +827,7 @@ const char* Shell::screenName() const {
   static const char* const N[] = {"picker", "new_name", "new_avatar", "age", "pin_set", "pin_again", "pin", "delete", "no_delete", "launcher", "rest", "news", "sys_info", "sys_updates",
                               "sys_wifi", "sys_pass", "sys_join", "sys_home", "sys_addr", "sys_find", "light", "sys_admin", "sys_pin", "sys_pin_set", "sys_pin_again",
                               "sys_reset", "sys_remove", "sys_players", "sys_player_pin", "sys_clock", "sys_time", "sys_window", "sys_allow", "sys_zone", "sys_zone_search",
-                              "sys_games", "show"};
+                              "sys_games", "sys_about", "sys_setup_again", "setup_who", "setup_time", "setup_code", "setup_done", "show"};
   static_assert(sizeof N / sizeof N[0] == SH_APP, "one name per shell screen, in Screen order");
   return screen_ == SH_APP ? shown().screenName() : N[screen_];
 }
@@ -799,6 +846,7 @@ void Shell::debugPrint() {
          (unsigned long)(r && r->playDay == now_ / shell::DAY_SEC ? r->dayPlaySec : 0),
          (unsigned long)(r ? shell::restLeft(*r, now_, limits_) : 0), TINTS[tint()], LIGHTS[light_], (unsigned)backlight());
   printf("[limits limits_on=%u session_min=%u daily_min=%u]\n", (unsigned)limitsOn_, (unsigned)limits_.sessionMinutes, (unsigned)limits_.dailyMinutes);
+  printf("[setup setup_saved=%d setup_who=%u setup_teens=%u wizard=%d]\n", (int)setupSaved_, (unsigned)setup_.who, (unsigned)setup_.teens, (int)wizard_);
   printf("[hours window_on=%u window_start=%u window_end=%u allow_min=%lu]\n", (unsigned)window_.enabled, (unsigned)window_.startMinute, (unsigned)window_.endMinute, (unsigned long)allowance_.minutesLeft(ms_));
   printf("[codes pin_wait=%lu admin_wait=%lu]\n", (unsigned long)(target_ >= 0 ? pinWait(target_) : 0),
          (unsigned long)pinWait(shell::ADMIN_LOCK));

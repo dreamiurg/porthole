@@ -1,0 +1,96 @@
+# First-run setup, My kids (shell/setup.cpp): who, wifi (Not now), No limit (so no code step), Add a kid. On the
+# picker the gear only says to hold it; a 5 s hold opens Settings. Device 2/3's Set up again runs the wizard once
+# more and keeps the kid. Visible taps only.
+wait 450
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+expect-screen setup_time
+tap 80 119
+wait 450
+expect-screen setup_done
+expect limits_on=0
+expect setup_who=2
+ui-check setup_done-hold
+snap k01_done_hold
+tap 80 123
+wait 450
+expect-screen new_name
+tap 41 53
+tap 119 125
+wait 450
+tap 34 57
+wait 450
+tap 37 101
+wait 450
+tap 80 145
+wait 450
+expect-screen launcher
+tap 80 12
+wait 450
+expect-screen picker
+# a kid's tap on the gear: a toast, nothing opens
+tap 80 145
+ui-check picker-gear-toast
+snap k02_gear_toast
+wait 450
+expect-screen picker
+down 80 145
+wait 5200
+up
+wait 450
+expect-screen sys_info
+tap 106 132
+wait 450
+expect-screen sys_admin
+ui-check sys_admin-device1
+snap k03_device1
+tap 124 35
+wait 450
+ui-check sys_admin-device2
+snap k04_device2
+tap 80 111
+wait 450
+expect-screen sys_setup_again
+ui-check sys_setup_again
+snap k05_again
+# Cancel keeps everything
+tap 80 94
+wait 450
+expect-screen sys_admin
+tap 80 111
+wait 450
+tap 80 118
+wait 450
+expect-screen setup_who
+ui-check setup_who-again
+# run again, back leaves it: Device 2/3, nothing changed
+tap 80 12
+wait 450
+expect-screen sys_admin
+expect setup_who=2
+tap 80 111
+wait 450
+tap 80 118
+wait 450
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+expect-screen setup_code
+expect limits_on=1
+expect daily_min=30
+tap 80 112
+wait 450
+expect-screen setup_done
+expect profile=-1/1
+# a kid is here already: Start playing, to the picker
+tap 80 123
+wait 450
+expect-screen picker
+sheet setup_kids

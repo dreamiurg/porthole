@@ -9,9 +9,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 80 103
@@ -101,9 +99,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 52 129
@@ -126,9 +122,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 108 129
@@ -184,9 +178,7 @@ down 80 16
 wait 5000
 up
 wait 450
-tap 106 132
-wait 450
-tap 80 94
+tap 80 74
 wait 450
 expect-screen sys_time
 tap 108 129

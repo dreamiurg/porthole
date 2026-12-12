@@ -1,0 +1,10 @@
+reset
+wait 500
+tap 80 56
+wait 500
+tap 80 130
+wait 600
+tap 119 125
+wait 600
+screen
+snap k09_emptyok

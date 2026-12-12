@@ -1,0 +1,68 @@
+reset
+wait 500
+tap 70 57
+wait 500
+tap 84 131
+wait 500
+tap 42 125
+wait 300
+tap 66 124
+wait 300
+tap 67 53
+wait 300
+tap 66 124
+wait 300
+tap 42 125
+wait 300
+tap 120 124
+wait 500
+tap 80 122
+wait 800
+reboot
+wait 1500
+tap 66 97
+wait 600
+tap 41 53
+wait 200
+tap 119 101
+wait 200
+tap 41 77
+wait 200
+tap 66 124
+wait 200
+tap 94 101
+wait 200
+tap 120 124
+wait 600
+tap 122 57
+wait 600
+tap 35 101
+wait 600
+tap 82 146
+wait 600
+tap 76 66
+wait 600
+tap 78 86
+wait 600
+tap 79 63
+wait 200
+tap 49 84
+wait 200
+tap 109 84
+wait 200
+tap 79 105
+wait 600
+tap 79 63
+wait 200
+tap 49 84
+wait 200
+tap 109 84
+wait 200
+tap 79 105
+wait 600
+tap 80 122
+wait 800
+wait 700
+tap 80 122
+wait 800
+snap gw_700

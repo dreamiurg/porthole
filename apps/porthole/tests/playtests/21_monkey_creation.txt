@@ -1,13 +1,37 @@
 # Chaos from a fresh device: the profile screens (names, faces, ages, codes), the picker with its long-press delete,
 # the launcher, and Pets Club's adoption. Runs under ASan/UBSan; afterwards the device must be on a real screen.
-# seed 11: from the first "new profile" screen
+# seed 11: from the first "new profile" screen, past the grown-up's wizard
 reset
+wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
 wait 450
 expect-screen new_name
 monkey 600 11
 expect-screen *
 # seed 22: from the first "new profile" screen
 reset
+wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
 wait 450
 expect-screen new_name
 monkey 600 22

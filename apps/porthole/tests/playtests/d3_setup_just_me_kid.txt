@@ -1,0 +1,59 @@
+# First-run setup, Just me, then a kid later (shell/setup.cpp setupKid): when the picker's New makes the board's first
+# kid, the wizard asks screen time and the grown-up code now that kids play, as for Me and my kids, and the board is
+# Me and my kids from then on. Its back leaves for the picker, the kid kept (test_shell justMeKidBack). Visible taps only.
+wait 450
+expect-screen setup_who
+tap 80 56
+wait 450
+expect-screen sys_wifi
+tap 80 130
+wait 450
+expect-screen new_name
+tap 93 53
+tap 41 53
+tap 119 125
+wait 450
+expect-screen setup_done
+expect window_on=0
+ui-check setup_done-just-me
+snap j01_done_me
+tap 80 123
+wait 450
+expect-screen launcher
+tap 80 12
+wait 450
+expect-screen picker
+tap 80 93
+wait 450
+expect-screen new_name
+tap 41 53
+tap 119 125
+wait 450
+expect-screen new_avatar
+tap 34 57
+wait 450
+expect-screen age
+tap 79 69
+wait 450
+expect-screen pin_set
+tap 80 145
+wait 450
+expect-screen setup_time
+ui-check setup_time-first-kid
+snap j02_time
+tap 80 65
+wait 450
+expect-screen setup_code
+tap 80 112
+wait 450
+expect-screen setup_done
+expect setup_who=1
+expect limits_on=1
+expect daily_min=30
+ui-check setup_done-first-kid
+snap j03_done_kid
+tap 80 123
+wait 450
+expect-screen picker
+expect profile=-1/2
+sheet setup_just_me_kid

@@ -1,0 +1,10 @@
+reset
+wait 500
+tap 84 85
+wait 500
+tap 80 12
+wait 500
+tap 84 85
+wait 500
+sys scan
+wait 500

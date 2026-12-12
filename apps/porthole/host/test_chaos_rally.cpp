@@ -485,6 +485,6 @@ const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {24
 
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
-  lan::setEnabled(true);   // Race together on (Admin 3/3): it is off by default
+  lan::setEnabled(true);   // Race together on (Device 3/3): it is off by default
   return chaos::sweep(argc, argv, 18, room, FIXED, (int)(sizeof FIXED / sizeof *FIXED));
 }

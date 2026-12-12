@@ -1,0 +1,406 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+snap k2_c1_launcher
+tap 81 13
+wait 600
+snap k2_c2_picker
+tap 60 82
+wait 600
+snap k2_d1_kidtap
+tap 40 80
+wait 1500
+snap k2_d2_game1
+tap 80 130
+wait 1500
+tap 70 120
+wait 5000
+tap 59 85
+wait 5000
+tap 91 63
+wait 5000
+tap 54 112
+wait 5000
+tap 84 66
+wait 5000
+tap 73 97
+wait 5000
+tap 53 118
+wait 5000
+tap 82 73
+wait 5000
+tap 52 65
+wait 5000
+tap 77 86
+wait 5000
+tap 54 75
+wait 5000
+tap 55 95
+wait 5000
+snap k2_e_min01
+tap 77 63
+wait 5000
+tap 102 96
+wait 5000
+tap 57 120
+wait 5000
+tap 64 100
+wait 5000
+tap 90 97
+wait 5000
+tap 110 63
+wait 5000
+tap 86 97
+wait 5000
+tap 75 63
+wait 5000
+tap 64 62
+wait 5000
+tap 85 114
+wait 5000
+tap 58 78
+wait 5000
+tap 76 69
+wait 5000
+snap k2_e_min02
+tap 84 67
+wait 5000
+tap 86 79
+wait 5000
+tap 85 112
+wait 5000
+tap 93 71
+wait 5000
+tap 56 97
+wait 5000
+tap 86 100
+wait 5000
+tap 62 83
+wait 5000
+tap 56 95
+wait 5000
+tap 95 64
+wait 5000
+tap 86 63
+wait 5000
+tap 89 73
+wait 5000
+tap 81 103
+wait 5000
+snap k2_e_min03
+tap 84 87
+wait 5000
+tap 99 80
+wait 5000
+tap 79 97
+wait 5000
+tap 109 89
+wait 5000
+tap 73 79
+wait 5000
+tap 65 110
+wait 5000
+tap 61 104
+wait 5000
+tap 99 75
+wait 5000
+tap 55 96
+wait 5000
+tap 69 93
+wait 5000
+tap 81 116
+wait 5000
+tap 71 106
+wait 5000
+snap k2_e_min04
+tap 78 78
+wait 5000
+tap 88 64
+wait 5000
+tap 57 92
+wait 5000
+tap 76 70
+wait 5000
+tap 98 81
+wait 5000
+tap 59 119
+wait 5000
+tap 81 86
+wait 5000
+tap 52 102
+wait 5000
+tap 54 108
+wait 5000
+tap 85 96
+wait 5000
+tap 100 116
+wait 5000
+tap 102 80
+wait 5000
+snap k2_e_min05
+tap 71 104
+wait 5000
+tap 72 98
+wait 5000
+tap 81 97
+wait 5000
+tap 101 89
+wait 5000
+tap 54 113
+wait 5000
+tap 55 120
+wait 5000
+tap 67 90
+wait 5000
+tap 94 102
+wait 5000
+tap 54 63
+wait 5000
+tap 96 104
+wait 5000
+tap 69 101
+wait 5000
+tap 86 103
+wait 5000
+snap k2_e_min06
+tap 102 88
+wait 5000
+tap 68 105
+wait 5000
+tap 74 116
+wait 5000
+tap 92 82
+wait 5000
+tap 51 120
+wait 5000
+tap 79 82
+wait 5000
+tap 60 99
+wait 5000
+tap 57 91
+wait 5000
+tap 53 73
+wait 5000
+tap 99 78
+wait 5000
+tap 58 107
+wait 5000
+tap 65 85
+wait 5000
+snap k2_e_min07
+tap 75 118
+wait 5000
+tap 105 91
+wait 5000
+tap 55 70
+wait 5000
+tap 78 85
+wait 5000
+tap 85 77
+wait 5000
+tap 106 68
+wait 5000
+tap 102 87
+wait 5000
+tap 105 95
+wait 5000
+tap 67 105
+wait 5000
+tap 76 82
+wait 5000
+tap 93 116
+wait 5000
+tap 74 74
+wait 5000
+snap k2_e_min08
+tap 59 65
+wait 5000
+tap 61 69
+wait 5000
+tap 64 102
+wait 5000
+tap 64 60
+wait 5000
+tap 81 113
+wait 5000
+tap 87 71
+wait 5000
+tap 66 78
+wait 5000
+tap 50 69
+wait 5000
+tap 76 94
+wait 5000
+tap 73 99
+wait 5000
+tap 86 80
+wait 5000
+tap 110 68
+wait 5000
+snap k2_e_min09
+tap 94 114
+wait 5000
+tap 82 120
+wait 5000
+tap 89 101
+wait 5000
+tap 93 107
+wait 5000
+tap 53 89
+wait 5000
+tap 107 115
+wait 5000
+tap 99 120
+wait 5000
+tap 105 103
+wait 5000
+tap 101 95
+wait 5000
+tap 75 85
+wait 5000
+tap 75 85
+wait 5000
+tap 56 90
+wait 5000
+snap k2_e_min10
+tap 90 85
+wait 5000
+tap 53 72
+wait 5000
+tap 54 73
+wait 5000
+tap 78 70
+wait 5000
+tap 57 81
+wait 5000
+tap 88 63
+wait 5000
+tap 56 60
+wait 5000
+tap 86 69
+wait 5000
+tap 84 66
+wait 5000
+tap 110 83
+wait 5000
+tap 89 61
+wait 5000
+tap 54 115
+wait 5000
+snap k2_e_min11
+tap 63 99
+wait 5000
+tap 74 69
+wait 5000
+tap 90 76
+wait 5000
+tap 72 98
+wait 5000
+tap 73 90
+wait 5000
+tap 57 67
+wait 5000
+tap 104 91
+wait 5000
+tap 79 90
+wait 5000
+tap 80 79
+wait 5000
+tap 55 69
+wait 5000
+tap 56 107
+wait 5000
+tap 71 107
+wait 5000
+snap k2_e_min12
+tap 66 90
+wait 5000
+tap 103 104
+wait 5000
+tap 60 93
+wait 5000
+tap 51 73
+wait 5000
+tap 110 120
+wait 5000
+tap 83 83
+wait 5000
+tap 59 104
+wait 5000
+tap 84 118
+wait 5000
+tap 51 108
+wait 5000
+tap 83 79
+wait 5000
+tap 91 115
+wait 5000
+tap 55 104
+wait 5000
+snap k2_e_min13
+tap 104 76
+wait 5000
+tap 83 83
+wait 5000
+tap 108 70
+wait 5000
+tap 72 109
+wait 5000
+tap 64 94
+wait 5000
+tap 84 109
+wait 5000
+tap 82 81
+wait 5000
+tap 90 74
+wait 5000
+tap 89 111
+wait 5000
+tap 100 108
+wait 5000
+tap 104 72
+wait 5000
+tap 101 75
+wait 5000
+snap k2_e_min14
+tap 102 85
+wait 5000
+tap 97 111
+wait 5000
+tap 64 72
+wait 5000
+tap 83 91
+wait 5000
+tap 72 106
+wait 5000
+tap 51 61
+wait 5000
+tap 100 77
+wait 5000
+tap 80 76
+wait 5000
+tap 62 104
+wait 5000
+tap 88 82
+wait 5000
+tap 78 111
+wait 5000
+tap 109 106
+wait 5000
+snap k2_e_min15
+snap k2_g0_resting
+ui
+tap 82 132
+wait 800
+snap k2_g1_afterOK
+tap 50 82
+wait 800
+snap k2_g2_kidagain
+tap 82 132
+wait 800
+tap 55 55
+wait 1000
+snap k2_g3_momtap
+wait 1500
+snap k2_g4_momtap_later

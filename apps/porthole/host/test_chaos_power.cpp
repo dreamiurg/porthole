@@ -188,7 +188,7 @@ void booted(World& w) {
   }
   if (w.sh.profileCount() != valid) { w.st.profilesHidden++; assert(!power::hard(w.room)); }   // a read failed
   const char* s = w.sh.screenName();
-  assert(!strcmp(s, "picker") || !strcmp(s, "new_name") || !strcmp(s, "new_avatar"));
+  assert(!strcmp(s, "picker") || !strcmp(s, "new_name") || !strcmp(s, "new_avatar") || !strcmp(s, "setup_who"));
 }
 
 // ---------------------------------------------------------------- a life
@@ -266,7 +266,8 @@ void life(World& w) {
   if (w.disk.down) return;   // the boot's own writes took the power
   booted(w);
   for (int visits = 0; visits < 4 && !w.disk.down; visits++) {
-    if (!strcmp(w.sh.screenName(), "new_name")) w.sh.createProfile(NAMES[0], 7, "");
+    const char* at = w.sh.screenName();
+    if (!strcmp(at, "new_name") || !strcmp(at, "setup_who")) w.sh.createProfile(NAMES[0], 7, "");
     if (!strcmp(w.sh.screenName(), "picker") && !pickKid(w)) return;
     openGame(w);
     play(w, w.rng.range(2000, 40000));

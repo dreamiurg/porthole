@@ -1,0 +1,74 @@
+reset
+wait 500
+tap 84 85
+wait 500
+tap 80 12
+wait 500
+tap 84 85
+wait 500
+sys scan
+wait 500
+tap 70 62
+wait 600
+tap 36 78
+wait 250
+tap 102 55
+wait 250
+tap 107 98
+wait 250
+tap 66 79
+wait 250
+tap 137 74
+wait 250
+tap 130 54
+wait 250
+tap 34 57
+wait 250
+tap 44 58
+wait 250
+tap 57 55
+wait 250
+tap 82 139
+wait 400
+tap 124 116
+wait 500
+sys joinok
+wait 600
+tap 78 108
+wait 600
+tap 119 53
+wait 200
+tap 41 53
+wait 200
+tap 119 53
+wait 200
+tap 120 124
+wait 700
+tap 84 92
+wait 600
+tap 80 112
+wait 1700
+tap 80 122
+wait 800
+tap 66 124
+wait 200
+tap 67 77
+wait 200
+tap 66 124
+wait 200
+tap 41 53
+wait 200
+tap 41 125
+wait 200
+tap 120 124
+wait 600
+snap g2_20
+tap 95 90
+wait 600
+snap g2_21
+tap 80 100
+wait 600
+snap g2_22
+tap 82 146
+wait 800
+snap g2_23

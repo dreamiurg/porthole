@@ -6,14 +6,13 @@
 #include <string.h>
 #include <time.h>
 #include "shell.h"
+#include "sysui.h"
 #include "adult_fonts.h"
 #include "canvas.h"
 #include "lan.h"
 #include "launcher.h"
 #include "telemetry.h"
 #include "timezone.h"
-#include "uk_fonts.h"
-#include "utf8.h"
 
 using namespace gfx;
 using namespace shell;
@@ -53,59 +52,7 @@ void Shell::drawSleepRing(int w) {
   }
   if (done == len && titleMs_ / 250 % 2) frame(l + 2, t + 2, r - l - 3, b - t - 3, C_DKGREEN);   // full: it pulses, let go
 }
-// ---------------------------------------------------------------- the menu's font and widgets
-// Geometry remains logical (160 x 160) so drawing and touch targets share one layout. Only this adult renderer
-// scales it to physical pixels; font glyphs are rasterized at their final size, never enlarged pixel art.
-static uint16_t scol(uint8_t c) { return rgb888_to_565(PALETTE_RGB[c]); }
-static void sclear(uint8_t c) { canvas::clip(canvas::FULL); gfx565::clear(scol(c)); }
-static void srect(int x, int y, int w, int h, uint8_t c) { gfx565::rect(x * 3, y * 3, w * 3, h * 3, scol(c)); }
-static void sframe(int x, int y, int w, int h, uint8_t c) {
-  srect(x, y, w, 1, c); srect(x, y + h - 1, w, 1, c); srect(x, y, 1, h, c); srect(x + w - 1, y, 1, h, c);
-}
-static void scircle(int x, int y, int r, uint8_t c) { gfx565::circle(x * 3, y * 3, r * 3, scol(c)); }
-static void sround(int x, int y, int w, int h, uint8_t c) { gfx565::roundRect({x * 3, y * 3, w * 3, h * 3}, 9, scol(c)); }
-static void spanel(const ui::Box& b, uint8_t fill, uint8_t border) {
-  sround(b.x, b.y, b.w, b.h, border); sround(b.x + 1, b.y + 1, b.w - 2, b.h - 2, fill);
-}
-// Atkinson has no Cyrillic, so a kid's Ukrainian name is drawn in the Ukrainian font (Andika) instead.
-static const font::Font& sfont(const char* s) {
-  for (; *s; s++) if ((uint8_t)*s >= 0x80) return ukfont::FONT24;
-  return adult::FONT24;
-}
-static int stextW(const char* s) { return (font::textWidth(sfont(s), s) + 2) / 3; }
-static void stext(int x, int y, const char* s, uint8_t c) { font::text(sfont(s), s, x * 3, y * 3, scol(c)); }
-static void stextC(int cx, int y, const char* s, uint8_t c) {
-  font::text(sfont(s), s, cx * 3 - font::textWidth(sfont(s), s) / 2, y * 3, scol(c));
-}
-static void shead(int cx, int y, const char* s, uint8_t c) {
-  font::text(adult::FONT28, s, cx * 3 - font::textWidth(adult::FONT28, s) / 2, y * 3, scol(c));
-}
-static void sback() {   // ui::drawBack at native size: every grown-up screen goes back to an earlier one
-  scircle(80, 12, 11, C_DKBROWN); scircle(80, 11, 10, C_ORANGE);
-  const int head[] = {226, 33, 240, 19, 240, 47}; canvas::poly(head, 3, scol(C_WHITE));
-  gfx565::rect(238, 29, 17, 9, scol(C_WHITE));
-}
-// s cut to room px, its last two letters ".." when cut: "HomeNe..".
-static void fit(char* out, size_t n, const char* s, int room) {
-  snprintf(out, n, "%s", s);
-  for (int k = (int)strlen(out); k > 0 && stextW(out) > room;) {
-    utf8::popLetter(out, k);   // whole letters: a Ukrainian letter is two bytes
-    if (k > 2) { utf8::popLetter(out, k); utf8::popLetter(out, k); out[k++] = '.'; out[k++] = '.'; out[k] = 0; }
-  }
-}
-static bool down(const Input& in, const ui::Box& b) { return ui::pressing(in, b); }   // a press begun on it
-static bool tapped(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
-// ui::drawButton's look in the menu's font. A keyboard key is the same with a 1 px shadow, yellow while pressed.
-static void sbutton(const ui::Box& b, const char* label, uint8_t col, bool pressed, int shadow = 2) {
-  const int dy = pressed ? 1 : 0;
-  if (!pressed) sround(b.x, b.y + shadow, b.w, b.h, C_DKBROWN);
-  sround(b.x, b.y + dy, b.w, b.h, C_DKBROWN);
-  const uint8_t fill = pressed && shadow == 1 ? (uint8_t)C_YELLOW : col;
-  sround(b.x + 1, b.y + 1 + dy, b.w - 2, b.h - 2, fill);
-  if (shadow == 2) srect(b.x + 2, b.y + 1 + dy, b.w - 4, 1, C_WHITE);
-  stextC(b.x + b.w / 2, b.y + dy + (b.h - 8) / 2, label, ui::inkOn(fill));
-}
-
+using namespace sysui;
 // A text field, terminal style: s left-aligned (its tail after a gray "<" when long) and a solid block after it, so nothing moves while
 // it waits for a key; while empty, the hint in gray after the block. No block once t is full.
 static void sfield(const char* s, const TextEntry& t, const char* hint) {
@@ -149,23 +96,44 @@ static void wifiResult(char* out, size_t n, const UpdStatus& u, uint32_t now) {
   else snprintf(out, n, "%s", u.state == UP_IDLE ? "not yet" : u.state == UP_NO_WIFI ? "no wifi" : u.state == UP_CHECKING ? "trying" : "ok");
 }
 
-// Games sits beside Wifi and Updates, where a grown-up looks first; Radar's home says whose it is (not the kids' Home).
+// Settings: the players and their screen time at the top, where a grown-up looks first; the version under them;
+// Games beside Wifi and Updates; Radar's home says whose it is (not the kids' Home); the device's own settings last.
+static const ui::Box SET_PLAYERS = {30, 40, 100, 20}, SET_TIME = {30, 64, 100, 20};
 static const ui::Box WIFI_BTN = {14, 98, 42, 20}, GAMES_BTN = {59, 98, 42, 20}, UPD_BTN = {104, 98, 42, 20};
-static const ui::Box HOME_BTN = {28, 120, 52, 20}, ADMIN_BTN = {82, 120, 50, 20};
+static const ui::Box HOME_BTN = {28, 120, 52, 20}, DEVICE_BTN = {82, 120, 50, 20};
 void Shell::updateSysInfo() {
   upd_ = sys_->status();
   if (ui::back(in_)) { go(SH_PICK); return; }
-  if (tapped(in_, ADMIN_BTN)) { adminPage_ = 0; go(SH_SYS_ADMIN); return; }
+  if (tapped(in_, SET_PLAYERS)) { target_ = -1; go(SH_SYS_PLAYERS); return; }
+  if (tapped(in_, SET_TIME)) { go(SH_SYS_TIME); return; }
+  if (tapped(in_, DEVICE_BTN)) { adminPage_ = 0; go(SH_SYS_ADMIN); return; }
   if (tapped(in_, UPD_BTN)) { go(SH_SYS_UPD); return; }
   if (tapped(in_, GAMES_BTN)) { gamesPage_ = 0; go(SH_SYS_GAMES); return; }
   if (sys_->hasHome() && tapped(in_, HOME_BTN)) { go(SH_SYS_HOME); return; }
   if (tapped(in_, WIFI_BTN)) { netPage_ = 0; scan(); go(SH_SYS_WIFI); }
 }
 void Shell::drawSysInfo() {
-  sclear(C_NAVY);
+  sclear(C_NAVY); shead(80, 27, "Settings", C_WHITE);
+  sbutton(SET_PLAYERS, "Players", C_SKY, down(in_, SET_PLAYERS));
+  sbutton(SET_TIME, limitsOn_ ? "Screen time" : "Screen time: off", C_SKY, down(in_, SET_TIME));
+  char ver[32]; snprintf(ver, sizeof ver, "Version %.20s", info_.version);
+  // The last game save did not land: the grown-up hears it here, in the version's place (About still has the version).
+  if (saveFailing_) stextC(80, 87, "Saves failing: storage full?", C_YELLOW);
+  else stextC(80, 87, ver, C_LTGRAY);
+  sbutton(WIFI_BTN, "Wifi", C_SKY, down(in_, WIFI_BTN));
+  sbutton(UPD_BTN, "Updates", C_SKY, down(in_, UPD_BTN));
+  sbutton(GAMES_BTN, "Games", C_SKY, down(in_, GAMES_BTN));
+  if (sys_->hasHome()) sbutton(HOME_BTN, "Radar home", C_SKY, down(in_, HOME_BTN));
+  sbutton(DEVICE_BTN, "Device", C_SKY, down(in_, DEVICE_BTN));
+  sback();
+}
+// About (Device 1/3): what the old Info page listed, for a grown-up chasing a problem.
+void Shell::updateSysAbout() { upd_ = sys_->status(); if (ui::back(in_)) go(SH_SYS_ADMIN); }
+void Shell::drawSysAbout() {
+  sclear(C_NAVY); shead(80, 27, "About", C_WHITE);
   char heap[16], tried[24]; snprintf(heap, sizeof heap, "%lu KB", (unsigned long)(info_.heapFree / 1024));
   wifiResult(tried, sizeof tried, upd_, now_);
-  int y = 27;
+  int y = 40;
   row(y, "Version", info_.version); y += ROW;
   row(y, "Slot", info_.slot); y += ROW;
   row(y, "Reset", info_.reset); y += ROW;
@@ -173,67 +141,74 @@ void Shell::drawSysInfo() {
   row(y, "SD card", info_.sd ? "yes" : "no"); y += ROW;
   row(y, "Wifi", info_.wifiSaved ? info_.ssid : "none"); y += ROW;
   row(y, upd_.state == UP_IDLE && upd_.lastCheck ? "Checked" : "Last try", tried);   // before this boot: a time, no result
-  if (saveFailing_) stextC(80, 89, "Saves failing: storage full?", C_YELLOW);   // the last game save did not land
-  sbutton(WIFI_BTN, "Wifi", C_SKY, down(in_, WIFI_BTN));
-  sbutton(UPD_BTN, "Updates", C_SKY, down(in_, UPD_BTN));
-  sbutton(GAMES_BTN, "Games", C_SKY, down(in_, GAMES_BTN));
-  if (sys_->hasHome()) sbutton(HOME_BTN, "Radar home", C_SKY, down(in_, HOME_BTN));
-  sbutton(ADMIN_BTN, "Admin", C_SKY, down(in_, ADMIN_BTN));
   sback();
 }
 
-// ---------------------------------------------------------------- optional admin code and everyone's play limits
-// A separate key: existing devices stay unlocked, and no shipped profile/save layout changes. Leaving Info for
-// the picker ends access; every new title hold asks again. The post-update news card never grants menu access.
+// ---------------------------------------------------------------- the optional grown-up code
+// A separate key: existing devices stay unlocked, and no shipped profile/save layout changes. Leaving Settings for
+// the picker ends access; every new way in asks again. The post-update news card never grants menu access.
 void Shell::enterSystem() { askAdmin(SH_SYS_INFO); }
-// The system menu and the picker's New: behind the admin code when one is set, so a new profile cannot dodge the
+// The system menu and the picker's New: behind the grown-up code when one is set, so a new profile cannot dodge the
 // limits. Delete comes here only as the grown-up's way in: a profile's own code deletes it too (shell.cpp's choose).
 void Shell::askAdmin(Screen next) {
-  resetPin(); firstPin_ = 0; afterAdmin_ = next;
+  resetPin(); firstPin_ = 0; afterAdmin_ = next; grownUpNew_ = false;
   if (adminPin_) go(SH_SYS_PIN); else adminPassed();
 }
 void Shell::adminPassed() {
-  if (afterAdmin_ == SH_NAME) startNew();
+  if (afterAdmin_ == SH_NAME) { startNew(); grownUpNew_ = adminPin_ != 0; }
+  else if (afterAdmin_ == SH_LAUNCHER) select(target_);   // a grown-up's profile, opened where kids play
   else if (afterAdmin_ == SH_DELETE) authorized();
-  else if (afterAdmin_ == SH_SYS_ADMIN) { adminPage_ = ADMIN_DEMO_PAGE; go(SH_SYS_ADMIN); }   // demo mode's way out (shell/demo.cpp)
+  else if (afterAdmin_ == SH_SYS_ADMIN) { adminPage_ = DEV_DEMO_PAGE; go(SH_SYS_ADMIN); }   // demo mode's way out (shell/demo.cpp)
   else go(SH_SYS_INFO);
 }
-static const ui::Box ADMIN_CODE = {30, 60, 100, 20}, ADMIN_RESET = {30, 84, 100, 20}, ADMIN_REMOVE = {30, 108, 100, 20};
-static const ui::Box ADMIN_PLAYERS = {42, 132, 76, 18};
-// Admin 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here; under it Race together.
-static const ui::Box ADMIN_DEMO = {30, 56, 100, 18}, ADMIN_TOGETHER = {30, 115, 100, 18};
-// Admin 2/3: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) takes the middle one.
-static const ui::Box ADMIN_CLOCK = {30, 60, 48, 20}, ADMIN_SOUND = {82, 60, 48, 20}, ADMIN_WARMUP = ADMIN_RESET;
+// The picker's gear: with no kid on the board, or behind a grown-up code, a tap opens Settings (through the code);
+// where kids play and no code is set, only a 5 s hold does, and a tap says so.
+bool Shell::gearUsed() {
+  if (!sys_) return false;
+  if (ui::pressing(in_, GEAR) && in_.heldMs >= SYS_HOLD_MS) { enterSystem(); return true; }
+  if (!tapped(in_, GEAR)) return false;
+  if (!kidsHere() || adminPin_) enterSystem(); else toast("For grown-ups");
+  return true;
+}
+// Device 1/3: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) and Usage stats the next two, About last.
+static const ui::Box DEV_CLOCK = {30, 58, 48, 19}, DEV_SOUND = {82, 58, 48, 19}, DEV_WARMUP = {30, 80, 100, 19};
+static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 18};
+// Device 2/3: the grown-up code, its removal and the wizard again.
+static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_REMOVE = {42, 81, 76, 18}, DEV_AGAIN = {30, 102, 100, 19};
+// Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here; under it Race together.
+static const ui::Box DEV_DEMO = {30, 56, 100, 18}, DEV_TOGETHER = {30, 115, 100, 18};
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
-static const char* const ADMIN_TITLES[] = {"Admin 1/3", "Admin 2/3", "Admin 3/3"};
-// Admin's page arrows, and all of page 3 (the demo and Race together switches): true when the tap was theirs.
+static const char* const ADMIN_TITLES[] = {"Device 1/3", "Device 2/3", "Device 3/3"};
+// Device's page arrows, and all of page 3 (the demo and Race together switches): true when the tap was theirs.
 bool Shell::adminPaging() {
   if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
   if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
-  if (adminPage_ != ADMIN_DEMO_PAGE) return false;
-  if (tapped(in_, ADMIN_TOGETHER) && !saveTogether(!lan::enabled())) toast("Could not save");
-  if (!tapped(in_, ADMIN_DEMO)) return true;
+  if (adminPage_ != DEV_DEMO_PAGE) return false;
+  if (tapped(in_, DEV_TOGETHER) && !saveTogether(!lan::enabled())) toast("Could not save");
+  if (!tapped(in_, DEV_DEMO)) return true;
   const bool on = !demo_;
   if (!saveDemo(on)) toast("Could not save");
-  else if (!on) toast("Demo mode off");
+  else toast(on ? "Hold the top 5 s to leave" : "Demo mode off");   // on: the demo launcher shows it
   return true;
 }
 void Shell::updateSysAdmin() {
   if (ui::back(in_)) { go(SH_SYS_INFO); return; }
   if (adminPaging()) return;
-  if (adminPage_) {
-    if (tapped(in_, ADMIN_CLOCK)) go(SH_SYS_CLOCK);
-    if (tapped(in_, ADMIN_SOUND)) saveSound(!sound_);   // a failed write leaves the switch as it was
-    if (tapped(in_, ADMIN_WARMUP) && !saveWarmup(!warmupOn_)) toast("Could not save");
-    if (tapped(in_, ADMIN_REMOVE)) telemetryTap();
-    return;
-  }
-  if (tapped(in_, ADMIN_CODE)) { resetPin(); firstPin_ = 0; go(SH_SYS_PIN_SET); return; }
-  if (tapped(in_, ADMIN_RESET)) { go(SH_SYS_TIME); return; }
-  if (tapped(in_, ADMIN_PLAYERS)) { target_ = -1; go(SH_SYS_PLAYERS); return; }
-  if (adminPin_ && tapped(in_, ADMIN_REMOVE)) go(SH_SYS_REMOVE);
+  if (adminPage_) adminPage1(); else adminPage0();
 }
-// Admin 2/3's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
+void Shell::adminPage0() {
+  if (tapped(in_, DEV_CLOCK)) { go(SH_SYS_CLOCK); return; }
+  if (tapped(in_, DEV_ABOUT)) { go(SH_SYS_ABOUT); return; }
+  if (tapped(in_, DEV_SOUND)) saveSound(!sound_);   // a failed write leaves the switch as it was
+  if (tapped(in_, DEV_WARMUP) && !saveWarmup(!warmupOn_)) toast("Could not save");
+  if (tapped(in_, DEV_STATS)) telemetryTap();
+}
+void Shell::adminPage1() {
+  if (tapped(in_, DEV_CODE)) { resetPin(); firstPin_ = 0; go(SH_SYS_PIN_SET); return; }
+  if (!demo_ && tapped(in_, DEV_AGAIN)) { go(SH_SYS_SETUP_AGAIN); return; }   // a demo's guest is not the board's
+  if (adminPin_ && tapped(in_, DEV_REMOVE)) go(SH_SYS_REMOVE);
+}
+// Device 1/3's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
 void Shell::batteryLine(char* out, size_t n) {
   const battery::Reading b = sys_->battery();
   if (!b.present()) { snprintf(out, n, "Device settings"); return; }
@@ -242,42 +217,43 @@ void Shell::batteryLine(char* out, size_t n) {
   if (b.minutesLeft >= 90) snprintf(out + k, n - k, ", ~%d h left", (b.minutesLeft + 30) / 60);
   else if (b.minutesLeft >= 0) snprintf(out + k, n - k, ", ~%d min left", b.minutesLeft);
 }
-// Admin 3/3: demo mode for a meetup table (what it does, and the way back here), then Race together.
+// Device 3/3: demo mode for a meetup table (what it does, and the way back here), then Race together.
 void Shell::drawAdminSwitches() {
   stextC(80, 46, "For a table of strangers", C_LTGRAY);
-  sbutton(ADMIN_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, ADMIN_DEMO));
+  sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
   stextC(80, 77, "A guest, every game, no codes", C_LTGRAY);
   stextC(80, 86, "or limits. Nothing is saved.", C_LTGRAY);
   stextC(80, 95, "To leave: hold the battery", C_LTGRAY);
   stextC(80, 104, "on the games 5 s.", C_LTGRAY);
-  sbutton(ADMIN_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
-          down(in_, ADMIN_TOGETHER));
+  sbutton(DEV_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
+          down(in_, DEV_TOGETHER));
   stextC(80, 136, "Boards nearby race Rally", C_LTGRAY);
   stextC(80, 145, "together (test)", C_LTGRAY);
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
-  static_assert(sizeof ADMIN_TITLES / sizeof ADMIN_TITLES[0] == ADMIN_PAGES, "one title per Admin page");
+  static_assert(sizeof ADMIN_TITLES / sizeof ADMIN_TITLES[0] == ADMIN_PAGES, "one title per Device page");
   shead(80, 33, ADMIN_TITLES[adminPage_], C_WHITE);
   const ui::Box prev = adminPageArrow(false), next = adminPageArrow(true);
   if (adminPage_ > 0) sbutton(prev, "<", C_SKY, down(in_, prev));
   if (adminPage_ + 1 < ADMIN_PAGES) sbutton(next, ">", C_SKY, down(in_, next));
-  if (adminPage_ == ADMIN_DEMO_PAGE) { drawAdminSwitches(); sback(); return; }
-  if (adminPage_) {
-    char bat[48]; batteryLine(bat, sizeof bat);
-    stextC(80, 46, bat, C_LTGRAY);
-    sbutton(ADMIN_CLOCK, "Clock", C_SKY, down(in_, ADMIN_CLOCK));
-    sbutton(ADMIN_SOUND, sound_ ? "Sound: on" : "Sound: off", sound_ ? C_SKY : C_LTGRAY, down(in_, ADMIN_SOUND));
-    sbutton(ADMIN_WARMUP, warmupOn_ ? "Math quiz: on" : "Math quiz: off", warmupOn_ ? C_SKY : C_LTGRAY, down(in_, ADMIN_WARMUP));
-    drawTelemetry();
-    sback(); return;
-  }
-  stextC(80, 46, adminPin_ ? "Menu code: on" : "Menu code: off", C_LTGRAY);
-  sbutton(ADMIN_CODE, adminPin_ ? "Change code" : "Set admin code", C_SKY, down(in_, ADMIN_CODE));
-  sbutton(ADMIN_RESET, limitsOn_ ? "Screen time" : "Screen time: off", C_SKY, down(in_, ADMIN_RESET));
-  if (adminPin_) sbutton(ADMIN_REMOVE, "Remove code", C_LTGRAY, down(in_, ADMIN_REMOVE));
-  sbutton(ADMIN_PLAYERS, "Player PINs", C_SKY, down(in_, ADMIN_PLAYERS));
+  if (adminPage_ == DEV_DEMO_PAGE) drawAdminSwitches(); else if (adminPage_) drawAdminPage1(); else drawAdminPage0();
   sback();
+}
+void Shell::drawAdminPage0() {
+  char bat[48]; batteryLine(bat, sizeof bat);
+  stextC(80, 46, bat, C_LTGRAY);
+  sbutton(DEV_CLOCK, "Clock", C_SKY, down(in_, DEV_CLOCK));
+  sbutton(DEV_SOUND, sound_ ? "Sound: on" : "Sound: off", sound_ ? C_SKY : C_LTGRAY, down(in_, DEV_SOUND));
+  sbutton(DEV_WARMUP, warmupOn_ ? "Math quiz: on" : "Math quiz: off", warmupOn_ ? C_SKY : C_LTGRAY, down(in_, DEV_WARMUP));
+  drawTelemetry();
+  sbutton(DEV_ABOUT, "About", C_SKY, down(in_, DEV_ABOUT));
+}
+void Shell::drawAdminPage1() {
+  stextC(80, 46, adminPin_ ? "Grown-up code: on" : "Grown-up code: off", C_LTGRAY);
+  sbutton(DEV_CODE, adminPin_ ? "Change code" : "Set grown-up code", C_SKY, down(in_, DEV_CODE));
+  if (!demo_) sbutton(DEV_AGAIN, "Set up again", C_SKY, down(in_, DEV_AGAIN));
+  if (adminPin_) sbutton(DEV_REMOVE, "Remove code", C_LTGRAY, down(in_, DEV_REMOVE));
 }
 // "Usage stats": on by default (opt-out); on sends what is played with random board and player ids, never a name. While on, the
 // board's id shows under it, so its owner can find this board's events.
@@ -287,10 +263,10 @@ void Shell::telemetryTap() {
 }
 void Shell::drawTelemetry() {
   const TelemetryStatus t = sys_->telemetryStatus();
-  sbutton(ADMIN_REMOVE, t.level ? "Usage stats: on" : "Usage stats: off", t.level ? C_SKY : C_LTGRAY, down(in_, ADMIN_REMOVE));
+  sbutton(DEV_STATS, t.level ? "Usage stats: on" : "Usage stats: off", t.level ? C_SKY : C_LTGRAY, down(in_, DEV_STATS));
   if (!t.level || !t.device[0]) return;
   char line[32]; snprintf(line, sizeof line, "ID %s", t.device);
-  stextC(80, 132, line, C_LTGRAY);
+  stextC(80, 123, line, C_LTGRAY);
 }
 // An Admin switch's one byte in "sys", read back: a failed flash write must not claim the switch changed.
 static bool saveByte(shell::Store& st, const char* key, bool on) {
@@ -337,9 +313,10 @@ void Shell::updateSysPin() {
 void Shell::sysPinBack() {
   const bool kidPad = screen_ == SH_SYS_PIN && afterAdmin_ == SH_DELETE && prof_.rec[target_].pin;
   resetPin(); firstPin_ = 0;
-  go(kidPad ? SH_PIN : screen_ == SH_SYS_PIN ? SH_PICK : SH_SYS_ADMIN);
+  go(kidPad ? SH_PIN : screen_ == SH_SYS_PIN ? SH_PICK : wizard_ ? SH_SETUP_CODE : SH_SYS_ADMIN);
 }
-// A wrong code's shake, or too many wrong tries (pinlock.h), holds the keys.
+// A wrong code's shake, or too many wrong tries (pinlock.h), holds the keys: a kid mashing the grown-up code is slowed
+// (a tap on a grown-up's row opens it). Choosing a code has no shake: a mismatch starts the pad over.
 bool Shell::adminKeysHeld() { return os::before(ms_, pinWrongUntil_) || (screen_ == SH_SYS_PIN && pinWait(shell::ADMIN_LOCK)); }
 char Shell::adminDigit() const {   // on release, however long the press
   for (int k = 0; k < 10; k++) if (ui::clicked(in_, adminKey(k))) return k == 9 ? '0' : (char)('1' + k);
@@ -354,11 +331,12 @@ void Shell::submitSysPin() {
   }
   if (code != firstPin_) { firstPin_ = 0; go(SH_SYS_PIN_SET); toast("Codes did not match"); return; }
   const bool ok = saveAdminPin(code); firstPin_ = 0;
-  go(SH_SYS_ADMIN); toast(ok ? "Admin code saved" : "Could not save code");
+  if (wizard_ && ok) { setupNext(ST_CODE); return; }   // the last screen says so
+  go(wizard_ ? SH_SETUP_CODE : SH_SYS_ADMIN); toast(ok ? "Grown-up code saved" : "Could not save code");
 }
 void Shell::drawSysPin() {
   sclear(C_NAVY);
-  const char* prompt = screen_ == SH_SYS_PIN ? "Admin code?" : screen_ == SH_SYS_PIN_SET ? "Choose 4 digits" : "Repeat admin code";
+  const char* prompt = screen_ == SH_SYS_PIN ? "Grown-up code?" : screen_ == SH_SYS_PIN_SET ? "Choose 4 digits" : "Repeat the code";
   const uint32_t wait = screen_ == SH_SYS_PIN ? pinWait(shell::ADMIN_LOCK) : 0;
   shead(80, 32, os::before(ms_, toastUntil_) ? toast_ : wait ? "Too many tries" : prompt, C_WHITE);
   for (int i = 0; i < 4; i++) {
@@ -384,7 +362,7 @@ void Shell::updateSysConfirm() {
   if (!tapped(in_, CONFIRM_YES)) return;
   if (screen_ == SH_SYS_REMOVE) {
     const bool ok = saveAdminPin(0);
-    go(SH_SYS_ADMIN); toast(ok ? "Admin code removed" : "Could not remove code");
+    go(SH_SYS_ADMIN); toast(ok ? "Grown-up code removed" : "Could not remove code");
   } else {
     const bool ok = resetLimits(*st_, prof_);
     go(SH_SYS_TIME); toast(ok ? "Usage reset" : "Reset failed. Retry");
@@ -393,8 +371,8 @@ void Shell::updateSysConfirm() {
 void Shell::drawSysConfirm() {
   sclear(C_NAVY);
   const bool remove = screen_ == SH_SYS_REMOVE;
-  shead(80, 34, remove ? "Remove admin code?" : "Reset everyone's usage?", C_WHITE);
-  stextC(80, 49, remove ? "The system menu will open" : "Clear daily play and rest", C_LTGRAY);
+  shead(80, 34, remove ? "Remove grown-up code?" : "Reset everyone's usage?", C_WHITE);
+  stextC(80, 49, remove ? "Settings will open" : "Clear daily play and rest", C_LTGRAY);
   stextC(80, 60, remove ? "without a code." : "timers for every profile.", C_LTGRAY);
   if (!remove) stextC(80, 71, "Game progress is kept.", C_LTGRAY);
   sbutton(CONFIRM_NO, "Cancel", C_GREEN, down(in_, CONFIRM_NO));
@@ -407,7 +385,7 @@ void Shell::drawSysConfirm() {
 // menu already checked the adult's code. The selected player's details, budgets and games all stay intact.
 static ui::Box playerRow(int i) { return {30, 46 + i * 22, 100, 20}; }
 void Shell::updateSysPlayers() {
-  if (ui::back(in_)) { go(SH_SYS_ADMIN); return; }
+  if (ui::back(in_)) { go(SH_SYS_INFO); return; }
   for (int i = 0; i < prof_.count(); i++) {
     if (!tapped(in_, playerRow(i))) continue;
     target_ = prof_.nth(i);
@@ -417,7 +395,7 @@ void Shell::updateSysPlayers() {
 }
 void Shell::drawSysPlayers() {
   sclear(C_NAVY);
-  shead(80, 33, "Reset a player's PIN", C_WHITE);
+  shead(80, 33, "Players", C_WHITE);
   if (!prof_.count()) stextC(80, 70, "No players yet", C_LTGRAY);
   for (int i = 0; i < prof_.count(); i++) {
     const Record& r = prof_.rec[prof_.nth(i)]; const ui::Box b = playerRow(i);
@@ -501,7 +479,7 @@ static bool typeInto(const Input& in, TextEntry& t);
 
 // ---------------------------------------------------------------- Screen time: one home for limits, play hours and deliberate exceptions
 // Everything on one screen: the master switch, session and daily total stepped in place (saved at once), the play window.
-static const ui::Box TIME_SWITCH = {42, 38, 76, 18}, TIME_WINDOW = {30, 101, 100, 18};
+static const ui::Box TIME_SWITCH = {20, 38, 58, 18}, TIME_TEENS = {82, 38, 58, 18}, TIME_WINDOW = {30, 101, 100, 18};
 static const ui::Box TIME_RESET = {27, 122, 52, 18}, TIME_ALLOW = {81, 122, 52, 18};
 static ui::Box timeStep(int row, bool plus) { return {plus ? 108 : 28, 59 + row * 21, 24, 18}; }
 static void friendlyTime(char* out, size_t n, int minute) {
@@ -535,8 +513,16 @@ bool Shell::timeButtons() {
   else go(SH_SYS_ALLOW);
   return true;
 }
+// Teens too: screen time holds a teen's profile as well (a grown-up's never). "sys"/"setup", read back.
+bool Shell::saveTeens(bool on) {
+  shell::Setup next = setup_; next.teens = on ? 1 : 0;
+  if (shell::newerSetup(*st_) || !saveSetup(*st_, next)) return false;   // a newer build's answers stay
+  setup_ = next; setupSaved_ = true;
+  return true;
+}
 void Shell::updateSysTime() {
-  if (ui::back(in_)) { go(SH_SYS_ADMIN); return; }
+  if (ui::back(in_)) { go(SH_SYS_INFO); return; }
+  if (tapped(in_, TIME_TEENS)) { if (!saveTeens(!setup_.teens)) toast("Could not save"); return; }
   if (tapped(in_, TIME_SWITCH)) {   // a failed write leaves the switch as it was
     if (saveLimitsOn(*st_, !limitsOn_)) limitsOn_ = !limitsOn_;
     else toast("Could not save");
@@ -554,6 +540,7 @@ static void stepper(const Input& in, int row, const char* label, unsigned minute
 void Shell::drawSysTime() {
   sclear(C_NAVY); shead(80, 27, "Screen time", C_WHITE);
   sbutton(TIME_SWITCH, limitsOn_ ? "Limits: on" : "Limits: off", limitsOn_ ? C_SKY : C_LTGRAY, down(in_, TIME_SWITCH));
+  sbutton(TIME_TEENS, setup_.teens ? "Teens too: on" : "Teens too: off", setup_.teens ? C_SKY : C_LTGRAY, down(in_, TIME_TEENS));
   if (!limitsOn_) {
     stextC(80, 68, "No session, daily or", C_LTGRAY); stextC(80, 79, "play window limits.", C_LTGRAY);
     stextC(80, 96, "Your settings are kept.", C_LTGRAY); sback(); return;
@@ -762,21 +749,46 @@ void Shell::drawSysAction() {   // the bar while downloading, else the button th
 }
 
 // ---------------------------------------------------------------- Wifi: the networks a scan found, 4 a page
-static const int NET_ROWS = 4;
-static ui::Box netRow(int i) { return {22, 30 + i * 20, 116, 18}; }
+// In the wizard (shell/setup.cpp) the same list says what wifi is for: three rows under that line, and Not now in
+// Rescan's place, between the page arrows.
+static const int NET_ROWS = 4, SETUP_ROWS = 3;
+static ui::Box netRow(int i, bool setup) { return setup ? ui::Box{22, 52 + i * 21, 116, 19} : ui::Box{22, 30 + i * 20, 116, 18}; }
 static const ui::Box NET_PREV = {28, 114, 22, 18}, RESCAN = {54, 114, 52, 18}, NET_NEXT = {110, 114, 22, 18};
-void Shell::scan() { scanRefused_ = !sys_->startScan(); nNets_ = scanRefused_ ? 0 : -1; }
-void Shell::updateSysWifi() {
+static const ui::Box SETUP_PREV = {30, 120, 22, 18}, NOT_NOW = {56, 120, 48, 20}, SETUP_NEXT = {108, 120, 22, 18};
+struct NetLayout { int rows, y; ui::Box prev, next; const char* busyTail; const char* refusedTail; };
+static NetLayout netLayout(bool setup) {   // the wizard has no Rescan: Not now goes on
+  static const char* const LATER = "or set it in Settings later";
+  return setup ? NetLayout{SETUP_ROWS, 76, SETUP_PREV, SETUP_NEXT, LATER, LATER}
+               : NetLayout{NET_ROWS, 60, NET_PREV, NET_NEXT, "it looks again after.", "it looks again soon."};
+}
+// A scan refused because one from before still runs (Back, then on again) is that one: its list is this one's.
+void Shell::scan() {
+  nNets_ = -1;
+  if (sys_->startScan()) { scanRefused_ = false; return; }
+  scanRefused_ = sys_->scanResult(nets_, MAX_NETWORKS) >= 0;
+  if (scanRefused_) nNets_ = 0;
+}
+void Shell::wifiDone() { if (wizard_) setupNext(ST_WIFI); else go(SH_SYS_INFO); }
+void Shell::pollScan() {
   upd_ = sys_->status();
+  if (scanRefused_) scan();   // the radio busy with another job: look once it is free
   if (nNets_ < 0) nNets_ = sys_->scanResult(nets_, MAX_NETWORKS);
-  if (ui::back(in_)) { go(SH_SYS_INFO); return; }
-  const int pages = (nNets_ + NET_ROWS - 1) / NET_ROWS;
-  if (nNets_ >= 0 && tapped(in_, RESCAN)) { netPage_ = 0; scan(); return; }
-  if (pages > 1 && netPage_ > 0 && tapped(in_, NET_PREV)) netPage_--;
-  if (pages > 1 && netPage_ + 1 < pages && tapped(in_, NET_NEXT)) netPage_++;
-  for (int i = 0; i < NET_ROWS; i++) {
-    const int k = netPage_ * NET_ROWS + i;
-    if (k >= nNets_ || !tapped(in_, netRow(i))) continue;
+}
+void Shell::updateSysWifi() {
+  pollScan();
+  if (ui::back(in_)) { if (wizard_) setupBack(ST_WIFI); else go(SH_SYS_INFO); return; }
+  if (wizard_ && tapped(in_, NOT_NOW)) { setupNext(ST_WIFI); return; }
+  const NetLayout l = netLayout(wizard_);
+  const int pages = (nNets_ + l.rows - 1) / l.rows;
+  if (!wizard_ && nNets_ >= 0 && tapped(in_, RESCAN)) { netPage_ = 0; scan(); return; }
+  if (pages > 1 && netPage_ > 0 && tapped(in_, l.prev)) netPage_--;
+  if (pages > 1 && netPage_ + 1 < pages && tapped(in_, l.next)) netPage_++;
+  pickNet(l.rows);
+}
+void Shell::pickNet(int rows) {   // a network's row tapped: its password, or a join for an open one
+  for (int i = 0; i < rows; i++) {
+    const int k = netPage_ * rows + i;
+    if (k >= nNets_ || !tapped(in_, netRow(i, wizard_))) continue;
     pick_ = nets_[k];
     pass_ = TextEntry{}; passShown_ = false;
     if (pick_.secured) go(SH_SYS_PASS); else join();
@@ -788,7 +800,7 @@ static void bars(int x, int y, int rssi) {   // 1-3 bars: under -75 dBm, under -
   for (int b = 0; b < 3; b++) srect(x + b * 3, y + 4 - 2 * b, 2, 3 + 2 * b, b < on ? (uint8_t)C_NAVY : (uint8_t)C_LTGRAY);
 }
 void Shell::drawNetRow(int i, const Network& n) {
-  const ui::Box b = netRow(i);
+  const ui::Box b = netRow(i, wizard_);
   const bool pressed = down(in_, b);
   const int dy = pressed ? 1 : 0;
   sbutton(b, "", C_WHITE, pressed);
@@ -802,21 +814,28 @@ void Shell::drawNetRow(int i, const Network& n) {
     gfx565::roundRect({x, y + 10, 18, 15}, 3, scol(C_NAVY));
   }
 }
+void Shell::drawNetStatus(int y) {   // the scan's state where its rows would be, when there are none to show yet
+  const NetLayout l = netLayout(wizard_);
+  if (nNets_ < 0) stextC(80, y + 6, "Looking for wifi...", C_WHITE);
+  else if (scanRefused_ && busy(upd_.state)) { stextC(80, y, "Busy with an update,", C_WHITE); stextC(80, y + 10, l.busyTail, C_WHITE); }
+  else if (scanRefused_) { stextC(80, y, "Wifi is busy,", C_WHITE); stextC(80, y + 10, l.refusedTail, C_WHITE); }
+  else if (!nNets_) stextC(80, y + 6, "No wifi found", C_WHITE);
+}
 void Shell::drawSysWifi() {
   sclear(C_NAVY);
-  const int pages = (nNets_ + NET_ROWS - 1) / NET_ROWS;
-  if (nNets_ < 0) stextC(80, 66, "Looking for wifi...", C_WHITE);
-  else if (scanRefused_ && busy(upd_.state)) { stextC(80, 60, "Busy with an update,", C_WHITE); stextC(80, 70, "Rescan when it is done", C_WHITE); }
-  else if (scanRefused_) { stextC(80, 60, "Wifi is busy,", C_WHITE); stextC(80, 70, "Rescan in a moment", C_WHITE); }
-  else if (!nNets_) stextC(80, 66, "No wifi found", C_WHITE);
-  for (int i = 0; i < NET_ROWS && netPage_ * NET_ROWS + i < nNets_; i++) drawNetRow(i, nets_[netPage_ * NET_ROWS + i]);
+  const NetLayout l = netLayout(wizard_);
+  const int pages = (nNets_ + l.rows - 1) / l.rows;
+  if (wizard_) { shead(80, 27, "Connect to Wi-Fi", C_WHITE); stextC(80, 40, "For new games and the right time.", C_LTGRAY); }
+  drawNetStatus(l.y);
+  for (int i = 0; i < l.rows && netPage_ * l.rows + i < nNets_; i++) drawNetRow(i, nets_[netPage_ * l.rows + i]);
   if (pages > 1) {
-    sbutton(NET_PREV, "<", netPage_ > 0 ? (uint8_t)C_SKY : (uint8_t)C_DKGRAY, netPage_ > 0 && down(in_, NET_PREV));
-    sbutton(NET_NEXT, ">", netPage_ + 1 < pages ? (uint8_t)C_SKY : (uint8_t)C_DKGRAY, netPage_ + 1 < pages && down(in_, NET_NEXT));
+    sbutton(l.prev, "<", netPage_ > 0 ? (uint8_t)C_SKY : (uint8_t)C_DKGRAY, netPage_ > 0 && down(in_, l.prev));
+    sbutton(l.next, ">", netPage_ + 1 < pages ? (uint8_t)C_SKY : (uint8_t)C_DKGRAY, netPage_ + 1 < pages && down(in_, l.next));
     char pg[24]; snprintf(pg, sizeof pg, "%d/%d", netPage_ + 1, pages);
-    stextC(80, 138, pg, C_LTGRAY);
+    if (!wizard_) stextC(80, 138, pg, C_LTGRAY);
   }
-  sbutton(RESCAN, "Rescan", nNets_ < 0 ? (uint8_t)C_DKGRAY : (uint8_t)C_SKY, nNets_ >= 0 && down(in_, RESCAN));
+  if (wizard_) sbutton(NOT_NOW, "Not now", C_LTGRAY, down(in_, NOT_NOW));
+  else sbutton(RESCAN, "Rescan", nNets_ < 0 ? (uint8_t)C_DKGRAY : (uint8_t)C_SKY, nNets_ >= 0 && down(in_, RESCAN));
   sback();
 }
 
@@ -920,7 +939,7 @@ bool Shell::save() { return sys_->saveWifi(pick_.ssid, pick_.secured ? pass_.buf
 void Shell::saved() {   // Save anyway, or Try again after a failed save
   if (!save()) { join_ = SAVE_FAILED; return; }
   pass_ = TextEntry{};
-  go(SH_SYS_INFO);
+  wifiDone();
 }
 void Shell::pollJoin() {
   if (join_ == WAITING && sys_->startTest(pick_.ssid, pick_.secured ? pass_.buf : "")) join_ = JOINING;
@@ -930,10 +949,10 @@ void Shell::updateSysJoin() {
   upd_ = sys_->status();
   pollJoin();
   if (ui::back(in_)) {
-    if (join_ == JOINED) { pass_ = TextEntry{}; go(SH_SYS_INFO); } else go(pick_.secured ? SH_SYS_PASS : SH_SYS_WIFI);
+    if (join_ == JOINED) { pass_ = TextEntry{}; wifiDone(); } else go(pick_.secured ? SH_SYS_PASS : SH_SYS_WIFI);
     return;
   }
-  if (join_ == JOINED && tapped(in_, JOIN_OK)) { pass_ = TextEntry{}; go(SH_SYS_INFO); return; }
+  if (join_ == JOINED && tapped(in_, JOIN_OK)) { pass_ = TextEntry{}; wifiDone(); return; }
   if (join_ == SAVE_FAILED && tapped(in_, JOIN_OK)) { saved(); return; }
   if (join_ != JOIN_FAILED) return;
   if (tapped(in_, JOIN_SAVE)) saved();

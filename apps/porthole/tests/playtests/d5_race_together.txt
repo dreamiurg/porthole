@@ -1,4 +1,4 @@
-# Race together (Admin 3/3, "sys"/"together"): off on a fresh board, so Rally's cards are a solo board's and the radio
+# Race together (Device 3/3, "sys"/"together"): off on a fresh board, so Rally's cards are a solo board's and the radio
 # never starts. A grown-up's switch turns it on and it is kept across a reboot; Rally then starts the radio.
 profile Oki 7
 wait 450

@@ -478,7 +478,7 @@ void noRadio() {
   assert(k.screen() == Game::Screen::Tracks && !k.g.duo().mates && !k.g.duo().on);
 }
 
-// Race together switched off (Admin 3/3, os/lan.h): the game is given no radio, never starts it, and its cards are a
+// Race together switched off (Device 3/3, os/lan.h): the game is given no radio, never starts it, and its cards are a
 // solo board's; a board nearby with the switch on sees nobody.
 void switchedOff() {
   Air air;
@@ -554,7 +554,7 @@ void geometry() {
 
 int main() {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
-  lan::setEnabled(true);   // Race together on (Admin 3/3), as on every board these tests stand for; switchedOff turns it off
+  lan::setEnabled(true);   // Race together on (Device 3/3), as on every board these tests stand for; switchedOff turns it off
   geometry();
   switchedOff();
   fieldOfFive();

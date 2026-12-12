@@ -1,0 +1,16 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+down 80 146
+wait 5500
+up
+wait 600
+# kid taps Screen time
+tap 80 74
+wait 600
+snap pt_13_screentime
+ui

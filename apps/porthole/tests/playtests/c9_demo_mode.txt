@@ -1,4 +1,4 @@
-# Demo mode (shell/demo.cpp): Admin 3/3's switch for a meetup table. A guest in RAM plays every game with no picker,
+# Demo mode (shell/demo.cpp): Device 3/3's switch for a meetup table. A guest in RAM plays every game with no picker,
 # codes or limits, the six that hook a stranger first; the kids' profiles and saves are untouched and come back when it
 # is switched off; idle shows posters.
 profile Oki 7
@@ -145,7 +145,7 @@ wait 450
 expect-screen launcher
 expect demo=1
 expect profile=0/1
-# the grown-up's way out: hold the top strip, Admin opens on its demo page
+# the grown-up's way out: hold the top strip, Device opens on its demo page
 down 80 16
 wait 5000
 up

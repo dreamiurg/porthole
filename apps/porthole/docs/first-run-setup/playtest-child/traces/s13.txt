@@ -1,0 +1,48 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+tap 82 108
+wait 600
+tap 44 127
+wait 400
+tap 39 99
+wait 400
+tap 43 55
+wait 400
+tap 121 127
+wait 700
+tap 96 92
+wait 700
+tap 121 69
+wait 700
+tap 121 69
+wait 700
+tap 80 146
+wait 900
+tap 80 72
+wait 1500
+tap 119 125
+wait 2500
+snap pt_22_biscuit_1
+wait 3000
+snap pt_22_biscuit_2
+ui
+tap 80 90
+wait 2000
+snap pt_22_biscuit_tapdog
+tap 80 120
+wait 2000
+snap pt_22_biscuit_tap2
+screen
+tap 80 12
+wait 1500
+snap pt_22_home
+screen
+tap 80 12
+wait 800
+snap pt_22_picker_after
+screen

@@ -1,4 +1,4 @@
-// The warm-up: a grown-up's switch on Admin 2/3 ("Math quiz", off by default; a parent decision of 2026-11-30). While
+// The warm-up: a grown-up's switch on Device 1/3 ("Math quiz", off by default; a parent decision of 2026-11-30). While
 // it is on, after a game's round, race, match or level ends (telemetry::roundFinished, the one hook every game
 // already calls) and the kid moves on from its result, they answer a few times-table cards from their own Times Cards deck:
 // the same cards, grading and spacing as in Times Cards (games/times-cards/deck.h), kept in the same save, so what

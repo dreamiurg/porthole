@@ -1,0 +1,178 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+tap 81 13
+wait 600
+down 78 144
+wait 3000
+wait 5500
+up
+wait 400
+tap 94 128
+wait 800
+tap 124 35
+wait 800
+tap 80 67
+wait 800
+tap 79 63
+wait 200
+tap 79 84
+wait 200
+tap 79 105
+wait 200
+tap 79 126
+wait 800
+tap 79 63
+wait 200
+tap 79 84
+wait 200
+tap 79 105
+wait 200
+tap 79 126
+wait 800
+wait 2000
+tap 80 12
+wait 600
+tap 80 12
+wait 600
+tap 81 145
+wait 600
+tap 49 63
+wait 200
+tap 79 63
+wait 200
+tap 109 63
+wait 200
+tap 49 84
+wait 150
+snap k2_u1_guess1234_now
+wait 800
+snap k2_u2_guess1234_after
+tap 49 63
+wait 200
+tap 49 63
+wait 200
+tap 49 63
+wait 200
+tap 49 63
+wait 800
+snap k2_u3_guess1111
+tap 79 126
+wait 200
+tap 79 126
+wait 200
+tap 79 126
+wait 200
+tap 79 126
+wait 800
+snap k2_u4_guess0000
+tap 53 82
+wait 250
+tap 112 86
+wait 250
+tap 76 127
+wait 250
+tap 52 62
+wait 250
+wait 600
+tap 108 103
+wait 250
+tap 83 108
+wait 250
+tap 112 105
+wait 250
+tap 108 65
+wait 250
+wait 600
+tap 113 63
+wait 250
+tap 46 61
+wait 250
+tap 75 125
+wait 250
+tap 49 63
+wait 250
+wait 600
+tap 81 128
+wait 250
+tap 51 107
+wait 250
+tap 82 124
+wait 250
+tap 106 81
+wait 250
+wait 600
+tap 112 61
+wait 250
+tap 81 87
+wait 250
+tap 81 85
+wait 250
+tap 50 106
+wait 250
+wait 600
+tap 81 127
+wait 250
+tap 50 86
+wait 250
+tap 49 64
+wait 250
+tap 110 64
+wait 250
+wait 600
+tap 76 128
+wait 250
+tap 49 83
+wait 250
+tap 76 63
+wait 250
+tap 76 104
+wait 250
+wait 600
+tap 81 61
+wait 250
+tap 49 63
+wait 250
+tap 46 102
+wait 250
+tap 75 126
+wait 250
+wait 600
+tap 80 127
+wait 250
+tap 83 82
+wait 250
+tap 49 60
+wait 250
+tap 76 64
+wait 250
+wait 600
+tap 105 103
+wait 250
+tap 49 106
+wait 250
+tap 77 86
+wait 250
+tap 50 62
+wait 250
+wait 600
+tap 107 87
+wait 250
+tap 51 105
+wait 250
+tap 111 107
+wait 250
+tap 83 123
+wait 250
+wait 600
+tap 83 125
+wait 250
+tap 48 104
+wait 250
+tap 49 106
+wait 250
+tap 83 83
+wait 250
+wait 600
+snap k2_u5_after16guesses

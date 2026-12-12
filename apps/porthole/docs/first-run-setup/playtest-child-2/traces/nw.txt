@@ -1,0 +1,55 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+snap k2_c1_launcher
+tap 81 13
+wait 600
+snap k2_c2_picker
+tap 85 108
+wait 800
+tap 42 127
+wait 300
+tap 38 55
+wait 300
+tap 66 126
+wait 300
+tap 93 103
+wait 300
+snap k2_n2_typed
+tap 117 127
+wait 800
+snap k2_n3_afterok
+ui
+tap 122 59
+wait 800
+snap k2_n4_age
+ui
+down 124 103
+wait 2500
+snap k2_n5_hold10
+up
+wait 800
+snap k2_n6_after10
+ui
+tap 40 117
+wait 300
+tap 41 119
+wait 300
+tap 39 118
+wait 300
+tap 42 116
+wait 800
+snap k2_n7_pin1
+ui
+tap 40 117
+wait 300
+tap 41 119
+wait 300
+tap 80 116
+wait 300
+tap 42 116
+wait 300
+snap k2_n8_mismatch_soon
+wait 800
+snap k2_n8_mismatch

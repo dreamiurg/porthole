@@ -35,7 +35,7 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race a friend!"
-gone = true  # Race together is off by default (Admin 3/3) until it is tested on real boards
+gone = true  # Race together is off by default (Device 3/3) until it is tested on real boards
 
 [[news]]
 date = "2026-11-16"
@@ -147,7 +147,7 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race 3 friends!"
-gone = true  # Race together is off by default (Admin 3/3) until it is tested on real boards
+gone = true  # Race together is off by default (Device 3/3) until it is tested on real boards
 
 [[news]]
 date = "2026-12-09"

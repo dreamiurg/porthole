@@ -1,0 +1,12 @@
+reset
+wait 1000
+tap 82 57
+wait 800
+sys scan
+wait 500
+tap 70 104
+wait 600
+sys joinok
+wait 600
+tap 80 108
+wait 700

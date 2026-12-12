@@ -611,7 +611,7 @@ void start(Board& b) {
   frame(b, Input{}, STEP);
   b.kids = 1 + (int)b.rng.below(2);
   static const char* const NAMES[] = {"Sam", "Kai"};
-  for (int i = 0; i < b.kids; i++) { b.sh->createProfile(NAMES[i], (uint8_t)(5 + b.rng.below(7)), ""); frame(b, Input{}, STEP); }
+  for (int i = 0; i < b.kids; i++) { b.sh->createProfile(NAMES[i], (uint8_t)(5 + b.rng.below(6)), ""); frame(b, Input{}, STEP); }
   b.owner = b.kids - 1;   // the last one made is on the launcher
   b.log("start", (long)b.err, b.kids);
 }

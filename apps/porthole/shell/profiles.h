@@ -47,6 +47,19 @@ bool saveLimits(Store& st, const Limits& limits);   // validates and verifies pe
 bool loadLimitsOn(Store& st);
 bool saveLimitsOn(Store& st, bool on);   // read back: false if it did not land
 
+// Ages: the age screen's 5..10, then Teen and Adult. Screen time holds a profile up to KID_MAX_AGE (0, a migrated kid
+// never asked, too), a teen only when the grown-up's Teens too switch is on, never a grown-up.
+constexpr uint8_t KID_MAX_AGE = 10, AGE_TEEN = 13, AGE_ADULT = 18;
+inline bool limitedAge(uint8_t age, bool teens) { return age <= KID_MAX_AGE || (teens && age < AGE_ADULT); }
+// The first-run wizard's answers, "sys"/"setup" (shell/setup.cpp). Missing on a board that has profiles: a board from
+// before the wizard, which never sees it and plays on as "My kids".
+enum Who : uint8_t { WHO_ME, WHO_FAMILY, WHO_KIDS, WHO_COUNT };
+struct Setup { uint8_t version = 1, who = WHO_KIDS, teens = 0, reserved = 0; };
+static_assert(sizeof(Setup) == 4, "sys/setup is a versioned four-byte blob");
+bool newerSetup(Store& st);   // a record from a newer build is stored: never written over
+bool loadSetup(Store& st, Setup& out);         // false (out the default) when missing or not a valid version 1
+bool saveSetup(Store& st, const Setup& s);     // read back: false if it did not land
+
 // Separate, versioned device schedule. Local play is allowed [startMinute, endMinute); an overnight
 // interval is valid. Equal endpoints are rejected instead of hiding an ambiguous all-day/no-play setting.
 struct PlayWindow {

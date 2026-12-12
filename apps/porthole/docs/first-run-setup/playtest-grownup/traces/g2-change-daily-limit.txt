@@ -1,0 +1,144 @@
+reset
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+tap 78 12
+wait 500
+tap 80 84
+wait 500
+sys scan
+wait 500
+tap 80 61
+wait 600
+tap 67 97
+wait 150
+tap 24 77
+wait 150
+tap 73 57
+wait 150
+snap c04_typed
+tap 124 117
+wait 800
+sys joinfail
+wait 800
+tap 80 12
+wait 600
+tap 80 12
+wait 600
+snap c08_list
+screen
+tap 80 130
+wait 600
+tap 41 125
+wait 150
+tap 67 125
+tap 93 53
+wait 150
+tap 67 125
+wait 150
+tap 41 125
+wait 150
+tap 93 125
+wait 150
+tap 93 125
+wait 150
+tap 67 125
+wait 150
+tap 67 53
+wait 150
+tap 67 125
+wait 150
+tap 41 125
+wait 150
+snap c11_mom
+tap 119 125
+wait 600
+tap 104 100
+wait 600
+tap 80 85
+wait 600
+tap 49 63
+wait 150
+tap 79 63
+wait 150
+tap 109 63
+wait 150
+tap 49 84
+wait 600
+snap c19_confirm
+ui
+tap 49 63
+wait 150
+tap 79 63
+wait 150
+tap 109 63
+wait 150
+tap 79 84
+wait 300
+snap c20_mis
+wait 800
+snap c21_mis2
+tap 49 63
+wait 150
+tap 79 63
+wait 150
+tap 109 63
+wait 150
+tap 49 84
+wait 800
+tap 49 63
+wait 150
+tap 79 63
+wait 150
+tap 109 63
+wait 150
+tap 49 84
+wait 800
+wait 1000
+tap 80 123
+wait 800
+snap c24
+tap 67 53
+wait 150
+tap 41 77
+wait 150
+tap 67 125
+wait 150
+tap 41 53
+wait 150
+snap c25
+tap 119 125
+wait 800
+tap 94 89
+wait 800
+tap 121 69
+wait 800
+tap 80 145
+wait 800
+snap c30
+tap 80 12
+wait 700
+snap c31_picker
+tap 80 145
+wait 700
+tap 49 63
+wait 150
+tap 79 63
+wait 150
+tap 109 63
+wait 150
+tap 49 84
+wait 800
+wait 500
+tap 80 74
+wait 700
+tap 121 90
+wait 300
+snap c38_plus
+tap 80 12
+wait 600
+tap 80 74
+wait 600
+snap c39_reopen

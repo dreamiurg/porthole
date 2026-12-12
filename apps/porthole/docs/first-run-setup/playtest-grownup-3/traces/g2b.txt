@@ -1,0 +1,16 @@
+reset
+wait 500
+tap 84 85
+wait 500
+tap 80 12
+wait 300
+sys scan
+wait 500
+tap 84 85
+wait 500
+snap g2_06
+wait 5000
+snap g2_07
+sys scan
+wait 500
+snap g2_08

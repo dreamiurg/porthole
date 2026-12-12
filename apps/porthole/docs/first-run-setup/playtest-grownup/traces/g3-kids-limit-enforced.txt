@@ -1,0 +1,179 @@
+reset
+wait 500
+tap 80 112
+wait 500
+sys scan
+wait 500
+snap d01
+tap 80 130
+wait 600
+tap 33 57
+wait 600
+tap 80 85
+wait 600
+tap 79 63
+wait 150
+tap 79 84
+wait 150
+tap 79 105
+wait 150
+tap 79 126
+wait 900
+tap 79 63
+wait 150
+tap 79 84
+wait 150
+tap 79 105
+wait 150
+tap 79 126
+wait 1500
+tap 80 123
+wait 800
+tap 41 53
+wait 150
+tap 67 125
+wait 150
+tap 41 101
+wait 150
+tap 67 125
+wait 150
+tap 41 53
+wait 150
+tap 119 125
+wait 800
+tap 64 57
+wait 800
+tap 79 101
+wait 800
+tap 80 145
+wait 800
+tap 80 12
+wait 700
+tap 80 93
+wait 700
+snap d07
+tap 79 63
+wait 150
+tap 79 84
+wait 150
+tap 79 105
+wait 150
+tap 79 126
+wait 1500
+snap d08
+tap 119 101
+wait 150
+tap 67 125
+wait 150
+tap 67 53
+wait 150
+tap 67 125
+wait 150
+tap 41 77
+wait 150
+tap 119 125
+wait 800
+tap 34 89
+wait 800
+snap d09_age
+tap 79 69
+wait 800
+tap 80 145
+wait 800
+tap 80 12
+wait 800
+tap 80 80
+wait 800
+tap 124 72
+wait 1500
+tap 80 110
+wait 2000
+snap e04
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+snap e05
+tap 80 131
+wait 1000
+snap e06
+wait 360000
+tap 80 80
+wait 1000
+snap e07
+screen
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 60000
+tap 80 80
+wait 500
+snap e08
+screen

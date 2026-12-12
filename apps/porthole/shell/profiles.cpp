@@ -25,6 +25,21 @@ bool saveLimitsOn(Store& st, bool on) {
   st.save("sys", "stime", &v, 1);
   return st.load("sys", "stime", &saved, 1) == 1 && saved == v;
 }
+bool loadSetup(Store& st, Setup& out) {
+  Setup s{};
+  const bool ok = st.load("sys", "setup", &s, sizeof s) == sizeof s && s.version == 1 && s.who < WHO_COUNT && s.teens <= 1 && !s.reserved;
+  out = ok ? s : Setup{};
+  return ok;
+}
+bool newerSetup(Store& st) {
+  uint8_t blob[BLOB_MAX];   // the store reads a record bigger than the buffer as missing: probe at the largest
+  return st.load("sys", "setup", blob, sizeof blob) && blob[0] > Setup{}.version;
+}
+bool saveSetup(Store& st, const Setup& s) {
+  st.save("sys", "setup", &s, sizeof s);
+  Setup saved{};
+  return loadSetup(st, saved) && !memcmp(&saved, &s, sizeof s);
+}
 static bool validWindow(const PlayWindow& w) {
   return w.version == 1 && w.enabled <= 1 && !w.reserved && w.startMinute < 1440 && w.endMinute < 1440 && w.startMinute != w.endMinute;
 }

@@ -1,0 +1,54 @@
+reset
+profile Mom 18
+profile Kid 7
+wait 500
+# kid taps the orange arrow at the top
+tap 80 14
+wait 600
+# hold gear 3 s and let go
+down 80 146
+wait 3000
+up
+wait 200
+snap pt_07_hold3_release
+screen
+wait 1500
+# double tap gear
+tap 80 146
+wait 120
+tap 80 146
+wait 200
+snap pt_08_doubletap
+screen
+wait 2000
+# hold gear 4 s, then slide finger off and keep holding to 6 s
+down 80 146
+wait 4000
+move 80 120
+wait 2000
+snap pt_09_slideoff
+screen
+up
+wait 600
+screen
+# hold the battery picture at the top for 2 s
+down 80 14
+wait 1000
+snap pt_10_battery_1s
+wait 1000
+up
+wait 300
+snap pt_10_battery_release2s
+screen
+wait 1000
+# hold battery 6 s
+down 80 14
+wait 3000
+snap pt_11_battery_3s
+wait 3000
+snap pt_11_battery_6s
+screen
+up
+wait 500
+snap pt_11_battery_after
+screen

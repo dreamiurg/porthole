@@ -17,11 +17,9 @@ expect-screen sys_info
 tap 106 132
 wait 450
 expect-screen sys_admin
-tap 124 35
-wait 450
 ui-check sys_admin-page2
 snap sa1_sound_on
-tap 106 70
+tap 106 67
 wait 450
 expect sound=0
 snap sa2_sound_off
@@ -34,9 +32,7 @@ up
 wait 450
 tap 106 132
 wait 450
-tap 124 35
-wait 450
-tap 106 70
+tap 106 67
 wait 450
 expect sound=1
 sheet sound
