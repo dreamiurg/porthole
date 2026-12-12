@@ -268,16 +268,23 @@ void Shell::openIdx(int k) {
     if (id == active_) { who = n; unreadSave_ = st_->failed(); }
   }
   memcpy(written_, blobs_[who], saves[who].len); writtenLen_ = saves[who].len; writtenOk_ = true;   // on flash already
-  AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
+  wallet_ = savedStars_ = openedStars_ = rec().stars;   // before enter: a game may read or pay them there
+  AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &wallet_, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
   e.demo = demo_;
   app_->enter(e);
-  savedStars_ = openedStars_ = rec().stars;
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
   warm_ = due_ = false; heldMs_ = 0; rounds_ = telemetry::roundsEnded();
   go(SH_APP);
 }
 void Shell::flushApp(bool allowed) {
+  writeSave(allowed);
+  // The record's stars follow the game's: once a game asked for its save (allowed) has handed what goes with them,
+  // and that save has landed. While it has not (its store full: with two stores the record's can still land), stars
+  // spent wait for it, so none are gone for something the save lost; stars earned go anyway, never taken from a kid.
+  if (allowed && (writtenOk_ || wallet_ > rec().stars)) rec().stars = wallet_;
+}
+void Shell::writeSave(bool allowed) {
   // The shell keeps what it last wrote: the same bytes again are not rewritten (a story reader's view change), and a
   // write that failed is retried from this copy at the save cadence, not every frame.
   const void* data; size_t len;
@@ -288,7 +295,7 @@ void Shell::flushApp(bool allowed) {
     // save a game's to erase (an erase has no version to compare): a game starts over by writing a fresh one.
     // A save it could not read is the same: maybe the kid's progress, so never written over from a fresh start.
     if (!len) return;
-    if (unreadSave_ || os::save::newer(written_, writtenLen_, data, len)) { rec().stars = savedStars_; return; }
+    if (unreadSave_ || os::save::newer(written_, writtenLen_, data, len)) { wallet_ = rec().stars; return; }
     memcpy(written_, data, len); writtenLen_ = len;
   } else if (writtenOk_ || !allowed) return;
   const char* k = shell::key('s', active_);
@@ -300,9 +307,9 @@ void Shell::flushApp(bool allowed) {
 }
 void Shell::closeApp(const char* why) {
   if (warm_) endWarmup();   // screen time ran out in the warm-up: its answers are kept
-  played_.close(ms_, (long)(rec().stars - openedStars_), why);
+  played_.close(ms_, (long)(wallet_ - openedStars_), why);
   app_->leave();
-  flushApp(true);
+  flushApp(true);   // a save still refused is lost, and the stars spent on it are back
   shell::saveRecord(*st_, prof_, active_);
 }
 void Shell::budgetTick() {   // per profile, across every game
@@ -310,8 +317,9 @@ void Shell::budgetTick() {   // per profile, across every game
   const bool idle = activity_.idleMs(ms_) >= shell::IDLE_MS;
   if (unlimited()) shell::playUnrestricted(rec(), now_, dt, idle);
   else if (shell::play(rec(), now_, dt, idle, limits_)) { closeApp("time_up"); go(SH_REST); return; }
-  if (rec().stars != savedStars_) flushApp(true);   // what they bought or earned them is in the game's save: it goes first
-  if (now_ - lastRecordSave_ >= 60 || rec().stars != savedStars_) {   // checkpoint; stars a game changed go right away
+  // Stars a game changed go right away, after its save (flushApp); a failed one retries at its own cadence, not here.
+  if (wallet_ != rec().stars && writtenOk_) flushApp(true);
+  if (now_ - lastRecordSave_ >= 60 || rec().stars != savedStars_) {   // checkpoint, or stars that landed
     shell::saveRecord(*st_, prof_, active_); lastRecordSave_ = now_; savedStars_ = rec().stars;
   }
 }

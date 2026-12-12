@@ -47,16 +47,16 @@ void Shell::startWarmup() {
   quizLen_ = shell::loadRetry(*st_, quiz_->store(), shell::key('s', active_), quizBlob_, shell::BLOB_MAX);
   quizUnread_ = st_->failed();
   const SaveSlot save = {quizBlob_, quizLen_};
-  AppEnter e{&me, &me, &save, 1, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, nullptr, 0, &rec().book};
+  AppEnter e{&me, &me, &save, 1, now_, ms_, light_ != shell::LIGHT_AUTO, &wallet_, nullptr, 0, &rec().book};
   e.warmup = WARMUP_CARDS;
   quiz_->enter(e);
-  warm_ = true; warmStars_ = rec().stars;
+  warm_ = true; warmStars_ = wallet_;
   gate_.shown(ms_);   // the finger that moved on does not answer the first card
 }
 
 void Shell::updateWarmup() {
   quiz_->update(now_, ms_, in_);
-  flushQuiz();   // each answer is stored as it is picked: the stars it pays are saved after it (budgetTick)
+  flushQuiz();   // each answer is stored as it is picked: the stars it pays are saved after it, with the game's save (budgetTick)
   if (quiz_->wantsHome()) endWarmup();
 }
 
@@ -76,7 +76,7 @@ void Shell::flushQuiz() {
   const void* data; size_t len;
   if (!quiz_->takeSave(&data, &len, true) || !len || len > shell::BLOB_MAX) return;
   // a newer build's deck (or one it could not read) is not this build's to replace; the stars its answers paid go back
-  if (quizUnread_ || os::save::newer(quizBlob_, quizLen_, data, len)) { rec().stars = warmStars_; return; }
+  if (quizUnread_ || os::save::newer(quizBlob_, quizLen_, data, len)) { wallet_ = warmStars_; return; }
   if (len == quizLen_ && !memcmp(data, quizBlob_, len)) return;
   memcpy(quizBlob_, data, len); quizLen_ = len;
   st_->save(quiz_->store(), shell::key('s', active_), quizBlob_, quizLen_);

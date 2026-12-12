@@ -145,7 +145,8 @@ class Shell {
   char pin_[5] = {0}; int pinLen_ = 0; uint16_t firstPin_ = 0; uint32_t pinWrongUntil_ = 0, pinMs_ = 0;   // pinMs_: the last digit
   uint32_t pinCalmUntil_ = 0, pinNudgeUntil_ = 0;   // the kids' wait: keys hidden until the finger rests; a tap wiggles it
   uint32_t now_ = 0, ms_ = 0, screenMs_ = 0, lastTick_ = 0, lastSaveMs_ = 0, lastRecordSave_ = 0;
-  uint32_t savedStars_ = 0;   // the open game's kid's stars as last saved: a change is saved at the next tick
+  uint32_t wallet_ = 0;   // the open game's kid's stars; rec().stars takes them once the game's save has landed
+  uint32_t savedStars_ = 0;                        // rec().stars as last written: a change is saved at the next tick
   uint32_t openedStars_ = 0;                       // telemetry's game_closed: the stars earned
   shell::GameTelemetry played_;                    // the open game's session, screens and heartbeat (telemetry)
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
@@ -180,7 +181,7 @@ class Shell {
   bool left_ = false;                              // ... and the game has left the screen the round was played on
   char playScreen_[24] = {};                       // that screen's name
   uint32_t dueMs_ = 0, warmFrom_ = 0;            // the round's end; the open game's last frame
-  uint32_t warmStars_ = 0;                         // rec().stars when it opened
+  uint32_t warmStars_ = 0;                         // wallet_ when it opened
   uint32_t heldMs_ = 0;                            // the open game's clock stops while the warm-up is up: ms_ - this
   uint8_t quizBlob_[shell::BLOB_MAX];              // the active kid's quiz save, as loaded or last written
   size_t quizLen_ = 0;
@@ -218,6 +219,7 @@ class Shell {
   void telemetryTap();
   void drawTelemetry();                // telemetry: the kid's random player id, made the first time it is needed
   void flushApp(bool allowed);
+  void writeSave(bool allowed);   // flushApp's write of the game's save
   void budgetTick();
   void submitPin();
   // A lock is a profile id or shell::ADMIN_LOCK (pinlock.h); its strikes count against the code it has now.
