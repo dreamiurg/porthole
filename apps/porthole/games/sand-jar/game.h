@@ -23,6 +23,10 @@ constexpr float CORE = 0.4f;         // Orbits: a body's own cell, as a share of
 
 class Game final : public App {
  public:
+  Game() = default;
+  Game(const Game&) = delete;
+  Game& operator=(const Game&) = delete;
+  ~Game() { delete jar_; delete t_; for (Seen& s : seen_) delete[] s.cells; }   // what the first enter() took
   const char* name() const override { return "Sand Jar"; }
   const gfx::Sprite& icon() const override;
   const char* store() const override { return "sandjar"; }   // nothing is saved, but the namespace is taken
