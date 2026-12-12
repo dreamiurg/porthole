@@ -16,6 +16,7 @@
 #include <vector>
 #include "gfx565.h"
 #include "games/invisible-life/game.h"
+#include "games/rimshot/game.h"
 #include "games/marble-kick/game.h"
 #include "games/marble-kick/levels.h"
 #include "games/marble-kick/physics.h"
@@ -323,14 +324,15 @@ void stay(Run& r, uint64_t k) {
   checks++;
 }
 void games(Run& r) {   // one game a seed, so the fast set stays fast and the sweep plays them all
-  switch (r.rng.below(7)) {
+  switch (r.rng.below(8)) {
     case 0: stay<marble::Game>(r, 6); break;
     case 1: stay<fc::Game>(r, 6); break;
     case 2: stay<pumpkin::Game>(r, 6); break;
     case 3: stay<starfighter::Game>(r, 6); break;
     case 4: stay<racing::Game>(r, 6); break;
     case 5: stay<sandjar::Game>(r, 6); break;
-    default: stay<invisible::Game>(r, 6); break;
+    case 6: stay<invisible::Game>(r, 6); break;
+    default: stay<rimshot::Game>(r, 6); break;
   }
 }
 

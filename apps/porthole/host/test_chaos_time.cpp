@@ -102,10 +102,10 @@ struct Store final : shell::Store {
 // A power cycle builds every game again (their RAM, Rally's race counts among it, starts over), as the board's does.
 template <class T> void fresh(T& g) { g.~T(); new (&g) T(); }
 void rebuildGames() {
-  static_assert(N_APPS == 13, "a game was added to games/apps.h: rebuild it here too");
+  static_assert(N_APPS == 14, "a game was added to games/apps.h: rebuild it here too");
   fresh(g_pets); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_cards);
-  fresh(g_invisible);
+  fresh(g_invisible); fresh(g_rimshot);
 }
 constexpr int PETS = 0, BISCUIT = 1, RALLY = 9, CARDS = 11;   // their places in APPS (and on the launcher)
 // Which game is open: screen names never repeat across games (tools/playtest.py), so the one whose screen it is.
@@ -418,12 +418,15 @@ int launcherPage(Board& b, int pages) {
   const bool left = arrowShown(false), right = arrowShown(true);
   return !left ? 0 : !right ? pages - 1 : 1;   // shortcut: a middle page reads as page 1, right for up to 18 games
 }
+// A kid's launcher (5 to 10 here): every game but those for older players (App::minAge), in APPS order.
+bool forKids(int g) { return APPS[g]->minAge() <= 10; }
 Input onLauncher(Board& b, Kid& k) {
-  int on[MAX_APPS]; const int n = shell::enabledGames(APP_IDS, N_APPS, 0, on);
-  const int want = launcher::pageOf(n, k.game);
+  int n = 0, at = 0;
+  for (int g = 0; g < N_APPS; g++) if (forKids(g)) { if (g == k.game) at = n; n++; }
+  const int want = launcher::pageOf(n, at);
   const int page = launcherPage(b, launcher::pages(n));
   if (page != want) return tapBox(b, launcher::arrow(page < want));
-  const int m = launcher::count(n, page), i = k.game - launcher::first(n, page);
+  const int m = launcher::count(n, page), i = at - launcher::first(n, page);
   return tapBox(b, launcher::tile(i < m ? i : 0, m));
 }
 Input onPicker(Board& b, Kid& k) {   // the kid's own name
@@ -454,7 +457,8 @@ Input kidInput(Board& b, Kid& k) {
 }
 int pickGame(Board& b) {
   static const int FAVOURITES[] = {PETS, BISCUIT, CARDS, RALLY};
-  return b.rng.pct(80) ? FAVOURITES[b.rng.below(4)] : (int)b.rng.below(N_APPS);
+  if (b.rng.pct(80)) return FAVOURITES[b.rng.below(4)];
+  for (;;) { const int g = (int)b.rng.below(N_APPS); if (forKids(g)) return g; }
 }
 
 // ---------------------------------------------------------------- daily rewards and saves, after each visit

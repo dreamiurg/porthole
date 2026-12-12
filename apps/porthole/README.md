@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards and Invisible Life.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life and Rimshot.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -87,6 +87,17 @@ Garbage bins. Tilt the board to steer the falling item, or drag it, or tap a bin
 sparkles; a wrong one says "Oops!" and spits it into the right one, so play never stops for a lesson. Each
 city sorts a few things differently, as the real cities do. The end card shows the score, the stars and one
 fact about something missed. Items and bins have googly eyes. Nothing is saved, and there are no sounds.
+
+## Rimshot: a paddle on the rim (teens and grown-ups)
+
+Open **Rimshot** on a teen's or a grown-up's launcher (kids' launchers do not show it) and tap **Play**. Hold the
+board still the way you will play: flat-ish in the hands, or upright in the wheel. A paddle rides the rim and bricks
+sit in rings, three at first and up to five; tilt the board toward where the ball is going and the paddle slides there (in the wheel, turning
+it moves the paddle round, three times as far). Break every ring for the next, faster wave; three balls lost and the
+game is over. Bricks drop powers: a wide paddle, more balls, a slower ball. A tap launches a waiting ball; the score
+in the middle pauses. No sounds.
+
+Design and tilt tuning: [game brief](games/rimshot/AGENTS.md)
 
 ## Times Cards: the times tables, a few minutes a day
 

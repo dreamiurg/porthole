@@ -65,6 +65,7 @@ test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
 test_steer_SRC :=
+test_rimshot_SRC := games/rimshot/rules.cpp
 # os/battery.h is header-only
 test_battery_SRC :=
 test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
@@ -86,7 +87,7 @@ test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_chaos_party_SRC := os/party.cpp
-test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life,$(wildcard games/$(g)/*.cpp))
+test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
 test_chaos_power_SRC := $(SRC)
 test_chaos_time_SRC := $(SRC)

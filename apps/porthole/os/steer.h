@@ -56,11 +56,12 @@ class Filter {
 };
 
 // How the board was held when the round was calibrated. Wheel: upright (in a steering wheel or held up like one),
-// screen-plane gravity of 650 mg or more, as Rally's upright(); it steers by turning about the screen's normal (roll).
-// Hand: anything flatter; it steers by tipping the board on both axes (roll and pitch).
+// screen-plane gravity of `wheelMg` or more (650 by default, as Rally's upright(); a game may ask for more upright);
+// it steers by turning about the screen's normal (roll). Hand: anything flatter; it steers by tipping the board on both
+// axes (roll and pitch).
 enum Grip : uint8_t { HAND, WHEEL };
-inline Grip grip(tilt::Grav neutral) {
-  return (int64_t)neutral.x * neutral.x + (int64_t)neutral.y * neutral.y >= 650 * 650 ? WHEEL : HAND;
+inline Grip grip(tilt::Grav neutral, int wheelMg = 650) {
+  return (int64_t)neutral.x * neutral.x + (int64_t)neutral.y * neutral.y >= (int64_t)wheelMg * wheelMg ? WHEEL : HAND;
 }
 
 // Degrees the board has turned in the screen's plane since the neutral, + clockwise as the player sees the glass

@@ -61,7 +61,7 @@ def _screens() -> set:
     game's .cpp files: a game split into screen files keeps its table wherever screenName() lives).
 
     expect-screen matches by name alone, so a name two sources share is ambiguous: fail and ask for a game prefix."""
-    table = r"static const char\* (?:const )?N\[\] = \{(.*?)\};"
+    table = r"static const char\* (?:const )?N\[\w*\] = \{(.*?)\};"
     tables = [("shell/shell.cpp", _block(table, (ROOT / "shell/shell.cpp").read_text()))]
     for path in sorted(ROOT.glob("games/*/*.cpp")):
         text = path.read_text()

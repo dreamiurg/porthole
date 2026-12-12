@@ -1,0 +1,52 @@
+# Rimshot, a grown-up's game steered by tilting the board: the title, the still hold that sets the neutral, a wave
+# played by tilt (hand-held and as a wheel), pause through the score disc and resume through a new still hold, then a lost game's card and
+# Again. Its launcher tile shows only on teen and grown-up profiles.
+reset
+profile Ana 18
+app rimshot
+wait 600
+snap rimshot_title
+expect-screen rimshot_title
+tap 80 116
+tilt 0 342 -940
+wait 150
+snap rimshot_hold
+expect-screen rimshot_hold
+wait 1100
+expect-screen rimshot_play
+expect grip=hand
+tilt 300 500 -812
+wait 3500
+snap rimshot_play
+tilt -400 400 -824
+wait 1500
+expect lives>=1
+# a held ball launches on the first tap, wherever it lands; the score disc then pauses
+tap 40 80
+wait 100
+tap 80 80
+wait 600
+expect-screen rimshot_pause
+snap rimshot_pause
+tap 80 110
+wait 300
+expect-screen rimshot_hold
+wait 1000
+expect-screen rimshot_play
+dbg lose
+tilt 0 0 -1000
+wait 20000
+expect-screen rimshot_over
+snap rimshot_over
+wait 600
+tap 80 116
+wait 100
+expect-screen rimshot_hold
+# held upright like a wheel: the hold reads the grip
+tilt 0 1000 0
+wait 1200
+expect-screen rimshot_play
+expect grip=wheel
+tilt 500 866 0
+wait 2000
+snap rimshot_wheel

@@ -1,0 +1,27 @@
+# Chaos in Rimshot under ASan/UBSan: three visits, each held a different way, then random gestures until the monkey
+# finds the home button; afterwards a real screen.
+# seed 41: hand-held
+reset
+profile Ana 18
+app rimshot
+wait 600
+tilt 0 342 -940
+monkey 200 41
+expect-screen *
+# seed 42: as a wheel
+reset
+profile Ana 13
+app rimshot
+wait 600
+tilt 0 1000 0
+monkey 200 42
+expect-screen *
+# seed 43: flat on a table, shaken
+reset
+profile Ana 18
+app rimshot
+wait 600
+tilt 0 0 -1000
+shake
+monkey 200 43
+expect-screen *
