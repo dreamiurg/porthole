@@ -25,7 +25,8 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 
 Rally, Biscuit, Marble Kick, Tilt FC, Radar, Times Cards and Invisible Life are drawn at native resolution and are not
 pixel art; only the "every game" parts apply to them. Rally's skyline and road share one 2x grid and each track's
-pictures one 64-colour palette (the cars and pickups another of 128), but its sprites scale with depth on its
+pictures one 64-colour palette (the cars and pickups another of 128; the car itself is drawn by hand in three frames,
+straight and leaning into each turn, `docs/racing/art.md`), but its sprites scale with depth on its
 pseudo-3D road and its smooth Russo One type replaced a pixel face that read poorly, so it is checked as native.
 
 `LOOKS` in `tools/pixel_audit.py` holds the grid and cap for the checks. A new game, or one that changes its grid or
