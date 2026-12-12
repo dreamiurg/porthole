@@ -388,8 +388,11 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 // boards can lock as two parties, two races each with a 1st: a split, counted (and failing in clean air, unless a board
 // went dark). A shared or disputed place fails in every room where boards must agree.
 // A board went dark: woken after the others had gone, it may race in a second party, which is fair.
-bool wentDark(const Room& r) {
+// Or the host lost power while a kid was paused (the paired pause): the others may each carry on as their own race.
+bool splitFair(const Room& r) {
   for (auto& a : r.k) if (a->sleepAt) return true;
+  if (r.pull < 0 || !r.k[(size_t)r.pull]->off) return false;
+  for (auto& a : r.k) if (a->pauseT) return true;
   return false;
 }
 int results(Room& r) {
@@ -414,7 +417,7 @@ int results(Room& r) {
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  if (races > 1) { r.st.splits++; assert(!r.hard || wentDark(r)); }
+  if (races > 1) { r.st.splits++; assert(!r.hard || splitFair(r)); }
   return places;
 }
 
