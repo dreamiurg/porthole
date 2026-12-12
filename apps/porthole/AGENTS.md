@@ -87,6 +87,7 @@ In `os/`, the shared runtime:
   refused while a reading is not a plausible 1 g, leaving out readings over 90 mg from the window's median and
   needing two that agree) and `tilt::Follow` (a Calibrate page's slow reference). What a tilt
   does stays in the game. Header-only; `host/test_tilt.cpp`.
+- `steer.h`: steering by tilt for the games steered by tilting the board (Rimshot, Tangle): `steer::Filter` (each axis the median of its last three readings, so one spike never reaches a game, then a One Euro filter, `steer::Smooth`: heavy smoothing while the board is still, little lag while it turns; implausible readings not fed), `steer::grip` (Wheel from an upright neutral, Hand otherwise), `steer::roll` (degrees turned in the screen's plane, the wheel's axis), `steer::hand` (degrees tipped on x and y from any grip), `steer::curve` (dead zone, expo, saturation; starting values `DEAD_DEG`, `FULL_DEG`, `EXPO`) and `steer::Neutral` (calibrated on a still hold, re-armed each round). The mapping and tunables stay in each game. Header-only; `host/test_steer.cpp`.
 - `palette.h`: the fixed 32-color palette and the day/evening/night tint tables. Indexed games only; an RGB565 game picks its own flat colors.
 - `font8x8_basic.h`: third-party public-domain font table, not normally touched.
 
