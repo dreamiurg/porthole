@@ -191,7 +191,28 @@ SIZES = {
         nose=(34, 11.5),
     ),
 }
-POSES = ["IDLE0", "IDLE1", "WALK0", "WALK1", "SIT", "SIT_PAW", "SLEEP0", "SLEEP1", "EAT0", "EAT1", "JUMP", "SAD", "BACK", "DEAD", "BEG", "BARK", "LISTEN", "WALK2", "WALK3", "BLINK"]
+POSES = [
+    "IDLE0",
+    "IDLE1",
+    "WALK0",
+    "WALK1",
+    "SIT",
+    "SIT_PAW",
+    "SLEEP0",
+    "SLEEP1",
+    "EAT0",
+    "EAT1",
+    "JUMP",
+    "SAD",
+    "BACK",
+    "DEAD",
+    "BEG",
+    "BARK",
+    "LISTEN",
+    "WALK2",
+    "WALK3",
+    "BLINK",
+]
 SIZE_ORDER = ("pup", "dog", "big")
 
 # ---------------------------------------------------------------- breeds
