@@ -94,7 +94,7 @@ Per-app targets are listed in `docs/new-app.md`.
 
 - `main` is protected: branch, open a PR, squash-merge after **Required
   Checks** passes. Hooks block commits on `main`. Never skip hooks with `--no-verify`.
-- Conventional commit titles (`feat(porthole): ...`, `fix(porthole): ...`).
+- Conventional commit titles, `type(scope): what changed`; see Commit titles below.
   After each merge, `.github/workflows/release.yml` runs `tools/release.py`: every
   app with new `feat`/`fix` commits under its folder (or `platform/`) gets the
   next patch `<app>-vX.Y.Z` tag, a beta (pre-release) with generated notes and a
@@ -136,6 +136,49 @@ Per-app targets are listed in `docs/new-app.md`.
   renders: `![what it shows](https://raw.githubusercontent.com/dreamiurg/porthole/<sha>/apps/porthole/docs/<feature>/pr.png)`.
   A repo-relative path or a link alone does not render in a PR body. Re-shoot after
   changing the screen; no screenshots, no merge.
+
+## Commit titles
+
+PRs are squash-merged, so the PR title is the commit on `main` and a line in the
+release notes. Write it as `type(scope): what changed`, in words a player or a
+grown-up would use ("Rally rivals vary every race", not "add rivals() shuffle").
+The **PR title** check (`tools/release.py title`) fails a title the release tool cannot read.
+
+**Type** says what kind of change it is, and it decides releases: a `feat`, `fix`,
+`perf` or `revert` commit that touches `apps/<app>/` or `platform/` cuts a new
+beta (`tools/release.py` picks commits by path, never by scope).
+
+| Type | Use for |
+| --- | --- |
+| `feat` | Something new a player or grown-up can see or do: a game, a page, a setting, a mechanic. |
+| `fix` | Behavior that was wrong and now is right, including balance a playtest proved off. |
+| `perf` | Faster, smaller or lighter on the board, same behavior. Releases like `fix`. |
+| `refactor` | Code restructured with no behavior change (complexity splits included). |
+| `test` | Tests, chaos runs, playtest scripts and harnesses only. |
+| `docs` | Briefs, READMEs, specs, playtest write-ups. |
+| `build` | Makefiles, PlatformIO config, generators and dev tooling that build or check code. |
+| `ci` | `.github/` workflows and the scripts they run. |
+| `chore` | Housekeeping that fits nothing above: dependency bumps, gitignore, renames. |
+| `revert` | Undoing an earlier commit; name it in the title. |
+
+So a test or doc change inside `apps/porthole/` is `test` or `docs`, not `feat`:
+it must not cut a release.
+
+**Scope** says which top-level area the change lands in. Name the game or screen
+in the description instead (`fix(porthole): Rally's race together stays off until a grown-up turns it on`).
+
+| Scope | Covers |
+| --- | --- |
+| `porthole` | `apps/porthole/`: firmware, runtime, shell, simulator and every game. |
+| `platform` | `platform/`: the shared PlatformIO base and factory image. |
+| `hardware` | `hardware/`: the printed case and wheel models. |
+| `site` | `site/`: the public website. |
+| `deps` | Dependency bumps (with `chore`, `build` or `ci`). |
+
+Leave the scope out for a repo-wide change (root docs, hooks, `tools/`, the root
+Makefile, CI). Examples: `feat(porthole): Rally rivals vary every race`,
+`test(porthole): seeded power cuts during saves`, `feat(hardware): adult wheel, one piece`,
+`ci: release only after CI passes on main`, `docs: commit title guidance`.
 
 ## Delegation
 
