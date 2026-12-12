@@ -283,13 +283,19 @@ void lossyLocks() {
 }
 
 // Five tap in at once on jittery air: the boards can see the taps in different orders and two may lock, but they end
-// as one party of four, and anyone left over is on their own.
+// as one party of four, and anyone left over is on their own. On the way no board of that party ever sees one of its
+// members gone (a game reads a drop before the race as the kid leaving: chaos seed 15993774, clean air).
 void fiveAtOnce() {
   for (uint32_t seed = 1; seed <= 40; seed++) {
     Room r(5, 10, 10, 60, seed);
     r.run(300);
     for (int i = 0; i < 5; i++) r[i].tap();
-    r.run(party::DROP_MS + 1500);
+    std::vector<uint32_t> lost[5];   // the sessions in which board i saw a member gone
+    for (uint32_t t = 0; t < party::DROP_MS + 1500; t += 20) {
+      r.run(20);
+      for (int i = 0; i < 5; i++)
+        if (r[i].locked() && r[i].left() < r[i].count()) lost[i].push_back(r[i].session());
+    }
     int four = -1;
     for (int i = 0; i < 5; i++) if (r[i].locked() && r[i].left() == 4) four = i;
     assert(four >= 0);
@@ -300,6 +306,7 @@ void fiveAtOnce() {
     }
     assert(in.size() == 4);
     sameParty(r, in);
+    for (int i : in) for (uint32_t s : lost[i]) assert(s != r[four].session());
   }
 }
 

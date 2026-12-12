@@ -154,6 +154,18 @@ void Party::hearLost(uint8_t flags, int from) {
   }
 }
 
+// Member m heard on another session: still in the lobby, moving here, or gone.
+void Party::hearAway(Member& m, const Frame& f) {
+  const bool settling = ms_ - lockMs_ < DROP_MS;
+  // Still in the lobby: it has not heard the lock yet (joined: a late frame). Not for long: one that won't take it (it
+  // tapped in again after the lock) is gone like a silent one.
+  if (!f.session && (f.flags & F_IN)) { if (!m.joined && settling) m.heardMs = ms_; return; }
+  // In another lock just after this one: five in at once can lock twice, and it may be moving here (the bigger lock
+  // wins). Not news yet: silent on this session for DROP_MS, it goes, as one that left (it may still come back).
+  if (f.session && settling) { m.quit = true; return; }
+  m.gone = m.quit = true;   // it left, or went with another party
+}
+
 void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
   for (int i = 0; i < count_; i++) {
     Member& m = member_[i];
@@ -166,12 +178,8 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
       copyName(m.name, f.name); m.avatar = f.avatar;
       hearLost(f.flags, i);
-    } else if (!f.session && (f.flags & F_IN)) {
-      // Still in the lobby: it has not heard the lock yet (joined: a late frame). Not for long: one that won't take it
-      // (it tapped in again after the lock) is gone like a silent one.
-      if (!m.joined && ms_ - lockMs_ < DROP_MS) m.heardMs = ms_;
     } else {
-      m.gone = m.quit = true;   // it left, or went with another party
+      hearAway(m, f);
     }
     return;
   }
