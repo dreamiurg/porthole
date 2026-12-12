@@ -160,9 +160,14 @@ shell::PlayWindow Shell::playWindow() const {
   return w;
 }
 void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
-  if (to < from)   // last plays move back with the clock: recharge then sees the real gap, and nobody playing now gains
-    for (int id = 0; id < MAX_PROFILES; id++)
-      if (prof_.used[id] && prof_.rec[id].lastPlayed > to) { prof_.rec[id].lastPlayed -= from - to; shell::saveRecord(*st_, prof_, id); }
+  if (to < from)   // last plays and rests move back with the clock: recharge sees the real gap, a rest ends on time
+    for (int id = 0; id < MAX_PROFILES; id++) {
+      shell::Record& r = prof_.rec[id];
+      if (!prof_.used[id] || (r.lastPlayed <= to && r.restUntil <= to)) continue;
+      if (r.lastPlayed > to) r.lastPlayed -= from - to;
+      if (r.restUntil > to) r.restUntil -= from - to;
+      shell::saveRecord(*st_, prof_, id);
+    }
   if (windowSet_ || !shell::firstDay(prof_, from)) return;
   for (int id = 0; id < MAX_PROFILES; id++)
     if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }

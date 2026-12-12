@@ -154,9 +154,9 @@ $(BUILD)/test_%:
 run-%: $(BUILD)/%
 	$<
 # The clock sweep's fast set, then its findings of 2026-12-11 held strict: a break with a game left open, a clock set
-# back past the last play, a game left open over a break and then a reboot (each cut a session short). Seeds shift
-# whenever the shell, a game or the harness changes; test_shell's breakInAGame, clockBackRefills and idleNotCounted
-# hold the same rules for good.
+# back past the last play, a game left open over a break and then a reboot (each cut a session short); and of
+# 2026-12-12, a clock set back during a rest (it ended early). Seeds shift whenever the shell, a game or the harness
+# changes; test_shell's breakInAGame, clockBackRefills and idleNotCounted hold the same rules for good.
 run-test_chaos_time: $(BUILD)/test_chaos_time
 	$<
 	$< --seed 17 --profile ntp --strict
