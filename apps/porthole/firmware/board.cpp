@@ -339,6 +339,17 @@ void buzzer(bool on) { static int last = -1; if ((int)on == last) return; last =
 // the esp_partition_t it is given. The lower half is telemetry's log (net.cpp), and no core dump is written any more
 // (__wrap_esp_core_dump_write below), so nothing else writes there.
 static esp_partition_t g_nvs2;
+// True when a sector of the upper half starts with a word no NVS page header has (its state: all ones but the low four
+// bits, or 0): the old 64 KB telemetry log, or an old crash's core dump, is there. NVS itself would take such a sector
+// for a corrupt page, return ESP_OK and leave its bytes until it needs the page, so it is looked for here.
+static bool foreignBytes(const esp_partition_t* cd) {
+  for (uint32_t at = stores::LOG_BYTES; at < cd->size; at += 4096) {   // a flash sector, an NVS page
+    uint32_t w = 0;
+    if (esp_partition_read(cd, at, &w, sizeof w) != ESP_OK) return false;   // in doubt: never erase
+    if ((w & 0xfffffff0u) != 0xfffffff0u && w) return true;
+  }
+  return false;
+}
 static bool openNvs2() {
   const esp_partition_t* cd = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
   if (!cd || cd->size != stores::LOG_BYTES + stores::NVS2_BYTES) return false;   // another table: no second store
@@ -347,15 +358,17 @@ static bool openNvs2() {
   g_nvs2.address = cd->address + stores::LOG_BYTES;
   g_nvs2.size = stores::NVS2_BYTES;
   strlcpy(g_nvs2.label, "nvs2", sizeof g_nvs2.label);
-  esp_err_t e = nvs_flash_init_partition_ptr(&g_nvs2);
-  if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+  if (foreignBytes(cd)) {
     // The first boot of the split: the whole partition was the telemetry log. Erased whole, once: the log's lower half
-    // too, so its restore never meets a ring cut in two (events whose 'sent' mark was in the upper half would go again).
-    // At most one batch of unsent events is lost. Before net.cpp opens the log: init() runs first.
-    Serial.printf("[nvs2] not a store yet (%s): erasing the coredump partition once\n", esp_err_to_name(e));
+    // too, so its restore never meets a ring cut in two (events whose 'sent' mark was in the upper half would go again)
+    // and no old event stays on flash past an Off. At most one batch of unsent events is lost. Before net.cpp opens the
+    // log: init() runs first. A real nvs2 never has such bytes, so this never erases a kid's save.
+    Serial.println("[nvs2] the old telemetry log is there: erasing the coredump partition once");
     if (esp_partition_erase_range(cd, 0, cd->size) != ESP_OK) return false;
-    e = nvs_flash_init_partition_ptr(&g_nvs2);
   }
+  // Any error (a newer NVS format after a rollback, no free page) leaves nvs2 shut, never erased: its loads say
+  // unreadable, its saves fail, and what it holds is still there for a newer build or a backup.
+  const esp_err_t e = nvs_flash_init_partition_ptr(&g_nvs2);
   if (e != ESP_OK) Serial.printf("[nvs2] not opened: %s\n", esp_err_to_name(e));
   return e == ESP_OK;
 }

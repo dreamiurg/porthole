@@ -103,10 +103,10 @@ def backup_and_check(port: str, release: str | None = None) -> str:
     port = port or find_port()  # make passes "" for none
     BACKUPS.mkdir(parents=True, exist_ok=True)
     read, read2 = BACKUPS / "reading.bin", BACKUPS / "reading2.bin"
-    # Two reads (esptool reads one range a call); the second resets into the loader as usual. watchdog_reset after it:
-    # the board boots its firmware again, even if the checks below stop here (an RTS reset can leave it in download
-    # mode, a black screen).
-    out = esptool(port, "--after", "no_reset", "read_flash", hex(NVS_OFFSET), hex(NVS_SIZE), str(read))
+    # One read a store (esptool reads one range a call). watchdog_reset after each: the board boots its firmware
+    # again, even if the second read or the checks below stop here (an RTS reset can leave it in download mode, a
+    # black screen).
+    out = esptool(port, "--after", "watchdog_reset", "read_flash", hex(NVS_OFFSET), hex(NVS_SIZE), str(read))
     esptool(port, "--after", "watchdog_reset", "read_flash", hex(NVS2_OFFSET), hex(NVS2_SIZE), str(read2))
     if read.stat().st_size != NVS_SIZE or read2.stat().st_size != NVS2_SIZE:
         sys.exit("safe_flash: short nvs read, nothing flashed")
