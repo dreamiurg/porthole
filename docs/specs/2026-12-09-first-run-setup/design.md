@@ -1,7 +1,6 @@
 # First-run setup, Settings and screen time by age
 
-Status: approved by the owner, 2026-12-09 ("good enough, build"), v2 of the design artifact:
-https://claude.ai/artifact/AvyDWT1KhzwqSS4ZsL9vzn. Code: `apps/porthole/shell/setup.cpp`, `shell/sysmenu.cpp`,
+Status: approved 2026-12-09 (v2 of the design mockups). Code: `apps/porthole/shell/setup.cpp`, `shell/sysmenu.cpp`,
 `shell/shell.cpp`, `shell/profiles.h`.
 
 **One line:** a fresh board asks the grown-up who plays before anything else, screen time holds kids only, and the
