@@ -9,6 +9,7 @@
 #include "games/pets-club/game.h"
 #include "games/pets-club/books.h"
 #include "games/pets-club/puzzles.h"
+#include "games/pets-club/sprites.h"
 
 static const uint32_t day0 = 1790000000u - (1790000000u % 86400u) + 10 * 3600;  // 10:00
 
@@ -396,6 +397,15 @@ static void breedDraws() {
   assert(memcmp(golden, corgi, sizeof golden));
 }
 
+// The walk steps through all four frames in order and loops; the idle holds, breathes and blinks only now and then.
+static void dogCycles() {
+  const int walk[] = {P_WALK0, P_WALK1, P_WALK2, P_WALK3, P_WALK0};
+  for (int i = 0, ms = 0; i < 5; i++, ms += i % 2 ? 150 : 120) assert(dogcycle::walk(ms) == walk[i]);
+  int blinks = 0, rest = 0;
+  for (uint32_t ms = 0; ms < 4200; ms += 10) { int p = dogcycle::rest(ms); blinks += p == P_BLINK; rest += p == P_IDLE0; }
+  assert(blinks == 12 && rest > 200 && dogcycle::rest(4200) == P_IDLE0);
+}
+
 // A dog that falls asleep at 16:00 and moves to the farm leaves the room in daylight: the night tint follows the dog.
 static Tint homeTintAt1600(bool retired) {
   static Game g; const Profile kid = {0, "Sam", 0, 8, 0};
@@ -716,6 +726,7 @@ int main() {
   levels(s);
   dayOnPickedLight();
   breedDraws();
+  dogCycles();
   questionsClearTheArrow();
   retiredSleeperLeavesDay();
   emptyRoomCelebratesWithoutDog();

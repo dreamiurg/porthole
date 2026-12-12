@@ -13,6 +13,7 @@
 #include "ui.h"
 
 namespace learn { int lines(int y, const char* s, uint8_t col, int maxLines = 3, int width = 124); }   // learn.cpp
+namespace dogcycle { int walk(uint32_t ms); int rest(uint32_t ms); }   // the dog's walk and idle pose at a time (game.cpp)
 
 enum Sound : uint8_t { SND_NONE = 0, SND_TAP, SND_YIP, SND_HAPPY, SND_SAD, SND_CHIME, SND_BARK, SND_FANFARE };
 

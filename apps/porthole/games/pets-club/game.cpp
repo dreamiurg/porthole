@@ -22,6 +22,21 @@ using namespace gfx;
 // ---------------------------------------------------------------- small helpers
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int absi(int v) { return v < 0 ? -v : v; }
+// Every walking and idling dog picks its frame here, each frame with its own hold (docs/pixel-art.md, section 6).
+// Walk: contact, passing, the other contact, passing; the contacts hold a little longer. Idle: breathe out (IDLE0,
+// held) and in (IDLE1, the tail wags with it), with a blink in every third breath.
+struct Frame { uint8_t pose; uint16_t ms; };
+static const Frame WALK_CYCLE[] = {{P_WALK0, 150}, {P_WALK1, 120}, {P_WALK2, 150}, {P_WALK3, 120}};
+static const Frame REST_CYCLE[] = {{P_IDLE0, 900}, {P_IDLE1, 500}, {P_IDLE0, 900}, {P_IDLE1, 500}, {P_IDLE0, 500}, {P_BLINK, 120}, {P_IDLE0, 280}, {P_IDLE1, 500}};
+template <int N> static int cycle(const Frame (&f)[N], uint32_t ms) {
+  uint32_t total = 0;
+  for (const Frame& x : f) total += x.ms;
+  ms %= total;
+  for (const Frame& x : f) { if (ms < x.ms) return x.pose; ms -= x.ms; }
+  return f[0].pose;
+}
+int dogcycle::walk(uint32_t ms) { return cycle(WALK_CYCLE, ms); }
+int dogcycle::rest(uint32_t ms) { return cycle(REST_CYCLE, ms); }
 static const int HOME_FLOOR_Y = 92, DOG_BASE_Y = 116;
 static const int BTN_Y = 118, BTN_W = 24, BTN_H = 22;
 static const int BTN_X[4] = {28, 54, 80, 106};
@@ -427,7 +442,7 @@ void Game::drawSplash() {
   textCenteredShadow(80, 38, "PETS", C_YELLOW, C_PLUM, 2);
   textCenteredShadow(80, 56, "CLUB", C_YELLOW, C_PLUM, 2);
   textCentered(80, 80, "a pixel puppy", C_LTGRAY);
-  blit(DOG_FRAMES[BR_GOLDEN][SZ_DOG][(ms_ / 500) % 2 ? P_IDLE1 : P_IDLE0], 64, 92);
+  blit(DOG_FRAMES[BR_GOLDEN][SZ_DOG][dogcycle::rest(ms_)], 64, 92);
   if ((ms_ / 500) % 2) textCentered(80, 126, "tap to start", C_WHITE);
 }
 
@@ -589,15 +604,14 @@ void Game::drawRoom() {
 int Game::idlePose() {
   if (save_.asleep) return (ms_ / 1000) % 2 ? P_SLEEP1 : P_SLEEP0;
   Want w = pet::computeWant(save_, now_);
-  if (dogAct_ == 1) return (ms_ / 150) % 2 ? P_WALK0 : P_WALK1;          // walking
+  if (dogAct_ == 1) return dogcycle::walk(ms_);                         // walking
   if (dogAct_ == 2) return P_SIT;
   if (dogAct_ == 3) return (ms_ / 250) % 2 ? P_JUMP : P_IDLE1;           // excited
   if (dogAct_ == 4) return P_BARK;
   if (dogAct_ == 5) return P_LISTEN;
   if (w == WANT_FOOD || w == WANT_POOP || save_.fun < 35) return (ms_ / 900) % 3 == 0 ? P_IDLE0 : P_SAD;
   if (w == WANT_SLEEP) return (ms_ / 1200) % 2 ? P_SIT : P_LISTEN;
-  int wag = save_.fun > 60 ? 350 : 800;
-  return (ms_ / wag) % 2 ? P_IDLE1 : P_IDLE0;
+  return dogcycle::rest(save_.fun > 60 ? ms_ * 2 : ms_);   // a happy dog breathes and wags twice as fast
 }
 void Game::startTrickShow(int trick) { trickShow_ = trick; dogAct_ = 10; dogActUntil_ = ms_ + 2600; }
 
@@ -763,7 +777,7 @@ int Game::trickPose(bool& flip) {
     case 0: return P_SIT;
     case 1: return t < 300 ? P_SIT : P_SIT_PAW;
     case 2: if (t < 300) { textCentered(dogX_ + 16, DOG_BASE_Y - 34, "Woof!", C_DKBROWN); return P_BARK; } return P_SIT;
-    case 3: flip = (ms_ / 240) % 2; blit(SPR_DUST, dogX_ + 12, DOG_BASE_Y - 3); return (ms_ / 120) % 2 ? P_WALK0 : P_WALK1;
+    case 3: flip = (ms_ / 240) % 2; blit(SPR_DUST, dogX_ + 12, DOG_BASE_Y - 3); return dogcycle::walk(ms_);
     case 4: flip = (ms_ / 300) % 4 >= 2; return (ms_ / 300) % 2 ? P_BACK : P_IDLE0;
     case 5: return P_DEAD;
     case 6: return P_BEG;
@@ -911,7 +925,7 @@ void Game::drawFetch() {
   rect(0, DOG_BASE_Y, 160, 44, C_LEAF); rect(0, DOG_BASE_Y, 160, 2, C_DKGREEN);
   for (int x = 4; x < 160; x += 9) pixel(x, DOG_BASE_Y + 6 + (x % 5), C_DKGREEN);
   for (auto& f : falling_) if (f.alive) blit(f.kind ? SPR_BEE : SPR_BONE, f.x, f.y);
-  int pose = dogAct_ == 3 ? P_JUMP : dogAct_ == 4 ? P_SAD : (in_.down && absi(in_.x - (fetchDogX_ + 16)) > 6) ? ((ms_ / 120) % 2 ? P_WALK0 : P_WALK1) : P_IDLE1;
+  int pose = dogAct_ == 3 ? P_JUMP : dogAct_ == 4 ? P_SAD : (in_.down && absi(in_.x - (fetchDogX_ + 16)) > 6) ? dogcycle::walk(ms_) : P_IDLE1;
   bool flip = in_.down && in_.x < fetchDogX_ + dogFrame(P_IDLE0).w / 2 - 6;
   drawDog(fetchDogX_, DOG_BASE_Y, pose, flip);
   drawFetchHud();
@@ -1155,7 +1169,7 @@ void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
 void Game::drawCoverIcon(int cx, int cy, int icon) {
   static const Sprite* const ICONS[] = {nullptr, &SPR_MOON, &SPR_STAR, &SPR_HEART, &SPR_CLOUD, &SPR_BONE, &SPR_BOOK, &SPR_PAW};
   const Sprite* ic = icon >= 0 && icon < 8 ? ICONS[icon] : &SPR_HEART;
-  if (!ic) blit(DOG_FRAMES[save_.breed][SZ_PUP][(ms_ / 600) % 2 ? P_IDLE1 : P_IDLE0], cx - 12, cy - 9);
+  if (!ic) blit(DOG_FRAMES[save_.breed][SZ_PUP][dogcycle::rest(ms_)], cx - 12, cy - 9);
   else if (icon == 7) blitTint(*ic, cx - ic->w / 2, cy - ic->h / 2, C_DKBROWN);
   else blit(*ic, cx - ic->w / 2, cy - ic->h / 2);
 }
@@ -1815,7 +1829,7 @@ void Game::drawConfirmFarm() {   // says plainly that the dog stays and a new pu
   const float held = drawNoYes();
   for (int r = 0; r < 6; r++) hline(114 - r, 129 + r, 2 * r + 1, C_DKWOOD);   // the farm's barn, where the dog walks to
   rect(108, 135, 13, 9, C_RED); rect(112, 138, 5, 6, C_WHITE); rect(113, 139, 3, 5, C_DKWOOD); rect(106, 144, 17, 2, C_LEAF);
-  if (held > 0) drawDog(80 - dogFrame(P_WALK0).w / 2 + (int)(held * 12), 155, (ms_ / 150) % 2 ? P_WALK0 : P_WALK1, false);
+  if (held > 0) drawDog(80 - dogFrame(P_WALK0).w / 2 + (int)(held * 12), 155, dogcycle::walk(ms_), false);
   else drawDog(80 - dogFrame(P_SIT).w / 2, 155, P_SIT, false);
 }
 // Bring back sits left, where No! was, never under the finger that held Yes; the dog steps right to make room.
@@ -1861,7 +1875,7 @@ void Game::drawFarm() {   // a dog on the farm (farmSlot_ on the wall) in the su
   rect(78, 60, 4, 16, C_DKWOOD);                                   // the sign's post, behind the dog
   ui::panel({40, 46, 80, 15}, C_TAN, C_DKBROWN); textCentered(80, 50, name, C_DKBROWN);
   const bool hop = ms_ + 400 < bounceUntil_;   // a heart's first 200 ms: up off the grass, so a held finger bounces
-  const Sprite& d = DOG_FRAMES[save_.wallBreeds[farmSlot_]][SZ_BIG][hop ? P_JUMP : (ms_ / 500) % 2 ? P_IDLE1 : P_IDLE0];
+  const Sprite& d = DOG_FRAMES[save_.wallBreeds[farmSlot_]][SZ_BIG][hop ? P_JUMP : dogcycle::rest(ms_)];
   blitScaled(d, (farmBringBack() ? 98 : 80) - d.w, (hop ? 114 : 120) - d.h * 2, 2);
   if (farmVisit_) drawBackButton(); else ui::button(in_, {GO_HOME_BTN, "Go home", nullptr, C_GREEN});
   if (farmBringBack()) drawBringBack(BRING_BACK_BTN, false);   // the dog itself is the picture here
@@ -1885,7 +1899,7 @@ void Game::drawShelter() {
   for (int r = 0; r < 12; r++) hline(80 - 8 - r * 3, 37 + r, 16 + r * 6, C_RED);   // the kennel's roof
   rect(46, 49, 68, 48, C_WOOD); frame(46, 49, 68, 48, C_DKWOOD);
   roundRect(55, 56, 50, 41, C_DKBROWN);                                             // the doorway
-  blitScaled(DOG_FRAMES[shelterSel_][SZ_PUP][(ms_ / 500) % 2 ? P_IDLE1 : P_IDLE0], 56, 61, 2);
+  blitScaled(DOG_FRAMES[shelterSel_][SZ_PUP][dogcycle::rest(ms_)], 56, 61, 2);
   ui::panel({38, 99, 84, 22}, C_WHITE, C_DKBROWN);
   textCentered(80, 101, SHELTER_NAMES[shelterSel_], C_PLUM); textCentered(80, 111, BREED_NAMES[shelterSel_], C_DKGRAY);
   for (int i = 0; i < NUM_BREEDS; i++) rect(80 - 3 * 7 - 1 + i * 7, 123, 3, 3, i == shelterSel_ ? C_PLUM : C_WHITE);
@@ -2013,7 +2027,7 @@ void Game::drawStreetHouse(int i, bool night) {   // the house, its pup by the d
   bool pr = mine && ui::pressing(in_, {cx - 18, gy - 36, 36, 50});
   drawHouseIcon(cx, gy + (pr ? 1 : 0), 24, has ? themeOf(h) : THEMES[0], night && has && !h.asleep);
   if (has && h.asleep) textCentered(cx - 12, gy - 22 - (int)((ms_ / 400) % 3), "z", night ? C_WHITE : C_NAVY);
-  else if (has && h.hasDog) blit(DOG_FRAMES[h.breed][SZ_PUP][(ms_ / 500 + i) % 2 ? P_IDLE1 : P_IDLE0], cx - 24, gy - 18, false);
+  else if (has && h.hasDog) blit(DOG_FRAMES[h.breed][SZ_PUP][dogcycle::rest(ms_ + (uint32_t)i * 700)], cx - 24, gy - 18, false);
   namePlate(cx, gy, kids_[i].name, mine);
 }
 

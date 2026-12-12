@@ -143,6 +143,16 @@ a rug's two checker colors to one, never a blend). The browns and the dark gray 
 as they darken (`C_DKBROWN` 0x5E3440, `C_DKWOOD` 0x80402E, `C_FLOOR` 0xC98F5C) and the wall toward yellow
 (`C_WALL` 0xF5E3B3).
 
+The dog moves in drawn frames, each with its own hold (`docs/pixel-art.md`, section 6). The walk is four
+(`P_WALK0`..`P_WALK3`: a contact with the front legs apart, a passing frame with the legs under the body, one paw and
+the body 1 px up, the other contact with the hind legs apart, the other passing frame; 150/120 ms, contacts longer);
+the idle is three: `P_IDLE0` (breathing out, held 900 ms), `P_IDLE1` (breathing in: the back 1 px higher and the
+tail wagged down, 500 ms) and `P_BLINK` (`P_IDLE0` with the eyes shut, 120 ms in every third breath). `WALK` in
+`tools/art.py` holds the legs; `dogcycle::walk` and `dogcycle::rest` in `game.cpp` hold the timing, and every walking
+or idling dog (the room, a trick, fetch, the farm's walk and visits, the shelter, Paw Street, the splash) picks its
+frame there; the room's happy dog runs the idle twice as fast. `P_WALK2`, `P_WALK3` and `P_BLINK` come last in
+`POSES`, so every older index holds.
+
 ## The farm, the shelter and the wall
 
 The one way a dog leaves, and only on the kid's yes (a parent decision of 2026-11-08):
