@@ -278,6 +278,7 @@ void checkWaking(Board& b, const Input& in, bool down) {
   if (in.pressed || (!down && !b.gate.quieting(b.ms))) b.waking = false;
   if (!b.waking || inGame(b) || !strcmp(b.wakeScreen, b.sh->screenName())) return;
   if (!strcmp(b.sh->screenName(), "rest") || !strcmp(b.wakeScreen, "rest")) return;
+  if (!strcmp(b.sh->screenName(), "show")) return;   // demo's attract timer: a held, swallowed finger is no visitor
   fprintf(stderr, "wake: the screen moved from %s to %s before any touch reached it\n", b.wakeScreen, b.sh->screenName());
   assert(false);
 }
