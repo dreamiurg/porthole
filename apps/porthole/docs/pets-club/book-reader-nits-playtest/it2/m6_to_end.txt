@@ -1,0 +1,37 @@
+# Mila reads The Big Splash to its end, turning with the right arrow (120,129) after reading each page
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+snap m6_01
+tap 120 129
+wait 3500
+snap m6_02
+tap 120 129
+wait 3500
+snap m6_03
+tap 120 129
+wait 3500
+snap m6_04
+tap 120 129
+wait 3500
+snap m6_05
+tap 120 129
+wait 3500
+snap m6_06
+tap 120 129
+wait 3500
+snap m6_07
+tap 120 129
+wait 3500
+snap m6_08
+tap 120 129
+wait 3500
+snap m6_09

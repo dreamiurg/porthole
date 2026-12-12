@@ -1,7 +1,7 @@
 # Telemetry
 
-A user decision of 2026-11-16: telemetry for the family that owns the board, so Claude can see what the kids
-play and how Times Cards works for each of them, without changing anything for other families.
+A design decision of 2026-11-16: telemetry, so the developers can see what is played and how Times Cards works for
+each player, without anything that identifies a kid or a family.
 
 ## Rules
 

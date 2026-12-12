@@ -1,0 +1,136 @@
+reset
+tap 41 52
+wait 300
+tap 118 52
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 600
+tap 41 56
+wait 600
+tap 79 102
+wait 700
+snap bp_04
+tap 80 145
+wait 900
+snap bp_05
+wait 2000
+down 36 70
+wait 300
+snap bp_07
+up
+wait 1500
+snap bp_08
+wait 3000
+snap bp_09
+tap 80 90
+wait 1500
+snap bp_10
+wait 2500
+snap bp_11
+tap 80 90
+wait 1500
+snap bp_12
+tap 67 52
+wait 300
+tap 41 76
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 1500
+snap bp_13
+wait 3000
+tap 61 88
+wait 2000
+snap bp_15
+wait 3000
+snap bp_16
+tap 80 80
+wait 1500
+snap bp_17
+tap 92 130
+wait 1200
+snap bp_18
+tap 80 57
+wait 1200
+snap bp_19
+dbg readlevel en8
+wait 500
+tap 80 10
+wait 800
+tap 80 57
+wait 1200
+tap 80 132
+wait 1000
+snap bp_91_c00
+wait 9000
+snap bp_91_c01_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c01
+wait 9000
+snap bp_91_c02_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c02
+wait 9000
+snap bp_91_c03_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c03
+wait 9000
+snap bp_91_c04_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c04
+wait 9000
+snap bp_91_c05_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c05
+wait 9000
+snap bp_91_c06_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c06
+wait 9000
+snap bp_91_c07_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c07
+wait 9000
+snap bp_91_c08_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c08
+wait 9000
+snap bp_91_c09_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c09
+wait 9000
+snap bp_91_c10_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c10
+wait 9000
+snap bp_91_c11_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c11
+wait 9000
+snap bp_91_c12_ready_prev
+tap 120 90
+wait 1000
+snap bp_91_c12
+wait 9000
+tap 120 90
+wait 1500
+snap bp_92_crow_q
+tap 80 69
+wait 600
+snap bp_94_crow_ans
+wait 2500
+snap bp_95_crow_end

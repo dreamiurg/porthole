@@ -25,11 +25,13 @@ constexpr Shades makeShades() {
   return s;
 }
 constexpr Shades SH = makeShades();
-constexpr uint32_t SUN_RGB = 0xFFD23F, INK_RGB = 0x2A1A18, WHITE_RGB = 0xFFFFFF;
+constexpr uint32_t SUN_RGB = 0xFFD23F, INK_RGB = 0x2A1A18, WHITE_RGB = 0xFFFFFF, TEAL_INK_RGB = 0x1E3A36;
 constexpr uint16_t SUN = c565(SUN_RGB), SUN_EDGE = c565(0x9C7412), INK = c565(INK_RGB), WHITE = c565(WHITE_RGB);
 // The kits: shirt, its edge, and the number's ink (4.5:1 or more on the shirt).
 struct KitRgb { uint32_t shirt, edge, ink; };
-constexpr KitRgb KITS[4] = {{0x10857F, 0x074A47, WHITE_RGB}, {0x0A5552, 0x042B29, WHITE_RGB},
+// The kid's team is the light kit, so it stands apart from the court and from coral in grayscale too (docs/pixel-art.md,
+// value before hue): teal L* 82 and its keeper 69 against the asphalt's 38 and coral's 63.
+constexpr KitRgb KITS[4] = {{0x7FDCCF, 0x2E8A80, TEAL_INK_RGB}, {0x4FB8AC, 0x1F6F67, TEAL_INK_RGB},
                             {0xF0735E, 0x9E3D2C, INK_RGB}, {0xA8412F, 0x5E2016, WHITE_RGB}};
 constexpr uint16_t HAIR[4] = {c565(0x3B2A20), c565(0x1C1816), c565(0xD9A650), c565(0x7E3F1F)};
 constexpr uint16_t HEAD_EDGE = c565(0x14100E), GLOVE = c565(0xF4F1E8);
@@ -189,6 +191,7 @@ void ballShadow(int x, int y) { shadeDisc(x + 3, y + 4, BALL_R - 1); }
 void ring(int x, int y) {
   disc(x, y, 23, SUN_EDGE);
   disc(x, y, 21, SUN);
+  disc(x, y, 19, SUN_EDGE);   // a dark band inside too: the light kit is nearly as light as the yellow in grayscale
 }
 // A player from above: shoulders in the kit with the number big on them, his head a bump at the edge he faces, a
 // keeper's gloves at his sides; the pass target gets a sun-yellow marker over him.

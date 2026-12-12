@@ -150,7 +150,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   ms_ = e.ms;
   seed_ ^= e.ms * 2654435761u + e.nowSec + 1;
-  screen_ = SC_CITY;
+  screen_ = SC_CITY; demo_ = e.demo;
   wantsHome_ = homeDown_ = false;
   hold_ = ui::Hold{};
   gate_.shown(ms_);
@@ -403,6 +403,11 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   tick();
   switch (screen_) {
     case SC_CITY:
+      if (demo_) {   // once the tilt is steady: start() takes it as level
+        tilt::Grav n;
+        if (steady_.get(ms_, &n)) start(SEATTLE);
+        break;
+      }
       for (int c = 0; c < CITY_COUNT; c++)
         if (in.tapIn(CITY_BTN[c].x, CITY_BTN[c].y, CITY_BTN[c].w, CITY_BTN[c].h)) start((City)c);
       break;

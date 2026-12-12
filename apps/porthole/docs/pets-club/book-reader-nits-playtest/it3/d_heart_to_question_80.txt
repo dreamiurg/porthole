@@ -1,0 +1,54 @@
+# same with the arrow 80 ms after the picture tap and three quick pokes first
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 84 133
+wait 1500
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+wait 1500
+tap 60 70
+wait 120
+tap 90 60
+wait 120
+tap 40 100
+wait 80
+tap 118 126
+wait 30
+snap it3_d2_q30
+wait 200
+snap it3_d2_q230

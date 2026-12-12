@@ -1,0 +1,70 @@
+reset
+newgame Ava Pip
+dbg readlevel en7
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 60
+wait 800
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 80 132
+wait 2500
+# double tap forward quickly
+tap 120 90
+wait 80
+tap 121 91
+wait 2500
+snap s9_a_after_doubletap
+tap 120 90
+wait 2500
+snap s9_b_fwd
+# back from the left half, near the middle
+tap 78 120
+wait 2500
+snap s9_c_back_x78
+tap 30 80
+wait 2500
+snap s9_d_back_x30
+tap 70 40
+wait 2500
+snap s9_e_p1_back_noop
+# hold/long press on the right
+down 110 100
+wait 900
+up
+wait 2500
+snap s9_f_longpress
+# drag starting right and ending left
+down 110 100
+move 90 100
+move 50 100
+up
+wait 2500
+snap s9_g_dragRL

@@ -35,6 +35,8 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 For Pets Club, you draw within a tiny, deliberate constraint set: a parametric rig (ellipses, rects, one inner outline pass) so every pose exists at three sizes with one consistent style, a fixed 32-color palette, and a dog that always faces right (game code flips it for left-facing with `flipx`). You don't freehand pixels where the rig already has a knob for it. For Biscuit, the constraint is different: everything is a flat fill or a pre-rendered scene from its Node art tool, decoded straight into the RGB565 target at scale -- the one runtime exception is text, which blends each glyph's coverage against the pixel underneath (see the app brief's constraint 2); there's nothing else to freehand.
 
+Every game's art follows the standard in `apps/porthole/docs/pixel-art.md`: one art grid and whole-number scale per game, its own small palette with hue-shifted ramps and value contrast, selective outlines, one light from the top left, frame-by-frame animation and the same conversion for every generated picture. Measure your screens with `apps/porthole/tools/pixel_audit.py` and say in your report what it found.
+
 ## You own
 
 - Pets Club: `apps/porthole/games/pets-club/tools/art.py` -- the `SIZES` proportion table, the `POSES` list, `draw_dog()`, `ascii_img()` icon definitions, `outline()`, `emit()`, `preview()`. Its output, `apps/porthole/games/pets-club/sprites.h`, only as a build artifact.

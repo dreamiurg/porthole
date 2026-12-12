@@ -1,9 +1,9 @@
-# Rally's Rivals chip belongs to one kid and survives a reboot: Sam's Easy never shows up for Zoe, Zoe's Hard
+# Rally's Rivals chip belongs to one kid and survives a reboot: Sam's Easy never shows up for Oki, Oki's Hard
 # never shows up for Sam, and both come back after a restart. From the pass-4 black-box playtest
 # (docs/racing/adaptive-playtest/README.md), which checked the same thing by hand.
 reset
 tilt 0 1000 0
-profile Zoe 9
+profile Oki 9
 profile Sam 6
 app racing
 wait 600
@@ -13,7 +13,7 @@ expect mode=Auto
 tap 120 122
 wait 600
 expect mode=Easy
-# Home, the launcher's home button, then Zoe
+# Home, the launcher's home button, then Oki
 tap 37 122
 wait 900
 expect-screen launcher
@@ -25,8 +25,8 @@ app racing
 wait 600
 expect-screen race_tracks
 expect mode=Auto
-ui-check race_tracks-zoe
-# Zoe cycles to Hard
+ui-check race_tracks-oki
+# Oki cycles to Hard
 tap 120 122
 wait 600
 tap 120 122

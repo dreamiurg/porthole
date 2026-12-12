@@ -25,6 +25,7 @@
 #endif
 #include <assert.h>
 #include <dirent.h>
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,10 +66,14 @@ struct FileStore : shell::Store {
     static char p[64]; snprintf(p, sizeof p, "build/host/%s-%s.sav", ns, key); return p;
   }
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
-    FILE* f = fopen(path(ns, key), "rb"); if (!f) return 0;
-    size_t got = fread(buf, 1, max, f); bool more = fgetc(f) != EOF; fclose(f);
-    return more ? 0 : got;   // like NVS: a blob bigger than the buffer is not loaded at all
+    FILE* f = fopen(path(ns, key), "rb");
+    failed_ = !f && errno != ENOENT;   // like the board: a file that is not there is missing, any other error unreadable
+    if (!f) return 0;
+    size_t got = fread(buf, 1, max, f); bool more = fgetc(f) != EOF; failed_ = ferror(f); fclose(f);
+    return more || failed_ ? 0 : got;   // like NVS: a blob bigger than the buffer is not loaded at all
   }
+  bool failed() const override { return failed_; }
+  bool failed_ = false;
   bool save(const char* ns, const char* key, const void* data, size_t len) override {
     FILE* f = fopen(path(ns, key), "wb"); if (!f) return false;
     const bool ok = fwrite(data, 1, len, f) == len;
@@ -775,7 +780,9 @@ static const Named COMMANDS[] = {
   {"wait", [](Finger& f, const char* a, const char*, const char*) { for (int t = 0; t < atoi(a); t += 40) step(f.down, f.x, f.y); }},
   {"skip", [](Finger& f, const char* a, const char*, const char*) { g_epoch += (uint32_t)atol(a); step(f.down, f.x, f.y); }},
   {"snap", [](Finger& f, const char* a, const char*, const char*) {
-     char p[256]; snprintf(p, sizeof p, "build/host/%s.bmp", a[0] ? a : "snap"); frame(f.down, f.x, f.y); writeBMP(p); printf("wrote %s\n", p); }},
+     char p[256]; snprintf(p, sizeof p, "build/host/%s.bmp", a[0] ? a : "snap"); frame(f.down, f.x, f.y); writeBMP(p); printf("wrote %s\n", p);
+     const App* on = g_shell.onGlass();   // tools/pixel_audit.py measures the shot against this game's look
+     printf("look %s %s\n", g_shell.surface() == SURFACE_RGB565 ? "rgb565" : "indexed", on ? on->name() : "shell"); }},
   {"reset", [](Finger& f, const char*, const char*, const char*) { reset(); f.down = false; }},
   {"profile", [](Finger&, const char* a, const char* b, const char* c) { g_shell.createProfile(a, (uint8_t)atoi(b), c); }},
   {"app", [](Finger&, const char* a, const char*, const char*) { if (!g_shell.openApp(a)) printf("app %s: not opened\n", a); }},
@@ -815,7 +822,7 @@ static void runScript(const char* path) {
 
 #ifndef __EMSCRIPTEN__
 // ---- the touch sweep (sim --touch-sweep [--seed N | --seeds A-B] [--profile ROOM] [--keep-going]): each seed boots a
-// fresh board with two kids (Sam with a code, Zoe without), puts it somewhere (the picker, the launcher, a game, Sam's
+// fresh board with two kids (Sam with a code, Oki without), puts it somewhere (the picker, the launcher, a game, Sam's
 // code pad in a wait) and lets one of host/touch_noise.h's rooms at the glass, then checks what noise must never do:
 //   - crash, or leave a screen with no way out: once the room calms, a kid pressing the top button gets home;
 //   - with nobody touching (`ghosts`), anything that takes a hold: sleep, Admin, delete, a game's held way out during
@@ -833,13 +840,13 @@ static bool home() { return is(g_shell.screenName(), "launcher") || is(g_shell.s
 static uint8_t strikes() { return shell::loadPinLocks(g_store).lock[0].strikes; }
 
 // Two kids; Sam (id 0) has the code 1234, and an admin code 2468 is set unless `codes` is false (a tap on the
-// picker's New then asks it: a ghost's tap would reach a grown-ups' screen without any hold). Lands on Zoe's launcher.
+// picker's New then asks it: a ghost's tap would reach a grown-ups' screen without any hold). Lands on Oki's launcher.
 static void family(bool codes) {
   wipe();
   if (codes) { const uint16_t admin = shell::pinCode("2468"); g_store.save("sys", "admin", &admin, sizeof admin); }
   boot();
   g_shell.createProfile("Sam", 8, codes ? "1234" : "");   // no codes: a row's delete hold shows no_delete, seen
-  g_shell.createProfile("Zoe", 7, "");
+  g_shell.createProfile("Oki", 7, "");
   step(false, 0, 0);
 }
 static void tapAt(int x, int y) { press(x, y, 80); for (int i = 0; i < 15; i++) step(false, x, y); }

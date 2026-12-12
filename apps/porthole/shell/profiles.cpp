@@ -64,6 +64,10 @@ int Profiles::nth(int i) const {
 }
 
 const char* key(char prefix, int id) { static char k[4]; snprintf(k, sizeof k, "%c%d", prefix, id); return k; }
+size_t loadRetry(Store& st, const char* ns, const char* key, void* buf, size_t max) {
+  const size_t n = st.load(ns, key, buf, max);
+  return st.failed() ? st.load(ns, key, buf, max) : n;
+}
 
 static uint32_t recCrc(const Record& r) { return os::crc32(&r, sizeof r - sizeof r.crc); }
 void seal(Record& r) { r.magic = REC_MAGIC; r.version = REC_VERSION; r.size = sizeof(Record); r.crc = recCrc(r); }
@@ -81,22 +85,33 @@ bool loadRecord(const void* data, size_t n, Record& out) {   // this version's s
 }
 
 // Its own frame, never inlined: this 2 KB buffer is off the stack again before the migrations put theirs on. Stacked, they
-// took 5 KB of the board's 8 KB loop stack at boot.
-__attribute__((noinline)) static void loadRecords(Store& st, Profiles& p) {
+// took 5 KB of the board's 8 KB loop stack at boot. True when a record could not be read: its slot is blocked this boot
+// (maybe a kid with saves, never a new kid's).
+__attribute__((noinline)) static bool loadRecords(Store& st, Profiles& p) {
+  bool unread = false;
   for (int id = 0; id < MAX_PROFILES; id++) {
     uint8_t blob[BLOB_MAX];
-    size_t n = st.load(NS, key('p', id), blob, sizeof blob);
+    size_t n = loadRetry(st, NS, key('p', id), blob, sizeof blob);
+    const bool failed = st.failed();
     p.used[id] = n && loadRecord(blob, n, p.rec[id]);
     p.rec[id].pin = kidPin(p.rec[id].pin);
-    p.blocked[id] = n && !p.used[id];
+    p.blocked[id] = (n && !p.used[id]) || failed;
+    unread |= failed;
     if (n && n < sizeof(Record)) st.erase(NS, key('f', id));   // an older record's favorites (porthole/f<id>) are dead: free their NVS entries
   }
+  return unread;
 }
 void loadAll(Store& st, Profiles& p) {
   memset(&p, 0, sizeof p);
-  loadRecords(st, p);
+  const bool unread = loadRecords(st, p);
   uint8_t mark;
-  if (!st.load(NS, MIGRATED, &mark, sizeof mark)) migrate(st, p);
+  const bool migrated = loadRetry(st, NS, MIGRATED, &mark, sizeof mark) != 0;
+  if (!migrated && (unread || st.failed())) {   // a house may still be waiting for its slot: no new kid takes one this boot
+    for (int id = 0; id < MAX_PROFILES; id++) p.blocked[id] |= !p.used[id];
+    return;
+  }
+  if (unread) return;   // a record not read may be the kid a migration matches: a later boot migrates
+  if (!migrated) migrate(st, p);
   migrateBiscuit(st, p);   // after migrate: it matches the migrated names; a no-op once porthole/mb exists
 }
 bool saveRecord(Store& st, Profiles& p, int id) { seal(p.rec[id]); return st.save(NS, key('p', id), &p.rec[id], sizeof(Record)); }
@@ -164,6 +179,10 @@ bool resetLimits(Store& st, Profiles& p) {
 }
 void recharge(Record& r, uint32_t now) {   // lastPlayed ahead of now is a clock set back, not a break
   if (!resting(r, now) && os::elapsed(now, r.lastPlayed) >= REST_SEC) r.playSec = 0;
+}
+void restAhead(Store& st, Profiles& p, uint32_t now) {
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (p.used[id] && p.rec[id].lastPlayed > now && p.rec[id].playSec) { p.rec[id].playSec = 0; saveRecord(st, p, id); }
 }
 void playUnrestricted(Record& r, uint32_t now, uint32_t dt, bool idle) {
   r.lastPlayed = now;

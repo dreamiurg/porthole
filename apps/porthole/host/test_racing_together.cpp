@@ -78,7 +78,7 @@ struct Kid {
   Game::Screen screen() const { return g.screen(); }
 };
 
-const char* const NAMES[4] = {"Sam", "Zoe", "Kai", "Mia"};
+const char* const NAMES[4] = {"Sam", "Oki", "Kai", "Mia"};
 struct Room {
   Air air;
   std::vector<std::unique_ptr<MemRadio>> radio;
@@ -156,7 +156,7 @@ void cards() {
 }
 
 void raceStarts(Room& r, int kids) {
-  r[1].g.debugCmd("track 2");   // Zoe taps in first, so her last track is raced
+  r[1].g.debugCmd("track 2");   // Oki taps in first, so her last track is raced
   r.wait(800);
   for (int i = 1; i < kids; i++) r.tap(i, paint::TOGETHER);
   r.tap(0, paint::TOGETHER);
@@ -478,13 +478,28 @@ void noRadio() {
   assert(k.screen() == Game::Screen::Tracks && !k.g.duo().mates && !k.g.duo().on);
 }
 
+// Race together switched off (Admin 3/3, os/lan.h): the game is given no radio, never starts it, and its cards are a
+// solo board's; a board nearby with the switch on sees nobody.
+void switchedOff() {
+  Air air;
+  MemRadio a(&air, 11), b(&air, 22);
+  Kid near("Sam", 0, &a);
+  lan::setEnabled(false);
+  Kid off("Oki", 1, &b);
+  lan::setEnabled(true);
+  for (int i = 0; i < 25; i++) { air.now++; near.frame(); off.frame(); }
+  off.frame(true, paint::TOGETHER.x + 20, paint::TOGETHER.y + 10); off.frame(true, paint::TOGETHER.x + 20, paint::TOGETHER.y + 10); off.frame();
+  assert(!b.on && !off.g.duo().radio && !off.g.duo().mates && !off.g.duo().on && off.screen() == Game::Screen::Tracks);
+  assert(a.on && !near.g.duo().mates);
+}
+
 // Race! with four faces, the grip row of four and the results of four stay on the glass and inside their boxes.
 void drawn() {
   std::vector<uint16_t> fb(480 * 480);
   gfx565::target(fb.data());
-  pic::Pic face{20, 20, nullptr};
-  std::vector<uint16_t> px(400, 0x1234);
-  face.px = px.data();
+  const std::vector<uint8_t> px(400, 1);
+  const uint16_t pal[2] = {0, 0x1234};
+  pic::Pic face{20, 20, px.data(), pal};
   paint::View v{};
   Race race{};
   start(race, TRACK[0], 1, 0);
@@ -539,7 +554,9 @@ void geometry() {
 
 int main() {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
+  lan::setEnabled(true);   // Race together on (Admin 3/3), as on every board these tests stand for; switchedOff turns it off
   geometry();
+  switchedOff();
   fieldOfFive();
   drawn();
   noRadio();

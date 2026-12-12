@@ -1,0 +1,39 @@
+wrote build/host/ss_cover.bmp
+wrote build/host/ss_turn00.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=0 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=12
+wrote build/host/ss_turn01.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=1 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=11
+wrote build/host/ss_turn02.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=2 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=10
+wrote build/host/ss_turn03.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=2 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=3 pictures=2 turns=9
+wrote build/host/ss_turn04.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=3 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=8
+wrote build/host/ss_turn05.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=4 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=7
+wrote build/host/ss_turn06.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=5 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=6
+wrote build/host/ss_turn07.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=6 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=5
+wrote build/host/ss_turn08.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=7 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=4
+wrote build/host/ss_turn09.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=7 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=8 pictures=2 turns=3
+wrote build/host/ss_turn10.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=8 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=2
+wrote build/host/ss_turn11.bmp
+screen=read pet=Bea breed=0 hasDog=1 bringback=0 wall=0 tricks=00000000 hat=0 stickers=0
+shelf=uk level=1 covers=40 sel=35 book=35 title="Старий Сірко" book_level=5 pages=10 page=9 correct=0 read=0 answer_y=60 answer_step=24 page_gate=5200 pace=600 picture=0 pictures=2 turns=1
+wrote build/host/ss_question.bmp
+wrote build/host/ss_end.bmp

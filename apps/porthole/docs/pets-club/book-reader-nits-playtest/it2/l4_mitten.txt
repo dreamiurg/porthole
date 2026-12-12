@@ -1,0 +1,73 @@
+# Remy opens 'The Mitten Mystery' (12 right-arrow taps) and reads with left/right halves
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+snap l4_mitten_00_shelf
+tap 84 133
+wait 1500
+wait 5000
+snap l4_mitten_01_p1
+ui
+tap 104 84
+wait 5000
+snap l4_mitten_02_p2
+ui
+tap 50 84
+wait 900
+snap l4_mitten_03_back_left_half
+tap 104 84
+wait 5000
+snap l4_mitten_04
+screen
+tap 104 84
+wait 5000
+snap l4_mitten_05
+screen
+tap 104 84
+wait 5000
+snap l4_mitten_06
+screen
+tap 104 84
+wait 5000
+snap l4_mitten_07
+screen
+tap 104 84
+wait 5000
+snap l4_mitten_08
+screen
+tap 104 84
+wait 5000
+snap l4_mitten_09
+screen
+ui

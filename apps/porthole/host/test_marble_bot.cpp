@@ -123,7 +123,7 @@ struct Hands {
   chaos::Rng* rng;
   int tx = 0, ty = 0;
   Vec seen[16] = {}, seenV[16] = {};   // the ball, a frame at a time, for a kid's lag
-  // A kid's wait (Lead · Game design, 2026-12-09, fixed before any level was looked at): knocked back twice by the
+  // A kid's wait (game design, 2026-12-09, fixed before any level was looked at): knocked back twice by the
   // same defender or keeper, the kid parks out of its track for 0.5-1.5 of its periods, then goes on along the
   // recorded path from the point of it nearest the ball.
   int shiftMs = 0;                      // the reference's time less the level clock

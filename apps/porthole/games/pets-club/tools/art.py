@@ -7,6 +7,7 @@ Emits games/pets-club/sprites.h and a preview sheet at build/art/sheet.png (need
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -190,7 +191,28 @@ SIZES = {
         nose=(34, 11.5),
     ),
 }
-POSES = ["IDLE0", "IDLE1", "WALK0", "WALK1", "SIT", "SIT_PAW", "SLEEP0", "SLEEP1", "EAT0", "EAT1", "JUMP", "SAD", "BACK", "DEAD", "BEG", "BARK", "LISTEN"]
+POSES = [
+    "IDLE0",
+    "IDLE1",
+    "WALK0",
+    "WALK1",
+    "SIT",
+    "SIT_PAW",
+    "SLEEP0",
+    "SLEEP1",
+    "EAT0",
+    "EAT1",
+    "JUMP",
+    "SAD",
+    "BACK",
+    "DEAD",
+    "BEG",
+    "BARK",
+    "LISTEN",
+    "WALK2",
+    "WALK3",
+    "BLINK",
+]
 SIZE_ORDER = ("pup", "dog", "big")
 
 # ---------------------------------------------------------------- breeds
@@ -246,16 +268,33 @@ def rig(size, b):
 
 
 # ---- pose families: each fills the pose state (head offset, legs, tail, body, belly, haunch, extra limbs, face)
-def stand_legs(p, d=0):
+# The walk, in order WALK0..3: a contact (front legs apart, hind together), a passing frame (legs under the body, one
+# paw 1 px up, the body and head 1 px up), the other contact (hind apart, front together), the other passing frame.
+# Per pose: hind spread, front spread, the lifted leg (index into stand_legs) or None on a contact.
+WALK = {"WALK0": (-1, 1, None), "WALK1": (0, 0, 2), "WALK2": (1, -1, None), "WALK3": (0, 0, 1)}
+
+
+def stand_legs(p, dh=0, df=0, lift=None):
     bk, fr, legY, legH = p["backX"], p["frontX"], p["legY"], p["legH"]
-    return [(bk[0] - d, legY - 1, legH + 1), (bk[1] + d, legY, legH), (fr[0] - d, legY - 1, legH + 1), (fr[1] + d, legY, legH)]
+    legs = [(bk[0] - dh, legY - 1, legH + 1), (bk[1] + dh, legY, legH), (fr[0] - df, legY - 1, legH + 1), (fr[1] + df, legY, legH)]
+    if lift is not None:
+        x, y, h = legs[lift]
+        legs[lift] = (x, y - 1, h)
+    return legs
 
 
 def pose_stand(s, p, pose, size):
     bx, by, brx, bry = p["body"]
     hr, (tx, ty), legY, legH = p["head"][2], p["tail"], p["legY"], p["legH"]
-    s["legs"] = stand_legs(p, {"WALK0": 1, "WALK1": -1}.get(pose, 0))
+    dh, df, lift = WALK.get(pose, (0, 0, None))
+    s["legs"] = stand_legs(p, dh, df, lift)
     s["tail"] = (tx, ty, tx - 4, ty - 5) if pose != "IDLE1" else (tx, ty, tx - 5, ty - 2)
+    if lift is not None:  # passing: the body bobs up a pixel
+        s.update(hdy=-1, body=(bx, by - 1, brx, bry), belly=(bx + 1, by - 1 + bry * 0.45, brx * 0.6, bry * 0.55), tail=(tx, ty - 1, tx - 4, ty - 6))
+    if pose == "IDLE1":  # breathing in: the back rises a pixel, the belly line stays
+        s["body"] = (bx, by - 0.5, brx, bry + 0.5)
+    if pose == "BLINK":
+        s["eyes"] = "blink"
     if pose in ("EAT0", "EAT1"):
         s.update(hdx=1, hdy=int(hr * 0.7), mouth="open" if pose == "EAT1" else "closed", tail=(tx, ty, tx - 5, ty - 3))
     if pose == "JUMP":
@@ -410,6 +449,8 @@ def paint_eyes(im, EX, EY, eyes, b):
         im.rect(EX - 1, EY, 3, 3, WHITE)
         im.set(EX + 1, EY + 1, pupil)
         im.set(EX + 1, EY + 2, pupil)
+    elif eyes == "blink":
+        im.rect(EX, EY + 1, 2, 1, ink)
     elif eyes == "closed":
         im.rect(EX, EY + 1, 3, 1, ink)
     elif eyes == "happy":
@@ -449,6 +490,27 @@ def paint_collar(im, p, s, pose):
     im.set(cx, cy + 2, GOLD)
 
 
+# One light, from the top left: a coat color's shade sits on its lower-right rim and its light in its upper-left
+# corners, each the next swatch of that color's ramp (shadows toward red and purple, lights toward yellow).
+SHADE = {TAN: FLOOR, WHITE: LTGRAY, LTGRAY: LAV, WOOD: DKWOOD, CREAM: PEACH, ORANGE: BROWN}
+LIT = {TAN: CREAM, LTGRAY: WHITE, WOOD: TAN, K: SLATE}
+
+
+def paint_light(im, line):
+    """Recolor coat pixels just inside the outline: below or below-right of one is the outline -> shade; the outline
+    both above and to the left -> lit. Collected first, so one recolor never feeds the next."""
+    marks = []
+    for y in range(im.h):
+        for x in range(im.w):
+            c = im.px[y][x]
+            if c in SHADE and line in (im.get(x, y + 1), im.get(x + 1, y + 1)):
+                marks.append((x, y, SHADE[c]))
+            elif c in LIT and im.get(x, y - 1) == line == im.get(x - 1, y):
+                marks.append((x, y, LIT[c]))
+    for x, y, c in marks:
+        im.px[y][x] = c
+
+
 def draw_dog(size, pose, breed="GOLDEN"):
     b = BREEDS[breed]
     p = rig(size, b)
@@ -460,6 +522,7 @@ def draw_dog(size, pose, breed="GOLDEN"):
         if ly + lh >= ground:
             im.rect(lx, ground - 1, p["legW"], 1, b["paw"])
     paint_markings(im, p, s, b, size)
+    paint_light(im, b["line"])
     EX, EY = p["eye"][0] + s["hdx"], p["eye"][1] + s["hdy"]
     paint_eyes(im, EX, EY, s["eyes"], b)
     paint_mouth(im, p["nose"][0] + s["hdx"], p["nose"][1] + s["hdy"], s["mouth"], b["ink"])
@@ -970,10 +1033,14 @@ def emit(check=False):
 
 
 # ---------------------------------------------------------------- preview sheet
-PAL = [0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8, 0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA]
-PAL += [0xE6B27A, 0x5C3A1E, 0xFFF7D6, 0xA8E0FF, 0x16213E, 0xC47A3A, 0x8A4B22, 0xF2D9B5, 0xD9A066, 0x6EE7B7, 0x3BAA3B, 0xF5C400, 0x6B4423, 0x5FB8F5, 0xE0587A, 0x3A3F58]
+def palette():
+    """os/palette.h's PALETTE_RGB, so the sheet shows the colors the panel does."""
+    block = Path("os/palette.h").read_text(encoding="utf-8").split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
+    return [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{6})", block)]
+
+
 SHEET_SCALE, CELL_W, CELL_H, HAT_CELL_H = 4, 40, 30, 42
-HAT_CHECKS = [("IDLE0", "HAT_PARTY"), ("SIT", "HAT_WIZARD"), ("IDLE0", "HAT_GLASSES"), ("BEG", "HAT_BANDANA")]
+HAT_CHECKS = [("IDLE0", "HAT_PARTY"), ("SIT", "HAT_WIZARD"), ("IDLE0", "HAT_GLASSES"), ("BEG", "HAT_BANDANA"), ("WALK1", "HAT_CROWN"), ("BLINK", "HAT_GLASSES")]
 
 
 def hat_xy(name, h, parts):
@@ -985,13 +1052,13 @@ def hat_xy(name, h, parts):
     return parts["headX"] - h.w // 2 + 1, parts["headY"] - parts["headR"] - h.h + 2
 
 
-def sheet_put(px, im, ox, oy):
+def sheet_put(px, im, ox, oy, pal):
     S = SHEET_SCALE
     for y in range(im.h):
         for x in range(im.w):
             if im.px[y][x] == T:
                 continue
-            rgb = PAL[im.px[y][x]]
+            rgb = pal[im.px[y][x]]
             for dy in range(S):
                 for dx in range(S):
                     px[(ox + x) * S + dx, (oy + y) * S + dy] = ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)
@@ -1007,20 +1074,20 @@ def preview(frames, icons):
     rows = len(BREEDS) * len(SIZE_ORDER)
     W, hat_top = len(POSES) * CELL_W, rows * CELL_H
     img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 40) * SHEET_SCALE), (0x60, 0x80, 0x60))
-    px = img.load()
+    px, pal = img.load(), palette()
     for (br, sz, pose), (im, parts) in frames.items():
         bi, si = list(BREEDS).index(br), SIZE_ORDER.index(sz)
         put_y = (bi * len(SIZE_ORDER) + si) * CELL_H + CELL_H - im.h - 2
-        sheet_put(px, im, POSES.index(pose) * CELL_W + 2, put_y)
+        sheet_put(px, im, POSES.index(pose) * CELL_W + 2, put_y, pal)
         for ci, (hat_pose, hat) in enumerate(HAT_CHECKS):
             if hat_pose == pose:
                 ox, oy = (si * len(HAT_CHECKS) + ci) * CELL_W + 2, hat_top + (bi + 1) * HAT_CELL_H - im.h - 2
-                sheet_put(px, im, ox, oy)
+                sheet_put(px, im, ox, oy, pal)
                 hx, hy = hat_xy(hat, icons[hat], parts)
-                sheet_put(px, icons[hat], ox + hx, oy + hy)
+                sheet_put(px, icons[hat], ox + hx, oy + hy, pal)
     x = 1
     for im in icons.values():
-        sheet_put(px, im, x, hat_top + len(BREEDS) * HAT_CELL_H + 4)
+        sheet_put(px, im, x, hat_top + len(BREEDS) * HAT_CELL_H + 4, pal)
         x += im.w + 3
         if x > W - 20:
             break

@@ -13,7 +13,7 @@
 #include "ui.h"
 
 namespace biscuit {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Biscuit"; }
   const gfx::Sprite& icon() const override;

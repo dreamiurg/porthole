@@ -52,7 +52,8 @@ void buzzer(bool on);
 
 // NVS blobs addressed by (namespace, key). Namespaces are at most 15 chars, keys at most 15.
 bool saveBlob(const char* ns, const char* key, const void* data, size_t len);
-size_t loadBlob(const char* ns, const char* key, void* data, size_t maxLen);  // 0 if missing or bigger than maxLen
+// 0 if missing, bigger than maxLen or unreadable; *failed: it could not be read (an NVS error other than not found)
+size_t loadBlob(const char* ns, const char* key, void* data, size_t maxLen, bool* failed = nullptr);
 void eraseBlob(const char* ns, const char* key);
 void eraseNamespace(const char* ns);  // every key in ns
 
