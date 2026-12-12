@@ -1,0 +1,2400 @@
+[eat] Thank you for the biscuit! Wag wag wag!
+[walk] I saw a flower at the hill!
+[trick] I am silly. I can play dead... no, play sleepy now!
+[story] I dreamed about a lost sock. Hooray!
+[walk] Let's walk to the park! Wag wag wag!
+[eat] Thank you for the bone! I wiggle all over!
+[eat] Thank you for the breakfast! Hooray!
+[play] I am sleepy. Play stick again?
+[morning] I am ready for a great day.
+[gift] I got a crown! Woof!
+[gift] I will wear my ribbon to the yard!
+[eat] Thank you for the apple slice! Woof!
+[play] I got the blue ball! Did you see?
+[story] The story about a tiny mouse was silly fun.
+[walk] I saw a cat at the yard!
+[story] The story about a big red bus was so happy fun.
+[trick] Look, I did play dead... no, play sleepy!
+[walk] I love the street. Hooray!
+[gift] I will wear my hat to the park!
+[play] I chased the red ball so fast. Yip yip!
+[hello] Hi friend! Want to play frisbee?
+[gift] I feel happy in my new bowl.
+[gift] I feel happy in my hat.
+[walk] We walked to the pond. I am cozy.
+[story] The story about a magic bone was so happy fun.
+[eat] I am full after my cookie.
+[trick] I can roll over! Hooray!
+[eat] Crunch! The apple slice is the best. Hooray!
+[gift] I got a blanket! I wiggle all over!
+[morning] It is a snow day. Again, again!
+[story] I dreamed about a dragon. Best day!
+[trick] I can wave! Yip yip!
+[gift] I feel so happy in my new bowl.
+[eat] My tummy is happy now.
+[eat] Crunch! The treat is the best. Woof!
+[gift] I got a blanket! My tail is wagging!
+[play] I got the sock! Did you see?
+[morning] Good morning! Let's go to the hill!
+[bath] Clean pup, clean pup!
+[story] The story about a lost sock was silly fun.
+[eat] Crunch! The biscuit is the best. Hooray!
+[nap] I nap with my stick.
+[trick] I am proud. I can spin now!
+[gift] I got a hat! Yip yip!
+[eat] I am bouncy after my dinner.
+[play] Throw the frisbee! Wag wag wag!
+[story] I dreamed about a fox. Again, again!
+[morning] I woke up happy. Let's play stick!
+[eat] Thank you for the cookie! Again, again!
+[story] The story about the sea was sleepy fun.
+[hello] Hello! I wiggle all over!
+[walk] We walked to the beach. I am sleepy.
+[morning] I woke up clean. Let's play teddy!
+[trick] I did jump for a treat!
+[play] I am sleepy. Play ball again?
+[play] Let's play blue ball at the path!
+[walk] I love the street. Look at my tail go!
+[bath] Bubbles! Hooray!
+[play] I got the teddy! Did you see?
+[trick] I am so happy. I can spin now!
+[play] Throw the stick! I wiggle all over!
+[walk] I found a snail. Hello, little friend!
+[eat] Crunch! The kibble is the best. Best day!
+[gift] My new new bowl is the best.
+[hello] My tail knew you were coming.
+[story] I dreamed about the moon. Wag wag wag!
+[walk] I saw a leaf at the beach!
+[morning] I woke up cozy. Let's play frisbee!
+[play] I am full. Play red ball again?
+[walk] Look! a snail! Can I say hi?
+[gift] I feel warm in my blanket.
+[trick] I can shake paws! Woof!
+[eat] Thank you for the cookie! Yip yip!
+[eat] Crunch! The treat is the best. I wiggle all over!
+[story] Read me the one about a tiny mouse again!
+[hello] You are back! Let's go to the beach!
+[gift] I got a cape! I could jump to the moon!
+[play] Throw the stick! My tail is wagging!
+[play] I am a little tired, but one more?
+[morning] It is a sun day. I could jump to the moon!
+[walk] Let's walk to the garden! Best day!
+[play] I am cozy. Play blue ball again?
+[walk] Let's walk to the beach! Hooray!
+[gift] I got a ribbon! Yip yip!
+[eat] Thank you for the cookie! Woof!
+[trick] Look, I did bow!
+[play] I am so happy. Play teddy again?
+[story] Read me the one about a magic bone again!
+[trick] I can beg! Best day!
+[eat] The breakfast was so good!
+[story] The story about a dragon was warm fun.
+[walk] We walked to the woods. I am bouncy.
+[play] I am silly. Play squeaky duck again?
+[hello] Let's do something fun!
+[gift] I feel cozy in my scarf.
+[eat] Crunch! The carrot is the best. Woof!
+[story] I dreamed about a brave cat. Again, again!
+[play] I love my squeaky duck!
+[story] I dreamed about a tiny mouse. Wag wag wag!
+[bath] Splash! The bath was bouncy fun.
+[story] I dreamed about a fox. I wiggle all over!
+[hello] Hello! Look at my tail go!
+[trick] I am sleepy. I can high five now!
+[play] I am warm. Play blue ball again?
+[nap] Zzz... my bone toy and me.
+[trick] I can spin! I wiggle all over!
+[play] I chased the bone toy so fast. I wiggle all over!
+[nap] I dream of the field. Zzz...
+[eat] I am cozy after my treat.
+[trick] I am sleepy. I can spin now!
+[gift] I feel warm in my crown.
+[eat] I dream of cookie all the time.
+[play] Throw the red ball! Hooray!
+[play] I chased the stick so fast. Woof!
+[trick] I can wave! I could jump to the moon!
+[play] I am so happy. Play stick again?
+[walk] Look! a bird! Can I say hi?
+[gift] I feel clean in my ribbon.
+[play] Throw the blue ball! Best day!
+[eat] I am full after my treat.
+[bath] I am clean. Can we go to the field now?
+[gift] I feel warm in my bow.
+[trick] I can spin! Wag wag wag!
+[story] The story about a big red bus was clean fun.
+[bath] Clean pup, sleepy pup!
+[eat] I am full after my dinner.
+[walk] I saw a big dog. He said woof. I said woof.
+[gift] I feel so happy in my scarf.
+[story] I dreamed about the sea. Woof!
+[eat] More dinner, please!
+[play] Throw the frisbee! Hooray!
+[hello] Hello! Yip yip!
+[eat] Thank you for the dinner! Hooray!
+[play] Let's play bone toy at the path!
+[story] The story about a fox was so happy fun.
+[story] The story about a brave cat was bouncy fun.
+[eat] Crunch! The snack is the best. I wiggle all over!
+[play] Where did the teddy go? Oh, here it is!
+[play] Where did the bone toy go? Oh, here it is!
+[gift] I will wear my ribbon to the garden!
+[trick] I can wave! Again, again!
+[trick] I am full. I can shake paws now!
+[story] The story about a big red bus was full fun.
+[walk] I saw a cat at the pond!
+[morning] Good morning! Let's go to the yard!
+[walk] I love the pond. I wiggle all over!
+[walk] I love the park. Best day!
+[walk] I love the yard. Hooray!
+[story] I want to meet a big red bus.
+[play] I am full. Play ball again?
+[story] I dreamed about a lost sock. My tail is wagging!
+[gift] I got a new bowl! My tail is wagging!
+[play] I am cozy. Play ball again?
+[trick] I can spin! My tail is wagging!
+[play] Throw the sock! Woof!
+[morning] It is a snow day. Yip yip!
+[story] I dreamed about a big red bus. Yip yip!
+[eat] Is that a apple slice? For me?
+[eat] Yum! I love my treat.
+[walk] We walked to the woods. I am proud.
+[nap] In my dream I ate a carrot.
+[trick] I did shake paws for a treat!
+[trick] I am cozy. I can jump now!
+[play] Let's play frisbee at the beach!
+[gift] Thank you for a bell!
+[eat] I am happy after my kibble.
+[walk] Let's walk to the path! I wiggle all over!
+[walk] We walked to the yard. I am cozy.
+[bath] I am clean. Can we go to the street now?
+[trick] I can beg! Wag wag wag!
+[trick] I am warm. I can bow now!
+[trick] I am sleepy. I can beg now!
+[morning] I woke up so happy. Let's play frisbee!
+[trick] I am so happy. I can bow now!
+[eat] I am cozy after my apple slice.
+[hello] There you are! I found a flower today!
+[gift] I got a new bowl! Look at my tail go!
+[walk] Let's walk to the street! Best day!
+[nap] I nap with my squeaky duck.
+[eat] I am bouncy after my cookie.
+[walk] We walked to the garden. I am so happy.
+[morning] It is a rain day. Yip yip!
+[gift] I will wear my bow to the path!
+[play] Throw the red ball! I could jump to the moon!
+[morning] I woke up silly. Let's play rope toy!
+[eat] I am clean after my carrot.
+[play] Throw the bone toy! Hooray!
+[walk] I love the park. Yip yip!
+[morning] It is a rain day. Best day!
+[walk] Let's walk to the beach! Best day!
+[play] Let's play sock at the garden!
+[story] The story about a magic bone was sleepy fun.
+[morning] Is it breakfast time yet?
+[nap] In my dream I ate a bone.
+[eat] I am sleepy after my biscuit.
+[play] I love my bone toy!
+[trick] Look, I did wave!
+[gift] I will wear my scarf to the woods!
+[eat] Thank you for the breakfast! Look at my tail go!
+[story] I dreamed about a big red bus. Look at my tail go!
+[gift] I will wear my crown to the woods!
+[walk] I saw a flower at the street!
+[play] Throw the ball! My tail is wagging!
+[gift] I will wear my bell to the park!
+[trick] Next I will learn to jump.
+[walk] I love the field. Hooray!
+[walk] I saw a cat at the garden!
+[play] I am warm. Play frisbee again?
+[morning] I woke up clean. Let's play frisbee!
+[eat] I am clean after my bone.
+[play] I chased the blue ball so fast. Best day!
+[walk] I love the park. I wiggle all over!
+[gift] I feel sleepy in my new bowl.
+[gift] I got a bow! I wiggle all over!
+[eat] Crunch! The kibble is the best. I wiggle all over!
+[eat] Thank you for the dinner! Look at my tail go!
+[gift] I will wear my cape to the street!
+[morning] I woke up so happy. Let's play sock!
+[play] Let's play stick at the garden!
+[play] Throw the blue ball! Hooray!
+[play] I chased the bone toy so fast. I could jump to the moon!
+[gift] I will wear my new bowl to the field!
+[gift] I feel happy in my blanket.
+[walk] I love the garden. Again, again!
+[walk] I love the yard. Yip yip!
+[eat] Crunch! The biscuit is the best. Yip yip!
+[trick] I can spin! I could jump to the moon!
+[walk] I love the path. Look at my tail go!
+[trick] I am silly. I can beg now!
+[walk] I love the beach. Look at my tail go!
+[trick] Next I will learn to sit.
+[walk] We walked to the beach. I am full.
+[walk] We walked to the garden. I am silly.
+[walk] I saw a leaf at the park!
+[trick] I am so happy. I can sit now!
+[walk] We walked to the woods. I am so happy.
+[trick] I am cozy. I can shake paws now!
+[gift] I feel full in my bell.
+[play] I am clean. Play stick again?
+[gift] I feel clean in my crown.
+[story] I dreamed about the moon. Yip yip!
+[gift] I feel bouncy in my new bowl.
+[walk] I love the park. Again, again!
+[play] I chased the stick so fast. I wiggle all over!
+[eat] Thank you for the biscuit! Best day!
+[play] Zoom! Zoom! Zoomies!
+[story] I dreamed about a brave cat. Woof!
+[eat] Thank you for the apple slice! My tail is wagging!
+[eat] Is that a biscuit? For me?
+[walk] We walked to the street. I am warm.
+[eat] I am clean after my dinner.
+[walk] Let's walk to the yard! I wiggle all over!
+[walk] We walked to the field. I am happy.
+[trick] I am warm. I can shake paws now!
+[play] Let's play red ball at the park!
+[walk] My paws are happy feet.
+[eat] Thank you for the breakfast! Best day!
+[nap] Zzz... my ball and me.
+[walk] I love the park. Hooray!
+[play] I am sleepy. Play teddy again?
+[walk] We walked to the park. I am warm.
+[walk] Let's walk to the yard! Wag wag wag!
+[morning] I woke up happy. Let's play sock!
+[play] Let's play red ball at the path!
+[nap] In my dream I ate a cookie.
+[eat] Crunch! The breakfast is the best. Woof!
+[morning] It is a clouds day. Again, again!
+[walk] I love the field. Wag wag wag!
+[story] I liked the story about a tiny mouse!
+[gift] I feel bouncy in my hat.
+[walk] We walked to the garden. I am proud.
+[eat] I dream of snack all the time.
+[bath] Clean pup, warm pup!
+[play] Let's play squeaky duck at the field!
+[eat] Crunch! The breakfast is the best. My tail is wagging!
+[play] I am warm. Play sock again?
+[play] Where did the frisbee go? Oh, here it is!
+[story] I dreamed about the sea. Hooray!
+[story] Stories make my ears perk up.
+[eat] I am happy after my breakfast.
+[gift] I will wear my hat to the yard!
+[walk] We walked to the woods. I am sleepy.
+[gift] I got a cape! Again, again!
+[gift] I got a hat! Wag wag wag!
+[story] The story about a lost sock was bouncy fun.
+[trick] I can beg! Woof!
+[play] I chased the bone toy so fast. Look at my tail go!
+[eat] I am proud after my cookie.
+[gift] I will wear my scarf to the field!
+[bath] The water was warm. I liked it a little.
+[eat] I am clean after my cookie.
+[eat] I am bouncy after my kibble.
+[play] Throw the sock! Best day!
+[gift] I got a scarf! I could jump to the moon!
+[gift] I feel bouncy in my bow.
+[walk] I love the woods. My tail is wagging!
+[hello] Hi! I missed my red ball... and you!
+[play] Throw the frisbee! Yip yip!
+[eat] Thank you for the bone! Wag wag wag!
+[hello] There you are! I found a bird today!
+[trick] I can sit! Yip yip!
+[morning] It is a wind day. Best day!
+[gift] I will wear my cape to the yard!
+[walk] Let's walk to the woods! Woof!
+[play] The stick is my best friend.
+[play] Let's play sock at the field!
+[play] I chased the sock so fast. Yip yip!
+[walk] I saw a bug at the yard!
+[trick] I can jump! Yip yip!
+[play] Throw the red ball! Look at my tail go!
+[bath] I shook water on the frisbee. Oops!
+[morning] Morning! I see sun outside.
+[trick] I can sit! Again, again!
+[morning] It is a sun day. Yip yip!
+[story] I liked the part with the cat.
+[walk] I saw a big rock at the yard!
+[story] I dreamed about a little duck. I wiggle all over!
+[eat] Thank you for the biscuit! Look at my tail go!
+[nap] Yawn! I dreamed I was at the park.
+[walk] Let's walk to the park! My tail is wagging!
+[trick] I can spin! Hooray!
+[gift] I feel full in my bow.
+[trick] I did wave for a treat!
+[eat] I am bouncy after my carrot.
+[gift] I feel proud in my ribbon.
+[gift] I will wear my star to the pond!
+[nap] I am so proud. Nap time.
+[play] I am clean. Play bone toy again?
+[trick] I can bow! Again, again!
+[trick] Watch me! Watch me!
+[walk] We walked to the beach. I am warm.
+[play] The blue ball is my best friend.
+[hello] Hello! I am proud you came.
+[story] I dreamed about the moon. I could jump to the moon!
+[walk] I love the woods. Look at my tail go!
+[play] Let's play bone toy at the beach!
+[hello] You are back! Let's go to the field!
+[walk] The hill smells so good.
+[morning] I woke up happy. Let's play ball!
+[eat] Crunch! The breakfast is the best. Look at my tail go!
+[play] Let's play stick at the woods!
+[gift] I got a scarf! Best day!
+[gift] I will wear my scarf to the street!
+[story] I dreamed about a magic bone. Woof!
+[play] Throw the red ball! Yip yip!
+[morning] I woke up clean. Let's play stick!
+[walk] I love the street. My tail is wagging!
+[story] I dreamed about a magic bone. Best day!
+[trick] I am clean. I can bow now!
+[hello] Hi friend! Want to play blue ball?
+[eat] I am cozy after my kibble.
+[morning] I woke up warm. Let's play sock!
+[play] I am warm. Play squeaky duck again?
+[play] Throw the rope toy! Look at my tail go!
+[play] I am full. Play rope toy again?
+[play] I am warm. Play rope toy again?
+[gift] I got a blanket! Wag wag wag!
+[walk] I saw a leaf at the pond!
+[eat] The dinner was so good!
+[walk] Let's walk to the park! Best day!
+[gift] Thank you for a bow!
+[play] I am proud. Play rope toy again?
+[walk] The field smells so good.
+[walk] Let's walk to the hill! I wiggle all over!
+[nap] I nap with my rope toy.
+[eat] Thank you for the bone! Look at my tail go!
+[eat] I am bouncy after my breakfast.
+[morning] Morning! I see wind outside.
+[gift] This is the best present.
+[play] I chased the squeaky duck so fast. Best day!
+[walk] We walked to the hill. I am happy.
+[trick] I am full. I can jump now!
+[eat] Crunch! The dinner is the best. Hooray!
+[bath] I am clean. Can we go to the pond now?
+[trick] I can high five! I wiggle all over!
+[play] Let's play teddy at the beach!
+[story] I dreamed about a lost sock. Best day!
+[eat] More treat, please!
+[trick] Look, I did shake paws!
+[eat] Is that a treat? For me?
+[play] Throw the stick! Again, again!
+[nap] Zzz... my sock and me.
+[gift] I feel cozy in my hat.
+[morning] It is a clouds day. Wag wag wag!
+[story] The story about a brave cat was proud fun.
+[story] A story about a brave cat? Yes, please!
+[eat] Is that a bone? For me?
+[gift] I will wear my ribbon to the beach!
+[play] Let's play red ball at the hill!
+[gift] I got a crown! Yip yip!
+[trick] I am full. I can wave now!
+[play] Throw the rope toy! Wag wag wag!
+[walk] I saw a leaf at the hill!
+[trick] I am happy. I can bow now!
+[gift] Look at me! So pretty!
+[walk] Let's walk to the woods! Best day!
+[story] I dreamed about a tiny mouse. Again, again!
+[trick] I am bouncy. I can spin now!
+[eat] Crunch! The apple slice is the best. Yip yip!
+[eat] I am so happy after my snack.
+[nap] I am so bouncy. Nap time.
+[eat] Crunch! The biscuit is the best. I could jump to the moon!
+[walk] Let's walk to the field! Look at my tail go!
+[nap] I dream of the woods. Zzz...
+[gift] I will wear my cape to the garden!
+[play] Let's play stick at the beach!
+[eat] Is that a breakfast? For me?
+[gift] I will wear my new bowl to the woods!
+[morning] It is a sun day. Wag wag wag!
+[story] I dreamed about a little duck. Best day!
+[story] I want to be in a story too.
+[play] Throw the stick! Woof!
+[gift] I got a blanket! Look at my tail go!
+[play] Throw the squeaky duck! Yip yip!
+[gift] I will wear my hat to the street!
+[story] My favorite part was the end.
+[gift] I feel clean in my star.
+[trick] I can sit! My tail is wagging!
+[nap] Zzz... my rope toy and me.
+[story] I dreamed about the moon. Best day!
+[nap] I am so clean. Nap time.
+[nap] I am so warm. Nap time.
+[eat] Crunch crunch crunch. Thank you!
+[walk] Sniff sniff. Someone had a sandwich here.
+[walk] I saw a leaf at the woods!
+[play] Let's play frisbee at the park!
+[story] The story about a fox was silly fun.
+[eat] You always pick the best snacks.
+[walk] We walked to the beach. I am cozy.
+[walk] Let's walk to the beach! I wiggle all over!
+[walk] Let's walk to the street! I wiggle all over!
+[gift] My new bow is the best.
+[story] Read me the one about a fox again!
+[walk] Let's walk to the path! My tail is wagging!
+[play] I am silly. Play teddy again?
+[morning] Good morning! The sun is up!
+[hello] Hi friend! Want to play sock?
+[play] Let's play ball at the path!
+[gift] Look at my bow! Do I look fancy?
+[walk] I love the field. My tail is wagging!
+[story] The story about the sea was silly fun.
+[nap] Yawn! I dreamed I was at the beach.
+[nap] In my dream I ate a breakfast.
+[play] I chased the ball so fast. Woof!
+[trick] I did spin for a treat!
+[eat] I am so happy after my bone.
+[trick] I can jump! Again, again!
+[morning] I woke up sleepy. Let's play stick!
+[story] I dreamed about a little duck. My tail is wagging!
+[walk] Look! a flower! Can I say hi?
+[morning] I woke up so happy. Let's play teddy!
+[story] I dreamed about the sea. Again, again!
+[nap] Zzz... my stick and me.
+[walk] Let's walk to the woods! Hooray!
+[gift] I feel silly in my ribbon.
+[walk] We walked to the field. I am cozy.
+[trick] I can play dead... no, play sleepy! Yip yip!
+[eat] I am warm after my apple slice.
+[walk] I saw a bug at the field!
+[gift] Thank you for a crown!
+[trick] I am warm. I can wave now!
+[gift] Look at my scarf! Do I look fancy?
+[walk] I love the path. Wag wag wag!
+[hello] You are here! Yay!
+[eat] Thank you for the cookie! Hooray!
+[morning] I woke up silly. Let's play blue ball!
+[walk] We walked to the field. I am so happy.
+[story] Read me the one about a big red bus again!
+[eat] Thank you for the kibble! I could jump to the moon!
+[trick] I can jump! I could jump to the moon!
+[walk] I found a flower. Hello, little friend!
+[eat] Crunch! The carrot is the best. Yip yip!
+[walk] Let's walk to the woods! I wiggle all over!
+[walk] I found a frog. Hello, little friend!
+[morning] I woke up clean. Let's play blue ball!
+[eat] I am sleepy after my cookie.
+[play] I am clean. Play red ball again?
+[story] I dreamed about the sea. My tail is wagging!
+[walk] I saw a frog at the hill!
+[play] I am silly. Play stick again?
+[gift] I feel cozy in my cape.
+[play] I chased the squeaky duck so fast. My tail is wagging!
+[eat] Thank you for the breakfast! Again, again!
+[eat] I dream of biscuit all the time.
+[eat] I am bouncy after my bone.
+[morning] I woke up happy. Let's play blue ball!
+[gift] I got a ribbon! Again, again!
+[walk] I love the field. Best day!
+[play] I am proud. Play ball again?
+[gift] I got a blanket! Woof!
+[play] I chased the red ball so fast. I wiggle all over!
+[nap] Yawn! I dreamed I was at the street.
+[walk] The street smells so good.
+[play] I am cozy. Play sock again?
+[eat] I am proud after my apple slice.
+[morning] I woke up cozy. Let's play stick!
+[eat] I am silly after my cookie.
+[walk] I love the beach. Best day!
+[bath] I am clean. Can we go to the garden now?
+[play] Where did the stick go? Oh, here it is!
+[nap] Yawn! I dreamed I was at the woods.
+[morning] Good morning! Let's go to the park!
+[story] The story about the moon was silly fun.
+[eat] I am sleepy after my breakfast.
+[walk] Let's walk to the park! I wiggle all over!
+[story] I dreamed about a fox. Wag wag wag!
+[walk] Let's walk to the street! Look at my tail go!
+[play] I am so happy. Play red ball again?
+[trick] I am happy. I can sit now!
+[play] I chased the bone toy so fast. Best day!
+[story] I dreamed about the sea. Yip yip!
+[walk] We walked to the garden. I am happy.
+[walk] Let's walk to the woods! My tail is wagging!
+[play] Let's play squeaky duck at the pond!
+[bath] Fluffy towel, fluffy me.
+[walk] I love the woods. I wiggle all over!
+[play] Let's play ball at the beach!
+[story] I dreamed about a big red bus. Hooray!
+[gift] I got a crown! I could jump to the moon!
+[eat] Crunch! The carrot is the best. My tail is wagging!
+[trick] I can roll over! Woof!
+[gift] I will wear my crown to the yard!
+[morning] I woke up bouncy. Let's play red ball!
+[morning] I woke up happy. Let's play red ball!
+[play] Let's play frisbee at the garden!
+[walk] Let's walk to the field! Again, again!
+[nap] Yawn! I dreamed I was at the hill.
+[morning] I woke up cozy. Let's play rope toy!
+[morning] I woke up sleepy. Let's play ball!
+[walk] I love the beach. Wag wag wag!
+[story] I want to meet a magic bone.
+[trick] I can roll over! Wag wag wag!
+[trick] I can roll over! I could jump to the moon!
+[trick] I can wave! Woof!
+[gift] I will wear my star to the garden!
+[nap] I curl up like a donut.
+[trick] I am happy. I can spin now!
+[play] I chased the rope toy so fast. Best day!
+[eat] Crunch! The bone is the best. Hooray!
+[gift] I got a bow! Woof!
+[eat] Thank you for the breakfast! Woof!
+[trick] I am clean. I can play dead... no, play sleepy now!
+[morning] It is a rain day. Wag wag wag!
+[gift] I will wear my blanket to the path!
+[play] I am clean. Play teddy again?
+[eat] Is that a cookie? For me?
+[walk] I saw a snail at the field!
+[eat] Is that a kibble? For me?
+[eat] I am cozy after my carrot.
+[story] I dreamed about a tiny mouse. My tail is wagging!
+[walk] I love the hill. Woof!
+[walk] I love the garden. I could jump to the moon!
+[gift] I got a new bowl! I could jump to the moon!
+[morning] I woke up full. Let's play frisbee!
+[bath] I am clean. Can we go to the hill now?
+[nap] I am a sleepy pup.
+[hello] Hello! I am warm you came.
+[play] Throw the bone toy! Yip yip!
+[play] Throw the squeaky duck! I wiggle all over!
+[story] The story about a little duck was proud fun.
+[eat] Crunch! The apple slice is the best. Again, again!
+[trick] I am full. I can bow now!
+[eat] I am silly after my bone.
+[story] The story about the moon was happy fun.
+[trick] Watch me beg! Ta-da!
+[story] I dreamed about a brave cat. I wiggle all over!
+[bath] I am clean. Can we go to the beach now?
+[bath] I feel proud after my bath.
+[eat] Thank you for the carrot! I wiggle all over!
+[eat] Crunch! The carrot is the best. Look at my tail go!
+[gift] I got a star! Look at my tail go!
+[eat] Yum! I love my snack.
+[play] Let's play frisbee at the woods!
+[story] The story about a little duck was clean fun.
+[gift] I will wear my crown to the beach!
+[gift] I got a hat! Hooray!
+[play] I am happy. Play stick again?
+[play] I chased the frisbee so fast. Best day!
+[trick] Look, I did beg!
+[trick] I am sleepy. I can jump now!
+[eat] I am happy after my bone.
+[eat] Thank you for the snack! Hooray!
+[play] I chased the sock so fast. Hooray!
+[gift] I will wear my ribbon to the hill!
+[play] I am full. Play stick again?
+[nap] I dream of the street. Zzz...
+[walk] I saw a bug at the woods!
+[play] Throw the squeaky duck! Hooray!
+[gift] I feel sleepy in my blanket.
+[walk] I love the field. Yip yip!
+[trick] Watch me play dead... no, play sleepy! Ta-da!
+[story] The story about the moon was cozy fun.
+[walk] Let's walk to the woods! Wag wag wag!
+[gift] My new star is the best.
+[play] I am bouncy. Play red ball again?
+[walk] I saw a bird at the path!
+[play] I chased the frisbee so fast. Woof!
+[play] I chased the ball so fast. Wag wag wag!
+[morning] I woke up cozy. Let's play blue ball!
+[trick] I am proud. I can play dead... no, play sleepy now!
+[walk] I saw a butterfly at the park!
+[morning] It is a rain day. Again, again!
+[play] Let's play rope toy at the path!
+[walk] We walked to the beach. I am bouncy.
+[play] Where did the sock go? Oh, here it is!
+[trick] I can high five! Yip yip!
+[play] Let's play blue ball at the garden!
+[play] I chased the red ball so fast. Again, again!
+[eat] Crunch! The treat is the best. My tail is wagging!
+[story] I dreamed about a tiny mouse. I wiggle all over!
+[story] The story about a magic bone was bouncy fun.
+[gift] I will wear my star to the hill!
+[play] Let's play sock at the street!
+[trick] I can high five! My tail is wagging!
+[play] Let's play ball at the pond!
+[play] I am clean. Play blue ball again?
+[story] The story about a big red bus was proud fun.
+[bath] Bubbles! Yip yip!
+[eat] Thank you for the bone! I could jump to the moon!
+[walk] I love the yard. I could jump to the moon!
+[gift] I got a ribbon! I could jump to the moon!
+[gift] I feel like a king.
+[walk] I love the beach. Woof!
+[eat] I am happy after my treat.
+[trick] I can shake paws! Yip yip!
+[play] I am cozy. Play red ball again?
+[walk] We walked to the hill. I am sleepy.
+[play] I am cozy. Play rope toy again?
+[morning] It is a clouds day. Look at my tail go!
+[walk] Let's walk to the path! Best day!
+[trick] I can high five! Look at my tail go!
+[hello] Hi! I missed my stick... and you!
+[morning] It is a snow day. Woof!
+[eat] Thank you for the carrot! Wag wag wag!
+[eat] Thank you for the apple slice! Again, again!
+[walk] I saw a flower at the pond!
+[gift] I feel happy in my bell.
+[eat] Thank you for the apple slice! Look at my tail go!
+[walk] We walked to the hill. I am so happy.
+[gift] I got a cape! Hooray!
+[gift] Look at my crown! Do I look fancy?
+[gift] I got a star! Wag wag wag!
+[gift] I feel proud in my star.
+[bath] I am clean. Can we go to the yard now?
+[morning] I woke up warm. Let's play teddy!
+[gift] I feel silly in my hat.
+[eat] I dream of kibble all the time.
+[play] The frisbee is my best friend.
+[nap] My bed is soft and warm.
+[morning] I woke up cozy. Let's play teddy!
+[hello] There you are! I found a snail today!
+[play] I chased the frisbee so fast. Hooray!
+[morning] I woke up happy. Let's play bone toy!
+[play] Throw the stick! Yip yip!
+[play] I got the frisbee! Did you see?
+[trick] I am warm. I can jump now!
+[play] I am silly. Play bone toy again?
+[play] Throw the frisbee! Woof!
+[gift] I got a hat! Look at my tail go!
+[walk] Let's walk to the park! Look at my tail go!
+[morning] I woke up sleepy. Let's play sock!
+[walk] Look! a leaf! Can I say hi?
+[nap] I am so so happy. Nap time.
+[walk] I saw a bird at the hill!
+[play] Let's play teddy at the path!
+[morning] I woke up so happy. Let's play ball!
+[walk] I love the hill. Best day!
+[walk] Let's walk to the path! Woof!
+[eat] I am clean after my treat.
+[morning] Good morning! Let's go to the street!
+[story] The story about a little duck was silly fun.
+[story] Read me the one about the sea again!
+[walk] Let's walk to the pond! I wiggle all over!
+[play] I am warm. Play bone toy again?
+[trick] I am full. I can high five now!
+[play] I am happy. Play sock again?
+[walk] We walked to the street. I am silly.
+[walk] I saw a butterfly at the field!
+[trick] I am silly. I can jump now!
+[gift] I got a cape! Look at my tail go!
+[gift] I feel warm in my ribbon.
+[bath] I am clean. Can we go to the path now?
+[gift] My new bell is the best.
+[walk] I saw a frog at the yard!
+[morning] Good morning! Is there carrot for breakfast?
+[play] I chased the stick so fast. Hooray!
+[walk] I saw a frog at the garden!
+[play] I am cozy. Play frisbee again?
+[play] I am full. Play frisbee again?
+[hello] You are back! Let's go to the hill!
+[eat] Crunch! The kibble is the best. Again, again!
+[eat] Crunch! The bone is the best. Again, again!
+[eat] Crunch! The dinner is the best. Wag wag wag!
+[eat] Thank you for the breakfast! Yip yip!
+[gift] Look at my ribbon! Do I look fancy?
+[gift] I will wear my new bowl to the pond!
+[gift] Thank you for a hat!
+[play] Running is my favorite thing.
+[morning] Morning stretch! Paws up!
+[morning] I woke up warm. Let's play ball!
+[gift] I got a scarf! Look at my tail go!
+[gift] I feel silly in my star.
+[gift] I feel bouncy in my ribbon.
+[trick] I can play dead... no, play sleepy! I could jump to the moon!
+[trick] I am bouncy. I can sit now!
+[walk] We walked to the hill. I am silly.
+[trick] I am sleepy. I can shake paws now!
+[walk] Let's walk to the hill! Again, again!
+[gift] I will wear my blanket to the park!
+[play] Let's play rope toy at the garden!
+[story] I dreamed about a lost sock. Look at my tail go!
+[walk] I love the garden. Woof!
+[play] Throw the blue ball! Again, again!
+[trick] I am clean. I can beg now!
+[walk] We walked to the woods. I am happy.
+[eat] I dream of dinner all the time.
+[gift] I will wear my star to the path!
+[trick] I can bow! Hooray!
+[story] I want to meet the moon.
+[eat] I am warm after my dinner.
+[gift] I will wear my blanket to the garden!
+[walk] Let's walk to the park! Yip yip!
+[nap] In my dream I ate a kibble.
+[morning] I woke up full. Let's play ball!
+[morning] It is a sun day. Hooray!
+[story] I liked the story about a big red bus!
+[walk] I love the street. Again, again!
+[morning] I woke up clean. Let's play red ball!
+[walk] I love the park. Woof!
+[story] The story about a brave cat was sleepy fun.
+[walk] I love the street. I wiggle all over!
+[play] Throw the rope toy! Yip yip!
+[eat] Crunch! The dinner is the best. I could jump to the moon!
+[eat] Crunch! The kibble is the best. Yip yip!
+[gift] I feel warm in my star.
+[eat] Crunch! The dinner is the best. I wiggle all over!
+[gift] I will wear my hat to the field!
+[eat] I am full after my carrot.
+[bath] I am so clean I sparkle.
+[gift] I got a scarf! Woof!
+[gift] I got a bow! Again, again!
+[trick] I did beg for a treat!
+[walk] I saw a flower at the path!
+[eat] I am full after my apple slice.
+[walk] I love the woods. Woof!
+[play] I am so happy. Play ball again?
+[eat] I dream of treat all the time.
+[eat] Crunch! The kibble is the best. My tail is wagging!
+[nap] I nap with my blue ball.
+[hello] Hello! I am bouncy you came.
+[eat] Crunch! The kibble is the best. Woof!
+[eat] I am silly after my breakfast.
+[gift] I will wear my cape to the field!
+[story] I liked the story about a dragon!
+[walk] I saw a bird at the field!
+[trick] I am bouncy. I can bow now!
+[walk] Let's walk to the hill! Yip yip!
+[gift] I will wear my bell to the yard!
+[morning] I woke up sleepy. Let's play frisbee!
+[trick] I can beg! Look at my tail go!
+[morning] I woke up sleepy. Let's play rope toy!
+[walk] I love the field. Look at my tail go!
+[gift] I got a cape! Woof!
+[trick] I can roll over! Again, again!
+[morning] It is a sun day. Again, again!
+[morning] I woke up warm. Let's play red ball!
+[bath] Clean pup, happy pup!
+[trick] I can roll over! Best day!
+[eat] Crunch! The snack is the best. Best day!
+[play] Throw the sock! I wiggle all over!
+[gift] I will wear my blanket to the street!
+[play] I am happy. Play bone toy again?
+[morning] I woke up cozy. Let's play bone toy!
+[story] I dreamed about a tiny mouse. I could jump to the moon!
+[gift] I will wear my star to the field!
+[eat] Crunch! The treat is the best. Again, again!
+[morning] Rise and shine, little friend!
+[trick] Next I will learn to play dead... no, play sleepy.
+[play] Throw the sock! My tail is wagging!
+[eat] I am so happy after my biscuit.
+[trick] I can wave! I wiggle all over!
+[bath] Splash! The bath was so happy fun.
+[nap] I nap with my teddy.
+[morning] It is a wind day. Look at my tail go!
+[play] Let's play ball at the yard!
+[eat] I am happy after my biscuit.
+[walk] I found a bug. Hello, little friend!
+[trick] Next I will learn to beg.
+[morning] I woke up silly. Let's play stick!
+[trick] I am proud. I can jump now!
+[play] I love my frisbee!
+[eat] Crunch! The snack is the best. Yip yip!
+[gift] I feel cozy in my bell.
+[eat] Crunch! The snack is the best. Wag wag wag!
+[play] I chased the sock so fast. My tail is wagging!
+[trick] I am warm. I can roll over now!
+[bath] Clean pup, cozy pup!
+[morning] Look at the wind! What a day!
+[story] Read me the one about the moon again!
+[play] I chased the rope toy so fast. Look at my tail go!
+[play] The rope toy is my best friend.
+[play] I am silly. Play frisbee again?
+[story] The story about a brave cat was happy fun.
+[nap] Zzz... my blue ball and me.
+[walk] Let's walk to the field! I could jump to the moon!
+[play] I chased the rope toy so fast. Hooray!
+[morning] I woke up proud. Let's play sock!
+[trick] I am silly. I can spin now!
+[walk] We walked to the park. I am clean.
+[nap] I dream of the path. Zzz...
+[trick] I did bow for a treat!
+[play] Let's play blue ball at the woods!
+[eat] I am so happy after my breakfast.
+[play] Let's play sock at the path!
+[eat] Crunch! The snack is the best. My tail is wagging!
+[story] The story about a little duck was sleepy fun.
+[walk] Let's walk to the path! Wag wag wag!
+[story] I dreamed about a brave cat. Wag wag wag!
+[play] Let's play bone toy at the pond!
+[walk] I love the hill. Hooray!
+[walk] I saw a flower at the park!
+[play] Throw the rope toy! Woof!
+[nap] I nap with my sock.
+[eat] Thank you for the cookie! Best day!
+[bath] Bubbles! Best day!
+[hello] You are back! Let's go to the street!
+[story] I dreamed about a big red bus. I could jump to the moon!
+[walk] We walked to the path. I am sleepy.
+[eat] I am cozy after my dinner.
+[trick] I am clean. I can wave now!
+[trick] Watch me jump! Ta-da!
+[trick] I can shake paws! Best day!
+[eat] I am proud after my carrot.
+[play] I am so happy. Play blue ball again?
+[walk] We walked to the woods. I am clean.
+[walk] Let's walk to the hill! I could jump to the moon!
+[eat] Crunch! The apple slice is the best. I wiggle all over!
+[gift] I got a bell! Again, again!
+[walk] I saw a big rock at the path!
+[gift] I feel happy in my crown.
+[gift] I feel bouncy in my scarf.
+[trick] I can jump! I wiggle all over!
+[walk] I love the beach. I wiggle all over!
+[gift] I love it! I love you!
+[eat] Crunch! The apple slice is the best. Look at my tail go!
+[gift] I will wear my crown to the path!
+[walk] Let's walk to the path! Again, again!
+[trick] I can bow! Best day!
+[bath] Do I look shiny? I feel shiny.
+[gift] I feel clean in my hat.
+[eat] Crunch! The breakfast is the best. Hooray!
+[walk] I saw a snail at the woods!
+[morning] I woke up bouncy. Let's play rope toy!
+[gift] I will wear my bow to the garden!
+[morning] I woke up proud. Let's play squeaky duck!
+[walk] We walked to the path. I am clean.
+[story] The story about the moon was full fun.
+[walk] I love the garden. I wiggle all over!
+[gift] I got a crown! Hooray!
+[eat] I am clean after my kibble.
+[walk] Let's walk to the street! Again, again!
+[play] I am full. Play teddy again?
+[nap] Zzz... my red ball and me.
+[gift] I got a bell! Woof!
+[story] The story about a dragon was happy fun.
+[nap] Yawn! I dreamed I was at the garden.
+[morning] It is a wind day. I wiggle all over!
+[gift] I feel cozy in my star.
+[story] The story about a brave cat was silly fun.
+[trick] I can wave! Hooray!
+[story] I dreamed about the moon. Look at my tail go!
+[walk] Let's walk to the park! Woof!
+[eat] Thank you for the biscuit! I wiggle all over!
+[play] I am happy. Play rope toy again?
+[eat] Thank you for the dinner! Yip yip!
+[bath] I am clean. Can we go to the park now?
+[hello] You are back! Let's go to the woods!
+[story] The story about a fox was proud fun.
+[hello] Hi! I missed my rope toy... and you!
+[walk] Let's walk to the yard! Look at my tail go!
+[play] I am warm. Play ball again?
+[walk] I love the woods. Yip yip!
+[eat] Crunch! The cookie is the best. Again, again!
+[hello] Hi! I missed my squeaky duck... and you!
+[trick] I can shake paws! My tail is wagging!
+[eat] I am sleepy after my kibble.
+[gift] I feel clean in my new bowl.
+[walk] I love the hill. Look at my tail go!
+[morning] I woke up happy. Let's play frisbee!
+[gift] I got a bow! Look at my tail go!
+[morning] I woke up proud. Let's play bone toy!
+[walk] I saw a big rock at the beach!
+[walk] I love the woods. Best day!
+[play] Throw the frisbee! I wiggle all over!
+[gift] I got a new bowl! Woof!
+[gift] I feel cozy in my crown.
+[gift] I will wear my bow to the field!
+[morning] Look at the sun! What a day!
+[trick] I am full. I can play dead... no, play sleepy now!
+[nap] Yawn! That was a good nap.
+[eat] Crunch! The carrot is the best. I wiggle all over!
+[play] I chased the red ball so fast. Look at my tail go!
+[gift] I will wear my scarf to the pond!
+[walk] Let's walk to the woods! Look at my tail go!
+[play] Throw the bone toy! My tail is wagging!
+[eat] I am so happy after my apple slice.
+[gift] I got a bell! I wiggle all over!
+[gift] I feel warm in my cape.
+[story] I dreamed about a fox. Look at my tail go!
+[play] Throw the sock! Look at my tail go!
+[eat] Crunch! The cookie is the best. Yip yip!
+[story] I dreamed about a dragon. My tail is wagging!
+[morning] I woke up silly. Let's play red ball!
+[eat] Crunch! The cookie is the best. I wiggle all over!
+[eat] Crunch! The dinner is the best. Best day!
+[story] I want to meet a lost sock.
+[gift] I will wear my cape to the hill!
+[gift] I got a hat! I wiggle all over!
+[walk] I saw a bird at the yard!
+[walk] I love the yard. My tail is wagging!
+[play] I am clean. Play frisbee again?
+[nap] I dream of the yard. Zzz...
+[gift] I got a star! Woof!
+[play] Let's play stick at the field!
+[play] I chased the bone toy so fast. Wag wag wag!
+[play] Where did the rope toy go? Oh, here it is!
+[walk] The park smells so good.
+[eat] I am sleepy after my snack.
+[walk] I saw a frog at the path!
+[story] A story about a magic bone? Yes, please!
+[eat] Thank you for the snack! Woof!
+[morning] It is a wind day. Wag wag wag!
+[trick] I am silly. I can wave now!
+[story] I dreamed about a dragon. Wag wag wag!
+[morning] I woke up so happy. Let's play rope toy!
+[trick] I am proud. I can wave now!
+[story] I dreamed about a dragon. Look at my tail go!
+[eat] I am full after my biscuit.
+[hello] Welcome back, friend!
+[story] A story about a lost sock? Yes, please!
+[walk] We walked to the hill. I am warm.
+[walk] Let's walk to the park! Hooray!
+[story] I dreamed about a tiny mouse. Hooray!
+[play] I chased the frisbee so fast. Again, again!
+[bath] Shake shake shake! Oops, you are wet.
+[bath] I feel happy after my bath.
+[walk] I found a cat. Hello, little friend!
+[eat] I am proud after my breakfast.
+[story] The story about a brave cat was warm fun.
+[walk] I love the pond. My tail is wagging!
+[gift] I will wear my cape to the beach!
+[gift] Thank you for a blanket!
+[story] I dreamed about a little duck. Yip yip!
+[hello] Hello! I am happy you came.
+[play] I chased the sock so fast. Again, again!
+[morning] It is a clouds day. Best day!
+[gift] I will wear my bell to the field!
+[bath] I feel so happy after my bath.
+[eat] Thank you for the kibble! Wag wag wag!
+[gift] I feel sleepy in my ribbon.
+[hello] Hi friend! Want to play teddy?
+[morning] Birds are singing. I am singing too. Arooo!
+[play] I love my stick!
+[walk] I love the yard. I wiggle all over!
+[trick] Look, I did spin!
+[eat] Thank you for the breakfast! My tail is wagging!
+[morning] I woke up silly. Let's play teddy!
+[trick] I am silly. I can bow now!
+[story] I dreamed about a brave cat. Look at my tail go!
+[hello] Hi! I missed my teddy... and you!
+[eat] Crunch! The cookie is the best. Look at my tail go!
+[play] I am proud. Play sock again?
+[gift] I got a hat! I could jump to the moon!
+[hello] You are back! Let's go to the park!
+[play] I chased the sock so fast. Best day!
+[play] I chased the squeaky duck so fast. Hooray!
+[nap] In my dream I ate a snack.
+[story] Read me the one about a dragon again!
+[morning] I woke up bouncy. Let's play squeaky duck!
+[story] I dreamed about a tiny mouse. Best day!
+[trick] I am clean. I can roll over now!
+[eat] Crunch! The biscuit is the best. I wiggle all over!
+[gift] Look at my cape! Do I look fancy?
+[story] The story about a dragon was silly fun.
+[eat] Thank you for the dinner! Wag wag wag!
+[story] The story about a dragon was clean fun.
+[hello] Hello! I am sleepy you came.
+[walk] I saw a puddle at the path!
+[walk] We walked to the street. I am clean.
+[morning] I woke up full. Let's play squeaky duck!
+[play] Throw the bone toy! Look at my tail go!
+[morning] It is a snow day. Wag wag wag!
+[play] I am happy. Play teddy again?
+[story] I dreamed about a tiny mouse. Woof!
+[walk] I love the path. Woof!
+[eat] Crunch! The treat is the best. Best day!
+[morning] I woke up bouncy. Let's play sock!
+[play] I chased the squeaky duck so fast. Look at my tail go!
+[play] I am sleepy. Play rope toy again?
+[story] I dreamed about a magic bone. I could jump to the moon!
+[morning] I woke up cozy. Let's play sock!
+[gift] I will wear my ribbon to the street!
+[walk] The wind made my ears flap.
+[play] Throw the blue ball! I could jump to the moon!
+[morning] Good morning! Is there treat for breakfast?
+[play] I chased the squeaky duck so fast. Again, again!
+[hello] There you are! I found a big rock today!
+[gift] I feel silly in my cape.
+[eat] Crunch! The snack is the best. Woof!
+[walk] I love the path. Again, again!
+[play] I chased the teddy so fast. My tail is wagging!
+[eat] I am proud after my biscuit.
+[trick] I can play dead... no, play sleepy! Hooray!
+[walk] We walked to the park. I am proud.
+[story] I listened with both ears.
+[story] A story about a dragon? Yes, please!
+[hello] Hello! I am so happy you came.
+[walk] We walked to the field. I am warm.
+[bath] Bubbles! I could jump to the moon!
+[eat] Thank you for the snack! Best day!
+[eat] Thank you for the biscuit! Again, again!
+[story] A story about the moon? Yes, please!
+[eat] Thank you for the biscuit! I could jump to the moon!
+[gift] I got a hat! Best day!
+[eat] Crunch! The apple slice is the best. I could jump to the moon!
+[gift] I will wear my hat to the beach!
+[gift] I will wear my crown to the park!
+[play] Throw the sock! I could jump to the moon!
+[story] I dreamed about a big red bus. My tail is wagging!
+[trick] I can sit! Best day!
+[play] Throw the frisbee! My tail is wagging!
+[trick] I am warm. I can play dead... no, play sleepy now!
+[gift] I will wear my scarf to the park!
+[morning] It is a rain day. My tail is wagging!
+[story] The story about the sea was happy fun.
+[eat] Crunch! The cookie is the best. Best day!
+[eat] Thank you for the treat! My tail is wagging!
+[eat] Thank you for the bone! Again, again!
+[eat] Thank you for the snack! Wag wag wag!
+[bath] I feel warm after my bath.
+[play] I chased the rope toy so fast. Again, again!
+[story] The story about a tiny mouse was so happy fun.
+[eat] Thank you for the treat! Look at my tail go!
+[trick] I can bow! Wag wag wag!
+[play] Let's play sock at the woods!
+[story] I want to meet a fox.
+[walk] I saw a puddle at the yard!
+[morning] Hello, sun! Hello, you!
+[story] The story about a tiny mouse was full fun.
+[trick] I am warm. I can beg now!
+[eat] I am silly after my biscuit.
+[gift] I will wear my cape to the path!
+[play] Throw the bone toy! I wiggle all over!
+[walk] I saw a frog at the pond!
+[gift] I got a ribbon! Wag wag wag!
+[hello] Hi! I missed my ball... and you!
+[play] I am so happy. Play frisbee again?
+[trick] I am full. I can roll over now!
+[play] I chased the ball so fast. Hooray!
+[play] Let's play squeaky duck at the garden!
+[trick] I am clean. I can sit now!
+[eat] Thank you for the dinner! I wiggle all over!
+[morning] Good morning! Is there snack for breakfast?
+[play] Let's play red ball at the yard!
+[gift] I will wear my bell to the hill!
+[gift] I feel cozy in my new bowl.
+[gift] I feel silly in my crown.
+[trick] I am so happy. I can high five now!
+[eat] Thank you for the treat! Yip yip!
+[trick] I am cozy. I can play dead... no, play sleepy now!
+[story] I dreamed about a brave cat. Yip yip!
+[play] I caught it! Did you see me?
+[walk] We walked to the field. I am full.
+[eat] Thank you for the kibble! Look at my tail go!
+[walk] Look! a butterfly! Can I say hi?
+[walk] Let's walk to the hill! Look at my tail go!
+[play] I am proud. Play teddy again?
+[play] Let's play ball at the woods!
+[eat] Yum! I love my apple slice.
+[play] Let's play blue ball at the hill!
+[gift] I got a bell! Look at my tail go!
+[gift] I will wear my bell to the woods!
+[play] I chased the squeaky duck so fast. Woof!
+[gift] I feel warm in my bell.
+[play] The squeaky duck is my best friend.
+[walk] Let's walk to the pond! Woof!
+[story] I dreamed about the sea. Look at my tail go!
+[story] I dreamed about a lost sock. I wiggle all over!
+[story] I dreamed about a tiny mouse. Yip yip!
+[play] I am sleepy. Play frisbee again?
+[walk] I saw a big rock at the field!
+[play] Throw the sock! Hooray!
+[play] Throw the red ball! Again, again!
+[play] Let's play frisbee at the field!
+[play] Let's play teddy at the street!
+[trick] I am warm. I can sit now!
+[morning] It is a wind day. Woof!
+[bath] I shook water on the red ball. Oops!
+[story] The story about a little duck was bouncy fun.
+[trick] Next I will learn to roll over.
+[story] I dreamed about a little duck. Again, again!
+[walk] The woods smells so good.
+[morning] Good morning! Is there kibble for breakfast?
+[gift] I got a bell! My tail is wagging!
+[eat] Crunch! The kibble is the best. Wag wag wag!
+[eat] Crunch! The breakfast is the best. Wag wag wag!
+[story] I dreamed about a lost sock. Again, again!
+[walk] We walked to the path. I am silly.
+[walk] I love the beach. My tail is wagging!
+[walk] Let's walk to the field! Wag wag wag!
+[play] Throw the ball! Again, again!
+[bath] Bubbles! Look at my tail go!
+[gift] I feel happy in my cape.
+[story] The story about a fox was sleepy fun.
+[morning] Look at the rain! What a day!
+[play] Throw the stick! Look at my tail go!
+[gift] Thank you for a ribbon!
+[gift] I will wear my ribbon to the pond!
+[hello] There you are! Hooray!
+[play] Throw the blue ball! Wag wag wag!
+[eat] I am warm after my carrot.
+[eat] Thank you for the dinner! I could jump to the moon!
+[walk] The path smells so good.
+[play] Let's play bone toy at the field!
+[eat] Thank you for the treat! Again, again!
+[eat] More bone, please!
+[hello] Hi friend! Want to play stick?
+[morning] It is a sun day. Woof!
+[eat] Crunch! The dinner is the best. Woof!
+[walk] I love the hill. Wag wag wag!
+[walk] Let's walk to the street! I could jump to the moon!
+[eat] Thank you for the cookie! Wag wag wag!
+[morning] I woke up cozy. Let's play red ball!
+[eat] Crunch! The bone is the best. I wiggle all over!
+[walk] I saw a butterfly at the woods!
+[story] I dreamed about a little duck. I could jump to the moon!
+[trick] I did sit for a treat!
+[gift] I got a bell! Yip yip!
+[play] Let's play sock at the yard!
+[morning] It is a wind day. My tail is wagging!
+[gift] I will wear my blanket to the yard!
+[hello] Hi! Hi! Hi!
+[play] I chased the frisbee so fast. Yip yip!
+[walk] We walked to the field. I am sleepy.
+[gift] I feel so happy in my ribbon.
+[play] I am so happy. Play rope toy again?
+[gift] I will wear my crown to the garden!
+[play] Let's play sock at the hill!
+[play] I chased the squeaky duck so fast. Yip yip!
+[trick] I am warm. I can high five now!
+[morning] Good morning! Is there cookie for breakfast?
+[eat] I am so happy after my carrot.
+[walk] We walked to the hill. I am clean.
+[play] I got the ball! Did you see?
+[eat] Yum! I love my bone.
+[walk] I love the woods. Hooray!
+[nap] I am so cozy. Nap time.
+[play] I chased the stick so fast. I could jump to the moon!
+[eat] Crunch! The carrot is the best. Hooray!
+[story] I dreamed about a dragon. Yip yip!
+[trick] I am warm. I can spin now!
+[walk] I saw a leaf at the garden!
+[play] I chased the teddy so fast. I wiggle all over!
+[walk] Let's walk to the woods! Again, again!
+[walk] I love the street. I could jump to the moon!
+[gift] I feel clean in my blanket.
+[walk] We walked to the field. I am bouncy.
+[morning] I woke up sleepy. Let's play blue ball!
+[story] The story about a big red bus was warm fun.
+[gift] I got a crown! Again, again!
+[gift] I feel happy in my bow.
+[eat] Thank you for the carrot! Look at my tail go!
+[eat] The cookie was so good!
+[gift] I will wear my new bowl to the garden!
+[story] The story about a magic bone was proud fun.
+[trick] I can shake paws! Again, again!
+[gift] I feel happy in my ribbon.
+[trick] I can jump! Wag wag wag!
+[walk] I love the garden. Look at my tail go!
+[walk] We walked to the pond. I am clean.
+[morning] Good morning! Let's go to the beach!
+[nap] I snore a little. Do not tell.
+[eat] Crunch! The apple slice is the best. Wag wag wag!
+[play] Let's play frisbee at the pond!
+[story] A story about a fox? Yes, please!
+[walk] Look, a squirrel! Bye, squirrel!
+[story] I dreamed about a big red bus. Again, again!
+[story] I dreamed about a big red bus. Woof!
+[story] I dreamed about the sea. Wag wag wag!
+[hello] Hi! I missed my blue ball... and you!
+[nap] I nap with my ball.
+[eat] I am clean after my apple slice.
+[eat] Thank you for the carrot! Yip yip!
+[eat] More biscuit, please!
+[play] I am bouncy. Play sock again?
+[play] I chased the bone toy so fast. My tail is wagging!
+[gift] I got a new bowl! Wag wag wag!
+[walk] Let's walk to the garden! I could jump to the moon!
+[trick] I learned it! I am so smart.
+[story] Read me the one about a brave cat again!
+[eat] Crunch! The biscuit is the best. Look at my tail go!
+[eat] Thank you for the apple slice! Best day!
+[play] Let's play rope toy at the park!
+[morning] It is a snow day. I could jump to the moon!
+[morning] I woke up warm. Let's play rope toy!
+[nap] Dreams of running in a big field.
+[eat] Thank you for the kibble! Again, again!
+[gift] I will wear my hat to the pond!
+[hello] Hi friend! Want to play ball?
+[eat] Thank you for the cookie! I wiggle all over!
+[story] I dreamed about a magic bone. Hooray!
+[walk] Let's walk to the garden! Hooray!
+[story] I dreamed about a dragon. I could jump to the moon!
+[eat] The snack was so good!
+[play] I am bouncy. Play stick again?
+[walk] I saw a flower at the field!
+[walk] Let's walk to the beach! Yip yip!
+[walk] We walked to the garden. I am clean.
+[story] The story about a lost sock was proud fun.
+[walk] We walked to the yard. I am clean.
+[walk] Let's walk to the garden! My tail is wagging!
+[walk] I saw a bug at the beach!
+[play] Let's play stick at the street!
+[nap] I am so sleepy. Nap time.
+[walk] I love the yard. Wag wag wag!
+[play] I chased the blue ball so fast. Woof!
+[eat] Thank you for the cookie! My tail is wagging!
+[walk] I saw a bird at the street!
+[walk] Let's walk to the yard! Again, again!
+[morning] Wake up, wake up! It is a new day!
+[gift] I will wear my star to the park!
+[walk] We walked to the pond. I am so happy.
+[hello] Hi friend! Want to play rope toy?
+[story] The story about a lost sock was warm fun.
+[story] I dreamed about a lost sock. Wag wag wag!
+[gift] I feel sleepy in my crown.
+[gift] I got a crown! I wiggle all over!
+[morning] I woke up so happy. Let's play red ball!
+[trick] Look, I did jump!
+[walk] I love the path. Yip yip!
+[nap] I nap with my frisbee.
+[play] Throw the teddy! Yip yip!
+[eat] Yum! That was the best bowl ever.
+[gift] I feel silly in my new bowl.
+[gift] I feel sleepy in my bell.
+[eat] I am sleepy after my treat.
+[trick] I can high five! Again, again!
+[walk] I love the path. Best day!
+[eat] Crunch! The dinner is the best. Again, again!
+[eat] Thank you for the dinner! My tail is wagging!
+[eat] Crunch! The snack is the best. Again, again!
+[morning] Morning! I see snow outside.
+[trick] Paws up! Ta-da!
+[walk] Walking with you is my favorite.
+[eat] Crunch! The breakfast is the best. I could jump to the moon!
+[walk] I love the pond. Again, again!
+[trick] I am cozy. I can bow now!
+[trick] My brain is getting big.
+[eat] Thank you for the snack! Again, again!
+[play] I chased the sock so fast. Woof!
+[story] The story about a magic bone was happy fun.
+[bath] Now I am a clean pup.
+[gift] I got a scarf! I wiggle all over!
+[walk] I saw a snail at the yard!
+[play] Let's play red ball at the woods!
+[walk] I love the field. Again, again!
+[morning] It is a rain day. Look at my tail go!
+[walk] I saw a frog at the field!
+[walk] I love the hill. I wiggle all over!
+[story] I dreamed about a magic bone. Wag wag wag!
+[eat] Crunch! The dinner is the best. My tail is wagging!
+[trick] I am clean. I can shake paws now!
+[play] I chased the sock so fast. Look at my tail go!
+[morning] It is a snow day. I wiggle all over!
+[play] Throw the bone toy! Again, again!
+[play] Throw the sock! Again, again!
+[morning] I woke up so happy. Let's play blue ball!
+[play] Throw the stick! Best day!
+[story] The story about a lost sock was happy fun.
+[gift] I got a cape! I wiggle all over!
+[eat] Crunch! The treat is the best. Look at my tail go!
+[eat] More carrot, please!
+[bath] I shook water on the stick. Oops!
+[walk] Let's walk to the yard! Woof!
+[eat] Crunch! The treat is the best. Wag wag wag!
+[gift] I got a star! My tail is wagging!
+[morning] I woke up silly. Let's play frisbee!
+[morning] It is a wind day. Again, again!
+[morning] Good morning! Is there biscuit for breakfast?
+[gift] I feel silly in my bow.
+[gift] I will wear my new bowl to the path!
+[trick] Next I will learn to bow.
+[play] Let's play sock at the park!
+[play] Throw the ball! Look at my tail go!
+[trick] I can jump! Woof!
+[eat] Crunch! The kibble is the best. Look at my tail go!
+[eat] Thank you for the apple slice! Yip yip!
+[walk] I saw a puddle at the woods!
+[story] I dreamed about a brave cat. I could jump to the moon!
+[story] The story about the sea was full fun.
+[eat] Thank you for the cookie! I could jump to the moon!
+[eat] I am happy after my snack.
+[story] I dreamed about a little duck. Wag wag wag!
+[eat] I am cozy after my bone.
+[morning] I woke up bouncy. Let's play stick!
+[story] The story about a brave cat was so happy fun.
+[story] I dreamed about a dragon. I wiggle all over!
+[gift] I will wear my scarf to the hill!
+[story] I dreamed about the moon. Again, again!
+[walk] Let's walk to the park! Again, again!
+[trick] I can bow! Woof!
+[gift] I feel sleepy in my bow.
+[play] Let's play sock at the beach!
+[walk] I love the path. I wiggle all over!
+[play] Let's play blue ball at the street!
+[play] I chased the teddy so fast. Wag wag wag!
+[gift] I will wear my star to the street!
+[story] I want to meet a tiny mouse.
+[bath] Bubbles! My tail is wagging!
+[story] The story about a tiny mouse was bouncy fun.
+[play] Throw the blue ball! Yip yip!
+[walk] We walked to the woods. I am cozy.
+[walk] Let's walk to the path! Hooray!
+[walk] I saw a flower at the beach!
+[story] The story about a big red bus was silly fun.
+[trick] I am sleepy. I can wave now!
+[eat] Yum! I love my carrot.
+[walk] Let's walk to the street! My tail is wagging!
+[trick] I am cozy. I can sit now!
+[play] Let's play red ball at the beach!
+[morning] I woke up warm. Let's play stick!
+[walk] We walked to the woods. I am full.
+[play] Let's play blue ball at the park!
+[gift] I will wear my hat to the garden!
+[walk] Look! a bug! Can I say hi?
+[gift] Look at my blanket! Do I look fancy?
+[story] I dreamed about a big red bus. I wiggle all over!
+[walk] Let's walk to the beach! I could jump to the moon!
+[gift] I will wear my bow to the woods!
+[eat] Thank you for the treat! Best day!
+[eat] The apple slice was so good!
+[walk] Let's walk to the street! Hooray!
+[trick] I did it! Do I get a treat?
+[play] Throw the teddy! Hooray!
+[walk] Let's walk to the field! Yip yip!
+[story] The story about the moon was bouncy fun.
+[walk] We walked to the beach. I am silly.
+[morning] Good morning! Let's go to the path!
+[morning] I woke up warm. Let's play blue ball!
+[story] I dreamed about a big red bus. Wag wag wag!
+[walk] We walked to the street. I am so happy.
+[eat] Crunch! The bone is the best. Wag wag wag!
+[walk] I found a stick. It is mine now.
+[play] Let's play teddy at the park!
+[story] I liked the story about a magic bone!
+[eat] Thank you for the kibble! My tail is wagging!
+[play] I chased the rope toy so fast. I wiggle all over!
+[eat] Crunch! The carrot is the best. I could jump to the moon!
+[play] Let's play squeaky duck at the hill!
+[story] The story about the moon was proud fun.
+[morning] I woke up full. Let's play red ball!
+[eat] Thank you for the breakfast! Wag wag wag!
+[gift] I feel proud in my crown.
+[play] Let's play bone toy at the street!
+[eat] Yum! I love my breakfast.
+[nap] Zzz... I dream of bones.
+[morning] I woke up cozy. Let's play squeaky duck!
+[walk] Let's walk to the hill! Hooray!
+[eat] I am silly after my carrot.
+[play] I am the fastest pup in town.
+[trick] Look, I did high five!
+[bath] Splash! The bath was full fun.
+[bath] Clean pup, proud pup!
+[trick] I can roll over! I wiggle all over!
+[eat] I am silly after my apple slice.
+[story] I dreamed about a tiny mouse. Look at my tail go!
+[trick] I did high five for a treat!
+[eat] I am proud after my bone.
+[walk] I saw a leaf at the yard!
+[play] I chased the ball so fast. I wiggle all over!
+[nap] Zzz... my squeaky duck and me.
+[walk] Let's walk to the path! I could jump to the moon!
+[walk] Let's walk to the garden! Wag wag wag!
+[gift] I will wear my scarf to the path!
+[play] I am proud. Play squeaky duck again?
+[walk] I saw a big rock at the park!
+[walk] I saw a cat at the woods!
+[story] I dreamed about the moon. I wiggle all over!
+[play] I chased the bone toy so fast. Again, again!
+[walk] We walked to the park. I am happy.
+[gift] I will wear my bell to the street!
+[trick] I am happy. I can roll over now!
+[morning] It is a sun day. Best day!
+[gift] I got a new bowl! Again, again!
+[morning] It is a rain day. I could jump to the moon!
+[trick] I can roll over! My tail is wagging!
+[trick] I am bouncy. I can shake paws now!
+[play] I love my sock!
+[play] I chased the stick so fast. Yip yip!
+[gift] I got a new bowl! Hooray!
+[eat] Crunch! The bone is the best. Best day!
+[trick] I can spin! Again, again!
+[play] I chased the red ball so fast. Wag wag wag!
+[gift] I will wear my bow to the street!
+[morning] It is a clouds day. Hooray!
+[morning] I woke up proud. Let's play blue ball!
+[gift] I got a hat! Again, again!
+[story] I liked the story about the sea!
+[play] I chased the blue ball so fast. Wag wag wag!
+[gift] I will wear my bow to the park!
+[morning] I woke up warm. Let's play frisbee!
+[story] I dreamed about a little duck. Look at my tail go!
+[gift] I will wear my star to the woods!
+[gift] I feel clean in my bow.
+[gift] I will wear my scarf to the beach!
+[eat] Is that a snack? For me?
+[play] I am so happy. Play sock again?
+[hello] Hello! Best day!
+[walk] I saw a puddle at the garden!
+[walk] I love the hill. My tail is wagging!
+[gift] I feel cozy in my bow.
+[walk] Let's walk to the path! Yip yip!
+[gift] I feel full in my new bowl.
+[walk] I saw a bird at the park!
+[walk] Look! a cat! Can I say hi?
+[gift] Thank you for a star!
+[eat] I am silly after my kibble.
+[eat] Crunch! The treat is the best. Hooray!
+[story] The story about a little duck was cozy fun.
+[morning] I woke up proud. Let's play stick!
+[story] The story about the sea was clean fun.
+[play] Throw the rope toy! Hooray!
+[walk] I saw a bug at the hill!
+[eat] Thank you for the carrot! Hooray!
+[eat] I am bouncy after my treat.
+[gift] I feel so happy in my bell.
+[hello] Hello! I could jump to the moon!
+[walk] I saw a flower at the garden!
+[eat] Crunch! The biscuit is the best. Wag wag wag!
+[eat] I am warm after my cookie.
+[eat] I am so happy after my kibble.
+[eat] I am clean after my biscuit.
+[trick] I can beg! Again, again!
+[story] The story about a fox was cozy fun.
+[morning] Good morning! Is there apple slice for breakfast?
+[play] Throw the teddy! Look at my tail go!
+[gift] I got a hat! Woof!
+[walk] I love the path. I could jump to the moon!
+[morning] Look at the snow! What a day!
+[eat] Thank you for the carrot! Woof!
+[nap] Zzz... my frisbee and me.
+[walk] We walked to the street. I am proud.
+[eat] I am so happy after my dinner.
+[play] Let's play rope toy at the yard!
+[morning] I woke up clean. Let's play ball!
+[gift] I will wear my crown to the hill!
+[hello] You are back! Let's go to the yard!
+[hello] There you are! I found a bug today!
+[trick] I can sit! I could jump to the moon!
+[nap] I nap with my bone toy.
+[nap] Yawn! I dreamed I was at the yard.
+[walk] I saw a snail at the hill!
+[eat] Crunch! The breakfast is the best. Again, again!
+[walk] We walked to the street. I am full.
+[trick] I am happy. I can play dead... no, play sleepy now!
+[bath] I shook water on the blue ball. Oops!
+[trick] Watch me roll over! Ta-da!
+[story] The story about the moon was sleepy fun.
+[trick] I am so happy. I can roll over now!
+[walk] We walked to the path. I am cozy.
+[gift] I got a bell! Hooray!
+[trick] I can play dead... no, play sleepy! Wag wag wag!
+[play] I am warm. Play red ball again?
+[gift] Thank you for a cape!
+[trick] I am sleepy. I can bow now!
+[gift] I feel happy in my star.
+[gift] I got a blanket! Again, again!
+[play] I am bouncy. Play squeaky duck again?
+[gift] I will wear my new bowl to the yard!
+[trick] I can high five! Wag wag wag!
+[play] I chased the blue ball so fast. My tail is wagging!
+[gift] I feel warm in my scarf.
+[play] I chased the rope toy so fast. Woof!
+[walk] I saw a cat at the hill!
+[eat] I ate it all. Is there more? Just asking.
+[walk] Let's walk to the garden! Look at my tail go!
+[story] I dreamed about a fox. My tail is wagging!
+[gift] I will wear my new bowl to the park!
+[gift] My new hat is the best.
+[walk] I love the path. Hooray!
+[eat] Thank you for the carrot! Again, again!
+[play] Throw the squeaky duck! Again, again!
+[gift] I will wear my star to the beach!
+[hello] Hi! I missed my sock... and you!
+[walk] I saw a bird at the woods!
+[walk] I love the pond. Yip yip!
+[play] Throw the teddy! Again, again!
+[hello] There you are! I found a cat today!
+[play] The teddy is my best friend.
+[gift] I feel clean in my cape.
+[nap] Zzz... my teddy and me.
+[gift] I got a ribbon! I wiggle all over!
+[play] I am proud. Play blue ball again?
+[play] Let's play bone toy at the woods!
+[gift] I will wear my hat to the hill!
+[walk] We walked to the hill. I am cozy.
+[walk] We walked to the street. I am cozy.
+[walk] I saw a flower at the yard!
+[play] I am clean. Play ball again?
+[walk] I love the street. Woof!
+[eat] Crunch! The apple slice is the best. Woof!
+[story] I dreamed about the moon. Woof!
+[story] I will dream about that story.
+[trick] I am cozy. I can high five now!
+[walk] We walked to the garden. I am full.
+[play] I chased the stick so fast. Best day!
+[gift] I will wear my ribbon to the path!
+[walk] I saw a butterfly at the beach!
+[morning] I woke up full. Let's play stick!
+[play] I am full. Play squeaky duck again?
+[story] I liked the story about a fox!
+[play] I am cozy. Play stick again?
+[eat] I am silly after my dinner.
+[story] I dreamed about a fox. Hooray!
+[gift] I feel so happy in my bow.
+[eat] I am happy after my carrot.
+[morning] It is a clouds day. Yip yip!
+[play] I got the red ball! Did you see?
+[play] Throw the frisbee! Look at my tail go!
+[story] The story about a fox was clean fun.
+[hello] Hello! I am silly you came.
+[play] Throw the red ball! Wag wag wag!
+[walk] We walked to the yard. I am happy.
+[trick] I can bow! I could jump to the moon!
+[eat] Crunch! The carrot is the best. Wag wag wag!
+[eat] Thank you for the kibble! Hooray!
+[trick] I can wave! Look at my tail go!
+[play] I chased the frisbee so fast. Look at my tail go!
+[eat] Thank you for the biscuit! Yip yip!
+[gift] I got a scarf! Again, again!
+[walk] I love the woods. Again, again!
+[morning] It is a sun day. I wiggle all over!
+[play] I chased the red ball so fast. I could jump to the moon!
+[story] The story about a magic bone was cozy fun.
+[trick] I can spin! Woof!
+[eat] I am happy after my cookie.
+[walk] I saw a snail at the garden!
+[story] I want to meet a little duck.
+[gift] I got a hat! My tail is wagging!
+[hello] You are back! Let's go to the garden!
+[play] I am silly. Play blue ball again?
+[gift] I got a crown! Look at my tail go!
+[walk] Let's walk to the hill! Wag wag wag!
+[gift] I feel proud in my scarf.
+[walk] I love the park. My tail is wagging!
+[eat] Yum! I love my biscuit.
+[story] The story about a magic bone was clean fun.
+[gift] I will show all my friends.
+[story] The story about a little duck was so happy fun.
+[eat] I am clean after my snack.
+[hello] Hello! Want to play?
+[story] I dreamed about a fox. Best day!
+[play] The bone toy is my best friend.
+[bath] I feel cozy after my bath.
+[trick] I can play dead... no, play sleepy! Woof!
+[bath] I shook water on the sock. Oops!
+[nap] I dream of the garden. Zzz...
+[gift] I got a bell! Wag wag wag!
+[gift] I got a new bowl! Yip yip!
+[gift] I will wear my blanket to the field!
+[play] Throw the blue ball! My tail is wagging!
+[walk] Let's walk to the park! I could jump to the moon!
+[play] Let's play frisbee at the path!
+[play] Throw the stick! Wag wag wag!
+[trick] I can spin! Look at my tail go!
+[hello] Hello! Hooray!
+[story] I dreamed about a magic bone. Look at my tail go!
+[walk] I saw a big rock at the hill!
+[play] I chased the rope toy so fast. Wag wag wag!
+[morning] It is a wind day. Yip yip!
+[eat] Burp. Oops. Sorry!
+[eat] Crunch! The cookie is the best. My tail is wagging!
+[gift] I feel proud in my hat.
+[walk] I found a butterfly. Hello, little friend!
+[eat] I am silly after my treat.
+[gift] I feel so happy in my star.
+[story] I dreamed about a dragon. Again, again!
+[story] The story about a lost sock was full fun.
+[morning] I woke up proud. Let's play frisbee!
+[play] I chased the bone toy so fast. Yip yip!
+[eat] Crunch! The dinner is the best. Yip yip!
+[morning] It is a rain day. I wiggle all over!
+[eat] I licked the bowl clean. Look!
+[play] I am bouncy. Play frisbee again?
+[walk] I love the woods. Wag wag wag!
+[nap] I am so silly. Nap time.
+[eat] Thank you for the kibble! I wiggle all over!
+[play] I am so happy. Play squeaky duck again?
+[trick] I can high five! Best day!
+[play] Throw the red ball! Woof!
+[story] The story about the moon was clean fun.
+[walk] We walked to the park. I am silly.
+[morning] I woke up sleepy. Let's play bone toy!
+[eat] I am warm after my biscuit.
+[play] The ball is my best friend.
+[nap] Just five more minutes.
+[trick] I can jump! Best day!
+[story] The story about a lost sock was sleepy fun.
+[trick] Next I will learn to shake paws.
+[trick] I am a good pup.
+[play] I chased the stick so fast. Look at my tail go!
+[story] The story about a big red bus was happy fun.
+[story] The story about a little duck was full fun.
+[walk] I saw a leaf at the street!
+[morning] Good morning! Let's go to the garden!
+[eat] Thank you for the biscuit! Hooray!
+[story] I want to meet a dragon.
+[gift] I got a cape! My tail is wagging!
+[gift] I got a star! I wiggle all over!
+[eat] The treat was so good!
+[bath] I shook water on the teddy. Oops!
+[eat] Is that a dinner? For me?
+[gift] I will wear my blanket to the beach!
+[walk] We walked to the yard. I am silly.
+[morning] It is a clouds day. Woof!
+[gift] I will wear my cape to the park!
+[walk] I love the garden. My tail is wagging!
+[gift] I will wear my cape to the woods!
+[eat] I am cozy after my cookie.
+[play] I chased the bone toy so fast. Woof!
+[play] I chased the ball so fast. Yip yip!
+[story] The story about a tiny mouse was happy fun.
+[walk] Let's walk to the beach! My tail is wagging!
+[eat] Crunch! The cookie is the best. Wag wag wag!
+[trick] I can high five! Hooray!
+[play] Throw the teddy! Wag wag wag!
+[walk] Let's walk to the garden! Again, again!
+[trick] I can sit! Woof!
+[morning] I woke up happy. Let's play rope toy!
+[walk] I saw a bug at the path!
+[trick] I am proud. I can sit now!
+[story] The story about a brave cat was clean fun.
+[walk] We walked to the hill. I am full.
+[walk] I saw a big rock at the pond!
+[morning] I woke up bouncy. Let's play ball!
+[play] Let's play stick at the park!
+[trick] I can jump! Look at my tail go!
+[walk] We walked to the yard. I am bouncy.
+[walk] Let's walk to the woods! I could jump to the moon!
+[trick] I am proud. I can roll over now!
+[eat] Thank you for the treat! I wiggle all over!
+[walk] Look! a frog! Can I say hi?
+[play] Let's play squeaky duck at the path!
+[morning] I woke up clean. Let's play sock!
+[bath] I feel full after my bath.
+[morning] Look at the clouds! What a day!
+[walk] We walked to the park. I am full.
+[story] The story about the sea was so happy fun.
+[trick] I can sit! I wiggle all over!
+[story] The story about a magic bone was warm fun.
+[gift] I got a star! Hooray!
+[morning] It is a snow day. Look at my tail go!
+[hello] Hello! I am full you came.
+[play] I am silly. Play rope toy again?
+[play] Throw the red ball! My tail is wagging!
+[bath] Splash! The bath was happy fun.
+[eat] Thank you for the biscuit! My tail is wagging!
+[morning] I woke up silly. Let's play sock!
+[morning] I woke up sleepy. Let's play red ball!
+[eat] I am proud after my snack.
+[gift] I got a bow! Hooray!
+[story] The story about a fox was bouncy fun.
+[story] I want to meet a brave cat.
+[eat] I dream of breakfast all the time.
+[hello] Hi! I missed my frisbee... and you!
+[play] I am silly. Play ball again?
+[morning] Good morning! Let's go to the field!
+[trick] I am clean. I can spin now!
+[walk] Let's walk to the yard! Yip yip!
+[gift] I feel cozy in my ribbon.
+[eat] Thank you for the treat! Woof!
+[play] Let's play rope toy at the field!
+[walk] I saw a puddle at the street!
+[gift] I got a bow! Best day!
+[eat] Crunch! The apple slice is the best. My tail is wagging!
+[gift] I got a bell! I could jump to the moon!
+[gift] I got a bell! Best day!
+[play] Throw the bone toy! I could jump to the moon!
+[walk] We walked to the park. I am bouncy.
+[bath] I smell like flowers now.
+[gift] I got a ribbon! My tail is wagging!
+[hello] Hello! I am clean you came.
+[eat] Thank you for the snack! Look at my tail go!
+[morning] I woke up proud. Let's play ball!
+[gift] I will wear my scarf to the yard!
+[play] I chased the red ball so fast. Hooray!
+[play] I chased the frisbee so fast. My tail is wagging!
+[trick] I can bow! Look at my tail go!
+[story] I dreamed about a lost sock. Woof!
+[play] I love my red ball!
+[eat] I am warm after my bone.
+[trick] I can beg! I wiggle all over!
+[eat] The bone was so good!
+[play] I am proud. Play bone toy again?
+[morning] It is a snow day. Best day!
+[walk] I saw a cat at the street!
+[gift] I got a crown! Best day!
+[gift] I feel warm in my new bowl.
+[gift] I will wear it every day.
+[eat] Crunch! The snack is the best. Look at my tail go!
+[eat] More cookie, please!
+[play] Throw the sock! Yip yip!
+[hello] I saved a smile for you.
+[story] The story about the moon was so happy fun.
+[trick] Next I will learn to wave.
+[story] The story about a brave cat was cozy fun.
+[play] I am sleepy. Play blue ball again?
+[story] The story about a magic bone was silly fun.
+[eat] Thank you for the bone! Best day!
+[gift] I got a star! Yip yip!
+[eat] Thank you for the treat! Hooray!
+[eat] Thank you for the snack! Yip yip!
+[eat] Thank you for the dinner! Best day!
+[trick] I can play dead... no, play sleepy! I wiggle all over!
+[play] I got the squeaky duck! Did you see?
+[morning] I woke up proud. Let's play rope toy!
+[walk] We walked to the path. I am so happy.
+[morning] I woke up happy. Let's play teddy!
+[trick] I can high five! I could jump to the moon!
+[story] I dreamed about a fox. Yip yip!
+[trick] I am bouncy. I can beg now!
+[walk] I saw a snail at the path!
+[morning] I woke up so happy. Let's play stick!
+[morning] I woke up silly. Let's play squeaky duck!
+[eat] Crunch! The kibble is the best. Hooray!
+[eat] I am so happy after my cookie.
+[gift] I will wear my new bowl to the street!
+[trick] I can jump! My tail is wagging!
+[gift] I will wear my bow to the hill!
+[walk] Let's walk to the field! I wiggle all over!
+[story] The story about a fox was warm fun.
+[eat] Thank you for the cookie! Look at my tail go!
+[gift] I feel proud in my blanket.
+[nap] I am so full. Nap time.
+[nap] Shh. My nose is sleeping.
+[play] Throw the rope toy! I wiggle all over!
+[walk] I love the park. Wag wag wag!
+[trick] I am sleepy. I can roll over now!
+[gift] I feel bouncy in my bell.
+[play] Throw the frisbee! Best day!
+[gift] I will wear my bow to the beach!
+[play] Let's play blue ball at the beach!
+[morning] I woke up full. Let's play blue ball!
+[bath] I feel silly after my bath.
+[walk] I saw a frog at the woods!
+[story] I dreamed about a magic bone. My tail is wagging!
+[story] Was that a true story? I hope so.
+[eat] Crunch! The cookie is the best. I could jump to the moon!
+[gift] I got a crown! Wag wag wag!
+[play] I chased the teddy so fast. Yip yip!
+[trick] I am full. I can spin now!
+[gift] I feel bouncy in my crown.
+[story] I dreamed about a lost sock. Yip yip!
+[eat] More breakfast, please!
+[trick] I am silly. I can shake paws now!
+[story] I dreamed about a dragon. Woof!
+[gift] Thank you, thank you, thank you!
+[walk] Let's walk to the yard! I could jump to the moon!
+[trick] I did play dead... no, play sleepy for a treat!
+[play] Tug, tug, tug! I win! No, you win!
+[gift] I will wear my cape to the pond!
+[walk] We walked to the beach. I am proud.
+[walk] Look! a puddle! Can I say hi?
+[story] Read me the one about a little duck again!
+[morning] I had a big dream. Let's play!
+[play] I am proud. Play frisbee again?
+[eat] Thank you for the snack! My tail is wagging!
+[bath] I am clean. Can we go to the woods now?
+[morning] It is a wind day. I could jump to the moon!
+[walk] Let's walk to the field! My tail is wagging!
+[walk] We walked to the field. I am clean.
+[gift] I got a bow! Yip yip!
+[story] Can the next one have a dog in it?
+[eat] Food! Food! I love food!
+[eat] I am bouncy after my snack.
+[eat] Thank you for the bone! Hooray!
+[gift] Do I look fancy now?
+[eat] Thank you for the snack! I wiggle all over!
+[play] Let's play rope toy at the street!
+[trick] I can play dead... no, play sleepy! Best day!
+[play] Throw the ball! I wiggle all over!
+[gift] I will wear my bow to the yard!
+[morning] I woke up clean. Let's play bone toy!
+[play] Throw the teddy! I wiggle all over!
+[walk] I found a puddle. Hello, little friend!
+[gift] I got a new bowl! Best day!
+[morning] I woke up clean. Let's play rope toy!
+[play] I chased the bone toy so fast. Hooray!
+[morning] It is a sun day. Look at my tail go!
+[morning] I woke up clean. Let's play squeaky duck!
+[eat] Crunch! The carrot is the best. Best day!
+[eat] I am cozy after my snack.
+[play] Let's play frisbee at the street!
+[gift] I feel full in my ribbon.
+[eat] Crunch! The cookie is the best. Woof!
+[gift] I got a bow! I could jump to the moon!
+[trick] I am happy. I can high five now!
+[hello] You are back! Let's go to the pond!
+[gift] Look at my star! Do I look fancy?
+[story] I dreamed about a lost sock. I could jump to the moon!
+[gift] I will wear my crown to the field!
+[gift] I got a ribbon! Best day!
+[trick] I am happy. I can jump now!
+[trick] I am happy. I can beg now!
+[walk] We walked to the field. I am proud.
+[trick] I can beg! Yip yip!
+[eat] Thank you for the treat! I could jump to the moon!
+[story] The story about a little duck was happy fun.
+[story] I dreamed about a little duck. Woof!
+[walk] I saw a bug at the pond!
+[play] Throw the blue ball! Woof!
+[walk] Let's walk to the garden! Yip yip!
+[story] The story about a little duck was warm fun.
+[morning] Good morning! Is there breakfast for breakfast?
+[eat] Thank you for the treat! Wag wag wag!
+[gift] I feel bouncy in my cape.
+[eat] Thank you for the breakfast! I wiggle all over!
+[walk] I love the pond. Woof!
+[gift] My new blanket is the best.
+[gift] I got a cape! Best day!
+[morning] It is a clouds day. I could jump to the moon!
+[walk] The pond smells so good.
+[play] Where did the ball go? Oh, here it is!
+[morning] Good morning! Is there bone for breakfast?
+[play] Throw the ball! Wag wag wag!
+[trick] I can play dead... no, play sleepy! Look at my tail go!
+[bath] Clean pup, so happy pup!
+[walk] Let's walk to the garden! I wiggle all over!
+[story] I liked the story about a little duck!
+[story] I dreamed about the sea. I wiggle all over!
+[walk] I love the woods. I could jump to the moon!
+[morning] It is a rain day. Hooray!
+[nap] I dream of the hill. Zzz...
+[eat] Mmm, that smelled like a party.
+[morning] Morning! I see clouds outside.
+[gift] I got a star! I could jump to the moon!
+[walk] I love the street. Best day!
+[trick] I can beg! Hooray!
+[hello] There you are! I found a butterfly today!
+[walk] I love the garden. Wag wag wag!
+[trick] I am cozy. I can wave now!
+[bath] Bubbles! I wiggle all over!
+[play] Let's play squeaky duck at the beach!
+[walk] We walked to the pond. I am sleepy.
+[trick] Next I will learn to spin.
+[eat] Crunch! The breakfast is the best. I wiggle all over!
+[walk] I saw a big rock at the woods!
+[story] I liked the story about a brave cat!
+[morning] I woke up proud. Let's play teddy!
+[morning] It is a clouds day. I wiggle all over!
+[eat] Crunch! The bone is the best. I could jump to the moon!
+[hello] Hello! Again, again!
+[bath] I shook water on the bone toy. Oops!
+[gift] I will wear my ribbon to the field!
+[morning] It is a sun day. My tail is wagging!
+[morning] I woke up full. Let's play rope toy!
+[eat] I am happy after my apple slice.
+[walk] Look! a big rock! Can I say hi?
+[play] Where did the red ball go? Oh, here it is!
+[story] I dreamed about a magic bone. Yip yip!
+[walk] I love the pond. Look at my tail go!
+[story] I liked the story about a lost sock!
+[morning] It is a snow day. Hooray!
+[play] I chased the stick so fast. My tail is wagging!
+[eat] The carrot was so good!
+[eat] Crunch! The biscuit is the best. Woof!
+[eat] Crunch! The treat is the best. I could jump to the moon!
+[eat] Thank you for the apple slice! I wiggle all over!
+[play] The red ball is my best friend.
+[walk] Let's walk to the field! Hooray!
+[play] I will bring it back. Maybe.
+[play] I chased the ball so fast. Best day!
+[play] I am warm. Play stick again?
+[nap] Yawn! I dreamed I was at the path.
+[hello] Hi! I missed my bone toy... and you!
+[walk] Let's walk to the yard! Best day!
+[eat] I am warm after my treat.
+[gift] I got a crown! My tail is wagging!
+[gift] I feel silly in my blanket.
+[trick] I am so happy. I can beg now!
+[trick] I can wave! Wag wag wag!
+[morning] Good morning! Let's go to the woods!
+[trick] I am cozy. I can roll over now!
+[eat] Crunch! The treat is the best. Yip yip!
+[play] I chased the teddy so fast. Look at my tail go!
+[play] I chased the teddy so fast. Hooray!
+[walk] I saw a snail at the street!
+[trick] I can high five! Woof!
+[eat] Crunch! The cookie is the best. Hooray!
+[walk] I love the park. I could jump to the moon!
+[bath] Splash! The bath was warm fun.
+[play] Throw the frisbee! Again, again!
+[walk] We walked to the pond. I am proud.
+[play] I love my teddy!
+[walk] I saw a butterfly at the path!
+[trick] I can roll over! Look at my tail go!
+[story] The story about a magic bone was full fun.
+[play] I love my rope toy!
+[walk] We walked to the hill. I am proud.
+[gift] I will wear my crown to the pond!
+[story] The story about a lost sock was clean fun.
+[story] The story about a brave cat was full fun.
+[eat] Thank you for the kibble! Woof!
+[walk] I love the beach. Yip yip!
+[gift] I got a new bowl! I wiggle all over!
+[walk] We walked to the hill. I am bouncy.
+[gift] Look at my bell! Do I look fancy?
+[play] Let's play teddy at the pond!
+[play] Throw the stick! Hooray!
+[trick] I can shake paws! I could jump to the moon!
+[gift] Look at my hat! Do I look fancy?
+[gift] I got a scarf! Yip yip!
+[eat] Thank you for the bone! Woof!
+[morning] I woke up warm. Let's play bone toy!
+[gift] I will wear my star to the yard!
+[morning] It is a snow day. My tail is wagging!
+[story] I dreamed about a dragon. Hooray!
+[eat] Yum! I love my kibble.
+[walk] We walked to the path. I am full.
+[trick] I am silly. I can high five now!
+[gift] I got a ribbon! Hooray!
+[walk] Let's walk to the pond! Again, again!
+[play] I got the rope toy! Did you see?
+[walk] I saw a frog at the park!
+[eat] I am happy after my dinner.
+[trick] I can roll over! Yip yip!
+[nap] In my dream I ate a dinner.
+[gift] I feel warm in my hat.
+[gift] I will wear my blanket to the pond!
+[trick] Watch me high five! Ta-da!
+[gift] I got a blanket! I could jump to the moon!
+[story] I want to meet the sea.
+[morning] It is a wind day. Hooray!
+[gift] I got a blanket! Yip yip!
+[gift] I got a cape! Yip yip!
+[gift] I feel full in my hat.
+[story] I dreamed about a brave cat. Best day!
+[walk] I love the yard. Best day!
+[walk] I found a bird. Hello, little friend!
+[play] I am bouncy. Play teddy again?
+[morning] I woke up sleepy. Let's play squeaky duck!
+[hello] There you are! I found a frog today!
+[hello] There you are! I found a puddle today!
+[eat] Thank you for the apple slice! I could jump to the moon!
+[walk] We walked to the street. I am happy.
+[walk] I saw a snail at the park!
+[eat] I am bouncy after my biscuit.
+[gift] I got a scarf! Hooray!
+[morning] I woke up full. Let's play sock!
+[eat] I am warm after my snack.
+[play] Throw the frisbee! I could jump to the moon!
+[story] I dreamed about a fox. I could jump to the moon!
+[walk] I found a leaf. Hello, little friend!
+[gift] I feel proud in my bell.
+[play] I am proud. Play red ball again?
+[story] The story about a tiny mouse was cozy fun.
+[walk] I said hi to every tree.
+[walk] I love the beach. Hooray!
+[gift] I feel sleepy in my star.
+[story] A story about a big red bus? Yes, please!
+[eat] Crunch! The kibble is the best. I could jump to the moon!
+[trick] I am clean. I can high five now!
+[walk] I saw a cat at the path!
+[play] I am silly. Play sock again?
+[story] The story about a fox was full fun.
+[gift] My new scarf is the best.
+[trick] I am sleepy. I can sit now!
+[hello] Hi friend! Want to play red ball?
+[walk] I saw a leaf at the path!
+[bath] I feel sleepy after my bath.
+[walk] Let's walk to the beach! Wag wag wag!
+[play] I am bouncy. Play bone toy again?
+[eat] Thank you for the apple slice! Hooray!
+[walk] I love the path. My tail is wagging!
+[gift] I got a star! Again, again!
+[walk] Let's walk to the pond! Yip yip!
+[morning] I woke up happy. Let's play squeaky duck!
+[walk] I saw a bug at the park!
+[play] Throw the teddy! My tail is wagging!
+[trick] I can sit! Wag wag wag!
+[play] I chased the squeaky duck so fast. Wag wag wag!
+[morning] I woke up full. Let's play teddy!
+[walk] We walked to the park. I am sleepy.
+[bath] Splash! Bubbles on my nose!
+[eat] I am sleepy after my apple slice.
+[gift] I will wear my bow to the pond!
+[walk] We walked to the yard. I am full.
+[play] Throw the rope toy! Again, again!
+[trick] I can spin! Yip yip!
+[gift] I got a blanket! Hooray!
+[walk] Let's walk to the beach! Woof!
+[story] I dreamed about the moon. Hooray!
+[eat] I am full after my snack.
+[eat] Thank you for the apple slice! Wag wag wag!
+[gift] I got a blanket! Best day!
+[gift] I feel full in my star.
+[walk] Let's walk to the yard! My tail is wagging!
+[eat] Crunch! The snack is the best. Hooray!
+[trick] I can jump! Hooray!
+[play] Throw the squeaky duck! I could jump to the moon!
+[story] The story about a dragon was bouncy fun.
+[walk] I love the garden. Best day!
+[bath] Splash! The bath was silly fun.
+[play] Throw the squeaky duck! Look at my tail go!
+[play] Let's play blue ball at the field!
+[gift] I feel silly in my bell.
+[walk] Let's go the long way!
+[eat] Thank you for the dinner! Woof!
+[play] I chased the blue ball so fast. I could jump to the moon!
+[trick] I am bouncy. I can jump now!
+[bath] I shook water on the rope toy. Oops!
+[nap] In my dream I ate a apple slice.
+[trick] I am sleepy. I can play dead... no, play sleepy now!
+[story] Read it again, please!
+[gift] I will wear my new bowl to the beach!
+[walk] I saw a bird at the beach!
+[play] The sock is my best friend.
+[trick] I can wave! My tail is wagging!
+[hello] Hi friend! Want to play squeaky duck?
+[trick] I can beg! I could jump to the moon!
+[eat] Thank you for the breakfast! I could jump to the moon!
+[trick] Watch me shake paws! Ta-da!
+[trick] I can bow! My tail is wagging!
+[gift] My new ribbon is the best.
+[morning] Good morning! Is there dinner for breakfast?
+[trick] I am so happy. I can shake paws now!
+[walk] Let's walk to the pond! Best day!
+[play] Throw the ball! Woof!
+[walk] We walked to the pond. I am full.
+[walk] I saw a cat at the beach!
+[eat] More apple slice, please!
+[walk] Let's walk to the pond! Wag wag wag!
+[gift] I got a bow! Wag wag wag!
+[story] The story about a dragon was full fun.
+[play] Let's play stick at the hill!
+[play] I chased the teddy so fast. Woof!
+[eat] Thank you for the carrot! My tail is wagging!
+[morning] I woke up bouncy. Let's play teddy!
+[gift] I will wear my new bowl to the hill!
+[eat] The kibble was so good!
+[play] I chased the blue ball so fast. Yip yip!
+[nap] I dream of the beach. Zzz...
+[play] Let's play stick at the pond!
+[trick] Look, I did sit!
+[eat] Thank you for the dinner! Again, again!
+[story] I dreamed about a brave cat. My tail is wagging!
+[play] I am full. Play blue ball again?
+[eat] Thank you for the snack! I could jump to the moon!
+[walk] We walked to the street. I am bouncy.
+[morning] I woke up cozy. Let's play ball!
+[morning] It is a rain day. Woof!
+[walk] I love the garden. Hooray!
+[story] The story about a dragon was proud fun.
+[gift] I feel bouncy in my star.
+[story] I dreamed about a fox. Woof!
+[gift] I feel proud in my bow.
+[gift] I got a star! Best day!
+[trick] I can sit! Look at my tail go!
+[walk] The beach smells so good.
+[play] Throw the ball! Hooray!
+[gift] Wow! Wow! Wow!
+[eat] Yum! I love my dinner.
+[eat] Crunch! The snack is the best. I could jump to the moon!
+[gift] I got a ribbon! Woof!
+[eat] I am silly after my snack.
+[play] Let's play bone toy at the hill!
+[play] I chased the frisbee so fast. I could jump to the moon!
+[gift] I will wear my crown to the street!
+[gift] My new crown is the best.
+[play] I chased the rope toy so fast. I could jump to the moon!
+[eat] Is that a carrot? For me?
+[gift] I feel full in my scarf.
+[trick] I can wave! Best day!
+[eat] Crunch! The dinner is the best. Look at my tail go!
+[trick] I can bow! I wiggle all over!
+[play] I am silly. Play red ball again?
+[trick] I can shake paws! Look at my tail go!
+[story] I dreamed about a little duck. Hooray!
+[morning] I woke up silly. Let's play bone toy!
+[trick] I am happy. I can wave now!
+[gift] I will wear my blanket to the woods!
+[trick] I can play dead... no, play sleepy! Again, again!
+[gift] I will wear my hat to the path!
+[walk] I love the beach. Again, again!
+[play] Where did the squeaky duck go? Oh, here it is!
+[nap] I nap with my red ball.
+[walk] I love the field. I wiggle all over!
+[walk] I love the pond. Best day!
+[gift] I got a ribbon! Look at my tail go!
+[eat] More snack, please!
+[play] I chased the sock so fast. Wag wag wag!
+[walk] We walked to the yard. I am proud.
+[bath] I did not like the soap, but I like you.
+[walk] I saw a butterfly at the hill!
+[play] I am bouncy. Play ball again?
+[walk] We walked to the park. I am cozy.
+[bath] Bubbles! Wag wag wag!
+[bath] Bubbles! Woof!
+[play] I chased the ball so fast. My tail is wagging!
+[eat] I am proud after my kibble.
+[gift] I feel sleepy in my scarf.
+[play] I got the stick! Did you see?
+[play] Let's play ball at the street!
+[gift] I feel clean in my scarf.
+[trick] Clap for me! Woof!
+[play] Throw the sock! Wag wag wag!
+[eat] I am cozy after my breakfast.
+[walk] I saw a frog at the beach!
+[play] Let's play all day!
+[play] Playing with you is the best.
+[walk] Let's walk to the hill! Best day!
+[eat] Crunch! The bone is the best. My tail is wagging!
+[story] The story about the sea was cozy fun.
+[play] I am bouncy. Play blue ball again?
+[gift] I will wear my bell to the path!
+[trick] I can bow! Yip yip!
+[trick] I can shake paws! Wag wag wag!
+[gift] I got a scarf! My tail is wagging!
+[play] I chased the blue ball so fast. Look at my tail go!
+[play] Throw the rope toy! Best day!
+[walk] I saw a cat at the field!
+[walk] We walked to the path. I am happy.
+[eat] Crunch! The breakfast is the best. Yip yip!
+[walk] I love the garden. Yip yip!
+[trick] I can sit! Hooray!
+[eat] I am full after my bone.
+[trick] I am proud. I can bow now!
+[story] A story about a little duck? Yes, please!
+[walk] So many smells today!
+[story] That story was funny. Woof woof!
+[gift] I feel sleepy in my cape.
+[story] Read me the one about a lost sock again!
+[trick] I am silly. I can sit now!
+[gift] I will wear my bell to the pond!
+[eat] I am bouncy after my apple slice.
+[gift] I feel happy in my scarf.
+[gift] I feel sleepy in my hat.
+[gift] I got a scarf! Wag wag wag!
+[play] Let's play frisbee at the hill!
+[play] I am clean. Play squeaky duck again?
+[play] I chased the sock so fast. I wiggle all over!
+[play] Where did the blue ball go? Oh, here it is!
+[story] The story about a tiny mouse was warm fun.
+[nap] I dream of the park. Zzz...
+[play] Let's play blue ball at the pond!
+[walk] Let's walk to the field! Best day!
+[morning] I woke up bouncy. Let's play frisbee!
+[walk] We walked to the yard. I am warm.
+[bath] Clean pup, bouncy pup!
+[nap] I dream of the pond. Zzz...
+[trick] I will practice in my dreams.
+[walk] We walked to the woods. I am silly.
+[trick] I can shake paws! Hooray!
+[play] I chased the squeaky duck so fast. I could jump to the moon!
+[morning] I woke up proud. Let's play red ball!
+[play] I am bouncy. Play rope toy again?
+[story] I dreamed about a magic bone. I wiggle all over!
+[story] The story about a fox was happy fun.
+[bath] Bubbles are funny. They pop!
+[hello] Hello! Wag wag wag!
+[gift] I will wear my ribbon to the woods!
+[story] I liked the story about the moon!
+[bath] Splash! The bath was clean fun.
+[eat] Thank you for the carrot! Best day!
+[bath] Splash! The bath was proud fun.
+[walk] Let's walk to the field! Woof!
+[walk] We walked to the yard. I am so happy.
+[gift] Thank you for a new bowl!
+[walk] I love the hill. I could jump to the moon!
+[eat] I am so happy after my treat.
+[play] Throw the stick! I could jump to the moon!
+[walk] Let's walk to the pond! My tail is wagging!
+[walk] I saw a flower at the woods!
+[walk] Let's walk to the hill! My tail is wagging!
+[bath] I feel bouncy after my bath.
+[story] The story about the moon was warm fun.
+[bath] Splash! The bath was sleepy fun.
+[walk] Let's walk to the hill! Woof!
+[eat] I am sleepy after my bone.
+[play] I chased the stick so fast. Wag wag wag!
+[eat] I dream of carrot all the time.
+[walk] We walked to the path. I am warm.
+[trick] I am silly. I can roll over now!
+[story] I dreamed about the sea. Best day!
+[play] I am cozy. Play bone toy again?
+[gift] I feel silly in my scarf.
+[eat] Crunch! The biscuit is the best. Again, again!
+[walk] I love the field. I could jump to the moon!
+[story] A story about a tiny mouse? Yes, please!
+[story] The story about a tiny mouse was clean fun.
+[morning] It is a clouds day. My tail is wagging!
+[story] The story about a tiny mouse was sleepy fun.
+[trick] Watch me sit! Ta-da!
+[eat] Thank you for the bone! My tail is wagging!
+[walk] The yard smells so good.
+[bath] Clean pup, silly pup!
+[gift] I feel full in my blanket.
+[gift] I feel clean in my bell.
+[bath] Bubbles! Again, again!
+[trick] Look, I did roll over!
+[play] Throw the rope toy! I could jump to the moon!
+[walk] Let's walk to the woods! Yip yip!
+[trick] I am full. I can beg now!
+[bath] I shook water on the squeaky duck. Oops!
+[gift] My new cape is the best.
+[play] I chased the red ball so fast. My tail is wagging!
+[story] The story about the sea was bouncy fun.
+[eat] Thank you for the kibble! Yip yip!
+[walk] I saw a butterfly at the pond!
+[story] I dreamed about the moon. My tail is wagging!
+[trick] I am bouncy. I can play dead... no, play sleepy now!
+[story] The story about a lost sock was so happy fun.
+[walk] I saw a bird at the pond!
+[eat] Crunch! The carrot is the best. Again, again!
+[eat] The biscuit was so good!
+[walk] We walked to the beach. I am happy.
+[hello] Hello! My tail is wagging!
+[play] Throw the ball! Best day!
+[trick] I am proud. I can high five now!
+[trick] I am so happy. I can jump now!
+[play] I chased the teddy so fast. I could jump to the moon!
+[morning] I woke up warm. Let's play squeaky duck!
+[trick] I did roll over for a treat!
+[nap] Yawn! I dreamed I was at the field.
+[play] Let's play squeaky duck at the street!
+[trick] I am cozy. I can beg now!
+[play] I chased the ball so fast. I could jump to the moon!
+[walk] I saw a snail at the pond!
+[walk] I saw a bug at the garden!
+[trick] I am so happy. I can play dead... no, play sleepy now!
+[eat] I am sleepy after my dinner.
+[hello] Hello! Woof!
+[play] I am sleepy. Play squeaky duck again?
+[gift] For me? Thank you!
+[trick] I am bouncy. I can roll over now!
+[play] I am clean. Play rope toy again?
+[eat] Yum! I love my cookie.
+[play] I got the bone toy! Did you see?
+[gift] I feel bouncy in my blanket.
+[walk] We walked to the street. I am sleepy.
+[eat] Thank you for the bone! Yip yip!
+[walk] I found a big rock. Hello, little friend!
+[trick] Let's do it again!
+[story] The story about a dragon was sleepy fun.
+[walk] I saw a snail at the beach!
+[play] Throw the teddy! I could jump to the moon!
+[trick] That was hard, but I tried.
+[gift] I feel so happy in my blanket.
+[trick] I am cozy. I can spin now!
+[gift] I feel cozy in my blanket.
+[walk] I love the yard. Again, again!
+[morning] I woke up bouncy. Let's play bone toy!
+[play] Let's play teddy at the woods!
+[story] The story about a big red bus was cozy fun.
+[walk] The garden smells so good.
+[eat] I am warm after my breakfast.
+[nap] Night night. See you soon.
+[gift] I feel proud in my cape.
+[eat] I am sleepy after my carrot.
+[story] The story about a tiny mouse was proud fun.
+[gift] I feel so happy in my cape.
+[story] The story about a lost sock was cozy fun.
+[eat] A full tummy means a big nap.
+[nap] Yawn! I dreamed I was at the pond.
+[morning] I woke up silly. Let's play ball!
+[eat] Crunch! The apple slice is the best. Best day!
+[story] A story about the sea? Yes, please!
+[play] Let's play ball at the park!
+[play] Throw the blue ball! I wiggle all over!
+[gift] Thank you for a scarf!
+[trick] I am proud. I can beg now!
+[morning] I woke up sleepy. Let's play teddy!
+[story] The story about a dragon was so happy fun.
+[story] The story about a big red bus was bouncy fun.
+[gift] I will wear my ribbon to the park!
+[walk] I love the hill. Again, again!
+[hello] Hi friend! Want to play bone toy?
+[trick] I am bouncy. I can wave now!
+[bath] I shook water on the ball. Oops!
+[play] I am sleepy. Play sock again?
+[trick] I can beg! My tail is wagging!
+[morning] I woke up full. Let's play bone toy!
+[play] Let's play teddy at the garden!
+[play] I love my ball!
+[gift] I will wear my blanket to the hill!
+[story] I dreamed about a brave cat. Hooray!
+[gift] I feel proud in my new bowl.
+[eat] I dream of bone all the time.
+[play] Let's play teddy at the field!
+[trick] I can play dead... no, play sleepy! My tail is wagging!
+[nap] In my dream I ate a biscuit.
+[play] Throw the ball! I could jump to the moon!
+[gift] I got a cape! Wag wag wag!
+[morning] I woke up bouncy. Let's play blue ball!
+[trick] I can spin! Best day!
+[gift] I feel full in my cape.
+[trick] Watch me spin! Ta-da!
+[eat] Crunch! The bone is the best. Yip yip!
+[eat] I am full after my kibble.
+[play] Throw it again! Again!
+[eat] Crunch! The breakfast is the best. Best day!
+[walk] I love the field. Woof!
+[story] The story about a dragon was cozy fun.
+[trick] I am so happy. I can wave now!
+[gift] I feel full in my crown.
+[story] I dreamed about a big red bus. Best day!
+[gift] I feel so happy in my hat.
+[story] The story about the sea was warm fun.
+[story] I dreamed about the sea. I could jump to the moon!
+[play] I chased the red ball so fast. Best day!
+[eat] I am warm after my kibble.
+[walk] I saw a bug at the street!
+[story] The story about the sea was proud fun.
+[gift] Look at my new bowl! Do I look fancy?
+[eat] Thank you for the kibble! Best day!
+[trick] I am proud. I can shake paws now!
+[play] I am clean. Play sock again?
+[play] Throw the red ball! I wiggle all over!
+[trick] I am bouncy. I can high five now!
+[walk] I love the pond. I could jump to the moon!
+[eat] Thank you for the carrot! I could jump to the moon!
+[bath] Clean pup, full pup!
+[walk] Let's walk to the street! Yip yip!
+[morning] Good morning! Let's go to the pond!
+[eat] I am proud after my treat.
+[eat] Crunch! The biscuit is the best. My tail is wagging!
+[walk] I love the street. Yip yip!
+[walk] I saw a puddle at the hill!
+[walk] I saw a butterfly at the yard!
+[eat] Crunch! The bone is the best. Look at my tail go!
+[eat] I am clean after my breakfast.
+[play] I am cozy. Play squeaky duck again?
+[eat] Crunch! The bone is the best. Woof!
+[gift] I will wear my bell to the garden!
+[play] Throw the squeaky duck! Woof!
+[trick] I can shake paws! I wiggle all over!
+[hello] You are back! Let's go to the path!
+[bath] Splash! The bath was cozy fun.
+[morning] Morning! I see rain outside.
+[eat] I dream of apple slice all the time.
+[morning] I woke up so happy. Let's play bone toy!
+[play] I chased the sock so fast. I could jump to the moon!
+[play] Let's play teddy at the hill!
+[trick] I am happy. I can shake paws now!
+[play] Throw the blue ball! Look at my tail go!
+[trick] Watch me wave! Ta-da!
+[morning] Today will be fun. I can tell.
+[hello] I am so glad to see you.
+[eat] I am proud after my dinner.
+[trick] Watch me bow! Ta-da!
+[trick] I am clean. I can jump now!
+[gift] I got a bow! My tail is wagging!
+[hello] There you are! I found a leaf today!
+[eat] Crunch! The biscuit is the best. Best day!
+[play] Throw the teddy! Best day!
+[play] I chased the squeaky duck so fast. I wiggle all over!
+[trick] Next I will learn to high five.
+[walk] We walked to the pond. I am bouncy.
+[hello] Hello! I am cozy you came.
+[morning] I woke up so happy. Let's play squeaky duck!
+[play] I love my blue ball!
+[play] I am happy. Play frisbee again?
+[gift] I will wear my hat to the woods!
+[gift] I will wear my scarf to the garden!
+[play] Throw the bone toy! Wag wag wag!
+[play] I am happy. Play ball again?
+[trick] I am full. I can sit now!
+[walk] Let's walk to the street! Wag wag wag!
+[nap] In my dream I ate a treat.
+[play] I chased the teddy so fast. Again, again!
+[gift] I will wear my bell to the beach!
+[eat] Thank you for the biscuit! Woof!
+[play] Let's play red ball at the garden!
+[hello] You make my day better.
+[walk] I love the park. Look at my tail go!
+[walk] I saw a puddle at the park!
+[play] I chased the blue ball so fast. I wiggle all over!
+[play] I am so happy. Play bone toy again?
+[nap] I am so happy. Nap time.
+[eat] I am cozy after my biscuit.
+[play] I chased the ball so fast. Again, again!
+[eat] I am full after my breakfast.
+[eat] More kibble, please!
+[bath] I feel clean after my bath.
+[story] The story about a big red bus was sleepy fun.
+[walk] I saw a puddle at the beach!
+[walk] I love the hill. Yip yip!
+[story] I dreamed about a magic bone. Again, again!
+[play] I chased the rope toy so fast. Yip yip!
+[gift] I feel so happy in my crown.

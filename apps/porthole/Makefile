@@ -96,6 +96,17 @@ SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
 HOST_LIBS := -lz
 BUILD := build/host
+# The LLM research POC (llm/README.md), only when asked: `make LLM=1 snap` (or sim, web). Its own object tree, so the
+# shipping sim and tests never take the lab's flag.
+ifeq ($(LLM),1)
+BUILD := build/llm
+SRC += $(wildcard llm/*.cpp)
+HOST_FLAGS += -DPORTHOLE_LLM
+CXXFLAGS += -DPORTHOLE_LLM
+llm/generated/lab_data.h: llm/tools/embed.py llm/models/models.txt $(wildcard llm/models/*.pq8 llm/models/*.bin) llm/corpus/pup.txt
+	$(PY) llm/tools/embed.py
+$(BUILD)/obj/llm/lab.o $(BUILD)/sdl/host/sim.o $(BUILD)/obj/host/sim.o: llm/generated/lab_data.h
+endif
 
 # Every source compiles once per flavor into an object that mirrors the source tree (two games both have a pet.cpp):
 # build/host/obj (the sims and the tests), build/host/asan (snap-asan), build/coverage/obj (coverage). -MMD -MP
@@ -343,7 +354,7 @@ webemu: snap
 # build/web/porthole.js + .wasm. Needs em++ on PATH (emsdk). Rebuilds whole every time; it is only CI's and a test's.
 EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1
-web:
+web: $(if $(filter 1,$(LLM)),llm/generated/lab_data.h)
 	mkdir -p build/web
 	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
@@ -352,6 +363,15 @@ web:
 # PlatformIO exits 0 on its own "Warning!" lines (an unknown platformio.ini option, say); the wrapper fails on them.
 firmware:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware
+
+# The LLM POC's board build (llm/README.md): the models embedded, serial "K" for the lab. factory.bin lands in
+# .pio/build/llm/. flash-llm keeps the saves (safe_flash backs them up and writes only the app and boot images).
+firmware-llm:
+	$(PY) llm/tools/embed.py
+	../../tools/fail-on-warning.sh '^Warning!' pio run -e llm -t factory
+flash-llm:
+	$(PY) llm/tools/embed.py
+	$(PY) ../../tools/safe_flash.py --port "$(PORT)" -- pio run -e llm -t upload
 
 flash-report: firmware
 	$(PY) tools/flash_report.py
@@ -373,5 +393,5 @@ monitor:
 clean:
 	rm -rf build
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report firmware-llm flash-llm
 -include $(shell find build -name '*.d' 2>/dev/null)
