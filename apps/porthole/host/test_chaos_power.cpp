@@ -6,7 +6,7 @@
 //   - the shell comes up; every kid whose record landed is there (torn: a record its crc refuses is counted)
 //   - a newer firmware's save is never written over (power.h asserts each write)
 //   - a game's save the shell was handed is on flash by the end of that frame unless a fault hit it, and on flash when
-//     the game is left; the stars a record writes are accounted for by the open game's save, already on flash
+//     the game is left; stars spent that a record writes are accounted for by the open game's save, already on flash
 //   - storage full (the open game's store, or both): Info's line says so exactly while the last game save failed,
 //     retries back off to about 5 minutes and catch up once there is room
 // Then the sys keys' writers one at a time (old value, a cut new one, the loader), and telemetry's flash log through
@@ -23,6 +23,7 @@
 #include "host/power.h"
 #include "pinlock.h"
 #include "save.h"
+#include "stars.h"
 #include "timezone.h"
 
 namespace {
@@ -56,11 +57,16 @@ struct Spy final : App {
   App* g = nullptr;
   int who = -1;
   bool handed = false, left = false;   // this frame
+  bool buy = false;                     // the next save handed over spends a star in it, as a game's shop does
   Bytes last;                           // the last save handed over this visit (empty: none yet)
   const char* name() const override { return g->name(); }
   const gfx::Sprite& icon() const override { return g->icon(); }
   const char* store() const override { return g->store(); }
-  void enter(const AppEnter& e) override { who = e.who->id; k = Disk::name(store(), shell::key('s', who)); last.clear(); g->enter(e); }
+  uint32_t* stars = nullptr;            // the kid's balance, as the game was handed it
+  void enter(const AppEnter& e) override {
+    who = e.who->id; stars = e.stars; k = Disk::name(store(), shell::key('s', who)); last.clear();
+    g->enter(e);
+  }
   void update(uint32_t s, uint32_t ms, const Input& in) override { g->update(s, ms, in); }
   void render() override { if (g->surface() == SURFACE_RGB565) gfx565::target(g_fb); g->render(); }
   Surface surface() const override { return g->surface(); }
@@ -70,7 +76,10 @@ struct Spy final : App {
   bool soundOn(uint32_t ms) override { return g->soundOn(ms); }
   bool takeSave(const void** d, size_t* n, bool allowed) override {
     const bool r = g->takeSave(d, n, allowed);
-    if (r && *n) { handed = true; last.assign((const uint8_t*)*d, (const uint8_t*)*d + *n); }
+    if (r && *n) {
+      if (buy) { stars::spend(stars, 1); buy = false; }
+      handed = true; last.assign((const uint8_t*)*d, (const uint8_t*)*d + *n);
+    }
     return r;
   }
   bool saveUrgent() const override { return g->saveUrgent(); }
@@ -120,7 +129,7 @@ bool validRecord(const Disk& d, int id, shell::Record* out = nullptr) {
   return true;
 }
 Spy* openSpy(World& w) { return w.open.empty() ? nullptr : &w.spy[w.openK]; }
-// A record with changed stars landed: what the stars bought or earned is in the open game's save, on flash already.
+// A record with changed stars landed: what stars spent bought is in the open game's save, on flash already.
 void World::landed(const std::string& k, const Bytes& v) {
   if (k.compare(0, strlen(shell::NS) + 2, std::string(shell::NS) + "/p") || v.size() != sizeof(shell::Record)) return;
   const int id = k.back() - '0';
@@ -132,7 +141,10 @@ void World::landed(const std::string& k, const Bytes& v) {
   if (!s || s->who != id || s->last.empty() || disk.pinned.count(s->key()) || now.stars == was.stars) return;
   st.starSaves++;
   const Bytes* game = disk.get(s->key());
-  if (!game || *game != s->last) { st.starsAhead++; assert(!power::hard(room)); }
+  // Ahead: stars spent landed while the game's newest save, which holds what they bought, is not on flash. A full store
+  // refuses a game's save and nothing else, so with the game in nvs2 the record's can still land: spends wait for the
+  // save (Shell::flushApp); stars earned go anyway.
+  if ((!game || *game != s->last) && now.stars < was.stars) { st.starsAhead++; assert(!power::hard(room) && !room.full); }
 }
 
 // ---------------------------------------------------------------- fingers
@@ -239,13 +251,21 @@ bool step(World& w, uint32_t dt, bool quiet = false) {
   if (inGame && s && s->left) { w.open.clear(); return false; }
   return true;
 }
+// The spell itself: play goes on, now and then spending a star with a save that cannot land.
+void playFull(World& w, const std::string& k) {
+  stars::award(w.spy[w.openK].stars, 3);   // a round's pay, to spend in the spell
+  while (w.ms < w.fullUntil && !w.disk.down) {
+    if (w.open == k && w.rng.pct(2)) w.spy[w.openK].buy = true;
+    step(w, w.rng.pct(50) ? 2000 : 33, w.rng.pct(50));
+  }
+}
 // Storage full for a while in a game (the board keeps running), then room again: with the same game open, its save is
 // on flash within the retries' longest wait (320 s), and Info's line is gone.
 void fullSpell(World& w) {
   w.fullSince = w.ms; w.fullUntil = w.ms + w.rng.range(3000, 400000); w.tries = w.opens = 0;
   const std::string k = w.open;
   w.disk.refusing = w.disk.store(w.spy[w.openK].store()) | (w.rng.pct(30) ? Disk::NVS | Disk::NVS2 : 0);
-  while (w.ms < w.fullUntil && !w.disk.down) step(w, w.rng.pct(50) ? 2000 : 33, w.rng.pct(50));
+  playFull(w, k);
   w.disk.refusing = 0;
   for (const uint32_t end = w.ms + 330000; w.ms < end && !w.disk.down && w.open == k;) step(w, 1000, true);
   Spy* s = openSpy(w);
