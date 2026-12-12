@@ -342,12 +342,16 @@ void countPlay(Board& b, const Rules& r, uint32_t stepMs, bool present, bool in)
   // Play counts for whoever's game is open (a kid still finding their own name plays on a sibling's), while someone
   // touched it within the shell's idle minute, one second short of it.
   const bool active = present && b.act.idleMs((uint32_t)b.trueMs) + 1000 < shell::IDLE_MS;
+  // Still signed in (the launcher, its light page): only select()'s recharge reads the board's clock, so a jump of it
+  // is no break here.
+  const char* const s = b.sh->screenName();
+  const bool held = !strcmp(s, "launcher") || !strcmp(s, "light");
   for (int id = 0; id < MAX_PROFILES; id++) {
     if (!r.p.used[id]) continue;
     watchRest(b, id, r.p.rec[id], r.limits, now);
     if (shell::playedToday(r.p.rec[id], now, r.limits)) b.session[id] = b.sessionOpens[id] = 0;   // as shell::play does
     if (id == b.owner && in && active) playing(b, r, id, stepMs, !b.wasIn);
-    else away(b, id, now, id != b.owner || !in, r.p.rec[id].lastPlayed);   // an open game left alone is a break too
+    else away(b, id, now, id != b.owner || !(in || held), r.p.rec[id].lastPlayed);   // an open game left alone is a break too
   }
 }
 // kid: who is at the board (-1: nobody); picked: they have picked their own name this visit.
@@ -611,11 +615,16 @@ void start(Board& b) {
   b.owner = b.kids - 1;   // the last one made is on the launcher
   b.log("start", (long)b.err, b.kids);
 }
-// Wifi puts the clock right, the next afternoon comes, and every kid gets in: nothing is locked out for good.
+// Wifi puts the clock right, the next afternoon comes, and every kid gets in: nothing is locked out for good. A day
+// played on a clock set ahead keeps its cap when that day comes for real (os/day.h), so the afternoon is one after it.
 void settle(Board& b) {
   b.err = 0; b.fig.ntp++;
   frame(b, Input{}, STEP);
-  const uint32_t now = b.trueLocal(), next = now - now % os::DAY_SEC + os::DAY_SEC + 15 * 3600;
+  uint32_t day = os::dayOf(b.trueLocal());
+  const Rules& r = rules(b);
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (r.p.used[id] && r.p.rec[id].playDay > day && r.p.rec[id].playDay - day <= 2) day = r.p.rec[id].playDay;   // by hand: a day or two ahead
+  const uint32_t now = b.trueLocal(), next = (day + 1) * os::DAY_SEC + 15 * 3600;
   frame(b, Input{}, (next - now) * 1000);
   for (int id = 0; id < b.kids; id++) {   // each plays a minute; a rest the clock left behind may come first
     Kid k; k.id = id; k.game = PETS;

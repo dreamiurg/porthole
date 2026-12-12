@@ -278,6 +278,7 @@ void checkWaking(Board& b, const Input& in, bool down) {
   if (in.pressed || (!down && !b.gate.quieting(b.ms))) b.waking = false;
   if (!b.waking || inGame(b) || !strcmp(b.wakeScreen, b.sh->screenName())) return;
   if (!strcmp(b.sh->screenName(), "rest") || !strcmp(b.wakeScreen, "rest")) return;
+  if (!strcmp(b.sh->screenName(), "show")) return;   // demo's attract timer: a held, swallowed finger is no visitor
   fprintf(stderr, "wake: the screen moved from %s to %s before any touch reached it\n", b.wakeScreen, b.sh->screenName());
   assert(false);
 }
@@ -390,8 +391,8 @@ void figures(const Stats& s) {
 
 // Each seed in its own process, always: the games are globals, and a seed must replay alone as it ran in the sweep.
 // Seeds that once failed, replayed strict before the fast set: a backlight step in the same second as the last reading
-// (713) and a reading after it in that second (13816).
-constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}};
+// (713), a reading after it in that second (13816), and an unplug under JUMP_MV on a board that stays lit (15981366).
+constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}};
 
 int main(int argc, char** argv) {
   return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, FIXED, (int)(sizeof FIXED / sizeof FIXED[0]), true});
