@@ -191,7 +191,7 @@ SIZES = {
         nose=(34, 11.5),
     ),
 }
-POSES = ["IDLE0", "IDLE1", "WALK0", "WALK1", "SIT", "SIT_PAW", "SLEEP0", "SLEEP1", "EAT0", "EAT1", "JUMP", "SAD", "BACK", "DEAD", "BEG", "BARK", "LISTEN"]
+POSES = ["IDLE0", "IDLE1", "WALK0", "WALK1", "SIT", "SIT_PAW", "SLEEP0", "SLEEP1", "EAT0", "EAT1", "JUMP", "SAD", "BACK", "DEAD", "BEG", "BARK", "LISTEN", "WALK2", "WALK3", "BLINK"]
 SIZE_ORDER = ("pup", "dog", "big")
 
 # ---------------------------------------------------------------- breeds
@@ -247,16 +247,33 @@ def rig(size, b):
 
 
 # ---- pose families: each fills the pose state (head offset, legs, tail, body, belly, haunch, extra limbs, face)
-def stand_legs(p, d=0):
+# The walk, in order WALK0..3: a contact (front legs apart, hind together), a passing frame (legs under the body, one
+# paw 1 px up, the body and head 1 px up), the other contact (hind apart, front together), the other passing frame.
+# Per pose: hind spread, front spread, the lifted leg (index into stand_legs) or None on a contact.
+WALK = {"WALK0": (-1, 1, None), "WALK1": (0, 0, 2), "WALK2": (1, -1, None), "WALK3": (0, 0, 1)}
+
+
+def stand_legs(p, dh=0, df=0, lift=None):
     bk, fr, legY, legH = p["backX"], p["frontX"], p["legY"], p["legH"]
-    return [(bk[0] - d, legY - 1, legH + 1), (bk[1] + d, legY, legH), (fr[0] - d, legY - 1, legH + 1), (fr[1] + d, legY, legH)]
+    legs = [(bk[0] - dh, legY - 1, legH + 1), (bk[1] + dh, legY, legH), (fr[0] - df, legY - 1, legH + 1), (fr[1] + df, legY, legH)]
+    if lift is not None:
+        x, y, h = legs[lift]
+        legs[lift] = (x, y - 1, h)
+    return legs
 
 
 def pose_stand(s, p, pose, size):
     bx, by, brx, bry = p["body"]
     hr, (tx, ty), legY, legH = p["head"][2], p["tail"], p["legY"], p["legH"]
-    s["legs"] = stand_legs(p, {"WALK0": 1, "WALK1": -1}.get(pose, 0))
+    dh, df, lift = WALK.get(pose, (0, 0, None))
+    s["legs"] = stand_legs(p, dh, df, lift)
     s["tail"] = (tx, ty, tx - 4, ty - 5) if pose != "IDLE1" else (tx, ty, tx - 5, ty - 2)
+    if lift is not None:  # passing: the body bobs up a pixel
+        s.update(hdy=-1, body=(bx, by - 1, brx, bry), belly=(bx + 1, by - 1 + bry * 0.45, brx * 0.6, bry * 0.55), tail=(tx, ty - 1, tx - 4, ty - 6))
+    if pose == "IDLE1":  # breathing in: the back rises a pixel, the belly line stays
+        s["body"] = (bx, by - 0.5, brx, bry + 0.5)
+    if pose == "BLINK":
+        s["eyes"] = "blink"
     if pose in ("EAT0", "EAT1"):
         s.update(hdx=1, hdy=int(hr * 0.7), mouth="open" if pose == "EAT1" else "closed", tail=(tx, ty, tx - 5, ty - 3))
     if pose == "JUMP":
@@ -411,6 +428,8 @@ def paint_eyes(im, EX, EY, eyes, b):
         im.rect(EX - 1, EY, 3, 3, WHITE)
         im.set(EX + 1, EY + 1, pupil)
         im.set(EX + 1, EY + 2, pupil)
+    elif eyes == "blink":
+        im.rect(EX, EY + 1, 2, 1, ink)
     elif eyes == "closed":
         im.rect(EX, EY + 1, 3, 1, ink)
     elif eyes == "happy":
@@ -1000,7 +1019,7 @@ def palette():
 
 
 SHEET_SCALE, CELL_W, CELL_H, HAT_CELL_H = 4, 40, 30, 42
-HAT_CHECKS = [("IDLE0", "HAT_PARTY"), ("SIT", "HAT_WIZARD"), ("IDLE0", "HAT_GLASSES"), ("BEG", "HAT_BANDANA")]
+HAT_CHECKS = [("IDLE0", "HAT_PARTY"), ("SIT", "HAT_WIZARD"), ("IDLE0", "HAT_GLASSES"), ("BEG", "HAT_BANDANA"), ("WALK1", "HAT_CROWN"), ("BLINK", "HAT_GLASSES")]
 
 
 def hat_xy(name, h, parts):

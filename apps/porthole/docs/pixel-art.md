@@ -91,7 +91,8 @@ Every game: its own fixed palette (root rule 7), named in one place (its art too
 ## 6. Motion in whole pixels
 
 - Animate with drawn frames, each with its own duration, few and well timed: 2 to 4 for an idle, 6 to 8 for a walk
-  or run. Hold key poses a little longer; draw squash and stretch as frames.
+  or run. Hold key poses a little longer; draw squash and stretch as frames. Keep each cycle's frames and holds in
+  one table every screen uses (Pets Club's dog: `dogcycle` in `game.cpp`).
 - Never rotate or stretch a sprite in code. A mirror (`flipx`) and turns of 90 degrees are fine; draw anything else.
 - A hit or a catch flashes white for a frame. Particles are small squares that step a whole art pixel and darken
   through the palette, never fading with transparency.
