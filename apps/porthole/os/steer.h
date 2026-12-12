@@ -16,31 +16,42 @@ inline bool plausible(tilt::Grav g) {   // about 1 g: not a jolt, a shake or a d
   return m >= 800 * 800 && m <= 1200 * 1200;
 }
 
+// How much the filter smooths: a One Euro filter (Casiez, Roussel, Vogel 2012) per axis, its cutoff minHz while
+// the board is still (tremor and noise gone) rising by beta Hz for each mg/s the reading moves (a quick turn comes
+// through with little lag); dHz smooths the speed it reads.
+struct Smooth { float minHz = 1.5f, beta = 0.006f, dHz = 5; };
+
 // The accelerometer as a steer reads it: each axis the median of its last three readings, so one spike (and its
-// return) never reaches the game, at the cost of one frame; then a one-pole smoother of time constant tauMs against
-// hand tremor and sensor noise. An implausible reading (a bump past 1.2 g, a frozen 0) is not fed at all: the filter
-// holds its last value. The only filter the steered games use.
+// return) never reaches the game, at the cost of one frame; then the Smooth. An implausible reading (a bump past
+// 1.2 g, a frozen 0) is not fed at all: the filter holds its last value. The only filter the steered games use.
 class Filter {
  public:
   void reset() { n_ = 0; set_ = false; }
-  void add(tilt::Grav g, uint32_t dtMs, float tauMs) {
+  void add(tilt::Grav g, uint32_t dtMs, const Smooth& sm = {}) {
     if (!plausible(g)) return;
     last_[n_ % 3] = g; n_++;
     const tilt::Grav m = n_ < 3 ? g : median3(last_[0], last_[1], last_[2]);
-    const float k = tauMs <= 0 ? 1 : std::min(1.0f, dtMs / (tauMs + dtMs));
     const float v[3] = {(float)m.x, (float)m.y, (float)m.z};
-    for (int i = 0; i < 3; i++) s_[i] = set_ ? s_[i] + (v[i] - s_[i]) * k : v[i];
-    set_ = true;
+    if (!set_ || !dtMs) { for (int i = 0; i < 3; i++) { s_[i] = v[i]; d_[i] = 0; } set_ = true; return; }
+    const float dt = dtMs / 1000.0f;
+    float speed2 = 0;
+    for (int i = 0; i < 3; i++) {
+      d_[i] += ((v[i] - s_[i]) / dt - d_[i]) * alpha(sm.dHz, dt);
+      speed2 += d_[i] * d_[i];
+    }
+    const float a = alpha(sm.minHz + sm.beta * sqrtf(speed2), dt);
+    for (int i = 0; i < 3; i++) s_[i] += (v[i] - s_[i]) * a;
   }
   bool ready() const { return set_; }
   tilt::Grav get() const { return {(int)lroundf(s_[0]), (int)lroundf(s_[1]), (int)lroundf(s_[2])}; }
 
  private:
+  static float alpha(float hz, float dt) { const float tau = 1 / (2 * 3.14159265f * hz); return dt / (dt + tau); }
   static int mid(int a, int b, int c) { return std::max(std::min(a, b), std::min(std::max(a, b), c)); }
   static tilt::Grav median3(tilt::Grav a, tilt::Grav b, tilt::Grav c) { return {mid(a.x, b.x, c.x), mid(a.y, b.y, c.y), mid(a.z, b.z, c.z)}; }
   tilt::Grav last_[3] = {};
   uint32_t n_ = 0;
-  float s_[3] = {0, 0, -1000};
+  float s_[3] = {0, 0, -1000}, d_[3] = {0, 0, 0};
   bool set_ = false;
 };
 

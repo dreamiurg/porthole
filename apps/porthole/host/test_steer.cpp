@@ -6,6 +6,7 @@
 #include "host/check.h"
 #include <math.h>
 #include <stdio.h>
+#include <algorithm>
 #include "host/grip.h"
 #include "steer.h"
 
@@ -20,23 +21,24 @@ static Grav turned(float deg) {   // upright, turned `deg` about the screen's no
 static void filter() {
   steer::Filter f;
   CHECK(!f.ready());
-  for (int i = 0; i < 10; i++) f.add(UPRIGHT, 16, 40);
+  for (int i = 0; i < 10; i++) f.add(UPRIGHT, 16);
   const Grav still = f.get();
-  f.add({900, 400, 0}, 16, 40);   // one plausible spike, then back
+  f.add({900, 400, 0}, 16);   // one plausible spike, then back
   CHECK(f.get().x == still.x && f.get().y == still.y);
-  f.add(UPRIGHT, 16, 40);
+  f.add(UPRIGHT, 16);
   CHECK(f.get().x == still.x);
-  f.add({3000, 3000, 3000}, 16, 40);   // a bump past 1.2 g, and a dead sensor: not fed
-  f.add({0, 0, 0}, 16, 40);
+  f.add({3000, 3000, 3000}, 16);   // a bump past 1.2 g, and a dead sensor: not fed
+  f.add({0, 0, 0}, 16);
   CHECK(f.get().x == still.x && f.get().y == still.y);
-  // A real turn to 30 degrees: past two frames of median and about three time constants, it is there.
+  // A real turn to 30 degrees: the quick move opens the filter, so it is there within about 130 ms.
   const Grav to = turned(30);
   int frames = 0;
-  while (fabsf(steer::roll(f.get(), UPRIGHT) - 30) > 1.5f && frames < 100) { f.add(to, 16, 40); frames++; }
-  CHECK(frames <= 2 + (3 * 40) / 16 + 2);
-  steer::Filter raw;   // tau 0: the median only
-  raw.add(UPRIGHT, 16, 0); raw.add(to, 16, 0); raw.add(to, 16, 0);
-  CHECK(raw.get().x == to.x);
+  while (fabsf(steer::roll(f.get(), UPRIGHT) - 30) > 1.5f && frames < 100) { f.add(to, 16); frames++; }
+  CHECK(frames <= 8);
+  // Held still with tremor (+-4 mg) the output barely moves: the cutoff stays low.
+  int lo = 9999, hi = -9999;
+  for (int i = 0; i < 200; i++) { f.add({to.x + (i % 3 - 1) * 4, to.y + (i % 2) * 4, 0}, 16); if (i > 50) { lo = std::min(lo, f.get().x); hi = std::max(hi, f.get().x); } }
+  CHECK(hi - lo <= 3);
 }
 
 static void grips() {
