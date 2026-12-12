@@ -24,7 +24,7 @@ Emulator roleplay by an independent playtester agent. This was not a session wit
 | --- | --- | --- |
 | Just me, Wi-Fi Not now, name "Dad" | Who, Wi-Fi, Name, Done (4) | Launcher. The gear opens Settings with no code. Wi-Fi joined from Settings > Wifi (open network). Dad played 35 min and was not limited. |
 | Me and my kids: Back, re-enter, wrong Wi-Fi password, Not now, "Mom" (typo fixed with `<`), 1 hour, code 1234 with a mismatched repeat, kid "Ben" 7 | 8 + 4 for the kid | Settings > Screen time showed Daily total 60 min and "Play any time". Changed it to 61 and then 70 (hold), and the change was kept. |
-| My kids: 30 minutes, code 2580, Ava 9, second kid via + New (asks for the code), "Loe" (my typo for Leo) 6 | 7 + 4 per kid | Settings showed 30 min. Loe got "is resting, back in 5 min" after 15 min of play and "played today. Back tomorrow!" at 30 min. |
+| My kids: 30 minutes, code 2580, Nell 9, second kid via + New (asks for the code), "Tmo" (my typo for Tom) 6 | 7 + 4 per kid | Settings showed 30 min. Tmo got "is resting, back in 5 min" after 15 min of play and "played today. Back tomorrow!" at 30 min. |
 | No limit, then Lock Settings skipped automatically | Done says "Hold it 5 s to open" | A tap on the gear shows the toast "Grown-ups: hold 5 s". A 5 s hold opens Settings. Screen time shows Limits: off. |
 | Set up again (Device 2/2) on the Just-me board, then My kids, 30 min, code | Confirm, Who, ... | Players were kept. Dad stayed unlimited. |
 | Interruptions | | Back at every step, reboot at Wi-Fi, reboot after the name, Back into Who after a name. |
@@ -49,7 +49,7 @@ behaves at a real time of day (that needs a clock jump), or a real radio.
 - **Kids end up with the limit chosen?** Yes on every completed wizard path (60 min and 30 min seen in Settings and enforced in play; No limit gives Limits: off).
   **No** when the wizard is skipped by "Just me" or broken off by a power cycle: the defaults are 30 min plus a **2 PM to 7:30 PM play window** that the parent never saw or chose (finding 1).
 - **Positive case:** the "My kids" path from an empty box took about a minute. Its wording is calm, a wrong Wi-Fi password gets "Try again / Save anyway", and the chosen 30 min was
-  enforced in friendly kid language ("Loe is resting. Back in 5 min. Let a friend play!").
+  enforced in friendly kid language ("Tmo is resting. Back in 5 min. Let a friend play!").
 - **First moment of confusion:** the orange **"UA"** key on the very first name keyboard. Tapping it switches to Cyrillic (screen 37). I recovered with "EN".
   **First annoyance:** after a wrong grown-up code I re-typed straight away, the first digit was dropped, and I got "Wrong code" a second time (finding 3).
 - **Where the persona would stop:** after "You're all set!", and happy to. They would come back only to change the limit, which they could find in under 3 taps.
