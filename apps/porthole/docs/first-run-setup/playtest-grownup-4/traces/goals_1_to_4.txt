@@ -1,0 +1,176 @@
+reset
+wait 300
+tap 81 113
+wait 400
+snap p02
+ui
+tap 82 131
+wait 400
+snap p03
+ui
+tap 70 94
+wait 400
+snap p04
+ui
+tap 78 86
+wait 400
+snap p05
+ui
+tap 50 64
+tap 108 62
+tap 80 86
+tap 48 106
+wait 600
+snap p06
+tap 50 64
+tap 108 62
+tap 80 86
+tap 48 106
+wait 600
+snap p07
+ui
+wait 800
+tap 82 124
+wait 400
+snap p08
+ui
+tap 66 124
+wait 300
+snap p09
+ui
+tap 67 76
+wait 200
+tap 66 124
+wait 200
+tap 41 52
+wait 200
+tap 42 124
+wait 200
+snap p10
+tap 119 124
+wait 500
+snap p11
+ui
+tap 66 90
+wait 400
+snap p12
+ui
+tap 38 98
+wait 400
+snap p13
+ui
+tap 80 145
+wait 500
+snap p14
+ui
+tap 80 10
+wait 500
+snap p15
+ui
+tap 83 147
+wait 500
+snap p16
+ui
+tap 50 64
+tap 108 62
+tap 80 86
+tap 48 106
+wait 700
+snap p17
+ui
+wait 800
+tap 104 131
+wait 500
+snap p18
+ui
+wait 300
+tap 111 30
+wait 400
+screen
+tap 127 40
+wait 400
+snap p19
+ui
+tap 76 70
+wait 500
+snap p20
+ui
+tap 64 74
+tap 79 64
+tap 49 85
+tap 109 85
+tap 79 106
+wait 600
+snap p21
+tap 79 64
+tap 49 85
+tap 109 85
+tap 79 106
+wait 1500
+snap p22
+ui
+wait 1500
+tap 84 92
+wait 500
+snap p23
+ui
+tap 80 106
+wait 400
+screen
+tap 78 119
+wait 600
+snap p24
+ui
+wait 3000
+snap p25
+tap 125 37
+wait 500
+snap p26
+ui
+tap 86 67
+wait 600
+snap p27
+ui
+wait 2500
+down 82 15
+wait 2500
+snap p28
+wait 3000
+snap p29
+up
+wait 600
+snap p30
+ui
+wait 800
+tap 75 63
+wait 600
+snap p31
+screen
+tap 90 127
+wait 600
+snap p32
+ui
+tap 90 127
+wait 600
+snap p33
+tap 34 35
+wait 500
+snap p34
+wait 800
+tap 137 36
+wait 300
+screen
+tap 80 90
+wait 300
+screen
+tap 52 36
+wait 300
+screen
+tap 80 50
+wait 300
+snap p37
+ui
+tap 23 33
+wait 400
+snap p38
+screen
