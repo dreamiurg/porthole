@@ -166,12 +166,12 @@ struct Board {
   }
 };
 
-// One frame as the firmware's loop runs it: followClock (the shell hears of a jump over an hour), then the shell.
+// One frame as the firmware's loop runs it: followClock (the shell hears of a jump, shell::clockJumped), then the shell.
 void frame(Board& b, const Input& in, uint32_t stepMs) {
   b.trueMs += stepMs;
   const uint32_t ms = b.ms(), now = b.local(), expected = b.lastNow + (ms - b.lastMs) / 1000;
   b.jump = b.lastNow ? (int64_t)(int32_t)(now - expected) : 0;
-  if (b.jump / 3600 != 0) { b.sh->clockMoved(expected, now); b.fig.moved++; }
+  if (shell::clockJumped((int32_t)b.jump)) { b.sh->clockMoved(expected, now); b.fig.moved++; }
   b.lastMs = ms; b.lastNow = now;
   b.act.step(in, in.down, (uint32_t)b.trueMs);   // the shell's idle rule: a touch, or the board moved
   if ((int32_t)(ms - b.nextCheckpoint) >= 0) { b.checkpoint = b.utc(); b.nextCheckpoint = ms + 3600000u; }   // checkpointClock

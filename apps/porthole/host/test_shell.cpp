@@ -945,6 +945,16 @@ static void clockBackRefills() {
   p.rec[0].lastPlayed = NOW - 1800; shell::saveRecord(st, p, 0); sh.begin(st, apps, 1);
   sh.clockMoved(NOW, NOW - 7200);   // back, half an hour after the last play: that break counts
   shell::loadAll(st, p); shell::recharge(p.rec[0], NOW - 7200); assert(p.rec[0].playSec == 0);
+  // A rest under way when the clock goes back still ends on the true clock, whether by 200 s or a day; one over stays over.
+  for (const uint32_t back : {200u, 86400u}) {
+    p.rec[0].restUntil = NOW + 300; p.rec[1].restUntil = NOW - 10; shell::saveRecord(st, p, 0); shell::saveRecord(st, p, 1);
+    sh.begin(st, apps, 1); sh.clockMoved(NOW, NOW - back);
+    shell::loadAll(st, p);
+    assert(p.rec[0].restUntil == NOW + 300 - back && shell::resting(p.rec[0], NOW - back));
+    assert(p.rec[1].restUntil == NOW - 10 - back && !shell::resting(p.rec[1], NOW - back));
+  }
+  assert(shell::clockJumped(-2) && shell::clockJumped(3600) && shell::clockJumped(-3600));
+  assert(!shell::clockJumped(-1) && !shell::clockJumped(1) && !shell::clockJumped(3599) && !shell::clockJumped(0));
 }
 // Telemetry from the shell: a kid's player id comes from their name and the device's secret, so it is the same on
 // every pick and nothing is stored for it; then the game's open and close with how long, the stars and the way out.
