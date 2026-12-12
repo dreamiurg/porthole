@@ -128,10 +128,12 @@ class Gauge {
     if (n_ < POINTS) n_++; else head_ = (head_ + 1) % POINTS;
   }
   // A plug-in or an unplug between two readings. Across a backlight step (load()) a jump its way takes twice JUMP_MV:
-  // the step and the charger together.
+  // the step and the charger together. An unplug drops the charger's lift, which can be under JUMP_MV (66 mV up and 59
+  // down in the sleep sweep), so it takes 3/4 of the lift measured at the plug-in.
   void jump(uint32_t utc, uint16_t mv) {
     const bool stepped = stepPending_;   // a step since the last reading, whatever the clock says
-    const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = JUMP_MV * (stepped && brighter_ ? 2 : 1);
+    const int unplug = lift_ * 3 / 4 < JUMP_MV ? lift_ * 3 / 4 : JUMP_MV;
+    const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = stepped && brighter_ ? 2 * JUMP_MV : unplug;
     if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
     else if (mv + down <= last_) setCharging(false, utc);
   }
@@ -257,7 +259,10 @@ class Gauge {
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     const bool was = charging_;
     if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
-    else decide(utc, d1, d2, above);
+    else {
+      decide(utc, d1, d2, above);
+      if (charging_ && level_ && then >= 0) unplugged(utc, d1 + d2, above);   // lit, a charge rises in every window
+    }
     if (was && !charging_) stopped(utc, then);
   }
   void decide(uint32_t utc, int d1, int d2, bool above) {
