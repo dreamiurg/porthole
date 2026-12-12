@@ -11,7 +11,7 @@ You can [play the games in your browser](https://porthole.games/#play). If you�
 
 I write about this and other projects on my [blog](https://dreamiurg.net/).
 
-<p align="center"><img src="site/images/puck.webp" width="420" alt="The board in its 3D-printed case, with its orange pinstripe and the Porthole menu"></p>
+<p align="center"><img src="docs/images/puck.webp" width="420" alt="The board in its 3D-printed case, with its orange pinstripe and the Porthole menu"></p>
 
 ## Games
 
@@ -64,7 +64,7 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 | Kids’ steering wheel · 172 mm | Adult steering wheel · 215 mm |
 | :---: | :---: |
-| <img src="site/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="site/images/wheel-adult-p028-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
+| <img src="docs/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="docs/images/wheel-adult-p028-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
 | **Plate 1.** Print the kids’ wheel upright in one piece. Remove the brim and tree supports from the grips and socket. | **Plate 2.** Print the adult front, back and four pins in midnight blue. The pictured neon lime grip panels are an optional colour treatment you can paint in the slicer. |
 
 [Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. For the adult wheel, dry-fit the halves on the pins and check the puck fits before gluing them together. [Wheel print guide and individual models](hardware/steering-wheel/)

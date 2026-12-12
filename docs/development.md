@@ -62,9 +62,8 @@ apps/<app>/         one complete project per directory
 platform/           shared PlatformIO base, pinned requirements, factory-image script
 hardware/           the 3D-printed case and the steering-wheel grip
 tools/gallery.py    README screenshot strips from panel captures
-docs/               hardware, install, releases, this page, new-app.md (the app contract)
+docs/               hardware, install, releases, this page, new-app.md (the app contract), README images
 .github/            CI, releases, site refresh, Dependabot
-site/images/        product photos and renders used by the README and porthole.games
 .claude/            agents and skills for AI-assisted work (see AGENTS.md)
 ```
 
