@@ -16,9 +16,10 @@ constexpr uint32_t dim(uint32_t c) {   // the same wood, felt or chalk in shade:
   return ((c >> 16 & 255) * 7 / 10) << 16 | ((c >> 8 & 255) * 7 / 10) << 8 | (c & 255) * 7 / 10;
 }
 // The tray's materials, lit and in shade.
-enum Mat : uint8_t { WALNUT_EDGE, WALNUT, MAPLE, GRAIN, LIP, FELT_A, FELT_B, CHALK, NET, NET_LINE, MAT_COUNT };
+// LINE: the pitch's lines, a pale grass, so the ball and the rails are the only cream things on the felt.
+enum Mat : uint8_t { WALNUT_EDGE, WALNUT, MAPLE, GRAIN, LIP, FELT_A, FELT_B, CHALK, NET, NET_LINE, LINE, MAT_COUNT };
 constexpr uint32_t MAT_RGB[MAT_COUNT] = {0x3E2615, 0x5A3A22, 0xE3BD83, 0xC99E62, 0xB8915C,
-                                         0x2F7D4F, 0x3A8E5C, 0xEFE7D2, 0x1C2E22, 0x8FA08E};
+                                         0x2F7D4F, 0x3A8E5C, 0xEFE7D2, 0x1C2E22, 0x8FA08E, 0x7DB88E};
 struct Shades { uint16_t c[MAT_COUNT][2]; };
 constexpr Shades makeShades() {
   Shades s{};
@@ -28,6 +29,7 @@ constexpr Shades makeShades() {
 constexpr Shades SHADES = makeShades();
 constexpr uint32_t BRASS_RGB = 0xD9A441;
 constexpr uint16_t BRASS = c565(BRASS_RGB), BRASS_DARK = c565(0xA67A24), BRASS_HI = c565(0xF2CF7A);
+constexpr uint16_t RAIL_SIDE = c565(0x8C6A3A), STAR_RING = c565(0x5C4210);
 constexpr uint16_t PEG = c565(0xB5452F), PEG_HI = c565(0xD8664B), PEG_DARK = c565(0x86301F), SHINE = c565(0xF6E3C8);
 constexpr uint16_t BALL = c565(0xF7F2E6), PENT = c565(0x2A2420), WHITE = c565(0xFFFFFF);
 constexpr uint16_t HOLE_DARK = c565(0x16261C), HOLE_DEEP = c565(0x0C150F);
@@ -45,12 +47,12 @@ struct Ring { int16_t r; int8_t mat; };   // mat < 0: the felt (striped, and the
 constexpr int FELT = -1, FELT_OUT = -2, WALL_SHADE = -3;
 constexpr Ring RINGS[] = {{2000, WALNUT_EDGE}, {236, WALNUT}, {217, WALNUT_EDGE}, {214, MAPLE}, {209, GRAIN}, {207, MAPLE},
                           {201, GRAIN}, {199, MAPLE}, {195, GRAIN}, {194, MAPLE}, {191, LIP}, {PITCH_R, WALL_SHADE},
-                          {181, FELT_OUT}, {174, CHALK}, {171, FELT}, {60, CHALK}, {57, FELT}, {6, CHALK}};
+                          {181, FELT_OUT}, {174, LINE}, {171, FELT}, {60, LINE}, {57, FELT}, {6, LINE}};
 constexpr int NRINGS = sizeof RINGS / sizeof RINGS[0];
 
 uint16_t felt(int y, int ring, bool shade) {
   const bool line = ring == FELT && y >= CY - 1 && y <= CY + 1;   // the halfway line, inside the touchline only
-  const int m = line ? CHALK : (y / 40) % 2 ? FELT_B : FELT_A;
+  const int m = line ? LINE : (y / 40) % 2 ? FELT_B : FELT_A;
   return SHADES.c[m][shade || ring == WALL_SHADE];
 }
 // A row of the tray being painted: lit or in shade, and where the goal is.
@@ -151,51 +153,65 @@ void shadow(int x, int y, int r, const Mouth& m) {
   }
 }
 namespace {
-// A bar's outline as a quad from (x0, y0) to (x1, y1), r either side, shifted by (dx, dy).
-void barQuad(const Rail& b, int r, int dx, int dy, int* q) {
-  const float ux = (float)(b.x1 - b.x0), uy = (float)(b.y1 - b.y0), l = fmaxf(1, sqrtf(ux * ux + uy * uy));
-  const int nx = (int)lroundf(-uy / l * r), ny = (int)lroundf(ux / l * r);
-  const int p[8] = {b.x0 + nx, b.y0 + ny, b.x1 + nx, b.y1 + ny, b.x1 - nx, b.y1 - ny, b.x0 - nx, b.y0 - ny};
-  for (int i = 0; i < 8; i++) q[i] = p[i] + (i & 1 ? dy : dx);
+// A bar: every px (its center) within r of the segment from (x0, y0) to (x1, y1), shifted by (sx, sy); r is
+// counted as disc() counts it. Worked out per row from the segment itself, not a rounded outline, so a slanted bar's
+// edges and its layers stay one even width.
+struct Bar { const Rail& b; int r, sx, sy; };
+struct Range { float lo, hi; };
+// Narrows x to where k x + m lies in [a, b].
+void within(float k, float m, float a, float b, Range& x) {
+  if (k == 0) { if (m < a || m > b) x.hi = -1e9f; return; }
+  const float t0 = (a - m) / k, t1 = (b - m) / k;
+  x.lo = fmaxf(x.lo, fminf(t0, t1));
+  x.hi = fminf(x.hi, fmaxf(t0, t1));
 }
-void shadePoly(const int* p, int n, const Mouth& m) {   // the tray in shade under a polygon
+Run barRun(const Bar& bar, int y) {
+  const float x0 = (float)(bar.b.x0 + bar.sx), y0 = (float)(bar.b.y0 + bar.sy), dx = (float)(bar.b.x1 - bar.b.x0),
+              dy = (float)(bar.b.y1 - bar.b.y0), ry = (float)y - y0, r2 = (float)(bar.r * bar.r + bar.r), l2 = dx * dx + dy * dy;
+  float lo = 1e9f, hi = -1e9f;
+  for (int end = 0; end < 2; end++) {   // the round ends
+    const float ey = ry - end * dy, h2 = r2 - ey * ey;
+    if (h2 >= 0) { lo = fminf(lo, x0 + end * dx - sqrtf(h2)); hi = fmaxf(hi, x0 + end * dx + sqrtf(h2)); }
+  }
+  Range s = {-1e9f, 1e9f};   // the straight part: along the segment within it, across it within r
+  within(dx, dy * ry - dx * x0, 0, l2, s);
+  within(-dy, dx * ry + dy * x0, -sqrtf(r2 * l2), sqrtf(r2 * l2), s);
+  if (l2 > 0 && s.lo <= s.hi) { lo = fminf(lo, s.lo); hi = fmaxf(hi, s.hi); }
+  return lo > hi ? Run{0, 0} : Run{(int)ceilf(lo), (int)floorf(hi) + 1};
+}
+template <class F> void barRows(const Bar& bar, F f) {
+  const int ys[2] = {bar.b.y0, bar.b.y1};
+  int y0 = (ys[0] < ys[1] ? ys[0] : ys[1]) + bar.sy - bar.r, y1 = (ys[0] > ys[1] ? ys[0] : ys[1]) + bar.sy + bar.r + 1;
+  rows(y0, y1);
+  for (int y = y0; y < y1; y++) { const Run run = barRun(bar, y); if (run.r > run.l) f(y, run); }
+}
+void shadeBar(const Bar& bar, const Mouth& m) {   // the tray in shade under a bar
   const Box& c = clipBox();
-  int y0, y1, l, r;
-  polyRows(p, n, &y0, &y1);
-  for (int y = y0; y < y1; y++)
-    if (polyRun(p, n, y, &l, &r)) trayRow({y, true, &m}, l < c.x0 ? c.x0 : l, r > c.x1 ? c.x1 : r);
+  barRows(bar, [&](int y, const Run& run) { trayRow({y, true, &m}, run.l < c.x0 ? c.x0 : run.l, run.r > c.x1 ? c.x1 : run.r); });
 }
 }  // namespace
 void railShadow(const Rail& b, const Mouth& m) {
-  int q[8];
-  barQuad(b, RAIL_R, SHADOW_DX, SHADOW_DY, q);
-  shadePoly(q, 4, m);
-  shadow(b.x0, b.y0, RAIL_R, m);
-  shadow(b.x1, b.y1, RAIL_R, m);
+  shadeBar({b, RAIL_R, SHADOW_DX, SHADOW_DY}, m);
 }
-// A wooden bar: its maple top on a darker lip, rounded at both ends.
-void rail(const Rail& b) {
-  int q[8];
-  barQuad(b, RAIL_R, 0, 0, q);
-  poly(q, 4, SHADES.c[LIP][0]);
-  disc(b.x0, b.y0, RAIL_R, SHADES.c[LIP][0]);
-  disc(b.x1, b.y1, RAIL_R, SHADES.c[LIP][0]);
-  barQuad(b, RAIL_R - 3, -1, -1, q);
-  poly(q, 4, SHADES.c[MAPLE][0]);
-  disc(b.x0 - 1, b.y0 - 1, RAIL_R - 3, SHADES.c[MAPLE][0]);
-  disc(b.x1 - 1, b.y1 - 1, RAIL_R - 3, SHADES.c[MAPLE][0]);
+// A wooden bar in three layers, each over every bar before the next so joined bars read as one: its dark side, a
+// lit top edge toward the top left, its maple top.
+void rail(const Rail& b, int layer) {
+  static constexpr struct { int inset, shift; uint16_t c; } LAYERS[3] = {{0, 0, RAIL_SIDE}, {1, -1, SHINE}, {2, 0, SHADES.c[MAPLE][0]}};
+  const auto& l = LAYERS[layer];
+  barRows({b, RAIL_R - l.inset, l.shift, l.shift}, [&](int y, const Run& run) { span(y, run.l, run.r, l.c); });
 }
 // A defender's track: a groove pressed into the felt along its line.
-void groove(const Rail& b, const Mouth& m) {
-  int q[8];
-  barQuad(b, 3, 0, 0, q);
-  shadePoly(q, 4, m);
-}
+void groove(const Rail& b, const Mouth& m) { shadeBar({b, 3, 0, 0}, m); }
 // A hole: a dark pocket in the felt with a turned maple lip.
 void hole(int x, int y, int r) {
   disc(x, y, r + 3, SHADES.c[LIP][0]);
   disc(x, y, r, HOLE_DARK);
   disc(x + 3, y + 3, r - 6, HOLE_DEEP);
+}
+// Under a star on the felt: a flat dark brass ring round a pad of felt in shade, so the brass stands off both stripes.
+void starPad(int x, int y, int r) {
+  disc(x, y, r + 8, STAR_RING);
+  disc(x, y, r + 5, SHADES.c[FELT_B][1]);
 }
 // A star to roll over: five brass points round a middle; unlit, just its dark outline (an empty slot).
 void star(int x, int y, int r, bool lit) {

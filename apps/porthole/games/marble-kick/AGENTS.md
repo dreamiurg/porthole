@@ -45,10 +45,13 @@ contract, module map and Save layout.
   of the tilt mapping, so any change to the physics or a level shows; under any sensor noise an open-loop replay can
   miss, which says nothing about the level. That the mapping itself tilts the right way is checked separately, against
   plain rotations.
-- **Its own look** (root rule 7): walnut rim, maple tray with turned grain, striped felt with chalk lines, maple rails,
-  red lacquer pegs and defenders (with a groove pressed into the felt along a defender's track), a brass keeper in a
-  red band, dark holes with a maple lip, brass stars, brass posts, home knob (a carved house) and coins, a cream
-  ball, wooden letter blocks. Colors live in `render.cpp` only. No font: the few glyphs (digits, `GOAL!`) are 5x7
+- **Its own look** (root rule 7): walnut rim, maple tray with turned grain, striped felt with pale grass lines (so the
+  ball and the rails are the only cream things on it), maple rails with a lit top edge and a dark side (light from
+  the top left; joined rails read as one), red lacquer pegs and defenders (with a groove pressed into the felt along
+  a defender's track), a brass keeper in a red band, dark holes with a maple lip, brass stars each on a dark felt pad
+  in a dark brass ring, brass posts, home knob (a carved house) and coins, a cream ball, wooden letter blocks. Rails
+  and grooves are drawn from their segments row by row, not as rounded outlines, so a slanted one keeps even
+  edges. Colors live in `render.cpp` only. No font: the few glyphs (digits, `GOAL!`) are 5x7
   cells drawn in code, each logged to `gfx::textLog` for the UI audit.
 - **No sound** in slice 1 (`soundOn()` is always false).
 

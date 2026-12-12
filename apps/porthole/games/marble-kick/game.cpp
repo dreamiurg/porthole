@@ -225,8 +225,13 @@ void Game::drawShadows(bool things, const paint::Mouth& m) const {
 void Game::drawThings() const {
   const Level& l = LEVELS[level_];
   for (int i = 0; i < l.holeCount; i++) paint::hole(CX + l.holes[i].x, CY + l.holes[i].y, l.holes[i].r);
-  for (int i = 0; i < STARS; i++) if (!(ball_.stars >> i & 1)) paint::star(CX + l.stars[i].x, CY + l.stars[i].y, STAR_R, true);
-  for (int i = 0; i < l.railCount; i++) paint::rail(onScreen(l.rails[i]));
+  for (int i = 0; i < STARS; i++) {
+    if (ball_.stars >> i & 1) continue;
+    paint::starPad(CX + l.stars[i].x, CY + l.stars[i].y, STAR_R);
+    paint::star(CX + l.stars[i].x, CY + l.stars[i].y, STAR_R + 2, true);
+  }
+  for (int layer = 0; layer < 3; layer++)
+    for (int i = 0; i < l.railCount; i++) paint::rail(onScreen(l.rails[i]), layer);
   for (int i = 0; i < l.pegCount; i++) {
     const Vec c = pegAt(l, l.pegs[i], ball_.ms);
     if (l.pegs[i].kind == KEEPER) paint::keeper(px(c.x), px(c.y));
