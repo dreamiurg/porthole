@@ -565,9 +565,13 @@ void gap(Board& b) {
 }
 void events(Board& b, std::vector<Days>& days) {
   drift(b);
-  if (b.rng.pct(b.c.ntp)) ntpFix(b);
-  if (b.rng.pct(b.c.byHand)) setByHand(b);
-  if (b.rng.pct(b.c.zone)) pickZone(b);
+  bool moved = false;
+  if (b.rng.pct(b.c.ntp)) { ntpFix(b); moved = true; }
+  if (b.rng.pct(b.c.byHand)) { setByHand(b); moved = true; }
+  if (b.rng.pct(b.c.zone)) { pickZone(b); moved = true; }
+  // The board is awake when its clock changes (a radio job, the menu, serial), so a loop frame hears of it
+  // (clockMoved) before any power cut can follow.
+  if (moved) { frame(b, Input{}, 1000); check(b, -1, 1000, false); }
   if (b.rng.pct(b.c.reboot)) { reboot(b); for (Days& d : days) { d.race = {}; d.raceStars = 0; } }
 }
 void visit(Board& b, std::vector<Days>& days) {
