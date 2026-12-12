@@ -1905,6 +1905,33 @@ static void newerSaveKept() {
     home(sh, ms, app);
   }
 }
+// A game's save that does not land (its store full: with the game's namespace in nvs2, the record's store can still
+// take writes) holds back the stars spent on it: the balance on flash stays the one the save on flash accounts for,
+// and follows once the save lands. Stars earned go anyway, and leaving with the save still refused gives back what
+// was spent on it.
+static uint32_t starsOnFlash(MemStore& st) { shell::Profiles p; shell::loadAll(st, p); return p.rec[0].stars; }
+static void starsWaitForTheSave() {
+  MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app}; uint32_t ms = 0;
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{});
+  sh.createProfile("Sam", 8, "");
+  auto play = [&](uint32_t sec) { for (uint32_t end = ms + sec * 1000; ms < end;) { ms += 500; sh.update(NOW + ms / 1000, ms, Input{}); } };
+  const Sealed first = sealedSave(2, 1), bought = sealedSave(2, 2), again = sealedSave(2, 3);
+  assert(sh.openApp("One")); app.saving = true; app.blob = &first; app.blobLen = sizeof first;
+  stars::award(app.stars, 9);
+  play(6); assert(stored(st, first) && starsOnFlash(st) == 9);
+  st.refuse = "stub/s0";                                       // only the game's store is full
+  app.blob = &bought; assert(stars::spend(app.stars, 5));
+  play(90);                                                    // the record's minute checkpoint lands, the save does not
+  assert(stored(st, first) && starsOnFlash(st) == 9 && stars::balance(app.stars) == 4 && sh.savesFailing());
+  st.refuse = nullptr; play(330);                              // the save's retry lands: the stars follow
+  assert(stored(st, bought) && starsOnFlash(st) == 4 && !sh.savesFailing());
+  st.refuse = "stub/s0"; app.blob = &again; stars::award(app.stars, 2);   // earned while the save is refused: kept
+  play(330); assert(stored(st, bought) && starsOnFlash(st) == 6 && sh.savesFailing());
+  assert(stars::spend(app.stars, 6));
+  play(2); home(sh, ms, app);                                   // leaving tries once more, refused
+  assert(stored(st, bought) && starsOnFlash(st) == 6);
+  st.refuse = nullptr; assert(sh.openApp("One") && stars::balance(app.stars) == 6);   // what was spent is back
+}
 // Kid news (shell/news.h): one line per game, a new game before a new thing to do before new things to find, newest
 // first; gone, expired and unseen-game entries never show, and a clock that was never set expires nothing.
 static void newsLinesOrder() {
@@ -2357,6 +2384,7 @@ int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
   failingSavesToldToGrownUp();
+  starsWaitForTheSave();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
