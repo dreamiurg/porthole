@@ -64,6 +64,7 @@ test_marble_bot_SRC := $(test_marble_SRC)
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
+test_steer_SRC :=
 # os/battery.h is header-only
 test_battery_SRC :=
 test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
