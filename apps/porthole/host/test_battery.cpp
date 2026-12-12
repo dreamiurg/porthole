@@ -291,6 +291,88 @@ static void notFull() {
   CHECK(lit.now().charging && lit.lift() == Gauge::LIFT_MV);
 }
 
+// The cable pulled in the 2 minutes after a wake, which compare no jumps (chaos-sleep finding 1, 2026-12-09): the bolt
+// went on through sleeps, and a long one then read the resting cell as a charge done asleep, 100 %.
+// Plugged in awake, asleep on the charger, woken and lit, and the cable out inside the quiet: returns the time after.
+static uint32_t pulledInTheQuiet(Gauge& g) {
+  uint32_t t = run(g, 1000000, 600, 4000, 0);
+  t = run(g, t, 60, 4100, 0);   // plugged in: a jump
+  g.sample(t, 4105);   // asleep on the charger
+  t += 1200;
+  g.sample(t, 4110);   // woken, still dark
+  g.load(t, 100);
+  t = run(g, t + 1, 20, 4050, 0);   // lit, on the charger
+  return run(g, t, 150, 3990, 0);   // the cable out while it lit up
+}
+static void unplugInTheQuiet() {
+  Gauge played;   // played on: no rise in TREND_MIN, no bolt
+  run(played, pulledInTheQuiet(played), 12 * 60, 3990, -0.2);
+  CHECK(!played.now().charging);
+  Gauge slept;   // dark, then asleep 8 h: not a charge done asleep
+  uint32_t t = pulledInTheQuiet(slept);
+  slept.load(t, 0);
+  t = run(slept, t, 30, 4040, 0);
+  slept.sample(t + 8 * 3600, 4035);
+  CHECK(!slept.now().charging && slept.now().pct < 100 && slept.now().pct <= battery::percent(4040, battery::FULL_DEFAULT_MV));
+}
+
+// The backlight's load steps the reading ~60 mV (100 % to 30 % or dark): not a plug-in, and with the ADC's few mV of
+// noise not half of a charge's trend either (chaos-sleep finding 3). A plug-in with it still shows.
+static void backlightSteps() {
+  uint32_t t;
+  Gauge g;
+  t = run(g, 1000000, 600, 3800, 0);
+  g.load(t, 100);
+  t = run(g, t, 600, 3800, -0.1);
+  g.load(t, 30);
+  t = run(g, t, 60, 3860, 0);   // dimmed: 60 mV up
+  CHECK(!g.now().charging);
+  g.load(t, 0);
+  t = run(g, t, 10, 3890, 0);   // dark: 30 more
+  for (int s = 0; s < 20 * 60; s += 10) g.sample(t + s, (uint16_t)(3890 + (s / 10 % 3 - 1) * 5));   // awake, dark, noisy
+  t += 20 * 60;
+  CHECK(!g.now().charging);
+  g.load(t, 100);
+  t = run(g, t, 10, 3830, 0);   // lit again: 60 down, a step not an unplug
+  CHECK(!g.now().charging);
+  g.load(t, 30);
+  g.sample(t, 4010);   // dimmed and plugged in at once
+  CHECK(g.now().charging);
+  g.load(t + 30, 0);
+  t = run(g, t + 30, 20, 4070, 0);   // dark, on the charger
+  g.load(t, 100);
+  t = run(g, t, 20, 4010, 0);   // lit: under the dark reading by the glass's load
+  g.sample(t + 300, 4012);   // the clock put right while lit: a wake(), but no unplug
+  CHECK(g.now().charging);
+  t = run(g, t + 310, 200, 4015, 0);
+  g.load(t, 0); g.sample(t, 4075);   // dark, read in the same second
+  g.load(t, 100); g.sample(t, 4015);   // lit, read in that second too: the step is spent
+  g.sample(t + 10, 3937);   // unplugged: 78 mV, one jump
+  CHECK(!g.now().charging);
+}
+
+// A board that stays lit: an unplug under JUMP_MV, and a charge that stopped rising.
+static void litUnplugs() {
+  uint32_t t;
+  Gauge small;   // a 66 mV lift, a 59 mV drop: 3/4 of the lift is an unplug
+  t = run(small, 1000000, 600, 3800, 0);
+  small.load(t, 100);
+  t = run(small, t, 600, 3800, 0);
+  t = run(small, t, 60, 3866, 0);
+  CHECK(small.now().charging);
+  t = run(small, t, 60, 3866, 0);
+  t = run(small, t, 0, 3807, 0);   // 59 mV down, before any window could see it
+  CHECK(!small.now().charging);
+  Gauge flat;   // a missed unplug: lit, no rise for a whole window, ends the charge
+  t = run(flat, 1000000, 600, 3800, 0);
+  flat.load(t, 100);
+  t = run(flat, t, 600, 3800, 0);
+  t = run(flat, t, 60, 3870, 0);
+  CHECK(flat.now().charging);
+  t = run(flat, t, 1500, 3870, -0.25);
+  CHECK(!flat.now().charging);
+}
+
 // The percent kept over a power-off (Gauge::seed).
 static void powerSwitch() {
   uint32_t t;
@@ -320,6 +402,9 @@ int main() {
   sleeps();
   overSleeps();
   notFull();
+  unplugInTheQuiet();
+  backlightSteps();
+  litUnplugs();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }

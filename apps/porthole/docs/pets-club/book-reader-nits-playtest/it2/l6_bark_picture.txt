@@ -1,0 +1,73 @@
+# Remy on the Brave Little Bark picture: taps the right half of the picture as he did on text pages, then finds the arrow
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 134 60
+wait 500
+tap 84 133
+wait 6500
+tap 104 84
+wait 6000
+tap 104 84
+wait 1500
+snap l6_a_pic
+ui
+tap 106 82
+wait 150
+snap l6_b_heart1
+wait 1400
+tap 100 90
+wait 150
+snap l6_c_heart2
+wait 1400
+tap 96 76
+wait 150
+snap l6_d_heart3
+wait 1400
+snap l6_e_still
+tap 117 123
+wait 700
+snap l6_f_arrow
+tap 42 124
+wait 700
+snap l6_g_back_arrow
+tap 24 80
+wait 700
+snap l6_h_left_side

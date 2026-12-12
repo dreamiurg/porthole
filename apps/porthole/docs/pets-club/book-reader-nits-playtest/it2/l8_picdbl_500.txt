@@ -1,0 +1,47 @@
+# double tap on the last picture's forward arrow (118,126), gap 500 ms
+reset
+newgame Remy Dot
+dbg readlevel en5
+wait 1500
+tap 80 80
+wait 1500
+tap 91 132
+wait 1200
+tap 78 58
+wait 1200
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 136 63
+wait 900
+tap 84 133
+wait 1500
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 6000
+tap 114 125
+wait 300
+wait 1500
+tap 118 126
+wait 500
+tap 118 126
+wait 300
+snap l8_g500

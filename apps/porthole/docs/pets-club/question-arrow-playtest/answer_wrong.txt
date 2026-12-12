@@ -1,0 +1,53 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 91 131
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 700
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 121 128
+wait 1600
+tap 104 70
+wait 100
+snap q2_wrong_100
+wait 900
+snap q2_wrong_1000
+ui
+wait 2000
+snap q2_wrong_3000
+ui
+tap 60 92
+wait 100
+snap q2_right_100
+wait 1500
+snap q2_right_1600
+ui
+tap 121 128
+wait 600
+snap q2_after
+screen

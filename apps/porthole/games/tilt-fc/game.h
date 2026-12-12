@@ -14,7 +14,7 @@
 #include "ui.h"
 
 namespace fc {
-class Game : public App {
+class Game final : public App {
  public:
   const char* name() const override { return "Tilt FC"; }
   const gfx::Sprite& icon() const override;

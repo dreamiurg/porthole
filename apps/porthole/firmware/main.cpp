@@ -18,9 +18,11 @@
 
 // The shell's storage is the board's NVS, addressed by (namespace, key).
 struct NvsStore : shell::Store {
-  size_t load(const char* ns, const char* key, void* buf, size_t max) override { return board::loadBlob(ns, key, buf, max); }
+  size_t load(const char* ns, const char* key, void* buf, size_t max) override { return board::loadBlob(ns, key, buf, max, &failed_); }
+  bool failed() const override { return failed_; }
   bool save(const char* ns, const char* key, const void* data, size_t len) override { return board::saveBlob(ns, key, data, len); }
   void erase(const char* ns, const char* key) override { board::eraseBlob(ns, key); }
+  bool failed_ = false;
 };
 
 static NvsStore g_store;
@@ -231,6 +233,7 @@ static void dimWhenIdle(uint8_t want, bool progress) {
     if (g_backlight == 0 && !progress && !board::settlePanel()) return;
     if (g_backlight == 0) g_shell.woke(millis());
     g_backlight = want; board::setBacklight(want);
+    g_battery.load(utcNow(), want);   // its load steps the reading: not a plug-in or a charge
   }
 }
 

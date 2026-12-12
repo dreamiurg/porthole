@@ -62,11 +62,11 @@ def nearest(rgb, pal):
     return min(range(len(pal)), key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb, pal[i], strict=True)))
 
 
-def load(path, pal):
-    """A cover PNG as palette indices; any color outside the palette is an error."""
+def load(path, pal, w=W, h=H):
+    """A cover (or a book picture, w x h) PNG as palette indices; any color outside the palette is an error."""
     im = Image.open(path).convert("RGB")
-    if im.size != (W, H):
-        sys.exit(f"{path}: {im.size[0]}x{im.size[1]}, a cover is {W}x{H}")
+    if im.size != (w, h):
+        sys.exit(f"{path}: {im.size[0]}x{im.size[1]}, it must be {w}x{h}")
     lut = {c: i for i, c in enumerate(pal)}
     bad = {c for c in pixels(im) if c not in lut}
     if bad:

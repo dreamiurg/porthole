@@ -1,0 +1,65 @@
+reset
+tap 41 52
+wait 300
+tap 118 52
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 600
+tap 41 56
+wait 600
+tap 79 69
+wait 700
+snap bp_04
+tap 80 145
+wait 900
+snap bp_05
+wait 2000
+down 36 70
+wait 300
+snap bp_07
+up
+wait 1500
+snap bp_08
+wait 3000
+snap bp_09
+tap 80 90
+wait 1500
+snap bp_10
+wait 2500
+snap bp_11
+tap 80 90
+wait 1500
+snap bp_12
+tap 67 52
+wait 300
+tap 41 76
+wait 300
+tap 41 52
+wait 300
+tap 118 124
+wait 1500
+snap bp_13
+wait 3000
+tap 61 88
+wait 2000
+snap bp_15
+wait 3000
+snap bp_16
+tap 80 80
+wait 1500
+snap bp_17
+tap 92 130
+wait 1200
+snap bp_18
+tap 80 57
+wait 1200
+snap bp_19
+tap 80 132
+wait 6000
+tap 120 90
+wait 700
+tap 121 91
+wait 100
+snap bp_it2_gap700

@@ -208,7 +208,7 @@ tap 80 12
 wait 600
 expect-screen cards_home
 # an 8-year-old starts on 4x, with a separate deck; slow right answers keep the step where it is: no new tables probed
-profile Zoe 8
+profile Oki 8
 app timescards
 wait 600
 expect level=4

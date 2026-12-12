@@ -1,4 +1,4 @@
-// The warm-up: a grown-up's switch on Device 1/2 ("Math quiz", off by default; a parent decision of 2026-11-30). While
+// The warm-up: a grown-up's switch on Device 1/3 ("Math quiz", off by default; a parent decision of 2026-11-30). While
 // it is on, after a game's round, race, match or level ends (telemetry::roundFinished, the one hook every game
 // already calls) and the kid moves on from its result, they answer a few times-table cards from their own Times Cards deck:
 // the same cards, grading and spacing as in Times Cards (games/times-cards/deck.h), kept in the same save, so what
@@ -44,7 +44,8 @@ bool Shell::warmupNow(bool beforeUpdate) {
 
 void Shell::startWarmup() {
   const Profile me = shell::toProfile(prof_, active_);
-  quizLen_ = st_->load(quiz_->store(), shell::key('s', active_), quizBlob_, shell::BLOB_MAX);
+  quizLen_ = shell::loadRetry(*st_, quiz_->store(), shell::key('s', active_), quizBlob_, shell::BLOB_MAX);
+  quizUnread_ = st_->failed();
   const SaveSlot save = {quizBlob_, quizLen_};
   AppEnter e{&me, &me, &save, 1, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, nullptr, 0, &rec().book};
   e.warmup = WARMUP_CARDS;
@@ -74,8 +75,8 @@ void Shell::endWarmup() {
 void Shell::flushQuiz() {
   const void* data; size_t len;
   if (!quiz_->takeSave(&data, &len, true) || !len || len > shell::BLOB_MAX) return;
-  // a newer build's deck is not this build's to replace, and the stars its answers paid go back (as in flushApp)
-  if (os::save::newer(quizBlob_, quizLen_, data, len)) { rec().stars = warmStars_; return; }
+  // a newer build's deck (or one it could not read) is not this build's to replace; the stars its answers paid go back
+  if (quizUnread_ || os::save::newer(quizBlob_, quizLen_, data, len)) { rec().stars = warmStars_; return; }
   if (len == quizLen_ && !memcmp(data, quizBlob_, len)) return;
   memcpy(quizBlob_, data, len); quizLen_ = len;
   st_->save(quiz_->store(), shell::key('s', active_), quizBlob_, quizLen_);

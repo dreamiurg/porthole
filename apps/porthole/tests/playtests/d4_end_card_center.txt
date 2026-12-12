@@ -1,0 +1,20 @@
+# Run-on taps on the reader's forward-arrow spot are swallowed on the cover picker, but a tap on the middle of
+# "Read again" during that run still opens the book: only the arrow's spot is guarded.
+newgame Sam Biscuit
+wait 2400
+dbg ask en8
+wait 1100
+tap 60 76
+wait 3000
+tap 120 128
+wait 500
+tap 118 130
+wait 500
+tap 122 126
+wait 500
+tap 119 131
+wait 500
+expect-screen books
+tap 80 132
+wait 600
+expect-screen read

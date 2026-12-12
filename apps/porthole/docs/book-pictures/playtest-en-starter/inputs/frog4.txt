@@ -1,0 +1,67 @@
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 600
+tap 80 57
+wait 600
+down 120 106
+move 116 106
+move 112 106
+move 108 106
+move 104 106
+up
+wait 500
+tap 80 132
+wait 4000
+echo DOUBLE_TAP_INTO_PICTURE
+tap 121 128
+wait 80
+tap 121 128
+wait 100
+debug
+snap frogx_01_dbl
+echo TAP_PICTURE_AT_400
+wait 200
+tap 121 128
+wait 100
+debug
+echo TAP_PICTURE_CENTER_AT_900
+wait 400
+tap 80 75
+wait 300
+debug
+snap frogx_02_aftercenter
+wait 3500
+echo BACK_FROM_P2
+tap 39 128
+wait 300
+debug
+snap frogx_03_back1
+tap 39 128
+wait 300
+debug
+snap frogx_04_back2
+echo FORWARD_AGAIN
+tap 121 128
+wait 300
+debug
+tap 121 128
+wait 300
+debug
+tap 121 128
+wait 300
+debug
+snap frogx_05_fwd
+echo OFF_TARGET_TAPS
+tap 110 140
+wait 300
+debug
+tap 130 115
+wait 300
+debug
+tap 100 128
+wait 300
+debug
+tap 60 128
+wait 300
+debug

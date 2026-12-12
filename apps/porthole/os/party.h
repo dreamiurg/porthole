@@ -117,6 +117,7 @@ class Party {
   void takeLock(const Frame& f, const Peer& p, bool lobby);
   bool beats(int n, uint32_t host) const;
   void hearMember(const Frame& f, size_t len, uint32_t from);
+  void hearAway(Member& m, const Frame& f);
   bool keepPayload(Member& m, const Frame& f, size_t len);
   void hearLost(uint8_t flags, int from);
   Peer* peer(uint32_t addr);

@@ -9,7 +9,7 @@
 //   code   only after a limit and while no code is set: the grown-up code (sysmenu.cpp's pad), or Not now
 //   done   "sys"/"setup" is saved here (its button tries again if it did not land); Start playing, or Add a kid (the
 //          kids' own New, not behind the code, Teen and Adult offered)
-// Set up again (Device 2/2) runs it from who, keeping every profile and save. Drawn in the grown-ups' look (sysui.h).
+// Set up again (Device 2/3) runs it from who, keeping every profile and save. Drawn in the grown-ups' look (sysui.h).
 #include <math.h>
 #include "shell.h"
 #include "shell_sprites.h"
@@ -100,7 +100,7 @@ void Shell::finishSetup() {
 // ---------------------------------------------------------------- who will play
 static ui::Box whoButton(int i) { return {28, 44 + i * 28, 104, 24}; }
 static const char* const WHO[shell::WHO_COUNT] = {"Just me", "Me and my kids", "My kids"};
-void Shell::updateSetupWho() {   // run again from Device 2/2, back leaves the saved answers as they were
+void Shell::updateSetupWho() {   // run again from Device 2/3, back leaves the saved answers as they were
   if (undo_.rerun && ui::back(in_)) { setupUndo(); go(SH_SYS_ADMIN); return; }
   for (int i = 0; i < shell::WHO_COUNT; i++)
     if (tapped(in_, whoButton(i))) { setup_.who = (uint8_t)i; setupNext(ST_WHO); return; }
@@ -197,7 +197,7 @@ void Shell::drawSetupDone() {
   sbutton(DONE_GO, me || kidsHere() ? "Start playing" : "Add a kid", C_GREEN, down(in_, DONE_GO));
 }
 
-// ---------------------------------------------------------------- Set up again? (Device 2/2)
+// ---------------------------------------------------------------- Set up again? (Device 2/3)
 static const ui::Box AGAIN_NO = {30, 84, 100, 20}, AGAIN_YES = {30, 108, 100, 20};
 void Shell::updateSysSetupAgain() {
   if (ui::back(in_) || tapped(in_, AGAIN_NO)) { go(SH_SYS_ADMIN); return; }

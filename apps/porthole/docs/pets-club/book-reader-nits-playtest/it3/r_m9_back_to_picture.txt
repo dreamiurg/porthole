@@ -1,0 +1,40 @@
+# Item 3: read page 2 to its end (orange arrow), go back to the picture, come forward, turn again quickly
+reset
+newgame Mila Bun
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 1000
+tap 80 60
+wait 1000
+tap 80 80
+wait 3500
+tap 120 129
+wait 1500
+tap 120 129
+wait 3500
+snap it3_r_m9_a_p2_read
+tap 40 129
+wait 700
+snap it3_r_m9_b_back_pic
+tap 120 129
+wait 600
+snap it3_r_m9_c_p2_again
+tap 120 129
+wait 600
+snap it3_r_m9_d_p3
+# p3 not read to its end: back to p2 then forward to p3, then tap forward at once
+tap 40 129
+wait 600
+snap it3_r_m9_e_p2
+tap 120 129
+wait 600
+snap it3_r_m9_f_p3_again
+tap 120 129
+wait 600
+snap it3_r_m9_g_p3_tap
+wait 3000
+tap 120 129
+wait 600
+snap it3_r_m9_h_pic2

@@ -1,5 +1,5 @@
 # First-run setup, My kids (shell/setup.cpp): who, wifi (Not now), No limit (so no code step), Add a kid. On the
-# picker the gear only says to hold it; a 5 s hold opens Settings. Device 2/2's Set up again runs the wizard once
+# picker the gear only says to hold it; a 5 s hold opens Settings. Device 2/3's Set up again runs the wizard once
 # more and keeps the kid. Visible taps only.
 wait 450
 expect-screen setup_who
@@ -66,7 +66,7 @@ tap 80 118
 wait 450
 expect-screen setup_who
 ui-check setup_who-again
-# run again, back leaves it: Device 2/2, nothing changed
+# run again, back leaves it: Device 2/3, nothing changed
 tap 80 12
 wait 450
 expect-screen sys_admin

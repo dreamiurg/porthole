@@ -1,0 +1,44 @@
+# Race together (Device 3/3, "sys"/"together"): off on a fresh board, so Rally's cards are a solo board's and the radio
+# never starts. A grown-up's switch turns it on and it is kept across a reboot; Rally then starts the radio.
+profile Oki 7
+wait 450
+expect together=0
+app Rally
+wait 1200
+expect-screen race_tracks
+expect radio_on=0
+ui-check race_tracks-together-off
+snap d5_rally_solo
+reboot
+wait 450
+expect-screen picker
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_info
+tap 106 132
+wait 450
+expect-screen sys_admin
+tap 124 35
+wait 450
+tap 124 35
+wait 450
+ui-check sys_admin-together-off
+snap d5_admin_off
+tap 80 124
+wait 450
+expect-screen sys_admin
+expect together=1
+ui-check sys_admin-together-on
+snap d5_admin_on
+reboot
+wait 450
+expect together=1
+tap 80 67
+wait 450
+expect-screen launcher
+app Rally
+wait 1200
+expect-screen race_tracks
+expect radio_on=1

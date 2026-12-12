@@ -106,7 +106,7 @@ inline void party(const uint8_t* d, size_t n) {
   std::vector<std::unique_ptr<chaos::Port>> port;
   std::vector<std::unique_ptr<Tamper>> radio;
   static party::Party p[B];
-  const char* const names[B] = {"Sam", "Zoe", "Kai"};
+  const char* const names[B] = {"Sam", "Oki", "Kai"};
   for (int i = 0; i < B; i++) {
     port.push_back(std::make_unique<chaos::Port>(&bus, ADDRS[i]));
     bus.ports.push_back(port.back().get());
@@ -142,9 +142,10 @@ struct Racer {
   Racer(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed), who{(uint8_t)i, {}, (uint8_t)i, 8, 0} {
     static uint8_t px[2][20 * 20];
     static const gfx::Sprite avatars[2] = {{20, 20, px[0]}, {20, 20, px[1]}};
-    snprintf(who.name, sizeof who.name, "%s", i ? "Zoe" : "Sam");
+    snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
     lan::setRadio(&radio);
+    lan::setEnabled(true);   // Race together on (Device 3/3); the shell target may have left it off
     g.enter(AppEnter{&who, &who, nullptr, 1, 1000000, ms, false, &wallet, avatars, 2});
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }

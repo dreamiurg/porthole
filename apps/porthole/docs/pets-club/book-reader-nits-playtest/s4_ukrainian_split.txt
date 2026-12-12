@@ -1,0 +1,36 @@
+reset
+newgame Mo Rex
+wait 1500
+tap 80 80
+wait 1500
+tap 92 130
+wait 800
+tap 80 132
+wait 1000
+# forward with a tap on the right half
+tap 110 90
+wait 800
+snap s4_a_pic1
+ui
+# tap the picture's centre-left: back
+tap 75 70
+wait 800
+snap s4_b_back_to_p1
+# forward with tap just right of middle (80)
+tap 80 100
+wait 800
+snap s4_c_x80
+# x 79 on the picture: back
+tap 79 60
+wait 800
+snap s4_d_x79
+# old dead zone x64-79 on text page: should go back? p1 so nothing. Go fwd twice
+tap 120 80
+wait 800
+tap 120 80
+wait 800
+snap s4_e_p2
+ui
+tap 66 110
+wait 800
+snap s4_f_x66_back

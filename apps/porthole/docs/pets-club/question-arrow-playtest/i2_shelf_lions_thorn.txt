@@ -1,0 +1,336 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 91 131
+wait 800
+tap 80 60
+wait 800
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+tap 134 60
+wait 450
+wait 300
+snap sw_cover
+tap 80 132
+wait 800
+tap 122 130
+wait 30
+snap sw_slow_00
+wait 1799
+tap 122 129
+wait 30
+snap sw_slow_01
+wait 1601
+tap 118 124
+wait 30
+snap sw_slow_02
+wait 1487
+tap 125 131
+wait 30
+snap sw_slow_03
+wait 1096
+tap 122 126
+wait 120
+tap 123 125
+wait 30
+snap sw_slow_04
+wait 1551
+tap 127 133
+wait 30
+snap sw_slow_05
+wait 1609
+tap 121 129
+wait 30
+snap sw_slow_06
+wait 1630
+tap 125 124
+wait 30
+snap sw_slow_07
+wait 1851
+tap 123 123
+wait 120
+tap 124 122
+wait 30
+snap sw_slow_08
+wait 1194
+tap 118 131
+wait 120
+tap 119 130
+wait 30
+snap sw_slow_09
+wait 1475
+tap 120 129
+wait 30
+snap sw_slow_10
+wait 1200
+tap 123 125
+wait 30
+snap sw_slow_11
+wait 1511
+tap 115 132
+wait 120
+tap 116 131
+wait 30
+snap sw_slow_12
+wait 1670
+tap 119 128
+wait 30
+snap sw_slow_13
+wait 1954
+tap 116 133
+wait 30
+snap sw_slow_14
+wait 1776
+tap 118 130
+wait 30
+snap sw_slow_15
+wait 1071
+tap 124 134
+wait 120
+tap 125 133
+wait 30
+snap sw_slow_16
+wait 1110
+tap 119 128
+wait 120
+tap 120 127
+wait 30
+snap sw_slow_17
+wait 1017
+tap 125 122
+wait 30
+snap sw_slow_18
+wait 1949
+tap 115 129
+wait 30
+snap sw_slow_19
+wait 1725
+tap 121 128
+wait 120
+tap 122 127
+wait 30
+snap sw_slow_20
+wait 1644
+tap 118 134
+wait 30
+snap sw_slow_21
+wait 1344
+tap 116 126
+wait 30
+snap sw_slow_22
+wait 1987
+tap 121 134
+wait 30
+snap sw_slow_23
+wait 1137
+tap 118 133
+wait 120
+tap 119 132
+wait 30
+snap sw_slow_24
+wait 1061
+tap 122 134
+wait 30
+snap sw_slow_25
+wait 1698
+tap 123 125
+wait 30
+snap sw_slow_26
+wait 1195
+tap 126 134
+wait 120
+tap 127 133
+wait 30
+snap sw_slow_27
+wait 1659
+tap 121 123
+wait 30
+snap sw_slow_28
+wait 1217
+tap 115 126
+wait 30
+snap sw_slow_29
+wait 1998
+tap 127 131
+wait 30
+snap sw_slow_30
+wait 1906
+tap 115 125
+wait 120
+tap 116 124
+wait 30
+snap sw_slow_31
+wait 1874
+tap 124 132
+wait 30
+snap sw_slow_32
+wait 1043
+tap 117 125
+wait 30
+snap sw_slow_33
+wait 1009
+tap 127 131
+wait 30
+snap sw_slow_34
+wait 1303
+tap 121 123
+wait 120
+tap 122 122
+wait 30
+snap sw_slow_35
+wait 1213
+tap 124 132
+wait 30
+snap sw_slow_36
+wait 1615
+tap 120 127
+wait 30
+snap sw_slow_37
+wait 1130
+tap 124 129
+wait 30
+snap sw_slow_38
+wait 1138
+tap 121 124
+wait 30
+snap sw_slow_39
+wait 1318
+tap 118 131
+wait 30
+snap sw_slow_40
+wait 1194
+tap 117 133
+wait 30
+snap sw_slow_41
+wait 1567
+tap 118 132
+wait 30
+snap sw_slow_42
+wait 1903
+tap 122 131
+wait 120
+tap 123 130
+wait 30
+snap sw_slow_43
+wait 1048
+tap 116 123
+wait 120
+tap 117 122
+wait 30
+snap sw_slow_44
+wait 1985

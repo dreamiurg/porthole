@@ -30,7 +30,7 @@ constexpr uint32_t STEP = 10;            // the room's clock step, ms
 uint8_t AVATAR_PX[4][20 * 20];
 const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
 std::vector<uint16_t> FB(480 * 480);
-const char* const NAMES[5] = {"Sam", "Zoe", "Kai", "Mia", "Ava"};
+const char* const NAMES[5] = {"Sam", "Oki", "Kai", "Mia", "Ava"};
 
 // A board on the last firmware: Rally's payload is version 2 both ways, so to it the others are strangers and it is one
 // to them. (Its game is today's code with every Rally frame marked old.) Half the time it is the real thing: the
@@ -76,6 +76,7 @@ struct Kid {
   Profile who;
   uint32_t clock0, period, next = 0, wallet = 0;
   bool off = false;                       // the board lost power
+  bool quit = false;                      // a finger took Home: the shell closed Rally (seed 15941626 venue)
   bool raced = false, home = false;       // home: sent to the last lap
   // A press for two frames (or held longer), somewhere inside the box (fingers are not precise).
   struct Press { uint32_t at; ui::Box box; int dx, dy, frames; };
@@ -106,7 +107,7 @@ struct Kid {
   bool finger(uint32_t t) {
     if (pressFrames > 0) return pressFrames-- > 1;
     if (presses.empty() || t < presses.front().at) return false;
-    const Press& p = presses.front();
+    const Press p = presses.front();   // a copy: erased just below
     px = p.box.x + p.box.w / 2 + p.dx; py = p.box.y + p.box.h / 2 + p.dy;
     presses.erase(presses.begin());
     pressFrames = p.frames;   // down this frame and the next (or held)
@@ -120,8 +121,13 @@ struct Kid {
     Input in = tracker.step(seen.down, seen.x, seen.y, ms);
     in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
     g->update(1000000 + t / 1000, ms, in);   // millis() wraps; the wall clock does not
+    if (!g->wantsHome()) return;
+    g->leave();   // what the shell does with Home
+    quit = true;
+    if (getenv("CHAOS_TRACE")) fprintf(stderr, "t %u %s: home\n", t, who.name);
   }
   Game::Screen screen() const { return g->screen(); }
+  bool out() const { return off || quit; }   // no board in the room any more: nothing to check on it
   bool due(uint32_t t, uint32_t every) const { return !triedAt || t - triedAt > every; }
   // A new page: the kid taps what's there now, not what was queued for the last one.
   void look(uint32_t t, Game::Screen s) {
@@ -149,7 +155,9 @@ struct Kid {
       press(t, paint::LAP, *hands, 1000 / (int)period + 2);   // a second's hold: past the chip's 600 ms
       paused = true;
     }
-    if (s == Game::Screen::Pause && paused && t - pageAt >= resumeWait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
+    // A pause the kid never planned (a slipped finger held the chip): they see it and tap Resume after a few seconds.
+    const uint32_t wait = paused ? resumeWait : 3000;
+    if (s == Game::Screen::Pause && t - pageAt >= wait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
   }
 };
 
@@ -272,12 +280,12 @@ uint16_t faceColor(int kid) { return rgb888_to_565(PALETTE_RGB[3 + kid % 4]); }
 void faces(const Kid& a) {
   if (a.screen() != Game::Screen::Race && a.screen() != Game::Screen::Results) return;
   const paint::Duo d = a.g->duo();
-  assert(d.face && d.face->px[1] == faceColor(a.who.id));
+  assert(d.face && d.face->pal[d.face->px[1]] == faceColor(a.who.id));
   for (int i = 0; i < d.mates; i++)
     for (int n = 0; n < 5; n++)
-      if (!strcmp(d.mate[i].name, NAMES[n]) && !(d.mate[i].face && d.mate[i].face->px[1] == faceColor(n))) {
+      if (!strcmp(d.mate[i].name, NAMES[n]) && !(d.mate[i].face && d.mate[i].face->pal[d.mate[i].face->px[1]] == faceColor(n))) {
         fprintf(stderr, "%s screen %d: mate %d %s face %p px %04x want %04x\n", a.who.name, (int)a.screen(), i, NAMES[n],
-                (const void*)d.mate[i].face, d.mate[i].face ? d.mate[i].face->px[1] : 0, faceColor(n));
+                (const void*)d.mate[i].face, d.mate[i].face ? d.mate[i].face->pal[d.mate[i].face->px[1]] : 0, faceColor(n));
         assert(false);
       }
 }
@@ -320,7 +328,7 @@ void smooth(Room& r, Kid& a, uint32_t t) {
 
 // One kid's board this step: its radio, then (on its own frame period) the kid, the game and the checks.
 void play(Room& r, Kid& a, uint32_t t) {
-  if (a.off || dark(a, t)) return;
+  if (a.out() || dark(a, t)) return;
   a.link.pump(t);
   if (a.link.stalled() || t < a.next) return;
   a.next = t + a.period;
@@ -362,17 +370,18 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
   if (r.pull >= 0 && !strcmp(m.name, NAMES[r.pull]) && r.k[(size_t)r.pull]->off) assert(m.gone || m.finished);
   if (!m.finished || !m.place) return;
   for (auto& b : r.k)
-    if (!strcmp(b->who.name, m.name) && !b->off && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
+    if (!strcmp(b->who.name, m.name) && !b->out() && b->screen() == Game::Screen::Results && b->g->duo().place != m.place) {
       r.st.clashes++;   // places agree in every room where boards must agree (Wire v4)
       assert(false);
     }
 }
 
-// Who raced together, as this board's Results lists them: its kid and its mates, a bit a kid.
+// Who raced together, as this board's Results lists them: its kid and its mates in the race (one that left the party
+// before GO has no row), a bit a kid.
 uint32_t raceOf(const Kid& a, const paint::Duo& d) {
   uint32_t m = 1u << a.who.id;
   for (int i = 0; i < d.mates; i++)
-    for (int n = 0; n < 5; n++) if (!strcmp(d.mate[i].name, NAMES[n])) m |= 1u << n;
+    for (int n = 0; n < 5; n++) if (d.mate[i].in && !strcmp(d.mate[i].name, NAMES[n])) m |= 1u << n;
   return m;
 }
 
@@ -380,8 +389,11 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 // boards can lock as two parties, two races each with a 1st: a split, counted (and failing in clean air, unless a board
 // went dark). A shared or disputed place fails in every room where boards must agree.
 // A board went dark: woken after the others had gone, it may race in a second party, which is fair.
-bool wentDark(const Room& r) {
+// Or the host lost power while a kid was paused (the paired pause): the others may each carry on as their own race.
+bool splitFair(const Room& r) {
   for (auto& a : r.k) if (a->sleepAt) return true;
+  if (r.pull < 0 || !r.k[(size_t)r.pull]->off) return false;
+  for (auto& a : r.k) if (a->pauseT) return true;
   return false;
 }
 int results(Room& r) {
@@ -389,7 +401,7 @@ int results(Room& r) {
   uint8_t seen[5] = {};
   int races = 0, places = 0;
   for (auto& a : r.k) {
-    if (a->off || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
+    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
     if (d.soloEnd) {   // everyone else went before the line: a place among the rivals, no stars (one who had finished first still won)
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
@@ -406,7 +418,7 @@ int results(Room& r) {
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  if (races > 1) { r.st.splits++; assert(!r.hard || wentDark(r)); }
+  if (races > 1) { r.st.splits++; assert(!r.hard || splitFair(r)); }
   return places;
 }
 
@@ -433,10 +445,10 @@ bool slipped(const Room& r, const Kid& a) {
 }
 void nobodyWaits(Room& r) {
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
-  for (auto& a : r.k) on += !a->off && a->who.id != r.old;
+  for (auto& a : r.k) on += !a->out() && a->who.id != r.old;
   const bool napped = lobbyNap(r);
   for (auto& a : r.k) {
-    if (a->off || a->who.id == r.old) continue;
+    if (a->out() || a->who.id == r.old) continue;
     finished += a->raced;
     if (slipped(r, *a)) { r.st.strays++; assert(!r.hard); continue; }
     if (a->raced) { assert(a->screen() == Game::Screen::Results); continue; }
@@ -464,11 +476,15 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 // Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 8 (27, 1458: a grip left
 // out at once), 1 (72: rivals jump at a hand-over), 2 (2412, 2894: a grip page waiting for good), 6 (1215: "no
 // winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally); 7090 (a finish heard by some
-// boards only, before its board lost power: places disagreed until every board passed finishes on).
+// boards only, before its board lost power: places disagreed until every board passed finishes on); 15941626 (a
+// second finger tapped Results' Home: the harness kept checking a board whose kid had gone); 15993774 (five in, two
+// locks at once: frames of the losing lock, heard while the others moved over, ended the winning one).
 const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {2412, "clean"}, {1215, "clean"},
-                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"}};
+                               {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"},
+                               {15941626, "venue"}, {15993774, "clean"}};
 
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
+  lan::setEnabled(true);   // Race together on (Device 3/3): it is off by default
   return chaos::sweep(argc, argv, 18, room, FIXED, (int)(sizeof FIXED / sizeof *FIXED));
 }

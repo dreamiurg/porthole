@@ -1,6 +1,6 @@
 // Telemetry: what the kids play, kept for the family that owns the board. On by default (opt-out, 2026-11-21): a board
 // that never had a setting starts with "Usage stats" on (the personal level: random board and player ids, never a name);
-// a grown-up turns it off on Device 1/2, and that Off is kept. From the menu, events go to the Porthole project in
+// a grown-up turns it off on Device 1/3, and that Off is kept. From the menu, events go to the Porthole project in
 // PostHog, with the public ingest key built in (the same key the website ships); the menu shows the board's id so its owner can find it there. Another backend comes from /porthole/telemetry.txt on the SD
 // card or the serial command Y (firmware/main.cpp), kept in NVS "sys"/telem:
 //   posthog                      or   otlp
@@ -117,6 +117,7 @@ class Queue {
   Event& push();   // a new slot at the end; a full queue drops the oldest
   bool replay(const uint8_t* rec, size_t n);
   uint32_t replaySector(uint32_t at);
+  uint32_t skipUnreadable();
   bool append(const uint8_t* rec, size_t n);
   bool openSector();
   void wipe();
@@ -132,7 +133,7 @@ class Queue {
   uint32_t sector_ = 0, gen_ = 0;  // the newest sector and the next one's number in the ring
   uint32_t savedSeq_ = 0;          // events from this seq on are not in the log yet
   uint32_t sentSeq_ = 0;           // the newest event sent, for the log's next 'A' record
-  bool sent_ = false, wipe_ = false;
+  bool sent_ = false, wipe_ = false, skipped_ = false;   // skipped_: part of the log could not be read this boot
   Pool pool_;                      // the names and keys of events taken back from the log
 };
 

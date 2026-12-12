@@ -241,15 +241,15 @@ int Game::readPages() const { return (readLineCount_ + pageLines_ - 1) / pageLin
 void Game::updateLittle() {
   if (backButton()) { go(SC_PLAYMENU); return; }   // the answers given so far are already kept
   if (!in_.tap || in_.y <= 26 || !pressedAfter(0)) return;
-  if (in_.x < 64) { if (page_ > 0) page_--; return; }
+  if (in_.x < 80) { if (page_ > 0) page_--; return; }   // the left half turns back
   if (++page_ >= readPages()) go(SC_LITTLE_ASK);
 }
 void Game::drawLittle() {
   clear(C_CREAM);
   char tl[2][40]; const int tn = wrap(READS[little_].title, 108, tl, 2);
-  const int top = tn == 2 ? 46 : 38;
+  const int top = tn == 2 ? 48 : 38;
   for (int y = top + 2; y < 160; y += 10) hline(24, y, 112, C_PEACH);   // ruled paper
-  for (int i = 0; i < tn; i++) textCentered(80, (tn == 2 ? 16 : 24) + i * 9, tl[i], C_PLUM);
+  for (int i = 0; i < tn; i++) textCentered(80, 24 + i * 9, tl[i], C_PLUM);   // both lines under the back button
   hline(30, top - 5, 100, C_PLUM);
   const int from = page_ * pageLines_;
   for (int i = 0; i < pageLines_ && from + i < readLineCount_; i++) text(19, top + i * 10, readLines_[from + i], C_DKBROWN);

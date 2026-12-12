@@ -2,6 +2,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "lan.h"
 #include "launcher.h"
 #include "news_entries.h"
 #include "save.h"
@@ -18,6 +19,8 @@ static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
   if (hasProfiles) shell::saveSetup(st, s);
   return hasProfiles;   // a write that failed never opens the wizard either
 }
+// An Admin switch's one byte in "sys": only a stored 1 is on (missing, or a stray value, is off).
+static bool storedOn(shell::Store& st, const char* key) { uint8_t v = 0; return st.load("sys", key, &v, 1) == 1 && v == 1; }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
@@ -30,7 +33,8 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   light_ = l < shell::LIGHT_COUNT ? (shell::Light)l : shell::LIGHT_AUTO;
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
-  uint8_t warm = 0; warmupOn_ = st.load("sys", "warmup", &warm, 1) == 1 && warm == 1;
+  warmupOn_ = storedOn(st, "warmup");
+  lan::setEnabled(storedOn(st, "together"));   // Race together (Device 3/3): off on a board from before it
   quiz_ = nullptr; warm_ = false;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
@@ -38,8 +42,7 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   setupSaved_ = setupKnown(st, setup_, prof_.count() > 0);
   wizard_ = false;
   if (sys_) sys_->info(info_);
-  uint8_t demo = 0;
-  if (st.load("sys", "demo", &demo, 1) == 1 && demo == 1) enterMode(true); else land();
+  if (storedOn(st, "demo")) enterMode(true); else land();
   gate_.closed = false;   // boot: no finger to guard against
 }
 void Shell::land() {   // a fresh device asks the grown-up first; once that is done, no profile left means making one
@@ -86,10 +89,18 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSetupWho, &Shell::updateSetupTime, &Shell::updateSetupCode, &Shell::updateSetupDone, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
+  if (clockBack_) { clockBack_ = false; shell::restAhead(*st_, prof_, now_); }
   // None is ever set more than 2 s ahead. Without this a screen left alone for 24.8 days shows its old ones again.
   uint32_t* const timers[] = {&toastUntil_, &pinWrongUntil_, &pinCalmUntil_, &pinNudgeUntil_};
   for (uint32_t* t : timers) os::settle(ms_, *t, 60000);
   activity_.step(in, in.down, ms);
+  if (activity_.idleMs(ms_) == 0) {   // someone is here: REST_SEC since the last time was a break, wherever it was spent
+    // (a game left open keeps lastPlayed moving, so select()'s recharge would never see it)
+    if (active_ >= 0 && ms_ - activeMs_ >= shell::REST_SEC * 1000u && !shell::resting(rec(), now_) && rec().playSec) {
+      rec().playSec = 0; shell::saveRecord(*st_, prof_, active_);
+    }
+    activeMs_ = ms_;
+  }
   gate_.filter(in_, ms_);   // the game's screens count as one: it gates its own
   if (guardScreenTime()) return;
   const ScreenFn fn = UPDATE[screen_];   // never (this->*TABLE[i])(): gcc 13.3/14.2 -fsanitize=bounds on aarch64 miscompiles it
@@ -149,6 +160,9 @@ shell::PlayWindow Shell::playWindow() const {
   return w;
 }
 void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
+  if (to < from)   // last plays move back with the clock: recharge then sees the real gap, and nobody playing now gains
+    for (int id = 0; id < MAX_PROFILES; id++)
+      if (prof_.used[id] && prof_.rec[id].lastPlayed > to) { prof_.rec[id].lastPlayed -= from - to; shell::saveRecord(*st_, prof_, id); }
   if (windowSet_ || !shell::firstDay(prof_, from)) return;
   for (int id = 0; id < MAX_PROFILES; id++)
     if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }
@@ -245,11 +259,13 @@ void Shell::openIdx(int k) {
   Profile all[MAX_PROFILES]; SaveSlot saves[MAX_PROFILES]; int n = 0, who = 0;
   for (int id; (id = prof_.nth(n)) >= 0; n++) {
     all[n] = shell::toProfile(prof_, id);
-    saves[n] = {blobs_[n], st_->load(app_->store(), shell::key('s', id), blobs_[n], shell::BLOB_MAX)};
-    if (id == active_) who = n;
+    saves[n] = {blobs_[n], shell::loadRetry(*st_, app_->store(), shell::key('s', id), blobs_[n], shell::BLOB_MAX)};
+    if (id == active_) { who = n; unreadSave_ = st_->failed(); }
   }
   memcpy(written_, blobs_[who], saves[who].len); writtenLen_ = saves[who].len; writtenOk_ = true;   // on flash already
-  app_->enter({&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_});
+  AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &rec().stars, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
+  e.demo = demo_;
+  app_->enter(e);
   savedStars_ = openedStars_ = rec().stars;
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
@@ -265,8 +281,9 @@ void Shell::flushApp(bool allowed) {
     // A newer firmware's save (an older build was flashed over it) is not this build's to replace: the game plays on
     // from nothing, and that save and the stars it accounts for are there again after the next update. Nor is any
     // save a game's to erase (an erase has no version to compare): a game starts over by writing a fresh one.
+    // A save it could not read is the same: maybe the kid's progress, so never written over from a fresh start.
     if (!len) return;
-    if (os::save::newer(written_, writtenLen_, data, len)) { rec().stars = savedStars_; return; }
+    if (unreadSave_ || os::save::newer(written_, writtenLen_, data, len)) { rec().stars = savedStars_; return; }
     memcpy(written_, data, len); writtenLen_ = len;
   } else if (writtenOk_ || !allowed) return;
   const char* k = shell::key('s', active_);
@@ -583,29 +600,30 @@ void Shell::drawDelete() {
 using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
-// Demo mode (shell/demo.cpp): no back arrow, profile or sun; "How it's made" on the grass under the games, and the
-// picker's top strip with its battery: held 1 s it sleeps the board, held 5 s it is the grown-up's way back to Admin.
-static const ui::Box SHOW_BTN = {36, 123, 88, 22};
-bool Shell::demoControls() {   // demo mode's top strip, posters and slides; true once one acted
-  if (askSleep()) return true;
-  if (titleHeld()) askAdmin(SH_SYS_ADMIN);
-  else if (attractDue(false)) startShow(true);
-  else if (ui::clicked(in_, SHOW_BTN)) startShow(false);
-  else return false;
-  return true;
+// Demo mode (shell/demo.cpp): no back arrow, profile or sun; "What is this?" in the header row, the QR key between
+// the page arrows (which stand 12 px further apart for it), and the picker's top strip with its battery: held 1 s it
+// sleeps the board, held 5 s it is the grown-up's way back to Admin.
+bool Shell::launcherChrome() {   // everything on the launcher but the pages and tiles; true when it left the screen
+  if (demo_) {
+    if (askSleep()) return true;
+    if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return true; }
+    if (attractDue(false)) { startShow(true); return true; }
+    if (ui::clicked(in_, launcher::DEMO_WHAT)) { startShow(false); return true; }
+    if (ui::clicked(in_, launcher::DEMO_QR)) { startShow(false, true); return true; }
+    return false;
+  }
+  if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return true; }
+  if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return true; }
+  return false;
 }
 void Shell::updateLauncher() {
-  if (demo_) {
-    if (demoControls()) return;
-  } else {
-    if (ui::back(in_) || in_.tapIn(HEADER.x, HEADER.y, HEADER.w, HEADER.h)) { go(SH_PICK); return; }
-    if (ui::clicked(in_, LIGHT)) { go(SH_LIGHT); return; }
-  }
+  if (launcherChrome()) return;
   int on[MAX_APPS]; const int n = games(on);
   if (page_ >= launcher::pages(n)) page_ = 0;
-  const ui::Box l = launcher::arrow(false), r = launcher::arrow(true);   // only where there is a page that way
-  if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) page_--;
-  else if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) page_++;
+  const ui::Box l = launcher::arrow(false, demo_), r = launcher::arrow(true, demo_);   // only where there is a page that way
+  // A page turned is a new screen: a quick second tap must not turn another (or open the tile now under the finger).
+  if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) { page_--; gate_.shown(ms_); return; }
+  if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) { page_++; gate_.shown(ms_); return; }
   const int k0 = launcher::first(n, page_), m = launcher::count(n, page_);
   for (int i = 0; i < m; i++) {
     const ui::Box b = launcher::tile(i, m);
@@ -624,13 +642,19 @@ void Shell::drawLauncher() {
   drawCaption(tiles, games, m);
   bool before = false, after = false;   // a new game on another page: its arrow gets the dot
   for (int i = 0; i < n; i++) if (launcher::pageOf(n, i) != page_ && tileDot(on[i])) (launcher::pageOf(n, i) < page_ ? before : after) = true;
-  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false)); }
-  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true)); }
-  if (demo_) { ui::drawButton({SHOW_BTN, "How it's made", nullptr, C_YELLOW}, ui::pressing(in_, SHOW_BTN)); return; }
-  ui::drawBack();
+  if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false, demo_)); }
+  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true, demo_)); }
+  if (!demo_) { ui::drawBack(); return; }
+  const int dy = ui::pressing(in_, launcher::DEMO_QR) ? 1 : 0;
+  ui::drawButton({launcher::DEMO_QR, nullptr, nullptr, C_YELLOW}, dy);
+  blit(SPR_QR, launcher::DEMO_QR.x + 5, launcher::DEMO_QR.y + 4 + dy);
 }
 void Shell::drawHeader() {   // who is playing, and the sun showing the level picked now
-  if (demo_) { textCentered(80, HEADER.y + 8, "Pick a game!", C_NAVY); drawBattery(); return; }
+  if (demo_) {
+    ui::drawButton({launcher::DEMO_WHAT, "What is this?", nullptr, C_YELLOW}, ui::pressing(in_, launcher::DEMO_WHAT));
+    drawBattery();
+    return;
+  }
   ui::drawButton({HEADER, nullptr, nullptr, C_CREAM}, ui::pressing(in_, HEADER));
   blit(SPR_AVATARS[rec().avatar % NUM_AVATARS], HEADER.x + 3, HEADER.y + 2);
   text(HEADER.x + 26, HEADER.y + 8, rec().name, C_DKBROWN);
@@ -653,7 +677,7 @@ void Shell::drawAppTile(int k, const ui::Box& b) {   // a game's picture
   if (tileDot(k)) ui::newDot({b.x, b.y + dy, b.w, b.h});   // news this kid has not opened yet (shell/news.h)
 }
 void Shell::drawPageArrow(bool right) {   // a yellow button with a brown triangle pointing the way
-  const ui::Box b = launcher::arrow(right);
+  const ui::Box b = launcher::arrow(right, demo_);
   const int dy = ui::pressing(in_, b) ? 1 : 0, cy = b.y + b.h / 2 + dy;
   ui::drawButton({b, nullptr, nullptr, C_YELLOW}, dy);
   for (int i = 0; i < 6; i++) { const int x = right ? b.x + 9 + i : b.x + 14 - i; line(x, cy - 5 + i, x, cy + 5 - i, C_DKBROWN); }
@@ -816,7 +840,7 @@ void Shell::debugPrint() {
   const Record* r = active_ >= 0 ? &prof_.rec[active_] : nullptr;
   static const char* const TINTS[TINT_COUNT] = {"day", "evening", "night"};
   static const char* const LIGHTS[shell::LIGHT_COUNT] = {"auto", "bright", "medium", "soft"};
-  printf("[demo demo=%d]\n", demo_ ? 1 : 0);
+  debugShow();
   printf("[shell profile=%d/%d age=%d sound=%d play=%lus today=%lu rest=%lu tint=%s bright=%s backlight=%u]\n", active_, prof_.count(),
          r ? r->age : 0, sound_ ? 1 : 0, (unsigned long)(r ? r->playSec : 0),
          (unsigned long)(r && r->playDay == now_ / shell::DAY_SEC ? r->dayPlaySec : 0),

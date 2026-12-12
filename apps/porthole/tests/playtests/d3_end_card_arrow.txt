@@ -1,0 +1,30 @@
+# Taps on the forward arrow's spot that run on from the book (each within 2 s of the last) go through The End card
+# and never press "Read again" on the cover picker, which lies under the spot. After a pause, Read again works.
+newgame Sam Biscuit
+wait 2400
+dbg ask en54
+wait 1100
+tap 121 128
+wait 3000
+tap 121 128
+wait 600
+tap 121 128
+wait 600
+tap 121 128
+wait 600
+expect-screen celebrate
+tap 121 128
+wait 600
+tap 121 128
+wait 600
+expect-screen books
+snap d3_books_held
+tap 121 128
+wait 600
+tap 121 128
+wait 600
+expect-screen books
+wait 2500
+tap 121 128
+wait 600
+expect-screen read

@@ -65,8 +65,8 @@ void outlined(int x, int y, const char* s, int scale, uint32_t color) {
 void pic(const pic::Pic& p, int x, int y, int scale, bool dim = false) {
   for (int sy = 0; sy < p.h; sy++)
     for (int sx = 0; sx < p.w; sx++) {
-      const uint16_t c = p.px[sy * p.w + sx];
-      if (c != pic::CLEAR && (!dim || ((sx + sy) & 1))) gfx565::rect(x + sx * scale, y + sy * scale, scale, scale, c);
+      const uint8_t c = p.px[sy * p.w + sx];
+      if (c != pic::CLEAR && (!dim || ((sx + sy) & 1))) gfx565::rect(x + sx * scale, y + sy * scale, scale, scale, p.pal[c]);
     }
 }
 // Nearest-neighbor at any size, anchored at its bottom center: how far things shrink toward the horizon.
@@ -77,11 +77,11 @@ void scaled(const pic::Pic& p, int cx, int bottom, float scale) {
   const int from = x0 < 0 ? -x0 : 0, to = x0 + w > 480 ? 480 - x0 : w;   // only the columns on the panel
   if (from >= to) return;
   for (int y = y0 < 0 ? -y0 : 0; y < h && y0 + y < 480; y++) {
-    const uint16_t* src = p.px + (y * p.h / h) * p.w;
+    const uint8_t* src = p.px + (y * p.h / h) * p.w;
     uint16_t* out = gfx565::fb + (y0 + y) * 480 + x0;
     for (int x = from; x < to; x++) {
-      const uint16_t c = src[x * p.w / w];
-      if (c != pic::CLEAR) out[x] = c;
+      const uint8_t c = src[x * p.w / w];
+      if (c != pic::CLEAR) out[x] = p.pal[c];
     }
   }
 }
@@ -94,17 +94,23 @@ constexpr bool LIGHT_PAINT[PAINTS] = {false, false, false, false, false, true, f
 const pic::Pic& kidCar(int paint, int stripe) {
   paint = paint < PAINTS ? paint : 0; stripe = stripe < STRIPES ? stripe : 0;
   if (!stripe) return *pic::PAINT[paint];
-  static uint16_t px[sizeof pic::CAR0_PX / sizeof pic::CAR0_PX[0]];
-  static pic::Pic out{pic::CAR0.w, pic::CAR0.h, px};
+  // The car's palette with the stripe's two tones in its last two entries (the kit's palette leaves them free).
+  constexpr int LIGHT = 254, SHADE = 255;
+  static_assert(sizeof pic::PAL_KIT / sizeof pic::PAL_KIT[0] <= LIGHT, "the kit palette leaves room for two tones");
+  static uint8_t px[sizeof pic::CAR0_PX];
+  static uint16_t pal[256];
+  static pic::Pic out{pic::CAR0.w, pic::CAR0.h, px, pal};
   static int made = -1;
   if (made == paint * STRIPES + stripe) return out;
   made = paint * STRIPES + stripe;
   const pic::Pic& base = *pic::PAINT[paint];
   const uint8_t* mask = pic::STRIPE[stripe];
   const uint32_t* tone = LIGHT_PAINT[paint] ? STRIPE_ON_LIGHT[stripe] : STRIPE_TONE[stripe];
+  memcpy(pal, pic::PAL_KIT, sizeof pic::PAL_KIT);
+  pal[LIGHT] = rgb888_to_565(tone[0]); pal[SHADE] = rgb888_to_565(tone[1]);
   for (int i = 0; i < base.w * base.h; i++) {
     const bool on = mask[i / 8] >> (i % 8) & 1;
-    px[i] = on ? rgb888_to_565(tone[(pic::CAR0.px[i] >> 11) >= 20 ? 0 : 1]) : base.px[i];   // the red's light or shade
+    px[i] = on ? ((pic::PAL_KIT[pic::CAR0.px[i]] >> 11) >= 20 ? LIGHT : SHADE) : base.px[i];   // the red's light or shade
   }
   return out;
 }
@@ -167,11 +173,11 @@ void skyline(int track, int bottom, int offset) {
   for (int y = 0; y < b.h; y++) {
     const int py = top + y * 2;
     if (py < 0 || py + 1 >= 480) continue;
-    const uint16_t* row = b.px + y * b.w;
+    const uint8_t* row = b.px + y * b.w;
     uint16_t* out = gfx565::fb + py * 480;
     for (int x = 0, u = start; x < 240; x++, u = u + 1 == 2 * b.w ? 0 : u + 1) {
-      const uint16_t c = row[u < b.w ? u : 2 * b.w - 1 - u];
-      if (c != pic::CLEAR) out[2 * x] = out[2 * x + 1] = c;
+      const uint8_t c = row[u < b.w ? u : 2 * b.w - 1 - u];
+      if (c != pic::CLEAR) out[2 * x] = out[2 * x + 1] = b.pal[c];
     }
     memcpy(out + 480, out, 480 * sizeof(uint16_t));   // each art row covers two panel rows
   }
@@ -269,7 +275,7 @@ void roadRow(const Camera& cam, int y) {
   fill(cx - hw, y, 2 * hw, 1, band ? th.roadA : th.roadB);
   fill(cx + hw, y, rumble, 1, edge);
   fill(cx + hw + rumble, y, 480 - (cx + hw + rumble), 1, grass);
-  const int line = hw / 40 + 1;
+  const int line = hw / 40 + 1 < 2 ? 2 : hw / 40 + 1;   // at least one 2x2 block, so grid2 never drops a far line
   fill(cx - hw + rumble / 2, y, line, 1, CREAM); fill(cx + hw - rumble / 2 - line, y, line, 1, CREAM);
   if ((int)floorf(world / 4) % 3 == 0) {   // dashed lane guides: visual only, steering stays continuous
     fill(cx - line / 2 - line, y, 2 * line, 1, th.lane);
@@ -279,6 +285,16 @@ void roadRow(const Camera& cam, int y) {
   if (lap < 2 || lap > cam.r->track->length - 2)   // the start/finish line: a checkered band
     for (int x = -hw; x < hw; x += 12) fill(cx + x, y, 6, 1, ((x / 12 + (int)(lap * 2)) & 1) ? CREAM : RIM);
   patches(cam, y, world);
+}
+
+// The road on the skyline's 2x grid (docs/pixel-art.md, one grid): each 2x2 block of panel pixels from row `top` down
+// takes its top-left pixel. The cars and things drawn after it scale with depth, a named exception.
+void grid2(int top) {
+  for (int y = top; y + 1 < 480; y += 2) {
+    uint16_t* row = gfx565::fb + y * 480;
+    for (int x = 0; x < 480; x += 2) row[x + 1] = row[x];
+    memcpy(row + 480, row, 480 * sizeof(uint16_t));
+  }
 }
 
 // ---- things beside and on the road, far to near
@@ -388,8 +404,9 @@ void scene(const View& v) {
   sky(track, HORIZON);
   clouds(track, (int)scroll);
   skyline(track, HORIZON + 1, (int)scroll);
-  for (int y = HORIZON + 1; y < 480; y++) roadRow(cam, y);
+  for (int y = HORIZON + 1; y < 480; y += 2) roadRow(cam, y);   // the second row of each pair is a copy (grid2)
   for (int y = HORIZON + 6; y < 480; y++) rails(y, sc->center[y - HORIZON - 1], sc->half[y - HORIZON - 1], cam.dist + sc->z[y - HORIZON - 1]);
+  grid2(HORIZON + 1);
   sc->n = 0;
   placeTrack(cam);
   placeCars(cam);
@@ -546,8 +563,8 @@ void track(int i, int x, int y, int w, int h) {   // a track's own sky and skyli
   const int top = y + h - b.h;
   for (int sy = top < y ? y - top : 0; sy < b.h; sy++)
     for (int sx = 0; sx < w; sx++) {
-      const uint16_t c = b.px[sy * b.w + (sx + (b.w - w) / 2)];
-      if (c != pic::CLEAR) gfx565::pixel(x + sx, top + sy, c);
+      const uint8_t c = b.px[sy * b.w + (sx + (b.w - w) / 2)];
+      if (c != pic::CLEAR) gfx565::pixel(x + sx, top + sy, b.pal[c]);
     }
 }
 void wheelPreview(const View& v, int y) {   // a strip of road and the kid's car, moving with the wheel
@@ -611,7 +628,7 @@ void tracksPage(const View& v) {
   const int cx = MODE_CHIP.x * 3 + MODE_CHIP.w * 3 / 2;
   centered(cx, MODE_CHIP.y * 3 + 12, "Rivals", 2, DIM);
   centered(cx, MODE_CHIP.y * 3 + 40, MODE_NAME[mode], 2, GOLD);
-  // Why a race together ended ("Race is off", "Zoe left"): a gold pill across the cards, where the eye already is.
+  // Why a race together ended ("Race is off", "Oki left"): a gold pill across the cards, where the eye already is.
   if (v.notice) pill(244, v.notice, GOLD);
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).

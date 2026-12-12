@@ -525,9 +525,10 @@ const pic::Pic* Game::face(int slot, int avatar) {
   if (s.w * s.h > 20 * 20) return nullptr;
   if (faceOf_[slot] == avatar + 1) return &faces_[slot];   // decoded already: avatars never change mid-visit
   faceOf_[slot] = (int16_t)(avatar + 1);
-  for (int i = 0; i < s.w * s.h; i++)
-    facePx_[slot][i] = s.px[i] == C_T ? pic::CLEAR : rgb888_to_565(PALETTE_RGB[s.px[i] % C_COUNT]);
-  faces_[slot] = {s.w, s.h, facePx_[slot]};
+  static uint16_t pal[C_COUNT + 1];   // the avatars' palette, one up: 0 is transparent
+  for (int i = 0; i < C_COUNT; i++) pal[i + 1] = rgb888_to_565(PALETTE_RGB[i]);
+  for (int i = 0; i < s.w * s.h; i++) facePx_[slot][i] = s.px[i] == C_T ? pic::CLEAR : (uint8_t)(s.px[i] % C_COUNT + 1);
+  faces_[slot] = {s.w, s.h, facePx_[slot], pal};
   return &faces_[slot];
 }
 

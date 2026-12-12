@@ -43,7 +43,8 @@ contract, module map and Save layout.
   carries on from one of those pages to the next. On the Calibrate and Full time pages the sign, like the go sign,
   takes a tap or a long press let go on it.
 - **Its own look** (root rule 7): a sunny street court from above, blue-grey asphalt with chalk lines in a concrete
-  curb, sandstone paving, white goals with a diamond net, teal (the kid's team, #10 and #9) against coral, a low sun
+  curb, sandstone paving, white goals with a diamond net, a light teal kit (the kid's team, #10 and #9, dark numbers)
+  against coral, the two sides at least 15 L* apart in grayscale and both well off the asphalt, a low sun
   throwing long shadows to the lower right, sun-yellow for everything the kid acts on. Rubik Mono One for the few words
   and digits. Colors live in `render.cpp` only.
 - **No sound** in slice 1 (`soundOn()` is always false).

@@ -25,16 +25,16 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
   minutes; the last heartbeat tells where it stopped.
 - `game_closed` {game, seconds, stars, exit, active_s, where}: `seconds` from open to close, `active_s` without idle
   stretches (a minute without a touch or a move), `stars` earned minus spent, `exit` is `home`, `rest` (the kid
-  rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 90 s), `where`
+  rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 3 min), `where`
   the screen it was on: the quit point.
 
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.
 
 The first-run wizard (`shell/setup.cpp`) sends `setup_finished` {who, wifi} once its last screen shows: `who` 0 (Just
-me), 1 (Me and my kids) or 2 (My kids), `wifi` 1 when a network is saved. Set up again (Settings > Device 2/2) sends it
+me), 1 (Me and my kids) or 2 (My kids), `wifi` 1 when a network is saved. Set up again (Settings > Device 2/3) sends it
 again. No name and nothing typed goes with it.
 
-Demo mode (Settings > Device 2/2, `shell/demo.cpp`) sends `demo_mode` {on} when it is switched on or off and
+Demo mode (Settings > Device 3/3, `shell/demo.cpp`) sends `demo_mode` {on} when it is switched on or off and
 `demo_attract` {} each time an idle board starts the attract loop. While it is on, `player` is the fixed id
 `demo`, so a meetup table's plays never mix with a kid's.
 
@@ -81,7 +81,7 @@ Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, wha
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
 game's rounds (the Settings > Device "Math quiz" switch).
 
-Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
+Rally's race together (only while Admin's Race together is on; off by default, so a board with it off never sends it) sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
 first race started), `backed_out` (the kid took Race! back, left the cards or the grip page first) or `not_ready` (the
 others raced on without this kid's grip) or `no_start` (a race was due and none came: "Race is off"); `players` the kids in it (1 for a kid who backed out before anyone joined),
 `wait_ms` from the kid's tap on Race!. No names.
@@ -94,7 +94,7 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 - `uk_answer` {kind, word, step, rating, correct, ms}, `uk_sentence` {sentence, step, dir, misses, ms, rating,
   correct}, `uk_calibrated` {rating, answers}
 - `book_opened` {lang, pos, shelf, moves} (pos: its place on the shelf from 0; moves: picks since the shelf opened)
-- `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h)
+- `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h). `pages` counts text pages only; `secs` is the whole read, picture pages included (2026-12-09), while the pace and the skim check leave the pictures out.
 
 Before this page (when an event held 6 properties) `uk_sentence` lost `correct` and `book_finished` lost `first`,
 `counted` and `rating`.

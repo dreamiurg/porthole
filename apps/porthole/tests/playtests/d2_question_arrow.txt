@@ -1,0 +1,37 @@
+# The book question keeps its answers off the forward arrow's spot, where a kid tapping on through the last page
+# taps again. Grandpa's Garden (English 8): the answers narrow left of it, so a tap there answers nothing. The Lion's
+# Thorn (English 54) has an answer too wide to narrow: taps on the spot are swallowed while they run on (each within
+# 2 s of the last); one after a pause answers (a first read celebrates).
+# Robot for the flower (Ukrainian 17) is the Ukrainian book that keeps wide answers.
+newgame Sam Biscuit
+wait 2400
+dbg ask en8
+wait 1100
+snap d2_narrow
+tap 121 128
+wait 3000
+expect-screen read
+tap 60 110
+wait 3000
+expect-screen celebrate
+dbg ask en54
+wait 1100
+snap d2_swallow
+tap 121 128
+wait 600
+tap 119 132
+wait 700
+tap 124 125
+wait 3000
+expect-screen read
+tap 121 128
+wait 3000
+expect-screen celebrate
+dbg ask uk17
+wait 1100
+tap 121 128
+wait 3000
+expect-screen read
+tap 121 128
+wait 3000
+expect-screen celebrate

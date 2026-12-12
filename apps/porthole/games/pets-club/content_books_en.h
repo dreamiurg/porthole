@@ -115,7 +115,7 @@
     nullptr}, "Why did Murphy find Grandma first?", {"She was singing", "She did not hide", "She had cookies"}, 2},
   // ---- level 8
   {"Crow Gifts", C_PLUM, 3, 8, {
-    "On the way to the bus stop in Lynnwood, Maya and her dog Pickle always passed the same three crows sitting on a power line.",
+    "On the way to the bus stop, Maya and her dog Pickle always passed the same three crows sitting on a power line.",
     "One cold morning, Maya dropped a few peanuts from her pocket. The crows watched, then swooped down and gobbled them up.",
     "After that, Maya left peanuts on the fence post every day. Pickle sat politely beside her, because Mom said crows do not like barking.",
     "A week later, something shiny was waiting on the fence post: a bottle cap. The next day, a blue bead. Then a tiny silver key.",
@@ -128,17 +128,17 @@
     "Now Maya and Pickle say good morning to the crows every day. And the crows always answer, very loudly, from the power line.",
     nullptr}, "Why did the crows bring Maya gifts?", {"She fed them", "Pickle barked", "Dad asked them"}, 0},
   {"Robot Rocket", C_TAN, 0, 8, {
-    "When Dad brought home a robot vacuum, Leo thought it was the coolest thing ever. It drove itself around the house.",
+    "When Dad brought home a robot vacuum, Pim thought it was the coolest thing ever. It drove itself around the house.",
     "Rocket, the family's big brown dog, did not agree. The first time it beeped and rolled toward him, he leaped onto the couch and barked.",
-    "\"It's just a vacuum,\" Leo said. But Rocket stayed on the couch until the robot went back to its dock.",
+    "\"It's just a vacuum,\" Pim said. But Rocket stayed on the couch until the robot went back to its dock.",
     "Every day it was the same. Rocket hid, growled, or barked at the robot. Once he even knocked it over and carried a sock away from it.",
-    "Mom wanted to send the robot back. \"Give me one week,\" Leo begged. He looked up how to help a scared dog on the family laptop.",
-    "The video said to go slowly. So first Leo just put the robot in the middle of the room, turned off, with a treat on top.",
+    "Mom wanted to send the robot back. \"Give me one week,\" Pim begged. He looked up how to help a scared dog on the family laptop.",
+    "The video said to go slowly. So first Pim just put the robot in the middle of the room, turned off, with a treat on top.",
     "Rocket sniffed it from far away. The next day he came closer. On the third day, he snatched the treat off the robot and ran.",
-    "Then Leo turned the robot on, but only for a few seconds at a time. Each time Rocket stayed calm, Leo gave him a piece of cheese.",
+    "Then Pim turned the robot on, but only for a few seconds at a time. Each time Rocket stayed calm, Pim gave him a piece of cheese.",
     "By the end of the week, Rocket lay on the rug while the robot hummed past his tail. He opened one eye and went back to sleep.",
-    "Mom came home and could not believe it. \"How did you do it?\" she asked. \"Small steps,\" said Leo proudly, \"and a lot of cheese.\"",
-    "Now Rocket follows the robot around the kitchen, because it always finds the crumbs he missed. Leo named it Rocket Junior.",
+    "Mom came home and could not believe it. \"How did you do it?\" she asked. \"Small steps,\" said Pim proudly, \"and a lot of cheese.\"",
+    "Now Rocket follows the robot around the kitchen, because it always finds the crumbs he missed. Pim named it Rocket Junior.",
     nullptr}, "What helped Rocket stop being scared?", {"Going slowly", "Hiding the robot", "Loud music"}, 0},
   {"Tide Pool Day", C_SKY, 2, 8, {
     "Once a month, the tide at the beach near Edmonds goes out very far. Rocks that are usually under water lie wet and shiny in the sun.",
@@ -154,7 +154,7 @@
     "When the tide came back in, they walked home. Nora drew the sea star in her notebook so she would never forget it.",
     nullptr}, "Why did Nora ask the volunteer first?", {"To help it safely", "She was lost", "Biscuit ran off"}, 0},
   {"Smoke Season", C_LEAF, 4, 8, {
-    "In August, the sky over Lynnwood turned orange. Wildfires were burning far away, and the wind carried the smoke here.",
+    "In August, the sky over the town turned orange. Wildfires were burning far away, and the wind carried the smoke here.",
     "The air smelled like a campfire. Mom checked the air quality app on her phone and frowned. \"Nobody goes outside today,\" she said.",
     "Sam groaned. Camp was closed, and Juno, their young husky, had more energy than anyone in the house.",
     "Juno ran in circles. She pulled the cushions off the couch, chewed one of Dad's slippers, and howled at the closed door.",

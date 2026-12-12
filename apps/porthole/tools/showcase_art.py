@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Demo mode's showcase: shell/showcase/ -> shell/generated/showcase*.inc (zlib RGB565, os/packed_image.h).
 
-Demo mode (shell/demo.cpp) shows two kinds of 480x480 pictures. Posters: a real screen of each demo game (a host-sim
-snapshot kept in shell/showcase/<game>.png), darkened at the bottom under its name, a one-line hook and "Tap to play".
-Slides: "How it's made", six cards drawn here on navy in the shell's two fonts. Everything is baked in at build time,
-so the board only inflates a picture; the numbers on the slides are written below, so update them here.
+Demo mode (shell/demo.cpp) shows three kinds of 480x480 pictures. The attract loop: the brand card, then a poster a
+demo game (a host-sim snapshot kept in shell/showcase/<game>.png, darkened at the bottom under its name and what the
+hands do). The cards behind "What is this?": three on navy, one idea each, the last the QR code. Every picture but the
+QR card carries the QR key at the bottom, and every card the orange back button; shell/demo.cpp hit-tests both.
+Everything is baked in at build time, so the board only inflates a picture.
   python3 tools/showcase_art.py           regenerate
   python3 tools/showcase_art.py --check   fail if the generated files are stale
   python3 tools/showcase_art.py --preview DIR   write every picture as a PNG
@@ -26,152 +27,127 @@ AND = HERE / "os/fonts/Andika-Bold.ttf"
 W, C = 480, 240
 
 NAVY, NAVY2, MUTED = (24, 40, 82), (36, 58, 112), (170, 185, 215)
-WHITE, SKY, GREEN, PINK = (255, 255, 255), (173, 227, 255), (110, 220, 140), (255, 120, 160)
-YELLOW, ORANGE, LINE = (255, 214, 80), (255, 160, 40), (90, 110, 160)
+WHITE, SKY = (255, 255, 255), (173, 227, 255)
+YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
 
-# The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, hook.
+# The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, what the hands do (3 words at
+# most), and how many px the screen moves up so its subject (the ship, the pup, the bins) clears the caption.
 POSTERS = [
-    ("rally", "RALLY", "Hold it like a wheel. Turn to steer."),
-    ("starfighter", "STAR FIGHTER", "Bank to steer, tap to fire."),
-    ("tiltfc", "TILT FC", "Tilt the board to dribble and score."),
-    ("pets", "PETS CLUB", "A pup to raise: walks, tricks, books."),
-    ("marble", "MARBLE KICK", "Tilt the ball into the goal."),
-    ("invlife", "INVISIBLE LIFE", "Tilt the trash into the right bin."),
+    ("rally", "RALLY", "Turn to steer", 0),
+    ("starfighter", "STAR FIGHTER", "Tilt and fire", 110),
+    ("tiltfc", "TILT FC", "Tilt to dribble", 120),
+    ("pets", "PETS CLUB", "Raise a pup", 100),
+    ("marble", "MARBLE KICK", "Tilt to score", 0),
+    ("invlife", "INVISIBLE LIFE", "Sort the trash", 100),
 ]
-# Porthole releases a week (Sunday starts) from the GitHub releases page, 2026-09-20 .. 2026-12-06.
-RELEASES = [15, 3, 0, 9, 15, 15, 4, 6, 38, 20, 8, 4]
+# The budget (read from two steps away): 10 words a picture at most, no text under
+# SMALL px (3.3 mm on the 53 mm glass), a headline of 46 px or more.
+SMALL = 30
+# Baked-in buttons; shell/demo.cpp hit-tests the same places (QR_BTN from the generated file, ui::back's circle).
+QR_BTN = (68, 134, 24, 22)  # logical x, y, w, h; written into showcase.inc for the hit test
+QR_BOX = (3 * QR_BTN[0], 3 * QR_BTN[1], 3 * (QR_BTN[0] + QR_BTN[2]), 3 * (QR_BTN[1] + QR_BTN[3]))
+BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/ui.cpp)
 
 
 def font(size, bold=False):
-    return ImageFont.truetype(str(AND if bold else ATK), size)
+    # BASIC, like the games' font tools: raqm, where a machine has it, shapes a few px differently and --check goes stale.
+    return ImageFont.truetype(str(AND if bold else ATK), size, layout_engine=ImageFont.Layout.BASIC)
 
 
-def ctext(d, y, s, f, fill=WHITE):
-    d.text((C - d.textlength(s, font=f) / 2, y), s, font=f, fill=fill)
+def chord(y0, y1):
+    """The glass's width at the rows y0..y1, less a margin."""
+    dy = max(abs(y0 - C), abs(y1 - C))
+    return 2 * math.sqrt(max(C * C - dy * dy, 0)) - 28
 
 
-def poster(name, title, hook):
-    im = Image.open(SRC / f"{name}.png").convert("RGBA")
+def ctext(d, y, s, look):
+    """Centered at row y, shrunk until it fits the round glass there; never under SMALL. look: (size, fill, bold)."""
+    size, fill, bold = look
+    while True:
+        f = font(size, bold)
+        box = d.textbbox((0, y), s, font=f)
+        if box[2] - box[0] <= chord(box[1], box[3]) or size <= SMALL:
+            break
+        size -= 2
+    assert box[2] - box[0] <= chord(box[1], box[3]), f"{s!r} does not fit the glass at y {y}"
+    d.text((C - (box[0] + box[2]) / 2, y), s, font=f, fill=fill)
+
+
+def qr_button(d):
+    """The way to the QR card from anywhere: a yellow key with a small code on it, bottom center."""
+    x0, y0, x1, y1 = QR_BOX
+    d.rounded_rectangle((x0, y0, x1, y1), 12, fill=YELLOW, outline=NAVY, width=3)
+    u, gx, gy = 6, C - 21, (y0 + y1) // 2 - 21  # a 7x7 code of 6 px cells
+    cells = ["1110111", "1010101", "1110111", "0001000", "1110101", "1010010", "1110101"]
+    for r, row in enumerate(cells):
+        for c, v in enumerate(row):
+            if v == "1":
+                d.rectangle((gx + c * u, gy + r * u, gx + c * u + u - 1, gy + r * u + u - 1), fill=NAVY)
+
+
+def back_button(d):
+    (cx, cy), r = BACK_C, BACK_R
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ORANGE, outline=(120, 60, 10), width=3)
+    d.polygon([(cx - 16, cy), (cx + 2, cy - 15), (cx + 2, cy + 15)], fill=WHITE)
+    d.rectangle((cx + 2, cy - 5, cx + 16, cy + 5), fill=WHITE)
+
+
+def poster(name, title, action, up):
+    im = Image.new("RGBA", (W, W), (10, 14, 30, 255))
+    im.paste(Image.open(SRC / f"{name}.png").convert("RGBA"), (0, -up))
     shade = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    ImageDraw.Draw(shade).rectangle((0, 318, W, W), fill=(10, 14, 30, 235))
+    ImageDraw.Draw(shade).rectangle((0, 286, W, W), fill=(10, 14, 30, 235))
     im = Image.alpha_composite(im, shade).convert("RGB")
     d = ImageDraw.Draw(im)
-    ctext(d, 326, title, font(38, True), YELLOW)
-    ctext(d, 374, hook, font(23))
-    ctext(d, 408, "Tap to play", font(22, True), GREEN)
+    ctext(d, 288, title, (54, YELLOW, True))
+    ctext(d, 352, action, (34, WHITE, True))
+    qr_button(d)
     return im
 
 
-def slide(i, title, sub):
+def brand():
+    im = Image.new("RGB", (W, W), SKY)
+    d = ImageDraw.Draw(im)
+    ctext(d, 132, "Porthole", (92, NAVY, True))
+    ctext(d, 262, "Pick me up", (42, NAVY2, True))
+    qr_button(d)
+    return im
+
+
+def card(lines, sub):
+    """One idea: a headline of two lines (white, then yellow), and one line under it."""
     im = Image.new("RGB", (W, W), NAVY)
     d = ImageDraw.Draw(im)
-    ctext(d, 64, title, font(30, True))
-    ctext(d, 104, sub, font(20), MUTED)
-    for k in range(6):  # which of the six this is
-        cx, r = C - 45 + k * 18, 5 if k == i else 3
-        d.ellipse((cx - r, 446 - r, cx + r, 446 + r), fill=WHITE if k == i else LINE)
-    return im, d
-
-
-def intro():
-    im, d = slide(0, "More than a console", "Games and learning, one round screen")
-    rows = [
-        (PINK, "13 games", "racing, football, a dog to raise"),
-        (GREEN, "Learns with the kid", "times tables, reading, words"),
-        (YELLOW, "Updates itself", "new versions over wifi, every week"),
-        (SKY, "One round ESP32 screen", "480x480 touch, tilt, no buttons"),
-    ]
-    for i, (col, a, b) in enumerate(rows):
-        y = 150 + i * 64
-        d.ellipse((88, y + 6, 116, y + 34), fill=col)
-        d.text((130, y), a, font=font(25, True), fill=WHITE)
-        d.text((130, y + 31), b, font=font(19), fill=MUTED)
-    return im
-
-
-def adapts():
-    im, d = slide(1, "It adapts to each kid", "Times Cards, one kid's 7x8 (example)")
-    x0, y0, x1, y1 = 92, 150, 400, 330
-    d.line((x0, y1, x1, y1), fill=MUTED, width=2)
-    d.line((x0, y0, x0, y1), fill=MUTED, width=2)
-    d.text((x0 - 34, y0 - 4), "6 s", font=font(17), fill=MUTED)
-    d.text((x0 - 34, y1 - 16), "0 s", font=font(17), fill=MUTED)
-    pts = [5.8, 5.1, 6.0, 4.2, 3.9, 3.1, 3.4, 2.4, 2.0, 1.7, 1.5, 1.4]
-    right = [0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-
-    def at(i, v):
-        return x0 + 12 + i * (x1 - x0 - 24) / (len(pts) - 1), y1 - v / 6.5 * (y1 - y0)
-
-    band = [at(i, v * 1.2) for i, v in enumerate(pts)] + [at(i, v * 0.7) for i, v in reversed(list(enumerate(pts)))]
-    d.polygon(band, fill=NAVY2)
-    d.line([at(i, v) for i, v in enumerate(pts)], fill=SKY, width=3)
-    for i, v in enumerate(pts):
-        x, y = at(i, v)
-        d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=GREEN if right[i] else PINK)
-    ctext(d, 352, "Fast and right: the card waits longer", font(20))
-    ctext(d, 380, "Slow or wrong: it comes back sooner", font(20))
-    return im
-
-
-def teaches():
-    im, d = slide(2, "It teaches", "Math, English, Ukrainian: one engine")
-    skills = [("Plus and minus", 0.82, GREEN), ("Times tables", 0.58, SKY), ("English reading", 0.74, YELLOW), ("Ukrainian words", 0.41, PINK)]
-    for i, (name, v, col) in enumerate(skills):
-        y = 146 + i * 52
-        d.text((90, y), name, font=font(21), fill=WHITE)
-        d.rounded_rectangle((90, y + 28, 390, y + 42), 7, fill=NAVY2)
-        d.rounded_rectangle((90, y + 28, 90 + int(300 * v), y + 42), 7, fill=col)
-    d.regular_polygon((118, 380, 20), 5, fill=YELLOW, rotation=-90)
-    d.text((148, 362), "Harder puzzles pay more stars", font=font(21), fill=WHITE)
-    d.text((148, 388), "and the kid levels up as they go", font=font(19), fill=MUTED)
-    return im
-
-
-def updates():
-    im, d = slide(3, "Updates over the air", f"{sum(RELEASES)} releases since late September")
-    x0, base, top = 74, 330, max(RELEASES)
-    for i, n in enumerate(RELEASES):
-        x, h = x0 + i * 28, n / top * 170
-        d.rounded_rectangle((x, base - max(h, 3), x + 21, base), 4, fill=ORANGE if n == top else SKY)
-    peak = RELEASES.index(top)
-    d.text((x0 + peak * 28 - 2, base - 196), str(top), font=font(18, True), fill=ORANGE)
-    for i, label in ((0, "Sep"), (2, "Oct"), (6, "Nov"), (11, "Dec")):
-        d.text((x0 + i * 28 - 2, base + 8), label, font=font(15), fill=MUTED)
-    ctext(d, 360, "Every merge ships a beta. Stable 3 days later.", font(19))
-    ctext(d, 386, "The board checks once a day by itself.", font(19), MUTED)
-    return im
-
-
-def loop():
-    im, d = slide(4, "Play data tunes it", "Random ids, never a name")
-    steps = [("Kids play", GREEN), ("Usage stats", SKY), ("Weekly review", YELLOW), ("Code change", PINK), ("Update", ORANGE)]
-    cy = 268
-    pos = [(C + 140 * math.cos(math.radians(-90 + i * 72)), cy + 6 + 112 * math.sin(math.radians(-90 + i * 72))) for i in range(5)]
-    for i in range(5):
-        d.line((*pos[i], *pos[(i + 1) % 5]), fill=LINE, width=3)
-    for (x, y), (name, col) in zip(pos, steps, strict=True):
-        w = d.textlength(name, font=font(17, True)) + 20
-        d.rounded_rectangle((x - w / 2, y - 18, x + w / 2, y + 18), 18, fill=col)
-        d.text((x - w / 2 + 10, y - 12), name, font=font(17, True), fill=NAVY)
-    ctext(d, cy - 14, "Claude reads", font(18), MUTED)
-    ctext(d, cy + 8, "the week", font(18), MUTED)
+    back_button(d)
+    ctext(d, 112, lines[0], (52, WHITE, True))
+    ctext(d, 176, lines[1], (52, YELLOW, True))
+    ctext(d, 268, sub, (34, MUTED, False))
+    qr_button(d)
     return im
 
 
 def make_your_own():
-    im, d = slide(5, "Make your own", "Open source. Print the case.")
+    im = Image.new("RGB", (W, W), NAVY)
+    d = ImageDraw.Draw(im)
+    back_button(d)
+    ctext(d, 72, "Make your own", (40, WHITE, True))
     qr = Image.open(SRC / "qr.png").convert("RGB")
-    im.paste(qr.resize((170, 170), Image.NEAREST), (C - 85, 136))
-    ctext(d, 318, "porthole.games", font(30, True), YELLOW)
-    ctext(d, 358, "Written with Claude Code.", font(18))
-    ctext(d, 382, "An AI playtester tries every change.", font(18))
+    cell, quiet = 7, 3  # whole pixels a module, so a phone reads it at arm's length
+    side = qr.width * cell
+    d.rounded_rectangle((C - side // 2 - quiet * cell, 132, C + side // 2 + quiet * cell, 132 + side + 2 * quiet * cell), 10, fill=WHITE)
+    im.paste(qr.resize((side, side), Image.NEAREST), (C - side // 2, 132 + quiet * cell))
+    ctext(d, 384, "porthole.games", (36, YELLOW, True))
     return im
 
 
 def pictures():
-    posters = [(f"POSTER_{n.upper()}", poster(n, t, h)) for n, t, h in POSTERS]
-    slides = [(f"SLIDE_{i}", f()) for i, f in enumerate([intro, adapts, teaches, updates, loop, make_your_own])]
-    return posters, slides
+    posters = [(f"POSTER_{p[0].upper()}", poster(*p)) for p in POSTERS]
+    cards = [
+        ("CARD_WHAT", card(("Open source.", "Open hardware."), "Round-screen console for kids")),
+        ("CARD_GROWS", card(("It gets harder", "as they get better"), "Math, reading, spelling.")),
+        ("CARD_MAKE", make_your_own()),
+    ]
+    return [("BRAND", brand())], posters, cards
 
 
 def rgb565(image):
@@ -194,10 +170,10 @@ PART_LIMIT = 400_000  # source bytes per file, under the repo's 500 KB large-fil
 
 
 def build():
-    posters, slides = pictures()
+    brands, posters, cards = pictures()
     head = "// Generated by tools/showcase_art.py from shell/showcase/. Do not edit.\n"
     chunks = [[]]
-    for name, im in posters + slides:
+    for name, im in brands + posters + cards:
         a = array(name, im)
         if chunks[-1] and sum(map(len, chunks[-1])) + len(a) > PART_LIMIT:
             chunks.append([])
@@ -208,8 +184,10 @@ def build():
         + "".join(f'#include "showcase_part_{i}.inc"\n' for i in range(len(chunks)))
         + "static const PackedImage* const POSTERS[] = {"
         + ", ".join("&" + n for n, _ in posters)
-        + "};\nstatic const PackedImage* const SLIDES[] = {"
-        + ", ".join("&" + n for n, _ in slides)
+        + "};\nstatic const PackedImage* const CARDS[] = {"
+        + ", ".join("&" + n for n, _ in cards)
+        + "};\nconstexpr ui::Box QR_BTN = {"
+        + ", ".join(map(str, QR_BTN))
         + "};\n"
     )
     return files
@@ -219,8 +197,7 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--preview":
         out = Path(sys.argv[2])
         out.mkdir(parents=True, exist_ok=True)
-        posters, slides = pictures()
-        for name, im in posters + slides:
+        for name, im in sum(pictures(), []):
             im.save(out / f"{name.lower()}.png")
         return 0
     files = build()

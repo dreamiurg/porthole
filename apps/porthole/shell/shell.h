@@ -65,18 +65,23 @@ class Shell {
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
-  // six games, posters and "How it's made" slides when nobody plays. The screen stays lit while it is on.
+  // the six games that hook a stranger first, then every other game, "What is this?" cards, a QR key, and posters
+  // when nobody plays. The screen stays lit while it is on.
   bool demo() const { return demo_; }
   bool keepLit() const { return demo_; }
   bool warmupOn() const { return warmupOn_; }   // the warm-up's switch (shell/warmup.cpp), and whether it shows now
   bool warming() const { return warm_; }
   // serial and sim hooks
-  void clockRestored() { shell::liftCaps(*st_, prof_); }   // the RTC was lost and the clock guessed: no cap holds
-  void clockMoved(uint32_t from, uint32_t to);   // the clock was put right: a board's first day moves to the new date
+  // The RTC was lost and the clock guessed: no cap holds, and the next frame's clock refills a session it hides.
+  void clockRestored() { shell::liftCaps(*st_, prof_); clockBack_ = true; }
+  // The clock was put right: a board's first day moves to the new date, and set back, every lastPlayed ahead of it
+  // moves back with it (so a break it would hide still counts).
+  void clockMoved(uint32_t from, uint32_t to);
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
   const char* screenName() const;
+  const App* onGlass() const { return screen_ == SH_APP ? &shown() : nullptr; }   // the game drawn now, or none
   bool savesFailing() const { return saveFailing_; }   // the last game save did not land (Info says so)
   void debugPrint();
   void debugCmd(const char* cmd);     // "tired" "bedtime" "rested" "younger" "older" "news" "light" (the next level), then the open game
@@ -96,7 +101,7 @@ class Shell {
   shell::Store* real_ = nullptr;                   // the board's flash (the host's files, a test's memory)
   shell::DemoStore demoStore_;
   bool demo_ = false;                              // "sys"/"demo" (one byte, 1 = on; missing = off)
-  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (posters and slides), or the slides asked for
+  bool showAuto_ = false;                          // SH_SHOW: nobody played for a while (the posters), or the cards asked for
   uint8_t show_ = 0; uint32_t showMs_ = 0;         // the picture up now and when it came
   shell::System* sys_ = nullptr;
   App* const* apps_ = nullptr; int nApps_ = 0;
@@ -113,7 +118,7 @@ class Shell {
   uint16_t adminPin_ = 0;                          // optional device-wide code, "sys"/"admin" (pinCode, 0 = off)
   shell::PinLocks locks_{};                        // wrong tries per code, "sys"/"pinlock" (pinlock.h)
   bool sound_ = true;                              // the buzzer, device-wide: "sys"/"sound" (one byte, 0 = off; missing = on)
-  static constexpr uint8_t ADMIN_PAGES = 2, DEV_DEMO_PAGE = 1;   // Device 1/2 and 2/2 (sysmenu.cpp)
+  static constexpr uint8_t ADMIN_PAGES = 3, DEV_DEMO_PAGE = 2;   // Device 1/3 to 3/3 (sysmenu.cpp)
   uint8_t adminPage_ = 0;
   Screen afterAdmin_ = SH_SYS_INFO;                // where the admin code leads
   bool grownUpNew_ = false;                        // this New came through the grown-up code, or the wizard: Teen and Adult offered
@@ -141,6 +146,8 @@ class Shell {
   uint32_t openedStars_ = 0;                       // telemetry's game_closed: the stars earned
   shell::GameTelemetry played_;                    // the open game's session, screens and heartbeat (telemetry)
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
+  uint32_t activeMs_ = 0;                          // the last touch or move: REST_SEC without one is a break
+  bool clockBack_ = false;                         // clockRestored(): refill (shell::restAhead) once now_ is the new clock
   bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
@@ -158,6 +165,7 @@ class Shell {
   uint8_t written_[shell::BLOB_MAX];               // the open game's save as last written (or loaded)
   size_t writtenLen_ = 0;
   bool writtenOk_ = true;                          // false: the last write failed; flushApp retries written_
+  bool unreadSave_ = false;                        // the kid's save could not be read: this visit plays from RAM only
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
   // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
@@ -173,6 +181,7 @@ class Shell {
   uint32_t heldMs_ = 0;                            // the open game's clock stops while the warm-up is up: ms_ - this
   uint8_t quizBlob_[shell::BLOB_MAX];              // the active kid's quiz save, as loaded or last written
   size_t quizLen_ = 0;
+  bool quizUnread_ = false;   // the deck could not be read: the warm-up plays from RAM only
 
   shell::Record& rec() { return prof_.rec[active_]; }
   bool restingNow() const;
@@ -228,7 +237,7 @@ class Shell {
   void updateDelete(); void drawDelete();
   void updateNoDelete(); void drawNoDelete();   // a long press on a profile with no code to ask: nobody may delete
   bool adminSwitch() const { return screen_ == SH_PIN && deleting_ && adminPin_; }   // "Admin" on a kid's pad: delete
-  void updateLauncher(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
+  void updateLauncher(); bool launcherChrome(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
   void drawHeader(); void drawCaption(const ui::Box* tiles, const int* games, int m);
   void setLight(shell::Light l);
   void updateLight(); void drawLight();
@@ -237,10 +246,10 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
-  int games(int* on) const;   // the launcher's games, in order: the ones switched on, or demo mode's six
+  int games(int* on) const;   // the launcher's games, in order: the ones switched on (demo mode: its picks first)
   // demo.cpp
   void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
-  void startShow(bool attract); void updateShow(); void drawShow(); bool demoControls();
+  void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
@@ -257,6 +266,7 @@ class Shell {
   void updateSetupTime(); void drawSetupTime();
   void updateSetupCode(); void drawSetupCode();
   void updateSetupDone(); void drawSetupDone();
+  bool saveTogether(bool on); void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode and Race together
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld();
   bool gearUsed();                   // the picker's gear: Settings, through the code or a hold where kids play

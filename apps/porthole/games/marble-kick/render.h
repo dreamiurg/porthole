@@ -32,9 +32,10 @@ Mouth mouth(int goalHalf, float angle);
 void tray(const Mouth& m);                   // the whole tray, the goal's net cut into the rim where the goal is
 void shadow(int x, int y, int r, const Mouth& m);   // the tray in shade under a round thing of radius r at (x, y)
 void railShadow(const Rail& r, const Mouth& m);
-void rail(const Rail& r);                    // a wooden bar (panel px)
+void rail(const Rail& r, int layer);         // a wooden bar (panel px), layer 0-2: side, lit edge, top
 void groove(const Rail& line, const Mouth& m);   // a defender's track in the felt
 void hole(int x, int y, int r);
+void starPad(int x, int y, int r);   // the ring under a star on the felt
 void star(int x, int y, int r, bool lit);
 void peg(int x, int y, int r);
 void keeper(int x, int y);

@@ -7,6 +7,10 @@
 #include <time.h>
 #include "shell.h"
 #include "sysui.h"
+#include "adult_fonts.h"
+#include "canvas.h"
+#include "lan.h"
+#include "launcher.h"
 #include "telemetry.h"
 #include "timezone.h"
 
@@ -123,7 +127,7 @@ void Shell::drawSysInfo() {
   sbutton(DEVICE_BTN, "Device", C_SKY, down(in_, DEVICE_BTN));
   sback();
 }
-// About (Device 1/2): what the old Info page listed, for a grown-up chasing a problem.
+// About (Device 1/3): what the old Info page listed, for a grown-up chasing a problem.
 void Shell::updateSysAbout() { upd_ = sys_->status(); if (ui::back(in_)) go(SH_SYS_ADMIN); }
 void Shell::drawSysAbout() {
   sclear(C_NAVY); shead(80, 27, "About", C_WHITE);
@@ -166,19 +170,22 @@ bool Shell::gearUsed() {
   if (!kidsHere() || adminPin_) enterSystem(); else toast("For grown-ups");
   return true;
 }
-// Device 1/2: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) and Usage stats the next two, About last.
+// Device 1/3: Clock and Sound share the top row, the warm-up (shell/warmup.cpp) and Usage stats the next two, About last.
 static const ui::Box DEV_CLOCK = {30, 58, 48, 19}, DEV_SOUND = {82, 58, 48, 19}, DEV_WARMUP = {30, 80, 100, 19};
 static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 18};
-// Device 2/2: the grown-up code, demo mode (shell/demo.cpp) and the wizard again.
-static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_DEMO = {30, 80, 100, 19}, DEV_AGAIN = {30, 102, 100, 19};
-static const ui::Box DEV_REMOVE = {42, 126, 76, 18};
+// Device 2/3: the grown-up code, its removal and the wizard again.
+static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_REMOVE = {42, 81, 76, 18}, DEV_AGAIN = {30, 102, 100, 19};
+// Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here; under it Race together.
+static const ui::Box DEV_DEMO = {30, 56, 100, 18}, DEV_TOGETHER = {30, 115, 100, 18};
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
-static const char* const ADMIN_TITLES[] = {"Device 1/2", "Device 2/2"};
-// Device's page arrows, and the demo switch: true when the tap was theirs.
+static const char* const ADMIN_TITLES[] = {"Device 1/3", "Device 2/3", "Device 3/3"};
+// Device's page arrows, and all of page 3 (the demo and Race together switches): true when the tap was theirs.
 bool Shell::adminPaging() {
   if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
   if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
-  if (adminPage_ != DEV_DEMO_PAGE || !tapped(in_, DEV_DEMO)) return false;
+  if (adminPage_ != DEV_DEMO_PAGE) return false;
+  if (tapped(in_, DEV_TOGETHER) && !saveTogether(!lan::enabled())) toast("Could not save");
+  if (!tapped(in_, DEV_DEMO)) return true;
   const bool on = !demo_;
   if (!saveDemo(on)) toast("Could not save");
   else toast(on ? "Hold the top 5 s to leave" : "Demo mode off");   // on: the demo launcher shows it
@@ -201,7 +208,7 @@ void Shell::adminPage1() {
   if (!demo_ && tapped(in_, DEV_AGAIN)) { go(SH_SYS_SETUP_AGAIN); return; }   // a demo's guest is not the board's
   if (adminPin_ && tapped(in_, DEV_REMOVE)) go(SH_SYS_REMOVE);
 }
-// Device 1/2's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
+// Device 1/3's top line: the battery (os/battery.h) in volts, the estimate and a time left once one is known.
 void Shell::batteryLine(char* out, size_t n) {
   const battery::Reading b = sys_->battery();
   if (!b.present()) { snprintf(out, n, "Device settings"); return; }
@@ -210,6 +217,19 @@ void Shell::batteryLine(char* out, size_t n) {
   if (b.minutesLeft >= 90) snprintf(out + k, n - k, ", ~%d h left", (b.minutesLeft + 30) / 60);
   else if (b.minutesLeft >= 0) snprintf(out + k, n - k, ", ~%d min left", b.minutesLeft);
 }
+// Device 3/3: demo mode for a meetup table (what it does, and the way back here), then Race together.
+void Shell::drawAdminSwitches() {
+  stextC(80, 46, "For a table of strangers", C_LTGRAY);
+  sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
+  stextC(80, 77, "A guest, every game, no codes", C_LTGRAY);
+  stextC(80, 86, "or limits. Nothing is saved.", C_LTGRAY);
+  stextC(80, 95, "To leave: hold the battery", C_LTGRAY);
+  stextC(80, 104, "on the games 5 s.", C_LTGRAY);
+  sbutton(DEV_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
+          down(in_, DEV_TOGETHER));
+  stextC(80, 136, "Boards nearby race Rally", C_LTGRAY);
+  stextC(80, 145, "together (test)", C_LTGRAY);
+}
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
   static_assert(sizeof ADMIN_TITLES / sizeof ADMIN_TITLES[0] == ADMIN_PAGES, "one title per Device page");
@@ -217,7 +237,7 @@ void Shell::drawSysAdmin() {
   const ui::Box prev = adminPageArrow(false), next = adminPageArrow(true);
   if (adminPage_ > 0) sbutton(prev, "<", C_SKY, down(in_, prev));
   if (adminPage_ + 1 < ADMIN_PAGES) sbutton(next, ">", C_SKY, down(in_, next));
-  if (adminPage_) drawAdminPage1(); else drawAdminPage0();
+  if (adminPage_ == DEV_DEMO_PAGE) drawAdminSwitches(); else if (adminPage_) drawAdminPage1(); else drawAdminPage0();
   sback();
 }
 void Shell::drawAdminPage0() {
@@ -232,7 +252,6 @@ void Shell::drawAdminPage0() {
 void Shell::drawAdminPage1() {
   stextC(80, 46, adminPin_ ? "Grown-up code: on" : "Grown-up code: off", C_LTGRAY);
   sbutton(DEV_CODE, adminPin_ ? "Change code" : "Set grown-up code", C_SKY, down(in_, DEV_CODE));
-  sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
   if (!demo_) sbutton(DEV_AGAIN, "Set up again", C_SKY, down(in_, DEV_AGAIN));
   if (adminPin_) sbutton(DEV_REMOVE, "Remove code", C_LTGRAY, down(in_, DEV_REMOVE));
 }
@@ -249,13 +268,22 @@ void Shell::drawTelemetry() {
   char line[32]; snprintf(line, sizeof line, "ID %s", t.device);
   stextC(80, 123, line, C_LTGRAY);
 }
-// Read back, like the code below: a failed flash write must not claim the sound changed.
-bool Shell::saveSound(bool on) {
+// An Admin switch's one byte in "sys", read back: a failed flash write must not claim the switch changed.
+static bool saveByte(shell::Store& st, const char* key, bool on) {
   const uint8_t v = on ? 1 : 0;
-  st_->save("sys", "sound", &v, 1);
+  st.save("sys", key, &v, 1);
   uint8_t saved = 2;
-  if (st_->load("sys", "sound", &saved, 1) != 1 || saved != v) return false;
+  return st.load("sys", key, &saved, 1) == 1 && saved == v;
+}
+bool Shell::saveSound(bool on) {
+  if (!saveByte(*st_, "sound", on)) return false;
   sound_ = on;
+  return true;
+}
+// Race together (os/lan.h's gate). The kids' store and the demo store share "sys", so either holds it.
+bool Shell::saveTogether(bool on) {
+  if (!saveByte(*st_, "together", on)) return false;
+  lan::setEnabled(on);
   return true;
 }
 // A failed flash write must not claim the code changed.

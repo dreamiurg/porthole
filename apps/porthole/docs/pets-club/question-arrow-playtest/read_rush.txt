@@ -1,0 +1,144 @@
+newgame Tess dog
+wait 500
+tap 80 80
+wait 1500
+tap 91 131
+wait 800
+tap 80 60
+wait 800
+tap 80 132
+wait 700
+tap 120 124
+snap rd_00
+screen
+wait 400
+tap 116 130
+wait 120
+tap 118 128
+snap rd_01
+screen
+wait 2000
+tap 118 122
+wait 120
+tap 119 120
+snap rd_02
+screen
+wait 900
+tap 116 130
+snap rd_03
+screen
+wait 2000
+tap 116 125
+snap rd_04
+screen
+wait 2000
+tap 115 131
+snap rd_05
+screen
+wait 400
+tap 118 122
+snap rd_06
+screen
+wait 900
+tap 119 128
+wait 120
+tap 117 130
+snap rd_07
+screen
+wait 1200
+tap 123 132
+wait 120
+tap 125 134
+snap rd_08
+screen
+wait 900
+tap 120 123
+snap rd_09
+screen
+wait 400
+tap 124 122
+snap rd_10
+screen
+wait 1500
+tap 125 130
+snap rd_11
+screen
+wait 1200
+tap 122 131
+snap rd_12
+screen
+wait 1200
+tap 119 125
+snap rd_13
+screen
+wait 900
+tap 116 131
+snap rd_14
+screen
+wait 1500
+tap 120 133
+snap rd_15
+screen
+wait 2000
+tap 116 123
+snap rd_16
+screen
+wait 900
+tap 127 127
+wait 120
+tap 128 128
+snap rd_17
+screen
+wait 400
+tap 125 123
+snap rd_18
+screen
+wait 2000
+tap 127 127
+snap rd_19
+screen
+wait 1200
+tap 124 129
+snap rd_20
+screen
+wait 1500
+tap 116 123
+snap rd_21
+screen
+wait 1500
+tap 126 132
+wait 120
+tap 126 134
+snap rd_22
+screen
+wait 1500
+tap 119 133
+snap rd_23
+screen
+wait 1200
+tap 115 129
+snap rd_24
+screen
+wait 2000
+tap 116 129
+wait 120
+tap 116 128
+snap rd_25
+screen
+wait 900
+tap 121 128
+snap rd_26
+screen
+wait 1500
+tap 116 124
+snap rd_27
+screen
+wait 2000
+tap 119 124
+snap rd_28
+screen
+wait 2000
+tap 119 133
+snap rd_29
+screen
+wait 1200

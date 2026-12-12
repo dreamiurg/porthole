@@ -29,7 +29,7 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
 1. **Round screen, no buttons.** Everything tappable and every glyph must sit
    inside the circle. Every screen needs a visible way back. See `docs/hardware.md`.
 2. **The buzzer is harsh.** Never beep on routine taps or navigation. Keep sound
-   for rare moments. One device-wide switch in the grown-ups' Settings (Device 1/2) turns it off for every app.
+   for rare moments. One device-wide switch in the grown-ups' Settings (Device 1/3) turns it off for every app.
 3. **Saves survive firmware updates.** Never reorder or resize a persisted
    struct, and never rename an NVS namespace that shipped. Pets Club keeps the
    namespace `"crago"` for exactly this reason.
@@ -40,12 +40,13 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
    The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together sends the kid's profile name
    and avatar over a short-range radio link (ESP-NOW broadcasts, no wifi network, never past the room) to
-   Portholes nearby, so the kids see who is joining; only while Rally's track cards or a race together are open, and
+   Portholes nearby, so the kids see who is joining; only while Admin's Race together is on (off by default) and
+   Rally's track cards or a race together are open, and
    nothing else about the kid goes with it (on the cards a broadcast says who is there with only the name and avatar;
    in a party, the race itself, such as the levels and the car's place). ESP-NOW broadcasts are not encrypted: any
    radio in range on channel 1 could read them.
    The second exception, a user decision of 2026-11-16: telemetry (`apps/porthole/os/telemetry.h`). "Usage stats" on
-   Settings > Device 1/2 (one switch, 2026-11-20) is on by default since 2026-11-21 (opt-out); a grown-up's Off is kept. It sends what was played
+   Settings > Device 1/3 (one switch, 2026-11-20) is on by default since 2026-11-21 (opt-out); a grown-up's Off is kept. It sends what was played
    to PostHog, with a public ingest key built in and a random board id and a random player id
    per kid, and (a user decision of 2026-11-28) the battery's voltage and charge every few minutes and around each sleep. Never a name. An SD file or the serial line can point it at another backend (PostHog or any OpenTelemetry
    collector) or pick the anonymous level. What it sends: `apps/porthole/docs/telemetry-events.md`.
@@ -64,7 +65,16 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    and never borrows another game's sprites, palette, colors or visual idiom,
    even when reuse would be faster. Two games side by side in the launcher must
    never look like twins. Reusing runtime, shell widgets and tooling is fine;
-   what the kid sees inside a game is not shared.
+   what the kid sees inside a game is not shared. How a pixel-art game keeps its grid, palette, outlines, light and
+   animation, and how to check it: `apps/porthole/docs/pixel-art.md`.
+8. **This repository is public; strangers read it.** Everything that lands here (code, comments, docs, specs,
+   playtest records, fixtures, screenshots, commit messages, PR titles and bodies, issues, release notes) is written
+   for a stranger. Keep out the maintainer's family (names, ages, schools, places, routines, quotes), private
+   conversations and plans, real usage numbers or per-board data, analytics project or dashboard ids and URLs,
+   hosting team or project ids, links to private pages, files or threads, and secrets. Write the product reason, not
+   the personal one: "playtest feedback", not who said it. Playtest personas get invented names. The telemetry ingest
+   key in the firmware is public by design. `tools/privacy_check.py` runs in the hooks and CI (rules on every file;
+   a private denylist on added lines and PR text).
 
 ## Commands
 

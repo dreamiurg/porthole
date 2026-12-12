@@ -19,7 +19,7 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
   hook (`Shell::createProfile`) bypasses it, so `reset` + `profile` scripts and the web emulator's Guest launcher are
   unchanged.
 - **The steps** (each skipped forwards and back where it does not apply): `setup_who` (the root; back only when run
-  again from Device 2/2, to Device with the answers, limits and hours put back as they were); Wi-Fi
+  again from Device 2/3, to Device with the answers, limits and hours put back as they were); Wi-Fi
   (only with a `System`: the menu's own `sys_wifi`/`sys_pass`/`sys_join` with a heading, a line and Not now); the
   grown-up's name (Just me, Me and my kids: the kids' name keyboard; OK makes an Adult profile with a free face and no
   code; skipped while a grown-up's profile exists); `setup_time` (kids: 30 minutes or 1 hour a day in 15-minute
@@ -46,15 +46,16 @@ grown-ups' menu becomes Settings, opened from a gear on the picker.
   no kid on the board, a tap opens Settings; a grown-up code set, a tap asks it; kids and no code, a tap shows "For grown-ups"
   (no recipe for kids: the done screen told the grown-up) and a 5 s hold opens Settings. The battery strip's 5 s hold stays.
 - **Settings** (`sys_info`): Players, Screen time, the version line, Wifi / Games / Updates, Radar home, Device.
-  **Device 1/2**: battery, Clock, Sound, Math quiz, Usage stats, About (`sys_about`: the old Info rows).
-  **Device 2/2**: Grown-up code, Demo mode, Set up again (`sys_setup_again`: the wizard from who, every profile and save
-  kept; its confirmation says the new answers replace screen time and play hours), Remove code. "Admin code" reads "Grown-up code" everywhere a grown-up reads it.
+  **Device 1/3**: battery, Clock, Sound, Math quiz, Usage stats, About (`sys_about`: the old Info rows).
+  **Device 2/3**: Grown-up code, Remove code, Set up again (`sys_setup_again`: the wizard from who, every profile and save
+  kept; its confirmation says the new answers replace screen time and play hours). **Device 3/3** (from main's Admin 3/3, merged 2026-12-12): Demo mode and Race together with their
+  explanations. "Admin code" reads "Grown-up code" everywhere a grown-up reads it.
 
 ## Deviations from the mockups
 
 - Teen's button is `C_DKWOOD`, not `C_WOOD`: no ink holds 4:1 on `C_WOOD`, which the UI audit fails.
 - The wizard's Wi-Fi step pages three networks a screen between arrows beside Not now, and has no Rescan.
-- Device 2/2 drops demo mode's explanation lines (no room beside Set up again); switching it on toasts how to leave.
+- Device has three pages: demo mode and Race together keep their own page and explanations; switching demo on also toasts how to leave.
 
 ## Accepted limits (playtests and review, 2026-12-09)
 

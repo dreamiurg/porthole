@@ -34,6 +34,8 @@ class Store {
   virtual size_t load(const char* ns, const char* key, void* buf, size_t max) = 0;   // 0 = missing or bigger than max
   virtual bool save(const char* ns, const char* key, const void* data, size_t len) = 0;   // false = it did not land
   virtual void erase(const char* ns, const char* key) = 0;
+  // The last load could not read (not missing): its 0 says nothing. A store that passes loads on passes this on too.
+  virtual bool failed() const { return false; }
 
  protected:
   ~Store() = default;
@@ -120,6 +122,8 @@ struct Profiles {   // indexed by stable id (a migrated house keeps its slot num
 };
 
 const char* key(char prefix, int id);   // "p0", "s3" (static buffer)
+// Store::load, tried once more when it could not read; st.failed() after it: it still could not (0 is not "missing").
+size_t loadRetry(Store& st, const char* ns, const char* key, void* buf, size_t max);
 void seal(Record& r);
 bool loadRecord(const void* data, size_t n, Record& out);
 // The stored form of a typed code ("0000".."9999"): value + 1, so 0000 is a real code; nullptr or "" = none.
@@ -197,6 +201,9 @@ void liftCaps(Store& st, Profiles& p);
 // not read back: that record keeps its old in-memory limits so the grown-up can retry (others may have reset).
 bool resetLimits(Store& st, Profiles& p);
 void recharge(Record& r, uint32_t now);   // a real break (REST_SEC away) refills the session budget
+// The clock was guessed after a lost RTC: a lastPlayed ahead of now hides how long the kid was away, so recharge()
+// cannot see the break. Refill those sessions, as liftCaps does the day. Saves only what changed.
+void restAhead(Store& st, Profiles& p, uint32_t now);
 // Counts dt seconds of play (none while idle or resting); true when the profile must stop now (a rest began, or the
 // day's play is used up).
 // Count ordinary active play while an explicit allowance bypasses restrictions, including a pre-existing rest.

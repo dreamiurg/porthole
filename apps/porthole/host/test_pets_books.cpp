@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "font.h"
+#include "packed_image.h"
 #include "games/pets-club/books.h"
 #include "uk_fonts.h"
 
@@ -200,8 +201,38 @@ static void coversAndShelf() {
   }
 }
 
+// Book pictures (tools/pictures.py): each belongs to a book and follows one of its text pages (one a page at most, so
+// never two in a row: the manifest check refuses two after one page); a book with pictures has as many as its shelf asks (books::picturesWanted),
+// and each inflates to a whole 96x64 picture in the palette. A book with none yet is listed, until every book has its.
+constexpr bool ALL_BOOKS_PICTURED = false;   // brief B's last PR turns this on
+static void bookPictures() {
+  int missing = 0, found = 0;
+  for (int k = 0; k < pictures::COUNT; k++) {
+    const pictures::Picture& p = pictures::ALL[k]; bool book = false;
+    for (int i = 0; i < count((Lang)p.lang); i++) {
+      const Book& b = at((Lang)p.lang, i);
+      if (b.part == p.part && !strcmp(b.title, p.title)) { book = true; CHECK(p.after >= 1 && p.after <= pages(b)); }
+    }
+    if (!book) printf("picture for no book: %s part %d\n", p.title, p.part);
+    CHECK(book);
+    static uint16_t px[pictures::W * pictures::H / 2];
+    CHECK(packed565::decode({pictures::W / 2, pictures::H, p.data, p.size}, px));
+    for (int i = 0; i < pictures::W * pictures::H; i++) CHECK(((const uint8_t*)px)[i] < 32);
+  }
+  for (int l = 0; l < 2; l++) for (int i = 0; i < count((Lang)l); i++) {
+    const Book& b = at((Lang)l, i); const int n = pictureCount((Lang)l, b);
+    if (!n) { missing++; continue; }
+    found++;
+    if (n != picturesWanted((Lang)l, b)) printf("%s '%s': %d pictures, its shelf wants %d\n", l ? "uk" : "en", b.title, n, picturesWanted((Lang)l, b));
+    CHECK(n == picturesWanted((Lang)l, b));
+  }
+  if (missing) printf("book pictures: %d books have theirs, %d still to come (tools/pictures.py)\n", found, missing);
+  CHECK(!ALL_BOOKS_PICTURED || !missing);
+}
+
 int main() {
   coversAndShelf();
+  bookPictures();
   ukrainianFits();
   shelves();
   marksPastSixtyFour();

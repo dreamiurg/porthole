@@ -244,17 +244,17 @@ def plan(d, seg, where, arg=""):
             raise Fail(f"{where}: no glow in 6 s", seg)
         return [c for x, y in glows for c in (f"tap {x} {y}", "wait 250")]
     kv = pairs(seg)
-    if d == "turn-pages":  # Pets Club: page through the open book to its question
-        if "pages" not in kv or "page" not in kv:
+    if d == "turn-pages":  # Pets Club: page through the open book, its picture pages too, to its question
+        if "turns" not in kv:
             raise Fail(f"{where}: no book open", seg)
-        # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time
+        # a book not read yet turns a page only after its words at the kid's pace: wait out the longest page each time,
+        # and at least a picture's 600 ms; tap the arrow's row, since a tap on a picture itself does not turn it
         gate = int(kv.get("page_gate", 0))
-        step = [f"wait {gate + 50}", "tap 120 80"] if gate else ["tap 120 80"]
-        return step * max(0, int(kv["pages"]) - int(kv["page"]))
+        return [f"wait {max(gate + 50, 650)}", "tap 120 130"] * max(0, int(kv["turns"]))
     if d == "answer-book":
         if "correct" not in kv:
             raise Fail(f"{where}: no book open", seg)
-        return [f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
+        return ["wait 1050", f"tap 80 {int(kv.get('answer_y', 74)) + int(kv['correct']) * int(kv.get('answer_step', 22)) + 9}"]
     if d == "answer-puzzle":  # Pets Club: `answer-puzzle right` or `wrong` taps that answer of the question shown
         if kv.get("answered") != "-1" or "answer" not in kv:
             raise Fail(f"{where}: no puzzle waiting for an answer", seg)
@@ -456,8 +456,28 @@ def sheet_outputs(cwd, out, checks):
     return sheet_at
 
 
+def pixel_looks(cwd, out):
+    """(snap, game, findings) for every snap, measured by tools/pixel_audit.py against the game on the glass; None
+    without Pillow. Report only: docs/pixel-art.md says what each game's look is."""
+    try:
+        import pixel_audit
+    except ModuleNotFoundError as e:
+        if e.name != "PIL":
+            raise
+        return None
+    last, shot = {}, None  # a name snapped twice holds only its last picture: measure that one, once
+    for line in out.splitlines():
+        if line.startswith("wrote "):
+            shot = cwd / line[6:]
+        elif line.startswith("look ") and shot:
+            last[shot] = line[5:].split(" ", 1)
+            shot = None
+    return [(p.stem, game, pixel_audit.audit(p, game, surface)) for p, (surface, game) in last.items() if p.exists()]
+
+
 def collect_results(path, cwd, res, out, checks):
     seg, sheet_at = segments(out), sheet_outputs(cwd, out, checks)
+    res["looks"] = pixel_looks(cwd, out)
     for qid, where, kind, data in checks:
         output = seg.get(qid)
         if output is None:
@@ -515,6 +535,31 @@ def failed(r):
     return bool(r["fails"]) or ui_count(r, "FAIL") > 0 or ui_count(r, "WARN") > 0  # warnings are errors
 
 
+def pixel_report(results):
+    """The "Pixel art" section: every snap against its game's look (tools/pixel_audit.py). Report only."""
+    if any(r.get("looks", ()) is None for r in results):
+        return ["", "## Pixel art", "", "Not measured: tools/pixel_audit.py needs Pillow (pip install pillow)."]
+    games = {}
+    for r in results:
+        for snap, game, found in r.get("looks") or []:
+            games.setdefault(game, []).append((f"{r['name']}/{snap}", found))
+    md = [
+        "",
+        "## Pixel art",
+        "",
+        "Report only, never a failure: each snap measured against its game's look (`docs/pixel-art.md`, "
+        "`LOOKS` in `tools/pixel_audit.py`): colours on the glass over the palette cap, and art pixels off the game's grid.",
+        "",
+        "| Game | Snaps | With findings | Examples |",
+        "| --- | --- | --- | --- |",
+    ]
+    for game, shots in sorted(games.items()):
+        bad = [(where, found) for where, found in shots if found]
+        shown = "<br>".join(f"{where}: {'; '.join(found)}" for where, found in bad[:3])
+        md.append(f"| {game} | {len(shots)} | {len(bad)} | {shown} |")
+    return md
+
+
 def report(results):
     try:
         rev = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -565,6 +610,7 @@ def report(results):
         md += ["", "### Complete lists", ""]
         for (sev, rule, tag), details in long:
             md += [f"<details><summary>{sev} {rule} on {tag}: {len(details)}</summary>", "", *[f"- {d}" for d in details], "", "</details>", ""]
+    md += pixel_report(results)
     sheets = [s for r in results for s in r["sheets"]]
     if sheets:
         md += ["", "## Contact sheets", ""] + [f"- {os.path.relpath(s, ROOT)}" for s in sheets]

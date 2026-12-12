@@ -280,7 +280,7 @@ wait 450
 expect-screen sys_admin
 tap 124 35
 wait 450
-tap 80 135
+tap 80 90
 wait 450
 expect-screen sys_remove
 ui-check sys_remove
@@ -288,11 +288,11 @@ snap 07_remove
 tap 80 94
 wait 450
 expect-screen sys_admin
-tap 80 135
+tap 80 90
 wait 450
 tap 80 12
 wait 450
-tap 80 135
+tap 80 90
 wait 450
 tap 80 118
 wait 450
