@@ -376,11 +376,12 @@ template <class Mate> void mateAgrees(Room& r, const Mate& m) {
     }
 }
 
-// Who raced together, as this board's Results lists them: its kid and its mates, a bit a kid.
+// Who raced together, as this board's Results lists them: its kid and its mates in the race (one that left the party
+// before GO has no row), a bit a kid.
 uint32_t raceOf(const Kid& a, const paint::Duo& d) {
   uint32_t m = 1u << a.who.id;
   for (int i = 0; i < d.mates; i++)
-    for (int n = 0; n < 5; n++) if (!strcmp(d.mate[i].name, NAMES[n])) m |= 1u << n;
+    for (int n = 0; n < 5; n++) if (d.mate[i].in && !strcmp(d.mate[i].name, NAMES[n])) m |= 1u << n;
   return m;
 }
 
@@ -476,10 +477,11 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 // out at once), 1 (72: rivals jump at a hand-over), 2 (2412, 2894: a grip page waiting for good), 6 (1215: "no
 // winner" after a win), 3 (3108: places disagree), 9 (21: a board on the last Rally); 7090 (a finish heard by some
 // boards only, before its board lost power: places disagreed until every board passed finishes on); 15941626 (a
-// second finger tapped Results' Home: the harness kept checking a board whose kid had gone).
+// second finger tapped Results' Home: the harness kept checking a board whose kid had gone); 15993774 (five in, two
+// locks at once: frames of the losing lock, heard while the others moved over, ended the winning one).
 const chaos::Fixed FIXED[] = {{27, "clean"}, {72, "clean"}, {1458, "clean"}, {2412, "clean"}, {1215, "clean"},
                                {3108, "bursty"}, {21, "bursty"}, {2894, "laggy"}, {7090, "venue"},
-                               {15941626, "venue"}};
+                               {15941626, "venue"}, {15993774, "clean"}};
 
 int main(int argc, char** argv) {
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
