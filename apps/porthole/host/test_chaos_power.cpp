@@ -251,17 +251,21 @@ bool step(World& w, uint32_t dt, bool quiet = false) {
   if (inGame && s && s->left) { w.open.clear(); return false; }
   return true;
 }
+// The spell itself: play goes on, now and then spending a star with a save that cannot land.
+void playFull(World& w, const std::string& k) {
+  stars::award(w.spy[w.openK].stars, 3);   // a round's pay, to spend in the spell
+  while (w.ms < w.fullUntil && !w.disk.down) {
+    if (w.open == k && w.rng.pct(2)) w.spy[w.openK].buy = true;
+    step(w, w.rng.pct(50) ? 2000 : 33, w.rng.pct(50));
+  }
+}
 // Storage full for a while in a game (the board keeps running), then room again: with the same game open, its save is
 // on flash within the retries' longest wait (320 s), and Info's line is gone.
 void fullSpell(World& w) {
   w.fullSince = w.ms; w.fullUntil = w.ms + w.rng.range(3000, 400000); w.tries = w.opens = 0;
   const std::string k = w.open;
-  stars::award(w.spy[w.openK].stars, 3);   // a round's pay, to spend in the spell
   w.disk.refusing = w.disk.store(w.spy[w.openK].store()) | (w.rng.pct(30) ? Disk::NVS | Disk::NVS2 : 0);
-  while (w.ms < w.fullUntil && !w.disk.down) {
-    if (w.open == k && w.rng.pct(2)) w.spy[w.openK].buy = true;   // stars spent while the game's save cannot land
-    step(w, w.rng.pct(50) ? 2000 : 33, w.rng.pct(50));
-  }
+  playFull(w, k);
   w.disk.refusing = 0;
   for (const uint32_t end = w.ms + 330000; w.ms < end && !w.disk.down && w.open == k;) step(w, 1000, true);
   Spy* s = openSpy(w);
