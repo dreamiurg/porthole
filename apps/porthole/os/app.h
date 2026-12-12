@@ -68,6 +68,9 @@ class App {
   virtual void render() = 0;
   virtual Surface surface() const { return SURFACE_INDEXED; }   // polled every frame: a game may switch per screen
   virtual bool quiz() const { return false; }    // takes AppEnter::warmup (one game: Times Cards)
+  // The youngest profile age that sees this game on the launcher (shell/profiles.h: kids 5..10, Teen 13, Adult 18);
+  // 0, every profile. A profile of age 0 (migrated, never asked) counts as a kid.
+  virtual uint8_t minAge() const { return 0; }
   virtual Tint tint() const = 0;
   virtual bool asleep() const = 0;               // backlight dimming policy
   virtual bool soundOn(uint32_t ms) = 0;         // the shell gates this with the profile's mute

@@ -51,7 +51,12 @@ int Shell::demoPick(int i) const {
 }
 int Shell::games(int* on) const {
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
-  if (!demo_) { memcpy(on, all, m * sizeof *on); return m; }
+  if (!demo_) {   // a game made for older players (App::minAge) is not on a younger profile's launcher
+    const uint8_t age = active_ >= 0 ? prof_.rec[active_].age : 0;
+    int n = 0;
+    for (int i = 0; i < m; i++) if (active_ < 0 || apps_[all[i]]->minAge() <= age) on[n++] = all[i];
+    return n;
+  }
   int n = 0; bool picked[MAX_APPS] = {};   // the demo's picks first, a page of them
   for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) { on[n++] = k; picked[k] = true; } }
   for (int i = 0; i < m; i++) if (!picked[all[i]]) on[n++] = all[i];   // then every other game switched on
