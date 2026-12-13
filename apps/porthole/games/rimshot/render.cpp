@@ -29,7 +29,7 @@ constexpr Glyph FONT[] = {
     {'0', g("111101101101111")}, {'1', g("010110010010111")}, {'2', g("111001111100111")}, {'3', g("111001111001111")},
     {'4', g("101101111001001")}, {'5', g("111100111001111")}, {'6', g("111100111101111")}, {'7', g("111001010010010")},
     {'8', g("111101111101111")}, {'9', g("111101111001111")}, {'A', g("010101111101101")}, {'B', g("110101110101110")},
-    {'C', g("111100100100111")}, {'D', g("110101101101110")}, {'E', g("111100110100111")}, {'G', g("111100101101111")},
+    {'C', g("111100100100111")}, {'D', g("110101101101110")}, {'E', g("111100110100111")}, {'F', g("111100110100100")}, {'G', g("111100101101111")},
     {'H', g("101101111101101")}, {'I', g("111010010010111")}, {'K', g("101110100110101")}, {'L', g("100100100100111")},
     {'M', g("101111111101101")}, {'N', g("110101101101101")}, {'O', g("111101101101111")}, {'P', g("111101111100100")},
     {'R', g("110101110101101")}, {'S', g("111100111001111")}, {'T', g("111010010010010")}, {'U', g("101101101101111")},
@@ -89,11 +89,12 @@ void home(bool pressed) {
 // The paddle or the rim's track at a point in the rim's band.
 // The paddle as a direction and the cosine of its half width: a point is on it when its angle from that direction is
 // under the half width, a dot product instead of an atan2 a pixel.
-struct Paddle { float cx, sy, c2; };
-Paddle paddle(const World& w) { const float c = cosf(halfWidth(w)); return {cosf(w.pa), sinf(w.pa), c * c}; }
+struct Paddle { float cx, sy, c2, guardCos; };
+Paddle paddle(const World& w) { const float c = cosf(halfWidth(w)); return {cosf(w.pa), sinf(w.pa), c * c, cosf(opening(w.wave))}; }
 uint8_t rimCol(const Paddle& p, float px, float py, float r2) {
   const float d = px * p.cx + py * p.sy;
   if (d > 0 && d * d > p.c2 * r2) return r2 > (RIM - 4) * (RIM - 4) ? PADDLE_D : INK;
+  if (py < p.guardCos * sqrtf(r2)) return r2 > (RIM - 4) * (RIM - 4) ? BRICKS + 11 : BRICKS + 10;
   return r2 > (RIM - 3) * (RIM - 3) ? (uint8_t)RING : NONE;
 }
 // The brick under map pixel i, lit white for a moment when hit; NONE where there is none.
@@ -133,6 +134,8 @@ void movers(const World& w) {
   for (const Ball& b : w.balls) {   // a round 5x5 ball
     if (!b.active) continue;
     const int x = (int)lroundf((b.x + 240) / 3), y = (int)lroundf((b.y + 240) / 3);
+    // A dark outline separates the ball from the cream digits as it crosses the score.
+    gfx::rect(x - 2, y - 3, 5, 7, BLACK); gfx::rect(x - 3, y - 2, 7, 5, BLACK);
     gfx::rect(x - 1, y - 2, 3, 5, WHITE); gfx::rect(x - 2, y - 1, 5, 3, WHITE);
   }
 }
@@ -145,6 +148,17 @@ void ring(float k, uint8_t col) {   // the Hold page's progress under its card, 
 void hud(const View& v) {
   const World& w = *v.w;
   char s[24];
+  for (int i = 0; i < LIVES; i++) gfx::rect(72 + i * 6, 154, 3, 2, i < w.lives ? INK : RING);
+  if (v.page != Page::Play) return;   // the pause and score cards cover the centre
+  if (w.state == State::Clear) {
+    card(30, 50, 100, 40);
+    snprintf(s, sizeof s, "WAVE %d", w.wave);
+    text(s, 80, 56, 2, GOLD);
+    text("CLEAR!", 80, 69, 1, INK);
+    snprintf(s, sizeof s, "+%lu", (unsigned long)w.bonus);
+    text(s, 80, 78, 1, BRICKS + 6 + 1);
+    return;
+  }
   // The centre disc: score, then the chain or the wave; a pause mark over it (a tap there pauses).
   disc(80, 80, DISC_R, BG);
   gfx::rect(77, 69, 2, 4, DIM); gfx::rect(81, 69, 2, 4, DIM);
@@ -154,21 +168,14 @@ void hud(const View& v) {
   if (w.chain > 1) snprintf(s, sizeof s, "X%d", w.chain < CHAIN_MAX ? w.chain : CHAIN_MAX);
   else snprintf(s, sizeof s, "W%d", w.wave);
   text(s, 80, 86, 1, w.chain > 1 ? GOLD + 1 : DIM);
-  for (int i = 0; i < LIVES; i++) gfx::rect(72 + i * 6, 154, 3, 2, i < w.lives ? INK : RING);
-  if (w.state == State::Clear) {
-    card(30, 50, 100, 40);
-    snprintf(s, sizeof s, "WAVE %d", w.wave);
-    text(s, 80, 56, 2, GOLD);
-    text("CLEAR!", 80, 69, 1, INK);
-    snprintf(s, sizeof s, "+%lu", (unsigned long)w.bonus);
-    text(s, 80, 78, 1, BRICKS + 6 + 1);
-  } else if (v.page == Page::Play && held(w) && (v.ms / 500) % 2) { card(55, 97, 50, 11); text("TAP OR WAIT", 80, 100, 1, INK); }
+  if (held(w)) { card(55, 97, 50, 11); text("TAP OR WAIT", 80, 100, 1, INK); }
 }
 void title(const View& v) {
   card(22, 48, 116, 50);
   text("RIMSHOT", 80, 54, 3, INK);
   if (v.best) best(v.best, 74);
-  text("TILT TO STEER", 80, 84, 1, DIM);
+  else text("BREAK THE RING", 80, 74, 1, GOLD);
+  text("TILT LEFT AND RIGHT", 80, 84, 1, DIM);
   button(PLAY, "PLAY", v.pressPlay);
   home(v.pressHome);
 }
@@ -186,7 +193,7 @@ void hold(const View& v) {
 void pause(const View& v) {
   card(30, 56, 100, 70);
   text("PAUSED", 80, 64, 2, INK);
-  text("TILT TO STEER", 80, 82, 1, DIM);
+  text("TILT LEFT AND RIGHT", 80, 82, 1, DIM);
   button(RESUME, "PLAY", v.pressPlay);
   home(v.pressHome);
 }
@@ -240,11 +247,14 @@ void build(Map& m, const World& w) {
 void draw(const View& v) {
   gfx::textLogReset();
   field(v);
-  movers(*v.w);
+  if (v.page != Page::Play) movers(*v.w);
   switch (v.page) {
     case Page::Title: title(v); break;
     case Page::Hold: hold(v); break;
-    case Page::Play: hud(v); break;
+    case Page::Play:
+      hud(v);
+      if (v.w->state == State::Play) movers(*v.w);   // keep the ball visible across the score disc
+      break;
     case Page::Pause: hud(v); pause(v); break;
     case Page::Over: hud(v); over(v); break;
   }

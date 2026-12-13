@@ -91,10 +91,10 @@ fact about something missed. Items and bins have googly eyes. Nothing is saved, 
 ## Rimshot: a paddle on the rim (teens and grown-ups)
 
 Open **Rimshot** on a teen's or a grown-up's launcher (kids' launchers do not show it) and tap **Play**. Hold the
-board still the way you will play: flat-ish in the hands, or upright in the wheel. A paddle rides the rim and bricks
-sit in rings, three at first and up to five; tilt the board toward where the ball is going and the paddle slides there (in the wheel, turning
-it moves the paddle round, three times as far). Break every ring for the next, faster wave; three balls lost and the
-game is over. Bricks drop powers: a wide paddle, more balls, a slower ball. A tap launches a waiting ball; the score
+board still in your hands or upright in the wheel. Tip left or right to slide the paddle that way. Level it
+to return to the bottom. You never need to tip it away from you. The blue guard bounces the ball back.
+Start with eight bricks and a wide paddle covering part of a 120-degree opening. Each wave adds a ring and
+widens the opening until the whole circle is in play on wave five. Three balls lost and the game is over. Bricks drop powers: a wide paddle, more balls, a slower ball. A tap launches a waiting ball; the score
 in the middle pauses. No sounds.
 
 Design and tilt tuning: [game brief](games/rimshot/AGENTS.md)

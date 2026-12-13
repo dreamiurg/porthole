@@ -9,8 +9,8 @@ float rand01(uint32_t& s) {   // mulberry32, as the reference engine
   t ^= t + (t ^ (t >> 7)) * (t | 61);
   return (float)((t ^ (t >> 14)) >> 0) / 4294967296.0f;
 }
-float halfWidth(const World& w) { return (w.wide > 0 ? WIDE_DEG : HALF_DEG) * PI_F / 180; }
-float speed(const World& w) { const float s = SPEED0 + SPEED_WAVE * w.wave; return s > SPEED_MAX ? SPEED_MAX : s; }
+float halfWidth(const World& w) { return ((w.wide > 0 ? WIDE_DEG : HALF_DEG) + extraWidth(w.wave)) * PI_F / 180; }
+float speed(const World& w) { const float s = SPEED0 + SPEED_WAVE * (w.wave - 1); return s > SPEED_MAX ? SPEED_MAX : s; }
 int alive(const World& w) {
   int n = 0;
   for (int i = 0; i < w.nBricks; i++) n += w.bricks[i].alive;
@@ -22,7 +22,7 @@ bool held(const World& w) {
 }
 
 static void buildWave(World& w) {
-  const int rings = w.wave + 2 < MAX_RINGS ? w.wave + 2 : MAX_RINGS;
+  const int rings = w.wave < MAX_RINGS ? w.wave : MAX_RINGS;
   w.nBricks = 0;
   for (int ri = 0; ri < rings; ri++) {
     const Ring& r = RINGS[ri];
@@ -33,16 +33,21 @@ static void buildWave(World& w) {
       b = Brick{};
       b.r0 = r.r0; b.r1 = r.r1; b.a0 = off + i * TAU / r.count; b.a1 = off + (i + 1) * TAU / r.count;
       b.ring = (uint8_t)ri; b.gold = rand01(w.seed) < GOLD_P;
-      b.hp = (!b.gold && ri == rings - 1 && w.wave > 1) ? 2 : 1;   // the outer ring is tough from wave 2
+      b.hp = (!b.gold && ri == rings - 1 && w.wave >= 4) ? 2 : 1;   // the outer ring is tough from wave 4
       b.col = (uint8_t)((i + ri * 2) % 5); b.alive = true;
     }
   }
   w.wide = 0; w.chain = 0; w.built++;
   for (Drop& d : w.drops) d.active = false;
 }
+static void onPaddle(Ball& b, float pa) {
+  constexpr float rest = RIM - PADDLE_T - BALL_R - 1;
+  b.x = cosf(pa) * rest; b.y = sinf(pa) * rest;
+}
 static void resetBall(World& w) {
   for (Ball& b : w.balls) b.active = false;
   w.balls[0] = Ball{0, 0, 0, 0, true, true};
+  onPaddle(w.balls[0], w.pa);
   w.heldT = 0;
   for (Drop& d : w.drops) d.active = false;
 }
@@ -56,6 +61,7 @@ void newGame(World& w, uint32_t seed, bool attract) {
 void launch(World& w) {
   for (Ball& b : w.balls) {
     if (!b.active || !b.held) continue;
+    onPaddle(b, w.pa);
     const float a = w.pa + PI_F + (rand01(w.seed) - 0.5f) * 0.5f, s = speed(w);
     b.vx = cosf(a) * s; b.vy = sinf(a) * s; b.held = false;
   }
@@ -97,13 +103,26 @@ static bool farthest(const World& w, float x, float y, float* heading) {
   }
   return bd >= 0;
 }
+// Each half of the guard banks the ball toward the opposite side of the opening.
+// Aiming through the field prevents glancing loops along the wall. The player still
+// needs to catch the return before getting the paddle's last-brick aim assist.
+static void guard(const World& w, Ball& b, const Polar& p) {
+  const float target = HOME_ANGLE + copysignf(opening(w.wave) * GUARD_BANK, p.ux);
+  const float dx = cosf(target) - p.ux, dy = sinf(target) - p.uy;
+  const float scale = hypotf(b.vx, b.vy) / hypotf(dx, dy);
+  b.vx = dx * scale; b.vy = dy * scale;
+}
 // Off the paddle at an angle that follows where it hit; false when the ball is not on the paddle. With LAST_FEW
 // bricks left it goes off toward the farthest one, the hit only nudging it: the last bricks of a wave never turn into a
 // long hunt (a tilt is not a precise aim, and a ball bent in flight can circle a brick for minutes).
-static bool offPaddle(World& w, Ball& b, const Polar& p) {
+static bool offRim(World& w, Ball& b, const Polar& p) {
   if (p.vr <= 0 || p.r + BALL_R < RIM - PADDLE_T || p.r >= RIM + 2) return false;
   const float off = wrap(p.a - w.pa), half = halfWidth(w) + BALL_R / p.r;
-  if (fabsf(off) > half) return false;
+  if (fabsf(off) > half) {
+    if (fabsf(wrap(p.a - HOME_ANGLE)) <= opening(w.wave)) return false;
+    guard(w, b, p);
+    return true;
+  }
   const float k = off / half, s = hypotf(b.vx, b.vy), jitter = (rand01(w.seed) - 0.5f) * 2 * BOUNCE_JITTER;
   float aim = 0;
   const float na = alive(w) <= LAST_FEW && farthest(w, b.x, b.y, &aim) ? aim + k * AIM_STEER + jitter * AIM_STEER
@@ -119,8 +138,11 @@ static void broken(World& w, Brick& k) {   // its points, its sparks, and a gold
   const float ac = (k.a0 + k.a1) / 2, rm = (k.r0 + k.r1) / 2;
   burst(w, k, cosf(ac) * rm, sinf(ac) * rm);
   if (!k.gold) return;
+  // A capsule from behind the guard must still be reachable.
+  const float offset = wrap(ac - HOME_ANGLE), limit = opening(w.wave);
+  const float drift = (fmaxf(-limit, fminf(limit, offset)) - offset) / (RIM - PADDLE_T - rm);
   for (Drop& d : w.drops)
-    if (!d.active) { d = Drop{ac, rm, (uint8_t)((int)(rand01(w.seed) * (float)POWERS) % POWERS), true}; break; }
+    if (!d.active) { d = Drop{ac, rm, (uint8_t)((int)(rand01(w.seed) * (float)POWERS) % POWERS), true, drift}; break; }
 }
 // The ball off brick k, if it touches it: back along whichever axis it went in least.
 static bool hitBrick(World& w, Ball& b, Brick& k, const Polar& p, float h) {
@@ -139,11 +161,10 @@ static bool hitBrick(World& w, Ball& b, Brick& k, const Polar& p, float h) {
 }
 // One substep of one ball: the paddle on the rim first, then the bricks (one a substep, as the reference).
 static void moveBall(World& w, Ball& b, float h) {
-  const float rest = RIM - PADDLE_T - BALL_R - 1;
-  if (b.held) { b.x = cosf(w.pa) * rest; b.y = sinf(w.pa) * rest; return; }
+  if (b.held) { onPaddle(b, w.pa); return; }
   b.x += b.vx * h; b.y += b.vy * h;
   const Polar p = polar(b);
-  if (offPaddle(w, b, p)) return;
+  if (offRim(w, b, p)) return;
   if (p.r > LOST_R) { b.active = false; return; }
   for (int i = 0; i < w.nBricks; i++) if (hitBrick(w, b, w.bricks[i], p, h)) return;
 }
@@ -167,6 +188,7 @@ static void drops(World& w, float dt) {   // falling powers: caught by the paddl
   const float reach = halfWidth(w) + 0.08f;
   for (Drop& d : w.drops) {
     if (!d.active) continue;
+    if (d.r < RIM - PADDLE_T) d.a += d.drift * fminf(DROP_SPEED * dt, RIM - PADDLE_T - d.r);
     d.r += DROP_SPEED * dt;
     if (d.r > RIM - PADDLE_T && d.r < RIM + 4 && fabsf(wrap(d.a - w.pa)) < reach) { d.active = false; power(w, d.kind); }
     else if (d.r >= 245) d.active = false;

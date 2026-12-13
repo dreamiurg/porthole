@@ -1,0 +1,24 @@
+wait 840
+snap restart
+tap 72 66
+wait 600
+snap repick
+tap 95 136
+wait 560
+snap repage
+tap 94 134
+wait 680
+snap repage2
+tap 103 72
+wait 760
+snap record
+tap 81 24
+wait 640
+snap exit
+tap 101 72
+wait 1960
+snap late
+wait 1900
+snap late2
+wait 2000
+snap late3

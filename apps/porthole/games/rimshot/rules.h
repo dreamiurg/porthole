@@ -9,12 +9,12 @@ enum class State : uint8_t { Play, Clear, Over };
 enum Power : uint8_t { WIDE, MULTI, SLOWER, POWERS };
 struct Brick { float r0 = 0, r1 = 0, a0 = 0, a1 = 0, hitT = -9; uint8_t ring = 0, col = 0, hp = 0; bool gold = false, alive = false; };
 struct Ball { float x = 0, y = 0, vx = 0, vy = 0; bool held = false, active = false; };
-struct Drop { float a = 0, r = 0; uint8_t kind = 0; bool active = false; };
+struct Drop { float a = 0, r = 0; uint8_t kind = 0; bool active = false; float drift = 0; };
 struct Spark { float x = 0, y = 0, vx = 0, vy = 0, age = 0, life = 0; uint8_t col = 0; bool gold = false, active = false; };
 struct World {
   State state = State::Play;
   uint32_t seed = 1, score = 0, bonus = 0;
-  float t = 0, pa = -PI_F / 2, wide = 0, clearUntil = 0, heldT = 0;
+  float t = 0, pa = HOME_ANGLE, wide = 0, clearUntil = 0, heldT = 0;
   uint8_t lives = LIVES, wave = 1, chain = 0;
   bool attract = false;                 // the title's demo: no score, no lives, waves loop
   uint32_t catches = 0, lost = 0, waves = 0;   // for telemetry and the tests

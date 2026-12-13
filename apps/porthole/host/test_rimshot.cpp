@@ -32,7 +32,12 @@ static float exitAngle(const Ball& b) {
   const float t = -p + sqrtf(fmaxf(0, p * p - q));
   return atan2f(b.y + dy * t, b.x + dx * t);
 }
-static void perfect(World& w) { const Ball* b = flying(w); if (b) w.pa = exitAngle(*b); }
+static void track(World& w, float error = 0) {
+  const Ball* b = flying(w);
+  if (!b) return;
+  const float limit = travel(w.wave);
+  w.pa = HOME_ANGLE + std::clamp(wrap(exitAngle(*b) + error - HOME_ANGLE), -limit, limit);
+}
 
 static void waves() {
   World w;
@@ -40,19 +45,44 @@ static void waves() {
   CHECK(w.state == State::Play && w.lives == LIVES && w.wave == 1 && held(w));
   int rings = 0;
   for (int i = 0; i < w.nBricks; i++) rings = w.bricks[i].ring + 1 > rings ? w.bricks[i].ring + 1 : rings;
-  CHECK(rings == 3 && w.nBricks >= 8 + 10 && w.nBricks <= 8 + 12 + 16);
+  CHECK(speed(w) == 150 && halfWidth(w) > 28 * RAD);
+  CHECK(rings == 1 && w.nBricks == 8);
   for (int i = 0; i < w.nBricks; i++) CHECK(w.bricks[i].hp == 1);   // wave 1: nothing tough
   // A held ball goes by itself: no touch is needed to play.
   for (int i = 0; i < (int)(AUTO_LAUNCH_S / STEP_S) + 2; i++) step(w);
   CHECK(!held(w) && flying(w));
 }
+// A shot at the same spot can bounce safely in one wave and cost a life in the next.
+// Aim well clear of the centred paddle. Verify both sides, including the top after the guard is gone.
+static void rimShots() {
+  for (int wave = 1; wave <= 5; wave++) {
+    for (int side : {-1, 1}) {
+      for (int deg : {50, 75, 105, 135, 165, 180}) {
+        World w;
+        newGame(w, 3);
+        w.wave = wave;
+        const float a = HOME_ANGLE + side * deg * RAD;
+        Ball& b = w.balls[0];
+        b = Ball{201 * cosf(a), 201 * sinf(a), 150 * cosf(a), 150 * sinf(a), false, true};
+        for (int tick = 0; tick < 23; tick++) step(w);
+        CHECK(w.catches == 0);
+        if (deg > 30 + wave * 30) {
+          CHECK(w.lives == LIVES && !b.held && b.x * b.vx + b.y * b.vy < 0);
+          CHECK(fabsf(hypotf(b.vx, b.vy) - 150) < 0.01f);
+        } else {
+          CHECK(w.lives == LIVES - 1 && b.held);
+        }
+      }
+    }
+  }
+}
 static void wavesFaster() {
   World w;
   newGame(w, 7);
   launch(w);
-  // A perfect paddle clears wave after wave, never losing a ball, and each wave is faster with a tough outer ring.
+  // A perfect paddle reaches the tougher outer ring without losing a life.
   float last = speed(w);
-  for (int i = 0; i < 60 * 60 * 15 && w.wave < 4; i++) { perfect(w); step(w); }
+  for (int i = 0; i < 60 * 60 * 15 && w.wave < 4; i++) { track(w); step(w); }
   CHECK(w.wave >= 4 && w.lives == LIVES && w.waves >= 3 && w.score > 0 && speed(w) > last);
   int tough = 0;
   for (int i = 0; i < w.nBricks; i++) tough += w.bricks[i].hp == 2;
@@ -65,8 +95,7 @@ static void lastBricks() {
     World w; newGame(w, seed); launch(w);
     float t3 = -1;
     for (int i = 0; i < 60 * 600 && w.state == State::Play; i++) {
-      const Ball* b = flying(w);
-      if (b) w.pa = exitAngle(*b) + 0.15f * sinf(i * 0.05f);
+      track(w, 0.15f * sinf(i * 0.05f));
       step(w);
       if (t3 < 0 && alive(w) <= 3) t3 = w.t;
     }
@@ -79,7 +108,7 @@ static void lastBricks() {
 // 25 deg, is a wheel.
 static void grips() {
   Steering s;
-  s.calibrate({0, 707, -707}); CHECK(s.grip() == steer::HAND && s.scheme() == POINT);
+  s.calibrate({0, 707, -707}); CHECK(s.grip() == steer::HAND && s.scheme() == POSITION);
   s.calibrate({0, 342, -940}); CHECK(s.grip() == steer::HAND);
   s.calibrate({0, 906, -423}); CHECK(s.grip() == steer::WHEEL && s.scheme() == POSITION);
   s.calibrate({0, 1000, 0}); CHECK(s.grip() == steer::WHEEL);
@@ -121,6 +150,22 @@ static void powers() {
   for (int i = 0; i < 60; i++) step(w);
   CHECK(!w.drops[0].active);
 }
+static void goldBehindGuard() {
+  World w;
+  newGame(w, 9);
+  // Break a gold brick above the score. Park at the left end of the opening.
+  w.bricks[5].gold = true;
+  const float a = (w.bricks[5].a0 + w.bricks[5].a1) / 2;
+  Ball& b = w.balls[0];
+  b = Ball{33 * cosf(a), 33 * sinf(a), 150 * cosf(a), 150 * sinf(a), false, true};
+  step(w);
+  CHECK(w.drops[0].active && w.drops[0].r < 60);
+  w.drops[0].kind = WIDE;
+  w.pa = HOME_ANGLE + travel(1);
+  b.held = true;
+  for (int i = 0; i < 180 && !w.wide; i++) step(w);
+  CHECK(w.wide > 0 && !w.drops[0].active);
+}
 static void scoring() {
   World w;
   newGame(w, 9);
@@ -139,7 +184,7 @@ static void scoring() {
 static void seeded() {   // the same seed and the same paddle play the same game
   World a, b;
   newGame(a, 11); newGame(b, 11);
-  for (int i = 0; i < 60 * 40; i++) { perfect(a); perfect(b); step(a); step(b); }
+  for (int i = 0; i < 60 * 40; i++) { track(a); track(b); step(a); step(b); }
   CHECK(a.score == b.score && a.wave == b.wave && alive(a) == alive(b));
   World attract;
   newGame(attract, 2, true);
@@ -172,7 +217,12 @@ static void desired(const Hand& h, const Ball* b, float paSeen, float out[2]) {
   if (!b) { if (h.grip == steer::HAND && h.scheme == POINT) return; out[0] = h.pose[0]; out[1] = h.pose[1]; return; }
   const float want = exitAngle(*b), err = wrap(want - paSeen);
   switch (h.scheme) {
-    case POSITION: out[0] = fmaxf(-90, fminf(90, wrap(want - PI_F / 2) / RAD / FEEL.gain)); break;
+    case POSITION: {
+      const float gain = h.grip == steer::WHEEL ? FEEL.gain : FEEL.handGain;
+      const float turn = -wrap(want - HOME_ANGLE) / RAD / gain;
+      out[0] = turn + copysignf(FEEL.centre, turn);
+      break;
+    }
     case RATE: out[0] = fmaxf(-30, fminf(30, err / RAD * 0.5f)); break;
     default: {   // tip toward the ball's exit, more while the paddle is far
       const float m = fminf(25, 4 + fabsf(err) / RAD * 0.4f);
@@ -217,6 +267,7 @@ static Score play(steer::Grip grip, Scheme scheme, uint32_t seed, const Feel& fe
       float want[2];
       desired(h, frame >= (uint32_t)lag && seenAny[then] ? &seenBall[then] : nullptr, seenPa[then], want);
       move(h, want, 0.016f, rng);
+      s.setWave(w.wave);
       w.pa = s.update(sensor.read(gravityOf(h), ms), 16, w.pa, feel);
       const uint32_t lostBefore = w.lost;
       const Ball before = b ? *b : Ball{};
@@ -262,10 +313,12 @@ static void stillHands(bool table) {
   for (const char* name : {"clean", "table", "hand", "drift", "spiky"})
     for (uint32_t seed = 1; seed <= 4; seed++) {
       if (table) fprintf(stderr, "still %-6s seed %u: hand %.2f deg, wheel %.2f deg\n", name, (unsigned)seed,
-                        stillDrift(steer::HAND, POINT, room(name), seed, 12), stillDrift(steer::WHEEL, POSITION, room(name), seed, 20));
+                        stillDrift(steer::HAND, POSITION, room(name), seed, 5), stillDrift(steer::WHEEL, POSITION, room(name), seed, 10));
+      CHECK(stillDrift(steer::HAND, POSITION, room(name), seed, 0) < 1);
+      CHECK(stillDrift(steer::HAND, POSITION, room(name), seed, 5) < 3);
       CHECK(stillDrift(steer::HAND, POINT, room(name), seed, 0) < 1);          // held level: nothing moves
       CHECK(stillDrift(steer::HAND, POINT, room(name), seed, 12) < 3);         // held tipped: steady where it went
-      CHECK(stillDrift(steer::WHEEL, POSITION, room(name), seed, 20) < 3);   // a turned wheel: steady where it is
+      CHECK(stillDrift(steer::WHEEL, POSITION, room(name), seed, 10) < 3);   // a turned wheel: steady where it is
     }
 }
 // A flick: tipped hard toward the paddle's far side and held. The paddle gets there inside half a second and never
@@ -273,6 +326,7 @@ static void stillHands(bool table) {
 static void flick() {
   Steering s;
   s.calibrate(neutralOf(steer::HAND));
+  s.setScheme(POINT);
   const tilt::Grav tipped = grip::gravityFor(-500, 0, neutralOf(steer::HAND));   // 30 degrees, left edge down
   float pa = 0.2f, beyond = 0;   // just below the right-hand side
   int ms = 0;
@@ -286,16 +340,52 @@ static void flick() {
   // In a wheel: a quick quarter turn lands the paddle and it stays.
   Steering wheel;
   wheel.calibrate(grip::UPRIGHT);
+  wheel.setWave(2);
   float p = wheel.home();
-  const tilt::Grav turned = {(int)lroundf(1000 * sinf(30 * RAD)), (int)lroundf(1000 * cosf(30 * RAD)), 0};
+  const tilt::Grav turned = {(int)lroundf(1000 * sinf(35 * RAD)), (int)lroundf(1000 * cosf(35 * RAD)), 0};
   for (int i = 0; i < 40; i++) p = wheel.update(turned, 16, p);
-  CHECK(fabsf(wrap(p - (PI_F / 2 + 90 * RAD))) < FEEL.hold * RAD);
+  CHECK(p > 0 && p < 26 * RAD);
+}
+
+// Move across the opening, including a reversal that would take a shorter path through
+// the closed top. At either end the paddle covers the last exposed pixel.
+static void sideToSide(tilt::Grav neutral, tilt::Grav right, tilt::Grav left) {
+  for (int wave = 1; wave <= 5; wave++) {
+    Steering s;
+    s.calibrate(neutral);
+    s.setWave(wave);
+    World w;
+    w.wave = wave;
+    float pa = s.home();
+    for (int dir : {1, -1}) {
+      for (int i = 0; i < 65; i++) {
+        const float next = s.update(dir == 1 ? right : left, 33, pa);
+        CHECK(fabsf(wrap(next - s.home())) <= opening(wave));
+        CHECK(fabsf(wrap(next - pa)) <= (wave <= 2 ? 7 : 13) * 0.0331f);
+        pa = next;
+      }
+      CHECK(dir * wrap(s.home() - pa) + halfWidth(w) >= opening(wave));
+    }
+    for (int i = 0; i < 60; i++) pa = s.update(neutral, 33, pa);
+    CHECK(fabsf(wrap(pa - s.home())) <= (s.grip() == steer::HAND ? FEEL.handHold : FEEL.hold) * RAD);
+  }
+}
+static void positionControl() {
+  sideToSide(grip::UPRIGHT, {906, 423, 0}, {-906, 423, 0});
+  sideToSide({0, 0, -1000}, {600, 0, -800}, {-600, 0, -800});
+  for (auto n : {grip::UPRIGHT, tilt::Grav{0, 0, -1000}}) {
+    Steering s;
+    s.calibrate(n);
+    float pa = s.home();
+    for (int i = 0; i < 100; i++) pa = s.update({0, 707, -707}, 33, pa);
+    CHECK(pa == s.home());   // pitching the device alone does not steer
+  }
 }
 
 // The modelled hand, every scheme, in an ordinary room: the chosen schemes catch most balls.
 static void feel(bool table) {
   struct Row { const char* name; steer::Grip grip; Scheme scheme; };
-  const Row rows[] = {{"hand POINT", steer::HAND, POINT}, {"hand RATE", steer::HAND, RATE},
+  const Row rows[] = {{"hand POSITION", steer::HAND, POSITION}, {"hand RATE", steer::HAND, RATE},
                       {"wheel POSITION", steer::WHEEL, POSITION}, {"wheel RATE", steer::WHEEL, RATE}};
   float rate[4] = {};
   for (int i = 0; i < 4; i++) {
@@ -330,8 +420,8 @@ static void sweep() {
 int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "--sweep")) { sweep(); return 0; }
   const bool table = argc > 1 && !strcmp(argv[1], "--feel");
-  waves(); wavesFaster(); lastBricks(); grips(); losing(); powers(); scoring(); seeded();
-  stillHands(table); flick(); feel(table);
+  waves(); wavesFaster(); lastBricks(); grips(); losing(); powers(); goldBehindGuard(); scoring(); seeded();
+  rimShots(); positionControl(); stillHands(table); flick(); feel(table);
   printf("test_rimshot: %d checks passed\n", checks);
   return 0;
 }
