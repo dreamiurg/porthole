@@ -1,0 +1,282 @@
+reset
+profile Pip 13
+tilt 0 1000 0
+wait 720
+snap launcher
+tap 97 137
+wait 640
+snap page2
+tap 95 139
+wait 600
+snap page3
+tap 104 74
+wait 800
+snap title
+tap 81 137
+snap scenery
+tap 112 118
+snap outside
+down 106 120
+wait 360
+move 135 89
+up
+snap cancel
+wait 640
+tap 104 118
+snap inside
+tap 105 116
+snap double
+wait 900
+snap wheel
+tilt -312 950 0
+wait 560
+snap steerleft
+tap 74 103
+wait 400
+snap shoot
+wait 480
+snap flight
+wait 400
+snap first
+tilt -154 989 0
+wait 600
+snap catch
+wait 700
+snap toward
+wait 500
+snap overlap
+wait 500
+snap hit
+wait 480
+snap a1
+wait 440
+snap a2
+wait 480
+snap a3
+wait 500
+snap a4
+tilt 26 1000 0
+wait 800
+snap a5
+wait 600
+snap a6
+wait 600
+snap a7
+wait 400
+snap a8
+tilt 174 987 0
+wait 640
+snap a9
+wait 880
+snap a10
+wait 740
+snap a11
+wait 700
+snap a12
+tilt -338 939 0
+wait 480
+snap a13
+wait 760
+snap a14
+wait 920
+snap a15
+wait 760
+snap a16
+tilt 312 948 0
+wait 520
+snap miss
+wait 960
+snap aftermiss
+wait 980
+snap serve
+tilt 101 995 0
+wait 760
+snap b1
+wait 880
+snap b2
+wait 1000
+snap b3
+wait 760
+snap b4
+tilt -84 996 0
+wait 640
+snap b5
+wait 640
+snap b6
+wait 700
+snap b7
+wait 600
+snap b8
+tap 80 68
+wait 600
+snap pauseclear
+wait 500
+snap waiting
+tilt 0 1000 0
+down 88 112
+wait 860
+snap held
+up
+wait 540
+snap recal
+wait 960
+snap after
+wait 1000
+snap after2
+wait 960
+snap wave2
+tilt -480 879 0
+wait 480
+snap side
+wait 520
+snap c1
+wait 440
+snap c2
+wait 400
+snap c3
+wait 400
+snap c4
+tilt -344 938 0
+wait 560
+snap c5
+wait 600
+snap c6
+wait 560
+snap c7
+wait 560
+snap c8
+wait 440
+snap c9
+tilt -134 991 0
+wait 480
+snap c10
+wait 440
+snap c11
+wait 440
+snap c12
+wait 540
+snap c13
+tilt 90 995 0
+wait 440
+snap c14
+wait 540
+snap c15
+wait 540
+snap c16
+wait 640
+snap c17
+tilt 256 966 0
+wait 560
+snap c18
+wait 440
+snap c19
+wait 560
+snap c20
+wait 540
+snap c21
+tilt -354 936 0
+wait 840
+snap c22
+wait 760
+snap c23
+wait 580
+snap c24
+wait 520
+snap c25
+tilt 307 951 0
+wait 560
+snap c26
+wait 640
+snap c27
+wait 560
+snap c28
+wait 540
+snap c29
+tilt 60 995 0
+wait 400
+snap d1
+wait 640
+snap d2
+wait 600
+snap d3
+wait 620
+snap d4
+wait 520
+snap d5
+wait 840
+snap d6
+wait 800
+snap d7
+wait 680
+snap d8
+wait 600
+snap d9
+tap 61 120
+snap retry
+tilt 8 423 -906
+wait 280
+snap handangle
+tilt -12 421 -905
+wait 320
+snap handangle2
+tilt 7 423 -906
+wait 560
+snap handrest
+tilt 20 422 -906
+wait 280
+snap steady1
+tilt -21 422 -906
+wait 320
+snap steady2
+tilt 102 420 -900
+wait 360
+snap handright
+tilt -164 419 -891
+wait 560
+snap handleft
+tilt -20 422 -905
+wait 520
+snap backcenter
+down 83 101
+wait 760
+snap carry
+up
+snap aftercarry
+wait 560
+snap h1
+wait 520
+snap h2
+wait 520
+snap h3
+tilt 129 421 -898
+wait 680
+snap h4
+wait 520
+snap h5
+tap 79 71
+wait 640
+snap h6
+wait 700
+snap h7
+tap 80 73
+wait 640
+snap paused
+tap 84 26
+wait 760
+snap home
+tap 98 71
+wait 800
+snap returned
+tap 85 116
+down 80 22
+wait 1200
+snap heldhome
+up
+wait 440
+snap afterup
+tap 87 103
+wait 1240
+snap prestop
+tap 79 70
+wait 600
+snap stop

@@ -1,0 +1,167 @@
+reset
+profile Pip 13
+tilt 0 1000 0
+wait 700
+snap launcher
+tap 124 104
+wait 650
+snap neon
+tap 35 123
+wait 550
+snap retry
+tap 94 132
+wait 620
+snap page2
+tap 101 139
+wait 600
+snap page3
+tap 95 69
+wait 240
+snap ring
+wait 1000
+snap welcome
+tap 78 119
+snap play
+wait 500
+snap start
+wait 480
+snap prepare
+tilt 220 974 0
+wait 320
+snap right
+tap 72 104
+wait 160
+snap launch
+wait 320
+snap bounce
+tap 84 101
+wait 200
+snap again
+wait 320
+snap running
+tilt 60 999 0
+wait 350
+snap steer
+wait 280
+snap hit
+wait 280
+snap out
+tilt -45 998 0
+wait 440
+snap catch
+wait 480
+snap reflected
+wait 480
+snap togreen
+wait 260
+snap through
+wait 240
+snap through2
+wait 240
+snap through3
+wait 300
+snap through4
+tilt 315 950 0
+wait 360
+snap aim
+wait 360
+snap aim2
+wait 240
+snap aim3
+tilt 121 990 0
+wait 480
+snap hit2
+wait 480
+snap hit3
+wait 480
+snap hit4
+wait 480
+snap hit5
+wait 280
+snap ball
+wait 280
+snap ball2
+wait 280
+snap ball3
+tilt 258 966 0
+wait 720
+snap tryedge
+wait 600
+snap deflect
+wait 600
+snap deflect2
+wait 480
+snap deflect3
+tilt -260 966 0
+wait 400
+snap last
+wait 440
+snap next
+wait 400
+snap next2
+tap 80 79
+wait 440
+snap wave2
+wait 720
+snap wave2start
+wait 520
+snap wave2go
+tilt 0 1000 0
+tap 86 105
+wait 450
+snap resume
+wait 780
+snap ready2
+wait 480
+snap ready2b
+wait 650
+snap w2
+wait 850
+snap w2b
+wait 700
+snap w2c
+tap 61 112
+wait 640
+snap w2t
+wait 440
+snap w2x
+wait 400
+snap w2y
+tilt -154 986 0
+wait 480
+snap w2d
+wait 440
+snap w2e
+wait 320
+snap w2f
+tilt -220 970 0
+wait 640
+snap w2g
+wait 640
+snap w2h
+wait 400
+snap w2i
+tilt -496 867 0
+wait 340
+snap w2j
+wait 440
+snap w2k
+wait 560
+snap w2l
+wait 480
+snap w2m
+wait 400
+snap w2n
+wait 640
+snap w2o
+wait 480
+snap w2p
+tilt -380 925 0
+wait 400
+snap w2q
+wait 520
+snap w2r
+wait 520
+snap w2s
+wait 480
+snap w2tt

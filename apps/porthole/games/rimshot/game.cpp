@@ -59,7 +59,9 @@ bool Game::pressing(paint::Box b) const { return in_.down && inside(in_.downX, i
 void Game::bot() {   // the title's demo: a calm paddle that follows the ball, never perfect
   for (const Ball& b : world_.balls) {
     if (!b.active || b.held) continue;
-    const float d = wrap(exitAngle(b) + 0.1f * sinf(world_.t * 1.7f) - world_.pa);
+    const float limit = travel(world_.wave);
+    const float aim = wrap(exitAngle(b) - HOME_ANGLE) + 0.1f * sinf(world_.t * 1.7f);
+    const float d = std::clamp(aim, -limit, limit) - wrap(world_.pa - HOME_ANGLE);
     world_.pa = wrap(world_.pa + fmaxf(-0.12f, fminf(0.12f, d)));
     return;
   }
@@ -74,6 +76,7 @@ void Game::finish() {
   go(paint::Page::Over);
 }
 void Game::play(uint32_t dt) {
+  steering_.setWave(world_.wave);
   world_.pa = steering_.update({in_.gx, in_.gy, in_.gz}, dt, world_.pa);
   const int dx = in_.downX - 80, dy = in_.downY - 80;
   UiAudit::add(80 - paint::DISC_R, 80 - paint::DISC_R, 2 * paint::DISC_R, 2 * paint::DISC_R);
@@ -140,7 +143,7 @@ void Game::over(uint32_t dt) {
 void Game::render() {
   if (map_.built != world_.built) paint::build(map_, world_);
   paint::View v;
-  v.page = page_; v.w = &world_; v.map = &map_; v.ms = ms_; v.best = best_[who_];
+  v.page = page_; v.w = &world_; v.map = &map_; v.best = best_[who_];
   v.hold = holdProgress();
   v.wheel = holdWheel_; v.newBest = newBest_;
   v.pressHome = pressing(paint::HOME);

@@ -18,7 +18,7 @@ struct View {
   Page page = Page::Title;
   const World* w = nullptr;
   const Map* map = nullptr;
-  uint32_t ms = 0, best = 0;
+  uint32_t best = 0;
   float hold = 0;        // the Hold page's ring, 0..1
   bool wheel = false;    // the Hold page: the board is held like a wheel now (else in the hands)
   bool newBest = false, pressHome = false, pressPlay = false;

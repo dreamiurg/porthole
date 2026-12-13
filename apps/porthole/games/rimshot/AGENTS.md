@@ -1,7 +1,7 @@
 # Rimshot: agent brief
 
-A paddle rides the rim of the round screen; bricks sit in five rings around the centre. The ball bounces out from the
-middle, breaks bricks and comes back to the rim; the paddle sends it in again. The player steers the paddle by tilting
+A paddle rides the rim of the round screen; bricks sit in up to five rings around the centre. The ball launches from the
+paddle, breaks bricks and comes back to the rim; the paddle sends it in again. The player steers the paddle by tilting
 the board, never by touching it (a user decision of 2026-12-12). A tap anywhere launches a held ball sooner; otherwise the score
 disc in the centre pauses. For teens and grown-ups: `minAge()` is 13, so a kid's launcher never shows it (`shell/demo.cpp`,
 `Shell::games`; demo mode shows every game).
@@ -23,10 +23,15 @@ gold, a cream paddle, a 3x5 pixel font of its own (`render.cpp`). No sounds.
 
 ## Rules
 
-- A wave is rings of bricks (8, 12, 16, 20, 24 slots from the inside out): three in wave 1, four in wave 2, all five
-  from wave 3, some slots left open, a few bricks gold, the outer ring tougher from wave 2. Clear them all
-  for a bonus (100 times the wave, and 50 a life left); the next wave is a little faster (`SPEED_WAVE`, up to `SPEED_MAX`).
-- A ball that passes the paddle is lost; with no ball left a life goes. Three lives. The game ends at none.
+- Start with eight bricks and a blue guard. A ball can only escape through the gap below. The guard banks the ball
+  toward the opposite side of the opening, conserving speed. A bank gives no catch or aim assist. A capsule dropped
+  behind the guard drifts toward the nearest endpoint so the player can still catch it.
+- Add one ring per wave up to five (8, 12, 16, 20, 24 slots, gaps after the first ring). The opening grows from
+  120 degrees to 180, 240, 300 and finally 360 on wave five. The paddle spans 58 degrees at first, narrowing
+  by 6 degrees per wave to 34. A Wide adds 20 degrees. The ball starts at 150 px/s and speeds up by 18 per
+  wave to 330. Outer bricks take two hits from wave four unless gold.
+- Clear the bricks for a bonus (100 times the wave, plus 50 per remaining life). Lose a life when the last ball
+  goes past the paddle. The game ends after three lives.
 - Each new ball waits on the paddle and launches by itself after `AUTO_LAUNCH_S`, or at a tap.
 - Where the ball meets the paddle steers it (`BOUNCE_STEER`), with a small random turn (`BOUNCE_JITTER`) so a ball never
   loops forever through a cleared lane. With `LAST_FEW` bricks left the paddle sends the ball at the farthest one,
@@ -46,54 +51,34 @@ grip (`steer::grip`): upright (`wheelMg`, 866 mg or more in the screen's plane, 
 is hand-held. Rally's 650 mg would take a board held in the hands and tipped 45 deg toward the player for a wheel
 (a playtest finding). The Hold page names the grip it sees, WHEEL or IN HANDS, before it starts.
 
-Two schemes, picked by the grip:
-
-- **Hand-held: POINT.** The paddle slides toward the low side of the rim, like a bead on a hoop: tip the board toward
-  where the ball is going and the paddle goes there. Both axes steer (`steer::hand`). How far it is tipped sets the
-  speed through the curve (`dead` 3 deg, `full` 16 deg, `expo` 0.35, top `maxSpeed` 13 rad/s); it eases in on arrival
-  (`ease` 28/s), so it never overshoots. Inside the dead zone it stays put. A small tip's direction is less sure than a
-  big one's, so it holds within `tipNoise` / tip of where it is.
-- **Wheel: POSITION.** The wheel's turn sets where the paddle is: the bottom of the rim at the neutral, `gain` 3 times
-  the turn, so a third of a turn each way reaches the top. Only roll steers (`steer::roll`); leaning the wheel back or
-  forward does nothing. It travels at the same top speed and ease, and ignores a gap under `hold` 2 deg, so tremor
-  times the gain stays still.
-- **RATE** (the tip or turn sets the paddle's speed round the rim) stays in `control.h` for comparison and board checks
-  (`dbg steer rate`).
+Both grips use POSITION. A turn to the right moves the paddle right from the bottom, left moves it left,
+and returning to neutral brings it home. Only the wheel's roll or the hand's sideways tilt steers. No pitch
+is needed, even after the guard disappears. After 1.5 degrees of slack the wheel moves the paddle three
+degrees per degree turned, the hand six. The paddle stops with its edge just past each end of the opening.
+On a fully open circle the top is reachable from either direction. Reversals travel through the bottom.
+The response eases toward the target at 13/s, capped at 7 rad/s on the first two waves and 13 thereafter.
+The hold band ignores gaps under 2 degrees for wheel and 3.5 for hand. POINT and RATE remain debug comparisons.
 
 Reading: the board's gravity goes through `steer::Filter` (`os/steer.h`, shared by the tilt-steered games): each axis the median of
 its last three readings (one sensor spike never reaches the paddle; it costs one frame), then a One Euro filter (heavy
 smoothing while still, little lag while turning; `steer::Smooth`'s starting values). Implausible readings (not 1 g)
 are not fed. A 30 deg turn gets through the filter within 8 frames (`host/test_steer.cpp`).
 
-How the values were chosen: `host/test_rimshot.cpp` plays the game through the same `Steering` with a modelled hand
-(150 ms reaction, a damped wrist that turns at most 400 deg/s, 0.3 deg of tremor) on the motion-sensor chaos rooms of
-`host/chaos_imu.h`, 64 seeds of 10 games each per scheme (`build/host/test_rimshot --feel`; `--sweep` for the grid):
+The host model simulates a 150 ms reaction, a damped wrist and sensor noise. In a 64-seed run
+(`build/host/test_rimshot --feel`) it caught 91.5% hand-held and 91.3% in the wheel. These are simulated
+catches divided by catches plus lives lost, across waves. They do not measure a human success rate.
+The separate steady-grip test measures the angle range over ten seconds. With four seeds in each of the clean,
+table, hand, drift and spiky rooms the largest spread was 2.39 degrees in the hand and 1.25 in the wheel.
 
-| Grip and scheme | Catch rate | Note |
-| --- | --- | --- |
-| Hand, POINT | 0.77 | chosen |
-| Hand, RATE | 0.09 | the paddle keeps going after the hand has stopped; the hand must lead the ball |
-| Wheel, POSITION | 0.85 | chosen |
-| Wheel, RATE | 0.37 | same |
-
-Catch rate counts every catch: since the last bricks stopped dragging (games now move through more waves, where the
-ball is faster) it fell from 0.87 and 0.89; the comparison between schemes did not change.
-
-A still hand moves the paddle at most about 2 deg (hand-held, tipped 12 deg) and about 1 deg (wheel) across the clean,
-table, hand, drift and spiky rooms; a flick turns it half way round in 240 ms and stops without overshoot. The sweep
-said faster is better up to 13 rad/s; the model has no cost for a twitchy paddle, so that number is the first to check
-on a board.
-
-Try it before a board: in the browser emulator (`make webemu`) press the dark rim to tip the board toward the finger,
-or hold the arrow keys; on a phone, the motion sensor is the board's, and `Center` makes the current grip upright
-(a wheel) or flat (hand-held).
+Try it with `make webemu` and a teen or adult profile. Choose Upright for the left and right arrows,
+or Flat and drag the tilt pad sideways.
 
 Board check (once, on a real board, each grip):
 
 1. Hold still after the hold page: the paddle stays put.
 2. Tilt slowly: the paddle follows smoothly, no steps.
 3. Flick: the paddle gets there fast and stops without overshoot.
-4. In the wheel mount: the turn needed to reach every part of the rim is comfortable (a third of a turn each way).
+4. In the wheel mount: the turn needed to reach every part of the rim is comfortable (about 13 degrees each way at first, 62 at wave five).
 5. `M` over serial while playing: the frame rate holds.
 
 ## Saves, stars, telemetry
@@ -108,7 +93,7 @@ Board check (once, on a real board, each grip):
 
 - Screens: `rimshot_title`, `rimshot_hold`, `rimshot_play`, `rimshot_pause`, `rimshot_over`.
 - `debug` prints `[rimshot page= score= wave= lives= bricks= held= pa= grip= scheme= best=]`.
-- `dbg steer point|position|rate|grip` switches the scheme (grip: back to the grip's own), `dbg clear` ends the wave,
+- `dbg steer point|position|rate|grip` switches the scheme (grip: back to the default), `dbg clear` ends the wave,
   `dbg lose` leaves one life.
 - `host/test_rimshot.cpp`: waves, losing, powers, scoring, seeded games, and the tilt feel above (still hands, flicks,
   catch rates as hard floors). `host/test_chaos_imu.cpp` plays it on a bad sensor; playtests `e0_rimshot`,
