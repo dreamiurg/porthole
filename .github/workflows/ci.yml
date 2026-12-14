@@ -119,7 +119,7 @@ jobs:
           python-version: "3.11"
       - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev libsdl2-dev
       - run: pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # the versions the local hooks install (.pre-commit-config.yaml)
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .tool-versions  # the same Node (and bundled zlib) as local hooks via mise
       - run: make -C apps/porthole ci REQUIRE_NODE=1 REQUIRE_SDL=1  # the Biscuit art --check and the windowed sim must run here, not skip
