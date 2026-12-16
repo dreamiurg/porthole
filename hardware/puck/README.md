@@ -1,8 +1,8 @@
 # Pinstripe puck case
 
-[Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange. The lid fits the V13 wheel with a 40° clockwise turn.
+[Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). The same plate is plate 1 of the [whole kit](../porthole-H2D.3mf), with both wheels. One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange, with a globe and `porthole.games` in blue on its outer face: the lettering is a separate part on the blue filament that fills the lid’s first three layers flush. The lid fits the V13 wheel with a 40° clockwise turn.
 
-Bambu Studio estimates **1 h 45 min and 52.35 g of PLA** on the H2D, with 30.22 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+Bambu Studio estimates **1 h 51 min and 52.2 g of PLA** on the H2D, with 30.0 g of blue (`#164678`) and 22.1 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 
 ![The engraved domain viewed from across the table](preview/far-side.webp)
 
@@ -12,24 +12,24 @@ To add the lettering to a P014 puck, replace only the bezel. Earlier pucks, fit 
 
 | Print | Bambu Studio project | Individual mesh | H2D estimate |
 | --- | --- | --- | --- |
-| P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 23 min, 9.66 g |
-| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid STL](parts/lid.stl) | 37 min, 20.22 g |
-| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 35 min, 13.26 g |
+| P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 26 min, 9.2 g |
+| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid](parts/lid.stl) and [lettering](parts/lid-lettering.stl) | 41 min, 20.3 g |
+| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 40 min, 18.6 g |
 | Power slider | Select the slider in the complete project | [Slider STL](parts/slider.stl) | |
 
 For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
 
-For other slicers, import the two bezel meshes as parts of one object, keep their alignment, and put the screen-side lip on the bed. Put the middle plate’s broad board-facing surface on the bed with the insert holes facing up. Print the lower lid flat exterior down.
+For other slicers, import the two bezel meshes as parts of one object, keep their alignment, and put the screen-side lip on the bed. Do the same with the lid and its lettering, the lettering on the second filament. Put the middle plate’s broad board-facing surface on the bed with the insert holes facing up. Print the lower lid flat exterior down.
 
 ## Part numbers
 
-Each piece carries its part number raised on a visible face. File names stay the same when a piece is revised; this table names the current one.
+The pieces carry `porthole.games` and no part number. File names stay the same when a piece is revised; this table names the current one.
 
 | Number | Piece | Files |
 | --- | --- | --- |
 | P026 | Two-colour bezel with `porthole.games` lettering (its orange ring is the P014 pinstripe) | `parts/bezel.stl`, `parts/bezel-pinstripe.stl`, `parts/bezel.3mf` |
 | P025 | Middle plate with six battery stops | `parts/plate.stl`, `parts/plate.3mf` |
-| P024 | Lower lid with countersunk M3 seats | `parts/lid.stl`, `parts/lid.3mf` |
+| P024 | Lower lid with countersunk M3 seats and `porthole.games` on its outer face | `parts/lid.stl`, `parts/lid-lettering.stl`, `parts/lid.3mf` |
 | — | Power slider | `parts/slider.stl` |
 
 ## Parts for one puck
