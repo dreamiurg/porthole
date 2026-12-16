@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life and Rimshot.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot and Tangle.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -98,6 +98,16 @@ widens the opening until the whole circle is in play on wave five. Three balls l
 in the middle pauses. No sounds.
 
 Design and tilt tuning: [game brief](games/rimshot/AGENTS.md)
+
+## Tangle: light trails, for grown-ups
+
+Tangle shows only on a Teen or Adult profile's launcher. Up to four light trails race on a round arena; each
+leaves a line behind it, and a trail that runs into any line or the wall is out. Each round pays a point for each
+trail you outlast, and the first to 10 takes the match. Tilt the board to steer: held upright or in the wheel, turn
+it like a wheel; held in the hands, tip it the way you want the trail to go. A tap is the round's one hop over a line.
+The way you hold the board at the end of the 3, 2, 1 is straight ahead, so any comfortable grip works. You play
+against three bots. Nothing is saved, and there are no sounds. How the steering was tuned and tested:
+[steering](docs/tangle/steering.md).
 
 ## Times Cards: the times tables, a few minutes a day
 

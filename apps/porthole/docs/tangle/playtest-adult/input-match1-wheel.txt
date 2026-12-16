@@ -1,0 +1,769 @@
+reset
+profile Marta 18
+wait 500
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 100 73
+wait 800
+tilt 0 1000 0
+tap 80 117
+tilt 0 1000 0
+wait 3000
+snap x001
+tilt 0 1000 0
+wait 400
+snap x002
+tilt 52 998 0
+wait 300
+snap x003
+tilt 707 707 0
+wait 250
+snap x004
+tilt 766 642 0
+wait 250
+snap x005
+tilt 642 766 0
+wait 250
+snap x006
+tilt 173 984 0
+wait 250
+snap x007
+tilt -87 996 0
+wait 250
+snap x008
+tilt -342 939 0
+wait 250
+snap x009
+tilt 0 1000 0
+wait 250
+snap x010
+tilt 87 996 0
+wait 250
+snap x011
+tilt 34 999 0
+wait 300
+snap x012
+tilt 0 1000 0
+wait 300
+snap x013
+tilt 258 965 0
+wait 300
+snap x014
+tilt 422 906 0
+wait 300
+snap x015
+tilt 422 906 0
+wait 300
+snap x016
+tilt 173 984 0
+wait 300
+snap x017
+tilt -34 999 0
+wait 300
+snap x018
+tilt -342 939 0
+wait 300
+snap x019
+tilt -422 906 0
+wait 300
+snap x020
+tilt -173 984 0
+wait 300
+snap x021
+tilt 0 1000 0
+wait 300
+snap x022
+tilt 342 939 0
+wait 300
+snap x023
+tilt -422 906 0
+wait 300
+snap x024
+tilt -499 866 0
+wait 300
+snap x025
+tilt -422 906 0
+wait 300
+snap x026
+tilt -173 984 0
+wait 300
+snap x027
+tilt 0 1000 0
+wait 300
+snap x028
+tilt -258 965 0
+wait 300
+snap x029
+tilt -422 906 0
+wait 300
+snap x030
+tilt -173 984 0
+wait 300
+snap x031
+tilt 0 1000 0
+wait 300
+snap x032
+tilt 0 1000 0
+wait 300
+snap x033
+tilt 173 984 0
+wait 300
+snap x034
+tilt 342 939 0
+wait 300
+snap x035
+tilt 0 1000 0
+wait 3000
+tilt 0 1000 0
+wait 300
+snap x036
+tilt 0 1000 0
+wait 300
+snap x037
+tilt 0 1000 0
+wait 300
+snap x038
+tilt 0 1000 0
+wait 300
+snap x039
+tilt 0 1000 0
+wait 300
+snap x040
+tilt 0 1000 0
+wait 300
+snap x041
+tilt 499 866 0
+wait 300
+snap x042
+tilt 499 866 0
+wait 300
+snap x043
+tilt 342 939 0
+wait 300
+snap x044
+tilt 87 996 0
+wait 300
+snap x045
+tilt 0 1000 0
+wait 300
+snap x046
+tilt 258 965 0
+wait 300
+snap x047
+tilt 422 906 0
+wait 300
+snap x048
+tilt 342 939 0
+wait 300
+snap x049
+tilt 87 996 0
+wait 300
+snap x050
+tilt 0 1000 0
+wait 300
+snap x051
+tilt 0 1000 0
+wait 300
+snap x052
+tilt 0 1000 0
+wait 300
+snap x053
+tilt 0 1000 0
+wait 3000
+tilt 0 1000 0
+wait 300
+snap x054
+tilt 342 939 0
+wait 300
+snap x055
+tilt 422 906 0
+wait 300
+snap x056
+tilt 342 939 0
+wait 300
+snap x057
+tilt 0 1000 0
+wait 300
+snap x058
+tilt 0 1000 0
+wait 300
+snap x059
+tilt 0 1000 0
+wait 300
+snap x060
+tilt -173 984 0
+wait 300
+snap x061
+tilt -342 939 0
+wait 300
+snap x062
+tilt -342 939 0
+wait 300
+snap x063
+tilt 0 1000 0
+wait 300
+snap x064
+tilt 0 1000 0
+wait 300
+snap x065
+tilt -342 939 0
+wait 300
+snap x066
+tilt -342 939 0
+wait 300
+snap x067
+tilt -87 996 0
+wait 300
+snap x068
+tilt 0 1000 0
+wait 300
+snap x069
+tilt 0 1000 0
+wait 300
+snap x070
+tilt -173 984 0
+wait 300
+snap x071
+tilt -422 906 0
+wait 300
+snap x072
+tilt -422 906 0
+wait 300
+snap x073
+tilt -173 984 0
+wait 300
+snap x074
+tilt 0 1000 0
+wait 300
+snap x075
+tilt 0 1000 0
+wait 300
+snap x076
+tilt 0 1000 0
+wait 300
+snap x077
+tap 70 95
+snap h1
+tilt 0 1000 0
+wait 100
+snap x078
+tilt 0 1000 0
+wait 100
+snap x079
+tilt 0 1000 0
+wait 100
+snap x080
+tilt 0 1000 0
+wait 200
+snap x081
+tilt 0 1000 0
+wait 200
+snap x082
+tilt -87 996 0
+wait 300
+snap x083
+tilt -258 965 0
+wait 300
+snap x084
+tilt -342 939 0
+wait 300
+snap x085
+tilt 0 1000 0
+wait 300
+snap x086
+tap 100 113
+tilt 0 1000 0
+wait 300
+snap x087
+tilt 0 1000 0
+wait 300
+snap x088
+tilt 0 1000 0
+wait 300
+snap x089
+tilt 0 1000 0
+wait 300
+snap x090
+tilt 0 1000 0
+wait 300
+snap x091
+tilt 0 1000 0
+wait 300
+snap x092
+tilt 0 1000 0
+wait 300
+snap x093
+tilt 0 1000 0
+wait 300
+snap x094
+tilt 0 1000 0
+wait 300
+snap x095
+tilt 0 1000 0
+wait 2500
+tilt 0 1000 0
+wait 300
+snap x096
+tilt 0 1000 0
+wait 300
+snap x097
+tilt 0 1000 0
+wait 300
+snap x098
+tilt 0 1000 0
+wait 300
+snap x099
+tilt 342 939 0
+wait 300
+snap x100
+tilt 422 906 0
+wait 300
+snap x101
+tilt 422 906 0
+wait 300
+snap x102
+tilt 173 984 0
+wait 300
+snap x103
+tilt 0 1000 0
+wait 300
+snap x104
+tilt 0 1000 0
+wait 300
+snap x105
+tilt 0 1000 0
+wait 300
+snap x106
+tilt -87 996 0
+wait 300
+snap x107
+tilt -173 984 0
+wait 300
+snap x108
+tilt -87 996 0
+wait 300
+snap x109
+tilt 0 1000 0
+wait 300
+snap x110
+tilt 0 1000 0
+wait 300
+snap x111
+tilt 258 965 0
+wait 300
+snap x112
+tilt 422 906 0
+wait 300
+snap x113
+tilt 422 906 0
+wait 300
+snap x114
+tilt 422 906 0
+wait 300
+snap x115
+tilt 173 984 0
+wait 300
+snap x116
+tilt 0 1000 0
+wait 300
+snap x117
+tilt 0 1000 0
+wait 300
+snap x118
+tilt 0 1000 0
+wait 300
+snap x119
+tilt 0 1000 0
+wait 300
+snap x120
+tilt 0 1000 0
+wait 300
+snap x121
+tilt 0 1000 0
+wait 300
+snap x122
+tilt 0 1000 0
+wait 300
+snap x123
+tilt 0 1000 0
+wait 300
+snap x124
+tilt 0 1000 0
+wait 300
+snap x125
+tilt 0 1000 0
+wait 300
+snap x126
+tilt 0 1000 0
+wait 300
+snap x127
+tilt 0 1000 0
+wait 300
+snap x128
+tilt 0 1000 0
+wait 300
+snap x129
+tilt 0 1000 0
+wait 300
+snap x130
+tilt 0 1000 0
+wait 300
+snap x131
+tilt 342 939 0
+wait 250
+snap x132
+tilt 422 906 0
+wait 250
+snap x133
+tilt 422 906 0
+wait 250
+snap x134
+tilt 173 984 0
+wait 250
+snap x135
+tilt 0 1000 0
+wait 250
+snap x136
+tilt -87 996 0
+wait 250
+snap x137
+tilt 0 1000 0
+wait 250
+snap x138
+tilt 0 1000 0
+wait 250
+snap x139
+tilt 0 1000 0
+wait 250
+snap x140
+tilt 0 1000 0
+wait 250
+snap x141
+tilt 0 1000 0
+wait 250
+snap x142
+tilt 0 1000 0
+wait 250
+snap x143
+tilt -258 965 0
+wait 250
+snap x144
+tilt -258 965 0
+wait 250
+snap x145
+tilt -258 965 0
+wait 250
+snap x146
+tilt -207 978 0
+wait 250
+snap x147
+tilt -207 978 0
+wait 250
+snap x148
+tilt -207 978 0
+wait 250
+snap x149
+tilt -207 978 0
+wait 250
+snap x150
+tilt -207 978 0
+wait 250
+snap x151
+tilt -207 978 0
+wait 250
+snap x152
+tilt -207 978 0
+wait 250
+snap x153
+tilt -207 978 0
+wait 250
+snap x154
+tilt -207 978 0
+wait 250
+snap x155
+tilt 0 1000 0
+wait 250
+snap x156
+tilt 0 1000 0
+wait 250
+snap x157
+tilt -173 984 0
+wait 250
+snap x158
+tilt -258 965 0
+wait 250
+snap x159
+tilt -258 965 0
+wait 250
+snap x160
+tilt -258 965 0
+wait 250
+snap x161
+tilt -173 984 0
+wait 250
+snap x162
+tilt 0 1000 0
+wait 250
+snap x163
+tilt 0 1000 0
+wait 250
+snap x164
+tilt 173 984 0
+wait 250
+snap x165
+tilt 258 965 0
+wait 250
+snap x166
+tilt 258 965 0
+wait 250
+snap x167
+tilt 0 1000 0
+wait 4000
+tilt 0 1000 0
+wait 250
+snap x168
+tilt 342 939 0
+wait 250
+snap x169
+tilt 422 906 0
+wait 250
+snap x170
+tilt 422 906 0
+wait 250
+snap x171
+tilt 173 984 0
+wait 250
+snap x172
+tilt -87 996 0
+wait 250
+snap x173
+tilt -173 984 0
+wait 250
+snap x174
+tilt -258 965 0
+wait 250
+snap x175
+tilt -258 965 0
+wait 250
+snap x176
+tilt -207 978 0
+wait 250
+snap x177
+tilt -207 978 0
+wait 250
+snap x178
+tilt -207 978 0
+wait 250
+snap x179
+tilt -173 984 0
+wait 250
+snap x180
+tilt -173 984 0
+wait 250
+snap x181
+tilt -173 984 0
+wait 250
+snap x182
+tilt -173 984 0
+wait 250
+snap x183
+tilt -173 984 0
+wait 250
+snap x184
+tilt -173 984 0
+wait 250
+snap x185
+tilt -173 984 0
+wait 250
+snap x186
+tilt -173 984 0
+wait 250
+snap x187
+tilt -173 984 0
+wait 250
+snap x188
+tilt -173 984 0
+wait 250
+snap x189
+tilt -173 984 0
+wait 250
+snap x190
+tilt -173 984 0
+wait 250
+snap x191
+tilt 0 1000 0
+wait 300
+snap x192
+tilt 0 1000 0
+wait 300
+snap x193
+tilt 0 1000 0
+wait 300
+snap x194
+tilt 0 1000 0
+wait 300
+snap x195
+tilt 0 1000 0
+wait 300
+snap x196
+tilt 0 1000 0
+wait 300
+snap x197
+tilt 0 1000 0
+wait 300
+snap x198
+tilt 0 1000 0
+wait 300
+snap x199
+tilt 0 1000 0
+wait 300
+snap x200
+tilt 0 1000 0
+wait 300
+snap x201
+tilt 0 1000 0
+wait 300
+snap x202
+tilt 0 1000 0
+wait 300
+snap x203
+tilt 0 1000 0
+wait 300
+snap x204
+tilt 342 939 0
+wait 250
+snap x205
+tilt 422 906 0
+wait 250
+snap x206
+tilt 422 906 0
+wait 250
+snap x207
+tilt 173 984 0
+wait 250
+snap x208
+tilt 0 1000 0
+wait 250
+snap x209
+tilt -87 996 0
+wait 250
+snap x210
+tilt 0 1000 0
+wait 250
+snap x211
+tilt 0 1000 0
+wait 250
+snap x212
+tilt 0 1000 0
+wait 250
+snap x213
+tilt 0 1000 0
+wait 250
+snap x214
+tilt 0 1000 0
+wait 250
+snap x215
+tilt -422 906 0
+wait 250
+snap x216
+tilt -422 906 0
+wait 250
+snap x217
+tilt -342 939 0
+wait 250
+snap x218
+tilt -87 996 0
+wait 250
+snap x219
+tilt 0 1000 0
+wait 250
+snap x220
+tilt 0 1000 0
+wait 250
+snap x221
+tilt 0 1000 0
+wait 250
+snap x222
+tilt -258 965 0
+wait 250
+snap x223
+tilt -342 939 0
+wait 250
+snap x224
+tilt -258 965 0
+wait 250
+snap x225
+tilt 0 1000 0
+wait 250
+snap x226
+tilt 0 1000 0
+wait 250
+snap x227
+tilt 0 1000 0
+wait 250
+snap x228
+tilt 258 965 0
+wait 250
+snap x229
+tilt 342 939 0
+wait 250
+snap x230
+tilt 342 939 0
+wait 250
+snap x231
+tilt 173 984 0
+wait 250
+snap x232
+tilt 0 1000 0
+wait 250
+snap x233
+tilt 0 1000 0
+wait 250
+snap x234
+tilt 258 965 0
+wait 250
+snap x235
+tilt 342 939 0
+wait 250
+snap x236
+tilt 173 984 0
+wait 250
+snap x237
+tilt 0 1000 0
+wait 250
+snap x238
+tilt 0 1000 0
+wait 250
+snap x239
+tilt 0 1000 0
+wait 500
+snap x240
+tilt 0 1000 0
+wait 500
+snap x241
+tilt 0 1000 0
+wait 500
+snap x242
+tilt 0 1000 0
+wait 500
+snap x243
+tilt 0 1000 0
+wait 1000
+snap x244
+tilt 0 1000 0
+wait 1000
+snap x245
+tilt 0 1000 0
+wait 2000
+snap x246
+tilt 0 1000 0
+wait 3000
+snap x247
+tilt 0 1000 0
+wait 5000
+snap x248
+ui
+screen
+snap m1_end

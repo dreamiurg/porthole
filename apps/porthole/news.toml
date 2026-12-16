@@ -160,3 +160,9 @@ date = "2026-12-12"
 game = "pets-club"
 size = "new"
 text = "Watch pup breathe!"
+
+[[news]]
+date = "2026-12-16"
+game = "tangle"
+size = "game"
+text = "Tilt neon trails!"

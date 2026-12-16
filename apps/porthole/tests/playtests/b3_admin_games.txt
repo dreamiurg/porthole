@@ -101,11 +101,14 @@ wait 450
 tap 80 63
 wait 450
 expect games_off=15871
+tap 80 86
+wait 450
+expect games_off=32255
 tap 41 130
 wait 450
 tap 80 40
 wait 100
-expect games_off=15871
+expect games_off=32255
 snap ag6_last_stays_on
 wait 1500
 tap 80 12

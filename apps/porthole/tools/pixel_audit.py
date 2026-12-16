@@ -34,6 +34,7 @@ LOOKS = {
     "Times Cards": (0, 0),
     "Invisible Life": (0, 0),
     "Rimshot": (3, 26),  # its own table (render.cpp): five brick hues in three shades, gold, night and ink
+    "Tangle": (0, 0),  # flat neon vectors, a stated exception (docs/pixel-art.md)
 }
 RIM = 6  # panel px left off at the bezel: the mask's edge is not art
 

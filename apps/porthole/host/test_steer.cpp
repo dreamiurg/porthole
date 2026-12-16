@@ -14,9 +14,6 @@ using namespace grip;
 static int checks = 0;
 static constexpr float RAD = 3.14159265f / 180;
 
-static Grav turned(float deg) {   // upright, turned `deg` about the screen's normal (+ the right edge down)
-  return {(int)lroundf(1000 * sinf(deg * RAD)), (int)lroundf(1000 * cosf(deg * RAD)), 0};
-}
 
 static void filter() {
   steer::Filter f;
@@ -31,7 +28,7 @@ static void filter() {
   f.add({0, 0, 0}, 16);
   CHECK(f.get().x == still.x && f.get().y == still.y);
   // A real turn to 30 degrees: the quick move opens the filter, so it is there within about 130 ms.
-  const Grav to = turned(30);
+  const Grav to = rolled(30);
   int frames = 0;
   while (fabsf(steer::roll(f.get(), UPRIGHT) - 30) > 1.5f && frames < 100) { f.add(to, 16); frames++; }
   CHECK(frames <= 8);
@@ -43,16 +40,16 @@ static void filter() {
 
 static void grips() {
   CHECK(steer::grip(UPRIGHT) == steer::WHEEL);
-  CHECK(steer::grip(turned(-40)) == steer::WHEEL);
+  CHECK(steer::grip(rolled(-40)) == steer::WHEEL);
   CHECK(steer::grip(LEANED) == steer::WHEEL);   // leaned back 45 degrees: still turned like a wheel
   CHECK(steer::grip(FLAT) == steer::HAND);
   CHECK(steer::grip({0, 500, -866}) == steer::HAND);   // tipped toward the player 30 degrees
 }
 
 static void wheel() {
-  for (float d = -80; d <= 80; d += 10) CHECK(fabsf(steer::roll(turned(d), UPRIGHT) - d) < 0.3f);
-  const Grav from = turned(25);   // a neutral that was itself crooked reads from there
-  CHECK(fabsf(steer::roll(turned(40), from) - 15) < 0.3f);
+  for (float d = -80; d <= 80; d += 10) CHECK(fabsf(steer::roll(rolled(d), UPRIGHT) - d) < 0.3f);
+  const Grav from = rolled(25);   // a neutral that was itself crooked reads from there
+  CHECK(fabsf(steer::roll(rolled(40), from) - 15) < 0.3f);
   CHECK(steer::roll(FLAT, UPRIGHT) == 0);   // nothing in the screen's plane to compare
 }
 

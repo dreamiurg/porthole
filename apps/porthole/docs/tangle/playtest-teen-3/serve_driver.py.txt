@@ -1,0 +1,62 @@
+import socket, subprocess, sys, os, time
+from PIL import Image
+SOCK = "/tmp/claude-0/t/pt3/teen/sim.sock"
+TRACE = "/tmp/claude-0/t/pt3/teen/trace.txt"
+SHOTS = "/tmp/claude-0/t/pt3/teen/shots"
+def serve():
+    p = subprocess.Popen(["/tmp/claude-0/t/pt3/snap", "--serve"], cwd="/tmp/claude-0/t/pt3/teen",
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    gms = [0]; n = [0]
+    tr = open(TRACE, "a")
+    def run(line):
+        out = []
+        parts = line.split()
+        if parts[0] == "shot":
+            p.stdin.write(b"frame\n"); p.stdin.flush()
+            hdr = p.stdout.readline().decode().split()
+            data = p.stdout.read(int(hdr[1]))
+            Image.frombytes("RGB", (480, 480), data).save(f"{SHOTS}/{parts[1]}.png")
+            tr.write(f"t={gms[0]} shot {parts[1]}\n"); tr.flush()
+            return f"saved {parts[1]}"
+        p.stdin.write((line + "\n").encode())
+        n[0] += 1; mark = f"@@{n[0]}"
+        p.stdin.write(f"do echo {mark}\n".encode()); p.stdin.flush()
+        while True:
+            l = p.stdout.readline().decode()
+            if not l: return "DEAD"
+            if l.strip() == mark: break
+            out.append(l.rstrip())
+        p.stdout.readline()  # ok of the echo
+        if parts[0] == "tick": gms[0] += (int(parts[1]) + 32)//33*33
+        elif parts[0] in ("down", "move", "up", "tilt") or parts[0] == "do" and parts[1] in ("tap",):
+            gms[0] += 33 if parts[0] != "tilt" else 0
+        tr.write(f"t={gms[0]} {line}\n"); tr.flush()
+        return "\n".join(o for o in out if o != "ok")
+    if os.path.exists(SOCK): os.unlink(SOCK)
+    s = socket.socket(socket.AF_UNIX); s.bind(SOCK); s.listen(1)
+    while True:
+        c, _ = s.accept()
+        data = b""
+        while not data.endswith(b"\n\n"):
+            ch = c.recv(65536)
+            if not ch: break
+            data += ch
+        res = []
+        for line in data.decode().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"): continue
+            if line == "quit": c.sendall(b"bye"); c.close(); p.kill(); return
+            r = run(line)
+            if r: res.append(f"[{line}] {r}")
+        c.sendall("\n".join(res).encode() or b"(ok)"); c.close()
+def client():
+    s = socket.socket(socket.AF_UNIX); s.connect(SOCK)
+    s.sendall(sys.stdin.read().encode() + b"\n\n")
+    buf = b""
+    while True:
+        ch = s.recv(65536)
+        if not ch: break
+        buf += ch
+    print(buf.decode())
+if __name__ == "__main__":
+    serve() if sys.argv[1] == "serve" else client()

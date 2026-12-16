@@ -10,6 +10,12 @@ using tilt::Grav;
 inline constexpr Grav FLAT = {0, 0, -1000}, LEANED = {0, 707, -707}, UPRIGHT = {0, 1000, 0}, FACE_DOWN = {0, 0, 1000};
 inline float mag(Grav g) { return sqrtf((float)(g.x * g.x + g.y * g.y + g.z * g.z)); }
 
+// The device turned `degrees` clockwise in the glass's plane from `n` (+ the right edge down): a wheel turned.
+inline Grav rolled(float degrees, Grav n = UPRIGHT) {
+  const float a = degrees * 3.14159265f / 180, c = cosf(a), s = sinf(a);
+  return {(int)lroundf(n.x * c + n.y * s), (int)lroundf(n.y * c - n.x * s), n.z};
+}
+
 // The real gravity (1 g, whole milli-g, as the sensor reports it) when the device is tilted by (tx, ty) milli-g away
 // from `neutral`: the tilt as it would be lying flat, turned back by the rotation that lays the neutral flat.
 inline Grav gravityFor(int tx, int ty, Grav neutral) {

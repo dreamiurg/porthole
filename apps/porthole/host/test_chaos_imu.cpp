@@ -26,6 +26,8 @@
 #include "games/sand-jar/game.h"
 #include "games/starfighter/controls.h"
 #include "games/starfighter/game.h"
+#include "games/tangle/controls.h"
+#include "games/tangle/game.h"
 #include "games/tilt-fc/game.h"
 #include "games/tilt-fc/match.h"
 #include "host/chaos_imu.h"
@@ -125,7 +127,14 @@ struct Twitch {
 };
 // One frame of a still upright board (a, its neutral nu) and a still flat one (b, nf) through every game's mapping.
 struct Hands {
-  Twitch wheel{"rally"}, bank{"starfighter"}, fc{"tilt fc"}, marble{"marble kick"}, side{"pumpkin, invisible life"};
+  Twitch wheel{"rally"}, bank{"starfighter"}, fc{"tilt fc"}, marble{"marble kick"}, side{"pumpkin, invisible life"},
+      trail{"tangle"};
+  tangle::controls::Stick tu, tf;   // Tangle through its own path: the filter, and the neutral its countdown takes
+  uint32_t roundEnd = 0;           // set at GO: a still hand is checked over one round
+  void tangle(Grav a, Grav b, uint32_t ms) {
+    tu.feed(a, ms, FRAME); tf.feed(b, ms, FRAME);
+    if (ms < roundEnd) trail.add(tu.steer(0) != 0 || tf.steer(0) != 0);
+  }
   void frame(Grav a, Grav b, Grav nu, Grav nf) {
     wheel.add(racing::controls::steer(a, nu) != 0);
     bank.add(starfighter::controls::bank(a, nu) != 0);
@@ -156,11 +165,16 @@ void stillHand(Run& r) {
   if (!okU || !racing::controls::upright(nu)) nu = s.biased(up);   // never settled: carry on from the true hold
   if (!okF) nf = s2.biased(flat);
   Hands h;
+  for (const uint32_t go = ms + 1500; ms < go; ms += FRAME)   // Tangle's countdown on the same hold
+    h.tangle(s.read(wobble(up, ms), ms), s2.read(wobble(flat, ms), ms), ms);
+  h.tu.settle(); h.tf.settle();
+  h.roundEnd = ms + tangle::WALL_END_MS;   // Tangle takes its neutral again every round, 35 s at most
   for (const uint32_t end = ms + 60000; ms < end; ms += FRAME) {
-    const Grav a = s.read(wobble(up, ms), ms);
-    h.frame(a, s2.read(wobble(flat, ms), ms), nu, nf);
+    const Grav a = s.read(wobble(up, ms), ms), b = s2.read(wobble(flat, ms), ms);
+    h.tangle(a, b, ms);
+    h.frame(a, b, nu, nf);
   }
-  for (const Twitch* t : {&h.wheel, &h.bank, &h.fc, &h.marble, &h.side}) {
+  for (const Twitch* t : {&h.wheel, &h.bank, &h.fc, &h.marble, &h.side, &h.trail}) {
     if (chaos::trace() && t->frames)
       fprintf(stderr, "%s moved for %d frames (longest %d) from a still hand, neutrals %d,%d,%d and %d,%d,%d\n", t->name,
               t->frames, t->longest, nu.x, nu.y, nu.z, nf.x, nf.y, nf.z);
@@ -298,7 +312,7 @@ void activity(Run& r) {
 std::vector<uint16_t> FB(gfx565::W * gfx565::H);
 template <class G>
 void stay(Run& r, uint64_t k) {
-  std::unique_ptr<G> app(new G());
+  std::unique_ptr<G> app(new G());   // a fresh game each seed, so a seed replays alone
   chaos::Sensor s = r.sensor(k);
   uint32_t stars = 50;
   const SaveSlot none = {nullptr, 0};
@@ -324,7 +338,7 @@ void stay(Run& r, uint64_t k) {
   checks++;
 }
 void games(Run& r) {   // one game a seed, so the fast set stays fast and the sweep plays them all
-  switch (r.rng.below(8)) {
+  switch (r.rng.below(9)) {
     case 0: stay<marble::Game>(r, 6); break;
     case 1: stay<fc::Game>(r, 6); break;
     case 2: stay<pumpkin::Game>(r, 6); break;
@@ -332,6 +346,7 @@ void games(Run& r) {   // one game a seed, so the fast set stays fast and the sw
     case 4: stay<racing::Game>(r, 6); break;
     case 5: stay<sandjar::Game>(r, 6); break;
     case 6: stay<invisible::Game>(r, 6); break;
+    case 7: stay<tangle::Game>(r, 6); break;
     default: stay<rimshot::Game>(r, 6); break;
   }
 }

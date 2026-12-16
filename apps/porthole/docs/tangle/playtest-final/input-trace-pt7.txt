@@ -1,0 +1,1027 @@
+reset
+do profile Owen 18
+tilt -7 3 -999
+tick 100
+tilt 6 22 -999
+tick 70
+tilt -5 -15 -999
+tick 150
+tilt 23 -33 -999
+tick 70
+tilt 17 26 -999
+tick 110
+down 96 135
+tick 70
+up
+tilt 14 19 -999
+tick 130
+tilt 18 20 -999
+tick 70
+tilt 16 -29 -999
+tick 100
+tilt 0 -13 -999
+tick 100
+tilt 8 23 -999
+tick 70
+tilt -23 20 -999
+tick 100
+tilt 24 -18 -999
+tick 30
+down 96 135
+tick 70
+up
+tilt -20 -7 -999
+tick 130
+tilt 16 10 -999
+tick 100
+tilt 8 8 -999
+tick 100
+tilt -5 11 -999
+tick 150
+tilt 2 -11 -999
+tick 100
+tilt 13 -4 -999
+tick 20
+down 124 73
+tick 70
+up
+tilt -27 -21 -999
+tick 70
+tilt 23 -20 -999
+tick 130
+tilt -21 30 -999
+tick 100
+tilt -4 9 -999
+tick 100
+tilt -9 -24 -999
+tick 70
+tilt -20 -32 -999
+tick 130
+tilt -25 -14 -999
+tick 130
+tilt -1 -15 -999
+tick 100
+tilt -22 -4 -999
+tick 100
+tilt -14 -16 -999
+tick 70
+png frames/q00.png
+down 80 117
+tick 70
+up
+tilt 32 -26 -999
+tick 150
+tilt -11 -28 -999
+tick 100
+tilt -14 -8 -999
+tick 100
+tilt 7 32 -999
+tick 130
+tilt -11 6 -999
+tick 130
+tilt -28 15 -999
+tick 150
+tilt -20 31 -999
+tick 70
+tilt 27 -11 -999
+tick 70
+tilt 18 11 -999
+tick 130
+tilt -27 19 -999
+tick 100
+tilt -24 13 -999
+tick 70
+tilt 30 31 -999
+tick 100
+tilt 31 5 -999
+tick 150
+tilt -16 -6 -999
+tick 130
+tilt 31 -7 -999
+tick 100
+tilt -22 -13 -999
+tick 70
+tilt -27 -20 -999
+tick 100
+tilt 34 -16 -999
+tick 130
+tilt 27 0 -999
+tick 100
+tilt -6 -8 -999
+tick 70
+tilt 27 11 -999
+tick 100
+tilt -30 33 -998
+tick 100
+tilt 0 5 -999
+tick 100
+tilt 2 -22 -999
+tick 100
+tilt -1 -4 -999
+tick 130
+tilt 1 -3 -999
+tick 100
+tilt -29 8 -999
+tick 70
+tilt -6 7 -999
+tick 100
+tilt -16 30 -999
+tick 100
+tilt -22 4 -999
+tick 70
+tilt 5 13 -999
+tick 80
+png frames/q01.png
+tilt -14 -168 -985
+tick 100
+tilt -12 -203 -979
+tick 100
+tilt -16 -235 -971
+tick 70
+tilt -22 -253 -967
+tick 100
+tilt -1 -279 -960
+tick 30
+png frames/q02.png
+tilt 10 -237 -971
+tick 150
+tilt 15 -251 -967
+tick 100
+tilt 12 -255 -966
+tick 150
+png frames/q03.png
+tilt 9 -325 -945
+tick 100
+tilt -10 -401 -915
+tick 100
+tilt 0 -381 -924
+tick 100
+png frames/q04.png
+tilt 112 -280 -953
+tick 100
+tilt 196 -231 -952
+tick 150
+tilt 186 -196 -962
+tick 50
+png frames/q05.png
+tilt 189 -193 -962
+tick 100
+tilt 206 -192 -959
+tick 70
+tilt 186 -235 -953
+tick 100
+tilt 233 -199 -951
+tick 30
+png frames/q06.png
+tilt 170 -200 -964
+tick 150
+tilt 187 -150 -970
+tick 150
+tilt 142 -209 -967
+tick 100
+png frames/q07.png
+tilt 86 -249 -964
+tick 100
+tilt 49 -219 -974
+tick 100
+tilt 31 -239 -970
+tick 100
+tilt -14 -240 -970
+tick 70
+tilt -12 -239 -970
+tick 30
+png frames/q08.png
+tilt 30 -80 -996
+tick 100
+tilt -34 -52 -998
+tick 70
+tilt -32 15 -999
+tick 150
+tilt 14 -30 -999
+tick 100
+tilt -29 -16 -999
+tick 130
+tilt -19 5 -999
+tick 70
+tilt 5 -1 -999
+tick 150
+tilt 27 19 -999
+tick 130
+tilt 28 27 -999
+tick 100
+tilt 19 32 -999
+tick 130
+tilt 32 -15 -999
+tick 150
+tilt 33 -16 -999
+tick 70
+tilt -28 -23 -999
+tick 100
+tilt 32 -29 -999
+tick 130
+tilt -6 -4 -999
+tick 70
+tilt -34 -22 -999
+tick 150
+tilt 11 26 -999
+tick 100
+tilt -30 -4 -999
+tick 100
+tilt 20 28 -999
+tick 70
+tilt 15 29 -999
+tick 70
+tilt 2 -11 -999
+tick 130
+tilt -21 24 -999
+tick 100
+tilt -2 3 -999
+tick 100
+tilt -29 -21 -999
+tick 100
+tilt 34 22 -999
+tick 130
+tilt 9 -18 -999
+tick 150
+tilt 12 29 -999
+tick 100
+tilt 19 17 -999
+tick 70
+tilt 12 -7 -999
+tick 150
+tilt -16 -18 -999
+tick 100
+tilt -14 -25 -999
+tick 150
+tilt 5 10 -999
+tick 130
+tilt 4 28 -999
+tick 150
+tilt 3 28 -999
+tick 100
+png frames/q09.png
+tilt -34 -161 -986
+tick 100
+tilt -26 -200 -979
+tick 100
+tilt -8 -234 -972
+tick 70
+tilt 30 -228 -973
+tick 150
+tilt -29 -264 -963
+tick 80
+png frames/q10.png
+tilt 5 -274 -961
+tick 100
+tilt -31 -300 -953
+tick 100
+tilt -24 -328 -944
+tick 150
+png frames/q11.png
+tilt -26 -304 -952
+tick 130
+tilt 15 -303 -952
+tick 100
+tilt 2 -292 -956
+tick 100
+tilt 30 -274 -961
+tick 20
+png frames/q12.png
+tilt -18 -210 -977
+tick 100
+tilt -10 -209 -977
+tick 150
+tilt -20 -167 -985
+tick 150
+tilt 6 -148 -988
+tick 100
+png frames/q13.png
+tilt -99 -132 -986
+tick 100
+tilt -156 -92 -983
+tick 70
+tilt -149 -87 -984
+tick 130
+tilt -172 -89 -980
+tick 70
+tilt -167 -110 -979
+tick 130
+png frames/q14.png
+tilt -245 -21 -969
+tick 70
+tilt -277 -37 -959
+tick 150
+tilt -284 -27 -958
+tick 150
+tilt -244 -12 -969
+tick 100
+tilt -276 -27 -960
+tick 30
+png frames/q15.png
+tilt -184 105 -977
+tick 100
+tilt -132 135 -981
+tick 150
+tilt -114 181 -976
+tick 100
+tilt -90 191 -977
+tick 100
+tilt -96 145 -984
+tick 50
+png frames/q16.png
+tilt -62 199 -977
+tick 130
+tilt 4 262 -964
+tick 100
+tilt 21 266 -963
+tick 70
+tilt -8 280 -959
+tick 130
+tilt -22 287 -957
+tick 70
+png frames/q17.png
+tilt 167 77 -982
+tick 100
+tilt 209 36 -977
+tick 100
+tilt 249 -10 -968
+tick 100
+tilt 237 0 -971
+tick 100
+tilt 239 15 -970
+tick 100
+png frames/q18.png
+down 80 80
+tick 70
+up
+tilt 96 18 -995
+tick 100
+tilt 52 22 -998
+tick 100
+tilt 38 15 -999
+tick 100
+tilt 7 25 -999
+tick 100
+tilt -21 -5 -999
+tick 130
+tilt -22 -28 -999
+tick 70
+tilt 25 12 -999
+tick 100
+tilt 4 -18 -999
+tick 100
+tilt 18 -17 -999
+tick 130
+tilt 5 -32 -999
+tick 70
+tilt -21 24 -999
+tick 150
+tilt 6 -11 -999
+tick 100
+tilt -7 0 -999
+tick 150
+tilt 30 -3 -999
+tick 130
+tilt 19 -10 -999
+tick 100
+tilt 2 -14 -999
+tick 100
+tilt -5 17 -999
+tick 100
+tilt -15 -7 -999
+tick 100
+tilt 1 17 -999
+tick 100
+tilt 11 -16 -999
+tick 130
+tilt -20 13 -999
+tick 130
+tilt -2 -5 -999
+tick 100
+tilt -24 2 -999
+tick 150
+tilt 18 -28 -999
+tick 130
+tilt -19 -25 -999
+tick 100
+tilt -2 19 -999
+tick 100
+tilt -29 -34 -998
+tick 70
+tilt 32 -20 -999
+tick 100
+tilt 11 34 -999
+tick 150
+tilt -4 -14 -999
+tick 100
+tilt -19 15 -999
+tick 130
+tilt 22 -29 -999
+tick 100
+tilt 33 10 -999
+tick 130
+tilt -18 19 -999
+tick 130
+tilt -11 -29 -999
+tick 70
+tilt 2 -1 -999
+tick 130
+tilt 1 15 -999
+tick 100
+tilt 33 -12 -999
+tick 120
+tilt -4 -238 -971
+tick 100
+tilt -22 -285 -958
+tick 130
+tilt -4 -329 -944
+tick 100
+tilt -15 -333 -942
+tick 70
+tilt 9 -346 -938
+tick 100
+tilt 33 -355 -934
+tick 100
+tilt 32 -346 -937
+tick 100
+tilt 18 -240 -970
+tick 150
+tilt 1 -216 -976
+tick 100
+tilt 8 -186 -982
+tick 130
+tilt 7 -184 -982
+tick 20
+png frames/q19.png
+tilt -1 -195 -980
+tick 70
+tilt 15 -143 -989
+tick 130
+tilt -11 -191 -981
+tick 130
+tilt 25 -194 -980
+tick 70
+tilt 24 -143 -989
+tick 130
+tilt -19 -164 -986
+tick 70
+png frames/q20.png
+tilt 139 -118 -983
+tick 130
+tilt 142 -86 -985
+tick 150
+tilt 214 -92 -972
+tick 130
+tilt 190 -114 -974
+tick 90
+png frames/q21.png
+tilt 207 -125 -970
+tick 150
+tilt 225 -104 -968
+tick 100
+tilt 204 -108 -972
+tick 100
+tilt 199 -126 -971
+tick 50
+png frames/q22.png
+tilt -40 -145 -988
+tick 100
+tilt -118 -196 -973
+tick 100
+tilt -114 -190 -974
+tick 150
+tilt -159 -141 -976
+tick 150
+png frames/q23.png
+tilt -238 -71 -968
+tick 70
+tilt -248 -25 -968
+tick 100
+tilt -234 -10 -972
+tick 100
+tilt -264 1 -964
+tick 70
+tilt -246 1 -969
+tick 150
+tilt -230 -13 -972
+tick 10
+png frames/q24.png
+tilt -165 155 -973
+tick 70
+tilt -88 164 -982
+tick 150
+tilt -99 215 -971
+tick 70
+tilt -105 181 -977
+tick 100
+tilt -86 225 -970
+tick 100
+tilt -99 178 -978
+tick 10
+png frames/q25.png
+tilt -154 221 -962
+tick 70
+tilt -187 166 -968
+tick 100
+tilt -182 203 -961
+tick 130
+tilt -145 158 -976
+tick 100
+png frames/q26.png
+tilt -88 222 -970
+tick 130
+tilt -13 246 -968
+tick 130
+tilt -36 242 -969
+tick 100
+tilt -30 231 -972
+tick 40
+png frames/q27.png
+down 80 80
+tick 70
+up
+tilt -12 108 -993
+tick 100
+tilt -20 47 -998
+tick 70
+tilt 15 -4 -999
+tick 150
+tilt 10 0 -999
+tick 100
+tilt 18 -13 -999
+tick 70
+tilt -26 2 -999
+tick 100
+tilt -14 -10 -999
+tick 130
+tilt -18 6 -999
+tick 150
+tilt 31 -11 -999
+tick 70
+tilt -9 -24 -999
+tick 100
+tilt 1 4 -999
+tick 150
+tilt -17 -11 -999
+tick 150
+tilt -7 28 -999
+tick 130
+tilt -33 -9 -999
+tick 130
+tilt 21 10 -999
+tick 70
+tilt -24 -7 -999
+tick 130
+tilt 12 -2 -999
+tick 70
+tilt 21 34 -999
+tick 130
+tilt -16 -25 -999
+tick 150
+tilt -5 8 -999
+tick 150
+tilt 3 -34 -999
+tick 130
+tilt 23 -30 -999
+tick 70
+tilt 8 0 -999
+tick 100
+tilt -19 -7 -999
+tick 130
+tilt -11 1 -999
+tick 150
+tilt -14 0 -999
+tick 100
+tilt 17 -34 -999
+tick 130
+tilt 12 -1 -999
+tick 100
+tilt -16 -16 -999
+tick 100
+tilt -34 -27 -999
+tick 150
+tilt -20 13 -999
+tick 100
+tilt -17 20 -999
+tick 150
+tilt -13 -31 -999
+tick 130
+tilt 27 -6 -999
+tick 130
+tilt -25 -3 -999
+tick 130
+tilt 22 31 -999
+tick 70
+tilt 19 -4 -999
+tick 30
+tilt 31 -235 -971
+tick 150
+tilt -33 -268 -962
+tick 100
+tilt 4 -319 -947
+tick 100
+tilt -32 -303 -952
+tick 150
+tilt 12 -357 -933
+tick 150
+tilt -6 -355 -934
+tick 50
+tilt -4 -215 -976
+tick 100
+tilt -4 -212 -977
+tick 100
+tilt -28 -152 -987
+tick 100
+tilt 2 -191 -981
+tick 100
+tilt 1 -145 -989
+tick 70
+tilt -30 -192 -980
+tick 30
+png frames/q28.png
+tilt -2 -197 -980
+tick 70
+tilt 4 -142 -989
+tick 130
+tilt 1 -196 -980
+tick 70
+tilt -21 -143 -989
+tick 100
+tilt 12 -158 -987
+tick 100
+tilt 1 -184 -982
+tick 30
+tilt -121 -67 -990
+tick 100
+tilt -143 2 -989
+tick 100
+tilt -174 23 -984
+tick 130
+tilt -218 24 -975
+tick 70
+png frames/q29.png
+tilt -265 -12 -964
+tick 100
+tilt -265 -10 -964
+tick 70
+tilt -264 29 -963
+tick 150
+tilt -255 8 -966
+tick 150
+tilt -225 12 -974
+tick 30
+png frames/q30.png
+tilt -163 148 -975
+tick 70
+tilt -146 183 -971
+tick 150
+tilt -90 174 -980
+tick 100
+tilt -77 188 -979
+tick 150
+tilt -74 197 -977
+tick 30
+png frames/q31.png
+tilt -35 249 -967
+tick 70
+tilt -47 241 -969
+tick 130
+tilt -19 236 -971
+tick 100
+tilt -18 255 -966
+tick 100
+png frames/q32.png
+tilt 73 195 -977
+tick 100
+tilt 146 214 -965
+tick 100
+tilt 144 158 -976
+tick 150
+tilt 200 180 -963
+tick 50
+png frames/q33.png
+tilt 163 151 -974
+tick 130
+tilt 209 155 -965
+tick 100
+tilt 174 116 -977
+tick 100
+tilt 211 163 -963
+tick 70
+png frames/q34.png
+tilt 185 16 -982
+tick 100
+tilt 175 -33 -983
+tick 150
+tilt 188 -71 -979
+tick 100
+tilt 233 -51 -970
+tick 50
+png frames/q35.png
+tilt 222 -34 -974
+tick 100
+tilt 222 -12 -974
+tick 70
+tilt 228 -23 -973
+tick 100
+tilt 280 -36 -959
+tick 130
+png frames/q36.png
+tilt 284 0 -958
+tick 150
+tilt 263 3 -964
+tick 100
+tilt 256 5 -966
+tick 150
+png frames/q37.png
+tilt 245 50 -968
+tick 100
+tilt 267 60 -961
+tick 100
+tilt 275 112 -954
+tick 50
+down 80 80
+tick 70
+up
+tilt 280 1 -959
+tick 100
+tilt 283 -4 -959
+tick 100
+tilt 267 -18 -963
+tick 100
+png frames/q38.png
+tilt 240 -59 -968
+tick 100
+tilt 169 -94 -980
+tick 70
+tilt 167 -85 -982
+tick 130
+tilt 198 -117 -973
+tick 100
+png frames/q39.png
+down 80 80
+tick 70
+up
+tilt 82 -56 -994
+tick 150
+tilt 22 -33 -999
+tick 150
+tilt 13 -10 -999
+tick 130
+tilt 25 7 -999
+tick 130
+tilt 2 11 -999
+tick 100
+tilt 31 4 -999
+tick 130
+tilt -23 20 -999
+tick 130
+tilt 34 -27 -999
+tick 70
+tilt 25 4 -999
+tick 100
+tilt 13 -32 -999
+tick 100
+tilt 19 8 -999
+tick 100
+tilt 28 -2 -999
+tick 130
+tilt 10 -21 -999
+tick 80
+png frames/q40.png
+tilt 12 -8 -999
+tick 70
+tilt -25 -4 -999
+tick 130
+tilt -28 -24 -999
+tick 100
+tilt 4 -31 -999
+tick 100
+tilt 32 19 -999
+tick 150
+tilt 12 -29 -999
+tick 100
+tilt -31 6 -999
+tick 150
+tilt -12 12 -999
+tick 100
+tilt 11 6 -999
+tick 100
+tilt -21 32 -999
+tick 130
+tilt -2 -21 -999
+tick 70
+tilt -28 -12 -999
+tick 130
+tilt -26 -27 -999
+tick 100
+tilt -4 12 -999
+tick 70
+tilt 3 -3 -999
+tick 100
+tilt -28 -9 -999
+tick 100
+tilt 23 21 -999
+tick 130
+tilt -25 12 -999
+tick 130
+tilt -22 28 -999
+tick 100
+tilt -32 -3 -999
+tick 70
+tilt 30 34 -998
+tick 130
+tilt 4 33 -999
+tick 100
+tilt -27 -15 -999
+tick 150
+tilt 22 -9 -999
+tick 100
+tilt -25 21 -999
+tick 90
+tilt 12 -217 -975
+tick 100
+tilt -6 -269 -963
+tick 150
+tilt 5 -347 -937
+tick 70
+tilt 13 -349 -936
+tick 130
+tilt 26 -313 -949
+tick 100
+tilt 16 -356 -934
+tick 70
+tilt -1 -332 -943
+tick 80
+tilt 7 -225 -974
+tick 130
+tilt 0 -182 -983
+tick 130
+tilt 34 -184 -982
+tick 150
+tilt 22 -194 -980
+tick 90
+png frames/q41.png
+tilt -5 -184 -982
+tick 70
+tilt 14 -177 -984
+tick 100
+tilt 17 -152 -988
+tick 100
+tilt 4 -196 -980
+tick 150
+tilt 0 -150 -988
+tick 80
+png frames/q42.png
+tilt 148 -117 -981
+tick 100
+tilt 201 -93 -974
+tick 100
+tilt 190 -120 -974
+tick 150
+tilt 230 -115 -966
+tick 70
+tilt 190 -117 -974
+tick 80
+png frames/q43.png
+tilt 212 -97 -972
+tick 100
+tilt 216 -82 -972
+tick 150
+tilt 228 -61 -971
+tick 150
+png frames/q44.png
+tilt 148 62 -986
+tick 100
+tilt 135 103 -985
+tick 130
+tilt 80 172 -981
+tick 100
+tilt 74 155 -985
+tick 70
+png frames/q45.png
+tilt 4 -121 -992
+tick 130
+tilt -91 -218 -971
+tick 130
+tilt -58 -261 -963
+tick 100
+tilt -57 -253 -965
+tick 40
+png frames/q46.png
+tilt -190 -120 -974
+tick 100
+tilt -249 -69 -965
+tick 70
+tilt -230 -35 -972
+tick 70
+tilt -286 -28 -957
+tick 100
+tilt -284 17 -958
+tick 60
+png frames/q47.png
+down 80 80
+tick 70
+up
+tilt -239 -10 -970
+tick 130
+tilt -239 29 -970
+tick 70
+tilt -248 2 -968
+tick 100
+png frames/q48.png
+tilt -241 44 -969
+tick 70
+tilt -155 68 -985
+tick 70
+tilt -145 49 -988
+tick 70
+tilt -152 81 -984
+tick 150
+tilt -142 111 -983
+tick 40
+png frames/q49.png
+down 80 80
+tick 70
+up
+tilt -55 24 -998
+tick 100
+tilt -6 46 -998
+tick 100
+tilt 10 20 -999
+tick 150
+tilt -27 -10 -999
+tick 100
+tilt -21 5 -999
+tick 150
+tilt 30 27 -999
+tick 100
+tilt -3 22 -999
+tick 130
+tilt 5 -7 -999
+tick 130
+tilt -12 9 -999
+tick 150
+tilt -1 31 -999
+tick 90
+png frames/q50.png
+tilt -30 -18 -999
+tick 150
+tilt -30 27 -999
+tick 150
+tilt -29 17 -999
+tick 70
+tilt -9 13 -999
+tick 70
+tilt -21 -13 -999
+tick 100
+tilt 13 34 -999
+tick 60
+png frames/q51.png
+tilt 14 1 -999
+tick 130
+tilt 5 -14 -999
+tick 100
+tilt -4 31 -999
+tick 100
+tilt 1 6 -999
+tick 70
+tilt -11 24 -999
+tick 100
+tilt -25 8 -999
+tick 150
+tilt -1 -8 -999
+tick 130
+tilt -31 15 -999
+tick 130
+tilt 10 27 -999
+tick 100
+tilt 5 18 -999
+tick 70
+tilt 2 -2 -999
+tick 70
+tilt -24 -14 -999
+tick 100
+tilt 11 8 -999
+tick 150
+tilt -27 -22 -999
+tick 100
+tilt -8 -22 -999
+tick 150
+tilt -21 15 -999
+tick 130
+tilt 0 -13 -999
+tick 70
+tilt 6 -15 -999
+tick 100
+tilt -27 31 -999
+tick 130
+tilt 1 10 -999
+tick 150
+tilt 6 30 -999
+tick 70
+tilt -34 -1 -999
+tick 130
+tilt 23 -13 -999
+tick 70
+png frames/q52.png
