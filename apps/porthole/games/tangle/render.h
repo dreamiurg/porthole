@@ -39,6 +39,10 @@ struct View {
   bool radio = false;          // Race together is on: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
+  // Together: each seat's player's profile name (nullptr: a bot, or solo; label() falls back to the colour word), a
+  // board just gone (its notice), one wanting AGAIN, and the host this board's AGAIN waits for. -1: none.
+  const char* name[MAX_PLAYERS] = {};
+  int leftSeat = -1, againSeat = -1, waitSeat = -1;
   struct Lobby {               // the lobby page
     int n = 0;
     const char* name[LOBBY_ROWS] = {};
@@ -48,6 +52,8 @@ struct View {
   } lobby;
 };
 void draw(const View& v);
+// What a seat is called: its player's name when the stroke font draws every letter of it (capitals), else its colour.
+const char* label(const char* name, int seat);
 void forget();                 // both panel buffers are unknown (enter, another screen drew over them)
 void release();                // the layer goes back (leave)
 const gfx::Sprite& icon();

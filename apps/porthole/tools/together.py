@@ -8,7 +8,9 @@ Race together on first (Device 3/3; off by default, so a sim's Rally is solo).
 
 All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
 seconds; all set their grip and race on Sam's last track; the last kid in finishes first. Tangle: grown-ups' profiles
-tap TOGETHER on the title, lock in the lobby and play rounds (held straight) until the match's Win page.
+tap TOGETHER on the title, lock in the lobby and play rounds (held straight) until the match's Win page; with three or
+more the last goes Home there (the others say it left), the guests tap AGAIN and wait, and the host's AGAIN starts the
+next match for all.
 Exits non-zero when a screen is not the one expected."""
 
 import argparse
@@ -21,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, "..", "build", "host", "snap")
 # Rally's targets (games/racing/render.h), at their centers in logical pixels.
 RACE, GO = (80, 20), (106, 124)
-TOGETHER = (80, 134)  # Tangle's title (games/tangle/render.h)
+TOGETHER, MAIN, EXIT = (80, 134), (80, 117), (80, 18)  # Tangle's title, Again, the home sign (games/tangle/render.h)
 
 
 class Sim:
@@ -132,15 +134,36 @@ def tangle(sims):
     tick(sims, 3000)
     for s in sims:
         s.snap("play")
-    for _ in range(60):  # straight ahead, every round ends on the wall: the match is over within a few minutes
-        tick(sims, 3000)
+    over = False
+    for _ in range(600):  # straight ahead, every round ends on the wall: the match is over within a few minutes
+        tick(sims, 300)
         sims[0].do("screen")
+        if sims[0].screen == "tangle_over" and not over:
+            over = True
+            tick(sims, 800)  # past the crash, the card
+            for s in sims:
+                s.snap("over")
         if sims[0].screen == "tangle_win":
             break
     tick(sims, 1000)
     expect(sims, "tangle_win")
     for s in sims:
         s.snap("win")
+    if len(sims) > 2:  # one goes Home: the others say so, and the party plays on without it
+        sims[-1].do(f"tap {EXIT[0]} {EXIT[1]}")
+        sims = sims[:-1]
+        tick(sims, 400)
+        sims[0].snap("left")
+        tick(sims, 3000)  # the notice's time
+    for s in sims[1:]:
+        s.do(f"tap {MAIN[0]} {MAIN[1]}")
+    tick(sims, 600)
+    expect(sims, "tangle_win")  # a guest's AGAIN waits for the host's
+    sims[0].snap("wants_again")
+    sims[1].snap("waiting")
+    sims[0].do(f"tap {MAIN[0]} {MAIN[1]}")
+    tick(sims, 400)
+    expect(sims, "tangle_count")
 
 
 def main():

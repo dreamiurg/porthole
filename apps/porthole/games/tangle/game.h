@@ -44,6 +44,8 @@ class Game final : public App {
   int you() const { return you_; }
   bool together() const { return together_; }
   const party::Party& party() const { return party_; }
+  bool wantsAgain() const { return again_; }
+  paint::View view() const;                // what render() draws
 
  private:
   Screen screen_ = Screen::Title;
@@ -67,6 +69,11 @@ class Game final : public App {
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
+  bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
+  uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
+  int8_t leftSeat_ = -1;                   // the last one gone, said for LEFT_MS from leftMs_
+  uint32_t leftMs_ = 0;
+  uint8_t stage_[party::MAX] = {};         // each member's stage, as it last said
   party::Party party_;
   together::Wire wire_{};
   uint16_t roundId_ = 0;
@@ -90,6 +97,7 @@ class Game final : public App {
   void updateCount();
   void updatePlay(uint32_t dt);
   void updateOver();
+  void updateWin();
   void endRound();
   int leader() const;
 
@@ -109,5 +117,6 @@ class Game final : public App {
   void quiet();
   together::Stage stageNow() const;
   void lobbyView(paint::View& v) const;
+  void partyView(paint::View& v) const;
 };
 }  // namespace tangle

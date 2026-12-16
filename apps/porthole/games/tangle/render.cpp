@@ -163,6 +163,12 @@ void text(int cx, int y, const char* s, float u, const Pen& p) {
   }
 }
 void words(int cx, int y, const char* s, float u, uint32_t rgb) { text(cx, y, s, u, pen(rgb, rgb, 0.4f * u + 0.3f)); }   // a line as thick as its size asks
+// The unit that keeps s within w px: a long name shrinks its line rather than leave its card or the glass.
+float fit(const char* s, float u, int w) {
+  const int n = (int)strlen(s) * ADVANCE - 2;
+  return n > 0 && n * u > w ? (float)w / n : u;
+}
+const char* seat(const View& v, int i) { return label(v.name[i], i); }
 
 // The arena's backdrop, into the layer: black, a faint polar grid.
 void backdrop() {
@@ -303,7 +309,13 @@ void scores(const View& v, int y) {
     dot(cx - 12, y + 9, pen(COLS[i], COLS[i], 4));
     char s[4];
     snprintf(s, sizeof s, "%u", (unsigned)v.score[i]);
-    words(cx + 8, y, s, 3, v.page != Page::Play ? INK : v.round->p[i].alive ? HUD : HUD_DIM);
+    const uint32_t ink = v.page != Page::Play ? INK : v.round->p[i].alive ? HUD : HUD_DIM;
+    words(cx + 8, y, s, 3, ink);
+    const char* who = seat(v, i);
+    if (who == NAMES[i]) continue;   // a bot, or a name the font can't draw: its colour is its name
+    char tag[4] = {};
+    memcpy(tag, who, strnlen(who, 3));   // under the score, short: the round glass is narrow down here
+    words(cx, y + 28, tag, 2, ink);
   }
 }
 void card(int y0, int y1) {
@@ -381,9 +393,9 @@ void overPage(const View& v) {
   char s[24];
   if (w < 0) snprintf(s, sizeof s, "NOBODY TAKES IT");
   else if (w == v.you) snprintf(s, sizeof s, "ROUND TO YOU");
-  else snprintf(s, sizeof s, "%s TAKES IT", NAMES[w]);
+  else snprintf(s, sizeof s, "%s TAKES IT", seat(v, w));
   const uint32_t c = w < 0 ? INK : COLS[w];
-  text(CX, 206, s, 4, pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
+  text(CX, 206, s, fit(s, 4, 340), pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
   char f[48];
   const int got = v.you >= 0 ? points(r, v.you) : 0;
   int top = 0, atTop = 0;   // a tie at 10 or more: the match goes on
@@ -395,29 +407,46 @@ void overPage(const View& v) {
   else if (top >= WIN_POINTS) {   // the match ends here: say who got there, before the next page names them
     const int m = v.matchWinner;
     if (m == v.you) snprintf(goal, sizeof goal, "YOU HAVE %d", top);
-    else if (m >= 0) snprintf(goal, sizeof goal, "%s HAS %d", NAMES[m], top);
+    else if (m >= 0) snprintf(goal, sizeof goal, "%s HAS %d", seat(v, m), top);
   }
   if (got) snprintf(f, sizeof f, "+%d FOR YOU   %s", got, goal);
   else snprintf(f, sizeof f, "%s", goal);
-  words(CX, 252, f, 2.4f, INK);
+  words(CX, 252, f, fit(f, 2.4f, 340), INK);
+}
+// Together: a board just gone, under the trails like the hints.
+void notice(const View& v) {
+  if (v.leftSeat < 0) return;
+  char s[32];
+  snprintf(s, sizeof s, "%s LEFT  A BOT PLAYS", seat(v, v.leftSeat));
+  words(CX, 152, s, fit(s, 2.2f, 340), HUD);
+}
+// Together, the Win page's line under AGAIN: this board waits for the host's, a board just gone, or one wants again.
+void winLine(const View& v) {
+  char s[32] = "";
+  if (v.waitSeat >= 0) snprintf(s, sizeof s, "WAITING FOR %s", seat(v, v.waitSeat));
+  else if (v.leftSeat >= 0) snprintf(s, sizeof s, "%s LEFT  A BOT PLAYS", seat(v, v.leftSeat));
+  else if (v.againSeat >= 0) snprintf(s, sizeof s, "%s WANTS AGAIN", seat(v, v.againSeat));
+  if (*s) words(CX, 400, s, fit(s, 2.4f, 290), v.waitSeat < 0 && v.leftSeat >= 0 ? HUD : LIME);
 }
 void winPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
   const int w = v.matchWinner;
   char s[24];
   if (w == v.you) snprintf(s, sizeof s, "YOU WIN");
-  else snprintf(s, sizeof s, "%s WINS", NAMES[w < 0 ? 0 : w]);
+  else snprintf(s, sizeof s, "%s WINS", seat(v, w < 0 ? 0 : w));
   const uint32_t c = COLS[w < 0 ? 0 : w];
-  text(CX, 110, s, 6, pen(mix(c, 0xffffff, 40), c, 2.2f));
+  text(CX, 110, s, fit(s, 6, 380), pen(mix(c, 0xffffff, 40), c, 2.2f));
   for (int i = 0; i < MAX_PLAYERS; i++) {
     const int y = 178 + i * 30;
     const uint32_t ink = i == w ? 0xffffff : INK;
-    dot(CX - 110, y + 9, pen(COLS[i], COLS[i], 4));
-    words(CX - 56, y + 1, i == v.you ? "YOU" : NAMES[i], 2.6f, ink);
+    dot(CX - 128, y + 9, pen(COLS[i], COLS[i], 4));
+    const char* who = i == v.you ? "YOU" : seat(v, i);
+    words(CX - 52, y + 1, who, fit(who, 2.6f, 116), ink);
     char n[4];
     snprintf(n, sizeof n, "%u", (unsigned)v.score[i]);
     words(CX + 80, y + 1, n, 2.6f, ink);
   }
+  winLine(v);
   button(MAIN, "AGAIN", v.pressedMain);
   exitSign(0);
 }
@@ -431,6 +460,7 @@ void whole(const View& v) {
   for (int y = c.y0; y < c.y1; y++) memcpy(gfx565::fb + y * W + c.x0, layer_ + y * W + c.x0, (size_t)(c.x1 - c.x0) * 2);
   if (v.page == Page::Win || v.page == Page::Lobby) { overlays(v); return; }
   arenaWall(*v.round);
+  notice(v);
   if (v.page == Page::Count || v.page == Page::Play) exitSign(v.exitHold, false);
   if (v.page == Page::Play) overlays(v);   // the words lie under the heads, as the trails lie over them
   heads(v);
@@ -448,6 +478,8 @@ uint32_t look(const View& v) {
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
   add(v.fast); add(v.hopLeft); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
   add(v.radio); add(v.together); add(v.pressedTogether);
+  add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
+  for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
   if (v.page == Page::Lobby) {
     const auto& l = v.lobby;
     add((uint32_t)l.n); add(l.goIn); add(l.ready);
@@ -473,6 +505,12 @@ void draw(const View& v) {
   }
   frames_.render(m, n, look(v), [&v] { whole(v); });
   for (int i = 0; i < MAX_PLAYERS; i++) { lastX_[i] = r.p[i].x; lastY_[i] = r.p[i].y; }
+}
+const char* label(const char* name, int seat) {
+  if (!name || !*name) return NAMES[seat];
+  for (const char* q = name; *q; q++)
+    if (*q != ' ' && !glyph(*q)) return NAMES[seat];   // a letter the stroke font lacks (Ukrainian, a symbol)
+  return name;
 }
 void forget() { frames_.reset(); }
 void release() { delete[] layer_; layer_ = nullptr; drawn_.ready = false; forget(); }

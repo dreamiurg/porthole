@@ -82,4 +82,9 @@ It would be more sociable with names tied to colours, a notice when someone leav
   tour (`tools/together.py --game tangle --players 4`) and `make check` pass after them.
 - 1 (names and colours never meet), 2 (nothing says a player left) and 3 (AGAIN is solo): kept as follow-ups. Each is
   a wording or flow change to the approved design, so they go to the design owner first.
+- Follow-up, the same day: 1, 2 and 3 done. Names stand beside colours on the Win rows, the Over card and (three
+  letters) under the score row, with the colour word for a name the stroke font cannot draw; a board gone makes the
+  others say "<NAME> LEFT  A BOT PLAYS" for 3 s; AGAIN keeps the party: a guest's waits ("WAITING FOR <HOST>", the
+  others see "<NAME> WANTS AGAIN") and the host's starts the next match for all. Not yet replayed by an independent
+  playtester.
 - 4 to 7: kept as they are (4 and 7 are harmless; 5 and 6 were already so in the solo game).
