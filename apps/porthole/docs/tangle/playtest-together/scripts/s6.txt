@@ -1,0 +1,621 @@
+start Quillon Brisa Teodor Marisol
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+3 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+3 tap 80 134
+tick 300
+tick 1000
+3 snap lobby4_m
+tick 1500
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+0 snap win4_0
+1 snap win4_1
+2 snap win4_2
+3 snap win4_3

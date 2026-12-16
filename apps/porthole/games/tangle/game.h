@@ -12,6 +12,7 @@
 #include "ui.h"
 
 namespace tangle {
+inline bool inside(const Input& i, const ui::Box& b) { return i.hit(b.x, b.y, b.w, b.h); }
 class Game final : public App {
  public:
   const char* name() const override { return "Tangle"; }
@@ -38,6 +39,7 @@ class Game final : public App {
   float steering() const { return steer_; }
   const controls::Stick& stick() const { return stick_; }
   Screen screen() const { return screen_; }
+  bool inRound() const { return screen_ == Screen::Count || screen_ == Screen::Play; }
   uint32_t roundsPlayed() const { return rounds_; }
   int you() const { return you_; }
   bool together() const { return together_; }
@@ -50,6 +52,7 @@ class Game final : public App {
   uint8_t score_[MAX_PLAYERS] = {};
   uint32_t seed_ = 1, roundNo_ = 0, rounds_ = 0, matchMs_ = 0;
   uint32_t rawMs_ = 0, ms_ = 0, pageMs_ = 0, stepMs_ = 0, taps_ = 0;
+  uint32_t lookMs_ = 0;   // the lobby's look starts here: when it opened, or the radio came up
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
   float steer_ = 0;
@@ -104,7 +107,6 @@ class Game final : public App {
   void takeTracks(int from, const together::Wire& w);
   void feed(int seat, const together::Track& t);
   void quiet();
-  int hostSlot() const;
   together::Stage stageNow() const;
   void lobbyView(paint::View& v) const;
 };

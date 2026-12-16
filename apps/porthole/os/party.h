@@ -85,6 +85,7 @@ class Party {
   int left() const;             // members not gone, this board included
   uint32_t host() const;        // the lowest address still there
   bool amHost() const { return locked() && host() == self(); }
+  int hostIndex() const;        // the host's slot, -1 before one is known
 
   // The game's state for the others (len <= PAYLOAD). Sent every SEND_MS while locked; sendNow() at the next tick.
   void setPayload(const void* p, size_t len);
@@ -126,6 +127,7 @@ class Party {
   uint32_t hostOf(uint32_t* order, int n, int m) const;
   void lock(const uint32_t* order, int n, uint32_t session);
   void send();
+  void goodbye();               // GOODBYES frames now, while the radio can still send them
 };
 
 }  // namespace party

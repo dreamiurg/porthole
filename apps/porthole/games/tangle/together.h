@@ -18,10 +18,10 @@ constexpr uint8_t GAME = 0x20 | VERSION;
 static_assert(VERSION < 16, "the version fits GAME's low nibble");
 constexpr int TAIL = 10;                 // points a track carries: 200 ms of a trail, sent every 50 ms
 constexpr int TRACKS = 3;                // a board's own trail, and the host's bots (two boards: three tracks)
-constexpr uint32_t QUIET_MS = 3000;
+constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail this long in a round is out here
 // The lobby listens this long before its board is in: a board whose radio just started hears the others unlocked
 // first, or a party that locks at once (four in) would be one it never saw gathering, and it would not take it.
-constexpr uint32_t LOOK_MS = 1000;      // a puppet with no word of its trail this long in a round is out here
+constexpr uint32_t LOOK_MS = 1000;
 
 // What a board is doing, as the others see it. The host's says where the match is.
 enum class Stage : uint8_t { Idle, Count, Play, Over, Win };

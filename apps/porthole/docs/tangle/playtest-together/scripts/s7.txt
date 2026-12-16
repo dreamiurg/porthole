@@ -1,0 +1,27 @@
+start Quillon Brisa Teodor
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 1500
+screens
+2 tap 80 117
+tick 300
+screens
+2 snap back_t
+tick 300
+0 snap back_q
+1 snap back_b
+tick 1500
+0 snap back_q2
+screens
+2 tap 80 129
+tick 1000
+0 snap rejoin_q
+2 snap rejoin_t
+screens
+tick 6000
+screens
+2 snap rejoin_t_game

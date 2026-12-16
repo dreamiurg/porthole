@@ -48,14 +48,6 @@ inline std::vector<uint16_t>& fb() { static std::vector<uint16_t> f(480 * 480); 
 
 // The room's air, as a board joins it.
 struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; };
-// The one player with the most points, -1 on a tie (the game's own rule).
-inline int leader(const uint8_t* score) {
-  int best = 0, ties = 0;
-  for (int i = 1; i < MAX_PLAYERS; i++) {
-    if (score[i] > score[best]) { best = i; ties = 0; } else if (score[i] == score[best]) ties++;
-  }
-  return ties ? -1 : best;
-}
 
 struct Board {
   chaos::Port port;

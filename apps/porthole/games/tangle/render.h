@@ -44,7 +44,7 @@ struct View {
     const char* name[LOBBY_ROWS] = {};
     bool in[LOBBY_ROWS] = {};
     uint8_t goIn = 0;          // the gather's seconds left, 0 none
-    bool locked = false, ready = false;   // ready: the radio listens
+    bool ready = false;   // ready: the radio listens
   } lobby;
 };
 void draw(const View& v);

@@ -75,8 +75,9 @@ void move(Round& r, int i, float steer, bool tapped) {
     effect(r, FX_CRASH, i);
     return;
   }
-  ink(r, i, c, !p.airMs && !p.gapMs);
-  push(r, i, !p.airMs && !p.gapMs);
+  const bool pen = !p.airMs && !p.gapMs;
+  ink(r, i, c, pen);
+  push(r, i, pen);
 }
 void decide(Round& r) {   // over: the last one left takes the round
   r.winner = -1;
@@ -160,5 +161,13 @@ int points(const Round& r, int i) {
   for (int j = 0; j < MAX_PLAYERS; j++)
     if (j != i && !r.p[j].alive && (r.p[i].alive || r.p[j].outMs < r.p[i].outMs)) n++;
   return n;
+}
+int leader(const uint8_t* score) {
+  int best = 0, ties = 0;
+  for (int i = 1; i < MAX_PLAYERS; i++) {
+    if (score[i] > score[best]) { best = i; ties = 0; }
+    else if (score[i] == score[best]) ties++;
+  }
+  return ties ? -1 : best;
 }
 }  // namespace tangle

@@ -1,0 +1,31 @@
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+waitfor 0 tangle_play
+tick 300
+2 down 80 13
+tick 1000
+screens
+2 snap holding_t
+tick 2000
+screens
+2 up
+tick 300
+screens
+tick 1500
+screens
+0 snap gone_q
+1 snap gone_b
+2 snap gone_t
+waitfor 0 tangle_over
+0 snap gone_q_over
+waitfor 0 tangle_play
+tick 2000
+0 snap gone_q_r2

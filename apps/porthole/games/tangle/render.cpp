@@ -344,12 +344,12 @@ void lobbyPage(const View& v) {
   words(CX, 168, "YOU", 3, LIME);
   for (int i = 0; i < l.n; i++) words(CX, 196 + i * 28, l.name[i], 3, l.in[i] ? LIME : HUD_DIM);
   char s[24];
-  if (l.locked) snprintf(s, sizeof s, "STARTING");
+  if (v.together) snprintf(s, sizeof s, "STARTING");
   else if (!l.ready) snprintf(s, sizeof s, "RADIO ON...");
   else if (l.goIn) snprintf(s, sizeof s, "STARTS IN %u", (unsigned)l.goIn);
   else snprintf(s, sizeof s, l.n ? "WAITING FOR THEM" : "LOOKING FOR BOARDS");
   words(CX, 284, s, 2.4f, INK);
-  if (!l.locked) button(MAIN, "BACK", v.pressedMain);
+  if (!v.together) button(MAIN, "BACK", v.pressedMain);
   exitSign(0);
 }
 void countPage(const View& v) {
@@ -450,7 +450,7 @@ uint32_t look(const View& v) {
   add(v.radio); add(v.together); add(v.pressedTogether);
   if (v.page == Page::Lobby) {
     const auto& l = v.lobby;
-    add((uint32_t)l.n); add(l.goIn); add(l.locked); add(l.ready);
+    add((uint32_t)l.n); add(l.goIn); add(l.ready);
     for (int i = 0; i < l.n; i++) { add(l.in[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
   }
   return h;

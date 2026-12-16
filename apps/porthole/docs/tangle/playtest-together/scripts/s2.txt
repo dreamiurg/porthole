@@ -1,0 +1,22 @@
+start Quillon Brisa
+tick 1500
+0 ui
+0 tap 80 134
+tick 1000
+0 snap q_lobby_alone
+1 tap 80 134
+tick 700
+0 snap q_lobby_two
+1 snap b_lobby_two
+0 ui
+tick 2000
+0 snap q_lobby_2s
+screens
+tick 2500
+screens
+0 snap q_lobby_4s
+1 snap b_lobby_4s
+tick 3000
+screens
+0 snap q_7s
+1 snap b_7s

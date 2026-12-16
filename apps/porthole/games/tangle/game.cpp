@@ -7,7 +7,6 @@ namespace tangle {
 namespace {
 const bool BOTS[MAX_PLAYERS] = {false, false, false, false};
 const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are player 0, the bots the rest
-bool inside(const Input& i, const ui::Box& b) { return i.hit(b.x, b.y, b.w, b.h); }
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
@@ -48,7 +47,7 @@ void Game::freshRound() {
   go(Screen::Count);
 }
 bool Game::leaving() {
-  if (screen_ == Screen::Count || screen_ == Screen::Play) {   // a hand on the case may brush the glass: a hold
+  if (inRound()) {   // a hand on the case may brush the glass: a hold
     hold_.step(ui::pressing(in_, paint::EXIT), ms_);
     return hold_.progress() >= 1;
   }
@@ -113,21 +112,14 @@ void Game::updatePlay(uint32_t dt) {
 }
 static_assert(MAX_STEPS < INK_RING, "a frame must not outrun the ink ring");
 void Game::endRound() {
-  if (!together_ || party_.amHost()) addPoints();   // a guest's score row is the host's word
+  if ((!together_ || party_.amHost()) && !scored_) addPoints();   // a guest's score row is the host's word; a new host may hold it already
   go(Screen::Over);
 }
 void Game::addPoints() {
   for (int i = 0; i < MAX_PLAYERS; i++) { const int s = score_[i] + points(round_, i); score_[i] = (uint8_t)(s > 99 ? 99 : s); }
   scored_ = true;
 }
-int Game::leader() const {   // the one player with the most points, -1 on a tie
-  int best = 0, ties = 0;
-  for (int i = 1; i < MAX_PLAYERS; i++) {
-    if (score_[i] > score_[best]) { best = i; ties = 0; }
-    else if (score_[i] == score_[best]) ties++;
-  }
-  return ties ? -1 : best;
-}
+int Game::leader() const { return tangle::leader(score_); }
 void Game::updateOver() {
   if (ms_ - pageMs_ < OVER_MS) return;
   if (together_ && !party_.amHost()) return;   // the host moves everyone on

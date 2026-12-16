@@ -25,7 +25,7 @@ TOGETHER = (80, 134)  # Tangle's title (games/tangle/render.h)
 
 
 class Sim:
-    app = ("Rally", 7)  # the game and the profiles' age; main sets Tangle's
+    app = ("Rally", 7)  # the game and the profiles' age
 
     def __init__(self, name, profiles, out, chaos=None):
         self.name, self.out = name, out
@@ -63,6 +63,10 @@ class Sim:
         self.p.stdin.close()
         self.p.wait()
         self.p.stdout.close()
+
+
+class TangleSim(Sim):
+    app = ("Tangle", 18)
 
 
 def tick(sims, ms):
@@ -151,9 +155,8 @@ def main():
     kids = [("sam", ["Sam"]), ("oki", ["Kai", "Oki"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
     room, _, seed = (a.chaos or "").partition(":")
     chaos = [f"{room}:{int(seed or 1) + i}" if room else None for i in range(players)]
-    if a.game == "tangle":
-        Sim.app = ("Tangle", 18)
-    sims = [Sim(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
+    kind = TangleSim if a.game == "tangle" else Sim
+    sims = [kind(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
     try:
         (tangle if a.game == "tangle" else rally)(sims)
     finally:

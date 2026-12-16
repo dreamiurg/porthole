@@ -53,4 +53,5 @@ void place(Round& r, int i, float x, float y, bool pen);
 void putOut(Round& r, int i, uint32_t outMs);
 // Would a head at (x, y) be stopped there? The wall, or a line that is not `who`'s own newest.
 bool blocked(const Round& r, float x, float y, int who);
+int leader(const uint8_t* score);   // the one player with the most points, -1 on a tie
 }  // namespace tangle
