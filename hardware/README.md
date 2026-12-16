@@ -1,6 +1,14 @@
 # Hardware
 
-Print files for the handheld case and the steering wheels:
+Print files for the handheld case and the steering wheels. [porthole-H2D.3mf](porthole-H2D.3mf) is the whole kit in one Bambu Studio project:
+
+| Plate | What it prints | Filament 1, dark | Filament 2, accent |
+| --- | --- | --- | --- |
+| 1 | The puck: bezel, middle plate, lower lid and power slider | Bezel, plate, slider, lid lettering | Bezel pinstripe, lower lid |
+| 2 | The kids’ wheel, upright | Wheel | Grips, socket-floor mark |
+| 3 | The adult wheel, upright | Wheel | Grips, socket-floor mark |
+
+Each plate keeps the settings of its own project below: the puck plate prints with no supports or brim, the wheels with tree supports and an automatic brim. Load dark PLA in slot 1 and the accent in slot 2.
 
 - [puck/](puck/): the case, its replacement parts and the assembly guide
 - [steering-wheel/](steering-wheel/): the kids' and adult wheels
@@ -9,18 +17,19 @@ Only the latest version of each piece is kept. Each part folder has the same sha
 
 | Path | What it holds |
 | --- | --- |
-| `<part>/<name>-H2D.3mf` | The complete Bambu Studio project for the H2D |
+| `porthole-H2D.3mf` | The whole kit, one plate per part |
+| `<part>/<name>-H2D.3mf` | The complete Bambu Studio project for the H2D, for printing one part |
 | `<part>/[<variant>/]parts/` | Individual meshes and single-piece projects for other slicers or replacements |
 | `<part>/[<variant>/]preview/` | Assembled models and pictures |
 | `<part>/<variant>/next/` | A candidate waiting on a test print, with the same names; it replaces its parent once it fits |
 
 | Part | Variant | Current | Project |
 | --- | --- | --- | --- |
-| [Puck](puck/) | | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf) |
-| [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1 |
-| [Steering wheel](steering-wheel/) | Adult | P030 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2 |
+| [Puck](puck/) | | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf); kit plate 1 |
+| [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1; kit plate 2 |
+| [Steering wheel](steering-wheel/) | Adult | P030 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2; kit plate 3 |
 
-All projects use the H2D with two 0.4 mm nozzles, 0.20 mm layers and PLA. File names never change between versions; part numbers are raised on each piece and listed in the part READMEs. Earlier versions stay in the git history. The model sources are kept separately; this folder holds the finished files.
+All projects use the H2D with two 0.4 mm nozzles, 0.20 mm layers and PLA. File names never change between versions. Every piece carries `porthole.games` and no part number: the number in the table above and in the part READMEs names the current version of each piece. Earlier versions stay in the git history. The model sources are kept separately; this folder holds the finished files.
 
 ## Design intent
 
