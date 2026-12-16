@@ -391,8 +391,9 @@ void figures(const Stats& s) {
 
 // Each seed in its own process, always: the games are globals, and a seed must replay alone as it ran in the sweep.
 // Seeds that once failed, replayed strict before the fast set: a backlight step in the same second as the last reading
-// (713), a reading after it in that second (13816), and an unplug under JUMP_MV on a board that stays lit (15981366).
-constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}};
+// (713), a reading after it in that second (13816), an unplug under JUMP_MV on a board that stays lit (15981366), and
+// boards kept awake in the dark with no step-free window: noise taken for a rise (16073500), short sleeps (16050037).
+constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}, {16073500, "update"}, {16050037, "update"}};
 
 int main(int argc, char** argv) {
   return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, FIXED, (int)(sizeof FIXED / sizeof FIXED[0]), true});

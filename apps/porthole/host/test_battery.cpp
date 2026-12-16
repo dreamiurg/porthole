@@ -373,6 +373,32 @@ static void litUnplugs() {
   CHECK(!flat.now().charging);
 }
 
+// Kept awake, the backlight stepping every 5 min: no window is ever step-free, so the charge's own clock decides.
+static void steppedFlat() {
+  uint32_t t;
+  Gauge g;
+  t = run(g, 1000000, 600, 3800, 0);
+  g.load(t, 100);
+  t = run(g, t, 600, 3800, 0);
+  t = run(g, t, 60, 3870, 0);
+  CHECK(g.now().charging);
+  for (int k = 0; k < 6; k++) {   // unplugged unseen: flat, a step each 5 min, each 30 mV
+    g.load(t, k % 2 ? 100 : 30);
+    t = run(g, t, 290, k % 2 ? 3840 : 3870, 0);
+  }
+  CHECK(!g.now().charging);
+  Gauge rising;   // the same steps on a charge that rises: the bolt stays
+  t = run(rising, 1000000, 600, 3800, 0);
+  rising.load(t, 100);
+  t = run(rising, t, 600, 3800, 0);
+  t = run(rising, t, 60, 3870, 0);
+  for (int k = 0; k < 6; k++) {
+    rising.load(t, k % 2 ? 100 : 30);
+    t = run(rising, t, 290, (k % 2 ? 3840 : 3870) + 12 * k, 2.5);
+  }
+  CHECK(rising.now().charging);
+}
+
 // The percent kept over a power-off (Gauge::seed).
 static void powerSwitch() {
   uint32_t t;
@@ -405,6 +431,7 @@ int main() {
   unplugInTheQuiet();
   backlightSteps();
   litUnplugs();
+  steppedFlat();
   printf("test_battery: all %d checks passed\n", checks);
   return 0;
 }
