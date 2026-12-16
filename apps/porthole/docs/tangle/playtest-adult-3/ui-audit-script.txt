@@ -1,0 +1,17 @@
+reset
+profile Nadia 18
+tap 93 134
+wait 600
+tap 96 135
+wait 600
+tilt 0 0 -1000
+tap 100 74
+wait 800
+tap 80 118
+wait 200000
+screen
+ui
+snap endscreen
+tap 80 18
+wait 600
+screen

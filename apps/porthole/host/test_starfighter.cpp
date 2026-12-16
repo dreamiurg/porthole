@@ -7,16 +7,14 @@
 #include <string.h>
 #include "fastmem.h"
 #include "games/starfighter/controls.h"
+#include "host/grip.h"
 #include "games/starfighter/game.h"
 #include "gfx565.h"
 
 using namespace starfighter;
+using grip::rolled;
 static int checks = 0;
 
-static tilt::Grav rolled(float degrees, tilt::Grav n = {0, 1000, 0}) {
-  const float a = degrees * 3.14159265f / 180, c = cosf(a), s = sinf(a);
-  return {(int)lroundf(n.x * c + n.y * s), (int)lroundf(n.y * c - n.x * s), n.z};
-}
 static void banking() {
   for (tilt::Grav n : {tilt::Grav{0, 1000, 0}, tilt::Grav{200, 900, -380}, tilt::Grav{-250, 900, 350}}) {
     CHECK(fabsf(controls::bank(n, n)) < 0.001f);

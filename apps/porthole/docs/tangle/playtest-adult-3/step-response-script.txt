@@ -1,0 +1,93 @@
+reset
+profile Nadia 18
+tap 93 134
+wait 600
+tap 96 135
+wait 600
+tilt 0 0 -1000
+tap 100 74
+wait 800
+tap 80 118
+wait 3000
+snap s00
+wait 33
+snap s01
+wait 33
+snap s02
+wait 33
+snap s03
+wait 33
+snap s04
+wait 33
+snap s05
+wait 33
+tilt 0 -400 -916
+snap s06
+wait 33
+snap s07
+wait 33
+snap s08
+wait 33
+snap s09
+wait 33
+snap s10
+wait 33
+snap s11
+wait 33
+snap s12
+wait 33
+snap s13
+wait 33
+snap s14
+wait 33
+snap s15
+wait 33
+snap s16
+wait 33
+snap s17
+wait 33
+snap s18
+wait 33
+snap s19
+wait 33
+snap s20
+wait 33
+tilt 0 0 -1000
+snap s21
+wait 33
+snap s22
+wait 33
+snap s23
+wait 33
+snap s24
+wait 33
+snap s25
+wait 33
+snap s26
+wait 33
+snap s27
+wait 33
+snap s28
+wait 33
+snap s29
+wait 33
+snap s30
+wait 33
+snap s31
+wait 33
+snap s32
+wait 33
+snap s33
+wait 33
+snap s34
+wait 33
+snap s35
+wait 33
+snap s36
+wait 33
+snap s37
+wait 33
+snap s38
+wait 33
+snap s39
+wait 33

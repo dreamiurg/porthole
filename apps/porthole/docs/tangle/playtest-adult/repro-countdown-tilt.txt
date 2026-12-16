@@ -1,0 +1,20 @@
+reset
+profile Marta 18
+wait 500
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 100 73
+wait 800
+# Major: tilt during the 3-2-1, then hold normally -> snake spins on its own
+tilt 0 1000 0
+tap 80 117
+tilt -500 866 0
+wait 1000
+tilt 500 866 0
+wait 1000
+tilt 0 1000 0
+wait 1000
+wait 1500
+snap tangle_countdown_tilt_spin

@@ -1,0 +1,1157 @@
+reset
+profile Nadia 18
+tick 1000
+# png 01_launcher
+do profile Nadia 18
+tick 1000
+# png 02_launcher
+down 93 134
+tick 100
+up
+tick 600
+# png 03_page2
+down 96 135
+tick 100
+up
+tick 600
+# png 04_page3
+tilt 0 0 -1000
+down 100 74
+tick 200
+# png 05_caption
+up
+tick 800
+# png 06_open
+tick 1000
+# png 07_title_anim
+down 84 121
+tick 100
+up
+tick 100
+# png 08_after_play
+tick 500
+# png 09
+tick 500
+# png 10
+tick 400
+# png r1_a
+tick 300
+# png r1_b
+tick 300
+# png r1_c
+tick 300
+# png r1_d
+tilt 300 0 -954
+tick 150
+# png r1_e
+tick 150
+# png r1_f
+tick 150
+# png r1_g
+tilt 0 0 -1000
+tick 150
+# png r1_h
+tilt 0 -350 -937
+tick 150
+# png r1_i
+tick 150
+# png r1_j
+tilt -200 -200 -959
+tick 150
+# png r1_k
+tick 150
+# png r1_l
+tilt 0 0 -1000
+tick 150
+# png r1_m
+tick 150
+# png r1_n
+tilt 0 -600 -800
+tick 150
+# png r1_o
+tick 150
+# png r1_p
+tick 150
+# png r1_q
+tick 300
+# png r1_r
+tick 300
+# png r1_s
+tick 300
+# png r1_t
+tick 1000
+# png r1_u
+tick 1000
+# png r1_v
+tick 1000
+# png r1_w
+tick 1000
+# png r1_x
+tick 1000
+# png r1_y
+tick 1000
+# png r1_z
+tilt -150 250 -956
+tick 500
+# png r2_a
+tick 500
+# png r2_b
+tick 500
+# png r2_c
+tick 500
+# png r2_d
+tick 400
+# png r2_e
+tick 400
+# png r2_f
+tilt 0 0 -1000
+tick 300
+# png r2_g
+tick 300
+# png r2_h
+tick 300
+# png r2_i
+tick 150
+# png r2_j
+tilt -450 250 -857
+tick 150
+# png r2_k
+tick 150
+# png r2_l
+tick 150
+# png r2_m
+tick 150
+# png r2_n
+tilt -150 250 -956
+tick 150
+# png r2_o
+tilt -450 250 -857
+tick 150
+# png r2_p
+tick 150
+# png r2_q
+tick 150
+# png r2_r
+tilt -150 250 -956
+tick 150
+# png r2_s
+tick 300
+# png r2_t
+tick 300
+# png r2_u
+tick 100
+# png r2_v
+down 70 95
+tick 66
+up
+# png r2_w
+tick 150
+# png r2_x
+tick 150
+# png r2_y
+tick 300
+# png r2_z
+tick 300
+# png r2_za
+tick 1500
+# png r2_e1
+tick 1500
+# png r2_e2
+tick 1500
+# png r2_e3
+tick 1500
+# png r2_e4
+tick 1500
+# png r2_e5
+tick 1500
+# png r2_e6
+tick 1500
+# png r3_e1
+tick 1500
+# png r3_e2
+tick 1500
+# png r3_e3
+tilt 0 0 -1000
+tick 1500
+# png r4_a
+tick 1000
+# png r4_b
+tick 600
+# png r4_c
+tick 600
+tilt -300 300 -906
+tick 130
+# png r4_d
+tick 130
+# png r4_e
+tilt -100 150 -983
+tick 130
+# png r4_f
+tilt 0 0 -1000
+tick 130
+# png r4_g
+tick 130
+# png r4_h
+tick 130
+# png r4_i
+tick 300
+# png r4_j
+tick 300
+# png r4_k
+tick 300
+# png r4_l
+tick 300
+# png r4_m
+tick 300
+# png r4_n
+tick 300
+# png r4_o
+tilt 400 0 -916
+tick 130
+# png r4_p
+tick 130
+# png r4_q
+tick 130
+# png r4_r
+tilt 250 -100 -963
+tick 130
+# png r4_s
+tick 130
+# png r4_t
+tilt 0 0 -1000
+tick 130
+# png r4_u
+tick 2000
+# png r4_e1
+tick 2000
+# png r4_e2
+tick 2000
+# png r4_e3
+tick 2000
+# png r4_e4
+tick 2000
+# png r4_e5
+tick 2000
+# png r4_e6
+tick 1000
+# png m1_end1
+tick 2000
+# png m1_end2
+tick 3000
+# png m1_end3
+tick 1500
+# png m1_w1
+tick 1500
+# png m1_w2
+tick 1500
+# png m1_w3
+tick 1500
+# png m1_w4
+tick 1500
+# png m1_w5
+tick 1500
+# png m1_w6
+tick 1500
+# png m1_w7
+tick 1500
+# png m1_w8
+tick 1500
+# png m1_w9
+tick 1500
+# png m1_x1
+tick 1500
+# png m1_x2
+tick 1500
+# png m1_x3
+tick 1500
+# png m1_x4
+tick 1500
+# png m1_x5
+tick 1500
+# png m1_x6
+# match 2: tap AGAIN low-left
+tilt 0 0 -1000
+down 52 126
+tick 100
+up
+tick 300
+# png m2_a
+tick 700
+# png m2_b
+# wiggle through countdown
+tilt 200 100 -974
+tick 100
+tilt -150 250 -956
+tick 100
+tilt 100 -200 -974
+tick 100
+# png m2_c
+tilt -250 0 -968
+tick 100
+tilt 300 300 -906
+tick 100
+tilt 0 -150 -989
+tick 100
+# png m2_d
+tilt 200 100 -974
+tick 100
+tilt -150 250 -956
+tick 100
+tilt 100 -200 -974
+tick 100
+# png m2_e
+tilt -250 0 -968
+tick 100
+tilt 300 300 -906
+tick 100
+tilt 0 -150 -989
+tick 100
+# png m2_f
+tilt 200 100 -974
+tick 100
+tilt -150 250 -956
+tick 100
+# png m2_g
+tilt 100 -200 -974
+tick 100
+tilt -250 0 -968
+tick 100
+# png m2_h
+tilt 0 0 -1000
+tick 300
+# png m2_i
+tick 300
+# png m2_j
+tick 300
+# png m2_k
+tick 300
+# png m2_l
+tick 400
+# png m2_m
+tick 400
+# png m2_n
+tick 400
+# png m2_o
+tilt 400 0 -916
+tick 66
+# png st1
+tick 66
+# png st2
+tick 66
+# png st3
+tick 66
+# png st4
+tick 66
+# png st5
+tick 66
+# png st6
+tick 66
+# png st7
+tick 66
+# png st8
+tick 66
+# png st9
+tilt 0 0 -1000
+tick 66
+# png st10
+tick 66
+# png st11
+tick 66
+# png st12
+tick 66
+# png st13
+tick 66
+# png st14
+tick 66
+# png st15
+tick 66
+# png st16
+tick 66
+# png st17
+tick 66
+# png st18
+tick 66
+# png st19
+tick 66
+# png st20
+tick 66
+# png st21
+tick 66
+# png st22
+tick 66
+# png st23
+tick 66
+# png st24
+tick 66
+# png st25
+tick 66
+# png st26
+tick 66
+# png st27
+tick 1000
+# png m2_r1
+tick 1000
+# png m2_r2
+tick 1000
+# png m2_r3
+tick 1000
+# png m2_r4
+tick 1000
+# png m2_r5
+tick 1000
+# png m2_r6
+tick 1000
+# png m2_r7
+tick 1000
+# png m2_r8
+tilt -300 300 -906
+tick 150
+# png a1
+tick 150
+# png a2
+tilt 0 0 -1000
+tick 150
+# png a3
+tick 150
+# png a4
+tick 300
+# png a5
+tick 300
+# png a6
+tick 300
+# png a7
+tick 300
+# png a8
+tilt -350 -100 -931
+tick 150
+# png a9
+tick 150
+# png a10
+tick 150
+# png a11
+tilt -100 -50 -994
+tick 150
+# png a12
+tilt 0 0 -1000
+tick 150
+# png a13
+tick 150
+# png a14
+tick 150
+# png a15
+tick 150
+# png a16
+tilt -100 -350 -931
+tick 150
+# png b1
+tick 150
+# png b2
+tick 150
+# png b3
+tilt 0 -100 -995
+tick 150
+# png b4
+tilt 0 0 -1000
+tick 150
+# png b5
+tick 150
+# png b6
+tick 150
+# png b7
+tick 150
+# png b8
+tilt -250 -250 -935
+tick 150
+# png b9
+tick 150
+# png b10
+tilt 0 0 -1000
+tick 150
+# png b11
+tick 150
+# png b12
+tick 150
+# png b13
+tick 150
+# png b14
+down 100 100
+tick 66
+up
+tick 100
+# png b15
+tick 150
+# png b16
+tick 150
+# png b17
+tilt 200 -250 -947
+tick 150
+# png b18
+tick 150
+# png b19
+tilt 0 0 -1000
+tick 150
+# png b20
+# tap while out: does it skip?
+down 80 80
+tick 66
+up
+tick 300
+# png c1
+down 80 80
+tick 400
+up
+tick 300
+# png c2
+tick 1500
+# png c3
+tick 1500
+# png c4
+tick 1500
+# png c5
+tick 1500
+# png c6
+tilt -300 300 -906
+tick 300
+tilt 0 0 -1000
+tick 150
+# png d1
+tick 300
+# png d2
+tick 300
+# png d3
+tick 300
+# png d4
+tilt -350 -200 -915
+tick 150
+# png d5
+tick 150
+# png d6
+tick 150
+# png d7
+tick 150
+# png d8
+tilt 0 0 -1000
+tick 150
+# png d9
+tick 150
+# png d10
+tick 150
+# png d11
+tick 150
+# png d12
+tilt 0 -350 -937
+tick 150
+# png e1
+tick 150
+# png e2
+tilt 0 0 -1000
+tick 150
+# png e3
+tick 150
+# png e4
+tick 150
+# png e5
+tick 150
+# png e6
+tick 150
+# png e7
+tick 150
+# png e8
+tilt -350 50 -935
+tick 150
+# png e9
+tick 150
+# png e10
+tick 150
+# png e11
+tick 150
+# png e12
+tilt -200 300 -932
+tick 150
+# png f1
+tick 150
+# png f2
+tick 150
+# png f3
+tilt 0 0 -1000
+tick 150
+# png f4
+tick 150
+# png f5
+tick 150
+# png f6
+tilt 0 350 -937
+tick 150
+# png f7
+tick 150
+# png f8
+tick 150
+# png f9
+tilt 200 200 -959
+tick 150
+# png f10
+tick 150
+# png f11
+tick 150
+# png f12
+tilt 400 0 -916
+tick 150
+# png g1
+tick 150
+# png g2
+tick 150
+# png g3
+tick 150
+# png g4
+tilt 0 0 -1000
+tick 150
+# png g5
+tick 150
+# png g6
+tick 1000
+# png h1
+tick 1000
+# png h2
+tick 1000
+# png h3
+tick 1000
+# png h4
+tick 1000
+# png h5
+tick 1000
+# png h6
+tick 1000
+# png h7
+tick 1000
+# png h8
+tilt -400 100 -911
+tick 150
+# png i1
+tick 150
+# png i2
+tick 150
+# png i3
+tick 150
+# png i4
+tilt -100 0 -995
+tick 150
+# png i5
+tick 150
+# png i6
+tilt -150 -350 -924
+tick 150
+# png i7
+tick 150
+# png i8
+tick 150
+# png i9
+tilt 0 0 -1000
+tick 150
+# png i10
+tick 150
+# png i11
+tick 150
+# png i12
+tick 300
+# png i13
+tick 300
+# png i14
+tick 300
+# png j1
+tick 300
+# png j2
+tick 300
+# png j3
+tick 300
+# png j4
+tilt -300 250 -920
+tick 150
+# png j5
+tick 150
+# png j6
+tick 150
+# png j7
+tick 150
+# png j8
+tilt 0 0 -1000
+tick 300
+# png j9
+tick 300
+# png j10
+tilt 0 350 -937
+tick 150
+# png k1
+tick 150
+# png k2
+tick 150
+# png k3
+tick 150
+# png k4
+tilt 250 250 -935
+tick 150
+# png k5
+tick 150
+# png k6
+tilt 0 0 -1000
+tick 300
+# png k7
+tick 300
+# png k8
+tilt -400 -100 -911
+tick 150
+# png l1
+tick 150
+# png l2
+tick 150
+# png l3
+tick 150
+# png l4
+tilt -100 -350 -931
+tick 150
+# png l5
+tick 150
+# png l6
+tilt 100 -500 -860
+tick 150
+# png l7
+tick 150
+# png l8
+tick 150
+# png l9
+tick 150
+# png l10
+tilt 0 -100 -995
+tick 300
+# png l11
+tick 300
+# png l12
+tilt 0 0 -1000
+tick 2000
+# png n0
+tick 800
+# png n1
+tick 300
+# png n2
+tilt -300 300 -906
+tick 150
+tick 150
+# png n3
+tilt 0 0 -1000
+tick 300
+# png n4
+tick 300
+# png n5
+tick 300
+# png n6
+tick 300
+# png n7
+tilt -350 -100 -931
+tick 150
+# png n8
+tick 150
+# png n9
+tick 150
+# png n10
+tilt -150 -300 -942
+tick 150
+# png n11
+tick 150
+# png n12
+tilt 0 0 -1000
+tick 300
+# png n13
+tilt -100 -350 -931
+tick 150
+# png o1
+tick 150
+# png o2
+tilt 0 0 -1000
+tick 300
+# png o3
+tick 300
+# png o4
+tick 300
+# png o5
+tick 300
+# png o6
+tilt -400 0 -916
+tick 150
+# png o7
+tick 150
+# png o8
+tick 150
+# png o9
+tick 150
+# png o10
+tilt -200 300 -932
+tick 150
+# png o11
+tick 150
+# png o12
+tick 150
+# png o13
+tilt 0 0 -1000
+tick 300
+# png o14
+tilt 0 400 -916
+tick 150
+# png p1
+tick 150
+# png p2
+tick 150
+# png p3
+tilt 0 0 -1000
+tick 300
+# png p4
+tick 300
+# png p5
+tick 300
+# png p6
+tick 1000
+# png q1
+tick 1000
+# png q2
+tick 1000
+# png q3
+tick 1000
+# png q4
+tick 1000
+# png q5
+tick 1000
+# png q6
+tick 1000
+# png q7
+tick 1000
+# png q8
+# match 3: upright wheel grip
+tilt 0 1000 0
+tick 300
+down 82 118
+tick 120
+up
+tick 300
+tilt 30 995 -40
+tick 300
+tilt -20 998 20
+tick 300
+tilt 0 1000 0
+tick 600
+# png w0
+tick 600
+# png w1
+tilt 340 940 0
+tick 150
+# png w2
+tick 150
+# png w3
+tick 150
+# png w4
+tick 150
+# png w5
+tilt 0 1000 0
+tick 300
+# png w6
+tilt 340 940 0
+tick 150
+# png w7
+tick 150
+# png w8
+tick 150
+# png w9
+tilt 0 1000 0
+tick 300
+# png w10
+tick 300
+# png w11
+tick 300
+# png w12
+tilt 340 940 0
+tick 150
+# png w13
+tick 150
+# png w14
+tilt 0 1000 0
+tick 300
+# png w15
+tilt -340 940 0
+tick 150
+# png w16
+tick 150
+# png w17
+tick 150
+# png w18
+tilt 0 1000 0
+tick 300
+# png w19
+tick 300
+# png w20
+tick 1000
+# png wx1
+tick 1000
+# png wx2
+tick 1000
+# png wx3
+tick 1000
+# png wx4
+tick 1000
+# png wx5
+tick 1000
+# png wx6
+tilt 260 966 0
+tick 200
+# png w21
+tick 400
+# png w22
+tick 400
+# png w23
+tick 400
+# png w24
+tick 400
+# png w25
+tick 400
+# png w26
+tilt 0 1000 0
+tick 300
+# png w27
+tick 300
+# png w28
+tick 300
+# png w29
+tilt 500 866 0
+tick 150
+# png w30
+tick 150
+# png w31
+tick 150
+# png w32
+tick 150
+# png w33
+tilt 0 1000 0
+tick 300
+# png w34
+tick 1000
+# png wy1
+tick 1000
+# png wy2
+tick 1000
+# png wy3
+tick 1000
+# png wy4
+tick 1000
+# png wy5
+tick 1000
+# png wy6
+tick 1000
+# png wy7
+tilt 400 916 0
+tick 150
+tick 150
+# png y1
+tick 150
+# png y2
+tilt 0 1000 0
+tick 300
+# png y3
+tick 300
+# png y4
+tick 300
+# png y5
+tilt 450 893 0
+tick 150
+# png y6
+tick 150
+# png y7
+tick 150
+# png y8
+tick 150
+# png y9
+tilt 0 1000 0
+tick 300
+# png y10
+tick 300
+# png y11
+tilt -400 916 0
+tick 150
+# png y12
+tick 150
+# png y13
+tilt 0 1000 0
+tick 300
+# png y14
+tick 300
+# png y15
+tick 300
+# png y16
+tick 300
+# png y17
+tilt 450 893 0
+tick 150
+# png y18
+tick 150
+# png y19
+tilt 0 1000 0
+tick 300
+# png y20
+tick 300
+# png y21
+tick 300
+# png y22
+tick 300
+# png y23
+tilt 450 893 0
+tick 150
+# png y24
+tick 150
+# png y25
+down 80 120
+tick 66
+up
+tick 100
+# png y26
+tick 150
+# png y27
+tilt 0 1000 0
+tick 150
+# png y28
+tick 300
+# png y29
+tick 300
+# png y30
+tick 2500
+# png wz1
+tick 2500
+# png wz2
+tick 2500
+# png wz3
+tick 2500
+# png wz4
+tick 2500
+# png wz5
+tick 2500
+# png wz6
+tick 2500
+# png wz7
+tick 2500
+# png wz8
+tick 2500
+# png wz9
+tick 2500
+# png wz10
+tick 2500
+# png wz11
+tick 2500
+# png wz12
+tilt 0 0 -1000
+down 80 118
+tick 100
+up
+tick 2500
+# png x1
+# tap at home button mid-round
+down 81 19
+tick 100
+up
+tick 200
+# png x2
+tick 500
+# png x3
+down 79 21
+tick 300
+# png x4
+tick 400
+# png x5
+tick 600
+# png x6
+up
+tick 500
+# png x7
+down 103 70
+tick 100
+up
+tick 600
+# png x8
+# off-target tap just outside PLAY (below)
+down 80 136
+tick 80
+up
+tick 400
+# png x9
+# tap PLAY edge right
+down 112 112
+tick 80
+up
+tick 400
+# png x10
+tick 2200
+# png z1
+down 60 80
+tick 66
+up
+tick 66
+down 61 81
+tick 66
+up
+tick 100
+# png z2
+tick 300
+# png z3
+tick 300
+# png z4
+down 60 80
+tick 66
+up
+tick 100
+# png z5
+tick 200
+# png z6
+tilt -150 -400 -904
+tick 150
+# png z7
+tick 150
+# png z8
+tick 150
+# png z9
+tick 150
+# png z10
+tilt 0 0 -1000
+tick 300
+# png z11
+tick 300
+# png z12
+# 45-degree two-hand hold
+tilt 0 707 -707
+tick 6000
+# png q45a
+tick 2000
+# png q45b
+tick 1500
+# png q45c
+tilt 0 400 -916
+tick 150
+# png q45d
+tick 150
+# png q45e
+tick 150
+# png q45f
+tilt 0 707 -707
+tick 300
+# png q45g
+tilt 0 707 -707
+tick 9000
+# png q45h
+tick 600
+# png q45i
+tilt 242 664 -707
+tick 150
+# png q45j
+tick 150
+# png q45k
+tick 150
+# png q45l
+tick 150
+# png q45m
+down 80 19
+tick 1000
+up
+tick 300
+# png final_launcher

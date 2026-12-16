@@ -1,0 +1,24 @@
+reset
+profile Marta 18
+wait 500
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 100 73
+wait 800
+# Major: second hop silently ignored (no ring, no gap), crash crossing own loop
+tilt 0 1000 0
+tap 80 117
+wait 3300
+tap 80 60
+wait 100
+snap tangle_hop1
+tilt 207 978 0
+wait 4100
+tap 80 60
+wait 100
+snap tangle_hop2_ignored
+wait 1500
+wait 800
+snap tangle_hop2_after

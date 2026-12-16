@@ -1,0 +1,66 @@
+# Tangle: an adult opens it, plays a round steering like a wheel and in the hands, hops, and holds the home sign to
+# leave. A kid's launcher does not show it.
+reset
+tilt 0 1000 0
+profile Kid 8
+wait 600
+expect-screen launcher
+expect home_pages=3
+reset
+tilt 0 1000 0
+profile Sam 18
+app tangle
+wait 800
+expect-screen tangle_title
+ui-check tangle_title
+tap 80 117
+wait 400
+expect-screen tangle_count
+ui-check tangle_count
+wait 1600
+expect-screen tangle_play
+expect grip=wheel
+tilt 260 966 0
+wait 400
+ui-check tangle_play
+tilt 0 1000 0
+wait 300
+expect steer=0
+tap 80 100
+wait 100
+expect hopped=1
+dbg out
+wait 12000
+dbg title
+wait 600
+tap 80 117
+wait 400
+tilt 0 0 -1000
+wait 1700
+expect-screen tangle_play
+expect grip=hand
+tilt 300 0 -954
+wait 300
+tilt 0 0 -1000
+wait 400
+expect steer=0
+tap 80 12
+wait 200
+expect-screen tangle_play
+down 80 12
+wait 900
+up
+wait 300
+expect-screen launcher
+reset
+tilt 0 1000 0
+profile Sam 18
+app tangle
+wait 800
+dbg won
+wait 400
+expect-screen tangle_win
+ui-check tangle_win
+tap 80 12
+wait 400
+expect-screen launcher
