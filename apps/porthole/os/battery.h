@@ -149,10 +149,13 @@ class Gauge {
   // down only to what the resting cell says.
   static constexpr int PLUG_MV = 30, UNPLUG_MV = 40;   // the wake over or under the sleep reading
   static constexpr uint32_t QUIET_S = 120;   // lighting up and the radio rejoining: no jumps, no points
+  static constexpr uint32_t SHOW_S = 300;   // a charge's time after the quiet to show a rise (stale())
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
     if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
     if (dv >= RISE_MV / 2) riseAt_ = utc;   // risen across the sleep, read dark both sides
+    const uint32_t room = utc + QUIET_S + SHOW_S - TREND_MIN * 60;
+    if (riseAt_ < room) riseAt_ = room;
     restart(utc);
     settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
     if (!charging_ && dv >= PLUG_MV) {   // a short sleep measures the lift; after a long one the cable may be out again
@@ -262,7 +265,7 @@ class Gauge {
     if (charging_ && stale(utc, above)) setCharging(false, utc);
     else if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
     else decide(utc, d1, d2, above);
-    if (was && !charging_) stopped(utc, then);
+    if (was && !charging_ && then >= 0) stopped(utc, then);
   }
   // A charge's own clock, which steps and sleeps do not reset: kept awake in the dark, a board's backlight steps and
   // short sleeps can leave no TREND_MIN window to decide in. A rise of RISE_MV / 2 since the last step (or the wake),
