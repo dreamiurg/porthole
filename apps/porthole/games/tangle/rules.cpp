@@ -43,9 +43,8 @@ void think(Round& r, int i) {
   p.steer = pick * p.skill + (rnd(r) - 0.5f) * 0.3f * (1 - p.skill);
   if (best < 14 && !p.hopped && rnd(r) < 0.6f) hop(r, i);
 }
-void ink(Round& r, int i, int c) {
+void ink(Round& r, int i, int c, bool pen) {
   Player& p = r.p[i];
-  const bool pen = !p.airMs && !p.gapMs;
   if (pen && p.cell >= 0 && c != p.cell) {   // a diagonal step also takes a corner cell: no squeezing between two
     const int ox = p.cell % GRID, oy = p.cell / GRID, nx = c % GRID, ny = c / GRID;
     const int s = oy * GRID + nx;
@@ -76,8 +75,12 @@ void move(Round& r, int i, float steer, bool tapped) {
     effect(r, FX_CRASH, i);
     return;
   }
-  ink(r, i, c);
+  ink(r, i, c, !p.airMs && !p.gapMs);
   push(r, i, !p.airMs && !p.gapMs);
+}
+void decide(Round& r) {   // over: the last one left takes the round
+  r.winner = -1;
+  for (int i = 0; i < MAX_PLAYERS; i++) if (r.p[i].alive) r.winner = i;
 }
 }  // namespace
 
@@ -114,7 +117,7 @@ void start(Round& r, uint32_t seed, const bool human[MAX_PLAYERS]) {
     p.alive = true; p.bot = !human[i]; p.cell = -1; p.way = 0;
     p.skill = BOT_SKILL_MIN + rnd(r) * (1 - BOT_SKILL_MIN);
     p.nextGapMs = GAP_EVERY_MS / 2 + (uint32_t)(rnd(r) * GAP_SPREAD_MS);
-    ink(r, i, cellOf(p.x, p.y));
+    ink(r, i, cellOf(p.x, p.y), true);
     push(r, i, true);
   }
 }
@@ -123,17 +126,34 @@ void step(Round& r, const float steer[MAX_PLAYERS], const bool hopTap[MAX_PLAYER
   r.ms += STEP_MS;
   for (int i = 0; i < MAX_PLAYERS; i++) {
     Player& p = r.p[i];
-    if (!p.alive) continue;
+    if (!p.alive || p.remote) continue;
     if (p.bot) {
       p.thinkMs = p.thinkMs > STEP_MS ? p.thinkMs - STEP_MS : 0;
       if (!p.thinkMs) { p.thinkMs = BOT_THINK_MS; think(r, i); }
       move(r, i, p.steer, false);
     } else move(r, i, steer ? steer[i] : 0, hopTap && hopTap[i]);
   }
-  if (over(r)) {
-    r.winner = -1;
-    for (int i = 0; i < MAX_PLAYERS; i++) if (r.p[i].alive) r.winner = i;
+  if (over(r)) decide(r);
+}
+void place(Round& r, int i, float x, float y, bool pen) {
+  Player& p = r.p[i];
+  if (!p.alive || over(r)) return;
+  const float dx = x - p.x, dy = y - p.y;
+  const int n = std::max(1, (int)ceilf(sqrtf(dx * dx + dy * dy) * 2 / CELL));   // half a cell a step: none skipped
+  for (int k = 1; k <= n; k++) {
+    const int c = cellOf(p.x + dx * k / n, p.y + dy * k / n);
+    if (c < 0) break;
+    if (pen) ink(r, i, c, true); else p.cell = c;
   }
+  p.x = x; p.y = y;
+  push(r, i, pen);
+}
+void putOut(Round& r, int i, uint32_t outMs) {
+  Player& p = r.p[i];
+  if (!p.alive || over(r)) return;
+  p.alive = false; p.outMs = outMs;
+  effect(r, FX_CRASH, i);
+  if (over(r)) decide(r);
 }
 int points(const Round& r, int i) {
   int n = 0;

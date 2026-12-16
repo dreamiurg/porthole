@@ -11,9 +11,13 @@
 namespace tangle::paint {
 // Logical px (the 160 grid the touch and the UI audit use). Every corner sits inside the glass.
 constexpr ui::Box EXIT{68, 6, 24, 24};     // the home sign: a tap off the race, a hold during it
-constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again
+constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again, the lobby's Back
+// With Race together on, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
+constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{40, 122, 80, 24};
+constexpr const ui::Box& playBox(bool radio) { return radio ? PLAY_UP : MAIN; }
+constexpr int LOBBY_ROWS = 3;              // the other boards a lobby lists (a party is four)
 
-enum class Page : uint8_t { Title, Count, Play, Over, Win };
+enum class Page : uint8_t { Title, Count, Play, Over, Win, Lobby };
 struct View {
   Page page = Page::Title;
   const Round* round = nullptr;
@@ -32,6 +36,16 @@ struct View {
   bool holdHome = false;       // a tap on the home sign just now: it needs a hold
   int matchWinner = -1;        // Win
   bool pressedMain = false;
+  bool radio = false;          // Race together is on: the title's TOGETHER
+  bool together = false;       // a match together: time is shared, no skip
+  bool pressedTogether = false;
+  struct Lobby {               // the lobby page
+    int n = 0;
+    const char* name[LOBBY_ROWS] = {};
+    bool in[LOBBY_ROWS] = {};
+    uint8_t goIn = 0;          // the gather's seconds left, 0 none
+    bool locked = false, ready = false;   // ready: the radio listens
+  } lobby;
 };
 void draw(const View& v);
 void forget();                 // both panel buffers are unknown (enter, another screen drew over them)

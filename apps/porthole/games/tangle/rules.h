@@ -13,6 +13,7 @@ struct Player {
   float skill;            // a bot's steadiness, BOT_SKILL_MIN..1
   float way;              // a bot's last pick of its seven ways, kept unless another is clearly better
   bool alive, bot, hopped;   // hopped: this round's one hop is used
+  bool remote;            // a puppet: another board moves it (place, putOut), step() leaves it alone
   uint32_t airMs, gapMs, nextGapMs, thinkMs;   // in a hop; in a hole; until the next hole; until a bot looks again
   int cell;               // the grid cell the head is in (-1 before the first)
   uint32_t outMs;         // when it went out, round ms
@@ -45,6 +46,11 @@ inline bool over(const Round& r) { return alive(r) <= 1; }
 float wall(const Round& r);                     // the wall's radius now
 // What a round pays player i once over(): one point for each player out before it (a draw pays nothing between them).
 int points(const Round& r, int i);
+// A puppet's next point, from the board that moves it: the grid is marked all the way from where it was, so a gap of
+// lost frames is bridged by a straight line, and the point is inked. Nothing moves once over().
+void place(Round& r, int i, float x, float y, bool pen);
+// Player i out now, at outMs on its own board's round clock (a puppet its board says is out, or whose board went).
+void putOut(Round& r, int i, uint32_t outMs);
 // Would a head at (x, y) be stopped there? The wall, or a line that is not `who`'s own newest.
 bool blocked(const Round& r, float x, float y, int who);
 }  // namespace tangle

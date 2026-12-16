@@ -227,7 +227,7 @@ void Shell::drawAdminSwitches() {
   stextC(80, 104, "on the games 5 s.", C_LTGRAY);
   sbutton(DEV_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
           down(in_, DEV_TOGETHER));
-  stextC(80, 136, "Boards nearby race Rally", C_LTGRAY);
+  stextC(80, 136, "Boards play Rally, Tangle", C_LTGRAY);
   stextC(80, 145, "together (test)", C_LTGRAY);
 }
 void Shell::drawSysAdmin() {
