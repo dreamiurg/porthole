@@ -13,7 +13,7 @@ The crossbar stands on a flat about 144 mm long. The H2D project uses two 0.4 mm
 
 ### Adult wheel
 
-The adult wheel prints like the kids' wheel: one piece, upright on a flat about 170 mm long, with the same nozzles, layers and tree supports. Map filament 1 to dark PLA and filament 2 to the grip colour; the grips and the `porthole.games` mark on the socket floor print on filament 2. Remove the brim and supports from the finger openings and bayonet socket. It uses the kids' recessed puck socket with the three catches built in, and part number P030 sits in the socket floor. Bambu Studio estimates **8 h 58 min, 102 g dark and 45 g grip PLA**; about 2 h of that is the prime tower. [Assembled P030 model](adult/preview/assembled.glb), [front](adult/preview/front.png), [back](adult/preview/back.png)
+The adult wheel prints like the kids' wheel: one piece, upright on a flat about 170 mm long, with the same nozzles, layers and tree supports. Map filament 1 to dark PLA and filament 2 to the grip colour; the grips and the `porthole.games` mark on the socket floor print on filament 2. Remove the brim and supports from the finger openings and bayonet socket. It uses the kids' recessed puck socket with the three catches built in, and part number P030 sits in the socket floor. Bambu Studio estimates **8 h 20 min, 127 g dark and 54 g grip PLA**, prime tower included. [Assembled P030 model](adult/preview/assembled.glb), [front](adult/preview/front.png), [back](adult/preview/back.png)
 
 ### Mount the puck
 
