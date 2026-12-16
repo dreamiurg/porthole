@@ -129,7 +129,7 @@ struct Board {
   uint8_t backlight = 100, batPct = 0; bool sleepAsked = false, charged = false;   // charged: a charger since boot
   battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false;
   uint32_t sleptGap = 0, unplugUtc = 0;
-  uint32_t playDay = 0, playSec = 0, litMs = 0;   // the kid's play today as stored at the last sleep, and lit time since
+  uint32_t playDay = 0, playSec = 0, litMs = 0;   // the kid's play today as stored at the last sleep, and time since that could count
   // The waking touch: from the frame it lands until a touch reaches the shell, the screen stays what it was.
   bool waking = false; char wakeScreen[24] = "";
 
@@ -221,13 +221,13 @@ bool storedPlay(Board& b, uint32_t& day, uint32_t& sec) {
   day = r.playDay; sec = r.dayPlaySec;
   return true;
 }
-// A sleep is no play: since the last one, today's play grew by no more than the time the glass was lit (plus the
-// minute a record waits for its checkpoint).
+// A sleep is no play: since the last one, today's play grew by no more than the time that counts (lit, or a minute past the
+// last touch or move) plus the minute a record waits for its checkpoint.
 void checkPlay(Board& b) {
   uint32_t day, sec;
   if (!storedPlay(b, day, sec)) return;
   if (day == b.playDay && sec > b.playSec + b.litMs / 1000 + 70) {
-    fprintf(stderr, "play: %u s today after a sleep, %u s before, lit %u s since\n", sec, b.playSec, b.litMs / 1000);
+    fprintf(stderr, "play: %u s today after a sleep, %u s before, counting %u s since\n", sec, b.playSec, b.litMs / 1000);
     assert(false);
   }
   b.playDay = day; b.playSec = sec; b.litMs = 0;
@@ -295,7 +295,9 @@ Input finger(Board& b, bool down, int x, int y) {
 }
 // The clocks and the cell move on a step; a battery reading every 10 s. False: it browned out (read under load).
 bool tick(Board& b, uint32_t stepMs) {
-  if (b.backlight) b.litMs += stepMs;
+  // Play counts until a minute without a touch or a move (shell::IDLE_MS), lit or not: an asleep game's glass goes dark
+  // after 20 s, a sleep hold's at once.
+  if (b.backlight || b.act.idleMs(b.ms) < shell::IDLE_MS) b.litMs += stepMs;
   b.cell.age(stepMs / 1000 + (b.rng.below(1000) < stepMs % 1000), b.backlight > 0, false, b.utc);
   b.utc += (b.ms + stepMs) / 1000 - b.ms / 1000;
   b.ms += stepMs;
