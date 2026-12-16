@@ -265,3 +265,71 @@ hidden, and one start position heads straight at it.**
 - Ask the flat-grip persona to describe their expectation before the first round, then test it with a
   fixed held tip. This found M1 quickly.
 - Include a tie probe or fixture when a fix concerns ties, since natural play may never produce one.
+
+## Retest (pt7)
+
+- **Build:** `/tmp/claude-0/t/pt7/snap`, sha256
+  `4e10fe1ec23ae27993569f8e87b68687d1f3059aeb7ed6206cfc14f5051e2d2f`, `--serve --fresh`, in a fresh
+  work directory.
+- **Cause of M1:** the coordinator traced M1 to my brief, not the game. In this sim's screen frame,
+  `gz` near +1000 is the board lying face **down**. That mirrors the toward/away axis, which is what I
+  felt as "tipping toward you does nothing". This pass holds the board face up in the hands:
+  `gz = -1000*cos(tip)`, with `gx`/`gy` = `1000*sin(tip)` in the direction tipped. pt7 also adds the
+  winner's score ("AMBER HAS 11") to the deciding round's card (m1).
+- **Persona:** Owen, 45, face up in his hands. One full match, first-play style, with the same driver
+  as before.
+- **Trace:** [playtest-final/input-trace-pt7.txt](playtest-final/input-trace-pt7.txt).
+
+**What Owen expected before round 1:** "Tip it toward where I want the line to go: lower the right edge
+to go right, the far edge to go up."
+
+**What happened.** It does that.
+- From the start at 5 o'clock, heading west along the rim, tipping the far edge down swung the trail
+  north within about 0.5-0.8 s. A held tip leaves the trail on that heading.
+  ([pt7-01](playtest-final/pt7-01-tip-away-turns-up.png))
+- Left, down and right tips sent it left, down and right in the next rounds
+  ([pt7-02](playtest-final/pt7-02-tip-left-down-go-there.png)).
+- Owen never had to think about which way the trail was facing.
+
+**The match.** Owen still lost, 2 points to Amber's 11, over six rounds.
+- Most of his crashes were his own choices: steering into a pink line, and twice boxing himself in
+  inside his own S-curve.
+- The swing to a new heading takes about half a second. With my coarse sampling (one look every
+  400-500 ms) that made tight spaces hard. On a live screen this should be easier. It is not a
+  direction problem.
+- Owen understands the control now and would try one more match.
+
+**The deciding round's card** read "AMBER TAKES IT / AMBER HAS 11" over the scores, and then
+"AMBER WINS" ([pt7-03](playtest-final/pt7-03-deciding-card-amber-has-11.png),
+[pt7-04](playtest-final/pt7-04-amber-wins.png)). The total on the card makes the match end make sense.
+In this match the round winner and the match winner were the same, so the case behind m1 (one
+player takes the round, another reaches 10) did not come up. "PINK HAS 10" / "YOU HAVE 10" for that
+case was not seen in play: still a gap.
+
+**Retest verdict: pass for M1.**
+- Face-up flat steering goes where you tip, as a flat-holding grown-up expects. M1 was a brief error
+  and is withdrawn.
+- m1 is improved, but its exact case is unverified.
+- m2-m5 and the nits are unchanged and not retested.
+- With M1 withdrawn, no Blocker or Major remains in what I played.
+- Still open:
+  - `make playtest` was not run (no rebuild allowed).
+  - Ties were not seen.
+  - Nothing was tested on a physical board.
+
+**Brief fix to keep:** state face-up flat as `tilt 0 0 -1000` (tipped: `gx`/`gy` = `1000*sin(tip)`,
+`gz = -1000*cos(tip)`) in future Tangle and other tilt-game briefs.
+
+## Resolutions
+
+- **M1 (flat grip):** not a game fault. The first brief described a flat hold with the screen facing the floor
+  (gravity +1 g on z); face up, the trail goes where the board is tipped. Withdrawn after the pt7 retest above.
+- **m1 (who reached 10):** fixed. The card of the round that ends the match now says who got there ("PINK HAS 10",
+  "YOU HAVE 11"), then the Win page names them.
+- **m2 (any tap hops):** kept. One tap anywhere is the hop by design; a tap on the home sign never hops, and "HOP USED"
+  shows on a tap after it is spent.
+- **m3 (wheel twitchy for a rough hand):** on the board checklist (`steering.md`); the emulated driver reacted every
+  300-700 ms, much slower than a live eye.
+- **m4, m5 (home sign and hints under the trails):** kept: both were moved under the trails after the third round of
+  playtests so nothing on the arena is ever hidden.
+- **Nits:** left as they are.
