@@ -418,7 +418,7 @@ static void countAndGrip() {
   s.wait(800);   // held there, it turns round to that way and runs on along it
   CHECK(s.game.stick().grip() == steer::HAND && fabsf(angleTo(s.game.round().p[0].a - right)) < 0.3f);
 }
-// Out, a tap skips the rest of the round.
+// Out, a tap plays the rest of the round fast: it is over within 3.2 s.
 static void skipWhenOut() {
   {
     Session o(false);
@@ -431,6 +431,7 @@ static void skipWhenOut() {
     o.frame();
     CHECK(o.on("tangle_play"));
     o.tap(80, 120);
+    for (int t = 0; t < 3200 && !o.on("tangle_over"); t += 40) o.wait(40);   // the rest of any round at SKIP_FORWARD
     CHECK(o.on("tangle_over"));
   }
 }

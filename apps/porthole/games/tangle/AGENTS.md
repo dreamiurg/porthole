@@ -23,7 +23,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   round's one hop (500 ms over any line, no trail). Your head's ring is white while the hop is yours and grey once it is
   used; a tap then says "HOP USED". "TAP TO HOP" shows for the first 6 s of a match's first round.
   The wall starts closing at 15 s ("WALL IN N") and stops at 70 px at 35 s, so no round stalls. Once you are out the
-  bots finish three times faster, and a tap skips to the round's end ("OUT   TAP TO SKIP"). The home sign needs a hold here (a hand on the case may brush it; a tap says
+  bots finish three times faster, and a tap plays the rest at twelve times ("OUT   TAP TO SKIP"). The home sign needs a hold here (a hand on the case may brush it; a tap says
   "HOLD TO LEAVE"), and it lies under the trails, so nothing on the arena is hidden by it.
 - The hints and the score row lie under the heads, in a dim grey every trail's core outshines, so a line is never
   hidden by words.

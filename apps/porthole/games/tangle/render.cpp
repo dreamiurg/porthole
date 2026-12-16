@@ -367,9 +367,10 @@ void overPage(const View& v) {
   text(CX, 206, s, 4, pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
   char f[32];
   const int got = v.you >= 0 ? points(r, v.you) : 0;
-  bool reached = false;   // someone has 10: the match goes on only while the top is tied
-  for (int i = 0; i < MAX_PLAYERS; i++) reached |= v.score[i] >= WIN_POINTS;
-  const char* goal = reached ? "TIED ON TOP" : "FIRST TO 10";
+  int top = 0, atTop = 0;   // a tie at 10 or more: the match goes on
+  for (int i = 0; i < MAX_PLAYERS; i++) top = std::max(top, (int)v.score[i]);
+  for (int i = 0; i < MAX_PLAYERS; i++) atTop += v.score[i] == top;
+  const char* goal = top >= WIN_POINTS && atTop > 1 ? "TIED ON TOP" : "FIRST TO 10";
   static_assert(WIN_POINTS == 10, "the goal's text");
   if (got) snprintf(f, sizeof f, "+%d FOR YOU   %s", got, goal);
   else snprintf(f, sizeof f, "%s", goal);

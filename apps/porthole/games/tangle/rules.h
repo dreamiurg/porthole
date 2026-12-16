@@ -11,6 +11,7 @@ struct Player {
   float x, y, a;          // where the head is and where it heads
   float steer;            // -1..1: the turn this step, + clockwise
   float skill;            // a bot's steadiness, BOT_SKILL_MIN..1
+  float way;              // a bot's last pick of its seven ways, kept unless another is clearly better
   bool alive, bot, hopped;   // hopped: this round's one hop is used
   uint32_t airMs, gapMs, nextGapMs, thinkMs;   // in a hop; in a hole; until the next hole; until a bot looks again
   int cell;               // the grid cell the head is in (-1 before the first)
@@ -18,7 +19,7 @@ struct Player {
 };
 // A point a trail went through, for drawing: inked unless the head was hopping or in a hole there.
 struct Ink { float x, y; bool pen; };
-constexpr int INK_RING = 32;                    // a renderer reads them at least every 100 ms (5 steps, 15 fast)
+constexpr int INK_RING = 32;                    // a renderer reads them every frame, at most MAX_STEPS steps apart
 enum FxKind : uint8_t { FX_CRASH, FX_HOP };
 struct Fx { uint8_t kind, who; int16_t x, y; uint32_t ms; };
 constexpr int FX_RING = 8;

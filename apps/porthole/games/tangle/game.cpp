@@ -30,7 +30,7 @@ void Game::startMatch() {
 }
 void Game::newRound() {
   start(round_, seed_++, SOLO);
-  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = 0;
+  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = 0; skip_ = false;
   stick_.arm();
   go(Screen::Count);
 }
@@ -74,17 +74,15 @@ void Game::updateCount() {
 }
 void Game::updatePlay(uint32_t dt) {
   if (in_.pressed && inside(in_, paint::EXIT)) exitTapMs_ = ms_;   // the home sign needs a hold here: say so
-  else if (in_.pressed && !round_.p[YOU].alive) {   // out: a tap skips the rest of the round
-    const float none[MAX_PLAYERS] = {};
-    const bool no[MAX_PLAYERS] = {};
-    while (!over(round_)) step(round_, none, no);   // at most WALL_END_MS of steps: the wall ends every round
-  } else if (in_.pressed) {   // a hop on the press, anywhere but the home sign
+  else if (in_.pressed && !round_.p[YOU].alive) skip_ = true;   // out: a tap plays the rest of the round at SKIP_FORWARD
+  else if (in_.pressed) {   // a hop on the press, anywhere but the home sign
     if (round_.p[YOU].hopped) noHopMs_ = ms_; else taps_++;
   }
   steer_ = stick_.steer(round_.p[YOU].a);
-  const int speed = round_.p[YOU].alive ? 1 : FAST_FORWARD;   // out: the bots finish quick
+  const int speed = round_.p[YOU].alive ? 1 : skip_ ? SKIP_FORWARD : FAST_FORWARD;   // out: the bots finish quick
   stepMs_ += dt * speed;
   matchMs_ += dt;
+  if (stepMs_ > MAX_STEPS * STEP_MS) stepMs_ = MAX_STEPS * STEP_MS;   // a long frame never outruns the ink ring
   while (stepMs_ >= STEP_MS && !over(round_)) {
     stepMs_ -= STEP_MS;
     float steer[MAX_PLAYERS] = {steer_};
@@ -94,6 +92,7 @@ void Game::updatePlay(uint32_t dt) {
   }
   if (over(round_)) endRound();
 }
+static_assert(MAX_STEPS < INK_RING, "a frame must not outrun the ink ring");
 void Game::endRound() {
   for (int i = 0; i < MAX_PLAYERS; i++) { const int s = score_[i] + points(round_, i); score_[i] = (uint8_t)(s > 99 ? 99 : s); }
   go(Screen::Over);

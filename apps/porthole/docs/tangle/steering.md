@@ -18,7 +18,7 @@ rate never does. What the rate is measured against differs by grip:
   of it (`POINT_EASE_DEG`), so a held tip turns the trail round to that way and runs it on along it.
 
 Evidence (`host/test_tangle.cpp`, tilt bot): a bot that plays through the same input path as a person, reacting 140 ms
-late with a 120 ms wrist, wins 29% of rounds on the wheel and 26% in the hand (a fair share against three bots is 25%;
+late with a 120 ms wrist, wins 24% of rounds on the wheel and 22% in the hand (a fair share against three bots is 25%;
 the hand bot tips the board toward where its chosen path leads 40 px ahead). It makes no hard reversals. The controls cost little of what perfect input would give.
 
 ## Grips and axes

@@ -36,9 +36,10 @@ void think(Round& r, int i) {
       a += s * TURN * BOT_STEP / SPEED; x += cosf(a) * BOT_STEP; y += sinf(a) * BOT_STEP;
       if (blocked(r, x, y, i)) break;
     }
-    const float score = d + (s == p.steer ? 6 : 0) + rnd(r) * 8;
+    const float score = d + (s == p.way ? 6 : 0) + rnd(r) * 8;
     if (score > best) { best = score; pick = s; }
   }
+  p.way = pick;
   p.steer = pick * p.skill + (rnd(r) - 0.5f) * 0.3f * (1 - p.skill);
   if (best < 14 && !p.hopped && rnd(r) < 0.6f) hop(r, i);
 }
@@ -110,7 +111,7 @@ void start(Round& r, uint32_t seed, const bool human[MAX_PLAYERS]) {
     const float a = a0 + i * PI / 2;
     p.x = CX + cosf(a) * SPAWN_R; p.y = CY + sinf(a) * SPAWN_R;
     p.a = a + PI * 0.62f + (rnd(r) - 0.5f) * 0.4f;   // mostly along the circle, a little inward
-    p.alive = true; p.bot = !human[i]; p.cell = -1;
+    p.alive = true; p.bot = !human[i]; p.cell = -1; p.way = 0;
     p.skill = BOT_SKILL_MIN + rnd(r) * (1 - BOT_SKILL_MIN);
     p.nextGapMs = GAP_EVERY_MS / 2 + (uint32_t)(rnd(r) * GAP_SPREAD_MS);
     ink(r, i, cellOf(p.x, p.y));

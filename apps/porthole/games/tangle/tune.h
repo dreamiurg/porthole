@@ -36,6 +36,8 @@ constexpr uint32_t HINT_MS = 1500;              // "HOP USED", "HOLD TO LEAVE" a
 constexpr uint32_t OVER_MS = 2600;              // the round's result, then the next round
 constexpr uint32_t OVER_CARD_MS = 600;          // the crash shows on its own first, then the result card over it
 constexpr int FAST_FORWARD = 3;                 // once you are out, the bots finish the round this many times faster
+constexpr int SKIP_FORWARD = 12;                // and this many after a tap
+constexpr int MAX_STEPS = 24;                   // steps a frame at most: under INK_RING, so every line gets drawn
 
 // Bots: every THINK_MS each looks down seven ways for the longest clear run.
 constexpr uint32_t BOT_THINK_MS = 80;

@@ -41,6 +41,7 @@ class Game final : public App {
   uint8_t score_[MAX_PLAYERS] = {};
   uint32_t seed_ = 1, roundNo_ = 0, rounds_ = 0, matchMs_ = 0;
   uint32_t rawMs_ = 0, ms_ = 0, pageMs_ = 0, stepMs_ = 0, taps_ = 0;
+  bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
   float steer_ = 0;
   bool home_ = false, demo_ = false;
