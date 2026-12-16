@@ -1,0 +1,97 @@
+start Quillon Brisa Teodor
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 1500
+2 tap 80 117
+tick 2100
+2 tap 80 129
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+0 snap q2
+2 snap t2
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+0 snap q10
+2 snap t10
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+0 snap q15
+2 snap t15
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens

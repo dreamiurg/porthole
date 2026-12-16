@@ -1,0 +1,209 @@
+// Tangle together (together.h, os/party.h): the Game's side of it. Each board moves its own trail and the host the
+// bots; every other trail is a puppet placed where its board says. The host starts each round (its id and seed), and
+// its scores are the match's truth; a guest follows it from round to round and to the Win page.
+#include <string.h>
+#include "game.h"
+
+namespace tangle {
+using together::Stage;
+namespace {
+bool has(uint8_t bits, int seat) { return (bits >> seat) & 1; }
+}  // namespace
+
+// TOGETHER on the title: the radio starts (once a visit), and after LOOK_MS this board is in the party's lobby.
+void Game::openLobby() {
+  endTogether();
+  if (!on_) { radio_->start(); on_ = true; }
+  go(Screen::Lobby);
+  lookMs_ = ms_;
+}
+
+// BACK leaves the lobby (the party hears this board is out); locked, the match is about to start.
+void Game::updateLobby() {
+  if (!together_ && in_.tap && inside(in_, paint::MAIN)) { go(Screen::Title); return; }
+  if (party_.state() != lan::S_READY) lookMs_ = ms_;   // LOOK_MS counts from when the radio listens
+  if (!together_ && !party_.amIn() && ms_ - lookMs_ >= together::LOOK_MS) party_.tap();   // on this page is in
+}
+
+void Game::togetherTick() {
+  if (!on_) return;
+  party_.open(screen_ == Screen::Lobby && !together_);
+  if (together_) fillWire();
+  party_.tick(ms_);
+  if (!together_ && party_.locked() && screen_ == Screen::Lobby) joinParty();
+  if (!together_) return;
+  hear();
+  if (screen_ == Screen::Lobby && party_.amHost()) startMatch();   // the host starts it (or the next, if it went first)
+}
+
+// Locked: the party's slot is this board's seat; the host starts the first round.
+void Game::joinParty() {
+  together_ = true; you_ = party_.selfIndex();
+  boards_ = (uint32_t)party_.count();
+  roundId_ = 0; scored_ = false;
+  memset(score_, 0, sizeof score_);
+  rounds_ = matchMs_ = 0;
+  memset(gen_, 0, sizeof gen_); memset(heard_, 0, sizeof heard_);
+  wire_ = {};
+}
+
+void Game::endTogether() {
+  if (party_.locked()) party_.leave();
+  together_ = false; you_ = 0;
+}
+
+// The host's next round: a new id and seed, and a bot in every seat with no board (or whose board went).
+void Game::hostRound() {
+  roundId_ = (uint16_t)(roundId_ + 1);
+  if (!roundId_) roundId_ = 1;   // 0 is no round yet
+  bots_ = 0;
+  for (int s = 0; s < MAX_PLAYERS; s++)
+    if (s >= party_.count() || party_.member(s).gone) bots_ = (uint8_t)(bots_ | 1 << s);
+  roundSeed_ = seed_++;
+  beginRound(roundSeed_);
+  party_.sendNow();
+}
+
+// The round, the same on every board from the seed: this board moves its own trail (and, the host, the bots); every
+// other is a puppet. A seat whose board is already gone is out at once.
+void Game::beginRound(uint32_t seed) {
+  const int host = party_.hostIndex();
+  bool human[MAX_PLAYERS];
+  for (int s = 0; s < MAX_PLAYERS; s++) {
+    const bool bot = has(bots_, s) && s != you_;
+    author_[s] = (int8_t)(bot ? host : s);
+    human[s] = !(bot && host == you_);
+  }
+  start(round_, seed, human);
+  for (int s = 0; s < MAX_PLAYERS; s++) {
+    round_.p[s].remote = author_[s] != you_;
+    got_[s] = 0; heardMs_[s] = ms_;
+  }
+  freshRound();
+  for (int s = 0; s < MAX_PLAYERS; s++)
+    if (author_[s] < 0 || party_.member(author_[s]).gone) putOut(round_, s, 0);
+}
+
+Stage Game::stageNow() const {
+  switch (screen_) {
+    case Screen::Count: return Stage::Count;
+    case Screen::Play: return Stage::Play;
+    case Screen::Over: return Stage::Over;
+    case Screen::Win: return Stage::Win;
+    default: return Stage::Idle;
+  }
+}
+
+void Game::packTrack(together::Track& t, int seat) const {
+  const Player& p = round_.p[seat];
+  const uint32_t airs = p.airMs / 20 > 63 ? 63 : p.airMs / 20;
+  t.seat = (uint8_t)seat;
+  t.flags = (uint8_t)((p.alive ? together::ALIVE : 0) | (p.hopped ? together::HOPPED : 0) | airs << together::AIR_SHIFT);
+  t.outMs = p.outMs;
+  const uint32_t n = round_.inked[seat];   // at least the start
+  t.newest = (uint16_t)(n - 1);
+  for (uint32_t k = 0; k < (uint32_t)together::TAIL; k++)
+    together::pack(t.pt[k], round_.ink[seat][(k < n ? n - 1 - k : 0) % INK_RING]);
+}
+
+// This board's word to the others: where the match is (the host's is the truth), and the trails it moves.
+void Game::fillWire() {
+  together::Wire& w = wire_;
+  const uint8_t wasStage = w.stage;
+  const uint16_t wasRound = w.roundId;
+  w.magic = together::MAGIC; w.version = together::VERSION; w.seq++;
+  w.stage = (uint8_t)stageNow(); w.roundId = roundId_; w.seed = roundSeed_; w.bots = bots_;
+  memcpy(w.score, score_, sizeof w.score);
+  w.tracks = 0;
+  const bool live = roundId_ && (inRound() || screen_ == Screen::Over);
+  for (int k = 0; live && k < MAX_PLAYERS && w.tracks < together::TRACKS; k++) {
+    const int s = (you_ + k) % MAX_PLAYERS;   // its own first
+    if (author_[s] == you_) packTrack(w.track[w.tracks++], s);
+  }
+  if (w.stage != wasStage || w.roundId != wasRound) party_.sendNow();
+  party_.setPayload(&w, sizeof w);
+}
+
+// The party's news since the last frame: each board's newest word (the party checked it is ours, whole), boards gone.
+void Game::hear() {
+  const int host = party_.hostIndex();
+  for (int i = 0; i < party_.count(); i++) {
+    if (i == you_) continue;
+    const party::Member& m = party_.member(i);
+    if (m.gone) {   // its trails stop here: out
+      for (int s = 0; s < MAX_PLAYERS; s++)
+        if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
+      continue;
+    }
+    if (m.gen == gen_[i] || m.len != sizeof(together::Wire)) continue;
+    gen_[i] = m.gen;
+    together::Wire w;
+    memcpy(&w, m.payload, sizeof w);
+    if (heard_[i] && (int16_t)(w.seq - seq_[i]) <= 0) continue;   // late, after a newer one: reordered air
+    heard_[i] = true; seq_[i] = w.seq;
+    together::held(w);
+    if (i == host) followHost(w);
+    if (w.roundId == roundId_ && roundId_) takeTracks(i, w);
+  }
+  quiet();
+}
+
+// A guest goes where the host is: a new round, the Win page; its score row is the host's.
+void Game::followHost(const together::Wire& w) {
+  if (party_.amHost() || screen_ == Screen::Win) return;
+  const Stage s = (Stage)w.stage;
+  if (s == Stage::Win) { memcpy(score_, w.score, sizeof score_); scored_ = true; win(); return; }
+  if ((s == Stage::Count || s == Stage::Play) && w.roundId != roundId_) {
+    roundId_ = w.roundId; bots_ = w.bots; roundSeed_ = w.seed;
+    memcpy(score_, w.score, sizeof score_);
+    beginRound(w.seed);
+    return;
+  }
+  // Before the host's Over its scores are the round's start, which this board holds already.
+  if (w.roundId == roundId_ && (s == Stage::Over || !scored_)) { memcpy(score_, w.score, sizeof score_); scored_ = s == Stage::Over; }
+}
+
+// The trails member `from` moves, onto their puppets here (only the seats it moves this round).
+void Game::takeTracks(int from, const together::Wire& w) {
+  if (screen_ != Screen::Count && screen_ != Screen::Play) return;
+  for (int k = 0; k < w.tracks; k++) {
+    const together::Track& t = w.track[k];
+    if (t.seat < MAX_PLAYERS && t.seat != you_ && author_[t.seat] == from) feed(t.seat, t);
+  }
+}
+
+// The points newer than this puppet's newest; a gap of more than TAIL is bridged by a straight line (place).
+void Game::feed(int seat, const together::Track& t) {
+  Player& p = round_.p[seat];
+  heardMs_[seat] = ms_;
+  const int16_t ahead = (int16_t)(t.newest - got_[seat]);
+  if (ahead > 0) {
+    for (int k = (ahead < together::TAIL ? ahead : together::TAIL) - 1; k >= 0; k--) {
+      const Ink b = together::unpack(t.pt[k]);
+      place(round_, seat, b.x, b.y, b.pen);
+    }
+    got_[seat] = t.newest;
+  }
+  const uint32_t air = (uint32_t)(t.flags >> together::AIR_SHIFT) * 20;
+  p.hopped = t.flags & together::HOPPED;
+  p.airMs = air < HOP_MS ? air : HOP_MS;
+  if (!(t.flags & together::ALIVE)) putOut(round_, seat, t.outMs);
+}
+
+// A puppet nobody has spoken of for QUIET_MS (its board is in another round, or its frames are lost) is out here, so
+// no round waits on it.
+void Game::quiet() {
+  if (screen_ != Screen::Play) return;
+  for (int s = 0; s < MAX_PLAYERS; s++)
+    if (round_.p[s].remote && round_.p[s].alive && ms_ - heardMs_[s] > together::QUIET_MS) putOut(round_, s, round_.ms);
+}
+
+// The lobby page: the boards on Tangle's lobby, nearest first, who is in, and the gather's seconds.
+void Game::lobbyView(paint::View& v) const {
+  const party::Peer* near[paint::LOBBY_ROWS];
+  v.lobby.n = party_.nearby(ms_, near, paint::LOBBY_ROWS);
+  for (int i = 0; i < v.lobby.n; i++) { v.lobby.name[i] = near[i]->name; v.lobby.in[i] = near[i]->in; }
+  v.lobby.goIn = (uint8_t)(party_.gathering() ? (party_.msLeft(ms_) + 999) / 1000 : 0);
+  v.lobby.ready = party_.state() == lan::S_READY;
+}
+}  // namespace tangle

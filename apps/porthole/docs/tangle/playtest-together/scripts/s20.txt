@@ -1,0 +1,3007 @@
+start Quillon Brisa
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens
+tick 200
+screens

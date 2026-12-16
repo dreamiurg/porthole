@@ -1,0 +1,34 @@
+start Quillon Brisa
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 4800
+0 snap c1
+1 snap c1b
+tick 700
+0 snap c2
+tick 700
+0 snap c3
+1 snap c3b
+screens
+tick 700
+0 snap c4
+screens
+0 tilt -400 0 -900
+1 tilt 300 0 -900
+tick 1000
+0 snap p1
+1 snap p1b
+tick 1000
+0 snap p2
+1 tap 80 80
+tick 300
+1 snap p2b_hop
+tick 1000
+0 snap p3
+1 snap p3b
+tick 1500
+0 snap p4
+1 snap p4b
+screens

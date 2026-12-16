@@ -1,0 +1,262 @@
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+tick 1500
+0 snap lobby3
+2 snap lobby3_t
+tick 6000
+2 snap count3_t
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+0 snap s20
+tick 1000
+screens
+0 snap s21
+tick 1000
+screens
+0 snap s22
+tick 1000
+screens
+0 snap s23
+tick 1000
+screens
+0 snap s24
+tick 1000
+screens
+0 snap s25
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens
+tick 1000
+screens

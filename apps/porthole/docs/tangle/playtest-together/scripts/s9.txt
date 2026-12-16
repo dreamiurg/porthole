@@ -1,0 +1,109 @@
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+tick 7300
+screens
+1 tilt 300 0 -950
+2 tilt -300 0 -950
+tick 1000
+0 kill
+1 snap k_b0
+tick 500
+1 snap k_b1
+2 snap k_t1
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap k_b_3
+2 snap k_t_3
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap k_b_8
+2 snap k_t_8
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap k_b_16
+2 snap k_t_16
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap k_b_30
+2 snap k_t_30
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens

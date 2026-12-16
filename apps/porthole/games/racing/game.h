@@ -155,7 +155,6 @@ class Game final : public App {
   void gripTogether();
   void driveRivals(uint32_t dt);
   uint8_t readyNow(uint8_t* here) const;
-  int hostSlot() const;
   uint8_t readyIn() const;
   void startAs(int me);
   int gridSlot(int me) const;

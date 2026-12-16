@@ -77,6 +77,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Spooky | 0 | candies | |
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
+| Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another

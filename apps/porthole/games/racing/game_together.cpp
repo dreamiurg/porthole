@@ -179,7 +179,7 @@ void Game::onMate(int i) {
     for (int c = 1; c < CARS; c++) for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
     return;
   }
-  if (i == hostSlot()) followRivals(w);
+  if (i == party_.hostIndex()) followRivals(w);
 }
 
 // The host's rivals on a guest: a share of the gap each frame, not a snap. After lost frames or a new host, a rival
@@ -290,12 +290,6 @@ uint8_t Game::readyIn() const {
   return (uint8_t)(gone >= together::READY_WAIT_MS ? 1 : (together::READY_WAIT_MS - gone + 999) / 1000);
 }
 
-// The party slot of the host, -1 before one is known.
-int Game::hostSlot() const {
-  for (int i = 0; i < party_.count(); i++) if (party_.member(i).addr == party_.host()) return i;
-  return -1;
-}
-
 // Who could race now (`here`: still in the party) and whose grip is set, as party slot bits.
 uint8_t Game::readyNow(uint8_t* here) const {
   const int me = party_.selfIndex();
@@ -321,7 +315,7 @@ void Game::awaitStart() {
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if (overdue(ready == here || waited)) { leftOut("no_start", "Race is off"); return; }
-  if (!host_) { followHost(hostSlot(), me); return; }
+  if (!host_) { followHost(party_.hostIndex(), me); return; }
   if (missedRace(me)) { leftOut("not_ready", "They started. Join the next race!"); return; }
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut("not_ready", "They started. Join the next race!");
@@ -376,7 +370,7 @@ void Game::startAs(int me) {
     start(race_, TRACK[track_], wire_.seed, level);
     return;
   }
-  const int hs = hostSlot();
+  const int hs = party_.hostIndex();
   if (hs < 0) return;   // awaitStart only calls this on hearing the host
   const together::Wire* h = &mates_[hs].w;
   raceId_ = h->raceId; racers_ = h->racers; track_ = h->track % TRACKS; wire_.seed = h->seed;

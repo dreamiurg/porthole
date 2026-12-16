@@ -1,0 +1,77 @@
+start Quillon Brisa
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+waitfor 0 tangle_over
+tick 600
+screens
+1 snap ko_b0
+0 kill
+tick 500
+screens
+tick 500
+screens
+1 snap ko_b1
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap ko_b4
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap ko_b8
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+1 snap ko_b14
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens
+tick 500
+screens

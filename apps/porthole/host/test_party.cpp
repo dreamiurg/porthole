@@ -118,6 +118,12 @@ void lobby() {
   assert(!near[0]->in);
   r.run(party::DROP_MS + 100);
   assert(!r[0].amIn() && r[2].nearby(r.hub.now, near, 4) == 1);
+  r[1].tap(); r.run(100);                     // a game left from its lobby: out, and the radio stops in the same frame
+  r.boards[1]->p.open(false);
+  r.boards[1]->radio.stop();
+  r.run(100);
+  r[2].nearby(r.hub.now, near, 4);
+  assert(!near[0]->in);                       // the goodbye went before the radio stopped
 }
 
 // Two in: the window, then the lock; a tap again takes a kid out.

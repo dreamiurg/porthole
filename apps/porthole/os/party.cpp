@@ -39,7 +39,9 @@ void Party::setMe(const char* name, uint8_t avatar) { copyName(name_, name ? nam
 
 void Party::open(bool on) {
   open_ = on;
-  if (!on && !locked() && in_) { in_ = false; due_ = true; }   // one last frame says this kid is out
+  if (on || locked() || !in_) return;
+  in_ = false; due_ = true;   // the next frames say this kid is out; send them now too, the radio may stop before the next tick
+  goodbye();
 }
 
 void Party::tap() {
@@ -299,7 +301,16 @@ void Party::tick(uint32_t ms) {
 
 void Party::leave() {
   in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; gathering_ = false; ins_ = 0; ready_ = false; len_ = 0;
+  goodbye();
+}
+
+void Party::goodbye() {
   if (radio_ && radio_->state() == lan::S_READY) for (int i = 0; i < GOODBYES; i++) send();
+}
+
+int Party::hostIndex() const {
+  for (int i = 0; i < count_; i++) if (member_[i].addr == host()) return i;
+  return -1;
 }
 
 }  // namespace party

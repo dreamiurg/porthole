@@ -1,13 +1,18 @@
 // Tangle: four trails on a round arena, steered by tilting the board; a round pays a point for each trail you
-// outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots. For teens and grown-ups (App::minAge). Nothing saved.
+// outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots, or with Race together on, two to
+// four boards nearby in one match (together.h, game_together.cpp). For teens and grown-ups (App::minAge). Nothing saved.
 #pragma once
 #include "app.h"
 #include "controls.h"
+#include "lan.h"
+#include "party.h"
 #include "render.h"
 #include "rules.h"
+#include "together.h"
 #include "ui.h"
 
 namespace tangle {
+inline bool inside(const Input& i, const ui::Box& b) { return i.hit(b.x, b.y, b.w, b.h); }
 class Game final : public App {
  public:
   const char* name() const override { return "Tangle"; }
@@ -23,16 +28,22 @@ class Game final : public App {
   bool soundOn(uint32_t) override { return false; }
   bool takeSave(const void**, size_t*, bool) override { return false; }
   bool wantsHome() override { const bool h = home_; home_ = false; return h; }
-  void leave() override { paint::release(); }
+  void leave() override;
   const char* screenName() const override;
   void debugPrint() override;
   void debugCmd(const char* cmd) override;
 
-  enum class Screen : uint8_t { Title, Count, Play, Over, Win };
+  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby };
   const Round& round() const { return round_; }
   const uint8_t* score() const { return score_; }
   float steering() const { return steer_; }
   const controls::Stick& stick() const { return stick_; }
+  Screen screen() const { return screen_; }
+  bool inRound() const { return screen_ == Screen::Count || screen_ == Screen::Play; }
+  uint32_t roundsPlayed() const { return rounds_; }
+  int you() const { return you_; }
+  bool together() const { return together_; }
+  const party::Party& party() const { return party_; }
 
  private:
   Screen screen_ = Screen::Title;
@@ -41,6 +52,7 @@ class Game final : public App {
   uint8_t score_[MAX_PLAYERS] = {};
   uint32_t seed_ = 1, roundNo_ = 0, rounds_ = 0, matchMs_ = 0;
   uint32_t rawMs_ = 0, ms_ = 0, pageMs_ = 0, stepMs_ = 0, taps_ = 0;
+  uint32_t lookMs_ = 0;   // the lobby's look starts here: when it opened, or the radio came up
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
   float steer_ = 0;
@@ -48,10 +60,31 @@ class Game final : public App {
   Input in_{};
   ui::FreshGate gate_;
   ui::Hold hold_;
+  int you_ = 0;                            // this board's seat: 0 solo, its party slot together
+
+  // Together (game_together.cpp). Only while Admin's Race together is on: radio_ is lan::radio() at enter.
+  lan::Radio* radio_ = nullptr;
+  bool on_ = false;                        // the radio started (the lobby was opened)
+  bool together_ = false;                  // locked: a match together
+  bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
+  party::Party party_;
+  together::Wire wire_{};
+  uint16_t roundId_ = 0;
+  uint8_t bots_ = 0;                       // the seats the host runs this round
+  uint32_t roundSeed_ = 0, boards_ = 0;
+  int8_t author_[MAX_PLAYERS] = {};        // the party slot that moves each seat this round
+  uint16_t got_[MAX_PLAYERS] = {};         // the newest point of each puppet placed
+  uint32_t heardMs_[MAX_PLAYERS] = {};     // when each puppet's board last spoke of it
+  uint32_t gen_[party::MAX] = {};
+  uint16_t seq_[party::MAX] = {};
+  bool heard_[party::MAX] = {};
 
   void go(Screen s);
   void startMatch();
   void newRound();
+  void freshRound();
+  void addPoints();
+  void win();
   bool leaving();
   void updateTitle(uint32_t dt);
   void updateCount();
@@ -59,5 +92,22 @@ class Game final : public App {
   void updateOver();
   void endRound();
   int leader() const;
+
+  void openLobby();
+  void updateLobby();
+  void togetherTick();
+  void joinParty();
+  void endTogether();
+  void hostRound();
+  void beginRound(uint32_t seed);
+  void fillWire();
+  void packTrack(together::Track& t, int seat) const;
+  void hear();
+  void followHost(const together::Wire& w);
+  void takeTracks(int from, const together::Wire& w);
+  void feed(int seat, const together::Track& t);
+  void quiet();
+  together::Stage stageNow() const;
+  void lobbyView(paint::View& v) const;
 };
 }  // namespace tangle

@@ -132,6 +132,7 @@ const Glyph FONT[] = {
     {'?', "0110304142232324 2626"}, {'/', "0640"}, {'\'', "2021"}, {'>', "002306"},
 };
 const char* glyph(char c) {
+  if (c >= 'a' && c <= 'z') c = (char)(c - 32);   // a player's name: the font has capitals only
   for (const Glyph& g : FONT) if (g.ch == c) return g.s;
   return nullptr;
 }
@@ -314,7 +315,7 @@ const char* hint(const View& v) {
   const Round& r = *v.round;
   if (v.you < 0) return nullptr;
   if (v.holdHome) return "HOLD TO LEAVE";
-  if (!r.p[v.you].alive) return "OUT   TAP TO SKIP";
+  if (!r.p[v.you].alive) return v.together ? "OUT" : "OUT   TAP TO SKIP";   // together the time is everyone's
   if (v.noHop) return "HOP USED";
   if (r.ms > WALL_AT_MS - 5000 && r.ms < WALL_AT_MS) {
     static char s[] = "WALL IN 5";   // 1 to 5 s
@@ -330,7 +331,25 @@ void titlePage(const View& v) {
   beam(130, 204, 350, 204, pen(COLS[1], COLS[1], 1.3f));
   words(CX, 232, "TILT TO STEER", 3, INK);
   words(CX, 262, "TAP TO HOP ONCE", 3, INK);
-  button(MAIN, "PLAY", v.pressedMain);
+  button(playBox(v.radio), "PLAY", v.pressedMain);
+  if (v.radio) button(TOGETHER, "TOGETHER", v.pressedTogether);
+  exitSign(0);
+}
+// The lobby: you and the boards nearby on Tangle's lobby (lime once in), the gather's seconds, and Back.
+void lobbyPage(const View& v) {
+  fill(canvas::FULL, rgb888_to_565(BG));
+  text(CX, 100, "TOGETHER", 5, pen(mix(COLS[1], 0xffffff, 40), COLS[1], 1.8f));
+  beam(150, 150, 330, 150, pen(COLS[0], COLS[0], 1.2f));
+  const auto& l = v.lobby;
+  words(CX, 168, "YOU", 3, LIME);
+  for (int i = 0; i < l.n; i++) words(CX, 196 + i * 28, l.name[i], 3, l.in[i] ? LIME : HUD_DIM);
+  char s[24];
+  if (v.together) snprintf(s, sizeof s, "STARTING");
+  else if (!l.ready) snprintf(s, sizeof s, "RADIO ON...");
+  else if (l.goIn) snprintf(s, sizeof s, "STARTS IN %u", (unsigned)l.goIn);
+  else snprintf(s, sizeof s, l.n ? "WAITING FOR THEM" : "LOOKING FOR BOARDS");
+  words(CX, 284, s, 2.4f, INK);
+  if (!v.together) button(MAIN, "BACK", v.pressedMain);
   exitSign(0);
 }
 void countPage(const View& v) {
@@ -403,14 +422,14 @@ void winPage(const View& v) {
   exitSign(0);
 }
 void overlays(const View& v) {
-  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage};   // by Page
+  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage, lobbyPage};   // by Page
   PAGES[(int)v.page](v);
 }
 void whole(const View& v) {
   const CBox c = canvas::clipBox();
   clip_ = c; dst_ = gfx565::fb;
   for (int y = c.y0; y < c.y1; y++) memcpy(gfx565::fb + y * W + c.x0, layer_ + y * W + c.x0, (size_t)(c.x1 - c.x0) * 2);
-  if (v.page == Page::Win) { overlays(v); return; }
+  if (v.page == Page::Win || v.page == Page::Lobby) { overlays(v); return; }
   arenaWall(*v.round);
   if (v.page == Page::Count || v.page == Page::Play) exitSign(v.exitHold, false);
   if (v.page == Page::Play) overlays(v);   // the words lie under the heads, as the trails lie over them
@@ -428,6 +447,12 @@ uint32_t look(const View& v) {
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
   add(v.fast); add(v.hopLeft); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
+  add(v.radio); add(v.together); add(v.pressedTogether);
+  if (v.page == Page::Lobby) {
+    const auto& l = v.lobby;
+    add((uint32_t)l.n); add(l.goIn); add(l.ready);
+    for (int i = 0; i < l.n; i++) { add(l.in[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
+  }
   return h;
 }
 }  // namespace
@@ -439,7 +464,7 @@ void draw(const View& v) {
   const Round& r = *v.round;
   canvas::Mover m[MAX_PLAYERS + FX_RING + 1];
   int n = 0;
-  if (v.page != Page::Win) {
+  if (v.page != Page::Win && v.page != Page::Lobby) {
     for (int i = 0; i < MAX_PLAYERS; i++) {
       const Player& p = r.p[i];
       m[n++] = {p.alive ? headBox(r, i) : canvas::NONE, p.alive ? (int)lroundf(p.x * 8) * 7919 + (int)lroundf(p.y * 8) * 31 + (int)(lift(p) * 20) : 0};
