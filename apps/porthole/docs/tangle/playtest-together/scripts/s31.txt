@@ -1,0 +1,59 @@
+# 4 boards. Marisol holds the house mid-round; Teodor's board drops on Over;
+# on Win the guest Brisa taps AGAIN first, then the host Quillon.
+start Quillon Brisa Teodor Marisol
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+3 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+3 tap 80 134
+waitfor 0 tangle_play
+tick 400
+3 down 80 18
+tick 1600
+3 up
+tick 200
+screens
+0 snap s31_left_q
+1 snap s31_left_b
+tick 1500
+0 snap s31_left_q2
+tick 1700
+0 snap s31_left_q3
+waitfor 0 tangle_over
+tick 300
+2 kill
+tick 600
+0 snap s31_drop_q
+1 snap s31_drop_b
+tick 2000
+0 snap s31_drop_q2
+screens
+waitfor 0 tangle_win 300000
+tick 800
+0 snap s31_win_q
+1 snap s31_win_b
+1 tap 80 117
+tick 400
+0 snap s31_wants_q
+1 snap s31_waiting_b
+screens
+tick 5000
+0 snap s31_wants_q5
+1 snap s31_waiting_b5
+screens
+0 tap 80 117
+tick 400
+screens
+0 snap s31_again_q
+1 snap s31_again_b
+waitfor 0 tangle_play
+tick 600
+0 snap s31_r2_q
+screens

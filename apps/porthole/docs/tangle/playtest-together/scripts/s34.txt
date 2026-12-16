@@ -1,0 +1,39 @@
+# 3 boards to Win. Teodor taps the house on Win; Brisa (guest) taps AGAIN;
+# then the host Quillon taps the house instead of AGAIN.
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+waitfor 0 tangle_win 300000
+tick 800
+2 tap 80 18
+tick 400
+screens
+0 snap s34_tleft_q
+1 snap s34_tleft_b
+1 tap 80 117
+tick 400
+0 snap s34_wants_q
+1 snap s34_wait_b
+0 tap 80 18
+tick 400
+screens
+1 snap s34_hostgone_b
+tick 1500
+1 snap s34_hostgone_b2
+tick 3000
+1 snap s34_hostgone_b3
+screens
+1 tap 80 117
+tick 500
+1 snap s34_again_alone_b
+screens
+tick 3000
+1 snap s34_again_alone_b2
+screens

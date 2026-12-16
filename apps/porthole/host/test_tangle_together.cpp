@@ -99,7 +99,7 @@ void wire() {
   CHECK(!together::valid(&w, sizeof w));
   memset(&w, 0xFF, sizeof w);
   together::held(w);
-  CHECK(w.stage == (uint8_t)together::Stage::Win && w.tracks == together::TRACKS && w.bots == 15 && w.score[0] == 99);
+  CHECK(w.stage == (uint8_t)together::Stage::Again && w.tracks == together::TRACKS && w.bots == 15 && w.score[0] == 99);
   for (const together::Track& t : w.track) {
     CHECK(t.seat == 0xFF);
     for (const auto& q : t.pt) { const Ink k = together::unpack(q); CHECK(k.x >= 0 && k.x < 480 && k.y >= 0 && k.y < 480); }
@@ -148,6 +148,127 @@ void hostLeaves() {
   sameEnd(r);
 }
 
+// Every string a board draws now sits inside the round glass (the UI audit's boxes, logical px).
+void glass(Board& b) {
+  gfx::textLogEnabled = true; gfx::textLogReset();
+  gfx565::target(fb().data());
+  paint::forget();
+  b.g->render();
+  gfx::textLogEnabled = false;
+  for (int i = 0; i < gfx::textLogCount; i++) {
+    const gfx::TextBox& t = gfx::textLog[i];
+    const bool in = gfx::inCircle(t.x, t.y) && gfx::inCircle(t.x + t.w - 1, t.y) && gfx::inCircle(t.x, t.y + t.h - 1) &&
+                    gfx::inCircle(t.x + t.w - 1, t.y + t.h - 1);
+    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", b.g->screenName(), t.x, t.y, t.w, t.h);
+    CHECK(in);
+  }
+}
+
+void labels() {
+  CHECK(!strcmp(paint::label("Brisa", 1), "Brisa") && !strcmp(paint::label(NAMES[1], 1), "PINK"));
+  CHECK(!strcmp(paint::label(nullptr, 3), "AMBER") && !strcmp(paint::label("Ann-2", 0), "Ann-2") && !strcmp(paint::label("A&B", 2), "LIME"));
+}
+
+// Names with colours: each seat's player's name on Win, Over and the score row; a name the stroke font can't draw
+// (Ukrainian) and a bot's seat are their colour words. The longest names (eight letters) stay inside the glass.
+void names() {
+  const char* was[4] = {NAMES[0], NAMES[1], NAMES[2], NAMES[3]};
+  NAMES[0] = "Marisol"; NAMES[1] = "\xD0\x9E\xD0\xBB\xD1\x8F";   /* Оля */ NAMES[2] = "WWWWWWWW";
+  labels();
+  chaos::Stats st;
+  Room r(3, 7, CLEAN, st);
+  r.run(0, 9400);
+  int pages = 0;
+  for (uint32_t t = 9400; t < 1200000 && !r.allOn(Screen::Win); t += 250) {
+    r.run(t, 250);
+    const Screen s = r[2].screen();
+    if (s == Screen::Play || (s == Screen::Over && r[2].g->view().pageMs >= OVER_CARD_MS)) { glass(r[2]); pages++; }
+  }
+  CHECK(pages > 10);
+  for (auto& p : r.b) {
+    const paint::View v = p->g->view();
+    CHECK(v.page == paint::Page::Win);
+    static const char* const COLOURS[4] = {"CYAN", "PINK", "LIME", "AMBER"};
+    for (int s = 0; s < 3; s++) {   // seats are tap order: the Ukrainian name's seat shows its colour
+      const char* name = p->g->party().member(s).name;
+      CHECK(v.name[s] == name && !strcmp(paint::label(name, s), name[0] == 'M' || name[0] == 'W' ? name : COLOURS[s]));
+    }
+    CHECK(!v.name[3] && !strcmp(paint::label(v.name[3], 3), "AMBER"));   // a bot
+    glass(*p);
+  }
+  for (int i = 0; i < 4; i++) NAMES[i] = was[i];
+}
+
+// A board leaves mid-round: every board left says so ("<NAME> LEFT  A BOT PLAYS") for LEFT_MS, then not.
+void leftNotice() {
+  chaos::Stats st;
+  Room r(3, 11, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 60000 && !(r[1].screen() == Screen::Play && r[1].g->round().ms > 2000); t += 100) r.run(t, 100);
+  const int seat = r[1].g->you();
+  r[1].quit();
+  r.run(t, 300); t += 300;
+  for (int i : {0, 2}) { CHECK(r[i].g->view().leftSeat == seat); glass(r[i]); }
+  r.run(t, together::LEFT_MS); t += together::LEFT_MS;
+  for (int i : {0, 2}) CHECK(r[i].g->view().leftSeat == -1);
+  toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
+// Again keeps the party: a guest's AGAIN waits for the host ("WAITING FOR <HOST>", the others see it wants one), the
+// host's starts the next match for every board, and it ends the same everywhere.
+void rematch(int n, uint32_t seed) {
+  chaos::Stats st;
+  Room r(n, seed, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = toWin(r, 9400, 1200000);
+  sameEnd(r);
+  r.run(t, 1000); t += 1000;   // past the page's fresh-touch gate on every board
+  for (int i = 1; i < n; i++) r[i].tap(paint::MAIN);
+  r.run(t, 3000); t += 3000;
+  for (int i = 1; i < n; i++) {
+    const paint::View v = r[i].g->view();
+    CHECK(r[i].screen() == Screen::Win && r[i].g->wantsAgain() && v.waitSeat == r[0].g->you() && v.pressedMain);
+    CHECK(r[i].g->party().locked());
+  }
+  CHECK(r[0].screen() == Screen::Win && r[0].g->view().againSeat >= 0 && r[0].g->view().againSeat != r[0].g->you());
+  CHECK(r[0].g->view().waitSeat < 0);
+  glass(r[0]); glass(r[n - 1]);
+  for (auto& p : r.b) p->won = false;
+  r[0].tap(paint::MAIN);
+  r.run(t, 1000); t += 1000;
+  for (auto& p : r.b) {
+    CHECK(p->screen() == Screen::Count || p->screen() == Screen::Play);
+    CHECK(p->g->score()[0] + p->g->score()[1] + p->g->score()[2] + p->g->score()[3] == 0 && p->g->roundsPlayed() == 1);
+  }
+  toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
+// The host goes Home on the Win page: the next host takes the rule over, and its AGAIN (tapped while waiting) starts the
+// next match for the board left, which had not tapped.
+void hostLeavesOnWin() {
+  chaos::Stats st;
+  Room r(3, 17, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = toWin(r, 9400, 1200000);
+  r.run(t, 1000); t += 1000;
+  r[1].tap(paint::MAIN);
+  r.run(t, 1500); t += 1500;
+  CHECK(r[1].screen() == Screen::Win && r[1].g->view().waitSeat == r[0].g->you() && r[2].g->view().againSeat == r[1].g->you());
+  const int gone = r[0].g->you();
+  r[0].quit();
+  r.run(t, 1500); t += 1500;
+  CHECK(r[1].g->party().amHost());
+  for (int i : {1, 2}) CHECK(r[i].screen() == Screen::Count || r[i].screen() == Screen::Play);
+  r.run(t, together::LEFT_MS); t += together::LEFT_MS;
+  for (int i : {1, 2}) CHECK(!r[i].g->view().name[gone]);   // a bot plays the seat now: its colour, not the name
+  for (auto& p : r.b) p->won = false;
+  toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
 // Race together off: no TOGETHER, PLAY where it always was, and the radio never started.
 void switchedOff() {
   lan::setEnabled(false);
@@ -170,6 +291,11 @@ int main() {
   match(4, 3);
   silentMidRound();
   hostLeaves();
+  names();
+  leftNotice();
+  rematch(2, 4);
+  rematch(3, 5);
+  hostLeavesOnWin();
   printf("test_tangle_together: all %d checks passed\n", checks);
   return 0;
 }

@@ -42,7 +42,7 @@ void Game::newRound() {
   freshRound();
 }
 void Game::freshRound() {
-  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = false;
+  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
   stick_.arm();
   go(Screen::Count);
 }
@@ -66,9 +66,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     case Screen::Count: updateCount(); break;
     case Screen::Play: updatePlay(dt); break;
     case Screen::Over: updateOver(); break;
-    case Screen::Win:   // together: Again is the lobby, a new party
-      if (in_.tap && inside(in_, paint::MAIN)) { if (together_) openLobby(); else startMatch(); }
-      break;
+    case Screen::Win: updateWin(); break;
     case Screen::Lobby: updateLobby(); break;
   }
 }
@@ -128,6 +126,15 @@ void Game::updateOver() {
   if (best < 0 || score_[best] < WIN_POINTS) { newRound(); return; }   // a tie at the top plays on
   win();
 }
+// Solo, AGAIN is a new match. Together the party stays: the host's AGAIN starts the next match for every board still
+// in it; a guest's waits for the host's (and a guest that becomes host, its own starts it).
+void Game::updateWin() {
+  if (in_.tap && inside(in_, paint::MAIN)) {
+    if (!together_) { startMatch(); return; }
+    again_ = true;
+  }
+  if (again_ && party_.amHost()) startMatch();
+}
 void Game::win() {
   const int best = leader();
   const telemetry::Prop more[2] = {telemetry::P("together", 1L), telemetry::P("boards", (long)boards_)};
@@ -136,7 +143,8 @@ void Game::win() {
                             together_ ? more : nullptr, together_ ? 2 : 0});
   go(Screen::Win);
 }
-void Game::render() {
+void Game::render() { paint::draw(view()); }
+paint::View Game::view() const {
   paint::View v;
   static const paint::Page PAGES[] = {paint::Page::Title, paint::Page::Count, paint::Page::Play, paint::Page::Over,
                                       paint::Page::Win, paint::Page::Lobby};
@@ -157,10 +165,11 @@ void Game::render() {
   v.holdHome = exitTapMs_ && ms_ - exitTapMs_ < HINT_MS && hold_.progress() == 0;
   v.matchWinner = leader();
   const bool buttons = screen_ == Screen::Title || screen_ == Screen::Win || screen_ == Screen::Lobby;
-  v.pressedMain = buttons && ui::pressing(in_, screen_ == Screen::Title ? paint::playBox(radio_ != nullptr) : paint::MAIN);
+  v.pressedMain = again_ || (buttons && ui::pressing(in_, screen_ == Screen::Title ? paint::playBox(radio_ != nullptr) : paint::MAIN));
   v.pressedTogether = screen_ == Screen::Title && radio_ && ui::pressing(in_, paint::TOGETHER);
   if (screen_ == Screen::Lobby) lobbyView(v);
-  paint::draw(v);
+  if (together_) partyView(v);
+  return v;
 }
 const char* Game::screenName() const {
   static const char* const N[] = {"tangle_title", "tangle_count", "tangle_play", "tangle_over", "tangle_win", "tangle_lobby"};

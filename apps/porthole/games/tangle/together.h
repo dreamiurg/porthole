@@ -11,7 +11,7 @@
 
 namespace tangle::together {
 constexpr uint32_t MAGIC = 0x31474E54;   // "TNG1"
-constexpr uint8_t VERSION = 1;
+constexpr uint8_t VERSION = 2;   // 2: Stage::Again
 // Tangle's id in the party's frames: Tangle in the high nibble (Rally's is 1), its Wire version in the low, so boards
 // on different versions never meet in the lobby.
 constexpr uint8_t GAME = 0x20 | VERSION;
@@ -22,9 +22,11 @@ constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail t
 // The lobby listens this long before its board is in: a board whose radio just started hears the others unlocked
 // first, or a party that locks at once (four in) would be one it never saw gathering, and it would not take it.
 constexpr uint32_t LOOK_MS = 1000;
+constexpr uint32_t LEFT_MS = 3000;       // "<NAME> LEFT  A BOT PLAYS" shows this long
 
 // What a board is doing, as the others see it. The host's says where the match is.
-enum class Stage : uint8_t { Idle, Count, Play, Over, Win };
+// Again: on the Win page, AGAIN tapped (a guest's waits for the host's).
+enum class Stage : uint8_t { Idle, Count, Play, Over, Win, Again };
 enum : uint8_t { ALIVE = 1, HOPPED = 2, AIR_SHIFT = 2 };   // a track's flags; above them its hop's airMs / 20
 
 // One trail this board moves: its newest TAIL points, newest first, each x * 8 with the pen in the low bit and y * 8.

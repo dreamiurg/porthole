@@ -41,7 +41,7 @@ inline float degreesFor(float s) {   // the curve's inverse: how far to turn the
   return copysignf((lo + hi) / 2 + 0.3f, s);
 }
 
-inline const char* const NAMES[4] = {"Sam", "Oki", "Kai", "Mia"};
+inline const char* NAMES[4] = {"Sam", "Oki", "Kai", "Mia"};   // the boards' profile names (a test may set them)
 inline uint8_t AVATAR_PX[4][20 * 20];
 inline const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
 inline std::vector<uint16_t>& fb() { static std::vector<uint16_t> f(480 * 480); return f; }
@@ -133,6 +133,8 @@ struct Board {
     winner = leader(winScore);
   }
   void cut() { silent = true; link.stop(); }   // out of range for good: it hears nothing and nobody hears it
+  void tap(const ui::Box& b) { press = 2; px = b.x + b.w / 2; py = b.y + b.h / 2; }   // over the next frames
+  void quit() { g->leave(); off = true; }   // Home: out of the game and the party
 };
 
 struct Room {

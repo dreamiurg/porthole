@@ -29,7 +29,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 - The hints and the score row lie under the heads, in a dim grey every trail's core outshines, so a line is never
   hidden by words.
 - Over (2.6 s: the crash alone for 0.6 s, then a card with "+N FOR YOU" and "FIRST TO 10", "TIED ON TOP" once a tie at 10 or more plays on, or "PINK HAS 10" on the round that ends the match), then the
-  next round; Win: every player's points, tap to play again.
+  next round; Win: every player's points, tap to play again (together, the party's: Together, below).
 - Grips: held upright or in the wheel puck (os/steer.h's WHEEL), turning the board about the glass steers like a car,
   right of the nose; held in the hands or lying flatter, the trail turns toward the way the board is tipped, on the
   screen (`controls::pointTo`), as a marble would roll. Why each number:
@@ -54,7 +54,7 @@ game and never touches the radio. Code: `together.*` (the payload), `game_togeth
   bots. Every other trail is a puppet (`Player::remote`: `step()` leaves it alone): `place()` marks the grid all the way
   from its last point, so a gap of lost frames is a straight line, and `putOut()` takes it out when its board says so
   (with the crash). A head that runs into a puppet's line goes out on its own board, which then says so.
-- What is sent (`together::Wire`, 164 bytes, `party::PAYLOAD` 180; magic `TNG1`, version 1, `valid()` registered with
+- What is sent (`together::Wire`, 164 bytes, `party::PAYLOAD` 180; magic `TNG1`, version 2 (2 added the stage `Again`), `valid()` registered with
   `setCheck`, every field held by `held()`): seq, stage, the host's round id and seed, the bots' seats, the host's
   scores, and up to three tracks this board moves: seat, alive/hopped/air, when it went out (its own round clock), the
   index of its newest point and its last `TAIL` (10) points as int16 x*8 (pen in the low bit) and y*8. Sent every 50 ms,
@@ -63,8 +63,17 @@ game and never touches the radio. Code: `together.*` (the payload), `game_togeth
   every board has the same starts. Together the count is always `COUNT_MS`, held still or not, so the trails start
   together. A board's Over comes when its own view has one or none left; its "+N FOR YOU" is its own count, the score
   row the host's (`endRound` scores only on the host). The host moves on after `OVER_MS` and ends the match at
-  `WIN_POINTS` alone; every board follows it to the Win page, whose scores are the host's. Again goes back to the lobby,
-  out of the party.
+  `WIN_POINTS` alone; every board follows it to the Win page, whose scores are the host's.
+- Again keeps the party (as Rally's): the host's AGAIN starts the next match for every board still in it (all go to the
+  count together, scores from 0); a guest's AGAIN marks the button and sends the stage `Again`, and its Win page says
+  "WAITING FOR <HOST>" while the others' say "<NAME> WANTS AGAIN". The host gone on the Win page, the next host's AGAIN
+  starts it (one tapped while waiting starts it at once). Home leaves the party, as anywhere.
+- Names: each seat's player's profile name beside its colour (`paint::label`): the Win rows (YOU for yours, bots their
+  colour word), the Over card ("BRISA TAKES IT", "BRISA HAS 10", shrunk to fit), and the first three letters under
+  each score in the score row. A name with any letter the stroke font has no glyph for (Ukrainian, a symbol) is its
+  colour word; lowercase is drawn as capitals.
+- Left: a member gone (quit or dropped) makes every board left say "<NAME> LEFT  A BOT PLAYS" for `LEFT_MS` (3 s),
+  dim, under the trails above the centre (on the Win page in the line under AGAIN).
 - Shared time: no fast-forward or skip while together; out, a board watches ("OUT" without "TAP TO SKIP").
 - Drops: a member gone (`party::Member::gone`) is out at once on every board, and its seat is a bot from the next round.
   A puppet nobody has spoken of for `QUIET_MS` (3 s) in play is out here, so no round waits on a board in another round.
@@ -72,7 +81,8 @@ game and never touches the radio. Code: `together.*` (the payload), `game_togeth
   round if the old host never did, and runs the bots from the next round.
 - Known limits: a board split from the rest (one-way fades) plays on as its own party with bots; the two parties may
   end differently (`test_chaos_tangle` counts it). Two heads crossing within a frame's latency can both pass.
-- Sim: `tools/together.py OUT --game tangle --players N [--chaos ROOM]`.
+- Sim: `tools/together.py OUT --game tangle --players N [--chaos ROOM]` (to the Win page, then with three or more one
+  goes Home, the guests tap AGAIN and the host's starts the next count).
 
 ## Code
 
@@ -96,6 +106,7 @@ grips; and the renderer. `host/test_chaos_imu.cpp` holds Tangle to zero twitches
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
 on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio
-untouched with Race together off. `host/test_chaos_tangle.cpp`: the same room in `host/chaos.h`'s air (`make test` a
-fast set, `make chaos` the sweep). `host/fuzz.h`'s `tangle` target tampers with the frames of a session.
+untouched with Race together off; names (eight letters and a Ukrainian one) on every page inside the glass, the left
+notice on every board, Again's rematch with two and three boards, a guest's AGAIN waiting, and the host gone on Win.
+`host/test_chaos_tangle.cpp`: the same room in `host/chaos.h`'s air (`make test` a fast set, `make chaos` the sweep). `host/fuzz.h`'s `tangle` target tampers with the frames of a session.
 Playtests: `tests/playtests/e*_tangle_*.txt`.
