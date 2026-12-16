@@ -27,7 +27,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   "HOLD TO LEAVE"), and it lies under the trails, so nothing on the arena is hidden by it.
 - The hints and the score row lie under the heads, in a dim grey every trail's core outshines, so a line is never
   hidden by words.
-- Over (2.6 s: the crash alone for 0.6 s, then a card with "+N FOR YOU" and "FIRST TO 10", or "TIED ON TOP" once a tie at 10 or more plays on), then the
+- Over (2.6 s: the crash alone for 0.6 s, then a card with "+N FOR YOU" and "FIRST TO 10", "TIED ON TOP" once a tie at 10 or more plays on, or "PINK HAS 10" on the round that ends the match), then the
   next round; Win: every player's points, tap to play again.
 - Grips: held upright or in the wheel puck (os/steer.h's WHEEL), turning the board about the glass steers like a car,
   right of the nose; held in the hands or lying flatter, the trail turns toward the way the board is tipped, on the

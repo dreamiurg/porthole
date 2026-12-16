@@ -365,13 +365,19 @@ void overPage(const View& v) {
   else snprintf(s, sizeof s, "%s TAKES IT", NAMES[w]);
   const uint32_t c = w < 0 ? INK : COLS[w];
   text(CX, 206, s, 4, pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
-  char f[32];
+  char f[48];
   const int got = v.you >= 0 ? points(r, v.you) : 0;
   int top = 0, atTop = 0;   // a tie at 10 or more: the match goes on
   for (int i = 0; i < MAX_PLAYERS; i++) top = std::max(top, (int)v.score[i]);
   for (int i = 0; i < MAX_PLAYERS; i++) atTop += v.score[i] == top;
-  const char* goal = top >= WIN_POINTS && atTop > 1 ? "TIED ON TOP" : "FIRST TO 10";
+  char goal[24] = "FIRST TO 10";
   static_assert(WIN_POINTS == 10, "the goal's text");
+  if (top >= WIN_POINTS && atTop > 1) snprintf(goal, sizeof goal, "TIED ON TOP");
+  else if (top >= WIN_POINTS) {   // the match ends here: say who got there, before the next page names them
+    const int m = v.matchWinner;
+    if (m == v.you) snprintf(goal, sizeof goal, "YOU HAVE %d", top);
+    else if (m >= 0) snprintf(goal, sizeof goal, "%s HAS %d", NAMES[m], top);
+  }
   if (got) snprintf(f, sizeof f, "+%d FOR YOU   %s", got, goal);
   else snprintf(f, sizeof f, "%s", goal);
   words(CX, 252, f, 2.4f, INK);
