@@ -152,6 +152,7 @@ class Gauge {
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
     if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
+    if (dv >= RISE_MV / 2) riseAt_ = utc;   // risen across the sleep, read dark both sides
     restart(utc);
     settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
     if (!charging_ && dv >= PLUG_MV) {   // a short sleep measures the lift; after a long one the cable may be out again
@@ -200,13 +201,13 @@ class Gauge {
     else if (mv < base_) full_ = mv < FULL_MIN_MV ? FULL_MIN_MV : mv;
   }
   void plug(uint32_t utc, int lift) {
-    setCharging(true, utc); full_ = base_;
+    setCharging(true, utc); full_ = base_; riseAt_ = utc;
     lift_ = (uint16_t)(lift < LIFT_MIN_MV ? LIFT_MIN_MV : lift > LIFT_MAX_MV ? LIFT_MAX_MV : lift);
   }
   // Charging from a long sleep's rise but not since seen rising: the cable came out before the wake. Once TREND_MIN
   // of points are in (a charging cell gains tens of mV in them), the bolt goes and the percent follows the voltage.
   void unplugged(uint32_t utc, int rise, bool above) {
-    unsure_ = false;
+    unsure_ = rise < RISE_MV && !above;   // only a rise a charge makes confirms it, not a noise's 10-15 mV
     if (noRise(rise, above)) { setCharging(false, utc); decided_ = false; }
   }
   static bool noRise(int rise, bool above) { return rise < RISE_MV / 2 && !above; }   // no charger, as far as it shows
@@ -258,12 +259,23 @@ class Gauge {
     const int mid = pointAgo(utc, TREND_MIN / 2);
     const int d1 = then < 0 ? 0 : (int)mv_[mid] - (int)mv_[then], d2 = then < 0 ? 0 : (int)last_ - (int)mv_[mid];
     const bool was = charging_;
-    if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
-    else {
-      decide(utc, d1, d2, above);
-      if (charging_ && level_ && then >= 0) unplugged(utc, d1 + d2, above);   // lit, a charge rises in every window
-    }
+    if (charging_ && stale(utc, above)) setCharging(false, utc);
+    else if (unsure_ && then >= 0) unplugged(utc, d1 + d2, above);
+    else decide(utc, d1, d2, above);
     if (was && !charging_) stopped(utc, then);
+  }
+  // A charge's own clock, which steps and sleeps do not reset: kept awake in the dark, a board's backlight steps and
+  // short sleeps can leave no TREND_MIN window to decide in. A rise of RISE_MV / 2 since the last step (or the wake),
+  // in the last TREND_MIN, or the charger's voltage over the full, resets it; TREND_MIN without one and the bolt goes.
+  bool stale(uint32_t utc, bool above) {
+    int from = -1;
+    for (int k = n_ - 1; k >= 0; k--) {   // the oldest point of the last TREND_MIN since the step
+      const int i = (head_ + k) % POINTS;
+      if (at_[i] <= loadAt_ || utc - at_[i] > (uint32_t)TREND_MIN * 60) break;
+      from = i;
+    }
+    if (above || (from >= 0 && (int)last_ - (int)mv_[from] >= RISE_MV / 2)) riseAt_ = utc;
+    return utc - riseAt_ >= (uint32_t)TREND_MIN * 60;
   }
   void decide(uint32_t utc, int d1, int d2, bool above) {
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
@@ -315,7 +327,7 @@ class Gauge {
   uint16_t last_ = 0;
   uint8_t shown_ = 0, floor_ = 0;
   uint32_t shownAt_ = 0;
-  uint32_t lastUtc_ = 0, since_ = 0, loadAt_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
+  uint32_t lastUtc_ = 0, since_ = 0, loadAt_ = 0, riseAt_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
   uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
   uint8_t level_ = 0;   // the backlight, as load() last had it
