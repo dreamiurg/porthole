@@ -8,7 +8,7 @@ Print files for the handheld case and the steering wheels. [porthole-H2D.3mf](po
 | 2 | The kids’ wheel, upright | Wheel | Grips, socket-floor mark |
 | 3 | The adult wheel, upright | Wheel | Grips, socket-floor mark |
 
-Each plate keeps the settings of its own project below: the puck plate prints with no supports or brim, the wheels with tree supports and an automatic brim. Load dark PLA in slot 1 and the accent in slot 2.
+Each plate keeps the settings of its own project below: the puck plate prints with no supports or brim, the wheels with tree supports and an automatic brim. Load dark PLA in slot 1 and the accent in slot 2. Bambu Studio estimates the whole kit at **16 h 14 min and 360 g of PLA** (251 g dark, 109 g accent): plate 1 1 h 51 min, plate 2 6 h 4 min, plate 3 8 h 19 min. The kit uses the wheels’ filament profile (PLA Matte) on every plate; the puck’s own project keeps its PLA Basic profile and blue and orange colours.
 
 - [puck/](puck/): the case, its replacement parts and the assembly guide
 - [steering-wheel/](steering-wheel/): the kids' and adult wheels

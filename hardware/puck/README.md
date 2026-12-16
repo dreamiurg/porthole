@@ -2,7 +2,7 @@
 
 [Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). The same plate is plate 1 of the [whole kit](../porthole-H2D.3mf), with both wheels. One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange, with a globe and `porthole.games` in blue on its outer face: the lettering is a separate part on the blue filament that fills the lid’s first three layers flush. The lid fits the V13 wheel with a 40° clockwise turn.
 
-Bambu Studio estimates **1 h 45 min and 52.35 g of PLA** on the H2D, with 30.22 g of blue (`#164678`) and 22.13 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+Bambu Studio estimates **1 h 51 min and 52.2 g of PLA** on the H2D, with 30.0 g of blue (`#164678`) and 22.1 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 
 ![The engraved domain viewed from across the table](preview/far-side.webp)
 
@@ -12,9 +12,9 @@ To add the lettering to a P014 puck, replace only the bezel. Earlier pucks, fit 
 
 | Print | Bambu Studio project | Individual mesh | H2D estimate |
 | --- | --- | --- | --- |
-| P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 23 min, 9.66 g |
-| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid](parts/lid.stl) and [lettering](parts/lid-lettering.stl) | 37 min, 20.22 g |
-| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 35 min, 13.26 g |
+| P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 26 min, 9.2 g |
+| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid](parts/lid.stl) and [lettering](parts/lid-lettering.stl) | 41 min, 20.3 g |
+| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 40 min, 18.6 g |
 | Power slider | Select the slider in the complete project | [Slider STL](parts/slider.stl) | |
 
 For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
