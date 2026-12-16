@@ -1,0 +1,73 @@
+# 4 boards. Marisol holds the house early in a round; later Teodor's board drops mid-round.
+start Quillon Brisa Teodor Marisol
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+3 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+3 tap 80 134
+waitfor 0 tangle_play
+0 tilt 250 0 -960
+3 down 80 18
+tick 1300
+3 up
+screens
+tick 500
+0 snap s32_l1
+tick 500
+0 snap s32_l2
+tick 500
+0 snap s32_l3
+tick 500
+0 snap s32_l4
+tick 500
+0 snap s32_l5
+tick 500
+0 snap s32_l6
+tick 500
+0 snap s32_l7
+tick 500
+0 snap s32_l8
+screens
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+waitfor 0 tangle_play 30000
+tick 300
+2 kill
+tick 500
+0 snap s32_d1
+1 snap s32_db1
+tick 500
+0 snap s32_d2
+1 snap s32_db2
+tick 500
+0 snap s32_d3
+1 snap s32_db3
+tick 500
+0 snap s32_d4
+1 snap s32_db4
+tick 500
+0 snap s32_d5
+1 snap s32_db5
+tick 500
+0 snap s32_d6
+1 snap s32_db6
+tick 500
+0 snap s32_d7
+1 snap s32_db7
+tick 500
+0 snap s32_d8
+1 snap s32_db8
+tick 500
+0 snap s32_d9
+1 snap s32_db9
+tick 500
+0 snap s32_d10
+1 snap s32_db10
+screens

@@ -1,0 +1,41 @@
+# 4 boards, one Cyrillic name; play to Win, look at tags, Over, Win
+start Quillon Brisa Teodor Зоря
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+3 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+tick 300
+3 tap 80 134
+tick 1500
+0 snap s30_lobby_q
+3 snap s30_lobby_z
+waitfor 0 tangle_count
+0 snap s30_count_q
+3 snap s30_count_z
+waitfor 0 tangle_play
+0 tilt 300 0 -950
+1 tilt -300 0 -950
+tick 1200
+0 snap s30_play_q
+1 snap s30_play_b
+3 snap s30_play_z
+0 ui
+waitfor 0 tangle_over
+tick 800
+0 snap s30_over_q
+1 snap s30_over_b
+3 snap s30_over_z
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+waitfor 0 tangle_win 300000
+tick 800
+0 snap s30_win_q
+3 snap s30_win_z
+0 ui
+screens

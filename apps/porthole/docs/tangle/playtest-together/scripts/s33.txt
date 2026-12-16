@@ -1,0 +1,40 @@
+# rawdown/rawup: a finger held on the glass with no other command between (a "do" command breaks a hold in serve mode)
+# 3 boards. Teodor holds the house mid-round (long hold), the others watch.
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+waitfor 0 tangle_play
+0 tilt 250 0 -960
+1 tilt -250 0 -960
+2 tilt 200 0 -960
+tick 300
+2 rawdown 80 18
+tick 700
+2 snap s33_hold_t
+tick 700
+2 snap s33_hold_t2
+tick 1200
+2 rawup
+tick 100
+2 snap s33_after_t
+screens
+tick 500
+0 snap s33_l1
+tick 500
+0 snap s33_l2
+tick 500
+0 snap s33_l3
+tick 500
+0 snap s33_l4
+tick 500
+0 snap s33_l5
+tick 500
+0 snap s33_l6
+screens

@@ -15,6 +15,7 @@
 
 namespace tangle::paint {
 namespace {
+constexpr const char* LEFT_NOTE = "%s LEFT  A BOT PLAYS";   // in play and on the Win page
 using CBox = canvas::Box;
 constexpr int W = gfx565::W;
 constexpr uint32_t HUD = 0x8090a0, HUD_DIM = 0x4a5a64;   // play's words and scores: under any trail's core (playtest:
@@ -313,8 +314,8 @@ void scores(const View& v, int y) {
     words(cx + 8, y, s, 3, ink);
     const char* who = seat(v, i);
     if (who == NAMES[i]) continue;   // a bot, or a name the font can't draw: its colour is its name
-    char tag[4] = {};
-    memcpy(tag, who, strnlen(who, 3));   // under the score, short: the round glass is narrow down here
+    char tag[4];
+    snprintf(tag, sizeof tag, "%.3s", who);   // under the score, short: the round glass is narrow down here
     words(cx, y + 28, tag, 2, ink);
   }
 }
@@ -417,16 +418,16 @@ void overPage(const View& v) {
 void notice(const View& v) {
   if (v.leftSeat < 0) return;
   char s[32];
-  snprintf(s, sizeof s, "%s LEFT  A BOT PLAYS", seat(v, v.leftSeat));
+  snprintf(s, sizeof s, LEFT_NOTE, seat(v, v.leftSeat));
   words(CX, 152, s, fit(s, 2.2f, 340), HUD);
 }
-// Together, the Win page's line under AGAIN: this board waits for the host's, a board just gone, or one wants again.
+// Together, the Win page's line under AGAIN: this board waits for the host's, one wants again, or a board just gone.
 void winLine(const View& v) {
   char s[32] = "";
   if (v.waitSeat >= 0) snprintf(s, sizeof s, "WAITING FOR %s", seat(v, v.waitSeat));
-  else if (v.leftSeat >= 0) snprintf(s, sizeof s, "%s LEFT  A BOT PLAYS", seat(v, v.leftSeat));
-  else if (v.againSeat >= 0) snprintf(s, sizeof s, "%s WANTS AGAIN", seat(v, v.againSeat));
-  if (*s) words(CX, 400, s, fit(s, 2.4f, 290), v.waitSeat < 0 && v.leftSeat >= 0 ? HUD : LIME);
+  else if (v.againSeat >= 0) snprintf(s, sizeof s, "%s WANTS AGAIN", seat(v, v.againSeat));   // before a left note
+  else if (v.leftSeat >= 0) snprintf(s, sizeof s, LEFT_NOTE, seat(v, v.leftSeat));
+  if (*s) words(CX, 400, s, fit(s, 2.4f, 290), v.waitSeat < 0 && v.againSeat < 0 ? HUD : LIME);
 }
 void winPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));

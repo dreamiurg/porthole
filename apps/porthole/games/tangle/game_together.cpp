@@ -50,7 +50,7 @@ void Game::joinParty() {
 
 void Game::endTogether() {
   if (party_.locked()) party_.leave();
-  together_ = false; you_ = 0;
+  together_ = again_ = false; you_ = 0;
 }
 
 // The host's next round: a new id and seed, and a bot in every seat with no board (or whose board went).
@@ -206,8 +206,9 @@ void Game::quiet() {
 
 // Together, what the pages say of the party: each seat's name, a board just gone, AGAIN wanted or waited for.
 void Game::partyView(paint::View& v) const {
-  for (int s = 0; s < party_.count(); s++) v.name[s] = party_.member(s).name;
   if (leftSeat_ >= 0 && ms_ - leftMs_ < together::LEFT_MS) v.leftSeat = leftSeat_;
+  for (int s = 0; s < party_.count(); s++)   // a seat a bot plays shows its colour; the one just left keeps its name for the note
+    if (!has(bots_, s) || s == v.leftSeat) v.name[s] = party_.member(s).name;
   if (screen_ != Screen::Win) return;
   if (again_ && !party_.amHost()) v.waitSeat = party_.hostIndex();
   for (int i = 0; i < party_.count() && v.againSeat < 0; i++)

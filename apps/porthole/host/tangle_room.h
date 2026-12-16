@@ -132,9 +132,9 @@ struct Board {
     memcpy(winScore, g->score(), sizeof winScore);
     winner = leader(winScore);
   }
-  void cut() { silent = true; link.stop(); }
+  void cut() { silent = true; link.stop(); }   // out of range for good: it hears nothing and nobody hears it
   void tap(const ui::Box& b) { press = 2; px = b.x + b.w / 2; py = b.y + b.h / 2; }   // over the next frames
-  void quit() { g->leave(); off = true; }   // Home: out of the game and the party   // out of range for good: it hears nothing and nobody hears it
+  void quit() { g->leave(); off = true; }   // Home: out of the game and the party
 };
 
 struct Room {

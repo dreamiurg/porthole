@@ -1,0 +1,55 @@
+# 3 boards. Watch each Over card; host Quillon taps AGAIN first on Win; then Teodor taps the house on an Over.
+start Quillon Brisa Teodor
+0 tilt 0 0 -1000
+1 tilt 0 0 -1000
+2 tilt 0 0 -1000
+tick 1500
+0 tap 80 134
+tick 300
+1 tap 80 134
+tick 300
+2 tap 80 134
+waitfor 0 tangle_play
+1 tilt 400 0 -900
+2 tilt -200 0 -970
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over1
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over2
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over3
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over4
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over5
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_over 30000
+tick 700
+0 snap s35_over6
+waitfor 0 tangle_play 30000
+waitfor 0 tangle_win 300000
+tick 800
+0 snap s35_win_q
+0 tap 80 117
+tick 400
+screens
+1 snap s35_hostfirst_b
+2 snap s35_hostfirst_t
+waitfor 0 tangle_over 30000
+tick 300
+2 tap 80 18
+tick 300
+screens
+0 snap s35_overleft_q
+tick 1500
+0 snap s35_overleft_q2
+screens

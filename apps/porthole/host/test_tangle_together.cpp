@@ -257,10 +257,13 @@ void hostLeavesOnWin() {
   r[1].tap(paint::MAIN);
   r.run(t, 1500); t += 1500;
   CHECK(r[1].screen() == Screen::Win && r[1].g->view().waitSeat == r[0].g->you() && r[2].g->view().againSeat == r[1].g->you());
+  const int gone = r[0].g->you();
   r[0].quit();
   r.run(t, 1500); t += 1500;
   CHECK(r[1].g->party().amHost());
   for (int i : {1, 2}) CHECK(r[i].screen() == Screen::Count || r[i].screen() == Screen::Play);
+  r.run(t, together::LEFT_MS); t += together::LEFT_MS;
+  for (int i : {1, 2}) CHECK(!r[i].g->view().name[gone]);   // a bot plays the seat now: its colour, not the name
   for (auto& p : r.b) p->won = false;
   toWin(r, t, t + 1200000);
   sameEnd(r);

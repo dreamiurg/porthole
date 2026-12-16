@@ -88,3 +88,73 @@ It would be more sociable with names tied to colours, a notice when someone leav
   others see "<NAME> WANTS AGAIN") and the host's starts the next match for all. Not yet replayed by an independent
   playtester.
 - 4 to 7: kept as they are (4 and 7 are harmless; 5 and 6 were already so in the solo game).
+
+## Retest (polish)
+
+Emulator roleplay again, same invented grown-ups, one sim each (2-4 `snap --serve --fresh`), plus one profile named
+in Cyrillic ("Зоря"). Build: `7c194c1` (clean tree, 2026-12-16). During the pass, uncommitted review edits to
+Tangle's code appeared; the drop-and-AGAIN flow (`s31`) was replayed on that working tree too (see 3 below). Not
+source-free: the code diff of those edits was read to name the build. Inputs: `scripts/s30.txt` to `s35.txt`, same
+format as before (`rawdown`/`rawup` hold a finger with no other command between). Images: `07` to `10`.
+
+What we played: 4 boards to Win with Зоря; 4 boards with Marisol holding the house mid-round, Teodor's board killed
+on Over and mid-round, AGAIN guest first then host; 3 boards with Teodor leaving on Win, Brisa's AGAIN, then the host
+Quillon going Home instead; 3 boards with the host's AGAIN first, then Teodor tapping the house on an Over card.
+
+### The three findings
+
+1. **Names and colours: fixed.** Each score has a 3-letter tag under it (QUI, BRI, TEO, MAR), the Over card names the
+   round's taker in their colour ("BRISA TAKES IT"), and the Win page names everyone, YOU on your own row
+   (`07`). Зоря's name cannot be drawn, so it is AMBER everywhere (no tag, "AMBER TAKES IT", an AMBER row); on
+   Зоря's own board it is YOU. Consistent, but the others never learn that amber is Зоря.
+2. **Someone left: fixed.** "TEODOR LEFT  A BOT PLAYS" shows on every other board within 0.5 s of a hold on the
+   house, mid-round, on Over (above the card) and on Win (under AGAIN) (`08`). A dropped board shows it after about
+   3 s, when its frozen trail is put out; the frozen trail no longer scores.
+3. **AGAIN keeps the party: fixed.** A guest's AGAIN goes pressed with "WAITING FOR QUILLON"; the others see "BRISA
+   WANTS AGAIN"; the host's AGAIN starts the count on every board still in, guests who never tapped included
+   (`09`). On the edited tree, a seat whose board left becomes its colour on Win ("LIME WINS", LIME row) once the
+   note is gone.
+
+### New findings
+
+**Minor**
+1. **The left note hides "WANTS AGAIN".** Both use the one line under AGAIN. Teodor left on Win, Brisa tapped AGAIN
+   0.4 s later: Quillon still read "TEODOR LEFT  A BOT PLAYS" and not that Brisa was waiting, for up to 3 s.
+   `scripts/s34.txt`, `09` (tile 1).
+2. **A host who leaves sends a waiting guest into a match alone.** Brisa had tapped AGAIN; Quillon (host) went Home;
+   Brisa's board started a match at once with three bots, "QUILLON LEFT  A BOT PLAYS" over the count. She asked for
+   a rematch with friends and got a solo game with no chance to say no. Better: she becomes host and waits on Win.
+   `scripts/s34.txt`, `10`.
+
+**Nit**
+3. The tags are small (6 logical px) and grey, with only the dot in the player's colour; readable for grown-ups
+   at arm's length. The far-left tag's corner (41,147) is 77.5 px from the center, past the arena's ring line, so
+   QUI sits on the ring and trails cross it (`07` tile 1, `08`). Inside the glass.
+4. The left note is grey over the arena and trails cross it ("A BOT PLAYS" under the amber trail, `08`).
+5. A non-Latin name has no tag in play at all, so in a four-board match one score has none. A colour word or "?" there
+   would at least match the Over card.
+6. On Win, a seat that left takes the bot's colour but keeps the points its player scored ("LIME 10").
+7. The host's AGAIN pulls in guests who had not tapped it, with no line saying who started it.
+
+Harness note: in serve mode, any `do` command while a finger is held breaks the hold, and a finger held on after the
+house has left lands on the launcher. Not attributed to the game.
+
+### Automated
+
+`make playtest` on the working tree: 129 of 129 scenarios pass, 0 UI FAIL, 0 UI WARN.
+
+### Verdict
+
+Ready. All three earlier findings are fixed and each player can tell who is who on play, Over and Win. Minor 1 and 2
+are worth a follow-up. Not tested: physical boards, real radio, `--chaos` air, a board rebooting back into a match.
+
+### Resolutions (polish)
+
+- The Win page's line now puts "<NAME> WANTS AGAIN" before a left note, so a board that leaves never hides that
+  someone wants a rematch.
+- A seat a bot now plays shows its colour, not the name of the player who left (a review finding, fixed before this
+  retest's last replay; `hostLeavesOnWin` checks it).
+- Kept by design: a guest who tapped AGAIN and then sees the host leave starts the next match with bots (it asked to
+  play again); the far-left tag on the ring line and trails over the grey notes (the hints lie under the trails on
+  purpose); a non-Latin name has no tag in play and its colour word elsewhere (the stroke font has no such letters);
+  a seat's points stay with the seat when a bot takes it over.
