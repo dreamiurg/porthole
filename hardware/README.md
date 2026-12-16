@@ -18,7 +18,7 @@ Only the latest version of each piece is kept. Each part folder has the same sha
 | --- | --- | --- | --- |
 | [Puck](puck/) | | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf) |
 | [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1 |
-| [Steering wheel](steering-wheel/) | Adult | P028 (P029 in `adult/next/`) | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2 |
+| [Steering wheel](steering-wheel/) | Adult | P030 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2 |
 
 All projects use the H2D with two 0.4 mm nozzles, 0.20 mm layers and PLA. File names never change between versions; part numbers are raised on each piece and listed in the part READMEs. Earlier versions stay in the git history. The model sources are kept separately; this folder holds the finished files.
 
