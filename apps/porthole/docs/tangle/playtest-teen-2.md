@@ -4,8 +4,8 @@ This is roleplay by an independent agent in the host emulator (`snap --serve`). 
 
 ## Persona and brief
 
-- **Persona:** "Leo", 15. Plays competitive mobile and console games every day. Impatient, skims text, quick jerky hands, wants to win and hates waiting. Holds the board upright like a steering wheel or flat in his hands, flicks hard, spams taps and changes grip.
-- **Brief (as dispatched):** a source-free first play of the new game Tangle. Use a persistent `build/host/snap --serve` session with `reset`, `profile Leo 13` and the launcher, with no dbg and no app shortcut. Tilt is in milli-g: wheel `tilt 1000*sin(t) 1000*cos(t) 0`, flat with the right edge tipped down `tilt 1000*sin(t) 0 -1000*cos(t)`. React fast. Play at least two full matches (wheel and flat), losses included. Try to break it: spam taps, flick hard, tilt during the count, change grip mid-round and between rounds, and leave mid-round. Judge the tilt feel above all. Write this report with at most six screenshots.
+- **Persona:** "Jonah", 15. Plays competitive mobile and console games every day. Impatient, skims text, quick jerky hands, wants to win and hates waiting. Holds the board upright like a steering wheel or flat in his hands, flicks hard, spams taps and changes grip.
+- **Brief (as dispatched):** a source-free first play of the new game Tangle. Use a persistent `build/host/snap --serve` session with `reset`, `profile Jonah 13` and the launcher, with no dbg and no app shortcut. Tilt is in milli-g: wheel `tilt 1000*sin(t) 1000*cos(t) 0`, flat with the right edge tipped down `tilt 1000*sin(t) 0 -1000*cos(t)`. React fast. Play at least two full matches (wheel and flat), losses included. Try to break it: spam taps, flick hard, tilt during the count, change grip mid-round and between rounds, and leave mid-round. Judge the tilt feel above all. Write this report with at most six screenshots.
 
 ## Builds
 
@@ -16,7 +16,7 @@ This is roleplay by an independent agent in the host emulator (`snap --serve`). 
 
 A socket broker sat in front of one `--serve` process. Each input step set the tilt and then ran `tick 90`, so the tilt changed every 90 ms of game time. I looked at a frame every 2 to 3 steps (180 to 270 ms), and at every 33 ms frame for the steering measurements. A hop is `down` then `up` at about (80,100). The input traces are in `playtest-teen-2/input-trace-*.log`. Each line gives the game time in ms and the command.
 
-My decision rhythm (a look every 180 to 270 ms) is slower and choppier than a real teen's continuous hands. This probably made me die more often than Leo would.
+My decision rhythm (a look every 180 to 270 ms) is slower and choppier than a real teen's continuous hands. This probably made me die more often than Jonah would.
 
 ## What I played
 
@@ -45,7 +45,7 @@ I won no round. I was first out in about 7 of 13 rounds. My best was second to l
 - A jerky ±40° wobble every 90 ms gave a straight line. The filter absorbs it, so the steering is never twitchy.
 - Hard flicks (1.5 to 1.9 g spikes) and `shake` changed nothing: no stray hop, no glitch.
 - Changing grip mid-round (upright, then 45°, then flat) kept the heading. Steering then worked from the new grip at once, both ways.
-- **Verdict on feel:** responsive and predictable. Not twitchy, and not sluggish at the input. What does feel sluggish is the *turning circle* compared with the gaps. Once the arena fills (about 10 s in), the full-lock radius of ~30 px makes most "dodge now" moments unwinnable unless I planned them half a second ahead. Leo would call it "wide", not "laggy".
+- **Verdict on feel:** responsive and predictable. Not twitchy, and not sluggish at the input. What does feel sluggish is the *turning circle* compared with the gaps. Once the arena fills (about 10 s in), the full-lock radius of ~30 px makes most "dodge now" moments unwinnable unless I planned them half a second ahead. Jonah would call it "wide", not "laggy".
 
 ## Prioritized findings
 
@@ -81,11 +81,11 @@ I won no round. I was first out in about 7 of 13 rounds. My best was second to l
    - Concern: challenge, feedback.
    - The hop lasts ~400 ms and covers ~30 to 40 px. Tapped 45 px before a line, I landed short and crashed (`4-hop-landed-short.png`, match 1 round 2). A second time I landed on a trail drawn while I was in the air.
    - It did work once over Pink's line (match 1 round 3), and the white head, expanding rings and the gap in the trail make it clear it was used. A second tap says "HOP USED", which is good, and a tap during the count does not spend it, also good.
-   - With one hop a round and no shadow or landing marker, Leo would mostly treat it as a panic button. A landing marker would make it a skill.
+   - With one hop a round and no shadow or landing marker, Jonah would mostly treat it as a panic button. A landing marker would make it a skill.
 6. **There is no sense of progress when you lose.**
    - Screen: result.
    - Concern: boredom, meaningful progress.
-   - The result screen shows only the four totals (`6-match-1-result.png`). There is no best placing, rounds survived, longest run or bot level. After matches of 4, 1 and 4 points, Leo has nothing that shows he is improving.
+   - The result screen shows only the four totals (`6-match-1-result.png`). There is no best placing, rounds survived, longest run or bot level. After matches of 4, 1 and 4 points, Jonah has nothing that shows he is improving.
    - The final round's banner still says "FIRST TO 10" after someone has passed 10.
 7. **Being out early means 2 to 8 s of watching, with no skip.**
    - Screen: play after OUT.
@@ -100,10 +100,10 @@ I won no round. I was first out in about 7 of 13 rounds. My best was second to l
 
 ## Qualitative assessment
 
-- **Goal and actions.** The title's two lines ("TILT TO STEER / TAP TO HOP ONCE") were enough for Leo to skim. Light cycles need no explanation. "OUT", "PINK TAKES IT / 1 FOR YOU / FIRST TO 10" and the final table make the scoring clear (a point for each trail outlasted) by the second round.
+- **Goal and actions.** The title's two lines ("TILT TO STEER / TAP TO HOP ONCE") were enough for Jonah to skim. Light cycles need no explanation. "OUT", "PINK TAKES IT / 1 FOR YOU / FIRST TO 10" and the final table make the scoring clear (a point for each trail outlasted) by the second round.
 - **Skill and fairness.** The bots are competent: they hug the walls clockwise, hop and pile into each other. They are not cheaty, since each lost rounds to walls and to each other. Starts looked fair, with four spawns spread around the ring. The spawn heading usually points along the edge, though, and in my spawns toward the score row.
 - **Where it gets frustrating.** It is crowded by 10 s and the turning circle is wide. In my 13 rounds most deaths came from one late decision.
-- **Where Leo would stop.** Leo would play a second match for revenge and probably stop after the third (1 and 4 points, no round won, no visible improvement). The loop is fast enough that waiting is not the problem. The problem is losing with no progress marker.
+- **Where Jonah would stop.** Jonah would play a second match for revenge and probably stop after the third (1 and 4 points, no round won, no visible improvement). The loop is fast enough that waiting is not the problem. The problem is losing with no progress marker.
 - **Recovery and robustness.** A tap on Home cannot exit by accident, and a hold exits in ~0.5 s. Spam taps, taps during the count, flicks, shakes and grip changes broke nothing.
 
 ### Gesture and interruption matrix
@@ -131,4 +131,4 @@ I ran `make -C apps/porthole playtest` (it rebuilt to 1d60). 126 of 126 scenario
 
 ## Verdict
 
-**Needs another pass.** The steering itself feels good: straight when still, ~100 ms response, no jitter. Fix finding 1 (crooked-count neutral) first, then replay on a frozen build, because the build changed under this session. The overlap findings (2 to 4) and the no-progress-on-loss finding (6) are what would make Leo quit early.
+**Needs another pass.** The steering itself feels good: straight when still, ~100 ms response, no jitter. Fix finding 1 (crooked-count neutral) first, then replay on a frozen build, because the build changed under this session. The overlap findings (2 to 4) and the no-progress-on-loss finding (6) are what would make Jonah quit early.
