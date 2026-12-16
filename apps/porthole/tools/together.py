@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Rally's race together on two to four sims at once: `snap --serve` processes on this computer, each in its own
+"""Rally's race together (or, --game tangle, a match of Tangle together) on two to four sims at once: `snap --serve` processes on this computer, each in its own
 directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here. Each turns
 Race together on first (Device 3/3; off by default, so a sim's Rally is solo).
 
-  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]]   # after `make build/host/snap`; writes OUTDIR/<kid>_*.bmp
+  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]] [--game tangle]   # after `make build/host/snap`
+                                                                                       # writes OUTDIR/<kid>_*.bmp
 
 All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
-seconds; all set their grip and race on Sam's last track; the last kid in finishes first.
+seconds; all set their grip and race on Sam's last track; the last kid in finishes first. Tangle: grown-ups' profiles
+tap TOGETHER on the title, lock in the lobby and play rounds (held straight) until the match's Win page.
 Exits non-zero when a screen is not the one expected."""
 
 import argparse
@@ -19,9 +21,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, "..", "build", "host", "snap")
 # Rally's targets (games/racing/render.h), at their centers in logical pixels.
 RACE, GO = (80, 20), (106, 124)
+TOGETHER = (80, 134)  # Tangle's title (games/tangle/render.h)
 
 
 class Sim:
+    app = ("Rally", 7)  # the game and the profiles' age; main sets Tangle's
+
     def __init__(self, name, profiles, out, chaos=None):
         self.name, self.out = name, out
         self.dir = tempfile.mkdtemp(prefix=f"porthole-{name}-")
@@ -30,8 +35,8 @@ class Sim:
         self.p = subprocess.Popen(args, cwd=self.dir, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.do("dbg together")  # Device 3/3's Race together: off on a fresh board
         for kid in profiles:
-            self.do(f"profile {kid} 7")
-        self.do("app Rally")
+            self.do(f"profile {kid} {self.app[1]}")
+        self.do(f"app {self.app[0]}")
 
     def cmd(self, line):
         self.p.stdin.write((line + "\n").encode())
@@ -71,10 +76,74 @@ def expect(sims, screen):
         s.expect(screen)
 
 
+def rally(sims):
+    tick(sims, 1000)
+    sims[0].snap("tracks")
+    for i, s in enumerate(sims):
+        s.do(f"tap {RACE[0]} {RACE[1]}")
+        tick(sims, 300)
+        if i == 1:
+            sims[0].snap("in_tracks")  # two in: "In! Go in N"
+            sims[-1].snap("ready_tracks")
+    tick(sims, 6000)
+    expect(sims, "race_calibrate")
+    for s in sims[:-1]:
+        s.do(f"tap {GO[0]} {GO[1]}")
+        tick(sims, 1200)
+        s.do(f"tap {GO[0]} {GO[1]}")
+    tick(sims, 400)
+    sims[0].snap("waiting")
+    sims[-1].do(f"tap {GO[0]} {GO[1]}")
+    tick(sims, 1200)
+    sims[-1].do(f"tap {GO[0]} {GO[1]}")
+    tick(sims, 600)
+    expect(sims, "race_countdown")
+    tick(sims, 9000)
+    expect(sims, "race_play")
+    for s in sims:
+        s.snap("race")
+    for s in reversed(sims):
+        s.do("dbg lastlap")
+        tick(sims, 1500)
+    sims[0].snap("results_waiting")
+    tick(sims, 7000)
+    expect(sims, "race_results")
+    for s in sims:
+        s.snap("results")
+
+
+def tangle(sims):
+    tick(sims, 1000)
+    sims[0].snap("title")
+    for s in sims:
+        s.do(f"tap {TOGETHER[0]} {TOGETHER[1]}")
+        tick(sims, 300)
+    tick(sims, 1500)
+    sims[0].snap("lobby")
+    tick(sims, 7000)
+    for s in sims:
+        s.do("screen")
+        if s.screen not in ("tangle_count", "tangle_play", "tangle_over"):
+            sys.exit(f"{s.name}: on {s.screen}, expected a round together")
+    tick(sims, 3000)
+    for s in sims:
+        s.snap("play")
+    for _ in range(60):  # straight ahead, every round ends on the wall: the match is over within a few minutes
+        tick(sims, 3000)
+        sims[0].do("screen")
+        if sims[0].screen == "tangle_win":
+            break
+    tick(sims, 1000)
+    expect(sims, "tangle_win")
+    for s in sims:
+        s.snap("win")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default=".")
     ap.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
+    ap.add_argument("--game", choices=("rally", "tangle"), default="rally")
     ap.add_argument("--chaos", metavar="ROOM[:SEED]", help="each sim's link in a host/chaos.h room, seeds SEED, SEED+1, ...")
     a = ap.parse_args()
     players, out = a.players, os.path.abspath(a.out)
@@ -82,45 +151,15 @@ def main():
     kids = [("sam", ["Sam"]), ("oki", ["Kai", "Oki"]), ("kai", ["Kai"]), ("mia", ["Mia"])][:players]
     room, _, seed = (a.chaos or "").partition(":")
     chaos = [f"{room}:{int(seed or 1) + i}" if room else None for i in range(players)]
+    if a.game == "tangle":
+        Sim.app = ("Tangle", 18)
     sims = [Sim(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
     try:
-        tick(sims, 1000)
-        sims[0].snap("tracks")
-        for i, s in enumerate(sims):
-            s.do(f"tap {RACE[0]} {RACE[1]}")
-            tick(sims, 300)
-            if i == 1:
-                sims[0].snap("in_tracks")  # two in: "In! Go in N"
-                sims[-1].snap("ready_tracks")
-        tick(sims, 6000)
-        expect(sims, "race_calibrate")
-        for s in sims[:-1]:
-            s.do(f"tap {GO[0]} {GO[1]}")
-            tick(sims, 1200)
-            s.do(f"tap {GO[0]} {GO[1]}")
-        tick(sims, 400)
-        sims[0].snap("waiting")
-        sims[-1].do(f"tap {GO[0]} {GO[1]}")
-        tick(sims, 1200)
-        sims[-1].do(f"tap {GO[0]} {GO[1]}")
-        tick(sims, 600)
-        expect(sims, "race_countdown")
-        tick(sims, 9000)
-        expect(sims, "race_play")
-        for s in sims:
-            s.snap("race")
-        for s in reversed(sims):
-            s.do("dbg lastlap")
-            tick(sims, 1500)
-        sims[0].snap("results_waiting")
-        tick(sims, 7000)
-        expect(sims, "race_results")
-        for s in sims:
-            s.snap("results")
+        (tangle if a.game == "tangle" else rally)(sims)
     finally:
         for s in sims:
             s.close()
-    print(f"together: ok, {players} players,", out)
+    print(f"together: ok, {a.game}, {players} players,", out)
 
 
 if __name__ == "__main__":

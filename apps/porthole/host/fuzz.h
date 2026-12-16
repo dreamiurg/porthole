@@ -5,8 +5,8 @@
 // by crashing, by a sanitizer's report or by a CHECK; a hang is libFuzzer's -timeout. Test-only, host-only.
 //
 // What the bytes mean, target by target:
-//   party, rally      the air: not frames but a tamper stream. Real boards play a scripted session; every frame one
-//                     of them receives takes the stream's next byte, which passes it, flips bytes, cuts it short,
+//   party, rally,     the air: not frames but a tamper stream. Real boards play a scripted session; every frame one
+//   tangle            of them receives takes the stream's next byte, which passes it, flips bytes, cuts it short,
 //                     overwrites or grows it, or says it came from another board (Tamper). An empty input is clean air.
 //   saves             first byte: the game (APPS order; top bit: reseal), the rest the blob every profile slot holds
 //   shell             the NVS the shell boots from: records of [key (fuzz::key), top bit: reseal][length lo][hi][bytes]
@@ -176,6 +176,46 @@ inline void rally(const uint8_t* d, size_t n) {
     }
   for (auto& x : r) x->g.leave();
   if (!n) assert(raced);   // clean air reaches the race together (see party)
+}
+
+// --- tangle: two boards from TOGETHER on the title through the lobby and the lock into a match, in the tampered air. -
+struct Tangler {
+  chaos::Port port;
+  Tamper radio;
+  tangle::Game g;
+  InputTracker tracker;
+  Profile who;
+  uint32_t ms = 1000;
+  Tangler(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed), who{(uint8_t)i, {}, (uint8_t)i, 18, 0} {
+    snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
+    bus.ports.push_back(&port);
+    lan::setRadio(&radio);
+    lan::setEnabled(true);   // Race together on (Device 3/3)
+    g.enter(AppEnter{&who, &who, nullptr, 1, 1790000000u, ms, false});
+    lan::setRadio(nullptr);   // each Game keeps the radio it entered with
+  }
+  void frame(bool down, const ui::Box& b, bool draw) {
+    static std::vector<uint16_t> fb(480 * 480);
+    ms += 40;
+    Input in = tracker.step(down, b.x + b.w / 2, b.y + b.h / 2, ms);
+    in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
+    g.update(1790000000u + ms / 1000, ms, in);
+    if (draw) { gfx565::target(fb.data()); g.render(); }
+  }
+};
+inline void tangleTogether(const uint8_t* d, size_t n) {
+  Feed feed(d, n);
+  chaos::Bus bus;
+  std::unique_ptr<Tangler> b[2] = {std::make_unique<Tangler>(bus, feed, 0), std::make_unique<Tangler>(bus, feed, 1)};
+  bool played = false;
+  for (int f = 0; f < 600; f++)
+    for (int k = 0; k < 2; k++) {
+      const bool down = f == 20 + 8 * k || f == 21 + 8 * k;   // TOGETHER on the title
+      b[k]->frame(down, tangle::paint::TOGETHER, f % 40 == 20 * k);
+      played |= k == 1 && b[1]->g.together() && b[1]->g.screen() == tangle::Game::Screen::Play;
+    }
+  for (auto& x : b) x->g.leave();
+  if (!n) assert(played);   // clean air reaches a round together (see party)
 }
 
 // --- saves: one game entered with the blob in every profile slot, played a few frames, its save taken. -----------
@@ -400,7 +440,7 @@ inline void batcal(const uint8_t* d, size_t n) {
 
 struct Target { const char* name; void (*run)(const uint8_t*, size_t); };
 constexpr Target TARGETS[] = {
-    {"party", party}, {"rally", rally}, {"saves", saves}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
+    {"party", party}, {"rally", rally}, {"tangle", tangleTogether}, {"saves", saves}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
     {"telemetry_txt", telemetryTxt}, {"version", version}, {"ipapi", ipapi}, {"tz", tz}, {"rtc_clock", rtcClock},
     {"batcal", batcal}};
 constexpr int N_TARGETS = (int)std::size(TARGETS);

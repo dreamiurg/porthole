@@ -199,7 +199,7 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep test_chaos_time
+CHAOS := test_chaos_party test_chaos_rally test_chaos_tangle test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep test_chaos_time
 SEEDS ?= 1-2000
 POWER_SEEDS ?= 1-200
 TIME_SEEDS ?= 1-200

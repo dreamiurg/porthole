@@ -329,8 +329,8 @@ void smallSeeds(const char* root) {
 }
 
 void writeCorpus(const char* root) {
-  Seeds party(root, "party"), rally(root, "rally"), saves(root, "saves"), shell(root, "shell"), log(root, "telemetry_log");
-  for (Seeds* s : {&party, &rally}) { s->add(Bytes{}); s->add(random(1, 64)); s->add(random(2, 600)); }
+  Seeds party(root, "party"), rally(root, "rally"), tangle(root, "tangle"), saves(root, "saves"), shell(root, "shell"), log(root, "telemetry_log");
+  for (Seeds* s : {&party, &rally, &tangle}) { s->add(Bytes{}); s->add(random(1, 64)); s->add(random(2, 600)); }
   saveSeeds(saves);
   shellSeeds(shell);
   logSeeds(log);
