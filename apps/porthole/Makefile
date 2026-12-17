@@ -368,7 +368,7 @@ factory:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware -t factory
 
 # safe_flash backs up the saves and refuses a build older than the board, then runs the upload (tools/safe_flash.py).
-flash:
+flash: firmware  # build first: after the backup the board waits in its bootloader for the upload
 	$(PY) ../../tools/safe_flash.py --port "$(PORT)" -- pio run -e firmware -t upload
 
 # A published release (VER=beta, the default; stable; or x.y.z) over USB, saves kept (tools/flash_release.py).
