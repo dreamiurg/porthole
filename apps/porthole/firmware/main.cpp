@@ -14,6 +14,7 @@
 #include "shell.h"
 #include "telemetry.h"
 #include "timezone.h"
+#include "trace.h"
 #include "update_picture.h"
 
 // The shell's storage is the board's NVS, addressed by (namespace, key).
@@ -187,6 +188,7 @@ static void recordRelease() {
 
 void setup() {
   Serial.begin(115200);
+  trace::sink() = [](const char* line) { Serial.println(line); };   // a game's trace (V) goes to both USB ports
   delay(50);
   Serial.printf("\n[porthole] boot v=%s slot=%s\n", PORTHOLE_VERSION, esp_ota_get_running_partition()->label);
   // On for good: a loop stuck 5 s panics and restarts (before markValid, the bootloader then goes back to the old
@@ -481,7 +483,7 @@ static void telemetryCommand() {
 }
 static void meterCommand();
 static void nvs2Command();
-static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of serialCommand for the complexity gate
+static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();
@@ -492,6 +494,7 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of 
   else if (c == 'B') meterCommand();
   else if (c == 'N') nvs2Command();
   else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
+  else if (c == 'V') { trace::on() = !trace::on(); Serial.printf("[porthole] trace %s\n", trace::on() ? "on" : "off"); }
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
   shell::UpdStatus u = g_sys.status();

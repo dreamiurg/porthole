@@ -278,6 +278,28 @@ void switchedOff() {
   for (auto& p : r.b) CHECK(p->screen() == Screen::Title && !p->port.on);
   lan::setEnabled(true);
 }
+// A board's Lab choice (USE THESE: touch, a faster trail) is for its own solo rounds: a round together runs at the
+// defaults on every board, so every board's rules stay the same.
+void labIgnored() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  r[0].tapAt = 5000;
+  r.run(0, 600);
+  r[0].g->debugCmd("lab");
+  uint32_t t = 600;
+  r.run(t, 600); t += 600;
+  for (const ui::Box& b : {paint::labStep(0), paint::labStep(3), paint::labStep(3), paint::LAB_USE, paint::LAB_USE, paint::LAB_BACK}) {
+    r[0].tap(b);
+    r.run(t, 300); t += 300;
+  }
+  CHECK(r[0].g->boardTune().control == TOUCH && r[0].g->boardTune().pace.speed == SPEED + 4 && r[0].screen() == Screen::Title);
+  for (; t < 30000 && !(r[0].g->together() && r[0].screen() == Screen::Play); t += 100) r.run(t, 100);
+  CHECK(r[0].g->together() && r[0].screen() == Screen::Play);
+  for (auto& p : r.b) {
+    const Round& rd = p->g->round();
+    CHECK(rd.speed == SPEED && rd.turn == TURN && rd.gapMs == GAP_MS && p->g->tune().control == BY_GRIP);
+  }
+}
 }  // namespace
 
 int main() {
@@ -296,6 +318,7 @@ int main() {
   rematch(2, 4);
   rematch(3, 5);
   hostLeavesOnWin();
+  labIgnored();
   printf("test_tangle_together: all %d checks passed\n", checks);
   return 0;
 }

@@ -5,7 +5,7 @@ Every event is sent with `$lib = 'porthole'`.
 
 Every event carries `app_version`, `device` (the board's random id), `player` (the kid's random id, once a kid
 is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
-An event holds at most 10 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
+An event holds at most 12 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
 
 Events are sent when the board has wifi. Until then they wait on the board, with the time they happened: up to 1024
 in memory, and every 30 s and before a sleep in a 32 KB flash log (`os/telemetry_log.cpp`, the coredump partition's lower half),
@@ -78,6 +78,18 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
+
+Tangle also sends `tangle_round` once a round the player played (solo, together, or the Lab's practice: each crash
+there, and the round left by KNOBS, home or a new round), for tuning its tilt against how people actually play:
+{control, grip, knobs, secs, end, tried, passed, full_pct, reversals, fps, lab, bots}. `control` is `grip` (the grip at
+the count picks), `point` (the hand's tip), `wheel` (the wheel's roll) or `touch`; `grip` the grip at the count
+(`wheel`, `hand`, `none` for touch); `knobs` the values the round ran at, `speed/hole/turn/full/dead/expo/smoothing`
+(px/s, px, rad/s, degrees, degrees, expo x100, Hz: `50/32/2.1/22/2.5/35/1.5` are the defaults, and every round
+together); `secs` the player's time alive; `end` `own` (their own line), `other` (another's, or the Lab's walls),
+`wall` (the arena's) or `alive`; `tried` and `passed` the holes the head came within 20 px of and went through;
+`full_pct` the share of frames steering at full (`|steer| >= 0.99`); `reversals` the times the steer changed side past
+the dead zone; `fps` the mean frame rate; `lab` 1 in the Lab's practice; `bots` the bots in the round. Nothing else
+about the player. Design: `docs/tangle/steering.md`.
 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
 `what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another

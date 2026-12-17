@@ -44,7 +44,7 @@ the new straight ahead.
 ## The numbers
 
 The 2026-12-17 retune (speed, turn and holes) is a starting point after the first real-board play, not a final
-answer: the next step is a lab in the game with live knobs, and a session on a board.
+answer: the Lab (below) turns every one of them live on a board, and a session there is the next step.
 
 
 | Value | Number | Why |
@@ -56,6 +56,35 @@ answer: the next step is a lab in the game with live knobs, and a session on a b
 | Speed | 50 px/s | The arena's width in about 9 s: rounds of 17.4 s median among four bots, 90% within 21.9 s. Was 62 px/s: on a real board an adult found the game almost unplayable (too little time to line up a hole). |
 | Holes | 32 px (640 ms at 50 px/s), one every 2.4 to 3.6 s | Was 12 px (200 ms at 62 px/s), about 1.4 mm on the glass: too small to thread by tilt. 32 px is about 3.5 mm, eight trail widths. How often holes come is unchanged. |
 | Filter | median of 3, then One Euro: 1.5 Hz still, +0.006 Hz per mg/s | The median throws out a single spike (and its return); the One Euro filter is calm while the board is still and opens for a quick turn. |
+
+## The Lab: tuning on a board
+
+An Adult's title has LAB (the brief: `games/tangle/AGENTS.md`). Its knobs are the numbers above, live; the defaults are
+`tune.h`'s, and RESET brings them back. How each one maps:
+
+| Knob | Range, step | What it moves |
+| --- | --- | --- |
+| CONTROL | BY GRIP, TILT POINT, TILT WHEEL, TOUCH | BY GRIP is the game's way (the count's grip picks the wheel's roll or the hand's tip). TILT POINT always reads the hand's tip toward a way on the screen (`controls::pointTo`), TILT WHEEL always the wheel's roll (`steer::roll`), whatever the grip. TOUCH: a finger held on the left or right half turns at full, a double tap hops: the baseline that says how much is the tilt. |
+| SPEED | 30-80 px/s, 2 | `Round::speed`: how fast every trail goes, bots too. |
+| HOLE LENGTH | 12-60 px, 2 | The holes in every trail (`Round::gapMs` = length / speed, whole 20 ms steps) and in the practice's walls. |
+| TURN AT FULL | 1.5-4 rad/s, 0.1 | `Round::turn`: the turn at full steer; with SPEED it sets the tightest circle, 2 x speed / turn across. |
+| FULL TILT | 10-35 degrees, 1 | `steer::Feel::full`: the tilt that reaches full steer. |
+| DEAD ZONE | 0-6 degrees, 0.5 | `steer::Feel::dead`: the tilt that steers nothing (a still hand's tremor and the sensor's noise stay under it). Under 2.5 a still hand may twitch: the chaos test's guarantee is for 2.5. |
+| EXPO | 0-0.7, 0.05 | `steer::Feel::expo`: 0 a straight line from the dead zone to full; higher is finer near straight and quicker near full. |
+| SMOOTHING | 0.5-6 Hz, 0.5 | `steer::Feel::minHz`: the One Euro filter's cutoff while the board is still. Lower is calmer and later; higher follows a slow tilt sooner and lets more tremor through. A flick opens it either way (beta 0.006 Hz per mg/s, not a knob). |
+| BOTS | none, three | The practice's only. |
+
+USE THESE keeps the knobs for every solo round on the board (RAM only, until RESET or a restart); rounds together
+always run at the defaults, on every board. The practice arena is crossed by chords 100 px apart with a hole of the set
+length midway between each two crossings, so a head going on meets a hole every two seconds at 50 px/s; "HOLES n/m"
+counts the ones passed of those tried (a head within 20 px of a hole's line tried it).
+
+What to record in a session: every round sends `tangle_round` (`docs/telemetry-events.md`: knobs, control, time alive,
+holes tried and passed, full-steer share, reversals, frame rate), and serial `V` turns on the `TT` trace, one line a
+frame; `tools/tangle_trace.py record PORT OUT.txt` keeps it and `draw OUT.txt DIR` draws each round's path and its
+steer and tilt in time. A suggested order: TOUCH first (how good the holes are with a perfect stick), then BY GRIP at
+the defaults, then one knob at a time (SMOOTHING and DEAD ZONE for a twitchy or late trail, FULL TILT and EXPO for
+reach, SPEED and HOLE LENGTH for time to line up), comparing holes passed of tried.
 
 ## Latency
 

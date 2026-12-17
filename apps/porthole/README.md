@@ -106,8 +106,10 @@ leaves a line behind it, and a trail that runs into any line or the wall is out.
 trail you outlast, and the first to 10 takes the match. Tilt the board to steer: held upright or in the wheel, turn
 it like a wheel; held in the hands, tip it the way you want the trail to go. A tap is the round's one hop over a line.
 The way you hold the board at the end of the 3, 2, 1 is straight ahead, so any comfortable grip works. You play
-against three bots. Nothing is saved, and there are no sounds. How the steering was tuned and tested:
-[steering](docs/tangle/steering.md).
+against three bots. Nothing is saved, and there are no sounds. On an Adult profile, LAB beside PLAY tunes the steering
+live (speed, hole length, turn, full tilt, dead zone, expo, smoothing, or steering by touch), with a practice arena
+of walls with holes; USE THESE keeps the values for the board's solo rounds until RESET or a restart. How the steering
+was tuned and tested, and how to record a session: [steering](docs/tangle/steering.md).
 
 ## Times Cards: the times tables, a few minutes a day
 

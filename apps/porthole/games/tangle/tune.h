@@ -2,6 +2,7 @@
 // steering value is what it is: docs/tangle/steering.md.
 #pragma once
 #include <stdint.h>
+#include "steer.h"
 
 namespace tangle {
 // The arena: a disc on the round glass. Trails are drawn and collide on a grid of CELL px squares.
@@ -19,6 +20,9 @@ constexpr float TRAIL_HALF = 2;                 // a trail's core is 4 px wide, 
 constexpr uint32_t SELF_GRACE_MS = 350;         // your own newest trail behind your head does not stop you
 constexpr uint32_t HOP_MS = 500;                // one hop a round: over any line, leaving no trail
 constexpr uint32_t GAP_MS = 640, GAP_EVERY_MS = 2400, GAP_SPREAD_MS = 1200;   // holes in every trail, now and then: 32 px long
+constexpr float HOLE_PX = 32;                   // GAP_MS at SPEED: the Lab sets the length, the hole's time follows
+static_assert(HOLE_PX * 1000 / SPEED == GAP_MS, "the hole's time is its length at the speed");
+constexpr float HOLE_NEAR = 20;                 // a head this close to a hole's line has tried it (telemetry, the Lab)
 constexpr float SPAWN_R = 150;                  // where the players start, a quarter turn apart
 
 // The wall closes from WALL_AT_MS to WALL_END_MS, down to WALL_MIN, so no round stalls.
@@ -37,6 +41,10 @@ constexpr uint32_t OVER_MS = 2600;              // the round's result, then the 
 constexpr uint32_t OVER_CARD_MS = 600;          // the crash shows on its own first, then the result card over it
 constexpr int FAST_FORWARD = 3;                 // once you are out, the bots finish the round this many times faster
 constexpr int SKIP_FORWARD = 12;                // and this many after a tap
+// Touch steering (the Lab's control, then solo rounds if kept): a quick tap and a press soon after is the hop.
+constexpr uint32_t QUICK_TAP_MS = 250, DOUBLE_TAP_MS = 300;
+// The Lab: a practice crash starts over this soon; a knob's button held repeats; USE THESE's card shows this long.
+constexpr uint32_t LAB_RESTART_MS = 900, REPEAT_AFTER_MS = 450, REPEAT_MS = 110, NOTE_MS = 4000;
 constexpr int MAX_STEPS = 24;                   // steps a frame at most: under INK_RING, so every line gets drawn
 
 // Bots: every THINK_MS each looks down seven ways for the longest clear run.
@@ -55,4 +63,21 @@ constexpr float POINT_EASE_DEG = 25;            // hand grip: within this of the
 // for a quick turn.
 constexpr float STEER_MIN_HZ = 1.5f;            // Hz: tremor and noise gone while the board is still
 constexpr float STEER_BETA = 0.006f;            // Hz per mg/s: a flick gets through at once
+constexpr steer::Feel FEEL{STEER_DEAD_DEG, STEER_FULL_DEG, STEER_EXPO, STEER_MIN_HZ, STEER_BETA};
+
+// What a round runs at. Every round carries its own (rules.h's Round), so the bots and a replay use the same: the
+// defaults on the title, in demo mode and in every round together (every board alike); the board's Lab choice in solo.
+struct Pace {
+  float speed = SPEED, hole = HOLE_PX, turn = TURN;
+  uint32_t gapMs() const { return (uint32_t)(hole * 1000 / speed / STEP_MS + 0.5f) * STEP_MS; }   // whole steps
+};
+// How a player steers: by the grip at the count (the game's way), always the hand's tip toward a way on the screen,
+// always the wheel's roll, or a finger held on the left or right half of the glass (the hop then a double tap).
+enum Control : uint8_t { BY_GRIP, TILT_POINT, TILT_WHEEL, TOUCH, CONTROLS };
+// The board's choice (the Lab): kept in RAM until RESET or a restart, never saved.
+struct Tune {
+  Pace pace;
+  steer::Feel feel = FEEL;
+  uint8_t control = BY_GRIP;
+};
 }  // namespace tangle

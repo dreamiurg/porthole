@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "telemetry.h"
+#include "trace.h"
 
 namespace tangle {
 namespace {
@@ -12,6 +13,8 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 void Game::enter(const AppEnter& e) {
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
   demo_ = e.demo;
+  adult_ = !demo_ && e.who && e.who->age == 18;   // shell/profiles.h AGE_ADULT: the Lab is a grown-up's
+  labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
   radio_ = demo_ ? nullptr : lan::radio();   // Race together off: nullptr, and the radio is never touched
   party_.begin(radio_, together::GAME);
@@ -22,23 +25,35 @@ void Game::enter(const AppEnter& e) {
   else go(Screen::Title);
 }
 void Game::leave() {
+  if (log_.on) finishLog();   // left mid-round: still a round played
   endTogether();
   if (on_) { party_.open(false); radio_->stop(); on_ = false; }
   paint::release();
 }
 void Game::go(Screen s) {
+  if (log_.on && s != Screen::Play) finishLog();
   screen_ = s; pageMs_ = ms_; stepMs_ = taps_ = 0; hold_ = {};
-  gate_.shown(ms_);
-  if (s == Screen::Title) { start(round_, seed_++, BOTS); roundNo_++; }
+  if (s != Screen::Play || tune().control != TOUCH) gate_.shown(ms_);   // a finger held through GO already steers
+  if (s == Screen::Title) { labOn_ = false; start(round_, seed_++, BOTS); roundNo_++; }
+  if (s == Screen::Play) beginLog();
+}
+// The values this round runs at: the Lab's in practice, the defaults together (every board alike) and in demo mode,
+// else the board's choice (USE THESE).
+const Tune& Game::tune() const {
+  static const Tune DEFAULTS{};
+  if (labOn_) return knobs_.tune;
+  return together_ || demo_ ? DEFAULTS : board_;
 }
 void Game::startMatch() {
+  labOn_ = false;
   memset(score_, 0, sizeof score_);
   rounds_ = matchMs_ = 0;
   newRound();
 }
 void Game::newRound() {
+  if (log_.on) finishLog();
   if (together_) { hostRound(); return; }
-  start(round_, seed_++, SOLO);
+  start(round_, seed_++, SOLO, tune().pace);
   freshRound();
 }
 void Game::freshRound() {
@@ -58,6 +73,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
   rawMs_ = ms; ms_ += dt; in_ = in;
   gate_.filter(in_, ms_);
+  stick_.tune(tune().feel, tune().control);
   stick_.feed({in.gx, in.gy, in.gz}, ms_, dt);
   if (leaving()) { home_ = true; return; }
   togetherTick();
@@ -68,11 +84,13 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     case Screen::Over: updateOver(); break;
     case Screen::Win: updateWin(); break;
     case Screen::Lobby: updateLobby(); break;
+    case Screen::Lab: updateLab(); break;
   }
 }
 // The title plays a round of four bots behind its words, over and over.
 void Game::updateTitle(uint32_t dt) {
-  if (in_.tap && inside(in_, paint::playBox(radio_ != nullptr))) { startMatch(); return; }
+  if (in_.tap && inside(in_, playBox())) { startMatch(); return; }
+  if (adult_ && in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
   if (radio_ && in_.tap && inside(in_, paint::TOGETHER)) { openLobby(); return; }
   const float none[MAX_PLAYERS] = {};
   const bool no[MAX_PLAYERS] = {};
@@ -87,16 +105,35 @@ void Game::updateCount() {
   if (t >= (together_ ? COUNT_MS : COUNT_MAX_MS) || (t >= COUNT_MS && stick_.steady())) { stick_.settle(); go(Screen::Play); }
 }
 void Game::updatePlay(uint32_t dt) {
-  if (in_.pressed && inside(in_, paint::EXIT)) exitTapMs_ = ms_;   // the home sign needs a hold here: say so
-  else if (in_.pressed && !round_.p[you_].alive) skip_ = !together_;   // out: a tap plays the rest of the round at SKIP_FORWARD
-  else if (in_.pressed) {   // a hop on the press, anywhere but the home sign
-    if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++;
+  playFrame(dt);
+  traceFrame(dt);
+}
+void Game::hop() { if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++; }
+// The finger in play: the home sign needs a hold here (a tap says so); out, a tap plays the rest of the round at
+// SKIP_FORWARD; else a press is the hop, or with touch steering a quick tap and a press soon after.
+void Game::touches(bool touch) {
+  if (in_.pressed && inside(in_, paint::EXIT)) { exitTapMs_ = ms_; return; }
+  if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // its tap goes back to the knobs
+  if (in_.pressed && !round_.p[you_].alive) { skip_ = !together_; return; }
+  if (touch) doubleTap();
+  else if (in_.pressed) hop();
+}
+void Game::doubleTap() {
+  if (in_.pressed) {
+    if (quickMs_ && ms_ - quickMs_ < DOUBLE_TAP_MS) { quickMs_ = 0; hop(); }
+    pressMs_ = ms_;
   }
-  steer_ = stick_.steer(round_.p[you_].a);
-  // Out, the bots finish quick; together the round's time is everyone's, so it runs on as it is.
-  const int speed = round_.p[you_].alive || together_ ? 1 : skip_ ? SKIP_FORWARD : FAST_FORWARD;
-  stepMs_ += dt * speed;
-  matchMs_ += dt;
+  if (in_.released && ms_ - pressMs_ < QUICK_TAP_MS) quickMs_ = ms_;
+}
+// Touch steering: a finger held on the left half turns left, on the right half right, at the full turn.
+float Game::touchSteer() const {
+  if (!in_.down || inside(in_, paint::EXIT)) return 0;
+  if (labOn_ && inside(in_, paint::LAB_KNOBS)) return 0;
+  return in_.x < 80 ? -1.0f : 1.0f;
+}
+// The frame's steps of the rules, the hop with the first, each step's holes tried and passed.
+void Game::steps(uint32_t ms) {
+  stepMs_ += ms;
   if (stepMs_ > MAX_STEPS * STEP_MS) stepMs_ = MAX_STEPS * STEP_MS;   // a long frame never outruns the ink ring
   while (stepMs_ >= STEP_MS && !over(round_)) {
     stepMs_ -= STEP_MS;
@@ -105,8 +142,26 @@ void Game::updatePlay(uint32_t dt) {
     steer[you_] = steer_; hop[you_] = taps_ > 0;
     if (taps_) taps_--;
     step(round_, steer, hop);
+    const uint8_t m = watch(watch_, round_, you_);
+    if (m & MARK_TRIED) mark("tried");
+    if (m & MARK_PASSED) mark("passed");
   }
-  if (over(round_)) endRound();
+}
+void Game::playFrame(uint32_t dt) {
+  if (labOn_ && in_.tap && inside(in_, paint::LAB_KNOBS)) { go(Screen::Lab); labOn_ = false; return; }
+  const Tune& t = tune();
+  setPace(round_, t.pace);   // a knob changed takes effect at the next step
+  touches(t.control == TOUCH);
+  steer_ = t.control == TOUCH ? touchSteer() : stick_.steer(round_.p[you_].a);
+  logFrame(dt);
+  const bool was = round_.p[you_].alive;
+  // Out, the bots finish quick; together the round's time is everyone's, so it runs on as it is; the Lab starts over.
+  const int speed = was || together_ || labOn_ ? 1 : skip_ ? SKIP_FORWARD : FAST_FORWARD;
+  matchMs_ += dt;
+  steps(dt * speed);
+  if (was && !round_.p[you_].alive) mark("crash:%s", endName(round_.p[you_]));
+  if (labOn_) labPlayTick();
+  else if (over(round_)) endRound();
 }
 static_assert(MAX_STEPS < INK_RING, "a frame must not outrun the ink ring");
 void Game::endRound() {
@@ -147,7 +202,7 @@ void Game::render() { paint::draw(view()); }
 paint::View Game::view() const {
   paint::View v;
   static const paint::Page PAGES[] = {paint::Page::Title, paint::Page::Count, paint::Page::Play, paint::Page::Over,
-                                      paint::Page::Win, paint::Page::Lobby};
+                                      paint::Page::Win, paint::Page::Lobby, paint::Page::Lab};
   v.page = PAGES[(int)screen_];
   v.round = &round_; v.roundNo = roundNo_; v.score = score_;
   v.you = screen_ == Screen::Title ? -1 : you_;
@@ -165,14 +220,17 @@ paint::View Game::view() const {
   v.holdHome = exitTapMs_ && ms_ - exitTapMs_ < HINT_MS && hold_.progress() == 0;
   v.matchWinner = leader();
   const bool buttons = screen_ == Screen::Title || screen_ == Screen::Win || screen_ == Screen::Lobby;
-  v.pressedMain = again_ || (buttons && ui::pressing(in_, screen_ == Screen::Title ? paint::playBox(radio_ != nullptr) : paint::MAIN));
+  v.pressedMain = again_ || (buttons && ui::pressing(in_, screen_ == Screen::Title ? playBox() : paint::MAIN));
   v.pressedTogether = screen_ == Screen::Title && radio_ && ui::pressing(in_, paint::TOGETHER);
+  labView(v);
   if (screen_ == Screen::Lobby) lobbyView(v);
   if (together_) partyView(v);
   return v;
 }
 const char* Game::screenName() const {
-  static const char* const N[] = {"tangle_title", "tangle_count", "tangle_play", "tangle_over", "tangle_win", "tangle_lobby"};
+  static const char* const N[] = {"tangle_title", "tangle_count", "tangle_play", "tangle_over", "tangle_win", "tangle_lobby", "tangle_lab"};
+  if (labOn_ && screen_ == Screen::Count) return "tangle_lab_count";
+  if (labOn_ && screen_ == Screen::Play) return "tangle_lab_play";
   return N[(int)screen_];
 }
 void Game::debugPrint() {
@@ -185,9 +243,19 @@ void Game::debugPrint() {
   const tilt::Grav n = stick_.neutral();
   printf("neutralX=%d neutralY=%d neutralZ=%d grip=%s holding=%d\n", n.x, n.y, n.z,
          stick_.grip() == steer::WHEEL ? "wheel" : "hand", (int)(stick_.holding() * 100));
+  const Tune& t = screen_ == Screen::Lab ? knobs_.tune : tune();   // the knobs on their page, else this round's
+  char k[24];
+  lab::line(t, k);
+  printf("[tangle_lab adult=%d lab=%d lab_page=%d control=%s knobs=%s speed=%d hole=%d gap_ms=%u bots=%d board_control=%s "
+         "tried=%d passed=%d trace=%d]\n",
+         (int)adult_, (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
+         (int)lroundf(t.pace.hole), (unsigned)round_.gapMs, botsIn(), lab::CONTROL_NAMES[board_.control], watch_.tried,
+         watch_.passed, (int)trace::on());
 }
 void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "title")) { go(Screen::Title); return; }
+  if (!strcmp(cmd, "trace")) { trace::on() = !trace::on(); return; }   // the TT lines, to stderr in the sim
+  if (!strcmp(cmd, "lab") && !together_) { openLab(); return; }
   if (!strcmp(cmd, "play")) { startMatch(); return; }
   if (!strcmp(cmd, "out")) { round_.p[you_].alive = false; return; }   // you crash now
   if (together_) return;   // the rest would start a match of this board's own

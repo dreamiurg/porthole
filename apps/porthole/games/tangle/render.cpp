@@ -6,6 +6,7 @@
 #include <string.h>
 #include "gfx.h"
 #include "gfx565.h"
+#include "lab.h"
 #include "launcher_icon.h"
 #include "palette.h"
 
@@ -130,7 +131,8 @@ const Glyph FONT[] = {
     {'3', "01103041423313 3344453616 05"}, {'4', "36300444"}, {'5', "4000023243453606"},
     {'6', "413010010516364544331304"}, {'7', "00404116"}, {'8', "334130100102133344453616050413"},
     {'9', "4233130201103041453616"}, {'!', "2024 2626"}, {'.', "2626"}, {'-', "1333"}, {':', "2121 2525"},
-    {'?', "0110304142232324 2626"}, {'/', "0640"}, {'\'', "2021"}, {'>', "002306"},
+    {'?', "0110304142232324 2626"}, {'/', "0640"}, {'\'', "2021"}, {'>', "002306"}, {'<', "402346"},
+    {'+', "2125 0343"},
 };
 const char* glyph(char c) {
   if (c >= 'a' && c <= 'z') c = (char)(c - 32);   // a player's name: the font has capitals only
@@ -181,6 +183,7 @@ void backdrop() {
     beam(CX + cosf(a) * 20, CY + sinf(a) * 20, CX + cosf(a) * ARENA_R, CY + sinf(a) * ARENA_R, g);
   }
 }
+constexpr uint32_t WALL_RGB = 0xb59cff;   // the Lab's walls: lines like a trail's, in no player's colour
 Pen trailPen(int i, int you) { return i == you ? pen(mix(COLS[i], 0xffffff, 70), COLS[i], TRAIL_HALF) : pen(COLS[i], COLS[i], TRAIL_HALF); }
 
 // What the layer holds: which round, and how much of each trail.
@@ -197,6 +200,8 @@ void catchUp(const View& v) {
     backdrop();
     drawn_ = {v.roundNo, {}, true, v.you};
     for (int i = 0; i < MAX_PLAYERS; i++) { lastX_[i] = r.p[i].x; lastY_[i] = r.p[i].y; }
+    const Pen w = pen(mix(WALL_RGB, 0xffffff, 40), WALL_RGB, TRAIL_HALF);
+    for (int i = 0; i < r.walls; i++) beam(r.wall[i].x0, r.wall[i].y0, r.wall[i].x1, r.wall[i].y1, w);
   }
   dst_ = layer_; clip_ = canvas::FULL;
   for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -294,15 +299,17 @@ void exitSign(float hold, bool backed = true) {
     dot(cx + cosf(a) * 26, cy + sinf(a) * 26, fillPen);
   }
 }
-void button(const ui::Box& b, const char* label, bool pressed) {
+// backed: on a page of its own (else over the arena, where it hides no line).
+void button(const ui::Box& b, const char* label, bool pressed, bool backed = true) {
   const CBox p = {b.x * 3, b.y * 3, (b.x + b.w) * 3, (b.y + b.h) * 3};
-  fill(p, rgb888_to_565(pressed ? mix(BG, LIME, 25) : BG));
+  if (backed) fill(p, rgb888_to_565(pressed ? mix(BG, LIME, 25) : BG));
   const Pen edge = pen(LIME, LIME, 1.4f);
   beam(p.x0 + 6, p.y0, p.x1 - 6, p.y0, edge); beam(p.x0 + 6, p.y1 - 1, p.x1 - 6, p.y1 - 1, edge);
   beam(p.x0, p.y0 + 6, p.x0, p.y1 - 7, edge); beam(p.x1 - 1, p.y0 + 6, p.x1 - 1, p.y1 - 7, edge);
   beam(p.x0, p.y0 + 6, p.x0 + 6, p.y0, edge); beam(p.x1 - 7, p.y0, p.x1 - 1, p.y0 + 6, edge);
   beam(p.x0, p.y1 - 7, p.x0 + 6, p.y1 - 1, edge); beam(p.x1 - 1, p.y1 - 7, p.x1 - 7, p.y1 - 1, edge);
-  words((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 - 12, label, 4, LIME);
+  const float u = fit(label, 4, p.x1 - p.x0 - 18);
+  words((p.x0 + p.x1) / 2, (int)lroundf((p.y0 + p.y1) / 2.0f - 3 * u), label, u, LIME);
 }
 void scores(const View& v, int y) {
   for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -328,24 +335,25 @@ const char* hint(const View& v) {
   const Round& r = *v.round;
   if (v.you < 0) return nullptr;
   if (v.holdHome) return "HOLD TO LEAVE";
-  if (!r.p[v.you].alive) return v.together ? "OUT" : "OUT   TAP TO SKIP";   // together the time is everyone's
+  if (!r.p[v.you].alive) return v.lab ? nullptr : v.together ? "OUT" : "OUT   TAP TO SKIP";   // the Lab starts over   // together the time is everyone's
   if (v.noHop) return "HOP USED";
-  if (r.ms > WALL_AT_MS - 5000 && r.ms < WALL_AT_MS) {
+  if (!r.practice && r.ms > WALL_AT_MS - 5000 && r.ms < WALL_AT_MS) {
     static char s[] = "WALL IN 5";   // 1 to 5 s
     s[8] = (char)('0' + (WALL_AT_MS - r.ms + 999) / 1000);
     return s;
   }
-  if (v.hopLeft && v.firstRound && r.ms < 6000) return "TAP TO HOP";
+  if (v.hopLeft && v.firstRound && r.ms < 6000) return v.touch ? "DOUBLE TAP TO HOP" : "TAP TO HOP";
   return nullptr;
 }
 void titlePage(const View& v) {
   fill({70, 110, 410, 380}, rgb888_to_565(BG));
   text(CX, 128, "TANGLE", 9, pen(mix(COLS[0], 0xffffff, 40), COLS[0], 2.4f));
   beam(130, 204, 350, 204, pen(COLS[1], COLS[1], 1.3f));
-  words(CX, 232, "TILT TO STEER", 3, INK);
-  words(CX, 262, "TAP TO HOP ONCE", 3, INK);
-  button(playBox(v.radio), "PLAY", v.pressedMain);
+  words(CX, 232, v.touch ? "HOLD LEFT OR RIGHT" : "TILT TO STEER", 3, INK);
+  words(CX, 262, v.touch ? "DOUBLE TAP TO HOP" : "TAP TO HOP ONCE", 3, INK);
+  button(playBox(v.radio || v.labBtn), "PLAY", v.pressedMain);
   if (v.radio) button(TOGETHER, "TOGETHER", v.pressedTogether);
+  if (v.labBtn) button(LAB, "LAB", v.pressedLab);
   exitSign(0);
 }
 // The lobby: you and the boards nearby on Tangle's lobby (lime once in), the gather's seconds, and Back.
@@ -376,13 +384,43 @@ void countPage(const View& v) {
     dot(CX + cosf(a) * 56, CY + sinf(a) * 56, ringPen);
   }
   // Under the bottom starts, where the scores go in play (no score row here).
-  words(CX, 384, "HOLD IT LIKE YOU PLAY", 2.1f, INK);
-  words(CX, 412, "THEN KEEP STILL", 2.1f, INK);
+  words(CX, 384, v.touch ? "HOLD LEFT OR RIGHT" : "HOLD IT LIKE YOU PLAY", 2.1f, INK);
+  words(CX, 412, v.touch ? "DOUBLE TAP TO HOP" : "THEN KEEP STILL", 2.1f, INK);
 }
 void playPage(const View& v) {
   const char* h = hint(v);
   if (h) words(CX, 330, h, 2.8f, v.fast ? HUD_DIM : HUD);
-  scores(v, 398);
+  if (!v.lab) { scores(v, 398); return; }
+  char s[24];
+  snprintf(s, sizeof s, "HOLES %d/%d", v.passed, v.tried);   // passed of tried
+  words(CX, 360, s, 2.8f, HUD);
+  button(LAB_KNOBS, "KNOBS", false, false);
+}
+// The Lab's knobs: three a page, each its name, its value and a minus and a plus; the page and its arrows; PLAY (the
+// practice), USE THESE (every solo round on this board till RESET or a restart), RESET and BACK (the title).
+void labPage(const View& v) {
+  fill(canvas::FULL, rgb888_to_565(BG));
+  const auto& k = v.knobs;
+  words(156, 42, "LAB", 3, LIME);
+  char pg[24];
+  snprintf(pg, sizeof pg, "%d/%d", k.page + 1, lab::PAGES);
+  words(324, 42, pg, 3, INK);
+  for (int r = 0; r < lab::ROWS; r++) {
+    const int y = labStep(2 * r).y * 3;
+    words(CX, y + 6, k.label[r], fit(k.label[r], 2, 140), HUD);
+    words(CX, y + 30, k.value[r], fit(k.value[r], 3, 140), INK);
+    button(labStep(2 * r), "-", k.pressed == 2 * r);
+    button(labStep(2 * r + 1), "+", k.pressed == 2 * r + 1);
+  }
+  const char* const NAMES_[] = {"<", ">", "PLAY", k.inUse ? "IN USE" : "USE THESE", "RESET", "BACK"};
+  for (int b = 6; b < LAB_BOXES; b++) button(labBox(b), NAMES_[b - 6], k.pressed == b);
+  exitSign(0);
+  if (!k.note) return;
+  card(120, 330);
+  words(CX, 150, "KEPT FOR EVERY SOLO ROUND", 2.2f, INK);
+  words(CX, 190, "ON THIS BOARD UNTIL", 2.2f, INK);
+  words(CX, 230, "RESET OR A RESTART", 2.2f, INK);
+  words(CX, 284, "TAP TO GO ON", 2.2f, HUD);
 }
 void overPage(const View& v) {
   const Round& r = *v.round;
@@ -452,14 +490,15 @@ void winPage(const View& v) {
   exitSign(0);
 }
 void overlays(const View& v) {
-  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage, lobbyPage};   // by Page
+  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage, lobbyPage, labPage};   // by Page
   PAGES[(int)v.page](v);
 }
+bool flat(Page p) { return p == Page::Win || p == Page::Lobby || p == Page::Lab; }   // a page of its own, no arena
 void whole(const View& v) {
   const CBox c = canvas::clipBox();
   clip_ = c; dst_ = gfx565::fb;
   for (int y = c.y0; y < c.y1; y++) memcpy(gfx565::fb + y * W + c.x0, layer_ + y * W + c.x0, (size_t)(c.x1 - c.x0) * 2);
-  if (v.page == Page::Win || v.page == Page::Lobby) { overlays(v); return; }
+  if (flat(v.page)) { overlays(v); return; }
   arenaWall(*v.round);
   notice(v);
   if (v.page == Page::Count || v.page == Page::Play) exitSign(v.exitHold, false);
@@ -467,6 +506,15 @@ void whole(const View& v) {
   heads(v);
   effects(v);
   if (v.page != Page::Play) overlays(v);
+}
+uint32_t lookLab(const View& v, uint32_t h) {   // the Lab's part of look()
+  auto add = [&h](uint32_t x) { h = (h ^ x) * 16777619u; };
+  add(v.labBtn); add(v.pressedLab); add(v.lab); add(v.touch); add((uint32_t)v.tried); add((uint32_t)v.passed);
+  if (v.page != Page::Lab) return h;
+  const auto& k = v.knobs;
+  add((uint32_t)k.page); add(k.inUse); add(k.note); add((uint32_t)(k.pressed + 1));
+  for (const auto& val : k.value) for (const char* q = val; *q; q++) add((uint8_t)*q);
+  return h;
 }
 uint32_t look(const View& v) {
   const Round& r = *v.round;
@@ -481,6 +529,7 @@ uint32_t look(const View& v) {
   add(v.radio); add(v.together); add(v.pressedTogether);
   add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
   for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
+  h = lookLab(v, h);
   if (v.page == Page::Lobby) {
     const auto& l = v.lobby;
     add((uint32_t)l.n); add(l.goIn); add(l.ready);
@@ -497,7 +546,7 @@ void draw(const View& v) {
   const Round& r = *v.round;
   canvas::Mover m[MAX_PLAYERS + FX_RING + 1];
   int n = 0;
-  if (v.page != Page::Win && v.page != Page::Lobby) {
+  if (!flat(v.page)) {
     for (int i = 0; i < MAX_PLAYERS; i++) {
       const Player& p = r.p[i];
       m[n++] = {p.alive ? headBox(r, i) : canvas::NONE, p.alive ? (int)lroundf(p.x * 8) * 7919 + (int)lroundf(p.y * 8) * 31 + (int)(lift(p) * 20) : 0};
