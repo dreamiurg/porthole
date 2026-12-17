@@ -275,6 +275,13 @@ void trickLessonPassed(Save& s, uint32_t now, int i) {
   if (n >= 6) earnSticker(s, ST_SHOWDOG);
 }
 int learnedTrickCount(const Save& s) { int n = 0; for (int i = 0; i < NUM_TRICKS; i++) if (trickLearned(s, i)) n++; return n; }
+int randomLearnedTrick(Save& s) {
+  const int n = learnedTrickCount(s);
+  if (!n) return -1;
+  int k = (int)(rnd(s) % (uint32_t)n);
+  for (int i = 0; i < NUM_TRICKS; i++) if (trickLearned(s, i) && k-- == 0) return i;
+  return -1;
+}
 
 bool puzzleAnswered(Save& s, uint32_t now, bool right) {
   if (!right) return false;
@@ -302,12 +309,12 @@ void gotHat(Save& s, int h) {
 
 // A different day, not a later one: a clock that ran ahead and was then put right must not hold the mail back.
 bool giftReady(const Save& s, uint32_t now) { return os::newDay((uint16_t)dayIndex(now), s.lastGiftDay); }
+bool partyDue(const Save& s, uint32_t now) { return ageDays(s, now) == 7 && !(s.stickersMask & (1u << ST_PARTY)); }
 Gift openGift(Save& s, uint32_t now) {
   Gift g = {GIFT_TREATS, 0};
   s.lastGiftDay = (uint16_t)dayIndex(now);
   int n = s.giftsOpened++;
-  int age = ageDays(s, now);
-  if (age == 7 && !(s.stickersMask & (1u << ST_PARTY))) {
+  if (partyDue(s, now)) {
     earnSticker(s, ST_PARTY); g.kind = GIFT_PARTY; g.index = 2; s.hatsMask |= (1u << 2); addBond(s, now, 10); return g;
   }
   if ((n % 3) == 2) {  // every third gift: a hat, if any remain

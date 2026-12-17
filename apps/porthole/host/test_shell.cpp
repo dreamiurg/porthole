@@ -2072,6 +2072,40 @@ static void failingSavesToldToGrownUp() {
   assert(on(sh, "sys_info") && noticePixels() == 0);
 }
 
+// A game's side store (App::sideStore, Pets Club's parrot): loaded into AppEnter::side, written at the save cadence
+// and on leaving, kept when it is a newer firmware's, and erased with its kid.
+struct SideApp : StubApp {
+  struct Blob { uint32_t magic; uint16_t version, size; uint32_t value, crc; } mine{};
+  bool changed = false; SaveSlot got{};
+  SideApp() : StubApp("Side") {}
+  const char* sideStore() const override { return "side"; }
+  void enter(const AppEnter& e) override { StubApp::enter(e); got = e.side; }
+  void set(uint32_t v, uint16_t version = 1) { mine.value = v; os::save::seal(&mine, sizeof mine, 0x45444953, version); changed = true; }
+  bool takeSide(const void** data, size_t* len, bool allowed) override {
+    if (!allowed || !changed) return false;
+    *data = &mine; *len = sizeof mine; changed = false; return true;
+  }
+};
+static void sideStore() {
+  MemStore st; static Shell sh; uint32_t ms = 0; SideApp game; App* apps[] = {&game};
+  bootWithoutHours(sh, st, apps, 1); sh.createProfile("Sam", 8, ""); assert(sh.openApp("Side"));
+  assert(game.got.len == 0);   // nothing yet
+  game.set(7);
+  for (int i = 0; i < 60; i++) { ms += 100; sh.update(testNow, ms, Input{}); }   // past the 5 s cadence
+  assert(st.has("side", "s0"));
+  game.set(8); home(sh, ms, game);   // leaving writes the last one
+  assert(sh.openApp("Side") && game.got.len == sizeof(SideApp::Blob));
+  SideApp::Blob back; memcpy(&back, game.got.data, sizeof back); assert(back.value == 8);
+  // A newer firmware's blob stays: this build plays on from RAM
+  SideApp::Blob newer = back; os::save::seal(&newer, sizeof newer, 0x45444953, 2); st.save("side", "s0", &newer, sizeof newer);
+  home(sh, ms, game); assert(sh.openApp("Side"));
+  game.set(9); home(sh, ms, game);
+  SideApp::Blob kept; assert(st.load("side", "s0", &kept, sizeof kept) == sizeof kept && kept.version == 2 && kept.value == 8);
+  // A kid made in the slot again starts with no side blob: create erases it like the game's save
+  const char* stores[MAX_STORES]; const int n = sh.debugStores(stores);
+  assert(n == 2 && !strcmp(stores[0], "stub") && !strcmp(stores[1], "side"));
+}
+
 // Demo mode (shell/demo.cpp): a guest in RAM, the six demo games in their order, the screen kept lit, an idle board
 // on the attract loop; the kids' profiles and saves on flash are never written, and switching off brings them back.
 struct StoreApp : StubApp {
@@ -2401,7 +2435,7 @@ static void firstRun() {
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
-  failingSavesToldToGrownUp(); starsWaitForTheSave();
+  failingSavesToldToGrownUp(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();

@@ -7,6 +7,7 @@
 #include "gfx.h"
 #include "input.h"
 #include "pet.h"
+#include "parrot.h"
 #include "content_reads.h"
 #include "puzzles.h"
 #include "ukrainian.h"
@@ -16,6 +17,11 @@ namespace learn { int lines(int y, const char* s, uint8_t col, int maxLines = 3,
 namespace dogcycle { int walk(uint32_t ms); int rest(uint32_t ms); }   // the dog's walk and idle pose at a time (game.cpp)
 
 enum Sound : uint8_t { SND_NONE = 0, SND_TAP, SND_YIP, SND_HAPPY, SND_SAD, SND_CHIME, SND_BARK, SND_FANFARE };
+
+// The parrot's swing in the room, between the door and the window: 2 px clear of the door's, the left stat pips' and
+// the Farm friends frames' hotspots under it (game.cpp WALL).
+inline bool tapBox(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
+constexpr ui::Box PARROT_SWING = {41, 37, 25, 22};
 
 class Game final : public App {
  public:
@@ -29,7 +35,9 @@ class Game final : public App {
   bool asleep() const override { return save_.asleep != 0; }
   bool soundOn(uint32_t ms) override;   // buzzer pattern player: true while the buzzer should be on
   bool takeSave(const void** data, size_t* len, bool allowed) override;
-  bool saveUrgent() const override { return urgent_; }   // a dog moved to the farm or adopted: written within a second
+  bool saveUrgent() const override { return urgent_; }   // a dog moved to the farm or adopted, or the parrot's big moments: written within a second
+  const char* sideStore() const override { return parrot::STORE; }   // the parrot, in the second store (parrot.h)
+  bool takeSide(const void** data, size_t* len, bool allowed) override;   // the parrot's record, in nvs2
   bool wantsHome() override { bool w = wantsHome_; wantsHome_ = false; return w; }
   void leave() override { if (haveSave_) markDirty(); sound_ = SND_NONE; }
   const char* screenName() const override;
@@ -45,7 +53,7 @@ class Game final : public App {
   enum Screen : uint8_t { SC_SPLASH, SC_INTRO, SC_NAME_PET, SC_HOME, SC_FEED, SC_PLAYMENU, SC_FETCH, SC_WORDS,
                           SC_LIBRARY, SC_READ, SC_TRICKS, SC_TRAIN, SC_BATH, SC_STATS, SC_STICKERS, SC_GIFT, SC_CELEBRATE, SC_HATS,
                           SC_STREET, SC_THEME, SC_CONFIRM_FARM, SC_FARM, SC_SHELTER, SC_WALL,
-                          SC_PUZZLES, SC_PUZZLE, SC_LITTLE, SC_LITTLE_ASK, SC_SHOP, SC_COLLARS, SC_UK, SC_BOOKS, SC_COUNT };
+                          SC_PUZZLES, SC_PUZZLE, SC_LITTLE, SC_LITTLE_ASK, SC_SHOP, SC_COLLARS, SC_UK, SC_BOOKS, SC_PARROT, SC_PARROT_FIND, SC_PARROT_DOG, SC_PARROT_WORDS, SC_COUNT };
   struct Particle { int16_t x, y; int8_t vx, vy; uint8_t kind, life; };
 
   // ---- state
@@ -100,6 +108,28 @@ class Game final : public App {
   ui::Hold yesHold_;          // the farm's Yes, held (go() resets it)
   uint32_t bounceUntil_ = 0;  // a screen's short reaction: a confirm's hint wiggles, the farm dog jumps (go() ends it)
   bool celebAnyRelease_ = false;        // the shelter's welcome card ends on any release, however long the press
+  // the parrot (parrot.h, parrot_screen.cpp): this kid's, from AppEnter::side
+  parrot::Save parrot_{}, parrotOut_{};
+  bool parrotDirty_ = false, namingParrot_ = false;
+  bool eggGift_ = false;        // today's gift was the egg
+  bool parrotUnread_ = false;   // a record this build cannot read: left alone, and no egg comes
+  uint8_t parrotAct_ = parrot::IDLE; uint32_t parrotActUntil_ = 0, nextParrotMs_ = 0;   // the room's parrot: a pose for a while
+  uint8_t hatchPhase_ = 0; uint32_t hatchMs_ = 0;   // the parrot screen's hatching: 0 waiting, 1 cracking, 2 out
+  // what the parrot says: a word (count times, the chick's twice) or a line; flipped shows its English
+  struct Say {
+    int8_t word = -1, line = -1, count = 1; bool flip = false; uint32_t until = 0; char name[16] = {};
+    char ln[2][40] = {}; uint8_t n = 0, w = 0;   // the text wrapped (sayLayout)
+  };
+  Say say_{};
+  int8_t pendingWord_ = -1;     // said once the room is clear: back from the screen a room thing opened, or after its toast
+  uint8_t scenes_ = 0; uint32_t nextSceneMs_ = 0;   // the room's parrot scenes this visit
+  int8_t lastLine_ = -1; uint32_t seedUntil_ = 0;   // the parrot screen: a seed for the line just said
+  int8_t find_[parrot::ROUND] = {}; int8_t findOpt_[3] = {}; uint8_t findAt_ = 0, findRight_ = 0, findFirst_ = 0;   // findFirst_: a bit per word found first try
+  bool missed_ = false;   // this prompt (Find it, Tell the dog) already had a wrong pick
+  int8_t findWiggle_ = -1, findGot_ = -1; uint32_t findMs_ = 0;   // Find it: the round and this word
+  int8_t dogTrick_ = -1, dogDid_ = -1, dogTiles_[3] = {}; uint8_t dogTileN_ = 0, dogAt_ = 0, dogPhase_ = 0;
+  uint32_t dogMs_ = 0;          // Tell the dog: 0 the parrot shows, 1 the kid's turn, 2 the dog does a tile, 3 done
+  uint8_t wordsPage_ = 0;
   // puzzles and little reads (learn.cpp)
   uint32_t* wallet_ = nullptr;            // the kid's stars (os/stars.h), kept and saved by the shell
   NewSpots* news_ = nullptr;              // the red dot on Play and Puzzles (Kid news)
@@ -160,6 +190,7 @@ class Game final : public App {
   void drawShelf(int x, int y);
   int  idlePose();
   int  trickPose(bool& flip);
+  int  trickPose(bool& flip, int x, int base, int trick);   // trick's pose for a dog at x on base (and what it draws beside it)
   void drawThought();
   void drawHomeButtons(); void drawHomeIcon(int i, bool pr);
   void tick();
@@ -173,7 +204,7 @@ class Game final : public App {
   void updateNamePet(); void drawNamePet();
   void updateHome(); void drawHome();
   int poopX() const; int walkClamp(int x) const; void dogBox(int& x, int& y, int& w, int& h) const; bool butterflyClear(const ui::Box& b) const;
-  void homeBrain(); void keepToRug(); void pickIdle(); void homeWalk(); void homeEvents(); void homeTouches(); void homeFurniture(); void toggleLamp(); void tapDog();
+  void homeBrain(); void keepToRug(); void pickIdle(); void homeWalk(); void homeEvents(); void homeTouches(); void homeFurniture(); bool homeWindowSide(); void updateEmptyRoom(); void toggleLamp(); void tapDog();
   void updateFeed(); void drawFeed();
   void updatePlayMenu(); void drawPlayMenu();
   void startFetch(); void updateFetch(); void drawFetch(); void drawFetchHud();
@@ -225,6 +256,33 @@ class Game final : public App {
   bool ukOpen(int i) const; uint8_t ukFill(int i) const;
   void updateUk(); void updateUkOptions(); void updateUkTiles(); void updateUkSentence(); void drawUk(); void drawUkSentence(); void drawUkSentenceText(const uint16_t* pal); void drawUkDone(); void drawUkDots(int y); void drawUkText(); void drawUkPrompt(const learn::uk::Word& w); void drawUkChoices(const learn::uk::Word& w);
   void ukDebug() const; void ukDebugTiles() const; void ukDebugSentence() const; bool ukDebugCmd(const char* cmd);
+  // the parrot (parrot_screen.cpp)
+  void loadParrot(const SaveSlot& side);
+  bool eggComes() const { return !parrotUnread_ && parrot::eggDue(parrot_) && !pet::partyDue(save_, now_); }   // as today's gift
+  void parrotChanged(bool urgent = false) { parrotDirty_ = true; urgent_ |= urgent; }   // urgent: the egg, hatching, its name
+  bool parrotHere() const { return parrot::hasEgg(parrot_); }
+  bool parrotAsleep() const;
+  const gfx::Sprite& parrotFrame(parrot::Look look, int pose) const;
+  int parrotPose() const;
+  void parrotBrain();
+  void drawSwing(int cx, int top, int bar, int sway);
+  void drawParrotOnSwing(int cx, int bar, int scale, int pose);
+  void drawRoomParrot();
+  bool parrotTapped();   // the room's swing: true when it opened the parrot's screen
+  void openEggGift(); void drawEggGift();
+  void updateParrot(); void drawParrot(); void updateHatch(); void drawHatch(); void drawEggCard();
+  void nameParrot();
+  ui::Box roomBubble() const; void roomSayFlip();
+  ui::Box bubbleBox(int cx, int top) const;
+  bool saying() const; void sayText(char* out, size_t n) const; void sayLayout(); void flipSay();
+  static constexpr uint32_t SAY_MS = 5000;
+  void parrotSay(int word, int count = 0, uint32_t holdMs = SAY_MS); void parrotLine(int line, const char* name = nullptr);
+  void parrotScenes(); void parrotNames(int word);
+  void drawBubble(int cx, int top, int tipX);
+  void parrotTalk(); void startFind(); void updateUnnamed(); void tellDogOrSay(); void drawFindDots(int y); bool seedShown() const; void nextFind(); void updateFind(); void drawFind(); void drawWordPic(int w, int cx, int cy);
+  void startTellDog(); void nextTellDog(); void updateTellDog(); void drawTellDog(); void updateParrotWords(); void drawParrotWords();
+  void wordRight(int w);
+  void parrotDebug() const; bool parrotDebugCmd(const char* cmd);
   void enterHouse();
   void finishAdoption();
   int tileX(int i) const { return (wordCols_ == 3 ? 41 : 28) + (i % wordCols_) * 26; }

@@ -75,7 +75,7 @@ void Shell::enterMode(bool demo) {
   if (!demo) return;
   memset(&draft_, 0, sizeof draft_);
   snprintf(draft_.name, sizeof draft_.name, "Guest"); draft_.age = 8;
-  const char* stores[MAX_APPS]; const int n = appStores(stores);
+  const char* stores[MAX_STORES]; const int n = appStores(stores);
   const int id = shell::create(*st_, prof_, draft_, stores, n);
   news_.load(*st_, prof_, id); news_.fresh();
   select(id);

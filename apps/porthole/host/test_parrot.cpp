@@ -1,0 +1,138 @@
+// Self-check for Pets Club's parrot (games/pets-club/parrot.h, parrot_words.h): the save and its loader, the learning
+// rule (three different days), the spacing, Find it's picks, lines it may say, seeds, and every word and line drawn in
+// the 8x8 font's glyphs and inside a bubble.
+// Run: make test
+#include "host/check.h"
+#include <initializer_list>
+#include <stdio.h>
+#include <string.h>
+#include "games/pets-club/parrot.h"
+#include "font8x8_uk.h"
+#include "gfx.h"
+#include "save.h"
+
+using namespace parrot;
+static int checks = 0;
+static const uint32_t DAY0 = 20000u * 86400u + 12 * 3600u;   // noon on a local day far from 0
+
+static void saveRoundTrip() {
+  Save p{}; eggCame(p, DAY0); hatch(p); setName(p, "Kiwi");
+  p.hits[3] = 2; p.lastDay[3] = 77; p.seeded = 1u << 6;
+  seal(p);
+  Save q{};
+  CHECK(load(&p, sizeof p, q) && !strcmp(q.name, "Kiwi") && q.hits[3] == 2 && q.lastDay[3] == 77 && q.seeded == p.seeded);
+  CHECK(!load(&p, sizeof p - 4, q));                    // cut short
+  Save bad = p; bad.hits[0] ^= 1; CHECK(!load(&bad, sizeof bad, q));   // crc
+  Save junk = p; junk.hits[5] = 200; junk.look = 9; seal(junk);
+  CHECK(load(&junk, sizeof junk, q) && q.hits[5] == 15 && q.look == CHICK);   // made safe to index with
+  Save newer = p; newer.version = VERSION + 1; seal(newer);
+  newer.version = VERSION + 1; os::save::seal(&newer, sizeof newer, MAGIC, VERSION + 1);
+  CHECK(!load(&newer, sizeof newer, q));                // a newer build's: not ours to read
+}
+
+static void learning() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  CHECK(!right(p, W_CAT, DAY0) && p.hits[W_CAT] == 1);
+  CHECK(!right(p, W_CAT, DAY0 + 3600) && p.hits[W_CAT] == 1);   // the same day counts once
+  CHECK(!right(p, W_CAT, DAY0 + 86400) && p.hits[W_CAT] == 2);
+  CHECK(right(p, W_CAT, DAY0 + 5 * 86400) && learned(p, W_CAT) && learnedCount(p) == 1);   // the third day: learned
+  CHECK(!right(p, W_CAT, DAY0 + 9 * 86400) && learned(p, W_CAT));   // stays learned
+  CHECK(lookOf(p) == CHICK);
+  for (int w = 0; w < YOUNG_WORDS; w++) for (int d = 0; d < LEARN_DAYS; d++) right(p, w, DAY0 + (uint32_t)(20 + d) * 86400);
+  CHECK(learnedCount(p) >= YOUNG_WORDS && lookOf(p) == YOUNG);
+  // the clock set back: a word is not stuck waiting on a day the clock once ran ahead to
+  Save c{}; eggCame(c, DAY0); hatch(c); right(c, W_DOG, DAY0 + 30 * 86400);
+  const uint16_t back = (uint16_t)os::dayOf(DAY0);
+  CHECK(due(c, W_DOG, back));
+  CHECK(right(c, W_DOG, DAY0) || c.hits[W_DOG] == 2);   // another day, earlier, still counts
+}
+
+static void spacing() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
+  CHECK(!due(p, W_CAT, d0));                     // never right: new, not due
+  right(p, W_CAT, DAY0);
+  CHECK(!due(p, W_CAT, d0) && due(p, W_CAT, (uint16_t)(d0 + 1)));
+  right(p, W_CAT, DAY0 + 86400);
+  CHECK(!due(p, W_CAT, (uint16_t)(d0 + 2)) && due(p, W_CAT, (uint16_t)(d0 + 3)));
+}
+
+static void rounds() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
+  for (uint32_t r = 1; r < 200; r++) {
+    int8_t out[ROUND]; pickRound(p, d0, r, out, ROUND);
+    int fresh = 0;
+    for (int i = 0; i < ROUND; i++) {
+      CHECK(out[i] >= 0 && out[i] < NUM_WORDS && WORDS[out[i]].theme != TH_COMMAND);
+      for (int j = 0; j < i; j++) CHECK(out[i] != out[j]);
+      fresh += !p.hits[out[i]];
+    }
+    CHECK(fresh == ROUND);   // all new at first: there is nothing else
+  }
+  right(p, W_FROG, DAY0 - 86400); right(p, W_DUCK, DAY0 - 86400);   // two due today
+  int8_t out[ROUND]; pickRound(p, d0, 7, out, ROUND);
+  CHECK((out[0] == W_FROG || out[0] == W_DUCK) && (out[1] == W_FROG || out[1] == W_DUCK));   // due ones first
+  for (int i = 2; i < 5; i++) CHECK(!p.hits[out[i]]);   // then three new
+  for (int d = 0; d < LEARN_DAYS; d++) for (int w : {W_CAT, W_MOUSE, W_FISH}) right(p, w, DAY0 + (uint32_t)(d - 10) * 86400);
+  pickRound(p, d0, 9, out, ROUND);
+  int fresh = 0; for (int i = 0; i < ROUND; i++) fresh += !p.hits[out[i]];
+  CHECK(fresh >= 1 && fresh <= 3);   // five due first, then new ones; never more than three new
+}
+
+static void linesAndSeeds() {
+  Save p{}; eggCame(p, DAY0); hatch(p);
+  CHECK(pickLine(p, 5) == -1);   // nothing learned: no line
+  for (int d = 0; d < LEARN_DAYS; d++) { right(p, W_RED, DAY0 + d * 86400u); right(p, W_BALL, DAY0 + d * 86400u); }
+  for (int r = 0; r < 50; r++) { const int l = pickLine(p, (uint32_t)r); CHECK(l >= FREE_LINES && lineKnown(p, l)); }
+  const uint16_t d0 = (uint16_t)os::dayOf(DAY0);
+  for (int i = 0; i < SEEDS_A_DAY; i++) CHECK(giveSeed(p, 5, d0));
+  CHECK(!giveSeed(p, 5, d0) && seedsLeft(p, d0) == 0 && seedsLeft(p, (uint16_t)(d0 + 1)) == SEEDS_A_DAY);
+  CHECK(p.seeded & (1u << 5));
+}
+
+// Every word, command and line in the 8x8 font's glyphs, and a bubble's two lines wide enough for it (parrot_screen.cpp
+// wraps at spaces to 120 px).
+static bool drawable(const char* s) {
+  for (const uint8_t* c = (const uint8_t*)s; *c; c++) {
+    if (*c < 0x80) { if (*c < 32 || *c > 126) return false; continue; }
+    const uint32_t u = ((uint32_t)(c[0] & 0x1F) << 6) | (c[1] & 0x3F); c++;
+    bool ok = false; for (uint16_t k : gfx::UK_CODES) ok |= k == u;
+    if (!ok) return false;
+  }
+  return true;
+}
+static bool fits(const char* s) {
+  if (gfx::textWidth(s) <= 120) return true;
+  const char* sp = strchr(s, ' ');
+  for (; sp; sp = strchr(sp + 1, ' ')) {
+    char a[64]; snprintf(a, sizeof a, "%.*s", (int)(sp - s), s);
+    if (gfx::textWidth(a) <= 120 && gfx::textWidth(sp + 1) <= 120) return true;
+  }
+  return false;
+}
+static void content() {
+  for (int w = 0; w < NUM_WORDS; w++) {
+    CHECK(drawable(WORDS[w].uk) && drawable(WORDS[w].en));
+    char two[96]; snprintf(two, sizeof two, "%s! %s!", WORDS[w].uk, WORDS[w].uk); CHECK(fits(two));   // the chick says it twice
+    char flip[96]; snprintf(flip, sizeof flip, "%s = %s", WORDS[w].uk, WORDS[w].en); CHECK(fits(flip));
+    CHECK(gfx::textWidth(WORDS[w].uk) <= 96);   // the words list and a Tell the dog tile
+  }
+  for (int l = 0; l < NUM_LINES; l++) CHECK(drawable(LINES[l].uk) && fits(LINES[l].uk) && fits(LINES[l].en));
+  CHECK(fits("Привіт, WWWWWWWW!"));   // the widest name after hello
+}
+
+static void clockNeverSet() {   // day 0 is kept as day 1: one day, not a new one each time
+  Save p{}; eggCame(p, 100);
+  CHECK(!hatchDue(p, 200) && hatchDue(p, 2 * 86400));
+  hatch(p);
+  right(p, W_CAT, 100); right(p, W_CAT, 300); right(p, W_CAT, 500);
+  CHECK(p.hits[W_CAT] == 1 && !learned(p, W_CAT));
+}
+
+int main() {
+  clockNeverSet();
+  saveRoundTrip(); learning(); spacing(); rounds(); linesAndSeeds(); content();
+  printf("test_parrot: %d checks passed\n", checks);
+  return 0;
+}

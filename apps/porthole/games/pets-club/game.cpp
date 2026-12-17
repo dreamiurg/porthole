@@ -53,6 +53,7 @@ void Game::enter(const AppEnter& e) {
     kidHas_[i] = e.saves[i].len && pet::loadBlob(e.saves[i].data, e.saves[i].len, kidSaves_[i]);
     if (e.all[i].id == e.who->id) self_ = i;
   }
+  loadParrot(e.side);
   memset(&save_, 0, sizeof save_);
   haveSave_ = dirty_ = urgent_ = wantsHome_ = false; sound_ = SND_NONE;
   for (auto& p : parts_) p.life = 0;
@@ -104,6 +105,7 @@ const Book& Game::curBook() const { return books::at(L(lang_), shelf_[bookSel_ <
 
 void Game::go(Screen s) {   // a tap acts on one screen only
   if (s == SC_LITTLE_ASK) shownMs_ = ms_;
+  say_ = {};   // the parrot's bubble belongs to the screen it was said on
   screen_ = s; screenMs_ = ms_; toastUntil_ = 0; in_.tap = in_.pressed = in_.longPress = false; gate_.shown(ms_);
   yesHold_ = {}; buyHold_ = {}; shortBy_ = 0; bounceUntil_ = 0;
 }
@@ -149,6 +151,7 @@ bool Game::soundOn(uint32_t ms) {
 }
 
 void Game::debugCmd(const char* cmd) {
+  if (parrotDebugCmd(cmd)) return;
   if (!strcmp(cmd, "dirty")) save_.dirty = 1;
   else if (!strcmp(cmd, "poop")) { save_.poop = 1; save_.poopSince = now_; }
   else if (!strcmp(cmd, "hungry")) { save_.food = 20; save_.fun = 25; save_.energy = 22; }
@@ -211,7 +214,7 @@ void Game::debugAge(const char* cmd) {   // the dog's age and breed, the farm, t
 const char* Game::screenName() const {
   static const char* const N[] = {"splash", "intro", "name_pet", "home", "feed", "playmenu", "fetch", "words", "pets_library", "read",
                             "tricks", "train", "bath", "stats", "stickers", "gift", "celebrate", "hats", "street", "theme",
-                            "confirm_farm", "farm", "shelter", "wall", "puzzles", "puzzle", "little", "little_ask", "shop", "collars", "ukrainian", "books"};
+                            "confirm_farm", "farm", "shelter", "wall", "puzzles", "puzzle", "little", "little_ask", "shop", "collars", "ukrainian", "books", "parrot", "parrot_find", "parrot_dog", "parrot_words"};
   static_assert(sizeof N / sizeof *N == SC_COUNT, "one name per screen");
   return N[screen_];
 }
@@ -227,6 +230,7 @@ void Game::debugBookPrint() {
          bookAnswerBox(bk, 0).y, ANSWER_STEP, (unsigned long)gate, (unsigned long)books::carefulMs(save_, L(lang_)), picView_ ? page_ + 1 : 0, books::pictureCount(L(lang_), bk), turns);
 }
 void Game::debugPrint() {
+  parrotDebug();
   if (screen_ == SC_TRAIN) printf("train: trick=%d phase=%d round=%d len=%d seq=%d%d%d%d%d%d input=%d\n", trickSel_, trainPhase_, trainRound_, seqLen_, seq_[0], seq_[1], seq_[2], seq_[3], seq_[4], seq_[5], seqInput_);
   printf("[%s/%s age=%d] day=%d stage=%d food=%d fun=%d energy=%d clean=%d bond=%d hearts=%d streak=%d books=%d asleep=%d poop=%d dirty=%d gift=%d screen=%d\n",
          save_.kidName, save_.petName, save_.kidAge, pet::ageDays(save_, now_), save_.stage, save_.food, save_.fun, save_.energy, save_.clean,
@@ -363,7 +367,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Game::updateWear, &Game::updateStreet, &Game::updateTheme, &Game::updateConfirmFarm,
     &Game::updateFarm, &Game::updateShelter, &Game::updateWall,
     &Game::updatePuzzles, &Game::updatePuzzle, &Game::updateLittle, &Game::updateLittleAsk,
-    &Game::updateShop, &Game::updateWear, &Game::updateUk, &Game::updateBooks};
+    &Game::updateShop, &Game::updateWear, &Game::updateUk, &Game::updateBooks, &Game::updateParrot, &Game::updateFind, &Game::updateTellDog, &Game::updateParrotWords};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SC_COUNT, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in;
   gate_.filter(in_, ms_);
@@ -397,7 +401,7 @@ void Game::render() {
     &Game::drawTrain, &Game::drawBath, &Game::drawStats, &Game::drawStickers, &Game::drawGift, &Game::drawCelebrate,
     &Game::drawWear, &Game::drawStreet, &Game::drawTheme, &Game::drawConfirmFarm, &Game::drawFarm,
     &Game::drawShelter, &Game::drawWall, &Game::drawPuzzles, &Game::drawPuzzle, &Game::drawLittle, &Game::drawLittleAsk,
-    &Game::drawShop, &Game::drawWear, &Game::drawUk, &Game::drawBooks};
+    &Game::drawShop, &Game::drawWear, &Game::drawUk, &Game::drawBooks, &Game::drawParrot, &Game::drawFind, &Game::drawTellDog, &Game::drawParrotWords};
   static_assert(sizeof DRAW / sizeof DRAW[0] == SC_COUNT, "one draw per screen, in Screen order");
   const ScreenFn fn = DRAW[screen_];     // see update()
   (this->*fn)();
@@ -478,6 +482,7 @@ void Game::drawIntro() {
 // The same keyboard names a shelter pup (a save with no dog: prefilled with its shelter name, back to the kennels).
 void Game::setNameBuf(const char* name) { utf8::copy(nameBuf_, sizeof nameBuf_, name, ui::NAME_LEN); nameLen_ = (int)strlen(nameBuf_); }
 void Game::updateNamePet() {
+  if (namingParrot_) { nameParrot(); return; }
   const bool shelter = haveSave_ && !save_.hasDog;
   if (shelter ? backButton() : homeButton()) { if (shelter) go(SC_SHELTER); else wantsHome_ = true; return; }   // not adopted yet: back out to the launcher
   if (in_.tapInCircle(123, 28, 12)) {                  // random name (hit circle ends 0.5 px inside the bezel)
@@ -490,9 +495,9 @@ void Game::updateNamePet() {
 }
 void Game::drawNamePet() {
   clear(C_WALL);
-  ui::drawKeyboard(in_, nameBuf_, namePage_, "Pup's name", sizeof nameBuf_);
+  ui::drawKeyboard(in_, nameBuf_, namePage_, namingParrot_ ? "Its name" : "Pup's name", sizeof nameBuf_);
   circle(123, 29, 9, C_DKBROWN); circle(123, 28, 8, C_PINK); textCentered(123, 25, "?", C_DKBROWN);
-  if (haveSave_ && !save_.hasDog) drawBackButton(); else ui::drawHome();
+  if (namingParrot_ || (haveSave_ && !save_.hasDog)) drawBackButton(); else ui::drawHome();
 }
 
 // ---------------------------------------------------------------- home
@@ -575,9 +580,9 @@ static void framedPup(int x, int y, const Sprite& pic, int scale) {   // pic: a 
   rect(x + 1, y + 1, w, sky, C_SKY); rect(x + 1, y + 1 + sky, w, h - sky, C_LEAF);
   blitScaled(pic, x + 1, y + 1, scale);
 }
-// The frames hang between the door and the window, 12 px each and 1 px apart; the window gave up 10 px (44 -> 34) so
-// that one 25 px hotspot fits 2 px clear of the door's and the gift's.
-static const ui::Box WALL = {41, 41, 25, 25};
+// The frames hang between the door and the window, 12 px each and 1 px apart, under the parrot's swing (SWING in
+// parrot_screen.cpp), 2 px clear of the door's, the lamp's, the swing's and the grown dog's hotspots.
+static const ui::Box WALL = {41, 61, 25, 22};
 void Game::drawRoom() {
   bool night = save_.asleep;
   const Theme& th = themeOf(save_);
@@ -596,6 +601,7 @@ void Game::drawRoom() {
     int c2, r2; slot(n, i, c2, r2);
     framedPup(WALL.x + c2 * 13 / 2, WALL.y + r2 * 13 / 2, DOG_PORTRAIT_SMALL[save_.wallBreeds[i]], 1);
   }
+  drawRoomParrot();
   blitScaled(night ? SPR_LAMP_OFF : SPR_LAMP_ON, 14, 68, 2);
   if (!night) { for (int i = 0; i < 3; i++) pixel(32 + i * 2, 70 + i, C_YELLOW); }
   contactShadow(SPR_BOWL, 20, 114, 2); blitScaled(SPR_BOWL, 20, 100, 2);
@@ -616,6 +622,7 @@ int Game::idlePose() {
 void Game::startTrickShow(int trick) { trickShow_ = trick; dogAct_ = 10; dogActUntil_ = ms_ + 2600; }
 
 // Home layout: the back button sits top center; the stat pips (they open the stats page) stand in two pairs either side.
+// The left pair's hotspot sits 2 px higher than its pips, so the parrot's swing fits under it (parrot_screen.cpp).
 // The memory wall's frames (WALL, above) hang in the 25 px between the door's hotspot and the window, under the pips.
 static const int PIPS_L = 30, PIPS_R = 106, PIPS_Y = 19;
 // Every home hotspot is at least 2 px from the others (the UI audit's spacing), the dog's included wherever it walks:
@@ -625,9 +632,10 @@ static const int PIPS_L = 30, PIPS_R = 106, PIPS_Y = 19;
 static const int WALK_L = 52, WALK_R = 114;
 static const int POOP_L = 48, POOP_R = 94, POOP_Y = 94, POOP_W = 24, POOP_H = 22;
 static const ui::Box DOOR = {15, 39, 24, 24}, GIFT = {76, 46, 28, 22}, LAMP = {10, 65, 26, 26}, BOWL = {18, 93, 28, 23},
-                     BALL = {120, 94, 26, 22}, SHELF = {110, 39, 40, 44}, PIPS_LBOX = {PIPS_L - 4, PIPS_Y - 4, 36, 22},
+                     BALL = {120, 94, 26, 22}, SHELF = {110, 39, 40, 44}, PIPS_LBOX = {PIPS_L - 4, PIPS_Y - 6, 36, 22},
                      PIPS_RBOX = {PIPS_R - 6, PIPS_Y - 4, 36, 22};
-static bool tapBox(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
+// The window answers only to the parrot, and only while the parcel is not on its sill (GIFT is then the hotspot).
+static const ui::Box WINDOW = {72, 39, 32, 24};
 static bool apart(const ui::Box& a, const ui::Box& b) {   // at least the audit's 2 px spacing between them
   return a.x + a.w + 2 <= b.x || b.x + b.w + 2 <= a.x || a.y + a.h + 2 <= b.y || b.y + b.h + 2 <= a.y;
 }
@@ -646,15 +654,12 @@ void Game::dogBox(int& x, int& y, int& w, int& h) const {   // from 4 px above t
 static const ui::Box SHELTER_BTN = {78, 90, 66, 24}, ROOM_BRING_BACK_BTN = {12, 90, 62, 26};
 void Game::updateHome() {
   if (homeButton()) { wantsHome_ = true; return; }
-  if (tapBox(in_, DOOR)) { go(SC_STREET); return; }   // the front door: the neighbours on Paw Street, from an empty room too
+  roomSayFlip();   // the parrot's word, then its English; a word waiting is said
+  if (tapBox(in_, DOOR)) { pendingWord_ = parrot::W_DOOR; go(SC_STREET); return; }   // the front door: Paw Street, from an empty room too
   if (save_.wallCount && ui::clicked(in_, WALL)) { go(SC_WALL); return; }   // the frames: Farm friends, however long pressed
-  if (!save_.hasDog) {   // the empty room: the shelter, and the newest farm dog until a pup is adopted
-    // Bring back sits where taps from Paw Street's own house, the splash pup and a sticker card land: a slow double
-    // tap's second press gets past the fresh gate, so only a press begun once the room has shown a second takes it.
-    if (pet::canBringBack(save_) && ui::clicked(in_, ROOM_BRING_BACK_BTN) && pressedAfter(1000)) bringDogBack();
-    else if (ui::clicked(in_, SHELTER_BTN)) { shelterSel_ = 0; go(SC_SHELTER); }
-    return;
-  }
+  parrotScenes();
+  if (parrotTapped()) return;   // the swing: the parrot's own screen, from an empty room too (it stays with the kid)
+  if (!save_.hasDog) { updateEmptyRoom(); return; }
   homeBrain();
   homeEvents();
   homeTouches();
@@ -662,6 +667,12 @@ void Game::updateHome() {
     int bx, by, bw, bh; dogBox(bx, by, bw, bh);
     if (in_.hit(bx, by, bw, bh) && !save_.dirty) { pet::petDog(save_, now_); spawn(in_.x, in_.y - 6, 0, 6); dogAct_ = 2; markDirty(); }
   }
+}
+void Game::updateEmptyRoom() {   // the shelter, and the newest farm dog until a pup is adopted
+  // Bring back sits where taps from Paw Street's own house, the splash pup and a sticker card land: a slow double
+  // tap's second press gets past the fresh gate, so only a press begun once the room has shown a second takes it.
+  if (pet::canBringBack(save_) && ui::clicked(in_, ROOM_BRING_BACK_BTN) && pressedAfter(1000)) bringDogBack();
+  else if (ui::clicked(in_, SHELTER_BTN)) { shelterSel_ = 0; go(SC_SHELTER); }
 }
 void Game::homeBrain() {   // idle wandering, sitting and showing off tricks
   if (!save_.asleep && dogAct_ != 10 && !os::before(ms_, nextIdleMs_)) pickIdle();
@@ -678,7 +689,7 @@ void Game::pickIdle() {
   int r = (int)(pet::rnd(save_) % 100);
   if (r < 35) { dogAct_ = 1; dogTargetX_ = WALK_L + (int)(pet::rnd(save_) % (uint32_t)(WALK_R - dogFrame(P_IDLE0).w - WALK_L + 1)); dogFlip_ = dogTargetX_ < dogX_; }
   else if (r < 50) dogAct_ = 2;
-  else if (r < 58 && pet::learnedTrickCount(save_) > 0) { int t; do { t = (int)(pet::rnd(save_) % NUM_TRICKS); } while (!pet::trickLearned(save_, t)); startTrickShow(t); }
+  else if (r < 58 && pet::learnedTrickCount(save_) > 0) startTrickShow(pet::randomLearnedTrick(save_));
   else dogAct_ = 0;
   nextIdleMs_ = ms_ + 2500 + pet::rnd(save_) % 4000;
   if (dogAct_ == 1) nextIdleMs_ = ms_ + 6000;
@@ -708,19 +719,23 @@ void Game::homeTouches() {
   if (event_ == 1 && butterflyClear(fly) && tapBox(in_, fly)) {  // caught the butterfly's attention
     event_ = 0; dogAct_ = 3; dogActUntil_ = ms_ + 1500; spawn(in_.x, in_.y, 1, 6);
     save_.fun = (uint8_t)clampi(save_.fun + 5, 0, 100); pet::addBond(save_, now_, 2); markDirty();
-  } else if (save_.poop && in_.tapIn(poopX(), POOP_Y, POOP_W, POOP_H)) {
+  } else if (save_.poop && tapBox(in_, {poopX(), POOP_Y, POOP_W, POOP_H})) {
     pet::cleanPoop(save_, now_); spawn(in_.x, in_.y, 1, 8); toast("All clean!"); markDirty();
-  } else if (pet::giftReady(save_, now_) && tapBox(in_, GIFT)) {
-    giftOpened_ = false; go(SC_GIFT);
-  } else if (tapBox(in_, LAMP)) toggleLamp();
-  else if (save_.asleep && in_.tap) toast("Shh... sleeping");
-  else if (onDog) tapDog();
+  } else if (homeWindowSide()) {
+  } else if (save_.asleep && in_.tap) toast("Shh... sleeping");
+  else if (onDog) { tapDog(); parrotNames(parrot::W_DOG); }
   else homeFurniture();
 }
+bool Game::homeWindowSide() {   // the parcel on the sill, else the window (only the parrot answers); the lamp
+  if (pet::giftReady(save_, now_) && tapBox(in_, GIFT)) { giftOpened_ = eggGift_ = false; go(SC_GIFT); return true; }
+  if (tapBox(in_, LAMP)) { toggleLamp(); pendingWord_ = parrot::W_LAMP; return true; }   // named once the lamp's own word is read
+  if (!pet::giftReady(save_, now_) && tapBox(in_, WINDOW)) { parrotNames(parrot::W_WINDOW); return true; }
+  return false;
+}
 void Game::homeFurniture() {   // the floor bowl, the toy ball, the bookshelf and the stat pips open their pages
-  if (tapBox(in_, BOWL)) { go(SC_FEED); feedAnimFood_ = -1; }
-  else if (tapBox(in_, BALL)) { go(SC_PLAYMENU); }
-  else if (tapBox(in_, SHELF)) { go(SC_LIBRARY); }
+  if (tapBox(in_, BOWL)) { pendingWord_ = parrot::W_BOWL; go(SC_FEED); feedAnimFood_ = -1; }
+  else if (tapBox(in_, BALL)) { pendingWord_ = parrot::W_BALL; go(SC_PLAYMENU); }
+  else if (tapBox(in_, SHELF)) { pendingWord_ = parrot::W_SHELF; go(SC_LIBRARY); }
   else if (tapBox(in_, PIPS_LBOX) || tapBox(in_, PIPS_RBOX)) { statsPage_ = 0; go(SC_STATS); }
 }
 // The butterfly crosses the whole room, so it is a hotspot only while it is on the glass and 2 px clear of every
@@ -729,8 +744,9 @@ bool Game::butterflyClear(const ui::Box& b) const {
   if (!inCircle(eventX_ + 4, eventY_ + 3, 14)) return false;
   static const ui::Box FIXED[] = {DOOR, LAMP, BOWL, BALL, SHELF, PIPS_LBOX, PIPS_RBOX};
   for (const ui::Box& o : FIXED) if (!apart(b, o)) return false;
-  if (pet::giftReady(save_, now_) && !apart(b, GIFT)) return false;
+  if (!apart(b, pet::giftReady(save_, now_) ? GIFT : WINDOW)) return false;
   if (save_.wallCount && !apart(b, WALL)) return false;
+  if (parrotHere() && !apart(b, PARROT_SWING)) return false;
   if (save_.poop && !apart(b, {poopX(), POOP_Y, POOP_W, POOP_H})) return false;
   ui::Box dog; dogBox(dog.x, dog.y, dog.w, dog.h);
   return apart(b, dog);
@@ -751,6 +767,7 @@ void Game::drawHome() {
   if (!save_.hasDog) {   // no dog, no gift
     ui::button(in_, {SHELTER_BTN, "Shelter", nullptr, C_PLUM});
     if (pet::canBringBack(save_)) drawBringBack(ROOM_BRING_BACK_BTN, true);
+    if (saying()) drawBubble(0, -1, PARROT_SWING.x + PARROT_SWING.w / 2);
     ui::drawHome(); return;
   }
   drawStatPips(PIPS_L, PIPS_Y, save_.food, SPR_BONE, C_ORANGE);
@@ -766,22 +783,24 @@ void Game::drawHome() {
   int pose = dogAct_ == 10 && trickShow_ >= 0 ? trickPose(flip) : idlePose();
   contactShadow(dogFrame(pose), dogX_, DOG_BASE_Y, 1, flip); drawDog(dogX_, DOG_BASE_Y, pose, flip);
   drawThought();
+  if (saying()) drawBubble(0, -1, PARROT_SWING.x + PARROT_SWING.w / 2);   // the parrot's word, over the room
   if (save_.asleep) { textCentered(dogX_ + 20, DOG_BASE_Y - 40 - (int)((ms_ / 400) % 4), "z", C_NAVY); textCentered(dogX_ + 26, DOG_BASE_Y - 46 - (int)((ms_ / 400) % 4), "Z", C_NAVY); }
   if (event_ == 1) blit((ms_ / 150) % 2 ? SPR_BUTTERFLY0 : SPR_BUTTERFLY1, eventX_, eventY_ + (int)((ms_ / 200) % 3));
   drawHomeButtons();
   ui::drawHome();
 }
-int Game::trickPose(bool& flip) {
+int Game::trickPose(bool& flip) { return trickPose(flip, dogX_, DOG_BASE_Y, trickShow_); }
+int Game::trickPose(bool& flip, int x, int base, int trick) {
   uint32_t t = ms_ % 600;
-  switch (trickShow_) {
+  switch (trick) {
     case 0: return P_SIT;
     case 1: return t < 300 ? P_SIT : P_SIT_PAW;
-    case 2: if (t < 300) { textCentered(dogX_ + 16, DOG_BASE_Y - 34, "Woof!", C_DKBROWN); return P_BARK; } return P_SIT;
-    case 3: flip = (ms_ / 240) % 2; blit(SPR_DUST, dogX_ + 12, DOG_BASE_Y - 3); return dogcycle::walk(ms_);
+    case 2: if (t < 300) { textCentered(x + 16, base - 34, "Woof!", C_DKBROWN); return P_BARK; } return P_SIT;
+    case 3: flip = (ms_ / 240) % 2; blit(SPR_DUST, x + 12, base - 3); return dogcycle::walk(ms_);
     case 4: flip = (ms_ / 300) % 4 >= 2; return (ms_ / 300) % 2 ? P_BACK : P_IDLE0;
     case 5: return P_DEAD;
     case 6: return P_BEG;
-    default: flip = (ms_ / 400) % 2; if ((ms_ / 200) % 3 == 0) blit(SPR_NOTE, dogX_ + 30, DOG_BASE_Y - 34); return (ms_ / 200) % 2 ? P_JUMP : P_BEG;
+    default: flip = (ms_ / 400) % 2; if ((ms_ / 200) % 3 == 0) blit(SPR_NOTE, x + 30, base - 34); return (ms_ / 200) % 2 ? P_JUMP : P_BEG;
   }
 }
 void Game::drawThought() {
@@ -1916,16 +1935,17 @@ void Game::adoptShelterPup() {
 }
 
 // ---------------------------------------------------------------- Farm friends: the memory wall up close
-// Pups at 2x (head and body: the paws are cropped) in a 2x2 grid, a name over each. Every picture sits below the room's
-// frames (WALL ends at y 65), so the second tap of a slow double tap on them can't visit a dog; that leaves no room for
-// names under the bottom row, where the chord is too narrow for two 8-letter names (about 132 px) side by side.
+// Pups at 2x (head and body: the paws are cropped) in a 2x2 grid, a name over each. No names under the bottom row, where
+// the chord is too narrow for two 8-letter names (about 132 px) side by side.
 static ui::Box wallPicture(int n, int i) {   // a picture's gold frame on Farm friends; a tap visits that dog on the farm
   int c2, r2; slot(n, i, c2, r2);
   return {32 + c2 * 25, 66 + r2 * 23, 46, 30};
 }
 void Game::updateWall() {
   if (backClicked()) { go(SC_HOME); return; }
-  for (int i = 0; i < save_.wallCount; i++) if (ui::clicked(in_, wallPicture(save_.wallCount, i))) { farmSlot_ = (uint8_t)i; farmVisit_ = true; go(SC_FARM); return; }
+  // A picture takes only a press begun once the screen has shown a second: the room's frames hang right over the top
+  // row, so a slow double tap on them would otherwise visit a dog.
+  for (int i = 0; i < save_.wallCount; i++) if (ui::clicked(in_, wallPicture(save_.wallCount, i)) && pressedAfter(1000)) { farmSlot_ = (uint8_t)i; farmVisit_ = true; go(SC_FARM); return; }
 }
 void Game::drawWall() {
   wallpaper(themeOf(save_), 160);
@@ -1946,6 +1966,9 @@ void Game::drawWall() {
 
 // ---------------------------------------------------------------- gift & celebrate
 void Game::updateGift() {
+  // the egg is the day's gift, but never on the pup's seventh day (its one Party gift) or over a record unread
+  if (!giftOpened_ && eggComes()) { if (in_.tap && ms_ - screenMs_ > 300) openEggGift(); return; }
+  if (eggGift_) { if (in_.tap && ms_ - screenMs_ > 700) go(SC_HOME); return; }
   if (!giftOpened_) {
     if (in_.tap && ms_ - screenMs_ > 300) { gift_ = pet::openGift(save_, now_); giftOpened_ = true; screenMs_ = ms_; markDirty(); sound(SND_FANFARE); spawn(80, 70, 4, 18); spawn(80, 70, 1, 8); }
   } else if (in_.tap && ms_ - screenMs_ > 700) {
@@ -1962,7 +1985,8 @@ void Game::drawGift() {
     int wob = (ms_ / 200) % 2 ? 1 : 0; blitScaled(SPR_PARCEL, 66, 56 + wob, 2);
     snprintf(b, sizeof b, "Day %d together", pet::ageDays(save_, now_) + 1); textCentered(80, 88, b, C_DKBROWN);
     if ((ms_ / 500) % 2) textCentered(80, 108, "tap to open", C_DKGRAY);
-  } else {
+  } else if (eggGift_) drawEggGift();
+  else {
     switch (gift_.kind) {
       case pet::GIFT_HAT: textCentered(80, 36, "A new hat!", C_PLUM); blitScaled(SPR_HATS[gift_.index], 80 - SPR_HATS[gift_.index].w, 52, 2);
         textCentered(80, 94, HAT_NAMES[gift_.index], C_DKBROWN); textCentered(80, 104, "Find it in the Shop", C_DKGRAY); break;

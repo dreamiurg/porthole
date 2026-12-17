@@ -39,6 +39,7 @@ test_toytown_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/toy-town-life/*.cpp
 test_pet_SRC := $(wildcard os/*.cpp) $(wildcard games/pets-club/*.cpp)
 test_pets_learn_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_pets_uk_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
+test_parrot_SRC := $(wildcard os/*.cpp) games/pets-club/parrot.cpp
 test_pets_books_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else

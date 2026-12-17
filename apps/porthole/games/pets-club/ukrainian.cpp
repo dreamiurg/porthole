@@ -44,7 +44,6 @@ template <int N> void remember(uint16_t (&ring)[N], uint8_t& n, uint16_t word) {
   if (n == N) memmove(ring, ring + 1, sizeof ring - sizeof *ring); else n++;
   ring[n - 1] = word;
 }
-bool tapBox(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
 void syl(const uk::Tile& t, char* out) { uk::syllable(uk::WORDS[t.word], t.part, out, 16); }
 // A syllable's tile: as wide as it is in Andika 48, with room around it.
 int partW(const char* s) { const int w = (font::textWidth(ukfont::FONT48, s) + 2) / 3 + 8; return w < 26 ? 26 : w; }

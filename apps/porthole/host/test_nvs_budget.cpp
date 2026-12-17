@@ -18,6 +18,7 @@
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
+#include "games/pets-club/parrot.h"
 #include "games/pets-club/pet.h"
 #include "games/plane-radar/save.h"
 #include "games/racing/save.h"
@@ -110,11 +111,11 @@ constexpr Kept DEVICE[] = {
 constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the image (a load creates it), the radio's "phy"
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
-// nvs2: nothing of the device's yet but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid
-// one placeholder save that proves the arithmetic until a real one takes its place (a new game's or the parrot's).
+// nvs2: nothing of the device's but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid the
+// parrot's record (Pets Club's side store, games/pets-club/parrot.h).
 constexpr Kept DEVICE2[] = {{"probe", 63}};
-constexpr Kept KID2[] = {{"placeholder", 120}};
-constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2) + 1;   // the list, and the placeholder's
+constexpr Kept KID2[] = {{"parrot", sizeof(parrot::Save)}};
+constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }
 template <size_t N> constexpr size_t largest(const Kept (&list)[N]) { size_t n = 0; for (const Kept& k : list) n = k.bytes > n ? k.bytes : n; return n; }
