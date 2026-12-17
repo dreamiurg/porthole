@@ -386,9 +386,9 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 }
 
 // The finish: everyone on Results agrees on every finisher's place, nobody in a race shares one, stars once each. Five
-// boards can lock as two parties, two races each with a 1st: a split, counted, and failing in every room unless a board
-// went dark (os/party.h heals a party split by a lost host). A shared or disputed place fails in every room where boards
-// must agree.
+// boards can lock as two parties, two races each with a 1st: a split, counted. One race split in two fails in every
+// room unless a board went dark (os/party.h heals a party split by a lost host); sides split before GO race apart by
+// design. A shared or disputed place fails in every room where boards must agree.
 // A board went dark: woken after the others had gone, it may race in a second party, which is fair.
 // Or the host lost power while a kid was paused (the paired pause): the others may each carry on as their own race.
 bool splitFair(const Room& r) {
@@ -401,6 +401,8 @@ int results(Room& r) {
   uint32_t race[5] = {};
   uint8_t seen[5] = {};
   int races = 0, places = 0;
+  int id = -1;
+  bool apart = false;   // two race ids: the sides were split before GO, two races by design (the brief's Heals)
   for (auto& a : r.k) {
     if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
@@ -409,6 +411,8 @@ int results(Room& r) {
       continue;
     }
     const uint32_t mine = raceOf(*a, d);
+    if (id >= 0 && id != a->g->raceId()) apart = true;
+    id = a->g->raceId();
     int g = 0;
     while (g < races && race[g] != mine) g++;
     if (g == races) race[races++] = mine;
@@ -419,7 +423,7 @@ int results(Room& r) {
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  if (races > 1) { r.st.splits++; assert(splitFair(r)); }
+  if (races > 1) { r.st.splits++; assert(apart || splitFair(r)); }
   return places;
 }
 
