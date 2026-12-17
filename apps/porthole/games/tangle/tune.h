@@ -13,12 +13,12 @@ constexpr int MAX_PLAYERS = 4;
 // The race: a fixed 20 ms step, so a round plays the same on any frame rate and the seeded bots replay exactly.
 constexpr uint32_t STEP_MS = 20, MAX_FRAME_MS = 100;
 constexpr float DT = STEP_MS / 1000.0f;
-constexpr float SPEED = 62;                     // px a second: the arena's width in about 7 s
-constexpr float TURN = 2.6f;                    // rad a second at full steer: a circle about 48 px across
+constexpr float SPEED = 50;                     // px a second: the arena's width in about 9 s
+constexpr float TURN = 2.1f;                    // rad a second at full steer: a circle about 48 px across (2 SPEED / TURN)
 constexpr float TRAIL_HALF = 2;                 // a trail's core is 4 px wide, one cell
 constexpr uint32_t SELF_GRACE_MS = 350;         // your own newest trail behind your head does not stop you
 constexpr uint32_t HOP_MS = 500;                // one hop a round: over any line, leaving no trail
-constexpr uint32_t GAP_MS = 200, GAP_EVERY_MS = 2400, GAP_SPREAD_MS = 1200;   // holes in every trail, now and then
+constexpr uint32_t GAP_MS = 640, GAP_EVERY_MS = 2400, GAP_SPREAD_MS = 1200;   // holes in every trail, now and then: 32 px long
 constexpr float SPAWN_R = 150;                  // where the players start, a quarter turn apart
 
 // The wall closes from WALL_AT_MS to WALL_END_MS, down to WALL_MIN, so no round stalls.
