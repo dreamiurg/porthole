@@ -108,7 +108,7 @@ it like a wheel; held in the hands, tip it the way you want the trail to go. A t
 The way you hold the board at the end of the 3, 2, 1 is straight ahead, so any comfortable grip works. You play
 against three bots. Nothing is saved, and there are no sounds. On an Adult profile, LAB beside PLAY tunes the steering
 live (speed, hole length, turn, full tilt, dead zone, expo, smoothing, or steering by touch), with a practice arena
-of walls with holes; USE THESE keeps the values for the board's solo rounds until RESET or a restart. How the steering
+of walls with holes; USE THESE keeps the values for Adult profiles' solo rounds until RESET or a restart. How the steering
 was tuned and tested, and how to record a session: [steering](docs/tangle/steering.md).
 
 ## Times Cards: the times tables, a few minutes a day

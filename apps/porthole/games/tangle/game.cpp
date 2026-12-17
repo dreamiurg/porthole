@@ -13,7 +13,7 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 void Game::enter(const AppEnter& e) {
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
   demo_ = e.demo;
-  adult_ = !demo_ && e.who && e.who->age == 18;   // shell/profiles.h AGE_ADULT: the Lab is a grown-up's
+  adult_ = !demo_ && e.who && e.who->age >= ADULT_AGE;   // the Lab is a grown-up's
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
   radio_ = demo_ ? nullptr : lan::radio();   // Race together off: nullptr, and the radio is never touched
@@ -32,17 +32,17 @@ void Game::leave() {
 }
 void Game::go(Screen s) {
   if (log_.on && s != Screen::Play) finishLog();
-  screen_ = s; pageMs_ = ms_; stepMs_ = taps_ = 0; hold_ = {};
+  screen_ = s; pageMs_ = ms_; stepMs_ = taps_ = 0; hold_ = labHold_ = {}; labTapMs_ = 0;
   if (s != Screen::Play || tune().control != TOUCH) gate_.shown(ms_);   // a finger held through GO already steers
   if (s == Screen::Title) { labOn_ = false; start(round_, seed_++, BOTS); roundNo_++; }
   if (s == Screen::Play) beginLog();
 }
-// The values this round runs at: the Lab's in practice, the defaults together (every board alike) and in demo mode,
-// else the board's choice (USE THESE).
+// The values this round runs at: the Lab's in practice, an Adult's solo rounds the board's choice (USE THESE), else
+// the defaults: together (every board alike), in demo mode, and for a teen, who has no Lab to undo it (playtest).
 const Tune& Game::tune() const {
   static const Tune DEFAULTS{};
   if (labOn_) return knobs_.tune;
-  return together_ || demo_ ? DEFAULTS : board_;
+  return together_ || !adult_ ? DEFAULTS : board_;
 }
 void Game::startMatch() {
   labOn_ = false;
@@ -97,12 +97,14 @@ void Game::updateTitle(uint32_t dt) {
   for (stepMs_ += dt; stepMs_ >= STEP_MS; stepMs_ -= STEP_MS) step(round_, none, no);
   if (over(round_) && ms_ - pageMs_ > 1000) { start(round_, seed_++, BOTS); roundNo_++; pageMs_ = ms_; }
 }
-// 3, 2, 1: the way the board is held now is straight ahead. A board never held still starts once COUNT_MAX_MS is up.
+// 3, 2, 1: the way the board is held now is straight ahead. A board never held still starts once COUNT_MAX_MS is up;
+// steered by touch, the tilt does not matter and it goes at COUNT_MS.
 void Game::updateCount() {
   const uint32_t t = ms_ - pageMs_;
   if (t + NEUTRAL_FROM_END_MS < COUNT_MS) { stick_.arm(); return; }   // straight ahead is how it is held at GO, not before
   // Together every board goes at COUNT_MS, held still or not: the trails start together, so their clocks agree.
-  if (t >= (together_ ? COUNT_MS : COUNT_MAX_MS) || (t >= COUNT_MS && stick_.steady())) { stick_.settle(); go(Screen::Play); }
+  const bool fixed = together_ || tune().control == TOUCH;
+  if (t >= (fixed ? COUNT_MS : COUNT_MAX_MS) || (t >= COUNT_MS && stick_.steady())) { stick_.settle(); go(Screen::Play); }
 }
 void Game::updatePlay(uint32_t dt) {
   playFrame(dt);
@@ -110,27 +112,21 @@ void Game::updatePlay(uint32_t dt) {
 }
 void Game::hop() { if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++; }
 // The finger in play: the home sign needs a hold here (a tap says so); out, a tap plays the rest of the round at
-// SKIP_FORWARD; else a press is the hop, or with touch steering a quick tap and a press soon after.
+// SKIP_FORWARD; else a press is the hop, steered by touch only a press in the middle band.
 void Game::touches(bool touch) {
   if (in_.pressed && inside(in_, paint::EXIT)) { exitTapMs_ = ms_; return; }
-  if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // its tap goes back to the knobs
+  if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // a hold there goes back to the knobs
   if (in_.pressed && !round_.p[you_].alive) { skip_ = !together_; return; }
-  if (touch) doubleTap();
-  else if (in_.pressed) hop();
+  if (in_.pressed && (!touch || (in_.x >= HOP_X0 && in_.x < HOP_X1))) hop();
 }
-void Game::doubleTap() {
-  if (in_.pressed) {
-    if (quickMs_ && ms_ - quickMs_ < DOUBLE_TAP_MS) { quickMs_ = 0; hop(); }
-    pressMs_ = ms_;
-  }
-  if (in_.released && ms_ - pressMs_ < QUICK_TAP_MS) quickMs_ = ms_;
-}
-// Touch steering: a finger held on the left half turns left, on the right half right, at the full turn.
+// Touch steering: a finger held left of the middle band turns left, right of it right, at the full turn; in it, none.
 float Game::touchSteer() const {
-  if (!in_.down || inside(in_, paint::EXIT)) return 0;
-  if (labOn_ && inside(in_, paint::LAB_KNOBS)) return 0;
-  return in_.x < 80 ? -1.0f : 1.0f;
+  if (!in_.down) return 0;
+  return in_.x < HOP_X0 ? -1.0f : in_.x >= HOP_X1 ? 1.0f : 0.0f;
 }
+// The home sign and KNOBS lie in the middle band, so a finger on them never steers.
+static_assert(paint::EXIT.x >= HOP_X0 && paint::EXIT.x + paint::EXIT.w <= HOP_X1, "EXIT in the hop band");
+static_assert(paint::LAB_KNOBS.x >= HOP_X0 && paint::LAB_KNOBS.x + paint::LAB_KNOBS.w <= HOP_X1, "KNOBS in the hop band");
 // The frame's steps of the rules, the hop with the first, each step's holes tried and passed.
 void Game::steps(uint32_t ms) {
   stepMs_ += ms;
@@ -148,7 +144,7 @@ void Game::steps(uint32_t ms) {
   }
 }
 void Game::playFrame(uint32_t dt) {
-  if (labOn_ && in_.tap && inside(in_, paint::LAB_KNOBS)) { go(Screen::Lab); labOn_ = false; return; }
+  if (labOn_ && labHeld(paint::LAB_KNOBS)) { go(Screen::Lab); labOn_ = false; return; }
   const Tune& t = tune();
   setPace(round_, t.pace);   // a knob changed takes effect at the next step
   touches(t.control == TOUCH);
@@ -257,6 +253,7 @@ void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "trace")) { trace::on() = !trace::on(); return; }   // the TT lines, to stderr in the sim
   if (!strcmp(cmd, "lab") && !together_) { openLab(); return; }
   if (!strcmp(cmd, "play")) { startMatch(); return; }
+  if (!strcmp(cmd, "long") && labOn_) { round_.ms = LAB_ROUND_MAX_MS - 100; return; }   // practice about to start over
   if (!strcmp(cmd, "out")) { round_.p[you_].alive = false; return; }   // you crash now
   if (together_) return;   // the rest would start a match of this board's own
   if (!strcmp(cmd, "win")) { startMatch(); score_[you_] = WIN_POINTS - 1; return; }   // a point from the match

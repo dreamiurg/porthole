@@ -41,10 +41,15 @@ constexpr uint32_t OVER_MS = 2600;              // the round's result, then the 
 constexpr uint32_t OVER_CARD_MS = 600;          // the crash shows on its own first, then the result card over it
 constexpr int FAST_FORWARD = 3;                 // once you are out, the bots finish the round this many times faster
 constexpr int SKIP_FORWARD = 12;                // and this many after a tap
-// Touch steering (the Lab's control, then solo rounds if kept): a quick tap and a press soon after is the hop.
-constexpr uint32_t QUICK_TAP_MS = 250, DOUBLE_TAP_MS = 300;
+// Touch steering (the Lab's control, then an Adult's solo rounds if kept): the glass in three bands, logical px. A
+// finger held left of HOP_X0 turns left, right of HOP_X1 right; a press between them is the hop and steers nothing,
+// so a hop never swerves the line (playtest: a double tap on a half turned it 40 degrees).
+constexpr int HOP_X0 = 64, HOP_X1 = 96;
 // The Lab: a practice crash starts over this soon; a knob's button held repeats; USE THESE's card shows this long.
 constexpr uint32_t LAB_RESTART_MS = 900, REPEAT_AFTER_MS = 450, REPEAT_MS = 110, NOTE_MS = 4000;
+// A practice round never closes its wall: it starts over before rules.cpp's tick (10 ms in 16 bits) wraps at 655 s.
+constexpr uint32_t LAB_ROUND_MAX_MS = 600000;
+constexpr uint8_t ADULT_AGE = 18;               // shell/profiles.h AGE_ADULT: the Lab and its kept values are a grown-up's
 constexpr int MAX_STEPS = 24;                   // steps a frame at most: under INK_RING, so every line gets drawn
 
 // Bots: every THINK_MS each looks down seven ways for the longest clear run.
@@ -72,9 +77,9 @@ struct Pace {
   uint32_t gapMs() const { return (uint32_t)(hole * 1000 / speed / STEP_MS + 0.5f) * STEP_MS; }   // whole steps
 };
 // How a player steers: by the grip at the count (the game's way), always the hand's tip toward a way on the screen,
-// always the wheel's roll, or a finger held on the left or right half of the glass (the hop then a double tap).
+// always the wheel's roll, or a finger held on the left or right of the glass (the hop then a tap in the middle).
 enum Control : uint8_t { BY_GRIP, TILT_POINT, TILT_WHEEL, TOUCH, CONTROLS };
-// The board's choice (the Lab): kept in RAM until RESET or a restart, never saved.
+// The board's choice (the Lab), for an Adult's solo rounds: kept in RAM until RESET or a restart, never saved.
 struct Tune {
   Pace pace;
   steer::Feel feel = FEEL;

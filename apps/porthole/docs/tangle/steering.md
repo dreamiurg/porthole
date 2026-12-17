@@ -64,7 +64,7 @@ An Adult's title has LAB (the brief: `games/tangle/AGENTS.md`). Its knobs are th
 
 | Knob | Range, step | What it moves |
 | --- | --- | --- |
-| CONTROL | BY GRIP, TILT POINT, TILT WHEEL, TOUCH | BY GRIP is the game's way (the count's grip picks the wheel's roll or the hand's tip). TILT POINT always reads the hand's tip toward a way on the screen (`controls::pointTo`), TILT WHEEL always the wheel's roll (`steer::roll`), whatever the grip. TOUCH: a finger held on the left or right half turns at full, a double tap hops: the baseline that says how much is the tilt. |
+| CONTROL | BY GRIP, TILT POINT, TILT WHEEL, TOUCH | BY GRIP is the game's way (the count's grip picks the wheel's roll or the hand's tip). TILT POINT always reads the hand's tip toward a way on the screen (`controls::pointTo`), TILT WHEEL always the wheel's roll (`steer::roll`), whatever the grip. TOUCH: a finger held left or right of a middle band turns at full, a press in the band hops and steers nothing: the baseline that says how much is the tilt. |
 | SPEED | 30-80 px/s, 2 | `Round::speed`: how fast every trail goes, bots too. |
 | HOLE LENGTH | 12-60 px, 2 | The holes in every trail (`Round::gapMs` = length / speed, whole 20 ms steps) and in the practice's walls. |
 | TURN AT FULL | 1.5-4 rad/s, 0.1 | `Round::turn`: the turn at full steer; with SPEED it sets the tightest circle, 2 x speed / turn across. |
@@ -74,7 +74,8 @@ An Adult's title has LAB (the brief: `games/tangle/AGENTS.md`). Its knobs are th
 | SMOOTHING | 0.5-6 Hz, 0.5 | `steer::Feel::minHz`: the One Euro filter's cutoff while the board is still. Lower is calmer and later; higher follows a slow tilt sooner and lets more tremor through. A flick opens it either way (beta 0.006 Hz per mg/s, not a knob). |
 | BOTS | none, three | The practice's only. |
 
-USE THESE keeps the knobs for every solo round on the board (RAM only, until RESET or a restart); rounds together
+USE THESE keeps the knobs for an Adult's solo rounds on the board (RAM only, until RESET, a hold, or a restart; a
+teen plays the defaults); rounds together
 always run at the defaults, on every board. The practice arena is crossed by chords 100 px apart with a hole of the set
 length midway between each two crossings, so a head going on meets a hole every two seconds at 50 px/s; "HOLES n/m"
 counts the ones passed of those tried (a head within 20 px of a hole's line tried it).

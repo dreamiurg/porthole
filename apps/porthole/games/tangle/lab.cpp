@@ -22,8 +22,10 @@ void Game::labRound(bool count) {
   if (count) { stick_.arm(); go(Screen::Count); }
   else go(Screen::Play);
 }
-// Out in practice: the crash shows a moment, then the next one starts.
+// Out in practice: the crash shows a moment, then the next one starts. One still going starts over at
+// LAB_ROUND_MAX_MS, before its clock outruns the trail's 16-bit ticks.
 bool Game::labPlayTick() {
+  if (round_.ms >= LAB_ROUND_MAX_MS) { labRound(false); return true; }
   if (round_.p[you_].alive) return false;
   if (!outMs_) outMs_ = ms_;
   if (ms_ - outMs_ < LAB_RESTART_MS) return false;
@@ -45,18 +47,25 @@ void Game::knobPress() {
   repeatMs_ += REPEAT_MS;
   lab::nudge(knobs_, base + held_ / 2, held_ % 2 ? 1 : -1);
 }
+// KNOBS in practice and RESET on the page take a hold: a brush in play, or a slip off BACK, must not act. A tap
+// makes the button say HOLD.
+bool Game::labHeld(const ui::Box& b) {
+  if (in_.pressed && inside(in_, b)) labTapMs_ = ms_;
+  labHold_.step(ui::pressing(in_, b), ms_);
+  return labHold_.progress() >= 1;
+}
 void Game::updateLab() {
   if (noteMs_) {   // USE THESE's card: a tap or a few seconds put it away
     if (in_.tap || ms_ - noteMs_ > NOTE_MS) noteMs_ = 0;
     return;
   }
   knobPress();
+  if (labHeld(paint::LAB_RESET)) { knobs_ = {}; board_ = {}; labHold_ = {}; labTapMs_ = 0; gate_.shown(ms_); return; }   // the finger must lift first
   if (!in_.tap) return;
   if (inside(in_, paint::LAB_PREV)) labPage_ = (uint8_t)((labPage_ + lab::PAGES - 1) % lab::PAGES);
   else if (inside(in_, paint::LAB_NEXT)) labPage_ = (uint8_t)((labPage_ + 1) % lab::PAGES);
   else if (inside(in_, paint::LAB_PLAY)) labRound(true);
   else if (inside(in_, paint::LAB_USE)) { board_ = knobs_.tune; noteMs_ = ms_; }
-  else if (inside(in_, paint::LAB_RESET)) { knobs_ = {}; board_ = {}; }
   else if (inside(in_, paint::LAB_BACK)) go(Screen::Title);
 }
 void Game::labView(paint::View& v) const {
@@ -64,6 +73,8 @@ void Game::labView(paint::View& v) const {
   v.pressedLab = v.labBtn && ui::pressing(in_, paint::LAB);
   v.touch = tune().control == TOUCH;
   if (screen_ != Screen::Lab && !labOn_) return;
+  v.labHold = labHold_.progress();
+  v.holdLab = labTapMs_ && ms_ - labTapMs_ < HINT_MS && v.labHold == 0;
   v.lab = labOn_;
   v.tried = watch_.tried; v.passed = watch_.passed;
   if (labOn_) { v.pressedLab = ui::pressing(in_, paint::LAB_KNOBS); return; }

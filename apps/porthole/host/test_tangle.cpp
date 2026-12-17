@@ -519,6 +519,10 @@ static void labIncremental() { incremental(true); }
 
 // ---- the Lab ----
 static void tapBox(Session& s, const ui::Box& b) { s.tap(b.x + b.w / 2, b.y + b.h / 2); s.wait(60); }
+static void holdBox(Session& s, const ui::Box& b, uint32_t ms) {   // a finger on b for ms, then lifted
+  for (uint32_t t = 0; t < ms; t += 16) s.frame(true, b.x + b.w / 2, b.y + b.h / 2);
+  s.frame();
+}
 static float dist(float ax, float ay, float bx, float by) { return hypotf(bx - ax, by - ay); }
 
 // The round carries its pace: the defaults are the old numbers; speed, turn and the hole's length each take effect.
@@ -647,8 +651,15 @@ static void labPages() {
   CHECK(s.game.view().knobs.page == 0);
   tapBox(s, paint::LAB_PREV);
   CHECK(s.game.view().knobs.page == lab::PAGES - 1);
-  tapBox(s, paint::LAB_RESET);
+  tapBox(s, paint::LAB_RESET);   // a tap only says HOLD: a slip off BACK must not wipe the knobs
+  CHECK(s.game.view().holdLab && s.game.knobs().tune.control == TOUCH && s.game.boardTune().control == TOUCH);
+  holdBox(s, paint::LAB_RESET, 300);
+  CHECK(s.game.knobs().tune.control == TOUCH);
+  for (uint32_t t = 0; t < ui::HOLD_MS - 48; t += 16) s.frame(true, paint::LAB_RESET.x + 12, paint::LAB_RESET.y + 11);
+  CHECK(s.game.view().labHold > 0.8f && s.game.knobs().tune.control == TOUCH);
+  holdBox(s, paint::LAB_RESET, 80);
   CHECK(lab::same(s.game.knobs().tune, Tune{}) && lab::same(s.game.boardTune(), Tune{}));
+  s.wait(500);
   tapBox(s, paint::LAB_BACK);
   CHECK(s.on("tangle_title"));
 }
@@ -666,8 +677,41 @@ static void knobRanges() {
         if (n != lab::K_CONTROL) CHECK(lab::get(k, n) >= lab::range(n).lo && lab::get(k, n) <= lab::range(n).hi);
       }
 }
-// Touch steering: a finger held on the left half turns left, the right half right, at the full turn; a quick double tap
-// is the hop (one tap is not); the home sign keeps its hold. Kept with USE THESE, an ordinary solo round steers so too.
+// The middle band: its edges belong to it, and a realistic double tap there hops and never moves the heading.
+static void middleBand(Session& s) {
+  for (int x : {HOP_X0 - 1, HOP_X1}) { s.frame(true, x, 100); CHECK(s.game.steering() != 0); s.frame(); }
+  s.wait(100);
+  const float a = s.you().a;
+  for (int press : {100, 150}) {      // press, gap, press, gap: steering nothing
+    holdBox(s, {HOP_X0, 90, 1, 1}, press);
+    s.wait(press);
+    holdBox(s, {HOP_X1 - 1, 90, 1, 1}, press);
+    s.wait(press);
+  }
+  CHECK(s.you().hopped && s.you().alive && s.you().a == a && s.game.view().noHop);   // the hop, then HOP USED
+}
+// USE THESE is an Adult's: a teen on the same board plays the defaults, and the grown-up gets the choice back.
+static void keptForAdults() {
+  Session s(false, &ADULT);
+  s.game.debugCmd("lab");
+  s.wait(500);
+  tapBox(s, paint::labStep(0));       // TOUCH
+  tapBox(s, paint::LAB_USE);
+  CHECK(s.game.tune().control == TOUCH);
+  for (const Profile* who : {&TEEN, &ADULT}) {
+    s.game.leave();
+    AppEnter e = {who, who, nullptr, 1, 1790000000u, s.ms, false};
+    s.game.enter(e);
+    s.wait(600);
+    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch == (who == &ADULT));
+    CHECK(s.game.tune().control == (who == &ADULT ? TOUCH : BY_GRIP));
+  }
+  paint::release();
+}
+// Touch steering: the glass in three bands. A finger held left of the middle turns left, right of it right, at the
+// full turn; a press in the middle is the hop and steers nothing, so a realistic double tap there (100-150 ms presses
+// and gaps) never moves the heading; the home sign keeps its hold. The count goes at COUNT_MS, the tilt never waited
+// for. Kept with USE THESE, an Adult's ordinary solo round steers so.
 static void touchSteering() {
   Session s(false, &ADULT);
   s.wait(600);
@@ -682,8 +726,10 @@ static void touchSteering() {
   CHECK(s.game.view().touch);
   tapBox(s, paint::playBox(true));
   CHECK(s.on("tangle_count"));
-  s.toPlay();
-  CHECK(s.on("tangle_play") && s.game.round().speed == SPEED + 2);
+  uint32_t t = 0;
+  for (; t < 4000 && s.on("tangle_count"); t += 16) { s.g = (t / 16) % 2 ? grip::UPRIGHT : grip::FLAT; s.frame(); }   // never still
+  s.g = grip::FLAT;
+  CHECK(s.on("tangle_play") && t <= COUNT_MS + 32 && s.game.round().speed == SPEED + 2);
   s.wait(500);
   const float a0 = s.you().a;
   for (int i = 0; i < 10; i++) s.frame(true, 30, 100);
@@ -693,14 +739,7 @@ static void touchSteering() {
   CHECK(s.game.steering() == 1 && s.you().a > a1 + 0.3f);
   s.frame();
   CHECK(s.game.steering() == 0 && !s.you().hopped);
-  s.tap(110, 110);
-  s.wait(48);
-  CHECK(!s.you().hopped);             // one tap: a little turn, no hop
-  s.tap(110, 110);
-  CHECK(s.you().hopped && s.you().alive);
-  s.wait(500);
-  s.tap(110, 110); s.wait(400); s.tap(110, 110);
-  CHECK(s.you().alive || !s.you().hopped);   // two taps apart: nothing
+  middleBand(s);
   for (int i = 0; i < 50; i++) s.frame(true, paint::EXIT.x + 12, paint::EXIT.y + 12);
   CHECK(s.game.steering() == 0 && s.game.wantsHome());
 }
@@ -728,7 +767,9 @@ static void labPlayAndTelemetry() {
   for (int i = 0; i < 1000 && s.game.roundsPlayed() == no; i++) s.frame();   // straight on into a wall, then again
   CHECK(s.on("tangle_lab_play") && s.game.roundsPlayed() == no + 1 && s.you().alive);
   s.wait(480);   // past the new round's touch gate, and short of the next wall
-  tapBox(s, paint::LAB_KNOBS);
+  tapBox(s, paint::LAB_KNOBS);   // a brush only says HOLD
+  CHECK(s.on("tangle_lab_play") && s.game.view().holdLab);
+  holdBox(s, paint::LAB_KNOBS, ui::HOLD_MS + 32);
   CHECK(s.on("tangle_lab") && !s.game.inLab());
   static char body[65536];
   int taken = 0;
@@ -747,6 +788,20 @@ static void labPlayAndTelemetry() {
     CHECK(strstr(body, k) != nullptr);
   telemetry::install(nullptr);
   delete q;
+}
+// A practice round never closes its wall: one still going starts over before its 10 ms ticks wrap (655 s).
+static void labLong() {
+  Session s(false, &ADULT);
+  s.game.debugCmd("lab");
+  s.wait(500);
+  tapBox(s, paint::LAB_PLAY);
+  s.toPlay();
+  const uint32_t no = s.game.roundsPlayed();
+  s.game.debugCmd("long");
+  CHECK(s.game.round().ms >= LAB_ROUND_MAX_MS - 100 && LAB_ROUND_MAX_MS / 10 < 65536);
+  s.wait(200);
+  CHECK(s.on("tangle_lab_play") && s.game.roundsPlayed() == no + 1 && s.game.round().ms < 1000 && s.you().alive);
+  paint::release();
 }
 // The Lab's pages and practice inside the glass: every target and every text.
 static bool boxIn(const ui::Box& x) {
@@ -822,6 +877,8 @@ int main() {
   knobRanges();
   labTargets();
   touchSteering();
+  keptForAdults();
+  labLong();
   labPlayAndTelemetry();
   labGlass();
   labIncremental();

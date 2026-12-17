@@ -15,7 +15,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 - Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. With Race together
   on (Admin's Device 3/3) PLAY sits a little higher and TOGETHER under it opens the lobby (Together, below). On an
   Adult's profile (age 18, not a teen's, not demo mode) PLAY sits higher too and LAB beside it opens the Lab (below).
-  With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "DOUBLE TAP TO HOP".
+  With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "TAP MIDDLE TO HOP".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
   you will go (players start on the diagonals, clear of the score row and the home sign). Straight ahead for the round
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
@@ -49,8 +49,8 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 
 For tuning the tilt on a board with the player watching (a grown-up found Tangle almost unplayable by tilt on a real
 board): live knobs, a practice arena that asks for a hole every two seconds, touch steering to compare, and a record of
-every round (`tangle_round`, and the serial trace below). Only on an Adult's title (`AppEnter::who->age` 18, shell's
-`AGE_ADULT`); a teen's and demo mode's title have no LAB. `debugCmd` `lab` opens it.
+every round (`tangle_round`, and the serial trace below). Only on an Adult's title (`AppEnter::who->age` at least
+`tune.h` `ADULT_AGE`, the shell's `AGE_ADULT`); a teen's and demo mode's title have no LAB. `debugCmd` `lab` opens it.
 
 - Knobs (`tangle_lab`, `lab.h`): three pages of three, each a minus and a plus round its name and value with its unit
   (pressed acts at once; held, repeats every 110 ms after 450 ms), the page's arrows at the sides. Page 1: CONTROL
@@ -58,21 +58,27 @@ every round (`tangle_round`, and the serial trace below). Only on an Adult's tit
   wheel's roll; TOUCH), SPEED 30-80 px/s, HOLE LENGTH 12-60 px (the hole's time is its length over the speed). Page 2:
   TURN AT FULL 1.5-4 rad/s, FULL TILT 10-35 degrees, DEAD ZONE 0-6 degrees. Page 3: EXPO 0-0.7, SMOOTHING (the One Euro
   filter's still cutoff) 0.5-6 Hz, BOTS (none or three, the practice's). Defaults are `tune.h`'s.
-- PLAY: practice. USE THESE: the knobs become this board's for every solo round (a card says "KEPT FOR EVERY SOLO ROUND
-  ON THIS BOARD UNTIL RESET OR A RESTART"; the button reads IN USE while the knobs are the board's). RAM only: a reboot
-  forgets it, and every profile on the board plays with it, a teen's too. RESET: the defaults, in the knobs and for
-  the board. BACK: the title. The home sign leaves the game.
+- PLAY: practice. USE THESE: the knobs become this board's for an Adult's solo rounds (a card says "KEPT FOR ADULT
+  PROFILES' SOLO ROUNDS ON THIS BOARD UNTIL RESET OR A RESTART"; the button reads IN USE while the knobs are the
+  board's). RAM only: a reboot forgets it. A teen, who has no Lab to undo it, plays the defaults (playtest). RESET takes
+  a hold (`ui::HOLD_MS`, a fill along its foot; a tap makes it say HOLD), so a slip off BACK beside it wipes nothing:
+  the defaults, in the knobs and for the board. BACK: the title. The home sign leaves the game.
 - Practice (`tangle_lab_count`, `tangle_lab_play`; `rules.h` `practice()`): the arena crossed by four chords each way,
   100 px apart, with a hole of the set length midway between every two crossings (24 holes; at 50 px/s a head going
   on meets one every 2 s), drawn and colliding like trails, in a violet no player has. No bots unless BOTS is on; the
-  wall never closes; no scores. "HOLES n/m" (passed of tried) at the bottom, KNOBS under it back to the knobs. A crash
-  starts the next practice round after 0.9 s, straight into play with the same straight ahead.
-- Touch control (the Lab, and every solo round once kept): a finger held on the left half of the glass turns left, on
-  the right half right, at the full turn; the hop is a quick double tap (a press within 300 ms of a tap under 250 ms;
-  the touch controller sees one point, so no two-finger tap). The home sign keeps its hold and steers nothing. A finger
-  held through GO steers at once (the round's touch gate is not closed for it). In the tilt controls a tap is the hop.
-- Rounds carry their pace (`Round::speed`, `turn`, `gapMs`, from `Pace`), so the bots and the rules use the same. Solo
-  rounds run at the board's choice, the Lab at its knobs; the title's bots, demo mode and every round together run at
+  wall never closes; no scores. "HOLES n/m" (passed of tried) at the bottom, KNOBS under it back to the knobs, by a
+  hold like the home sign's (a tap makes it say HOLD). A crash starts the next practice round after 0.9 s, straight
+  into play with the same straight ahead; one still going starts over at 600 s (`LAB_ROUND_MAX_MS`), before the
+  trail's 10 ms ticks (16 bits) wrap.
+- Touch control (the Lab, and an Adult's solo rounds once kept): the glass in three bands (`tune.h` `HOP_X0`,
+  `HOP_X1`). A finger held left of the middle band turns left, right of it right, at the full turn; a press in the
+  middle band (32 logical px, x 64-95) is the hop and steers nothing, so a hop never swerves the line (playtest: a
+  double tap on one half turned it 40 degrees). On the count and in play the band shows as a column a shade off
+  black, only on bare background, so it covers no line. The home sign and KNOBS lie in the band and steer nothing. The count goes at 1.5 s, the
+  tilt never waited for. A finger held through GO steers at once (the round's touch gate is not closed for it). In the
+  tilt controls a tap anywhere is the hop.
+- Rounds carry their pace (`Round::speed`, `turn`, `gapMs`, from `Pace`), so the bots and the rules use the same. An
+  Adult's solo rounds run at the board's choice, the Lab at its knobs, a teen's at the defaults; the title's bots, demo mode and every round together run at
   the defaults on every board, so every board's rules agree. A knob's change takes effect at the next step.
 - Serial trace (`os/trace.h`, serial `V` on the board, `dbg trace` in the sim to stderr): while on, every frame of play
   prints `TT t=<ms> dt=<frame ms> a=<raw mg x,y,z> f=<filtered mg> s=<steer x1000> h=<heading mrad> x=<px> y=<px>
