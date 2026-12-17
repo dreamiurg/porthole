@@ -18,7 +18,7 @@ void Game::labRound(bool count) {
   if (log_.on) finishLog();
   labOn_ = true;
   practice(round_, seed_++, knobs_.bots ? 3 : 0, knobs_.tune.pace);
-  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = outMs_ = 0; skip_ = false;
+  roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = outMs_ = 0; skip_ = false;
   if (count) { stick_.arm(); go(Screen::Count); }
   else go(Screen::Play);
 }

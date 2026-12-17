@@ -15,7 +15,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 - Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. With Race together
   on (Admin's Device 3/3) PLAY sits a little higher and TOGETHER under it opens the lobby (Together, below). On an
   Adult's profile (age 18, not a teen's, not demo mode) PLAY sits higher too and LAB beside it opens the Lab (below).
-  With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "TAP MIDDLE TO HOP".
+  With touch steering kept from the Lab, the title and the count say "DRAG A FINGER" and "THE WAY TO GO".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
   you will go (players start on the diagonals, clear of the score row and the home sign). Straight ahead for the round
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
@@ -55,7 +55,7 @@ every round (`tangle_round`, and the serial trace below). Only on an Adult's tit
 - Knobs (`tangle_lab`, `lab.h`): three pages of three, each a minus and a plus round its name and value with its unit
   (pressed acts at once; held, repeats every 110 ms after 450 ms), the page's arrows at the sides. Page 1: CONTROL
   (BY GRIP, the game's way; TILT POINT, always the hand's tip toward a way on the screen; TILT WHEEL, always the
-  wheel's roll; TOUCH), SPEED 30-80 px/s, HOLE LENGTH 12-60 px (the hole's time is its length over the speed). Page 2:
+  wheel's roll; TILT SPEED; TILT ROLL; TOUCH), SPEED 30-80 px/s, HOLE LENGTH 12-60 px (the hole's time is its length over the speed). Page 2:
   TURN AT FULL 1.5-4 rad/s, FULL TILT 10-35 degrees, DEAD ZONE 0-6 degrees. Page 3: EXPO 0-0.7, SMOOTHING (the One Euro
   filter's still cutoff) 0.5-6 Hz, BOTS (none or three, the practice's). Defaults are `tune.h`'s.
 - PLAY: practice. USE THESE: the knobs become this board's for an Adult's solo rounds (a card says "KEPT FOR ADULT
@@ -70,13 +70,19 @@ every round (`tangle_round`, and the serial trace below). Only on an Adult's tit
   hold like the home sign's (a tap makes it say HOLD). A crash starts the next practice round after 0.9 s, straight
   into play with the same straight ahead; one still going starts over at 600 s (`LAB_ROUND_MAX_MS`), before the
   trail's 10 ms ticks (16 bits) wrap.
-- Touch control (the Lab, and an Adult's solo rounds once kept): the glass in three bands (`tune.h` `HOP_X0`,
-  `HOP_X1`). A finger held left of the middle band turns left, right of it right, at the full turn; a press in the
-  middle band (32 logical px, x 64-95) is the hop and steers nothing, so a hop never swerves the line (playtest: a
-  double tap on one half turned it 40 degrees). On the count and in play the band shows as a column a shade off
-  black, only on bare background, so it covers no line. The home sign and KNOBS lie in the band and steer nothing. The count goes at 1.5 s, the
-  tilt never waited for. A finger held through GO steers at once (the round's touch gate is not closed for it). In the
-  tilt controls a tap anywhere is the hop.
+- Touch control (the Lab, and an Adult's solo rounds once kept): a stick under the finger. A drag from where the
+  finger went down is read as a tip of the board (`tune.h` `TOUCH_PX_PER_DEG`, 0.5 logical px a degree, so FULL TILT's
+  22 degrees is an 11 px drag) and the trail turns toward the way dragged, on the screen, as TILT POINT does
+  (`controls::pointTo`); held there it settles on that way, lifted it goes straight. No hop (board playtest: halves
+  that turned and a middle band that hopped were not how a finger thinks). The home sign and KNOBS steer nothing. The
+  count goes at 1.5 s, the tilt never waited for. A finger held through GO steers at once. In the tilt controls a tap
+  anywhere is the hop.
+- TILT SPEED and TILT ROLL, the Lab's trials (board playtest: "the tilt should set the speed, as a marble's"): TILT
+  SPEED turns as TILT POINT and the tip's size sets the speed too, `CRAWL` (12 px/s) held level up to SPEED at FULL
+  TILT. TILT ROLL is a marble (`controls::roll`): the tip pushes it `ROLL_ACC` (120 px/s^2) at full tilt, friction
+  slows it so full tilt rolls at SPEED, its heading is where it rolls, and the trail never goes under `CRAWL`; tipped
+  back it slows, turns round and runs into its own line. Both set your head's own speed (`Player::vel`); a hole keeps
+  its length (its time runs at that speed). Bots and every round together keep the round's speed.
 - Rounds carry their pace (`Round::speed`, `turn`, `gapMs`, from `Pace`), so the bots and the rules use the same. An
   Adult's solo rounds run at the board's choice, the Lab at its knobs, a teen's at the defaults; the title's bots, demo mode and every round together run at
   the defaults on every board, so every board's rules agree. A knob's change takes effect at the next step.

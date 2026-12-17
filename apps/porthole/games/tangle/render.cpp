@@ -343,15 +343,15 @@ const char* hint(const View& v) {
     s[8] = (char)('0' + (WALL_AT_MS - r.ms + 999) / 1000);
     return s;
   }
-  if (v.hopLeft && v.firstRound && r.ms < 6000) return v.touch ? "TAP MIDDLE TO HOP" : "TAP TO HOP";
+  if (v.hopLeft && v.firstRound && r.ms < 6000) return v.touch ? nullptr : "TAP TO HOP";
   return nullptr;
 }
 void titlePage(const View& v) {
   fill({70, 110, 410, 380}, rgb888_to_565(BG));
   text(CX, 128, "TANGLE", 9, pen(mix(COLS[0], 0xffffff, 40), COLS[0], 2.4f));
   beam(130, 204, 350, 204, pen(COLS[1], COLS[1], 1.3f));
-  words(CX, 232, v.touch ? "HOLD LEFT OR RIGHT" : "TILT TO STEER", 3, INK);
-  words(CX, 262, v.touch ? "TAP MIDDLE TO HOP" : "TAP TO HOP ONCE", 3, INK);
+  words(CX, 232, v.touch ? "DRAG A FINGER" : "TILT TO STEER", 3, INK);
+  words(CX, 262, v.touch ? "THE WAY TO GO" : "TAP TO HOP ONCE", 3, INK);
   button(playBox(v.radio || v.labBtn), "PLAY", v.pressedMain);
   if (v.radio) button(TOGETHER, "TOGETHER", v.pressedTogether);
   if (v.labBtn) button(LAB, "LAB", v.pressedLab);
@@ -374,19 +374,7 @@ void lobbyPage(const View& v) {
   if (!v.together) button(MAIN, "BACK", v.pressedMain);
   exitSign(0);
 }
-// Touch steering's middle band (the hop, no turn): a column a shade off black, only on bare background, so it never
-// covers a line. (Dotted edges vanished in practice: its walls lie 2 px from them.)
-constexpr uint32_t BAND_RGB = 0x0a1620;
-void bands() {
-  const uint16_t bg = rgb888_to_565(BG), tint = rgb888_to_565(BAND_RGB);
-  const int x0 = std::max(HOP_X0 * 3, clip_.x0), x1 = std::min(HOP_X1 * 3, clip_.x1);
-  const int dx = CX - HOP_X0 * 3, h = (int)sqrtf(ARENA_R * ARENA_R - dx * dx);   // inside the arena's ring
-  for (int y = std::max(CY - h, clip_.y0); y < std::min(CY + h, clip_.y1); y++)
-    for (uint16_t* q = dst_ + y * W + x0; q < dst_ + y * W + x1; q++)
-      if (*q == bg) *q = tint;
-}
 void countPage(const View& v) {
-  if (v.touch) bands();   // under the digit's backing
   const int left = std::clamp((int)((v.countLeftMs + 499) / 500), 1, 3);   // 3, 2, 1 over the count's 1.5 s
   const char d[2] = {(char)('0' + left), 0};
   fill({CX - 60, CY - 60, CX + 61, CY + 61}, rgb888_to_565(BG));
@@ -397,8 +385,8 @@ void countPage(const View& v) {
     dot(CX + cosf(a) * 56, CY + sinf(a) * 56, ringPen);
   }
   // Under the bottom starts, where the scores go in play (no score row here).
-  words(CX, 384, v.touch ? "HOLD LEFT OR RIGHT" : "HOLD IT LIKE YOU PLAY", 2.1f, INK);
-  words(CX, 412, v.touch ? "TAP MIDDLE TO HOP" : "THEN KEEP STILL", 2.1f, INK);
+  words(CX, 384, v.touch ? "DRAG A FINGER" : "HOLD IT LIKE YOU PLAY", 2.1f, INK);
+  words(CX, 412, v.touch ? "THE WAY TO GO" : "THEN KEEP STILL", 2.1f, INK);
 }
 // A hold's fill along a button's foot: KNOBS in practice, RESET on the knob page.
 void holdBar(const ui::Box& b, float hold) {
@@ -407,7 +395,6 @@ void holdBar(const ui::Box& b, float hold) {
   beam(x0, y, x0 + (b.w * 3 - 16) * hold, y, pen(LIME, LIME, 1.4f));
 }
 void playPage(const View& v) {
-  if (v.touch) bands();
   const char* h = hint(v);
   if (h) words(CX, 330, h, 2.8f, v.fast ? HUD_DIM : HUD);
   if (!v.lab) { scores(v, 398); return; }

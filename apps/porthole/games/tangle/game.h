@@ -65,6 +65,8 @@ class Game final : public App {
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
   float steer_ = 0;
+  steer::Tip tip_ = {0, 0};   // TILT SPEED and ROLL: this frame's tip
+  controls::Roll roll_ = {0, 0};
   bool home_ = false, demo_ = false;
   Input in_{};
   ui::FreshGate gate_;
@@ -130,6 +132,7 @@ class Game final : public App {
   void endRound();
   void playFrame(uint32_t dt);
   void steps(uint32_t ms);
+  void drive(Player& p, float* steer);
   void touches(bool touch);
   float touchSteer() const;
   void hop();
