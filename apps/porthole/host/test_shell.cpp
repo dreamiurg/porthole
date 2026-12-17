@@ -2214,6 +2214,27 @@ static void demoMode() {
   assert(!again.demo() && !again.keepLit() && again.profileCount() == 1 && st.writes == writes + 1);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1 && !strcmp(p.rec[p.nth(0)].name, "Sam"));
 }
+// Demo mode's tail: the slow starters (Radar, Sand Jar, Times Cards, Kingdom, Toy Town) go last, in that order,
+// after the picks and every other game; one a grown-up switched off is skipped.
+static void demoTail() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StoreApp toys("Toy Town", "toytown"), radar("Radar", "radar"), tangle("Tangle", "tangle"), rally("Rally", "racing"),
+      sand("Sand Jar", "sandjar");
+  App* const list[5] = {&toys, &radar, &tangle, &rally, &sand};
+  const auto walk = [&ms](Shell& s, StubApp* const* order, int n) {   // tile i opens order[i]
+    for (int i = 0; i < n; i++) {
+      const int was = order[i]->entered;
+      tapAt(s, ms, launcher::tile(i, n)); assert(order[i]->entered == was + 1); home(s, ms, *order[i]);
+    }
+  };
+  StubApp* const want[5] = {&rally, &tangle, &radar, &sand, &toys}, *const rest[4] = {&rally, &tangle, &sand, &toys};
+  bootWithoutHours(sh, st, list, 5); sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{});
+  sh.debugCmd("demo"); assert(sh.demo() && on(sh, "launcher"));
+  walk(sh, want, 5);
+  assert(shell::saveGamesOff(st, shell::gameBit(2)));   // Radar, the second game, off
+  static Shell again; ms = 0; bootWithoutHours(again, st, list, 5); frame(again, ms, Input{});
+  walk(again, rest, 4);
+}
 // ---------------------------------------------------------------- the first-run wizard (shell/setup.cpp)
 static const ui::Box SET_NEXT = {36, 112, 88, 22}, WIFI_LATER = {56, 120, 48, 20}, CODE_YES = {30, 74, 100, 22}, CODE_LATER = {42, 102, 76, 20};
 static ui::Box whoBox(int i) { return {28, 44 + i * 28, 104, 24}; }
@@ -2506,7 +2527,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode(); raceTogether(); firstRun();
+  launcherGames(); demoMode(); demoTail(); raceTogether(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));
