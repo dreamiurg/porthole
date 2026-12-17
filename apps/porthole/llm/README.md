@@ -34,7 +34,7 @@ Nothing here is built into the shipping firmware or the shipping sim: only `make
 Lab commands after `K`: `bench`, `model N`, `place flash|ram|float` (weights read in place, copied to PSRAM, or
 dequantized to fp32 in PSRAM), `budget MS` (model time per frame, default 8), `allow 0|20|100|300`, `gen [PROMPT]`.
 
-## Results so far (host and browser; board numbers pending)
+## Host and browser results
 
 Lines of 20 per model. "Unusable" = wrong English, off voice, or not about the scene.
 
@@ -72,3 +72,30 @@ PSRAM state at 160 tokens: 214 KB for 260K, 340 KB for 0.8M, ~422 KB for 1M (com
 
 Flash budget for a shipped model: 880 KB. stories800K (829 KB) and every 260K model fit; stories1M does not.
 The 0.8M scores like the 260K on silly vs ordinary (0.73) and writes about as well as the 1M (6 unusable of 20, one rater).
+
+## Board results (2026-12-17, bench image 260K + 0.8M + Kiwi, display animating)
+
+| Model | tok/s | Line | fps while writing (56.6 idle) | 7-word score |
+| --- | --- | --- | --- | --- |
+| stories260K, weights in flash | 40 | ~1.5 s | 28 | 357 ms |
+| stories260K, weights in PSRAM | 47 | — | — | — |
+| stories260K, fp32 in PSRAM | 23 | — | — | — |
+| stories800K | 15 | ~3 s | 12 (worst frame 129 ms) | 980 ms |
+| parrot260K (Kiwi) | 42 | 0.4–0.8 s | 29 | — |
+
+About 150x slower than the host. One token of a 260K model takes ~25 ms, longer than the 8 ms frame budget,
+so every frame that steps the model runs long: the budget can only round to whole tokens. Scoring runs a whole
+sentence in one call and holds the frame for ~650 ms (1.5 fps). Same seed, same line on the board too.
+Static RAM 89,720 of 98,304; flash 8,116,050 of 8,323,072 (97.5 %) with all three models.
+Battery cost was not measured (the gauge reads voltage only).
+
+## Verdict for Kiwi
+
+- Kiwi 260K is viable: a line of up to eight words in 0.4–0.8 s, well inside the ~2 s asked, in 276 KB.
+- Not on the frame path. Run generation and scoring as a low-priority task on core 0 (as the update check and
+  Radar's feed do) and hand the finished line to the game; the display should then keep its ~56 fps. Not yet
+  measured: the two cores share PSRAM bandwidth, so the board has to confirm it.
+- Scoring is affordable off the frame: ~0.36 s a sentence with stories260K. With the frame path it is not.
+- Flash: Kiwi 260K plus stories260K as scorer is 552 KB, inside the 880 KB budget.
+- stories800K is out: 15 tok/s, 3 s a line and 1 s a score, for no better scoring than the 260K.
+- Speed headroom not tried: weights copied to PSRAM (+17 %, costs 276 KB PSRAM) and the S3's SIMD int8 dot product.
