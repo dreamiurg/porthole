@@ -265,7 +265,9 @@ void newStretch(Board& b, uint32_t now) {
 // A rest the shell just started (restUntil moved to REST_SEC ahead): from now it must last REST_SEC of real time,
 // less however far the clock jumped ahead meanwhile.
 void watchRest(Board& b, int id, const shell::Record& rec, const shell::Limits& limits, uint32_t now) {
-  if (rec.restUntil != b.restSeen[id] && rec.restUntil > now && rec.restUntil - now >= shell::REST_SEC - 2) {
+  // A rest under way that Shell::clockMoved shifted with the clock is the same rest, not a new one.
+  const bool shifted = b.resting[id] && b.jump && (int64_t)rec.restUntil - b.restSeen[id] == b.jump;
+  if (rec.restUntil != b.restSeen[id] && !shifted && rec.restUntil > now && rec.restUntil - now >= shell::REST_SEC - 2) {
     b.resting[id] = true; b.restAt[id] = b.trueMs; b.restAhead[id] = 0; b.fig.rests++;
     b.log("rest starts, kid", id);
     if (b.session[id] + 60 < limits.sessionMinutes * 60) {   // a session cut short: its budget never refilled
