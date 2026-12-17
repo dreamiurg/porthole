@@ -397,12 +397,20 @@ bool splitFair(const Room& r) {
   for (auto& a : r.k) if (a->pauseT) return true;
   return false;
 }
+// Two race ids on Results: the sides were split before GO, two races by design (the brief's Heals).
+bool startedApart(Room& r) {
+  int id = -1;
+  for (auto& a : r.k) {
+    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results || a->g->duo().soloEnd) continue;
+    if (id >= 0 && id != a->g->raceId()) return true;
+    id = a->g->raceId();
+  }
+  return false;
+}
 int results(Room& r) {
   uint32_t race[5] = {};
   uint8_t seen[5] = {};
   int races = 0, places = 0;
-  int id = -1;
-  bool apart = false;   // two race ids: the sides were split before GO, two races by design (the brief's Heals)
   for (auto& a : r.k) {
     if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
@@ -411,8 +419,6 @@ int results(Room& r) {
       continue;
     }
     const uint32_t mine = raceOf(*a, d);
-    if (id >= 0 && id != a->g->raceId()) apart = true;
-    id = a->g->raceId();
     int g = 0;
     while (g < races && race[g] != mine) g++;
     if (g == races) race[races++] = mine;
@@ -423,7 +429,7 @@ int results(Room& r) {
     assert(a->wallet == (uint32_t)together::STARS);
     for (int m = 0; m < d.mates; m++) mateAgrees(r, d.mate[m]);
   }
-  if (races > 1) { r.st.splits++; assert(apart || splitFair(r)); }
+  if (races > 1) { r.st.splits++; assert(startedApart(r) || splitFair(r)); }
   return places;
 }
 
