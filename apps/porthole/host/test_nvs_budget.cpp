@@ -18,6 +18,7 @@
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
+#include "games/pets-club/parrot.h"
 #include "games/pets-club/pet.h"
 #include "games/plane-radar/save.h"
 #include "games/racing/save.h"
@@ -35,7 +36,7 @@
 #include "os/timezone.h"
 
 constexpr int blob(size_t bytes) { return (int)((bytes + 31) / 32) + 2; }
-constexpr int usable(uint32_t bytes) { return (int)(bytes / 4096 - 1) * 126; }
+constexpr int usable(uint32_t bytes) { return (int)(bytes / stores::PAGE - 1) * 126; }
 constexpr int USABLE = usable(0x5000), USABLE2 = usable(stores::NVS2_BYTES);   // 504 (partitions.csv's nvs), 882
 
 struct Kept { const char* what; size_t bytes; };
@@ -112,9 +113,9 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: nothing of the device's yet but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid
-// each game's save there.
+// each game's save there (Rimshot's, and Pets Club's parrot, its side store).
 constexpr Kept DEVICE2[] = {{"probe", 63}};
-constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}};
+constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }
@@ -152,5 +153,10 @@ int main() {
          USABLE2, device2, profile2, MAX_PROFILES, need2, USABLE2 - need2);
   for (const auto& g : KID2) assert(stores::second(g.what));   // every save counted here is routed to nvs2
   assert(need2 <= USABLE2);
+  // The board's erase guard (firmware/board.cpp, stores::wipes): NVS's own page erases, RESET's (nvs_erase_all
+  // rewrites pages, a page at a time) and other partitions' erases go through; a wipe of an NVS store never does.
+  static_assert(!stores::wipes(true, stores::PAGE) && !stores::wipes(false, 0x10000), "page erases and other partitions");
+  static_assert(stores::wipes(true, 0x5000) && stores::wipes(true, stores::NVS2_BYTES) && stores::wipes(true, stores::PAGE + 1),
+                "nvs_flash_erase and the core's boot-time wipe, of either store");
   puts("nvs budget: ok");
 }

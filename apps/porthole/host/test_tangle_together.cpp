@@ -129,6 +129,28 @@ void silentMidRound() {
   sameEnd(r);
 }
 
+// A guest out of range mid-round long enough to be dropped and to play on alone into a round of its own, then back:
+// it gives way to the party, every board has one host, and every board ends the match with the same scores.
+void splitHeals() {
+  chaos::Stats st;
+  Room r(3, 22, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
+  CHECK(r[2].screen() == Screen::Play);
+  r[2].apart(true);
+  r.run(t, party::DROP_MS + 8000);
+  t += party::DROP_MS + 8000;
+  CHECK(r[2].g->party().amHost());   // alone, it hosts its own match
+  r[2].apart(false);
+  r.run(t, 2000);
+  t += 2000;
+  CHECK(r[2].g->party().gaveWay() == 1 && !r[2].g->party().amHost());
+  for (int i = 0; i < 3; i++) CHECK(r[i].g->party().hostIndex() == r[0].g->you());   // board 0, the lowest address
+  t = toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
 // The host loses power mid-match: the next-lowest address hosts, its bots fill the empty seats from the next round,
 // and the match goes on to its end on the boards left.
 void hostLeaves() {
@@ -278,6 +300,28 @@ void switchedOff() {
   for (auto& p : r.b) CHECK(p->screen() == Screen::Title && !p->port.on);
   lan::setEnabled(true);
 }
+// A board's Lab choice (USE THESE: touch, a faster trail) is for its own solo rounds: a round together runs at the
+// defaults on every board, so every board's rules stay the same.
+void labIgnored() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  r[0].tapAt = 5000;
+  r.run(0, 600);
+  r[0].g->debugCmd("lab");
+  uint32_t t = 600;
+  r.run(t, 600); t += 600;
+  for (const ui::Box& b : {paint::labStep(0), paint::labStep(3), paint::labStep(3), paint::LAB_USE, paint::LAB_USE, paint::LAB_BACK}) {
+    r[0].tap(b);
+    r.run(t, 300); t += 300;
+  }
+  CHECK(r[0].g->boardTune().control == TOUCH && r[0].g->boardTune().pace.speed == SPEED + 4 && r[0].screen() == Screen::Title);
+  for (; t < 30000 && !(r[0].g->together() && r[0].screen() == Screen::Play); t += 100) r.run(t, 100);
+  CHECK(r[0].g->together() && r[0].screen() == Screen::Play);
+  for (auto& p : r.b) {
+    const Round& rd = p->g->round();
+    CHECK(rd.speed == SPEED && rd.turn == TURN && rd.gapMs == GAP_MS && p->g->tune().control == BY_GRIP);
+  }
+}
 }  // namespace
 
 int main() {
@@ -290,12 +334,14 @@ int main() {
   match(3, 2);
   match(4, 3);
   silentMidRound();
+  splitHeals();
   hostLeaves();
   names();
   leftNotice();
   rematch(2, 4);
   rematch(3, 5);
   hostLeavesOnWin();
+  labIgnored();
   printf("test_tangle_together: all %d checks passed\n", checks);
   return 0;
 }

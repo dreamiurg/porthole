@@ -14,7 +14,7 @@ namespace telemetry {
 namespace {
 constexpr uint32_t MAGIC = 0x31515450u;   // "PTQ1"
 constexpr uint32_t HEAD = 12, MAX_SECTORS = 64;
-constexpr size_t REC = 512;               // the largest record: ten properties of 23 letters fit easily
+constexpr size_t REC = 512;               // the largest record: MAX_PROPS properties, short keys and 23-letter text, fit
 struct Head { uint32_t magic, gen; uint8_t level, pad[3]; };
 static_assert(sizeof(Head) == HEAD, "the sector header's layout");
 

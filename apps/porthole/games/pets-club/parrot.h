@@ -1,0 +1,95 @@
+// The parrot: a second character in the kid's room, one per kid, kept apart from the dog's Save in its own namespace
+// ("parrot", key s<profile id>) in the second store (os/nvs_stores.h), handed over as Pets Club's App::sideStore.
+// Pure logic, no rendering: host/test_parrot.cpp exercises it.
+//
+// The egg comes as a day's gift (instead of that day's parcel) and hatches on any later day; the kid names the chick.
+// The parrot has no needs and never goes backward: `look` is the highest look reached and only ever grows. It stays
+// when an old dog moves to the farm (nothing here belongs to the dog).
+//
+// The layout is append-only like every save (apps/porthole/AGENTS.md, hard constraint 4): a new field goes before
+// `crc`, VERSION goes up, and load() keeps reading every older size.
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+#include "day.h"
+#include "parrot_words.h"
+
+namespace parrot {
+// The looks, in the order the parrot grows through them. Later looks append (the stage table stays open-ended).
+enum Look : uint8_t { EGG = 0, CHICK, YOUNG, LOOKS };
+// The poses every hatched look has, in sprite order (games/pets-club/tools/art.py).
+enum Pose : uint8_t { IDLE = 0, TALK, FLAP, TILT, SLEEP, POSES };
+
+constexpr uint32_t MAGIC = 0x52524150;   // "PARR"
+constexpr uint16_t VERSION = 1;
+constexpr int NAME_BYTES = 12;           // the same as Save::petName: a name is UTF-8, up to 8 letters (ui::NAME_LEN)
+constexpr const char* STORE = "parrot";
+
+struct Save {
+  uint32_t magic;
+  uint16_t version, size;
+  uint16_t eggDay;            // the local day the egg came (os::dayOf); 0: no egg yet
+  uint8_t hatched;            // 0: still an egg
+  uint8_t look;               // the highest Look reached; never lower
+  char name[NAME_BYTES];      // "" until the kid names the chick
+  uint8_t hits[MAX_WORDS];    // per word: the days it was picked right (capped at 15); LEARN_DAYS = learned
+  uint16_t lastDay[MAX_WORDS];   // per word: the local day it was last picked right; 0 never
+  uint32_t seeded;            // a bit per line (LINES) the kid gave a seed for: it comes back more often
+  uint16_t seedDay;           // the local day seedsToday counts
+  uint8_t seedsToday;
+  uint8_t lang;               // the pack (LANG_UK); 0 before any word
+  uint16_t greetDay;          // the local day the parrot last said good morning
+  uint8_t reserved[14];       // zero
+  uint32_t crc;
+};
+static_assert(sizeof(Save) == 196, "parrot::Save is append-only: v1 is 196 bytes");
+
+constexpr int LEARN_DAYS = 3;     // right on this many different days: learned
+constexpr int YOUNG_WORDS = 10;   // learned words for the Young look
+constexpr int SEEDS_A_DAY = 5;
+constexpr int ROUND = 6;          // words in a Find it round
+
+void seal(Save& p);
+// A whole parrot save of a version this build reads, its fields made safe to index the art with. False: none.
+bool load(const void* data, size_t n, Save& out);
+
+inline bool hasEgg(const Save& p) { return p.eggDay != 0; }
+// The egg comes with the day's gift (the kid has none yet); it hatches on any later day.
+inline bool eggDue(const Save& p) { return !hasEgg(p); }
+void eggCame(Save& p, uint32_t now);
+// The local day as the parrot keeps it: day 0 (a clock never set) is 1, since 0 in the record means "never".
+inline uint16_t today(uint32_t now) { const uint16_t d = (uint16_t)os::dayOf(now); return d ? d : 1; }
+inline bool hatchDue(const Save& p, uint32_t now) { return hasEgg(p) && !p.hatched && os::newDay(today(now), p.eggDay); }
+void hatch(Save& p);
+inline bool named(const Save& p) { return p.name[0] != 0; }
+void setName(Save& p, const char* name);
+inline Look lookOf(const Save& p) { return !p.hatched ? EGG : (Look)p.look; }
+inline Look lookFor(int learnedWords) { return learnedWords >= YOUNG_WORDS ? YOUNG : CHICK; }
+
+// Words (parrot_words.h) are learned by play: a word counts as learned once the kid has picked it right (Find it, Tell
+// the dog) on LEARN_DAYS different days. A word got right comes back after a spacing that grows with each right day
+// (DUE_DAYS), like Times Cards' boxes; nothing is ever taken away. The parrot grows by learned words.
+inline bool learned(const Save& p, int w) { return p.hits[w] >= LEARN_DAYS; }
+int learnedCount(const Save& p);
+int learningCount(const Save& p);   // got right on some day, not learned yet
+void grow(Save& p);                 // the look its learned words earn, once hatched; never smaller
+// The kid picked word w right. Counts once a day; true when that made the word learned. Grows the look.
+bool right(Save& p, int w, uint32_t now);
+// A word got right before whose spacing is over (or the clock went back past its day).
+bool due(const Save& p, int w, uint16_t today);
+// Find it's words: those due first, then up to three new ones, then any others, never a dog command; `r` seeds the
+// order. Fills out[0..n) with distinct word ids.
+void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n);
+// A line the parrot may say now: every word it needs learned.
+bool lineKnown(const Save& p, int line);
+// A line to say, a seeded one three times as likely; FREE_LINES' greetings are left to their moments, so with no
+// learned line it is -1.
+int pickLine(const Save& p, uint32_t r);
+inline int seedsLeft(const Save& p, uint16_t today) { return p.seedDay == today ? SEEDS_A_DAY - p.seedsToday : SEEDS_A_DAY; }
+// A seed after a line: false when today's are gone.
+bool giveSeed(Save& p, int line, uint16_t today);
+// The morning greeting, once a local day.
+inline bool greetDue(const Save& p, uint16_t today) { return p.greetDay != today; }
+// Sleeps with the dog; with no dog (it moved to the farm) by the clock's night, unless the kid picked daylight.
+inline bool asleep(bool dogAsleep, bool hasDog, bool night) { return hasDog ? dogAsleep : night; }
+}  // namespace parrot

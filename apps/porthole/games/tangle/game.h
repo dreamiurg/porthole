@@ -1,9 +1,10 @@
 // Tangle: four trails on a round arena, steered by tilting the board; a round pays a point for each trail you
 // outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots, or with Race together on, two to
-// four boards nearby in one match (together.h, game_together.cpp). For teens and grown-ups (App::minAge). Nothing saved.
+// four boards nearby in one match (together.h, game_together.cpp). Nothing saved.
 #pragma once
 #include "app.h"
 #include "controls.h"
+#include "lab.h"
 #include "lan.h"
 #include "party.h"
 #include "render.h"
@@ -18,7 +19,6 @@ class Game final : public App {
   const char* name() const override { return "Tangle"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }
   const char* store() const override { return "tangle"; }
-  uint8_t minAge() const override { return 13; }   // shell/profiles.h AGE_TEEN
   void enter(const AppEnter& e) override;
   void update(uint32_t nowSec, uint32_t ms, const Input& in) override;
   void render() override;
@@ -33,7 +33,7 @@ class Game final : public App {
   void debugPrint() override;
   void debugCmd(const char* cmd) override;
 
-  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby };
+  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab };
   const Round& round() const { return round_; }
   const uint8_t* score() const { return score_; }
   float steering() const { return steer_; }
@@ -46,6 +46,12 @@ class Game final : public App {
   const party::Party& party() const { return party_; }
   bool wantsAgain() const { return again_; }
   paint::View view() const;                // what render() draws
+  // The Lab (lab.cpp): its knobs, the board's choice every solo round uses, and the values this round runs at.
+  const lab::Knobs& knobs() const { return knobs_; }
+  const Tune& boardTune() const { return board_; }
+  const Tune& tune() const;
+  bool inLab() const { return labOn_; }
+  const Watch& holes() const { return watch_; }
 
  private:
   Screen screen_ = Screen::Title;
@@ -64,6 +70,23 @@ class Game final : public App {
   ui::Hold hold_;
   int you_ = 0;                            // this board's seat: 0 solo, its party slot together
 
+  // The Lab (lab.cpp), only on an Adult's title. RAM only: the board's choice lasts until RESET or a restart.
+  bool adult_ = false;
+  bool labOn_ = false;                     // Count and Play are the Lab's practice
+  lab::Knobs knobs_;                       // what the Lab tries
+  Tune board_;                             // USE THESE: every solo round on this board
+  uint8_t labPage_ = 0;
+  int8_t held_ = -1;                       // a knob's button held down: it repeats from repeatMs_
+  uint32_t repeatMs_ = 0, noteMs_ = 0, outMs_ = 0;   // noteMs_: USE THESE's card; outMs_: a practice crash
+  bool knobsArmed_ = false;                // KNOBS' press began in play, not in the count before it
+  ui::Hold labHold_;                       // KNOBS in practice, RESET on the page: each takes a hold
+  uint32_t labTapMs_ = 0;                  // a tap on one of them: it says HOLD
+  // This round, for telemetry's tangle_round and the trace.
+  struct Log { uint32_t frames, ms, full, flips; int8_t sign; bool on; };
+  Log log_{};
+  Watch watch_{};
+  char marks_[128] = {};                   // this frame's trace events
+
   // Together (game_together.cpp). Only while Admin's Race together is on: radio_ is lan::radio() at enter.
   lan::Radio* radio_ = nullptr;
   bool on_ = false;                        // the radio started (the lobby was opened)
@@ -71,6 +94,10 @@ class Game final : public App {
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
   bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
   uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
+  uint32_t gaveWay_ = 0;                   // party_.gaveWay() as last seen
+  bool apart_ = false;                     // back after a split, the host's bot plays this board's seat this round
+  bool waiting_ = false;                   // back after a split mid-round: waits on the round card for the next
+  bool rejoin_ = false;                    // gave way after a split: the host's next word is the match's
   int8_t leftSeat_ = -1;                   // the last one gone, said for LEFT_MS from leftMs_
   uint32_t leftMs_ = 0;
   uint8_t stage_[party::MAX] = {};         // each member's stage, as it last said
@@ -86,6 +113,7 @@ class Game final : public App {
   uint16_t seq_[party::MAX] = {};
   bool heard_[party::MAX] = {};
 
+  const ui::Box& playBox() const { return paint::playBox(radio_ != nullptr || adult_); }   // the title's PLAY
   void go(Screen s);
   void startMatch();
   void newRound();
@@ -99,6 +127,25 @@ class Game final : public App {
   void updateOver();
   void updateWin();
   void endRound();
+  void playFrame(uint32_t dt);
+  void steps(uint32_t ms);
+  void touches(bool touch);
+  float touchSteer() const;
+  void hop();
+  int botsIn() const;
+
+  void openLab();
+  void updateLab();
+  void labRound(bool count);
+  void knobPress();
+  bool labPlayTick();
+  bool labHeld(const ui::Box& b, bool armed = true);
+  void mark(const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+  void beginLog();
+  void logFrame(uint32_t dt);
+  void finishLog();
+  void traceFrame(uint32_t dt);
+  void labView(paint::View& v) const;
   int leader() const;
 
   void openLobby();
@@ -112,8 +159,11 @@ class Game final : public App {
   void packTrack(together::Track& t, int seat) const;
   void hear();
   void followHost(const together::Wire& w);
+  void takeParty(const together::Wire& w);
+  void lost(int member);
+  bool named(int seat, int left) const;
   void takeTracks(int from, const together::Wire& w);
-  void feed(int seat, const together::Track& t);
+  void feed(int seat, const together::Track& t, bool moving);
   void quiet();
   together::Stage stageNow() const;
   void lobbyView(paint::View& v) const;

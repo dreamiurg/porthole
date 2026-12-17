@@ -946,6 +946,366 @@ DbbbbbbtttcccccccccccctttbbbbbbD
 ..............DDDD..............
 ................................
 """,
+    # The parrot on its swing. Every frame of a look shares one size and stands its feet on the bottom row at the
+    # same x (toes: young x 6-7 and 9-10, chick x 3-4 and 6-7), so the game draws any frame with its bottom on the bar.
+    # Faces right; light from the top left: green 'g' and cream 'c' lit corners, leaf 'L' body, dark green 'G' and
+    # gold 'O' on the lower right.
+    "PARROT_EGG": """
+...DDD...
+..DcccD..
+.DcccMcD.
+.DcMcccD.
+DcccccccD
+DccMccclD
+DcccccMlD
+DcMcccllD
+.DcccMlD.
+.DlllllD.
+..DDDDD..
+""",
+    "PARROT_EGG_CRACK": """
+...DDD...
+..DyykD..
+.DcDyDcD.
+.DcMcDcD.
+DccccDccD
+DccMDcclD
+DcccDcMlD
+DcMcccllD
+.DcccMlD.
+.DlllllD.
+..DDDDD..
+""",
+    "PARROT_CHICK_IDLE": """
+............
+...DDDD.....
+..DccyyD....
+.DcyyywkDD..
+.DyyyykkooD.
+.DyyyyyOoD..
+.DMyyyyOOD..
+.DMMMMMMOD..
+..DDSDDSD...
+...SS.SS....
+""",
+    "PARROT_CHICK_TALK": """
+............
+...DDDD.....
+..DccyyD....
+.DcyyywkDD..
+.DyyyykkooD.
+.DyyyyyOrrD.
+.DMyyyyOooD.
+.DMMMMMMODD.
+..DDSDDSD...
+...SS.SS....
+""",
+    "PARROT_CHICK_FLAP": """
+D...........
+DMD.DDDD....
+DMMDccyyD...
+.DMcyyywkDD.
+.DyyyykkooD.
+.DyyyyyOoDD.
+.DMyyyyOOMMD
+.DMMMMMMODD.
+..DDSDDSD...
+...SS.SS....
+""",
+    "PARROT_CHICK_TILT": """
+............
+....DDD.....
+...DcyyDD...
+..DcyyywkDD.
+.DcyyyykkooD
+.DyyyyyyyoD.
+.DMyyyyOOD..
+.DMMMMMMOD..
+..DDSDDSD...
+...SS.SS....
+""",
+    "PARROT_CHICK_SLEEP": """
+............
+............
+...DDDDD....
+..DccyyyD...
+.DcyyyDDyD..
+.DyyyyyyooD.
+.DMyyyyOOD..
+DMMMMMMMMOD.
+.DDDSDDSDD..
+...SS.SS....
+""",
+    "PARROT_YOUNG_IDLE": """
+.....DDDD......
+....DccyyD.....
+...DcyyyyyD....
+...DyyyywkDD...
+...DyyyykkooD..
+...DyyyyyyDooD.
+...DyyyyyOODoD.
+..DgyyyOOODDD..
+.DggLLLLLLD....
+.DgLLLLLLLGD...
+.DgLLLLLLGGD...
+DrDLLLLLGGGD...
+DrDLLLLGGGGD...
+DrrDLLGGGGD....
+.DrDGGGGGDD....
+.DrrDDSDDSD....
+..DDD.SS.SS....
+""",
+    "PARROT_YOUNG_TALK": """
+.....DDDD......
+....DccyyD.....
+...DcyyyyyD....
+...DyyyywkDD...
+...DyyyykkoooD.
+...DyyyyyyDDoD.
+...DyyyyyOrrD..
+..DgyyyOODooD..
+.DggLLLLLLDD...
+.DgLLLLLLLGD...
+.DgLLLLLLGGD...
+DrDLLLLLGGGD...
+DrDLLLLGGGGD...
+DrrDLLGGGGD....
+.DrDGGGGGDD....
+.DrrDDSDDSD....
+..DDD.SS.SS....
+""",
+    "PARROT_YOUNG_FLAP": """
+DD.D.DDDD......
+DgDGDccyyD.....
+DgLGDcyyyyD....
+DgLGDyyywkDD...
+DgLGDyyykkooD..
+.DgLGDyyyyDooD.
+.DgLGDyyyOODoD.
+..DgLDyyOODDD..
+..DDDLLLLLD....
+..DLLLLLLLGD...
+.DDLLLLLLGGD...
+DrDLLLLLGGGD...
+DrDLLLLGGGGD...
+DrrDLLGGGGD....
+.DrDGGGGGDD....
+.DrrDDSDDSD....
+..DDD.SS.SS....
+""",
+    "PARROT_YOUNG_TILT": """
+.......DDD.....
+.....DDcyyD....
+....DccyyyyD...
+...DcyyyywkD...
+...DyyyyykkDD..
+...DyyyyyyyooD.
+...DyyyyyOOooD.
+..DgyyyOOODoD..
+.DggLLLLLLDD...
+.DgLLLLLLLGD...
+.DgLLLLLLGGD...
+DrDLLLLLGGGD...
+DrDLLLLGGGGD...
+DrrDLLGGGGD....
+.DrDGGGGGDD....
+.DrrDDSDDSD....
+..DDD.SS.SS....
+""",
+    "PARROT_YOUNG_SLEEP": """
+...............
+...............
+...............
+.....DDDDD.....
+....DccyyyD....
+...DcyyyyyyD...
+...DyyyyDDyDD..
+..DgyyyyyyDooD.
+.DggLyyyOODoD..
+.DgLLLOOODDD...
+.DgLLLLLLGGD...
+DrDLLLLLLGGGD..
+DrDLLLLLGGGGD..
+DrrDLLLGGGGD...
+.DrDGGGGGGDD...
+.DrrDDSDDSD....
+..DDD.SS.SS....
+""",
+    # "Find it" word pictures for the parrot's Ukrainian words, at most 12x12 each (24x24 on the glass at 2x), and the
+    # parrot's sunflower seed. Same style as the other icons: dark-brown outline, light from the top left.
+    "WORD_WINDOW": """
+DDDDDDDDDDD
+DWWWWWWWWWD
+DWwwsWwwsXD
+DWwssWwssXD
+DWsssWsssXD
+DWWWWWWWWXD
+DWwwsWwwsXD
+DWwssWwssXD
+DWsssWsssXD
+DWXXXXXXXXD
+DDDDDDDDDDD
+""",
+    "WORD_DOOR": """
+..DDDDDD..
+.DtWWWWXD.
+DtWWXWWWXD
+DtWWXWWWXD
+DtWWXWWWXD
+DtWWXWWWXD
+DtWWXWyOXD
+DtWWXWOXXD
+DtWWXWWWXD
+DtWWXWWWXD
+DtWWXWWWXD
+DDDDDDDDDD
+""",
+    "WORD_RUG": """
+.DDDDDDDDDD.
+DDOrrrrrrODD
+.DrOrBBrOrD.
+DDrrBrrBrrDD
+.DrOrBBrOrD.
+DDOrrrrrrODD
+.DmmmmmmmmD.
+.DDDDDDDDDD.
+""",
+    "WORD_SHELF": """
+DDDDDDDDDDD
+DtWWWWWWWXD
+DtrXgXvXXXD
+DtrBgyvXXXD
+DtrBgyvXXXD
+DtrBgyvXXXD
+DtWWWWWWWXD
+DtXXOXpBXXD
+DtXoOgpBXXD
+DtXoOgpBXXD
+DtWWWWWWWXD
+DDDDDDDDDDD
+""",
+    "WORD_APPLE": """
+.....DD.....
+....DbD.DDD.
+....DbDDLLLD
+..DDDbDLLLD.
+.DrrrDrrrDD.
+DrwprrrrrrmD
+DrpprrrrrrmD
+DrrrrrrrrmmD
+DrrrrrrrmmmD
+.DrrrrrmmmD.
+.DrrrmmmmmD.
+..DDD.DDDD..
+""",
+    "WORD_CARROT": """
+..D..D..
+.DgDDgD.
+.DgLgLD.
+..DLLD..
+.DDDDDD.
+DyoooobD
+DybooobD
+.DyoobD.
+.DbooobD
+..DyobD.
+..DobD..
+...DD...
+""",
+    "WORD_MILK": """
+..DDDDD..
+..DwwlD..
+.DwwwwlD.
+DwwwwwwlD
+DDDDDDDlD
+DwwwwwDlD
+DBBBBBDlD
+DBwBBBDlD
+DBBBBBDlD
+DwwwwwDlD
+DwwwwwDlD
+DDDDDDDDD
+""",
+    "WORD_CHEESE": """
+.........DDD
+......DDDyyD
+...DDDyyyyyD
+DDDyyyyyyyyD
+DOOOOOOOOOOD
+DOooOOOOOoOD
+DOooOOOOOOOD
+DOOOOOooOOOD
+DDDDDDDDDDDD
+""",
+    "WORD_FISH": """
+.....DDDD...
+D...DsssqDD.
+DD.DsqqqqqqD
+DSDDqqqqqwkD
+DSSqqqqqqqqD
+DSDDqqqqqBBD
+DD.DBBBBBBD.
+D...DDDDDD..
+""",
+    "WORD_CAT": """
+.D........D.
+.DD......DD.
+.DpD....DpD.
+.DooDDDDooD.
+.DyoobboobD.
+.DykooookbD.
+.DokooookbD.
+DDoocppcobDD
+.DoocDDcobD.
+DDooccccobDD
+.DDoooooobD.
+...DDDDDDD..
+""",
+    "WORD_MOUSE": """
+......DD....
+.....DlpD...
+.....DppD...
+...DDDDDDD..
+..DwlllllkD.
+pDwllllllllp
+pDlllllllldD
+pDllllllddD.
+.pDDdddddD..
+...DD..DD...
+""",
+    "WORD_FROG": """
+..DD....DD..
+.DwkD..DwkD.
+.DwwDDDDwwD.
+DgggggggggLD
+DgDLLLLLLDLD
+DLLDDDDDDLGD
+DLLLLLLLLGGD
+.DLGGGGGGGD.
+DgD.DDDD.DgD
+DDD......DDD
+""",
+    "WORD_DUCK": """
+.....DDDD...
+....DcyyyD..
+....DyywkD..
+....DyyyyooD
+D...DyyyDDD.
+DD.DyyyyD...
+DyDDyyyyyyD.
+DyyyyyOOyyyD
+DyyyyyyOOOOD
+.DyyyyyyyOD.
+..DDDDDDDD..
+""",
+    "SEED": """
+.DD.
+DldD
+DldD
+DldD
+DddD
+.DD.
+""",
 }
 HATS = ["HAT_BOW", "HAT_PARTY", "HAT_GLASSES", "HAT_BANDANA", "HAT_CROWN", "HAT_WIZARD", "HAT_FLOWER"]
 
@@ -1073,7 +1433,7 @@ def preview(frames, icons):
         return
     rows = len(BREEDS) * len(SIZE_ORDER)
     W, hat_top = len(POSES) * CELL_W, rows * CELL_H
-    img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 40) * SHEET_SCALE), (0x60, 0x80, 0x60))
+    img = Image.new("RGB", (W * SHEET_SCALE, (hat_top + len(BREEDS) * HAT_CELL_H + 74) * SHEET_SCALE), (0x60, 0x80, 0x60))
     px, pal = img.load(), palette()
     for (br, sz, pose), (im, parts) in frames.items():
         bi, si = list(BREEDS).index(br), SIZE_ORDER.index(sz)
@@ -1085,12 +1445,12 @@ def preview(frames, icons):
                 sheet_put(px, im, ox, oy, pal)
                 hx, hy = hat_xy(hat, icons[hat], parts)
                 sheet_put(px, icons[hat], ox + hx, oy + hy, pal)
-    x = 1
+    x, y = 1, hat_top + len(BREEDS) * HAT_CELL_H + 4
     for im in icons.values():
-        sheet_put(px, im, x, hat_top + len(BREEDS) * HAT_CELL_H + 4, pal)
+        if x + im.w > W:  # wrap to a second icon row
+            x, y = 1, y + 34
+        sheet_put(px, im, x, y, pal)
         x += im.w + 3
-        if x > W - 20:
-            break
     os.makedirs("build/art", exist_ok=True)
     img.save("build/art/sheet.png")
     print("wrote build/art/sheet.png")

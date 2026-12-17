@@ -1,5 +1,5 @@
 # Tangle: an adult opens it, plays a round steering like a wheel and in the hands, hops, and holds the home sign to
-# leave. A kid's launcher does not show it.
+# leave. A kid's launcher shows it too, like every game.
 reset
 tilt 0 1000 0
 profile Kid 8

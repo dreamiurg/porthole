@@ -24,8 +24,8 @@ inline float turnDeg(tilt::Grav g, tilt::Grav neutral) {
 // Held in the hands or flat, the trail goes the way the board is tipped, on the screen (as a marble would roll), not
 // left and right of its own nose: two playtests found that backwards whenever the trail came toward them. The tip's
 // size sets how fast it turns there, and the turn eases off within POINT_EASE_DEG of that way, so it settles on it.
-inline float pointTo(steer::Tip t, float heading) {
-  const float s = steer::curve(sqrtf(t.x * t.x + t.y * t.y), STEER_DEAD_DEG, STEER_FULL_DEG, STEER_EXPO);
+inline float pointTo(steer::Tip t, float heading, const steer::Feel& feel = FEEL) {
+  const float s = steer::curve(sqrtf(t.x * t.x + t.y * t.y), feel);
   if (s <= 0) return 0;
   float d = atan2f(t.y, t.x) - heading;
   while (d > 3.14159265f) d -= 6.2831853f;
@@ -51,10 +51,12 @@ inline tilt::Grav nearLevel(tilt::Grav n) {
   const float k = rest < 1 ? 0 : sqrtf(m * m - x * x) / rest;
   return {(int)lroundf(x), (int)lroundf(n.y * k), (int)lroundf(n.z * k)};
 }
-// The steer, -1..1 (+ clockwise), for a trail heading `heading` (radians, screen: 0 right, y down).
-inline float steerOf(tilt::Grav g, tilt::Grav neutral, float heading) {
-  if (steer::grip(neutral) == steer::HAND) return pointTo(steer::hand(g, neutral), heading);
-  return steer::curve(turnDeg(g, neutral), STEER_DEAD_DEG, STEER_FULL_DEG, STEER_EXPO);
+// The steer, -1..1 (+ clockwise), for a trail heading `heading` (radians, screen: 0 right, y down). By the grip, the
+// hand's tip or the wheel's roll (Control; TOUCH is the game's, from the finger).
+inline float steerOf(tilt::Grav g, tilt::Grav neutral, float heading, const steer::Feel& feel = FEEL, uint8_t control = BY_GRIP) {
+  const bool hand = control == TILT_POINT || (control != TILT_WHEEL && steer::grip(neutral) == steer::HAND);
+  if (hand) return pointTo(steer::hand(g, neutral), heading, feel);
+  return steer::curve(turnDeg(g, neutral), feel);
 }
 
 // One player's stick: the shared filter over the raw gravity, the neutral taken while the countdown runs (the way the
@@ -62,8 +64,10 @@ inline float steerOf(tilt::Grav g, tilt::Grav neutral, float heading) {
 class Stick {
  public:
   void arm() { neutral_.reset(); regrip_.reset(); set_ = false; }   // a new round: hold it as you'll play it
+  // The feel and the control the steer reads with, from the next reading on (the Lab's knobs).
+  void tune(const steer::Feel& feel, uint8_t control) { feel_ = feel; control_ = control; }
   void feed(tilt::Grav g, uint32_t ms, uint32_t dt) {
-    filter_.add(g, dt, {STEER_MIN_HZ, STEER_BETA});
+    filter_.add(g, dt, feel_.smooth());
     if (!set_) { neutral_.add(g, ms); return; }
     // The grip changed mid-round (a wheel laid flat, a flat board stood up) and is held there: that hold is straight
     // ahead now, as at the count, so the other grip's axis never reads as a stuck turn or none. Only well past the
@@ -83,7 +87,8 @@ class Stick {
   }
   bool steady() const { tilt::Grav n; return set_ || held(&n); }
   float holding() const { return set_ ? 1 : neutral_.progress(); }   // the "hold still" ring, 0..1
-  float steer(float heading) const { return set_ && filter_.ready() ? steerOf(filter_.get(), n_, heading) : 0; }
+  float steer(float heading) const { return set_ && filter_.ready() ? steerOf(filter_.get(), n_, heading, feel_, control_) : 0; }
+  tilt::Grav filtered() const { return filter_.ready() ? filter_.get() : tilt::Grav{0, 0, 0}; }
   tilt::Grav neutral() const { return n_; }
   steer::Grip grip() const { return steer::grip(n_); }
 
@@ -99,6 +104,8 @@ class Stick {
   steer::Filter filter_;
   steer::Neutral neutral_, regrip_;
   tilt::Grav n_ = {0, 0, -1000};
+  steer::Feel feel_ = FEEL;
+  uint8_t control_ = BY_GRIP;
   bool set_ = false;
 };
 }  // namespace tangle::controls

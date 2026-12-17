@@ -44,7 +44,7 @@ void Game::joinParty() {
   memset(score_, 0, sizeof score_);
   rounds_ = matchMs_ = 0;
   memset(gen_, 0, sizeof gen_); memset(heard_, 0, sizeof heard_); memset(stage_, 0, sizeof stage_);
-  again_ = false; goneSeen_ = 0; leftSeat_ = -1;
+  again_ = rejoin_ = apart_ = waiting_ = false; goneSeen_ = 0; leftSeat_ = -1; gaveWay_ = party_.gaveWay();
   wire_ = {};
 }
 
@@ -66,12 +66,16 @@ void Game::hostRound() {
 }
 
 // The round, the same on every board from the seed: this board moves its own trail (and, the host, the bots); every
-// other is a puppet. A seat whose board is already gone is out at once.
+// other is a puppet. A seat whose board is already gone is out at once. A guest whose own seat the host's round gives
+// a bot (it was gone when the round began: back after a split, or one-way air) watches that bot play it.
 void Game::beginRound(uint32_t seed) {
+  if (log_.on) finishLog();   // a guest still in the last round when the host starts the next
   const int host = party_.hostIndex();
   bool human[MAX_PLAYERS];
+  apart_ = has(bots_, you_) && host != you_;
+  waiting_ = false;
   for (int s = 0; s < MAX_PLAYERS; s++) {
-    const bool bot = has(bots_, s) && s != you_;
+    const bool bot = has(bots_, s) && (s != you_ || apart_);
     author_[s] = (int8_t)(bot ? host : s);
     human[s] = !(bot && host == you_);
   }
@@ -116,7 +120,7 @@ void Game::fillWire() {
   w.stage = (uint8_t)stageNow(); w.roundId = roundId_; w.seed = roundSeed_; w.bots = bots_;
   memcpy(w.score, score_, sizeof w.score);
   w.tracks = 0;
-  const bool live = roundId_ && (inRound() || screen_ == Screen::Over);
+  const bool live = roundId_ && (inRound() || screen_ == Screen::Over) && !waiting_;   // waiting: its trail is not the party's
   for (int k = 0; live && k < MAX_PLAYERS && w.tracks < together::TRACKS; k++) {
     const int s = (you_ + k) % MAX_PLAYERS;   // its own first
     if (author_[s] == you_) packTrack(w.track[w.tracks++], s);
@@ -127,16 +131,16 @@ void Game::fillWire() {
 
 // The party's news since the last frame: each board's newest word (the party checked it is ours, whole), boards gone.
 void Game::hear() {
+  if (party_.gaveWay() != gaveWay_) {   // a split healed and this side gave way: the host's next word is the truth
+    gaveWay_ = party_.gaveWay(); rejoin_ = true;
+    memset(heard_, 0, sizeof heard_);
+  }
   const int host = party_.hostIndex();
   for (int i = 0; i < party_.count(); i++) {
     if (i == you_) continue;
     const party::Member& m = party_.member(i);
-    if (m.gone) {   // its trails stop here: out, and every board says so
-      if (!has(goneSeen_, i)) { goneSeen_ = (uint8_t)(goneSeen_ | 1 << i); leftSeat_ = (int8_t)i; leftMs_ = ms_; }
-      for (int s = 0; s < MAX_PLAYERS; s++)
-        if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
-      continue;
-    }
+    if (m.gone) { lost(i); continue; }
+    goneSeen_ = (uint8_t)(goneSeen_ & ~(1 << i));   // back after a split: its next drop is news again
     if (m.gen == gen_[i] || m.len != sizeof(together::Wire)) continue;
     gen_[i] = m.gen;
     together::Wire w;
@@ -151,12 +155,21 @@ void Game::hear() {
   quiet();
 }
 
+// Member i is gone: its trails stop here, out, and every board says so (once).
+void Game::lost(int i) {
+  if (!has(goneSeen_, i)) { goneSeen_ = (uint8_t)(goneSeen_ | 1 << i); leftSeat_ = (int8_t)i; leftMs_ = ms_; }
+  for (int s = 0; s < MAX_PLAYERS; s++)
+    if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
+}
+
 // A guest goes where the host is: a new round, the Win page; its score row is the host's.
 // From the Win page only the host's next match (its AGAIN) moves a guest on.
 void Game::followHost(const together::Wire& w) {
   const Stage s = (Stage)w.stage;
   const bool next = (s == Stage::Count || s == Stage::Play) && w.roundId != roundId_;
-  if (party_.amHost() || (screen_ == Screen::Win && !next)) return;
+  if (party_.amHost()) return;
+  if (rejoin_) { takeParty(w); return; }
+  if (screen_ == Screen::Win && !next) return;
   if (s == Stage::Win || s == Stage::Again) { memcpy(score_, w.score, sizeof score_); scored_ = true; win(); return; }
   if (next) {
     if (screen_ == Screen::Win) rounds_ = matchMs_ = 0;   // a new match
@@ -169,19 +182,41 @@ void Game::followHost(const together::Wire& w) {
   if (w.roundId == roundId_ && (s == Stage::Over || !scored_)) { memcpy(score_, w.score, sizeof score_); scored_ = s == Stage::Over; }
 }
 
+// Back with the party after a split, this board drops what it played alone: the host's scores are the match's, its
+// seats and its round the host's. A count whose seat the host gave a bot (dealt while this board was gone) it joins
+// and watches; one it would play it could only start late, so that and a round under way it waits out on the
+// standings (Over, "BACK NEXT ROUND"), as its own Win page does while the party plays on.
+void Game::takeParty(const together::Wire& w) {
+  const Stage s = (Stage)w.stage;
+  rejoin_ = false;
+  leftSeat_ = -1;   // whoever it said left is back
+  memcpy(score_, w.score, sizeof score_);
+  bots_ = w.bots;
+  if (s == Stage::Win || s == Stage::Again) { roundId_ = w.roundId; scored_ = true; if (screen_ != Screen::Win) win(); return; }
+  if (s == Stage::Count && w.roundId && has(w.bots, you_)) {
+    roundId_ = w.roundId; roundSeed_ = w.seed;
+    beginRound(w.seed);
+    return;
+  }
+  roundId_ = w.roundId; scored_ = true;
+  apart_ = false; waiting_ = true;
+  if (screen_ != Screen::Over) go(Screen::Over);
+}
+
 // The trails member `from` moves, onto their puppets here (only the seats it moves this round).
 void Game::takeTracks(int from, const together::Wire& w) {
   if (screen_ != Screen::Count && screen_ != Screen::Play) return;
   for (int k = 0; k < w.tracks; k++) {
     const together::Track& t = w.track[k];
-    if (t.seat < MAX_PLAYERS && t.seat != you_ && author_[t.seat] == from) feed(t.seat, t);
+    if (t.seat < MAX_PLAYERS && author_[t.seat] == from) feed(t.seat, t, (Stage)w.stage != Stage::Over);   // its own seat too while a bot plays it
   }
 }
 
-// The points newer than this puppet's newest; a gap of more than TAIL is bridged by a straight line (place).
-void Game::feed(int seat, const together::Track& t) {
+// The points newer than this puppet's newest; a gap of more than TAIL is bridged by a straight line (place). A trail
+// from a board whose round is over is not news that it still moves: its round ended here once quiet() says so.
+void Game::feed(int seat, const together::Track& t, bool moving) {
   Player& p = round_.p[seat];
-  heardMs_[seat] = ms_;
+  if (moving) heardMs_[seat] = ms_;
   const int16_t ahead = (int16_t)(t.newest - got_[seat]);
   if (ahead > 0) {
     for (int k = (ahead < together::TAIL ? ahead : together::TAIL) - 1; k >= 0; k--) {
@@ -196,19 +231,26 @@ void Game::feed(int seat, const together::Track& t) {
   if (!(t.flags & together::ALIVE)) putOut(round_, seat, t.outMs);
 }
 
-// A puppet nobody has spoken of for QUIET_MS (its board is in another round, or its frames are lost) is out here, so
-// no round waits on it.
+// A puppet nobody has spoken of for QUIET_MS (its board is in another round or done with this one, or its frames are
+// lost) is out here, so no round waits on it. Done: a board that saw this puppet's rivals go out (one lost to it a
+// moment, after a split) can end the round while they still run here.
 void Game::quiet() {
   if (screen_ != Screen::Play) return;
   for (int s = 0; s < MAX_PLAYERS; s++)
     if (round_.p[s].remote && round_.p[s].alive && ms_ - heardMs_[s] > together::QUIET_MS) putOut(round_, s, round_.ms);
 }
 
+// A seat a bot plays shows its colour; the one just left keeps its name for the note, and on Win every board here.
+bool Game::named(int s, int left) const {
+  return !has(bots_, s) || s == left || (screen_ == Screen::Win && !party_.member(s).gone);
+}
+
 // Together, what the pages say of the party: each seat's name, a board just gone, AGAIN wanted or waited for.
 void Game::partyView(paint::View& v) const {
   if (leftSeat_ >= 0 && ms_ - leftMs_ < together::LEFT_MS) v.leftSeat = leftSeat_;
-  for (int s = 0; s < party_.count(); s++)   // a seat a bot plays shows its colour; the one just left keeps its name for the note
-    if (!has(bots_, s) || s == v.leftSeat) v.name[s] = party_.member(s).name;
+  for (int s = 0; s < party_.count(); s++) if (named(s, v.leftSeat)) v.name[s] = party_.member(s).name;
+  v.apart = apart_ && inRound();
+  v.waiting = waiting_ && screen_ == Screen::Over;
   if (screen_ != Screen::Win) return;
   if (again_ && !party_.amHost()) v.waitSeat = party_.hostIndex();
   for (int i = 0; i < party_.count() && v.againSeat < 0; i++)

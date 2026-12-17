@@ -327,6 +327,33 @@ void notReady() {
   assert(r[0].screen() == Game::Screen::Race);
 }
 
+// A board that went dark on the grip page, its grip set, and woke after the others started a race without it never
+// waits there for good: whether the race is still on or over, a guest or the lowest address (host again on waking),
+// it goes back to the cards (a nightly chaos finding).
+void wokeToRaceWithoutMe() {
+  for (int sleeper : {2, 0})
+    for (bool over : {false, true}) {
+      Room r(3);
+      r.join();
+      r.wait(600);
+      for (int i = 0; i < 3; i++) r.tap(i, paint::NEXT);
+      r.pull(sleeper);
+      r.wait(party::DROP_MS + 3000);
+      const int a = sleeper ? 0 : 1, b = sleeper == 2 ? 1 : 2;
+      assert(r[a].screen() == Game::Screen::Race && r[b].screen() == Game::Screen::Race);
+      if (over) {
+        r[a].g.debugCmd("lastlap");
+        r[b].g.debugCmd("lastlap");
+        r.wait(8000);
+        assert(r[a].screen() == Game::Screen::Results && r[b].screen() == Game::Screen::Results);
+      }
+      r.asleep[sleeper] = false;
+      r.radio[sleeper]->cut = false;
+      r.wait(party::DROP_MS + 1000);
+      assert(r[sleeper].screen() == Game::Screen::Tracks && !r[sleeper].g.duo().on);
+    }
+}
+
 // One kid left on a menu holds the others for HOLD_ALL_MS at most; a double tap on Race! stays in.
 void pauseCapped() {
   Room r(3);
@@ -418,6 +445,50 @@ void hostPulled(int lap) {
     assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().soloEnd);
     assert(samLeft(r[i].g.duo()));
   }
+}
+
+// Board i's rivals over 60 frames of 40 ms: none jumps 40 m or more in one.
+void glides(Room& r, int i) {
+  float was[CARS];
+  for (int c = 1; c < CARS; c++) was[c] = r[i].g.race().car[c].dist;
+  for (int f = 0; f < 60; f++) {
+    r.wait(40);
+    for (int c = 1; c < CARS; c++) {
+      const float d = r[i].g.race().car[c].dist;
+      assert(r[i].g.race().car[c].out || fabsf(d - was[c]) < 40);
+      was[c] = d;
+    }
+  }
+}
+// Three kids on Results: stars each, three places, and every board lists each kid at the place that kid's board shows.
+void oneResult(Room& r) {
+  int seen = 0;
+  for (int i = 0; i < 3; i++) {
+    const paint::Duo d = r[i].g.duo();
+    assert(r[i].screen() == Game::Screen::Results && !d.soloEnd && r[i].wallet == together::STARS);
+    seen |= 1 << d.place;
+    for (int m = 0; m < d.mates; m++)
+      for (int k = 0; k < 3; k++) if (!strcmp(NAMES[k], d.mate[m].name)) assert(r[k].g.duo().place == d.mate[m].place);
+  }
+  assert(__builtin_popcount(seen) == 3);
+}
+
+// Kai's board is out of range mid-race past DROP_MS (its own host, its own rivals), then back: it gives way to Sam,
+// its rivals glide to Sam's (never a jump), and everyone ends with one set of places, stars once each.
+void splitHeals() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  r.radio[2]->cut = true;
+  r.wait(party::DROP_MS + 2000);
+  assert(r[2].g.duo().host && r[0].g.duo().host);   // two hosts: a split
+  r.radio[2]->cut = false;
+  glides(r, 2);
+  assert(!r[2].g.duo().host && r[0].g.duo().host && !r[1].g.duo().host);   // one again
+  for (int c = 1; c < CARS; c++) assert(fabsf(r[0].g.race().car[c].dist - r[2].g.race().car[c].dist) < 10);
+  for (int i = 0; i < 3; i++) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  oneResult(r);
 }
 
 // Everyone else goes: the last kid races on alone and nobody wins; Replay is a race alone.
@@ -567,9 +638,11 @@ int main() {
   lossy(10, 0);
   lossy(30, 2);
   notReady();
+  wokeToRaceWithoutMe();
   hostHomeFirst();
   pauseCapped();
   for (int lap = 1; lap <= LAPS; lap++) hostPulled(lap);
+  splitHeals();
   aloneAtTheEnd();
   backOut();
   fifth();

@@ -80,8 +80,10 @@ def frame(p: serial.Serial) -> tuple[int, int, list[tuple[int, int, int]]]:
         if len(out) != w * h:
             sys.exit(f"short frame: {len(out)} of {w * h} px")
         return w, h, out
-    px = p.read(w * h)
-    pal565 = p.read(64)
+    timeout, p.timeout = p.timeout, 5 + (w * h + 64) / 10_000
+    data = p.read(w * h + 64)
+    p.timeout = timeout
+    px, pal565 = data[: w * h], data[w * h :]
     if len(px) != w * h or len(pal565) != 64:
         sys.exit(f"short frame: {len(px)} px, {len(pal565)} palette bytes")
     pal = [rgb565(c) for (c,) in struct.iter_unpack("<H", pal565)]

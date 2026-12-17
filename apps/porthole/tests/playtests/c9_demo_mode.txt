@@ -139,6 +139,21 @@ expect-screen race_countdown
 # a game put down for 3 min goes back to the posters
 wait 181000
 expect-screen show
+# the way out over a poster too: a short press on the strip opens no game, held 5 s it is Admin
+wait 8100
+expect pic=1
+down 80 16
+wait 500
+up
+wait 450
+expect-screen show
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_admin
+expect demo=1
+snap c9_admin_from_poster
 # a reboot keeps the mode, with a fresh guest
 reboot
 wait 450

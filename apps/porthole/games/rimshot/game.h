@@ -1,4 +1,4 @@
-// Rimshot: a paddle on the rim, bricks in rings, steered by tilting the board. For teens and grown-ups (minAge).
+// Rimshot: a paddle on the rim, bricks in rings, steered by tilting the board.
 // Brief: games/rimshot/AGENTS.md.
 #pragma once
 #include "app.h"
@@ -15,7 +15,6 @@ class Game final : public App {
   const char* name() const override { return "Rimshot"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }
   const char* store() const override { return STORE; }
-  uint8_t minAge() const override { return 13; }   // AGE_TEEN (shell/profiles.h)
   void enter(const AppEnter& e) override;
   void update(uint32_t nowSec, uint32_t ms, const Input& in) override;
   void render() override;

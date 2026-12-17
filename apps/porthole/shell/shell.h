@@ -13,6 +13,7 @@
 #include "ui.h"
 
 constexpr int MAX_APPS = 18;
+constexpr int MAX_STORES = MAX_APPS * 2;   // every game's save namespace and its side store (App::sideStore)
 
 namespace shell {
 // The system menu's text entry (a wifi password): any printable ASCII, up to TEXT_MAX bytes. Keys 0..TK_CHARS-1 type
@@ -42,15 +43,16 @@ inline uint8_t backlightFor(bool asleep, uint32_t idleMs, uint8_t active) {
 // True once the dark has lasted SLEEP_AFTER_DARK_MS more: the firmware light-sleeps until a tap (a move no longer wakes it).
 constexpr uint32_t SLEEP_AFTER_DARK_MS = 10000;
 inline bool sleepFor(bool asleep, uint32_t idleMs) { return idleMs > (asleep ? ASLEEP_DARK_MS : DARK_MS) + SLEEP_AFTER_DARK_MS; }
-// The clock moved by `by` seconds against millis in one frame: an hour either way (a new board's date put right), or
-// back at all past a second of rounding (wifi taking back a fast clock), which Shell::clockMoved must hear of.
-inline bool clockJumped(int32_t by) { return by / 3600 != 0 || by < -1; }
+// The clock moved by `by` seconds against millis in one frame, either way past a second of rounding (a new board's date
+// put right, wifi correcting a slow or fast clock), which Shell::clockMoved must hear of.
+inline bool clockJumped(int32_t by) { return by > 1 || by < -1; }
 // The picker's Settings gear, under four rows (they end at y 131), a kids' size button inside the glass.
 constexpr ui::Box GEAR = {68, 134, 24, 22};
 }
 
 class Shell {
  public:
+  int debugStores(const char** out) const { return appStores(out); }   // every app's save namespaces, for tests
   // loads (or migrates) profiles, lands on the picker; sys (wireless updates, the system menu) may be null; ids are
   // the games' stable ids (APP_IDS, games/apps.h), nullptr for 1..nApps (tests)
   void begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys = nullptr, const uint8_t* ids = nullptr);
@@ -77,10 +79,12 @@ class Shell {
   // serial and sim hooks
   // The RTC was lost and the clock guessed: no cap holds, and the next frame's clock refills a session it hides.
   void clockRestored() { shell::liftCaps(*st_, prof_); clockBack_ = true; }
-  // The clock was put right: a board's first day moves to the new date, and set back, every lastPlayed and restUntil
-  // ahead of it moves back with it (so a break it would hide still counts and a rest still ends on the true clock).
+  // The clock was put right: a board's first day moves to the new date. Set back, every lastPlayed and restUntil ahead
+  // of it moves back with it (so a break it would hide still counts and a rest still ends on the true clock). Set
+  // forward, what this boot stamped moves forward with it (the jump is no break, and a rest under way lasts in full);
+  // stamps from before the boot stay, since the time the board was off really passed.
   void clockMoved(uint32_t from, uint32_t to);
-  bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
+  bool clearPin(int id);              // parent escape hatch (serial "P<n>"); false if the save did not read back
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
   const char* screenName() const;
@@ -93,7 +97,7 @@ class Shell {
   enum Screen : uint8_t { SH_PICK, SH_NAME, SH_AVATAR, SH_AGE, SH_PIN_SET, SH_PIN_AGAIN, SH_PIN, SH_DELETE, SH_NO_DELETE, SH_LAUNCHER, SH_REST,
                          SH_NEWS, SH_SYS_INFO, SH_SYS_UPD, SH_SYS_WIFI, SH_SYS_PASS, SH_SYS_JOIN, SH_SYS_HOME, SH_SYS_ADDR, SH_SYS_FIND, SH_LIGHT,
                          SH_SYS_ADMIN, SH_SYS_PIN, SH_SYS_PIN_SET, SH_SYS_PIN_AGAIN, SH_SYS_RESET, SH_SYS_REMOVE,
-                         SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN,
+                         SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN, SH_SYS_PLAYER,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
                          SH_SYS_GAMES, SH_SYS_ABOUT, SH_SYS_SETUP_AGAIN, SH_SETUP_WHO, SH_SETUP_TIME, SH_SETUP_CODE, SH_SETUP_DONE,
                          SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
@@ -140,6 +144,7 @@ class Shell {
   int target_ = -1; bool deleting_ = false;        // the picker row a PIN or a delete is about
   bool holdTop_ = false;                           // the delete button goes to the half the finger was not on
   bool creating_ = false;                          // the age screen is a creation step (else: a migrated profile)
+  bool editing_ = false;                           // name, face, age, code set or delete: one field of target_ from Settings > Players
   shell::Record draft_{};                          // the profile being created
   char name_[12] = {0}; int nameLen_ = 0; uint8_t namePage_ = 0;
   char pin_[5] = {0}; int pinLen_ = 0; uint16_t firstPin_ = 0; uint32_t pinWrongUntil_ = 0, pinMs_ = 0;   // pinMs_: the last digit
@@ -152,6 +157,7 @@ class Shell {
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
   uint32_t activeMs_ = 0;                          // the last touch or move: REST_SEC without one is a break
   bool clockBack_ = false;                         // clockRestored(): refill (shell::restAhead) once now_ is the new clock
+  uint32_t bootSec_ = 0;                           // the clock at this boot's first frame, moved with every clockMoved
   bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
@@ -170,6 +176,9 @@ class Shell {
   size_t writtenLen_ = 0;
   bool writtenOk_ = true;                          // false: the last write failed; flushApp retries written_
   bool unreadSave_ = false;                        // the kid's save could not be read: this visit plays from RAM only
+  uint8_t side_[shell::BLOB_MAX];                  // the open game's side blob (App::sideStore) as last written or loaded
+  size_t sideLen_ = 0;
+  bool sideOk_ = true, unreadSide_ = false;        // as writtenOk_ and unreadSave_, for the side blob
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
   // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
@@ -210,7 +219,7 @@ class Shell {
   void choose(int id, bool del);
   void authorized();
   void select(int id);
-  int appStores(const char** out) const;   // every app's save namespace, for delete and create
+  int appStores(const char** out) const;   // every app's save namespaces (MAX_STORES), for delete and create
   int makeProfile(uint16_t pin);   // draft_ with this code, as a new profile; its id, -1 when full
   void finishCreate(uint16_t pin);
   void openIdx(int k);
@@ -220,6 +229,7 @@ class Shell {
   void drawTelemetry();                // telemetry: the kid's random player id, made the first time it is needed
   void flushApp(bool allowed);
   void writeSave(bool allowed);   // flushApp's write of the game's save
+  void writeSide(bool allowed);   // and of its side blob
   void budgetTick();
   void submitPin();
   // A lock is a profile id or shell::ADMIN_LOCK (pinlock.h); its strikes count against the code it has now.
@@ -262,6 +272,7 @@ class Shell {
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);
+  static bool editStep(Screen s);
   bool setupHoursOff(); bool setupStored(); void setupUndo(); int adultId() const; bool faceTaken(int face) const; bool olderAges() const;
   // setup.cpp: the first-run wizard, and Set up again
   void setupStart(); void setupKid();
@@ -273,7 +284,7 @@ class Shell {
   void updateSetupDone(); void drawSetupDone();
   bool saveTogether(bool on); void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode and Race together
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
-  bool titleHeld();
+  bool titleHeld(); bool pressedTitle() const;
   bool gearUsed();                   // the picker's gear: Settings, through the code or a hold where kids play
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
   void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed
@@ -288,8 +299,14 @@ class Shell {
   void updateSysSetupAgain(); void drawSysSetupAgain();
   void adminPage0(); void adminPage1(); void drawAdminPage0(); void drawAdminPage1();
   bool saveTeens(bool on);
-  void updateSysPlayers(); void drawSysPlayers();   // select whose profile PIN to remove
-  void updateSysPlayerPin(); void drawSysPlayerPin();
+  void updateSysPlayers(); void drawSysPlayers();   // pick a player to edit
+  void updateSysPlayer(); void drawSysPlayer();     // one player: name, face, age, PIN, delete
+  void updateSysPlayerPin(); void drawSysPlayerPin();   // remove that player's PIN
+  // Where kids play and no grown-up code is set, Settings opens on a 5 s hold, so a kid could get here: as on the
+  // picker (choose()), with no code nobody deletes.
+  bool deleteLocked() const { return !adminPin_ && kidsHere(); }
+  void edit(Screen s);                               // open a New screen in edit mode for target_ (draft_ is its record)
+  void edited(const shell::Record& changed);         // saved and read back, then the player page (or "Could not save")
   void updateSysClock(); void drawSysClock();
   void updateSysTime(); void drawSysTime(); void stepLimits(); bool timeButtons();
   void updateSysWindow(); void drawSysWindow();

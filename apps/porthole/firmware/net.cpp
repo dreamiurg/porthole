@@ -1257,7 +1257,7 @@ void Updater::progressReady(bool ok) { g_screen.acknowledge(ok); }
 void Updater::cancelCheck() { g_screen.cancel(); }
 bool Updater::cancelling() { return g_screen.cancelled(); }
 bool Updater::committing() { return g_screen.committing(); }
-void Updater::restart() { ESP.restart(); }
+void Updater::restart() { Serial.flush(); ESP.restart(); }   // the console's TX ring drained first
 
 shell::Channel Updater::channel() { return g_chan; }
 // The last result was for the old channel: forget it, unless a run is going or an update is already waiting.

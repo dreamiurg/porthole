@@ -14,6 +14,7 @@
 #include "shell.h"
 #include "telemetry.h"
 #include "timezone.h"
+#include "trace.h"
 #include "update_picture.h"
 
 // The shell's storage is the board's NVS, addressed by (namespace, key).
@@ -187,6 +188,7 @@ static void recordRelease() {
 
 void setup() {
   Serial.begin(115200);
+  trace::sink() = [](const char* line) { Serial.println(line); };   // a game's trace (V) goes to both USB ports
   delay(50);
   Serial.printf("\n[porthole] boot v=%s slot=%s\n", PORTHOLE_VERSION, esp_ota_get_running_partition()->label);
   // On for good: a loop stuck 5 s panics and restarts (before markValid, the bootloader then goes back to the old
@@ -382,6 +384,7 @@ static bool updateDisplay(const Input& in) {
 // RGB565 colours. RGB565: "FB 480 480 565 <runs>\n", then <runs> (count, color) uint16 pairs, little endian: the raw
 // 460 KB would take 40 s at 115200 baud, flat UI art compresses to a few seconds.
 static void dumpFrame() {
+  Console::Hold hold(Serial);   // a core-0 task's log line inside the binary frame would break its parse
   if (!g_hires) {
     Serial.printf("FB %d %d idx\n", gfx::W, gfx::H);
     for (int y = 0; y < gfx::H; y++) { Serial.write(gfx::fb + y * gfx::W, gfx::W); feedLoopWDT(); }   // 25 KB: ~2 s at 115200
@@ -480,7 +483,7 @@ static void telemetryCommand() {
 }
 static void meterCommand();
 static void nvs2Command();
-static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of serialCommand for the complexity gate
+static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();
@@ -491,6 +494,7 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z: split out of 
   else if (c == 'B') meterCommand();
   else if (c == 'N') nvs2Command();
   else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
+  else if (c == 'V') { trace::on() = !trace::on(); Serial.printf("[porthole] trace %s\n", trace::on() ? "on" : "off"); }
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
   shell::UpdStatus u = g_sys.status();
@@ -500,6 +504,7 @@ static void printSystem() {   // the tail of "S": version, slot and where the up
   nvs_stats_t nvs2 = {};
   const bool open2 = nvs_get_stats("nvs2", &nvs2) == ESP_OK;   // the second store (os/nvs_stores.h); -1: not open
   // stack_free: the least the 8 KB loop stack ever had left, in bytes. Boot's save migrations are its deepest known path.
+  if (const int e = board::nvsInit()) Serial.printf("nvs_init=%s ", esp_err_to_name(e));   // only when nvs is shut
   Serial.printf("nvs_used=%u nvs_free=%u nvs2_used=%ld nvs2_free=%ld stack_free=%u ", (unsigned)nvs.used_entries,
                 (unsigned)nvs.available_entries, open2 ? (long)nvs2.used_entries : -1L,
                 open2 ? (long)nvs2.available_entries : -1L,
@@ -514,8 +519,9 @@ static void printSystem() {   // the tail of "S": version, slot and where the up
 static void resetCommand() {
   String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
   if (!arg.equals("ESET")) { Serial.println("[porthole] usage: RESET (erases every profile and every save)"); return; }
+  if (board::nvsInit()) { Serial.println("[porthole] nvs did not open at boot (see S): nothing erased"); return; }
   board::eraseNamespace(shell::NS);
-  for (App* a : APPS) board::eraseNamespace(a->store());
+  for (App* a : APPS) { board::eraseNamespace(a->store()); if (a->sideStore()) board::eraseNamespace(a->sideStore()); }
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
 }
 // N<text>: the board check of the second store (os/nvs_stores.h): writes text to nvs2's probe key and reads it back;

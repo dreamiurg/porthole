@@ -2,8 +2,8 @@
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
 // - the launcher's first page holds the six games that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets
-//   Club first), then every other game switched on, a page at a time behind the usual
-//   arrows; no back arrow or sun;
+//   Club first), then every other game switched on, and last the ones slower to pick up at a demo table (Radar, Sand
+//   Jar, Times Cards, Kingdom, Toy Town), a page at a time behind the usual arrows; no back arrow or sun;
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
 //   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
 //   alone goes back by itself;
@@ -17,7 +17,8 @@
 //   sleeps it, as on the picker), so a wireless update waits for the switch off: set the channel and check for
 //   updates before a demo;
 // - telemetry calls the player "demo", so a meetup's plays never mix with the kids'.
-// The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture), the admin code if one is set, and
+// The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture; on a poster too, where the battery and
+// its ring show only while held), the admin code if one is set, and
 // Device 3/3 opens with the switch. The pictures are made by tools/showcase_art.py.
 #include <stdio.h>
 #include <string.h>
@@ -33,7 +34,10 @@ using PackedImage = packed565::Image;
 
 // The demo launcher's games by store, in order; POSTERS (tools/showcase_art.py) holds one per game, in this order.
 constexpr const char* DEMO_GAMES[] = {"racing", "starfighter", "tiltfc", "crago", "marblekick", "invlife"};
-constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
+// The demo launcher's last games, in order: slower to pick up at a demo table. No posters.
+constexpr const char* DEMO_LAST[] = {"radar", "sandjar", "timescards", "kingdom", "toytown"};
+constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], LAST = sizeof DEMO_LAST / sizeof DEMO_LAST[0];
+constexpr int CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
 constexpr int QR_CARD = CARD_COUNT - 1;   // the last card is the code
 static_assert(sizeof POSTERS / sizeof POSTERS[0] == GAMES, "one poster per demo game, in DEMO_GAMES order");
 // a game a stranger put down: longer than a whole Rally race (about 2 min), whose gentle steering may never count as a
@@ -49,18 +53,22 @@ int Shell::demoPick(int i) const {
   for (int j = 0; j < m; j++) if (!strcmp(apps_[all[j]]->store(), DEMO_GAMES[i])) return all[j];
   return -1;
 }
+// A game's place in the demo launcher: a pick by its order, then every other game, then the slow starters by theirs.
+static int demoRank(const char* store) {
+  for (int i = 0; i < GAMES; i++) if (!strcmp(store, DEMO_GAMES[i])) return i;
+  for (int i = 0; i < LAST; i++) if (!strcmp(store, DEMO_LAST[i])) return GAMES + 1 + i;
+  return GAMES;
+}
 int Shell::games(int* on) const {
+  if (!demo_) return shell::enabledGames(ids_, nApps_, gamesOff_, on);   // every game a grown-up left on, any profile
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
-  if (!demo_) {   // a game made for older players (App::minAge) is not on a younger profile's launcher
-    const uint8_t age = active_ >= 0 ? prof_.rec[active_].age : 0;
-    int n = 0;
-    for (int i = 0; i < m; i++) if (active_ < 0 || apps_[all[i]]->minAge() <= age) on[n++] = all[i];
-    return n;
+  for (int i = 0; i < m; i++) {   // a stable insertion by rank: the rest keep the launcher's order
+    const int r = demoRank(apps_[all[i]]->store());
+    int j = i;
+    for (; j > 0 && demoRank(apps_[on[j - 1]]->store()) > r; j--) on[j] = on[j - 1];
+    on[j] = all[i];
   }
-  int n = 0; bool picked[MAX_APPS] = {};   // the demo's picks first, a page of them
-  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) { on[n++] = k; picked[k] = true; } }
-  for (int i = 0; i < m; i++) if (!picked[all[i]]) on[n++] = all[i];   // then every other game switched on
-  return n;
+  return m;
 }
 
 // Swaps the storage and starts over: on, a fresh guest on the launcher; off, the kids' own profiles (the caller is
@@ -75,7 +83,7 @@ void Shell::enterMode(bool demo) {
   if (!demo) return;
   memset(&draft_, 0, sizeof draft_);
   snprintf(draft_.name, sizeof draft_.name, "Guest"); draft_.age = 8;
-  const char* stores[MAX_APPS]; const int n = appStores(stores);
+  const char* stores[MAX_STORES]; const int n = appStores(stores);
   const int id = shell::create(*st_, prof_, draft_, stores, n);
   news_.load(*st_, prof_, id); news_.fresh();
   select(id);
@@ -118,6 +126,10 @@ void Shell::updateShow() {
   if (attractDue(false)) startShow(true); else go(SH_LAUNCHER);   // straight on, not a flash of the launcher
 }
 void Shell::updateAttract() {
+  // The top strip works over a poster as on the launcher: held 1 s and let go, sleep; held 5 s, the way to Admin.
+  if (askSleep()) return;
+  if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
+  if (in_.tap && pressedTitle()) return;   // a strip hold let go early opens no game
   if (in_.tap) {   // a poster: that game; the brand card: the games
     const int k = show_ ? demoPick(show_ - 1) : -1;
     if (k >= 0) openIdx(k); else go(SH_LAUNCHER);
@@ -135,6 +147,12 @@ void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
   canvas::clip(canvas::FULL);
   if (!packed565::draw(pic, 0, 0, 1)) gfx565::clear(0);   // a broken picture: black, the loop goes on
+  if (!showAuto_ || !titleMs_) return;
+  // A grown-up holding the strip over a poster sees the launcher's battery and ring, so the hold shows it is working.
+  constexpr int X = 40, Y = 4, W = 80, H = 24;
+  gfx::rect(X, Y, W, H, C_SKY); drawBattery();
+  for (int y = Y; y < Y + H; y++)
+    for (int x = X; x < X + W; x++) gfx565::rect(x * 3, y * 3, 3, 3, rgb888_to_565(PALETTE_RGB[gfx::fb[y * gfx::W + x]]));
 }
 void Shell::debugShow() const {
   const bool show = screen_ == SH_SHOW;

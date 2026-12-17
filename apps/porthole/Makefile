@@ -39,6 +39,7 @@ test_toytown_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/toy-town-life/*.cpp
 test_pet_SRC := $(wildcard os/*.cpp) $(wildcard games/pets-club/*.cpp)
 test_pets_learn_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_pets_uk_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
+test_parrot_SRC := $(wildcard os/*.cpp) games/pets-club/parrot.cpp
 test_pets_books_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else
@@ -160,13 +161,27 @@ run-%: $(BUILD)/%
 	$<
 # The clock sweep's fast set, then seeds that once cut a session short (a clock set back past the last play, a game
 # left open over a break and then a reboot) or a rest (a clock set back during it), held strict. Seeds shift
-# whenever the shell, a game or the harness changes; test_shell's breakInAGame, clockBackRefills and idleNotCounted hold the same rules for good.
+# whenever the shell, a game or the harness changes; test_shell's breakInAGame, clockBackRefills, clockForwardKeepsSession and idleNotCounted hold the same rules for good.
 run-test_chaos_time: $(BUILD)/test_chaos_time
 	$<
 	$< --seed 17 --profile ntp --strict
 	$< --seed 30 --profile ntp --strict
 	$< --seed 5 --profile rtc --strict
 	$< --seed 408 --profile rtc --strict
+	$< --seed 48182 --profile firstboot --strict
+# Rally's fast set, then a board that woke after a race without it had begun and once waited on the grip page for
+# good. test_racing_together's wokeToRaceWithoutMe holds the rule.
+run-test_chaos_rally: $(BUILD)/test_chaos_rally
+	$<
+	$< --seed 16089638 --profile laggy
+# Tangle's fast set, then rooms where a split once ended the match differently on one board (a guest alone for a burst
+# of loss, a host lost for good with the others split, a round that waited for good on two boards done with it),
+# held strict. Seeds shift whenever Tangle, the party or the harness changes; test_party's splitHeals holds the rule.
+run-test_chaos_tangle: $(BUILD)/test_chaos_tangle
+	$<
+	$< --seed 1749 --profile bursty --strict
+	$< --seed 174 --profile bursty --strict
+	$< --seed 2874 --profile bursty --strict
 test: $(TESTS:%=run-%) run-touch-sweep
 # The touch sweep's fast set (host/sim.cpp --touch-sweep: the whole device behind host/touch_noise.h's fingers).
 run-touch-sweep: $(BUILD)/snap
@@ -247,6 +262,7 @@ lint: snap
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
+	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
 	$(PY) games/living-kingdom/tools/kingdom_art.py --check
@@ -291,7 +307,8 @@ ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL
 # (gcc) on 2026-11-09 after the Pets Club farm and shelter landed; raise it as coverage grows, never lower it.
 COV := build/coverage
 COV_MIN := 98.45
-COV_CXXFLAGS := -std=c++2b -O0 -g --coverage $(HOST_FLAGS)
+# -O1 as the plain build: the playtests take half the time of -O0, for the same line number (98.9 %, 2026-12-17).
+COV_CXXFLAGS := -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
 COV_SCENARIOS := $(foreach f,$(wildcard tests/playtests/*.txt),$(if $(findstring monkey,$(f)),,$(basename $(notdir $(f)))))
 # gcovr has no switch to fail on its own (WARNING) lines, so tools/fail-on-warning.sh does it.
 # GCOVR_HITS below needs gcovr 8.3: an older gcovr on PATH is passed over for uvx.
@@ -318,7 +335,7 @@ $(COV)/snap: $(call objs,$(COV)/obj,$(SRC) host/sim.cpp)
 	$(CXX) --coverage $^ -o $@ $(HOST_LIBS)
 
 # Objects stay between runs; the counts (.gcda) start from zero each time. The tests and the playtests all run at
-# once: the coverage runtime locks each .gcda while it merges into it. -O0 is slow, hence the time scale.
+# once: the coverage runtime locks each .gcda while it merges into it. Coverage counters slow them, hence the time scale.
 cov-reset:
 	mkdir -p $(COV) && find $(COV) -name '*.gcda' -delete
 cov-run-%: $(COV)/% cov-reset

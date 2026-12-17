@@ -140,6 +140,7 @@ bool trickAvailable(const Save& s, int i);       // enough hearts to start train
 bool trickLessonToday(const Save& s, uint32_t now, int i);
 void trickLessonPassed(Save& s, uint32_t now, int i);
 int  learnedTrickCount(const Save& s);
+int  randomLearnedTrick(Save& s);       // one of the learned tricks at random; -1 with none
 // Puzzles and little reads: a right answer is kept and brings the dog a little closer (bond); every PUZZLES_PER_STAR
 // right puzzles or READS_PER_STAR right reads is a star for the kid's wallet (os/stars.h). Both return true when this
 // answer earned one. Little reads move a level 1..READ_LEVELS: READ_STREAK_UP right in a row up one, a miss down one,
@@ -155,6 +156,7 @@ void gotHat(Save& s, int h);                     // a gift's or a bought hat (Ha
 bool giftReady(const Save& s, uint32_t now);
 enum GiftKind : uint8_t { GIFT_HAT = 1, GIFT_TREATS, GIFT_PARTY };   // 0 was a book: books are all on the shelf now
 struct Gift { GiftKind kind; uint8_t index; };
+bool partyDue(const Save& s, uint32_t now);   // today's gift is the age-7 party
 Gift openGift(Save& s, uint32_t now);
 void touchDay(Save& s, uint32_t now);            // call on any interaction: streak + daily resets
 bool earnSticker(Save& s, int id);               // true if newly earned

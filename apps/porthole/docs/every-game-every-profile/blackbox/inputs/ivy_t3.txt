@@ -1,0 +1,138 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 128 80
+wait 1500
+tap 78 120
+tilt -500 0 860
+wait 1500
+snap ivy_t_w1
+screen
+tilt 600 100 800
+wait 1500
+snap ivy_t_w2
+screen
+tilt -200 -300 900
+wait 1500
+snap ivy_t_w3
+screen
+tilt 700 0 700
+wait 1500
+snap ivy_t_w4
+screen
+tap 100 60
+tilt -700 200 700
+wait 1500
+snap ivy_t_w5
+screen
+tilt 0 500 860
+wait 1500
+snap ivy_t_w6
+screen
+tilt 300 -200 900
+wait 1500
+snap ivy_t_w7
+screen
+tilt -600 0 800
+wait 1500
+snap ivy_t_w8
+screen
+tap 100 60
+tilt 800 300 500
+wait 1500
+snap ivy_t_w9
+screen
+tilt -300 0 950
+wait 1500
+snap ivy_t_w10
+screen
+tilt -500 0 860
+wait 1500
+snap ivy_t_w11
+screen
+tilt 600 100 800
+wait 1500
+snap ivy_t_w12
+screen
+tap 100 60
+tilt -200 -300 900
+wait 1500
+snap ivy_t_w13
+screen
+tilt 700 0 700
+wait 1500
+snap ivy_t_w14
+screen
+tilt -700 200 700
+wait 1500
+snap ivy_t_w15
+screen
+tilt 0 500 860
+wait 1500
+snap ivy_t_w16
+screen
+tap 100 60
+tilt 300 -200 900
+wait 1500
+snap ivy_t_w17
+screen
+tilt -600 0 800
+wait 1500
+snap ivy_t_w18
+screen
+tilt 800 300 500
+wait 1500
+snap ivy_t_w19
+screen
+tilt -300 0 950
+wait 1500
+snap ivy_t_w20
+screen
+tap 100 60
+tilt -500 0 860
+wait 1500
+snap ivy_t_w21
+screen
+tilt 600 100 800
+wait 1500
+snap ivy_t_w22
+screen
+tilt -200 -300 900
+wait 1500
+snap ivy_t_w23
+screen
+tilt 700 0 700
+wait 1500
+snap ivy_t_w24
+screen
+tap 100 60
+tilt -700 200 700
+wait 1500
+snap ivy_t_w25
+screen
+tilt 0 500 860
+wait 1500
+snap ivy_t_w26
+screen
+tilt 300 -200 900
+wait 1500
+snap ivy_t_w27
+screen
+tilt -600 0 800
+wait 1500
+snap ivy_t_w28
+screen
+tap 100 60
+tilt 800 300 500
+wait 1500
+snap ivy_t_w29
+screen
+tilt -300 0 950
+wait 1500
+snap ivy_t_w30
+screen
+ui

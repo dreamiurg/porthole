@@ -95,6 +95,7 @@ struct Bus;
 struct Port final : lan::Radio {
   struct Pkt { uint32_t from; std::vector<uint8_t> data; };
   Bus* bus; uint32_t addr; bool on = false;
+  bool away = false;   // out of range of every other board, its radio still on (a test's split)
   std::deque<Pkt> inbox;
   Port(Bus* b, uint32_t a) : bus(b), addr(a) {}
   void start() override { on = true; }
@@ -117,11 +118,11 @@ struct Bus {
   void broadcast(uint32_t from, const void* d, size_t len) {
     const uint8_t* b = (const uint8_t*)d;
     for (Port* p : ports)
-      if (p->on && p->addr != from) p->inbox.push_back({from, std::vector<uint8_t>(b, b + len)});
+      if (p->on && !p->away && p->addr != from) p->inbox.push_back({from, std::vector<uint8_t>(b, b + len)});
   }
 };
 inline void Port::send(const void* d, size_t len, uint32_t to) {
-  if (!on || len > lan::MAX_PACKET) return;
+  if (!on || away || len > lan::MAX_PACKET) return;
   (void)to;   // the board only broadcasts; the receiver checks who it is for
   if (bus->stats) bus->stats->sent++;
   bus->broadcast(addr, d, len);

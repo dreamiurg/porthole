@@ -5,7 +5,7 @@
 newgame Sam Biscuit
 wait 2400
 # no dog on the farm yet: no frames, and their spot on the wall does nothing
-tap 53 53
+tap 53 72
 wait 450
 expect-screen home
 tap 40 27
@@ -174,11 +174,12 @@ wait 450
 expect-screen home
 expect hasDog=0
 # visiting Biscuit (the frame and his picture pressed long) has no Bring back, and its spot does nothing
-down 53 53
+down 53 72
 wait 1000
 up
 wait 450
 expect-screen wall
+wait 700   # Farm friends takes a picture only a second after it opened
 down 80 104
 wait 1000
 up
@@ -318,9 +319,10 @@ snap 07_home_choco
 # Biscuit's frame on the wall opens Farm friends; back comes home
 ui-check home-wall1
 snap 07a_room_with_frame
-tap 53 53
+tap 53 72
 wait 450
 expect-screen wall
+wait 700   # Farm friends takes a picture only a second after it opened
 expect oldest=Biscuit
 ui-check wall1
 snap 07b_wall
@@ -403,9 +405,10 @@ up
 wait 450
 expect-screen home
 # two frames side by side on Farm friends; back is the empty room again
-tap 53 53
+tap 53 72
 wait 450
 expect-screen wall
+wait 700   # Farm friends takes a picture only a second after it opened
 expect newest=Choco
 ui-check wall2
 snap 07c_wall_two
@@ -515,7 +518,7 @@ expect-screen home
 expect asleep=0
 expect hasDog=0
 expect wall=3
-tap 53 53
+tap 53 72
 wait 450
 expect-screen wall
 expect newest=Bingo
@@ -557,7 +560,7 @@ expect wall=4
 expect hasDog=1
 ui-check home-wall4
 snap 13_room_four_frames
-tap 53 53
+tap 53 72
 wait 450
 expect-screen wall
 expect oldest=Choco
@@ -568,17 +571,18 @@ snap 14_wall_four
 # fresh gate, stops on Farm friends and never visits the oldest dog
 tap 80 12
 wait 450
-tap 53 53
-tap 53 53
+tap 53 72
+tap 53 72
 wait 450
 expect-screen wall
 tap 80 12
 wait 450
-tap 53 53
+tap 53 72
 wait 600
-tap 53 53
+tap 53 72
 wait 450
 expect-screen wall
+wait 700   # Farm friends takes a picture only a second after it opened
 # the newest, bottom right: Charcoal's name is the widest on the farm's two lines too
 tap 105 127
 wait 450

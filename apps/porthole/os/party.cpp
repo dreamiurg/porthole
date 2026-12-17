@@ -7,6 +7,7 @@
 namespace party {
 
 constexpr uint8_t F_IN = 1, F_READY = 2;
+constexpr uint8_t F_STRAY = 8;   // this board went off the air itself (dark) while locked: apart for good, no heal
 constexpr int F_LOST = 4;   // flags bits 4..7: the members this board lost (silent DROP_MS), by slot
 static_assert(F_LOST + MAX <= 8, "a bit a member in the flags byte");
 constexpr int GOODBYES = 3;              // leave(): frames get lost, so say it a few times
@@ -149,11 +150,36 @@ bool Party::keepPayload(Member& m, const Frame& f, size_t len) {
 
 // A member lost by any of them is lost to all, so every board holds the same party: one this board still hears is
 // gone here too; and a board the others lost (a fade one way) is alone, as they hold it.
+// A member back a moment ago is not taken for gone on that word: it may be older than the news it is back.
 void Party::hearLost(uint8_t flags, int from) {
   for (int k = 0; k < count_; k++) {
     if (!(flags & (1 << (F_LOST + k)))) continue;
-    member_[k == selfIdx_ ? from : k].gone = true;   // it lost me: it is gone to me too (one that left stays left)
+    Member& m = member_[k == selfIdx_ ? from : k];   // it lost me: it is gone to me too (one that left stays left)
+    if (!back(m)) m.gone = true;
   }
+}
+
+// Member `from`, lost here, is heard again on this session: the two sides of a split meet. Each side's host is the
+// lowest address it still holds (a frame says whom its board lost), the same rule that elects one. The side whose host
+// is lower is the party: it takes `from` back (true) at once. The other gives way, holding who is there as the party
+// does, and then takes it back too. False: this side is the party, and `from` gives way once it hears it.
+bool Party::heal(uint8_t flags, int from) {
+  uint32_t theirs = 0;
+  for (int k = 0; k < count_; k++)
+    if (!(flags & (1 << (F_LOST + k))) && !member_[k].quit && (!theirs || member_[k].addr < theirs)) theirs = member_[k].addr;
+  const uint32_t ours = host(), now = ms_ ? ms_ : ms_ - 1;
+  if (theirs > ours) return false;
+  if (theirs < ours) {
+    for (int k = 0; k < count_; k++) {
+      Member& m = member_[k];
+      if (k == selfIdx_ || m.quit) continue;
+      if (flags & (1 << (F_LOST + k))) m.gone = true;
+      else if (m.gone) { m.gone = false; m.heardMs = m.backMs = now; }
+    }
+    gaveWay_++;
+  }
+  member_[from].backMs = now;
+  return true;
 }
 
 // Member m heard on another session: still in the lobby, moving here, or gone.
@@ -174,7 +200,11 @@ void Party::hearMember(const Frame& f, size_t len, uint32_t from) {
     if (m.addr != from || i == selfIdx_) continue;
     const bool ours = f.session == session_;
     if (ours && !keepPayload(m, f, len)) return;   // a gone one's too: a board that went dark still has its finish
-    if (m.gone && !(m.quit && ours)) return;   // gone for good, unless it went to another party that gave way to this one
+    // gone for good, unless it went to another party that gave way to this one, or was lost and the split heals
+    if (m.gone) {
+      const bool apart = stray_ || (f.flags & F_STRAY);
+      if (!ours || (!m.quit && (apart || !heal(f.flags, i)))) return;
+    }
     if (ours) {
       m.gone = m.quit = false;
       m.joined = true; m.heardMs = ms_; m.ready = f.flags & F_READY;
@@ -243,7 +273,7 @@ void Party::gather() {
 }
 
 void Party::lock(const uint32_t* order, int n, uint32_t session) {
-  session_ = session; count_ = n; selfIdx_ = -1; lockMs_ = ms_;
+  session_ = session; count_ = n; selfIdx_ = -1; lockMs_ = ms_; stray_ = false;
   gathering_ = false; ins_ = 0; due_ = true;
   for (int i = 0; i < n; i++) {
     Member& m = member_[i];
@@ -259,7 +289,7 @@ void Party::send() {
   Frame f;
   memset(&f, 0, HEAD);   // the payload's bytes past len never go out
   f.magic = MAGIC; f.version = VERSION; f.game = game_; f.avatar = avatar_;
-  f.flags = (uint8_t)((in_ ? F_IN : 0) | (ready_ ? F_READY : 0));
+  f.flags = (uint8_t)((in_ ? F_IN : 0) | (ready_ ? F_READY : 0) | (stray_ ? F_STRAY : 0));
   for (int i = 0; i < count_; i++) if (member_[i].gone && !member_[i].quit) f.flags |= (uint8_t)(1 << (F_LOST + i));
   f.session = session_;
   f.inFor = in_ ? ms_ - inSinceMs_ : 0;
@@ -282,25 +312,29 @@ void Party::drain() {
   }
 }
 
+// Members silent DROP_MS are gone. Off the air that long itself (a dark screen, the radio let go), the others have
+// lost this board, so it loses them all; its game stood still meanwhile, so it never heals back into the party: a
+// stray, and the others never take it back.
+void Party::dropSilent(bool stray) {
+  if (stray) stray_ = true;
+  for (int i = 0; i < count_; i++)
+    if (i != selfIdx_ && (stray || ms_ - member_[i].heardMs > DROP_MS)) member_[i].gone = true;
+}
+
 void Party::tick(uint32_t ms) {
   ms_ = ms;
-  // Off the air for DROP_MS (a dark screen, the radio let go): the others have lost this board, so it loses them.
-  if (ms - liveMs_ > DROP_MS) for (int i = 0; i < count_; i++) if (i != selfIdx_) member_[i].gone = true;
+  if (ms - liveMs_ > DROP_MS && locked()) dropSilent(true);
   if (!radio_ || radio_->state() != lan::S_READY) return;
   liveMs_ = ms;
   drain();
-  if (locked()) {
-    for (int i = 0; i < count_; i++)
-      if (i != selfIdx_ && ms - member_[i].heardMs > DROP_MS) member_[i].gone = true;
-  } else {
-    gather();
-  }
+  if (locked()) dropSilent(false);
+  else gather();
   const uint32_t every = locked() ? SEND_MS : HERE_MS;
   if (due_ || ((locked() || open_) && ms - sentMs_ >= every)) send();
 }
 
 void Party::leave() {
-  in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; gathering_ = false; ins_ = 0; ready_ = false; len_ = 0;
+  in_ = false; session_ = 0; count_ = 0; selfIdx_ = -1; stray_ = false; gathering_ = false; ins_ = 0; ready_ = false; len_ = 0;
   goodbye();
 }
 
