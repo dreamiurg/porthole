@@ -17,7 +17,9 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   Adult's profile (age 18, not a teen's, not demo mode) PLAY sits higher too and LAB beside it opens the Lab (below).
   With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "TAP MIDDLE TO HOP".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
-  you will go (players start on the diagonals, clear of the score row and the home sign). Straight ahead for the round
+  you will go (players start on the diagonals, clear of the score row and the home sign), and "YOU" in your trail's
+  colour beside your head (above it in the lower half, below in the upper), there through the count and the round's
+  first 1.5 s, together too, each board its own (playtest: a young player could not tell which trail was theirs). Straight ahead for the round
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
   axis (`controls::Stick`, `nearLevel`): a crooked hold is taken as it is; a board tilted further at GO is steering, so
   level is straight ahead. A board never held still starts at 3 s from where it is. A grip changed mid-round and held
@@ -29,7 +31,8 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   bots finish three times faster, and a tap plays the rest at twelve times ("OUT   TAP TO SKIP"). The home sign needs a hold here (a hand on the case may brush it; a tap says
   "HOLD TO LEAVE"), and it lies under the trails, so nothing on the arena is hidden by it.
 - The hints and the score row lie under the heads, in a dim grey every trail's core outshines, so a line is never
-  hidden by words.
+  hidden by words. Once you are out the hint ("OUT ...") is bright instead: no line of yours is left to hide, and a
+  young player missed the dim one.
 - Over (2.6 s: the crash alone for 0.6 s, then a card with "+N FOR YOU" and "FIRST TO 10", "TIED ON TOP" once a tie at 10 or more plays on, or "PINK HAS 10" on the round that ends the match), then the
   next round; Win: every player's points, tap to play again (together, the party's: Together, below).
 - Grips: held upright or in the wheel puck (os/steer.h's WHEEL), turning the board about the glass steers like a car,

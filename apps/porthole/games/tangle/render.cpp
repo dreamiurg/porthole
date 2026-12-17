@@ -223,11 +223,11 @@ void catchUp(const View& v) {
 
 float lift(const Player& p) { return p.airMs ? sinf((1 - (float)p.airMs / HOP_MS) * 3.14159265f) : 0; }
 constexpr int HEAD_PAD = 21;   // the ring round your head at the top of a hop: 14 px and its glow
-CBox headBox(const Round& r, int i) {
+CBox headBox(const Round& r, int i, int more = 22) {   // more: past the ring, for a hop's lift and the count's arrow
   const Player& p = r.p[i];
   const int x0 = (int)fminf(p.x, lastX_[i]), x1 = (int)fmaxf(p.x, lastX_[i]);
   const int y0 = (int)fminf(p.y, lastY_[i]), y1 = (int)fmaxf(p.y, lastY_[i]);
-  return {x0 - HEAD_PAD - 22, y0 - HEAD_PAD - 22, x1 + HEAD_PAD + 23, y1 + HEAD_PAD + 23};   // a hop lifts it 10 px; the count's arrow
+  return {x0 - HEAD_PAD - more, y0 - HEAD_PAD - more, x1 + HEAD_PAD + more + 1, y1 + HEAD_PAD + more + 1};   // a hop lifts it 10 px
 }
 constexpr uint32_t FX_MS = 1200;
 float fxRadius(const Fx& f, uint32_t ms) {
@@ -236,6 +236,16 @@ float fxRadius(const Fx& f, uint32_t ms) {
 }
 bool fxLive(const Round& r, const Fx& f) { return r.ms - f.ms < (f.kind == FX_CRASH ? FX_MS : FX_MS / 2); }
 
+// The YOU label beside your head: the count and the round's first 1.5 s (playtest: a young player could not tell which
+// trail was theirs). Above a head in the lower half, below one in the upper, so it keeps off the hints and the
+// score row at the bottom and the home sign at the top (the starts are on the diagonals).
+constexpr uint32_t YOU_MS = 1500;
+constexpr int YOU_PAD = 34;   // past HEAD_PAD: the label's 32 px, its height and glow, a hop's lift
+bool youMark(const View& v) { return v.you >= 0 && (v.page == Page::Count || (v.page == Page::Play && v.round->ms < YOU_MS)); }
+void youLabel(const Player& p, float y, uint32_t col) {
+  const float u = 2.2f;
+  text((int)lroundf(p.x), (int)lroundf(y + (p.y > CY ? -32 : 32) - 3 * u), "YOU", u, pen(INK, col, 0.4f * u + 0.3f));
+}
 void heads(const View& v) {
   const Round& r = *v.round;
   for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -248,6 +258,7 @@ void heads(const View& v) {
     if (i != v.you) continue;
     // Your ring: white while the round's hop is still yours (not lime: a bot is), a thin grey one once it is used.
     ring(p.x, y, 10 + l * 4, v.hopLeft ? pen(0xffffff, INK, 1.2f) : solid(0x6a7a80, 0.8f));
+    if (youMark(v)) youLabel(p, y, COLS[i]);
     if (v.page == Page::Count) {   // which way you will go
       const float ax = p.x + cosf(p.a) * 30, ay = p.y + sinf(p.a) * 30;
       const Pen a = pen(INK, COLS[i], 1.3f);
@@ -409,7 +420,8 @@ void holdBar(const ui::Box& b, float hold) {
 void playPage(const View& v) {
   if (v.touch) bands();
   const char* h = hint(v);
-  if (h) words(CX, 330, h, 2.8f, v.fast ? HUD_DIM : HUD);
+  // Out, it reads bright: no line of yours is left to hide (playtest: a young player missed a dim OUT).
+  if (h) words(CX, 330, h, 2.8f, v.fast ? INK : HUD);
   if (!v.lab) { scores(v, 398); return; }
   char s[24];
   snprintf(s, sizeof s, "HOLES %d/%d", v.passed, v.tried);   // passed of tried
@@ -553,7 +565,7 @@ uint32_t look(const View& v) {
   if (v.page == Page::Count) { add(v.countLeftMs / 500); add((uint32_t)(v.holding * 48)); }
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
-  add(v.fast); add(v.hopLeft); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
+  add(v.fast); add(v.hopLeft); add(youMark(v)); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
   add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
   add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
   for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
@@ -577,7 +589,7 @@ void draw(const View& v) {
   if (!flat(v.page)) {
     for (int i = 0; i < MAX_PLAYERS; i++) {
       const Player& p = r.p[i];
-      m[n++] = {p.alive ? headBox(r, i) : canvas::NONE, p.alive ? (int)lroundf(p.x * 8) * 7919 + (int)lroundf(p.y * 8) * 31 + (int)(lift(p) * 20) : 0};
+      m[n++] = {p.alive ? headBox(r, i, i == v.you && youMark(v) ? YOU_PAD : 22) : canvas::NONE, p.alive ? (int)lroundf(p.x * 8) * 7919 + (int)lroundf(p.y * 8) * 31 + (int)(lift(p) * 20) : 0};
     }
     for (const Fx& f : r.fx) m[n++] = {fxBox(r, f), (int)(r.ms - f.ms) / 20};
   }
