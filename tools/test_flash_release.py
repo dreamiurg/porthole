@@ -98,4 +98,14 @@ with tempfile.TemporaryDirectory() as tmp:
     before = len(asked)
     fr.main(["0.45.10", "/dev/ttyACM0"], get)
     assert len(asked) == before and guarded[-1] == ("/dev/ttyACM0", "0.45.10")
+    assert fr.sf.RERUN == "make -C apps/porthole flash-release VER=0.45.10 PORT=/dev/ttyACM0"
+
+    # A board that stops answering after the backup: the guard exits, and nothing is written.
+    def silent_guard(port: str, release: str | None = None) -> str:
+        sys.exit("the board stopped answering")
+
+    fr.sf.backup_and_check = silent_guard
+    writes = len(ran)
+    assert "stopped answering" in refused(fr.main, ["beta", ""], get)
+    assert len(ran) == writes and fr.sf.RERUN == "make -C apps/porthole flash-release VER=0.45.10"
 print("flash_release self-check passed")

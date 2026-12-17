@@ -83,6 +83,7 @@ def main(argv: list[str], get: Callable[[str], bytes] = fetch) -> None:
     ver, port = (*argv, "", "")[:2]
     ver = resolve(ver or "beta", get)
     folder, parts = download(ver, get)
+    sf.RERUN = f"make -C apps/porthole flash-release VER={ver}" + (f" PORT={port}" if port else "")
     print(f"flash_release: porthole {ver}, parts checked: {', '.join(f'{n}@{o:#x}' for o, n in parts)}", flush=True)
     port = sf.backup_and_check(port, release=ver)
     cmd = write_cmd(port, folder, parts)

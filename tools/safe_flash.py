@@ -9,7 +9,9 @@ Run by `make flash` as: safe_flash.py [--port P] -- <upload command...>; the res
   2. reads "sys"/"ran" (the release last booted, firmware/main.cpp) and "sys"/"tried" (the last one downloaded over
      the air) from that copy, and stops unless the newer one's tag is in HEAD. A build from a branch cut before it is older firmware than the board's: in 2026-11 one
      ran over 0.43.9 and hid three of four profiles until a newer build went back on. ALLOW_OLDER=1 skips the check.
-tools/flash_release.py runs the same two steps (backup_and_check) against a published release's version instead of HEAD.
+  3. waits for the board to answer again after the backup's reset, retrying with backoff and finding the port again
+     by VID if it came back under a new name; if it stays silent, writes nothing and says to power-cycle it.
+tools/flash_release.py runs the same three steps (backup_and_check) against a published release's version instead of HEAD.
 Restore a copy with: pio pkg exec -p tool-esptoolpy -- esptool.py -p PORT write_flash 0x9000 <copy>
 (an nvs2 copy at 0xFF8000). ALLOW_OLDER=1 onto a build from before nvs2 can lose nvs2: that build's telemetry log
 takes the whole coredump partition, reads nvs2 as a broken log and erases it. Its copy is how to put it back.
@@ -29,6 +31,10 @@ NVS_OFFSET, NVS_SIZE = 0x9000, 0x5000  # apps/porthole/partitions.csv
 NVS2_OFFSET, NVS2_SIZE = 0xFF8000, 0x8000  # coredump (0xFF0000, 64 KB) after the log's 32 KB: os/nvs_stores.h
 PAGE, ENTRIES = 4096, 126
 BOARD_VIDS = ("VID:PID=1A86:", "VID:PID=303A:")  # the CH343 bridge, the ESP32-S3's own USB
+# Seconds before each connect attempt after the backup, and the reset each uses: the bridge's reset lines first, then
+# the S3's own USB reset (a board on the S3's port can come back from the watchdog reset deaf to the first).
+RETRIES = ((1, "default_reset"), (2, "usb_reset"), (4, "default_reset"), (8, "usb_reset"))
+RERUN = "make -C apps/porthole flash"  # what to run again after a power cycle; flash_release.py sets its own
 # The main checkout's local/, never a worktree's: removing a worktree would delete the copies with it.
 _common = subprocess.run(
     ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True, cwd=Path(__file__).parent, check=True
@@ -40,16 +46,44 @@ def esptool_cmd(port: str) -> list[str]:
     return ["pio", "pkg", "exec", "-p", "tool-esptoolpy", "--", "esptool.py", "--chip", "esp32s3", "-p", port]
 
 
+def power_cycle() -> str:
+    return f"If the board does not answer, unplug it and plug it back in, then run the same command again:\n  {RERUN}"
+
+
 def esptool(port: str, *args: str) -> str:
     r = subprocess.run([*esptool_cmd(port), *args], capture_output=True, text=True)
     if r.returncode:
-        sys.exit(f"safe_flash: esptool failed, nothing flashed:\n{r.stdout}{r.stderr}")
+        sys.exit(f"safe_flash: esptool failed, nothing flashed:\n{r.stdout}{r.stderr}{power_cycle()}")
     return r.stdout
 
 
-def find_port() -> str:
+def connects(port: str, before: str) -> bool:
+    """Whether the board answers esptool. It stays in its bootloader (no_reset), waiting for the write that follows."""
+    cmd = [*esptool_cmd(port), "--before", before, "--after", "no_reset", "chip_id"]
+    return not subprocess.run(cmd, capture_output=True).returncode
+
+
+def board_ports() -> list[str]:
     out = subprocess.run(["pio", "device", "list", "--json-output"], capture_output=True, text=True, check=True)
-    ports = [d["port"] for d in json.loads(out.stdout) if any(v in d["hwid"] for v in BOARD_VIDS)]
+    return [d["port"] for d in json.loads(out.stdout) if any(v in d["hwid"] for v in BOARD_VIDS)]
+
+
+def reconnect(port: str, backup: Path) -> str:
+    """The port the board answers on after the backup's reset, waiting and retrying; exits with nothing written if
+    it stays silent. The reset can bring the USB port back under a new name: then the one board found by VID."""
+    for wait, before in RETRIES:
+        time.sleep(wait)
+        if connects(port, before):
+            return port
+        print(f"safe_flash: the board did not answer on {port} ({before}); trying again", flush=True)
+        ports = board_ports()
+        if len(ports) == 1:
+            port = ports[0]
+    sys.exit(f"safe_flash: the board stopped answering after the backup. Nothing written; the saves are backed up in\n  {backup}\n{power_cycle()}")
+
+
+def find_port() -> str:
+    ports = board_ports()
     if len(ports) != 1:
         sys.exit(f"safe_flash: found {len(ports)} boards {ports}; pass PORT=...")
     return ports[0]
@@ -99,7 +133,8 @@ def has_release(release: str) -> bool:
 
 def backup_and_check(port: str, release: str | None = None) -> str:
     """Back up the board's nvs and stop if what goes on is older than what the board has run or downloaded: this
-    checkout (it must contain that release's tag), or `release`, a published version. Returns the port."""
+    checkout (it must contain that release's tag), or `release`, a published version. Returns the port the board
+    answers on, with the board waiting in its bootloader for the write."""
     port = port or find_port()  # make passes "" for none
     BACKUPS.mkdir(parents=True, exist_ok=True)
     read, read2 = BACKUPS / "reading.bin", BACKUPS / "reading2.bin"
@@ -129,13 +164,16 @@ def backup_and_check(port: str, release: str | None = None) -> str:
                 "Flashing it would put older firmware over the kids' newer saves. Flash a newer release, or rebase on\n"
                 "origin/main; ALLOW_OLDER=1 overrides. Nothing flashed."
             )
-    return port
+    return reconnect(port, copy)
 
 
 def main() -> None:
     args = sys.argv[1:]
     sep = args.index("--")
-    port = backup_and_check(args[1] if args[0] == "--port" and sep == 2 else "")
+    port = args[1] if args[0] == "--port" and sep == 2 else ""
+    global RERUN
+    RERUN += f" PORT={port}" if port else ""
+    port = backup_and_check(port)
     upload = args[sep + 1 :]
     os.execvp(upload[0], [*upload, "--upload-port", port])
 

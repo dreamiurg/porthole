@@ -11,6 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import safe_flash as sf  # noqa: E402
 
+real_esptool = sf.esptool
+
 WRITTEN, ERASED = 2, 0
 
 
@@ -71,6 +73,9 @@ reads: list[tuple[str, ...]] = []
 with tempfile.TemporaryDirectory() as tmp:
     sf.BACKUPS = Path(tmp)
     sf.esptool = fake_esptool
+    sf.RETRIES = tuple((0, before) for _, before in sf.RETRIES)
+    sf.board_ports = lambda: ["/dev/fake"]
+    sf.connects = lambda port, before: True
     assert sf.backup_and_check("/dev/fake", release="0.43.9") == "/dev/fake"
     assert sf.backup_and_check("/dev/fake", release="0.44.0") == "/dev/fake"
     try:
@@ -85,3 +90,46 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(list((Path(tmp) / "aabbccddeeff").glob("nvs2-*.bin"))) >= 1  # and of nvs2
     assert set(reads) == {("0x9000", "0x5000"), ("0xff8000", "0x8000")}, reads  # only the two stores are read
 print("safe_flash release guard passed")
+
+# After the backup the board must answer again before anything is written (tools/flash_release.py writes next).
+
+
+def deaf_for(n: int, ports: list[str]):
+    """A board that ignores the first n connects, listed under `ports` (a reset can rename its USB port)."""
+    tries: list[tuple[str, str]] = []
+
+    def connects(port: str, before: str) -> bool:
+        tries.append((port, before))
+        return port in ports and len(tries) > n
+
+    sf.connects, sf.board_ports = connects, lambda: ports
+    return tries
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    sf.BACKUPS = Path(tmp)
+    tries = deaf_for(2, ["/dev/fake"])
+    assert sf.backup_and_check("/dev/fake", release="0.44.0") == "/dev/fake"
+    assert tries == [("/dev/fake", "default_reset"), ("/dev/fake", "usb_reset"), ("/dev/fake", "default_reset")], tries
+    tries = deaf_for(0, ["/dev/renamed"])  # the port came back under a new name
+    assert sf.backup_and_check("/dev/fake", release="0.44.0") == "/dev/renamed"
+    assert tries == [("/dev/fake", "default_reset"), ("/dev/renamed", "usb_reset")], tries
+    tries = deaf_for(99, ["/dev/fake"])
+    try:
+        sf.backup_and_check("/dev/fake", release="0.44.0")
+        raise AssertionError("a silent board was not refused")
+    except SystemExit as e:
+        msg = str(e.code)
+    assert len(tries) == len(sf.RETRIES) and {b for _, b in tries} == {"default_reset", "usb_reset"}, tries
+    assert "Nothing written" in msg and "unplug it and plug it back in" in msg and sf.RERUN in msg, msg
+    assert str(max(Path(tmp).glob("*/nvs-*.bin"))) in msg, msg  # says where the backup is (the newest copy)
+print("safe_flash reconnect passed")
+
+# A failed backup read says to power-cycle too.
+sf.esptool_cmd = lambda port: [sys.executable, "-c", "import sys; sys.exit('Failed to connect')"]
+try:
+    real_esptool("/dev/fake", "read_flash")
+    raise AssertionError("a failed read was not refused")
+except SystemExit as e:
+    assert "nothing flashed" in str(e.code) and "Failed to connect" in str(e.code) and "unplug it" in str(e.code), e.code
+print("safe_flash read hint passed")
