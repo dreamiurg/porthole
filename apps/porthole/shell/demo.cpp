@@ -97,11 +97,10 @@ bool Shell::saveDemo(bool on) {
   enterMode(on);
   return true;
 }
-// The sim's `dbg demo` and `dbg together`: Device 3/3's switches, from anywhere but a game (it keeps its radio).
+// The sim's `dbg demo`: Device 3/3's switch, from anywhere but a game.
 void Shell::debugDemo(const char* cmd) {
   if (screen_ == SH_APP) return;
   if (!strcmp(cmd, "demo")) saveDemo(!demo_);
-  if (!strcmp(cmd, "together")) saveTogether(!lan::enabled());
 }
 bool Shell::attractDue(bool inGame) const {
   return demo_ && !slept_ && activity_.idleMs(ms_) >= (inGame ? ATTRACT_GAME_MS : ATTRACT_LAUNCHER_MS);
@@ -157,6 +156,6 @@ void Shell::drawShow() {
 void Shell::debugShow() const {
   const bool show = screen_ == SH_SHOW;
   printf("[demo demo=%d attract=%d pic=%d]\n", demo_ ? 1 : 0, show && showAuto_ ? 1 : 0, show ? show_ : -1);
-  lan::Radio* const air = lan::radioSlot();   // Device 3/3's other switch, and the radio itself, gate or not
-  printf("[together together=%d radio_on=%d]\n", lan::enabled() ? 1 : 0, air && air->state() != lan::S_OFF ? 1 : 0);
+  lan::Radio* const air = lan::radio();   // whether a game has the radio started
+  printf("[together radio_on=%d]\n", air && air->state() != lan::S_OFF ? 1 : 0);
 }

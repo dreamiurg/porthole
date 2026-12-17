@@ -70,7 +70,19 @@ void Game::fillWire() {
   party_.setPayload(&w, sizeof w);
 }
 
+// The radio is on while the track cards say this kid is here or a race together is on, and off for a solo race, the
+// garage and the boards: a solo kid's battery is not spent listening. start() and stop() only on a change.
+void Game::air() {
+  const bool want = radio_ && (screen_ == Screen::Tracks || duo_);
+  if (want == airOn_) return;
+  airOn_ = want;
+  if (want) { radio_->start(); return; }
+  party_.open(false);   // a kid in on the cards says goodbye first, as leave() does
+  radio_->stop();
+}
+
 void Game::togetherTick(uint32_t dt) {
+  air();
   if (party_.state() == lan::S_OFF) return;
   const bool wasIn = party_.amIn();
   party_.open(screen_ == Screen::Tracks && !duo_);

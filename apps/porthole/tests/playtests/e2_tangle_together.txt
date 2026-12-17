@@ -1,4 +1,4 @@
-# Tangle with Race together on (Device 3/3, on by default): the title has TOGETHER under PLAY; it opens the lobby, which looks for
+# Tangle with racing together always on: the title has TOGETHER under PLAY; it opens the lobby, which looks for
 # boards nearby (none here) and goes back to the title; PLAY still starts the solo match. Two to four sims playing
 # together: tools/together.py --game tangle.
 reset
@@ -7,7 +7,7 @@ profile Sam 18
 app tangle
 wait 800
 expect-screen tangle_title
-expect together=1
+expect radio_on=0
 ui-check tangle_title-together
 snap e2_tangle_title_together
 tap 80 134

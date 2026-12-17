@@ -179,16 +179,15 @@ static const ui::Box DEV_CLOCK = {30, 58, 48, 19}, DEV_SOUND = {82, 58, 48, 19},
 static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 18};
 // Device 2/3: the grown-up code, its removal and the wizard again.
 static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_REMOVE = {42, 81, 76, 18}, DEV_AGAIN = {30, 102, 100, 19};
-// Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here; under it Race together.
-static const ui::Box DEV_DEMO = {30, 56, 100, 18}, DEV_TOGETHER = {30, 104, 100, 18};
+// Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here.
+static const ui::Box DEV_DEMO = {30, 68, 100, 18};   // the page's one block, centered
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 static const char* const ADMIN_TITLES[] = {"Device 1/3", "Device 2/3", "Device 3/3"};
-// Device's page arrows, and all of page 3 (the demo and Race together switches): true when the tap was theirs.
+// Device's page arrows, and all of page 3 (the demo switch): true when the tap was theirs.
 bool Shell::adminPaging() {
   if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
   if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
   if (adminPage_ != DEV_DEMO_PAGE) return false;
-  if (tapped(in_, DEV_TOGETHER) && !saveTogether(!lan::enabled())) toast("Could not save");
   if (!tapped(in_, DEV_DEMO)) return true;
   const bool on = !demo_;
   if (!saveDemo(on)) toast("Could not save");
@@ -221,18 +220,13 @@ void Shell::batteryLine(char* out, size_t n) {
   if (b.minutesLeft >= 90) snprintf(out + k, n - k, ", ~%d h left", (b.minutesLeft + 30) / 60);
   else if (b.minutesLeft >= 0) snprintf(out + k, n - k, ", ~%d min left", b.minutesLeft);
 }
-// Device 3/3: demo mode for a meetup table (what it does, and the way back here), then Race together.
+// Device 3/3: demo mode for a meetup table (what it does, and the way back here).
 void Shell::drawAdminSwitches() {
-  stextC(80, 46, "For a table of strangers", C_LTGRAY);
+  stextC(80, 58, "For a table of strangers", C_LTGRAY);
   sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
-  stextC(80, 77, "A guest, every game, no codes", C_LTGRAY);
-  stextC(80, 86, "or limits. Nothing is saved.", C_LTGRAY);
-  stextC(80, 95, "Leave: hold battery 5 s.", C_LTGRAY);
-  sbutton(DEV_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
-          down(in_, DEV_TOGETHER));
-  stextC(80, 125, "Sends name and avatar by", C_LTGRAY);   // what goes out (root AGENTS.md rule 4)
-  stextC(80, 134, "radio to boards nearby,", C_LTGRAY);
-  stextC(80, 143, "never the internet.", C_LTGRAY);
+  stextC(80, 89, "A guest, every game, no codes", C_LTGRAY);
+  stextC(80, 98, "or limits. Nothing is saved.", C_LTGRAY);
+  stextC(80, 107, "Leave: hold battery 5 s.", C_LTGRAY);
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
@@ -282,12 +276,6 @@ static bool saveByte(shell::Store& st, const char* key, bool on) {
 bool Shell::saveSound(bool on) {
   if (!saveByte(*st_, "sound", on)) return false;
   sound_ = on;
-  return true;
-}
-// Race together (os/lan.h's gate). The kids' store and the demo store share "sys", so either holds it.
-bool Shell::saveTogether(bool on) {
-  if (!saveByte(*st_, "together", on)) return false;
-  lan::setEnabled(on);
   return true;
 }
 // A failed flash write must not claim the code changed.

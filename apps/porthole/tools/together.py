@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rally's race together (or, --game tangle, a match of Tangle together) on two to four sims at once: `snap --serve` processes on this computer, each in its own
-directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here. Race together
-(Device 3/3) is on by default, so a fresh sim needs no switch.
+directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here. Playing
+together is always on, so a fresh sim needs no switch.
 
   python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]] [--game tangle [--apart]]   # after `make build/host/snap`
                                                                                        # writes OUTDIR/<kid>_*.bmp

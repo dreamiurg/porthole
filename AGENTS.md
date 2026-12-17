@@ -40,8 +40,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
    The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together, and Tangle played together,
    send the player's profile name and avatar over a short-range radio link (ESP-NOW broadcasts, no wifi network, never
-   past the room) to Portholes nearby, so the players see who is joining; only while Admin's Race together is on (on
-   by default since 2026-12-17; a grown-up can turn it off) and Rally's track cards, Tangle's lobby, or a race or match together are open, and
+   past the room) to Portholes nearby, so the players see who is joining; only while Rally's track cards, Tangle's
+   lobby, or a race or match together are open (always on, no switch: a user decision of 2026-12-17), and
    nothing else about the player goes with it (on the cards or in the lobby a broadcast says who is there with only the
    name and avatar; in a party, the game itself: Rally's levels and the car's place, Tangle's trail points, seats and
    scores). ESP-NOW broadcasts are not encrypted: any

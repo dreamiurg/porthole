@@ -1,7 +1,7 @@
 // Tangle together: two to four real Games on an in-memory radio (host/tangle_room.h), from TOGETHER on the title
 // through the lobby, the lock and whole matches; every board ends with the same scores and winner, no round stalls,
 // another board's trail stops a head, a board gone silent mid-round or the host gone mid-match never hangs the rest,
-// and the payload check keeps out what is not ours. With Race together off the title is the solo game's.
+// and the payload check keeps out what is not ours.
 #include "host/check.h"
 #include "host/tangle_room.h"
 
@@ -291,15 +291,6 @@ void hostLeavesOnWin() {
   sameEnd(r);
 }
 
-// Race together off: no TOGETHER, PLAY where it always was, and the radio never started.
-void switchedOff() {
-  lan::setEnabled(false);
-  chaos::Stats st;
-  Room r(2, 5, CLEAN, st);
-  r.run(0, 3000);
-  for (auto& p : r.b) CHECK(p->screen() == Screen::Title && !p->port.on);
-  lan::setEnabled(true);
-}
 // A board's Lab choice (USE THESE: touch, a faster trail) is for its own solo rounds: a round together runs at the
 // defaults on every board, so every board's rules stay the same.
 void labIgnored() {
@@ -326,10 +317,8 @@ void labIgnored() {
 
 int main() {
   for (int a = 0; a < 4; a++) memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]);
-  lan::setEnabled(true);   // Race together on (Device 3/3), as a fresh board boots: no shell here sets it
   puppets();
   wire();
-  switchedOff();
   match(2, 1);
   match(3, 2);
   match(4, 3);

@@ -12,8 +12,8 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 
 ## Player contract
 
-- Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. With Race together
-  on (Admin's Device 3/3) PLAY sits a little higher and TOGETHER under it opens the lobby (Together, below). On an
+- Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. PLAY sits a little
+  higher and TOGETHER under it opens the lobby (Together, below); a build with no radio (the browser) has PLAY alone. On an
   Adult's profile (age 18, not a teen's, not demo mode) PLAY sits higher too and LAB beside it opens the Lab (below).
   With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "TAP MIDDLE TO HOP".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
@@ -92,8 +92,8 @@ every round (`tangle_round`, and the serial trace below). Only on an Adult's tit
 
 ## Together
 
-Only while Admin's Race together is on (`lan::radio()` non-null at enter; demo mode never). Off, Tangle is the solo
-game and never touches the radio. Code: `together.*` (the payload), `game_together.cpp` (the Game's side).
+Always on where the build has a radio (`lan::radio()` non-null at enter; demo mode never); with none, Tangle is the
+solo game and never touches the radio. Code: `together.*` (the payload), `game_together.cpp` (the Game's side).
 
 - Lobby (`tangle_lobby`): TOGETHER starts the radio (once a visit) and opens `os/party.h`'s lobby for game id
   `together::GAME`. It lists "YOU" and the boards on Tangle's lobby (their profile names, lime once in), then the
@@ -179,7 +179,7 @@ synthetic trace. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a st
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
 on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio
-untouched with Race together off; names (eight letters and a Ukrainian one) on every page inside the glass, the left
+untouched before the lobby opens; names (eight letters and a Ukrainian one) on every page inside the glass, the left
 notice on every board, Again's rematch with two and three boards, a guest's AGAIN waiting, and the host gone on Win.
 `host/test_chaos_tangle.cpp`: the same room in `host/chaos.h`'s air (`make test` a fast set, `make chaos` the sweep). `host/fuzz.h`'s `tangle` target tampers with the frames of a session.
 Playtests: `tests/playtests/e*_tangle_*.txt`.

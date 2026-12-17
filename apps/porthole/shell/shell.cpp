@@ -19,10 +19,10 @@ static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
   if (hasProfiles) shell::saveSetup(st, s);
   return hasProfiles;   // a write that failed never opens the wizard either
 }
-// An Admin switch's one byte in "sys": a stored 1 is on, any other stored value off; no key at all is its default.
-static bool storedOn(shell::Store& st, const char* key, bool fresh = false) {
+// An Admin switch's one byte in "sys": a stored 1 is on, anything else (no key too) off.
+static bool storedOn(shell::Store& st, const char* key) {
   uint8_t v = 0;
-  return st.load("sys", key, &v, 1) == 1 ? v == 1 : fresh;
+  return st.load("sys", key, &v, 1) == 1 && v == 1;
 }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
   st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; bootSec_ = 0; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
@@ -37,7 +37,6 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
   warmupOn_ = storedOn(st, "warmup");
-  lan::setEnabled(storedOn(st, "together", true));   // Race together (Device 3/3): on until a grown-up turns it off
   quiz_ = nullptr; warm_ = false;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;

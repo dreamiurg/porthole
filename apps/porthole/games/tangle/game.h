@@ -1,5 +1,5 @@
 // Tangle: four trails on a round arena, steered by tilting the board; a round pays a point for each trail you
-// outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots, or with Race together on, two to
+// outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots, or two to
 // four boards nearby in one match (together.h, game_together.cpp). Nothing saved.
 #pragma once
 #include "app.h"
@@ -87,7 +87,7 @@ class Game final : public App {
   Watch watch_{};
   char marks_[128] = {};                   // this frame's trace events
 
-  // Together (game_together.cpp). Only while Admin's Race together is on: radio_ is lan::radio() at enter.
+  // Together (game_together.cpp). radio_ is lan::radio() at enter (nullptr in demo mode or with no radio).
   lan::Radio* radio_ = nullptr;
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together
