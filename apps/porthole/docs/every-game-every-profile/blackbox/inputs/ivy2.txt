@@ -1,0 +1,11 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 600
+snap ivy_l2
+ui
+tap 96 135
+wait 600
+snap ivy_l3
+ui

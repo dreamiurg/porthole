@@ -416,7 +416,7 @@ static void flow() {
   t.wait(600);
   t.tap(paint::EXIT.x + 12, paint::EXIT.y + 12);
   CHECK(t.game.wantsHome());
-  CHECK(t.game.minAge() == 13 && !t.game.takeSave(nullptr, nullptr, true) && t.game.surface() == SURFACE_RGB565);
+  CHECK(!t.game.takeSave(nullptr, nullptr, true) && t.game.surface() == SURFACE_RGB565);
 }
 
 // Playtest findings: a wobble during the count is not straight ahead, a grip changed mid-round steers in the new
@@ -847,6 +847,41 @@ static void glass(Session& s) {
     CHECK(in);
   }
 }
+// The YOU label: beside your head on the count and the round's first 1.5 s, in your colour, then gone; OUT reads bright.
+static int youTexts(Session& s) {   // text boxes in your colour (cyan, seat 0) within 20 logical px of your head
+  static std::vector<uint16_t> fb(480 * 480);
+  gfx::textLogEnabled = true; gfx::textLogReset();
+  gfx565::target(fb.data());
+  paint::forget();
+  s.game.render();
+  gfx::textLogEnabled = false;
+  int n = 0;
+  for (int i = 0; i < gfx::textLogCount; i++) {
+    const gfx::TextBox& t = gfx::textLog[i];
+    const float dx = t.x + t.w / 2.0f - s.you().x / 3, dy = t.y + t.h / 2.0f - s.you().y / 3;
+    n += t.color == 0x40f0ff && dx * dx + dy * dy < 20 * 20;
+  }
+  return n;
+}
+static void youMarker() {
+  Session s(false);
+  s.g = grip::UPRIGHT;
+  s.wait(600);
+  s.tap(paint::MAIN.x + 30, paint::MAIN.y + 12);
+  s.wait(100);
+  CHECK(s.on("tangle_count") && youTexts(s) == 1);
+  s.toPlay();
+  CHECK(s.game.round().ms < 1500 && youTexts(s) == 1);
+  s.wait(1600);
+  CHECK(s.on("tangle_play") && s.game.round().ms >= 1500 && youTexts(s) == 0);
+  s.game.debugCmd("out");
+  s.frame();
+  youTexts(s);
+  bool bright = false;
+  for (int i = 0; i < gfx::textLogCount; i++) bright |= gfx::textLog[i].color == 0xd9fbff && gfx::textLog[i].y > 100;
+  CHECK(bright);
+  paint::release();
+}
 static void labGlass() {
   Session s(false, &ADULT);
   s.wait(600);
@@ -898,6 +933,7 @@ int main() {
   labLong();
   labPlayAndTelemetry();
   labGlass();
+  youMarker();
   labIncremental();
   ownSpeed();
   printf("test_tangle: all %d checks passed\n", checks);

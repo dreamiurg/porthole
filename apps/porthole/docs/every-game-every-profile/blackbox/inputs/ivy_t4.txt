@@ -1,0 +1,202 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 128 80
+wait 1500
+tap 78 120
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen
+tilt -500 0 860
+wait 1500
+screen
+tilt 600 100 800
+wait 1500
+screen
+tilt -200 -300 900
+wait 1500
+screen
+tilt 700 0 700
+wait 1500
+screen
+tilt -700 200 700
+wait 1500
+screen
+tilt 0 500 860
+wait 1500
+screen
+tilt 300 -200 900
+wait 1500
+screen
+tilt -600 0 800
+wait 1500
+screen

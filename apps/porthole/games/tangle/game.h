@@ -1,6 +1,6 @@
 // Tangle: four trails on a round arena, steered by tilting the board; a round pays a point for each trail you
 // outlast, and the first to WIN_POINTS alone takes the match. Solo against three bots, or with Race together on, two to
-// four boards nearby in one match (together.h, game_together.cpp). For teens and grown-ups (App::minAge). Nothing saved.
+// four boards nearby in one match (together.h, game_together.cpp). Nothing saved.
 #pragma once
 #include "app.h"
 #include "controls.h"
@@ -19,7 +19,6 @@ class Game final : public App {
   const char* name() const override { return "Tangle"; }
   const gfx::Sprite& icon() const override { return paint::icon(); }
   const char* store() const override { return "tangle"; }
-  uint8_t minAge() const override { return 13; }   // shell/profiles.h AGE_TEEN
   void enter(const AppEnter& e) override;
   void update(uint32_t nowSec, uint32_t ms, const Input& in) override;
   void render() override;

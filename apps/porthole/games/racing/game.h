@@ -37,6 +37,7 @@ class Game final : public App {
   using Screen = paint::Page;   // one page per screen
   Screen screen() const { return screen_; }
   paint::Duo duo() { paint::Duo d; duoView(d); return d; }   // the race together as the pages show it
+  uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
 
  private:
   Screen screen_ = Screen::Tracks;

@@ -327,6 +327,33 @@ void notReady() {
   assert(r[0].screen() == Game::Screen::Race);
 }
 
+// A board that went dark on the grip page, its grip set, and woke after the others started a race without it never
+// waits there for good: whether the race is still on or over, a guest or the lowest address (host again on waking),
+// it goes back to the cards (a nightly chaos finding).
+void wokeToRaceWithoutMe() {
+  for (int sleeper : {2, 0})
+    for (bool over : {false, true}) {
+      Room r(3);
+      r.join();
+      r.wait(600);
+      for (int i = 0; i < 3; i++) r.tap(i, paint::NEXT);
+      r.pull(sleeper);
+      r.wait(party::DROP_MS + 3000);
+      const int a = sleeper ? 0 : 1, b = sleeper == 2 ? 1 : 2;
+      assert(r[a].screen() == Game::Screen::Race && r[b].screen() == Game::Screen::Race);
+      if (over) {
+        r[a].g.debugCmd("lastlap");
+        r[b].g.debugCmd("lastlap");
+        r.wait(8000);
+        assert(r[a].screen() == Game::Screen::Results && r[b].screen() == Game::Screen::Results);
+      }
+      r.asleep[sleeper] = false;
+      r.radio[sleeper]->cut = false;
+      r.wait(party::DROP_MS + 1000);
+      assert(r[sleeper].screen() == Game::Screen::Tracks && !r[sleeper].g.duo().on);
+    }
+}
+
 // One kid left on a menu holds the others for HOLD_ALL_MS at most; a double tap on Race! stays in.
 void pauseCapped() {
   Room r(3);
@@ -611,6 +638,7 @@ int main() {
   lossy(10, 0);
   lossy(30, 2);
   notReady();
+  wokeToRaceWithoutMe();
   hostHomeFirst();
   pauseCapped();
   for (int lap = 1; lap <= LAPS; lap++) hostPulled(lap);

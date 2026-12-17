@@ -265,7 +265,9 @@ void newStretch(Board& b, uint32_t now) {
 // A rest the shell just started (restUntil moved to REST_SEC ahead): from now it must last REST_SEC of real time,
 // less however far the clock jumped ahead meanwhile.
 void watchRest(Board& b, int id, const shell::Record& rec, const shell::Limits& limits, uint32_t now) {
-  if (rec.restUntil != b.restSeen[id] && rec.restUntil > now && rec.restUntil - now >= shell::REST_SEC - 2) {
+  // A rest under way that Shell::clockMoved shifted with the clock is the same rest, not a new one.
+  const bool shifted = b.resting[id] && b.jump && (int64_t)rec.restUntil - b.restSeen[id] == b.jump;
+  if (rec.restUntil != b.restSeen[id] && !shifted && rec.restUntil > now && rec.restUntil - now >= shell::REST_SEC - 2) {
     b.resting[id] = true; b.restAt[id] = b.trueMs; b.restAhead[id] = 0; b.fig.rests++;
     b.log("rest starts, kid", id);
     if (b.session[id] + 60 < limits.sessionMinutes * 60) {   // a session cut short: its budget never refilled
@@ -418,11 +420,8 @@ int launcherPage(Board& b, int pages) {
   const bool left = arrowShown(false), right = arrowShown(true);
   return !left ? 0 : !right ? pages - 1 : 1;   // shortcut: a middle page reads as page 1, right for up to 18 games
 }
-// A kid's launcher (5 to 10 here): every game but those for older players (App::minAge), in APPS order.
-bool forKids(int g) { return APPS[g]->minAge() <= 10; }
 Input onLauncher(Board& b, Kid& k) {
-  int n = 0, at = 0;
-  for (int g = 0; g < N_APPS; g++) if (forKids(g)) { if (g == k.game) at = n; n++; }
+  const int n = N_APPS, at = k.game;   // every game, in APPS order
   const int want = launcher::pageOf(n, at);
   const int page = launcherPage(b, launcher::pages(n));
   if (page != want) return tapBox(b, launcher::arrow(page < want));
@@ -458,7 +457,7 @@ Input kidInput(Board& b, Kid& k) {
 int pickGame(Board& b) {
   static const int FAVOURITES[] = {PETS, BISCUIT, CARDS, RALLY};
   if (b.rng.pct(80)) return FAVOURITES[b.rng.below(4)];
-  for (;;) { const int g = (int)b.rng.below(N_APPS); if (forKids(g)) return g; }
+  return (int)b.rng.below(N_APPS);
 }
 
 // ---------------------------------------------------------------- daily rewards and saves, after each visit

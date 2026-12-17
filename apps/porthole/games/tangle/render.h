@@ -41,7 +41,7 @@ struct View {
   uint32_t pageMs = 0;         // how long this page has shown
   float holding = 0;           // Count: the hold-still ring, 0..1
   float exitHold = 0;          // Play: the home sign's hold, 0..1
-  bool fast = false;           // you are out and the bots finish quick
+  bool fast = false;           // you are out (the bots finish quick, the hint reads bright)
   bool firstRound = false;     // the controls' hint
   bool hopLeft = false;        // your hop is not used yet
   bool noHop = false;          // a tap just now found it used

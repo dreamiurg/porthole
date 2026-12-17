@@ -1,0 +1,19 @@
+reset
+profile Max 9
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 80 72
+wait 1500
+screen
+tap 80 116
+wait 3000
+tilt 300 0 950
+wait 3000
+screen
+reboot
+wait 2000
+screen
+snap max_reboot

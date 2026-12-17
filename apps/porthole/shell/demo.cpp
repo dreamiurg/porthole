@@ -60,13 +60,8 @@ static int demoRank(const char* store) {
   return GAMES;
 }
 int Shell::games(int* on) const {
+  if (!demo_) return shell::enabledGames(ids_, nApps_, gamesOff_, on);   // every game a grown-up left on, any profile
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
-  if (!demo_) {   // a game made for older players (App::minAge) is not on a younger profile's launcher
-    const uint8_t age = active_ >= 0 ? prof_.rec[active_].age : 0;
-    int n = 0;
-    for (int i = 0; i < m; i++) if (active_ < 0 || apps_[all[i]]->minAge() <= age) on[n++] = all[i];
-    return n;
-  }
   for (int i = 0; i < m; i++) {   // a stable insertion by rank: the rest keep the launcher's order
     const int r = demoRank(apps_[all[i]]->store());
     int j = i;

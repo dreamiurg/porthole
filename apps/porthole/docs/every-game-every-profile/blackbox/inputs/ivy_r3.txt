@@ -1,0 +1,59 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 74 79
+wait 1500
+tap 84 118
+wait 3000
+tilt -500 0 860
+wait 2500
+snap ivy_r_w1
+screen
+tilt 600 100 800
+wait 2500
+snap ivy_r_w2
+screen
+tilt -200 -300 900
+wait 2500
+snap ivy_r_w3
+screen
+tilt 700 0 700
+wait 2500
+snap ivy_r_w4
+screen
+tilt -700 200 700
+wait 2500
+snap ivy_r_w5
+screen
+tilt 0 500 860
+wait 2500
+snap ivy_r_w6
+screen
+tilt 300 -200 900
+wait 2500
+snap ivy_r_w7
+screen
+tilt -600 0 800
+wait 2500
+snap ivy_r_w8
+screen
+tilt 800 300 500
+wait 2500
+snap ivy_r_w9
+screen
+tilt -300 0 950
+wait 2500
+snap ivy_r_w10
+screen
+tilt 500 0 860
+wait 2500
+snap ivy_r_w11
+screen
+tilt -800 0 600
+wait 2500
+snap ivy_r_w12
+screen
