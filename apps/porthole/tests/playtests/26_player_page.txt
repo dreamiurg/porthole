@@ -148,7 +148,7 @@ tap 80 62
 tap 80 62
 wait 900
 expect-screen sys_player
-# Ava: "No, keep!", then held Delete
+# Ava: no grown-up code yet, so Delete is gray and says why (nobody deletes then, as on the picker)
 tap 80 12
 wait 450
 expect-screen sys_players
@@ -156,9 +156,48 @@ tap 80 100
 wait 450
 expect-screen sys_player
 tap 80 126
+wait 200
+expect-screen sys_player
+ui-check sys_player-delete-locked
+snap 10_delete_locked
+wait 1500
+# a grown-up code: Device 2/3, Set code, 2220 twice
+tap 80 12
+wait 450
+tap 80 12
+wait 450
+expect-screen sys_info
+tap 106 130
+wait 450
+tap 124 35
+wait 450
+tap 80 67
+wait 450
+tap 79 63
+tap 79 63
+tap 79 63
+tap 79 126
+wait 900
+expect-screen sys_pin_again
+tap 79 63
+tap 79 63
+tap 79 63
+tap 79 126
+wait 900
+expect-screen sys_admin
+tap 80 12
+wait 450
+expect-screen sys_info
+tap 80 50
+wait 450
+tap 80 100
+wait 450
+expect-screen sys_player
+# "No, keep!", then held Delete
+tap 80 126
 wait 450
 expect-screen delete
-snap 10_delete
+snap 11_delete
 tap 80 80
 wait 450
 expect-screen sys_player
@@ -168,11 +207,11 @@ hold 80 42
 wait 450
 expect-screen sys_players
 ui-check sys_players-after-delete
-snap 11_deleted
+snap 12_deleted
 sheet edits
 reboot
 expect-screen picker
-snap 12_picker
+snap 13_picker
 tap 80 80
 wait 450
 expect-screen pin
