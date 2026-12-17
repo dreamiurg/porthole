@@ -84,7 +84,7 @@ class Shell {
   // forward, what this boot stamped moves forward with it (the jump is no break, and a rest under way lasts in full);
   // stamps from before the boot stay, since the time the board was off really passed.
   void clockMoved(uint32_t from, uint32_t to);
-  bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
+  bool clearPin(int id);              // parent escape hatch (serial "P<n>"); false if the save did not read back
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
   const char* screenName() const;
@@ -97,7 +97,7 @@ class Shell {
   enum Screen : uint8_t { SH_PICK, SH_NAME, SH_AVATAR, SH_AGE, SH_PIN_SET, SH_PIN_AGAIN, SH_PIN, SH_DELETE, SH_NO_DELETE, SH_LAUNCHER, SH_REST,
                          SH_NEWS, SH_SYS_INFO, SH_SYS_UPD, SH_SYS_WIFI, SH_SYS_PASS, SH_SYS_JOIN, SH_SYS_HOME, SH_SYS_ADDR, SH_SYS_FIND, SH_LIGHT,
                          SH_SYS_ADMIN, SH_SYS_PIN, SH_SYS_PIN_SET, SH_SYS_PIN_AGAIN, SH_SYS_RESET, SH_SYS_REMOVE,
-                         SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN,
+                         SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN, SH_SYS_PLAYER,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
                          SH_SYS_GAMES, SH_SYS_ABOUT, SH_SYS_SETUP_AGAIN, SH_SETUP_WHO, SH_SETUP_TIME, SH_SETUP_CODE, SH_SETUP_DONE,
                          SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
@@ -144,6 +144,7 @@ class Shell {
   int target_ = -1; bool deleting_ = false;        // the picker row a PIN or a delete is about
   bool holdTop_ = false;                           // the delete button goes to the half the finger was not on
   bool creating_ = false;                          // the age screen is a creation step (else: a migrated profile)
+  bool editing_ = false;                           // name, face, age, code set or delete: one field of target_ from Settings > Players
   shell::Record draft_{};                          // the profile being created
   char name_[12] = {0}; int nameLen_ = 0; uint8_t namePage_ = 0;
   char pin_[5] = {0}; int pinLen_ = 0; uint16_t firstPin_ = 0; uint32_t pinWrongUntil_ = 0, pinMs_ = 0;   // pinMs_: the last digit
@@ -271,6 +272,7 @@ class Shell {
   void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);
+  static bool editStep(Screen s);
   bool setupHoursOff(); bool setupStored(); void setupUndo(); int adultId() const; bool faceTaken(int face) const; bool olderAges() const;
   // setup.cpp: the first-run wizard, and Set up again
   void setupStart(); void setupKid();
@@ -297,8 +299,14 @@ class Shell {
   void updateSysSetupAgain(); void drawSysSetupAgain();
   void adminPage0(); void adminPage1(); void drawAdminPage0(); void drawAdminPage1();
   bool saveTeens(bool on);
-  void updateSysPlayers(); void drawSysPlayers();   // select whose profile PIN to remove
-  void updateSysPlayerPin(); void drawSysPlayerPin();
+  void updateSysPlayers(); void drawSysPlayers();   // pick a player to edit
+  void updateSysPlayer(); void drawSysPlayer();     // one player: name, face, age, PIN, delete
+  void updateSysPlayerPin(); void drawSysPlayerPin();   // remove that player's PIN
+  // Where kids play and no grown-up code is set, Settings opens on a 5 s hold, so a kid could get here: as on the
+  // picker (choose()), with no code nobody deletes.
+  bool deleteLocked() const { return !adminPin_ && kidsHere(); }
+  void edit(Screen s);                               // open a New screen in edit mode for target_ (draft_ is its record)
+  void edited(const shell::Record& changed);         // saved and read back, then the player page (or "Could not save")
   void updateSysClock(); void drawSysClock();
   void updateSysTime(); void drawSysTime(); void stepLimits(); bool timeButtons();
   void updateSysWindow(); void drawSysWindow();

@@ -130,6 +130,16 @@ void loadAll(Store& st, Profiles& p) {
   migrateBiscuit(st, p);   // after migrate: it matches the migrated names; a no-op once porthole/mb exists
 }
 bool saveRecord(Store& st, Profiles& p, int id) { seal(p.rec[id]); return st.save(NS, key('p', id), &p.rec[id], sizeof(Record)); }
+bool saveChecked(Store& st, Profiles& p, int id, const Record& want) {
+  Record& r = p.rec[id];
+  const Record before = r;
+  r = want; seal(r);
+  if (!memcmp(&r, &before, sizeof r)) return true;   // the same again: nothing to write
+  Record back{};   // the sealed bytes, compared whole: magic, version, size and crc too
+  if (saveRecord(st, p, id) && st.load(NS, key('p', id), &back, sizeof back) == sizeof back && !memcmp(&back, &r, sizeof back)) return true;
+  r = before; saveRecord(st, p, id);   // put the old one back where a write half landed
+  return false;
+}
 
 int create(Store& st, Profiles& p, const Record& draft, const char* const* stores, int nStores) {
   const int id = p.firstFree();

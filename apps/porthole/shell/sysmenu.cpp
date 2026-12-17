@@ -11,6 +11,7 @@
 #include "canvas.h"
 #include "lan.h"
 #include "launcher.h"
+#include "shell_sprites.h"
 #include "telemetry.h"
 #include "timezone.h"
 
@@ -383,18 +384,20 @@ void Shell::drawSysConfirm() {
   sback();
 }
 
-// ---------------------------------------------------------------- recover a selected player's forgotten PIN
-// Rows map through nth(): a deleted profile leaves a stable-id hole. No profile PIN is asked here; the system
-// menu already checked the adult's code. The selected player's details, budgets and games all stay intact.
+// A shell sprite at native size: a launcher picture at 2 physical px a pixel (2/3 of a tile's), a face at 3.
+static void sicon(const gfx::Sprite& s, int x, int y, int px = 2) {
+  for (int r = 0; r < s.h; r++)
+    for (int c = 0; c < s.w; c++) if (s.px[r * s.w + c] != C_T) gfx565::rect(x + c * px, y + r * px, px, px, scol(s.px[r * s.w + c]));
+}
+// ---------------------------------------------------------------- Players: each one's page, where a grown-up changes it
+// Rows map through nth(): a deleted profile leaves a stable-id hole. No player's own code is asked here; the system
+// menu already checked the grown-up's. Each edit writes one field of the record and reads it back; saves, stars and
+// usage are never touched. Name, face, age, a new code and delete are the New screens in edit mode (shell.cpp).
 static ui::Box playerRow(int i) { return {30, 46 + i * 22, 100, 20}; }
 void Shell::updateSysPlayers() {
   if (ui::back(in_)) { go(SH_SYS_INFO); return; }
-  for (int i = 0; i < prof_.count(); i++) {
-    if (!tapped(in_, playerRow(i))) continue;
-    target_ = prof_.nth(i);
-    if (!prof_.rec[target_].pin) { toast("No PIN set"); return; }
-    go(SH_SYS_PLAYER_PIN); return;
-  }
+  for (int i = 0; i < prof_.count(); i++)
+    if (tapped(in_, playerRow(i))) { target_ = prof_.nth(i); go(SH_SYS_PLAYER); return; }
 }
 void Shell::drawSysPlayers() {
   sclear(C_NAVY);
@@ -410,20 +413,77 @@ void Shell::drawSysPlayers() {
   }
   sback();
 }
+void Shell::edited(const Record& changed) {
+  Record r = prof_.rec[target_];   // only the page's fields: a clock fix may have moved the stamps since the edit opened
+  memcpy(r.name, changed.name, sizeof r.name); r.avatar = changed.avatar; r.age = changed.age; r.pin = changed.pin;
+  const bool ok = saveChecked(*st_, prof_, target_, r);
+  if (ok && changed.pin) pinClear(target_);   // a new code starts with no strikes, even the same code again
+  go(SH_SYS_PLAYER);   // the page shows what changed: only a failure says so
+  if (!ok) toast("Could not save");
+}
+void Shell::edit(Screen s) {
+  draft_ = prof_.rec[target_];   // the screens write their field into it, as in New
+  editing_ = true;   // go() keeps it through the New screens and drops it anywhere else
+  if (s == SH_NAME) { snprintf(name_, sizeof name_, "%s", draft_.name); nameLen_ = (int)strlen(name_); namePage_ = (uint8_t)name_[0] >= 0x80 ? 2 : 0; }   // a Ukrainian name opens on its alphabet
+  if (s == SH_PIN_SET) resetPin();
+  if (s == SH_DELETE) holdTop_ = in_.y >= 80;   // as on the picker: the hold goes to the half the finger was not on
+  go(s);
+}
+// The page: face and name on top, then Name, Face and Age, the PIN line and its buttons, and Delete apart at the bottom.
+static const ui::Box P_NAME = {22, 48, 38, 20}, P_FACE = {62, 48, 36, 20}, P_AGE = {100, 48, 38, 20};
+static const ui::Box P_PIN_SET = {30, 86, 48, 20}, P_PIN_REMOVE = {82, 86, 48, 20}, P_PIN_ONLY = {30, 86, 100, 20};
+static const ui::Box P_DELETE = {44, 116, 72, 20};
+void Shell::updateSysPlayer() {
+  if (target_ < 0 || !prof_.used[target_] || ui::back(in_)) { go(SH_SYS_PLAYERS); return; }
+  const bool pin = prof_.rec[target_].pin;
+  if (tapped(in_, P_NAME)) edit(SH_NAME);
+  else if (tapped(in_, P_FACE)) edit(SH_AVATAR);
+  else if (tapped(in_, P_AGE)) edit(SH_AGE);
+  else if (tapped(in_, pin ? P_PIN_SET : P_PIN_ONLY)) edit(SH_PIN_SET);
+  else if (pin && tapped(in_, P_PIN_REMOVE)) go(SH_SYS_PLAYER_PIN);
+  else if (tapped(in_, P_DELETE) && !deleteLocked()) edit(SH_DELETE);
+  else if (tapped(in_, P_DELETE)) toast("First set a code: Device 2/3");
+}
+static void ageLabel(char* out, size_t n, uint8_t age) {
+  if (age == AGE_ADULT) snprintf(out, n, "Adult");
+  else if (age == AGE_TEEN) snprintf(out, n, "Teen");
+  else if (age) snprintf(out, n, "Age %u", (unsigned)age);
+  else snprintf(out, n, "Age ?");
+}
+void Shell::drawSysPlayer() {
+  sclear(C_NAVY);
+  const Record& r = prof_.rec[target_];
+  const gfx::Sprite& face = SPR_AVATARS[r.avatar % NUM_AVATARS];
+  char name[12]; fit(name, sizeof name, r.name, 60);
+  const int x = 80 - (face.w + 4 + stextW(name)) / 2;
+  sicon(face, x * 3, 25 * 3, 3);
+  stext(x + face.w + 4, 31, name, C_YELLOW);
+  char age[12]; ageLabel(age, sizeof age, r.age);
+  sbutton(P_NAME, "Name", C_SKY, down(in_, P_NAME));
+  sbutton(P_FACE, "Face", C_SKY, down(in_, P_FACE));
+  sbutton(P_AGE, age, C_SKY, down(in_, P_AGE));
+  stextC(80, 74, r.pin ? "PIN: on" : "PIN: off", C_LTGRAY);
+  if (r.pin) {
+    sbutton(P_PIN_SET, "Change", C_SKY, down(in_, P_PIN_SET));
+    sbutton(P_PIN_REMOVE, "Remove", C_SKY, down(in_, P_PIN_REMOVE));
+  } else sbutton(P_PIN_ONLY, "Set PIN", C_SKY, down(in_, P_PIN_ONLY));
+  sbutton(P_DELETE, "Delete", deleteLocked() ? (uint8_t)C_LTGRAY : (uint8_t)C_PLUM, down(in_, P_DELETE));
+  sback();
+}
 void Shell::updateSysPlayerPin() {
-  if (ui::back(in_) || tapped(in_, CONFIRM_NO)) { go(SH_SYS_PLAYERS); return; }
+  if (ui::back(in_) || tapped(in_, CONFIRM_NO)) { go(SH_SYS_PLAYER); return; }
   if (!tapped(in_, CONFIRM_YES)) return;
-  if (!clearPin(target_)) { toast("Could not reset PIN"); return; }
-  go(SH_SYS_PLAYERS); toast("Player PIN reset");
+  draft_ = prof_.rec[target_]; draft_.pin = 0;
+  edited(draft_);
 }
 void Shell::drawSysPlayerPin() {
   sclear(C_NAVY);
-  shead(80, 34, "Reset player PIN?", C_WHITE);
+  shead(80, 34, "Remove PIN?", C_WHITE);
   stextC(80, 48, prof_.rec[target_].name, C_YELLOW);
-  stextC(80, 61, "Their next login will", C_LTGRAY);
-  stextC(80, 72, "not need a PIN.", C_LTGRAY);
+  stextC(80, 61, "They will play", C_LTGRAY);
+  stextC(80, 72, "without a PIN.", C_LTGRAY);
   sbutton(CONFIRM_NO, "Cancel", C_GREEN, down(in_, CONFIRM_NO));
-  sbutton(CONFIRM_YES, "Reset PIN", C_SKY, down(in_, CONFIRM_YES));
+  sbutton(CONFIRM_YES, "Remove PIN", C_SKY, down(in_, CONFIRM_YES));
   sback();
 }
 
@@ -449,10 +509,6 @@ void Shell::toggleGame(int k) {
   if (allOff(ids_, nApps_, off)) { toast("Keep one game on"); return; }
   if (!saveGamesOff(*st_, off)) { toast("Could not save"); return; }
   gamesOff_ = off;
-}
-static void sicon(const gfx::Sprite& s, int x, int y) {   // a launcher picture, 2 physical px a pixel (2/3 of a tile's)
-  for (int r = 0; r < s.h; r++)
-    for (int c = 0; c < s.w; c++) if (s.px[r * s.w + c] != C_T) gfx565::rect(x + c * 2, y + r * 2, 2, 2, scol(s.px[r * s.w + c]));
 }
 void Shell::drawSysGames() {
   sclear(C_NAVY);
