@@ -20,20 +20,28 @@ float exitAngle(const Ball& b) {   // where a ball meets the paddle's ring, bric
 
 void Game::enter(const AppEnter& e) {
   ms_ = e.ms; nowSec_ = e.nowSec;
-  who_ = e.who ? e.who->id : 0;
-  if (who_ >= MAX_PROFILES) who_ = 0;
-  if (e.who && strncmp(bestOf_[who_], e.who->name, sizeof bestOf_[who_])) {   // a new profile in a reused slot
-    best_[who_] = 0;
-    strncpy(bestOf_[who_], e.who->name, sizeof bestOf_[who_]);
-  }
+  save_ = Save{}; dirty_ = false;
+  for (int i = 0; i < e.n; i++)   // only this player's save; a bad one starts from no best
+    if (e.who && e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
   stars_ = e.stars; book_ = e.book; demo_ = e.demo;
   in_ = Input{}; home_ = false;
   attract();
   go(demo_ ? paint::Page::Hold : paint::Page::Title);   // demo mode: straight to the grip, no title
 }
 void Game::leave() {   // a game left mid-way (home from the pause) still counts for the best
-  if (playing_ && world_.score > best_[who_]) best_[who_] = world_.score;
+  if (playing_) best(world_.score);
   playing_ = false;
+}
+void Game::best(uint32_t score) {
+  if (score <= save_.best) return;
+  save_.best = score; dirty_ = true;
+}
+bool Game::takeSave(const void** data, size_t* len, bool allowed) {
+  if (!allowed || !dirty_) return false;
+  seal(save_);
+  *data = &save_; *len = sizeof save_;   // the shell copies it out before the next update
+  dirty_ = false;
+  return true;
 }
 void Game::go(paint::Page p) {
   page_ = p;
@@ -68,9 +76,8 @@ void Game::bot() {   // the title's demo: a calm paddle that follows the ball, n
 }
 void Game::finish() {
   playing_ = false;
-  uint32_t& best = best_[who_];
-  newBest_ = world_.score > best;
-  if (newBest_) best = world_.score;
+  newBest_ = world_.score > save_.best;
+  best(world_.score);
   telemetry::roundFinished({name(), world_.wave, "done", (long)(playedMs_ / 1000), (long)world_.score,
                             telemetry::P("grip", steering_.grip() == steer::WHEEL ? "wheel" : "hand")});
   go(paint::Page::Over);
@@ -143,7 +150,7 @@ void Game::over(uint32_t dt) {
 void Game::render() {
   if (map_.built != world_.built) paint::build(map_, world_);
   paint::View v;
-  v.page = page_; v.w = &world_; v.map = &map_; v.best = best_[who_];
+  v.page = page_; v.w = &world_; v.map = &map_; v.best = save_.best;
   v.hold = holdProgress();
   v.wheel = holdWheel_; v.newBest = newBest_;
   v.pressHome = pressing(paint::HOME);
@@ -158,7 +165,7 @@ void Game::debugPrint() {
   printf("[rimshot page=%s score=%lu wave=%d lives=%d bricks=%d held=%d pa=%d grip=%s scheme=%d best=%lu]\n",
          screenName(), (unsigned long)world_.score, world_.wave, world_.lives, alive(world_), held(world_),
          (int)lroundf(world_.pa * 180 / PI_F), steering_.grip() == steer::WHEEL ? "wheel" : "hand", (int)steering_.scheme(),
-         (unsigned long)best_[who_]);
+         (unsigned long)save_.best);
 }
 void Game::debugCmd(const char* cmd) {   // "steer point|position|rate|grip": a board check's A/B; "clear": end the wave
   if (!strcmp(cmd, "steer point")) steering_.setScheme(POINT);

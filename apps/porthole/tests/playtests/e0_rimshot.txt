@@ -53,3 +53,22 @@ tilt 500 866 0
 wait 2000
 expect pa<70
 snap rimshot_wheel
+# the best score is saved: it is there again after home, and after a reboot
+expect best>0
+tap 80 80
+wait 100
+tap 80 80
+wait 600
+expect-screen rimshot_pause
+tap 80 25
+wait 600
+expect-screen launcher
+reboot
+wait 450
+expect-screen picker
+tap 80 67
+wait 600
+app rimshot
+wait 600
+expect-screen rimshot_title
+expect best>0
