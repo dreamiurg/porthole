@@ -12,6 +12,11 @@
 //   Host:    the lowest address among the members still there; re-elected when it goes. Nobody sees it.
 //   Drops:   a member silent for DROP_MS, or one that left (leave() says so at once), is gone; its slot stays. Every
 //            frame says which members its board lost, so a member lost by one is lost to all.
+//   Heals:   one that left is gone for good; one lost (silent) is heard again on this session when it comes back. A
+//            split (each side lost the other, and each has its host) heals the moment the sides hear each other: the
+//            side whose host has the lower address is the party, and the other gives way to it (gaveWay()), taking its
+//            word on who is still there. The game then takes the party's state from the host. A board that went off
+//            the air itself (a dark screen: its game stood still) stays apart, as it would hold the party back.
 // What goes over the air: the profile's name (12 bytes) and avatar, and the game's payload. Nothing else about the kid
 // (AGENTS.md rule 4). A frame from another version or game is ignored.
 #pragma once
@@ -29,7 +34,7 @@ constexpr size_t PAYLOAD = 180;       // a game's own state in one frame at most
 constexpr uint32_t HERE_MS = 250, SEND_MS = 50, DROP_MS = 3000;
 constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
-constexpr uint8_t VERSION = 1;
+constexpr uint8_t VERSION = 2;   // 2: splits heal (F_STRAY, lost members taken back)
 
 // Another board, as the lobby lists it.
 struct Peer {
@@ -50,9 +55,10 @@ struct Member {
   uint8_t avatar = 0;
   bool ready = false;
   bool joined = false;     // it has taken the lock (its frames carry this session)
-  bool gone = false;       // left, or silent for DROP_MS: for good, this session
-  bool quit = false;       // gone because it said it left (leave(), another party), not lost
+  bool gone = false;       // left, or silent for DROP_MS (lost: it can come back this session)
+  bool quit = false;       // gone because it said it left (leave(), another party), not lost: for good
   uint32_t heardMs = 0;
+  uint32_t backMs = 0;     // when it last came back from lost (0 never): DROP_MS on, others' word it is lost is older
   uint32_t gen = 0;        // +1 for every payload from it
   uint16_t len = 0;
   uint8_t payload[PAYLOAD] = {};
@@ -86,6 +92,9 @@ class Party {
   uint32_t host() const;        // the lowest address still there
   bool amHost() const { return locked() && host() == self(); }
   int hostIndex() const;        // the host's slot, -1 before one is known
+  // Counts up each time this board, split from the party, gave way to the other side's host: the game drops what it
+  // did alone since the split and takes the party's state (its round, its scores) from the host.
+  uint32_t gaveWay() const { return gaveWay_; }
 
   // The game's state for the others (len <= PAYLOAD). Sent every SEND_MS while locked; sendNow() at the next tick.
   void setPayload(const void* p, size_t len);
@@ -109,6 +118,8 @@ class Party {
   Peer near_[NEAR];
   uint32_t session_ = 0;
   int count_ = 0, selfIdx_ = -1;
+  uint32_t gaveWay_ = 0;
+  bool stray_ = false;          // off the air DROP_MS while locked (a dark screen): its frames say so, and it never heals
   Member member_[MAX];
   uint16_t len_ = 0;
   uint8_t payload_[PAYLOAD] = {};
@@ -121,6 +132,8 @@ class Party {
   void hearAway(Member& m, const Frame& f);
   bool keepPayload(Member& m, const Frame& f, size_t len);
   void hearLost(uint8_t flags, int from);
+  bool heal(uint8_t flags, int from);
+  bool back(const Member& m) const { return m.backMs && ms_ - m.backMs < DROP_MS; }
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses
   void gather();

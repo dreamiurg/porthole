@@ -71,6 +71,10 @@ class Game final : public App {
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
   bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
   uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
+  uint32_t gaveWay_ = 0;                   // party_.gaveWay() as last seen
+  bool apart_ = false;                     // back after a split, the host's bot plays this board's seat this round
+  bool waiting_ = false;                   // back after a split mid-round: waits on the round card for the next
+  bool rejoin_ = false;                    // gave way after a split: the host's next word is the match's
   int8_t leftSeat_ = -1;                   // the last one gone, said for LEFT_MS from leftMs_
   uint32_t leftMs_ = 0;
   uint8_t stage_[party::MAX] = {};         // each member's stage, as it last said
@@ -112,8 +116,9 @@ class Game final : public App {
   void packTrack(together::Track& t, int seat) const;
   void hear();
   void followHost(const together::Wire& w);
+  void takeParty(const together::Wire& w);
   void takeTracks(int from, const together::Wire& w);
-  void feed(int seat, const together::Track& t);
+  void feed(int seat, const together::Track& t, bool moving);
   void quiet();
   together::Stage stageNow() const;
   void lobbyView(paint::View& v) const;

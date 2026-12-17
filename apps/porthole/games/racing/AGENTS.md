@@ -203,7 +203,14 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   rest carry on; a kid left alone goes back to the cards ("<Name> left", "Race is off": a gold pill across the cards
   for `NOTICE_MS`, 4 s). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
   frame, so a face and "In! Go in N" hold through a short drop.
-- Not built: cheering, titles, picking the track together, rejoining a race.
+- A split heals (`os/party.h`, Heals): a board that lost the rest for `party::DROP_MS` mid-race runs the rivals itself
+  (the next-lowest address it still holds); when the sides hear each other again, the one whose host has the lower
+  address keeps the rivals and the other gives way: its kid's car stays its own, its rivals glide to the host's at the
+  usual `BLEND` (never a snap), the host's word on the rivals' finishes replaces its own, and rockets its kid fired
+  while apart are not applied by the host. Finishes stay on each kid's race clock, so every board ranks from the same
+  times; stars are paid once and pause holds stay per kid. A race the two sides started apart (the split before GO)
+  stays two races: the one apart finishes among its own rivals, and Again brings everyone back together.
+- Not built: cheering, titles, picking the track together, joining a race already started.
 - Protocol (`together.h`): one 136-byte `Wire` as the party's payload, the board's whole state, every
   `party::SEND_MS` and at once on a change; magic "RLY3", version 4 (a board on version 3 or older is a stranger). The party's game id is `0x10 | VERSION`, so boards on
   other Rally versions never meet in the lobby (0.45.9 sent 1, 0.45.12 0x13), and a frame whose payload fails `together::valid()`

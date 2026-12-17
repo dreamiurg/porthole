@@ -43,6 +43,8 @@ struct View {
   // board just gone (its notice), one wanting AGAIN, and the host this board's AGAIN waits for. -1: none.
   const char* name[MAX_PLAYERS] = {};
   int leftSeat = -1, againSeat = -1, waitSeat = -1;
+  bool apart = false;          // back after a split: the host's bot plays this seat this round
+  bool waiting = false;        // back after a split mid-round: the round card waits for the party's next
   struct Lobby {               // the lobby page
     int n = 0;
     const char* name[LOBBY_ROWS] = {};

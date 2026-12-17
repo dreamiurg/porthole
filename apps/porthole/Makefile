@@ -169,6 +169,14 @@ run-test_chaos_time: $(BUILD)/test_chaos_time
 	$< --seed 5 --profile rtc --strict
 	$< --seed 408 --profile rtc --strict
 	$< --seed 48182 --profile firstboot --strict
+# Tangle's fast set, then rooms where a split once ended the match differently on one board (a guest alone for a burst
+# of loss, a host lost for good with the others split, a round that waited for good on two boards done with it),
+# held strict. Seeds shift whenever Tangle, the party or the harness changes; test_party's splitHeals holds the rule.
+run-test_chaos_tangle: $(BUILD)/test_chaos_tangle
+	$<
+	$< --seed 1749 --profile bursty --strict
+	$< --seed 174 --profile bursty --strict
+	$< --seed 2874 --profile bursty --strict
 test: $(TESTS:%=run-%) run-touch-sweep
 # The touch sweep's fast set (host/sim.cpp --touch-sweep: the whole device behind host/touch_noise.h's fingers).
 run-touch-sweep: $(BUILD)/snap

@@ -79,8 +79,16 @@ game and never touches the radio. Code: `together.*` (the payload), `game_togeth
   A puppet nobody has spoken of for `QUIET_MS` (3 s) in play is out here, so no round waits on a board in another round.
   The host gone mid-round: its bots go out with it (they are its trails); the next-lowest address hosts, scores the
   round if the old host never did, and runs the bots from the next round.
-- Known limits: a board split from the rest (one-way fades) plays on as its own party with bots; the two parties may
-  end differently (`test_chaos_tangle` counts it). Two heads crossing within a frame's latency can both pass.
+- Splits heal (`os/party.h`, Heals): a board that lost the rest for `party::DROP_MS` plays on as its own host with
+  bots; when the two sides hear each other again, the side whose host has the lower address is the party and the other
+  gives way (`Party::gaveWay`). A board that gave way drops what it played alone (`takeParty`): it takes the host's
+  scores, seats and round at once, and sends no trail of its own until the party's next round. Back in a count whose
+  seats the host dealt while this board was gone, it joins that round and watches the bot the host gave its seat play
+  its colour ("A BOT PLAYS YOU  BACK NEXT ROUND"; the round card is the party's, the bot's points this seat's).
+  Back mid-round, in a count it would play (it could only start late), or on its own Win page while the party plays
+  on, it waits on the round card ("BACK NEXT ROUND", no points of its own) for the next. The party's Win takes it to
+  the Win page, which names every board still there. A board that never hears the party again finishes its own match. Two heads crossing within a frame's
+  latency can both pass.
 - Sim: `tools/together.py OUT --game tangle --players N [--chaos ROOM]` (to the Win page, then with three or more one
   goes Home, the guests tap AGAIN and the host's starts the next count).
 

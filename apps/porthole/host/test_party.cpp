@@ -29,6 +29,7 @@ struct Radio final : lan::Radio {
 struct Hub {
   uint32_t now = 1000, seed = 1;
   int loss = 0, delay = 0, jitter = 0;
+  uint32_t apart = 0;   // a board out of range of every other (both ways), 0 none
   std::vector<Radio*> radios;
   uint32_t rnd(uint32_t n) { seed = seed * 1103515245u + 12345u; return n ? (seed >> 8) % n : 0; }
 };
@@ -38,6 +39,7 @@ void Radio::send(const void* d, size_t len, uint32_t to) {
   const uint8_t* b = (const uint8_t*)d;
   for (Radio* r : hub->radios) {
     if (r == this || !r->on || (int)hub->rnd(100) < hub->loss) continue;
+    if (hub->apart && (addr == hub->apart || r->addr == hub->apart)) continue;
     r->inbox.push_back({hub->now + hub->delay + hub->rnd(hub->jitter + 1), addr, signal, std::vector<uint8_t>(b, b + len)});
   }
 }
@@ -319,7 +321,7 @@ void fiveAtOnce() {
 // Old firmware, another game, junk: none of it is a board in the lobby.
 void strangers() {
   Room r(2);
-  struct Junk { uint32_t magic; uint8_t version, game; uint8_t pad[50]; } j{party::MAGIC, 2, 7, {}};
+  struct Junk { uint32_t magic; uint8_t version, game; uint8_t pad[50]; } j{party::MAGIC, party::VERSION + 1, 7, {}};
   Radio odd(&r.hub, 0x99, -30);
   r.hub.radios.push_back(&odd);
   for (int i = 0; i < 5; i++) {
@@ -327,11 +329,65 @@ void strangers() {
     j.version = party::VERSION; j.game = 8;
     odd.send(&j, sizeof j, 0);           // another game
     odd.send(&j, 3, 0);                  // too short
-    j.version = 2; j.game = 7;
+    j.version = party::VERSION + 1; j.game = 7;
     r.run(100);
   }
   const party::Peer* near[4];
   assert(r[0].nearby(r.hub.now, near, 4) == 1 && near[0]->addr == 0x20);
+}
+// Board `who`'s view of the party: the host and how many it holds there.
+void holds(Room& r, int who, uint32_t host, int left) { assert(r[who].host() == host && r[who].left() == left); }
+
+// A split longer than DROP_MS (each side loses the other and has a host of its own) heals when the sides hear each
+// other again: the side whose host has the lower address is the party, the other gives way, and one host remains.
+void splitHeals() {
+  // A guest out of range: alone, it hosts itself; back, it gives way to the party's host.
+  {
+    Room r(3);
+    r.run(300);
+    for (int i = 0; i < 3; i++) r[i].tap();
+    r.run(party::GATHER_MS + 1500);
+    sameParty(r, {0, 1, 2});
+    r.hub.apart = r[0].self();   // Ann (0x50)
+    r.run(party::DROP_MS + 1500);
+    holds(r, 0, 0x50, 1); holds(r, 1, 0x20, 2); holds(r, 2, 0x20, 2);
+    r.hub.apart = 0;
+    r.run(1000);
+    sameParty(r, {0, 1, 2});
+    assert(r[0].gaveWay() == 1 && r[1].gaveWay() == 0 && r[2].gaveWay() == 0);
+    r.run(party::DROP_MS + 1000);   // and it holds once the others' old word that Ann was lost is long gone
+    sameParty(r, {0, 1, 2});
+  }
+  // The host out of range: the others elect the next; back, the lower host wins and they give way to it.
+  {
+    Room r(3);
+    r.run(300);
+    for (int i = 0; i < 3; i++) r[i].tap();
+    r.run(party::GATHER_MS + 1500);
+    r.hub.apart = r[1].self();   // Bo (0x20)
+    r.run(party::DROP_MS + 1500);
+    holds(r, 1, 0x20, 1); holds(r, 0, 0x40, 2);
+    r.hub.apart = 0;
+    r.run(1000);
+    sameParty(r, {0, 1, 2});
+    assert(r[1].gaveWay() == 0 && r[0].gaveWay() == 1 && r[2].gaveWay() == 1);
+  }
+  // The host loses power for good and the rest split: the lowest address still heard leads when they meet.
+  {
+    Room r(4);
+    r.run(300);
+    for (int i = 0; i < 4; i++) r[i].tap();
+    r.run(party::GATHER_MS + 1500);
+    sameParty(r, {0, 1, 2, 3});
+    r.boards[3]->radio.stop();   // Dee (0x10), the host
+    r.hub.apart = r[1].self();   // and Bo (0x20) out of range
+    r.run(party::DROP_MS + 1500);
+    holds(r, 1, 0x20, 1); holds(r, 0, 0x40, 2); holds(r, 2, 0x40, 2);
+    r.hub.apart = 0;
+    r.run(1000);
+    for (int i : {0, 1, 2}) holds(r, i, 0x20, 3);
+    assert(r[1].gaveWay() == 0 && r[0].gaveWay() == 1 && r[2].gaveWay() == 1);
+  }
 }
 }  // namespace
 
@@ -347,6 +403,7 @@ int main() {
   rebootedJoinsNew();
   badFirstFrame();
   leftStaysLeft();
+  splitHeals();
   puts("test_party: ok");
   return 0;
 }
