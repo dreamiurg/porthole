@@ -108,9 +108,10 @@ jobs:
           printf '%s\n%s\n' "$TITLE" "$BODY" | python3 tools/privacy_check.py text
           python3 tools/privacy_check.py diff "$BASE"
 
-  # The host suite in three legs on three runners, each building only its own flavor: the plain build (lint, the tests,
-  # the windowed sim), the sanitizer build (the tests and the monkeys under ASan + UBSan), and the coverage build (the
-  # tests and every scripted playtest, then the line gate). `make -C apps/porthole ci` still runs all three locally.
+  # The host suite in four legs on four runners, each building only its own flavor: the plain build (lint, the tests,
+  # the windowed sim), the sanitizer build twice (the tests, and the monkeys, under ASan + UBSan: about a minute each),
+  # and the coverage build (the tests and every scripted playtest, then the line gate). `make -C apps/porthole ci`
+  # still runs them all locally.
   porthole:
     name: Porthole (${{ matrix.leg }})
     needs: changes
@@ -125,7 +126,9 @@ jobs:
             make: lint test sim REQUIRE_NODE=1 REQUIRE_SDL=1  # the Biscuit art --check and the windowed sim must run here, not skip
             apt: libsdl2-dev
           - leg: sanitizers
-            make: test-asan playtest-monkey
+            make: test-asan
+          - leg: monkeys
+            make: playtest-monkey
           - leg: coverage
             make: coverage
     steps:
