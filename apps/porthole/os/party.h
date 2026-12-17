@@ -133,6 +133,7 @@ class Party {
   bool keepPayload(Member& m, const Frame& f, size_t len);
   void hearLost(uint8_t flags, int from);
   bool heal(uint8_t flags, int from);
+  void dropSilent(bool stray);
   bool back(const Member& m) const { return m.backMs && ms_ - m.backMs < DROP_MS; }
   Peer* peer(uint32_t addr);
   int ins(uint32_t* order) const;   // boards in, in tap order (this one too); order gets their addresses

@@ -643,6 +643,9 @@ static void writePPM() {
 static bool serveExtra(const char* cmd, const char* a, const char* b) {
   if (!strcmp(cmd, "perf")) { perf(); return false; }
   if (!strcmp(cmd, "sys")) { g_sys.set(a, b); puts("ok"); return true; }
+#ifndef __EMSCRIPTEN__
+  if (!strcmp(cmd, "apart")) { g_lan.apart = atoi(a) != 0; puts("ok"); return false; }   // out of the other sims' range, or back
+#endif
   puts("ok"); return false;
 }
 
@@ -671,9 +674,6 @@ static void serveLine(const char* line) {
   else if (!strcmp(cmd, "dbg")) { dbg(a, b); puts("ok"); }
   else if (!strcmp(cmd, "tilt")) { char c[64] = {0}; sscanf(line, "%*s %*s %*s %63s", c); setTilt(a, b, c); puts("ok"); }
   else if (!strcmp(cmd, "shake")) { g_shakeFrames = 6; puts("ok"); }
-#ifndef __EMSCRIPTEN__
-  else if (!strcmp(cmd, "apart")) { g_lan.apart = atoi(a) != 0; puts("ok"); }   // out of the other sims' range, or back
-#endif
   else if (!strcmp(cmd, "do")) { scriptLine(line + 3); puts("ok"); }   // any --script command (two sims in step)
   else if (serveExtra(cmd, a, b)) { frame(down, cx, cy); g_ms += 33; }
 }

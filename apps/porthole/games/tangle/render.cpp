@@ -385,13 +385,8 @@ void playPage(const View& v) {
   if (h) words(CX, 330, h, 2.8f, v.fast ? HUD_DIM : HUD);
   scores(v, 398);
 }
-void overPage(const View& v) {
-  const Round& r = *v.round;
-  scores(v, 398);
-  exitSign(0);
-  if (v.pageMs < OVER_CARD_MS) return;   // the crash first
-  card(190, 290);
-  const int w = r.winner;
+// The round card's headline: who took the round, in their colour.
+void overHead(const View& v, int w) {
   char s[24];
   if (v.waiting) snprintf(s, sizeof s, "BACK NEXT ROUND");   // a round played apart: not the party's, no points
   else if (w < 0) snprintf(s, sizeof s, "NOBODY TAKES IT");
@@ -399,6 +394,14 @@ void overPage(const View& v) {
   else snprintf(s, sizeof s, "%s TAKES IT", seat(v, w));
   const uint32_t c = w < 0 || v.waiting ? INK : COLS[w];
   text(CX, 206, s, fit(s, 4, 340), pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
+}
+void overPage(const View& v) {
+  const Round& r = *v.round;
+  scores(v, 398);
+  exitSign(0);
+  if (v.pageMs < OVER_CARD_MS) return;   // the crash first
+  card(190, 290);
+  overHead(v, r.winner);
   char f[48];
   const int got = v.you >= 0 && !v.waiting ? points(r, v.you) : 0;
   int top = 0, atTop = 0;   // a tie at 10 or more: the match goes on

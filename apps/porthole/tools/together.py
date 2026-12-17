@@ -136,6 +136,36 @@ def apart(sims):
         s.snap("healed")
 
 
+def to_win(sims, cut):
+    """Plays to the Win page; with `cut`, the last sim goes out of range after the first round's card."""
+    over = False
+    for _ in range(600):  # straight ahead, every round ends on the wall: the match is over within a few minutes
+        tick(sims, 300)
+        sims[0].do("screen")
+        if sims[0].screen == "tangle_over" and not over:
+            over = True
+            tick(sims, 800)  # past the crash, the card
+            for s in sims:
+                s.snap("over")
+            if cut:
+                apart(sims)
+        if sims[0].screen == "tangle_win":
+            break
+    tick(sims, 1000)
+    expect(sims, "tangle_win")
+
+
+def same_end(sims):
+    """Every board ends the match with the same scores (so the same winner)."""
+    ends = set()
+    for s in sims:
+        s.snap("win")
+        s.do("debug")
+        ends.add(next(w for line in s.said for w in line.split() if w.startswith("score=")))
+    if len(ends) > 1:
+        sys.exit(f"the boards end the match differently: {sorted(ends)}")
+
+
 def tangle(sims, cut=False):
     tick(sims, 1000)
     sims[0].snap("title")
@@ -152,29 +182,8 @@ def tangle(sims, cut=False):
     tick(sims, 3000)
     for s in sims:
         s.snap("play")
-    over = False
-    for _ in range(600):  # straight ahead, every round ends on the wall: the match is over within a few minutes
-        tick(sims, 300)
-        sims[0].do("screen")
-        if sims[0].screen == "tangle_over" and not over:
-            over = True
-            tick(sims, 800)  # past the crash, the card
-            for s in sims:
-                s.snap("over")
-            if cut:
-                apart(sims)
-                cut = False
-        if sims[0].screen == "tangle_win":
-            break
-    tick(sims, 1000)
-    expect(sims, "tangle_win")
-    ends = set()  # every board ends the match with the same scores (so the same winner)
-    for s in sims:
-        s.snap("win")
-        s.do("debug")
-        ends.add(next(w for line in s.said for w in line.split() if w.startswith("score=")))
-    if len(ends) > 1:
-        sys.exit(f"the boards end the match differently: {sorted(ends)}")
+    to_win(sims, cut)
+    same_end(sims)
     if len(sims) > 2:  # one goes Home: the others say so, and the party plays on without it
         sims[-1].do(f"tap {EXIT[0]} {EXIT[1]}")
         sims = sims[:-1]

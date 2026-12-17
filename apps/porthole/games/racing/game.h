@@ -141,6 +141,7 @@ class Game final : public App {
   together::Stage stageNow() const;
   void hear();
   void onMate(int i);
+  void takeHits(int i);
   void mateGone(int i);
   void hostMoved();
   void followRivals(const together::Wire& w);

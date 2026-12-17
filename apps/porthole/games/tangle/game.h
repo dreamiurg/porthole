@@ -117,6 +117,8 @@ class Game final : public App {
   void hear();
   void followHost(const together::Wire& w);
   void takeParty(const together::Wire& w);
+  void lost(int member);
+  bool named(int seat, int left) const;
   void takeTracks(int from, const together::Wire& w);
   void feed(int seat, const together::Track& t, bool moving);
   void quiet();

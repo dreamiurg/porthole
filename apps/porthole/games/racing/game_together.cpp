@@ -177,15 +177,18 @@ void Game::onMate(int i) {
   if (!racing(i)) return;
   for (int j = 0; j < party::MAX; j++)   // finishes heard by anyone are passed on: every board ranks from the same times
     if (j != party_.selfIndex() && w.line[j] && !line_[j]) line_[j] = w.line[j];
-  if (host_) {
-    // A kid unheard here for DROP_MS (a split) fired at its own board's rivals: those rockets are not news to these.
-    for (int c = 1; c < CARS; c++) {
-      if (mates_[i].apart) applied_[i][c] = w.hits[c - 1];
-      else for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
-    }
-    return;
+  if (host_) takeHits(i);
+  else if (i == party_.hostIndex()) followRivals(w);
+}
+
+// The host: member i's rocket hits on the rivals. A kid unheard here for DROP_MS (a split) fired at its own board's
+// rivals: those rockets are not news to these.
+void Game::takeHits(int i) {
+  const together::Wire& w = mates_[i].w;
+  for (int c = 1; c < CARS; c++) {
+    if (mates_[i].apart) applied_[i][c] = w.hits[c - 1];
+    else for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
   }
-  if (i == party_.hostIndex()) followRivals(w);
 }
 
 // The host's rivals on a guest: a share of the gap each frame, not a snap. After lost frames or a new host, a rival

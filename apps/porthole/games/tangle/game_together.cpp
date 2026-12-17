@@ -138,12 +138,7 @@ void Game::hear() {
   for (int i = 0; i < party_.count(); i++) {
     if (i == you_) continue;
     const party::Member& m = party_.member(i);
-    if (m.gone) {   // its trails stop here: out, and every board says so
-      if (!has(goneSeen_, i)) { goneSeen_ = (uint8_t)(goneSeen_ | 1 << i); leftSeat_ = (int8_t)i; leftMs_ = ms_; }
-      for (int s = 0; s < MAX_PLAYERS; s++)
-        if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
-      continue;
-    }
+    if (m.gone) { lost(i); continue; }
     goneSeen_ = (uint8_t)(goneSeen_ & ~(1 << i));   // back after a split: its next drop is news again
     if (m.gen == gen_[i] || m.len != sizeof(together::Wire)) continue;
     gen_[i] = m.gen;
@@ -157,6 +152,13 @@ void Game::hear() {
     if (w.roundId == roundId_ && roundId_) takeTracks(i, w);
   }
   quiet();
+}
+
+// Member i is gone: its trails stop here, out, and every board says so (once).
+void Game::lost(int i) {
+  if (!has(goneSeen_, i)) { goneSeen_ = (uint8_t)(goneSeen_ | 1 << i); leftSeat_ = (int8_t)i; leftMs_ = ms_; }
+  for (int s = 0; s < MAX_PLAYERS; s++)
+    if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
 }
 
 // A guest goes where the host is: a new round, the Win page; its score row is the host's.
@@ -237,11 +239,15 @@ void Game::quiet() {
     if (round_.p[s].remote && round_.p[s].alive && ms_ - heardMs_[s] > together::QUIET_MS) putOut(round_, s, round_.ms);
 }
 
+// A seat a bot plays shows its colour; the one just left keeps its name for the note, and on Win every board here.
+bool Game::named(int s, int left) const {
+  return !has(bots_, s) || s == left || (screen_ == Screen::Win && !party_.member(s).gone);
+}
+
 // Together, what the pages say of the party: each seat's name, a board just gone, AGAIN wanted or waited for.
 void Game::partyView(paint::View& v) const {
   if (leftSeat_ >= 0 && ms_ - leftMs_ < together::LEFT_MS) v.leftSeat = leftSeat_;
-  for (int s = 0; s < party_.count(); s++)   // a bot's seat shows its colour; the one just left keeps its name, and on Win all here
-    if (!has(bots_, s) || s == v.leftSeat || (screen_ == Screen::Win && !party_.member(s).gone)) v.name[s] = party_.member(s).name;
+  for (int s = 0; s < party_.count(); s++) if (named(s, v.leftSeat)) v.name[s] = party_.member(s).name;
   v.apart = apart_ && inRound();
   v.waiting = waiting_ && screen_ == Screen::Over;
   if (screen_ != Screen::Win) return;

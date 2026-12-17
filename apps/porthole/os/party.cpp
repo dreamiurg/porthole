@@ -312,23 +312,23 @@ void Party::drain() {
   }
 }
 
+// Members silent DROP_MS are gone. Off the air that long itself (a dark screen, the radio let go), the others have
+// lost this board, so it loses them all; its game stood still meanwhile, so it never heals back into the party: a
+// stray, and the others never take it back.
+void Party::dropSilent(bool stray) {
+  if (stray) stray_ = true;
+  for (int i = 0; i < count_; i++)
+    if (i != selfIdx_ && (stray || ms_ - member_[i].heardMs > DROP_MS)) member_[i].gone = true;
+}
+
 void Party::tick(uint32_t ms) {
   ms_ = ms;
-  // Off the air for DROP_MS (a dark screen, the radio let go): the others have lost this board, so it loses them.
-  // Its game stood still meanwhile, so it never heals back into the party: a stray, and the others never take it back.
-  if (ms - liveMs_ > DROP_MS && locked()) {
-    stray_ = true;
-    for (int i = 0; i < count_; i++) if (i != selfIdx_) member_[i].gone = true;
-  }
+  if (ms - liveMs_ > DROP_MS && locked()) dropSilent(true);
   if (!radio_ || radio_->state() != lan::S_READY) return;
   liveMs_ = ms;
   drain();
-  if (locked()) {
-    for (int i = 0; i < count_; i++)
-      if (i != selfIdx_ && ms - member_[i].heardMs > DROP_MS) member_[i].gone = true;
-  } else {
-    gather();
-  }
+  if (locked()) dropSilent(false);
+  else gather();
   const uint32_t every = locked() ? SEND_MS : HERE_MS;
   if (due_ || ((locked() || open_) && ms - sentMs_ >= every)) send();
 }
