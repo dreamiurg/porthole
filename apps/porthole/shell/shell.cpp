@@ -208,7 +208,7 @@ void Shell::tellPlayer() {
 }
 int Shell::makeProfile(uint16_t pin) {
   draft_.pin = pin; draft_.madeDay = (uint16_t)os::dayOf(now_);
-  const char* stores[MAX_APPS]; int n = appStores(stores);
+  const char* stores[MAX_STORES]; int n = appStores(stores);
   const int id = shell::create(*st_, prof_, draft_, stores, n);
   if (id < 0) return id;
   pinClear(id);   // a new kid never inherits a deleted one's strikes, even with the same code
@@ -224,7 +224,10 @@ void Shell::finishCreate(uint16_t pin) {
 }
 int Shell::appStores(const char** out) const {
   int n = 0;
-  for (int k = 0; k < nApps_ && n < MAX_APPS; k++) out[n++] = apps_[k]->store();
+  for (int k = 0; k < nApps_ && n < MAX_STORES - 1; k++) {
+    out[n++] = apps_[k]->store();
+    if (apps_[k]->sideStore()) out[n++] = apps_[k]->sideStore();
+  }
   return n;
 }
 int Shell::createProfile(const char* name, uint8_t age, const char* code) {   // a board set up outside the wizard
@@ -268,9 +271,11 @@ void Shell::openIdx(int k) {
     if (id == active_) { who = n; unreadSave_ = st_->failed(); }
   }
   memcpy(written_, blobs_[who], saves[who].len); writtenLen_ = saves[who].len; writtenOk_ = true;   // on flash already
+  sideLen_ = 0; sideOk_ = true; unreadSide_ = false;
+  if (app_->sideStore()) { sideLen_ = shell::loadRetry(*st_, app_->sideStore(), shell::key('s', active_), side_, shell::BLOB_MAX); unreadSide_ = st_->failed(); }
   wallet_ = savedStars_ = openedStars_ = rec().stars;   // before enter: a game may read or pay them there
   AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &wallet_, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
-  e.demo = demo_;
+  e.demo = demo_; e.side = {side_, sideLen_};
   app_->enter(e);
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
@@ -284,7 +289,21 @@ void Shell::flushApp(bool allowed) {
   // spent wait for it, so none are gone for something the save lost; stars earned go anyway, never taken from a kid.
   if (allowed && (writtenOk_ || wallet_ > rec().stars)) rec().stars = wallet_;
 }
+void Shell::writeSide(bool allowed) {   // writeSave's rules, below, for the side blob: no erase, no newer, no unread
+  const char* ns = app_->sideStore();
+  if (!ns) return;
+  const void* data; size_t len;
+  if (app_->takeSide(&data, &len, allowed) && len && len <= shell::BLOB_MAX) {
+    if (sideOk_ && len == sideLen_ && !memcmp(data, side_, len)) return;
+    if (unreadSide_ || os::save::newer(side_, sideLen_, data, len)) return;
+    memcpy(side_, data, len); sideLen_ = len;
+  } else if (sideOk_ || !allowed || !sideLen_) return;
+  sideOk_ = st_->save(ns, shell::key('s', active_), side_, sideLen_);
+  saveFailing_ = !writtenOk_ || !sideOk_;
+  if (!sideOk_) { saveFails_ = (uint8_t)(saveFails_ + (saveFails_ < 6)); lastSaveMs_ = ms_; }   // retried with the save's backoff
+}
 void Shell::writeSave(bool allowed) {
+  writeSide(allowed);
   // The shell keeps what it last wrote: the same bytes again are not rewritten (a story reader's view change), and a
   // write that failed is retried from this copy at the save cadence, not every frame.
   const void* data; size_t len;
@@ -301,8 +320,9 @@ void Shell::writeSave(bool allowed) {
   const char* k = shell::key('s', active_);
   if (writtenLen_) writtenOk_ = st_->save(app_->store(), k, written_, writtenLen_);
   else { st_->erase(app_->store(), k); writtenOk_ = true; }   // App contract: a 0-byte save erases; no game uses it today
-  saveFailing_ = !writtenOk_;
-  saveFails_ = writtenOk_ ? 0 : (uint8_t)(saveFails_ + (saveFails_ < 6));
+  saveFailing_ = !writtenOk_ || !sideOk_;
+  if (!writtenOk_) saveFails_ = (uint8_t)(saveFails_ + (saveFails_ < 6));
+  else if (sideOk_) saveFails_ = 0;   // the side blob failing keeps its backoff
   lastSaveMs_ = ms_;
 }
 void Shell::closeApp(const char* why) {
@@ -570,7 +590,7 @@ static ui::Box delHold(bool top) { return {32, top ? 30 : 104, 96, 24}; }
 void Shell::updateDelete() {
   if (ui::button(in_, {DEL_NO, "No, keep!", nullptr, C_GREEN})) { go(SH_PICK); return; }
   if (!(ui::pressing(in_, delHold(holdTop_)) && in_.heldMs >= HOLD_MS)) return;
-  const char* stores[MAX_APPS]; int n = appStores(stores);
+  const char* stores[MAX_STORES]; int n = appStores(stores);
   shell::removeProfile(*st_, prof_, target_, stores, n);
   land();
 }

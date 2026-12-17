@@ -47,6 +47,8 @@ struct AppEnter {
   // goes straight to play. Saves stay in RAM until a reboot or the
   // switch off, shared by every guest in between (one guest, "Guest").
   bool demo = false;
+  // who's blob in the game's sideStore() (App, below), as loaded; {nullptr, 0} when there is none or no side store.
+  SaveSlot side{};
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the
@@ -81,6 +83,12 @@ class App {
   // A moment that must survive a power cut (a story's decision, Pets Club's farm and adoption) asks for a checkpoint
   // within a second. Otherwise the five-second cadence holds: flash space is small, so not for every tap or page.
   virtual bool saveUrgent() const { return false; }
+  // A second per-kid blob in a namespace of its own (key "s<profile id>" too, in os/nvs_stores.h's second store), for
+  // what a game adds after its save filled up: Pets Club's parrot. The shell loads who's into AppEnter::side, writes
+  // takeSide at the same cadence as takeSave (same rules: never a 0-byte erase, never over a newer firmware's blob or
+  // one it could not read) and erases it with the profile. nullptr: none.
+  virtual const char* sideStore() const { return nullptr; }
+  virtual bool takeSide(const void** data, size_t* len, bool allowed) { return false; }
   virtual bool wantsHome() = 0;                  // back pressed on the game's top screen (reported once)
   virtual void leave() = 0;                      // flush state; next takeSave returns the final save
   // Test and serial hooks: the sim's `debug`/`screen`/`dbg` and the firmware's `S` reach the active game.

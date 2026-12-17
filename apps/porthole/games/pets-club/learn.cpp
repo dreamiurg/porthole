@@ -28,7 +28,6 @@ static_assert(READ_COUNT <= 64, "readsSeen_ holds a bit per read");
 static_assert(sizeof learn::STRAND_LABELS / sizeof *learn::STRAND_LABELS == puzzles::STRAND_COUNT && puzzles::STRAND_COUNT == PUZZLE_STRANDS);
 static_assert(sizeof learn::CHEERS / sizeof *learn::CHEERS >= puzzles::ROUND && sizeof learn::NUDGES / sizeof *learn::NUDGES >= puzzles::ROUND);
 const uint8_t STRAND_COLS[3] = {C_GREEN, C_ORANGE, C_BLUE};
-bool tapBox(const Input& in, const ui::Box& b) { return in.tapIn(b.x, b.y, b.w, b.h); }
 // The strands, then Ukrainian (ukrainian.cpp), narrower low down where the circle is.
 ui::Box strandBox(int i) { return i < PUZZLE_STRANDS ? ui::Box{32, 54 + i * 24, 96, 22} : ui::Box{38, 54 + i * 24, 84, 22}; }
 ui::Box answerBox(int i) { return {24 + i * 39, 90, 34, 30}; }

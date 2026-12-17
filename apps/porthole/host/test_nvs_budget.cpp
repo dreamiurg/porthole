@@ -18,6 +18,7 @@
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
+#include "games/pets-club/parrot.h"
 #include "games/pets-club/pet.h"
 #include "games/plane-radar/save.h"
 #include "games/racing/save.h"
@@ -112,9 +113,9 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: nothing of the device's yet but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid
-// each game's save there.
+// each game's save there (Rimshot's, and Pets Club's parrot, its side store).
 constexpr Kept DEVICE2[] = {{"probe", 63}};
-constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}};
+constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }

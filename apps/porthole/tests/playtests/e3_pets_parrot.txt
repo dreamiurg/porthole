@@ -1,0 +1,167 @@
+# Pets Club's parrot: the egg comes as the day's gift and hangs on the swing by the door; the next day it hatches, the
+# kid names it, and it speaks only Ukrainian. A tap on a room thing gets its word, then the bubble shows its English.
+# Its screen: tap it to talk (a seed after), Find it, Tell the dog and the words list. Nothing marks the kid wrong.
+newgame Sam Biscuit
+wait 2400
+snap 00_room_empty_swing
+skip 86400
+wait 450
+expect-screen home
+# the day's gift is the egg
+tap 90 57
+wait 450
+expect-screen gift
+tap 80 80
+wait 600
+snap 01_egg_gift
+expect here=1
+expect hatched=0
+tap 80 80
+wait 900
+expect-screen home
+snap 02_egg_on_swing
+ui-check room-egg
+# the egg on its first day: come back tomorrow
+tap 53 48
+wait 450
+expect-screen parrot
+snap 03_egg_wait
+tap 80 12
+wait 450
+skip 86400
+wait 450
+tap 53 48
+wait 450
+expect-screen parrot
+expect hatch_due=1
+tap 80 80
+wait 1500
+expect hatched=1
+snap 04_hatched
+wait 900
+tap 80 135
+wait 450
+expect-screen name_pet
+# the dice: a parrot name, then OK
+tap 123 28
+wait 300
+tap 119 125
+wait 600
+expect-screen parrot
+expect named=1
+snap 05_parrot_screen
+ui-check parrot
+# a tap on the parrot: it says what it knows, then a seed
+tap 80 64
+wait 400
+snap 06_parrot_talks
+tap 124 123
+wait 400
+expect seeds=4
+tap 80 12
+wait 450
+expect-screen home
+# the room: the dog's word, then its English; the room's things stay live under the bubble
+wait 5500
+tap 70 106
+wait 400
+expect say=Собака! Собака!
+snap 07_room_word
+ui-check room-bubble
+wait 2400
+expect say=собака = dog
+snap 08_room_flip
+wait 3000
+tap 53 48
+wait 450
+# Find it: a wrong picture first, then each right one
+tap 47 122
+wait 450
+expect-screen parrot_find
+ui-check parrot-find
+snap 09_find
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+tap 36 80
+wait 300
+tap 80 80
+wait 300
+tap 124 80
+wait 900
+snap 10_find_done
+expect find_at=6
+tap 80 12
+wait 450
+# Tell the dog: the dog's learned tricks as Ukrainian tiles
+dbg tricks
+dbg words 12
+tap 90 122
+wait 450
+expect-screen parrot_dog
+snap 11_tell_demo
+wait 2800
+snap 12_tell_tiles
+ui-check parrot-dog
+tap 80 87
+wait 2000
+tap 80 111
+wait 2000
+tap 80 135
+wait 2000
+tap 80 12
+wait 450
+expect-screen parrot
+snap 13_young
+# the words list
+tap 80 95
+wait 450
+expect-screen parrot_words
+ui-check parrot-words
+snap 14_words
+tap 116 133
+wait 300
+tap 116 133
+wait 300
+tap 116 133
+wait 300
+snap 15_words_commands
+tap 80 12
+wait 450
+tap 80 12
+wait 450
+expect-screen home
+snap 16_room_young
+# the frames of four farm dogs hang under the swing
+dbg wall5
+wait 450
+snap 17_room_frames
+ui-check room-frames
+sheet pets_parrot

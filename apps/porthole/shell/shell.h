@@ -13,6 +13,7 @@
 #include "ui.h"
 
 constexpr int MAX_APPS = 18;
+constexpr int MAX_STORES = MAX_APPS * 2;   // every game's save namespace and its side store (App::sideStore)
 
 namespace shell {
 // The system menu's text entry (a wifi password): any printable ASCII, up to TEXT_MAX bytes. Keys 0..TK_CHARS-1 type
@@ -51,6 +52,7 @@ constexpr ui::Box GEAR = {68, 134, 24, 22};
 
 class Shell {
  public:
+  int debugStores(const char** out) const { return appStores(out); }   // every app's save namespaces, for tests
   // loads (or migrates) profiles, lands on the picker; sys (wireless updates, the system menu) may be null; ids are
   // the games' stable ids (APP_IDS, games/apps.h), nullptr for 1..nApps (tests)
   void begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys = nullptr, const uint8_t* ids = nullptr);
@@ -170,6 +172,9 @@ class Shell {
   size_t writtenLen_ = 0;
   bool writtenOk_ = true;                          // false: the last write failed; flushApp retries written_
   bool unreadSave_ = false;                        // the kid's save could not be read: this visit plays from RAM only
+  uint8_t side_[shell::BLOB_MAX];                  // the open game's side blob (App::sideStore) as last written or loaded
+  size_t sideLen_ = 0;
+  bool sideOk_ = true, unreadSide_ = false;        // as writtenOk_ and unreadSave_, for the side blob
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
   // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
@@ -210,7 +215,7 @@ class Shell {
   void choose(int id, bool del);
   void authorized();
   void select(int id);
-  int appStores(const char** out) const;   // every app's save namespace, for delete and create
+  int appStores(const char** out) const;   // every app's save namespaces (MAX_STORES), for delete and create
   int makeProfile(uint16_t pin);   // draft_ with this code, as a new profile; its id, -1 when full
   void finishCreate(uint16_t pin);
   void openIdx(int k);
@@ -220,6 +225,7 @@ class Shell {
   void drawTelemetry();                // telemetry: the kid's random player id, made the first time it is needed
   void flushApp(bool allowed);
   void writeSave(bool allowed);   // flushApp's write of the game's save
+  void writeSide(bool allowed);   // and of its side blob
   void budgetTick();
   void submitPin();
   // A lock is a profile id or shell::ADMIN_LOCK (pinlock.h); its strikes count against the code it has now.

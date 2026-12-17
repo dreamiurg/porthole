@@ -515,7 +515,7 @@ static void resetCommand() {
   String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
   if (!arg.equals("ESET")) { Serial.println("[porthole] usage: RESET (erases every profile and every save)"); return; }
   board::eraseNamespace(shell::NS);
-  for (App* a : APPS) board::eraseNamespace(a->store());
+  for (App* a : APPS) { board::eraseNamespace(a->store()); if (a->sideStore()) board::eraseNamespace(a->sideStore()); }
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
 }
 // N<text>: the board check of the second store (os/nvs_stores.h): writes text to nvs2's probe key and reads it back;

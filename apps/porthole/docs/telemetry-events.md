@@ -95,6 +95,10 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 - `times_cards_answer` {fact, grade, correct, ms, box, retry, warmup} (warmup: 1 between another game's rounds)
 - `uk_answer` {kind, word, step, rating, correct, ms}, `uk_sentence` {sentence, step, dir, misses, ms, rating,
   correct}, `uk_calibrated` {rating, answers}
+- Pets Club's parrot (counts and kinds only, never a word, a line or a name): `parrot_stage` {look} (0 the egg came,
+  1 chick, 2 young), `parrot_tap` {look, learned}, `parrot_object` {object} (the room thing tapped: ball, bowl, window,
+  door, lamp, dog), `parrot_find` {right, of} (a Find it round), `parrot_tell_dog` {right} (a tile picked: 1 the trick
+  asked, 0 another), `parrot_word_learned` {learned} (the count so far), `parrot_seed` {left} (seeds left today)
 - `book_opened` {lang, pos, shelf, moves} (pos: its place on the shelf from 0; moves: picks since the shelf opened)
 - `book_finished` {lang, level, paws, pages, secs, right, first, counted, rating, pace} (pace: the kid's careful ms a word, books.h). `pages` counts text pages only; `secs` is the whole read, picture pages included (2026-12-09), while the pace and the skim check leave the pictures out.
 
