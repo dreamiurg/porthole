@@ -137,6 +137,8 @@ inline uint16_t kidPin(uint16_t pin) {
 // porthole/p0..p3; migrates Pets Club houses until porthole/m exists, then Biscuit's old save until porthole/mb does.
 void loadAll(Store& st, Profiles& p);
 bool saveRecord(Store& st, Profiles& p, int id);   // false = the write failed
+// p.rec[id] becomes want, written and read back; false when it did not land: the old record stays, in RAM and on flash.
+bool saveChecked(Store& st, Profiles& p, int id, const Record& want);
 // name/avatar/age/pin from draft; erases any s<id> left in the app stores, and f<id>, first. The id, or -1 when full.
 int  create(Store& st, Profiles& p, const Record& draft, const char* const* stores, int nStores);
 // Every app's s<id> and f<id> first, the record last: power loss in between leaves a profile without saves, never

@@ -84,7 +84,7 @@ class Shell {
   // forward, what this boot stamped moves forward with it (the jump is no break, and a rest under way lasts in full);
   // stamps from before the boot stay, since the time the board was off really passed.
   void clockMoved(uint32_t from, uint32_t to);
-  bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
+  bool clearPin(int id);              // parent escape hatch (serial "P<n>"); false if the save did not read back
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
   bool openApp(const char* name);     // from the launcher; matches App::name() ignoring case, spaces and dashes
   const char* screenName() const;
@@ -302,9 +302,8 @@ class Shell {
   void updateSysPlayers(); void drawSysPlayers();   // pick a player to edit
   void updateSysPlayer(); void drawSysPlayer();     // one player: name, face, age, PIN, delete
   void updateSysPlayerPin(); void drawSysPlayerPin();   // remove that player's PIN
-  void edit(Screen s);                               // open a New screen in edit mode for target_
-  bool saveEdit(const shell::Record& changed);       // target_'s record, read back; false (nothing changed) if it did not land
-  void edited(const shell::Record& changed);         // saveEdit, then back to the player page (or "Could not save")
+  void edit(Screen s);                               // open a New screen in edit mode for target_ (draft_ is its record)
+  void edited(const shell::Record& changed);         // saved and read back, then the player page (or "Could not save")
   void updateSysClock(); void drawSysClock();
   void updateSysTime(); void drawSysTime(); void stepLimits(); bool timeButtons();
   void updateSysWindow(); void drawSysWindow();

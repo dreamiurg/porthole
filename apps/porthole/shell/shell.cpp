@@ -420,8 +420,8 @@ void Shell::drawPick() {
 void Shell::updateName() {   // in the wizard, the grown-up's own name: their profile, with no face, age or code to pick
   if (ui::back(in_)) { if (wizard_) setupBack(ST_NAME); else go(editing_ ? SH_SYS_PLAYER : SH_PICK); return; }
   if (!ui::keyboard(in_, name_, nameLen_, namePage_, sizeof name_)) return;
-  if (editing_) { shell::Record r = prof_.rec[target_]; snprintf(r.name, sizeof r.name, "%s", name_); edited(r); return; }
   snprintf(draft_.name, sizeof draft_.name, "%s", name_);
+  if (editing_) { edited(draft_); return; }
   if (wizard_) makeAdult(); else go(SH_AVATAR);
 }
 void Shell::drawName() { clear(C_WALL); ui::drawKeyboard(in_, name_, namePage_, editing_ ? "New name?" : "Your name?", sizeof name_); ui::drawBack(); }
@@ -437,8 +437,9 @@ void Shell::updateAvatar() {
   for (int i = 0; i < NUM_AVATARS; i++) {
     ui::Box b = avatarCell(i);
     if (!in_.tapIn(b.x, b.y, b.w, b.h)) continue;
-    if (editing_) { shell::Record r = prof_.rec[target_]; r.avatar = (uint8_t)i; edited(r); return; }
-    draft_.avatar = (uint8_t)i; go(SH_AGE); return;
+    draft_.avatar = (uint8_t)i;
+    if (editing_) edited(draft_); else go(SH_AGE);
+    return;
   }
 }
 void Shell::drawAvatar() {
@@ -451,7 +452,7 @@ void Shell::drawAvatar() {
     ui::drawButton({{b.x + 1, b.y + 1, b.w - 2, b.h - 4}, nullptr, nullptr, dy ? (uint8_t)C_YELLOW : taken ? (uint8_t)C_LTGRAY : (uint8_t)C_WHITE}, dy);
     blit(SPR_AVATARS[i], b.x + 4, b.y + 4 + dy);
   }
-  textCentered(80, 112, editing_ ? prof_.rec[target_].name : draft_.name, C_PLUM);
+  textCentered(80, 112, draft_.name, C_PLUM);
   ui::drawBack();
 }
 
@@ -468,7 +469,7 @@ void Shell::updateAge() {
   for (int i = 0; i < n; i++) {
     ui::Box b = ageButton(i);
     if (!in_.tapIn(b.x, b.y, b.w, b.h)) continue;
-    if (editing_) { shell::Record r = prof_.rec[target_]; r.age = (uint8_t)AGES[i]; edited(r); return; }
+    if (editing_) { draft_.age = (uint8_t)AGES[i]; edited(draft_); return; }
     if (creating_) { draft_.age = (uint8_t)AGES[i]; resetPin(); go(SH_PIN_SET); return; }
     rec().age = (uint8_t)AGES[i]; shell::saveRecord(*st_, prof_, active_);
     select(active_);
@@ -533,7 +534,7 @@ void Shell::submitPin() {
   uint16_t code = shell::pinCode(pin_);
   resetPin();
   if (screen_ == SH_PIN_SET) { firstPin_ = code; go(SH_PIN_AGAIN); }
-  else if (screen_ == SH_PIN_AGAIN && code == firstPin_ && editing_) { shell::Record r = prof_.rec[target_]; r.pin = code; edited(r); }
+  else if (screen_ == SH_PIN_AGAIN && code == firstPin_ && editing_) { draft_.pin = code; edited(draft_); }
   else if (screen_ == SH_PIN_AGAIN && code == firstPin_) finishCreate(code);
   else if (screen_ == SH_PIN_AGAIN) { go(SH_PIN_SET); toast("Not the same!"); }
   else if (code == prof_.rec[target_].pin) { pinClear(target_); authorized(); }
@@ -871,11 +872,8 @@ void Shell::drawApp() { shown().render(); }
 // ---------------------------------------------------------------- serial and sim hooks
 bool Shell::clearPin(int id) {
   if (id < 0 || id >= MAX_PROFILES || !prof_.used[id]) return false;
-  if (!prof_.rec[id].pin) return true;
-  const Record before = prof_.rec[id];
-  prof_.rec[id].pin = 0;
-  if (shell::saveRecord(*st_, prof_, id)) return true;
-  prof_.rec[id] = before; return false;
+  Record r = prof_.rec[id]; r.pin = 0;
+  return shell::saveChecked(*st_, prof_, id, r);
 }
 const char* Shell::screenName() const {
   static const char* const N[] = {"picker", "new_name", "new_avatar", "age", "pin_set", "pin_again", "pin", "delete", "no_delete", "launcher", "rest", "news", "sys_info", "sys_updates",
