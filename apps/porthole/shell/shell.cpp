@@ -2,7 +2,6 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
-#include "lan.h"
 #include "launcher.h"
 #include "news_entries.h"
 #include "save.h"

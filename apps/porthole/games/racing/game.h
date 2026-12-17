@@ -138,7 +138,7 @@ class Game final : public App {
   pic::Pic faces_[party::MAX + 1] = {};
   int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);
-  void air();   // the radio on only while the cards or a race together are open (battery)
+  void air();   // the radio off through a solo race (battery)
   lan::Radio* radio_ = nullptr;   // lan::radio() at enter
   bool airOn_ = false;
   void fillWire();

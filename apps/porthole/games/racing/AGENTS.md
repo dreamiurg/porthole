@@ -149,9 +149,9 @@ decisions of 2026-11-15: profile names are the player names, no sound; Rally for
 through the party (`os/party.h`: the lobby, the lock, the host, drops) with no wifi network: on the board `net::Nearby`
 (ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while the screen is lit), in the sim `SimLan`.
 Always on, no switch (a user decision of 2026-12-17; the old Device 3/3 "Race together" switch is gone, and a saved
-`"sys"/"together"` is left in place and read by nothing). Rally starts the radio only while the track cards or a race
-together are open (`Game::air`), and stops it for the lesson, the grip page, a solo race, the garage and the boards, so
-a solo kid's battery is not spent listening. A build with no radio (the browser) takes the no-radio path (a solo
+`"sys"/"together"` is left in place and read by nothing). Rally keeps the radio on with the track cards and their menus
+(the garage, Times) and through a race together, and stops it from a solo race's lesson or grip page to its results
+(`Game::air`), so a solo kid's battery is not spent listening and a trip to the garage does not restart ESP-NOW. A build with no radio (the browser) takes the no-radio path (a solo
 board's cards, no faces, no Race!). Kid news tells it once,
 "Race your friends!" (2026-12-17); the two earlier Together entries stay `gone`. The
 name and avatar go over the air to boards nearby (a user decision of 2026-12-09, root AGENTS.md rule 4).

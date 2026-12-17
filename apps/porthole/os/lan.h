@@ -37,9 +37,8 @@ class Radio {
 // The one radio, set by the firmware or the sim before the shell starts; nullptr reads as S_OFF.
 inline Radio*& radioSlot() { static Radio* r = nullptr; return r; }
 inline void setRadio(Radio* r) { radioSlot() = r; }
-// Games played together are always on (a user decision of 2026-12-17: no switch). A game starts the radio only while a
-// page that plays together is open (Rally's track cards and its race together, Tangle's lobby and match) and stops it
-// otherwise. A board's saved "sys"/"together" from the old Device 3/3 switch is left in place and read by nothing.
+// Games played together are always on (a user decision of 2026-12-17: no switch). A game starts the radio only when it
+// may play together (Rally: off through a solo race; Tangle: from its lobby until it is left). A board's saved "sys"/"together" from the old Device 3/3 switch is left in place and read by nothing.
 inline Radio* radio() { return radioSlot(); }
 
 }  // namespace lan

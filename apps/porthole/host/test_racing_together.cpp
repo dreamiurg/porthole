@@ -549,8 +549,8 @@ void noRadio() {
   assert(k.screen() == Game::Screen::Tracks && !k.g.duo().mates && !k.g.duo().on);
 }
 
-// The radio is on only while the cards or a race together are open (battery): a card picked for a solo race stops it,
-// and the kid "In!" on the cards says goodbye first, so the board nearby drops them at once; back on the cards it starts.
+// The radio is off through a solo race (battery): a card picked for one stops it, and the kid "In!" on the cards says
+// goodbye first, so the board nearby drops them at once; back on the cards it starts, and the garage keeps it.
 void soloRadioOff() {
   Air air;
   MemRadio a(&air, 11), b(&air, 22);
@@ -572,6 +572,10 @@ void soloRadioOff() {
   assert(solo.screen() == Game::Screen::Race && !b.on);   // a solo race never listens
   solo.g.debugCmd("tracks"); solo.frame();
   assert(b.on);
+  const ui::Box& car = paint::CAR_BTN;
+  for (int i = 0; i < 15; i++) solo.frame();   // past the new page's touch gate
+  solo.frame(true, car.x + car.w / 2, car.y + car.h / 2); solo.frame(); solo.frame();
+  assert(solo.screen() == Game::Screen::Garage && b.on);   // the cards' menus keep it: no restart for a look at the car
   solo.g.leave();
   assert(!b.on);
 }

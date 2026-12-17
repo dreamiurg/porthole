@@ -9,7 +9,6 @@
 #include "sysui.h"
 #include "adult_fonts.h"
 #include "canvas.h"
-#include "lan.h"
 #include "launcher.h"
 #include "shell_sprites.h"
 #include "telemetry.h"

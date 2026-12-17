@@ -70,10 +70,13 @@ void Game::fillWire() {
   party_.setPayload(&w, sizeof w);
 }
 
-// The radio is on while the track cards say this kid is here or a race together is on, and off for a solo race, the
-// garage and the boards: a solo kid's battery is not spent listening. start() and stop() only on a change.
+// The radio is on on the cards and their menus (the garage, Times) and through a race together, and off from a solo
+// race's lesson or grip page to its results: a solo kid's battery is not spent listening, and a trip to the garage
+// does not restart ESP-NOW. start() and stop() only on a change.
 void Game::air() {
-  const bool want = radio_ && (screen_ == Screen::Tracks || duo_);
+  const bool solo = !duo_ && (screen_ == Screen::HowTo || screen_ == Screen::Calibrate || screen_ == Screen::Race ||
+                              screen_ == Screen::Pause || screen_ == Screen::Confirm || screen_ == Screen::Results);
+  const bool want = radio_ && !solo;
   if (want == airOn_) return;
   airOn_ = want;
   if (want) { radio_->start(); return; }
