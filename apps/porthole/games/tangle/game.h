@@ -4,6 +4,7 @@
 #pragma once
 #include "app.h"
 #include "controls.h"
+#include "lab.h"
 #include "lan.h"
 #include "party.h"
 #include "render.h"
@@ -33,7 +34,7 @@ class Game final : public App {
   void debugPrint() override;
   void debugCmd(const char* cmd) override;
 
-  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby };
+  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab };
   const Round& round() const { return round_; }
   const uint8_t* score() const { return score_; }
   float steering() const { return steer_; }
@@ -46,6 +47,12 @@ class Game final : public App {
   const party::Party& party() const { return party_; }
   bool wantsAgain() const { return again_; }
   paint::View view() const;                // what render() draws
+  // The Lab (lab.cpp): its knobs, the board's choice every solo round uses, and the values this round runs at.
+  const lab::Knobs& knobs() const { return knobs_; }
+  const Tune& boardTune() const { return board_; }
+  const Tune& tune() const;
+  bool inLab() const { return labOn_; }
+  const Watch& holes() const { return watch_; }
 
  private:
   Screen screen_ = Screen::Title;
@@ -63,6 +70,23 @@ class Game final : public App {
   ui::FreshGate gate_;
   ui::Hold hold_;
   int you_ = 0;                            // this board's seat: 0 solo, its party slot together
+
+  // The Lab (lab.cpp), only on an Adult's title. RAM only: the board's choice lasts until RESET or a restart.
+  bool adult_ = false;
+  bool labOn_ = false;                     // Count and Play are the Lab's practice
+  lab::Knobs knobs_;                       // what the Lab tries
+  Tune board_;                             // USE THESE: every solo round on this board
+  uint8_t labPage_ = 0;
+  int8_t held_ = -1;                       // a knob's button held down: it repeats from repeatMs_
+  uint32_t repeatMs_ = 0, noteMs_ = 0, outMs_ = 0;   // noteMs_: USE THESE's card; outMs_: a practice crash
+  bool knobsArmed_ = false;                // KNOBS' press began in play, not in the count before it
+  ui::Hold labHold_;                       // KNOBS in practice, RESET on the page: each takes a hold
+  uint32_t labTapMs_ = 0;                  // a tap on one of them: it says HOLD
+  // This round, for telemetry's tangle_round and the trace.
+  struct Log { uint32_t frames, ms, full, flips; int8_t sign; bool on; };
+  Log log_{};
+  Watch watch_{};
+  char marks_[128] = {};                   // this frame's trace events
 
   // Together (game_together.cpp). Only while Admin's Race together is on: radio_ is lan::radio() at enter.
   lan::Radio* radio_ = nullptr;
@@ -86,6 +110,7 @@ class Game final : public App {
   uint16_t seq_[party::MAX] = {};
   bool heard_[party::MAX] = {};
 
+  const ui::Box& playBox() const { return paint::playBox(radio_ != nullptr || adult_); }   // the title's PLAY
   void go(Screen s);
   void startMatch();
   void newRound();
@@ -99,6 +124,25 @@ class Game final : public App {
   void updateOver();
   void updateWin();
   void endRound();
+  void playFrame(uint32_t dt);
+  void steps(uint32_t ms);
+  void touches(bool touch);
+  float touchSteer() const;
+  void hop();
+  int botsIn() const;
+
+  void openLab();
+  void updateLab();
+  void labRound(bool count);
+  void knobPress();
+  bool labPlayTick();
+  bool labHeld(const ui::Box& b, bool armed = true);
+  void mark(const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+  void beginLog();
+  void logFrame(uint32_t dt);
+  void finishLog();
+  void traceFrame(uint32_t dt);
+  void labView(paint::View& v) const;
   int leader() const;
 
   void openLobby();

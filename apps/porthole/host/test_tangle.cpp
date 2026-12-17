@@ -16,6 +16,7 @@
 #include "gfx565.h"
 #include "host/chaos_imu.h"
 #include "host/grip.h"
+#include "telemetry.h"
 
 using namespace tangle;
 using grip::rolled;
@@ -159,8 +160,8 @@ struct Session {
   tilt::Grav g = grip::FLAT;
   chaos::ImuStats st{};
   chaos::Sensor* sensor = nullptr;
-  explicit Session(bool demo = true) {
-    AppEnter e = {nullptr, nullptr, nullptr, 0, 1790000000u, ms, false};
+  explicit Session(bool demo = true, const Profile* who = nullptr) {
+    AppEnter e = {who, who, nullptr, who ? 1 : 0, 1790000000u, ms, false};
     e.demo = demo;
     game.enter(e);
   }
@@ -177,6 +178,7 @@ struct Session {
   void toPlay() { for (int i = 0; i < 400 && !on("tangle_play"); i++) frame(); }
   const Player& you() const { return game.round().p[0]; }
 };
+static const Profile ADULT{1, "Sam", 0, 18, 0}, TEEN{2, "Kai", 1, 13, 0};
 static const chaos::Imu& room(const char* name) { return chaos::IMUS[chaos::room(chaos::IMUS, name)]; }
 
 // A still hand on a noisy sensor, held like a wheel and in the hands: the trail runs straight.
@@ -473,16 +475,23 @@ static void landingAndPoints() {
 }
 
 // ---- drawing ----
-// Each frame drawn into the panel's two buffers by turns, repainting only what moved, equals a full repaint.
-static void incremental() {
+// Each frame drawn into the panel's two buffers by turns, repainting only what moved, equals a full repaint. `lab`:
+// an Adult through the Lab's pages (presses on the knobs, USE THESE's card) into practice with bots, crashes and all.
+static void incremental(bool lab = false, int control = 1) {   // the Lab's first press: CONTROL plus (1), or minus (0) to TOUCH
   std::vector<uint16_t> a(480 * 480), b(480 * 480), full(480 * 480);
-  Session s;
+  Session s(!lab, lab ? &ADULT : nullptr);
   s.g = grip::UPRIGHT;
   int frames = 0, compared = 0;
+  const ui::Box PRESS[] = {paint::LAB, paint::labStep(control), paint::labStep(3), paint::LAB_NEXT, paint::labStep(4),
+                                  paint::LAB_NEXT, paint::labStep(5), paint::LAB_USE, paint::LAB_USE, paint::LAB_PLAY};
   for (int i = 0; i < 2400 && !s.on("tangle_win"); i++) {
     s.g = rolled(18 * sinf(i * 0.03f), grip::UPRIGHT);
-    s.frame(i % 300 == 150, 80, 120);
-    if (i == 900) s.game.debugCmd("wall");
+    const int k = i / 40 - 1;   // the Lab: a press every 40 frames, held for six
+    if (lab && k >= 0 && k < (int)(sizeof PRESS / sizeof *PRESS)) {
+      const ui::Box& x = PRESS[k];
+      s.frame(i % 40 < 6, x.x + x.w / 2, x.y + x.h / 2);
+    } else s.frame(i % 300 == 150, 80, 120);
+    if (i == 900 && !lab) s.game.debugCmd("wall");
     gfx565::target(frames % 2 ? b.data() : a.data());
     s.game.render();
     frames++;
@@ -506,6 +515,341 @@ static void incremental() {
   CHECK(compared > 30);
   paint::release();
 }
+static void labIncremental() { incremental(true); incremental(true, 0); }
+
+// ---- the Lab ----
+static void tapBox(Session& s, const ui::Box& b) { s.tap(b.x + b.w / 2, b.y + b.h / 2); s.wait(60); }
+static void holdBox(Session& s, const ui::Box& b, uint32_t ms) {   // a finger on b for ms, then lifted
+  for (uint32_t t = 0; t < ms; t += 16) s.frame(true, b.x + b.w / 2, b.y + b.h / 2);
+  s.frame();
+}
+static float dist(float ax, float ay, float bx, float by) { return hypotf(bx - ax, by - ay); }
+
+// The round carries its pace: the defaults are the old numbers; speed, turn and the hole's length each take effect.
+static void pace() {
+  Round r;
+  start(r, 5, SOLO);
+  CHECK(r.speed == SPEED && r.turn == TURN && r.gapMs == GAP_MS && Pace{}.gapMs() == GAP_MS && !r.practice);
+  for (float sp : {30.0f, 50.0f, 80.0f}) {   // straight for a second: speed px
+    two(r, {CX - 100, CY, 0}, {CX, CY + 150, 3.1416f});
+    setPace(r, {sp, HOLE_PX, TURN});
+    drive(r, 0, 50);
+    CHECK(r.p[0].alive && fabsf(r.p[0].x - (CX - 100) - sp) < 0.05f);
+  }
+  for (float tn : {1.5f, 2.1f, 4.0f}) {   // full steer for half a second: half the turn rate
+    two(r, {CX, CY + 60, 0}, {CX, CY - 150, 0});
+    setPace(r, {SPEED, HOLE_PX, tn});
+    drive(r, 1, 25);
+    CHECK(fabsf(r.p[0].a - tn / 2) < 0.001f);
+  }
+  for (float hole : {12.0f, 32.0f, 60.0f})   // a straight trail's holes are the length set, and at most a step more
+    for (float sp : {30.0f, 80.0f}) {
+      two(r, {CX - 200, CY, 0}, {CX, CY + 150, 3.1416f});
+      setPace(r, {sp, hole, TURN});
+      r.p[0].nextGapMs = 200;
+      for (int i = 0; i < 300 && !r.trailHoles; i++) drive(r, 0, 1);
+      CHECK(r.trailHoles == 1 && r.p[0].alive);
+      const Seg& h = r.hole[0];
+      const float len = dist(h.x0, h.y0, h.x1, h.y1);
+      CHECK(len >= hole - 0.5f && len <= hole + sp * DT * 1.5f);
+    }
+}
+// Tried and passed, on lines built by hand: a hole across the way is tried and passed; one 15 px aside is tried, not
+// passed; one 40 px aside never tried; a hole of your own just made is not tried while you leave it.
+static void holeCounts() {
+  struct Case { float y; int tried, passed; };
+  for (const Case c : {Case{240, 1, 1}, Case{275, 1, 0}, Case{300, 0, 0}}) {
+    Round r;
+    two(r, {100, c.y, 0}, {300, 400, 3.1416f});
+    r.hole[0] = {160, 220, 160, 260}; r.trailHoles = 1;
+    Watch w{};
+    for (int i = 0; i < 100 && r.p[0].alive; i++) { drive(r, 0, 1); watch(w, r, 0); }
+    CHECK(r.p[0].alive && w.tried == c.tried && w.passed == c.passed);
+  }
+  Round r;   // your own hole
+  two(r, {100, 240, 0}, {300, 400, 3.1416f});
+  r.p[0].nextGapMs = 200;
+  Watch w{};
+  for (int i = 0; i < 150 && r.p[0].alive; i++) { drive(r, 0, 1); watch(w, r, 0); }
+  CHECK(r.trailHoles == 1 && w.tried == 0 && w.passed == 0);
+}
+static void puppetHoles() {
+  Round r;
+  // Another board's trail (a puppet, placed from the air): a run of points without the pen is a hole, a hop's is not.
+  two(r, {100, 240, 0}, {300, 100, 0});
+  r.p[1].remote = true;
+  for (int k = 1; k <= 30; k++) place(r, 1, 300 + k, 100, k < 10 || k > 20);
+  CHECK(r.trailHoles == 1 && r.hole[0].x0 == 309 && r.hole[0].x1 == 321);
+  r.p[1].airMs = HOP_MS;
+  for (int k = 31; k <= 60; k++) place(r, 1, 300 + k, 100, k < 40 || k > 50);
+  CHECK(r.trailHoles == 1);
+}
+// The practice arena: four chords each way with holes of the set length, which collide like trails; the hole lets a
+// head through and counts it; nobody else plays without bots, the wall never closes and it runs on alone.
+static void labArena() {
+  for (float hole : {12.0f, 32.0f, 60.0f}) {
+    Round r;
+    practice(r, 4, 0, {SPEED, hole, TURN});
+    CHECK(r.practice && r.walls == LAB_WALLS && r.fixed == 24 && alive(r) == 1 && !over(r));
+    for (int i = 1; i < MAX_PLAYERS; i++) CHECK(!r.p[i].alive && r.inked[i] == 0);
+    for (int k = 0; k < r.fixed; k++) {
+      const Seg& h = r.hole[k];
+      CHECK(fabsf(dist(h.x0, h.y0, h.x1, h.y1) - hole) < 0.01f);
+      const float mx = (h.x0 + h.x1) / 2, my = (h.y0 + h.y1) / 2, ux = (h.x1 - h.x0) / hole, uy = (h.y1 - h.y0) / hole;
+      CHECK(!blocked(r, mx, my, 0));                                                   // the hole is open
+      CHECK(blocked(r, mx + ux * (hole / 2 + 6), my + uy * (hole / 2 + 6), 0));       // just past it, the wall
+    }
+    r.ms = WALL_END_MS + 5000;
+    CHECK(wall(r) == ARENA_R);
+  }
+}
+static void labWalls() {
+  Round r;   // into a wall: out on another's line; through a hole: tried and passed
+  practice(r, 4, 0, {SPEED, 12, TURN});
+  r.p[0].x = 270; r.p[0].y = 265; r.p[0].a = 0; r.p[0].cell = -1; r.p[0].nextGapMs = 100000;
+  drive(r, 0, 60);
+  CHECK(!r.p[0].alive && r.p[0].end == END_OTHER && !strcmp(endName(r.p[0]), "other") && !over(r) == false);
+  practice(r, 4, 3, {SPEED, 12, TURN});
+  CHECK(alive(r) == 4);
+  r.p[0].x = 260; r.p[0].y = 240; r.p[0].a = 0; r.p[0].cell = -1; r.p[0].nextGapMs = 100000;
+  Watch w{};
+  for (int i = 0; i < 60; i++) { const float st[MAX_PLAYERS] = {}; step(r, st, NONE); watch(w, r, 0); }
+  CHECK(r.p[0].alive && r.p[0].x > 300 && w.tried == 1 && w.passed == 1);
+}
+// An Adult's title has LAB; a teen's and demo mode's do not. The knobs step, stop at their ends and wrap the control;
+// USE THESE keeps them for solo rounds (said on a card), RESET brings the defaults back.
+static void labOnlyForAdults() {
+  for (const Profile* who : {&TEEN, (const Profile*)nullptr}) {
+    Session t(false, who);
+    t.wait(600);
+    CHECK(!t.game.view().labBtn);
+    tapBox(t, paint::LAB);
+    CHECK(t.on("tangle_title"));
+  }
+}
+static void labPages() {
+  Session s(false, &ADULT);
+  s.wait(600);
+  CHECK(s.game.view().labBtn);
+  tapBox(s, paint::LAB);
+  CHECK(s.on("tangle_lab"));
+  s.wait(500);
+  for (int i = 0; i < 3; i++) tapBox(s, paint::labStep(3));   // speed + three times
+  CHECK(s.game.knobs().tune.pace.speed == SPEED + 6 && s.game.boardTune().pace.speed == SPEED);
+  CHECK(!s.game.view().knobs.inUse);
+  for (int i = 0; i < 200; i++) s.frame(true, paint::labStep(2).x + 5, paint::labStep(2).y + 5);   // minus held: it repeats
+  s.frame();
+  CHECK(s.game.knobs().tune.pace.speed == 30);                                                      // to its end
+  tapBox(s, paint::labStep(0));                                                                     // the control goes round
+  CHECK(s.game.knobs().tune.control == TOUCH);
+  tapBox(s, paint::LAB_USE);
+  CHECK(s.game.view().knobs.note && s.game.boardTune().control == TOUCH && s.game.boardTune().pace.speed == 30);
+  tapBox(s, paint::LAB_RESET);   // the card takes this tap
+  CHECK(!s.game.view().knobs.note && s.game.boardTune().control == TOUCH);
+  CHECK(s.game.view().knobs.inUse);
+  for (int p = 0; p < lab::PAGES; p++) tapBox(s, paint::LAB_NEXT);
+  CHECK(s.game.view().knobs.page == 0);
+  tapBox(s, paint::LAB_PREV);
+  CHECK(s.game.view().knobs.page == lab::PAGES - 1);
+  tapBox(s, paint::LAB_RESET);   // a tap only says HOLD: a slip off BACK must not wipe the knobs
+  CHECK(s.game.view().holdLab && s.game.knobs().tune.control == TOUCH && s.game.boardTune().control == TOUCH);
+  holdBox(s, paint::LAB_RESET, 300);
+  CHECK(s.game.knobs().tune.control == TOUCH);
+  for (uint32_t t = 0; t < ui::HOLD_MS - 48; t += 16) s.frame(true, paint::LAB_RESET.x + 12, paint::LAB_RESET.y + 11);
+  CHECK(s.game.view().labHold > 0.8f && s.game.knobs().tune.control == TOUCH);
+  holdBox(s, paint::LAB_RESET, 80);
+  CHECK(lab::same(s.game.knobs().tune, Tune{}) && lab::same(s.game.boardTune(), Tune{}));
+  s.wait(500);
+  tapBox(s, paint::LAB_BACK);
+  CHECK(s.on("tangle_title"));
+}
+// Every knob stays on its range and its text fits a line; the telemetry line fits a text.
+static void knobRanges() {
+  lab::Knobs k;
+  for (int n = 0; n < lab::KNOBS; n++)
+    for (int dir : {-1, 1})
+      for (int i = 0; i < 80; i++) {
+        lab::nudge(k, n, dir);
+        char t[16], l[24];
+        lab::text(k, n, t, sizeof t);
+        lab::line(k.tune, l);
+        CHECK(strlen(t) < 12 && strlen(l) <= 23);
+        if (n != lab::K_CONTROL) CHECK(lab::get(k, n) >= lab::range(n).lo && lab::get(k, n) <= lab::range(n).hi);
+      }
+}
+// The middle band: its edges belong to it, and a realistic double tap there hops and never moves the heading.
+static void middleBand(Session& s) {
+  for (int x : {HOP_X0 - 1, HOP_X1}) { s.frame(true, x, 100); CHECK(s.game.steering() != 0); s.frame(); }
+  s.wait(100);
+  const float a = s.you().a;
+  for (int press : {100, 150}) {      // press, gap, press, gap: steering nothing
+    holdBox(s, {HOP_X0, 90, 1, 1}, press);
+    s.wait(press);
+    holdBox(s, {HOP_X1 - 1, 90, 1, 1}, press);
+    s.wait(press);
+  }
+  CHECK(s.you().hopped && s.you().alive && s.you().a == a && s.game.view().noHop);   // the hop, then HOP USED
+}
+// USE THESE is an Adult's: a teen on the same board plays the defaults, and the grown-up gets the choice back.
+static void keptForAdults() {
+  Session s(false, &ADULT);
+  s.game.debugCmd("lab");
+  s.wait(500);
+  tapBox(s, paint::labStep(0));       // TOUCH
+  tapBox(s, paint::LAB_USE);
+  CHECK(s.game.tune().control == TOUCH);
+  for (const Profile* who : {&TEEN, &ADULT}) {
+    s.game.leave();
+    AppEnter e = {who, who, nullptr, 1, 1790000000u, s.ms, false};
+    s.game.enter(e);
+    s.wait(600);
+    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch == (who == &ADULT));
+    CHECK(s.game.tune().control == (who == &ADULT ? TOUCH : BY_GRIP));
+  }
+  paint::release();
+}
+// Touch steering: the glass in three bands. A finger held left of the middle turns left, right of it right, at the
+// full turn; a press in the middle is the hop and steers nothing, so a realistic double tap there (100-150 ms presses
+// and gaps) never moves the heading; the home sign keeps its hold. The count goes at COUNT_MS, the tilt never waited
+// for. Kept with USE THESE, an Adult's ordinary solo round steers so.
+static void touchSteering() {
+  Session s(false, &ADULT);
+  s.wait(600);
+  tapBox(s, paint::LAB);
+  s.wait(500);
+  tapBox(s, paint::labStep(0));       // TOUCH
+  tapBox(s, paint::labStep(3));       // speed 52, for the round below
+  tapBox(s, paint::LAB_USE);
+  tapBox(s, paint::LAB_USE);          // the card goes
+  tapBox(s, paint::LAB_BACK);
+  s.wait(600);
+  CHECK(s.game.view().touch);
+  tapBox(s, paint::playBox(true));
+  CHECK(s.on("tangle_count"));
+  uint32_t t = 0;
+  for (; t < 4000 && s.on("tangle_count"); t += 16) { s.g = (t / 16) % 2 ? grip::UPRIGHT : grip::FLAT; s.frame(); }   // never still
+  s.g = grip::FLAT;
+  CHECK(s.on("tangle_play") && t <= COUNT_MS + 32 && s.game.round().speed == SPEED + 2);
+  s.wait(500);
+  const float a0 = s.you().a;
+  for (int i = 0; i < 10; i++) s.frame(true, 30, 100);
+  CHECK(s.game.steering() == -1 && s.you().a < a0 - 0.3f);
+  const float a1 = s.you().a;
+  for (int i = 0; i < 10; i++) s.frame(true, 130, 100);
+  CHECK(s.game.steering() == 1 && s.you().a > a1 + 0.3f);
+  s.frame();
+  CHECK(s.game.steering() == 0 && !s.you().hopped);
+  middleBand(s);
+  for (int i = 0; i < 50; i++) s.frame(true, paint::EXIT.x + 12, paint::EXIT.y + 12);
+  CHECK(s.game.steering() == 0 && s.game.wantsHome());
+}
+// Practice: tilt (no bots), a crash starts over soon, KNOBS goes back; tangle_round goes for each round with its props;
+// a round together ignores the board's values (host/test_tangle_together.cpp).
+static void labPlayAndTelemetry() {
+  telemetry::Queue* q = new telemetry::Queue();   // 250 KB: never on the stack
+  q->begin([] { return 1794817800u; }, "dev");
+  telemetry::Config c;
+  CHECK(telemetry::parseConfig("posthog https://us.i.posthog.com phc_key", c));
+  q->configure(c);
+  telemetry::install(q);
+  Session s(false, &ADULT);
+  s.g = grip::UPRIGHT;
+  s.game.debugCmd("lab");
+  CHECK(s.on("tangle_lab"));
+  s.wait(500);
+  tapBox(s, paint::labStep(5));   // holes 34 px
+  tapBox(s, paint::LAB_PLAY);
+  CHECK(s.on("tangle_lab_count"));
+  s.toPlay();
+  CHECK(s.on("tangle_lab_play") && s.game.inLab() && s.game.round().practice && s.game.round().fixed == 24);
+  CHECK(fabsf(s.game.round().hole[0].y1 - s.game.round().hole[0].y0) == 34);
+  uint32_t no = s.game.roundsPlayed();
+  for (int i = 0; i < 1000 && s.game.roundsPlayed() == no; i++) s.frame();   // straight on into a wall, then again
+  CHECK(s.on("tangle_lab_play") && s.game.roundsPlayed() == no + 1 && s.you().alive);
+  s.wait(480);   // past the new round's touch gate, and short of the next wall
+  tapBox(s, paint::LAB_KNOBS);   // a brush only says HOLD
+  CHECK(s.on("tangle_lab_play") && s.game.view().holdLab);
+  holdBox(s, paint::LAB_KNOBS, ui::HOLD_MS + 32);
+  CHECK(s.on("tangle_lab") && !s.game.inLab());
+  static char body[65536];
+  int taken = 0;
+  CHECK(q->batch(body, sizeof body, &taken) > 0);
+  const char* e = strstr(body, "\"event\":\"tangle_round\"");
+  CHECK(e != nullptr);
+  int rounds = 0;
+  for (const char* p = body; (p = strstr(p, "tangle_round")); p++) rounds++;
+  CHECK(rounds >= 2 && rounds == (int)s.game.roundsPlayed() && taken == rounds);   // each crash, and the one left by KNOBS
+  int left = 0;
+  for (const char* p = body; (p = strstr(p, "\"end\":\"alive\"")); p++) left++;
+  CHECK(left == 1);
+  for (const char* k : {"\"control\":\"grip\"", "\"grip\":\"wheel\"", "\"knobs\":\"50/34/2.1/22/2.5/35/1.5\"", "\"end\":\"other\"",
+                        "\"lab\":1", "\"bots\":0", "\"reversals\":0", "\"full_pct\":0", "\"tried\":", "\"passed\":", "\"fps\":62",
+                        "\"secs\":", "\"end\":\"alive\""})
+    CHECK(strstr(body, k) != nullptr);
+  telemetry::install(nullptr);
+  delete q;
+}
+// A practice round never closes its wall: one still going starts over before its 10 ms ticks wrap (655 s).
+static void labLong() {
+  Session s(false, &ADULT);
+  s.game.debugCmd("lab");
+  s.wait(500);
+  tapBox(s, paint::LAB_PLAY);
+  s.toPlay();
+  const uint32_t no = s.game.roundsPlayed();
+  s.game.debugCmd("long");
+  CHECK(s.game.round().ms >= LAB_ROUND_MAX_MS - 100 && LAB_ROUND_MAX_MS / 10 < 65536);
+  s.wait(200);
+  CHECK(s.on("tangle_lab_play") && s.game.roundsPlayed() == no + 1 && s.game.round().ms < 1000 && s.you().alive);
+  paint::release();
+}
+// The Lab's pages and practice inside the glass: every target and every text.
+static bool boxIn(const ui::Box& x) {
+  return gfx::inCircle(x.x, x.y) && gfx::inCircle(x.x + x.w, x.y) && gfx::inCircle(x.x, x.y + x.h) && gfx::inCircle(x.x + x.w, x.y + x.h);
+}
+static void labTargets() {
+  for (int b = 0; b < paint::LAB_BOXES; b++) {
+    const ui::Box x = paint::labBox(b);
+    CHECK(x.w >= 24 && x.h >= 22 && boxIn(x));
+  }
+  for (const ui::Box& x : {paint::LAB, paint::LAB_KNOBS, paint::PLAY_UP, paint::TOGETHER}) CHECK(x.w >= 24 && x.h >= 22 && boxIn(x));
+}
+// Every string the game draws now sits inside the round glass (the UI audit's boxes, logical px).
+static void glass(Session& s) {
+  static std::vector<uint16_t> fb(480 * 480);
+  gfx::textLogEnabled = true; gfx::textLogReset();
+  gfx565::target(fb.data());
+  paint::forget();
+  s.game.render();
+  gfx::textLogEnabled = false;
+  CHECK(gfx::textLogCount > 0);
+  for (int i = 0; i < gfx::textLogCount; i++) {
+    const gfx::TextBox& t = gfx::textLog[i];
+    const bool in = boxIn({t.x, t.y, t.w - 1, t.h - 1});
+    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", s.game.screenName(), t.x, t.y, t.w, t.h);
+    CHECK(in);
+  }
+}
+static void labGlass() {
+  Session s(false, &ADULT);
+  s.wait(600);
+  glass(s);
+  s.game.debugCmd("lab");
+  s.wait(500);
+  for (int p = 0; p < lab::PAGES; p++) {
+    glass(s);
+    for (int r = 0; r < lab::ROWS; r++) for (int i = 0; i < 30; i++) tapBox(s, paint::labStep(2 * r + 1));   // every value at its widest
+    glass(s);
+    tapBox(s, paint::LAB_NEXT);
+  }
+  tapBox(s, paint::LAB_USE);
+  glass(s);   // the card
+  tapBox(s, paint::LAB_USE);
+  tapBox(s, paint::LAB_PLAY);
+  s.toPlay();
+  glass(s);
+  paint::release();
+}
 
 int main() {
   rules();
@@ -523,6 +867,21 @@ int main() {
   nearLevel();
   landingAndPoints();
   incremental();
+  pace();
+  holeCounts();
+  puppetHoles();
+  labArena();
+  labWalls();
+  labOnlyForAdults();
+  labPages();
+  knobRanges();
+  labTargets();
+  touchSteering();
+  keptForAdults();
+  labLong();
+  labPlayAndTelemetry();
+  labGlass();
+  labIncremental();
   printf("test_tangle: all %d checks passed\n", checks);
   return 0;
 }

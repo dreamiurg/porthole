@@ -249,6 +249,7 @@ lint: snap
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
+	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
 	$(PY) games/living-kingdom/tools/kingdom_art.py --check

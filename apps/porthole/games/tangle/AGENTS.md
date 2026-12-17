@@ -13,7 +13,9 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 ## Player contract
 
 - Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. With Race together
-  on (Admin's Device 3/3) PLAY sits a little higher and TOGETHER under it opens the lobby (Together, below).
+  on (Admin's Device 3/3) PLAY sits a little higher and TOGETHER under it opens the lobby (Together, below). On an
+  Adult's profile (age 18, not a teen's, not demo mode) PLAY sits higher too and LAB beside it opens the Lab (below).
+  With touch steering kept from the Lab, the title and the count say "HOLD LEFT OR RIGHT" and "TAP MIDDLE TO HOP".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
   you will go (players start on the diagonals, clear of the score row and the home sign). Straight ahead for the round
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
@@ -36,7 +38,54 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   `docs/tangle/steering.md`.
 - Nothing saved (the device's `nvs` partition is nearly full and `nvs2` is not yet board-checked), no sound, no stars.
   Telemetry: one `round_finished` per match (won/lost, seconds, your points, `rounds` played; together adds
-  `together` 1 and `boards`, the boards in the party, and is not a warm-up's cue).
+  `together` 1 and `boards`, the boards in the party, and is not a warm-up's cue), and one `tangle_round` per round
+  played, solo, together and in the Lab (`docs/telemetry-events.md`: the control, grip and knobs, time alive, what put
+  you out, holes tried and passed, full-steer share, reversals, frame rate).
+- Holes, counted for telemetry, the trace and the Lab: a hole is the line between the two trail ends round it; it is
+  tried when your head comes within 20 px of that line (`HOLE_NEAR`) and passed when it then crosses it through the
+  hole. Each approach counts once; your own hole just left counts only once you have been away from it.
+
+## The Lab
+
+For tuning the tilt on a board with the player watching (a grown-up found Tangle almost unplayable by tilt on a real
+board): live knobs, a practice arena that asks for a hole every two seconds, touch steering to compare, and a record of
+every round (`tangle_round`, and the serial trace below). Only on an Adult's title (`AppEnter::who->age` at least
+`tune.h` `ADULT_AGE`, the shell's `AGE_ADULT`); a teen's and demo mode's title have no LAB. `debugCmd` `lab` opens it.
+
+- Knobs (`tangle_lab`, `lab.h`): three pages of three, each a minus and a plus round its name and value with its unit
+  (pressed acts at once; held, repeats every 110 ms after 450 ms), the page's arrows at the sides. Page 1: CONTROL
+  (BY GRIP, the game's way; TILT POINT, always the hand's tip toward a way on the screen; TILT WHEEL, always the
+  wheel's roll; TOUCH), SPEED 30-80 px/s, HOLE LENGTH 12-60 px (the hole's time is its length over the speed). Page 2:
+  TURN AT FULL 1.5-4 rad/s, FULL TILT 10-35 degrees, DEAD ZONE 0-6 degrees. Page 3: EXPO 0-0.7, SMOOTHING (the One Euro
+  filter's still cutoff) 0.5-6 Hz, BOTS (none or three, the practice's). Defaults are `tune.h`'s.
+- PLAY: practice. USE THESE: the knobs become this board's for an Adult's solo rounds (a card says "KEPT FOR ADULT
+  PROFILES' SOLO ROUNDS ON THIS BOARD UNTIL RESET OR A RESTART"; the button reads IN USE while the knobs are the
+  board's). RAM only: a reboot forgets it. A teen, who has no Lab to undo it, plays the defaults (playtest). RESET takes
+  a hold (`ui::HOLD_MS`, a fill along its foot; a tap makes it say HOLD), so a slip off BACK beside it wipes nothing:
+  the defaults, in the knobs and for the board. BACK: the title. The home sign leaves the game.
+- Practice (`tangle_lab_count`, `tangle_lab_play`; `rules.h` `practice()`): the arena crossed by four chords each way,
+  100 px apart, with a hole of the set length midway between every two crossings (24 holes; at 50 px/s a head going
+  on meets one every 2 s), drawn and colliding like trails, in a violet no player has. No bots unless BOTS is on; the
+  wall never closes; no scores. "HOLES n/m" (passed of tried) at the bottom, KNOBS under it back to the knobs, by a
+  hold like the home sign's (a tap makes it say HOLD). A crash starts the next practice round after 0.9 s, straight
+  into play with the same straight ahead; one still going starts over at 600 s (`LAB_ROUND_MAX_MS`), before the
+  trail's 10 ms ticks (16 bits) wrap.
+- Touch control (the Lab, and an Adult's solo rounds once kept): the glass in three bands (`tune.h` `HOP_X0`,
+  `HOP_X1`). A finger held left of the middle band turns left, right of it right, at the full turn; a press in the
+  middle band (32 logical px, x 64-95) is the hop and steers nothing, so a hop never swerves the line (playtest: a
+  double tap on one half turned it 40 degrees). On the count and in play the band shows as a column a shade off
+  black, only on bare background, so it covers no line. The home sign and KNOBS lie in the band and steer nothing. The count goes at 1.5 s, the
+  tilt never waited for. A finger held through GO steers at once (the round's touch gate is not closed for it). In the
+  tilt controls a tap anywhere is the hop.
+- Rounds carry their pace (`Round::speed`, `turn`, `gapMs`, from `Pace`), so the bots and the rules use the same. An
+  Adult's solo rounds run at the board's choice, the Lab at its knobs, a teen's at the defaults; the title's bots, demo mode and every round together run at
+  the defaults on every board, so every board's rules agree. A knob's change takes effect at the next step.
+- Serial trace (`os/trace.h`, serial `V` on the board, `dbg trace` in the sim to stderr): while on, every frame of play
+  prints `TT t=<ms> dt=<frame ms> a=<raw mg x,y,z> f=<filtered mg> s=<steer x1000> h=<heading mrad> x=<px> y=<px>
+  ev=<events>`, the events joined by `|` (`-` none): `start:<control>:<grip>:<knobs>:lab<0|1>:bots<n>`, `tried`,
+  `passed`, `crash:<own|other|wall>`, `end:<own|other|wall|alive>`. `tools/tangle_trace.py record PORT OUT.txt` keeps
+  them and prints each round as it ends; `draw OUT.txt DIR` writes a picture a round (the path on the arena coloured by
+  the steer, holes and the crash marked; steer and tilt in time). Off by default, never in telemetry.
 
 ## Together
 
@@ -86,23 +135,36 @@ game and never touches the radio. Code: `together.*` (the payload), `game_togeth
 
 ## Code
 
-- `tune.h`: every number, steering included.
-- `rules.*`: the simulation, a fixed 20 ms step, deterministic from a seed: a 4 px cell grid for collisions (`own`,
-  `at`), a grace for your own newest line, random holes in every trail, the closing wall, and the bots (every 80 ms
-  each looks seven ways for the longest clear run). Ink and effect rings feed the renderer.
-- `controls.h`: the steer from gravity (grip, axis or way on the screen, dead zone, curve) and `Stick` (filter plus the round's neutral).
+- `tune.h`: every number, steering included; `Pace` (a round's speed, hole and turn), `Control`, `Tune` (the board's
+  choice: pace, `steer::Feel`, control).
+- `lab.h`, `lab.cpp`: the Lab's knobs (ranges, steps, text), its pages and practice, and each round's record
+  (`tangle_round`, the trace).
+- `rules.*`: the simulation, a fixed 20 ms step, deterministic from a seed and the round's pace: a 4 px cell grid for
+  collisions (`own`, `at`), a grace for your own newest line, random holes in every trail (each kept as a `Seg` for
+  `watch()`), what put each player out (`End`), the closing wall, the bots (every 80 ms each looks seven ways for the
+  longest clear run), and the Lab's practice arena. Ink and effect rings feed the renderer.
+- `controls.h`: the steer from gravity (grip, axis or way on the screen, dead zone, curve; the feel and control a round
+  runs at) and `Stick` (filter plus the round's neutral).
 - `render.*`: a 480x480 layer holds the backdrop and every trail drawn so far; `canvas::Frames` repaints only the heads
   and effects that moved, and a `look` hash the rest. `host/test_tangle.cpp` checks every incremental frame equals a
   full repaint.
-- `game.*`: the pages. `debugCmd`: `title`, `play`, `out`, `win`, `lose`, `won`, `wall` (together only `title` and
-  `out`). `debug` prints `[tangle ... seat= joint= party_host=]` and the neutral and grip.
+- `game.*`: the pages. `debugCmd`: `title`, `play`, `out`, `win`, `lose`, `won`, `wall`, `lab`, `trace` (together only
+  `title`, `out` and `trace`). `debug` prints `[tangle ... seat= joint= party_host=]`, the neutral and grip, and
+  `[tangle_lab adult= lab= lab_page= control= knobs= speed= hole= gap_ms= bots= board_control= tried= passed= trace=]`
+  (`knobs`: the knob page's on it, else the round's).
 - `together.*`, `game_together.cpp`: playing together (above).
 
 ## Tests
 
 `host/test_tangle.cpp`: the rules; the steering from IMU traces (a still hand on noisy sensors from the chaos rooms,
 spikes, slow drift, a flick); a tilt bot that plays through the same input path with a human's reaction lag, on both
-grips; and the renderer. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a still hand and plays it seeded.
+grips; and the renderer. The Lab: the defaults are the old numbers, speed, turn and hole length each take effect, holes
+tried and passed on hand-built lines, the practice arena's walls collide and have holes of the set length, LAB only on
+an Adult's title, the knobs' ranges, repeat and wrap, USE THESE and RESET, touch steering and the double-tap hop in an
+ordinary round, `tangle_round`'s properties, every target and text inside the glass, and every incremental frame of the
+Lab's pages and practice equal to a full repaint. `test_tangle_together` holds a round together to the defaults on a
+board whose Lab choice is touch and faster. `tools/tangle_trace.py selftest` (in `make lint`) reads and draws a
+synthetic trace. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a still hand and plays it seeded.
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
 on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio

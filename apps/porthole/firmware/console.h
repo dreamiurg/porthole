@@ -15,6 +15,9 @@ class Console : public Stream {
  public:
   void begin(unsigned long baud) {
     lock_ = xSemaphoreCreateRecursiveMutex();
+    // UART0 has no TX buffer by default: a write waits on the wire (115200 baud: ~10 ms for a 120 B line, the trace's
+    // every frame). A ring makes it a copy; only a burst over 2 KB waits.
+    Serial0.setTxBufferSize(2048);
     Serial0.begin(baud);
     // Waits only while a write makes no progress, then drops output until a host reads again: a board on a USB port
     // with no terminal open stalls one write by this much, not every frame. Long enough for a frame dump to drain.

@@ -68,6 +68,7 @@ void Game::hostRound() {
 // The round, the same on every board from the seed: this board moves its own trail (and, the host, the bots); every
 // other is a puppet. A seat whose board is already gone is out at once.
 void Game::beginRound(uint32_t seed) {
+  if (log_.on) finishLog();   // a guest still in the last round when the host starts the next
   const int host = party_.hostIndex();
   bool human[MAX_PLAYERS];
   for (int s = 0; s < MAX_PLAYERS; s++) {

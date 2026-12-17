@@ -96,6 +96,14 @@ inline float curve(float deg, float dead, float full, float expo) {
   return copysignf((1 - expo) * t + expo * t * t * t, deg);
 }
 
+// A game's whole tilt feel in one place, so it can be tuned live (Tangle's Lab) and shared by the games steered by tilt:
+// the curve's dead zone, full tilt and expo (degrees), and the Smooth's cutoff while still and how fast it opens.
+struct Feel {
+  float dead = DEAD_DEG, full = FULL_DEG, expo = EXPO, minHz = 1.5f, beta = 0.006f;
+  Smooth smooth() const { return {minHz, beta}; }
+};
+inline float curve(float deg, const Feel& f) { return curve(deg, f.dead, f.full, f.expo); }
+
 // The neutral, calibrated at the start of a round: the board held still (every reading in tilt::Steady's window agrees)
 // for HOLD_MS. progress() is 0..1 for a "hold still" ring; a move starts it over; reset() re-arms it for the next round.
 class Neutral {

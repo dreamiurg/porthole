@@ -1,0 +1,149 @@
+# Tangle's Lab: a teen's title has no LAB; an adult opens the Lab, turns knobs on every page, plays practice by tilt
+# and by touch (left and right bands steer, the middle hops without steering), keeps the values with USE THESE, then
+# plays an ordinary round with them, a teen still plays the defaults, and RESET (a hold) brings them back.
+reset
+tilt 0 1000 0
+profile Kai 13
+app tangle
+wait 800
+expect-screen tangle_title
+expect adult=0
+tap 131 108
+wait 300
+expect-screen tangle_title
+reset
+tilt 0 1000 0
+profile Sam 18
+app tangle
+wait 800
+expect-screen tangle_title
+expect adult=1
+ui-check tangle_title
+tap 131 108
+wait 500
+expect-screen tangle_lab
+ui-check tangle_lab
+# Page 1: speed up twice, holes longer, then the other pages.
+tap 117 71
+wait 200
+tap 117 71
+wait 200
+tap 117 95
+wait 200
+expect knobs=54/34/2.1/22/2.5/35/1.5
+tap 145 74
+wait 300
+ui-check tangle_lab
+tap 43 47
+wait 200
+tap 117 95
+wait 200
+expect knobs=54/34/2.0/22/3.0/35/1.5
+tap 145 74
+wait 300
+ui-check tangle_lab
+tap 117 71
+wait 200
+expect knobs=54/34/2.0/22/3.0/35/2.0
+# Practice by tilt, held like a wheel: walls with holes, a counter, and a crash starts over.
+tap 49 121
+wait 400
+expect-screen tangle_lab_count
+wait 1600
+expect-screen tangle_lab_play
+expect grip=wheel
+expect gap_ms=620
+tilt 260 966 0
+wait 500
+ui-check tangle_lab_play
+tilt 0 1000 0
+wait 4000
+expect-screen tangle_lab_play
+# KNOBS takes a hold: a tap only says HOLD.
+tap 80 143
+wait 300
+expect-screen tangle_lab_play
+down 80 143
+wait 700
+up
+wait 500
+expect-screen tangle_lab
+# Touch: the control goes round to TOUCH; practice with a finger on each side, and a quick double tap in the middle
+# band: the hop, and no turn.
+tap 145 74
+wait 300
+tap 43 47
+wait 200
+expect control=touch
+tap 49 121
+wait 1600
+expect-screen tangle_lab_play
+down 72 100
+wait 120
+expect steer=0
+up
+expect hopped=1
+wait 130
+down 88 100
+wait 120
+expect steer=0
+up
+down 30 90
+wait 300
+expect steer=-1000
+up
+down 130 90
+wait 300
+expect steer=1000
+up
+ui-check tangle_lab_play
+down 80 143
+wait 700
+up
+wait 500
+expect-screen tangle_lab
+# USE THESE: kept for an adult's solo rounds, said on a card; an ordinary round then steers by touch at the new speed.
+tap 111 121
+wait 300
+expect board_control=touch
+tap 80 80
+wait 300
+tap 93 144
+wait 500
+expect-screen tangle_title
+tap 80 108
+wait 1900
+expect-screen tangle_play
+expect lab=0
+expect speed=54
+down 130 90
+wait 300
+expect steer=1000
+up
+down 80 12
+wait 900
+up
+wait 300
+expect-screen launcher
+# A teen on the same board plays the defaults: the kept values are the adult's.
+profile Kai 13
+app tangle
+wait 800
+expect adult=0
+expect control=grip
+expect board_control=touch
+# RESET: a tap only says HOLD; a hold brings back the defaults, for every round.
+profile Sam 18
+app tangle
+wait 800
+dbg lab
+wait 500
+tap 65 144
+wait 300
+expect knobs=54/34/2.0/22/3.0/35/2.0
+down 65 144
+wait 700
+up
+wait 300
+expect knobs=50/32/2.1/22/2.5/35/1.5
+expect board_control=grip
