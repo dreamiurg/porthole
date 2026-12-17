@@ -176,7 +176,7 @@ static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 1
 // Device 2/3: the grown-up code, its removal and the wizard again.
 static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_REMOVE = {42, 81, 76, 18}, DEV_AGAIN = {30, 102, 100, 19};
 // Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here; under it Race together.
-static const ui::Box DEV_DEMO = {30, 56, 100, 18}, DEV_TOGETHER = {30, 115, 100, 18};
+static const ui::Box DEV_DEMO = {30, 56, 100, 18}, DEV_TOGETHER = {30, 104, 100, 18};
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 static const char* const ADMIN_TITLES[] = {"Device 1/3", "Device 2/3", "Device 3/3"};
 // Device's page arrows, and all of page 3 (the demo and Race together switches): true when the tap was theirs.
@@ -223,12 +223,12 @@ void Shell::drawAdminSwitches() {
   sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
   stextC(80, 77, "A guest, every game, no codes", C_LTGRAY);
   stextC(80, 86, "or limits. Nothing is saved.", C_LTGRAY);
-  stextC(80, 95, "To leave: hold the battery", C_LTGRAY);
-  stextC(80, 104, "on the games 5 s.", C_LTGRAY);
+  stextC(80, 95, "Leave: hold battery 5 s.", C_LTGRAY);
   sbutton(DEV_TOGETHER, lan::enabled() ? "Race together: on" : "Race together: off", lan::enabled() ? C_SKY : C_LTGRAY,
           down(in_, DEV_TOGETHER));
-  stextC(80, 136, "Boards play Rally, Tangle", C_LTGRAY);
-  stextC(80, 145, "together (test)", C_LTGRAY);
+  stextC(80, 125, "Sends name and avatar by", C_LTGRAY);   // what goes out (root AGENTS.md rule 4)
+  stextC(80, 134, "radio to boards nearby,", C_LTGRAY);
+  stextC(80, 143, "never the internet.", C_LTGRAY);
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);

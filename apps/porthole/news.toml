@@ -35,7 +35,7 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race a friend!"
-gone = true  # Race together is off by default (Device 3/3) until it is tested on real boards
+gone = true  # retold as one card on 2026-12-17, when Race together turned on by default
 
 [[news]]
 date = "2026-11-16"
@@ -147,7 +147,7 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race 3 friends!"
-gone = true  # Race together is off by default (Device 3/3) until it is tested on real boards
+gone = true  # retold as one card on 2026-12-17, when Race together turned on by default
 
 [[news]]
 date = "2026-12-09"
@@ -166,3 +166,10 @@ date = "2026-12-16"
 game = "tangle"
 size = "game"
 text = "Tilt neon trails!"
+
+[[news]]
+date = "2026-12-17"
+game = "racing"
+size = "big"
+spot = "together"
+text = "Race your friends!"

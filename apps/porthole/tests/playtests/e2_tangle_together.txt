@@ -1,9 +1,8 @@
-# Tangle with Race together on (Device 3/3): the title has TOGETHER under PLAY; it opens the lobby, which looks for
+# Tangle with Race together on (Device 3/3, on by default): the title has TOGETHER under PLAY; it opens the lobby, which looks for
 # boards nearby (none here) and goes back to the title; PLAY still starts the solo match. Two to four sims playing
 # together: tools/together.py --game tangle.
 reset
 tilt 0 1000 0
-dbg together
 profile Sam 18
 app tangle
 wait 800
