@@ -1,0 +1,22 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 74 79
+wait 1500
+tap 84 118
+wait 4000
+tap 30 120
+wait 300
+tap 130 40
+wait 300
+screen
+tap 82 78
+wait 500
+snap ivy_r_pause
+ui
+wait 3000
+screen
