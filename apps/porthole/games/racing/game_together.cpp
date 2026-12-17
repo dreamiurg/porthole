@@ -324,8 +324,8 @@ void Game::awaitStart() {
   if (ready && !readyMs_) readyMs_ = stamp(ms_);
   const bool waited = readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
   if (overdue(ready == here || waited)) { leftOut("no_start", "Race is off"); return; }
-  if (!host_) { followHost(party_.hostIndex(), me); return; }
   if (missedRace(me)) { leftOut("not_ready", "They started. Join the next race!"); return; }
+  if (!host_) { followHost(party_.hostIndex(), me); return; }
   if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
   else if (waited) leftOut("not_ready", "They started. Join the next race!");
 }
@@ -343,17 +343,19 @@ void Game::followHost(int host, int me) {
   const together::Wire& w = mates_[host].w;
   if ((Stage)w.stage != Stage::Race || w.raceId == raceId_) return;
   if (w.racers & bit(me)) startJointRace();
-  else leftOut("not_ready", "They started. Join the next race!");
 }
 
-// Host now, but a mate races (or raced) a race with this kid in it that this board never started: the host that
-// started it went while this board was off the air. The others have lost this kid; it is left out, not a late start.
+// A mate races (or raced) a race this board never started: one without this kid (it was off the air or not ready
+// when it began), one that is over, or, host now, one whose host went while this board was away. The others have
+// lost this kid; it is left out, never waits on the grip page for good, and never starts late. A guest still starts
+// a race with it in that is under way (followHost).
 bool Game::missedRace(int me) const {
   for (int i = 0; i < party_.count(); i++) {
     const together::Wire& w = mates_[i].w;
     const Stage s = (Stage)w.stage;
-    if (i != me && mates_[i].heard && !party_.member(i).gone && (s == Stage::Race || s == Stage::Done) && w.raceId != raceId_ && (w.racers & bit(me)))
-      return true;
+    if (i == me || !mates_[i].heard || party_.member(i).gone || (s != Stage::Race && s != Stage::Done) || w.raceId == raceId_)
+      continue;
+    if (!(w.racers & bit(me)) || s == Stage::Done || host_) return true;
   }
   return false;
 }
