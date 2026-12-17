@@ -72,8 +72,7 @@ class Game final : public App {
   ui::Hold hold_;
   int you_ = 0;                            // this board's seat: 0 solo, its party slot together
 
-  // The Lab (lab.cpp), only on an Adult's title. RAM only: the board's choice lasts until RESET or a restart.
-  bool adult_ = false;
+  // The Lab (lab.cpp). RAM only: the board's choice lasts until RESET or a restart.
   bool labOn_ = false;                     // Count and Play are the Lab's practice
   lab::Knobs knobs_;                       // what the Lab tries
   Tune board_;                             // USE THESE: every solo round on this board
@@ -115,7 +114,7 @@ class Game final : public App {
   uint16_t seq_[party::MAX] = {};
   bool heard_[party::MAX] = {};
 
-  const ui::Box& playBox() const { return paint::playBox(radio_ != nullptr || adult_); }   // the title's PLAY
+  const ui::Box& playBox() const { return paint::playBox(true); }   // the title's PLAY, raised for LAB beside it
   void go(Screen s);
   void startMatch();
   void newRound();

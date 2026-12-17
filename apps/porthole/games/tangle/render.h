@@ -14,7 +14,7 @@ constexpr ui::Box EXIT{68, 6, 24, 24};     // the home sign: a tap off the race,
 constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again, the lobby's Back
 // With Race together on, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
 constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{40, 122, 80, 24};
-// An Adult's title also has LAB, beside PLAY (which then sits a little higher, as with TOGETHER).
+// The title also has LAB, beside PLAY (which sits a little higher for it).
 constexpr ui::Box LAB{118, 96, 26, 24};
 constexpr const ui::Box& playBox(bool up) { return up ? PLAY_UP : MAIN; }
 // The Lab's knob page: three rows of a knob's minus and plus round its name and value, page arrows at the sides, then
@@ -51,7 +51,7 @@ struct View {
   bool radio = false;          // Race together is on: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
-  bool labBtn = false;         // Title: an Adult's LAB
+  bool labBtn = false;         // Title: LAB
   bool pressedLab = false;     // LAB on the title, KNOBS in practice
   bool lab = false;            // Count, Play: the Lab's practice (its walls, the holes counter, KNOBS)
   bool touch = false;          // steered by a finger: the words say so, and the middle band's edges show

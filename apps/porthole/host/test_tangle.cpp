@@ -641,15 +641,15 @@ static void labWalls() {
   for (int i = 0; i < 60; i++) { const float st[MAX_PLAYERS] = {}; step(r, st, NONE); watch(w, r, 0); }
   CHECK(r.p[0].alive && r.p[0].x > 300 && w.tried == 1 && w.passed == 1);
 }
-// An Adult's title has LAB; a teen's and demo mode's do not. The knobs step, stop at their ends and wrap the control;
-// USE THESE keeps them for solo rounds (said on a card), RESET brings the defaults back.
-static void labOnlyForAdults() {
+// Every title has LAB, a teen's and demo mode's too (no feature is gated by age). The knobs step, stop at their ends and
+// wrap the control; USE THESE keeps them for solo rounds (said on a card), RESET brings the defaults back.
+static void labOnEveryTitle() {
   for (const Profile* who : {&TEEN, (const Profile*)nullptr}) {
     Session t(false, who);
     t.wait(600);
-    CHECK(!t.game.view().labBtn);
+    CHECK(t.game.view().labBtn);
     tapBox(t, paint::LAB);
-    CHECK(t.on("tangle_title"));
+    CHECK(t.on("tangle_lab"));
   }
 }
 static void labPages() {
@@ -709,8 +709,8 @@ static void dragTo(Session& s, int dx, int dy) {
   for (int i = 0; i < 80; i++) s.frame(true, 80 + dx, 100 + dy);
   s.frame();
 }
-// USE THESE is an Adult's: a teen on the same board plays the defaults, and the grown-up gets the choice back.
-static void keptForAdults() {
+// USE THESE is the board's: every profile's solo rounds play it.
+static void keptForEveryone() {
   Session s(false, &ADULT);
   s.game.debugCmd("lab");
   s.wait(500);
@@ -722,8 +722,7 @@ static void keptForAdults() {
     AppEnter e = {who, who, nullptr, 1, 1790000000u, s.ms, false};
     s.game.enter(e);
     s.wait(600);
-    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch == (who == &ADULT));
-    CHECK(s.game.tune().control == (who == &ADULT ? TOUCH : BY_GRIP));
+    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch && s.game.tune().control == TOUCH);
   }
   paint::release();
 }
@@ -924,12 +923,12 @@ int main() {
   puppetHoles();
   labArena();
   labWalls();
-  labOnlyForAdults();
+  labOnEveryTitle();
   labPages();
   knobRanges();
   labTargets();
   touchSteering();
-  keptForAdults();
+  keptForEveryone();
   labLong();
   labPlayAndTelemetry();
   labGlass();

@@ -417,7 +417,7 @@ void playPage(const View& v) {
   holdBar(LAB_KNOBS, v.labHold);
 }
 // The Lab's knobs: three a page, each its name, its value and a minus and a plus; the page and its arrows; PLAY (the
-// practice), USE THESE (an Adult's solo rounds on this board till RESET or a restart), RESET and BACK (the title).
+// practice), USE THESE (solo rounds on this board till RESET or a restart), RESET and BACK (the title).
 void labPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
   const auto& k = v.knobs;
@@ -438,8 +438,8 @@ void labPage(const View& v) {
   exitSign(0);
   if (!k.note) return;
   card(120, 330);
-  words(CX, 150, "KEPT FOR ADULT PROFILES'", 2.2f, INK);
-  words(CX, 190, "SOLO ROUNDS ON THIS BOARD", 2.2f, INK);
+  words(CX, 150, "KEPT FOR SOLO ROUNDS", 2.2f, INK);
+  words(CX, 190, "ON THIS BOARD", 2.2f, INK);
   words(CX, 230, "UNTIL RESET OR A RESTART", 2.2f, INK);
   words(CX, 284, "TAP TO GO ON", 2.2f, HUD);
 }

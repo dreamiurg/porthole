@@ -41,14 +41,13 @@ constexpr uint32_t OVER_MS = 2600;              // the round's result, then the 
 constexpr uint32_t OVER_CARD_MS = 600;          // the crash shows on its own first, then the result card over it
 constexpr int FAST_FORWARD = 3;                 // once you are out, the bots finish the round this many times faster
 constexpr int SKIP_FORWARD = 12;                // and this many after a tap
-// Touch steering (the Lab's control, then an Adult's solo rounds if kept): a drag from where the finger went down is a
+// Touch steering (the Lab's control, then solo rounds if kept): a drag from where the finger went down is a
 // tip of the board, in degrees; no hop.
 constexpr float TOUCH_PX_PER_DEG = 0.5f;        // logical px a degree: a drag of FULL TILT / 2 px (11 px, 4 mm) is full
 // The Lab: a practice crash starts over this soon; a knob's button held repeats; USE THESE's card shows this long.
 constexpr uint32_t LAB_RESTART_MS = 900, REPEAT_AFTER_MS = 450, REPEAT_MS = 110, NOTE_MS = 4000;
 // A practice round never closes its wall: it starts over before rules.cpp's tick (10 ms in 16 bits) wraps at 655 s.
 constexpr uint32_t LAB_ROUND_MAX_MS = 600000;
-constexpr uint8_t ADULT_AGE = 18;               // shell/profiles.h AGE_ADULT: the Lab and its kept values are a grown-up's
 constexpr int MAX_STEPS = 24;                   // steps a frame at most: under INK_RING, so every line gets drawn
 
 // Bots: every THINK_MS each looks down seven ways for the longest clear run.
@@ -82,7 +81,7 @@ struct Pace {
 enum Control : uint8_t { BY_GRIP, TILT_POINT, TILT_WHEEL, TILT_SPEED, TILT_ROLL, TOUCH, CONTROLS };
 constexpr float CRAWL = 12;                     // px a second: TILT SPEED and ROLL held level still grow the trail
 constexpr float ROLL_ACC = 120;                 // px a second squared: TILT ROLL's push at full tilt
-// The board's choice (the Lab), for an Adult's solo rounds: kept in RAM until RESET or a restart, never saved.
+// The board's choice (the Lab), for solo rounds: kept in RAM until RESET or a restart, never saved.
 struct Tune {
   Pace pace;
   steer::Feel feel = FEEL;

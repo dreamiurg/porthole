@@ -13,7 +13,6 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 void Game::enter(const AppEnter& e) {
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
   demo_ = e.demo;
-  adult_ = !demo_ && e.who && e.who->age >= ADULT_AGE;   // the Lab is a grown-up's
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
   radio_ = demo_ ? nullptr : lan::radio();   // Race together off: nullptr, and the radio is never touched
@@ -37,12 +36,12 @@ void Game::go(Screen s) {
   if (s == Screen::Title) { labOn_ = false; start(round_, seed_++, BOTS); roundNo_++; }
   if (s == Screen::Play) beginLog();
 }
-// The values this round runs at: the Lab's in practice, an Adult's solo rounds the board's choice (USE THESE), else
-// the defaults: together (every board alike), in demo mode, and for a teen, who has no Lab to undo it (playtest).
+// The values this round runs at: the Lab's in practice, solo rounds the board's choice (USE THESE), together the
+// defaults (every board alike).
 const Tune& Game::tune() const {
   static const Tune DEFAULTS{};
   if (labOn_) return knobs_.tune;
-  return together_ || !adult_ ? DEFAULTS : board_;
+  return together_ ? DEFAULTS : board_;
 }
 void Game::startMatch() {
   labOn_ = false;
@@ -90,7 +89,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 // The title plays a round of four bots behind its words, over and over.
 void Game::updateTitle(uint32_t dt) {
   if (in_.tap && inside(in_, playBox())) { startMatch(); return; }
-  if (adult_ && in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
+  if (in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
   if (radio_ && in_.tap && inside(in_, paint::TOGETHER)) { openLobby(); return; }
   const float none[MAX_PLAYERS] = {};
   const bool no[MAX_PLAYERS] = {};
@@ -258,9 +257,9 @@ void Game::debugPrint() {
   const Tune& t = screen_ == Screen::Lab ? knobs_.tune : tune();   // the knobs on their page, else this round's
   char k[24];
   lab::line(t, k);
-  printf("[tangle_lab adult=%d lab=%d lab_page=%d control=%s knobs=%s speed=%d hole=%d gap_ms=%u bots=%d board_control=%s "
+  printf("[tangle_lab lab=%d lab_page=%d control=%s knobs=%s speed=%d hole=%d gap_ms=%u bots=%d board_control=%s "
          "tried=%d passed=%d trace=%d]\n",
-         (int)adult_, (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
+         (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
          (int)lroundf(t.pace.hole), (unsigned)round_.gapMs, botsIn(), lab::CONTROL_NAMES[board_.control], watch_.tried,
          watch_.passed, (int)trace::on());
 }
