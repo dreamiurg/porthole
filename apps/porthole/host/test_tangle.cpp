@@ -64,7 +64,7 @@ static void rules() {
     two(r, {100, 240, 0}, {240, 400, 0});
     for (int y = 200; y < 280; y += CELL) { const int c = (y / CELL) * GRID + 160 / CELL; r.own[c] = 3; r.at[c] = 0; }
     r.ms = 5000;
-    drive(r, 0, 35);   // 43 px: up to x 143, a hop (26 px) from the line
+    drive(r, 0, 40);   // 40 px: up to x 140, a hop (25 px) from the line
     CHECK(r.p[0].alive);
     drive(r, 0, 40, hop);
     CHECK(r.p[0].alive == hop);
@@ -73,7 +73,7 @@ static void rules() {
   // Its own newest trail never stops it, even in the tightest circle; its own old trail does.
   two(r, {CX, CY + 60, 0}, {CX, CY - 80, 0});
   drive(r, 1, 50);
-  CHECK(r.p[0].alive);   // 1 s of a full turn is less than one circle (2.4 s)
+  CHECK(r.p[0].alive);   // 1 s of a full turn is less than one circle (3 s)
   drive(r, 1, 150);
   CHECK(!r.p[0].alive);  // it came round onto its own line
   // Holes: a trail has gaps that a head can slip through.

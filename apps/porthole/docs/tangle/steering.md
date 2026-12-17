@@ -18,7 +18,7 @@ rate never does. What the rate is measured against differs by grip:
   of it (`POINT_EASE_DEG`), so a held tip turns the trail round to that way and runs it on along it.
 
 Evidence (`host/test_tangle.cpp`, tilt bot): a bot that plays through the same input path as a person, reacting 140 ms
-late with a 120 ms wrist, wins 24% of rounds on the wheel and 22% in the hand (a fair share against three bots is 25%;
+late with a 120 ms wrist, wins 24% of rounds on the wheel and 21% in the hand (a fair share against three bots is 25%;
 the hand bot tips the board toward where its chosen path leads 40 px ahead). It makes no hard reversals. The controls cost little of what perfect input would give.
 
 ## Grips and axes
@@ -43,13 +43,18 @@ the new straight ahead.
 
 ## The numbers
 
+The 2026-12-17 retune (speed, turn and holes) is a starting point after the first real-board play, not a final
+answer: the next step is a lab in the game with live knobs, and a session on a board.
+
+
 | Value | Number | Why |
 | --- | --- | --- |
 | Dead zone | 2.5 degrees | Over a filtered still hand on every ordinary sensor in the chaos rooms (noise up to 8 mg, bias drift up to 40 mg) no frame turns: 0 twitches over 400 seeds each of `clean`, `table`, `hand`, `drift`, within a round. |
 | Full turn | 22 degrees | A comfortable wrist, half of what it gives each way, so full turn is reached without a strain and held. |
 | Expo | 0.35 | Fine control near straight for lining up a gap; quick near full for a tight escape. |
-| Turn at full | 2.6 rad/s | A circle about 48 px across: a full-tilt U-turn fits between two trails. |
-| Speed | 62 px/s | The arena's width in about 7 s: rounds of 12.5 s median among four bots, 90% within 16.6 s. |
+| Turn at full | 2.1 rad/s | A circle about 48 px across (2 x speed / turn): a full-tilt U-turn fits between two trails. Slowed with the speed so the circle stays the same. |
+| Speed | 50 px/s | The arena's width in about 9 s: rounds of 17.4 s median among four bots, 90% within 21.9 s. Was 62 px/s: on a real board an adult found the game almost unplayable (too little time to line up a hole). |
+| Holes | 32 px (640 ms at 50 px/s), one every 2.4 to 3.6 s | Was 12 px (200 ms at 62 px/s), about 1.4 mm on the glass: too small to thread by tilt. 32 px is about 3.5 mm, eight trail widths. How often holes come is unchanged. |
 | Filter | median of 3, then One Euro: 1.5 Hz still, +0.006 Hz per mg/s | The median throws out a single spike (and its return); the One Euro filter is calm while the board is still and opens for a quick turn. |
 
 ## Latency
