@@ -2158,6 +2158,34 @@ static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
   tapAt(sh, ms, what); tapAt(sh, ms, cardKey); tapAt(sh, ms, {60, 60, 40, 40}); assert(on(sh, "show"));
   tapAt(sh, ms, back); assert(on(sh, "launcher"));
 }
+// Demo mode's attract loop: the top strip works over a poster as on the launcher (a board at an event, a grown-up
+// leaving demo). Held 5 s: Admin, not the poster's game; held 1 s and let go: sleep, no game; let go sooner: nothing.
+// A tap on the poster itself still opens its game.
+static void demoPosterStrip() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys;
+  StoreApp rally("Rally", "racing"); App* const list[1] = {&rally};
+  bootWithoutHours(sh, st, list, 1, &sys); sh.createProfile("Sam", 8, ""); sh.debugCmd("demo");
+  frame(sh, ms, Input{}); assert(on(sh, "launcher"));
+  auto poster = [&] {   // nobody there for 40 s, then the brand card's 8 s: Rally's poster
+    for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});
+    for (int i = 0; i < 12; i++) frame(sh, ms, Input{});
+    assert(on(sh, "show"));
+  };
+  auto letGo = [&](uint32_t heldMs) {
+    holdTitle(sh, ms, heldMs);
+    Input up{}; up.released = up.tap = true; up.x = up.downX = 80; up.y = up.downY = 16; frame(sh, ms, up);
+  };
+  poster();
+  auto ring = [] { return nativePixels[8 * 3 * gfx565::W + 80 * 3]; };   // the ring's top middle, at native resolution
+  const uint16_t navy = rgb888_to_565(PALETTE_RGB[C_NAVY]);
+  assert(ring() != navy); holdTitle(sh, ms, 500); assert(ring() == navy);   // the hold shows over the poster
+  letGo(500); assert(on(sh, "show") && rally.entered == 0 && !sh.takeSleep());   // too short: nothing
+  letGo(2000); assert(rally.entered == 0 && sh.takeSleep());                     // the sleep hold, as on the launcher
+  sh.woke(ms);
+  tapAt(sh, ms, {60, 60, 40, 40}); assert(rally.entered == 1);                   // the same poster itself: its game
+  home(sh, ms, rally); poster();
+  holdTitle(sh, ms, 5000); assert(on(sh, "sys_admin") && rally.entered == 1);     // held on: the way out
+}
 // Race together (Device 3/3, "sys"/"together"): off on a fresh board and on an upgraded one with no key, so no game is
 // given the radio (os/lan.h) and nothing starts it; only a stored 1 is on. The switch is read back: a refused write
 // changes nothing. It holds across a reboot.
@@ -2527,7 +2555,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode(); demoTail(); raceTogether(); firstRun();
+  launcherGames(); demoMode(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));

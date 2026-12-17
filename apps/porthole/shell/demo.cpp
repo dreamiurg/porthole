@@ -17,7 +17,8 @@
 //   sleeps it, as on the picker), so a wireless update waits for the switch off: set the channel and check for
 //   updates before a demo;
 // - telemetry calls the player "demo", so a meetup's plays never mix with the kids'.
-// The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture), the admin code if one is set, and
+// The grown-up's way out: hold the top strip 5 s (the picker's Admin gesture; on a poster too, where the battery and
+// its ring show only while held), the admin code if one is set, and
 // Device 3/3 opens with the switch. The pictures are made by tools/showcase_art.py.
 #include <stdio.h>
 #include <string.h>
@@ -130,6 +131,10 @@ void Shell::updateShow() {
   if (attractDue(false)) startShow(true); else go(SH_LAUNCHER);   // straight on, not a flash of the launcher
 }
 void Shell::updateAttract() {
+  // The top strip works over a poster as on the launcher: held 1 s and let go, sleep; held 5 s, the way to Admin.
+  if (askSleep()) return;
+  if (titleHeld()) { askAdmin(SH_SYS_ADMIN); return; }
+  if (in_.tap && pressedTitle()) return;   // a strip hold let go early opens no game
   if (in_.tap) {   // a poster: that game; the brand card: the games
     const int k = show_ ? demoPick(show_ - 1) : -1;
     if (k >= 0) openIdx(k); else go(SH_LAUNCHER);
@@ -147,6 +152,12 @@ void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
   canvas::clip(canvas::FULL);
   if (!packed565::draw(pic, 0, 0, 1)) gfx565::clear(0);   // a broken picture: black, the loop goes on
+  if (!showAuto_ || !titleMs_) return;
+  // A grown-up holding the strip over a poster sees the launcher's battery and ring, so the hold shows it is working.
+  constexpr int X = 40, Y = 4, W = 80, H = 24;
+  gfx::rect(X, Y, W, H, C_SKY); drawBattery();
+  for (int y = Y; y < Y + H; y++)
+    for (int x = X; x < X + W; x++) gfx565::rect(x * 3, y * 3, 3, 3, rgb888_to_565(PALETTE_RGB[gfx::fb[y * gfx::W + x]]));
 }
 void Shell::debugShow() const {
   const bool show = screen_ == SH_SHOW;

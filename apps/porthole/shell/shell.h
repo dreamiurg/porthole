@@ -279,7 +279,7 @@ class Shell {
   void updateSetupDone(); void drawSetupDone();
   bool saveTogether(bool on); void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode and Race together
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
-  bool titleHeld();
+  bool titleHeld(); bool pressedTitle() const;
   bool gearUsed();                   // the picker's gear: Settings, through the code or a hold where kids play
   bool askSleep();                   // the sleep hold let go: sleep_ (sysmenu.cpp); call once a frame, the ring reads it
   void drawSleepRing(int w);         // its ring around the battery (w px wide), while the strip is pressed

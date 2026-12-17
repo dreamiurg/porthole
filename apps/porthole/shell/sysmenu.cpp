@@ -29,6 +29,9 @@ bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
 }
+bool Shell::pressedTitle() const {   // the press began on the strip: a hold for sleep or Admin, not a tap on what lies under it
+  return sys_ && in_.downX >= TITLE.x && in_.downX < TITLE.x + TITLE.w && in_.downY >= TITLE.y && in_.downY < TITLE.y + TITLE.h;
+}
 bool Shell::askSleep() {
   if (!sys_) return false;
   if (ui::clicked(in_, TITLE) && titleMs_ >= SLEEP_HOLD_MS) sleep_ = slept_ = true;   // the lift's frame: heldMs is already 0
