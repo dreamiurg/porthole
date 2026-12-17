@@ -123,6 +123,7 @@ jobs:
         include:
           - leg: host
             make: lint test sim REQUIRE_NODE=1 REQUIRE_SDL=1  # the Biscuit art --check and the windowed sim must run here, not skip
+            apt: libsdl2-dev
           - leg: sanitizers
             make: test-asan playtest-monkey
           - leg: coverage
@@ -132,7 +133,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
-      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev libsdl2-dev ccache
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev ccache ${{ matrix.apt }}
       - run: pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # the versions the local hooks install (.pre-commit-config.yaml)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
