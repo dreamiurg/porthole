@@ -43,9 +43,9 @@ inline uint8_t backlightFor(bool asleep, uint32_t idleMs, uint8_t active) {
 // True once the dark has lasted SLEEP_AFTER_DARK_MS more: the firmware light-sleeps until a tap (a move no longer wakes it).
 constexpr uint32_t SLEEP_AFTER_DARK_MS = 10000;
 inline bool sleepFor(bool asleep, uint32_t idleMs) { return idleMs > (asleep ? ASLEEP_DARK_MS : DARK_MS) + SLEEP_AFTER_DARK_MS; }
-// The clock moved by `by` seconds against millis in one frame: an hour either way (a new board's date put right), or
-// back at all past a second of rounding (wifi taking back a fast clock), which Shell::clockMoved must hear of.
-inline bool clockJumped(int32_t by) { return by / 3600 != 0 || by < -1; }
+// The clock moved by `by` seconds against millis in one frame, either way past a second of rounding (a new board's date
+// put right, wifi correcting a slow or fast clock), which Shell::clockMoved must hear of.
+inline bool clockJumped(int32_t by) { return by > 1 || by < -1; }
 // The picker's Settings gear, under four rows (they end at y 131), a kids' size button inside the glass.
 constexpr ui::Box GEAR = {68, 134, 24, 22};
 }
@@ -79,8 +79,10 @@ class Shell {
   // serial and sim hooks
   // The RTC was lost and the clock guessed: no cap holds, and the next frame's clock refills a session it hides.
   void clockRestored() { shell::liftCaps(*st_, prof_); clockBack_ = true; }
-  // The clock was put right: a board's first day moves to the new date, and set back, every lastPlayed and restUntil
-  // ahead of it moves back with it (so a break it would hide still counts and a rest still ends on the true clock).
+  // The clock was put right: a board's first day moves to the new date. Set back, every lastPlayed and restUntil ahead
+  // of it moves back with it (so a break it would hide still counts and a rest still ends on the true clock). Set
+  // forward, what this boot stamped moves forward with it (the jump is no break, and a rest under way lasts in full);
+  // stamps from before the boot stay, since the time the board was off really passed.
   void clockMoved(uint32_t from, uint32_t to);
   bool clearPin(int id);              // parent escape hatch (serial "P<n>" and Admin); false if save fails
   int createProfile(const char* name, uint8_t age, const char* code);   // code "1234", "" = none; lands on the launcher
@@ -154,6 +156,7 @@ class Shell {
   uint32_t playTickMs_ = 0;                        // monotonic duration: network clock corrections are not extra play
   uint32_t activeMs_ = 0;                          // the last touch or move: REST_SEC without one is a break
   bool clockBack_ = false;                         // clockRestored(): refill (shell::restAhead) once now_ is the new clock
+  uint32_t bootSec_ = 0;                           // the clock at this boot's first frame, moved with every clockMoved
   bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
