@@ -1,0 +1,48 @@
+reset
+profile Ivy 6
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 74 79
+wait 1500
+tap 84 118
+tilt -500 0 860
+wait 2500
+tilt 600 100 800
+wait 2500
+tilt -200 -300 900
+wait 2500
+tilt 700 0 700
+wait 2500
+tilt -700 200 700
+wait 2500
+tilt 0 500 860
+wait 2500
+tilt 300 -200 900
+wait 2500
+tilt -600 0 800
+wait 2500
+tilt 800 300 500
+wait 2500
+tilt -300 0 950
+wait 2500
+tilt 500 0 860
+wait 2500
+tilt -800 0 600
+wait 2500
+tilt 600 0 800
+wait 2500
+tilt -600 0 800
+wait 2500
+wait 3000
+snap ivy_r_over
+ui
+tap 82 138
+wait 600
+screen
+tap 80 116
+wait 600
+screen
+snap ivy_r_again

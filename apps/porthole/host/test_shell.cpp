@@ -875,8 +875,6 @@ struct StubApp : App {
   bool asleep() const override { return false; }
   bool soundOn(uint32_t) override { return false; }
   const void* blob = nullptr; size_t blobLen = 0;   // what takeSave hands over instead of payload, when set
-  uint8_t age = 0;   // App::minAge
-  uint8_t minAge() const override { return age; }
   bool takeSave(const void** data, size_t* len, bool allowed) override {
     if (!saving || !allowed) return false;
     *data = blob ? blob : &payload; *len = blob ? blobLen : sizeof payload; return true;
@@ -1115,10 +1113,10 @@ static void oldFavoritesIgnored() {
   tapAt(sh, ms, launcher::tile(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);
   MemStore::Entry* e = st.find(shell::NS, "f0"); assert(e && e->len == sizeof old && !memcmp(e->data, old, sizeof old));
 }
-// A game for older players (App::minAge 13) is on a teen's and a grown-up's launcher, not on a kid's.
-static void grownUpGames() {
+// Every game is on every profile's launcher, a kid's, a teen's and a grown-up's alike.
+static void everyGameEveryAge() {
   MemStore st; static Shell sh; uint32_t ms = 0;
-  StubApp a[2] = {StubApp("Kids"), StubApp("Older")}; a[1].age = shell::AGE_TEEN;
+  StubApp a[2] = {StubApp("One"), StubApp("Two")};
   App* const list[2] = {&a[0], &a[1]};
   bootWithoutHours(sh, st, list, 2);
   const uint8_t ages[3] = {8, shell::AGE_TEEN, shell::AGE_ADULT};
@@ -1126,9 +1124,9 @@ static void grownUpGames() {
   for (int i = 0; i < 3; i++) {
     sh.createProfile(names[i], ages[i], ""); frame(sh, ms, Input{});
     assert(on(sh, "launcher"));
-    tapAt(sh, ms, launcher::tile(1, 2));   // the second tile of two: there only when Older is shown
-    assert(a[1].entered == (i == 0 ? 0 : i));
-    if (i) home(sh, ms, a[1]);
+    tapAt(sh, ms, launcher::tile(1, 2));   // the second tile of two, whatever the age
+    assert(a[1].entered == i + 1);
+    home(sh, ms, a[1]);
   }
 }
 // The launcher's sun at 22:00. Auto keeps the clock's night at a full backlight; a picked level is daylight on the
@@ -1353,7 +1351,7 @@ static void adminGames() {
   tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
 }
 static void launcherGames() {
-  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); grownUpGames(); adminGames(); sleepHold();
+  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold();
 }
 // The waits: three wrong tries are free, then 5 s doubling to a 60 s cap. An hour quiet forgets them, a clock set
 // back never makes a wait longer than the cap, and strikes against one code never slow a new one.

@@ -3,8 +3,8 @@
 A paddle rides the rim of the round screen; bricks sit in up to five rings around the centre. The ball launches from the
 paddle, breaks bricks and comes back to the rim; the paddle sends it in again. The player steers the paddle by tilting
 the board, never by touching it (a user decision of 2026-12-12). A tap anywhere launches a held ball sooner; otherwise the score
-disc in the centre pauses. For teens and grown-ups: `minAge()` is 13, so a kid's launcher never shows it (`shell/demo.cpp`,
-`Shell::games`; demo mode shows every game).
+disc in the centre pauses.
+On every profile's launcher, like every game; a grown-up can switch it off in Settings > Games.
 
 RGB565 surface, composed in `gfx::fb` (160x160, 3x) with its own 26-colour palette and expanded once a frame by
 `gfx565::expandIndexed3`, as Pumpkin does. Look "Pixel arcade": dark plum field, scanlines, flat bricks in five hues and
@@ -71,7 +71,7 @@ catches divided by catches plus lives lost, across waves. They do not measure a 
 The separate steady-grip test measures the angle range over ten seconds. With four seeds in each of the clean,
 table, hand, drift and spiky rooms the largest spread was 2.39 degrees in the hand and 1.25 in the wheel.
 
-Try it with `make webemu` and a teen or adult profile. Choose Upright for the left and right arrows,
+Try it with `make webemu` on any profile. Choose Upright for the left and right arrows,
 or Flat and drag the tilt pad sideways.
 
 Board check (once, on a real board, each grip):

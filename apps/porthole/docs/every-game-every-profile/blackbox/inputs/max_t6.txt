@@ -1,0 +1,40 @@
+reset
+profile Max 9
+wait 500
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 124 72
+wait 1500
+tap 80 116
+wait 2600
+tilt 0 0 1000
+wait 300
+tilt 400 0 900
+wait 700
+tilt 0 0 1000
+wait 500
+snap max_c1
+wait 1200
+snap max_c2
+wait 800
+tilt -400 0 900
+wait 600
+tilt 0 0 1000
+wait 600
+snap max_c3
+screen
+tilt 400 0 900
+wait 300
+tilt 0 0 1000
+wait 200
+tap 100 100
+wait 300
+snap max_c4
+wait 700
+snap max_c5
+screen
+wait 1500
+snap max_c6
+screen

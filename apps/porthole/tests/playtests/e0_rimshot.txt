@@ -1,6 +1,6 @@
 # Rimshot, a grown-up's game steered by tilting the board: the title, the still hold that sets the neutral, a wave
 # played by tilt (hand-held and as a wheel), pause through the score disc and resume through a new still hold, then a lost game's card and
-# Again. Its launcher tile shows only on teen and grown-up profiles.
+# Again.
 reset
 profile Ana 18
 app rimshot
