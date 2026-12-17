@@ -1,10 +1,10 @@
 # Tangle: agent brief
 
-A grown-up's game: up to four light trails on a round arena, each steered by tilting the board. A trail that runs
+Up to four light trails on a round arena, each steered by tilting the board. A trail that runs
 into any line or the wall is out. A round pays a point for each trail you outlast (the last one left gets 3), and the
 first to 10 alone takes the match, so a player who never wins a round still sees the score move.
-Solo against three bots, or two to four boards nearby in one match (Together, below). Namespace (store) `tangle`, game id 15. Only on the launcher of a Teen or Adult profile
-(`App::minAge()` 13); demo mode shows it to the guest.
+Solo against three bots, or two to four boards nearby in one match (Together, below). Namespace (store) `tangle`, game id 15.
+On every profile's launcher, like every game; a grown-up can switch it off in Settings > Games.
 
 Look: Phosphor, neon vector lines on black (`render.*`). It is the flat vector exception in `docs/pixel-art.md`: no
 pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow bands written only where brighter

@@ -88,9 +88,9 @@ sparkles; a wrong one says "Oops!" and spits it into the right one, so play neve
 city sorts a few things differently, as the real cities do. The end card shows the score, the stars and one
 fact about something missed. Items and bins have googly eyes. Nothing is saved, and there are no sounds.
 
-## Rimshot: a paddle on the rim (teens and grown-ups)
+## Rimshot: a paddle on the rim
 
-Open **Rimshot** on a teen's or a grown-up's launcher (kids' launchers do not show it) and tap **Play**. Hold the
+Open **Rimshot** and tap **Play**. Hold the
 board still in your hands or upright in the wheel. Tip left or right to slide the paddle that way. Level it
 to return to the bottom. You never need to tip it away from you. The blue guard bounces the ball back.
 Start with eight bricks and a wide paddle covering part of a 120-degree opening. Each wave adds a ring and
@@ -99,9 +99,9 @@ in the middle pauses. No sounds.
 
 Design and tilt tuning: [game brief](games/rimshot/AGENTS.md)
 
-## Tangle: light trails, for grown-ups
+## Tangle: light trails
 
-Tangle shows only on a Teen or Adult profile's launcher. Up to four light trails race on a round arena; each
+Up to four light trails race on a round arena; each
 leaves a line behind it, and a trail that runs into any line or the wall is out. Each round pays a point for each
 trail you outlast, and the first to 10 takes the match. Tilt the board to steer: held upright or in the wheel, turn
 it like a wheel; held in the hands, tip it the way you want the trail to go. A tap is the round's one hop over a line.

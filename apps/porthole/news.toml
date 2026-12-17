@@ -172,3 +172,15 @@ date = "2026-12-17"
 game = "pets-club"
 size = "big"
 text = "A parrot egg!"
+
+[[news]]
+date = "2026-12-17"
+game = "rimshot"
+size = "game"
+text = "Break the bricks!"
+
+[[news]]
+date = "2026-12-17"
+game = "tangle"
+size = "game"
+text = "Race neon trails!"

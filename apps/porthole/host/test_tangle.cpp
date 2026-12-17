@@ -391,7 +391,7 @@ static void flow() {
   t.wait(600);
   t.tap(paint::EXIT.x + 12, paint::EXIT.y + 12);
   CHECK(t.game.wantsHome());
-  CHECK(t.game.minAge() == 13 && !t.game.takeSave(nullptr, nullptr, true) && t.game.surface() == SURFACE_RGB565);
+  CHECK(!t.game.takeSave(nullptr, nullptr, true) && t.game.surface() == SURFACE_RGB565);
 }
 
 // Playtest findings: a wobble during the count is not straight ahead, a grip changed mid-round steers in the new
