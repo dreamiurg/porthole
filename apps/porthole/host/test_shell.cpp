@@ -1696,6 +1696,19 @@ static void editPlayerPage() {
   editDelete(sh, st, ms);
   bootWithoutHours(sh, st, nullptr, 0, &sys); assert(sh.profileCount() == 1);
 }
+// Where kids play and no grown-up code is set (Settings opens on a 5 s hold), nobody deletes from the page, as on the
+// picker. An edit keeps what a clock fix wrote to the record while it was open.
+static void editPlayerNoCode() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, {30, 40, 100, 20}); tapAt(sh, ms, {30, 46, 100, 20}); assert(on(sh, "sys_player"));
+  tapAt(sh, ms, P_DELETE); assert(on(sh, "sys_player") && sh.profileCount() == 1);
+  shell::Profiles p; shell::loadAll(st, p); p.rec[0].lastPlayed = NOW; shell::saveRecord(st, p, 0);
+  bootWithoutHours(sh, st, nullptr, 0, &sys);
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, {30, 40, 100, 20}); tapAt(sh, ms, {30, 46, 100, 20}); tapAt(sh, ms, P_AGE);
+  sh.clockMoved(NOW, NOW - 600); tapAt(sh, ms, {17, 56, 40, 26});   // set back 10 min while the ages show; then 5
+  assert(on(sh, "sys_player") && storedRec(st, 0).age == 5 && storedRec(st, 0).lastPlayed == NOW - 600);
+}
 // Ava's PIN on her page: change (a mismatch starts over), back, remove (Cancel first), set from off.
 static void editPin(Shell& sh, MemStore& st, uint32_t& ms) {
   auto stored = [&]() { return storedRec(st, 2); };
@@ -2599,6 +2612,7 @@ int main() {
   monotonicPlayDuration();
   configurableLimits();
   editPlayerPage();
+  editPlayerNoCode();
   resetLimitsRetry();
   adminAccess();
   codesAndPresses();

@@ -414,7 +414,9 @@ void Shell::drawSysPlayers() {
   sback();
 }
 void Shell::edited(const Record& changed) {
-  const bool ok = saveChecked(*st_, prof_, target_, changed);
+  Record r = prof_.rec[target_];   // only the page's fields: a clock fix may have moved the stamps since the edit opened
+  memcpy(r.name, changed.name, sizeof r.name); r.avatar = changed.avatar; r.age = changed.age; r.pin = changed.pin;
+  const bool ok = saveChecked(*st_, prof_, target_, r);
   if (ok && changed.pin) pinClear(target_);   // a new code starts with no strikes, even the same code again
   go(SH_SYS_PLAYER);   // the page shows what changed: only a failure says so
   if (!ok) toast("Could not save");
@@ -439,7 +441,8 @@ void Shell::updateSysPlayer() {
   else if (tapped(in_, P_AGE)) edit(SH_AGE);
   else if (tapped(in_, pin ? P_PIN_SET : P_PIN_ONLY)) edit(SH_PIN_SET);
   else if (pin && tapped(in_, P_PIN_REMOVE)) go(SH_SYS_PLAYER_PIN);
-  else if (tapped(in_, P_DELETE)) edit(SH_DELETE);
+  else if (tapped(in_, P_DELETE) && !deleteLocked()) edit(SH_DELETE);
+  else if (tapped(in_, P_DELETE)) toast("Set a grown-up code first");
 }
 static void ageLabel(char* out, size_t n, uint8_t age) {
   if (age == AGE_ADULT) snprintf(out, n, "Adult");
@@ -464,7 +467,7 @@ void Shell::drawSysPlayer() {
     sbutton(P_PIN_SET, "Change", C_SKY, down(in_, P_PIN_SET));
     sbutton(P_PIN_REMOVE, "Remove", C_SKY, down(in_, P_PIN_REMOVE));
   } else sbutton(P_PIN_ONLY, "Set PIN", C_SKY, down(in_, P_PIN_ONLY));
-  sbutton(P_DELETE, "Delete", C_PLUM, down(in_, P_DELETE));
+  sbutton(P_DELETE, "Delete", deleteLocked() ? (uint8_t)C_LTGRAY : (uint8_t)C_PLUM, down(in_, P_DELETE));
   sback();
 }
 void Shell::updateSysPlayerPin() {

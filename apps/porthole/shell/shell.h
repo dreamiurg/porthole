@@ -302,6 +302,9 @@ class Shell {
   void updateSysPlayers(); void drawSysPlayers();   // pick a player to edit
   void updateSysPlayer(); void drawSysPlayer();     // one player: name, face, age, PIN, delete
   void updateSysPlayerPin(); void drawSysPlayerPin();   // remove that player's PIN
+  // Where kids play and no grown-up code is set, Settings opens on a 5 s hold, so a kid could get here: as on the
+  // picker (choose()), with no code nobody deletes.
+  bool deleteLocked() const { return !adminPin_ && kidsHere(); }
   void edit(Screen s);                               // open a New screen in edit mode for target_ (draft_ is its record)
   void edited(const shell::Record& changed);         // saved and read back, then the player page (or "Could not save")
   void updateSysClock(); void drawSysClock();
