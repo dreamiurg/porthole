@@ -326,7 +326,7 @@ void labIgnored() {
 
 int main() {
   for (int a = 0; a < 4; a++) memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]);
-  lan::setEnabled(true);   // Race together on (Device 3/3): it is off by default
+  lan::setEnabled(true);   // Race together on (Device 3/3), as a fresh board boots: no shell here sets it
   puppets();
   wire();
   switchedOff();

@@ -2280,8 +2280,8 @@ static void demoPosterStrip() {
   home(sh, ms, rally); poster();
   holdTitle(sh, ms, 5000); assert(on(sh, "sys_admin") && rally.entered == 1);     // held on: the way out
 }
-// Race together (Device 3/3, "sys"/"together"): off on a fresh board and on an upgraded one with no key, so no game is
-// given the radio (os/lan.h) and nothing starts it; only a stored 1 is on. The switch is read back: a refused write
+// Race together (Device 3/3, "sys"/"together"): on on a fresh board and on an upgraded one with no key, so games are
+// given the radio (os/lan.h); a stored 1 is on and any other stored value off. The switch is read back: a refused write
 // changes nothing. It holds across a reboot.
 static void raceTogether() {
   struct FakeRadio final : lan::Radio {
@@ -2292,16 +2292,19 @@ static void raceTogether() {
   } air;
   lan::setRadio(&air);
   MemStore st; static Shell sh; StubApp one("One"); App* const apps[] = {&one};
-  lan::setEnabled(true);   // whatever came before: begin reads the board's own setting
+  lan::setEnabled(false);   // whatever came before: begin reads the board's own setting
   bootWithoutHours(sh, st, apps, 1); sh.createProfile("Sam", 8, "");
-  assert(!lan::radio() && !st.has("sys", "together"));
+  assert(lan::radio() == &air && !st.has("sys", "together"));
   const uint8_t odd = 2; st.save("sys", "together", &odd, 1);
   sh.begin(st, apps, 1); assert(!lan::radio());
   sh.debugCmd("together");
   uint8_t v = 0; assert(st.load("sys", "together", &v, 1) == 1 && v == 1 && lan::radio() == &air);
-  sh.begin(st, apps, 1); assert(lan::radio() == &air);   // kept across a reboot
-  st.refuse = "sys/together"; sh.debugCmd("together"); assert(lan::radio() == &air);   // could not save: still on
-  st.refuse = nullptr; sh.debugCmd("together"); assert(!lan::radio());
+  sh.debugCmd("together");
+  assert(st.load("sys", "together", &v, 1) == 1 && v == 0 && !lan::radio());
+  sh.begin(st, apps, 1); assert(!lan::radio());   // a grown-up's off is kept across a reboot
+  st.refuse = "sys/together"; sh.debugCmd("together"); assert(!lan::radio());   // could not save: still off
+  st.refuse = nullptr; sh.debugCmd("together"); assert(lan::radio() == &air);
+  sh.begin(st, apps, 1); assert(lan::radio() == &air);   // and an on across a reboot
   assert(!air.starts);   // the shell itself never starts the radio
   lan::setRadio(nullptr);
 }

@@ -31,6 +31,7 @@ constexpr NewsEntry NEWS[] = {
     {20804, shell::NEWS_BIG, false, "crago", "", "A parrot egg!"},   // 2026-12-17 pets-club
     {20804, shell::NEWS_GAME, false, "rimshot", "", "Break the bricks!"},   // 2026-12-17 rimshot
     {20804, shell::NEWS_GAME, false, "tangle", "", "Race neon trails!"},   // 2026-12-17 tangle
+    {20804, shell::NEWS_BIG, false, "racing", "together", "Race your friends!"},   // 2026-12-17 racing
 };
 constexpr int NEWS_COUNT = sizeof NEWS / sizeof NEWS[0];
 }  // namespace shell
