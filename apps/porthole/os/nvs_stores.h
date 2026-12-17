@@ -5,6 +5,7 @@
 // A namespace's store is chosen once, like its name: only a new namespace goes in NVS2, appended, never moved after it
 // shipped (its saves would be left behind in the other store).
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -20,4 +21,9 @@ inline bool second(const char* ns) {
     if (!strcmp(n, ns)) return true;
   return false;
 }
+
+// An erase the board refuses (firmware/board.cpp): more than one page of an NVS partition. NVS erases a page at a time;
+// a bigger erase is a wipe (nvs_flash_erase, or the Arduino core's at boot) and would take every kid's saves.
+constexpr uint32_t PAGE = 4096;
+constexpr bool wipes(bool nvsPartition, size_t bytes) { return nvsPartition && bytes > PAGE; }
 }  // namespace stores

@@ -500,6 +500,7 @@ static void printSystem() {   // the tail of "S": version, slot and where the up
   nvs_stats_t nvs2 = {};
   const bool open2 = nvs_get_stats("nvs2", &nvs2) == ESP_OK;   // the second store (os/nvs_stores.h); -1: not open
   // stack_free: the least the 8 KB loop stack ever had left, in bytes. Boot's save migrations are its deepest known path.
+  if (const int e = board::nvsInit()) Serial.printf("nvs_init=%s ", esp_err_to_name(e));   // only when nvs is shut
   Serial.printf("nvs_used=%u nvs_free=%u nvs2_used=%ld nvs2_free=%ld stack_free=%u ", (unsigned)nvs.used_entries,
                 (unsigned)nvs.available_entries, open2 ? (long)nvs2.used_entries : -1L,
                 open2 ? (long)nvs2.available_entries : -1L,
@@ -514,6 +515,7 @@ static void printSystem() {   // the tail of "S": version, slot and where the up
 static void resetCommand() {
   String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
   if (!arg.equals("ESET")) { Serial.println("[porthole] usage: RESET (erases every profile and every save)"); return; }
+  if (board::nvsInit()) { Serial.println("[porthole] nvs did not open at boot (see S): nothing erased"); return; }
   board::eraseNamespace(shell::NS);
   for (App* a : APPS) { board::eraseNamespace(a->store()); if (a->sideStore()) board::eraseNamespace(a->sideStore()); }
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
