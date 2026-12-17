@@ -8,10 +8,13 @@
 #pragma once
 #include <Arduino.h>
 #include <HWCDC.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
 class Console : public Stream {
  public:
   void begin(unsigned long baud) {
+    lock_ = xSemaphoreCreateRecursiveMutex();
     Serial0.begin(baud);
     // Waits only while a write makes no progress, then drops output until a host reads again: a board on a USB port
     // with no terminal open stalls one write by this much, not every frame. Long enough for a frame dump to drain.
@@ -19,15 +22,23 @@ class Console : public Stream {
     usb_.setTxBufferSize(4096);   // the default 256 B overflows mid-reply (an S answer is ~300 B) and drops bytes
     usb_.begin();
   }
-  size_t write(uint8_t c) override { usb_.write(c); return Serial0.write(c); }
-  size_t write(const uint8_t* b, size_t n) override { usb_.write(b, n); return Serial0.write(b, n); }
+  size_t write(uint8_t c) override { Hold h(*this); usb_.write(c); return Serial0.write(c); }
+  size_t write(const uint8_t* b, size_t n) override { Hold h(*this); usb_.write(b, n); return Serial0.write(b, n); }
   int available() override { return Serial0.available() + usb_.available(); }
   int read() override { return Serial0.available() ? Serial0.read() : usb_.read(); }
   int peek() override { return Serial0.available() ? Serial0.peek() : usb_.peek(); }
   void flush() override { Serial0.flush(); usb_.flush(); }
   using Print::write;
 
+  // Keeps other tasks' prints out of a run of writes (a frame dump, binary, for tools/devctl.py): they wait for it.
+  struct Hold {
+    Console& c;
+    explicit Hold(Console& con) : c(con) { if (c.lock_) xSemaphoreTakeRecursive(c.lock_, portMAX_DELAY); }
+    ~Hold() { if (c.lock_) xSemaphoreGiveRecursive(c.lock_); }
+  };
+
  private:
+  SemaphoreHandle_t lock_ = nullptr;
   HWCDC usb_;
 };
 

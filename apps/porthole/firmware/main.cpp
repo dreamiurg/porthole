@@ -382,6 +382,7 @@ static bool updateDisplay(const Input& in) {
 // RGB565 colours. RGB565: "FB 480 480 565 <runs>\n", then <runs> (count, color) uint16 pairs, little endian: the raw
 // 460 KB would take 40 s at 115200 baud, flat UI art compresses to a few seconds.
 static void dumpFrame() {
+  Console::Hold hold(Serial);   // a core-0 task's log line inside the binary frame would break its parse
   if (!g_hires) {
     Serial.printf("FB %d %d idx\n", gfx::W, gfx::H);
     for (int y = 0; y < gfx::H; y++) { Serial.write(gfx::fb + y * gfx::W, gfx::W); feedLoopWDT(); }   // 25 KB: ~2 s at 115200
