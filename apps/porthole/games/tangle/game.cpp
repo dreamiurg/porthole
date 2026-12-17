@@ -144,7 +144,9 @@ void Game::steps(uint32_t ms) {
   }
 }
 void Game::playFrame(uint32_t dt) {
-  if (labOn_ && labHeld(paint::LAB_KNOBS)) { go(Screen::Lab); labOn_ = false; return; }
+  if (in_.pressed) knobsArmed_ = inside(in_, paint::LAB_KNOBS);   // a finger put down in the count is not a KNOBS hold
+  if (!in_.down) knobsArmed_ = false;
+  if (labOn_ && labHeld(paint::LAB_KNOBS, knobsArmed_)) { go(Screen::Lab); labOn_ = false; return; }
   const Tune& t = tune();
   setPace(round_, t.pace);   // a knob changed takes effect at the next step
   touches(t.control == TOUCH);

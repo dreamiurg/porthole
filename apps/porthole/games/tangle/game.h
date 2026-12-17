@@ -79,6 +79,7 @@ class Game final : public App {
   uint8_t labPage_ = 0;
   int8_t held_ = -1;                       // a knob's button held down: it repeats from repeatMs_
   uint32_t repeatMs_ = 0, noteMs_ = 0, outMs_ = 0;   // noteMs_: USE THESE's card; outMs_: a practice crash
+  bool knobsArmed_ = false;                // KNOBS' press began in play, not in the count before it
   ui::Hold labHold_;                       // KNOBS in practice, RESET on the page: each takes a hold
   uint32_t labTapMs_ = 0;                  // a tap on one of them: it says HOLD
   // This round, for telemetry's tangle_round and the trace.
@@ -135,7 +136,7 @@ class Game final : public App {
   void labRound(bool count);
   void knobPress();
   bool labPlayTick();
-  bool labHeld(const ui::Box& b);
+  bool labHeld(const ui::Box& b, bool armed = true);
   void mark(const char* fmt, ...) __attribute__((format(printf, 2, 3)));
   void beginLog();
   void logFrame(uint32_t dt);

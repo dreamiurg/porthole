@@ -477,12 +477,12 @@ static void landingAndPoints() {
 // ---- drawing ----
 // Each frame drawn into the panel's two buffers by turns, repainting only what moved, equals a full repaint. `lab`:
 // an Adult through the Lab's pages (presses on the knobs, USE THESE's card) into practice with bots, crashes and all.
-static void incremental(bool lab = false) {
+static void incremental(bool lab = false, bool touch = false) {   // touch: CONTROL minus, to TOUCH (the band, KNOBS' hold)
   std::vector<uint16_t> a(480 * 480), b(480 * 480), full(480 * 480);
   Session s(!lab, lab ? &ADULT : nullptr);
   s.g = grip::UPRIGHT;
   int frames = 0, compared = 0;
-  static const ui::Box PRESS[] = {paint::LAB, paint::labStep(1), paint::labStep(3), paint::LAB_NEXT, paint::labStep(4),
+  const ui::Box PRESS[] = {paint::LAB, paint::labStep(touch ? 0 : 1), paint::labStep(3), paint::LAB_NEXT, paint::labStep(4),
                                   paint::LAB_NEXT, paint::labStep(5), paint::LAB_USE, paint::LAB_USE, paint::LAB_PLAY};
   for (int i = 0; i < 2400 && !s.on("tangle_win"); i++) {
     s.g = rolled(18 * sinf(i * 0.03f), grip::UPRIGHT);
@@ -515,7 +515,7 @@ static void incremental(bool lab = false) {
   CHECK(compared > 30);
   paint::release();
 }
-static void labIncremental() { incremental(true); }
+static void labIncremental() { incremental(true); incremental(true, true); }
 
 // ---- the Lab ----
 static void tapBox(Session& s, const ui::Box& b) { s.tap(b.x + b.w / 2, b.y + b.h / 2); s.wait(60); }

@@ -49,9 +49,9 @@ void Game::knobPress() {
 }
 // KNOBS in practice and RESET on the page take a hold: a brush in play, or a slip off BACK, must not act. A tap
 // makes the button say HOLD.
-bool Game::labHeld(const ui::Box& b) {
+bool Game::labHeld(const ui::Box& b, bool armed) {
   if (in_.pressed && inside(in_, b)) labTapMs_ = ms_;
-  labHold_.step(ui::pressing(in_, b), ms_);
+  labHold_.step(armed && ui::pressing(in_, b), ms_);
   return labHold_.progress() >= 1;
 }
 void Game::updateLab() {
