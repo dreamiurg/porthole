@@ -633,7 +633,7 @@ void settle(Board& b) {
   for (int id = 0; id < MAX_PROFILES; id++)
     if (r.p.used[id] && r.p.rec[id].playDay > day && r.p.rec[id].playDay - day <= 2) day = r.p.rec[id].playDay;   // by hand: a day or two ahead
   const uint32_t now = b.trueLocal(), next = (day + 1) * os::DAY_SEC + 15 * 3600;
-  frame(b, Input{}, (next - now) * 1000);
+  frame(b, Input{}, (next - now) * 1000); check(b, -1, 0, false);   // the night counts as a break, as gap()'s does
   for (int id = 0; id < b.kids; id++) {   // each plays a minute; a rest the clock left behind may come first
     Kid k; k.id = id; k.game = PETS;
     const int most = (shell::REST_SEC + 120) * 1000 / STEP;

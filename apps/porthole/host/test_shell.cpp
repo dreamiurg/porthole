@@ -955,8 +955,47 @@ static void clockBackRefills() {
     assert(p.rec[0].restUntil == NOW + 300 - back && shell::resting(p.rec[0], NOW - back));
     assert(p.rec[1].restUntil == NOW - 10 - back && !shell::resting(p.rec[1], NOW - back));
   }
-  assert(shell::clockJumped(-2) && shell::clockJumped(3600) && shell::clockJumped(-3600));
-  assert(!shell::clockJumped(-1) && !shell::clockJumped(1) && !shell::clockJumped(3599) && !shell::clockJumped(0));
+  assert(shell::clockJumped(-2) && shell::clockJumped(2) && shell::clockJumped(3600) && shell::clockJumped(-3600));
+  assert(!shell::clockJumped(-1) && !shell::clockJumped(1) && !shell::clockJumped(0));
+}
+// The clock jumps forward mid-game (a new board's first time fix): no break, so the session keeps counting and ends at
+// 900 s of play; a rest under way when it jumps still lasts in full. A real night away still refills the session
+// (clock chaos finding, seed 48182 firstboot, 2026-12-17).
+static void clockForwardKeepsSession() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StubApp app("One"); App* const apps[1] = {&app};
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); sh.createProfile("Sam", 8, "");
+  Input touch{}; touch.down = true;
+  auto play = [&](int sec) {   // seconds of play until the rest comes, or sec
+    int n = 0;
+    while (n < sec && !on(sh, "rest")) { ms += 300; testNow++; frame(sh, ms, touch); n++; }
+    return n;
+  };
+  auto fiveMin = [&] { assert(sh.openApp("One") && play(300) == 300); home(sh, ms, app); };
+  auto jump = [&](int64_t by) { const uint32_t from = testNow; testNow = (uint32_t)(testNow + by); sh.clockMoved(from, testNow); };
+  auto repick = [&] {   // out to the picker and back in: the picker's recharge is where a hidden break would show
+    tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
+    tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+  };
+  shell::Profiles p;
+  auto reboot = [&] {   // limits cleared, back in from the picker
+    shell::loadAll(st, p); shell::resetLimits(st, p); sh.begin(st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, FIRST_ROW);
+  };
+  fiveMin(); jump(23 * 3600);
+  repick(); assert(sh.openApp("One"));
+  const int more = play(900);
+  assert(on(sh, "rest") && more <= 900 - 300 + 5);   // the session ends at 900 s of play, jump or no jump
+  jump(3600); frame(sh, ms, Input{});
+  shell::loadAll(st, p); assert(shell::resting(p.rec[0], testNow) && on(sh, "rest"));
+  reboot(); fiveMin();
+  ms += 10 * 3600 * 1000u; testNow += 10 * 3600;   // a night away: the clock and millis both move, no jump
+  repick(); assert(sh.openApp("One") && play(900) >= 900 - 5);   // a fresh session
+  // An earlier boot's last play stays a break through a clock set back past this boot's start and then put forward.
+  reboot(); fiveMin();
+  ms += 3600 * 1000u; testNow += 3600; sh.begin(st, apps, 1); frame(sh, ms, Input{});   // a reboot an hour on
+  shell::loadAll(st, p); jump((int64_t)p.rec[0].lastPlayed - testNow); jump(10 * 3600);   // back to it, then on
+  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher") && sh.openApp("One") && play(900) >= 900 - 5);
+  testNow = NOW;
 }
 // Telemetry from the shell: a kid's player id comes from their name and the device's secret, so it is the same on
 // every pick and nothing is stored for it; then the game's open and close with how long, the stars and the way out.
@@ -2508,7 +2547,7 @@ int main() {
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
-  windowSettingsFlow(); firstDayPlays(); breakInAGame(); clockBackRefills();
+  windowSettingsFlow(); firstDayPlays(); breakInAGame(); clockBackRefills(); clockForwardKeepsSession();
   combinedRestPrompts();
   playWindowRules();
   temporaryAllowance();

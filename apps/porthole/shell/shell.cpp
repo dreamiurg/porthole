@@ -22,7 +22,7 @@ static bool setupKnown(shell::Store& st, shell::Setup& s, bool hasProfiles) {
 // An Admin switch's one byte in "sys": only a stored 1 is on (missing, or a stray value, is off).
 static bool storedOn(shell::Store& st, const char* key) { uint8_t v = 0; return st.load("sys", key, &v, 1) == 1 && v == 1; }
 void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* sys, const uint8_t* ids) {
-  st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
+  st_ = real_ = &st; demoStore_.attach(&st); demo_ = false; bootSec_ = 0; sys_ = sys; apps_ = apps; nApps_ = nApps < MAX_APPS ? nApps : MAX_APPS; app_ = nullptr; active_ = target_ = -1;
   for (bool& o : opened_) o = false;
   activity_ = {};   // a boot is someone there: the first update counts as activity
   for (int k = 0; k < nApps_; k++) ids_[k] = ids ? ids[k] : (uint8_t)(k + 1);
@@ -89,6 +89,7 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSetupWho, &Shell::updateSetupTime, &Shell::updateSetupCode, &Shell::updateSetupDone, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
+  if (!bootSec_) bootSec_ = now_;
   if (clockBack_) { clockBack_ = false; shell::restAhead(*st_, prof_, now_); }
   // None is ever set more than 2 s ahead. Without this a screen left alone for 24.8 days shows its old ones again.
   uint32_t* const timers[] = {&toastUntil_, &pinWrongUntil_, &pinCalmUntil_, &pinNudgeUntil_};
@@ -159,15 +160,26 @@ shell::PlayWindow Shell::playWindow() const {
   if (!windowSet_ && shell::firstDay(prof_, now_)) w.enabled = 0;
   return w;
 }
+// One kid's stamps across a time fix (Shell::clockMoved), so it is no break and no rest; true if any moved.
+static bool moveStamps(shell::Record& r, uint32_t from, uint32_t to, uint32_t bootSec) {
+  if (to < from) {   // back: every stamp ahead of the new clock
+    const bool played = r.lastPlayed > to, rest = r.restUntil > to;
+    if (played) r.lastPlayed -= from - to;
+    if (rest) r.restUntil -= from - to;
+    return played || rest;
+  }
+  // Forward: only what this boot stamped (not what a clock once ahead wrote); time off before the boot really passed.
+  if (!bootSec || r.lastPlayed < bootSec || r.lastPlayed > from) return false;
+  if (shell::resting(r, from) && r.restUntil - shell::REST_SEC >= bootSec) r.restUntil += to - from;   // begun this boot
+  r.lastPlayed += to - from;
+  return true;
+}
 void Shell::clockMoved(uint32_t from, uint32_t to) {   // a new board is set up before wifi sets its clock
-  if (to < from)   // last plays and rests move back with the clock: recharge sees the real gap, a rest ends on time
-    for (int id = 0; id < MAX_PROFILES; id++) {
-      shell::Record& r = prof_.rec[id];
-      if (!prof_.used[id] || (r.lastPlayed <= to && r.restUntil <= to)) continue;
-      if (r.lastPlayed > to) r.lastPlayed -= from - to;
-      if (r.restUntil > to) r.restUntil -= from - to;
-      shell::saveRecord(*st_, prof_, id);
-    }
+  for (int id = 0; id < MAX_PROFILES; id++)
+    if (prof_.used[id] && moveStamps(prof_.rec[id], from, to, bootSec_)) shell::saveRecord(*st_, prof_, id);
+  if (bootSec_ && to > from) bootSec_ += to - from;
+  else if (bootSec_ > to)   // back, never to the new clock: a stamp an earlier boot left at or below it stays older
+    bootSec_ = bootSec_ > from ? bootSec_ - (from - to) : to + 1;
   if (windowSet_ || !shell::firstDay(prof_, from)) return;
   for (int id = 0; id < MAX_PROFILES; id++)
     if (prof_.used[id]) { prof_.rec[id].madeDay = (uint16_t)os::dayOf(to); shell::saveRecord(*st_, prof_, id); }

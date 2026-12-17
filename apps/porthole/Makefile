@@ -161,13 +161,14 @@ run-%: $(BUILD)/%
 	$<
 # The clock sweep's fast set, then seeds that once cut a session short (a clock set back past the last play, a game
 # left open over a break and then a reboot) or a rest (a clock set back during it), held strict. Seeds shift
-# whenever the shell, a game or the harness changes; test_shell's breakInAGame, clockBackRefills and idleNotCounted hold the same rules for good.
+# whenever the shell, a game or the harness changes; test_shell's breakInAGame, clockBackRefills, clockForwardKeepsSession and idleNotCounted hold the same rules for good.
 run-test_chaos_time: $(BUILD)/test_chaos_time
 	$<
 	$< --seed 17 --profile ntp --strict
 	$< --seed 30 --profile ntp --strict
 	$< --seed 5 --profile rtc --strict
 	$< --seed 408 --profile rtc --strict
+	$< --seed 48182 --profile firstboot --strict
 test: $(TESTS:%=run-%) run-touch-sweep
 # The touch sweep's fast set (host/sim.cpp --touch-sweep: the whole device behind host/touch_noise.h's fingers).
 run-touch-sweep: $(BUILD)/snap
