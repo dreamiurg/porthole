@@ -4,7 +4,8 @@
 // stall, strangers talk; in some rooms the host or a guest loses power mid-match. Checked: nobody waits for good (every
 // board still on reaches the Win page), every board ends with the same scores and winner, and no round outlasts the
 // wall's end plus the time a silent trail is waited for. Outcomes bad air can excuse (a board left out of the party,
-// two parties, scores that disagree after a split, a long round) are counted and fail in clean air or with --strict.
+// two parties, a long round) are counted and fail in clean air or with --strict. Scores that disagree fail in every room
+// when the boards locked into one party (os/party.h heals a split); boards that locked into two are counted.
 // `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N --profile ROOM` replays (CHAOS_TRACE=1 says why).
 #include "host/check.h"
 #include "host/tangle_room.h"
@@ -29,8 +30,10 @@ void agree(Room& r, const chaos::Faults& f, chaos::Stats& st) {
     if (p->longest > ROUND_LIMIT) excuse(f, st.jumps, "a long round", *p);
     if (p->screen() != Screen::Win) { excuse(f, st.strays, "never reached the Win page", *p); continue; }
     if (!first) { first = p.get(); continue; }
-    if (memcmp(p->winScore, first->winScore, sizeof first->winScore) || p->winner != first->winner)
+    if (memcmp(p->winScore, first->winScore, sizeof first->winScore) || p->winner != first->winner) {
+      assert(p->g->party().session() != first->g->party().session());   // one party ends one way
       excuse(f, st.splits, "a different end", *p);
+    }
   }
 }
 
