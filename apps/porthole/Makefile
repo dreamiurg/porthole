@@ -169,6 +169,11 @@ run-test_chaos_time: $(BUILD)/test_chaos_time
 	$< --seed 5 --profile rtc --strict
 	$< --seed 408 --profile rtc --strict
 	$< --seed 48182 --profile firstboot --strict
+# Rally's fast set, then a board that woke after a race without it had begun and once waited on the grip page for
+# good. test_racing_together's wokeToRaceWithoutMe holds the rule.
+run-test_chaos_rally: $(BUILD)/test_chaos_rally
+	$<
+	$< --seed 16089638 --profile laggy
 # Tangle's fast set, then rooms where a split once ended the match differently on one board (a guest alone for a burst
 # of loss, a host lost for good with the others split, a round that waited for good on two boards done with it),
 # held strict. Seeds shift whenever Tangle, the party or the harness changes; test_party's splitHeals holds the rule.
