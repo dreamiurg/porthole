@@ -11,6 +11,8 @@ name: CI
 # restore the PlatformIO cache (1.4 GB; PR-scoped copies were evicting main's from the 10 GB
 # quota), and main saves it on a run that missed (a push changing a file the cache key
 # depends on, or eviction). Before this, PRs mostly missed and rebuilt everything.
+# The host suite's compiler cache (ccache) follows the same rule: main saves one a day per
+# leg, PRs restore it and recompile only what they changed.
 
 on:
   pull_request:
@@ -106,33 +108,62 @@ jobs:
           printf '%s\n%s\n' "$TITLE" "$BODY" | python3 tools/privacy_check.py text
           python3 tools/privacy_check.py diff "$BASE"
 
+  # The host suite in three legs on three runners, each building only its own flavor: the plain build (lint, the tests,
+  # the windowed sim), the sanitizer build (the tests and the monkeys under ASan + UBSan), and the coverage build (the
+  # tests and every scripted playtest, then the line gate). `make -C apps/porthole ci` still runs all three locally.
   porthole:
-    name: Porthole
+    name: Porthole (${{ matrix.leg }})
     needs: changes
     if: needs.changes.outputs.porthole == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: host
+            make: lint test sim REQUIRE_NODE=1 REQUIRE_SDL=1  # the Biscuit art --check and the windowed sim must run here, not skip
+          - leg: sanitizers
+            make: test-asan playtest-monkey
+          - leg: coverage
+            make: coverage
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.11"
-      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev libsdl2-dev
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev libsdl2-dev ccache
       - run: pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # the versions the local hooks install (.pre-commit-config.yaml)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .tool-versions  # the same Node (and bundled zlib) as local hooks via mise
-      - run: make -C apps/porthole ci REQUIRE_NODE=1 REQUIRE_SDL=1  # the Biscuit art --check and the windowed sim must run here, not skip
+      - id: ccache-key
+        run: echo "key=ccache-${{ matrix.leg }}-$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+          restore-keys: ccache-${{ matrix.leg }}-
+      - run: echo /usr/lib/ccache >> "$GITHUB_PATH"  # g++ and gcc through ccache
+      - run: make -C apps/porthole ${{ matrix.make }}
+      - run: ccache --show-stats
+        if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.ccache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure()
         with:
-          name: porthole-playtest-report
+          name: porthole-playtest-report-${{ matrix.leg }}
           path: |
             apps/porthole/build/playtest/
             apps/porthole/build/coverage/playtest/
           retention-days: 7
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
-        if: env.CODECOV_TOKEN != ''
+        if: matrix.leg == 'coverage' && env.CODECOV_TOKEN != ''
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         with:

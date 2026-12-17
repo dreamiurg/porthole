@@ -292,7 +292,8 @@ ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL
 # (gcc) on 2026-11-09 after the Pets Club farm and shelter landed; raise it as coverage grows, never lower it.
 COV := build/coverage
 COV_MIN := 98.45
-COV_CXXFLAGS := -std=c++2b -O0 -g --coverage $(HOST_FLAGS)
+# -O1 as the plain build: the playtests take half the time of -O0, for the same line number (98.9 %, 2026-12-17).
+COV_CXXFLAGS := -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
 COV_SCENARIOS := $(foreach f,$(wildcard tests/playtests/*.txt),$(if $(findstring monkey,$(f)),,$(basename $(notdir $(f)))))
 # gcovr has no switch to fail on its own (WARNING) lines, so tools/fail-on-warning.sh does it.
 # GCOVR_HITS below needs gcovr 8.3: an older gcovr on PATH is passed over for uvx.
@@ -319,7 +320,7 @@ $(COV)/snap: $(call objs,$(COV)/obj,$(SRC) host/sim.cpp)
 	$(CXX) --coverage $^ -o $@ $(HOST_LIBS)
 
 # Objects stay between runs; the counts (.gcda) start from zero each time. The tests and the playtests all run at
-# once: the coverage runtime locks each .gcda while it merges into it. -O0 is slow, hence the time scale.
+# once: the coverage runtime locks each .gcda while it merges into it. Coverage counters slow them, hence the time scale.
 cov-reset:
 	mkdir -p $(COV) && find $(COV) -name '*.gcda' -delete
 cov-run-%: $(COV)/% cov-reset
