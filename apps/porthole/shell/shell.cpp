@@ -451,6 +451,7 @@ void Shell::drawAvatar() {
     const bool taken = faceTaken(i);   // another profile's face: a gray tile (still allowed, faces may repeat)
     ui::drawButton({{b.x + 1, b.y + 1, b.w - 2, b.h - 4}, nullptr, nullptr, dy ? (uint8_t)C_YELLOW : taken ? (uint8_t)C_LTGRAY : (uint8_t)C_WHITE}, dy);
     blit(SPR_AVATARS[i], b.x + 4, b.y + 4 + dy);
+    if (editing_ && i == prof_.rec[target_].avatar % NUM_AVATARS) frame(b.x - 1, b.y - 1, b.w + 2, b.h, C_ORANGE);   // theirs now
   }
   textCentered(80, 112, draft_.name, C_PLUM);
   ui::drawBack();
@@ -483,6 +484,7 @@ void Shell::drawAge() {
   const int n = olderAges() ? N_AGES : N_KID_AGES;
   for (int i = 0; i < n; i++) {
     const ui::Box b = ageButton(i); const bool pr = ui::pressing(in_, b);
+    if (editing_ && AGES[i] == prof_.rec[target_].age) frame(b.x - 2, b.y - 2, b.w + 4, b.h + 4, C_ORANGE);   // theirs now
     if (i >= N_KID_AGES) { ui::drawButton({b, i == N_KID_AGES ? "Teen" : "Adult", nullptr, COLS[i]}, pr); continue; }
     char l[4]; snprintf(l, sizeof l, "%d", AGES[i]);
     ui::drawButton({b, nullptr, nullptr, COLS[i]}, pr);

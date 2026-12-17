@@ -2611,8 +2611,7 @@ int main() {
   limitSettingsFlow(); limitsSwitch();
   monotonicPlayDuration();
   configurableLimits();
-  editPlayerPage();
-  editPlayerNoCode();
+  editPlayerPage(); editPlayerNoCode();
   resetLimitsRetry();
   adminAccess();
   codesAndPresses();

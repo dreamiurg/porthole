@@ -442,7 +442,7 @@ void Shell::updateSysPlayer() {
   else if (tapped(in_, pin ? P_PIN_SET : P_PIN_ONLY)) edit(SH_PIN_SET);
   else if (pin && tapped(in_, P_PIN_REMOVE)) go(SH_SYS_PLAYER_PIN);
   else if (tapped(in_, P_DELETE) && !deleteLocked()) edit(SH_DELETE);
-  else if (tapped(in_, P_DELETE)) toast("Set a grown-up code first");
+  else if (tapped(in_, P_DELETE)) toast("First set a code: Device 2/3");
 }
 static void ageLabel(char* out, size_t n, uint8_t age) {
   if (age == AGE_ADULT) snprintf(out, n, "Adult");
