@@ -25,6 +25,14 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# Imported once here, not inside the scenarios' threads: two threads importing it at once can see it half loaded.
+try:
+    import pixel_audit
+except ModuleNotFoundError as e:
+    if e.name != "PIL":
+        raise
+    pixel_audit = None
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("PLAYTEST_OUT") or ROOT / "build" / "playtest").resolve()
 SNAP = Path(os.environ.get("PLAYTEST_SNAP") or ROOT / "build" / "host" / "snap").resolve()
@@ -459,11 +467,7 @@ def sheet_outputs(cwd, out, checks):
 def pixel_looks(cwd, out):
     """(snap, game, findings) for every snap, measured by tools/pixel_audit.py against the game on the glass; None
     without Pillow. Report only: docs/pixel-art.md says what each game's look is."""
-    try:
-        import pixel_audit
-    except ModuleNotFoundError as e:
-        if e.name != "PIL":
-            raise
+    if pixel_audit is None:
         return None
     last, shot = {}, None  # a name snapped twice holds only its last picture: measure that one, once
     for line in out.splitlines():
