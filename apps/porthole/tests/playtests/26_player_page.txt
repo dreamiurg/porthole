@@ -1,0 +1,187 @@
+# Settings > Players: a grown-up opens a player's page and changes everything about the profile without the kid's own
+# code: name, face, age, PIN (set, change, remove) and delete. Back, Cancel, a mismatched PIN and "No, keep!" change
+# nothing; the edits survive a reboot and the kid signs in with the new PIN.
+reset
+wait 450
+# A fresh device asks the grown-up first: My kids, no wifi now, 30 minutes, no code, Add a kid.
+expect-screen setup_who
+tap 80 112
+wait 450
+tap 80 130
+wait 450
+tap 80 65
+wait 450
+tap 80 112
+wait 450
+tap 80 123
+wait 450
+tap 80 12
+wait 450
+expect-screen picker
+down 80 16
+wait 5000
+up
+wait 450
+expect-screen sys_info
+tap 80 50
+wait 450
+expect-screen sys_players
+ui-check sys_players-empty
+snap 01_empty
+tap 80 12
+wait 450
+tap 80 12
+wait 450
+reset
+profile Sam 8 1234
+profile Kai 6 5678
+profile Ava 7
+tap 80 32
+wait 450
+expect-screen picker
+down 80 16
+wait 5000
+up
+wait 450
+tap 80 50
+wait 450
+expect-screen sys_players
+ui-check sys_players-full
+snap 02_players
+# Kai's page
+tap 80 78
+wait 450
+expect-screen sys_player
+ui-check sys_player-pin-on
+snap 03_page
+# Name: back first, then one letter off and a B on
+tap 41 58
+wait 450
+expect-screen new_name
+tap 80 12
+wait 450
+expect-screen sys_player
+tap 41 58
+wait 450
+snap 04_name
+tap 93 125
+tap 67 53
+wait 300
+tap 119 125
+wait 450
+expect-screen sys_player
+# Face: the fourth face
+tap 80 58
+wait 450
+expect-screen new_avatar
+ui-check new_avatar-edit
+snap 05_face
+tap 124 57
+wait 450
+expect-screen sys_player
+# Age: a grown-up sees Teen and Adult
+tap 119 58
+wait 450
+expect-screen age
+ui-check age-edit
+snap 06_age
+tap 57 130
+wait 450
+expect-screen sys_player
+snap 07_edited
+# Change PIN: a mismatch starts over, then 1111 twice
+tap 54 96
+wait 450
+expect-screen pin_set
+ui-check pin_set-edit
+tap 41 62
+tap 41 62
+tap 41 62
+tap 41 62
+wait 900
+expect-screen pin_again
+tap 80 62
+tap 80 62
+tap 80 62
+tap 80 62
+wait 900
+expect-screen pin_set
+tap 41 62
+tap 41 62
+tap 41 62
+tap 41 62
+wait 900
+tap 41 62
+tap 41 62
+tap 41 62
+tap 41 62
+wait 900
+expect-screen sys_player
+# Remove PIN: Cancel, then Remove
+tap 106 96
+wait 450
+expect-screen sys_player_pin
+ui-check sys_player_pin
+snap 08_remove
+tap 80 94
+wait 450
+expect-screen sys_player
+tap 106 96
+wait 450
+tap 80 118
+wait 450
+expect-screen sys_player
+ui-check sys_player-pin-off
+snap 09_pin_off
+# Set PIN from off: 2222 twice
+tap 80 96
+wait 450
+expect-screen pin_set
+tap 80 62
+tap 80 62
+tap 80 62
+tap 80 62
+wait 900
+tap 80 62
+tap 80 62
+tap 80 62
+tap 80 62
+wait 900
+expect-screen sys_player
+# Ava: "No, keep!", then held Delete
+tap 80 12
+wait 450
+expect-screen sys_players
+tap 80 100
+wait 450
+expect-screen sys_player
+tap 80 126
+wait 450
+expect-screen delete
+snap 10_delete
+tap 80 80
+wait 450
+expect-screen sys_player
+tap 80 126
+wait 450
+hold 80 42
+wait 450
+expect-screen sys_players
+ui-check sys_players-after-delete
+snap 11_deleted
+sheet edits
+reboot
+expect-screen picker
+snap 12_picker
+tap 80 80
+wait 450
+expect-screen pin
+tap 80 62
+tap 80 62
+tap 80 62
+tap 80 62
+wait 900
+expect-screen launcher
+expect profile=1/2
+expect age=13
+sheet persistence

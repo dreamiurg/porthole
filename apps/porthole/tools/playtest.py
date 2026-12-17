@@ -110,6 +110,7 @@ GROWN_UPS = {
     "sys_remove",
     "sys_players",
     "sys_player_pin",
+    "sys_player",
     "sys_clock",
     "sys_time",
     "sys_window",

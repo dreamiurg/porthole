@@ -1650,30 +1650,74 @@ static void adminChangesAndReset() {
   tapAt(sh, ms, DEV_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_admin") && !storedAdmin(st));
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info"));
 }
-// Grown-ups choose a stable profile id, then confirm. Cancel and failed writes preserve that PIN; a successful
-// reset survives reboot and changes no other profile fields, game saves, profile PINs or the menu code.
-static void resetSelectedPlayerPin() {
+// Settings > Players: a row opens that player's page (stable ids, with a hole); name, face, age, PIN set, change and
+// remove, and delete, each with no kid's code. An edit writes that one field and reads it back; a failed write changes
+// nothing; saves, stars, usage, other players and the grown-up code are never touched.
+static const ui::Box P_NAME = {22, 48, 38, 20}, P_FACE = {62, 48, 36, 20}, P_AGE = {100, 48, 38, 20};
+static const ui::Box P_PIN_SET = {30, 86, 48, 20}, P_PIN_REMOVE = {82, 86, 48, 20}, P_DELETE = {44, 116, 72, 20};
+static const ui::Box KEY_DEL = {81, 114, 24, 22}, KEY_OK = {107, 114, 24, 22}, KEY_B = {55, 42, 24, 22};
+static shell::Record storedRec(MemStore& st, int id) { shell::Profiles q; shell::loadAll(st, q); return q.rec[id]; }
+static void editPin(Shell& sh, MemStore& st, uint32_t& ms);
+static void editDelete(Shell& sh, MemStore& st, uint32_t& ms);
+static void editPlayerPage() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys);
   sh.createProfile("Sam", 8, "1111"); sh.createProfile("Kai", 6, "2222"); sh.createProfile("Ava", 7, "3333");
   shell::Profiles p; shell::loadAll(st, p); shell::removeProfile(st, p, 1, STORES, 2);
-  p.rec[2].dayPlaySec = 42; p.rec[2].playSec = 37; p.rec[2].lastPlayed = NOW; shell::saveRecord(st, p, 2);
+  p.rec[2].dayPlaySec = 42; p.rec[2].playSec = 37; p.rec[2].lastPlayed = NOW; p.rec[2].stars = 55; shell::saveRecord(st, p, 2);
   Save pet = house("Ava", "Rex", 7, 0); st.save("crago", "s2", &pet, sizeof pet);
-  const auto before = p.rec[2]; const uint16_t admin = 9871; st.save("sys", "admin", &admin, sizeof admin);
+  const auto before = p.rec[2], sam = p.rec[0]; const uint16_t admin = 9871; st.save("sys", "admin", &admin, sizeof admin);
+  auto stored = [&]() { return storedRec(st, 2); };
   bootWithoutHours(sh, st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "9870"); tapAt(sh, ms, {30, 40, 100, 20});   // Settings: Players
-  assert(on(sh, "sys_players")); tapAt(sh, ms, {30, 68, 100, 20}); assert(on(sh, "sys_player_pin"));
-  int w = st.writes; tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_players") && st.writes == w);
-  tapAt(sh, ms, {30, 68, 100, 20}); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_players") && st.writes == w);
-  tapAt(sh, ms, {30, 68, 100, 20}); st.budget = st.writes;
-  tapAt(sh, ms, CODE_REMOVE); shell::loadAll(st, p); assert(on(sh, "sys_player_pin") && p.rec[2].pin == 3334);
-  st.budget = -1; tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_players"));
-  shell::loadAll(st, p); auto expected = before; expected.pin = 0; shell::seal(expected);
-  assert(!memcmp(&p.rec[2], &expected, sizeof expected) && p.rec[0].pin == 1112 && storedAdmin(st) == admin);
-  assert(!strcmp(petIn(st, "s2"), "Rex"));
-  w = st.writes; tapAt(sh, ms, {30, 68, 100, 20}); assert(on(sh, "sys_players") && st.writes == w);
+  assert(on(sh, "sys_players")); tapAt(sh, ms, {30, 68, 100, 20}); assert(on(sh, "sys_player"));   // Ava, id 2
+
+  int w = st.writes;
+  tapAt(sh, ms, P_NAME); assert(on(sh, "new_name")); tapAt(sh, ms, ADMIN_HOME);   // back: nothing written
+  assert(on(sh, "sys_player") && st.writes == w);
+  tapAt(sh, ms, P_NAME); tapAt(sh, ms, KEY_OK); assert(on(sh, "sys_player") && st.writes == w);   // the same name: no write
+  tapAt(sh, ms, P_NAME); tapAt(sh, ms, KEY_DEL); tapAt(sh, ms, KEY_B); tapAt(sh, ms, KEY_OK);   // "Av" + "b"
+  assert(on(sh, "sys_player") && !strcmp(stored().name, "Avb"));
+  tapAt(sh, ms, P_FACE); assert(on(sh, "new_avatar")); tapAt(sh, ms, {50, 74, 28, 30});   // the sixth face
+  assert(on(sh, "sys_player") && stored().avatar == 5);
+  tapAt(sh, ms, P_AGE); assert(on(sh, "age")); tapAt(sh, ms, {81, 119, 44, 22});   // Adult, offered to a grown-up
+  assert(on(sh, "sys_player") && stored().age == shell::AGE_ADULT);
+
+  st.budget = st.writes;   // a failed write: nothing changes, on flash or in RAM
+  tapAt(sh, ms, P_FACE); tapAt(sh, ms, {20, 42, 28, 30}); assert(on(sh, "sys_player") && stored().avatar == 5);
+  st.budget = -1; tapAt(sh, ms, P_AGE); tapAt(sh, ms, {17, 56, 40, 26});   // age 5 lands; the face in RAM is still 5
+  assert(stored().avatar == 5 && stored().age == 5);
+  editPin(sh, st, ms);
+
+  auto now = stored(); auto expected = before;   // only the edited fields moved
+  memcpy(expected.name, "Avb", 4); expected.avatar = 5; expected.age = 5; expected.pin = shell::pinCode("9999"); shell::seal(expected);
+  assert(!memcmp(&now, &expected, sizeof expected));
+  shell::loadAll(st, p); assert(!memcmp(&p.rec[0], &sam, sizeof sam) && storedAdmin(st) == admin && !strcmp(petIn(st, "s2"), "Rex"));
+  editDelete(sh, st, ms);
+  bootWithoutHours(sh, st, nullptr, 0, &sys); assert(sh.profileCount() == 1);
+}
+// Ava's PIN on her page: change (a mismatch starts over), back, remove (Cancel first), set from off.
+static void editPin(Shell& sh, MemStore& st, uint32_t& ms) {
+  auto stored = [&]() { return storedRec(st, 2); };
+  tapAt(sh, ms, P_PIN_SET); assert(on(sh, "pin_set")); typeKidCode(sh, ms, "4567"); assert(on(sh, "pin_again"));
+  typeKidCode(sh, ms, "4568"); assert(on(sh, "pin_set") && stored().pin == shell::pinCode("3333"));   // not the same
+  typeKidCode(sh, ms, "4567"); typeKidCode(sh, ms, "4567"); assert(on(sh, "sys_player") && stored().pin == shell::pinCode("4567"));
+  tapAt(sh, ms, P_PIN_SET); assert(on(sh, "pin_set")); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_player"));
+  const int w = st.writes; tapAt(sh, ms, P_PIN_REMOVE); assert(on(sh, "sys_player_pin"));
+  tapAt(sh, ms, LIMIT_RESET); assert(on(sh, "sys_player") && st.writes == w);   // Cancel
+  tapAt(sh, ms, P_PIN_REMOVE); tapAt(sh, ms, CODE_REMOVE); assert(on(sh, "sys_player") && !stored().pin);
+  tapAt(sh, ms, {30, 86, 100, 20}); assert(on(sh, "pin_set"));   // PIN off: one Set button
+  typeKidCode(sh, ms, "9999"); typeKidCode(sh, ms, "9999"); assert(stored().pin == shell::pinCode("9999"));
+}
+// Delete from the page: "No, keep!" goes back to it; the hold deletes and lands on the list.
+static void editDelete(Shell& sh, MemStore& st, uint32_t& ms) {
+  tapAt(sh, ms, P_DELETE); assert(on(sh, "delete"));
+  tapAt(sh, ms, {30, 66, 100, 28}); assert(on(sh, "sys_player") && sh.profileCount() == 2);   // No, keep!
+  tapAt(sh, ms, P_DELETE);
+  Input hold{}; hold.down = hold.pressed = true; hold.heldMs = 1000; hold.x = hold.downX = 80; hold.y = hold.downY = 42;
+  frame(sh, ms, hold); assert(on(sh, "sys_players") && sh.profileCount() == 1 && !st.has("porthole", "p2"));   // the picker's removeProfile
+  tapAt(sh, ms, {30, 68, 100, 20}); assert(on(sh, "sys_players"));   // no second row now
   assert(!sh.clearPin(-1) && !sh.clearPin(MAX_PROFILES) && !sh.clearPin(1));
-  bootWithoutHours(sh, st, nullptr, 0, &sys); tapAt(sh, ms, {24, 68, 112, 24}); assert(on(sh, "launcher"));
 }
 
 // Session and daily total step on Screen time itself, each tap saved at once; the session never passes the daily total.
@@ -2554,7 +2598,7 @@ int main() {
   limitSettingsFlow(); limitsSwitch();
   monotonicPlayDuration();
   configurableLimits();
-  resetSelectedPlayerPin();
+  editPlayerPage();
   resetLimitsRetry();
   adminAccess();
   codesAndPresses();
