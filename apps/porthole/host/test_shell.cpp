@@ -2072,6 +2072,26 @@ static void failingSavesToldToGrownUp() {
   assert(on(sh, "sys_info") && noticePixels() == 0);
 }
 
+// The board's nvs would not open at boot and was not wiped (firmware/board.cpp): every load says unreadable, every
+// save fails. The device still boots and runs, and erases or reuses nothing it could not read.
+struct DeadStore : shell::Store {
+  int erases = 0;
+  size_t load(const char*, const char*, void*, size_t) override { return 0; }
+  bool failed() const override { return true; }
+  bool save(const char*, const char*, const void*, size_t) override { return false; }
+  void erase(const char*, const char*) override { erases++; }
+};
+static void deadStoreRuns() {
+  DeadStore st; static Shell sh; uint32_t ms = 0; StubSys sys; StubApp game("Stub"); App* apps[] = {&game};
+  sh.begin(st, apps, 1, &sys);
+  for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
+  assert(on(sh, "setup_who") && st.erases == 0);   // unread: maybe a new board, and no slot looks free to it either
+  // Every kid's record is unreadable, not missing: no new profile takes a slot whose saves may still be there.
+  assert(sh.createProfile("Sam", 8, "") < 0 && on(sh, "picker") && !sh.openApp("Stub"));
+  for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
+  assert(on(sh, "picker") && st.erases == 0);
+}
+
 // A game's side store (App::sideStore, Pets Club's parrot): loaded into AppEnter::side, written at the save cadence
 // and on leaving, kept when it is a newer firmware's, and erased with its kid.
 struct SideApp : StubApp {
@@ -2435,7 +2455,7 @@ static void firstRun() {
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
-  failingSavesToldToGrownUp(); starsWaitForTheSave(); sideStore();
+  failingSavesToldToGrownUp(); deadStoreRuns(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();

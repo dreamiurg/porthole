@@ -36,7 +36,7 @@
 #include "os/timezone.h"
 
 constexpr int blob(size_t bytes) { return (int)((bytes + 31) / 32) + 2; }
-constexpr int usable(uint32_t bytes) { return (int)(bytes / 4096 - 1) * 126; }
+constexpr int usable(uint32_t bytes) { return (int)(bytes / stores::PAGE - 1) * 126; }
 constexpr int USABLE = usable(0x5000), USABLE2 = usable(stores::NVS2_BYTES);   // 504 (partitions.csv's nvs), 882
 
 struct Kept { const char* what; size_t bytes; };
@@ -153,5 +153,10 @@ int main() {
          USABLE2, device2, profile2, MAX_PROFILES, need2, USABLE2 - need2);
   for (const auto& g : KID2) assert(stores::second(g.what));   // every save counted here is routed to nvs2
   assert(need2 <= USABLE2);
+  // The board's erase guard (firmware/board.cpp, stores::wipes): NVS's own page erases, RESET's (nvs_erase_all
+  // rewrites pages, a page at a time) and other partitions' erases go through; a wipe of an NVS store never does.
+  static_assert(!stores::wipes(true, stores::PAGE) && !stores::wipes(false, 0x10000), "page erases and other partitions");
+  static_assert(stores::wipes(true, 0x5000) && stores::wipes(true, stores::NVS2_BYTES) && stores::wipes(true, stores::PAGE + 1),
+                "nvs_flash_erase and the core's boot-time wipe, of either store");
   puts("nvs budget: ok");
 }
