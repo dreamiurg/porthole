@@ -82,7 +82,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 Tangle also sends `tangle_round` once a round the player played (solo, together, or the Lab's practice: each crash
 there, and the round left by KNOBS, home or a new round), for tuning its tilt against how people actually play:
 {control, grip, knobs, secs, end, tried, passed, full_pct, reversals, fps, lab, bots}. `control` is `grip` (the grip at
-the count picks), `point` (the hand's tip), `wheel` (the wheel's roll) or `touch`; `grip` the grip at the count
+the count picks), `point` (the hand's tip), `wheel` (the wheel's roll), `speed` (the tip sets the speed too), `roll` (a marble) or `touch`; `grip` the grip at the count
 (`wheel`, `hand`, `none` for touch); `knobs` the values the round ran at, `speed/hole/turn/full/dead/expo/smoothing`
 (px/s, px, rad/s, degrees, degrees, expo x100, Hz: `50/32/2.1/22/2.5/35/1.5` are the defaults, and every round
 together); `secs` the player's time alive; `end` `own` (their own line), `other` (another's, or the Lab's walls),

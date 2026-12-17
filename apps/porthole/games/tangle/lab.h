@@ -21,8 +21,8 @@ inline const Range& range(int k) {
       {"BOTS", 0, 1, 1, nullptr}};
   return R[k];
 }
-inline const char* const CONTROL_WORDS[CONTROLS] = {"BY GRIP", "TILT POINT", "TILT WHEEL", "TOUCH"};
-inline const char* const CONTROL_NAMES[CONTROLS] = {"grip", "point", "wheel", "touch"};   // telemetry, the trace
+inline const char* const CONTROL_WORDS[CONTROLS] = {"BY GRIP", "TILT POINT", "TILT WHEEL", "TILT SPEED", "TILT ROLL", "TOUCH"};
+inline const char* const CONTROL_NAMES[CONTROLS] = {"grip", "point", "wheel", "speed", "roll", "touch"};   // telemetry, the trace
 
 struct Knobs { Tune tune; bool bots = false; };
 inline float get(const Knobs& n, int k) {
