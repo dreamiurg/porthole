@@ -2072,6 +2072,26 @@ static void failingSavesToldToGrownUp() {
   assert(on(sh, "sys_info") && noticePixels() == 0);
 }
 
+// The board's nvs would not open at boot and was not wiped (firmware/board.cpp): every load says unreadable, every
+// save fails. The device still boots and runs, and erases or reuses nothing it could not read.
+struct DeadStore : shell::Store {
+  int erases = 0;
+  size_t load(const char*, const char*, void*, size_t) override { return 0; }
+  bool failed() const override { return true; }
+  bool save(const char*, const char*, const void*, size_t) override { return false; }
+  void erase(const char*, const char*) override { erases++; }
+};
+static void deadStoreRuns() {
+  DeadStore st; static Shell sh; uint32_t ms = 0; StubSys sys; StubApp game("Stub"); App* apps[] = {&game};
+  sh.begin(st, apps, 1, &sys);
+  for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
+  assert(on(sh, "setup_who") && st.erases == 0);   // unread: maybe a new board, and no slot looks free to it either
+  // Every kid's record is unreadable, not missing: no new profile takes a slot whose saves may still be there.
+  assert(sh.createProfile("Sam", 8, "") < 0 && on(sh, "picker") && !sh.openApp("Stub"));
+  for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
+  assert(on(sh, "picker") && st.erases == 0);
+}
+
 // A game's side store (App::sideStore, Pets Club's parrot): loaded into AppEnter::side, written at the save cadence
 // and on leaving, kept when it is a newer firmware's, and erased with its kid.
 struct SideApp : StubApp {
@@ -2221,6 +2241,27 @@ static void demoMode() {
   again.debugCmd("demo");
   assert(!again.demo() && !again.keepLit() && again.profileCount() == 1 && st.writes == writes + 1);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1 && !strcmp(p.rec[p.nth(0)].name, "Sam"));
+}
+// Demo mode's tail: the slow starters (Radar, Sand Jar, Times Cards, Kingdom, Toy Town) go last, in that order,
+// after the picks and every other game; one a grown-up switched off is skipped.
+static void demoTail() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StoreApp toys("Toy Town", "toytown"), radar("Radar", "radar"), tangle("Tangle", "tangle"), rally("Rally", "racing"),
+      sand("Sand Jar", "sandjar");
+  App* const list[5] = {&toys, &radar, &tangle, &rally, &sand};
+  const auto walk = [&ms](Shell& s, StubApp* const* order, int n) {   // tile i opens order[i]
+    for (int i = 0; i < n; i++) {
+      const int was = order[i]->entered;
+      tapAt(s, ms, launcher::tile(i, n)); assert(order[i]->entered == was + 1); home(s, ms, *order[i]);
+    }
+  };
+  StubApp* const want[5] = {&rally, &tangle, &radar, &sand, &toys}, *const rest[4] = {&rally, &tangle, &sand, &toys};
+  bootWithoutHours(sh, st, list, 5); sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{});
+  sh.debugCmd("demo"); assert(sh.demo() && on(sh, "launcher"));
+  walk(sh, want, 5);
+  assert(shell::saveGamesOff(st, shell::gameBit(2)));   // Radar, the second game, off
+  static Shell again; ms = 0; bootWithoutHours(again, st, list, 5); frame(again, ms, Input{});
+  walk(again, rest, 4);
 }
 // ---------------------------------------------------------------- the first-run wizard (shell/setup.cpp)
 static const ui::Box SET_NEXT = {36, 112, 88, 22}, WIFI_LATER = {56, 120, 48, 20}, CODE_YES = {30, 74, 100, 22}, CODE_LATER = {42, 102, 76, 20};
@@ -2463,7 +2504,7 @@ static void firstRun() {
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
-  failingSavesToldToGrownUp(); starsWaitForTheSave(); sideStore();
+  failingSavesToldToGrownUp(); deadStoreRuns(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
@@ -2514,7 +2555,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode(); demoPosterStrip(); raceTogether(); firstRun();
+  launcherGames(); demoMode(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));

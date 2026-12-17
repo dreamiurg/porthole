@@ -13,6 +13,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "esp_partition.h"
+#include "esp_rom_sys.h"
 #include "esp_private/panic_internal.h"
 #include "nvs_stores.h"
 #include "hal/lcd_ll.h"
@@ -343,7 +344,7 @@ static esp_partition_t g_nvs2;
 // bits, or 0): the old 64 KB telemetry log, or an old crash's core dump, is there. NVS itself would take such a sector
 // for a corrupt page, return ESP_OK and leave its bytes until it needs the page, so it is looked for here.
 static bool foreignBytes(const esp_partition_t* cd) {
-  for (uint32_t at = stores::LOG_BYTES; at < cd->size; at += 4096) {   // a flash sector, an NVS page
+  for (uint32_t at = stores::LOG_BYTES; at < cd->size; at += stores::PAGE) {   // a flash sector, an NVS page
     uint32_t w = 0;
     if (esp_partition_read(cd, at, &w, sizeof w) != ESP_OK) return false;   // in doubt: never erase
     if ((w & 0xfffffff0u) != 0xfffffff0u && w) return true;
@@ -393,6 +394,8 @@ size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed
 }
 void eraseBlob(const char* ns, const char* key) { Preferences p; if (p.begin(ns, false, part(ns))) p.remove(key); }
 void eraseNamespace(const char* ns) { Preferences p; if (p.begin(ns, false, part(ns))) p.clear(); }
+static esp_err_t g_nvsInit = ESP_OK;
+int nvsInit() { return g_nvsInit; }
 uint32_t freeHeap() { return (uint32_t)ESP.getFreeHeap(); }
 
 // ---- microSD (1-bit SDMMC; pins from the Waveshare wiki's table, not their demo code) ----
@@ -403,6 +406,10 @@ static const int PIN_SD_CLK = PIN_LCD_SPI_CLK, PIN_SD_CMD = PIN_LCD_SPI_MOSI, PI
 bool mountSd() { return SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0) && SD_MMC.begin("/sdcard", true); }
 
 void init() {
+  // initArduino() opened nvs before setup() and kept no answer: asked again only when it is still shut (no erase here).
+  nvs_stats_t st;
+  if (nvs_get_stats(nullptr, &st) == ESP_ERR_NVS_NOT_INITIALIZED) g_nvsInit = nvs_flash_init();
+  if (g_nvsInit != ESP_OK) Serial.printf("[nvs] not opened: %s; saves are off, nothing erased\n", esp_err_to_name(g_nvsInit));
   openNvs2();
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
   uint8_t cfg = 0x00; i2cWrite(EXP_ADDR, EXP_CFG, &cfg, 1);   // all expander pins output
@@ -423,3 +430,20 @@ void init() {
 // log's half would erase into nvs2. Nothing reads dumps anyway; a crash is the telemetry `crashed` event (net.cpp).
 // Linked in by -Wl,--wrap=esp_core_dump_write (platformio.ini); the panic handler goes on to its reboot.
 extern "C" void __wrap_esp_core_dump_write(panic_info_t*) {}
+
+// The firmware never wipes a save store on its own. The pinned core's initArduino() erases the whole nvs partition
+// before setup() when nvs_flash_init() answers NO_FREE_PAGES or NEW_VERSION_FOUND (platform/waveshare-round.ini), and
+// nvs_flash_erase() does the same: each is one erase of more than a page of an NVS partition, which NVS itself never
+// asks for (it erases a page at a time). That erase is refused here, for nvs and nvs2 alike: the store stays shut and
+// its bytes stay (board::nvsInit). RESET clears namespaces (nvs_erase_all) and openNvs2's one-time erase is of the
+// coredump partition, so neither comes here. esp_rom_printf: this can run before Serial exists.
+// Linked in by -Wl,--wrap=esp_partition_erase_range (platformio.ini); without the flag __real_ is undefined and the
+// link fails, so the guard cannot drop out unnoticed.
+extern "C" esp_err_t __real_esp_partition_erase_range(const esp_partition_t* p, size_t at, size_t n);
+extern "C" esp_err_t __wrap_esp_partition_erase_range(const esp_partition_t* p, size_t at, size_t n) {
+  if (p && stores::wipes(p->type == ESP_PARTITION_TYPE_DATA && p->subtype == ESP_PARTITION_SUBTYPE_DATA_NVS, n)) {
+    esp_rom_printf("[nvs] refused to erase %s\n", p->label);
+    return ESP_ERR_NOT_ALLOWED;
+  }
+  return __real_esp_partition_erase_range(p, at, n);
+}

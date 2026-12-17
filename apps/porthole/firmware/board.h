@@ -56,6 +56,9 @@ bool saveBlob(const char* ns, const char* key, const void* data, size_t len);
 size_t loadBlob(const char* ns, const char* key, void* data, size_t maxLen, bool* failed = nullptr);
 void eraseBlob(const char* ns, const char* key);
 void eraseNamespace(const char* ns);  // every key in ns; each blob call goes to the store os/nvs_stores.h puts ns in
+// Why the nvs partition did not open at boot (an esp_err_t; 0: it did). Then it stays shut and is never erased: every
+// load says unreadable, every save fails, and its bytes wait for a USB backup or a newer build (board.cpp). Serial S shows it.
+int nvsInit();
 
 // The optional microSD card (1-bit SDMMC), mounted at SD_MMC's "/sdcard". False with no card. Only after init().
 bool mountSd();
