@@ -2,8 +2,8 @@
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
 // - the launcher's first page holds the six games that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets
-//   Club first), then every other game switched on, a page at a time behind the usual
-//   arrows; no back arrow or sun;
+//   Club first), then every other game switched on, and last the ones slower to pick up at a demo table (Radar, Sand
+//   Jar, Times Cards, Kingdom, Toy Town), a page at a time behind the usual arrows; no back arrow or sun;
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
 //   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
 //   alone goes back by itself;
@@ -33,7 +33,10 @@ using PackedImage = packed565::Image;
 
 // The demo launcher's games by store, in order; POSTERS (tools/showcase_art.py) holds one per game, in this order.
 constexpr const char* DEMO_GAMES[] = {"racing", "starfighter", "tiltfc", "crago", "marblekick", "invlife"};
-constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
+// The demo launcher's last games, in order: slower to pick up at a demo table. No posters.
+constexpr const char* DEMO_LAST[] = {"radar", "sandjar", "timescards", "kingdom", "toytown"};
+constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], LAST = sizeof DEMO_LAST / sizeof DEMO_LAST[0];
+constexpr int CARD_COUNT = sizeof CARDS / sizeof CARDS[0];
 constexpr int QR_CARD = CARD_COUNT - 1;   // the last card is the code
 static_assert(sizeof POSTERS / sizeof POSTERS[0] == GAMES, "one poster per demo game, in DEMO_GAMES order");
 // a game a stranger put down: longer than a whole Rally race (about 2 min), whose gentle steering may never count as a
@@ -49,6 +52,12 @@ int Shell::demoPick(int i) const {
   for (int j = 0; j < m; j++) if (!strcmp(apps_[all[j]]->store(), DEMO_GAMES[i])) return all[j];
   return -1;
 }
+// A game's place in the demo launcher: a pick by its order, then every other game, then the slow starters by theirs.
+static int demoRank(const char* store) {
+  for (int i = 0; i < GAMES; i++) if (!strcmp(store, DEMO_GAMES[i])) return i;
+  for (int i = 0; i < LAST; i++) if (!strcmp(store, DEMO_LAST[i])) return GAMES + 1 + i;
+  return GAMES;
+}
 int Shell::games(int* on) const {
   int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
   if (!demo_) {   // a game made for older players (App::minAge) is not on a younger profile's launcher
@@ -57,10 +66,13 @@ int Shell::games(int* on) const {
     for (int i = 0; i < m; i++) if (active_ < 0 || apps_[all[i]]->minAge() <= age) on[n++] = all[i];
     return n;
   }
-  int n = 0; bool picked[MAX_APPS] = {};   // the demo's picks first, a page of them
-  for (int i = 0; i < GAMES; i++) { const int k = demoPick(i); if (k >= 0) { on[n++] = k; picked[k] = true; } }
-  for (int i = 0; i < m; i++) if (!picked[all[i]]) on[n++] = all[i];   // then every other game switched on
-  return n;
+  for (int i = 0; i < m; i++) {   // a stable insertion by rank: the rest keep the launcher's order
+    const int r = demoRank(apps_[all[i]]->store());
+    int j = i;
+    for (; j > 0 && demoRank(apps_[on[j - 1]]->store()) > r; j--) on[j] = on[j - 1];
+    on[j] = all[i];
+  }
+  return m;
 }
 
 // Swaps the storage and starts over: on, a fresh guest on the launcher; off, the kids' own profiles (the caller is
