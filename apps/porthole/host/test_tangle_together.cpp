@@ -129,6 +129,28 @@ void silentMidRound() {
   sameEnd(r);
 }
 
+// A guest out of range mid-round long enough to be dropped and to play on alone into a round of its own, then back:
+// it gives way to the party, every board has one host, and every board ends the match with the same scores.
+void splitHeals() {
+  chaos::Stats st;
+  Room r(3, 22, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
+  CHECK(r[2].screen() == Screen::Play);
+  r[2].apart(true);
+  r.run(t, party::DROP_MS + 8000);
+  t += party::DROP_MS + 8000;
+  CHECK(r[2].g->party().amHost());   // alone, it hosts its own match
+  r[2].apart(false);
+  r.run(t, 2000);
+  t += 2000;
+  CHECK(r[2].g->party().gaveWay() == 1 && !r[2].g->party().amHost());
+  for (int i = 0; i < 3; i++) CHECK(r[i].g->party().hostIndex() == r[0].g->you());   // board 0, the lowest address
+  t = toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
 // The host loses power mid-match: the next-lowest address hosts, its bots fill the empty seats from the next round,
 // and the match goes on to its end on the boards left.
 void hostLeaves() {
@@ -312,6 +334,7 @@ int main() {
   match(3, 2);
   match(4, 3);
   silentMidRound();
+  splitHeals();
   hostLeaves();
   names();
   leftNotice();

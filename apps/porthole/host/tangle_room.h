@@ -133,6 +133,7 @@ struct Board {
     winner = leader(winScore);
   }
   void cut() { silent = true; link.stop(); }   // out of range for good: it hears nothing and nobody hears it
+  void apart(bool a) { port.away = a; }   // out of range a while, its radio on: the party splits, then heals
   void tap(const ui::Box& b) { press = 2; px = b.x + b.w / 2; py = b.y + b.h / 2; }   // over the next frames
   void quit() { g->leave(); off = true; }   // Home: out of the game and the party
 };

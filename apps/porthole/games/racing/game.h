@@ -107,6 +107,8 @@ class Game final : public App {
     together::Wire w{};
     uint32_t gen = 0, frames = 0;   // frames: heard this race (the loss rate)
     uint32_t pausedMs = 0;          // when its pause began, 0 none
+    uint32_t heardMs = 0;           // its last frame here, 0 none
+    bool apart = false;             // its newest frame came after DROP_MS unheard: a split healed
     bool heard = false, said = false;   // said: its drop was told
     float shown = 0;                    // its car on this screen: carried forward and blended, never a jump
     bool showing = false;               // ... since it came on the road
@@ -139,6 +141,7 @@ class Game final : public App {
   together::Stage stageNow() const;
   void hear();
   void onMate(int i);
+  void takeHits(int i);
   void mateGone(int i);
   void hostMoved();
   void followRivals(const together::Wire& w);

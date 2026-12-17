@@ -155,6 +155,8 @@ void Game::hear() {
     Mate& t = mates_[i];
     if (m.gen != t.gen && !stale(t, m)) {   // whole and this version: the party checks it (setCheck)
       t.frames += m.gen - t.gen; t.gen = m.gen; t.heard = true;
+      t.apart = t.heardMs && ms_ - t.heardMs > party::DROP_MS;
+      t.heardMs = stamp(ms_);
       memcpy(&t.w, m.payload, sizeof t.w);
       if (!t.w.paused) t.pausedMs = 0;
       else if (!t.pausedMs) t.pausedMs = stamp(ms_);
@@ -175,21 +177,28 @@ void Game::onMate(int i) {
   if (!racing(i)) return;
   for (int j = 0; j < party::MAX; j++)   // finishes heard by anyone are passed on: every board ranks from the same times
     if (j != party_.selfIndex() && w.line[j] && !line_[j]) line_[j] = w.line[j];
-  if (host_) {
-    for (int c = 1; c < CARS; c++) for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
-    return;
+  if (host_) takeHits(i);
+  else if (i == party_.hostIndex()) followRivals(w);
+}
+
+// The host: member i's rocket hits on the rivals. A kid unheard here for DROP_MS (a split) fired at its own board's
+// rivals: those rockets are not news to these.
+void Game::takeHits(int i) {
+  const together::Wire& w = mates_[i].w;
+  for (int c = 1; c < CARS; c++) {
+    if (mates_[i].apart) applied_[i][c] = w.hits[c - 1];
+    else for (; applied_[i][c] < w.hits[c - 1]; applied_[i][c]++) strike(race_, c);
   }
-  if (i == party_.hostIndex()) followRivals(w);
 }
 
 // The host's rivals on a guest: a share of the gap each frame, not a snap. After lost frames or a new host, a rival
-// glides back in ~0.5 s.
+// glides back in ~0.5 s; after a split healed, at most RIVAL_FIX_M a frame.
 void Game::followRivals(const together::Wire& w) {
   for (int c = 1; c < CARS; c++) {
     const together::Bot& b = w.bot[c - 1];
     Car& car = race_.car[c];
     const float k = b.finished ? 1 : together::BLEND;   // one over the line is on it, off the road
-    car.dist += (b.dist - car.dist) * k; car.x += (b.x - car.x) * k;
+    car.dist += sane((b.dist - car.dist) * k, -together::RIVAL_FIX_M, together::RIVAL_FIX_M); car.x += (b.x - car.x) * k;
     car.vx = b.vx; car.speed = b.speed;
     car.boostMs = b.boostMs; car.airMs = b.airMs; car.finished = b.finished;
     rivalLine_[c] = b.finished ? b.finishMs : 0;   // the host's word, the same on every board

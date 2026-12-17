@@ -3,7 +3,7 @@
 directory (its own saves), talking over UDP on 127.0.0.1 (host/sim.cpp SimLan), driven in step from here. Each turns
 Race together on first (Device 3/3; off by default, so a sim's Rally is solo).
 
-  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]] [--game tangle]   # after `make build/host/snap`
+  python3 tools/together.py OUTDIR [--players N] [--chaos ROOM[:SEED]] [--game tangle [--apart]]   # after `make build/host/snap`
                                                                                        # writes OUTDIR/<kid>_*.bmp
 
 All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
@@ -44,9 +44,11 @@ class Sim:
         self.p.stdin.write((line + "\n").encode())
         self.p.stdin.flush()
         reply = self.p.stdout.readline().decode().strip()
+        self.said = []
         while reply != "ok":  # a script command's own output comes first
             if reply.startswith("screen="):
                 self.screen = reply[7:]
+            self.said.append(reply)
             reply = self.p.stdout.readline().decode().strip()
 
     def do(self, line):
@@ -118,7 +120,53 @@ def rally(sims):
         s.snap("results")
 
 
-def tangle(sims):
+def apart(sims):
+    """--apart: the last board goes out of range for 6 s mid-match (it plays on alone), then comes back and gives way."""
+    last = sims[-1]
+    last.do("screen")
+    last.cmd("apart 1")
+    tick(sims, 2000)
+    last.snap("apart")
+    tick(sims, 4000)
+    last.do("screen")
+    last.snap("alone")
+    last.cmd("apart 0")
+    tick(sims, 1500)
+    for s in sims:
+        s.snap("healed")
+
+
+def to_win(sims, cut):
+    """Plays to the Win page; with `cut`, the last sim goes out of range after the first round's card."""
+    over = False
+    for _ in range(600):  # straight ahead, every round ends on the wall: the match is over within a few minutes
+        tick(sims, 300)
+        sims[0].do("screen")
+        if sims[0].screen == "tangle_over" and not over:
+            over = True
+            tick(sims, 800)  # past the crash, the card
+            for s in sims:
+                s.snap("over")
+            if cut:
+                apart(sims)
+        if sims[0].screen == "tangle_win":
+            break
+    tick(sims, 1000)
+    expect(sims, "tangle_win")
+
+
+def same_end(sims):
+    """Every board ends the match with the same scores (so the same winner)."""
+    ends = set()
+    for s in sims:
+        s.snap("win")
+        s.do("debug")
+        ends.add(next(w for line in s.said for w in line.split() if w.startswith("score=")))
+    if len(ends) > 1:
+        sys.exit(f"the boards end the match differently: {sorted(ends)}")
+
+
+def tangle(sims, cut=False):
     tick(sims, 1000)
     sims[0].snap("title")
     for s in sims:
@@ -134,21 +182,8 @@ def tangle(sims):
     tick(sims, 3000)
     for s in sims:
         s.snap("play")
-    over = False
-    for _ in range(600):  # straight ahead, every round ends on the wall: the match is over within a few minutes
-        tick(sims, 300)
-        sims[0].do("screen")
-        if sims[0].screen == "tangle_over" and not over:
-            over = True
-            tick(sims, 800)  # past the crash, the card
-            for s in sims:
-                s.snap("over")
-        if sims[0].screen == "tangle_win":
-            break
-    tick(sims, 1000)
-    expect(sims, "tangle_win")
-    for s in sims:
-        s.snap("win")
+    to_win(sims, cut)
+    same_end(sims)
     if len(sims) > 2:  # one goes Home: the others say so, and the party plays on without it
         sims[-1].do(f"tap {EXIT[0]} {EXIT[1]}")
         sims = sims[:-1]
@@ -172,6 +207,7 @@ def main():
     ap.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
     ap.add_argument("--game", choices=("rally", "tangle"), default="rally")
     ap.add_argument("--chaos", metavar="ROOM[:SEED]", help="each sim's link in a host/chaos.h room, seeds SEED, SEED+1, ...")
+    ap.add_argument("--apart", action="store_true", help="tangle: the last board out of range for 6 s after round 1")
     a = ap.parse_args()
     players, out = a.players, os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -181,7 +217,10 @@ def main():
     kind = TangleSim if a.game == "tangle" else Sim
     sims = [kind(name, profiles, out, chaos[i]) for i, (name, profiles) in enumerate(kids)]
     try:
-        (tangle if a.game == "tangle" else rally)(sims)
+        if a.game == "tangle":
+            tangle(sims, a.apart)
+        else:
+            rally(sims)
     finally:
         for s in sims:
             s.close()

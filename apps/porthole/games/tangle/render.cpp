@@ -17,6 +17,7 @@
 namespace tangle::paint {
 namespace {
 constexpr const char* LEFT_NOTE = "%s LEFT  A BOT PLAYS";   // in play and on the Win page
+constexpr const char* APART_NOTE = "A BOT PLAYS YOU  BACK NEXT ROUND";   // back after a split, mid-round
 using CBox = canvas::Box;
 constexpr int W = gfx565::W;
 constexpr uint32_t HUD = 0x8090a0, HUD_DIM = 0x4a5a64;   // play's words and scores: under any trail's core (playtest:
@@ -443,21 +444,25 @@ void labPage(const View& v) {
   words(CX, 230, "UNTIL RESET OR A RESTART", 2.2f, INK);
   words(CX, 284, "TAP TO GO ON", 2.2f, HUD);
 }
+// The round card's headline: who took the round, in their colour.
+void overHead(const View& v, int w) {
+  char s[24];
+  if (v.waiting) snprintf(s, sizeof s, "BACK NEXT ROUND");   // a round played apart: not the party's, no points
+  else if (w < 0) snprintf(s, sizeof s, "NOBODY TAKES IT");
+  else if (w == v.you) snprintf(s, sizeof s, "ROUND TO YOU");
+  else snprintf(s, sizeof s, "%s TAKES IT", seat(v, w));
+  const uint32_t c = w < 0 || v.waiting ? INK : COLS[w];
+  text(CX, 206, s, fit(s, 4, 340), pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
+}
 void overPage(const View& v) {
   const Round& r = *v.round;
   scores(v, 398);
   exitSign(0);
   if (v.pageMs < OVER_CARD_MS) return;   // the crash first
   card(190, 290);
-  const int w = r.winner;
-  char s[24];
-  if (w < 0) snprintf(s, sizeof s, "NOBODY TAKES IT");
-  else if (w == v.you) snprintf(s, sizeof s, "ROUND TO YOU");
-  else snprintf(s, sizeof s, "%s TAKES IT", seat(v, w));
-  const uint32_t c = w < 0 ? INK : COLS[w];
-  text(CX, 206, s, fit(s, 4, 340), pen(mix(c, 0xffffff, w < 0 ? 0 : 30), c, 1.8f));
+  overHead(v, r.winner);
   char f[48];
-  const int got = v.you >= 0 ? points(r, v.you) : 0;
+  const int got = v.you >= 0 && !v.waiting ? points(r, v.you) : 0;
   int top = 0, atTop = 0;   // a tie at 10 or more: the match goes on
   for (int i = 0; i < MAX_PLAYERS; i++) top = std::max(top, (int)v.score[i]);
   for (int i = 0; i < MAX_PLAYERS; i++) atTop += v.score[i] == top;
@@ -475,6 +480,7 @@ void overPage(const View& v) {
 }
 // Together: a board just gone, under the trails like the hints.
 void notice(const View& v) {
+  if (v.apart && v.page != Page::Over) { words(CX, 152, APART_NOTE, fit(APART_NOTE, 2.2f, 340), HUD); return; }
   if (v.leftSeat < 0) return;
   char s[32];
   snprintf(s, sizeof s, LEFT_NOTE, seat(v, v.leftSeat));
@@ -548,7 +554,7 @@ uint32_t look(const View& v) {
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
   add(v.fast); add(v.hopLeft); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
-  add(v.radio); add(v.together); add(v.pressedTogether);
+  add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
   add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
   for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
   h = lookLab(v, h);

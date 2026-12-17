@@ -420,6 +420,50 @@ void hostPulled(int lap) {
   }
 }
 
+// Board i's rivals over 60 frames of 40 ms: none jumps 40 m or more in one.
+void glides(Room& r, int i) {
+  float was[CARS];
+  for (int c = 1; c < CARS; c++) was[c] = r[i].g.race().car[c].dist;
+  for (int f = 0; f < 60; f++) {
+    r.wait(40);
+    for (int c = 1; c < CARS; c++) {
+      const float d = r[i].g.race().car[c].dist;
+      assert(r[i].g.race().car[c].out || fabsf(d - was[c]) < 40);
+      was[c] = d;
+    }
+  }
+}
+// Three kids on Results: stars each, three places, and every board lists each kid at the place that kid's board shows.
+void oneResult(Room& r) {
+  int seen = 0;
+  for (int i = 0; i < 3; i++) {
+    const paint::Duo d = r[i].g.duo();
+    assert(r[i].screen() == Game::Screen::Results && !d.soloEnd && r[i].wallet == together::STARS);
+    seen |= 1 << d.place;
+    for (int m = 0; m < d.mates; m++)
+      for (int k = 0; k < 3; k++) if (!strcmp(NAMES[k], d.mate[m].name)) assert(r[k].g.duo().place == d.mate[m].place);
+  }
+  assert(__builtin_popcount(seen) == 3);
+}
+
+// Kai's board is out of range mid-race past DROP_MS (its own host, its own rivals), then back: it gives way to Sam,
+// its rivals glide to Sam's (never a jump), and everyone ends with one set of places, stars once each.
+void splitHeals() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  r.radio[2]->cut = true;
+  r.wait(party::DROP_MS + 2000);
+  assert(r[2].g.duo().host && r[0].g.duo().host);   // two hosts: a split
+  r.radio[2]->cut = false;
+  glides(r, 2);
+  assert(!r[2].g.duo().host && r[0].g.duo().host && !r[1].g.duo().host);   // one again
+  for (int c = 1; c < CARS; c++) assert(fabsf(r[0].g.race().car[c].dist - r[2].g.race().car[c].dist) < 10);
+  for (int i = 0; i < 3; i++) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  oneResult(r);
+}
+
 // Everyone else goes: the last kid races on alone and nobody wins; Replay is a race alone.
 void aloneAtTheEnd() {
   Room r(2);
@@ -570,6 +614,7 @@ int main() {
   hostHomeFirst();
   pauseCapped();
   for (int lap = 1; lap <= LAPS; lap++) hostPulled(lap);
+  splitHeals();
   aloneAtTheEnd();
   backOut();
   fifth();

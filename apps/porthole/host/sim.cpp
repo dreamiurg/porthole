@@ -369,8 +369,9 @@ class SimLan final : public lan::Radio {
   void stop() override { if (fd_ >= 0) close(fd_); fd_ = -1; port_ = 0; }
   lan::State state() override { return port_ ? lan::S_READY : failed_ ? lan::S_NO_WIFI : lan::S_OFF; }
   uint32_t self() override { return (uint32_t)port_; }
+  bool apart = false;   // out of range of the other sims (serve `apart 1`): nothing goes out, all that comes in is lost
   void send(const void* data, size_t len, uint32_t to) override {
-    for (int p = LAN_PORT; port_ && p < LAN_PORT + LAN_PORTS; p++) {
+    for (int p = LAN_PORT; port_ && !apart && p < LAN_PORT + LAN_PORTS; p++) {
       if (p == port_ || (to && (uint32_t)p != to)) continue;
       sockaddr_in a = this->to(p);
       sendto(fd_, data, len, 0, (sockaddr*)&a, sizeof a);
@@ -379,7 +380,8 @@ class SimLan final : public lan::Radio {
   size_t recv(void* buf, size_t cap, uint32_t* from) override {
     if (!port_) return 0;
     sockaddr_in a{}; socklen_t n = sizeof a;
-    const ssize_t got = recvfrom(fd_, buf, cap, 0, (sockaddr*)&a, &n);
+    ssize_t got = recvfrom(fd_, buf, cap, 0, (sockaddr*)&a, &n);
+    while (apart && got > 0) got = recvfrom(fd_, buf, cap, 0, (sockaddr*)&a, &n);
     if (got <= 0) return 0;
     *from = ntohs(a.sin_port);
     return (size_t)got;
@@ -641,6 +643,9 @@ static void writePPM() {
 static bool serveExtra(const char* cmd, const char* a, const char* b) {
   if (!strcmp(cmd, "perf")) { perf(); return false; }
   if (!strcmp(cmd, "sys")) { g_sys.set(a, b); puts("ok"); return true; }
+#ifndef __EMSCRIPTEN__
+  if (!strcmp(cmd, "apart")) { g_lan.apart = atoi(a) != 0; puts("ok"); return false; }   // out of the other sims' range, or back
+#endif
   puts("ok"); return false;
 }
 
