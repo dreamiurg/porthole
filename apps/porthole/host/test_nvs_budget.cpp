@@ -21,6 +21,7 @@
 #include "games/pets-club/pet.h"
 #include "games/plane-radar/save.h"
 #include "games/racing/save.h"
+#include "games/rimshot/save.h"
 #include "games/tilt-fc/save.h"
 #include "games/times-cards/deck.h"
 #include "games/toy-town-life/state.h"
@@ -111,10 +112,10 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: nothing of the device's yet but the board check's probe (firmware/main.cpp N, up to 63 bytes), and per kid
-// one placeholder save that proves the arithmetic until a real one takes its place (a new game's or the parrot's).
+// each game's save there.
 constexpr Kept DEVICE2[] = {{"probe", 63}};
-constexpr Kept KID2[] = {{"placeholder", 120}};
-constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2) + 1;   // the list, and the placeholder's
+constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}};
+constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }
 template <size_t N> constexpr size_t largest(const Kept (&list)[N]) { size_t n = 0; for (const Kept& k : list) n = k.bytes > n ? k.bytes : n; return n; }
@@ -149,6 +150,7 @@ int main() {
   const int need2 = device2 + MAX_PROFILES * profile2 + blob(largest(KID2));
   printf("nvs2 budget: %d entries; the device keeps %d, a profile %d; %d profiles and a rewrite need %d, %d to spare\n",
          USABLE2, device2, profile2, MAX_PROFILES, need2, USABLE2 - need2);
+  for (const auto& g : KID2) assert(stores::second(g.what));   // every save counted here is routed to nvs2
   assert(need2 <= USABLE2);
   puts("nvs budget: ok");
 }
