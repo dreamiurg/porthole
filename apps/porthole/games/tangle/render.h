@@ -12,7 +12,7 @@ namespace tangle::paint {
 // Logical px (the 160 grid the touch and the UI audit use). Every corner sits inside the glass.
 constexpr ui::Box EXIT{68, 6, 24, 24};     // the home sign: a tap off the race, a hold during it
 constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again, the lobby's Back
-// With Race together on, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
+// With a radio, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
 constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{40, 122, 80, 24};
 // The title also has LAB, beside PLAY (which sits a little higher for it).
 constexpr ui::Box LAB{118, 96, 26, 24};
@@ -48,7 +48,7 @@ struct View {
   bool holdHome = false;       // a tap on the home sign just now: it needs a hold
   int matchWinner = -1;        // Win
   bool pressedMain = false;
-  bool radio = false;          // Race together is on: the title's TOGETHER
+  bool radio = false;          // a radio to play together: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
   bool labBtn = false;         // Title: LAB

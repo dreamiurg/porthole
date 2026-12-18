@@ -70,7 +70,22 @@ void Game::fillWire() {
   party_.setPayload(&w, sizeof w);
 }
 
+// The radio is on on the cards and their menus (the garage, Times) and through a race together, and off from a solo
+// race's lesson or grip page to its results: a solo kid's battery is not spent listening, and a trip to the garage
+// does not restart ESP-NOW. start() and stop() only on a change.
+void Game::air() {
+  const bool solo = !duo_ && (screen_ == Screen::HowTo || screen_ == Screen::Calibrate || screen_ == Screen::Race ||
+                              screen_ == Screen::Pause || screen_ == Screen::Confirm || screen_ == Screen::Results);
+  const bool want = radio_ && !solo;
+  if (want == airOn_) return;
+  airOn_ = want;
+  if (want) { radio_->start(); return; }
+  party_.open(false);   // a kid in on the cards says goodbye first, as leave() does
+  radio_->stop();
+}
+
 void Game::togetherTick(uint32_t dt) {
+  air();
   if (party_.state() == lan::S_OFF) return;
   const bool wasIn = party_.amIn();
   party_.open(screen_ == Screen::Tracks && !duo_);

@@ -147,10 +147,12 @@ Up to four kids race one race on Portholes near each other (the multiplayer conc
 decisions of 2026-11-15: profile names are the player names, no sound; Rally for four, approved 2026-12-09:
 `docs/specs/2026-12-09-rally-for-four/design.md` at the repository root, with its mockups). The boards find each other
 through the party (`os/party.h`: the lobby, the lock, the host, drops) with no wifi network: on the board `net::Nearby`
-(ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while Rally is open and lit), in the sim `SimLan`.
-On by default (a user decision of 2026-12-17; a hidden switch, off, from 2026-12-10): a grown-up can turn "Race together"
-off on Device 3/3 (`"sys"/"together"`, missing reads on). While it is off `lan::radio()` is nullptr, so Rally takes its no-radio path (a solo board's cards,
-no faces, no Race!) and never starts the radio. The switch only changes while no game is open. Kid news tells it once,
+(ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while the screen is lit), in the sim `SimLan`.
+Always on, no switch (a user decision of 2026-12-17; the old Device 3/3 "Race together" switch is gone, and a saved
+`"sys"/"together"` is left in place and read by nothing). Rally keeps the radio on with the track cards and their menus
+(the garage, Times) and through a race together, and stops it from a solo race's lesson or grip page to its results
+(`Game::air`), so a solo kid's battery is not spent listening and a trip to the garage does not restart ESP-NOW. A build with no radio (the browser) takes the no-radio path (a solo
+board's cards, no faces, no Race!). Kid news tells it once,
 "Race your friends!" (2026-12-17); the two earlier Together entries stay `gone`. The
 name and avatar go over the air to boards nearby (a user decision of 2026-12-09, root AGENTS.md rule 4).
 

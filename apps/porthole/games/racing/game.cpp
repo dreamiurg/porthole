@@ -29,19 +29,21 @@ void Game::enter(const AppEnter& e) {
   duo_ = host_ = raced_ = gone_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
-  party_.begin(lan::radio(), together::GAME);   // on the track cards, says this kid is here (Together)
+  radio_ = lan::radio();
+  party_.begin(radio_, together::GAME);   // on the track cards, says this kid is here (Together)
   party_.setCheck(together::valid);
   avatar_ = e.who ? e.who->avatar : 0;
   if (e.who) party_.setMe(e.who->name, avatar_);
-  if (lan::radio()) lan::radio()->start();
   quick_ = e.demo;   // a stranger: Desert Canyon, straight to the grip page
   go(quick_ ? Screen::Calibrate : Screen::Tracks);
+  airOn_ = false; air();
 }
 
 void Game::leave() {
   endTogether();
   party_.open(false);
-  if (lan::radio()) lan::radio()->stop();
+  if (airOn_) radio_->stop();
+  airOn_ = false;
 }
 
 void Game::loadKids(const AppEnter& e) {

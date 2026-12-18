@@ -1,15 +1,26 @@
-# Race together (Device 3/3, "sys"/"together"): on on a fresh board, so Rally starts the radio on its cards (alone here,
-# they are a solo board's). A grown-up's switch turns it off and that is kept across a reboot; Rally then never starts
-# the radio.
+# Racing together is always on (no switch since 2026-12-17). Rally listens on its cards (alone here, they are a solo
+# board's), not on the lesson, the grip page or a solo race, and again once back on the cards. Device 3/3 holds only
+# Demo mode.
 profile Oki 7
 wait 450
-expect together=1
 app Rally
 wait 1200
 expect-screen race_tracks
 expect radio_on=1
 ui-check race_tracks-together-on
 snap d5_rally_on
+tap 53 51
+wait 600
+expect-screen race_howto
+expect radio_on=0
+tap 106 124
+wait 600
+expect-screen race_calibrate
+expect radio_on=0
+tap 54 124
+wait 600
+expect-screen race_tracks
+expect radio_on=1
 tap 37 122
 wait 600
 expect-screen launcher
@@ -29,23 +40,5 @@ tap 124 35
 wait 450
 tap 124 35
 wait 450
-ui-check sys_admin-together-on
-snap d5_admin_on
-tap 80 113
-wait 450
-expect-screen sys_admin
-expect together=0
-ui-check sys_admin-together-off
-snap d5_admin_off
-reboot
-wait 450
-expect together=0
-tap 80 67
-wait 450
-expect-screen launcher
-app Rally
-wait 1200
-expect-screen race_tracks
-expect radio_on=0
-ui-check race_tracks-together-off
-snap d5_rally_solo
+ui-check sys_admin-demo-only
+snap d5_admin_page3

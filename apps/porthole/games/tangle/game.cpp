@@ -15,7 +15,7 @@ void Game::enter(const AppEnter& e) {
   demo_ = e.demo;
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
-  radio_ = demo_ ? nullptr : lan::radio();   // Race together off: nullptr, and the radio is never touched
+  radio_ = demo_ ? nullptr : lan::radio();   // demo mode or no radio: nullptr, never touched
   party_.begin(radio_, together::GAME);
   party_.setCheck(together::valid);
   if (e.who) party_.setMe(e.who->name, e.who->avatar);
