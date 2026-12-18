@@ -69,6 +69,10 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 [Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. For the adult wheel, dry-fit the halves on the pins and check the puck fits before gluing them together. [Wheel print guide and individual models](hardware/steering-wheel/)
 
+## Contact
+
+Questions, ideas or a story about your build: [hello@porthole.games](mailto:hello@porthole.games). Bugs: [open an issue](https://github.com/dreamiurg/porthole/issues). More about the project and its maker: [porthole.games/about](https://porthole.games/about/).
+
 ## Contributing
 
 Fixes, new stories and new games are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow.
