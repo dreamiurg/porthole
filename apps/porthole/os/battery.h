@@ -60,10 +60,14 @@ class Gauge {
   static constexpr int LIFT_MV = 100, LIFT_MIN_MV = 40, LIFT_MAX_MV = 200;
 
   void sample(uint32_t utc, uint16_t mv) {
+    utc -= skew_;
     if (!last_) coldStart(utc);
     else if (utc < lastUtc_) wake(utc, mv, 0);   // the clock set back (or the RTC's word after a sleep): gap unknown
     else if (utc - lastUtc_ >= GAP_S) wake(utc, mv, utc - lastUtc_);
     if (utc < settleUntil_) { shown_ = pct(mv) > floor_ ? pct(mv) : floor_; shownAt_ = utc; keep(utc, mv); return; }
+    // The first reading past the settle: a seed far over it was wrong (the cell barely moves while off, and a boot's sag
+    // is ~10 points), so it goes at once, not a step a minute. 2026-12-17: seeded 99 on a cell at 9 %.
+    if (floor_ && !charge() && pct(mv) + SEED_OFF < shown_) shown_ = pct(mv);
     floor_ = 0;
     if (quietUntil_) {
       if (utc < quietUntil_) { keep(utc, mv); return; }
@@ -85,6 +89,13 @@ class Gauge {
   // Until the first settle ends the shown percent is at least this; a charge while off reads higher and wins. Then the
   // shown percent moves to the voltage's as after any settle, a step a minute.
   void seed(uint8_t pct) { shown_ = floor_ = pct > 100 ? 100 : pct; }
+  static constexpr int SEED_OFF = 20;
+
+  // The clock put right while the board runs (wifi's time, serial T), by `by` seconds: not a sleep, so every time the
+  // Gauge keeps moves with it. A power-on with no RTC starts on a guessed clock, and its correction minutes later read
+  // as a sleep with a rise across it: a plug-in, which held a wrong seed of 99 (2026-12-17). A wake's RTC time is not
+  // this: that gap passed.
+  void clockMoved(int32_t by) { skew_ += (uint32_t)by; }
 
   // The resting full, learned or the default (Calibration::full).
   void full(uint16_t mv) { base_ = full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
@@ -104,6 +115,7 @@ class Gauge {
   // reading across it needs twice the jump the way the step goes (dimmer reads higher), and no TREND window starts
   // before it.
   void load(uint32_t utc, uint8_t level) {
+    utc -= skew_;
     if (level == level_) return;
     if (!level_) darkMv_ = last_;
     unsure_ = unsure_ || charging_;   // its step can hide an unplug's drop (lit after a wake: the quiet's too)
@@ -329,7 +341,7 @@ class Gauge {
   int head_ = 0, n_ = 0;
   uint16_t last_ = 0;
   uint8_t shown_ = 0, floor_ = 0;
-  uint32_t shownAt_ = 0;
+  uint32_t shownAt_ = 0, skew_ = 0;   // skew_: the clock's corrections since boot (clockMoved), taken off every utc
   uint32_t lastUtc_ = 0, since_ = 0, loadAt_ = 0, riseAt_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
   uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit

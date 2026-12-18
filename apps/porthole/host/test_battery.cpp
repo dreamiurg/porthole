@@ -415,7 +415,30 @@ static void powerSwitch() {
   CHECK(charged.now().pct > 80);
 }
 
+// A board seeded at 99 % that powered on with its cell at 9 % (battery events of 2026-12-17): the boot's guessed clock,
+// put right by wifi 21 minutes forward while lit, read as a sleep with a rise across it, so a plug-in, and 99 % held
+// for half an hour. A correction is not a sleep, and a seed far over the cell goes when the settle ends.
+static void seededHigh() {
+  Gauge g;
+  g.full(4100); g.seed(99); g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 60, 3669, 30);   // the boot's sag letting go
+  g.clockMoved(1220);
+  t = run(g, t + 1220, 600, 3700, 3);
+  CHECK(!g.now().charging);
+  CHECK(g.now().pct <= battery::percent(3730, 4100) + 2);
+  Gauge off;   // no clock to put right: the settle ends at the cell's own percent, not a step a minute from 99
+  off.full(4100); off.seed(99);
+  run(off, 1000000, battery::SETTLE_S + 10, 3669, 0);
+  CHECK(off.now().pct == battery::percent(3669, 4100));
+  Gauge back;   // set back by hand: still no sleep, and the points go on
+  t = run(back, 1000000, 30 * 60, 4000, -1);
+  back.clockMoved(-3600);
+  run(back, t - 3600, 60, 3970, -1);
+  CHECK(back.now().minutesLeft > 0 && !back.now().charging);
+}
+
 int main() {
+  seededHigh();
   curve();
   plugAndUnplug();
   slowTrends();
