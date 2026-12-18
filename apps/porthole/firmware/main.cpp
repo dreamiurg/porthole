@@ -551,7 +551,7 @@ static void meterCommand() {
 }
 
 static void serialCommand(int c) {
-  if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
+  if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_battery.clockMoved((int32_t)(utc - utcNow())); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
   else if (c == 'R') resetCommand();
   else if (c == 'P') {  // a digit is required: parseInt reads a bare "P" as 0 and would clear profile 0's code
     String arg = Serial.readStringUntil('\n'); arg.trim();
@@ -579,6 +579,7 @@ static void applyClock(uint32_t ms) {
   checkpointClock(ms);
   uint32_t synchronized = 0;
   if (!g_sys.takeClock(synchronized)) return;
+  g_battery.clockMoved((int32_t)(synchronized - utcNow()));   // a correction, not a sleep
   g_bootUtcEpoch = synchronized; g_bootMillis = ms;
   writeUtcRtc(synchronized);   // I2C, persistence and shell clock changes belong to this main core only
 }

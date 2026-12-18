@@ -127,7 +127,7 @@ struct Board {
   WakeGate gate; InputTracker input; ActivityTracker act; battery::Gauge gauge;
   uint32_t ms = 1000, utc = START_UTC, nextBattery = 0;   // ms: millis(), which counts through light sleep as on the board
   uint8_t backlight = 100, batPct = 0; bool sleepAsked = false, charged = false;   // charged: a charger since boot
-  battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false;
+  battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false, settled = false;
   uint32_t sleptGap = 0, unplugUtc = 0;
   uint32_t playDay = 0, playSec = 0, litMs = 0;   // the kid's play today as stored at the last sleep, and time since that could count
   // The waking touch: from the frame it lands until a touch reaches the shell, the screen stays what it was.
@@ -154,7 +154,7 @@ void powerOn(Board& b) {
   b.gauge.seed(b.batPct);
   b.gauge.load(b.utc, 100);   // lit from the start (the firmware: dark until its first frame lights it)
   b.backlight = 100; b.sleepAsked = false; b.charged = b.cell.plugged; b.bootUtc = b.utc; b.nextBattery = b.ms;
-  b.shown = {}; b.sleptSince = b.plugSince = false; b.waking = false;
+  b.shown = {}; b.sleptSince = b.plugSince = b.settled = false; b.waking = false;
   b.act.step(Input{}, true, b.ms);
   readBattery(b);
 }
@@ -191,7 +191,9 @@ void checkShown(Board& b, const battery::Reading& r) {
   if (!was.present() || !r.present() || b.utc < b.bootUtc + battery::SETTLE_S) return;   // the settle takes readings as they are
   if (b.sleptSince && b.sleptGap >= battery::Gauge::GAP_S) { checkWake(b, was, r); return; }   // shorter reads as awake
   const int up = (int)r.pct - (int)was.pct;
-  assert((up <= 1 && up >= -1) || r.pct == 100 || (was.pct == 100 && r.pct == 99));   // a step a minute, or full
+  const bool seedOff = !b.settled && up < -battery::Gauge::SEED_OFF;   // the settle's end drops a seed far over the cell
+  b.settled = true;
+  assert((up <= 1 && up >= -1) || seedOff || r.pct == 100 || (was.pct == 100 && r.pct == 99));   // a step a minute, or full
 }
 void readBattery(Board& b) {
   b.gauge.sample(b.utc, b.cell.mv(b.backlight > 0, b.utc, b.rng));
