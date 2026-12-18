@@ -1,4 +1,4 @@
-// Tangle's Lab, the Game's side: the knob pages (only on an Adult's title), the practice arena, and what every round
+// Tangle's Lab, the Game's side: the knob pages, the practice arena, and what every round
 // records for telemetry's tangle_round and the serial trace (os/trace.h). The knobs themselves are lab.h's.
 #include <math.h>
 #include <stdarg.h>
@@ -18,7 +18,7 @@ void Game::labRound(bool count) {
   if (log_.on) finishLog();
   labOn_ = true;
   practice(round_, seed_++, knobs_.bots ? 3 : 0, knobs_.tune.pace);
-  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = outMs_ = 0; skip_ = false;
+  roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = outMs_ = 0; skip_ = false;
   if (count) { stick_.arm(); go(Screen::Count); }
   else go(Screen::Play);
 }
@@ -69,7 +69,7 @@ void Game::updateLab() {
   else if (inside(in_, paint::LAB_BACK)) go(Screen::Title);
 }
 void Game::labView(paint::View& v) const {
-  v.labBtn = screen_ == Screen::Title && adult_;
+  v.labBtn = screen_ == Screen::Title;
   v.pressedLab = v.labBtn && ui::pressing(in_, paint::LAB);
   v.touch = tune().control == TOUCH;
   if (screen_ != Screen::Lab && !labOn_) return;

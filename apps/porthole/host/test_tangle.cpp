@@ -94,6 +94,31 @@ static void rules() {
   CHECK(wall(r) == WALL_MIN);
 }
 // The same seed and inputs make the same round.
+// The Lab's trials: TILT SPEED's speed follows the tip; TILT ROLL rolls up to the pace's speed at full tilt and turns
+// back when tipped the other way; a head at its own speed moves that far and its holes keep their length.
+static void ownSpeed() {
+  const steer::Feel f = FEEL;
+  CHECK(controls::speedOf({0, 0}, 40, f) == CRAWL && controls::speedOf({0, 40}, 40, f) == 40);
+  const float mid = controls::speedOf({f.full / 2, 0}, 40, f);
+  CHECK(mid > CRAWL && mid < 40);
+  controls::Roll v{0, 0};
+  for (int i = 0; i < 400; i++) controls::roll(v, {f.full, 0}, 40, f);
+  CHECK(fabsf(v.vx - 40) < 1 && fabsf(v.vy) < 0.01f);
+  for (int i = 0; i < 400; i++) controls::roll(v, {-f.full, 0}, 40, f);
+  CHECK(fabsf(v.vx + 40) < 1);
+  const bool human[MAX_PLAYERS] = {true, false, false, false};
+  Round r;
+  start(r, 3, human, {});
+  r.p[0].vel = SPEED / 2;
+  const float x = r.p[0].x, y = r.p[0].y;
+  const float nos[MAX_PLAYERS] = {};
+  const bool no[MAX_PLAYERS] = {};
+  step(r, nos, no);
+  CHECK(fabsf(hypotf(r.p[0].x - x, r.p[0].y - y) - SPEED / 2 * DT) < 0.01f);
+  r.p[0].gapMs = 400; r.p[0].nextGapMs = 1000;
+  step(r, nos, no);
+  CHECK(r.p[0].gapMs == 390);   // half the speed, half the time a step: the hole is as long
+}
 static void deterministic() {
   Round a, b;
   start(a, 42, BOTS); start(b, 42, BOTS);
@@ -616,15 +641,15 @@ static void labWalls() {
   for (int i = 0; i < 60; i++) { const float st[MAX_PLAYERS] = {}; step(r, st, NONE); watch(w, r, 0); }
   CHECK(r.p[0].alive && r.p[0].x > 300 && w.tried == 1 && w.passed == 1);
 }
-// An Adult's title has LAB; a teen's and demo mode's do not. The knobs step, stop at their ends and wrap the control;
-// USE THESE keeps them for solo rounds (said on a card), RESET brings the defaults back.
-static void labOnlyForAdults() {
+// Every title has LAB, a teen's and demo mode's too (no feature is gated by age). The knobs step, stop at their ends and
+// wrap the control; USE THESE keeps them for solo rounds (said on a card), RESET brings the defaults back.
+static void labOnEveryTitle() {
   for (const Profile* who : {&TEEN, (const Profile*)nullptr}) {
     Session t(false, who);
     t.wait(600);
-    CHECK(!t.game.view().labBtn);
+    CHECK(t.game.view().labBtn);
     tapBox(t, paint::LAB);
-    CHECK(t.on("tangle_title"));
+    CHECK(t.on("tangle_lab"));
   }
 }
 static void labPages() {
@@ -677,21 +702,15 @@ static void knobRanges() {
         if (n != lab::K_CONTROL) CHECK(lab::get(k, n) >= lab::range(n).lo && lab::get(k, n) <= lab::range(n).hi);
       }
 }
-// The middle band: its edges belong to it, and a realistic double tap there hops and never moves the heading.
-static void middleBand(Session& s) {
-  for (int x : {HOP_X0 - 1, HOP_X1}) { s.frame(true, x, 100); CHECK(s.game.steering() != 0); s.frame(); }
-  s.wait(100);
-  const float a = s.you().a;
-  for (int press : {100, 150}) {      // press, gap, press, gap: steering nothing
-    holdBox(s, {HOP_X0, 90, 1, 1}, press);
-    s.wait(press);
-    holdBox(s, {HOP_X1 - 1, 90, 1, 1}, press);
-    s.wait(press);
-  }
-  CHECK(s.you().hopped && s.you().alive && s.you().a == a && s.game.view().noHop);   // the hop, then HOP USED
+// A drag from where the finger went down, held: the trail turns to the way dragged and settles on it.
+static void dragTo(Session& s, int dx, int dy) {
+  s.frame(true, 80, 100);
+  for (int i = 1; i <= 6; i++) s.frame(true, 80 + dx * i / 6, 100 + dy * i / 6);
+  for (int i = 0; i < 80; i++) s.frame(true, 80 + dx, 100 + dy);
+  s.frame();
 }
-// USE THESE is an Adult's: a teen on the same board plays the defaults, and the grown-up gets the choice back.
-static void keptForAdults() {
+// USE THESE is the board's: every profile's solo rounds play it.
+static void keptForEveryone() {
   Session s(false, &ADULT);
   s.game.debugCmd("lab");
   s.wait(500);
@@ -703,15 +722,13 @@ static void keptForAdults() {
     AppEnter e = {who, who, nullptr, 1, 1790000000u, s.ms, false};
     s.game.enter(e);
     s.wait(600);
-    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch == (who == &ADULT));
-    CHECK(s.game.tune().control == (who == &ADULT ? TOUCH : BY_GRIP));
+    CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch && s.game.tune().control == TOUCH);
   }
   paint::release();
 }
-// Touch steering: the glass in three bands. A finger held left of the middle turns left, right of it right, at the
-// full turn; a press in the middle is the hop and steers nothing, so a realistic double tap there (100-150 ms presses
-// and gaps) never moves the heading; the home sign keeps its hold. The count goes at COUNT_MS, the tilt never waited
-// for. Kept with USE THESE, an Adult's ordinary solo round steers so.
+// Touch steering: a stick under the finger. Dragged left, then up, the trail turns to head that way on the screen;
+// lifted, it steers nothing; a tap never hops; the home sign keeps its hold. The count goes at COUNT_MS, the tilt never
+// waited for. Kept with USE THESE, an Adult's ordinary solo round steers so.
 static void touchSteering() {
   Session s(false, &ADULT);
   s.wait(600);
@@ -731,15 +748,14 @@ static void touchSteering() {
   s.g = grip::FLAT;
   CHECK(s.on("tangle_play") && t <= COUNT_MS + 32 && s.game.round().speed == SPEED + 2);
   s.wait(500);
-  const float a0 = s.you().a;
-  for (int i = 0; i < 10; i++) s.frame(true, 30, 100);
-  CHECK(s.game.steering() == -1 && s.you().a < a0 - 0.3f);
-  const float a1 = s.you().a;
-  for (int i = 0; i < 10; i++) s.frame(true, 130, 100);
-  CHECK(s.game.steering() == 1 && s.you().a > a1 + 0.3f);
-  s.frame();
-  CHECK(s.game.steering() == 0 && !s.you().hopped);
-  middleBand(s);
+  for (float turn : {0.0f, 1.5708f}) {   // toward the middle, then across
+    const float w = atan2f(CY - s.you().y, CX - s.you().x) + turn;
+    dragTo(s, (int)lroundf(12 * cosf(w)), (int)lroundf(12 * sinf(w)));
+    CHECK(s.you().alive && cosf(s.you().a - w) > 0.95f);
+  }
+  CHECK(s.game.steering() == 0);
+  s.frame(true, 80, 100); s.frame(); s.wait(100);
+  CHECK(!s.you().hopped);
   for (int i = 0; i < 50; i++) s.frame(true, paint::EXIT.x + 12, paint::EXIT.y + 12);
   CHECK(s.game.steering() == 0 && s.game.wantsHome());
 }
@@ -907,17 +923,18 @@ int main() {
   puppetHoles();
   labArena();
   labWalls();
-  labOnlyForAdults();
+  labOnEveryTitle();
   labPages();
   knobRanges();
   labTargets();
   touchSteering();
-  keptForAdults();
+  keptForEveryone();
   labLong();
   labPlayAndTelemetry();
   labGlass();
   youMarker();
   labIncremental();
+  ownSpeed();
   printf("test_tangle: all %d checks passed\n", checks);
   return 0;
 }

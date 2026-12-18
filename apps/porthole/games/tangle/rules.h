@@ -19,6 +19,7 @@ struct Player {
   uint32_t outMs;         // when it went out, round ms
   uint8_t end;            // what put it out (End)
   float gx, gy;           // where its trail last stopped for a hole: the hole's first end
+  float vel;              // px a second when its own (the Lab's TILT SPEED and ROLL), 0 at the round's speed
 };
 enum End : uint8_t { END_ALIVE, END_OWN, END_OTHER, END_WALL };   // the arena's wall; the Lab's walls are OTHER
 inline const char* endName(const Player& p) {   // telemetry, the trace

@@ -14,12 +14,11 @@ constexpr ui::Box EXIT{68, 6, 24, 24};     // the home sign: a tap off the race,
 constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again, the lobby's Back
 // With a radio, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
 constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{40, 122, 80, 24};
-// An Adult's title also has LAB, beside PLAY (which then sits a little higher, as with TOGETHER).
+// The title also has LAB, beside PLAY (which sits a little higher for it).
 constexpr ui::Box LAB{118, 96, 26, 24};
 constexpr const ui::Box& playBox(bool up) { return up ? PLAY_UP : MAIN; }
 // The Lab's knob page: three rows of a knob's minus and plus round its name and value, page arrows at the sides, then
-// PLAY and USE THESE, RESET (a hold) and BACK. The practice's way back to the knobs (a hold), at the bottom, inside
-// touch steering's middle band (tune.h HOP_X0..HOP_X1), so a finger on it never steers.
+// PLAY and USE THESE, RESET (a hold) and BACK. The practice's way back to the knobs (a hold), at the bottom.
 constexpr ui::Box LAB_PREV{3, 61, 24, 26}, LAB_NEXT{133, 61, 24, 26};
 constexpr ui::Box LAB_PLAY{20, 109, 58, 22}, LAB_USE{82, 109, 58, 22}, LAB_RESET{53, 133, 24, 22}, LAB_BACK{83, 133, 24, 22};
 constexpr ui::Box LAB_KNOBS{64, 132, 32, 22};
@@ -52,7 +51,7 @@ struct View {
   bool radio = false;          // a radio to play together: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
-  bool labBtn = false;         // Title: an Adult's LAB
+  bool labBtn = false;         // Title: LAB
   bool pressedLab = false;     // LAB on the title, KNOBS in practice
   bool lab = false;            // Count, Play: the Lab's practice (its walls, the holes counter, KNOBS)
   bool touch = false;          // steered by a finger: the words say so, and the middle band's edges show

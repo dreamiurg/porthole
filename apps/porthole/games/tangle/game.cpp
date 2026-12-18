@@ -13,7 +13,6 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 void Game::enter(const AppEnter& e) {
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
   demo_ = e.demo;
-  adult_ = !demo_ && e.who && e.who->age >= ADULT_AGE;   // the Lab is a grown-up's
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
   radio_ = demo_ ? nullptr : lan::radio();   // demo mode or no radio: nullptr, never touched
@@ -37,12 +36,12 @@ void Game::go(Screen s) {
   if (s == Screen::Title) { labOn_ = false; start(round_, seed_++, BOTS); roundNo_++; }
   if (s == Screen::Play) beginLog();
 }
-// The values this round runs at: the Lab's in practice, an Adult's solo rounds the board's choice (USE THESE), else
-// the defaults: together (every board alike), in demo mode, and for a teen, who has no Lab to undo it (playtest).
+// The values this round runs at: the Lab's in practice, solo rounds the board's choice (USE THESE), together the
+// defaults (every board alike).
 const Tune& Game::tune() const {
   static const Tune DEFAULTS{};
   if (labOn_) return knobs_.tune;
-  return together_ || !adult_ ? DEFAULTS : board_;
+  return together_ ? DEFAULTS : board_;
 }
 void Game::startMatch() {
   labOn_ = false;
@@ -57,7 +56,7 @@ void Game::newRound() {
   freshRound();
 }
 void Game::freshRound() {
-  roundNo_++; rounds_++; steer_ = 0; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
+  roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
   stick_.arm();
   go(Screen::Count);
 }
@@ -90,7 +89,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 // The title plays a round of four bots behind its words, over and over.
 void Game::updateTitle(uint32_t dt) {
   if (in_.tap && inside(in_, playBox())) { startMatch(); return; }
-  if (adult_ && in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
+  if (in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
   if (radio_ && in_.tap && inside(in_, paint::TOGETHER)) { openLobby(); return; }
   const float none[MAX_PLAYERS] = {};
   const bool no[MAX_PLAYERS] = {};
@@ -112,21 +111,21 @@ void Game::updatePlay(uint32_t dt) {
 }
 void Game::hop() { if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++; }
 // The finger in play: the home sign needs a hold here (a tap says so); out, a tap plays the rest of the round at
-// SKIP_FORWARD; else a press is the hop, steered by touch only a press in the middle band.
+// SKIP_FORWARD; else a press is the hop, in the tilt controls (steered by touch, a finger only steers).
 void Game::touches(bool touch) {
   if (in_.pressed && inside(in_, paint::EXIT)) { exitTapMs_ = ms_; return; }
   if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // a hold there goes back to the knobs
   if (in_.pressed && !round_.p[you_].alive) { skip_ = !together_; return; }
-  if (in_.pressed && (!touch || (in_.x >= HOP_X0 && in_.x < HOP_X1))) hop();
+  if (in_.pressed && !touch) hop();
 }
-// Touch steering: a finger held left of the middle band turns left, right of it right, at the full turn; in it, none.
+// Touch steering, a stick under the finger (board playtest: halves that turn and a middle that hops were not how a
+// finger thinks): drag from where the finger went down and the trail turns toward the way dragged, on the screen, as the
+// hand's tip does (TOUCH_PX_PER_DEG). A finger on the home sign or KNOBS steers nothing.
 float Game::touchSteer() const {
-  if (!in_.down) return 0;
-  return in_.x < HOP_X0 ? -1.0f : in_.x >= HOP_X1 ? 1.0f : 0.0f;
+  if (!in_.down || inside(in_, paint::EXIT) || (labOn_ && inside(in_, paint::LAB_KNOBS))) return 0;
+  const steer::Tip t{(in_.x - in_.downX) / TOUCH_PX_PER_DEG, (in_.y - in_.downY) / TOUCH_PX_PER_DEG};
+  return controls::pointTo(t, round_.p[you_].a, tune().feel);
 }
-// The home sign and KNOBS lie in the middle band, so a finger on them never steers.
-static_assert(paint::EXIT.x >= HOP_X0 && paint::EXIT.x + paint::EXIT.w <= HOP_X1, "EXIT in the hop band");
-static_assert(paint::LAB_KNOBS.x >= HOP_X0 && paint::LAB_KNOBS.x + paint::LAB_KNOBS.w <= HOP_X1, "KNOBS in the hop band");
 // The frame's steps of the rules, the hop with the first, each step's holes tried and passed.
 void Game::steps(uint32_t ms) {
   stepMs_ += ms;
@@ -136,12 +135,25 @@ void Game::steps(uint32_t ms) {
     float steer[MAX_PLAYERS] = {};
     bool hop[MAX_PLAYERS] = {};
     steer[you_] = steer_; hop[you_] = taps_ > 0;
+    drive(round_.p[you_], &steer[you_]);
     if (taps_) taps_--;
     step(round_, steer, hop);
     const uint8_t m = watch(watch_, round_, you_);
     if (m & MARK_TRIED) mark("tried");
     if (m & MARK_PASSED) mark("passed");
   }
+}
+// Your head's own speed this step (TILT SPEED, TILT ROLL), or the round's (0). A marble sets the heading itself.
+void Game::drive(Player& p, float* steer) {
+  const Tune& t = tune();
+  p.vel = 0;
+  if (t.control == TILT_SPEED) p.vel = controls::speedOf(tip_, t.pace.speed, t.feel);
+  if (t.control != TILT_ROLL) return;
+  controls::roll(roll_, tip_, t.pace.speed, t.feel);
+  const float v = sqrtf(roll_.vx * roll_.vx + roll_.vy * roll_.vy);
+  if (v > 1) p.a = atan2f(roll_.vy, roll_.vx);
+  p.vel = std::clamp(v, CRAWL, t.pace.speed);
+  *steer = 0;
 }
 void Game::playFrame(uint32_t dt) {
   if (in_.pressed) knobsArmed_ = inside(in_, paint::LAB_KNOBS);   // a finger put down in the count is not a KNOBS hold
@@ -151,6 +163,7 @@ void Game::playFrame(uint32_t dt) {
   setPace(round_, t.pace);   // a knob changed takes effect at the next step
   touches(t.control == TOUCH);
   steer_ = t.control == TOUCH ? touchSteer() : stick_.steer(round_.p[you_].a);
+  tip_ = stick_.tip();
   logFrame(dt);
   const bool was = round_.p[you_].alive;
   // Out, the bots finish quick; together the round's time is everyone's, so it runs on as it is; the Lab starts over.
@@ -244,9 +257,9 @@ void Game::debugPrint() {
   const Tune& t = screen_ == Screen::Lab ? knobs_.tune : tune();   // the knobs on their page, else this round's
   char k[24];
   lab::line(t, k);
-  printf("[tangle_lab adult=%d lab=%d lab_page=%d control=%s knobs=%s speed=%d hole=%d gap_ms=%u bots=%d board_control=%s "
+  printf("[tangle_lab lab=%d lab_page=%d control=%s knobs=%s speed=%d hole=%d gap_ms=%u bots=%d board_control=%s "
          "tried=%d passed=%d trace=%d]\n",
-         (int)adult_, (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
+         (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
          (int)lroundf(t.pace.hole), (unsigned)round_.gapMs, botsIn(), lab::CONTROL_NAMES[board_.control], watch_.tried,
          watch_.passed, (int)trace::on());
 }

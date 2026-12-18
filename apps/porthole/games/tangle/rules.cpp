@@ -54,9 +54,11 @@ void ink(Round& r, int i, int c, bool pen) {
   if (pen) { r.own[c] = (int8_t)i; r.at[c] = tick(r); }
 }
 // The holes in a trail: a gap of the round's gapMs now and then, at a random spacing.
+// A head at its own speed counts the time it would take at the round's, so a hole keeps its length.
 void gapStep(Round& r, Player& p) {
-  if (p.gapMs) { p.gapMs = p.gapMs > STEP_MS ? p.gapMs - STEP_MS : 0; if (!p.gapMs) p.nextGapMs = GAP_EVERY_MS + (uint32_t)(rnd(r) * GAP_SPREAD_MS); }
-  else if (p.nextGapMs > STEP_MS) p.nextGapMs -= STEP_MS;
+  const uint32_t el = p.vel > 0 ? (uint32_t)lroundf(STEP_MS * p.vel / r.speed) : STEP_MS;
+  if (p.gapMs) { p.gapMs = p.gapMs > el ? p.gapMs - el : 0; if (!p.gapMs) p.nextGapMs = GAP_EVERY_MS + (uint32_t)(rnd(r) * GAP_SPREAD_MS); }
+  else if (p.nextGapMs > el) p.nextGapMs -= el;
   else p.gapMs = r.gapMs;
 }
 void addHole(Round& r, Seg h) { r.hole[r.fixed + r.trailHoles++ % (HOLES - r.fixed)] = h; }
@@ -71,7 +73,8 @@ void move(Round& r, int i, float steer, bool tapped) {
   p.steer = steer;
   const float x0 = p.x, y0 = p.y;
   p.a += std::clamp(steer, -1.0f, 1.0f) * r.turn * DT;
-  p.x += cosf(p.a) * r.speed * DT; p.y += sinf(p.a) * r.speed * DT;
+  const float v = p.vel > 0 ? p.vel : r.speed;
+  p.x += cosf(p.a) * v * DT; p.y += sinf(p.a) * v * DT;
   const bool landed = p.airMs && p.airMs <= STEP_MS;   // a hop ends on this step: where it lands counts, same cell or not
   if (p.airMs) p.airMs = p.airMs > STEP_MS ? p.airMs - STEP_MS : 0;
   const bool gap = p.gapMs != 0;

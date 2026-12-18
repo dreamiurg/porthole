@@ -54,9 +54,21 @@ inline tilt::Grav nearLevel(tilt::Grav n) {
 // The steer, -1..1 (+ clockwise), for a trail heading `heading` (radians, screen: 0 right, y down). By the grip, the
 // hand's tip or the wheel's roll (Control; TOUCH is the game's, from the finger).
 inline float steerOf(tilt::Grav g, tilt::Grav neutral, float heading, const steer::Feel& feel = FEEL, uint8_t control = BY_GRIP) {
-  const bool hand = control == TILT_POINT || (control != TILT_WHEEL && steer::grip(neutral) == steer::HAND);
+  const bool hand = control == TILT_POINT || control == TILT_SPEED || control == TILT_ROLL || (control != TILT_WHEEL && steer::grip(neutral) == steer::HAND);
   if (hand) return pointTo(steer::hand(g, neutral), heading, feel);
   return steer::curve(turnDeg(g, neutral), feel);
+}
+// TILT SPEED and TILT ROLL: how much of full tilt the tip is, 0..1, whichever way.
+inline float tipSize(steer::Tip t, const steer::Feel& f) { return steer::curve(sqrtf(t.x * t.x + t.y * t.y), f); }
+// TILT SPEED: CRAWL held level, the pace's speed at full tilt.
+inline float speedOf(steer::Tip t, float top, const steer::Feel& f) { return CRAWL + (top - CRAWL) * tipSize(t, f); }
+// TILT ROLL, one step: the tip pushes the marble ROLL_ACC at full tilt, and friction slows it so that full tilt rolls at
+// the pace's speed. Its velocity may pass through nought (it turns back); the trail then crawls on (Game).
+struct Roll { float vx, vy; };
+inline void roll(Roll& v, steer::Tip t, float top, const steer::Feel& f) {
+  const float m = sqrtf(t.x * t.x + t.y * t.y), push = m > 0 ? ROLL_ACC * tipSize(t, f) / m : 0, k = ROLL_ACC / top;
+  v.vx += (push * t.x - k * v.vx) * DT;
+  v.vy += (push * t.y - k * v.vy) * DT;
 }
 
 // One player's stick: the shared filter over the raw gravity, the neutral taken while the countdown runs (the way the
@@ -88,6 +100,7 @@ class Stick {
   bool steady() const { tilt::Grav n; return set_ || held(&n); }
   float holding() const { return set_ ? 1 : neutral_.progress(); }   // the "hold still" ring, 0..1
   float steer(float heading) const { return set_ && filter_.ready() ? steerOf(filter_.get(), n_, heading, feel_, control_) : 0; }
+  steer::Tip tip() const { return set_ && filter_.ready() ? steer::hand(filter_.get(), n_) : steer::Tip{0, 0}; }
   tilt::Grav filtered() const { return filter_.ready() ? filter_.get() : tilt::Grav{0, 0, 0}; }
   tilt::Grav neutral() const { return n_; }
   steer::Grip grip() const { return steer::grip(n_); }
