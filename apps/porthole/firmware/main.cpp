@@ -2,6 +2,9 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include "battest.h"
+#ifdef PORTHOLE_LLM
+#include "llm/lab.h"   // the LLM POC's hidden screen, serial "K" (env llm only)
+#endif
 #include "battery.h"
 #include "board.h"
 #include "esp_heap_caps.h"
@@ -190,6 +193,9 @@ void setup() {
   Serial.begin(115200);
   trace::sink() = [](const char* line) { Serial.println(line); };   // a game's trace (V) goes to both USB ports
   delay(50);
+#ifdef PORTHOLE_LLM
+  lab::setPrint([](const char* s) { Serial.print(s); });
+#endif
   Serial.printf("\n[porthole] boot v=%s slot=%s\n", PORTHOLE_VERSION, esp_ota_get_running_partition()->label);
   // On for good: a loop stuck 5 s panics and restarts (before markValid, the bootloader then goes back to the old
   // slot). Arduino feeds it before every loop(); anything that blocks longer feeds it itself.
@@ -564,6 +570,9 @@ static void serialCommand(int c) {
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};
   }
   else if (c == 'F') dumpFrame();
+#ifdef PORTHOLE_LLM
+  else if (c == 'K') { String arg = Serial.readStringUntil('\n'); lab::cmd(arg.c_str()); }
+#endif
   else if (c == 'D') { g_touchLog = !g_touchLog; Serial.printf("[porthole] touch log %s\n", g_touchLog ? "on" : "off"); }
   else motionCommand(c);
 }
@@ -594,6 +603,9 @@ static board::Touch touchNow(uint32_t ms) {
 }
 static void renderFrame() {
   if (battest::on()) { battest::draw(g_battery.now(), millis()); board::expand(gfx::fb, g_pal[TINT_DAY]); return; }
+#ifdef PORTHOLE_LLM
+  if (lab::on()) { lab::draw(); board::expand(gfx::fb, g_pal[TINT_DAY]); return; }
+#endif
   if (g_hires) gfx565::target(board::backBuffer());
   g_shell.render();
   if (!g_hires) board::expand(gfx::fb, g_pal[g_shell.tint()]);   // counted as render: present is the wait alone
@@ -621,6 +633,9 @@ static uint32_t followClock(uint32_t ms) {
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
   const uint32_t now = followClock(ms);
   if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
+#ifdef PORTHOLE_LLM
+  if (lab::on()) { g_activity.step(Input{}, true, ms); lab::input(in); lab::tick(); return; }
+#endif
   g_shell.update(now, ms, progress ? Input{} : in);
 }
 

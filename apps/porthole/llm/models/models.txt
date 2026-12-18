@@ -1,0 +1,3 @@
+stories260K stories260K.pq8
+stories800K stories800K.pq8
+parrot260K parrot260K.pq8 parrot
