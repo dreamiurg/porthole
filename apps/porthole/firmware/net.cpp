@@ -447,8 +447,10 @@ bool waitForProgress() {
   return true;
 }
 
+static_assert(J_TELEM + 1 == crumb::JOB_COUNT, "crumb::jobName follows Job");
 void task(void* arg) {
   const Job job = (Job)(uintptr_t)arg;
+  board::job((uint8_t)job);
   if (job == J_SCAN) scan();
   else if (job == J_TEST) test();
   else if (job == J_LOOK) lookup();
@@ -460,6 +462,7 @@ void task(void* arg) {
   else if (waitForProgress()) run(g_checkChan);
   g_screen.release();
   g_forced = false;
+  board::job(crumb::NO_JOB);
   g_busy = false;
   vTaskDelete(nullptr);
 }
@@ -986,8 +989,12 @@ void tellBoot() {
   g_toldBoot = true;
   const esp_reset_reason_t r = esp_reset_reason();
   telemetry::emit("device_started", {telemetry::P("reset", resetName(r)), telemetry::P("channel", g_chan == shell::CH_BETA ? "beta" : "stable")});
-  if (r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT || r == ESP_RST_BROWNOUT)
-    telemetry::emit("crashed", {telemetry::P("reset", resetName(r))});
+  if (r != ESP_RST_PANIC && r != ESP_RST_INT_WDT && r != ESP_RST_TASK_WDT && r != ESP_RST_WDT && r != ESP_RST_BROWNOUT) return;
+  using telemetry::P;
+  const crumb::Seen* c = board::lastCrash();   // where the last run was (crumb.h); none from a build without it
+  if (!c) { telemetry::emit("crashed", {P("reset", resetName(r))}); return; }
+  telemetry::emit("crashed", {P("reset", resetName(r)), P("stage", c->stage), P("screen", c->screen), P("job", c->job),
+                              P("ms", c->ms), P("core0", c->core0), P("core1", c->core1)});
 }
 // A finished send: drop what was taken (unless the settings changed under it), and when to send next.
 void takeTelemetryResult(uint32_t ms) {

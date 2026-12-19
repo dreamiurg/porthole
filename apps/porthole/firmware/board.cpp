@@ -14,6 +14,8 @@
 #include "nvs_flash.h"
 #include "esp_partition.h"
 #include "esp_rom_sys.h"
+#include "esp_attr.h"
+#include "esp_task_wdt.h"
 #include "esp_private/panic_internal.h"
 #include "nvs_stores.h"
 #include "hal/lcd_ll.h"
@@ -405,7 +407,21 @@ uint32_t freeHeap() { return (uint32_t)ESP.getFreeHeap(); }
 static const int PIN_SD_CLK = PIN_LCD_SPI_CLK, PIN_SD_CMD = PIN_LCD_SPI_MOSI, PIN_SD_D0 = 42;
 bool mountSd() { return SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0) && SD_MMC.begin("/sdcard", true); }
 
+// ---- crash breadcrumb (crumb.h) ----
+RTC_NOINIT_ATTR static crumb::Record g_crumb;
+static crumb::Seen g_seen;
+static bool g_hadCrumb = false;
+void stage(crumb::Stage s) { g_crumb.stage = s; g_crumb.stageMs = millis(); }
+void job(uint8_t j) { g_crumb.job = j; }
+void screen(const char* name) {
+  static const char* last = nullptr;
+  if (name != last) { last = name; crumb::copyName(g_crumb.screen, name); }
+}
+const crumb::Seen* lastCrash() { return g_hadCrumb ? &g_seen : nullptr; }
+
 void init() {
+  g_hadCrumb = crumb::take(g_crumb, g_seen);   // first: nothing has written a stage yet
+  stage(crumb::ST_SETUP);
   // initArduino() opened nvs before setup() and kept no answer: asked again only when it is still shut (no erase here).
   nvs_stats_t st;
   if (nvs_get_stats(nullptr, &st) == ESP_ERR_NVS_NOT_INITIALIZED) g_nvsInit = nvs_flash_init();
@@ -425,6 +441,14 @@ void init() {
   // The backlight stays off: the loop lights it at the saved brightness once a frame is on the glass (main.cpp).
 }
 }  // namespace board
+
+// The task watchdog's ISR calls this (a weak hook in ESP-IDF) just before its panic: which task each core was running.
+// ISR-safe calls only; the names stay in RTC memory through the reset.
+extern "C" void esp_task_wdt_isr_user_handler(void) {
+  for (int c = 0; c < 2; c++) crumb::copyName(board::g_crumb.core[c], pcTaskGetName(xTaskGetCurrentTaskHandleForCore(c)));
+  board::g_crumb.firedMs = millis();
+  board::g_crumb.fired = 1;
+}
 
 // A crash writes no core dump (the framework's is on, into the coredump partition from its start): one bigger than the
 // log's half would erase into nvs2. Nothing reads dumps anyway; a crash is the telemetry `crashed` event (net.cpp).
