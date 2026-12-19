@@ -59,12 +59,13 @@ struct Spy final : App {
   bool handed = false, left = false;   // this frame
   bool buy = false;                     // the next save handed over spends a star in it, as a game's shop does
   Bytes last;                           // the last save handed over this visit (empty: none yet)
+  uint32_t handStars = 0, flashStars = 0;   // the balance when last was handed over; when the last save that landed was
   const char* name() const override { return g->name(); }
   const gfx::Sprite& icon() const override { return g->icon(); }
   const char* store() const override { return g->store(); }
   uint32_t* stars = nullptr;            // the kid's balance, as the game was handed it
   void enter(const AppEnter& e) override {
-    who = e.who->id; stars = e.stars; k = Disk::name(store(), shell::key('s', who)); last.clear();
+    who = e.who->id; stars = e.stars; flashStars = e.stars ? *e.stars : 0; k = Disk::name(store(), shell::key('s', who)); last.clear();
     g->enter(e);
   }
   void update(uint32_t s, uint32_t ms, const Input& in) override { g->update(s, ms, in); }
@@ -78,7 +79,7 @@ struct Spy final : App {
     const bool r = g->takeSave(d, n, allowed);
     if (r && *n) {
       if (buy) { stars::spend(stars, 1); buy = false; }
-      handed = true; last.assign((const uint8_t*)*d, (const uint8_t*)*d + *n);
+      handed = true; last.assign((const uint8_t*)*d, (const uint8_t*)*d + *n); handStars = stars ? *stars : 0;
     }
     return r;
   }
@@ -131,6 +132,7 @@ bool validRecord(const Disk& d, int id, shell::Record* out = nullptr) {
 Spy* openSpy(World& w) { return w.open.empty() ? nullptr : &w.spy[w.openK]; }
 // A record with changed stars landed: what stars spent bought is in the open game's save, on flash already.
 void World::landed(const std::string& k, const Bytes& v) {
+  if (Spy* o = openSpy(*this); o && k == o->key() && v == o->last) o->flashStars = o->handStars;
   if (k.compare(0, strlen(shell::NS) + 2, std::string(shell::NS) + "/p") || v.size() != sizeof(shell::Record)) return;
   const int id = k.back() - '0';
   shell::Record was{}, now;
@@ -144,7 +146,10 @@ void World::landed(const std::string& k, const Bytes& v) {
   // Ahead: stars spent landed while the game's newest save, which holds what they bought, is not on flash. A full store
   // refuses a game's save and nothing else, so with the game in nvs2 the record's can still land: spends wait for the
   // save (Shell::flushApp); stars earned go anyway.
-  if ((!game || *game != s->last) && now.stars < was.stars) { st.starsAhead++; assert(!power::hard(room) && !room.full); }
+  // A save that landed holds every star spent before it was handed over, so only a balance under the one it was handed
+  // at is ahead: stars earned since go anyway, and the record's write can come after a newer save the store refused.
+  // shortcut: stars earned after that save can hide a spend that came later, until the harness counts spends apart.
+  if ((!game || *game != s->last) && now.stars < was.stars && now.stars < s->flashStars) { st.starsAhead++; assert(!power::hard(room) && !room.full); }
 }
 
 // ---------------------------------------------------------------- fingers
