@@ -48,8 +48,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    radio in range on channel 1 could read them.
    The second exception, a user decision of 2026-11-16: telemetry (`apps/porthole/os/telemetry.h`). "Usage stats" on
    Settings > Device 1/3 (one switch, 2026-11-20) is on by default since 2026-11-21 (opt-out); a grown-up's Off is kept. It sends what was played
-   to PostHog, with a public ingest key built in and a board id and a random player id
-   per kid (the board id is a one-way hash of the chip's factory id, so a reinstall keeps it; it is not the MAC), and (a user decision of 2026-11-28) the battery's voltage and charge every few minutes and around each sleep. Never a name. An SD file or the serial line can point it at another backend (PostHog or any OpenTelemetry
+   to PostHog, with a public ingest key built in and a board id and a player id
+   per kid (made from a salt kept on the board, the profile's slot and its name; renaming gives a new id) (the board id is a one-way hash of the chip's factory id, so a reinstall keeps it; it is not the MAC), and (a user decision of 2026-11-28) the battery's voltage and charge every few minutes and around each sleep. Never a name. An SD file or the serial line can point it at another backend (PostHog or any OpenTelemetry
    collector) or pick the anonymous level. What it sends: `apps/porthole/docs/telemetry-events.md`.
 5. **Verify on the host.** The board is often unplugged. That does not exempt a
    change from verification: run the app's `make check`, and `make ci` for

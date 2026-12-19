@@ -252,7 +252,7 @@ void Shell::drawAdminPage1() {
   if (!demo_) sbutton(DEV_AGAIN, "Set up again", C_SKY, down(in_, DEV_AGAIN));
   if (adminPin_) sbutton(DEV_REMOVE, "Remove code", C_LTGRAY, down(in_, DEV_REMOVE));
 }
-// "Usage stats": on by default (opt-out); on sends what is played with a board id (from the chip) and random player ids, never a name. While on, the
+// "Usage stats": on by default (opt-out); on sends what is played with a board id (from the chip) and per-kid player ids (from a board-kept salt, the slot and name), never a name. While on, the
 // board's id shows under it, so its owner can find this board's events.
 void Shell::telemetryTap() {
   const bool on = sys_->telemetryStatus().level;
