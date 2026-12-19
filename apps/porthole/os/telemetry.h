@@ -1,6 +1,6 @@
 // Telemetry: what the kids play, kept for the family that owns the board. On by default (opt-out, 2026-11-21): a board
-// that never had a setting starts with "Usage stats" on (the personal level: a board id from the chip and random player
-// ids, never a name);
+// that never had a setting starts with "Usage stats" on (the personal level: a board id from the chip and per-kid player
+// ids made from a board-kept salt, the profile slot and name, never sent as a name; renaming a profile gives a new id);
 // a grown-up turns it off on Device 1/3, and that Off is kept. From the menu, events go to the Porthole project in
 // PostHog, with the public ingest key built in (the same key the website ships); the menu shows the board's id so its owner can find it there. Another backend comes from /porthole/telemetry.txt on the SD
 // card or the serial command Y (firmware/main.cpp), kept in NVS "sys"/telem:
@@ -8,7 +8,8 @@
 //   https://us.i.posthog.com          https://collector.example/v1/logs
 //   phc_...                           <bearer token, or an empty line>
 // A fourth line "anonymous" picks the anonymous level; without it the level is personal. One line "off" turns it off.
-// Personal: every event with the playing kid's random player id (never a name). Anonymous: only the device and game
+// Personal: every event with the playing kid's player id (a crc32 mix of a random salt kept on the
+// board, the profile's slot and its name: never the name itself; a rename gives a new id). Anonymous: only the device and game
 // events below, no player, no details, and a device id that changes every month.
 // Two wire formats, so a family can use their own backend: PostHog's /batch/ events, or OpenTelemetry logs as OTLP/HTTP
 // JSON. Games and the shell only call emit(); the firmware owns the queue (firmware/net.cpp) and sends it on wifi.

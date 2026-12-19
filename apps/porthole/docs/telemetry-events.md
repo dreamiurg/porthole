@@ -4,8 +4,9 @@ What a board sends when "Usage stats" is on (`os/telemetry.h`, root `AGENTS.md` 
 Every event is sent with `$lib = 'porthole'`.
 
 Every event carries `app_version`, `device` (the board's id: a one-way hash of the chip's factory
-id, the same across reinstalls; not the MAC), `player` (the kid's random id, once a kid
-is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
+id, the same across reinstalls; not the MAC), `player` (the kid's id, once a kid
+is picked: a mix of a random salt kept on the board, the profile's slot and its name, so renaming a profile
+gives a new id; never the name itself) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
 An event holds at most 12 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
 
 Events are sent when the board has wifi. Until then they wait on the board, with the time they happened: up to 1024
