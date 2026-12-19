@@ -69,4 +69,4 @@ docs/               hardware, install, releases, this page, new-app.md (the app 
 
 Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-The public website is maintained in [dreamiurg/porthole-site](https://github.com/dreamiurg/porthole-site) and published at [porthole.games](https://porthole.games/). This repository supplies its firmware, browser release assets and printable hardware.
+The public website is [porthole.games](https://porthole.games/). This repository supplies its firmware, browser release assets and printable hardware.

@@ -1,7 +1,7 @@
 // The skills engine: one rating per kid per skill, shared by every game that teaches it, and the stars a round of
 // learning pays (os/stars.h holds the wallet). Pure logic, header-only; host/test_skills.cpp checks it.
 //
-// The design, approved by the parent on 2026-11-21 (the "Porthole Star Economy" page):
+// The design, approved on 2026-11-21:
 // - A skill is what a kid learns, not a game: Times Cards and Pets Club's times stories feed different skills, the
 //   same plus-and-minus is one skill wherever it is asked. A rating theta is in levels x 100 (level 3 = 300).
 // - An item has a difficulty beta on the same scale. The chance of a right answer is an Elo curve with the guess rate

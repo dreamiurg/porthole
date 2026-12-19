@@ -77,4 +77,8 @@ Questions, ideas or a story about your build: [hello@porthole.games](mailto:hell
 
 Fixes, new stories and new games are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow.
 
+Try also: [Plateful](https://dreamiurg.net/plateful/) packs a Bambu Studio project onto fewer build plates, and [my 3D models on MakerWorld](https://makerworld.com/en/@dreamiurg) are free to print.
+
+Porthole's home is [porthole.games](https://porthole.games/): play the games in your browser, build one, install the firmware.
+
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
