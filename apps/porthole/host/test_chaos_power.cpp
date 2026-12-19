@@ -117,7 +117,8 @@ struct World {
     }
   }
   ~World() { sh.~Shell(); free(&sh); }
-  static void onLand(void* w, const std::string& k, const Bytes& v) { ((World*)w)->landed(k, v); }
+  static void onLand(void* w, const std::string& k, const Bytes& v) { ((World*)w)->gameLanded(k, v); ((World*)w)->landed(k, v); }
+  void gameLanded(const std::string& k, const Bytes& v);
   void landed(const std::string& k, const Bytes& v);
 };
 
@@ -130,9 +131,13 @@ bool validRecord(const Disk& d, int id, shell::Record* out = nullptr) {
   return true;
 }
 Spy* openSpy(World& w) { return w.open.empty() ? nullptr : &w.spy[w.openK]; }
+// The open game's newest save landed: every star spent before it was handed over is on flash.
+void World::gameLanded(const std::string& k, const Bytes& v) {
+  if (Spy* o = openSpy(*this); o && k == o->key() && v == o->last) o->flashStars = o->handStars;
+}
+
 // A record with changed stars landed: what stars spent bought is in the open game's save, on flash already.
 void World::landed(const std::string& k, const Bytes& v) {
-  if (Spy* o = openSpy(*this); o && k == o->key() && v == o->last) o->flashStars = o->handStars;
   if (k.compare(0, strlen(shell::NS) + 2, std::string(shell::NS) + "/p") || v.size() != sizeof(shell::Record)) return;
   const int id = k.back() - '0';
   shell::Record was{}, now;
