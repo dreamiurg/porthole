@@ -32,7 +32,10 @@ one still turned further than 18 degrees at GO drives straight once it is held l
 wrenched to 30 degrees through the count, kept as an 18-degree neutral, curled the whole round once held upright). A
 board held still and tilted at GO cannot be told from a crooked hold, so the count says "then keep still". A grip
 changed mid-round and held there (under 350 mg in the glass's plane from a wheel, over 940 mg from the hands) becomes
-the new straight ahead.
+the new straight ahead. Through the round, straight ahead also creeps onto any hold within 4 degrees of it
+(`FOLLOW_DEG`, over `FOLLOW_SEC` 6 s): the count's half second can catch the hand's sway and the sensor's slow bias
+together a few degrees off, just past the 2.5-degree dead zone, and a still hand then turned the trail by itself (the
+chaos "hand" room, seeds 1610174 and 1611947). A real steer is further off and is left alone.
 
 - Wheel (screen-plane gravity of 650 mg or more: held upright, or in the wheel puck): turning the board about the
   glass steers (`steer::roll`), clockwise turns right. A wheel laid down (under 350 mg in the glass's plane) reads no
@@ -100,8 +103,8 @@ frame rate on the board adds a frame for each step of the chain.
   drift, a slow tilt (no jumps in the steer), a flick, both grips, the hand's tip toward a way on the screen whatever the
   trail's heading.
 - The chaos sensor (`host/test_chaos_imu.cpp`): a still hand through Tangle's own filter and neutral moves nothing
-  in the ordinary rooms (a hard check); the faulty rooms are counted. A drifting bias reaches the dead zone only after
-  more than a round's 35 s, which the next round's neutral takes back.
+  in the ordinary rooms (a hard check); the faulty rooms are counted. A drifting bias, or a neutral caught a little
+  off, is followed back within the round (`FOLLOW_DEG`).
 - The emulator (`make webemu`): Upright, then the Left and Right arrows, turn the board like a wheel; dragging the
   pad's ball tips it for the hand grip. The sim's `tilt X Y Z` does both in scripts.
 

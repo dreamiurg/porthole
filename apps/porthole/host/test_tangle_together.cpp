@@ -319,7 +319,7 @@ int main() {
   for (int a = 0; a < 4; a++) memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]);
   puppets();
   wire();
-  match(2, 1);
+  match(2, 6);   // a seed whose two players meet each other's trail (which seeds do moves with the steering)
   match(3, 2);
   match(4, 3);
   silentMidRound();

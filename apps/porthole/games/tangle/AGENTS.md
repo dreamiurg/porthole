@@ -23,7 +23,8 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
   axis (`controls::Stick`, `nearLevel`): a crooked hold is taken as it is; a board tilted further at GO is steering, so
   level is straight ahead. A board never held still starts at 3 s from where it is. A grip changed mid-round and held
-  there (a wheel laid flat) becomes the new straight ahead.
+  there (a wheel laid flat) becomes the new straight ahead. A still hold within 4 degrees of straight ahead is
+  followed over 6 s (`FOLLOW_DEG`, `FOLLOW_SEC`), so a hand held still never turns the trail by itself.
 - Play: tilt steers (rate control: the tilt sets how fast the trail turns), a tap anywhere but the home sign is the
   round's one hop (500 ms over any line, no trail). Your head's ring is white while the hop is yours and grey once it is
   used; a tap then says "HOP USED". "TAP TO HOP" shows for the first 6 s of a match's first round.
