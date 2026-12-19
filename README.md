@@ -73,10 +73,6 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 Questions, ideas or a story about your build: [hello@porthole.games](mailto:hello@porthole.games). Bugs: [open an issue](https://github.com/dreamiurg/porthole/issues). More about the project and its maker: [porthole.games/about](https://porthole.games/about/).
 
-## Privacy
-
-"Usage stats" are on by default. With Wi-Fi, the board sends what gets played to PostHog: a board id hashed from the chip, a one-way player id per profile (never a name), each profile's avatar and age, games, rounds and scores, learning-game answers, battery readings, crashes, the firmware version and channel. It never sends names, PINs, Wi-Fi passwords or anything typed. To turn it off, hold the battery at the top of the player picker for five seconds to open Settings, then Device > "Usage stats". Off sends nothing. The full list, the website's analytics and how to ask for deletion: [porthole.games/privacy](https://porthole.games/privacy/).
-
 ## Contributing
 
 Fixes, new stories and new games are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow.
