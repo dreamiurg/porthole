@@ -28,7 +28,14 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
   rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 3 min), `where`
   the screen it was on: the quit point.
 
-The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`.
+The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`
+{reset, stage, screen, job, ms, core0, core1} after a panic, a watchdog or a brown-out: where the run before was
+(`firmware/crumb.h`, kept in RTC memory through the reset). `stage` the main loop's phase (`input`, `update_screen`,
+`shell`, `render`, `present`, `light`, `radio`, `serial`, `battery`, `sleep`, `end`, or `setup`), `screen` the
+shell's or the game's screen name, `job` the radio job on core 0 (`telemetry`, `clock`, `zone`, `nearby`, `radar`,
+`check`, `scan`, `test`, `lookup`, or `none`); after a task watchdog only, `core0` and `core1` the task each core ran
+when it fired and `ms` how long the loop had been in `stage` (else empty and -1). A build from before it sends `reset`
+alone, and so does the anonymous level.
 
 The first-run wizard (`shell/setup.cpp`) sends `setup_finished` {who, wifi} once its last screen shows: `who` 0 (Just
 me), 1 (Me and my kids) or 2 (My kids), `wifi` 1 when a network is saved. Set up again (Settings > Device 2/3) sends it

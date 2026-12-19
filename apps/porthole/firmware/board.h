@@ -4,11 +4,19 @@
 #include <stddef.h>
 #include "console.h"   // Serial on both USB-C ports
 #include "touch_hold.h"   // board::Touch
+#include "crumb.h"   // crumb::Record, crumb::Seen
 
 namespace board {
 constexpr int LCD_W = 480, LCD_H = 480;
 
 void init();
+// Where the board is (crumb.h), kept in RTC memory for the boot after a crash. stage(): the loop's phase; job(): the
+// radio job on core 0 (crumb::NO_JOB when none); screen(): the shell's screen name, copied only when it changes.
+void stage(crumb::Stage s);
+void job(uint8_t j);
+void screen(const char* name);
+// What the run before this boot left, taken in init(); nullptr after a power-on or with nothing kept.
+const crumb::Seen* lastCrash();
 // Upscale a 160x160 indexed frame 3x through pal565 into backBuffer(), rewriting only the rows that changed since that
 // buffer last held one; presentHires() then shows it.
 void expand(const uint8_t* fb160, const uint16_t* pal565);

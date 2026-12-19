@@ -195,6 +195,9 @@ void setup() {
   // slot). Arduino feeds it before every loop(); anything that blocks longer feeds it itself.
   enableLoopWDT();
   board::init();
+  if (const crumb::Seen* c = board::lastCrash())
+    Serial.printf("[porthole] last run: stage=%s screen=%s job=%s ms=%ld core0=%s core1=%s\n", c->stage, c->screen,
+                  c->job, c->ms, c->core0, c->core1);
   board::presentHires();   // the first frame: the panel path works
   // Valid before anything can write a save: a rollback to an older firmware would reject a newer save and lose it.
   markValid();
@@ -568,6 +571,11 @@ static void serialCommand(int c) {
   else motionCommand(c);
 }
 
+// A few bytes a pass, the watchdog fed after each: a command may wait up to 1 s for its argument, and a host that keeps
+// sending (a terminal echoing the board's own output back) must not hold the loop past the 5 s task watchdog.
+static void serialCommands() {
+  for (int n = 0; n < 16 && Serial.available(); n++) { serialCommand(Serial.read()); feedLoopWDT(); }
+}
 static void checkpointClock(uint32_t ms) {
   if (!g_rtcUtcReady || (int32_t)(ms - g_nextCheckpoint) < 0) return;
   g_nextCheckpoint = ms + 3600000u;
@@ -630,6 +638,7 @@ void loop() {
   uint32_t t0 = micros();
   mt[MT_FRAME] = t0 - prevUs; prevUs = t0;
   uint32_t ms = millis();
+  board::stage(crumb::ST_INPUT);
   applyClock(ms);
   board::Touch t = touchNow(ms);
   Input in = g_input.step(g_wakeGate.pass(t.down, g_backlight == 0, ms), t.x / 3, t.y / 3, ms);
@@ -642,26 +651,37 @@ void loop() {
   const bool touch = t.down && !sleepQuiet(ms);
   if (touch || !g_sleepAsked) g_activity.step(in, touch, ms);
   uint32_t t1 = micros();
+  board::stage(crumb::ST_UPDATE_SCREEN);
   bool progress = updateDisplay(in);
+  board::stage(crumb::ST_SHELL);
   Input shellInput = in;
   g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
   updateShell(shellInput, ms, progress);
   sleepWhenAsked(ms);
+  board::screen(g_shell.screenName());
   uint32_t t2 = micros();
   g_hires = g_shell.surface() == SURFACE_RGB565;
   // Dark and staying dark: nothing to draw for. The delay keeps the loop near its lit pace (touch and I2C polling).
   const uint8_t light = shell::backlightFor(g_shell.asleep(), lightIdleMs(ms), g_shell.backlight());
   const bool dark = !progress && g_backlight == 0 && light == 0;
+  board::stage(crumb::ST_RENDER);
   if (!progress && !dark) renderFrame();
   uint32_t t3 = micros();
+  board::stage(crumb::ST_PRESENT);
   if (progress || dark) delay(20);
   else present();
   mt[MT_UPDATE] = t2 - t1; mt[MT_RENDER] = t3 - t2; mt[MT_PRESENT] = micros() - t3;
   g_mtAt = (g_mtAt + 1) % MT_N;
+  board::stage(crumb::ST_LIGHT);
   board::buzzer(g_shell.soundOn(ms));
   dimWhenIdle(light, progress);
+  board::stage(crumb::ST_RADIO);
   g_sys.tick(ms);
-  while (Serial.available()) serialCommand(Serial.read());
+  board::stage(crumb::ST_SERIAL);
+  serialCommands();
+  board::stage(crumb::ST_BATTERY);
   batteryTick(ms);
+  board::stage(crumb::ST_SLEEP);
   sleepWhenIdle(progress, ms);
+  board::stage(crumb::ST_END);
 }
