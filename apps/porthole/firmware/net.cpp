@@ -942,12 +942,21 @@ void chipBoardId(uint8_t out[8]) {
   }
   memcpy(out, id, sizeof id);
 }
+char g_oldDevice[telemetry::ID] = {0};   // the random id an older build stored, "" when none
 // False when nothing usable is stored: the board has never had a setting.
 bool loadTelemetry(telemetry::Config& c) {
   const bool kept = board::loadBlob(NS, "telem", &c, sizeof c) == sizeof c && c.version == 1 && c.level <= telemetry::PERSONAL;
   if (!kept) c = telemetry::Config{};
   c.url[sizeof c.url - 1] = c.token[sizeof c.token - 1] = 0;
-  if (c.level) chipBoardId(c.device);   // older builds stored a random one: the chip's wins
+  if (c.level) {
+    uint8_t chip[8]; chipBoardId(chip);
+    static const uint8_t none[8] = {0};
+    // Older builds stored a random id: kept until the next settings change, told once a boot (tellBoot) so the
+    // backend can join the board's history to its chip id.
+    if (!g_oldDevice[0] && memcmp(c.device, none, 8) && memcmp(c.device, chip, 8))
+      for (int i = 0; i < 8; i++) snprintf(g_oldDevice + 2 * i, 3, "%02x", c.device[i]);
+    memcpy(c.device, chip, sizeof chip);
+  }
   return kept;
 }
 // The owner's settings (level, format, url, token) over what is stored, saved and read back before they take effect:
@@ -1007,6 +1016,7 @@ void tellBoot() {
   g_toldBoot = true;
   const esp_reset_reason_t r = esp_reset_reason();
   telemetry::emit("device_started", {telemetry::P("reset", resetName(r)), telemetry::P("channel", g_chan == shell::CH_BETA ? "beta" : "stable")});
+  if (g_oldDevice[0]) telemetry::emit("device_id_changed", {telemetry::P("old", g_oldDevice)});
   if (r != ESP_RST_PANIC && r != ESP_RST_INT_WDT && r != ESP_RST_TASK_WDT && r != ESP_RST_WDT && r != ESP_RST_BROWNOUT) return;
   using telemetry::P;
   const crumb::Seen* c = board::lastCrash();   // where the last run was (crumb.h); none from a build without it

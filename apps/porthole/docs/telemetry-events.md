@@ -29,7 +29,9 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
   rested), `time_up` (the day's play time ran out) or `idle` (demo mode: a game nobody touched for 3 min), `where`
   the screen it was on: the quit point.
 
-The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel} and `crashed`
+The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel},
+`device_id_changed` {old} (personal level only; every boot while the settings still hold the random id an older build
+made, `old`, so its events can be joined to the chip-made `device`) and `crashed`
 {reset, stage, screen, job, ms, core0, core1} after a panic, a watchdog or a brown-out: where the run before was
 (`firmware/crumb.h`, kept in RTC memory through the reset). `stage` the main loop's phase (`input`, `update_screen`,
 `shell`, `render`, `present`, `light`, `radio`, `serial`, `battery`, `sleep`, `end`, or `setup`), `screen` the
