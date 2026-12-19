@@ -17,6 +17,9 @@
 #include <WiFiUdp.h>
 #include <sys/time.h>
 #include "esp_random.h"
+#include <esp_efuse.h>
+#include <esp_efuse_table.h>
+#include <esp_mac.h>
 #include "netclock.h"
 #include "crc32.h"
 #include "psram.h"
@@ -891,8 +894,8 @@ void wifiFromSd() {
 }
 
 // Telemetry (os/telemetry.h), on by default (opt-out, 2026-11-21): a board with no "sys"/telem key yet starts with Usage
-// stats on; an Off saved from the menu, the SD card's /porthole/telemetry.txt or serial Y stays off. Its device id and
-// salt are random, made when it is turned on and wiped when it is turned off; its fileCrc is the card file last taken,
+// stats on; an Off saved from the menu, the SD card's /porthole/telemetry.txt or serial Y stays off. Its salt is random,
+// made when it is turned on and wiped when it is turned off; its device id comes from the chip (chipBoardId); its fileCrc is the card file last taken,
 // so the menu's Off holds until the file changes. Events wait in
 // PSRAM and go out as one radio job a minute after boot, then every 2 minutes, during play too. What is not sent yet
 // goes to a flash log every 30 s and before a sleep (Queue::save), so a board played offline and switched off sends
@@ -926,11 +929,25 @@ std::atomic<int> g_tresult{0};      // the job's answer: 1 taken, 2 try again la
 uint32_t g_nextTelem = FIRST_MS;
 bool g_toldBoot = false;
 
+// The board id from the chip's read-only eFuses (telemetry::boardId): the same after any reinstall or erase.
+void chipBoardId(uint8_t out[8]) {
+  static uint8_t id[8];
+  static bool made = false;
+  if (!made) {
+    uint8_t unique[16] = {0}, mac[6] = {0};
+    if (esp_efuse_read_field_blob(ESP_EFUSE_OPTIONAL_UNIQUE_ID, unique, 128) != ESP_OK) memset(unique, 0, sizeof unique);
+    esp_efuse_mac_get_default(mac);
+    telemetry::boardId(unique, mac, id);
+    made = true;
+  }
+  memcpy(out, id, sizeof id);
+}
 // False when nothing usable is stored: the board has never had a setting.
 bool loadTelemetry(telemetry::Config& c) {
   const bool kept = board::loadBlob(NS, "telem", &c, sizeof c) == sizeof c && c.version == 1 && c.level <= telemetry::PERSONAL;
   if (!kept) c = telemetry::Config{};
   c.url[sizeof c.url - 1] = c.token[sizeof c.token - 1] = 0;
+  if (c.level) chipBoardId(c.device);   // older builds stored a random one: the chip's wins
   return kept;
 }
 // The owner's settings (level, format, url, token) over what is stored, saved and read back before they take effect:
@@ -940,8 +957,9 @@ bool storeTelemetry(const telemetry::Config& owner, uint32_t fileCrc) {
   loadTelemetry(was);
   c.fileCrc = fileCrc;
   if (!c.level) memset(c.device, 0, sizeof c.device + sizeof c.salt);
-  else if (was.level) { memcpy(c.device, was.device, sizeof c.device); memcpy(c.salt, was.salt, sizeof c.salt); }
-  else { esp_fill_random(c.device, sizeof c.device); esp_fill_random(c.salt, sizeof c.salt); }
+  else if (was.level) memcpy(c.salt, was.salt, sizeof c.salt);
+  else esp_fill_random(c.salt, sizeof c.salt);
+  if (c.level) chipBoardId(c.device);
   if (!board::saveBlob(NS, "telem", &c, sizeof c)) return false;
   loadTelemetry(back);
   if (memcmp(&back, &c, sizeof c)) return false;

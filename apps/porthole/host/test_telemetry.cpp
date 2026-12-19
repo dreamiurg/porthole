@@ -1,6 +1,7 @@
 // Telemetry (os/telemetry.h): the owner's settings text, what each level keeps, and the two request bodies.
 // The anonymous level is the promise to other families: no player, no details, no id that lasts past a month.
 #include "host/check.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -413,7 +414,23 @@ static void manyBoots() {
   CHECK(f.erases == 1);   // all forty in the first sector
 }
 
+// The board id: SHA-256 of a tag and the chip's unique id (the MAC when that is blank), the same every time.
+static void boardIds() {
+  uint8_t unique[16], other[16], blank[16] = {0}, out[8], again[8];
+  const uint8_t mac[6] = {0x28, 0x84, 0x85, 0x11, 0x22, 0x33};
+  for (int i = 0; i < 16; i++) { unique[i] = (uint8_t)(i + 1); other[i] = 1; }
+  other[15] = 2;
+  char hex[telemetry::ID];
+  auto text = [&](const uint8_t id[8]) { for (int i = 0; i < 8; i++) snprintf(hex + 2 * i, 3, "%02x", id[i]); return hex; };
+  telemetry::boardId(unique, mac, out); telemetry::boardId(unique, mac, again);
+  CHECK(!strcmp(text(out), "e2e289eb7c898f4b") && !memcmp(out, again, 8));   // hashlib.sha256(b"porthole-board-v1" + id)
+  telemetry::boardId(other, mac, out); CHECK(!strcmp(text(out), "3df32c41acb50b46"));
+  telemetry::boardId(blank, mac, out); CHECK(!strcmp(text(out), "a98ec7454366df6f"));   // blank unique id: the MAC
+  CHECK(sizeof(telemetry::Config) == 216 && offsetof(telemetry::Config, device) == 196);   // the stored layout
+}
+
 int main() {
+  boardIds();
   settings();
   menuSwitches();
   personal();
