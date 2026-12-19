@@ -3,7 +3,8 @@
 What a board sends when "Usage stats" is on (`os/telemetry.h`, root `AGENTS.md` rule 4), and how a game gets it.
 Every event is sent with `$lib = 'porthole'`.
 
-Every event carries `app_version`, `device` (the board's random id), `player` (the kid's random id, once a kid
+Every event carries `app_version`, `device` (the board's id: a one-way hash of the chip's factory
+id, the same across reinstalls; not the MAC), `player` (the kid's random id, once a kid
 is picked; never a name) and a `uuid` made from the board, the boot and a count, so a batch sent twice counts once.
 An event holds at most 12 properties (`telemetry::MAX_PROPS`); a text is cut at 23 characters.
 

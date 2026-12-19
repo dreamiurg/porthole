@@ -1,5 +1,6 @@
 // Telemetry: what the kids play, kept for the family that owns the board. On by default (opt-out, 2026-11-21): a board
-// that never had a setting starts with "Usage stats" on (the personal level: random board and player ids, never a name);
+// that never had a setting starts with "Usage stats" on (the personal level: a board id from the chip and random player
+// ids, never a name);
 // a grown-up turns it off on Device 1/3, and that Off is kept. From the menu, events go to the Porthole project in
 // PostHog, with the public ingest key built in (the same key the website ships); the menu shows the board's id so its owner can find it there. Another backend comes from /porthole/telemetry.txt on the SD
 // card or the serial command Y (firmware/main.cpp), kept in NVS "sys"/telem:
@@ -24,7 +25,8 @@ enum Level : uint8_t { OFF, ANONYMOUS, PERSONAL };
 enum Format : uint8_t { POSTHOG, OTLP };
 
 // "sys"/telem as these bytes, the one key telemetry keeps (the NVS budget has room for one). Never resized: a new
-// field goes in a new key. device and salt are random, made when it is turned on and wiped when it is turned off.
+// field goes in a new key. salt is random, made when it is turned on and wiped when it is turned off; device is the
+// board id (boardId below), filled in from the chip whenever it is on.
 struct Config {
   uint8_t version = 1;
   uint8_t level = OFF;
@@ -41,7 +43,10 @@ static_assert(sizeof(Config) == 216, "the \"sys\"/telem blob's layout");
 // The SD file's or the serial command's text into out. False (out untouched) for anything but "off" or a format line,
 // an https URL and an optional token and level.
 bool parseConfig(const char* text, Config& out);
-bool sameConfig(const Config& a, const Config& b);   // the owner's part: level, format, url, token
+bool sameConfig(const Config& a, const Config& b);
+// The board's id: the first 8 bytes of SHA-256 over a fixed tag and the chip's factory unique id (eFuse, read-only),
+// or its factory MAC when that id is blank. The same across reinstalls and erased saves; it is not the MAC.
+void boardId(const uint8_t unique[16], const uint8_t mac[6], uint8_t out[8]);   // the owner's part: level, format, url, token
 const char* host(const Config& c, char* out, size_t cap);   // "us.i.posthog.com", for the menu
 // The menu's switches: OFF turns it off; on, it keeps the backend set up, or starts the built-in Porthole project.
 Config withLevel(const Config& now, uint8_t level);
