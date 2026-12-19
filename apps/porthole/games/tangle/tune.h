@@ -61,6 +61,9 @@ constexpr float BOT_SKILL_MIN = 0.85f;
 constexpr float STEER_DEAD_DEG = 2.5f;          // filtered tremor stays under it
 constexpr float STEER_FULL_DEG = 22;            // full turn: a comfortable wrist
 constexpr float STEER_EXPO = 0.35f;             // fine near the middle, quick near full
+// A hold within FOLLOW_DEG of straight ahead is drifting, not steering: straight ahead follows it over FOLLOW_SEC
+// (the count's half second can catch the hand's sway and the sensor's slow bias a few degrees off; chaos "hand" room).
+constexpr float FOLLOW_DEG = 4, FOLLOW_SEC = 6;
 constexpr float POINT_EASE_DEG = 25;            // hand grip: within this of the way tipped, the turn eases off
 // The smoother after the spike median (os/steer.h, a One Euro filter): its cutoff while still, and how fast it opens
 // for a quick turn.

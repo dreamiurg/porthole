@@ -477,6 +477,21 @@ static void nearLevel() {
     CHECK(k.steer(0) == 1);
   }
 }
+// Straight ahead follows a still hand a little off it (the count caught its sway, the bias wandered): 3 degrees off
+// turns at first and stops within a few seconds; 6 degrees is a steer and keeps turning.
+static void neutralFollows() {
+  for (float off : {3.0f, 6.0f}) {
+    controls::Stick k;
+    k.arm();
+    for (uint32_t t = 0; t < 600; t += 16) k.feed(grip::UPRIGHT, t, 16);
+    k.settle();
+    uint32_t t = 600;
+    for (; t < 1200; t += 16) k.feed(rolled(off, grip::UPRIGHT), t, 16);
+    CHECK(k.steer(0) > 0);
+    for (; t < 15000; t += 16) k.feed(rolled(off, grip::UPRIGHT), t, 16);
+    CHECK((k.steer(0) > 0) == (off > FOLLOW_DEG));
+  }
+}
 // A hop that lands on a line dies there even when the landing step stays in the cell the hop ended over; and points.
 static void landingAndPoints() {
   {
@@ -916,6 +931,7 @@ int main() {
   countAndGrip();
   skipWhenOut();
   nearLevel();
+  neutralFollows();
   landingAndPoints();
   incremental();
   pace();

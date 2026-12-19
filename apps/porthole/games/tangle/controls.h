@@ -81,6 +81,7 @@ class Stick {
   void feed(tilt::Grav g, uint32_t ms, uint32_t dt) {
     filter_.add(g, dt, feel_.smooth());
     if (!set_) { neutral_.add(g, ms); return; }
+    follow(dt);
     // The grip changed mid-round (a wheel laid flat, a flat board stood up) and is held there: that hold is straight
     // ahead now, as at the count, so the other grip's axis never reads as a stuck turn or none. Only well past the
     // grips' line, so a hand's deep tip or a wheel's lean is still a steer.
@@ -88,13 +89,13 @@ class Stick {
     tilt::Grav n;
     if (!regrip_.get(&n)) return;
     const int64_t p = plane(n);
-    if (steer::grip(n_) == steer::WHEEL ? p < (int64_t)REGRIP_HAND_MG * REGRIP_HAND_MG : p > (int64_t)REGRIP_WHEEL_MG * REGRIP_WHEEL_MG) n_ = nearLevel(n);
+    if (steer::grip(n_) == steer::WHEEL ? p < (int64_t)REGRIP_HAND_MG * REGRIP_HAND_MG : p > (int64_t)REGRIP_WHEEL_MG * REGRIP_WHEEL_MG) put(nearLevel(n));
   }
   // The countdown is over: the neutral the board was held still at, or, if it never was, where it is now.
   void settle() {
     if (set_) return;
     if (!held(&n_)) n_ = filter_.ready() ? filter_.get() : tilt::Grav{0, 0, -1000};
-    n_ = nearLevel(n_);
+    put(nearLevel(n_));
     set_ = true;
   }
   bool steady() const { tilt::Grav n; return set_ || held(&n); }
@@ -108,6 +109,21 @@ class Stick {
  private:
   // Held still, and still held there now: the hold's window can outlast a hold that just ended (it leaves out the
   // newest readings as outliers), so the board must also be there now.
+  void put(tilt::Grav n) { n_ = n; fx_ = n.x; fy_ = n.y; fz_ = n.z; }
+  // A still hand a few degrees off straight ahead (the count caught its sway, the sensor's bias wandered): straight
+  // ahead creeps onto it, so it never turns the trail by itself. A real steer is further off and is left alone.
+  void follow(uint32_t dt) {
+    if (!filter_.ready()) return;
+    const tilt::Grav f = filter_.get();
+    const float fm = sqrtf((float)f.x * f.x + (float)f.y * f.y + (float)f.z * f.z);
+    const float nm = sqrtf(fx_ * fx_ + fy_ * fy_ + fz_ * fz_);
+    if (fm < 1 || nm < 1) return;
+    const float c = (f.x * fx_ + f.y * fy_ + f.z * fz_) / (fm * nm);
+    if (c < cosf(FOLLOW_DEG / steer::DEG)) return;
+    const float k = std::min(1.0f, dt / (FOLLOW_SEC * 1000));
+    fx_ += (f.x - fx_) * k; fy_ += (f.y - fy_) * k; fz_ += (f.z - fz_) * k;
+    n_ = {(int)lroundf(fx_), (int)lroundf(fy_), (int)lroundf(fz_)};
+  }
   bool held(tilt::Grav* n) const {
     if (!neutral_.get(n) || !filter_.ready()) return false;
     const tilt::Grav f = filter_.get();
@@ -117,6 +133,7 @@ class Stick {
   steer::Filter filter_;
   steer::Neutral neutral_, regrip_;
   tilt::Grav n_ = {0, 0, -1000};
+  float fx_ = 0, fy_ = 0, fz_ = -1000;   // n_ unrounded, so the follow's small steps add up
   steer::Feel feel_ = FEEL;
   uint8_t control_ = BY_GRIP;
   bool set_ = false;
