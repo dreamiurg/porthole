@@ -12,6 +12,7 @@
 #include "gfx565.h"
 #include "net.h"
 #include "nvs.h"
+#include "pn532.h"
 #include "shell.h"
 #include "telemetry.h"
 #include "timezone.h"
@@ -28,6 +29,19 @@ struct NvsStore : shell::Store {
 };
 
 static NvsStore g_store;
+// The Spools app's station: always built (serial spoolkey and spools work without a reader), shown only after the
+// boot probe finds the PN532.
+struct SpoolFlash final : spool::Flash {
+  size_t load(const char* ns, const char* key, void* buf, size_t max) override { return board::loadBlob(ns, key, buf, max); }
+  bool save(const char* ns, const char* key, const void* data, size_t len) override { return board::saveBlob(ns, key, data, len); }
+  void erase(const char* ns, const char* key) override { board::eraseBlob(ns, key); }
+};
+static SpoolFlash g_spoolFlash;
+static pn532::Reader g_spoolReader;
+static net::SpoolServer g_spoolServer;
+static spool::Station& g_station = psram::make<spool::Station>();
+static App* g_apps[MAX_APPS];
+static uint8_t g_appIds[MAX_APPS];
 static net::Updater g_sys;
 static net::Radar g_feed;   // Radar's planes; shares the radio with g_sys
 static net::Nearby g_nearby;// games played together (Rally) over ESP-NOW; shares the radio too
@@ -220,7 +234,13 @@ void setup() {
   feedLoopWDT();
   air::setFeed(&g_feed);
   lan::setRadio(&g_nearby);
-  g_shell.begin(g_store, APPS, N_APPS, &g_sys, APP_IDS);   // first boot after Pets Club: its houses become profiles here
+  g_station.attach(&g_spoolReader, &g_spoolFlash, &g_spoolServer);
+  g_station.load();
+  const bool reader = pn532::probe();
+  spool::setStation(reader ? &g_station : nullptr);   // no reader, no Spools app
+  Serial.printf("[spools] reader=%d count=%d key=%d\n", reader, g_station.log().count(), g_station.hasSalt());
+  const int nApps = boardApps(g_apps, g_appIds);
+  g_shell.begin(g_store, g_apps, nApps, &g_sys, g_appIds);   // first boot after Pets Club: its houses become profiles here
   beginClock();
   Serial.printf("[porthole] profiles=%d now=%lu utc=%lu heap=%lu\n", g_shell.profileCount(), (unsigned long)nowSec(),
                 (unsigned long)utcNow(), (unsigned long)board::freeHeap());
@@ -578,6 +598,28 @@ static void meterCommand() {
   Serial.printf("[battery] scale=%u%s\n", g_batCal.scale, g_batCal.manual ? " from the meter" : ", full forgotten");
 }
 
+// spoolkey <32 hex digits>: the Bambu tag key's salt, kept in nvs2 "spoolkey" (never printed). spools json | csv:
+// the scan log over the serial line; spools clear: empties it (the salt stays).
+static void serialPut(void*, const char* text) { Serial.print(text); feedLoopWDT(); }
+static void spoolCommand() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
+  if (arg.startsWith("poolkey")) {
+    String hex = arg.substring(7); hex.trim();
+    uint8_t salt[bambu::SALT];
+    bool ok = hex.length() == 2 * bambu::SALT;
+    for (int i = 0; ok && i < bambu::SALT; i++) {
+      const char pair[3] = {hex[2 * i], hex[2 * i + 1], 0};
+      ok = isxdigit((unsigned char)pair[0]) && isxdigit((unsigned char)pair[1]);
+      salt[i] = (uint8_t)strtoul(pair, nullptr, 16);
+    }
+    if (!ok) Serial.println("[spools] usage: spoolkey <32 hex digits>");
+    else Serial.println(g_station.setSalt(salt) ? "[spools] key saved" : "[spools] key not saved");
+  } else if (arg == "pools json") { spool::json(g_station.log(), serialPut, nullptr); Serial.println(); }
+  else if (arg == "pools csv") spool::csv(g_station.log(), serialPut, nullptr);
+  else if (arg == "pools clear") { g_station.clear(); Serial.println("[spools] log cleared"); }
+  else Serial.println("[spools] usage: spools json | spools csv | spools clear | spoolkey <32 hex digits>");
+}
+
 static void serialCommand(int c) {
   if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_battery.clockMoved((int32_t)(utc - utcNow())); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
   else if (c == 'R') resetCommand();
@@ -593,6 +635,7 @@ static void serialCommand(int c) {
   }
   else if (c == 'F') dumpFrame();
   else if (c == 'K') kiwiCommand();
+  else if (c == 's') spoolCommand();
   else if (c == 'D') { g_touchLog = !g_touchLog; Serial.printf("[porthole] touch log %s\n", g_touchLog ? "on" : "off"); }
   else motionCommand(c);
 }

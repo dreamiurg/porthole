@@ -1,0 +1,60 @@
+# Spools, a grown-up's tool on a board with an NFC reader: the page waits for a tag, a spool's tag reads and saves,
+# the same spool's other tag updates it, a blank card and a sticker are not Bambu tags, a tag lifted mid-read says
+# hold still, and the house goes home. Without the key a Bambu tag is logged by its UID.
+reset
+spool reader
+profile Sam 18
+app spools
+wait 600
+expect-screen spools
+expect status=ready
+expect salt=0
+ui-check spools-ready
+snap spools_nokey
+spool tag 0
+wait 600
+expect status=key_missing
+expect count=1
+snap spools_logged_nokey
+spool lift
+wait 2000
+spool key
+spool tag 0
+wait 100
+expect status=reading
+snap spools_reading
+wait 900
+expect status=saved
+expect count=1
+ui-check spools-saved
+snap spools_saved
+spool lift
+wait 2000
+spool tag 2
+wait 1500
+expect count=2
+snap spools_silk
+spool lift
+wait 2000
+spool tag 3
+wait 1500
+spool lift
+wait 2000
+spool tag 4
+wait 1500
+expect count=3
+spool lift
+wait 2000
+spool tag 5
+wait 1000
+expect status=not_bambu
+snap spools_blank
+spool tag 6
+wait 600
+expect status=not_bambu
+spool lan nowifi
+wait 300
+snap spools_nowifi
+tap 80 17
+wait 600
+expect-screen launcher

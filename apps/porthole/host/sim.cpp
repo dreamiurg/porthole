@@ -5,7 +5,7 @@
 //   sim --script file.txt    headless; commands: tap X Y | hold X Y | down X Y | move X Y | up | wait MS | skip SEC | snap name
 //                            | reset | profile NAME AGE [PIN] | app NAME | newgame KID PET | debug | dbg CMD [ARG] | ui | screen
 //                            | echo WORD | watch MS | monkey N SEED | tilt X Y Z | shake | perf | reboot | sys WHAT [ARG]
-//                            | feed WHAT [ARG]
+//                            | feed WHAT [ARG] | spool WHAT [ARG]
 //   sim --serve              headless; stdin commands: down X Y | move X Y | up | tick MS | skip SEC | reset | frame | dbg CMD [ARG]
 //                            | tilt X Y Z | shake | perf | do SCRIPT-COMMAND
 // tilt sets the motion sensor's gravity (milli-g, Input::gx/gy/gz; upright (0 1000 0) until set), shake jolts it for a
@@ -19,6 +19,10 @@
 // feed sets Plane Radar's stub feed (SimFeed below): live (canned planes, the default) | empty (live, none in range) |
 // nospot | nowifi | joining | lost | off. Home comes from the stub system (`sys nohome|found|notfound|homefail`).
 // `debug` adds feed_state/feed_on/feed_km/feed_starts and sys_home/sys_lat/sys_lon/sys_lookups/sys_addr.
+// spool drives the Spools app's fake NFC reader (host/spool_tags.h): reader (this board has one: reboots, and Spools
+// shows on the launcher) | noreader (reboots without) | tag N (shelf tag N, 0-6, is in the field) | lift (none is) |
+// key (sets the shelf's test salt, as serial spoolkey would) | nokey | json | csv (the log, as the LAN and serial
+// exports give it) | clear | lan serving|joining|nowifi|off. A reader is kept across `reboot`.
 // Rally's Together finds other sims on this computer over UDP (SimLan below); not in the browser build.
 #include <assert.h>
 #include <dirent.h>
@@ -31,6 +35,7 @@
 #include <string>
 #include <vector>
 #include "games/apps.h"
+#include "host/spool_tags.h"
 #include "gfx565.h"
 #include "launcher.h"
 #include "shell.h"
@@ -451,6 +456,44 @@ static bool touchArg(int argc, char** argv) {
 #endif
 
 static FileStore g_store;
+
+// The Spools app's reader, its log's flash (the sim's saves) and a LAN export that reports what `spool lan` says.
+struct SimSpoolFlash final : spool::Flash {
+  size_t load(const char* ns, const char* key, void* buf, size_t max) override { return g_store.load(ns, key, buf, max); }
+  bool save(const char* ns, const char* key, const void* d, size_t n) override { return g_store.save(ns, key, d, n); }
+  void erase(const char* ns, const char* key) override { g_store.erase(ns, key); }
+};
+struct SimSpoolServer final : spool::Server {
+  spool::Lan when = spool::LAN_SERVING;   // what start() reaches
+  bool on = false;
+  void start() override { on = true; }
+  void stop() override { on = false; }
+  spool::Lan state(char* a, size_t n) override {
+    snprintf(a, n, "porthole-1a2b.local 192.168.1.23");
+    return on ? when : spool::LAN_OFF;
+  }
+};
+static spooltags::FakeReader g_spoolReader;
+static SimSpoolFlash g_spoolFlash;
+static SimSpoolServer g_spoolServer;
+static spool::Station g_station;
+static bool g_hasReader = false;
+static void boot(bool seedClock = true);
+static void putOut(void*, const char* t) { fputs(t, stdout); }
+static void spoolCmd(const char* what, const char* arg) {
+  if (!strcmp(what, "reader") || !strcmp(what, "noreader")) { g_hasReader = !strcmp(what, "reader"); boot(true); return; }
+  if (!strcmp(what, "tag")) g_spoolReader.tag = spooltags::shelf(atoi(arg));
+  else if (!strcmp(what, "lift")) g_spoolReader.tag = nullptr;
+  else if (!strcmp(what, "key")) g_station.setSalt(spooltags::SALT);
+  else if (!strcmp(what, "nokey")) { g_store.erase(spool::KEY_NS, "k"); g_station.load(); }
+  else if (!strcmp(what, "json")) spool::json(g_station.log(), putOut, nullptr);
+  else if (!strcmp(what, "csv")) spool::csv(g_station.log(), putOut, nullptr);
+  else if (!strcmp(what, "clear")) g_station.clear();
+  else if (!strcmp(what, "lan")) {
+    for (int i = 0; i < spool::LAN_COUNT; i++)
+      if (!strcmp(arg, spool::lanName((spool::Lan)i))) g_spoolServer.when = (spool::Lan)i;
+  } else fprintf(stderr, "unknown command: spool %s\n", what);
+}
 static SimSystem g_sys;
 static Shell& g_shell = psram::make<Shell>();   // as the firmware builds it
 static InputTracker g_tracker;
@@ -512,10 +555,9 @@ static void wipe() {   // every namespace, every key: all the .sav files
 }
 static bool g_dark = false;   // the top strip's sleep hold: a dark glass until a touch, swallowed as on the board (WakeGate)
 static WakeGate g_wakeGate;
-static void boot(bool seedClock = true) {
+static void boot(bool seedClock) {
   g_dark = false;   // a board boots lit
-  const int n = N_APPS;
-  for (int k = 0; k < n; k++) {   // every game's name fits the launcher's press caption; every picture fits its tile
+  for (int k = 0; k < N_APPS; k++) {   // every game's name fits the launcher's press caption; every picture fits its tile
     assert(launcher::nameFits(APPS[k]->name()));
     assert(APPS[k]->icon().w <= launcher::TILE_W - 2 && APPS[k]->icon().h <= launcher::TILE_H - 2);
   }
@@ -524,7 +566,13 @@ static void boot(bool seedClock = true) {
 #ifndef __EMSCRIPTEN__
   lan::setRadio(g_chaos ? (lan::Radio*)g_chaos : &g_lan);
 #endif
-  g_shell.begin(g_store, APPS, n, &g_sys, APP_IDS);
+  g_station.attach(&g_spoolReader, &g_spoolFlash, &g_spoolServer);
+  g_station.load();
+  spool::setStation(g_hasReader ? &g_station : nullptr);   // as the firmware does after its boot probe
+  static App* apps[N_APPS];
+  static uint8_t ids[N_APPS];
+  const int n = boardApps(apps, ids);
+  g_shell.begin(g_store, apps, n, &g_sys, ids);
   if (seedClock) g_shell.update(now(), g_ms, Input{});   // fixture creation must see the current local play window
 }
 // The browser demo (make web) starts on a guest's launcher, not on making a profile; a board always asks.
@@ -795,6 +843,7 @@ static const Named COMMANDS[] = {
   {"reboot", [](Finger& f, const char*, const char*, const char*) { boot(); f.down = false; }},
   {"sys", [](Finger&, const char* a, const char* b, const char*) { g_sys.set(a, b); }},
   {"feed", [](Finger&, const char* a, const char* b, const char*) { g_feed.set(a, b); }},
+  {"spool", [](Finger&, const char* a, const char* b, const char*) { spoolCmd(a, b); }},
 };
 static void scriptLine(const char* line) {
   static Finger finger;

@@ -75,6 +75,7 @@ test_crc32_SRC :=
 test_skills_SRC :=
 test_pumpkin_SRC := $(wildcard os/*.cpp) $(wildcard games/pumpkin-hide-seek/*.cpp)
 test_radar_SRC := $(wildcard os/*.cpp) $(wildcard games/plane-radar/*.cpp)
+test_spools_SRC := $(wildcard os/*.cpp)
 test_starfighter_SRC := $(wildcard os/*.cpp) $(wildcard games/starfighter/*.cpp)
 test_starfighter_rules_SRC := games/starfighter/rules.cpp
 test_tangle_SRC := $(wildcard os/*.cpp) $(wildcard games/tangle/*.cpp)
