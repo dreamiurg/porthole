@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "air.h"
 #include "lan.h"
+#include "spools.h"
 #include "system.h"
 
 #ifndef PORTHOLE_VERSION
@@ -98,6 +99,15 @@ class Nearby final : public lan::Radio {
   void send(const void* data, size_t len, uint32_t to) override;
   size_t recv(void* buf, size_t cap, uint32_t* from) override;
   int8_t rssi() override;
+};
+
+// The Spools app's export (os/spools.h): while the app is open and the screen lit, one more radio job joins the saved
+// wifi and serves the scan log on port 80 as /spools.json and /spools.csv, named porthole-<4 hex>.local over mDNS.
+class SpoolServer final : public spool::Server {
+ public:
+  void start() override;
+  void stop() override;
+  spool::Lan state(char* addr, size_t n) override;
 };
 
 }  // namespace net

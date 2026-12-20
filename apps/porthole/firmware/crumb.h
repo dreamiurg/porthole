@@ -19,10 +19,10 @@ inline const char* stageName(uint8_t s) {
 }
 // net.cpp's radio jobs, in its Job order (a static_assert there holds them in step).
 constexpr uint8_t NO_JOB = 0xFF;
-constexpr int JOB_COUNT = 9;
+constexpr int JOB_COUNT = 10;
 inline const char* jobName(uint8_t j) {
   static const char* const N[JOB_COUNT] = {"check", "scan", "test", "lookup", "radar", "clock", "zone", "nearby",
-                                           "telemetry"};
+                                           "telemetry", "spools"};
   return j == NO_JOB ? "none" : j < JOB_COUNT ? N[j] : "?";
 }
 

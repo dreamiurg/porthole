@@ -69,6 +69,14 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 [Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. For the adult wheel, dry-fit the halves on the pins and check the puck fits before gluing them together. [Wheel print guide and individual models](hardware/steering-wheel/)
 
+### Spool scanner
+
+Add a PN532 NFC reader (the common V3 module, switched to I2C) to the board's I2C header and a Spools app appears on
+the launcher. Touch a Bambu Lab spool's tag to it and the spool is logged: material, colours, weight, temperatures,
+production date. Take the list to a computer as JSON or CSV, over USB serial or, while the app is open, from
+`http://porthole-xxxx.local/spools.json` on your home network. The tags' key salt is not included: you set it once
+over serial. Details: [apps/porthole/games/spools/export.md](apps/porthole/games/spools/export.md).
+
 ## Contact
 
 Questions, ideas or a story about your build: [hello@porthole.games](mailto:hello@porthole.games). Bugs: [open an issue](https://github.com/dreamiurg/porthole/issues). More about the project and its maker: [porthole.games/about](https://porthole.games/about/).

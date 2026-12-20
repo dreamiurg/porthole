@@ -1,0 +1,7 @@
+# A board without an NFC reader (every board but a spool scanner) never lists Spools: opening it does nothing.
+reset
+profile Sam 18
+wait 300
+app spools
+wait 300
+expect-screen launcher
