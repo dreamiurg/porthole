@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot and Tangle.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle and Kiwi.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -110,6 +110,16 @@ against three bots. Nothing is saved, and there are no sounds. On an Adult profi
 live (speed, hole length, turn, full tilt, dead zone, expo, smoothing, or steering by touch), with a practice arena
 of walls with holes; USE THESE keeps the values for Adult profiles' solo rounds until RESET or a restart. How the steering
 was tuned and tested, and how to record a session: [steering](docs/tangle/steering.md).
+
+## Kiwi: finish my sentence
+
+Open **Kiwi** and pick who: **The dog**, **Grandma**, **A big frog**... then what they do: **likes**, **eats**,
+**sings**... and tap **Go, Kiwi!**. Kiwi the parrot thinks a moment and finishes the line ("The dog likes to swim at
+the beach."). Tap the bubble to read it again, Kiwi or **Again** for a new ending, **New** for a new start. The ending
+is written on the board itself by a tiny language model trained only on Kiwi's own lines, and it may use only the
+words on its list; a line that comes out wrong is never shown. Nothing is saved, and there are no sounds.
+
+Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 
 ## Times Cards: the times tables, a few minutes a day
 

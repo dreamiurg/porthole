@@ -38,6 +38,9 @@ void stop();          // cancel, wait for the writer (at most a token), and free
 #ifdef HOST_BUILD
 namespace test {
 inline void (*onToken)() = nullptr;   // called by the writer after every token: a test holds a line mid-way with it
+// Off: ask() writes the line itself, as the browser build does (a line is ~4 ms here), so a sim's script, whose frames
+// are not real time, and every test that plays a game see the same frames every run. test_lines turns it on.
+inline bool threaded = false;
 }
 #endif
 

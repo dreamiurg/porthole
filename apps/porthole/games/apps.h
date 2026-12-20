@@ -3,6 +3,7 @@
 #pragma once
 #include "games/biscuit/game.h"
 #include "games/invisible-life/game.h"
+#include "games/kiwi/game.h"
 #include "games/living-kingdom/game.h"
 #include "games/marble-kick/game.h"
 #include "games/pets-club/game.h"
@@ -35,12 +36,13 @@ static invisible::Game& g_invisible = psram::make<invisible::Game>();
 static cards::Game& g_cards = psram::make<cards::Game>();
 static rimshot::Game& g_rimshot = psram::make<rimshot::Game>();
 static tangle::Game& g_tangle = psram::make<tangle::Game>();
-static App* const APPS[] = {&g_pets, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle};
+static kiwi::Game& g_kiwigame = psram::make<kiwi::Game>();
+static App* const APPS[] = {&g_pets, &g_kiwigame, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle};
 static constexpr int N_APPS = sizeof APPS / sizeof APPS[0];
 static_assert(N_APPS <= MAX_APPS, "the launcher and Shell hold at most MAX_APPS games: raise it and its layouts first");
 // Each game's stable id, in APPS order: the games a grown-up switched off
 // ("sys"/"games", a bit each) keep these, so an id never changes and is never reused, even once its game is gone.
 // A new game takes the next unused id.
-static constexpr uint8_t APP_IDS[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+static constexpr uint8_t APP_IDS[] = {1, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 static_assert(sizeof APP_IDS == N_APPS, "one id per game, in APPS order");
 static_assert(shell::validIds(APP_IDS, N_APPS), "ids are unique and 1..shell::MAX_GAME_ID");

@@ -1,0 +1,61 @@
+# Kiwi, finish my sentence: pick who (the arrow to the next three), then the doing word, Go, Kiwi thinks and the line
+# types out; the bubble replays it, Kiwi and Again give new endings, New starts over, the circular arrow too, and the
+# house mid-thought leaves.
+reset
+profile Ana 7
+app kiwi
+wait 600
+snap kiwi_who
+expect-screen kiwi_who
+tap 116 131
+wait 500
+snap kiwi_more
+tap 45 107
+wait 500
+expect-screen kiwi_doing
+expect who=3
+snap kiwi_doing
+tap 45 107
+wait 500
+expect-screen kiwi_ready
+snap kiwi_ready
+tap 80 117
+wait 300
+expect-screen kiwi_think
+snap kiwi_think
+wait 1200
+expect-screen kiwi_say
+wait 600
+snap kiwi_typing
+wait 3000
+snap kiwi_said
+expect chars>=1
+tap 80 70
+wait 500
+expect-screen kiwi_say
+tap 80 24
+wait 2500
+expect-screen kiwi_say
+tap 45 107
+wait 2500
+expect-screen kiwi_say
+tap 115 107
+wait 500
+expect-screen kiwi_who
+tap 45 107
+wait 500
+tap 115 107
+wait 500
+tap 120 35
+wait 500
+expect-screen kiwi_who
+tap 45 107
+wait 500
+tap 45 107
+wait 500
+tap 80 117
+wait 480
+expect-screen kiwi_think
+tap 40 35
+wait 500
+expect-screen launcher

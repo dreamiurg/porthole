@@ -128,6 +128,12 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 Before this page (when an event held 6 properties) `uk_sentence` lost `correct` and `book_finished` lost `first`,
 `counted` and `rating`.
 
+## Kiwi
+
+- `line_made` {game, who, doing, seed, chars, tries, ms} once a line Kiwi says: `who` and `doing` the tiles picked
+  (indexes into `games/kiwi/tiles.h`), `seed` the generation seed, `chars` the line's length, `tries` the
+  seeds it took (1 to 3; past 3 Kiwi says its stock line), `ms` from the ask to the line shown. Never the line's text.
+
 ## Adding an event
 
 - Use `telemetry::emit(name, {telemetry::P(key, value)...})`: a literal name, literal keys, a short text or a number.

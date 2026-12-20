@@ -89,6 +89,7 @@ test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
 test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
 test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
+test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_lines_SRC := os/lines.cpp os/llm.cpp
@@ -402,7 +403,7 @@ clean:
 
 # Kiwi's model as C arrays for os/lines.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
 # flavor's lines.o waits for it; its -MMD dependency file takes over after the first build.
-$(KIWI_H): llm/embed.py llm/models/parrot260K.pq8 llm/models/tok512.bin
+$(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	$(PY) llm/embed.py
 	touch $@
 $(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)

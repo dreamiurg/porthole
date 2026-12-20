@@ -46,10 +46,10 @@ template <class T> void fresh(T& g) {
 }
 // Every game's RAM gone, as at a power-on. One line a game: apps.h's table, by name.
 void rebootGames() {
-  fresh(g_pets); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
+  fresh(g_pets); fresh(g_kiwigame); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_invisible);
   fresh(g_cards); fresh(g_rimshot); fresh(g_tangle);
-  static_assert(N_APPS == 15, "a game added to games/apps.h is rebooted here too");
+  static_assert(N_APPS == 16, "a game added to games/apps.h is rebooted here too");
 }
 
 // Sits between the shell and a game: what the game handed over to be saved, and for whom.
