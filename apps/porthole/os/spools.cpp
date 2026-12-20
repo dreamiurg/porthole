@@ -135,6 +135,11 @@ int Log::add(const Spool& s, bool* replaced) {
   return slot;
 }
 
+void Log::dropKeyMissing() {
+  for (int i = n_ - 1; i >= 0; i--)
+    if (rec_[i].state == KEY_MISSING) drop(i);
+}
+
 void Log::drop(int slot) {
   rec_[slot] = rec_[--n_];
   repack_ = true;
@@ -246,6 +251,11 @@ bool Station::setSalt(const uint8_t salt[bambu::SALT]) {
   if (!flash_ || !flash_->save(KEY_NS, "k", salt, bambu::SALT)) return false;
   memcpy(salt_, salt, sizeof salt_);
   salted_ = true;
+  const int before = log_.count();
+  gen_++;
+  log_.dropKeyMissing();
+  gen_++;
+  if (log_.count() != before) log_.save(*flash_, 0);   // every chunk: the entries moved
   return true;
 }
 
@@ -284,7 +294,9 @@ void Station::close() {
 
 void Station::save(const Spool& s, Status st, uint32_t ms) {
   gen_++;
+  const int before = log_.count();
   const int slot = log_.add(s, &replaced_);
+  again_ = !replaced_ && log_.count() <= before;
   gen_++;
   if (flash_) log_.save(*flash_, slot);   // a failed write keeps the spool in RAM; the next save writes every chunk
   show(st, ms);

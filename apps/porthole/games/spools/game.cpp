@@ -32,12 +32,12 @@ void Game::render() {
   const spool::Station* s = spool::station();
   const int newest = s ? s->log().newest() : -1;
   const bool homeDown = ui::pressing(in_, HOME);
-  const View v = {s != nullptr, s ? s->status() : spool::S_READY, s && s->hasSalt(), s && s->replaced(), homeDown,
+  const View v = {s != nullptr, s ? s->status() : spool::S_READY, s && s->hasSalt(), s && s->replaced(), s && s->again(), homeDown,
                   s ? s->log().count() : 0, newest >= 0 ? &s->log().at(newest) : nullptr, lan_, addr_};
   // Repaint only when something shown changed.
-  struct Look { uint8_t reader, status, salt, replaced, homeDown, lan, pad[2]; int32_t count; uint32_t seq, addr; };
+  struct Look { uint8_t reader, status, salt, replaced, homeDown, lan, again, pad; int32_t count; uint32_t seq, addr; };
   static_assert(sizeof(Look) == 20, "hashed as bytes: no padding the compiler may leave unset");
-  const Look look = {v.reader, v.status, v.hasSalt, v.replaced, v.homeDown, v.lan, {}, v.count, v.last ? v.last->seq : 0,
+  const Look look = {v.reader, v.status, v.hasSalt, v.replaced, v.homeDown, v.lan, v.again, 0, v.count, v.last ? v.last->seq : 0,
                      os::crc32(addr_, sizeof addr_)};
   frames_.render(nullptr, 0, os::crc32(&look, sizeof look), [&] { draw(v); });
 }

@@ -37,19 +37,22 @@ void status(const View& v) {
   switch (v.status) {
     case spool::S_READY: if (!v.hasSalt) s = "Ready, no key"; break;
     case spool::S_READING: s = "Reading..."; c = KEY; break;
-    case spool::S_SAVED: s = v.replaced ? "Saved, oldest out" : "Saved"; c = GOOD; break;
+    case spool::S_SAVED: s = v.replaced ? "Saved, oldest out" : v.again ? "Saved again" : "Saved"; c = GOOD; break;
     case spool::S_KEY_MISSING: s = "Logged, no key"; c = WARN; break;
     case spool::S_NOT_BAMBU: s = "Not a Bambu tag"; c = BAD; break;
-    default: s = "Hold still"; c = BAD; break;
+    default: s = "Lifted too soon"; c = BAD; break;
   }
   if (!v.reader) { s = "No reader"; c = BAD; }
   centered(FONT32, s, 125, c);
+  if (v.reader && !v.hasSalt) centered(FONT24, "key: USB spoolkey", 160, DIM);
 }
 
 // The last spool: a ring of its colour (a second colour as the inner band), and what its tag said beside it.
 void last(const View& v) {
-  disc(RING_X, RING_Y, RING_R + 3, RIM);
-  const spool::Spool* p = v.last;
+  disc(RING_X, RING_Y, RING_R + 3, DIM);   // light enough that a black spool still reads as a ring
+  // A tag that was not saved shows no spool, so the one before is not taken for it.
+  const bool none = v.status == spool::S_NOT_BAMBU || v.status == spool::S_FAILED;
+  const spool::Spool* p = none ? nullptr : v.last;
   const bool ok = p && p->state == spool::OK;
   disc(RING_X, RING_Y, RING_R, ok ? rgba565(p->rgba) : BG);
   disc(RING_X, RING_Y, BAND_R, ok ? rgba565(p->colors > 1 ? p->rgba2 : p->rgba) : BG);
@@ -57,7 +60,7 @@ void last(const View& v) {
   disc(RING_X, RING_Y, HOLE_R, BG);
   char a[40] = "", b[40] = "", c[40] = "";
   if (!p) {
-    snprintf(a, sizeof a, "Nothing yet");
+    snprintf(a, sizeof a, "%s", none ? "Nothing saved" : "Nothing yet");
   } else if (!ok) {
     char uid[15];
     spool::hex(p->uid, p->uidLen, uid);

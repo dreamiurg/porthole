@@ -141,6 +141,7 @@ static Stored scans() {
   b.scan(1);
   b.scan(3);
   b.scan(4);   // the white ABS's other tag: the same spool, a new scan
+  CHECK(b.st.again());
   CHECK(b.st.log().count() == 3);
   CHECK(b.st.log().at(2).seq == 4 && b.st.log().at(2).uid[3] == 0x3E && b.st.log().newest() == 2);
   b.scan(0);   // a rescan: updated in place, a new seq
@@ -188,7 +189,7 @@ static Stored keyMissing(const Stored& before) {
   CHECK(c.st.status() == spool::S_KEY_MISSING && c.st.log().count() == 5);
   newest = c.st.log().newest();
   CHECK(c.st.log().at(newest).state == spool::KEY_MISSING && !memcmp(c.st.log().at(newest).uid, uid, 4));
-  CHECK(c.st.setSalt(SALT) && c.st.hasSalt());
+  CHECK(c.st.setSalt(SALT) && c.st.hasSalt() && c.st.log().count() == 4);   // the UID-only entry goes with the key
   c.scan(-1);
   c.r.tag = &tpu;
   c.run(40);

@@ -73,6 +73,7 @@ class Log {
   // The chunk holding slot, or every chunk while the slots in RAM differ from the chunks on flash (after a packed
   // load, a merge, or a write that failed). False: a write failed; the next save writes every chunk.
   bool save(Flash& f, int slot);
+  void dropKeyMissing();         // the UID-only entries: gone once the key is set (scan those tags again)
   void erase(Flash& f) const;    // every chunk
 
  private:
@@ -140,10 +141,12 @@ class Station {
   void update(uint32_t ms, uint32_t nowSec);
   Status status() const { return status_; }
   bool replaced() const { return replaced_; }   // the last save took the oldest spool's place
+  bool again() const { return again_; }   // the last save was a spool already in the log
   const Log& log() const { return log_; }
   Lan lan(char* addr, size_t n) { return server_ ? server_->state(addr, n) : LAN_OFF; }
   // The serial and sim commands.
-  bool setSalt(const uint8_t salt[bambu::SALT]);   // false: it did not save
+  // false: it did not save. Drops the entries logged without it: their tags read whole once scanned again.
+  bool setSalt(const uint8_t salt[bambu::SALT]);
   bool hasSalt() const { return salted_; }
   void clear();
   // A consistent copy of the log from another core (the LAN server): retried while the main loop is changing it.
@@ -157,7 +160,7 @@ class Station {
   Log log_;
   std::atomic<uint32_t> gen_{0};   // odd while the log changes (copyLog's check)
   uint8_t salt_[bambu::SALT] = {};
-  bool salted_ = false, open_ = false, present_ = false, replaced_ = false;
+  bool salted_ = false, open_ = false, present_ = false, replaced_ = false, again_ = false;
   Phase phase_ = PH_FIND;
   Status status_ = S_READY;
   Tag tag_{}, last_{};           // the tag being read; the one read last (not read again while it stays)

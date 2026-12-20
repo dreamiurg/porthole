@@ -12,7 +12,7 @@ constexpr ui::Box HOME = {68, 6, 24, 22};   // logical px, the top of the glass
 struct View {
   bool reader;              // false: no station (a board without a reader never lists the app; tests do)
   spool::Status status;
-  bool hasSalt, replaced, homeDown;
+  bool hasSalt, replaced, again, homeDown;
   int count;
   const spool::Spool* last;   // the spool scanned last, nullptr while the log is empty
   spool::Lan lan;
