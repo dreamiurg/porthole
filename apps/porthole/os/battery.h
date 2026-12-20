@@ -168,6 +168,9 @@ class Gauge {
   // read 90 %. Off the charger a night costs ~40 mV (2026-12-01). Measured from the resting full, so sleeps in a row
   // never walk it lower than this.
   static constexpr int FLOAT_MV = 120;
+  void floated(uint16_t mv) {
+    if (shown_ == 100 && mv < full_ && mv + FLOAT_MV >= base_) full_ = mv;
+  }
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
     if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
@@ -190,7 +193,7 @@ class Gauge {
     } else if (charging_) {
       shown_ = higher(shown_, lower(target(mv), (uint32_t)shown_ + gain));
     } else {   // the resting reading starts the points, so a game's sag after the wake counts only past REST_MIN
-      if (shown_ == 100 && mv < full_ && mv + FLOAT_MV >= base_) full_ = mv;   // full, and only slept since
+      floated(mv);
       shown_ = lower(shown_, pct(mv)); decided_ = true; point(utc, mv);
     }
   }
