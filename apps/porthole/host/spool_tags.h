@@ -75,6 +75,7 @@ inline Dump ntag() {
 
 // The sim's shelf: five spools (the last two are one spool's two tags, the same tray UID), a blank MIFARE Classic
 // card (factory keys: not a Bambu tag) and an NTAG sticker.
+constexpr int SHELF = 7;
 inline const Dump* shelf(int i) {
   static const Made M[] = {
       {{0x5A, 0x3C, 0x91, 0x0E}, "PLA Basic", "PLA", "GFA00", "A00-A0", "2024_03_14_10_22", 0xFF6A13FF, 0, 1000, 190, 230, 55, 0x11},
@@ -83,7 +84,7 @@ inline const Dump* shelf(int i) {
       {{0x6C, 0xB1, 0x0F, 0x3D}, "ABS", "ABS", "GFB00", "B00-W0", "2023_12_01_13_30", 0xF4F4F0FF, 0, 1000, 240, 270, 90, 0x44},
       {{0x6C, 0xB1, 0x0F, 0x3E}, "ABS", "ABS", "GFB00", "B00-W0", "2023_12_01_13_30", 0xF4F4F0FF, 0, 1000, 240, 270, 90, 0x44},
   };
-  static Dump d[7];
+  static Dump d[SHELF];
   static bool made = false;
   if (!made) {
     for (int k = 0; k < 5; k++) d[k] = bambuDump(M[k]);
@@ -92,9 +93,8 @@ inline const Dump* shelf(int i) {
     d[6] = ntag();
     made = true;
   }
-  return i >= 0 && i < 7 ? &d[i] : nullptr;
+  return i >= 0 && i < SHELF ? &d[i] : nullptr;
 }
-constexpr int SHELF = 7;
 
 // Answers like the PN532 driver: every request takes two calls (one to send, one to collect), a sector is
 // authenticated with its trailer's key A before its first block is read, and a refused key or a tag taken away fails

@@ -115,10 +115,8 @@ constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration,
 
 // nvs2: the board check's probe (firmware/main.cpp N, up to 63 bytes), the Spools app's scan log (spool::CHUNKS chunks)
 // and its key's salt, and per kid each game's save there (Rimshot's, and Pets Club's parrot, its side store).
-constexpr size_t CHUNK = sizeof(spool::Chunk);
-constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"c0", CHUNK}, {"c1", CHUNK}, {"c2", CHUNK},
-                            {"c3", CHUNK}, {"c4", CHUNK}, {"c5", CHUNK}, {"c6", CHUNK}, {"c7", CHUNK}};
-static_assert(spool::CHUNKS == 8, "a row above per chunk");
+constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", sizeof(spool::Chunk)}};
+constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the log's other chunks
 constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
@@ -151,7 +149,7 @@ int main() {
   assert(profile <= 79);
   for (const auto& g : games) assert(!stores::second(g.what));   // every save above shipped in nvs and stays there
 
-  const int device2 = entries(DEVICE2) + NAMESPACES2, profile2 = entries(KID2);
+  const int device2 = entries(DEVICE2) + LOG2 + NAMESPACES2, profile2 = entries(KID2);
   const int need2 = device2 + MAX_PROFILES * profile2 + blob(largest(DEVICE2) > largest(KID2) ? largest(DEVICE2) : largest(KID2));
   printf("nvs2 budget: %d entries; the device keeps %d, a profile %d; %d profiles and a rewrite need %d, %d to spare\n",
          USABLE2, device2, profile2, MAX_PROFILES, need2, USABLE2 - need2);

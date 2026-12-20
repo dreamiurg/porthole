@@ -12,6 +12,7 @@ const uint8_t ADDR = 0x24;
 const uint8_t TFI_HOST = 0xD4, TFI_CHIP = 0xD5;
 const uint8_t GET_FIRMWARE = 0x02, SAM_CONFIG = 0x14, RF_CONFIG = 0x32, IN_DATA = 0x40, IN_LIST = 0x4A;
 const uint8_t MIFARE_AUTH_A = 0x60, MIFARE_READ = 0x30;
+const uint8_t FIELD_OFF[] = {RF_CONFIG, 0x01, 0x00};
 const uint32_t ANSWER_MS = 250;   // a request not answered by then failed (the tag left, or the chip is gone)
 
 enum Wait : uint8_t { W_NONE, W_ACK, W_ANSWER };
@@ -61,11 +62,13 @@ spool::Poll parseAnswer(const uint8_t* f, int max) {
 spool::Poll collect() {
   if (g_wait == W_NONE) return spool::P_FAIL;
   if (millis() - g_sent > ANSWER_MS) { g_wait = W_NONE; return spool::P_FAIL; }
+  // The status byte alone first: not ready is the common case, and every read starts again with it.
+  if (Wire.requestFrom((int)ADDR, 1) != 1 || !(Wire.read() & 1)) return spool::P_BUSY;
   uint8_t b[48];
   const int want = g_wait == W_ACK ? 7 : (int)sizeof b;
   if (Wire.requestFrom((int)ADDR, want) != (size_t)want) return spool::P_BUSY;
   for (int i = 0; i < want; i++) b[i] = (uint8_t)Wire.read();
-  if (!(b[0] & 1)) return spool::P_BUSY;   // the status byte: not ready yet
+  if (!(b[0] & 1)) return spool::P_BUSY;
   if (g_wait == W_ANSWER) { g_wait = W_NONE; return parseAnswer(b + 1, want - 1); }
   static const uint8_t ACK[] = {0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00};
   if (memcmp(b + 1, ACK, sizeof ACK)) { g_wait = W_NONE; return spool::P_FAIL; }
@@ -106,7 +109,6 @@ bool probe() {
   if (!found) return false;
   static const uint8_t SAM[] = {SAM_CONFIG, 0x01, 0x14, 0x00};               // normal mode, no IRQ line
   static const uint8_t RETRIES[] = {RF_CONFIG, 0x05, 0xFF, 0x01, 0x02};     // an empty field answers at once
-  static const uint8_t FIELD_OFF[] = {RF_CONFIG, 0x01, 0x00};
   return call(SAM, sizeof SAM, 40) && call(RETRIES, sizeof RETRIES, 40) && call(FIELD_OFF, sizeof FIELD_OFF, 40);
 }
 
@@ -146,7 +148,6 @@ spool::Poll Reader::read(uint8_t block, const uint8_t key[bambu::KEY], uint8_t o
 }
 
 void Reader::idle() {
-  static const uint8_t FIELD_OFF[] = {RF_CONFIG, 0x01, 0x00};
   g_op = OP_NONE;
   g_sector = -1;
   if (g_wait != W_NONE) delay(20);   // let a request in flight finish before the next frame

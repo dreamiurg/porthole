@@ -490,9 +490,8 @@ static void spoolCmd(const char* what, const char* arg) {
   else if (!strcmp(what, "csv")) spool::csv(g_station.log(), putOut, nullptr);
   else if (!strcmp(what, "clear")) g_station.clear();
   else if (!strcmp(what, "lan")) {
-    static const char* const L[] = {"off", "nowifi", "joining", "serving"};
     for (int i = 0; i < spool::LAN_COUNT; i++)
-      if (!strcmp(arg, L[i])) g_spoolServer.when = (spool::Lan)i;
+      if (!strcmp(arg, spool::lanName((spool::Lan)i))) g_spoolServer.when = (spool::Lan)i;
   } else fprintf(stderr, "unknown command: spool %s\n", what);
 }
 static SimSystem g_sys;

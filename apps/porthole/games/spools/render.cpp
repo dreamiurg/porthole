@@ -22,7 +22,6 @@ uint16_t rgba565(const uint8_t* c) { return c565((uint32_t)c[0] << 16 | (uint32_
 void centered(const font::Font& f, const char* s, int cy, uint16_t c) {
   font::text(f, s, CX - font::textWidth(f, s) / 2, cy - f.lineHeight / 2, c);
 }
-template <size_t N> void fieldText(const char (&f)[N], char* out) { memcpy(out, f, N); out[N] = 0; }
 
 void home(bool down) {
   const int cx = (HOME.x + HOME.w / 2) * 3, cy = (HOME.y + HOME.h / 2) * 3;
@@ -65,13 +64,14 @@ void last(const View& v) {
     snprintf(a, sizeof a, "Tag %s", uid);
     snprintf(b, sizeof b, "needs the key");
   } else {
-    fieldText(p->type, a);
-    if (!a[0]) fieldText(p->material, a);
+    char type[17], material[9];
+    spool::field(p->type, type);
+    spool::field(p->material, material);
+    snprintf(a, sizeof a, "%s", type[0] ? type : material);
     snprintf(b, sizeof b, "%u g  %u.%02u mm", p->weight, p->diameter / 100, p->diameter % 100);
-    char made[17];
-    fieldText(p->made, made);
+    char made[32];
+    spool::madeText(p->made, made);
     snprintf(c, sizeof c, "made %.7s", made);   // the year and month
-    for (char* q = c; *q; q++) if (*q == '_') *q = '-';
   }
   font::text(FONT24, a, INFO_X, RING_Y - 52, PAPER);
   font::text(FONT24, b, INFO_X, RING_Y - 12, DIM);

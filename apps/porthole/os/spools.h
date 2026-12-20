@@ -6,6 +6,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <atomic>
 #include "bambu.h"
 
@@ -68,9 +69,9 @@ class Log {
   void load(Flash& f);           // what is stored; a chunk that does not read is skipped (and rewritten on its next add)
   bool saveSlot(Flash& f, int slot) const;   // the chunk holding it
   void erase(Flash& f) const;    // every chunk
-  void fill(int chunk, Chunk& c) const;   // a chunk as stored (tests, saveSlot)
 
  private:
+  void fill(int chunk, Chunk& c) const;   // a chunk as stored
   Spool rec_[CAP];
   int n_ = 0;
   uint32_t seq_ = 0;
@@ -81,6 +82,11 @@ using Put = void (*)(void* ctx, const char* text);
 void json(const Log& log, Put put, void* ctx);
 void csv(const Log& log, Put put, void* ctx);
 void hex(const uint8_t* p, int n, char* out);   // upper case, 2n chars and a NUL
+void madeText(const char (&made)[16], char out[32]);   // the tag's "2022_10_15_09_36" as "2022-10-15T09:36"
+template <size_t N> void field(const char (&f)[N], char (&out)[N + 1]) {   // a fixed-size field as text
+  memcpy(out, f, N);
+  out[N] = 0;
+}
 
 // One step of a tag read at a time, so the frame never waits on the I2C bus: each call does at most one short
 // transfer and says P_BUSY until its answer is in.
@@ -100,6 +106,10 @@ class Reader {
 
 // The LAN export: while the app is open and lit the board joins the saved wifi and serves /spools.json and /spools.csv.
 enum Lan : uint8_t { LAN_OFF, LAN_NO_WIFI, LAN_JOINING, LAN_SERVING, LAN_COUNT };
+inline const char* lanName(Lan l) {   // the sim's and the debug line's names
+  static const char* const N[LAN_COUNT] = {"off", "nowifi", "joining", "serving"};
+  return l < LAN_COUNT ? N[l] : "?";
+}
 class Server {
  public:
   virtual void start() = 0;

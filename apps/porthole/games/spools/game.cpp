@@ -47,10 +47,8 @@ void Game::debugPrint() {
   if (!s) { printf("[spools reader=0]\nscreen=%s\n", screenName()); return; }
   static const char* const ST[] = {"ready", "reading", "saved", "key_missing", "not_bambu", "failed"};
   static_assert(sizeof ST / sizeof *ST == spool::S_COUNT, "a name per status");
-  static const char* const LAN[] = {"off", "nowifi", "joining", "serving"};
-  static_assert(sizeof LAN / sizeof *LAN == spool::LAN_COUNT, "a name per LAN state");
   printf("[spools reader=1 status=%s count=%d salt=%d replaced=%d lan=%s]\nscreen=%s\n", ST[s->status()],
-         s->log().count(), s->hasSalt(), s->replaced(), LAN[lan_], screenName());
+         s->log().count(), s->hasSalt(), s->replaced(), spool::lanName(lan_), screenName());
 }
 
 }  // namespace spools

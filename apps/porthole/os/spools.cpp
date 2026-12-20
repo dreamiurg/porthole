@@ -1,6 +1,7 @@
 #include "spools.h"
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "psram.h"
 #include "save.h"
 
@@ -9,44 +10,27 @@ namespace {
 constexpr uint32_t FIND_MS = 120;    // between looks for a tag while the field is empty or holds the last one
 constexpr uint32_t RESULT_MS = 1500; // a result stays on screen at least this long, then "ready" once the tag is gone
 
-bool same(const Tag& a, const Tag& b) { return a.uidLen == b.uidLen && !memcmp(a.uid, b.uid, a.uidLen); }
 bool zero(const uint8_t* p, int n) {
   for (int i = 0; i < n; i++)
     if (p[i]) return false;
   return true;
 }
 // The same spool: the same tray UID, or the same tag (a tag first logged without the salt, then read whole).
+bool sameUid(const uint8_t* a, int na, const uint8_t* b, int nb) { return na == nb && !memcmp(a, b, (size_t)na); }
+bool same(const Tag& a, const Tag& b) { return sameUid(a.uid, a.uidLen, b.uid, b.uidLen); }
 bool sameSpool(const Spool& a, const Spool& b) {
   if (!zero(a.tray, 16) && !memcmp(a.tray, b.tray, 16)) return true;
-  return a.uidLen == b.uidLen && !memcmp(a.uid, b.uid, a.uidLen);
+  return sameUid(a.uid, a.uidLen, b.uid, b.uidLen);
 }
 void cut(char* dst, size_t n, const char* src) { strncpy(dst, src, n); }   // no NUL when full: readers stop at n
 
-// Seconds since 1970 as "YYYY-MM-DDTHH:MM:SS" (days to a civil date: H. Hinnant's algorithm).
+// Seconds since 1970 as "YYYY-MM-DDTHH:MM:SS".
 void isoTime(uint32_t t, char out[32]) {
-  const int32_t z = (int32_t)(t / 86400) + 719468, era = z / 146097;
-  const uint32_t doe = (uint32_t)(z - era * 146097), yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-  const uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
-  const uint32_t d = doy - (153 * mp + 2) / 5 + 1, m = mp < 10 ? mp + 3 : mp - 9;
-  const uint32_t y = yoe + (uint32_t)era * 400 + (m <= 2);
-  const uint32_t s = t % 86400;
-  snprintf(out, 32, "%04u-%02u-%02uT%02u:%02u:%02u", (unsigned)y, (unsigned)m, (unsigned)d, (unsigned)(s / 3600),
-           (unsigned)(s / 60 % 60), (unsigned)(s % 60));
+  const time_t tt = (time_t)t;
+  tm c{};
+  gmtime_r(&tt, &c);
+  strftime(out, 32, "%Y-%m-%dT%H:%M:%S", &c);
 }
-// The tag's "2022_10_15_09_36" as "2022-10-15T09:36"; anything else as it is.
-void madeText(const Spool& s, char out[32]) {
-  char m[17] = {};
-  memcpy(m, s.made, sizeof s.made);
-  int y, mo, d, h, mi;
-  if (sscanf(m, "%4d_%2d_%2d_%2d_%2d", &y, &mo, &d, &h, &mi) == 5) snprintf(out, 32, "%04d-%02d-%02dT%02d:%02d", y, mo, d, h, mi);
-  else memcpy(out, m, 17);
-}
-// A fixed-size field as text.
-template <size_t N> void field(const char (&f)[N], char (&out)[N + 1]) {
-  memcpy(out, f, N);
-  out[N] = 0;
-}
-
 struct Row {   // one spool's export fields as text
   char uid[15], tray[33], type[17], material[9], materialId[9], variantId[9], made[32], scanned[32], color[9], color2[9];
   explicit Row(const Spool& s) {
@@ -56,7 +40,7 @@ struct Row {   // one spool's export fields as text
     field(s.material, material);
     field(s.materialId, materialId);
     field(s.variantId, variantId);
-    madeText(s, made);
+    madeText(s.made, made);
     isoTime(s.scanned, scanned);
     hex(s.rgba, s.state == OK ? 4 : 0, color);
     hex(s.rgba2, s.colors > 1 ? 4 : 0, color2);
@@ -75,6 +59,15 @@ template <class F> void inOrder(const Log& log, F each) {
   for (int i = 0; i < n; i++) each(log.at(order[i]));
 }
 }  // namespace
+
+// The tag's "2022_10_15_09_36" as "2022-10-15T09:36"; anything else as it is.
+void madeText(const char (&made)[16], char out[32]) {
+  char m[17] = {};
+  memcpy(m, made, sizeof made);
+  int y, mo, d, h, mi;
+  if (sscanf(m, "%4d_%2d_%2d_%2d_%2d", &y, &mo, &d, &h, &mi) == 5) snprintf(out, 32, "%04d-%02d-%02dT%02d:%02d", y, mo, d, h, mi);
+  else memcpy(out, m, 17);
+}
 
 void hex(const uint8_t* p, int n, char* out) {
   static const char D[] = "0123456789ABCDEF";
