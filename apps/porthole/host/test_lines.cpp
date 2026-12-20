@@ -44,8 +44,9 @@ static void wordList() {
   lines::Ask a = cue("I want", 3);
   a.words = WORDS; a.nWords = (int)(sizeof WORDS / sizeof WORDS[0]);
   CHECK(!strcmp(write(a), "a cracker!"));
-  for (uint64_t seed = 1; seed <= 20; seed++) {
+  for (uint64_t seed = 1; seed <= 40; seed++) {
     a.seed = seed;
+    a.maxTokens = seed <= 20 ? 32 : (int)(seed - 20) % 6 + 1;   // cut short too: a part-word is never left
     const char* line = write(a);
     char word[32]; int n = 0;
     for (const char* c = line;; c++) {   // every word on the list, lowercase
@@ -122,11 +123,25 @@ static void stopMidLine() {
   CHECK(lines::state() == lines::IDLE);
 }
 
+// A start that fills the model's memory: the line is cut to fit, never past it.
+static void longStart() {
+  char start[200];
+  memset(start, 0, sizeof start);
+  for (int i = 0; i < 94; i += 2) { start[i] = (char)0xD0; start[i + 1] = (char)0x96; }   // 47 x U+0416: byte tokens
+  lines::Ask a = cue(start, 5);
+  a.maxTokens = 200;
+  write(a);
+  for (int i = 0; i < 150; i++) start[i] = (char)('a' + i % 26);
+  start[150] = 0;   // cut to 95 bytes
+  write(cue(start, 6));
+}
+
 int main() {
   CHECK(lines::state() == lines::IDLE && !*lines::line());
   sameSeedSameLine();
   wordList();
   typewriter();
+  longStart();
   cancelMidLine();
   stopMidLine();
   printf("test_lines: %d checks passed\n", checks);

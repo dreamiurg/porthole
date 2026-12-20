@@ -23,6 +23,7 @@ class Model {
   void release();
   float* forward(int token, int pos);   // the logits for the next token after token at pos
   const Config& config() const { return c_; }
+  int maxSeq() const { return maxSeq_; }
 
  private:
   Config c_{};
@@ -99,7 +100,8 @@ class Gen {
   void start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow& allow);   // an Allow with no list: any word
   int step();   // 0 a start token, 1 a token written, -1 done
   const char* text() const { return text_; }
-  int length() const { return len_; }   // text only grows while a line is written
+  int length() const { return len_; }
+  int wholeWords() const;   // the length of text up to its last whole word: those bytes never change
 
  private:
   Model* m_ = nullptr; const Tokenizer* t_ = nullptr; Allow* allow_ = nullptr;
@@ -112,6 +114,7 @@ class Gen {
   void mask(float* logits, int n);
   int topP(float* logits, int n);
   void append(const char* p);
+  void endWord();
 };
 
 void* ram(size_t n);   // PSRAM on the board, the heap on the host; zeroed

@@ -351,6 +351,8 @@ void Gen::start(Model& m, const Tokenizer& t, const char* prompt, const Settings
   m_ = &m; t_ = &t; s_ = s; allow_ = &allow; rng_.s = s.seed ? s.seed : 1;
   n_ = t.encode(prompt, prompt_, (int)(sizeof prompt_ / sizeof prompt_[0]));
   pos_ = 0; token_ = prompt_[0]; written_ = 0; len_ = 0; text_[0] = 0; done_ = false;
+  if (s_.maxNew > m.maxSeq() - n_) s_.maxNew = m.maxSeq() - n_;   // the line ends before the KV cache does
+  if (s_.maxNew <= 0 || n_ > m.maxSeq()) done_ = true;
   allow_->reset();
 }
 
@@ -389,10 +391,24 @@ int Gen::topP(float* logits, int n) {
   return idx[last].i;
 }
 
+int Gen::wholeWords() const {
+  int n = len_;
+  while (n > 0 && letter(text_[n - 1])) n--;
+  return n;
+}
+
+// Cut short with a word list on: a part-word is not on the list, so it goes, and the gap before it.
+void Gen::endWord() {
+  if (!allow_->on() || allow_->atWordEnd()) return;
+  len_ = wholeWords();
+  while (len_ > 0 && text_[len_ - 1] == ' ') len_--;
+  text_[len_] = 0;
+}
+
 void Gen::append(const char* p) {
   if (!len_) while (*p == ' ') p++;   // the line starts at its first word
   const int n = (int)strlen(p);
-  if (len_ + n >= (int)sizeof text_) { done_ = true; return; }
+  if (len_ + n >= (int)sizeof text_) { done_ = true; endWord(); return; }
   memcpy(text_ + len_, p, n + 1); len_ += n;
 }
 
@@ -408,7 +424,7 @@ int Gen::step() {
   allow_->take(p);
   append(p);
   token_ = next; written_++;
-  if (written_ >= s_.maxNew) done_ = true;
+  if (written_ >= s_.maxNew) { done_ = true; endWord(); }
   // on an allowlist, a sentence's end is the line's end: the list has no way to say more than one
   if (allow_->on() && written_ > 2 && (strchr(p, '.') || strchr(p, '!') || strchr(p, '?'))) done_ = true;
   return 1;

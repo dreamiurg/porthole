@@ -15,7 +15,7 @@
 namespace lines {
 namespace {
 
-constexpr int MAX_SEQ = 64;   // the KV cache's length: a start of up to ~30 tokens and a line of up to maxTokens
+constexpr int MAX_SEQ = 128;   // the KV cache's length: any start (at most 96 tokens) and a line, cut to fit
 // ~5 KB in PSRAM beside the model's state, so the request and the line take no static internal RAM. The writer reads
 // the request and writes the line only while g_alive; the loop touches them only while it is not.
 struct Engine {
@@ -46,7 +46,7 @@ void write() {   // the writer: one line
   if (load(e)) {
     e.gen.start(e.m, e.t, e.start, e.set, e.allow);
     while (!g_cancel.load(std::memory_order_relaxed) && e.gen.step() >= 0) {
-      g_shown.store(e.gen.length(), std::memory_order_release);
+      g_shown.store(e.gen.wholeWords(), std::memory_order_release);
 #ifdef HOST_BUILD
       if (test::onToken) test::onToken();
 #endif
@@ -67,16 +67,15 @@ void join() { while (g_alive.load(std::memory_order_acquire)) vTaskDelay(1); }
 bool spawn() { write(); return true; }   // no threads in the browser build: a line there is ~20 ms
 void join() {}
 #else
-std::thread g_thread;
-bool spawn() { g_thread = std::thread(write); return true; }
-void join() { if (g_thread.joinable()) g_thread.join(); }
+// Detached, as the board's task: a sim that exits with a line written and no stop() must not abort on a joinable thread.
+bool spawn() { std::thread(write).detach(); return true; }
+void join() { while (g_alive.load(std::memory_order_acquire)) std::this_thread::yield(); }
 #endif
 
 }  // namespace
 
 bool ask(const Ask& a) {
   if (g_alive.load(std::memory_order_acquire)) return false;
-  join();   // the last writer has finished: only its thread is left to reap
   if (!g_engine) {
     void* p = llm::ram(sizeof(Engine));
     if (!p) return false;
