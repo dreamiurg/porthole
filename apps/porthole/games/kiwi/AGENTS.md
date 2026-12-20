@@ -17,7 +17,8 @@ pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet Extra
 - Doing (`kiwi_doing`): the start so far in the bubble, three doing tiles (purple) and the arrow.
 - Ready (`kiwi_ready`): the start in the bubble and one big green "Go, Kiwi!". Tapping Kiwi goes too.
 - Think (`kiwi_think`): Kiwi bobs its head, the bubble shows the start and dots. At least `THINK_MS` (700 ms).
-- Say (`kiwi_say`): the whole line types out a word every `WORD_MS` (280 ms), Kiwi's beak moving. Then: tap the bubble
+- Say (`kiwi_say`): the whole line types out a word every `WORD_MS` (280 ms), Kiwi's beak moving; the kid's start
+  stays in ink and Kiwi's half is in Kiwi's green, so it is clear who wrote what. Then: tap the bubble
   to type it again, Kiwi or Again for a new ending of the same start (a new seed), New for a new start.
 - The circular arrow (top right) starts over from Who on any page; the house (top left) leaves. Leaving mid-thought
   cancels the line.
@@ -32,6 +33,10 @@ pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet Extra
   stock line "Squawk! Let me think...", which also comes if no line is made within `GIVE_UP_MS` (8 s; no memory for the
   engine, say). The kid never sees a line that was thrown away: the line is checked whole
   before it types out.
+- Again on one start avoids its last three topics (`Recent`, `topicOf` in `line.h`: a line's first word that is not a
+  little word, "pizza" in "pizza and cookies."): a line on one is asked again with the next seed, up to
+  `REPEAT_TRIES` (4) more, then said anyway. The safety rule above is unchanged; a repeat is never thrown away for the
+  stock line. With 9 Agains on every start, a recent topic came back in 51 of 576 lines on plain seeds, 3 in the game.
 - The tiles (`tiles.h`) are the corpus's starts: a new tile needs corpus lines for it and a new model.
 
 ## Stars and telemetry
@@ -43,5 +48,5 @@ pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet Extra
 ## Tests
 
 `host/test_kiwi.cpp`: the start and the usable rule; every start over 20 seeds (at least 95 % usable, 60 % distinct,
-and how many copy a corpus line whole; `build/host/test_kiwi --lines` prints them); the pages tapped through, the star,
+and how many copy a corpus line whole; `build/host/test_kiwi --lines` prints them); the pages tapped through, the star, repeats on Again (`variety`),
 leaving mid-thought.

@@ -31,7 +31,8 @@ constexpr Palette PAL;
 // The native panels' colors: ink on cream, white words on deep fills.
 constexpr uint16_t INK = rgb(0x24304a), HINT = rgb(0x5a6378), CREAM = rgb(0xfffbef), SHADOW = rgb(0x4b8fa6),
                    WHO_C = rgb(0xc8432a), DOING_C = rgb(0x5d47a8), GO_C = rgb(0x2a7f3a), BTN = rgb(0xe0782a),
-                   BTN_D = rgb(0x9a4a14), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550);
+                   BTN_D = rgb(0x9a4a14), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550),
+                   KIWI_INK = rgb(0x1f7a35);   // Kiwi's half of the line, in Kiwi's green
 
 // Kiwi, 18 x 24, facing right; the second frame has the beak open.
 constexpr int KW = 18, KH = 24;
@@ -126,6 +127,28 @@ void more(const View& v) {
   const int arrow[] = {cx - 8, cy - 14, cx + 10, cy, cx - 8, cy + 14};
   canvas::poly(arrow, 3, WHITE);
 }
+// s wrapped and centered in w like font::textBox, in ink up to byte `split`, then in KIWI_INK.
+struct TwoTone { const font::Font& f; const char* s; int split; uint16_t ink; };
+void twoTone(const TwoTone& t, int x, int w, int y) {
+  const font::Font& f = t.f;
+  const char* s = t.s;
+  const int split = t.split;
+  const uint16_t ink = t.ink;
+  uint16_t starts[6];
+  const int lines = font::wrap(f, s, w, starts, 6), len = (int)strlen(s);
+  for (int i = 0; i < lines && i < 6; i++, y += f.lineHeight) {
+    const int a = starts[i];
+    int e = i + 1 < lines && i + 1 < 6 ? starts[i + 1] : len;
+    while (e > a && (s[e - 1] == ' ' || s[e - 1] == '\n')) e--;
+    char line[96], head[96];
+    snprintf(line, sizeof line, "%.*s", e - a, s + a);
+    const int cut = split <= a ? 0 : split >= e ? e - a : split - a;
+    snprintf(head, sizeof head, "%.*s", cut, line);
+    const int x0 = x + (w - font::textWidth(f, line)) / 2;
+    const int x1 = font::text(f, head, x0, y, ink);
+    font::text(f, line + cut, cut ? x1 : x0, y, KIWI_INK);
+  }
+}
 void bubble(const View& v) {
   const canvas::Box b = px(BUBBLE);
   const int tail[] = {246, b.y0 - 24, 228, b.y0 + 6, 264, b.y0 + 6};
@@ -144,7 +167,8 @@ void bubble(const View& v) {
   const int w = b.x1 - b.x0 - 40, room = b.y1 - b.y0 - 16;
   const font::Font& f = font::textHeight(FONT30, s, w, 0) <= room ? FONT30 : FONT24;
   const int h = font::textHeight(f, s, w, 0);
-  font::textBox({&f, (int16_t)w, 0, 0, font::Align::CENTER}, s, b.x0 + 20, (b.y0 + b.y1 - h) / 2, hint ? HINT : INK);
+  const int kiwiFrom = v.page == Page::Say ? (int)strlen(v.start) + 1 : (int)strlen(s);   // the kid's start, then Kiwi's
+  twoTone({f, s, kiwiFrom, hint ? HINT : INK}, b.x0 + 20, w, (b.y0 + b.y1 - h) / 2);
 }
 }  // namespace
 

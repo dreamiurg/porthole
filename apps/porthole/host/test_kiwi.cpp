@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <set>
+#include <vector>
 #include <string>
 #include <fstream>
 #include <thread>
@@ -143,11 +144,57 @@ static void pages() {
   g.leave();
 }
 
+// Again and again on every start: how often a line comes back to a topic of the last Recent::N lines, as plain seeds
+// would say it and as the game does (it asks again for a fresh topic). The polish of playtest finding 7.
+static int topicRepeats(const std::vector<std::string>& said) {
+  int n = 0;
+  for (size_t i = 0; i < said.size(); i++)
+    for (size_t j = i > (size_t)Recent::N ? i - Recent::N : 0; j < i; j++)
+      if (topicOf(said[i].c_str()) && topicOf(said[i].c_str()) == topicOf(said[j].c_str())) { n++; break; }
+  return n;
+}
+static void pickTile(Game& g, int idx) {
+  for (int i = 0; i < idx / paint::PER_PAGE; i++) { tap(g, paint::MORE); settle(g, 12); }
+  tap(g, paint::TILE[idx % paint::PER_PAGE]); settle(g, 12);
+}
+static void variety() {
+  CHECK(topicOf("pizza and cookies.") == topicOf("pizza for lunch!") && topicOf("pizza.") != topicOf("cake."));
+  CHECK(topicOf("to the park.") == topicOf("the park!") && topicOf("a.") == 0);
+  constexpr int LINES = 9;
+  static Game g;
+  Profile p{2, "Bo", 0, 7, 0};
+  SaveSlot none{};
+  AppEnter e{&p, &p, &none, 1, 1790000000u, ms, false, nullptr};
+  int plain = 0, game = 0, all = 0;
+  for (int w = 0; w < N_WHO; w++)
+    for (int d = 0; d < N_DOING; d++) {
+      char start[48];
+      startOf(w, d, start, sizeof start);
+      std::vector<std::string> seeds, kiwi;
+      for (uint32_t s = 1; s <= LINES; s++) seeds.push_back(say(start, s * 2654435761u));
+      g.enter(e); settle(g);
+      pickTile(g, w); pickTile(g, d);
+      tap(g, paint::GO); settle(g, 60);
+      for (int i = 0; i < LINES; i++) {
+        CHECK(on(g, "kiwi_say"));
+        kiwi.push_back(g.line());
+        CHECK(usable(g.line(), d) || !strcmp(g.line(), STOCK_LINE));   // the safety rule is untouched
+        tap(g, paint::AGAIN); settle(g, 60);
+      }
+      g.leave();
+      plain += topicRepeats(seeds); game += topicRepeats(kiwi); all += LINES;
+    }
+  printf("kiwi again x%d on every start: a recent topic again in %d of %d lines with plain seeds, %d in the game\n",
+         LINES, plain, all, game);
+  CHECK(game * 3 <= plain);   // at least two thirds of the repeats gone
+}
+
 int main(int argc, char** argv) {
   const bool print = argc > 1 && !strcmp(argv[1], "--lines");
   text();
   allLines(print);
   pages();
+  variety();
   lines::stop();   // the model's RAM back (ASan)
   printf("test_kiwi: %d checks passed\n", checks);
   return 0;
