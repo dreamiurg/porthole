@@ -95,15 +95,24 @@ int Log::newest() const {
   return best;
 }
 
-int Log::add(const Spool& s, bool* replaced) {
-  if (replaced) *replaced = false;
+// The spool's entry (same tray UID), and in *tagOnly an entry of its tag by UID that has no tray, or any entry of
+// its tag when s itself has none.
+int Log::find(const Spool& s, int* tagOnly) const {
   const bool decoded = !zero(s.tray, 16);
-  int slot = -1, tagOnly = -1;   // the spool's entry; its tag's UID-only entry
+  int slot = -1;
   for (int i = 0; i < n_; i++) {
     const bool tray = !zero(rec_[i].tray, 16);
     if (decoded && tray && !memcmp(rec_[i].tray, s.tray, 16)) slot = i;
-    else if (sameUid(rec_[i].uid, rec_[i].uidLen, s.uid, s.uidLen) && (!tray || !decoded)) tagOnly = i;
+    else if (sameUid(rec_[i].uid, rec_[i].uidLen, s.uid, s.uidLen) && (!tray || !decoded)) *tagOnly = i;
   }
+  return slot;
+}
+
+int Log::add(const Spool& s, bool* replaced) {
+  if (replaced) *replaced = false;
+  const bool decoded = !zero(s.tray, 16);
+  int tagOnly = -1;
+  int slot = find(s, &tagOnly);
   if (!decoded && tagOnly >= 0 && !zero(rec_[tagOnly].tray, 16)) {   // a decoded spool's tag read without the key
     rec_[tagOnly].scanned = s.scanned;
     rec_[tagOnly].seq = ++seq_;

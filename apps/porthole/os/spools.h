@@ -77,6 +77,7 @@ class Log {
 
  private:
   void fill(int chunk, Chunk& c) const;   // a chunk as stored
+  int find(const Spool& s, int* tagOnly) const;
   void drop(int slot);
   Spool rec_[CAP];
   int n_ = 0;

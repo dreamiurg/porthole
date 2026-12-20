@@ -41,7 +41,7 @@ and is read again from the start.
 Blocks read: 1 (variant and material ids), 2 (material), 4 (detailed type), 5 (colour RGBA, weight, diameter), 6 (bed
 and nozzle temperatures), 9 (tray UID), 12 (production date), 16 (a second colour). The same spool has two tags with
 the same tray UID; a rescan of either updates the one entry (new `seq` and time), it never adds a second. A tag logged
-without the key is merged into its spool's entry once either tag is read whole, and a decoded spool scanned again
+without the key is merged into its spool's entry once that tag is read whole, and a decoded spool scanned again
 without the key keeps its data (only `seq` and the time change).
 
 ## The log
