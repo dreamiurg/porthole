@@ -1,0 +1,49 @@
+reset
+spool reader
+profile Rae 18
+wait 600
+echo DOUBLE_NEXT_FROM_P1
+tap 96 135
+wait 120
+tap 96 135
+wait 600
+debug
+echo DOUBLE_NEXT_AGAIN
+tap 96 135
+wait 120
+tap 96 135
+wait 600
+debug
+tap 96 135
+wait 600
+debug
+echo DOUBLE_PREV_FROM_WS
+tap 64 135
+wait 120
+tap 64 135
+wait 600
+debug
+snap ws_back_p3
+tap 64 135
+wait 600
+tap 64 135
+wait 600
+debug
+echo PREV_ON_P1_POSITION
+tap 64 135
+wait 600
+debug
+echo SLOW_TAP_SEQUENCE_450
+tap 96 135
+wait 450
+tap 96 135
+wait 450
+tap 96 135
+wait 450
+debug
+echo TOP_BACK_TO_PICKER
+tap 80 12
+wait 800
+screen
+snap ws_picker
+ui

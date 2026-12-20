@@ -1,0 +1,23 @@
+reset
+profile Sam 8
+wait 600
+debug
+snap nr_p1
+tap 96 135
+wait 600
+debug
+snap nr_p2
+tap 96 135
+wait 600
+debug
+snap nr_p3
+ui
+echo TRY_NEXT_ON_LAST
+tap 96 135
+wait 600
+debug
+tap 64 135
+wait 600
+tap 64 135
+wait 600
+debug

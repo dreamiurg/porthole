@@ -70,6 +70,7 @@ class App {
   virtual void render() = 0;
   virtual Surface surface() const { return SURFACE_INDEXED; }   // polled every frame: a game may switch per screen
   virtual bool quiz() const { return false; }    // takes AppEnter::warmup (one game: Times Cards)
+  virtual bool addon() const { return false; }   // a maker add-on, not a game: the launcher's Workshop, after the games
   virtual Tint tint() const = 0;
   virtual bool asleep() const = 0;               // backlight dimming policy
   virtual bool soundOn(uint32_t ms) = 0;         // the shell gates this with the profile's mute

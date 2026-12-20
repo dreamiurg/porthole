@@ -39,6 +39,7 @@ class Game final : public App {
   bool takeSave(const void**, size_t*, bool) override { return false; }
   bool wantsHome() override { bool h = home_; home_ = false; return h; }
   void leave() override;
+  bool addon() const override { return true; }   // the Workshop: a maker build, listed after the games
   const char* screenName() const override { return spool::station() ? "spools" : "spools_noreader"; }
   void debugPrint() override;
   void debugCmd(const char*) override {}

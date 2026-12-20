@@ -493,7 +493,9 @@ void Shell::updateSysGames() {
 }
 void Shell::toggleGame(int k) {
   const uint32_t off = gamesOff_ ^ gameBit(ids_[k]);
-  if (allOff(ids_, nApps_, off)) { toast("Keep one game on"); return; }
+  uint32_t addons = 0;   // an add-on is no game: one left on does not keep a game on
+  for (int j = 0; j < nApps_; j++) if (apps_[j]->addon()) addons |= gameBit(ids_[j]);
+  if (allOff(ids_, nApps_, off | addons)) { toast("Keep one game on"); return; }
   if (!saveGamesOff(*st_, off)) { toast("Could not save"); return; }
   gamesOff_ = off;
 }

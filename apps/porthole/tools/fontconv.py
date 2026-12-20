@@ -55,9 +55,9 @@ Kiwi: Sniglet ExtraBold (games/kiwi/art/fonts/, from github.com/google/fonts ofl
         --lv-font-name kiwi_font_$n --output build/kiwi$n.c; done
     python3 tools/fontconv.py --game kiwi build/kiwi{24,30}.c
 
-Spools: IBM Plex Mono SemiBold (games/spools/fonts/, from github.com/google/fonts ofl/ibmplexmono), all of ASCII.
+Spools: IBM Plex Mono SemiBold (addons/spools/fonts/, from github.com/google/fonts ofl/ibmplexmono), all of ASCII.
 
-    for n in 24 32; do npx lv_font_conv@1.5.3 --font games/spools/fonts/IBMPlexMono-SemiBold.ttf --range 0x20-0x7e
+    for n in 24 32; do npx lv_font_conv@1.5.3 --font addons/spools/fonts/IBMPlexMono-SemiBold.ttf --range 0x20-0x7e
         --size $n --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --lv-font-name spools_font_$n
         --output build/spools$n.c; done
     python3 tools/fontconv.py --game spools build/spools{24,32}.c
@@ -142,11 +142,11 @@ GAMES = {
         None,  # callsigns and plane types arrive over the air: every ASCII glyph
     ),
     "spools": Game(
-        "games/spools/generated/fonts.h",
+        "addons/spools/generated/fonts.h",
         "spools",
         "IBM Plex Mono SemiBold",
         "Copyright 2017 IBM Corp.",
-        "see games/spools/fonts/OFL.txt",
+        "see addons/spools/fonts/OFL.txt",
         None,  # material names come off the tags: every ASCII glyph
     ),
     "kiwi": Game(

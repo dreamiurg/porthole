@@ -60,15 +60,22 @@ static int demoRank(const char* store) {
   return GAMES;
 }
 int Shell::games(int* on) const {
-  if (!demo_) return shell::enabledGames(ids_, nApps_, gamesOff_, on);   // every game a grown-up left on, any profile
-  int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);
-  for (int i = 0; i < m; i++) {   // a stable insertion by rank: the rest keep the launcher's order
-    const int r = demoRank(apps_[all[i]]->store());
-    int j = i;
-    for (; j > 0 && demoRank(apps_[on[j - 1]]->store()) > r; j--) on[j] = on[j - 1];
+  int all[MAX_APPS]; const int m = shell::enabledGames(ids_, nApps_, gamesOff_, all);   // every one a grown-up left on
+  int n = 0;
+  for (int i = 0; i < m; i++) {   // the games: in the launcher's order, or by demo rank (a stable insertion)
+    if (apps_[all[i]]->addon()) continue;
+    const int r = demo_ ? demoRank(apps_[all[i]]->store()) : 0;
+    int j = n++;
+    for (; demo_ && j > 0 && demoRank(apps_[on[j - 1]]->store()) > r; j--) on[j] = on[j - 1];
     on[j] = all[i];
   }
-  return m;
+  for (int i = 0; i < m && !demo_; i++) if (apps_[all[i]]->addon()) on[n++] = all[i];   // then the Workshop, never in demo
+  return n;
+}
+launcher::Pages Shell::pages(const int* on, int n) const {
+  int addons = 0;
+  while (addons < n && apps_[on[n - 1 - addons]]->addon()) addons++;
+  return {n - addons, addons};
 }
 
 // Swaps the storage and starts over: on, a fresh guest on the launcher; off, the kids' own profiles (the caller is

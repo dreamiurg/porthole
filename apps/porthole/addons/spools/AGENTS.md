@@ -4,7 +4,7 @@ A grown-up's tool, not a game: scan a shelf of Bambu Lab filament spools by touc
 under the board, then take the list to a computer. The screen only says what the last tag did; the list itself goes
 out over the home network (while the app is open) or the USB serial line (any time). Formats: `export.md`.
 
-The app is on the launcher only on a board where a PN532 NFC reader answered at boot (`pn532::probe()` in
+An add-on (`../README.md`): `addon()` is true, so the launcher lists it in its Workshop, after the games, and only on a board where a PN532 NFC reader answered at boot (`pn532::probe()` in
 `firmware/main.cpp`); every other board never lists it, and nothing else changes there. No profile gate, no switch.
 
 ## Hardware

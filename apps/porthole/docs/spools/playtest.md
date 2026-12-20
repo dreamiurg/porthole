@@ -2,7 +2,7 @@
 
 Emulator roleplay by an independent playtester agent, not a real user and not a physical board or reader.
 Source-free first play: no Spools source, `os/spools.*`, `host/spool_tags.h` or playtest scripts were read; only
-`games/spools/export.md` and the `host/sim.cpp` header. No solution was given or consulted.
+`addons/spools/export.md` and the `host/sim.cpp` header. No solution was given or consulted.
 
 ## Persona
 
@@ -11,7 +11,7 @@ Porthole; the goal is to scan a shelf of spools fast and get the list onto a lap
 
 ## Brief (verbatim)
 
-> Independent black-box playtest (required gate, apps/porthole/docs/playtesting.md) of a NEW grown-up tool on the Porthole round-screen board: the "Spools" app. Source-free first play: do not read apps/porthole/games/spools/*, os/spools.*, host/spool_tags.h or the playtest scripts before you finish your first pass. You may read apps/porthole/games/spools/export.md (the user-facing doc a maker would read) and the host/sim.cpp header comment for how to drive the sim.
+> Independent black-box playtest (required gate, apps/porthole/docs/playtesting.md) of a NEW grown-up tool on the Porthole round-screen board: the "Spools" app. Source-free first play: do not read apps/porthole/addons/spools/*, os/spools.*, host/spool_tags.h or the playtest scripts before you finish your first pass. You may read apps/porthole/addons/spools/export.md (the user-facing doc a maker would read) and the host/sim.cpp header comment for how to drive the sim.
 >
 > Persona: a grown-up maker (35, owns a Bambu Lab printer, comfortable with curl and serial, not patient). They added a PN532 NFC reader under their Porthole and want to scan a shelf of filament spools quickly and get the list onto their laptop. They will: scan fast one after another, put a spool's second tag on, put a tag on crooked/lift it too soon, try a non-Bambu card and an NFC sticker, scan before setting the key, then set it, look for where to fetch the list from the laptop, and go back home.
 >

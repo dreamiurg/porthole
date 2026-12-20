@@ -280,7 +280,7 @@ void Shell::openIdx(int k) {
   app_ = apps_[k]; opened_[k] = true;
   news_.open(app_->store(), now_);
   int on[MAX_APPS]; const int m = games(on);
-  for (int i = 0; i < m; i++) if (on[i] == k) page_ = launcher::pageOf(m, i);   // back from a game: its page
+  for (int i = 0; i < m; i++) if (on[i] == k) page_ = pages(on, m).pageOf(i);   // back from a game: its page
   Profile all[MAX_PROFILES]; SaveSlot saves[MAX_PROFILES]; int n = 0, who = 0;
   for (int id; (id = prof_.nth(n)) >= 0; n++) {
     all[n] = shell::toProfile(prof_, id);
@@ -656,7 +656,7 @@ void Shell::drawDelete() {
 }
 
 // ---------------------------------------------------------------- the launcher: back or who is playing (tap: switch), the games
-// Every game switched on, six a page in the grid of shell/launcher.h, with page arrows.
+// Every game switched on, six a page in the grid of shell/launcher.h, with page arrows; then the Workshop's add-ons.
 using launcher::HEADER;
 using launcher::LIGHT;
 static_assert(sizeof SPR_LIGHTS / sizeof SPR_LIGHTS[0] == shell::LIGHT_COUNT, "one icon per shell::Light, in its order");
@@ -679,14 +679,15 @@ bool Shell::launcherChrome() {   // everything on the launcher but the pages and
 void Shell::updateLauncher() {
   if (launcherChrome()) return;
   int on[MAX_APPS]; const int n = games(on);
-  if (page_ >= launcher::pages(n)) page_ = 0;
+  const launcher::Pages pg = pages(on, n);
+  if (page_ >= pg.total()) page_ = 0;
   const ui::Box l = launcher::arrow(false, demo_), r = launcher::arrow(true, demo_);   // only where there is a page that way
   // A page turned is a new screen: a quick second tap must not turn another (or open the tile now under the finger).
   if (page_ > 0 && in_.tapIn(l.x, l.y, l.w, l.h)) { page_--; gate_.shown(ms_); return; }
-  if (page_ + 1 < launcher::pages(n) && in_.tapIn(r.x, r.y, r.w, r.h)) { page_++; gate_.shown(ms_); return; }
-  const int k0 = launcher::first(n, page_), m = launcher::count(n, page_);
+  if (page_ + 1 < pg.total() && in_.tapIn(r.x, r.y, r.w, r.h)) { page_++; gate_.shown(ms_); return; }
+  const int k0 = pg.first(page_), m = pg.count(page_);
   for (int i = 0; i < m; i++) {
-    const ui::Box b = launcher::tile(i, m);
+    const ui::Box b = pg.tile(page_, i);
     if (in_.tapIn(b.x, b.y, b.w, b.h)) { openIdx(on[k0 + i]); return; }
   }
 }
@@ -695,15 +696,17 @@ void Shell::drawLauncher() {
   rect(0, launcher::GRASS_Y, 160, 160 - launcher::GRASS_Y, C_LEAF);
   drawHeader();
   int on[MAX_APPS]; const int n = games(on);
-  if (page_ >= launcher::pages(n)) page_ = 0;
-  const int k0 = launcher::first(n, page_), m = launcher::count(n, page_);
+  const launcher::Pages pg = pages(on, n);
+  if (page_ >= pg.total()) page_ = 0;
+  if (pg.workshop(page_)) textCentered(80, launcher::WORKSHOP_Y, "Workshop", C_DKBROWN);   // the add-ons' own pages
+  const int k0 = pg.first(page_), m = pg.count(page_);
   int games[launcher::PER_PAGE] = {}; ui::Box tiles[launcher::PER_PAGE];
-  for (int i = 0; i < m; i++) { tiles[i] = launcher::tile(i, m); games[i] = on[k0 + i]; drawAppTile(games[i], tiles[i]); }
+  for (int i = 0; i < m; i++) { tiles[i] = pg.tile(page_, i); games[i] = on[k0 + i]; drawAppTile(games[i], tiles[i]); }
   drawCaption(tiles, games, m);
   bool before = false, after = false;   // a new game on another page: its arrow gets the dot
-  for (int i = 0; i < n; i++) if (launcher::pageOf(n, i) != page_ && tileDot(on[i])) (launcher::pageOf(n, i) < page_ ? before : after) = true;
+  for (int i = 0; i < n; i++) if (pg.pageOf(i) != page_ && tileDot(on[i])) (pg.pageOf(i) < page_ ? before : after) = true;
   if (page_ > 0) { drawPageArrow(false); if (before) ui::newDot(launcher::arrow(false, demo_)); }
-  if (page_ + 1 < launcher::pages(n)) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true, demo_)); }
+  if (page_ + 1 < pg.total()) { drawPageArrow(true); if (after) ui::newDot(launcher::arrow(true, demo_)); }
   if (!demo_) { ui::drawBack(); return; }
   const int dy = ui::pressing(in_, launcher::DEMO_QR) ? 1 : 0;
   ui::drawButton({launcher::DEMO_QR, nullptr, nullptr, C_YELLOW}, dy);
@@ -912,9 +915,10 @@ void Shell::debugPrint() {
 }
 void Shell::debugHome() const {   // the launcher's page: its tiles, the first one's game by its store ("-" for none)
   int on[MAX_APPS]; const int n = games(on);
-  const int page = page_ < launcher::pages(n) ? page_ : 0, m = launcher::count(n, page);
-  printf("[home home_tiles=%d home_first=%s home_page=%d home_pages=%d games_off=%lu]\n", m,
-         m ? apps_[on[launcher::first(n, page)]]->store() : "-", page, launcher::pages(n), (unsigned long)gamesOff_);
+  const launcher::Pages pg = pages(on, n);
+  const int page = page_ < pg.total() ? page_ : 0, m = pg.count(page);
+  printf("[home home_tiles=%d home_first=%s home_page=%d home_pages=%d workshop=%d games_off=%lu]\n", m,
+         m ? apps_[on[pg.first(page)]]->store() : "-", page, pg.total(), pg.workshop(page), (unsigned long)gamesOff_);
 }
 void Shell::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "anytime")) { window_.enabled = 0; windowSet_ = shell::savePlayWindow(*st_, window_); }   // declared host test fixture

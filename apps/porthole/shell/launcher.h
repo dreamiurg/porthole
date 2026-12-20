@@ -28,6 +28,27 @@ inline ui::Box tile(int i, int m) {
   const int width = inRow * TILE_W + (inRow - 1) * GAP_X;
   return {80 - width / 2 + (i % PER_ROW) * (TILE_W + GAP_X), TOP + row * (TILE_H + GAP_Y), TILE_W, TILE_H};
 }
+
+// The Workshop: maker add-ons (App::addon()), after the games on pages of their own. A Workshop page holds one row of
+// three in the grid's second row, under its title in the first (WORKSHOP_Y). A board with no add-on has no Workshop.
+constexpr int WORKSHOP_Y = TOP + 11;   // the title's 8 px text, centered in the first row's 30
+struct Pages {
+  int games, addons;   // the launcher's list: the games first, then the add-ons
+  int gamePages() const { return pages(games); }
+  int total() const { return gamePages() + (addons + PER_ROW - 1) / PER_ROW; }
+  bool workshop(int p) const { return p >= gamePages(); }
+  int first(int p) const { return workshop(p) ? games + (p - gamePages()) * PER_ROW : launcher::first(games, p); }
+  int count(int p) const {
+    if (!workshop(p)) return launcher::count(games, p);
+    const int left = games + addons - first(p);
+    return p >= total() || left <= 0 ? 0 : left < PER_ROW ? left : PER_ROW;
+  }
+  int pageOf(int k) const { return k < games ? launcher::pageOf(games, k) : gamePages() + (k - games) / PER_ROW; }
+  ui::Box tile(int p, int i) const {
+    if (!workshop(p)) return launcher::tile(i, count(p));
+    ui::Box b = launcher::tile(i, count(p)); b.y += TILE_H + GAP_Y; return b;   // the second row
+  }
+};
 // The light screen's three suns, big to small: 44 px tiles 50 apart in the row under the header.
 inline ui::Box sun(int i) { return {8 + i * 50, 57, 44, 44}; }
 // Page arrows: a pair on the grass under the grid, 8 px apart; any lower and a corner leaves the glass. Demo mode

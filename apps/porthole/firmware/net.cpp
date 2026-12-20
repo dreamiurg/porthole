@@ -1064,7 +1064,7 @@ const char* resetName(esp_reset_reason_t r) {
 // ---------------------------------------------------------------------------------------------------- Spools' export
 // While the Spools app is open (g_spWant) and the screen is lit, a task holds the radio: joins the saved wifi, takes
 // the name porthole-<4 hex of the MAC>.local and serves the scan log on port 80 as /spools.json and /spools.csv
-// (games/spools/export.md). Plain HTTP to whoever on the home network asks: the log holds what the spools' tags say,
+// (addons/spools/export.md). Plain HTTP to whoever on the home network asks: the log holds what the spools' tags say,
 // nothing about who scanned them. It lets go on stop() and on the dark, like Radar's feed.
 std::atomic<bool> g_spWant{false}, g_spRun{false};
 std::atomic<uint8_t> g_spState{spool::LAN_OFF};

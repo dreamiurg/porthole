@@ -1,6 +1,6 @@
 """The Spools launcher picture: a filament spool seen face on, an NFC wave beside it, on charcoal.
 
-Run from apps/porthole: python3 games/spools/tools/launcher_art.py games/spools/art/launcher.png, then
+Run from apps/porthole: python3 addons/spools/tools/launcher_art.py addons/spools/art/launcher.png, then
 python3 tools/launcher_icons.py.
 """
 
