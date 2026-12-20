@@ -29,25 +29,35 @@ WHO, DOING = tiles("WHO"), tiles("DOING")
 THING = ["ball", "hat", "kite", "boat", "box", "sock", "drum", "star", "cake", "shell", "cup", "book", "bike", "bell"]
 ADJ = ["big", "little", "red", "blue", "green", "yellow", "silly", "shiny", "soft", "funny", "tiny", "pink"]
 FOOD = ["cake", "soup", "pizza", "apples", "bananas", "cookies", "peas", "carrots", "pie", "pears", "jam", "noodles"]
-PLACE = ["in the park", "in the garden", "on the rug", "in the bath", "at the beach", "under the bed",
-         "in the kitchen", "at school", "on the moon", "in the rain", "in the snow", "by the pond", "in a tree",
-         "on the bus", "at the zoo", "in the sky"]
+PLACE = [
+    "in the park",
+    "in the garden",
+    "on the rug",
+    "in the bath",
+    "at the beach",
+    "under the bed",
+    "in the kitchen",
+    "at school",
+    "on the moon",
+    "in the rain",
+    "in the snow",
+    "by the pond",
+    "in a tree",
+    "on the bus",
+    "at the zoo",
+    "in the sky",
+]
 ACT = ["dance", "sing", "swim", "fly", "hop", "run", "read", "jump", "paint", "skip", "play", "nap", "spin", "bake"]
-ANIMAL = ["a frog", "a duck", "a bunny", "a cat", "a dog", "a bird", "a fish", "a goat", "a cow", "a pig", "a horse",
-          "a mouse"]
+ANIMAL = ["a frog", "a duck", "a bunny", "a cat", "a dog", "a bird", "a fish", "a goat", "a cow", "a pig", "a horse", "a mouse"]
 WHEN = ["every day", "all day", "at night", "in the morning", "after lunch", "on Sunday", "before bed"]
 CHEER = ["Hooray!", "Yay!", "Wow!", "Squawk!", "Whee!"]
 
 ENDINGS = {
-    "likes": ["to {act} {place}", "{food} and {food}", "to {act} with {animal}", "the {adj} {thing}",
-              "to {act} {when}", "{food} for lunch"],
-    "sees": ["{animal} {place}", "a {adj} {thing} {place}", "{animal} with a {adj} {thing}", "the moon at night",
-             "{animal} {when}"],
-    "wants": ["a {adj} {thing}", "to {act} {place}", "{food} for lunch", "to {act} with {animal}",
-              "a {thing} and a {thing}"],
+    "likes": ["to {act} {place}", "{food} and {food}", "to {act} with {animal}", "the {adj} {thing}", "to {act} {when}", "{food} for lunch"],
+    "sees": ["{animal} {place}", "a {adj} {thing} {place}", "{animal} with a {adj} {thing}", "the moon at night", "{animal} {when}"],
+    "wants": ["a {adj} {thing}", "to {act} {place}", "{food} for lunch", "to {act} with {animal}", "a {thing} and a {thing}"],
     "eats": ["{food} {place}", "{food} for lunch", "{food} and {food}", "{food} {when}", "{food} with {animal}"],
-    "jumps": ["over {animal}", "{place}", "up and down {place}", "over a {adj} {thing}", "{when}",
-              "with {animal} {place}"],
+    "jumps": ["over {animal}", "{place}", "up and down {place}", "over a {adj} {thing}", "{when}", "with {animal} {place}"],
     "sings": ["a {adj} song {place}", "to {animal}", "{when}", "with {animal} {place}", "a song about {food}"],
     "found": ["a {adj} {thing} {place}", "{animal} {place}", "a {thing} under the bed", "{food} {place}"],
     "can": ["{act} {place}", "{act} like {animal}", "{act} {when}", "{act} with {animal}"],
@@ -63,7 +73,7 @@ def fill(template, rng):
     out, used = template, set()
     while "{" in out:
         key = out[out.index("{") + 1 : out.index("}")]
-        pick = rng.choice([w for w in FILL[key] if w not in used] or FILL[key])   # "cake and cake" never
+        pick = rng.choice([w for w in FILL[key] if w not in used] or FILL[key])  # "cake and cake" never
         used.add(pick)
         out = out.replace("{" + key + "}", pick, 1)
     return out
@@ -87,7 +97,7 @@ def build():
 def ending_words(ln):
     for who in WHO:
         if ln.startswith(who + " "):
-            return len(ln[len(who) + 1 :].split()) - 1   # past the doing word
+            return len(ln[len(who) + 1 :].split()) - 1  # past the doing word
     raise AssertionError(ln)
 
 
@@ -101,7 +111,7 @@ def main():
         "// word is not shown.\n#pragma once\n\nnamespace kiwi {\ninline constexpr const char* WORDS[] = {\n"
         + "".join(f'    "{w}",\n' for w in words.split())
         + "};\nconstexpr int N_WORDS = sizeof WORDS / sizeof WORDS[0];\n"
-        "// What \"eats\" may be followed by: a line whose ending starts with any other word is not shown.\n"
+        '// What "eats" may be followed by: a line whose ending starts with any other word is not shown.\n'
         "inline constexpr const char* FOODS[] = {\n"
         + "".join(f'    "{w}",\n' for w in sorted(FOOD))
         + "};\nconstexpr int N_FOODS = sizeof FOODS / sizeof FOODS[0];\n}  // namespace kiwi\n"
