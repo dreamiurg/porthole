@@ -44,6 +44,19 @@ bool send(const uint8_t* body, int n) {   // body: the command code and its para
   return true;
 }
 
+// An answer frame (after the status byte): 00 00 FF LEN LCS D5 CMD+1 data DCS 00, at most max bytes. Into g_ans.
+spool::Poll parseAnswer(const uint8_t* f, int max) {
+  const int len = f[3];
+  if (f[0] || f[1] || f[2] != 0xFF || (uint8_t)(f[3] + f[4]) || len < 2 || len + 7 > max) return spool::P_FAIL;
+  if (f[5] != TFI_CHIP || f[6] != g_cmd + 1) return spool::P_FAIL;
+  uint8_t sum = 0;
+  for (int i = 0; i <= len; i++) sum += f[5 + i];   // data and its checksum
+  if (sum) return spool::P_FAIL;
+  g_ansLen = len - 2;
+  memcpy(g_ans, f + 7, (size_t)g_ansLen);
+  return spool::P_DONE;
+}
+
 // One read: P_BUSY until the ACK and then the answer are in; P_DONE with g_ans; P_FAIL on a bad frame or a timeout.
 spool::Poll collect() {
   if (g_wait == W_NONE) return spool::P_FAIL;
@@ -52,24 +65,12 @@ spool::Poll collect() {
   const int want = g_wait == W_ACK ? 7 : (int)sizeof b;
   if (Wire.requestFrom((int)ADDR, want) != (size_t)want) return spool::P_BUSY;
   for (int i = 0; i < want; i++) b[i] = (uint8_t)Wire.read();
-  if (!(b[0] & 1)) return spool::P_BUSY;
-  const uint8_t* f = b + 1;
-  if (g_wait == W_ACK) {
-    static const uint8_t ACK[] = {0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00};
-    if (memcmp(f, ACK, sizeof ACK)) { g_wait = W_NONE; return spool::P_FAIL; }
-    g_wait = W_ANSWER;
-    return spool::P_BUSY;
-  }
-  g_wait = W_NONE;
-  const int len = f[3];
-  if (f[0] || f[1] || f[2] != 0xFF || (uint8_t)(f[3] + f[4]) || len < 2 || len + 7 > want - 1) return spool::P_FAIL;
-  if (f[5] != TFI_CHIP || f[6] != g_cmd + 1) return spool::P_FAIL;
-  uint8_t sum = 0;
-  for (int i = 0; i <= len; i++) sum += f[5 + i];   // data and its checksum
-  if (sum) return spool::P_FAIL;
-  g_ansLen = len - 2;
-  memcpy(g_ans, f + 7, (size_t)g_ansLen);
-  return spool::P_DONE;
+  if (!(b[0] & 1)) return spool::P_BUSY;   // the status byte: not ready yet
+  if (g_wait == W_ANSWER) { g_wait = W_NONE; return parseAnswer(b + 1, want - 1); }
+  static const uint8_t ACK[] = {0x00, 0x00, 0xFF, 0x00, 0xFF, 0x00};
+  if (memcmp(b + 1, ACK, sizeof ACK)) { g_wait = W_NONE; return spool::P_FAIL; }
+  g_wait = W_ANSWER;
+  return spool::P_BUSY;
 }
 
 // A request start to finish, waiting: the boot probe and the field going off only.

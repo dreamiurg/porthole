@@ -39,9 +39,9 @@ static void vectors() {
   memset(ikm, 0x0b, sizeof ikm);
   for (int i = 0; i < 13; i++) salt[i] = (uint8_t)i;
   for (int i = 0; i < 10; i++) info[i] = (uint8_t)(0xf0 + i);
-  CHECK(bambu::hkdf(salt, 13, ikm, 22, info, 10, okm, 42));
+  CHECK(bambu::hkdf({salt, 13}, {ikm, 22}, {info, 10}, okm, 42));
   CHECK(hexs(okm, 42) == "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
-  CHECK(bambu::hkdf(nullptr, 0, ikm, 22, nullptr, 0, okm, 42));
+  CHECK(bambu::hkdf({nullptr, 0}, {ikm, 22}, {nullptr, 0}, okm, 42));
   CHECK(hexs(okm, 42) == "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8");
   // A tag's keys: Python's hmac gives, for this UID and the test salt, info "RFID-A\0", 96 bytes:
   const uint8_t uid[4] = {0x5A, 0x3C, 0x91, 0x0E};
@@ -50,6 +50,7 @@ static void vectors() {
   CHECK(hexs(k[0], 6) == "6c1fb8cd1b29" && hexs(k[1], 6) == "c1e7000979d4" && hexs(k[15], 6) == "9a60b5fee5e7");
 }
 
+static void numbers(const bambu::Info& in);
 static void decoding() {
   const Dump& d = *shelf(2);   // the two-colour silk
   uint8_t b[bambu::NBLOCKS][16];
@@ -58,10 +59,19 @@ static void decoding() {
   CHECK(bambu::decode(b, in));
   CHECK(!strcmp(in.type, "PLA Silk+") && !strcmp(in.material, "PLA") && !strcmp(in.materialId, "GFA06"));
   CHECK(!strcmp(in.variantId, "A06-D1") && !strcmp(in.made, "2024_11_20_08_41"));
+  numbers(in);
+}
+
+static void numbers(const bambu::Info& in) {
   CHECK(in.rgba[0] == 0xE4 && in.rgba[1] == 0xBD && in.rgba[2] == 0x68 && in.rgba[3] == 0xFF);
   CHECK(in.colors == 2 && in.rgba2[0] == 0xC0 && in.rgba2[2] == 0xC8 && in.rgba2[3] == 0xFF);
   CHECK(in.weight == 1000 && in.diameter == 175 && in.nozzleMin == 200 && in.nozzleMax == 230 && in.bed == 55);
   CHECK(in.tray[0] == 0x33 && in.tray[15] == 0x33);
+}
+
+static void junk() {
+  uint8_t b[bambu::NBLOCKS][16];
+  bambu::Info in;
   memset(b, 0, sizeof b);   // all zero: nothing a Bambu tag says
   CHECK(!bambu::decode(b, in));
   memset(b[2], 0xFF, 16);   // junk text is kept printable and safe for CSV and JSON
@@ -69,8 +79,9 @@ static void decoding() {
   CHECK(bambu::decode(b, in) && !strcmp(in.material, "PL?A??x") && in.type[0] == '?');
 }
 
+using Stored = std::map<std::string, std::string>;
 struct MemFlash final : spool::Flash {
-  std::map<std::string, std::string> m;
+  Stored m;
   int saves = 0;
   bool full = false;
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
@@ -107,7 +118,8 @@ struct Bench {
   void scan(int i) { r.tag = i < 0 ? nullptr : shelf(i); run(40); }
 };
 
-static void station() {
+static void notBambu(Bench& b);
+static Stored scans() {
   Bench b;
   b.st.update(b.ms, b.now);
   CHECK(b.r.finds == 0);   // closed: the field is never polled
@@ -133,6 +145,11 @@ static void station() {
   CHECK(b.st.log().at(2).seq == 4 && b.st.log().at(2).uid[3] == 0x3E && b.st.log().newest() == 2);
   b.scan(0);   // a rescan: updated in place, a new seq
   CHECK(b.st.log().count() == 3 && b.st.log().at(0).seq == 5 && b.st.log().newest() == 0);
+  notBambu(b);
+  return b.f.m;
+}
+
+static void notBambu(Bench& b) {
   b.scan(5);   // a blank MIFARE Classic: the derived key is refused
   CHECK(b.st.status() == spool::S_NOT_BAMBU && b.st.log().count() == 3);
   b.scan(6);   // an NTAG sticker
@@ -148,10 +165,12 @@ static void station() {
   CHECK(b.st.status() == spool::S_SAVED && b.st.log().count() == 4);
   b.st.close();
   CHECK(!b.srv.on && b.r.idles == 1);
+}
 
-  // A power cycle: the log comes back from flash, the next scan continues its seq.
+// A power cycle: the log comes back from flash, the next scan continues its seq.
+static Stored keyMissing(const Stored& before) {
   Bench c;
-  c.f.m = b.f.m;
+  c.f.m = before;
   c.f.m.erase("spoolkey/k");
   c.st.load();
   CHECK(c.st.log().count() == 4 && !c.st.hasSalt());
@@ -174,8 +193,12 @@ static void station() {
   c.r.tag = &tpu;
   c.run(40);
   CHECK(c.st.status() == spool::S_SAVED && c.st.log().count() == 5 && c.st.log().at(newest).state == spool::OK);
+  return c.f.m;
+}
+
+static void saltKept(const Stored& before) {
   Bench d;   // the salt is kept
-  d.f.m = c.f.m;
+  d.f.m = before;
   d.st.load();
   CHECK(d.st.hasSalt());
   d.st.clear();
@@ -248,7 +271,8 @@ static void exports() {
 int main() {
   vectors();
   decoding();
-  station();
+  junk();
+  saltKept(keyMissing(scans()));
   cap();
   exports();
   printf("test_spools: %d checks\n", checks);

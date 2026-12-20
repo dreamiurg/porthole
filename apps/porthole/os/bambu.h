@@ -19,8 +19,8 @@ constexpr int NBLOCKS = sizeof BLOCKS;
 // host, so the tests check what ships.
 void sha256(const uint8_t* data, size_t n, uint8_t out[32]);
 void hmac(const uint8_t* key, size_t keyLen, const uint8_t* data, size_t n, uint8_t out[32]);
-bool hkdf(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t ikmLen, const uint8_t* info, size_t infoLen,
-          uint8_t* out, size_t outLen);   // false: outLen over 255 blocks
+struct Bytes { const uint8_t* p; size_t n; };
+bool hkdf(Bytes salt, Bytes ikm, Bytes info, uint8_t* out, size_t outLen);   // false: outLen over 255 blocks, info over 64
 
 // Every sector's key A for a tag: HKDF(ikm = the UID, salt, info = "RFID-A\0"), 96 bytes cut into sixteen 6-byte keys.
 void keys(const uint8_t* uid, int uidLen, const uint8_t salt[SALT], uint8_t out[SECTORS][KEY]);

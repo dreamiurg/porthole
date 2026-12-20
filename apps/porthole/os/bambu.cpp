@@ -89,15 +89,15 @@ void hmac(const uint8_t* key, size_t keyLen, const uint8_t* data, size_t n, uint
   b.end(out);
 }
 
-bool hkdf(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t ikmLen, const uint8_t* info, size_t infoLen,
-          uint8_t* out, size_t outLen) {
+bool hkdf(Bytes salt, Bytes ikm, Bytes info, uint8_t* out, size_t outLen) {
+  const size_t infoLen = info.n;
   if (outLen > 255 * 32 || infoLen > 64) return false;
   uint8_t prk[32], t[32 + 64 + 1], block[32];
-  hmac(salt, saltLen, ikm, ikmLen, prk);
+  hmac(salt.p, salt.n, ikm.p, ikm.n, prk);
   size_t prev = 0;
   for (uint8_t i = 1; outLen; i++) {
     // T(i) = HMAC(PRK, T(i-1) | info | i); T(i-1) is already at the front of t
-    memcpy(t + prev, info, infoLen);
+    if (infoLen) memcpy(t + prev, info.p, infoLen);
     t[prev + infoLen] = i;
     hmac(prk, 32, t, prev + infoLen + 1, block);
     const size_t n = outLen < 32 ? outLen : 32;
@@ -112,7 +112,7 @@ bool hkdf(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t ikmLen
 
 void keys(const uint8_t* uid, int uidLen, const uint8_t salt[SALT], uint8_t out[SECTORS][KEY]) {
   static const uint8_t INFO[] = {'R', 'F', 'I', 'D', '-', 'A', 0};
-  hkdf(salt, SALT, uid, (size_t)uidLen, INFO, sizeof INFO, &out[0][0], SECTORS * KEY);
+  hkdf({salt, SALT}, {uid, (size_t)uidLen}, {INFO, sizeof INFO}, &out[0][0], SECTORS * KEY);
 }
 
 bool decode(const uint8_t b[NBLOCKS][16], Info& o) {
