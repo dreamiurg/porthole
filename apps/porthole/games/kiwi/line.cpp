@@ -2,6 +2,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "crc32.h"
 #include "generated/words.h"
 #include "tiles.h"
 
@@ -53,6 +54,27 @@ bool usable(const char* s, int doing) {
     if (words == 1 && eats && !onList(w, (size_t)(p - w), FOODS, N_FOODS)) return false;
   }
   return words > 0 && endsLine(s);
+}
+
+uint32_t topicOf(const char* s) {
+  static const char* const LITTLE[] = {"a",  "about", "after", "all",  "and",  "at",   "before", "by",
+                                       "can", "down", "every", "for", "in",   "like", "my",     "on",
+                                       "over", "the", "to",    "under", "up",  "with"};
+  for (const char* p = s; *p;) {
+    while (*p && !isalpha((unsigned char)*p)) p++;
+    char w[24];
+    size_t n = 0;
+    while (isalpha((unsigned char)*p) || *p == '\'') {
+      if (n + 1 < sizeof w) w[n++] = (char)tolower((unsigned char)*p);
+      p++;
+    }
+    w[n] = 0;
+    if (!n) break;
+    bool little = false;
+    for (const char* l : LITTLE) little = little || !strcmp(w, l);
+    if (!little) return os::crc32(w, n) | 1;   // never 0
+  }
+  return 0;
 }
 
 size_t wordsPrefix(const char* s, int n) {

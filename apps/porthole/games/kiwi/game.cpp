@@ -21,7 +21,7 @@ void Game::enter(const AppEnter& e) {
   frames_.reset();
   restart();
 }
-void Game::restart() { who_ = doing_ = -1; tilePage_ = 0; go(paint::Page::Who); }
+void Game::restart() { who_ = doing_ = -1; tilePage_ = 0; recent_ = {}; go(paint::Page::Who); }
 void Game::leave() { lines::cancel(); }
 
 void Game::go(paint::Page p) {
@@ -41,7 +41,8 @@ void Game::pick(int i) {
 
 void Game::ask() {   // a new ending of this start: the next seed
   seed_ = ms_ * 2654435761u ^ ++asked_;
-  tries_ = 0;
+  tries_ = repeats_ = 0;
+  spare_ = false;
   askedMs_ = ms_;
   go(paint::Page::Think);
   pending_ = true;
@@ -54,7 +55,11 @@ void Game::stock() {   // nothing made: no telemetry, no line counted for the st
 }
 
 void Game::think() {   // the line is written on the engine's task; it shows only once it is done and usable
-  if (ms_ - askedMs_ > GIVE_UP_MS) { lines::cancel(); stock(); return; }   // no memory for the engine, say
+  if (ms_ - askedMs_ > GIVE_UP_MS) {   // no memory for the engine, say
+    lines::cancel();
+    if (spare_) said(); else stock();
+    return;
+  }
   if (pending_) {   // the engine takes it once the last line has wound down
     lines::Ask a;
     char start[48];
@@ -72,8 +77,19 @@ void Game::think() {   // the line is written on the engine's task; it shows onl
   if (ms_ - askedMs_ < THINK_MS) return;   // Kiwi always thinks a moment, however fast the line came
   const char* e = lines::line();
   while (*e == ' ') e++;
-  if (usable(e, doing_)) { snprintf(line_, sizeof line_, "%s", e); said(); return; }
-  if (++tries_ >= MAX_TRIES) { stock(); return; }
+  judge(e);
+}
+
+void Game::judge(const char* e) {   // a whole line from the engine: say it, or ask with the next seed
+  if (usable(e, doing_)) {
+    const uint32_t topic = topicOf(e);
+    snprintf(line_, sizeof line_, "%s", e);
+    if (!recent_.has(topic) || ++repeats_ > REPEAT_TRIES) { recent_.add(topic); said(); return; }
+    spare_ = true;   // on a topic just said: one more seed, this one kept in case
+  } else if (++tries_ >= MAX_TRIES) {
+    if (spare_) said(); else stock();
+    return;
+  }
   seed_ = seed_ * 2654435761u + 1;   // the next seed of this line
   pending_ = true;
 }

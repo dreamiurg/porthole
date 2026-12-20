@@ -259,3 +259,112 @@ Script `build/playtest-kiwi/r2.txt` (scratch). As Mia:
 ### Verdict
 
 **Ready.** Round 2 has no blocker or major finding, and findings 1 and 5 are verified fixed on this build.
+
+## Round 3
+
+A fresh independent `playtester` agent replayed the changed flow without reading the game's source. It read rounds 1
+and 2 of this report first, so it knew the layout (disclosed; the persona has played Kiwi before).
+
+### Build
+
+- Revision `efc78a527413dc50c830897ed4b55bd955383838` with local Kiwi changes (`game.cpp`, `line.cpp`, `render.cpp`
+  and others uncommitted).
+- Sim sha256 `71dc47bab044321e555f5cda310486277bc25327ffb203084cb98e562f0b394f`, built after the last Kiwi edit.
+
+### Persona and brief
+
+- **Mia** (invented), 6. She reads short common words slowly and has played Kiwi before. Her taps land 4-8 logical
+  px off centre, and she likes pressing Again many times on one start.
+- Brief (summary): judge two changes. First, Kiwi's half of the line is drawn green and the kid's start stays dark;
+  is it clear who wrote what, also on a row that holds both halves, and does the green read on the cream bubble?
+  Second, Again (or tapping Kiwi) on one start should repeat topics less; do 9+ Agains on two starts, one of them
+  "Kiwi eats", and list the lines. Also check the bubble replay, New, the restart arrow and Home mid-thought.
+
+### What I did
+
+Raw scripts `t1`, `t2`, `ke`, `gl`, `dc`, `reg` and `home` (`.txt`, scratch, gitignored, in
+`build/playtest-kiwi3/`). Each one starts with `reset / profile Mia 6 / wait 600`, enters from the launcher, and
+uses only visible taps, each 4-8 px off centre.
+
+- "Grandma likes", then Again 10 times (11 lines).
+- "Kiwi eats", then Again 12 times (13 lines).
+- "The dog can", then 9 taps on the parrot (10 lines).
+- "A little bear found" (the start fills a whole row), then a bubble tap, 3 Agains mashed while the line typed, New,
+  the restart arrow, Home 480 ms after Go (while thinking), Home while typing, and opening the game again.
+
+### Findings
+
+- **The two colours work (change 1).**
+  - Kiwi's words are green `#187931` on the cream `#FFFBEF`, 5.3:1. Mia's start stays navy `#21304A`, 12.8:1.
+  - The green is also the colour of the parrot and the Again! button, so "green is Kiwi" makes sense.
+  - The split shows while the line types, not only after it.
+  - A row holding both halves reads clearly: "Grandma likes **to**" (`08-two-tone.png`) and "Kiwi eats **peas
+    at**".
+  - The weakest case is a lone green "a" at the end of a navy row: "The dog sees **a** / horse with a green / ball."
+    (`09-two-tone-mixed-row.png`). It is still readable, but it is easy to miss that "a" is Kiwi's. That is fine;
+    it is a small word.
+  - When the start fills a row ("A little bear found"), Kiwi's half starts on its own row (`10-two-tone-wrapped-start.png`).
+  - A simulated deuteranopia view keeps the two halves apart: navy against olive (`15-deuteranopia-sim.png`).
+- **Fewer repeats (change 2), better but not gone.**
+  - "Kiwi eats" (13 lines, `11-kiwi-eats-13.png`): peas at night! / pears for lunch! / noodles with a fish. /
+    cookies with a pig. / bananas and noodles! / peas and pizza. / noodles with a dog! / carrots for lunch! / pie
+    with a fish. / pears with a frog! / cookies with a mouse. / pizza in the park! / peas for lunch!
+    - No food came more than 3 times in 13. Round 1 had pizza 4 times in 9.
+    - In the first 9 lines, noodles still came 3 times (lines 3, 5 and 7).
+    - The ending "with a <animal>" came 6 times in 13, and "for lunch" 3 times. The repeats moved from the food to
+      the ending.
+  - "Grandma likes" (11 lines, `12-grandma-likes-11.png`): to jump in the bath. / to read with a cow! / to dance
+    with a bird! / to play in the morning. / the little book. / pie for lunch. / to spin with a cat! / to jump with
+    a fish! / to hop with a bird! / to sing with a frog. / to skip in the park!
+    - The action words vary well; only "jump" came twice.
+    - "with a <animal>" came 6 times in 11, 4 of them in lines 7-10, back to back.
+  - "The dog can", by tapping the parrot (10 lines, `13-dog-can-10.png`): sing on the rug! / spin on the moon. /
+    run like a pig. / read in the morning. / nap with a dog. / spin like a pig. / paint after lunch. / play with a
+    frog! / swim with a cow! / jump at the beach!
+    - The best spread of the three. "on the moon" and "at the beach" are new and fun.
+    - Some lines still repeat the subject: "The dog can nap with a dog" (round 1 finding 3).
+  - Mia now gets to about 8-10 lines on one start before she notices "it always says with a ...". In round 1 it was
+    6-8. Her likely voluntary stop is still about the 8th-10th Again. Then she switches to New, which is a natural
+    thing to do, not a dead end.
+- **No regressions:**
+  - **Bubble tap:** replays the same line ("a dog on the bus!"), typing again with the same two colours.
+  - **Again mashed 3 times during typing:** one new line ("a cat at the beach!"); nothing stacks.
+  - **New and the restart arrow:** each goes to "Who is it?".
+  - **Home 480 ms after Go (thinking):** goes to the launcher (`14-home-mid-thought.png`).
+  - **Home during typing:** goes to the launcher.
+  - **Opening the game again:** starts fresh at "Who is it?".
+  - **Thinking:** the dots animate (".", "..").
+  - **Home within about 300 ms of Go:** ignored, as before (the shared 450 ms touch gate). A second tap works.
+- **Untested gaps (unchanged):** reboot or sleep mid-line, the board's real thinking time, and the stock-line
+  fallback.
+
+### Ranked
+
+No blocker or major finding.
+
+- **Minor (boredom):** repetition has moved from the food to the ending. "with a <animal>" makes up about half of
+  the lines for "likes" and "eats" (6 of 11, 6 of 13), sometimes 4 in a row. Subject echoes remain ("The dog can nap
+  with a dog"). Repro: `build/playtest-kiwi3/gl.txt`, `ke.txt`. Screenshots: `12-grandma-likes-11.png`,
+  `11-kiwi-eats-13.png`.
+- **Nit (comprehension):** when Kiwi's half starts with a lone small word at the end of the kid's row, it is easy to
+  miss that the word is Kiwi's. Repro: "The dog" / "sees" / Go (`home.txt`). Screenshot: `09-two-tone-mixed-row.png`.
+- **Nit (consistency, older):** in the deuteranopia view, the green Again! and red New buttons look almost the same
+  colour. Their labels tell them apart. Screenshot: `15-deuteranopia-sim.png`.
+- **Still open from round 1:** the tiles are text only (finding 4).
+
+### Automated suite
+
+`make -C apps/porthole playtest` at `efc78a5-dirty`: 134 of 134 scenarios pass, with UI 0 FAIL and 0 WARN.
+`e5_kiwi` (14 checks, which snaps the two-tone line) and `e6_kiwi_monkey` pass. The report was read in full: its only
+Kiwi entry is the pixel-art note (7 of 7 snaps about 8% off the 3x grid), the same as round 1.
+
+### Verdict
+
+**Ready.**
+
+- Change 1 does what it should: Mia can tell at a glance which words are hers and which are Kiwi's, on mixed rows too.
+- Change 2 lowers the repeats of the same topic, though the "with a <animal>" ending now repeats instead. That is
+  worth a follow-up, but it is not a blocker.
+- Nothing regressed.
+
+This is emulator roleplay, not a test with a real child or on the physical board.

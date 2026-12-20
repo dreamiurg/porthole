@@ -41,7 +41,9 @@ class Game final : public App {
   ui::FreshGate gate_;
   canvas::Frames<1> frames_;
   uint32_t ms_ = 0, nowSec_ = 0, hopFrom_ = 0x80000000u, seed_ = 0, asked_ = 0, sayFrom_ = 0, askedMs_ = 0;
-  int who_ = -1, doing_ = -1, tilePage_ = 0, tries_ = 0;
+  int who_ = -1, doing_ = -1, tilePage_ = 0, tries_ = 0, repeats_ = 0;
+  Recent recent_;         // this start's last topics
+  bool spare_ = false;    // line_ holds a usable line on a recent topic, said if nothing fresher comes
   char line_[96] = {};
   uint32_t* stars_ = nullptr;
   skills::Book* book_ = nullptr;
@@ -52,6 +54,7 @@ class Game final : public App {
   void go(paint::Page p);
   void ask();
   void think();
+  void judge(const char* ending);
   void said();
   void stock();
   void restart();
