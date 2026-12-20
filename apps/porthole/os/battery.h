@@ -162,6 +162,15 @@ class Gauge {
   static constexpr int PLUG_MV = 30, UNPLUG_MV = 40;   // the wake over or under the sleep reading
   static constexpr uint32_t QUIET_S = 120;   // lighting up and the radio rejoining: no jumps, no points
   static constexpr uint32_t SHOW_S = 300;   // a charge's time after the quiet to show a rise (stale())
+  // A full cell that only slept: still 100 %, its wake reading the full until the next charge (as finished()). Left on
+  // a charger that has stopped, it floats down to where the charger tops it up again, and a fresh charge settles: on
+  // 2026-12-20 a board charged by 06:06 (4086 mV, 4104 five minutes later) woke on the charger 11 h later at 4000 mV and
+  // read 90 %. Off the charger a night costs ~40 mV (2026-12-01). Measured from the resting full, so sleeps in a row
+  // never walk it lower than this.
+  static constexpr int FLOAT_MV = 120;
+  void floated(uint16_t mv) {
+    if (shown_ == 100 && mv < full_ && mv + FLOAT_MV >= base_) full_ = mv;
+  }
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
     if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
@@ -184,6 +193,7 @@ class Gauge {
     } else if (charging_) {
       shown_ = higher(shown_, lower(target(mv), (uint32_t)shown_ + gain));
     } else {   // the resting reading starts the points, so a game's sag after the wake counts only past REST_MIN
+      floated(mv);
       shown_ = lower(shown_, pct(mv)); decided_ = true; point(utc, mv);
     }
   }
