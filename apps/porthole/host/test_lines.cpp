@@ -62,17 +62,35 @@ static void wordList() {
   }
 }
 
-// The writer, held after its third token until the loop has said what it wants.
-static std::atomic<int> g_tokens{0};
+// The writer, held after its token number g_at (a step: the start's tokens count too) until the loop has said what it
+// wants.
+static std::atomic<int> g_tokens{0}, g_at{3};
 static std::atomic<bool> g_hold{false};
-static void holdAtThird() {
-  if (++g_tokens == 3) while (g_hold.load()) std::this_thread::yield();
+static void holdThere() {
+  if (++g_tokens == g_at) while (g_hold.load()) std::this_thread::yield();
 }
-static void startHeld(const lines::Ask& a) {
-  g_tokens = 0; g_hold = true;
-  lines::test::onToken = holdAtThird;
+static void startHeld(const lines::Ask& a, int at = 3) {
+  g_tokens = 0; g_at = at; g_hold = true;
+  lines::test::onToken = holdThere;
   CHECK(lines::ask(a));
-  while (g_tokens.load() < 3) std::this_thread::yield();
+  while (g_tokens.load() < at) std::this_thread::yield();
+}
+
+// The typewriter: what sofar() shows while the line is written is always the start of the finished line.
+static void typewriter() {
+  startHeld(cue("[eat]", 3), 10);   // past the start's few tokens, mid-line
+  char held[256];
+  CHECK(lines::sofar(held, sizeof held) > 0);
+  g_hold = false;
+  CHECK(settle() == lines::READY);
+  const char* line = lines::line();
+  CHECK(!strncmp(line, held, strlen(held)) && strlen(held) < strlen(line));
+  char all[256], cut[5];
+  CHECK(lines::sofar(all, sizeof all) == (int)strlen(line) && !strcmp(all, line));
+  CHECK(lines::sofar(cut, sizeof cut) == 4 && !strncmp(cut, line, 4) && !cut[4]);
+  lines::cancel();
+  CHECK(lines::sofar(all, sizeof all) == 0 && !all[0]);
+  lines::test::onToken = nullptr;
 }
 
 static void cancelMidLine() {
@@ -108,6 +126,7 @@ int main() {
   CHECK(lines::state() == lines::IDLE && !*lines::line());
   sameSeedSameLine();
   wordList();
+  typewriter();
   cancelMidLine();
   stopMidLine();
   printf("test_lines: %d checks passed\n", checks);

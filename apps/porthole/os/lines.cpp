@@ -3,6 +3,7 @@
 #include <new>
 #include <string.h>
 #include "llm.h"
+#include "utf8.h"
 #include "llm/generated/kiwi.h"   // llm/embed.py: the Makefile and the PlatformIO pre-script write it
 #ifdef ESP_PLATFORM
 #include <freertos/FreeRTOS.h>
@@ -15,17 +16,18 @@ namespace lines {
 namespace {
 
 constexpr int MAX_SEQ = 64;   // the KV cache's length: a start of up to ~30 tokens and a line of up to maxTokens
-// ~6 KB in PSRAM beside the model's state, so the request and the line take no static internal RAM. The writer reads
+// ~5 KB in PSRAM beside the model's state, so the request and the line take no static internal RAM. The writer reads
 // the request and writes the line only while g_alive; the loop touches them only while it is not.
 struct Engine {
   llm::Model m; llm::Tokenizer t; llm::Allow allow; llm::Gen gen;
   bool loaded;
-  char start[96], line[256];
+  char start[96];
   llm::Settings set;
 };
 Engine* g_engine = nullptr;
 std::atomic<uint8_t> g_state{IDLE};
 std::atomic<bool> g_cancel{false}, g_alive{false};
+std::atomic<int> g_shown{0};   // the bytes of the line written so far, which no later token changes
 
 void freeEngine() {
   if (!g_engine) return;
@@ -42,13 +44,13 @@ void write() {   // the writer: one line
   Engine& e = *g_engine;
   uint8_t end = FAILED;
   if (load(e)) {
-    e.gen.start(e.m, e.t, e.start, e.set, e.allow.on() ? &e.allow : nullptr);
+    e.gen.start(e.m, e.t, e.start, e.set, e.allow);
     while (!g_cancel.load(std::memory_order_relaxed) && e.gen.step() >= 0) {
+      g_shown.store(e.gen.length(), std::memory_order_release);
 #ifdef HOST_BUILD
       if (test::onToken) test::onToken();
 #endif
     }
-    strncpy(e.line, e.gen.text(), sizeof e.line - 1);
     end = READY;
   }
   uint8_t working = WORKING;   // a cancel() already said IDLE: leave it
@@ -81,13 +83,13 @@ bool ask(const Ask& a) {
     g_engine = new (p) Engine();
   }
   Engine& e = *g_engine;
-  strncpy(e.start, a.start ? a.start : "", sizeof e.start - 1);
+  utf8::copy(e.start, sizeof e.start, a.start ? a.start : "");
   e.set = llm::Settings{};
   e.set.seed = a.seed;
   e.set.maxNew = a.maxTokens;
   e.allow.set(a.words, a.words ? a.nWords : 0);
-  e.line[0] = 0;
   g_cancel.store(false);
+  g_shown.store(0);
   g_state.store(WORKING);
   g_alive.store(true, std::memory_order_release);
   if (spawn()) return true;
@@ -96,7 +98,20 @@ bool ask(const Ask& a) {
 }
 
 State state() { return (State)g_state.load(std::memory_order_acquire); }
-const char* line() { return state() == READY ? g_engine->line : ""; }
+const char* line() { return state() == READY ? g_engine->gen.text() : ""; }   // the writer is done with it
+
+int sofar(char* out, int n) {
+  int len = 0;
+  const State st = state();
+  if (n <= 0) return 0;
+  if (st == WORKING || st == READY) {
+    len = g_shown.load(std::memory_order_acquire);
+    if (len > n - 1) len = n - 1;
+    memcpy(out, g_engine->gen.text(), len);
+  }
+  out[len] = 0;
+  return len;
+}
 
 void cancel() {
   g_state.store(IDLE);

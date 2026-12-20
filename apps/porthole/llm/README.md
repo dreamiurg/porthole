@@ -11,7 +11,7 @@ This is the engine only. No game uses it yet.
 | Path | What |
 | --- | --- |
 | `../os/llm.h`, `../os/llm.cpp` | The model: llama2.c's Llama-2 forward pass (RMSNorm, RoPE, grouped-query attention, SwiGLU) over int8 weights with one scale per row, the BPE tokenizer, a top-p sampler seeded with xorshift64*, and a word allowlist for generation. |
-| `../os/lines.h`, `../os/lines.cpp` | What a game calls: `lines::ask` a line, poll `lines::state()`, read `lines::line()`; `cancel()`, `stop()`. |
+| `../os/lines.h`, `../os/lines.cpp` | What a game calls: `lines::ask` a line, poll `lines::state()`, read `lines::line()` (or `lines::sofar()` while it is written, for a typewriter); `cancel()`, `stop()`. |
 | `models/parrot260K.pq8` | Kiwi: 260K parameters (dim 64, 5 layers, 8 heads, 4 KV heads, 512 tokens), int8, 276,256 bytes. |
 | `models/tok512.bin` | The 512-token tokenizer it was trained with (llama2.c's TinyStories `tok512`). |
 | `corpus/parrot.py`, `parrot.txt` | Kiwi's training lines: 1,762 lines of at most 8 words from templates, each tagged with what just happened (`[eat] Yum yum! Plum!`) and again plain. |

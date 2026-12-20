@@ -327,6 +327,7 @@ static void printBattery(const char* line, const battery::Reading& r) {
 // Serial K: a bench of Kiwi's lines (os/lines.h) on core 0, a line after line from seed 1 on with the given start
 // ("[eat]" without one), each printed with its time; M meanwhile shows the frame rate. K again stops it. Bench only:
 // no game writes lines yet, and this keeps the model in the image so its size and speed show.
+// shortcut: the bench alone keeps Kiwi linked; when a game calls lines::ask, keep it or drop it as a bench.
 static struct { bool on; uint64_t seed; uint32_t t0; char start[32]; } g_kiwi;
 static void kiwiCommand() {
   String arg = Serial.readStringUntil('\n'); arg.trim();

@@ -23,7 +23,6 @@ class Model {
   void release();
   float* forward(int token, int pos);   // the logits for the next token after token at pos
   const Config& config() const { return c_; }
-  size_t stateBytes() const { return state_; }
 
  private:
   Config c_{};
@@ -33,7 +32,6 @@ class Model {
   float *x_ = nullptr, *xb_ = nullptr, *xb2_ = nullptr, *hb_ = nullptr, *hb2_ = nullptr, *q_ = nullptr;
   float *att_ = nullptr, *logits_ = nullptr, *kc_ = nullptr, *vc_ = nullptr;
   void* block_ = nullptr;     // the run state, one allocation
-  size_t state_ = 0;
   bool map(const uint8_t* d, size_t len);
   bool allocState();
   bool sane() const;
@@ -48,14 +46,15 @@ class Tokenizer {
   void release();
   // The text of token after prev (a leading space dropped after BOS; "<0x0A>" as its byte).
   const char* piece(int prev, int token) const;
-  int encode(const char* text, bool bos, int* out, int max) const;   // llama2.c's BPE; returns the count
-  int size() const { return n_; }
+  int encode(const char* text, int* out, int max) const;   // BOS, then llama2.c's BPE; returns the count
 
  private:
   char** vocab_ = nullptr; float* scores_ = nullptr; int* sorted_ = nullptr; char* bytes_ = nullptr;
   char* pool_ = nullptr;
+  const char** text_ = nullptr;   // each token's text, "<0x0A>" decoded to its byte once at load
   int n_ = 0;
   int find(const char* s, int len) const;
+  const char* decode(const char* p) const;
   bool readEntries(const uint8_t* data, size_t len, int vocab);
   void sortVocab();
   int bytesOf(const char* text, int n, int* out, int max) const;
@@ -90,17 +89,17 @@ class Allow {
 struct ProbIndex { float p; int i; };
 constexpr int MAX_VOCAB = 512;
 
-struct Settings { float temp = 0.8f, topp = 0.9f; int maxNew = 40; uint64_t seed = 1; };
+struct Settings { int maxNew = 40; uint64_t seed = 1; };
+constexpr float TEMP = 0.8f, TOP_P = 0.9f;   // the sampler: llama2.c's defaults, which Kiwi was judged at
 
 // One line: the start fed a token per step, then sampled tokens until a stop (BOS/EOS, a newline, the end of a
 // sentence on an allowlist, or maxNew).
 class Gen {
  public:
-  void start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow* allow = nullptr);
+  void start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow& allow);   // an Allow with no list: any word
   int step();   // 0 a start token, 1 a token written, -1 done
-  bool done() const { return done_; }
   const char* text() const { return text_; }
-  int written() const { return written_; }
+  int length() const { return len_; }   // text only grows while a line is written
 
  private:
   Model* m_ = nullptr; const Tokenizer* t_ = nullptr; Allow* allow_ = nullptr;

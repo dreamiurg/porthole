@@ -25,6 +25,10 @@ def main():
     text = "\n".join(out)
     dest = os.path.join(LLM, "generated", "kiwi.h")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
+    if os.path.exists(dest):
+        with open(dest) as f:
+            if f.read() == text:
+                return  # unchanged: the firmware build runs this every time, and lines.cpp need not compile again
     with open(dest, "w") as f:
         f.write(text)
 

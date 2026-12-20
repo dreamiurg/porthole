@@ -28,6 +28,9 @@ enum State : uint8_t { IDLE, WORKING, READY, FAILED };   // FAILED: no memory fo
 bool ask(const Ask& a);
 State state();
 const char* line();   // the line while READY (without the start), "" otherwise; valid until the next ask, cancel or stop
+// The line so far, while it is written (a typewriter) and once READY: copied into out (cut to n - 1 bytes, ended), and
+// its length returned; "" while IDLE or FAILED. The bytes already shown never change.
+int sofar(char* out, int n);
 void cancel();        // forget the line being written; returns at once, the writer stops at its next token
 void stop();          // cancel, wait for the writer (at most a token), and free the model's RAM
 

@@ -72,7 +72,7 @@ bool Model::allocState() {
                         (size_t)c_.layers * maxSeq_ * kvDim * 2;
   float* p = (float*)ram(floats * 4);
   if (!p) return false;
-  block_ = p; state_ = floats * 4;
+  block_ = p;
   x_ = p; p += c_.dim; xb_ = p; p += c_.dim; xb2_ = p; p += c_.dim; q_ = p; p += c_.dim;
   hb_ = p; p += c_.hidden; hb2_ = p; p += c_.hidden;
   att_ = p; p += (size_t)c_.heads * maxSeq_; logits_ = p; p += c_.vocab;
@@ -81,7 +81,7 @@ bool Model::allocState() {
 }
 
 bool Model::sane() const {
-  return c_.dim > 0 && c_.heads > 0 && c_.kv > 0 && c_.heads % c_.kv == 0 && c_.vocab > 0;
+  return c_.dim > 0 && c_.heads > 0 && c_.kv > 0 && c_.heads % c_.kv == 0 && c_.vocab > 0 && c_.vocab <= MAX_VOCAB && c_.dim / c_.heads <= 64 && c_.dim % c_.heads == 0;
 }
 
 bool Model::load(const uint8_t* data, size_t len, int maxSeq) {
@@ -96,7 +96,7 @@ bool Model::load(const uint8_t* data, size_t len, int maxSeq) {
 
 void Model::release() {
   if (block_) unram(block_);
-  block_ = nullptr; state_ = 0;
+  block_ = nullptr;
 }
 
 // ---- the forward pass
@@ -125,9 +125,13 @@ static void matmul(float* out, const float* x, const Matrix& w, int l) {
   }
 }
 static void rope(float* v, int n, int pos, int headSize) {
+  float cs[32], sn[32];   // a head's angles, the same in every head (sane() holds headSize <= 64)
+  for (int i = 0; i < headSize; i += 2) {
+    const float a = pos * (1.0f / powf(10000.0f, (float)i / (float)headSize));
+    cs[i / 2] = cosf(a); sn[i / 2] = sinf(a);
+  }
   for (int i = 0; i < n; i += 2) {
-    const float freq = 1.0f / powf(10000.0f, (float)(i % headSize) / (float)headSize);
-    const float a = pos * freq, fc = cosf(a), fs = sinf(a);
+    const float fc = cs[(i % headSize) / 2], fs = sn[(i % headSize) / 2];
     const float v0 = v[i], v1 = v[i + 1];
     v[i] = v0 * fc - v1 * fs; v[i + 1] = v0 * fs + v1 * fc;
   }
@@ -187,12 +191,20 @@ bool Tokenizer::load(const uint8_t* data, size_t len, int vocab) {
   if (len < 4 || vocab <= 0) return false;
   vocab_ = (char**)ram(vocab * sizeof(char*)); scores_ = (float*)ram(vocab * 4);
   sorted_ = (int*)ram(vocab * sizeof(int)); pool_ = (char*)ram(len); bytes_ = (char*)ram(512);
-  if (!vocab_ || !scores_ || !sorted_ || !pool_ || !bytes_) { release(); return false; }
+  text_ = (const char**)ram(vocab * sizeof(char*));
+  if (!vocab_ || !scores_ || !sorted_ || !pool_ || !bytes_ || !text_) { release(); return false; }
   for (int i = 0; i < 256; i++) { bytes_[i * 2] = (char)i; bytes_[i * 2 + 1] = 0; }
   if (!readEntries(data, len, vocab)) { release(); return false; }
   n_ = vocab;
+  for (int i = 0; i < n_; i++) text_[i] = decode(vocab_[i]);
   sortVocab();
   return true;
+}
+
+const char* Tokenizer::decode(const char* p) const {   // "<0x0A>" is its byte
+  unsigned b;
+  const bool byte = p[0] == '<' && p[1] == '0' && p[2] == 'x' && strlen(p) == 6 && sscanf(p, "<0x%02X>", &b) == 1;
+  return byte ? bytes_ + b * 2 : p;
 }
 
 bool Tokenizer::readEntries(const uint8_t* data, size_t len, int vocab) {
@@ -218,17 +230,14 @@ void Tokenizer::sortVocab() {
 }
 
 void Tokenizer::release() {
-  unram(vocab_); unram(scores_); unram(sorted_); unram(pool_); unram(bytes_);
-  vocab_ = nullptr; scores_ = nullptr; sorted_ = nullptr; pool_ = nullptr; bytes_ = nullptr; n_ = 0;
+  unram(vocab_); unram(scores_); unram(sorted_); unram(pool_); unram(bytes_); unram(text_);
+  text_ = nullptr; vocab_ = nullptr; scores_ = nullptr; sorted_ = nullptr; pool_ = nullptr; bytes_ = nullptr; n_ = 0;
 }
 
 const char* Tokenizer::piece(int prev, int token) const {
   if (token < 0 || token >= n_) return "";
-  const char* p = vocab_[token];
-  if (prev == BOS && p[0] == ' ') p++;
-  unsigned b;
-  if (p[0] == '<' && p[1] == '0' && p[2] == 'x' && strlen(p) == 6 && sscanf(p, "<0x%02X>", &b) == 1) return bytes_ + b * 2;
-  return p;
+  const char* p = text_[token];
+  return prev == BOS && p[0] == ' ' ? p + 1 : p;
 }
 
 int Tokenizer::find(const char* s, int len) const {
@@ -244,9 +253,9 @@ int Tokenizer::find(const char* s, int len) const {
   return -1;
 }
 
-int Tokenizer::encode(const char* text, bool bos, int* out, int max) const {
+int Tokenizer::encode(const char* text, int* out, int max) const {
   int n = 0;
-  if (bos && n < max) out[n++] = BOS;
+  if (max > 0) out[n++] = BOS;
   if (text[0] && n < max) { const int sp = find(" ", 1); if (sp >= 0) out[n++] = sp; }   // sentencepiece's dummy prefix
   n = bytesOf(text, n, out, max);
   while (mergeBest(out, n)) {}
@@ -338,11 +347,11 @@ void Allow::take(const char* piece) {
 
 // ---- generation
 
-void Gen::start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow* allow) {
-  m_ = &m; t_ = &t; s_ = s; allow_ = allow; rng_.s = s.seed ? s.seed : 1;
-  n_ = t.encode(prompt, true, prompt_, (int)(sizeof prompt_ / sizeof prompt_[0]));
+void Gen::start(Model& m, const Tokenizer& t, const char* prompt, const Settings& s, Allow& allow) {
+  m_ = &m; t_ = &t; s_ = s; allow_ = &allow; rng_.s = s.seed ? s.seed : 1;
+  n_ = t.encode(prompt, prompt_, (int)(sizeof prompt_ / sizeof prompt_[0]));
   pos_ = 0; token_ = prompt_[0]; written_ = 0; len_ = 0; text_[0] = 0; done_ = false;
-  if (allow_) allow_->reset();
+  allow_->reset();
 }
 
 static int byProb(const void* a, const void* b) {
@@ -360,26 +369,20 @@ void Gen::mask(float* logits, int n) {
 
 int Gen::sample(float* logits) {
   const int n = m_->config().vocab;
-  if (allow_ && allow_->on()) mask(logits, n);
-  if (s_.temp <= 0) {
-    int best = 0;
-    for (int i = 1; i < n; i++) if (logits[i] > logits[best]) best = i;
-    return best;
-  }
+  if (allow_->on()) mask(logits, n);
   return topP(logits, n);
 }
 
 int Gen::topP(float* logits, int n) {
-  for (int i = 0; i < n; i++) logits[i] /= s_.temp;
+  for (int i = 0; i < n; i++) logits[i] /= TEMP;
   softmax(logits, n);
   ProbIndex* idx = idx_;
-  if (n > MAX_VOCAB) return 0;
-  const float cutoff = (1.0f - s_.topp) / (n - 1);
+  const float cutoff = (1.0f - TOP_P) / (n - 1);
   int m = 0;
   for (int i = 0; i < n; i++) if (logits[i] >= cutoff) idx[m++] = {logits[i], i};
   qsort(idx, m, sizeof idx[0], byProb);
   float sum = 0; int last = m - 1;
-  for (int i = 0; i < m; i++) { sum += idx[i].p; if (sum > s_.topp) { last = i; break; } }
+  for (int i = 0; i < m; i++) { sum += idx[i].p; if (sum > TOP_P) { last = i; break; } }
   const float r = rng_.uniform() * sum;
   float acc = 0;
   for (int i = 0; i <= last; i++) { acc += idx[i].p; if (r < acc) return idx[i].i; }
@@ -402,12 +405,12 @@ int Gen::step() {
   const int next = sample(logits);
   const char* p = t_->piece(token_, next);
   if (next == Tokenizer::BOS || next == Tokenizer::EOS || strchr(p, '\n')) { done_ = true; return -1; }
-  if (allow_) allow_->take(p);
+  allow_->take(p);
   append(p);
   token_ = next; written_++;
   if (written_ >= s_.maxNew) done_ = true;
   // on an allowlist, a sentence's end is the line's end: the list has no way to say more than one
-  if (allow_ && allow_->on() && written_ > 2 && (strchr(p, '.') || strchr(p, '!') || strchr(p, '?'))) done_ = true;
+  if (allow_->on() && written_ > 2 && (strchr(p, '.') || strchr(p, '!') || strchr(p, '?'))) done_ = true;
   return 1;
 }
 

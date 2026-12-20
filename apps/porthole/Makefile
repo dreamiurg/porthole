@@ -404,6 +404,7 @@ clean:
 # flavor's lines.o waits for it; its -MMD dependency file takes over after the first build.
 $(KIWI_H): llm/embed.py llm/models/parrot260K.pq8 llm/models/tok512.bin
 	$(PY) llm/embed.py
+	touch $@
 $(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
 
 .PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
