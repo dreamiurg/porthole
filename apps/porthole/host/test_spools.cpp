@@ -227,12 +227,43 @@ static void cap() {
   const int slot = log.add(s, &replaced);
   CHECK(replaced && slot == 0 && log.count() == spool::CAP && log.at(0).seq == spool::CAP + 1);
   MemFlash f;
-  for (int i = 0; i < spool::CAP; i += spool::PER_CHUNK) CHECK(log.saveSlot(f, i));
+  for (int i = 0; i < spool::CAP; i += spool::PER_CHUNK) CHECK(log.save(f, i));
   CHECK(f.m.size() == (size_t)spool::CHUNKS && f.m.begin()->second.size() == sizeof(spool::Chunk));
   f.m["spools/c3"][40] ^= 1;   // a damaged chunk is skipped, the rest load
   spool::Log back;
   back.load(f);
   CHECK(back.count() == spool::CAP - spool::PER_CHUNK);
+  // The next save writes every chunk as RAM holds them: nothing lost or doubled after another boot.
+  memset(s.tray, 0xDD, 16);
+  memset(s.uid, 0xDD, 4);
+  const int at = back.add(s);
+  CHECK(at == spool::CAP - spool::PER_CHUNK && back.save(f, at));
+  spool::Log again;
+  again.load(f);
+  CHECK(again.count() == spool::CAP - spool::PER_CHUNK + 1);
+  for (int i = 0; i < again.count(); i++) CHECK(!memcmp(&again.at(i), &back.at(i), sizeof(spool::Spool)));
+  f.full = true;   // a write that fails: the next one writes every chunk
+  CHECK(!again.save(f, 0));
+  f.full = false;
+  f.saves = 0;
+  CHECK(again.save(f, 0) && f.saves == spool::CHUNKS);
+}
+
+// One spool, two tags, one of them first scanned without the key: a single entry, never a UID-only one over a decoded one.
+static void merge() {
+  spool::Log log;
+  spool::Spool a{}, b{};
+  a.state = spool::KEY_MISSING; a.uidLen = 4; memset(a.uid, 0xA1, 4);
+  log.add(a);   // tag A, no key
+  b = a; b.state = spool::OK; memset(b.uid, 0xB2, 4); memset(b.tray, 0x77, 16);
+  log.add(b);   // tag B, decoded
+  CHECK(log.count() == 2);
+  spool::Spool a2 = b; memset(a2.uid, 0xA1, 4);
+  const int slot = log.add(a2);   // tag A, decoded: the same tray, its UID-only entry merged away
+  CHECK(log.count() == 1 && slot == 0 && log.at(0).state == spool::OK && log.at(0).uid[0] == 0xA1);
+  a.scanned = 99;
+  log.add(a);   // tag A again without the key: only marked scanned
+  CHECK(log.count() == 1 && log.at(0).state == spool::OK && log.at(0).scanned == 99 && log.at(0).seq == 4);
 }
 
 static void put(void* ctx, const char* t) { *(std::string*)ctx += t; }
@@ -273,6 +304,7 @@ int main() {
   decoding();
   junk();
   saltKept(keyMissing(scans()));
+  merge();
   cap();
   exports();
   printf("test_spools: %d checks\n", checks);

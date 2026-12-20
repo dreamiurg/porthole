@@ -63,18 +63,25 @@ class Log {
   int count() const { return n_; }
   const Spool& at(int i) const { return rec_[i]; }
   int newest() const;   // the slot scanned last, -1 when empty
-  // Adds or updates; returns the slot. *replaced: a new spool took the oldest one's place at the cap.
+  // Adds or updates; returns the slot. A spool is its tray UID: a decoded scan takes the place of its tag's UID-only
+  // (key missing) entry, and a UID-only scan of a decoded spool only marks it scanned again. *replaced: a new spool
+  // took the oldest one's place at the cap.
   int add(const Spool& s, bool* replaced = nullptr);
-  void clear() { n_ = 0; seq_ = 0; }
-  void load(Flash& f);           // what is stored; a chunk that does not read is skipped (and rewritten on its next add)
-  bool saveSlot(Flash& f, int slot) const;   // the chunk holding it
+  void clear() { n_ = 0; seq_ = 0; repack_ = false; }
+  // What is stored, packed: a chunk that does not read is skipped, and every chunk is written again on the next save.
+  void load(Flash& f);
+  // The chunk holding slot, or every chunk while the slots in RAM differ from the chunks on flash (after a packed
+  // load, a merge, or a write that failed). False: a write failed; the next save writes every chunk.
+  bool save(Flash& f, int slot);
   void erase(Flash& f) const;    // every chunk
 
  private:
   void fill(int chunk, Chunk& c) const;   // a chunk as stored
+  void drop(int slot);
   Spool rec_[CAP];
   int n_ = 0;
   uint32_t seq_ = 0;
+  bool repack_ = false;
 };
 
 // The log as text, oldest scan first, a piece at a time through put (docs: games/spools/export.md).

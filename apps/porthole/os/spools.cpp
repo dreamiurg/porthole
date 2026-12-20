@@ -15,13 +15,8 @@ bool zero(const uint8_t* p, int n) {
     if (p[i]) return false;
   return true;
 }
-// The same spool: the same tray UID, or the same tag (a tag first logged without the salt, then read whole).
 bool sameUid(const uint8_t* a, int na, const uint8_t* b, int nb) { return na == nb && !memcmp(a, b, (size_t)na); }
 bool same(const Tag& a, const Tag& b) { return sameUid(a.uid, a.uidLen, b.uid, b.uidLen); }
-bool sameSpool(const Spool& a, const Spool& b) {
-  if (!zero(a.tray, 16) && !memcmp(a.tray, b.tray, 16)) return true;
-  return sameUid(a.uid, a.uidLen, b.uid, b.uidLen);
-}
 void cut(char* dst, size_t n, const char* src) { strncpy(dst, src, n); }   // no NUL when full: readers stop at n
 
 // Seconds since 1970 as "YYYY-MM-DDTHH:MM:SS".
@@ -102,9 +97,23 @@ int Log::newest() const {
 
 int Log::add(const Spool& s, bool* replaced) {
   if (replaced) *replaced = false;
-  int slot = -1;
-  for (int i = 0; i < n_ && slot < 0; i++)
-    if (sameSpool(rec_[i], s)) slot = i;
+  const bool decoded = !zero(s.tray, 16);
+  int slot = -1, tagOnly = -1;   // the spool's entry; its tag's UID-only entry
+  for (int i = 0; i < n_; i++) {
+    const bool tray = !zero(rec_[i].tray, 16);
+    if (decoded && tray && !memcmp(rec_[i].tray, s.tray, 16)) slot = i;
+    else if (sameUid(rec_[i].uid, rec_[i].uidLen, s.uid, s.uidLen) && (!tray || !decoded)) tagOnly = i;
+  }
+  if (!decoded && tagOnly >= 0 && !zero(rec_[tagOnly].tray, 16)) {   // a decoded spool's tag read without the key
+    rec_[tagOnly].scanned = s.scanned;
+    rec_[tagOnly].seq = ++seq_;
+    return tagOnly;
+  }
+  if (slot < 0) slot = tagOnly;
+  else if (tagOnly >= 0) {   // the spool's other entry, logged before the key: merged into this one
+    drop(tagOnly);
+    if (slot == n_) slot = tagOnly;   // drop() moved the last entry into its place
+  }
   if (slot < 0 && n_ < CAP) slot = n_++;
   if (slot < 0) {   // full: the spool scanned longest ago gives way
     slot = 0;
@@ -115,6 +124,11 @@ int Log::add(const Spool& s, bool* replaced) {
   rec_[slot] = s;
   rec_[slot].seq = ++seq_;
   return slot;
+}
+
+void Log::drop(int slot) {
+  rec_[slot] = rec_[--n_];
+  repack_ = true;
 }
 
 void Log::fill(int chunk, Chunk& c) const {
@@ -130,19 +144,26 @@ void Log::fill(int chunk, Chunk& c) const {
 static Chunk& scratch() { static Chunk& c = psram::make<Chunk>(); return c; }
 static void chunkKey(int i, char key[4]) { key[0] = 'c'; key[1] = char('0' + i); key[2] = 0; }
 
-bool Log::saveSlot(Flash& f, int slot) const {
-  Chunk& c = scratch();
-  fill(slot / PER_CHUNK, c);
-  char key[4];
-  chunkKey(slot / PER_CHUNK, key);
-  return f.save(NS, key, &c, sizeof c);
+bool Log::save(Flash& f, int slot) {
+  const bool all = repack_;
+  bool ok = true;
+  for (int i = 0; i < CHUNKS; i++) {
+    if (!all && i != slot / PER_CHUNK) continue;
+    Chunk& c = scratch();
+    fill(i, c);
+    char key[4];
+    chunkKey(i, key);
+    ok = f.save(NS, key, &c, sizeof c) && ok;
+  }
+  repack_ = !ok;
+  return ok;
 }
 
-// Chunks are read in order and their spools packed together: a chunk that does not read leaves no hole.
 void Log::load(Flash& f) {
   Chunk& c = scratch();
   n_ = 0;
   seq_ = 0;
+  repack_ = false;
   for (int i = 0; i < CHUNKS; i++) {
     char key[4];
     chunkKey(i, key);
@@ -151,6 +172,7 @@ void Log::load(Flash& f) {
     for (int k = 0; k < c.count; k++) {
       const Spool& s = c.rec[k];
       if ((s.state != OK && s.state != KEY_MISSING) || s.uidLen > sizeof s.uid) continue;
+      if (n_ != i * PER_CHUNK + k) repack_ = true;   // packed into another slot than its chunk's
       rec_[n_++] = s;
       if (s.seq > seq_) seq_ = s.seq;
     }
@@ -255,7 +277,7 @@ void Station::save(const Spool& s, Status st, uint32_t ms) {
   gen_++;
   const int slot = log_.add(s, &replaced_);
   gen_++;
-  if (flash_) log_.saveSlot(*flash_, slot);   // shortcut: a failed write keeps the spool in RAM only; the next scan of that chunk retries
+  if (flash_) log_.save(*flash_, slot);   // a failed write keeps the spool in RAM; the next save writes every chunk
   show(st, ms);
 }
 

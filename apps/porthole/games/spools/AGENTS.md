@@ -40,7 +40,9 @@ and is read again from the start.
 
 Blocks read: 1 (variant and material ids), 2 (material), 4 (detailed type), 5 (colour RGBA, weight, diameter), 6 (bed
 and nozzle temperatures), 9 (tray UID), 12 (production date), 16 (a second colour). The same spool has two tags with
-the same tray UID; a rescan of either updates the one entry (new `seq` and time), it never adds a second.
+the same tray UID; a rescan of either updates the one entry (new `seq` and time), it never adds a second. A tag logged
+without the key is merged into its spool's entry once either tag is read whole, and a decoded spool scanned again
+without the key keeps its data (only `seq` and the time change).
 
 ## The log
 
@@ -48,7 +50,7 @@ the same tray UID; a rescan of either updates the one entry (new `seq` and time)
 1808 bytes, os/save.h's envelope, 59 NVS entries each), so a scan rewrites one chunk. `Spool` is persisted (112 bytes):
 append only, before `reserved` runs out, with a new chunk version. At 128 spools a new spool takes the place of the one
 scanned longest ago, and the screen says "Saved, oldest out" and "128 spools (full)". A chunk that does not read is
-skipped and rewritten on its next add. RESET (it erases every app's namespace) clears the log; the salt, in its own
+skipped and the rest packed; the next save then writes every chunk, as it does after a write that failed. RESET (it erases every app's namespace) clears the log; the salt, in its own
 namespace, stays. Telemetry: only the shell's usual events (`game_opened`, `screen`, `game_closed`); never a tag, a
 UID or the log.
 
