@@ -15,11 +15,11 @@ Porthole; the goal is to scan a shelf of spools fast and get the list onto a lap
 >
 > Persona: a grown-up maker (35, owns a Bambu Lab printer, comfortable with curl and serial, not patient). They added a PN532 NFC reader under their Porthole and want to scan a shelf of filament spools quickly and get the list onto their laptop. They will: scan fast one after another, put a spool's second tag on, put a tag on crooked/lift it too soon, try a non-Bambu card and an NFC sticker, scan before setting the key, then set it, look for where to fetch the list from the laptop, and go back home.
 >
-> Setup: Build is already done. First copy the sim so a concurrent build can't swap it: `mkdir -p $TMPDIR/pt && cp /home/user/porthole/apps/porthole/build/host/snap $TMPDIR/pt/snap`. Run it from /home/user/porthole/apps/porthole as `$TMPDIR/pt/snap --fresh --script FILE` (or --serve). Scripts are sim commands (see host/sim.cpp header: tap X Y, wait MS, snap NAME (writes build/host/NAME.bmp — use unique names prefixed pt_), screen, debug, profile NAME AGE, reset). Fixture (disclose it): `reset`, then `spool reader` (this board has a reader; it reboots — do it before `profile`), then `profile Max 18` to have a grown-up profile at the launcher. The physical actions are simulated with: `spool tag N` (hold tag N on the reader: 0 orange PLA, 1 black PETG, 2 two-colour silk PLA, 3 and 4 the two tags of one white ABS spool, 5 a blank bank-style card, 6 an NFC sticker), `spool lift` (take it away), `spool key` (what the grown-up's serial `spoolkey <hex>` does), `spool json` / `spool csv` (what the laptop gets), `spool lan serving|joining|nowifi|off` (the home network's answer). Do NOT use `app`, `dbg` or hidden-state queries to choose actions; find Spools on the launcher (it pages with arrows; a finger on a tile shows its name) and enter it by tapping. Look at the snapped frames (Read the .bmp or convert to png with python PIL if available) at native size.
+> Setup: Build is already done. First copy the sim so a concurrent build can't swap it: `mkdir -p $TMPDIR/pt && cp apps/porthole/build/host/snap $TMPDIR/pt/snap`. Run it from apps/porthole as `$TMPDIR/pt/snap --fresh --script FILE` (or --serve). Scripts are sim commands (see host/sim.cpp header: tap X Y, wait MS, snap NAME (writes build/host/NAME.bmp — use unique names prefixed pt_), screen, debug, profile NAME AGE, reset). Fixture (disclose it): `reset`, then `spool reader` (this board has a reader; it reboots — do it before `profile`), then `profile Max 18` to have a grown-up profile at the launcher. The physical actions are simulated with: `spool tag N` (hold tag N on the reader: 0 orange PLA, 1 black PETG, 2 two-colour silk PLA, 3 and 4 the two tags of one white ABS spool, 5 a blank bank-style card, 6 an NFC sticker), `spool lift` (take it away), `spool key` (what the grown-up's serial `spoolkey <hex>` does), `spool json` / `spool csv` (what the laptop gets), `spool lan serving|joining|nowifi|off` (the home network's answer). Do NOT use `app`, `dbg` or hidden-state queries to choose actions; find Spools on the launcher (it pages with arrows; a finger on a tile shows its name) and enter it by tapping. Look at the snapped frames (Read the .bmp or convert to png with python PIL if available) at native size.
 >
 > Assess: can the maker tell what happened after each tag (reading, saved, no key, not a Bambu tag, hold still), is the last spool recognisable (colour ring, material, weight, date), is the count clear, is it obvious where/how to get the list to the laptop, does the LAN address/no-wifi line make sense, the way home, round-screen clipping, contrast, text legibility, imprecise taps near the home button. Also check that the JSON and CSV parse (python json/csv) and match what was scanned (one entry per spool, the two ABS tags one entry).
 >
-> Report back (and write the report to /home/user/porthole/apps/porthole/docs/spools/playtest.md, with persona, this brief verbatim, fixture, the scripts you ran, findings prioritized with repro, and a qualitative assessment; save 4-6 key frames as PNG under /home/user/porthole/apps/porthole/docs/spools/playtest/ if PIL is available, else list the bmp names). Do not edit any code. Keep the report under 150 lines; no personal details of anyone.
+> Report back (and write the report to apps/porthole/docs/spools/playtest.md, with persona, this brief verbatim, fixture, the scripts you ran, findings prioritized with repro, and a qualitative assessment; save 4-6 key frames as PNG under apps/porthole/docs/spools/playtest/ if PIL is available, else list the bmp names). Do not edit any code. Keep the report under 150 lines; no personal details of anyone.
 
 ## Build and fixture
 
@@ -96,8 +96,7 @@ Expected for a reader; the screen shows only what was saved, so no false claim. 
 
 **Nit 8 (report only):** the pixel audit has no `LOOKS` entry for Spools (`e7_spools/*`: "no entry for 'Spools'").
 
-No round-edge clipping, overlap or unsupported glyphs seen. Text contrast on `182021`: white 13.9, yellow 10.1,
-green 8.1, gray 4.8:1. Body text is 27-36 physical px; legible.
+No clipping, overlap or bad glyphs. Contrast on `182021`: white 13.9, yellow 10.1, green 8.1, gray 4.8:1.
 
 ## Qualitative assessment
 
@@ -121,7 +120,30 @@ four LAN states, home (taps on and around it), leave/re-enter, reboot, JSON/CSV 
 at 100 %: not verified whether Spools keeps the screen lit or the sim does not dim), monkey/random taps in Spools,
 physical PN532 timing. No game fix iterations yet.
 
-## Verdict
+Iteration 1 verdict: needs another pass (Major 1).
 
-Needs another pass: Major 1 should be fixed (or explicitly accepted) and the affected flow (scan before key, key,
-rescan) replayed. The rest is minor polish.
+## Iteration 2 (commit 31502cf, sim sha256 `21daf05f…f9756a15`)
+
+Replayed black-box, same fixture and route, one script: no key (screen), ABS tag A (3), blank card (5), json; `spool
+key`, json; ABS tag B (4), tag A again (3), blank card (5), PETG (1), sticker (6) after a saved spool, silk (2) lifted at
+250 ms, home (`tap 80 17`), json/csv. Frames `docs/spools/playtest/i2_*.png`.
+
+| Finding | Result |
+| --- | --- |
+| 1 Major | Fixed. Before the key: 2 `key_missing` rows. Key set: the list empties ("No spools yet", json count 0). After: ABS tags A and B = one row, blank card "Not a Bambu tag", not logged. Final export 2 rows (ABS, PETG) = 2 real spools; JSON count = rows, CSV 17 columns a row. |
+| 2 | Fixed. Rejected tag after a saved spool: empty ring, "Nothing saved"; count unchanged (`i2_05`). |
+| 3 | Improved. The PETG ring now has a light gray outline and reads as a ring; the fill is still near-black (`i2_04`). Accepted. |
+| 4 | Fixed. "key: USB spoolkey" under the status while no key (`i2_01`); gone once the key is set. |
+| 5 | Fixed. Repeat tag says "Saved again" (`i2_03`). |
+| 6 | Fixed. "Lifted too soon" + "Nothing saved" (`i2_06`). |
+| Home | Back to the launcher on page 3. |
+
+New, both Nit:
+- The hint's "y" descender nearly touches the ring's top outline (1-2 physical px; zoom of `i2_01`). Crowded, not
+  overlapping in the `ui` dump (hint box y 49-58 logical). A few px more room would help.
+- Setting the key silently empties a list that had rows (`i2_02`). Matches the documented fix and the maker rescans
+  anyway, but a one-line "Rescan N tags" would say why the count went to zero.
+
+Automated: `e7_spools`, `e8_spools_noreader` on the new sim pass, 0 UI FAIL / 0 WARN (whole suite not re-run).
+Gaps as in iteration 1.
+**Verdict: ready.** No Blocker or Major remains; the two Nits and the dark PETG fill are cosmetic and do not mislead.
