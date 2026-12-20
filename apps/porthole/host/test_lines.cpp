@@ -30,20 +30,20 @@ static lines::Ask cue(const char* start, uint64_t seed) {
 // Fixed lines: a game may store a seed and write its line again later, on another build or in the browser, so these
 // must never change without a new model. The POC found the same text on x86, wasm and the board.
 static void sameSeedSameLine() {
-  CHECK(!strcmp(write(cue("[eat]", 1)), "Crunch crunch! Squawk squawk!"));
-  CHECK(!strcmp(write(cue("[eat]", 3)), "I love my cracker! La la la!"));
-  CHECK(!strcmp(write(cue("I want", 2)), "a banana! Yay!"));
+  CHECK(!strcmp(write(cue("Grandma eats", 3)), "noodles in the morning!"));
+  CHECK(!strcmp(write(cue("My cat sings", 1)), "a song about carrots."));
+  CHECK(!strcmp(write(cue("The dog likes", 3)), "peas and soup."));
   char again[256];
   strcpy(again, write(cue("Kiwi likes", 77)));
   CHECK(!strcmp(write(cue("Kiwi likes", 77)), again));
 }
 
-static const char* const WORDS[] = {"a", "cracker", "for", "i", "kiwi", "likes", "love", "me", "more", "my", "please", "seed", "want", "yum"};
+static const char* const WORDS[] = {"a", "and", "ball", "big", "for", "kite", "lunch", "pizza", "red", "the", "to", "wants"};
 
 static void wordList() {
-  lines::Ask a = cue("I want", 3);
+  lines::Ask a = cue("Kiwi wants", 6);
   a.words = WORDS; a.nWords = (int)(sizeof WORDS / sizeof WORDS[0]);
-  CHECK(!strcmp(write(a), "a cracker!"));
+  CHECK(!strcmp(write(a), "to red ball!"));
   for (uint64_t seed = 1; seed <= 40; seed++) {
     a.seed = seed;
     a.maxTokens = seed <= 20 ? 32 : (int)(seed - 20) % 6 + 1;   // cut short too: a part-word is never left
@@ -79,7 +79,7 @@ static void startHeld(const lines::Ask& a, int at = 3) {
 
 // The typewriter: what sofar() shows while the line is written is always the start of the finished line.
 static void typewriter() {
-  startHeld(cue("[eat]", 3), 10);   // past the start's few tokens, mid-line
+  startHeld(cue("My cat sings", 1), 10);   // past the start's few tokens, mid-line
   char held[256];
   CHECK(lines::sofar(held, sizeof held) > 0);
   g_hold = false;
@@ -95,29 +95,29 @@ static void typewriter() {
 }
 
 static void cancelMidLine() {
-  startHeld(cue("[eat]", 1));
+  startHeld(cue("Grandma eats", 3));
   CHECK(lines::state() == lines::WORKING);
-  CHECK(!lines::ask(cue("[eat]", 2)));   // one line at a time
+  CHECK(!lines::ask(cue("Grandma eats", 2)));   // one line at a time
   lines::cancel();
   CHECK(lines::state() == lines::IDLE && !*lines::line());
-  CHECK(!lines::ask(cue("[eat]", 2)));   // the writer has not seen the cancel yet
+  CHECK(!lines::ask(cue("Grandma eats", 2)));   // the writer has not seen the cancel yet
   g_hold = false;
-  while (!lines::ask(cue("[eat]", 1))) std::this_thread::yield();
+  while (!lines::ask(cue("Grandma eats", 3))) std::this_thread::yield();
   CHECK(settle() == lines::READY);
-  CHECK(!strcmp(lines::line(), "Crunch crunch! Squawk squawk!"));   // a cancelled line leaves nothing behind
+  CHECK(!strcmp(lines::line(), "noodles in the morning!"));   // a cancelled line leaves nothing behind
   CHECK(g_tokens.load() > 3);
   lines::test::onToken = nullptr;
 }
 
 // stop() is what sleep and a game closing call: it waits for the writer and frees the model; the next ask loads it.
 static void stopMidLine() {
-  startHeld(cue("I want", 2));
+  startHeld(cue("The dog likes", 3));
   std::thread release([] { std::this_thread::sleep_for(std::chrono::milliseconds(20)); g_hold = false; });
   lines::stop();   // returns only once the writer let go
   release.join();
   CHECK(lines::state() == lines::IDLE);
   lines::test::onToken = nullptr;
-  CHECK(!strcmp(write(cue("I want", 2)), "a banana! Yay!"));
+  CHECK(!strcmp(write(cue("The dog likes", 3)), "peas and soup."));
   lines::stop();
   lines::stop();   // twice, and with nothing loaded: harmless
   CHECK(lines::state() == lines::IDLE);
@@ -137,6 +137,7 @@ static void longStart() {
 }
 
 int main() {
+  lines::test::threaded = true;   // a line held mid-way needs its own thread
   CHECK(lines::state() == lines::IDLE && !*lines::line());
   sameSeedSameLine();
   wordList();

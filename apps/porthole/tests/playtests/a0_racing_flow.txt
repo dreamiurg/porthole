@@ -9,7 +9,7 @@ wait 600
 expect-screen launcher
 ui-check rally_launcher
 snap ra00_launcher
-tap 36 104
+tap 80 104
 wait 600
 expect-screen race_tracks
 ui-check

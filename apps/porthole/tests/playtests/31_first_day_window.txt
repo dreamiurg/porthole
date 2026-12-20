@@ -8,7 +8,7 @@ profile Kai 8
 wait 1000
 expect-screen launcher
 snap fd01_day_one_launcher
-tap 82 106
+tap 124 106
 wait 2000
 expect-screen pumpkin_intro
 tap 80 12

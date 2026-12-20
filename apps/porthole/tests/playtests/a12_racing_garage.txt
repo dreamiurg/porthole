@@ -8,7 +8,7 @@ profile Mia 8
 wait 600
 tap 96 135
 wait 600
-tap 36 104
+tap 80 104
 wait 600
 expect-screen race_tracks
 # fixture: 40 stars to spend

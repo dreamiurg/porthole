@@ -191,3 +191,9 @@ game = "racing"
 size = "big"
 spot = "together"
 text = "Race your friends!"
+
+[[news]]
+date = "2026-12-20"
+game = "kiwi"
+size = "game"
+text = "Make Kiwi talk!"

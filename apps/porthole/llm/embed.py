@@ -9,7 +9,7 @@ The Makefile runs it before a host build and llm/pio_embed.py before a firmware 
 import os
 
 LLM = os.path.dirname(os.path.abspath(__file__))
-SOURCES = [("KIWI", "parrot260K.pq8"), ("TOKENIZER", "tok512.bin")]
+SOURCES = [("KIWI", "kiwi.pq8"), ("TOKENIZER", "tok512.bin")]
 
 
 def array(name, data):

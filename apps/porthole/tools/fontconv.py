@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert lv_font_conv 1.5.3 C output into a game's generated/fonts.h (os/font.h tables, no LVGL).
 
-    python3 tools/fontconv.py [--game biscuit|tiltfc|radar|adult|cards|cardsbig|uk] fontN.c ...
+    python3 tools/fontconv.py [--game biscuit|tiltfc|radar|adult|cards|cardsbig|kiwi|uk] fontN.c ...
 
 Run from apps/porthole. Each game's font, its output and its inputs (GAMES below):
 
@@ -47,6 +47,13 @@ Plane Radar: B612 Mono Bold (games/plane-radar/fonts/, from github.com/google/fo
         --size $n --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --lv-font-name radar_font_$n
         --output build/radar$n.c; done
     python3 tools/fontconv.py --game radar build/radar{18,24,32}.c
+
+Kiwi: Sniglet ExtraBold (games/kiwi/art/fonts/, from github.com/google/fonts ofl/sniglet), all of ASCII.
+
+    for n in 24 30; do npx lv_font_conv@1.5.3 --font games/kiwi/art/fonts/Sniglet-ExtraBold.ttf --range 0x20-0x7e
+        --size $n --bpp 4 --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h
+        --lv-font-name kiwi_font_$n --output build/kiwi$n.c; done
+    python3 tools/fontconv.py --game kiwi build/kiwi{24,30}.c
 
 Ukrainian text in any game (os/fonts/README.md): Andika Bold, ASCII plus the Ukrainian alphabet and its apostrophes.
 
@@ -126,6 +133,14 @@ GAMES = {
         "Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612).",
         "see games/plane-radar/fonts/OFL.txt",
         None,  # callsigns and plane types arrive over the air: every ASCII glyph
+    ),
+    "kiwi": Game(
+        "games/kiwi/generated/fonts.h",
+        "kiwi",
+        "Sniglet ExtraBold",
+        "Copyright (c) 2008, Haley Fiege; (c) 2012, Brenda Gallo; (c) 2013, Pablo Impallari.",
+        "see games/kiwi/art/fonts/OFL.txt",
+        None,
     ),
     "uk": Game(
         "os/uk_fonts.h",

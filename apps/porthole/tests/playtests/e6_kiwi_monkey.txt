@@ -1,0 +1,14 @@
+# Chaos in Kiwi under ASan/UBSan: random gestures through the tiles, thinking and replays until the monkey finds the
+# house; afterwards a real screen.
+reset
+profile Ana 6
+app kiwi
+wait 600
+monkey 300 51
+expect-screen *
+reset
+profile Ana 9
+app kiwi
+wait 600
+monkey 300 52
+expect-screen *

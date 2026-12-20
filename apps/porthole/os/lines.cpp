@@ -68,7 +68,11 @@ bool spawn() { write(); return true; }   // no threads in the browser build: a l
 void join() {}
 #else
 // Detached, as the board's task: a sim that exits with a line written and no stop() must not abort on a joinable thread.
-bool spawn() { std::thread(write).detach(); return true; }
+bool spawn() {
+  if (test::threaded) std::thread(write).detach();
+  else write();
+  return true;
+}
 void join() { while (g_alive.load(std::memory_order_acquire)) std::this_thread::yield(); }
 #endif
 
