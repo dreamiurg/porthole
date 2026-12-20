@@ -56,6 +56,8 @@ class Game final : public App {
   void stock();
   void restart();
   void pick(int i);
+  void tileTaps();   // Who and Doing
+  void sayTaps();
   int tiles() const;   // how many words the page's tiles choose from
 };
 }  // namespace kiwi

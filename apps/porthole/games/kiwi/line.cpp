@@ -24,6 +24,22 @@ static bool onList(const char* w, size_t n, const char* const* list, int count) 
   return false;
 }
 
+// The end of the word at w, or nullptr for a capital inside it.
+static const char* wordEnd(const char* p) {
+  const char* w = p;
+  while (isalpha((unsigned char)*p) || *p == '\'') {
+    if (p > w && isupper((unsigned char)*p)) return nullptr;
+    p++;
+  }
+  return p;
+}
+
+static bool endsLine(const char* s) {
+  size_t n = strlen(s);
+  while (n && s[n - 1] == ' ') n--;
+  return n && (s[n - 1] == '.' || s[n - 1] == '!');
+}
+
 bool usable(const char* s, int doing) {
   const bool eats = doing >= 0 && !strcmp(DOING[doing], "eats");
   int words = 0;
@@ -31,17 +47,12 @@ bool usable(const char* s, int doing) {
   while (*p) {
     if (strchr(" .,!?", *p)) { p++; continue; }
     const char* w = p;
-    while (isalpha((unsigned char)*p) || *p == '\'') {
-      if (p > w && isupper((unsigned char)*p)) return false;
-      p++;
-    }
-    if (p == w || !onList(w, (size_t)(p - w), WORDS, N_WORDS)) return false;   // a character no gap has, or a word off the list
+    p = wordEnd(w);
+    if (!p || p == w || !onList(w, (size_t)(p - w), WORDS, N_WORDS)) return false;   // a character no gap has, or a word off the list
     if (++words > MAX_ENDING_WORDS) return false;
     if (words == 1 && eats && !onList(w, (size_t)(p - w), FOODS, N_FOODS)) return false;
   }
-  size_t n = strlen(s);
-  while (n && s[n - 1] == ' ') n--;
-  return words > 0 && (s[n - 1] == '.' || s[n - 1] == '!');
+  return words > 0 && endsLine(s);
 }
 
 size_t wordsPrefix(const char* s, int n) {

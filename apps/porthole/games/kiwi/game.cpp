@@ -102,25 +102,29 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   if (page_ != paint::Page::Who && ui::clicked(in_, paint::RESTART)) { restart(); return; }
   switch (page_) {
     case paint::Page::Who:
-    case paint::Page::Doing:
-      for (int i = 0; i < paint::PER_PAGE; i++) if (ui::clicked(in_, paint::TILE[i])) { pick(i); return; }
-      if (ui::clicked(in_, paint::KIWI)) hopFrom_ = ms_;   // Kiwi hops: words first
-      if (ui::clicked(in_, paint::MORE)) {
-        const int pages = (tiles() + paint::PER_PAGE - 1) / paint::PER_PAGE;
-        tilePage_ = (tilePage_ + 1) % pages;
-        gate_.shown(ms_);
-      }
-      break;
+    case paint::Page::Doing: tileTaps(); break;
     case paint::Page::Ready:
       if (ui::clicked(in_, paint::GO) || ui::clicked(in_, paint::KIWI)) ask();
       break;
     case paint::Page::Think: think(); break;
-    case paint::Page::Say:
-      if (ui::clicked(in_, paint::AGAIN) || ui::clicked(in_, paint::KIWI)) ask();
-      else if (ui::clicked(in_, paint::NEW)) restart();
-      else if (ui::clicked(in_, paint::BUBBLE)) sayFrom_ = ms_;   // again, from the first word
-      break;
+    case paint::Page::Say: sayTaps(); break;
   }
+}
+
+void Game::tileTaps() {
+  for (int i = 0; i < paint::PER_PAGE; i++) if (ui::clicked(in_, paint::TILE[i])) { pick(i); return; }
+  if (ui::clicked(in_, paint::KIWI)) hopFrom_ = ms_;   // Kiwi hops: words first
+  if (ui::clicked(in_, paint::MORE)) {
+    const int pages = (tiles() + paint::PER_PAGE - 1) / paint::PER_PAGE;
+    tilePage_ = (tilePage_ + 1) % pages;
+    gate_.shown(ms_);
+  }
+}
+
+void Game::sayTaps() {
+  if (ui::clicked(in_, paint::AGAIN) || ui::clicked(in_, paint::KIWI)) ask();
+  else if (ui::clicked(in_, paint::NEW)) restart();
+  else if (ui::clicked(in_, paint::BUBBLE)) sayFrom_ = ms_;   // again, from the first word
 }
 
 void Game::render() {
