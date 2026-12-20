@@ -437,7 +437,36 @@ static void seededHigh() {
   CHECK(back.now().minutesLeft > 0 && !back.now().charging);
 }
 
+// A charge finished, then a night asleep (battery events of 2026-12-20): the cell floated 100 mV down on the charger
+// and the board woke at 90 %. A full cell that only slept stays 100 %, and then falls with use.
+static void fullAfterNight() {
+  using battery::percent;
+  Gauge g;
+  g.full(4100);
+  uint32_t t = run(g, 1000000, 600, 3811, 0);
+  g.sample(t + 130, 4003);   // plugged in while asleep
+  t = run(g, t + 140, 180, 4003, 0.6);
+  CHECK(g.now().charging);
+  g.sample(t + 5376, 4086);   // the charge done asleep: 100 %
+  CHECK(!g.now().charging && g.now().pct == 100 && g.full() == 4086);
+  t = run(g, t + 5386, 300, 4086, 3.6);   // awake five minutes, to 4104
+  g.sample(t + 40482, 4000);   // 11 h asleep
+  CHECK(!g.now().charging && g.now().pct == 100 && g.full() == 4000 && !g.learned());
+  t = run(g, t + 40492, 60 * 60, 4000, -1);   // an hour of play
+  const int used = g.now().pct;
+  CHECK(used < 100 && used >= percent(3940, 4000) - 1);
+  g.sample(t + 40000, 3925);   // a second night from under 100 %: the voltage's own
+  CHECK(!g.now().charging && g.now().pct == percent(3925, 4000) && g.full() == 4000);
+  Gauge far;   // a full cell that lost more than the float in its sleep: the voltage's percent
+  far.full(4100);
+  t = run(far, 1000000, 600, 4100, 0);
+  CHECK(far.now().pct == 100);
+  far.sample(t + 3 * 86400, 3960);
+  CHECK(far.now().pct == percent(3960, 4100) && far.full() == 4100);
+}
+
 int main() {
+  fullAfterNight();
   seededHigh();
   curve();
   plugAndUnplug();
