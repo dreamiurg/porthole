@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include "battest.h"
 #include "battery.h"
+#include "lines.h"
 #include "board.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
@@ -323,6 +324,28 @@ static void printBattery(const char* line, const battery::Reading& r) {
                 g_battery.full(), g_batCal.full ? " (learned)" : "");
 }
 
+// Serial K: a bench of Kiwi's lines (os/lines.h) on core 0, a line after line from seed 1 on with the given start
+// ("[eat]" without one), each printed with its time; M meanwhile shows the frame rate. K again stops it. Bench only:
+// no game writes lines yet, and this keeps the model in the image so its size and speed show.
+static struct { bool on; uint64_t seed; uint32_t t0; char start[32]; } g_kiwi;
+static void kiwiCommand() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();
+  if (g_kiwi.on) { g_kiwi.on = false; lines::stop(); Serial.println("[kiwi] bench off"); return; }
+  snprintf(g_kiwi.start, sizeof g_kiwi.start, "%s", arg.length() ? arg.c_str() : "[eat]");
+  g_kiwi.on = true; g_kiwi.seed = 0;
+  Serial.printf("[kiwi] bench on: \"%s\"\n", g_kiwi.start);
+}
+static void kiwiTick() {
+  if (!g_kiwi.on) return;
+  const lines::State st = lines::state();
+  if (st == lines::WORKING) return;
+  if (g_kiwi.seed && st != lines::IDLE)
+    Serial.printf("[kiwi] seed=%u %lu ms %s: %s\n", (unsigned)g_kiwi.seed, (unsigned long)(millis() - g_kiwi.t0),
+                  st == lines::READY ? "ok" : "failed", lines::line());
+  lines::Ask a; a.start = g_kiwi.start; a.seed = g_kiwi.seed + 1;
+  if (lines::ask(a)) { g_kiwi.seed = a.seed; g_kiwi.t0 = millis(); }
+}
+
 // Light sleep a while into the dark (shell::sleepFor), until a tap: never during an update, while the radio has work
 // (the daily check runs only in the dark) or with a computer on USB (the serial harness would lose the board).
 // Demo mode (shell/demo.cpp) keeps the glass lit: a meetup table never dims or darkens by itself, only when asked.
@@ -343,6 +366,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   tellBattery(r, "sleep");
   g_sys.saveTelemetry();   // the sleep event too: a board put to sleep is often switched off next
   printBattery("[porthole] sleep", r); Serial.flush();
+  g_kiwi.on = false; lines::stop();   // a line being written on core 0 would hold the chip awake; it and the model's RAM go
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
   g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)
@@ -567,6 +591,7 @@ static void serialCommand(int c) {
     g_fake = {true, x, y, millis() + (uint32_t)(dur > 0 ? dur : 80)};
   }
   else if (c == 'F') dumpFrame();
+  else if (c == 'K') kiwiCommand();
   else if (c == 'D') { g_touchLog = !g_touchLog; Serial.printf("[porthole] touch log %s\n", g_touchLog ? "on" : "off"); }
   else motionCommand(c);
 }
@@ -679,6 +704,7 @@ void loop() {
   g_sys.tick(ms);
   board::stage(crumb::ST_SERIAL);
   serialCommands();
+  kiwiTick();
   board::stage(crumb::ST_BATTERY);
   batteryTick(ms);
   board::stage(crumb::ST_SLEEP);

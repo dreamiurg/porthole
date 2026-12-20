@@ -1,0 +1,112 @@
+#include "lines.h"
+#include <atomic>
+#include <new>
+#include <string.h>
+#include "llm.h"
+#include "llm/generated/kiwi.h"   // llm/embed.py: the Makefile and the PlatformIO pre-script write it
+#ifdef ESP_PLATFORM
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#elif !defined(__EMSCRIPTEN__)
+#include <thread>
+#endif
+
+namespace lines {
+namespace {
+
+constexpr int MAX_SEQ = 64;   // the KV cache's length: a start of up to ~30 tokens and a line of up to maxTokens
+// ~6 KB in PSRAM beside the model's state, so the request and the line take no static internal RAM. The writer reads
+// the request and writes the line only while g_alive; the loop touches them only while it is not.
+struct Engine {
+  llm::Model m; llm::Tokenizer t; llm::Allow allow; llm::Gen gen;
+  bool loaded;
+  char start[96], line[256];
+  llm::Settings set;
+};
+Engine* g_engine = nullptr;
+std::atomic<uint8_t> g_state{IDLE};
+std::atomic<bool> g_cancel{false}, g_alive{false};
+
+void freeEngine() {
+  if (!g_engine) return;
+  g_engine->m.release(); g_engine->t.release();
+  g_engine->~Engine(); llm::unram(g_engine); g_engine = nullptr;
+}
+
+bool load(Engine& e) {   // the model's state and the tokenizer, once; the weights stay where they are
+  if (!e.loaded) e.loaded = e.m.load(KIWI, sizeof KIWI, MAX_SEQ) && e.t.load(TOKENIZER, sizeof TOKENIZER, e.m.config().vocab);
+  return e.loaded;
+}
+
+void write() {   // the writer: one line
+  Engine& e = *g_engine;
+  uint8_t end = FAILED;
+  if (load(e)) {
+    e.gen.start(e.m, e.t, e.start, e.set, e.allow.on() ? &e.allow : nullptr);
+    while (!g_cancel.load(std::memory_order_relaxed) && e.gen.step() >= 0) {
+#ifdef HOST_BUILD
+      if (test::onToken) test::onToken();
+#endif
+    }
+    strncpy(e.line, e.gen.text(), sizeof e.line - 1);
+    end = READY;
+  }
+  uint8_t working = WORKING;   // a cancel() already said IDLE: leave it
+  g_state.compare_exchange_strong(working, end);
+  g_alive.store(false, std::memory_order_release);
+}
+
+#ifdef ESP_PLATFORM
+// Idle priority on core 0, as the radio's jobs: it time-slices with IDLE0, so a line never starves the task watchdog.
+void task(void*) { write(); vTaskDelete(nullptr); }
+bool spawn() { return xTaskCreatePinnedToCore(task, "porthole-llm", 6144, nullptr, tskIDLE_PRIORITY, nullptr, 0) == pdPASS; }
+void join() { while (g_alive.load(std::memory_order_acquire)) vTaskDelay(1); }
+#elif defined(__EMSCRIPTEN__)
+bool spawn() { write(); return true; }   // no threads in the browser build: a line there is ~20 ms
+void join() {}
+#else
+std::thread g_thread;
+bool spawn() { g_thread = std::thread(write); return true; }
+void join() { if (g_thread.joinable()) g_thread.join(); }
+#endif
+
+}  // namespace
+
+bool ask(const Ask& a) {
+  if (g_alive.load(std::memory_order_acquire)) return false;
+  join();   // the last writer has finished: only its thread is left to reap
+  if (!g_engine) {
+    void* p = llm::ram(sizeof(Engine));
+    if (!p) return false;
+    g_engine = new (p) Engine();
+  }
+  Engine& e = *g_engine;
+  strncpy(e.start, a.start ? a.start : "", sizeof e.start - 1);
+  e.set = llm::Settings{};
+  e.set.seed = a.seed;
+  e.set.maxNew = a.maxTokens;
+  e.allow.set(a.words, a.words ? a.nWords : 0);
+  e.line[0] = 0;
+  g_cancel.store(false);
+  g_state.store(WORKING);
+  g_alive.store(true, std::memory_order_release);
+  if (spawn()) return true;
+  g_alive.store(false); g_state.store(IDLE);
+  return false;
+}
+
+State state() { return (State)g_state.load(std::memory_order_acquire); }
+const char* line() { return state() == READY ? g_engine->line : ""; }
+
+void cancel() {
+  g_state.store(IDLE);
+  g_cancel.store(true);
+}
+
+void stop() {
+  cancel();
+  join();
+  freeEngine();
+}
+
+}  // namespace lines

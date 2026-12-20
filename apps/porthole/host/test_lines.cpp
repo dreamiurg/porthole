@@ -1,0 +1,115 @@
+// Kiwi's lines (os/lines.h): the same seed writes the same line, a word list holds, a cancel or a stop mid-line ends
+// it cleanly, and the writer never runs two lines at once. Under ASan (make test-asan) it also proves stop() frees all.
+#include "host/check.h"
+#include <atomic>
+#include <chrono>
+#include <stdio.h>
+#include <string.h>
+#include <thread>
+#include "lines.h"
+
+static int checks = 0;
+
+static lines::State settle() {
+  while (lines::state() == lines::WORKING) std::this_thread::yield();
+  return lines::state();
+}
+
+static const char* write(const lines::Ask& a) {
+  CHECK(lines::ask(a));
+  CHECK(settle() == lines::READY);
+  return lines::line();
+}
+
+static lines::Ask cue(const char* start, uint64_t seed) {
+  lines::Ask a;
+  a.start = start; a.seed = seed;
+  return a;
+}
+
+// Fixed lines: a game may store a seed and write its line again later, on another build or in the browser, so these
+// must never change without a new model. The POC found the same text on x86, wasm and the board.
+static void sameSeedSameLine() {
+  CHECK(!strcmp(write(cue("[eat]", 1)), "Crunch crunch! Squawk squawk!"));
+  CHECK(!strcmp(write(cue("[eat]", 3)), "I love my cracker! La la la!"));
+  CHECK(!strcmp(write(cue("I want", 2)), "a banana! Yay!"));
+  char again[256];
+  strcpy(again, write(cue("Kiwi likes", 77)));
+  CHECK(!strcmp(write(cue("Kiwi likes", 77)), again));
+}
+
+static const char* const WORDS[] = {"a", "cracker", "for", "i", "kiwi", "likes", "love", "me", "more", "my", "please", "seed", "want", "yum"};
+
+static void wordList() {
+  lines::Ask a = cue("I want", 3);
+  a.words = WORDS; a.nWords = (int)(sizeof WORDS / sizeof WORDS[0]);
+  CHECK(!strcmp(write(a), "a cracker!"));
+  for (uint64_t seed = 1; seed <= 20; seed++) {
+    a.seed = seed;
+    const char* line = write(a);
+    char word[32]; int n = 0;
+    for (const char* c = line;; c++) {   // every word on the list, lowercase
+      const bool letter = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || *c == '\'';
+      if (letter && n < 31) { word[n++] = (char)(*c | 0x20); continue; }
+      if (n) {
+        word[n] = 0; bool found = false;
+        for (const char* w : WORDS) found |= !strcmp(w, word);
+        CHECK(found);
+        n = 0;
+      }
+      if (!*c) break;
+    }
+  }
+}
+
+// The writer, held after its third token until the loop has said what it wants.
+static std::atomic<int> g_tokens{0};
+static std::atomic<bool> g_hold{false};
+static void holdAtThird() {
+  if (++g_tokens == 3) while (g_hold.load()) std::this_thread::yield();
+}
+static void startHeld(const lines::Ask& a) {
+  g_tokens = 0; g_hold = true;
+  lines::test::onToken = holdAtThird;
+  CHECK(lines::ask(a));
+  while (g_tokens.load() < 3) std::this_thread::yield();
+}
+
+static void cancelMidLine() {
+  startHeld(cue("[eat]", 1));
+  CHECK(lines::state() == lines::WORKING);
+  CHECK(!lines::ask(cue("[eat]", 2)));   // one line at a time
+  lines::cancel();
+  CHECK(lines::state() == lines::IDLE && !*lines::line());
+  CHECK(!lines::ask(cue("[eat]", 2)));   // the writer has not seen the cancel yet
+  g_hold = false;
+  while (!lines::ask(cue("[eat]", 1))) std::this_thread::yield();
+  CHECK(settle() == lines::READY);
+  CHECK(!strcmp(lines::line(), "Crunch crunch! Squawk squawk!"));   // a cancelled line leaves nothing behind
+  CHECK(g_tokens.load() > 3);
+  lines::test::onToken = nullptr;
+}
+
+// stop() is what sleep and a game closing call: it waits for the writer and frees the model; the next ask loads it.
+static void stopMidLine() {
+  startHeld(cue("I want", 2));
+  std::thread release([] { std::this_thread::sleep_for(std::chrono::milliseconds(20)); g_hold = false; });
+  lines::stop();   // returns only once the writer let go
+  release.join();
+  CHECK(lines::state() == lines::IDLE);
+  lines::test::onToken = nullptr;
+  CHECK(!strcmp(write(cue("I want", 2)), "a banana! Yay!"));
+  lines::stop();
+  lines::stop();   // twice, and with nothing loaded: harmless
+  CHECK(lines::state() == lines::IDLE);
+}
+
+int main() {
+  CHECK(lines::state() == lines::IDLE && !*lines::line());
+  sameSeedSameLine();
+  wordList();
+  cancelMidLine();
+  stopMidLine();
+  printf("test_lines: %d checks passed\n", checks);
+  return 0;
+}

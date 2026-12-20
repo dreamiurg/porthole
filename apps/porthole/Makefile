@@ -91,6 +91,7 @@ test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
+test_lines_SRC := os/lines.cpp os/llm.cpp
 test_chaos_party_SRC := os/party.cpp
 test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
@@ -103,6 +104,7 @@ SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
 HOST_LIBS := -lz
 BUILD := build/host
+KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines.cpp, written by llm/embed.py (below, after clean)
 
 # Every source compiles once per flavor into an object that mirrors the source tree (two games both have a pet.cpp):
 # build/host/obj (the sims and the tests), build/host/asan (snap-asan), build/coverage/obj (coverage). -MMD -MP
@@ -368,7 +370,7 @@ webemu: snap
 # build/web/porthole.js + .wasm. Needs em++ on PATH (emsdk). Rebuilds whole every time; it is only CI's and a test's.
 EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1
-web:
+web: $(KIWI_H)
 	mkdir -p build/web
 	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
@@ -397,6 +399,12 @@ monitor:
 
 clean:
 	rm -rf build
+
+# Kiwi's model as C arrays for os/lines.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
+# flavor's lines.o waits for it; its -MMD dependency file takes over after the first build.
+$(KIWI_H): llm/embed.py llm/models/parrot260K.pq8 llm/models/tok512.bin
+	$(PY) llm/embed.py
+$(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
 
 .PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)
