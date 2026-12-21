@@ -316,11 +316,12 @@ void upArrow(int x, int tip) {
 }
 // Three chevrons on the ground in the kid's colour, one behind the other from inside the centre circle, pointing at the
 // goal they attack; each `step` moves them one place on. They stay between coral's two and short of their keeper. With
-// coral on the ball (their player stands on the spot) the row starts above the circle, its places shorter to fit.
+// coral on the ball (their player stands on the spot) only the ground above the circle is free, too short for a row to
+// move along: there it grows, a chevron a step.
 void chevrons(int step, bool coralsBall) {
   constexpr int PITCH = 22, HALF = 26, RISE = 16, THICK = 10;
-  for (int i = 0; i < 3; i++) {
-    const int y = (coralsBall ? 148 - step * 10 : 190 - step * PITCH) + i * PITCH;
+  for (int i = coralsBall ? 2 - step : 0; i < 3; i++) {
+    const int y = (coralsBall ? 146 : 190 - step * PITCH) + i * PITCH;
     for (int s = -1; s <= 1; s += 2) {   // two arms: the painter fills convex shapes
       const int arm[8] = {CX, y, CX + s * HALF, y + RISE, CX + s * HALF, y + RISE + THICK, CX, y + THICK};
       poly(arm, 4, c565(KITS[KIT_TEAL].shirt));

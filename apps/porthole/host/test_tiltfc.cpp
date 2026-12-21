@@ -747,12 +747,13 @@ static void goalPages() {
   }
 }
 // Which goal is the kid's: every kickoff points chevrons in the kid's colour up the court, a place further each digit,
-// gone at the whistle; with coral on the ball the row keeps above the player on the spot. The count covers neither the
+// gone at the whistle; with coral on the ball one more each digit, between the player on the spot and the keeper. The count covers neither the
 // chevrons nor the kid's two. The top goal wears teal, the bottom one coral, all match long.
 static void wayToGo() {
   static uint16_t px[gfx565::W * gfx565::H];
   constexpr uint16_t TEAL_C = c565(0x7FDCCF), CORAL_C = c565(0xF0735E);
   constexpr canvas::Box LANE = {214, 128, 267, 262};   // from the centre circle to coral's keeper
+  constexpr int CHEVRON = 500;   // one's ink, about: two arms 26 wide and 10 high
   Rig r;
   auto shot = [&] { gfx565::target(px); r.game.render(); };
   auto teal = [&](int y) { return count(px, TEAL_C, {LANE.x0, y, LANE.x1, y + 1}) > 0; };
@@ -782,7 +783,7 @@ static void wayToGo() {
     int last = 1000;
     for (int digit = 3; digit > 0; digit--) {
       r.wait(80); shot(); goals(); kidsTwoShow();
-      CHECK(r.on("fc_kickoff") && count(px, TEAL_C, LANE) > 900 && top() < last);
+      CHECK(r.on("fc_kickoff") && count(px, TEAL_C, LANE) >= CHEVRON * (k.corals ? 4 - digit : 3) && top() < last);   // none covered
       CHECK(!k.corals || bottom() < paint::COURT_Y - (int)CIRCLE_R);
       last = top();
       r.wait(KICKOFF_MS / 3 - 80);

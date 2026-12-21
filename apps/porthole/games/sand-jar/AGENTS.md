@@ -133,9 +133,9 @@ then the glass's reflection) and writes the block only if it differs from what t
 panel has two buffers used by turns, each holding the frame from two renders ago (`os/app.h`); `seen_` remembers one
 cell history per buffer (two 51 KB arrays, allocated once, scanned in order, so the board may keep them in PSRAM), and
 a buffer not seen before, the first frames after `enter()`, or a new pour, is drawn in full; otherwise only the cells
-inside the glass are visited. The cells the mode button always hides (`HIDDEN`) are not written while it is up. The buttons are redrawn over their
-other cells (put back first) only when one of those
-changed or their own state did. A settled jar writes almost nothing.
+inside the glass are visited. The cells the mode button always hides (`HIDDEN`) are not written while it is up. The
+buttons are redrawn over their other cells (put back first) only when one of those changed or their own state did. A
+settled jar writes almost nothing.
 
 **Exception to shared constraint 2.** RGB565 games keep to flat fills and pre-rendered art with no runtime blending.
 Sand Jar blends at runtime, with the user's approval, because the toy is its lighting: each grain is its palette color
