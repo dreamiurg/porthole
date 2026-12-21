@@ -92,6 +92,7 @@ class Game final : public App {
   bool listening() const;   // a first race's entry: the cards say this kid is here a moment, in case a friend's are near
   void coachStep();
   void updateRace(uint32_t dt);
+  bool signHeld();
   void updatePause();
   void updateConfirm();
   void updateResults();

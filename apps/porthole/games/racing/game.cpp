@@ -331,12 +331,20 @@ void Game::finishLine(uint32_t dt) {   // a moment on the line to see "Finish!" 
   if (finishMs_ >= FINISH_MS) go(Screen::Results);
 }
 
+// The home sign held during a race pauses it. Together: a few pauses a race, and always one while the other kid is
+// paused (a way to the menu).
+bool Game::signHeld() {
+  hold_.step(ui::pressingSign(in_) && (!duo_ || pausesLeft_ || pausedBy_), ms_);
+  if (hold_.progress() < 1) return false;
+  gripLost_ = false;
+  if (duo_ && pausesLeft_) pausesLeft_--;
+  go(Screen::Pause);
+  return true;
+}
 void Game::updateRace(uint32_t dt) {
   if (race_.phase == Phase::Finished) { finishLine(dt); return; }
   if (!gripOk(dt)) return;
-  // Together: a few pauses a race, and always one while the other kid is paused (a way to the menu).
-  hold_.step(ui::pressingSign(in_) && (!duo_ || pausesLeft_ || pausedBy_), ms_);
-  if (hold_.progress() >= 1) { gripLost_ = false; if (duo_ && pausesLeft_) pausesLeft_--; go(Screen::Pause); return; }
+  if (signHeld()) return;
   boost_ = boost_ || press(in_, paint::BOOST_BTN);   // a finger on the sign is a hold, never a press of these
   rocket_ = rocket_ || press(in_, paint::ROCKET_BTN);
   if (boost_) coachMs_[BOOST] = 0;
