@@ -58,18 +58,29 @@ bool clicked(const Input& in, int cx, int cy, int r);   // the same for a circle
 // with the finger on the sign. The time counts from when the finger is on it (step's `on`: pressing, every frame), so
 // one that drifts off and back starts over, and it runs on across page changes that do not hide the finger.
 constexpr uint32_t HOLD_MS = 600;
+// A hold let go too soon leaves its ring for FADE_MS, fading from where it got to (at least FADE_MIN, so a quick tap
+// shows the ring starting): a kid who taps the sign sees it wants a hold.
+constexpr uint32_t FADE_MS = 600;
+constexpr float FADE_MIN = 0.25f;
 class Hold {
  public:
-  void step(bool on, uint32_t ms) { if (on && !on_) fromMs_ = ms; on_ = on; ms_ = ms; }
+  void step(bool on, uint32_t ms) {
+    if (on && !on_) fromMs_ = ms;
+    if (!on && on_) { offMs_ = ms; fading_ = true; }
+    on_ = on; ms_ = ms;
+  }
+  bool on() const { return on_; }   // a finger on it now (progress() may still be a ring fading)
   float progress(uint32_t holdMs = HOLD_MS) const {   // 0..1 over holdMs: a weighty choice may ask longer
-    if (!on_) return 0;
-    const uint32_t d = ms_ - fromMs_;
-    return d >= holdMs ? 1 : (float)d / holdMs;
+    if (on_) return ms_ - fromMs_ >= holdMs ? 1 : (float)(ms_ - fromMs_) / holdMs;
+    const uint32_t gone = ms_ - offMs_, held = offMs_ - fromMs_;
+    if (!fading_ || gone >= FADE_MS || held >= holdMs) return 0;
+    const float at = (float)held / holdMs;
+    return (at > FADE_MIN ? at : FADE_MIN) * (FADE_MS - gone) / FADE_MS;
   }
 
  private:
-  bool on_ = false;
-  uint32_t fromMs_ = 0, ms_ = 0;
+  bool on_ = false, fading_ = false;
+  uint32_t fromMs_ = 0, offMs_ = 0, ms_ = 0;
 };
 
 // A fresh screen ignores every touch until a press begins FRESH_MS after it appeared: the finger that changed it

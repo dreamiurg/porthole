@@ -13,6 +13,7 @@
 #include "gfx565.h"
 #include "host/grip.h"
 #include "howto.h"
+#include "ui.h"
 #include "teach.h"
 
 using namespace grip;
@@ -199,7 +200,22 @@ static void calloutOnce() {
   }
 }
 
+// A quick tap on a held way out shows its ring starting, then fading; a full hold is 1 and leaves nothing behind.
+static void holdRingFades() {
+  ui::Hold h;
+  h.step(true, 1000); h.step(true, 1060); h.step(false, 1070);
+  CHECK(!h.on() && h.progress() >= ui::FADE_MIN * 0.95f);
+  h.step(false, 1070 + ui::FADE_MS / 2);
+  CHECK(h.progress() > 0 && h.progress() < ui::FADE_MIN);
+  h.step(false, 1070 + ui::FADE_MS);
+  CHECK(h.progress() == 0);
+  h.step(true, 3000); h.step(true, 3000 + ui::HOLD_MS);
+  CHECK(h.progress() == 1);
+  h.step(false, 3000 + ui::HOLD_MS + 10);
+  CHECK(h.progress() == 0);
+}
 int main() {
+  holdRingFades();
   calloutOnce();
   ringFillsWhileStill();
   elbowsAfterWobble();
