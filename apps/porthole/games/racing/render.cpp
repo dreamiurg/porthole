@@ -1,6 +1,7 @@
 #include "launcher_icon.h"
 #include "render.h"
 #include <math.h>
+#include <initializer_list>
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -27,6 +28,7 @@ constexpr uint32_t INK = 0x141623, PLATE = 0x1F2438, PLATE_HI = 0x343C5C, RIM = 
 constexpr uint32_t DIM = 0x8A8FA3, ORANGE = 0xFF8A1E, CYAN = 0x45E3FF, GOLD = 0xFFD23A, GREEN = 0x7BE07B;
 constexpr uint32_t HELD = 0xFF5A36;   // the speed held back by a trap
 constexpr uint32_t RING = 0xDCE2EC, STEEL = 0xB4BCC6, STEEL_DARK = 0x5C6470;
+constexpr uint32_t SKIN = 0xF2C49C;   // the hands on the ring page's wheel
 constexpr float MPH_AT_TOP = 90;
 constexpr int HORIZON = 228, CAR_ROW = 402, CAR_DEPTH = CAR_ROW - HORIZON, PIC_SCALE = 2;
 constexpr float DEPTH_K = 6.0f * CAR_DEPTH;   // z (m ahead of the camera) = DEPTH_K / rows below the horizon
@@ -446,6 +448,14 @@ void action(const ui::Box& b, int item, int count, bool lit, bool full) {
   outlined(cx + inward * 20 - 12, cy + 12, n, 3, count ? CREAM : DIM);   // the count, toward the middle
   if (full) { const int w = textWidth("Full", 2); outlined(cx + inward * 8 - w / 2, cy - 70, "Full", 2, GOLD); }
 }
+// A first race's first charge: a gold ring pulsing round its button and "Tap!" beside it, toward the road.
+void coach(const ui::Box& b, int item, uint32_t ms) {
+  const int cx = b.x * 3 + b.w * 3 / 2, cy = b.y * 3 + b.h * 3 / 2;
+  const int pulse = (int)(3 + 3 * sinf(ms / 120.0f));
+  gfx565::circle(cx, cy, 45 + pulse, rgb888_to_565(GOLD));
+  const int w = textWidth("Tap!", 3);
+  outlined(item == ROCKET ? cx + 46 : cx - 46 - w, cy + 50, "Tap!", 3, GOLD);
+}
 void buildArc() {
   sc->arcCount = 0;
   for (int y = 240 - ARC_OUT; y < 240; y++)
@@ -519,11 +529,7 @@ void hud(const View& v) {
   char lap[8];
   snprintf(lap, sizeof lap, "%d/%d", lapOf(r, PLAYER), LAPS);
   const int lx = LAP.x * 3, ly = LAP.y * 3, lw = LAP.w * 3;
-  outlined(lx + (lw - textWidth(lap, 4)) / 2, ly + 6, lap, 4, CREAM);
-  const int hw = textWidth("Hold", 2), mx = lx + (lw - hw - 16) / 2;
-  fill(mx - 2, ly + 46, 8, 18, RIM); fill(mx + 5, ly + 46, 8, 18, RIM);
-  fill(mx, ly + 48, 4, 14, CREAM); fill(mx + 7, ly + 48, 4, 14, CREAM);   // a pause mark, then the word
-  outlined(mx + 16, ly + 46, "Hold", 2, v.duo.holdOff ? DIM : CREAM);   // together: no pauses left this race
+  outlined(lx + (lw - textWidth(lap, 4)) / 2, ly + 14, lap, 4, v.duo.holdOff ? DIM : CREAM);   // held 600 ms, it pauses
   if (v.hold) { fill(lx + 6, ly + 70, lw - 12, 6, RIM); fill(lx + 8, ly + 72, (lw - 16) * v.hold / 1000, 2, GOLD); }
   const char* place = ordinal(v.duo.on && v.duo.place ? v.duo.place : r.place);
   const char num[2] = {place[0], 0};
@@ -531,8 +537,14 @@ void hud(const View& v) {
   outlined(px, py, num, 6, GOLD);   // the reference's big place digit and its small suffix
   outlined(px + textWidth(num, 6) + 6, py + 4, place + 1, 3, GOLD);
   if (v.duo.on) gap(v.duo, r.car[PLAYER].dist);
-  action(ROCKET_BTN, ROCKET, r.inventory[ROCKET], r.cooldownMs > 0, r.fullMs[ROCKET] > 0);
-  action(BOOST_BTN, BOOST, r.inventory[BOOST], r.car[PLAYER].boostMs > 0, r.fullMs[BOOST] > 0);
+  if (v.buttons & 1u << ROCKET) {
+    if (v.coach & 1u << ROCKET) coach(ROCKET_BTN, ROCKET, v.ms);
+    action(ROCKET_BTN, ROCKET, r.inventory[ROCKET], r.cooldownMs > 0, r.fullMs[ROCKET] > 0);
+  }
+  if (v.buttons & 1u << BOOST) {
+    if (v.coach & 1u << BOOST) coach(BOOST_BTN, BOOST, v.ms);
+    action(BOOST_BTN, BOOST, r.inventory[BOOST], r.car[PLAYER].boostMs > 0, r.fullMs[BOOST] > 0);
+  }
 }
 void banner(int y, const char* s, int scale, uint32_t color) {
   outlined(240 - textWidth(s, scale) / 2, y, s, scale, color);
@@ -619,7 +631,6 @@ void raceButton(const View& v) {
   if (d.isNew) ui::newDot565(b);
 }
 void tracksPage(const View& v) {
-  const int mode = v.mode;
   gfx565::clear(rgb888_to_565(INK));
   if (v.duo.mates) raceButton(v);
   else {
@@ -638,45 +649,25 @@ void tracksPage(const View& v) {
   button(TIMES, "Times", true);
   button(CAR_BTN, "Car", true);
   if (v.shop.dot) { gfx565::circle(CAR_BTN.x * 3 + CAR_BTN.w * 3 - 6, CAR_BTN.y * 3 + 6, 9, rgb888_to_565(INK)); gfx565::circle(CAR_BTN.x * 3 + CAR_BTN.w * 3 - 6, CAR_BTN.y * 3 + 6, 6, rgb888_to_565(GOLD)); }
-  // The difficulty chip: what the rivals are like, in one word under "Rivals".
-  UiAudit::add(MODE_CHIP.x, MODE_CHIP.y, MODE_CHIP.w, MODE_CHIP.h);
-  plate(MODE_CHIP, INK, PLATE_HI);
-  const int cx = MODE_CHIP.x * 3 + MODE_CHIP.w * 3 / 2;
-  centered(cx, MODE_CHIP.y * 3 + 12, "Rivals", 2, DIM);
-  centered(cx, MODE_CHIP.y * 3 + 40, MODE_NAME[mode], 2, GOLD);
   // Why a race together ended ("Race is off", "Oki left"): a gold pill across the cards, where the eye already is.
   if (v.notice) pill(244, v.notice, GOLD);
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
 struct Name8 { char s[12]; explicit Name8(const char* n) { utf8::copy(s, sizeof s, n, 8); } };
-void howToPage(const View& v) {
-  gfx565::clear(rgb888_to_565(INK));
-  heading(54, "How to race", 3, ORANGE);
-  const float sway = cosf(v.ms / 300.0f);   // which way the car below is moving: it leans that way
-  pic(kidCar(v.paint, v.stripe, sway < -0.5f ? LEFT : sway > 0.5f ? RIGHT : STRAIGHT), 92 + (int)(sinf(v.ms / 300.0f) * 6), 100, 2);
-  text(176, 118, "Turn to steer", 2, CREAM);
-  pic(pic::BOOST, 86, 176, 2); pic(pic::ROCKET, 126, 176, 2);
-  text(176, 182, "Grab boosts", 2, CREAM);
-  text(176, 206, "and rockets", 2, CREAM);
-  centered(240, 246, "Finish 3 laps", 2, CREAM);
-  centered(240, 280, "Hold 1/3 at the top to pause", 2, GOLD);
-  button(BACK, "Back", true);
-  button(NEXT, "Next", true);
-}
 // Together, under the wheel: the track (the first kid in's last one) and everyone's face, "ok" once their grip is set.
-void readyRow(const View& v) {
+void readyRow(const View& v, int y) {
   const Duo& d = v.duo;
   char line[48];
   snprintf(line, sizeof line, "%s %s", TRACK[v.track].line1, TRACK[v.track].line2);
-  centered(240, 240, line, 2, CREAM);
+  centered(240, y, line, 2, CREAM);
   const pic::Pic* f[MATES + 1] = {d.face};
   bool ok[MATES + 1] = {d.waiting};
   int n = 1;
   for (int i = 0; i < d.mates; i++) if (d.mate[i].in) { f[n] = d.mate[i].face; ok[n++] = d.mate[i].ready; }
   const int x0 = 240 - (n * 56 - 16) / 2;
   for (int i = 0; i < n; i++) {
-    if (f[i]) pic(*f[i], x0 + i * 56, 268, 2, !ok[i]);
-    centered(x0 + i * 56 + 20, 310, ok[i] ? "ok" : "...", 2, ok[i] ? GREEN : DIM);
+    if (f[i]) pic(*f[i], x0 + i * 56, y + 28, 2, !ok[i]);
+    centered(x0 + i * 56 + 20, y + 70, ok[i] ? "ok" : "...", 2, ok[i] ? GREEN : DIM);
   }
 }
 void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first kid whose grip is not set
@@ -695,45 +686,62 @@ bool readyNudge(const Duo& d, char* out, size_t n) {
   if (d.readyIn && len > 0 && (size_t)len < n) snprintf(out + len, n - (size_t)len, " %d", d.readyIn);
   return true;
 }
-void gripHeadings(const View& v) {
-  char wait[40];
-  if (readyNudge(v.duo, wait, sizeof wait)) heading(60, wait, 2, GOLD);   // a nudge, with the time left if any
-  else heading(60, "Hold like a wheel", 2, ORANGE);
-  waitingFor(v.duo, wait, sizeof wait);
-  const char* status = v.duo.waiting ? wait : v.gripReady ? "Ready! Turn to test" : v.gripUpright ? "Hold it steady" : "Lift it up";
-  heading(96, status, 2, v.gripReady || v.duo.waiting ? GREEN : CREAM);
+// The ring page's picture: a wheel in two hands, turned with the kid's wheel; it pulses while the puck is not held up.
+void heldWheel(const View& v, int cx, int cy) {
+  const int r = 46 + (v.gripUpright ? 0 : (int)(4 * sinf(v.ms / 150.0f)));
+  const float a = v.steer * 0.6f;   // the wheel turns a little way with the kid's
+  gfx565::circle(cx, cy, r, rgb888_to_565(CREAM));
+  gfx565::circle(cx, cy, r - 9, rgb888_to_565(PLATE));
+  gfx565::circle(cx, cy, 12, rgb888_to_565(CREAM));
+  for (int k = 2; k * 8 < r - 8; k++) gfx565::circle(cx + (int)(sinf(a) * k * 8), cy - (int)(cosf(a) * k * 8), 4, rgb888_to_565(GOLD));
+  for (int side : {-1, 1}) {   // the hands at 9 and 3
+    const float h = a + side * 1.5708f;
+    gfx565::roundRect({cx + (int)(sinf(h) * r) - 15, cy - (int)(cosf(h) * r) - 21, 30, 42}, 13, rgb888_to_565(SKIN));
+  }
 }
+// The ring round it: fills while the puck is held like a wheel and still; full, the race starts by itself.
+void ring(int cx, int cy, int r, uint16_t permille) {
+  constexpr int DOTS = 36;
+  const int lit = permille * DOTS / RING_FULL;
+  for (int i = 0; i < DOTS; i++) {
+    const float a = (float)i * 6.2831853f / DOTS;
+    const uint32_t c = i >= lit ? PLATE_HI : permille >= RING_FULL ? GREEN : GOLD;
+    gfx565::circle(cx + (int)lroundf(sinf(a) * r), cy - (int)lroundf(cosf(a) * r), i < lit ? 8 : 6, rgb888_to_565(c));
+  }
+}
+// Together, under the ring: who is ready already or who we wait for, then the track and everyone's face.
+void gripTogether(const View& v) {
+  char line[40];
+  if (v.duo.waiting) { waitingFor(v.duo, line, sizeof line); heading(252, line, 2, GREEN); }
+  else if (readyNudge(v.duo, line, sizeof line)) heading(252, line, 2, GOLD);   // a nudge, with the time left if any
+  else heading(252, "Hold like a wheel", 2, CREAM);
+  readyRow(v, 286);
+}
+// The ring page, a kid's first race and every race after a card: no Go, only Back. Held like a wheel and still, the
+// ring fills and the countdown starts by itself.
 void calibratePage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
-  gripHeadings(v);
-  fill(150, 134, 180, 8, PLATE);
-  fill(150, 134, 180 * v.calibration / 1000, 8, v.gripReady ? GREEN : GOLD);
-  wheelPreview(v, 162);
-  char line[48];
-  if (v.duo.on) { readyRow(v); button(BACK, "Back", true); button(NEXT, "Go", v.gripReady && !v.duo.waiting); return; }
-  centered(240, 252, "Turn right: car goes right", 2, DIM);
-  if (toBeat(v, line, sizeof line)) centered(240, 282, line, 2, GOLD);   // the time to beat, before the kid starts
-  if (v.shop.save) {   // the class this race counts in
-    const int power = garage::racePower(*v.shop.save);
-    if (power) snprintf(line, sizeof line, "Power %d", power);
-    centered(240, 308, power ? line : "Stock", 2, power ? CREAM : GREEN);
+  ring(240, 150, 84, v.ring);
+  heldWheel(v, 240, 150);
+  if (v.duo.on) gripTogether(v);
+  else {
+    heading(252, "Turn to steer", 2, CREAM);
+    heading(284, "It drives itself", 2, GOLD);
+    wheelPreview(v, 318);
   }
   button(BACK, "Back", true);
-  button(NEXT, "Go", v.gripReady && !v.duo.waiting);
 }
 void pausePage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
   if (v.gripLost && !v.gripHeld) heading(46, "Hold like a wheel", 2, GOLD);
   else heading(48, "Paused", 3, ORANGE);
-  button(RESUME, "Resume", v.gripHeld);
-  button(RECENTER, "New grip", true);
-  button(RESTART, "Restart", !v.duo.on);   // together, one kid can't restart both
+  button(RESUME, "Resume", v.gripHeld);   // waits for the puck held like a wheel again
   button(TRACKS_BTN, "Tracks", true);
   button(HOME_BTN, "Home", true);
 }
 void confirmPage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
-  static const char* const Q[] = {"Start over?", "Pick a new track?", "Go home?"};
+  static const char* const Q[] = {"Pick a new track?", "Go home?"};
   heading(150, Q[(int)v.leave], 2, ORANGE);
   heading(188, "This race ends.", 2, CREAM);
   button(YES, "Yes", true);
@@ -868,9 +876,16 @@ void resultsPage(const View& v) {
   }
   centered(240, 166, v.boardStock ? "Best times  Stock" : "Best times  Tuned", 2, DIM);
   boardRows(v, 192);
-  button(REPLAY, "Replay", true);
-  button(RESULT_TRACKS, "Tracks", true);
-  button(RESULT_HOME, "Home", true);
+  if (v.firstResults) {   // the first race: one big way to race again, and the cards from now on
+    UiAudit::add(AGAIN_BIG.x, AGAIN_BIG.y, AGAIN_BIG.w, AGAIN_BIG.h);
+    plate(AGAIN_BIG, PLATE_HI, GREEN);
+    centered(AGAIN_BIG.x * 3 + AGAIN_BIG.w * 3 / 2, AGAIN_BIG.y * 3 + 22, "Race again", 3, CREAM);
+    button(FIRST_TRACKS, "Tracks", true);
+  } else {
+    button(REPLAY, "Replay", true);
+    button(RESULT_TRACKS, "Tracks", true);
+    button(RESULT_HOME, "Home", true);
+  }
   rankBanner(v);
 }
 
@@ -910,6 +925,12 @@ void garagePage(const View& v) {
   centered(sx, sy + 14, "Stock", 2, stock ? GREEN : DIM);
   gfx565::roundRect({sx - 26, sy + 48, 52, 24}, 12, rgb888_to_565(stock ? GREEN : PLATE_HI));
   gfx565::circle(stock ? sx + 14 : sx - 14, sy + 60, 9, rgb888_to_565(CREAM));
+  // The rivals' setting, mirroring the Stock switch: what they are like, in one word under "Rivals".
+  UiAudit::add(MODE_CHIP.x, MODE_CHIP.y, MODE_CHIP.w, MODE_CHIP.h);
+  plate(MODE_CHIP, INK, PLATE_HI);
+  const int mx = MODE_CHIP.x * 3 + MODE_CHIP.w * 3 / 2, my = MODE_CHIP.y * 3;
+  centered(mx, my + 14, "Rivals", 2, DIM);
+  centered(mx, my + 50, MODE_NAME[v.mode], 2, GOLD);
   button(LOOKS_BTN, "Looks", true);
   button(POWER_BTN, "Power", true);
   button(GARAGE_BACK, "Back", true);
@@ -1028,7 +1049,6 @@ void draw(const View& v) {
   if (!gfx565::fb) return;
   switch (v.page) {
     case Page::Tracks: tracksPage(v); break;
-    case Page::HowTo: howToPage(v); break;
     case Page::Calibrate: calibratePage(v); break;
     case Page::Race: scene(v); hud(v); callouts(v); break;
     case Page::Pause: pausePage(v); break;

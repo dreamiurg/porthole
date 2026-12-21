@@ -1,27 +1,31 @@
 # Racing together is always on (no switch since 2026-12-17). Rally listens on its cards (alone here, they are a solo
-# board's), not on the lesson, the grip page or a solo race, and again once back on the cards. Device 3/3 holds only
-# Demo mode.
+# board's) and for a second on a first race's ring page (a friend near opens the cards), not on the ring page after
+# that or in a solo race, and again once back on the cards. Device 3/3 holds only Demo mode.
+tilt 0 0 -1000
 profile Oki 7
 wait 450
 app Rally
+wait 200
+expect-screen race_calibrate
+expect radio_on=1
 wait 1200
+expect-screen race_calibrate
+expect radio_on=0
+tap 80 142
+wait 600
 expect-screen race_tracks
 expect radio_on=1
 ui-check race_tracks-together-on
 snap d5_rally_on
 tap 53 51
 wait 600
-expect-screen race_howto
-expect radio_on=0
-tap 106 124
-wait 600
 expect-screen race_calibrate
 expect radio_on=0
-tap 54 124
+tap 80 142
 wait 600
 expect-screen race_tracks
 expect radio_on=1
-tap 37 122
+tap 46 122
 wait 600
 expect-screen launcher
 expect radio_on=0

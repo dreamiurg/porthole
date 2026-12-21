@@ -3,18 +3,20 @@
 # rung, instead of falling from the top straight to -2.
 # Found by the Pro pass-2 black-box run (docs/racing/pro-playtest/README.md); finishes come from dbg fixtures.
 reset
-tilt 0 1000 0
+tilt 0 0 -1000
 profile Oki 10
 app racing
 wait 600
+# Oki's first race opens on Desert Canyon's ring page: the puck flat, Back to the cards, then Industrial Ruins
+expect-screen race_calibrate
+tap 80 142
+wait 900
 tap 106 55
-wait 1000
-expect-screen race_howto
+wait 900
+expect-screen race_calibrate
 dbg level 15
-tap 106 123
-wait 1000
-tap 106 123
-wait 4000
+tilt 0 1000 0
+wait 5000
 expect race_level=15
 dbg lastplace
 wait 5500
@@ -36,13 +38,12 @@ wait 4000
 dbg lastplace
 wait 5500
 expect level=3
-# Night Run, from the results page through Tracks (a second track skips How to race)
+# Night Run, from the results page through Tracks (the ring page starts it by itself)
 tap 97 111
 wait 1000
 tap 106 104
 wait 1000
 dbg level 16
-tap 106 123
 wait 4000
 expect race_level=16
 dbg lastplace

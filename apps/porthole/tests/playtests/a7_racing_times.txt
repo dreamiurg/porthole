@@ -7,31 +7,33 @@ profile Sam 6
 profile Oki 9
 app racing
 wait 600
-expect-screen race_tracks
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+# Oki has never raced: the ring page, and held like a wheel the race starts by itself
+expect-screen race_calibrate
+wait 1600
 # fixture: Oki 60 m from the finish, for a recorded time
 dbg lastlap
 wait 7000
 expect-screen race_results
-tap 80 140
+tap 80 142
+wait 900
+expect-screen race_tracks
+tap 46 122
 wait 900
 expect-screen launcher
+tilt 0 0 -1000
 tap 80 13
 wait 900
 tap 80 55
 wait 900
 app racing
 wait 600
+# Sam has never raced either; the puck lies flat on the ring page, and Back goes to the cards
+expect-screen race_calibrate
+tap 80 142
+wait 600
 expect-screen race_tracks
 ui-check race_tracks
-tap 64 122
+tap 80 122
 wait 700
 expect-screen race_board
 ui-check race_board
@@ -52,5 +54,5 @@ wait 700
 expect-screen race_tracks
 tap 53 53
 wait 600
-expect-screen race_howto
+expect-screen race_calibrate
 sheet times

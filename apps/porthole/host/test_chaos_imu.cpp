@@ -215,10 +215,8 @@ struct Wheel {
 void wheel(Run& r) {
   std::unique_ptr<Wheel> w(new Wheel(r.sensor(3), uprightGrip(r.rng)));
   using Screen = racing::Game::Screen;
-  w->tap(racing::paint::CARD[r.rng.below(4)]);
-  if (w->g.screen() == Screen::HowTo) w->tap(racing::paint::NEXT);
-  CHECK(w->g.screen() == Screen::Calibrate);
-  for (int i = 0; i < 20 && w->g.screen() == Screen::Calibrate; i++) { w->wait(600); w->tap(racing::paint::NEXT); }
+  CHECK(w->g.screen() == Screen::Calibrate);   // a first race: the ring page, which starts the race once it fills
+  for (int i = 0; i < 20 && w->g.screen() == Screen::Calibrate; i++) w->wait(600);
   if (w->g.screen() != Screen::Race) {   // the grip page never saw a steady hold
     r.st.calMisses++;
     CHECK(!r.hard);

@@ -48,7 +48,7 @@ wait 600
 tap 53 52
 wait 900
 expect level=3
-tap 54 123
+tap 80 142
 wait 900
 tap 53 95
 wait 900
@@ -59,14 +59,11 @@ reboot
 wait 600
 profile Sam 6
 app racing
-wait 600
-tap 53 52
 wait 900
+# Sam's first race: the ring page, which starts it by itself
+expect-screen race_calibrate
 expect level=0
 # the range holds at both ends
-tap 106 124
-wait 900
-tap 106 124
 wait 4000
 dbg level 14
 dbg lastlap
@@ -80,32 +77,37 @@ dbg lastplace
 wait 5500
 expect place=4
 expect level=-16
-# the difficulty chip on the track cards: tap to cycle, saved for this kid, a fixed setting leaves the level alone
+# the difficulty chip in the garage: tap to cycle, saved for this kid, a fixed setting leaves the level alone
 tap 108 112
 wait 900
 expect-screen race_tracks
+tap 114 122
+wait 900
+expect-screen race_garage
 expect mode=Auto
-ui-check race_tracks-mode
-tap 120 122
+ui-check race_garage-mode
+tap 20 77
 wait 600
 expect mode=Easy
 expect race_level=-8
 expect level=-16
 snap ra_mode_easy
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Normal
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Hard
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Auto
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Easy
 # Home and back: the setting is Sam's own and stays
-tap 37 122
+tap 80 138
+wait 900
+tap 46 122
 wait 900
 app racing
 wait 600

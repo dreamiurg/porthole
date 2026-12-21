@@ -1,5 +1,5 @@
 # Rally's Times button under imprecise fingers (independent playtest, docs/racing/times-playtest/): a tap in the
-# 2 px gaps between Home, Times and Car does nothing, a finger dragged off Times or an arrow cancels, a quick
+# 4 px gaps between Home, Times and Car does nothing, a finger dragged off Times or an arrow cancels, a quick
 # double tap on Times opens the board once (the second tap must not hit Back, stacked under it), and four kids with
 # the widest names fit the board. The finishes use the `lastlap` fixture, marked below.
 reset
@@ -7,43 +7,37 @@ tilt 0 1000 0
 profile WWWWWWWW 9
 app racing
 wait 600
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+# a first race: the ring page, held like a wheel, starts it by itself
+wait 1600
 # fixture: a recorded time
 dbg lastlap
 wait 7000
 expect-screen race_results
-tap 108 112
+tap 80 142
 wait 900
 expect-screen race_tracks
 # the gaps either side of Times: no button
-tap 50 122
+tap 63 122
 wait 600
 expect-screen race_tracks
-tap 78 122
+tap 97 122
 wait 600
 expect-screen race_tracks
 # just above the row: nothing
-tap 64 109
+tap 80 109
 wait 600
 expect-screen race_tracks
 # drag off Times before letting go: cancelled
-down 64 122
-move 64 100
-move 64 90
+down 80 122
+move 80 100
+move 80 90
 up
 wait 600
 expect-screen race_tracks
 # a quick double tap opens the board and stays there
-tap 64 122
+tap 80 122
 wait 100
-tap 64 122
+tap 80 122
 wait 700
 expect-screen race_board
 expect track=0
@@ -65,49 +59,31 @@ expect-screen race_tracks
 profile MMMMMMMM 9
 app racing
 wait 600
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+# a first race: the ring page, held like a wheel, starts it by itself
+wait 1600
 # fixture: a recorded time
 dbg lastlap
 wait 7000
 profile Wmwmwmwm 9
 app racing
 wait 600
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+# a first race: the ring page, held like a wheel, starts it by itself
+wait 1600
 # fixture: a recorded time
 dbg lastlap
 wait 7000
 profile QWERTYUI 9
 app racing
 wait 600
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+# a first race: the ring page, held like a wheel, starts it by itself
+wait 1600
 # fixture: a recorded time
 dbg lastlap
 wait 7000
 expect-screen race_results
-tap 108 112
+tap 80 142
 wait 900
-tap 64 122
+tap 80 122
 wait 700
 expect-screen race_board
 expect kids=4

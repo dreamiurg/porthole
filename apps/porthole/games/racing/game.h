@@ -1,4 +1,5 @@
-// Rally: a short, silent arcade race, stateless between runs. Every launcher entry starts at the track cards.
+// Rally: a short, silent arcade race. A kid's first race (and every demo entry) opens on the ring page; later entries
+// start at the track cards.
 #pragma once
 #include "app.h"
 #include "controls.h"
@@ -13,6 +14,8 @@
 
 namespace racing {
 constexpr uint32_t RESUME_MS = 1000;   // the Ready beat before a paused race moves again
+constexpr uint32_t RING_MS = 1000;     // the ring page: held like a wheel and still this long starts the race
+constexpr uint32_t LISTEN_MS = 1000;   // a first race's entry listens this long for a friend's cards near
 class Game final : public App {
  public:
   const char* name() const override { return "Rally"; }
@@ -38,6 +41,8 @@ class Game final : public App {
   Screen screen() const { return screen_; }
   paint::Duo duo() { paint::Duo d; duoView(d); return d; }   // the race together as the pages show it
   uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
+  uint8_t buttonsShown() const { return shown_; }   // Rocket and Boost showing, a bit per item
+  bool coaching(int item) const { return coachMs_[item] != 0; }   // a first charge's "Tap!" on its button
 
  private:
   Screen screen_ = Screen::Tracks;
@@ -47,12 +52,16 @@ class Game final : public App {
   tilt::Grav neutral_ = {0, 1000, 0}, grip_ = {0, 1000, 0};   // the race's straight ahead; the grip page's candidate
   ui::FreshGate gate_;
   ui::Hold hold_;
-  paint::Leave leave_ = paint::Leave::Restart;
+  paint::Leave leave_ = paint::Leave::Tracks;
   uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, clockMs_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
   int track_ = 0;
   float steer_ = 0;
-  bool quick_ = false;   // demo mode: the grip page starts the race by itself, no cards, no Go
-  bool home_ = false, daylight_ = false, seenHowTo_ = false, recenter_ = false, gripLost_ = false, gripSet_ = false;
+  bool first_ = false;     // this kid has never finished a race (or demo mode): ring page first, no charges, no buttons
+  bool wasFirst_ = false;  // Results of that first race: Race again and Tracks
+  uint32_t ring_ = 0;      // the ring page's ring, ms of RING_MS: fills held still like a wheel, drains otherwise
+  uint8_t shown_ = 3;      // Rocket and Boost buttons showing (bit per item); a first race shows each at its first charge
+  uint32_t coachMs_[2] = {};   // when a first charge's "Tap!" began, 0 none (or pressed)
+  bool home_ = false, daylight_ = false, gripLost_ = false, gripSet_ = false;
   bool boost_ = false, rocket_ = false;   // fresh presses waiting for the next simulation step
   // The leaderboard: every profile's best times (their saves, read on entry), this kid's own among them.
   struct Kid { char name[12]; Best best[TRACKS]; uint16_t stock[TRACKS], power; bool me; };   // as in Save
@@ -65,7 +74,7 @@ class Game final : public App {
   // The garage (garage.h): the page's item, this visit's purchases for Undo, the not-enough-stars hint's timer.
   garage::Item item_{};
   garage::Visit visit_{};
-  uint32_t hintMs_ = 0, resultsMs_ = 0, gripMs_ = 0;
+  uint32_t hintMs_ = 0, resultsMs_ = 0;
   int8_t rankUp_ = -1;             // the rank this finish reached, for the Results banner (-1: none)
   bool boardStock_ = false;        // Times: the Stock board (parts off) rather than Tuned (every time)
   purse::Day pay_;                 // today's paid finishes (purse.h)
@@ -76,8 +85,12 @@ class Game final : public App {
   void startRace();
   uint32_t tickClock(uint32_t ms);
   void updateTracks();
-  void updateHowTo();
-  void updateCalibrate();
+  void updateCalibrate(uint32_t dt);
+  void ringStep(uint32_t dt);
+  bool ringFull() const { return ring_ >= RING_MS && gripReady(); }
+  bool neverFinished() const;
+  bool listening() const;   // a first race's entry: the cards say this kid is here a moment, in case a friend's are near
+  void coachStep();
   void updateRace(uint32_t dt);
   void updatePause();
   void updateConfirm();

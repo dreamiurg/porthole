@@ -8,16 +8,16 @@
 #include "ui.h"
 
 namespace racing::paint {
-enum class Page : uint8_t { Tracks, HowTo, Calibrate, Race, Pause, Confirm, Results, Board, Garage, Shop, Buy };
+enum class Page : uint8_t { Tracks, Calibrate, Race, Pause, Confirm, Results, Board, Garage, Shop, Buy };
 constexpr ui::Box CARD[TRACKS] = {{27, 33, 52, 36}, {81, 33, 52, 36}, {27, 71, 52, 36}, {81, 71, 52, 36}};
-constexpr ui::Box HOME{25, 110, 24, 24};                          // Tracks: back to the launcher
-constexpr ui::Box TIMES{51, 110, 26, 24};                         // Tracks: every kid's best times, no race needed
-constexpr ui::Box CAR_BTN{79, 110, 24, 24};                       // Tracks: the garage
-constexpr ui::Box MODE_CHIP{105, 110, 30, 24};                    // Tracks: tap to cycle the difficulty setting
+constexpr ui::Box HOME{31, 110, 30, 24};                          // Tracks: back to the launcher
+constexpr ui::Box TIMES{65, 110, 30, 24};                         // Tracks: every kid's best times, no race needed
+constexpr ui::Box CAR_BTN{99, 110, 30, 24};                       // Tracks: the garage
 constexpr ui::Box TOGETHER{48, 9, 64, 22};   // Tracks: Race! with a kid on another Porthole's cards (shown only then)
 constexpr ui::Box PREV_TRACK{26, 24, 24, 24}, NEXT_TRACK{110, 24, 24, 24}, BOARD_BACK{56, 128, 48, 24};   // Times
 constexpr ui::Box TUNED_CHIP{48, 50, 30, 22}, STOCK_CHIP{82, 50, 30, 22};   // Times: which board
 // The garage. Confirm's Buy sits clear of every button of the item page, so a double tap never passes both.
+constexpr ui::Box MODE_CHIP{5, 63, 31, 29};   // Garage: tap to cycle the rivals' setting (Auto, Easy, Normal, Hard)
 constexpr ui::Box STOCK_SW{126, 62, 28, 30}, LOOKS_BTN{28, 96, 50, 24}, POWER_BTN{82, 96, 50, 24};
 constexpr ui::Box GARAGE_BACK{56, 126, 48, 24};
 constexpr ui::Box SHOP_BACK{56, 6, 48, 22}, GROUP_CHIP{46, 31, 68, 22}, PREV_ITEM{6, 60, 24, 30}, NEXT_ITEM{130, 60, 24, 30};
@@ -26,15 +26,18 @@ constexpr ui::Box BUY_YES{34, 84, 44, 24}, BUY_NO{82, 84, 44, 24};
 constexpr uint32_t HINT_MS = 2000, BANNER_MS = 2500;   // the not-enough-stars hint; the new-rank banner on Results
 constexpr uint8_t NO_POWER = 255;                      // a Stock board row: no Power badge
 constexpr const char* MODE_NAME[] = {"Auto", "Easy", "Normal", "Hard"};   // by Mode (save.h)
-constexpr ui::Box BACK{30, 112, 48, 24}, NEXT{82, 112, 48, 24};   // How to play, Calibrate
+constexpr ui::Box BACK{56, 130, 48, 24};                          // the ring page: the only button
+constexpr uint16_t RING_FULL = 1000;                              // the ring page's ring, permille
+constexpr uint32_t COACH_MS = 4000;                               // the first charge's "Tap!" at most this long
 constexpr ui::Box LAP{26, 28, 32, 24};                            // hold to pause
 constexpr ui::Box PLACE{100, 30, 34, 18};                         // shown only, never tapped
 constexpr ui::Box ROCKET_BTN{5, 66, 26, 28}, BOOST_BTN{129, 66, 26, 28};   // 9 and 3 o'clock, at the rim, off the road view
-constexpr ui::Box RESUME{40, 36, 80, 24}, RECENTER{26, 66, 52, 24}, RESTART{82, 66, 52, 24};
+constexpr ui::Box RESUME{40, 36, 80, 24};
 constexpr ui::Box TRACKS_BTN{26, 96, 52, 24}, HOME_BTN{82, 96, 52, 24};
 constexpr ui::Box YES{30, 84, 48, 24}, NO{82, 84, 48, 24};
 constexpr ui::Box REPLAY{26, 100, 52, 24}, RESULT_TRACKS{82, 100, 52, 24}, RESULT_HOME{62, 128, 36, 24};
-enum class Leave : uint8_t { Restart, Tracks, Home };
+constexpr ui::Box AGAIN_BIG{30, 100, 100, 28}, FIRST_TRACKS{56, 130, 48, 24};   // Results after a kid's first race
+enum class Leave : uint8_t { Tracks, Home };
 
 struct Row { const char* name; uint32_t raceMs, lapMs; bool me; uint8_t power; };   // a leaderboard line, power: P<n>
 // The garage as its pages show it (garage.h).
@@ -90,11 +93,14 @@ struct View {
   int track = 0;
   uint32_t ms = 0;            // the page clock, for animation only
   float steer = 0;            // smoothed wheel, -1..1
-  uint16_t calibration = 0;   // permille
+  uint16_t ring = 0;          // the ring page's ring, permille: full starts the race (together: this kid is ready)
   uint16_t hold = 0;          // lap-chip hold, permille
   uint32_t resumeMs = 0;      // the "ready" cue before a paused race moves again
   bool gripReady = false, gripUpright = false, gripHeld = false, gripLost = false;
-  Leave leave = Leave::Restart;
+  Leave leave = Leave::Tracks;
+  uint8_t buttons = 3;        // which of Rocket and Boost show (bit per item): a first race shows each at its first charge
+  uint8_t coach = 0;          // ... and which pulse "Tap!" until pressed
+  bool firstResults = false;  // Results of a kid's first race: a big Race again and Tracks
   const Row* board = nullptr;   // this track's best times across every profile, fastest first
   int boardRows = 0;
   uint8_t newBest = 0;          // BEST_RACE / BEST_LAP: what this finish improved on the kid's own record here
