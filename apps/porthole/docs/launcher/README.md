@@ -75,3 +75,25 @@ mute, Home, the 5 s title hold into Info, Admin, page 2, Sound on to off.
 ![Launcher pages, then Info, Admin 1/2, Admin 2/2 with Sound on and off](sound-in-admin.png)
 
 Inputs: [sound-in-admin-inputs.jsonl](sound-in-admin-inputs.jsonl).
+
+## Rimshot and Invisible Life redrawn (2026-12-21)
+
+Playtest feedback: at tile size Rimshot's whole ring of bricks read as a colour wheel or a dartboard, with the ball
+and paddle as specks, and Invisible Life's pale haze of three small bins and a skyline looked switched off. Both are
+now drawn pixel by pixel on the tile's own 38x28 grid by a script in the game (`games/<game>/tools/launcher_art.py`),
+to the rule the clearest tiles follow: one big subject caught in the act, filling the tile, on a strong ground.
+Rimshot is the bottom of its arena close up (the cream paddle on the rim, the ball just off it, an arc of bricks
+with one breaking, on its dark ground); Invisible Life is the green Compost bin, big and smiling with its mouth open,
+a banana peel falling into it, on a full-strength green.
+
+![Before (top) and after (bottom), at their real size on the glass](tiles-two.png)
+
+![Page three before and after](tiles-two-page.png)
+
+Source-free pass: an independent tester saw only the three launcher pages, playing a 7-year-old who cannot read well
+and a parent, and was asked what each tile's game is about. Before: Invisible Life "no idea" from both and the palest
+tile on any page ("looks dimmed or locked"); Rimshot "a candy wheel" (child), "round Breakout, or a spin-and-match"
+(parent), the busiest tile on its page. After, in two fresh passes: Invisible Life "feed rubbish to the hungry bin" and
+"a recycling or sorting game", the child's first tap; Rimshot "bounce the ball and break the colours" and
+"Breakout, sure". Left as found: the ball and paddle are still small at arm's length, and the bin reads to a child as
+a green monster more than a bin.
