@@ -160,6 +160,28 @@ wait 450
 expect-screen launcher
 expect demo=1
 expect profile=0/1
+# the tap games start inside the action: a ready pup, the first card, the first story, the town
+app biscuit
+wait 450
+expect-screen biscuit_home
+reboot
+wait 450
+app timescards
+wait 450
+expect-screen cards_ask
+reboot
+wait 450
+app kingdom
+wait 450
+expect-screen lk_read
+reboot
+wait 450
+app toytown
+wait 450
+expect-screen toytown_hub
+reboot
+wait 450
+expect-screen launcher
 # the grown-up's way out: hold the top strip, Device opens on its demo page
 down 80 16
 wait 5000

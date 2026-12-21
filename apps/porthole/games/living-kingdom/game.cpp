@@ -34,6 +34,7 @@ void Game::enter(const AppEnter& e) {
     else keep_ = true;  // stored but unreadable here (a newer build wrote it): leave it be until the kid starts over
   }
   ms_ = e.ms; in_ = {}; title_ = true; home_ = urgent_ = false;
+  if (e.demo) title_ = fresh_ = false;   // demo mode: the first story's page, no title (Begin)
   changed();
 }
 
