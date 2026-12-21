@@ -17,6 +17,7 @@ constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
 constexpr int CX = paint::CX, CY = paint::CY;
 constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
+constexpr uint32_t BLINK_MS = 250;                // the Goal page's changed digit: this long on, this long off
 constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
 constexpr uint8_t HAIR[PLAYERS] = {0, 1, 2, 1, 3, 0};
@@ -188,11 +189,17 @@ int Game::movers(Mover* out) const {
 bool Game::goPressed() const {
   return screen_ == SC_FULLTIME && ftPress() && pressing(GO_HX, FT_GO_HY, GO_HR);
 }
+// On the Goal page the digit that just changed blinks (BLINK_MS on, BLINK_MS off), so the eye goes to whose it is:
+// the team whose digit is off right now, or -1.
+int Game::blinkOff() const {
+  if (screen_ != SC_GOAL || match_.scored < 0) return -1;
+  return (ms_ - pageMs_) / BLINK_MS % 2 ? match_.scored : -1;
+}
 uint32_t Game::look() const {
   const uint32_t count = screen_ == SC_KICKOFF ? (uint32_t)countdown() : 0;
   return (uint32_t)pressing(SIGN_HX, SIGN_HY, SIGN_HR) | (uint32_t)(hold() * 24) << 1 | (uint32_t)match_.score[TEAL] << 6 |
          (uint32_t)match_.score[CORAL] << 9 | count << 12 | (uint32_t)goPressed() << 14 | (uint32_t)ftReady() << 15 |
-         (uint32_t)card_.phase() << 16 | (uint32_t)card_.elbows() << 18;
+         (uint32_t)card_.phase() << 16 | (uint32_t)card_.elbows() << 18 | (uint32_t)(blinkOff() + 1) << 19;
 }
 
 using DrawFn = void (Game::*)();
@@ -232,7 +239,7 @@ void Game::drawPitch() {
                   {KIT[i], HAIR[i], paint::NUMBERS[i], isKeeper(i), k.kind == Kick::PASS && k.to == i});
   }
   paint::ball(sx(b.p.x), sy(b.p.y));
-  paint::scoreboard(match_.score[TEAL], match_.score[CORAL]);
+  paint::scoreboard(match_.score[TEAL], match_.score[CORAL], blinkOff());
   paint::clock(clockSteps());
   ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), hold());
 }
@@ -249,12 +256,18 @@ void Game::drawKickoff() {
   drawPitch();
   paint::banner(COUNT[countdown() - 1], COUNTDOWN_Y);
 }
-// An own goal is no cheer: OOPS! OTHER WAY, and an arrow to the goal to score in.
+// Whose goal it was, at a glance: the kid's (or coral's own goal) is GOAL! on the kid's teal; coral's by its own play
+// THEY SCORED on coral's colour, no cheer; an own goal by the kid's side OOPS! OTHER WAY under an arrow up the court.
 void Game::drawGoal() {
   drawPitch();
-  if (!match_.ownGoal) { paint::banner(paint::GOAL_WORD, GOAL_Y); return; }
-  paint::upArrow(CX, OWN_ARROW_Y);
-  paint::banner(paint::OOPS_WORD, GOAL_Y, paint::OTHER_WAY);
+  if (match_.ownGoal) {
+    paint::upArrow(CX, OWN_ARROW_Y);
+    paint::banner(paint::OOPS_WORD, GOAL_Y, paint::OTHER_WAY);
+  } else if (match_.scored == CORAL) {
+    paint::banner(paint::THEY_WORD, GOAL_Y, paint::SCORED_WORD, paint::PLATE_CORAL);
+  } else {
+    paint::banner(paint::GOAL_WORD, GOAL_Y, nullptr, paint::PLATE_TEAL);
+  }
 }
 // The court cleared: the cup for a win, the score on the two teams' tiles, the go sign (unlit until FT_READY_MS).
 void Game::drawFullTime() {
@@ -292,6 +305,16 @@ void Game::debugCmd(const char* cmd) {
     neutral_ = {in_.gx, in_.gy, in_.gz};
     seed_ = 0;
     newMatch();
+    return;
+  }
+  static const char* const GOALS[] = {"goalteal", "goalcoral", "goalown"};   // a goal of each kind, its Goal page
+  for (int k = 0; k < 3; k++) {
+    if (strcmp(cmd, GOALS[k]) || match_.over) continue;
+    match_.scored = k ? CORAL : TEAL;
+    match_.ownGoal = k == 2;
+    match_.score[match_.scored]++;
+    if (finished(match_)) decide();
+    go(SC_GOAL);
     return;
   }
   int t, c;

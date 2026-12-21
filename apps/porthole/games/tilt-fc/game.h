@@ -81,6 +81,7 @@ class Game final : public App {
   int countdown() const;          // Kickoff: 3, 2, 1
   int movers(Mover* out) const;
   uint32_t look() const;
+  int blinkOff() const;
   void updateCalibrate();
   void updateKickoff();
   void updateMatch(uint32_t dt);
