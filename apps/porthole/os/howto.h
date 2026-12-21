@@ -37,9 +37,10 @@ class Card {
   static constexpr int RING_DOTS_KEY = 72;       // howto::RING_DOTS (declared below)
 
   // A fresh card. teach false: the ring alone, and a full ring is GO. A TAP pose has no ring: it shows the lines and
-  // a tap starts it (taught or not: a tap game has no grip to wait for).
-  void begin(Pose pose, bool teach) {
-    pose_ = pose; teach_ = teach; steady_ = {}; stillMs_ = wobbleMs_ = moveMs_ = calmMs_ = 0; lastMs_ = shownMs_ = 0;
+  // a tap starts it (taught or not: a tap game has no grip to wait for). upright: only a board held up (`up`) fills the
+  // ring, and one lying flat is asked to "Hold it up" (a game that cannot be played flat: Star Fighter, Rally).
+  void begin(Pose pose, bool teach, bool upright = false) {
+    pose_ = pose; teach_ = teach; upright_ = upright; down_ = false; steady_ = {}; stillMs_ = wobbleMs_ = moveMs_ = calmMs_ = 0; lastMs_ = shownMs_ = 0;
     started_ = false; avg_ = {0, 0, 0}; avgN_ = 0;
     phase_ = pose == TAP ? SHOW : HOLD;
   }
@@ -47,6 +48,8 @@ class Card {
   void step(tilt::Grav g, uint32_t ms, bool tapped) {
     const uint32_t dt = started_ ? ms - lastMs_ : 0;
     lastMs_ = ms; started_ = true;
+    down_ = upright_ && !up(g);
+    if (down_ && phase_ == HOLD) return;   // held flat: nothing counts toward the ring, not even as a wobble
     steady_.add(g.x, g.y, g.z, ms);
     if (steer::plausible(g)) average(g);
     if (phase_ == HOLD) hold(g, ms, dt);
@@ -57,13 +60,16 @@ class Card {
   bool go() const { return phase_ == GO; }
   float ring() const { return phase_ == HOLD ? (float)stillMs_ / RING_MS : 1; }
   bool elbows() const { return wobbleMs_ >= WOBBLE_MS; }   // the second line says "Rest your elbows"
+  bool flat() const { return phase_ == HOLD && down_; }     // an upright card held flat: the second line says "Hold it up"
+  // Held up: the screen's bottom toward the floor, within about 50 degrees of standing.
+  static bool up(tilt::Grav g) { return steer::plausible(g) && g.y >= 400 && (int64_t)g.x * g.x + (int64_t)g.y * g.y >= 650 * 650; }
   // The picture's rock while the lines show (degrees, a slow swing that shows the start move), 0 while holding.
   float rock() const { return phase_ == SHOW && pose_ != TAP ? ROCK_DEG * sinf((float)(shownMs_ / ROCK_STEP_MS * ROCK_STEP_MS) * 6.2832f / ROCK_MS) : 0; }   // in steps, as key()
   // What a game repainting only what moved keys the card's box by: the ring's dots while holding, the rock's frame after.
   int key() const { return phase_ == HOLD ? (int)(ring() * RING_DOTS_KEY) : 1000 + (int)(shownMs_ / ROCK_STEP_MS % 1000); }
   tilt::Grav neutral() const { return neutral_; }          // the grip the ring settled on (TAP: lying flat)
   const char* holdLine() const { return pose_ == TRAY ? "Hold it flat" : "Hold it like this"; }
-  const char* stillLine() const { return elbows() ? "Rest your elbows" : "Keep still"; }
+  const char* stillLine() const { return flat() ? "Hold it up" : elbows() ? "Rest your elbows" : "Keep still"; }
   const char* startLine() const { return pose_ == WHEEL ? "Turn to start" : pose_ == TRAY ? "Tip to start" : "Tap to start"; }
 
  private:
@@ -110,7 +116,7 @@ class Card {
   int avgN_ = 0;
   Pose pose_ = TRAY;
   Phase phase_ = HOLD;
-  bool teach_ = true, started_ = false;
+  bool teach_ = true, started_ = false, upright_ = false, down_ = false;
 };
 
 // The card's look, in the game's own colors (RGB565) and its own text: `text` draws one line centred on cx with its top

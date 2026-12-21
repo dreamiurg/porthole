@@ -39,6 +39,20 @@ static void ringFillsWhileStill() {
   CHECK(abs(c.neutral().y - 1000) < 20 && !strcmp(c.startLine(), "Turn to start"));
 }
 
+// An upright card held flat asks to hold it up and fills nothing; held up, it fills as usual. A plain WHEEL card does not.
+static void uprightAsksUp() {
+  howto::Card c;
+  c.begin(howto::WHEEL, true, true);
+  run(c, FLAT, 2000);
+  CHECK(c.flat() && c.ring() == 0 && !strcmp(c.stillLine(), "Hold it up") && !c.elbows());
+  run(c, UPRIGHT, 1800);
+  CHECK(!c.flat() && c.phase() == howto::SHOW && abs(c.neutral().y - 1000) < 20);
+  howto::Card any;
+  any.begin(howto::WHEEL, false);
+  run(any, FLAT, 1800);
+  CHECK(!any.flat() && any.go());
+}
+
 static void elbowsAfterWobble() {
   howto::Card c;
   c.begin(howto::TRAY, true);
@@ -216,6 +230,7 @@ static void holdRingFades() {
 }
 int main() {
   holdRingFades();
+  uprightAsksUp();
   calloutOnce();
   ringFillsWhileStill();
   elbowsAfterWobble();
