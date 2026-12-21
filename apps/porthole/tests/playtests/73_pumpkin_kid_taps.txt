@@ -1,4 +1,4 @@
-# Double taps do not spill into a newly opened page. Home in play requires a deliberate hold, canceled on drift.
+# Taps on the how-to card do nothing (a double tap included); the tip starts the round. Home in play requires a deliberate hold, canceled on drift.
 reset
 tilt 0 1000 0
 profile Sam 6
@@ -7,10 +7,14 @@ wait 600
 tap 80 131
 tap 80 131
 expect-screen pumpkin_calibrate
-expect starting=0
-wait 600
+wait 1400
 tap 80 131
 tap 80 131
+expect-screen pumpkin_calibrate
+expect card=1
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
 wait 600
 expect-screen pumpkin_play
 expect hidden=-1
@@ -43,7 +47,7 @@ wait 100
 expect-screen launcher
 app pumpkin
 wait 600
-expect-screen pumpkin_intro
+expect-screen pumpkin_calibrate
 tap 80 19
 wait 100
 expect-screen launcher

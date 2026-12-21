@@ -1,11 +1,12 @@
 #pragma once
 #include "gfx.h"
+#include "howto.h"
 #include <stdint.h>
 
 namespace pumpkin {
 enum class Page : uint8_t { Intro, Calibrate, Play, Catch, Icing, Lost, Won };
 // Art uses logical 160px coordinates, expanded pixel-perfect to the RGB565 surface.
-// Controls: Home {68,8,24,22}, action {40,119,80,24}; room lane y=99.
+// Controls: the shell's home sign at 12 o'clock (ui::sign565), action {40,119,80,24}; room lane y=99.
 // Hiding centers 36,80,124. Pumpkin center x in [24,136].
 struct View {
   Page page = Page::Intro;
@@ -15,8 +16,10 @@ struct View {
   int coverDir = 1;   // FIND COVER's arrow, -1 left or 1 right
   uint32_t pageMs = 0, animationMs = 0;
   float beamX = 80;  // cone endpoint on y=99; same width (+/-20) as detection
-  bool searching = false, warning = false, ready = false, starting = false;
+  bool searching = false, warning = false;
+  const howto::Card* card = nullptr;   // Calibrate: the how-to card, drawn over the room at 480 px
   float exposure = 0, homeHold = 0;
+  bool homeDown = false;               // the home sign under a press that began on it
   float candy[3] = {58, 102, 134};    // candy corn centers on the lane
   uint8_t got = 0;                    // bit i: candy i collected
   uint32_t sinceCandy = UINT32_MAX;   // ms since the last pickup

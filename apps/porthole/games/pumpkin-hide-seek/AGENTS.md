@@ -82,17 +82,22 @@ writes no saves. No lives, score, offline simulation or progression to migrate.
   out in most rounds and never caught; it doesn't always escape within its 180 s, since staying hidden stalls.
 - `game.*`: Intro -> Calibrate -> Play -> Catch (600 ms) -> Icing (1600 ms) -> Lost,
   or Play -> Won (escaped). Retry starts Play with the current grip. Each launcher visit
-  starts Intro and requires calibration again. A jolt delays a pending start
-  until `tilt::Steady` reports plausible gravity.
-- All pages use `ui::FreshGate`. Home is always visible at {68,8,24,22}; during
-  Play it requires a 600 ms hold, elsewhere a tap. Action is {40,119,80,24}. During Play
+  calibrates again on the how-to card (`os/howto.h`, pose `TRAY`): its ring fills while the board is held still (a
+  jolt pauses it) and that grip is level. Until the kid finishes a first round, won or caught (and again after two
+  weeks away, and on every open in demo mode), a visit skips Intro and opens on the card, which then says "Tilt to
+  roll. / Hold the sign to hide." and a tip starts the round; afterwards a visit opens on Intro and a full ring starts
+  it. The card is drawn after the room is expanded to 480 px, in the room's colors: the block lettering on the 3 px
+  grid (4 px cells for "Hold it flat") on INK plates like the game's labels, cream and orange, INK on the orange pill
+  ("." added to the glyphs for it).
+- All pages use `ui::FreshGate`. Home is the shell's orange sign at 12 o'clock (`ui::sign565`, drawn at 480 px over
+  the room on every page); during Play it requires a 600 ms hold (a white ring fills round it), elsewhere a tap. Action is {40,119,80,24}. During Play
   the action sign hides while held (`holding_`: set on the first frame a visible finger is on it,
   whether it pressed there or slid on from the scenery, the ghost or Home within reach of cover (never the
   spot a Check names; still held when the Check ends, it hides there), and
   kept until that finger lifts; a 6-year-old presses 1-3 s and slides a resting thumb on, and a kid playtest on 2026-11-13
   was caught under his own finger when HIDE acted on lift). The ghost acts on the lift of a press of
   any length that began and ended on it, so a press slid from the ghost onto the sign only hides. A
-  thumb already resting on the glass when the round began (from READY or TRY AGAIN) does neither:
+  thumb already resting on the glass when the round began (from the how-to card or TRY AGAIN) does neither:
   `FreshGate` hides it until it lifts (`restingThumb`). Home never hides or emerges. Only the action sign changes hiding state.
 - Time comes from the monotonic millisecond input, with frame gaps capped at
   100 ms; the wall clock is unused and absence never advances a round.
@@ -111,7 +116,7 @@ writes no saves. No lives, score, offline simulation or progression to migrate.
   round-screen rendering. Scripted emulator tours live in `tests/playtests/`.
 
 Screen names are prefixed `pumpkin_`. Debug reports position, hiding, elapsed
-round time, exposure, calibration readiness, candy, Grandma's phase/move and PHEW, plus
+round time, exposure, the how-to card (`card` 0 hold, 1 the lines, 2 go; `ring`, `elbows`), candy, Grandma's phase/move and PHEW, plus
 `ghost` (used), `distract` (crash showing), `heard` (spot, or -1), `rustle` (building) and
 `startle` (the scared second), `refused` (the sign's "no" showing) and `scared` (`named()`: in the open by the
 named spot); it provides no gameplay cheats.
@@ -122,9 +127,10 @@ See `docs/superpowers/specs/2026-10-17-pumpkin-hide-and-seek-design.md` at repo 
 Install Pillow in the Python environment used by make (`python3 -m pip install pillow`)
 before running the screenshot checks; CI already includes it.
 
-Eight full-size golden PNGs in `goldens/` capture intro, calibration, hiding, victory,
+Eight full-size golden PNGs in `goldens/` capture intro (a second visit, once a round was played), the how-to card, hiding, victory,
 catch, two frosting stages and the pie. `make check` compares their pixels with the
-win/loss tours and checks crisp 3x scaling inside the glass. After an intentional
+win/loss tours and checks crisp 3x scaling inside the glass (but the how-to card, which the runtime draws at 480 px,
+and the home sign above the crop). After an intentional
 art change, run `make snap && python3 tools/pumpkin_goldens.py --update` from the
 app directory, review all eight images, then commit them with the source change.
 The emulator applies its physical circular mask at the outermost edge; images are

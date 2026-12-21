@@ -3,10 +3,10 @@ reset
 tilt 0 1000 0
 profile Sam 6
 app pumpkin
-wait 600
-tap 80 131
-wait 600
-tap 80 131
+wait 2000
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
 wait 7800
 expect-screen pumpkin_catch
 ui-check pumpkin_catch

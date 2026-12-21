@@ -291,12 +291,24 @@ static void variety() {
   CHECK(newRound(9).candy[0] == newRound(9).candy[0] && newRound(0).seed != 0);
 }
 // Feed the actual tracker, so fresh-page gates and held fingers match hardware.
+// The shell's teaching rule, as a game sees it: taught (the title page, a full ring starts) unless due.
+struct StubTeach final : Teach {
+  bool due_ = false;
+  int dones = 0;
+  bool due() const override { return due_; }
+  void done() override { dones++; due_ = false; }
+};
 struct Run {
   Game game;
   InputTracker touch;
+  StubTeach teach;
   tilt::Grav gravity = grip::FLAT;
   uint32_t ms = 0, wall = 100000;
-  void enter() { game.enter({nullptr, nullptr, nullptr, 0, wall, ms}); }
+  void enter() {
+    AppEnter e = {nullptr, nullptr, nullptr, 0, wall, ms};
+    e.teach = &teach;
+    game.enter(e);
+  }
   void frame(bool down = false, int x = 80, int y = 131, uint32_t dt = 10) {
     ms += dt;
     Input in = touch.step(down, x, y, ms);
@@ -306,10 +318,12 @@ struct Run {
   void wait(int n) { for (int i = 0; i < n; i += 10) frame(); }
   void tap(int x = 80, int y = 131) { frame(true, x, y); frame(false, x, y); }
   bool at(const char* screen) { return !strcmp(game.screenName(), screen); }
+  // The how-to card's ring fills while held still; taught, a full ring starts the round.
+  void settle() { for (int i = 0; i < 300 && at("pumpkin_calibrate"); i++) frame(); }
   void start() {
     enter(); wait(500); tap();
     CHECK(at("pumpkin_calibrate"));
-    wait(500); tap();
+    settle();
     CHECK(at("pumpkin_play"));
   }
   void playing() { start(); wait(500); }  // in Play, past the fresh-page gate
@@ -328,26 +342,41 @@ static void grips() {
     CHECK(r.game.round().x == 80);
     r.gravity = grip::gravityFor(400, 0, n); r.wait(500);
     CHECK(r.game.round().x > 85);
-    r.enter(); r.wait(500); r.tap(); r.wait(500); r.tap();
+    r.enter(); r.wait(500); r.tap(); r.settle();
     CHECK(r.at("pumpkin_play"));
     r.wait(600);
     CHECK(r.game.round().x == 80);  // the new grip replaced the old neutral
   }
 }
+// A jolt never fills the ring; held upright after it, the round starts with that grip as level.
 static void calibration() {
-  Run r; r.enter(); r.wait(500); r.tap(); r.wait(500);
-  r.gravity = {2000, 2000, 2000}; r.tap();
+  Run r; r.enter(); r.wait(500); r.tap();
+  r.gravity = {2000, 2000, 2000}; r.wait(3000);
   CHECK(r.at("pumpkin_calibrate"));
-  r.gravity = grip::UPRIGHT; r.wait(400);
+  r.gravity = grip::UPRIGHT; r.settle();
   CHECK(r.at("pumpkin_play"));
   r.wait(600); CHECK(r.game.round().x == 80);
+}
+// Teaching (a first visit, or demo mode): no title page, the card's two lines once the ring is full, a tip starts the
+// round, and the round's end is the lesson learned.
+static void teaching() {
+  Run r; r.teach.due_ = true; r.enter();
+  CHECK(r.at("pumpkin_calibrate"));
+  r.wait(3000); r.tap(); r.wait(500);
+  CHECK(r.at("pumpkin_calibrate"));   // the lines wait for the move, never a tap
+  r.gravity = grip::gravityFor(400, 0, grip::FLAT); r.wait(300);
+  CHECK(r.at("pumpkin_play") && r.teach.dones == 0);
+  r.gravity = grip::FLAT;
+  while (r.at("pumpkin_play")) r.frame();
+  CHECK(r.teach.dones == 1);
+  r.enter(); CHECK(r.at("pumpkin_intro"));
 }
 static void gatesAndHome() {
   Run r; r.enter(); r.tap();
   CHECK(r.at("pumpkin_intro"));
   r.wait(500); r.tap(); r.wait(200); r.tap();
   CHECK(r.at("pumpkin_calibrate"));
-  r.wait(300); r.tap();
+  r.settle();
   CHECK(r.at("pumpkin_play"));
   r.tap(); CHECK(r.game.round().hidden == -1);
   r.wait(500); r.frame(true); CHECK(r.game.round().hidden == 1);
@@ -638,10 +667,9 @@ static void restingThumb() {
   Run g; g.playing();
   for (int i = 0; i < 250; i++) g.frame(true, 34, 42);
   g.frame(false, 34, 42); g.wait(100); CHECK(g.game.round().ghostUsed);
-  // READY tapped while the board jolts, then a thumb rests on HIDE before the round starts and lifts mid-round.
-  Run t; t.enter(); t.wait(500); t.tap(); t.wait(500);
-  t.gravity = {2000, 2000, 2000}; t.tap(); t.frame(true);
-  t.gravity = grip::FLAT;
+  // A thumb rests on HIDE while the card's ring fills, stays down as the round starts and lifts mid-round.
+  Run t; t.enter(); t.wait(500); t.tap();
+  for (int i = 0; i < 300 && t.at("pumpkin_calibrate"); i++) t.frame(true);
   bool out = true;
   for (int i = 0; i < 100; i++) { t.frame(true); out = out && t.game.round().hidden == -1; }
   CHECK(t.at("pumpkin_play") && out);
@@ -720,10 +748,11 @@ static void ghostSprite() {
     }
   }
 }
+// Every 3x3 block is one color, but the shell's home sign at 12 o'clock, drawn at 480 px over the room.
 static void crispBlocks() {
   bool crisp = true;
   for (int y = 0; y < 480; y += 3) for (int x = 0; x < 480; x += 3)
-    for (int dy = 0; dy < 3; dy++) for (int dx = 0; dx < 3; dx++)
+    for (int dy = 0; dy < 3 && !(y < 75 && x >= 198 && x < 285); dy++) for (int dx = 0; dx < 3; dx++)
       crisp = crisp && pixels[y * 480 + x] == pixels[(y + dy) * 480 + x + dx];
   CHECK(crisp);
 }
@@ -752,7 +781,7 @@ static void renderPages() {
   for (Page page : pages) {
     View v; v.page = page;
     gfx::textLogReset(); paint::draw(v); auditText(); crispBlocks();
-    CHECK(page == Page::Icing || gfx::textLogCount > 0);
+    CHECK(page == Page::Icing || page == Page::Calibrate || gfx::textLogCount > 0);   // Calibrate: the card's words, below
     CHECK(pixels[240 * 480 + 240] != 0);
   }
   for (int hidden = -1; hidden < 3; hidden++) {
@@ -787,8 +816,14 @@ static void renderPages() {
       gfx::textLogReset(); paint::draw(v); auditText(); crispBlocks();
     }
   }
-  View v; v.page = Page::Calibrate; v.ready = true; v.starting = true;
+  howto::Card card;   // the how-to card at both of its states, its words in the glass
+  card.begin(howto::TRAY, true);
+  View v; v.page = Page::Calibrate; v.card = &card;
   gfx::textLogReset(); paint::draw(v); auditText();
+  for (uint32_t ms = 0; ms <= 3000; ms += 10) card.step(grip::FLAT, ms, false);
+  CHECK(card.phase() == howto::SHOW);
+  gfx::textLogReset(); paint::draw(v); auditText();
+  CHECK(gfx::textLogCount >= 3);
   v.page = Page::Icing;
   for (uint32_t ms : {400u, 800u, 1590u}) {
     v.pageMs = ms; gfx::textLogReset(); paint::draw(v); auditText();
@@ -796,6 +831,6 @@ static void renderPages() {
 }
 int main() {
   gfx565::target(pixels); gfx::textLogEnabled = true;  // every render test reads these pixels and the text log
-  controls(); ghostUndo(); openingSweep(); candyAndDoor(); spotCheck(); mashing(); startled(); namedReach(); checkedSpot(); sweepsAndPhew(); variety(); winnable(); rustle(); rustleOnArrival(); ghostTap(); grips(); calibration(); gatesAndHome(); holdToHide(); slideOnto(); signLooks(); rollingIn(); hiddenSign(); checkedSign(); scaredLooks(); namedSpotArrow(); arrowBand(); doorArrow(); crossingSign(); restingThumb(); results(); heldAcrossPages(); clocks(); ghostSprite(); renderPages(); labelRow();
+  controls(); ghostUndo(); openingSweep(); candyAndDoor(); spotCheck(); mashing(); startled(); namedReach(); checkedSpot(); sweepsAndPhew(); variety(); winnable(); rustle(); rustleOnArrival(); ghostTap(); grips(); calibration(); teaching(); gatesAndHome(); holdToHide(); slideOnto(); signLooks(); rollingIn(); hiddenSign(); checkedSign(); scaredLooks(); namedSpotArrow(); arrowBand(); doorArrow(); crossingSign(); restingThumb(); results(); heldAcrossPages(); clocks(); ghostSprite(); renderPages(); labelRow();
   printf("pumpkin: %d checks passed\n", checks);
 }
