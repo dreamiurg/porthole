@@ -4,6 +4,7 @@
 #include "app.h"
 #include "controls.h"
 #include "garage.h"
+#include "howto.h"
 #include "purse.h"
 #include "race.h"
 #include "render.h"
@@ -14,8 +15,8 @@
 
 namespace racing {
 constexpr uint32_t RESUME_MS = 1000;   // the Ready beat before a paused race moves again
-constexpr uint32_t RING_MS = 1000;     // the ring page: held like a wheel and still this long starts the race
 constexpr uint32_t LISTEN_MS = 1000;   // a first race's entry listens this long for a friend's cards near
+static_assert(howto::Card::RING_MS >= LISTEN_MS, "the ring never fills while the first race still listens");
 class Game final : public App {
  public:
   const char* name() const override { return "Rally"; }
@@ -41,6 +42,7 @@ class Game final : public App {
   Screen screen() const { return screen_; }
   paint::Duo duo() { paint::Duo d; duoView(d); return d; }   // the race together as the pages show it
   uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
+  const howto::Card& card() const { return card_; }   // the ring page
   uint8_t buttonsShown() const { return shown_; }   // Rocket and Boost showing, a bit per item
   bool coaching(int item) const { return coachMs_[item] != 0; }   // a first charge's "Tap!" on its button
 
@@ -48,20 +50,21 @@ class Game final : public App {
   Screen screen_ = Screen::Tracks;
   Race race_{};
   Input in_{};
-  controls::Calibration calibration_;
-  tilt::Grav neutral_ = {0, 1000, 0}, grip_ = {0, 1000, 0};   // the race's straight ahead; the grip page's candidate
+  howto::Card card_;                     // the ring page: the how-to card (os/howto.h), its neutral the race's grip
+  Teach* teach_ = nullptr;
+  tilt::Grav neutral_ = {0, 1000, 0};    // the race's straight ahead
   ui::FreshGate gate_;
-  ui::Hold hold_;
+  ui::Hold hold_;                        // the home sign held during a race: pause
   paint::Leave leave_ = paint::Leave::Tracks;
   uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, clockMs_ = 0, stepMs_ = 0, resumeMs_ = 0, badGripMs_ = 0, finishMs_ = 0, seed_ = 1, runs_ = 0;
   int track_ = 0;
   float steer_ = 0;
-  bool first_ = false;     // this kid has never finished a race (or demo mode): ring page first, no charges, no buttons
+  bool first_ = false;     // the game teaches itself (AppEnter::teach): ring page first, its two lines, Race again
+  bool demo_ = false;      // demo mode: every race a stranger's first
   bool wasFirst_ = false;  // Results of that first race: Race again and Tracks
-  uint32_t ring_ = 0;      // the ring page's ring, ms of RING_MS: fills held still like a wheel, drains otherwise
-  uint8_t shown_ = 3;      // Rocket and Boost buttons showing (bit per item); a first race shows each at its first charge
+  uint8_t shown_ = paint::BOTH_BUTTONS;      // Rocket and Boost buttons showing (bit per item); a first race shows each at its first charge
   uint32_t coachMs_[2] = {};   // when a first charge's "Tap!" began, 0 none (or pressed)
-  bool home_ = false, daylight_ = false, gripLost_ = false, gripSet_ = false;
+  bool home_ = false, daylight_ = false, gripLost_ = false;
   bool boost_ = false, rocket_ = false;   // fresh presses waiting for the next simulation step
   // The leaderboard: every profile's best times (their saves, read on entry), this kid's own among them.
   struct Kid { char name[12]; Best best[TRACKS]; uint16_t stock[TRACKS], power; bool me; };   // as in Save
@@ -80,14 +83,11 @@ class Game final : public App {
   purse::Day pay_;                 // today's paid finishes (purse.h)
 
   tilt::Grav gravity() const { return {in_.gx, in_.gy, in_.gz}; }
-  bool gripReady() const { return gripSet_ && controls::upright(gravity()); }   // a steady grip, still held like a wheel
   void go(Screen s);
   void startRace();
   uint32_t tickClock(uint32_t ms);
   void updateTracks();
-  void updateCalibrate(uint32_t dt);
-  void ringStep(uint32_t dt);
-  bool ringFull() const { return ring_ >= RING_MS && gripReady(); }
+  void updateCalibrate();
   bool neverFinished() const;
   bool listening() const;   // a first race's entry: the cards say this kid is here a moment, in case a friend's are near
   void coachStep();

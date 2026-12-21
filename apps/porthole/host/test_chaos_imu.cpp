@@ -1,6 +1,6 @@
 // The tilt games on a bad motion sensor (host/chaos_imu.h), one seeded sensor a seed: noise, drift, spikes, bumps
 // that saturate, a frozen reading and implausible magnitudes on Input's gravity. Checked: a calibration settles only
-// on a plausible hold and close to it (tilt::Steady, Rally's and Starfighter's Calibration), a still hand moves no game
+// on a plausible hold and close to it (tilt::Steady, Rally's how-to card and Starfighter's Calibration), a still hand moves no game
 // (Rally's wheel, Starfighter's bank, Tilt FC's heading, Marble Kick's roll, Pumpkin's and Invisible Life's dead zones),
 // a race held like a wheel pauses only for a fault that excuses it (no pause storm, controls::held), Marble Kick's
 // recorded solutions still solve, a board lying still goes dark and sleeps (ActivityTracker) and a carried one stays
@@ -81,9 +81,16 @@ bool skewed(Grav n, Grav clean, uint32_t ms) {
             clean.x, clean.y, clean.z);
   return off >= 5;
 }
+// Rally's ring page: the how-to card, fed as Rally feeds it (only an upright hold counts).
+struct RallyRing {
+  howto::Card card;
+  RallyRing() { card.begin(howto::WHEEL, false); }
+  void add(Grav g, uint32_t ms) { card.step(racing::controls::upright(g) ? g : Grav{0, 0, 0}, ms, false); }
+  bool get(Grav* n) const { if (!card.go()) return false; *n = card.neutral(); return true; }
+};
 // Shaken hard or lying flat is no grip: a wheel's calibration never settles on it (a frozen reading can lie).
 void noGrip(Run& r, Grav g, chaos::Sensor& s) {
-  racing::controls::Calibration shaken, flat;
+  RallyRing shaken, flat;
   chaos::Sensor s2 = r.sensor(9);
   for (uint32_t ms = 3000; ms < 5000; ms += FRAME) {
     const int k = (int)r.rng.range(500, 2500);
@@ -99,7 +106,7 @@ void noGrip(Run& r, Grav g, chaos::Sensor& s) {
 void calibrate(Run& r) {
   const Grav g = uprightGrip(r.rng);
   chaos::Sensor s = r.sensor(1);
-  racing::controls::Calibration wheel;
+  RallyRing wheel;
   starfighter::controls::Calibration fighter;
   tilt::Steady steady;
   bool wheelOk = false, fighterOk = false, steadyOk = false;
@@ -199,7 +206,8 @@ struct Wheel {
   void frame(bool down = false, int x = 0, int y = 0) {
     ms += FRAME;
     Input in = tracker.step(down, x, y, ms);
-    const Grav seen = s.read(wobble(hold, ms), ms);
+    const bool show = g.screen() == racing::Game::Screen::Calibrate && g.card().phase() == howto::SHOW;
+    const Grav seen = s.read(wobble(show ? grip::rolled(25, hold) : hold, ms), ms);   // a taught race: a turn starts it
     if (chaos::trace()) fprintf(stderr, "  %u ms: %d,%d,%d%s held=%d %s\n", ms, seen.x, seen.y, seen.z, s.faulty() ? " fault" : "",
                                       racing::controls::held(seen), g.screenName());
     feed(in, seen);
@@ -215,9 +223,9 @@ struct Wheel {
 void wheel(Run& r) {
   std::unique_ptr<Wheel> w(new Wheel(r.sensor(3), uprightGrip(r.rng)));
   using Screen = racing::Game::Screen;
-  CHECK(w->g.screen() == Screen::Calibrate);   // a first race: the ring page, which starts the race once it fills
+  CHECK(w->g.screen() == Screen::Calibrate);   // a first race: the ring page, then a turn of the wheel starts the race
   for (int i = 0; i < 20 && w->g.screen() == Screen::Calibrate; i++) w->wait(600);
-  if (w->g.screen() != Screen::Race) {   // the grip page never saw a steady hold
+  if (w->g.screen() != Screen::Race) {   // the ring page never saw a steady hold
     r.st.calMisses++;
     CHECK(!r.hard);
     return;

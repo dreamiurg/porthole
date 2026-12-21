@@ -1,8 +1,8 @@
 # Rally's starting field across a new race from the cards, Home + reopen and a power cycle, as one contact sheet
 # (build/playtest/a8_racing_field_variety-grids.png). From the rival-variety black-box playtest
 # (docs/racing/rival-variety-playtest/): the three rivals' grid order should change from race to race. The sim
-# cannot read rival order, so this scenario asserts only the screens; look at the sheet. Natural input only: the
-# ring page starts each race by itself once the puck is held like a wheel (it is, throughout).
+# cannot read rival order, so this scenario asserts only the screens; look at the sheet. Natural input only: this kid
+# never finishes, so each ring page is the how-to card: held like a wheel the ring fills, and a turn starts the race.
 reset
 tilt 0 1000 0
 profile Sam 8
@@ -10,53 +10,65 @@ wait 600
 tap 96 135
 wait 700
 tap 80 104
-wait 1500
+wait 2000
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 snap rv1_first
 # Tracks from the pause menu, the same track again, twice
 wait 4000
-hold 42 36
+hold 80 12
 wait 600
 expect-screen race_pause
-tap 52 108
+tap 80 90
 wait 700
 expect-screen race_confirm
 tap 53 103
 wait 900
 expect-screen race_tracks
-tap 53 55
-wait 1600
+tap 53 71
+wait 2000
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 snap rv2_again
 wait 4000
-hold 42 36
+hold 80 12
 wait 600
-tap 52 108
+tap 80 90
 wait 700
 tap 53 103
 wait 900
-tap 53 55
-wait 1600
+tap 53 71
+wait 2000
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 snap rv3_again
 # Home, then back in through the launcher
 wait 4000
-hold 42 36
+hold 80 12
 wait 600
-tap 108 108
+tap 80 12
 wait 700
 tap 53 103
 wait 1500
 expect-screen launcher
 tap 80 104
-wait 1600
+wait 2000
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 snap rv4_reopen
 # A power cycle: the playtest saw this grid repeat rv1_first exactly
 wait 4000
-hold 42 36
+hold 80 12
 wait 600
-tap 108 108
+tap 80 12
 wait 700
 tap 53 103
 wait 1500
@@ -67,7 +79,10 @@ wait 1000
 tap 96 135
 wait 900
 tap 80 104
-wait 1600
+wait 2000
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 snap rv5_after_reboot
 sheet grids

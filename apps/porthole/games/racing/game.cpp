@@ -13,9 +13,6 @@ constexpr uint32_t GRIP_LOST_MS = 300, FINISH_MS = 1500;
 bool inside(const ui::Box& b, int x, int y) { return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 // A fresh press that began on the button: holding, sliding in from elsewhere or a carried touch never fires.
 bool press(const Input& in, const ui::Box& b) { return in.hit(b.x, b.y, b.w, b.h) && in.pressed && inside(b, in.downX, in.downY); }
-bool holding(const Input& in, const ui::Box& b) {
-  return in.hit(b.x, b.y, b.w, b.h) && in.down && inside(b, in.downX, in.downY);
-}
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
@@ -34,7 +31,10 @@ void Game::enter(const AppEnter& e) {
   party_.setCheck(together::valid);
   avatar_ = e.who ? e.who->avatar : 0;
   if (e.who) party_.setMe(e.who->name, avatar_);
-  first_ = e.demo || neverFinished();   // a stranger or a new kid: Desert Canyon, straight to the ring page
+  // The shell's rule (shell/teach.h): demo mode, a kid's first race, again after two weeks away. Off the shell (tests),
+  // a kid who never finished a race.
+  teach_ = e.teach; demo_ = e.demo;
+  first_ = teach_ ? teach_->due() : e.demo || neverFinished();   // Desert Canyon, straight to the ring page
   go(first_ ? Screen::Calibrate : Screen::Tracks);
   airOn_ = false; air();
 }
@@ -168,7 +168,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::go(Screen s) {
   screen_ = s;
-  if (s == Screen::Calibrate) { calibration_ = {}; gripSet_ = false; ring_ = 0; }
+  if (s == Screen::Calibrate) card_.begin(howto::WHEEL, first_ && !duo_);   // together: a full ring is ready
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
   if (s == Screen::Results) resultsMs_ = ms_;
@@ -180,11 +180,13 @@ void Game::startRace() {
   uint8_t kit[PARTS];
   garage::kit(save_, kit);
   start(race_, TRACK[track_], seed_ + ++runs_, raceLevel(), kit);   // every run is fresh: inventory, timers and rivals reset
-  shown_ = 3; coachMs_[BOOST] = coachMs_[ROCKET] = 0; wasFirst_ = false;
-  if (first_ && !duo_) { race_.inventory[BOOST] = race_.inventory[ROCKET] = 0; shown_ = 0; }   // each arrives with its "Tap!"
   fresh();
+  // A stranger's or a kid's very first race: no charges, and each button arrives with its "Tap!" (a kid back after two
+  // weeks keeps them).
+  if (first_ && !duo_ && (demo_ || neverFinished())) { race_.inventory[BOOST] = race_.inventory[ROCKET] = 0; shown_ = 0; }
 }
-void Game::fresh() {
+void Game::fresh() {   // every race, solo or together, starts with both buttons and no "Tap!"
+  shown_ = paint::BOTH_BUTTONS; coachMs_[BOOST] = coachMs_[ROCKET] = 0; wasFirst_ = false;
   steer_ = 0; resumeMs_ = stepMs_ = finishMs_ = 0; gripLost_ = recorded_ = false; newBest_ = 0;
   go(Screen::Race);
 }
@@ -211,7 +213,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   if (screen_ != was) gate_.filter(in_, ms_);   // the party moved the page: this frame's tap was meant for the last one
   switch (screen_) {
     case Screen::Tracks: updateTracks(); break;
-    case Screen::Calibrate: updateCalibrate(dt); break;
+    case Screen::Calibrate: updateCalibrate(); break;
     case Screen::Race: updateRace(dt); break;
     case Screen::Pause: updatePause(); break;
     case Screen::Confirm: updateConfirm(); break;
@@ -229,7 +231,7 @@ void Game::updateTracks() {
     if (ui::clicked(in_, paint::CARD[i])) { track_ = i; go(Screen::Calibrate); return; }
   if (ui::clicked(in_, paint::TIMES)) go(Screen::Board);
   else if (ui::clicked(in_, paint::CAR_BTN)) { visit_ = garage::begin(save_); go(Screen::Garage); }
-  else if (ui::clicked(in_, paint::HOME)) home_ = true;
+  else if (ui::onSign(in_)) home_ = true;
 }
 
 // The garage: the kid's car, its Power and the Stock switch; Looks and Power open the item pages. Leaving it keeps
@@ -240,7 +242,7 @@ void Game::updateGarage() {
   else if (ui::clicked(in_, paint::MODE_CHIP)) { save_.mode = (uint8_t)((save_.mode + 1) % MODES); dirtyNow(); }   // the rivals
   else if (ui::clicked(in_, paint::LOOKS_BTN)) { item_ = Item{garage::PAINT, (uint8_t)save_.paint}; go(Screen::Shop); }
   else if (ui::clicked(in_, paint::POWER_BTN)) { item_ = Item{garage::PART, 0}; go(Screen::Shop); }
-  else if (ui::clicked(in_, paint::GARAGE_BACK)) { visit_ = {}; go(Screen::Tracks); }
+  else if (ui::onSign(in_)) { visit_ = {}; go(Screen::Tracks); }
 }
 void Game::shopStep(int by) {
   const int n = garage::count(item_.group);
@@ -253,7 +255,7 @@ void Game::updateShop() {
   using garage::State;
   const State st = garage::state(save_, purse::balance(wallet_), item_);
   const bool undo = garage::canUndo(save_, item_, visit_);
-  if (ui::clicked(in_, paint::SHOP_BACK)) { go(Screen::Garage); return; }
+  if (ui::onSign(in_)) { go(Screen::Garage); return; }
   if (item_.group != garage::PART && ui::clicked(in_, paint::GROUP_CHIP)) {
     item_.group = item_.group == garage::PAINT ? garage::STRIPE : garage::PAINT;
     item_.index = item_.group == garage::PAINT ? save_.paint : save_.stripe;
@@ -277,7 +279,7 @@ void Game::updateBuy() {
                                  telemetry::P("cost", (long)(had - purse::balance(wallet_)))});
     }
     go(Screen::Shop);
-  } else if (ui::clicked(in_, paint::BUY_NO)) go(Screen::Shop);
+  } else if (ui::clicked(in_, paint::BUY_NO) || ui::onSign(in_)) go(Screen::Shop);
 }
 
 // Every kid's best times, one track at a time from the last one picked; the arrows go round all four.
@@ -286,39 +288,30 @@ void Game::updateBoard() {
   else if (ui::clicked(in_, paint::STOCK_CHIP)) boardStock_ = true;
   else if (ui::clicked(in_, paint::PREV_TRACK)) track_ = (track_ + TRACKS - 1) % TRACKS;
   else if (ui::clicked(in_, paint::NEXT_TRACK)) track_ = (track_ + 1) % TRACKS;
-  else if (ui::clicked(in_, paint::BOARD_BACK)) go(Screen::Tracks);
+  else if (ui::onSign(in_)) go(Screen::Tracks);
 }
 
-// The ring page: the first grip held steady here becomes straight ahead at once (the preview car centers on it, turning
-// from it moves the car), and a ring fills while the puck stays held like a wheel and still; full, the race counts down
-// by itself (together: this kid is ready). Laid flat or shaken, the ring drains and the next steady grip replaces it.
-void Game::updateCalibrate(uint32_t dt) {
-  calibration_.add(gravity(), rawMs_);
-  tilt::Grav n{};
-  if (!controls::upright(gravity())) gripSet_ = false;
-  else if (!gripSet_ && calibration_.get(&n)) { grip_ = n; gripSet_ = true; }
-  steer_ = controls::steer(gravity(), gripSet_ ? grip_ : neutral_);
-  if (ui::clicked(in_, paint::BACK)) { endTogether(); go(Screen::Tracks); return; }
+// The ring page is the how-to card (os/howto.h): held like a wheel and still, its ring fills; a flat or implausible
+// pose pauses it. Full, a race not taught counts down by itself (together: this kid is ready); a taught one shows its two
+// lines and starts on the first turn of the wheel. Its neutral is the race's straight ahead.
+void Game::updateCalibrate() {
+  const tilt::Grav g = gravity();
+  card_.step(controls::upright(g) ? g : tilt::Grav{0, 0, 0}, rawMs_, false);   // not upright: nothing it can settle on
+  steer_ = card_.phase() == howto::HOLD ? 0 : controls::steer(g, card_.neutral());
+  if (ui::onSign(in_)) { endTogether(); go(Screen::Tracks); return; }
   const party::Peer* near[1];
   if (listening() && party_.nearby(ms_, near, 1)) { go(Screen::Tracks); return; }   // a friend's cards: Race! there
-  ringStep(dt);
   if (duo_) { gripTogether(); return; }
-  if (!ringFull() || listening()) return;
-  neutral_ = grip_;
+  if (!card_.go()) return;
+  neutral_ = card_.neutral();
   startRace();
-}
-// Still: upright and agreeing with the last readings (the calibration has not started over). Drains as fast as it fills.
-void Game::ringStep(uint32_t dt) {
-  const bool still = controls::upright(gravity()) && calibration_.progress() > 0;
-  if (still) ring_ = ring_ + dt > RING_MS ? RING_MS : ring_ + dt;
-  else ring_ = ring_ > dt ? ring_ - dt : 0;
 }
 bool Game::listening() const {
   return first_ && radio_ && !duo_ && screen_ == Screen::Calibrate && ms_ < LISTEN_MS;
 }
 
 // A flat or implausible pose for GRIP_LOST_MS stops the race: no unstable steering, no driving blind. Leaning back or
-// turning hard is still racing (controls::held); the grip page alone asks for a comfortable upright hold.
+// turning hard is still racing (controls::held); the ring page alone asks for a comfortable upright hold.
 bool Game::gripOk(uint32_t dt) {
   if (controls::held(gravity())) { badGripMs_ = 0; return true; }
   badGripMs_ += dt;
@@ -329,7 +322,11 @@ bool Game::gripOk(uint32_t dt) {
 }
 
 void Game::finishLine(uint32_t dt) {   // a moment on the line to see "Finish!" before the results
-  if (!recorded_) { recorded_ = true; wasFirst_ = first_ && !duo_; first_ = false; if (duo_) jointFinish(); else recordFinish(); }
+  if (!recorded_) {
+    recorded_ = true; wasFirst_ = first_ && !duo_; first_ = false;
+    if (teach_) teach_->done();   // learned: later entries open on the cards
+    if (duo_) jointFinish(); else recordFinish();
+  }
   finishMs_ += dt;
   if (finishMs_ >= FINISH_MS) go(Screen::Results);
 }
@@ -338,9 +335,9 @@ void Game::updateRace(uint32_t dt) {
   if (race_.phase == Phase::Finished) { finishLine(dt); return; }
   if (!gripOk(dt)) return;
   // Together: a few pauses a race, and always one while the other kid is paused (a way to the menu).
-  hold_.step(holding(in_, paint::LAP) && (!duo_ || pausesLeft_ || pausedBy_), ms_);
+  hold_.step(ui::pressingSign(in_) && (!duo_ || pausesLeft_ || pausedBy_), ms_);
   if (hold_.progress() >= 1) { gripLost_ = false; if (duo_ && pausesLeft_) pausesLeft_--; go(Screen::Pause); return; }
-  boost_ = boost_ || press(in_, paint::BOOST_BTN);
+  boost_ = boost_ || press(in_, paint::BOOST_BTN);   // a finger on the sign is a hold, never a press of these
   rocket_ = rocket_ || press(in_, paint::ROCKET_BTN);
   if (boost_) coachMs_[BOOST] = 0;
   if (rocket_) coachMs_[ROCKET] = 0;
@@ -385,11 +382,11 @@ void Game::updatePause() {
     return;
   }
   if (ui::clicked(in_, paint::TRACKS_BTN)) { leave_ = Leave::Tracks; go(Screen::Confirm); }
-  else if (ui::clicked(in_, paint::HOME_BTN)) { leave_ = Leave::Home; go(Screen::Confirm); }
+  else if (ui::onSign(in_)) { leave_ = Leave::Home; go(Screen::Confirm); }
 }
 
 void Game::updateConfirm() {
-  if (ui::clicked(in_, paint::NO)) { go(Screen::Pause); return; }
+  if (ui::clicked(in_, paint::NO) || ui::onSign(in_)) { go(Screen::Pause); return; }
   if (!ui::clicked(in_, paint::YES)) return;
   endTogether();
   if (leave_ == Leave::Tracks) go(Screen::Tracks);
@@ -397,25 +394,23 @@ void Game::updateConfirm() {
 }
 
 void Game::updateResults() {
-  if (wasFirst_) {   // the first race's Results: Race again, or the cards from now on
-    if (ui::clicked(in_, paint::AGAIN_BIG)) startRace();
-    else if (ui::clicked(in_, paint::FIRST_TRACKS)) { wasFirst_ = false; go(Screen::Tracks); }
-    return;
-  }
-  if (ui::clicked(in_, paint::REPLAY)) {
+  // A first race's Results draw Race again and Tracks big; they do the same.
+  if (ui::clicked(in_, wasFirst_ ? paint::AGAIN_BIG : paint::REPLAY)) {
     if (duo_ && party_.left() > 1) { raced_ = gone_ = false; go(Screen::Calibrate); return; }   // Again: the party stays
     endTogether();
     startRace();
-  } else if (ui::clicked(in_, paint::RESULT_TRACKS)) { endTogether(); go(Screen::Tracks); }
-  else if (ui::clicked(in_, paint::RESULT_HOME)) { endTogether(); home_ = true; }
+  } else if (ui::clicked(in_, wasFirst_ ? paint::FIRST_TRACKS : paint::RESULT_TRACKS)) { endTogether(); go(Screen::Tracks); }
+  else if (ui::onSign(in_)) { endTogether(); home_ = true; }
 }
 
 void Game::render() {
   paint::View v;
   v.page = screen_;
   v.race = &race_; v.track = track_; v.ms = ms_; v.steer = steer_;
-  v.ring = (uint16_t)(gripDone_ ? paint::RING_FULL : ring_ * paint::RING_FULL / RING_MS); v.hold = (uint16_t)(hold_.progress() * 1000); v.resumeMs = resumeMs_;
-  v.gripReady = gripReady(); v.gripUpright = controls::upright(gravity()); v.gripHeld = controls::held(gravity());
+  v.card = &card_; v.ring = (uint16_t)(card_.ring() * paint::RING_FULL);
+  v.hold = (uint16_t)(hold_.progress() * 1000); v.resumeMs = resumeMs_;
+  v.gripUpright = controls::upright(gravity()); v.gripHeld = controls::held(gravity());
+  v.signDown = ui::pressingSign(in_);
   v.gripLost = gripLost_; v.leave = leave_;
   v.buttons = shown_; v.firstResults = wasFirst_;
   for (int i : {BOOST, ROCKET}) if (coachMs_[i]) v.coach |= (uint8_t)(1u << i);
@@ -449,7 +444,6 @@ void Game::debugPrint() {
   printf("race_ms=%u finished=%d finish_ms=%u cars_done=%u jumps=%u pickups=%u fired=%u hits=%u impacts=%u\n",
          (unsigned)race_.raceMs, p.finished, (unsigned)p.finishMs, race_.finishedCount, race_.jumps, race_.pickups,
          race_.rocketsFired, race_.rocketHits, race_.impacts);
-  tilt::Grav n{};
   const Best& b = save_.best[track_];
   printf("best_race=%u best_lap=%u new_best=%d kids=%d level=%d mode=%s race_level=%d\n", (unsigned)b.raceMs,
          (unsigned)b.lapMs, newBest_, nKids_, (int)save_.level[track_], paint::MODE_NAME[save_.mode % MODES], raceLevel());
@@ -460,9 +454,9 @@ void Game::debugPrint() {
          garage::racePower(save_), save_.finishes, garage::RANK_NAME[garage::rank(save_.finishes)], (unsigned)save_.paint,
          (unsigned)save_.stripe, t[0], t[1], t[2], t[3], t[4], (unsigned)save_.stockOn, (unsigned)save_.looks, item_.group,
          item_.index, garage::canUndo(save_, item_, visit_), boardStock_, starsGot_);
-  printf("steer=%d grip_lost=%d resume=%u ready=%d calibration=%u ring=%u first=%d buttons=%u coach=%d,%d neutral=%d,%d,%d\n",
-         (int)lroundf(steer_ * 1000), gripLost_, (unsigned)resumeMs_, calibration_.get(&n), calibration_.progress(),
-         (unsigned)ring_, first_, shown_, coachMs_[BOOST] != 0, coachMs_[ROCKET] != 0, neutral_.x, neutral_.y, neutral_.z);
+  printf("steer=%d grip_lost=%d resume=%u card=%d ring=%d first=%d buttons=%u coach=%d,%d neutral=%d,%d,%d\n",
+         (int)lroundf(steer_ * 1000), gripLost_, (unsigned)resumeMs_, (int)card_.phase(), (int)lroundf(card_.ring() * 1000),
+         first_, shown_, coachMs_[BOOST] != 0, coachMs_[ROCKET] != 0, neutral_.x, neutral_.y, neutral_.z);
 }
 
 // Test fixtures only (reachability, not natural play): they start from the current upright grip.
@@ -491,6 +485,7 @@ void Game::debugCmd(const char* cmd) {
   if (!strncmp(cmd, "stars ", 6)) { purse::fixture(wallet_, (uint32_t)atoi(cmd + 6)); return; }
   if (!strncmp(cmd, "finishes ", 9)) { const int n = atoi(cmd + 9); save_.finishes = (uint8_t)(n < 0 ? 0 : n > 255 ? 255 : n); dirty_ = true; return; }
   if (!strcmp(cmd, "tracks")) { go(Screen::Tracks); return; }
+  if (!strcmp(cmd, "taught")) { if (teach_) teach_->done(); first_ = false; go(Screen::Tracks); return; }   // past the first race
   if (!strcmp(cmd, "calibrate")) { go(Screen::Calibrate); return; }
   if (!strcmp(cmd, "go") || !strcmp(cmd, "lastlap") || !strcmp(cmd, "lastplace")) debugFixture(cmd);
 }

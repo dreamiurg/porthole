@@ -79,7 +79,8 @@ struct Kid {
     Input in = tracker.step(down, x, y, ms);
     const bool ring = g.screen() == Game::Screen::Calibrate;
     holding = holding && ring;   // each ring page waits for its own lift
-    in.gx = 0; in.gy = ring && !holding ? 0 : 1000; in.gz = ring && !holding ? -1000 : 0;   // held upright, like a wheel
+    const bool turn = ring && holding && g.card().phase() == howto::SHOW;   // a taught first race: a turn starts it
+    in.gx = turn ? 342 : 0; in.gy = ring && !holding ? 0 : turn ? 940 : 1000; in.gz = ring && !holding ? -1000 : 0;   // held upright, like a wheel
     gfx565::target(fb.data());
     g.update(1000000 + ms / 1000, ms, in);
     g.render();
@@ -125,11 +126,11 @@ struct Room {
     for (int i = 1; i < kids; i++) assert(!kid[i]->g.duo().host);
   }
   // A kid lifts the puck like a wheel on the ring page and holds it still: the ring fills, and that is ready.
-  void hold(int who) { kid[who]->holding = true; wait(1200); }
+  void hold(int who) { kid[who]->holding = true; wait(1800); }
   void grips(int kids) {
     wait(200);
     for (int i = 0; i < kids; i++) kid[i]->holding = true;
-    wait(1400);
+    wait(2000);
   }
   void toRace(int kids = -1) {
     if (kids < 0) kids = n();
@@ -227,7 +228,7 @@ void againThenLeave(Room& r, int kids) {
   r.grips(kids);
   for (int i = 0; i < kids; i++) assert(r[i].screen() == Game::Screen::Race);
   r.wait(1000);
-  for (int f = 0; f < 18; f++) { r[kids - 1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); for (int i = 0; i < kids - 1; i++) r[i].frame(); }
+  for (int f = 0; f < 18; f++) { r[kids - 1].frame(true, 80, 12); for (int i = 0; i < kids - 1; i++) r[i].frame(); }
   r.wait(100);
   r.tap(kids - 1, paint::TRACKS_BTN);
   r.tap(kids - 1, paint::YES);
@@ -264,7 +265,7 @@ void pauseAll() {
   Room r(3);
   r.toRace();
   r.wait(4000);
-  for (int f = 0; f < 18; f++) { r[0].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[1].frame(); r[2].frame(); }
+  for (int f = 0; f < 18; f++) { r[0].frame(true, 80, 12); r[1].frame(); r[2].frame(); }
   r.wait(300);
   assert(r[0].screen() == Game::Screen::Pause);
   const float held = r[2].g.race().car[PLAYER].dist;
@@ -372,7 +373,7 @@ void pauseCapped() {
   Room r(3);
   r.toRace();
   r.wait(4000);
-  for (int f = 0; f < 18; f++) { r[2].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[1].frame(); }
+  for (int f = 0; f < 18; f++) { r[2].frame(true, 80, 12); r[0].frame(); r[1].frame(); }
   r.wait(300);
   assert(r[2].screen() == Game::Screen::Pause && r[0].g.duo().paused);
   assert(r[0].g.duo().pauseIn >= 9 && r[0].g.duo().pauseIn <= 10);
@@ -395,7 +396,7 @@ void hostHomeFirst() {
   r[0].g.debugCmd("lastlap");
   r.wait(6000);
   assert(r[0].screen() == Game::Screen::Results);
-  for (int f = 0; f < 18; f++) { r[1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[2].frame(); }
+  for (int f = 0; f < 18; f++) { r[1].frame(true, 80, 12); r[0].frame(); r[2].frame(); }
   r.wait(300);
   assert(r[1].screen() == Game::Screen::Pause);
   const float held = r[0].g.race().car[CARS - 1].dist;
@@ -523,14 +524,14 @@ void aloneAtTheEnd() {
 void backOut() {
   Room r(3);
   r.join();
-  r.tap(2, paint::BACK);
+  r.tap(2, paint::SIGN);
   r.wait(400);
   assert(r[2].screen() == Game::Screen::Tracks && r[0].screen() == Game::Screen::Calibrate && r[1].g.duo().mate[1].gone);
   r.grips(2);
   assert(r[0].screen() == Game::Screen::Race && r[1].screen() == Game::Screen::Race);
   Room two(2);
   two.join();
-  two.tap(1, paint::BACK);
+  two.tap(1, paint::SIGN);
   two.wait(400);
   assert(two[0].screen() == Game::Screen::Tracks && two[1].screen() == Game::Screen::Tracks);
 }
@@ -566,7 +567,7 @@ void firstRaceNearAFriend() {
   for (int i = 0; i < 40; i++) { quiet.now++; kai.frame(); }
   assert(kai.screen() == Game::Screen::Calibrate && !d.on);   // nobody near: the first race, radio off
   kai.holding = true;
-  for (int i = 0; i < 40; i++) kai.frame();
+  for (int i = 0; i < 60; i++) kai.frame();
   assert(kai.screen() == Game::Screen::Race && !kai.g.duo().on && !d.on);
 }
 

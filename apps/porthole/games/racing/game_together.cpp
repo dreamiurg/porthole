@@ -71,7 +71,7 @@ void Game::fillWire() {
 }
 
 // The radio is on on the cards and their menus (the garage, Times) and through a race together, and off from a solo
-// race's lesson or grip page to its results: a solo kid's battery is not spent listening, and a trip to the garage
+// race's ring page to its results: a solo kid's battery is not spent listening, and a trip to the garage
 // does not restart ESP-NOW. start() and stop() only on a change.
 void Game::air() {
   const bool solo = !duo_ && !listening() && (screen_ == Screen::Calibrate || screen_ == Screen::Race ||
@@ -147,8 +147,8 @@ void Game::showMates(uint32_t dt) {
 // The ring page together: a full ring sets this kid's grip (ready), then everyone waits for the race to start.
 void Game::gripTogether() {
   awaitStart();
-  if (screen_ != Screen::Calibrate || gripDone_ || !ringFull()) return;
-  neutral_ = grip_;
+  if (screen_ != Screen::Calibrate || gripDone_ || !card_.go()) return;
+  neutral_ = card_.neutral();
   gripDone_ = true;
   awaitStart();
 }
@@ -277,7 +277,7 @@ void Game::endTogether() {
 }
 
 // Friends at an arcade, on the track cards: the faces of the boards near this one light up Race!; a tap says this kid
-// is in (another tap takes it back), and everyone in when the party's few seconds are up goes to the grip page. True
+// is in (another tap takes it back), and everyone in when the party's few seconds are up goes to the ring page. True
 // when it took the frame.
 bool Game::tracksTogether() {
   if (party_.state() == lan::S_OFF) return false;
@@ -295,7 +295,7 @@ bool Game::tracksTogether() {
   return false;
 }
 
-// Locked: everyone in goes to the grip page on the first kid in's last track.
+// Locked: everyone in goes to the ring page on the first kid in's last track.
 void Game::joinParty() {
   duo_ = true; raced_ = gone_ = false; pausedBy_ = nullptr;
   host_ = party_.amHost(); hostAddr_ = party_.host();
@@ -362,7 +362,7 @@ void Game::followHost(int host, int me) {
 
 // A mate races (or raced) a race this board never started: one without this kid (it was off the air or not ready
 // when it began), one that is over, or, host now, one whose host went while this board was away. The others have
-// lost this kid; it is left out, never waits on the grip page for good, and never starts late. A guest still starts
+// lost this kid; it is left out, never waits on the ring page for good, and never starts late. A guest still starts
 // a race with it in that is under way (followHost).
 bool Game::missedRace(int me) const {
   for (int i = 0; i < party_.count(); i++) {

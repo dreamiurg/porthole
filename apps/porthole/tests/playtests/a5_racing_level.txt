@@ -36,7 +36,7 @@ dbg lastlap
 wait 5500
 expect place=1
 expect level=3
-tap 80 140
+tap 80 12
 wait 1500
 reboot
 wait 600
@@ -45,12 +45,12 @@ wait 900
 app racing
 wait 600
 # Desert Canyon keeps Oki's level after the reboot; never-raced Snow Track starts one below it, never below 0
-tap 53 52
+tap 53 71
 wait 900
 expect level=3
-tap 80 142
+tap 80 12
 wait 900
-tap 53 95
+tap 53 107
 wait 900
 expect track=2
 expect level=2
@@ -60,7 +60,7 @@ wait 600
 profile Sam 6
 app racing
 wait 900
-# Sam's first race: the ring page, which starts it by itself
+# Sam's first race: the how-to card's ring page
 expect-screen race_calibrate
 expect level=0
 # the range holds at both ends
@@ -81,7 +81,7 @@ expect level=-16
 tap 108 112
 wait 900
 expect-screen race_tracks
-tap 114 122
+tap 97 138
 wait 900
 expect-screen race_garage
 expect mode=Auto
@@ -105,9 +105,9 @@ tap 20 77
 wait 600
 expect mode=Easy
 # Home and back: the setting is Sam's own and stays
-tap 80 138
+tap 80 12
 wait 900
-tap 46 122
+tap 80 12
 wait 900
 app racing
 wait 600

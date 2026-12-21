@@ -22,7 +22,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, "..", "build", "host", "snap")
 # Rally's targets (games/racing/render.h), at their centers in logical pixels.
-RACE = (80, 20)
+RACE = (80, 41)
 TOGETHER, MAIN, EXIT = (80, 134), (80, 117), (80, 18)  # Tangle's title, Again, the home sign (games/tangle/render.h)
 
 
@@ -98,7 +98,7 @@ def rally(sims):
     tick(sims, 2000)  # held like a wheel, the ring fills: ready; the last kid's puck still lies flat
     sims[0].snap("waiting")
     sims[-1].do("tilt 0 1000 0")
-    tick(sims, 1600)
+    tick(sims, 2200)
     expect(sims, "race_countdown")
     tick(sims, 9000)
     expect(sims, "race_play")

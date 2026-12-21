@@ -1,7 +1,7 @@
 # Rally's Rivals chip (on the garage page) belongs to one kid and survives a reboot: Sam's Easy never shows up for
 # Oki, Oki's Hard never shows up for Sam, and both come back after a restart. From the pass-4 black-box playtest
 # (docs/racing/adaptive-playtest/README.md), which checked the same thing by hand. Neither kid has raced, so each
-# opens on the ring page; the puck lies flat, and Back goes to the cards.
+# opens on the ring page; the puck lies flat, and the sign's arrow goes to the cards.
 reset
 tilt 0 0 -1000
 profile Oki 9
@@ -9,10 +9,10 @@ profile Sam 6
 app racing
 wait 600
 expect-screen race_calibrate
-tap 80 142
+tap 80 12
 wait 600
 expect-screen race_tracks
-tap 114 122
+tap 97 138
 wait 600
 expect-screen race_garage
 expect mode=Auto
@@ -21,9 +21,9 @@ tap 20 77
 wait 600
 expect mode=Easy
 # back to the cards, Home, the launcher's home button, then Oki
-tap 80 138
+tap 80 12
 wait 600
-tap 46 122
+tap 80 12
 wait 900
 expect-screen launcher
 tap 80 13
@@ -32,9 +32,9 @@ tap 80 55
 wait 900
 app racing
 wait 600
-tap 80 142
+tap 80 12
 wait 600
-tap 114 122
+tap 97 138
 wait 600
 expect-screen race_garage
 expect mode=Auto

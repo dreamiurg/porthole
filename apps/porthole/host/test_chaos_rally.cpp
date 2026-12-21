@@ -156,18 +156,18 @@ struct Kid {
       if (rng.pct(10)) press(t + 150, paint::TOGETHER, rng);   // a double tap stays in
       triedAt = t; tries++;
     }
-    if (s == Game::Screen::Calibrate && !g->duo().on && t - pageAt >= 1500 && due(t, 2000)) { press(t, paint::BACK, rng); triedAt = t; }
+    if (s == Game::Screen::Calibrate && !g->duo().on && t - pageAt >= 1500 && due(t, 2000)) { press(t, paint::SIGN, rng); triedAt = t; }
     pause(t, s);
   }
-  // The lap chip held once, pauseAt into the race; Resume resumeWait after the Pause page shows.
+  // The home sign held once, pauseAt into the race; Resume resumeWait after the Pause page shows.
   void pause(uint32_t t, Game::Screen s) {
     if (s == Game::Screen::Race && !raceFrom) raceFrom = t;
     const bool time = (pauseAt && t - raceFrom >= pauseAt) || (pauseT && t >= pauseT);
     if (s == Game::Screen::Race && time && !paused) {
-      press(t, paint::LAP, *hands, 1000 / (int)period + 2);   // a second's hold: past the chip's 600 ms
+      press(t, paint::SIGN, *hands, 1000 / (int)period + 2);   // a second's hold: past the sign's 600 ms
       paused = true;
     }
-    // A pause the kid never planned (a slipped finger held the chip): they see it and tap Resume after a few seconds.
+    // A pause the kid never planned (a slipped finger held the sign): they see it and tap Resume after a few seconds.
     const uint32_t wait = paused ? resumeWait : 3000;
     if (s == Game::Screen::Pause && t - pageAt >= wait && due(t, 2000)) { press(t, paint::RESUME, *hands); triedAt = t; }
   }
@@ -409,15 +409,19 @@ bool splitFair(const Room& r) {
   for (auto& a : r.k) if (a->pauseT) return true;
   return false;
 }
-// Two race ids on Results: the sides were split before GO, two races by design (the brief's Heals).
+// Two race ids on Results: the sides were split before GO, two races by design (the brief's Heals). Or two parties
+// that locked apart and started seconds apart (the race id is a byte, so theirs can match).
 bool startedApart(Room& r) {
   int id = -1;
+  uint32_t first = 0, last = 0;
   for (auto& a : r.k) {
     if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results || a->g->duo().soloEnd) continue;
     if (id >= 0 && id != a->g->raceId()) return true;
     id = a->g->raceId();
+    first = first ? std::min(first, a->raceFrom) : a->raceFrom;
+    last = std::max(last, a->raceFrom);
   }
-  return false;
+  return last - first >= 1500;   // one party's GO reaches every board within a second, even in laggy air
 }
 int results(Room& r) {
   uint32_t race[5] = {};
@@ -455,15 +459,16 @@ bool lobbyNap(const Room& r) {
 
 // Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
 // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
-// the grip page for a host it can't read). A fifth board may end on the cards: the party takes four.
+// the ring page for a host it can't read). A fifth board may end on the cards: the party takes four.
 // A slipped press opened a page the kid then waits on, not a board left behind: a racer's tap on Pause's Leave
-// (Confirm asks) or on Results' race again (the grip page, waiting for mates who stayed on Results), or a press cut
-// in two while a second finger rested on the cards' Times or Car button.
+// (Confirm asks), on Results' race again (the ring page, waiting for mates who stayed on Results), the second half of
+// a press cut in two on the home sign as the race ended (the sign is in the same place on Results: the cards), or a
+// press cut in two while a second finger rested on the cards' Times or Car button.
 bool slipped(const Room& r, const Kid& a) {
   using S = Game::Screen;
   const S at = a.screen();
   return r.fingers != chaos::fingers("clean") &&
-         (a.raced ? at == S::Confirm || (at == S::Calibrate && a.before == S::Results)
+         (a.raced ? at == S::Confirm || ((at == S::Calibrate || at == S::Tracks) && a.before == S::Results)
                   : !a.g->duo().on && (at == S::Board || at == S::Garage));
 }
 void nobodyWaits(Room& r) {

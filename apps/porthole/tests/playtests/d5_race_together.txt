@@ -11,21 +11,21 @@ expect radio_on=1
 wait 1200
 expect-screen race_calibrate
 expect radio_on=0
-tap 80 142
+tap 80 12
 wait 600
 expect-screen race_tracks
 expect radio_on=1
 ui-check race_tracks-together-on
 snap d5_rally_on
-tap 53 51
+tap 53 71
 wait 600
 expect-screen race_calibrate
 expect radio_on=0
-tap 80 142
+tap 80 12
 wait 600
 expect-screen race_tracks
 expect radio_on=1
-tap 46 122
+tap 80 12
 wait 600
 expect-screen launcher
 expect radio_on=0
