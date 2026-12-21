@@ -143,6 +143,14 @@ void star(int cx, int cy, int R, uint16_t c) {   // five points around a pentago
   }
 }
 const char* const CHEERS[] = {"Yes!", "Great!", "Nice!", "Good one!"};
+
+// The how-to card in the film's colors: cream words, gold ring and pill, an ink board with a sky glass.
+constexpr howto::Lines LINES = {"Tilt the item to its bin.", "", howto::TRAY};
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
+  font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
+}
+constexpr howto::Look LOOK = {CREAM, GOLD, MUTED, INK, rgb(0x8cc8e6), rgb(0xf0c8a0), INK, cardText};
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -150,7 +158,11 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   ms_ = e.ms;
   seed_ ^= e.ms * 2654435761u + e.nowSec + 1;
-  screen_ = SC_CITY; demo_ = e.demo;
+  demo_ = e.demo; teach_ = e.teach;
+  const bool teach = demo_ || !teach_ || teach_->due();
+  screen_ = teach ? SC_CARD : SC_CITY;
+  askCity_ = teach && !demo_;
+  card_.begin(howto::TRAY, true);
   wantsHome_ = homeDown_ = false;
   hold_ = ui::Hold{};
   gate_.shown(ms_);
@@ -198,7 +210,8 @@ void Game::start(City c) {
   memset(result_, 0, sizeof result_);
   turn_ = right_ = streak_ = 0;
   startMs_ = ms_;
-  if (!steady_.get(ms_, &neutral_)) neutral_ = {gx_, gy_, gz_};
+  if (screen_ == SC_CARD) neutral_ = card_.neutral();
+  else if (!steady_.get(ms_, &neutral_)) neutral_ = {gx_, gy_, gz_};
   for (int b = 0; b < BIN_COUNT; b++) { joyOn_[b] = shakeOn_[b] = false; binBlinkAt_[b] = ms_ + 900 + rand() % 2600; }
   sparking_ = false;
   screen_ = SC_PLAY;
@@ -276,6 +289,7 @@ void Game::next() {
   if (++turn_ < ROUND) { spawn(); return; }
   screen_ = SC_DONE;
   gate_.shown(ms_);
+  if (teach_) teach_->done();   // a round played to its end: the card is learned
   telemetry::roundFinished({name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
 }
 
@@ -402,19 +416,25 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   if (home(in)) { wantsHome_ = true; return; }
   tick();
   switch (screen_) {
+    case SC_CARD: card(); break;
     case SC_CITY:
-      if (demo_) {   // once the tilt is steady: start() takes it as level
-        tilt::Grav n;
-        if (steady_.get(ms_, &n)) start(SEATTLE);
-        break;
-      }
       for (int c = 0; c < CITY_COUNT; c++)
         if (in.tapIn(CITY_BTN[c].x, CITY_BTN[c].y, CITY_BTN[c].w, CITY_BTN[c].h)) start((City)c);
       break;
     case SC_PLAY: play(dt, in); break;
-    case SC_DONE: if (in.tap) start(city_); break;
+    case SC_DONE:
+      if (!in.tap) break;
+      if (askCity_) { askCity_ = false; screen_ = SC_CITY; gate_.shown(ms_); }   // the round the card taught: now the city
+      else start(city_);
+      break;
     default: break;
   }
+}
+
+// The card: held flat and still the ring fills, then its line, and a tip starts Seattle's round from that grip.
+void Game::card() {
+  card_.step({gx_, gy_, gz_}, ms_, false);
+  if (card_.go()) start(SEATTLE);
 }
 
 // --- Drawing. The play screen repaints only what moved (canvas::Frames): every draw below keeps to the clip box. ---
@@ -446,6 +466,13 @@ canvas::Box Game::sparkBox() const {
 
 void Game::render() {
   const uint32_t look = (uint32_t)screen_ | (uint32_t)city_ << 4;
+  const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
+  const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.progress() * 40) << 1)};
+  if (screen_ == SC_CARD) {   // the ring as it fills; its words change with the look
+    const canvas::Mover m[2] = {{howto::RING_BOX, (int)(card_.ring() * howto::RING_DOTS)}, sign};
+    frames_.render(m, 2, look | (uint32_t)card_.phase() << 8 | (uint32_t)card_.elbows() << 10, [&] { draw(); });
+    return;
+  }
   if (screen_ != SC_PLAY) { frames_.render(nullptr, 0, look | (uint32_t)homeDown_ << 8 | (uint32_t)right_ << 12, [&] { draw(); }); return; }
   canvas::Mover m[8];
   // Keys: anything that changes what a box shows.
@@ -460,8 +487,7 @@ void Game::render() {
   m[4] = {popupBox(), (int)(popAt_ | 1)};   // its box moves as it rises
   m[5] = {sparkBox(), (int)(sparking_ ? since(sparkAt_) / 16 + 1 : 0)};
   m[6] = {{130, STRIP_Y - 4, 350, DOTS_Y + 12}, (int)((uint32_t)turn_ | (uint32_t)(result_[turn_ < ROUND ? turn_ : 0] + 1) << 8)};
-  const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
-  m[7] = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.progress() * 40) << 1)};
+  m[7] = sign;
   frames_.render(m, 8, look, [&] { draw(); });
 }
 
@@ -491,6 +517,7 @@ void Game::draw() {
   switch (screen_) {
     case SC_CITY: drawCity(); break;
     case SC_PLAY: drawPlay(); break;
+    case SC_CARD: drawCard(); break;
     default: drawDone(); break;
   }
   drawHome();
@@ -500,6 +527,11 @@ void Game::drawCity() {
   packed565::draw(TITLE, 0, 0, 1);
   centered(ukfont::FONT24, "Where do you live?", 160, INK);
   for (int c = 0; c < CITY_COUNT; c++) pill(CITY_BTN[c], CITY_NAMES[c]);
+}
+
+void Game::drawCard() {   // over the bins it is about
+  backdrop();
+  howto::draw(card_, LINES, LOOK);
 }
 
 void Game::backdrop() const {
@@ -629,7 +661,7 @@ void Game::drawDone() {
 void Game::drawHome() const { ui::sign565(false, homeDown_, screen_ == SC_PLAY ? hold_.progress() : 0); }
 
 const char* Game::screenName() const {
-  static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done"};
+  static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done", "invisible_card"};
   return N[screen_ < SC_COUNT ? screen_ : 0];
 }
 void Game::debugPrint() {
@@ -638,6 +670,7 @@ void Game::debugPrint() {
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {
+  if (!strcmp(cmd, "cities")) { screen_ = SC_CITY; askCity_ = false; return; }
   for (int c = 0; c < CITY_COUNT; c++)
     if (!strcasecmp(cmd, CITY_NAMES[c])) return start((City)c);
   if (!strncmp(cmd, "bin ", 4) && screen_ == SC_PLAY && phase_ == FALL && cmd[4] >= '0' && cmd[4] < '0' + BIN_COUNT) {

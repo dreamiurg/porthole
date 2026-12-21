@@ -13,6 +13,7 @@
 #include "canvas.h"
 #include "content.h"
 #include "font.h"
+#include "howto.h"
 #include "tilt.h"
 #include "ui.h"
 
@@ -24,7 +25,7 @@ constexpr int SPARKS = 10;
 
 class Game final : public App {
  public:
-  enum Screen : uint8_t { SC_CITY, SC_PLAY, SC_DONE, SC_COUNT };
+  enum Screen : uint8_t { SC_CITY, SC_PLAY, SC_DONE, SC_CARD, SC_COUNT };
   // What the falling item is doing: falling, sinking into the bin it landed on, popping back out of a wrong one,
   // hopping over to the right one, sinking into that, and the short gap before the next item.
   enum Phase : uint8_t { FALL, SINK, POP, HOP, SINK_RIGHT, GAP };
@@ -43,7 +44,8 @@ class Game final : public App {
   void leave() override;
   const char* screenName() const override;
   void debugPrint() override;
-  // a city name ("seattle", "tacoma", any case): start a round there; "bin N": drop the falling item into bin N.
+  // a city name ("seattle", "tacoma", any case): start a round there; "bin N": drop the falling item into bin N;
+  // "cities": the city question.
   void debugCmd(const char* cmd) override;
 
   // For tests.
@@ -92,6 +94,8 @@ class Game final : public App {
   void drawStrip();
   int tipItem() const;
   void drawDone();
+  void drawCard();
+  void card();
   void drawHome() const;
   uint32_t rand();
   uint32_t since(uint32_t at) const { return ms_ - at; }
@@ -127,6 +131,11 @@ class Game final : public App {
   bool sparking_ = false;
   bool wantsHome_ = false, homeDown_ = false;
   bool demo_ = false;   // AppEnter::demo: a stranger plays Seattle's bins, no city question
+  // The how-to card (os/howto.h) while this kid is being taught (AppEnter::teach) and in demo mode: Seattle's bins
+  // straight after it, the city question once that round is over (never in demo mode).
+  howto::Card card_;
+  Teach* teach_ = nullptr;
+  bool askCity_ = false;
   ui::Hold hold_;
   ui::FreshGate gate_;
   uint32_t seed_ = 1;

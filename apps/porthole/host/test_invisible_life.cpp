@@ -57,21 +57,33 @@ static void content() {
   for (int c = 0; c < CITY_COUNT; c++) assert(dealt[c] >= ROUND && differ[c] >= 2);
 }
 
+// A kid who has played a round: the city question first. One being taught gets the how-to card.
+struct Kid final : Teach { bool learned = true; bool due() const override { return !learned; } void done() override { learned = true; } };
+static Kid kid;
 static void open() {
-  AppEnter e{}; e.ms = 1000;
+  AppEnter e{}; e.ms = 1000; e.teach = &kid;
   game.enter(e);
   frames(40);   // past the fresh screen's guard
   assert(game.screen() == Game::SC_CITY);
 }
 
-// Demo mode: no "Where do you live?", Seattle's bins at once.
-static void demo() {
-  AppEnter e{}; e.ms = 1000; e.demo = true;
-  game.enter(e);
-  frames(2);   // a steady tilt takes two readings (tilt::Steady)
+// The how-to card: the ring fills while the board is still, then its line, and a tip starts Seattle's bins.
+static void throughCard() {
+  frames(2);
+  assert(game.screen() == Game::SC_CARD);
+  frames(100);   // still: the ring fills (1.4 s)
+  assert(game.screen() == Game::SC_CARD);
+  lean(400);   // tipped from that grip
+  frames(15);
+  lean(0);
   assert(game.screen() == Game::SC_PLAY && game.city() == SEATTLE);
 }
-
+// Demo mode: no "Where do you live?", the card then Seattle's bins, and again after the round.
+static void demo() {
+  AppEnter e{}; e.ms = 1000; e.demo = true; e.teach = &kid;
+  game.enter(e);
+  throughCard();
+}
 // Waits (a few seconds at most) until the item in play is a new one, or the round is over.
 static void untilNext(int turn) {
   for (int i = 0; i < 600 && game.screen() == Game::SC_PLAY && game.turn() == turn; i++) frame();
@@ -115,6 +127,22 @@ static void round(City city, bool allRight) {
   frames(40);
   tap(80, 80);   // play again, same city
   assert(game.screen() == Game::SC_PLAY && game.turn() == 0 && game.right() == 0);
+}
+
+// Being taught: the card, Seattle's round, and only then the city question; the round taught it.
+static void taught() {
+  kid.learned = false;
+  AppEnter e{}; e.ms = 1000; e.teach = &kid;
+  game.enter(e);
+  throughCard();
+  frames(30);
+  for (int t = 0; t < ROUND; t++) { sortOne(game.current().bin[SEATTLE], true); untilNext(t); }
+  assert(game.screen() == Game::SC_DONE && kid.learned);
+  frames(40);
+  tap(80, 80);
+  assert(game.screen() == Game::SC_CITY);
+  open();
+  assert(game.screen() == Game::SC_CITY);
 }
 
 // Tilting right moves the item right, left moves it left; held, it lands in the bin it reached.
@@ -206,6 +234,7 @@ int main() {
   waiting();
   home();
   demo();
+  taught();
   printf("invisible life: ok\n");
   return 0;
 }
