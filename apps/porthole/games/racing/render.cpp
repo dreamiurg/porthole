@@ -370,6 +370,16 @@ void flames(int x, int bottom, float k, uint32_t ms, bool rival) {
     fill(x + (int)lroundf(side * 14 * k) - (int)lroundf(3 * k), bottom - (int)lroundf(4 * k), w > 0 ? w : 1, h > 0 ? h : 1,
          (ms / 60) & 1 ? a : b);
 }
+// Sparks flying out from a rocket hit, the same size near or far: a far hit still reads.
+void sparks(int x, int cy, uint32_t struckMs) {
+  const float k = 1 - (float)struckMs / STRUCK_MS;
+  const int r = 16 + (int)(k * 44);
+  for (int i = 0; i < 8; i++) {
+    const float a = i * 0.7854f + 0.39f;
+    const int sx = x + (int)(cosf(a) * r), sy = cy + (int)(sinf(a) * r * 0.7f);
+    if (gfx565::inCircle(sx, sy, 6)) gfx565::circle(sx, sy, k < 0.5f ? 5 : 4, rgb888_to_565(k < 0.5f ? CREAM : ORANGE));
+  }
+}
 void drawThing(const Thing& t, uint32_t ms) {
   const int y = HORIZON + (int)(DEPTH_K / t.z);
   if (y <= HORIZON || y >= 480) return;
@@ -384,15 +394,7 @@ void drawThing(const Thing& t, uint32_t ms) {
   const float w = t.p->w * scale;
   for (int k = 0; k < t.copies; k++) scaled(*t.p, x + (int)lroundf((k - (t.copies - 1) / 2.0f) * w), y - lift, scale, flash);
   if (t.flag) scaled(*t.flag, x, y - lift - (int)(t.p->h * scale) - 4, scale * 1.3f);
-  if (t.struckMs) {   // sparks flying out from the hit, the same size near or far: a far hit still reads
-    const float k = 1 - (float)t.struckMs / STRUCK_MS;
-    const int r = 16 + (int)(k * 44), cy = y - lift - (int)(t.p->h * scale / 2);
-    for (int i = 0; i < 8; i++) {
-      const float a = i * 0.7854f + 0.39f;
-      const int sx = x + (int)(cosf(a) * r), sy = cy + (int)(sinf(a) * r * 0.7f);
-      if (gfx565::inCircle(sx, sy, 6)) gfx565::circle(sx, sy, k < 0.5f ? 5 : 4, rgb888_to_565(k < 0.5f ? CREAM : ORANGE));
-    }
-  }
+  if (t.struckMs) sparks(x, y - lift - (int)(t.p->h * scale / 2), t.struckMs);
 }
 void drawThings(uint32_t ms) {
   for (int i = 1; i < sc->n; i++)   // far first
