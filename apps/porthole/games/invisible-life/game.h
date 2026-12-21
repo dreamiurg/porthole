@@ -67,6 +67,7 @@ class Game final : public App {
   int steer(uint32_t dt, const Input& in) const;
   void fall(uint32_t dt, const Input& in);
   void sink(uint32_t t);
+  void pouring(const Input& in, float ty);
   void watchKid(const Input& in, int move);
   void nudge();
   bool home(const Input& in);

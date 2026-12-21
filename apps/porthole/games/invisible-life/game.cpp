@@ -307,13 +307,19 @@ int Game::steer(uint32_t dt, const Input& in) const {
   return (int)(((int64_t)(binX(nearestBin(x)) << 8) - x_) * (int64_t)dt * 3 / 1000);
 }
 
+// A tip toward the bins, held, pours the item into the bin under it: the middle bin too, which no sideways tilt can
+// choose, since a sideways tilt moves the item off it.
+void Game::pouring(const Input& in, float ty) {
+  if (in.down || ty < POUR_MG) pourAt_ = ms_;
+}
+
 // Has the kid chosen a bin for this item? Until then it never lands: it waits over the bins. A drag or a tap on a bin
 // chooses for good; a tilt chooses only while it is held, after it has moved the item a little, so a bump, a grip
 // shift or a board set down a little crooked chooses nothing.
 void Game::watchKid(const Input& in, int move) {
   const tilt::Vec t = tilt::from({gx_, gy_, gz_}, neutral_);
   const int tx = (int)t.x;
-  if (in.down || t.y < POUR_MG) pourAt_ = ms_;   // the middle bin too: no sideways tilt can choose the bin it is over
+  pouring(in, t.y);
   if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG || since(phaseMs_) > REARM_MS)) tiltArmed_ = true;
   tiltTravel_ = tiltArmed_ && !in.down && abs(tx) > ACT_MG ? tiltTravel_ + abs(move) : 0;
   if ((in.down && !homeStarted(in) && abs(in.x - in.downX) > 4) || dropping_) touched_ = true;   // a still finger: no
