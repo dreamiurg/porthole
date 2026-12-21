@@ -105,7 +105,7 @@ void Game::draw() {
     default: drawMap(); break;
   }
   edge();
-  ui::sign565(false, ui::pressing(in_, layout::HOME));   // the house, on every screen
+  ui::sign565(overlay(), ui::pressing(in_, layout::HOME));   // the house, or on an overlay an arrow back
 }
 void Game::drawTitle() {
   art::landscape(0, 0, 1);
@@ -159,14 +159,13 @@ void Game::drawResult() {
   if (first) setting(save_.location, changes(save_));
   header(heading_); paper(48, first ? 198 : 114, 384, first ? 156 : 240);
   body(reader_.page(save_.cursor.page), first);
-  readerFooter("Back", "Menu", save_.cursor.page + 1 < reader_.count() ? "Next" : "Onward", save_.cursor.page, reader_.count());
+  readerFooter(first ? nullptr : "Back", "Menu", save_.cursor.page + 1 < reader_.count() ? "Next" : "Onward", save_.cursor.page, reader_.count());
 }
 void Game::drawMenu() {
   header("ADVENTURE PACK");
   const ui::Box boxes[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4};
   const char* names[] = {"Party", "Items", "Journal", "Rest", "Return"};
   for (int i = 0; i < 5; i++) button(boxes[i], names[i], art::CREAM);
-  button(layout::MENU, "Back", SECONDARY);
 }
 void Game::drawInfo() {
   header(save_.cursor.mode == JOURNAL ? "YOUR JOURNAL" : heading_);
@@ -194,7 +193,7 @@ void Game::drawPartyOverview() {
     font::text(DETAIL, namesSkill[i], 96, 271 + i * 27, PARCHMENT);
     for (int pip = 0; pip < 6; pip++) diamond(260 + pip * 24, 284 + i * 27, pip < save_.skills[i] ? colors[i] : MUTED);
   }
-  footer("Back", "Menu", nullptr);
+  footer(nullptr, "Menu", nullptr);
 }
 void Game::drawInventoryOverview() {
   header("INVENTORY");
@@ -216,7 +215,7 @@ void Game::drawInventoryOverview() {
       font::text(DETAIL, number, b.x * 3 + 76, b.y * 3 + 6, PARCHMENT);
     }
   }
-  footer("Back", "Menu", nullptr);
+  footer(nullptr, "Menu", nullptr);
 }
 void Game::drawTravel() {
   const Location location = (Location)save_.cursor.infoPage;
@@ -226,7 +225,7 @@ void Game::drawTravel() {
   const Scene* next = selectScene(save_, location);
   label(next ? next->title : "A quiet visit", 250, 52);
   font::textBox({&DETAIL, 348, 48, 0, font::Align::CENTER}, save_.location == location ? "Look around here. No day passes." : "Travel takes one world day.\nYour story waits when you stop.", 66, 303, INK);
-  footer("Back", "Menu", "Go");
+  footer(nullptr, "Menu", "Go");
 }
 void Game::drawRest() {
   const bool ready = save_.returnCursor.mode == MAP;
@@ -236,6 +235,6 @@ void Game::drawRest() {
   paper(48, 240, 384, 114);
   font::textBox({&DETAIL, 348, 96, 0, font::Align::CENTER}, ready ? "Rest advances one world day.\nYour actions move the world.\nYou can stop at any time."
     : "Rest is available on the map.\nFinish your scene first.\nSave and stop on any page.", 66, 251, INK);
-  footer("Back", "Menu", ready ? "Rest" : nullptr);
+  footer(nullptr, "Menu", ready ? "Rest" : nullptr);
 }
 } // namespace kingdom

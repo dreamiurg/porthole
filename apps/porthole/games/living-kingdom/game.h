@@ -22,6 +22,7 @@ class Game final : public App {
   bool takeSave(const void** data, size_t* len, bool allowed) override;
   bool saveUrgent() const override { return urgent_; }   // a decision just made; a page turned waits for the cadence
   bool wantsHome() override { const bool result = home_; home_ = false; return result; }
+  bool overlay() const { return save_.cursor.mode >= PARTY; }   // the sign is an arrow back, not the house
   void leave() override { dirty_ = true; }
   const char* screenName() const override;
   void debugPrint() override;
