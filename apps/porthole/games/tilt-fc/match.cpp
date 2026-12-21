@@ -207,13 +207,16 @@ bool kickoffWait(const Match& m, int i) {
   const Ball& b = m.ball;
   return m.kickoffOn && b.owner >= 0 && teamOf(b.owner) != teamOf(i);
 }
-Vec outsideCircle(Vec p) { return len(p) >= CIRCLE_R + PLAYER_R ? p : mul(unit(p, Vec{0, -1}), CIRCLE_R + PLAYER_R); }
+Vec outsideCircle(Vec p, Vec c) {   // p, or the nearest point outside the circle round the kickoff's spot c
+  const Vec d = sub(p, c);
+  return len(d) >= CIRCLE_R + PLAYER_R ? p : add(c, mul(unit(d, Vec{0, -1}), CIRCLE_R + PLAYER_R));
+}
 void think(Match& m, int i) {
   const Ball& b = m.ball;
   if (isKeeper(i)) keeper(m, i);
   else if (b.owner == i) carry(m, i);
   else if (b.owner < 0 && b.passTo == i) run(m.pl[i], b.p, speedOf(m, i), accelOf(m, i));   // meet the pass
-  else if (kickoffWait(m, i)) run(m.pl[i], outsideCircle(offBallSpot(m, i)), speedOf(m, i), accelOf(m, i));
+  else if (kickoffWait(m, i)) run(m.pl[i], outsideCircle(offBallSpot(m, i), m.spot), speedOf(m, i), accelOf(m, i));
   else run(m.pl[i], offBallSpot(m, i), speedOf(m, i), accelOf(m, i));
 }
 
@@ -256,7 +259,7 @@ void timers(Match& m) {
   Ball& b = m.ball;
   b.heldMs += STEP_MS;
   if (b.owner < 0 && b.passTo >= 0 && b.heldMs > PASS_MS) b.passTo = -1;
-  if (b.owner < 0 || len(b.p) >= 1 || b.heldMs >= KICKOFF_WAIT_MS) m.kickoffOn = false;
+  if (b.owner < 0 || dist(b.p, m.spot) >= 1 || b.heldMs >= KICKOFF_WAIT_MS) m.kickoffOn = false;
 }
 void separate(Match& m) {   // bodies do not overlap: two players touching push each other apart evenly
   for (int i = 0; i < PLAYERS; i++)
@@ -277,7 +280,7 @@ void room(Match& m) {
   if (k < 0) return;
   const bool keeper = isKeeper(k);
   if (!keeper && !kickoffWait(m, firstOutfield(1 - teamOf(k)))) return;
-  const Vec c = keeper ? m.pl[k].p : Vec{0, 0};
+  const Vec c = keeper ? m.pl[k].p : m.spot;
   const float r = keeper ? KEEPER_ROOM : CIRCLE_R + PLAYER_R;
   for (int j = firstOutfield(1 - teamOf(k)), n = 0; n < 2; j++, n++) {
     const Vec d = sub(m.pl[j].p, c);
@@ -307,6 +310,7 @@ void goalCheck(Match& m) {
   Ball& b = m.ball;
   if (fabsf(b.p.y) <= HALF_H) return;   // the whole ball past the line is not needed: its middle is enough
   m.scored = b.p.y < 0 ? TEAL : CORAL;
+  m.ownGoal = m.scored == CORAL && b.kicker >= 0 && teamOf(b.kicker) == TEAL;
   m.score[m.scored]++;
   b.owner = b.passTo = -1;
   b.v = {0, 0};
@@ -363,6 +367,27 @@ void tackle(Match& m) {
     return;
   }
 }
+// The kid's player on the ball at `spot`, facing up the court as at a kickoff; coral wait outside the circle round it
+// until the ball moves (kickoffWait, room).
+void takeAt(Match& m, int taker, Vec spot) {
+  Player& t = m.pl[taker];
+  t.p = add(spot, mul(forward(TEAL), -FOOT));
+  t.v = {0, 0}; t.face = forward(TEAL); t.coolMs = t.slideMs = t.slowMs = 0;
+  m.ball = {spot, {0, 0}, (int8_t)taker, -1, (int8_t)taker, 0};
+  m.spot = m.ball.p;
+  m.stillAt = spot; m.stillMs = 0;
+  m.kickoffOn = true;
+  room(m);   // coral out of the circle at once (it lies inside the walls)
+}
+// A dead ball: one nobody has moved for DEAD_BALL_MS (a carrier pinning it into a corner, where no opponent can reach
+// it, held there for minutes by a kid tilting into the wall). The whistle: the kid's side takes it at the nearest spot
+// inside DROP_X and DROP_Y, coral waiting as at a kickoff. A kickoff's own wait is not counted.
+void deadBall(Match& m) {
+  const Vec b = m.ball.p;
+  if (m.kickoffOn || dist(b, m.stillAt) > STILL_PX) { m.stillAt = b; m.stillMs = 0; return; }
+  if ((m.stillMs += STEP_MS) < DEAD_BALL_MS) return;
+  takeAt(m, m.control, {clampf(b.x, -DROP_X, DROP_X), clampf(b.y, -DROP_Y, DROP_Y)});
+}
 // At the whistle a teal attack plays on (the ball at a teal outfield player's feet, or his kick still rolling), for
 // EXTRA_MS at most: the clock never takes a chance away from the kid.
 void whistle(Match& m) {
@@ -386,7 +411,10 @@ void kickoff(Match& m, int team) {
   m.ball = {{0, 0}, {0, 0}, (int8_t)taker, -1, (int8_t)taker, 0};
   m.control = 0;
   m.scored = -1;
+  m.ownGoal = false;
   m.kickoffOn = true;
+  m.spot = m.stillAt = {0, 0};
+  m.stillMs = 0;
 }
 Match start(uint8_t level, uint32_t seed) {
   Match m{};
@@ -442,6 +470,7 @@ void step(Match& m, Vec tilt, bool tap) {
   if (m.scored >= 0) return;
   if (m.ball.owner < 0) pickUp(m);
   else tackle(m);
+  deadBall(m);
   whistle(m);
 }
 }  // namespace fc

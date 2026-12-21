@@ -1,20 +1,29 @@
-# Rally's Rivals chip belongs to one kid and survives a reboot: Sam's Easy never shows up for Oki, Oki's Hard
-# never shows up for Sam, and both come back after a restart. From the pass-4 black-box playtest
-# (docs/racing/adaptive-playtest/README.md), which checked the same thing by hand.
+# Rally's Rivals chip (on the garage page) belongs to one kid and survives a reboot: Sam's Easy never shows up for
+# Oki, Oki's Hard never shows up for Sam, and both come back after a restart. From the pass-4 black-box playtest
+# (docs/racing/adaptive-playtest/README.md), which checked the same thing by hand. Neither kid has raced, so each
+# opens on the ring page; the puck lies flat, and the sign's arrow goes to the cards.
 reset
-tilt 0 1000 0
+tilt 0 0 -1000
 profile Oki 9
 profile Sam 6
 app racing
 wait 600
+expect-screen race_calibrate
+tap 80 12
+wait 600
 expect-screen race_tracks
+tap 97 138
+wait 600
+expect-screen race_garage
 expect mode=Auto
 # Sam taps the chip once: Easy
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Easy
-# Home, the launcher's home button, then Oki
-tap 37 122
+# back to the cards, Home, the launcher's home button, then Oki
+tap 80 12
+wait 600
+tap 80 12
 wait 900
 expect-screen launcher
 tap 80 13
@@ -23,15 +32,19 @@ tap 80 55
 wait 900
 app racing
 wait 600
-expect-screen race_tracks
+tap 80 12
+wait 600
+tap 97 138
+wait 600
+expect-screen race_garage
 expect mode=Auto
-ui-check race_tracks-oki
+ui-check race_garage-oki
 # Oki cycles to Hard
-tap 120 122
+tap 20 77
 wait 600
-tap 120 122
+tap 20 77
 wait 600
-tap 120 122
+tap 20 77
 wait 600
 expect mode=Hard
 # the shell writes a game's save at most every 5 s: give it the time, a reboot is a power cut

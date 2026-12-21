@@ -154,7 +154,7 @@ const char* digit(int n) { return DIGITS[n < 0 ? 0 : n > 9 ? 9 : n]; }
 void tile(const Box& b, int r, const KitRgb& k, const char* s, const font::Font& f) {   // a team's score
   roundBox({b.x0, b.y0 + 3, b.x1, b.y1 + 3}, r, c565(dim(k.shirt)));   // its edge, below it
   roundBox(b, r, c565(k.shirt));
-  label(f, s, (b.x0 + b.x1) / 2, middled(f, (b.y0 + b.y1) / 2), c565(k.ink));
+  if (s) label(f, s, (b.x0 + b.x1) / 2, middled(f, (b.y0 + b.y1) / 2), c565(k.ink));
 }
 }  // namespace
 
@@ -219,9 +219,9 @@ void aimSpot(int x, int y) {
   disc(x, y, 6, SUN);
   disc(x, y, 2, SUN_EDGE);
 }
-void scoreboard(int teal, int coral) {
-  tile({BOARD_X - TILE / 2, CY - 21 - TILE, BOARD_X + TILE / 2, CY - 21}, 9, KITS[KIT_CORAL], digit(coral), FONT36);
-  tile({BOARD_X - TILE / 2, CY + 21, BOARD_X + TILE / 2, CY + 21 + TILE}, 9, KITS[KIT_TEAL], digit(teal), FONT36);
+void scoreboard(int teal, int coral, int hide) {
+  tile({BOARD_X - TILE / 2, CY - 21 - TILE, BOARD_X + TILE / 2, CY - 21}, 9, KITS[KIT_CORAL], hide == 1 ? nullptr : digit(coral), FONT36);
+  tile({BOARD_X - TILE / 2, CY + 21, BOARD_X + TILE / 2, CY + 21 + TILE}, 9, KITS[KIT_TEAL], hide == 0 ? nullptr : digit(teal), FONT36);
 }
 // A chalk dial with the time played filling it clockwise from the top in dark asphalt.
 void clock(int steps) {
@@ -258,10 +258,26 @@ void goSign(int x, int y, bool pressed, bool ready) {
   poly(face, 4, ready ? SUN : SH.c[CURB][0]);
   poly(go, 3, ready ? INK : SH.c[CURB][1]);
 }
-// The plate: a white rim round the leave sign's dark blue, its shadow on the court, sun-yellow words (6.5:1).
-void banner(const char* s, int top) {
-  constexpr int BANG_GAP = 7, PAD_X = 18, PAD_Y = 13, RIM = 5;
-  const font::Font& f = FONT64;
+static void plateAt(const Box& plate, uint16_t face) {   // the street-name plate and its shadow
+  constexpr int RIM = 5;
+  for (int y = plate.y0 + 7; y < plate.y1 + 7; y++) {   // its shadow: the same round box, 6 right and 7 down
+    const int k = y - plate.y0 - 7 < 16 ? 16 - (y - plate.y0 - 7) : y - (plate.y1 + 6 - 16) > 0 ? y - (plate.y1 + 6 - 16) : 0;
+    const int in = k ? 16 - isqrt(256 - k * k) : 0;
+    shade(y, plate.x0 + 6 + in, plate.x1 + 6 - in);
+  }
+  roundBox(plate, 16, WHITE);
+  roundBox({plate.x0 + RIM, plate.y0 + RIM, plate.x1 - RIM, plate.y1 - RIM}, 16 - RIM, face);
+}
+// The plate: a white rim round its face, its shadow on the court, the words (6.5:1 on the sign, the kit's number ink,
+// 4.5:1 or more, on a team's); `sub`, a smaller line under the word, widens and deepens it.
+struct PlateLook { uint16_t face, ink; const font::Font* big; };
+const PlateLook PLATES[] = {{SIGN_FACE, SUN, &FONT64},
+                            {c565(KITS[KIT_TEAL].shirt), c565(KITS[KIT_TEAL].ink), &FONT64},
+                            {c565(KITS[KIT_CORAL].shirt), c565(KITS[KIT_CORAL].ink), &FONT36}};
+void banner(const char* s, int top, const char* sub, Plate plate) {
+  constexpr int BANG_GAP = 7, PAD_X = 18, PAD_Y = 13, SUB_GAP = 12;
+  const PlateLook& look = PLATES[plate];
+  const font::Font& f = *look.big;
   char w[8] = {};
   int n = 0;
   for (; s[n] && n < 7; n++) w[n] = s[n];
@@ -272,16 +288,26 @@ void banner(const char* s, int top) {
   const int wordW = font::textWidth(f, w), inkEnd = wordW - ((last.advW + 8) >> 4) + last.ofsX + last.boxW;
   const int width = bang ? inkEnd + BANG_GAP + b.boxW : wordW, x = CX - width / 2;
   const int inkTop = top + f.lineHeight - f.baseLine - d.ofsY - d.boxH;   // digits and capitals: one height
-  const Box plate = {x - PAD_X, inkTop - PAD_Y, x + width + PAD_X, inkTop + d.boxH + PAD_Y};
-  for (int y = plate.y0 + 7; y < plate.y1 + 7; y++) {   // its shadow: the same round box, 6 right and 7 down
-    const int k = y - plate.y0 - 7 < 16 ? 16 - (y - plate.y0 - 7) : y - (plate.y1 + 6 - 16) > 0 ? y - (plate.y1 + 6 - 16) : 0;
-    const int in = k ? 16 - isqrt(256 - k * k) : 0;
-    shade(y, plate.x0 + 6 + in, plate.x1 + 6 - in);
-  }
-  roundBox(plate, 16, WHITE);
-  roundBox({plate.x0 + RIM, plate.y0 + RIM, plate.x1 - RIM, plate.y1 - RIM}, 16 - RIM, SIGN_FACE);
-  font::text(f, w, x, top, SUN);
-  if (bang) font::text(f, "!", x + inkEnd + BANG_GAP - b.ofsX, top, SUN);
+  const font::Font& sf = FONT36;
+  const font::Glyph& sd = sf.glyphs['0' - 31];
+  const int subW = sub ? font::textWidth(sf, sub) : 0, subTop = inkTop + d.boxH + SUB_GAP;   // the sub line's ink top
+  const int half = (subW > width ? subW : width) / 2 + PAD_X;
+  const Box box = {CX - half, inkTop - PAD_Y, CX + half, (sub ? subTop + sd.boxH : inkTop + d.boxH) + PAD_Y};
+  plateAt(box, look.face);
+  font::text(f, w, x, top, look.ink);
+  if (bang) font::text(f, "!", x + inkEnd + BANG_GAP - b.ofsX, top, look.ink);
+  if (sub) font::text(sf, sub, CX - subW / 2, subTop - (sf.lineHeight - sf.baseLine - sd.ofsY - sd.boxH), look.ink);
+}
+// A chalk arrow on the court, its tip at (x, tip), pointing up the court: the way to coral's goal.
+void upArrow(int x, int tip) {
+  const int head[6] = {x, tip, x + 30, tip + 32, x - 30, tip + 32}, shaft[8] = {x - 10, tip + 31, x + 10, tip + 31,
+                                                                               x + 10, tip + 76, x - 10, tip + 76};
+  const int headShadow[6] = {x + 6, tip + 7, x + 36, tip + 39, x - 24, tip + 39}, shaftShadow[8] = {
+      x - 4, tip + 38, x + 16, tip + 38, x + 16, tip + 83, x - 4, tip + 83};
+  shadePoly(headShadow, 3);
+  shadePoly(shaftShadow, 4);
+  poly(head, 3, SH.c[CHALK][0]);
+  poly(shaft, 4, SH.c[CHALK][0]);
 }
 void result(int teal, int coral, bool won) {
   tile({CX - 110, CY - 48, CX - 14, CY + 48}, 16, KITS[KIT_TEAL], digit(teal), FONT64);

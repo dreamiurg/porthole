@@ -867,7 +867,7 @@ static void runScript(const char* path) {
 // code pad in a wait) and lets one of host/touch_noise.h's rooms at the glass, then checks what noise must never do:
 //   - crash, or leave a screen with no way out: once the room calms, a kid pressing the top button gets home;
 //   - with nobody touching (`ghosts`), anything that takes a hold: sleep, Admin, delete, a game's held way out during
-//     play, Rally's lap chip (`palms` counts those instead: a resting palm is a hand on the glass);
+//     play, Rally's home sign (`palms` counts those instead: a resting palm is a hand on the glass);
 //   - a profile gone without its "Hold to delete" screen first;
 //   - a code typed while a kid taps through the end of a wait (PIN_CALM_MS: the keys stay away until the glass rests).
 static const char* const HELD_PLAY[] = {"invisible_play", "pumpkin_play", "mk_play", "fc_match", "race_play", "sf_squadron",
@@ -952,7 +952,7 @@ static const char* heldBy(const Seen& w) {
   if (!strncmp(now, "sys_", 4) && strncmp(w.was, "sys_", 4)) return "Admin opened";
   if ((is(now, "delete") || is(now, "no_delete")) && !is(w.was, now)) return "a delete hold";
   if (heldPlay(w.was) && is(now, "launcher")) return "a game's held way out";
-  if (is(w.was, "race_play") && is(now, "race_pause")) return "Rally's lap chip";
+  if (is(w.was, "race_play") && is(now, "race_pause")) return "Rally's home sign";
   return nullptr;
 }
 static void checkFrame(Seen& w, const chaos::Fingers& f, chaos::TouchStats& st) {

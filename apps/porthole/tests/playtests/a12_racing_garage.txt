@@ -3,19 +3,23 @@
 # a Stock one, each on its own board, a star each, and the fifth finish's Racer banner. Fixtures, marked below: the
 # kid's stars, the finish count and the results skip.
 reset
-tilt 0 1000 0
+tilt 0 0 -1000
 profile Mia 8
 wait 600
 tap 96 135
 wait 600
 tap 80 104
 wait 600
+# Mia has never raced: the ring page, the puck flat; the sign's arrow to the cards
+expect-screen race_calibrate
+tap 80 12
+wait 600
 expect-screen race_tracks
 # fixture: 40 stars to spend
 dbg stars 40
 wait 600
 snap rg00_tracks
-tap 91 122
+tap 97 138
 wait 600
 expect-screen race_garage
 ui-check race_garage
@@ -90,7 +94,7 @@ expect stars=0
 snap rg08_short_hint
 wait 2400
 # Power: the Engine's first tier, then its second, locked for a Rookie
-tap 80 17
+tap 80 12
 wait 600
 expect-screen race_garage
 tap 107 108
@@ -123,19 +127,21 @@ tap 56 96
 wait 600
 expect stars=0
 expect tiers=11000
-tap 80 17
+tap 80 12
 wait 600
 snap rg12_garage_power2
-tap 80 138
+tap 80 12
 wait 600
 expect-screen race_tracks
 # A tuned race (Power 2)
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 200
+tilt 0 1000 0
+tap 53 71
+wait 2000
+# her first race: the card's two lines, and a turn of the wheel starts it
+expect card=1
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 wait 3000
 expect-screen race_play
@@ -150,27 +156,23 @@ expect stars=1
 ui-check race_results-tuned
 snap rg14_results_tuned
 wait 1500
-tap 108 112
+tap 80 142
 wait 900
 expect-screen race_tracks
 # The Stock switch: parts off, looks stay
-tap 91 122
+tap 97 138
 wait 600
 tap 140 77
 wait 600
 expect stock=1
 expect race_power=0
 snap rg15_garage_stock
-tap 80 138
+tap 80 12
 wait 600
 # fixture: four finishes, so this one makes a Racer
 dbg finishes 4
-tap 53 53
-wait 600
-tap 106 124
-wait 600
-tap 106 124
-wait 3200
+tap 53 71
+wait 4400
 expect race_power=0
 dbg lastplace
 wait 3600
@@ -183,7 +185,7 @@ snap rg16_results_stock_racer
 wait 1500
 tap 108 112
 wait 900
-tap 64 122
+tap 63 138
 wait 700
 expect-screen race_board
 expect board_stock=0
@@ -193,7 +195,7 @@ wait 600
 expect board_stock=1
 ui-check race_board-stock
 snap rg18_board_stock
-tap 80 140
+tap 80 12
 wait 700
 expect-screen race_tracks
 sheet garage

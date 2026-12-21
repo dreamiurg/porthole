@@ -19,6 +19,10 @@ constexpr int MAX_FRAME_MS = 100;        // a stalled frame catches up at most t
 constexpr uint32_t KICKOFF_MS = 2400;    // the Kickoff page's 3-2-1: 0.8 s a digit, time for a 6-year-old to read it
 constexpr uint32_t KICKOFF_WAIT_MS = 3000;   // at a teal kickoff coral wait outside the circle until the ball moves, this long at most
 constexpr float CIRCLE_R = 50;           // the centre circle
+constexpr uint32_t DEAD_BALL_MS = 3000;  // a ball nobody has moved more than STILL_PX for this long is a dead ball:
+constexpr float STILL_PX = 20;           // the kid's side restarts with it at the nearest open spot (match.cpp `deadBall`)
+constexpr float DROP_X = 60, DROP_Y = 80;   // that spot is no further out than this: coral's circle round it stays on the
+                                            // court, and the goal out of the kid's SHOOT_RANGE (a restart, not a chance)
 constexpr uint32_t GOAL_MS = 2000;       // the Goal page moves on by itself after this
 constexpr uint32_t FT_READY_MS = 1500;   // the Full time page shows the result this long before its go sign works
 
@@ -36,7 +40,7 @@ constexpr float SWITCH_MARGIN = 30;      // control moves to the other player on
 
 // Them, by difficulty level (0 = first match; one up per win, one down per loss by two or more).
 constexpr int LEVELS = 5;
-constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 114};   // coral outfield players, under RUN_SPEED: outrun them
+constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 113};   // coral outfield players, under RUN_SPEED: outrun them
 constexpr float DEF_ACCEL[LEVELS] = {329, 428, 527, 626, 680};   // how fast they turn: a sidestep beats a slow one
 constexpr float KEEPER_SPEED[LEVELS] = {97, 102, 107, 112, 116};   // coral's keeper, across the goal
 constexpr uint32_t KEEPER_REACT_MS[LEVELS] = {57, 43, 29, 15, 1};    // before he moves for a shot, plus...

@@ -132,9 +132,14 @@ expect pic=1
 tap 80 80
 wait 450
 screen
-# demo mode: no track cards; the grip page shows a moment, then a held grip starts the race
+# demo mode: no track cards; the how-to card's ring fills while the puck is held like a wheel, its two lines show,
+# and a turn of the wheel starts the race
 expect-screen race_calibrate
-wait 1500
+wait 2000
+expect card=1
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
 expect-screen race_countdown
 # a game put down for 3 min goes back to the posters
 wait 181000

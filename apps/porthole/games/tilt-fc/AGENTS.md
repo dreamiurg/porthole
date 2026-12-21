@@ -32,7 +32,10 @@ contract, module map and Save layout.
   (levels 0-4, `tune.h`); the result goes into the save the moment the match is decided (the third goal or the whistle),
   so leaving while GOAL! shows keeps it, and a leave hold that completes on the very frame of the deciding goal or
   the whistle plays that frame first. At every kickoff the side not on the ball waits outside the centre circle until
-  the ball leaves the spot (3 s at most, `Match::kickoffOn`): a kid still finding his grip is not robbed. At the whistle
+  the ball leaves the spot (3 s at most, `Match::kickoffOn`): a kid still finding his grip is not robbed. A dead ball
+  (nobody has moved it more than `STILL_PX` for `DEAD_BALL_MS`, 3 s; a carrier tilting into a wall pins it in a corner
+  where coral cannot reach it) is whistled: the kid's player takes it at the nearest spot within `DROP_X`/`DROP_Y`
+  (out of shooting range: a restart, not a chance), coral waiting as at a kickoff (`Match::spot`). At the whistle
   a teal attack plays on (up to 10 s). A keeper holding the ball gets room to throw it, and throws only up the court.
 - **Nothing is skipped by mashing.** Kickoff, Match and Goal are one court: no fresh-page pause between them, so the
   first tap of a match plays. The 3-2-1 takes 0.8 s a digit. The Goal page ignores taps and moves on after 2 s. Full
@@ -58,7 +61,7 @@ Pages (screen names are prefixed `fc_`):
 | Calibrate (`fc_calibrate`) | the how-to card over the court: hands holding the board flat and a ring that fills while it is still, then the two lines and "Tip to start" | Kickoff (the tip, or the full ring once taught: neutral stored) |
 | Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate | Match (2.4 s) |
 | Match (`fc_match`) | the court, the scoreboard (coral above, teal below, the clock dial between) | Goal (a goal), Full time (the whistle) |
-| Goal (`fc_goal`) | GOAL! on a street-name plate, the ball in the net | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
+| Goal (`fc_goal`) | whose goal it was, the ball in the net and the scoreboard digit that changed blinking (`BLINK_MS`): the kid's goal (or coral's own goal) GOAL! on a teal plate; coral's by its own play THEY / SCORED on a coral plate, small, no cheer; an own goal by the kid's side (in off its last touch, `Match::ownGoal`) OOPS! / OTHER WAY on the street-name plate under a chalk arrow up the court. `dbg goalteal`, `goalcoral` and `goalown` open each | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
 | Full time (`fc_fulltime`) | the court cleared: a cup for a win, the score on the two teams' tiles, the go sign (unlit for 1.5 s) | Calibrate (the go sign, once lit) |
 
 ## Module map
@@ -124,5 +127,6 @@ version's save, and the kid starts again from level 0 with no wins.
   while one who aims for a corner or passes wins every time; whether that is gentle enough is for the first real
   playtest. Level 4 is on a knife edge in the bots' eyes (a few px/s of coral's speed or turning swings the passing
   bot between about 9 and 23 wins of 30; the shorter court that cleared the home sign took coral's turning there from
-  725 to 680 to keep it near 18): retune it in small steps.
+  725 to 680 and, with the corner whistle, its speed from 114 to 113, keeping 19 wins and the idle kid's first goal
+  against after about 30 s): retune it in small steps.
 - No keeper dive or save moment, no possession cap beyond coral's 6 s, no kits or real teams (slices 2 and 4).

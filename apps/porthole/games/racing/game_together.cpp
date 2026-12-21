@@ -39,7 +39,7 @@ void held(together::Wire& w, float far) {   // a frame from the air, held to a t
 Stage Game::stageNow() const {
   if (!duo_) return Stage::Idle;
   switch (screen_) {
-    case Screen::Calibrate: return recenter_ ? Stage::Race : gripDone_ ? Stage::Ready : Stage::Grip;
+    case Screen::Calibrate: return gripDone_ ? Stage::Ready : Stage::Grip;
     case Screen::Race: case Screen::Pause: case Screen::Confirm: return Stage::Race;
     case Screen::Results: return Stage::Done;
     default: return Stage::Idle;
@@ -51,7 +51,7 @@ void Game::fillWire() {
   const together::Wire was = w;
   w.magic = together::MAGIC; w.version = together::VERSION; w.seq++;
   w.stage = (uint8_t)stageNow();
-  w.paused = screen_ == Screen::Pause || screen_ == Screen::Confirm || (screen_ == Screen::Calibrate && recenter_);
+  w.paused = screen_ == Screen::Pause || screen_ == Screen::Confirm;
   w.track = (uint8_t)track_; w.raceId = raceId_; w.racers = racers_;
   for (int t = 0; t < TRACKS; t++) w.level[t] = (int8_t)levelOn(t);
   w.raceLevel = race_.level;
@@ -71,11 +71,11 @@ void Game::fillWire() {
 }
 
 // The radio is on on the cards and their menus (the garage, Times) and through a race together, and off from a solo
-// race's lesson or grip page to its results: a solo kid's battery is not spent listening, and a trip to the garage
+// race's ring page to its results: a solo kid's battery is not spent listening, and a trip to the garage
 // does not restart ESP-NOW. start() and stop() only on a change.
 void Game::air() {
-  const bool solo = !duo_ && (screen_ == Screen::HowTo || screen_ == Screen::Calibrate || screen_ == Screen::Race ||
-                              screen_ == Screen::Pause || screen_ == Screen::Confirm || screen_ == Screen::Results);
+  const bool solo = !duo_ && !listening() && (screen_ == Screen::Calibrate || screen_ == Screen::Race ||
+                                              screen_ == Screen::Pause || screen_ == Screen::Confirm || screen_ == Screen::Results);
   const bool want = radio_ && !solo;
   if (want == airOn_) return;
   airOn_ = want;
@@ -88,7 +88,7 @@ void Game::togetherTick(uint32_t dt) {
   air();
   if (party_.state() == lan::S_OFF) return;
   const bool wasIn = party_.amIn();
-  party_.open(screen_ == Screen::Tracks && !duo_);
+  party_.open((screen_ == Screen::Tracks || listening()) && !duo_);
   party_.setReady(duo_ && gripDone_);
   if (duo_) fillWire();
   if (raced_ && ms_ - slotMs_ >= party::SEND_MS) { slotMs_ = ms_; sendSlots_++; }   // what the others could send
@@ -144,11 +144,11 @@ void Game::showMates(uint32_t dt) {
   }
 }
 
-// The grip page together: Go sets this kid's grip, then everyone waits for the race to start.
+// The ring page together: a full ring sets this kid's grip (ready), then everyone waits for the race to start.
 void Game::gripTogether() {
   awaitStart();
-  if (screen_ != Screen::Calibrate || gripDone_ || !ui::clicked(in_, paint::NEXT) || !gripReady()) return;
-  neutral_ = grip_;
+  if (screen_ != Screen::Calibrate || gripDone_ || !card_.go()) return;
+  neutral_ = card_.neutral();
   gripDone_ = true;
   awaitStart();
 }
@@ -188,7 +188,7 @@ void Game::hear() {
 void Game::onMate(int i) {
   together::Wire& w = mates_[i].w;
   held(w, (LAPS + 1) * (race_.track ? race_.track->length : 4000.0f));
-  if (i == 0 && screen_ == Screen::Calibrate && !recenter_ && !gripDone_) track_ = w.track;
+  if (i == 0 && screen_ == Screen::Calibrate && !gripDone_) track_ = w.track;
   if (!racing(i)) return;
   for (int j = 0; j < party::MAX; j++)   // finishes heard by anyone are passed on: every board ranks from the same times
     if (j != party_.selfIndex() && w.line[j] && !line_[j]) line_[j] = w.line[j];
@@ -277,7 +277,7 @@ void Game::endTogether() {
 }
 
 // Friends at an arcade, on the track cards: the faces of the boards near this one light up Race!; a tap says this kid
-// is in (another tap takes it back), and everyone in when the party's few seconds are up goes to the grip page. True
+// is in (another tap takes it back), and everyone in when the party's few seconds are up goes to the ring page. True
 // when it took the frame.
 bool Game::tracksTogether() {
   if (party_.state() == lan::S_OFF) return false;
@@ -295,7 +295,7 @@ bool Game::tracksTogether() {
   return false;
 }
 
-// Locked: everyone in goes to the grip page on the first kid in's last track.
+// Locked: everyone in goes to the ring page on the first kid in's last track.
 void Game::joinParty() {
   duo_ = true; raced_ = gone_ = false; pausedBy_ = nullptr;
   host_ = party_.amHost(); hostAddr_ = party_.host();
@@ -362,7 +362,7 @@ void Game::followHost(int host, int me) {
 
 // A mate races (or raced) a race this board never started: one without this kid (it was off the air or not ready
 // when it began), one that is over, or, host now, one whose host went while this board was away. The others have
-// lost this kid; it is left out, never waits on the grip page for good, and never starts late. A guest still starts
+// lost this kid; it is left out, never waits on the ring page for good, and never starts late. A guest still starts
 // a race with it in that is under way (followHost).
 bool Game::missedRace(int me) const {
   for (int i = 0; i < party_.count(); i++) {

@@ -48,9 +48,13 @@ struct Match {
   uint8_t score[2];   // by Team
   int8_t control;     // the teal outfield player the kid steers
   int8_t scored;      // the team that just scored (the match waits for kickoff()), or -1
+  bool ownGoal;       // that goal went into teal's own goal off a teal touch (the kid's side): no cheer for it
   uint8_t level;      // difficulty, 0..LEVELS-1 (tune.h)
   bool over;          // the clock ran out
   bool kickoffOn;     // a kickoff still on: the ball not yet off the spot (nor KICKOFF_WAIT_MS gone by)
+  Vec spot;           // where the last kickoff or dead-ball drop put the ball (the centre for a kickoff)
+  Vec stillAt;        // where the ball has stayed (within STILL_PX)...
+  uint32_t stillMs;   // ...for this long, kickoffs not counted: DEAD_BALL_MS makes it a dead ball
   uint32_t ms;        // time played (the clock)
   uint32_t rng;       // the coral players' coin flips and aim errors, and each shot's keeper reaction
   uint16_t reactMs;   // how much slower than his best the keeper is to react to the ball in the air (a draw per kick)

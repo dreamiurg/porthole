@@ -30,6 +30,6 @@ const gfx::Sprite& icon();
 // game. The way home is the shell's sign at 12 o'clock (ui::sign565) on every page.
 struct Box { int x, y, w, h; };
 constexpr Box PLAY = {50, 104, 60, 24}, RESUME = {50, 98, 60, 24};
-constexpr howto::Lines LINES = {"Turn: paddle follows.", "Keep the ball in.", howto::WHEEL};   // the how-to card
+constexpr howto::Lines LINES = {"Turn to move the paddle.", "Keep the ball in.", howto::WHEEL};   // the how-to card
 constexpr int DISC_R = 13;
 }  // namespace rimshot::paint

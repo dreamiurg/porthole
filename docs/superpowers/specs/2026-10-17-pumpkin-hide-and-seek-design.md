@@ -4,6 +4,10 @@ Status: **Concept and prototype brief, not implemented.** The attached SVG story
 
 ## Idea and tone
 
+> Update 2026-12-21: the loss screen no longer shows a pie. A first-play playtest read the pie with the pumpkin's face
+> in it as the hero being cooked, against "nothing dies". It now reads **CAUGHT!** over the pumpkin itself, alive and
+> frosted with a cherry on top, on a cake plate: Grandma decorated it. Pie wording below is the original concept.
+
 A playful, slightly spooky Halloween hide-and-seek game for children in grades 1–4 (roughly 6–10). The hero is a small expressive pumpkin who tries to avoid being caught by Grandma in her warm, shadowy house. Grandma is affectionate, funny, and relentlessly determined to bake pumpkin pie. If she finds the hero, a theatrical, horror-film-inspired **orange frosting drip** rolls down from the upper rim and reveals a pie labelled **YOU LOST** in bold icing. No gore, harm, or frightening jumpscares: the absurd pie is the joke. A tap immediately allows a retry.
 
 This is primarily a **visual and animation experience**, rather than complex gameplay. It should feel delightful and readable at a glance.

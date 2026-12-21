@@ -280,9 +280,15 @@ void rockets() {
   step(r, fire);   // cooldown: the second press spends nothing
   assert(r.rocketsFired == 1 && r.inventory[ROCKET] == 0);
   float slowest = 1;
-  for (int i = 0; i < 60; i++) { step(r, Controls{}); slowest = fminf(slowest, target.speed); }
+  uint32_t shook = 0;   // the hit shows on the car it slowed (render: a shake and a flash), and only there
+  for (int i = 0; i < 100; i++) {
+    step(r, Controls{}); slowest = fminf(slowest, target.speed);
+    shook = shook > target.struckMs ? shook : target.struckMs;
+    assert(!r.car[1].struckMs && !r.car[3].struckMs && !r.car[PLAYER].struckMs);
+  }
   assert(r.rocketHits == 1 && r.struck[2] == 1 && slowest < 0.7f && !target.finished);
-  for (int i = 0; i < 200; i++) step(r, Controls{});
+  assert(shook > STRUCK_MS - 2 * STEP_MS && !target.struckMs);   // shown at once, then gone in STRUCK_MS
+  for (int i = 0; i < 160; i++) step(r, Controls{});
   assert(target.speed > 0.9f);   // recovers by itself: no destruction
   // A miss despawns at the end of its life; an empty rack fires nothing.
   Race m = racingAt(0, 100, 0.8f);
@@ -299,7 +305,7 @@ void together() {
   Race r = racingAt(0, 100, 0);
   r.car[1].speed = 1; r.car[1].protectMs = 0;
   strike(r, 1);
-  assert(r.car[1].speed < 0.7f && r.rocketHits == 0);
+  assert(r.car[1].speed < 0.7f && r.rocketHits == 0 && r.car[1].struckMs == STRUCK_MS);   // the other kid's hit shows too
   strike(r, PLAYER); strike(r, CARS);   // never the player, never off the end
   Race f = racingAt(0, 3 * r.track->length - 1, 0);
   f.car[PLAYER].speed = 1;
