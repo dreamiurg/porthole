@@ -47,6 +47,10 @@ static void uprightAsksUp() {
   CHECK(c.flat() && c.ring() == 0 && !strcmp(c.stillLine(), "Hold it up") && !c.elbows());
   run(c, UPRIGHT, 1800);
   CHECK(!c.flat() && c.phase() == howto::SHOW && abs(c.neutral().y - 1000) < 20);
+  run(c, FLAT, 1000, true);   // laid down: neither a tap nor the noise of a flat board starts it
+  CHECK(c.phase() == howto::SHOW);
+  run(c, UPRIGHT, 100, true);
+  CHECK(c.go());
   howto::Card any;
   any.begin(howto::WHEEL, false);
   run(any, FLAT, 1800);

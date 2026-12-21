@@ -49,7 +49,7 @@ class Card {
     const uint32_t dt = started_ ? ms - lastMs_ : 0;
     lastMs_ = ms; started_ = true;
     down_ = upright_ && !up(g);
-    if (down_ && phase_ == HOLD) return;   // held flat: nothing counts toward the ring, not even as a wobble
+    if (down_) return;   // held flat: nothing counts, toward the ring (not even as a wobble) or as the start move
     steady_.add(g.x, g.y, g.z, ms);
     if (steer::plausible(g)) average(g);
     if (phase_ == HOLD) hold(g, ms, dt);

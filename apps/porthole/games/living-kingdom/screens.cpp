@@ -176,7 +176,7 @@ void Game::drawInfo() {
     font::textBox({&BODY, 348, layout::JOURNAL_TEXT_H, 2, font::Align::LEFT}, reader_.page(save_.cursor.page),
       66, layout::JOURNAL_TEXT_Y, INK);
   } else body(reader_.page(save_.cursor.page));
-  readerFooter("Back", "Menu", "Next", save_.cursor.page, reader_.count());
+  readerFooter("Prev", "Menu", "Next", save_.cursor.page, reader_.count());   // the sign is the one way back
 }
 void Game::drawPartyOverview() {
   header("YOUR PARTY");
