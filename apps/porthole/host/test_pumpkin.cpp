@@ -675,6 +675,13 @@ static void restingThumb() {
   CHECK(t.at("pumpkin_play") && out);
   t.frame(false); t.wait(100);
   CHECK(t.at("pumpkin_play") && t.game.round().hidden == -1);
+  // Started with no finger down, a press on the sign at once counts: held, it hides at the first cover.
+  Run q; q.enter(); q.wait(500); q.tap(); q.settle();
+  CHECK(q.at("pumpkin_play"));
+  q.gravity = grip::gravityFor(400, 0, grip::FLAT);
+  bool hid = false;
+  for (int i = 0; i < 300 && q.at("pumpkin_play") && !hid; i++) { q.frame(true); hid = q.game.round().hidden >= 0; }
+  CHECK(hid);
 }
 static void results() {
   Run lost; lost.start();

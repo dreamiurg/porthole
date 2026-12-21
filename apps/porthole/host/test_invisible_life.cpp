@@ -18,8 +18,8 @@ using namespace invisible;
 static uint16_t fb[gfx565::W * gfx565::H];
 static Game game;
 static int16_t g_tilt[3] = {0, 1000, 0};   // held upright, as the sim starts
-static void lean(int tx) {   // tilted tx milli-g sideways from upright
-  const grip::Grav g = grip::gravityFor(tx, 0, grip::UPRIGHT);
+static void lean(int tx, int ty = 0) {   // tilted tx milli-g sideways (ty toward the bottom) from upright
+  const grip::Grav g = grip::gravityFor(tx, ty, grip::UPRIGHT);
   g_tilt[0] = (int16_t)g.x; g_tilt[1] = (int16_t)g.y; g_tilt[2] = (int16_t)g.z;
 }
 
@@ -165,6 +165,24 @@ static void steering() {
   assert(game.turn() == turn + 1);
 }
 
+// The middle bin by tilt: a tip toward the bins pours the item into the bin under it, a short one does not.
+static void pouring() {
+  open();
+  tap(50, 75);
+  frames(60);
+  const int x0 = game.itemX(), turn = game.turn();
+  lean(0, 300);
+  frames(8);   // a third of a second: a bump
+  lean(0);
+  frames(300);
+  assert(game.phase() == Game::FALL && game.turn() == turn);
+  lean(0, 300);
+  for (int i = 0; i < 300 && game.phase() == Game::FALL; i++) frame();
+  assert(game.phase() != Game::FALL && abs(game.itemX() - x0) < 10);
+  lean(0);
+  untilNext(turn);
+}
+
 // The home button: a tap leaves the city screen; in play a brush does nothing, a hold leaves.
 static void home() {
   open();
@@ -232,6 +250,7 @@ int main() {
   round(TACOMA, true);
   steering();
   waiting();
+  pouring();
   home();
   demo();
   taught();

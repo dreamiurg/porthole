@@ -57,7 +57,7 @@ void Game::scope() {
   const bool onMenu = within(in_.downX, in_.downY, MENU_CX, MENU_CY, MENU_HIT);
   if (onMenu && within(in_.x, in_.y, MENU_CX, MENU_CY, MENU_HIT)) { go(P_MENU); return; }
   const int dx = in_.x - in_.downX, dy = in_.y - in_.downY;
-  if (!onMenu && !onSign(in_.downX, in_.downY) && dx * dx + dy * dy <= 36) setRange((save_.range + 1) % RANGES);
+  if (!onMenu && !onSign(in_.downX, in_.downY) && dx * dx + dy * dy <= 36) setRange((save_.range + RANGES - 1) % RANGES);
 }
 
 // The how-to card over the scope: a tap anywhere but the sign shows the planes, and the card is learned.

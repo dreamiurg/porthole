@@ -35,9 +35,6 @@ ui-check
 snap sf03_card_show
 tap 80 120
 wait 400
-expect-screen sf_calibrate
-tilt 650 735 -250
-wait 400
 expect-screen sf_squadron
 expect neutralX=350
 expect neutralY=900

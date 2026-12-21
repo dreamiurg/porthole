@@ -30,8 +30,8 @@ struct Palette {
 constexpr Palette PAL;
 // The native panels' colors: ink on cream, white words on deep fills.
 constexpr uint16_t INK = rgb(0x24304a), HINT = rgb(0x5a6378), CREAM = rgb(0xfffbef), SHADOW = rgb(0x4b8fa6),
-                   WHO_C = rgb(0xc8432a), DOING_C = rgb(0x5d47a8), GO_C = rgb(0x2a7f3a), BTN = rgb(0xe0782a),
-                   BTN_D = rgb(0x9a4a14), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550),
+                   WHO_C = rgb(0xc8432a), DOING_C = rgb(0x5d47a8), GO_C = rgb(0x2a7f3a), BTN = rgb(0x2f8f8a),
+                   BTN_D = rgb(0x1c5c58), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550),
                    KIWI_INK = rgb(0x1f7a35);   // Kiwi's half of the line, in Kiwi's green
 
 // Kiwi, 18 x 24, facing right; the second frame has the beak open.

@@ -98,7 +98,7 @@ writes no saves. No lives, score, offline simulation or progression to migrate.
   was caught under his own finger when HIDE acted on lift). The ghost acts on the lift of a press of
   any length that began and ended on it, so a press slid from the ghost onto the sign only hides. A
   thumb already resting on the glass when the round began (from the how-to card or TRY AGAIN) does neither:
-  `FreshGate` hides it until it lifts (`restingThumb`). Home never hides or emerges. Only the action sign changes hiding state.
+  `FreshGate` hides it until it lifts (`restingThumb`); a round started with no finger down opens the gate at once, so a press on the sign right after a tip counts. Home never hides or emerges. Only the action sign changes hiding state.
 - Time comes from the monotonic millisecond input, with frame gaps capped at
   100 ms; the wall clock is unused and absence never advances a round.
 - `render.*`: original crisp pixel art on a 160px logical grid expanded 3x onto

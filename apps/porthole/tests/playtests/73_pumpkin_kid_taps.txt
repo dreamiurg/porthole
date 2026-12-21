@@ -1,4 +1,4 @@
-# Taps on the how-to card do nothing (a double tap included); the tip starts the round. Home in play requires a deliberate hold, canceled on drift.
+# Taps while the card's ring fills do nothing (a double tap included); once its lines show, a tap or a tip starts the round. Home in play requires a deliberate hold, canceled on drift.
 reset
 tilt 0 1000 0
 profile Sam 6
@@ -8,13 +8,9 @@ tap 80 131
 tap 80 131
 expect-screen pumpkin_calibrate
 wait 1400
-tap 80 131
-tap 80 131
 expect-screen pumpkin_calibrate
 expect card=1
-tilt 0 966 -259
-wait 200
-tilt 0 1000 0
+tap 80 131
 wait 600
 expect-screen pumpkin_play
 expect hidden=-1

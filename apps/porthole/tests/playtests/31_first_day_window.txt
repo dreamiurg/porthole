@@ -10,7 +10,7 @@ expect-screen launcher
 snap fd01_day_one_launcher
 tap 124 106
 wait 2000
-expect-screen pumpkin_intro
+expect-screen pumpkin_calibrate
 tap 80 12
 wait 1000
 expect-screen launcher

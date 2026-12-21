@@ -53,6 +53,8 @@ constexpr int FALL_FIRST_MS = 3800, FALL_STEP_MS = 220, FALL_LAST_MS = 1900;   /
 constexpr int DROP_PX_S = 620, DRAG_PX_S = 1100, STEER_PX_S = 330;
 constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;
 constexpr int ACT_MG = 120, ACT_PX = 40;
+constexpr int POUR_MG = 250;          // a tip toward the bins this far, held POUR_MS, pours the item into the bin under it
+constexpr uint32_t POUR_MS = 500;
 constexpr uint32_t REARM_MS = 1000;   // a tilt held from the last item steers the next one after this   // a tilt past about 7 degrees that moves the item this far decides   // a tilt this far from how the round began steers at full speed
 constexpr int TEXT_LINE = 29;                // FONT24's line height
 constexpr int STRIP_Y = 402, DOTS_Y = 452, DOT_GAP = 22;
@@ -227,7 +229,7 @@ void Game::spawn() {
   if (art.width > SPRITE || art.height > SPRITE || !packed565::decode(art, sprite_)) spriteW_ = spriteH_ = 0;   // a broken picture: the eyes still fall
   x_ = gfx565::CX << 8; y_ = SPAWN_Y << 8;
   scale_ = 256; look_ = 0;
-  dropping_ = acted_ = touched_ = false; waitAt_ = 0; tiltTravel_ = 0; wiggleAt_ = ms_ - WIGGLE_MS;
+  dropping_ = acted_ = touched_ = false; waitAt_ = 0; tiltTravel_ = 0; pourAt_ = ms_; wiggleAt_ = ms_ - WIGGLE_MS;
   // A tilt still held from the last item steers this one only once it is let go or pushed further.
   spawnTiltX_ = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   tiltArmed_ = abs(spawnTiltX_) <= DEAD_MG;
@@ -309,11 +311,13 @@ int Game::steer(uint32_t dt, const Input& in) const {
 // chooses for good; a tilt chooses only while it is held, after it has moved the item a little, so a bump, a grip
 // shift or a board set down a little crooked chooses nothing.
 void Game::watchKid(const Input& in, int move) {
-  const int tx = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
+  const tilt::Vec t = tilt::from({gx_, gy_, gz_}, neutral_);
+  const int tx = (int)t.x;
+  if (in.down || t.y < POUR_MG) pourAt_ = ms_;   // the middle bin too: no sideways tilt can choose the bin it is over
   if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG || since(phaseMs_) > REARM_MS)) tiltArmed_ = true;
   tiltTravel_ = tiltArmed_ && !in.down && abs(tx) > ACT_MG ? tiltTravel_ + abs(move) : 0;
   if ((in.down && !homeStarted(in) && abs(in.x - in.downX) > 4) || dropping_) touched_ = true;   // a still finger: no
-  acted_ = touched_ || tiltTravel_ > ACT_PX << 8;
+  acted_ = touched_ || tiltTravel_ > ACT_PX << 8 || since(pourAt_) >= POUR_MS;
 }
 
 // 1/256 px a ms: fast when dropped, still while the round's first hint shows, else a bit faster each item.

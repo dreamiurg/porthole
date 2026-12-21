@@ -48,7 +48,11 @@ bool Game::leaving() {
 // the grip the ring settled on. Taught, a full ring starts it.
 void Game::calibrate() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
-  if (card_.go()) { neutral_ = card_.neutral(); start(); }
+  if (card_.go()) {
+    neutral_ = card_.neutral();
+    start();
+    if (!fingerDown_) gate_.closed = false;   // no finger on the glass as it starts: a press right after counts
+  }
 }
 void Game::sign(uint32_t dt, float roll) {
   // Hidden while a finger that touched the sign stays down, wherever it drifts (a 6-year-old presses 1-3 s, double
@@ -87,6 +91,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   pageMs_ += dt;
   animationMs_ += dt;
   in_ = in;
+  fingerDown_ = in.down;
   gate_.filter(in_, ms_);
   if (leaving()) { home_ = true; return; }
   switch (page_) {

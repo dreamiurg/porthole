@@ -119,8 +119,8 @@ static void pages() {
   settle(g);
   card(g, kid);
   CHECK(feed.on && !strcmp(g.screenName(), "radar_live") && g.save().range == START_RANGE);
-  tapAt(g, 60, 60);   // the scope: the next range
-  CHECK(g.save().range == START_RANGE + 1 && fabsf(feed.km - fetchKm(START_RANGE + 1)) < 0.01f);
+  tapAt(g, 60, 60);   // the scope: a closer range
+  CHECK(g.save().range == START_RANGE - 1 && fabsf(feed.km - fetchKm(START_RANGE - 1)) < 0.01f);
   const void* data; size_t len;
   CHECK(g.takeSave(&data, &len, true) && len == sizeof(Save));
   CHECK(!g.takeSave(&data, &len, true));   // nothing new
@@ -139,7 +139,7 @@ static void pages() {
   slow.pressed = false;
   for (int i = 0; i < 30; i++) frame(g, slow);   // held 1.2 s: a slow press still steps the range
   slow.down = false; slow.released = true; frame(g, slow);
-  CHECK(g.save().range == 1);
+  CHECK(g.save().range == 3);
   tapAt(g, 150, 80);   // out on the rim (N/E/S/W, the dots): a tap there counts too
   CHECK(g.save().range == 2);
   feed.state = air::S_NO_SPOT; settle(g);

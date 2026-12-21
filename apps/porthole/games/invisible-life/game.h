@@ -115,6 +115,7 @@ class Game final : public App {
   int scale_ = 256, dropX_ = -1;
   bool dropping_ = false, acted_ = false, touched_ = false, tiltArmed_ = true;
   int spawnTiltX_ = 0, tiltTravel_ = 0;
+  uint32_t pourAt_ = 0;   // since when the board has been tipped toward the bins
   uint32_t waitAt_ = 0, wiggleAt_ = 0;
   int look_ = 0;   // where the item's eyes look: -1 left, 0 down, 1 right
   uint32_t phaseMs_ = 0, blinkAt_ = 0, startMs_ = 0, ms_ = 0;

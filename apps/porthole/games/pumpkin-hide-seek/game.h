@@ -32,6 +32,7 @@ class Game final : public App {
   Round round_;
   Input in_;
   ui::FreshGate gate_;
+  bool fingerDown_ = false;   // this frame's touch before gate_ hid it
   ui::Hold hold_;
   howto::Card card_;   // Calibrate: the how-to card; its ring's grip is the round's neutral
   Teach* teach_ = nullptr;
