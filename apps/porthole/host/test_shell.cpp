@@ -868,7 +868,11 @@ struct StubApp : App {
   const gfx::Sprite& icon() const override { static const uint8_t px[1] = {C_T}; static const gfx::Sprite s = {1, 1, px}; return s; }
   const char* store() const override { return "stub"; }
   bool daylight = false; uint32_t* stars = nullptr;
-  void enter(const AppEnter& e) override { entered++; daylight = e.daylight; stars = e.stars; }
+  size_t got = 0;   // the open profile's save as the last enter handed it over (its length; 0 = none)
+  void enter(const AppEnter& e) override {
+    entered++; daylight = e.daylight; stars = e.stars; got = 0;
+    for (int i = 0; i < e.n; i++) if (e.who && e.all[i].id == e.who->id) got = e.saves[i].len;
+  }
   void update(uint32_t, uint32_t, const Input&) override { updated++; }
   void render() override {}
   Tint tint() const override { return TINT_DAY; }
@@ -2229,16 +2233,18 @@ struct StoreApp : StubApp {
 };
 // Demo mode's pictures: the attract loop (lifting the board, a tap on a poster), the QR key and the cards.
 static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
+  const int was = rally.entered;
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
   assert(on(sh, "show"));
   Input held{}; held.gx = 600;                             // in a hand, tilted
   frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/input.h): the games, not a game
-  assert(on(sh, "launcher") && rally.entered == 1);
+  assert(on(sh, "launcher") && rally.entered == was);
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
   assert(on(sh, "show"));
   for (int i = 0; i < 12; i++) frame(sh, ms, held);        // the brand card's 8 s, then Rally's poster
   Input tap = held; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = tap.y = tap.downY = 80;
-  frame(sh, ms, tap); assert(rally.entered == 2);          // a tap on a poster opens its game
+  frame(sh, ms, tap); assert(rally.entered == was + 1);    // a tap on a poster opens its game
+  assert(!rally.got);                                      // as new: the last stranger's save went with the loop
   home(sh, ms, rally);
   // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
   // the board for a phone); its back button returns to the games.
@@ -2318,6 +2324,8 @@ static void demoMode() {
   tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.entered == 1);
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
+  tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.got);   // and is handed back until the attract loop starts
+  home(sh, ms, rally);
   demoShow(sh, ms, rally);
   // A reboot keeps the mode, with a fresh guest. A pick a grown-up switched off (Rally, the third game) is not shown.
   assert(shell::saveGamesOff(st, shell::gameBit(3)));
