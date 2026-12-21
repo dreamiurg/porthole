@@ -1,7 +1,7 @@
 #include "launcher_icon.h"
 #include "render.h"
 #include "ghost.h"
-#include "pie.h"
+#include "cake.h"
 #include "rules.h"
 #include "gfx565.h"
 #include "canvas.h"
@@ -354,22 +354,22 @@ void icing(uint32_t ms) {
   box(x,rim,1,depth,ORANGE); box(x,rim+depth-2,1,3,GOLD);
  }
 }
-// GPT-drawn, converted by tools/gpt_art.py; it sits just under the YOU LOST plate.
-void pie() {
- const int left=80-pie::W/2,top=59;
- for(int y=0;y<pie::H;++y) for(int x=0;x<pie::W;++x) {
-  const uint8_t c=pie::PX[y*pie::W+x];
-  if(c!=pie::CLEAR) box(left+x,top+y,1,1,rgb888_to_565(pie::COLORS[c]));
+// Generated art, converted by tools/gpt_art.py; it sits between the CAUGHT! plate and the caption.
+void cake() {
+ const int left=80-cake::W/2,top=59;
+ for(int y=0;y<cake::H;++y) for(int x=0;x<cake::W;++x) {
+  const uint8_t c=cake::PX[y*cake::W+x];
+  if(c!=cake::CLEAR) box(left+x,top+y,1,1,rgb888_to_565(cake::COLORS[c]));
  }
 }
 constexpr const char* CATCH_QUIP[QUIPS]={"THERE YOU ARE!","FOUND YOU!","PEEKABOO!","GOTCHA DEAR!"};
-constexpr const char* LOST_QUIP[QUIPS]={"OH MY! PIE!","PIE TIME!","SWEET PUMPKIN!","YUM YUM!"};
+constexpr const char* LOST_QUIP[QUIPS]={"SO SWEET!","SPRINKLES!","FROSTED!","CHERRY ON TOP!"};
 constexpr const char* WON_QUIP[QUIPS][2]={{"YOU ESCAPED!","WITH THE CANDY"},{"SNEAKY PUMPKIN!","CANDY IS YOURS"},
  {"FREEDOM!","AND ALL THE CANDY"},{"YOU DID IT!","GRANDMA IS PUZZLED"}};
 void endPage(const View& v) {
  int q=v.quip%QUIPS;
  if(v.page==Page::Lost) {
-  gfx::clear(colorIndex(ORANGE)); icing(1600); pie(); box(30,39,100,19,INK); text(42,"YOU LOST",CREAM,2);
+  gfx::clear(colorIndex(ORANGE)); icing(1600); cake(); box(30,39,100,19,INK); text(42,"CAUGHT!",CREAM,2);
   label(108,LOST_QUIP[q]); button("TRY AGAIN");
  } else {
   label(37,WON_QUIP[q][0]); label(51,WON_QUIP[q][1]); pumpkinFace(80,86,1,false); button("PLAY AGAIN");
