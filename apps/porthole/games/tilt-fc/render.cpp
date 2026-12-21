@@ -17,8 +17,10 @@ constexpr uint32_t dim(uint32_t c) {   // the same surface in the sun's shadow: 
   return ((c >> 16 & 255) * 62 / 100) << 16 | ((c >> 8 & 255) * 62 / 100) << 8 | (c & 255) * 62 / 100;
 }
 // The ground: what shadows fall on, lit and in shade.
-enum Mat : uint8_t { PAVE, JOINT, CURB, ASPHALT, CHALK, NET_BG, NET_LINE, POST, MAT_COUNT };
-constexpr uint32_t MAT_RGB[MAT_COUNT] = {0xE8C791, 0xCDA66C, 0xD9D3C5, 0x4F5B67, 0xF1EDE2, 0x353E47, 0xC7CDD2, 0xFBFBF8};
+// A goal wears the colour of the team that scores in it: net, its lines, the frame; teal's the top one, coral's the bottom.
+enum Mat : uint8_t { PAVE, JOINT, CURB, ASPHALT, CHALK, TEAL_NET, TEAL_LINE, TEAL_POST, CORAL_NET, CORAL_LINE, CORAL_POST, MAT_COUNT };
+constexpr uint32_t MAT_RGB[MAT_COUNT] = {0xE8C791, 0xCDA66C, 0xD9D3C5, 0x4F5B67, 0xF1EDE2,
+                                         0x1F4A48, 0x8CC9C1, 0x7FDCCF, 0x56302B, 0xD69C90, 0xF0735E};
 struct Shades { uint16_t c[MAT_COUNT][2]; };
 constexpr Shades makeShades() {
   Shades s{};
@@ -98,23 +100,24 @@ void lines(const Row& row, int dy, const Span& inner) {
   if (a <= 1) seg(row, inner.a, inner.b, CHALK);
   if (a <= 3) seg(row, CX - isqrt(12 - dy * dy), CX + isqrt(12 - dy * dy) + 1, CHALK);
 }
-// A goal behind the end line: a white frame round a dark mouth with a diamond net, row by row.
+// A goal behind the end line: a frame in its attackers' colour round a dark mouth with a diamond net, row by row.
 Span netSpan(int dy) {
   const int a = abs(dy);
   return a > HALF_H && a <= HALF_H + NET_DEPTH + 3 ? Span{CX - GOAL_HALF - 3, CX + GOAL_HALF + 4} : NOTHING;
 }
 void net(const Row& row, int dy) {
   const int a = abs(dy), back = HALF_H + NET_DEPTH;
+  const int bg = dy < 0 ? TEAL_NET : CORAL_NET, line = bg + 1, post = bg + 2;
   if (!has(netSpan(dy))) return;
-  if (a > back) { seg(row, CX - GOAL_HALF - 3, CX + GOAL_HALF + 4, POST); return; }
-  seg(row, CX - GOAL_HALF - 3, CX - GOAL_HALF + 1, POST);
-  seg(row, CX + GOAL_HALF, CX + GOAL_HALF + 4, POST);
+  if (a > back) { seg(row, CX - GOAL_HALF - 3, CX + GOAL_HALF + 4, post); return; }
+  seg(row, CX - GOAL_HALF - 3, CX - GOAL_HALF + 1, post);
+  seg(row, CX + GOAL_HALF, CX + GOAL_HALF + 4, post);
   const Box& c = clipBox();
   if (row.y < c.y0 || row.y >= c.y1) return;
   const int x0 = row.x0 > CX - GOAL_HALF + 1 ? row.x0 : CX - GOAL_HALF + 1, x1 = row.x1 < CX + GOAL_HALF ? row.x1 : CX + GOAL_HALF;
   for (int x = x0 > c.x0 ? x0 : c.x0; x < x1 && x < c.x1; x++) {
     const int u = x - CX + 800;
-    gfx565::pixel(x, row.y, SH.c[(u + a) % 8 == 0 || (u - a) % 8 == 0 ? NET_LINE : NET_BG][row.shade]);
+    gfx565::pixel(x, row.y, SH.c[(u + a) % 8 == 0 || (u - a) % 8 == 0 ? line : bg][row.shade]);
   }
 }
 void courtRow(const Row& row) {
@@ -308,6 +311,18 @@ void upArrow(int x, int tip) {
   shadePoly(shaftShadow, 4);
   poly(head, 3, SH.c[CHALK][0]);
   poly(shaft, 4, SH.c[CHALK][0]);
+}
+// Three chevrons on the ground in the kid's colour, one behind the other from inside the centre circle, pointing at the
+// goal they attack; each `step` moves them one place on. They stay between coral's two and short of their keeper.
+void chevrons(int step) {
+  constexpr int FIRST_Y = 190, PITCH = 22, HALF = 26, RISE = 16, THICK = 10;
+  for (int i = 0; i < 3; i++) {
+    const int y = FIRST_Y + (i - step) * PITCH;
+    for (int s = -1; s <= 1; s += 2) {   // two arms: the painter fills convex shapes
+      const int arm[8] = {CX, y, CX + s * HALF, y + RISE, CX + s * HALF, y + RISE + THICK, CX, y + THICK};
+      poly(arm, 4, c565(KITS[KIT_TEAL].shirt));
+    }
+  }
 }
 void result(int teal, int coral, bool won) {
   tile({CX - 110, CY - 48, CX - 14, CY + 48}, 16, KITS[KIT_TEAL], digit(teal), FONT64);

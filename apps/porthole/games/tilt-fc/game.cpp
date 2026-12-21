@@ -16,7 +16,7 @@ constexpr int GO_X = paint::CX, FT_GO_Y = 376, GO_HX = GO_X / 3, FT_GO_HY = FT_G
 constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
 constexpr int CX = paint::CX;
-constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
+constexpr int COUNTDOWN_Y = 92, WAY_COUNTDOWN_Y = 328, GOAL_Y = 160;   // the big words' line tops: the count at the far goal, or in the kid's half, clear of the chevrons
 constexpr uint32_t BLINK_MS = 250;                // the Goal page's changed digit: this long on, this long off
 constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
@@ -65,6 +65,7 @@ void Game::go(Screen s) {
 }
 void Game::newMatch() {
   match_ = start(save_.level, seed_ + ++matchNo_);
+  showWay_ = true;
   go(SC_KICKOFF);
 }
 // The match is decided (the third goal, or the whistle): into the save at once, before GOAL! or Full time shows, so
@@ -141,6 +142,7 @@ void Game::updateMatch(uint32_t dt) {
 void Game::updateGoal() {
   if (ms_ - pageMs_ < GOAL_MS) return;
   if (finished(match_)) { go(SC_FULLTIME); return; }
+  showWay_ = match_.ownGoal;   // before kickoff() clears it
   kickoff(match_, 1 - match_.scored);
   go(SC_KICKOFF);
 }
@@ -220,6 +222,7 @@ void Game::render() {
 // Then the scoreboard and the leave sign.
 void Game::drawPitch() {
   paint::court();
+  if (screen_ == SC_KICKOFF && showWay_) paint::chevrons(3 - countdown());
   const Kick k = kidAim();
   if (k.kind == Kick::SHOOT) paint::aimSpot(sx(k.at.x), sy(k.at.y) - NET_DEPTH / 2);
   for (const Player& p : match_.pl) paint::playerShadow(sx(p.p.x), sy(p.p.y));
@@ -254,7 +257,7 @@ void Game::drawCalibrate() {
 void Game::drawKickoff() {
   static const char* const COUNT[] = {"1", "2", "3"};
   drawPitch();
-  paint::banner(COUNT[countdown() - 1], COUNTDOWN_Y);
+  paint::banner(COUNT[countdown() - 1], showWay_ ? WAY_COUNTDOWN_Y : COUNTDOWN_Y);
 }
 // Whose goal it was, at a glance: the kid's (or coral's own goal) is GOAL! on the kid's teal; coral's by its own play
 // THEY SCORED on coral's colour, no cheer; an own goal by the kid's side OOPS! OTHER WAY under an arrow up the court.

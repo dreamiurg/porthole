@@ -48,7 +48,8 @@ contract, module map and Save layout.
   carries on from one of those pages to the next. On the card and Full time pages the sign takes a tap or a long
   press let go on it.
 - **Its own look** (root rule 7): a sunny street court from above, blue-grey asphalt with chalk lines in a concrete
-  curb, sandstone paving, white goals with a diamond net, a light teal kit (the kid's team, #10 and #9, dark numbers)
+  curb, sandstone paving, goals with a diamond net in the colour of the team that scores there (teal's the top one,
+  coral's the bottom, all match long: no words say which way to go), a light teal kit (the kid's team, #10 and #9, dark numbers)
   against coral, the two sides at least 15 L* apart in grayscale and both well off the asphalt, a low sun
   throwing long shadows to the lower right, sun-yellow for everything the kid acts on. Rubik Mono One for the few words
   and digits. Colors live in `render.cpp` only.
@@ -59,7 +60,7 @@ Pages (screen names are prefixed `fc_`):
 | Page | Shows | Goes to |
 | --- | --- | --- |
 | Calibrate (`fc_calibrate`) | the how-to card over the court: hands holding the board flat and a ring that fills while it is still, then the two lines and "Tip to start" | Kickoff (the tip, or the full ring once taught: neutral stored) |
-| Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate | Match (2.4 s) |
+| Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate at the far goal; at a match's first kickoff, and the one after the kid's own goal, three chalk chevrons in the kid's teal from the centre circle toward the top goal, a place further each digit, the plate in the kid's half clear of them (`paint::chevrons`, `showWay_`) | Match (2.4 s) |
 | Match (`fc_match`) | the court, the scoreboard (coral above, teal below, the clock dial between) | Goal (a goal), Full time (the whistle) |
 | Goal (`fc_goal`) | whose goal it was, the ball in the net and the scoreboard digit that changed blinking (`BLINK_MS`): the kid's goal (or coral's own goal) GOAL! on a teal plate; coral's by its own play THEY / SCORED on a coral plate, small, no cheer; an own goal by the kid's side (in off its last touch, `Match::ownGoal`) OOPS! / OTHER WAY on the street-name plate under a chalk arrow up the court. `dbg goalteal`, `goalcoral` and `goalown` open each | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
 | Full time (`fc_fulltime`) | the court cleared: a cup for a win, the score on the two teams' tiles, the go sign (unlit for 1.5 s) | Calibrate (the go sign, once lit) |
@@ -97,7 +98,8 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   tackles and slides, keeper room, the whistle, the kickoff wait, a tap held level), the challenge (each level no easier
   than the last within seed noise, the top level harder than the first), the save, the full-time save and level, the
   result saved once the moment the match is decided (a leave on that very frame included), the court's pages without a
-  fresh-page pause and the leave hold, taps that cannot skip the Goal or Full time page (a press begun on the unlit go
+  fresh-page pause and the leave hold, the way to go (`wayToGo`: the chevrons on the right kickoffs only, each goal its
+  attackers' colour), taps that cannot skip the Goal or Full time page (a press begun on the unlit go
   sign included), the strings, every incrementally drawn frame equal to a full repaint (Full time included, tilting),
   and the playtests' `# match from X Y Z` blocks (the passing bot's recorded moves to a goal) in step with the rules:
   `build/host/test_tiltfc --write-playtests` rewrites them after a rules or tuning change.

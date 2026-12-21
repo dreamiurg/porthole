@@ -1,5 +1,5 @@
 // Tilt FC's look, drawn in code on the RGB565 surface: a sunny street court seen from above, blue-grey asphalt with
-// chalk lines inside a concrete curb, warm sandstone paving round it, white goal frames with a diamond net, teal (the
+// chalk lines inside a concrete curb, warm sandstone paving round it, goals with a diamond net in the colour of the team that scores there, teal (the
 // kid's team) against coral, and a low sun in the upper left throwing long shadows to the lower right. Its own flat
 // colors (render.cpp) and Rubik Mono One (generated/fonts.h), shared with no other game.
 //
@@ -58,6 +58,7 @@ void goSign(int x, int y, bool pressed, bool ready);
 enum Plate : uint8_t { PLATE_SIGN, PLATE_TEAL, PLATE_CORAL };
 void banner(const char* s, int y, const char* sub = nullptr, Plate plate = PLATE_SIGN);
 void upArrow(int x, int tip);                    // a chalk arrow up the court (to coral's goal), its tip at (x, tip)
+void chevrons(int step);                         // Kickoff: chalk chevrons to the kid's goal, `step` (0..2) places on
 void result(int teal, int coral, bool won);      // the Full time page: two big score tiles, a cup for a win
 constexpr int BOARD_X = 428, TILE = 46, CLOCK_R = 17;         // the scoreboard's column and sizes
 inline Box clockBox() { return {BOARD_X - CLOCK_R - 1, CY - CLOCK_R - 1, BOARD_X + CLOCK_R + 2, CY + CLOCK_R + 2}; }

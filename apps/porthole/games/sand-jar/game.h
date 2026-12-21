@@ -47,6 +47,7 @@ class Game final : public App {
   void debugCmd(const char* cmd) override;   // "sand" "rainbow" "beach" "orbits": that mode, freshly poured
   uint32_t steps() const { return jar_->frame; }   // physics steps since the last pour (a pour resets it)
   bool fast() const { return fast_; }               // the grid is in internal RAM (fastmem.h)
+  const Jar& jar() const { return *jar_; }           // for host/test_sand_jar.cpp, after enter()
   bool carding() const { return carding_; }         // the how-to card is up
 
  private:

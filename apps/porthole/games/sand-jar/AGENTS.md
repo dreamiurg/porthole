@@ -17,7 +17,9 @@ on the board as it is held and opens on the line. Being shown it is the toy lear
 jar's colors, in the runtime's Andika (`os/uk_fonts.h`): the card is the only text the game draws.
 
 Then one screen (`sandjar_jar`), full glass. At the top, every game's orange home button (back to the launcher). At the
-bottom, the mode button: a dark pill with a dot per mode, the current one big and ringed; a tap pours the mode of the dot nearest it (the current one's dot does nothing).
+bottom, the mode button: a dark pill with a dot per mode, the current one bigger and ringed. Each dot has its own 24x22 tap
+box (`DOT_W`), 2 px from the next and as low as four of them fit in the glass; a tap pours the mode of the dot nearest it
+(the current one's dot does nothing), so one between two boxes never reaches the sand.
 Both are drawn over the jar. A touch anywhere else is a fingertip in the jar; a touch that *begins* on a button belongs
 to that button until lifted, so tapping a button never also shoves sand.
 
@@ -153,7 +155,7 @@ and the first two after it too.
   upside down, in every mode, the buffer on the glass equals a full redraw of the same state, pixel for pixel; a late
   frame drops the jar to one step a frame for `SLOW_MS`, then back to two. The card (`cardFirst`): up for 2 s while
   due, a tap on the hidden mode button does nothing, then the jar and `done()`; not due, the jar at once; a tip ends it
-  sooner.
+  sooner. The dots (`modeDots`): every corner and gap of the mode button picks the nearest mode, never the sand.
 - The sim: `tilt X Y Z` (milli-g), `shake`, `perf`, `dbg sand|rainbow|beach|orbits`; `debug` prints `mode`, `grains`,
   `sand`, `water`, `bubbles`, `tilt`, `finger`, `shaking`, `steps`, `fast` (the grid in internal RAM). The SDL window's arrow keys turn gravity, space
   shakes; the web emulator has a tilt pad, Upright/Flat and Shake.

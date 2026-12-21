@@ -746,6 +746,50 @@ static void goalPages() {
     CHECK(ink[0][1 - k.team] > 50 && ink[1][1 - k.team] > 50);      // the other: on throughout
   }
 }
+// Which goal is the kid's: a match's first kickoff points chevrons in the kid's colour up the court, a place further each
+// digit, gone at the whistle; so does the kickoff after the kid's own goal, and no other. The top goal wears teal, the
+// bottom one coral, all match long.
+static void wayToGo() {
+  static uint16_t px[gfx565::W * gfx565::H];
+  constexpr uint16_t TEAL_C = c565(0x7FDCCF), CORAL_C = c565(0xF0735E);
+  constexpr canvas::Box LANE = {214, 140, 267, 262};   // from the centre circle to coral's keeper
+  Rig r;
+  auto shot = [&] { gfx565::target(px); r.game.render(); };
+  auto top = [&] { for (int y = LANE.y0; y < LANE.y1; y++) if (count(px, TEAL_C, {LANE.x0, y, LANE.x1, y + 1})) return y; return 999; };
+  auto goals = [&] {
+    const int up = paint::COURT_Y - HALF_H - NET_DEPTH - 3, down = paint::COURT_Y + HALF_H + NET_DEPTH;
+    for (int y : {up, down}) {
+      const canvas::Box bar = {paint::CX - GOAL_HALF, y, paint::CX + GOAL_HALF, y + 3};
+      CHECK(count(px, y == up ? TEAL_C : CORAL_C, bar) > 200 && count(px, y == up ? CORAL_C : TEAL_C, bar) == 0);
+    }
+  };
+  r.enter({nullptr, 0});
+  r.wait(200);
+  r.game.debugCmd("kickoff");
+  int last = 1000;
+  for (int digit = 3; digit > 0; digit--) {
+    r.wait(80); shot(); goals();
+    CHECK(count(px, TEAL_C, LANE) > 900 && top() < last);
+    last = top();
+    r.wait(KICKOFF_MS / 3 - 80);
+  }
+  r.wait(80); shot(); goals();
+  CHECK(r.on("fc_match") && top() == 999);
+  const struct { const char* cmd; bool way; } NEXT[] = {{"goalcoral", false}, {"goalteal", false}, {"goalown", true}};
+  for (const auto& k : NEXT) {
+    r.game.debugCmd(k.cmd);
+    r.wait(GOAL_MS + 80);
+    CHECK(r.on("fc_kickoff"));
+    shot(); goals();
+    CHECK((top() < 200) == k.way);
+    for (int i = 0; i < 2; i++) {   // the count never covers the kid's two: both sides of each show
+      const Player& p = r.game.match().pl[i];
+      const int x = paint::CX + (int)p.p.x, y = paint::COURT_Y + (int)p.p.y;
+      for (int s : {-12, 12}) CHECK(px[(y + 8) * gfx565::W + x + s] == TEAL_C);   // on his shirt, beside the number
+    }
+    r.wait(KICKOFF_MS);
+  }
+}
 static void incrementalEqualsFull() {
   static const char* const PAGES[Game::SC_COUNT] = {"fc_calibrate", "fc_kickoff", "fc_match", "fc_goal", "fc_fulltime"};
   static uint16_t bufs[2][gfx565::W * gfx565::H], whole[gfx565::W * gfx565::H];
@@ -883,6 +927,7 @@ int main(int argc, char** argv) {
   noSkipping();
   strings();
   goalPages();
+  wayToGo();
   incrementalEqualsFull();
   dayOnPickedLight();
   playtestMatches(false);
