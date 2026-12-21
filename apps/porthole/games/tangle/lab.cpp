@@ -74,7 +74,7 @@ void Game::labView(paint::View& v) const {
   v.touch = tune().control == TOUCH;
   if (screen_ != Screen::Lab && !labOn_) return;
   v.labHold = labHold_.progress();
-  v.holdLab = labTapMs_ && ms_ - labTapMs_ < HINT_MS && !labHold_.on();
+  v.holdLab = labTapMs_ && ms_ - labTapMs_ < HINT_MS && v.labHold == 0;
   v.lab = labOn_;
   v.tried = watch_.tried; v.passed = watch_.passed;
   if (labOn_) { v.pressedLab = ui::pressing(in_, paint::LAB_KNOBS); return; }

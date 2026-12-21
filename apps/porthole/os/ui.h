@@ -60,8 +60,8 @@ bool clicked(const Input& in, int cx, int cy, int r);   // the same for a circle
 constexpr uint32_t HOLD_MS = 600;
 // A hold let go too soon leaves its ring for FADE_MS, fading from where it got to (at least FADE_MIN, so a quick tap
 // shows the ring starting): a kid who taps the sign sees it wants a hold.
-constexpr uint32_t FADE_MS = 600;
-constexpr float FADE_MIN = 0.25f;
+constexpr uint32_t FADE_MS = 900;
+constexpr float FADE_MIN = 0.5f;
 class Hold {
  public:
   void step(bool on, uint32_t ms) {
@@ -69,12 +69,16 @@ class Hold {
     if (!on && on_) { offMs_ = ms; fading_ = true; }
     on_ = on; ms_ = ms;
   }
-  bool on() const { return on_; }   // a finger on it now (progress() may still be a ring fading)
-  float progress(uint32_t holdMs = HOLD_MS) const {   // 0..1 over holdMs: a weighty choice may ask longer
-    if (on_) return ms_ - fromMs_ >= holdMs ? 1 : (float)(ms_ - fromMs_) / holdMs;
+  bool on() const { return on_; }   // a finger on it now
+  float progress(uint32_t holdMs = HOLD_MS) const {   // 0..1 over holdMs while held, else 0: a weighty choice may ask longer
+    if (!on_) return 0;
+    return ms_ - fromMs_ >= holdMs ? 1 : (float)(ms_ - fromMs_) / holdMs;
+  }
+  float ring() const {   // the home sign's ring to draw: progress(), or after an early let-go the fade
+    if (on_) return progress();
     const uint32_t gone = ms_ - offMs_, held = offMs_ - fromMs_;
-    if (!fading_ || gone >= FADE_MS || held >= holdMs) return 0;
-    const float at = (float)held / holdMs;
+    if (!fading_ || gone >= FADE_MS || held >= HOLD_MS) return 0;
+    const float at = (float)held / HOLD_MS;
     return (at > FADE_MIN ? at : FADE_MIN) * (FADE_MS - gone) / FADE_MS;
   }
 

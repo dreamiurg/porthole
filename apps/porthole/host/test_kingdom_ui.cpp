@@ -152,7 +152,7 @@ void menuPreservesCursor() {
   p.tap(layout::MENU); p.tap(layout::HOME); cursorEqual(p.game.save().cursor, original);
   p.tap(layout::MENU); p.tap(TOOLS[3]); assert(p.game.save().cursor.mode == REST);
   p.tap(layout::NEXT); assert(p.game.save().cursor.mode == REST);
-  p.tap(layout::HOME); cursorEqual(p.game.save().cursor, original); p.tap(layout::MENU);
+  p.tap(layout::HOME); assert(p.game.save().cursor.mode == MENU);   // Rest, opened from the pack: back to it
   p.tap(layout::HOME); assert(!p.game.wantsHome()); cursorEqual(p.game.save().cursor, original);   // the pack: back
   p.tap(layout::HOME); assert(p.game.wantsHome() && !p.game.wantsHome()); cursorEqual(p.game.save().cursor, original);
 }
@@ -174,6 +174,7 @@ void overviewNavigation() {
       p.tap(layout::HOME); assert(p.game.save().cursor.mode == overview && p.game.save().cursor.infoPage == i);
       saved = p.snapshot(); p.start(&saved); cursorEqual(saved.cursor, p.game.save().cursor); worldEqual(original, p.game.save());
     }
+    p.tap(layout::HOME); assert(p.game.save().cursor.mode == MENU);   // the overview: back to the pack
     p.tap(layout::HOME); cursorEqual(original.cursor, p.game.save().cursor); worldEqual(original, p.game.save());
     p.tap(layout::MENU); p.tap(TOOLS[tool]); p.tap(layout::MENU);
     assert(p.game.save().cursor.mode == MENU); cursorEqual(p.game.save().returnCursor, original.cursor);
@@ -209,6 +210,7 @@ void travelAndRest() {
   p.tap(layout::HOME); assert(p.game.save().cursor.mode == MAP && !p.game.wantsHome());
   p.tap(layout::PLACES[BRIDGE]); p.tap(layout::MENU); assert(p.game.save().cursor.mode == MENU);
   p.tap(TOOLS[4]); p.tap(layout::MENU); p.tap(TOOLS[3]); assert(p.game.save().cursor.mode == REST);
+  p.tap(layout::HOME); assert(p.game.save().cursor.mode == MENU);
   p.tap(layout::HOME); assert(p.game.save().cursor.mode == MAP && p.game.save().day == day);
   p.tap(layout::MENU); p.tap(TOOLS[3]); p.tap(layout::NEXT);
   assert(p.game.save().cursor.mode == MAP && p.game.save().day == day + 1);

@@ -92,7 +92,7 @@ bool Game::leaving() {
   in_.hit(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);   // for the UI audit
   return hold() >= 1;   // the ring's rule (os/ui.h), not the tracker's long press
 }
-float Game::hold() const { return screen_ == SC_PLAY ? hold_.progress() : 0; }
+float Game::hold() const { return screen_ == SC_PLAY ? hold_.ring() : 0; }
 
 // The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
 // the ring settled on (the tip rolls the ball: that is the lesson). Taught, a full ring starts it.

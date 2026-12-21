@@ -222,15 +222,15 @@ static void calloutOnce() {
 static void holdRingFades() {
   ui::Hold h;
   h.step(true, 1000); h.step(true, 1060); h.step(false, 1070);
-  CHECK(!h.on() && h.progress() >= ui::FADE_MIN * 0.95f);
+  CHECK(!h.on() && h.progress() == 0 && h.ring() >= ui::FADE_MIN * 0.95f);   // the hold itself is over
   h.step(false, 1070 + ui::FADE_MS / 2);
-  CHECK(h.progress() > 0 && h.progress() < ui::FADE_MIN);
+  CHECK(h.ring() > 0 && h.ring() < ui::FADE_MIN);
   h.step(false, 1070 + ui::FADE_MS);
-  CHECK(h.progress() == 0);
+  CHECK(h.ring() == 0);
   h.step(true, 3000); h.step(true, 3000 + ui::HOLD_MS);
-  CHECK(h.progress() == 1);
+  CHECK(h.progress() == 1 && h.ring() == 1);
   h.step(false, 3000 + ui::HOLD_MS + 10);
-  CHECK(h.progress() == 0);
+  CHECK(h.progress() == 0 && h.ring() == 0);
 }
 int main() {
   holdRingFades();

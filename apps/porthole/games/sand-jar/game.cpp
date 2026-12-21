@@ -1,5 +1,6 @@
 #include "game.h"
 #include <math.h>
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <initializer_list>
@@ -212,7 +213,7 @@ void Game::touch() {
   if (in_.pressed) buttonTouch_ = overHome(in_.x, in_.y) || overMode(in_.x, in_.y);
   if (buttonTouch_ && home) wantsHome_ = true;
   if (buttonTouch_ && mode && !carding_) {   // the dot nearest the finger (drawModes)
-    const int m = (in_.x * 3 + 1 - DOT_X0 + DOT_DX / 2) / DOT_DX, pick = m < 0 ? 0 : m >= MODE_COUNT ? MODE_COUNT - 1 : m;
+    const int m = (in_.x * 3 + 1 - DOT_X0 + DOT_DX / 2) / DOT_DX, pick = std::clamp(m, 0, MODE_COUNT - 1);
     if (pick != jar_->mode) pour((Mode)pick);
   }
   Finger& f = jar_->finger;

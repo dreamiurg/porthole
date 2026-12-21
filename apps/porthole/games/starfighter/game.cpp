@@ -86,7 +86,7 @@ void Game::updateFlight(uint32_t dt) {
 }
 void Game::render() {
   const paint::Page pages[] = {paint::Page::Title, paint::Page::Calibrate, paint::Page::Brief, paint::Page::Flight};
-  const paint::View view = {pages[(int)screen_], &run_, ms_, bank_, (uint16_t)(hold_.progress() * 1000), &card_,
+  const paint::View view = {pages[(int)screen_], &run_, ms_, bank_, (uint16_t)(hold_.ring() * 1000), &card_,
                             ui::pressingSign(in_)};
   paint::draw(view);
 }

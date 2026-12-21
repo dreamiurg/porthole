@@ -112,7 +112,7 @@ bool Game::leaving() {
   UiAudit::add(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);
   return hold() >= 1;
 }
-float Game::hold() const { return inPlay() ? hold_.progress() : 0; }
+float Game::hold() const { return inPlay() ? hold_.ring() : 0; }
 
 // The how-to card (os/howto.h): held flat and still the ring fills, then the two lines, and a tip starts the match
 // from the grip the ring settled on.
@@ -238,8 +238,8 @@ void Game::drawPitch() {
 // The kid's number 10 alone in the centre circle, under the how-to card.
 void Game::drawCalibrate() {
   paint::court();
-  paint::playerShadow(CX, paint::COURT_Y);
-  paint::player(CX, paint::COURT_Y, {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
+  paint::playerShadow(sx(0), sy(0));
+  paint::player(sx(0), sy(0), {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
   paint::card(card_, paint::LINES);
   ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }

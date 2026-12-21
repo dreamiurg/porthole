@@ -239,14 +239,14 @@ paint::View Game::view() const {
   v.countLeftMs = t >= COUNT_MS ? 0 : COUNT_MS - t;
   v.pageMs = t;
   v.holding = stick_.holding();
-  v.exitHold = hold_.progress();
+  v.exitHold = hold_.ring();
   v.signDown = ui::pressingSign(in_);
   v.card = &card_;
   v.fast = !round_.p[you_].alive;
   v.firstRound = rounds_ == 1;
   v.hopLeft = !round_.p[you_].hopped;
   v.noHop = noHopMs_ && ms_ - noHopMs_ < HINT_MS;
-  v.holdHome = exitTapMs_ && ms_ - exitTapMs_ < HINT_MS && !hold_.on();
+  v.holdHome = exitTapMs_ && ms_ - exitTapMs_ < HINT_MS && hold_.progress() == 0;
   v.matchWinner = leader();
   const bool buttons = screen_ == Screen::Title || screen_ == Screen::Win || screen_ == Screen::Lobby;
   v.pressedMain = again_ || (buttons && ui::pressing(in_, screen_ == Screen::Title ? playBox() : paint::MAIN));

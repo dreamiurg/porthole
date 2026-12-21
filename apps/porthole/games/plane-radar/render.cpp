@@ -183,9 +183,10 @@ constexpr howto::Look LOOK = {CALL, HOME_C, FAINT, RING_C, BG, c565(0xE8B890), B
 void draw(const View& v) {   // the menu's sign goes back to the scope; everywhere else it goes home
   if (v.page == P_MENU) menu(v);
   else {
+    const bool words = v.page != P_CARD;   // the card's text covers the scope's
     scope(v.up, v.range);
-    if (v.snap->state == air::S_LIVE) live(v, v.page != P_CARD);
-    else { menuButton(); if (v.page != P_CARD) note(stateText(v.snap->state)); }
+    if (v.snap->state == air::S_LIVE) live(v, words);
+    else { menuButton(); if (words) note(stateText(v.snap->state)); }
     if (v.page == P_CARD) howto::draw(*v.card, LINES, LOOK);
   }
   ui::sign565(v.page == P_MENU, v.signDown);

@@ -37,8 +37,8 @@ class Card {
   static constexpr int RING_DOTS_KEY = 72;       // howto::RING_DOTS (declared below)
 
   // A fresh card. teach false: the ring alone, and a full ring is GO. A TAP pose has no ring: it shows the lines and
-  // a tap starts it (taught or not: a tap game has no grip to wait for). upright: only a board held up (`up`) fills the
-  // ring, and one lying flat is asked to "Hold it up" (a game that cannot be played flat: Star Fighter, Rally).
+  // a tap starts it (taught or not: a tap game has no grip to wait for). upright: only a board held up (`steer::upright`) fills the
+  // ring, and one lying flat is asked to "Hold it up" (a game that cannot be played flat, such as Star Fighter).
   void begin(Pose pose, bool teach, bool upright = false) {
     pose_ = pose; teach_ = teach; upright_ = upright; down_ = false; steady_ = {}; stillMs_ = wobbleMs_ = moveMs_ = calmMs_ = 0; lastMs_ = shownMs_ = 0;
     started_ = false; avg_ = {0, 0, 0}; avgN_ = 0;
@@ -48,7 +48,7 @@ class Card {
   void step(tilt::Grav g, uint32_t ms, bool tapped) {
     const uint32_t dt = started_ ? ms - lastMs_ : 0;
     lastMs_ = ms; started_ = true;
-    down_ = upright_ && !up(g);
+    down_ = upright_ && !steer::upright(g);
     if (down_) return;   // held flat: nothing counts, toward the ring (not even as a wobble) or as the start move
     steady_.add(g.x, g.y, g.z, ms);
     if (steer::plausible(g)) average(g);
@@ -62,7 +62,6 @@ class Card {
   bool elbows() const { return wobbleMs_ >= WOBBLE_MS; }   // the second line says "Rest your elbows"
   bool flat() const { return phase_ == HOLD && down_; }     // an upright card held flat: the second line says "Hold it up"
   // Held up: the screen's bottom toward the floor, within about 50 degrees of standing.
-  static bool up(tilt::Grav g) { return steer::plausible(g) && g.y >= 400 && (int64_t)g.x * g.x + (int64_t)g.y * g.y >= 650 * 650; }
   // The picture's rock while the lines show (degrees, a slow swing that shows the start move), 0 while holding.
   float rock() const { return phase_ == SHOW && pose_ != TAP ? ROCK_DEG * sinf((float)(shownMs_ / ROCK_STEP_MS * ROCK_STEP_MS) * 6.2832f / ROCK_MS) : 0; }   // in steps, as key()
   // What a game repainting only what moved keys the card's box by: the ring's dots while holding, the rock's frame after.

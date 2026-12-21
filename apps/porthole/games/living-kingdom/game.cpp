@@ -180,8 +180,8 @@ void Game::updateRest() {
   if (clicked(layout::MENU)) { closeInfo(); openMenu(); return; }
   if (save_.returnCursor.mode == MAP && clicked(layout::NEXT)) { save_.cursor.mode = MAP; rest(save_); mode(MAP); }
 }
-// The one sign at 12 o'clock: on an overlay (the pack, party, items, journal, travel, rest) an arrow back one screen,
-// to the page it was opened over (a party member or an item to its overview); elsewhere the house, home. The title
+// The one sign at 12 o'clock: on an overlay (the pack, party, items, journal, travel, rest) an arrow back one screen:
+// the pack and travel to the page they were opened over, a party member or an item to its overview, the rest to the pack; elsewhere the house, home. The title
 // page's own taps come next; true when nothing else is to be done.
 bool Game::updateSign() {
   if (!clicked(layout::HOME)) {
@@ -192,7 +192,8 @@ bool Game::updateSign() {
   const uint8_t m = save_.cursor.mode;
   if (title_ || !overlay()) home_ = true;
   else if (m == PARTY || m == INVENTORY) mode(m == PARTY ? PARTY_OVERVIEW : INVENTORY_OVERVIEW);
-  else closeInfo();
+  else if (m == MENU || m == TRAVEL) closeInfo();
+  else mode(MENU);   // opened from the pack: back to it (its return cursor is still the page under it)
   return true;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {

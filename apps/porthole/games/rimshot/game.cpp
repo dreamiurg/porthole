@@ -152,7 +152,7 @@ void Game::render() {
   v.card = page_ == paint::Page::Hold ? &card_ : nullptr;
   v.newBest = newBest_;
   v.signDown = ui::pressingSign(in_);
-  v.signHold = page_ == paint::Page::Play ? hold_.progress() : 0;
+  v.signHold = page_ == paint::Page::Play ? hold_.ring() : 0;
   v.pressPlay = pressing(page_ == paint::Page::Pause ? paint::RESUME : paint::PLAY);
   paint::draw(v);
 }
