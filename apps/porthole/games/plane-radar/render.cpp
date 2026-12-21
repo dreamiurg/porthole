@@ -121,7 +121,7 @@ void tag(const air::Plane& p, Placed at, const bool* show, Memory& m) {
     if (show[i] && line[i][0]) { font::text(f, line[i], t.x, y, ink[i]); y += f.lineHeight; }
 }
 
-void live(const View& v) {
+void live(const View& v, bool words) {   // words false: the planes alone (under the how-to card, whose lines go there)
   const air::Snapshot& s = *v.snap;
   Memory& m = *v.mem;
   Placed* at = m.at;
@@ -132,6 +132,7 @@ void live(const View& v) {
   }
   menuButton();   // under the planes: the one right over home stays in sight
   for (int i = 0; i < s.n; i++) plane(s.planes[i], at[i], v.up);
+  if (!words) return;
   if (!s.n) { note("No planes nearby right now."); return; }
   if (!v.show[SHOW_CALL] && !v.show[SHOW_ROUTE] && !v.show[SHOW_ALT]) return;
   m.nTaken = 0;
@@ -183,8 +184,8 @@ void draw(const View& v) {   // the menu's sign goes back to the scope; everywhe
   if (v.page == P_MENU) menu(v);
   else {
     scope(v.up, v.range);
-    if (v.snap->state == air::S_LIVE) live(v);
-    else { menuButton(); note(stateText(v.snap->state)); }
+    if (v.snap->state == air::S_LIVE) live(v, v.page != P_CARD);
+    else { menuButton(); if (v.page != P_CARD) note(stateText(v.snap->state)); }
     if (v.page == P_CARD) howto::draw(*v.card, LINES, LOOK);
   }
   ui::sign565(v.page == P_MENU, v.signDown);
