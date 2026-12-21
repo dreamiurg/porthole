@@ -1,0 +1,148 @@
+// Self-check for the how-to card (os/howto.h) and when a game teaches itself (shell/teach.h): the ring fills only while
+// the board is still and a wobble pauses it, the elbows line after four seconds of wobble, the move starts the game and
+// a spike does not, a learned game starts on a full ring; and the shell's rule (first round, two weeks away, demo).
+// Run: make test
+#include "host/check.h"
+#include <map>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <string>
+#include <vector>
+#include "host/grip.h"
+#include "howto.h"
+#include "teach.h"
+
+using namespace grip;
+static int checks = 0;
+static uint32_t now = 1000;
+
+static void run(howto::Card& c, Grav g, uint32_t ms, bool tap = false) {
+  for (uint32_t t = 0; t < ms; t += 33) { c.step(g, now, tap); now += 33; }
+}
+
+static void ringFillsWhileStill() {
+  howto::Card c;
+  c.begin(howto::WHEEL, true);
+  CHECK(c.phase() == howto::HOLD && c.ring() == 0 && !strcmp(c.holdLine(), "Hold it like this"));
+  run(c, UPRIGHT, 600);
+  const float half = c.ring();
+  CHECK(half > 0.2f && half < 0.8f);
+  // A wobble pauses the ring: it never goes back to zero.
+  for (int i = 0; i < 20; i++) { c.step(i % 2 ? rolled(20) : rolled(-20), now, false); now += 33; }
+  CHECK(c.phase() == howto::HOLD && c.ring() >= half && !c.elbows());
+  run(c, UPRIGHT, 1400);
+  CHECK(c.phase() == howto::SHOW && c.ring() == 1);
+  CHECK(abs(c.neutral().y - 1000) < 20 && !strcmp(c.startLine(), "Turn to start"));
+}
+
+static void elbowsAfterWobble() {
+  howto::Card c;
+  c.begin(howto::TRAY, true);
+  CHECK(!strcmp(c.holdLine(), "Hold it flat") && !strcmp(c.stillLine(), "Keep still"));
+  for (int i = 0; i < 150; i++) { c.step(i % 2 ? gravityFor(300, 0, FLAT) : gravityFor(-300, 0, FLAT), now, false); now += 33; }
+  CHECK(c.phase() == howto::HOLD && c.elbows() && !strcmp(c.stillLine(), "Rest your elbows"));
+}
+
+static void moveStarts() {
+  howto::Card wheel;
+  wheel.begin(howto::WHEEL, true);
+  run(wheel, UPRIGHT, 1800);
+  CHECK(wheel.phase() == howto::SHOW);
+  run(wheel, UPRIGHT, 2000, true);   // a tap or holding on is not the move
+  CHECK(wheel.phase() == howto::SHOW);
+  wheel.step(rolled(40), now, false); now += 33;   // one spike
+  run(wheel, UPRIGHT, 200);
+  CHECK(wheel.phase() == howto::SHOW);
+  run(wheel, rolled(25), 300);   // a turn, held
+  CHECK(wheel.go());
+
+  howto::Card tray;
+  tray.begin(howto::TRAY, true);
+  run(tray, FLAT, 1800);
+  run(tray, gravityFor(0, 100, FLAT), 500);   // a little tip stays under TIP_DEG
+  CHECK(tray.phase() == howto::SHOW);
+  run(tray, gravityFor(0, 300, FLAT), 300);
+  CHECK(tray.go() && !strcmp(tray.startLine(), "Tip to start"));
+
+  howto::Card tap;
+  tap.begin(howto::TAP, true);
+  CHECK(tap.phase() == howto::SHOW && tap.ring() == 1);
+  run(tap, rolled(60), 500);
+  CHECK(!tap.go());
+  tap.step(FLAT, now, true);
+  CHECK(tap.go() && !strcmp(tap.startLine(), "Tap to start"));
+}
+
+static void learnedStartsOnRing() {
+  howto::Card c;
+  c.begin(howto::WHEEL, false);
+  run(c, UPRIGHT, 1200);
+  CHECK(c.phase() == howto::HOLD);
+  run(c, UPRIGHT, 400);
+  CHECK(c.go());
+}
+
+struct MemStore : shell::Store {
+  std::map<std::string, std::vector<uint8_t>> m;
+  int writes = 0;
+  size_t load(const char* ns, const char* key, void* buf, size_t max) override {
+    auto it = m.find(std::string(ns) + "/" + key);
+    if (it == m.end() || it->second.size() > max) return 0;
+    memcpy(buf, it->second.data(), it->second.size());
+    return it->second.size();
+  }
+  bool save(const char* ns, const char* key, const void* d, size_t n) override {
+    writes++; m[std::string(ns) + "/" + key].assign((const uint8_t*)d, (const uint8_t*)d + n); return true;
+  }
+  void erase(const char* ns, const char* key) override { m.erase(std::string(ns) + "/" + key); }
+};
+
+static void teachRule() {
+  MemStore st;
+  shell::KidTeach t;
+  const uint32_t DAY = 86400, today = 1798000000;   // 2026-12-24, a set clock
+  t.open(st, 0, "racing", today, false);
+  CHECK(t.due());   // never played
+  t.open(st, 0, "racing", today, false);
+  CHECK(t.due());   // opened, never finished a round
+  t.done();
+  CHECK(!t.due());
+  const int w = st.writes;
+  t.done();
+  CHECK(st.writes == w);   // later rounds write nothing
+  t.open(st, 0, "racing", today + DAY, false);
+  CHECK(!t.due());
+  t.open(st, 1, "racing", today + DAY, false);
+  CHECK(t.due());   // another kid
+  t.open(st, 0, "tiltfc", today + DAY, false);
+  CHECK(t.due());   // another game
+  t.open(st, 0, "racing", today + 14 * DAY, false);
+  CHECK(!t.due());  // 13 days away
+  t.open(st, 0, "racing", today + 28 * DAY, false);
+  CHECK(t.due());   // two weeks away: taught again
+  t.open(st, 0, "racing", today + 28 * DAY, false);
+  CHECK(t.due());   // until a round is finished
+  t.done();
+  t.open(st, 0, "racing", today + 29 * DAY, false);
+  CHECK(!t.due());
+  t.open(st, 0, "racing", 1000, false);   // a clock never set says nothing about time away
+  CHECK(!t.due());
+  const int w2 = st.writes;
+  t.open(st, 2, "racing", today, true);   // demo: every visitor is new, nothing written
+  t.done();
+  CHECK(t.due() == false && st.writes == w2);
+  t.open(st, 2, "racing", today, true);
+  CHECK(t.due());
+  CHECK(shell::teachTag("racing") != 0 && !(shell::teachTag("racing") & shell::TeachSave::DONE));
+}
+
+int main() {
+  ringFillsWhileStill();
+  elbowsAfterWobble();
+  moveStarts();
+  learnedStartsOnRing();
+  teachRule();
+  printf("test_howto: %d checks passed\n", checks);
+  return 0;
+}

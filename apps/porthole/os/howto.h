@@ -1,0 +1,108 @@
+// The how-to card: how a game teaches itself in about five seconds, on the page that already waits for a steady grip.
+// One component every tilt game calls (design: "Meetup feedback: every game teaches itself in five seconds").
+//
+// State 1, hold: a picture of hands and the board in the game's pose (a wheel held upright, a tray held flat, or a
+// finger tapping), "Hold it like this" / "Hold it flat", and a ring round the picture that fills only while the board is
+// still. A wobble pauses the ring (it never starts over); after WOBBLE_MS of wobble the line asks to rest the elbows.
+// State 2, ring full: the game's two lines (at most five words each) and "Turn to start" / "Tip to start" / "Tap to
+// start"; doing the move starts the game. No button and no word "calibrate".
+// A game that is not teaching (AppEnter::teach, os/app.h, says it was learned) skips state 2: a full ring starts it.
+// The neutral the ring settled on is the game's calibrated grip. Header for the logic, howto.cpp for the drawing,
+// which takes the game's own colors and text so the card looks like the game. host/test_howto.cpp checks it.
+#pragma once
+#include <stdint.h>
+#include "input.h"
+#include "steer.h"
+#include "tilt.h"
+
+namespace howto {
+enum Pose : uint8_t { WHEEL, TRAY, TAP };   // held upright like a wheel, flat like a tray, or a finger on the glass
+enum Phase : uint8_t { HOLD, SHOW, GO };    // the ring filling, the two lines, the move made: play
+
+struct Lines { const char* first; const char* second; Pose pose; };   // the page's table, per game
+
+class Card {
+ public:
+  static constexpr uint32_t RING_MS = 1200;     // still this long (in all) fills the ring
+  static constexpr uint32_t WOBBLE_MS = 4000;   // wobbling this long (in all) asks to rest the elbows
+  static constexpr uint32_t CALM_MS = 200;      // a still reading this long before the ring moves
+  static constexpr uint32_t MOVE_MS = 150;      // the start move held this long: a spike is not a move
+  static constexpr float TURN_DEG = 15, TIP_DEG = 12;
+
+  // A fresh card. teach false: the ring alone, and a full ring is GO. A TAP pose has no ring: it shows the lines and
+  // a tap starts it (taught or not: a tap game has no grip to wait for).
+  void begin(Pose pose, bool teach) {
+    pose_ = pose; teach_ = teach; steady_ = {}; stillMs_ = wobbleMs_ = moveMs_ = calmMs_ = 0; lastMs_ = 0; started_ = false;
+    phase_ = pose == TAP ? SHOW : HOLD;
+  }
+  // Every frame: the board's gravity (Input::gx/gy/gz) and a tap anywhere on the glass that the game did not take.
+  void step(tilt::Grav g, uint32_t ms, bool tapped) {
+    const uint32_t dt = started_ ? ms - lastMs_ : 0;
+    lastMs_ = ms; started_ = true;
+    steady_.add(g.x, g.y, g.z, ms);
+    if (phase_ == HOLD) hold(g, ms, dt);
+    else if (phase_ == SHOW) show(g, dt, tapped);
+  }
+  Pose pose() const { return pose_; }
+  Phase phase() const { return phase_; }
+  bool go() const { return phase_ == GO; }
+  float ring() const { return phase_ == HOLD ? (float)stillMs_ / RING_MS : 1; }
+  bool elbows() const { return wobbleMs_ >= WOBBLE_MS; }   // the second line says "Rest your elbows"
+  tilt::Grav neutral() const { return neutral_; }          // the grip the ring settled on (TAP: lying flat)
+  const char* holdLine() const { return pose_ == TRAY ? "Hold it flat" : "Hold it like this"; }
+  const char* stillLine() const { return elbows() ? "Rest your elbows" : "Keep still"; }
+  const char* startLine() const { return pose_ == WHEEL ? "Turn to start" : pose_ == TRAY ? "Tip to start" : "Tap to start"; }
+
+ private:
+  // Still: the steady grip (tilt::Steady), and this reading and every one for CALM_MS on it. Steady alone forgives a
+  // board rocking between two places (half its window agrees); a ring must not fill for that.
+  void hold(tilt::Grav g, uint32_t ms, uint32_t dt) {
+    tilt::Grav n;
+    const bool on = steady_.get(ms, &n) && near(g, n);
+    calmMs_ = on ? calmMs_ + dt : 0;
+    if (calmMs_ < CALM_MS) { wobbleMs_ += dt; return; }   // paused, never back to zero
+    stillMs_ += dt;
+    if (stillMs_ < RING_MS) return;
+    neutral_ = n;
+    phase_ = teach_ ? SHOW : GO;
+  }
+  void show(tilt::Grav g, uint32_t dt, bool tapped) {
+    if (pose_ == TAP) { if (tapped) phase_ = GO; return; }
+    const bool moved = steer::plausible(g) && (pose_ == WHEEL ? fabsf(steer::roll(g, neutral_)) >= TURN_DEG : tipped(g));
+    moveMs_ = moved ? moveMs_ + dt : 0;
+    if (moveMs_ >= MOVE_MS) phase_ = GO;
+  }
+  static bool near(tilt::Grav g, tilt::Grav n) {
+    const int64_t dx = g.x - n.x, dy = g.y - n.y, dz = g.z - n.z, a = tilt::Steady::AGREE_MG;
+    return dx * dx + dy * dy + dz * dz <= a * a;
+  }
+  bool tipped(tilt::Grav g) const {
+    const steer::Tip t = steer::hand(g, neutral_);
+    return t.x * t.x + t.y * t.y >= TIP_DEG * TIP_DEG;
+  }
+  tilt::Steady steady_;
+  tilt::Grav neutral_ = {0, 0, -1000};
+  uint32_t stillMs_ = 0, wobbleMs_ = 0, calmMs_ = 0, moveMs_ = 0, lastMs_ = 0;
+  Pose pose_ = TRAY;
+  Phase phase_ = HOLD;
+  bool teach_ = true, started_ = false;
+};
+
+// The card's look, in the game's own colors (RGB565) and its own text: `text` draws one line centred on cx with its top
+// at y (big: the card's main line; small: the rest) and returns nothing. Everything is drawn with os/canvas.h, so a
+// game repainting a clip box gets it right.
+struct Look {
+  uint16_t ink;      // the lines
+  uint16_t accent;   // the ring as it fills, the start pill
+  uint16_t track;    // the ring still to fill
+  uint16_t board;    // the board in the picture
+  uint16_t glass;    // its screen
+  uint16_t skin;     // the hands
+  uint16_t pillInk;  // the start line on the pill
+  void (*text)(const char* s, int cx, int y, uint16_t color, bool big);
+};
+// Darkens the game's page under the card (the clip box only), then draws the card for its phase. Draw it over the
+// page every frame the card is up; the shell's home sign goes on top after it (ui::sign565).
+void draw(const Card& card, const Lines& lines, const Look& look);
+void shade();   // the darkening alone (halves every channel in the clip box)
+}  // namespace howto

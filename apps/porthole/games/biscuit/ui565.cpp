@@ -93,16 +93,7 @@ void roundButton(const Input& in, const Box& b, const char* label) {
 }
 
 bool homeTapped(const Input& in) { return in.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R); }
-void home(const Input& in) {   // ui::drawHome at 3x: a dark rim, the orange disc (sunk while pressed), the white house
-  const int dx = in.x - HOME_CX, dh = in.y - HOME_CY;   // pressed exactly where homeTapped() hits
-  const int dy = in.down && dx * dx + dh * dh <= HOME_HIT_R * HOME_HIT_R ? 3 : 0;
-  const uint16_t orange = rgb(PALETTE_RGB[C_ORANGE]);
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 - 2 + dy, 31, dy ? pressed(orange) : orange);
-  const gfx::Sprite& g = ui::HOME_GLYPH;
-  for (int y = 0; y < g.h; y++) for (int x = 0; x < g.w; x++)
-    if (g.px[y * g.w + x] != C_T) gfx565::rect((HOME_CX - 4 + x) * 3, (HOME_CY - 5 + y) * 3 + dy, 3, 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+void home(const Input& in) { ui::sign565(false, ui::pressingSign(in)); }
 
 void top(const Input& in, const char* title, int stars) {
   button(in, BACK_BUTTON);

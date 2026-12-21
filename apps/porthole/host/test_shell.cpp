@@ -2217,7 +2217,7 @@ static void sideStore() {
   SideApp::Blob kept; assert(st.load("side", "s0", &kept, sizeof kept) == sizeof kept && kept.version == 2 && kept.value == 8);
   // A kid made in the slot again starts with no side blob: create erases it like the game's save
   const char* stores[MAX_STORES]; const int n = sh.debugStores(stores);
-  assert(n == 2 && !strcmp(stores[0], "stub") && !strcmp(stores[1], "side"));
+  assert(n == 3 && !strcmp(stores[0], "stub") && !strcmp(stores[1], "side") && !strcmp(stores[2], shell::TEACH_NS));   // the how-to rows go too
 }
 
 // Demo mode (shell/demo.cpp): a guest in RAM, the six demo games in their order, the screen kept lit, an idle board
