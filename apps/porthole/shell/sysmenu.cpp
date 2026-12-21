@@ -224,8 +224,9 @@ void Shell::drawAdminSwitches() {
   stextC(80, 58, "For a table of strangers", C_LTGRAY);
   sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
   stextC(80, 89, "A guest, every game, no codes", C_LTGRAY);
-  stextC(80, 98, "or limits. Nothing is saved.", C_LTGRAY);
-  stextC(80, 107, "Leave: hold battery 5 s.", C_LTGRAY);
+  stextC(80, 98, "or limits. Nothing is kept", C_LTGRAY);
+  stextC(80, 107, "for the next visitor.", C_LTGRAY);
+  stextC(80, 116, "Leave: hold battery 5 s.", C_LTGRAY);
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
