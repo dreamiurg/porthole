@@ -60,7 +60,7 @@ class Card {
   bool go() const { return phase_ == GO; }
   float ring() const { return phase_ == HOLD ? (float)stillMs_ / RING_MS : 1; }
   bool elbows() const { return wobbleMs_ >= WOBBLE_MS; }   // the second line says "Rest your elbows"
-  bool flat() const { return phase_ == HOLD && down_; }     // an upright card held flat: the second line says "Hold it up"
+  bool flat() const { return phase_ != GO && down_; }       // an upright card held flat: the second line, or the pill, says "Hold it up"
   // Held up: the screen's bottom toward the floor, within about 50 degrees of standing.
   // The picture's rock while the lines show (degrees, a slow swing that shows the start move), 0 while holding.
   float rock() const { return phase_ == SHOW && pose_ != TAP ? ROCK_DEG * sinf((float)(shownMs_ / ROCK_STEP_MS * ROCK_STEP_MS) * 6.2832f / ROCK_MS) : 0; }   // in steps, as key()
@@ -69,7 +69,7 @@ class Card {
   tilt::Grav neutral() const { return neutral_; }          // the grip the ring settled on (TAP: lying flat)
   const char* holdLine() const { return pose_ == TRAY ? "Hold it flat" : "Hold it like this"; }
   const char* stillLine() const { return flat() ? "Hold it up" : elbows() ? "Rest your elbows" : "Keep still"; }
-  const char* startLine() const { return pose_ == WHEEL ? "Turn to start" : pose_ == TRAY ? "Tip to start" : "Tap to start"; }
+  const char* startLine() const { return flat() ? "Hold it up" : pose_ == WHEEL ? "Turn to start" : pose_ == TRAY ? "Tip to start" : "Tap to start"; }
 
  private:
   // Still: the steady grip (tilt::Steady), and this reading and every one for CALM_MS on it. Steady alone forgives a
