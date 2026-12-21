@@ -5,7 +5,7 @@
 
 namespace howto {
 namespace {
-constexpr int CX = 240, PIC_Y = 178, RING_R = 104, DOT_R = 8, DOTS = 72;
+constexpr int CX = RING_X, PIC_Y = RING_Y, DOT_R = RING_DOT, DOTS = RING_DOTS;
 
 void ellipse(int cx, int cy, int rx, int ry, uint16_t c) {
   for (int y = -ry; y <= ry; y++) {
@@ -67,6 +67,6 @@ void draw(const Card& card, const Lines& lines, const Look& l) {
   l.text(lines.first, CX, 276, l.ink, false);
   l.text(lines.second, CX, 318, l.ink, false);
   canvas::roundBox({CX - 120, 372, CX + 120, 428}, 28, l.accent);
-  l.text(card.startLine(), CX, 384, l.pillInk, true);
+  l.text(card.startLine(), CX, 387, l.pillInk, false);
 }
 }  // namespace howto

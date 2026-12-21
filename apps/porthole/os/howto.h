@@ -11,6 +11,7 @@
 // which takes the game's own colors and text so the card looks like the game. host/test_howto.cpp checks it.
 #pragma once
 #include <stdint.h>
+#include "canvas.h"
 #include "input.h"
 #include "steer.h"
 #include "tilt.h"
@@ -89,8 +90,8 @@ class Card {
 };
 
 // The card's look, in the game's own colors (RGB565) and its own text: `text` draws one line centred on cx with its top
-// at y (big: the card's main line; small: the rest) and returns nothing. Everything is drawn with os/canvas.h, so a
-// game repainting a clip box gets it right.
+// at y, big (the hold line) or not (the rest). A game's not-big font fits a five-word line in 430 px and the start
+// line in 220. Everything is drawn with os/canvas.h, so a game repainting a clip box gets it right.
 struct Look {
   uint16_t ink;      // the lines
   uint16_t accent;   // the ring as it fills, the start pill
@@ -104,5 +105,10 @@ struct Look {
 // Darkens the game's page under the card (the clip box only), then draws the card for its phase. Draw it over the
 // page every frame the card is up; the shell's home sign goes on top after it (ui::sign565).
 void draw(const Card& card, const Lines& lines, const Look& look);
+// Where the ring and the picture are: the box a game repainting only what moved gives the card's ring as a mover
+// (keyed by its dots filled, (int)(ring() * RING_DOTS)); the lines change with phase() and elbows(), for its look.
+constexpr int RING_X = 240, RING_Y = 178, RING_R = 104, RING_DOT = 8, RING_DOTS = 72;
+constexpr canvas::Box RING_BOX = {RING_X - RING_R - RING_DOT - 1, RING_Y - RING_R - RING_DOT - 1, RING_X + RING_R + RING_DOT + 2,
+                                  RING_Y + RING_R + RING_DOT + 2};
 void shade();   // the darkening alone (halves every channel in the clip box)
 }  // namespace howto
