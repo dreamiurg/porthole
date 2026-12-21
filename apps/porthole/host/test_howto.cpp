@@ -1,6 +1,7 @@
 // Self-check for the how-to card (os/howto.h) and when a game teaches itself (shell/teach.h): the ring fills only while
 // the board is still and a wobble pauses it, the elbows line after four seconds of wobble, the move starts the game and
-// a spike does not, a learned game starts on a full ring; and the shell's rule (first round, two weeks away, demo).
+// a spike does not, a learned game starts on a full ring; a button's callout shows once and stays on the glass; and the
+// shell's rule (first round, two weeks away, demo).
 // Run: make test
 #include "host/check.h"
 #include <map>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include "gfx565.h"
 #include "host/grip.h"
 #include "howto.h"
 #include "teach.h"
@@ -137,7 +139,45 @@ static void teachRule() {
   CHECK(shell::teachTag("racing") != 0 && !(shell::teachTag("racing") & shell::TeachSave::DONE));
 }
 
+// A callout shows once, when its button can first be used, only while teaching, and goes on use or after SHOW_MS; it
+// draws only inside calloutBox and inside the round glass, wherever the button sits.
+static void noText(const char*, int, int, uint16_t, bool) {}
+static void calloutOnce() {
+  howto::Callout c;
+  c.arm(false);
+  c.usable(100);
+  CHECK(!c.showing(100));   // learned: never
+  c.arm(true);
+  CHECK(!c.showing(100));   // not until the button can be used
+  c.usable(200);
+  CHECK(c.showing(300) && c.showing(200 + howto::Callout::SHOW_MS - 1) && !c.showing(200 + howto::Callout::SHOW_MS));
+  c.usable(9000);
+  CHECK(!c.showing(9000));  // once a visit
+  c.arm(true);
+  c.usable(0);
+  c.used();
+  CHECK(!c.showing(10));
+  static uint16_t px[gfx565::W * gfx565::H];
+  const howto::Look look = {1, 2, 3, 4, 5, 6, 7, noText};
+  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}};
+  for (const canvas::Box& b : buttons) {
+    for (uint16_t& p : px) p = 0;
+    gfx565::target(px);
+    canvas::clip(canvas::FULL);
+    howto::Callout k;
+    k.arm(true);
+    k.usable(0);
+    for (uint32_t ms : {0u, 200u, 400u}) howto::callout(k, b, "Tap to boost!", look, ms);
+    const canvas::Box box = howto::calloutBox(b);
+    for (int y = 0; y < gfx565::H; y++)
+      for (int x = 0; x < gfx565::W; x++)
+        if (px[y * gfx565::W + x])
+          CHECK(x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1 && gfx565::inCircle(x, y));
+  }
+}
+
 int main() {
+  calloutOnce();
   ringFillsWhileStill();
   elbowsAfterWobble();
   moveStarts();
@@ -146,3 +186,4 @@ int main() {
   printf("test_howto: %d checks passed\n", checks);
   return 0;
 }
+

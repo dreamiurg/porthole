@@ -69,4 +69,38 @@ void draw(const Card& card, const Lines& lines, const Look& l) {
   canvas::roundBox({CX - 144, 372, CX + 144, 428}, 28, l.accent);
   l.text(card.startLine(), CX, 387, l.pillInk, false);
 }
+
+namespace {
+constexpr int CALL_PAD = 14, BUBBLE_W = 300, BUBBLE_H = 52, BUBBLE_GAP = 22;
+canvas::Box bubble(canvas::Box b) {
+  const int cx = (b.x0 + b.x1) / 2, below = (b.y0 + b.y1) / 2 < CX;   // toward the centre (CX is the screen's too)
+  const int y0 = below ? b.y1 + CALL_PAD + BUBBLE_GAP : b.y0 - CALL_PAD - BUBBLE_GAP - BUBBLE_H;
+  const int x0 = cx - BUBBLE_W / 2 < 90 ? 90 : cx + BUBBLE_W / 2 > 390 ? 390 - BUBBLE_W : cx - BUBBLE_W / 2;
+  return {x0, y0, x0 + BUBBLE_W, y0 + BUBBLE_H};
+}
+int ringR(canvas::Box b) { return (b.x1 - b.x0 > b.y1 - b.y0 ? b.x1 - b.x0 : b.y1 - b.y0) / 2 + CALL_PAD - 4; }
+}  // namespace
+
+canvas::Box calloutBox(canvas::Box b) {
+  const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, m = ringR(b) + 6 + 6;   // the ring at its widest and its dots
+  const canvas::Box ring = {cx - m, cy - m, cx + m + 1, cy + m + 1};
+  return canvas::unite(ring, bubble(b));
+}
+void callout(const Callout& c, canvas::Box b, const char* line, const Look& l, uint32_t ms) {
+  const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  const float beat = 0.5f + 0.5f * sinf((float)(ms - c.since()) * 6.2832f / 800);   // a pulse a little over once a second
+  const int r = ringR(b) + (int)(beat * 6);
+  for (int i = 0; i < 40; i++) {   // the dots that fit on the glass: a button by the rim gets an arc
+    const float a = i * 6.2832f / 40;
+    const int x = cx + (int)(cosf(a) * r), y = cy + (int)(sinf(a) * r);
+    if (gfx565::inCircle(x, y, 6)) canvas::disc(x, y, 5, l.accent);
+  }
+  const canvas::Box bb = bubble(b);
+  const int tip = bb.y0 > cy ? bb.y0 : bb.y1, dir = bb.y0 > cy ? -1 : 1;
+  const int bx = cx < bb.x0 + 30 ? bb.x0 + 30 : cx > bb.x1 - 30 ? bb.x1 - 30 : cx;
+  const int tri[] = {bx - 12, tip, bx + 12, tip, bx, tip + dir * (BUBBLE_GAP - 2)};   // the bubble points at the ring
+  canvas::poly(tri, 3, l.accent);
+  canvas::roundBox(bb, BUBBLE_H / 2, l.accent);
+  l.text(line, (bb.x0 + bb.x1) / 2, bb.y0 + 13, l.pillInk, false);
+}
 }  // namespace howto

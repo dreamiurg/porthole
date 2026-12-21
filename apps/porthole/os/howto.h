@@ -111,4 +111,31 @@ constexpr int RING_X = 240, RING_Y = 178, RING_R = 104, RING_DOT = 8, RING_DOTS 
 constexpr canvas::Box RING_BOX = {RING_X - RING_R - RING_DOT - 1, RING_Y - RING_R - RING_DOT - 1, RING_X + RING_R + RING_DOT + 2,
                                   RING_Y + RING_R + RING_DOT + 2};
 void shade();   // the darkening alone (halves every channel in the clip box)
+
+// Teach a button when it can first be used: a ring that pulses round the real button and one short line (at most five
+// words) in a bubble beside it, over the game as it plays, until the kid uses the button or SHOW_MS pass. Once a visit,
+// and only while the game teaches (Teach::due(), os/app.h): a kid who learned the game never sees it again.
+class Callout {
+ public:
+  static constexpr uint32_t SHOW_MS = 4000;
+  void arm(bool teach) { state_ = teach ? READY : DONE; }   // on entering the game: AppEnter::teach
+  void usable(uint32_t ms) {   // the button can be used now (call every frame it can): shows the callout, once
+    if (state_ == READY) { state_ = SHOWING; since_ = ms; }
+  }
+  void used() { state_ = DONE; }   // the kid used it: nothing left to teach
+  bool showing(uint32_t ms) {      // every frame, before drawing
+    if (state_ == SHOWING && ms - since_ >= SHOW_MS) state_ = DONE;
+    return state_ == SHOWING;
+  }
+  uint32_t since() const { return since_; }
+
+ private:
+  enum State : uint8_t { READY, SHOWING, DONE };
+  State state_ = DONE;
+  uint32_t since_ = 0;
+};
+// The callout over the game's frame: `button` is the button's box (physical px), `line` the words, in the game's Look
+// (accent the ring and the bubble, pillInk its words, text not big). The bubble sits toward the screen's centre.
+void callout(const Callout& c, canvas::Box button, const char* line, const Look& l, uint32_t ms);
+canvas::Box calloutBox(canvas::Box button);   // everything callout() may touch, for a game's movers
 }  // namespace howto

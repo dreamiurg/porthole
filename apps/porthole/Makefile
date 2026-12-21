@@ -67,7 +67,7 @@ test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
 test_steer_SRC :=
-test_howto_SRC := shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
+test_howto_SRC := $(wildcard os/*.cpp) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
 test_rimshot_SRC := games/rimshot/rules.cpp
 # os/battery.h is header-only
 test_battery_SRC :=
