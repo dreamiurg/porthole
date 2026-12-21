@@ -7,9 +7,9 @@
 namespace kiwi::paint {
 enum class Page : uint8_t { Who, Doing, Ready, Think, Say };
 // Tap targets, logical px (160 across); every one is at least 24x22 and inside the glass.
-constexpr ui::Box HOME = {28, 24, 24, 22};      // the house: back to the launcher
+constexpr ui::Box HOME = {68, 2, 24, 22};       // the shell's house at 12 o'clock (ui::sign565): to the launcher
 constexpr ui::Box RESTART = {108, 24, 24, 22};  // a new start: the tiles cleared
-constexpr ui::Box KIWI = {58, 4, 44, 40};       // Kiwi on the branch: go, or a new ending of the same start
+constexpr ui::Box KIWI = {38, 14, 26, 28};      // Kiwi on the branch, left of the sign: go, or a new ending
 constexpr ui::Box BUBBLE = {12, 48, 136, 44};   // the line; a tap types it again
 constexpr ui::Box TILE[3] = {{12, 96, 66, 22}, {82, 96, 66, 22}, {34, 120, 66, 22}};
 constexpr ui::Box MORE = {104, 120, 24, 22};    // the next words
