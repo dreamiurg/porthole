@@ -48,7 +48,7 @@ static void uprightAsksUp() {
   run(c, UPRIGHT, 1800);
   CHECK(!c.flat() && c.phase() == howto::SHOW && abs(c.neutral().y - 1000) < 20);
   run(c, FLAT, 1000, true);   // laid down: neither a tap nor the noise of a flat board starts it
-  CHECK(c.phase() == howto::SHOW);
+  CHECK(c.phase() == howto::SHOW && c.flat() && !strcmp(c.startLine(), "Hold it up"));   // the pill asks too
   run(c, UPRIGHT, 100, true);
   CHECK(c.go());
   howto::Card any;

@@ -191,7 +191,7 @@ void demoStartsARace() {
   e.demo = true;
   r.g.enter(e);
   r.wait(2000);
-  assert(r.g.screen() == Game::Screen::Calibrate);
+  assert(r.g.screen() == Game::Screen::Calibrate && r.g.card().flat() && r.g.card().ring() == 0);   // "Hold it up"
   r.grav = {0, 1000, 0};
   r.wait(2000);   // the ring full: the card's two lines, "Turn to start"
   assert(r.g.screen() == Game::Screen::Calibrate && r.g.card().phase() == howto::SHOW);
