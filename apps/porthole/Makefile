@@ -66,6 +66,7 @@ test_marble_bot_SRC := $(test_marble_SRC)
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
+test_facedown_SRC :=
 test_steer_SRC :=
 test_rimshot_SRC := games/rimshot/rules.cpp
 # os/battery.h is header-only

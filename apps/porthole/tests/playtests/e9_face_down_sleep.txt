@@ -1,0 +1,92 @@
+# Laid face down and left still for two seconds, the board sleeps (os/facedown.h), on the picker, the launcher and in a
+# game; a touch wakes it as after the strip's hold. Turned over and back within the two seconds it stays lit. Settings >
+# Device 3/3's "Sleep face down" (on by default) turned off, it never sleeps that way; on again, it does.
+reset
+profile Sam 8
+reboot
+expect-screen picker
+tilt 0 0 1000
+wait 1500
+expect dark=0
+wait 800
+expect dark=1
+wait 600
+tilt 0 0 -1000
+tap 40 120
+wait 600
+expect dark=0
+expect-screen picker
+tilt 0 0 1000
+wait 1200
+tilt 0 0 -1000
+wait 400
+tilt 0 0 1000
+wait 1200
+expect dark=0
+tilt 0 0 -1000
+wait 600
+tap 40 78
+wait 600
+expect-screen launcher
+tilt 0 0 1000
+wait 2400
+expect dark=1
+wait 600
+tilt 0 0 -1000
+tap 40 120
+wait 600
+expect dark=0
+expect-screen launcher
+tap 80 19
+wait 600
+expect-screen picker
+down 80 16
+wait 5200
+up
+wait 600
+expect-screen sys_info
+tap 106 132
+wait 600
+expect-screen sys_admin
+tap 124 35
+wait 600
+tap 124 35
+wait 600
+ui-check face-down-switch-on
+snap e9_device3_on
+tap 80 127
+wait 600
+snap e9_device3_off
+tilt 0 0 1000
+wait 6000
+expect dark=0
+expect-screen sys_admin
+tilt 0 0 -1000
+wait 300
+tap 80 127
+wait 600
+tilt 0 0 1000
+wait 2400
+expect dark=1
+wait 600
+tilt 0 0 -1000
+tap 40 120
+wait 600
+expect dark=0
+reboot
+expect-screen picker
+tap 40 78
+wait 600
+expect-screen launcher
+tap 36 72
+wait 1500
+snap e9_game
+tilt 0 0 1000
+wait 2400
+expect dark=1
+wait 600
+tilt 0 0 -1000
+tap 80 150
+wait 600
+expect dark=0
+snap e9_game_woken

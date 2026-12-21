@@ -37,6 +37,8 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   if (st.load("sys", "admin", &adminPin_, sizeof adminPin_) != sizeof adminPin_) adminPin_ = 0;   // a stray size is no code
   uint8_t sound = 1; sound_ = st.load("sys", "sound", &sound, 1) != 1 || sound != 0;
   warmupOn_ = storedOn(st, "warmup");
+  uint8_t face = 1; faceDownOn_ = st.load("device", "facedown", &face, 1) != 1 || face != 0;   // missing: on
+  faceDown_.reset();
   quiz_ = nullptr; warm_ = false;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
@@ -100,6 +102,7 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   uint32_t* const timers[] = {&toastUntil_, &pinWrongUntil_, &pinCalmUntil_, &pinNudgeUntil_};
   for (uint32_t* t : timers) os::settle(ms_, *t, 60000);
   activity_.step(in, in.down, ms);
+  layDown();
   if (activity_.idleMs(ms_) == 0) {   // someone is here: REST_SEC since the last time was a break, wherever it was spent
     // (a game left open keeps lastPlayed moving, so select()'s recharge would never see it)
     if (active_ >= 0 && ms_ - activeMs_ >= shell::REST_SEC * 1000u && !shell::resting(rec(), now_) && rec().playSec) {
@@ -111,6 +114,14 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   if (guardScreenTime()) return;
   const ScreenFn fn = UPDATE[screen_];   // never (this->*TABLE[i])(): gcc 13.3/14.2 -fsanitize=bounds on aarch64 miscompiles it
   (this->*fn)();
+}
+// Laid face down and still (os/facedown.h): the strip hold's sleep, from any screen, a game's included (its save goes
+// first). Not while an update downloads; the firmware's own refusals (a radio job, the update screen) hold it as they
+// hold the strip's.
+void Shell::layDown() {
+  if (!faceDown_.step(in_, ms_) || !faceDownOn_ || !sys_ || sys_->status().state == shell::UP_DOWNLOADING) return;
+  if (screen_ == SH_APP) flushApp(true);
+  sleep_ = slept_ = true;
 }
 void Shell::render() {
   static const ScreenFn DRAW[] = {&Shell::drawPick, &Shell::drawName, &Shell::drawAvatar, &Shell::drawAge, &Shell::drawPin,
