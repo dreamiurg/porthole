@@ -12,11 +12,11 @@ tracks, platform contract, and the two approved reference boards the look follow
   shell's rule in `shell/teach.h`: every demo-mode entry, a profile until it finishes a Rally race, and again after two
   weeks away; off the shell, a profile that never finished one), Rally opens on the ring page on Desert Canyon: the
   how-to card (`os/howto.h`, in Rally's colors and font). Its ring fills while the puck is held still like a wheel
-  (`howto::Card::RING_MS`, 1.2 s); a wobble pauses it, and a flat or implausible pose feeds it nothing, so it pauses
-  too. Full, the card shows "Turn to steer." / "It drives itself." and "Turn to start"; the first turn of the wheel
+  (`howto::Card::RING_MS`, 1.2 s); a wobble pauses it, and so does a flat or implausible pose
+  (the card says "Hold it up"). Full, the card shows "Turn to steer." / "It drives itself." and "Turn to start"; the first turn of the wheel
   (15 degrees, 150 ms) starts the countdown, so the kid's first move is the one that steers; a tap on the card while
-  it is held like a wheel starts it too (the "Turn to start" pill looks like a button; laid flat, a tap waits). No Go, no "How to race". The card has no pose check of its own
-  yet, so Rally feeds it gravity only while the puck is upright, never a flat hold it would settle on.
+  it is held like a wheel starts it too (the "Turn to start" pill looks like a button; laid flat, a tap waits). No Go, no "How to race". The card is upright-only
+  (`Card::begin(WHEEL, teach, true)`): held flat its ring waits and it says "Hold it up".
   The ring's settled grip is the race's straight ahead. For its first `LISTEN_MS` (1 s) the page listens for a board
   near with its cards open (the party's lobby); if one is heard, the cards open instead, with Race! (so a demo table
   with two boards races together). A stranger's (demo) or a kid's very first race starts with no charges and no Rocket

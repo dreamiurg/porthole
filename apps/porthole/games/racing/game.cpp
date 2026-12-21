@@ -169,7 +169,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::go(Screen s) {
   screen_ = s;
-  if (s == Screen::Calibrate) card_.begin(howto::WHEEL, first_ && !duo_);   // together: a full ring is ready
+  if (s == Screen::Calibrate) card_.begin(howto::WHEEL, first_ && !duo_, true);   // upright only; together: a full ring is ready
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
   if (s == Screen::Results) resultsMs_ = ms_;
@@ -297,11 +297,9 @@ void Game::updateBoard() {
 // lines and starts on the first turn of the wheel. Its neutral is the race's straight ahead.
 void Game::updateCalibrate() {
   const tilt::Grav g = gravity();
-  // Not upright: nothing it can settle on (the card has no pose check of its own yet: a flat hold would settle a flat
-  // straight ahead). A tap on the lines starts the race as a turn does (the start pill looks like a button), only while
-  // held like a wheel: a race started flat would pause at once.
-  const bool upright = controls::upright(g);
-  card_.step(upright ? g : tilt::Grav{0, 0, 0}, rawMs_, upright && in_.tap && !ui::onSign(in_));
+  // The card is upright-only: held flat its ring waits and it says "Hold it up". A tap on the lines starts the race as a
+  // turn does (the start pill looks like a button), only while held like a wheel: a race started flat would pause at once.
+  card_.step(g, rawMs_, controls::upright(g) && in_.tap && !ui::onSign(in_));
   steer_ = card_.phase() == howto::HOLD ? 0 : controls::steer(g, card_.neutral());
   if (ui::onSign(in_)) { endTogether(); go(Screen::Tracks); return; }
   const party::Peer* near[1];

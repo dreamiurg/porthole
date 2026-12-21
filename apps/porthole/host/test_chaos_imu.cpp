@@ -81,11 +81,11 @@ bool skewed(Grav n, Grav clean, uint32_t ms) {
             clean.x, clean.y, clean.z);
   return off >= 5;
 }
-// Rally's ring page: the how-to card, fed as Rally feeds it (only an upright hold counts).
+// Rally's ring page: the upright-only how-to card, fed as Rally feeds it.
 struct RallyRing {
   howto::Card card;
-  RallyRing() { card.begin(howto::WHEEL, false); }
-  void add(Grav g, uint32_t ms) { card.step(racing::controls::upright(g) ? g : Grav{0, 0, 0}, ms, false); }
+  RallyRing() { card.begin(howto::WHEEL, false, true); }
+  void add(Grav g, uint32_t ms) { card.step(g, ms, false); }
   bool get(Grav* n) const { if (!card.go()) return false; *n = card.neutral(); return true; }
 };
 // Shaken hard or lying flat is no grip: a wheel's calibration never settles on it (a frozen reading can lie).
