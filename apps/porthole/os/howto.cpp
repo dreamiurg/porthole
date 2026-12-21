@@ -66,7 +66,7 @@ void draw(const Card& card, const Lines& lines, const Look& l) {
   picture(card.pose(), PIC_Y - 10, l);
   l.text(lines.first, CX, 276, l.ink, false);
   l.text(lines.second, CX, 318, l.ink, false);
-  canvas::roundBox({CX - 120, 372, CX + 120, 428}, 28, l.accent);
+  canvas::roundBox({CX - 144, 372, CX + 144, 428}, 28, l.accent);
   l.text(card.startLine(), CX, 387, l.pillInk, false);
 }
 }  // namespace howto
