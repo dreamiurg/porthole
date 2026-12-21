@@ -145,7 +145,9 @@ struct Racer {
     snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
     lan::setRadio(&radio);
-    g.enter(AppEnter{&who, &who, nullptr, 1, 1000000, ms, false, &wallet, avatars, 2});
+    static const racing::Save raced = [] { racing::Save v{}; v.finishes = 1; racing::seal(v); return v; }();
+    static const SaveSlot slot{&raced, sizeof raced};   // raced before: Rally opens on the track cards
+    g.enter(AppEnter{&who, &who, &slot, 1, 1000000, ms, false, &wallet, avatars, 2});
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
   void frame(bool down, const ui::Box& b, bool draw) {
@@ -162,13 +164,13 @@ inline void rally(const uint8_t* d, size_t n) {
   Feed feed(d, n);
   chaos::Bus bus;
   std::unique_ptr<Racer> r[2] = {std::make_unique<Racer>(bus, feed, 0), std::make_unique<Racer>(bus, feed, 1)};
-  // Who presses what, and when (frames of 40 ms): Race! on the cards, the grip, then the race to the line.
+  // Who presses what, and when (frames of 40 ms): Race! on the cards; held like a wheel, the ring page starts the race.
   struct Press { int frame, kid; ui::Box box; };
-  const Press presses[] = {{20, 0, racing::paint::TOGETHER}, {32, 1, racing::paint::TOGETHER}, {200, 0, racing::paint::NEXT}, {205, 1, racing::paint::NEXT}};
+  const Press presses[] = {{20, 0, racing::paint::TOGETHER}, {32, 1, racing::paint::TOGETHER}};
   bool raced = false;
   for (int f = 0; f < 520; f++)
     for (int k = 0; k < 2; k++) {
-      bool down = false; ui::Box box = racing::paint::NEXT;
+      bool down = false; ui::Box box = racing::paint::TOGETHER;
       for (const Press& p : presses) if (p.kid == k && (f == p.frame || f == p.frame + 1)) { down = true; box = p.box; }
       r[k]->frame(down, box, f % 40 == 20 * k);   // a frame drawn now and then: the rest of the time goes to the air
       raced |= k == 1 && r[1]->g.screen() == racing::Game::Screen::Race && r[1]->g.duo().on;

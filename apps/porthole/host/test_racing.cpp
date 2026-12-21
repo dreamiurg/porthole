@@ -15,16 +15,22 @@ tilt::Grav rolled(float degrees, tilt::Grav n = {0, 1000, 0}) {   // positive: t
   return {(int)lroundf(n.x * c + n.y * s), (int)lroundf(n.y * c - n.x * s), n.z};
 }
 
+const SaveSlot* racedBefore() {   // a kid who has finished a race before: Rally opens on the track cards
+  static const Save s = [] { Save v{}; v.finishes = 1; seal(v); return v; }();
+  static const SaveSlot slot{&s, sizeof s};
+  return &slot;
+}
+
 struct Rig {
   Game g;
   InputTracker tracker;
   uint32_t ms = 1000;
   tilt::Grav grav = {0, 1000, 0};
   std::vector<uint16_t> fb = std::vector<uint16_t>(480 * 480);
-  Rig() {
+  explicit Rig(bool raced = true) {
     static const Profile who = {0, "Sam", 0, 8, 0};
     gfx565::target(fb.data());
-    g.enter(AppEnter{&who, &who, nullptr, 1, 1000000, ms, false});
+    g.enter(AppEnter{&who, &who, raced ? racedBefore() : nullptr, 1, 1000000, ms, false});
   }
   void frame(bool down = false, int x = 0, int y = 0, uint32_t dt = 40) {
     ms += dt;
@@ -35,16 +41,23 @@ struct Rig {
   }
   void wait(uint32_t t, uint32_t dt = 40) { for (uint32_t e = 0; e < t; e += dt) frame(false, 0, 0, dt); }
   void tap(const ui::Box& b) { wait(500); frame(true, b.x + b.w / 2, b.y + b.h / 2); frame(true, b.x + b.w / 2, b.y + b.h / 2); frame(); }
+  void cards() { if (g.screen() == Game::Screen::Calibrate) tap(paint::SIGN); assert(g.screen() == Game::Screen::Tracks); }
+  // A card (on a first race the ring page is already open), then the puck held still: the ring fills, the race counts down.
   void toRace(int track) {
-    tap(paint::CARD[track]);
-    if (g.screen() == Game::Screen::HowTo) tap(paint::NEXT);
+    if (g.screen() == Game::Screen::Tracks) tap(paint::CARD[track]);
     assert(g.screen() == Game::Screen::Calibrate);
-    wait(600);
-    tap(paint::NEXT);
+    for (int t = 0; t < 3000 && g.screen() == Game::Screen::Calibrate; t += 40) {
+      const tilt::Grav held = grav;   // a taught race: its lines up, the first turn of the wheel starts it
+      if (g.card().phase() == howto::SHOW) grav = rolled(20, held);
+      frame();
+      grav = held;
+    }
+    frame();   // the wheel straight again: what the game last read
     assert(g.screen() == Game::Screen::Race && g.race().phase == Phase::Countdown);
   }
 };
 
+void onGlass(Rig& r);   // every line of the current page inside the round glass (below)
 bool inside(const ui::Box& b, int margin) {
   for (int k = 0; k < 4; k++) {
     const int x = b.x + (k & 1) * b.w, y = b.y + (k >> 1) * b.h;
@@ -59,26 +72,28 @@ bool apart(const ui::Box& a, const ui::Box& b) {
 void geometry() {
   using namespace paint;
   assert(inside(PLACE, 2) && apart(PLACE, LAP));   // the place is shown, never tapped
-  const ui::Box pages[][8] = {{CARD[0], CARD[1], CARD[2], CARD[3], HOME, TIMES, CAR_BTN, MODE_CHIP},
-                              {BACK, NEXT, BACK, NEXT, BACK, NEXT, NEXT, NEXT},
-                              {LAP, ROCKET_BTN, BOOST_BTN, LAP, LAP, LAP, LAP, LAP},
-                              {RESUME, RECENTER, RESTART, TRACKS_BTN, HOME_BTN, HOME_BTN, HOME_BTN, HOME_BTN},
-                              {YES, NO, YES, NO, YES, NO, NO, NO},
-                              {REPLAY, RESULT_TRACKS, RESULT_HOME, REPLAY, REPLAY, REPLAY, REPLAY, REPLAY},
-                              {PREV_TRACK, NEXT_TRACK, BOARD_BACK, TUNED_CHIP, STOCK_CHIP, BOARD_BACK, BOARD_BACK, BOARD_BACK},
-                              {STOCK_SW, LOOKS_BTN, POWER_BTN, GARAGE_BACK, GARAGE_BACK, GARAGE_BACK, GARAGE_BACK, GARAGE_BACK},
-                              {SHOP_BACK, GROUP_CHIP, PREV_ITEM, NEXT_ITEM, MAIN, MAIN, MAIN, MAIN},
-                              {SHOP_BACK, GROUP_CHIP, PREV_ITEM, NEXT_ITEM, SPLIT_UNDO, SPLIT_MAIN, SPLIT_MAIN, SPLIT_MAIN},
-                              {BUY_YES, BUY_NO, BUY_YES, BUY_YES, BUY_YES, BUY_YES, BUY_YES, BUY_YES}};
+  // Every page's buttons; the home sign (SIGN) sits on every page, so each is apart from it too.
+  const ui::Box pages[][8] = {{CARD[0], CARD[1], CARD[2], CARD[3], TIMES, CAR_BTN, TOGETHER, SIGN},
+                              {ROCKET_BTN, BOOST_BTN, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN},
+                              {RESUME, TRACKS_BTN, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN},
+                              {YES, NO, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN},
+                              {REPLAY, RESULT_TRACKS, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN},
+                              {AGAIN_BIG, FIRST_TRACKS, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN},
+                              {PREV_TRACK, NEXT_TRACK, TUNED_CHIP, STOCK_CHIP, SIGN, SIGN, SIGN, SIGN},
+                              {MODE_CHIP, STOCK_SW, LOOKS_BTN, POWER_BTN, SIGN, SIGN, SIGN, SIGN},
+                              {GROUP_CHIP, PREV_ITEM, NEXT_ITEM, MAIN, SIGN, SIGN, SIGN, SIGN},
+                              {GROUP_CHIP, PREV_ITEM, NEXT_ITEM, SPLIT_UNDO, SPLIT_MAIN, SIGN, SIGN, SIGN},
+                              {BUY_YES, BUY_NO, SIGN, SIGN, SIGN, SIGN, SIGN, SIGN}};
   for (const auto& page : pages)
     for (int i = 0; i < 8; i++) {
-      assert(page[i].w >= 24 && page[i].h >= 22 && inside(page[i], 2));   // whole 8 mm targets, off the bezel
+      const bool sign = !memcmp(&page[i], &SIGN, sizeof SIGN);   // a circle at the rim (ui::sign565): its box is not
+      assert(page[i].w >= 24 && page[i].h >= 22 && (sign || inside(page[i], 2)));   // whole 8 mm targets, off the bezel
       for (int j = 0; j < i; j++) if (memcmp(&page[i], &page[j], sizeof page[i])) assert(apart(page[i], page[j]));
     }
   // A double tap never passes the item page's Buy and the question's: the question's Buy sits clear of every button
   // the item page can show under the finger.
   for (const ui::Box& b : {MAIN, SPLIT_UNDO, SPLIT_MAIN, PREV_ITEM, NEXT_ITEM}) assert(apart(BUY_YES, b));
-  for (const ui::Box& b : CARD) assert(apart(TOGETHER, b));   // the Race! button, shown over the cards
+  assert(apart(LAP, SIGN) && apart(PLACE, SIGN));   // a grip near 12 o'clock on the chip is no hold of the sign
 }
 
 void wheel() {
@@ -92,46 +107,96 @@ void wheel() {
   assert(!controls::upright({0, 0, -1000}));
 }
 
+// The ring page: no Go. Flat, it waits; shaken, the ring drains and nothing starts; held like a wheel and still for
+// about a second, the race counts down by itself on the card's track. Back is the way out.
 void calibrationGate() {
   Rig r;
-  r.tap(paint::CARD[0]);
-  assert(r.g.screen() == Game::Screen::HowTo);
-  r.tap(paint::BACK);
+  assert(r.g.screen() == Game::Screen::Tracks);   // a kid who has raced before: the cards, as always
+  r.tap(paint::CARD[1]);
+  assert(r.g.screen() == Game::Screen::Calibrate && !strcmp(r.g.screenName(), "race_calibrate"));
+  r.grav = {0, 0, -1000};
+  r.wait(3000);
+  assert(r.g.screen() == Game::Screen::Calibrate);   // flat never starts a race
+  r.tap(paint::SIGN);
   assert(r.g.screen() == Game::Screen::Tracks);
   r.tap(paint::CARD[1]);
-  r.tap(paint::NEXT);
-  r.grav = {0, 0, -1000};
-  r.wait(800);
-  r.tap(paint::NEXT);
-  assert(r.g.screen() == Game::Screen::Calibrate);   // flat cannot start a race
-  r.tap(paint::BACK);
-  assert(r.g.screen() == Game::Screen::Tracks);
   r.grav = rolled(-20);
-  r.tap(paint::CARD[1]);   // the lesson was seen this visit: straight to the grip
+  r.wait(600);   // more than half a ring
+  for (int i = 0; i < 40; i++) { r.grav = rolled(i % 2 ? -5 : -35); r.frame(); }   // shaking: it drains, never starts
   assert(r.g.screen() == Game::Screen::Calibrate);
+  r.grav = rolled(-20);
+  r.wait(700);
+  assert(r.g.screen() == Game::Screen::Calibrate);   // the drained ring fills again from empty
   r.wait(600);
-  r.tap(paint::NEXT);
   assert(r.g.screen() == Game::Screen::Race && !strcmp(r.g.screenName(), "race_countdown"));
-  assert(r.g.race().track == &TRACK[1]);
+  assert(r.g.race().track == &TRACK[1] && r.g.race().inventory[BOOST] == 1 && r.g.race().inventory[ROCKET] == 1);
+  assert(r.g.buttonsShown() == 3);   // a later race: both buttons and their charge from the start
 }
 
-// Demo mode: no cards, no lesson, no Go. Flat on the table it waits on the grip page; lifted like a wheel, the race
-// counts down on Desert Canyon by itself. Only that first race: Tracks and a card are the usual way.
+// A kid's first race (no finish on any track yet): the ring page on Desert Canyon, no cards, no taps. No charges and
+// no buttons until the first pickup, which shows its button with "Tap!" until pressed. Results: Race again or Tracks.
+void firstRace() {
+  Rig r(false);
+  assert(r.g.screen() == Game::Screen::Calibrate);
+  onGlass(r);
+  r.toRace(0);
+  assert(r.g.race().track == &TRACK[0] && !r.g.race().inventory[BOOST] && !r.g.race().inventory[ROCKET]);
+  assert(r.g.buttonsShown() == 0);
+  r.wait(3100);   // GO: steer onto the first gate (Desert Canyon's Boost, mid-road)
+  r.grav = rolled(-12);
+  r.wait(700);
+  r.grav = rolled(0);
+  for (int t = 0; t < 8000 && !r.g.race().pickups; t += 40) r.frame();
+  assert(r.g.race().pickups == 1 && r.g.race().inventory[BOOST] == 1);
+  r.frame();
+  assert(r.g.buttonsShown() == 1u << BOOST && r.g.coaching(BOOST) && !r.g.coaching(ROCKET));
+  onGlass(r);
+  r.tap(paint::BOOST_BTN);
+  assert(!r.g.coaching(BOOST) && r.g.race().car[PLAYER].boostMs > 0);
+  r.g.debugCmd("lastlap");   // a fixture's fresh race: the first race still (no finish yet)
+  assert(r.g.buttonsShown() == 0);
+  r.wait(5500);
+  assert(r.g.screen() == Game::Screen::Results);
+  onGlass(r);
+  r.tap(paint::AGAIN_BIG);
+  assert(r.g.screen() == Game::Screen::Race && r.g.race().inventory[BOOST] == 1 && r.g.buttonsShown() == 3);
+  r.g.debugCmd("lastlap");
+  r.wait(5500);
+  assert(r.g.screen() == Game::Screen::Results);
+  r.tap(paint::RESULT_TRACKS);   // the second race's Results: the usual three
+  assert(r.g.screen() == Game::Screen::Tracks);
+  Rig t(false);   // Tracks from the first Results: the cards from now on
+  t.toRace(0);
+  t.g.debugCmd("lastlap");
+  t.wait(5500);
+  t.tap(paint::FIRST_TRACKS);
+  assert(t.g.screen() == Game::Screen::Tracks);
+  Rig b(false);   // Back from the first ring page: the cards; that kid's race is still a first race
+  b.tap(paint::SIGN);
+  assert(b.g.screen() == Game::Screen::Tracks);
+  b.toRace(2);
+  assert(b.g.race().track == &TRACK[2] && !b.g.race().inventory[BOOST] && b.g.buttonsShown() == 0);
+}
+
+// Demo mode: every entry is a first race. Flat on the table it waits on the ring page; lifted like a wheel and still,
+// the ring fills and the card shows its two lines; the first turn of the wheel counts down on Desert Canyon, with no
+// charges until the first pickup.
 void demoStartsARace() {
   Rig r;
   static const Profile who = {0, "Guest", 0, 8, 0};
   r.grav = {0, 0, -1000};
-  AppEnter e{&who, &who, nullptr, 1, 1000000, r.ms, false};
+  AppEnter e{&who, &who, racedBefore(), 1, 1000000, r.ms, false};
   e.demo = true;
   r.g.enter(e);
-  r.wait(1000);
+  r.wait(2000);
   assert(r.g.screen() == Game::Screen::Calibrate);
   r.grav = {0, 1000, 0};
-  r.wait(600);
+  r.wait(2000);   // the ring full: the card's two lines, "Turn to start"
+  assert(r.g.screen() == Game::Screen::Calibrate && r.g.card().phase() == howto::SHOW);
+  r.grav = rolled(20);   // the first turn of the wheel
+  r.wait(300);
   assert(r.g.screen() == Game::Screen::Race && r.g.race().phase == Phase::Countdown && r.g.race().track == &TRACK[0]);
-  r.g.debugCmd("calibrate");
-  r.wait(1000);
-  assert(r.g.screen() == Game::Screen::Calibrate);   // a recenter or a later grip page waits for Go again
+  assert(!r.g.race().inventory[BOOST] && r.g.buttonsShown() == 0);
 }
 
 void countdownAndButtons() {
@@ -155,11 +220,17 @@ void pauseHoldAndResume() {
   r.toRace(2);
   r.wait(5000);
   const ui::Box lap = paint::LAP;
-  for (int i = 0; i < 10; i++) r.frame(true, lap.x + 4, lap.y + 4);   // 400 ms, then the finger slides off
-  for (int i = 0; i < 20; i++) r.frame(true, lap.x + 60, lap.y + 4);
+  for (int i = 0; i < 30; i++) r.frame(true, lap.x + 4, lap.y + 4);   // the "1/3" chip held a second: only a number
   r.frame();
   assert(r.g.screen() == Game::Screen::Race);
-  for (int i = 0; i < 18; i++) r.frame(true, lap.x + 4, lap.y + 4);   // a full 600 ms hold
+  for (int i = 0; i < 10; i++) r.frame(true, 80, 12);   // the sign 400 ms, then the finger slides off
+  for (int i = 0; i < 20; i++) r.frame(true, 80, 60);
+  r.frame();
+  assert(r.g.screen() == Game::Screen::Race);
+  for (int i = 0; i < 20; i++) r.frame(true, 60, 18);   // a grip brushing the rim beside the sign: no hold
+  r.frame();
+  assert(r.g.screen() == Game::Screen::Race);
+  for (int i = 0; i < 18; i++) r.frame(true, 80, 12);   // a full 600 ms hold of the sign
   assert(r.g.screen() == Game::Screen::Pause);
   const Race frozen = r.g.race();
   for (int i = 0; i < 10; i++) r.frame(true, paint::RESUME.x + 4, paint::RESUME.y + 4);   // the same touch, carried over
@@ -175,77 +246,55 @@ void pauseHoldAndResume() {
   assert(r.g.race().raceMs > frozen.raceMs);
 }
 
-void recenterAndLeave() {
+// Pause: Resume, Tracks and the home sign; the last two ask first. Leaving for another card starts that track.
+void pauseAndLeave() {
   Rig r;
   r.toRace(3);
   r.wait(4000);
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
+  for (int i = 0; i < 18; i++) r.frame(true, 80, 12);
   r.frame();
-  const uint32_t at = r.g.race().raceMs;
-  r.tap(paint::RECENTER);
-  assert(r.g.screen() == Game::Screen::Calibrate);
-  r.tap(paint::BACK);
   assert(r.g.screen() == Game::Screen::Pause);
-  r.tap(paint::RECENTER);
-  r.grav = rolled(30);
-  r.wait(600);
-  r.tap(paint::NEXT);
-  assert(r.g.screen() == Game::Screen::Race && r.g.race().raceMs == at);
-  r.wait(1500);
-  assert(fabsf(r.g.steering()) < 0.05f);   // the new grip is the new straight ahead
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
-  r.frame();
-  const ui::Box leave[] = {paint::RESTART, paint::TRACKS_BTN, paint::HOME_BTN};
-  for (const ui::Box& b : leave) { r.tap(b); assert(r.g.screen() == Game::Screen::Confirm); r.tap(paint::NO); assert(r.g.screen() == Game::Screen::Pause); }
-  r.tap(paint::RESTART); r.tap(paint::YES);
-  assert(r.g.screen() == Game::Screen::Race && r.g.race().phase == Phase::Countdown && r.g.race().raceMs == 0);
-  r.wait(3500);
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
-  r.frame();
+  for (const ui::Box& b : {paint::TRACKS_BTN, paint::SIGN}) {
+    r.tap(b); assert(r.g.screen() == Game::Screen::Confirm); r.tap(paint::NO); assert(r.g.screen() == Game::Screen::Pause);
+  }
   r.tap(paint::TRACKS_BTN); r.tap(paint::YES);
   assert(r.g.screen() == Game::Screen::Tracks);
-  r.tap(paint::HOME);
+  r.toRace(2);
+  assert(r.g.race().track == &TRACK[2] && r.g.race().raceMs == 0);
+  for (int t = 0; t < 4000; t += 40) r.frame();
+  for (int i = 0; i < 18; i++) r.frame(true, 80, 12);
+  r.frame();
+  r.tap(paint::SIGN); r.tap(paint::YES);
   assert(r.g.wantsHome() && !r.g.wantsHome());
 }
 
-// Backing out of Recenter and leaving for another track starts that track, never the abandoned race.
-void recenterThenLeave() {
-  Rig r;
-  r.toRace(0);
-  r.wait(4000);
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
-  r.frame();
-  r.tap(paint::RECENTER);
-  r.tap(paint::BACK);
-  r.tap(paint::TRACKS_BTN); r.tap(paint::YES);
-  r.tap(paint::CARD[2]);
-  r.wait(600);
-  r.tap(paint::NEXT);
-  assert(r.g.screen() == Game::Screen::Race && r.g.race().phase == Phase::Countdown && r.g.race().track == &TRACK[2]);
-}
-
-// The grip page centers on whatever grip is held steady, before Go: no pull left over from the last grip (playtest
-// M1). Laying the puck down after a steady grip still keeps Go shut.
-void recenterPreview() {
+// The race centers on the grip the ring settled on: no pull left over from the last grip (playtest M1), and turning
+// from it steers at once and stays (playtest f1). Laid flat, nothing starts.
+void gripPreview() {
   Rig r;
   r.grav = rolled(10);
   r.toRace(0);
   r.wait(4000);
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
+  for (int i = 0; i < 18; i++) r.frame(true, 80, 12);
   r.frame();
-  r.tap(paint::RECENTER);
+  r.tap(paint::TRACKS_BTN); r.tap(paint::YES);
+  r.tap(paint::CARD[0]);
   r.grav = rolled(0, {0, 707, -707});   // leaned back, upright in the screen plane
-  r.wait(800);
+  r.wait(2000);
+  assert(r.g.screen() == Game::Screen::Race);
+  r.wait(3200);
   assert(fabsf(r.g.steering()) < 0.01f);
   r.grav = rolled(12, {0, 707, -707});
-  r.wait(80);
+  r.wait(400);
   assert(r.g.steering() > 0.3f);   // turning from the new grip shows at once
   r.wait(1500);
-  assert(r.g.steering() > 0.3f);   // ... and stays: holding a turn does not become the new straight (playtest f1)
-  r.grav = {0, 0, -1000};
-  r.wait(100);
-  r.tap(paint::NEXT);
-  assert(r.g.screen() == Game::Screen::Calibrate);
+  assert(r.g.steering() > 0.3f);   // ... and stays: holding a turn does not become the new straight
+  Rig f;
+  f.tap(paint::CARD[0]);
+  f.wait(500);
+  f.grav = {0, 0, -1000};
+  f.wait(3000);
+  assert(f.g.screen() == Game::Screen::Calibrate);
 }
 
 void gripLost() {
@@ -307,7 +356,7 @@ void finishAndReplay() {
   r.g.debugCmd("go");
   r.g.debugCmd("lastlap");
   r.wait(5500);
-  r.tap(paint::RESULT_HOME);
+  r.tap(paint::SIGN);
   assert(r.g.wantsHome());
 }
 
@@ -486,7 +535,7 @@ void shopLooks(Rig& r, const uint32_t& wallet) {
   r.tap(paint::MAIN);
   r.tap(paint::BUY_YES);
   assert(wallet == 2);
-  r.tap(paint::SHOP_BACK);
+  r.tap(paint::SIGN);
 }
 // A part and its locked next tier (Undo beside it), the Stock switch, and Back ending the visit.
 void shopPower(Rig& r, const uint32_t& wallet) {
@@ -500,10 +549,10 @@ void shopPower(Rig& r, const uint32_t& wallet) {
   onGlass(r);   // tier 2 waits for Racer: Locked, with Undo beside it
   r.tap(paint::SPLIT_MAIN);
   assert(r.g.screen() == S::Shop && wallet == 30);
-  r.tap(paint::SHOP_BACK);
+  r.tap(paint::SIGN);
   r.tap(paint::STOCK_SW);
   onGlass(r);
-  r.tap(paint::GARAGE_BACK);   // the visit ends: no more Undo
+  r.tap(paint::SIGN);   // the visit ends: no more Undo
   assert(r.g.screen() == S::Tracks);
   onGlass(r);
   const Save mine = taken(r);
@@ -522,10 +571,10 @@ void tunedRaces(Rig& r, const uint32_t& wallet) {
   Save mine = taken(r);
   assert(mine.finishes == 1 && mine.stock[0] == tenths(r.g.race().car[PLAYER].finishMs));
   assert(mine.best[0].raceMs == r.g.race().car[PLAYER].finishMs);
-  r.tap(paint::RESULT_TRACKS);
+  r.tap(paint::FIRST_TRACKS);   // this kid's first race: Race again or Tracks
   r.tap(paint::CAR_BTN);
   r.tap(paint::STOCK_SW);
-  r.tap(paint::GARAGE_BACK);
+  r.tap(paint::SIGN);
   r.toRace(0);
   assert(r.g.race().tier[ENGINE] == 1 && r.g.race().kit.top > 1);
   r.wait(500);
@@ -550,6 +599,7 @@ void garageFlow() {
   uint32_t wallet = 12;
   Rig r;
   r.g.enter(AppEnter{&all[1], all, slots, 2, 1000000, r.ms, false, &wallet});
+  r.cards();   // never raced: the ring page first
   shopLooks(r, wallet);
   shopPower(r, wallet);
   tunedRaces(r, wallet);
@@ -650,6 +700,7 @@ void timesPage() {
   const SaveSlot slots[3] = {{&a, sizeof a}, {nullptr, 0}, {&b, sizeof b}};
   Rig r;
   r.g.enter(AppEnter{&all[1], all, slots, 3, 1000000, r.ms, false});
+  r.cards();
   r.tap(paint::TIMES);
   assert(r.g.screen() == Game::Screen::Board && !strcmp(r.g.screenName(), "race_board"));
   gfx::textLogEnabled = true;
@@ -670,15 +721,15 @@ void timesPage() {
   r.tap(paint::PREV_TRACK);
   r.tap(paint::PREV_TRACK);
   r.g.debugPrint();   // track 3, then: the arrows wrap both ways
-  r.tap(paint::BOARD_BACK);
+  r.tap(paint::SIGN);
   assert(r.g.screen() == Game::Screen::Tracks);
   const void* data = nullptr; size_t len = 0;
   assert(!r.g.takeSave(&data, &len, true));
   r.tap(paint::CARD[2]);   // the cards still work after
-  assert(r.g.screen() == Game::Screen::HowTo);
+  assert(r.g.screen() == Game::Screen::Calibrate);
 }
 
-// The difficulty chip cycles Auto, Easy, Normal, Hard and back, saving at once. A fixed setting races at its own
+// The rivals' chip, in the garage, cycles Auto, Easy, Normal, Hard and back, saving at once. A fixed setting races at its own
 // level and leaves the adaptive levels alone; the setting is the kid's own, back on the next entry.
 void modes() {
   static const Profile all[2] = {{0, "Oki", 0, 9, 0}, {1, "Sam", 1, 6, 0}};
@@ -698,13 +749,15 @@ void modes() {
   assert(r.g.screen() == Game::Screen::Results && r.g.race().place == 1);
   assert(r.g.takeSave(&data, &len, true) && loadBlob(data, len, mine) && mine.level[0] == 5 && mine.mode == EASY);
   r.tap(paint::RESULT_TRACKS);
+  r.tap(paint::CAR_BTN);
   const uint8_t order[] = {NORMAL, HARD, AUTO, EASY};
   for (uint8_t want : order) {
     r.tap(paint::MODE_CHIP);
     assert(r.g.saveUrgent());   // checkpointed at once, not on the 5 s cadence
-    assert(r.g.screen() == Game::Screen::Tracks && r.g.takeSave(&data, &len, true) && loadBlob(data, len, mine) && mine.mode == want);
+    assert(r.g.screen() == Game::Screen::Garage && r.g.takeSave(&data, &len, true) && loadBlob(data, len, mine) && mine.mode == want);
   }
   r.tap(paint::MODE_CHIP); r.tap(paint::MODE_CHIP);   // Hard
+  r.tap(paint::SIGN);
   r.g.debugCmd("lastplace");
   assert(r.g.race().level == HARD_LEVEL[0]);
   r.wait(5200);
@@ -748,14 +801,13 @@ void saveMigration() {
 // The first tap on the track page acts, whatever it hits, as soon as the 450 ms fresh-touch gate opens, at the
 // emulator's 33 ms frames and a 66 ms touch (the pass-3 report was a tap inside the gate: ignored by design).
 void firstTapAfterEntry() {
-  const ui::Box targets[] = {paint::CARD[0], paint::CARD[1], paint::CARD[2], paint::CARD[3], paint::HOME, paint::MODE_CHIP};
+  const ui::Box targets[] = {paint::CARD[0], paint::CARD[1], paint::CARD[2], paint::CARD[3], paint::SIGN, paint::TIMES, paint::CAR_BTN};
   for (const ui::Box& b : targets) {
     Rig r;
     r.wait(ui::FreshGate::FRESH_MS + 33, 33);
     const int x = b.x + b.w / 2, y = b.y + b.h / 2;
     r.frame(true, x, y, 33); r.frame(true, x, y, 33); r.frame(false, x, y, 33);
-    const void* data = nullptr; size_t len = 0;
-    assert(r.g.screen() != Game::Screen::Tracks || r.g.wantsHome() || r.g.takeSave(&data, &len, true));
+    assert(r.g.screen() != Game::Screen::Tracks || r.g.wantsHome());
   }
 }
 // Every glyph drawn on every page stays on the glass.
@@ -773,12 +825,12 @@ void textOnGlass() {
   };
   check();
   r.tap(paint::CARD[3]); check();
-  r.tap(paint::NEXT); r.wait(600); check();
-  r.tap(paint::NEXT); check();
+  r.wait(600); check();
+  r.toRace(3); check();
   r.wait(9000); check();
-  for (int i = 0; i < 18; i++) r.frame(true, paint::LAP.x + 4, paint::LAP.y + 4);
+  for (int i = 0; i < 18; i++) r.frame(true, 80, 12);
   r.frame(); check();
-  r.tap(paint::HOME_BTN); check();
+  r.tap(paint::SIGN); check();
   gfx::textLogEnabled = false;
   r.g.debugCmd("tracks"); r.g.debugCmd("track 2"); r.g.debugCmd("calibrate");
   assert(r.g.screen() == Game::Screen::Calibrate);
@@ -892,12 +944,12 @@ int main() {
   geometry();
   wheel();
   calibrationGate();
+  firstRace();
   demoStartsARace();
   countdownAndButtons();
   pauseHoldAndResume();
-  recenterAndLeave();
-  recenterThenLeave();
-  recenterPreview();
+  pauseAndLeave();
+  gripPreview();
   gripLost();
   frameRateInvariant();
   finishAndReplay();

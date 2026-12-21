@@ -8,20 +8,33 @@ tracks, platform contract, and the two approved reference boards the look follow
 
 ## Player contract
 
-- In demo mode (`AppEnter::demo`, 2026-12-09) an entry skips the cards and the lesson: the grip page on Desert Canyon,
-  and the race counts down by itself once the page has shown 1.5 s and the puck is held like a wheel (`quick_`; only
-  that first race, never a recenter). Tracks and Results lead to the cards as usual.
+- A kid's first race starts with no taps (approved 2026-12-21). When the game teaches itself (`AppEnter::teach`, the
+  shell's rule in `shell/teach.h`: every demo-mode entry, a profile until it finishes a Rally race, and again after two
+  weeks away; off the shell, a profile that never finished one), Rally opens on the ring page on Desert Canyon: the
+  how-to card (`os/howto.h`, in Rally's colors and font). Its ring fills while the puck is held still like a wheel
+  (`howto::Card::RING_MS`, 1.2 s); a wobble pauses it, and a flat or implausible pose feeds it nothing, so it pauses
+  too. Full, the card shows "Turn to steer." / "It drives itself." and "Turn to start"; the first turn of the wheel
+  (15 degrees, 150 ms) starts the countdown, so the kid's first move is the one that steers. No Go, no "How to race".
+  The ring's settled grip is the race's straight ahead. For its first `LISTEN_MS` (1 s) the page listens for a board
+  near with its cards open (the party's lobby); if one is heard, the cards open instead, with Race! (so a demo table
+  with two boards races together). A stranger's (demo) or a kid's very first race starts with no charges and no Rocket
+  or Boost buttons: each button shows at its first pickup, with a pulsing gold ring and "Tap!" until it is pressed or
+  `COACH_MS` (4 s) passes (a kid taught again after two weeks keeps them). A taught race's Results offer a big "Race
+  again" and "Tracks" (the leaderboard as usual); its finish calls `Teach::done()`, so later entries open on the
+  cards and later races keep their start charges and both buttons from GO.
 - Every other launcher entry starts at the four track cards (Desert Canyon, Industrial Ruins, Snow Track, Night Run), all
-  open, with Home, Times, Car (the garage, below) and the difficulty chip under them ("Rivals" over Auto / Easy / Normal / Hard, a user request of
+  open, with Times and Car (the garage, below) under them. A card opens the ring page for that track (the same card,
+  not teaching: a full ring starts the race), so a later race is one tap from the launcher. The difficulty chip is on the garage page ("Rivals" over Auto / Easy /
+  Normal / Hard, a user request of
   2026-10-31; a tap cycles it and checkpoints it at once (`saveUrgent`), per kid, Auto by default; a quick double tap
   skips a setting, by design: it cycles). Easy races at level -8, Normal at level 0 on every track (each track's
   `LEVEL_SHIFT` sets how strong that is: a competent driver wins 45-73%), Hard at `HARD_LEVEL` (by track: 3 on Desert
   Canyon, 2 on Snow Track, 1 on Industrial Ruins, 4 on Night Run; a competent driver wins 33-43% there, and both the
   competent and the kid driver win Hard less often than Normal, `modeBands`); a fixed setting never moves the
   adaptive levels. Times count the same in every setting. A finish in a fixed setting on a never-raced track still
-  makes it raced, so its seeded level stays as it was and is no longer derived from the other tracks. The first card of a visit shows "How to race" (steer, pickups, three laps, hold the lap chip to pause); later
-  cards go straight to the grip page.
-- Grip: hold the puck upright like a wheel, steady for 350 ms, then Go. Flat or implausible gravity never passes.
+  makes it raced, so its seeded level stays as it was and is no longer derived from the other tracks.
+- Grip: hold the puck upright like a wheel and still, and the ring fills (the how-to card's rule). Flat or implausible
+  gravity never passes.
   Clockwise steers right; 3-degree dead zone, full lock at 20 degrees, about 100 ms smoothing (Starfighter's
   validated math, kept local in `controls.h`). During a race the puck may lean back up to about 75 degrees from upright
   or turn hard and keep racing (`controls::held`: at least 250 mg of gravity in the screen plane, a user decision of
@@ -34,7 +47,8 @@ tracks, platform contract, and the two approved reference boards the look follow
   decision of 2026-10-31, after round-watch arc gauges and arcade tachometers; the design brief had no speed readout).
   The slot of every arc pixel is computed once into the heap scratch; a frame only looks it up.
 - Two drawn gameplay buttons, Rocket at 9 o'clock and Boost at 3 o'clock on the rim (moved off the road view at the
-  user's request, 2026-10-31). Each shows its icon and a 0-3 count; spent buttons stay visible, dotted. One fresh
+  user's request, 2026-10-31). Each shows its icon and a 0-3 count; spent buttons stay visible, dotted (a first race
+  hides a button until its first charge, above). One fresh
   press spends one charge; holding, dragging in from the road or a carried touch never fires. Boost: 1.35 speed cap
   for 1.5 s; a press during a boost is ignored. Rocket: 0.45 s cooldown, flies straight down the road, can miss.
 - Road pickups (cyan bolt = Boost, orange rocket = Rocket) add one, capped at three; at three the gate stays for a
@@ -47,21 +61,27 @@ tracks, platform contract, and the two approved reference boards the look follow
   touch the same way, only when their pictures overlap (dists under `CAR_REACH` apart and closer than both
   half-widths; `carsTouchWhereDrawn`): a car following a rival with road showing between them is never bumped. Mud, oil, slush,
   puddles and off-road cap speed; ice softens steering. Ramps give a fixed 0.7 s hop over continuous road.
-- Hold the "1/3 Hold" lap chip 600 ms to pause; sliding off cancels, and the opening touch never presses a menu
-  button. Pause: Resume (1 s "Ready" cue, then the exact same race), Recenter (grip page, race frozen), Restart,
-  Tracks, Home; the last three ask "This race ends." Yes/No.
+- One way home (`ui::sign565`, approved 2026-12-21): an orange sign at 12 o'clock on every page and nothing else
+  there. A house where it leaves for the launcher (the cards, Results, Pause: a tap; during a race held `ui::HOLD_MS`,
+  600 ms, its ring filling, it pauses), an arrow back one page elsewhere (the ring page and Times to the cards, the
+  garage to the cards, an item to the garage, Buy and the confirm page to the page before). Sliding off cancels a
+  hold, a press elsewhere (the "1/3" lap chip included, which only shows the lap) never pauses, and the opening touch
+  never presses a menu button. The speed arc leaves a gap round the sign, and the mph digits sit just under it. Pause:
+  Resume (1 s "Ready" cue, then the exact same race), Tracks and the house; the last two ask "Pick a new track?" /
+  "Go home?" Yes/No.
 - Finishing three laps locks place and time once, after a 1.5 s "Finish!" on the line. Results show the place, the
   kid's time ("New best!" when it beat their best race or best lap on this track) and the track's **leaderboard
   across every profile on the device**: each kid's best race time and best lap, fastest race first, this kid's row in
   gold (a user decision of 2026-10-31: no medals, no ghost mode). The same board opens without a race from Times on
   the track cards (a user request of 2026-11-01): "Best times", the track between two arrows that go round all four
   (starting on the last one picked), the fastest race and the fastest lap across every kid in green, then the rows;
-  "No times yet" on a track nobody has finished; Back to the cards. Looking saves nothing. Two boards (the garage,
+  "No times yet" on a track nobody has finished; the sign's arrow back to the cards. Looking saves nothing. Two boards (the garage,
   2026-11-21): Tuned, every time with the Power it was set with ("1 Oki 1:29.8  P7"), and Stock, races run with Power 0
   only; chips switch them on Times, and Results shows the class just raced. Rows carry no lap (it would not fit with
   the badge); the Tuned board names the fastest lap on top. Laps run line to line, the first from the flying
-  crossing just after GO. The grip page shows the time to beat ("To beat: Oki 1:31.2", or "Your record ..."). Fourth
-  place is a finish like any other. Replay starts a fresh race on the same track and grip.
+  crossing just after GO. The countdown shows the time to beat ("To beat: Oki 1:31.2", or "Your record ..."). Fourth
+  place is a finish like any other. Replay (Race again after a first race) starts a fresh race on the same track and
+  grip.
 - In Auto, rivals adapt to each kid on each track, never shown (a user decision of 2026-10-31): a hidden `level`
   from -16 up to the track's top (14 on Desert Canyon, 15 on Industrial Ruins, 19 on Snow Track, 16 on Night Run:
   `LEVEL_MAX` 21 less the track's `LEVEL_SHIFT`). A win adds one, two after a runaway
@@ -71,7 +91,7 @@ tracks, platform contract, and the two approved reference boards the look follow
   from the top goes 14, 11, 8, 5, 2, 0 on Desert Canyon; 15, 12, 9, 6, 3, 0 on Industrial Ruins; 19, 16, 13, 10, 7,
   -2 on Snow Track; 16, 13, 10, 7, 4, -2 on Night Run. A competent driver settles at 55-70% wins (the staircase's last
   40 races: Desert Canyon 55%, Industrial Ruins 60%, Night Run 65%, Snow Track 70%). Only a finish counts;
-  Restart, Tracks, Home or leaving never move it. A track never finished starts one level below the kid's highest
+  Tracks, Home or leaving mid-race never move it. A track never finished starts one level below the kid's highest
   level elsewhere, inside 0..3 (a level, so a higher rung by the track's shift).
 - What a level does. Below 0, on every track, the rivals' top speed drops, gently first and faster deeper down (to
   0.87 of their pace on Desert Canyon at -16, 0.80 elsewhere: Desert's straights let a kid who never steers finish
@@ -120,7 +140,7 @@ tracks, platform contract, and the two approved reference boards the look follow
 
 A user decision of 2026-11-21 (design: `docs/superpowers/specs/porthole-racing/garage.md`): stars buy the kid's own car.
 - Car on the track cards opens Garage: the star balance, the car on a podium, Power N with a 15-step bar, the Stock
-  switch, Looks and Power. A gold dot on Car when something is affordable now. English only; never the word "Level".
+  switch, the Rivals chip (above), Looks and Power. A gold dot on Car when something is affordable now. English only; never the word "Level".
 - Power: Engine, Turbo, Tires, Suspension, Nitro tank, three tiers each bought in order at 10 / 25 / 50 stars, +1 Power
   a tier (0-15). Tier 2 needs the rank Racer, tier 3 Champion. Effects are `tune.h` `KIT_*`, the kid's car only:
   rivals, boost strength, rocket damage and the post-hit floor never change, and the race stays a pure function of the
@@ -150,7 +170,8 @@ through the party (`os/party.h`: the lobby, the lock, the host, drops) with no w
 (ESP-NOW broadcasts on channel 1, a radio job like Radar's, only while the screen is lit), in the sim `SimLan`.
 Always on, no switch (a user decision of 2026-12-17; the old Device 3/3 "Race together" switch is gone, and a saved
 `"sys"/"together"` is left in place and read by nothing). Rally keeps the radio on with the track cards and their menus
-(the garage, Times) and through a race together, and stops it from a solo race's lesson or grip page to its results
+(the garage, Times) and through a race together, and stops it from a solo race's ring page to its results
+(a first race's ring page listens for its first second, above)
 (`Game::air`), so a solo kid's battery is not spent listening and a trip to the garage does not restart ESP-NOW. A build with no radio (the browser) takes the no-radio path (a solo
 board's cards, no faces, no Race!). Kid news tells it once,
 "Race your friends!" (2026-12-17); the two earlier Together entries stay `gone`. The
@@ -161,16 +182,19 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   "Race!" (green). A tap puts this kid in: their own face joins, lit with everyone in (the others dim), "In!" in gold
   and, once a second kid is in, "In! Go in N" (the party's gather window, `party::GATHER_MS`, at once at four); a tap
   again takes it back (from `UNTAP_MS`, 1 s, on: a double tap stays in). When the window ends everyone in goes to
-  the grip page; a fifth board stays on its cards and can start another party. Nobody near: the plain title, no button. The cards stay usable throughout.
-- The grip page together: the track is the first kid in's last track, shown under the wheel with a row of everyone's
-  faces, "ok" under each grip set. Go waits for all ("Waiting for <Name>..."), but once one grip is set, a kid not
+  the ring page; a fifth board stays on its cards and can start another party. Race! sits under the sign. Nobody near:
+  no button. The cards stay usable throughout.
+- The ring page together: its own page (the ring round a wheel in two hands; the card does not teach together), the
+  track the first kid in's last track, shown under the wheel with a row of everyone's
+  faces, "ok" under each grip set. A full ring is this kid's ready (no Go: one tap, Race!, from the cards to the race);
+  the start waits for all ("Waiting for <Name>..."), but once one grip is set, a kid not
   ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready, with the seconds left shown to all
   ("Waiting for <Name> 25", and "Friends are ready! 25", or "<Name> is ready! 25" with one, to the kid not ready;
   with two kids, "<Name> is ready!" and no count): the others start ("<Name> is not
   ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
   long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
   ready, or two and the wait over) that hasn't started `START_BY_MS` (5 s) after it fell due: "Race is off", back
-  to the cards (a lost host's lock, say: nobody waits on the grip page for good).
+  to the cards (a lost host's lock, say: nobody waits on the ring page for good).
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
   rivals' slots go first). The host (the party's lowest address still there) runs the rivals and sends them; the
   others show them (and carry them on between frames). Another kid is a car with their avatar on a flag, never
@@ -196,7 +220,7 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   others is timed so), the host times its rivals' the same way, and every frame carries every finish its board has
   heard (`Wire::line`), so a finish heard by one board reaches all, even after its own board went. Ties go to the
   lower address, rivals after kids. `STARS` stars each for the first `STAR_RACES` races finished together
-  a day. Again keeps the party: everyone back on the grip page ("<Name> wants again!" to those still on Results);
+  a day. Again keeps the party: everyone back on the ring page ("<Name> wants again!" to those still on Results);
   Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
 - A drop (silent `party::DROP_MS`, or the kid left): mid-race the others race on ("Lost <Name>, keep racing!", or
   "<Name> left. Keep racing!"); if the host went, the next-lowest address takes the rivals on from its own copy (the
@@ -233,10 +257,10 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   switches it on; race and drawing skip it below that rung (`active`), never copying the table.
 - `race.h` / `race.cpp`: the pure race: cars, rockets, pickups, swept gate/ramp/finish crossing, contacts, rival
   lines, ranking. No input or drawing dependencies.
-- `controls.h`: the wheel and its calibration.
+- `controls.h`: the wheel (its calibration is the how-to card's ring, `os/howto.h`).
 - `together.h` / `together.cpp`: Together's payload (`Wire`) on the party (`os/party.h`). `game_together.cpp`: the
-  game's side (Race! on the cards, the grip page's wait, the joint race, results, drops, the host hand-over).
-- `game.h` / `game.cpp`: the App and its pages, fresh-touch rules, pause/resume/recenter, grip loss.
+  game's side (Race! on the cards, the ring page's wait, the joint race, results, drops, the host hand-over).
+- `game.h` / `game.cpp`: the App and its pages, fresh-touch rules, pause/resume, grip loss.
 - `render.h` / `render.cpp`: the pseudo-3D road, things on it, the HUD and menu pages; hit boxes in logical px.
 - `pictures.h`, `skyline0-3.h`: generated by `tools/pictures.py` from `art/*.png` (Codex images made with both
   reference boards attached; prompts and provenance in `apps/porthole/docs/racing/art.md`). `pic.h`: their shared type,
@@ -298,14 +322,17 @@ are `docs/racing/adaptive-playtest/` and `docs/racing/pro-playtest/`.
 
 ## Screens and test hooks
 
-Screens: `race_tracks`, `race_howto`, `race_calibrate`, `race_countdown`, `race_play`, `race_pause`, `race_confirm`,
+Screens: `race_tracks`, `race_calibrate` (the ring page), `race_countdown`, `race_play`, `race_pause`, `race_confirm`,
 `race_results`, `race_board`, and the garage's `race_garage`, `race_shop`, `race_buy`. `debug` prints `screen track phase lap place boost rocket speed x dist`, then `race_ms finished
 finish_ms cars_done jumps pickups fired hits impacts`, then `best_race best_lap new_best kids level mode race_level` (this track; `level` the stored adaptive
 level, `race_level` the one the next race runs at), then `stars power race_power finishes rank paint stripe tiers stock looks item undo board_stock earned` (the
 garage: `tiers` one digit a part, `item` group:index with 0 paint, 1 stripe, 2 part), then `steer grip_lost resume
-ready calibration neutral`. `dbg stars N` sets the wallet and `dbg finishes N` the rank's count (fixtures).
+card ring first buttons coach neutral` (`card` the how-to card's phase, 0 ring, 1 lines, 2 go; `ring` permille;
+`first` a taught race, `buttons` Rocket
+and Boost shown as bits, `coach` the "Tap!" on each). `dbg stars N` sets the wallet and `dbg finishes N` the rank's count (fixtures).
 `dbg level N` sets this kid's adaptive level on the current track (clamped to the track's range) and saves it; on a track the
 kid has never finished, the next entry or finish derives it again (one below the best elsewhere).
+`dbg taught` marks the game learned (`Teach::done()`) and opens the cards.
 `dbg track N|tracks|calibrate|go|lastlap|lastplace`: `go` starts a race past the countdown from the current grip,
 `lastlap` puts the player 60 m from the finish, `lastplace` also brings every rival home first. Fixtures only, not
 evidence of natural play.
