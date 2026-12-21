@@ -22,7 +22,7 @@ static void forget() {   // what enter() and an indexed present leave: both pane
 
 // One way home, every game (os/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
 // house or the back arrow in white on it. The games moved to it so far, by store; every game, once all have moved.
-static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle"};
+static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards"};
 static bool signed565(const App& app) {
   for (const char* s : ONE_WAY_HOME) if (!strcmp(s, app.store())) return true;
   return false;
