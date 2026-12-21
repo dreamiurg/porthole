@@ -16,6 +16,7 @@ constexpr uint32_t BOOST_MS = 1500;
 constexpr float CONTACT_LOSS = 0.65f, OBSTACLE_LOSS = 0.55f, ROCKET_LOSS = 0.60f, HIT_FLOOR = 0.25f;
 constexpr float SLOW_CAP = 0.65f, OFFROAD_CAP = 0.55f;
 constexpr uint32_t PROTECT_MS = 800, AIR_MS = 700, ROCKET_COOLDOWN_MS = 450, ROCKET_LIFE_MS = 1200;
+constexpr uint32_t STRUCK_MS = 800;   // a rival a rocket hit shakes and flashes this long, so the hit shows on the car
 constexpr float ROCKET_SPEED = 2.5f;               // times V_MAX
 constexpr uint32_t COUNTDOWN_MS = 3000;
 // Lateral handling: full lock moves STEER_RATE half-widths a second at full speed; a full-strength bend pushes the

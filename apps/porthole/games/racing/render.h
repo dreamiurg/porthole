@@ -31,10 +31,11 @@ constexpr uint32_t HINT_MS = 2000, BANNER_MS = 2500;   // the not-enough-stars h
 constexpr uint8_t NO_POWER = 255;                      // a Stock board row: no Power badge
 constexpr const char* MODE_NAME[] = {"Auto", "Easy", "Normal", "Hard"};   // by Mode (save.h)
 constexpr uint16_t RING_FULL = 1000;                              // the ring page's ring, permille
-constexpr uint32_t COACH_MS = 4000;                               // the first charge's "Tap!" at most this long
 constexpr ui::Box LAP{26, 28, 32, 24};                            // shown only: the sign held pauses
 constexpr ui::Box PLACE{100, 30, 34, 18};                         // shown only, never tapped
-constexpr ui::Box ROCKET_BTN{5, 66, 26, 28}, BOOST_BTN{129, 66, 26, 28};   // 9 and 3 o'clock, at the rim, off the road view
+constexpr ui::Box ROCKET_BTN{5, 66, 26, 28}, BOOST_BTN{129, 66, 26, 28};
+// A button's box in physical px, as the shared callout (os/howto.h) takes it.
+inline canvas::Box physical(const ui::Box& b) { return {b.x * 3, b.y * 3, (b.x + b.w) * 3, (b.y + b.h) * 3}; }   // 9 and 3 o'clock, at the rim, off the road view
 constexpr ui::Box RESUME{40, 44, 80, 24}, TRACKS_BTN{54, 78, 52, 24};   // Pause (home: the sign)
 constexpr ui::Box YES{30, 84, 48, 24}, NO{82, 84, 48, 24};
 constexpr ui::Box REPLAY{26, 100, 52, 24}, RESULT_TRACKS{82, 100, 52, 24};
@@ -103,7 +104,8 @@ struct View {
   bool gripUpright = false, gripHeld = false, gripLost = false;
   Leave leave = Leave::Tracks;
   uint8_t buttons = BOTH_BUTTONS;        // which of Rocket and Boost show (bit per item): a first race shows each at its first charge
-  uint8_t coach = 0;          // ... and which pulse "Tap!" until pressed
+  uint8_t coach = 0;          // ... and which show their callout (os/howto.h)
+  const howto::Callout* callout = nullptr;   // Boost's and Rocket's, by item
   bool firstResults = false;  // Results of a kid's first race: a big Race again and Tracks
   const Row* board = nullptr;   // this track's best times across every profile, fastest first
   int boardRows = 0;
