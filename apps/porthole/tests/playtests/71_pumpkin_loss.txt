@@ -1,4 +1,4 @@
-# Standing exposed is forgiving for a moment, then a comic catch, top-rim icing, pie and immediate retry.
+# Standing exposed is forgiving for a moment, then a comic catch, top-rim icing, the frosted pumpkin (CAUGHT!) and immediate retry.
 reset
 tilt 0 1000 0
 profile Sam 6

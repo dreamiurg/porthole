@@ -20,7 +20,7 @@ flashlight sweeps, a sweep that turns back, and checks of one hiding spot ("THE 
 when it's time to slip somewhere else. Hold still while hidden: a hard wiggle rustles the
 spot and she comes to check it. Once a round, tap the ghost at the window to knock
 something over and send Grandma off to look. Every round mixes her moves and candy spots. Getting
-spotted reveals a silly pumpkin pie under orange frosting, with **TRY AGAIN** for an
+spotted pours orange frosting over the screen and shows the pumpkin, frosted with a cherry on top, with **TRY AGAIN** for an
 immediate fresh round.
 
 Original pixel art uses its own palette at 160×160, expanded exactly 3× on the RGB565
