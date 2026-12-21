@@ -363,7 +363,7 @@ void cake() {
  }
 }
 constexpr const char* CATCH_QUIP[QUIPS]={"THERE YOU ARE!","FOUND YOU!","PEEKABOO!","GOTCHA DEAR!"};
-constexpr const char* LOST_QUIP[QUIPS]={"SO SWEET!","SPRINKLES!","FROSTED!","CHERRY ON TOP!"};
+constexpr const char* LOST_QUIP[QUIPS]={"SO SWEET!","SPRINKLES!","FROSTED!","ALL DRESSED UP!"};
 constexpr const char* WON_QUIP[QUIPS][2]={{"YOU ESCAPED!","WITH THE CANDY"},{"SNEAKY PUMPKIN!","CANDY IS YOURS"},
  {"FREEDOM!","AND ALL THE CANDY"},{"YOU DID IT!","GRANDMA IS PUZZLED"}};
 void endPage(const View& v) {

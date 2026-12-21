@@ -4,7 +4,7 @@ Playtest feedback on beta 0.48.11: the loss screen showed a pie with the pumpkin
 "PIE TIME!"), which reads as the hero being cooked, against root rule 4 (failure is gentle, nothing dies). The catch,
 the frosting pour, the timings and TRY AGAIN are unchanged. Now: "CAUGHT!" over the pumpkin itself, alive and whole,
 frosted with a cherry on top and sitting on a cake plate (`art/cake.png`, 112x47 box so the plate clears the caption),
-captioned "SO SWEET!", "SPRINKLES!", "FROSTED!" or "CHERRY ON TOP!".
+captioned "SO SWEET!", "SPRINKLES!", "FROSTED!" or "ALL DRESSED UP!".
 
 ![before and after](pr.png)
 
@@ -17,6 +17,7 @@ captioned "SO SWEET!", "SPRINKLES!", "FROSTED!" or "CHERRY ON TOP!".
   his tongue out." Caught and decorated; nothing about being eaten, cooked or dead. Accepted.
 - TRY AGAIN: tapped unprompted both times (the only big button, "again" is a known word); each started a new round.
 - Layout: nothing cut by the round edge; all text readable.
-- Noted, not changed here: the cake plate is the one cue toward "dessert" (it was asked for); the cherry has no red
-  in the game's palette, so it reads small and brown, which weakens "CHERRY ON TOP!"; the frosting pour is orange, so
-  it reads less like icing. Left for game design.
+- Resolved: the cherry has no red in the game's palette, so it reads small and brown and "CHERRY ON TOP!" lost its
+  joke; game design swapped that caption for "ALL DRESSED UP!".
+- Kept by game design: the cake plate (the one cue toward "dessert"; revisit if real kids ask whether Grandma eats
+  him) and the orange frosting pour.
