@@ -7,7 +7,6 @@
 namespace rimshot {
 namespace {
 constexpr uint32_t MAX_FRAME_MS = 100;
-constexpr uint32_t HOLD_SHOW_MS = 1000;   // the Hold page stays at least this long, so it can be read
 bool inside(int x, int y, paint::Box b) { return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 float exitAngle(const Ball& b) {   // where a ball meets the paddle's ring, bricks aside: the title's demo paddle aims there
   const float R = RIM - PADDLE_T - BALL_R, s = hypotf(b.vx, b.vy);
@@ -23,10 +22,10 @@ void Game::enter(const AppEnter& e) {
   save_ = Save{}; dirty_ = false;
   for (int i = 0; i < e.n; i++)   // only this player's save; a bad one starts from no best
     if (e.who && e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
-  stars_ = e.stars; book_ = e.book; demo_ = e.demo;
+  stars_ = e.stars; book_ = e.book; demo_ = e.demo; teach_ = e.teach;
   in_ = Input{}; home_ = false;
   attract();
-  go(demo_ ? paint::Page::Hold : paint::Page::Title);   // demo mode: straight to the grip, no title
+  go(teaching() ? paint::Page::Hold : paint::Page::Title);   // teaching: straight to the how-to card, no title
 }
 void Game::leave() {   // a game left mid-way (home from the pause) still counts for the best
   if (playing_) best(world_.score);
@@ -46,7 +45,8 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 void Game::go(paint::Page p) {
   page_ = p;
   gate_.shown(ms_);
-  if (p == paint::Page::Hold) { neutral_.reset(); holdFrom_ = ms_; }
+  hold_ = {};
+  if (p == paint::Page::Hold) card_.begin(howto::WHEEL, !playing_ && teaching());   // back from a pause: the ring alone
 }
 void Game::attract() {
   world_.pa = steering_.home();
@@ -80,6 +80,7 @@ void Game::finish() {
   best(world_.score);
   telemetry::roundFinished({name(), world_.wave, "done", (long)(playedMs_ / 1000), (long)world_.score,
                             telemetry::P("grip", steering_.grip() == steer::WHEEL ? "wheel" : "hand")});
+  learned();
   go(paint::Page::Over);
 }
 void Game::play(uint32_t dt) {
@@ -93,7 +94,7 @@ void Game::play(uint32_t dt) {
   for (int n = steps(dt); n > 0; n--) {
     const uint32_t waves = world_.waves;
     step(world_);
-    if (world_.waves > waves) skills::earnForPlay(book_, stars_, nowSec_, 1);   // a star a wave, within the day's play stars
+    if (world_.waves > waves) { skills::earnForPlay(book_, stars_, nowSec_, 1); learned(); }   // a star a wave, within the day's play stars
     if (world_.state == State::Over) { finish(); return; }
   }
 }
@@ -102,33 +103,35 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   ms_ = ms; nowSec_ = nowSec;
   in_ = in;
   gate_.filter(in_, ms_);
+  if (leaving()) { home_ = true; return; }
   switch (page_) {
     case paint::Page::Title: title(dt); break;
     case paint::Page::Hold: hold(); break;
     case paint::Page::Play: play(dt); break;
     case paint::Page::Pause:
-      if (tapped(paint::HOME)) home_ = true;
-      else if (tapped(paint::RESUME)) go(paint::Page::Hold);   // a still hold again: the grip may have changed
+      if (tapped(paint::RESUME)) go(paint::Page::Hold);   // a still hold again: the grip may have changed
       break;
     case paint::Page::Over: over(dt); break;
   }
 }
+// The one way home (ui::sign565): a tap on every page, a hold during play, where a tap launches the ball.
+bool Game::leaving() {
+  if (page_ != paint::Page::Play) return ui::onSign(in_);
+  UiAudit::add(ui::SIGN_CX - ui::SIGN_HIT_R, ui::SIGN_CY - ui::SIGN_HIT_R, 2 * ui::SIGN_HIT_R, 2 * ui::SIGN_HIT_R);
+  hold_.step(ui::pressingSign(in_), ms_);
+  return hold_.progress() >= 1;
+}
 void Game::title(uint32_t dt) {   // the demo plays behind the title
   bot();
   for (int n = steps(dt); n > 0; n--) step(world_);
-  if (tapped(paint::HOME)) home_ = true;
-  else if (tapped(paint::PLAY)) go(paint::Page::Hold);
+  if (tapped(paint::PLAY)) go(paint::Page::Hold);
 }
-void Game::hold() {   // a still hold sets the neutral, and the game starts
-  if (tapped(paint::HOME)) { home_ = true; return; }
-  neutral_.add({in_.gx, in_.gy, in_.gz}, ms_);
-  // The grip named on the page, with a margin either side of the line so sensor noise never flips it.
-  const int64_t plane = (int64_t)in_.gx * in_.gx + (int64_t)in_.gy * in_.gy, line = FEEL.wheelMg;
-  if (plane >= (line + 40) * (line + 40)) holdWheel_ = true;
-  else if (plane < (line - 40) * (line - 40)) holdWheel_ = false;
-  tilt::Grav n;
-  if (holdProgress() < 1 || !neutral_.get(&n)) return;
-  steering_.calibrate(n, holdWheel_ ? steer::WHEEL : steer::HAND);   // the grip the page named
+// The how-to card (os/howto.h): a still hold fills its ring, which sets the neutral and the grip (steer::grip); while
+// teaching its two lines show and a turn starts the game.
+void Game::hold() {
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, false);
+  if (!card_.go()) return;
+  steering_.calibrate(card_.neutral());
   if (playing_) go(paint::Page::Play);   // back from a pause: the same game, from the grip held now
   else start();
 }
@@ -138,22 +141,18 @@ int Game::steps(uint32_t dt) {   // the rules' fixed 1/60 s steps due after dt m
   stepMs_ %= 1000;
   return n;
 }
-float Game::holdProgress() const {
-  const float shown = (float)(ms_ - holdFrom_) / HOLD_SHOW_MS, still = neutral_.progress();
-  return shown < still ? shown : still;
-}
 void Game::over(uint32_t dt) {
   for (int n = steps(dt); n > 0; n--) step(world_);   // the last sparks settle
-  if (tapped(paint::HOME)) home_ = true;
-  else if (tapped(paint::PLAY)) go(paint::Page::Hold);
+  if (tapped(paint::PLAY)) go(paint::Page::Hold);
 }
 void Game::render() {
   if (map_.built != world_.built) paint::build(map_, world_);
   paint::View v;
   v.page = page_; v.w = &world_; v.map = &map_; v.best = save_.best;
-  v.hold = holdProgress();
-  v.wheel = holdWheel_; v.newBest = newBest_;
-  v.pressHome = pressing(paint::HOME);
+  v.card = page_ == paint::Page::Hold ? &card_ : nullptr;
+  v.newBest = newBest_;
+  v.signDown = ui::pressingSign(in_);
+  v.signHold = page_ == paint::Page::Play ? hold_.progress() : 0;
   v.pressPlay = pressing(page_ == paint::Page::Pause ? paint::RESUME : paint::PLAY);
   paint::draw(v);
 }
@@ -162,10 +161,10 @@ const char* Game::screenName() const {
   return N[(unsigned)page_];
 }
 void Game::debugPrint() {
-  printf("[rimshot page=%s score=%lu wave=%d lives=%d bricks=%d held=%d pa=%d grip=%s scheme=%d best=%lu]\n",
+  printf("[rimshot page=%s score=%lu wave=%d lives=%d bricks=%d held=%d pa=%d grip=%s scheme=%d best=%lu card=%d ring=%d]\n",
          screenName(), (unsigned long)world_.score, world_.wave, world_.lives, alive(world_), held(world_),
          (int)lroundf(world_.pa * 180 / PI_F), steering_.grip() == steer::WHEEL ? "wheel" : "hand", (int)steering_.scheme(),
-         (unsigned long)save_.best);
+         (unsigned long)save_.best, (int)card_.phase(), (int)(card_.ring() * 100));
 }
 void Game::debugCmd(const char* cmd) {   // "steer point|position|rate|grip": a board check's A/B; "clear": end the wave
   if (!strcmp(cmd, "steer point")) steering_.setScheme(POINT);

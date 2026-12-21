@@ -3,6 +3,7 @@
 #pragma once
 #include "app.h"
 #include "control.h"
+#include "howto.h"
 #include "render.h"
 #include "rules.h"
 #include "save.h"
@@ -36,27 +37,31 @@ class Game final : public App {
   World world_;
   paint::Map map_;
   Steering steering_;
-  steer::Neutral neutral_;
+  howto::Card card_;        // the Hold page: the how-to card; its ring's grip is the game's neutral
+  Teach* teach_ = nullptr;  // AppEnter::teach
   Input in_;
   ui::FreshGate gate_;
-  uint32_t ms_ = 0, holdFrom_ = 0, stepMs_ = 0 /* 1/60 ms */, nowSec_ = 0, games_ = 0, playedMs_ = 0;
+  ui::Hold hold_;           // Play: the home sign takes a hold
+  uint32_t ms_ = 0, stepMs_ = 0 /* 1/60 ms */, nowSec_ = 0, games_ = 0, playedMs_ = 0;
   Save save_{};   // this player's, from the shell's slot
   uint32_t* stars_ = nullptr;
   skills::Book* book_ = nullptr;
-  bool dirty_ = false, home_ = false, holdWheel_ = false, demo_ = false, newBest_ = false, playing_ = false;
+  bool dirty_ = false, home_ = false, demo_ = false, newBest_ = false, playing_ = false;
   void go(paint::Page p);
   void start();
   void attract();
   void bot();
   void title(uint32_t dt);
   void hold();
-  float holdProgress() const;
-  int steps(uint32_t dt);   // 0..1: a still hold, and the page shown long enough to read
+  bool teaching() const { return demo_ || !teach_ || teach_->due(); }   // no title page: the card, then play
+  void learned() { if (teach_) teach_->done(); }   // a first wave cleared or a game over: a round finished
+  int steps(uint32_t dt);
   void play(uint32_t dt);
   void over(uint32_t dt);
   void finish();
   void best(uint32_t score);
   bool tapped(paint::Box b) const;
   bool pressing(paint::Box b) const;
+  bool leaving();
 };
 }  // namespace rimshot

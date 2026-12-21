@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include "gfx.h"
+#include "howto.h"
 #include "rules.h"
 
 namespace rimshot::paint {
@@ -19,15 +20,16 @@ struct View {
   const World* w = nullptr;
   const Map* map = nullptr;
   uint32_t best = 0;
-  float hold = 0;        // the Hold page's ring, 0..1
-  bool wheel = false;    // the Hold page: the board is held like a wheel now (else in the hands)
-  bool newBest = false, pressHome = false, pressPlay = false;
+  const howto::Card* card = nullptr;   // the Hold page: the how-to card over the field
+  float signHold = 0;                  // Play: how far a hold on the home sign has got, 0..1
+  bool newBest = false, signDown = false, pressPlay = false;
 };
 void draw(const View& v);
 const gfx::Sprite& icon();
-// Tap targets, logical px: the home and play buttons on the title, pause and game-over cards, and the centre disc
-// that pauses a game.
+// Tap targets, logical px: the play buttons on the title, pause and game-over cards, and the centre disc that pauses a
+// game. The way home is the shell's sign at 12 o'clock (ui::sign565) on every page.
 struct Box { int x, y, w, h; };
-constexpr Box HOME = {68, 14, 24, 22}, PLAY = {50, 104, 60, 24}, RESUME = {50, 98, 60, 24};
+constexpr Box PLAY = {50, 104, 60, 24}, RESUME = {50, 98, 60, 24};
+constexpr howto::Lines LINES = {"Turn: paddle follows.", "Keep the ball in.", howto::WHEEL};   // the how-to card
 constexpr int DISC_R = 13;
 }  // namespace rimshot::paint

@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "games/rimshot/control.h"
+#include "games/rimshot/game.h"
 #include "games/rimshot/rules.h"
 #include "host/chaos_imu.h"
 #include "host/grip.h"
@@ -417,11 +418,63 @@ static void sweep() {
       }
 }
 
+// ---------- the app: the how-to card, the one way home ----------
+struct Taught final : Teach {   // the shell's Teach, once the game was learned (or not)
+  bool learned = true;
+  int rounds = 0;
+  bool due() const override { return !learned; }
+  void done() override { ++rounds; learned = true; }
+};
+struct Visit {
+  Game game;
+  InputTracker finger;
+  Taught teach;
+  uint32_t ms = 1000;
+  tilt::Grav g = {0, 342, -940};
+  explicit Visit(bool learned) {
+    teach.learned = learned;
+    AppEnter e{}; e.ms = ms; e.teach = &teach;
+    game.enter(e);
+  }
+  void frame(bool down = false, int x = 80, int y = 80) {
+    ms += 20;
+    Input in = finger.step(down, x, y, ms);
+    in.gx = g.x; in.gy = g.y; in.gz = g.z;
+    game.update(0, ms, in);
+  }
+  void wait(uint32_t d) { for (uint32_t t = 0; t < d; t += 20) frame(); }
+  void tap(int x, int y) { frame(true, x, y); frame(false, x, y); }
+  bool on(const char* s) const { return !strcmp(game.screenName(), s); }
+};
+static void howtoCard() {
+  Visit first(false);   // first play: no title, the card; a still hold shows the lines, a turn starts the game
+  CHECK(first.on("rimshot_hold"));
+  first.wait(2000);
+  CHECK(first.on("rimshot_hold"));
+  first.g = grip::rolled(25, {0, 342, -940}); first.wait(300);
+  CHECK(first.on("rimshot_play"));
+  first.game.debugCmd("clear"); first.wait(200);
+  CHECK(first.teach.rounds == 1);   // a first wave cleared is a finished round
+  Visit later(true);    // learned: the title, then the card's ring alone starts it
+  CHECK(later.on("rimshot_title"));
+  later.wait(500); later.tap(80, 116); later.wait(100);
+  CHECK(later.on("rimshot_hold"));
+  later.wait(1600);
+  CHECK(later.on("rimshot_play"));
+  later.wait(600); later.tap(80, 12);   // in play a tap on the sign does not leave; a hold does
+  CHECK(!later.game.wantsHome());
+  for (int i = 0; i < 40; i++) later.frame(true, 80, 12);
+  CHECK(later.game.wantsHome());
+  Visit menu(true);     // on a page a tap leaves
+  menu.wait(500); menu.tap(80, 12);
+  CHECK(menu.game.wantsHome());
+}
+
 int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "--sweep")) { sweep(); return 0; }
   const bool table = argc > 1 && !strcmp(argv[1], "--feel");
   waves(); wavesFaster(); lastBricks(); grips(); losing(); powers(); goldBehindGuard(); scoring(); seeded();
-  rimShots(); positionControl(); stillHands(table); flick(); feel(table);
+  rimShots(); positionControl(); stillHands(table); flick(); feel(table); howtoCard();
   printf("test_rimshot: %d checks passed\n", checks);
   return 0;
 }
