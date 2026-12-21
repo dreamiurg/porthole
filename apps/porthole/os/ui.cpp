@@ -67,7 +67,10 @@ bool back(const Input& in) { drawBack(); return in.tapInCircle(80, 12, 16); }
 void drawHome() { topButton(HOME_GLYPH); }
 bool home(const Input& in) { drawHome(); return in.tapInCircle(80, 12, 16); }
 
-bool pressingSign(const Input& in) { return pressing(in, SIGN_CX, SIGN_CY, SIGN_HIT_R); }
+bool pressingSign(const Input& in) {   // a target the UI audit and the touch sweep see, held or tapped
+  UiAudit::add(SIGN_CX - SIGN_HIT_R, SIGN_CY - SIGN_HIT_R, 2 * SIGN_HIT_R, 2 * SIGN_HIT_R);
+  return pressing(in, SIGN_CX, SIGN_CY, SIGN_HIT_R);
+}
 void sign565(bool back, bool down, float hold) {   // drawHome/drawBack at 3x
   const int dy = down ? 3 : 0, cx = SIGN_CX * 3 + 1, cy = SIGN_CY * 3;
   const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
