@@ -71,7 +71,7 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
 - `match.h` / `match.cpp`: the rules, no drawing: a fixed `STEP_MS` step and a seeded random source, so the host test
   plays whole matches. The kid's player (`pickControl`, `steerKid`, `kidTap`), everyone else (`think`: keepers, a
   carrier, off-ball spots), the world (`move`, `room`, `roll`, `pickUp`, `tackle`, `whistle`). `aim()` is the one rule
-  for what a tap does (the render shows it). Positions are panel px from the middle of the glass, +y down.
+  for what a tap does (the render shows it). Positions are panel px from the middle of the court (`paint::COURT_Y`), +y down.
 - `save.h`: the Save (below), `seal`, `loadBlob`. Header-only.
 - `render.h` / `render.cpp`: the look, on the runtime's clipped span writer (`os/canvas.h`, which sets `font::clip` for
   text), so any rectangle can be repainted alone; the court is painted row by row from match.h's geometry, centred
