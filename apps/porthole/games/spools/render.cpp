@@ -1,5 +1,5 @@
-// Spools' look: a workbench at night. Charcoal glass, paper-white IBM Plex Mono, a safety-yellow home key, and the last
-// spool as a ring in its own filament colour. Physical px; the home box is logical (the game hit-tests it).
+// Spools' look: a workbench at night. Charcoal glass, paper-white IBM Plex Mono, and the last spool as a ring in its own
+// filament colour; the shell's orange house at 12 o'clock (ui::sign565). Physical px; the home box is logical.
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
@@ -14,21 +14,13 @@ using namespace canvas;
 namespace {
 constexpr uint16_t c565(uint32_t c) { return rgb888_to_565(c); }
 constexpr uint16_t BG = c565(0x1E2124), PAPER = c565(0xEDE8DC), DIM = c565(0x8C8A84), RIM = c565(0x55595E);
-constexpr uint16_t KEY = c565(0xF2C230), KEY_DOWN = c565(0xB8922A), GOOD = c565(0x7CC47F), WARN = c565(0xF29E4C);
+constexpr uint16_t KEY = c565(0xF2C230), GOOD = c565(0x7CC47F), WARN = c565(0xF29E4C);
 constexpr uint16_t BAD = c565(0xE5675A);
 constexpr int CX = 240, RING_X = 150, RING_Y = 245, RING_R = 72, BAND_R = 50, HOLE_R = 26, INFO_X = 240;
 
 uint16_t rgba565(const uint8_t* c) { return c565((uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | c[2]); }
 void centered(const font::Font& f, const char* s, int cy, uint16_t c) {
   font::text(f, s, CX - font::textWidth(f, s) / 2, cy - f.lineHeight / 2, c);
-}
-
-void home(bool down) {
-  const int cx = (HOME.x + HOME.w / 2) * 3, cy = (HOME.y + HOME.h / 2) * 3;
-  roundBox({cx - 30, cy - 26, cx + 30, cy + 26}, 8, down ? KEY_DOWN : KEY);
-  const int roof[] = {cx, cy - 16, cx + 16, cy - 1, cx - 16, cy - 1};
-  poly(roof, 3, BG);
-  roundBox({cx - 10, cy - 2, cx + 10, cy + 14}, 0, BG);
 }
 
 void status(const View& v) {
@@ -107,7 +99,7 @@ void lan(const View& v) {
 
 void draw(const View& v) {
   roundBox(FULL, 0, BG);
-  home(v.homeDown);
+  ui::sign565(false, v.homeDown);   // the shell's one way home at 12 o'clock
   status(v);
   last(v);
   counts(v);
