@@ -52,13 +52,21 @@ static void calibration() {
   CHECK(!c.get(&n));
 }
 
+// The shell's Teach once the game was learned: the title and brief pages, and the card's ring alone.
+struct Learned final : Teach {
+  int rounds = 0;
+  bool due() const override { return false; }
+  void done() override { ++rounds; }
+};
 struct Session {
   Game game;
   InputTracker finger;
+  Learned learned;
   uint32_t ms = 0, now = 1790000000;
   tilt::Grav gravity = {0, 1000, 0};
-  Session() {
-    const AppEnter e = {nullptr, nullptr, nullptr, 0, now, ms, true};
+  explicit Session(bool teach = false) {
+    AppEnter e = {nullptr, nullptr, nullptr, 0, now, ms, true};
+    e.teach = teach ? nullptr : &learned;
     game.enter(e);
   }
   void frame(bool down = false, int x = 80, int y = 80, uint32_t dt = 20) {
@@ -70,7 +78,7 @@ struct Session {
   void wait(uint32_t duration = 500) { for (uint32_t i = 0; i < duration; i += 20) frame(); }
   void tap(int x = 80, int y = 120) { frame(true, x, y); frame(false, x, y); }
   bool on(const char* name) const { return !strcmp(game.screenName(), name); }
-  void start() { wait(); tap(); wait(); tap(); wait(); tap(); wait(); }
+  void start() { wait(); tap(); wait(1600); tap(); wait(); tap(); wait(); }   // title, the card's ring, the brief
 };
 static void naturalFlow() {
   Session s;
@@ -79,10 +87,10 @@ static void naturalFlow() {
   CHECK(s.on("sf_title"));  // launcher touch cannot begin a run
   s.wait(); s.tap();
   CHECK(s.on("sf_calibrate"));
-  s.tap();
-  CHECK(s.on("sf_calibrate"));
-  s.wait(); s.tap();
-  CHECK(s.on("sf_brief"));
+  s.wait(400);
+  CHECK(s.on("sf_calibrate"));  // the ring is still filling
+  s.wait(1200);
+  CHECK(s.on("sf_brief"));      // learned: a full ring goes on, no tap
   s.tap();
   CHECK(s.on("sf_brief"));
   s.wait(); s.tap();
@@ -97,20 +105,34 @@ static void naturalFlow() {
   CHECK(!s.game.soundOn(s.ms) && !s.game.asleep() && s.game.tint() == TINT_DAY);
   CHECK(s.game.surface() == SURFACE_RGB565);
 }
+// First play: no title, the card; held upright and still its ring fills and its lines show, a turn starts the run with
+// that grip, and a mission to its end (won or lost) is the round that teaches it.
+static void teachingFlow() {
+  Session s(true);
+  CHECK(s.on("sf_calibrate"));
+  s.gravity = {200, 900, -380};
+  s.wait(2000);
+  CHECK(s.on("sf_calibrate"));  // the lines wait for the move
+  s.tap(); s.wait(200);
+  CHECK(s.on("sf_calibrate"));  // a tap is not the move
+  s.gravity = rolled(20, {200, 900, -380}); s.wait(300);
+  CHECK(s.on("sf_squadron"));
+  s.gravity = {200, 900, -380}; s.wait(400);
+  CHECK(fabsf(s.game.steering()) < 0.05f);   // the ring's grip is level
+  Session d; d.game.debugCmd("defeat"); d.frame();
+  CHECK(d.learned.rounds == 0);   // a fixture is no round
+  Session r; r.game.debugCmd("torpedo"); r.wait(TORPEDO_MS + EXPLOSION_MS + 100);
+  CHECK(r.on("sf_victory") && r.learned.rounds == 1);
+}
 static void invalidGrip() {
   Session s;
   s.gravity = {0, 0, -1000};
-  s.wait(); s.tap(); s.wait(); s.tap();
+  s.wait(); s.tap(); s.wait(2000);
+  CHECK(s.on("sf_calibrate"));   // flat cannot bank: the ring never fills
+  s.gravity = {0, 0, 0}; s.wait(2000);
   CHECK(s.on("sf_calibrate"));
-  s.gravity = {0, 0, 0}; s.wait(); s.tap();
-  CHECK(s.on("sf_calibrate"));
-  s.gravity = {200, 900, -380}; s.wait(); s.tap();
+  s.gravity = {200, 900, -380}; s.wait(1600);
   CHECK(s.on("sf_brief"));
-  Session stale; stale.game.debugCmd("calibrate"); stale.wait();
-  stale.frame(false, 80, 80, 10000); stale.tap();
-  CHECK(stale.on("sf_calibrate"));  // an old steady grip cannot authorize a new sensor sample after a pause
-  stale.wait(); stale.tap();
-  CHECK(stale.on("sf_brief"));
 }
 static void queuedTaps() {
   Session s; s.start();
@@ -121,9 +143,9 @@ static void queuedTaps() {
   s.frame(false, 35, 80, 18);
   CHECK(s.game.run().volleys == shots + 1);
   s.frame(true, 125, 80, 1); s.frame(false, 125, 80, 1);
-  s.frame(true, 80, 21, 1); s.frame(false, 80, 21, 1);
-  s.frame(false, 80, 21, 16); s.frame();
-  CHECK(s.game.run().volleys == shots + 3);  // even a short tap on the held exit fires
+  s.frame(true, 80, 12, 1); s.frame(false, 80, 12, 1);
+  s.frame(false, 80, 12, 16); s.frame();
+  CHECK(s.game.run().volleys == shots + 3);  // even a short tap on the home sign fires
   CHECK(!s.game.wantsHome());
   for (int i = 0; i < 40; ++i) s.frame(true, 80, 80);
   s.frame(false, 80, 80);
@@ -149,32 +171,32 @@ static void steeringAndClocks() {
 static void backEverywhere() {
   const char* pages[] = {"title", "calibrate", "brief", "victory", "defeat"};
   for (const char* p : pages) {
-    Session s; s.game.debugCmd(p); s.wait(); s.tap(80, 144);
+    Session s; s.game.debugCmd(p); s.wait(); s.tap(80, 12);
     CHECK(s.game.wantsHome());
     CHECK(!s.game.wantsHome());
   }
   const char* stages[] = {"squadron", "waveclear", "entry", "trench", "target", "torpedo", "explosion"};
   for (const char* p : stages) {
     Session s; s.game.debugCmd(p); s.wait();
-    s.tap(80, 21);
+    s.tap(80, 12);
     CHECK(!s.game.wantsHome());
     Session h; h.game.debugCmd(p); h.wait();
-    for (int i = 0; i < 32; ++i) h.frame(true, 80, 21);
+    for (int i = 0; i < 32; ++i) h.frame(true, 80, 12);
     CHECK(h.game.wantsHome());
   }
 }
 static void heldExitGuard() {
   Session s; s.start();
-  for (int i = 0; i < 25; ++i) s.frame(true, 80, 21);
+  for (int i = 0; i < 25; ++i) s.frame(true, 80, 12);
   s.frame(true, 110, 70);
-  s.frame(true, 80, 21);
+  s.frame(true, 80, 12);
   s.wait();
   CHECK(!s.game.wantsHome());
   for (int i = 0; i < 20; ++i) s.frame(true, 110, 70);
-  for (int i = 0; i < 40; ++i) s.frame(true, 80, 21);
+  for (int i = 0; i < 40; ++i) s.frame(true, 80, 12);
   CHECK(!s.game.wantsHome());  // a hold begun outside the sign cannot slide into it
-  s.frame(false); s.frame(true, 80, 21);
-  s.frame(true, 80, 21, 50000);
+  s.frame(false); s.frame(true, 80, 12);
+  s.frame(true, 80, 12, 50000);
   CHECK(!s.game.wantsHome());  // waking after a pause cannot complete the hold
 }
 static void replay() {
@@ -184,7 +206,7 @@ static void replay() {
     CHECK(!strcmp(s.game.screenName(), !strcmp(result, "victory") ? "sf_victory" : "sf_defeat"));
     s.wait(); s.tap();
     CHECK(s.on("sf_calibrate"));
-    s.wait(); s.tap(); s.wait(); s.tap();
+    s.wait(1600); s.tap(); s.wait(); s.tap();
     CHECK(s.on("sf_squadron"));
     CHECK(s.game.run().lives == 3 && s.game.run().score == 0 && s.game.run().volleys == 0);
   }
@@ -203,15 +225,21 @@ static void stageTransitions() {
   s.wait(EXPLOSION_MS + 20);
   CHECK(s.on("sf_victory"));
 }
-// Demo mode: no title page, and a steady grip is Continue.
+// Demo mode teaches every time, learned or not: no title page, the card, a turn and the mission, no brief.
 static void demoSkipsTitle() {
   Game g;
-  AppEnter e{}; e.ms = 1000; e.demo = true;
+  Learned learned;
+  AppEnter e{}; e.ms = 1000; e.demo = true; e.teach = &learned;
   g.enter(e);
   CHECK(!strcmp(g.screenName(), "sf_calibrate"));
-  Input in{}; in.gy = 1000; in.gz = 0;   // held upright: after a moment on the page, the mission without a tap
-  for (uint32_t ms = 1020; ms <= 3000; ms += 20) g.update(0, ms, in);
-  CHECK(!strcmp(g.screenName(), "sf_brief"));
+  Input in{}; in.gy = 1000; in.gz = 0;
+  uint32_t ms = 1000;
+  for (; ms <= 3000; ms += 20) g.update(0, ms, in);
+  CHECK(!strcmp(g.screenName(), "sf_calibrate"));
+  const tilt::Grav t = rolled(-20);
+  in.gx = t.x; in.gy = t.y; in.gz = t.z;
+  for (const uint32_t end = ms + 300; ms <= end; ms += 20) g.update(0, ms, in);
+  CHECK(!strcmp(g.screenName(), "sf_squadron"));
 }
 
 // The scene is drawn in an internal-RAM loan (fastmem.h) while open and lit; leave() and the dark give it back, and a
@@ -242,7 +270,7 @@ static void sceneLoan() {
   }
 }
 int main() {
-  banking(); calibration(); naturalFlow(); invalidGrip(); queuedTaps(); steeringAndClocks();
+  banking(); calibration(); naturalFlow(); teachingFlow(); invalidGrip(); queuedTaps(); steeringAndClocks();
   backEverywhere(); heldExitGuard(); replay(); stageTransitions(); sceneLoan(); demoSkipsTitle();
   printf("Starfighter controls: %d checks\n", checks);
 }
