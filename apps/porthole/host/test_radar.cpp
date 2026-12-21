@@ -98,19 +98,29 @@ static void tapAt(Game& g, int x, int y) {   // a finger down, then lifted: a ta
 static void tapBox(Game& g, const ui::Box& b) { tapAt(g, b.x + b.w / 2, b.y + b.h / 2); }
 static void settle(Game& g) { for (int i = 0; i < 15; i++) frame(g); }   // past the fresh-screen tap gate
 
+struct Kid final : Teach { bool learned = false; bool due() const override { return !learned; } void done() override { learned = true; } };
+// The how-to card first while due: a tap anywhere shows the planes (and steps nothing), and it is learned.
+static void card(Game& g, Kid& kid) {
+  CHECK(!strcmp(g.screenName(), "radar_card"));
+  tapAt(g, 120, 120);
+  CHECK(kid.learned && !strcmp(g.screenName(), "radar_live") && g.save().range == START_RANGE);
+  settle(g);
+}
 static void pages() {
+  Kid kid;
   StubFeed feed;
   air::setFeed(&feed);
   Game g;
   Profile who = {1, "Sam", 0, 7, 0};
   AppEnter e = {&who, &who, nullptr, 0, 0, now, true};
   SaveSlot none = {nullptr, 0};
-  e.saves = &none; e.n = 1;
+  e.saves = &none; e.n = 1; e.teach = &kid;
   g.enter(e);
   settle(g);
+  card(g, kid);
   CHECK(feed.on && !strcmp(g.screenName(), "radar_live") && g.save().range == START_RANGE);
-  tapAt(g, 60, 60);   // the scope: the next range
-  CHECK(g.save().range == START_RANGE + 1 && fabsf(feed.km - fetchKm(START_RANGE + 1)) < 0.01f);
+  tapAt(g, 60, 60);   // the scope: a closer range
+  CHECK(g.save().range == START_RANGE - 1 && fabsf(feed.km - fetchKm(START_RANGE - 1)) < 0.01f);
   const void* data; size_t len;
   CHECK(g.takeSave(&data, &len, true) && len == sizeof(Save));
   CHECK(!g.takeSave(&data, &len, true));   // nothing new
@@ -121,7 +131,7 @@ static void pages() {
   CHECK(g.save().up == 2 && g.save().range == 0 && g.save().hideAlt == 1 && !g.save().hideCall && !g.save().hideRoute);
   CHECK(g.takeSave(&data, &len, true));
   Save saved; memcpy(&saved, data, sizeof saved);
-  tapBox(g, paint::DONE);
+  tapAt(g, ui::SIGN_CX, ui::SIGN_CY);   // the sign's arrow: back to the scope
   CHECK(!strcmp(g.screenName(), "radar_live"));
   settle(g);
   Input slow; slow.down = slow.pressed = true; slow.x = slow.downX = 60; slow.y = slow.downY = 60;
@@ -129,13 +139,13 @@ static void pages() {
   slow.pressed = false;
   for (int i = 0; i < 30; i++) frame(g, slow);   // held 1.2 s: a slow press still steps the range
   slow.down = false; slow.released = true; frame(g, slow);
-  CHECK(g.save().range == 1);
+  CHECK(g.save().range == 3);
   tapAt(g, 150, 80);   // out on the rim (N/E/S/W, the dots): a tap there counts too
   CHECK(g.save().range == 2);
   feed.state = air::S_NO_SPOT; settle(g);
   CHECK(!strcmp(g.screenName(), "radar_nospot"));
   feed.state = air::S_LIVE; settle(g);
-  tapBox(g, paint::HOME);
+  tapAt(g, ui::SIGN_CX, ui::SIGN_CY);   // the sign's house
   CHECK(g.wantsHome() && !g.wantsHome());
   g.leave();
   CHECK(!feed.on);
@@ -146,6 +156,7 @@ static void pages() {
   e.ms = now;
   g.enter(e);
   frame(g);
+  CHECK(!strcmp(g.screenName(), "radar_live"));   // learned: no card
   CHECK(g.ageSec() == 0);   // no glide carried over from the last visit
   CHECK(g.save().up == 2 && g.save().range == 0 && g.save().hideAlt == 1);
   air::setFeed(nullptr);

@@ -22,8 +22,8 @@ waits on the reader; it polls only while the app is open and turns the field off
 | `os/spools.h` / `.cpp` | The log (`Log`, 128 spools), its chunks in nvs2, the JSON and CSV writers, the reader and server interfaces, and `Station`: one tag read a step a frame. |
 | `firmware/pn532.h` / `.cpp` | The reader over I2C (`spool::Reader`) and the boot probe. |
 | `firmware/net.cpp` | `net::SpoolServer`: the LAN export, one more radio job like Radar's feed. |
-| `game.h` / `game.cpp` | The `App`: one page, the home button, the station opened on enter and closed on leave. |
-| `render.cpp` | The page. Its own look: graphite field, a paper-white IBM Plex Mono, a yellow key, the spool drawn as a ring in its own colours. |
+| `game.h` / `game.cpp` | The `App`: one page, the shell's one way home at 12 o'clock (`ui::sign565`, a tap), the station opened on enter and closed on leave. |
+| `render.cpp` | The page. Its own look: graphite field, a paper-white IBM Plex Mono, the spool drawn as a ring in its own colours. |
 | `fonts/`, `generated/fonts.h` | IBM Plex Mono SemiBold (SIL OFL) at 24 and 32 px, from `tools/fontconv.py --game spools`. |
 | `art/launcher.png`, `launcher_icon.h` | The launcher picture (`tools/launcher_icons.py`). |
 | `host/test_spools.cpp`, `host/spool_tags.h` | Key derivation against published vectors, decoding, the station's flow, the log's cap and damaged chunks, both exports. Synthetic tags only, made with a test salt. |

@@ -1,5 +1,5 @@
 # Chaos in Tilt FC under ASan/UBSan: random taps, drags and long presses on every page while the device tilts and
-# shakes. The monkey may wander out through the leave sign into the launcher and other games; afterwards there is a
+# shakes. The monkey may wander out through the home sign into the launcher and other games; afterwards there is a
 # real screen. The sim keeps its tilt across a reset: each run starts upright.
 # seed 61: the Calibrate page
 profile Sam 6

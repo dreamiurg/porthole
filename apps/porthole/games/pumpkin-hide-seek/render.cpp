@@ -4,8 +4,11 @@
 #include "pie.h"
 #include "rules.h"
 #include "gfx565.h"
+#include "canvas.h"
+#include "ui.h"
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -29,7 +32,7 @@ void oval(int x,int y,int rx,int ry,uint16_t c) {
     box(x-dx,y+dy,2*dx+1,1,c);
   }
 }
-// Original five-column, seven-row block lettering. A-Z, 0-9, !, ?, &, space.
+// Original five-column, seven-row block lettering. A-Z, 0-9, !, ?, &, space, and the how-to card's full stop.
 constexpr uint8_t GLYPHS[][7]={
 {14,17,17,31,17,17,17},{30,17,17,30,17,17,30},{14,17,16,16,16,17,14},
 {30,17,17,17,17,17,30},{31,16,16,30,16,16,31},{31,16,16,30,16,16,16},
@@ -44,13 +47,14 @@ constexpr uint8_t GLYPHS[][7]={
 {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
 {14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
 {14,17,17,15,1,1,14},{4,4,4,4,4,0,4},{14,17,1,2,4,0,4},
-{12,18,20,8,21,18,13},{0,0,0,0,0,0,0}};
+{12,18,20,8,21,18,13},{0,0,0,0,0,0,0},{0,0,0,0,0,0,4}};
 int glyph(char c) {
  if(c>='A'&&c<='Z') return c-'A';
  if(c>='0'&&c<='9') return c-'0'+26;
  if(c=='!') return 36;
  if(c=='?') return 37;
  if(c=='&') return 38;
+ if(c=='.') return 40;
  return 39;
 }
 void text(int y,const char* s,uint16_t color,int scale=1,int cx=80) {
@@ -70,12 +74,6 @@ void button(const char* s,bool pressed=false) {
  box(40,119,80,24,INK);
  if(pressed) { box(42,121,76,20,GOLD); text(129,s,INK); return; }
  box(42,121,76,20,CREAM); box(42,139,76,2,GOLD); text(127,s,INK);
-}
-void home(float progress) {
- box(68,8,24,22,INK); box(70,10,20,18,PURPLE);
- for(int i=0;i<5;++i) box(74-i,17+i,2,1,CREAM);
- box(74,17,12,2,CREAM); box(84,17,2,7,CREAM); box(76,23,8,2,CREAM);
- box(70,27,static_cast<int>(20*std::min(1.f,progress)),2,GOLD);
 }
 // Classic candy corn, point up: cream tip, orange middle, gold base; 9x8 with its outline.
 void candyCorn(int x,int y,bool filled) {
@@ -289,12 +287,6 @@ void intro() {
  box(40,35,80,21,INK); text(37,"PUMPKIN",GOLD); text(47,"HIDE & SEEK",CREAM);
  label(110,"TILT TO ROLL"); button("START"); label(146,"GET CANDY");
 }
-void calibrate(const View& v) {
- label(37,"HOLD IT COMFY"); label(51,"AND STILL");
- oval(80,79,14,13,INK); box(70,69,20,18,CREAM); box(72,71,16,14,BLUE);
- box(78,87,4,2,GOLD); box(65,79,5,7,SKIN); box(90,79,5,7,SKIN);
- label(108,v.ready?"READY!":"KEEP STILL"); button(v.ready?"READY":"WAIT");
-}
 // Three candy corn slots under Home: outlines fill in as the candy is picked up.
 void candyHud(uint8_t got) {
  box(60,32,40,14,INK); box(62,34,36,10,PURPLE);
@@ -386,6 +378,25 @@ void endPage(const View& v) {
   for(int x=32;x<136;x+=22) box(x,62+(x%13),2,3,GOLD);
  }
 }
+// The how-to card over the darkened room: the block lettering on the room's 3 px grid (4 px cells for the hold line)
+// on an INK plate like the game's own labels, cream and orange; INK straight on the orange pill. Each line goes to the
+// UI audit in logical px.
+void cardText(const char* s,int cx,int top,uint16_t color,bool big) {
+ const int cell=big?4:3,n=static_cast<int>(std::strlen(s)),w=n*6*cell-cell,x=(cx-w/2)/3*3,y=top/3*3;
+ const bool pill=color==INK;
+ if(!pill) canvas::roundBox({x-9,y-9,x+w+9,y+7*cell+9},0,INK);
+ for(int i=0;i<n;++i) for(int row=0;row<7;++row) for(int col=0;col<5;++col)
+  if(GLYPHS[glyph(static_cast<char>(std::toupper(static_cast<unsigned char>(s[i]))))][row]&(16>>col))
+   canvas::roundBox({x+i*6*cell+col*cell,y+row*cell,x+i*6*cell+col*cell+cell,y+row*cell+cell},0,color);
+ if(gfx::textLogEnabled&&gfx::textLogCount<64)
+  gfx::textLog[gfx::textLogCount++]={int16_t(x/3),int16_t(y/3),int16_t((w+2)/3),int16_t((7*cell+2)/3),gfx565::rgb888(color),
+                                     gfx565::rgb888(pill?ORANGE:INK),true};
+}
+void card(const howto::Card& c) {
+ static const howto::Lines LINES={"Tilt to roll.","Hold the sign to hide.",howto::TRAY};
+ static const howto::Look LOOK={CREAM,ORANGE,PURPLE,CREAM,BLUE,SKIN,INK,cardText};
+ howto::draw(c,LINES,LOOK);
+}
 void mask() {
  for(int y=0;y<160;++y) for(int x=0;x<160;++x) if(!gfx::inCircle(x,y)) box(x,y,1,1,0);
 }
@@ -394,14 +405,17 @@ void draw(const View& v) {
  gfx::textLogReset(); scene(v);
  switch(v.page) {
   case Page::Intro: intro(); break;
-  case Page::Calibrate: calibrate(v); break;
+  case Page::Calibrate: break;   // the how-to card, drawn at 480 px below
   case Page::Play: play(v); break;
   case Page::Catch: label(38,CATCH_QUIP[v.quip%QUIPS]); break;
   case Page::Icing: icing(v.pageMs); break;
   case Page::Lost: case Page::Won: endPage(v); break;
  }
- home(v.homeHold); mask();
+ mask();
  gfx565::expandIndexed3(gfx::fb,COLORS);
+ canvas::clip(canvas::FULL);
+ if(v.card) card(*v.card);
+ ui::sign565(false,v.homeDown,v.homeHold);
 }
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }
 } }  // namespace pumpkin::paint

@@ -18,8 +18,8 @@ using namespace invisible;
 static uint16_t fb[gfx565::W * gfx565::H];
 static Game game;
 static int16_t g_tilt[3] = {0, 1000, 0};   // held upright, as the sim starts
-static void lean(int tx) {   // tilted tx milli-g sideways from upright
-  const grip::Grav g = grip::gravityFor(tx, 0, grip::UPRIGHT);
+static void lean(int tx, int ty = 0) {   // tilted tx milli-g sideways (ty toward the bottom) from upright
+  const grip::Grav g = grip::gravityFor(tx, ty, grip::UPRIGHT);
   g_tilt[0] = (int16_t)g.x; g_tilt[1] = (int16_t)g.y; g_tilt[2] = (int16_t)g.z;
 }
 
@@ -57,21 +57,33 @@ static void content() {
   for (int c = 0; c < CITY_COUNT; c++) assert(dealt[c] >= ROUND && differ[c] >= 2);
 }
 
+// A kid who has played a round: the city question first. One being taught gets the how-to card.
+struct Kid final : Teach { bool learned = true; bool due() const override { return !learned; } void done() override { learned = true; } };
+static Kid kid;
 static void open() {
-  AppEnter e{}; e.ms = 1000;
+  AppEnter e{}; e.ms = 1000; e.teach = &kid;
   game.enter(e);
   frames(40);   // past the fresh screen's guard
   assert(game.screen() == Game::SC_CITY);
 }
 
-// Demo mode: no "Where do you live?", Seattle's bins at once.
-static void demo() {
-  AppEnter e{}; e.ms = 1000; e.demo = true;
-  game.enter(e);
-  frames(2);   // a steady tilt takes two readings (tilt::Steady)
+// The how-to card: the ring fills while the board is still, then its line, and a tip starts Seattle's bins.
+static void throughCard() {
+  frames(2);
+  assert(game.screen() == Game::SC_CARD);
+  frames(100);   // still: the ring fills (1.4 s)
+  assert(game.screen() == Game::SC_CARD);
+  lean(400);   // tipped from that grip
+  frames(15);
+  lean(0);
   assert(game.screen() == Game::SC_PLAY && game.city() == SEATTLE);
 }
-
+// Demo mode: no "Where do you live?", the card then Seattle's bins, and again after the round.
+static void demo() {
+  AppEnter e{}; e.ms = 1000; e.demo = true; e.teach = &kid;
+  game.enter(e);
+  throughCard();
+}
 // Waits (a few seconds at most) until the item in play is a new one, or the round is over.
 static void untilNext(int turn) {
   for (int i = 0; i < 600 && game.screen() == Game::SC_PLAY && game.turn() == turn; i++) frame();
@@ -117,6 +129,22 @@ static void round(City city, bool allRight) {
   assert(game.screen() == Game::SC_PLAY && game.turn() == 0 && game.right() == 0);
 }
 
+// Being taught: the card, Seattle's round, and only then the city question; the round taught it.
+static void taught() {
+  kid.learned = false;
+  AppEnter e{}; e.ms = 1000; e.teach = &kid;
+  game.enter(e);
+  throughCard();
+  frames(30);
+  for (int t = 0; t < ROUND; t++) { sortOne(game.current().bin[SEATTLE], true); untilNext(t); }
+  assert(game.screen() == Game::SC_DONE && kid.learned);
+  frames(40);
+  tap(80, 80);
+  assert(game.screen() == Game::SC_CITY);
+  open();
+  assert(game.screen() == Game::SC_CITY);
+}
+
 // Tilting right moves the item right, left moves it left; held, it lands in the bin it reached.
 static void steering() {
   open();
@@ -135,6 +163,24 @@ static void steering() {
   lean(0);
   untilNext(turn);
   assert(game.turn() == turn + 1);
+}
+
+// The middle bin by tilt: a tip toward the bins pours the item into the bin under it, a short one does not.
+static void pouring() {
+  open();
+  tap(50, 75);
+  frames(60);
+  const int x0 = game.itemX(), turn = game.turn();
+  lean(0, 300);
+  frames(8);   // a third of a second: a bump
+  lean(0);
+  frames(300);
+  assert(game.phase() == Game::FALL && game.turn() == turn);
+  lean(0, 300);
+  for (int i = 0; i < 300 && game.phase() == Game::FALL; i++) frame();
+  assert(game.phase() != Game::FALL && abs(game.itemX() - x0) < 10);
+  lean(0);
+  untilNext(turn);
 }
 
 // The home button: a tap leaves the city screen; in play a brush does nothing, a hold leaves.
@@ -204,8 +250,10 @@ int main() {
   round(TACOMA, true);
   steering();
   waiting();
+  pouring();
   home();
   demo();
+  taught();
   printf("invisible life: ok\n");
   return 0;
 }

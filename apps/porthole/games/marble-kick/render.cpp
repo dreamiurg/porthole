@@ -1,5 +1,7 @@
 #include "render.h"
+#include <ctype.h>
 #include <math.h>
+#include <string.h>
 #include "gfx.h"
 #include "gfx565.h"
 #include "physics.h"
@@ -104,6 +106,13 @@ constexpr Glyph GLYPHS[] = {
   {'6', {6, 8, 16, 30, 17, 17, 14}},   {'7', {31, 1, 2, 4, 8, 8, 8}},    {'8', {14, 17, 17, 14, 17, 17, 14}},
   {'9', {14, 17, 17, 15, 1, 2, 12}},   {'G', {14, 17, 16, 23, 17, 17, 15}}, {'O', {14, 17, 17, 17, 17, 17, 14}},
   {'A', {14, 17, 17, 31, 17, 17, 17}}, {'L', {16, 16, 16, 16, 16, 16, 31}}, {'!', {4, 4, 4, 4, 4, 0, 4}},
+  // the how-to card's words
+  {'B', {30, 17, 17, 30, 17, 17, 30}}, {'D', {30, 17, 17, 17, 17, 17, 30}}, {'E', {31, 16, 16, 30, 16, 16, 31}},
+  {'F', {31, 16, 16, 30, 16, 16, 16}}, {'H', {17, 17, 17, 31, 17, 17, 17}}, {'I', {14, 4, 4, 4, 4, 4, 14}},
+  {'K', {17, 18, 20, 24, 20, 18, 17}}, {'N', {17, 17, 25, 21, 19, 17, 17}}, {'P', {30, 17, 17, 30, 16, 16, 16}},
+  {'R', {30, 17, 17, 30, 20, 18, 17}}, {'S', {15, 16, 16, 14, 1, 1, 30}},   {'T', {31, 4, 4, 4, 4, 4, 4}},
+  {'U', {17, 17, 17, 17, 17, 17, 14}}, {'W', {17, 17, 17, 21, 21, 21, 10}}, {'Y', {17, 17, 10, 4, 4, 4, 4}},
+  {',', {0, 0, 0, 0, 12, 4, 8}},       {'.', {0, 0, 0, 0, 0, 12, 12}},
 };
 const Glyph& glyph(char c) {
   for (const Glyph& g : GLYPHS) if (g.c == c) return g;
@@ -117,12 +126,14 @@ void logText(const Box& b, const Pen& p) {
   gfx::textLog[gfx::textLogCount++] = {(int16_t)(b.x0 / 3), (int16_t)(b.y0 / 3), (int16_t)((b.x1 + 2) / 3 - b.x0 / 3),
                                        (int16_t)((b.y1 + 2) / 3 - b.y0 / 3), p.ink, p.bg, true};
 }
-void drawGlyph(const Glyph& g, int x, int y, const Pen& p) {
-  const int s = p.cell;
+void cells(const Glyph& g, int x, int y, int s, uint16_t c) {
   for (int r = 0; r < 7; r++)
-    for (int c = 0; c < 5; c++)
-      if (g.rows[r] >> (4 - c) & 1) roundBox({x + c * s, y + r * s, x + c * s + s, y + r * s + s}, 0, c565(p.ink));
-  logText({x, y, x + 5 * s, y + 7 * s}, p);
+    for (int k = 0; k < 5; k++)
+      if (g.rows[r] >> (4 - k) & 1) roundBox({x + k * s, y + r * s, x + k * s + s, y + r * s + s}, 0, c);
+}
+void drawGlyph(const Glyph& g, int x, int y, const Pen& p) {
+  cells(g, x, y, p.cell, c565(p.ink));
+  logText({x, y, x + 5 * p.cell, y + 7 * p.cell}, p);
 }
 }  // namespace
 
@@ -263,22 +274,11 @@ void ball(int x, int y, int r, int dark) {
   poly(p, 5, PENT);
   if (!dark) disc(x - r * 2 / 5, y - r * 9 / 20, r / 7 + 1, WHITE);
 }
-// A house (the device's own sign for home) carved in walnut into a brass knob. Pressed, it sinks 2 px into its shadow;
-// held on the Play page, a ring of chalk dots fills around it clockwise from the top.
-void knob(int x, int y, bool pressed, float hold) {
-  if (pressed) y += 2;
+// A brass bumper on the wall at the bottom.
+void knob(int x, int y) {
   disc(x, y, KNOB_R, BRASS_DARK);
   disc(x - 1, y - 1, KNOB_R - 3, BRASS);
   disc(x - 13, y - 13, 4, BRASS_HI);
-  const int roof[] = {x - 16, y, x, y - 15, x + 16, y};
-  poly(roof, 3, c565(INK_RGB[0]));
-  roundBox({x - 10, y, x + 11, y + 14}, 0, c565(INK_RGB[0]));
-  roundBox({x - 3, y + 5, x + 4, y + 14}, 0, BRASS_DARK);   // the door
-  for (int i = 0; hold > 0 && i < 24; i++) {
-    const float a = -1.5708f + i * 0.2618f;
-    disc(x + (int)lroundf(cosf(a) * (KNOB_R + 7)), y + (int)lroundf(sinf(a) * (KNOB_R + 7)), 3,
-         i < (int)(hold * 24) ? SHADES.c[CHALK][0] : SHADES.c[WALNUT_EDGE][0]);   // look() rounds the same way
-  }
 }
 void coin(int x, int y, int number, int r) {
   disc(x, y, r, BRASS_DARK);
@@ -308,15 +308,6 @@ void flag(int x, int y, float angle, int dir) {   // drawn as at the top, turned
   poly(stripe, 3, BALL);
   post(x, y);
 }
-// A turned maple dish with a small ball in it; the ring in the middle turns brass when the ball has settled there.
-void dish(int x, int y, int ballDx, int ballDy, bool ready) {
-  disc(x, y, DISH_R + 9, SHADES.c[WALNUT][0]);
-  disc(x, y, DISH_R + 4, SHADES.c[GRAIN][0]);
-  disc(x, y, DISH_R, SHADES.c[MAPLE][0]);
-  disc(x, y, DISH_BALL_R + 10, ready ? BRASS_HI : SHADES.c[GRAIN][0]);
-  disc(x, y, DISH_BALL_R + (ready ? 5 : 7), SHADES.c[MAPLE][0]);
-  ball(x + ballDx, y + ballDy, DISH_BALL_R, 0);
-}
 // Confetti falling through the whole glass for CONFETTI_MS after `ms` = 0, in the tray's own colors; then gone.
 void confetti(uint32_t ms) {
   static const uint16_t COLORS[4] = {PEG, BRASS, SHADES.c[CHALK][0], PEG_HI};
@@ -340,5 +331,27 @@ void blocks(const char* s, int x, int y, int cell) {
     roundBox({bx, y, bx + w, y + 9 * cell}, cell * 2, FACE);
     drawGlyph(glyph(s[i]), bx + cell, y + cell, {cell, INK_RGB[i % 3], FACE_RGB});
   }
+}
+bool canSpell(const char* s) {
+  for (; *s; s++)
+    if (*s != ' ' && &glyph((char)toupper((unsigned char)*s)) == &GLYPHS[0]) return false;
+  return true;
+}
+// The how-to card's words: capitals in the 5x7 glyphs, cells of 4 px for the hold line and 3 for the rest, one line
+// logged for the UI audit over the card's darkened tray (or, for the start line, the brass pill).
+namespace {
+constexpr uint32_t CARD_INK = 0xEFE7D2, CARD_PILL = BRASS_RGB, CARD_BG = 0x173E27;   // chalk, brass; felt in the shade
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const int cell = big ? 4 : 3, n = (int)strlen(s), w = n * 6 * cell - cell;
+  int x = cx - w / 2;
+  for (int i = 0; i < n; i++, x += 6 * cell) cells(glyph((char)toupper((unsigned char)s[i])), x, top, cell, c);
+  const bool pill = c == c565(INK_RGB[0]);
+  logText({cx - w / 2, top, cx - w / 2 + w, top + 7 * cell}, {cell, pill ? INK_RGB[0] : c == BRASS ? CARD_PILL : CARD_INK, pill ? CARD_PILL : CARD_BG});
+}
+}  // namespace
+void card(const howto::Card& c, const howto::Lines& lines) {
+  static const howto::Look LOOK = {c565(CARD_INK), BRASS, SHADES.c[WALNUT][0], SHADES.c[MAPLE][0], SHADES.c[FELT_A][0],
+                                   c565(0xEDBE94), c565(INK_RGB[0]), cardText};
+  howto::draw(c, lines, LOOK);
 }
 }  // namespace marble::paint

@@ -9,7 +9,14 @@ physics rules, its tuning knobs and its one exception to the shared constraints.
 
 ## The toy
 
-One screen (`sandjar_jar`), full glass. At the top, every game's orange home button (back to the launcher). At the
+The how-to card first (`sandjar_card`, `os/howto.h`), while the shell says this kid is due to be taught
+(`AppEnter::teach`; every open in demo mode): the jar under the card's tray picture and its one line, "Tilt it. Shake
+it. Touch it.", for `CARD_MS` (2 s), or until a tip away from how the board was held; no tap is needed and none is
+taken (the mode button sleeps under the card's pill). The ring is skipped: a toy waits for no grip, so the card settles
+on the board as it is held and opens on the line. Being shown it is the toy learned (`teach->done()`). Drawn in the
+jar's colors, in the runtime's Andika (`os/uk_fonts.h`): the card is the only text the game draws.
+
+Then one screen (`sandjar_jar`), full glass. At the top, every game's orange home button (back to the launcher). At the
 bottom, the mode button: a dark pill with a dot per mode, the current one big and ringed; a tap pours the next mode.
 Both are drawn over the jar. A touch anywhere else is a fingertip in the jar; a touch that *begins* on a button belongs
 to that button until lifted, so tapping a button never also shoves sand.
@@ -132,7 +139,8 @@ Sand Jar blends at runtime, with the user's approval, because the toy is its lig
 scaled by its tone, the surface and speed highlights, wet-sand darkening and a rim vignette; water mixes its depth
 gradient, foam and caustic glints; Orbits adds decaying RGB trail light and star cores over the sky; the glass's
 reflection is added over everything. The exception is narrow: it is only this game's cell colors (no text: the game
-draws no strings at all), computed per cell, not per pixel.
+draws no strings but the how-to card's), computed per cell, not per pixel. Under the card every frame is drawn whole,
+and the first two after it too.
 
 ## Testing
 
@@ -143,7 +151,9 @@ draws no strings at all), computed per cell, not per pixel.
   sand ends under water; a shake loses nothing; Orbits' bodies stay on the glass; the same inputs replay the same jar.
   And the renderer: after frames of flowing sand and water, a sweeping finger, home held down, a shake and the jar
   upside down, in every mode, the buffer on the glass equals a full redraw of the same state, pixel for pixel; a late
-  frame drops the jar to one step a frame for `SLOW_MS`, then back to two.
+  frame drops the jar to one step a frame for `SLOW_MS`, then back to two. The card (`cardFirst`): up for 2 s while
+  due, a tap on the hidden mode button does nothing, then the jar and `done()`; not due, the jar at once; a tip ends it
+  sooner.
 - The sim: `tilt X Y Z` (milli-g), `shake`, `perf`, `dbg sand|rainbow|beach|orbits`; `debug` prints `mode`, `grains`,
   `sand`, `water`, `bubbles`, `tilt`, `finger`, `shaking`, `steps`, `fast` (the grid in internal RAM). The SDL window's arrow keys turn gravity, space
   shakes; the web emulator has a tilt pad, Upright/Flat and Shake.

@@ -19,10 +19,10 @@ alphabet for pup names; the line heights stay ASCII's (lines below), so no text 
 Tilt FC: Rubik Mono One (games/tilt-fc/fonts/, from github.com/google/fonts ofl/rubikmonoone), only the glyphs it
 draws (KEEP): every other ASCII glyph keeps its advance but has no bitmap.
 
-    for n in 18 36 64; do npx lv_font_conv@1.5.3 --font games/tilt-fc/fonts/RubikMonoOne-Regular.ttf --range 0x20-0x7e
+    for n in 18 26 36 64; do npx lv_font_conv@1.5.3 --font games/tilt-fc/fonts/RubikMonoOne-Regular.ttf --range 0x20-0x7e
         --size $n --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --lv-font-name tiltfc_font_$n
         --output build/fc$n.c; done
-    python3 tools/fontconv.py --game tiltfc build/fc{18,36,64}.c
+    python3 tools/fontconv.py --game tiltfc build/fc{18,26,36,64}.c
 
 Adult system menu: Atkinson Hyperlegible Regular (shell/fonts/). Regenerate with:
 
@@ -107,7 +107,7 @@ GAMES = {
         "Rubik Mono One",
         "Copyright 2015 The Rubik Project Authors (mail@hubertfischer.com).",
         "see games/tilt-fc/fonts/OFL.txt",
-        " !0123456789AGLO",  # GOAL!, the scores, the countdown and the shirt numbers
+        " !.0123456789:ABCDEFGHIKLNOPRSTUWY",  # GOAL!, the scores, the countdown, the shirt numbers, the how-to card
     ),
     "adult": Game(
         "shell/adult_fonts.h",

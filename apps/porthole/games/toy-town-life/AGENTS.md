@@ -35,7 +35,8 @@ its art and typography; do not borrow another game's visual assets.
   Hair, Skin, Fabric, Shoes, Accessory, Color, Name, Material, Hair color. Color
   changes fabric; Hair color independently changes hair (the Plush rabbit's
   outer ears), leaving the face's skin choice intact. All options are free.
-  Done returns to the doll picker; Back opens the ordinary pause/exit choices.
+  The wardrobe's arrow (the sign at 12 o'clock) returns to the doll picker; the
+  picker's arrow returns to the room.
   Preserve pictured input, short measured labels, raised controls, immediate
   preview and the 24x22 logical target floor when changing these screens.
 - A bag holds at most three of five items. Missing school paper has a borrowing
@@ -60,8 +61,14 @@ its art and typography; do not borrow another game's visual assets.
   and sticker on a separate page and returns to the same decision. Skip completes
   the outing without adding or replacing any scrapbook entry. Repeated completion
   is idempotent. Keep the newest eight memories in order.
-  Stop and Continue are both ordinary, easy choices. Exit preserves the exact
-  page and selections, even during dialogue or after shell-enforced rest.
+  The stopping spot offers My doll, Keep exploring and Scrapbook; its house is the
+  way to stop. The one way home is the shell's orange sign at 12 o'clock on every
+  screen (`ui::sign565`, a tap, `sceneui::SIGN`): the house on the title, the room
+  (`HUB`) and the stopping spot leaves for the launcher; everywhere else it is the
+  arrow back to the room (the wardrobe's, to the doll picker), where "Resume my
+  outing" opens the exact page and selections. No pause page, no Leave or "<"
+  button. A shell-enforced rest keeps the exact page too. The title's third card,
+  My room, opens the room.
 
 ## Modules and saves
 

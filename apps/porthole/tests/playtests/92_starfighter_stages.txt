@@ -66,9 +66,8 @@ snap sf13_victory
 wait 600
 tap 80 120
 expect-screen sf_calibrate
-expect ready=0
-wait 600
-tap 80 120
+expect card=0
+wait 1600
 expect-screen sf_brief
 wait 600
 tap 80 120

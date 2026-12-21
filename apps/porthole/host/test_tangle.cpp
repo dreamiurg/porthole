@@ -178,6 +178,10 @@ static void steering() {
 }
 
 // ---- the whole game, through Input ----
+// A kid who has finished a match: no how-to card. A Session given none (nullptr) is taught, as off the shell.
+struct Learned final : Teach { bool due() const override { return false; } void done() override {} };
+Learned learned;
+const ui::Box SIGN = {ui::SIGN_CX - 12, ui::SIGN_CY - 11, 24, 22};   // the sign at 12 o'clock
 struct Session {
   Game game;
   InputTracker finger;
@@ -185,9 +189,9 @@ struct Session {
   tilt::Grav g = grip::FLAT;
   chaos::ImuStats st{};
   chaos::Sensor* sensor = nullptr;
-  explicit Session(bool demo = true, const Profile* who = nullptr) {
+  explicit Session(bool demo = true, const Profile* who = nullptr, Teach* teach = &learned) {
     AppEnter e = {who, who, nullptr, who ? 1 : 0, 1790000000u, ms, false};
-    e.demo = demo;
+    e.demo = demo; e.teach = teach;
     game.enter(e);
   }
   void frame(bool down = false, int x = 80, int y = 80, uint32_t dt = 16) {
@@ -396,9 +400,9 @@ static void flow() {
   s.wait(200);
   s.tap(80, 120);                     // a hop on the press
   CHECK(s.you().hopped || !s.you().alive);
-  s.tap(paint::EXIT.x + 12, paint::EXIT.y + 12);   // a tap on home does not leave mid-race
+  s.tap(ui::SIGN_CX, ui::SIGN_CY);   // a tap on home does not leave mid-race
   CHECK(!s.game.wantsHome());
-  for (int i = 0; i < 50; i++) s.frame(true, paint::EXIT.x + 12, paint::EXIT.y + 12);
+  for (int i = 0; i < 50; i++) s.frame(true, ui::SIGN_CX, ui::SIGN_CY);
   CHECK(s.game.wantsHome());
   // A board that never holds still still starts the round.
   Session shaky;
@@ -414,7 +418,7 @@ static void flow() {
   CHECK(m.on("tangle_count") && m.game.score()[0] == 0);
   Session t(false);
   t.wait(600);
-  t.tap(paint::EXIT.x + 12, paint::EXIT.y + 12);
+  t.tap(ui::SIGN_CX, ui::SIGN_CY);
   CHECK(t.game.wantsHome());
   CHECK(!t.game.takeSave(nullptr, nullptr, true) && t.game.surface() == SURFACE_RGB565);
 }
@@ -700,7 +704,7 @@ static void labPages() {
   holdBox(s, paint::LAB_RESET, 80);
   CHECK(lab::same(s.game.knobs().tune, Tune{}) && lab::same(s.game.boardTune(), Tune{}));
   s.wait(500);
-  tapBox(s, paint::LAB_BACK);
+  tapBox(s, SIGN);
   CHECK(s.on("tangle_title"));
 }
 // Every knob stays on its range and its text fits a line; the telemetry line fits a text.
@@ -735,6 +739,7 @@ static void keptForEveryone() {
   for (const Profile* who : {&TEEN, &ADULT}) {
     s.game.leave();
     AppEnter e = {who, who, nullptr, 1, 1790000000u, s.ms, false};
+    e.teach = &learned;
     s.game.enter(e);
     s.wait(600);
     CHECK(s.game.boardTune().control == TOUCH && s.game.view().touch && s.game.tune().control == TOUCH);
@@ -753,7 +758,7 @@ static void touchSteering() {
   tapBox(s, paint::labStep(3));       // speed 52, for the round below
   tapBox(s, paint::LAB_USE);
   tapBox(s, paint::LAB_USE);          // the card goes
-  tapBox(s, paint::LAB_BACK);
+  tapBox(s, SIGN);
   s.wait(600);
   CHECK(s.game.view().touch);
   tapBox(s, paint::playBox(true));
@@ -771,7 +776,7 @@ static void touchSteering() {
   CHECK(s.game.steering() == 0);
   s.frame(true, 80, 100); s.frame(); s.wait(100);
   CHECK(!s.you().hopped);
-  for (int i = 0; i < 50; i++) s.frame(true, paint::EXIT.x + 12, paint::EXIT.y + 12);
+  for (int i = 0; i < 50; i++) s.frame(true, ui::SIGN_CX, ui::SIGN_CY);
   CHECK(s.game.steering() == 0 && s.game.wantsHome());
 }
 // Practice: tilt (no bots), a crash starts over soon, KNOBS goes back; tangle_round goes for each round with its props;
@@ -917,6 +922,35 @@ static void labGlass() {
   paint::release();
 }
 
+// The how-to card: a kid being taught opens straight on it (no title), held like a wheel the ring fills, then its
+// lines, and a turn starts the first round from the grip the ring settled on (no count). The first match played to
+// its end is the card learned; the next visit opens on the title.
+struct Due final : Teach { bool on = true; bool due() const override { return on; } void done() override { on = false; } };
+static void howtoCard() {
+  Due due;
+  Session s(false, nullptr, &due);
+  s.g = grip::UPRIGHT;
+  s.frame();
+  CHECK(s.on("tangle_card") && s.game.view().card->phase() == howto::HOLD);
+  s.tap(ui::SIGN_CX, ui::SIGN_CY + 60);   // a tap on the card does nothing to a wheel
+  s.wait(1600);
+  CHECK(s.on("tangle_card") && s.game.view().card->phase() == howto::SHOW);
+  s.g = grip::rolled(30);
+  s.wait(300);
+  CHECK(s.on("tangle_play"));
+  const tilt::Grav n = s.game.stick().neutral();
+  CHECK(abs(n.x) < 60 && n.y > 900);   // straight ahead is the upright hold, not the turn
+  s.g = grip::UPRIGHT;
+  s.game.debugCmd("lose");   // a match about to end: a bot one point from it
+  s.toPlay();
+  s.game.debugCmd("out");
+  for (int i = 0; i < 6000 && s.game.screen() != Game::Screen::Win; i++) s.frame();
+  CHECK(s.game.screen() == Game::Screen::Win && !due.on);
+  Session t(false, nullptr, &due);
+  t.frame();
+  CHECK(t.on("tangle_title"));
+}
+
 int main() {
   rules();
   deterministic();
@@ -951,6 +985,7 @@ int main() {
   youMarker();
   labIncremental();
   ownSpeed();
+  howtoCard();
   printf("test_tangle: all %d checks passed\n", checks);
   return 0;
 }

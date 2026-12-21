@@ -1,6 +1,7 @@
 // Self-check for the how-to card (os/howto.h) and when a game teaches itself (shell/teach.h): the ring fills only while
 // the board is still and a wobble pauses it, the elbows line after four seconds of wobble, the move starts the game and
-// a spike does not, a learned game starts on a full ring; and the shell's rule (first round, two weeks away, demo).
+// a spike does not, a learned game starts on a full ring; a button's callout shows once and stays on the glass; and the
+// shell's rule (first round, two weeks away, demo).
 // Run: make test
 #include "host/check.h"
 #include <map>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include "gfx565.h"
 #include "host/grip.h"
 #include "howto.h"
 #include "teach.h"
@@ -44,18 +46,41 @@ static void elbowsAfterWobble() {
   CHECK(c.phase() == howto::HOLD && c.elbows() && !strcmp(c.stillLine(), "Rest your elbows"));
 }
 
+// Hands too shaky to hold still are asked to rest their elbows, and then fill the ring on their average grip.
+static void shakyHandsFill() {
+  howto::Card c;
+  c.begin(howto::TRAY, true);
+  uint32_t r = 7;
+  int t = 0;
+  for (; t < 20000 && c.phase() == howto::HOLD; t += 33) {
+    r = r * 1664525u + 1013904223u;
+    const int dx = (int)(r >> 8) % 301 - 150, dy = (int)(r >> 20) % 301 - 150;
+    c.step(gravityFor(dx, dy, FLAT), now, false); now += 33;
+  }
+  CHECK(c.phase() == howto::SHOW && t < 9000);
+  const tilt::Grav n = c.neutral();
+  CHECK(n.x * n.x + n.y * n.y < 120 * 120);   // about level
+}
+
 static void moveStarts() {
   howto::Card wheel;
   wheel.begin(howto::WHEEL, true);
   run(wheel, UPRIGHT, 1800);
   CHECK(wheel.phase() == howto::SHOW);
-  run(wheel, UPRIGHT, 2000, true);   // a tap or holding on is not the move
-  CHECK(wheel.phase() == howto::SHOW);
+  run(wheel, UPRIGHT, 2000);   // holding on is not the move
+  CHECK(wheel.phase() == howto::SHOW && wheel.rock() != 0 && wheel.key() >= 1000);
   wheel.step(rolled(40), now, false); now += 33;   // one spike
   run(wheel, UPRIGHT, 200);
   CHECK(wheel.phase() == howto::SHOW);
   run(wheel, rolled(25), 300);   // a turn, held
   CHECK(wheel.go());
+  howto::Card tapped;   // the start pill looks like a button: a tap on the lines starts it too, never while holding
+  tapped.begin(howto::WHEEL, true);
+  run(tapped, UPRIGHT, 300, true);
+  CHECK(tapped.phase() == howto::HOLD);
+  run(tapped, UPRIGHT, 1500);
+  tapped.step(UPRIGHT, now, true); now += 33;
+  CHECK(tapped.go());
 
   howto::Card tray;
   tray.begin(howto::TRAY, true);
@@ -137,10 +162,49 @@ static void teachRule() {
   CHECK(shell::teachTag("racing") != 0 && !(shell::teachTag("racing") & shell::TeachSave::DONE));
 }
 
+// A callout shows once, when its button can first be used, only while teaching, and goes on use or after SHOW_MS; it
+// draws only inside calloutBox and inside the round glass, wherever the button sits.
+static void noText(const char*, int, int, uint16_t, bool) {}
+static void calloutOnce() {
+  howto::Callout c;
+  c.arm(false);
+  c.usable(100);
+  CHECK(!c.showing(100));   // learned: never
+  c.arm(true);
+  CHECK(!c.showing(100));   // not until the button can be used
+  c.usable(200);
+  CHECK(c.showing(300) && c.showing(200 + howto::Callout::SHOW_MS - 1) && !c.showing(200 + howto::Callout::SHOW_MS));
+  c.usable(9000);
+  CHECK(!c.showing(9000));  // once a visit
+  c.arm(true);
+  c.usable(0);
+  c.used();
+  CHECK(!c.showing(10));
+  static uint16_t px[gfx565::W * gfx565::H];
+  const howto::Look look = {1, 2, 3, 4, 5, 6, 7, noText};
+  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}};
+  for (const canvas::Box& b : buttons) {
+    for (uint16_t& p : px) p = 0;
+    gfx565::target(px);
+    canvas::clip(canvas::FULL);
+    howto::Callout k;
+    k.arm(true);
+    k.usable(0);
+    for (uint32_t ms : {0u, 200u, 400u}) howto::callout(k, b, "Tap to boost!", look, ms);
+    const canvas::Box box = howto::calloutBox(b);
+    for (int y = 0; y < gfx565::H; y++)
+      for (int x = 0; x < gfx565::W; x++)
+        if (px[y * gfx565::W + x])
+          CHECK(x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1 && gfx565::inCircle(x, y));
+  }
+}
+
 int main() {
+  calloutOnce();
   ringFillsWhileStill();
   elbowsAfterWobble();
   moveStarts();
+  shakyHandsFill();
   learnedStartsOnRing();
   teachRule();
   printf("test_howto: %d checks passed\n", checks);

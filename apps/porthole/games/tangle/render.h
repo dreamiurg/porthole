@@ -5,31 +5,35 @@
 #pragma once
 #include <stdint.h>
 #include "canvas.h"
+#include "howto.h"
 #include "rules.h"
 #include "ui.h"
 
 namespace tangle::paint {
 // Logical px (the 160 grid the touch and the UI audit use). Every corner sits inside the glass.
-constexpr ui::Box EXIT{68, 6, 24, 24};     // the home sign: a tap off the race, a hold during it
-constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again, the lobby's Back
-// With a radio, the title has two: PLAY a little higher and TOGETHER under it, both inside the glass.
-constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{40, 122, 80, 24};
-// The title also has LAB, beside PLAY (which sits a little higher for it).
-constexpr ui::Box LAB{118, 96, 26, 24};
+// The way out is the shell's sign at 12 o'clock (ui::sign565): home (a tap off the race, a hold during it), or back to
+// the title from the lobby and the Lab's knobs.
+constexpr ui::Box MAIN{46, 104, 68, 26};   // Play / Again
+// The title: PLAY a little higher, and under it TOGETHER (with a radio) and LAB, all inside the glass.
+constexpr ui::Box PLAY_UP{46, 96, 68, 24}, TOGETHER{36, 122, 60, 24};
+constexpr ui::Box LAB{100, 122, 24, 24};
 constexpr const ui::Box& playBox(bool up) { return up ? PLAY_UP : MAIN; }
 // The Lab's knob page: three rows of a knob's minus and plus round its name and value, page arrows at the sides, then
-// PLAY and USE THESE, RESET (a hold) and BACK. The practice's way back to the knobs (a hold), at the bottom.
+// PLAY and USE THESE, then RESET (a hold). The practice's way back to the knobs (a hold), at the bottom.
 constexpr ui::Box LAB_PREV{3, 61, 24, 26}, LAB_NEXT{133, 61, 24, 26};
-constexpr ui::Box LAB_PLAY{20, 109, 58, 22}, LAB_USE{82, 109, 58, 22}, LAB_RESET{53, 133, 24, 22}, LAB_BACK{83, 133, 24, 22};
+constexpr ui::Box LAB_PLAY{20, 109, 58, 22}, LAB_USE{82, 109, 58, 22}, LAB_RESET{68, 133, 24, 22};
 constexpr ui::Box LAB_KNOBS{64, 132, 32, 22};
 constexpr ui::Box labStep(int b) { return {b % 2 ? 104 : 30, 36 + b / 2 * 24, 26, 22}; }   // row b/2's minus (even), plus (odd)
-constexpr int LAB_BOXES = 12;   // labStep 0..5, then the arrows, PLAY, USE THESE, RESET, BACK
+constexpr int LAB_BOXES = 11;   // labStep 0..5, then the arrows, PLAY, USE THESE, RESET
 constexpr ui::Box labBox(int b) {
-  return b < 6 ? labStep(b) : b == 6 ? LAB_PREV : b == 7 ? LAB_NEXT : b == 8 ? LAB_PLAY : b == 9 ? LAB_USE : b == 10 ? LAB_RESET : LAB_BACK;
+  return b < 6 ? labStep(b) : b == 6 ? LAB_PREV : b == 7 ? LAB_NEXT : b == 8 ? LAB_PLAY : b == 9 ? LAB_USE : LAB_RESET;
 }
 constexpr int LOBBY_ROWS = 3;              // the other boards a lobby lists (a party is four)
 
-enum class Page : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab };
+enum class Page : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab, Card };   // Card: the how-to card
+// The how-to card's lines (os/howto.h): held like a wheel, or (the Lab's TOUCH, USE THESE) a finger.
+constexpr howto::Lines LINES = {"Turn to turn.", "Tap to hop.", howto::WHEEL};
+constexpr howto::Lines TOUCH_LINES = {"Drag to steer.", "", howto::TAP};
 struct View {
   Page page = Page::Title;
   const Round* round = nullptr;
@@ -41,6 +45,8 @@ struct View {
   uint32_t pageMs = 0;         // how long this page has shown
   float holding = 0;           // Count: the hold-still ring, 0..1
   float exitHold = 0;          // Play: the home sign's hold, 0..1
+  bool signDown = false;       // the sign at 12 o'clock pressed
+  const howto::Card* card = nullptr;   // Card
   bool fast = false;           // you are out (the bots finish quick, the hint reads bright)
   bool firstRound = false;     // the controls' hint
   bool hopLeft = false;        // your hop is not used yet

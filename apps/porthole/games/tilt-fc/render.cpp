@@ -1,4 +1,5 @@
 #include "render.h"
+#include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
 #include "font.h"
@@ -39,14 +40,6 @@ constexpr uint16_t BALL_WHITE = c565(0xFBFBF7), BALL_EDGE = c565(0x3C3C38), BALL
 constexpr uint16_t SIGN_FACE = c565(0x2C4A5E), CUP = c565(0xF2B632), CUP_DARK = c565(0x9E6E0E);
 constexpr int CURB_W = 6, LINE_W = 3, BOX_W = 80, BOX_Y = HALF_H - 58;
 
-// A thick line from a to b, w either side.
-struct Pt { int x, y; };
-void bar(Pt a, Pt b, int w, uint16_t c) {
-  const float ux = (float)(b.x - a.x), uy = (float)(b.y - a.y), l = fmaxf(1, sqrtf(ux * ux + uy * uy));
-  const int nx = (int)lroundf(-uy / l * w), ny = (int)lroundf(ux / l * w);
-  const int q[8] = {a.x + nx, a.y + ny, b.x + nx, b.y + ny, b.x - nx, b.y - ny, a.x - nx, a.y - ny};
-  poly(q, 4, c);
-}
 // Text through font::clip, which game.cpp keeps equal to this painter's clip box. Each line logs itself for the UI
 // audit (os/font.cpp).
 void label(const font::Font& f, const char* s, int cx, int top, uint16_t c) {
@@ -226,21 +219,6 @@ void aimSpot(int x, int y) {
   disc(x, y, 6, SUN);
   disc(x, y, 2, SUN_EDGE);
 }
-void arrow(int x, int y, Vec dir, int length) {
-  const int ax = x + (int)lroundf(dir.x * 26), ay = y + (int)lroundf(dir.y * 26);
-  const int bx = x + (int)lroundf(dir.x * (26 + length)), by = y + (int)lroundf(dir.y * (26 + length));
-  const int tx = x + (int)lroundf(dir.x * (40 + length)), ty = y + (int)lroundf(dir.y * (40 + length));
-  const int px = (int)lroundf(-dir.y * 13), py = (int)lroundf(dir.x * 13);
-  bar({ax, ay}, {bx, by}, 4, SH.c[CHALK][0]);
-  const int head[6] = {bx + px, by + py, tx, ty, bx - px, by - py};
-  poly(head, 3, SH.c[CHALK][0]);
-}
-void readyRing(int x, int y) {
-  for (int i = 0; i < 16; i++) {
-    const float a = i * 0.3927f;
-    disc(x + (int)lroundf(cosf(a) * 30), y + (int)lroundf(sinf(a) * 30), 4, SUN);
-  }
-}
 void scoreboard(int teal, int coral) {
   tile({BOARD_X - TILE / 2, CY - 21 - TILE, BOARD_X + TILE / 2, CY - 21}, 9, KITS[KIT_CORAL], digit(coral), FONT36);
   tile({BOARD_X - TILE / 2, CY + 21, BOARD_X + TILE / 2, CY + 21 + TILE}, 9, KITS[KIT_TEAL], digit(teal), FONT36);
@@ -256,20 +234,18 @@ void clock(int steps) {
     poly(t, 3, SH.c[ASPHALT][0]);
   }
 }
-// A round street sign, white rim, dark blue face, a white arrow pointing out; pressed, it sinks 2 px; held during a
-// match its rim fills with sun yellow, clockwise from the top.
-void leaveSign(bool pressed, float hold) {
-  const int x = SIGN_X, y = SIGN_Y + (pressed ? 2 : 0);
-  shadeDisc(x + 4, y + 5, SIGN_R);
-  disc(x, y, SIGN_R, WHITE);
-  disc(x, y, SIGN_R - 5, SIGN_FACE);
-  for (int i = 0; hold > 0 && i < (int)(hold * 24); i++) {   // game.cpp's look() rounds the same way
-    const float a = -1.5708f + i * 0.2618f;
-    disc(x + (int)lroundf(cosf(a) * (SIGN_R - 2.5f)), y + (int)lroundf(sinf(a) * (SIGN_R - 2.5f)), 3, SUN);
-  }
-  const int head[6] = {x - 15, y, x - 2, y - 12, x - 2, y + 12};
-  poly(head, 3, WHITE);
-  roundBox({x - 3, y - 4, x + 14, y + 5}, 0, WHITE);
+// The how-to card (os/howto.h) in the court's colors: sun-yellow ring and pill, chalk lines, asphalt board, and
+// Rubik Mono One in capitals.
+static void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  char up[40];
+  int n = 0;
+  for (; s[n] && n < (int)sizeof up - 1; n++) up[n] = (char)toupper((unsigned char)s[n]);
+  up[n] = 0;
+  label(big ? FONT36 : FONT26, up, cx, top, c);
+}
+void card(const howto::Card& c, const howto::Lines& lines) {
+  static const howto::Look LOOK = {WHITE, SUN, SH.c[CURB][1], SH.c[ASPHALT][1], SH.c[ASPHALT][0], c565(0xE8B48A), INK, cardText};
+  howto::draw(c, lines, LOOK);
 }
 void goSign(int x, int y, bool pressed, bool ready) {
   if (pressed) y += 2;
