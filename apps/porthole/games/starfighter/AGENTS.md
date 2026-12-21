@@ -32,7 +32,9 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
   from carried touches and rapid double taps.
 - Four enemy waves lead through a brief entrance to a trench, then a generous
   final targeting opportunity. A missed final shot offers another pass. The
-  torpedo and explosion lead to Victory; zero lives leads to Game Over.
+  torpedo and explosion lead to Victory; zero lives leads to SHOT DOWN, with the
+  score, or with no hits at all the card's two lines ("LEAN TO FLY" / "TAP TO FIRE") in its
+  place: a first try never ends on "SCORE 0" (playtest feedback).
   Play Again/Try Again returns to the card and starts a complete fresh run.
 - No saves, collectibles, daily progression, personal data, network or sound.
   Leaving and returning starts again at Title. Wall-clock changes do not

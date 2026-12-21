@@ -44,7 +44,7 @@ gold, a cream paddle, a 3x5 pixel font of its own (`render.cpp`). No sounds.
 
 ## Tilt
 
-The Hold page is the how-to card (`os/howto.h`, pose WHEEL, lines "Turn: paddle follows." / "Keep the ball in."): a
+The Hold page is the how-to card (`os/howto.h`, pose WHEEL, lines "Turn to move the paddle." / "Keep the ball in."): a
 ring fills while the board is still, and the grip it settled on is the neutral (`steer::grip` picks the grip from it:
 upright, `wheelMg`, 866 mg or more in the screen's plane, 60 deg, is a wheel, anything flatter is hand-held; Rally's
 650 mg would take a board held in the hands and tipped 45 deg toward the player for a wheel, a playtest finding).
