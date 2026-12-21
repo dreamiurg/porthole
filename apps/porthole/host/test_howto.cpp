@@ -186,4 +186,3 @@ int main() {
   printf("test_howto: %d checks passed\n", checks);
   return 0;
 }
-
