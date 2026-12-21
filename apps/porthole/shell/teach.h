@@ -36,6 +36,8 @@ class KidTeach final : public Teach {
   bool due_ = true, demo_ = false;
   int row_ = -1;   // this game's row in save_, -1 when the save is full
   TeachSave save_{};
+  int rowFor(uint16_t tag);   // this game's row, a new one if needed, -1 when full
+  void mark(uint32_t nowSec);   // due_ from the row, then today on it
   void write();
 };
 }  // namespace shell

@@ -18,12 +18,17 @@ void KidTeach::open(Store& st, int id, const char* store, uint32_t nowSec, bool 
   const size_t n = loadRetry(st, TEACH_NS, key('s', id), &s, sizeof s);
   if (st.failed()) { st_ = nullptr; return; }   // unreadable: teach, and never write over what may be there
   if (n == sizeof s && s.version == TeachSave::VERSION) save_ = s;
-  const uint16_t tag = teachTag(store);
-  for (int i = 0; i < TeachSave::ROWS && row_ < 0; i++)
-    if ((save_.rows[i].tag & ~TeachSave::DONE) == tag) row_ = i;
-  for (int i = 0; i < TeachSave::ROWS && row_ < 0; i++)
-    if (!save_.rows[i].tag) { row_ = i; save_.rows[i] = {tag, 0}; }
-  if (row_ < 0) return;   // a full save teaches every time: never a kid left untaught
+  row_ = rowFor(teachTag(store));
+  if (row_ >= 0) mark(nowSec);   // a full save teaches every time: never a kid left untaught
+}
+int KidTeach::rowFor(uint16_t tag) {
+  for (int i = 0; i < TeachSave::ROWS; i++)
+    if ((save_.rows[i].tag & ~TeachSave::DONE) == tag) return i;
+  for (int i = 0; i < TeachSave::ROWS; i++)
+    if (!save_.rows[i].tag) { save_.rows[i] = {tag, 0}; return i; }
+  return -1;
+}
+void KidTeach::mark(uint32_t nowSec) {
   TeachRow& r = save_.rows[row_];
   const bool clock = nowSec >= NEWS_CLOCK_SET;   // a clock never set says nothing about time away
   const uint16_t today = clock ? (uint16_t)os::dayOf(nowSec) : 0;
