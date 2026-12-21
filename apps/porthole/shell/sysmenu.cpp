@@ -225,9 +225,9 @@ void Shell::batteryLine(char* out, size_t n) {
 void Shell::drawAdminSwitches() {
   stextC(80, 58, "For a table of strangers", C_LTGRAY);
   sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
-  stextC(80, 89, "A guest, every game, no codes", C_LTGRAY);
-  stextC(80, 98, "or limits. Nothing is saved.", C_LTGRAY);
-  stextC(80, 107, "Leave: hold battery 5 s.", C_LTGRAY);
+  stextC(80, 89, "A guest, no limits, no saves.", C_LTGRAY);
+  stextC(80, 98, "Leave: hold battery 5 s.", C_LTGRAY);
+  stextC(80, 111, "Screen down 2 s: sleep", C_LTGRAY);
   sbutton(DEV_FACE, faceDownOn_ ? "Sleep face down: on" : "Sleep face down: off", faceDownOn_ ? C_SKY : C_LTGRAY, down(in_, DEV_FACE));
 }
 void Shell::drawSysAdmin() {
