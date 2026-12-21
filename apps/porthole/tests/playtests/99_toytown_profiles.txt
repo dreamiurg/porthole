@@ -20,12 +20,10 @@ wait 600
 tap 95 120
 wait 600
 expect hairColor=2
-tap 106 26
+tap 80 12
 wait 600
-tap 80 19
-wait 600
-expect-screen toytown_pause
-tap 109 117
+expect-screen toytown_doll
+tap 80 12
 wait 600
 expect-screen toytown_hub
 # Start Park, bring a notebook, listen and inspect the bench.
@@ -97,9 +95,12 @@ expect hairColor=3
 ui-check tt99_second_profile
 snap tt99_second_profile
 # Leave through the game and shell controls; Sam's own rest is still enforced.
-tap 54 26
+# the wardrobe's arrow to the doll, the doll's to the town, where the house leaves
+tap 80 12
 wait 600
-tap 80 142
+tap 80 12
+wait 600
+tap 80 12
 wait 600
 expect-screen launcher
 tap 80 12
@@ -183,9 +184,11 @@ wait 600
 expect-screen toytown_park_clue
 expect clues=1
 # Kai's appearance also survives a separate reboot and Sam's clock probes.
-tap 52 25
+# the arrow goes back to the town, where the house leaves
+tap 80 12
 wait 600
-tap 80 142
+expect-screen toytown_hub
+tap 80 12
 wait 600
 tap 80 12
 wait 600
@@ -197,7 +200,7 @@ app toy-town
 wait 600
 tap 51 117
 wait 600
-expect-screen toytown_style
+expect-screen toytown_hub
 expect profile=1/2
 expect doll=2
 expect hair=2
@@ -206,9 +209,8 @@ expect active=0
 expect count=0
 ui-check tt99_second_profile_return
 snap tt99_second_profile_return
-tap 54 26
-wait 600
-tap 80 142
+# the town's house leaves
+tap 80 12
 wait 600
 expect-screen launcher
 sheet 99_toytown_profiles

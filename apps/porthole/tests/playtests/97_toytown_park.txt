@@ -82,14 +82,18 @@ expect-screen toytown_park_found
 ui-check
 snap tt97_found
 # Return after an interruption to the same found-item page.
-tap 52 25
+# the arrow goes back to the town, where the house leaves
+tap 80 12
 wait 600
-expect-screen toytown_pause
-tap 80 142
+expect-screen toytown_hub
+tap 80 12
 wait 600
 expect-screen launcher
 app toy-town
 wait 600
+tap 51 117
+wait 600
+# the town first: Resume my outing
 tap 51 117
 wait 600
 expect-screen toytown_park_found
@@ -154,10 +158,11 @@ tap 51 117
 wait 600
 expect-screen toytown_park_clue
 ui-check
-tap 52 25
+# the arrow goes back to the town, where the house leaves
+tap 80 12
 wait 600
-expect-screen toytown_pause
-tap 80 142
+expect-screen toytown_hub
+tap 80 12
 wait 600
 expect-screen launcher
 sheet 97_toytown_park

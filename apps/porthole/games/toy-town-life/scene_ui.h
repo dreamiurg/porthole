@@ -3,7 +3,8 @@
 #include "state.h"
 #include "gfx565.h"
 namespace toytown { namespace sceneui {
-constexpr ui::Box BACK={40,14,24,22}, DEPART={100,14,24,22};
+// The shell's one way home (ui::sign565 at 12 o'clock); its tap box stays inside the glass for the UI audit.
+constexpr ui::Box SIGN={68,2,24,22}, DEPART={100,14,24,22};
 inline int count(const State& s) {
  if(s.page==SCHOOL_INTRO || s.page==PACK) return 5;
  if(s.page==CAFE_MENU || s.page==SCHOOL_HANG) return 4;
