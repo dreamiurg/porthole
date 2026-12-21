@@ -15,7 +15,7 @@ int layoutErrors = 0;
 const ui::Box CARDS[] = {layout::CARD0, layout::CARD1, layout::CARD2};
 const ui::Box PARTY_TILES[] = {layout::PARTY0, layout::PARTY1, layout::PARTY2};
 const ui::Box ITEM_TILES[] = {layout::SLOT0, layout::SLOT1, layout::SLOT2, layout::SLOT3, layout::SLOT4, layout::SLOT5};
-const ui::Box TOOLS[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4, layout::TOOL5};
+const ui::Box TOOLS[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4};
 struct Player {
   Game game;
   Profile profiles[2] = {{0, "Reader", 0, 9, 1}, {1, "Other", 1, 8, 1}};
@@ -148,12 +148,12 @@ void menuPreservesCursor() {
     p.tap(layout::NEXT); p.tap(layout::MENU); assert(p.game.save().cursor.mode == MENU);
     cursorEqual(p.game.save().returnCursor, original); p.tap(layout::MENU); cursorEqual(p.game.save().cursor, original);
   }
-  p.tap(layout::MENU); p.tap(TOOLS[5]); cursorEqual(p.game.save().cursor, original);
+  p.tap(layout::MENU); p.tap(TOOLS[4]); cursorEqual(p.game.save().cursor, original);
   p.tap(layout::MENU); p.tap(layout::MENU); cursorEqual(p.game.save().cursor, original);
-  p.tap(layout::MENU); p.tap(TOOLS[4]); assert(p.game.save().cursor.mode == REST);
+  p.tap(layout::MENU); p.tap(TOOLS[3]); assert(p.game.save().cursor.mode == REST);
   p.tap(layout::NEXT); assert(p.game.save().cursor.mode == REST);
   p.tap(layout::PREV); cursorEqual(p.game.save().cursor, original); p.tap(layout::MENU);
-  p.tap(TOOLS[3]); assert(p.game.wantsHome() && !p.game.wantsHome()); cursorEqual(p.game.save().cursor, original);
+  p.tap(layout::HOME); assert(p.game.wantsHome() && !p.game.wantsHome()); cursorEqual(p.game.save().cursor, original);
 }
 void overviewNavigation() {
   for (int tool = 0; tool < 2; tool++) {
@@ -176,7 +176,7 @@ void overviewNavigation() {
     p.tap(layout::PREV); cursorEqual(original.cursor, p.game.save().cursor); worldEqual(original, p.game.save());
     p.tap(layout::MENU); p.tap(TOOLS[tool]); p.tap(layout::MENU);
     assert(p.game.save().cursor.mode == MENU); cursorEqual(p.game.save().returnCursor, original.cursor);
-    p.tap(TOOLS[3]); assert(p.game.wantsHome()); cursorEqual(original.cursor, p.game.save().cursor);
+    p.tap(layout::HOME); assert(p.game.wantsHome()); cursorEqual(original.cursor, p.game.save().cursor);
   }
 }
 void profilesAndCorruption() {
@@ -197,9 +197,9 @@ void heldAndNoopInput() {
   cursorEqual(p.game.save().cursor, before.cursor); p.step(false, layout::NEXT.x + 8, layout::NEXT.y + 8);
   assert(p.game.save().cursor.page == 1);
   p.tap(layout::NEXT, 100); assert(p.game.save().cursor.page == 1);
-  p.tap({68, 8, 24, 22}); assert(!p.game.wantsHome());
-  p.tap(layout::MENU); p.tap(TOOLS[3]); assert(p.game.wantsHome() && !p.game.wantsHome());
-  p.start(); p.tap(layout::PREV); assert(p.game.wantsHome());
+  p.tap(layout::HOME); assert(p.game.wantsHome() && !p.game.wantsHome());   // the sign at 12 o'clock, on a page
+  p.tap(layout::MENU); p.tap(layout::HOME); assert(p.game.wantsHome() && !p.game.wantsHome());   // and on the pack
+  p.start(); p.tap(layout::PREV); assert(!p.game.wantsHome() && p.game.save().cursor.page == 0);   // no Exit on page 1
   p.enter(); p.tap(layout::HOME); assert(p.game.wantsHome());
 }
 void travelAndRest() {
@@ -207,9 +207,9 @@ void travelAndRest() {
   p.tap(layout::PLACES[VILLAGE]); assert(p.game.save().cursor.mode == TRAVEL);
   p.tap(layout::PREV); assert(p.game.save().cursor.mode == MAP);
   p.tap(layout::PLACES[BRIDGE]); p.tap(layout::MENU); assert(p.game.save().cursor.mode == MENU);
-  p.tap(TOOLS[5]); p.tap(layout::MENU); p.tap(TOOLS[4]); assert(p.game.save().cursor.mode == REST);
+  p.tap(TOOLS[4]); p.tap(layout::MENU); p.tap(TOOLS[3]); assert(p.game.save().cursor.mode == REST);
   p.tap(layout::PREV); assert(p.game.save().cursor.mode == MAP && p.game.save().day == day);
-  p.tap(layout::MENU); p.tap(TOOLS[4]); p.tap(layout::NEXT);
+  p.tap(layout::MENU); p.tap(TOOLS[3]); p.tap(layout::NEXT);
   assert(p.game.save().cursor.mode == MAP && p.game.save().day == day + 1);
   p.tap(layout::PLACES[BRIDGE]); p.tap(layout::NEXT);
   assert(p.game.save().location == BRIDGE && p.game.save().day == day + 2);
@@ -360,7 +360,7 @@ void exitThroughMenu(Player& p) {
   else if (current == CHOICE) p.tap(layout::PREV);
   else if (current != MENU) p.tap(layout::MENU);
   assert(p.game.save().cursor.mode == MENU); const UiCursor expected = p.game.save().returnCursor;
-  p.tap(TOOLS[3]); assert(p.game.wantsHome() && !p.game.wantsHome()); cursorEqual(p.game.save().cursor, expected);
+  p.tap(layout::HOME); assert(p.game.wantsHome() && !p.game.wantsHome()); cursorEqual(p.game.save().cursor, expected);
 }
 void modeRenderings() {
   for (uint8_t mode = MAP; mode <= INVENTORY_OVERVIEW; mode++) {

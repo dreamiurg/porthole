@@ -30,8 +30,8 @@ void button(const ui::Box& b, const char* text, uint16_t color = GOLD) {
 void header(const char* text) {
   const font::Font& face = font::textWidth(HEADING, text) <= 296 ? HEADING : SMALL;
   const int height = font::textHeight(face, text, 296, 0);
-  paper(84, height > 28 ? 48 : 42, 312, height > 28 ? 66 : 54, PARCHMENT);
-  font::textBox({&face, 296, 52, 0, font::Align::CENTER}, text, 92, (height > 28 ? 84 : 72) - height / 2, INK);
+  paper(84, 72, 312, height > 28 ? 66 : 42, PARCHMENT);   // under the sign; a page's paper covers what reaches it
+  font::textBox({&face, 296, 52, 0, font::Align::CENTER}, text, 92, 82, INK);
 }
 void body(const char* text, bool first = false) {
   font::textBox({&BODY, layout::TEXT_W, (int16_t)(first ? layout::FIRST_TEXT_H : layout::TEXT_H), 2, font::Align::LEFT}, text,
@@ -84,12 +84,12 @@ void diamond(int x, int y, uint16_t color) {
 
 void Game::render() {
   // Not the crc field: takeSave() reseals it, and a save that changed nothing on screen must not repaint the page.
-  const uint32_t look = os::crc32(&save_, offsetof(Save, crc)) ^ (title_ ? 0x77777777u : 0);
+  const uint32_t look = os::crc32(&save_, offsetof(Save, crc)) ^ (title_ ? 0x77777777u : 0) ^ (ui::pressing(in_, layout::HOME) ? 0x5a5a5a5au : 0);
   frames_.render(nullptr, 0, look, [&] { draw(); });
 }
 void Game::draw() {
   gfx565::clear(art::NAVY);
-  if (title_) { drawTitle(); edge(); return; }
+  if (title_) { drawTitle(); edge(); ui::sign565(false, ui::pressing(in_, layout::HOME)); return; }
   switch (save_.cursor.mode) {
     case MAP: drawMap(); break;
     case READ: drawRead(); break;
@@ -105,10 +105,10 @@ void Game::draw() {
     default: drawMap(); break;
   }
   edge();
+  ui::sign565(false, ui::pressing(in_, layout::HOME));   // the house, on every screen
 }
 void Game::drawTitle() {
   art::landscape(0, 0, 1);
-  button(layout::HOME, "Exit", SECONDARY);
   button(layout::START, fresh_ ? "Begin" : "Continue");
 }
 void Game::drawMap() {
@@ -128,7 +128,7 @@ void Game::drawRead() {
   header(heading_);
   paper(48, first ? 198 : 114, 384, first ? 156 : 240);
   body(reader_.page(save_.cursor.page), first);
-  readerFooter(first ? "Exit" : "Back", "Menu", save_.cursor.page + 1 == reader_.count() ? "Choose" : "Next", save_.cursor.page, reader_.count());
+  readerFooter(first ? nullptr : "Back", "Menu", save_.cursor.page + 1 == reader_.count() ? "Choose" : "Next", save_.cursor.page, reader_.count());
 }
 void Game::drawChoice() {
   header("WHAT DO YOU DO?");
@@ -163,9 +163,9 @@ void Game::drawResult() {
 }
 void Game::drawMenu() {
   header("ADVENTURE PACK");
-  const ui::Box boxes[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4, layout::TOOL5};
-  const char* names[] = {"Party", "Items", "Journal", "Save & quit", "Rest", "Return"};
-  for (int i = 0; i < 6; i++) button(boxes[i], names[i], i == 3 ? GOLD : art::CREAM);
+  const ui::Box boxes[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4};
+  const char* names[] = {"Party", "Items", "Journal", "Rest", "Return"};
+  for (int i = 0; i < 5; i++) button(boxes[i], names[i], art::CREAM);
   button(layout::MENU, "Back", SECONDARY);
 }
 void Game::drawInfo() {

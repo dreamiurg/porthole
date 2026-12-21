@@ -126,7 +126,7 @@ void quitFromDetails() {
   s.tap(kingdom::layout::MENU); s.tap(kingdom::layout::TOOL0);
   assert(s.game.save().cursor.mode == kingdom::PARTY_OVERVIEW); s.tap(kingdom::layout::PARTY1);
   assert(s.game.save().cursor.mode == kingdom::PARTY); s.tap(kingdom::layout::MENU);
-  assert(s.game.save().cursor.mode == kingdom::MENU); s.tap(kingdom::layout::TOOL3);
+  assert(s.game.save().cursor.mode == kingdom::MENU); s.tap(kingdom::layout::HOME);
   assert(!strcmp(s.shell.screenName(), "launcher")); const Save saved = s.store.campaign();
   sameCursor(saved.cursor, original.cursor); assert(saved.day == original.day && saved.journalCount == original.journalCount);
   assert(s.shell.openApp("Kingdom")); s.tap(kingdom::layout::START);
@@ -150,7 +150,7 @@ void urgentThrottled() {
   assert(store.gameWrites >= 2 && store.gameWrites <= 3);
   // Kingdom marks its save dirty on every view change; reopening and Continue change no byte, so nothing is written.
   Session s; s.start(); s.tap(kingdom::layout::NEXT); s.settle();
-  s.tap(kingdom::layout::MENU); s.tap(kingdom::layout::TOOL3); assert(!strcmp(s.shell.screenName(), "launcher"));
+  s.tap(kingdom::layout::MENU); s.tap(kingdom::layout::HOME); assert(!strcmp(s.shell.screenName(), "launcher"));
   const int writes = s.store.gameWrites;
   assert(s.shell.openApp("Kingdom")); s.tap(kingdom::layout::START); s.settle(); s.step(false, 0, 0, 6000);
   assert(!strcmp(s.game.screenName(), "lk_read") && s.store.gameWrites == writes);

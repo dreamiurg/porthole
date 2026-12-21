@@ -50,6 +50,7 @@ class Game final : public App {
   void infoStep(int delta);
   void openMenu();
   void closeInfo();
+  bool updateSign();
   void updateTitle();
   void updateMap();
   void updateRead();
