@@ -1326,6 +1326,47 @@ static void sleepHold() {
   for (int i = 0; i < 90; i++) frame(sh, ms, Input{});   // a minute asleep: no posters meanwhile
   assert(on(sh, "launcher")); sh.woke(ms); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // nor once woken
 }
+// Laid face down and still for two seconds (os/facedown.h): the same sleep as the strip's hold, on any screen, a
+// game's save written first; a finger, a flip back, or Device 3/3's switch off and it never comes. A board with no
+// stored switch (every board from before it) is on. The switch is in nvs2's "device" namespace.
+static void faceDownSleep() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys;
+  StubApp a("One"); App* const list[1] = {&a};
+  bootWithoutHours(sh, st, list, 1, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, list, 1, &sys);
+  frame(sh, ms, Input{}); assert(on(sh, "picker"));
+  Input down{}; down.gx = 10; down.gy = -5; down.gz = 1000;
+  auto lie = [&](uint32_t span, const Input& in) {   // frames 100 ms apart: whether it asked for sleep
+    bool asked = false;
+    for (uint32_t t = 0; t < span; t += 100) { ms += 100; sh.update(testNow, ms, in); sh.render(); asked |= sh.takeSleep(); }
+    return asked;
+  };
+  assert(!lie(1800, down) && lie(400, down));     // two seconds, then once
+  assert(!lie(5000, down));                       // still lying there: asked already
+  sh.woke(ms); assert(!lie(1800, down) && lie(400, down));   // woken (no flip) and left there again: again
+  sh.woke(ms); lie(1000, Input{});                // picked up
+  Input touched = down; touched.down = true;
+  assert(!lie(1000, down) && !lie(300, touched) && !lie(1800, down) && lie(400, down));   // a finger starts it over
+  // In a game: the save goes before the sleep.
+  sh.woke(ms); lie(1000, Input{}); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "launcher") && sh.openApp("One"));
+  a.saving = true; a.payload = 99; st.writes = 0;
+  assert(lie(2200, down) && on(sh, "stub") && st.find("stub", "s0") && st.writes > 0);
+  uint32_t saved = 0; assert(st.load("stub", "s0", &saved, sizeof saved) == sizeof saved && saved == 99);
+  a.saving = false; sh.woke(ms); lie(1000, Input{}); home(sh, ms, a);
+  // Device 3/3: the switch, read back; off never sleeps; a failed write leaves it on.
+  uint8_t v = 2; assert(!st.load("device", "facedown", &v, 1));   // never written: on
+  const ui::Box face = {30, 118, 100, 19};
+  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker")); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info"));
+  tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, DEV_NEXT); assert(on(sh, "sys_admin"));
+  st.budget = st.writes; tapAt(sh, ms, face); st.budget = -1; assert(!st.load("device", "facedown", &v, 1));
+  assert(!lie(1000, Input{}) && lie(2200, down));   // still on
+  sh.woke(ms); lie(1000, Input{});
+  tapAt(sh, ms, face); assert(st.load("device", "facedown", &v, 1) == 1 && v == 0);
+  assert(!lie(10000, down));
+  bootWithoutHours(sh, st, list, 1, &sys); assert(!lie(10000, down));   // kept across a reboot
+  frame(sh, ms, Input{}); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info")); tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, DEV_NEXT);
+  tapAt(sh, ms, face); assert(st.load("device", "facedown", &v, 1) == 1 && v == 1);
+  sh.woke(ms); lie(1000, Input{}); assert(lie(2200, down));
+}
 static void adminGames() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -1355,7 +1396,7 @@ static void adminGames() {
   tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
 }
 static void launcherGames() {
-  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold();
+  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold(); faceDownSleep();
 }
 // The waits: three wrong tries are free, then 5 s doubling to a 60 s cap. An hour quiet forgets them, a clock set
 // back never makes a wait longer than the cap, and strikes against one code never slow a new one.

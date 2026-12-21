@@ -66,6 +66,7 @@ test_marble_bot_SRC := $(test_marble_SRC)
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
+test_facedown_SRC :=
 test_steer_SRC :=
 test_howto_SRC := $(wildcard os/*.cpp) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
 test_rimshot_SRC := $(wildcard os/*.cpp) $(wildcard games/rimshot/*.cpp)
