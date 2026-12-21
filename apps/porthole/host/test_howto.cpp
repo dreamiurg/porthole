@@ -184,6 +184,7 @@ static void teachRule() {
 // A callout shows once, when its button can first be used, only while teaching, and goes on use or after SHOW_MS; it
 // draws only inside calloutBox and inside the round glass, wherever the button sits.
 static void noText(const char*, int, int, uint16_t, bool) {}
+static void calloutStaysIn(canvas::Box b);
 static void calloutOnce() {
   howto::Callout c;
   c.arm(false);
@@ -199,10 +200,13 @@ static void calloutOnce() {
   c.usable(0);
   c.used();
   CHECK(!c.showing(10));
+  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}, {410, 215, 460, 265}};   // the last: Rally's Boost, 3 o'clock
+  for (const canvas::Box& b : buttons) calloutStaysIn(b);
+}
+static void calloutStaysIn(canvas::Box b) {
   static uint16_t px[gfx565::W * gfx565::H];
   const howto::Look look = {1, 2, 3, 4, 5, 6, 7, noText};
-  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}, {410, 215, 460, 265}};   // the last: Rally's Boost, 3 o'clock
-  for (const canvas::Box& b : buttons) {
+  {
     for (uint16_t& p : px) p = 0;
     gfx565::target(px);
     canvas::clip(canvas::FULL);
