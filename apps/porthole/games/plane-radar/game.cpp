@@ -7,7 +7,7 @@ namespace radar {
 using namespace paint;
 namespace {
 bool within(int x, int y, int cx, int cy, int r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
-bool on(const ui::Box& b, int x, int y) { return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
+bool onSign(int x, int y) { return within(x, y, ui::SIGN_CX, ui::SIGN_CY, ui::SIGN_HIT_R); }
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
@@ -22,7 +22,9 @@ void Game::enter(const AppEnter& e) {
   save_.up %= 4;
   ms_ = fetchMs_ = e.ms;
   gen_ = 0;   // whatever the feed holds counts as just fetched: no glide from a visit ago
-  go(P_SCOPE);
+  teach_ = e.teach;
+  card_.begin(howto::TAP, true);
+  go(!teach_ || teach_->due() ? P_CARD : P_SCOPE);
   setRange(save_.range);
 }
 
@@ -49,18 +51,26 @@ bool Game::clicked(const ui::Box& b) const { return ui::clicked(in_, b); }
 
 // Home, the menu, or anywhere else on the glass for the next range (the rim dots and N/E/S/W invite a poke).
 void Game::scope() {
-  if (clicked(HOME)) { home_ = true; return; }
+  if (ui::onSign(in_)) { home_ = true; return; }
   UiAudit::add(MENU_CX - MENU_HIT, MENU_CY - MENU_HIT, 2 * MENU_HIT, 2 * MENU_HIT);
   if (!in_.released) return;
   const bool onMenu = within(in_.downX, in_.downY, MENU_CX, MENU_CY, MENU_HIT);
   if (onMenu && within(in_.x, in_.y, MENU_CX, MENU_CY, MENU_HIT)) { go(P_MENU); return; }
-  const bool onHome = on(HOME, in_.downX, in_.downY);
   const int dx = in_.x - in_.downX, dy = in_.y - in_.downY;
-  if (!onMenu && !onHome && dx * dx + dy * dy <= 36) setRange((save_.range + 1) % RANGES);
+  if (!onMenu && !onSign(in_.downX, in_.downY) && dx * dx + dy * dy <= 36) setRange((save_.range + 1) % RANGES);
+}
+
+// The how-to card over the scope: a tap anywhere but the sign shows the planes, and the card is learned.
+void Game::card() {
+  if (ui::onSign(in_)) { home_ = true; return; }
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !onSign(in_.downX, in_.downY));
+  if (!card_.go()) return;
+  if (teach_) teach_->done();
+  go(P_SCOPE);
 }
 
 void Game::menu() {
-  if (clicked(DONE)) { go(P_SCOPE); return; }
+  if (ui::onSign(in_)) { go(P_SCOPE); return; }
   for (int i = 0; i < 4; i++)
     if (clicked(upBox(i)) && save_.up != i) { save_.up = (uint8_t)i; dirty_ = true; }
   for (int i = 0; i < RANGES; i++)
@@ -80,23 +90,24 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   switch (page_) {
     case P_SCOPE: scope(); break;
     case P_MENU: menu(); break;
+    case P_CARD: card(); break;
   }
 }
 
 void Game::render() {
-  const bool homeDown = page_ == P_SCOPE && in_.down && on(HOME, in_.x, in_.y);
+  const bool signDown = ui::pressingSign(in_);
   // Repaint only when what a page shows changed: the settings on the menu; on the scope the state, new planes and,
   // while there are planes to glide, each second.
-  struct Look { uint8_t page, range, up, call, route, alt, homeDown, state, age, pad[3]; uint32_t gen; };
+  struct Look { uint8_t page, range, up, call, route, alt, signDown, state, age, pad[3]; uint32_t gen; };
   static_assert(sizeof(Look) == 16, "hashed as bytes: no padding the compiler may leave unset");
-  Look look = {page_, save_.range, save_.up, save_.hideCall, save_.hideRoute, save_.hideAlt, homeDown, 0, 0, {}, 0};
-  if (page_ == P_SCOPE) {
+  Look look = {page_, save_.range, save_.up, save_.hideCall, save_.hideRoute, save_.hideAlt, signDown, 0, 0, {}, 0};
+  if (page_ != P_MENU) {
     look.state = snap_.state;
     look.gen = snap_.gen;
     look.age = snap_.state == air::S_LIVE && snap_.n ? (uint8_t)ageSec() : 0;
   }
-  const View v = {page_, &snap_, save_.range, save_.up, {!save_.hideCall, !save_.hideRoute, !save_.hideAlt}, homeDown,
-                  ageSec(), spot_, &mem_};
+  const View v = {page_, &snap_, save_.range, save_.up, {!save_.hideCall, !save_.hideRoute, !save_.hideAlt}, signDown,
+                  ageSec(), spot_, &mem_, &card_};
   frames_.render(nullptr, 0, os::crc32(&look, sizeof look), [&] { paint::draw(v); });
 }
 
@@ -116,9 +127,9 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 const char* Game::screenName() const {
   static const char* const N[] = {"radar_off", "radar_nospot", "radar_nowifi", "radar_joining", "radar_live", "radar_lost",
-                            "radar_menu"};   // a name per air::State, then the menu
-  static_assert(sizeof N / sizeof N[0] == air::S_COUNT + 1, "a name per state, then the menu");
-  if (page_ == P_MENU) return N[air::S_COUNT];
+                            "radar_menu", "radar_card"};   // a name per air::State, then the menu and the card
+  static_assert(sizeof N / sizeof N[0] == air::S_COUNT + 2, "a name per state, then the menu and the card");
+  if (page_ != P_SCOPE) return N[air::S_COUNT + (page_ == P_CARD)];
   return N[snap_.state < air::S_COUNT ? snap_.state : air::S_OFF];
 }
 
