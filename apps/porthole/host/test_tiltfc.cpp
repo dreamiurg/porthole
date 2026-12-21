@@ -253,6 +253,19 @@ static void kickoffWait() {
 // where coral could not reach it, for minutes) is whistled after DEAD_BALL_MS and the kid's side takes it at the
 // nearest spot off the walls, coral waiting as at a kickoff. Then every held tilt, into each corner, wall and goal,
 // at every level: no ball stays within 20 px of one spot for 5 s.
+// The longest the ball stays within 20 px of one spot in a whole match with `tilt` held and no tap (kickoffs count).
+static uint32_t longestStill(uint8_t level, uint32_t seed, Vec tilt) {
+  Match g = start(level, seed);
+  Vec at = g.ball.p;
+  uint32_t since = 0, longest = 0;
+  while (!finished(g)) {
+    step(g, tilt, false);
+    if (g.scored >= 0) { if (finished(g)) break; kickoff(g, 1 - g.scored); at = g.ball.p; since = g.ms; continue; }
+    if (dist(g.ball.p, at) > 20) { at = g.ball.p; since = g.ms; }
+    if (g.ms - since > longest) longest = g.ms - since;
+  }
+  return longest;
+}
 static void deadBalls() {
   const Vec corner[PLAYERS] = {{-112, -160}, {-110, 120}, {0, KEEPER_Y}, {-80, -160}, {120, -150}, {0, -KEEPER_Y}};
   Match m = parked(corner, 0);
@@ -270,19 +283,7 @@ static void deadBalls() {
   for (float dx = -1; dx <= 1; dx++)
     for (float dy = -1; dy <= 1; dy++)
       for (uint8_t level = 0; level < LEVELS; level++)
-        for (uint32_t seed = 1; seed <= 6; seed++) {
-          Match g = start(level, seed);
-          const Vec tilt = tiltAt(unit({dx, dy}));
-          Vec at = g.ball.p;
-          uint32_t since = 0, longest = 0;
-          while (!finished(g)) {
-            step(g, tilt, false);
-            if (g.scored >= 0) { if (finished(g)) break; kickoff(g, 1 - g.scored); at = g.ball.p; since = g.ms; continue; }
-            if (dist(g.ball.p, at) > 20) { at = g.ball.p; since = g.ms; }
-            if (g.ms - since > longest) longest = g.ms - since;
-          }
-          CHECK(longest < 5000);
-        }
+        for (uint32_t seed = 1; seed <= 6; seed++) CHECK(longestStill(level, seed, tiltAt(unit({dx, dy}))) < 5000);
 }
 
 // ---- the challenge: three ways to play, as bots deciding once per 40 ms frame
