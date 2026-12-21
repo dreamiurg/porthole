@@ -1,10 +1,16 @@
 # Sand Jar: the tilt toy. It opens on Sand Jar held upright; the button at the bottom cycles Rainbow Sand, Beach and
 # Orbits and back; the motion sensor tilts the jar (flat is 0 g) and a jolt shakes it; a finger pushes the grains, but
 # a press that begins on a button is only that button; the home button goes back to the launcher, and the jar keeps
-# its mode for the next visit while the touch and the shake start over. Every mode's screen is audited.
+# its mode for the next visit while the touch and the shake start over. Every mode's screen is audited. The first
+# visit opens under the how-to card's one line, which goes by itself after two seconds (no tap: it is a toy).
 profile Sam 8
 app sand-jar
 wait 450
+expect-screen sandjar_card
+ui-check sandjar_card
+snap j00_card
+tap 80 143
+wait 1700
 expect-screen sandjar_jar
 expect mode=sand
 expect grains>6000

@@ -14,13 +14,15 @@
 #include "gfx565.h"
 
 using namespace sandjar;
+// A kid who has been shown the card: the renderer's tests see the jar alone.
+struct Taught final : Teach { bool due() const override { return false; } void done() override {} } taught;
 static Jar a, b;   // ~153 KB each: static, like the game's
 
 static int cellOf(const Jar& j, int i) { return (j.g.at[i].y >> 8) * G + (j.g.at[i].x >> 8); }
 static float along(const Jar& j, int i, float gx, float gy) {   // height below the middle, along gravity (cells)
   return (Jar::pos(j.g.at[i].x) - G / 2) * gx + (Jar::pos(j.g.at[i].y) - G / 2) * gy;
 }
-static void tilt(Jar& j, float degrees, float g = 1) {   // 0 = upright (down the screen), positive = toward +x
+static void lean(Jar& j, float degrees, float g = 1) {   // 0 = upright (down the screen), positive = toward +x
   j.tiltX = g * sinf(degrees * 3.14159265f / 180); j.tiltY = g * cosf(degrees * 3.14159265f / 180);
 }
 static void run(Jar& j, int steps) { for (int s = 0; s < steps; s++) j.step(); }
@@ -43,7 +45,7 @@ static void consistent(const Jar& j, int sand, int liquid) {
 static void filled() {
   const int want[MODE_COUNT] = {34, 42, 46, 3};
   for (int m = 0; m < MODE_COUNT; m++) {
-    tilt(a, 0);
+    lean(a, 0);
     a.reset((Mode)m, 7);
     assert(a.inside > 19000 && a.inside < 19700);
     assert(a.n == a.inside * want[m] / 100);
@@ -53,7 +55,7 @@ static void filled() {
     run(a, 200);
     consistent(a, sand, a.n - sand);   // conserved while it flows, sinks and bubbles
   }
-  tilt(a, 0);
+  lean(a, 0);
   a.reset(MODE_RAINBOW, 7);   // six strata, the first (pink) at the bottom
   int bottom = 0;
   for (int i = 0; i < a.n; i++) if (shadeOf(a.g.look[i]) == 0) bottom = a.g.at[i].y > a.g.at[bottom].y ? i : bottom;
@@ -65,12 +67,12 @@ static void filled() {
 // jar laid flat (0 g) while the last direction it saw points elsewhere: nothing may avalanche toward that direction.
 static void restsAtZeroG() {
   for (Mode m : {MODE_SAND, MODE_RAINBOW}) {
-    tilt(a, 25);
+    lean(a, 25);
     a.reset(m, 11);
     run(a, 700);
     static uint16_t before[MAX_GRAINS];
     for (int i = 0; i < a.n; i++) before[i] = (uint16_t)cellOf(a, i);
-    tilt(a, 0, 0);
+    lean(a, 0, 0);
     a.gxn = 1; a.gyn = 0;
     run(a, 400);
     int moved = 0;
@@ -84,7 +86,7 @@ static void restsAtZeroG() {
 // surface ends up level along gravity at any angle, not in grid-aligned steps. Tipped 30 degrees from a level heap it
 // takes the prototype's own ~2500 steps to settle within 8 cells (a stuck walk leaves ~40); 45 is a grid diagonal.
 static float surfaceSpread(float degrees) {
-  tilt(a, degrees);
+  lean(a, degrees);
   a.reset(MODE_BEACH, 3);
   for (int i = 0; i < a.n; i++) a.g.look[i] = makeLook(WATER, 0, 0);
   run(a, 2500);
@@ -108,10 +110,10 @@ static void waterLevels() {
 // Grains never move uphill: settle, tip the jar a little, and no grain may end higher along the new gravity.
 static void neverClimbs() {
   for (float deg : {0.0f, 20.0f, -40.0f}) {
-    tilt(a, deg);
+    lean(a, deg);
     a.reset(MODE_SAND, 5);
     run(a, 700);
-    tilt(a, deg + 6);
+    lean(a, deg + 6);
     static float before[MAX_GRAINS];
     for (int i = 0; i < a.n; i++) before[i] = along(a, i, a.tiltX, a.tiltY);
     run(a, 400);
@@ -128,10 +130,10 @@ static void neverClimbs() {
 // sand's old cell, beside the room the sand had just rolled across.
 static void sleepersHaveNoRoom() {
   static const int AROUND[8] = {-G - 1, -G, -G + 1, -1, 1, G - 1, G, G + 1};
-  tilt(a, 0);
+  lean(a, 0);
   a.reset(MODE_BEACH, 7);
   for (int s = 0; s < 2400; s++) {
-    if (s % 300 == 0) tilt(a, (float)(s / 300 * 67 % 360));
+    if (s % 300 == 0) lean(a, (float)(s / 300 * 67 % 360));
     a.step();
     for (int i = 0; i < a.n; i++) {
       if (a.awake[i >> 5] >> (i & 31) & 1) continue;
@@ -149,10 +151,10 @@ static void sleepersHaveNoRoom() {
 // fell asleep while the heap was level wake as the surface above them moves.
 static const float ROLL_MIN_DROP = 3;   // ~10.7 with roll-over, ~0.1 without
 static void rollsAt45() {
-  tilt(a, 0);
+  lean(a, 0);
   a.reset(MODE_SAND, 5);
   run(a, 700);
-  tilt(a, 45);
+  lean(a, 45);
   float h0 = 0, h1 = 0;
   for (int i = 0; i < a.n; i++) h0 += along(a, i, a.tiltX, a.tiltY);
   run(a, 1500);
@@ -166,7 +168,7 @@ static void rollsAt45() {
 // The finger is solid: after one step nothing is left inside its disc, and every grain it pushed is still in the jar.
 static void fingerClears() {
   for (Mode m : {MODE_SAND, MODE_BEACH}) {
-    tilt(a, 0);
+    lean(a, 0);
     a.reset(m, 9);
     run(a, 300);
     const int sand = m == MODE_BEACH ? (int)lroundf(a.n * BEACH_SAND) : a.n;
@@ -190,9 +192,9 @@ static void fingerClears() {
 // Sand sinks through water, and slides under it, and bubbles keep rising: Beach poured with gravity to the left heaps its sand on the left,
 // water on it; tipped to straight down, the sand has to end up under the water, not stand beside it as a wall.
 static void sandSinks() {
-  tilt(a, -90);
+  lean(a, -90);
   a.reset(MODE_BEACH, 6);
-  tilt(a, 0);
+  lean(a, 0);
   run(a, 2500);   // ~15 cells apart by now, ~23 (fully layered) by 5000; without sliding under, water ends deeper
   double sand = 0, water = 0;
   int ns = 0, nw = 0, bubbles = 0;
@@ -208,7 +210,7 @@ static void sandSinks() {
 }
 
 static void shakeScatters() {
-  tilt(a, 0);
+  lean(a, 0);
   a.reset(MODE_BEACH, 4);
   run(a, 200);
   const int sand = (int)lroundf(a.n * BEACH_SAND);
@@ -219,7 +221,7 @@ static void shakeScatters() {
 }
 
 static void orbitsStayOnGlass() {
-  tilt(a, 30, 0.5f);
+  lean(a, 30, 0.5f);
   a.reset(MODE_ORBITS, 8);
   a.finger = {true, 100, 60, 0, 0};
   for (int s = 0; s < 600; s++) {
@@ -235,7 +237,7 @@ static void orbitsStayOnGlass() {
 
 static void replays() {
   for (Jar* j : {&a, &b}) {
-    tilt(*j, 35);
+    lean(*j, 35);
     j->reset(MODE_BEACH, 21);
     j->finger = {true, 70, 120, 1, 0};
     run(*j, 50);
@@ -303,7 +305,7 @@ static Input frameInput(InputTracker& touch, int f, uint32_t ms) {
 static void incrementalIsFull() {
   for (uint16_t* p : {panel[0], panel[1]}) for (int k = 0; k < gfx565::W * gfx565::H; k++) p[k] = 0xF81F;
   uint32_t ms = 1000;
-  AppEnter e{}; e.ms = ms;
+  AppEnter e{}; e.ms = ms; e.teach = &taught;
   game.enter(e);
   InputTracker touch;
   for (const char* mode : {"beach", "sand", "rainbow", "orbits"}) {
@@ -330,7 +332,7 @@ static void sameAsBefore() {
 }
 static void loansComeHome() {
   uint32_t ms = 1000;
-  AppEnter e{}; e.ms = ms;
+  AppEnter e{}; e.ms = ms; e.teach = &taught;
   game.enter(e);
   game.debugCmd("beach");
   InputTracker touch;
@@ -365,7 +367,7 @@ static void loansComeHome() {
 // two steps on a late frame would only make the next one late too.
 static void lateFramesSlowDown() {
   uint32_t ms = 1000;
-  AppEnter e{}; e.ms = ms;
+  AppEnter e{}; e.ms = ms; e.teach = &taught;
   game.enter(e);
   game.debugCmd("sand");
   InputTracker touch;
@@ -384,6 +386,37 @@ static void lateFramesSlowDown() {
   puts("pacing: a late frame means one step a frame for a while, then two");
 }
 
+// The how-to card: while due, the jar opens under its line for CARD_MS (or until a tip) with no tap, the mode button
+// asleep under it; then the jar, learned. Not due: the jar at once.
+struct Due final : Teach { bool on = true; bool due() const override { return on; } void done() override { on = false; } };
+static void cardFirst() {
+  Due due;
+  uint32_t ms = 1000;
+  AppEnter e{}; e.ms = ms; e.teach = &due;
+  game.enter(e);
+  InputTracker touch;
+  auto frame = [&](int gx, int gy, bool down, int x, int y) {
+    ms += 34;
+    Input in = touch.step(down, x, y, ms); in.gx = (int16_t)gx; in.gy = (int16_t)gy; in.gz = 0;
+    game.update(ms / 1000, ms, in);
+  };
+  frame(0, 1000, false, 0, 0);
+  assert(game.carding() && !strcmp(game.screenName(), "sandjar_card"));
+  frame(0, 1000, true, 80, 143); frame(0, 1000, false, 80, 143);   // a tap where the mode button sits: nothing
+  while (ms < 1000 + CARD_MS - 100) frame(0, 1000, false, 0, 0);
+  assert(game.carding() && due.on);
+  while (ms < 1000 + CARD_MS + 40) frame(0, 1000, false, 0, 0);
+  assert(!game.carding() && !due.on && !strcmp(game.screenName(), "sandjar_jar"));
+  e.ms = ms; game.enter(e);   // learned: the jar at once
+  assert(!game.carding());
+  due.on = true; e.ms = ms; game.enter(e);
+  frame(0, 1000, false, 0, 0);
+  for (int f = 0; f < 10; f++) frame(500, 866, false, 0, 0);   // a tip from how it was held starts it sooner
+  assert(!game.carding() && !due.on);
+  game.debugCmd("sand");
+  puts("card: the line over the jar for two seconds or a tip, once, then the jar");
+}
+
 int main() {
   filled();
   restsAtZeroG();
@@ -400,6 +433,7 @@ int main() {
   incrementalIsFull();
   loansComeHome();
   lateFramesSlowDown();
+  cardFirst();
   puts("test_sand_jar: all passed");
   return 0;
 }
