@@ -201,7 +201,7 @@ static void calloutOnce() {
   CHECK(!c.showing(10));
   static uint16_t px[gfx565::W * gfx565::H];
   const howto::Look look = {1, 2, 3, 4, 5, 6, 7, noText};
-  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}};
+  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}, {410, 215, 460, 265}};   // the last: Rally's Boost, 3 o'clock
   for (const canvas::Box& b : buttons) {
     for (uint16_t& p : px) p = 0;
     gfx565::target(px);
@@ -215,6 +215,9 @@ static void calloutOnce() {
       for (int x = 0; x < gfx565::W; x++)
         if (px[y * gfx565::W + x])
           CHECK(x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1 && gfx565::inCircle(x, y));
+    if (b.x0 == 410)   // a side button's bubble sits beside it, inward, never above it over the game's HUD
+      for (int y = 0; y < b.y0 - 30; y++)
+        for (int x = 0; x < gfx565::W; x++) CHECK(!px[y * gfx565::W + x]);
   }
 }
 

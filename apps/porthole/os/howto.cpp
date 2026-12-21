@@ -87,7 +87,11 @@ void draw(const Card& card, const Lines& lines, const Look& l) {
 namespace {
 constexpr int CALL_PAD = 14, BUBBLE_W = 300, BUBBLE_H = 52, BUBBLE_GAP = 22;
 canvas::Box bubble(canvas::Box b) {
-  const int cx = (b.x0 + b.x1) / 2, below = (b.y0 + b.y1) / 2 < CX;   // toward the centre (CX is the screen's too)
+  const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, below = cy < CX;   // toward the centre (CX is the screen's too)
+  if (abs(cx - CX) > abs(cy - CX)) {   // a button by the rim's side (Rally's Boost at 3 o'clock): beside it, inward,
+    const int x0 = cx > CX ? b.x0 - CALL_PAD - BUBBLE_GAP - BUBBLE_W : b.x1 + CALL_PAD + BUBBLE_GAP;   // never over the HUD above
+    return {x0, cy - BUBBLE_H / 2, x0 + BUBBLE_W, cy + BUBBLE_H / 2};
+  }
   const int y0 = below ? b.y1 + CALL_PAD + BUBBLE_GAP : b.y0 - CALL_PAD - BUBBLE_GAP - BUBBLE_H;
   const int x0 = cx - BUBBLE_W / 2 < 90 ? 90 : cx + BUBBLE_W / 2 > 390 ? 390 - BUBBLE_W : cx - BUBBLE_W / 2;
   return {x0, y0, x0 + BUBBLE_W, y0 + BUBBLE_H};
@@ -110,10 +114,16 @@ void callout(const Callout& c, canvas::Box b, const char* line, const Look& l, u
     if (gfx565::inCircle(x, y, 6)) canvas::disc(x, y, 5, l.accent);
   }
   const canvas::Box bb = bubble(b);
-  const int tip = bb.y0 > cy ? bb.y0 : bb.y1, dir = bb.y0 > cy ? -1 : 1;
-  const int bx = cx < bb.x0 + 30 ? bb.x0 + 30 : cx > bb.x1 - 30 ? bb.x1 - 30 : cx;
-  const int tri[] = {bx - 12, tip, bx + 12, tip, bx, tip + dir * (BUBBLE_GAP - 2)};   // the bubble points at the ring
-  canvas::poly(tri, 3, l.accent);
+  if (bb.y0 <= cy && cy < bb.y1) {   // beside: points sideways
+    const int tip = bb.x0 > cx ? bb.x0 : bb.x1, dir = bb.x0 > cx ? -1 : 1;
+    const int tri[] = {tip, cy - 12, tip + dir * (BUBBLE_GAP - 2), cy, tip, cy + 12};
+    canvas::poly(tri, 3, l.accent);
+  } else {
+    const int tip = bb.y0 > cy ? bb.y0 : bb.y1, dir = bb.y0 > cy ? -1 : 1;
+    const int bx = cx < bb.x0 + 30 ? bb.x0 + 30 : cx > bb.x1 - 30 ? bb.x1 - 30 : cx;
+    const int tri[] = {bx - 12, tip, bx + 12, tip, bx, tip + dir * (BUBBLE_GAP - 2)};   // the bubble points at the ring
+    canvas::poly(tri, 3, l.accent);
+  }
   canvas::roundBox(bb, BUBBLE_H / 2, l.accent);
   l.text(line, (bb.x0 + bb.x1) / 2, bb.y0 + 13, l.pillInk, false);
 }
