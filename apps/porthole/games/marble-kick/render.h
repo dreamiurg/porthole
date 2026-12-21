@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "canvas.h"
 #include "gfx565.h"
+#include "howto.h"
 #include "physics.h"
 
 namespace marble::paint {
@@ -41,16 +42,18 @@ void peg(int x, int y, int r);
 void keeper(int x, int y);
 void post(int x, int y);
 void ball(int x, int y, int r, int dark);    // the cream ball with its dark pentagon; dark 1-2: sinking into a hole
-void knob(int x, int y, bool pressed, float hold);   // the way home; hold 0..1 fills a ring around it (Play)
+void knob(int x, int y);                     // the brass bumper on the wall at the bottom
 void coin(int x, int y, int number, int r);  // a level's number, carved in a brass coin
 void playButton(int x, int y, bool pressed); // a red lacquer button with a cream arrow
 void flag(int x, int y, float angle, int dir);   // a pennant on a goalpost, flying outward (dir -1 left, +1 right)
-// The Calibrate page's dish: a small ball that rolls the way the game's will, settling in the middle (ready: the
-// middle ring turns brass).
-constexpr int DISH_R = 64, DISH_BALL_R = 12, DISH_TRAVEL = DISH_R - DISH_BALL_R - 4;
-void dish(int x, int y, int ballDx, int ballDy, bool ready);
+// The Calibrate page's how-to card (os/howto.h) in the tray's colors, its words in the letter blocks' 5x7 glyphs.
+constexpr howto::Lines LINES = {"Hold flat, tip gently.", "Roll it in the goal.", howto::TRAY};
+void card(const howto::Card& c, const howto::Lines& lines);
+// The card's words, in capitals: true if every letter has a glyph (host/test_marble.cpp checks the card's lines).
+bool canSpell(const char* s);
 constexpr uint32_t CONFETTI_MS = 3000;
 void confetti(uint32_t ms);                  // the Done page's celebration, ms since it began; nothing after CONFETTI_MS
-// Wooden letter blocks, one glyph each ("0-9 G O A L !"), centered on x; each glyph's ink box goes to the UI audit.
+// Wooden letter blocks, one glyph each (digits, capitals, "!,."), centered on x; each glyph's ink box goes to the UI
+// audit.
 void blocks(const char* s, int x, int y, int cell);
 }  // namespace marble::paint
