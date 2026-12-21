@@ -1,6 +1,7 @@
 // Demo mode: a switch on Device 3/3 for a meetup table, where strangers pick the board up and play. While it is on:
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
-//   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
+//   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot, the switch off or the attract loop
+//   starting forgets it all, so the next stranger starts every game from its beginning;
 // - the launcher's first page holds six games a grown-up recognises at a glance (Rally, Star Fighter, Rimshot, Tangle,
 //   Tilt FC, Marble Kick), Pets Club and Invisible Life lead the second, then every other game switched on, and last
 //   the ones slower to pick up at a demo table (Radar, Sand Jar, Times Cards, Kingdom, Toy Town), a page at a time
@@ -77,13 +78,19 @@ int Shell::games(int* on) const {
 // Swaps the storage and starts over: on, a fresh guest on the launcher; off, the kids' own profiles (the caller is
 // on Admin and stays there). Nothing carries over either way.
 void Shell::enterMode(bool demo) {
-  demo_ = demo; demoStore_.clear(); st_ = demo ? &demoStore_ : real_;
+  demo_ = demo; st_ = demo ? &demoStore_ : real_;
+  telemetry::player("");
+  telemetry::emit("demo_mode", {telemetry::P("on", (long)demo)});
+  startOver();
+}
+// The store read afresh, no game open: the kids' profiles, or in demo mode a new guest who has played nothing (the
+// attract loop calls it too, so every stranger starts every game from its beginning).
+void Shell::startOver() {
+  demoStore_.clear();
   shell::loadAll(*st_, prof_);
   active_ = target_ = -1; page_ = 0; app_ = nullptr; warm_ = due_ = false;
   for (bool& o : opened_) o = false;
-  telemetry::player("");
-  telemetry::emit("demo_mode", {telemetry::P("on", (long)demo)});
-  if (!demo) return;
+  if (!demo_) return;
   memset(&draft_, 0, sizeof draft_);
   snprintf(draft_.name, sizeof draft_.name, "Guest"); draft_.age = 8;
   const char* stores[MAX_STORES]; const int n = appStores(stores);
@@ -113,7 +120,7 @@ bool Shell::attractDue(bool inGame) const {
 // Attract (showAuto_): picture 0 is the brand card, then a poster a demo game. Cards: "What is this?", QR_CARD last.
 void Shell::startShow(bool attract, bool qr) {
   showAuto_ = attract; show_ = qr ? QR_CARD : 0; showMs_ = ms_;
-  if (attract) { page_ = 0; telemetry::emit("demo_attract"); }   // the next stranger starts at the picks
+  if (attract) { startOver(); telemetry::emit("demo_attract"); }   // the next stranger: the picks, every game new
   go(SH_SHOW);
 }
 void Shell::updateShow() {

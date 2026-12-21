@@ -182,6 +182,23 @@ expect-screen toytown_hub
 reboot
 wait 450
 expect-screen launcher
+# a stranger walks away mid-story: the attract loop starts the next one at every game's beginning
+app kingdom
+wait 450
+tap 103 137
+wait 450
+expect page=1
+wait 181000
+expect-screen show
+tap 80 80
+wait 450
+expect-screen launcher
+app kingdom
+wait 450
+expect page=0
+reboot
+wait 450
+expect-screen launcher
 # the grown-up's way out: hold the top strip, Device opens on its demo page
 down 80 16
 wait 5000
