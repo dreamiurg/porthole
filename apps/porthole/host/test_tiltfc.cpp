@@ -159,7 +159,24 @@ static void goals() {
   m = parked(at, -1, {-20, 176});   // into their own goal
   m.ball.v = {0, 300};
   stepN(m, 20);
-  CHECK(m.scored == CORAL && m.score[CORAL] == 1);
+  CHECK(m.scored == CORAL && m.score[CORAL] == 1 && !m.ownGoal);   // nobody's touch: coral's goal
+  // An own goal: in off the kid's side's last touch (an outfield player's or the keeper's), never off coral's shot,
+  // and never a goal at the other end.
+  const int8_t touches[] = {0, 1, TEAL_KEEPER, 3, 4};
+  for (int8_t who : touches) {
+    m = parked(at, -1, {-20, 176});
+    m.ball.v = {0, 300};
+    m.ball.kicker = who;
+    stepN(m, 20);
+    CHECK(m.scored == CORAL && m.ownGoal == (teamOf(who) == TEAL));
+    kickoff(m, TEAL);
+    CHECK(!m.ownGoal);
+  }
+  m = parked(at, -1, {10, -175});
+  m.ball.v = {0, -300};
+  m.ball.kicker = 3;   // coral's own goal is the kid's goal
+  stepN(m, 20);
+  CHECK(m.scored == TEAL && !m.ownGoal);
 }
 
 // After a goal the side that conceded kicks off: everyone back in place (coral's the teal places turned half round),
@@ -591,12 +608,13 @@ static void noSkipping() {
 
 // Every string drawn is in the font's glyphs (a glyph outside them draws nothing), and fits on a shirt or a tile.
 static void strings() {
-  const char* all[PLAYERS + 2] = {paint::GOAL_WORD, "0123456789"};
-  for (int i = 0; i < PLAYERS; i++) all[2 + i] = paint::NUMBERS[i];
+  const char* all[PLAYERS + 4] = {paint::GOAL_WORD, "0123456789", paint::OOPS_WORD, paint::OTHER_WAY};
+  for (int i = 0; i < PLAYERS; i++) all[4 + i] = paint::NUMBERS[i];
   for (const char* s : all)
-    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && FONT18.glyphs[*c - 31].boxW > 0);
+    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && (*c == ' ' || FONT18.glyphs[*c - 31].boxW > 0));
   for (const char* s : paint::NUMBERS) CHECK(font::textWidth(FONT18, s) <= 2 * 15 + 2);   // the shirt, 30 px across
   CHECK(font::textWidth(FONT64, paint::GOAL_WORD) <= 2 * (HALF_W - 3));
+  CHECK(font::textWidth(FONT64, paint::OOPS_WORD) <= 2 * (HALF_W - 3) && font::textWidth(FONT36, paint::OTHER_WAY) <= 2 * (HALF_W - 3));
   // the card's words, drawn in capitals
   const char* card[] = {paint::LINES.first, paint::LINES.second, "Hold it flat", "Keep still",
                         "Rest your elbows", "Tip to start"};

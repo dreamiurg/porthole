@@ -61,7 +61,7 @@ Pages (screen names are prefixed `fc_`):
 | Calibrate (`fc_calibrate`) | the how-to card over the court: hands holding the board flat and a ring that fills while it is still, then the two lines and "Tip to start" | Kickoff (the tip, or the full ring once taught: neutral stored) |
 | Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate | Match (2.4 s) |
 | Match (`fc_match`) | the court, the scoreboard (coral above, teal below, the clock dial between) | Goal (a goal), Full time (the whistle) |
-| Goal (`fc_goal`) | GOAL! on a street-name plate, the ball in the net | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
+| Goal (`fc_goal`) | GOAL! on a street-name plate, the ball in the net; after an own goal (in off the kid's side's last touch, `Match::ownGoal`) OOPS! / OTHER WAY instead, under a chalk arrow up the court, no cheer | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
 | Full time (`fc_fulltime`) | the court cleared: a cup for a win, the score on the two teams' tiles, the go sign (unlit for 1.5 s) | Calibrate (the go sign, once lit) |
 
 ## Module map

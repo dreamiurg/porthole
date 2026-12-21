@@ -47,6 +47,7 @@ struct Match {
   uint8_t score[2];   // by Team
   int8_t control;     // the teal outfield player the kid steers
   int8_t scored;      // the team that just scored (the match waits for kickoff()), or -1
+  bool ownGoal;       // that goal went into teal's own goal off a teal touch (the kid's side): no cheer for it
   uint8_t level;      // difficulty, 0..LEVELS-1 (tune.h)
   bool over;          // the clock ran out
   bool kickoffOn;     // a kickoff still on: the ball not yet off the spot (nor KICKOFF_WAIT_MS gone by)

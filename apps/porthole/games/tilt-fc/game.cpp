@@ -17,6 +17,7 @@ constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
 constexpr int CX = paint::CX, CY = paint::CY;
 constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
+constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
 constexpr uint8_t HAIR[PLAYERS] = {0, 1, 2, 1, 3, 0};
 constexpr paint::Kit KIT[PLAYERS] = {paint::KIT_TEAL, paint::KIT_TEAL, paint::KIT_TEAL_KEEPER,
@@ -248,9 +249,12 @@ void Game::drawKickoff() {
   drawPitch();
   paint::banner(COUNT[countdown() - 1], COUNTDOWN_Y);
 }
+// An own goal is no cheer: OOPS! OTHER WAY, and an arrow to the goal to score in.
 void Game::drawGoal() {
   drawPitch();
-  paint::banner(paint::GOAL_WORD, GOAL_Y);
+  if (!match_.ownGoal) { paint::banner(paint::GOAL_WORD, GOAL_Y); return; }
+  paint::upArrow(CX, OWN_ARROW_Y);
+  paint::banner(paint::OOPS_WORD, GOAL_Y, paint::OTHER_WAY);
 }
 // The court cleared: the cup for a win, the score on the two teams' tiles, the go sign (unlit until FT_READY_MS).
 void Game::drawFullTime() {
