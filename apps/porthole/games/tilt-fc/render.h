@@ -28,6 +28,8 @@ inline Box aimBox(int x, int y) { return {x - 10, y - 10, x + 11, y + 11}; }
 // countdown). host/test_tiltfc.cpp holds them to the font's GLYPHS: a glyph outside it would draw nothing.
 inline constexpr const char* NUMBERS[PLAYERS] = {"10", "9", "1", "4", "8", "1"};
 inline constexpr const char* GOAL_WORD = "GOAL!";
+inline constexpr const char* OOPS_WORD = "OOPS!";      // the Goal page after the kid's side put it in their own goal...
+inline constexpr const char* OTHER_WAY = "OTHER WAY";  // ...under it, and a chalk arrow up the court
 enum Kit : uint8_t { KIT_TEAL, KIT_TEAL_KEEPER, KIT_CORAL, KIT_CORAL_KEEPER };
 struct Look { Kit kit; uint8_t hair; const char* number; bool keeper, target; };
 void court();                                    // pavement, curb, asphalt, chalk and both goals: the whole clip box
@@ -48,7 +50,8 @@ constexpr Box CARD_RING = howto::RING_BOX;
 void goSign(int x, int y, bool pressed, bool ready);
 // Big words (GOAL!, the countdown) on a street-name plate over the court, centered, line top y: readable over any
 // player. A closing "!" is set up close.
-void banner(const char* s, int y);
+void banner(const char* s, int y, const char* sub = nullptr);
+void upArrow(int x, int tip);                    // a chalk arrow up the court (to coral's goal), its tip at (x, tip)
 void result(int teal, int coral, bool won);      // the Full time page: two big score tiles, a cup for a win
 constexpr int BOARD_X = 428, TILE = 46, CLOCK_R = 17;         // the scoreboard's column and sizes
 inline Box clockBox() { return {BOARD_X - CLOCK_R - 1, CY - CLOCK_R - 1, BOARD_X + CLOCK_R + 2, CY + CLOCK_R + 2}; }

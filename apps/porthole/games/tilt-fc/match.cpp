@@ -310,6 +310,7 @@ void goalCheck(Match& m) {
   Ball& b = m.ball;
   if (fabsf(b.p.y) <= HALF_H) return;   // the whole ball past the line is not needed: its middle is enough
   m.scored = b.p.y < 0 ? TEAL : CORAL;
+  m.ownGoal = m.scored == CORAL && b.kicker >= 0 && teamOf(b.kicker) == TEAL;
   m.score[m.scored]++;
   b.owner = b.passTo = -1;
   b.v = {0, 0};
@@ -410,6 +411,7 @@ void kickoff(Match& m, int team) {
   m.ball = {{0, 0}, {0, 0}, (int8_t)taker, -1, (int8_t)taker, 0};
   m.control = 0;
   m.scored = -1;
+  m.ownGoal = false;
   m.kickoffOn = true;
   m.spot = m.stillAt = {0, 0};
   m.stillMs = 0;
