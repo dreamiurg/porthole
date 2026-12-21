@@ -134,7 +134,7 @@ void calibrationGate() {
 }
 
 // A kid's first race (no finish on any track yet): the ring page on Desert Canyon, no cards, no taps. No charges and
-// no buttons until the first pickup, which shows its button with "Tap!" until pressed. Results: Race again or Tracks.
+// no buttons until the first pickup, which shows its button with its callout until pressed. Results: Race again or Tracks.
 void firstRace() {
   Rig r(false);
   assert(r.g.screen() == Game::Screen::Calibrate);
@@ -151,7 +151,7 @@ void firstRace() {
   r.frame();
   assert(r.g.buttonsShown() == 1u << BOOST && r.g.coaching(BOOST) && !r.g.coaching(ROCKET));
   onGlass(r);
-  r.tap(paint::BOOST_BTN);
+  r.tap({70, 42, 20, 8});   // the bubble ("Tap to boost!") toward the middle: a press of Boost too
   assert(!r.g.coaching(BOOST) && r.g.race().car[PLAYER].boostMs > 0);
   r.g.debugCmd("lastlap");   // a fixture's fresh race: the first race still (no finish yet)
   assert(r.g.buttonsShown() == 0);
@@ -160,6 +160,8 @@ void firstRace() {
   onGlass(r);
   r.tap(paint::AGAIN_BIG);
   assert(r.g.screen() == Game::Screen::Race && r.g.race().inventory[BOOST] == 1 && r.g.buttonsShown() == 3);
+  r.wait(3200);   // GO: each callout came once this visit (Rocket's with its first pickup), so none again
+  assert(r.g.race().phase == Phase::Racing && !r.g.coaching(BOOST) && !r.g.coaching(ROCKET));
   r.g.debugCmd("lastlap");
   r.wait(5500);
   assert(r.g.screen() == Game::Screen::Results);
@@ -197,6 +199,20 @@ void demoStartsARace() {
   r.wait(300);
   assert(r.g.screen() == Game::Screen::Race && r.g.race().phase == Phase::Countdown && r.g.race().track == &TRACK[0]);
   assert(!r.g.race().inventory[BOOST] && r.g.buttonsShown() == 0);
+  // The next stranger taps the "Turn to start" pill (it looks like a button): that starts the race too.
+  Rig t;
+  t.grav = {0, 1000, 0};
+  AppEnter e2{&who, &who, racedBefore(), 1, 1000000, t.ms, false};
+  e2.demo = true;
+  t.g.enter(e2);
+  t.wait(2500);
+  assert(t.g.card().phase() == howto::SHOW);
+  t.grav = {0, 0, -1000};   // laid flat: a tap would start a race that pauses at once, so it waits
+  t.tap({70, 110, 20, 10});
+  assert(t.g.screen() == Game::Screen::Calibrate && t.g.card().phase() == howto::SHOW);
+  t.grav = {0, 1000, 0};
+  t.tap({70, 110, 20, 10});
+  assert(t.g.screen() == Game::Screen::Race && t.g.race().phase == Phase::Countdown);
 }
 
 void countdownAndButtons() {

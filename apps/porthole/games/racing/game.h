@@ -44,7 +44,7 @@ class Game final : public App {
   uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
   const howto::Card& card() const { return card_; }   // the ring page
   uint8_t buttonsShown() const { return shown_; }   // Rocket and Boost showing, a bit per item
-  bool coaching(int item) const { return coachMs_[item] != 0; }   // a first charge's "Tap!" on its button
+  bool coaching(int item) const { return coach_ & 1u << item; }   // the shared callout on that button (os/howto.h)
 
  private:
   Screen screen_ = Screen::Tracks;
@@ -63,7 +63,8 @@ class Game final : public App {
   bool demo_ = false;      // demo mode: every race a stranger's first
   bool wasFirst_ = false;  // Results of that first race: Race again and Tracks
   uint8_t shown_ = paint::BOTH_BUTTONS;      // Rocket and Boost buttons showing (bit per item); a first race shows each at its first charge
-  uint32_t coachMs_[2] = {};   // when a first charge's "Tap!" began, 0 none (or pressed)
+  howto::Callout callout_[2];   // Boost's and Rocket's "Tap to ..." while taught: once a visit, at its first use
+  uint8_t coach_ = 0;           // which of them shows this frame (bit per item)
   bool home_ = false, daylight_ = false, gripLost_ = false;
   bool boost_ = false, rocket_ = false;   // fresh presses waiting for the next simulation step
   // The leaderboard: every profile's best times (their saves, read on entry), this kid's own among them.
@@ -90,7 +91,8 @@ class Game final : public App {
   void updateCalibrate();
   bool neverFinished() const;
   bool listening() const;   // a first race's entry: the cards say this kid is here a moment, in case a friend's are near
-  void coachStep();
+  void calloutStep();
+  bool onCallout(int item) const;
   void updateRace(uint32_t dt);
   bool signHeld();
   void updatePause();

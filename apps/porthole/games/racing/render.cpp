@@ -72,7 +72,7 @@ void pic(const pic::Pic& p, int x, int y, int scale, bool dim = false) {
     }
 }
 // Nearest-neighbor at any size, anchored at its bottom center: how far things shrink toward the horizon.
-void scaled(const pic::Pic& p, int cx, int bottom, float scale) {
+void scaled(const pic::Pic& p, int cx, int bottom, float scale, uint16_t flash = 0) {   // flash: one solid color
   const int w = (int)(p.w * scale + 0.5f), h = (int)(p.h * scale + 0.5f);
   if (w < 1 || h < 1) return;
   const int x0 = cx - w / 2, y0 = bottom - h;
@@ -83,7 +83,7 @@ void scaled(const pic::Pic& p, int cx, int bottom, float scale) {
     uint16_t* out = gfx565::fb + (y0 + y) * 480 + x0;
     for (int x = from; x < to; x++) {
       const uint8_t c = src[x * p.w / w];
-      if (c != pic::CLEAR) out[x] = p.pal[c];
+      if (c != pic::CLEAR) out[x] = flash ? flash : p.pal[c];
     }
   }
 }
@@ -203,6 +203,7 @@ void skyline(int track, int bottom, int offset) {
 struct Thing {   // size: drawn bigger than life; copies: the picture repeated side by side
   float z; const pic::Pic* p; float x, lift = 0; bool shadow = false; float size = 1; bool flames = false; int copies = 1;
   const pic::Pic* flag = nullptr;   // the other kid's avatar over their car (a race together)
+  uint32_t struckMs = 0;            // a rival a rocket just hit: it shakes side to side and flashes cream
 };
 constexpr int MAX_THINGS = 48;
 // The speed arc hugs the top rim: SEGMENTS slots across ARC_DEG either side of 12 o'clock, between ARC_IN and ARC_OUT,
@@ -348,8 +349,9 @@ void placeCars(const Camera& cam) {
     const float lift = hop(c) * 0.9f;
     const int look = c.paint == cam.lookalike ? 0 : c.paint;   // never a twin of the kid's paint: stock red instead
     // A rival leans by the steering its sideways motion needs (race.cpp slide): what it pulls plus what the bend pushes.
-    const int frame = lean((c.vx + curve(*r.track, c.dist) * DRIFT * c.speed * c.speed) / STEER_RATE, leaning[i]);
-    add({c.dist - cam.dist, pic::CAR[frame][look], c.x, lift, true, 1, c.boostMs > 0});
+    int frame = lean((c.vx + curve(*r.track, c.dist) * DRIFT * c.speed * c.speed) / STEER_RATE, leaning[i]);
+    if (c.struckMs) frame = (c.struckMs / 80) & 1 ? LEFT : RIGHT;   // hit: it slews one way and the other
+    add({c.dist - cam.dist, pic::CAR[frame][look], c.x, lift, true, 1, c.boostMs > 0, 1, nullptr, c.struckMs});
   }
   const Duo& d = *cam.duo;   // the other kids: the player's car with their avatar over it, never in the way
   for (int i = 0; i < d.mates; i++)
@@ -373,13 +375,24 @@ void drawThing(const Thing& t, uint32_t ms) {
   if (y <= HORIZON || y >= 480) return;
   const int i = y - HORIZON - 1;
   const float scale = t.size * PIC_SCALE * sc->half[i] / (ROAD_SLOPE * CAR_DEPTH);
-  const int x = sc->center[i] + (int)(t.x * sc->half[i]);
+  int x = sc->center[i] + (int)(t.x * sc->half[i]);
+  if (t.struckMs) x += (int)lroundf(((t.struckMs / 80) & 1 ? 8 : -8) * scale / PIC_SCALE);
+  const uint16_t flash = t.struckMs > STRUCK_MS / 2 && (t.struckMs / 60) & 1 ? rgb888_to_565(CREAM) : 0;
   const int lift = (int)(t.lift * 60 * scale / PIC_SCALE);
   if (t.shadow) fill(x - (int)(t.p->w * scale * 0.42f), y - 2, (int)(t.p->w * scale * 0.84f), (int)(3 * scale) + 1, RIM);
   if (t.flames) flames(x, y - lift, scale / PIC_SCALE, ms, true);
   const float w = t.p->w * scale;
-  for (int k = 0; k < t.copies; k++) scaled(*t.p, x + (int)lroundf((k - (t.copies - 1) / 2.0f) * w), y - lift, scale);
+  for (int k = 0; k < t.copies; k++) scaled(*t.p, x + (int)lroundf((k - (t.copies - 1) / 2.0f) * w), y - lift, scale, flash);
   if (t.flag) scaled(*t.flag, x, y - lift - (int)(t.p->h * scale) - 4, scale * 1.3f);
+  if (t.struckMs) {   // sparks flying out from the hit, the same size near or far: a far hit still reads
+    const float k = 1 - (float)t.struckMs / STRUCK_MS;
+    const int r = 16 + (int)(k * 44), cy = y - lift - (int)(t.p->h * scale / 2);
+    for (int i = 0; i < 8; i++) {
+      const float a = i * 0.7854f + 0.39f;
+      const int sx = x + (int)(cosf(a) * r), sy = cy + (int)(sinf(a) * r * 0.7f);
+      if (gfx565::inCircle(sx, sy, 6)) gfx565::circle(sx, sy, k < 0.5f ? 5 : 4, rgb888_to_565(k < 0.5f ? CREAM : ORANGE));
+    }
+  }
 }
 void drawThings(uint32_t ms) {
   for (int i = 1; i < sc->n; i++)   // far first
@@ -449,13 +462,13 @@ void action(const ui::Box& b, int item, int count, bool lit, bool full) {
   outlined(cx + inward * 20 - 12, cy + 12, n, 3, count ? CREAM : DIM);   // the count, toward the middle
   if (full) { const int w = textWidth("Full", 2); outlined(cx + inward * 8 - w / 2, cy - 70, "Full", 2, GOLD); }
 }
-// A first race's first charge: a gold ring pulsing round its button and "Tap!" beside it, toward the road.
-void coach(const ui::Box& b, int item, uint32_t ms) {
-  const int cx = b.x * 3 + b.w * 3 / 2, cy = b.y * 3 + b.h * 3 / 2;
-  const int pulse = (int)(3 + 3 * sinf(ms / 120.0f));
-  gfx565::circle(cx, cy, 45 + pulse, rgb888_to_565(GOLD));
-  const int w = textWidth("Tap!", 3);
-  outlined(item == ROCKET ? cx + 46 : cx - 46 - w, cy + 50, "Tap!", 3, GOLD);
+// The how-to card's and the callouts' look (os/howto.h): Rally's colors and font.
+void cardText(const char* s, int cx, int y, uint16_t c, bool big) { ink(cx - textWidth(s, big ? 3 : 2) / 2, y, s, big ? 3 : 2, c); }
+const howto::Look LOOK = {rgb888_to_565(CREAM), rgb888_to_565(GOLD), rgb888_to_565(PLATE_HI), rgb888_to_565(CREAM),
+                          rgb888_to_565(PLATE), rgb888_to_565(SKIN), rgb888_to_565(INK), cardText};
+void callout(const View& v, const ui::Box& b, int item) {   // a taught button's first use: ring and bubble over it
+  if (v.coach & 1u << item && v.callout)
+    howto::callout(v.callout[item], physical(b), item == BOOST ? "Tap to boost!" : "Tap to fire!", LOOK, v.ms);
 }
 void buildArc() {
   sc->arcCount = 0;
@@ -537,14 +550,10 @@ void hud(const View& v) {
   outlined(px, py, num, 6, GOLD);   // the reference's big place digit and its small suffix
   outlined(px + textWidth(num, 6) + 6, py + 4, place + 1, 3, GOLD);
   if (v.duo.on) gap(v.duo, r.car[PLAYER].dist);
-  if (v.buttons & 1u << ROCKET) {
-    if (v.coach & 1u << ROCKET) coach(ROCKET_BTN, ROCKET, v.ms);
-    action(ROCKET_BTN, ROCKET, r.inventory[ROCKET], r.cooldownMs > 0, r.fullMs[ROCKET] > 0);
-  }
-  if (v.buttons & 1u << BOOST) {
-    if (v.coach & 1u << BOOST) coach(BOOST_BTN, BOOST, v.ms);
-    action(BOOST_BTN, BOOST, r.inventory[BOOST], r.car[PLAYER].boostMs > 0, r.fullMs[BOOST] > 0);
-  }
+  if (v.buttons & 1u << ROCKET) action(ROCKET_BTN, ROCKET, r.inventory[ROCKET], r.cooldownMs > 0, r.fullMs[ROCKET] > 0);
+  if (v.buttons & 1u << BOOST) action(BOOST_BTN, BOOST, r.inventory[BOOST], r.car[PLAYER].boostMs > 0, r.fullMs[BOOST] > 0);
+  callout(v, ROCKET_BTN, ROCKET);
+  callout(v, BOOST_BTN, BOOST);
 }
 void banner(int y, const char* s, int scale, uint32_t color) {
   outlined(240 - textWidth(s, scale) / 2, y, s, scale, color);
@@ -577,7 +586,7 @@ void callouts(const View& v) {
   } else {
     if (r.calloutMs) banner(170, r.playerLap >= LAPS ? "Final lap" : "Lap 2", 4, CREAM);
     if (v.resumeMs) banner(160, "Ready", 5, GOLD);
-    if (r.hitMs) banner(196, "Hit!", 4, ORANGE);
+    if (r.hitMs) banner(r.calloutMs ? 222 : 196, "Hit!", 4, ORANGE);   // under a lap banner, never over it
   }
   if (r.phase == Phase::Finished) banner(186, "Finish!", 6, GOLD);   // under the lap chip
   if (v.notice) banner(260, v.notice, 2, CREAM);
@@ -704,7 +713,6 @@ void gripTogether(const View& v) {
   else heading(268, "Hold like a wheel", 2, CREAM);
   readyRow(v, 300);
 }
-void cardText(const char* s, int cx, int y, uint16_t c, bool big) { ink(cx - textWidth(s, big ? 3 : 2) / 2, y, s, big ? 3 : 2, c); }
 // The ring page: alone, the how-to card (os/howto.h) in Rally's colors; together, the ring round a wheel in two hands
 // with everyone's faces under it. No Go: a full ring starts the race (together: this kid is ready).
 void calibratePage(const View& v) {
@@ -716,8 +724,6 @@ void calibratePage(const View& v) {
     return;
   }
   static const howto::Lines LINES = {"Turn to steer.", "It drives itself.", howto::WHEEL};
-  static const howto::Look LOOK = {rgb888_to_565(CREAM), rgb888_to_565(GOLD), rgb888_to_565(PLATE_HI), rgb888_to_565(CREAM),
-                                   rgb888_to_565(PLATE), rgb888_to_565(SKIN), rgb888_to_565(INK), cardText};
   howto::draw(*v.card, LINES, LOOK);
 }
 void pausePage(const View& v) {

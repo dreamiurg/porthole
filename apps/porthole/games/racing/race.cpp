@@ -226,6 +226,7 @@ void flyRocket(Race& r, Rocket& k) {
     if (c.finished || c.out || c.dist < prev - CAR_LEN / 2 || c.dist > k.dist + CAR_LEN / 2) continue;
     if (fabsf(c.x - k.x) > CAR_HALF_W + 0.06f) continue;
     impact(r, i, ROCKET_LOSS);
+    c.struckMs = STRUCK_MS;
     r.rocketHits++;
     if (r.struck[i] < 255) r.struck[i]++;
     r.hitMs = 900;
@@ -237,7 +238,7 @@ void flyRocket(Race& r, Rocket& k) {
 void tick(Race& r) {
   for (Car& c : r.car) {
     c.boostMs = down(c.boostMs); c.protectMs = down(c.protectMs); c.airMs = down(c.airMs);
-    c.wobbleMs = down(c.wobbleMs); c.lineMs = down(c.lineMs);
+    c.wobbleMs = down(c.wobbleMs); c.lineMs = down(c.lineMs); c.struckMs = down(c.struckMs);
   }
   for (Puff& p : r.puff) p.ms = down(p.ms);
   r.rivalBoostMs = down(r.rivalBoostMs);
@@ -406,6 +407,7 @@ void step(Race& r, const Controls& in) {
 void strike(Race& r, int car) {
   if (car <= PLAYER || car >= CARS || r.car[car].finished || r.car[car].out) return;
   impact(r, car, ROCKET_LOSS);
+  r.car[car].struckMs = STRUCK_MS;
 }
 
 void field(Race& r, int rivals) {

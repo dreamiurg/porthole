@@ -36,6 +36,7 @@ void Game::enter(const AppEnter& e) {
   teach_ = e.teach; demo_ = e.demo;
   first_ = teach_ ? teach_->due() : e.demo || neverFinished();   // Desert Canyon, straight to the ring page
   go(first_ ? Screen::Calibrate : Screen::Tracks);
+  for (howto::Callout& k : callout_) k.arm(first_);
   airOn_ = false; air();
 }
 
@@ -181,12 +182,12 @@ void Game::startRace() {
   garage::kit(save_, kit);
   start(race_, TRACK[track_], seed_ + ++runs_, raceLevel(), kit);   // every run is fresh: inventory, timers and rivals reset
   fresh();
-  // A stranger's or a kid's very first race: no charges, and each button arrives with its "Tap!" (a kid back after two
-  // weeks keeps them).
+  // A stranger's or a kid's very first race: no charges, and each button arrives with its first charge (a kid back
+  // after two weeks keeps them). Either way a taught kid's buttons get their callout (calloutStep).
   if (first_ && !duo_ && (demo_ || neverFinished())) { race_.inventory[BOOST] = race_.inventory[ROCKET] = 0; shown_ = 0; }
 }
-void Game::fresh() {   // every race, solo or together, starts with both buttons and no "Tap!"
-  shown_ = paint::BOTH_BUTTONS; coachMs_[BOOST] = coachMs_[ROCKET] = 0; wasFirst_ = false;
+void Game::fresh() {   // every race, solo or together, starts with both buttons
+  shown_ = paint::BOTH_BUTTONS; coach_ = 0; wasFirst_ = false;
   steer_ = 0; resumeMs_ = stepMs_ = finishMs_ = 0; gripLost_ = recorded_ = false; newBest_ = 0;
   go(Screen::Race);
 }
@@ -296,7 +297,11 @@ void Game::updateBoard() {
 // lines and starts on the first turn of the wheel. Its neutral is the race's straight ahead.
 void Game::updateCalibrate() {
   const tilt::Grav g = gravity();
-  card_.step(controls::upright(g) ? g : tilt::Grav{0, 0, 0}, rawMs_, false);   // not upright: nothing it can settle on
+  // Not upright: nothing it can settle on (the card has no pose check of its own yet: a flat hold would settle a flat
+  // straight ahead). A tap on the lines starts the race as a turn does (the start pill looks like a button), only while
+  // held like a wheel: a race started flat would pause at once.
+  const bool upright = controls::upright(g);
+  card_.step(upright ? g : tilt::Grav{0, 0, 0}, rawMs_, upright && in_.tap && !ui::onSign(in_));
   steer_ = card_.phase() == howto::HOLD ? 0 : controls::steer(g, card_.neutral());
   if (ui::onSign(in_)) { endTogether(); go(Screen::Tracks); return; }
   const party::Peer* near[1];
@@ -345,23 +350,32 @@ void Game::updateRace(uint32_t dt) {
   if (race_.phase == Phase::Finished) { finishLine(dt); return; }
   if (!gripOk(dt)) return;
   if (signHeld()) return;
-  boost_ = boost_ || press(in_, paint::BOOST_BTN);   // a finger on the sign is a hold, never a press of these
-  rocket_ = rocket_ || press(in_, paint::ROCKET_BTN);
-  if (boost_) coachMs_[BOOST] = 0;
-  if (rocket_) coachMs_[ROCKET] = 0;
+  boost_ = boost_ || press(in_, paint::BOOST_BTN) || onCallout(BOOST);   // a finger on the sign is a hold, never a press of these
+  rocket_ = rocket_ || press(in_, paint::ROCKET_BTN) || onCallout(ROCKET);
+  if (boost_ && race_.inventory[BOOST]) callout_[BOOST].used();   // a thumb on a hidden button does not use it up
+  if (rocket_ && race_.inventory[ROCKET]) callout_[ROCKET].used();
   if (peerHold()) return;
   if (resumeMs_) { resumeMs_ = resumeMs_ > dt ? resumeMs_ - dt : 0; boost_ = rocket_ = false; return; }
   simulate(dt);
-  coachStep();
+  calloutStep();
 }
 
-// A first race: each button shows with the first charge of its kind, "Tap!" pulsing on it until pressed or COACH_MS.
-void Game::coachStep() {
+// The callout's bubble reads "Tap to boost!": a press on it, or its ring, is a press of its button.
+bool Game::onCallout(int item) const {
+  if (!(coach_ & 1u << item) || !in_.pressed || ui::onSign(in_)) return false;
+  const canvas::Box c = howto::calloutBox(paint::physical(item == BOOST ? paint::BOOST_BTN : paint::ROCKET_BTN));
+  const int x = in_.downX * 3, y = in_.downY * 3;
+  return x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1;
+}
+// A hidden button (a very first race) shows with the first charge of its kind. While the game teaches, each button
+// gets the shared callout (os/howto.h) the first time it can be used solo, Rocket's only once Boost's is gone.
+void Game::calloutStep() {
+  coach_ = 0;
   for (int i : {BOOST, ROCKET}) {
-    if (coachMs_[i] && ms_ - coachMs_[i] >= paint::COACH_MS) coachMs_[i] = 0;
-    if ((shown_ & 1u << i) || !race_.inventory[i]) continue;
-    shown_ |= (uint8_t)(1u << i);
-    coachMs_[i] = ms_ ? ms_ : 1;
+    if (race_.inventory[i]) shown_ |= (uint8_t)(1u << i);
+    if (!duo_ && race_.phase == Phase::Racing && race_.inventory[i] && !(i == ROCKET && (coach_ & 1u << BOOST)))
+      callout_[i].usable(ms_);
+    if (callout_[i].showing(ms_)) coach_ |= (uint8_t)(1u << i);
   }
 }
 
@@ -421,7 +435,7 @@ void Game::render() {
   v.signDown = ui::pressingSign(in_);
   v.gripLost = gripLost_; v.leave = leave_;
   v.buttons = shown_; v.firstResults = wasFirst_;
-  for (int i : {BOOST, ROCKET}) if (coachMs_[i]) v.coach |= (uint8_t)(1u << i);
+  v.coach = coach_; v.callout = callout_;
   paint::Row rows[MAX_PROFILES];
   int power = 0;
   for (uint8_t t : race_.tier) power += t;
@@ -464,7 +478,7 @@ void Game::debugPrint() {
          item_.index, garage::canUndo(save_, item_, visit_), boardStock_, starsGot_);
   printf("steer=%d grip_lost=%d resume=%u card=%d ring=%d first=%d buttons=%u coach=%d,%d neutral=%d,%d,%d\n",
          (int)lroundf(steer_ * 1000), gripLost_, (unsigned)resumeMs_, (int)card_.phase(), (int)lroundf(card_.ring() * 1000),
-         first_, shown_, coachMs_[BOOST] != 0, coachMs_[ROCKET] != 0, neutral_.x, neutral_.y, neutral_.z);
+         first_, shown_, coaching(BOOST), coaching(ROCKET), neutral_.x, neutral_.y, neutral_.z);
 }
 
 // Test fixtures only (reachability, not natural play): they start from the current upright grip.
@@ -493,7 +507,13 @@ void Game::debugCmd(const char* cmd) {
   if (!strncmp(cmd, "stars ", 6)) { purse::fixture(wallet_, (uint32_t)atoi(cmd + 6)); return; }
   if (!strncmp(cmd, "finishes ", 9)) { const int n = atoi(cmd + 9); save_.finishes = (uint8_t)(n < 0 ? 0 : n > 255 ? 255 : n); dirty_ = true; return; }
   if (!strcmp(cmd, "tracks")) { go(Screen::Tracks); return; }
-  if (!strcmp(cmd, "taught")) { if (teach_) teach_->done(); first_ = false; go(Screen::Tracks); return; }   // past the first race
+  if (!strcmp(cmd, "taught")) {   // past the first race: nothing left to teach this visit
+    if (teach_) teach_->done();
+    first_ = false;
+    for (howto::Callout& k : callout_) k.used();
+    go(Screen::Tracks);
+    return;
+  }   // past the first race
   if (!strcmp(cmd, "calibrate")) { go(Screen::Calibrate); return; }
   if (!strcmp(cmd, "go") || !strcmp(cmd, "lastlap") || !strcmp(cmd, "lastplace")) debugFixture(cmd);
 }

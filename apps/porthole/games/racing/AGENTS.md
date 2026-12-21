@@ -14,12 +14,17 @@ tracks, platform contract, and the two approved reference boards the look follow
   how-to card (`os/howto.h`, in Rally's colors and font). Its ring fills while the puck is held still like a wheel
   (`howto::Card::RING_MS`, 1.2 s); a wobble pauses it, and a flat or implausible pose feeds it nothing, so it pauses
   too. Full, the card shows "Turn to steer." / "It drives itself." and "Turn to start"; the first turn of the wheel
-  (15 degrees, 150 ms) starts the countdown, so the kid's first move is the one that steers. No Go, no "How to race".
+  (15 degrees, 150 ms) starts the countdown, so the kid's first move is the one that steers; a tap on the card while
+  it is held like a wheel starts it too (the "Turn to start" pill looks like a button; laid flat, a tap waits). No Go, no "How to race". The card has no pose check of its own
+  yet, so Rally feeds it gravity only while the puck is upright, never a flat hold it would settle on.
   The ring's settled grip is the race's straight ahead. For its first `LISTEN_MS` (1 s) the page listens for a board
   near with its cards open (the party's lobby); if one is heard, the cards open instead, with Race! (so a demo table
   with two boards races together). A stranger's (demo) or a kid's very first race starts with no charges and no Rocket
-  or Boost buttons: each button shows at its first pickup, with a pulsing gold ring and "Tap!" until it is pressed or
-  `COACH_MS` (4 s) passes (a kid taught again after two weeks keeps them). A taught race's Results offer a big "Race
+  or Boost buttons: each button shows at its first pickup (a kid taught again after two weeks keeps them). While the
+  game teaches, each button gets the shared callout (`howto::Callout`, `os/howto.h`) the first time it can be used in a
+  solo race: a ring pulsing round it and "Tap to boost!" / "Tap to fire!" toward the middle (a press on the bubble is a
+  press of its button: it looks like one; a press on a hidden button never uses a callout up), until it is pressed or
+  `howto::Callout::SHOW_MS` (4 s) passes, once a visit, Rocket's only after Boost's is gone. A taught race's Results offer a big "Race
   again" and "Tracks" (the leaderboard as usual); its finish calls `Teach::done()`, so later entries open on the
   cards and later races keep their start charges and both buttons from GO.
 - Every other launcher entry starts at the four track cards (Desert Canyon, Industrial Ruins, Snow Track, Night Run), all
@@ -53,6 +58,9 @@ tracks, platform contract, and the two approved reference boards the look follow
   for 1.5 s; a press during a boost is ignored. Rocket: 0.45 s cooldown, flies straight down the road, can miss.
 - Road pickups (cyan bolt = Boost, orange rocket = Rocket) add one, capped at three; at three the gate stays for a
   later lap and "Full" shows by the button. Raised pickups over a ramp are only reachable in the air.
+- A rival a rocket hits (the kid's own, or another kid's in a race together) shakes side to side and slews one way and
+  the other for `STRUCK_MS` (0.8 s), flashing cream for the first half, beside the "Hit!" banner, so the hit shows on
+  the car it slowed (a playtest finding of 2026-12-21: "Hit!" with no visible effect).
 - Rocks, crates, barriers, rivals and rockets cost speed once per contact (floor rule:
   `min(before, max(0.25, before * factor))`) with 0.8 s protection, never damage, lives or removal. A rock, crate,
   snow block or barrier hits only where it is drawn: its picture is exactly as wide as its hit box (Industrial's
@@ -329,7 +337,7 @@ level, `race_level` the one the next race runs at), then `stars power race_power
 garage: `tiers` one digit a part, `item` group:index with 0 paint, 1 stripe, 2 part), then `steer grip_lost resume
 card ring first buttons coach neutral` (`card` the how-to card's phase, 0 ring, 1 lines, 2 go; `ring` permille;
 `first` a taught race, `buttons` Rocket
-and Boost shown as bits, `coach` the "Tap!" on each). `dbg stars N` sets the wallet and `dbg finishes N` the rank's count (fixtures).
+and Boost shown as bits, `coach` each one's callout showing). `dbg stars N` sets the wallet and `dbg finishes N` the rank's count (fixtures).
 `dbg level N` sets this kid's adaptive level on the current track (clamped to the track's range) and saves it; on a track the
 kid has never finished, the next entry or finish derives it again (one below the best elsewhere).
 `dbg taught` marks the game learned (`Teach::done()`) and opens the cards.
