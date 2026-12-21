@@ -12,7 +12,8 @@ grades).
 
 ## Pages
 
-Every page has the house at the top: from a card it goes back to the deck, from the deck out to the launcher.
+Every page has the shell's one way home at 12 o'clock (`ui::sign565`, the same orange sign as every game): on the deck
+it is the house, out to the launcher; on every other page it is the back arrow, back to the deck. A tap, never a hold.
 
 - `cards_home`, the deck: the table the kid is on, big on an index card, a dot for each of its ten facts (green known,
   amber learning, pale new), "Say it, then tap the card" (or "Every table known!") and **Go!**; a tap on the card deals
@@ -34,8 +35,8 @@ Every page has the house at the top: from a card it goes back to the deck, from 
   41.2 s" on a new best, "44.0 s, best 38.5 s" otherwise; Again deals another fast round while the deck offers one.
 - `cards_stats`, for a grown-up: hold the "Times Cards" title on the deck for 2 s (not a kid target, not in the
   audit). "How it's going", the step and how many jumps, then four rows: right answers of all tries on met cards,
-  the usual time, the "fast" line for a mid-size fact (3 × 4) and how many facts are being learned. The house goes
-  back to the deck.
+  the usual time, the "fast" line for a mid-size fact (3 × 4) and how many facts are being learned. The back arrow
+  goes back to the deck.
 
 Every finished round, a fast round too, pays `ROUND_STARS` (2) into the kid's shared stars (`os/stars.h`, `AppEnter::stars`, spent on
 Pets Club's hats), whatever was missed. A round left half-way pays none. The shell keeps and saves the balance; this
@@ -49,7 +50,7 @@ nothing is lost; it pays as any round.
 
 The warm-up (`AppEnter::warmup`, root `AGENTS.md`, a parent's Admin switch): the shell opens this game between another
 game's rounds for that many cards (3). `buildShort` deals them as a normal round would (no cards put back); the ask
-reads "Warm-up k of n", there is no home screen, and the last answer or the house hands back to the game (`wantsHome`).
+reads "Warm-up k of n", there is no home screen, and the last answer or the back arrow hands back to the game (`wantsHome`).
 The answers grade, schedule and pay as in a round, but start no new sitting (`startSession`: the step carries on);
 telemetry marks them `warmup` (below).
 

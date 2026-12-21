@@ -2,7 +2,6 @@
 #include "state.h"
 #include "ui.h"
 namespace toytown { namespace choices {
-constexpr ui::Box DONE={90,15,32,22}, EXIT={42,15,24,22};
 constexpr ui::Box PREVIOUS={16,66,29,28}, NEXT={115,66,29,28};
 constexpr ui::Box LOOKS[]={{24,106,26,28},{53,106,26,28},{82,106,26,28},{111,106,26,28}};
 constexpr ui::Box DOLLS[]={{38,43,40,42},{82,43,40,42},{38,87,40,42},{82,87,40,42}};

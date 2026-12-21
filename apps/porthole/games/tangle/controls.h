@@ -98,6 +98,7 @@ class Stick {
     put(nearLevel(n_));
     set_ = true;
   }
+  void settleOn(tilt::Grav n) { put(nearLevel(n)); set_ = true; }   // the how-to card's ring settled it instead
   bool steady() const { tilt::Grav n; return set_ || held(&n); }
   float holding() const { return set_ ? 1 : neutral_.progress(); }   // the "hold still" ring, 0..1
   float steer(float heading) const { return set_ && filter_.ready() ? steerOf(filter_.get(), n_, heading, feel_, control_) : 0; }

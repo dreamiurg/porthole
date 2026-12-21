@@ -20,8 +20,10 @@ contract, module map and Save layout.
   zone; the aim spot and the pass marker show only while he can kick (Kickoff, Match). The kid always steers one teal
   outfield player: the one with the ball, the one a teal pass is heading to (he runs to meet it by himself), or else the
   one nearer the ball.
-- **Neutral is how the kid holds it.** Every match starts on the Calibrate page: the go sign stores the steady grip
-  (`tilt::Steady`, os/tilt.h) as level, and waits out a jolt.
+- **Neutral is how the kid holds it.** Every match starts on the how-to card (`os/howto.h`, pose `TRAY`): its ring
+  fills while the board is held still and stores that grip as level (a jolt pauses it). Until the kid finishes a first
+  match (and again after two weeks away, and on every open in demo mode) the card then says "Tip to run. / Tap
+  anywhere: kick." and a tip starts the match; afterwards a full ring starts it.
 - **A game, not a demo.** Coral press the carrier and stand in the passing lane; touching the ball someone carries
   knocks it loose (nobody falls, no fouls). Keepers cover the shot with a new random reaction every kick. Greedy play
   (straight at the goal, shoot in range) scores well under half what passing and aiming do and does not win reliably;
@@ -37,11 +39,11 @@ contract, module map and Save layout.
   time moves on only by the go sign, and only by a press that begins once the result has shown for 1.5 s
   (`FT_READY_MS`; the sign stays unlit, bare concrete, until then, and a press that went down on it unlit never
   counts). Stepping onto the court or off it, touches wait out the fresh-page pause.
-- **Leaving:** the round leave sign on the left. In a match (Kickoff, Match, Goal pages) it takes a 0.6 s hold
-  (`ui::Hold`: its rim fills with sun yellow; a brush of the glass does nothing). The hold counts from when the finger
+- **Leaving:** the shell's orange home sign at 12 o'clock (`ui::sign565`). In a match (Kickoff, Match, Goal pages) it takes a 0.6 s hold
+  (`ui::Hold`: a white ring fills around it; a brush of the glass does nothing). The hold counts from when the finger
   is on the sign: one that drifts off and back starts over, one that went down on the court never counts, and a hold
-  carries on from one of those pages to the next. On the Calibrate and Full time pages the sign, like the go sign,
-  takes a tap or a long press let go on it.
+  carries on from one of those pages to the next. On the card and Full time pages the sign takes a tap or a long
+  press let go on it.
 - **Its own look** (root rule 7): a sunny street court from above, blue-grey asphalt with chalk lines in a concrete
   curb, sandstone paving, white goals with a diamond net, a light teal kit (the kid's team, #10 and #9, dark numbers)
   against coral, the two sides at least 15 L* apart in grayscale and both well off the asphalt, a low sun
@@ -53,7 +55,7 @@ Pages (screen names are prefixed `fc_`):
 
 | Page | Shows | Goes to |
 | --- | --- | --- |
-| Calibrate (`fc_calibrate`) | #10 in the centre circle, a chalk arrow the way a tilt would send him (a sun ring when held still), the go sign | Kickoff (go sign, once the grip is steady: neutral stored) |
+| Calibrate (`fc_calibrate`) | the how-to card over the court: hands holding the board flat and a ring that fills while it is still, then the two lines and "Tip to start" | Kickoff (the tip, or the full ring once taught: neutral stored) |
 | Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate | Match (2.4 s) |
 | Match (`fc_match`) | the court, the scoreboard (coral above, teal below, the clock dial between) | Goal (a goal), Full time (the whistle) |
 | Goal (`fc_goal`) | GOAL! on a street-name plate, the ball in the net | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
@@ -80,12 +82,12 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   `render()`'s buffer bookkeeping (`canvas::Frames`, os/canvas.h, shared with Marble Kick): each of the panel's two
   buffers gets the whole page after a page change or a change of `look` (score, countdown, a pressed sign, the hold),
   otherwise each mover (six players keyed by facing, control and pass target; the ball; the aim dot; the clock dial; the
-  Calibrate arrow) that changed gets its old and new boxes repainted. `debugCmd`: `kickoff` (calibrate as held now and
+  the card's ring) that changed gets its old and new boxes repainted. `debugCmd`: `kickoff` (calibrate as held now and
   start a match, seeded by its number alone as the playtests recorded it; a kid's match also mixes in when the game
   opened), `score<T>-<C>`, `clock<S>` (seconds left; negative: that far into the extra time); `debugPrint` reports `wins
-  level teal coral clock control owner x y bx by neutralX/Y/Z ready starting`.
+  level teal coral clock control owner x y bx by neutralX/Y/Z card ring elbows`.
 - `fonts/`: Rubik Mono One (`RubikMonoOne-Regular.ttf`, from github.com/google/fonts `ofl/rubikmonoone`) and its
-  `OFL.txt`. `generated/fonts.h`: 18, 36 and 64 px, converted by `tools/fontconv.py --game tiltfc`
+  `OFL.txt`. `generated/fonts.h`: 18, 26, 36 and 64 px, converted by `tools/fontconv.py --game tiltfc`
   (commands in its docstring), bitmaps only for `GLYPHS` (" !0123456789AGLO").
 - `host/test_tiltfc.cpp`: the rules (dead zone from three grips, the pass cone, control switching, goals, kickoff,
   tackles and slides, keeper room, the whistle, the kickoff wait, a tap held level), the challenge (each level no easier

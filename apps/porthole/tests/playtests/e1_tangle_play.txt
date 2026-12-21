@@ -1,5 +1,6 @@
-# Tangle: an adult opens it, plays a round steering like a wheel and in the hands, hops, and holds the home sign to
-# leave. A kid's launcher shows it too, like every game.
+# Tangle: an adult opens it on the how-to card (held like a wheel the ring fills, then "Turn to turn." / "Tap to hop.",
+# and a turn starts the round, no title and no count), plays a round steering like a wheel and in the hands, hops,
+# and holds the home sign at 12 o'clock to leave. A kid's launcher shows it too, like every game.
 reset
 tilt 0 1000 0
 profile Kid 8
@@ -10,9 +11,25 @@ reset
 tilt 0 1000 0
 profile Sam 18
 app tangle
-wait 800
-expect-screen tangle_title
+wait 300
+expect-screen tangle_card
+ui-check tangle_card
+snap e1_card_hold
+wait 1500
+ui-check tangle_card-show
+snap e1_card_show
+tilt 500 866 0
+wait 300
+expect-screen tangle_play
+expect grip=wheel
+expect neutralX=0
+tilt 0 1000 0
+wait 300
+snap e1_play
+dbg title
+wait 600
 ui-check tangle_title
+snap e1_title
 tap 80 117
 wait 400
 expect-screen tangle_count

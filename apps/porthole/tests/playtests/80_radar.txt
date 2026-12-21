@@ -1,9 +1,19 @@
-# Radar: every feed state, the menu, slow presses and taps on the rim all have a way out and pass the UI audit.
+# Radar: every feed state, the menu, slow presses and taps on the rim all have a way out and pass the UI audit. The
+# first visit opens under the how-to card ("Real planes near you." / "Tap to zoom."); a tap anywhere shows the scope.
+# The one way out is the orange sign at 12 o'clock: home from the scope, back to the scope from the menu.
 reset
 profile Sam 8
 app radar
 wait 600
+expect-screen radar_card
+ui-check
+snap rd01_card
+tap 120 110
+wait 100
 expect-screen radar_live
+expect range=2
+wait 600
+snap rd02_scope
 ui-check
 sheet
 wait 6000
@@ -15,6 +25,7 @@ tap 80 80
 wait 600
 expect-screen radar_menu
 ui-check
+snap rd03_menu
 sheet
 tap 82 49
 tap 54 83
@@ -47,8 +58,9 @@ wait 100
 expect-screen radar_live
 ui-check
 feed live
-down 36 124
-wait 1000
-up
+tap 80 12
 wait 100
 expect-screen launcher
+app radar
+wait 600
+expect-screen radar_live

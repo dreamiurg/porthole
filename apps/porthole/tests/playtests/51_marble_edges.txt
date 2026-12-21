@@ -1,36 +1,42 @@
-# Marble Kick's edges, held upright (the sim's default grip): home from every page (a tap, or on the Play page a
-# hold, where a brush or a hold let go early does nothing), the level reached kept and played on the next visit; a
-# grip held tilted while calibrating is level from then on; a jolt while pressing play waits for a steady grip; the
-# Goal page moves on by itself after 2 s; the Done page's button starts over from level 1.
+# Marble Kick's edges, held upright (the sim's default grip): home from every page on the sign at 12 o'clock (a tap,
+# or on the Play page a hold, where a brush or a hold let go early does nothing), the level reached kept and played on
+# the next visit; a grip held tilted while the how-to card's ring fills is level from then on; a jolt pauses the ring;
+# the Goal page moves on by itself after 2 s; the Done page's button starts over from level 1.
 profile Sam 6
 app marble-kick
 wait 500
 # home from Calibrate: a tap
-tap 80 145
+tap 80 12
 wait 100
 expect-screen launcher
 app marble-kick
 wait 500
 # calibrated held turned and leaned back: that is level now, and the ball stays put
 tilt 300 800 -520
-wait 400
-tap 80 110
+wait 2000
+expect card=1
+tilt 300 930 -200
+wait 300
 expect-screen mk_play
 expect neutralX=300
 expect neutralY=800
 expect neutralZ=-520
+# back in the grip, level 1 again from its start (the tip rolled the ball)
+tilt 300 800 -520
+wait 80
+dbg level1
 wait 1000
 expect x=0
 expect y=110
-# taps on the tray, a brush of the home knob, and a hold let go early: nothing
+# taps on the tray, a brush of the home sign, and a hold let go early: nothing
 tap 80 40
 tap 30 80
 tap 130 80
 tap 80 110
 wait 500
-tap 80 145
+tap 80 12
 wait 100
-down 80 145
+down 80 12
 wait 400
 up
 wait 100
@@ -43,15 +49,15 @@ wait 600
 expect x<0
 ui-check mk_play-rolling
 snap mk_e01_rolling
-down 80 145
+down 80 12
 wait 320
 ui-check mk_play-holding
 snap mk_e02_holding
 up
-# a full hold leaves, even when the finger drifts on the knob (the reviewer's repro: the ring filled, nothing left);
+# a full hold leaves, even when the finger drifts on the sign (the reviewer's repro: the ring filled, nothing left);
 # nothing finished, so the next visit is level 1 again, from its start
-down 80 145
-move 89 146
+down 80 12
+move 86 14
 wait 700
 expect-screen launcher
 up
@@ -60,16 +66,21 @@ app marble-kick
 wait 500
 expect level=1
 expect reached=0
-# a jolt just before pressing play: it waits for a steady grip, then starts with it as level
+# a jolt while the ring fills pauses it; held steady again it fills, and the tip starts play with that grip as level
 shake
-tap 80 110
-expect-screen mk_calibrate
-expect starting=1
-wait 400
+wait 600
+expect card=0
+wait 1600
+expect card=1
+tilt 0 966 -259
+wait 300
 expect-screen mk_play
 expect neutralX=0
 expect neutralY=1000
 expect neutralZ=0
+tilt 0 1000 0
+wait 80
+dbg level1
 expect x=0
 expect y=110
 # solution 1 from 0 1000 0
@@ -151,7 +162,7 @@ tilt 0 1000 0
 expect-screen mk_goal
 # home from Goal (after the fresh-page pause): the level reached is kept, and the next visit starts there
 wait 500
-tap 80 145
+tap 80 12
 wait 100
 expect-screen launcher
 app marble-kick
@@ -251,7 +262,7 @@ wait 500
 tap 80 60
 expect-screen mk_done
 wait 500
-tap 80 117
+tap 80 121
 expect-screen mk_play
 expect level=1
 expect reached=12

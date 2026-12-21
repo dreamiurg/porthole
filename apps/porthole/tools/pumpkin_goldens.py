@@ -2,7 +2,8 @@
 """Check pixel-exact Pumpkin storyboards; --update accepts reviewed art changes.
 
 Run after `make snap`. Reuses deterministic win/loss tours and stores full 480px
-PNGs with no resampling. Interior 3x3 blocks stay crisp; the emulator clips the physical circular rim.
+PNGs with no resampling. Interior 3x3 blocks stay crisp (but on the how-to card, which the runtime draws at 480 px
+over the room); the emulator clips the physical circular rim.
 """
 
 import argparse
@@ -41,7 +42,8 @@ def check_image(directory, name, update):
         image = source.convert("RGB")
     interior = image.crop((72, 72, 408, 408))
     reduced = interior.resize((112, 112), Image.Resampling.NEAREST)
-    assert interior.tobytes() == reduced.resize((336, 336), Image.Resampling.NEAREST).tobytes(), name
+    if name != "pumpkin_calibrate":
+        assert interior.tobytes() == reduced.resize((336, 336), Image.Resampling.NEAREST).tobytes(), name
     target = DEST / f"{name}.png"
     if update:
         image.save(target)

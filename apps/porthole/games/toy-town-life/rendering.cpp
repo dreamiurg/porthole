@@ -14,9 +14,7 @@
 
 namespace toytown {
 namespace {
-constexpr uint16_t INK=0x2928, PAPER=0xff9b, EDGE=0xc452, PINK=0xf695, MINT=0xb733, BLUE=0xbedf;
-constexpr ui::Box BUTTONS[] = {{24,105,54,24},{82,105,54,24},{49,131,62,22}};
-constexpr ui::Box BACK={68,8,24,22};
+constexpr uint16_t INK=0x2928, PAPER=0xff9b, EDGE=0xc452, MINT=0xb733, BLUE=0xbedf;
 void copy(char* to, size_t n, const char* from) { snprintf(to,n,"%s",from); }
 void button(const ui::Box& b, const char* label, bool pressed, bool primary=false) {
  gfx565::Rect r={b.x*3,b.y*3,b.w*3,b.h*3};
@@ -55,29 +53,6 @@ void optionPicture(const State& state,int category,const ui::Box& b,bool tab=fal
  else art::detail(s,{x,y,w,h},detailPart(category));
 }
 int trayTotal(const uint8_t* c) { return c[0]*5+c[1]*3+c[2]+c[3]*2; }
-int sceneFor(const State& s,uint8_t destination) {
- if (s.page>=SCHOOL_INTRO && s.page<=SCHOOL_REPAIR) return 2;
- if (s.page>=CAFE_INTRO && s.page<=CAFE_RESULT) return 3;
- if (s.page>=PARK_INTRO && s.page<=PARK_FOUND) return 4;
- if (s.page==DOLL || s.page==STYLE) return 1;
- if (s.page==BOOK && s.count) return s.entries[s.bookIndex%s.count].place+1;
- return s.page==MAP ? destination+1 : 0;
-}
-int parkSpot(const State& s) {
- if (s.page==PARK_GUESS || s.page==PARK_WRONG) return s.guess;
- return s.page==PARK_FOUND ? s.variant : s.clue;
-}
-void ribbon(int x,int y) {
- gfx565::roundRect({x,y,22,13},3,PINK); gfx565::circle(x+3,y+6,8,PINK);
- gfx565::circle(x+20,y+6,8,PINK); gfx565::rect(x+9,y+9,5,17,PINK);
-}
-void landmark(int spot, bool evidence) {
- const int x=300,y=94;
- if (spot==0) { gfx565::roundRect({x-50,y,100,13},4,0xba48); gfx565::rect(x-40,y+13,9,30,0x7185); gfx565::rect(x+32,y+13,9,30,0x7185); }
- if (spot==1) { gfx565::circle(x,y+23,44,0xaebd); gfx565::circle(x,y+18,29,0x769a); gfx565::rect(x-5,y-30,10,48,0x86bc); }
- if (spot==2) { gfx565::rect(x+12,y-38,14,66,0xaa26); gfx565::circle(x+18,y-37,32,0x6c6c); gfx565::roundRect({x-60,y+23,130,15},7,0xe6d2); }
- if (evidence) { gfx565::roundRect({x-25,y+23,42,28},3,0xfef7); ribbon(x-15,y+22); }
-}
 }
 void Game::describe() {
  const Scene& scene=SCENES[s_.page]; copy(heading_,sizeof heading_,scene.title); copy(words_,sizeof words_,scene.words);
@@ -110,11 +85,7 @@ void Game::describeSchool() {
 void Game::describeOverlay() {
  if (title_) {
   copy(heading_,sizeof heading_,"Toy Town Life"); copy(words_,sizeof words_,"Your doll. Your little town.\nTap a picture to begin.");
-  copy(labels_[0],sizeof labels_[0],s_.active ? "Continue my story" : "Enter Toy Town"); copy(labels_[1],sizeof labels_[1],"Meet my doll"); copy(labels_[2],sizeof labels_[2],"Leave");
- }
- if (pause_) {
-  copy(heading_,sizeof heading_,"A little pause"); copy(words_,sizeof words_,"Your story stays right here.\nCome back whenever you like.");
-  copy(labels_[0],sizeof labels_[0],"Resume"); copy(labels_[1],sizeof labels_[1],"Town"); copy(labels_[2],sizeof labels_[2],"Save & leave");
+  copy(labels_[0],sizeof labels_[0],s_.active ? "Continue my story" : "Enter Toy Town"); copy(labels_[1],sizeof labels_[1],"Meet my doll"); copy(labels_[2],sizeof labels_[2],"My room");
  }
 }
 void Game::describeHome() {
@@ -189,23 +160,6 @@ void Game::describePark() {
  if (s_.page==PARK_CLUE && (s_.bag&16) && (s_.clues&(1<<s_.clue)) && s_.clue==s_.variant) copy(words_,sizeof words_,"A ribbon on a notebook!\nLet's tell Nori.");
  if (s_.page==PARK_FOUND) snprintf(words_,sizeof words_,"Found by the %s!\nLet's give it back to Nori.",SPOTS[s_.variant]);
 }
-void Game::drawHero() {
- const int scene=sceneFor(s_,destination_);
- art::background(scene); art::doll(s_,120,12,1);
- if (s_.page>=PARK_SEARCH && s_.page<=PARK_FOUND) {
-  const int spot=parkSpot(s_);
-  landmark(spot,spot==s_.variant && (s_.clues&(1<<spot) || s_.page==PARK_FOUND));
- }
- if (s_.page==BOOK && s_.count) { const Entry& e=s_.entries[s_.bookIndex%s_.count]; if (e.place==PARK) landmark(e.outcome,true); }
- if (s_.page==STYLE) { gfx565::circle(314,87,21,PINK); gfx565::circle(354,100,19,MINT); gfx565::circle(328,126,16,BLUE); }
-}
-void Game::drawButtons() {
- for (int i=0;i<3;i++) {
-  const ui::Box& b=BUTTONS[i];
-  button(b,labels_[i],touching(b),(title_ || s_.page==HUB) && i==0);
- }
- button(BACK,"<",false);
-}
 void Game::drawDress() {
  art::background(1);
  if (s_.page==DOLL) {
@@ -217,12 +171,9 @@ void Game::drawDress() {
    caption(choices::label(7,i),b.x*3+5,(b.y+b.h)*3-32,b.w*3-10);
    if (s_.doll==i) selectedMark(b);
   }
-  button(BACK,"<",touching(BACK));
   button(choices::WARDROBE,"Dress up",touching(choices::WARDROBE),true);
   return;
  }
- button(choices::EXIT,"<",touching(choices::EXIT));
- button(choices::DONE,"Done",touching(choices::DONE),true);
  gfx565::roundRect({120,116,240,31},13,PAPER);
  char title[48]; snprintf(title,sizeof title,"%s %u/9",choices::category(s_.category),s_.category+1);
  caption(title,125,119,230);
@@ -248,8 +199,8 @@ void Game::drawDress() {
  gfx565::roundRect({144,423,192,28},12,PAPER); caption("Tap to try",145,427,190);
 }
 void Game::draw() {
- if (!title_ && !pause_ && (s_.page==DOLL || s_.page==STYLE)) { drawDress(); return; }
- drawScene();
+ if (!title_ && (s_.page==DOLL || s_.page==STYLE)) drawDress(); else drawScene();
+ ui::sign565(!signLeaves(),touching(sceneui::SIGN));
 }
 
 bool Game::touching(const ui::Box& b) {

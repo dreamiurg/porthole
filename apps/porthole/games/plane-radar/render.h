@@ -4,19 +4,18 @@
 #pragma once
 #include "air.h"
 #include "gfx.h"
+#include "howto.h"
 #include "scope.h"
 #include "ui.h"
 
 namespace radar::paint {
 
-enum Page : uint8_t { P_SCOPE, P_MENU };
+enum Page : uint8_t { P_SCOPE, P_MENU, P_CARD };   // P_CARD: the how-to card over the scope
 
-// The scope: home low on the left, the menu button in the middle.
-constexpr ui::Box HOME = {24, 113, 24, 22};
+// The scope: the shell's one way home at 12 o'clock (ui::sign565), the menu button in the middle.
 constexpr int MENU_CX = 80, MENU_CY = 80, MENU_R = 7, MENU_HIT = 14;   // drawn radius, touch radius
-// The menu: Done on top, which way is up, the range, what a plane's label shows (flight, route, altitude), then where
-// home is (read only: a grown-up sets it).
-constexpr ui::Box DONE = {68, 6, 24, 22};
+// The menu: the sign's back arrow on top, which way is up, the range, what a plane's label shows (flight, route,
+// altitude), then where home is (read only: a grown-up sets it).
 inline ui::Box upBox(int i) { return {26 + 28 * i, 38, 24, 22}; }
 inline ui::Box rangeBox(int i) { return {26 + 28 * i, 72, 24, 22}; }
 enum { SHOW_CALL, SHOW_ROUTE, SHOW_ALT, SHOWS };
@@ -42,11 +41,13 @@ struct View {
   const air::Snapshot* snap;
   int range, up;            // scope.h RANGE_MI index; Save::up (which way is at the top)
   bool show[SHOWS];         // what a plane's label shows, by SHOW_*
-  bool homeDown;
+  bool signDown;            // the sign at 12 o'clock pressed
   int ageSec;               // whole seconds since the planes were fetched: they are drawn flown on that far
   const char* spot;         // the menu's "Home 47.62, -122.35"
   Memory* mem;
+  const howto::Card* card;  // P_CARD: the how-to card
 };
+constexpr howto::Lines LINES = {"Real planes near you.", "Tap to zoom.", howto::TAP};   // the how-to card
 
 void draw(const View& v);
 const gfx::Sprite& icon();   // the launcher's, in the shell's indexed palette

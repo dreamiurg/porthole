@@ -1,15 +1,18 @@
-# Calibrate upright, roll left to the chair, hold to hide, lift to emerge and roll right; shaking cannot start calibration early.
+# Calibrate upright, roll left to the chair, hold to hide, lift to emerge and roll right; shaking pauses the how-to card's ring, never starts it early.
 reset
 tilt 0 1000 0
 profile Sam 6
 app pumpkin
 wait 600
-tap 80 131
-wait 600
 shake
-tap 80 131
+wait 600
 expect-screen pumpkin_calibrate
-expect starting=1
+expect card=0
+wait 1600
+expect card=1
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
 wait 600
 expect-screen pumpkin_play
 expect neutralX=0

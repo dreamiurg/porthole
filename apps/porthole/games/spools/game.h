@@ -6,7 +6,7 @@
 
 namespace spools {
 
-constexpr ui::Box HOME = {68, 6, 24, 22};   // logical px, the top of the glass
+constexpr ui::Box HOME = {68, 6, 24, 22};   // logical px: the shell's sign at 12 o'clock (ui::sign565)
 
 // What the page shows, all of it from the station (os/spools.h) but the home button's press.
 struct View {

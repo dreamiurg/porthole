@@ -88,7 +88,8 @@ void atHome(const State& s,int i,const gfx565::Rect& r) {
  else if(s.page==PACK) {
   const int items[]={art::NOTEBOOK,art::PENCIL,art::WATER,art::PICNIC_CLOTH,art::MAGNIFIER};
   art::prop(items[i],r);
- } else if(s.page==STOP && i<2) art::placePicture(0,r);
+ } else if(s.page==STOP && i==0) art::detail(s,r,0);
+ else if(s.page==STOP && i==1) art::placePicture(0,r);
  else art::prop(i==1 ? art::PENCIL : art::BOOK,r);
 }
 }

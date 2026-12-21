@@ -15,7 +15,7 @@ using namespace toytown;
 namespace {
 constexpr uint32_t NOW = 1790000000;
 const ui::Box ACTIONS[] = {{24,105,54,24},{82,105,54,24},{49,131,62,22}};
-constexpr ui::Box BACK = {68,8,24,22};
+constexpr ui::Box BACK = sceneui::SIGN;   // the one way home at 12 o'clock: the house, or the arrow back
 struct Player {
   Game game;
   Profile profiles[2] = {{3,"Reader",0,8,1},{1,"Other",1,9,1}};
@@ -35,18 +35,17 @@ struct Player {
   }
   void tap(const ui::Box& b) {
     const bool dress=!strcmp(game.screenName(),"toytown_doll") || !strcmp(game.screenName(),"toytown_style");
-    const bool back=b.x==BACK.x && b.y==BACK.y;
-    const ui::Box target=back ? (dress ? (game.state().page==STYLE ? choices::EXIT : BACK) : sceneui::BACK) : b;
-    frame(false,0,0,500); press(target);
+    (void)dress;
+    frame(false,0,0,500); press(b);
   }
   void action(int i) {
     if (!strcmp(game.screenName(),"toytown_doll")) {
       if (i==0) tap(choices::DOLLS[(game.state().doll+1)%4]);
       else if (i==1) tap(choices::WARDROBE);
-      else { tap(BACK); action(1); }
+      else tap(BACK);   // the doll page's arrow, back to the town
     } else if (!strcmp(game.screenName(),"toytown_style")) {
       if (i==0) tap(choices::LOOKS[(choices::value(game.state(),game.state().category)+1)%choices::count(game.state().category)]);
-      else tap(i==1 ? choices::NEXT : choices::DONE);
+      else tap(i==1 ? choices::NEXT : BACK);   // the wardrobe's arrow, back to the doll
     } else tap(ACTIONS[i]);
   }
   void start(State* saved = nullptr) { enter(saved); action(0); }
@@ -120,8 +119,8 @@ void identityAndSave() {
   State chosen = p.snapshot(); assert(chosen.doll == 1 && chosen.hair == 1);
   Player reopened; reopened.start(&chosen);
   assert(reopened.on(STYLE) && reopened.game.state().doll == 1 && reopened.game.state().hair == 1);
-  reopened.tap(BACK); reopened.action(2);
-  assert(reopened.game.wantsHome() && !reopened.game.wantsHome());
+  reopened.tap(BACK); assert(reopened.on(DOLL)); reopened.tap(BACK); assert(reopened.on(HUB));
+  reopened.tap(BACK); assert(reopened.game.wantsHome() && !reopened.game.wantsHome());
   State other = fresh(); other.doll = 3; seal(other);
   p.saves[1] = {&other,sizeof other}; p.enter(nullptr,1); p.action(0);
   assert(p.game.state().doll == 3);
@@ -135,12 +134,10 @@ void inputLifecycle() {
   p.frame(false,0,0,500); p.frame(true,0,0); p.frame(true,51,117,40); p.frame(false);
   assert(p.on(HUB)); // entering a target from outside does not click it
   p.frame(false,0,0,500); p.press(ACTIONS[0],900); assert(p.on(MAP)); // small fingers hold
-  p.action(1); assert(p.on(PACK)); p.tap(BACK);
-  assert(!strcmp(p.game.screenName(),"toytown_pause"));
-  p.tap(BACK); assert(p.on(PACK) && !strcmp(p.game.screenName(),"toytown_pack"));
-  p.tap(BACK); p.action(1); assert(p.on(HUB));
-  p.tap(BACK); p.action(0); assert(p.on(HUB));
-  Player title; title.enter(); title.action(2); assert(title.game.wantsHome());
+  p.action(1); assert(p.on(PACK)); p.tap(BACK); assert(p.on(HUB));   // the arrow goes back to the town
+  p.tap(BACK); assert(p.game.wantsHome() && !p.game.wantsHome());      // where the house leaves
+  Player title; title.enter(); title.action(2);   // the title's Town card
+  assert(!strcmp(title.game.screenName(),"toytown_hub") && !title.game.wantsHome());
   Player back; back.enter(); back.tap(BACK); assert(back.game.wantsHome());
 }
 void invalidAppSave() {
@@ -154,7 +151,7 @@ void invalidAppSave() {
   const void* data=nullptr; size_t bytes=0;
   Player q; q.saves[0]={&broken,sizeof broken}; q.enter();
   assert(!q.game.saveUrgent() && !q.game.takeSave(&data,&bytes,true));
-  q.action(2); assert(q.game.wantsHome()); q.game.leave();
+  q.tap(BACK); assert(q.game.wantsHome()); q.game.leave();
   assert(!q.game.saveUrgent() && !q.game.takeSave(&data,&bytes,true));
 }
 void wardrobeAndBag() {
@@ -194,7 +191,7 @@ void picturedSelections() {
  assert(p.game.state().category==0); p.tap(choices::PREVIOUS); assert(p.game.state().category==8);
  State saved=p.snapshot(); assert(saved.hairColor==3 && saved.color==3 && saved.doll==3);
  Player reopened; reopened.start(&saved); assert(reopened.game.state().hairColor==3);
- reopened.tap(choices::DONE); assert(reopened.on(DOLL));
+ reopened.tap(BACK); assert(reopened.on(DOLL));
 }
 // Scene-first contracts deliberately exercise ordinary pictured targets.
 void finishDisplayWithPictures(Player& p) {
@@ -296,8 +293,8 @@ void arrangePicturesPreservesCreation() {
   assert(p.game.state().schoolPictures==36 && p.game.state().schoolPicture==2);
   p.tap(sceneui::card(0,4)); p.tap(sceneui::FRAMES[1]);
   assert(p.game.state().schoolPictures==32 && p.game.state().schoolHangMask==7);
-  p.tap(BACK); assert(!strcmp(p.game.screenName(),"toytown_pause"));
-  State saved=p.snapshot(); Player resumed; resumed.start(&saved);
+  p.tap(BACK); assert(p.on(HUB));
+  State saved=p.snapshot(); Player resumed; resumed.start(&saved); resumed.action(0);
   assert(resumed.on(SCHOOL_HANG) && resumed.game.state().schoolHangMask==7);
   assert(resumed.game.state().schoolPictures==32 && !resumed.game.state().schoolPicture);
   resumed.tap(sceneui::card(3,4));
@@ -408,13 +405,13 @@ void movementInterruptionAndRetarget() {
   p.frame(false,0,0,500); p.press({68,44,24,22});
   p.frame(false,0,0,220);
   assert(p.game.state().worldY==80); // animation frames do not repeatedly persist positions
-  p.press(sceneui::BACK);
-  assert(!strcmp(p.game.screenName(),"toytown_pause"));
+  p.press(sceneui::SIGN);
+  assert(p.on(HUB));
   const int stopped=p.game.state().worldY;
   assert(stopped>55 && stopped<80);
   p.frame(false,0,0,1000); assert(p.game.state().worldY==stopped);
-  State saved=p.snapshot(); Player resumed; resumed.start(&saved);
-  assert(resumed.game.state().worldY==stopped);
+  State saved=p.snapshot(); Player resumed; resumed.start(&saved); resumed.action(0);
+  assert(resumed.on(SCHOOL_INTRO) && resumed.game.state().worldY==stopped);
   resumed.frame(false,0,0,500); resumed.press({68,44,24,22});
   resumed.frame(false,0,0,200);
   resumed.press({68,63,24,22}); // a new floor destination replaces the unfinished walk
@@ -443,9 +440,9 @@ void cafeTrayTouchAndWalking() {
   assert(p.game.state().worldX==sceneui::CAFE_WALK_MAX_X);
   assert(p.game.state().worldY==56);
   p.tap({126,61,2,2}); // another floor tap cannot leave the doll over food
-  p.frame(false,0,0,250); p.press(sceneui::BACK);
+  p.frame(false,0,0,250); p.press(sceneui::SIGN);
   assert(p.game.state().worldX<=sceneui::CAFE_WALK_MAX_X);
-  State saved=p.snapshot(); saved.worldX=122; saved.worldY=80;
+  State saved=p.snapshot(); saved.page=CAFE_MENU; saved.worldX=122; saved.worldY=80;   // the arrow had gone to the town
   Player restored; restored.start(&saved); // repair an older save parked on the tray
   assert(restored.game.state().worldX==sceneui::CAFE_WALK_MAX_X);
   restored.tap({126,55,2,2}); restored.frame(false,0,0,1000);
@@ -453,7 +450,7 @@ void cafeTrayTouchAndWalking() {
 }
 void cafeResumeAfterHomeWalk() {
   State s=fixture(CAFE_MENU,CAFE); Player p; p.start(&s);
-  p.tap(BACK); p.action(1); assert(p.on(HUB));
+  p.tap(BACK); assert(p.on(HUB));
   p.tap({121,79,2,2}); p.frame(false,0,0,1000);
   assert(p.game.state().worldX==122 && p.game.state().worldPlace==HOME);
   p.action(0); assert(p.on(CAFE_MENU));
@@ -465,7 +462,8 @@ void cafeResumeAfterHomeWalk() {
     legacy.worldX=122; legacy.worldPlace=HOME;
     Player resumed; resumed.start(&legacy);
     assert(resumed.game.state().worldX==122); // Home and wardrobe remain unrestricted
-    if(page!=HUB) { resumed.tap(BACK); resumed.action(1); }
+    if(page==STYLE) resumed.tap(BACK);
+    if(page!=HUB) resumed.tap(BACK);
     resumed.action(0); assert(resumed.on(CAFE_MENU));
     assert(resumed.game.state().worldX==sceneui::CAFE_WALK_MAX_X);
   }
@@ -593,7 +591,8 @@ void interruptedPages() {
     assert(!memcmp(&saved,&resumed.game.state(),sizeof saved));
     resumed.now = NOW - 86400; resumed.frame(false,0,0,500);
     assert(!memcmp(&saved,&resumed.game.state(),sizeof saved));
-    resumed.tap(BACK); resumed.action(1); assert(resumed.on(HUB));
+    if (page == STYLE) resumed.tap(BACK);
+    if (page != HUB && page != STOP) { resumed.tap(BACK); assert(resumed.on(HUB)); }
     if ((page >= SCHOOL_INTRO && page <= MEMORY) || page == MEMORY_EDIT || page == CAFE_QUANTITY || page == SCHOOL_HANG) {
       resumed.action(0); assert(resumed.on(page));
     }
@@ -623,16 +622,16 @@ void memoryEditResume() {
   p.action(0); p.action(0); p.action(1);
   State saved = p.snapshot(); Player reopened; reopened.start(&saved);
   assert(reopened.on(MEMORY_EDIT) && reopened.game.state().caption == 2 && reopened.game.state().sticker == 1);
-  reopened.tap(BACK); reopened.action(1); reopened.action(0); assert(reopened.on(MEMORY_EDIT));
+  reopened.tap(BACK); reopened.action(0); assert(reopened.on(MEMORY_EDIT));
   reopened.action(2); assert(reopened.on(MEMORY)); reopened.action(0);
   assert(reopened.game.state().count == 1 && reopened.game.state().entries[0].caption == 2);
   assert(reopened.game.state().entries[0].sticker == 1);
 }
 void personalizeDuringOuting() {
   State s = fixture(PARK_GUESS,PARK); s.clues=5; s.guess=2; s.seed=0xfedcba98;
-  Player p; p.start(&s); p.tap(BACK); p.action(1); p.action(1); p.action(1); p.action(0);
+  Player p; p.start(&s); p.tap(BACK); p.action(1); p.action(1); p.action(0);
   assert(p.on(STYLE) && p.game.state().hair == 1);
-  p.tap(BACK); p.action(1); p.action(0);
+  p.tap(BACK); p.tap(BACK); p.action(0);
   assert(p.on(PARK_GUESS) && p.game.state().active);
   assert(p.game.state().seed == s.seed && p.game.state().variant == s.variant);
   assert(p.game.state().clues == 5 && p.game.state().guess == 2);

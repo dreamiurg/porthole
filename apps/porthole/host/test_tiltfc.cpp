@@ -7,6 +7,7 @@
 // matches in step with the rules (`build/host/test_tiltfc --write-playtests` rewrites them).
 // Run: make test
 #include "host/check.h"
+#include <ctype.h>
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
@@ -391,8 +392,8 @@ struct Rig {
   void tap(int x, int y) { frame(true, x, y); frame(true, x, y); frame(false, x, y); }   // the sim's `tap`: 80 ms
   bool on(const char* screen) const { return !strcmp(game.screenName(), screen); }
 };
-// Where the signs are, logical px: the leave sign on the left, the go sign on the Full time page.
-constexpr int LEAVE_X = 17, LEAVE_Y = 80, GO_X = 80, FT_GO_Y = 125;
+// Where the signs are, logical px: the way home at 12 o'clock, the go sign on the Full time page.
+constexpr int LEAVE_X = ui::SIGN_CX, LEAVE_Y = ui::SIGN_CY, GO_X = 80, FT_GO_Y = 125;
 static void toMatch(Rig& r) {   // calibrated as held, through the Kickoff page's 3-2-1
   r.wait(200);
   r.game.debugCmd("kickoff");
@@ -559,6 +560,11 @@ static void strings() {
     for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && FONT18.glyphs[*c - 31].boxW > 0);
   for (const char* s : paint::NUMBERS) CHECK(font::textWidth(FONT18, s) <= 2 * 15 + 2);   // the shirt, 30 px across
   CHECK(font::textWidth(FONT64, paint::GOAL_WORD) <= 2 * (HALF_W - 3));
+  // the card's words, drawn in capitals
+  const char* card[] = {paint::LINES.first, paint::LINES.second, "Hold it flat", "Keep still",
+                        "Rest your elbows", "Tip to start"};
+  for (const char* s : card)
+    for (const char* ch = s; *ch; ch++) CHECK(strchr(GLYPHS, toupper(*ch)) && (*ch == ' ' || FONT26.glyphs[toupper(*ch) - 31].boxW > 0));
 }
 
 // ---- drawing: every frame drawn into the panel's two buffers by turns, repainting only what moved, equals the frame

@@ -6,13 +6,24 @@
 tilt 0 707 -707
 profile Sam 6
 app marble-kick
-wait 1500
+wait 600
+expect-screen mk_calibrate
+expect card=0
+ui-check mk_calibrate-hold
+snap mk00_card_hold
+wait 1400
 expect-screen mk_calibrate
 expect level=1
-expect ready=1
+expect card=1
 ui-check mk_calibrate
 snap mk01_calibrate
-tap 80 110
+# the card's move: a tip starts play (the ball rolls with it); back in the grip, level 1 again from its start
+tilt 0 866 -500
+wait 300
+expect-screen mk_play
+tilt 0 707 -707
+wait 80
+dbg level1
 expect-screen mk_play
 expect neutralX=0
 expect neutralY=707
@@ -694,13 +705,14 @@ wait 3000
 ui-check mk_done
 snap mk14_done
 # the coin with a 3 on it plays level 3 again
-tap 93 38
+tap 93 42
 expect-screen mk_play
 expect level=3
 expect reached=12
-# leaving (a hold on the home knob, after the fresh-page pause); the next visit starts over from level 1
+# leaving (a hold on the home sign, after the fresh-page pause); the next visit starts over from level 1, the card
+# with its ring alone now that a goal has been scored
 wait 500
-hold 80 145
+hold 80 12
 wait 100
 expect-screen launcher
 app marble-kick
@@ -708,4 +720,6 @@ wait 500
 expect-screen mk_calibrate
 expect level=1
 expect reached=12
+wait 1500
+expect-screen mk_play
 sheet levels

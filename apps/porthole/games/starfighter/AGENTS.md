@@ -8,13 +8,13 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
 
 ## Player contract
 
-- In demo mode (`AppEnter::demo`, 2026-12-09) an entry skips Title, and the grip page goes on to the brief by itself
-  once the grip is steady and the page has shown 1.5 s (`DEMO_GRIP_MS`); FLY stays.
-- Every other launcher entry begins at Title. Start opens the grip lesson; hold the
-  puck upright like a steering wheel and steady for 350 ms, then tap Continue.
-  A short mission brief leads to a fresh three-life run. Flat tabletop yaw
-  cannot be measured by the current accelerometer-only firmware, so flat or
-  implausible readings never pass calibration.
+- The grip page is the how-to card (`os/howto.h`, pose WHEEL, lines "Lean to fly." / "Tap to fire."): a ring fills
+  while the puck is held upright and still (a flat or implausible reading never feeds it, so it cannot fill), and the
+  ring's grip is the run's neutral. While the game teaches (`AppEnter::teach` due, nullptr, or demo mode) an entry
+  skips Title and Brief: the card shows its two lines and "Turn to start", and a turn starts the run. A mission played
+  to its end, won or lost (`telemetry::roundFinished`), calls `teach->done()`. Once learned: Title, Start, the card's
+  ring alone (a full ring goes on), the short mission brief, FLY, a fresh three-life run. Flat tabletop yaw cannot be
+  measured by the current accelerometer-only firmware.
 - Rotate the upright puck clockwise to bank right, counterclockwise to bank
   left. Calibration subtracts the comfortable neutral screen-plane gravity
   angle. A 3-degree dead zone rejects wobble, 20 degrees gives full steering,
@@ -25,15 +25,15 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
   on release; a held finger does not autofire. Events survive render frames
   shorter than the fixed simulation step. Even a short tap on the exit sign
   fires during flight; only a deliberate 600-ms hold on that sign exits.
-- Title, calibration, brief and both results have a visible tap-to-exit sign.
-  Other flight stages have a visible hold-to-exit sign. The press must begin
-  inside it and remain inside; drifting off resets the hold, and dragging in
-  from elsewhere cannot leave. FreshGate protects every page or stage change
+- One way home: the shell's orange sign at 12 o'clock (`ui::sign565`) on every
+  page. A tap on Title, the card, Brief and both results; a hold during the other
+  flight stages. The press must begin inside it and remain inside; drifting off
+  resets the hold, and dragging in from elsewhere cannot leave. FreshGate protects every page or stage change
   from carried touches and rapid double taps.
 - Four enemy waves lead through a brief entrance to a trench, then a generous
   final targeting opportunity. A missed final shot offers another pass. The
   torpedo and explosion lead to Victory; zero lives leads to Game Over.
-  Play Again/Try Again returns to calibration and starts a complete fresh run.
+  Play Again/Try Again returns to the card and starts a complete fresh run.
 - No saves, collectibles, daily progression, personal data, network or sound.
   Leaving and returning starts again at Title. Wall-clock changes do not
   change a run. Large frame gaps are capped at 100 ms; backward monotonic-clock
@@ -50,7 +50,7 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
   anchor also reject an isolated sample or moving grip. Generic `tilt::from`
   flattens gravity for two-axis tilt games; this game explicitly measures
   rotation in the screen plane for a steering-wheel gesture.
-- `game.h` / `game.cpp`: App contract, four menu/flight pages, fresh touches,
+- `game.h` / `game.cpp`: App contract, four menu/flight pages (the card on Calibrate), fresh touches,
   hold exit, queued taps, elapsed-time safety, no persistence.
 - `render.h` / `render.cpp`: full-frame RGB565 pixel-art rendering and shared
   logical-pixel hit boxes. `assets.h` and `tools/` own the original sprite art.
@@ -58,9 +58,11 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
 - `host/test_starfighter_rules.cpp`: pure-rule collisions and natural run proof.
 
 Every text and hit-box corner must stay inside the round glass. Main is
-`{43,106,74,24}`, static Exit `{62,132,36,24}`, flight Hold
-`{64,9,32,24}` in logical 160x160 pixels; every target is at least 72 physical
-pixels in each dimension. Flight objects use native 480x480 pixels.
+`{43,106,74,24}` in logical 160x160 pixels, the home sign the shell's; every
+target is at least 72 physical pixels in each dimension. Flight objects use
+native 480x480 pixels. The card is drawn on the panel after the scene's 3x
+expansion, its text in the game's own instrument alphabet (capitals, with a `.`
+glyph added) at 3 (lines) and 4 (the hold line) panel px a dot.
 
 ## Simulator and test hooks
 
@@ -77,7 +79,8 @@ progression. `dbg hit` applies one life loss only outside invulnerability.
 the final 100 ms of the trench, exercising the normal stage transitions.
 `debug` reports stage, lives, score, wave, volley count, player x, bank in
 thousandths, invulnerability ms, target passes, run clock, calibrated gravity,
-calibration readiness, target x and alignment.
+the card's phase (`card=` 0 hold, 1 lines) and ring (`ring=` percent), target x
+and alignment.
 
 ## Hardware validation still required
 

@@ -58,7 +58,10 @@ to the same options. A confirmation applies exactly one choice atomically and
 opens its saved result. `finishResult` follows the data-defined next scene or
 returns to the map. Committing again, reloading the result, or visiting a
 completed one-off cannot award anything again. Menus restore their complete
-return cursor. Exit and shell rest keep the exact campaign cursor.
+return cursor. The one way home is the shell's orange house at 12 o'clock on every
+screen (`ui::sign565`, a tap, `layout::HOME`); no Exit or Save & quit button. From the
+pack, travel or rest it leaves from the page they were opened over. It and a shell rest
+keep the exact campaign cursor. The header sits under the sign, the choice cards under it.
 
 Travel to a different location advances one authored world day. Visiting the
 current location is free; Rest advances one day. There is no real-clock decay,

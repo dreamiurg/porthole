@@ -139,11 +139,11 @@ expect scene=4
 tap 110 133
 wait 500
 expect page=1
-# Explicit Save & quit preserves the reader cursor and the committed campaign state.
+# The sign at 12 o'clock preserves the reader cursor and the committed campaign state.
 tap 80 133
 wait 500
 expect-screen lk_menu
-tap 105 82
+tap 80 14
 wait 500
 expect-screen launcher
 app kingdom
@@ -178,7 +178,7 @@ ui-check lk_read
 snap kingdom_resumed
 tap 80 133
 wait 500
-tap 105 82
+tap 80 14
 wait 500
 expect-screen launcher
 sheet kingdom

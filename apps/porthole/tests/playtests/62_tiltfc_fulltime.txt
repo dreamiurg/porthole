@@ -1,6 +1,6 @@
 # Tilt FC to the Full time page, held leaned back 45 degrees: at 2-0 the recorded moves score the third, the Goal page
 # gives way to Full time (a win: the cup, one win and level 1, saved as the goal went in), and after a pause the go sign
-# starts over on the Calibrate page. Then a match sent to its whistle with the kid holding still: the clock ends it. The
+# starts over on the how-to card. Then a match sent to its whistle with the kid holding still: the clock ends it. The
 # level is kept for the next visit.
 tilt 0 707 -707
 profile Sam 6
@@ -68,7 +68,7 @@ expect level=1
 ui-check fc_fulltime-whistle
 snap fc_f02_whistle
 wait 500
-tap 17 80
+tap 80 12
 wait 100
 expect-screen launcher
 app tilt-fc

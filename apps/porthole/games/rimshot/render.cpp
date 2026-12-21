@@ -1,11 +1,14 @@
 #include "render.h"
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "canvas.h"
 #include "gfx565.h"
 #include "input.h"
 #include "launcher_icon.h"
 #include "palette.h"
+#include "ui.h"
 
 #ifdef ESP_PLATFORM
 #pragma GCC optimize("O2")   // the board builds -Os; this draws every frame
@@ -34,7 +37,8 @@ constexpr Glyph FONT[] = {
     {'M', g("101111111101101")}, {'N', g("110101101101101")}, {'O', g("111101101101111")}, {'P', g("111101111100100")},
     {'R', g("110101110101101")}, {'S', g("111100111001111")}, {'T', g("111010010010010")}, {'U', g("101101101101111")},
     {'V', g("101101101101010")}, {'W', g("101101111111101")}, {'X', g("101101010101101")}, {'Y', g("101101010010010")},
-    {'+', g("000010111010000")}, {',', g("000000000010100")}, {'!', g("010010010000010")}, {' ', 0}};
+    {'+', g("000010111010000")}, {',', g("000000000010100")}, {'!', g("010010010000010")}, {'.', g("000000000000010")},
+    {':', g("000010000010000")}, {' ', 0}};
 uint16_t glyph(char c) { for (const Glyph& f : FONT) if (f.c == c) return f.bits; return 0; }
 int textWidth(const char* s, int sc) { return (int)strlen(s) * 4 * sc - sc; }
 void text(const char* s, int x, int y, int sc, uint8_t col) {   // centred on x
@@ -78,12 +82,24 @@ void button(Box b, const char* label, bool pressed) {
   frame(b, pressed);
   text(label, b.x + b.w / 2, b.y + (b.h - 10) / 2, 2, INK);
 }
-void home(bool pressed) {
-  frame(HOME, pressed);
-  const int cx = HOME.x + HOME.w / 2, top = HOME.y + 5;   // a pixel house: roof rows widen, then the walls and a door
-  for (int i = 0; i < 5; i++) gfx::rect(cx - i - 1, top + i, 2 * i + 2, 1, INK);
-  gfx::rect(cx - 5, top + 5, 10, 6, INK);
-  gfx::rect(cx - 1, top + 8, 2, 3, BG);
+// The how-to card (os/howto.h) in the arcade's colors and its own 3x5 font, in capitals, drawn on the panel over the
+// expanded field: 5 panel px a dot for the hold line, 4 for the rest, so a five-word line fits the glass.
+void cardText(const char* s, int cx, int y, uint16_t c, bool big) {
+  const int sc = big ? 5 : 4, w = textWidth(s, sc), x = cx - w / 2;
+  if (gfx::textLogEnabled && gfx::textLogCount < gfx::TEXT_LOG_MAX)
+    gfx::textLog[gfx::textLogCount++] = {(int16_t)(x / 3), (int16_t)(y / 3), (int16_t)((w + 2) / 3), (int16_t)((5 * sc + 2) / 3),
+                                         gfx565::rgb888(c), gfx565::rgb888(gfx565::fb[y * gfx565::W + x]), true};
+  for (int i = 0; s[i]; i++) {
+    const uint16_t b = glyph((char)toupper((unsigned char)s[i]));
+    for (int p = 0; p < 15; p++)
+      if (b >> (14 - p) & 1)
+        for (int k = 0; k < sc; k++) canvas::span(y + (p / 3) * sc + k, x + i * 4 * sc + (p % 3) * sc, x + i * 4 * sc + (p % 3 + 1) * sc, c);
+  }
+}
+void card(const howto::Card& c) {
+  static const howto::Look LOOK = {PAL.c[INK], PAL.c[GOLD], PAL.c[RING], PAL.c[PADDLE_D], PAL.c[BG], PAL.c[BRICKS + 1], PAL.c[BG],
+                                   cardText};
+  howto::draw(c, LINES, LOOK);
 }
 
 // The paddle or the rim's track at a point in the rim's band.
@@ -139,12 +155,6 @@ void movers(const World& w) {
     gfx::rect(x - 1, y - 2, 3, 5, WHITE); gfx::rect(x - 2, y - 1, 5, 3, WHITE);
   }
 }
-void ring(float k, uint8_t col) {   // the Hold page's progress under its card, k 0..1 from the top, clockwise
-  for (int i = 0; i < 96 * k; i++) {
-    const float a = -PI_F / 2 + i * TAU / 96;
-    gfx::rect(80 + (int)lroundf(cosf(a) * 16) - 1, 100 + (int)lroundf(sinf(a) * 16) - 1, 2, 2, col);
-  }
-}
 void hud(const View& v) {
   const World& w = *v.w;
   char s[24];
@@ -177,25 +187,12 @@ void title(const View& v) {
   else text("BREAK THE RING", 80, 74, 1, GOLD);
   text("TILT LEFT AND RIGHT", 80, 84, 1, DIM);
   button(PLAY, "PLAY", v.pressPlay);
-  home(v.pressHome);
-}
-void hold(const View& v) {
-  card(26, 46, 108, 26);
-  text("HOLD STILL", 80, 50, 2, INK);
-  text("AS YOU WILL PLAY", 80, 63, 1, DIM);
-  disc(80, 100, 19, BG);   // under the progress ring, so it reads over the bricks
-  ring(1, RING);
-  ring(v.hold, GOLD);
-  card(52, 120, 56, 11);   // which controls the hold picks: a wheel's turn, or a tip in the hands
-  text(v.wheel ? "WHEEL" : "IN HANDS", 80, 123, 1, GOLD);
-  home(v.pressHome);
 }
 void pause(const View& v) {
   card(30, 56, 100, 70);
   text("PAUSED", 80, 64, 2, INK);
   text("TILT LEFT AND RIGHT", 80, 82, 1, DIM);
   button(RESUME, "PLAY", v.pressPlay);
-  home(v.pressHome);
 }
 void over(const View& v) {
   char s[24], n[16];
@@ -208,7 +205,6 @@ void over(const View& v) {
   snprintf(s, sizeof s, "WAVE %d", w.wave);
   text(s, 80, 80, 1, DIM);
   button(PLAY, "AGAIN", v.pressPlay);
-  home(v.pressHome);
 }
 }  // namespace
 
@@ -250,7 +246,7 @@ void draw(const View& v) {
   if (v.page != Page::Play) movers(*v.w);
   switch (v.page) {
     case Page::Title: title(v); break;
-    case Page::Hold: hold(v); break;
+    case Page::Hold: break;   // the how-to card, on the panel below
     case Page::Play:
       hud(v);
       if (v.w->state == State::Play) movers(*v.w);   // keep the ball visible across the score disc
@@ -259,6 +255,8 @@ void draw(const View& v) {
     case Page::Over: hud(v); over(v); break;
   }
   gfx565::expandIndexed3(gfx::fb, PAL.c);
+  if (v.card) card(*v.card);
+  ui::sign565(false, v.signDown, v.signHold);
 }
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }
 }  // namespace rimshot::paint

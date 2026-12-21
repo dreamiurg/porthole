@@ -3,10 +3,11 @@ reset
 tilt 0 1000 0
 profile Sam 6
 app pumpkin
-wait 600
-tap 80 131
-wait 600
-tap 80 131
+# the how-to card: the ring fills, then a tip starts the round (this wait picks the round, seeded by the clock)
+wait 2080
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
 wait 600
 down 80 131
 wait 80
