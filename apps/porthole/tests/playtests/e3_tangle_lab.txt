@@ -1,13 +1,16 @@
 # Tangle's Lab: on every title (a teen's opens it too); a grown-up opens the Lab, turns knobs on every page, plays practice by tilt
 # and by touch (a drag steers the way dragged, a tap never hops), keeps the values with USE THESE, then
 # plays an ordinary round with them, a teen on the board plays them too, and RESET (a hold) brings them back.
+# A board that has not finished a match opens on the how-to card; dbg title goes to the title for this check.
 reset
 tilt 0 1000 0
 profile Kai 13
 app tangle
 wait 800
+dbg title
+wait 500
 expect-screen tangle_title
-tap 131 108
+tap 112 134
 wait 500
 expect-screen tangle_lab
 reset
@@ -15,9 +18,11 @@ tilt 0 1000 0
 profile Sam 18
 app tangle
 wait 800
+dbg title
+wait 500
 expect-screen tangle_title
 ui-check tangle_title
-tap 131 108
+tap 112 134
 wait 500
 expect-screen tangle_lab
 ui-check tangle_lab
@@ -98,7 +103,7 @@ wait 300
 expect board_control=touch
 tap 80 80
 wait 300
-tap 93 144
+tap 80 12
 wait 500
 expect-screen tangle_title
 tap 80 108
@@ -130,10 +135,10 @@ app tangle
 wait 800
 dbg lab
 wait 500
-tap 65 144
+tap 80 144
 wait 300
 expect knobs=54/34/2.0/22/3.0/35/2.0
-down 65 144
+down 80 144
 wait 700
 up
 wait 300

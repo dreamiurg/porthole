@@ -55,6 +55,7 @@ bool Game::labHeld(const ui::Box& b, bool armed) {
   return labHold_.progress() >= 1;
 }
 void Game::updateLab() {
+  if (ui::onSign(in_)) { noteMs_ = 0; go(Screen::Title); return; }   // the sign's arrow: back to the title
   if (noteMs_) {   // USE THESE's card: a tap or a few seconds put it away
     if (in_.tap || ms_ - noteMs_ > NOTE_MS) noteMs_ = 0;
     return;
@@ -66,7 +67,6 @@ void Game::updateLab() {
   else if (inside(in_, paint::LAB_NEXT)) labPage_ = (uint8_t)((labPage_ + 1) % lab::PAGES);
   else if (inside(in_, paint::LAB_PLAY)) labRound(true);
   else if (inside(in_, paint::LAB_USE)) { board_ = knobs_.tune; noteMs_ = ms_; }
-  else if (inside(in_, paint::LAB_BACK)) go(Screen::Title);
 }
 void Game::labView(paint::View& v) const {
   v.labBtn = screen_ == Screen::Title;

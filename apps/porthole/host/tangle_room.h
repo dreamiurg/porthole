@@ -49,6 +49,9 @@ inline std::vector<uint16_t>& fb() { static std::vector<uint16_t> f(480 * 480); 
 // The room's air, as a board joins it.
 struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; };
 
+// A kid who has finished a match: the title, not the how-to card.
+struct Learned final : Teach { bool due() const override { return false; } void done() override {} };
+inline Learned learned;
 struct Board {
   chaos::Port port;
   chaos::Link link;
@@ -76,7 +79,9 @@ struct Board {
     snprintf(who.name, sizeof who.name, "%s", NAMES[i % 4]);
     lan::setRadio(&link);
     gfx565::target(fb().data());
-    g->enter(AppEnter{&who, &who, nullptr, 1, 1790000000u, clock0, false, nullptr, AVATARS, 4});
+    AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0, false, nullptr, AVATARS, 4};
+    e.teach = &learned;   // the title, not the how-to card: these boards go TOGETHER
+    g->enter(e);
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
   Screen screen() const { return g->screen(); }

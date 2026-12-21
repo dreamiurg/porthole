@@ -178,6 +178,9 @@ inline void rally(const uint8_t* d, size_t n) {
 }
 
 // --- tangle: two boards from TOGETHER on the title through the lobby and the lock into a match, in the tampered air. -
+// A kid who has finished a match: the title, not the how-to card.
+struct TangleLearned final : Teach { bool due() const override { return false; } void done() override {} };
+inline TangleLearned learned;
 struct Tangler {
   chaos::Port port;
   Tamper radio;
@@ -189,7 +192,9 @@ struct Tangler {
     snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
     lan::setRadio(&radio);
-    g.enter(AppEnter{&who, &who, nullptr, 1, 1790000000u, ms, false});
+    AppEnter e{&who, &who, nullptr, 1, 1790000000u, ms, false};
+    e.teach = &learned;   // the title, not the how-to card: TOGETHER is on it
+    g.enter(e);
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
   void frame(bool down, const ui::Box& b, bool draw) {
