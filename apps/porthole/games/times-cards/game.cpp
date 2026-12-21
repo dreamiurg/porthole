@@ -103,7 +103,7 @@ void Game::enter(const AppEnter& e) {
   round_ = Round{};
   picked_ = -1;
   warmup_ = e.warmup;
-  if (!warmup_) { go(P_HOME); return; }
+  if (!warmup_) { if (e.demo) deal(false); else go(P_HOME); return; }   // demo mode: the first card, no deck page
   buildShort(round_, save_, half(), warmup_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_HOME : P_ASK);

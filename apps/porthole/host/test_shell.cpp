@@ -2352,6 +2352,21 @@ static void demoTail() {
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 5); frame(again, ms, Input{});
   walk(again, rest, 4);
 }
+// Demo mode's picks: games a grown-up recognises first (Rally, Rimshot, Tangle, Tilt FC here), then Pets Club and
+// Invisible Life, whatever order the image lists them in.
+static void demoPicks() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StoreApp pets("Pets Club", "crago"), life("Invisible Life", "invlife"), tilt("Tilt FC", "tiltfc"),
+      tangle("Tangle", "tangle"), rally("Rally", "racing"), rim("Rimshot", "rimshot");
+  App* const list[6] = {&pets, &life, &tilt, &tangle, &rally, &rim};
+  StubApp* const want[6] = {&rally, &rim, &tangle, &tilt, &pets, &life};
+  bootWithoutHours(sh, st, list, 6); sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{});
+  sh.debugCmd("demo"); assert(sh.demo() && on(sh, "launcher"));
+  for (int i = 0; i < 6; i++) {
+    const int was = want[i]->entered;
+    tapAt(sh, ms, launcher::tile(i, 6)); assert(want[i]->entered == was + 1); home(sh, ms, *want[i]);
+  }
+}
 // ---------------------------------------------------------------- the first-run wizard (shell/setup.cpp)
 static const ui::Box SET_NEXT = {36, 112, 88, 22}, WIFI_LATER = {56, 120, 48, 20}, CODE_YES = {30, 74, 100, 22}, CODE_LATER = {42, 102, 76, 20};
 static ui::Box whoBox(int i) { return {28, 44 + i * 28, 104, 24}; }
@@ -2644,7 +2659,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
+  launcherGames(); demoMode(); demoPicks(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));

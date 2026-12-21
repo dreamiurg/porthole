@@ -1,9 +1,10 @@
 // Demo mode: a switch on Device 3/3 for a meetup table, where strangers pick the board up and play. While it is on:
 // - one guest, "Guest", age 8, made in RAM (shell/demo.h): no picker, no codes, no screen time, no Kid news, no Math
 //   quiz, and nothing a guest does touches the kids' profiles or saves; a reboot or the switch off forgets it all;
-// - the launcher's first page holds the six games that hook a stranger fastest (Rally, Star Fighter, Tilt FC and Pets
-//   Club first), then every other game switched on, and last the ones slower to pick up at a demo table (Radar, Sand
-//   Jar, Times Cards, Kingdom, Toy Town), a page at a time behind the usual arrows; no back arrow or sun;
+// - the launcher's first page holds six games a grown-up recognises at a glance (Rally, Star Fighter, Rimshot, Tangle,
+//   Tilt FC, Marble Kick), Pets Club and Invisible Life lead the second, then every other game switched on, and last
+//   the ones slower to pick up at a demo table (Radar, Sand Jar, Times Cards, Kingdom, Toy Town), a page at a time
+//   behind the usual arrows; no back arrow or sun;
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
 //   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
 //   alone goes back by itself;
@@ -33,7 +34,9 @@ using PackedImage = packed565::Image;
 #include "generated/showcase.inc"
 
 // The demo launcher's games by store, in order; POSTERS (tools/showcase_art.py) holds one per game, in this order.
-constexpr const char* DEMO_GAMES[] = {"racing", "starfighter", "tiltfc", "crago", "marblekick", "invlife"};
+// The first page is six games a grown-up recognises at a glance; Pets Club and Invisible Life lead the second.
+constexpr const char* DEMO_GAMES[] = {"racing",     "starfighter", "rimshot", "tangle",
+                                      "tiltfc",     "marblekick",  "crago",   "invlife"};
 // The demo launcher's last games, in order: slower to pick up at a demo table. No posters.
 constexpr const char* DEMO_LAST[] = {"radar", "sandjar", "timescards", "kingdom", "toytown"};
 constexpr int GAMES = sizeof DEMO_GAMES / sizeof DEMO_GAMES[0], LAST = sizeof DEMO_LAST / sizeof DEMO_LAST[0];

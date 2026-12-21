@@ -23,7 +23,7 @@ void Game::enter(const AppEnter& e) {
  // Stored but unreadable here (a newer build wrote it): leave it be until the kid plays on.
  for (int i=0;i<e.n;i++) if (e.all[i].id == id && e.saves[i].len && !load(e.saves[i].data,e.saves[i].len,s_)) keep_=true;
  s_.worldX=(uint8_t)sceneui::walkX(s_,s_.worldX);
- ms_ = e.ms; in_ = {}; title_ = true; pause_ = home_ = false;
+ ms_ = e.ms; in_ = {}; title_ = !e.demo; pause_ = home_ = false;   // demo mode: into the town, no title
  buffers_[0] = buffers_[1] = nullptr; painted_[0] = painted_[1] = 0;
  walking_=false; displayTried_=false; walkX_=targetX_=s_.worldX; walkY_=targetY_=s_.worldY;
  destination_ = s_.destination == HOME ? (uint8_t)SCHOOL : s_.destination; changed();
