@@ -430,7 +430,7 @@ static void modeDots() {
     const int x0 = 29 + 26 * m;
     for (int x : {m ? x0 - 1 : x0, x0 + 12, m < MODE_COUNT - 1 ? x0 + 24 : x0 + 23}) {
       for (int y : {118, 139}) {
-        assert(hypotf(fabsf(x + 0.5f - 80) + 0.5f, fabsf(y + 0.5f - 80) + 0.5f) <= 80);
+        assert(gfx::inCircle(x, y, 1));
         game.debugCmd(m ? "sand" : "orbits");
         frame(true, x, y);
         assert(!game.jar().finger.on);

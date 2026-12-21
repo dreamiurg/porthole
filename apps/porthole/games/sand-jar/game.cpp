@@ -19,7 +19,11 @@ constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds a
 constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr int DOT_W = 24, DOT_DX = DOT_W + 2;                // a mode dot's tap box is 24x22, the kids' smallest target, 2 px apart
 constexpr ui::Box MODE_BOX = {29, 118, DOT_DX * MODE_COUNT - 2, 22};   // the mode button: four of them, as low as the glass allows
-constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {28, 117, 104, 24};   // cells the buttons may cover
+constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {MODE_BOX.x - 1, MODE_BOX.y - 1, MODE_BOX.w + 2, MODE_BOX.h + 2};   // cells the buttons may cover
+constexpr int PILL_R = 33;                                   // the mode button's corners, panel px
+// The cells the mode button always hides, its round ends left out: not written while it is up, so sand moving behind it
+// repaints nothing.
+constexpr ui::Box HIDDEN = {MODE_BOX.x + PILL_R / 3, MODE_BOX.y, MODE_BOX.w - 2 * PILL_R / 3, MODE_BOX.h};
 
 struct Rgb { float r, g, b; };
 constexpr uint16_t rgb(uint32_t c) { return (uint16_t)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F)); }
@@ -52,13 +56,14 @@ void block(int c, uint16_t col) {   // a cell's 3x3 physical px
   uint16_t* p = gfx565::fb + (c / G) * 3 * gfx565::W + (c % G) * 3;
   for (int k = 0; k < 3; k++, p += gfx565::W) p[0] = p[1] = p[2] = col;
 }
+bool inBox(const ui::Box& b, int c) { const int x = c % G, y = c / G; return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 bool put(uint16_t* seen, bool full, int c, uint16_t col) {   // true when it wrote the cell
   if (!full && seen[c] == col) return false;
   seen[c] = col;
+  if (!full && c >= HIDDEN.y * G && inBox(HIDDEN, c)) return false;
   block(c, col);
   return true;
 }
-bool inBox(const ui::Box& b, int c) { const int x = c % G, y = c / G; return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 bool underButtons(int c) { return inBox(HOME_CELLS, c) || inBox(MODE_CELLS, c); }
 bool overHome(int x, int y) { const int dx = x - HOME_CX, dy = y - HOME_CY; return dx * dx + dy * dy <= HOME_HIT_R * HOME_HIT_R; }
 bool overMode(int x, int y) { return x >= MODE_BOX.x && y >= MODE_BOX.y && x < MODE_BOX.x + MODE_BOX.w && y < MODE_BOX.y + MODE_BOX.h; }
@@ -367,7 +372,7 @@ void Game::drawCores(Seen& s) {
     const int c = bodyCell(b);
     const Rgb& p = STARS[b.shade];
     const float k = b.size * 0.6f * CORE, h = 36 * b.size * CORE;
-    if (put(s.cells, false, c, lighten(s.cells[c], p.r * k + h, p.g * k + h, p.b * k + h)) && underButtons(c)) under_ = true;
+    if (put(s.cells, !s.valid, c, lighten(s.cells[c], p.r * k + h, p.g * k + h, p.b * k + h)) && underButtons(c)) under_ = true;
   }
 }
 
@@ -379,7 +384,8 @@ void Game::drawButtons(Seen& s) {
   if (!under_ && s.buttons == state) return;
   s.buttons = state;
   for (const ui::Box& b : {HOME_CELLS, MODE_CELLS})
-    for (int y = b.y; y < b.y + b.h; y++) for (int x = b.x; x < b.x + b.w; x++) block(y * G + x, s.cells[y * G + x]);
+    for (int y = b.y; y < b.y + b.h; y++) for (int x = b.x; x < b.x + b.w; x++)
+      if (const int c = y * G + x; !inBox(HIDDEN, c)) block(c, s.cells[c]);
   drawHome(homeDown);
   drawModes(modeDown);
 }
@@ -387,8 +393,8 @@ void Game::drawHome(bool homeDown) const { ui::sign565(false, homeDown); }
 // A dark pill with a dot per mode, the current one big and ringed.
 void Game::drawModes(bool modeDown) const {
   const gfx565::Rect pill = {MODE_BOX.x * 3, MODE_BOX.y * 3, MODE_BOX.w * 3, MODE_BOX.h * 3};
-  gfx565::roundRect(pill, 33, rgb(0x8a7fa6));
-  gfx565::roundRect({pill.x + 3, pill.y + 3, pill.w - 6, pill.h - 6}, 30, modeDown ? rgb(0x3a3350) : rgb(0x1c1826));
+  gfx565::roundRect(pill, PILL_R, rgb(0x8a7fa6));
+  gfx565::roundRect({pill.x + 3, pill.y + 3, pill.w - 6, pill.h - 6}, PILL_R - 3, modeDown ? rgb(0x3a3350) : rgb(0x1c1826));
   for (int m = 0; m < MODE_COUNT; m++) {
     const int cx = (MODE_BOX.x + m * DOT_DX + DOT_W / 2) * 3, cy = pill.y + pill.h / 2, r = m == jar_->mode ? 22 : 18;
     if (m == jar_->mode) gfx565::circle(cx, cy, r + 3, rgb(0xfff7e6));

@@ -53,7 +53,6 @@ class Game final : public App {
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the match's neutral
   Teach* teach_ = nullptr;        // AppEnter::teach
   Match match_{};
-  bool showWay_ = false;          // this kickoff shows which way to go: a match's first, and after the kid's own goal
   uint32_t stepMs_ = 0;           // time not yet played, under one STEP_MS
   bool tapPending_ = false;       // a press not yet played (a frame too short for a step)
   uint32_t seed_ = 0;             // the visit's: when it began

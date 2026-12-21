@@ -17,10 +17,11 @@ constexpr uint32_t dim(uint32_t c) {   // the same surface in the sun's shadow: 
   return ((c >> 16 & 255) * 62 / 100) << 16 | ((c >> 8 & 255) * 62 / 100) << 8 | (c & 255) * 62 / 100;
 }
 // The ground: what shadows fall on, lit and in shade.
+constexpr uint32_t TEAL_RGB = 0x7FDCCF, CORAL_RGB = 0xF0735E;   // the two shirts, and the goals each scores in
 // A goal wears the colour of the team that scores in it: net, its lines, the frame; teal's the top one, coral's the bottom.
 enum Mat : uint8_t { PAVE, JOINT, CURB, ASPHALT, CHALK, TEAL_NET, TEAL_LINE, TEAL_POST, CORAL_NET, CORAL_LINE, CORAL_POST, MAT_COUNT };
 constexpr uint32_t MAT_RGB[MAT_COUNT] = {0xE8C791, 0xCDA66C, 0xD9D3C5, 0x4F5B67, 0xF1EDE2,
-                                         0x1F4A48, 0x8CC9C1, 0x7FDCCF, 0x56302B, 0xD69C90, 0xF0735E};
+                                         0x1F4A48, 0x8CC9C1, TEAL_RGB, 0x56302B, 0xD69C90, CORAL_RGB};
 struct Shades { uint16_t c[MAT_COUNT][2]; };
 constexpr Shades makeShades() {
   Shades s{};
@@ -34,8 +35,8 @@ constexpr uint16_t SUN = c565(SUN_RGB), SUN_EDGE = c565(0x9C7412), INK = c565(IN
 struct KitRgb { uint32_t shirt, edge, ink; };
 // The kid's team is the light kit, so it stands apart from the court and from coral in grayscale too (docs/pixel-art.md,
 // value before hue): teal L* 82 and its keeper 69 against the asphalt's 38 and coral's 63.
-constexpr KitRgb KITS[4] = {{0x7FDCCF, 0x2E8A80, TEAL_INK_RGB}, {0x4FB8AC, 0x1F6F67, TEAL_INK_RGB},
-                            {0xF0735E, 0x9E3D2C, INK_RGB}, {0xA8412F, 0x5E2016, WHITE_RGB}};
+constexpr KitRgb KITS[4] = {{TEAL_RGB, 0x2E8A80, TEAL_INK_RGB}, {0x4FB8AC, 0x1F6F67, TEAL_INK_RGB},
+                            {CORAL_RGB, 0x9E3D2C, INK_RGB}, {0xA8412F, 0x5E2016, WHITE_RGB}};
 constexpr uint16_t HAIR[4] = {c565(0x3B2A20), c565(0x1C1816), c565(0xD9A650), c565(0x7E3F1F)};
 constexpr uint16_t HEAD_EDGE = c565(0x14100E), GLOVE = c565(0xF4F1E8);
 constexpr uint16_t BALL_WHITE = c565(0xFBFBF7), BALL_EDGE = c565(0x3C3C38), BALL_PATCH = c565(0x2B2B28);
@@ -107,7 +108,8 @@ Span netSpan(int dy) {
 }
 void net(const Row& row, int dy) {
   const int a = abs(dy), back = HALF_H + NET_DEPTH;
-  const int bg = dy < 0 ? TEAL_NET : CORAL_NET, line = bg + 1, post = bg + 2;
+  const bool top = dy < 0;
+  const Mat bg = top ? TEAL_NET : CORAL_NET, line = top ? TEAL_LINE : CORAL_LINE, post = top ? TEAL_POST : CORAL_POST;
   if (!has(netSpan(dy))) return;
   if (a > back) { seg(row, CX - GOAL_HALF - 3, CX + GOAL_HALF + 4, post); return; }
   seg(row, CX - GOAL_HALF - 3, CX - GOAL_HALF + 1, post);
@@ -313,11 +315,12 @@ void upArrow(int x, int tip) {
   poly(shaft, 4, SH.c[CHALK][0]);
 }
 // Three chevrons on the ground in the kid's colour, one behind the other from inside the centre circle, pointing at the
-// goal they attack; each `step` moves them one place on. They stay between coral's two and short of their keeper.
-void chevrons(int step) {
-  constexpr int FIRST_Y = 190, PITCH = 22, HALF = 26, RISE = 16, THICK = 10;
+// goal they attack; each `step` moves them one place on. They stay between coral's two and short of their keeper. With
+// coral on the ball (their player stands on the spot) the row starts above the circle, its places shorter to fit.
+void chevrons(int step, bool coralsBall) {
+  constexpr int PITCH = 22, HALF = 26, RISE = 16, THICK = 10;
   for (int i = 0; i < 3; i++) {
-    const int y = FIRST_Y + (i - step) * PITCH;
+    const int y = (coralsBall ? 148 - step * 10 : 190 - step * PITCH) + i * PITCH;
     for (int s = -1; s <= 1; s += 2) {   // two arms: the painter fills convex shapes
       const int arm[8] = {CX, y, CX + s * HALF, y + RISE, CX + s * HALF, y + RISE + THICK, CX, y + THICK};
       poly(arm, 4, c565(KITS[KIT_TEAL].shirt));
