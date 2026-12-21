@@ -18,6 +18,7 @@ namespace {
 constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds are in its 2 px grains
 constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr ui::Box MODE_BOX = {56, 132, 48, 22};              // the mode button: inside the glass at the bottom
+constexpr int DOT_X0 = 190, DOT_DX = 33;                     // its dots, one per mode, panel px: a tap picks the nearest
 constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {55, 131, 50, 24};   // cells the buttons may cover
 
 struct Rgb { float r, g, b; };
@@ -210,7 +211,10 @@ void Game::touch() {
   const bool home = in_.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R), mode = in_.tapIn(MODE_BOX.x, MODE_BOX.y, MODE_BOX.w, MODE_BOX.h);
   if (in_.pressed) buttonTouch_ = overHome(in_.x, in_.y) || overMode(in_.x, in_.y);
   if (buttonTouch_ && home) wantsHome_ = true;
-  if (buttonTouch_ && mode && !carding_) pour((Mode)((jar_->mode + 1) % MODE_COUNT));
+  if (buttonTouch_ && mode && !carding_) {   // the dot nearest the finger (drawModes)
+    const int m = (in_.x * 3 + 1 - DOT_X0 + DOT_DX / 2) / DOT_DX, pick = m < 0 ? 0 : m >= MODE_COUNT ? MODE_COUNT - 1 : m;
+    if (pick != jar_->mode) pour((Mode)pick);
+  }
   Finger& f = jar_->finger;
   const bool on = in_.down && !buttonTouch_;
   const float x = in_.x + 0.5f, y = in_.y + 0.5f;
@@ -385,7 +389,7 @@ void Game::drawModes(bool modeDown) const {
   gfx565::roundRect(pill, 33, rgb(0x8a7fa6));
   gfx565::roundRect({pill.x + 3, pill.y + 3, pill.w - 6, pill.h - 6}, 30, modeDown ? rgb(0x3a3350) : rgb(0x1c1826));
   for (int m = 0; m < MODE_COUNT; m++) {
-    const int cx = 190 + m * 33, cy = pill.y + pill.h / 2, r = m == jar_->mode ? 11 : 6;
+    const int cx = DOT_X0 + m * DOT_DX, cy = pill.y + pill.h / 2, r = m == jar_->mode ? 11 : 6;
     if (m == jar_->mode) gfx565::circle(cx, cy, r + 3, rgb(0xfff7e6));
     const Dot& d = DOTS[m];
     for (int yy = -r; yy <= r; yy++) {   // the disc in horizontal bands
