@@ -4,6 +4,7 @@
 #pragma once
 #include "app.h"
 #include "controls.h"
+#include "howto.h"
 #include "lab.h"
 #include "lan.h"
 #include "party.h"
@@ -33,7 +34,7 @@ class Game final : public App {
   void debugPrint() override;
   void debugCmd(const char* cmd) override;
 
-  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab };
+  enum class Screen : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab, Card };   // Card: the how-to card
   const Round& round() const { return round_; }
   const uint8_t* score() const { return score_; }
   float steering() const { return steer_; }
@@ -67,6 +68,11 @@ class Game final : public App {
   steer::Tip tip_ = {0, 0};   // TILT SPEED and ROLL: this frame's tip
   controls::Roll roll_ = {0, 0};
   bool home_ = false, demo_ = false;
+  // The how-to card (os/howto.h): while the kid is being taught (AppEnter::teach; demo mode) the game opens straight
+  // into a solo match whose first round starts from the card instead of the count; the title waits for after.
+  howto::Card card_;
+  Teach* teach_ = nullptr;
+  bool cardNext_ = false;                  // the next round opens on the card
   Input in_{};
   ui::FreshGate gate_;
   ui::Hold hold_;
@@ -122,6 +128,8 @@ class Game final : public App {
   void addPoints();
   void win();
   bool leaving();
+  bool teaching() const { return !teach_ || teach_->due(); }   // the shell's due() holds every open in demo mode
+  void updateCard();
   void updateTitle(uint32_t dt);
   void updateCount();
   void updatePlay(uint32_t dt);

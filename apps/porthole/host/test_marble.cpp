@@ -502,7 +502,7 @@ struct Driver {
   void touch() {
     if (down) { if (--frames <= 0) down = false; return; }
     if (rand(25)) return;
-    static const int SPOTS[][2] = {{80, 110}, {80, 145}, {50, 50}, {110, 78}, {80, 60}, {30, 90}};
+    static const int SPOTS[][2] = {{80, 110}, {80, 12}, {50, 50}, {110, 78}, {80, 60}, {30, 90}};   // {80, 12}: the home sign
     const int k = rand(8);
     x = k < 6 ? SPOTS[k][0] : 20 + rand(120); y = k < 6 ? SPOTS[k][1] : 20 + rand(120);
     down = true; frames = 1 + rand(3) + (rand(6) ? 0 : 20);   // mostly taps, sometimes a hold past 600 ms
@@ -606,6 +606,14 @@ static void incrementalEqualsFull() {
   CHECK(t.sinkFrames > 20 && t.turningFrames > 100);   // and the ball sinking into a hole, and a goal on the move
 }
 
+// The how-to card's words all have glyphs (render.cpp draws them in capitals).
+static void cardWords() {
+  for (const char* w : {marble::paint::LINES.first, marble::paint::LINES.second, "Hold it flat", "Keep still", "Rest your elbows",
+                        "Tip to start"})
+    CHECK(marble::paint::canSpell(w));
+  CHECK(!marble::paint::canSpell("?"));
+}
+
 // 22:00: the clock's night on Auto, day once a sun is picked on the launcher (AppEnter::daylight).
 static void dayOnPickedLight() {
   static marble::Game game; const Profile kid = {0, "Sam", 0, 6, 0}; const SaveSlot none = {nullptr, 0};
@@ -636,6 +644,7 @@ int main(int argc, char** argv) {
   everySolutionReplays();
   incrementalEqualsFull();
   dayOnPickedLight();
+  cardWords();
   playtestSolutions(false);
   printf("test_marble: all %d checks passed (%d levels, sizeof Save = %zu)\n", checks, NUM_LEVELS, sizeof(Save));
   return 0;

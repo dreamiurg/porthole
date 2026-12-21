@@ -868,7 +868,11 @@ struct StubApp : App {
   const gfx::Sprite& icon() const override { static const uint8_t px[1] = {C_T}; static const gfx::Sprite s = {1, 1, px}; return s; }
   const char* store() const override { return "stub"; }
   bool daylight = false; uint32_t* stars = nullptr;
-  void enter(const AppEnter& e) override { entered++; daylight = e.daylight; stars = e.stars; }
+  size_t got = 0;   // the open profile's save as the last enter handed it over (its length; 0 = none)
+  void enter(const AppEnter& e) override {
+    entered++; daylight = e.daylight; stars = e.stars; got = 0;
+    for (int i = 0; i < e.n; i++) if (e.who && e.all[i].id == e.who->id) got = e.saves[i].len;
+  }
   void update(uint32_t, uint32_t, const Input&) override { updated++; }
   void render() override {}
   Tint tint() const override { return TINT_DAY; }
@@ -2258,7 +2262,7 @@ static void sideStore() {
   SideApp::Blob kept; assert(st.load("side", "s0", &kept, sizeof kept) == sizeof kept && kept.version == 2 && kept.value == 8);
   // A kid made in the slot again starts with no side blob: create erases it like the game's save
   const char* stores[MAX_STORES]; const int n = sh.debugStores(stores);
-  assert(n == 2 && !strcmp(stores[0], "stub") && !strcmp(stores[1], "side"));
+  assert(n == 3 && !strcmp(stores[0], "stub") && !strcmp(stores[1], "side") && !strcmp(stores[2], shell::TEACH_NS));   // the how-to rows go too
 }
 
 // Demo mode (shell/demo.cpp): a guest in RAM, the six demo games in their order, the screen kept lit, an idle board
@@ -2270,16 +2274,18 @@ struct StoreApp : StubApp {
 };
 // Demo mode's pictures: the attract loop (lifting the board, a tap on a poster), the QR key and the cards.
 static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
+  const int was = rally.entered;
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
   assert(on(sh, "show"));
   Input held{}; held.gx = 600;                             // in a hand, tilted
   frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/input.h): the games, not a game
-  assert(on(sh, "launcher") && rally.entered == 1);
+  assert(on(sh, "launcher") && rally.entered == was);
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
   assert(on(sh, "show"));
   for (int i = 0; i < 12; i++) frame(sh, ms, held);        // the brand card's 8 s, then Rally's poster
   Input tap = held; tap.pressed = tap.tap = tap.released = true; tap.x = tap.downX = tap.y = tap.downY = 80;
-  frame(sh, ms, tap); assert(rally.entered == 2);          // a tap on a poster opens its game
+  frame(sh, ms, tap); assert(rally.entered == was + 1);    // a tap on a poster opens its game
+  assert(!rally.got);                                      // as new: the last stranger's save went with the loop
   home(sh, ms, rally);
   // The QR key, bottom center of the launcher: straight to the code. A tap on the code keeps it (a finger steadying
   // the board for a phone); its back button returns to the games.
@@ -2359,6 +2365,8 @@ static void demoMode() {
   tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.entered == 1);
   home(sh, ms, rally);
   assert(st.writes == writes + 1);                         // the guest's game save stayed in RAM
+  tapAt(sh, ms, launcher::tile(0, 4)); assert(rally.got);   // and is handed back until the attract loop starts
+  home(sh, ms, rally);
   demoShow(sh, ms, rally);
   // A reboot keeps the mode, with a fresh guest. A pick a grown-up switched off (Rally, the third game) is not shown.
   assert(shell::saveGamesOff(st, shell::gameBit(3)));
@@ -2392,6 +2400,21 @@ static void demoTail() {
   assert(shell::saveGamesOff(st, shell::gameBit(2)));   // Radar, the second game, off
   static Shell again; ms = 0; bootWithoutHours(again, st, list, 5); frame(again, ms, Input{});
   walk(again, rest, 4);
+}
+// Demo mode's picks: games a grown-up recognises first (Rally, Rimshot, Tangle, Tilt FC here), then Pets Club and
+// Invisible Life, whatever order the image lists them in.
+static void demoPicks() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  StoreApp pets("Pets Club", "crago"), life("Invisible Life", "invlife"), tilt("Tilt FC", "tiltfc"),
+      tangle("Tangle", "tangle"), rally("Rally", "racing"), rim("Rimshot", "rimshot");
+  App* const list[6] = {&pets, &life, &tilt, &tangle, &rally, &rim};
+  StubApp* const want[6] = {&rally, &rim, &tangle, &tilt, &pets, &life};
+  bootWithoutHours(sh, st, list, 6); sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{});
+  sh.debugCmd("demo"); assert(sh.demo() && on(sh, "launcher"));
+  for (int i = 0; i < 6; i++) {
+    const int was = want[i]->entered;
+    tapAt(sh, ms, launcher::tile(i, 6)); assert(want[i]->entered == was + 1); home(sh, ms, *want[i]);
+  }
 }
 // ---------------------------------------------------------------- the first-run wizard (shell/setup.cpp)
 static const ui::Box SET_NEXT = {36, 112, 88, 22}, WIFI_LATER = {56, 120, 48, 20}, CODE_YES = {30, 74, 100, 22}, CODE_LATER = {42, 102, 76, 20};
@@ -2685,7 +2708,7 @@ int main() {
   capClockBack();
   capAfterClockGuess();
   launcherLayout();
-  launcherGames(); demoMode(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
+  launcherGames(); demoMode(); demoPicks(); demoTail(); demoPosterStrip(); raceTogether(); firstRun();
   brightness();
   backlightSteps();
   printf("test_shell: all checks passed (sizeof Record = %zu)\n", sizeof(shell::Record));

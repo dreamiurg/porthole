@@ -1,12 +1,13 @@
 # Tangle: a still hand a few degrees off the count's hold goes straight after a moment, and a deliberate tilt keeps
 # turning (docs/tangle/still-hand/playtest.md). Wheel: roll in the glass plane; hand: tip on x.
 # Wheel, held 3 degrees off: straight within 2 s.
+# A board that has not finished a match opens on the how-to card; dbg play starts a match from the count instead.
 reset
 tilt 0 1000 0
 profile Tovik 9
 app tangle
 wait 800
-tap 80 117
+dbg play
 wait 1700
 expect-screen tangle_play
 expect grip=wheel
@@ -20,7 +21,7 @@ tilt 0 1000 0
 profile Tovik 9
 app tangle
 wait 800
-tap 80 117
+dbg play
 wait 1700
 tilt 105 995 0
 wait 3000
@@ -32,7 +33,7 @@ tilt 0 0 -1000
 profile Tovik 9
 app tangle
 wait 800
-tap 80 117
+dbg play
 wait 1700
 expect grip=hand
 tilt 52 0 -999
@@ -45,7 +46,7 @@ tilt 0 0 -1000
 profile Tovik 9
 app tangle
 wait 800
-tap 80 117
+dbg play
 wait 1700
 tilt 105 0 -995
 wait 2000

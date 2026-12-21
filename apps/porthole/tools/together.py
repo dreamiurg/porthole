@@ -7,7 +7,7 @@ together is always on, so a fresh sim needs no switch.
                                                                                        # writes OUTDIR/<kid>_*.bmp
 
 All on the track cards: each sees the others' faces and Race!. Sam taps it, then the others, inside the party's few
-seconds; all set their grip and race on Sam's last track; the last kid in finishes first. Tangle: grown-ups' profiles
+seconds; all lift the puck like a wheel (the ring page fills: ready) and race on Sam's last track; the last kid in finishes first. Tangle: grown-ups' profiles
 tap TOGETHER on the title, lock in the lobby and play rounds (held straight) until the match's Win page; with three or
 more the last goes Home there (the others say it left), the guests tap AGAIN and wait, and the host's AGAIN starts the
 next match for all.
@@ -22,7 +22,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, "..", "build", "host", "snap")
 # Rally's targets (games/racing/render.h), at their centers in logical pixels.
-RACE, GO = (80, 20), (106, 124)
+RACE = (80, 41)
 TOGETHER, MAIN, EXIT = (80, 134), (80, 117), (80, 18)  # Tangle's title, Again, the home sign (games/tangle/render.h)
 
 
@@ -84,6 +84,7 @@ def expect(sims, screen):
 
 
 def rally(sims):
+    sims[-1].do("tilt 0 0 -1000")  # the last kid's puck lies flat until the ring page
     tick(sims, 1000)
     sims[0].snap("tracks")
     for i, s in enumerate(sims):
@@ -94,16 +95,10 @@ def rally(sims):
             sims[-1].snap("ready_tracks")
     tick(sims, 6000)
     expect(sims, "race_calibrate")
-    for s in sims[:-1]:
-        s.do(f"tap {GO[0]} {GO[1]}")
-        tick(sims, 1200)
-        s.do(f"tap {GO[0]} {GO[1]}")
-    tick(sims, 400)
+    tick(sims, 2000)  # held like a wheel, the ring fills: ready; the last kid's puck still lies flat
     sims[0].snap("waiting")
-    sims[-1].do(f"tap {GO[0]} {GO[1]}")
-    tick(sims, 1200)
-    sims[-1].do(f"tap {GO[0]} {GO[1]}")
-    tick(sims, 600)
+    sims[-1].do("tilt 0 1000 0")
+    tick(sims, 2200)
     expect(sims, "race_countdown")
     tick(sims, 9000)
     expect(sims, "race_play")

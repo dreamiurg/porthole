@@ -21,6 +21,7 @@ struct Car {
   bool refill = false;                                // a rival taking its charges back at every lap line
   bool finished = false;
   bool out = false;                                   // not in this race: a rival slot a kid took (a race together)
+  uint32_t struckMs = 0;                              // a rocket just hit this car: it shakes and flashes (render)
 };
 struct Rocket { float dist = 0, x = 0; uint32_t ageMs = 0; bool live = false; };
 struct Puff { float dist = 0, x = 0; uint32_t ms = 0; };

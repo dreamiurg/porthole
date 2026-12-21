@@ -19,6 +19,10 @@ constexpr int MAX_FRAME_MS = 100;        // a stalled frame catches up at most t
 constexpr uint32_t KICKOFF_MS = 2400;    // the Kickoff page's 3-2-1: 0.8 s a digit, time for a 6-year-old to read it
 constexpr uint32_t KICKOFF_WAIT_MS = 3000;   // at a teal kickoff coral wait outside the circle until the ball moves, this long at most
 constexpr float CIRCLE_R = 50;           // the centre circle
+constexpr uint32_t DEAD_BALL_MS = 3000;  // a ball nobody has moved more than STILL_PX for this long is a dead ball:
+constexpr float STILL_PX = 20;           // the kid's side restarts with it at the nearest open spot (match.cpp `deadBall`)
+constexpr float DROP_X = 60, DROP_Y = 80;   // that spot is no further out than this: coral's circle round it stays on the
+                                            // court, and the goal out of the kid's SHOOT_RANGE (a restart, not a chance)
 constexpr uint32_t GOAL_MS = 2000;       // the Goal page moves on by itself after this
 constexpr uint32_t FT_READY_MS = 1500;   // the Full time page shows the result this long before its go sign works
 

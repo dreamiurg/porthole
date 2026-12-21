@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Pumpkin's raster assets: GPT images in art/*.png -> headers on the 160px grid and palette.
 
-Each PNG came from Codex's built-in image generator and was approved by eye on the real screen.
-Every prompt asked for retro 16-bit pixel art, large square pixels, a chunky #201d32 outline,
-no anti-aliasing, no text and a flat #00FF00 background, in Pumpkin's palette.
-  pie.png (YOU LOST): a whole pumpkin pie whose filling shows a goofy jack-o'-lantern face
-    pressed in darker rust, a little green stem on top, golden crust. Funny, not scary.
+Each PNG came from an image generator (Codex's built-in one; cake.png from Flux-2 Klein) and was
+approved by eye on the real screen. Every prompt asked for retro 16-bit pixel art, large square
+pixels, a chunky dark outline, no anti-aliasing, no text and a flat #00FF00 background, in
+Pumpkin's palette.
+  cake.png (CAUGHT!): the pumpkin itself, alive and whole, sitting on a cream cake plate with a
+    swirl of frosting, a cherry and sprinkles on its head, sheepish grin, tongue out. Grandma
+    decorated it; no pie, crust, slice or cutlery (nothing dies, root rule 4).
   ghost.png (the window ghost): a little round ghost with a scalloped bottom edge, big happy
     eyes, rosy cheeks, one small arm waving hello; bold shapes in cream, ink, pink-lilac, sky
     and purple.
@@ -33,7 +35,7 @@ BASE = (0x201D32, 0x463451, 0x815573, 0xB9809A, 0x925743, 0x633E43, 0xF58B32, 0x
 SKY = 0x9AD4E4
 # (source, box w, box h, palette, header, namespace); the box excludes the 1px rim
 ASSETS = (
-    ("pie.png", 112, 54, BASE, "pie.h", "pie"),  # fits between the YOU LOST plate and the button
+    ("cake.png", 112, 47, BASE, "cake.h", "cake"),  # fits between the CAUGHT! plate and the button
     ("ghost.png", 20, 20, (*BASE, SKY), "ghost.h", "ghost"),  # inside its tap box {22,30,24,24}
 )
 CLEAR, RIM = -1, -2

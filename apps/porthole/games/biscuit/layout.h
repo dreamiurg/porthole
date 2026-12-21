@@ -106,7 +106,7 @@ inline constexpr Label STICKER = {{&FONT24, 320, 52, 4, Align::CENTER}, 80, 164,
 
 // ---- Home
 // The way out to the launcher: the shell's orange home button (os/ui.h), top center, drawn at 3x.
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;   // logical, like ui::back
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)   // logical, like ui::back
 // The pup's name in capitals, left of the mood line ("Day 3 · puppy"), one line each: the name gets what the mood
 // leaves (less a gap), in FONT20, else FONT16, else FONT16 as typed.
 inline constexpr Label HOME_NAME = {{&FONT20, 150, 22, 4, Align::LEFT}, 96, 72, false};

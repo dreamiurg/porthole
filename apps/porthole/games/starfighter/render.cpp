@@ -1,10 +1,13 @@
 #include "launcher_icon.h"
 #include "render.h"
 #include "assets.h"
+#include "canvas.h"
 #include "fastmem.h"
 #include "gfx565.h"
 #include "input.h"
+#include "ui.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -87,7 +90,7 @@ constexpr uint8_t LETTERS[][7]={
  {15,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
  {14,17,17,15,1,1,30},{4,4,4,4,0,0,4},{0,0,4,0,0,4,0},
  {0,0,0,31,0,0,0},{0,4,4,31,4,4,0},{0,0,0,0,0,0,0},
- {1,1,2,4,8,16,16}
+ {1,1,2,4,8,16,16},{0,0,0,0,0,0,4}
 };
 int glyph(char ch) {
   if(ch>='A'&&ch<='Z') return ch-'A';
@@ -97,6 +100,7 @@ int glyph(char ch) {
   if(ch=='-') return 38;
   if(ch=='+') return 39;
   if(ch=='/') return 41;
+  if(ch=='.') return 42;
   return 40;
 }
 void ink(int x,int y,const char* s,Color c,int scale) {
@@ -145,13 +149,6 @@ void control(const Box& b,const char* s,bool primary) {
   box(b.x+2,b.y+2,b.w-4,b.h-4,primary?PANEL:INK);
   box(b.x+5,b.y+b.h-4,b.w-10,1,primary?AZURE:STEEL);
   if(*s) text(b.y+8,s,primary?WHITE:HULL,1,b.x+b.w/2);
-}
-void holdExit(uint16_t progress) {
-  UiAudit::add(HOLD.x,HOLD.y,HOLD.w,HOLD.h);
-  box(76,11,6,1,SLATE); box(76,11,1,8,SLATE); box(76,18,6,1,SLATE);
-  line(79,15,85,15,SILVER); line(83,13,85,15,SILVER); line(83,17,85,15,SILVER);
-  tinyText(73,22,"HOLD",SILVER);
-  if(progress) box(72,29,int(16*std::min(progress,uint16_t(1000))/1000),1,GOLD);
 }
 void expand() {
   if(!gfx565::fb) return;
@@ -239,39 +236,33 @@ void hud(const Run& r) {
 }
 void title(const View& v) {
   space(v.ms,0,false);
-  text(20,"BANK TAP FLY",ICE);
   box(15,31,130,22,SPACE);
   ink(17,38,"STARFIGHTER",DARK_RED,2); text(36,"STARFIGHTER",GOLD,2);
   sprite(art::FIGHTER,80,80);
-  control(MAIN,"START",true); control(EXIT,"EXIT",false);
+  control(MAIN,"START",true); text(137,"BANK TAP FLY",ICE);
 }
-void hand(int x,bool right) {
-  box(x,67,11,29,SKIN_DARK); box(x+2,67,8,26,SKIN);
-  box(x+(right?-4:8),70,7,14,SKIN_SHADE); box(x+(right?-3:9),70,5,10,SKIN);
-  for(int i=0;i<3;++i) box(x+1,74+i*6,8,1,SKIN_SHADE);
-  box(x+2,94,9,8,STEEL); box(x+3,94,7,2,ICE);
+// The how-to card (os/howto.h) in the cockpit's colors and its own instrument alphabet, in capitals, at 3 or 4 panel
+// px a dot (the scene's own dots are 3): the card is drawn on the panel over the expanded starfield.
+void cardText(const char* s,int cx,int y,uint16_t c,bool big) {
+  const int sc=big?4:3,w=int(std::strlen(s))*6*sc-sc,x=cx-w/2;
+  if(gfx::textLogEnabled&&gfx::textLogCount<64)
+    gfx::textLog[gfx::textLogCount++]={int16_t(x/3),int16_t(y/3),int16_t((w+2)/3),int16_t((7*sc+2)/3),
+      gfx565::rgb888(c),gfx565::rgb888(gfx565::fb[y*gfx565::W+x]),true};
+  for(int n=0;s[n];++n) for(int row=0;row<7;++row) for(int col=0;col<5;++col)
+    if(LETTERS[glyph(char(std::toupper((unsigned char)s[n])))][row]&(16>>col))
+      for(int k=0;k<sc;++k) canvas::span(y+row*sc+k,x+n*6*sc+col*sc,x+n*6*sc+col*sc+sc,c);
 }
-void arrow(int x,bool right) {
-  int s=right?1:-1;
-  box(x-7,63,15,3,ICE);
-  for(int i=0;i<6;++i) box(x+s*(3+i),60+i,2,2,ICE);
-}
-void calibration(const View& v) {
-  stars(v.ms,0,false); text(28,"BANK TO STEER",WHITE);
-  text(40,v.gripReady?"READY TO FLY":v.gripUpright?"HOLD STEADY":"LIFT UPRIGHT",v.gripReady?LIME:ICE);
-  disc(80,77,28,STEEL); disc(80,77,25,PANEL); ring(80,77,22,SLATE);
-  sprite(v.bank<-.15f?art::BANK_LEFT:v.bank>.15f?art::BANK_RIGHT:art::FIGHTER,80,77,60);
-  hand(42,false); hand(108,true); arrow(27,false); arrow(132,true);
-  control(MAIN,v.gripReady?"CONTINUE":"WAIT",v.gripReady);
-  box(48,128,int(64*std::min(v.calibrationPermille,uint16_t(1000))/1000),2,GOLD);
-  control(EXIT,"EXIT",false);
+void card(const howto::Card& c) {
+  static const howto::Look LOOK={color(WHITE),color(GOLD),color(STEEL),color(SLATE),color(DEEP_BLUE),color(SKIN),
+                                 color(SPACE),cardText};
+  howto::draw(c,LINES,LOOK);
 }
 void briefing(const View& v) {
-  space(v.ms,0,false); text(23,"YOUR MISSION",ICE);
+  space(v.ms,0,false); text(26,"YOUR MISSION",ICE);
   box(63,35,34,28,PANEL); box(65,37,30,24,INK); sprite(art::PILOT,80,49,80);
   plaque(66,"CLEAR FIGHTERS"); plaque(76,"FLY THE TRENCH");
   plaque(86,"BANK TO STEER",ICE); plaque(96,"TAP TO FIRE",ICE);
-  control(MAIN,"FLY",true); control(EXIT,"EXIT",false);
+  control(MAIN,"FLY",true);
 }
 // Deliberately discrete depth bands: the outer wall faces, raised rim, deep
 // floor and lit rail each move a different distance as the child banks.
@@ -411,21 +402,25 @@ void endScene(const Run& r) {
     sprite(art::BANK_RIGHT,80,87,80);
     box(64,103,9,2,STEEL); box(100,96,5,3,STEEL); box(53,90,3,2,RED);
   }
-  box(11,37,138,22,SPACE); text(41,won?"VICTORY!":"GAME OVER",won?GOLD:WHITE,2);
-  char score[24]; std::snprintf(score,sizeof(score),"SCORE %u",unsigned(r.score));
-  plaque(63,score,ICE);
-  control(MAIN,won?"PLAY AGAIN":"TRY AGAIN",true); control(EXIT,"EXIT",false);
+  box(11,37,138,22,SPACE); text(41,won?"VICTORY!":"SHOT DOWN",won?GOLD:WHITE,2);
+  if(won||r.score) {
+    char score[24]; std::snprintf(score,sizeof(score),"SCORE %u",unsigned(r.score));
+    plaque(63,score,ICE);
+  } else {   // nothing hit yet: the card's two lines again, not a zero
+    box(80-36,57,72,23,SPACE); text(60,"LEAN TO FLY",ICE); text(70,"TAP TO FIRE",ICE);
+  }
+  control(MAIN,won?"PLAY AGAIN":"TRY AGAIN",true);
 }
 void flight(const View& v) {
   if(!v.run) return;
   const Run& r=*v.run;
   if(!playing(r.stage)) { endScene(r); return; }
-  if(r.stage==Stage::Explosion) { explosionScene(r); holdExit(v.holdPermille); return; }
+  if(r.stage==Stage::Explosion) { explosionScene(r); return; }
   if(r.stage>=Stage::TrenchEntry) trench(r); else space(r.ms,r.player.bank,true);
   combat(r);
   if(r.stage==Stage::Target) target(r);
   if(r.stage==Stage::Torpedo) torpedo(r);
-  player(r); effects(r); transition(r); hud(r); holdExit(v.holdPermille);
+  player(r); effects(r); transition(r); hud(r);
 }
 }  // namespace
 void draw(const View& v) {
@@ -434,11 +429,14 @@ void draw(const View& v) {
   if(scene==home) if(void* p=fastmem::take(160*160*sizeof *scene,giveBack,nullptr)) scene=static_cast<uint16_t*>(p);
   switch(v.page) {
     case Page::Title: title(v); break;
-    case Page::Calibrate: calibration(v); break;
+    case Page::Calibrate: stars(v.ms,0,false); break;   // under the card
     case Page::Brief: briefing(v); break;
     case Page::Flight: flight(v); break;
   }
   expand();
+  if(v.page==Page::Calibrate&&v.card) card(*v.card);
+  const bool flying=v.page==Page::Flight&&v.run&&playing(v.run->stage);   // in flight the sign takes a hold
+  ui::sign565(false,v.signDown,flying?v.holdPermille/1000.0f:0);
 }
 void release() { giveBack(nullptr); }
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }

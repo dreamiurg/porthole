@@ -7,6 +7,7 @@
 #include "facedown.h"
 #include "game_telemetry.h"
 #include "news.h"
+#include "teach.h"
 #include "pinlock.h"
 #include "profiles.h"
 #include "system.h"
@@ -120,6 +121,7 @@ class Shell {
   bool opened_[MAX_APPS] = {};                     // games entered since boot: debugPrint shows their pets
   shell::Profiles prof_{};
   int active_ = -1;                                // the profile on the launcher / in a game
+  shell::KidTeach teach_{};                        // whether the open game teaches itself (shell/teach.h)
   shell::KidNews news_{};                          // what the active kid has seen of Kid news (shell/news.h)
   int newsLines_[5] = {}; int newsCount_ = 0, newsPage_ = 0;   // the "New for" screen: entry indexes, best first
   shell::Light light_ = shell::LIGHT_AUTO;         // the device's brightness ("sys"/"lite")
@@ -266,7 +268,7 @@ class Shell {
   void updateApp(); void drawApp();
   int games(int* on) const;   // the launcher's games, in order: the ones switched on (demo mode: its picks first)
   // demo.cpp
-  void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
+  void enterMode(bool demo); void startOver(); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
   void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP

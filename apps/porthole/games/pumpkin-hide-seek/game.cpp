@@ -4,7 +4,7 @@
 
 namespace pumpkin {
 namespace {
-constexpr ui::Box HOME = {68, 8, 24, 22}, ACTION = {40, 119, 80, 24}, GHOST = {22, 30, 24, 24};
+constexpr ui::Box ACTION = {40, 119, 80, 24}, GHOST = {22, 30, 24, 24};
 bool inside(int x, int y, ui::Box b) {
   return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h;
 }
@@ -18,39 +18,41 @@ void Game::enter(const AppEnter& e) {
   animationMs_ = 0;
   in_ = Input{};
   round_ = Round{};
-  steady_ = tilt::Steady{};
   neutral_ = {0, 0, -1000};
   home_ = false;
-  go(Page::Intro);
+  teach_ = e.teach;
+  go(!teach_ || teach_->due() ? Page::Calibrate : Page::Intro);   // teaching (and demo): no title page
 }
 void Game::go(Page page) {
   page_ = page;
   pageMs_ = stepMs_ = 0;
-  starting_ = holding_ = ghostPending_ = false;
+  holding_ = ghostPending_ = false;
   refuseMs_ = 0;
   hold_ = ui::Hold{};
   gate_.shown(ms_);
-  if (page == Page::Calibrate) steady_ = tilt::Steady{};
+  if (page == Page::Calibrate) card_.begin(howto::TRAY, !teach_ || teach_->due());
 }
 void Game::start() {
   round_ = newRound(ms_ * 2654435761u + ++plays_);  // a fresh layout and Grandma every round
   go(Page::Play);
 }
 bool Game::action() const { return tapped(in_, ACTION); }
-bool Game::ready() const {
-  tilt::Grav neutral;
-  return steady_.get(ms_, &neutral);
-}
+// The shell's home sign at 12 o'clock: a hold during play (a hand on the case may brush it), a tap elsewhere.
 bool Game::leaving() {
-  UiAudit::add(HOME.x, HOME.y, HOME.w, HOME.h);
-  const bool pressed = in_.down && inside(in_.downX, in_.downY, HOME) && inside(in_.x, in_.y, HOME);
-  hold_.step(page_ == Page::Play && pressed, ms_);
-  return page_ == Page::Play ? hold_.progress() >= 1 : tapped(in_, HOME);
+  constexpr int R = ui::SIGN_HIT_R;
+  in_.hit(ui::SIGN_CX - R, ui::SIGN_CY - R, 2 * R, 2 * R);   // for the UI audit
+  hold_.step(page_ == Page::Play && ui::pressingSign(in_), ms_);
+  return page_ == Page::Play ? hold_.progress() >= 1 : ui::onSign(in_);
 }
+// The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts the round from
+// the grip the ring settled on. Taught, a full ring starts it.
 void Game::calibrate() {
-  if (action()) starting_ = true;
-  tilt::Grav neutral;
-  if (starting_ && steady_.get(ms_, &neutral)) { neutral_ = neutral; start(); }
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
+  if (card_.go()) {
+    neutral_ = card_.neutral();
+    start();
+    if (!fingerDown_) gate_.closed = false;   // no finger on the glass as it starts: a press right after counts
+  }
 }
 void Game::sign(uint32_t dt, float roll) {
   // Hidden while a finger that touched the sign stays down, wherever it drifts (a 6-year-old presses 1-3 s, double
@@ -75,8 +77,10 @@ void Game::play(uint32_t dt) {
     ghostPending_ = false;
     stepMs_ -= STEP_MS;
   }
-  if (round_.caught || round_.won)   // score: the candies picked up
+  if (round_.caught || round_.won) {   // score: the candies picked up
     telemetry::roundFinished({name(), 0, round_.won ? "won" : "lost", (long)(round_.elapsed / 1000), round_.got});
+    if (teach_) teach_->done();   // a round played to its end: the card goes to the ring alone
+  }
   if (round_.caught) go(Page::Catch);
   else if (round_.won) go(Page::Won);
 }
@@ -87,8 +91,8 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   pageMs_ += dt;
   animationMs_ += dt;
   in_ = in;
+  fingerDown_ = in.down;
   gate_.filter(in_, ms_);
-  steady_.add(in_.gx, in_.gy, in_.gz, ms_);
   if (leaving()) { home_ = true; return; }
   switch (page_) {
     case Page::Intro: if (action()) go(Page::Calibrate); break;
@@ -107,7 +111,8 @@ void Game::render() {
   v.pageMs = pageMs_; v.animationMs = animationMs_;
   v.beamX = beamX(round_);
   v.searching = searching(round_); v.warning = warning(round_);
-  v.ready = ready(); v.starting = starting_;
+  v.card = page_ == Page::Calibrate ? &card_ : nullptr;
+  v.homeDown = ui::pressingSign(in_);
   v.exposure = (float)round_.exposure / CATCH_MS;
   v.homeHold = hold_.progress();
   for (int i = 0; i < CANDIES; i++) v.candy[i] = round_.candy[i];
@@ -129,8 +134,9 @@ const char* Game::screenName() const {
   return N[(unsigned)page_];
 }
 void Game::debugPrint() {
-  printf("[pumpkin x=%d hidden=%d elapsed=%u exposure=%u ready=%d starting=%d]\n", (int)round_.x,
-         round_.hidden, (unsigned)round_.elapsed, (unsigned)round_.exposure, ready(), starting_);
+  printf("[pumpkin x=%d hidden=%d elapsed=%u exposure=%u card=%d ring=%d elbows=%d]\n", (int)round_.x,
+         round_.hidden, (unsigned)round_.elapsed, (unsigned)round_.exposure, (int)card_.phase(), (int)(card_.ring() * 100),
+         (int)card_.elbows());
   printf("got=%u door=%d phase=%d move=%d checking=%d phew=%d\n", (unsigned)round_.got, doorOpen(round_),
          (int)round_.phase, (int)round_.move, checking(round_), round_.phew > 0);
   printf("ghost=%d distract=%d heard=%d rustle=%d startle=%d refused=%d scared=%d\n", round_.ghostUsed,

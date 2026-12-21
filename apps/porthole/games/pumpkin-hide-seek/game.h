@@ -1,5 +1,6 @@
 #pragma once
 #include "app.h"
+#include "howto.h"
 #include "render.h"
 #include "rules.h"
 #include "tilt.h"
@@ -31,21 +32,22 @@ class Game final : public App {
   Round round_;
   Input in_;
   ui::FreshGate gate_;
+  bool fingerDown_ = false;   // this frame's touch before gate_ hid it
   ui::Hold hold_;
-  tilt::Steady steady_;
+  howto::Card card_;   // Calibrate: the how-to card; its ring's grip is the round's neutral
+  Teach* teach_ = nullptr;
   tilt::Grav neutral_ = {0, 0, -1000};
   uint32_t ms_ = 0, pageMs_ = 0, animationMs_ = 0, stepMs_ = 0, plays_ = 0;
   // The sign's "no" (away from cover) lingers REFUSE_MS once a finger stops asking: five frames at 200 ms, long enough
   // to see, short enough to retry. refuseMs_ is what is left of it, REFUSE_MS while the finger still asks.
   static constexpr uint32_t REFUSE_MS = 1000;
   uint32_t refuseMs_ = 0;
-  bool starting_ = false, home_ = false, holding_ = false, ghostPending_ = false;
+  bool home_ = false, holding_ = false, ghostPending_ = false;
   void go(Page page);
   void start();
   void calibrate();
   void play(uint32_t dt);
   void sign(uint32_t dt, float roll);
-  bool ready() const;
   bool action() const;
   bool leaving();
 };

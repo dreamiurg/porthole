@@ -25,6 +25,19 @@ class NewSpots {
   ~NewSpots() = default;
 };
 
+// When to teach the game (the how-to card, os/howto.h; the shell's rule is shell/teach.h): due() for every open in demo
+// mode, and on a profile until it finishes a first round of this game, and again after two weeks away. A game asks it
+// in enter() and calls done() when a round ends finished (not quit). A due game also goes straight to play: its pickers,
+// garages, level maps, difficulty and title pages wait until after that round.
+class Teach {
+ public:
+  virtual bool due() const = 0;
+  virtual void done() = 0;
+
+ protected:
+  ~Teach() = default;
+};
+
 // Everything enter() gets, bundled because the complexity gate caps functions at 5 parameters.
 // saves[i] belongs to all[i]; a game may read other profiles' saves (Paw Street) but only writes who's.
 // daylight: the kid picked a brightness on the launcher, so the game draws day whatever the clock says (tint() returns
@@ -49,6 +62,7 @@ struct AppEnter {
   bool demo = false;
   // who's blob in the game's sideStore() (App, below), as loaded; {nullptr, 0} when there is none or no side store.
   SaveSlot side{};
+  Teach* teach = nullptr;   // nullptr off the shell (tests): teach every time
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the

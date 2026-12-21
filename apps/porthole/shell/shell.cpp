@@ -256,6 +256,7 @@ int Shell::appStores(const char** out) const {
     out[n++] = apps_[k]->store();
     if (apps_[k]->sideStore()) out[n++] = apps_[k]->sideStore();
   }
+  if (n < MAX_STORES) out[n++] = shell::TEACH_NS;   // erased with the profile like a save
   return n;
 }
 int Shell::createProfile(const char* name, uint8_t age, const char* code) {   // a board set up outside the wizard
@@ -303,7 +304,8 @@ void Shell::openIdx(int k) {
   if (app_->sideStore()) { sideLen_ = shell::loadRetry(*st_, app_->sideStore(), shell::key('s', active_), side_, shell::BLOB_MAX); unreadSide_ = st_->failed(); }
   wallet_ = savedStars_ = openedStars_ = rec().stars;   // before enter: a game may read or pay them there
   AppEnter e{&all[who], all, saves, n, now_, ms_, light_ != shell::LIGHT_AUTO, &wallet_, SPR_AVATARS, NUM_AVATARS, &rec().book, &news_};
-  e.demo = demo_; e.side = {side_, sideLen_};
+  teach_.open(*st_, active_, app_->store(), now_, demo_);
+  e.demo = demo_; e.side = {side_, sideLen_}; e.teach = &teach_;
   app_->enter(e);
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;

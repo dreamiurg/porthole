@@ -79,7 +79,10 @@ void join() { while (g_alive.load(std::memory_order_acquire)) std::this_thread::
 }  // namespace
 
 bool ask(const Ask& a) {
-  if (g_alive.load(std::memory_order_acquire)) return false;
+  // A writer that said READY or FAILED has only its last store left: wait it out, so a line asked for at once after
+  // the last one is never refused. One still writing, or cancelled and not yet stopped, is busy.
+  if (g_alive.load(std::memory_order_acquire) && (state() == WORKING || state() == IDLE)) return false;
+  join();
   if (!g_engine) {
     void* p = llm::ram(sizeof(Engine));
     if (!p) return false;

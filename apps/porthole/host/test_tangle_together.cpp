@@ -301,7 +301,7 @@ void labIgnored() {
   r[0].g->debugCmd("lab");
   uint32_t t = 600;
   r.run(t, 600); t += 600;
-  for (const ui::Box& b : {paint::labStep(0), paint::labStep(3), paint::labStep(3), paint::LAB_USE, paint::LAB_USE, paint::LAB_BACK}) {
+  for (const ui::Box& b : {paint::labStep(0), paint::labStep(3), paint::labStep(3), paint::LAB_USE, paint::LAB_USE, ui::Box{ui::SIGN_CX - 12, ui::SIGN_CY - 11, 24, 22}}) {
     r[0].tap(b);
     r.run(t, 300); t += 300;
   }

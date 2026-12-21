@@ -1,12 +1,13 @@
 // Marble Kick: a wooden labyrinth toy seen from above, a felt pitch inside. Tilt the device and the ball rolls; roll it
 // past the pegs into the goal cut into the rim. Tilt is the only control: during play a brush of the glass does
-// nothing, and leaving takes holding the home knob. Nothing punishes: no timer, no lives; a hole only sends the ball
+// nothing, and leaving takes holding the home sign. Nothing punishes: no timer, no lives; a hole only sends the ball
 // back to the start; a level is only not finished yet. Runs as an App in the Porthole shell, all on the RGB565 surface.
 // Rules: physics.h, levels.h, tune.h; save: save.h; look: render.h.
 // Design: docs/superpowers/specs/2026-09-27-marble-kick-design.md.
 #pragma once
 #include <stdint.h>
 #include "app.h"
+#include "howto.h"
 #include "physics.h"
 #include "render.h"
 #include "canvas.h"
@@ -43,22 +44,18 @@ class Game final : public App {
   bool daylight_ = false;                    // AppEnter::daylight
   Input in_{};
   ui::FreshGate gate_;            // every page change ignores touches for a moment (os/ui.h)
-  ui::Hold hold_;                 // Play: the home knob held
+  ui::Hold hold_;                 // Play: the home sign held
   Screen screen_ = SC_CALIBRATE;
   int level_ = 0;                 // the level on the tray (index into LEVELS)
   Grav neutral_ = {0, 0, -1000};  // gravity as the kid held the device when play started
   Ball ball_{};
   uint32_t stepMs_ = 0;           // time not yet simulated, under one STEP_MS
-  // Calibrate: the last frames' gravity (the neutral is their steady average), and the dish: a small ball rolling on
-  // the tilt away from `ref_`, which follows gravity over about a second, so holding still settles it in the middle.
-  tilt::Steady steady_;
-  tilt::Follow ref_;
-  bool starting_ = false;         // the button was pressed, play starts once held steady
-  Vec dish_{}, dishV_{};
-  uint32_t dishMs_ = 0;           // the dish's time not yet simulated, under one STEP_MS
+  howto::Card card_;              // Calibrate: the how-to card; its ring's grip is play's neutral
+  Teach* teach_ = nullptr;        // AppEnter::teach
+  bool firstRun_ = false;         // a visit that teaches: the level coin and the Goal page's stars wait for one goal
   // What each of the panel's two buffers holds (os/canvas.h): this page, its movers (the ball, the moving pegs, a
-  // moving goal; the dish's ball) as boxes with keys, and the rest of its state as `look` (pressed buttons, the hold
-  // ring, the dish's glow, stars picked up, the confetti's frame).
+  // moving goal; the card's ring) as boxes with keys, and the rest of its state as `look` (pressed buttons, the hold
+  // ring, the card's lines, stars picked up, the confetti's frame).
   static constexpr int MAX_MOVERS = 2 + MAX_PEGS;
   using Mover = canvas::Mover;
   canvas::Frames<MAX_MOVERS> frames_;
@@ -69,19 +66,17 @@ class Game final : public App {
   bool pressingBox(int cx, int cy, int half) const;
   bool goPressed() const;
   bool leaving();
-  float hold() const;             // Play: how far holding the knob has got to leaving, 0..1 (os/ui.h)
+  float hold() const;             // Play: how far holding the home sign has got to leaving, 0..1 (os/ui.h)
   int pressedCoin() const;        // Done: the coin under the finger, or -1
-  bool ready() const;             // Calibrate: the dish's ball has settled in the middle
   Mover ballMover() const;
   int movers(Mover* out) const;
   uint32_t look() const;
   void draw();
-  void updateCalibrate(uint32_t dt); void drawCalibrate();
-  void rollDish(uint32_t dt);
+  void updateCalibrate(); void drawCalibrate();
   void updatePlay(uint32_t dt); void drawPlay();
   void updateGoal(); void drawGoal();
   void updateDone(); void drawDone();
-  void drawTray(bool things);     // the tray, the level's things (or none), the goalposts, the ball, the knob
+  void drawTray(bool things);     // the tray, the level's things (or none), the goalposts, the ball, the bumper
   void drawShadows(bool things, const paint::Mouth& m) const;
   void drawThings() const;
   void drawBall() const;

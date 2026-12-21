@@ -54,23 +54,33 @@ struct MemRadio final : lan::Radio {
 uint8_t AVATAR_PX[4][20 * 20];
 const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_PX[1]}, {20, 20, AVATAR_PX[2]}, {20, 20, AVATAR_PX[3]}};
 
+const SaveSlot* racedBefore() {   // a kid who has finished a race before: Rally opens on the track cards
+  static const Save s = [] { Save v{}; v.finishes = 1; seal(v); return v; }();
+  static const SaveSlot slot{&s, sizeof s};
+  return &slot;
+}
+
 struct Kid {
   Game g;
   InputTracker tracker;
   uint32_t ms = 1000, wallet = 0;
   Profile who;
+  bool holding = false;   // on the ring page: the puck lifted like a wheel (until then it lies flat there)
   std::vector<uint16_t> fb = std::vector<uint16_t>(480 * 480);
-  Kid(const char* name, uint8_t avatar, lan::Radio* r) : who{avatar, {}, avatar, 8, 0} {
+  Kid(const char* name, uint8_t avatar, lan::Radio* r, bool raced = true) : who{avatar, {}, avatar, 8, 0} {
     snprintf(who.name, sizeof who.name, "%s", name);
     lan::setRadio(r);
     gfx565::target(fb.data());
-    g.enter(AppEnter{&who, &who, nullptr, 1, 1000000, ms, false, &wallet, AVATARS, 4});
+    g.enter(AppEnter{&who, &who, raced ? racedBefore() : nullptr, 1, 1000000, ms, false, &wallet, AVATARS, 4});
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
   void frame(bool down = false, int x = 0, int y = 0) {
     ms += 40;
     Input in = tracker.step(down, x, y, ms);
-    in.gx = 0; in.gy = 1000; in.gz = 0;   // held upright, like a wheel
+    const bool ring = g.screen() == Game::Screen::Calibrate;
+    holding = holding && ring;   // each ring page waits for its own lift
+    const bool turn = ring && holding && g.card().phase() == howto::SHOW;   // a taught first race: a turn starts it
+    in.gx = turn ? 342 : 0; in.gy = ring && !holding ? 0 : turn ? 940 : 1000; in.gz = ring && !holding ? -1000 : 0;   // held upright, like a wheel
     gfx565::target(fb.data());
     g.update(1000000 + ms / 1000, ms, in);
     g.render();
@@ -115,10 +125,12 @@ struct Room {
     assert(kid[0]->g.duo().host);
     for (int i = 1; i < kids; i++) assert(!kid[i]->g.duo().host);
   }
+  // A kid lifts the puck like a wheel on the ring page and holds it still: the ring fills, and that is ready.
+  void hold(int who) { kid[who]->holding = true; wait(1800); }
   void grips(int kids) {
-    wait(600);
-    for (int i = 0; i < kids; i++) tap(i, paint::NEXT);
-    wait(400);
+    wait(200);
+    for (int i = 0; i < kids; i++) kid[i]->holding = true;
+    wait(2000);
   }
   void toRace(int kids = -1) {
     if (kids < 0) kids = n();
@@ -216,7 +228,7 @@ void againThenLeave(Room& r, int kids) {
   r.grips(kids);
   for (int i = 0; i < kids; i++) assert(r[i].screen() == Game::Screen::Race);
   r.wait(1000);
-  for (int f = 0; f < 18; f++) { r[kids - 1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); for (int i = 0; i < kids - 1; i++) r[i].frame(); }
+  for (int f = 0; f < 18; f++) { r[kids - 1].frame(true, 80, 12); for (int i = 0; i < kids - 1; i++) r[i].frame(); }
   r.wait(100);
   r.tap(kids - 1, paint::TRACKS_BTN);
   r.tap(kids - 1, paint::YES);
@@ -253,7 +265,7 @@ void pauseAll() {
   Room r(3);
   r.toRace();
   r.wait(4000);
-  for (int f = 0; f < 18; f++) { r[0].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[1].frame(); r[2].frame(); }
+  for (int f = 0; f < 18; f++) { r[0].frame(true, 80, 12); r[1].frame(); r[2].frame(); }
   r.wait(300);
   assert(r[0].screen() == Game::Screen::Pause);
   const float held = r[2].g.race().car[PLAYER].dist;
@@ -291,8 +303,8 @@ void notReady() {
   Room r(3);
   r.join();
   r.wait(600);
-  r.tap(0, paint::NEXT);
-  r.tap(1, paint::NEXT);
+  r.hold(0);
+  r.hold(1);
   r.wait(together::READY_WAIT_MS - 3000);
   assert(r[0].screen() == Game::Screen::Calibrate && r[0].g.duo().waiting);   // still waiting for Kai
   r.wait(4000);
@@ -305,19 +317,19 @@ void notReady() {
   Room two(2);
   two.join();
   two.wait(600);
-  two.tap(0, paint::NEXT);
+  two.hold(0);
   two.wait(together::READY_WAIT_MS + 2000);
   assert(two[0].screen() == Game::Screen::Calibrate && two[1].screen() == Game::Screen::Calibrate);
   two.wait(10000);   // the friend comes back long after the first grip: the race starts, it is not given up
-  two.tap(1, paint::NEXT);
+  two.hold(1);
   two.wait(1500);
   assert(two[0].screen() == Game::Screen::Race && two[1].screen() == Game::Screen::Race);
   // The host itself not ready: it steps out and the next one starts the race.
   Room h(3);
   h.join();
   h.wait(600);
-  h.tap(1, paint::NEXT);
-  h.tap(2, paint::NEXT);
+  h.hold(1);
+  h.hold(2);
   h.wait(together::READY_WAIT_MS + 2 * party::DROP_MS + 2000);
   assert(h[0].screen() == Game::Screen::Tracks && h[1].screen() == Game::Screen::Race && h[2].screen() == Game::Screen::Race);
   // The left-out kid's board goes quiet mid-race after the other racer did: Sam, alone, races on.
@@ -336,8 +348,10 @@ void wokeToRaceWithoutMe() {
       Room r(3);
       r.join();
       r.wait(600);
-      for (int i = 0; i < 3; i++) r.tap(i, paint::NEXT);
+      r.hold(sleeper);
+      assert(r[sleeper].g.duo().waiting);   // its grip set, the others' not yet
       r.pull(sleeper);
+      for (int i = 0; i < 3; i++) if (i != sleeper) r.hold(i);
       r.wait(party::DROP_MS + 3000);
       const int a = sleeper ? 0 : 1, b = sleeper == 2 ? 1 : 2;
       assert(r[a].screen() == Game::Screen::Race && r[b].screen() == Game::Screen::Race);
@@ -359,7 +373,7 @@ void pauseCapped() {
   Room r(3);
   r.toRace();
   r.wait(4000);
-  for (int f = 0; f < 18; f++) { r[2].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[1].frame(); }
+  for (int f = 0; f < 18; f++) { r[2].frame(true, 80, 12); r[0].frame(); r[1].frame(); }
   r.wait(300);
   assert(r[2].screen() == Game::Screen::Pause && r[0].g.duo().paused);
   assert(r[0].g.duo().pauseIn >= 9 && r[0].g.duo().pauseIn <= 10);
@@ -382,7 +396,7 @@ void hostHomeFirst() {
   r[0].g.debugCmd("lastlap");
   r.wait(6000);
   assert(r[0].screen() == Game::Screen::Results);
-  for (int f = 0; f < 18; f++) { r[1].frame(true, paint::LAP.x + 4, paint::LAP.y + 4); r[0].frame(); r[2].frame(); }
+  for (int f = 0; f < 18; f++) { r[1].frame(true, 80, 12); r[0].frame(); r[2].frame(); }
   r.wait(300);
   assert(r[1].screen() == Game::Screen::Pause);
   const float held = r[0].g.race().car[CARS - 1].dist;
@@ -510,14 +524,14 @@ void aloneAtTheEnd() {
 void backOut() {
   Room r(3);
   r.join();
-  r.tap(2, paint::BACK);
+  r.tap(2, paint::SIGN);
   r.wait(400);
   assert(r[2].screen() == Game::Screen::Tracks && r[0].screen() == Game::Screen::Calibrate && r[1].g.duo().mate[1].gone);
   r.grips(2);
   assert(r[0].screen() == Game::Screen::Race && r[1].screen() == Game::Screen::Race);
   Room two(2);
   two.join();
-  two.tap(1, paint::BACK);
+  two.tap(1, paint::SIGN);
   two.wait(400);
   assert(two[0].screen() == Game::Screen::Tracks && two[1].screen() == Game::Screen::Tracks);
 }
@@ -534,6 +548,27 @@ void fifth() {
   for (uint32_t e = 0; e < party::GATHER_MS + 1000; e += 40) { r.wait(40); ann.frame(); }   // r.wait moves the air
   for (int i = 0; i < 4; i++) assert(r[i].screen() == Game::Screen::Calibrate);
   assert(ann.screen() == Game::Screen::Tracks && !ann.g.duo().on);
+}
+
+// A kid's first race (or demo mode) opens on the ring page, but listens a moment first: two such boards entering
+// together, or one beside a board on the cards, open the cards with Race! instead. Alone, it stays on the ring page and
+// its radio goes off (a solo race).
+void firstRaceNearAFriend() {
+  Air air;
+  MemRadio a(&air, 11), b(&air, 22);
+  Kid sam("Sam", 0, &a, false), oki("Oki", 1, &b, false);
+  assert(sam.screen() == Game::Screen::Calibrate && oki.screen() == Game::Screen::Calibrate);
+  for (int i = 0; i < 25; i++) { air.now++; sam.frame(); oki.frame(); }
+  assert(sam.screen() == Game::Screen::Tracks && oki.screen() == Game::Screen::Tracks);
+  assert(sam.g.duo().mates == 1 && oki.g.duo().mates == 1);
+  Air quiet;
+  MemRadio d(&quiet, 44);
+  Kid kai("Kai", 2, &d, false);
+  for (int i = 0; i < 40; i++) { quiet.now++; kai.frame(); }
+  assert(kai.screen() == Game::Screen::Calibrate && !d.on);   // nobody near: the first race, radio off
+  kai.holding = true;
+  for (int i = 0; i < 60; i++) kai.frame();
+  assert(kai.screen() == Game::Screen::Race && !kai.g.duo().on && !d.on);
 }
 
 // No radio: no Race!, and the top of the cards does nothing.
@@ -646,6 +681,7 @@ int main() {
   fieldOfFive();
   drawn();
   noRadio();
+  firstRaceNearAFriend();
   cards();
   for (int kids = 2; kids <= 4; kids++) wholeRace(kids);
   tailwind();

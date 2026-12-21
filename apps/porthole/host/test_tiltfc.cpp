@@ -7,6 +7,7 @@
 // matches in step with the rules (`build/host/test_tiltfc --write-playtests` rewrites them).
 // Run: make test
 #include "host/check.h"
+#include <ctype.h>
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
@@ -158,7 +159,24 @@ static void goals() {
   m = parked(at, -1, {-20, 176});   // into their own goal
   m.ball.v = {0, 300};
   stepN(m, 20);
-  CHECK(m.scored == CORAL && m.score[CORAL] == 1);
+  CHECK(m.scored == CORAL && m.score[CORAL] == 1 && !m.ownGoal);   // nobody's touch: coral's goal
+  // An own goal: in off the kid's side's last touch (an outfield player's or the keeper's), never off coral's shot,
+  // and never a goal at the other end.
+  const int8_t touches[] = {0, 1, TEAL_KEEPER, 3, 4};
+  for (int8_t who : touches) {
+    m = parked(at, -1, {-20, 176});
+    m.ball.v = {0, 300};
+    m.ball.kicker = who;
+    stepN(m, 20);
+    CHECK(m.scored == CORAL && m.ownGoal == (teamOf(who) == TEAL));
+    kickoff(m, TEAL);
+    CHECK(!m.ownGoal);
+  }
+  m = parked(at, -1, {10, -175});
+  m.ball.v = {0, -300};
+  m.ball.kicker = 3;   // coral's own goal is the kid's goal
+  stepN(m, 20);
+  CHECK(m.scored == TEAL && !m.ownGoal);
 }
 
 // After a goal the side that conceded kicks off: everyone back in place (coral's the teal places turned half round),
@@ -246,6 +264,43 @@ static void kickoffWait() {
   CHECK(m.ball.owner == 0);
   stepN(m, 300);
   CHECK(m.ball.owner != 0);
+}
+
+// A dead ball: a carrier pinning it into a corner (a forward tip with no tap took #10 to the end line beside the goal,
+// where coral could not reach it, for minutes) is whistled after DEAD_BALL_MS and the kid's side takes it at the
+// nearest spot off the walls, coral waiting as at a kickoff. Then every held tilt, into each corner, wall and goal,
+// at every level: no ball stays within 20 px of one spot for 5 s.
+// The longest the ball stays within 20 px of one spot in a whole match with `tilt` held and no tap (kickoffs count).
+static uint32_t longestStill(uint8_t level, uint32_t seed, Vec tilt) {
+  Match g = start(level, seed);
+  Vec at = g.ball.p;
+  uint32_t since = 0, longest = 0;
+  while (!finished(g)) {
+    step(g, tilt, false);
+    if (g.scored >= 0) { if (finished(g)) break; kickoff(g, 1 - g.scored); at = g.ball.p; since = g.ms; continue; }
+    if (dist(g.ball.p, at) > 20) { at = g.ball.p; since = g.ms; }
+    if (g.ms - since > longest) longest = g.ms - since;
+  }
+  return longest;
+}
+static void deadBalls() {
+  const Vec corner[PLAYERS] = {{-112, -160}, {-110, 120}, {0, KEEPER_Y}, {-80, -160}, {120, -150}, {0, -KEEPER_Y}};
+  Match m = parked(corner, 0);
+  const Vec up = tiltAt({0, -1});
+  for (int i = 0; i < 100; i++) step(m, up, false);
+  const Vec pinned = m.ball.p;
+  CHECK(m.ball.owner == 0 && pinned.y < -(HALF_H - BALL_R - 3) && pinned.x < -GOAL_HALF);   // in the corner, his
+  uint32_t still = m.ms;
+  while (dist(m.ball.p, pinned) < 20 && m.ms < still + 2 * DEAD_BALL_MS) step(m, up, false);
+  CHECK(m.ms - still < DEAD_BALL_MS);   // whistled (the clock counts from when it stopped moving)...
+  CHECK(m.ball.owner == 0 && m.kickoffOn);   // ...his ball, a kickoff's wait
+  CHECK(fabsf(m.ball.p.x - -DROP_X) < 1 && fabsf(m.ball.p.y - -DROP_Y) < 1);
+  CHECK(aim(m, 0, {0, -1}).kind != Kick::SHOOT);   // a restart, not a chance on goal
+  for (int j = 3; j <= 4; j++) CHECK(dist(m.pl[j].p, m.ball.p) >= CIRCLE_R + PLAYER_R - 0.5f);
+  for (float dx = -1; dx <= 1; dx++)
+    for (float dy = -1; dy <= 1; dy++)
+      for (uint8_t level = 0; level < LEVELS; level++)
+        for (uint32_t seed = 1; seed <= 6; seed++) CHECK(longestStill(level, seed, tiltAt(unit({dx, dy}))) < 5000);
 }
 
 // ---- the challenge: three ways to play, as bots deciding once per 40 ms frame
@@ -391,8 +446,8 @@ struct Rig {
   void tap(int x, int y) { frame(true, x, y); frame(true, x, y); frame(false, x, y); }   // the sim's `tap`: 80 ms
   bool on(const char* screen) const { return !strcmp(game.screenName(), screen); }
 };
-// Where the signs are, logical px: the leave sign on the left, the go sign on the Full time page.
-constexpr int LEAVE_X = 17, LEAVE_Y = 80, GO_X = 80, FT_GO_Y = 125;
+// Where the signs are, logical px: the way home at 12 o'clock, the go sign on the Full time page.
+constexpr int LEAVE_X = ui::SIGN_CX, LEAVE_Y = ui::SIGN_CY, GO_X = 80, FT_GO_Y = 125;
 static void toMatch(Rig& r) {   // calibrated as held, through the Kickoff page's 3-2-1
   r.wait(200);
   r.game.debugCmd("kickoff");
@@ -553,12 +608,20 @@ static void noSkipping() {
 
 // Every string drawn is in the font's glyphs (a glyph outside them draws nothing), and fits on a shirt or a tile.
 static void strings() {
-  const char* all[PLAYERS + 2] = {paint::GOAL_WORD, "0123456789"};
-  for (int i = 0; i < PLAYERS; i++) all[2 + i] = paint::NUMBERS[i];
+  const char* all[PLAYERS + 6] = {paint::GOAL_WORD, "0123456789", paint::OOPS_WORD, paint::OTHER_WAY,
+                                 paint::THEY_WORD, paint::SCORED_WORD};
+  for (int i = 0; i < PLAYERS; i++) all[6 + i] = paint::NUMBERS[i];
   for (const char* s : all)
-    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && FONT18.glyphs[*c - 31].boxW > 0);
+    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && (*c == ' ' || FONT18.glyphs[*c - 31].boxW > 0));
   for (const char* s : paint::NUMBERS) CHECK(font::textWidth(FONT18, s) <= 2 * 15 + 2);   // the shirt, 30 px across
   CHECK(font::textWidth(FONT64, paint::GOAL_WORD) <= 2 * (HALF_W - 3));
+  CHECK(font::textWidth(FONT64, paint::OOPS_WORD) <= 2 * (HALF_W - 3) && font::textWidth(FONT36, paint::OTHER_WAY) <= 2 * (HALF_W - 3));
+  CHECK(font::textWidth(FONT36, paint::THEY_WORD) <= 2 * (HALF_W - 3) && font::textWidth(FONT36, paint::SCORED_WORD) <= 2 * (HALF_W - 3));
+  // the card's words, drawn in capitals
+  const char* card[] = {paint::LINES.first, paint::LINES.second, "Hold it flat", "Keep still",
+                        "Rest your elbows", "Tip to start"};
+  for (const char* s : card)
+    for (const char* ch = s; *ch; ch++) CHECK(strchr(GLYPHS, toupper(*ch)) && (*ch == ' ' || FONT26.glyphs[toupper(*ch) - 31].boxW > 0));
 }
 
 // ---- drawing: every frame drawn into the panel's two buffers by turns, repainting only what moved, equals the frame
@@ -640,6 +703,48 @@ static int tiltingAtFullTime(Rig& r, uint16_t (*bufs)[gfx565::W * gfx565::H], ui
     if (!drawnRight(r.game, bufs[f & 1], whole) && bad++ < 5) printf("Full time frame %d: the incremental frame differs\n", f);
   }
   return bad;
+}
+// Whose goal it was picks the Goal page: the kid's (and coral's own goal) GOAL! on the kid's teal plate, coral's by its
+// own play THEY SCORED on coral's, an own goal by the kid's side OOPS! on the leave sign's blue. The digit that changed
+// blinks (250 ms on, 250 off), the other stays.
+static constexpr uint16_t c565(uint32_t c) { return (uint16_t)((c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F)); }
+static int count(const uint16_t* px, uint16_t c, const canvas::Box& b) {
+  int n = 0;
+  for (int y = b.y0; y < b.y1; y++)
+    for (int x = b.x0; x < b.x1; x++) n += px[y * gfx565::W + x] == c;
+  return n;
+}
+static void goalPages() {
+  static uint16_t px[gfx565::W * gfx565::H];
+  constexpr uint32_t TEAL_RGB = 0x7FDCCF, CORAL_RGB = 0xF0735E, SIGN_RGB = 0x2C4A5E;
+  const struct { const char* cmd; int team; uint32_t face; } KINDS[] = {
+      {"goalteal", TEAL, TEAL_RGB}, {"goalcoral", CORAL, CORAL_RGB}, {"goalown", CORAL, SIGN_RGB}};
+  constexpr int TX0 = paint::BOARD_X - 14, TX1 = paint::BOARD_X + 14;   // inside a scoreboard tile, round its digit
+  const int tileY[2] = {gfx565::CY + 21 + 9, gfx565::CY - 21 - paint::TILE + 9};   // teal's tile, coral's
+  for (const auto& k : KINDS) {
+    Rig r;
+    r.enter({nullptr, 0});
+    toMatch(r);
+    r.game.debugCmd(k.cmd);
+    CHECK(r.on("fc_goal") && r.game.match().score[k.team] == 1);
+    gfx565::target(px);
+    r.game.render();
+    int faces[3];
+    for (int i = 0; i < 3; i++) faces[i] = count(px, c565(KINDS[i].face), {60, 140, 420, 340});
+    for (int i = 0; i < 3; i++) CHECK((faces[i] > 8000) == (KINDS[i].face == k.face));   // only its own plate
+    const uint16_t shirt[2] = {c565(TEAL_RGB), c565(CORAL_RGB)};
+    int ink[2][2];   // [phase][team]: pixels on a tile that are not its shirt (the digit)
+    for (int phase = 0; phase < 2; phase++) {
+      r.frame(false);
+      gfx565::target(px);
+      r.game.render();
+      for (int t = 0; t < 2; t++)
+        ink[phase][t] = (TX1 - TX0) * 28 - count(px, shirt[t], {TX0, tileY[t], TX1, tileY[t] + 28});
+      r.wait(240);
+    }
+    CHECK(ink[0][k.team] > 50 && ink[1][k.team] == 0);              // the changed digit: on, then off
+    CHECK(ink[0][1 - k.team] > 50 && ink[1][1 - k.team] > 50);      // the other: on throughout
+  }
 }
 static void incrementalEqualsFull() {
   static const char* const PAGES[Game::SC_COUNT] = {"fc_calibrate", "fc_kickoff", "fc_match", "fc_goal", "fc_fulltime"};
@@ -767,6 +872,7 @@ int main(int argc, char** argv) {
   whistle();
   kickoffWait();
   levelTap();
+  deadBalls();
   challenge();
   saveBlob();
   fullTimeSaves();
@@ -776,6 +882,7 @@ int main(int argc, char** argv) {
   holdCountsOnTheSign();
   noSkipping();
   strings();
+  goalPages();
   incrementalEqualsFull();
   dayOnPickedLight();
   playtestMatches(false);

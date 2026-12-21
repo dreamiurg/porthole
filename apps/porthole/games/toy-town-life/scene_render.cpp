@@ -62,11 +62,11 @@ const char* headerLabel(const State& s,int p,bool title,const char* heading) {
  if(s.page>=PARK_SEARCH && s.page<=PARK_FOUND) return heading;
  return PLACES[p];
 }
-void sceneHeader(const State& s,int p,bool title,bool pause,const char* heading) {
- const bool depart=!title && !pause && (s.page==PACK || s.page==CAFE_MENU);
- const int w=depart ? 96 : 194;
- gfx565::roundRect({198,57,w,35},13,PAPER);
- text(headerLabel(s,p,title,heading),202,61,w-8,28);
+void sceneHeader(const State& s,int p,bool title,const char* heading) {   // under the sign, left of Go or Tray
+ const bool depart=!title && (s.page==PACK || s.page==CAFE_MENU);
+ const int w=depart ? 100 : 194, x=depart ? 190 : 143;
+ gfx565::roundRect({x,74,w,32},13,PAPER);
+ text(headerLabel(s,p,title,heading),x+4,76,w-8,28);
 }
 void sceneActors(const State& s,int p) {
  if(p==SCHOOL) {
@@ -108,14 +108,14 @@ void speech(const char* words) {
 }
 void Game::drawSceneCard(int i,int n) {
   const auto b=sceneui::card(i,n);
-  const bool packed=!title_ && !pause_ && s_.page==PACK && (s_.bag&(1<<i));
-  frame(b,touching(b),packed || (!title_ && !pause_ && s_.page==SCHOOL_INTRO && i==0));
+  const bool packed=!title_ && s_.page==PACK && (s_.bag&(1<<i));
+  frame(b,touching(b),packed || (!title_ && s_.page==SCHOOL_INTRO && i==0));
   const int w=b.w*3-14;
   const int h=font::textHeight(art::ACTION,labels_[i],w,0);
   const int pictureH=b.h*3-h-14;
   const gfx565::Rect picture={b.x*3+8,b.y*3+5,w,pictureH};
   if(pictureH>=12) {
-   if(title_ || pause_) {
+   if(title_) {
     if(i==1 && title_) art::detail(s_,picture,0);
     else art::placePicture(i==0 ? s_.destination+1 : 0,picture);
    } else sceneui::picture(s_,i,picture);
@@ -123,20 +123,19 @@ void Game::drawSceneCard(int i,int n) {
   text(labels_[i],b.x*3+7,(b.y+b.h)*3-h-9,w,h);
 }
 void Game::drawSceneCards() {
- const int n=title_ || pause_ ? 3 : sceneui::count(s_);
+ const int n=title_ ? 3 : sceneui::count(s_);
  for(int i=0;i<n;++i) drawSceneCard(i,n);
- frame(sceneui::BACK,touching(sceneui::BACK)); text("<",sceneui::BACK.x*3+3,sceneui::BACK.y*3+12,66,40);
- if(!title_ && !pause_ && (s_.page==PACK || s_.page==CAFE_MENU)) {
+ if(!title_ && (s_.page==PACK || s_.page==CAFE_MENU)) {
   frame(sceneui::DEPART,touching(sceneui::DEPART));
   text(s_.page==PACK ? "Go" : "Tray",sceneui::DEPART.x*3+6,sceneui::DEPART.y*3+17,60,30);
  }
 }
 void Game::drawScene() {
- if(!title_ && !pause_ && s_.page==SCHOOL_HANG) { drawDisplay(); return; }
+ if(!title_ && s_.page==SCHOOL_HANG) { drawDisplay(); return; }
  const State visual=rememberedScene(s_);
  const int p=title_ ? (int)HOME : sceneui::place(visual);
  art::background(title_ || s_.page==MAP ? 0 : p==HOME ? 1 : p+1);
- sceneHeader(visual,p,title_,pause_,heading_); sceneActors(visual,p);
+ sceneHeader(visual,p,title_,heading_); sceneActors(visual,p);
  int x=visual.worldX,y=visual.worldY;
  if(walking_) { const int t=(int)(ms_-walkFrom_); x=walkX_+(targetX_-walkX_)*t/600; y=walkY_+(targetY_-walkY_)*t/600; }
  x=sceneui::walkX(visual,x);

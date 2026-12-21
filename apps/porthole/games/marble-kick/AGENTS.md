@@ -13,14 +13,16 @@ contract, module map and Save layout.
 ## Product contract
 
 - **Tilt is the only control.** During play every tap is ignored: a hand holding the case may brush the glass.
-  Leaving the Play page takes holding the home knob for 0.6 s (`ui::Hold`, os/ui.h, shared with Tilt FC: a ring
-  fills around it; letting go early does nothing, a finger that drifts on the knob still counts, and one that drifts
-  off and back starts over). Taps move on from the Calibrate, Goal and
-  Done pages, and the knob there is a plain tap. A press on the red button that waits for a steady grip stays shown
-  pressed until play starts.
-- **Neutral is how the kid holds it, any way.** Every visit starts on the Calibrate page. Pressing the red button
-  stores the average gravity of the last 300 ms as level, and waits while any reading in it is not a plausible 1 g
-  (800-1200 mg), so a jolt never becomes level. Tilt is gravity turned by the rotation that lays that neutral flat:
+  The way home is the shell's orange sign at 12 o'clock (`ui::sign565`, the same on every page, over the rim above
+  the goal). Leaving the Play page takes holding it for 0.6 s (`ui::Hold`, os/ui.h: a white ring fills around it;
+  letting go early does nothing, a finger that drifts on the sign still counts, and one that drifts off and back
+  starts over); on the other pages it is a plain tap. Taps move on from the Goal and Done pages only.
+- **Neutral is how the kid holds it, any way.** Every visit starts on the Calibrate page, the how-to card
+  (`os/howto.h`, pose `TRAY`): its ring fills while the board is held still and stores that grip as level (a jolt
+  pauses it). Until the kid scores a first goal (and again after two weeks away, and on every open in demo mode) the
+  card then says "Hold flat, tip gently. / Roll it in the goal." and a tip starts play (the tip rolls the ball: that
+  is the lesson); afterwards a full ring starts it. Such a teaching visit is the first level straight away: the
+  level coin and the Goal page's stars wait until its goal; demo mode always plays level 1. Tilt is gravity turned by the rotation that lays that neutral flat:
   from upright, leaning back rolls the ball up and leaning forward rolls it down, as far as from lying flat.
 - **A puzzle, not a funnel.** Tilting straight at the goal wins levels 1-2 only: from level 3 on, a greedy player
   (full tilt at the goal's mouth wherever it is, from each of three grips) must not score in 20 s (`greedyFails` in
@@ -49,20 +51,22 @@ contract, module map and Save layout.
   ball and the rails are the only cream things on it), maple rails with a lit top edge and a dark side (light from
   the top left; joined rails read as one), red lacquer pegs and defenders (with a groove pressed into the felt along
   a defender's track), a brass keeper in a red band, dark holes with a maple lip, brass stars each on a dark felt pad
-  in a dark brass ring, brass posts, home knob (a carved house) and coins, a cream ball, wooden letter blocks. Rails
+  in a dark brass ring, brass posts, a brass bumper on the wall at the bottom and coins, a cream ball, wooden letter
+  blocks. Rails
   and grooves are drawn from their segments row by row, not as rounded outlines, so a slanted one keeps even
-  edges. Colors live in `render.cpp` only. No font: the few glyphs (digits, `GOAL!`) are 5x7
-  cells drawn in code, each logged to `gfx::textLog` for the UI audit.
+  edges. Colors live in `render.cpp` only. No font: the glyphs (digits, `GOAL!`, and the capitals
+  and `,.` of the how-to card's words) are 5x7 cells drawn in code and logged to `gfx::textLog` for the UI audit; the
+  card draws its words in capitals, chalk and brass over the darkened tray (`paint::card`, `canSpell` checks them).
 - **No sound** in slice 1 (`soundOn()` is always false).
 
-Pages (screen names are prefixed `mk_`; the home knob at the bottom of the tray leaves from every one):
+Pages (screen names are prefixed `mk_`; the home sign at 12 o'clock leaves from every one):
 
 | Page | Shows | Goes to |
 | --- | --- | --- |
-| Calibrate (`mk_calibrate`) | the tray, a dish whose small ball rolls the way the game's will and settles when held still (its ring turns brass), the red button | Play (button, once the grip is steady: neutral stored) |
+| Calibrate (`mk_calibrate`) | the how-to card over the tray: hands holding the board flat and a ring that fills while it is still, then the two lines and "Tip to start" | Play (the tip, or the full ring once taught: neutral stored) |
 | Play (`mk_play`) | the level (rails, pegs, holes, stars), the ball, the level on a brass coin | Goal (the ball's center crosses the rim in the mouth) |
 | Goal (`mk_goal`) | pennants on the posts, `GOAL!` blocks, this run's three stars | the next level's Play (a tap or 2 s), or Done after the last |
-| Done (`mk_done`) | pennants, 3 s of confetti, twelve level coins with their best stars, the red button | Play on a coin's level, or level 1 (button) |
+| Done (`mk_done`) | pennants, 3 s of confetti, twelve level coins with their best stars (the top row clear of the sign), the red button | Play on a coin's level, or level 1 (button) |
 
 After all twelve, the next visit queues level 1.
 
@@ -73,15 +77,15 @@ Everything is in `namespace marble` (Pets Club owns the global `Game`).
 - `tune.h`: the feel knobs: dead zone (87 mg), full tilt (423 mg), acceleration, felt drag, rolling friction, top
   speed, rim and peg restitution, the 5 ms substep, the Goal page's 2 s. Retune here after playing on the device.
 - `physics.h` / `physics.cpp`: tilt from the 3D neutral (`tilt::from` in `os/tilt.h`, Rodrigues onto face-up; the
-  Calibrate page's steady neutral is `tilt::Steady`, shared with Tilt FC) to acceleration, one
+  Calibrate page's neutral is the how-to card's ring, `howto::Card::neutral()`) to acceleration, one
   substep (roll, move, bump off pegs (a moving one hits back with its own velocity: a nudge), rails (capsules
-  `RAIL_R` thick) and the home knob, then the rim; drop into a slow-enough hole, pick up stars), goal detection. The
+  `RAIL_R` thick) and the bumper (`KNOB_Y`, `KNOB_R`), then the rim; drop into a slow-enough hole, pick up stars), goal detection. The
   ball's center may be on the felt or in the goal's mouth, a channel `goalHalf - POST_R - BALL_R` either side of the
   goal's line; outside, it goes back to the nearer of the two edges, so a ball rolling along the rim flows into the
   mouth. The mouth is worked out in the goal's own frame at `goalAngle(t)`, so a moving goal is the same channel,
   turned; the keeper and the posts ride with it. Everything that moves follows the level's clock (`Ball::ms`), which
   starts at the first real tilt and runs on through holes, so solutions replay exactly. Floats in panel px from the
-  tray's center, +y down. Geometry: `PITCH_R` 188 (the felt's edge), `BALL_R` 20, the knob at (0, 195) r 30. At
+  tray's center, +y down. Geometry: `PITCH_R` 188 (the felt's edge), `BALL_R` 20, the bumper at (0, 195) r 30. At
   `V_MAX` the ball moves 3 px a substep against a 27 px contact distance at a rail or a 7 px peg: no tunneling. No
   drawing. Holes: `HOLE_SKIM`, `SINK_MS`, `RESPAWN_MS` in `tune.h`.
 - `levels.h`: `LEVELS[]` (`inline constexpr`: one copy in the image): per level a start, the goal's width and how it
@@ -101,17 +105,17 @@ Everything is in `namespace marble` (Pets Club owns the global `Game`).
   tray is painted row by row from the distance to the center (rings of wood, grain, felt and chalk; the net cut into the
   rim above the goal), so any rectangle can be repainted without a cached image. Shadows are the tray's own colors at
   70%, baked, never blended. Also rails, grooves, holes, stars, the ball (sinking: smaller and darker in baked steps),
-  pegs, the keeper, knob, coins, the red button, pennants, the Calibrate dish and the Done page's confetti. The net is
+  pegs, the keeper, the bumper, coins, the red button, pennants, the how-to card and the Done page's confetti. The net is
   cut into the rim at the goal's angle, drawn at the nearest quarter degree (`Mouth::key`), so a buffer's net is named
   by that key.
 - `game.h` / `game.cpp`: the App: the four pages, the launcher icon (a 32x32 sprite in the shell's indexed palette, as
   ASCII art converted at compile time), and `render()`'s buffer bookkeeping (`canvas::Frames`, os/canvas.h): each of the
   panel's two buffers (`os/app.h`) gets the whole page after a page change or when the page's `look` changed (a pressed
-  button, the hold ring, the dish's glow, a star picked up, a confetti frame); otherwise each mover (the ball, keyed by
-  its sink time; every moving peg; a moving goal, keyed by its drawn angle; the dish's ball) that changed gets its old
+  sign, the hold ring's dots, the card's phase, a star picked up, a confetti frame); otherwise each mover (the ball,
+  keyed by its sink time; every moving peg; a moving goal, keyed by its drawn angle; the card's ring) that changed gets its old
   and new boxes repainted, and nothing when none did. `host/test_marble.cpp` checks every such frame against a full
   repaint, over solution replays, greedy runs into holes, and moving goals. `debugCmd("level<N>")` calibrates as held
-  now and plays level N; `debugPrint` also reports `ready=` and `starting=`.
+  now and plays level N; `debugPrint` also reports `card=` (0 hold, 1 the lines, 2 go), `ring=` and `elbows=`.
 
 ## Save layout
 
@@ -137,7 +141,7 @@ downgrade after a Save change resets progress (see `save.h`): a v1 firmware igno
   (2026-12-09, with the kid's wait and 30 s: 12 84 %, 11 91 %, the rest 99-100 %; level 6 was 76-82 % until its upper
   defender slowed from 2.8 to 3.4 s).
 - The QMI8658's axes were measured by hand on the board (2026-09-27, `SCREEN_FROM_CHIP` in `firmware/board.cpp`), so
-  a tilt rolls the ball the way the device leans. The knobs in `tune.h` and the calibration dish were set in the sim;
+  a tilt rolls the ball the way the device leans. The knobs in `tune.h` were set in the sim;
   slice 2 tunes them with the kid playing on the device.
 - Left as they are on purpose after the first review, to revisit: the launcher and shell text spacing, and the night
   tint (`tint()` follows the clock, but the RGB565 page draws its own daylight colors).

@@ -20,12 +20,16 @@ On the board the feed is `net::Radar` (`firmware/net.cpp`: wifi, adsb.fi every 5
 - `render.*`: the look (night navy, sea-green rings, amber/cyan/coral planes for airliner/small/military). Planes glide:
   each is drawn flown on from its last fetch by whole seconds (capped at `air::STALE_MS`), so the scope repaints once a
   second and on new data (`canvas::Frames` with a look hash), not every frame. Labels have a dark backing. Non-live
-  states show a note above the middle. Home and the menu button are drawn smaller than their touch areas (24x22 box,
-  14 px radius).
-- `game.*`: two pages, scope and menu. A press counts on release when it started and ended on the target, however long
-  it was held (small kids press and hold). Scope: home, the middle button (menu), anywhere else on the glass steps the
-  range. Menu: OK, which way is up (N/E/S/W), range, label lines (Flight, Route, Alt), and home's coordinates, read
-  only.
+  states show a note above the middle. The menu button is drawn smaller than its touch area (14 px radius). The one way
+  out is the shell's orange sign at 12 o'clock (`ui::sign565`): a house on the scope and the card, the back arrow on
+  the menu (to the scope); the letter at the top of the scope (N when up is north) sits inside the ring, under it.
+- `game.*`: three pages, the how-to card, scope and menu. A press counts on release when it started and ended on the
+  target, however long it was held (small kids press and hold). The card (`radar_card`, `os/howto.h`, pose `TAP`):
+  while a kid is due to be taught (`AppEnter::teach`; every open in demo mode) Radar opens on it over the scope, "Real
+  planes near you." / "Tap to zoom." and "Tap to start"; a tap anywhere but the sign shows the scope (it does not step
+  the range) and is the card learned (`teach->done()`). Scope: the sign (home), the middle button (menu), anywhere
+  else on the glass steps the range. Menu (for grown-ups, never skipped or gated): which way is up (N/E/S/W), range,
+  label lines (Flight, Route, Alt), and home's coordinates, read only; the sign's arrow goes back.
 - `save.h`: per kid: range, up, hideCall/hideRoute/hideAlt (zero = shown). Version 1, 20 bytes, append-only from here.
 
 Sim: `feed live|empty|nospot|nowifi|joining|lost|off` (see `host/sim.cpp`). Tests: `host/test_radar.cpp`. Playtests:

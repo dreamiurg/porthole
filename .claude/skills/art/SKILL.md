@@ -32,7 +32,7 @@ light, animation and the conversion every generated picture goes through); check
 ## Pumpkin Hide & Seek (`apps/porthole/games/pumpkin-hide-seek/`)
 
 Most art is code-drawn in `render.cpp` (box/oval on the 160px grid). The raster assets, the
-YOU LOST pie and the window ghost, come from GPT through Codex, with a human picking them:
+CAUGHT! cake and the window ghost, come from GPT through Codex, with a human picking them:
 
 1. Generate 3-4 candidates with Codex's built-in image tool, which bills the user's ChatGPT plan
    and needs no API key. Run each in a scratch dir, in parallel:
@@ -42,7 +42,7 @@ YOU LOST pie and the window ghost, come from GPT through Codex, with a human pic
    the prompts for the shipped assets are in `tools/gpt_art.py`. If Codex says its configured model "requires
    a newer version of Codex", the CLI is stale: ask the user to run `codex update`.
 2. Convert each candidate through the real pipeline and composite it into the real screen
-   (e.g. draw `View{page=Lost}` with the candidate's `pie.h`, or a Play view for `ghost.h`). Show the user the converted screens side
+   (e.g. draw `View{page=Lost}` with the candidate's `cake.h`, or a Play view for `ghost.h`). Show the user the converted screens side
    by side with the current one, never the raw GPT images alone, and let them pick or refine.
 3. Commit the chosen PNG under `art/` and run `make -C apps/porthole art` (`tools/gpt_art.py`
    rewrites every header in its `ASSETS` table; a new asset is one row there). `make check` runs

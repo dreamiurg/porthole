@@ -5,8 +5,10 @@
 #include <initializer_list>
 #include <new>
 #include "fastmem.h"
+#include "font.h"
 #include "launcher_icon.h"
 #include "gfx565.h"
+#include "uk_fonts.h"
 
 #ifdef ESP_PLATFORM
 #pragma GCC optimize("O2")   // the board builds -Os; every cell, every frame
@@ -14,7 +16,7 @@
 namespace sandjar {
 namespace {
 constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds are in its 2 px grains
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;   // logical: ui::back's place and size, like every game
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr ui::Box MODE_BOX = {56, 132, 48, 22};              // the mode button: inside the glass at the bottom
 constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {55, 131, 50, 24};   // cells the buttons may cover
 
@@ -60,6 +62,16 @@ bool underButtons(int c) { return inBox(HOME_CELLS, c) || inBox(MODE_CELLS, c); 
 bool overHome(int x, int y) { const int dx = x - HOME_CX, dy = y - HOME_CY; return dx * dx + dy * dy <= HOME_HIT_R * HOME_HIT_R; }
 bool overMode(int x, int y) { return x >= MODE_BOX.x && y >= MODE_BOX.y && x < MODE_BOX.x + MODE_BOX.w && y < MODE_BOX.y + MODE_BOX.h; }
 int bodyCell(const Body& b) { return (int)(b.y * (1.0f / 3)) * G + (int)(b.x * (1.0f / 3)); }   // bodies are in panel px
+
+// The how-to card (os/howto.h): a toy has one line and nothing to start, so it shows the line at once (no ring to wait
+// for) in the jar's own colors: cream words, warm sand ring and pill, the mode button's purples for the board. The
+// game draws no other words; the card's are in the runtime's own font (os/uk_fonts.h).
+constexpr howto::Lines LINES = {"Tilt it. Shake it. Touch it.", "", howto::TRAY};
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
+  font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
+}
+constexpr howto::Look LOOK = {rgb(0xfff7e6), rgb(0xe9c27a), rgb(0x3a3350), rgb(0x8a7fa6), rgb(0x1c1826), rgb(0xf2c9a0), rgb(0x1c1826), cardText};
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -80,6 +92,10 @@ void Game::enter(const AppEnter& e) {
   jar_->finger.on = false; jar_->shaking = 0;
   gate_.shown(ms_);
   if (!started_) { tables(); pour(MODE_SAND); started_ = true; }
+  teach_ = e.teach;
+  carding_ = !teach_ || teach_->due();
+  primed_ = false; cardAt_ = ms_;
+  card_.begin(howto::TRAY, true);
 }
 
 void Game::leave() {
@@ -154,8 +170,24 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms; in_ = in;
   gate_.filter(in_, ms_);
   sense(in);
+  if (carding_) cardStep();
   touch();
   tick();
+}
+
+// The card's ring settles on the board as it is held now (a toy waits for no grip), so it opens on the line; a tip
+// from there, or CARD_MS, and the jar is the kid's. Being shown it once is the toy learned.
+void Game::cardStep() {
+  const tilt::Grav g = {in_.gx, in_.gy, in_.gz};
+  if (!primed_) {
+    constexpr uint32_t STILL_MS = 2 * howto::Card::RING_MS;   // more than the ring takes: calm, then full
+    for (uint32_t t = 0; t <= STILL_MS && card_.phase() == howto::HOLD; t += STEP_MS) card_.step(g, ms_ - STILL_MS + t, false);
+    primed_ = true;
+  }
+  card_.step(g, ms_, false);
+  if (!card_.go() && ms_ - cardAt_ < CARD_MS) return;
+  carding_ = false;
+  if (teach_) teach_->done();
 }
 
 // The motion sensor: in-plane gravity, eased against noise, flat under FLAT_G; a reading far off 1 g, or one that
@@ -178,7 +210,7 @@ void Game::touch() {
   const bool home = in_.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R), mode = in_.tapIn(MODE_BOX.x, MODE_BOX.y, MODE_BOX.w, MODE_BOX.h);
   if (in_.pressed) buttonTouch_ = overHome(in_.x, in_.y) || overMode(in_.x, in_.y);
   if (buttonTouch_ && home) wantsHome_ = true;
-  if (buttonTouch_ && mode) pour((Mode)((jar_->mode + 1) % MODE_COUNT));
+  if (buttonTouch_ && mode && !carding_) pour((Mode)((jar_->mode + 1) % MODE_COUNT));
   Finger& f = jar_->finger;
   const bool on = in_.down && !buttonTouch_;
   const float x = in_.x + 0.5f, y = in_.y + 0.5f;
@@ -250,12 +282,18 @@ Game::Seen& Game::seenFor(const uint16_t* target) {
 void Game::render() {
   if (!ready()) return;
   Seen& s = seenFor(gfx565::fb);
+  if (carding_) s.valid = false;   // the card shades the whole jar: drawn whole under it, and whole again after it
   upStep_ = DY[jar_->upDir] * G + DX[jar_->upDir];
   under_ = !s.valid;
   drawCells(s);
   if (jar_->mode == MODE_ORBITS) drawCores(s);
+  if (carding_) { drawCard(); return; }
   drawButtons(s);
   s.valid = true;
+}
+void Game::drawCard() const {   // the mode button waits under it: the card's pill is where it sits
+  howto::draw(card_, LINES, LOOK);
+  drawHome(in_.down && buttonTouch_ && overHome(in_.x, in_.y));
 }
 
 // Every cell: the background, a grain, or Orbits' sky; the glass's reflection over it; written only if it changed.
@@ -340,16 +378,7 @@ void Game::drawButtons(Seen& s) {
   drawHome(homeDown);
   drawModes(modeDown);
 }
-// ui::drawHome at 3x (as Biscuit draws it), sunk while pressed.
-void Game::drawHome(bool homeDown) const {
-  const int dy = homeDown ? 3 : 0;
-  const uint16_t orange = rgb(PALETTE_RGB[C_ORANGE]);
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 - 2 + dy, 31, homeDown ? rgb(0xdf8e00) : orange);
-  const gfx::Sprite& gl = ui::HOME_GLYPH;
-  for (int y = 0; y < gl.h; y++) for (int x = 0; x < gl.w; x++)
-    if (gl.px[y * gl.w + x] != C_T) gfx565::rect((HOME_CX - 4 + x) * 3, (HOME_CY - 5 + y) * 3 + dy, 3, 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+void Game::drawHome(bool homeDown) const { ui::sign565(false, homeDown); }
 // A dark pill with a dot per mode, the current one big and ringed.
 void Game::drawModes(bool modeDown) const {
   const gfx565::Rect pill = {MODE_BOX.x * 3, MODE_BOX.y * 3, MODE_BOX.w * 3, MODE_BOX.h * 3};
@@ -366,10 +395,10 @@ void Game::drawModes(bool modeDown) const {
   }
 }
 
-// One name, but in a table all the same: tools/playtest.py learns every game's screen names from these N[] tables.
+// The jar, and the how-to card over it; in a table: tools/playtest.py learns every game's screen names from these N[] tables.
 const char* Game::screenName() const {
-  static const char* const N[] = {"sandjar_jar"};
-  return N[0];
+  static const char* const N[] = {"sandjar_jar", "sandjar_card"};
+  return N[carding_];
 }
 void Game::debugPrint() {
   if (!ready()) return;

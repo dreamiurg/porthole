@@ -27,7 +27,7 @@ inline const Scene SCENES[PAGE_COUNT] = {
  {"A new idea", "No notebook here. That's useful to know. Let's revise our idea.", {"Look again", "Change my idea", "Tell Nori"}},
  {"Found it!", "", {"Give it to Nori", "Look at our clues", "Read again"}},
  {"A small memory", "", {"Keep memory", "Add details", "Skip"}},
- {"A lovely stopping spot", "Your town is saved. You can leave now, or keep exploring.", {"Save & leave", "Keep exploring", "Scrapbook"}},
+ {"A lovely stopping spot", "Your town is saved. You can leave now, or keep exploring.", {"My doll", "Keep exploring", "Scrapbook"}},
  {"Our scrapbook", "", {"Next memory", "Read caption", "Home"}},
  {"Make it yours", "", {"Change caption", "Change sticker", "Back"}},
  {"Quantity", "", {"Remove", "Add", "Done"}},

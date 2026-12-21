@@ -23,7 +23,7 @@ constexpr uint32_t RIGHT_MS = 600, WRONG_MS = 2000;   // how long a pick shows b
 constexpr uint32_t ONES_MS = 3500;   // a missed 1 x n or n x 1: long enough to see its groups of dots
 
 // Hit boxes are logical (160 px across, like every game); everything is drawn at 3x.
-constexpr ui::Box HOME = {68, 0, 25, 25};            // ui::back's place, the way back on every page
+constexpr ui::Box HOME = {68, 0, 25, 25};            // the shell's sign (ui::sign565), the way back on every page
 constexpr ui::Box GO = {47, 122, 66, 22};            // Go! (home page) and Again (done page)
 constexpr ui::Box GO_SIDE = {34, 120, 45, 22};       // Go! beside Fast! when the deck offers a fast round
 constexpr ui::Box FAST = {81, 120, 45, 22};
@@ -39,20 +39,6 @@ constexpr Box px(const ui::Box& b) { return {b.x * 3, b.y * 3, (b.x + b.w) * 3, 
 bool down(const Input& in, const ui::Box& b) { return in.down && ui::pressing(in, b); }
 void centered(const font::Font& f, const char* s, int cx, int cy, uint16_t c) {
   font::text(f, s, cx - font::textWidth(f, s) / 2, cy - f.lineHeight / 2, c);
-}
-void house(bool pressed, bool back) {   // the deck leaves for the launcher (a house); every other page goes back to it
-  const int cx = 240, cy = 38;
-  canvas::disc(cx, cy, 30, pressed ? SHADOW : INK);
-  if (back) {
-    const int head[] = {cx - 16, cy, cx - 1, cy - 15, cx - 1, cy + 15};
-    canvas::poly(head, 3, WHITE);
-    canvas::roundBox({cx - 3, cy - 5, cx + 15, cy + 5}, 0, WHITE);
-    return;
-  }
-  const int roof[] = {cx, cy - 15, cx + 15, cy - 1, cx - 15, cy - 1};
-  canvas::poly(roof, 3, WHITE);
-  canvas::roundBox({cx - 10, cy - 2, cx + 10, cy + 13}, 0, WHITE);
-  canvas::roundBox({cx - 3, cy + 5, cx + 3, cy + 13}, 0, pressed ? SHADOW : INK);
 }
 void indexCard(Box b, int sink = 0) {   // a shadow, the card (pressed `sink` px toward it), its margin line and rules
   canvas::roundBox({b.x0 + 6, b.y0 + 8, b.x1 + 6, b.y1 + 8}, 20, SHADOW);
@@ -103,7 +89,7 @@ void Game::enter(const AppEnter& e) {
   round_ = Round{};
   picked_ = -1;
   warmup_ = e.warmup;
-  if (!warmup_) { go(P_HOME); return; }
+  if (!warmup_) { if (e.demo) deal(false); else go(P_HOME); return; }   // demo mode: the first card, no deck page
   buildShort(round_, save_, half(), warmup_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_HOME : P_ASK);
@@ -315,7 +301,7 @@ void Game::drawDone() const {
 
 void Game::draw() const {
   canvas::roundBox(canvas::FULL, 0, DESK);
-  house(down(in_, HOME), page_ != P_HOME);
+  ui::sign565(page_ != P_HOME, down(in_, HOME));   // the deck leaves for the launcher; every other page goes back to it
   char s[24];
   if (page_ == P_HOME) { drawHome(save_, in_, news_ && news_->isNew("fast")); return; }
   if (page_ == P_STATS) { drawStats(save_); return; }
@@ -356,7 +342,7 @@ void Game::heading(int number, bool redo) const {
   else if (warmup_) snprintf(s, sizeof s, "Warm-up %d of %d", number, round_.base);
   else if (round_.fast) snprintf(s, sizeof s, "%d of %d   %u s", number, round_.base, (unsigned)(elapsed() / 1000));
   else snprintf(s, sizeof s, "%d of %d", number, round_.base);
-  centered(FONT28, s, 240, 84, SOFT);
+  centered(FONT28, s, 240, 88, SOFT);   // under the sign, over the card
 }
 
 // A missed 1 x n or n x 1, drawn as what it means: "1 group of 4" (one box of four dots) or "4 groups of 1" (four

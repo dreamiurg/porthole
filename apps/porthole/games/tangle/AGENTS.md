@@ -12,8 +12,18 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
 
 ## Player contract
 
-- Title: four bots play a round behind the name; PLAY starts a match. The home sign is a tap there. PLAY sits a little
-  higher, LAB beside it opens the Lab (below), and TOGETHER under it opens the lobby (Together, below); a build with no
+- The how-to card (`tangle_card`, `os/howto.h`): while a kid is being taught (`AppEnter::teach`: until a profile
+  finishes its first match, again after two weeks away, every open in demo mode) Tangle opens straight into a solo
+  match whose first round starts from the card instead of the count (the title waits until after). Held like a wheel
+  (pose `WHEEL`), the ring fills while the board is still, then "Turn to turn." / "Tap to hop." and "Turn to start";
+  the turn starts the round at once from the grip the ring settled on (`Stick::settleOn`, through `nearLevel` like the
+  count's). With touch steering kept from the Lab the card is a finger's (`TAP`: "Drag to steer.", a tap starts). The
+  first match played to its end (`win()`) is `teach->done()`. Drawn in Phosphor: stroke capitals, a dim lime ring and
+  pill. Together never shows it. `host/test_tangle.cpp` `howtoCard`.
+- The way out is the shell's orange sign at 12 o'clock (`ui::sign565`) on every page: the house (a tap off a round, a
+  hold in one) leaves the game; on the lobby and the Lab's knobs it is the back arrow, to the title.
+- Title: four bots play a round behind the name; PLAY starts a match. PLAY sits a little higher, and under it sit
+  TOGETHER, which opens the lobby (Together, below), and LAB, which opens the Lab (below); never gated. A build with no
   radio (the browser) has no TOGETHER.
   With touch steering kept from the Lab, the title and the count say "DRAG A FINGER" and "THE WAY TO GO".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
@@ -65,8 +75,8 @@ no feature is gated by a profile's age). `debugCmd` `lab` opens it.
 - PLAY: practice. USE THESE: the knobs become this board's for every profile's solo rounds (a card says "KEPT FOR SOLO
   ROUNDS ON THIS BOARD UNTIL RESET OR A RESTART"; the button reads IN USE while the knobs are the board's). RAM only: a
   reboot forgets it. RESET takes
-  a hold (`ui::HOLD_MS`, a fill along its foot; a tap makes it say HOLD), so a slip off BACK beside it wipes nothing:
-  the defaults, in the knobs and for the board. BACK: the title. The home sign leaves the game.
+  a hold (`ui::HOLD_MS`, a fill along its foot; a tap makes it say HOLD), so a slip wipes nothing: the defaults, in
+  the knobs and for the board. The sign's arrow: the title.
 - Practice (`tangle_lab_count`, `tangle_lab_play`; `rules.h` `practice()`): the arena crossed by four chords each way,
   100 px apart, with a hole of the set length midway between every two crossings (24 holes; at 50 px/s a head going
   on meets one every 2 s), drawn and colliding like trails, in a violet no player has. No bots unless BOTS is on; the
@@ -106,7 +116,7 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   `together::GAME`. It lists "YOU" and the boards on Tangle's lobby (their profile names, lime once in), then the
   gather's seconds. The board taps in by itself after `LOOK_MS` (1 s): a board whose radio just started must hear the
   others unlocked first, or a party of four, which locks at once, would be one it never saw gathering and would not take
-  (found by `test_tangle_together`). BACK leaves for the title (the party hears it went); the home sign leaves the game.
+  (found by `test_tangle_together`). The sign's arrow leaves for the title (the party hears it went, locked or not).
 - Seats: party slot i plays seat i (colour COLS[i]); `you_` is the slot. Seats past the party, and a board gone, are
   bots the host runs (a gone board's seat from the next round).
 - Who is authoritative: each board moves and collides only its own trail (its tilt, its hop); the host also runs the

@@ -21,7 +21,7 @@ int overviewTap(const Input& input, uint8_t mode) {
   for (int i = 0; i < (party ? 3 : 6); i++) if (ui::clicked(input, tiles[i])) return i;
   return -1;
 }
-const ui::Box TOOLS[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4, layout::TOOL5};
+const ui::Box TOOLS[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4};
 } // namespace
 
 void Game::enter(const AppEnter& e) {
@@ -34,6 +34,7 @@ void Game::enter(const AppEnter& e) {
     else keep_ = true;  // stored but unreadable here (a newer build wrote it): leave it be until the kid starts over
   }
   ms_ = e.ms; in_ = {}; title_ = true; home_ = urgent_ = false;
+  if (e.demo) title_ = fresh_ = false;   // demo mode: the first story's page, no title (Begin)
   changed();
 }
 
@@ -85,7 +86,6 @@ void Game::openMenu() { save_.returnCursor = save_.cursor; mode(MENU); }
 void Game::closeInfo() { save_.cursor = save_.returnCursor; changed(); }
 
 void Game::updateTitle() {
-  if (clicked(layout::HOME)) { home_ = true; return; }
   if (clicked(layout::START)) { title_ = fresh_ = keep_ = false; changed(); }
 }
 void Game::updateMap() {
@@ -96,10 +96,7 @@ void Game::updateMap() {
   if (clicked(layout::MENU)) openMenu();
 }
 void Game::updateRead() {
-  if (clicked(layout::PREV)) {
-    if (!save_.cursor.page) { home_ = true; return; }
-    save_.cursor.page--; changed(); return;
-  }
+  if (save_.cursor.page && clicked(layout::PREV)) { save_.cursor.page--; changed(); return; }   // page 1 has no Back
   if (clicked(layout::NEXT)) {
     if (save_.cursor.page + 1 >= reader_.count()) mode(CHOICE);
     else { save_.cursor.page++; changed(); }
@@ -151,15 +148,14 @@ void Game::updateResult() {
 }
 void Game::updateMenu() {
   if (clicked(layout::MENU)) { closeInfo(); return; }
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 5; i++) {
     if (!clicked(TOOLS[i])) continue;
     if (i < 3) {
       const uint8_t modes[] = {PARTY_OVERVIEW, INVENTORY_OVERVIEW, JOURNAL};
       save_.cursor.infoPage = 0; mode(modes[i]);
     }
-    else if (i == 3) { save_.cursor = save_.returnCursor; home_ = true; changed(); }
-    else if (i == 4) mode(REST);
-    else if (i == 5) closeInfo();
+    else if (i == 3) mode(REST);
+    else closeInfo();
     return;
   }
 }
@@ -194,9 +190,21 @@ void Game::updateRest() {
   if (clicked(layout::MENU)) { closeInfo(); openMenu(); return; }
   if (save_.returnCursor.mode == MAP && clicked(layout::NEXT)) { save_.cursor.mode = MAP; rest(save_); mode(MAP); }
 }
+// The one way home, on every screen: an overlay (menu, pack, travel, rest) leaves from the page it was opened over,
+// so Start or Continue opens that page. The title page's own taps come next; true when nothing else is to be done.
+bool Game::updateSign() {
+  if (!clicked(layout::HOME)) {
+    if (!title_) return false;
+    updateTitle();   // the tap that starts is not also a tap on the page it opens
+    return true;
+  }
+  home_ = true;
+  if (!title_ && save_.cursor.mode >= PARTY) { save_.cursor = save_.returnCursor; changed(); }
+  return true;
+}
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms; in_ = in; gate_.filter(in_, ms);
-  if (title_) { updateTitle(); return; }
+  if (updateSign()) return;
   switch (save_.cursor.mode) {
     case MAP: updateMap(); break;
     case READ: updateRead(); break;
