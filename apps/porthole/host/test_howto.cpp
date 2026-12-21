@@ -46,18 +46,41 @@ static void elbowsAfterWobble() {
   CHECK(c.phase() == howto::HOLD && c.elbows() && !strcmp(c.stillLine(), "Rest your elbows"));
 }
 
+// Hands too shaky to hold still are asked to rest their elbows, and then fill the ring on their average grip.
+static void shakyHandsFill() {
+  howto::Card c;
+  c.begin(howto::TRAY, true);
+  uint32_t r = 7;
+  int t = 0;
+  for (; t < 20000 && c.phase() == howto::HOLD; t += 33) {
+    r = r * 1664525u + 1013904223u;
+    const int dx = (int)(r >> 8) % 301 - 150, dy = (int)(r >> 20) % 301 - 150;
+    c.step(gravityFor(dx, dy, FLAT), now, false); now += 33;
+  }
+  CHECK(c.phase() == howto::SHOW && t < 9000);
+  const tilt::Grav n = c.neutral();
+  CHECK(n.x * n.x + n.y * n.y < 120 * 120);   // about level
+}
+
 static void moveStarts() {
   howto::Card wheel;
   wheel.begin(howto::WHEEL, true);
   run(wheel, UPRIGHT, 1800);
   CHECK(wheel.phase() == howto::SHOW);
-  run(wheel, UPRIGHT, 2000, true);   // a tap or holding on is not the move
-  CHECK(wheel.phase() == howto::SHOW);
+  run(wheel, UPRIGHT, 2000);   // holding on is not the move
+  CHECK(wheel.phase() == howto::SHOW && wheel.rock() != 0 && wheel.key() >= 1000);
   wheel.step(rolled(40), now, false); now += 33;   // one spike
   run(wheel, UPRIGHT, 200);
   CHECK(wheel.phase() == howto::SHOW);
   run(wheel, rolled(25), 300);   // a turn, held
   CHECK(wheel.go());
+  howto::Card tapped;   // the start pill looks like a button: a tap on the lines starts it too, never while holding
+  tapped.begin(howto::WHEEL, true);
+  run(tapped, UPRIGHT, 300, true);
+  CHECK(tapped.phase() == howto::HOLD);
+  run(tapped, UPRIGHT, 1500);
+  tapped.step(UPRIGHT, now, true); now += 33;
+  CHECK(tapped.go());
 
   howto::Card tray;
   tray.begin(howto::TRAY, true);
@@ -181,6 +204,7 @@ int main() {
   ringFillsWhileStill();
   elbowsAfterWobble();
   moveStarts();
+  shakyHandsFill();
   learnedStartsOnRing();
   teachRule();
   printf("test_howto: %d checks passed\n", checks);

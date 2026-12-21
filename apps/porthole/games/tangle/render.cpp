@@ -546,7 +546,7 @@ uint32_t look(const View& v) {
   auto add = [&h](uint32_t x) { h = (h ^ x) * 16777619u; };
   add((uint32_t)v.page); add(v.roundNo); add((uint32_t)wallStep(r)); add(v.pressedMain); add((uint32_t)(v.exitHold * 40));
   add(v.signDown);
-  if (v.page == Page::Card) { add(v.card->phase()); add(v.card->elbows()); add((uint32_t)(v.card->ring() * howto::RING_DOTS)); }
+  if (v.page == Page::Card) { add(v.card->phase()); add(v.card->elbows()); add((uint32_t)v.card->key()); }
   for (int i = 0; i < MAX_PLAYERS; i++) { add(v.score[i]); add(r.p[i].alive); }
   if (v.page == Page::Count) { add(v.countLeftMs / 500); add((uint32_t)(v.holding * 48)); }
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;

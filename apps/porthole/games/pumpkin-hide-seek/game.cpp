@@ -47,7 +47,7 @@ bool Game::leaving() {
 // The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts the round from
 // the grip the ring settled on. Taught, a full ring starts it.
 void Game::calibrate() {
-  card_.step({in_.gx, in_.gy, in_.gz}, ms_, false);
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
   if (card_.go()) { neutral_ = card_.neutral(); start(); }
 }
 void Game::sign(uint32_t dt, float roll) {

@@ -95,7 +95,7 @@ class Game final : public App {
   int tipItem() const;
   void drawDone();
   void drawCard();
-  void card();
+  void card(bool tapped);
   void drawHome() const;
   uint32_t rand();
   uint32_t since(uint32_t at) const { return ms_ - at; }

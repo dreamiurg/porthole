@@ -129,7 +129,7 @@ void Game::title(uint32_t dt) {   // the demo plays behind the title
 // The how-to card (os/howto.h): a still hold fills its ring, which sets the neutral and the grip (steer::grip); while
 // teaching its two lines show and a turn starts the game.
 void Game::hold() {
-  card_.step({in_.gx, in_.gy, in_.gz}, ms_, false);
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
   if (!card_.go()) return;
   steering_.calibrate(card_.neutral());
   if (playing_) go(paint::Page::Play);   // back from a pause: the same game, from the grip held now

@@ -117,7 +117,7 @@ float Game::hold() const { return inPlay() ? hold_.progress() : 0; }
 // The how-to card (os/howto.h): held flat and still the ring fills, then the two lines, and a tip starts the match
 // from the grip the ring settled on.
 void Game::updateCalibrate() {
-  card_.step({in_.gx, in_.gy, in_.gz}, ms_, false);
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
   if (card_.go()) { neutral_ = card_.neutral(); newMatch(); }
 }
 void Game::updateKickoff() {
@@ -169,7 +169,7 @@ int Game::countdown() const {   // the Kickoff page's 3-2-1, the digit showing
 int Game::movers(Mover* out) const {
   if (screen_ == SC_FULLTIME) return 0;   // nothing moves on an empty court
   if (screen_ == SC_CALIBRATE) {   // the ring as it fills; its lines change with the look
-    out[0] = {paint::CARD_RING, (int)(card_.ring() * 72)};
+    out[0] = {paint::CARD_RING, card_.key()};
     return 1;
   }
   const Kick k = kidAim();

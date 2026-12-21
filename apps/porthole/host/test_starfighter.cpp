@@ -113,9 +113,7 @@ static void teachingFlow() {
   s.gravity = {200, 900, -380};
   s.wait(2000);
   CHECK(s.on("sf_calibrate"));  // the lines wait for the move
-  s.tap(); s.wait(200);
-  CHECK(s.on("sf_calibrate"));  // a tap is not the move
-  s.gravity = rolled(20, {200, 900, -380}); s.wait(300);
+  s.gravity = rolled(20, {200, 900, -380}); s.wait(300);   // the move (a tap on the card would do too)
   CHECK(s.on("sf_squadron"));
   s.gravity = {200, 900, -380}; s.wait(400);
   CHECK(fabsf(s.game.steering()) < 0.05f);   // the ring's grip is level

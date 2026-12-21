@@ -7,34 +7,48 @@ namespace howto {
 namespace {
 constexpr int CX = RING_X, PIC_Y = RING_Y, DOT_R = RING_DOT, DOTS = RING_DOTS;
 
-void ellipse(int cx, int cy, int rx, int ry, uint16_t c) {
-  for (int y = -ry; y <= ry; y++) {
-    const float f = 1 - (float)(y * y) / (float)(ry * ry);
-    const int w = (int)(rx * sqrtf(f > 0 ? f : 0));
-    canvas::span(cy + y, cx - w, cx + w + 1, c);
-  }
-}
 void hand(int x, int y, int w, int h, const Look& l) { canvas::roundBox({x, y, x + w, y + h}, w / 2, l.skin); }
 
-// One picture language for every game: the board and hands in three poses, in the game's colors.
-void picture(Pose p, int cy, const Look& l) {
+// An ellipse turned by `deg` (clockwise), filled row by row.
+struct Oval { int cx, cy, rx, ry; };
+void ellipseTurned(Oval o, float deg, uint16_t c) {
+  const int cx = o.cx, cy = o.cy, rx = o.rx, ry = o.ry;
+  const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
+  const float A = cs * cs / (rx * rx) + sn * sn / (ry * ry), B = 2 * cs * sn * (1.0f / (rx * rx) - 1.0f / (ry * ry)),
+              C = sn * sn / (rx * rx) + cs * cs / (ry * ry);
+  const int h = rx > ry ? rx : ry;
+  for (int y = -h; y <= h; y++) {   // A x^2 + B x y + C y^2 <= 1, solved for x on each row
+    const float b = B * y, d = b * b - 4 * A * (C * y * y - 1);
+    if (d < 0) continue;
+    const float r = sqrtf(d);
+    canvas::span(cy + y, cx + (int)floorf((-b - r) / (2 * A)), cx + (int)ceilf((-b + r) / (2 * A)) + 1, c);
+  }
+}
+// A hand gripping at (x, y) on the board's rim.
+void grip(int x, int y, int w, int h, const Look& l) { hand(x - w / 2, y - h / 2, w, h, l); }
+
+// One picture language for every game: the board and hands in three poses, in the game's colors. `deg` turns it: the
+// lines' state rocks it to show the start move (a wheel turned, a tray tipped).
+void picture(Pose p, int cy, const Look& l, float deg) {
+  const float a = deg * 0.017453f, cs = cosf(a), sn = sinf(a);
   if (p == TRAY) {
-    ellipse(CX, cy, 74, 28, l.board);
-    ellipse(CX, cy - 2, 62, 20, l.glass);
-    hand(CX - 92, cy + 2, 30, 40, l);
-    hand(CX + 62, cy + 2, 30, 40, l);
+    ellipseTurned({CX, cy, 74, 28}, deg, l.board);
+    ellipseTurned({CX, cy - 2, 62, 20}, deg, l.glass);
+    grip(CX - (int)(cs * 77), cy + 22 - (int)(sn * 77), 30, 40, l);
+    grip(CX + (int)(cs * 77), cy + 22 + (int)(sn * 77), 30, 40, l);
     return;
   }
   canvas::disc(CX, cy, 62, l.board);
   canvas::disc(CX, cy, 50, l.glass);
-  if (p == WHEEL) {   // gripped at nine and three o'clock
-    hand(CX - 80, cy - 22, 30, 46, l);
-    hand(CX + 50, cy - 22, 30, 46, l);
+  if (p == WHEEL) {   // gripped at nine and three o'clock, a dot at twelve to show the turn
+    canvas::disc(CX + (int)(sn * 40), cy - (int)(cs * 40), 7, l.accent);
+    grip(CX - (int)(cs * 65), cy - (int)(sn * 65), 30, 46, l);
+    grip(CX + (int)(cs * 65), cy + (int)(sn * 65), 30, 46, l);
     return;
   }
   for (int i = 0; i < 24; i++) {   // TAP: a ripple where the finger lands, the finger from below
-    const float a = i * 6.2832f / 24;
-    canvas::disc(CX + (int)(cosf(a) * 22), cy + (int)(sinf(a) * 22), 3, l.accent);
+    const float t = i * 6.2832f / 24;
+    canvas::disc(CX + (int)(cosf(t) * 22), cy + (int)(sinf(t) * 22), 3, l.accent);
   }
   canvas::roundBox({CX - 13, cy, CX + 13, cy + 100}, 13, l.skin);
 }
@@ -58,12 +72,12 @@ void draw(const Card& card, const Lines& lines, const Look& l) {
   shade();
   if (card.phase() == HOLD) {
     ring(card.ring(), l);
-    picture(card.pose(), PIC_Y, l);
+    picture(card.pose(), PIC_Y, l, 0);
     l.text(card.holdLine(), CX, 306, l.ink, true);
     l.text(card.stillLine(), CX, 352, l.accent, false);
     return;
   }
-  picture(card.pose(), PIC_Y - 10, l);
+  picture(card.pose(), PIC_Y - 10, l, card.rock());
   l.text(lines.first, CX, 276, l.ink, false);
   l.text(lines.second, CX, 318, l.ink, false);
   canvas::roundBox({CX - 144, 372, CX + 144, 428}, 28, l.accent);

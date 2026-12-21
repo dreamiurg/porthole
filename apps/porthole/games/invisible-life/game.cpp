@@ -416,7 +416,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   if (home(in)) { wantsHome_ = true; return; }
   tick();
   switch (screen_) {
-    case SC_CARD: card(); break;
+    case SC_CARD: card(in.tap && !onHome(in)); break;
     case SC_CITY:
       for (int c = 0; c < CITY_COUNT; c++)
         if (in.tapIn(CITY_BTN[c].x, CITY_BTN[c].y, CITY_BTN[c].w, CITY_BTN[c].h)) start((City)c);
@@ -432,8 +432,8 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
 }
 
 // The card: held flat and still the ring fills, then its line, and a tip starts Seattle's round from that grip.
-void Game::card() {
-  card_.step({gx_, gy_, gz_}, ms_, false);
+void Game::card(bool tapped) {
+  card_.step({gx_, gy_, gz_}, ms_, tapped);   // a tap on the line starts it too
   if (card_.go()) start(SEATTLE);
 }
 
@@ -469,7 +469,7 @@ void Game::render() {
   const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
   const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.progress() * 40) << 1)};
   if (screen_ == SC_CARD) {   // the ring as it fills; its words change with the look
-    const canvas::Mover m[2] = {{howto::RING_BOX, (int)(card_.ring() * howto::RING_DOTS)}, sign};
+    const canvas::Mover m[2] = {{howto::RING_BOX, card_.key()}, sign};
     frames_.render(m, 2, look | (uint32_t)card_.phase() << 8 | (uint32_t)card_.elbows() << 10, [&] { draw(); });
     return;
   }

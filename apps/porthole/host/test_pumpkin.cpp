@@ -358,12 +358,12 @@ static void calibration() {
   r.wait(600); CHECK(r.game.round().x == 80);
 }
 // Teaching (a first visit, or demo mode): no title page, the card's two lines once the ring is full, a tip starts the
-// round, and the round's end is the lesson learned.
+// round (a tap would too), and the round's end is the lesson learned.
 static void teaching() {
   Run r; r.teach.due_ = true; r.enter();
   CHECK(r.at("pumpkin_calibrate"));
-  r.wait(3000); r.tap(); r.wait(500);
-  CHECK(r.at("pumpkin_calibrate"));   // the lines wait for the move, never a tap
+  r.wait(3000);
+  CHECK(r.at("pumpkin_calibrate"));   // the lines wait for the move (or a tap on them: see os/howto.h)
   r.gravity = grip::gravityFor(400, 0, grip::FLAT); r.wait(300);
   CHECK(r.at("pumpkin_play") && r.teach.dones == 0);
   r.gravity = grip::FLAT;

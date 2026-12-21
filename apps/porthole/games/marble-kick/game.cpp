@@ -92,7 +92,7 @@ float Game::hold() const { return screen_ == SC_PLAY ? hold_.progress() : 0; }
 // The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
 // the ring settled on (the tip rolls the ball: that is the lesson). Taught, a full ring starts it.
 void Game::updateCalibrate() {
-  card_.step({in_.gx, in_.gy, in_.gz}, ms_, false);
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
   if (card_.go()) { neutral_ = card_.neutral(); play(level_); }
 }
 // Fixed substeps (tune.h), the tilt as it is this frame. Taps do nothing here: a hand on the case may brush the glass.
@@ -133,7 +133,7 @@ Game::Mover Game::ballMover() const {
 }
 int Game::movers(Mover* out) const {
   if (screen_ == SC_CALIBRATE) {   // the ring as it fills; its lines change with the look
-    out[0] = {howto::RING_BOX, (int)(card_.ring() * howto::RING_DOTS)};
+    out[0] = {howto::RING_BOX, card_.key()};
     return 1;
   }
   if (screen_ != SC_PLAY) return 0;
