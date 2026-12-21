@@ -135,11 +135,7 @@ void Game::updateConfirm() {
   }
 }
 void Game::updateResult() {
-  if (clicked(layout::PREV)) {
-    if (save_.cursor.page) { save_.cursor.page--; changed(); }
-    else openMenu();
-    return;
-  }
+  if (save_.cursor.page && clicked(layout::PREV)) { save_.cursor.page--; changed(); return; }   // page 1 has no Back
   if (clicked(layout::MENU)) { openMenu(); return; }
   if (!clicked(layout::NEXT)) return;
   if (save_.cursor.page + 1 < reader_.count()) save_.cursor.page++;
@@ -147,7 +143,6 @@ void Game::updateResult() {
   changed();
 }
 void Game::updateMenu() {
-  if (clicked(layout::MENU)) { closeInfo(); return; }
   for (int i = 0; i < 5; i++) {
     if (!clicked(TOOLS[i])) continue;
     if (i < 3) {
@@ -163,7 +158,6 @@ void Game::updateInfo() {
   if (clicked(layout::MENU)) { closeInfo(); openMenu(); return; }
   const uint8_t current = save_.cursor.mode;
   if (current == PARTY_OVERVIEW || current == INVENTORY_OVERVIEW) {
-    if (clicked(layout::PREV)) { closeInfo(); return; }
     const int selected = overviewTap(in_, current);
     if (selected >= 0) {
       save_.cursor.infoPage = (uint8_t)selected;
@@ -171,13 +165,10 @@ void Game::updateInfo() {
     }
     return;
   }
-  if (clicked(layout::PREV)) {
-    if (current != JOURNAL && !save_.cursor.page) mode(current == PARTY ? PARTY_OVERVIEW : INVENTORY_OVERVIEW);
-    else infoStep(-1);
-  } else if (clicked(layout::NEXT)) infoStep(1);
+  if (clicked(layout::PREV)) infoStep(-1);   // the page or entry before (the sign goes back a screen)
+  else if (clicked(layout::NEXT)) infoStep(1);
 }
 void Game::updateTravel() {
-  if (clicked(layout::PREV)) { closeInfo(); return; }
   if (clicked(layout::MENU)) { closeInfo(); openMenu(); return; }
   if (clicked(layout::NEXT)) {
     const Location destination = (Location)save_.cursor.infoPage;
@@ -186,20 +177,23 @@ void Game::updateTravel() {
   }
 }
 void Game::updateRest() {
-  if (clicked(layout::PREV)) { closeInfo(); return; }
   if (clicked(layout::MENU)) { closeInfo(); openMenu(); return; }
   if (save_.returnCursor.mode == MAP && clicked(layout::NEXT)) { save_.cursor.mode = MAP; rest(save_); mode(MAP); }
 }
-// The one way home, on every screen: an overlay (menu, pack, travel, rest) leaves from the page it was opened over,
-// so Start or Continue opens that page. The title page's own taps come next; true when nothing else is to be done.
+// The one sign at 12 o'clock: on an overlay (the pack, party, items, journal, travel, rest) an arrow back one screen:
+// the pack and travel to the page they were opened over, a party member or an item to its overview, the rest to the pack; elsewhere the house, home. The title
+// page's own taps come next; true when nothing else is to be done.
 bool Game::updateSign() {
   if (!clicked(layout::HOME)) {
     if (!title_) return false;
     updateTitle();   // the tap that starts is not also a tap on the page it opens
     return true;
   }
-  home_ = true;
-  if (!title_ && save_.cursor.mode >= PARTY) { save_.cursor = save_.returnCursor; changed(); }
+  const uint8_t m = save_.cursor.mode;
+  if (title_ || !overlay()) home_ = true;
+  else if (m == PARTY || m == INVENTORY) mode(m == PARTY ? PARTY_OVERVIEW : INVENTORY_OVERVIEW);
+  else if (m == MENU || m == TRAVEL) closeInfo();
+  else mode(MENU);   // opened from the pack: back to it (its return cursor is still the page under it)
   return true;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {

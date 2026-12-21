@@ -46,7 +46,7 @@ expect y=110
 # held upright again, which from that grip is turned left: the ball rolls left
 tilt 0 1000 0
 wait 600
-expect x<0
+expect x>0
 ui-check mk_play-rolling
 snap mk_e01_rolling
 down 80 12
@@ -85,39 +85,39 @@ expect x=0
 expect y=110
 # solution 1 from 0 1000 0
 wait 80
-tilt -310 912 -270
+tilt 310 912 270
 wait 240
-tilt -170 974 -150
+tilt 170 974 150
 wait 240
-tilt -160 976 -150
+tilt 160 976 150
 wait 240
-tilt -90 992 -90
+tilt 90 992 90
 wait 240
-tilt 430 902 -30
+tilt -430 902 30
 wait 240
-tilt 260 964 -60
+tilt -260 964 60
 wait 240
-tilt 210 975 -70
+tilt -210 975 70
 wait 240
-tilt 200 977 -70
+tilt -200 977 70
 wait 480
-tilt 170 984 -60
+tilt -170 984 60
 wait 240
 tilt 0 1000 0
 wait 240
-tilt -400 904 -150
+tilt 400 904 150
 wait 240
-tilt -250 963 -100
+tilt 250 963 100
 wait 240
-tilt -190 977 -100
+tilt 190 977 100
 wait 240
-tilt -110 992 -60
+tilt 110 992 60
 wait 240
-tilt 130 935 -330
+tilt -130 935 330
 wait 240
-tilt 50 974 -220
+tilt -50 974 220
 wait 240
-tilt 20 982 -190
+tilt -20 982 190
 wait 240
 tilt 0 1000 0
 wait 240
@@ -131,29 +131,29 @@ expect-screen mk_play
 expect level=2
 # solution 2 from 0 1000 0
 wait 80
-tilt -220 911 -350
+tilt 220 911 350
 wait 240
-tilt -120 974 -190
+tilt 120 974 190
 wait 240
-tilt -110 977 -180
+tilt 110 977 180
 wait 240
-tilt -110 979 -170
-wait 240
-tilt 0 1000 0
-wait 240
-tilt 300 926 -230
-wait 240
-tilt 160 974 -160
-wait 240
-tilt 130 977 -170
-wait 240
-tilt 110 984 -140
+tilt 110 979 170
 wait 240
 tilt 0 1000 0
 wait 240
-tilt -90 943 -320
+tilt -300 926 230
 wait 240
-tilt -60 980 -190
+tilt -160 974 160
+wait 240
+tilt -130 977 170
+wait 240
+tilt -110 984 140
+wait 240
+tilt 0 1000 0
+wait 240
+tilt 90 943 320
+wait 240
+tilt 60 980 190
 wait 240
 tilt 0 1000 0
 wait 240
@@ -175,85 +175,85 @@ snap mk_e03_calibrate3
 dbg level12
 # solution 12 from 0 1000 0
 wait 80
-tilt 400 914 -70
+tilt -400 914 70
 wait 240
-tilt 190 981 -40
-wait 240
-tilt 0 1000 0
-wait 240
-tilt 260 952 -160
-wait 240
-tilt 160 983 -90
+tilt -190 981 40
 wait 240
 tilt 0 1000 0
 wait 240
-tilt -120 943 -310
+tilt -260 952 160
 wait 240
-tilt -110 988 -110
-wait 240
-tilt -150 959 -240
-wait 240
-tilt -90 992 -90
-wait 240
-tilt -340 930 140
-wait 240
-tilt -220 975 40
-wait 240
-tilt -210 977 20
-wait 240
-tilt -120 993 0
-wait 240
-tilt -270 963 -10
-wait 240
-tilt -220 975 0
-wait 240
-tilt -210 978 0
-wait 240
-tilt -190 982 0
+tilt -160 983 90
 wait 240
 tilt 0 1000 0
 wait 240
-tilt 140 930 -340
+tilt 120 943 310
 wait 240
-tilt 120 984 -130
+tilt 110 988 110
 wait 240
-tilt 220 957 -190
+tilt 150 959 240
 wait 240
-tilt 130 983 -130
+tilt 90 992 90
 wait 240
-tilt -50 984 -170
+tilt 340 930 -140
 wait 240
-tilt -430 903 10
+tilt 220 975 -40
 wait 240
-tilt -430 902 -30
+tilt 210 977 -20
 wait 240
-tilt -420 905 -70
+tilt 120 993 0
 wait 240
-tilt -400 911 -100
+tilt 270 963 10
 wait 240
-tilt -300 949 -100
+tilt 220 975 0
 wait 240
-tilt -230 970 -80
+tilt 210 978 0
 wait 240
-tilt -120 992 -50
+tilt 190 982 0
 wait 240
-tilt 420 906 -60
+tilt 0 1000 0
 wait 240
-tilt 280 957 -80
+tilt -140 930 340
 wait 240
-tilt 200 976 -90
+tilt -120 984 130
 wait 240
-tilt 180 977 -110
+tilt -220 957 190
 wait 240
-tilt 410 903 -130
+tilt -130 983 130
 wait 240
-tilt 260 958 -120
+tilt 50 984 170
 wait 240
-tilt 260 961 -90
+tilt 430 903 -10
 wait 240
-tilt 70 966 -250
+tilt 430 902 30
 wait 240
-tilt -170 980 -100
+tilt 420 905 70
+wait 240
+tilt 400 911 100
+wait 240
+tilt 300 949 100
+wait 240
+tilt 230 970 80
+wait 240
+tilt 120 992 50
+wait 240
+tilt -420 906 60
+wait 240
+tilt -280 957 80
+wait 240
+tilt -200 976 90
+wait 240
+tilt -180 977 110
+wait 240
+tilt -410 903 130
+wait 240
+tilt -260 958 120
+wait 240
+tilt -260 961 90
+wait 240
+tilt -70 966 250
+wait 240
+tilt 170 980 100
 wait 240
 tilt 0 1000 0
 # end solution

@@ -17,7 +17,7 @@ on the board as it is held and opens on the line. Being shown it is the toy lear
 jar's colors, in the runtime's Andika (`os/uk_fonts.h`): the card is the only text the game draws.
 
 Then one screen (`sandjar_jar`), full glass. At the top, every game's orange home button (back to the launcher). At the
-bottom, the mode button: a dark pill with a dot per mode, the current one big and ringed; a tap pours the next mode.
+bottom, the mode button: a dark pill with a dot per mode, the current one big and ringed; a tap pours the mode of the dot nearest it (the current one's dot does nothing).
 Both are drawn over the jar. A touch anywhere else is a fingertip in the jar; a touch that *begins* on a button belongs
 to that button until lifted, so tapping a button never also shoves sand.
 

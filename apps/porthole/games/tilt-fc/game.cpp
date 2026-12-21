@@ -15,7 +15,7 @@ constexpr int SIGN_HX = ui::SIGN_CX, SIGN_HY = ui::SIGN_CY, SIGN_HR = ui::SIGN_H
 constexpr int GO_X = paint::CX, FT_GO_Y = 376, GO_HX = GO_X / 3, FT_GO_HY = FT_GO_Y / 3;
 constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
-constexpr int CX = paint::CX, CY = paint::CY;
+constexpr int CX = paint::CX;
 constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
 constexpr uint32_t BLINK_MS = 250;                // the Goal page's changed digit: this long on, this long off
 constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
@@ -26,7 +26,7 @@ constexpr paint::Kit KIT[PLAYERS] = {paint::KIT_TEAL, paint::KIT_TEAL, paint::KI
 
 
 int sx(float x) { return CX + (int)lroundf(x); }   // match.h's court to the panel
-int sy(float y) { return CY + (int)lroundf(y); }
+int sy(float y) { return paint::COURT_Y + (int)lroundf(y); }
 bool within(int x, int y, int cx, int cy, int r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
 // Players are drawn facing one of 16 ways (the head's place), so a key names exactly what a player's pixels show.
 int dirIndex(Vec f) { return ((int)lroundf(atan2f(f.y, f.x) * 8 / 3.14159265f) + 16) % 16; }
@@ -114,7 +114,7 @@ bool Game::leaving() {
   UiAudit::add(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);
   return hold() >= 1;
 }
-float Game::hold() const { return inPlay() ? hold_.progress() : 0; }
+float Game::hold() const { return inPlay() ? hold_.ring() : 0; }
 
 // The how-to card (os/howto.h): held flat and still the ring fills, then the two lines, and a tip starts the match
 // from the grip the ring settled on.
@@ -246,8 +246,8 @@ void Game::drawPitch() {
 // The kid's number 10 alone in the centre circle, under the how-to card.
 void Game::drawCalibrate() {
   paint::court();
-  paint::playerShadow(CX, CY);
-  paint::player(CX, CY, {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
+  paint::playerShadow(sx(0), sy(0));
+  paint::player(sx(0), sy(0), {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
   paint::card(card_, paint::LINES);
   ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }

@@ -40,8 +40,8 @@ constexpr float SWITCH_MARGIN = 30;      // control moves to the other player on
 
 // Them, by difficulty level (0 = first match; one up per win, one down per loss by two or more).
 constexpr int LEVELS = 5;
-constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 114};   // coral outfield players, under RUN_SPEED: outrun them
-constexpr float DEF_ACCEL[LEVELS] = {329, 428, 527, 626, 725};   // how fast they turn: a sidestep beats a slow one
+constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 113};   // coral outfield players, under RUN_SPEED: outrun them
+constexpr float DEF_ACCEL[LEVELS] = {329, 428, 527, 626, 680};   // how fast they turn: a sidestep beats a slow one
 constexpr float KEEPER_SPEED[LEVELS] = {97, 102, 107, 112, 116};   // coral's keeper, across the goal
 constexpr uint32_t KEEPER_REACT_MS[LEVELS] = {57, 43, 29, 15, 1};    // before he moves for a shot, plus...
 constexpr uint32_t REACT_SPREAD_MS = 220;   // ...up to this much more, a new draw every shot: a save is a chance

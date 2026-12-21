@@ -2,18 +2,14 @@
 #pragma once
 #include <math.h>
 #include <stdint.h>
+#include "steer.h"
 #include "tilt.h"
 
 namespace starfighter::controls {
 constexpr float DEAD_DEGREES = 3, FULL_DEGREES = 20;
 constexpr uint32_t STEADY_MS = 350, SAMPLE_GAP_MS = 100;
-inline bool plausible(tilt::Grav g) {
-  const int64_t m = (int64_t)g.x * g.x + (int64_t)g.y * g.y + (int64_t)g.z * g.z;
-  return m >= 800 * 800 && m <= 1200 * 1200;
-}
-inline bool upright(tilt::Grav g) {
-  return plausible(g) && g.y >= 400 && (int64_t)g.x * g.x + (int64_t)g.y * g.y >= 650 * 650;
-}
+using steer::plausible;
+using steer::upright;
 inline float bank(tilt::Grav g, tilt::Grav neutral) {
   if (!plausible(g) || !upright(neutral)) return 0;
   if ((int64_t)g.x * g.x + (int64_t)g.y * g.y < 350 * 350) return 0;

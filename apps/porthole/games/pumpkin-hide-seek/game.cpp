@@ -114,7 +114,7 @@ void Game::render() {
   v.card = page_ == Page::Calibrate ? &card_ : nullptr;
   v.homeDown = ui::pressingSign(in_);
   v.exposure = (float)round_.exposure / CATCH_MS;
-  v.homeHold = hold_.progress();
+  v.homeHold = hold_.ring();
   for (int i = 0; i < CANDIES; i++) v.candy[i] = round_.candy[i];
   v.got = round_.got; v.sinceCandy = round_.sinceCandy; v.doorOpen = doorOpen(round_);
   v.checking = checking(round_); v.shiver = covered(round_); v.phew = round_.phew > 0;

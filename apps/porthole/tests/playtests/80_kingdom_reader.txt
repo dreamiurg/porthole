@@ -19,8 +19,8 @@ wait 500
 expect page=1
 ui-check lk_read
 snap kingdom_continuation
-# Party and inventory overviews lead to readable details; Back returns to the overview.
-# Menu returns through the pack to the exact interrupted world page.
+# Party and inventory overviews lead to readable details; the sign's arrow returns to the overview.
+# The sign's arrow returns through the pack to the exact interrupted world page.
 tap 80 133
 wait 500
 expect-screen lk_menu
@@ -35,13 +35,13 @@ wait 500
 expect-screen lk_party
 ui-check lk_party
 snap kingdom_party_detail
-tap 50 133
+tap 80 14
 wait 500
 expect-screen lk_party_overview
 tap 80 133
 wait 500
 expect-screen lk_menu
-tap 80 133
+tap 80 14
 wait 500
 expect-screen lk_read
 expect scene=1
@@ -58,13 +58,13 @@ wait 500
 expect-screen lk_inventory
 ui-check lk_inventory
 snap kingdom_inventory_detail
-tap 50 133
+tap 80 14
 wait 500
 expect-screen lk_inventory_overview
 tap 80 133
 wait 500
 expect-screen lk_menu
-tap 80 133
+tap 80 14
 wait 500
 expect-screen lk_read
 expect page=1
@@ -83,7 +83,7 @@ expect-screen lk_journal
 tap 80 133
 wait 500
 expect-screen lk_menu
-tap 80 133
+tap 80 14
 wait 500
 expect-screen lk_read
 expect scene=1
@@ -145,6 +145,9 @@ wait 500
 expect-screen lk_menu
 tap 80 14
 wait 500
+expect-screen lk_read
+tap 80 14
+wait 500
 expect-screen launcher
 app kingdom
 wait 500
@@ -176,8 +179,6 @@ expect journal=1
 expect day=1
 ui-check lk_read
 snap kingdom_resumed
-tap 80 133
-wait 500
 tap 80 14
 wait 500
 expect-screen launcher

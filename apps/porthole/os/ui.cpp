@@ -72,9 +72,9 @@ void sign565(bool back, bool down, float hold) {   // drawHome/drawBack at 3x
   const int dy = down ? 3 : 0, cx = SIGN_CX * 3 + 1, cy = SIGN_CY * 3;
   const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
   canvas::disc(cx, cy + 1, 34, rgb888_to_565(PALETTE_RGB[C_DKBROWN]));
-  for (int i = 0; hold > 0 && i <= (int)(hold * 40); i++) {   // the ring fills clockwise from the top
+  for (int i = 0; hold > 0 && i <= (int)(hold * 40); i++) {   // the ring fills clockwise from the top, clear of the disc
     const float a = -1.5708f + i * 6.2832f / 40;
-    canvas::disc(cx + (int)(cosf(a) * 33), cy + (int)(sinf(a) * 33), 3, white);
+    canvas::disc(cx + (int)(cosf(a) * 35), cy + (int)(sinf(a) * 35), 4, white);
   }
   canvas::disc(cx, cy - 2 + dy, 31, down ? rgb888_to_565(0xdf8e00) : rgb888_to_565(PALETTE_RGB[C_ORANGE]));
   const Sprite& g = back ? BACK_GLYPH : HOME_GLYPH;

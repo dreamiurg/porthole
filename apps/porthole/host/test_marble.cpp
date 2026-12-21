@@ -382,7 +382,7 @@ static std::string block(int level, Grav n) {
   char line[64];
   const Level& l = LEVELS[level - 1];
   for (int i = 0; i < l.steps; i++) {
-    const Grav g = gravityFor(l.solution[i].tx, l.solution[i].ty, n);
+    const Grav g = gravityFor(-l.solution[i].tx, -l.solution[i].ty, n);   // the screen is the level turned half round
     snprintf(line, sizeof line, "tilt %d %d %d\nwait %d\n", g.x, g.y, g.z, l.solution[i].ms);
     out += line;
   }
@@ -513,7 +513,7 @@ struct Driver {
       const Ball& b = game.ball();
       const Vec at = mouthAt(*b.level, b.ms);
       const float d = fmaxf(1, len({at.x - b.p.x, at.y - b.p.y}));
-      grav = gravityFor((int)lroundf((at.x - b.p.x) / d * 600), (int)lroundf((at.y - b.p.y) / d * 600), UPRIGHT);
+      grav = gravityFor((int)lroundf((b.p.x - at.x) / d * 600), (int)lroundf((b.p.y - at.y) / d * 600), UPRIGHT);   // the screen's way
       return;
     }
     if (level >= 0) {   // the solution's step at this time, as the sim's playtests feed it
@@ -521,7 +521,7 @@ struct Driver {
       uint32_t at = solveMs;   // the frame's start: its substeps run on the step in force then
       solveMs += dt;
       for (int s = 0; s < l.steps; s++, at -= l.solution[s - 1].ms)
-        if (at < l.solution[s].ms) { grav = gravityFor(l.solution[s].tx, l.solution[s].ty, UPRIGHT); return; }
+        if (at < l.solution[s].ms) { grav = gravityFor(-l.solution[s].tx, -l.solution[s].ty, UPRIGHT); return; }
       level = -1; grav = UPRIGHT;
       return;
     }

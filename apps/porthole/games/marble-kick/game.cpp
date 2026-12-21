@@ -16,12 +16,17 @@ constexpr int GO_HX = 80, DONE_GO_HY = 121, DONE_GO_HR = 12;
 constexpr int COIN_HX[4] = {41, 67, 93, 119}, COIN_HY[3] = {42, 68, 94}, COIN_HALF = 12;
 static_assert(NUM_LEVELS <= 12, "the Done page holds twelve coins");
 static_assert(NUM_LEVELS <= STAR_LEVELS, "the save holds stars for every level");
-constexpr int CX = gfx565::CX, CY = gfx565::CY;   // the tray's center: physics coordinates are relative to it
-// The level's coin sits on the rim at the lower right, where no goal ever turns (they stay between -45 and 60 degrees).
-constexpr int COIN_X = 392, COIN_Y = 376;
+// The tray's center: physics coordinates are relative to it, turned half round on the glass so every goal (they stay
+// between -45 and 60 degrees of the level's top) sits at the bottom, clear of the home sign at 12 o'clock.
+constexpr int CX = gfx565::CX, CY = gfx565::CY;
+constexpr float TURN = 3.14159265f;   // the level's angles to the screen's
+// The level's coin sits on the rim at the upper left, where no goal ever turns.
+constexpr int COIN_X = 88, COIN_Y = 104;
 
 
-int px(float v) { return CX + (int)lroundf(v); }
+int sx(float x) { return CX - (int)lroundf(x); }   // the level's x and y on the screen
+int sy(float y) { return CY - (int)lroundf(y); }
+paint::Mouth netAt(const Level& l, uint32_t ms) { return paint::mouth(l.goalHalf, goalAngle(l, ms) + TURN); }
 int coinX(int i) { return COIN_HX[i % 4]; }
 int coinY(int i) { return COIN_HY[i / 4]; }
 // A goalpost where the goal is drawn: at the quarter degree its net is drawn at (paint::Mouth), so the posts never
@@ -30,7 +35,7 @@ Vec postOnScreen(const Level& l, int side, const paint::Mouth& m) {
   const float lx = (float)(side * l.goalHalf), ly = -sqrtf((float)(POST_RING * POST_RING - l.goalHalf * l.goalHalf));
   return {CX + lx * m.c - ly * m.s, CY + lx * m.s + ly * m.c};
 }
-Rail onScreen(const Rail& r) { return {(int16_t)(CX + r.x0), (int16_t)(CY + r.y0), (int16_t)(CX + r.x1), (int16_t)(CY + r.y1)}; }
+Rail onScreen(const Rail& r) { return {(int16_t)sx(r.x0), (int16_t)sy(r.y0), (int16_t)sx(r.x1), (int16_t)sy(r.y1)}; }
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -87,7 +92,7 @@ bool Game::leaving() {
   in_.hit(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);   // for the UI audit
   return hold() >= 1;   // the ring's rule (os/ui.h), not the tracker's long press
 }
-float Game::hold() const { return screen_ == SC_PLAY ? hold_.progress() : 0; }
+float Game::hold() const { return screen_ == SC_PLAY ? hold_.ring() : 0; }
 
 // The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
 // the ring settled on (the tip rolls the ball: that is the lesson). Taught, a full ring starts it.
@@ -98,7 +103,7 @@ void Game::updateCalibrate() {
 // Fixed substeps (tune.h), the tilt as it is this frame. Taps do nothing here: a hand on the case may brush the glass.
 void Game::updatePlay(uint32_t dt) {
   stepMs_ += dt > MAX_FRAME_MS ? MAX_FRAME_MS : dt;
-  const Vec a = tiltAccel({in_.gx, in_.gy, in_.gz}, neutral_);
+  const Vec t = tiltAccel({in_.gx, in_.gy, in_.gz}, neutral_), a = {-t.x, -t.y};   // the screen's tilt in the level
   for (; stepMs_ >= STEP_MS && !ball_.goal; stepMs_ -= STEP_MS) step(ball_, a);
   if (!ball_.goal) return;
   if (save_.level < level_ + 1) { save_.level = (uint8_t)(level_ + 1); dirty_ = true; }
@@ -129,7 +134,7 @@ int Game::pressedCoin() const {
 // box and the key, so an unchanged pair needs no repaint.
 Game::Mover Game::ballMover() const {
   if (sinking(ball_) && ball_.sinkMs >= SINK_MS) return {paint::NONE, -1};   // gone into the hole, not back yet
-  return {paint::ballBox(px(ball_.p.x), px(ball_.p.y)), ball_.sinkMs};
+  return {paint::ballBox(sx(ball_.p.x), sy(ball_.p.y)), ball_.sinkMs};
 }
 int Game::movers(Mover* out) const {
   if (screen_ == SC_CALIBRATE) {   // the ring as it fills; its lines change with the look
@@ -143,11 +148,11 @@ int Game::movers(Mover* out) const {
   for (int i = 0; i < l.pegCount; i++) {
     if (l.pegs[i].kind == STILL) continue;
     const Vec c = pegAt(l, l.pegs[i], ball_.ms);
-    const int x = px(c.x), y = px(c.y), r = l.pegs[i].r;
+    const int x = sx(c.x), y = sy(c.y), r = l.pegs[i].r;
     out[n++] = {{x - r - 1, y - r - 1, x + r + paint::SHADOW_DX + 2, y + r + paint::SHADOW_DY + 2}, 0};
   }
   if (l.goal.mode != FIXED) {
-    const paint::Mouth m = paint::mouth(l.goalHalf, goalAngle(l, ball_.ms));
+    const paint::Mouth m = netAt(l, ball_.ms);
     out[n++] = {m.box, m.key};
   }
   return n;
@@ -180,7 +185,7 @@ void Game::render() {
 // felt. `things`: the level's pegs, rails, holes and stars (the Done page shows a bare tray).
 void Game::drawTray(bool things) {
   const Level& l = LEVELS[level_];
-  const paint::Mouth m = paint::mouth(l.goalHalf, goalAngle(l, ball_.ms));
+  const paint::Mouth m = netAt(l, ball_.ms);
   paint::tray(m);
   if (things) for (int i = 0; i < l.pegCount; i++)
     if (l.pegs[i].kind == DEFENDER) paint::groove(onScreen({l.pegs[i].x, l.pegs[i].y, l.pegs[i].bx, l.pegs[i].by}), m);
@@ -188,45 +193,45 @@ void Game::drawTray(bool things) {
   if (things) drawThings();
   for (int side = -1; side <= 1; side += 2) { const Vec p = postOnScreen(l, side, m); paint::post((int)lroundf(p.x), (int)lroundf(p.y)); }
   if (screen_ == SC_PLAY || screen_ == SC_GOAL) drawBall();
-  paint::knob(CX, CY + KNOB_Y);
+  paint::knob(CX, sy(KNOB_Y));
 }
 void Game::drawShadows(bool things, const paint::Mouth& m) const {
   const Level& l = LEVELS[level_];
   for (int i = 0; things && i < l.pegCount; i++) {
     const Vec c = pegAt(l, l.pegs[i], ball_.ms);
-    paint::shadow(px(c.x), px(c.y), l.pegs[i].r, m);
+    paint::shadow(sx(c.x), sy(c.y), l.pegs[i].r, m);
   }
   for (int i = 0; things && i < l.railCount; i++) paint::railShadow(onScreen(l.rails[i]), m);
   for (int side = -1; side <= 1; side += 2) { const Vec p = postOnScreen(l, side, m); paint::shadow((int)lroundf(p.x), (int)lroundf(p.y), POST_R, m); }
-  paint::shadow(CX, CY + KNOB_Y, KNOB_R, m);
-  if ((screen_ == SC_PLAY || screen_ == SC_GOAL) && !sinking(ball_)) paint::shadow(px(ball_.p.x), px(ball_.p.y), BALL_R, m);
+  paint::shadow(CX, sy(KNOB_Y), KNOB_R, m);
+  if ((screen_ == SC_PLAY || screen_ == SC_GOAL) && !sinking(ball_)) paint::shadow(sx(ball_.p.x), sy(ball_.p.y), BALL_R, m);
 }
 void Game::drawThings() const {
   const Level& l = LEVELS[level_];
-  for (int i = 0; i < l.holeCount; i++) paint::hole(CX + l.holes[i].x, CY + l.holes[i].y, l.holes[i].r);
+  for (int i = 0; i < l.holeCount; i++) paint::hole(sx(l.holes[i].x), sy(l.holes[i].y), l.holes[i].r);
   for (int i = 0; i < STARS; i++) {
     if (ball_.stars >> i & 1) continue;
-    paint::starPad(CX + l.stars[i].x, CY + l.stars[i].y, STAR_R);
-    paint::star(CX + l.stars[i].x, CY + l.stars[i].y, STAR_R + 2, true);
+    paint::starPad(sx(l.stars[i].x), sy(l.stars[i].y), STAR_R);
+    paint::star(sx(l.stars[i].x), sy(l.stars[i].y), STAR_R + 2, true);
   }
   for (int layer = 0; layer < 3; layer++)
     for (int i = 0; i < l.railCount; i++) paint::rail(onScreen(l.rails[i]), layer);
   for (int i = 0; i < l.pegCount; i++) {
     const Vec c = pegAt(l, l.pegs[i], ball_.ms);
-    if (l.pegs[i].kind == KEEPER) paint::keeper(px(c.x), px(c.y));
-    else paint::peg(px(c.x), px(c.y), l.pegs[i].r);
+    if (l.pegs[i].kind == KEEPER) paint::keeper(sx(c.x), sy(c.y));
+    else paint::peg(sx(c.x), sy(c.y), l.pegs[i].r);
   }
 }
 // The ball; dropping into a hole, it shrinks and darkens for SINK_MS, then is gone until it comes back at the start.
 void Game::drawBall() const {
-  if (!sinking(ball_)) { paint::ball(px(ball_.p.x), px(ball_.p.y), BALL_R, 0); return; }
+  if (!sinking(ball_)) { paint::ball(sx(ball_.p.x), sy(ball_.p.y), BALL_R, 0); return; }
   if (ball_.sinkMs >= SINK_MS) return;
   const int r = BALL_R - BALL_R * 2 / 3 * ball_.sinkMs / SINK_MS, dark = ball_.sinkMs < 150 ? 0 : ball_.sinkMs < 330 ? 1 : 2;
-  paint::ball(px(ball_.p.x), px(ball_.p.y), r, dark);
+  paint::ball(sx(ball_.p.x), sy(ball_.p.y), r, dark);
 }
 void Game::drawFlags() const {
   const Level& l = LEVELS[level_];
-  const paint::Mouth m = paint::mouth(l.goalHalf, goalAngle(l, ball_.ms));
+  const paint::Mouth m = netAt(l, ball_.ms);
   const float a = atan2f(m.s, m.c);
   for (int side = -1; side <= 1; side += 2) {
     const Vec p = postOnScreen(l, side, m);

@@ -151,7 +151,7 @@ void firstRace() {
   r.frame();
   assert(r.g.buttonsShown() == 1u << BOOST && r.g.coaching(BOOST) && !r.g.coaching(ROCKET));
   onGlass(r);
-  r.tap({70, 42, 20, 8});   // the bubble ("Tap to boost!") toward the middle: a press of Boost too
+  r.tap({60, 76, 20, 6});   // the bubble ("Tap to boost!") beside Boost, toward the middle: a press of Boost too
   assert(!r.g.coaching(BOOST) && r.g.race().car[PLAYER].boostMs > 0);
   r.g.debugCmd("lastlap");   // a fixture's fresh race: the first race still (no finish yet)
   assert(r.g.buttonsShown() == 0);

@@ -13,8 +13,8 @@ contract, module map and Save layout.
 ## Product contract
 
 - **Tilt is the only control.** During play every tap is ignored: a hand holding the case may brush the glass.
-  The way home is the shell's orange sign at 12 o'clock (`ui::sign565`, the same on every page, over the rim above
-  the goal). Leaving the Play page takes holding it for 0.6 s (`ui::Hold`, os/ui.h: a white ring fills around it;
+  The way home is the shell's orange sign at 12 o'clock (`ui::sign565`, the same on every page, over the bumper on
+  the rim; the tray is drawn turned half round, so every goal sits at the bottom, clear of the sign). Leaving the Play page takes holding it for 0.6 s (`ui::Hold`, os/ui.h: a white ring fills around it;
   letting go early does nothing, a finger that drifts on the sign still counts, and one that drifts off and back
   starts over); on the other pages it is a plain tap. Taps move on from the Goal and Done pages only.
 - **Neutral is how the kid holds it, any way.** Every visit starts on the Calibrate page, the how-to card
@@ -23,7 +23,8 @@ contract, module map and Save layout.
   card then says "Hold flat, tip gently. / Roll it in the goal." and a tip starts play (the tip rolls the ball: that
   is the lesson); afterwards a full ring starts it. Such a teaching visit is the first level straight away: the
   level coin and the Goal page's stars wait until its goal; demo mode always plays level 1. Tilt is gravity turned by the rotation that lays that neutral flat:
-  from upright, leaning back rolls the ball up and leaning forward rolls it down, as far as from lying flat.
+  from upright, leaning back rolls the ball up and leaning forward rolls it down (toward the goal), as far as from
+  lying flat.
 - **A puzzle, not a funnel.** Tilting straight at the goal wins levels 1-2 only: from level 3 on, a greedy player
   (full tilt at the goal's mouth wherever it is, from each of three grips) must not score in 20 s (`greedyFails` in
   the test). Walls and cups catch it, holes swallow it, the keeper and a moving goal want timing. Three optional stars
@@ -51,7 +52,7 @@ contract, module map and Save layout.
   ball and the rails are the only cream things on it), maple rails with a lit top edge and a dark side (light from
   the top left; joined rails read as one), red lacquer pegs and defenders (with a groove pressed into the felt along
   a defender's track), a brass keeper in a red band, dark holes with a maple lip, brass stars each on a dark felt pad
-  in a dark brass ring, brass posts, a brass bumper on the wall at the bottom and coins, a cream ball, wooden letter
+  in a dark brass ring, brass posts, a brass bumper on the wall under the home sign and coins, a cream ball, wooden letter
   blocks. Rails
   and grooves are drawn from their segments row by row, not as rounded outlines, so a slanted one keeps even
   edges. Colors live in `render.cpp` only. No font: the glyphs (digits, `GOAL!`, and the capitals
@@ -85,7 +86,9 @@ Everything is in `namespace marble` (Pets Club owns the global `Game`).
   mouth. The mouth is worked out in the goal's own frame at `goalAngle(t)`, so a moving goal is the same channel,
   turned; the keeper and the posts ride with it. Everything that moves follows the level's clock (`Ball::ms`), which
   starts at the first real tilt and runs on through holes, so solutions replay exactly. Floats in panel px from the
-  tray's center, +y down. Geometry: `PITCH_R` 188 (the felt's edge), `BALL_R` 20, the bumper at (0, 195) r 30. At
+  tray's center, +y down, in the level's frame (goal at the top); game.cpp turns that frame half round onto the
+  glass (`sx`, `sy`, the net's angle plus `TURN`) and the screen's tilt half round into it, so every goal is drawn
+  at the bottom and the bumper sits under the home sign. Geometry: `PITCH_R` 188 (the felt's edge), `BALL_R` 20, the bumper at (0, 195) r 30. At
   `V_MAX` the ball moves 3 px a substep against a 27 px contact distance at a rail or a 7 px peg: no tunneling. No
   drawing. Holes: `HOLE_SKIM`, `SINK_MS`, `RESPAWN_MS` in `tune.h`.
 - `levels.h`: `LEVELS[]` (`inline constexpr`: one copy in the image): per level a start, the goal's width and how it
@@ -97,13 +100,13 @@ Everything is in `namespace marble` (Pets Club owns the global `Game`).
   level without stopping at the first), its solution must still score when replayed from lying flat, 45 degrees and
   upright (a physics regression: see the Nothing punishes point above), and the bot must still score it. The
   playtests replay the same solutions: each `# solution N from X Y Z` block in `tests/playtests/` must match what
-  `levels.h` gives for that grip, and `build/host/test_marble --write-playtests` rewrites them. The recorder that made the solutions was a
+  `levels.h` gives for that grip, turned half round onto the screen, and `build/host/test_marble --write-playtests` rewrites them. The recorder that made the solutions was a
   throwaway waypoint-following controller, not kept: it steered toward hand-placed waypoints round the walls and
   holes, the last one the mouth wherever it was, and kept a run that scored from all three grips.
 - `save.h`: the Save (below), `seal`, `loadBlob`. Header-only.
 - `render.h` / `render.cpp`: the look, on the runtime's clipped span writer (`os/canvas.h`, shared with Tilt FC); the
   tray is painted row by row from the distance to the center (rings of wood, grain, felt and chalk; the net cut into the
-  rim above the goal), so any rectangle can be repainted without a cached image. Shadows are the tray's own colors at
+  rim at the goal), so any rectangle can be repainted without a cached image. Shadows are the tray's own colors at
   70%, baked, never blended. Also rails, grooves, holes, stars, the ball (sinking: smaller and darker in baked steps),
   pegs, the keeper, the bumper, coins, the red button, pennants, the how-to card and the Done page's confetti. The net is
   cut into the rim at the goal's angle, drawn at the nearest quarter degree (`Mouth::key`), so a buffer's net is named

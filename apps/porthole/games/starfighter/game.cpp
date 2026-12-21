@@ -21,7 +21,7 @@ void Game::enter(const AppEnter& e) {
 void Game::leave() { paint::release(); }
 void Game::go(Screen screen) {
   screen_ = screen;
-  if (screen == Screen::Calibrate) card_.begin(howto::WHEEL, teaching());
+  if (screen == Screen::Calibrate) card_.begin(howto::WHEEL, teaching(), true);
   transition();
 }
 void Game::transition() {
@@ -56,7 +56,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
 // lines and a turn starts the run from the grip the ring settled on. Taught already: a full ring goes to the brief.
 void Game::updateCalibrate() {
   const tilt::Grav gravity = {in_.gx, in_.gy, in_.gz};
-  if (controls::upright(gravity)) card_.step(gravity, ms_, in_.tap && !ui::onSign(in_));
+  card_.step(gravity, ms_, in_.tap && !ui::onSign(in_));
   if (!card_.go()) return;
   neutral_ = card_.neutral();
   if (!controls::upright(neutral_)) go(Screen::Calibrate);   // an average that leaned flat: hold it again
@@ -86,7 +86,7 @@ void Game::updateFlight(uint32_t dt) {
 }
 void Game::render() {
   const paint::Page pages[] = {paint::Page::Title, paint::Page::Calibrate, paint::Page::Brief, paint::Page::Flight};
-  const paint::View view = {pages[(int)screen_], &run_, ms_, bank_, (uint16_t)(hold_.progress() * 1000), &card_,
+  const paint::View view = {pages[(int)screen_], &run_, ms_, bank_, (uint16_t)(hold_.ring() * 1000), &card_,
                             ui::pressingSign(in_)};
   paint::draw(view);
 }

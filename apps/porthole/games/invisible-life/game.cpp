@@ -477,7 +477,7 @@ canvas::Box Game::sparkBox() const {
 void Game::render() {
   const uint32_t look = (uint32_t)screen_ | (uint32_t)city_ << 4;
   const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
-  const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.progress() * 40) << 1)};
+  const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.ring() * 40) << 1)};
   if (screen_ == SC_CARD) {   // the ring as it fills; its words change with the look
     const canvas::Mover m[2] = {{howto::RING_BOX, card_.key()}, sign};
     frames_.render(m, 2, look | (uint32_t)card_.phase() << 8 | (uint32_t)card_.elbows() << 10, [&] { draw(); });
@@ -668,7 +668,7 @@ void Game::drawDone() {
 }
 
 // The shared sign; in play a light ring fills while it is held.
-void Game::drawHome() const { ui::sign565(false, homeDown_, screen_ == SC_PLAY ? hold_.progress() : 0); }
+void Game::drawHome() const { ui::sign565(false, homeDown_, screen_ == SC_PLAY ? hold_.ring() : 0); }
 
 const char* Game::screenName() const {
   static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done", "invisible_card"};

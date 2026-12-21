@@ -13,6 +13,7 @@
 #include "gfx565.h"
 #include "host/grip.h"
 #include "howto.h"
+#include "ui.h"
 #include "teach.h"
 
 using namespace grip;
@@ -36,6 +37,24 @@ static void ringFillsWhileStill() {
   run(c, UPRIGHT, 1400);
   CHECK(c.phase() == howto::SHOW && c.ring() == 1);
   CHECK(abs(c.neutral().y - 1000) < 20 && !strcmp(c.startLine(), "Turn to start"));
+}
+
+// An upright card held flat asks to hold it up and fills nothing; held up, it fills as usual. A plain WHEEL card does not.
+static void uprightAsksUp() {
+  howto::Card c;
+  c.begin(howto::WHEEL, true, true);
+  run(c, FLAT, 2000);
+  CHECK(c.flat() && c.ring() == 0 && !strcmp(c.stillLine(), "Hold it up") && !c.elbows());
+  run(c, UPRIGHT, 1800);
+  CHECK(!c.flat() && c.phase() == howto::SHOW && abs(c.neutral().y - 1000) < 20);
+  run(c, FLAT, 1000, true);   // laid down: neither a tap nor the noise of a flat board starts it
+  CHECK(c.phase() == howto::SHOW);
+  run(c, UPRIGHT, 100, true);
+  CHECK(c.go());
+  howto::Card any;
+  any.begin(howto::WHEEL, false);
+  run(any, FLAT, 1800);
+  CHECK(!any.flat() && any.go());
 }
 
 static void elbowsAfterWobble() {
@@ -165,6 +184,7 @@ static void teachRule() {
 // A callout shows once, when its button can first be used, only while teaching, and goes on use or after SHOW_MS; it
 // draws only inside calloutBox and inside the round glass, wherever the button sits.
 static void noText(const char*, int, int, uint16_t, bool) {}
+static void calloutStaysIn(canvas::Box b);
 static void calloutOnce() {
   howto::Callout c;
   c.arm(false);
@@ -180,10 +200,13 @@ static void calloutOnce() {
   c.usable(0);
   c.used();
   CHECK(!c.showing(10));
+  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}, {410, 215, 460, 265}};   // the last: Rally's Boost, 3 o'clock
+  for (const canvas::Box& b : buttons) calloutStaysIn(b);
+}
+static void calloutStaysIn(canvas::Box b) {
   static uint16_t px[gfx565::W * gfx565::H];
   const howto::Look look = {1, 2, 3, 4, 5, 6, 7, noText};
-  const canvas::Box buttons[] = {{360, 300, 420, 360}, {60, 200, 110, 250}, {210, 60, 270, 100}, {200, 400, 280, 440}};
-  for (const canvas::Box& b : buttons) {
+  {
     for (uint16_t& p : px) p = 0;
     gfx565::target(px);
     canvas::clip(canvas::FULL);
@@ -196,10 +219,29 @@ static void calloutOnce() {
       for (int x = 0; x < gfx565::W; x++)
         if (px[y * gfx565::W + x])
           CHECK(x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1 && gfx565::inCircle(x, y));
+    if (b.x0 == 410)   // a side button's bubble sits beside it, inward, never above it over the game's HUD
+      for (int y = 0; y < b.y0 - 30; y++)
+        for (int x = 0; x < gfx565::W; x++) CHECK(!px[y * gfx565::W + x]);
   }
 }
 
+// A quick tap on a held way out shows its ring starting, then fading; a full hold is 1 and leaves nothing behind.
+static void holdRingFades() {
+  ui::Hold h;
+  h.step(true, 1000); h.step(true, 1060); h.step(false, 1070);
+  CHECK(!h.on() && h.progress() == 0 && h.ring() >= ui::FADE_MIN * 0.95f);   // the hold itself is over
+  h.step(false, 1070 + ui::FADE_MS / 2);
+  CHECK(h.ring() > 0 && h.ring() < ui::FADE_MIN);
+  h.step(false, 1070 + ui::FADE_MS);
+  CHECK(h.ring() == 0);
+  h.step(true, 3000); h.step(true, 3000 + ui::HOLD_MS);
+  CHECK(h.progress() == 1 && h.ring() == 1);
+  h.step(false, 3000 + ui::HOLD_MS + 10);
+  CHECK(h.progress() == 0 && h.ring() == 0);
+}
 int main() {
+  holdRingFades();
+  uprightAsksUp();
   calloutOnce();
   ringFillsWhileStill();
   elbowsAfterWobble();

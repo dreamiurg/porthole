@@ -239,7 +239,7 @@ paint::View Game::view() const {
   v.countLeftMs = t >= COUNT_MS ? 0 : COUNT_MS - t;
   v.pageMs = t;
   v.holding = stick_.holding();
-  v.exitHold = hold_.progress();
+  v.exitHold = hold_.ring();
   v.signDown = ui::pressingSign(in_);
   v.card = &card_;
   v.fast = !round_.p[you_].alive;
