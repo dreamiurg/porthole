@@ -35,7 +35,7 @@ YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
 POSTERS = [
     ("rally", "RALLY", "Turn to steer", 0),
     ("starfighter", "STAR FIGHTER", "Tilt and fire", 110),
-    ("rimshot", "RIMSHOT", "Turn the paddle", 40),
+    ("rimshot", "RIMSHOT", "Turn the paddle", 0),  # its source is the whole screen shrunk, so the paddle clears it
     ("tangle", "TANGLE", "Turn and hop", 0),
     ("tiltfc", "TILT FC", "Tilt to dribble", 120),
     ("marble", "MARBLE KICK", "Tilt to score", 0),
