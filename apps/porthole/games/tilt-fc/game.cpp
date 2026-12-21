@@ -16,7 +16,7 @@ constexpr int GO_X = paint::CX, FT_GO_Y = 376, GO_HX = GO_X / 3, FT_GO_HY = FT_G
 constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
 constexpr int CX = paint::CX;
-constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
+constexpr int COUNTDOWN_Y = 374, GOAL_Y = 160;   // the big words' line tops: the count below the chevrons and the kid's two
 constexpr uint32_t BLINK_MS = 250;                // the Goal page's changed digit: this long on, this long off
 constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
@@ -220,6 +220,7 @@ void Game::render() {
 // Then the scoreboard and the leave sign.
 void Game::drawPitch() {
   paint::court();
+  if (screen_ == SC_KICKOFF) paint::chevrons(3 - countdown(), teamOf(match_.ball.owner) == CORAL);
   const Kick k = kidAim();
   if (k.kind == Kick::SHOOT) paint::aimSpot(sx(k.at.x), sy(k.at.y) - NET_DEPTH / 2);
   for (const Player& p : match_.pl) paint::playerShadow(sx(p.p.x), sy(p.p.y));

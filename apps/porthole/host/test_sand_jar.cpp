@@ -402,7 +402,7 @@ static void cardFirst() {
   };
   frame(0, 1000, false, 0, 0);
   assert(game.carding() && !strcmp(game.screenName(), "sandjar_card"));
-  frame(0, 1000, true, 80, 143); frame(0, 1000, false, 80, 143);   // a tap where the mode button sits: nothing
+  frame(0, 1000, true, 67, 129); frame(0, 1000, false, 67, 129);   // a tap where the mode button sits: nothing
   while (ms < 1000 + CARD_MS - 100) frame(0, 1000, false, 0, 0);
   assert(game.carding() && due.on);
   while (ms < 1000 + CARD_MS + 40) frame(0, 1000, false, 0, 0);
@@ -415,6 +415,33 @@ static void cardFirst() {
   assert(!game.carding() && !due.on);
   game.debugCmd("sand");
   puts("card: the line over the jar for two seconds or a tip, once, then the jar");
+}
+
+// The mode button: four 24x22 boxes 2 px apart inside the glass; a tap anywhere on it, corners and gaps included,
+// pours the mode of the dot nearest it, and never puts a finger in the sand.
+static void modeDots() {
+  uint32_t ms = 1000;
+  AppEnter e{}; e.ms = ms; e.teach = &taught;
+  game.enter(e);
+  InputTracker touch;
+  auto frame = [&](bool down, int x, int y) { ms += 34; game.update(ms / 1000, ms, touch.step(down, x, y, ms)); };
+  for (int f = 0; f < 30; f++) frame(false, 0, 0);   // past the fresh-page pause
+  for (int m = 0; m < MODE_COUNT; m++) {
+    const int x0 = 29 + 26 * m;
+    for (int x : {m ? x0 - 1 : x0, x0 + 12, m < MODE_COUNT - 1 ? x0 + 24 : x0 + 23}) {
+      for (int y : {118, 139}) {
+        assert(gfx::inCircle(x, y, 1));
+        game.debugCmd(m ? "sand" : "orbits");
+        frame(true, x, y);
+        assert(!game.jar().finger.on);
+        frame(false, x, y);
+        assert(game.jar().mode == m);
+        for (int f = 0; f < 5; f++) frame(false, 0, 0);
+      }
+    }
+  }
+  game.debugCmd("sand");
+  puts("dots: each mode's 24x22 box picks it, edges and gaps included");
 }
 
 int main() {
@@ -434,6 +461,7 @@ int main() {
   loansComeHome();
   lateFramesSlowDown();
   cardFirst();
+  modeDots();
   puts("test_sand_jar: all passed");
   return 0;
 }

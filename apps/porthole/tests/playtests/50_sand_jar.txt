@@ -10,7 +10,7 @@ wait 450
 expect-screen sandjar_card
 ui-check sandjar_card
 snap j00_card
-tap 80 143
+tap 67 129
 wait 1700
 expect-screen sandjar_jar
 expect mode=sand
@@ -32,15 +32,15 @@ expect shaking=1
 wait 400
 snap j03_sand_flat_shaken
 tilt 0 1000 0
-down 60 130
-move 70 131
-move 80 132
+down 60 108
+move 70 109
+move 80 110
 expect finger=1
 snap j04_sand_finger
 up
 expect finger=0
 # a press on the mode button is the button, not a finger in the jar
-down 74 143
+down 67 129
 expect finger=0
 up
 expect mode=rainbow
@@ -51,7 +51,7 @@ snap j05_rainbow
 tilt -866 500 0
 wait 3000
 snap j06_rainbow_60_left
-tap 85 143
+tap 93 129
 expect mode=beach
 expect sand=3999
 tilt 500 866 0
@@ -61,10 +61,10 @@ snap j07_beach_30_right
 down 40 110
 move 55 112
 move 70 114
-move 85 116
+move 85 115
 snap j08_beach_finger
 up
-tap 96 143
+tap 119 129
 expect mode=orbits
 expect grains=579
 wait 2000
@@ -75,10 +75,10 @@ wait 1500
 expect finger=1
 snap j10_orbits_heavy_star
 up
-tap 63 143
+tap 41 129
 expect mode=sand
-tap 74 143
-tap 85 143
+tap 67 129
+tap 93 129
 expect mode=beach
 tap 80 12
 wait 450
