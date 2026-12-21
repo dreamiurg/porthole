@@ -402,9 +402,13 @@ void endScene(const Run& r) {
     sprite(art::BANK_RIGHT,80,87,80);
     box(64,103,9,2,STEEL); box(100,96,5,3,STEEL); box(53,90,3,2,RED);
   }
-  box(11,37,138,22,SPACE); text(41,won?"VICTORY!":"GAME OVER",won?GOLD:WHITE,2);
-  char score[24]; std::snprintf(score,sizeof(score),"SCORE %u",unsigned(r.score));
-  plaque(63,score,ICE);
+  box(11,37,138,22,SPACE); text(41,won?"VICTORY!":"SHOT DOWN",won?GOLD:WHITE,2);
+  if(won||r.score) {
+    char score[24]; std::snprintf(score,sizeof(score),"SCORE %u",unsigned(r.score));
+    plaque(63,score,ICE);
+  } else {   // nothing hit yet: the card's two lines again, not a zero
+    box(80-36,57,72,23,SPACE); text(60,"LEAN TO FLY",ICE); text(70,"TAP TO FIRE",ICE);
+  }
   control(MAIN,won?"PLAY AGAIN":"TRY AGAIN",true);
 }
 void flight(const View& v) {

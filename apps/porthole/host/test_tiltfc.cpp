@@ -249,6 +249,43 @@ static void kickoffWait() {
   CHECK(m.ball.owner != 0);
 }
 
+// A dead ball: a carrier pinning it into a corner (a forward tip with no tap took #10 to the end line beside the goal,
+// where coral could not reach it, for minutes) is whistled after DEAD_BALL_MS and the kid's side takes it at the
+// nearest spot off the walls, coral waiting as at a kickoff. Then every held tilt, into each corner, wall and goal,
+// at every level: no ball stays within 20 px of one spot for 5 s.
+// The longest the ball stays within 20 px of one spot in a whole match with `tilt` held and no tap (kickoffs count).
+static uint32_t longestStill(uint8_t level, uint32_t seed, Vec tilt) {
+  Match g = start(level, seed);
+  Vec at = g.ball.p;
+  uint32_t since = 0, longest = 0;
+  while (!finished(g)) {
+    step(g, tilt, false);
+    if (g.scored >= 0) { if (finished(g)) break; kickoff(g, 1 - g.scored); at = g.ball.p; since = g.ms; continue; }
+    if (dist(g.ball.p, at) > 20) { at = g.ball.p; since = g.ms; }
+    if (g.ms - since > longest) longest = g.ms - since;
+  }
+  return longest;
+}
+static void deadBalls() {
+  const Vec corner[PLAYERS] = {{-112, -160}, {-110, 120}, {0, KEEPER_Y}, {-80, -160}, {120, -150}, {0, -KEEPER_Y}};
+  Match m = parked(corner, 0);
+  const Vec up = tiltAt({0, -1});
+  for (int i = 0; i < 100; i++) step(m, up, false);
+  const Vec pinned = m.ball.p;
+  CHECK(m.ball.owner == 0 && pinned.y < -(HALF_H - BALL_R - 3) && pinned.x < -GOAL_HALF);   // in the corner, his
+  uint32_t still = m.ms;
+  while (dist(m.ball.p, pinned) < 20 && m.ms < still + 2 * DEAD_BALL_MS) step(m, up, false);
+  CHECK(m.ms - still < DEAD_BALL_MS);   // whistled (the clock counts from when it stopped moving)...
+  CHECK(m.ball.owner == 0 && m.kickoffOn);   // ...his ball, a kickoff's wait
+  CHECK(fabsf(m.ball.p.x - -DROP_X) < 1 && fabsf(m.ball.p.y - -DROP_Y) < 1);
+  CHECK(aim(m, 0, {0, -1}).kind != Kick::SHOOT);   // a restart, not a chance on goal
+  for (int j = 3; j <= 4; j++) CHECK(dist(m.pl[j].p, m.ball.p) >= CIRCLE_R + PLAYER_R - 0.5f);
+  for (float dx = -1; dx <= 1; dx++)
+    for (float dy = -1; dy <= 1; dy++)
+      for (uint8_t level = 0; level < LEVELS; level++)
+        for (uint32_t seed = 1; seed <= 6; seed++) CHECK(longestStill(level, seed, tiltAt(unit({dx, dy}))) < 5000);
+}
+
 // ---- the challenge: three ways to play, as bots deciding once per 40 ms frame
 using Brain = void (*)(const Match&, Vec*, bool*);
 // Without the ball every bot defends the same way: run at the ball, slide when a coral carrier is close.
@@ -773,6 +810,7 @@ int main(int argc, char** argv) {
   whistle();
   kickoffWait();
   levelTap();
+  deadBalls();
   challenge();
   saveBlob();
   fullTimeSaves();

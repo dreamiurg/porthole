@@ -32,7 +32,10 @@ contract, module map and Save layout.
   (levels 0-4, `tune.h`); the result goes into the save the moment the match is decided (the third goal or the whistle),
   so leaving while GOAL! shows keeps it, and a leave hold that completes on the very frame of the deciding goal or
   the whistle plays that frame first. At every kickoff the side not on the ball waits outside the centre circle until
-  the ball leaves the spot (3 s at most, `Match::kickoffOn`): a kid still finding his grip is not robbed. At the whistle
+  the ball leaves the spot (3 s at most, `Match::kickoffOn`): a kid still finding his grip is not robbed. A dead ball
+  (nobody has moved it more than `STILL_PX` for `DEAD_BALL_MS`, 3 s; a carrier tilting into a wall pins it in a corner
+  where coral cannot reach it) is whistled: the kid's player takes it at the nearest spot within `DROP_X`/`DROP_Y`
+  (out of shooting range: a restart, not a chance), coral waiting as at a kickoff (`Match::spot`). At the whistle
   a teal attack plays on (up to 10 s). A keeper holding the ball gets room to throw it, and throws only up the court.
 - **Nothing is skipped by mashing.** Kickoff, Match and Goal are one court: no fresh-page pause between them, so the
   first tap of a match plays. The 3-2-1 takes 0.8 s a digit. The Goal page ignores taps and moves on after 2 s. Full
