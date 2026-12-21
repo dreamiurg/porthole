@@ -747,49 +747,58 @@ static void goalPages() {
   }
 }
 // Which goal is the kid's: every kickoff points chevrons in the kid's colour up the court, a place further each digit,
-// gone at the whistle; with coral on the ball one more each digit, between the player on the spot and the keeper. The count covers neither the
-// chevrons nor the kid's two. The top goal wears teal, the bottom one coral, all match long.
+// gone at the whistle; with coral on the ball one more each digit, between the player on the spot and the keeper. The
+// count covers neither the chevrons nor the kid's two. The top goal wears teal, the bottom one coral, all match long.
+constexpr uint16_t TEAL_C = c565(0x7FDCCF), CORAL_C = c565(0xF0735E);
+constexpr canvas::Box LANE = {214, 128, 267, 262};   // from the centre circle to coral's keeper
+struct Rows { int top = 999, bottom = 0; };
+static Rows chevronRows(const uint16_t* px) {
+  Rows r;
+  for (int y = LANE.y1 - 1; y >= LANE.y0; y--) {
+    if (!count(px, TEAL_C, {LANE.x0, y, LANE.x1, y + 1})) continue;
+    r.top = y;
+    if (!r.bottom) r.bottom = y;
+  }
+  return r;
+}
+static void goalsWearTheirColours(const uint16_t* px) {
+  const int up = paint::COURT_Y - HALF_H - NET_DEPTH - 3, down = paint::COURT_Y + HALF_H + NET_DEPTH;
+  const canvas::Box topBar = {paint::CX - GOAL_HALF, up, paint::CX + GOAL_HALF, up + 3};
+  const canvas::Box lowBar = {paint::CX - GOAL_HALF, down, paint::CX + GOAL_HALF, down + 3};
+  CHECK(count(px, TEAL_C, topBar) > 200 && count(px, CORAL_C, topBar) == 0);
+  CHECK(count(px, CORAL_C, lowBar) > 200 && count(px, TEAL_C, lowBar) == 0);
+}
+static void kidsTwoShow(const uint16_t* px, const Match& m) {   // both sides of each: on his shirt, beside the number
+  for (int i = 0; i < 2; i++) {
+    const int x = paint::CX + (int)m.pl[i].p.x, y = paint::COURT_Y + (int)m.pl[i].p.y;
+    for (int s : {-12, 12}) CHECK(px[(y + 8) * gfx565::W + x + s] == TEAL_C);
+  }
+}
 static void wayToGo() {
   static uint16_t px[gfx565::W * gfx565::H];
-  constexpr uint16_t TEAL_C = c565(0x7FDCCF), CORAL_C = c565(0xF0735E);
-  constexpr canvas::Box LANE = {214, 128, 267, 262};   // from the centre circle to coral's keeper
   constexpr int CHEVRON = 500;   // one's ink, about: two arms 26 wide and 10 high
   Rig r;
-  auto shot = [&] { gfx565::target(px); r.game.render(); };
-  auto teal = [&](int y) { return count(px, TEAL_C, {LANE.x0, y, LANE.x1, y + 1}) > 0; };
-  auto top = [&] { for (int y = LANE.y0; y < LANE.y1; y++) if (teal(y)) return y; return 999; };
-  auto bottom = [&] { for (int y = LANE.y1 - 1; y >= LANE.y0; y--) if (teal(y)) return y; return 0; };
-  auto goals = [&] {
-    const int up = paint::COURT_Y - HALF_H - NET_DEPTH - 3, down = paint::COURT_Y + HALF_H + NET_DEPTH;
-    for (int y : {up, down}) {
-      const canvas::Box bar = {paint::CX - GOAL_HALF, y, paint::CX + GOAL_HALF, y + 3};
-      CHECK(count(px, y == up ? TEAL_C : CORAL_C, bar) > 200 && count(px, y == up ? CORAL_C : TEAL_C, bar) == 0);
-    }
-  };
-  auto kidsTwoShow = [&] {   // both sides of each: on his shirt, beside the number
-    for (int i = 0; i < 2; i++) {
-      const Player& p = r.game.match().pl[i];
-      const int x = paint::CX + (int)p.p.x, y = paint::COURT_Y + (int)p.p.y;
-      for (int s : {-12, 12}) CHECK(px[(y + 8) * gfx565::W + x + s] == TEAL_C);
-    }
-  };
+  auto shot = [&] { r.wait(80); gfx565::target(px); r.game.render(); goalsWearTheirColours(px); };
   r.enter({nullptr, 0});
   r.wait(200);
-  const struct { const char* cmd; bool corals; } KICKOFFS[] = {
-      {"kickoff", false}, {"goalcoral", false}, {"goalteal", true}, {"goalown", false}};
+  const struct { const char* cmd; uint32_t page; bool corals; } KICKOFFS[] = {
+      {"kickoff", 0, false}, {"goalcoral", GOAL_MS, false}, {"goalteal", GOAL_MS, true}, {"goalown", GOAL_MS, false}};
   for (const auto& k : KICKOFFS) {
     r.game.debugCmd(k.cmd);
-    if (k.cmd[0] == 'g') r.wait(GOAL_MS);
+    r.wait(k.page);
     int last = 1000;
     for (int digit = 3; digit > 0; digit--) {
-      r.wait(80); shot(); goals(); kidsTwoShow();
-      CHECK(r.on("fc_kickoff") && count(px, TEAL_C, LANE) >= CHEVRON * (k.corals ? 4 - digit : 3) && top() < last);   // none covered
-      CHECK(!k.corals || bottom() < paint::COURT_Y - (int)CIRCLE_R);
-      last = top();
+      shot();
+      kidsTwoShow(px, r.game.match());
+      const Rows c = chevronRows(px);
+      CHECK(r.on("fc_kickoff") && c.top < last);
+      CHECK(count(px, TEAL_C, LANE) >= CHEVRON * (k.corals ? 4 - digit : 3));   // none covered
+      CHECK(!k.corals || c.bottom < paint::COURT_Y - (int)CIRCLE_R);
+      last = c.top;
       r.wait(KICKOFF_MS / 3 - 80);
     }
-    r.wait(80); shot(); goals();
-    CHECK(r.on("fc_match") && top() == 999);
+    shot();
+    CHECK(r.on("fc_match") && chevronRows(px).top == 999);
   }
 }
 static void incrementalEqualsFull() {
