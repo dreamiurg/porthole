@@ -14,7 +14,7 @@
 namespace sandjar {
 namespace {
 constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds are in its 2 px grains
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;   // logical: ui::back's place and size, like every game
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr ui::Box MODE_BOX = {56, 132, 48, 22};              // the mode button: inside the glass at the bottom
 constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {55, 131, 50, 24};   // cells the buttons may cover
 
@@ -340,16 +340,7 @@ void Game::drawButtons(Seen& s) {
   drawHome(homeDown);
   drawModes(modeDown);
 }
-// ui::drawHome at 3x (as Biscuit draws it), sunk while pressed.
-void Game::drawHome(bool homeDown) const {
-  const int dy = homeDown ? 3 : 0;
-  const uint16_t orange = rgb(PALETTE_RGB[C_ORANGE]);
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 - 2 + dy, 31, homeDown ? rgb(0xdf8e00) : orange);
-  const gfx::Sprite& gl = ui::HOME_GLYPH;
-  for (int y = 0; y < gl.h; y++) for (int x = 0; x < gl.w; x++)
-    if (gl.px[y * gl.w + x] != C_T) gfx565::rect((HOME_CX - 4 + x) * 3, (HOME_CY - 5 + y) * 3 + dy, 3, 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+void Game::drawHome(bool homeDown) const { ui::sign565(false, homeDown); }
 // A dark pill with a dot per mode, the current one big and ringed.
 void Game::drawModes(bool modeDown) const {
   const gfx565::Rect pill = {MODE_BOX.x * 3, MODE_BOX.y * 3, MODE_BOX.w * 3, MODE_BOX.h * 3};

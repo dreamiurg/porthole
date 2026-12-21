@@ -32,7 +32,7 @@ constexpr uint16_t GOOD = rgb(0x3caa50), MISS = rgb(0xd25a46), GOLD = rgb(0xffc8
 constexpr uint16_t SPARK_COLORS[4] = {GOLD, GLOW, rgb(0x9be6a0), rgb(0xffa0c8)};
 constexpr uint16_t KEY = 0xF81F;   // tools/invisible_art.py KEY: a clear pixel of an item
 // Logical px (physical / 3). The home button sits where every game has it.
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 62, 54, 22}, {83, 62, 54, 22}, {23, 87, 54, 22}, {83, 87, 54, 22}};
 // Physical px from here on. The bins of the film frame as tools/invisible_art.py places them (BINS), standing on
 // y = 372, labels under.
@@ -625,23 +625,8 @@ void Game::drawDone() {
   outlined(ukfont::FONT24, "Tap to play again", (gfx565::W - font::textWidth(ukfont::FONT24, "Tap to play again")) / 2, 414, CREAM);
 }
 
-// ui::drawHome at 3x, sunk while pressed; in play a light ring fills while it is held.
-void Game::drawHome() const {
-  const int dy = homeDown_ ? 3 : 0, cx = HOME_CX * 3 + 1, cy = HOME_CY * 3;
-  canvas::disc(cx, cy + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  const float p = screen_ == SC_PLAY ? hold_.progress() : 0;
-  for (int i = 0; p > 0 && i <= (int)(p * 40); i++) {
-    const float a = -1.5708f + i * 6.2832f / 40;
-    canvas::disc(cx + (int)(cosf(a) * 33), cy + (int)(sinf(a) * 33), 3, CREAM);
-  }
-  canvas::disc(cx, cy - 2 + dy, 31, homeDown_ ? rgb(0xdf8e00) : rgb(PALETTE_RGB[C_ORANGE]));
-  const gfx::Sprite& gl = ui::HOME_GLYPH;
-  for (int y = 0; y < gl.h; y++)
-    for (int x = 0; x < gl.w; x++)
-      if (gl.px[y * gl.w + x] != C_T)
-        for (int k = 0; k < 3; k++)
-          canvas::span((HOME_CY - 5 + y) * 3 + dy + k, (HOME_CX - 4 + x) * 3, (HOME_CX - 4 + x) * 3 + 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+// The shared sign; in play a light ring fills while it is held.
+void Game::drawHome() const { ui::sign565(false, homeDown_, screen_ == SC_PLAY ? hold_.progress() : 0); }
 
 const char* Game::screenName() const {
   static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done"};
