@@ -19,6 +19,7 @@ namespace fc::paint {
 using canvas::Box; using canvas::FULL; using canvas::NONE; using canvas::unite; using canvas::clip;
 
 constexpr int CX = gfx565::CX, CY = gfx565::CY;
+constexpr int COURT_Y = CY + 30;   // the court's middle on the panel: low enough that the home sign clears the top net
 // What a player covers, his long shadow and the marker over his head included; a ball, its shadow included.
 inline Box playerBox(int x, int y) { return {x - 27, y - 32, x + 32, y + 36}; }
 inline Box ballBox(int x, int y) { return {x - BALL_R - 1, y - BALL_R - 1, x + BALL_R + 5, y + BALL_R + 6}; }

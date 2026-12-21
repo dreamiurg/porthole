@@ -118,7 +118,7 @@ void net(const Row& row, int dy) {
   }
 }
 void courtRow(const Row& row) {
-  const int dy = row.y - CY;
+  const int dy = row.y - COURT_Y;
   const Span curb = centered(roundHalf(dy, HALF_W + CURB_W, HALF_H + CURB_W, CORNER_R + CURB_W));
   const Span court = centered(roundHalf(dy, HALF_W, HALF_H, CORNER_R)), goal = netSpan(dy);
   const Span inner = centered(roundHalf(dy, HALF_W - LINE_W, HALF_H - LINE_W, CORNER_R - LINE_W));

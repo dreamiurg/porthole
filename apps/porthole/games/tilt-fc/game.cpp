@@ -15,7 +15,7 @@ constexpr int SIGN_HX = ui::SIGN_CX, SIGN_HY = ui::SIGN_CY, SIGN_HR = ui::SIGN_H
 constexpr int GO_X = paint::CX, FT_GO_Y = 376, GO_HX = GO_X / 3, FT_GO_HY = FT_GO_Y / 3;
 constexpr int GO_HR = 14;
 // The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
-constexpr int CX = paint::CX, CY = paint::CY;
+constexpr int CX = paint::CX;
 constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
 constexpr uint8_t HAIR[PLAYERS] = {0, 1, 2, 1, 3, 0};
@@ -24,7 +24,7 @@ constexpr paint::Kit KIT[PLAYERS] = {paint::KIT_TEAL, paint::KIT_TEAL, paint::KI
 
 
 int sx(float x) { return CX + (int)lroundf(x); }   // match.h's court to the panel
-int sy(float y) { return CY + (int)lroundf(y); }
+int sy(float y) { return paint::COURT_Y + (int)lroundf(y); }
 bool within(int x, int y, int cx, int cy, int r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
 // Players are drawn facing one of 16 ways (the head's place), so a key names exactly what a player's pixels show.
 int dirIndex(Vec f) { return ((int)lroundf(atan2f(f.y, f.x) * 8 / 3.14159265f) + 16) % 16; }
@@ -238,8 +238,8 @@ void Game::drawPitch() {
 // The kid's number 10 alone in the centre circle, under the how-to card.
 void Game::drawCalibrate() {
   paint::court();
-  paint::playerShadow(CX, CY);
-  paint::player(CX, CY, {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
+  paint::playerShadow(CX, paint::COURT_Y);
+  paint::player(CX, paint::COURT_Y, {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
   paint::card(card_, paint::LINES);
   ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }

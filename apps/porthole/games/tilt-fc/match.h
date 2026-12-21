@@ -22,8 +22,9 @@ constexpr int TEAL_KEEPER = 2, CORAL_KEEPER = 5;
 inline int teamOf(int i) { return i < 3 ? TEAL : CORAL; }
 inline bool isKeeper(int i) { return i == TEAL_KEEPER || i == CORAL_KEEPER; }
 
-// The court: a rectangle with round corners that fits the round glass, a goal in the middle of each end.
-constexpr int HALF_W = 150, HALF_H = 190, CORNER_R = 48;
+// The court: a rectangle with round corners that fits the round glass, a goal in the middle of each end. It sits
+// COURT_DY below the glass's middle (render.h), so the home sign at 12 o'clock stays clear of the top goal.
+constexpr int HALF_W = 150, HALF_H = 176, CORNER_R = 56;
 constexpr int GOAL_HALF = 50, NET_DEPTH = 22;   // the goal's mouth, post to post, and how far its net goes back
 constexpr int PLAYER_R = 16, BALL_R = 7;
 constexpr int KEEPER_Y = HALF_H - PLAYER_R - 2;  // a keeper's line, just off his goal line

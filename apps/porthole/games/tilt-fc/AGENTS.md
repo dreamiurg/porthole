@@ -74,7 +74,8 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   for what a tap does (the render shows it). Positions are panel px from the middle of the glass, +y down.
 - `save.h`: the Save (below), `seal`, `loadBlob`. Header-only.
 - `render.h` / `render.cpp`: the look, on the runtime's clipped span writer (`os/canvas.h`, which sets `font::clip` for
-  text), so any rectangle can be repainted alone; the court is painted row by row from match.h's geometry, and shadows
+  text), so any rectangle can be repainted alone; the court is painted row by row from match.h's geometry, centred
+  `COURT_Y` (30 px) below the glass's middle so the home sign at 12 o'clock never covers the top goal, and shadows
   are the ground in shade (baked, 62%). Big words sit on a street-name plate (white rim, dark blue face, sun-yellow
   letters, 6.5:1) so they read over any player, a closing "!" set up close (the font is monospace). Also the strings
   the game draws (`NUMBERS`, `GOAL_WORD`), checked against the font.
@@ -121,6 +122,7 @@ version's save, and the kid starts again from level 0 with no wins.
 - The balance was set against bots in the host test, not a 6-year-old. At level 0 a greedy kid (straight at the goal,
   shooting at its middle) scores once every three to ten matches (wins 1 to 5 of 30) and concedes one or two a match,
   while one who aims for a corner or passes wins every time; whether that is gentle enough is for the first real
-  playtest. Level 4 is on a knife edge in the bots' eyes (coral's speed 112 instead of 114 turns the passing bot from
-  about 23 wins of 30 to under 10): retune it in small steps.
+  playtest. Level 4 is on a knife edge in the bots' eyes (a few px/s of coral's speed or turning swings the passing
+  bot between about 9 and 23 wins of 30; the shorter court that cleared the home sign took coral's turning there from
+  725 to 680 to keep it near 18): retune it in small steps.
 - No keeper dive or save moment, no possession cap beyond coral's 6 s, no kits or real teams (slices 2 and 4).
