@@ -7,8 +7,8 @@ corpus and masked to its own word list. Namespace (store) `kiwi` (nothing saved 
 Club. On every profile's launcher; a grown-up can switch it off in Settings > Games. No sound. English only.
 
 Look: its own palette (`render.cpp`): a morning sky in bands, a leafy branch, treetops along the bottom, Kiwi an 18x24
-pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet ExtraBold (`generated/fonts.h`, from
-`tools/fontconv.py --game kiwi`) on solid panels only: the cream speech bubble and the tiles.
+pixel parrot on the 160 grid (3x), and native anti-aliased text in Andika Bold, the books' reading font (`os/uk_fonts.h`, 24 and 36 px;
+Sniglet, the first font, read as smeared on the board) on solid panels only: the cream speech bubble and the tiles.
 
 ## Player contract
 
