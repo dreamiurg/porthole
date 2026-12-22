@@ -44,7 +44,7 @@ class Game final : public App {
   bool home_ = false, daylight_ = false;
 
   void go(Screen screen);
-  void startRun();
+  void startRun(bool teach);
   void updateCalibrate();
   void updateFlight(uint32_t dt);
   void transition();

@@ -29,13 +29,16 @@ struct Run {
   Obstacle obstacles[MAX_OBSTACLES]{};
   uint32_t ms = 0, stageMs = 0, score = 0, seed = 1, volleys = 0;
   uint32_t obstacleMs = 0, targetPasses = 0, groupClearMs = 0;
+  bool teach = false;    // the teaching round: wave one costs no lives, the first hit pays double
+  bool paid = false;     // teach: that first hit has been paid
   uint8_t lives = 3, wave = 0, groupsSpawned = 0;
   float targetX = 240;
 };
 // Restart is a complete reset with deterministic, local PRNG; no persisted progress or wall clock.
-void restart(Run& run, uint32_t seed);
+void restart(Run& run, uint32_t seed, bool teach = false);
 // bank is normalized after grip calibration; tap is a single press edge, never a held finger.
 void step(Run& run, float bank, bool tap);
+bool sheltered(const Run& run);   // teaching, wave one: a hit flashes the ship and costs nothing
 bool playing(Stage stage);
 bool aligned(const Run& run);
 const char* stageName(Stage stage);

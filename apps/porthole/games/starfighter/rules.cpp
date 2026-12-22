@@ -14,6 +14,7 @@ static bool hit(float x, float y, float xx, float yy, float radius) {
   return dx * dx + dy * dy <= radius * radius;
 }
 bool playing(Stage s) { return s != Stage::Victory && s != Stage::Defeat; }
+bool sheltered(const Run& r) { return r.teach && r.wave == 0; }
 bool aligned(const Run& r) { return fabsf(r.player.x - r.targetX) <= TARGET_TOLERANCE; }
 const char* stageName(Stage s) {
   static const char* const names[] = {"squadron", "waveclear", "trenchentry", "trench", "target", "torpedo", "explosion", "victory", "defeat"};
@@ -35,13 +36,14 @@ static void enter(Run& r, Stage stage) {
   r.stageMs = 0;
   clearHazards(r);
 }
-void restart(Run& r, uint32_t seed) {
+void restart(Run& r, uint32_t seed, bool teach) {
   r = Run{};
+  r.teach = teach;
   r.seed = seed ? seed : 0xA341316CU;
 }
 static void hurt(Run& r) {
   if (r.player.invulnerableMs || !r.lives) return;
-  --r.lives;
+  if (!sheltered(r)) --r.lives;
   r.player.invulnerableMs = INVULNERABLE_MS;
   effect(r, r.player.x, r.player.y, false);
   if (!r.lives) enter(r, Stage::Defeat);
@@ -123,10 +125,12 @@ static void damageEnemy(Run& r, Enemy& e, Bolt& b) {
   if (e.lastVolley == b.volley) return;
   e.lastVolley = b.volley;
   --e.hp;
+  const uint32_t pays = e.heavy ? 150 : 100;
+  if (r.teach && !r.paid) { r.paid = true; r.score += pays; }   // on the hit itself: a heavy takes two
   effect(r, e.x, e.y, !e.hp);
   if (e.hp) return;
   e.active = false;
-  r.score += e.heavy ? 150 : 100;
+  r.score += pays;
 }
 static bool enemyHit(const Enemy& e, const Bolt& b) {
   return fabsf(b.x - e.x) <= (e.heavy ? HEAVY_HALF_W : ENEMY_HALF_W) && fabsf(b.y - e.y) <= (e.heavy ? HEAVY_HALF_H : ENEMY_HALF_H);

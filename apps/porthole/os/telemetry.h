@@ -158,6 +158,7 @@ inline void emit(const char* name, std::initializer_list<Prop> p = {}) {
 struct Round {
   const char* game; long level; const char* result; long secs; long score; Prop extra = {nullptr, nullptr, 0}; bool pause = true;
   const Prop* more = nullptr; int nMore = 0;   // a game's further fields (Rally's race together: 4)
+  bool teach = false;   // a teaching round (AppEnter::teach): sent as teach=1, absent otherwise, so it stays out of balance numbers
 };
 // Rounds ended since boot where a break may follow, counted whether telemetry is on or off: the shell's warm-up
 // starts when this moves.
@@ -167,6 +168,7 @@ inline void roundFinished(const Round& r) {
   Prop p[MAX_PROPS] = {P("game", r.game), P("level", r.level), P("result", r.result), P("secs", r.secs), P("score", r.score), r.extra};
   int n = r.extra.key ? 6 : 5;
   for (int i = 0; i < r.nMore && n < MAX_PROPS; i++) p[n++] = r.more[i];
+  if (r.teach && n < MAX_PROPS) p[n++] = P("teach", 1L);
   if (active()) slot()->record("round_finished", p, n);
 }
 }  // namespace telemetry

@@ -37,6 +37,16 @@ contract, module map and Save layout.
   where coral cannot reach it) is whistled: the kid's player takes it at the nearest spot within `DROP_X`/`DROP_Y`
   (out of shooting range: a restart, not a chance), coral waiting as at a kickoff (`Match::spot`). At the whistle
   a teal attack plays on (up to 10 s). A keeper holding the ball gets room to throw it, and throws only up the court.
+- **The first match teaches, and cannot be lost before it is understood.** A match started while the card teaches
+  (`AppEnter::teach` due, no teach, every match in demo mode; `Game::teaching`, `Match::teach`) is the teaching round,
+  `tune.h`'s `TEACH_*`; every other match is untouched. For its first 45 s of play nothing goes into the kid's goal
+  (coral's carrier dribbles and passes, a ball over the line is the kid's keeper's); after it coral shoot only from the
+  last third, slower and wilder than at level 0 (`TEACH_CORAL`). Own goals do not exist: the keeper has the ball. The
+  kid's first shot on target scores, from anywhere in coral's half: any aim that meets the goal's mouth shoots, to the
+  side the keeper is not on, and nobody touches it (`giftShot`, `Match::gift`). A tip within 30 degrees of straight up
+  the court with the ball leads to the goal's mouth, coral's two standing aside, and until the first goal the kid's
+  player slows in front of it, time to tap. The result moves no level (a win still counts in `wins`), and after a loss
+  Full time says TAP TO KICK. Telemetry sends `teach` = 1.
 - **Nothing is skipped by mashing.** Kickoff, Match and Goal are one court: no fresh-page pause between them, so the
   first tap of a match plays. The 3-2-1 takes 0.8 s a digit. The Goal page ignores taps and moves on after 2 s. Full
   time moves on only by the go sign, and only by a press that begins once the result has shown for 1.5 s
@@ -63,7 +73,7 @@ Pages (screen names are prefixed `fc_`):
 | Kickoff (`fc_kickoff`) | everyone in place, a 3-2-1 on a street-name plate over the kid's own goal, and at every kickoff three chevrons in the kid's teal pointing at the top goal, a place further each digit: from the centre circle; when coral has the ball, one more each digit above the circle, clear of the player on the spot and the keeper (`paint::chevrons`) | Match (2.4 s) |
 | Match (`fc_match`) | the court, the scoreboard (coral above, teal below, the clock dial between) | Goal (a goal), Full time (the whistle) |
 | Goal (`fc_goal`) | whose goal it was, the ball in the net and the scoreboard digit that changed blinking (`BLINK_MS`): the kid's goal (or coral's own goal) GOAL! on a teal plate; coral's by its own play THEY / SCORED on a coral plate, small, no cheer; an own goal by the kid's side (in off its last touch, `Match::ownGoal`) OOPS! / OTHER WAY on the street-name plate under a chalk arrow up the court. `dbg goalteal`, `goalcoral` and `goalown` open each | Kickoff, the side that conceded on the ball (2 s); Full time at three goals or after the whistle |
-| Full time (`fc_fulltime`) | the court cleared: a cup for a win, the score on the two teams' tiles, the go sign (unlit for 1.5 s) | Calibrate (the go sign, once lit) |
+| Full time (`fc_fulltime`) | the court cleared: a cup for a win, the score on the two teams' tiles, the go sign (unlit for 1.5 s), TAP TO KICK over it after a lost teaching round | Calibrate (the go sign, once lit) |
 
 ## Module map
 
@@ -90,12 +100,12 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   the card's ring) that changed gets its old and new boxes repainted. `debugCmd`: `kickoff` (calibrate as held now and
   start a match, seeded by its number alone as the playtests recorded it; a kid's match also mixes in when the game
   opened), `score<T>-<C>`, `clock<S>` (seconds left; negative: that far into the extra time); `debugPrint` reports `wins
-  level teal coral clock control owner x y bx by neutralX/Y/Z card ring elbows`.
+  level teal coral clock control owner x y bx by teach neutralX/Y/Z card ring elbows`.
 - `fonts/`: Rubik Mono One (`RubikMonoOne-Regular.ttf`, from github.com/google/fonts `ofl/rubikmonoone`) and its
   `OFL.txt`. `generated/fonts.h`: 18, 26, 36 and 64 px, converted by `tools/fontconv.py --game tiltfc`
   (commands in its docstring), bitmaps only for `GLYPHS` (" !0123456789AGLO").
 - `host/test_tiltfc.cpp`: the rules (dead zone from three grips, the pass cone, control switching, goals, kickoff,
-  tackles and slides, keeper room, the whistle, the kickoff wait, a tap held level), the challenge (each level no easier
+  tackles and slides, keeper room, the teaching round (its rules, scripted first-timers, which matches teach), the whistle, the kickoff wait, a tap held level), the challenge (each level no easier
   than the last within seed noise, the top level harder than the first), the save, the full-time save and level, the
   result saved once the moment the match is decided (a leave on that very frame included), the court's pages without a
   fresh-page pause and the leave hold, the way to go (`wayToGo`: the chevrons at every kickoff, clear of coral's taker, each goal its
@@ -107,7 +117,8 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   goal, coral's kickoff), `62_tiltfc_fulltime.txt` (a win to Full time from a leaned grip, the whistle, the saved
   level), `63_tiltfc_monkey.txt` (chaos under ASan), `64_tiltfc_kid_taps.txt` (a 6-year-old's taps: through the
   3-2-1, the first tap of the match held level, drifting on and off the leave sign, mashing Full time, a hold from the
-  3-2-1 into the match).
+  3-2-1 into the match), `65_tiltfc_teaching.txt` (a first match from the card: the tip that leads to the goal, the
+  first shot in, a loss's TAP TO KICK, then an ordinary match).
 
 ## Save layout
 
@@ -131,4 +142,18 @@ version's save, and the kid starts again from level 0 with no wins.
   bot between about 9 and 23 wins of 30; the shorter court that cleared the home sign took coral's turning there from
   725 to 680 and, with the corner whistle, its speed from 114 to 113, keeping 19 wins and the idle kid's first goal
   against after about 30 s): retune it in small steps.
+- The teaching round against `host/test_tiltfc.cpp`'s scripted first-timers, thirty seeds each (goals for and against
+  a match; `teachingBalance` holds the bounds). Still never moves; Random tilts and taps at random; Chaser runs at the
+  ball, goes straight at the goal and shoots, looking four times a second; Forward holds a forward tip, taps once a
+  second. Nobody concedes in the first 45 s or scores an own goal, and none has more than two dead balls whistled.
+
+  | First-timer | Teaching round | Scored in | Won / drew | Level 0 | Scored in | Won / drew |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Still | 0.00-0.00 | 0 | 0 / 30 | 0.00-0.20 | 0 | 0 / 24 |
+  | Random | 0.87-1.47 | 26 | 4 / 14 | 0.03-3.00 | 1 | 0 / 0 |
+  | Chaser | 1.17-0.57 | 30 | 17 / 10 | 0.00-2.53 | 0 | 0 / 0 |
+  | Forward | 1.00-1.57 | 30 | 6 / 8 | 0.30-2.63 | 7 | 1 / 2 |
+
+  Coral's shot speed is the steep knob: at 240 px/s the kid's keeper stops nearly everything, at 275 Chaser draws or
+  wins only 18 of 30. Bots, not hands: how it feels to a first-timer on the board is not checked.
 - No keeper dive or save moment, no possession cap beyond coral's 6 s, no kits or real teams (slices 2 and 4).

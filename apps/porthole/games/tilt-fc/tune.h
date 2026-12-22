@@ -53,6 +53,17 @@ constexpr float AI_SHOOT_RANGE = 105;    // coral shoot once this close to the g
 constexpr uint32_t AI_HOLD_MS = 6000;    // ...or after holding the ball this long: their attacks end
 constexpr float AI_SHOT_MISS[LEVELS] = {21, 18, 14, 11, 10};   // px of random aim error on a coral shot
 
+// The teaching round (AppEnter::teach due, and every match in demo mode): the match cannot be lost in its first
+// TEACH_SAFE_MS and coral play below level 0. Never a level of its own: the save's `level` stays 0..LEVELS-1.
+struct Coral { float speed, accel, keeperSpeed; uint32_t keeperReactMs; float shotSpeed, shotMiss; };
+constexpr Coral TEACH_CORAL = {88, 230, 92, 71, 260, 28};   // about a step under level 0; its shots a little softer still
+constexpr uint32_t TEACH_SAFE_MS = 45000;   // coral do not shoot before this much of the clock has gone
+constexpr float TEACH_ZONE_Y = 176 / 3.0f;  // after it they shoot only from past here: the last third of the court
+constexpr uint32_t TEACH_PASS_MS = 1500;    // a coral carrier who may not shoot passes after about this long
+constexpr float TEACH_UP_DEG = 30;          // a tip this near straight up the court leads to the goal's mouth
+constexpr float TEACH_NEAR = 120;           // this close to the goal line it slows to SLOW_SPEED until the first goal
+constexpr float TEACH_ASIDE_X = 100;        // and coral's two stand this far out to let him through
+
 // The ball.
 constexpr float BALL_DRAG = 0.9f;        // 1/s
 constexpr float BALL_FRICTION = 25;      // px/s^2: a slow ball comes to rest

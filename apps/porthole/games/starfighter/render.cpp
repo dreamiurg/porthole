@@ -336,7 +336,7 @@ void effects(const Run& r) {
 void player(const Run& r) {
   bool blink=r.player.invulnerableMs&&r.ms/100%2;
   if(!blink) fighter(int(r.player.x/3),int(r.player.y/3),r.player.bank,r.ms);
-  if(r.player.invulnerableMs>INVULNERABLE_MS-650) plaque(86,"SHIP HIT",GOLD);
+  if(r.player.invulnerableMs>INVULNERABLE_MS-650) plaque(86,sheltered(r)?"LEAN!":"SHIP HIT",GOLD);
 }
 void target(const Run& r) {
   int x=int(r.targetX/3),y=64;

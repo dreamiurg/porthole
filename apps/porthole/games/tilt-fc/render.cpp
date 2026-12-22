@@ -328,6 +328,12 @@ void chevrons(int step, bool coralsBall) {
     }
   }
 }
+void hint(const char* s) {   // on its own dark strip: the centre circle's chalk runs under it
+  const int half = font::textWidth(FONT26, s) / 2 + 12;
+  constexpr int TOP = CY + 54, BOTTOM = TOP + 34;
+  roundBox({CX - half, TOP, CX + half, BOTTOM}, 10, SIGN_FACE);
+  label(FONT26, s, CX, middled(FONT26, (TOP + BOTTOM) / 2), SUN);
+}
 void result(int teal, int coral, bool won) {
   tile({CX - 110, CY - 48, CX - 14, CY + 48}, 16, KITS[KIT_TEAL], digit(teal), FONT64);
   tile({CX + 14, CY - 48, CX + 110, CY + 48}, 16, KITS[KIT_CORAL], digit(coral), FONT64);

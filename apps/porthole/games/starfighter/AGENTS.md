@@ -36,6 +36,11 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
   score, or with no hits at all the card's two lines ("LEAN TO FLY" / "TAP TO FIRE") in its
   place: a first try never ends on "SCORE 0" (playtest feedback).
   Play Again/Try Again returns to the card and starts a complete fresh run.
+- The first run teaches and cannot be lost before it is understood. A run started while the card teaches (the same
+  rule as the card's; `Run::teach`) costs no lives in wave one: a hit flashes the ship as ever and says "LEAN!"
+  (`sheltered`), and from wave two the rules are the usual ones. Its first hit on a fighter pays double, on the hit
+  itself, so one tap that connects ends the run above 0 (a heavy takes two hits). A kid who never fires stays in wave
+  one. Every other run is unchanged. Telemetry sends `teach` = 1.
 - No saves, collectibles, daily progression, personal data, network or sound.
   Leaving and returning starts again at Title. Wall-clock changes do not
   change a run. Large frame gaps are capped at 100 ms; backward monotonic-clock
@@ -66,6 +71,18 @@ native 480x480 pixels. The card is drawn on the panel after the scene's 3x
 expansion, its text in the game's own instrument alphabet (capitals, with a `.`
 glyph added) at 3 (lines) and 4 (the hold line) panel px a dot.
 
+## The teaching round's numbers
+
+`teachingBalance` in `host/test_starfighter_rules.cpp`: scripted first-timers, thirty seeds each, five minutes at most.
+Still does nothing, Random leans and taps at random, Chaser leans away from fire and toward a ship and taps twice a
+second. Counts are runs of 30.
+
+| First-timer | Teaching: three lives through wave one | Score above 0 | Wave three | Mean length | Ordinary: three lives | Wave three | Mean length |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Still | 30 | 0 | 0 | never ends | 0 | 0 | 16 s |
+| Random | 30 | 30 | 6 | 165 s | 0 | 1 | 59 s |
+| Chaser | 30 | 30 | 30 | 134 s | 30 | 30 | 134 s |
+
 ## Simulator and test hooks
 
 Screens: `sf_title`, `sf_calibrate`, `sf_brief`, `sf_squadron`, `sf_waveclear`,
@@ -80,7 +97,7 @@ progression. `dbg hit` applies one life loss only outside invulnerability.
 `dbg lastwave` sets up the last wave-clear transition; `dbg trench-end` opens
 the final 100 ms of the trench, exercising the normal stage transitions.
 `debug` reports stage, lives, score, wave, volley count, player x, bank in
-thousandths, invulnerability ms, target passes, run clock, calibrated gravity,
+thousandths, invulnerability ms, target passes, run clock, `teach`, calibrated gravity,
 the card's phase (`card=` 0 hold, 1 lines) and ring (`ring=` percent), target x
 and alignment.
 

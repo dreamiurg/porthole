@@ -117,6 +117,8 @@ static void teachingFlow() {
   CHECK(s.on("sf_squadron"));
   s.gravity = {200, 900, -380}; s.wait(400);
   CHECK(fabsf(s.game.steering()) < 0.05f);   // the ring's grip is level
+  CHECK(s.game.run().teach);
+  Session o; o.start(); CHECK(!o.game.run().teach);   // learned: an ordinary run
   Session d; d.game.debugCmd("defeat"); d.frame();
   CHECK(d.learned.rounds == 0);   // a fixture is no round
   Session r; r.game.debugCmd("torpedo"); r.wait(TORPEDO_MS + EXPLOSION_MS + 100);
