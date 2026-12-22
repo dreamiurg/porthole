@@ -1,5 +1,5 @@
 // Kiwi's look: a green parrot on a branch in a bright tropical sky, drawn on the 160 grid with its own palette, and
-// the speech bubble and word tiles as solid native panels over it in Sniglet. Nothing borrowed from another game.
+// the speech bubble and word tiles as solid native panels over it in Andika Bold, the books' reading font. Nothing borrowed from another game.
 #pragma once
 #include <stdint.h>
 #include "ui.h"
