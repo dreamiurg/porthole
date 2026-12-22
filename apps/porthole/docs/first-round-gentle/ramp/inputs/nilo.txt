@@ -1,0 +1,213 @@
+shot
+shot
+tap 85 109; wait 700; shot; wait 1500; shot; wait 2000
+tap 86 138; wait 900; shot; tilt 0 -500 -860; wait 500; shot; wait 900; shot; wait 800
+wait 300; shot; tap 88 60; wait 250; shot; wait 400; shot; wait 900; shot
+wait 1200; shot; wait 1000; shot; wait 800; shot; wait 800
+wait 300; tilt 350 0 -930; wait 700; shot; tilt 100 250 -950; wait 700; shot; wait 600
+tilt 0 -500 -860; wait 350; shot; tap 80 95; wait 200; shot; wait 300; shot; wait 700; shot; wait 500
+wait 300; tilt 0 350 -930; wait 500; shot; wait 400; shot; tilt 0 -200 -980; wait 700; shot; wait 500
+wait 200; tilt 200 400 -890; wait 700; shot; wait 500; shot; wait 500; shot; wait 500
+wait 200; tilt 350 -150 -920; wait 500; shot; tap 95 90; wait 250; shot; wait 350; shot; tilt 0 -450 -890; wait 700
+wait 300; shot; tap 75 70; wait 150; shot; wait 250; shot; wait 600; shot; wait 600
+wait 300; tilt -250 350 -900; wait 800; shot; wait 800; shot; wait 700
+wait 300; tilt 450 0 -890; wait 700; shot; wait 500; shot; tilt 0 150 -985; wait 600; shot; wait 500
+wait 200; tilt 0 -350 -930; wait 600; shot; wait 500; shot; wait 500; shot; wait 500
+wait 200; tilt 80 200 -975; wait 600; shot; wait 500; shot; wait 500; shot; wait 500
+tap 70 100; wait 200; shot; wait 300; shot; tilt 0 -500 -860; wait 500; shot; wait 600
+wait 350; shot; tap 90 75; wait 200; shot; wait 300; shot; wait 900; shot; wait 900
+tap 74 85; wait 200; shot; wait 300; shot; wait 1000; shot; wait 1000
+wait 300; tilt 100 400 -910; wait 800; shot; wait 600; shot; wait 500; shot; wait 400
+wait 300; tilt -350 -100 -930; wait 600; shot; tap 82 66; wait 200; shot; wait 300; shot; tilt 0 -450 -890; wait 800; shot; wait 500
+tilt 150 -450 -880; tap 90 80; wait 200; shot; wait 300; shot; wait 1000; shot; wait 1000
+wait 200; tilt 50 400 -910; wait 800; shot; wait 600; shot; wait 600; shot; wait 500
+wait 250; tilt 100 -450 -890; wait 900; shot; wait 350; tap 86 72; wait 150; shot; wait 300; shot; wait 1000; shot; wait 700
+wait 200; tilt -150 400 -900; wait 800; shot; wait 600; shot; wait 600; shot; wait 500
+wait 200; tilt -250 -400 -880; wait 700; shot; tap 80 72; wait 150; shot; wait 350; shot; wait 700; shot; wait 700
+tap 76 88; wait 200; shot; tilt 400 0 -910; wait 400; shot; tap 90 85; wait 200; shot; wait 400; shot; wait 800
+tilt -200 450 -870; wait 800; shot; wait 700; shot; wait 700; shot; wait 500
+wait 300; tilt 0 -400 -910; wait 700; shot; wait 600; shot; wait 500; shot
+tilt -250 200 -950; wait 450; shot; wait 300; tap 80 80; wait 200; shot; wait 400; shot; wait 700
+wait 200; tilt 0 -100 -995; wait 600; shot; tilt 100 250 -960; wait 700; shot; wait 600; shot; wait 500
+wait 200; tilt 300 -300 -900; wait 700; shot; tap 80 88; wait 200; shot; wait 400; shot; tilt 0 -400 -910; wait 700; shot; wait 300
+tap 90 88; wait 200; shot; wait 400; shot; wait 900; shot; wait 900
+wait 100; tilt -50 450 -890; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -450 -890; wait 700; shot; wait 350
+tilt -120 -450 -880; wait 350; shot; tap 88 70; wait 200; shot; wait 300; shot; wait 900; shot; wait 900
+wait 100; tilt 150 400 -900; wait 900; shot; wait 700; shot; wait 700; shot; tilt 150 -450 -880; wait 800; shot; wait 300
+tap 82 90; wait 200; shot; wait 400; shot; wait 900; shot; wait 900
+wait 100; tilt -150 400 -900; wait 900; shot; wait 700; shot; wait 700; shot; tilt -200 -400 -890; wait 800; shot; wait 300
+tilt 0 -500 -860; wait 2400; shot; wait 900; shot; tap 88 60; wait 250; shot; wait 900; shot; wait 700
+wait 100; tilt 50 450 -890; wait 900; shot; wait 700; shot; wait 700; shot; tilt 200 -400 -890; wait 800; shot; wait 300
+wait 100; tilt 50 400 -910; wait 700; shot; tilt -100 150 -980; wait 700; shot; wait 700; shot; tilt 0 -400 -910; wait 700; shot; wait 400
+tap 78 62; wait 200; shot; wait 400; shot; wait 900; shot; tilt 50 400 -910; wait 900; shot; wait 700
+tilt 0 -450 -890; wait 350; tap 85 95; wait 200; shot; wait 400; shot; wait 700; shot; wait 300
+tilt 150 -450 -880; wait 550; shot; tap 90 75; wait 200; shot; wait 400; shot; wait 900; shot; wait 500
+tilt -100 400 -900; wait 900; shot; wait 700; shot; wait 700; shot; wait 400; tilt 0 -400 -910; wait 700; shot; wait 300
+tilt -50 400 -910; wait 800; shot; wait 600; shot; wait 500; shot; tilt 250 -350 -900; wait 700; shot; wait 300
+tilt -350 150 -920; wait 600; shot; wait 500; shot; tilt 100 -400 -910; wait 600; shot; wait 500
+wait 400; down 88 85; wait 500; shot; wait 400; shot; up; wait 200; shot; wait 800; shot; wait 600
+tilt -50 400 -910; wait 900; shot; wait 700; shot; wait 700; shot; tilt -100 -400 -890; wait 800; shot; wait 300
+tilt 50 -450 -890; wait 2600; shot; wait 550; shot; tap 86 70; wait 250; shot; wait 800; shot; wait 700
+tilt -100 350 -930; wait 800; shot; wait 600; shot; wait 600; shot; tilt 0 -400 -910; wait 800; shot; wait 300
+wait 700; shot; tilt 200 -400 -890; wait 350; shot; tap 78 80; wait 200; shot; wait 400; shot; wait 800
+tap 84 78; wait 250; shot; tilt -350 0 -930; wait 450; shot; tap 84 78; wait 200; shot; wait 500; shot; wait 600
+tilt 150 400 -900; wait 900; shot; wait 700; shot; wait 700; shot; tilt 100 -400 -890; wait 800; shot; wait 300
+wait 700; shot; wait 350; tap 78 72; wait 200; shot; wait 400; shot; wait 900; shot; wait 700
+tilt 50 400 -910; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -400 -890; wait 800; shot; wait 300
+wait 300; tap 84 92; wait 200; shot; wait 300; shot; wait 600; shot; tap 80 66; wait 250; shot; wait 800
+tilt -250 250 -930; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -400 -890; wait 800; shot; wait 300
+tilt -50 400 -910; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -400 -890; wait 800; shot; wait 800
+wait 600; shot; wait 500; shot; tap 80 70; wait 250; shot; wait 900; shot; wait 900
+tilt 50 400 -910; wait 900; shot; wait 700; shot; wait 600; tilt 50 -400 -890; wait 900; shot; wait 800; shot
+tap 88 76; wait 250; shot; tilt -200 200 -950; wait 900; shot; wait 900; shot; wait 900; shot; wait 900
+wait 1000; shot; tilt 300 100 -950; wait 1200; shot; wait 1200; shot; wait 1500; shot; wait 2000
+tilt 0 -400 -910; wait 1000; shot; wait 500; tap 88 74; wait 300; shot; wait 1200; shot; wait 1500; shot; wait 1500
+tilt 0 -100 -995; tap 85 130; wait 700; shot; wait 1500; shot; wait 1500
+tilt 0 -500 -860; wait 900; shot; wait 700; shot; tap 88 60; wait 200; shot; wait 500; shot; wait 1000
+tilt 0 400 -910; wait 900; shot; wait 700; shot; wait 700; shot; wait 700
+tilt 0 -450 -890; wait 350; shot; tap 76 92; wait 150; shot; wait 250; shot; wait 500; shot; wait 300
+wait 400; tilt 200 300 -930; wait 700; shot; wait 700; shot; wait 700; shot; wait 700
+tilt 0 -400 -910; wait 700; shot; wait 500; shot; tap 80 72; wait 150; shot; wait 300; shot; wait 800
+tilt 0 400 -910; wait 900; shot; wait 700; shot; tilt 0 -300 -950; wait 700; shot; wait 500
+tap 86 68; wait 150; shot; wait 300; shot; wait 800; shot; tilt 0 350 -930; wait 800; shot; wait 600
+wait 600; shot; wait 500; shot; tilt 250 -300 -920; wait 700; shot; wait 600; shot
+tap 90 92; wait 150; shot; wait 200; shot; wait 300; shot; tilt 0 -400 -910; wait 700; shot; wait 300
+tap 84 82; wait 150; shot; wait 300; tilt -350 150 -920; wait 350; shot; tap 80 80; wait 150; shot; wait 300; shot; wait 600
+tilt -50 400 -910; wait 900; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 200; shot; tap 76 94; wait 150; shot; wait 300; shot; wait 500; shot; wait 300
+tap 82 74; wait 150; shot; wait 300; shot; wait 700; shot; tilt 0 400 -910; wait 900; shot; wait 700
+wait 700; shot; wait 700; shot; tilt -100 -350 -930; wait 700; shot; wait 500; shot
+tilt 150 350 -920; wait 700; shot; wait 600; shot; tilt 0 -400 -910; wait 700; shot; wait 500; shot
+tilt 120 -400 -900; wait 350; shot; tap 80 66; wait 150; shot; wait 300; shot; wait 800; shot; wait 700
+tilt 150 400 -900; wait 900; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 700; shot; wait 400; shot; tap 88 80; wait 150; shot; wait 300; shot; wait 800
+wait 250; tilt -300 50 -950; wait 500; shot; tap 74 84; wait 150; shot; wait 350; shot; tilt 0 400 -910; wait 800; shot; wait 600
+wait 200; tilt 0 -400 -910; wait 700; shot; wait 500; shot; tap 80 88; wait 150; shot; wait 300; shot; wait 800
+tilt 50 400 -910; wait 900; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+tap 74 70; wait 150; shot; wait 400; shot; wait 700; shot; tilt 0 400 -910; wait 900; shot; wait 700
+wait 700; shot; tilt -200 -350 -910; wait 800; shot; wait 600; shot; wait 400; shot
+tap 82 86; wait 120; shot; wait 200; shot; tilt 250 -350 -900; wait 550; shot; tap 88 74; wait 150; shot; wait 400
+tilt 50 400 -910; wait 900; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 200; tilt -50 400 -910; wait 800; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 350; shot; tap 80 92; wait 150; shot; wait 300; shot; wait 600; shot; wait 400
+tilt 50 300 -950; wait 800; shot; wait 800; shot; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+tilt 50 350 -930; wait 700; shot; wait 600; shot; wait 500; shot; tilt 0 -350 -930; wait 700; shot; wait 400
+wait 350; shot; tap 88 80; wait 150; shot; wait 350; shot; wait 800; shot; wait 500
+tilt -50 350 -930; wait 900; shot; wait 700; shot; wait 300; tilt 150 -350 -920; wait 700; shot; wait 500; shot
+tilt -250 -350 -900; wait 450; shot; tap 82 66; wait 120; shot; wait 200; shot; wait 800; shot; wait 700
+tilt 0 -100 -995; wait 3000; shot; wait 600; tilt 50 350 -930; wait 700; shot; wait 700; shot; wait 500
+tilt -200 -350 -910; wait 1000; shot; tilt 200 -350 -910; wait 450; shot; tap 86 70; wait 120; shot; wait 250; shot; wait 800
+tilt 50 400 -910; wait 900; shot; wait 700; shot; tilt 150 -350 -930; wait 700; shot; wait 500; shot
+wait 700; shot; tilt -250 -350 -900; wait 500; shot; wait 300; tap 82 66; wait 120; shot; wait 300; shot; wait 800
+tilt 150 350 -930; wait 800; shot; wait 700; shot; tilt 0 -350 -930; wait 800; shot; wait 500; shot
+wait 500; shot; wait 500; shot; wait 400; shot; tap 88 74; wait 120; shot; wait 300; shot; wait 600
+tilt 0 -100 -995; wait 3300; shot; tilt 0 300 -950; wait 700; shot; wait 700; shot; wait 600
+wait 300; tilt 100 -350 -930; wait 700; shot; wait 600; shot; tap 80 86; wait 120; shot; wait 300; shot; wait 700
+tilt 0 100 -995; wait 700; shot; wait 600; shot; tilt 0 -400 -910; wait 600; shot; wait 300; shot
+wait 200; tilt 0 350 -930; wait 700; shot; wait 600; shot; tilt 50 -400 -910; wait 700; shot; wait 500; shot
+tap 78 90; wait 120; shot; wait 250; shot; wait 500; shot; tilt 0 350 -930; wait 700; shot; wait 600
+tilt 350 0 -930; wait 600; shot; tilt 0 -400 -910; wait 800; shot; wait 500; shot; tap 86 70; wait 150; shot; wait 500
+tilt 0 350 -930; wait 1000; shot; wait 700; shot; wait 600; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 700; shot; wait 500; shot; wait 300; tap 80 72; wait 120; shot; wait 300; shot; wait 700
+tilt -50 350 -930; wait 1000; shot; wait 700; shot; wait 600; tilt -150 -350 -930; wait 700; shot; wait 500; shot
+tilt 350 0 -930; wait 400; shot; tap 80 88; wait 120; shot; wait 250; shot; wait 600; shot; wait 400
+tilt -50 -400 -910; wait 800; shot; wait 450; shot; tap 88 66; wait 120; shot; wait 300; shot; wait 900
+tilt 50 350 -930; wait 1000; shot; wait 700; shot; wait 500; tilt 100 -350 -930; wait 700; shot; wait 500; shot
+tilt -200 -350 -910; wait 600; shot; tap 80 72; wait 120; shot; wait 300; shot; wait 900; shot; wait 500
+tilt 50 350 -930; wait 1000; shot; wait 700; shot; wait 500; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 200; tilt 0 350 -930; wait 700; shot; wait 700; shot; wait 300; tilt 0 -350 -930; wait 800; shot; wait 500; shot
+tilt -200 -350 -910; wait 250; shot; tap 84 74; wait 120; shot; wait 300; shot; wait 900; shot; wait 500
+tilt 100 350 -930; wait 900; shot; wait 700; shot; wait 500; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 100; shot; tap 78 88; wait 120; shot; wait 250; shot; wait 600; shot; tilt 0 350 -930; wait 900
+tilt 0 -100 -995; wait 800; shot; wait 700; shot; wait 500; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+wait 700; shot; wait 300; shot; tap 86 76; wait 120; shot; wait 300; shot; wait 900
+tilt 0 350 -930; wait 1000; shot; wait 1000; shot; tilt 0 -350 -930; wait 1000; shot; wait 1000; shot
+wait 300; tap 80 80; wait 120; shot; wait 600; shot; wait 1500; shot; tilt 0 300 -950; wait 1500; shot; wait 2000
+tilt 0 -350 -930; wait 1000; shot; wait 1000; shot; wait 1500; shot; wait 1500
+tap 84 70; wait 150; shot; wait 900; shot; wait 1500; shot; wait 1500
+tilt 0 -100 -995; tap 74 131; wait 1000; shot; wait 2500; shot; tilt 0 -500 -860; wait 900; shot; wait 500
+tap 88 76; wait 150; shot; wait 400; shot; tilt 0 350 -930; wait 900; shot; wait 700; shot
+wait 500; shot; tilt -200 100 -970; wait 600; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 400
+wait 250; tap 84 90; wait 120; shot; wait 300; shot; wait 600; shot; wait 500
+tilt 0 350 -930; wait 900; shot; wait 600; shot; wait 500; tilt 0 -350 -930; wait 700; shot; wait 400; shot
+wait 100; tilt 100 350 -930; wait 700; shot; wait 600; shot; wait 300; tilt 0 -350 -930; wait 700; shot; wait 400; shot
+wait 200; tilt -100 350 -930; wait 700; shot; wait 600; shot; wait 600; shot; wait 500
+wait 200; tilt 200 -350 -910; wait 700; shot; tilt -150 -350 -920; wait 500; shot; tap 80 70; wait 120; shot; wait 300; shot; wait 800
+tilt 50 350 -930; wait 700; shot; wait 600; shot; wait 500; shot; tilt 0 -350 -930; wait 600; shot; wait 300
+tilt -200 350 -920; wait 700; shot; wait 600; shot; wait 600; shot; wait 500
+wait 200; tilt -100 -350 -920; wait 700; shot; wait 300; shot; tap 80 82; wait 120; shot; wait 300; shot; wait 700
+tilt 0 350 -930; wait 900; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 600; shot; wait 300
+wait 700; shot; wait 500; shot; wait 200; tap 88 72; wait 120; shot; wait 300; shot; wait 700
+tilt 0 350 -930; wait 900; shot; wait 700; shot; wait 600; shot; tilt 200 -300 -930; wait 700; shot; wait 300
+tap 78 94; wait 120; shot; wait 250; shot; tilt -100 -400 -900; wait 500; shot; wait 300; shot
+wait 500; shot; tilt 0 350 -930; wait 900; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 400
+tilt 50 350 -930; wait 800; shot; wait 700; shot; wait 500; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt -250 -350 -900; wait 500; shot; tap 86 70; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tap 76 82; wait 120; shot; wait 300; shot; tilt 300 100 -950; wait 500; shot; wait 500; shot
+tilt 50 350 -930; wait 800; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt 200 -350 -910; wait 350; shot; tap 88 74; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt -50 350 -930; wait 800; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt -350 0 -930; wait 350; shot; tap 82 88; wait 120; shot; wait 300; shot; tilt 0 -400 -910; wait 600; shot; wait 300
+tilt 0 300 -950; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 700; shot; wait 500; shot; wait 200; shot; tap 80 70; wait 120; shot; wait 300; shot; wait 700
+tilt -50 350 -930; wait 900; shot; wait 700; shot; wait 700; shot; tilt 100 -350 -930; wait 700; shot; wait 300
+tilt -100 -400 -900; wait 350; shot; tap 80 76; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt 0 -100 -995; wait 3800; shot; wait 400; tilt 0 300 -950; wait 700; shot; wait 700; shot; wait 600
+tilt 0 -350 -930; wait 700; shot; wait 500; shot; wait 300; shot; tap 88 76; wait 120; shot; wait 300; shot; wait 700
+tilt 100 350 -930; wait 900; shot; wait 700; shot; wait 600; shot; wait 500
+tilt 0 -100 -995; wait 3700; shot; tilt 300 -350 -890; wait 900; shot; tilt -200 -350 -910; wait 350; shot; tap 80 66; wait 120; shot; wait 400
+wait 300; tilt 100 300 -950; wait 700; shot; wait 700; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 700; shot; wait 500; shot; wait 200; shot; tap 80 70; wait 120; shot; wait 300; shot; wait 700
+tilt 0 350 -930; wait 700; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt 50 350 -930; wait 700; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt -100 -400 -900; wait 450; shot; tap 86 74; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt 50 350 -930; wait 800; shot; wait 700; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt 100 200 -970; wait 700; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tap 88 90; wait 120; shot; wait 300; shot; wait 500; shot; tilt 0 350 -930; wait 700; shot; wait 500
+wait 700; shot; wait 700; shot; wait 500; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 350; shot; tap 80 74; wait 120; shot; wait 300; shot; tilt -200 -300 -930; wait 800; shot; wait 300
+tilt 0 350 -930; wait 800; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 700; shot; wait 500; shot; wait 200; shot; tap 80 70; wait 120; shot; wait 300; shot; wait 700
+tilt 0 350 -930; wait 800; shot; wait 700; shot; wait 600; shot; tilt 200 -300 -930; wait 700; shot; wait 300
+tilt 0 -350 -930; wait 700; shot; wait 500; shot; wait 200; shot; tap 80 70; wait 120; shot; wait 300; shot; wait 700
+tilt -50 350 -930; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 200; tap 84 88; wait 120; shot; wait 300; shot; wait 600; shot; wait 500; shot
+tilt 0 350 -930; wait 900; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+tilt 50 350 -930; wait 700; shot; wait 700; shot; wait 600; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 700; shot; tilt -150 -350 -920; tap 86 74; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt 50 350 -930; wait 900; shot; wait 700; shot; wait 700; shot; tilt 0 -350 -930; wait 700; shot; wait 300
+wait 200; shot; tap 80 90; wait 120; shot; wait 300; shot; wait 600; shot; wait 400
+tilt 0 350 -930; wait 900; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 700; shot; wait 500; shot
+tilt 0 350 -930; wait 800; shot; wait 800; shot; wait 500; tilt 0 -350 -930; wait 800; shot; wait 500; shot
+tilt 200 -350 -910; wait 400; shot; tap 80 72; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt 100 350 -930; wait 900; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 800; shot; wait 500; shot
+tilt -100 350 -930; wait 800; shot; wait 900; shot; wait 600; shot; tilt 0 -350 -930; wait 800; shot; wait 400
+tilt -250 -350 -900; wait 300; shot; tap 86 70; wait 120; shot; wait 300; shot; wait 900; shot; wait 300
+tilt 0 -100 -995; wait 4000; shot; tilt 0 300 -950; wait 1500; shot; wait 1500; shot; wait 1500
+tilt 0 -350 -930; wait 1500; shot; wait 1500; shot; wait 1500; shot; wait 1500
+tilt 0 300 -950; wait 1500; shot; wait 1500; shot; wait 1500; shot; wait 1500
+tilt 0 -100 -995; wait 2000; shot; wait 2000; shot; tap 87 130; wait 1000; shot; wait 2500; shot
+tap 74 131; wait 1000; shot; wait 2500; shot; tilt 0 -450 -890; wait 900; shot; wait 300; shot
+tap 88 74; wait 120; shot; wait 400; shot; tilt 0 350 -930; wait 1000; shot; wait 900; shot
+wait 700; shot; tilt 0 -350 -930; wait 800; shot; wait 600; shot; tap 80 86; wait 120; shot; wait 400; shot; wait 600
+tilt 0 350 -930; wait 900; shot; wait 900; shot; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt -250 -350 -900; wait 250; shot; tap 84 70; wait 120; shot; wait 400; shot; wait 900; shot; wait 300
+tilt 100 350 -930; wait 1000; shot; wait 900; shot; wait 300; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+wait 800; shot; wait 500; shot; wait 200; shot; tap 88 72; wait 120; shot; wait 400; shot; wait 600
+tilt 50 350 -930; wait 1000; shot; wait 900; shot; wait 500; shot; tilt 0 -350 -930; wait 900; shot; wait 300
+wait 150; tilt -250 -350 -900; wait 350; shot; tap 84 70; wait 120; shot; wait 400; shot; wait 900; shot; wait 300
+tilt 100 350 -930; wait 1000; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+wait 800; shot; wait 500; shot; wait 200; shot; tap 80 72; wait 120; shot; wait 400; shot; wait 600
+tilt -50 350 -930; wait 1000; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt 0 -100 -995; wait 3200; shot; tilt -250 -350 -900; wait 900; shot; tilt 250 -350 -900; wait 450; shot; tap 86 68; wait 120; shot; wait 500
+tilt 0 350 -930; wait 900; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt -250 -350 -900; wait 350; shot; tap 84 70; wait 120; shot; wait 400; shot; wait 900; shot; wait 300
+tilt 0 -100 -995; wait 4000; shot; tilt 0 300 -950; wait 1000; shot; wait 800; shot; wait 500
+tilt 0 -350 -930; wait 700; shot; wait 600; shot; wait 300; shot; tap 80 74; wait 120; shot; wait 400; shot; wait 600
+tilt 0 350 -930; wait 1000; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt 50 350 -930; wait 900; shot; wait 900; shot; wait 500; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt 0 -100 -995; wait 3300; shot; tilt 250 -350 -900; wait 900; shot; tilt -250 -350 -900; wait 400; shot; tap 84 70; wait 120; shot; wait 700
+tilt 0 200 -980; wait 900; shot; wait 900; shot; wait 700; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tap 80 88; wait 120; shot; wait 400; shot; wait 500; shot; tilt 0 250 -960; wait 900; shot; wait 600
+tilt 0 300 -950; wait 900; shot; wait 900; shot; wait 400; tilt 0 -350 -930; wait 900; shot; wait 500; shot
+tilt 0 -100 -995; wait 1500; shot; wait 3000

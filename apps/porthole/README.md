@@ -312,7 +312,7 @@ way, tap anywhere to pass or shoot. First to three goals, or three minutes.
 
 * **Tilt and tap.** Tilt sets which way your player runs, never how fast. With the ball, a tap
   passes to the teammate you aim at, shoots when the goal is in range (a sun-yellow dot in the net
-  shows where), or rolls it on; without it, a tap slides for the ball. You always steer the player
+  shows where), or rolls it on (in a new player's first matches: a long kick at the goal); without it, a tap slides for the ball. You always steer the player
   with the ball or the one nearest it.
 * **A real opponent.** The other team presses the ball, stands in passing lanes and wins it back;
   their keeper covers his goal. Running straight at the goal rarely scores: dodge, pass, aim for a

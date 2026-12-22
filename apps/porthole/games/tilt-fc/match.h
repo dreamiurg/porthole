@@ -50,6 +50,7 @@ struct Match {
   int8_t scored;      // the team that just scored (the match waits for kickoff()), or -1
   bool ownGoal;       // that goal went into teal's own goal off a teal touch (the kid's side): no cheer for it
   uint8_t level;      // difficulty, 0..LEVELS-1 (tune.h)
+  uint8_t rung;       // 1..RUNGS: a step below level 0 (tune.h), or 0
   bool over;          // the clock ran out
   bool kickoffOn;     // a kickoff still on: the ball not yet off the spot (nor KICKOFF_WAIT_MS gone by)
   Vec spot;           // where the last kickoff or dead-ball drop put the ball (the centre for a kickoff)
@@ -62,15 +63,16 @@ struct Match {
   bool leading;       // teach: the kid's player carries the ball on a tip up the court, so coral give way
   uint16_t reactMs;   // how much slower than his best the keeper is to react to the ball in the air (a draw per kick)
 };
-// What a kick along a direction would do: shoot at a spot in the goal, pass to a teammate, or roll the ball ahead.
+// What a kick along a direction would do: shoot at a spot in the goal, pass to a teammate, roll the ball ahead,
+// or (the kid's, up to level 0) punt it at the goal's middle when none of the others fits.
 struct Kick {
-  enum Kind : uint8_t { ROLL, PASS, SHOOT } kind;
+  enum Kind : uint8_t { ROLL, PASS, SHOOT, PUNT } kind;
   int8_t to;    // PASS: the teammate
   Vec at;       // where the ball is sent (SHOOT: on the goal line, inside the posts)
   bool gift = false;   // the teaching round's first shot on target: it goes in
 };
 
-Match start(uint8_t level, uint32_t seed, bool teach = false);   // 0-0, teal to kick off
+Match start(uint8_t level, uint32_t seed, bool teach = false, uint8_t rung = 0);   // 0-0, teal to kick off
 void kickoff(Match& m, int team);            // everyone back in place, `team` on the ball; clears `scored`
 Vec heading(Vec tilt);                       // the tilt's direction (a unit vector) past the dead zone, else (0, 0)
 Vec aimDir(const Match& m, Vec tilt);        // the kid's aim: the tilt past the dead zone, else where he faces

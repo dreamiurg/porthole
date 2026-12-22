@@ -15,7 +15,10 @@ contract, module map and Save layout.
   teammate (outfield or keeper) nearest the aim within +-30 degrees, shoots when the goal's middle is within
   `SHOOT_RANGE` and in that cone (at the spot where the aim crosses the goal line, shown as a sun-yellow dot in the
   net), or rolls the ball on ahead; held level (inside the dead zone) with nobody that way, it passes to his teammate
-  instead (`kidKick`: at a teal kickoff the roll ahead went to coral's #8). Without the ball, the player slides for it,
+  instead (`kidKick`: at a teal kickoff the roll ahead went to coral's #8). In the teaching round, on the rungs and at level 0 a tilted tap that
+  would only roll the ball is a punt instead (`Kick::PUNT`): at shot speed at the goal's mouth, from anywhere, up to `PUNT_MISS` beside its middle (straight at the
+  middle the keeper had every one), because
+  a new player reads the roll as "it doesn't kick"; levels 1-4 keep the roll. Without the ball, the player slides for it,
   and a slide that wins nothing costs half a second. The aim is the tilt, or where the player faces inside the dead
   zone; the aim spot and the pass marker show only while he can kick (Kickoff, Match). The kid always steers one teal
   outfield player: the one with the ball, the one a teal pass is heading to (he runs to meet it by himself), or else the
@@ -29,7 +32,7 @@ contract, module map and Save layout.
   (straight at the goal, shoot in range) scores well under half what passing and aiming do and does not win reliably;
   `host/test_tiltfc.cpp` plays thirty seeded matches per way of playing per level and holds those bounds.
 - **Nothing punishes.** Losing just shows the score; a loss by two or more makes the next match easier, a win harder
-  (levels 0-4, `tune.h`); the result goes into the save the moment the match is decided (the third goal or the whistle),
+  (`settle`, `save.h`: rung 1, rung 2, levels 0-4, `tune.h`); the result goes into the save the moment the match is decided (the third goal or the whistle),
   so leaving while GOAL! shows keeps it, and a leave hold that completes on the very frame of the deciding goal or
   the whistle plays that frame first. At every kickoff the side not on the ball waits outside the centre circle until
   the ball leaves the spot (3 s at most, `Match::kickoffOn`): a kid still finding his grip is not robbed. A dead ball
@@ -39,14 +42,20 @@ contract, module map and Save layout.
   a teal attack plays on (up to 10 s). A keeper holding the ball gets room to throw it, and throws only up the court.
 - **The first match teaches, and cannot be lost before it is understood.** A match started while the card teaches
   (`AppEnter::teach` due, no teach, every match in demo mode; `Game::teaching`, `Match::teach`) is the teaching round,
-  `tune.h`'s `TEACH_*`; every other match is untouched. For its first 45 s of play nothing goes into the kid's goal
+  `tune.h`'s `TEACH_*`; every other match plays by the save's step. For its first 45 s of play nothing goes into the kid's goal
   (coral's carrier dribbles and passes, a ball over the line is the kid's keeper's); after it coral shoot only from the
-  last third, slower and wilder than at level 0 (`TEACH_CORAL`). Own goals do not exist: the keeper has the ball. The
+  last third, slower than at level 0 (`TEACH_CORAL`). Own goals do not exist: the keeper has the ball. The
   kid's first shot on target scores, from anywhere in coral's half: any aim that meets the goal's mouth shoots, to the
   side the keeper is not on, and nobody touches it (`giftShot`, `Match::gift`). A tip within 30 degrees of straight up
   the court with the ball leads to the goal's mouth, coral's two standing aside, and until the first goal the kid's
   player slows in front of it, time to tap. The result moves no level (a win still counts in `wins`), and after a loss
   Full time says TAP TO KICK. Telemetry sends `teach` = 1.
+- **Two rungs lead from the teaching round to level 0.** A kid with no save plays rung 1 after it, then moves by results
+  like on any level, down to rung 1 at most, never back into the teaching round; a kid whose save has a level stays there
+  until losses bring him down. On a rung (`Match::rung`, `RUNG_CORAL`) coral's keeper is slow across the goal and late to
+  a shot, coral run and turn a little slower, and own goals do not count (the keeper has the ball); everything else is
+  an ordinary match. Own goals, and OOPS! / OTHER WAY, start at level 0. Telemetry sends rung 1 and 2 as `level` -2
+  and -1.
 - **Nothing is skipped by mashing.** Kickoff, Match and Goal are one court: no fresh-page pause between them, so the
   first tap of a match plays. The 3-2-1 takes 0.8 s a digit. The Goal page ignores taps and moves on after 2 s. Full
   time moves on only by the go sign, and only by a press that begins once the result has shown for 1.5 s
@@ -100,12 +109,12 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
   the card's ring) that changed gets its old and new boxes repainted. `debugCmd`: `kickoff` (calibrate as held now and
   start a match, seeded by its number alone as the playtests recorded it; a kid's match also mixes in when the game
   opened), `score<T>-<C>`, `clock<S>` (seconds left; negative: that far into the extra time); `debugPrint` reports `wins
-  level teal coral clock control owner x y bx by teach neutralX/Y/Z card ring elbows`.
+  level rung teal coral clock control owner x y bx by teach neutralX/Y/Z card ring elbows`.
 - `fonts/`: Rubik Mono One (`RubikMonoOne-Regular.ttf`, from github.com/google/fonts `ofl/rubikmonoone`) and its
   `OFL.txt`. `generated/fonts.h`: 18, 26, 36 and 64 px, converted by `tools/fontconv.py --game tiltfc`
   (commands in its docstring), bitmaps only for `GLYPHS` (" !0123456789AGLO").
 - `host/test_tiltfc.cpp`: the rules (dead zone from three grips, the pass cone, control switching, goals, kickoff,
-  tackles and slides, keeper room, the teaching round (its rules, scripted first-timers, which matches teach), the whistle, the kickoff wait, a tap held level), the challenge (each level no easier
+  tackles and slides, keeper room, the teaching round and the rungs (their rules, scripted first-timers, which matches teach, twelve matches in a row), the whistle, the kickoff wait, a tap held level), the challenge (each level no easier
   than the last within seed noise, the top level harder than the first), the save, the full-time save and level, the
   result saved once the moment the match is decided (a leave on that very frame included), the court's pages without a
   fresh-page pause and the leave hold, the way to go (`wayToGo`: the chevrons at every kickoff, clear of coral's taker, each goal its
@@ -124,11 +133,13 @@ Everything is in `namespace fc` (Pets Club owns the global `Game`).
 
 `Save` (`save.h`), 16 bytes, NVS namespace `"tiltfc"` (`STORE`, never renamed once shipped), key `s<profile id>`.
 Magic `0x43464C54` ("TLFC"), `version` 1 (`SAVE_VERSION`), `size`, then `wins` (uint16: matches won), `level`
-(uint8: the next match's difficulty, 0-4), `reserved` (zero), `crc` last. Append-only: a new field goes right before
+(uint8: the next match's difficulty, 0-4), `rung` (uint8: 1 or 2, the next match is on that step below level 0 and
+`level` is 0; 0: none), `crc` last. `rung` was a zero `reserved` byte until 0.48.22: older firmware takes any value there
+and drops it, so it needed no new version, an older save loads as "none", and a downgrade keeps wins and level. Append-only: a new field goes right before
 `crc` with a version bump, and `loadBlob` zero-fills the tail of an older, shorter blob; a blob must be exactly its
-version's size (`SAVE_SIZES`). A blob with a wrong magic, size, version or crc is ignored (level 0, no wins); it is
+version's size (`SAVE_SIZES`). A blob with a wrong magic, size, version or crc is ignored (rung 1, no wins); it is
 never half-loaded. So a firmware downgrade after a Save change resets progress: an older firmware ignores a newer
-version's save, and the kid starts again from level 0 with no wins.
+version's save, and the kid starts again with no wins.
 
 ## Known gaps (slice 1)
 
@@ -136,24 +147,28 @@ version's save, and the kid starts again from level 0 with no wins.
   of Marble Kick's and a playing frame about a quarter (Marble Kick runs at 55 fps on the board). Slice 3 measures it
   (`devctl.py metrics`) and tunes `DEAD_MG`, the speeds and the cone with the kid.
 - The balance was set against bots in the host test, not a 6-year-old. At level 0 a greedy kid (straight at the goal,
-  shooting at its middle) scores once every three to ten matches (wins 1 to 5 of 30) and concedes one or two a match,
+  shooting at its middle) scores about once in six matches (wins 2 of 30) and concedes less than one a match,
   while one who aims for a corner or passes wins every time; whether that is gentle enough is for the first real
   playtest. Level 4 is on a knife edge in the bots' eyes (a few px/s of coral's speed or turning swings the passing
   bot between about 9 and 23 wins of 30; the shorter court that cleared the home sign took coral's turning there from
   725 to 680 and, with the corner whistle, its speed from 114 to 113, keeping 19 wins and the idle kid's first goal
   against after about 30 s): retune it in small steps.
-- The teaching round against `host/test_tiltfc.cpp`'s scripted first-timers, thirty seeds each (goals for and against
-  a match; `teachingBalance` holds the bounds). Still never moves; Random tilts and taps at random; Chaser runs at the
-  ball, goes straight at the goal and shoots, looking four times a second; Forward holds a forward tip, taps once a
-  second. Nobody concedes in the first 45 s or scores an own goal, and none has more than two dead balls whistled.
+- The first steps against `host/test_tiltfc.cpp`'s scripted first-timers, thirty seeds each: goals for-against a match,
+  then matches scored in, won / drew (`firstSteps` holds the bounds). Still never moves; Random tilts and taps at random;
+  Chaser runs at the ball, goes straight at the goal and shoots, looking four times a second; Forward holds a forward
+  tip, taps once a second. In the teaching round nobody concedes in the first 45 s; own goals start at level 0. "Before" is level 0 up to
+  0.48.21, which came right after the teaching round.
 
-  | First-timer | Teaching round | Scored in | Won / drew | Level 0 | Scored in | Won / drew |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | Still | 0.00-0.00 | 0 | 0 / 30 | 0.00-0.20 | 0 | 0 / 24 |
-  | Random | 0.87-1.47 | 26 | 4 / 14 | 0.03-3.00 | 1 | 0 / 0 |
-  | Chaser | 1.17-0.57 | 30 | 17 / 10 | 0.00-2.53 | 0 | 0 / 0 |
-  | Forward | 1.00-1.57 | 30 | 6 / 8 | 0.30-2.63 | 7 | 1 / 2 |
+  | First-timer | Teaching round | Rung 1 | Rung 2 | Level 0 | Before |
+  | --- | --- | --- | --- | --- | --- |
+  | Still | 0.00-0.00, 0, 0 / 30 | 0.00-0.27, 0, 0 / 23 | 0.00-0.23, 0, 0 / 25 | 0.00-0.13, 0, 0 / 26 | 0.00-0.20, 0, 0 / 24 |
+  | Random | 0.80-1.03, 24, 10 / 9 | 0.87-1.53, 15, 9 / 5 | 0.57-2.27, 12, 1 / 8 | 0.03-2.50, 1, 0 / 3 | 0.03-3.00, 1, 0 / 0 |
+  | Chaser | 1.17-0.57, 30, 17 / 10 | 0.80-1.07, 18, 9 / 10 | 0.87-1.87, 17, 5 / 7 | 0.03-1.30, 1, 0 / 7 | 0.00-2.53, 0, 0 / 0 |
+  | Forward | 1.00-1.60, 30, 3 / 10 | 1.13-2.00, 21, 5 / 5 | 0.80-2.80, 14, 4 / 1 | 0.20-2.40, 5, 2 / 1 | 0.30-2.63, 7, 1 / 2 |
 
-  Coral's shot speed is the steep knob: at 240 px/s the kid's keeper stops nearly everything, at 275 Chaser draws or
-  wins only 18 of 30. Bots, not hands: how it feels to a first-timer on the board is not checked.
+  Level 0 changed by coral's shot error alone (21 to 37 px), so the step onto it is no bigger than the one between the
+  rungs. Over twelve matches in a row (thirty times) Chaser always wins or draws at least four, but in 11 of the 30 he
+  loses more than three running at some point (six at most): stepping down cannot rule out bad luck. Coral's shot speed
+  is the steep knob: in the teaching round at 240 px/s the kid's keeper stops nearly everything, at 275 Chaser draws or wins only 18
+  of 30. Bots, not hands: how it feels to a first-timer on the board is not checked.
 - No keeper dive or save moment, no possession cap beyond coral's 6 s, no kits or real teams (slices 2 and 4).

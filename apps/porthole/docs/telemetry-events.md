@@ -87,7 +87,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 |---|---|---|---|
 | Rally | the rivals' level on the track | place, 1 to 5 | `track`; a race together adds `players` (kids in it, 2-4), `drops` (kids who went mid-race), `host_moved` (0/1: the rivals changed board), `lost_pct` (the others' frames lost, %) |
 | Star Fighter | 0 | points | `stage` reached |
-| Tilt FC | difficulty | the kid's goals | `against` |
+| Tilt FC | difficulty, 0 to 4; -2 and -1 are the two easier steps a new player starts on | the kid's goals | `against` |
 | Spooky | 0 | candies | |
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |

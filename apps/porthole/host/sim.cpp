@@ -1157,6 +1157,7 @@ int main(int argc, char** argv) {
   }
 #ifndef __EMSCRIPTEN__
   if (!chaosArg(argc, argv)) return 2;
+  g_lan.apart = script != nullptr;   // a script plays alone: playtests run side by side and must not meet on the radio
 #endif
 #ifdef __EMSCRIPTEN__
   mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore's saves, in the page's memory: gone on reload
