@@ -126,7 +126,7 @@ static void damageEnemy(Run& r, Enemy& e, Bolt& b) {
   e.lastVolley = b.volley;
   --e.hp;
   const uint32_t pays = e.heavy ? 150 : 100;
-  if (r.teach && !r.paid) { r.paid = true; r.score += pays; }   // on the hit itself: a heavy takes two
+  if (r.teach && !r.score) r.score += pays;   // the first hit, paid on the hit itself: a heavy takes two
   effect(r, e.x, e.y, !e.hp);
   if (e.hp) return;
   e.active = false;

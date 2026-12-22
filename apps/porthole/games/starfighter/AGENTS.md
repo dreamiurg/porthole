@@ -35,7 +35,8 @@ name is **Star Fighter**, which wraps inside its tile; the title art says
   torpedo and explosion lead to Victory; zero lives leads to SHOT DOWN, with the
   score, or with no hits at all the card's two lines ("LEAN TO FLY" / "TAP TO FIRE") in its
   place: a first try never ends on "SCORE 0" (playtest feedback).
-  Play Again/Try Again returns to the card and starts a complete fresh run.
+  Play Again/Try Again returns to the card and starts a complete fresh run; it is unlit and takes no press for
+  `END_READY_MS`, so a kid still tapping to fire sees the result (playtest finding).
 - The first run teaches and cannot be lost before it is understood. A run started while the card teaches (the same
   rule as the card's; `Run::teach`) costs no lives in wave one: a hit flashes the ship as ever and says "LEAN!"
   (`sheltered`), and from wave two the rules are the usual ones. Its first hit on a fighter pays double, on the hit

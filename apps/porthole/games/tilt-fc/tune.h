@@ -40,22 +40,28 @@ constexpr float SWITCH_MARGIN = 30;      // control moves to the other player on
 
 // Them, by difficulty level (0 = first match; one up per win, one down per loss by two or more).
 constexpr int LEVELS = 5;
-constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 113};   // coral outfield players, under RUN_SPEED: outrun them
-constexpr float DEF_ACCEL[LEVELS] = {329, 428, 527, 626, 680};   // how fast they turn: a sidestep beats a slow one
-constexpr float KEEPER_SPEED[LEVELS] = {97, 102, 107, 112, 116};   // coral's keeper, across the goal
-constexpr uint32_t KEEPER_REACT_MS[LEVELS] = {57, 43, 29, 15, 1};    // before he moves for a shot, plus...
+struct Coral {
+  float speed, accel;       // outfield players, under RUN_SPEED: outrun them; how fast they turn: a sidestep beats a slow one
+  float keeperSpeed;        // their keeper, across the goal
+  uint32_t keeperReactMs;   // before he moves for a shot, plus...
+  float shotSpeed, shotMiss;   // their shots, slower than the kid's; px of random aim error
+};
+constexpr Coral CORAL_AT[LEVELS] = {
+    {93, 329, 97, 57, 285, 21},
+    {98, 428, 102, 43, 295, 18},
+    {103, 527, 107, 29, 305, 14},
+    {109, 626, 112, 15, 314, 11},
+    {113, 680, 116, 1, 324, 10},
+};
 constexpr uint32_t REACT_SPREAD_MS = 220;   // ...up to this much more, a new draw every shot: a save is a chance
-constexpr float AI_SHOT_SPEED[LEVELS] = {285, 295, 305, 314, 324};        // coral shots: slower than the kid's
 constexpr float TEAL_KEEPER_SPEED = 100;  // the kid's keeper does not get better with the level: they do
 constexpr uint32_t TEAL_KEEPER_REACT_MS = 40;
 constexpr float KEEPER_REACH = 0;       // px a keeper's catch reaches past touching (less: he has to be right there)
 constexpr float AI_SHOOT_RANGE = 105;    // coral shoot once this close to the goal's middle...
 constexpr uint32_t AI_HOLD_MS = 6000;    // ...or after holding the ball this long: their attacks end
-constexpr float AI_SHOT_MISS[LEVELS] = {21, 18, 14, 11, 10};   // px of random aim error on a coral shot
 
 // The teaching round (AppEnter::teach due, and every match in demo mode): the match cannot be lost in its first
 // TEACH_SAFE_MS and coral play below level 0. Never a level of its own: the save's `level` stays 0..LEVELS-1.
-struct Coral { float speed, accel, keeperSpeed; uint32_t keeperReactMs; float shotSpeed, shotMiss; };
 constexpr Coral TEACH_CORAL = {88, 230, 92, 71, 260, 28};   // about a step under level 0; its shots a little softer still
 constexpr uint32_t TEACH_SAFE_MS = 45000;   // coral do not shoot before this much of the clock has gone
 constexpr float TEACH_ZONE_Y = 176 / 3.0f;  // after it they shoot only from past here: the last third of the court

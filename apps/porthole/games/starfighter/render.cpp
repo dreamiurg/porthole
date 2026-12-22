@@ -392,7 +392,7 @@ void explosionScene(const Run& r) {
   sprite(art::FIGHTER,80,114+retreat,70+retreat,true);
   plaque(42,"GREAT SHOT!",CREAM);
 }
-void endScene(const Run& r) {
+void endScene(const Run& r,bool ready) {
   bool won=r.stage==Stage::Victory;
   stars(r.ms,0,false);
   if(won) {
@@ -409,12 +409,12 @@ void endScene(const Run& r) {
   } else {   // nothing hit yet: the card's two lines again, not a zero
     box(80-36,57,72,23,SPACE); text(60,"LEAN TO FLY",ICE); text(70,"TAP TO FIRE",ICE);
   }
-  control(MAIN,won?"PLAY AGAIN":"TRY AGAIN",true);
+  control(MAIN,won?"PLAY AGAIN":"TRY AGAIN",ready);
 }
 void flight(const View& v) {
   if(!v.run) return;
   const Run& r=*v.run;
-  if(!playing(r.stage)) { endScene(r); return; }
+  if(!playing(r.stage)) { endScene(r,v.ready); return; }
   if(r.stage==Stage::Explosion) { explosionScene(r); return; }
   if(r.stage>=Stage::TrenchEntry) trench(r); else space(r.ms,r.player.bank,true);
   combat(r);

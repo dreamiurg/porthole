@@ -30,7 +30,6 @@ struct Run {
   uint32_t ms = 0, stageMs = 0, score = 0, seed = 1, volleys = 0;
   uint32_t obstacleMs = 0, targetPasses = 0, groupClearMs = 0;
   bool teach = false;    // the teaching round: wave one costs no lives, the first hit pays double
-  bool paid = false;     // teach: that first hit has been paid
   uint8_t lives = 3, wave = 0, groupsSpawned = 0;
   float targetX = 240;
 };

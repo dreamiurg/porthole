@@ -53,7 +53,7 @@ wait 4600
 expect-screen sf_victory
 ui-check
 snap sf05_victory
-wait 600
+wait 1600
 tap 80 120
 expect-screen sf_calibrate
 tilt 0 1000 0

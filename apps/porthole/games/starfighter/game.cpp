@@ -25,7 +25,7 @@ void Game::go(Screen screen) {
   transition();
 }
 void Game::transition() {
-  gate_.shown(ms_); hold_ = {}; taps_ = stepMs_ = 0;
+  gate_.shown(ms_); hold_ = {}; taps_ = stepMs_ = 0; pageMs_ = ms_;
 }
 void Game::startRun(bool teach) {
   restart(run_, seed_ + ++runNo_, teach);
@@ -44,6 +44,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
   rawMs_ = ms; now_ = nowSec; ms_ += dt; in_ = in;
   gate_.filter(in_, ms_);
+  if (in_.pressed) pressMs_ = ms_;
   if (leaving()) { home_ = true; return; }
   switch (screen_) {
     case Screen::Title: if (tapped(in_, paint::MAIN)) go(Screen::Calibrate); break;
@@ -65,7 +66,7 @@ void Game::updateCalibrate() {
 }
 void Game::updateFlight(uint32_t dt) {
   if (terminal()) {
-    if (tapped(in_, paint::MAIN)) go(Screen::Calibrate);
+    if (tapped(in_, paint::MAIN) && pressMs_ - pageMs_ >= END_READY_MS) go(Screen::Calibrate);
     return;
   }
   const float target = controls::bank({in_.gx, in_.gy, in_.gz}, neutral_);
@@ -89,7 +90,7 @@ void Game::updateFlight(uint32_t dt) {
 void Game::render() {
   const paint::Page pages[] = {paint::Page::Title, paint::Page::Calibrate, paint::Page::Brief, paint::Page::Flight};
   const paint::View view = {pages[(int)screen_], &run_, ms_, bank_, (uint16_t)(hold_.ring() * 1000), &card_,
-                            ui::pressingSign(in_)};
+                            ui::pressingSign(in_), endReady()};
   paint::draw(view);
 }
 const char* Game::screenName() const {

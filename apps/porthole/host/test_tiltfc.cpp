@@ -476,6 +476,29 @@ static void teachingBalance() {
   CHECK(t[3].scored >= 24 && !t[3].jammed);
 }
 
+// From anywhere in coral's half, whichever way the kid aims: a shot nobody may touch goes in, and any other kick
+// stays an ordinary ball (one off the post must not lie there untouchable).
+static void teachingShots() {
+  Vec at[PLAYERS];
+  memcpy(at, HOME, sizeof at);
+  at[1] = {-110, 120};
+  int gifts = 0;
+  for (int x = -110; x <= 110; x += 10)
+    for (int y = -170; y <= -10; y += 10)
+      for (int deg = 0; deg < 360; deg += 15) {
+        at[0] = {(float)x, (float)y};
+        Match m = parked(at, 0);
+        m.teach = true;
+        const Vec dir = {cosf(deg * 3.14159265f / 180), sinf(deg * 3.14159265f / 180)};
+        step(m, tiltAt(dir), false);
+        step(m, tiltAt(dir), true);
+        if (m.gift != Match::GIFT_FLYING) continue;
+        gifts++;
+        for (int n = 0; n < 200 && m.scored < 0; n++) step(m, {0, 0}, false);
+        CHECK(m.scored == TEAL);
+      }
+  CHECK(gifts > 500);
+}
 // The rules behind it, one by one. A shot: from anywhere in coral's half along a line into the goal, past a keeper who
 // stands on it, once. The kid's own goal: his keeper's instead, whoever stands near.
 static void teachingRules() {
@@ -1094,6 +1117,7 @@ int main(int argc, char** argv) {
   challenge();
   teachingBalance();
   teachingRules();
+  teachingShots();
   saveBlob();
   fullTimeSaves();
   decidedOnce();

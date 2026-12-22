@@ -39,6 +39,7 @@ class Game final : public App {
   ui::FreshGate gate_;
   ui::Hold hold_;
   uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, taps_ = 0, seed_ = 1, runNo_ = 0;
+  uint32_t pageMs_ = 0, pressMs_ = 0;   // when this page or stage came up, and when the finger last went down
   bool demo_ = false;   // AppEnter::demo: teaches every time
   float bank_ = 0;
   bool home_ = false, daylight_ = false;
@@ -49,6 +50,7 @@ class Game final : public App {
   void updateFlight(uint32_t dt);
   void transition();
   bool terminal() const;
+  bool endReady() const { return ms_ - pageMs_ >= END_READY_MS; }   // the end screen: shown long enough to play again
   bool teaching() const { return demo_ || !teach_ || teach_->due(); }   // no title or brief page: the card, then flight
   bool leaving();
   void debugStage(Stage stage);

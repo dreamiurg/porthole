@@ -62,8 +62,12 @@ expect-screen sf_defeat
 expect lives=0
 ui-check
 snap sf_controls_defeat
-# Fresh replay returns to the card and starts a complete new run (still teaching: a fixture is no round).
+# Fresh replay returns to the card and starts a complete new run (still teaching: a fixture is no round). A tap still
+# firing does not skip the result.
 wait 600
+tap 80 120
+expect-screen sf_defeat
+wait 1000
 tap 80 120
 expect-screen sf_calibrate
 tilt 0 1000 0

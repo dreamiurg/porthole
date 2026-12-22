@@ -18,6 +18,7 @@ struct View {
   uint16_t holdPermille = 0;           // flight: how far a hold on the home sign has got
   const howto::Card* card = nullptr;   // Calibrate: the how-to card over the page
   bool signDown = false;               // the home sign is pressed
+  bool ready = true;                   // the end screen: its button works
 };
 void draw(const View& view);
 void release();   // the scene's internal-RAM loan goes back (leave())

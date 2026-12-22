@@ -67,6 +67,7 @@ struct Kick {
   enum Kind : uint8_t { ROLL, PASS, SHOOT } kind;
   int8_t to;    // PASS: the teammate
   Vec at;       // where the ball is sent (SHOOT: on the goal line, inside the posts)
+  bool gift = false;   // the teaching round's first shot on target: it goes in
 };
 
 Match start(uint8_t level, uint32_t seed, bool teach = false);   // 0-0, teal to kick off

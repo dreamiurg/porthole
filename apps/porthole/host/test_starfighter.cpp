@@ -204,7 +204,9 @@ static void replay() {
     Session s; s.game.debugCmd(result);
     s.tap();
     CHECK(!strcmp(s.game.screenName(), !strcmp(result, "victory") ? "sf_victory" : "sf_defeat"));
-    s.wait(); s.tap();
+    for (int i = 0; i < 2; ++i) { s.wait(500); s.tap(); }   // still tapping to fire: the result stays up
+    CHECK(!s.on("sf_calibrate"));
+    s.wait(1000); s.tap();
     CHECK(s.on("sf_calibrate"));
     s.wait(1600); s.tap(); s.wait(); s.tap();
     CHECK(s.on("sf_squadron"));

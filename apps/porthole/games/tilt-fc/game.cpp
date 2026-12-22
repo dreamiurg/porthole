@@ -77,9 +77,9 @@ void Game::decide() {
   telemetry::roundFinished(round);
   if (teach_) teach_->done();   // a match played to its end: the card goes to the ring alone
   if (teal > coral) save_.wins++;
-  if (match_.teach) {}   // easier than any level, so its result moves none
-  else if (teal > coral) { if (save_.level + 1 < LEVELS) save_.level++; }
-  else if (coral - teal >= 2 && save_.level > 0) save_.level--;
+  const bool moves = !match_.teach;   // the teaching round is easier than any level, so its result moves none
+  if (moves && teal > coral && save_.level + 1 < LEVELS) save_.level++;
+  if (moves && coral - teal >= 2 && save_.level > 0) save_.level--;
   dirty_ = true;
 }
 
