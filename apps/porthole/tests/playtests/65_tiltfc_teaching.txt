@@ -27,6 +27,8 @@ dbg clock-10
 wait 200
 expect-screen fc_fulltime
 expect level=0
+# a new kid's next match: the first step under level 0
+expect rung=1
 wait 1600
 ui-check fc_fulltime-teaching
 snap fc_t03_tap_to_kick

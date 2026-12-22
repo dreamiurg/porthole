@@ -57,7 +57,7 @@ void run(Player& p, Vec to, float speed, float accel) {
   const float l = len(d), most = accel * DT;
   p.v = l <= most ? want : add(p.v, mul(d, most / l));
 }
-const Coral& coralOf(const Match& m) { return m.teach ? TEACH_CORAL : CORAL_AT[m.level]; }
+const Coral& coralOf(const Match& m) { return m.teach ? TEACH_CORAL : m.rung ? RUNG_CORAL[m.rung - 1] : CORAL_AT[m.level]; }
 bool safe(const Match& m) { return m.teach && m.ms < TEACH_SAFE_MS; }   // the teaching round's opening: nobody scores on the kid
 float speedOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_SPEED : coralOf(m).speed; }
 float accelOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_ACCEL : coralOf(m).accel; }
@@ -71,8 +71,8 @@ void kick(Match& m, int who, Vec at, float speed, int passTo) {
   m.reactMs = (uint16_t)(frand(m) * REACT_SPREAD_MS);
 }
 void play(Match& m, int who, const Kick& k) {
-  const float speed = k.kind == Kick::SHOOT ? SHOT_SPEED : k.kind == Kick::PASS ? PASS_SPEED : ROLL_SPEED;
-  kick(m, who, k.at, speed, k.kind == Kick::PASS ? k.to : -1);
+  constexpr float SPEED[] = {ROLL_SPEED, PASS_SPEED, SHOT_SPEED, SHOT_SPEED};   // by Kick::Kind
+  kick(m, who, k.at, SPEED[k.kind], k.kind == Kick::PASS ? k.to : -1);
 }
 // Where a shot along `dir` from `from` crosses the goal line at `gy`, inside the posts.
 constexpr float INSIDE = GOAL_HALF - BALL_R - 5;
@@ -261,11 +261,12 @@ void steerKid(Match& m, Vec tilt) {
   const bool waits = m.leading && m.gift == Match::GIFT_WAITING && k.p.y < -(HALF_H - TEACH_NEAR);
   k.v = mul(h, k.slowMs || waits ? SLOW_SPEED : RUN_SPEED);
 }
-// With the ball: pass, shoot or roll it along the aim (kidKick). Without: slide along the tilt (or where he faces).
+// With the ball: pass, shoot or roll it along the aim, or punt it at the goal (kidKick). Without: slide along the tilt (or where he faces).
 void kidTap(Match& m, Vec tilt) {
   Player& k = m.pl[m.control];
   if (m.ball.owner == m.control) {
-    const Kick kick = kidKick(m, tilt);
+    Kick kick = kidKick(m, tilt);
+    if (kick.kind == Kick::PUNT) kick.at.x = (frand(m) * 2 - 1) * PUNT_MISS;
     if (kick.gift) m.gift = Match::GIFT_FLYING;
     play(m, m.control, kick);
     return;
@@ -337,7 +338,7 @@ void goalCheck(Match& m) {
   Ball& b = m.ball;
   if (fabsf(b.p.y) <= HALF_H) return;   // the whole ball past the line is not needed: its middle is enough
   const bool coralsTouch = b.kicker >= 0 && teamOf(b.kicker) == CORAL;
-  if (m.teach && b.p.y > 0 && (safe(m) || !coralsTouch)) {   // no goal: the kid's keeper has it
+  if ((m.teach || m.rung) && b.p.y > 0 && (safe(m) || !coralsTouch)) {   // no goal: the kid's keeper has it
     const Player& k = m.pl[TEAL_KEEPER];
     b = {add(k.p, mul(k.face, FOOT)), {0, 0}, TEAL_KEEPER, -1, TEAL_KEEPER, 0};
     return;
@@ -451,10 +452,11 @@ void kickoff(Match& m, int team) {
   m.spot = m.stillAt = {0, 0};
   m.stillMs = 0;
 }
-Match start(uint8_t level, uint32_t seed, bool teach) {
+Match start(uint8_t level, uint32_t seed, bool teach, uint8_t rung) {
   Match m{};
   m.teach = teach;
   m.level = level < LEVELS ? level : LEVELS - 1;
+  m.rung = rung <= RUNGS ? rung : 0;
   m.rng = seed * 2654435761u + 1;
   kickoff(m, TEAL);
   return m;
@@ -502,12 +504,14 @@ static bool giftShot(const Match& m, Vec dir, Kick* k) {
   return true;
 }
 // A tap without a tilt aims where the kid's player faces; when that finds nobody it passes to his teammate rather than
-// rolling the ball on to whoever stands ahead (at a teal kickoff, coral's #8).
+// rolling the ball on to whoever stands ahead (at a teal kickoff, coral's #8). A tilt that finds nobody rolls it ahead,
+// or up to level 0 (the teaching round and the rungs too) punts it at the goal: a new player reads the roll as "it doesn't kick".
 Kick kidKick(const Match& m, Vec tilt) {
   const Vec h = heading(tilt), dir = aimDir(m, tilt);
   Kick k = aim(m, m.control, dir);
   if (m.teach && m.gift == Match::GIFT_WAITING && giftShot(m, dir, &k)) return k;
-  if (k.kind != Kick::ROLL || h.x != 0 || h.y != 0) return k;
+  if (k.kind != Kick::ROLL) return k;
+  if (h.x != 0 || h.y != 0) return m.teach || !m.level ? Kick{Kick::PUNT, -1, goalOf(TEAL)} : k;
   const Player& mate = m.pl[mateOf(m.control)];
   return {Kick::PASS, (int8_t)mateOf(m.control), add(mate.p, mul(mate.v, LEAD_S))};
 }

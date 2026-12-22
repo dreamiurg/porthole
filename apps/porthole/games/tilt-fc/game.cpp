@@ -39,9 +39,11 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   now_ = e.nowSec; ms_ = e.ms; in_ = Input{}; daylight_ = e.daylight;
   save_ = Save{};
-  for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts from the first level
+  save_.rung = 1;   // no save: the first step after the teaching round
+  for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts like a new kid's
     if (e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
   if (save_.level >= LEVELS) save_.level = LEVELS - 1;
+  if (save_.rung > RUNGS || save_.level) save_.rung = 0;
   dirty_ = wantsHome_ = false;
   seed_ = e.ms;   // the time the game opened: another visit, other matches
   matchNo_ = 0;
@@ -64,22 +66,21 @@ void Game::go(Screen s) {
   frames_.reset();
 }
 void Game::newMatch(bool teach) {
-  match_ = start(save_.level, seed_ + ++matchNo_, teach);
+  match_ = start(save_.level, seed_ + ++matchNo_, teach, save_.rung);
   go(SC_KICKOFF);
 }
 // The match is decided (the third goal, or the whistle): into the save at once, before GOAL! or Full time shows, so
 // leaving then keeps it. A win counts and makes the next match a little harder; a loss by two or more a little easier.
 void Game::decide() {
   const int teal = match_.score[TEAL], coral = match_.score[CORAL];
-  telemetry::Round round = {name(), match_.level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000),
-                            teal, telemetry::P("against", (long)coral)};
+  const int level = match_.rung ? match_.rung - 1 - RUNGS : match_.level;   // the rungs: -2, -1
+  telemetry::Round round = {name(), level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000), teal,
+                            telemetry::P("against", (long)coral)};
   round.teach = match_.teach;
   telemetry::roundFinished(round);
   if (teach_) teach_->done();   // a match played to its end: the card goes to the ring alone
   if (teal > coral) save_.wins++;
-  const bool moves = !match_.teach;   // the teaching round is easier than any level, so its result moves none
-  if (moves && teal > coral && save_.level + 1 < LEVELS) save_.level++;
-  if (moves && coral - teal >= 2 && save_.level > 0) save_.level--;
+  if (!match_.teach) settle(save_, teal, coral);   // the teaching round is easier than any level, so its result moves none
   dirty_ = true;
 }
 
@@ -298,8 +299,8 @@ const char* Game::screenName() const {
 }
 void Game::debugPrint() {
   const Player& c = match_.pl[match_.control];
-  printf("[tiltfc wins=%u level=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d teach=%d]\n",
-         (unsigned)save_.wins, (unsigned)save_.level, match_.score[TEAL], match_.score[CORAL], (unsigned)(match_.ms / 1000),
+  printf("[tiltfc wins=%u level=%u rung=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d teach=%d]\n",
+         (unsigned)save_.wins, (unsigned)save_.level, (unsigned)save_.rung, match_.score[TEAL], match_.score[CORAL], (unsigned)(match_.ms / 1000),
          match_.control, match_.ball.owner, (int)lroundf(c.p.x), (int)lroundf(c.p.y), (int)lroundf(match_.ball.p.x),
          (int)lroundf(match_.ball.p.y), (int)match_.teach);
   printf("neutralX=%d neutralY=%d neutralZ=%d card=%d ring=%d elbows=%d\n", neutral_.x, neutral_.y, neutral_.z,

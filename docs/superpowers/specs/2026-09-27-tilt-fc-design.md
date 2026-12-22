@@ -181,7 +181,8 @@ Decisions made where this spec was open, and why.
   Big words sit on a street-name plate so they read over any player.
 - **Difficulty.** Five levels (`tune.h`): coral's speed and turning, their keeper's speed and reaction, the speed and
   accuracy of their shots. A win moves up one, a loss by two or more down one; the kid's own keeper does not get
-  better or worse.
+  better or worse. Since then two easier steps lead a new player up to level 0, and level 0 itself is a little
+  easier than in the table below: the game's `AGENTS.md` has today's steps, numbers and save.
 - **Control.** The kid steers the teal player with the ball, the one a teal pass is heading to (who runs to meet it
   by himself, so the tilt that aimed the pass does not run him away from it), or else the one nearer the ball by a
   30 px margin, so control does not flicker between two players level with it.

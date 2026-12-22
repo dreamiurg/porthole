@@ -38,7 +38,7 @@ constexpr uint32_t SLOW_MS = 500;        // half a second at SLOW_SPEED to get u
 constexpr float SLOW_SPEED = 40;
 constexpr float SWITCH_MARGIN = 30;      // control moves to the other player only when he is this much nearer the ball
 
-// Them, by difficulty level (0 = first match; one up per win, one down per loss by two or more).
+// Them, by difficulty level (0 = the first above the rungs below; save.h `settle` moves it).
 constexpr int LEVELS = 5;
 struct Coral {
   float speed, accel;       // outfield players, under RUN_SPEED: outrun them; how fast they turn: a sidestep beats a slow one
@@ -47,7 +47,7 @@ struct Coral {
   float shotSpeed, shotMiss;   // their shots, slower than the kid's; px of random aim error
 };
 constexpr Coral CORAL_AT[LEVELS] = {
-    {93, 329, 97, 57, 285, 21},
+    {93, 329, 97, 57, 285, 37},
     {98, 428, 102, 43, 295, 18},
     {103, 527, 107, 29, 305, 14},
     {109, 626, 112, 15, 314, 11},
@@ -69,6 +69,18 @@ constexpr uint32_t TEACH_PASS_MS = 1500;    // a coral carrier who may not shoot
 constexpr float TEACH_UP_DEG = 30;          // a tip this near straight up the court leads to the goal's mouth
 constexpr float TEACH_NEAR = 120;           // this close to the goal line it slows to SLOW_SPEED until the first goal
 constexpr float TEACH_ASIDE_X = 100;        // and coral's two stand this far out to let him through
+
+// The two rungs between the teaching round and level 0: a kid without a save starts on the first, and losses by two or
+// more lead back down to them. Own goals do not count here either. Never levels of their own: the save's
+// `level` stays 0 on them, `rung` says which. Their keeper is the steep knob: slow across the goal and late to a shot, he lets
+// in a kid who aims at its middle; at level 0 he lets in almost nothing.
+constexpr int RUNGS = 2;
+constexpr Coral RUNG_CORAL[RUNGS] = {
+    {89, 230, 25, 650, 268, 28},
+    {91, 280, 25, 450, 282, 24},
+};
+constexpr float PUNT_MISS = 20;   // a punt (up to level 0) lands this far beside the goal's middle at most: always
+                                  // at the middle, it always went to the keeper
 
 // The ball.
 constexpr float BALL_DRAG = 0.9f;        // 1/s
