@@ -46,7 +46,7 @@ void Game::enter(const AppEnter& e) {
   seed_ = e.ms;   // the time the game opened: another visit, other matches
   matchNo_ = 0;
   match_ = {};    // no match until the how-to card's move: 0-0
-  teach_ = e.teach;
+  teach_ = e.teach; demo_ = e.demo;
   go(SC_CALIBRATE);
 }
 
@@ -59,23 +59,27 @@ void Game::go(Screen s) {
   if (!wasInPlay || !inPlay()) gate_.shown(ms_);
   pageMs_ = ms_;
   tapPending_ = false;
-  if (s == SC_CALIBRATE) card_.begin(howto::TRAY, !teach_ || teach_->due());
+  if (s == SC_CALIBRATE) card_.begin(howto::TRAY, teaching());
   stepMs_ = 0;
   frames_.reset();
 }
-void Game::newMatch() {
-  match_ = start(save_.level, seed_ + ++matchNo_);
+void Game::newMatch(bool teach) {
+  match_ = start(save_.level, seed_ + ++matchNo_, teach);
   go(SC_KICKOFF);
 }
 // The match is decided (the third goal, or the whistle): into the save at once, before GOAL! or Full time shows, so
 // leaving then keeps it. A win counts and makes the next match a little harder; a loss by two or more a little easier.
 void Game::decide() {
   const int teal = match_.score[TEAL], coral = match_.score[CORAL];
-  telemetry::roundFinished({name(), match_.level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000),
-                            teal, telemetry::P("against", (long)coral)});
+  telemetry::Round round = {name(), match_.level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000),
+                            teal, telemetry::P("against", (long)coral)};
+  round.teach = match_.teach;
+  telemetry::roundFinished(round);
   if (teach_) teach_->done();   // a match played to its end: the card goes to the ring alone
-  if (teal > coral) { save_.wins++; if (save_.level + 1 < LEVELS) save_.level++; }
-  else if (coral - teal >= 2 && save_.level > 0) save_.level--;
+  if (teal > coral) save_.wins++;
+  const bool moves = !match_.teach;   // the teaching round is easier than any level, so its result moves none
+  if (moves && teal > coral && save_.level + 1 < LEVELS) save_.level++;
+  if (moves && coral - teal >= 2 && save_.level > 0) save_.level--;
   dirty_ = true;
 }
 
@@ -120,7 +124,7 @@ float Game::hold() const { return inPlay() ? hold_.ring() : 0; }
 // from the grip the ring settled on.
 void Game::updateCalibrate() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
-  if (card_.go()) { neutral_ = card_.neutral(); newMatch(); }
+  if (card_.go()) { neutral_ = card_.neutral(); newMatch(teaching()); }
 }
 void Game::updateKickoff() {
   if (ms_ - pageMs_ >= KICKOFF_MS) go(SC_MATCH);
@@ -274,6 +278,7 @@ void Game::drawGoal() {
 void Game::drawFullTime() {
   paint::court();
   paint::result(match_.score[TEAL], match_.score[CORAL], match_.score[TEAL] > match_.score[CORAL]);
+  if (match_.teach && match_.score[TEAL] < match_.score[CORAL]) paint::hint(paint::TAP_TO_KICK);
   paint::goSign(GO_X, FT_GO_Y, goPressed(), ftReady());
   ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }
@@ -293,10 +298,10 @@ const char* Game::screenName() const {
 }
 void Game::debugPrint() {
   const Player& c = match_.pl[match_.control];
-  printf("[tiltfc wins=%u level=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d]\n",
+  printf("[tiltfc wins=%u level=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d teach=%d]\n",
          (unsigned)save_.wins, (unsigned)save_.level, match_.score[TEAL], match_.score[CORAL], (unsigned)(match_.ms / 1000),
          match_.control, match_.ball.owner, (int)lroundf(c.p.x), (int)lroundf(c.p.y), (int)lroundf(match_.ball.p.x),
-         (int)lroundf(match_.ball.p.y));
+         (int)lroundf(match_.ball.p.y), (int)match_.teach);
   printf("neutralX=%d neutralY=%d neutralZ=%d card=%d ring=%d elbows=%d\n", neutral_.x, neutral_.y, neutral_.z,
          (int)card_.phase(), (int)(card_.ring() * 100), (int)card_.elbows());
   printf("screen=%s\n", screenName());
@@ -305,7 +310,7 @@ void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "kickoff")) {   // the match seeded by its number alone, as the playtests recorded it
     neutral_ = {in_.gx, in_.gy, in_.gz};
     seed_ = 0;
-    newMatch();
+    newMatch(false);
     return;
   }
   static const char* const GOALS[] = {"goalteal", "goalcoral", "goalown"};   // a goal of each kind, its Goal page

@@ -31,8 +31,8 @@ class Game final : public App {
   void leave() override {}
   const char* screenName() const override;
   void debugPrint() override;
-  // "kickoff": calibrate as held now and start a match (seeded by its number alone); "score<T>-<C>": set the score (T,
-  // C 0-2); "clock<S>": S seconds of the clock left (negative: that far into the extra time).
+  // "kickoff": calibrate as held now and start an ordinary match (seeded by its number alone); "score<T>-<C>": set the
+  // score (T, C 0-2); "clock<S>": S seconds of the clock left (negative: that far into the extra time).
   void debugCmd(const char* cmd) override;
   const Match& match() const { return match_; }   // for host/test_tiltfc.cpp
 
@@ -52,6 +52,7 @@ class Game final : public App {
   Vec tilt_{};                    // this frame's tilt away from it (milli-g)
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the match's neutral
   Teach* teach_ = nullptr;        // AppEnter::teach
+  bool demo_ = false;             // AppEnter::demo: teaches every time
   Match match_{};
   uint32_t stepMs_ = 0;           // time not yet played, under one STEP_MS
   bool tapPending_ = false;       // a press not yet played (a frame too short for a step)
@@ -65,7 +66,8 @@ class Game final : public App {
   canvas::Frames<MAX_MOVERS> frames_;
 
   void go(Screen s);
-  void newMatch();
+  bool teaching() const { return demo_ || !teach_ || teach_->due(); }   // the card's lines and the teaching round
+  void newMatch(bool teach);
   void decide();                  // the match is decided: the save gets a win, the next level
   bool pressing(int cx, int cy, int r) const { return ui::pressing(in_, cx, cy, r); }
   bool released(int cx, int cy, int r) const;   // a tap, or a long press let go, on this logical circle

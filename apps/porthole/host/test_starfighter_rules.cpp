@@ -378,6 +378,80 @@ static void deterministicAndBounded() {
   step(a, NAN, false);
   CHECK(isfinite(a.player.x) && a.seed != 0);
 }
+// The teaching round (AppEnter::teach): scripted first-timers over thirty seeds, five minutes at most (a kid who never
+// fires stays in wave one, safe, for as long as they like).
+constexpr uint32_t FIRST_CAP_MS = 300000;
+using FirstTimer = void (*)(const Run&, uint32_t&, float*, bool*);
+static float roll01(uint32_t& r) { r = r * 1664525u + 1013904223u; return (float)(r >> 8) / 16777216.0f; }
+static void stillKid(const Run&, uint32_t&, float*, bool*) {}
+static void randomKid(const Run& r, uint32_t& rng, float* bank, bool* tap) {   // a new lean every 0.8 s, a tap about once a second
+  if (r.ms % 800 == 0) *bank = roll01(rng) * 2 - 1;
+  *tap = roll01(rng) < 0.02f;
+}
+static void chaserKid(const Run& r, uint32_t&, float* bank, bool* tap) {   // looks every 0.3 s: away from fire, else to a ship
+  *tap = r.ms % 500 == 0;
+  if (r.ms % 300) return;
+  float aim = r.player.x, near = 1000;
+  for (const auto& e : r.enemies)
+    if (e.active && fabsf(e.x - r.player.x) < near) { near = fabsf(e.x - r.player.x); aim = e.x; }
+  for (const auto& b : r.bolts)
+    if (b.active && b.enemy && b.y > 230 && b.y < 380 && fabsf(b.x - r.player.x) < 45)
+      aim = r.player.x + (b.x < r.player.x ? 80 : -80);
+  *bank = limit((aim - r.player.x) / 40) * 0.65f;
+}
+struct Firsts { int safeWave, scored, waveThree, ended; };
+static Firsts firsts(const char* name, FirstTimer kid, bool teach) {
+  Firsts t = {};
+  uint32_t secs = 0;
+  for (uint32_t seed = 1; seed <= 30; ++seed) {
+    Run r{};
+    restart(r, seed, teach);
+    uint32_t rng = seed * 977 + 5;
+    float bank = 0;
+    bool safe = true;
+    while (playing(r.stage) && r.ms < FIRST_CAP_MS) {
+      bool tap = false;
+      kid(r, rng, &bank, &tap);
+      step(r, bank, tap);
+      if (r.wave == 0 && r.lives < 3) safe = false;
+    }
+    t.safeWave += safe; t.scored += r.score > 0; t.waveThree += r.wave >= 2; t.ended += !playing(r.stage);
+    secs += r.ms / 1000;
+  }
+  printf("%s %-6s: three lives through wave one %2d, score above 0 %2d, wave three %2d, over within 5 min %2d (of 30), %u s\n",
+         teach ? "teaching" : "ordinary", name, t.safeWave, t.scored, t.waveThree, t.ended, secs / 30);
+  return t;
+}
+// Wave one costs nothing (the ship still flashes), wave two does; the first hit pays double, on the hit itself.
+static void teachingRules() {
+  Run r = arena();
+  r.teach = true;
+  r.bolts[0] = {r.player.x, r.player.y, 0, 0, 0, true, true};
+  step(r, 0, false);
+  CHECK(r.lives == 3 && r.player.invulnerableMs == INVULNERABLE_MS && sheltered(r));
+  r.wave = 1;
+  r.player.invulnerableMs = 0;
+  r.bolts[0] = {r.player.x, r.player.y, 0, 0, 0, true, true};
+  step(r, 0, false);
+  CHECK(r.lives == 2 && !sheltered(r));
+  r = arena();
+  r.teach = true;
+  r.enemies[0].heavy = true;
+  r.enemies[0].hp = 2;
+  for (uint32_t volley = 1; volley <= 2; volley++) {
+    r.bolts[0] = {r.enemies[0].x, r.enemies[0].y, 0, 0, volley, false, true};
+    step(r, 0, false);
+    CHECK(r.score == 150 * volley);   // a heavy's first hit already pays; the kill as usual
+  }
+}
+static void teachingBalance() {
+  const Firsts still = firsts("still", stillKid, true), wild = firsts("random", randomKid, true),
+               chaser = firsts("chaser", chaserKid, true);
+  firsts("still", stillKid, false); firsts("random", randomKid, false); firsts("chaser", chaserKid, false);
+  CHECK(still.safeWave == 30 && wild.safeWave == 30 && chaser.safeWave == 30);
+  CHECK(wild.scored >= 27);
+  CHECK(chaser.waveThree >= 24);
+}
 int main() {
   startAndSteer();
   volleys();
@@ -397,6 +471,8 @@ int main() {
   noviceRuns(false);
   noviceRuns(true);
   idleLoss();
+  teachingRules();
+  teachingBalance();
   deterministicAndBounded();
   printf("Starfighter rules: %d checks passed\n", checks);
 }

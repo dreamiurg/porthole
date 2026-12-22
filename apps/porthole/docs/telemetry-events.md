@@ -78,7 +78,10 @@ Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026
 A game with rounds, races, matches or levels calls `telemetry::roundFinished()` when one ends:
 
 - `round_finished` {game, level, result, secs, score, + one of the game's own}: `result` is `won`, `lost` or `done`
-  (no winner, or no losing); `level` how hard it was; `score` the game's own measure.
+  (no winner, or no losing); `level` how hard it was; `score` the game's own measure. A teaching
+  round (the how-to card's rule, `AppEnter::teach`: a player's first round of a game, the first after 14 days away, or
+  any in demo mode) that a game plays gentler adds `teach` = 1, absent otherwise: leave those out of balance numbers.
+  Tilt FC and Star Fighter send it (`Round::teach`); Tilt FC's `level` is then the player's own, not what was played.
 
 | Game | level | score | extra |
 |---|---|---|---|

@@ -33,6 +33,7 @@ inline constexpr const char* OOPS_WORD = "OOPS!";      // the Goal page after th
 inline constexpr const char* OTHER_WAY = "OTHER WAY";  // ...under it, and a chalk arrow up the court
 inline constexpr const char* THEY_WORD = "THEY";       // coral's goal by its own play, on coral's plate, no cheer...
 inline constexpr const char* SCORED_WORD = "SCORED";   // ...under it
+inline constexpr const char* TAP_TO_KICK = "TAP TO KICK";   // Full time after a lost teaching round
 enum Kit : uint8_t { KIT_TEAL, KIT_TEAL_KEEPER, KIT_CORAL, KIT_CORAL_KEEPER };
 struct Look { Kit kit; uint8_t hair; const char* number; bool keeper, target; };
 void court();                                    // pavement, curb, asphalt, chalk and both goals: the whole clip box
@@ -60,6 +61,7 @@ void banner(const char* s, int y, const char* sub = nullptr, Plate plate = PLATE
 void upArrow(int x, int tip);                    // a chalk arrow up the court (to coral's goal), its tip at (x, tip)
 void chevrons(int step, bool coralsBall);        // Kickoff: teal chevrons up the court (to coral's goal), `step` (0..2) places on (coral's ball: that many more)
 void result(int teal, int coral, bool won);      // the Full time page: two big score tiles, a cup for a win
+void hint(const char* s);                        // Full time: one line between the tiles and the go sign
 constexpr int BOARD_X = 428, TILE = 46, CLOCK_R = 17;         // the scoreboard's column and sizes
 inline Box clockBox() { return {BOARD_X - CLOCK_R - 1, CY - CLOCK_R - 1, BOARD_X + CLOCK_R + 2, CY + CLOCK_R + 2}; }
 }  // namespace fc::paint

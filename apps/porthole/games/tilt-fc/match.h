@@ -57,6 +57,9 @@ struct Match {
   uint32_t stillMs;   // ...for this long, kickoffs not counted: DEAD_BALL_MS makes it a dead ball
   uint32_t ms;        // time played (the clock)
   uint32_t rng;       // the coral players' coin flips and aim errors, and each shot's keeper reaction
+  bool teach;         // the teaching round (tune.h): gentler coral, no goal against before TEACH_SAFE_MS, no own goals
+  enum Gift : uint8_t { GIFT_WAITING, GIFT_FLYING, GIFT_USED } gift;   // teach: the kid's first shot on target goes in
+  bool leading;       // teach: the kid's player carries the ball on a tip up the court, so coral give way
   uint16_t reactMs;   // how much slower than his best the keeper is to react to the ball in the air (a draw per kick)
 };
 // What a kick along a direction would do: shoot at a spot in the goal, pass to a teammate, or roll the ball ahead.
@@ -64,9 +67,10 @@ struct Kick {
   enum Kind : uint8_t { ROLL, PASS, SHOOT } kind;
   int8_t to;    // PASS: the teammate
   Vec at;       // where the ball is sent (SHOOT: on the goal line, inside the posts)
+  bool gift = false;   // the teaching round's first shot on target: it goes in
 };
 
-Match start(uint8_t level, uint32_t seed);   // 0-0, teal to kick off
+Match start(uint8_t level, uint32_t seed, bool teach = false);   // 0-0, teal to kick off
 void kickoff(Match& m, int team);            // everyone back in place, `team` on the ball; clears `scored`
 Vec heading(Vec tilt);                       // the tilt's direction (a unit vector) past the dead zone, else (0, 0)
 Vec aimDir(const Match& m, Vec tilt);        // the kid's aim: the tilt past the dead zone, else where he faces

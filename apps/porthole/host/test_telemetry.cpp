@@ -98,6 +98,12 @@ static void personal() {
   CHECK(taken == 2 && has(body, "\"game\":\"Rally\",\"level\":2,\"result\":\"won\",\"secs\":61,\"score\":1,\"track\":3}"));
   CHECK(has(body, "\"game\":\"Spooky\",\"level\":0,\"result\":\"lost\",\"secs\":12,\"score\":2}"));
   q.drop(2);
+  telemetry::Round first = {"Spooky", 0, "won", 30, 3};   // a teaching round says so; the others above do not
+  first.teach = true;
+  telemetry::roundFinished(first);
+  q.batch(body, sizeof body, &taken);
+  CHECK(taken == 1 && has(body, "\"score\":3,\"teach\":1}"));
+  q.drop(1);
   telemetry::install(nullptr);
   telemetry::emit("game_opened");   // nothing installed: a no-op
   CHECK(q.size() == 0);

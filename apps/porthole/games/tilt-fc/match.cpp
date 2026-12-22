@@ -57,8 +57,10 @@ void run(Player& p, Vec to, float speed, float accel) {
   const float l = len(d), most = accel * DT;
   p.v = l <= most ? want : add(p.v, mul(d, most / l));
 }
-float speedOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_SPEED : DEF_SPEED[m.level]; }
-float accelOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_ACCEL : DEF_ACCEL[m.level]; }
+const Coral& coralOf(const Match& m) { return m.teach ? TEACH_CORAL : CORAL_AT[m.level]; }
+bool safe(const Match& m) { return m.teach && m.ms < TEACH_SAFE_MS; }   // the teaching round's opening: nobody scores on the kid
+float speedOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_SPEED : coralOf(m).speed; }
+float accelOf(const Match& m, int i) { return teamOf(i) == TEAL ? MATE_ACCEL : coralOf(m).accel; }
 
 // Kicks: the ball leaves `who` toward `at` at `speed`.
 void kick(Match& m, int who, Vec at, float speed, int passTo) {
@@ -73,10 +75,10 @@ void play(Match& m, int who, const Kick& k) {
   kick(m, who, k.at, speed, k.kind == Kick::PASS ? k.to : -1);
 }
 // Where a shot along `dir` from `from` crosses the goal line at `gy`, inside the posts.
+constexpr float INSIDE = GOAL_HALF - BALL_R - 5;
 Vec shotSpot(Vec from, Vec dir, float gy) {
-  const float inside = GOAL_HALF - BALL_R - 5;
   const float x = fabsf(dir.y) > 0.05f && (gy - from.y) * dir.y > 0 ? from.x + dir.x * (gy - from.y) / dir.y : 0;
-  return {clampf(x, -inside, inside), gy};
+  return {clampf(x, -INSIDE, INSIDE), gy};
 }
 // No opponent outfield player within reach of the line from the ball to `to`.
 bool laneOpen(const Match& m, Vec to, int team) {
@@ -124,6 +126,7 @@ Vec coverSpot(const Match& m, int i) {
 Vec offBallSpot(const Match& m, int i) {
   const Ball& b = m.ball;
   const int t = teamOf(i);
+  if (t == CORAL && m.leading) return {m.pl[i].p.x < b.p.x ? -TEACH_ASIDE_X : TEACH_ASIDE_X, m.pl[i].p.y};   // out of his way
   if (b.owner >= 0 && teamOf(b.owner) == t) return openSpot(m, i, m.pl[b.owner].p);
   if (b.owner == keeperOf(1 - t)) return {i % 2 ? -60.0f : 60.0f, ownGoal(t).y * 0.35f};   // drop back
   if (t == TEAL) return markSpot(m, i);
@@ -135,22 +138,30 @@ Vec offBallSpot(const Match& m, int i) {
 void aiShoot(Match& m, int i) {
   const Vec g = goalOf(teamOf(i));
   const float keeperX = m.pl[keeperOf(1 - teamOf(i))].p.x, corner = GOAL_HALF - 14.0f;
-  const float x = (keeperX > 0 ? -corner : corner) + (frand(m) - 0.5f) * 2 * AI_SHOT_MISS[m.level];
-  kick(m, i, {x, g.y}, AI_SHOT_SPEED[m.level], -1);
+  const float x = (keeperX > 0 ? -corner : corner) + (frand(m) - 0.5f) * 2 * coralOf(m).shotMiss;
+  kick(m, i, {x, g.y}, coralOf(m).shotSpeed, -1);
 }
 // Coral shoot from in front of the goal (not from beside a post, along the line into the keeper): within range and no
 // wider than the goal's middle is far.
 bool inShootingZone(Vec p, Vec g) { return dist(p, g) < AI_SHOOT_RANGE && fabsf(p.x) < fabsf(g.y - p.y) + 10; }
+// The teaching round holds coral's shots: none before TEACH_SAFE_MS, then only from the last third.
+bool mayShoot(const Match& m, Vec p) { return !m.teach || (!safe(m) && p.y > TEACH_ZONE_Y); }
+// Where a carrier runs: in front of the goal, or while the teaching round holds the shots, about the middle third.
+Vec carrySpot(const Match& m, int i, Vec g) {
+  if (safe(m)) return {m.ball.heldMs / TEACH_PASS_MS % 2 ? -70.0f : 70.0f, TEACH_ZONE_Y};
+  return {clampf(m.pl[i].p.x * 0.5f, -40, 40), g.y - forward(teamOf(i)).y * (AI_SHOOT_RANGE - 40)};
+}
 void carry(Match& m, int i) {
   Player& c = m.pl[i];
   const int t = teamOf(i);
-  const Vec g = goalOf(t), spot = {clampf(c.p.x * 0.5f, -40, 40), g.y - forward(t).y * (AI_SHOOT_RANGE - 40)};
-  if (inShootingZone(c.p, g) || m.ball.heldMs > AI_HOLD_MS) { aiShoot(m, i); return; }
-  const Vec fwd = unit(sub(spot, c.p), forward(t));
+  const Vec g = goalOf(t);
+  const bool shoots = mayShoot(m, c.p);
+  if (shoots && (inShootingZone(c.p, g) || m.ball.heldMs > AI_HOLD_MS)) { aiShoot(m, i); return; }
+  const Vec fwd = unit(sub(carrySpot(m, i, g), c.p), forward(t));
   const Vec toD = sub(m.pl[nearestOpponent(m, i)].p, c.p);
   const bool pressed = len(toD) < PRESSED_PX && dot(unit(toD, fwd), fwd) > 0.2f;
   const int mate = mateOf(i);
-  if (pressed && m.ball.heldMs > 300 && laneOpen(m, m.pl[mate].p, t) && frand(m) < PASS_CHANCE) {
+  if ((pressed || (!shoots && m.ball.heldMs > TEACH_PASS_MS)) && m.ball.heldMs > 300 && laneOpen(m, m.pl[mate].p, t) && frand(m) < PASS_CHANCE) {
     kick(m, i, add(m.pl[mate].p, mul(m.pl[mate].v, LEAD_S)), PASS_SPEED, mate);
     return;
   }
@@ -196,10 +207,10 @@ void keeper(Match& m, int i) {
   const float ky = ownGoal(t).y > 0 ? (float)KEEPER_Y : -(float)KEEPER_Y;
   const bool teal = t == TEAL, incoming = b.owner < 0 && b.v.y * ky > 0 && fabsf(b.v.y) > 120;
   float x = b.p.x * 0.5f;
-  if (incoming && b.heldMs < (teal ? TEAL_KEEPER_REACT_MS : KEEPER_REACT_MS[m.level]) + m.reactMs) x = k.p.x;   // not yet
+  if (incoming && b.heldMs < (teal ? TEAL_KEEPER_REACT_MS : coralOf(m).keeperReactMs) + m.reactMs) x = k.p.x;   // not yet
   else if (incoming) x = b.p.x + b.v.x * (ky - b.p.y) / b.v.y;
   x = clampf(x, -(GOAL_HALF - 10.0f), GOAL_HALF - 10.0f);
-  k.v = toward(k.p, {x, ky}, teal ? TEAL_KEEPER_SPEED : KEEPER_SPEED[m.level]);
+  k.v = toward(k.p, {x, ky}, teal ? TEAL_KEEPER_SPEED : coralOf(m).keeperSpeed);
 }
 // A kickoff, either side's: until the taker has moved the ball off the spot (or KICKOFF_WAIT_MS has gone by), the other
 // team keeps out of the centre circle, so a kid still finding his grip is not robbed on the spot.
@@ -231,18 +242,34 @@ void pickControl(Match& m) {
   else if (!m.pl[c].slideMs && dist(m.pl[1 - c].p, b.p) + SWITCH_MARGIN < dist(m.pl[c].p, b.p)) c = 1 - c;
   m.control = (int8_t)c;
 }
+// The teaching round's forward tip: roughly straight up the court with the ball, it leads to the goal's mouth, not on
+// into a corner.
+bool leads(const Match& m, Vec h) {
+  return m.teach && m.ball.owner == m.control && h.y < -cosf(TEACH_UP_DEG * PI / 180);
+}
+Vec leadIn(const Match& m, Vec h) {
+  return leads(m, h) ? unit(sub(goalOf(TEAL), m.pl[m.control].p), h) : h;
+}
 void steerKid(Match& m, Vec tilt) {
   Player& k = m.pl[m.control];
   const Ball& b = m.ball;
   if (k.slideMs) return;   // a slide keeps its speed and direction
-  Vec h = heading(tilt);
+  Vec h = leadIn(m, heading(tilt));
+  m.leading = !m.kickoffOn && leads(m, heading(tilt));
   if (b.owner < 0 && b.passTo == m.control) h = unit(sub(b.p, k.p), h);   // a pass to him: he runs to meet it himself
-  k.v = mul(h, k.slowMs ? SLOW_SPEED : RUN_SPEED);
+  // Until the first goal the tip slows down in front of the goal: time to tap before he runs into the keeper.
+  const bool waits = m.leading && m.gift == Match::GIFT_WAITING && k.p.y < -(HALF_H - TEACH_NEAR);
+  k.v = mul(h, k.slowMs || waits ? SLOW_SPEED : RUN_SPEED);
 }
 // With the ball: pass, shoot or roll it along the aim (kidKick). Without: slide along the tilt (or where he faces).
 void kidTap(Match& m, Vec tilt) {
   Player& k = m.pl[m.control];
-  if (m.ball.owner == m.control) { play(m, m.control, kidKick(m, tilt)); return; }
+  if (m.ball.owner == m.control) {
+    const Kick kick = kidKick(m, tilt);
+    if (kick.gift) m.gift = Match::GIFT_FLYING;
+    play(m, m.control, kick);
+    return;
+  }
   if (k.slideMs || k.slowMs) return;
   k.face = aimDir(m, tilt);
   k.slideMs = SLIDE_MS;
@@ -309,6 +336,13 @@ void ballWall(Ball& b) {
 void goalCheck(Match& m) {
   Ball& b = m.ball;
   if (fabsf(b.p.y) <= HALF_H) return;   // the whole ball past the line is not needed: its middle is enough
+  const bool coralsTouch = b.kicker >= 0 && teamOf(b.kicker) == CORAL;
+  if (m.teach && b.p.y > 0 && (safe(m) || !coralsTouch)) {   // no goal: the kid's keeper has it
+    const Player& k = m.pl[TEAL_KEEPER];
+    b = {add(k.p, mul(k.face, FOOT)), {0, 0}, TEAL_KEEPER, -1, TEAL_KEEPER, 0};
+    return;
+  }
+  if (m.gift == Match::GIFT_FLYING) m.gift = Match::GIFT_USED;
   m.scored = b.p.y < 0 ? TEAL : CORAL;
   m.ownGoal = m.scored == CORAL && b.kicker >= 0 && teamOf(b.kicker) == TEAL;
   m.score[m.scored]++;
@@ -336,6 +370,7 @@ float reach(const Match& m, int i) {   // a slide gets a foot further; a keeper 
 // A loose ball goes to the nearest player touching it (one who may touch it).
 void pickUp(Match& m) {
   Ball& b = m.ball;
+  if (m.gift == Match::GIFT_FLYING) return;   // the kid's first shot on target: everyone is late to it
   int best = -1;
   float bestD = 1e9f;
   for (int i = 0; i < PLAYERS; i++) {
@@ -416,8 +451,9 @@ void kickoff(Match& m, int team) {
   m.spot = m.stillAt = {0, 0};
   m.stillMs = 0;
 }
-Match start(uint8_t level, uint32_t seed) {
+Match start(uint8_t level, uint32_t seed, bool teach) {
   Match m{};
+  m.teach = teach;
   m.level = level < LEVELS ? level : LEVELS - 1;
   m.rng = seed * 2654435761u + 1;
   kickoff(m, TEAL);
@@ -428,7 +464,7 @@ Vec heading(Vec tilt) {
   return l <= DEAD_MG ? Vec{0, 0} : mul(tilt, 1 / l);
 }
 Vec aimDir(const Match& m, Vec tilt) {
-  const Vec h = heading(tilt);
+  const Vec h = leadIn(m, heading(tilt));
   return h.x != 0 || h.y != 0 ? h : m.pl[m.control].face;
 }
 // The goal in the cone and in range: a shot at where the aim crosses the goal line (inside the posts). Else a pass to
@@ -448,11 +484,29 @@ Kick aim(const Match& m, int who, Vec dir) {
   if (to >= 0) return {Kick::PASS, (int8_t)to, add(m.pl[to].p, mul(m.pl[to].v, LEAD_S))};
   return {Kick::ROLL, -1, add(from, mul(dir, 100))};
 }
+// The teaching round's first shot on target: from anywhere in coral's half, along an aim that meets the goal's mouth (or
+// one that shoots anyway), at the side of the goal the keeper is not on. False when that line would hit a post.
+static bool giftShot(const Match& m, Vec dir, Kick* k) {
+  const Vec from = m.ball.p;
+  if (from.y >= 0) return false;
+  const bool meets = dir.y < -0.05f && fabsf(from.x + dir.x * (-HALF_H - from.y) / dir.y) <= GOAL_HALF;
+  if (k->kind != Kick::SHOOT && !meets) return false;
+  constexpr float CLEAR = PLAYER_R + BALL_R + 4;
+  const float keeperX = m.pl[CORAL_KEEPER].p.x;
+  Vec at = shotSpot(from, dir, -(float)HALF_H);
+  if (fabsf(at.x - keeperX) < CLEAR) at.x = clampf(keeperX > 0 ? keeperX - CLEAR : keeperX + CLEAR, -INSIDE, INSIDE);
+  const float wallY = -(float)(HALF_H - BALL_R);   // where the end wall turns the ball back outside the posts
+  const float t = fmaxf(0, (wallY - from.y) / (at.y - from.y));
+  if (fabsf(from.x + (at.x - from.x) * t) > GOAL_HALF - BALL_R) return false;
+  *k = {Kick::SHOOT, -1, at, true};
+  return true;
+}
 // A tap without a tilt aims where the kid's player faces; when that finds nobody it passes to his teammate rather than
 // rolling the ball on to whoever stands ahead (at a teal kickoff, coral's #8).
 Kick kidKick(const Match& m, Vec tilt) {
-  const Vec h = heading(tilt);
-  const Kick k = aim(m, m.control, aimDir(m, tilt));
+  const Vec h = heading(tilt), dir = aimDir(m, tilt);
+  Kick k = aim(m, m.control, dir);
+  if (m.teach && m.gift == Match::GIFT_WAITING && giftShot(m, dir, &k)) return k;
   if (k.kind != Kick::ROLL || h.x != 0 || h.y != 0) return k;
   const Player& mate = m.pl[mateOf(m.control)];
   return {Kick::PASS, (int8_t)mateOf(m.control), add(mate.p, mul(mate.v, LEAD_S))};

@@ -1,0 +1,19 @@
+# Star Fighter's teaching round: a first run from the how-to card, nobody steering or firing. Hits in wave one flash the
+# ship and say "LEAN!", and no life goes.
+profile Sam 6
+tilt 0 1000 0
+app starfighter
+wait 1800
+expect card=1
+tap 80 120
+wait 400
+expect-screen sf_squadron
+expect teach=1
+wait 5600
+expect invulnerable>0
+expect lives=3
+snap sf_t01_lean
+wait 60000
+expect-screen sf_squadron
+expect lives=3
+sheet teaching
