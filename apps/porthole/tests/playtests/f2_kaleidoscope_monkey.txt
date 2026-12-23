@@ -1,0 +1,56 @@
+# Chaos in Kaleidoscope under ASan/UBSan: a visit to each set, some lying flat, some shaken, then 150 random gestures.
+reset
+profile Sam 8
+app kaleidoscope
+wait 600
+tap 80 80
+wait 500
+dbg jewels
+tilt 500 866 0
+shake
+monkey 150 61
+expect-screen *
+reset
+profile Sam 8
+app kaleidoscope
+wait 600
+tap 80 80
+wait 500
+dbg sunrise
+tilt 0 0 -1000
+shake
+monkey 150 62
+expect-screen *
+reset
+profile Sam 8
+app kaleidoscope
+wait 600
+tap 80 80
+wait 500
+dbg lagoon
+tilt -700 0 -714
+shake
+monkey 150 63
+expect-screen *
+reset
+profile Sam 8
+app kaleidoscope
+wait 600
+tap 80 80
+wait 500
+dbg sweets
+tilt 0 -1000 0
+shake
+monkey 150 64
+expect-screen *
+reset
+profile Sam 8
+app kaleidoscope
+wait 600
+tap 80 80
+wait 500
+dbg aurora
+tilt 900 -300 300
+shake
+monkey 150 65
+expect-screen *

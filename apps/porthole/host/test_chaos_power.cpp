@@ -48,8 +48,8 @@ template <class T> void fresh(T& g) {
 void rebootGames() {
   fresh(g_pets); fresh(g_kiwigame); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_invisible);
-  fresh(g_cards); fresh(g_rimshot); fresh(g_tangle); fresh(g_spools);
-  static_assert(N_APPS == 17, "a game added to games/apps.h is rebooted here too");
+  fresh(g_cards); fresh(g_rimshot); fresh(g_tangle); fresh(g_kaleido); fresh(g_spools);
+  static_assert(N_APPS == 18, "a game added to games/apps.h is rebooted here too");
 }
 
 // Sits between the shell and a game: what the game handed over to be saved, and for whom.

@@ -90,6 +90,7 @@ test_chaos_rally_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
 test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
+test_kaleidoscope_SRC := $(wildcard os/*.cpp) $(wildcard games/kaleidoscope/*.cpp)
 test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)

@@ -15,7 +15,7 @@
 #include "ticks.h"
 #include "ui.h"
 
-constexpr int MAX_APPS = 18;
+constexpr int MAX_APPS = 24;
 constexpr int MAX_STORES = MAX_APPS * 2;   // every game's save namespace and its side store (App::sideStore)
 
 namespace shell {

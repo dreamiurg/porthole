@@ -5,8 +5,10 @@
 // prototype; the rules it keeps are listed in games/sand-jar/CLAUDE.md.
 #pragma once
 #include <stdint.h>
+#include "fastmath.h"
 
 namespace sandjar {
+using fastmath::invSqrt;
 constexpr int G = 160;   // cells per side
 enum Kind : uint8_t { SAND, WATER, BUBBLE };
 enum Mode : uint8_t { MODE_SAND, MODE_RAINBOW, MODE_BEACH, MODE_ORBITS, MODE_COUNT };
@@ -87,17 +89,6 @@ struct Jar {
   int curKey = -1;              // the height being moved, bottom first (-1: not moving grains)
   uint16_t fingerCells[FINGER_MAX]; int fingerCount = 0;
 };
-
-// 1 / sqrt(x) for x > 0 with no library call: the board's sqrtf and divide are each a ~100-cycle call, too slow per
-// body, grain or cell. The classic bit trick and two Newton steps: within 5e-6 of the true value. At 0 it is finite,
-// so v2 * invSqrt(v2) (a length) is 0 there too.
-inline float invSqrt(float x) {
-  union { float f; uint32_t i; } u = {x};   // GCC and clang define reading the other member; the board's memcpy is a call
-  u.i = 0x5f3759df - (u.i >> 1);
-  float y = u.f;
-  y *= 1.5f - 0.5f * x * y * y;
-  return y * (1.5f - 0.5f * x * y * y);
-}
 
 // The eight grid neighbors, clockwise on screen from +x.
 constexpr int DX[8] = {1, 1, 0, -1, -1, -1, 0, 1}, DY[8] = {0, 1, 1, 1, 0, -1, -1, -1};

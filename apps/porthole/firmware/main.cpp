@@ -7,6 +7,7 @@
 #include "board.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
+#include "both.h"
 #include "fastmem.h"
 #include "games/apps.h"
 #include "gfx565.h"
@@ -253,7 +254,8 @@ void setup() {
 // Idle dimming (no physical buttons: the screen is the only power control): shell::backlightFor and shell::sleepFor,
 // tested on the host.
 static void dimWhenIdle(uint8_t want, bool progress) {
-  fastmem::setDark(want == 0 || progress);   // a game's internal-RAM loan comes home before an update starts
+  fastmem::setDark(want == 0 || progress);   // a game's internal-RAM loan comes home before an update starts...
+  if (want == 0 || progress) both::stop();   // ...and its second drawing task's stack; the next lit frame starts it again
   g_sys.setDark(want == 0);
   if (progress && g_sys.manualCheck()) want = g_shell.backlight();
   if (want != g_backlight) {
