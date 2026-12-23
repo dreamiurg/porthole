@@ -41,7 +41,7 @@ def window_problems(entries):
     for i, d in enumerate(dates):
         n = sum(1 for x in dates[i:] if (x - d).days <= days)
         if n > window:
-            return [f"news.toml: {n} entries within {days} days from {d}, over the {window} a profile keeps (NEWS_WINDOW in shell/news.h): widen the window in a new record version"]
+            return [f"news.toml: {n} entries within {days} days from {d}, over the {window} a profile keeps (NEWS_WINDOW): widen it in a new record version"]
     return []
 
 
