@@ -1,0 +1,146 @@
+# The Wrong Island on the round console
+
+![Nine screens from the native simulator](native.png)
+
+The tested revision is the console change containing this report, based on
+`c2c4fc25`. These are SHA-256 digests of the local builds used here.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Host snap | `d5d9c5562bde9b58e1c854d32a0eddaf8390dde284a9fa8cc208c0b032c80a3b` |
+| Card file | `98c50d7a7d633cbaa087e4cc3e0b7aea73c0f391071bed44ce286182163680b7` |
+| Application binary | `14ddd289fb822111066894e6b650909c5522ae16d102a9e180e4431fe95e8a86` |
+
+A subsequent host rebuild (SHA-256
+`49b11069d70d5670f388efa0da2d6c1a1e43b18182541acc21d537e5045e9048`)
+reproduced all 130 first-play bitmaps and the session summary byte for byte.
+
+## Play from the launcher
+
+Three independent agents used fictional, fluent English readers new to this
+game. Each started with an empty trip on the same synthetic profile fixture
+in a separate simulator directory. They saw only 480 × 480 frames, chose
+touches and waits, and got no solution, source, internal state or shortcuts.
+These are simulated perspectives. The waits do not measure reading speed.
+
+1. **Fern, 7**, curious, impatient with instructions, sometimes taps off
+   center. “Find the game via the visible launcher, play to the end. You
+   have NO background, tips, source or assistance, only what you see on
+   the round screen. Try plausible wrong turns, a few misses, off-centre
+   touches, recovery, judge boredom/story/interaction as well as correctness.”
+   Explored the globe before starting and went straight to Horta. Got 5/5.
+   A tap on the striped awning before Explore did nothing. The paint pots
+   and yellow counter invited touches that went unanswered. These were
+   material control problems. The awning now enters the hotel, the pots
+   and counter apply paint, and the prompt says “Swipe the wall”.
+   Replayed those touches on the revised controls.
+2. **Robin, 8**, patient reader, likes side trips, uneven drag precision.
+   “From the launcher find and complete the native round console game Island
+   (The Wrong Island). Try to follow the story's first suggested travel
+   destination, try a detour, leave to launcher mid-puzzle and resume, try
+   plausible imperfect touches like tapping on illustrated clues and props,
+   inspect writing/image coherence.” The arrangement survived Back and Home
+   (033–038). Took the ferry, visited the wall early and recovered from
+   incorrect photos and a wrong view. “Slide the yellow button” prompted
+   a drag on Use the camera (082–085). The new line gives the actions in
+   order. Reached the gift, journal and launcher (124–147).
+3. **Kit, 7**, follows pictures, eager to get past the reading. “Find and
+   complete Island (The Wrong Island) from the launcher on a round console.
+   You see only what appears on-screen, no source or other information. You
+   enjoy boats, follow visual clues, react like a first-timer and make
+   plausible imprecise taps and detours. When you first see something to
+   photograph, describe what to tap and where before trying, using only what
+   you see. Play through to the end then leave via screen controls.”
+
+The independent continuity critic could retell the goal from a sequence of
+55 frames. The star merged into spray on the moving tail, a required visual
+cue for the boat route. Enlarged the fluke, moved the spray clear and made
+the optional boat trip distinct from the required sunrise photo. The critic
+passed the revised six-frame sequence. Kit then identified the star and
+shutter before touching either one in the final build.
+
+| Decision | Visible evidence and outcome in [Kit's run](native-first.txt) |
+| --- | --- |
+| Begin or explore | 004–011. Found Island, spun the globe, inspected a country and returned. The tram detour was also reversible. |
+| Rebuild the clue | 040–051. Used the whale thumbnail, six turns and three swaps. Chose Pico, revisited the map and took the ferry. The direct route can skip Pico. |
+| Take the optional photo | 074–078. Pointed out the star near (125,230) and tapped (138,242). Tapped the shutter at (221,409). Both worked first try. |
+| Find the required view | 087–094. Opened the camera before sliding. Captured sunrise first try. Both photo routes use the same journal stamp. |
+| Paint and identify the port | 100–104. A pot tap and three swipes completed all nine sections. 112–114. Matched the awning and mountain to Horta. |
+| Deliver and leave | 116–129. Dad received the gift. Journal showed 5/5. Backpack and Home returned to the launcher. |
+
+The boat was the strongest moment. Two minor uncertainties remain. Two
+readers found the opening long before the first puzzle. The postcard and
+invitation establish the trip, so check early departures before shortening
+them. Kit expected the red pot to select red. It filled a blue section.
+The wall follows a fixed design and the next swipes succeeded. Watch for
+repeated taps or abandonment before changing the painting controls.
+
+## Reproduce locally
+
+[Build the matching card](../../README.md#the-wrong-island) first. From
+`apps/porthole`, use a fresh directory for each script. The first records
+130 frames in `$run/build/host`. The other two omit screenshots.
+
+```sh
+app="$PWD"
+for route in first direct ferry; do
+  run=$(mktemp -d)
+  mkdir -p "$run/build/host"
+  (cd "$run" && PORTHOLE_ISLAND_PACK="$app/build/host/island.bin" \
+    "$app/build/host/snap" --script "$app/docs/one-more-night/native-$route.txt") \
+    > "$run/sim.log"
+  grep '^{' "$run/sim.log" | node games/one-more-night/tools/review.mjs
+done
+```
+
+All three traces replayed in fresh processes with the final card and build.
+The scripts use the simulator's touch grid, a dummy telemetry destination
+and a local batch drain. No upload runs. The [session reader](telemetry.md)
+found consecutive visits in each run.
+
+- First play yielded steps 0–54 ending in Home and 5/5.
+- [Direct](native-direct.txt) yielded steps 0–64, including a canceled
+  drag, 18 turns, three swaps, two wrong shutters, one wrong view and full
+  recovery to 5/5. A separate reviewer could reconstruct those attempts
+  from events alone on an earlier iteration.
+- [Ferry](native-ferry.txt) left at 1/5 with tiles unfinished, resumed at
+  the puzzle, completed both photos and exited at 5/5. Two opens yielded
+  63 visits. A missing close after a power cut stays unknown across profiles.
+
+An additional replay check reused Kit's script through frame 045 (two
+swaps, two turns, 1/5). Open Backpack → Replay story, use the gestures
+after 011 through 021, then Backpack → Home. Reopen Island. The four
+tiles match 045. Start Replay story again, use the gestures after 011
+through 125 and check the temporary 5/5 journal. Backpack → End replay
+returns to 045. Leave via Home and reopen again. All three returned
+screens matched the original pixel for pixel. The queued events show
+the replay restoring 1/5 and the next open resuming tiles at 1/5.
+
+A separate 60-view queue test restored 153 records including shell events
+after simulated restart, using 20,990 bytes of a 32 KiB ring. Enough offline
+backlog can still evict older events. Anonymous, Off, demo and absent queues
+suppress chapter details. Host tests also cover missing, mismatched and
+damaged card data, retry, suspend, resume and replay without replacing a save.
+
+## Device budget and limits
+
+The 7,443,056-byte binary fits one 8,323,072-byte update slot. Even the
+14 original WebP files total 6,633,622 bytes against 880,016 spare. Keep
+both update slots and the save partitions. Static internal RAM uses
+92,192 of the project's 98,304-byte budget. The 152-byte save lives in
+`island` in NVS2. Four profiles and a rewrite leave 203 entries there.
+
+For 179 panels, storing compressed whole pictures with duplicate removal
+took 18,262,379 bytes. Sharing compressed 480 × 48 strips and storing
+sparse motion cut this to 11,210,055 bytes, including touch maps. The
+pictures retain 480 × 480 detail after conversion to the display's RGB565.
+The globe, dynamic lettering and moving water are drawn separately.
+Compare the [browser plates](playtest.md) with the gallery above. Globe
+labels and counters differ slightly in width. The console includes Home.
+
+The largest panel needs about 1.4 MB for its layers, index, 96 KiB read
+buffer and decoder, excluding display buffers, filesystem and runtime.
+This is a calculated budget. Verify peak memory, card latency, touch,
+sleep and remount, and event delivery on hardware. This review covers
+the native simulator, the standalone HTML and a successful firmware build.
+The shared WebAssembly launcher has no card reader and omits Island.

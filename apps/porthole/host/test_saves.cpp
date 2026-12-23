@@ -71,6 +71,7 @@ static void base(App* a, Blob& out) {
   if (!strcmp(ns, rimshot::STORE)) { rimshot::Save s{}; s.best = 1234; put(out, s, rimshot::seal); }
   if (!strcmp(ns, windup::STORE)) { windup::Save s{}; s.solved[0] = 0xFF; s.keys[0] = 0x5A; s.last = 8; put(out, s, windup::seal); }
   if (!strcmp(ns, dawn::STORE)) put(out, dawn::Save{}, dawn::seal);
+  if (!strcmp(ns, island::STORE)) put(out, island::Save{}, island::seal);
   if (!out.n) visit(a, out, 300, &out);
 }
 
@@ -133,7 +134,7 @@ int main() {
     startedOver += fromNewer(APPS[k], b0);
   }
   CHECK(startedOver >= 2);   // Biscuit, Radar and Times Cards write a fresh save within seconds of random play
-  CHECK(saving == 12);   // a game that starts to save gets a base() here, or proof that random play writes one
+  CHECK(saving == 13);   // a game that starts to save gets a base() here, or proof that random play writes one
   printf("test_saves: %d checks passed\n", checks);
   return 0;
 }

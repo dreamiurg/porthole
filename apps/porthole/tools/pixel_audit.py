@@ -29,6 +29,7 @@ LOOKS = {
     "Kingdom": (2, 0),  # 240x120 scenes, colours kept on purpose
     "Rally": (0, 0),
     "Biscuit": (0, 0),
+    "Island": (0, 0),  # native scenes and dialogue
     "Marble Kick": (0, 0),
     "Tilt FC": (0, 0),
     "Radar": (0, 0),

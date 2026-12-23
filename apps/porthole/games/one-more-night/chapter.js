@@ -299,7 +299,7 @@ const chapter = {};
         body:!has('tile') ? early : has('mural') ? '“Our whale is still on the wall. Let’s have a look!”'
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
-          : '“Let’s get Dad’s whale in our sunrise photo! Boat or striped balcony? I vote balcony.”',
+          : '“We need a sunrise photo from the striped balcony. Want to spot our whale by boat first?”',
         options:!has('tile') ? [['Return to Lisbon','@lisbon'],['Visit the harbour','harbour']] :
           [['Hotel balcony','balcony','balcony','Balcony'],['Skipper’s boat','boat','boat','Boat'],['Harbour wall','harbour','wall','Wall']],
       },
@@ -310,7 +310,7 @@ const chapter = {};
       },
       balcony: {
         art:'water:1', title:'Hotel balcony · Early morning',
-        body:'“We stayed the night. There’s Pico! Slide the yellow button to catch the sunrise colors.”', options:[],
+        body:'“We stayed the night. There’s Pico! Open the camera, then slide right for sunrise.”', options:[],
       },
       caught: {
         art:s.lastShot==='boat' ? 'water:0' : 'water:1', portrait:'camera', title:'Eugene',

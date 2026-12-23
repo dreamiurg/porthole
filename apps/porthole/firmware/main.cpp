@@ -391,6 +391,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   g_sys.saveTelemetry();   // the sleep event too: a board put to sleep is often switched off next
   printBattery("[porthole] sleep", r); Serial.flush();
   g_kiwi.on = false; lines::stop();   // a line being written on core 0 would hold the chip awake; it and the model's RAM go
+  g_shell.suspend();   // release the SD card before the display borrows its pins for the sleep commands
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
   g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)

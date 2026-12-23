@@ -922,6 +922,11 @@ struct StubApp : App {
     *data = blob ? blob : &payload; *len = blob ? blobLen : sizeof payload; return true;
   }
   bool wantsHome() override { const bool h = home; home = false; return h; }
+  int suspends = 0;
+  uint32_t exitMs = 0;
+  const char* exitWhy = "";
+  void suspend() override { suspends++; }
+  void leaveAt(uint32_t ms, const char* why) override { exitMs = ms; exitWhy = why; leave(); }
   void leave() override { left++; }
   const char* screenName() const override { return "stub"; }
   void debugPrint() override {}
@@ -1024,6 +1029,7 @@ static void clockForwardKeepsSession() {
   fiveMin(); jump(23 * 3600);
   repick(); assert(sh.openApp("One"));
   const int more = play(900);
+  assert(app.exitMs == ms && !strcmp(app.exitWhy, "time_up"));
   assert(on(sh, "rest") && more <= 900 - 300 + 5);   // the session ends at 900 s of play, jump or no jump
   jump(3600); frame(sh, ms, Input{});
   shell::loadAll(st, p); assert(shell::resting(p.rec[0], testNow) && on(sh, "rest"));
@@ -1051,7 +1057,11 @@ static void telemetryEvents() {
   q.configure(c); telemetry::install(&q);
   tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
   assert(q.size() == 1);   // player_selected
-  assert(sh.openApp("One")); stars::award(app.stars, 3); frame(sh, ms, Input{}); home(sh, ms, app);
+  sh.suspend(); assert(!app.suspends);   // launcher
+  assert(sh.openApp("One")); stars::award(app.stars, 3); frame(sh, ms, Input{});
+  sh.suspend(); assert(app.suspends == 1 && !app.left);
+  home(sh, ms, app);
+  assert(app.exitMs == ms && !strcmp(app.exitWhy, "home"));
   assert(q.size() == 4);   // and game_opened, the screen it was on, game_closed
   static char body[8192]; int taken = 0;
   q.batch(body, sizeof body, &taken);

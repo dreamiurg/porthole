@@ -66,6 +66,7 @@ class Shell {
   Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
   bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
+  void suspend() { if (screen_ == SH_APP) app_->suspend(); }
   // The glass lit again after being dark: the touch that woke it was swallowed, but it was someone there (demo
   // mode's posters must not start on a board just woken, nor while it sleeps).
   void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; faceDown_.reset(); }
@@ -232,7 +233,7 @@ class Shell {
   int makeProfile(uint16_t pin);   // draft_ with this code, as a new profile; its id, -1 when full
   void finishCreate(uint16_t pin);
   void openIdx(int k);
-  void closeApp(const char* why);   // why: telemetry's exit, "home", "rest" or "time_up"
+  void closeApp(const char* why);   // why: "home", "rest", "time_up" or "idle"
   void tellPlayer();   // telemetry: who plays now, by the kid's player id
   void telemetryTap();
   void drawTelemetry();                // telemetry: the kid's random player id, made the first time it is needed

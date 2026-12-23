@@ -1,7 +1,7 @@
 # The Wrong Island · First sessions
 
-**Stage** Browser play and firmware queue rehearsal. No launcher entry or
-live producer ships with this chapter yet. The standalone HTML has no
+The launcher game **Island** uses the shared telemetry queue from its first
+open on personal level. The standalone HTML has no
 collector. The optional local pointer recorder is separate from this path.
 
 ## Reading a run
@@ -25,6 +25,12 @@ ordinal numbers. A run does not survive a restart. It identifies no person.
 | `to`, `via`, `marks` | Destination and transition, with the **resulting** number of journal stamps (0–5). Earning the boat and balcony photographs gives one shared stamp. Both have distinct goals. |
 | `secs`, `miss`, `hints` | Whole elapsed seconds, background or unsupported map touches, and pulses showing available objects. A stroke that colors no new patch also counts as a miss. A touch can count as both a miss and a pulse. Never add the two. Time includes reading, pictures, idle time and automated test delays. |
 | `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early dismissal of a full illustration. |
+
+The recovery screen is `card.0`. It covers an unavailable, incompatible
+or unreadable SD pack and allocation failures. Its goal and stamps remain
+those of the underlying trip. A Retry tap contributes one retry and
+`via=retry` shows where it went. Return to `card.0` means the problem
+persisted. Keep these retries separate from attempts to solve a puzzle.
 
 `via=page` turns a page. `choose` acts on a choice or object. `travel`
 changes port. On a chart, `pin` identifies a map marker, `port` a town
@@ -82,7 +88,13 @@ concluding that a gesture was never used. Never commit a live export.
 
 ## Local rehearsal
 
-In a clean test profile install
+Run `make island-card` in the app with the [card tooling](../../README.md#the-wrong-island).
+It runs the [synthetic touch route](native-direct.txt) in an isolated host
+directory. `sys telemetry` selects a dummy destination. `batches` drains
+the simulator queue locally. The test checks the five stamps, continuity
+and the shell's exit reason. See [native evidence](native.md) for limits.
+
+For the standalone browser, in a clean test profile install
 [tools/bench.js](../../games/one-more-night/tools/bench.js) as a browser
 init script before loading the packed game. Keep only console messages
 starting with `island-bench `, with that prefix removed. For an intentional
@@ -130,8 +142,8 @@ accumulator alone measured 48 bytes on the target toolchain. A host
 experiment encoded 11 distinct 480 × 480 illustration captures as
 compressed RGB565 and recovered every pixel with the runtime decoder.
 The sample used 2,900,396 bytes. It exceeds the 988,850 free application
-bytes even before adding the native chapter. Plan for SD storage and
-draw moving objects separately. This measurement covers a sample of
+bytes even before adding the native chapter. The board uses SD storage and
+draws moving objects separately. This measurement covers a sample of
 illustrations. Recheck the final assets, board memory and load latency.
 
 - Open once after save restoration and profile selection. Use a new run
@@ -151,5 +163,5 @@ illustrations. Recheck the final assets, board memory and load latency.
   events in 20,990 bytes of an empty 32 KiB ring and restored them
   byte-for-byte. Existing backlog competes for space.
 - Verify real device timing, power interruption, SD availability, opt-out
-  and a complete personal-level test session before release. Keep board
-  entry disabled until the native game, save and artwork exist.
+  and a complete personal-level test session before release. For the host
+  results, see [the console report](native.md).

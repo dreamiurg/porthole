@@ -16,6 +16,7 @@
 // ends so) | savefail (the next saveWifi fails) | timeok [UTCepoch] | timefail (complete a clock sync). `debug` adds its sys_ver/sys_chan/sys_state/sys_checks/sys_restarts/
 // sys_last and sys_ssid/sys_pass/sys_scans/sys_nets/sys_tests/sys_tried/sys_tested. A reboot keeps lastCheck and the saved network (both in NVS).
 // `sys telemetry` sets telemetry up as an owner's SD file would (personal, PostHog); the sim keeps the events, sends none.
+// After that fixture, 'batches' drains synthetic request bodies to stdout for local review.
 // feed sets Plane Radar's stub feed (SimFeed below): live (canned planes, the default) | empty (live, none in range) |
 // nospot | nowifi | joining | lost | off. Home comes from the stub system (`sys nohome|found|notfound|homefail`).
 // `debug` adds feed_state/feed_on/feed_km/feed_starts and sys_home/sys_lat/sys_lon/sys_lookups/sys_addr.
@@ -853,6 +854,15 @@ static const Named COMMANDS[] = {
   {"sys", [](Finger&, const char* a, const char* b, const char*) { g_sys.set(a, b); }},
   {"feed", [](Finger&, const char* a, const char* b, const char*) { g_feed.set(a, b); }},
   {"spool", [](Finger&, const char* a, const char* b, const char*) { spoolCmd(a, b); }},
+  {"batches", [](Finger&, const char*, const char*, const char*) {
+     auto& q = SimSystem::telem();
+     if (strcmp(q.config().token, "phc_sim")) { fprintf(stderr, "batches requires sys telemetry\n"); exit(1); }
+     while (q.size()) {
+       char body[8192]; int taken = 0;
+       if (!q.batch(body, sizeof body, &taken) || !taken) { fprintf(stderr, "cannot serialize batch\n"); exit(1); }
+       puts(body); q.drop(taken);
+     }
+  }},
   {"store", [](Finger& f, const char* a, const char*, const char*) { g_store.shut_ = !strcmp(a, "shut"); boot(); f.down = false; }},
 };
 static void scriptLine(const char* line) {

@@ -50,7 +50,7 @@ void setBacklight(uint8_t percent);
 // After flash writes, wait for the DMA restart and a full fresh scan before lighting a dark screen. False on timeout.
 bool settlePanel();
 // Light sleep with the panel asleep and its scan stopped, until a touch; then the panel scans again, still dark (the
-// caller lights it through settlePanel()). Takes back the ST7701's SPI pins from the SD card, which is unusable after.
+// caller lights it through settlePanel()). Unmount SD before this call. Its shared pins are free to mount again on return.
 void sleepUntilTouch();
 // The battery's voltage in mV (GPIO4 behind a 1:3 divider on the cell's side of the power switch), 16 reads averaged.
 // The only battery reading the board has: os/battery.h infers the rest.

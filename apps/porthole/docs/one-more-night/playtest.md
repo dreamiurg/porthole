@@ -1,9 +1,11 @@
 # The Wrong Island | First play and touch controls
 
+For the console port, see [native playtests](native.md). This record covers the browser milestone.
+
 Pack the browser chapter with `node pack.mjs` in
 `apps/porthole/games/one-more-night`, open `build/The-Wrong-Island.html`
 in a clean profile and start at the [title](opening.png).
-The base was `71660d60`. The final packed chapter has SHA-256
+The base was `71660d60`. That browser milestone had SHA-256
 `93993ca58c8999e0e2b9c141920d08764186c4fc87eec7c957e8f056cde5a09f`.
 
 [First look](portrait.png) · [Introduction](welcome.png) · [Postcard](card.png) · [Invitation](invite.png) · [Flight](flight.png) · [Café before the line](holiday.png) · [Envelope](envelope.png) · [Letter](letter.png) · [Request](favor.png) · [Whale sign](alfama.png) · [Shop](studio.png) · [Photo](clues.png) · [Diary](diary.png) · [Street](street.png) · [Coffee](coffee.png) · [After a miss](highlight.png)

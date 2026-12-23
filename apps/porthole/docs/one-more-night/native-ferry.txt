@@ -1,0 +1,356 @@
+sys telemetry
+profile Fern 7
+wait 1100
+tap 94 136
+wait 420
+tap 94 134
+wait 420
+tap 91 136
+wait 420
+tap 102 73
+wait 420
+tap 77 136
+wait 420
+tap 85 103
+wait 420
+wait 1300
+tap 70 135
+wait 420
+wait 1300
+tap 79 99
+wait 420
+tap 49 140
+wait 420
+tap 78 86
+wait 420
+tap 77 135
+wait 420
+wait 1300
+tap 114 143
+wait 420
+tap 94 130
+wait 420
+tap 55 131
+wait 420
+wait 1300
+tap 101 77
+wait 420
+wait 1300
+tap 79 107
+wait 420
+wait 1300
+tap 101 48
+wait 420
+tap 75 27
+wait 420
+tap 85 129
+wait 420
+wait 1300
+tap 133 49
+wait 420
+tap 73 128
+wait 420
+wait 1300
+tap 75 134
+wait 420
+down 97 108
+move 96 103
+move 96 98
+move 96 93
+move 96 88
+move 95 83
+move 95 78
+move 95 73
+move 95 68
+up
+wait 420
+tap 113 103
+wait 420
+down 46 123
+move 46 115
+move 46 108
+move 46 100
+move 46 93
+move 46 86
+move 46 78
+move 46 71
+move 46 64
+up
+wait 420
+tap 29 34
+wait 420
+tap 77 134
+wait 420
+tap 123 35
+wait 420
+tap 123 37
+wait 420
+tap 90 74
+wait 420
+tap 67 133
+wait 420
+tap 56 74
+wait 420
+tap 58 73
+wait 420
+tap 107 116
+wait 420
+tap 97 117
+wait 420
+down 107 110
+move 102 111
+move 98 113
+move 93 114
+move 89 116
+move 84 117
+move 80 119
+move 75 120
+move 71 122
+up
+wait 420
+wait 1300
+tap 59 27
+wait 420
+wait 1300
+tap 53 122
+wait 420
+wait 1300
+tap 37 76
+wait 420
+wait 1300
+tap 113 71
+wait 420
+wait 1300
+tap 117 72
+wait 420
+wait 1300
+tap 96 31
+wait 420
+tap 65 127
+wait 420
+wait 1300
+tap 114 111
+wait 420
+tap 75 133
+wait 420
+tap 24 88
+wait 420
+wait 1300
+tap 75 107
+wait 420
+wait 1300
+tap 111 75
+wait 420
+tap 39 38
+wait 420
+tap 126 119
+wait 420
+wait 1300
+tap 118 58
+wait 420
+tap 90 130
+wait 420
+tap 79 138
+wait 420
+wait 1300
+tap 49 76
+wait 420
+tap 82 144
+wait 420
+wait 1300
+tap 73 139
+wait 420
+wait 1300
+tap 106 127
+wait 420
+wait 1300
+tap 57 54
+wait 420
+wait 1300
+tap 57 61
+wait 420
+wait 1300
+down 63 132
+move 68 132
+move 74 132
+move 80 133
+move 86 133
+move 92 133
+move 98 134
+move 104 134
+move 110 135
+up
+wait 420
+tap 72 130
+wait 420
+tap 83 138
+wait 420
+down 59 32
+move 62 31
+move 65 30
+move 68 29
+move 71 29
+move 74 28
+move 77 27
+move 80 26
+move 83 26
+up
+wait 420
+tap 73 139
+wait 420
+down 79 30
+move 83 29
+move 88 29
+move 92 28
+move 97 28
+move 101 28
+move 106 27
+move 110 27
+move 115 27
+up
+wait 420
+wait 1300
+tap 95 80
+wait 420
+tap 81 140
+wait 420
+wait 1300
+tap 76 132
+wait 420
+wait 1300
+tap 43 127
+wait 420
+wait 1300
+tap 80 55
+wait 420
+tap 43 121
+wait 420
+tap 69 134
+wait 420
+tap 108 129
+wait 420
+down 47 97
+move 52 99
+move 58 101
+move 64 104
+move 70 106
+move 75 108
+move 81 111
+move 87 113
+move 93 116
+up
+wait 420
+down 113 100
+move 103 101
+move 94 102
+move 84 104
+move 75 105
+move 65 106
+move 56 108
+move 46 109
+move 37 111
+up
+wait 420
+down 49 117
+move 57 117
+move 65 117
+move 73 117
+move 82 118
+move 90 118
+move 98 118
+move 106 118
+move 115 119
+up
+wait 420
+tap 115 109
+wait 420
+wait 1300
+tap 87 136
+wait 420
+wait 1300
+tap 41 120
+wait 420
+wait 1300
+tap 126 85
+wait 420
+wait 1300
+tap 97 80
+wait 420
+wait 1300
+tap 71 132
+wait 420
+wait 1300
+down 83 107
+move 89 104
+move 95 102
+move 101 100
+move 108 98
+move 114 95
+move 120 93
+move 126 91
+move 133 89
+up
+wait 420
+down 133 105
+move 119 104
+move 105 103
+move 91 102
+move 78 101
+move 64 100
+move 50 99
+move 36 98
+move 23 97
+up
+wait 420
+tap 80 132
+wait 420
+tap 57 100
+wait 420
+wait 1300
+tap 117 90
+wait 420
+wait 1300
+tap 61 122
+wait 420
+wait 1300
+tap 86 107
+wait 420
+tap 69 138
+wait 420
+wait 1300
+tap 92 134
+wait 420
+wait 1300
+tap 126 47
+wait 420
+tap 83 137
+wait 420
+wait 1300
+tap 61 124
+wait 420
+wait 1300
+tap 76 60
+wait 420
+tap 71 138
+wait 420
+tap 126 58
+wait 420
+tap 45 124
+wait 420
+wait 1300
+tap 85 139
+wait 420
+tap 97 123
+wait 420
+tap 127 59
+wait 420
+tap 32 35
+wait 420
+tap 46 119
+wait 420
+tap 126 36
+wait 420
+tap 125 40
+wait 420
+
+batches

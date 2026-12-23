@@ -1,10 +1,11 @@
 # One More Night
 
-This folder is the browser-first adventure. Open index.html directly or run
-`node pack.mjs` to build a single offline file. Run `node --test test.mjs`.
-There is no firmware registration or device save migration in this version.
-Use [the session review](../../docs/one-more-night/telemetry.md) for release
-preparation. The local rehearsal exercises the native queue. Keep its
+Island is game 21 on the launcher. The board and native simulator use
+the [same SD pack](../../README.md#the-wrong-island). The separate browser
+adventure opens from index.html or a single offline file built by
+`node pack.mjs`. Run `node --test test.mjs` for the browser rules.
+Use [the session review](../../docs/one-more-night/telemetry.md) to check
+the first session through the native queue. Keep the browser rehearsal's
 `tools/bench.js` out of the packed demo. A view code is a stable scene ID
 and page index. Retest the review when adding a new action or page.
 
@@ -28,6 +29,22 @@ objects in place. Only an object or a button advances the story.
 Give every scene a way back.
 Test both crossings
 and both photo routes, including reload during a puzzle, before calling it done.
+
+## Board and native simulator
+
+Keep scene IDs in `tools/cards.mjs` append-only. Update `trip.cpp` alongside
+`chapter.js` and test the route with both saved and new clues. Keep the
+versioned `Save` in `game.h` compatible with earlier profiles. Replay uses a
+temporary trip. The save stays on the board in the `island` namespace.
+
+Regenerate IDs with `node tools/pack-card.mjs --header` and the globe with
+`node tools/globe.mjs`. From the app directory run `make island-card`.
+It compiles the browser's panels, authored hit areas and moving scenery,
+then plays a recorded route against the pack and checks the queued events.
+The packer only requests local files. The board decodes RGB565 strips on
+scene changes and runs the globe, puzzles and controls in C++.
+Check the [console evidence](../../docs/one-more-night/native.md) alongside
+the browser references. Exercise missing media and sleep before release.
 
 The static illustrated portraits never move. The scenery sheets have two
 square illustrations each. The transparent companion sheet has four still

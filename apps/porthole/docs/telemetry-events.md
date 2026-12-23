@@ -177,13 +177,14 @@ Before this page (when an event held 6 properties) `uk_sentence` lost `correct` 
   (indexes into `games/kiwi/tiles.h`), `seed` the generation seed, `chars` the line's length, `tries` the
   seeds it took (1 to 3; past 3 Kiwi says its stock line), `ms` from the ask to the line shown. Never the line's text.
 
-## One More Night (host rehearsal)
+## The Wrong Island (Island)
 
 The [chapter event dictionary](one-more-night/telemetry.md) covers
 `island_visit` (a view, goal, outcome, time and missed touches) and
-`island_actions` (optional counts for the same step). These run through
-the real queue in local tests. The native game has no launcher entry yet.
-No events leave the browser or the host during rehearsal.
+`island_actions` (optional counts for the same step). The game records them through
+the device queue at personal level from entry through exit, including
+missing SD media and retry. Demo, anonymous and Off omit both.
+The standalone browser chapter sends no events. Rehearsals stay local.
 
 ## Adding an event
 

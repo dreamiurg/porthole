@@ -106,6 +106,10 @@ class App {
   virtual bool takeSide(const void** data, size_t* len, bool allowed) { return false; }
   virtual bool wantsHome() = 0;                  // back pressed on the game's top screen (reported once)
   virtual void leave() = 0;                      // flush state; next takeSave returns the final save
+  // Called on the same clock as update(), including exits the game did not request (rest, time_up or idle).
+  virtual void leaveAt(uint32_t ms, const char* why) { leave(); }
+  // Release peripherals shared with the sleeping display. The next frame continues the same game.
+  virtual void suspend() {}
   // Test and serial hooks: the sim's `debug`/`screen`/`dbg` and the firmware's `S` reach the active game.
   virtual const char* screenName() const = 0;
   virtual void debugPrint() = 0;

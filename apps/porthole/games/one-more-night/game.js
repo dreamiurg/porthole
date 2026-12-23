@@ -219,7 +219,7 @@
       },name,'');
     }
     // These destinations are already visible in the close-up before Explore.
-    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag'}[s.scene];
+    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
     if (detail) {
       const [label,to]=s.scene==='tram' ? chapter.scenes(s).lisbon.options[0] : page.options[0];
       spot(label,()=>visit(to),detail,'');
@@ -329,7 +329,7 @@
   }
   function paintCount() {
     const count = s.paint.toString(2).split('1').length-1;
-    hud.querySelector('.brush').textContent=count ? 'Paint '+count+' / 9' : 'Swipe to paint';
+    hud.querySelector('.brush').textContent=count ? 'Paint '+count+' / 9' : 'Swipe the wall';
   }
   function mural() {
     action(hud,'Paint a section',paintNext,'brush gold');
@@ -366,7 +366,11 @@
     };
     mask.onpointermove=e=>{if(mask.hasPointerCapture(e.pointerId)) brush(e);};
     mask.onpointerup=e=>{
-      if (mask.hasPointerCapture(e.pointerId) && s.paint===beforeStroke) probe?.note('Miss');
+      if (!mask.hasPointerCapture(e.pointerId) || s.paint!==beforeStroke) return;
+      const r=mask.getBoundingClientRect();
+      const x=(e.clientX-r.left)*480/r.width, y=(e.clientY-r.top)*480/r.height;
+      if (x>=189 && x<339 && y>=384 && y<429) paintNext();
+      else probe?.note('Miss');
     };
     lens.append(mask);
   }

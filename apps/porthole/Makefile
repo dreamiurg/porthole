@@ -97,6 +97,9 @@ test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(test_telemetry_SRC)
+test_island_SRC := $(wildcard os/*.cpp games/one-more-night/*.cpp)
+test_island_globe_SRC := $(wildcard os/*.cpp) games/one-more-night/globe.cpp
+test_island_puzzles_SRC := $(wildcard os/*.cpp) games/one-more-night/puzzles.cpp
 test_party_SRC := os/party.cpp
 test_dawn_SRC := $(wildcard os/*.cpp games/dawn/*.cpp)
 test_dawn_world_SRC := games/dawn/world.cpp
@@ -305,6 +308,8 @@ lint: snap $(BUILD)/island_bench
 	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set"; exit 1; }; \
 	  echo "node not found: skipping Biscuit art and One More Night tests (install Node 22, see /.tool-versions)"; exit 0; }; \
 	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/globe.mjs --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/pack-card.mjs --check && \
 	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs games/one-more-night/tools/test-review.mjs
 
 # What pre-commit runs: seconds, not minutes.
@@ -376,6 +381,11 @@ art:
 	python3 games/pumpkin-hide-seek/tools/gpt_art.py
 	node $(NODE_ART)
 
+# The Wrong Island: build/host/island.bin for the simulator and SD card. Requires Playwright with Chromium.
+island-card: snap $(BUILD)/island_bench
+	../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/pack-card.mjs
+	ISLAND_VERIFY="$(CURDIR)/$(BUILD)/island.bin" ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/tools/test-review.mjs
+
 webemu: snap
 	python3 tools/webemu.py
 
@@ -420,5 +430,5 @@ $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	touch $@
 $(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art island-card webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

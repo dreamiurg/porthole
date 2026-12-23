@@ -12,6 +12,9 @@ const flukeHalf = [
   " +obbbdbbbbbbbbbbbbbbbbbbddddd++",
   "+obbbdbbbbbbbbbbbbbbbbbbddddd++",
   "dbbbdbbbbbbbbbbbbbbbbbbddddd++",
+  "dbbbdbbbbbbbbbbbbbbbbbbddddd++",
+  "dbbbdbbbbbbbbbbbbbbbbbddddd++",
+  "dbbbdbbbbbbbbbbbbbbbbddddd++",
   "dbbbdbbbbbbbbbbbbbbbbbddddd++",
   "dbbbdbbbbbbbbbbbbbbbddddd++",
   "dbbdbbbbbbbbbbbbbddddd+++",
@@ -23,9 +26,6 @@ const flukeHalf = [
   "dbbbbdd+",
   "dbbbdd+",
   "dbbbdd+",
-  "dbbdd+",
-  "dbbdd+",
-  "dbbdd+",
   "dbbdd+",
   "dbbdd+",
   "dbbbdd+",
@@ -63,7 +63,7 @@ function paintFluke(context, mark, lift) {
   }
   paint(flukeHalf, 39, 8 - lift, -1);
   paint(flukeHalf, 40, 7 - lift, 1);
-  paint(flukeMarks[mark], mark === "star" ? 52 : 54, 10 - lift, 1);
+  paint(flukeMarks[mark], mark === "star" ? 51 : 53, 11 - lift, 1);
 }
 
 function paintFoam(context, frame) {
@@ -78,9 +78,9 @@ function paintFoam(context, frame) {
     const ripple = (i * 7 + frame) % 9;
     context.fillStyle = colors[(i + frame) % colors.length];
     context.fillRect(7 + x, 37 + ripple % 6, 2 + i % 5, 1);
-    const drop = (i * 11 + frame * 5) % 20;
+    const drop = (i * 11 + frame * 5) % 13;
     const side = i % 2 === 0 ? 1 : -1;
-    context.fillRect(39 + side * (10 + x % 23), 18 + drop, 1, 1 + i % 3);
+    context.fillRect(39 + side * (10 + x % 23), 25 + drop, 1, 1 + i % 3);
     context.fillRect(39 + side * (5 + x % 26), 34 + ripple % 5, 1, 2);
   }
 }

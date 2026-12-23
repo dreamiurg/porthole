@@ -260,6 +260,7 @@ void lightSleep(Board& b, uint32_t gap) {
   readBattery(b);   // "sleep", at the dark load
   checkSaved(b);
   checkPlay(b);
+  b.sh->suspend();
   b.st.sleeps++;
   b.cell.age(gap, false, true, b.utc);
   b.ms += gap * 1000; b.utc += gap;

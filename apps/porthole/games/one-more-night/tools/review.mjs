@@ -6,10 +6,10 @@ import {runInNewContext} from 'node:vm';
 const rules=readFileSync(new URL('../chapter.js',import.meta.url),'utf8');
 const chapter=runInNewContext(rules+'\nchapter');
 const scenes=new Set([...Object.keys(chapter.scenes(chapter.start())),
-  'menu','journal','pattern','keepsake','postcard','reset']);
+  'card','menu','journal','pattern','keepsake','postcard','reset']);
 const modes=['new','resume','replay'];
 const routes=['open','page','back','choose','travel','replay','restore','solved','reset','stay',
-  'home','reload','rest','time_up','idle','island','pin','port'];
+  'retry','home','reload','rest','time_up','idle','island','pin','port'];
 const counts=['turns','swaps','spins','retries','inspect','paint','cancel','reveal'];
 const inRange=(n,max)=>Number.isInteger(n) && n>=0 && n<=max;
 const view=name=>typeof name==='string' && /^[a-z]+\.[0-5]$/.test(name) && scenes.has(name.slice(0,-2));

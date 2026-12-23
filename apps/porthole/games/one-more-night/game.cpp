@@ -1,0 +1,281 @@
+#include "game.h"
+#include "gfx565.h"
+#include "ui.h"
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace island {
+using K = Command;
+using C = Card;
+using S = Scene;
+static constexpr Save fresh{};
+
+static constexpr ui::Button retryButton{{50,100,60,24}, "Retry", nullptr, C_GOLD};
+
+static constexpr uint8_t postcard(int x, int y) {
+  int dx = x - 28, dy = y - 8, peak = x > 14 ? x - 14 : 14 - x;
+  if (y >= 16 && y <= 19 && x <= 24 + (y - 16) * 2) return y == 19 ? C_CREAM : C_LEAF;
+  if (y >= peak + 6 && y < 19) return y < 9 ? C_WHITE : x < 14 ? C_SLATE : C_NAVY;
+  if (dx * dx + dy * dy < 22) return C_GOLD;
+  if (y > 19 && y % 3 == 0) return (x + y) % 11 < 5 ? C_WHITE : C_BLUE;
+  return y < 18 ? C_SKY : C_WATER;
+}
+const gfx::Sprite& Game::icon() const {
+  static constexpr auto pixels = [] {
+    std::array<uint8_t,38*28> p{};
+    for (int y = 0; y < 28; y++) for (int x = 0; x < 38; x++) {
+      auto& c = p[y * 38 + x];
+      c = postcard(x, y);
+      if (x < 2 || y < 2 || x >= 36 || y >= 26) c = C_CREAM;
+      if (!x || !y || x == 37 || y == 27) c = C_NAVY;
+    }
+    return p;
+  }();
+  static const gfx::Sprite sprite{38,28,pixels.data()};
+  return sprite;
+}
+
+static Puzzles::Kind puzzle(Card c) {
+  switch (c) {
+    case C::Tiles: return Puzzles::TILES;
+    case C::Paint: return Puzzles::PAINT;
+    case C::Sea: return Puzzles::BOAT;
+    case C::Dawn: return Puzzles::BALCONY;
+    default: return Puzzles::COMPARE;
+  }
+}
+static bool interactive(Card c) {
+  return c == C::Tiles || c == C::Paint || c == C::Sea || c == C::Dawn || c == C::Compare;
+}
+
+const char* Game::screenName() const { return failed_ ? "card.0" : labels_[label_]; }
+View Game::view() const {
+  return {screenName(), LEADS[t().goal()], replay_ ? "replay" : mode_, t().marks()};
+}
+void Game::debugPrint() {
+  printf("Island %s goal=%s stamps=%u\n", screenName(), view().goal, t().marks());
+}
+void Game::load(bool forward) {
+  const Position& p = t().at;
+  label_ ^= 1;
+  snprintf(labels_[label_], sizeof labels_[0], "%s.%u", SCENES[int(p.scene)], unsigned(p.page));
+  opened_ = ms_;
+  hint_ = ms_ - 1000;
+  card_ = t().card(replay_);
+  globe_.close();
+  failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
+  preview_ = !failed_ && album_.extra() && !interactive(card_);
+  if (interactive(card_)) puzzles_.reset(puzzle(card_));
+}
+void Game::enter(const AppEnter& e) {
+  // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
+  if (active_) { album_.close(); stats_ = TripStats{}; }
+  ms_ = e.ms;
+  save_ = fresh;
+  mode_ = "new";
+  teach_ = e.teach;
+  replay_ = home_ = dirty_ = urgent_ = block_ = false;
+  tapX_ = -100;
+  album_.resetPreviews();
+  for (int i = 0; e.who && e.all && e.saves && i < e.n; ++i) {
+    if (e.all[i].id != e.who->id) continue;
+    const auto& slot = e.saves[i];
+    if (slot.len != sizeof save_ || !os::save::mine(slot.data, slot.len, MAGIC, 1)) break;
+    memcpy(&save_, slot.data, sizeof save_);
+    if (save_.trip.valid()) mode_ = "resume";
+    else save_ = fresh;
+    break;
+  }
+  load(false);
+  active_ = true;
+  if (!e.demo) stats_.open(runId(), ms_, view());
+}
+void Game::leaveAt(uint32_t ms, const char* why) {
+  if (!active_) return;
+  stats_.close(ms, why);
+  active_ = false;
+  album_.close();
+  globe_.close();
+  failed_ = true;
+}
+void Game::leave() { leaveAt(ms_, "home"); }
+bool Game::wantsHome() {
+  const bool home = home_;
+  home_ = false;
+  return home;
+}
+bool Game::takeSave(const void** data, size_t* len, bool allowed) {
+  if (!dirty_ || !allowed) return false;
+  seal(save_);
+  *data = &save_;
+  *len = sizeof save_;
+  dirty_ = urgent_ = false;
+  return true;
+}
+
+void Game::transition(const char* via) {
+  load(strcmp(via, "back") && strcmp(via, "restore"));
+  if (!replay_) dirty_ = true;
+  stats_.show(ms_, view(), via);
+}
+static const char* travel(Trip& t, K k) {
+  if (k == K::PortIslands || k == K::PinIslands) t.go(S::Islands);
+  else if (k == K::TravelLisbon || k == K::PortLisbon || k == K::PinLisbon) t.travel(S::Lisbon);
+  else if (k == K::TravelHorta || k == K::PortHorta || k == K::PinHorta || k == K::IslandHorta) t.travel(S::Horta);
+  else t.travel(S::Madalena);
+  if (k >= K::IslandMadalena) return "island";
+  if (k >= K::PinLisbon) return "pin";
+  return k >= K::PortLisbon ? "port" : "travel";
+}
+static bool journalLead(const Trip& t, K k) {
+  if (t.at.scene != S::Journal || t.at.page) return false;
+  return k == K::Favor || k == K::Studio || k == K::Atlantic || k == K::Ferry ||
+         k == K::Balcony || k == K::Harbour || k == K::Islands || k == K::Report ||
+         (k == K::Letter && !t.has(Trip::LETTER));
+}
+static const char* navigate(Trip& t, K k) {
+  if (k == K::Back) { t.back(); return "back"; }
+  if (k == K::Next) { t.next(); return "page"; }
+  if (k == K::Resume) { t.resume(); return "choose"; }
+  if (k == K::Swap) {
+    t.shot = t.shot == S::Boat ? S::Balcony : S::Boat;
+    t.at.page = 0;
+    return "page";
+  }
+  if (k >= K::TravelLisbon) return travel(t, k);
+  if (journalLead(t, k)) t.resume();
+  t.go(S(int(k) - 1));
+  return "choose";
+}
+static K destination(const Trip& t, K k) {
+  // The shop in the street, cafe and tram artwork is one destination throughout the trip.
+  if (k == K::Studio && t.at.scene == S::Tram && t.has(Trip::WALL)) k = K::Report;
+  if (k == K::Report && t.at.scene != S::Compare && t.has(Trip::GIFT)) k = K::Ending;
+  return k;
+}
+void Game::switchTrip(Command k) {
+  if (k == K::Replay) {
+    if (!replay_) { t().back(); replayTrip_ = fresh.trip; dirty_ = true; }
+    replay_ = !replay_;
+    album_.resetPreviews();
+    transition(replay_ ? "replay" : "restore");
+    return;
+  }
+  if (replay_ || t().at.scene != S::Reset || !t().has(Trip::GIFT)) return;
+  save_ = fresh;
+  urgent_ = true;
+  album_.resetPreviews();
+  transition("reset");
+}
+void Game::perform(Command k) {
+  if (k == K::Home) {
+    if (!replay_ && t().at.scene == S::Menu) { t().back(); dirty_ = true; }
+    home_ = true;
+    return;
+  }
+  if (k == K::Replay || k == K::Erase) return switchTrip(k);
+  if (k == K::Stripes || k == K::Mountain) {
+    stats_.note(Action::Inspect);
+    t().detail = k == K::Stripes ? 1 : 2;
+    card_ = t().card(replay_);
+    if (!album_.load(card_, false)) { failed_ = true; stats_.show(ms_, view(), "choose"); }
+    return;
+  }
+  if (k == K::Rethink) stats_.note(Action::Retry);
+  const auto before = t().marks();
+  const char* via = navigate(t(), destination(t(), k));
+  if (!replay_ && before != t().marks()) {
+    urgent_ = true;
+    if (k == K::Ending && teach_) teach_->done();
+  }
+  transition(via);
+}
+void Game::miss() {
+  stats_.note(Action::Miss);
+  if (album_.hasHints()) { stats_.note(Action::Hint); hint_ = ms_; }
+}
+void Game::spin(const Input& in) {
+  switch (globe_.update(in, ms_)) {
+    case Globe::PORTUGAL: t().go(S::Atlantic); transition("choose"); break;
+    case Globe::INSPECT: stats_.note(Action::Inspect); break;
+    case Globe::SPIN: stats_.note(Action::Spin); break;
+    case Globe::MISS: miss(); break;
+    default: break;
+  }
+}
+void Game::play(const Input& in) {
+  const auto result = puzzles_.update(in, t().progress, stats_);
+  if (result == Puzzles::IDLE) return;
+  if (!replay_) dirty_ = true;
+  if (result != Puzzles::SOLVED) return;
+  if (!replay_) urgent_ = true;
+  const bool photo = card_ == C::Sea || card_ == C::Dawn;
+  t().solved();
+  block_ = in.down;
+  transition(photo ? "choose" : "solved");
+}
+void Game::retry(const Input& in) {
+  if (ui::home(in)) home_ = true;
+  const auto& r = retryButton.box;
+  if (in.tapIn(r.x, r.y, r.w, r.h)) {
+    stats_.note(Action::Retry);
+    load(false);
+    stats_.show(ms_, view(), "retry");
+  }
+}
+void Game::update(uint32_t, uint32_t ms, const Input& in) {
+  ms_ = ms;
+  stats_.checkpoint(ms_);
+  if (block_) { block_ = in.down; return; }
+  if (failed_) return retry(in);
+  if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
+  if (preview_) {
+    if (in.pressed || in.tap) { preview_ = false; block_ = in.down; stats_.note(Action::Reveal); }
+    return;
+  }
+  const K key = in.tap ? album_.command(in.x, in.y) : K::None;
+  if (key != K::None) {
+    if (ms - lastTap_ < 260 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
+    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms;
+    perform(key);
+  } else if (card_ == C::Globe) spin(in);
+  else if (interactive(card_)) play(in);
+  else if (in.tap) miss();
+}
+
+// Same quadratic route as atlasFlight, in half-resolution map coordinates.
+static void plane(uint32_t ms) {
+  int t = 28 + int(ms % 3200) * 44 / 3200, u = 100 - t;
+  int x = (177*u*u + 240*u*t + 49*t*t) / 5000;
+  int y = (119*u*u + 136*u*t + 121*t*t) / 5000;
+  gfx565::rect(x-28, y, 56, 8, 0x0928);
+  gfx565::rect(x-28, y-4, 56, 8, 0xff99);
+  gfx565::rect(x+22, y-14, 6, 12, 0xf226);
+  gfx565::rect(x-24, y+3, 46, 4, 0xf226);
+  for (int i = 0; i < 4; i++) {
+    gfx565::rect(x-3*i, y-8-4*i, 12, 4, i == 3 ? 0xf226 : 0xff99);
+    gfx565::rect(x-3*i, y+7+4*i, 12, 4, i == 3 ? 0xf226 : 0xff99);
+  }
+  for (int i = -20; i < 20; i += 8) gfx565::rect(x+i, y-3, 4, 4, 0x0928);
+}
+void Game::render() {
+  if (failed_) {
+    gfx::clear(C_NAVY);
+    ui::drawHome();
+    gfx::textCentered(80, 49, "The Wrong Island", C_GOLD);
+    gfx::textCentered(80, 70, "Check SD card", C_WHITE);
+    gfx::textCentered(80, 82, "porthole/island.bin", C_SKY);
+    ui::drawButton(retryButton, false);
+    return;
+  }
+  memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
+  if (preview_) return;
+  album_.animate(ms_ - opened_);
+  if (ms_ - hint_ < 940) album_.highlight();
+  if (card_ == C::Globe) globe_.draw(ms_);
+  if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
+  if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
+}
+}  // namespace island
