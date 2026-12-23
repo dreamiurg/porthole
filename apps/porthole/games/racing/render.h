@@ -59,7 +59,7 @@ struct Mate {              // another kid: near on the cards, or in this party
   const char* name = "";
   bool in = false;         // the cards: tapped Race!; the ring page: in this race
   bool ready = false;      // the ring page: their grip is set
-  bool onRoad = false, finished = false, gone = false;
+  bool onRoad = false, finished = false, gone = false, paused = false;
   float dist = 0, x = 0;
   uint8_t place = 0;       // 1..5 among the kids and the rivals; 0 when they went before finishing
   uint32_t finishMs = 0;
@@ -71,6 +71,10 @@ struct Duo {
   const pic::Pic* face = nullptr;       // this kid's
   Mate mate[MATES];             // in a party: the others in join order; on the cards: the boards near, nearest first
   int mates = 0;
+  bool away = false;            // the cards: the mates are in a race together already, no Race!
+  bool racing = false;          // away: one of them still races, or is about to
+  bool satOut = false;          // Results of a kid not in the party's first race: it waits for the next
+  const pic::Pic* picker = nullptr;   // the ring page: the kid whose track is raced
   bool gone = false, holdOff = false;   // gone: a kid left this race
   bool soloEnd = false;         // everyone else went before finishing: a place among the rivals, no stars
   uint32_t lineMs = 0;          // this kid's finish on the race clock (the time Results shows)

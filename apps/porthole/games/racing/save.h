@@ -38,7 +38,10 @@ struct Save {
   uint16_t paint : 4;        // worn: 0 = stock red; one not owned or out of range loads as 0
   uint16_t stripe : 2;       // worn: 0 = none; likewise
   uint16_t looks : 11;       // owned paints and stripes, a bit each (lookBit below; numbering only appended)
-  uint16_t : 4;
+  // The track card last picked: the cards and a race together start from it. In two of v3's four spare bits, always zero
+  // until now, and any value is a track: no new version, so an older build put back on still loads the kid's save.
+  uint16_t last : 2;
+  uint16_t : 2;
   uint16_t stockOn : 1;      // the Stock switch: parts off for racing (looks stay)
   uint32_t crc;
 };
@@ -53,6 +56,7 @@ static_assert(PAINTS <= 16 && STRIPES <= 4, "paint and stripe fit their bits");
 static_assert(sizeof(Save) == SAVE_V3_SIZE, "Save is persisted: append before crc, never resize");
 static_assert(offsetof(Save, mode) == 44 && offsetof(Save, finishes) == 45 && offsetof(Save, stock) == 46 &&
               offsetof(Save, power) == 54 && offsetof(Save, crc) == 60, "the v3 layout");
+static_assert(TRACKS <= 4, "a track fits Save::last");
 static_assert(PARTS * 2 <= 10, "two bits a part in Save::tiers");
 constexpr uint16_t tenths(uint32_t ms) { return (uint16_t)(ms / 100 < 0xFFFF ? ms / 100 : 0xFFFF); }
 static_assert(sizeof SAVE_SIZES / sizeof SAVE_SIZES[0] == SAVE_VERSION + 1, "one size per version");

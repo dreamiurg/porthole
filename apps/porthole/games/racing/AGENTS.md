@@ -17,9 +17,10 @@ tracks, platform contract, and the two approved reference boards the look follow
   (15 degrees, 150 ms) starts the countdown, so the kid's first move is the one that steers; a tap on the card while
   it is held like a wheel starts it too (the "Turn to start" pill looks like a button; laid flat, a tap waits). No Go, no "How to race". The card is upright-only
   (`Card::begin(WHEEL, teach, true)`): held flat its ring waits and it says "Hold it up".
-  The ring's settled grip is the race's straight ahead. For its first `LISTEN_MS` (1 s) the page listens for a board
-  near with its cards open (the party's lobby); if one is heard, the cards open instead, with Race! (so a demo table
-  with two boards races together). A stranger's (demo) or a kid's very first race starts with no charges and no Rocket
+  The ring's settled grip is the race's straight ahead. Until that race starts the page listens for a board
+  near with its cards open (`listening`; it says this kid is here only for its first `CALL_MS`, 1 s: no name goes out
+  from a board left lying on this page); if one is heard, the cards open instead, with Race! (so a
+  first visit beside a friend, or a demo table with two boards, races together). A card tapped there is a solo race. A stranger's (demo) or a kid's very first race starts with no charges and no Rocket
   or Boost buttons: each button shows at its first pickup (a kid taught again after two weeks keeps them). While the
   game teaches, each button gets the shared callout (`howto::Callout`, `os/howto.h`) the first time it can be used in a
   solo race: a ring pulsing round it and "Tap to boost!" / "Tap to fire!" toward the middle (a press on the bubble is a
@@ -179,7 +180,7 @@ through the party (`os/party.h`: the lobby, the lock, the host, drops) with no w
 Always on, no switch (a user decision of 2026-12-17; the old Device 3/3 "Race together" switch is gone, and a saved
 `"sys"/"together"` is left in place and read by nothing). Rally keeps the radio on with the track cards and their menus
 (the garage, Times) and through a race together, and stops it from a solo race's ring page to its results
-(a first race's ring page listens for its first second, above)
+(the ring page a first race's entry opened listens until that race starts, above)
 (`Game::air`), so a solo kid's battery is not spent listening and a trip to the garage does not restart ESP-NOW. A build with no radio (the browser) takes the no-radio path (a solo
 board's cards, no faces, no Race!). Kid news tells it once,
 "Race your friends!" (2026-12-17); the two earlier Together entries stay `gone`. The
@@ -192,19 +193,21 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   party's gather window, `party::GATHER_MS`, at once at four). More taps change nothing (a third one used to take the
   kid out unseen, a playtest finding). While "Go in N" runs only the sign leaves (a card tapped then split the friends
   without a word, another); a kid waiting alone may still open a card, Times or Car, which takes them out, and one
-  whose friend walked off is told "Race is off". When the window ends everyone in goes to
+  whose friend walked off is told "Race is off: <Name> is out" (on the Car page is out too; or "They started without you", a fifth board). Boards near that are in a race together, with nobody else
+  to race, show as dim faces and "Racing now" ("At the finish" once all are on Results), no button (`Duo::away`, from the stage in their frames): a kid who left sees friends still at it. When the window ends everyone in goes to
   the ring page; a fifth board stays on its cards and can start another party. Race! sits under the sign. Nobody near:
   no button. The cards stay usable throughout.
 - The ring page together: its own page (the ring round a wheel in two hands; the card does not teach together), the
-  track the first kid in's last track, shown under the wheel with a row of everyone's
-  faces, "ok" under each grip set. A full ring is this kid's ready (no Go: one tap, Race!, from the cards to the race);
+  track the first kid in's last pick (`Save::last`, kept between visits; one looked at in Times is no pick), shown
+  under the wheel with that kid's face beside it and a row of everyone's
+  faces, "ok" under each grip set. A full ring is this kid's ready ("Hold like a wheel" stays until then, under any nudge, for a board lying flat; no Go: one tap, Race!, from the cards to the race);
   the start waits for all ("Waiting for <Name>..."), but once one grip is set, a kid not
   ready within `READY_WAIT_MS` (30 s) is left out when at least two are ready, with the seconds left shown to all
   ("Waiting for <Name> 25", and "Friends are ready! 25", or "<Name> is ready! 25" with one, to the kid not ready;
   with two kids, "<Name> is ready!" and no count): the others start ("<Name> is not
-  ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
-  long as it takes. A host not ready steps out the same way, and the next one starts the race (after a first race
-  the late kid, host or not, goes back to its Results and stays in the party, see Again). A race due (everyone
+  ready") and that kid waits on Results, in the party ("They started without you", "Wait here. You're next!",
+  "Tap Again to race!"; `Duo::satOut`), and is in the next race; if the others leave, it goes back to the cards. Two kids wait for each other as
+  long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
   ready, or two and the wait over) that hasn't started `START_BY_MS` (5 s) after it fell due: "Race is off", back
   to the cards (a lost host's lock, say: nobody waits on the ring page for good).
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
@@ -225,7 +228,7 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   for `HOLD_ALL_MS` (10 s) at most ("Go again in N"), then the others race on (a playtest finding: one kid on a
   menu froze three).
   No restart mid-race.
-- The finish: no cutoff, those home wait ("<Name> racing..."); every kid's row in finishing order with places and
+- The finish: no cutoff, those home wait ("<Name> racing...", "<Name> paused" while that kid's race is held or the board lies flat); every kid's row in finishing order with places and
   times ("<Name> left" for one who went first), and a "Rival" row (its car for a face) for each rival home before
   every kid, so the list starts at 1st. Every board ranks from the same numbers: each board times its kid's finish
   on its race clock (ms since the host's GO reached it, pause holds included, so a kid who paused longer than the
@@ -244,8 +247,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   "<Name> left. Keep racing!"); if the host went, the next-lowest address takes the rivals on from its own copy (the
   race is a pure function of state and inputs). A kid who finishes after everyone else went gets a place among the
   rivals and no stars (a playtest finding: "no winner" told a kid who raced on that it failed). Before the race the
-  rest carry on; a kid left alone goes back to the cards ("Race is off": a gold pill across the cards for
-  `NOTICE_MS`, 4 s; never "<Name> left" there, as that kid's live face may be right above it). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
+  rest carry on; a kid left alone goes back to the cards ("<Name> left the race", or "Race is off: lost <Name>": a gold pill across the cards for
+  `NOTICE_MS`, 4 s; never a bare "<Name> left" there, as that kid's live face may be right above it). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
   frame, so a face and "In! Go in N" hold through a short drop.
 - A mate counts as gone once it left or is silent on this board too (`away`): a late host out of reach for a moment
   never makes two kids who hear each other read "Lost <Name>".
@@ -314,7 +317,7 @@ entries (the `test_nvs_budget` ratchet), so it reuses v2's three pad bytes (alwa
 blob loads): `uint8_t finishes` (saturating), `uint16_t stock[4]` (the Stock board's race times in tenths of a second,
 0 none; a v1/v2 blob's times are copied in, since they were all run stock), `uint16_t power` (the Power each `best`
 time was set with, a nibble a track), then two bit-packed words: `tiers:10` (two bits a `Part`), `paint:4`,
-`stripe:2`; `looks:11` (owned looks, `paintBit`/`stripeBit`, numbering only appended), 4 spare bits, `stockOn:1`.
+`stripe:2`; `looks:11` (owned looks, `paintBit`/`stripeBit`, numbering only appended), `last:2` (the track card last picked, v3 blobs from before it hold 0), 2 spare bits, `stockOn:1`.
 Zero is stock everywhere; a paint or stripe out of range or not owned loads as 0. A 48-byte blob from the unshipped first v2 is rejected. `crc` last. A finish that moves the level, or a
 tap on the chip, is saved even without a new best. Append-only: a new
 field goes right before `crc` with a version bump, and `loadBlob` must keep loading every older size. A blob with a

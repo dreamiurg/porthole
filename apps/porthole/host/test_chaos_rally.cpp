@@ -409,13 +409,20 @@ bool splitFair(const Room& r) {
   for (auto& a : r.k) if (a->pauseT) return true;
   return false;
 }
+// A board on Results after a race; one not in it (Duo::satOut) waits there for the next: no place, no stars.
+bool raceDone(const Room& r, Kid& a) {
+  if (a.out() || a.who.id == r.old || a.screen() != Game::Screen::Results) return false;
+  if (!a.g->duo().satOut) return true;
+  assert(!a.wallet);
+  return false;
+}
 // Two race ids on Results: the sides were split before GO, two races by design (the brief's Heals). Or two parties
 // that locked apart and started seconds apart (the race id is a byte, so theirs can match).
 bool startedApart(Room& r) {
   int id = -1;
   uint32_t first = 0, last = 0;
   for (auto& a : r.k) {
-    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results || a->g->duo().soloEnd) continue;
+    if (!raceDone(r, *a) || a->g->duo().soloEnd) continue;
     if (id >= 0 && id != a->g->raceId()) return true;
     id = a->g->raceId();
     first = first ? std::min(first, a->raceFrom) : a->raceFrom;
@@ -428,7 +435,7 @@ int results(Room& r) {
   uint8_t seen[5] = {};
   int races = 0, places = 0;
   for (auto& a : r.k) {
-    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
+    if (!raceDone(r, *a)) continue;
     const paint::Duo d = a->g->duo();
     if (d.soloEnd) {   // everyone else went before the line: a place among the rivals, no stars (one who had finished first still won)
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
@@ -457,7 +464,8 @@ bool lobbyNap(const Room& r) {
   return false;
 }
 
-// Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
+// Nobody waits forever: every board that raced is on Results by now; the others are back on the cards, or wait on Results
+// for the next race.
 // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
 // the ring page for a host it can't read). A fifth board may end on the cards: the party takes four.
 // A slipped press opened a page the kid then waits on, not a board left behind: a racer's tap on Pause's Leave
@@ -471,6 +479,10 @@ bool slipped(const Room& r, const Kid& a) {
          (a.raced ? at == S::Confirm || ((at == S::Calibrate || at == S::Tracks) && a.before == S::Results)
                   : !a.g->duo().on && (at == S::Board || at == S::Garage));
 }
+// Not ready in time for the first race: on Results with the others, for their next one. Alone, only on the cards.
+bool notLeft(const Kid& a, bool others) {
+  return a.screen() == Game::Screen::Tracks || (others && a.screen() == Game::Screen::Results && a.g->duo().satOut);
+}
 void nobodyWaits(Room& r) {
   int finished = 0, on = 0, spare = r.fifth ? 1 : 0;
   for (auto& a : r.k) on += !a->out() && a->who.id != r.old;
@@ -480,7 +492,7 @@ void nobodyWaits(Room& r) {
     finished += a->raced;
     if (slipped(r, *a)) { r.st.strays++; assert(!r.hard); continue; }
     if (a->raced) { assert(a->screen() == Game::Screen::Results); continue; }
-    assert(a->screen() == Game::Screen::Tracks);
+    assert(notLeft(*a, on > 1));
     if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
     if (a->sleepAt || napped) continue;   // it went dark, or a board went dark in the lobby: missing the race is fair
     if (spare) { spare--; continue; }

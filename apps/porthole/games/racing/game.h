@@ -14,9 +14,8 @@
 #include "ui.h"
 
 namespace racing {
+constexpr uint32_t CALL_MS = 1000;     // a first race's entry says this kid is here this long, then only listens (no name on the air)
 constexpr uint32_t RESUME_MS = 1000;   // the Ready beat before a paused race moves again
-constexpr uint32_t LISTEN_MS = 1000;   // a first race's entry listens this long for a friend's cards near
-static_assert(howto::Card::RING_MS >= LISTEN_MS, "the ring never fills while the first race still listens");
 class Game final : public App {
  public:
   const char* name() const override { return "Rally"; }
@@ -62,6 +61,7 @@ class Game final : public App {
   float steer_ = 0;
   bool first_ = false;     // the game teaches itself (AppEnter::teach): ring page first, its two lines, Race again
   bool demo_ = false;      // demo mode: every race a stranger's first
+  bool entry_ = false;     // still on the ring page a first race's entry opened: listening for a friend near
   bool wasFirst_ = false;  // Results of that first race: Race again and Tracks
   uint8_t shown_ = paint::BOTH_BUTTONS;      // Rocket and Boost buttons showing (bit per item); a first race shows each at its first charge
   howto::Callout callout_[2];   // Boost's and Rocket's "Tap to ..." while taught: once a visit, at its first use
@@ -88,10 +88,14 @@ class Game final : public App {
   void go(Screen s);
   void startRace();
   uint32_t tickClock(uint32_t ms);
+  void pickTrack(int i);
+  void friendsWent();
   void updateTracks();
   void updateCalibrate();
   bool neverFinished() const;
-  bool listening() const;   // a first race's entry: the cards say this kid is here a moment, in case a friend's are near
+  bool listening() const;   // a first race's entry: still on its ring page, in case a friend's cards are near
+  bool calling() const;     // and says this kid is here
+  uint32_t callMs_ = 0;     // since the radio was up (it can wait seconds for another radio job)
   void calloutStep();
   bool onCallout(int item) const;
   void updateRace(uint32_t dt);
@@ -146,7 +150,7 @@ class Game final : public App {
   uint32_t hostAddr_ = 0, readyMs_ = 0, dueMs_ = 0, noticeMs_ = 0, joinMs_ = 0, slotMs_ = 0, sendSlots_ = 0;
   uint32_t* wallet_ = nullptr;
   skills::Book* book_ = nullptr;   // the engine that caps play stars a day (purse.h)
-  char notice_[40] = {};
+  char notice_[40] = {}, friend_[12] = {};   // friend_: on the cards, a kid near a moment ago, one in if any: who left when nobody is
   const char* pausedBy_ = nullptr;
   uint32_t pausedEnd_ = 0;   // when the others race on without pausedBy_
   const gfx::Sprite* avatars_ = nullptr;
@@ -185,6 +189,7 @@ class Game final : public App {
   bool sitsOut(int i) const;
   int starter() const;
   void sitOut();
+  bool satOut() const { return late_ && !racers_; }   // on Results without a race: it waits for the party's next one
   uint8_t lastRace() const;
   bool waitOver(uint8_t ready) const;
   bool followStarter(int me);

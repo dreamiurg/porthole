@@ -622,7 +622,7 @@ void faceRow(const Duo& d, int cx, int y) {
   for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; in[n++] = d.mate[i].in; }
   const int x0 = cx - (n * 44 - 4) / 2;
   for (int i = 0; i < n; i++) {
-    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, d.ready && !in[i]);
+    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, d.satOut ? d.mate[i].gone : (d.ready || d.away) && !in[i]);
     if (in[i]) inMark(x0 + i * 44 + 34, y + 6);
   }
 }
@@ -643,9 +643,16 @@ void raceButton(const View& v) {
   centered(b.x * 3 + b.w * 3 / 2, b.y * 3 + 44, line, 2, flash ? INK : d.ready ? GOLD : GREEN);
   if (d.isNew) ui::newDot565(b);
 }
+// The boards near are in a race together: their faces, dim, and no button to tap.
+void friendsRacing(const Duo& d) {
+  const int cx = TOGETHER.x * 3 + TOGETHER.w * 3 / 2;
+  faceRow(d, cx, TOGETHER.y * 3 + 8);
+  centered(cx, TOGETHER.y * 3 + 44, d.racing ? "Racing now" : "At the finish", 2, DIM);
+}
 void tracksPage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));
-  if (v.duo.mates) raceButton(v);   // under the sign; nobody near, the cards speak for themselves
+  if (v.duo.away) friendsRacing(v.duo);
+  else if (v.duo.mates) raceButton(v);   // under the sign; nobody near, the cards speak for themselves
   for (int i = 0; i < TRACKS; i++) {
     const ui::Box& b = CARD[i];
     UiAudit::add(b.x, b.y, b.w, b.h);
@@ -667,7 +674,8 @@ void readyRow(const View& v, int y) {
   const Duo& d = v.duo;
   char line[48];
   snprintf(line, sizeof line, "%s %s", TRACK[v.track].line1, TRACK[v.track].line2);
-  centered(240, y, line, 2, CREAM);
+  centered(d.picker ? 256 : 240, y, line, 2, CREAM);
+  if (d.picker) pic(*d.picker, 256 - textWidth(line, 2) / 2 - 28, y - 1, 1);   // whose track it is
   const pic::Pic* f[MATES + 1] = {d.face};
   bool ok[MATES + 1] = {d.waiting};
   int n = 1;
@@ -722,9 +730,11 @@ void ring(int cx, int cy, int r, uint16_t permille) {
 void gripTogether(const View& v) {
   char line[40];
   if (v.duo.waiting) { waitingFor(v.duo, line, sizeof line); heading(268, line, 2, GREEN); }
-  else if (readyNudge(v.duo, line, sizeof line)) heading(268, line, 2, GOLD);   // a nudge, with the time left if any
-  else heading(268, "Hold like a wheel", 2, CREAM);
-  readyRow(v, 300);
+  else {
+    heading(286, "Hold like a wheel", 2, CREAM);   // stays: a kid whose board lies flat reads how, whoever is ready
+    if (readyNudge(v.duo, line, sizeof line)) heading(262, line, 2, GOLD);   // a nudge, with the time left if any
+  }
+  readyRow(v, 312);
 }
 // The ring page: alone, the how-to card (os/howto.h) in Rally's colors; together, the ring round a wheel in two hands
 // with everyone's faces under it. No Go: a full ring starts the race (together: this kid is ready).
@@ -805,7 +815,7 @@ void boardPage(const View& v) {
   boardRows(v, 254);
 }
 // A race together: every kid's place and time in finishing order ("racing..." until they're home), no Best times.
-struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; bool car = false; };
+struct Kid { const pic::Pic* face; const char* name; int place; bool home, gone, me; uint32_t ms; bool car = false, paused = false; };
 void kidRow(const Kid& k, int y) {
   if (k.face && k.car) pic(*k.face, 103, y - 6, 1, k.gone);   // a rival: its car
   else if (k.face) pic(*k.face, 100, y - 8, 2, k.gone);
@@ -813,7 +823,7 @@ void kidRow(const Kid& k, int y) {
   if (k.home) clock(t, sizeof t, k.ms);
   if (k.place && k.home) snprintf(line, sizeof line, "%s %s %s", ordinal(k.place), Name8(k.name).s, t);
   else if (k.gone && !k.home) snprintf(line, sizeof line, "%s left", Name8(k.name).s);
-  else snprintf(line, sizeof line, "%s %s", Name8(k.name).s, k.home ? t : "racing...");
+  else snprintf(line, sizeof line, "%s %s", Name8(k.name).s, k.home ? t : k.paused ? "paused" : "racing...");
   text(152, y, line, 2, k.me ? GOLD : k.gone ? DIM : CREAM);
 }
 bool before(const Kid& a, const Kid& b) {   // home first by place, then those racing, those who left last
@@ -835,7 +845,7 @@ int resultRows(const Duo& d, Kid* k) {
     n = addRow(k, n, {pic::CAR[STRAIGHT][d.rival[i].paint % 4], "Rival", d.rival[i].place, true, false, false, d.rival[i].ms, true});
   for (int i = 0; i < d.mates; i++) {
     const Mate& m = d.mate[i];
-    if (m.in) n = addRow(k, n, {m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs});
+    if (m.in) n = addRow(k, n, {m.face, m.name, m.place, m.finished, m.gone, false, m.finishMs, false, m.paused});
   }
   return n;
 }
@@ -844,6 +854,7 @@ bool againLine(const Duo& d, char* out, size_t n) {
   if (d.missed) snprintf(out, n, "Wait here. You're next!");
   else if (d.readyIn) snprintf(out, n, "Tap Again! Starting in %d", d.readyIn);   // or they go without this kid
   else if (d.again) snprintf(out, n, "%s wants again!", Name8(d.again).s);
+  else if (d.satOut) snprintf(out, n, "Tap Again to race!");
   else return false;
   return true;
 }
@@ -851,7 +862,8 @@ void jointResults(const View& v) {
   const Duo& d = v.duo;
   gfx565::clear(rgb888_to_565(INK));
   Kid k[MATES + CARS] = {{d.face, "You", d.place, true, false, true, d.lineMs}};
-  const int n = resultRows(d, k);
+  const int n = d.satOut ? 0 : resultRows(d, k);
+  if (d.satOut) { faceRow(d, 240, 110); heading(180, "They started without you", 2, CREAM); }
   const int gapY = n > 4 ? 34 : n > 3 ? 40 : 46;
   for (int i = 0; i < n; i++) kidRow(k[i], 92 + i * gapY);
   char line[48];

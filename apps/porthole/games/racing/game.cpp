@@ -18,7 +18,7 @@ bool press(const Input& in, const ui::Box& b) { return in.hit(b.x, b.y, b.w, b.h
 void Game::enter(const AppEnter& e) {
   now_ = e.nowSec; rawMs_ = e.ms; ms_ = runs_ = 0;
   seed_ = (e.ms ^ e.nowSec * 2654435761u) | 1;   // the clock too: after a power cycle the boot's ms repeats
-  daylight_ = e.daylight; news_ = e.news; home_ = gripLost_ = wasFirst_ = false; in_ = {};
+  daylight_ = e.daylight; news_ = e.news; home_ = gripLost_ = wasFirst_ = false; in_ = {}; callMs_ = 0;
   neutral_ = {0, 1000, 0};
   track_ = 0;
   loadKids(e);
@@ -35,6 +35,8 @@ void Game::enter(const AppEnter& e) {
   // a kid who never finished a race.
   teach_ = e.teach; demo_ = e.demo;
   first_ = teach_ ? teach_->due() : e.demo || neverFinished();   // Desert Canyon, straight to the ring page
+  if (!first_) track_ = save_.last;
+  entry_ = first_;
   go(first_ ? Screen::Calibrate : Screen::Tracks);
   for (howto::Callout& k : callout_) k.arm(first_);
   airOn_ = false; air();
@@ -169,6 +171,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::go(Screen s) {
   screen_ = s;
+  entry_ = entry_ && s == Screen::Calibrate;
   if (s == Screen::Calibrate) card_.begin(howto::WHEEL, first_ && !duo_, true);   // upright only; together: a full ring is ready
   gate_.shown(ms_); hold_ = {};
   boost_ = rocket_ = gripDone_ = false;
@@ -226,10 +229,16 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   }
 }
 
+void Game::pickTrack(int i) {
+  track_ = i;
+  if (save_.last == i) return;
+  save_.last = (uint16_t)(i & 3); dirty_ = true;
+}
+
 void Game::updateTracks() {
   if (tracksTogether()) return;
   for (int i = 0; i < TRACKS; i++)
-    if (ui::clicked(in_, paint::CARD[i])) { track_ = i; go(Screen::Calibrate); return; }
+    if (ui::clicked(in_, paint::CARD[i])) { pickTrack(i); go(Screen::Calibrate); return; }
   if (ui::clicked(in_, paint::TIMES)) go(Screen::Board);
   else if (ui::clicked(in_, paint::CAR_BTN)) { visit_ = garage::begin(save_); go(Screen::Garage); }
   else if (ui::onSign(in_)) home_ = true;
@@ -309,9 +318,8 @@ void Game::updateCalibrate() {
   neutral_ = card_.neutral();
   startRace();
 }
-bool Game::listening() const {
-  return first_ && radio_ && !duo_ && screen_ == Screen::Calibrate && ms_ < LISTEN_MS;
-}
+bool Game::listening() const { return entry_ && radio_; }
+bool Game::calling() const { return listening() && ms_ - callMs_ < CALL_MS; }
 
 // A flat or implausible pose for GRIP_LOST_MS stops the race: no unstable steering, no driving blind. Leaning back or
 // turning hard is still racing (controls::held); the ring page alone asks for a comfortable upright hold.
@@ -496,7 +504,7 @@ void Game::debugFixture(const char* cmd) {
 }
 
 void Game::debugCmd(const char* cmd) {
-  if (!strncmp(cmd, "track ", 6)) { track_ = abs(atoi(cmd + 6)) % TRACKS; return; }
+  if (!strncmp(cmd, "track ", 6)) { pickTrack(abs(atoi(cmd + 6)) % TRACKS); return; }
   if (!strncmp(cmd, "level ", 6)) {   // the next race on this track (a finish moves it on as usual)
     const int n = atoi(cmd + 6);
     save_.level[track_] = (int8_t)clampLevel(n, track_);
