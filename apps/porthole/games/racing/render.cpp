@@ -616,13 +616,13 @@ void inMark(int cx, int cy) {
 // others dim.
 void faceRow(const Duo& d, int cx, int y) {
   const pic::Pic* f[MATES + 1];
-  bool lit[MATES + 1], in[MATES + 1];
+  bool in[MATES + 1];
   int n = 0;
-  if (d.ready) { f[n] = d.face; in[n] = lit[n] = true; n++; }
-  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; in[n] = d.mate[i].in; lit[n] = !d.ready || in[n]; n++; }
+  if (d.ready) { f[n] = d.face; in[n++] = true; }
+  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; in[n++] = d.mate[i].in; }
   const int x0 = cx - (n * 44 - 4) / 2;
   for (int i = 0; i < n; i++) {
-    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, !lit[i]);
+    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, d.ready && !in[i]);
     if (in[i]) inMark(x0 + i * 44 + 34, y + 6);
   }
 }
@@ -681,8 +681,9 @@ void readyRow(const View& v, int y) {
 void waitingFor(const Duo& d, char* out, size_t n) {   // together: the first kid whose grip is not set
   const Mate* late = nullptr;
   for (int i = 0; i < d.mates && !late; i++) if (d.mate[i].in && !d.mate[i].ready) late = &d.mate[i];
-  if (d.readyIn) snprintf(out, n, "Waiting for %s %d", late ? Name8(late->name).s : "...", d.readyIn);
-  else snprintf(out, n, "Waiting for %s...", late ? Name8(late->name).s : "...");
+  if (!late) snprintf(out, n, "Get ready!");   // everyone is: the race starts with the next frames
+  else if (d.readyIn) snprintf(out, n, "Waiting for %s %d", Name8(late->name).s, d.readyIn);
+  else snprintf(out, n, "Waiting for %s...", Name8(late->name).s);
 }
 // Together, before this kid's grip is set: who is ready already, and the time left when someone will be left out.
 bool readyNudge(const Duo& d, char* out, size_t n) {
@@ -838,6 +839,14 @@ int resultRows(const Duo& d, Kid* k) {
   }
   return n;
 }
+// What the others are up to about racing again; false when nothing.
+bool againLine(const Duo& d, char* out, size_t n) {
+  if (d.missed) snprintf(out, n, "Wait here. You're next!");
+  else if (d.readyIn) snprintf(out, n, "Tap Again! Starting in %d", d.readyIn);   // or they go without this kid
+  else if (d.again) snprintf(out, n, "%s wants again!", Name8(d.again).s);
+  else return false;
+  return true;
+}
 void jointResults(const View& v) {
   const Duo& d = v.duo;
   gfx565::clear(rgb888_to_565(INK));
@@ -849,10 +858,8 @@ void jointResults(const View& v) {
   if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
   else snprintf(line, sizeof line, "Races together: %d", d.races);
   if (d.stars || d.races) heading(n > 3 ? 254 : 236, line, 2, GREEN);   // none yet: the others left before the line
-  if (d.readyIn) snprintf(line, sizeof line, "Starting in %d", d.readyIn);   // two are ready: they go without this kid
-  else if (d.again) snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s);
-  if (d.readyIn || d.again) heading(n > 3 ? 278 : 266, line, 2, GOLD);
-  button(REPLAY, d.alone ? "Replay" : "Again", true);
+  if (againLine(d, line, sizeof line)) heading(n > 3 ? 278 : 266, line, 2, GOLD);
+  button(REPLAY, d.alone ? "Replay" : "Again", !d.missed);
   button(RESULT_TRACKS, "Tracks", true);
   rankBanner(v);
 }

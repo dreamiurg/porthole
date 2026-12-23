@@ -175,6 +175,9 @@ class Game final : public App {
   void joinParty();
   void awaitStart();
   void awaitAgain();
+  bool missed() const;
+  bool hostDriving() const;
+  uint8_t lastRace() const;
   bool waitOver(uint8_t ready) const;
   void followHost(int host, int me);
   bool missedRace(int me) const;
