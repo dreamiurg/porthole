@@ -33,6 +33,7 @@ constexpr ui::Box ANSWER_CARD = {20, 34, 120, 88};   // the card turned: the fac
 constexpr ui::Box DECK = {33, 41, 94, 60};           // the deck's card on the home page: a tap deals, like Go!
 constexpr ui::Box TITLE = {30, 22, 100, 18};       // "Times Cards": a grown-up holds it to see how it's going
 constexpr uint32_t TITLE_HOLD_MS = 2000;
+constexpr uint32_t CALM_MS = 600;   // a warm-up's card, and its answers, wait for no finger down this long
 // Two by two; the gap between the columns is where the finger that turned the card was (80, 70 hits none).
 constexpr ui::Box CHOICE[OPTIONS] = {{26, 62, 52, 24}, {82, 62, 52, 24}, {26, 92, 52, 24}, {82, 92, 52, 24}};
 constexpr Box px(const ui::Box& b) { return {b.x * 3, b.y * 3, (b.x + b.w) * 3, (b.y + b.h) * 3}; }
@@ -97,11 +98,13 @@ void Game::enter(const AppEnter& e) {
 }
 
 // A new page ignores touches for a moment. The answer page ignores only the finger that turned the card, by place, so
-// a double tap on the card acts once but a pick right after the answers show still counts.
+// a double tap on the card acts once but a pick right after the answers show still counts. A warm-up's card comes up
+// under a finger that may still be playing: it turns, and then takes an answer, only once no finger was down for CALM_MS.
 void Game::go(Page p) {
   page_ = p;
   frames_.reset();
-  if (p == P_ANSWER) gate_.shownAt(ms_, in_.x, in_.y);
+  if (warmup_ && p != P_HOME) gate_.shownAlone(ms_, TURN, CALM_MS);
+  else if (p == P_ANSWER) gate_.shownAt(ms_, in_.x, in_.y);
   else gate_.shown(ms_);
   if (p == P_ASK) askedMs_ = ms_;
 }

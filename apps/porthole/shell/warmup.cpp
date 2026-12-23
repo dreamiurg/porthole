@@ -60,7 +60,6 @@ void Shell::startWarmup() {
   e.warmup = WARMUP_CARDS;
   quiz_->enter(e);
   warm_ = true; warmStars_ = wallet_;
-  gate_.shown(ms_);   // the finger that moved on does not answer the first card
 }
 
 // The tap that brought the card is the kid's "Try again": the game gets it when the card is answered, as a press and

@@ -65,7 +65,8 @@ expect-screen cards_ask
 expect answers=1
 ui-check cards_warmup_again
 snap w7_warmup_again
-# the words under the card turn it too
+# the words under the card turn it too, once no finger was down for 0.6 s
+wait 300
 tap 80 117
 wait 600
 dbg right
@@ -118,8 +119,15 @@ wait 12300
 expect-screen pumpkin_lost
 snap w12_lost
 tap 80 131
-wait 600
+# still tapping: the card does not turn until the finger rests
+repeat 8
+wait 300
+tap 50 100
+end
+wait 40
 expect-screen cards_ask
+snap w12b_still_tapping
+wait 600
 tap 80 117
 wait 600
 dbg right
