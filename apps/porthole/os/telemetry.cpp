@@ -135,6 +135,7 @@ const char* host(const Config& c, char* out, size_t cap) {
 void Queue::begin(uint32_t (*utcNow)(), const char* version, uint32_t boot) { utc_ = utcNow; version_ = version; boot_ = boot; }
 void Queue::configure(const Config& c) {
   if (c.level != cfg_.level) {   // what was kept under one level never goes out under another
+    ++period_;
     head_ = n_ = 0;
     wipe_ = true;
     savedSeq_ = seq_;   // what is recorded from now on is the new level's, for the log after the wipe

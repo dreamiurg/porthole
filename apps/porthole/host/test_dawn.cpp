@@ -296,7 +296,7 @@ struct Pair {
         tick(3, 0, 80, 65); tick(20);
         break;
       }
-      assert(!telemetry::slot()->size());  // no phantom Bakery visit from the other save
+      assert(telemetry::slot()->size() == 2);  // two starts, no phantom Bakery visit from the other save
       assert(saved(b).zone == HOLLOW);
       tick(9, 0, 76, 35);
       input[1].gy = -340; input[1].gz = -940;
@@ -334,19 +334,79 @@ struct Pair {
   }
 };
 
+static const char* drain(telemetry::Queue& q) {
+  static char body[32768];
+  int n;
+  assert(q.batch(body, sizeof body, &n) && n == q.size());
+  q.drop(n);
+  return body;
+}
+
+static int peak(const char* body, const char* field) {
+  int high = -1;
+  while ((body = strstr(body, field))) {
+    body += strlen(field);
+    high = std::max(high, atoi(body));
+  }
+  return high;
+}
+
+static void steering(telemetry::Queue& q) {
+  Pair p(false);
+  p.tick(18); p.tick(3, 0, 50, 110); p.tick(25); p.tick(3, 0, 80, 12); p.tick(20);
+  assert(q.size() == 1 && strstr(drain(q), "\"result\":\"leave\""));
+  p.tick(3, 0, 50, 110); p.tick(17); p.tick(3, 1, 110, 110); p.tick(190);
+  p.both("dawn_play");
+  const char* starts = drain(q);
+  assert(strstr(starts, "\"result\":\"ready\"") && strstr(starts, "\"shared\":7"));
+  p.tick(16, 0, 53, 46); p.tick(3800);   // hold on the wall, then wait two minutes
+  assert(q.size() == 2);
+  const char* input = drain(q);
+  assert(peak(input, "\"taps\":") == 1 && peak(input, "\"misses\":") == 1);
+  assert(peak(input, "\"stuck_ms\":") > 0 && peak(input, "\"stuck_ms\":") < 2000);
+  p.tick(25, 0, 80, 12); p.tick(25);
+  const char* done = drain(q);
+  assert(strstr(done, "\"result\":\"peer_left\"") && strstr(done, "\"first_s\":-1"));
+  assert(!strstr(done, "\"misses\":1") && strstr(done, "\"new_finds\":0"));
+}
+
+static void levelChange(telemetry::Queue& q) {
+  for (auto level : {telemetry::OFF, telemetry::ANONYMOUS, telemetry::PERSONAL}) {
+    Pair p(false);
+    q.configure(telemetry::withLevel({}, level));
+    p.tick(18); p.tick(3, 0, 50, 110); p.tick(17); p.tick(3, 1, 50, 110); p.tick(190);
+    p.both("dawn_play");
+    p.tick(3, 0, 53, 46); p.tick(40);
+    // Two serial settings commands can arrive between frames.
+    q.configure(telemetry::withLevel({}, telemetry::OFF));
+    q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
+    p.tick(25, 0, 80, 12); p.tick(25);
+    p.both("dawn_pick");
+    assert(!q.size());
+  }
+}
+
 static void visits() {
   static telemetry::Queue q;
   q.begin([]() -> uint32_t { return 100; }, "test");
   telemetry::install(&q);
   q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
   Pair(true).play(true);
-  static char body[8192];
-  int n;
-  assert(q.batch(body, sizeof body, &n));
+  const char* body = drain(q);
   assert(strstr(body, "dawn_visit") && strstr(body, "apart_ms") && strstr(body, "round_finished"));
   assert(strstr(body, "Hollow") && !strstr(body, "Bakery"));
-  q.drop(n);
+  assert(strstr(body, "Grove") && strstr(body, "dawn_walk"));
+  assert(peak(body, "\"new_finds\":") == 2 && peak(body, "\"new_bells\":") == 0);
+  steering(q);
+  levelChange(q);
+  Pair(false).play(false);
+  const char* trip = drain(q);
+  assert(strstr(trip, "\"changes\":2") && strstr(trip, "\"new_mail\":1"));
+  assert(peak(trip, "\"gate_ms\":") > 0 && peak(trip, "\"link_ms\":") > 0);
   q.configure(telemetry::withLevel({}, telemetry::ANONYMOUS));
+  Pair(false).play(false);
+  assert(!q.size());
+  q.configure(telemetry::withLevel({}, telemetry::OFF));
   Pair(false).play(false);
   assert(!q.size());
   telemetry::install(nullptr);

@@ -83,12 +83,24 @@ class Game final : public App {
   int door_ = -1;
   uint32_t doorMs_ = 0, noticeMs_ = 0, started_ = 0, visit_ = 0, stretched_ = 0;
   int maps_ = 0, resets_ = 0;
+  uint32_t statsPeriod_ = 0;
+  struct Controls {
+    uint32_t play = 0, apart = 0, door = 0, stuck = 0, link = 0;
+    int taps = 0, misses = 0, gains = 0;
+  };
+  struct Walk {
+    Controls area[ZONES + 1]{};  // the final crossing has different controls from Hollow
+    int finds = 0, bells = 0, mail = 0, first = -1, changes = 0, visits = 1;
+    Point anchor{};
+    uint32_t still = 0, aimMs = 0;
+  } walk_;
   Point camera() const;
   static bool valid(const void* payload, uint16_t len);
   void show(Page page);
   void join(bool tilted);
   void disconnect();
   void pair(const Input& in, uint32_t dt);
+  void step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age);
   void receive(const party::Member& other);
   void calibrate(const Input& in);
   void start();
@@ -103,7 +115,16 @@ class Game final : public App {
   void change(Phase phase);
   void publish();
   void progress(const Book& before, uint32_t dt);
+  const char* stopReason() const;
+  bool recording() const;
+  void pairing(bool ready);
+  void aimStats(bool tap);
+  void sample(uint32_t dt);
+  bool stalled(uint32_t dt);
+  void gains(const Book& before);
+  void controls(int area);
   void report();
+  void finish(const char* result);
   void flash(int spot);
   int nearDoor() const;
   const char* hint(char* text, int len) const;
