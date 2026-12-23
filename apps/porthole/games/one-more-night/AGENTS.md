@@ -1,0 +1,31 @@
+# One More Night
+
+This folder is the browser-first adventure. Open index.html directly or run
+`node pack.mjs` to build a single offline file. Run `node --test test.mjs`.
+There is no firmware registration or device save migration in this version.
+
+Write English for fluent readers. A detour is a playable trip. No timers or
+lost discoveries. Keep chapter writing and stable place IDs in the chapter
+file, and screen controls in the player. Only the player writes the local save.
+Use the round screen for the playable scene and a reading area beside it or
+below it for the browser. Give every scene a way back. Test both crossings
+and both photo routes, including reload during a puzzle, before calling it done.
+
+The static illustrated portraits never move. The WebP sheets are two 1:1 frames
+each, encoded from original concept and scene artwork. Keep the lettering and
+interactive targets separate from the scenery.
+
+## Extending the trip
+
+In `chapter.js`, add a stable key to `places` with the town, region and
+[longitude, latitude]. Give it a scene of the same name. A choice targeting
+`@town` travels and stamps the journal. A plain scene ID stays at the same
+location and supports Back. For new countries, add a regional chart in
+`land.js`, its map links in `atlas.js` and its itinerary in `atlasScenes`.
+The globe currently charts Portugal as the playable destination.
+
+Group a quest's scenes together in `scenes`. Give optional detours their own
+clue IDs and check the scene both before and after finding each clue.
+`follow` records story decisions, `goal` selects the journal lead and
+`progress` counts milestones. Keep old IDs readable across chapter changes.
+`pack.mjs` embeds local scripts from the HTML and WebP sheets from the CSS.

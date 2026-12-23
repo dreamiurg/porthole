@@ -296,9 +296,10 @@ lint: snap
 	$(PY) tools/shell_art.py --check
 	$(PY) tools/showcase_art.py --check
 	$(PY) games/biscuit/tools/check_content.py
-	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set: $(NODE_ART) --check can't run"; exit 1; }; \
-	  echo "node not found: skipping $(NODE_ART) --check (install Node 22, see /.tool-versions, to run it)"; exit 0; }; \
-	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check
+	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set"; exit 1; }; \
+	  echo "node not found: skipping Biscuit art and One More Night tests (install Node 22, see /.tool-versions)"; exit 0; }; \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs
 
 # What pre-commit runs: seconds, not minutes.
 check: lint test
