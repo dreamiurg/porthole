@@ -48,6 +48,13 @@ Plane Radar: B612 Mono Bold (games/plane-radar/fonts/, from github.com/google/fo
         --output build/radar$n.c; done
     python3 tools/fontconv.py --game radar build/radar{18,24,32}.c
 
+Windup: Lilita One (games/windup/art/fonts/, from github.com/google/fonts ofl/lilitaone), only its capitals and numbers.
+
+    for n in 26 38; do npx lv_font_conv@1.5.3 --font games/windup/art/fonts/LilitaOne-Regular.ttf --range 0x20-0x7e
+        --size $n --bpp 4 --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h
+        --lv-font-name windup_font_$n --output build/windup$n.c; done
+    python3 tools/fontconv.py --game windup build/windup{26,38}.c
+
 Spools: IBM Plex Mono SemiBold (addons/spools/fonts/, from github.com/google/fonts ofl/ibmplexmono), all of ASCII.
 
     for n in 24 32; do npx lv_font_conv@1.5.3 --font addons/spools/fonts/IBMPlexMono-SemiBold.ttf --range 0x20-0x7e
@@ -133,6 +140,14 @@ GAMES = {
         "Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612).",
         "see games/plane-radar/fonts/OFL.txt",
         None,  # callsigns and plane types arrive over the air: every ASCII glyph
+    ),
+    "windup": Game(
+        "games/windup/generated/fonts.h",
+        "windup",
+        "Lilita One",
+        "Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Name Lilita.",
+        "see games/windup/art/fonts/OFL.txt",
+        " /0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZx",  # buttons, the how-to card, levels and counts: all in capitals
     ),
     "spools": Game(
         "addons/spools/generated/fonts.h",

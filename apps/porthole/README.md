@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope and Kiwi.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi and Windup.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -131,6 +131,18 @@ is written on the board itself by a tiny language model trained only on Kiwi's o
 words on its list; a line that comes out wrong is never shown. Nothing is saved, and there are no sounds.
 
 Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
+
+## Windup: program a clockwork robot
+
+Open **Windup** and tap the arrows under the board: each one lands in a slot on the brass rim. Tap **WIND UP** and a
+clock hand goes round the rim while the robot does one tile at a time: forward, turn left, turn right. Reach the star
+to solve the level; do it in few enough tiles and you win its gold key too. If the robot bumps or stops short it rolls
+back to the start, the program stays on the rim, and the tile where it stopped glows. Tap a tile on the rim to take it
+out: the next one you pick goes in its place. The second world brings the loop tile: everything after it repeats, two,
+three or four times (tap it to change the number). Sixteen levels; no reading, no timer, and one short chime for a
+level solved.
+
+Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)
 
 ## Times Cards: the times tables, a few minutes a day
 

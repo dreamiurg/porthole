@@ -21,6 +21,7 @@ build/
 !docs/racing/pro-playtest/*.png
 !games/*/art/launcher.png
 !docs/launcher/*.png
+!docs/windup/*.png
 !docs/times-cards/*.png
 !games/invisible-life/art/items/*.png
 !docs/invisible-life/*.png

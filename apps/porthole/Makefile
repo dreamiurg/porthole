@@ -94,6 +94,7 @@ test_kaleidoscope_SRC := $(wildcard os/*.cpp) $(wildcard games/kaleidoscope/*.cp
 test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
 test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
+test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_party_SRC := os/party.cpp
 test_lines_SRC := os/lines.cpp os/llm.cpp

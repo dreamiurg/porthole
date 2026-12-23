@@ -1,0 +1,65 @@
+// Windup's look: a clockwork toy on a workbench, drawn in code at native 480x480. A brass ring with the program's slots,
+// a cream paper board with soft squares, a red tin robot with a key on its back, enamel tiles (teal forward, amber
+// turns, violet loops). Its own palette and its own lettering (Lilita One). Nothing borrowed from another game.
+#pragma once
+#include <stdint.h>
+#include "canvas.h"
+#include "rules.h"
+#include "save.h"
+#include "ui.h"
+
+namespace windup::paint {
+enum class Page : uint8_t { Map, Build, Run, Win };
+enum class Card : uint8_t { None, HowTo, Loop, End };   // over a level: the how-to card, or a new tile's
+
+// Tap targets, logical px (160 across): circles of radius HIT, all inside the glass.
+struct Spot { int x, y; };
+constexpr int HIT = 12;
+constexpr Spot SLOT[SLOTS] = {{121, 27}, {144, 61}, {143, 102}, {119, 134}, {80, 147}, {41, 134}, {17, 102}, {16, 61}, {39, 27}};
+constexpr Spot BADGE[WORLD_LEVELS] = {{121, 27}, {146, 67}, {139, 112}, {103, 143}, {57, 143}, {21, 112}, {14, 67}, {39, 27}};
+constexpr int TRAY = 5;   // an arc under the board; a world with no loops shows the middle three
+constexpr Spot TRAY_AT[TRAY] = {{34, 81}, {54, 97}, {80, 97}, {106, 97}, {126, 81}};
+constexpr uint8_t TRAY_TILE[TRAY] = {LOOP2, LEFT, FORWARD, RIGHT, END};
+inline bool trayShown(int level, int i) { return taught(level, TRAY_TILE[i]); }
+constexpr Spot AGAIN = {80, 97}, PREV = {44, 80}, NEXT_WORLD = {116, 80};
+constexpr Spot FACE = {80, 81};                // the map's robot
+inline bool nextWorld(const Save& s, int world) { return world < N_WORLDS - 1 && worldOpen(s, world + 1); }
+constexpr ui::Box GO = {56, 111, 48, 22};      // WIND UP or NEXT
+constexpr ui::Box STOP = {56, 90, 48, 22};     // not where WIND UP was: a double tap there must not stop the run
+constexpr ui::Box BOARD = {53, 31, 55, 53};    // a tap here while it runs: twice as fast
+
+struct Pose { float x = 0, y = 0, deg = 0; };   // the robot between squares: in squares, and degrees clockwise from up
+struct View {
+  Page page = Page::Map;
+  Card card = Card::None;
+  uint32_t ms = 0;
+  int level = 0;
+  const Save* save = nullptr;
+  int world = 0;                      // Map: the page shown
+  const Board* board = nullptr;
+  const Program* prog = nullptr;
+  int rounds[SLOTS] = {};             // each loop's count to show: its rounds left while it runs
+  Pose robot;
+  uint64_t trail = 0;                 // Run: the edges walked, trailBit()
+  uint16_t gaps = 0;                  // Build: a bit a slot a tile was taken out of, open for another
+  int next = 0;                       // Build: the slot the next tray tile drops into
+  int lit = -1, glow = -1;            // the tile running now; the tile where the last run stopped
+  bool bumped = false;                // that tile walked into something
+  float hand = -1;                    // the hand's angle, degrees clockwise from up; -1: no hand
+  uint32_t winMs = 0;                 // Win: since the star was reached
+  bool nudge = false;                 // the tray asks for a tile
+  const Input* in = nullptr;
+};
+constexpr uint32_t DANCE_MS = 900;    // Win: the robot spins on the star, then the reward card comes up
+inline int trailBit(int x, int y, int dir) {   // the edge left (x, y) by, the same bit from both its ends
+  if (dir == 0) y--;
+  if (dir == 3) x--;
+  return (y * GRID + x) * 2 + (dir == 0 || dir == 2);
+}
+inline float slotDeg(int i) { return 38 + 35.5f * i; }
+
+constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 1;     // the board, the robot, the hand, the slots, the tray and button
+int movers(const View& v, canvas::Mover* out);   // what moves on this page, for canvas::Frames
+uint32_t look(const View& v);                    // the rest of the page's state: a change repaints it whole
+void draw(const View& v);
+}  // namespace windup::paint
