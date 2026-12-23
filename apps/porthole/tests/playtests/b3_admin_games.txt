@@ -70,6 +70,13 @@ tap 80 86
 wait 450
 expect games_off=457923
 ui-check sys_games_page6
+tap 119 130
+wait 450
+ui-check sys_games_page7
+# Dawn takes id 20. Switching it off keeps the older bits, including the space for the optional Spools at id 17.
+tap 80 40
+wait 450
+expect games_off=982211
 tap 80 12
 wait 450
 expect-screen sys_info
@@ -86,7 +93,7 @@ ui-check launcher_six_on
 snap ag5_home_six
 reboot
 wait 600
-expect games_off=457923
+expect games_off=982211
 down 80 16
 wait 5000
 up
@@ -110,10 +117,10 @@ tap 119 130
 wait 450
 tap 80 40
 wait 450
-expect games_off=458239
+expect games_off=982527
 tap 80 63
 wait 100
-expect games_off=458239
+expect games_off=982527
 snap ag6_last_stays_on
 wait 1500
 tap 80 12

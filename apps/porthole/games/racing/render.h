@@ -39,7 +39,7 @@ inline canvas::Box physical(const ui::Box& b) { return {b.x * 3, b.y * 3, (b.x +
 constexpr ui::Box RESUME{40, 44, 80, 24}, TRACKS_BTN{54, 78, 52, 24};   // Pause (home: the sign)
 constexpr ui::Box YES{30, 84, 48, 24}, NO{82, 84, 48, 24};
 constexpr ui::Box REPLAY{26, 100, 52, 24}, RESULT_TRACKS{82, 100, 52, 24};
-constexpr ui::Box AGAIN_BIG{30, 100, 100, 28}, FIRST_TRACKS{56, 130, 48, 24};   // Results after a kid's first race
+constexpr ui::Box AGAIN_BIG{30, 100, 100, 24}, FIRST_TRACKS{56, 132, 48, 22};   // Results after a first race: 8 px apart for low taps
 enum class Leave : uint8_t { Tracks, Home };
 
 struct Row { const char* name; uint32_t raceMs, lapMs; bool me; uint8_t power; };   // a leaderboard line, power: P<n>

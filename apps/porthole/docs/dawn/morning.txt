@@ -1,0 +1,121 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher,a do tap 81 71,t 26,s title,a tilt 0 0 -1000,a do tap 109 111,t 219,s begin,a do tap 124 39,t 23,s bothmap,p do tap 109 127,t 28,s tale,b do tap 58 129,t 25,s family,p do tap 56 128,t 25,s lights,p do tap 56 128,t 25,p do tap 56 128,t 25,b do tap 57 128,t 25,s agree,a do tap 80 13,t 20,a tilt 0 -345 -940,t 35,a tilt 0 0 -1000,t 6,s bakery
+t 6,s resume
+a tilt -240 240 -940,t 42,a tilt 0 345 -940,t 18,a tilt -240 240 -940,t 11,s first-honey,a tilt 0 -345 -940,t 25,a tilt 240 -240 -940,t 22,a tilt 0 -345 -940,t 24,a tilt -240 -240 -940,t 29,a tilt 0 -345 -940,t 25,a tilt 0 0 -1000,t 6,s north-honey
+a tilt -240 240 -940,t 22,a tilt 0 345 -940,t 54,a tilt 0 0 -1000,t 6,s honey1
+a tilt -345 0 -940,t 17,a tilt 0 345 -940,t 32,a tilt 240 240 -940,t 20,a tilt 0 0 -1000,t 6,s honey2
+a tilt 345 0 -940,t 16,a tilt 0 345 -940,t 27,a tilt -345 0 -940,t 23,a tilt 0 0 -1000,t 6,s honey3
+a tilt 240 240 -940,t 15,s honey-ok1,a tilt 0 -345 -940,t 25,a tilt 345 0 -940,t 12,a tilt 0 -345 -940,t 59,a tilt -240 -240 -940,t 20,a tilt 0 -345 -940,t 47,a tilt 0 0 -1000,t 6,s honey4
+a tilt -345 0 -940,t 19,a tilt 0 -345 -940,t 25,s honey-ok2,a tilt 345 0 -940,t 73,s wrong-bell,a tilt 240 240 -940,t 38,a tilt 345 0 -940,t 34,a tilt 0 0 -1000,t 6,s honey5
+a tilt -345 0 -940,t 41,a tilt -240 -240 -940,t 32,a tilt 0 -345 -940,t 5,s bell-1,a tilt 0 345 -940,t 104,a tilt 0 0 -1000,t 6,s village2
+b tilt 0 -345 -940,t 38,a tilt 0 -345 -940,t 80,a tilt 0 0 -1000,t 6,s realbell
+a tilt 0 -345 -940,t 19,s recovered-bell1,a tilt 0 345 -940,t 104,a tilt 0 0 -1000,t 6,s realvillage
+a tilt 345 0 -940,t 35,a tilt 0 -345 -940,t 82,s north1,a tilt -345 0 -940,t 22,a tilt 0 -345 -940,t 88,s north2,a tilt 240 -240 -940,t 22,a tilt 0 -345 -940,t 76,a tilt 0 0 -1000,t 6,s woods
+p do tap 125 32,t 20,s woods-map,p do tap 109 128,t 20,s woods-tale,p do tap 79 10,t 16,a tilt 0 345 -940,t 57,a tilt -345 0 -940,t 160,a tilt 0 0 -1000,t 6,s woods1
+a tilt -345 0 -940,t 18,a tilt 0 -345 -940,t 63,s nut1,a tilt 240 -240 -940,t 48,a tilt 0 0 -1000,t 6,s nut2
+a tilt -345 0 -940,t 31,a tilt 0 -345 -940,t 58,s nut2a,a tilt 240 -240 -940,t 44,a tilt 0 0 -1000,t 6,s nut2b
+a tilt 345 0 -940,t 24,s nut2c,a tilt -345 0 -940,t 13,a tilt 0 -345 -940,t 44,a tilt 345 0 -940,t 9,a tilt 0 -345 -940,t 44,a tilt 0 0 -1000,t 6,s river
+a tilt 0 -345 -940,t 33,a tilt 345 0 -940,t 22,a tilt 0 -345 -940,t 41,a tilt 240 -240 -940,t 32,a tilt 0 0 -1000,t 6,s river2
+b tilt 0 -345 -940,t 31,a tilt 0 -345 -940,t 16,a tilt -345 0 -940,t 66,a tilt 0 0 -1000,t 6,s river3
+p tilt -240 -240 -940,t 31,a tilt -345 0 -940,t 33,a tilt 0 0 -1000,t 6,s river4
+a tilt 0 345 -940,t 26,a tilt 0 0 -1000,t 6,s nut3
+a tilt -345 0 -940,t 11,s nut3-ok,a tilt 0 -345 -940,t 27,a tilt 345 0 -940,t 73,a tilt 0 0 -1000,t 6,s backriver
+a tilt 345 0 -940,t 15,a tilt 0 345 -940,t 56,a tilt 345 0 -940,t 55,a tilt 0 345 -940,t 56,a tilt 0 0 -1000,t 6,s bell2-approach
+p tilt 240 240 -940,t 32,p tilt 0 345 -940,t 17,a tilt 345 0 -940,t 81,a tilt 0 0 -1000,t 6,s bell2-approach2
+a tilt -240 240 -940,t 25,s bell2,a tilt -345 0 -940,t 50,a tilt 0 -345 -940,t 59,a tilt -345 0 -940,t 48,a tilt 0 -345 -940,t 63,a tilt 0 0 -1000,t 6,s backwoods
+a tilt -345 0 -940,t 116,a tilt 0 0 -1000,t 6,s backbridge
+a tilt 0 -345 -940,t 28,a tilt -345 0 -940,t 89,a tilt 0 0 -1000,t 6,s ruins
+a tilt 240 -240 -940,t 20,a tilt 0 -345 -940,t 90,a tilt 0 0 -1000,t 6,s quill1
+a tilt 0 -345 -940,t 16,a tilt -345 0 -940,t 21,a tilt 0 -345 -940,t 45,a tilt 0 0 -1000,t 6,s quill2
+a tilt 345 0 -940,t 9,a tilt 0 -345 -940,t 64,a tilt 0 0 -1000,t 6,s quill3
+a tilt 240 240 -940,t 14,s quill-ok1,a tilt -240 -240 -940,t 17,a tilt -345 0 -940,t 53,p do tap 125 36,t 18,a tilt 0 0 -1000,t 6,s ruins-map
+p do tap 82 10,t 14,a tilt -240 -240 -940,t 39,a tilt 0 0 -1000,t 6,s quill4
+a tilt -345 0 -940,t 40,s quill-ok2,a tilt -345 0 -940,t 61,p do tap 125 34,t 20,a tilt 0 0 -1000,t 6,s ruins-map2
+p do tap 78 10,t 14,a tilt 0 0 -1000,t 6,s ruins5
+a tilt 240 240 -940,t 16,a tilt 345 0 -940,t 15,s quill-ok3,a tilt -345 0 -940,t 30,a tilt 0 345 -940,t 126,a tilt 0 0 -1000,t 6,s centre
+a tilt 345 0 -940,t 15,b tilt 0 345 -940,t 42,a tilt 0 345 -940,t 86,a tilt 0 0 -1000,t 6,s bell3-near
+p tilt -250 -240 -940,b tilt 135 -320 -940,t 17,a tilt 0 0 -1000,t 7,s bell3,p do tap 126 35,t 16,a tilt 0 0 -1000,t 6,s map3
+p do tap 80 11,t 14,a tilt 0 -345 -940,t 178,a tilt 0 0 -1000,t 6,s northgate
+a tilt -240 -240 -940,t 10,a tilt 0 -345 -940,t 19,s mine,p do tap 124 35,t 20,s mine-map,p do tap 110 125,t 19,a tilt 0 0 -1000,t 6,s mine-tale
+t 46,p do tap 124 35,t 24,s mine-map2,p do tap 110 128,t 24,a tilt 0 0 -1000,t 6,s mine-tale2
+p do tap 82 12,t 15,a tilt 345 0 -940,t 51,a tilt 0 345 -940,t 71,a tilt -345 0 -940,t 28,a tilt 0 0 -1000,t 6,s mine1
+p tilt 345 0 -940,t 9,p tilt 0 345 -940,t 48,a tilt 0 345 -940,t 20,a tilt 0 0 -1000,t 6,s mine2
+b tilt 240 -240 -940,t 16,p tilt 345 0 -940,t 16,p tilt 0 345 -940,t 43,a tilt 0 345 -940,t 30,a tilt 0 0 -1000,t 6,s mine3
+b tilt 0 345 -940,t 26,a tilt -345 0 -940,t 36,a tilt 0 0 -1000,t 6,s mine4
+p tilt 130 -330 -940,b tilt -255 -265 -940,t 19,a tilt 0 0 -1000,t 8,s gem1,p do tap 127 36,t 15,a tilt 0 0 -1000,t 6,s gems-map
+p do tap 82 12,t 14,a tilt 345 0 -940,t 23,a tilt 0 -345 -940,t 178,a tilt 0 0 -1000,t 6,s mine-north
+p tilt 345 0 -940,t 10,p tilt 0 -345 -940,t 45,a tilt 0 -345 -940,t 130,a tilt 0 0 -1000,t 6,s mine-north2
+b tilt 345 0 -940,t 11,b tilt 0 -345 -940,t 42,a tilt 0 -345 -940,t 57,a tilt -345 0 -940,t 48,a tilt 0 0 -1000,t 6,s mine-north3
+a tilt 0 345 -940,t 31,s gem2,p do tap 125 36,t 17,a tilt 0 0 -1000,t 6,s gems-map2
+p do tap 81 11,t 14,a tilt 0 -345 -940,t 24,a tilt 345 0 -940,t 124,a tilt 0 0 -1000,t 6,s gem3
+p tilt 295 200 -940,b tilt 125 -300 -940,t 11,a tilt 0 0 -1000,t 7,s gem3-ok,p do tap 125 35,t 15,a tilt 0 0 -1000,t 6,s mine-map3
+p do tap 81 12,t 12,a tilt 240 240 -940,t 79,a tilt 0 0 -1000,t 6,s mine-bell
+a tilt -345 0 -940,t 13,s bell4,p do tap 124 36,t 15,a tilt 0 0 -1000,t 6,s map4
+p do tap 80 12,t 12,a tilt 0 -345 -940,t 97,a tilt 345 0 -940,t 15,a tilt 0 -345 -940,t 43,a tilt 0 0 -1000,t 6,s mine-exit
+b tilt -345 0 -940,t 8,b tilt 0 -345 -940,t 46,a tilt 0 -345 -940,t 48,a tilt 0 0 -1000,t 6,s heights1
+a tilt 240 240 -940,t 10,a tilt 345 0 -940,t 13,t 16,s heights-entry,p do tap 126 34,t 20,s heights-map,p do tap 110 128,t 20,a tilt 0 0 -1000,t 6,s heights-tale
+p do tap 78 10,t 14,p tilt -330 -80 -940,b tilt -130 300 -940,t 12,a tilt 0 0 -1000,t 34,s heights-entry2,p do tap 124 35,t 21,s heights-map2,p do tap 110 128,t 20,a tilt 0 0 -1000,t 6,s heights-tale2
+p do tap 80 12,t 14,b tilt -345 0 -940,t 21,a tilt -345 0 -940,t 14,a tilt 0 0 -1000,t 34,s heights-entry3,p do tap 124 35,t 21,s heights-map3,p do tap 110 128,t 20,a tilt 0 0 -1000,t 6,s heights-tale3
+p do tap 80 12,t 13,a tilt 345 0 -940,t 183,s heights-mid,a tilt 345 0 -940,t 171,a tilt 0 0 -1000,t 6,s heights-east
+a tilt 345 0 -940,t 34,a tilt 0 -345 -940,t 14,a tilt 0 0 -1000,t 36,s echo,p do tap 124 35,t 21,s echo-map,p do tap 110 128,t 20,a tilt 0 0 -1000,t 6,s echo-tale
+p do tap 80 11,t 16,p tilt 240 -240 -940,t 15,a tilt 0 0 -1000,t 38,s echo2,p do tap 124 35,t 21,s echo-map2,p do tap 110 128,t 20,a tilt 0 0 -1000,t 6,s echo-tale2
+p do tap 79 13,t 16,a tilt -345 0 -940,t 15,a tilt 0 345 -940,t 146,a tilt 0 0 -1000,t 6,s echo-south
+a tilt 345 0 -940,t 17,a tilt 0 345 -940,t 121,a tilt 0 0 -1000,t 6,s echo-south2
+a tilt 240 240 -940,t 15,a tilt 0 345 -940,t 6,s echo-gem1,p do tap 125 34,t 17,a tilt 0 0 -1000,t 6,s echo-map3
+p do tap 81 14,t 16,a tilt -345 0 -940,t 11,a tilt 0 -345 -940,t 106,s echo-mid,a tilt 345 0 -940,t 19,a tilt 0 -345 -940,t 151,a tilt 0 0 -1000,t 6,s echo-north
+p tilt 345 0 -940,t 7,p tilt 0 -345 -940,t 44,a tilt 0 -345 -940,t 82,a tilt 0 0 -1000,t 6,s echo-north2
+b tilt 240 -240 -940,t 20,a tilt 345 0 -940,t 146,p do tap 125 35,t 18,a tilt 0 0 -1000,t 6,s echo-map4
+p do tap 81 13,t 16,a tilt 0 345 -940,t 26,a tilt 345 0 -940,t 58,a tilt 0 0 -1000,t 6,s echo-north3
+a tilt 0 -345 -940,t 24,a tilt 345 0 -940,t 50,a tilt 0 0 -1000,t 6,s echo-north4
+a tilt 240 240 -940,t 22,a tilt 0 345 -940,t 82,s echo-down,p do tap 126 34,t 17,a tilt 0 0 -1000,t 6,s echo-map5
+p do tap 81 11,t 13,a tilt 0 345 -940,t 42,a tilt 0 0 -1000,t 6,s echo-down2
+a tilt -345 0 -940,t 14,b tilt 0 -345 -940,t 20,a tilt 0 -345 -940,t 8,s bell5,p do tap 125 34,t 17,a tilt 0 0 -1000,t 6,s map5
+p do tap 80 12,t 15,p tilt 345 0 -940,t 19,s bell5b,p do tap 125 36,t 17,a tilt 0 0 -1000,t 6,s map5b
+p do tap 80 12,t 15,b tilt 0 345 -940,t 18,a tilt 0 0 -1000,t 9,s bell5c,p do tap 125 36,t 16,a tilt 0 0 -1000,t 6,s map5c
+p do tap 80 12,t 14,a tilt 0 -345 -940,t 25,a tilt 345 0 -940,t 46,a tilt 0 345 -940,t 165,a tilt 0 0 -1000,t 6,s echo-exit
+a tilt 345 0 -940,t 22,a tilt 0 345 -940,t 171,a tilt -345 0 -940,t 52,a tilt 0 0 -1000,t 6,s echo-exit2
+a tilt 0 345 -940,t 118,a tilt 0 0 -1000,t 40,s lake,p do tap 125 35,t 20,s lake-map,p do tap 109 125,t 20,a tilt 0 0 -1000,t 6,s lake-tale
+p do tap 79 12,t 14,a tilt -345 0 -940,t 28,a tilt 0 345 -940,t 114,s lake-mid,a tilt 0 345 -940,t 112,a tilt 0 0 -1000,t 6,s lake-south
+a tilt -345 0 -940,t 132,a tilt 0 0 -1000,t 6,s lake-west
+a tilt 0 345 -940,t 6,a tilt -345 0 -940,t 101,s lake-fish,p do tap 125 35,t 18,a tilt 0 0 -1000,t 6,s lake-map2
+p do tap 80 11,t 15,a tilt -345 0 -940,t 32,a tilt 0 -345 -940,t 141,a tilt 0 0 -1000,t 6,s lake-north
+p tilt -345 0 -940,t 7,p tilt 0 -345 -940,t 46,a tilt 0 -345 -940,t 82,a tilt 0 0 -1000,t 6,s lake-fish2
+a tilt -240 240 -940,t 18,a tilt 0 345 -940,t 23,a tilt 0 0 -1000,t 8,s lake-fish2-ok,p do tap 125 33,t 17,a tilt 0 0 -1000,t 6,s lake-map3
+p do tap 79 11,t 16,a tilt 0 -345 -940,t 69,a tilt 240 -240 -940,t 69,a tilt 345 0 -940,t 44,a tilt 0 0 -1000,t 6,s lake-fish3
+a tilt 0 -345 -940,t 14,s lake-fish3-ok,a tilt 345 0 -940,t 104,a tilt 0 345 -940,t 145,a tilt 0 0 -1000,t 6,s last-bell
+a tilt 0 -345 -940,t 46,a tilt -345 0 -940,t 53,a tilt 0 345 -940,t 105,a tilt 0 0 -1000,t 6,s lake-bell
+a tilt 345 0 -940,t 20,a tilt 0 345 -940,t 100,a tilt 0 0 -1000,t 6,s lake-bell2
+t 50,s bell6,p do tap 125 35,t 18,a tilt 0 0 -1000,t 6,s map6
+p do tap 80 10,t 14,a tilt 0 -345 -940,t 130,a tilt 345 0 -940,t 32,a tilt 0 -345 -940,t 52,a tilt 0 0 -1000,t 6,s lake-return
+a tilt -345 0 -940,t 46,a tilt 0 -345 -940,t 134,p do tap 125 33,t 15,a tilt 0 0 -1000,t 6,s echo-return-map
+p do tap 80 12,t 15,a tilt 0 0 -1000,t 6,s echo-return
+p tilt 345 0 -940,t 7,p tilt 0 -345 -940,t 43,a tilt 0 -345 -940,t 23,a tilt -345 0 -940,t 31,a tilt 0 -345 -940,t 81,a tilt 0 0 -1000,t 6,s echo-return2
+p tilt -345 0 -940,t 11,p tilt 0 -345 -940,t 31,a tilt -345 0 -940,t 95,a tilt 0 0 -1000,t 6,s echo-return3
+a tilt 0 -345 -940,t 15,a tilt -345 0 -940,t 82,a tilt 0 0 -1000,t 6,s echo-return4
+p tilt -340 0 -940,b tilt 260 0 -940,t 20,a tilt 0 -345 -940,t 20,a tilt 0 0 -1000,t 40,s heights-return,p do tap 125 35,t 20,a tilt 0 0 -1000,t 6,s heights-return-map
+p do tap 80 11,t 18,p tilt 0 345 -940,t 23,p tilt -345 0 -940,t 25,p tilt 0 -345 -940,t 14,a tilt 0 0 -1000,t 39,s heights-r2,p do tap 124 35,t 20,a tilt 0 0 -1000,t 6,s heights-r2-map
+p do tap 79 11,t 14,a tilt -345 0 -940,t 62,a tilt 0 -345 -940,t 128,a tilt 0 0 -1000,t 6,s heights-back2
+p tilt 0 345 -940,t 16,p tilt -345 0 -940,t 42,a tilt -345 0 -940,t 14,a tilt 0 -345 -940,t 91,a tilt 0 0 -1000,t 6,s heights-back3
+b tilt 345 0 -940,t 15,p tilt 0 345 -940,t 18,p tilt -345 0 -940,t 33,a tilt 0 0 -1000,t 6,s heights-back4
+a tilt -345 0 -940,t 33,a tilt 0 -345 -940,t 130,a tilt 0 0 -1000,t 6,s heights-back5
+b tilt -345 0 -940,t 10,b tilt 0 -345 -940,t 41,a tilt 0 -345 -940,t 86,a tilt 0 0 -1000,t 6,s heights-back6
+a tilt -345 0 -940,t 135,a tilt 0 0 -1000,t 6,s hollow1
+a tilt 345 0 -940,t 3,a tilt 0 -345 -940,t 26,a tilt 0 0 -1000,t 38,s hollow2,p do tap 125 34,t 17,a tilt 0 0 -1000,t 6,s hollow-map
+p do tap 113 130,t 20,s hollow-tale,p do tap 81 13,t 15,a tilt 0 -345 -940,t 85,a tilt -345 0 -940,t 70,a tilt 0 0 -1000,t 6,s hollow3
+a tilt 240 -240 -940,t 42,a tilt 0 0 -1000,t 8,s hollow4,p do tap 125 36,t 18,a tilt 0 0 -1000,t 6,s hollow-map2
+p do tap 80 11,t 17,a tilt 240 -240 -940,t 13,a tilt 0 -345 -940,t 22,s hollow5,p do tap 124 35,t 21,a tilt 0 0 -1000,t 6,s hollow-map3
+p do tap 80 11,t 15,a tilt 240 240 -940,t 104,a tilt 345 0 -940,t 19,a tilt 0 0 -1000,t 6,s hollow6
+b tilt 0 345 -940,t 36,a tilt 0 345 -940,t 63,a tilt 0 0 -1000,t 6,s hollow7
+p tilt 0 -345 -940,t 33,a tilt 0 -345 -940,t 51,a tilt 0 0 -1000,t 6,s hollow8
+a tilt 240 240 -940,t 14,a tilt 0 345 -940,t 19,s hollow9,a tilt 0 0 -1000,t 8,p do tap 125 36,t 19,a tilt 0 0 -1000,t 6,s hollow-map4
+p do tap 80 11,t 15,a tilt -240 -240 -940,t 42,a tilt -345 0 -940,t 49,a tilt 0 0 -1000,t 6,s wake
+a tilt 0 -345 -940,t 39,s finale1,a tilt 0 -345 -940,t 71,s finale2,a tilt 0 -345 -940,t 91,a tilt 0 0 -1000,t 6,s finale3
+b tilt 345 0 -940,t 15,a tilt 0 0 -1000,t 26,s finale4,t 77,a tilt 0 0 -1000,t 6,s finale5
+p tilt 316 -157 -930,b tilt -316 157 -930,t 31,a tilt 0 0 -1000,t 6,s finale6
+p tilt -340 0 -940,b tilt 340 0 -940,t 22,a tilt 0 0 -1000,t 15,s finale7,t 76,a tilt 0 0 -1000,t 6,s finale8,p do tap 80 114,t 100,s splitwin
+b do tap 80 115,t 30,s bothclear,a do tap 48 110,t 23,s returning,t 132,s restart
+t 45,s rejoined,a do tap 125 35,t 24,s rejoined-map,a do tap 80 11,t 22,a do tap 80 11,t 30,s tohome
+a do tap 80 12,t 27,s exit,a do tap 80 12,t 34,s home
+p do tap 81 10,t 3,s backquick,t 42,s backlater
+p do hold 80 12,t 22,s leaveone,t 86,s waiting,b do hold 80 12,t 36,s bothexit
+p do tap 80 12,t 38,s launcher-home
+quit

@@ -56,22 +56,26 @@ snap w5_warmup_answer
 dbg wrong
 wait 200
 snap w6_warmup_wrong
-# a 1 x n missed: its groups of dots show 3.5 s; then the same card again, not the game
-wait 3800
+# a 1 x n missed: the pick in red a second, then its groups of dots for 3.5 s; then the same card again, not the game
+wait 1100
+snap w6b_warmup_dots
+wait 3700
 expect warm=1
 expect-screen cards_ask
 expect answers=1
 ui-check cards_warmup_again
 snap w7_warmup_again
-tap 80 70
+# the words under the card turn it too, once no finger was down for 0.6 s
+wait 300
+tap 80 117
 wait 600
 dbg right
 wait 50
 expect answers=2
 wait 650
-# answered: back to the game, which repaints whole
+# answered: back to the game, which repaints whole and gets the tap that brought the card (here "tap to start")
 expect warm=0
-expect-screen mk_calibrate
+expect-screen mk_play
 snap w8_back_in_game
 # the house does not skip it: the launcher, and the next game opened, any game, starts with the card
 dbg roundend
@@ -103,3 +107,30 @@ app marble-kick
 wait 600
 expect warm=0
 expect-screen mk_calibrate
+# a real round: one tap on "Try again", the card, and the next round is on
+tap 80 12
+wait 600
+app pumpkin
+wait 2000
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
+wait 12300
+expect-screen pumpkin_lost
+snap w12_lost
+tap 80 131
+# still tapping: the card does not turn until the finger rests
+repeat 8
+wait 300
+tap 50 100
+end
+wait 40
+expect-screen cards_ask
+snap w12b_still_tapping
+wait 600
+tap 80 117
+wait 600
+dbg right
+wait 1000
+expect-screen pumpkin_play
+snap w13_next_round

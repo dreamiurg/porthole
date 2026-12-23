@@ -133,6 +133,19 @@ void calibrationGate() {
   assert(r.g.buttonsShown() == 3);   // a later race: both buttons and their charge from the start
 }
 
+void lowTapOnRaceAgain() {
+  for (int dx : {-45, 0, 45})   // a finger landing up to 7 px low of Race again never opens the cards
+    for (int off = -4; off < 8; off++) {
+      Rig l(false);
+      l.toRace(1);
+      l.g.debugCmd("lastlap");
+      l.wait(5500);
+      assert(l.g.screen() == Game::Screen::Results);
+      l.tap({80 + dx, paint::AGAIN_BIG.y + paint::AGAIN_BIG.h + off, 1, 1});
+      assert(l.g.screen() == (off < 0 ? Game::Screen::Race : Game::Screen::Results) && l.g.race().track == &TRACK[0]);
+    }
+}
+
 // A kid's first race (no finish on any track yet): the ring page on Desert Canyon, no cards, no taps. No charges and
 // no buttons until the first pickup, which shows its button with its callout until pressed. Results: Race again or Tracks.
 void firstRace() {
@@ -961,6 +974,7 @@ int main() {
   wheel();
   calibrationGate();
   firstRace();
+  lowTapOnRaceAgain();
   demoStartsARace();
   countdownAndButtons();
   pauseHoldAndResume();

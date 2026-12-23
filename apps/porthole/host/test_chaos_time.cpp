@@ -102,15 +102,15 @@ struct Store final : shell::Store {
 // A power cycle builds every game again (their RAM, Rally's race counts among it, starts over), as the board's does.
 template <class T> void fresh(T& g) { g.~T(); new (&g) T(); }
 void rebuildGames() {
-  static_assert(N_APPS == 19, "a game was added to games/apps.h: rebuild it here too");
+  static_assert(N_APPS == 20, "a game was added to games/apps.h: rebuild it here too");
   fresh(g_pets); fresh(g_kiwigame); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_cards);
-  fresh(g_invisible); fresh(g_rimshot); fresh(g_tangle); fresh(g_windup); fresh(g_kaleido); fresh(g_spools);
+  fresh(g_invisible); fresh(g_rimshot); fresh(g_tangle); fresh(g_windup); fresh(g_kaleido); fresh(g_dawn); fresh(g_spools);
 }
 constexpr int PETS = 0, BISCUIT = 2, RALLY = 10, CARDS = 12;   // their places in APPS (and on the launcher)
 // The games on this board: all but the last, Spools, an add-on listed only where an NFC reader answered at boot.
 constexpr int GAMES = N_APPS - 1;
-static_assert(GAMES == 18, "Spools is last in APPS");
+static_assert(APP_IDS[GAMES] == 17, "Spools is last in APPS");
 // Which game is open: screen names never repeat across games (tools/playtest.py), so the one whose screen it is.
 int openGame(const char* screen) {
   for (int g = 0; g < N_APPS; g++) if (!strcmp(APPS[g]->screenName(), screen)) return g;
@@ -411,22 +411,23 @@ Input anyButton(Board& b, bool home) {
   const UiAudit::Rect& r = *pick[b.rng.below((uint32_t)n)];
   return tapAt(b, r.x + (int)b.rng.below((uint32_t)(r.w > 2 ? r.w - 2 : 1)) + 1, r.y + (int)b.rng.below((uint32_t)(r.h > 2 ? r.h - 2 : 1)) + 1);
 }
-// The page the kid sees: which yellow arrows are drawn under the grid.
-bool arrowShown(bool right) {
-  const ui::Box a = launcher::arrow(right);
-  for (int y = a.y; y < a.y + a.h; y++)
-    for (int x = a.x; x < a.x + a.w; x++) if (gfx::fb[y * gfx::W + x] == C_YELLOW) return true;
-  return false;
-}
-int launcherPage(Board& b, int pages) {
+// Recognise the page by its first picture. The middle pages have the same arrows, and the news dot can
+// cover an icon's corner, so read its middle row. All games are on, in APPS order.
+int launcherPage(Board& b) {
   if (!b.drawn) { b.sh->render(); b.drawn = true; }   // what is on the glass now
-  const bool left = arrowShown(false), right = arrowShown(true);
-  return !left ? 0 : !right ? pages - 1 : 1;   // shortcut: a middle page reads as page 1, right for up to 18 games
+  for (int p = 0; p < launcher::pages(GAMES); p++) {
+    const ui::Box tile = launcher::tile(0, launcher::count(GAMES, p));
+    const gfx::Sprite& icon = APPS[launcher::first(GAMES, p)]->icon();
+    const int x = tile.x + (tile.w - icon.w) / 2, y = tile.y + tile.h / 2;
+    if (!memcmp(gfx::fb + y * gfx::W + x, icon.px + icon.h / 2 * icon.w, icon.w)) return p;
+  }
+  assert(false && "unrecognised launcher page");
+  return 0;
 }
 Input onLauncher(Board& b, Kid& k) {
   const int n = GAMES, at = k.game;   // every game, in APPS order
   const int want = launcher::pageOf(n, at);
-  const int page = launcherPage(b, launcher::pages(n));
+  const int page = launcherPage(b);
   if (page != want) return tapBox(b, launcher::arrow(page < want));
   const int m = launcher::count(n, page), i = at - launcher::first(n, page);
   return tapBox(b, launcher::tile(i < m ? i : 0, m));

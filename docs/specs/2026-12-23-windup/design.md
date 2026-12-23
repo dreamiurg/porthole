@@ -1,7 +1,7 @@
 # Windup: a clockwork robot you program on the rim
 
 Status: approved 2026-12-23; revision 2, the same day: the repeats come after what they repeat, nothing is laid for the
-kid, and STEP runs one command at a time. The level set and its checker are `levels.py` beside this file; the game is
+kid, and STEP runs one command at a time; then world 3 with the jump tile. The level set and its checker are `levels.py` beside this file; the game is
 `apps/porthole/games/windup/` and its brief there says how it is built.
 
 ## What it is
@@ -24,6 +24,8 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
 
 - Tiles: **forward** (one square the way the robot faces), **turn left**, **turn right**. From world 2 two
   repeats, each x2, x3 or x4: **again** (a small curl back) and, from level 13, **all again** (an arrow round to the start).
+  From level 17 a **jump**: two squares forward in one command, over whatever is between, a block or floor. It must land on
+  floor inside the board; otherwise it is a bump like any other.
 - **Building:** tap a tray tile and it drops into the first empty slot. Tap a filled slot to take the tile out: its
   place stays open, no other tile moves, and the next tray tile drops into the first open place. A tap on
   an empty slot makes it the next one instead. WIND UP closes the open places. Tap a repeat tile in its slot to cycle x2, x3, x4
@@ -35,6 +37,9 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
   an error. A band on the rim covers the tiles a repeat repeats and the repeat itself. Why: "do that again" is a thing a
   child says, after doing it; a loop that opens before its body asks them to plan a body that is not there yet, and
   playtest feedback was that players could not say what it would repeat, laid out for them or not.
+- **A jump** is one tile, one step and one time round for a repeat. The robot leaves the ground: it grows and rises, its
+  shadow stays below, and its trail is an arc of dots over what it cleared, so it never reads as a fast walk. When it cannot
+  land it goes up, meets what is there and comes back. Its tile stands at the board's left side, the others keep their places.
 - **WIND UP** always runs the whole program from the start: the hand moves to each tile in turn, the tile lights, the
   robot acts (about 900 ms per tile on every level: the hand, then the move, then a short rest, so each move can be
   matched to its tile; a small fast-forward mark comes up on the board's edge from a level's second run on, or late in a
@@ -57,7 +62,7 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
   as well (the level map shows a star and a key per level). Par is the tile count in the table below. After
   a level is solved without its key, a small key marks the last slot a key allows.
 - **Level map:** one page per world, 8 round badges on a ring. A level opens when the one before it is solved; a
-  kid may replay any solved level. World 2 opens after 6 of world 1's 8 levels, so one hard level never blocks it;
+  kid may replay any solved level. A world opens after 6 of the 8 levels before it, so one hard level never blocks it;
   until then its page arrow is not there. A tap on the map's robot opens the level to play next.
   A tap on a locked level wiggles it, and the clock hand points at the level to solve first. A world with every level
   solved has a star either side of its name.
@@ -66,7 +71,7 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
 - **Half-built programs** stay on their level until the game closes; they are not saved.
 - **Teaching:** level 1 uses the how-to card (TAP pose): "TAP AN ARROW" / "THEN WIND UP". No other text is needed to
   play. No level opens with tiles laid. Each repeat is met alone: levels 9 to 12 have only "again" in the tray, and "all
-  again" joins it on level 13.
+  again" joins it on level 13. The jump joins on level 17, where nothing else gets past the fence.
 - **Sound:** none on taps. One short chime on a level solved, obeying the device sound switch.
 
 ## Worlds
@@ -74,10 +79,12 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
 1. **Steps** (8 levels): forward and turns. Par is the shortest program.
 2. **Again** (8 levels): repeats. Each level opens fewer slots than its shortest program with no repeat needs, so a
    repeat is the only way; the checker proves it.
-3. Later, not in the first build: **If** (a "?" tile: if a block is ahead, turn), **Tricks** (a star tile holding a
+3. **Jumps** (8 levels): the jump tile, then with turns and repeats. All but level 24 cannot be solved without a jump at
+   any length; 24 can, but not in its slots with plain tiles.
+4. Later: **If** (a "?" tile: if a block is ahead, turn), **Tricks** (a star tile holding a
    three-tile program of the kid's own), **Fix it** (a finished program with one wrong tile).
 
-### Levels in the first build (map rows top to bottom; `^ > v <` robot and heading, `*` star, `#` block)
+### Levels (map rows top to bottom; `^ > v <` robot and heading, `*` star, `#` block)
 
 | # | World | Name | Slots | Par | Map | A par program |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -97,18 +104,26 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
 | 14 | 2 | Big stairs | 5 | 5 | `....* / #.... / ..... / ..... / ^....` | `F R F L 4X` |
 | 15 | 2 | Tall stairs | 6 | 6 | `..*.. / #.... / ..... / ..... / ^#...` | `F 2x R F L 2X` |
 | 16 | 2 | Round the block | 4 | 4 | `..... / .###. / .###. / .###. / ^###*` | `F 4x R 3X` |
+| 17 | 3 | Hop | 3 | 3 | `..*.. / ..... / ##### / ..... / ..^..` | `F J F` |
+| 18 | 3 | Two fences | 2 | 2 | `..*.. / ##### / ..... / ##### / ..^..` | `J 2x` |
+| 19 | 3 | Hop and turn | 6 | 6 | `....* / ..... / ##### / ..... / ^....` | `F J F R F 4x` |
+| 20 | 3 | Island | 5 | 5 | `..... / .###. / .#*#. / .###. / ^....` | `R F 2x L J` |
+| 21 | 3 | Hurdles | 6 | 6 | `*#.#. / .#.#. / .#### / .#.#. / .#.#^` | `L J 2x R F 4x` |
+| 22 | 3 | The pocket | 7 | 7 | `##*#. / ##.#. / ##.#. / .###. / ^....` | `R F 2x L J F 2x` |
+| 23 | 3 | Fence run | 6 | 6 | `....* / ####. / #.#.. / .#### / ^....` | `R F 4x L J 2x` |
+| 24 | 3 | Hop the stairs | 5 | 5 | `#..#* / ..#.. / .#... / #.... / ^....` | `J R J L 2X` |
 
 In the programs `4x` is "again" x4 and `3X` is "all again" x3.
 
 `python3 levels.py` checks: every par program reaches the star; world 1 par is the shortest possible; every
-world 2 level cannot be solved without a repeat in the slots it opens. The host test also runs every program that fits levels 13 to 16: none wins without
-"all again".
+world 2 level cannot be solved without a repeat in the slots it opens; levels 17 to 23 cannot be solved without a jump. The host test also runs every program that fits levels 13 to 16: none wins without
+"all again"; and on 21, 23 and 24 no program is shorter than par.
 
 ## Look (rule 7: its own)
 
 A clockwork toy on a workbench: brass ring, cream paper board with soft squares, a red tin robot with two round
 eyes and a key on its back that turns while it runs, a gold star. Tiles are enamel buttons: teal forward, amber
-turns, violet again, berry all again. Flat fills with one soft shadow, rounded shapes, no outlines borrowed from any other game.
+turns, blue jump, violet again, berry all again. Flat fills with one soft shadow, rounded shapes, no outlines borrowed from any other game.
 The launcher tile: the red robot's face inside a brass ring.
 
 ## Save

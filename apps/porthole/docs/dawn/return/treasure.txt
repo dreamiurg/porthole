@@ -1,0 +1,16 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher,a do tap 81 71,t 26,s title,a tilt 0 0 -1000,p do tap 47 112,b do tap 110 114,t 225,s field
+p do tap 79 48,b tilt 0 -345 -940,t 23,a tilt 0 0 -1000,t 6,t 20,s bakery,p do tap 125 35,t 19,s shown,p do tap 59 134,t 15,p do tap 58 131,t 15,s lamp,p do tap 80 11,t 20,s task
+p do tap 26 54,b tilt -240 -240 -940,t 28,a tilt 0 0 -1000,t 6,s near,p do tap 32 38,b tilt 0 -345 -940,t 21,a tilt 0 0 -1000,t 6,s closer,t 48,s slow
+p do tap 25 69,b tilt -345 0 -940,t 22,a tilt 0 0 -1000,t 6,t 67,s wall,p do tap 28 74,t 52,s stuck,p do tap 123 37,t 21,s dot,p do tap 80 10,t 22,p do tap 35 101,b tilt -345 0 -940,t 18,a tilt 0 0 -1000,t 6,s move
+p do tap 130 71,b tilt 345 0 -940,t 42,a tilt 0 0 -1000,t 6,t 45,s blocked,p do tap 134 85,t 46,s wallagain,p do tap 124 33,t 18,s dot2,p do tap 80 11,t 29,s aftermap
+p do tap 33 50,t 25,s slide,p do tap 43 54,t 20,s corner,p do tap 125 71,b tilt 345 0 -940,t 35,a tilt 0 0 -1000,t 6,s long,p do tap 140 80,b tilt 345 0 -940,t 36,a tilt 0 0 -1000,t 6,s back,t 42,s final
+p do tap 24 126,b tilt -345 0 -940,t 15,b tilt 0 345 -940,t 21,a tilt 0 0 -1000,t 6,s l4,p do tap 60 102,t 24,s oh,t 55,s late,p do tap 124 34,t 20,s report,p do tap 57 127,t 21,s gold
+p do tap 58 129,t 12,p do tap 59 126,t 14,p do tap 60 127,t 18,p do tap 57 130,t 18,s active,p do tap 82 11,t 25,p do tap 30 55,b tilt -345 0 -940,t 22,a tilt 0 0 -1000,t 6,s l4b,t 50,s after4,p do tap 125 34,t 20,s lightswon
+p do tap 57 127,t 18,p do tap 81 11,t 23,p do tap 37 47,b tilt -240 -240 -940,t 24,a tilt 0 0 -1000,t 6,s g1,p do tap 40 69,b tilt -345 0 -940,t 32,a tilt 0 0 -1000,t 6,s g2,p do tap 132 41,b tilt 240 -240 -940,t 33,a tilt 0 0 -1000,t 6,s g3,p do tap 124 35,t 22,s gmap
+p do tap 80 11,t 18,p do tap 32 35,b tilt -345 0 -940,t 22,a tilt 0 0 -1000,t 6,s firstbox,p do tap 105 45,b tilt 240 -240 -940,t 22,a tilt 0 0 -1000,t 6,s secondbox,p do tap 125 35,t 20,s nextbox
+p do tap 80 10,t 18,p down 97 130,b tilt 0 345 -940,t 55,s gdown,t 20,p move 136 96,b tilt 240 240 -940,t 35,p up,a tilt 0 0 -1000,t 6,s gturn,p do tap 134 111,b tilt 345 0 -940,t 19,a tilt 0 0 -1000,t 6,s gnext,p do tap 125 35,t 21,s boxes
+p do tap 80 10,t 20,p down 79 40,b tilt 0 -345 -940,t 51,p up,a tilt 0 0 -1000,t 6,s boxup,p do tap 133 84,b tilt 345 0 -940,t 26,a tilt 0 0 -1000,t 6,s gold3,p do tap 104 46,b tilt 0 -345 -940,t 14,a tilt 0 0 -1000,t 6,s biggold,t 46,s nextwhere
+p do tap 102 23,b tilt -345 0 -940,t 9,b tilt 0 -345 -940,t 28,a tilt 0 0 -1000,t 6,s triple,p do tap 99 47,b tilt 240 -240 -940,t 16,a tilt 0 0 -1000,t 6,s golden,p do tap 56 131,b tilt 0 345 -940,t 28,a tilt 0 0 -1000,t 6,s wait,p do tap 56 122,b tilt 0 345 -940,t 25,a tilt 0 0 -1000,t 6,s together
+p do tap 50 117,b tilt -345 0 -940,t 18,b tilt 0 345 -940,t 26,a tilt 0 0 -1000,t 6,s opened,b tilt -345 0 -940,t 5,a tilt 0 0 -1000,t 6,s andnow,t 51,s idle,p do tap 122 36,t 18,s complete,p do tap 56 128,t 19,s mail,p do tap 80 13,t 40,s help
+p down 26 48,b tilt -240 -240 -940,t 24,b tilt -345 0 -940,t 24,p up,a tilt 0 0 -1000,t 6,s mail1,p do tap 44 43,b tilt -240 -240 -940,t 28,a tilt 0 0 -1000,t 6,s mail2,p do tap 123 34,t 24,s mpath,p do tap 80 12,t 17,p do hold 80 12,t 25,s stop,a do tap 53 113,t 214,s same,p do tap 125 35,t 20,s saved
+quit

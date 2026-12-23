@@ -97,11 +97,11 @@ struct FreshGate {
   static constexpr int SPOT_R = 16;
   static constexpr uint32_t ALONE_MS = 1000;
   uint32_t shownMs = 0; bool closed = false, spot = false; int spotX = 0, spotY = 0;
-  Box under = {}; uint32_t restMs = 0; bool passing = false;   // shownAlone's
+  Box under = {}; uint32_t restMs = 0, aloneMs = ALONE_MS; bool passing = false;   // shownAlone's
   void shown(uint32_t now) { shownMs = now; closed = true; spot = false; under = {}; }
   // The page came up by itself, maybe under a finger tapping on the last one, and `b` sits where that one's button was:
-  // a press on b counts once no finger was down for ALONE_MS; anywhere else (the way out) FRESH_MS is enough.
-  void shownAlone(uint32_t now, const Box& b) { shown(now); under = b; restMs = now; passing = false; }
+  // a press on b counts once no finger was down for `alone` ms; anywhere else (the way out) FRESH_MS is enough.
+  void shownAlone(uint32_t now, const Box& b, uint32_t alone = ALONE_MS) { shown(now); under = b; restMs = now; aloneMs = alone; passing = false; }
   void shownAt(uint32_t now, int x, int y) { shown(now); spot = true; spotX = x; spotY = y; }
   void filter(Input& in, uint32_t now);
 

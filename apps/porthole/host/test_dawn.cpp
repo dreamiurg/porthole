@@ -1,0 +1,366 @@
+// Two kids can take different routes and stop to wait without balancing their hands.
+#include "host/check.h"
+#include "games/dawn/art.h"
+#include "games/dawn/game.h"
+#include "host/chaos.h"
+#include "telemetry.h"
+#include <algorithm>
+#include <stdio.h>
+
+using namespace dawn;
+
+static void trail() {
+  Walker fox(0), mole(1);
+  const Point start = fox.pos;
+  for (int i = 0; i < 100; i++) fox.tip({50, -44}, 33);
+  assert(fox.pos.x == start.x && fox.pos.y == start.y);   // resting hand
+  fox.tip({350, 0}, 1000);
+  assert(fox.pos.x > start.x && fox.pos.x < start.x + 6);   // no leap after a stall
+  for (int i = 0; i < 90; i++) fox.tip({-350, 350}, 33);
+  assert(fox.pos.y == START && fox.pos.x == 42);
+  fox.aim({42, 83});
+  for (int i = 0; i < 80; i++) fox.walk(33);
+  assert(fox.pos.y == START - LEAD && fox.done == 0);  // no dragging a stationary friend
+  assert(scroll(fox.pos.y, mole.pos.y) == scroll(mole.pos.y, fox.pos.y));
+  assert(scroll(fox.pos.y, mole.pos.y) == scroll(START, START) - LEAD / 2);
+  assert(scroll(83, 95) == 0);   // the last catch cannot jolt the camera
+  assert(sweep({70, 193}, {108, 193}) == 0);  // secret is off to the left
+  assert(sweep({42, 193}, {112, 193}) != 0);
+  assert(sweep({45, 193}, {45, 193}) != 0);  // both on one spot
+
+  for (int i = 0; i < 165; i++) {
+    fox.follow(mole.pos.y, mole.done);
+    mole.follow(fox.pos.y, fox.done);
+    fox.walk(33);
+    mole.tip({0, -350}, 33);
+    assert(fabsf(fox.pos.y - mole.pos.y) <= LEAD + (fox.parked ? CATCH : 0));
+    if (fox.done) break;
+  }
+  assert(fox.done == 1 && !mole.done);
+}
+
+static void waitingOnMark() {
+  Walker fox(0);
+  fox.pos = {42, 90};
+  fox.follow(90 + LEAD, 0);
+  fox.tip({0, -340}, 33);
+  assert(fox.done == 1 && fox.parked);  // inside the circle, even with the cord taut
+  fox.follow(83, 1);
+  fox.tip({}, 33);
+  assert(fox.done == 1 && !fox.parked && !fox.leveling());
+}
+
+static void grove() {
+  Walker fox(0), mole(1);
+  fox.pos = {54, 115}; mole.pos = {106, 115};
+  for (int stage = 0; stage < STAGES; stage++) {
+    fox.follow(mole.pos.y, mole.done);
+    mole.follow(fox.pos.y, fox.done);
+    const Point target = goal(0, stage);
+    fox.aim({target.x + 10, target.y - 7});
+    for (int i = 0; i < 90; i++) fox.walk(33);
+    assert(fox.done == stage + 1 && mole.done == stage);
+    fox.aim(CENTER);
+    for (int i = 0; i < 20; i++) fox.walk(33);
+    assert(distance(fox.pos, target) == 0);   // cannot undo a lock
+    const Point other = goal(1, stage);
+    if (stage) {
+      const Point last = mole.pos;
+      mole.tip({0, -300}, 33);
+      assert(mole.leveling() && distance(last, mole.pos) == 0);
+      mole.tip({0, 0}, 33);
+    }
+    for (int i = 0; i < 90; i++)
+      mole.tip({(other.x - mole.pos.x) * 24, (other.y - mole.pos.y) * 24}, 33);
+    assert(mole.done == fox.done && distance(mole.pos, other) == 0);
+    assert(distance({(target.x + other.x) / 2, (target.y + other.y) / 2}, CENTER) == 0);
+  }
+  assert(fox.done == STAGES && mole.done == STAGES);
+}
+
+// A one-pixel diagonal pan across a tile boundary must preserve every overlapping pixel.
+static void scrolling() {
+  static uint8_t before[gfx::W * gfx::H];
+  for (int z = 0; z < ZONES; ++z) {
+    const World& w = world((Zone)z);
+    for (int y = -TILE; y < w.height * TILE; y += 3 * TILE)
+      for (int x = -TILE; x < w.width * TILE; x += 3 * TILE) {
+        art::landscape(w, x - 1, y - 1);
+        memcpy(before, gfx::fb, sizeof before);
+        art::landscape(w, x, y);
+        for (int j = 0; j < gfx::H - 1; ++j)
+          assert(!memcmp(before + (j + 1) * gfx::W + 1, gfx::fb + j * gfx::W, gfx::W - 1));
+      }
+  }
+}
+
+static void valley() {
+  const World& w = world(VILLAGE);
+  const Point at = center(w.start);
+  Walker fox(0);
+  fox.pos = at;
+  for (int i = 0; i < 90; ++i) fox.roam(w, at, {340, 340}, true, 33);
+  assert(distance(at, fox.pos) <= REACH + 0.01f && distance(at, fox.pos) > 85);
+  assert(fox.pos.x > at.x + 45 && fox.pos.y > at.y + 45);
+  fox.pos = at;
+  for (int i = 0; i < 25; ++i) fox.roam(w, at, {0, -340}, true, 33);
+  assert(fox.pos.y < at.y - 32 && fox.pos.y >= at.y - 43);  // above the door is wall
+  Book a{}, b{};
+  a.found[WOODS] = 4;
+  b.found[WOODS] = 8;
+  b.visited = 1 << WOODS;
+  b.zone = WOODS;
+  combine(a, b);
+  assert(a.zone == WOODS && a.found[WOODS] == 12);
+  assert(target(a, MORNING).zone == BAKERY);
+  for (auto z : BELLS) a.found[z] = FOOD | 2;
+  assert(target(a, MORNING).zone == HOLLOW && target(a, MORNING).spot == 2);
+  a.found[WOODS] |= FAMILY | 1;
+  assert(target(a, POST).zone == address(WOODS));
+  a.zone = ECHO;
+  assert(!strcmp(clue(a, 3), "Catch notes") && floats(ECHO, 3) && !floats(MINE, 3));
+  a.found[ECHO] |= (3 << 8) | (1 << 12);
+  assert(total(a, FIREFLIES) == 2 && total(a, COINS | 0x8000) == 1);
+  a.found[HOLLOW] = 2;
+  assert(!good(a));
+}
+
+static Book saved(Game& game) {
+  const void* data;
+  size_t n;
+  assert(!game.takeSave(&data, &n, false));
+  assert(game.takeSave(&data, &n, true));
+  assert(n == sizeof(Save) && os::save::mine(data, n, MAGIC, 1));
+  return ((const Save*)data)->book;
+}
+
+struct Pair {
+  chaos::Bus air;
+  chaos::Port left{&air, 7}, right{&air, 2};
+  Game a, b;
+  uint32_t ms = 0;
+  InputTracker fingers[2];
+  Input input[2];
+  bool late = false;
+
+  explicit Pair(bool ending, Zone start = VILLAGE) {
+    air.ports = {&left, &right};
+    Save slot;
+    if (ending) {
+      slot.book.zone = HOLLOW;
+      slot.book.visited = ALL;
+      for (Zone z : BELLS) slot.book.found[z] = FOOD | 2;
+      slot.book.found[HOLLOW] = FOOD;
+      seal(slot);
+    } else if (start != VILLAGE) {
+      slot.book.zone = start;
+      slot.book.visited = 1 << start;
+      seal(slot);
+    }
+    const Profile kid{};
+    const SaveSlot blob = {&slot, sizeof slot};
+    lan::setRadio(&left); a.enter({&kid, &kid, &blob, 1});
+    Save other;
+    other.book.zone = ending ? BAKERY : start;
+    other.book.visited = 1 << other.book.zone;
+    if (!ending) {
+      other.book.found[VILLAGE] = FAMILY;
+      other.book.found[HEIGHTS] = 1 | FAMILY;
+    }
+    seal(other);
+    const SaveSlot second = {&other, sizeof other};
+    lan::setRadio(&right); b.enter({&kid, &kid, &second, 1});
+    lan::setRadio(nullptr);
+    static uint16_t fb[gfx565::W * gfx565::H];
+    gfx565::target(fb);
+  }
+  void tick(int frames, int seat = -1, int x = 0, int y = 0) {
+    for (int n = 0; n < frames; n++) {
+      ms += 33;
+      for (int i : {0, 1}) {
+        if (i && late && !strcmp(a.screenName(), "dawn_won")) continue;
+        Input in = fingers[i].step(i == seat || seat == 2, x, y, ms);
+        in.gx = input[i].gx; in.gy = input[i].gy; in.gz = input[i].gz;
+        (i ? b : a).update(0, ms, in);
+      }
+    }
+    a.render(); b.render();
+  }
+  void both(const char* screen) {
+    assert(!strcmp(a.screenName(), screen) && !strcmp(b.screenName(), screen));
+  }
+  // Follow only the visible star. A shortcut through the wrong door loops forever.
+  void followStar() {
+    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    both("dawn_play");
+    for (int step = 0; step < 450; ++step) {
+      Cell tap = {-1, -1};
+      for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
+        auto* p = gfx::fb + y * gfx::W + x;
+        if (*p == art::SUN && p[5] == art::SUN && p[-5] == art::SUN &&
+            p[5 * gfx::W] == art::SUN && p[-5 * gfx::W] == art::SUN) tap = {x, y};
+      }
+      if (tap.x < 0) break;
+      tick(3, 2, tap.x, tap.y);
+      tick(33);
+    }
+    for (auto book : {saved(a), saved(b)})
+      assert(bells(book) == 6 && book.zone == HOLLOW && has(book, HOLLOW, FOOD));
+  }
+  unsigned mapView() {
+    tick(3, 0, 124, 35); tick(20);
+    assert(!strcmp(a.screenName(), "dawn_map"));
+    a.render();
+    const unsigned view = os::crc32(gfx::fb, gfx::W * gfx::H);
+    tick(3, 0, 80, 12); tick(20);
+    return view;
+  }
+  void cancelControls() {
+    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    const unsigned before = mapView();  // Map shows both positions without animation.
+    for (bool back : {true, false}) {
+      tick(9, 0, back ? 80 : 124, back ? 12 : 35);
+      tick(5, 0, 70, 55); tick(40);
+      both("dawn_play");
+      assert(mapView() == before);
+    }
+    tick(3, 0, 70, 55); tick(40);
+    assert(mapView() != before);  // a fresh tap still walks
+  }
+  void doors() {
+    tick(18); tick(3, 0, 110, 110); tick(17); tick(3, 1, 110, 110); tick(190);
+    both("dawn_play");
+    for (auto& in : input) { in.gx = 345; in.gz = -940; }
+    tick(357);  // east across the bridge to Echo
+    for (auto& in : input) { in.gx = 0; in.gy = -345; }
+    tick(20);
+    assert(saved(a).zone == ECHO);
+    tick(16);  // same tilt must not send us straight back
+    assert(saved(b).zone == ECHO);
+    input[0] = input[1] = {};
+    tick(15);
+    for (auto& in : input) { in.gy = -345; in.gz = -940; }
+    tick(30);
+    assert(saved(a).zone == HEIGHTS && saved(b).zone == HEIGHTS);
+  }
+  void blackout() {
+    air.ports = {&left};   // The second player can transmit but cannot hear.
+    input[1].gx = 340; input[1].gz = -940;
+    tick(23);
+    a.render();
+    const unsigned still = os::crc32(gfx::fb, gfx::W * gfx::H);
+    // The map shows both positions without animation. It must hold still before timeout.
+    tick(37);
+    a.render();
+    assert(still == os::crc32(gfx::fb, gfx::W * gfx::H));
+    input[1] = {};
+    air.ports = {&left, &right};
+    tick(10);
+  }
+  void journal() {
+    tick(3, 0, 122, 80); tick(30);  // cross to the mole's right
+    tick(3, 0, 124, 35); tick(20);
+    a.render();
+    auto* end = gfx::fb + gfx::W * gfx::H;
+    const int red = std::count(gfx::fb, end, art::FOX);
+    assert(red > 0 && red == std::count(gfx::fb, end, art::WATER));
+    tick(3, 0, 80, 133); tick(20);
+    assert(saved(a).quest == RESCUE && saved(b).quest == RESCUE);
+    tick(3, 1, 124, 35); tick(18);
+    tick(3, 1, 55, 128); tick(18);
+    assert(saved(a).quest == SPARKS && saved(b).quest == SPARKS);
+    tick(3, 1, 110, 128); tick(20);
+    assert(!strcmp(a.screenName(), "dawn_map") && !strcmp(b.screenName(), "dawn_tale"));
+    tick(3, 1, 80, 12); tick(20);
+  }
+  void play(bool ending) {
+    for (int run = 0; run < 2; run++) {
+      tick(18); both("dawn_pick");
+      tick(3, 0, 50, 110); tick(17);
+      tick(3, 1, 110, 110); tick(12); both("dawn_pair");
+      tick(65); tick(115); both("dawn_play");
+      if (run) break;
+      if (!ending) {
+        tick(3, 0, 80, 48); tick(28);
+        input[1].gy = 340; input[1].gz = -940;
+        tick(16); input[1] = {}; tick(8);
+        const Book fox = saved(a), mole = saved(b);
+        assert(fox.zone == VILLAGE && mole.zone == VILLAGE);  // alone at a door
+        assert(has(fox, VILLAGE, 1) && has(mole, VILLAGE, 1));  // partner can still deliver
+        assert((fox.letters & (1 << HEIGHTS)) && fox.letters == mole.letters);
+        input[1].gy = -340; input[1].gz = -940;
+        tick(38); input[1] = {}; tick(24);
+        assert(saved(a).zone == BAKERY && saved(b).zone == BAKERY);
+        journal();
+        blackout();
+        tick(3, 0, 80, 65); tick(20);
+        break;
+      }
+      assert(!telemetry::slot()->size());  // no phantom Bakery visit from the other save
+      assert(saved(b).zone == HOLLOW);
+      tick(9, 0, 76, 35);
+      input[1].gy = -340; input[1].gz = -940;
+      tick(77, 0, 76, 35);
+      input[1] = {}; tick(22);
+      both("dawn_play");
+      input[1].gy = -340; input[1].gz = -940;
+      tick(65); both("dawn_play");
+      for (int i = 0; i < 6; i++) { tick(3, 0, 45, 34); tick(42); }
+      input[1] = {}; tick(24);
+      const int lean[STAGES][2] = {{0, 0}, {-310, 135}, {335, 26}};
+      for (int i = 0; i < STAGES; i++) {
+        const Point p = goal(0, i);
+        tick(3, 0, p.x, p.y); tick(42);
+        both("dawn_play");  // one child alone never wins
+        input[1].gx = lean[i][0]; input[1].gy = lean[i][1]; input[1].gz = -940;
+        late = i == STAGES - 1;
+        tick(50);
+        input[1] = {}; tick(24);
+      }
+      assert(!strcmp(a.screenName(), "dawn_won"));
+      // The second board reads the last snapshot and goodbye together after a stall.
+      tick(3, 0, 80, 114); tick(16);
+      assert(saved(a).awake && saved(b).awake);
+      assert(!left.on && !right.on && !strcmp(b.screenName(), "dawn_won"));
+      tick(3, 1, 80, 114);
+    }
+    tick(3, 0, 80, 12); tick(4);
+    both("dawn_play");  // a brush on Back offers a hint and keeps both children together
+    tick(24, 0, 80, 12); tick(30);
+    both("dawn_pick");
+    assert(!left.on && !right.on);
+    tick(3, 1, 80, 12); tick(2);
+    assert(b.wantsHome());
+  }
+};
+
+static void visits() {
+  static telemetry::Queue q;
+  q.begin([]() -> uint32_t { return 100; }, "test");
+  telemetry::install(&q);
+  q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
+  Pair(true).play(true);
+  static char body[8192];
+  int n;
+  assert(q.batch(body, sizeof body, &n));
+  assert(strstr(body, "dawn_visit") && strstr(body, "apart_ms") && strstr(body, "round_finished"));
+  assert(strstr(body, "Hollow") && !strstr(body, "Bakery"));
+  q.drop(n);
+  q.configure(telemetry::withLevel({}, telemetry::ANONYMOUS));
+  Pair(false).play(false);
+  assert(!q.size());
+  telemetry::install(nullptr);
+}
+
+int main() {
+  trail();
+  waitingOnMark();
+  grove();
+  scrolling();
+  valley();
+  Pair(false).followStar();
+  Pair(false).cancelControls();
+  Pair(false, HEIGHTS).doors();
+  visits();
+  puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay and exit OK");
+}

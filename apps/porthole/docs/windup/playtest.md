@@ -266,3 +266,60 @@ Not tested: level 16, the frame rate and real fingers on the board, and real chi
 
 Screens: ![Level 14 being laid and with its "all again" running; level 9 with "again" running and its cross; level 8 after a miss, and stepped to its second tile](again-and-step.png)
 Inputs of round 2, a line a call: `again-inputs-grown-up.txt` and `again-inputs-child.txt`.
+
+## A jump, and eight levels that need it (2026-12-23)
+
+What changed: a third world, levels 17 to 24, with a new tile in the tray: a jump, two squares forward over whatever is
+between, one command for WIND UP, STEP and the repeats. A jump that cannot land is a bump. The ending now comes after level 24.
+
+- **Builds:** `61c6a1cf0f802fcaa717bac36dd4581a2997e996644f28c7d34181960dd9dba8` (round 1),
+  `dc6a18e1e2cf877eb3b3a04410fcf9d661361b76641018061a8d06e6ec953aa9` (round 2: new maps for 21 to 24),
+  `f3d0874e6f0eab87f1a1122772972dfd2d1e77f176210ad51d7465c3b956ef17` (round 3: 23 and 24 swapped, WIND UP's edge) and
+  `03b404b9a1b038404a5c4e07594743d6815a7e7d1b8a806f766c99d439259647` (replay, and the build that ships: a new map for 22).
+- **Personas:** three children of 6, Bex, Ivo and Pola, who read short words slowly, tap 5-8 logical px off centre and plan
+  two or three tiles ahead; two of 9, Juno and Nell, who read well and want every key. A fresh agent each, frames only.
+- **Brief:** "You have finished the first two pages of the robot game. There is a new page. Find the robot game and go on",
+  on a save with levels 1 to 16 solved (`jump-fixture.txt`, made with debug commands). Nothing was said of a jump. They
+  skip every card. Then rough handling: taps beside the new tile, double taps, STEP through a jump, the crosses.
+
+Runs to solve, with the maps of that round (round 1's 21 to 24 were other maps; levels are numbered as they ship, so
+the staircase is 24 in every column):
+
+| Round, player | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1, Bex, 6 | 2 | 1 | 3 | 2 | 5 | 3 | 3 | 6 |
+| 1, Juno, 9 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 2, Ivo, 6 | 2 | 1 | 3 | 3 | 3 | 3 | 3 | gave up after 8 |
+| 2, Nell, 9 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 2 |
+| 3, Pola, 6 | 2 | 1 | 3 | 1 | 2 | 1 | 6 | 8 |
+
+- **The tile:** the younger ones took it for a turn at first ("maybe it turns him right round"); the older ones read the
+  page's title, JUMPS. One run settled it for all five: "Boing! Over the bricks!" Nobody took it for a fast walk: the robot
+  grows, leaves its shadow and a curved blue trail.
+- **The first jump that failed** was one square too far from level 17's fence for four of them: "He bonked. He needs to get
+  closer first." Bex's came on 20: "He came back! A stone was there." Nobody called a miss losing.
+
+| Round | Finding | Resolution |
+| --- | --- | --- |
+| 1, major | Two jumps, a turn and two jumps won 21, 23 and 24, and all but the last jump won 22: nothing new to work out | New maps with a block or two more. The host test now requires that nothing shorter than par wins 21, 23 and 24 |
+| 2, major | The staircase was level 23, and a child who could not do it never saw 24 | It is the last level now, and locks nothing |
+| 2, minor | A tap on the very edge of WIND UP or STEP took the repeat tile beside it out, while its cross was up | The buttons answer first |
+| 3, minor | Level 22 fell to level 21's row turned the other way | Another map; see the replay |
+
+**Replay** of 22 and 23 on the build that ships, by Pola's player, no longer a first-timer: the old row bumps on 22; 22 took five
+runs (`R F F L J F F`) and 23 four (`R J J L J J`). 22 now teaches the way round that 23 makes longer. Judgment: ready.
+
+Left as it is:
+
+- Level 24 is steep: the way round takes six tiles and it opens five places, and the way up the stairs takes "all again" round a pattern of
+  four. Pola solved it by swaps after her player had seen the answer, so count it as hard. It is the last level.
+- The jump's icon curves to the right, and reads as a turn until it is used once.
+- A gold key is the listed program's length; levels 19, 20 and 22 can be done in fewer.
+- STEP tapped again and again, quickly, through a win goes past the prize page: NEXT is where STEP was.
+- A double tap on the jump tile lays two, which is a row that works on 18.
+- The bump's red ring marks the tile that bumped, not the one that was wrong.
+
+Not tested: real fingers and the frame rate on the board, sound, and real children.
+
+Screens: ![Level 17 with the jump in the tray, a jump into the fence, a jump over it and the trail it leaves; level 23; level 24 with its "all again" running](jump.png)
+Inputs, a line a call: `jump-inputs-child.txt` (round 3) and `jump-inputs-older-child.txt` (round 2).

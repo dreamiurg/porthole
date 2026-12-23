@@ -3,7 +3,7 @@
 // already calls) and the kid moves on from its result, they answer a times-table card from their own Times Cards deck:
 // the same cards, grading and spacing as in Times Cards (games/times-cards/deck.h), kept in the same save, so what
 // is practised here counts there and the other way round. The game waits underneath, not updated, its clock stopped,
-// and carries on where it was once the card is answered right: a miss shows the answer and asks again. The house leaves
+// and carries on where it was once the card is answered right, with the tap that brought the card: a miss shows the answer and asks again. The house leaves
 // for the launcher, and the card stays owed (as it does when the kid leaves before it shows): the next game this kid
 // opens starts with it, until it is answered. Times Cards itself opens as ever, and answers nothing owed.
 #include <stdio.h>
@@ -60,7 +60,15 @@ void Shell::startWarmup() {
   e.warmup = WARMUP_CARDS;
   quiz_->enter(e);
   warm_ = true; warmStars_ = wallet_;
-  gate_.shown(ms_);   // the finger that moved on does not answer the first card
+}
+
+// The tap that brought the card is the kid's "Try again": the game gets it when the card is answered, as a press and
+// then its release, where it was. Leaving by the house drops it (openIdx).
+void Shell::keepTap() { tapLeft_ = 2; tapX_ = in_.x; tapY_ = in_.y; tap_ = InputTracker{}; }
+void Shell::giveTap() {
+  Input t = tap_.step(tapLeft_-- == 2, tapX_, tapY_, ms_);
+  t.gx = in_.gx; t.gy = in_.gy; t.gz = in_.gz;
+  in_ = t;
 }
 
 void Shell::updateWarmup() {

@@ -361,15 +361,19 @@ struct SimFeed : air::Feed {
 static SimFeed g_feed;
 
 #ifndef __EMSCRIPTEN__
-// Rally's race together between sims on one computer: UDP on 127.0.0.1, each sim on the first free port of LAN_PORT..
-// +3, a "broadcast" sent to the other three. Run each sim from its own directory (the saves are build/host/*.sav).
+// UDP broadcasts to four loopback ports. Give independent pairs different rooms so one
+// running at test speed cannot fill the paused pair's receive queues. Default room is 0.
 class SimLan final : public lan::Radio {
  public:
   static constexpr int LAN_PORT = 47800, LAN_PORTS = 4;
   void start() override {
     if (fd_ >= 0) return;
+    if (const char* room = getenv("PORTHOLE_SIM_ROOM")) {
+      if (*room < '0' || *room > '9' || room[1]) { failed_ = true; return; }
+      first_ = LAN_PORT + (*room - '0') * LAN_PORTS;
+    }
     fd_ = socket(AF_INET, SOCK_DGRAM, 0);
-    for (int p = LAN_PORT; fd_ >= 0 && p < LAN_PORT + LAN_PORTS; p++) {
+    for (int p = first_; fd_ >= 0 && p < first_ + LAN_PORTS; p++) {
       sockaddr_in a = to(p);
       if (bind(fd_, (sockaddr*)&a, sizeof a) == 0) { port_ = p; fcntl(fd_, F_SETFL, O_NONBLOCK); return; }
     }
@@ -381,7 +385,7 @@ class SimLan final : public lan::Radio {
   uint32_t self() override { return (uint32_t)port_; }
   bool apart = false;   // out of range of the other sims (serve `apart 1`): nothing goes out, all that comes in is lost
   void send(const void* data, size_t len, uint32_t to) override {
-    for (int p = LAN_PORT; port_ && !apart && p < LAN_PORT + LAN_PORTS; p++) {
+    for (int p = first_; port_ && !apart && p < first_ + LAN_PORTS; p++) {
       if (p == port_ || (to && (uint32_t)p != to)) continue;
       sockaddr_in a = this->to(p);
       sendto(fd_, data, len, 0, (sockaddr*)&a, sizeof a);
@@ -397,7 +401,7 @@ class SimLan final : public lan::Radio {
     return (size_t)got;
   }
  private:
-  int fd_ = -1, port_ = 0;
+  int fd_ = -1, port_ = 0, first_ = LAN_PORT;
   bool failed_ = false;
   static sockaddr_in to(int port) {
     sockaddr_in a{};
@@ -877,7 +881,8 @@ static void runScript(const char* path) {
 //   - a profile gone without its "Hold to delete" screen first;
 //   - a code typed while a kid taps through the end of a wait (PIN_CALM_MS: the keys stay away until the glass rests).
 static const char* const HELD_PLAY[] = {"invisible_play", "pumpkin_play", "mk_play", "fc_match", "race_play", "sf_squadron",
-                                        "sf_entry", "sf_trench", "sf_target", "sf_torpedo", "tangle_lab_play"};   // a held way out
+                                        "sf_entry", "sf_trench", "sf_target", "sf_torpedo", "tangle_count", "tangle_play", "tangle_over",
+                                        "tangle_lab_play"};   // a held way out
 static bool heldPlay(const char* s) {
   for (const char* p : HELD_PLAY) if (!strcmp(p, s)) return true;
   return false;

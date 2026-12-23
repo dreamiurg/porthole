@@ -28,6 +28,7 @@ constexpr uint16_t BRASS = rgb(0xdcae55), BRASS_L = rgb(0xf3d38c), BRASS_D = rgb
                    GOLD_D = rgb(0xb67a08), GOLD_L = rgb(0xffe7a0), GHOST = rgb(0xe0d2ad), WOOD = rgb(0x7d5230),
                    WOOD_L = rgb(0xa5754a), WOOD_D = rgb(0x573517), HALO = rgb(0xfff3b8), GLOW = rgb(0xf4582a),
                    BERRY = rgb(0xb22a68), BERRY_L = rgb(0xe0709f), BERRY_D = rgb(0x6b143c), ROSE = rgb(0xf0b9cd),
+                   BLUE = rgb(0x2468c8), BLUE_L = rgb(0x74a8f0), BLUE_D = rgb(0x123a78),
                    IDLE = rgb(0x8d7460), IDLE_L = rgb(0xad9784), IDLE_D = rgb(0x6f5a48);   // nothing to do
 constexpr int R_SLOT = 201, TILE_R = 32;                 // the slots' ring, a tile
 constexpr int BX = 170, BY = 85, CELL = 28;              // the board's first square, px
@@ -140,11 +141,18 @@ void curl(int x, int y, uint16_t c, uint16_t face) {   // a hop back over one ti
   box(x, y, {12, -1, 17, 5}, 0, c);
   tri(x, y, {-24, -2, -5, -2, -15, 9}, 1, c);
 }
+void leap(int x, int y, uint16_t c, uint16_t face) {   // an arrow over a block: up, and down on the far side
+  canvas::disc(x - 2, y + 2, 18, c); canvas::disc(x - 2, y + 2, 12, face);
+  box(x, y, {-22, 3, 20, 22}, 0, face);
+  tri(x, y, {3, 0, 24, 0, 13, 14}, 1, c);
+  box(x, y, {-9, 6, 5, 18}, 3, c);
+}
 struct Enamel { uint16_t face, light, dark; };
 constexpr Enamel TEAL_E = {TEAL, TEAL_L, TEAL_D}, AMBER_E = {AMBER, AMBER_L, AMBER_D}, VIOLET_E = {VIOLET, VIOLET_L, VIOLET_D},
-                 BERRY_E = {BERRY, BERRY_L, BERRY_D}, INK_E = {INK, INK_L, rgb(0x1f110a)}, IDLE_E = {IDLE, IDLE_L, IDLE_D};
+                 BERRY_E = {BERRY, BERRY_L, BERRY_D}, BLUE_E = {BLUE, BLUE_L, BLUE_D}, INK_E = {INK, INK_L, rgb(0x1f110a)}, IDLE_E = {IDLE, IDLE_L, IDLE_D};
 Enamel enamel(uint8_t t) {
   if (t == FORWARD) return TEAL_E;
+  if (t == JUMP) return BLUE_E;
   return t == LEFT || t == RIGHT ? AMBER_E : isAll(t) ? BERRY_E : VIOLET_E;
 }
 void button(int x, int y, Enamel e, bool pressed) {   // a round enamel button, its light on top
@@ -157,6 +165,7 @@ void tile(int x, int y, uint8_t t, bool pressed, bool idle = false) {   // idle:
   button(x, y, e, pressed);
   if (pressed) y += 3;
   if (t == FORWARD) arrowUp(x, y, WHITE);
+  else if (t == JUMP) leap(x, y, WHITE, e.face);
   else if (t == LEFT || t == RIGHT) bend(x, y, t == RIGHT ? 1 : -1, WHITE, e.face);
   else {
     const uint16_t arrow = idle ? BRASS_L : isAll(t) ? ROSE : STRAP;
@@ -278,6 +287,17 @@ void trail(uint64_t edges, uint16_t c) {
     for (int k = 0; k <= 3; k++) canvas::disc(x + (i & 1 ? 0 : k * CELL / 3), y + (i & 1 ? k * CELL / 3 : 0), 2, c);
   }
 }
+int lift(float f) { return (int)lroundf(64 * f * (1 - f)); }   // px off the ground, f of the way through a jump
+void hops(uint64_t jumps) {   // each an arc of dots over what it cleared
+  for (int i = 0; i < GRID * GRID * 2; i++) {
+    if (!(jumps >> i & 1)) continue;
+    const int x = BX + i / 2 % GRID * CELL + CELL / 2, y = BY + i / 2 / GRID * CELL + CELL / 2;
+    for (int k = 0; k <= 8; k++) {
+      const int along = k * CELL / 4, off = lift(k / 8.0f);
+      canvas::disc(i & 1 ? x - off : x + along, i & 1 ? y + along : y - off, 2, BLUE);
+    }
+  }
+}
 void block(int x, int y) {
   canvas::roundBox({x + 1, y + 4, x + CELL - 1, y + CELL + 1}, 6, WOOD_D);
   canvas::roundBox({x + 1, y + 1, x + CELL - 1, y + CELL - 3}, 6, WOOD);
@@ -305,6 +325,7 @@ void rewards(const View& v) {   // the star, and the key or where it would be, w
   canvas::disc(285, FACE_Y, 14, HOLE_D); canvas::disc(285, FACE_Y + 2, 11, HOLE);   // slots
   face(faceX(v), FACE_Y, 12, v.ms / 4 % 360);
 }
+constexpr int LEAP_PX = 20;   // how far up the robot is drawn at the top of a jump
 void board(const View& v) {
   constexpr int IN = GRID * CELL;
   canvas::roundBox({BX - 7, BY - 3, BX + IN + 7, BY + IN + 10}, 15, SHADE);
@@ -318,11 +339,14 @@ void board(const View& v) {
   trail(v.trail, TEAL_L);
   for (int i = 0; i < GRID * GRID; i++)
     if (v.board->block(i % GRID, i / GRID)) block(BX + i % GRID * CELL, BY + i / GRID * CELL);
+  hops(v.hops);
   const int sx = BX + v.board->starX * CELL + CELL / 2, sy = BY + v.board->starY * CELL + CELL / 2;
   if (v.page == Page::Win) goldStar(sx, sy, 13 + 11.0f * v.winMs / DANCE_MS);   // behind the robot, growing
   else goldStar(sx, sy, 13);
   const float wind = v.moving ? v.ms * 0.5f : 0;
-  robot(BX + (v.robot.x + 0.5f) * CELL, BY + (v.robot.y + 0.5f) * CELL, 11, v.robot.deg, wind);
+  const float x = BX + (v.robot.x + 0.5f) * CELL, y = BY + (v.robot.y + 0.5f) * CELL, up = v.robot.up;
+  if (up > 0) canvas::disc((int)(x + 15 * up), (int)(y + 3 + 5 * up), (int)(12 - 3 * up), WOOD_D);   // its shadow stays on the ground, clear of it
+  robot(x, y - LEAP_PX * up, 11 * (1 + 0.35f * up), v.robot.deg, wind);
 }
 
 // ---- under the board: the tray and the button
@@ -339,18 +363,20 @@ void fastMark(const View& v) {   // two arrowheads: a tap makes it go faster; go
   canvas::disc(FF_X, FF_Y + 2, 17, v.fast ? GOLD_D : AMBER_D); canvas::disc(FF_X, FF_Y, 16, v.fast ? GOLD : AMBER);
   for (const int x : {-9, 1}) tri(FF_X + x, FF_Y, {10, 0, 0, -8, 0, 8}, 1, v.fast ? INK : WHITE);
 }
-constexpr canvas::Box COUNTER = {92, 120, 158, 200};   // beside the board, where no hand goes on a level with repeats, over the tray
+constexpr canvas::Box COUNTER = {92, 120, 158, 200}, COUNTER_UP = {90, 58, 156, 138};   // beside the board, where no hand goes on a level with repeats, over the tray; higher where a jump tile is
+const canvas::Box& counterBox(const View& v) { return taught(v.level, JUMP) ? COUNTER_UP : COUNTER; }
 void counter(const View& v) {   // the repeat at work: this time round, of how many, in its tile's enamel
   const uint8_t t = v.prog->t[v.loop];
   const Enamel e = enamel(t);
-  canvas::roundBox(COUNTER, 16, e.dark);
-  canvas::roundBox({COUNTER.x0, COUNTER.y0, COUNTER.x1, COUNTER.y1 - 4}, 16, e.face);
-  const int x = (COUNTER.x0 + COUNTER.x1) / 2;
+  const canvas::Box& b = counterBox(v);
+  canvas::roundBox(b, 16, e.dark);
+  canvas::roundBox({b.x0, b.y0, b.x1, b.y1 - 4}, 16, e.face);
+  const int x = (b.x0 + b.x1) / 2;
   char s[16];
   snprintf(s, sizeof s, "%d", v.round);
-  label(FONT38, s, x, COUNTER.y0 + 24, WHITE);
+  label(FONT38, s, x, b.y0 + 24, WHITE);
   snprintf(s, sizeof s, "OF %d", times(t));
-  label(FONT26, s, x, COUNTER.y0 + 57, WHITE);
+  label(FONT26, s, x, b.y0 + 57, WHITE);
 }
 void under(const View& v) {
   if (v.mark) fastMark(v);
@@ -414,7 +440,8 @@ void tally(int x, int count, bool isKey) {
 }
 void map(const View& v) {
   for (int i = 0; i < WORLD_LEVELS; i++) badge(v, i);
-  label(FONT38, v.world ? "AGAIN" : "STEPS", 240, 138, INK);
+  static const char* const NAMES[N_WORLDS] = {"STEPS", "AGAIN", "JUMPS"};
+  label(FONT38, NAMES[v.world], 240, 138, INK);
   if (solvedIn(*v.save, v.world) == WORLD_LEVELS) for (const int x : {-90, 90}) goldStar(240 + x, 138, 19);   // the whole world is done
   if (v.world > 0) turnPage(v, PREV, -1);
   if (nextPage(*v.save, v.world)) turnPage(v, NEXT_WORLD, 1);
@@ -423,9 +450,9 @@ void map(const View& v) {
   tally(266, countIn(v.save->keys, v.world), true);
 }
 
-// ---- after the last level: every star and key round the rim, a world a side, and the robot in the middle
+// ---- after the last level: every star and key round the rim, world by world, and the robot in the middle
 constexpr int END_Y = 212, END_S = 42;   // the robot's face
-static_assert(N_WORLDS == 2, "the ending's rim has a side for each of two worlds");
+static_assert(N_WORLDS == 3, "the ending's rim has a third for each of three worlds");
 int hop(uint32_t ms) { const float a = sinf(ms % 628 * 0.005f); return (int)(a * a * 12); }
 void total(int x, const uint8_t* bits, bool isKey) {   // earned, out of every level
   int n = 0;
@@ -437,10 +464,10 @@ void total(int x, const uint8_t* bits, bool isKey) {   // earned, out of every l
 }
 void ending(const View& v) {
   for (int i = 0; i < N_LEVELS; i++) {
-    const float deg = 30 + i / WORLD_LEVELS * 165 + 135.0f / (WORLD_LEVELS - 1) * (i % WORLD_LEVELS);
+    const float deg = 30 + i / WORLD_LEVELS * 108 + 12 * (i % WORLD_LEVELS);
     int x, y;
     at(deg, 209, &x, &y);
-    if (hasBit(v.save->solved, i)) goldStar(x, y, 21); else canvas::disc(x, y, 12, HOLE_D);
+    if (hasBit(v.save->solved, i)) goldStar(x, y, 20); else canvas::disc(x, y, 12, HOLE_D);
     at(deg, 179, &x, &y);
     canvas::disc(x, y, 13, GOLD_L); key(x, y - 1, 5, hasBit(v.save->keys, i) ? GOLD_D : GHOST, GOLD_L);   // as on the map
   }
@@ -471,7 +498,8 @@ static canvas::Mover robotMover(const View& v) {   // on the board, then on the 
   if (v.winMs >= POPPED_MS) return {{faceX(v) - 20, 163, faceX(v) + 21, 204}, (int)v.ms};
   if (v.winMs) return {canvas::NONE, 0};   // the whole board moves
   const int x = BX + (int)((v.robot.x + 0.5f) * CELL), y = BY + (int)((v.robot.y + 0.5f) * CELL);
-  return {{x - 29, y - 29, x + 30, y + 30}, (int)mix(mix(0, v.robot), v.moving ? v.ms : 0)};
+  const int up = (int)ceilf(LEAP_PX * v.robot.up), m = 29 + (int)ceilf(8 * v.robot.up);
+  return {{x - m, y - m - up, x + m + 1, y + m + 1}, (int)mix(mix(0, v.robot), v.moving ? v.ms : 0)};
 }
 static canvas::Box badgeBox(int level) {
   const Spot s = BADGE[level % WORLD_LEVELS];
@@ -492,7 +520,7 @@ static canvas::Box bandBox(const View& v) {
   return b;
 }
 static int repeatMovers(const View& v, canvas::Mover* out) {
-  out[0] = {v.round ? COUNTER : canvas::NONE, v.round << 4 | v.loop};
+  out[0] = {v.round ? counterBox(v) : canvas::NONE, v.round << 4 | v.loop};
   out[1] = {v.band >= 0 ? bandBox(v) : canvas::NONE, v.band};
   return 2;
 }
@@ -505,8 +533,8 @@ static canvas::Mover underMover(const View& v) {   // the tray and the buttons
   const bool build = v.page == Page::Build;
   int pressed = v.nudge | (v.in && ui::pressing(*v.in, v.page == Page::Run ? STOP : v.page == Page::Win ? NEXT : GO)) << 1 | (v.winMs >= DANCE_MS) << 2;
   for (int i = 0; i < TRAY; i++) pressed |= (build && down(v, TRAY_AT[i])) << (3 + i);
-  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 8 | v.fast << 9 | v.mark << 10;
-  return {{64, 176, 416, 404}, pressed};
+  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 9 | v.fast << 10 | v.mark << 11;
+  return {{64, 136, 416, 404}, pressed};
 }
 static canvas::Mover stepMover(const View& v) {   // by itself: it glows on and off
   if (v.page != Page::Build) return {canvas::NONE, 0};
@@ -517,7 +545,7 @@ int movers(const View& v, canvas::Mover* out) {
   if (v.page == Page::Ending) { out[0] = {{182, END_Y - 90, 299, END_Y + 48}, (int)v.ms}; return 1; }
   if (v.page == Page::Map) return mapMovers(v, out);
   int n = 0;
-  out[n++] = {BOARD_PX, (int)mix(mix(0, v.trail), v.winMs < POPPED_MS ? v.winMs : POPPED_MS)};
+  out[n++] = {BOARD_PX, (int)mix(mix(mix(0, v.trail), v.hops), v.winMs < POPPED_MS ? v.winMs : POPPED_MS)};
   out[n++] = robotMover(v);
   out[n++] = v.hand >= 0 ? canvas::Mover{handBox(v.hand), (int)mix(0, v.hand)} : canvas::Mover{canvas::NONE, 0};
   for (int i = 0; i < SLOTS; i++) out[n++] = slotMover(v, i);

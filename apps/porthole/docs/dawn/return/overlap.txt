@@ -1,0 +1,26 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher
+a do tap 78 68,t 26,s title,a tilt 0 0 -1000,p do tap 48 108,b do tap 112 111,t 76,s together,t 160,s start
+p do tap 74 109,b tilt 280 -120 -940,t 36,b tilt 0 0 -1000,t 10,s split
+p do tap 49 62,b tilt -344 50 -940,t 32,b tilt 0 0 -1000,t 10,s recover
+p do tap 74 55,b tilt -140 -300 -940,t 19,b tilt 0 0 -1000,t 45,s bakery
+b tilt -260 -240 -940,t 14,b tilt 0 0 -1000,t 47,s bakery-in
+p do tap 49 110,b do tap 111 111,t 84,s pair-again,t 135,s backin
+p do tap 82 50,b tilt -64 -336 -940,t 20,b tilt 0 0 -1000,t 54,s bakery2
+p do tap 141 114,b tilt 144 -330 -940,t 33,b tilt 0 0 -1000,t 11,s distracted,t 29,s catches
+p do tap 112 35,t 26,s check-chest
+p do tap 55 130,t 21,p do tap 55 130,t 21,p do tap 55 130,t 25,s gold,p do tap 80 12,t 51,s follow-gold
+p do tap 86 29,t 35,s reunited,b tilt 46 -345 -940,p do tap 81 30,t 29,b tilt 0 0 -1000,t 7,s find-gold
+p do tap 80 67,t 26,s catchup,p do tap 109 47,b tilt 20 -320 -940,t 35,b tilt 0 0 -1000,t 14,s near-gold
+p do tap 111 76,t 22,s honey,b tilt -342 20 -940,p do tap 34 53,t 36,b tilt 0 0 -1000,t 9,s gold-route
+p do tap 26 77,b tilt -310 -125 -940,t 19,b tilt 0 0 -1000,t 7,s gold2,t 60,s gold2-rest
+p do tap 126 54,b tilt 300 -172 -940,t 37,b tilt 0 0 -1000,t 6,s overshoot
+p do tap 121 60,b tilt 312 -140 -940,t 32,b tilt 0 0 -1000,t 15,s gold-past
+p do tap 132 56,t 9,s bell-touch,t 33,s bell-touch2,b tilt 340 0 -940,t 24,s bell-tilt,b tilt 0 0 -1000,t 5
+b tilt 346 -32 -940,t 12,p do tap 139 58,t 21,s along,b tilt 0 0 -1000,t 10,s along2
+b tilt 227 -275 -940,p do tap 132 73,t 16,b tilt 340 0 -940,t 20,b tilt 0 0 -1000,t 10,s right
+p do tap 132 77,t 30,b tilt 298 120 -940,t 19,b tilt 0 0 -1000,t 8,s over-shelf
+b tilt 0 340 -940,t 11,b tilt 0 0 -1000,t 15,s gold-done,t 64,s gold-next,a do tap 125 36,t 23,s gold-book
+a do tap 80 11,t 22,p do tap 39 91,t 25,s imprecise,t 16,s imprecise2
+p do tap 58 90,t 5,s hit-shelf,p do tap 90 116,b tilt 0 345 -940,t 27,b tilt 0 0 -1000,t 8,s gold-down
+p do tap 48 109,b do tap 112 109,t 226,s rejoingold,p do tap 125 35,t 23,s saved
+quit

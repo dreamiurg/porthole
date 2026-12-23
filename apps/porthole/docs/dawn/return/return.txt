@@ -1,0 +1,46 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher
+a do tap 81 74,t 24,s dawn,a tilt 0 0 -1000,p do tap 50 110,b do tap 112 112,t 100,s paired,t 125,s at-start
+p do tap 53 46,t 8,s tapped-window,t 25,s at-window,p do tap 84 50,b tilt -50 -330 -940,t 21,b tilt 0 0 -1000,t 40,s bakery
+p do tap 141 114,b tilt 150 -320 -940,t 31,b tilt 0 0 -1000,t 13,s off-course,t 48,s stretched
+p do tap 113 35,t 20,s edge-map,p do tap 57 131,t 21,p do tap 57 131,t 21,s selected,p do tap 80 11,t 40,s follow
+p do tap 68 43,t 29,b tilt -120 258 -940,t 12,b tilt 0 0 -1000,t 8,s together,p do tap 40 48,b tilt -280 -190 -940,t 27,b tilt 0 0 -1000,t 10,s light2
+p do tap 46 54,b tilt -300 -110 -940,t 21,b tilt 0 0 -1000,t 10,s light-catch
+p do tap 65 35,b tilt 12 -325 -940,t 22,b tilt 0 0 -1000,t 9,s above-shelf
+p do tap 22 85,b tilt -328 0 -940,t 38,b tilt 0 0 -1000,t 9,s west
+p do tap 44 24,b tilt 41 335 -940,t 19,b tilt 0 0 -1000,t 10,s split2,t 46,s split3
+b tilt -120 -320 -940,t 23,b tilt 0 0 -1000,p do tap 62 20,t 22,s honey-one
+p do tap 72 116,t 32,b tilt 327 2 -940,p do tap 137 94,t 27,b tilt 0 0 -1000,t 7,s back
+b tilt 185 313 -940,t 7,b tilt 346 0 -940,p do tap 141 84,t 40,b tilt 0 0 -1000,t 7,s across
+p do tap 140 78,b tilt 338 5 -940,t 31,b tilt 0 0 -1000,t 6,s fly
+t 62,s whatnow,p do tap 125 35,t 15,s check-count
+p do tap 57 126,t 23,s gold,p do tap 81 12,t 33,s next-star
+p do tap 17 51,b tilt -304 -130 -940,t 31,b tilt 0 0 -1000,t 9,s second-box
+p do tap 137 57,b tilt 324 -162 -940,t 34,b tilt 0 0 -1000,t 7,s eastward
+p do tap 139 68,b tilt 340 0 -940,t 36,b tilt 0 0 -1000,t 8,s around
+p do tap 134 76,b tilt 342 -50 -940,t 27,b tilt 0 320 -940,t 17,b tilt 0 0 -1000,t 12,s third-box,t 57,s bring-home
+p do tap 54 93,t 8,s shelf,t 18,p do tap 88 117,b tilt -45 330 -940,t 21,b tilt 0 0 -1000,t 11,s past
+p do tap 84 97,b tilt -320 -90 -940,t 27,b tilt 0 0 -1000,t 13,s honey2,t 40,s next
+p do tap 43 91,t 17,p do tap 50 122,b tilt 0 330 -940,t 28,b tilt 0 0 -1000,t 12,s open
+p do tap 125 36,t 22,s treasure-count,p do tap 56 127,t 23,s mail,p do tap 56 127,t 22,s bells,p do tap 80 12,t 40,s finish-bell
+p do tap 45 121,b tilt -239 252 -940,t 29,b tilt 0 0 -1000,t 8,s follow-down
+p do tap 25 107,b tilt -313 134 -940,t 31,b tilt 0 0 -1000,t 7,s honey-route
+p do tap 20 106,b tilt -312 111 -940,t 35,b tilt 0 0 -1000,t 5,s honey-route2
+p do tap 17 89,b tilt -335 0 -940,t 25,b tilt 0 0 -1000,t 9,s honey3,t 49,s bell-pointer
+p do tap 119 56,b tilt 252 -239 -940,t 31,b tilt 0 0 -1000,t 8,s up1
+p do tap 108 27,b tilt 152 -313 -940,t 31,b tilt 0 0 -1000,t 7,s up2,p do tap 108 30,b tilt 115 -327 -940,t 29,b tilt 0 0 -1000,t 5,s up3
+p do tap 105 25,b tilt 160 -300 -940,t 25,b tilt 0 0 -1000,t 10,s bell,t 53,s bell-after
+p do tap 81 139,b tilt -16 338 -940,t 33,p do tap 80 136,t 30,p do tap 80 138,t 28,b tilt 0 0 -1000,t 7,s exit-route
+p do tap 91 92,b tilt 336 0 -940,t 12,b tilt 0 0 -1000,t 42,s village
+p do tap 144 79,b tilt 334 -12 -940,t 31,b tilt 0 0 -1000,t 8,s turn1,p do tap 86 25,b tilt 5 -343 -940,t 31,b tilt 0 0 -1000,t 9,s turn2
+p do tap 74 34,t 24,p do tap 73 31,b tilt 3 -340 -940,t 27,b tilt 0 0 -1000,t 8,s north
+p do tap 38 44,b tilt -232 -241 -940,t 29,b tilt 0 0 -1000,t 7,s turn3
+p do tap 69 29,b tilt -116 -330 -940,t 31,p do tap 72 25,b tilt 99 -338 -940,t 33,b tilt 0 0 -1000,t 7,s curve
+p do tap 76 33,t 35,p do tap 83 24,b tilt 28 -340 -940,t 26,b tilt 0 0 -1000,t 8,s curve2
+p do tap 78 28,t 25,p do tap 83 30,b tilt 111 -322 -940,t 30,b tilt 0 0 -1000,t 8,s northgate
+p do tap 94 51,b tilt 1 -333 -940,t 20,b tilt 0 0 -1000,t 49,s woods,a do tap 125 35,t 22,s map-a
+a do tap 80 12,t 23,p do tap 16 82,b tilt -341 7 -940,t 29,p do tap 18 81,t 30,b tilt 0 0 -1000,t 6,s lane
+p do tap 12 81,b tilt -342 5 -940,t 28,p do tap 9 82,t 29,p do tap 11 79,t 26,b tilt 0 0 -1000,t 8,s lane2
+p do tap 27 85,b tilt -345 0 -940,t 24,b tilt 0 0 -1000,t 7,s nut1,t 43,s nut2-guide
+p do tap 31 57,b tilt -236 -255 -940,t 29,b tilt 0 0 -1000,t 11,s northwoods,p do tap 80 11,t 5,s exit-help,t 16,p do hold 80 11,t 54,s exit
+a do tap 53 110,t 61,s rejoined,t 150,s again,a do tap 125 36,t 23,s retained,a do tap 79 11,t 25,a do hold 80 11,t 25,a do tap 80 11,t 28,s home
+quit

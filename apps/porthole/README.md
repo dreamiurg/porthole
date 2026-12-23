@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi and Windup.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup and Dawn.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -132,6 +132,24 @@ words on its list; a line that comes out wrong is never shown. Nothing is saved,
 
 Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 
+## Dawn
+
+Open **Dawn** on two Portholes running the same version. Choose **Tap** to walk to a point or hold
+to keep walking, or **Tilt** and hold still to set level. A tap on the field in
+Tilt resets that grip. The small arrow marks your hero. The gold star guides
+you around bends, and a check marks a finished bell. Split up to catch lights
+and the notes in Echo with your thread. The camera stays between you. Meet
+at a door to enter. Level the board before tilting back through the same door.
+
+Find the six bells that wake the deer. **Map** shows a dotted route and lets
+either player change the pair's goal. Visit a family, hunt for treasure or take
+a letter across the valley. **Tale** tells a story about the place. Tap the map
+to close it. Hold the top arrow to stop playing. The two profiles share finds
+when they pair and keep them for next time. Pair only with a friend nearby.
+The local radio broadcasts unencrypted game state without names or avatars.
+
+![Dawn in the Bakery, catching notes in Echo, checking the map and waking the deer](docs/dawn/return/pr.png)
+
 ## Windup: program a clockwork robot
 
 Open **Windup** and tap the arrows under the board: each one lands in a slot on the brass rim. Tap **WIND UP** and a
@@ -141,7 +159,7 @@ there, with the hand on the tile it stopped at, so you can see what went wrong. 
 at a time. Tap a tile on the rim to take it
 out: the next one you pick goes in its place. The second world brings two tiles that say
 "do that again": one repeats the tile just before it, the other everything before it, two, three or four times (tap it to
-change the number). Sixteen levels; no reading, no timer, and one short chime for a
+change the number). The third brings a jump: two squares at once, over a block. Twenty-four levels; no reading, no timer, and one short chime for a
 level solved.
 
 Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)

@@ -105,8 +105,27 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Spooky | 0 | candies | |
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
-| Windup | level number, 1 to 16 | tiles in the program | `par`: the tiles a key takes. Only levels solved |
+| Windup | level number, 1 to 24 | tiles in the program | `par`: the tiles a key takes. Only levels solved |
+| Dawn | 1 | total finds at the end of the grove | one win on each board, no warm-up while paired |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
+
+Dawn records `dawn_visit` on each board when the pair leaves an area or ends a walk.
+This event is available only at the personal level. The usual usage switch and queue apply.
+The local radio can delay upload until after play. Count each board as a separate
+observation. These events have no partner ID or pairing key.
+
+| Fields | Meaning |
+| --- | --- |
+| `game`, `area`, `mode` | Dawn, the area being left and this board's tap or tilt choice |
+| `secs`, `apart_ms` | Elapsed seconds in that visit and active frame time in milliseconds near full thread length |
+| `maps`, `resets`, `drop` | Map opens, grip resets and whether the pair broke up, including a partner leaving |
+| `finds`, `bells`, `mail`, `awake` | Cumulative totals out of 192 discoveries, six story bells and 12 deliveries, then 1 once the deer is awake |
+
+Compare visits per area and mode. A large share of time at the limit could
+mean players are testing the thread or stuck. Confirm it in play before changing
+reach. The finale is part of Hollow. Its round time runs from the latest pairing.
+A replayed area can have a higher starting count after the pair shares progress.
+No path, touch samples, gravity data or free text enter telemetry.
 
 Tangle also sends `tangle_round` once a round the player played (solo, together, or the Lab's practice: each crash
 there, and the round left by KNOBS, home or a new round), for tuning its tilt against how people actually play:

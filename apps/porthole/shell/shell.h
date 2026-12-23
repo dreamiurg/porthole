@@ -197,6 +197,8 @@ class Shell {
   bool left_ = false;                              // ... and the game has left the screen the round was played on
   char playScreen_[24] = {};                       // that screen's name
   uint32_t dueMs_ = 0, warmFrom_ = 0;            // the round's end; the open game's last frame
+  uint8_t tapLeft_ = 0; int tapX_ = 0, tapY_ = 0;  // the tap that brought it, for the game after it: its frames still to give, and where
+  InputTracker tap_;                               // makes those frames
   uint32_t warmStars_ = 0;                         // wallet_ when it opened
   uint32_t heldMs_ = 0;                            // the open game's clock stops while the warm-up is up: ms_ - this
   uint8_t quizBlob_[shell::BLOB_MAX];              // the active kid's quiz save, as loaded or last written
@@ -276,7 +278,7 @@ class Shell {
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
-  void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
+  void noteRound(const char* before); bool warmupNow(bool beforeUpdate); void keepTap(); void giveTap();
   bool warmupFits() const; void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);

@@ -1,0 +1,17 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher,a do tap 81 71,t 26,s title,a tilt 0 0 -1000,p do tap 47 112,b do tap 110 114,t 225,s field
+p do tap 124 35,t 22,s map,p do tap 80 12,p do tap 80 12,t 7,s double,t 23,s settled
+a do tap 123 34,a do tap 128 38,t 6,s doublemap,a do tap 83 12,a do tap 78 14,t 5,s rushback
+t 16,p down 80 12,t 9,s growing,p move 70 55,t 5,s away,p up,t 20,s cancel,t 40,s cancelend
+p down 80 12,t 12,s startcancel,p move 139 83,t 18,s offeast,t 27,s offeastheld,p up,t 40,s eastdone
+p down 124 35,t 9,s mapdragstart,p move 139 83,t 18,s mapdrag,t 28,s mapdragheld,p up,t 44,s mapdragend
+p do tap 139 83,t 18,s freshtap,t 24,s overthere,b tilt 345 0 -940,t 53,b tilt 0 0 -1000,t 15,s overshoot
+b tilt -345 0 -940,t 22,b tilt 0 0 -1000,t 13,s together,p do tap 118 37,t 10,p down 79 13,t 19,s tenwait,t 26,p up,t 14,s tenlift
+p do tap 81 13,t 21,s shortback,p down 80 12,t 8,p move 124 36,t 12,p up,t 21,s dragmap,p do tap 124 36,t 24,s inspect
+p down 79 13,t 10,s mapring,t 33,s frommap,p move 49 110,t 8,s overpicker,p up,t 21,s overlift
+p do tap 49 110,b do tap 112 110,t 25,s repair,t 194,s rejoined
+p do tap 51 45,t 13,s missed,p do tap 80 48,t 22,s doorway,b tilt 0 -345 -940,t 25,b tilt 0 0 -1000,t 26,s bakery
+p do tap 38 110,b tilt -240 240 -940,t 27,b tilt 0 0 -1000,t 6,s west
+p do tap 22 86,b tilt -345 0 -940,t 23,b tilt 0 0 -1000,t 4,s west2,p do tap 20 86,b tilt -345 0 -940,t 24,b tilt 0 0 -1000,t 5,s west3
+a do tap 126 34,a do tap 123 36,t 20,s bothsee,a do tap 80 10,a do tap 79 14,t 24,s bothback,p down 80 11,t 11,s fieldhold,t 33,s exitheld,t 28,p up,t 16,s exitlift
+a do tap 81 12,t 24,s launcheragain
+quit

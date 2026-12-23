@@ -1,6 +1,6 @@
 // Windup's look: a clockwork toy on a workbench, drawn in code at native 480x480. A brass ring with the program's slots,
 // a cream paper board with soft squares, a red tin robot with a key on its back, enamel tiles (teal forward, amber
-// turns, violet and berry repeats). Its own palette and its own lettering (Lilita One). Nothing borrowed from another game.
+// turns, blue jump, violet and berry repeats). Its own palette and its own lettering (Lilita One). Nothing borrowed from another game.
 #pragma once
 #include <math.h>
 #include <stdint.h>
@@ -18,9 +18,9 @@ struct Spot { int x, y; };
 constexpr int HIT = 12;
 constexpr Spot SLOT[SLOTS] = {{121, 27}, {144, 61}, {143, 102}, {120, 135}, {80, 147}, {40, 135}, {17, 102}, {16, 61}, {39, 27}};
 constexpr Spot BADGE[WORLD_LEVELS] = {{121, 27}, {146, 67}, {139, 112}, {103, 143}, {57, 143}, {21, 112}, {14, 67}, {39, 27}};
-constexpr int TRAY = 5;   // an arc under the board; world 1 shows the middle three
-constexpr Spot TRAY_AT[TRAY] = {{34, 81}, {54, 89}, {80, 89}, {106, 89}, {126, 81}};
-constexpr uint8_t TRAY_TILE[TRAY] = {AGAIN2, LEFT, FORWARD, RIGHT, ALL2};
+constexpr int TRAY = 6;   // an arc under the board, world 1 shows its middle three; world 3's jump is up the board's side
+constexpr Spot TRAY_AT[TRAY] = {{34, 81}, {54, 89}, {80, 89}, {106, 89}, {126, 81}, {42, 58}};
+constexpr uint8_t TRAY_TILE[TRAY] = {AGAIN2, LEFT, FORWARD, RIGHT, ALL2, JUMP};
 inline bool trayShown(int level, int i) { return taught(level, TRAY_TILE[i]); }
 constexpr Spot AGAIN = {80, 89}, PREV = {44, 80}, NEXT_WORLD = {116, 80};
 constexpr Spot FACE = {80, 81};                // the map's robot
@@ -28,9 +28,10 @@ inline bool nextPage(const Save& s, int world) { return world < N_WORLDS - 1 ? w
 // A repeat tile just tapped has a cross that takes it out: right beside it, each slot its own (one place for two slots took
 // the wrong one out), clear of the board's squares, the tray, WIND UP and STEP. Where it answers, and where it is drawn, nearer its tile.
 struct Cross { ui::Box hit; int x, y; };
-constexpr int REPEAT_SLOTS = 6;   // the most a level with repeats opens
+constexpr int REPEAT_SLOTS = 7;   // the most a level with repeats opens
 constexpr Cross CROSS[REPEAT_SLOTS] = {{{109, 41, 24, 22}, 121, 47}, {{109, 49, 24, 22}, 123, 60}, {{111, 105, 24, 22}, 126, 112},
-                                     {{88, 131, 24, 22}, 103, 142}, {{48, 131, 24, 22}, 62, 143}, {{25, 105, 24, 22}, 36, 114}};
+                                     {{88, 131, 24, 22}, 103, 142}, {{48, 131, 24, 22}, 62, 143}, {{25, 105, 24, 22}, 36, 114},
+                                     {{2, 69, 24, 22}, 14, 80}};
 constexpr bool crossesFit() {
   for (int i = FIRST_AGAIN; i < N_LEVELS; i++) if (LEVELS[i].slots > REPEAT_SLOTS) return false;
   return true;
@@ -43,7 +44,7 @@ constexpr ui::Box STOP = {56, 78, 48, 22};     // not where WIND UP was: a doubl
 constexpr ui::Box BOARD = {53, 26, 64, 50};    // a tap here while it runs, the fast-forward mark at its side included: twice as fast
 constexpr uint32_t WIGGLE_MS = 500, POINT_MS = 2500;   // a locked level tapped: it wiggles, and the hand points at the one to solve first
 
-struct Pose { float x = 0, y = 0, deg = 0; };   // the robot between squares: in squares, and degrees clockwise from up
+struct Pose { float x = 0, y = 0, deg = 0, up = 0; };   // the robot between squares: in squares, degrees clockwise from up, and off the ground, 1 the top of a jump
 struct View {
   Page page = Page::Map;
   Card card = Card::None;
@@ -56,6 +57,7 @@ struct View {
   Pose robot;
   bool moving = false;                // the key on its back turns
   uint64_t trail = 0;                 // the edges walked, trailBit()
+  uint64_t hops = 0;                  // the jumps made, hopBit()
   uint16_t gaps = 0;                  // Build: a bit a slot a tile was taken out of, open for another
   int next = 0;                       // Build: the slot the next tray tile drops into
   int lit = -1, glow = -1;            // the slot of the tile running now; of the one where the robot stands still
@@ -78,6 +80,7 @@ inline int trailBit(int x, int y, int dir) {   // the edge left (x, y) by, the s
   if (dir == 3) x--;
   return (y * GRID + x) * 2 + (dir == 0 || dir == 2);
 }
+inline int hopBit(int x, int y, int dir) { return trailBit(x - (dir == 3), y - (dir == 0), dir); }   // a jump from (x, y), the same bit from both its ends
 inline float slotDeg(int i) { return 38 + 35.5f * i; }
 inline float badgeDeg(int i) { return atan2f(BADGE[i].x - 80, 80 - BADGE[i].y) * 57.2958f + (BADGE[i].x < 80 ? 360 : 0); }
 
