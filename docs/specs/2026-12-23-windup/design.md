@@ -31,7 +31,9 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
   is no loop end. An arc is drawn inside the rim over the tiles the loop covers, with the count on it. Loops may
   nest (one level deep is all the levels need).
 - **Running:** the hand moves to each tile in turn, the tile lights, the robot acts (about 450 ms per tile, slower
-  on the first three levels, half as fast again in a long run; a tap on the board during a run doubles the speed). Inside a loop the hand jumps back and the arc's count ticks down.
+  on the first three levels, half as fast again in a long run; a tap on the board during a run doubles the speed, and
+  a small fast-forward mark on the board's edge says so from a level's second run on). Inside a loop the hand jumps
+  back and the arc's count ticks down.
 - **Winning:** the robot touching the star at any moment wins, even with tiles left.
 - **Not winning is gentle:** walking into a block or the edge makes the robot bump, shake its head and stop; a
   program that ends away from the star makes it look around. Either way it rolls back to the start, the program
@@ -44,6 +46,11 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
 - **Level map:** one page per world, 8 round badges on a ring. A level opens when the one before it is solved; a
   kid may replay any solved level. World 2 opens after 6 of world 1's 8 levels, so one hard level never blocks it;
   until then its page arrow is not there. A tap on the map's robot opens the level to play next.
+  A tap on a locked level wiggles it, and the clock hand points at the level to solve first. A world with every level
+  solved has a star either side of its name.
+- **Ending:** after the last level, the robot with every star and key earned and "MORE SOON"; the arrow after the last
+  world's map opens it again.
+- **Half-built programs** stay on their level until the game closes; they are not saved.
 - **Teaching:** level 1 uses the how-to card (TAP pose): "TAP AN ARROW" / "THEN WIND UP". The first loop level
   shows one card, "THIS ONE REPEATS", and the first that needs a loop end another, "REPEAT STOPS HERE"; the tray
   shows the loop end from that level on. No other text is needed to play.

@@ -43,7 +43,7 @@ class Game final : public App {
   Input in_;
   ui::FreshGate gate_;
   canvas::Frames<paint::MOVERS> frames_;
-  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0;
+  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0;
   Save save_{};
   Teach* teach_ = nullptr;
   bool dirty_ = false, home_ = false, fast_ = false, nudge_ = false, bumped_ = false, chime_ = false /* asked for */, chiming_ = false;
@@ -53,6 +53,8 @@ class Game final : public App {
   Run run_{board_, prog_};
   uint16_t gaps_ = 0;           // the slots tiles were taken out of: open until WIND UP
   int next_ = 0;                // the slot the next tray tile drops into: an open one, or the one after the last tile
+  struct Draft { Program prog; uint16_t gaps = 0; int next = 0; } drafts_[N_LEVELS];   // each level's rim as the kid left it, until it is solved or the game closes
+  int locked_ = -1;             // Map: the locked level just tapped
   int tapped_ = -1;             // the last slot emptied, at gapAt_
   int rounds_[SLOTS] = {};      // Run: each loop's rounds to go as the lit tile's turn began
   int lit_ = -1, glow_ = -1;
@@ -64,6 +66,9 @@ class Game final : public App {
   int pathN_ = 0;
   bool open_ = false;           // a level is open and not solved this time: "left" when the kid goes
   void map(int world);
+  void ending();
+  void keep();
+  void hintsOver();
   void open(int level);
   void build();
   paint::Card lesson() const;

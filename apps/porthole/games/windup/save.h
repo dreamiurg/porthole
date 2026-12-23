@@ -39,6 +39,11 @@ inline bool worldOpen(const Save& s, int world) { return world == 0 || solvedIn(
 inline bool levelOpen(const Save& s, int i) {
   return hasBit(s.solved, i) || (i % WORLD_LEVELS ? hasBit(s.solved, i - 1) : worldOpen(s, i / WORLD_LEVELS));
 }
+inline int toSolve(const Save& s, int world) {   // an open world's first level not solved, which is open; -1: none left
+  for (int i = world * WORLD_LEVELS; i < (world + 1) * WORLD_LEVELS; i++) if (!hasBit(s.solved, i)) return i;
+  return -1;
+}
+inline bool finished(const Save& s) { return hasBit(s.solved, N_LEVELS - 1); }   // the last level: the ending is there to see
 
 inline void seal(Save& s) { os::save::seal(&s, sizeof s, SAVE_MAGIC, SAVE_VERSION); }
 inline bool loadBlob(const void* data, size_t n, Save& out) {

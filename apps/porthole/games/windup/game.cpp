@@ -20,7 +20,8 @@ void Game::enter(const AppEnter& e) {
     if (e.who && e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
   teach_ = e.teach;
   in_ = Input{}; home_ = open_ = chime_ = chiming_ = false;
-  prog_ = {}; level_ = 0;
+  prog_ = {}; level_ = 0; close();
+  for (Draft& d : drafts_) d = {};
   frames_.reset();
   if (e.demo || !teach_ || teach_->due()) {   // straight to play: the how-to card over the level last opened
     open(save_.last);
@@ -53,20 +54,27 @@ void Game::report(const char* result) {
 }
 void Game::left() {   // gone from a level tried and not solved
   if (open_ && (runs_ || prog_.n)) report("left");
+  if (open_) keep();
   open_ = false;
 }
+void Game::keep() { drafts_[level_] = {prog_, gaps_, next_}; }
 void Game::map(int world) {
   left();
   page_ = paint::Page::Map; card_ = paint::Card::None;
-  world_ = world;
+  world_ = world; locked_ = -1;
+  gate_.shown(ms_);
+}
+void Game::ending() {
+  page_ = paint::Page::Ending;
   gate_.shown(ms_);
 }
 void Game::open(int level) {
   left();
-  if (level != level_) prog_ = {};   // the same level again keeps its program
+  const Draft& d = drafts_[level];
+  prog_ = d.prog; gaps_ = d.gaps; next_ = d.next; locked_ = -1;
   level_ = level; world_ = level / WORLD_LEVELS;
   board_ = Board(level);
-  runs_ = 0; levelAt_ = touchAt_ = ms_; open_ = true; glow_ = -1; close();
+  runs_ = 0; levelAt_ = touchAt_ = ms_; open_ = true; glow_ = tapped_ = -1;
   if (save_.last != level) { save_.last = (uint8_t)level; dirty_ = true; }
   card_ = lesson();
   build();
@@ -134,7 +142,7 @@ void Game::won() {
   page_ = paint::Page::Win;
   winAt_ = ms_;
   chime_ = true;
-  open_ = false;
+  open_ = false; drafts_[level_] = {};
   const bool key = earnsKey(prog_, level_);
   if (!hasBit(save_.solved, level_) || (key && !hasBit(save_.keys, level_))) dirty_ = true;
   setBit(save_.solved, level_);
@@ -149,7 +157,10 @@ void Game::won() {
 void Game::mapTaps() {
   for (int i = 0; i < WORLD_LEVELS; i++) {
     const int n = world_ * WORLD_LEVELS + i;
-    if (clicked(in_, paint::BADGE[i]) && levelOpen(save_, n)) return open(n);
+    if (!clicked(in_, paint::BADGE[i])) continue;
+    if (levelOpen(save_, n)) return open(n);
+    locked_ = n; lockedAt_ = ms_;
+    return;
   }
   if (clicked(in_, paint::FACE)) {   // the robot: on to the level to play next
     for (int i = 0, n = world_ * WORLD_LEVELS; i < N_LEVELS; i++, n = (n + 1) % N_LEVELS)   // from this world on, then round
@@ -157,7 +168,8 @@ void Game::mapTaps() {
     return open(save_.last);   // all solved
   }
   if (world_ > 0 && clicked(in_, paint::PREV)) return map(world_ - 1);
-  if (paint::nextWorld(save_, world_) && clicked(in_, paint::NEXT_WORLD)) return map(world_ + 1);
+  if (!paint::nextPage(save_, world_) || !clicked(in_, paint::NEXT_WORLD)) return;
+  if (world_ + 1 < N_WORLDS) map(world_ + 1); else ending();
 }
 void Game::tapSlot(int i) {   // no tile moves under the finger: one taken out leaves its place open, an empty slot takes the next tile
   if (i == tapped_ && ms_ - gapAt_ < DOUBLE_TAP_MS) return;
@@ -201,10 +213,15 @@ void Game::runTaps(uint32_t dt) {
 }
 void Game::winTaps() {
   if (dancing()) return;
-  if (clicked(in_, paint::AGAIN)) return open(level_);
+  if (clicked(in_, paint::AGAIN)) { keep(); return open(level_); }   // the program that solved it is there to better
   if (!ui::clicked(in_, paint::GO)) return;
-  if (level_ + 1 < N_LEVELS && levelOpen(save_, level_ + 1)) open(level_ + 1);
+  if (level_ + 1 == N_LEVELS) ending();
+  else if (levelOpen(save_, level_ + 1)) open(level_ + 1);
   else map(world_);
+}
+void Game::hintsOver() {
+  if (nudge_ && ms_ - nudgeAt_ >= NUDGE_MS) nudge_ = false;
+  if (locked_ >= 0 && ms_ - lockedAt_ >= paint::POINT_MS) locked_ = -1;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   const uint32_t gap = ms - ms_, dt = gap > MAX_FRAME_MS ? MAX_FRAME_MS : gap;
@@ -213,7 +230,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   gate_.filter(in_, ms_);
   if (in.down) touchAt_ = ms_;
   if (ui::onSign(in_)) { if (page_ == paint::Page::Map) home_ = true; else map(world_); return; }
-  if (nudge_ && ms_ - nudgeAt_ >= NUDGE_MS) nudge_ = false;
+  hintsOver();
   if (card_ != paint::Card::None) {
     if (in_.tap) { card_ = card_ == paint::Card::HowTo ? lesson() : paint::Card::None; gate_.shown(ms_); }
     return;
@@ -225,6 +242,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
       runTaps(dt);
       break;
     case paint::Page::Win: winTaps(); break;
+    case paint::Page::Ending: break;   // the sign goes back to the map
   }
 }
 
@@ -268,6 +286,9 @@ void Game::render() {
   paint::View v;
   v.page = page_; v.card = card_; v.ms = ms_; v.level = level_; v.save = &save_; v.world = world_;
   v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.glow = glow_; v.gaps = gaps_; v.next = next_; v.bumped = bumped_; v.nudge = asking();
+  v.mark = page_ == paint::Page::Run && runs_ > 1; v.fast = fast_;
+  v.locked = locked_; v.lockedMs = ms_ - lockedAt_;
+  if (locked_ >= 0) v.hand = paint::badgeDeg(toSolve(save_, world_) % WORLD_LEVELS);
   const bool dance = dancing();
   if (page_ == paint::Page::Run || dance) {
     v.hand = handDeg();
@@ -284,7 +305,7 @@ void Game::render() {
 const char* Game::screenName() const {
   static const char* const CARDS[] = {"", "windup_card", "windup_loop_card", "windup_end_card"};
   if (card_ != paint::Card::None) return CARDS[(unsigned)card_];
-  static const char* const N[] = {"windup_map", "windup_build", "windup_run", "windup_win"};
+  static const char* const N[] = {"windup_map", "windup_build", "windup_run", "windup_win", "windup_ending"};
   return N[(unsigned)page_];
 }
 void Game::debugPrint() {
@@ -293,9 +314,9 @@ void Game::debugPrint() {
   const Robot& r = run_.robot();
   int solved = 0, keys = 0;
   for (int i = 0; i < N_LEVELS; i++) { solved += hasBit(save_.solved, i); keys += hasBit(save_.keys, i); }
-  printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d glow=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d solved=%d keys=%d]\n",
+  printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d glow=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d locked=%d solved=%d keys=%d]\n",
          screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, glow_, gaps_, next_,
-         r.x, r.y, r.dir, runs_, fast_, solved, keys);
+         r.x, r.y, r.dir, runs_, fast_, locked_ + 1, solved, keys);
 }
 void Game::debugCmd(const char* cmd) {
   int n;

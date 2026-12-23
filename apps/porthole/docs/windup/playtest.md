@@ -69,9 +69,6 @@ the wrong place. "The white circle is where the next one goes. I tap another hol
 
 ## Left as it is
 
-- After level 16 NEXT opens the level map; there is no ending yet.
-- A locked level does not react to a tap, a row not yet run is lost when the kid leaves for the launcher, and the
-  double speed on a tap on the board is not announced.
 - "WIND UP" is hard to read at 6; its place and its colour carry it.
 - The orange glow marks where the robot bumped, not the tile that was wrong. Finding that one is the puzzle.
 - A tile cannot be pushed in between two others; the ones after it are taken out and laid again.
@@ -85,3 +82,38 @@ are a model's, and levels 6 to 8, 11 and 16 will most likely take a child more t
 Screens: ![Windup: a program, a run, a prize, a loop running, the loop end's card, the level map](pr.png)
 Inputs: the same taps, played in full, are `tests/playtests/ea_windup.txt`; every level's program is played through the
 tray and the rim in `host/test_windup.cpp`.
+
+## The ending and the first-play gaps (2026-12-23)
+
+What changed: an ending after level 16, a locked level that wiggles while the hand points at the one to solve, half-built
+programs kept until the game closes, and a fast-forward mark from a level's second run on.
+
+- **Builds:** `1a12b85adc598bfede2e1098585f674963e70db8d486e1343cc55601bfbcf1c5` first, then the final
+  `7918b305388108929b9bcebb8f0dde92240b7028c5d408222ef54a87b3127831`.
+- **Persona:** Mika, 6: reads short words letter by letter, has used a tablet, has never programmed, taps 5-8 logical px off
+  centre, double-taps, gets bored in 20-30 s of nothing. A fresh agent that saw only frames.
+- **Brief:** "Carry on with your robot game and finish what's left", from a save with levels 1 to 15 solved and twelve
+  keys (a fixture made with debug commands), stopping at anything new to say what it means before tapping on; then "There's
+  a new game with a robot. Find it and play it" on a fresh profile until Mika would stop; then the locked levels,
+  half-built rows and second runs, by visible controls. The final build got a replay of what had changed.
+- **Level 16:** solved on the sixth try, with the key. On the ending: "The winning page! Robot is jumping." "Stars all
+  round, I got them all." "More soon. Not now." More to play now? "No." Mika found it again from the map at once.
+- **First play:** levels 1 to 6 in 2, 1, 4, 2, 2 and 4 runs; Mika would stop at 7, tired of turning. A locked level:
+  "Do 7 first." The mark: "Go fast!" Rows left half built, open places too, were as expected.
+
+| Finding | Resolution |
+| --- | --- |
+| minor: the ending's keys are dark and read as not earned | Gold, and pale where not earned, as on the map |
+| nit: the mark covers the board's corner square | Moved off the squares; taps under it count too |
+| nit: slivers of squares round the prize page | Gone |
+| minor: going to the launcher empties a half-built row | Left: it is kept while the game stays open, not saved |
+| minor: the ending's robot does not answer a tap, nor do all sixteen keys get more | Left: the page is an ending, not a toy; the way back is clear |
+| nit: a tap 8 px off the mark's right side misses it | Left: another tap works |
+
+After the replay the map's drawing code was tidied (`6f092d0441df7cbbf3f7cbeffc30f73f1f17562338e7796b6ce81f892aa4a42d`):
+both input files give the same frames, byte for byte.
+
+Judgment on the final build: ready. Not tested: levels 9 to 15 by this persona, sound, real fingers and real children.
+
+Screens: ![The ending, the last world done, a locked level tapped, the fast-forward mark](ending.png)
+Inputs, a line a call: `ending-inputs-later.txt` and `ending-inputs-first.txt`.
