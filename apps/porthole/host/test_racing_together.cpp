@@ -91,7 +91,7 @@ struct Kid {
   Game::Screen screen() const { return g.screen(); }
 };
 
-const char* const NAMES[4] = {"Sam", "Oki", "Kai", "Mia"};
+const char* const NAMES[5] = {"Sam", "Oki", "Kai", "Mia", "Pia"};
 struct Room {
   Air air;
   std::vector<std::unique_ptr<MemRadio>> radio;
