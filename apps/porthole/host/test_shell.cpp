@@ -1958,10 +1958,10 @@ struct QuizStub : StubApp {
   void enter(const AppEnter& e) override { StubApp::enter(e); warmup = e.warmup; state = QUIZ_ASKING; }
 };
 struct PlayStub : StubApp {   // a game with a play page and a results page, and the clock it was given
-  const char* page = "play"; uint32_t sawMs = 0;
+  const char* page = "play"; uint32_t sawMs = 0; Input saw;
   PlayStub() : StubApp("Game") {}
   const char* screenName() const override { return page; }
-  void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; }
+  void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; saw = in; }
 };
 static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid, int n = 2) {   // Device 1/3's switch (playtest c7)
   const uint8_t on1 = 1; st.save("sys", "warmup", &on1, 1);
@@ -1989,13 +1989,32 @@ static void warmupAfterResult() {
   int updates = game.updated;
   tapAt(sh, ms, {0, 0, 160, 160}); assert(!sh.warming() && game.updated == updates + 1);   // the result first: too soon
   frame(sh, ms, Input{}); updates = game.updated; const uint32_t saw = game.sawMs;
-  tapAt(sh, ms, {0, 0, 160, 160});   // moving on from the result: the cards, and the tap does not reach the game
+  tapAt(sh, ms, {60, 110, 40, 20});   // moving on from the result: the cards, and the tap waits for the answer
   assert(sh.warming() && quiz.warmup == 1 && sh.surface() == quiz.surface() && game.updated == updates);
   quiz.saving = true; quiz.payload = 7; frame(sh, ms, Input{});
   uint32_t stored = 0; assert(st.load("quiz", "s1", &stored, sizeof stored) == sizeof stored && stored == 7);
   quiz.saving = false; quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{});
   assert(!sh.warming() && quiz.left == 1 && game.updated == updates && on(sh, "results"));
   frame(sh, ms, Input{}); assert(game.updated == updates + 1 && game.sawMs == saw + 700);   // its clock stood still
+}
+// The tap that brought the card reaches the game once it is answered ("Try again" needs no second one), but not once
+// the kid left by the card's house: it was for a page that is gone.
+static void warmupGivesTheTap() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  PlayStub game; QuizStub quiz; App* apps[] = {&game, &quiz};
+  warmupOn(sh, st, apps, "Kai"); assert(sh.openApp("Game"));
+  roundEnds(sh, ms, game); game.page = "results"; frame(sh, ms, Input{}); frame(sh, ms, Input{}); frame(sh, ms, Input{});
+  tapAt(sh, ms, {60, 110, 40, 20}); assert(sh.warming());
+  quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{}); frame(sh, ms, Input{});
+  assert(game.saw.pressed && game.saw.down && !game.saw.tap && game.saw.x == 80 && game.saw.downY == 120);
+  frame(sh, ms, Input{}); assert(ui::clicked(game.saw, {60, 110, 40, 20}) && game.saw.tap && !game.saw.down);
+  frame(sh, ms, Input{}); assert(!game.saw.pressed && !game.saw.released);
+  roundEnds(sh, ms, game); game.page = "results"; frame(sh, ms, Input{}); frame(sh, ms, Input{}); frame(sh, ms, Input{});
+  tapAt(sh, ms, {60, 110, 40, 20}); assert(sh.warming());
+  home(sh, ms, quiz);
+  assert(sh.openApp("Game") && sh.warming());
+  quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{});
+  frame(sh, ms, Input{}); assert(!sh.warming() && !game.saw.pressed && !game.saw.down);
 }
 // A game that moves on by itself (Marble Kick's next level): the cards come as play starts again. Not in the quiz.
 static void warmupMovesOnByItself() {
@@ -2805,7 +2824,7 @@ int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName(); tapsOnAPageThatCame();
   systemDefaults();
   failingSavesToldToGrownUp(); deadStoreRuns(); shutStoreNotice(); starsWaitForTheSave(); sideStore();
-  scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself(); warmupStaysOwed(); warmupOwedAcrossExits();
+  scheduleClosesGame(); warmupAfterResult(); warmupGivesTheTap(); warmupMovesOnByItself(); warmupStaysOwed(); warmupOwedAcrossExits();
   familyAllowanceFlow();
   zoneSelectionFlow();
   windowSettingsFlow(); firstDayPlays(); breakInAGame(); clockBackRefills(); clockForwardKeepsSession();

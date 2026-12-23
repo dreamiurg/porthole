@@ -312,7 +312,7 @@ void Shell::openIdx(int k) {
   app_->enter(e);
   played_.open(app_->name(), ms_, app_->screenName());
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
-  warm_ = due_ = false; heldMs_ = 0; rounds_ = telemetry::roundsEnded();
+  warm_ = due_ = false; tapLeft_ = 0; heldMs_ = 0; rounds_ = telemetry::roundsEnded();
   go(SH_APP);
   if (card) { warmFrom_ = ms_; startWarmup(); }
 }
@@ -874,12 +874,13 @@ void Shell::drawRest() {
 void Shell::updateGame() {
   char before[sizeof playScreen_];
   snprintf(before, sizeof before, "%s", app_->screenName());
+  if (tapLeft_) giveTap();
   app_->update(now_, ms_ - heldMs_, in_);
   warmFrom_ = ms_;   // the game's last frame: a warm-up from here stops its clock here
   noteRound(before);
 }
 void Shell::updateApp() {
-  if (warmupNow(true)) startWarmup();   // the tap that moves on from a round's results opens it, swallowed
+  if (warmupNow(true)) { startWarmup(); keepTap(); }   // the tap that moves on from a round's results opens it, and waits
   if (warm_) updateWarmup(); else updateGame();
   played_.tick(ms_, activity_.idleMs(ms_) >= shell::IDLE_MS, app_->screenName());
   if (shown().wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }

@@ -76,9 +76,10 @@ class Game final : public App {
   void draw() const;
   void drawAnswer() const;
   void drawDone() const;
-  void drawOnes() const;
+  bool onesUp() const;
+  void drawOnes() const;   // a missed 1 x n or n x 1, as groups of dots
   void fastTime(char* t, size_t n) const;   // the done page's time against the best
-  void slowDown();   // debugCmd("slow")   // a missed 1 x n or n x 1, as groups of dots
+  void slowDown();   // debugCmd("slow")
   uint32_t elapsed() const;   // a fast round's running time
   void heading(int number, bool redo) const;   // "k of n", "One more try", and a fast round's time
   bool heldTitle();
