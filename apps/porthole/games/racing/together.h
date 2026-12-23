@@ -2,7 +2,7 @@
 // friends at an arcade: while Rally's track cards are open, a board shows the faces of the boards near it and Race!;
 // everyone who taps it within a few seconds is in (os/party.h: the lobby, the lock, the host). Locked, each board sends
 // its whole state as one small payload (Wire) about 20 times a second, so a lost one changes nothing. The host (the
-// party's lowest address still there) runs the rivals and sends them along; the others drive their own cars and show
+// race's lowest address still there) runs the rivals and sends them along; the others drive their own cars and show
 // the host's rivals. What goes over the air: the profile's name and avatar (the party's), the levels, the car's place
 // on the track, and nothing else about the kid (AGENTS.md rule 4).
 #pragma once
@@ -13,7 +13,7 @@
 
 namespace racing::together {
 constexpr uint32_t MAGIC = 0x33594C52;   // "RLY3"
-constexpr uint8_t VERSION = 4;
+constexpr uint8_t VERSION = 5;   // 5: a late host stays in and another board starts the race (Stage::Late)
 // Rally's id in the party's frames: Rally in the high nibble, its Wire version in the low, so boards on different Rally
 // versions never meet in the lobby (0.45.9 sent 1 with Wire version 2).
 constexpr uint8_t GAME = 0x10 | VERSION;
@@ -32,8 +32,9 @@ constexpr int STARS = 2, STAR_RACES = 5;   // stars for each finish together, fo
 // WIND_FULL_S s.
 constexpr float TAILWIND = 0.08f, WIND_FROM_S = 1, WIND_FULL_S = 5;
 
-// What a board is doing, as the others see it.
-enum class Stage : uint8_t { Idle, Grip, Ready, Race, Done };
+// What a board is doing, as the others see it. Late: on Results, its kid did not tap Again in time, and another board
+// starts the next race.
+enum class Stage : uint8_t { Idle, Grip, Ready, Race, Done, Late };
 
 // finishMs: when it crossed the line on the race clock of the board that runs it (ms since its GO, holds included).
 struct Bot { float dist, x, vx, speed; uint32_t finishMs; uint16_t boostMs, airMs; uint8_t finished, pad[3]; };

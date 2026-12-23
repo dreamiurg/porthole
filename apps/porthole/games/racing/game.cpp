@@ -23,7 +23,7 @@ void Game::enter(const AppEnter& e) {
   track_ = 0;
   loadKids(e);
   start(race_, TRACK[track_], seed_, raceLevel());
-  duo_ = host_ = raced_ = gone_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
+  duo_ = host_ = raced_ = gone_ = late_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
   radio_ = lan::radio();
@@ -417,7 +417,7 @@ void Game::updateResults() {
   // A first race's Results draw Race again and Tracks big; they do the same.
   if (ui::clicked(in_, wasFirst_ ? paint::AGAIN_BIG : paint::REPLAY)) {
     if (missed()) return;   // the page says why: their race first
-    if (duo_ && party_.left() > 1) { raced_ = gone_ = false; go(Screen::Calibrate); return; }   // Again: the party stays
+    if (duo_ && here() > 1) { raced_ = gone_ = late_ = false; go(Screen::Calibrate); return; }   // Again: the party stays
     endTogether();
     startRace();
   } else if (ui::clicked(in_, wasFirst_ ? paint::FIRST_TRACKS : paint::RESULT_TRACKS)) { endTogether(); go(Screen::Tracks); }
