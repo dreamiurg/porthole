@@ -3,7 +3,7 @@
 A first programming puzzle for kids who have never programmed. A clockwork robot must reach a star on a 5x5 board. The
 kid taps command tiles into slots on the brass rim, taps WIND UP, and a clock hand sweeps the rim while the robot does
 one tile a tick. The program literally goes round. World 1, Steps, is order (forward and turns); world 2, Again, is
-loops. Taps only: no tilt, and nothing to read to play.
+repeats, which come after what they repeat. Taps only: no tilt, and nothing to read to play.
 
 Design, and the level set with its checker: `docs/specs/2026-12-23-windup/` at the repo root. Rules and levels are the
 design's: change them there first, then here.
@@ -12,8 +12,8 @@ design's: change them there first, then here.
 
 | File | Holds |
 | --- | --- |
-| `levels.h` | The 16 levels: map (25 characters), open slots, a par program (par is its length), and the tiles `laid` on the rim until it is solved. |
-| `rules.h` / `rules.cpp` | `Program` (tiles on the rim and what a tap does to them), `Board`, `Robot`, `Run` (one tile a step, a stack of loops). No drawing, no clock. |
+| `levels.h` | The 16 levels: map (25 characters), open slots, and a par program (par is its length). |
+| `rules.h` / `rules.cpp` | `Program` (tiles on the rim and what a tap does to them), `Board`, `Robot`, `Run` (one tile a step, a count for each repeat). No drawing, no clock. |
 | `save.h` | The save and which levels and worlds are open. |
 | `render.h` / `render.cpp` | The palette, every page, the layout (`SLOT`, `TRAY_AT`, `BADGE`, `GO`...) and the movers. |
 | `game.h` / `game.cpp` | The `App`: pages Map, Build, Run, Win, Ending, the cards, timings, the chime, telemetry, debug commands. |
@@ -27,32 +27,36 @@ design's: change them there first, then here.
   up (playtest findings). The next tray tile goes to the first open place, or to the empty slot the kid taps; the white
   ring (`Game::next_`) shows which. WIND UP closes the open places. A second tap within `DOUBLE_TAP_MS` is the same
   tap. `Program` itself never has a hole: the open places are `Game::gaps_`, a bit a slot.
-- A loop tile in its slot goes x2, x3, x4 and round to x2: a tap on it never takes it out (playtest finding: one tap past
-  x4 lost most players their loop). Its way out is a cross, up for `CROSS_MS` after the tap and tied to the tile by its violet, a
+- A repeat tile in its slot goes x2, x3, x4 and round to x2: a tap on it never takes it out (playtest finding: one tap past
+  x4 lost most players their tile). Its way out is a cross, up for `CROSS_MS` after the tap and tied to the tile by its colour, a
   neck and a rim (never red: that read as "wrong"); any other tap puts it away. `paint::CROSS`: a place
-  for each slot, beside its tile and clear of the squares, the tray and WIND UP.
-- A loop repeats every tile up to its loop end, or to the end of the program with none. Loops nest. A loop end with no
-  loop open does nothing.
-- A loop's band covers every slot it will repeat, the empty ones too: to its end, or to the last open slot. It is a
-  pocket to fill, seen before anything runs (playtest feedback: nobody could tell what a loop would repeat).
-- A round done, the hand sweeps back to the loop's own tile (`Phase::Back`: `BACK_MS` on the way, `BACK_HOLD_MS` there),
-  the band lit, never a jump. To the loop's tile, not the first one after it: with one tile in the loop the hand would
-  not move at all. The counter beside the board ("2 OF 4", the innermost loop at work) ticks as it lands; the loop's
-  tile keeps its own number, so no two numbers run against each other.
+  for each slot, beside its tile and clear of the squares, the tray, WIND UP and STEP.
+- "Again" repeats the one tile before it, "all again" everything before it, x2 x3 x4 in all (`Program::from`). An "again" after
+  a repeat repeats what that one did. One with nothing before it does nothing and is grey, never an error.
+- A repeat's band covers what it repeats and itself; an "again" inside an "all again" has its own, on the inner half.
+- Once more, the hand sweeps back to the first tile repeated (`Phase::Back`, `BACK_MS`), the band lit, never a jump. The
+  counter beside the board ("2 OF 4", the innermost repeat at work) ticks as it lands; the tile keeps its own number.
+- WIND UP runs the whole program, always from the start. STEP does the next command and stops: each time round of a repeat
+  is a step, and the counter goes with it. Nothing else: no step back, no jump to a tile (a product decision: run and step,
+  as in a debugger). A second tap on STEP within `STEP_AGAIN_MS` is the same tap; a later one finishes the command under way
+  and goes on, but never past a miss. After the last command STEP plays out what is left: the repeat lighting up, the look round.
 - Touching the star wins at once, tiles left or not. A block or the edge is a bump: a shake of the head and the run is
-  over. Either way the robot rolls back, the program stays, and the tile that was lit keeps a glow until the
-  program changes: orange after a bump, pale when the tiles just ran out. The dotted trail stays as long, faded, after STOP
-  too: the walk is there to compare with the tiles.
+  over. A miss leaves the robot where it stopped, the hand on that tile with a ring round it (orange after a bump, pale
+  when the tiles just ran out), and the dotted trail (playtest feedback: with a long program nobody remembers which tile
+  went wrong once the robot is back). The tray is back
+  while it still shakes its head: a tap to mend the program must not be lost (playtest finding). The next WIND UP or STEP rolls it back and starts from the first tile. Any change
+  to the program (`rewind(false)`) rolls it back too and clears the trail: never a run on from the middle of a changed one.
   No lives, no timer, nothing lost, no word like FAIL.
 - The star is for a level solved, the gold key for par tiles or fewer; a key once won is never taken back. A level
   solved without its key shows the number of slots a key allows, and a small key on the last of them from then on.
 - Pace: `TICK_MS` a tile on every level, and in it the hand first, then the robot's move, then a rest: a kid has to
-  match each move to its tile (playtest feedback: twice this pace was too fast even for a grown-up). Twice as fast
+  match each move to its tile (playtest feedback: twice this pace was too fast even for a grown-up). In a run, twice as fast
   after a tap on the board, once the fast-forward mark is up, and back after another. From a level's second run on, or
   `LONG_RUN` tiles into the first, a fast-forward mark on the board's edge says so (gold once tapped). A tile lights
   as the hand reaches it.
-- STOP is not where WIND UP was: a double tap on WIND UP must not stop the run, and the tray does not answer for
-  `DOUBLE_TAP_MS` after STOP, where an arrow comes up (playtest findings).
+- STOP finishes the square under way and leaves the robot standing there, and STEP goes on from it. It is not where WIND UP
+  was: a double tap on WIND UP must not stop the run, and the tray does not answer for `DOUBLE_TAP_MS` after STOP, where an
+  arrow comes up (playtest findings).
 - A program left half built stays, its open places too, until the game closes (`Game::drafts_`, never in the save). A
   level solved starts with an empty rim the next time; its prize page's round arrow keeps the program.
 - After level 16 NEXT opens the ending: a star and a key round the rim for each level, pale where not earned, the totals, "MORE SOON". The
@@ -64,26 +68,24 @@ design's: change them there first, then here.
 
 `host/test_windup.cpp` proves the levels: each par program wins and fits its slots, world 1's par is the shortest
 there is, and of all the programs that fit a world 2 level's slots (it runs every one) none wins
-without a loop. Never add a level it has not proven.
+without a repeat, from level 13 on without an "all again" (playtest finding: the walk from level 12 won the staircases). Never add a level it has not proven.
 
 ## Teaching
 
-The how-to card (`os/howto.h`, pose TAP) over the level while `AppEnter::teach` is due. Loops are taught by a loop at
-work, with no card (playtest feedback: a card said "repeats" and the player still could not build one): watch, change,
-fill, then build. Level 9 opens with its par program laid; level 10 with its loop on x2, two squares short, and a
-white ring (`howto::ring`) pulsing round that number until it is x4 (gone at x3, it read as "right now", a playtest
-finding); level 11 with an empty loop x3; level 12 with nothing; level 13 (`FIRST_END`) with a loop and its end, the
-band stopping there, for the kid to go on after. Laid tiles are ordinary tiles; they are there until the level is
-solved, whenever its rim has no tile of the kid's own. The tray shows a loop end only from `FIRST_END` on. WIND UP
+The how-to card (`os/howto.h`, pose TAP) over the level while `AppEnter::teach` is due. No level opens with tiles laid and
+no card explains a repeat (playtest feedback: a program laid to watch did not teach how to build one; the tile's meaning
+has to be plain from its place, after the action). "Again" alone is in the tray from `FIRST_AGAIN`, "all again" from
+`FIRST_ALL`. STEP has no card: it glows on and off after a
+miss until it is tried once in a visit (`stepped_`; playtest finding: a grown-up saw it and never pressed it). WIND UP or STEP
 with an empty rim lights the tray, and so does `IDLE_HINT_MS` without a touch. The first level solved is
 `teach->done()`; until then the game opens straight on a level, later on the map.
 
 ## Look
 
 A toy on a workbench, flat fills and one soft shadow, at native 480x480 (not pixel art, `docs/pixel-art.md`): brass rim,
-cream paper, a red tin robot with a key on its back, enamel tiles, teal forward, amber turns, violet loops. A violet
-strap on the rim joins the slots a loop covers, and a violet counter beside the board says which round runs. `canvas::Frames`
-repaints only the movers that changed; anything else that changes a page belongs in `paint::look`.
+cream paper, a red tin robot with a key on its back, enamel tiles, teal forward, amber turns, violet again, berry
+all again. A strap in that colour on the rim joins the slots a repeat covers, and a counter in it beside the board says which
+round runs. `canvas::Frames` repaints only the movers that changed; anything else that changes a page belongs in `paint::look`.
 
 ## Save, sound, telemetry
 
@@ -96,7 +98,7 @@ repaints only the movers that changed; anything else that changes a page belongs
 
 - Screens: `windup_map`, `windup_build`, `windup_run`, `windup_win`, `windup_ending`, `windup_card`.
 - `debug` prints `[windup page= level= world= prog= tiles= slots= lit= round= glow= cross= trail= gaps= next= robot= runs= fast= locked= solved= keys=]` (`prog` in
-  F L R, 2 3 4 for loops, E for a loop end; `cross` is the slot with a cross up, `trail` the squares walked; `robot` is x, y, heading).
+  F L R, 2 3 4 for again, X Y Z for all again x2 x3 x4; `lit` is the tile at work or where the robot stands, `glow` the slot a miss stopped at, -1 without one; `cross` is the slot with a cross up, `trail` the squares walked; `robot` is x, y, heading).
 - `dbg level N` opens a level, `dbg par` lays its par program.
 - Playtests `ea_windup`, `eb_windup_monkey`. Report: `docs/windup/playtest.md`.
 - Board check, once: nine slots on the rim under a real small finger.

@@ -1,6 +1,6 @@
 // Windup's levels: two worlds of eight, in play order. The table, and what each level has to prove, is
 // docs/specs/2026-12-23-windup/design.md; host/test_windup.cpp proves it for this one (the par program wins, world 1's
-// par is the shortest there is, no world 2 level can be done without a loop).
+// par is the shortest there is, no world 2 level can be done without a repeat).
 // A level's number is its place here and its bit in the save: append only, never reorder.
 #pragma once
 #include <string.h>
@@ -9,12 +9,11 @@
 namespace windup {
 constexpr int GRID = 5;          // the board is GRID x GRID squares
 constexpr int WORLD_LEVELS = 8;
-constexpr int FIRST_LOOP = 8, FIRST_COUNT = 9, FIRST_END = 12;   // from 0: the first level with a loop, the one to change its count on, and the first made for a loop end
+constexpr int FIRST_AGAIN = 8, FIRST_ALL = 12;   // from 0: the first level with an "again" tile in its tray, and with an "all again"
 struct Level {
   const char* map;   // GRID rows of GRID, top to bottom: '.' floor, '#' block, '*' star, ^ > v < the robot and where it faces
   uint8_t slots;     // how many of the rim's slots are open
-  const char* par;   // a program that earns the key, one letter a tile: F L R, 2 3 4 a loop, E its end
-  const char* laid = "";   // tiles already on the rim until the level is solved: watch a loop, change one, fill one, go on after one
+  const char* par;   // a program that earns the key, one letter a tile: F L R, 2 3 4 again, X Y Z all again x2 x3 x4
 };
 constexpr Level LEVELS[] = {
     // 1: Steps
@@ -27,14 +26,14 @@ constexpr Level LEVELS[] = {
     {"..*..##...........##....^", 9, "LFFRFFFF"},   // 7: Two walls
     {"*.........#.........^....", 9, "FRFLFFFLF"},   // 8: The long way
     // 2: Again
-    {"..*...................^..", 2, "4F", "4F"},   // 9: Again, again
-    {"..........^...*..........", 3, "R4F", "R2F"},   // 10: Turn, then loop
-    {"...*...........^.........", 5, "3FRFL", "3"},   // 11: Stairs
-    {"....*...............^....", 6, "4FRFL"},   // 12: Big stairs
-    {"....*.####.####.####^####", 6, "4FER4F", "4FE"},   // 13: Loop, then walk
-    {"..*.................^....", 6, "2FFRFL"},   // 14: Tall stairs
-    {">.......................*", 6, "4FRFL"},   // 15: Down the stairs
-    {"......###..###..###.^###*", 5, "34FER"},   // 16: Round the block
+    {"..*...................^..", 2, "F4"},   // 9: Again, again
+    {"..........^...*..........", 3, "RF4"},   // 10: Turn, then again
+    {".............*......^....", 5, "F2RF3"},   // 11: Two counts
+    {"....*.####.####.####^####", 5, "F4RF4"},   // 12: Up and over
+    {"...*.#.........^.........", 5, "FRFLY"},   // 13: Stairs
+    {"....*#..............^....", 5, "FRFLZ"},   // 14: Big stairs
+    {"..*..#..............^#...", 6, "F2RFLX"},   // 15: Tall stairs
+    {"......###..###..###.^###*", 4, "F4RY"},   // 16: Round the block
 };
 constexpr int N_LEVELS = sizeof LEVELS / sizeof LEVELS[0];
 constexpr int N_WORLDS = N_LEVELS / WORLD_LEVELS;

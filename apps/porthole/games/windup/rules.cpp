@@ -8,23 +8,23 @@ bool Program::insert(int i, uint8_t tile, int open) {
   t[i] = tile;
   return true;
 }
-void Program::count(int i) { t[i] = t[i] == LOOP4 ? (uint8_t)LOOP2 : (uint8_t)(t[i] + 1); }
+void Program::count(int i) { t[i] = (uint8_t)(times(t[i]) == 4 ? t[i] - 2 : t[i] + 1); }
 void Program::remove(int i) {
   if (i < 0 || i >= n) return;
   for (n--; i < n; i++) t[i] = t[i + 1];
 }
-int Program::closer(int i) const {
-  int depth = 0;
-  for (int k = i + 1; k < n; k++) {
-    if (isLoop(t[k])) depth++;
-    else if (t[k] == END && depth-- == 0) return k;
+int Program::from(int i) const {
+  if (!isRepeat(t[i])) return -1;
+  int first = -1, last = -1;   // an "again" after a repeat repeats what that one did: its tile, or all
+  for (int k = 0; k < i; k++) {
+    if (isAll(t[k])) last = first;
+    else if (!isRepeat(t[k])) { last = k; if (first < 0) first = k; }
   }
-  return n;
+  return isAll(t[i]) ? first : last;
 }
-int Program::openLoops(int i) const {
-  int open = 0;
-  for (int k = 0; k < i; k++) if (isLoop(t[k])) open++; else if (t[k] == END && open) open--;
-  return open;
+int Program::within(int i, int k) const {
+  for (k = k > i ? k : i; k < n; k++) if (from(k) >= 0 && from(k) <= i) return k;
+  return -1;
 }
 Program Program::from(const char* par) {
   Program p;
@@ -42,32 +42,26 @@ Board::Board(int level) {
   }
 }
 
-void Run::again(int after) {
-  Frame& f = stack_[depth_ - 1];
-  if (--f.left) { pc_ = f.from; return; }
-  depth_--;
-  pc_ = after;
-}
 Step Run::step() {
   if (pc_ >= p_.n) return Step::DONE;
   const uint8_t t = p_.t[pc_];
-  Step out = Step::LOOPED;
-  if (isLoop(t)) {
-    stack_[depth_++] = {(uint8_t)(pc_ + 1), (uint8_t)times(t)};
-    pc_++;
-  } else if (t == END) {
-    if (depth_) again(pc_ + 1); else pc_++;   // an end with no loop (its loop was taken out) does nothing
-  } else {
-    if (t != FORWARD) { r_.dir = (uint8_t)((r_.dir + (t == RIGHT ? 1 : 3)) & 3); out = Step::MOVED; }
-    else if (b_.block(r_.x + DX[r_.dir], r_.y + DY[r_.dir])) return Step::BUMPED;
-    else { r_.x = (int8_t)(r_.x + DX[r_.dir]); r_.y = (int8_t)(r_.y + DY[r_.dir]); out = b_.star(r_) ? Step::WON : Step::MOVED; }
-    pc_++;
+  if (isRepeat(t)) {
+    const int from = p_.from(pc_);
+    if (from >= 0 && ++passes_[pc_] < times(t)) { pc_ = from; return Step::LOOPED; }
+    passes_[pc_++] = 0;   // done: afresh when an outer one comes round
+    return Step::LOOPED;
   }
-  while (pc_ >= p_.n && depth_) again(p_.n);   // the end of the program ends every loop left open
+  Step out = Step::MOVED;
+  if (t != FORWARD) r_.dir = (uint8_t)((r_.dir + (t == RIGHT ? 1 : 3)) & 3);
+  else if (b_.block(r_.x + DX[r_.dir], r_.y + DY[r_.dir])) return Step::BUMPED;
+  else { r_.x = (int8_t)(r_.x + DX[r_.dir]); r_.y = (int8_t)(r_.y + DY[r_.dir]); if (b_.star(r_)) out = Step::WON; }
+  pc_++;
   return out;
 }
-int Run::left(int i) const {
-  for (int d = 0; d < depth_; d++) if (stack_[d].from == i + 1) return stack_[d].left;
-  return times(p_.t[i]);
+bool Run::over() const {
+  Run r = *this;
+  Step s;
+  while ((s = r.step()) == Step::LOOPED) {}
+  return s == Step::DONE;
 }
 }  // namespace windup

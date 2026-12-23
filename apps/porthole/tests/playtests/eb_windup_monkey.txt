@@ -1,5 +1,5 @@
 # Chaos in Windup under ASan/UBSan: random gestures over the tray, the rim, the board and the map, from a first play and
-# from a loop level; afterwards a real screen.
+# from a level with both repeats; afterwards a real screen.
 reset
 profile Ana 6
 app windup

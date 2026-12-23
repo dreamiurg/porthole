@@ -1,0 +1,723 @@
+
+tap 17 69
+wait 200
+wait 1200
+tap 57 93
+wait 200
+wait 300
+tap 83 93
+wait 200
+wait 300
+tap 83 93
+wait 200
+wait 300
+tap 110 86
+wait 200
+wait 300
+tap 83 93
+wait 200
+wait 300
+tap 77 86
+wait 200
+wait 300
+tap 77 86
+wait 200
+wait 300
+tap 77 86
+wait 200
+wait 400
+tap 60 108
+wait 200
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+tap 85 116
+wait 200
+wait 1500
+tap 60 107
+wait 200
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+wait 916
+tap 42 31
+wait 200
+wait 700
+tap 54 93
+wait 200
+wait 500
+tap 60 107
+wait 200
+wait 9000
+tap 104 114
+wait 200
+wait 900
+tap 104 114
+wait 200
+wait 1000
+tap 104 114
+wait 200
+wait 1000
+tap 104 114
+wait 200
+wait 1000
+tap 104 114
+wait 200
+wait 1000
+tap 104 114
+wait 200
+wait 1000
+tap 104 114
+wait 200
+wait 1000
+tap 21 106
+wait 200
+wait 700
+tap 82 93
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 9000
+tap 42 31
+wait 200
+wait 600
+tap 82 93
+wait 200
+wait 600
+tap 60 107
+wait 200
+wait 9500
+tap 84 116
+wait 200
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+tap 37 84
+wait 200
+wait 900
+tap 82 93
+wait 200
+wait 800
+tap 60 107
+wait 200
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+tap 123 31
+wait 200
+wait 900
+tap 123 31
+wait 200
+wait 900
+tap 60 107
+wait 200
+wait 4500
+tap 145 64
+wait 200
+wait 900
+tap 122 30
+wait 200
+wait 900
+tap 123 50
+wait 200
+wait 800
+tap 82 93
+wait 200
+wait 800
+tap 37 84
+wait 200
+wait 900
+tap 145 64
+wait 200
+wait 500
+tap 145 64
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+tap 84 116
+wait 200
+wait 1500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 900
+tap 147 106
+wait 200
+wait 400
+tap 147 106
+wait 200
+wait 600
+tap 60 107
+wait 200
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+tap 84 116
+wait 200
+wait 1500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 800
+tap 83 152
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+wait 833
+tap 84 116
+wait 200
+wait 1500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 800
+tap 83 152
+wait 200
+wait 500
+tap 83 152
+wait 200
+wait 500
+tap 147 64
+wait 200
+wait 400
+tap 147 64
+wait 200
+wait 500
+tap 60 107
+wait 200
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+tap 84 116
+wait 200
+wait 1500
+wait 3000
+tap 84 116
+wait 200
+wait 1500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 37 84
+wait 200
+wait 500
+tap 147 106
+wait 200
+wait 500
+tap 54 93
+wait 200
+wait 500
+tap 130 84
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+tap 147 106
+wait 200
+wait 600
+tap 119 113
+wait 200
+wait 700
+tap 123 137
+wait 200
+wait 600
+tap 56 93
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 60 107
+wait 200
+wait 12000
+tap 83 152
+wait 200
+wait 600
+tap 60 107
+wait 200
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+wait 1250
+tap 84 116
+wait 200
+wait 1500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 56 93
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 130 84
+wait 200
+wait 500
+tap 83 152
+wait 200
+wait 400
+tap 83 152
+wait 200
+wait 600
+tap 60 107
+wait 200
+wait 17000
+tap 84 116
+wait 200
+wait 1500
+tap 84 116
+wait 200
+wait 1500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 56 93
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 130 84
+wait 200
+wait 500
+tap 60 107
+wait 200
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+wait 333
+drag 79 147 39 134
+wait 200
+wait 700
+tap 123 31
+wait 200
+wait 400
+tap 145 64
+wait 200
+wait 400
+tap 145 106
+wait 200
+wait 400
+tap 122 138
+wait 200
+wait 400
+tap 83 152
+wait 200
+wait 600
+tap 65 145
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 56 93
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 130 84
+wait 200
+wait 800
+tap 60 107
+wait 200
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+wait 1166
+tap 84 116
+wait 200
+wait 100
+tap 84 116
+wait 200
+wait 1500
+tap 82 93
+wait 200
+wait 400
+tap 82 93
+wait 200
+wait 400
+tap 60 107
+wait 200
+wait 500
+tap 83 90
+wait 200
+wait 120
+tap 83 90
+wait 200
+wait 1200
+tap 60 107
+wait 200
+wait 500
+tap 83 90
+wait 200
+wait 400
+tap 83 90
+wait 200
+wait 900
+tap 60 107
+wait 200
+wait 900
+tap 123 31
+wait 200
+wait 100
+wait 4000
+tap 60 107
+wait 200
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+wait 300
+tap 145 106
+wait 200
+wait 120
+tap 145 106
+wait 200
+wait 600
+tap 37 84
+wait 200
+wait 120
+tap 37 84
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 900
+tap 79 12
+wait 200
+wait 900
+wait 1500
+tap 42 30
+wait 200
+wait 1200
+tap 122 138
+wait 200
+wait 500
+tap 105 128
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 500
+tap 106 66
+wait 200
+wait 300
+wait 3500
+wait 2000
+tap 83 90
+wait 200
+wait 300
+tap 79 12
+wait 200
+wait 900
+tap 17 69
+wait 200
+wait 1200
+tap 60 107
+wait 200
+wait 900
+tap 112 68
+wait 200
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+wait 666
+tap 82 93
+wait 200
+wait 500
+tap 113 92
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 56 93
+wait 200
+wait 500
+tap 82 93
+wait 200
+wait 500
+tap 104 113
+wait 200
+wait 900
+tap 104 113
+wait 200
+wait 900
+tap 104 113
+wait 200
+wait 900
+tap 130 84
+wait 200
+wait 700
+tap 60 107
+wait 200
+wait 1000
+tap 112 68
+wait 200
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+tap 83 92
+wait 200
+wait 900
+tap 104 113
+wait 200
+wait 900
+tap 60 107
+wait 200
+wait 400
+tap 113 67
+wait 200
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+tap 83 92
+wait 200
+wait 1000
+tap 60 107
+wait 200
+wait 300
+tap 113 67
+wait 200
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+wait 500
+tap 83 116
+wait 200
+wait 1500
+tap 122 138
+wait 200
+wait 500
+tap 126 122
+wait 200
+wait 300
+wait 3000
+tap 83 116
+wait 200
+wait 1500
+tap 60 107
+wait 200
+wait 11000
+tap 60 107
+wait 200
+wait 600
+tap 115 67
+wait 200
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 416
+wait 4000
+tap 145 106
+wait 200
+wait 500
