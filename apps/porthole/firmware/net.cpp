@@ -35,6 +35,7 @@
 #include "psram.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
+#include "esp_rom_sys.h"
 #include "esp_partition.h"
 #include "nvs_stores.h"
 #include "spools.h"
@@ -1024,9 +1025,10 @@ void tellBoot() {
   if (g_oldDevice[0]) telemetry::emit("device_id_changed", {telemetry::P("old", g_oldDevice)});
   if (r != ESP_RST_PANIC && r != ESP_RST_INT_WDT && r != ESP_RST_TASK_WDT && r != ESP_RST_WDT && r != ESP_RST_BROWNOUT) return;
   using telemetry::P;
+  const telemetry::Prop code = P("code", (long)esp_rom_get_reset_reason(0));   // the chip's own: "wdt" is six of them
   const crumb::Seen* c = board::lastCrash();   // where the last run was (crumb.h); none from a build without it
-  if (!c) { telemetry::emit("crashed", {P("reset", resetName(r))}); return; }
-  telemetry::emit("crashed", {P("reset", resetName(r)), P("stage", c->stage), P("screen", c->screen), P("job", c->job),
+  if (!c) { telemetry::emit("crashed", {P("reset", resetName(r)), code}); return; }
+  telemetry::emit("crashed", {P("reset", resetName(r)), code, P("stage", c->stage), P("screen", c->screen), P("job", c->job),
                               P("ms", c->ms), P("core0", c->core0), P("core1", c->core1)});
 }
 // A finished send: drop what was taken (unless the settings changed under it), and when to send next.

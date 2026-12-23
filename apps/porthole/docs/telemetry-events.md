@@ -33,8 +33,8 @@ as its `screenName()` names its screens (it must anyway: the sim and the playtes
 The shell also sends `player_selected` {avatar, age}; the firmware `device_started` {reset, channel},
 `device_id_changed` {old} (personal level only; every boot while the settings still hold the random id an older build
 made, `old`, so its events can be joined to the chip-made `device`) and `crashed`
-{reset, stage, screen, job, ms, core0, core1} after a panic, a watchdog or a brown-out: where the run before was
-(`firmware/crumb.h`, kept in RTC memory through the reset). `stage` the main loop's phase (`input`, `update_screen`,
+{reset, code, stage, screen, job, ms, core0, core1} after a panic, a watchdog or a brown-out: where the run before was
+(`firmware/crumb.h`, kept through the reset in RTC memory and in internal RAM, whichever is left). `stage` the main loop's phase (`input`, `update_screen`,
 `shell`, `render`, `present`, `light`, `radio`, `serial`, `battery`, `sleep`, `end`, or `setup`), `screen` the
 shell's or the game's screen name, `job` the radio job on core 0 (`telemetry`, `clock`, `zone`, `nearby`, `radar`,
 `check`, `scan`, `test`, `lookup`, or `none`); after a task watchdog only, `core0` and `core1` the task each core ran
