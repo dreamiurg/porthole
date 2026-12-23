@@ -75,7 +75,7 @@ void Game::open(int level) {
   if (!prog_.n) { prog_ = startRow(level); close(); }
   level_ = level; world_ = level / WORLD_LEVELS;
   board_ = Board(level);
-  runs_ = 0; levelAt_ = touchAt_ = ms_; stopAt_ = ms_ - DOUBLE_TAP_MS; open_ = true; glow_ = tapped_ = -1;
+  runs_ = 0; levelAt_ = touchAt_ = ms_; stopAt_ = ms_ - DOUBLE_TAP_MS; open_ = true; tapped_ = -1; changed();
   if (save_.last != level) { save_.last = (uint8_t)level; dirty_ = true; }
   card_ = paint::Card::None;
   build();
@@ -83,7 +83,7 @@ void Game::open(int level) {
 void Game::build() {
   page_ = paint::Page::Build;
   gate_.shown(ms_);   // the tray comes up where STOP was
-  lit_ = -1; trail_ = 0; nudge_ = false;
+  lit_ = cross_ = -1; nudge_ = false;
   run_ = Run(board_, prog_);
 }
 
@@ -92,7 +92,7 @@ void Game::wind() {
   page_ = paint::Page::Run;
   run_ = Run(board_, prog_);
   runs_++;
-  fast_ = false; trail_ = 0; glow_ = -1; close();
+  fast_ = false; changed(); close();
   path_[0] = {board_.start.x, board_.start.y}; pathN_ = 1;
   handFrom_ = 0; ticks_ = 0;
   light();
@@ -187,12 +187,17 @@ void Game::mapTaps() {
 }
 void Game::tapSlot(int i) {   // no tile moves under the finger: one taken out leaves its place open, an empty slot takes the next tile
   if (i == tapped_ && ms_ - gapAt_ < DOUBLE_TAP_MS) return;
-  const int k = tileAt(gaps_, i), was = prog_.n;
+  const int k = tileAt(gaps_, i);
   if (gapAt(gaps_, i)) { next_ = i; return; }
-  if (k >= was) { next_ = afterLast(gaps_, was); return; }
-  prog_.tap(k);
-  glow_ = -1;
-  if (prog_.n == was) return;
+  if (k >= prog_.n) { next_ = afterLast(gaps_, prog_.n); return; }
+  if (!isLoop(prog_.t[k])) return takeOut(i);
+  prog_.count(k);
+  changed();
+  cross_ = i; crossAt_ = ms_;   // a tap on the count never loses the loop: its cross does
+}
+void Game::takeOut(int i) {
+  prog_.remove(tileAt(gaps_, i));
+  changed();
   tapped_ = i; gapAt_ = ms_;
   gaps_ |= 1u << i;
   gaps_ &= (1u << afterLast(gaps_, prog_.n)) - 1;   // none after the last tile
@@ -205,17 +210,20 @@ void Game::drop(uint8_t tile) {   // from the tray, into the next place
   const bool end = !gapAt(gaps_, next_);
   gaps_ &= ~(1u << next_);
   next_ = end && next_ + 1 < slots ? next_ + 1 : firstOpen(gaps_, prog_.n);
-  glow_ = -1; nudge_ = false;
+  changed(); nudge_ = false; tapped_ = -1;
 }
 void Game::close() { gaps_ = 0; next_ = prog_.n; }
 bool Game::asking() const {   // an empty rim: WIND UP was tapped, or the kid is looking for what to do
   return nudge_ || (page_ == paint::Page::Build && !prog_.n && ms_ - touchAt_ > IDLE_HINT_MS && ms_ / 600 % 2);
 }
 void Game::buildTaps() {
+  const int cross = cross_;
+  if (in_.released) cross_ = -1;   // any other tap puts it away
   for (int i = 0; i < LEVELS[level_].slots; i++) if (clicked(in_, paint::SLOT[i])) return tapSlot(i);
   for (int i = 0; i < paint::TRAY && pressAt_ - stopAt_ >= DOUBLE_TAP_MS; i++) {   // an arrow stands where STOP was
-    if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) drop(paint::TRAY_TILE[i]);
+    if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) return drop(paint::TRAY_TILE[i]);
   }
+  if (cross >= 0 && ui::clicked(in_, paint::CROSS[cross].hit)) return takeOut(cross);   // last: its box's corners reach under the edges of slots and arrows
   if (!ui::clicked(in_, paint::GO)) return;
   if (prog_.n) return wind();
   nudge_ = true; nudgeAt_ = ms_;   // nothing to run: the tray lights up
@@ -235,6 +243,7 @@ void Game::winTaps() {
 }
 void Game::hintsOver() {
   if (nudge_ && ms_ - nudgeAt_ >= NUDGE_MS) nudge_ = false;
+  if (cross_ >= 0 && ms_ - crossAt_ >= CROSS_MS && !in_.down && !in_.released) cross_ = -1;   // not under a finger
   if (locked_ >= 0 && ms_ - lockedAt_ >= paint::POINT_MS) locked_ = -1;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
@@ -320,6 +329,7 @@ void Game::render() {
   v.in = &in_;
   v.winMs = winMs();
   v.point = pointed();
+  v.cross = cross_;
   canvas::Mover m[paint::MOVERS];
   const int n = paint::movers(v, m);
   frames_.render(m, n, paint::look(v), [&] { paint::draw(v); });
@@ -336,13 +346,13 @@ void Game::debugPrint() {
   const Robot& r = run_.robot();
   int solved = 0, keys = 0;
   for (int i = 0; i < N_LEVELS; i++) { solved += hasBit(save_.solved, i); keys += hasBit(save_.keys, i); }
-  printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d round=%d glow=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d locked=%d solved=%d keys=%d]\n",
-         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, page_ == paint::Page::Run ? round_ : 0, glow_, gaps_, next_,
+  printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d round=%d glow=%d cross=%d trail=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d locked=%d solved=%d keys=%d]\n",
+         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, page_ == paint::Page::Run ? round_ : 0, glow_, cross_, __builtin_popcountll(trail_), gaps_, next_,
          r.x, r.y, r.dir, runs_, fast_, locked_ + 1, solved, keys);
 }
 void Game::debugCmd(const char* cmd) {
   int n;
   if (sscanf(cmd, "level %d", &n) == 1 && n >= 1 && n <= N_LEVELS) open(n - 1);
-  else if (!strcmp(cmd, "par") && page_ == paint::Page::Build) { prog_ = Program::from(LEVELS[level_].par); close(); }
+  else if (!strcmp(cmd, "par") && page_ == paint::Page::Build) { prog_ = Program::from(LEVELS[level_].par); changed(); close(); }
 }
 }  // namespace windup

@@ -27,7 +27,10 @@ design's: change them there first, then here.
   up (playtest findings). The next tray tile goes to the first open place, or to the empty slot the kid taps; the white
   ring (`Game::next_`) shows which. WIND UP closes the open places. A second tap within `DOUBLE_TAP_MS` is the same
   tap. `Program` itself never has a hole: the open places are `Game::gaps_`, a bit a slot.
-- A loop tile in its slot goes x2, x3, x4, then out.
+- A loop tile in its slot goes x2, x3, x4 and round to x2: a tap on it never takes it out (playtest finding: one tap past
+  x4 lost most players their loop). Its way out is a cross, up for `CROSS_MS` after the tap and tied to the tile by its violet, a
+  neck and a rim (never red: that read as "wrong"); any other tap puts it away. `paint::CROSS`: a place
+  for each slot, beside its tile and clear of the squares, the tray and WIND UP.
 - A loop repeats every tile up to its loop end, or to the end of the program with none. Loops nest. A loop end with no
   loop open does nothing.
 - A loop's band covers every slot it will repeat, the empty ones too: to its end, or to the last open slot. It is a
@@ -38,7 +41,8 @@ design's: change them there first, then here.
   tile keeps its own number, so no two numbers run against each other.
 - Touching the star wins at once, tiles left or not. A block or the edge is a bump: a shake of the head and the run is
   over. Either way the robot rolls back, the program stays, and the tile that was lit keeps a glow until the
-  program changes: orange after a bump, pale when the tiles just ran out.
+  program changes: orange after a bump, pale when the tiles just ran out. The dotted trail stays as long, faded, after STOP
+  too: the walk is there to compare with the tiles.
   No lives, no timer, nothing lost, no word like FAIL.
 - The star is for a level solved, the gold key for par tiles or fewer; a key once won is never taken back. A level
   solved without its key shows the number of slots a key allows, and a small key on the last of them from then on.
@@ -91,8 +95,8 @@ repaints only the movers that changed; anything else that changes a page belongs
 ## Debug and tests
 
 - Screens: `windup_map`, `windup_build`, `windup_run`, `windup_win`, `windup_ending`, `windup_card`.
-- `debug` prints `[windup page= level= world= prog= tiles= slots= lit= round= glow= gaps= next= robot= runs= fast= locked= solved= keys=]` (`prog` in
-  F L R, 2 3 4 for loops, E for a loop end; `robot` is x, y, heading).
+- `debug` prints `[windup page= level= world= prog= tiles= slots= lit= round= glow= cross= trail= gaps= next= robot= runs= fast= locked= solved= keys=]` (`prog` in
+  F L R, 2 3 4 for loops, E for a loop end; `cross` is the slot with a cross up, `trail` the squares walked; `robot` is x, y, heading).
 - `dbg level N` opens a level, `dbg par` lays its par program.
 - Playtests `ea_windup`, `eb_windup_monkey`. Report: `docs/windup/playtest.md`.
 - Board check, once: nine slots on the rim under a real small finger.

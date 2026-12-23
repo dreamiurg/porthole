@@ -26,7 +26,8 @@ constexpr uint16_t BRASS = rgb(0xdcae55), BRASS_L = rgb(0xf3d38c), BRASS_D = rgb
                    VIOLET_L = rgb(0x9a78dc), VIOLET_D = rgb(0x412477), STRAP = rgb(0xcbb8ee), STRAP_IN = rgb(0x9f83dc),
                    RED = rgb(0xd63a2c), RED_L = rgb(0xf27a62), RED_D = rgb(0x8f1f1a), GOLD = rgb(0xf6b81f),
                    GOLD_D = rgb(0xb67a08), GOLD_L = rgb(0xffe7a0), GHOST = rgb(0xe0d2ad), WOOD = rgb(0x7d5230),
-                   WOOD_L = rgb(0xa5754a), WOOD_D = rgb(0x573517), HALO = rgb(0xfff3b8), GLOW = rgb(0xf4582a);
+                   WOOD_L = rgb(0xa5754a), WOOD_D = rgb(0x573517), HALO = rgb(0xfff3b8), GLOW = rgb(0xf4582a),
+                   TRAIL_OLD = rgb(0x8fbfa9);   // the last run's, faded
 constexpr int R_SLOT = 201, TILE_R = 32;                 // the slots' ring, a tile
 constexpr int BX = 158, BY = 87, CELL = 33;              // the board's first square, px
 constexpr canvas::Box BOARD_PX = {150, 79, 333, 262};    // the board with its frame and its shadow
@@ -191,6 +192,19 @@ void straps(const View& v) {   // each loop's band, behind every slot it repeats
     strap(slotDeg(seat(v.gaps, i)), slotDeg(bandEnd(v, i)), depth ? 22 : 38, i == v.band ? HALO : depth ? STRAP_IN : STRAP);
   }
 }
+void cross(const View& v) {   // takes the loop tile out: its enamel, so it is that tile's and no verdict on the tap (red read as "wrong")
+  const Cross& c = CROSS[v.cross];
+  const int tx = SLOT[v.cross].x * 3, ty = SLOT[v.cross].y * 3, x = c.x * 3, y = c.y * 3;
+  for (int i = TILE_R; i < 60; i += 4) canvas::disc(tx + (x - tx) * i / 60, ty + (y - ty) * i / 60, 9, VIOLET_D);   // a neck, tile to cross
+  const bool p = v.in && ui::pressing(*v.in, c.hit);
+  const int dy = p ? 3 : 0;
+  if (!p) canvas::disc(x, y + 3, 28, VIOLET_D);
+  canvas::disc(x, y + dy, 28, VIOLET_D); canvas::disc(x, y + dy, 24, WHITE);
+  for (const int s : {-1, 1}) {
+    const int q[8] = {x - 14, y + dy - s * 9, x - 9, y + dy - s * 14, x + 14, y + dy + s * 9, x + 9, y + dy + s * 14};
+    canvas::poly(q, 4, VIOLET);
+  }
+}
 void hole(int x, int y, bool next) {   // next: where the next tile drops
   canvas::disc(x, y, TILE_R - 1, next ? WHITE : HOLE_D);
   canvas::disc(x, y + (next ? 0 : 2), TILE_R - (next ? 5 : 3), HOLE);
@@ -211,6 +225,7 @@ void slots(const View& v) {
     } else {
       if (i == v.lit) canvas::disc(x, y, TILE_R + 6, HALO);
       else if (i == v.glow) canvas::disc(x, y + 1, TILE_R + (v.bumped ? 7 : 5), v.bumped ? GLOW : HALO);
+      else if (i == v.cross) canvas::disc(x, y + 1, TILE_R + 5, VIOLET_D);
       tile(x, y, v.prog->t[k], v.page == Page::Build && down(v, SLOT[i]));
     }
     if (keyOwed && i == par(v.level) - 1) keyMark(x, y);   // solved before, no key yet: on the last slot it allows
@@ -237,11 +252,11 @@ canvas::Box handBox(float deg) {
 }
 
 // ---- the board
-void trail(uint64_t edges) {
+void trail(uint64_t edges, uint16_t c) {
   for (int i = 0; i < GRID * GRID * 2; i++) {
     if (!(edges >> i & 1)) continue;
     const int x = BX + i / 2 % GRID * CELL + CELL / 2, y = BY + i / 2 / GRID * CELL + CELL / 2;
-    for (int k = 0; k <= 3; k++) canvas::disc(x + (i & 1 ? 0 : k * 11), y + (i & 1 ? k * 11 : 0), 2, TEAL_L);
+    for (int k = 0; k <= 3; k++) canvas::disc(x + (i & 1 ? 0 : k * 11), y + (i & 1 ? k * 11 : 0), 2, c);
   }
 }
 void block(int x, int y) {
@@ -279,7 +294,7 @@ void board(const View& v) {
     const int x = BX + i % GRID * CELL, y = BY + i / GRID * CELL;
     canvas::roundBox({x + 1, y + 1, x + CELL - 1, y + CELL - 1}, 6, SQUARE);
   }
-  trail(v.trail);
+  trail(v.trail, v.page == Page::Build ? TRAIL_OLD : TEAL_L);
   for (int i = 0; i < GRID * GRID; i++)
     if (v.board->block(i % GRID, i / GRID)) block(BX + i % GRID * CELL, BY + i / GRID * CELL);
   const int sx = BX + v.board->starX * CELL + CELL / 2, sy = BY + v.board->starY * CELL + CELL / 2;
@@ -483,7 +498,7 @@ uint32_t look(const View& v) {
   uint32_t k = mix(mix(mix(0, v.page), v.card), v.level);
   k = mix(k, v.in && ui::pressingSign(*v.in));
   if (v.page == Page::Ending) return k;
-  if (v.page != Page::Map) return mix(mix(mix(mix(k, v.prog->n), v.prog->t), v.gaps), v.next);
+  if (v.page != Page::Map) return mix(mix(mix(mix(mix(mix(k, v.prog->n), v.prog->t), v.gaps), v.next), v.cross), v.cross >= 0 && v.in && ui::pressing(*v.in, CROSS[v.cross].hit));
   k = mix(mix(mix(mix(k, v.world), v.save->solved), v.save->keys), v.locked);
   for (int i = 0; i < WORLD_LEVELS; i++) k = mix(k, down(v, BADGE[i]));
   return mix(mix(k, down(v, PREV)), down(v, NEXT_WORLD));
@@ -499,6 +514,7 @@ void draw(const View& v) {
     if (v.round) counter(v);
     if (v.card == Card::None) under(v);   // the card's words stand where the tray does
     if (v.point >= 0) howto::ring(pointBox(v.point), WHITE, v.ms / RING_MS * RING_MS);
+    if (v.cross >= 0) cross(v);
   }
   if (v.hand >= 0) hand(v);
   if (v.card != Card::None) card();

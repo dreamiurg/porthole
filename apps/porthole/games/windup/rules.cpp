@@ -8,10 +8,10 @@ bool Program::insert(int i, uint8_t tile, int open) {
   t[i] = tile;
   return true;
 }
-void Program::tap(int i) {
+void Program::count(int i) { t[i] = t[i] == LOOP4 ? (uint8_t)LOOP2 : (uint8_t)(t[i] + 1); }
+void Program::remove(int i) {
   if (i < 0 || i >= n) return;
-  if (isLoop(t[i]) && t[i] != LOOP4) t[i]++;
-  else for (n--; i < n; i++) t[i] = t[i + 1];
+  for (n--; i < n; i++) t[i] = t[i + 1];
 }
 int Program::closer(int i) const {
   int depth = 0;
