@@ -51,3 +51,35 @@ A real board: its colours, its frame rate and how the tilt feels in the hand. Tw
 the middle of a visit were left to the automated sweeps.
 
 Screens: `pr.png` and `screens.png` beside this file; the inputs behind them are `tests/playtests/f1_kaleidoscope.txt`.
+
+# Dragging, 2026-12-23
+
+A finger moves the glass as well as a tilt. Two new players, source-free, same emulator; both names are invented. The child
+was not told what the toy does, but was asked to try slides, so "found it alone" is a judgement.
+
+- **Oki, 6.** Reads short words slowly, presses for up to 2 s, fingers roll, holds the board crooked. Goal: find out what it
+  does, change what is seen, go home.
+- **Tamsin, 38.** An eye for touch interfaces. Asked: does the picture follow my finger, and what feels wrong or cheap?
+
+First pass (build `e27e93f1`): not ready.
+
+| Finding | Resolution |
+| --- | --- |
+| Slides of 3 to 8 units moved the glass, then swapped it on lifting (4 of 32) | A press is a tap or a drag, never both; the line between is the shell's own, 8 logical px |
+| Leaning, the glass slid 10 to 30 px off the finger, and flowed on under a stopped one, then froze in one frame | While a finger is down it alone moves the glass; the lean takes over when it lifts |
+| A flick braked by three quarters as the finger lifted | The finger's own speed is handed on, at any frame rate |
+| A slow slide began with a hop | It starts from where the finger is |
+
+Second pass (build `b8b4bb7a`). Oki: **ready**; 32 slides and 150 very short ones, none changed the glass by accident; 29 of
+29 sloppy taps gave new glass; sliding on the card starts the toy. Tamsin: the picture follows the finger in all five sets,
+flat and leaning (0.77 to 1.15 of its way, the spread being the glass's own depth), the circle turns it both ways, a flick
+leaves at the finger's speed and is at rest in about a second. Left from it:
+
+- 34 of the 150 very short slides did nothing. Fixed: the last build (`5287ad85`) moves the glass from the step that crosses the line.
+- Tamsin's one Major, not changed: a finger must go 9 units (3 mm) before the glass moves, and lifting sooner gives new glass,
+  however slowly it went. Small children's taps roll that far, and pouring for them matters more than the finest nudge.
+- "Tip to start" on the card reads oddly under "Drag or tilt it". The line is every game's card's, so it stays.
+
+Not covered: a real finger's noise, and how it feels at the board's frame rate.
+
+Screens: `drag.png` (the ring marks the finger): a slide in Sunrise, a circle in Lagoon, the card.

@@ -15,6 +15,7 @@ constexpr float DRIFT = 150;           // a full tilt carries a piece this fast 
 constexpr float EASE = 2.5f;           // ...taking up this share of the difference a second
 constexpr float SPIN_KEEP = 0.55f;     // share of a shake's spin left after a second
 constexpr float TURN = 0.05f;          // the whole pattern turns this fast (rad/s)
+constexpr float TUBE = 80;              // a finger going round further out than this mostly turns the pattern, nearer in mostly moves the glass
 constexpr float KICK = 700, KICK_SPIN = 4;   // a shake: up to this much speed and spin on each piece
 
 enum Kind : uint8_t { DISC, SHARD, PETAL, RING };
@@ -30,6 +31,8 @@ struct Set {
 extern const Set SET[SETS];
 
 struct Piece { float x, y, vx, vy, a, w, s, m; Kind kind; uint8_t col; };   // from the chamber's middle; s size, m pace
+struct Flow { float x, y, turn; };      // glass carried in the chamber (px), and the pattern turned (rad)
+inline Flow operator*(const Flow& f, float k) { return {f.x * k, f.y * k, f.turn * k}; }
 struct Chamber {
   int set = 0, n = 0;
   float rot = 0;         // the pattern's turn, 0..2 pi
@@ -38,6 +41,8 @@ struct Chamber {
   void pour(int which);
   void step(float dt, float gx, float gy);   // gx, gy: the current, 1 a full tilt
   void shake();
+  Flow drag(float x0, float y0, float x1, float y1) const;   // what keeps the picture under a finger going from 0 to 1 (px from the panel's middle)
+  void carry(const Flow& f);
   float rnd();           // 0..1
 };
 

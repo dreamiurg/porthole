@@ -1,5 +1,5 @@
 # Kaleidoscope: the how-to card over the glass (a tap starts, and pours nothing), then the glass alone: each tap pours the
-# next of five sets, a lean is the current, a held finger stops everything, a jolt scatters it, left lying flat it wanders
+# next of five sets, a lean is the current, a drag takes the glass along and pours nothing, a held finger stops everything, a jolt scatters it, left lying flat it wanders
 # by itself, the home sign fades but still leads home, and the next visit finds the glass as it was left.
 profile Sam 8
 app kaleidoscope
@@ -13,6 +13,27 @@ expect-screen kaleido_glass
 expect set=jewels
 expect sign=32
 ui-check kaleido_glass
+down 50 70
+move 56 72
+move 62 74
+expect drag=1
+move 68 76
+move 74 78
+snap k00_drag
+wait 2300
+move 82 80
+move 92 82
+expect drag=1
+up
+wait 500
+expect set=jewels
+down 138 80
+move 134 100
+move 124 118
+move 108 131
+up
+snap k00_circled
+expect set=jewels
 tilt 400 200 -894
 wait 2000
 snap k01_jewels

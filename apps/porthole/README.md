@@ -113,9 +113,9 @@ was tuned and tested, and how to record a session: [steering](docs/tangle/steeri
 
 ## Kaleidoscope: mirrored glass
 
-Open **Kaleidoscope** and tilt the board: glowing glass drifts the way you lean, and mirrors fold it into a rosette that
+Open **Kaleidoscope** and drag a finger over it, or tilt the board: glowing glass follows, and mirrors fold it into a rosette that
 is never the same twice. Tap for new glass: **Jewels**, **Sunrise**, **Lagoon**, **Sweets**, **Aurora**, and round again.
-Hold a finger on it to keep a picture still, shake it to scatter the glass, or lay the board on a table and it drifts by
+Circle a finger to turn it, flick it and it glides on, hold a finger still to keep a picture, shake it to scatter the glass, or lay the board on a table and it drifts by
 itself. Nothing to win, nothing to lose.
 
 ![Kaleidoscope: the five glasses, and Aurora after a shake](docs/kaleidoscope/pr.png)

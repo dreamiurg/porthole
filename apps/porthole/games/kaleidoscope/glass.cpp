@@ -49,6 +49,20 @@ void Chamber::pour(int which) {
   }
 }
 
+namespace {
+constexpr float ROLL = 0.006f;   // a piece carried a pixel rolls this much (rad)
+void around(Piece& q) {   // out on one side, in on the other
+  const float d2 = q.x * q.x + q.y * q.y;
+  if (d2 <= CHAMBER * CHAMBER) return;
+  const float k = fmaxf(-1, 1 - 2 * CHAMBER * invSqrt(d2));
+  q.x *= k; q.y *= k;
+}
+void turnBy(float& rot, float by) {
+  rot += by;
+  if (rot > TAU) rot -= TAU; else if (rot < 0) rot += TAU;
+}
+}  // namespace
+
 void Chamber::step(float dt, float gx, float gy) {
   const float ease = fminf(1, EASE * dt), spin = 1 - (1 - SPIN_KEEP) * dt;
   for (int i = 0; i < n; i++) {
@@ -56,16 +70,33 @@ void Chamber::step(float dt, float gx, float gy) {
     q.vx += (gx * DRIFT * q.m - q.vx) * ease; q.vy += (gy * DRIFT * q.m - q.vy) * ease;
     q.x += q.vx * dt; q.y += q.vy * dt;
     q.w *= spin;
-    q.a += (q.w + 0.25f * (q.m - 1) + (q.vx - q.vy) * 0.006f) * dt;
+    q.a += (q.w + 0.25f * (q.m - 1) + (q.vx - q.vy) * ROLL) * dt;
     if (q.a > TAU) q.a -= TAU; else if (q.a < -TAU) q.a += TAU;
-    const float d2 = q.x * q.x + q.y * q.y;
-    if (d2 > CHAMBER * CHAMBER) {   // out on one side, in on the other
-      const float k = fmaxf(-1, 1 - 2 * CHAMBER * invSqrt(d2));
-      q.x *= k; q.y *= k;
-    }
+    around(q);
   }
-  rot += TURN * dt;
-  if (rot > TAU) rot -= TAU;
+  turnBy(rot, TURN * dt);
+}
+
+// The mirrors fold a place on the panel into the wedge as fold() reads it: its way along and away from the nearest even
+// mirror. So the glass must go as far as the fold of the finger's place did; that holds across a mirror too, where the
+// picture under the finger runs the other way. What goes round the middle turns the pattern first, all of it far out.
+Flow Chamber::drag(float x0, float y0, float x1, float y1) const {
+  const float turn = (x0 * y1 - y0 * x1) / ((x0 * x0 + y0 * y0 + x1 * x1 + y1 * y1) * 0.5f + TUBE * TUBE);
+  const float pair = TAU / (float)SET[set].mirrors;
+  const float a0 = fabsf(remainderf(atan2f(y0, x0) - rot, pair)), a1 = fabsf(remainderf(atan2f(y1, x1) - rot - turn, pair));
+  const float r0 = hypotf(x0, y0), r1 = hypotf(x1, y1);
+  return {r1 * cosf(a1) - r0 * cosf(a0), r1 * sinf(a1) - r0 * sinf(a0), turn};
+}
+
+void Chamber::carry(const Flow& f) {
+  for (int i = 0; i < n; i++) {
+    Piece& q = p[i];
+    const float pace = 0.7f + 0.3f * q.m;   // near the finger's own, but the glass still has depth
+    q.x += f.x * pace; q.y += f.y * pace;
+    q.a += (f.x - f.y) * ROLL;
+    around(q);
+  }
+  turnBy(rot, f.turn);
 }
 
 void Chamber::shake() {
