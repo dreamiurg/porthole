@@ -67,11 +67,11 @@ uint32_t Party::host() const {
   return h;
 }
 
-int Party::nearby(uint32_t ms, const Peer** out, int max) const {
+int Party::nearby(uint32_t ms, const Peer** out, int max, bool locked) const {
   const Peer* all[NEAR];
   int n = 0;
   for (const Peer& p : near_)
-    if (p.addr && !p.session && ms - p.heardMs <= DROP_MS) all[n++] = &p;
+    if (p.addr && !p.session == !locked && ms - p.heardMs <= DROP_MS) all[n++] = &p;
   for (int i = 1; i < n; i++)   // strongest signal first, ties to the lower address
     for (int j = i; j > 0 && (all[j]->rssi > all[j - 1]->rssi ||
                               (all[j]->rssi == all[j - 1]->rssi && all[j]->addr < all[j - 1]->addr)); j--) {
@@ -106,6 +106,8 @@ void Party::take(const Frame& f, size_t len, uint32_t from, int8_t rssi) {
   if (in && (!p.in || p.session != f.session)) p.inSinceMs = ms_ - f.inFor;
   copyName(p.name, f.name);
   p.avatar = f.avatar; p.in = in; p.ready = f.flags & F_READY; p.rssi = rssi; p.heardMs = ms_; p.session = f.session;
+  memset(p.state, 0, sizeof p.state);
+  if (len > HEAD) memcpy(p.state, f.payload, len - HEAD < sizeof p.state ? len - HEAD : sizeof p.state);
   if (f.session && f.session != session_) takeLock(f, p, lobby);
   if (locked()) hearMember(f, len, from);
 }

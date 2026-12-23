@@ -415,7 +415,8 @@ bool startedApart(Room& r) {
   int id = -1;
   uint32_t first = 0, last = 0;
   for (auto& a : r.k) {
-    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results || a->g->duo().soloEnd) continue;
+    if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results || a->g->duo().soloEnd ||
+        a->g->duo().satOut) continue;
     if (id >= 0 && id != a->g->raceId()) return true;
     id = a->g->raceId();
     first = first ? std::min(first, a->raceFrom) : a->raceFrom;
@@ -430,6 +431,7 @@ int results(Room& r) {
   for (auto& a : r.k) {
     if (a->out() || a->who.id == r.old || a->screen() != Game::Screen::Results) continue;
     const paint::Duo d = a->g->duo();
+    if (d.satOut) { assert(!a->wallet); continue; }   // not in this race: no place, no stars
     if (d.soloEnd) {   // everyone else went before the line: a place among the rivals, no stars (one who had finished first still won)
       if (a->wallet) { r.st.nowins++; assert(!r.hard); }
       continue;
@@ -457,7 +459,8 @@ bool lobbyNap(const Room& r) {
   return false;
 }
 
-// Nobody waits forever: every board that raced is on Results by now; the others are back on the cards.
+// Nobody waits forever: every board that raced is on Results by now; the others are back on the cards, or wait on Results
+// for the next race.
 // Not checked: the board on the last firmware (today's code with old frames stands in for the old code; it waits on
 // the ring page for a host it can't read). A fifth board may end on the cards: the party takes four.
 // A slipped press opened a page the kid then waits on, not a board left behind: a racer's tap on Pause's Leave
@@ -480,7 +483,8 @@ void nobodyWaits(Room& r) {
     finished += a->raced;
     if (slipped(r, *a)) { r.st.strays++; assert(!r.hard); continue; }
     if (a->raced) { assert(a->screen() == Game::Screen::Results); continue; }
-    assert(a->screen() == Game::Screen::Tracks);
+    // Not ready in time for the first race: on Results with the others, for their next one. Never alone there.
+    assert(a->screen() == Game::Screen::Tracks || (on > 1 && a->screen() == Game::Screen::Results && a->g->duo().satOut));
     if (on == 1) continue;   // the only board still on: left alone, back on the cards, as it should be
     if (a->sleepAt || napped) continue;   // it went dark, or a board went dark in the lobby: missing the race is fair
     if (spare) { spare--; continue; }

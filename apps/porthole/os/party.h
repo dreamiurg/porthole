@@ -46,6 +46,7 @@ struct Peer {
   uint32_t heardMs = 0, inSinceMs = 0;   // inSinceMs: when its kid tapped in, on this board's clock
   uint32_t lobbyMs = 0;    // last heard unlocked (0 never)
   uint32_t session = 0;    // the party it is locked in, 0 for none
+  uint8_t state[8] = {};   // locked: the first bytes of its game's payload (what its kid is doing there); else 0
 };
 
 // A member of the locked party. Slot `selfIndex()` is this board (its payload is not kept).
@@ -78,7 +79,8 @@ class Party {
   uint32_t self() const { return radio_ ? radio_->self() : 0; }
 
   // Lobby: other boards on this game's lobby heard within DROP_MS and not in another party, nearest first.
-  int nearby(uint32_t ms, const Peer** out, int max) const;
+  // `locked`: those in a party instead (playing without this kid).
+  int nearby(uint32_t ms, const Peer** out, int max, bool locked = false) const;
   bool gathering() const { return gathering_; }
   uint32_t msLeft(uint32_t ms) const;   // until the window ends (0 when not gathering)
 
