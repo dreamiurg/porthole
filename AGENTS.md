@@ -112,6 +112,14 @@ Per-app targets are listed in `docs/new-app.md`.
   touch a listed function, split it up and delete its line.
 - Coverage thresholds live in each app's Makefile. Don't lower them. Raise them
   when coverage grows.
+- For new games and changes to play, story or visuals, run
+  [game-review](.claude/skills/game-review/SKILL.md) at the idea, playable
+  sequence and final build stages as applicable. Dispatch independent creative
+  critics for the design and the visible sequence. Give the latter only
+  [game-continuity](.claude/skills/game-continuity/SKILL.md), the audience and
+  ordered player-visible evidence. Fix and retest before handing work back.
+  Keep the first-play agent independent of these reviews. This is an agent
+  workflow separate from build CI.
 - Done means reviewed. Before calling any change done, marking a PR ready or
   merging it, run `/simplify` on the diff and apply its cleanups, then
   `/code-review` on the diff (or the PR); fix every real finding or say why it
@@ -192,5 +200,6 @@ Makefile, CI). Examples: `feat(porthole): Rally rivals vary every race`,
 | Board bring-up, pins, PlatformIO, flashing | `firmware-engineer` | opus |
 | Pixel art, icons, sprite poses | `pixel-artist` | opus |
 | New stories, spelling words, or (Biscuit) discoveries | `story-writer` | sonnet |
+| Game idea, picture and story continuity review | `game-critic` | opus |
 | UX/QA pass on a screen or flow | `playtester` | opus |
 | Review before a push | `reviewer` | opus |

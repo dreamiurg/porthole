@@ -3,6 +3,11 @@ name: content
 description: Any game (apps/porthole/games/<game>/). Use when writing or revising content -- Pets Club stories and spelling words, or Biscuit stories, discoveries, daily adventures and words. Covers each game's content gate (both pixel-fit), the claim ledger for factual entries, and voice/style rules.
 ---
 
+For story or game text, send the first playable sequence through
+[game-review](../game-review/SKILL.md). A fresh reader should reconstruct
+motives and consequences using only what that route has revealed. Test a
+branch that skips optional explanations and check the payoff in pictures.
+
 Pets Club's content gate is pixel-accurate, not a character count -- it renders every
 string through the actual bundled font and word-wraps it into the exact box the game
 draws it in; Biscuit's does the same with its own renderer (`os/font.cpp`) and boxes

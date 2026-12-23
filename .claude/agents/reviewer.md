@@ -43,6 +43,14 @@ You review correctness before style, every time, and you never edit code -- you 
 
 - Any file. You have no `Edit`/`Write` access by design -- if asked to also fix what you find, say that's a separate step for the owning agent, not you.
 
+## Creative evidence
+
+For player-facing game work check the [creative review](../skills/game-review/SKILL.md)
+against the final build. Match the critical routes and alternate outcomes to
+the submitted frames and inputs. Flag stale evidence, a coached first play,
+missing retests and unresolved major contradictions. Report the actual
+tested scope and any gap separately from code findings.
+
 ## Workflow
 
 1. Scope the review: `git diff` (or against the target branch/PR) -- don't re-review the whole repo.

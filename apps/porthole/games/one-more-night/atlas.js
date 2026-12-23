@@ -17,7 +17,6 @@ function drawAtlas(root, level, visited, onPick) {
   view.tag(120, 21, "▲ N", atlasColors.gold);
   if (level === "globe") {
     view.samples = new Uint32Array(view.ids.length);
-    view.map.style.cursor = "grab";
     atlasGlobe(view, visited, onPick);
   } else {
     view.ids.set(land);
@@ -44,17 +43,18 @@ function atlasScreen(root) {
       "transform:translate(-50%,-50%);font:750 4.7cqw/1.15 system-ui,sans-serif;" +
       "background:none;border:0;padding:0;width:max-content;max-width:62%;text-align:center;" +
       "white-space:pre-line;text-wrap:balance;" +
-      (go ? "cursor:pointer;min-width:16%;min-height:16%;touch-action:manipulation" : "pointer-events:none"));
+      (go ? "min-width:16%;min-height:16%;touch-action:manipulation" : "pointer-events:none"));
     el.style.left = x / 2.4 + "%";
     el.style.top = y / 2.4 + "%";
     const label = document.createElement("span");
-    label.style.cssText = "display:block;border-radius:2.3cqw;" + (go ?
+    label.style.cssText = "display:block;border-radius:2.3cqw;" + (go && color !== gold ?
       "padding:2.2cqw 2.6cqw;background:" + gold + ";color:" + ink + ";border:.5cqw solid " + cream +
       ";box-shadow:0 .8cqw 0 #904d25,0 .8cqw 0 .5cqw " + ink :
       "padding:1cqw 2cqw;background:" + ink + ";color:" + color);
     label.textContent = name;
     el.append(label);
     if (go) {
+      if (color===gold) label.style.boxShadow="inset 0 0 0 .45cqw "+gold;
       el.type = "button";
       el.onclick = go;
     }
@@ -158,8 +158,8 @@ function atlasFlight(view, start, end) {
   layer.setAttribute("aria-hidden", "true");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const motion = still ? "" : `
-    <animateMotion path="${path}" dur="6s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.88;1" dur="6s" repeatCount="indefinite"/>`;
+    <animateMotion path="${path}" calcMode="linear" keyPoints=".28;.72" keyTimes="0;1" dur="3.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.88;1" dur="3.2s" repeatCount="indefinite"/>`;
   layer.innerHTML = `<svg viewBox="0 0 240 240" style="width:100%;height:100%;stroke:none;shape-rendering:crispEdges">
     <g transform="${still ? "translate(116 94)" : ""}">
       ${motion}
@@ -194,20 +194,21 @@ function atlasChart(view, visited, onPick) {
   } else {
     ctx.beginPath();
     ctx.moveTo(...left); ctx.lineTo(61, 156); ctx.moveTo(...right); ctx.lineTo(155, 171); ctx.stroke();
-    tag(67, 86, "Faial", gold);
-    tag(171, 105, "Pico", gold);
+    tag(67, 95, "Faial", gold, () => onPick(west, "island"));
+    tag(171, 105, "Pico", gold, () => onPick(east, "island"));
     tag(120, 55, "Azores", mint);
     tag(120, 205, "Tap a port", cream);
     map.setAttribute("aria-label", "Horta on Faial lies west of Madalena on Pico.");
   }
   pin(left, visited.includes("horta") || (ocean && visited.includes("madalena")));
   pin(right, visited.includes(east));
-  tag(ocean ? 50 : 61, 156, ocean ? "Azores" : "Horta", cream, () => onPick(west));
-  tag(ocean ? 178 : 155, ocean ? 156 : 171, ocean ? "Lisbon" : "Madalena", cream, () => onPick(east));
+  tag(ocean ? 50 : 61, 156, ocean ? "Azores" : "Horta", cream, () => onPick(west, "port"));
+  tag(ocean ? 178 : 155, ocean ? 156 : 171, ocean ? "Lisbon" : "Madalena", cream, () => onPick(east, "port"));
   map.onclick = e => {
     const [x, y] = local(e);
     const distance = p => Math.hypot(x - p[0], y - p[1]);
-    if (Math.min(distance(left), distance(right)) <= 21) onPick(distance(left) < distance(right) ? west : east);
+    if (Math.min(distance(left), distance(right)) <= 21) onPick(distance(left) < distance(right) ? west : east, "pin");
+    else globalThis.islandBench?.note("Miss");
   };
 }
 
@@ -225,10 +226,21 @@ function atlasHit(ids, x, y) {
   return omnLand.names[id] ? id : 0;
 }
 
+function globeKeys(map, turnBy) {
+  map.onkeydown = e => {
+    const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    globalThis.islandBench?.note("Spin");
+    turnBy(...d);
+  };
+}
+
 function atlasGlobe(view, visited, onPick) {
   const { map, ids, tag, pin, ctx, local } = view;
   let lon = -11, lat = 21, selected = 0, marker, drag, visible;
-  const link = tag(120, 55, "Portugal", atlasColors.cream, () => visible ? onPick("atlantic") : turn(-11, 21));
+  // Leave the visible strip of Iceland above the button tappable.
+  const link = tag(120, 59, "Portugal", atlasColors.cream, () => visible ? onPick("atlantic") : turn(-11, 21));
   link.style.maxWidth = "38%";
   const name = tag(120, 181, "", atlasColors.mint);
   name.setAttribute("aria-live", "polite");
@@ -241,7 +253,7 @@ function atlasGlobe(view, visited, onPick) {
     if (visible) {
       ctx.strokeStyle = atlasColors.cream;
       ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(120, 55); ctx.lineTo(x, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(120, 59); ctx.lineTo(x, y); ctx.stroke();
       pin(marker, visited.includes("lisbon"));
     }
     link.firstChild.textContent = visible ? "Portugal" : "Find Portugal";
@@ -265,6 +277,7 @@ function atlasGlobe(view, visited, onPick) {
     const [x, y] = local(e);
     const dx = x - drag.x, dy = y - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) globalThis.islandBench?.note("Spin");
     drag.moved = true;
     turn(drag.lon - dx * .62, drag.lat + dy * .62);
   };
@@ -274,13 +287,11 @@ function atlasGlobe(view, visited, onPick) {
     const [x, y] = local(e);
     selected = atlasHit(ids, x, y);
     if (selected === atlasPortugal || (visible && Math.hypot(x - marker[0], y - marker[1]) < (selected ? 7 : 14))) onPick("atlantic");
-    else spin();
+    else {
+      globalThis.islandBench?.note(selected ? "Inspect" : "Miss");
+      spin();
+    }
   };
-  map.onkeydown = e => {
-    const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
-    if (!d) return;
-    e.preventDefault();
-    turn(lon + d[0], lat + d[1]);
-  };
+  globeKeys(map, (dx,dy)=>turn(lon+dx,lat+dy));
   spin();
 }

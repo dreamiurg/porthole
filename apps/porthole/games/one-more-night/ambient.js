@@ -2,32 +2,32 @@
 const ambience = {
   'lisbon:1': {
     birds:[143,80], petals:[94,24,31,171],
+    leaves:[[56,36,-1],[217,174,1],[208,179,-1]],
     sea:[[155,64,32,6],[162,76,48,5],[199,64,24,5]],
   },
   'alfama:0': {
     birds:[120,20], petals:[92,45,30,101],
+    people:true,leaves:[[135,89,1],[128,77,-1],[166,198,-1],[182,194,1],[172,194,-1],[147,149,-1],[100,118,1]],
     sea:[[131,40,34,8],[153,54,51,6]],
   },
-  'photo:1': {steam:true, sea:[[104,80,37,8],[139,92,28,5]]},
-  'port:1': {sea:[[184,63,16,9],[209,72,16,6]]},
-  'faial:0': {
-    birds:[0,14], petals:[66,61,17,51],
-    sea:[[194,96,37,12],[189,148,36,7],[127,216,34,10],[174,197,46,9]],
+  'visit:0': {steam:[50,185],leaves:[[46,36,1],[34,78,-1],[212,171,-1]]},
+  'photo:1': {steam:[151,141],leaves:[[51,50,1],[90,49,1],[119,119,1],[215,137,-1]]},
+  'visit:1': {leaves:[[14,91,1],[21,75,1],[195,84,1],[201,156,-1],[217,157,1]]},
+  'coast:0': {
+    people:true,leaves:[[10,120,1],[139,101,-1],[147,125,1],[40,185,1],[26,154,1],[56,171,1],[72,205,1]],
+    sea:[[154,67,47,27],[182,103,46,27],[116,213,42,6],[179,193,21,12]],
   },
   'port:0': {
+    leaves:[[64,26,-1],[8,102,1],[53,209,1],[95,229,1]],
     birds:[76,41], petals:[70,37,18,76],
     sea:[[48,87,78,13],[98,101,26,8],[160,173,50,12]],
   },
   'water:0': {birds:[0,23], sea:[[11,106,171,82]], gold:[[192,106,29,61]]},
   'water:1': {sea:[[30,109,146,78]], gold:[[187,105,37,77]]},
-  'marina:0': {birds:[44,27], sea:[[86,114,131,15]]},
+  'marina:0': {birds:[44,27], sea:[[86,114,131,15]],leaves:[[8,110,1],[7,133,1],[69,203,-1],[85,222,1],[178,204,-1]]},
   'marina:1': {
     gold:[[82,116,13,14],[122,115,14,15],[151,116,12,13],[203,115,16,15]],
     lights:[[92,23],[131,12],[147,19],[100,11],[213,76]],
-  },
-  'journal:1': {
-    gold:[[114,144,8,13],[129,145,10,13],[148,143,11,16]],
-    lights:[[66,46],[120,5],[194,41],[165,20],[140,18]],
   },
 };
 
@@ -82,7 +82,7 @@ function ripples(ctx, frame, [x,y,w,h], gold) {
     const cycle = Math.floor(t / 24);
     const length = Math.floor(Math.min(age, 24 - age) / 2);
     const left = x + (13 * i + 17 * cycle) % (w - 7);
-    const top = y + (7 * i + 5 * cycle) % (h - 2);
+    const top = y + (7 * i + 5 * cycle) % (h - 1);
     ctx.fillStyle = gold ? '#ffae49' : '#59c8ea';
     ctx.fillRect(left, top + 1, length, 1);
     if (length < 3) continue;
@@ -91,29 +91,55 @@ function ripples(ctx, frame, [x,y,w,h], gold) {
   }
 }
 
-function coffeeSteam(ctx, frame) {
-  for (let i = 0; i < 3; i++) {
-    const age = (frame + 17 * i) % 53;
-    for (let n = 0; n < 14; n++) {
-      const rise = age - n;
-      if (rise < 0 || rise > 30) continue;
-      const x = Math.round(154 + i * 5 + 3 * Math.sin((frame + 2 * rise) / 7));
-      ctx.fillStyle = n < 5 ? '#ffe1ba' : '#fff7d8';
-      ctx.fillRect(x, 141 - rise, 1, 1);
+function branches(ctx,frame,leaves) {
+  const t=frame%109;
+  for (const [x,y,side] of leaves) {
+    const age=t-Math.floor(x/19);
+    const push=[0,1,2,2,1,2,1,0,-1,0,1][Math.floor(age/4)] || 0;
+    ctx.fillStyle='#174323';
+    ctx.fillRect(x-1,y-1,3,2);
+    for (let k=0;k<3;k++) {
+      const dx=x+side*(k+1)+Math.round(k*push*.55);
+      const dy=y-k-1;
+      ctx.fillStyle=k===0?'#30611d':'#4c8413';
+      ctx.fillRect(dx-2,dy,4,2);
+      ctx.fillStyle=k===2?'#cee645':'#91bc21';
+      ctx.fillRect(dx-1,dy-1,3,2);
     }
   }
 }
 
-function addAmbience(lens, art) {
+function coffeeSteam(ctx,frame,[x,y]) {
+  for (let i=0;i<2;i++) {
+    const t=(frame+25*i)%49;
+    ctx.fillStyle='rgba(255,246,222,'+(.68*Math.sin(Math.PI*t/49))+')';
+    for (let k=0;k<9;k++) {
+      const rise=Math.round(t*.38)+k;
+      const drift=Math.round(2*Math.sin(rise/2+i+frame/12));
+      ctx.fillRect(x+7*i+drift,y-rise,2,1);
+    }
+  }
+}
+
+function addAmbience(lens, art, crop, crew) {
   const view = ambience[art];
+  if (!view) return;
+  const people=view.people || crew;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!view || reduced.matches) return;
+  if (reduced.matches && !people) return;
   const layer = document.createElement('canvas');
   layer.width = layer.height = 240;
   layer.setAttribute('aria-hidden', 'true');
   layer.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none';
+  if (crop) layer.style.setProperty('--art-top',-crop+'px');
+  layer.className='ambience';
   lens.append(layer);
   const ctx = layer.getContext('2d');
+  if (!ctx) return;
+  if (reduced.matches) {
+    streetLife(ctx,art,0);
+    return;
+  }
   const start = performance.now();
   let last = -1;
   function draw(now) {
@@ -123,11 +149,13 @@ function addAmbience(lens, art) {
     if (frame <= last) return;
     last = frame;
     ctx.clearRect(0, 0, 240, 240);
+    if (people) streetLife(ctx,art,frame);
+    if (view.steam) coffeeSteam(ctx,frame,view.steam);
+    if (view.leaves) branches(ctx,frame,view.leaves);
     view.sea?.forEach(area => ripples(ctx, frame, area, false));
     view.gold?.forEach(area => ripples(ctx, frame, area, true));
     if (view.birds) gulls(ctx, frame, view.birds);
     if (view.petals) petals(ctx, frame, view.petals);
-    if (view.steam) coffeeSteam(ctx, frame);
     view.lights?.forEach(([x,y], i) => {
       const t = (frame + 11 * i) % 53;
       const size = Math.max(0, 3 - Math.floor(Math.abs(6 - t) / 2));

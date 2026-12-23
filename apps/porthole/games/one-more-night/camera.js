@@ -1,4 +1,4 @@
-// One half, from the notch to the tip. A narrow sunset rim keeps the fluke legible in dark water.
+// One half, from the notch to the tip. A narrow warm rim keeps the fluke legible in dark water.
 const flukeHalf = [
   "                       +++++++++++",
   "                 ++++++oobbdddddbb+++",
@@ -102,7 +102,7 @@ function whaleStrip(mark) {
 const whaleStyles = `
 .whale-camera { position:absolute; inset:0; }
 .whale-camera button {
-  all:unset; box-sizing:border-box; position:absolute; cursor:pointer;
+  all:unset; box-sizing:border-box; position:absolute;
   transform:translate(-50%,-50%); touch-action:manipulation;
 }
 .whale-camera :focus-visible { outline:1cqw solid #ffdd50; outline-offset:.7cqw; }
@@ -127,20 +127,19 @@ const whaleStyles = `
 }
 .whale-camera .shutter:active { transform:translate(-50%,-45%); box-shadow:none; }
 .whale-camera .light {
-  position:absolute; inset:0; mix-blend-mode:color;
-  background:linear-gradient(transparent 13%, #3198ed 24%, #83c8f5 36%, transparent 43%);
+  position:absolute; inset:0; background:#112951b3;
 }
 .whale-camera .hours {
   position:absolute; top:10%; left:31%; width:38%; height:15%;
   display:flex; align-items:center; justify-content:center;
 }
-.whale-camera .hours input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.whale-camera .hours input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; }
 .whale-camera .track {
   box-sizing:border-box; width:100%; height:68%; border:.8cqw solid #fff2ce; box-shadow:0 .7cqw #231935;
   border-radius:8cqw; background:linear-gradient(to right,#2366a4,#c35164,#ff932d);
   display:flex; align-items:center; padding:0 1cqw; justify-content:space-between;
 }
-.whale-camera .track::before { content:""; width:6.4cqw; height:6.4cqw; border-radius:50%; background:#ffe075; }
+.whale-camera .track::before { content:""; width:6.4cqw; height:6.4cqw; border-radius:50%; background:#abb9de; }
 .whale-camera .track::after {
   content:""; width:6.4cqw; height:3.2cqw; border-radius:4cqw 4cqw 0 0;
   margin-top:2.4cqw; background:#fff2ac; border-bottom:.7cqw solid #552041;
@@ -159,7 +158,7 @@ function balconyView(scene) {
     <label class="hours">
       <span class="track"></span>
       <span class="thumb"></span>
-      <input type="range" min="0" max="2" value="0" aria-label="Slide the sun to dusk">
+      <input type="range" min="0" max="2" value="0" aria-label="Slide the yellow button to sunrise">
     </label>`);
   const hours = scene.querySelector("input");
   const finder = scene.querySelector(".finder");
@@ -168,7 +167,7 @@ function balconyView(scene) {
   finder.append(whale);
   hours.oninput = () => {
     const time = hours.valueAsNumber;
-    hours.setAttribute("aria-valuetext", ["Day", "Afternoon", "Dusk"][time]);
+    hours.setAttribute("aria-valuetext", ["Dim", "First light", "Sunrise"][time]);
     scene.querySelector(".light").style.opacity = [1, 0.45, 0][time];
     thumb.style.left = `calc(${time * 36}% + .25cqw)`;
     thumb.style.background = ["#ffe068", "#ffc047", "#ff8e38"][time];
@@ -216,9 +215,9 @@ function drawCamera(root, route, onShot) {
     const mark = subject();
     if (mark === "star") return onShot(true);
     const hint = {
-      water: "Slide the sun all the way to dusk.",
-      spots: "Two spots! Tap the tail with a star.",
-      moon: "A moon! Tap the tail with a star.",
+      water: "Slide the yellow button to the right.",
+      spots: "Two spots! Find the star.",
+      moon: "A moon! Find the star.",
     };
     onShot(false, hint[mark]);
   };

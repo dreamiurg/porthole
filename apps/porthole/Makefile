@@ -96,6 +96,7 @@ test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
+test_trip_stats_SRC := $(test_telemetry_SRC)
 test_party_SRC := os/party.cpp
 test_lines_SRC := os/lines.cpp os/llm.cpp
 test_chaos_party_SRC := os/party.cpp
@@ -141,6 +142,9 @@ $(BUILD)/snap: $(call objs,$(BUILD)/obj,$(SRC) host/sim.cpp)
 $(BUILD)/snap-asan: $(call objs,$(BUILD)/asan,$(SRC) host/sim.cpp)
 	$(CXX) $(ASAN) $^ -o $@ $(HOST_LIBS)
 sim snap snap-asan: %: $(BUILD)/%
+
+$(BUILD)/island_bench: $(call objs,$(BUILD)/obj,$(test_telemetry_SRC) host/island_bench.cpp)
+	$(CXX) $^ -o $@ $(HOST_LIBS)
 
 # The saves test once more under the sanitizers: a save's bad byte that reads past a table passes the plain build.
 $(BUILD)/test_saves-asan: $(call objs,$(BUILD)/asan,$(SRC) host/test_saves.cpp)
@@ -265,7 +269,7 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
-lint: snap
+lint: snap $(BUILD)/island_bench
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
 	$(PY) tools/test_flash_report.py
 	$(PY) tools/compression_oracle.py
@@ -299,7 +303,7 @@ lint: snap
 	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set"; exit 1; }; \
 	  echo "node not found: skipping Biscuit art and One More Night tests (install Node 22, see /.tool-versions)"; exit 0; }; \
 	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check && \
-	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs
+	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs games/one-more-night/tools/test-review.mjs
 
 # What pre-commit runs: seconds, not minutes.
 check: lint test

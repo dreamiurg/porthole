@@ -76,12 +76,19 @@ function tileGestures(panel,move) {
     const to=point(e);
     clear();
     if (to>=0) move(from,to);
+    else globalThis.islandBench?.note('Cancel');
   };
-  panel.onpointercancel=panel.onlostpointercapture=e=>{if (down?.pointerId===e.pointerId) clear();};
+  function cancel() {
+    globalThis.islandBench?.note('Cancel');
+    clear();
+  }
+  panel.onpointercancel=panel.onlostpointercapture=e=>{
+    if (down?.pointerId===e.pointerId) cancel();
+  };
   panel.onkeydown=e=>{
     if (down && e.key==='Escape') {
       e.stopPropagation();
-      clear();
+      cancel();
     }
   };
 }

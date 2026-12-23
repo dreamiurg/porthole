@@ -9,7 +9,7 @@ const chapter = {};
   };
   const start = () => ({
     scene: 'arrival', place: 'lisbon', visited: ['lisbon'], clues: [],
-    tiles: [3, 1, 2, 0], order: [3, 2, 0, 1], paint: 0, trail: [], pages: {},
+    tiles: [3, 1, 2, 0], order: [3, 2, 0, 1], paint: 0, trail: [], pages: {}, stops: [],
   });
   function restoreTiles(s) {
     const aligned = [0,1,2,3];
@@ -32,22 +32,39 @@ const chapter = {};
       && typeof s.scene === 'string' && Number.isInteger(s.paint) && s.paint >= 0 && s.paint <= 511
       && Array.isArray(s.tiles) && s.tiles.length === 4 && s.tiles.every(n => Number.isInteger(n) && n >= 0 && n < 4);
   }
+  function cleanPosition(s,scenes) {
+    const last = {arrival:intro.length+1,menu:0,reset:0,journal:1,globe:1,atlantic:1,islands:1};
+    const pages = Object.fromEntries(Object.entries(s.pages || {}).filter(
+      ([id,n]) => scenes.has(id) && Number.isInteger(n) && n > 0 && n <= (last[id] ?? 4)));
+    const trail = Array.isArray(s.trail) ? s.trail.filter(id=>scenes.has(id)) : [];
+    return {place:s.place,scene:s.scene,pages,trail};
+  }
   function restore(raw) {
     try {
       const s = JSON.parse(raw);
       if (validTrip(s)) {
         restoreTiles(s);
+        if (s.scene==='help') {
+          s.scene='menu';
+          if (s.trail.at(-1)==='menu') s.trail.pop();
+        }
         if (s.scene==='explain' || s.scene==='revisit') {
           s.scene='report';
           s.trail=s.trail.filter(id=>id!=='report');
         }
         const pages = new Set([...Object.keys(scenes(s)), 'journal',
-          'menu','help','reset','pattern','keepsake','postcard']);
-        const last = {menu:0,help:0,reset:0,journal:1,globe:1,atlantic:1,islands:1};
-        s.pages = Object.fromEntries(Object.entries(s.pages || {}).filter(
-          ([id,n]) => pages.has(id) && Number.isInteger(n) && n > 0 && n <= (last[id] ?? 4)));
-        s.trail = s.trail.filter(id => pages.has(id));
-        if (!pages.has(s.scene)) travel(s,s.place);
+          'menu','reset','pattern','keepsake','postcard']);
+        const position=cleanPosition(s,pages);
+        s.pages=position.pages;
+        s.trail=position.trail;
+        s.stops=Array.isArray(s.stops) ? s.stops.slice(-16)
+          .filter(p=>pages.has(p?.scene) && Object.hasOwn(places,p.place))
+          .map(p=>cleanPosition(p,pages)) : [];
+        if (!pages.has(s.scene)) {
+          s.scene=s.place;
+          s.trail=[];
+          s.pages={};
+        }
         return s;
       }
     } catch { /* An incomplete save must still allow a new trip. */ }
@@ -72,10 +89,25 @@ const chapter = {};
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
     const street = s.place === id && s.pages[id];
+    // Keep the route back, never a second copy of discoveries or puzzle state.
+    const {place,scene,trail,pages}=s;
+    s.stops.push({place,scene,trail,pages});
+    if (s.stops.length>16) s.stops.shift();
     s.place = id;
     s.scene = id === 'lisbon' && !s.clues.includes('letter') ? 'arrival' : id;
     s.trail = [];
     s.pages = street ? {[id]:street} : {};
+  }
+  function back(s) {
+    const prior=s.stops.at(-1);
+    // Picking the current port from its map skips the street introduction.
+    if (s.scene===s.place && prior?.place===s.place && ['atlantic','islands'].includes(prior.scene)) {
+      Object.assign(s,s.stops.pop());
+    } else if (s.pages[s.scene]) s.pages[s.scene]--;
+    else if (s.trail.length) s.scene=s.trail.pop();
+    else if (s.stops.length) Object.assign(s,s.stops.pop());
+    else if (s.scene===s.place || s.scene==='arrival') follow(s,'menu');
+    else s.scene=s.place;
   }
   function resume(s) {
     do { s.scene=s.trail.pop() || s.place; }
@@ -84,12 +116,14 @@ const chapter = {};
   function follow(s,to) {
     if (to==='resume') return resume(s);
     // A lead starts a new activity. Close the journal and menu before following it.
-    if (s.scene==='journal' && !s.pages.journal && to!=='menu') resume(s);
+    if (s.scene==='journal' && !s.pages.journal && to===leads[goal(s)][2]) resume(s);
     if (s.scene==='deckhand' && to==='ferry') record(s,'pennant');
-    if (to==='cafe') record(s,'tart');
-    if (to==='letter') record(s,'letter');
-    if (to==='ending') record(s,'solved');
-    const earlier = s.trail.indexOf(to);
+    const clue = {cafe:'tart', favor:'letter', photo:'print', ending:'solved'}[to];
+    if (clue) record(s,clue);
+    if (to==='journal') delete s.pages.journal;
+    // Each shutter press produces a new picture. A bookmark returns to its journal.
+    const fresh = to==='caught' || (s.scene==='journal' && to!=='menu');
+    const earlier = fresh ? -1 : s.trail.lastIndexOf(to);
     if (earlier>=0) s.trail.length=earlier;
     else if (s.scene!==to) {
       s.trail.push(s.scene);
@@ -100,100 +134,151 @@ const chapter = {};
   function goal(s) {
     const has = id => s.clues.includes(id);
     if (has('solved')) return 'finished';
-    if (!has('letter')) return s.place==='lisbon' ? 'letter' : 'home';
-    if (!has('tile')) return s.place==='lisbon' ? 'workshop' : 'lisbon';
-    if (!has('boat') && !has('balcony')) {
-      if (s.place==='madalena') return 'ferry';
-      return s.place==='horta' ? 'camera' : 'islands';
+    if (!has('letter')) {
+      if (s.place!=='lisbon') return 'home';
+      if (s.scene==='letter' || s.trail.includes('letter')) return 'favor';
+      return s.pages.arrival===intro.length+1 ? 'letter' : 'intro';
     }
-    if (!has('mural')) return s.place==='horta' ? 'mural' : 'horta';
+    if (!has('tile')) return s.place==='lisbon' ? 'workshop' : 'lisbon';
+    if (!has('boat') && !has('balcony')) return crossingGoal(s);
+    if (!has('mural')) {
+      if (s.place!=='horta') return 'horta';
+      return has('balcony') ? 'mural' : 'window';
+    }
     return s.place==='lisbon' ? 'report' : 'return';
+  }
+
+  function crossingGoal(s) {
+    if (s.scene==='ferry'||s.trail.includes('ferry')) return 'ashore';
+    if (s.place==='madalena') return 'ferry';
+    return s.place==='horta' ? 'camera' : 'islands';
   }
 
   // The journal always offers the next useful action, even after a detour.
   const leads = {
+    intro:['Join Eugene on his trip.','Continue','resume'],
+    favor:['Inês wrote more on the back.','Turn the page','favor'],
     letter:['A letter is waiting at the café.','Open letter','letter'],
     home:['We left a letter at the café in Lisbon.','To Lisbon','@lisbon'],
-    workshop:['Help Inês put the whale tiles together.','Tile shop','studio'],
+    workshop:['Meet Inês at her tile shop. Look for a whale sign.','Tile shop','studio'],
     lisbon:['Inês has a tile shop in Lisbon.','To Lisbon','@lisbon'],
-    islands:['Find the whale with a star in the Azores.','Open map','atlantic'],
+    islands:['Find the whale and the colors of Dad’s sunrise.','Open map','atlantic'],
     ferry:['Try the view across the water in Horta.','Take ferry','ferry'],
+    ashore:['You’re on the ferry to Horta.','Step ashore','@horta'],
     camera:['Look for a white star on a whale’s tail.','Find a whale','@horta'],
     mural:['Paint your whale on the harbour wall.','To the wall','harbour'],
-    horta:['The wall is in Horta, on Faial.','Find Horta','islands'],
+    window:['Take a sunrise photo under the striped awning.','Hotel balcony','balcony'],
+    horta:['The hotel and the wall are in Horta, on Faial.','Find Horta','islands'],
     return:['Take your photo to Inês in Lisbon.','To Lisbon','@lisbon'],
     report:['Help Inês find the window in Dad’s photo.','Tile shop','report'],
-    finished:['You found the window in Horta!'],
+    finished:['You brought Dad’s sunrise home from Horta!'],
   };
 
-  // Each option has a label, destination and optional point on the illustration.
+  const intro = [
+    {art:'family:0',title:'Hi, I’m Eugene Levy!',
+      body:'I’m an actor. I get nervous when I travel. Will you come along?',
+      next:'I’ll come with you!'},
+    {art:'family:0',title:'Eugene',layout:'card',
+      body:'“My friend Inês sent this from her tile shop in Lisbon, Portugal.”',
+      next:'Read the postcard'},
+    {art:'visit:1',title:'A postcard from Inês',layout:'invite',
+      body:'Dear Eugene, come to Lisbon for Dad’s birthday on Saturday! I’ll leave you a surprise at our café.',
+      next:'Accept the invitation'},
+    {art:'lisbon:0',title:'Eugene · Off to Portugal',
+      body:'“Inês is waiting for us in Lisbon. Three days until the party! You get the window seat.”',
+      next:'Fly to Lisbon'},
+  ];
+
+  function invitation() {
+    return {
+      arrival: {
+        art:'visit:0', title:'Lisbon · Café', layout:'note',
+        body:'“Inês left a letter! I was hoping for a tart.”',
+        options:[['Open the letter','letter']],
+      },
+      letter: {
+        art:'visit:0', title:'Dear Eugene,', layout:'paper',
+        body:'When I was little, Dad woke me at dawn. A whale swam past our hotel in the Azores!',
+        post:'We watched from our window, laughing at her splashes. Dad calls it his favorite sunrise.',
+        options:[['Turn the page','favor']],
+      },
+      favor: {
+        art:'visit:0', title:'A little favor', layout:'paper',
+        body:'I want to paint that sunrise on tiles for his birthday. Our photo has no color.',
+        post:'I can’t leave the shop. Will you find our window and photograph the sunrise?',
+        options:[['Visit Inês’s tile shop','@lisbon']],
+      },
+    };
+  }
+
+  // A street option can name an object in the scene and a short label for it.
   function lisbonScenes(s) {
     const has = id => s.clues.includes(id);
     const conclude = has('solved') ? 'ending' : has('mural') ? 'report' : 'studio';
     return {
-      arrival: {
-        art:'lisbon:1', title:'Lisbon · Portugal',
-        body:'“A letter for us? I haven’t even unpacked.”',
-        options:[['Open the letter','letter']],
-      },
-      letter: {
-        art:'port:1', title:'A letter from Inês',
-        body:'“Dad took this photo from a hotel window. Can you find the window?”',
-        options:[['See Dad’s photo','photo']],
-      },
       photo: {
         art:'photo:0', title:'Dad’s photo',
-        body:'“Dad wrote Pico on the back. Look at the striped awning above the mountain.”',
-        options:has('tile') ? [['Open the map','atlantic'],['Dad’s diary','diary']] : [['Meet Inês in Lisbon','@lisbon']],
+        body:'“Pico is written on the back. See the mountain and the striped awning?”',
+        clues:[
+          ['Stripes','“A striped awning over the window. I’ll look for those stripes!”'],
+          ['Mountain','“That must be Mount Pico. Look how far away it is!”'],
+        ],
+        options:has('tile') ? [['Open the map','atlantic'],['Dad’s diary','diary']] : [['Read Dad’s diary','diary']],
       },
       lisbon: {
         art:'alfama:0', portrait:'map', title:'Lisbon · Alfama', hint:'Find the shop',
-        body:has('mural') ? '“Let’s show Inês our photo. Remember the blue door?”'
-          : '“Inês said to look for a whale above a blue door. That’s her tile shop.”',
-        options:[['Tile workshop',conclude,[76,48,'door'],'Tile shop'],['Café','cafe',[30,42]],['Tram to the river','tram',[29,71,'tram'],'Tram']],
+        body:has('mural') ? '“Let’s show Inês our photos. Remember the whale sign?”'
+          : '“I know this street! Inês hung a whale sign beside the blue door of her shop.”',
+        options:[['Tile workshop',conclude,'door','Tile shop'],['Café','cafe','cafe'],['Tram to the river','tram','tram','Ride tram']],
       },
       cafe: {
-        art:'photo:1', portrait:'coffee', title:'Eugene',
-        body:'“One custard tart for the trip. One for the walk to the tram.”',
+        art:'photo:1', title:'Eugene · At the café', crop:122,
+        body:'“One custard tart for the trip. One for the walk to the shop.”',
         options:[['Walk to the shop',conclude],['Back to the street','@lisbon']],
       },
       tram: {
-        art:'lisbon:1', title:'Lisbon · Tram',
-        body:'“The Azores are across the ocean. All that way and we’re still in Portugal!”',
-        options:[['Find the Azores','atlantic'],['Walk back uphill','@lisbon']],
+        art:'travel:0', title:'Lisbon · Tram',
+        body:has('tile') ? '“The Azores are across the ocean. All that way and we’re still in Portugal!”'
+          : '“Next stop, the river. Wait! Did we just pass a whale beside a blue door?”',
+        options:[has('tile') ? ['Find the Azores','atlantic'] : ['Walk to the shop',conclude],['Walk back uphill','@lisbon']],
       },
       studio: {
-        art:'port:1', title:'Inês · Tile shop',
-        body:has('tile') ? '“The whale on your tiles lives in the Azores. Will you take her picture?”'
-          : '“Dad’s whale got mixed up! Drag the tiles to swap them. Tap to turn.”',
-        options:has('tile') ? [['Fly to the Azores','atlantic'],['Study the tiles','tiles']] : [['Fix the tiles','tiles']],
+        art:'visit:1', title:'Inês · Tile shop', layout:has('tile')?'':'note',
+        body:has('tile') ? '“Look for the whale with the white star. She swam right past our hotel!”'
+          : '“You came! Here’s Dad’s diary. His photo is inside.”',
+        options:has('tile') ? [['Fly to the Azores','atlantic'],['Study the tiles','tiles']] : [['See Dad’s photo','photo']],
+      },
+      pieces: {
+        art:'visit:1', title:'Inês · Tile shop',
+        body:'“I found Dad’s four tiles in a box. Can you put them together to see his whale?”',
+        options:[['Fix the tiles','tiles']],
       },
       tiles: {
         art:'alfama:1', portrait:'map', title:'Eugene',
-        body:has('tile') ? '“A white star on her tail! Let’s find this whale in the Azores.”' : '',
+        body:has('tile') ? '“A white star! Dad wrote Pico. Let’s try Pico Island in the Azores. For Inês.”' : '',
         options:has('tile') ? [['Fly to the Azores','atlantic'],['Dad’s diary','diary']] : [],
       },
       diary: {
-        art:'photo:0', title:'Dad’s diary',
-        body:'“The ferry sails west from Madalena. At sunset, the whale swims past my window.”',
-        options:[['Open the map','atlantic'],['See the photo','photo']],
+        art:'clues:0', title:'Dad’s diary',
+        body:'“Our whale came back at sunrise! I drew her tail, then painted it on four tiles.”',
+        options:has('tile') ? [['Open the map','atlantic'],['See the photo','photo']] : [['Ask about the tiles','pieces']],
       },
     };
   }
 
   function islandScenes(s) {
     const has = id => s.clues.includes(id);
-    const crossing = [['Board the ferry','ferry',[75,45],'Ferry'],['Read the chart','islands',[23,55],'Chart']];
+    const crossing = [['Board the ferry','ferry','ferry','Ferry'],['Read the chart','islands','chart','Chart']];
     return {
       madalena: {
         art:'port:0', portrait:'map', title:'Madalena · Pico', hint:'Ferry to Horta',
         body:has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
           : '“The ferry goes to Horta. They have room for two. What about my bags?”',
-        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand',[53,74],'Deckhand']] : crossing,
+        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']] : crossing,
       },
       deckhand: {
-        art:'port:0', title:'The deckhand',
-        body:'“My sister runs the red boat in Horta. Show her this flag for a tip.”',
+        art:'clues:1', title:'The deckhand', crop:34,
+        body:'“My sister runs the little boat in Horta. Show her this flag for a tip.”',
         options:[['Take flag & sail','ferry'],['Stay in town','@madalena']],
       },
       ferry: {
@@ -206,47 +291,48 @@ const chapter = {};
 
   function hortaScenes(s) {
     const has = id => s.clues.includes(id);
-    const shot = has('boat') || has('balcony');
+    const needsWindow = goal(s)==='window';
     const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“We left a letter on the café table in Lisbon!”';
     return {
       horta: {
-        art:'faial:0', portrait:'rain', title:'Horta · Faial', hint:shot?'Visit the wall':'Find the whale',
+        art:'coast:0', title:'Horta · Faial', hint:has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
         body:!has('tile') ? early : has('mural') ? '“Our whale is still on the wall. Let’s have a look!”'
-          : shot ? '“We’ve got the photo. Let’s paint our whale on the harbour wall.”'
-          : '“We can spot the whale from a boat or a balcony. I vote for the balcony.”',
+          : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
+          : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
+          : '“Let’s get Dad’s whale in our sunrise photo! Boat or striped balcony? I vote balcony.”',
         options:!has('tile') ? [['Return to Lisbon','@lisbon'],['Visit the harbour','harbour']] :
-          [['Hotel balcony','balcony',[41,41],'Balcony'],['Skipper’s boat','boat',[76,64,'boat'],'Boat'],['Harbour wall','harbour',[32,64,'wall'],'Wall']],
+          [['Hotel balcony','balcony','balcony','Balcony'],['Skipper’s boat','boat','boat','Boat'],['Harbour wall','harbour','wall','Wall']],
       },
       boat: {
-        art:'water:0', portrait:'rain', title:'On the boat',
-        body:has('pennant') ? '“The skipper knows that flag! Her tip? Look for a star on the leftmost tail.”'
-          : '“Tap the tail with a white star. Then press the red button.”', options:[],
+        art:'coast:1', playArt:'water:0', title:'The skipper · Horta',
+        body:has('pennant') ? '“My brother sent you! Look left through the camera. Find the white star.”'
+          : '“Welcome aboard! Three whales are nearby. Can you photograph the one with a white star?”', options:[],
       },
       balcony: {
-        art:'water:1', portrait:'coffee', title:'Hotel balcony',
-        body:'“Slide the sun to sunset. When the whale appears, press the red button.”', options:[],
+        art:'water:1', title:'Hotel balcony · Early morning',
+        body:'“We stayed the night. There’s Pico! Slide the yellow button to catch the sunrise colors.”', options:[],
       },
       caught: {
         art:s.lastShot==='boat' ? 'water:0' : 'water:1', portrait:'camera', title:'Eugene',
-        body:has('mural') ? '“Another photo! Does her tail match the one we painted?”'
-          : '“We got her! Let’s paint that starry tail on the harbour wall.”',
-        options:[['Visit the wall','harbour'],['Another view','@horta']],
+        body:needsWindow ? '“That’s our whale! Now we need the sunrise from the hotel. Remember the stripes?”'
+          : has('mural') ? '“Another photo! Does her tail match the one we painted?”'
+          : '“We’ve got the sunrise! Let’s leave a little surprise for Inês and Dad on the harbour wall.”',
+        options:[needsWindow ? ['Hotel balcony','balcony'] : ['Visit the wall','harbour'],['Another view','@horta']],
       },
     };
   }
 
   function wallScenes(s) {
     const has = id => s.clues.includes(id);
-    const shot = has('boat') || has('balcony');
-    const early = has('tile') ? '“We need a whale photo first. Try the balcony or the boat.”'
+    const early = has('tile') ? '“We need that sunrise for Inês. Let’s try the hotel with the striped awning.”'
       : '“Visiting sailors paint this wall. I usually just sign the guest book.”';
     return {
       harbour: {
-        art:has('mural') ? 'marina:1' : 'marina:0', portrait:has('mural')?'camera':'rain', title:'Horta · Wall',
-        body:has('mural') ? '“I’ve got blue paint on my best eyebrow. Let’s show Inês our photo!”'
-          : shot ? '“Sailors paint this wall. See that empty spot? Swipe over it to paint our whale.”' : early,
+        art:has('mural') ? 'marina:1' : 'marina:0', title:'Horta · Wall', crop:154,
+        body:has('mural') ? '“It took all day! I’ll send Inês a picture of our wall. Tomorrow’s the party!”'
+          : has('balcony') ? '“Sailors paint this wall for luck. Let’s paint Dad’s whale so they can find her here.”' : early,
         options:has('mural') ? [['Fly back to Lisbon','@lisbon'],['Stay in Horta','@horta']] :
-          shot ? [['Paint the whale','paint'],['Go up the hill','@horta']] : [['Go up the hill','@horta']],
+          has('balcony') ? [['Paint the whale','paint'],['Go up the hill','@horta']] : [['Go up the hill','@horta']],
       },
       paint: {
         art:'marina:0', title:'Paint the whale', options:[['Paint a section','+paint']],
@@ -263,24 +349,29 @@ const chapter = {};
         art:'photo:0', title:'Compare the photos', options:[['Pick a view','report']],
       },
       ending: {
-        art:'port:1', title:'Inês · Case solved',
-        body:'“You found it! Dad was in Horta. Pico was the mountain he saw across the water.”',
-        options:[['Next letter','north'],['Keep exploring','@lisbon']],
+        art:'visit:1', title:'Inês · Back in Lisbon',
+        body:'“Horta! We saw Pico across the water. Pink clouds, purple hills. Now I can paint Dad’s sunrise!”',
+        options:[['See Dad’s gift','gift'],['Keep exploring','@lisbon']],
+      },
+      gift: {
+        art:'family:1', title:'Dad · Saturday in Lisbon',
+        body:'“Inês, you remembered our whale! I can almost hear you laughing at that window.”',
+        options:[['Mail from Iceland','north']],
       },
       north: {
-        art:'journal:1', title:'Iceland · Next trip',
-        body:s.clues.includes('tart') ? '“Our whale’s in Iceland? One more night here. I still have a tart to finish.”'
-          : '“They spotted our whale in Iceland. I’ve only just unpacked!”',
-        options:[['Visit the journal','journal'],['Return to Lisbon','@lisbon']],
+        art:'travel:1', title:'Eugene · Back at the café',
+        body:'“A sailor saw our whale off Iceland last summer! Tonight I’m staying in Lisbon for one more tart.”',
+        options:[['Visit the journal','journal'],['Explore Lisbon','@lisbon']],
       },
     };
   }
   function atlasScenes(s) {
+    const title=s.trail[0]==='arrival' && !s.pages.arrival && !s.clues.includes('letter');
     return {
       globe: {
         title:'Where next?',
         body:'Spin the globe. Tap a country for its name. Our journey starts in Portugal.',
-        options:[['Zoom to Portugal','atlantic'],['Resume the journey','resume']],
+        options:[['Zoom to Portugal','atlantic'],[title?'Back to title':'Resume the journey','resume']],
       },
       atlantic: {
         title:'West of Lisbon',
@@ -297,7 +388,7 @@ const chapter = {};
   }
 
   function scenes(s) {
-    return {...lisbonScenes(s), ...islandScenes(s), ...hortaScenes(s), ...wallScenes(s), ...conclusion(s), ...atlasScenes(s)};
+    return {...invitation(), ...lisbonScenes(s), ...islandScenes(s), ...hortaScenes(s), ...wallScenes(s), ...conclusion(s), ...atlasScenes(s)};
   }
-  Object.assign(chapter,{start,restore,record,turn,swap,travel,follow,goal,leads,places,scenes});
+  Object.assign(chapter,{start,restore,record,turn,swap,travel,back,follow,goal,leads,places,scenes,intro});
 }

@@ -1,203 +1,1723 @@
-001	open The-Wrong-Island.html	550ms
-002	t 108 267	320ms
-003	t 93 124	320ms
-004	t 132 223	320ms
-005	t 277 210	320ms
-006	t 85 97	320ms
-007	t 250 397	320ms
-008	double 173 391 45	320ms
-009	t 338 269	320ms
-010	t 245 306	320ms
-011	t 368 100	320ms
-012	down 234 401	320ms
-013	up	320ms
-014	t 354 419	320ms
-015	t 304 220	320ms
-016	t 238 396	320ms
-017	t 163 397	320ms
-018	t 126 345	320ms
-019	t 107 345	320ms
-020	t 101 255	320ms
-021	t 349 213	320ms
-022	t 315 346	320ms
-023	t 186 405	320ms
-024	t 95 271	320ms
-025	t 120 311	320ms
-026	t 316 352	320ms
-027	t 264 377	320ms
-028	t 158 343	320ms
-029	down 225 401	320ms
-030	key Enter	320ms
-031	key Escape	320ms
-032	up	320ms
-033	t 274 402	320ms
-034	t 399 305	320ms
-035	t 265 406	320ms
-036	down 183 237	320ms
-037	move 295 215	320ms
-038	cancel	320ms
-039	down 311 335	320ms
-040	move 293 253	320ms
-041	up	320ms
-042	double 281 348 65	320ms
-043	reload	320ms
-044	t 90 109	320ms
-045	t 202 384	320ms
-046	t 369 122	320ms
-047	double 307 299 45	320ms
-048	t 166 367	320ms
-049	t 254 379	320ms
-050	down 177 376	320ms
-051	move 141 244	320ms
-052	up	320ms
-053	double 197 223 50	320ms
-054	double 172 339 60	320ms
-055	see 50	50ms
-056	down 168 354	320ms
-057	move 316 362	320ms
-058	up	320ms
-059	t 146 335	320ms
-060	double 317 321 40	320ms
-061	t 291 363	320ms
-062	t 251 79	320ms
-063	t 314 376	320ms
-064	t 101 358	320ms
-065	t 80 295	320ms
-066	t 287 321	320ms
-067	t 234 408	320ms
-068	t 214 348	320ms
-069	t 316 240	320ms
-070	t 374 105	320ms
-071	t 141 357	320ms
-072	t 218 411	320ms
-073	t 223 404	320ms
-074	reload	320ms
-075	t 381 347	320ms
-076	t 358 313	320ms
-077	t 157 386	320ms
-078	t 249 426	320ms
-079	t 88 240	320ms
-080	t 221 399	320ms
-081	t 203 413	320ms
-082	t 153 380	320ms
-083	t 156 358	320ms
-084	t 241 105	320ms
-085	down 154 288	320ms
-086	move 349 291	320ms
-087	move 284 323	320ms
-088	move 145 327	320ms
-089	move 163 362	320ms
-090	move 239 359	320ms
-091	move 337 366	320ms
-092	move 321 324	320ms
-093	move 255 292	320ms
-094	move 238 420	320ms
-095	up	320ms
-096	t 264 402	320ms
-097	t 175 375	320ms
-098	t 242 402	320ms
-099	t 388 293	320ms
-100	t 151 295	320ms
-101	t 341 341	320ms
-102	t 130 351	320ms
-103	t 232 405	320ms
-104	t 153 376	320ms
-105	t 373 110	320ms
-106	t 325 294	320ms
-107	t 336 359	320ms
-108	double 251 387 50	320ms
-109	t 202 404	320ms
-110	t 354 419	320ms
-111	down 225 401	320ms
-112	key Enter	320ms
-113	key Escape	320ms
-114	up	320ms
-115	t 225 401	320ms
-116	t 274 402	320ms
-117	t 163 397	320ms
-118	t 357 364	320ms
-119	t 372 114	320ms
-120	t 323 217	320ms
-121	reload	320ms
-122	t 373 110	320ms
-123	t 325 294	320ms
-124	t 336 359	320ms
-125	t 196 392	320ms
-126	t 206 403	320ms
-127	t 232 389	320ms
-128	t 274 402	320ms
-129	t 372 114	320ms
-130	t 323 217	320ms
-131	t 253 404	320ms
-132	t 372 114	320ms
-133	t 323 217	320ms
-134	t 150 368	320ms
-135	t 247 390	320ms
-136	t 373 116	320ms
-137	t 251 390	320ms
-138	down 308 350	320ms
-139	move 293 213	320ms
-140	up	320ms
-141	down 158 356	320ms
-142	move 186 233	320ms
-143	up	320ms
-144	double 158 230 70	320ms
-145	down 164 324	320ms
-146	move 282 330	320ms
-147	up	320ms
-148	double 169 341 48	320ms
-149	t 187 340	320ms
-150	t 323 341	320ms
-151	t 244 95	320ms
-152	t 112 355	320ms
-153	t 91 312	320ms
-154	t 302 340	320ms
-155	t 240 390	320ms
-156	t 253 341	320ms
-157	t 138 374	320ms
-158	t 176 393	320ms
-159	t 216 390	320ms
-160	t 381 347	320ms
-161	t 211 79	320ms
-162	t 186 197	320ms
-163	t 247 392	320ms
-164	down 185 77	320ms
-165	move 256 89	320ms
-166	move 314 100	320ms
-167	up	320ms
-168	t 219 410	320ms
-169	t 241 413	320ms
-170	t 161 377	320ms
-171	t 156 340	320ms
-172	down 153 297	320ms
-173	move 243 298	320ms
-174	move 343 293	320ms
-175	move 313 326	320ms
-176	move 242 333	320ms
-177	move 133 339	320ms
-178	move 135 363	320ms
-179	move 233 358	320ms
-180	move 323 373	320ms
-181	move 281 409	320ms
-182	up	320ms
-183	t 275 402	320ms
-184	t 128 363	320ms
-185	t 218 394	320ms
-186	t 393 318	320ms
-187	t 349 302	320ms
-188	t 151 366	320ms
-189	t 238 408	320ms
-190	t 131 365	320ms
-191	t 373 110	320ms
-192	t 325 294	320ms
-193	t 336 359	320ms
-194	t 196 392	320ms
-195	t 206 403	320ms
-196	t 232 389	320ms
-197	t 274 402	320ms
-198	t 231 404	320ms
-199	t 389 299	320ms
-200	t 218 396	320ms
-201	down 160 234	320ms
-202	move 63 242	320ms
-203	up	320ms
+# first-visit
+00.png open
+01.png tap 391 291
+02.png tap 189 416
+03.png tap 372 123
+04.png tap 273 212
+05.png tap 97 179
+06.png tap 338 387
+07.png tap 357 187
+08.png tap 286 409
+09.png tap 284 73
+10.png tap 86 130
+11.png tap 340 265
+12.png tap 256 295
+13.png tap 350 110
+14.png tap 164 419
+15.png tap 322 395
+16.png tap 290 226
+17.png tap 213 409
+18.png tap 418 305
+19.png tap 193 406
+20.png tap 133 345
+21.png down 200 328
+22.png move 157 218
+23.png up 157 218
+24.png tap 183 207
+25.png down 300 378
+26.png move 361 256
+27.png up 361 256
+28.png tap 151 338
+29.png tap 182 359
+30.png tap 196 346
+31.png down 192 359
+32.png move 262 349
+33.png up 262 349
+34.png tap 285 377
+35.png tap 282 370
+36.png tap 191 362
+37.png tap 191 358
+38.png tap 174 366
+39.png tap 280 101
+40.png tap 341 360
+41.png tap 99 382
+42.png tap 105 237
+43.png tap 347 204
+44.png tap 276 343
+45.png tap 257 385
+46.png tap 235 346
+47.png tap 94 372
+48.png tap 387 93
+49.png tap 333 206
+50.png tap 324 383
+51.png tap 111 118
+52.png tap 140 351
+53.png tap 252 389
+54.png tap 191 385
+55.png tap 401 358
+56.png tap 220 411
+57.png tap 249 398
+58.png tap 105 239
+59.png tap 228 425
+60.png tap 236 421
+61.png tap 106 367
+62.png tap 349 216
+63.png down 130 317
+64.png move 332 341
+65.png up 332 341
+66.png tap 326 377
+67.png tap 384 116
+68.png tap 122 365
+69.png down 120 303
+70.png move 355 319
+71.png move 257 331
+72.png move 143 331
+73.png move 151 367
+74.png move 235 366
+75.png move 345 361
+76.png move 323 286
+77.png move 244 295
+78.png up 244 295
+79.png tap 209 417
+80.png tap 362 213
+81.png tap 369 112
+82.png tap 94 366
+83.png tap 158 388
+84.png tap 164 394
+85.png tap 304 362
+86.png tap 373 331
+87.png tap 170 293
+88.png tap 291 254
+89.png tap 187 344
+90.png tap 230 411
+91.png tap 165 375
+# early-advance
+000.png open
+001.png tap 224 393
+002.png tap 293 433
+003.png tap 244 312
+004.png tap 310 140
+005.png tap 308 229
+006.png tap 405 318
+007.png tap 230 407
+008.png down 164 344
+009.png move 168 217
+010.png up
+011.png down 316 363
+012.png move 294 233
+013.png up
+014.png tap 186 210
+015.png tap 186 210
+016.png tap 186 358
+017.png down 159 330
+018.png move 306 361
+019.png up
+020.png tap 159 361
+021.png tap 161 351
+022.png tap 162 353
+023.png tap 247 78
+024.png tap 323 361
+025.png tap 142 359
+026.png tap 406 185
+027.png tap 96 245
+028.png tap 334 215
+029.png tap 304 335
+030.png tap 374 223
+031.png tap 102 292
+032.png tap 124 320
+033.png tap 219 397
+034.png tap 381 351
+035.png tap 237 398
+036.png tap 125 232
+037.png tap 239 420
+038.png tap 236 415
+039.png tap 154 357
+040.png tap 121 358
+041.png tap 202 404
+042.png down 129 292
+043.png move 204 331
+044.png move 260 338
+045.png move 343 292
+046.png up
+047.png down 243 295
+048.png move 148 319
+049.png move 147 364
+050.png move 234 358
+051.png move 327 359
+052.png move 327 329
+053.png up
+054.png tap 244 410
+055.png tap 328 368
+056.png tap 196 202
+057.png tap 219 391
+058.png down 181 83
+059.png move 312 94
+060.png up
+061.png tap 229 408
+062.png tap 230 416
+063.png tap 122 363
+064.png tap 243 413
+065.png tap 154 375
+066.png tap 218 393
+067.png tap 406 312
+068.png tap 329 305
+069.png tap 132 367
+070.png tap 254 409
+071.png tap 156 360
+072.png reload
+073.png tap 165 190
+074.png tap 107 106
+075.png tap 237 399
+076.png tap 374 117
+077.png tap 327 366
+078.png tap 250 396
+079.png tap 287 417
+080.png tap 373 117
+081.png tap 320 359
+082.png tap 110 107
+083.png tap 374 107
+084.png tap 342 282
+085.png tap 317 365
+086.png double 236 402
+087.png tap 101 102
+088.png tap 376 262
+089.png tap 287 426
+090.png tap 310 140
+091.png tap 106 113
+092.png tap 100 114
+093.png tap 295 425
+094.png tap 256 316
+095.png tap 221 61
+096.png down 227 392
+097.png wait 780
+098.png move 137 239
+099.png up
+100.png tap 258 389
+101.png tap 314 237
+102.png tap 142 194
+103.png tap 139 366
+104.png tap 230 404
+105.png down 168 353
+106.png move 173 225
+107.png cancel
+108.png down 330 361
+109.png move 437 202
+110.png up
+111.png tap 97 291
+112.png down 294 372
+113.png move 322 216
+114.png up
+115.png down 152 370
+116.png move 156 189
+117.png up
+118.png tap 164 199
+119.png reload
+120.png tap 169 218
+121.png down 151 336
+122.png move 317 330
+123.png up
+124.png tap 303 326
+125.png double 175 322
+126.png tap 174 328
+127.png tap 217 82
+128.png tap 145 352
+129.png tap 115 310
+130.png tap 107 318
+131.png tap 220 59
+132.png tap 104 103
+133.png tap 103 108
+134.png tap 368 112
+135.png tap 152 372
+136.png tap 157 357
+137.png tap 89 311
+138.png tap 118 317
+139.png tap 227 396
+140.png tap 216 188
+141.png down 232 392
+142.png wait 840
+143.png up
+144.png tap 235 410
+145.png down 181 79
+146.png move 263 91
+147.png move 324 93
+148.png up
+149.png tap 236 410
+150.png tap 241 417
+151.png tap 375 110
+152.png tap 324 216
+153.png tap 175 180
+154.png tap 99 105
+155.png tap 104 109
+156.png tap 161 365
+157.png tap 147 374
+158.png tap 159 366
+159.png down 138 288
+160.png move 341 292
+161.png up
+162.png tap 374 112
+163.png tap 340 358
+164.png tap 236 398
+165.png tap 375 108
+166.png tap 319 366
+167.png down 236 296
+168.png move 154 320
+169.png move 234 321
+170.png move 329 323
+171.png move 332 360
+172.png move 245 365
+173.png move 133 368
+174.png move 212 416
+175.png up
+176.png tap 222 421
+177.png tap 167 357
+178.png tap 225 64
+179.png tap 377 106
+180.png tap 157 362
+181.png tap 160 359
+182.png tap 234 394
+183.png tap 429 314
+184.png tap 135 296
+185.png tap 225 409
+186.png down 233 314
+187.png move 419 269
+188.png move 72 263
+189.png up
+190.png tap 260 399
+191.png tap 325 263
+192.png tap 146 362
+193.png tap 215 416
+194.png tap 146 362
+# always-on
+000.png open
+001.png tap 100 115
+002.png tap 164 296
+003.png tap 320 408
+004.png tap 89 113
+005.png tap 362 253
+006.png tap 313 410
+007.png tap 240 271
+008.png tap 229 408
+009.png tap 138 400
+010.png tap 298 422
+011.png tap 251 311
+012.png tap 308 152
+013.png tap 198 88
+014.png tap 352 414
+015.png tap 304 239
+016.png tap 203 403
+017.png tap 166 392
+018.png tap 114 350
+019.png tap 368 127
+020.png tap 193 363
+021.png tap 328 310
+022.png tap 222 304
+023.png tap 359 262
+024.png tap 157 386
+025.png tap 171 322
+026.png tap 152 369
+027.png down 158 358
+028.png move 164 218
+029.png up
+030.png down 308 363
+031.png move 310 206
+032.png up
+033.png tap 191 366
+034.png tap 325 376
+035.png double 304 350
+036.png down 141 327
+037.png move 360 399
+038.png up
+039.png tap 274 99
+040.png tap 313 355
+041.png tap 153 363
+042.png tap 91 244
+043.png tap 333 210
+044.png tap 216 243
+045.png tap 247 408
+046.png tap 110 299
+047.png tap 117 114
+048.png tap 308 366
+049.png tap 190 371
+050.png tap 213 391
+051.png tap 162 400
+052.png tap 415 352
+053.png tap 239 395
+054.png tap 238 413
+055.png tap 411 227
+056.png tap 237 408
+057.png tap 115 234
+058.png tap 207 401
+059.png tap 251 408
+060.png tap 339 360
+061.png tap 199 165
+062.png tap 275 407
+063.png down 414 164
+064.png move 388 216
+065.png up
+066.png tap 227 400
+067.png down 180 84
+068.png move 239 97
+069.png move 305 92
+070.png up
+071.png tap 246 411
+072.png tap 275 419
+073.png tap 150 361
+074.png tap 164 355
+075.png tap 214 96
+076.png down 127 287
+077.png move 351 299
+078.png up
+079.png tap 271 404
+080.png tap 372 113
+081.png tap 321 213
+082.png tap 142 355
+083.png tap 153 376
+084.png down 350 329
+085.png move 142 327
+086.png move 139 365
+087.png move 331 364
+088.png move 252 410
+089.png up
+090.png down 253 412
+091.png wait 700
+092.png move 347 271
+093.png up
+094.png down 226 427
+095.png cancel
+096.png tap 329 425
+097.png tap 177 380
+098.png tap 257 394
+099.png tap 423 329
+100.png tap 248 410
+101.png down 232 315
+102.png move 108 301
+103.png up
+104.png tap 267 400
+105.png tap 190 286
+106.png tap 266 249
+107.png tap 148 364
+108.png tap 236 421
+109.png tap 126 365
+110.png reload
+111.png tap 391 123
+112.png tap 167 365
+# first-glance
+000.png open
+001.png tap 362 268
+002.png tap 94 106
+003.png tap 122 225
+004.png tap 286 215
+005.png tap 203 128
+006.png tap 111 320
+007.png tap 317 280
+008.png tap 373 349
+009.png tap 220 57
+010.png tap 109 102
+011.png tap 109 102
+012.png tap 109 102
+013.png tap 131 379
+014.png tap 260 394
+015.png tap 337 417
+016.png tap 236 402
+017.png tap 183 411
+018.png tap 292 430
+019.png tap 252 302
+020.png tap 306 255
+021.png tap 327 154
+022.png tap 229 76
+023.png tap 200 386
+024.png tap 303 224
+025.png tap 327 413
+026.png tap 128 368
+027.png tap 101 373
+028.png tap 197 392
+029.png down 147 188
+030.png move 155 335
+031.png up
+032.png tap 187 343
+033.png tap 183 332
+034.png tap 183 332
+035.png tap 183 332
+036.png down 305 204
+037.png move 176 328
+038.png up
+039.png tap 170 317
+040.png tap 150 358
+041.png tap 150 358
+042.png double 144 231
+043.png down 305 337
+044.png move 310 216
+045.png up
+046.png tap 293 341
+047.png tap 260 84
+048.png tap 356 376
+049.png tap 294 370
+050.png tap 150 355
+051.png tap 101 238
+052.png tap 223 231
+053.png tap 266 390
+054.png tap 294 384
+055.png tap 164 370
+056.png tap 310 402
+057.png tap 208 387
+058.png tap 384 346
+059.png tap 216 410
+060.png tap 237 403
+061.png tap 38 222
+062.png tap 248 423
+063.png tap 264 417
+064.png tap 143 375
+065.png tap 211 361
+066.png tap 278 415
+067.png down 321 381
+068.png move 293 335
+069.png move 156 300
+070.png up
+071.png down 125 354
+072.png move 280 360
+073.png move 125 336
+074.png move 215 318
+075.png move 348 291
+076.png up
+077.png tap 157 431
+078.png tap 333 373
+079.png tap 213 173
+080.png tap 235 395
+081.png down 415 171
+082.png move 413 206
+083.png up
+084.png tap 233 411
+085.png down 167 74
+086.png move 230 77
+087.png move 312 83
+088.png up
+089.png tap 247 418
+090.png tap 219 409
+091.png tap 145 371
+092.png tap 238 408
+093.png tap 154 376
+094.png tap 235 393
+095.png tap 402 315
+096.png tap 214 406
+097.png down 243 308
+098.png move 86 264
+099.png move 398 251
+100.png up
+101.png tap 275 398
+102.png tap 123 293
+103.png tap 328 248
+104.png tap 148 377
+105.png tap 254 406
+106.png tap 121 363
+107.png tap 218 409
+108.png tap 290 407
+109.png tap 94 114
+110.png tap 373 123
+111.png tap 316 375
+112.png down 204 407
+113.png wait 900
+114.png move 171 195
+115.png up
+116.png down 201 395
+117.png cancel
+118.png double 239 410
+119.png tap 364 96
+120.png tap 342 379
+121.png tap 363 98
+122.png tap 326 285
+123.png tap 164 367
+124.png tap 115 104
+125.png tap 100 114
+126.png tap 239 383
+127.png tap 339 343
+128.png tap 371 118
+129.png tap 337 368
+130.png tap 90 110
+131.png tap 145 218
+132.png tap 255 114
+133.png tap 98 311
+134.png tap 127 312
+135.png tap 245 409
+136.png tap 329 367
+137.png tap 169 312
+138.png tap 239 399
+139.png tap 370 112
+140.png tap 333 376
+141.png tap 369 112
+142.png tap 318 289
+143.png tap 325 364
+144.png tap 240 402
+145.png tap 227 390
+146.png tap 230 418
+147.png tap 237 392
+148.png tap 290 417
+149.png tap 249 307
+150.png tap 210 407
+151.png tap 221 372
+152.png tap 337 232
+153.png tap 249 405
+154.png down 212 350
+155.png move 153 197
+156.png cancel
+157.png down 195 336
+158.png move 108 101
+159.png up
+160.png down 148 324
+161.png move 150 200
+162.png up
+163.png double 172 238
+164.png tap 371 121
+165.png tap 141 368
+166.png reload
+167.png down 287 210
+168.png move 157 321
+169.png up
+170.png double 156 320
+171.png tap 146 327
+172.png down 298 219
+173.png move 315 332
+174.png up
+175.png tap 306 332
+# host-intro
+000.png open
+001.png tap 359 275
+002.png tap 207 401
+003.png tap 136 393
+004.png tap 190 144
+005.png tap 242 420
+006.png tap 248 391
+007.png tap 232 216
+008.png wait 850
+009.png tap 257 418
+010.png tap 308 421
+011.png tap 309 144
+012.png tap 199 120
+013.png wait 750
+014.png tap 286 255
+015.png tap 213 63
+016.png tap 175 389
+017.png tap 304 229
+018.png tap 265 410
+019.png down 303 361
+020.png move 330 247
+021.png move 301 185
+022.png up
+023.png down 153 318
+024.png move 161 222
+025.png up
+026.png tap 141 326
+027.png tap 319 342
+028.png double 299 329
+029.png tap 125 177
+030.png down 165 357
+031.png move 277 336
+032.png up
+033.png tap 217 233
+034.png tap 205 90
+035.png tap 390 361
+036.png reload
+037.png tap 177 367
+038.png tap 250 122
+039.png tap 214 243
+040.png wait 680
+041.png tap 88 247
+042.png tap 357 211
+043.png tap 179 115
+044.png wait 620
+045.png tap 331 359
+046.png tap 225 167
+047.png wait 700
+048.png tap 415 215
+049.png tap 293 129
+050.png tap 271 386
+051.png tap 299 217
+052.png wait 710
+053.png tap 310 81
+054.png wait 800
+055.png tap 420 132
+056.png tap 223 402
+057.png tap 76 236
+058.png wait 620
+059.png tap 192 271
+060.png tap 170 304
+061.png tap 223 70
+062.png down 379 351
+063.png move 138 420
+064.png up
+065.png tap 424 338
+066.png tap 274 400
+067.png tap 240 415
+068.png tap 106 352
+069.png wait 840
+070.png tap 406 249
+071.png down 116 232
+072.png wait 460
+073.png cancel
+074.png tap 144 245
+075.png tap 229 385
+076.png tap 180 415
+077.png tap 272 376
+078.png tap 212 176
+079.png tap 193 392
+080.png tap 241 415
+081.png down 176 87
+082.png move 267 95
+083.png up
+084.png tap 321 92
+085.png tap 208 401
+086.png tap 263 403
+087.png tap 129 355
+088.png tap 372 96
+089.png tap 299 209
+090.png tap 243 190
+091.png tap 112 102
+092.png tap 99 107
+093.png tap 121 364
+094.png tap 144 365
+095.png tap 275 411
+096.png down 137 298
+097.png move 275 348
+098.png move 339 288
+099.png up
+100.png down 148 357
+101.png move 246 289
+102.png move 337 324
+103.png move 358 362
+104.png up
+105.png tap 311 431
+106.png tap 117 372
+107.png tap 390 256
+108.png tap 316 241
+109.png tap 239 396
+110.png down 244 307
+111.png move 51 286
+112.png move 411 226
+113.png up
+114.png tap 132 399
+115.png tap 186 306
+116.png tap 368 249
+117.png tap 161 355
+118.png tap 283 409
+119.png tap 173 355
+120.png reload
+121.png tap 371 114
+122.png tap 309 367
+123.png tap 88 302
+124.png tap 289 399
+125.png tap 238 413
+126.png tap 265 424
+127.png tap 353 404
+128.png tap 238 218
+129.png wait 675
+130.png tap 334 434
+131.png tap 219 411
+132.png tap 102 217
+133.png wait 790
+134.png tap 370 113
+135.png tap 300 364
+136.png reload
+137.png tap 388 111
+138.png tap 139 218
+139.png tap 224 118
+140.png tap 85 303
+141.png tap 128 315
+142.png tap 216 392
+143.png tap 65 246
+144.png wait 700
+145.png tap 370 344
+146.png tap 251 393
+147.png tap 120 231
+148.png tap 242 412
+149.png tap 227 424
+150.png tap 152 373
+151.png tap 248 420
+152.png tap 150 369
+153.png tap 390 256
+154.png wait 715
+155.png tap 297 238
+156.png tap 375 117
+157.png tap 329 220
+# story-pass
+000.png open
+001.png tap 387 287
+002.png tap 95 111
+003.png tap 83 101
+004.png tap 245 405
+005.png tap 287 226
+006.png wait 600
+007.png tap 158 421
+008.png tap 287 403
+009.png tap 237 268
+010.png tap 221 419
+011.png tap 241 398
+012.png tap 295 434
+013.png double 232 407
+014.png tap 269 404
+015.png tap 245 387
+016.png tap 238 236
+017.png wait 1050
+018.png tap 144 395
+019.png tap 335 365
+020.png down 398 322
+021.png move 234 240
+022.png up
+023.png tap 343 247
+024.png tap 250 311
+025.png tap 219 382
+026.png tap 231 411
+027.png tap 178 434
+028.png tap 234 383
+029.png tap 407 205
+030.png wait 695
+031.png tap 169 215
+032.png down 148 211
+033.png move 291 342
+034.png up
+035.png down 318 213
+036.png move 143 367
+037.png up
+038.png down 160 216
+039.png move 330 201
+040.png up
+041.png down 177 213
+042.png move 306 198
+043.png cancel
+044.png tap 163 201
+045.png tap 162 217
+046.png tap 148 365
+047.png tap 187 349
+048.png tap 187 349
+049.png tap 256 94
+050.png tap 378 100
+051.png reload
+052.png tap 333 222
+053.png tap 251 191
+054.png tap 107 109
+055.png tap 163 363
+056.png tap 222 241
+057.png wait 800
+058.png tap 346 323
+059.png tap 354 212
+060.png tap 168 375
+061.png tap 104 247
+062.png tap 339 208
+063.png wait 1000
+064.png tap 342 357
+065.png tap 180 393
+066.png tap 217 207
+067.png wait 675
+068.png tap 293 378
+069.png tap 332 378
+070.png tap 107 310
+071.png tap 101 105
+072.png tap 258 379
+073.png tap 131 360
+074.png tap 258 402
+075.png tap 282 416
+076.png tap 408 176
+077.png wait 850
+078.png tap 275 288
+079.png tap 212 402
+080.png tap 391 352
+081.png tap 285 403
+082.png tap 217 180
+083.png wait 650
+084.png tap 235 406
+085.png tap 126 231
+086.png tap 237 420
+087.png tap 226 408
+088.png tap 343 360
+089.png tap 181 186
+090.png tap 226 406
+091.png tap 229 261
+092.png wait 680
+093.png tap 214 407
+094.png down 416 168
+095.png move 419 236
+096.png up
+097.png down 178 82
+098.png move 308 94
+099.png up
+100.png tap 250 423
+101.png tap 275 422
+102.png tap 138 372
+103.png tap 162 362
+104.png tap 277 399
+105.png wait 660
+106.png tap 228 193
+107.png wait 625
+108.png down 123 322
+109.png move 352 309
+110.png up
+111.png down 154 289
+112.png move 261 332
+113.png move 357 358
+114.png up
+115.png down 162 366
+116.png move 247 363
+117.png move 322 331
+118.png move 259 405
+119.png up
+120.png tap 248 411
+121.png tap 126 364
+122.png tap 367 118
+123.png tap 134 357
+124.png tap 245 389
+125.png tap 167 184
+126.png tap 149 357
+127.png tap 157 269
+128.png tap 270 391
+129.png down 245 311
+130.png move 76 303
+131.png move 419 306
+132.png up
+133.png tap 224 401
+134.png tap 339 256
+135.png tap 153 373
+136.png tap 239 397
+137.png tap 225 425
+138.png tap 144 358
+139.png tap 278 393
+140.png tap 215 414
+141.png tap 236 409
+142.png tap 163 365
+143.png tap 265 405
+144.png tap 328 254
+145.png tap 247 420
+146.png tap 167 355
+147.png tap 224 406
+148.png tap 241 409
+149.png tap 341 378
+150.png tap 404 309
+151.png reload
+152.png tap 369 115
+153.png tap 318 214
+154.png tap 207 395
+155.png tap 322 261
+156.png tap 322 360
+157.png tap 375 110
+158.png tap 333 217
+# fresh-eyes
+000.png open
+001.png tap 342 256
+002.png tap 128 113
+003.png tap 99 111
+004.png tap 212 403
+005.png tap 230 169
+006.png tap 279 387
+007.png tap 236 306
+008.png double 221 397
+009.png tap 239 250
+010.png down 223 411
+011.png move 394 298
+012.png up
+013.png tap 259 400
+014.png tap 305 405
+015.png tap 96 108
+016.png tap 258 329
+017.png tap 223 397
+018.png tap 318 392
+019.png tap 301 222
+020.png tap 107 112
+021.png tap 213 388
+022.png tap 127 369
+023.png tap 310 365
+024.png tap 136 184
+025.png tap 171 192
+026.png tap 161 360
+027.png tap 262 315
+028.png tap 304 139
+029.png tap 257 396
+030.png tap 380 168
+031.png tap 239 389
+032.png tap 190 389
+033.png tap 291 373
+034.png down 280 358
+035.png move 416 338
+036.png up
+037.png down 288 343
+038.png move 281 187
+039.png up
+040.png down 141 330
+041.png move 158 210
+042.png up
+043.png tap 167 201
+044.png tap 176 205
+045.png tap 323 219
+046.png tap 322 210
+047.png tap 322 196
+048.png tap 155 343
+049.png tap 291 362
+050.png tap 296 367
+051.png tap 308 376
+052.png tap 156 351
+053.png tap 152 349
+054.png tap 283 339
+055.png tap 286 343
+056.png down 161 345
+057.png move 286 341
+058.png up
+059.png tap 159 344
+060.png tap 150 340
+061.png tap 289 345
+062.png tap 295 359
+063.png tap 256 88
+064.png tap 146 367
+065.png tap 394 197
+066.png tap 356 318
+067.png tap 88 107
+068.png tap 379 113
+069.png tap 155 217
+070.png tap 215 118
+071.png tap 117 240
+072.png tap 336 209
+073.png tap 293 339
+074.png tap 239 389
+075.png tap 287 366
+076.png tap 337 366
+077.png tap 104 312
+078.png tap 100 118
+079.png tap 275 381
+080.png tap 138 344
+081.png tap 235 404
+082.png tap 218 396
+083.png tap 181 288
+084.png tap 323 230
+085.png tap 222 399
+086.png tap 387 355
+087.png tap 236 400
+088.png tap 236 412
+089.png tap 413 231
+090.png tap 222 399
+091.png down 129 230
+092.png cancel
+093.png tap 117 219
+094.png tap 248 421
+095.png tap 229 415
+096.png tap 345 371
+097.png tap 186 179
+098.png tap 224 393
+099.png tap 226 417
+100.png tap 309 83
+101.png down 310 77
+102.png move 237 85
+103.png move 166 90
+104.png cancel
+105.png down 175 89
+106.png move 236 92
+107.png move 301 88
+108.png up
+109.png tap 234 398
+110.png tap 244 411
+111.png tap 156 373
+112.png tap 168 364
+113.png tap 272 405
+114.png tap 249 112
+115.png down 163 287
+116.png move 264 291
+117.png move 350 299
+118.png up
+119.png tap 366 111
+120.png tap 331 228
+121.png tap 326 360
+122.png tap 256 342
+123.png tap 246 418
+124.png tap 144 368
+125.png tap 238 418
+126.png tap 325 367
+127.png tap 373 115
+128.png tap 143 366
+129.png down 350 286
+130.png move 340 329
+131.png move 242 327
+132.png move 142 327
+133.png move 142 364
+134.png move 237 363
+135.png move 335 364
+136.png up
+137.png tap 228 411
+138.png tap 333 366
+139.png tap 179 305
+140.png tap 238 413
+141.png tap 155 351
+142.png down 306 232
+143.png wait 1300
+144.png up
+145.png tap 174 287
+146.png tap 251 399
+147.png down 243 314
+148.png move 398 320
+149.png move 92 302
+150.png up
+151.png tap 206 402
+152.png tap 335 293
+153.png tap 140 365
+154.png tap 227 420
+155.png tap 221 392
+156.png tap 252 412
+157.png tap 151 353
+158.png reload
+159.png tap 105 116
+160.png tap 370 113
+161.png tap 318 360
+162.png reload
+163.png tap 375 117
+164.png tap 114 210
+165.png down 271 247
+166.png move 154 262
+167.png up
+168.png tap 99 112
+169.png tap 112 110
+170.png tap 363 106
+171.png tap 207 362
+172.png tap 97 104
+173.png tap 145 199
+174.png tap 246 105
+175.png tap 111 111
+176.png tap 111 111
+177.png tap 107 104
+178.png tap 237 395
+179.png wait 1500
+180.png tap 204 387
+181.png tap 219 401
+182.png wait 1500
+183.png tap 218 398
+184.png tap 219 414
+185.png wait 1500
+186.png tap 112 115
+187.png tap 212 405
+188.png tap 293 405
+189.png wait 1500
+190.png tap 247 400
+191.png tap 247 400
+192.png tap 247 400
+193.png wait 1500
+194.png tap 355 206
+195.png tap 235 310
+196.png wait 1500
+197.png tap 371 112
+198.png tap 240 363
+199.png tap 148 364
+# watch-final
+000.png open
+001.png tap 369 272
+002.png tap 236 397
+003.png wait 150
+004.png tap 109 115
+005.png double 211 391
+006.png wait 150
+007.png tap 230 401
+008.png wait 150
+009.png tap 252 313
+010.png down 228 397
+011.png move 305 203
+012.png up
+013.png tap 291 393
+014.png wait 150
+015.png tap 173 150
+016.png tap 199 422
+017.png wait 150
+018.png tap 309 417
+019.png tap 266 399
+020.png tap 236 400
+021.png wait 150
+022.png tap 296 225
+023.png wait 150
+024.png tap 376 106
+025.png tap 337 219
+026.png tap 151 359
+027.png tap 237 317
+028.png wait 150
+029.png tap 219 401
+030.png wait 150
+031.png tap 368 172
+032.png tap 204 401
+033.png wait 150
+034.png tap 217 389
+035.png tap 378 198
+036.png tap 235 414
+037.png down 181 337
+038.png move 176 221
+039.png up
+040.png down 300 353
+041.png move 296 219
+042.png up
+043.png tap 182 221
+044.png down 170 354
+045.png move 310 351
+046.png up
+047.png reload
+048.png wait 150
+049.png tap 321 338
+050.png tap 161 351
+051.png tap 168 359
+052.png tap 160 359
+053.png tap 246 82
+054.png wait 150
+055.png tap 148 366
+056.png wait 150
+057.png tap 341 306
+058.png tap 222 66
+059.png tap 96 239
+060.png wait 150
+061.png tap 335 209
+062.png wait 150
+063.png tap 291 350
+064.png wait 150
+065.png tap 234 388
+066.png tap 132 320
+067.png tap 107 115
+068.png tap 277 368
+069.png wait 150
+070.png tap 310 196
+071.png wait 150
+072.png tap 227 400
+073.png wait 150
+074.png tap 230 391
+075.png tap 159 288
+076.png tap 109 112
+077.png tap 371 349
+078.png wait 150
+079.png wait 150
+080.png tap 239 400
+081.png wait 150
+082.png tap 239 410
+083.png tap 299 77
+084.png tap 122 227
+085.png tap 239 408
+086.png tap 197 422
+087.png wait 150
+088.png tap 149 368
+089.png wait 150
+090.png tap 238 396
+091.png tap 240 417
+092.png down 177 86
+093.png move 230 84
+094.png cancel
+095.png tap 236 413
+096.png down 240 83
+097.png move 305 82
+098.png up
+099.png tap 239 405
+100.png wait 150
+101.png tap 236 420
+102.png wait 150
+103.png tap 161 363
+104.png wait 150
+105.png tap 152 359
+106.png tap 211 409
+107.png down 132 292
+108.png move 241 311
+109.png move 349 297
+110.png up
+111.png down 338 338
+112.png move 329 363
+113.png move 240 361
+114.png move 129 361
+115.png move 123 327
+116.png move 205 294
+117.png up
+118.png tap 228 411
+119.png wait 150
+120.png tap 162 363
+121.png wait 150
+122.png tap 302 229
+123.png wait 150
+124.png tap 160 292
+125.png tap 235 406
+126.png down 244 310
+127.png move 122 317
+128.png move 368 306
+129.png up
+130.png tap 227 401
+131.png tap 334 281
+132.png wait 150
+133.png wait 150
+134.png tap 147 364
+135.png wait 150
+136.png wait 150
+137.png tap 253 403
+138.png wait 150
+139.png tap 222 388
+140.png wait 150
+141.png wait 150
+142.png tap 238 416
+143.png wait 150
+144.png tap 157 353
+145.png tap 150 366
+146.png tap 374 114
+147.png tap 140 228
+148.png wait 150
+149.png tap 226 73
+150.png down 108 254
+151.png move 303 249
+152.png up
+153.png tap 111 111
+154.png down 135 264
+155.png move 311 224
+156.png up
+157.png tap 284 291
+158.png tap 236 115
+159.png tap 108 112
+160.png tap 111 112
+161.png tap 110 112
+162.png reload
+163.png wait 150
+164.png tap 317 367
+165.png tap 145 365
+166.png reload
+167.png double 319 372
+168.png tap 324 367
+169.png reload
+170.png tap 327 366
+171.png tap 147 365
+172.png tap 93 111
+173.png down 315 253
+174.png move 111 257
+175.png up
+176.png tap 230 222
+177.png tap 107 108
+178.png tap 236 390
+179.png wait 475
+180.png tap 238 398
+181.png tap 237 313
+182.png tap 226 402
+183.png tap 236 411
+184.png wait 950
+185.png tap 301 415
+186.png tap 231 395
+187.png tap 232 395
+188.png tap 238 398
+189.png tap 392 301
+190.png wait 1350
+191.png tap 242 314
+192.png wait 1350
+193.png tap 243 405
+194.png wait 1300
+195.png tap 235 393
+196.png tap 235 392
+197.png down 185 342
+198.png move 175 207
+199.png up
+200.png down 300 352
+201.png move 319 234
+202.png up
+203.png tap 168 218
+204.png tap 166 214
+205.png down 171 347
+206.png move 313 358
+207.png up
+208.png tap 313 354
+209.png tap 168 346
+210.png tap 171 350
+211.png tap 170 350
+212.png tap 234 84
+213.png tap 158 360
+214.png tap 98 319
+215.png tap 301 353
+216.png tap 234 398
+217.png tap 291 373
+218.png wait 150
+219.png tap 149 368
+220.png tap 238 399
+221.png wait 1375
+222.png tap 236 396
+223.png tap 375 346
+224.png wait 1200
+225.png tap 238 401
+226.png tap 407 231
+227.png tap 237 416
+228.png tap 228 292
+229.png tap 240 415
+230.png tap 127 227
+231.png tap 237 415
+232.png tap 233 418
+233.png tap 146 364
+234.png tap 236 397
+235.png down 176 83
+236.png move 309 86
+237.png up
+238.png tap 238 411
+239.png tap 232 419
+240.png tap 142 368
+241.png tap 141 364
+242.png down 130 297
+243.png move 238 297
+244.png move 329 297
+245.png move 331 327
+246.png move 237 328
+247.png move 141 328
+248.png move 138 359
+249.png move 242 361
+250.png move 329 364
+251.png up
+252.png tap 235 419
+253.png tap 156 356
+254.png tap 301 233
+255.png tap 348 318
+256.png wait 1400
+257.png tap 143 361
+258.png wait 150
+259.png tap 224 418
+260.png tap 221 394
+261.png wait 1450
+262.png tap 235 411
+263.png tap 153 366
+264.png reload
+265.png tap 318 363
+266.png tap 149 365
+267.png tap 90 112
+268.png tap 226 73
+269.png tap 371 110
+270.png tap 331 370
+271.png tap 235 394
+272.png wait 1400
+273.png tap 370 112
+274.png tap 329 211
+275.png tap 98 190
+276.png tap 235 395
+277.png tap 370 111
+278.png tap 320 218
+279.png tap 171 184
+280.png tap 238 394
+281.png tap 375 113
+282.png tap 144 212
+283.png tap 232 119
+284.png tap 350 317
+285.png tap 245 394
+286.png wait 1400
+287.png tap 244 399
+288.png tap 241 396
+289.png tap 241 398
+290.png tap 239 412
+291.png wait 1300
+292.png tap 295 416
+293.png tap 374 111
+294.png tap 327 216
+295.png tap 166 184
+296.png tap 238 400
+# bench-play
+000.png open
+001.png tap 95 119
+002.png tap 101 368
+003.png down 379 203
+004.png move 132 239
+005.png up
+006.png tap 282 277
+007.png tap 368 116
+008.png tap 378 106
+009.png tap 116 110
+010.png tap 332 369
+011.png tap 256 415
+012.png wait 150
+013.png tap 200 413
+014.png wait 300
+015.png tap 224 299
+016.png tap 307 403
+017.png tap 170 133
+018.png tap 260 421
+019.png tap 305 404
+020.png tap 261 386
+021.png tap 285 407
+022.png wait 350
+023.png tap 300 229
+024.png tap 277 344
+025.png wait 150
+026.png tap 251 397
+027.png wait 150
+028.png tap 266 406
+029.png wait 450
+030.png tap 225 410
+031.png down 167 346
+032.png move 171 231
+033.png up
+034.png down 279 363
+035.png move 317 223
+036.png up
+037.png tap 197 218
+038.png tap 177 225
+039.png tap 143 378
+040.png tap 285 366
+041.png down 163 361
+042.png move 300 346
+043.png up
+044.png tap 152 343
+045.png tap 149 336
+046.png tap 234 91
+047.png wait 450
+048.png tap 167 352
+049.png tap 346 245
+050.png tap 95 239
+051.png tap 223 63
+052.png tap 97 247
+053.png wait 500
+054.png tap 347 207
+055.png tap 311 354
+056.png wait 300
+057.png tap 341 224
+058.png tap 204 401
+059.png wait 250
+060.png tap 136 180
+061.png tap 204 402
+062.png tap 392 332
+063.png wait 380
+064.png wait 150
+065.png tap 257 412
+066.png tap 236 416
+067.png tap 143 226
+068.png tap 243 391
+069.png tap 214 428
+070.png tap 121 365
+071.png wait 825
+072.png tap 183 388
+073.png tap 254 414
+074.png down 170 90
+075.png move 245 78
+076.png move 336 90
+077.png up
+078.png tap 240 403
+079.png tap 223 422
+080.png tap 145 357
+081.png wait 750
+082.png tap 159 361
+083.png wait 150
+084.png down 338 370
+085.png move 164 299
+086.png move 377 288
+087.png move 103 324
+088.png up
+089.png down 149 331
+090.png move 337 322
+091.png move 228 366
+092.png move 141 360
+093.png up
+094.png tap 266 435
+095.png tap 143 352
+096.png wait 600
+097.png tap 300 232
+098.png wait 200
+099.png tap 371 269
+100.png wait 390
+101.png tap 176 357
+102.png wait 760
+103.png wait 150
+104.png tap 234 427
+105.png wait 520
+106.png tap 244 386
+107.png wait 390
+108.png tap 258 230
+109.png tap 277 415
+110.png tap 165 383
+111.png tap 318 359
+112.png tap 302 372
+113.png tap 165 352
+114.png tap 246 416
+115.png wait 700
+116.png tap 245 404
+# bench-retest
+000.png open
+001.png tap 95 119
+002.png tap 368 116
+003.png tap 332 369
+004.png tap 256 415
+005.png wait 150
+006.png tap 200 413
+007.png wait 300
+008.png tap 224 299
+009.png tap 307 403
+010.png tap 170 133
+011.png tap 260 421
+012.png tap 305 404
+013.png tap 261 386
+014.png tap 285 407
+015.png wait 350
+016.png tap 300 229
+017.png tap 277 344
+018.png wait 150
+019.png tap 251 397
+020.png wait 150
+021.png tap 266 406
+022.png wait 450
+023.png tap 225 410
+024.png down 167 346
+025.png move 171 231
+026.png up
+027.png down 279 363
+028.png move 317 223
+029.png up
+030.png tap 197 218
+031.png tap 177 225
+032.png tap 143 378
+033.png tap 285 366
+034.png down 163 361
+035.png move 300 346
+036.png up
+037.png tap 152 343
+038.png tap 149 336
+039.png tap 234 91
+040.png wait 450
+041.png tap 167 352
+042.png tap 97 247
+043.png wait 500
+044.png tap 347 207
+045.png tap 223 63
+046.png tap 132 190
+047.png wait 400
+048.png tap 204 402
+049.png tap 392 332
+050.png tap 257 412
+051.png tap 236 416
+052.png tap 143 226
+053.png tap 243 391
+054.png tap 214 428
+055.png tap 121 365
+056.png tap 183 388
+057.png tap 254 414
+058.png down 170 90
+059.png move 245 78
+060.png move 336 90
+061.png up
+062.png tap 240 403
+063.png tap 223 422
+064.png tap 145 357
+065.png tap 159 361
+066.png down 338 370
+067.png move 164 299
+068.png move 377 288
+069.png move 103 324
+070.png up
+071.png down 149 331
+072.png move 337 322
+073.png move 228 366
+074.png move 141 360
+075.png up
+076.png tap 266 435
+077.png tap 143 352
+078.png tap 300 232
+079.png tap 371 269
+080.png tap 176 357
+081.png tap 234 427
+082.png tap 244 386
+083.png tap 258 230
+084.png tap 277 415
+085.png tap 165 383
+086.png wait 150
+087.png tap 318 359
+088.png tap 302 372
+089.png tap 165 352
+# town-play
+000.png open
+001.png tap 256 415
+002.png wait 150
+003.png tap 200 413
+004.png wait 300
+005.png tap 224 299
+006.png tap 307 403
+007.png tap 260 421
+008.png wait 1300
+009.png tap 305 404
+010.png tap 261 386
+011.png tap 285 407
+012.png wait 1500
+013.png tap 305 404
+014.png tap 261 386
+015.png tap 285 407
+016.png wait 1600
+017.png tap 251 398
+018.png wait 1100
+019.png wait 1050
+020.png tap 268 358
+021.png wait 1400
+022.png tap 254 227
+023.png tap 250 351
+024.png tap 153 173
+025.png wait 1200
+026.png tap 324 372
+027.png tap 248 353
+028.png wait 1650
+029.png wait 1450
+030.png tap 405 289
+031.png wait 1200
+032.png tap 277 344
+033.png wait 1550
+034.png tap 251 397
+035.png wait 1540
+036.png tap 266 406
+037.png tap 225 410
+038.png down 167 346
+039.png move 171 231
+040.png up
+041.png down 279 363
+042.png move 317 223
+043.png up
+044.png tap 197 218
+045.png tap 177 225
+046.png tap 143 378
+047.png tap 285 366
+048.png down 163 361
+049.png move 300 346
+050.png up
+051.png tap 152 343
+052.png tap 149 336
+053.png tap 234 91
+054.png tap 167 352
+055.png tap 97 247
+056.png tap 347 207
+057.png tap 255 392
+058.png wait 1100
+059.png wait 1700
+060.png wait 1250
+061.png tap 243 305
+062.png wait 1200
+063.png tap 142 361
+064.png wait 1100
+065.png tap 204 401
+066.png wait 1400
+067.png tap 204 402
+068.png wait 1100
+069.png wait 1650
+070.png wait 1200
+071.png tap 216 203
+072.png wait 1200
+073.png tap 102 112
+074.png tap 392 332
+075.png wait 1500
+076.png tap 257 412
+077.png tap 143 226
+078.png tap 243 391
+079.png tap 214 428
+080.png tap 121 365
+081.png tap 183 388
+082.png tap 254 414
+083.png down 170 90
+084.png move 245 78
+085.png move 336 90
+086.png up
+087.png tap 240 403
+088.png tap 223 422
+089.png tap 145 357
+090.png tap 159 361
+091.png wait 150
+092.png down 338 370
+093.png move 164 299
+094.png move 377 288
+095.png move 103 324
+096.png up
+097.png down 149 331
+098.png move 337 322
+099.png move 228 366
+100.png move 141 360
+101.png up
+102.png tap 266 435
+103.png tap 143 352
+104.png tap 248 400
+105.png wait 1250
+106.png tap 329 243
+107.png tap 371 269
+108.png tap 176 357
+109.png wait 1640
+110.png tap 234 427
+111.png tap 244 386
+112.png wait 1650
+113.png tap 277 415
+114.png tap 165 383

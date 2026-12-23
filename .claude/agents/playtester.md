@@ -42,6 +42,13 @@ feedback and input problems. This roleplay is not an actual child user study.
 Never fix game code yourself: report the problem, a repro and a screenshot to
 the owner, and retest the improved game.
 
+On the first run, say what each important picture shows before relying on
+its caption. Look critically at poses, objects, place, time and what changed
+between actions. Compare a clear illustration with the portion still visible
+under controls. Record any contradiction, unexplained jump or missed clue
+at the frame where it happens. Retell the goal or rules without rereading
+before discussing the intended design. Use only visible evidence.
+
 For grown-up-only shell settings, use the representative adult-persona exception
 in `apps/porthole/docs/playtesting.md`, with the same independent evidence gate.
 

@@ -224,7 +224,18 @@ Hooks are managed by the repo-root pre-commit config, not by this app: it runs r
 
 ### Skills
 
-Project skills live under the repo-root `.claude/skills/` (agents under `.claude/agents/`), with paths written as `apps/porthole/...`: `playtest`, `flash`, `art`, `content`, `feature`, `tour`. Each is a short, imperative how-to for its workflow, generalized across every game; a game-specific detail (reading levels, a content gate's exact box sizes) lives in that game's own `AGENTS.md`, which the skill points to. Load the matching skill instead of re-deriving the steps.
+Project skills live under the repo-root `.claude/skills/` (agents under `.claude/agents/`), with paths written as `apps/porthole/...`: `playtest`, `flash`, `art`, `content`, `feature`, `tour`, `game-review`, `game-continuity`, `game-telemetry`. Each is a short, imperative how-to for its workflow, generalized across every game; a game-specific detail (reading levels, a content gate's exact box sizes) lives in that game's own `AGENTS.md`, which the skill points to. Load the matching skill instead of re-deriving the steps.
+
+For creative work use [game-review](../../.claude/skills/game-review/SKILL.md)
+early. Have a fresh critic inspect the rendered sequence through
+[game-continuity](../../.claude/skills/game-continuity/SKILL.md) and include
+the results with the game's playtest evidence. Preserve a separate uncoached
+playthrough. Use the current target's actual emulator, including for games
+that run only in a browser.
+
+For release preparation and questions about actual play use
+[game-telemetry](../../.claude/skills/game-telemetry/SKILL.md). Verify the
+questions against synthetic play before relying on field observations.
 
 ## Delegation table
 
@@ -235,12 +246,13 @@ Project skills live under the repo-root `.claude/skills/` (agents under `.claude
 | Board bring-up, pins, PlatformIO, flashing | `firmware-engineer` | opus |
 | New or changed pixel art, icons, sprite poses | `pixel-artist` | opus |
 | A new story, spelling-word batch, or (Biscuit) discovery | `story-writer` | sonnet |
+| Review a game idea or visible sequence | `game-critic` | opus |
 | UX/QA pass on a screen or flow | `playtester` | opus |
 | Review before a push | `reviewer` | opus |
 
 ## Model policy
 
-**opus** for anything that writes or reviews code, or judges design/polish: `game-designer`, `game-engineer`, `firmware-engineer`, `pixel-artist`, `playtester`, `reviewer`.
+**opus** for anything that writes or reviews code, or judges design/polish: `game-designer`, `game-engineer`, `firmware-engineer`, `pixel-artist`, `game-critic`, `playtester`, `reviewer`.
 **sonnet** for prose and bounded research: `story-writer`.
 **haiku** for mechanical sweeps (renames, formatting, single-file lookups): no standing agent above is haiku; reach for it directly, ad hoc, for that class of task.
 

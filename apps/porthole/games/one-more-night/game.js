@@ -4,10 +4,12 @@
   const lens = el('lens');
   const hud = el('hud');
   const screen = el('screen');
+  // Only the host rehearsal installs this. The offline game has no recorder.
+  const probe = globalThis.islandBench;
   const slot = 'one-more-night.wrong-island.v1';
   const has = key => s.clues.includes(key);
   const icon = id => '<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-  let s;
+  let s, pausedTrip;
   let persistent = true;
   try { s = chapter.restore(localStorage.getItem(slot)); }
   catch { s = chapter.start(); }
@@ -16,31 +18,41 @@
     screen.style.setProperty('--zoom',Math.min(innerWidth,innerHeight)/480);
   }
   function save() {
-    try { localStorage.setItem(slot,JSON.stringify(s)); }
+    try { localStorage.setItem(slot,JSON.stringify(pausedTrip || s)); }
     catch { persistent=false; }
   }
-  function show(n) {
+  function show(n,via='page') {
     s.pages[s.scene]=n;
-    render();
+    render(true,via);
   }
   function back() {
-    if (screen.classList.contains('viewing')) return render();
-    const n=s.pages[s.scene] || 0;
-    if (n) return show(n-1);
-    if (!s.trail.length && (s.scene===s.place || s.scene==='arrival')) return visit('menu');
-    s.scene=s.trail.pop() || s.place;
-    render();
+    chapter.back(s);
+    render(false,'back');
   }
-  function visit(to) {
+  function replay() {
+    seenArt.clear();
+    if (pausedTrip) {
+      s=pausedTrip;
+      pausedTrip=null;
+    } else {
+      chapter.back(s);
+      pausedTrip=s;
+      s=chapter.start();
+    }
+    render(false,pausedTrip?'replay':'restore');
+  }
+  function visit(to,source) {
     if (to==='back') return back();
     if (to==='swap' && s.scene==='keepsake') {
       s.lastShot=s.lastShot==='boat'?'balcony':'boat';
       return show(0);
     }
-    else if (to==='erase' && s.scene==='reset') s=chapter.start();
+    else if (to==='erase' && s.scene==='reset') { seenArt.clear(); s=chapter.start(); }
     else if (to.startsWith('@')) chapter.travel(s,to.slice(1));
     else chapter.follow(s,to);
-    render();
+    if (to==='rethink') probe?.note('Retry');
+    const via=to.startsWith('@')?'travel':to==='erase'?'reset':'choose';
+    render(to!=='resume',source || via);
   }
   function node(parent,tag,css,text) {
     const child=document.createElement(tag);
@@ -71,21 +83,31 @@
     hud.append(b);
   }
   function corners(baked=false,right='menu') {
-    const home=!s.pages[s.scene] && !s.trail.length && (s.scene===s.place || s.scene==='arrival');
-    key(home?'Journey menu':'Back',home?'case':'back',back,baked?'baked':'');
+    const home=!s.pages[s.scene] && !s.trail.length && !s.stops.length && (s.scene===s.place || s.scene==='arrival');
+    const side=baked?'baked':'';
+    if (home) {
+      if (s.scene==='arrival' && !pausedTrip) key('Globe','world',()=>visit('globe'),side);
+      else key('Journey menu','case',back,side);
+      return;
+    }
+    key('Back','back',back,side);
     if (right==='notes') key('Map notes','book',()=>show(1),'right');
-    if (right==='menu' && !home) key('Journey menu','case',()=>visit('menu'),'right');
+    if (right==='menu') key('Journey menu','case',()=>visit('menu'),'right');
   }
-  function coordinate(value,positive,negative) {
-    const minutes=Math.round(Math.abs(value)*60);
-    return Math.floor(minutes/60)+'°'+String(minutes%60).padStart(2,'0')+'′ '+(value<0 ? negative : positive);
+  function journalStamps() {
+    return [['letter',has('letter'),'letter'],['pattern',has('tile'),'pattern'],
+      ['whale',has('boat')||has('balcony'),'keepsake'],['mural',has('mural'),'postcard'],['window',has('solved'),'ending']];
   }
-  function progress(deck) {
-    const stamps=[['letter',has('letter')],['pattern',has('tile')],['whale',has('boat')||has('balcony')],
-      ['mural',has('mural')],['window',has('solved')]];
+  function progress(deck,label,to) {
+    const stamps=journalStamps();
     const bar=node(deck,'div','progress');
-    for (const [picture,done] of stamps) {
-      const stamp=node(bar,'i','stamp '+picture+(done?' got':''));
+    const next=stamps.find(([,found])=>!found);
+    for (const item of stamps) {
+      const [picture,done,open]=item;
+      const active=item===next && label;
+      const parent=done||active ? button(done?'Review '+picture:'Next: '+label,()=>visit(done?open:to)) : document.createElement('span');
+      bar.append(parent);
+      const stamp=node(parent,'i','stamp '+picture+(done?' got':''));
       stamp.setAttribute('role','img');
       stamp.setAttribute('aria-label',picture+(done?' collected':' to find'));
       if (picture==='letter') stamp.innerHTML=icon('mail');
@@ -100,26 +122,25 @@
     return panel;
   }
   function menu() {
-    const {name,region,point:[lon,lat]}=chapter.places[s.place];
-    const panel=deck(name,region);
-    node(panel,'div','coordinates',coordinate(lat,'N','S')+'   '+coordinate(lon,'E','W'));
+    const panel=deck(pausedTrip?'Replay':'My trip');
+    panel.classList.add('menu');
     const grid=node(panel,'div','grid');
-    action(grid,'Atlas','globe','','world');
+    action(grid,'Globe','globe','','world');
     action(grid,'Journal','journal','','book');
-    action(grid,'How to play','help');
-    action(grid,'Start over','reset');
-    action(panel,'Resume','resume','gold center-action');
-    node(panel,'p','saved',persistent?'Saved':'Session only');
+    action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
+    node(panel,'p','saved',persistent?'':'Session only');
     corners(false,'');
   }
   function journal() {
-    const [lead,label,to]=chapter.leads[chapter.goal(s)];
+    const goal=chapter.goal(s);
+    const [lead,label,to]=chapter.leads[goal];
     const panel=deck('Journal');
-    progress(panel);
-    node(panel,'p','lead',lead);
+    progress(panel,label,to);
+    node(panel,'p','lead',goal==='ashore' && has('pennant') ? 'Flag packed. Next stop, Horta!' : lead);
     node(panel,'p','visited',s.visited.map(id=>chapter.places[id].name).join('  ·  '));
     const options=label ? [[label,to]] : [];
     if (has('letter')) options.push(['Collection',()=>show(1)]);
+    if (has('solved') && !pausedTrip) options.push(['Start over','reset']);
     choices(options);
     corners(false,'menu');
   }
@@ -127,7 +148,7 @@
     const panel=deck('Collection');
     const grid=node(panel,'div','grid collection');
     action(grid,'Letter','letter');
-    action(grid,'Old print','photo');
+    if (has('print')||has('tile')) action(grid,'Old print','photo');
     if (has('tile')) {
       action(grid,'Tiles','pattern');
       action(grid,'Diary','diary');
@@ -145,16 +166,13 @@
       art:'marina:1',title:'Horta, after dark',body:'Your painting is still there, beside the little red sailboat.',options};
     if (has('balcony') && has('boat')) options.unshift(['Other photograph','swap']);
     return {art:s.lastShot==='boat'?'water:0':'water:1',title:'The whale off Faial',
-      body:s.lastShot==='boat'?'From the skipper’s boat.':'From the hotel balcony, just before nightfall.',options};
+      body:s.lastShot==='boat'?'From the skipper’s boat.':'From the hotel balcony at sunrise.',options};
   }
-  function instructions() {
-    const reset=s.scene==='reset';
-    const panel=deck(reset?'Start over?':'How to play');
-    const text=reset ? 'Starting over erases your trip and all five discoveries. Keep this journey or begin a new one?' :
-      'Tap gold markers to explore. The eye shows the whole picture. The suitcase holds your map and journal.';
-    node(panel,'p','detail',text);
-    if (reset) choices([['Keep my journey','back'],['Erase and restart','erase']]);
-    else action(panel,'Got it','back','gold center-action');
+  function confirmReset() {
+    const panel=deck('Start over?');
+    node(panel,'p','detail','This erases your saved trip.');
+    // A second tap on Start over lands on the safe choice.
+    choices([['Erase trip','erase'],['Keep my trip','back']]);
     corners(false,'');
   }
 
@@ -166,16 +184,16 @@
       choices([['See map','back'],[label,()=>{s.pages[s.scene]=0;visit(to);}]]);
       corners();
     } else {
-      drawAtlas(lens,s.scene,s.visited,id=>visit(Object.hasOwn(chapter.places,id)?'@'+id:id));
+      drawAtlas(lens,s.scene,s.visited,(id,source)=>visit(Object.hasOwn(chapter.places,id)?'@'+id:id,source));
       corners(false,'notes');
     }
   }
   function opening() {
     const title=node(hud,'h1','logo');
     title.setAttribute('aria-label','One More Night. The Wrong Island');
-    node(title,'span','','One More Night');
+    node(title,'span','',pausedTrip?'Replay':'One More Night');
     title.append(titleLine('THE WRONG',false),titleLine('ISLAND',true));
-    action(hud,'Begin',()=>show(1),'center-action begin gold','mail');
+    action(hud,'Begin',()=>show(1),'center-action begin gold');
   }
   function choices(options) {
     const row=node(hud,'div','choices'+(options.length===1?' single':''));
@@ -191,21 +209,37 @@
       portrait.setAttribute('role','img');
       portrait.setAttribute('aria-label','Eugene');
     }
-    const peek=button('View illustration',()=>showPicture(page));
-    peek.className='reveal';
-    const stamp=node(peek,'span','',page.title);
-    stamp.insertAdjacentHTML('beforeend',icon('eye'));
-    panel.append(peek);
-    node(panel,'p','',page.body);
+    node(panel,'h1','',page.title);
+    const text=node(panel,'p','',page.body);
+    if (page.clues) {
+      text.setAttribute('aria-live','polite');
+      for (const [name,clue] of page.clues) spot(name,()=>{
+        probe?.note('Inspect');
+        text.textContent=clue;
+      },name,'');
+    }
+    // These destinations are already visible in the close-up before Explore.
+    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag'}[s.scene];
+    if (detail) {
+      const [label,to]=s.scene==='tram' ? chapter.scenes(s).lisbon.options[0] : page.options[0];
+      spot(label,()=>visit(to),detail,'');
+    }
     choices(options);
   }
-  function showPicture(page) {
-    hud.replaceChildren();
-    lens.replaceChildren();
-    screen.className='viewing';
-    illustrate(page,false);
-    key('Back','back',render,lens.dataset.baked);
-    key('Read','book',render,'right');
+  function letterScene(page,id,options) {
+    if (page.layout==='paper') {
+      const paper=node(hud,'section','paper');
+      node(paper,'h1','',page.title);
+      node(paper,'p','',page.body);
+      node(paper,'p','',page.post);
+      if (s.scene==='favor') node(paper,'b','','Inês');
+      return choices(options);
+    }
+    const note=node(hud,'section','note '+id);
+    node(note,'h1','',page.title);
+    node(note,'p','',page.body);
+    const [label,to]=options[0];
+    spot(label,typeof to==='function'?to:()=>visit(to),id,label);
   }
   function matchViews(page) {
     const panel=node(hud,'section','windows');
@@ -218,29 +252,65 @@
     }
     action(panel,...page.options[2],'center-action');
   }
+  // Only the label and the shape on the 480px illustration hit the button.
+  const objects={
+    card:[232,397,'M171 269 L288 249 305 338 186 357Z'],
+    arrival:[255,330,'M197 388 L369 368 398 416 345 448 230 460 210 461Z'],
+    studio:[240,416,'M191 315 L205 314 203 299 281 288 286 304 305 304 318 421 190 430Z'],
+    flag:[316,192,'M285 119 L412 224 224 236Z'],
+    shop:[253,158,'M217 124 L289 124 289 196 218 196Z M306 191 V149 L330 130 378 131 405 151 V205 H306Z'],
+    Stripes:[224,72,'M145 34 L304 15 307 83 Q291 109 263 100 Q235 120 206 108 Q174 123 147 110Z'],
+    Mountain:[273,155,'M168 184 L256 147 290 124 315 125 373 164 416 180 318 171 244 186Z'],
+    sign:[301,218,'M267 208 L332 204 333 241 267 241Z'],
+    deck:[355,204,'M241 224 L343 211 351 189 412 182 415 195 464 197 471 241 241 241Z'],
+    door:[346,197,'M307 223 L361 220 361 265 307 269Z M365 368 V269 L380 267 Q408 229 439 267 L449 270 V333 L434 369Z'],
+    cafe:[186,129,'M114 150 L218 132 230 172 227 198 145 234 74 217 82 182Z'],
+    tram:[191,297,'M87 312 L112 295 161 300 203 327 203 421 151 431 90 396Z'],
+    balcony:[204,127,'M109 180 L203 161 242 178 245 226 150 257 115 245Z'],
+    wall:[159,298,'M170 356 L182 334 188 312 264 284 299 277 377 262 377 280 306 305 203 337Z'],
+    boat:[356,232,'M310 362 L338 337 351 309 433 292 465 330 449 352 327 391 309 387Z'],
+    ferry:[293,176,'M224 236 L258 222 259 215 342 205 359 192 442 193 473 227 459 316 392 339 263 315 224 290Z'],
+    chart:[115,190,'M14 230 L188 217 224 391 74 403 16 306Z'],
+    deckhand:[278,374,'M221 282 L266 268 292 291 264 306 266 341 225 341Z'],
+  };
+  function highlightObjects() {
+    const shapes=hud.querySelectorAll('.spot path');
+    if (!shapes.length) return;
+    probe?.note('Hint');
+    lens.querySelector('.highlight')?.remove();
+    // Reuse the scenery and the exact touch shapes. Labels stay untouched.
+    const light=node(lens,'div','highlight');
+    lens.prepend(light);
+    light.style.clipPath='path("'+Array.from(shapes,p=>p.getAttribute('d')).join(' ')+'")';
+    light.onanimationend=()=>light.remove();
+  }
+  function spot(label,go,id,caption) {
+    const [x,y,path]=objects[id];
+    const b=button(label,go);
+    b.className='spot';
+    b.style.setProperty('--x',x+'px');
+    b.style.setProperty('--y',y+'px');
+    if (path) b.innerHTML='<svg aria-hidden="true"><path d="'+path+'"/></svg>';
+    if (caption) node(b,'span','',caption);
+    hud.append(b);
+  }
   function explore(page) {
     const places={lisbon:'Alfama',horta:'Horta',madalena:'Madalena'};
     const sign=node(hud,'div','area label',places[s.scene]);
     node(sign,'small','',page.hint);
-    for (const [label,to,[x,y,area=''],short] of page.options) {
-      const b=button(label,()=>visit(to));
-      b.className='spot '+area;
-      b.style.left=x+'%';
-      b.style.top=y+'%';
-      node(b,'span','',short || label);
-      node(b,'i','');
-      hud.append(b);
-    }
+    for (const [label,to,id,short] of page.options) spot(label,()=>visit(to),id,short || label);
   }
   function moveTile(from,to) {
+    probe?.note(from===to?'Turn':'Swap');
     if (from===to) chapter.turn(s,from);
     else chapter.swap(s,from,to);
-    if (has('tile')) return show(0);
+    if (has('tile')) return show(0,'solved');
     if (from!==to) render();
     else save();
   }
   function dab(index) {
     if (s.paint & (1<<index)) return;
+    probe?.note('Paint');
     s.paint |= 1<<index;
     el('ink'+index).hidden=false;
     if (s.paint===511) {
@@ -248,7 +318,7 @@
       s.scene='harbour';
       delete s.pages.harbour;
       if (s.trail.at(-1)==='harbour') s.trail.pop();
-      render();
+      render(false,'solved');
     } else {
       paintCount();
       save();
@@ -274,14 +344,30 @@
       piece.hidden=!(s.paint & (1<<i));
       mask.append(piece);
     }
+    let previous, beforeStroke;
     function brush(e) {
       const r=mask.getBoundingClientRect();
       const x=Math.floor(((e.clientX-r.left)*100/r.width-22)/19);
       const y=Math.floor(((e.clientY-r.top)*100/r.height-57)/7.65);
-      if(x>=0 && x<3 && y>=0 && y<3) dab(3*y+x);
+      if (x<0 || x>=3 || y<0 || y>=3) { previous=null; return; }
+      // A fast swipe can cross the whole three-cell wall in one event.
+      if (previous && Math.max(Math.abs(x-previous.x),Math.abs(y-previous.y))===2) {
+        dab(3*Math.floor((previous.y+y)/2)+Math.floor((previous.x+x)/2));
+      }
+      previous={x,y};
+      dab(3*y+x);
     }
-    mask.onpointerdown=e=>{mask.setPointerCapture(e.pointerId);brush(e);};
+    mask.onpointerdown=e=>{
+      if (!e.isPrimary) return;
+      beforeStroke=s.paint;
+      previous=null;
+      mask.setPointerCapture(e.pointerId);
+      brush(e);
+    };
     mask.onpointermove=e=>{if(mask.hasPointerCapture(e.pointerId)) brush(e);};
+    mask.onpointerup=e=>{
+      if (mask.hasPointerCapture(e.pointerId) && s.paint===beforeStroke) probe?.note('Miss');
+    };
     lens.append(mask);
   }
 
@@ -295,7 +381,6 @@
     pair.className='compare';
     pair.innerHTML='<div></div><span></span><input type="range" min="0" max="100" value="50" aria-label="Show more of the old photograph">';
     const today=pair.firstChild;
-    if (s.lastShot==='balcony') today.style.backgroundPosition='99.1% center';
     addWhale(today);
     const slider=pair.lastChild;
     slider.oninput=()=>{
@@ -310,7 +395,7 @@
   }
   function camera() {
     drawCamera(lens,s.scene,(success,hint)=>{
-      if (!success) { el('feedback').textContent=hint; return; }
+      if (!success) { probe?.note('Retry'); el('feedback').textContent=hint; return; }
       s.lastShot=s.scene;
       chapter.record(s,s.scene);
       visit('caught');
@@ -332,52 +417,70 @@
         comparePrints();
         return choices(page.options);
       case 'boat':
-        node(hud,'div','cue','Tap the star ★');
+        node(hud,'div','cue','Tap the star ★\nThen tap red');
         return camera();
       case 'balcony': return camera();
       default: return explore(page);
     }
   }
   function framePortrait(art,half) {
-    // Frame the detail beside Eugene and crop the old painted arrow.
+    // Frame the detail beside Eugene.
     lens.dataset.baked='';
-    if (art==='lisbon:1' || art==='journal:1') {
-      screen.className='portrait';
-      lens.style.backgroundSize='216% 108%';
-      lens.style.backgroundPositionY=art==='lisbon:1'?'-138px':'-110px';
-    } else {
-      lens.style.backgroundSize='256% 128%';
-      const y=art==='alfama:1' ? -118 : art==='alfama:0' ? -80 : -40;
-      lens.style.backgroundPosition=(half==='1' ? '99.1%' : '16.8%')+' '+y+'px';
-    }
+    lens.style.backgroundSize='256% 128%';
+    const y=art==='alfama:1' ? -118 : art==='alfama:0' ? -80 : -40;
+    lens.style.backgroundPosition=(half==='1' ? '99.1%' : '16.8%')+' '+y+'px';
   }
   function illustrate(page,reading) {
     const art=page.art;
     const [sheet,half]=art.split(':');
-    const wide=['photo','water','port'].includes(sheet);
+    const wide=!['alfama','lisbon','marina'].includes(sheet);
     lens.style.backgroundImage='var(--'+sheet+')';
     lens.style.backgroundSize=wide?'201% 100.5%':'204% 102%';
     lens.style.backgroundPosition=(half==='1' ? '99.1%' : '.9%')+' center';
     lens.dataset.baked=wide?'':'baked';
-    if (reading && !wide && (page.portrait || art==='lisbon:1' || art==='journal:1')) framePortrait(art,half);
-    else if ((s.scene==='caught' && !reading) || s.scene==='keepsake') addWhale(lens);
-    else if (s.scene!=='postcard') addAmbience(lens,art);
+    if (art==='lisbon:0') lens.style.backgroundPositionY='-10px';
+    const crop=reading && page.crop;
+    if (crop) {
+      lens.style.backgroundPositionY=-crop+'px';
+      lens.dataset.baked='';
+    } else if (reading && page.portrait && !wide) return framePortrait(art,half);
+    if ((s.scene==='caught' && !reading) || s.scene==='keepsake') addWhale(lens);
+    else if (s.scene!=='postcard') addAmbience(lens,art,crop,
+      !reading && page.options?.some(([,to])=>to==='deckhand'));
   }
   function pages(page) {
     if (!page.body) return ['play'];
-    if (s.scene==='arrival') return ['cover','body'];
-    if (['caught','north','pattern','keepsake','postcard','tiles'].includes(s.scene) ||
+    if (s.scene==='arrival') return ['cover',...chapter.intro.map(()=>'intro'),'body'];
+    if (['caught','gift','north','pattern','keepsake','postcard','tiles'].includes(s.scene) ||
         (s.scene==='harbour' && has('mural'))) return ['picture','body'];
     if ((page.hint && page.options[0][2]) || ['boat','balcony'].includes(s.scene)) return ['body','play'];
     return ['body'];
+  }
+  function introduce(n) {
+    const page=chapter.intro[n-1];
+    lens.setAttribute('aria-label',page.title);
+    illustrate(page,true);
+    const options=[[page.next,()=>show(n+1)]];
+    if (page.layout==='card') letterScene(page,'card',options);
+    else read(page,options);
+    screen.className=page.layout || (n===1?'welcome':'flight');
+    corners(lens.dataset.baked);
+  }
+  function artwork(page,part) {
+    if (part==='cover') return {art:'lisbon:1'};
+    if (part==='play' && page.playArt) return {art:page.playArt};
+    return page;
   }
   function story(page) {
     const frames=pages(page);
     const n=s.pages[s.scene] || 0;
     if (n>=frames.length) return show(frames.length-1);
     const part=frames[n];
-    illustrate(page,part==='body');
+    const letter=part==='body' && ['note','paper'].includes(page.layout);
+    if (part==='intro') return introduce(n);
+    illustrate(artwork(page,part),part==='body' && !letter);
     if (part==='cover') opening();
+    else if (letter) letterScene(page,s.scene,page.options);
     else if (part==='picture') {
       const tiled=s.scene==='tiles'||s.scene==='pattern';
       action(hud,'Continue',()=>show(n+1),'center-action gold '+(tiled?'solved':'continue'));
@@ -387,8 +490,30 @@
     else read(page,page.options);
     corners(lens.dataset.baked);
   }
-  function render() {
+  // Give each new illustration a moment before its caption covers the foreground.
+  const seenArt=new Set();
+  let preview;
+  function revealControls() {
+    clearTimeout(preview);
+    preview=undefined;
+    screen.classList.remove('full-art');
+  }
+  function firstLook(page) {
+    if (!hud.querySelector('.dialogue,.note,.continue')) return;
+    if (s.scene==='arrival') page=chapter.intro[s.pages.arrival-1] || page;
+    if (!page || page.layout==='invite' || seenArt.has(page.art)) return;
+    if (!['family','visit','photo','travel','clues','coast'].includes(page.art.split(':')[0])) return;
+    seenArt.add(page.art);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    screen.classList.add('full-art');
+    preview=setTimeout(revealControls,1250);
+  }
+  function render(forward=false,via) {
+    revealControls();
+    if (s.scene==='paint' && has('mural')) s.scene='harbour';
     screen.className='';
+    screen.dataset.scene=s.scene;
+    screen.dataset.page=s.pages[s.scene] || 0;
     lens.replaceChildren();
     lens.style.backgroundImage='none';
     hud.replaceChildren();
@@ -398,9 +523,12 @@
     lens.setAttribute('aria-label',page?.title || s.scene);
     if (s.scene==='menu') menu();
     else if (s.scene==='journal') s.pages.journal?collection():journal();
-    else if (s.scene==='reset' || s.scene==='help') instructions();
+    else if (s.scene==='reset') confirmReset();
     else if (page && !page.art) atlas(page);
     else story(page || bookPage());
+    if (forward) firstLook(page);
+    if (via) probe?.view(s.scene+'.'+screen.dataset.page,chapter.goal(s),!!pausedTrip,
+      journalStamps().filter(([,done])=>done).length,via);
     screen.focus({preventScroll:true});
   }
   lens.addEventListener('input',()=>{el('feedback').textContent='';});
@@ -408,13 +536,32 @@
     if(e.target.closest('.fluke')) el('feedback').textContent='';
   });
   // A touch held across a scene change can synthesize a click on the new controls.
-  let pressed;
-  screen.addEventListener('pointerdown',e=>{if (e.isPrimary) pressed=e.target;},true);
+  let pressed,lastAdvance;
+  screen.addEventListener('pointerdown',e=>{
+    if (!e.isPrimary || e.button!==0) return;
+    if (preview) {
+      probe?.note('Reveal');
+      revealControls();
+      pressed=null;
+      return;
+    }
+    pressed=hud.firstElementChild;
+    if (!e.target.closest('button,input')) {
+      if (!e.target.closest('canvas[aria-label],.paint,.hours')) probe?.note('Miss');
+      highlightObjects();
+    }
+  },true);
   screen.addEventListener('click',e=>{
-    if (e.detail && pressed && !pressed.isConnected) e.stopPropagation();
+    if (!e.detail) return;
+    if (pressed===null || (pressed && !pressed.isConnected)) return e.stopPropagation();
+    // The next story button can appear under the second tap of a double-tap.
+    const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved');
+    if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<260 &&
+        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<12) return e.stopPropagation();
+    lastAdvance=next && {button:next,time:e.timeStamp,x:e.clientX,y:e.clientY};
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape') back();});
   window.addEventListener('resize',fit);
   fit();
-  render();
+  render(false,'open');
 }

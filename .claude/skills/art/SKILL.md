@@ -3,7 +3,12 @@ name: art
 description: Any game (apps/porthole). Use when adding, changing, or regenerating game art -- Pets Club's dog poses, size variants and icons, or Biscuit's scenes and discovery illustrations. Covers regenerating each game's generated headers, reviewing the output, and what to check before calling it done.
 ---
 
-Every game's art is generated from a source tool, never hand-edited -- the generated
+Review artwork **in play** with [game-continuity](../game-continuity/SKILL.md).
+Compare the complete image, the actual display crop and the dialogue or HUD
+on top. Check adjacent states, hand positions, silhouettes, props and setting.
+If a game ships illustration files directly, follow its asset pipeline.
+
+For generated art, edit its source tool. The generated
 header says so in its own comment, and a hand-edit is silently overwritten by the next
 `make -C apps/porthole art`. Regenerate, review the visual output, then confirm the game
 still builds and runs. Every game's art follows `apps/porthole/docs/pixel-art.md` (its grid, palette cap, outlines,

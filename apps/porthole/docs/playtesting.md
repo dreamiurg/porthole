@@ -2,6 +2,17 @@
 
 Commands run from `apps/porthole/` (or `make -C apps/porthole <target>` from the repo root).
 
+## Creative review and blind play
+
+Use [game-review](../../../.claude/skills/game-review/SKILL.md) to challenge
+the idea early, then have a separate critic review the visible sequence with
+[game-continuity](../../../.claude/skills/game-continuity/SKILL.md).
+Keep route notes and expected outcomes away from the independent player.
+Collect both verdicts, the critical branch evidence and retests in the same
+game report. For a standalone browser game, begin at its title in a clean
+profile and identify the packed build. Use the relevant game's own checks
+where the shared simulator does not run it.
+
 ## Required black-box playthrough
 
 Every gameplay or UI change must pass this development gate before it is called
@@ -103,6 +114,10 @@ Record the following in the dispatch brief and report:
   relevant. Observe actual frames after each action. Judge intentional hits,
   safe cancellation and accidental activation separately; outside taps should
   not all activate a button. Random mashing alone does not cover this behavior.
+- **Picture and meaning.** Read what is actually drawn before accepting the
+  caption. Check that the pose, props, location and time fit the action.
+  Compare the clear frame with the view through the HUD. Name the first
+  transition that needs an assumption. Retell the rules or story unaided.
 - **Experience:** assess the qualitative questions below as play unfolds, with
   screenshots/steps and observed waits or repetition supporting each criticism.
 
