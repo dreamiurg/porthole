@@ -212,8 +212,9 @@ void Game::updateOver() {
   const int best = leader();
   if (best >= 0 && score_[best] >= WIN_POINTS) { win(); return; }   // a tie at the top plays on
   if (together_ || !someoneNear()) { newRound(); return; }
+  if (hold_.on()) return;   // leaving: the sign's hold runs out first
   go(Screen::Title);   // the first match listens on: a board opened meanwhile
-  gate_.shownAlone(ms_);   // PLAY sits where TAP TO SKIP was: a finger still tapping there starts nothing
+  gate_.shownAlone(ms_, playBox());   // PLAY sits where TAP TO SKIP was: a finger still tapping there starts nothing
 }
 // Solo, AGAIN is a new match. Together the party stays: the host's AGAIN starts the next match for every board still
 // in it; a guest's waits for the host's (and a guest that becomes host, its own starts it). With a friend waiting in

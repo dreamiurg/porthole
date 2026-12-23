@@ -196,6 +196,8 @@ void Game::hear() {
 }
 
 // The board that moved this bot is gone: the next host moves it from where it is, and on the others it stays a puppet.
+// shortcut: a bot whose crash only some boards heard before that host went runs on here and not there, until the round
+// ends; the word goes out every 50 ms, so it takes a host leaving within a frame or two of the crash.
 void Game::takeBot(int s) {
   const int host = party_.hostIndex();
   if (host < 0) { putOut(round_, s, round_.ms); return; }
@@ -287,7 +289,7 @@ void Game::feed(int seat, const together::Track& t, bool moving) {
 void Game::quiet() {
   if (screen_ != Screen::Play) return;
   for (int s = 0; s < MAX_PLAYERS; s++)
-    if (round_.p[s].remote && round_.p[s].alive && ms_ - heardMs_[s] > together::QUIET_MS) putOut(round_, s, round_.ms);
+    if (round_.p[s].remote && round_.p[s].alive && ms_ - heardMs_[s] > together::QUIET_MS + (has(bots_, s) ? together::TAKE_MS : 0)) putOut(round_, s, round_.ms);
 }
 
 // A seat a bot plays shows its colour; the one just left keeps its name for the note, and on Win every board here.

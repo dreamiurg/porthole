@@ -126,7 +126,7 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   the match its turn starts too. A board heard (one in a match included) opens the title, at once from the card, after
   the round's card from a round (`met_`), and this board goes on saying so meanwhile, so both kids get there. On that
   match's Win it says "A FRIEND IS NEAR" and AGAIN goes to the lobby; with nobody near AGAIN and PLAY turn the radio off.
-  After a round PLAY comes up where TAP TO SKIP was, so that title takes no tap until the finger has rested 1 s
+  After a round PLAY comes up where TAP TO SKIP was, so it takes no tap until the finger has rested 1 s
   (`ui::FreshGate::shownAlone`).
   A board in a match brings the card to the title too, but never ends a round or takes AGAIN: it cannot be joined yet.
 - A friend who left and came back: the lobby says "<NAME> IS PLAYING" of a board in a match ("A FRIEND IS NEAR" of one on

@@ -1094,12 +1094,18 @@ static void quickTapAfterName() {
   Input again{}; again.pressed = again.tap = true; again.x = 121; again.y = 125;
   g.filter(again, 1300); assert(!again.tap && g.closed);
 }
-// A page that came up by itself takes no tap from a finger that never stopped, however long it goes on.
+// A page that came up by itself: its button where the last page had one takes no tap from a finger that never stopped,
+// however long it goes on. The rest of the page does, and opens nothing for the next tap there.
 static void tapsOnAPageThatCame() {
-  ui::FreshGate g; g.shownAlone(1000);
-  const auto tap = [&g](uint32_t ms) { Input in{}; in.down = in.pressed = in.tap = true; g.filter(in, ms); return in.tap; };
-  for (uint32_t ms = 1300; ms < 20000; ms += 800) assert(!tap(ms));
-  assert(tap(21100) && tap(21200));
+  ui::FreshGate g; g.shownAlone(1000, {40, 90, 60, 30});
+  const auto tap = [&g](uint32_t ms, int y = 100) {
+    Input in{}; in.down = in.pressed = true; in.x = 50; in.y = y; g.filter(in, ms);
+    Input up{}; up.released = up.tap = true; up.x = 50; up.y = y; g.filter(up, ms + 60);
+    return up.tap;
+  };
+  assert(!tap(1200, 12));
+  for (uint32_t ms = 1300; ms < 20000; ms += 800) assert(!tap(ms) && tap(ms + 400, 12));
+  assert(tap(21300) && tap(21500));
 }
 static void launcherPaging() {
   MemStore st; static Shell sh; uint32_t ms = 0;

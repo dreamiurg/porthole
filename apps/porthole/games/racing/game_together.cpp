@@ -253,7 +253,8 @@ void Game::mateGone(int i) {
   endTogether();
   say(left ? "%s left the race" : "Race is off: lost %s", name);   // "the race": back on the cards, their face may be live over it
   go(Screen::Tracks);
-  gate_.shownAlone(ms_);   // a track sits where Results had Again: a tap meant for that starts no race
+  const ui::Box &a = paint::CARD[2], &b = paint::CARD[3];
+  gate_.shownAlone(ms_, {a.x, a.y, b.x + b.w - a.x, a.h});   // two tracks sit where Results had Again and Tracks
 }
 
 // Member i left, or is silent here too. A split that heals can call one gone that this board never stopped hearing

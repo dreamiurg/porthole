@@ -136,16 +136,22 @@ void cardMeetsBoards() {
   CHECK(s[0].screen() == Screen::Card && s[0].link.state() == lan::S_OFF);
 }
 
-// A friend opens Tangle after the first kid's card is done: that kid's first round listens on, and both find the title.
-void friendOpensLater(uint32_t late) {
-  chaos::Stats st;
-  Room r(2, 6, CLEAN, st, &fresh);
+// Two boards, the second closed; the first past its how-to card, in its first match. Returns the room's clock.
+uint32_t firstMatchAlone(Room& r) {
   for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
   r[1].quit();
   uint32_t t = 0;
   for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
-  CHECK(r[0].screen() == Screen::Play && r[0].link.state() == lan::S_READY);
   r[0].turn = 0;
+  return t;
+}
+
+// A friend opens Tangle after the first kid's card is done: that kid's first round listens on, and both find the title.
+void friendOpensLater(uint32_t late) {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  uint32_t t = firstMatchAlone(r);
+  CHECK(r[0].screen() == Screen::Play && r[0].link.state() == lan::S_READY);
   for (; t < 200000 && r[0].rounds < late; t += 100) r.run(t, 100);
   r[1].open(&fresh, t);
   r.run(t, 600); t += 600;
@@ -165,11 +171,7 @@ void friendOpensLater(uint32_t late) {
 void friendOpensAtTheEnd() {
   chaos::Stats st;
   Room r(2, 6, CLEAN, st, &fresh);
-  for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
-  r[1].quit();
-  uint32_t t = 0;
-  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
-  r[0].turn = 0;
+  uint32_t t = firstMatchAlone(r);
   const auto done = [&] {
     const int best = leader(r[0].g->score());
     return r[0].screen() == Screen::Over && best >= 0 && r[0].g->score()[best] >= WIN_POINTS;
@@ -441,7 +443,7 @@ void followed(Room& r, int bot) {
 
 // The first board leaves mid-round: the next host moves its bots on from where they are, the others follow them there,
 // and the round is played out. gap: the next host had lost some of their points.
-void hostLeavesItsBots(int n, bool inCount, bool gap) {
+void hostLeavesItsBots(int n, bool inCount, bool gap, bool cut = false) {
   chaos::Stats st;
   Room r(n, 33, CLEAN, st);
   r.run(0, 9400);
@@ -451,7 +453,7 @@ void hostLeavesItsBots(int n, bool inCount, bool gap) {
   if (gap) { r[1].apart(1); r.run(t, 1500); t += 1500; r[1].apart(0); r.run(t, 200); t += 200; }
   const int bot = MAX_PLAYERS - 1;
   CHECK(r[1].screen() == at && r[1].g->round().p[bot].remote);
-  r[0].quit();
+  if (cut) { r[0].cut(); r[0].off = true; r.run(t, party::DROP_MS); t += party::DROP_MS; } else r[0].quit();
   r.run(t, 300); t += 300;
   const Player was = r[1].g->round().p[bot];
   CHECK(r[1].g->party().amHost() && was.alive && !was.remote);
@@ -470,11 +472,7 @@ void hostLeavesItsBots(int n, bool inCount, bool gap) {
 void tapsAsTitleComes() {
   chaos::Stats st;
   Room r(2, 6, CLEAN, st, &fresh);
-  for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
-  r[1].quit();
-  uint32_t t = 0;
-  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
-  r[0].turn = 0;
+  uint32_t t = firstMatchAlone(r);
   r[1].open(&fresh, t);
   const auto taps = [&] { r[0].tap(paint::PLAY_UP); r.run(t, 800); t += 800; };
   while (t < 300000 && r[0].screen() != Screen::Title) taps();
@@ -483,6 +481,18 @@ void tapsAsTitleComes() {
   r[0].tap(paint::PLAY_UP);
   r.run(t, 300);
   CHECK(r[0].screen() == Screen::Count);
+}
+
+// A hold on the sign as that title is due still leaves the game.
+void holdAsTitleComes() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  uint32_t t = firstMatchAlone(r);
+  r[1].open(&fresh, t);
+  while (r[0].screen() != Screen::Over || r[0].g->view().pageMs < OVER_MS - 300) { r.run(t, 20); t += 20; }
+  r[0].px = ui::SIGN_CX; r[0].py = ui::SIGN_CY; r[0].press = 1000;
+  r.run(t, 800);
+  CHECK(r[0].off);
 }
 
 void labels() {
@@ -648,7 +658,9 @@ int main() {
   hostLeaves();
   for (int n : {2, 3}) for (bool inCount : {false, true}) hostLeavesItsBots(n, inCount, false);
   hostLeavesItsBots(3, false, true);
+  hostLeavesItsBots(3, false, false, true);
   tapsAsTitleComes();
+  holdAsTitleComes();
   names();
   leftNotice();
   rematch(2, 4);
