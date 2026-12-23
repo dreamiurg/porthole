@@ -1,0 +1,20 @@
+reset
+spool noreader
+profile Sam 8
+wait 600
+snap k1
+tap 96 135
+wait 700
+snap k2
+tap 96 135
+wait 700
+snap k3
+tap 96 135
+wait 700
+snap k3tap
+tap 80 135
+wait 700
+snap k3mid
+tap 64 135
+wait 700
+snap k2b

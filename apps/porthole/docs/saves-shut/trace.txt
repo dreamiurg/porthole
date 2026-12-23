@@ -1,0 +1,63 @@
+do profile Pim 8
+tick 500
+do store shut
+tick 500
+down 80 33
+tick 80
+up
+tick 500
+down 80 118
+tick 80
+up
+tick 500
+down 80 12
+tick 80
+up
+tick 500
+down 80 148
+tick 80
+up
+tick 500
+down 80 12
+tick 5800
+tick 200
+up
+tick 500
+down 80 80
+tick 5800
+tick 200
+up
+tick 500
+down 80 118
+tick 60
+up
+tick 80
+down 80 118
+tick 60
+up
+tick 500
+down 130 80
+tick 50
+move 80 80
+tick 50
+move 20 80
+tick 50
+up
+tick 500
+down 80 130
+tick 50
+move 80 80
+tick 50
+move 80 20
+tick 50
+up
+tick 500
+tick 120000
+do reboot
+tick 500
+do store open
+tick 500
+down 80 67
+tick 80
+up
+tick 500

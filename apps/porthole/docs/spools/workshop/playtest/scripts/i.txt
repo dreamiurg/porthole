@@ -1,0 +1,34 @@
+reset
+spool reader
+profile Rae 18
+wait 600
+tap 96 135
+wait 600
+tap 96 135
+wait 600
+tap 96 135
+wait 600
+echo DRAG_OFF
+down 80 104
+wait 200
+move 80 80
+wait 100
+move 80 70
+wait 100
+up
+wait 600
+screen
+echo LONG_PRESS
+down 78 100
+wait 1500
+up
+wait 800
+screen
+tap 80 17
+wait 800
+echo SKIP_TIME
+skip 3600
+wait 600
+screen
+debug
+snap ws_after_skip

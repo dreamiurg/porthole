@@ -39,19 +39,21 @@ bool Shell::askSleep() {
   return sleep_;
 }
 // The ring: 2 px around the battery (w wide), white, filling navy
-// clockwise from the top's middle over SLEEP_HOLD_MS, then green and pulsing: let go now. Its corners stay inside the glass.
+// clockwise from the top's middle over SLEEP_HOLD_MS, then green and pulsing: let go now. Held on, orange fills over the
+// green the same way until SYS_HOLD_MS, so a grown-up sees Admin coming. Its corners stay inside the glass.
 void Shell::drawSleepRing(int w) {
   if (!titleMs_) return;
   const int l = 80 - w / 2 - 5, r = 80 + (w + 1) / 2 + 4, t = 8, b = 23;   // 2x2 blocks' corners: [l, r-1] x [t, b-1]
   const int top = r - 1 - l, side = b - 1 - t, len = 2 * (top + side);
   const int done = titleMs_ >= SLEEP_HOLD_MS ? len : (int)(titleMs_ * (uint32_t)len / SLEEP_HOLD_MS);
+  const int admin = done == len ? (int)((titleMs_ - SLEEP_HOLD_MS) * (uint32_t)len / (SYS_HOLD_MS - SLEEP_HOLD_MS)) : 0;
   for (int i = 0; i < len; i++) {
     int k = (i + top / 2) % len, x, y;   // the top's middle first
     if (k < top) { x = l + k; y = t; }
     else if ((k -= top) < side) { x = r - 1; y = t + k; }
     else if ((k -= side) < top) { x = r - 1 - k; y = b - 1; }
     else { k -= top; x = l; y = b - 1 - k; }
-    rect(x, y, 2, 2, done == len ? C_DKGREEN : i < done ? C_NAVY : C_WHITE);
+    rect(x, y, 2, 2, i < admin ? C_ORANGE : done == len ? C_DKGREEN : i < done ? C_NAVY : C_WHITE);
   }
   if (done == len && titleMs_ / 250 % 2) frame(l + 2, t + 2, r - l - 3, b - t - 3, C_DKGREEN);   // full: it pulses, let go
 }
@@ -505,7 +507,9 @@ void Shell::updateSysGames() {
 }
 void Shell::toggleGame(int k) {
   const uint32_t off = gamesOff_ ^ gameBit(ids_[k]);
-  if (allOff(ids_, nApps_, off)) { toast("Keep one game on"); return; }
+  uint32_t addons = 0;   // an add-on is no game: one left on does not keep a game on
+  for (int j = 0; j < nApps_; j++) if (apps_[j]->addon()) addons |= gameBit(ids_[j]);
+  if (allOff(ids_, nApps_, off | addons)) { toast("Keep one game on"); return; }
   if (!saveGamesOff(*st_, off)) { toast("Could not save"); return; }
   gamesOff_ = off;
 }

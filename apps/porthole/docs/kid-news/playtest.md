@@ -78,3 +78,19 @@ repro. Everything else is acceptable to ship, with 2–5 deferred or fixed at th
 - Finding 1 (double tap on the arrow skipped screen 2): fixed. Turning to screen 2 now re-arms the shell's fresh-screen gate (`Shell::updateNews`), so taps in the first 450 ms after it appears are ignored, as on every other screen. `tests/playtests/c2_kid_news.txt` replays the double tap (120 ms apart) and expects screen 2.
 - Finding 2 (Puzzles shows 0 stars and no hat): kept. Hats are bought with stars won in Puzzles, so a new player starts at 0; the line says what the kid can do there.
 - Findings 3 to 5: kept as they are (cards are not buttons; the dot's white rim keeps it readable on the ball; the sand icon is the launcher's own).
+
+## Second pass, 2026-12-23: a 64-entry window of cleared dots
+
+Persona: Oki, 7, reads short words, taps fast and imprecisely. An independent pass through visible taps only, on the
+emulator (`snap` sha256 `439690af688fe257…`; the final build only renames the stored field, same bytes, and `c2_kid_news`
+and the picture below were replayed on it).
+
+- Each opened game (Pets Club, Kiwi, Biscuit, Rally, Times Cards, Invisible Life, Rimshot) cleared only its own dot. Sand
+  Jar's, the oldest entry, stayed until Sand Jar was opened. Page-arrow dots followed.
+- Taps between tiles, a press slid off a tile and a tap on the grass cleared nothing.
+- After a reboot cleared dots stayed cleared and the others stayed; a second kid's dots were their own.
+- A profile saved by the build before (16 entries) and opened in this one kept its cleared dots, name and news seen.
+- Minor, kept: the cards on the news screen look tappable and are not (finding 3 above).
+
+Verdict: acceptable. Before (left), opening Pets Club also dropped Biscuit's unseen dot; after (right), it stays:
+`window-pr.png`.

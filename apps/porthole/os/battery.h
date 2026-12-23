@@ -71,8 +71,7 @@ class Gauge {
     floor_ = 0;
     if (quietUntil_) {
       if (utc < quietUntil_) { keep(utc, mv); return; }
-      quietUntil_ = 0;
-      if (!charging_ && mv >= wakeMv_ + PLUG_MV) plug(utc, LIFT_MV);   // plugged in while it lit up
+      quietOver(utc, mv);
     } else {
       jump(utc, mv);
     }
@@ -147,7 +146,12 @@ class Gauge {
     const int unplug = lift_ * 3 / 4 < JUMP_MV ? lift_ * 3 / 4 : JUMP_MV;
     const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = stepped && brighter_ ? 2 * JUMP_MV : unplug;
     if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
-    else if (mv + down <= last_) setCharging(false, utc);
+    else if (mv + down <= last_) { setCharging(false, utc); notFilled(mv); }
+  }
+  void quietOver(uint32_t utc, uint16_t mv) {
+    quietUntil_ = 0;
+    if (!charging_ && mv >= wakeMv_ + PLUG_MV) plug(utc, LIFT_MV);   // plugged in while it lit up
+    else if (mv + JUMP_MV + UNPLUG_MV <= wakeMv_) notFilled(mv);   // the cable out while it lit up: glass and lift
   }
   // The points start over: time left is for a board in use, and a fit across hours of sleep reads hundreds of hours.
   void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; stepPending_ = false; }
@@ -178,7 +182,7 @@ class Gauge {
     const uint32_t room = utc + QUIET_S + SHOW_S - TREND_MIN * 60;
     if (riseAt_ < room) riseAt_ = room;
     restart(utc);
-    settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
+    onlyRose_ = false; settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
     if (!charging_ && dv >= PLUG_MV) {   // a short sleep measures the lift; after a long one the cable may be out again
       const bool measured = gap && gap < 2 * GAP_S;
       plug(utc, measured ? dv : LIFT_MV);
@@ -188,8 +192,9 @@ class Gauge {
     if (charging_ && pulled(gap, dv, mv)) {   // the cell's own now, though no more than it could gain
       setCharging(false, utc);
       shown_ = lower(pct(mv), (uint32_t)shown_ + gain);
-    } else if (charging_ && filled(gap, mv)) {
+    } else if (charging_ && filled(gap, dv, mv)) {
       finished(utc, mv);
+      onlyRose_ = mv + NEAR_MV < base_;
     } else if (charging_) {
       shown_ = higher(shown_, lower(target(mv), (uint32_t)shown_ + gain));
     } else {   // the resting reading starts the points, so a game's sag after the wake counts only past REST_MIN
@@ -205,14 +210,25 @@ class Gauge {
   // (unless it finished: filled(), below).
   bool pulled(uint32_t gap, int dv, uint16_t mv) const {
     const bool flat = unsure_ && !level_ && gap >= (uint32_t)TREND_MIN * 60 && noRise(dv, mv >= base_ + ABOVE_MV);
-    return dv <= -UNPLUG_MV || (flat && !filled(gap, mv));
+    return dv <= -UNPLUG_MV || (flat && !filled(gap, dv, mv));
   }
   // Long enough on the charger to have finished, and resting near the full: the ETA6098's 1 A fills the 2000 mAh cell
-  // at ~1 % in 72 s, then its taper.
+  // at ~1 % in 72 s, then its taper. A rise across the sleep says a charger was there, and once FLOAT_S
+  // past the charge the full cell may have floated further down (~100 mV in 11 h): FLOAT_MV then.
   static constexpr uint32_t FILL_S_PER_PCT = 72, TAPER_S = 1800;
+  static constexpr uint32_t FLOAT_S = 4 * 3600;
   static constexpr int NEAR_MV = 60;
-  bool filled(uint32_t gap, uint16_t mv) const {
-    return gap >= (100u - shown_) * FILL_S_PER_PCT + TAPER_S && mv + NEAR_MV >= base_;
+  bool filled(uint32_t gap, int dv, uint16_t mv) const {
+    const uint32_t fill = (100u - shown_) * FILL_S_PER_PCT + TAPER_S;
+    const bool floated = dv >= PLUG_MV && gap >= fill + FLOAT_S;
+    return gap >= fill && mv + (floated ? FLOAT_MV : NEAR_MV) >= base_;
+  }
+  // A charge taken as done under NEAR_MV (onlyRose_), and then the charger's lift dropped: it was still charging,
+  // plugged in late in the sleep, so the percent is the resting cell's.
+  // shortcut: a part charge unplugged before the wake reads the same and shows 100 %; only a charge-status line tells.
+  void notFilled(uint16_t mv) {
+    if (!onlyRose_) return;
+    onlyRose_ = false; full_ = base_; shown_ = lower(shown_, pct(mv));
   }
   // The charge done in a sleep: 100 %, like a phone that charged overnight. A board charged asleep never sees the
   // charger's stop step, and a full cell left on the charger with the board asleep sags tens of mV before the wake
@@ -223,10 +239,10 @@ class Gauge {
     if (mv >= base_ + ABOVE_MV) { shown_ = higher(shown_, 99); return; }
     setCharging(false, utc); shown_ = 100;
     if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
-    else if (mv < base_) full_ = mv < FULL_MIN_MV ? FULL_MIN_MV : mv;
+    else if (mv < base_) full_ = mv;
   }
   void plug(uint32_t utc, int lift) {
-    setCharging(true, utc); full_ = base_; riseAt_ = utc;
+    setCharging(true, utc); full_ = base_; riseAt_ = utc; onlyRose_ = false;
     lift_ = (uint16_t)(lift < LIFT_MIN_MV ? LIFT_MIN_MV : lift > LIFT_MAX_MV ? LIFT_MAX_MV : lift);
   }
   // Charging from a long sleep's rise but not since seen rising: the cable came out before the wake. Once TREND_MIN
@@ -326,7 +342,9 @@ class Gauge {
     }
     restFrom_ = 0;
     const uint16_t mean = m ? (uint16_t)(sum / m) : 0;
-    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) { base_ = full_ = learned_ = mean; shown_ = 100; }
+    if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) {
+      base_ = full_ = learned_ = mean; shown_ = 100; onlyRose_ = false;
+    }
   }
   uint8_t pct(uint16_t mv) const { return percent(mv, full_); }
   // Minutes to 0 % from a least-squares fit of percent over time, on the points since charging last ended.
@@ -357,7 +375,7 @@ class Gauge {
   uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
   uint8_t level_ = 0;   // the backlight, as load() last had it
   bool brighter_ = false, stepPending_ = false;   // stepPending_: load() since the last reading
-  bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false;
+  bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false, onlyRose_ = false;
 };
 
 // The board's own scale for the voltage, and its resting full. The divider's resistors are +-1% (up to 2% on the ratio,

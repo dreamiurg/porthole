@@ -30,7 +30,7 @@ PY := ../../tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error
 # Biscuit's art generator is Node (22, pinned in /.tool-versions: a Node built on another zlib packs the art to different
 # bytes and fails --check; no npm packages), a dev-machine tool: lint skips it, loudly, where node is missing.
 NODE_ART := games/biscuit/tools/art/export-assets.mjs
-SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp)
+SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp) $(wildcard addons/*/*.cpp)
 # Host self-checks: every host/test_<name>.cpp, linked with test_<name>_SRC. A new test is its file plus that one line.
 # Each is its own target (build/host/test_<name>, run by run-test_<name>), so make -j and -k work on them.
 TESTS := $(notdir $(basename $(wildcard host/test_*.cpp)))
@@ -307,7 +307,7 @@ check: lint test
 # breaks it fails here and not on the next person's `make sim`. REQUIRE_SDL=1 (CI): a missing SDL fails, not skips.
 ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL),sim)
 
-# Line coverage of os/, shell/ and games/*/ (sources and headers) and of the firmware headers the host can build, from
+# Line coverage of os/, shell/, games/*/ and addons/*/ (sources and headers) and of the firmware headers the host can build, from
 # the host tests plus the non-monkey playtests, as Cobertura XML. firmware/*.cpp builds only for the board, so the
 # number says nothing about it: the recipe prints how many lines that is.
 # Separate objects keep the .gcno/.gcda names predictable for both gcc and clang. COV_MIN: 98.52% measured
@@ -350,7 +350,7 @@ cov-run-%: $(COV)/% cov-reset
 cov-playtest: $(COV)/snap cov-reset
 	PLAYTEST_SNAP=$(COV)/snap PLAYTEST_OUT=$(COV)/playtest PLAYTEST_TIMEOUT_SCALE=3 $(PY) tools/playtest.py $(COV_SCENARIOS)
 coverage: $(TESTS:%=cov-run-%) cov-playtest
-	../../tools/fail-on-warning.sh '\((WARNING|ERROR)\)' $(GCOVR) $(GCOVR_HITS) $(GCOVR_MERGE) -j $(NPROC) --root . --filter '(os|shell|games|firmware)/.*\.(cpp|h)$$' --gcov-executable "$(GCOV)" --cobertura $(COV)/coverage.xml \
+	../../tools/fail-on-warning.sh '\((WARNING|ERROR)\)' $(GCOVR) $(GCOVR_HITS) $(GCOVR_MERGE) -j $(NPROC) --root . --filter '(os|shell|games|addons|firmware)/.*\.(cpp|h)$$' --gcov-executable "$(GCOV)" --cobertura $(COV)/coverage.xml \
 	  --txt --print-summary --fail-under-line $(COV_MIN) $(COV)/obj
 	@echo "not measured (builds only for the board): firmware/*.cpp, $$(cat firmware/*.cpp | wc -l | tr -d ' ') lines"
 

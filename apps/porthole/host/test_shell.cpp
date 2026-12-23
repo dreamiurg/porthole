@@ -587,6 +587,7 @@ static void recordV3() {
 }
 
 static void recordV2V3(shell::Record r);
+static void recordV5(shell::Record r);
 // Daily cap, v2 record fields: a v1 record (44 bytes) still loads, with nothing played today.
 static void recordV1() {
   shell::Record r = draft("Sam", 8, 1234); r.playSec = 42; shell::seal(r);
@@ -603,6 +604,7 @@ static void recordV1() {
   crc = os::crc32(wrong, sizeof wrong - 4); memcpy(wrong + sizeof wrong - 4, &crc, 4);
   assert(!shell::loadRecord(wrong, sizeof wrong, out));   // a v1 header on a v2-sized blob is not a record
   recordV2V3(r);
+  recordV5(r);
   recordV3();
 }
 // r as an older version would have stored it: its first `size` bytes, then a crc
@@ -622,6 +624,22 @@ static void recordV2V3(shell::Record r) {
   assert(shell::loadRecord(blob, shell::REC_V4_SIZE, out) && skills::get(out.book, skills::ADD_SUB).theta == 300);
   assert(out.newsSeen == 0 && out.newsFrom == 0 && out.version == shell::REC_VERSION);
   assert(shell::loadRecord(&r, sizeof r, out) && out.stars == 9 && out.newsSeen == 3 && out.newsFrom == 4);
+}
+// a v5 record (16 cleared dots) keeps every one of them, and the 48 entries after start not cleared
+static void recordV5(shell::Record r) {
+  shell::Record out; uint8_t blob[sizeof r];
+  r.stars = 9; r.newsSeen = 20; r.newsFrom = 5; r.newsTiles = 0x8005; r.newsSpots = 0x4002;
+  memset(r.newsHi, 0xff, sizeof r.newsHi);   // not in a v5 blob
+  oldRecord(r, 5, shell::REC_V5_SIZE, blob);
+  assert(shell::loadRecord(blob, shell::REC_V5_SIZE, out) && out.version == shell::REC_VERSION && out.size == sizeof out);
+  assert(!strcmp(out.name, r.name) && out.stars == 9 && out.newsSeen == 20 && out.newsFrom == 5);
+  for (int n = 1; n <= 80; n++) {
+    assert(shell::newsDone(out, n, false) == (n <= 5 || n == 7 || n == 20));
+    assert(shell::newsDone(out, n, true) == (n < 5 || n == 6 || n == 19));
+  }
+  shell::Record again; shell::newsMark(out, 68, false); shell::seal(out);   // the last of the 64: nothing slides, and it is stored
+  assert(shell::loadRecord(&out, sizeof out, again) && again.newsFrom == 5 && shell::newsDone(again, 68, false) && shell::newsDone(again, 20, false));
+  blob[96] ^= 1; assert(!shell::loadRecord(blob, shell::REC_V5_SIZE, out));   // still CRC-checked
 }
 
 // 25 min a day per profile, alone or not; used up means resting until local midnight, then a fresh budget.
@@ -829,6 +847,24 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
     assert(seen == n);
   }
 }
+// The Workshop: the add-ons after the games, three a page in the second row, each on exactly one page, in order.
+static void workshopPages() {
+  for (int g = 1; g + 1 <= MAX_APPS; g++)
+    for (int a = 0; g + a <= MAX_APPS; a++) {
+      const launcher::Pages pg = {g, a};
+      assert(pg.total() == launcher::pages(g) + (a + 2) / 3 && (a > 0) == pg.workshop(pg.total() - 1));
+      int seen = 0;
+      for (int p = 0; p < pg.total(); p++) {
+        assert(pg.first(p) == seen && pg.count(p) >= 1);
+        for (int i = 0; i < pg.count(p); i++) {
+          assert(pg.pageOf(seen + i) == p && target(pg.tile(p, i)));
+          if (pg.workshop(p)) assert(pg.tile(p, i).y > launcher::WORKSHOP_Y + 8);   // under the title
+        }
+        seen += pg.count(p);
+      }
+      assert(seen == g + a && pg.count(pg.total()) == 0);
+    }
+}
 // Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
 static void demoLauncherLayout() {
   const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
@@ -863,8 +899,10 @@ static void launcherLayout() {
 // Paging through a Shell with eight stub games (6 + 2): the arrows, a game's page kept after it, page 0 for a new pick.
 struct StubApp : App {
   const char* label; int entered = 0, left = 0, updated = 0; bool home = false, saving = false; uint32_t payload = 42;
+  bool maker = false;   // an add-on (App::addon): the Workshop
   explicit StubApp(const char* n) : label(n) {}
   const char* name() const override { return label; }
+  bool addon() const override { return maker; }
   const gfx::Sprite& icon() const override { static const uint8_t px[1] = {C_T}; static const gfx::Sprite s = {1, 1, px}; return s; }
   const char* store() const override { return "stub"; }
   bool daylight = false; uint32_t* stars = nullptr;
@@ -1295,9 +1333,26 @@ static void typeKidCode(Shell& sh, uint32_t& ms, const char* code) {   // the ki
 }
 // Info -> Games: a switch per game, three a page; off hides a game from the launcher and `open`; the last game
 // on stays on; a failed write changes nothing.
+// The strip's ring under a finger, on whatever screen shows it: white filling navy to 1 s (sleep), then green with orange
+// filling over it to 5 s (Admin). Read clockwise: top right of the middle, bottom right, bottom left, top left.
+static void holdRing(Shell& sh, uint32_t& ms, uint32_t heldMs, const char* want) {
+  holdTitle(sh, ms, heldMs);
+  const int at[4][2] = {{84, 8}, {90, 22}, {70, 22}, {76, 8}};
+  for (int i = 0; i < 4; i++) {
+    const uint8_t c = gfx::fb[at[i][1] * gfx::W + at[i][0]];
+    assert(c == (want[i] == 'w' ? C_WHITE : want[i] == 'n' ? C_NAVY : want[i] == 'g' ? C_DKGREEN : C_ORANGE));
+  }
+}
+static void holdRingToAdmin(Shell& sh, uint32_t& ms) {
+  const char* const screen = sh.screenName();
+  holdRing(sh, ms, 10, "wwww"); holdRing(sh, ms, 500, "nnww"); holdRing(sh, ms, 1000, "gggg"); holdRing(sh, ms, 1500, "oggg");
+  holdRing(sh, ms, 3000, "oogg"); holdRing(sh, ms, 4999, "oooo");
+  Input off{}; off.released = true; off.downX = 80; off.downY = 16; off.x = 80; off.y = 60;   // slid off: neither
+  frame(sh, ms, off); assert(!sh.takeSleep() && on(sh, screen));
+}
 // The top strip's sleep hold (a user decision of 2026-12-09): held 1 s and let go there, the board sleeps; let go
-// sooner, or slid off, nothing; held on to 5 s, Admin and no sleep. The ring fills over the second. Demo mode's
-// launcher has the same strip.
+// sooner, or slid off, nothing; held on to 5 s, Admin and no sleep. The ring fills over the second, then
+// again in orange to 5 s. Demo mode's launcher and posters have the same strip.
 static void sleepHold() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys;
   StubApp a("One"); App* const list[1] = {&a};
@@ -1309,22 +1364,22 @@ static void sleepHold() {
     frame(sh, ms, up);
     return sh.takeSleep();
   };
-  auto ringAt = [&](uint32_t heldMs) {   // the ring's top-middle block, under a press held heldMs
-    holdTitle(sh, ms, heldMs); const uint8_t c = gfx::fb[8 * gfx::W + 80];
-    frame(sh, ms, Input{}); return c;
-  };
   for (int i = 0; i < 10; i++) assert(!hold(120, 80, 16));     // ten short taps: never
   for (int i = 0; i < 10; i++) assert(hold(1000, 80, 16));     // ten holds: every time
   assert(!hold(900, 80, 16));                                  // let go before the ring is full
   assert(!hold(1500, 80, 60));                                 // slid off the strip
   assert(!sh.takeSleep() && on(sh, "picker"));
-  assert(ringAt(500) == C_NAVY && ringAt(10) == C_WHITE && ringAt(1000) == C_DKGREEN);
+  holdRingToAdmin(sh, ms);
   frame(sh, ms, Input{}); assert(gfx::fb[8 * gfx::W + 80] == C_SKY);   // no ring without a finger
   holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_info"));   // held on: Admin
   sh.debugCmd("demo"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
+  holdRingToAdmin(sh, ms);
   assert(!hold(300, 80, 16) && hold(1200, 80, 16));
   for (int i = 0; i < 90; i++) frame(sh, ms, Input{});   // a minute asleep: no posters meanwhile
   assert(on(sh, "launcher")); sh.woke(ms); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // nor once woken
+  for (int i = 0; i < 90 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // left alone: the same strip over the posters
+  assert(on(sh, "show")); holdRingToAdmin(sh, ms);
+  holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_admin"));
 }
 // Laid face down and still for two seconds (os/facedown.h): the same sleep as the strip's hold, on any screen, a
 // game's save written first; a finger, a flip back, or Device 3/3's switch off and it never comes. A board with no
@@ -1395,8 +1450,27 @@ static void adminGames() {
   tapAt(sh, ms, launcher::tile(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);   // seven on: six, then a page
   tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
 }
+// The Workshop: an add-on, wherever it is in the app table, comes after the games on a page of its own, under its
+// title, and back from it the launcher is on that page. It is no game: with it on, the last game still stays on.
+static void workshop() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  StubApp a[3] = {StubApp("Tool"), StubApp("One"), StubApp("Two")}; a[0].maker = true;
+  App* const list[3] = {&a[0], &a[1], &a[2]};
+  bootWithoutHours(sh, st, list, 3, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, list, 3, &sys);
+  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+  tapAt(sh, ms, launcher::tile(0, 2)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // the games' page: One, Two
+  const launcher::Pages pg = {2, 1};
+  tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 2); home(sh, ms, a[0]);   // still the Workshop
+  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
+  const ui::Box games = {59, 98, 42, 20};
+  auto row = [](int i) { return ui::Box{22, 30 + i * 23, 116, 21}; };
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, games); assert(on(sh, "sys_games"));
+  tapAt(sh, ms, row(1)); assert(shell::loadGamesOff(st) == shell::gameBit(2));   // One off
+  tapAt(sh, ms, row(2)); assert(shell::loadGamesOff(st) == shell::gameBit(2));   // Two is the last game: it stays on
+}
 static void launcherGames() {
-  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold(); faceDownSleep();
+  launcherPaging(); workshopPages(); workshop(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold(); faceDownSleep();
 }
 // The waits: three wrong tries are free, then 5 s doubling to a 60 s cap. An hour quiet forgets them, a clock set
 // back never makes a wait longer than the cap, and strikes against one code never slow a new one.
@@ -2110,6 +2184,20 @@ static void newsLinesOrder() {
   assert(shell::newsLines(e, 8, {0, 1000, ok}, out, 5) == 4 && out[0] == 6);   // no clock: the 61-day-old game is news
   assert(shell::newsLines(e, 8, {8, NOW, ok}, out, 5) == 0);
 }
+// The 64-entry window of cleared dots: marks inside it touch no other entry; past it, it slides.
+static void newsWindow() {
+  for (const bool spot : {false, true}) {
+    shell::Record r{}; r.newsFrom = 1;
+    for (int n = 2; n <= 64; n += 2) shell::newsMark(r, n, spot);   // every other one of 64: the rest keep their dots
+    for (int n = 1; n <= 64; n++) assert(shell::newsDone(r, n, spot) == (n % 2 == 0) && !shell::newsDone(r, n, !spot));
+    assert(r.newsFrom == 1);
+    shell::newsMark(r, 67, spot);   // slides by 3: 1 and 3 fall out as done, 5 to 63 stay as they were
+    assert(r.newsFrom == 4 && shell::newsDone(r, 3, spot) && shell::newsDone(r, 3, !spot));
+    for (int n = 4; n <= 68; n++) assert(shell::newsDone(r, n, spot) == (n == 67 || (n <= 64 && n % 2 == 0)));
+    shell::newsMark(r, 200, spot);   // past the whole window: only the new one is in it
+    assert(r.newsFrom == 137 && shell::newsDone(r, 200, spot) && !shell::newsDone(r, 137, spot) && !shell::newsDone(r, 199, spot));
+  }
+}
 // What a kid has seen is theirs and on flash: a new kid has nothing new; a kid from before has all of it; a tile's dot
 // goes once its game opens, a spot's once it is tapped; nothing new to clear writes nothing.
 static void kidNewsRecord() {
@@ -2121,9 +2209,8 @@ static void kidNewsRecord() {
   assert(!k.tileDot("crago", now + 200 * 86400u));   // long past its 60 days
   k.open("crago", now); assert(k.isNew("books") && !k.isNew("rivals"));
   shell::Profiles again; shell::loadAll(st, again); k.load(st, again, id);   // kept on flash
-  // Another game's dot stays while inside the 16-entry window. Known limit (news.cpp's shortcut): Pets Club's entry 21
-  // slid the window past Sand Jar's entry 5, so its dot fell out with Pets Club opened; a wider record lifts it.
-  assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && !k.tileDot("sandjar", now));
+  // Opening one game clears no other's dot, the oldest entry's (Sand Jar) included.
+  assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && k.tileDot("sandjar", now));
   k.open("crago", now); k.seen("books"); assert(!k.isNew("books"));
   int w = st.writes; k.seen("books"); k.open("crago", now); assert(st.writes == w);
   shell::loadAll(st, again); k.load(st, again, id); k.open("crago", now); assert(!k.isNew("books"));
@@ -2141,7 +2228,6 @@ static bool dotAt(const ui::Box& b) { return gfx::fb[(b.y + 4) * 160 + b.x + b.w
 // the tiles keep their dots until opened; Pets Club gets its spot through AppEnter; a new kid sees none of it.
 static void newsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0;
-  // The second game's news sits inside the 16-entry window (news.cpp's shortcut lets an older dot fall out).
   NewsApp pets("Pets Club", "crago"), sand("Invisible Life", "invlife"); App* const list[2] = {&pets, &sand};
   bootWithoutHours(sh, st, list, 2); sh.createProfile("Sam", 8, "");
   frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(0, 2)));   // new: nothing is news to Sam
@@ -2214,7 +2300,8 @@ static void failingSavesToldToGrownUp() {
 // The board's nvs would not open at boot and was not wiped (firmware/board.cpp): every load says unreadable, every
 // save fails. The device still boots and runs, and erases or reuses nothing it could not read.
 struct DeadStore : shell::Store {
-  int erases = 0;
+  int erases = 0; bool closed = false;
+  bool shut() const override { return closed; }
   size_t load(const char*, const char*, void*, size_t) override { return 0; }
   bool failed() const override { return true; }
   bool save(const char*, const char*, const void*, size_t) override { return false; }
@@ -2229,6 +2316,17 @@ static void deadStoreRuns() {
   assert(sh.createProfile("Sam", 8, "") < 0 && on(sh, "picker") && !sh.openApp("Stub"));
   for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
   assert(on(sh, "picker") && st.erases == 0);
+}
+// The store says it is shut: a notice in place of the picker and the wizard, that no touch leaves, until a boot opens it.
+static void shutStoreNotice() {
+  DeadStore st; st.closed = true; static Shell sh; uint32_t ms = 0; StubSys sys; StubApp game("Stub"); App* apps[] = {&game};
+  sh.begin(st, apps, 1, &sys);
+  assert(on(sh, "saves_shut") && sh.surface() == SURFACE_RGB565);   // from the first frame
+  for (int y = 6; y < 160; y += 12) for (int x = 6; x < 160; x += 12) { tapAt(sh, ms, {x, y, 1, 1}); assert(on(sh, "saves_shut")); }
+  holdTitle(sh, ms, 6000);
+  assert(on(sh, "saves_shut") && !sh.openApp("Stub") && st.erases == 0);
+  st.closed = false; sh.begin(st, apps, 1, &sys);
+  assert(!on(sh, "saves_shut"));
 }
 
 // A game's side store (App::sideStore, Pets Club's parrot): loaded into AppEnter::side, written at the save cadence
@@ -2657,7 +2755,7 @@ static void firstRun() {
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
-  failingSavesToldToGrownUp(); deadStoreRuns(); starsWaitForTheSave(); sideStore();
+  failingSavesToldToGrownUp(); deadStoreRuns(); shutStoreNotice(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();
@@ -2676,7 +2774,7 @@ int main() {
   resetAllLimits();
   versions();
   systemMenuWayIn();
-  newsLinesOrder(); kidNewsRecord(); newsFlow();
+  newsLinesOrder(); newsWindow(); kidNewsRecord(); newsFlow();
   scanList();
   textEntry();
   records();

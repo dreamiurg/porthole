@@ -1,0 +1,7 @@
+reset
+spool reader
+profile Rae 18
+wait 600
+screen
+snap ws_p1
+ui
