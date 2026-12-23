@@ -173,6 +173,8 @@ float fit(const char* s, float u, int w) {
   return n > 0 && n * u > w ? (float)w / n : u;
 }
 const char* seat(const View& v, int i) { return label(v.name[i], i); }
+// In the lobby, before anyone has a colour.
+const char* friendName(const char* n) { return label(n, 0) == n ? n : "FRIEND"; }
 
 // The arena's backdrop, into the layer: black, a faint polar grid.
 void backdrop() {
@@ -378,7 +380,7 @@ void lobbyPage(const View& v) {
   for (int i = 0; i <= l.n; i++) {   // side by side: each face, its name under it
     const int cx = CX + (2 * i - l.n) * 50;
     const bool in = !i || l.in[i - 1];
-    const char* who = i ? l.name[i - 1] : "YOU";
+    const char* who = i ? friendName(l.name[i - 1]) : "YOU";
     face(i ? l.face[i - 1] : l.me, cx, 178, !in);
     words(cx, 232, who, fit(who, 2.4f, 90), in ? LIME : HUD_DIM);
   }
@@ -386,7 +388,8 @@ void lobbyPage(const View& v) {
   if (v.together) snprintf(s, sizeof s, "STARTING");
   else if (!l.ready) snprintf(s, sizeof s, "RADIO ON...");
   else if (l.goIn) snprintf(s, sizeof s, "STARTS IN %u", (unsigned)l.goIn);
-  else snprintf(s, sizeof s, l.n ? "WAITING FOR THEM" : "LOOKING FOR BOARDS");
+  else if (l.busy) snprintf(s, sizeof s, "%s IS PLAYING", friendName(l.busy));
+  else snprintf(s, sizeof s, l.n ? "WAITING FOR THEM" : l.near ? "A FRIEND IS NEAR" : "LOOKING FOR BOARDS");
   words(CX, 284, s, 2.4f, INK);
   exitSign(v);
 }
@@ -462,6 +465,7 @@ void overPage(const View& v) {
   const Round& r = *v.round;
   scores(v);
   exitSign(v, v.exitHold);
+  if (v.holdHome) words(CX, 330, "HOLD TO LEAVE", 2.8f, INK);
   if (v.pageMs < OVER_CARD_MS) return;   // the crash first
   card(190, 290);
   overHead(v, r.winner);
@@ -495,8 +499,9 @@ void winLine(const View& v) {
   char s[32] = "";
   if (v.waitSeat >= 0) snprintf(s, sizeof s, "WAITING FOR %s", seat(v, v.waitSeat));
   else if (v.againSeat >= 0) snprintf(s, sizeof s, "%s WANTS AGAIN", seat(v, v.againSeat));   // before a left note
+  else if (v.near) snprintf(s, sizeof s, "A FRIEND IS NEAR");
   else if (v.leftSeat >= 0) snprintf(s, sizeof s, LEFT_NOTE, seat(v, v.leftSeat));
-  if (*s) words(CX, 400, s, fit(s, 2.4f, 290), v.waitSeat < 0 && v.againSeat < 0 ? HUD : LIME);
+  if (*s) words(CX, 400, s, fit(s, 2.4f, 290), v.waitSeat < 0 && v.againSeat < 0 && !v.near ? HUD : LIME);
 }
 void winPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
@@ -558,6 +563,15 @@ uint32_t lookLab(const View& v, uint32_t h) {   // the Lab's part of look()
   for (const auto& val : k.value) for (const char* q = val; *q; q++) add((uint8_t)*q);
   return h;
 }
+uint32_t lookLobby(const View& v, uint32_t h) {   // the lobby's part
+  auto add = [&h](uint32_t x) { h = (h ^ x) * 16777619u; };
+  if (v.page != Page::Lobby) return h;
+  const auto& l = v.lobby;
+  add((uint32_t)l.n); add(l.goIn); add(l.ready); add(l.near);
+  for (const char* q = l.busy; q && *q; q++) add((uint8_t)*q);
+  for (int i = 0; i < l.n; i++) { add(l.in[i]); add((uint32_t)(uintptr_t)l.face[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
+  return h;
+}
 uint32_t look(const View& v) {
   const Round& r = *v.round;
   uint32_t h = 2166136261u;
@@ -570,16 +584,11 @@ uint32_t look(const View& v) {
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
   add(v.fast); add(v.hopLeft); add(youMark(v)); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
-  add(v.near); add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
+  add(v.near); add(v.holdHome); add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
   add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
   for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
   h = lookLab(v, h);
-  if (v.page == Page::Lobby) {
-    const auto& l = v.lobby;
-    add((uint32_t)l.n); add(l.goIn); add(l.ready);
-    for (int i = 0; i < l.n; i++) { add(l.in[i]); add((uint32_t)(uintptr_t)l.face[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
-  }
-  return h;
+  return lookLobby(v, h);
 }
 }  // namespace
 

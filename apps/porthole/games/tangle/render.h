@@ -54,7 +54,7 @@ struct View {
   bool holdHome = false;       // a tap on the home sign just now: it needs a hold
   int matchWinner = -1;        // Win
   bool pressedMain = false;
-  bool near = false;           // Title: a board near wants to play
+  bool near = false;           // a board near wants to play (together: it waits in the lobby)
   bool radio = false;          // a radio to play together: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
@@ -86,6 +86,8 @@ struct View {
     const gfx::Sprite* me = nullptr;
     bool in[LOBBY_ROWS] = {};
     uint8_t goIn = 0;          // the gather's seconds left, 0 none
+    bool near = false;         // a board near, on the lobby or on its way
+    const char* busy = nullptr;   // nobody to wait for, but this board is in a match
     bool ready = false;   // ready: the radio listens
   } lobby;
 };

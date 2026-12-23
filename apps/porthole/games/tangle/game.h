@@ -106,6 +106,8 @@ class Game final : public App {
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
+  uint32_t touchMs_ = 0;                   // a finger last on the glass
+  uint32_t bringMs_ = 0;                   // Win: since when this host brings everyone to the lobby, 0 not
   bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
   uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
   uint32_t gaveWay_ = 0;                   // party_.gaveWay() as last seen
@@ -137,8 +139,9 @@ class Game final : public App {
   bool leaving(const Input& raw);
   void radioOn(const char* name);
   bool calling() const;
-  bool someoneNear() const;
+  bool someoneNear(bool playing = false) const;
   bool away(int member) const;
+  bool friendWaits() const;
   const gfx::Sprite* face(int avatar) const;
   bool teaching() const { return !teach_ || teach_->due(); }   // the shell's due() holds every open in demo mode
   void updateCard();

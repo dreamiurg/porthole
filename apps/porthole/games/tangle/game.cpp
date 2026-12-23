@@ -59,7 +59,7 @@ void Game::newRound() {
   freshRound();
 }
 void Game::freshRound() {
-  roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
+  roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false; bringMs_ = 0;
   stick_.arm();
   if (!cardNext_ || together_ || !teaching()) { go(Screen::Count); return; }
   cardNext_ = false;
@@ -70,20 +70,20 @@ void Game::freshRound() {
 // The card instead of the round's count: the ring fills while the board is held still, then its lines, and turning it
 // (or a tap, steered by a finger) starts the round from the grip the ring settled on.
 void Game::updateCard() {
-  if (someoneNear()) { met_ = cardNext_ = true; go(Screen::Title); return; }   // the card waits for PLAY
+  if (someoneNear() || someoneNear(true)) { met_ = cardNext_ = true; go(Screen::Title); return; }   // the card waits for PLAY
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::pressingSign(in_));
   if (!card_.go()) return;
-  endTogether();   // solo: nobody near
   stick_.settleOn(card_.neutral());
   go(Screen::Play);
 }
 // raw: before the fresh-touch gate, so a hold begun as a page changes counts.
 bool Game::leaving(const Input& raw) {
-  if (inRound() || screen_ == Screen::Over) {   // a hand on the case may brush the glass: a hold; between rounds a tap too
+  if (inRound() || screen_ == Screen::Over) {   // a hand on the case may brush the glass: a hold, a tap only says so
+    if (in_.pressed && ui::pressingSign(in_)) exitTapMs_ = ms_;
     constexpr int R = ui::SIGN_HIT_R;
     UiAudit::add(ui::SIGN_CX - R, ui::SIGN_CY - R, 2 * R, 2 * R);   // the round's way out, for the UI audit
     hold_.step(ui::pressingSign(raw), ms_);
-    return hold_.progress() >= 1 || (!inRound() && ui::onSign(in_));
+    return hold_.progress() >= 1;
   }
   return ui::onSign(in_) && screen_ != Screen::Lobby && screen_ != Screen::Lab;   // there the sign goes back
 }
@@ -92,6 +92,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
   rawMs_ = ms; ms_ += dt; in_ = in;
   gate_.filter(in_, ms_);
+  if (in.down) touchMs_ = ms_;
   stick_.tune(tune().feel, tune().control);
   stick_.feed({in.gx, in.gy, in.gz}, ms_, dt);
   if (leaving(in)) { home_ = true; return; }
@@ -134,7 +135,7 @@ void Game::hop() { if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++; }
 // The finger in play: the home sign needs a hold here (a tap says so); out, a tap plays the rest of the round at
 // SKIP_FORWARD; else a press is the hop, in the tilt controls (steered by touch, a finger only steers).
 void Game::touches(bool touch) {
-  if (in_.pressed && ui::pressingSign(in_)) { exitTapMs_ = ms_; return; }
+  if (in_.pressed && ui::pressingSign(in_)) return;
   if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // a hold there goes back to the knobs
   if (in_.pressed && !round_.p[you_].alive) { skip_ = !together_; return; }
   if (in_.pressed && !touch) hop();
@@ -210,17 +211,28 @@ void Game::updateOver() {
   if (together_ && !party_.amHost()) return;   // the host moves everyone on
   if (!scored_) addPoints();   // host now, and the one before never scored this round
   const int best = leader();
-  if (best < 0 || score_[best] < WIN_POINTS) { newRound(); return; }   // a tie at the top plays on
-  win();
+  if (best >= 0 && score_[best] >= WIN_POINTS) { win(); return; }   // a tie at the top plays on
+  if (together_ || !someoneNear()) { newRound(); return; }
+  // PLAY comes up where TAP TO SKIP was: not under a finger still tapping, for a while.
+  if (ms_ - touchMs_ < CALM_MS && ms_ - pageMs_ < OVER_MS + CALM_MAX_MS) return;
+  go(Screen::Title);   // the first match listens on: a board opened meanwhile
 }
 // Solo, AGAIN is a new match. Together the party stays: the host's AGAIN starts the next match for every board still
-// in it; a guest's waits for the host's (and a guest that becomes host, its own starts it).
+// in it; a guest's waits for the host's (and a guest that becomes host, its own starts it). With a friend waiting in
+// the lobby everyone goes there instead: the host says Stage::Lobby for BRING_MS first, which takes the guests along.
 void Game::updateWin() {
-  if (in_.tap && inside(in_, paint::MAIN)) {
-    if (!together_) { startMatch(); return; }
-    again_ = true;
+  const bool tap = in_.tap && inside(in_, paint::MAIN);
+  if (!together_) {
+    if (tap && friendWaits()) openLobby();
+    else if (tap) { endTogether(); startMatch(); }
+    return;
   }
-  if (again_ && party_.amHost()) startMatch();
+  if (tap) again_ = true;
+  if (!party_.amHost()) { if (stage_[party_.hostIndex()] == (uint8_t)together::Stage::Lobby) openLobby(); return; }
+  if (!again_) return;
+  if (!bringMs_ && !friendWaits()) { startMatch(); return; }
+  if (!bringMs_) bringMs_ = ms_ ? ms_ : 1;   // said once, it goes: guests may be on their way
+  if (ms_ - bringMs_ >= together::BRING_MS) openLobby();
 }
 void Game::win() {
   const int best = leader();
@@ -239,7 +251,7 @@ paint::View Game::view() const {
   v.page = PAGES[(int)screen_];
   v.round = &round_; v.roundNo = roundNo_; v.score = score_;
   v.you = screen_ == Screen::Title ? -1 : you_;
-  v.near = someoneNear();
+  v.near = friendWaits();
   v.radio = radio_ != nullptr; v.together = together_;
   v.ms = ms_;
   const uint32_t t = ms_ - pageMs_;

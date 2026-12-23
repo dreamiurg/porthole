@@ -63,6 +63,7 @@ struct Board {
   bool off = false;            // its power gone (or its kid took Home)
   bool silent = false;         // still running, its radio cut both ways
   float deg = 0, wobble = 0;
+  float turn = 0;              // how far the wheel is turned off the play page (the how-to card's start)
   int press = 0, px = 80, py = 120;   // frames a finger stays down, and where
   uint32_t tapAt = 0;          // TOGETHER on the title
   bool tapped = false;
@@ -77,12 +78,17 @@ struct Board {
         rng(chaos::stream((uint32_t)(a.seed * 7 + (uint64_t)i))), clock0(c0), period(per) {
     a.bus.ports.push_back(&port);
     snprintf(who.name, sizeof who.name, "%s", NAMES[i % 4]);
+    open(a.teach, 0);
+  }
+  // The kid opens the game at `t`. learned: the title, not the how-to card (these boards go TOGETHER).
+  void open(Teach* teach, uint32_t t) {
     lan::setRadio(&link);
     gfx565::target(fb().data());
-    AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0, false, nullptr, AVATARS, 4};
-    e.teach = a.teach;   // learned: the title, not the how-to card (these boards go TOGETHER)
+    AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0 + t, false, nullptr, AVATARS, 4};
+    e.teach = teach;
     g->enter(e);
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
+    off = false;
   }
   Screen screen() const { return g->screen(); }
   // The player's hands this frame: the wheel toward the clear way (with a little wobble), a hop when the way is shut.
@@ -91,7 +97,7 @@ struct Board {
     const int me = g->you();
     const bool playing = screen() == Screen::Play && r.p[me].alive;
     wobble += ((float)rng.below(1000) / 1000 - 0.5f - wobble * 0.1f) * 2;
-    const float aim = playing ? degreesFor(wanted(r, me)) + wobble : 0;
+    const float aim = playing ? degreesFor(wanted(r, me)) + wobble : turn;
     deg += (aim - deg) * 0.4f;
     const Player& p = r.p[me];
     *hop = playing && !p.hopped && blocked(r, p.x + cosf(p.a) * 12, p.y + sinf(p.a) * 12, me) && rng.pct(70);

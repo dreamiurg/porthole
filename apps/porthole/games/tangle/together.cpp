@@ -11,7 +11,7 @@ bool valid(const void* p, uint16_t len) {
   return w.magic == MAGIC && w.version == VERSION;
 }
 void held(Wire& w) {
-  w.stage = std::min(w.stage, (uint8_t)Stage::Again);
+  w.stage = std::min(w.stage, (uint8_t)Stage::Lobby);
   w.tracks = std::min(w.tracks, (uint8_t)TRACKS);
   w.bots &= (1 << MAX_PLAYERS) - 1;
   for (uint8_t& s : w.score) s = std::min(s, (uint8_t)99);

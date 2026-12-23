@@ -21,8 +21,8 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   first match played to its end (`win()`) is `teach->done()`. Drawn in Phosphor: stroke capitals, a dim lime ring and
   pill. The card also listens for a board near (Together, below): one heard opens the title instead, where TOGETHER is,
   with "A FRIEND IS NEAR", and PLAY goes back to the card. Together never shows it. `host/test_tangle.cpp` `howtoCard`.
-- The way out is the shell's orange sign at 12 o'clock (`ui::sign565`) on every page: the house (a tap off a round, a
-  hold in one; the hold runs on from round to round, so one begun on the round's card or the count works)
+- The way out is the shell's orange sign at 12 o'clock (`ui::sign565`) on every page: the house (a tap on the title and Win, a
+  hold from the count to the round's card, where a tap says "HOLD TO LEAVE"; the hold runs on from round to round)
   leaves the game; on the lobby and the Lab's knobs it is the back arrow, to the title.
 - Title: four bots play a round behind the name; PLAY starts a match. PLAY sits a little higher, and under it sit
   TOGETHER, which opens the lobby (Together, below), and LAB, which opens the Lab (below); never gated. A build with no
@@ -122,8 +122,15 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   Each board has its player's face, dim until in, with the name under it; a board that has sent no name is not listed.
   The radio is on only while the lobby or a match together is open (`endTogether` stops it), off on the title and solo,
   with one exception: a kid being taught opens on the how-to card, so never saw TOGETHER. The card (once a visit) says a
-  board is here for `CALL_MS` (1 s from when the radio is up), with no name or face, then listens until its turn starts the round. A board heard
-  opens the title (`met_`), which goes on saying so, so two kids on their cards both get there.
+  board is here for `CALL_MS` (1 s from when the radio is up), with no name or face, then listens, through
+  the match its turn starts too. A board heard (one in a match included) opens the title, at once from the card, after
+  the round's card from a round (`met_`), and this board goes on saying so meanwhile, so both kids get there. On that
+  match's Win it says "A FRIEND IS NEAR" and AGAIN goes to the lobby; with nobody near AGAIN and PLAY turn the radio off.
+  A board in a match brings the card to the title too, but never ends a round or takes AGAIN: it cannot be joined yet.
+- A friend who left and came back: the lobby says "<NAME> IS PLAYING" of a board in a match ("A FRIEND IS NEAR" of one on
+  its way). On Win the others read "A FRIEND IS NEAR" (`friendWaits`: a board in the lobby, and room for it), and the
+  host's AGAIN brings everyone to the lobby: it says `Stage::Lobby` for `BRING_MS`, and the guests go
+  too.
 - Seats: party slot i plays seat i (colour COLS[i]); `you_` is the slot. Seats past the party, and a board gone, are
   bots the host runs (a gone board's seat from the next round).
 - Who is authoritative: each board moves and collides only its own trail (its tilt, its hop); the host also runs the
@@ -205,8 +212,8 @@ synthetic trace. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a st
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
 on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio
-untouched before the lobby opens; the card opening the title for a board near with no name sent, the sign held across
-a round's end, a healed split never saying a friend still heard left; names (eight letters and a Ukrainian one) on
+untouched before the lobby opens; the card opening the title for a board near with no name sent, or the first
+match doing so after a round, a friend back in the lobby found by one board or two, the sign tapped and held across a round's end, a healed split never saying a friend still heard left; names (eight letters and a Ukrainian one) on
 every page inside the glass, the left
 notice on every board, Again's rematch with two and three boards, a guest's AGAIN waiting, and the host gone on Win.
 `host/test_chaos_tangle.cpp`: the same room in `host/chaos.h`'s air (`make test` a fast set, `make chaos` the sweep). `host/fuzz.h`'s `tangle` target tampers with the frames of a session.
