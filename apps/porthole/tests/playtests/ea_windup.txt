@@ -1,7 +1,7 @@
 # Windup, a clockwork robot programmed with tiles round the rim. First play opens on the how-to card over level 1; an
 # empty WIND UP lights the tray; a bump rolls the robot back with the program kept and its tile glowing; a fixed program
 # wins; a tile too many wins the star but no key; the first loop level shows its card; loops tick down as they run; the
-# map's locks; solved levels, keys and the level last opened are there after a restart.
+# map's locks and the hand that points past them; a program left half built; the ending after level 16; solved levels, keys and the level last opened are there after a restart.
 reset
 profile Ana 7
 app windup
@@ -131,11 +131,44 @@ snap windup_map
 tap 116 80
 wait 600
 expect world=1
+# a locked level wiggles, and the hand points at the one to solve first
+tap 57 143
+wait 200
+expect-screen windup_map
+expect locked=5
+snap windup_locked
+wait 2600
+expect locked=0
 # the robot goes to the level to play next
 tap 80 81
 wait 600
 expect-screen windup_build
 expect level=2
+# left half built, it is as it was; the second run shows the fast-forward mark
+tap 80 97
+wait 100
+tap 80 12
+wait 600
+tap 121 27
+wait 600
+expect level=1
+tap 80 12
+wait 600
+tap 146 67
+wait 600
+expect level=2
+expect prog=F
+tap 80 122
+wait 5000
+expect-screen windup_build
+tap 80 122
+wait 900
+ui-check windup_fast_mark
+snap windup_fast_mark
+tap 112 76
+wait 120
+expect fast=1
+wait 4000
 # the first loop
 dbg level 9
 wait 600
@@ -178,6 +211,19 @@ wait 2600
 snap windup_nested_run
 wait 12000
 expect-screen windup_win
+# the last level: the ending, and again from the map
+tap 80 122
+wait 600
+expect-screen windup_ending
+ui-check windup_ending
+snap windup_ending
+tap 80 12
+wait 600
+expect-screen windup_map
+expect world=2
+tap 116 80
+wait 600
+expect-screen windup_ending
 dbg level 13
 wait 600
 expect-screen windup_end_card

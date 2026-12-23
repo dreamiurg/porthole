@@ -2,6 +2,7 @@
 // a cream paper board with soft squares, a red tin robot with a key on its back, enamel tiles (teal forward, amber
 // turns, violet loops). Its own palette and its own lettering (Lilita One). Nothing borrowed from another game.
 #pragma once
+#include <math.h>
 #include <stdint.h>
 #include "canvas.h"
 #include "rules.h"
@@ -9,7 +10,7 @@
 #include "ui.h"
 
 namespace windup::paint {
-enum class Page : uint8_t { Map, Build, Run, Win };
+enum class Page : uint8_t { Map, Build, Run, Win, Ending };   // Ending: after the last level
 enum class Card : uint8_t { None, HowTo, Loop, End };   // over a level: the how-to card, or a new tile's
 
 // Tap targets, logical px (160 across): circles of radius HIT, all inside the glass.
@@ -23,10 +24,11 @@ constexpr uint8_t TRAY_TILE[TRAY] = {LOOP2, LEFT, FORWARD, RIGHT, END};
 inline bool trayShown(int level, int i) { return taught(level, TRAY_TILE[i]); }
 constexpr Spot AGAIN = {80, 97}, PREV = {44, 80}, NEXT_WORLD = {116, 80};
 constexpr Spot FACE = {80, 81};                // the map's robot
-inline bool nextWorld(const Save& s, int world) { return world < N_WORLDS - 1 && worldOpen(s, world + 1); }
+inline bool nextPage(const Save& s, int world) { return world < N_WORLDS - 1 ? worldOpen(s, world + 1) : finished(s); }   // the ending is after the last world
 constexpr ui::Box GO = {56, 111, 48, 22};      // WIND UP or NEXT
 constexpr ui::Box STOP = {56, 90, 48, 22};     // not where WIND UP was: a double tap there must not stop the run
-constexpr ui::Box BOARD = {53, 31, 55, 53};    // a tap here while it runs: twice as fast
+constexpr ui::Box BOARD = {53, 31, 66, 57};    // a tap here while it runs, the fast-forward mark at its side included: twice as fast
+constexpr uint32_t WIGGLE_MS = 500, POINT_MS = 2500;   // a locked level tapped: it wiggles, and the hand points at the one to solve first
 
 struct Pose { float x = 0, y = 0, deg = 0; };   // the robot between squares: in squares, and degrees clockwise from up
 struct View {
@@ -45,9 +47,12 @@ struct View {
   int next = 0;                       // Build: the slot the next tray tile drops into
   int lit = -1, glow = -1;            // the tile running now; the tile where the last run stopped
   bool bumped = false;                // that tile walked into something
-  float hand = -1;                    // the hand's angle, degrees clockwise from up; -1: no hand
+  float hand = -1;                    // the hand's angle, degrees clockwise from up; -1: no hand. On the map it points at the level to solve first
   uint32_t winMs = 0;                 // Win: since the star was reached
   bool nudge = false;                 // the tray asks for a tile
+  bool mark = false, fast = false;    // Run: the fast-forward mark is up, and it was tapped
+  int locked = -1;                    // Map: the locked level just tapped
+  uint32_t lockedMs = 0;              // since then
   const Input* in = nullptr;
 };
 constexpr uint32_t DANCE_MS = 900;    // Win: the robot spins on the star, then the reward card comes up
@@ -57,6 +62,7 @@ inline int trailBit(int x, int y, int dir) {   // the edge left (x, y) by, the s
   return (y * GRID + x) * 2 + (dir == 0 || dir == 2);
 }
 inline float slotDeg(int i) { return 38 + 35.5f * i; }
+inline float badgeDeg(int i) { return atan2f(BADGE[i].x - 80, 80 - BADGE[i].y) * 57.2958f + (BADGE[i].x < 80 ? 360 : 0); }
 
 constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 1;     // the board, the robot, the hand, the slots, the tray and button
 int movers(const View& v, canvas::Mover* out);   // what moves on this page, for canvas::Frames

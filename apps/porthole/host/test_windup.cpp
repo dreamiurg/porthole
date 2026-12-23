@@ -243,8 +243,12 @@ static void game() {
   static Kid k;
   firstVisit(k);
   everyLevel(k);
-  CHECK(k.at("windup_map") && !k.teach.is);
+  CHECK(k.at("windup_ending") && !k.teach.is);   // after the last level
+  k.whole(); k.wait(400); k.whole();
+  k.tap(ui::SIGN_CX, ui::SIGN_CY); k.wait(600);
+  CHECK(k.at("windup_map") && !k.g.wantsHome());
   k.whole();
+  k.tap(paint::NEXT_WORLD); k.wait(600); CHECK(k.at("windup_ending"));   // and again from the map
   k.g.leave();
   k.enter();   // a restart: the map, all solved
   CHECK(k.at("windup_map") && solvedIn(k.kept, 0) == 8 && solvedIn(k.kept, 1) == 8);
@@ -272,6 +276,62 @@ static void keyless() {   // solved with a tile to spare: the star, no key
   CHECK(hasBit(k.kept.keys, 0));
 }
 
+static void lockedLevel() {   // a tap on it plays nothing: it wiggles and the hand points; what is drawn goes away again
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  setBit(k.kept.solved, 0); seal(k.kept);
+  CHECK(toSolve(k.kept, 0) == 1 && toSolve(k.kept, 1) == 8 && !finished(k.kept));
+  k.enter(); k.whole();
+  static uint16_t calm[gfx565::W * gfx565::H];
+  while (k.ms / 120 % 6) k.frame();   // the breathing badge at the same size, before and after
+  k.frame(); memcpy(calm, gfx565::fb, sizeof calm);
+  k.tap(paint::BADGE[4]);
+  for (int i = 0; i < 20; i++) k.whole();
+  CHECK(k.at("windup_map") && memcmp(calm, gfx565::fb, sizeof calm));
+  k.wait(paint::POINT_MS);
+  while (k.ms / 120 % 6) k.frame();
+  k.frame(); CHECK(!memcmp(calm, gfx565::fb, sizeof calm));
+  k.tap(paint::NEXT_WORLD); k.wait(600); CHECK(k.at("windup_map"));   // nothing there yet
+  k.tap(paint::BADGE[1]); k.wait(600); k.frame(); memcpy(calm, gfx565::fb, sizeof calm);
+  k.tap(ui::SIGN_CX, ui::SIGN_CY); k.wait(600);
+  k.tap(paint::BADGE[4]); k.wait(80); k.tap(paint::BADGE[1]); k.wait(600);   // straight to the level pointed at: no hand left there
+  CHECK(k.at("windup_build")); k.frame(); CHECK(!memcmp(calm, gfx565::fb, sizeof calm));
+}
+static void drafts() {   // a level left half built is as it was, its open places too, until the game closes
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < 4; i++) setBit(k.kept.solved, i);
+  seal(k.kept);
+  auto go = [&](int level) { k.tap(ui::SIGN_CX, ui::SIGN_CY); k.wait(600); k.tap(paint::BADGE[level]); k.wait(600); CHECK(k.at("windup_build")); };
+  k.enter(); k.tap(paint::BADGE[4]); k.wait(600);
+  k.lay("FRFF"); k.tap(paint::SLOT[1]);
+  go(3); CHECK(prog(k).empty());
+  k.lay("FFRFF"); k.tap(paint::GO); CHECK(k.until("windup_win")); k.wait(2000);
+  k.tap(paint::GO); k.wait(600);   // NEXT, to the level left
+  CHECK(prog(k) == "FFF"); k.whole();
+  k.lay("L"); CHECK(prog(k) == "FLFF");   // into the place left open
+  go(3); CHECK(prog(k).empty());   // solved: a fresh rim
+  k.lay("FFRFF"); k.tap(paint::GO); CHECK(k.until("windup_win")); k.wait(2000);
+  go(3); CHECK(prog(k).empty());   // the same level at once: fresh too
+  k.g.leave(); k.enter(); k.tap(paint::BADGE[4]); k.wait(600);
+  CHECK(prog(k).empty());
+}
+static void fastForward() {   // the mark comes up with the second run of a level, and a tap on it is a tap on the board
+  static Kid k;
+  k.teach.is = false;
+  k.enter(); k.tap(paint::BADGE[0]); k.wait(600);
+  k.lay("LLL");
+  auto run = [&](bool tap) {   // how long it takes
+    k.tap(paint::GO); k.wait(200);
+    if (tap) k.tap(112, 76);
+    const uint32_t from = k.ms;
+    while (k.at("windup_run")) k.whole();
+    k.wait(600);
+    return k.ms - from;
+  };
+  const uint32_t plain = run(false);
+  CHECK(run(true) < plain * 2 / 3);
+}
 static void robotWay() {   // the map's robot: the next level to play, an earlier world's too; with none left, the last one played
   static Kid k;
   k.teach.is = false; k.have = true;
@@ -294,6 +354,9 @@ int main() {
   saves();
   game();
   keyless();
+  lockedLevel();
+  drafts();
+  fastForward();
   robotWay();
   printf("test_windup: %d checks passed\n", checks);
 }

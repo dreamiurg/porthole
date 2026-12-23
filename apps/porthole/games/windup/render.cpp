@@ -271,11 +271,11 @@ void board(const View& v) {
   canvas::roundBox({151, 84, 330, 262}, 15, SHADE);
   canvas::roundBox({151, 80, 330, 259}, 15, FRAME);
   canvas::roundBox({155, 84, 326, 255}, 11, PAPER);
+  if (v.page == Page::Win && v.winMs >= DANCE_MS) { rewards(v); return; }
   for (int i = 0; i < GRID * GRID; i++) {
     const int x = BX + i % GRID * CELL, y = BY + i / GRID * CELL;
     canvas::roundBox({x + 1, y + 1, x + CELL - 1, y + CELL - 1}, 6, SQUARE);
   }
-  if (v.page == Page::Win && v.winMs >= DANCE_MS) { rewards(v); return; }
   trail(v.trail);
   for (int i = 0; i < GRID * GRID; i++)
     if (v.board->block(i % GRID, i / GRID)) block(BX + i % GRID * CELL, BY + i / GRID * CELL);
@@ -295,7 +295,13 @@ void go(const View& v, const char* words, Enamel e, const ui::Box& at = GO) {
   canvas::roundBox({b.x0, b.y0 + dy, b.x1, b.y1 - 5 + dy}, 28, e.face);
   label(FONT26, words, (b.x0 + b.x1) / 2, (b.y0 + b.y1 - 5) / 2 + dy, WHITE);
 }
+constexpr int FF_X = 340, FF_Y = 228;   // on the board's edge, off its squares
+void fastMark(const View& v) {   // two arrowheads: a tap makes it go faster; gold once it does
+  canvas::disc(FF_X, FF_Y + 2, 17, v.fast ? GOLD_D : AMBER_D); canvas::disc(FF_X, FF_Y, 16, v.fast ? GOLD : AMBER);
+  for (const int x : {-9, 1}) tri(FF_X + x, FF_Y, {10, 0, 0, -8, 0, 8}, 1, v.fast ? INK : WHITE);
+}
 void under(const View& v) {
+  if (v.mark) fastMark(v);
   if (v.page == Page::Run) return go(v, "STOP", {RED_D, RED, INK}, STOP);
   if (v.page == Page::Win) {
     if (v.winMs < DANCE_MS) return;
@@ -321,15 +327,17 @@ void under(const View& v) {
 
 // ---- the level map
 int breath(uint32_t ms) { return (int)(ms / 120 % 6); }   // the next level's halo
+int wiggle(uint32_t ms) { return ms < WIGGLE_MS ? (int)lroundf(6 * sinf(ms * 0.04f) * (1 - (float)ms / WIGGLE_MS)) : 0; }   // a locked one, tapped
 void badge(const View& v, int i) {
   const int n = v.world * WORLD_LEVELS + i, x = BADGE[i].x * 3, y = BADGE[i].y * 3;
   if (!levelOpen(*v.save, n)) {
-    canvas::disc(x, y, TILE_R - 1, HOLE_D); canvas::disc(x, y + 2, TILE_R - 3, HOLE);
-    padlock(x, y - 1, 13, BRASS_L, HOLE);
+    const int lx = x + (n == v.locked ? wiggle(v.lockedMs) : 0);
+    canvas::disc(lx, y, TILE_R - 1, HOLE_D); canvas::disc(lx, y + 2, TILE_R - 3, HOLE);
+    padlock(lx, y - 1, 13, BRASS_L, HOLE);
     return;
   }
   const bool done = hasBit(v.save->solved, n), p = down(v, BADGE[i]);
-  if (!done) canvas::disc(x, y + 1, TILE_R + 3 + abs(3 - breath(v.ms)), HALO);
+  if (!done) canvas::disc(x, y + 1, TILE_R + 3 + abs(3 - breath(v.ms)), v.locked >= 0 ? WHITE : HALO);
   button(x, y, done ? Enamel{GOLD_L, WHITE, GOLD_D} : TEAL_E, p);
   char s[16];
   snprintf(s, sizeof s, "%d", n + 1);
@@ -354,11 +362,39 @@ void tally(int x, int count, bool isKey) {
 void map(const View& v) {
   for (int i = 0; i < WORLD_LEVELS; i++) badge(v, i);
   label(FONT38, v.world ? "AGAIN" : "STEPS", 240, 138, INK);
+  if (solvedIn(*v.save, v.world) == WORLD_LEVELS) for (const int x : {-90, 90}) goldStar(240 + x, 138, 19);   // the whole world is done
   if (v.world > 0) turnPage(v, PREV, -1);
-  if (nextWorld(*v.save, v.world)) turnPage(v, NEXT_WORLD, 1);
+  if (nextPage(*v.save, v.world)) turnPage(v, NEXT_WORLD, 1);
   face(240, 244, 40, 0);
   tally(190, solvedIn(*v.save, v.world), false);
   tally(266, countIn(v.save->keys, v.world), true);
+}
+
+// ---- after the last level: every star and key round the rim, a world a side, and the robot in the middle
+constexpr int END_Y = 212, END_S = 42;   // the robot's face
+static_assert(N_WORLDS == 2, "the ending's rim has a side for each of two worlds");
+int hop(uint32_t ms) { const float a = sinf(ms % 628 * 0.005f); return (int)(a * a * 12); }
+void total(int x, const uint8_t* bits, bool isKey) {   // earned, out of every level
+  int n = 0;
+  for (int w = 0; w < N_WORLDS; w++) n += countIn(bits, w);
+  char s[16];
+  snprintf(s, sizeof s, "%d/%d", n, N_LEVELS);
+  if (isKey) key(x, 295, 8, GOLD_D, CREAM); else goldStar(x, 297, 17);
+  font::text(FONT26, s, x + 22, 285, INK);
+}
+void ending(const View& v) {
+  for (int i = 0; i < N_LEVELS; i++) {
+    const float deg = 30 + i / WORLD_LEVELS * 165 + 135.0f / (WORLD_LEVELS - 1) * (i % WORLD_LEVELS);
+    int x, y;
+    at(deg, 209, &x, &y);
+    if (hasBit(v.save->solved, i)) goldStar(x, y, 21); else canvas::disc(x, y, 12, HOLE_D);
+    at(deg, 179, &x, &y);
+    canvas::disc(x, y, 13, GOLD_L); key(x, y - 1, 5, hasBit(v.save->keys, i) ? GOLD_D : GHOST, GOLD_L);   // as on the map
+  }
+  face(240, END_Y - hop(v.ms), END_S, v.ms / 4 % 360);
+  total(148, v.save->solved, false);
+  total(262, v.save->keys, true);
+  label(FONT38, "MORE SOON", 240, 343, INK);
 }
 
 // ---- the cards
@@ -397,17 +433,22 @@ static canvas::Mover robotMover(const View& v) {   // on the board, then on the 
   const int x = BX + (int)((v.robot.x + 0.5f) * CELL), y = BY + (int)((v.robot.y + 0.5f) * CELL);
   return {{x - 29, y - 29, x + 30, y + 30}, (int)mix(mix(0, v.robot), v.page == Page::Build ? 0 : v.ms)};
 }
+static canvas::Box badgeBox(int level) {
+  const Spot s = BADGE[level % WORLD_LEVELS];
+  const int m = TILE_R + 7;
+  return {s.x * 3 - m, s.y * 3 - m, s.x * 3 + m + 1, s.y * 3 + m + 1};
+}
+static int mapMovers(const View& v, canvas::Mover* out) {   // the locked level tapped, and the level to play next, which breathes
+  int n = 0;
+  if (v.locked >= 0) out[n++] = {badgeBox(v.locked), wiggle(v.lockedMs)};
+  const int todo = toSolve(*v.save, v.world);
+  if (todo >= 0) out[n++] = {badgeBox(todo), breath(v.ms)};
+  return n;
+}
 int movers(const View& v, canvas::Mover* out) {
   if (v.card != Card::None) return 0;
-  if (v.page == Page::Map) {   // the level to play next breathes: the one open and not solved
-    for (int i = 0; i < WORLD_LEVELS; i++) {
-      const int lv = v.world * WORLD_LEVELS + i, x = BADGE[i].x * 3, y = BADGE[i].y * 3, m = TILE_R + 7;
-      if (!levelOpen(*v.save, lv) || hasBit(v.save->solved, lv)) continue;
-      out[0] = {{x - m, y - m, x + m + 1, y + m + 1}, breath(v.ms)};
-      return 1;
-    }
-    return 0;
-  }
+  if (v.page == Page::Ending) { out[0] = {{182, END_Y - 90, 299, END_Y + 48}, (int)v.ms}; return 1; }
+  if (v.page == Page::Map) return mapMovers(v, out);
   int n = 0;
   out[n++] = {BOARD_PX, (int)mix(mix(0, v.trail), v.winMs < POPPED_MS ? v.winMs : POPPED_MS)};
   out[n++] = robotMover(v);
@@ -419,28 +460,30 @@ int movers(const View& v, canvas::Mover* out) {
   }
   int pressed = v.nudge | (v.in && ui::pressing(*v.in, v.page == Page::Run ? STOP : GO)) << 1 | (v.winMs >= DANCE_MS) << 2;
   for (int i = 0; i < TRAY; i++) pressed |= (v.page == Page::Build && down(v, TRAY_AT[i])) << (3 + i);
-  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 8;
+  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 8 | v.fast << 9;
   out[n++] = {{64, 205, 416, 404}, pressed};
   return n;
 }
 uint32_t look(const View& v) {
   uint32_t k = mix(mix(mix(0, v.page), v.card), v.level);
   k = mix(k, v.in && ui::pressingSign(*v.in));
+  if (v.page == Page::Ending) return k;
   if (v.page != Page::Map) return mix(mix(mix(mix(k, v.prog->n), v.prog->t), v.gaps), v.next);
-  k = mix(mix(mix(k, v.world), v.save->solved), v.save->keys);
+  k = mix(mix(mix(mix(k, v.world), v.save->solved), v.save->keys), v.locked);
   for (int i = 0; i < WORLD_LEVELS; i++) k = mix(k, down(v, BADGE[i]));
   return mix(mix(k, down(v, PREV)), down(v, NEXT_WORLD));
 }
 void draw(const View& v) {
   ground();
   if (v.page == Page::Map) map(v);
+  else if (v.page == Page::Ending) ending(v);
   else {
     straps(v);
     slots(v);
     board(v);
     if (v.card == Card::None) under(v);   // the card's words stand where the tray does
-    if (v.hand >= 0) hand(v);
   }
+  if (v.hand >= 0) hand(v);
   if (v.card != Card::None) card(v);
   ui::sign565(v.page != Page::Map, v.in && ui::pressingSign(*v.in));
 }
