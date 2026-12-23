@@ -90,3 +90,5 @@ Try also: [Plateful](https://dreamiurg.net/plateful/) packs a Bambu Studio proje
 Porthole's home is [porthole.games](https://porthole.games/): play the games in your browser, build one, install the firmware.
 
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
+
+Like Porthole? [Buy me a coffee](https://buymeacoffee.com/dreamiurg) or [sponsor me on GitHub](https://github.com/sponsors/dreamiurg).
