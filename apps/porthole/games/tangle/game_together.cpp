@@ -10,10 +10,10 @@ namespace {
 bool has(uint8_t bits, int seat) { return (bits >> seat) & 1; }
 }  // namespace
 
-// TOGETHER on the title: the radio starts (once a visit), and after LOOK_MS this board is in the party's lobby.
+// TOGETHER on the title: the radio starts, and after LOOK_MS this board is in the party's lobby.
 void Game::openLobby() {
   endTogether();
-  if (!on_) { radio_->start(); on_ = true; }
+  radio_->start(); on_ = true;
   go(Screen::Lobby);
   lookMs_ = ms_;
 }
@@ -48,9 +48,14 @@ void Game::joinParty() {
   wire_ = {};
 }
 
+// Out of the lobby or the match, and the radio off: it listens only while one of them is open (battery).
 void Game::endTogether() {
   if (party_.locked()) party_.leave();
   together_ = again_ = false; you_ = 0;
+  if (!on_) return;
+  party_.open(false);   // in the lobby: the goodbye goes out before the radio stops
+  radio_->stop();
+  on_ = false;
 }
 
 // The host's next round: a new id and seed, and a bot in every seat with no board (or whose board went).

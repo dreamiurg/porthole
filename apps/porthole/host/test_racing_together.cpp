@@ -140,7 +140,16 @@ struct Room {
   }
 };
 
-// The cards: faces near, nearest first; a tap is In!, a tap again out; the window counts down once two are in.
+// Two about to go: a card, Times or Car changes nothing.
+void onlySignLeaves(Game& g, Room& r) {
+  for (const ui::Box& b : {paint::CARD[2], paint::TIMES, paint::CAR_BTN}) {
+    r.tap(1, b);
+    assert(g.screen() == Game::Screen::Tracks && g.duo().ready && g.duo().goIn);
+  }
+}
+
+// The cards: faces near, nearest first; a tap is In!, and more taps change nothing (a menu or a card takes the kid out);
+// the window counts down once two are in.
 void cards() {
   Room r(3);
   r.wait(800);
@@ -154,17 +163,75 @@ void cards() {
   bool lit = false;
   for (const paint::Mate& m : r[1].g.duo().mate) lit = lit || (m.in && !strcmp(m.name, "Sam"));
   assert(lit);
-  r.tap(0, paint::TOGETHER);   // changed his mind
+  r.wait(1500);
+  r.tap(0, paint::TOGETHER);   // a kid waiting taps on: still in
+  assert(r[0].g.duo().ready);
+  r.tap(0, paint::TIMES);   // changed his mind
+  r.wait(400);
+  assert(r[0].screen() == Game::Screen::Board);
+  r.tap(0, paint::SIGN);
   r.wait(400);
   assert(!r[0].g.duo().ready && r[0].screen() == Game::Screen::Tracks);
   r.tap(1, paint::TOGETHER);
   r.tap(2, paint::TOGETHER);
   r.wait(400);
   assert(r[1].g.duo().goIn >= 1 && r[1].g.duo().goIn <= 5);
+  onlySignLeaves(r[1].g, r);
   // Sam joins late, inside the window: three in.
   r.tap(0, paint::TOGETHER);
   r.wait(party::GATHER_MS + 1000);
   for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Calibrate && r[i].g.duo().mates == 2);
+}
+
+// A kid waiting alone whose friend goes elsewhere is told, not left with a button that vanished.
+void friendWalksOff() {
+  Room r(2);
+  r.wait(800);
+  r.tap(0, paint::TOGETHER);
+  r.wait(400);
+  r.tap(1, paint::TIMES);
+  r.wait(party::DROP_MS + 400);
+  assert(!r[0].g.duo().ready && !r[0].g.duo().mates && !strcmp(r[0].g.notice(), "Race is off"));
+}
+
+// A kid who tapped Race! has a mark on their face on the boards that have not.
+void readyMark() {
+  std::vector<uint16_t> fb(480 * 480), was;
+  gfx565::target(fb.data());
+  const std::vector<uint8_t> px(400, 1);
+  const uint16_t pal[2] = {0, 0x1234};
+  const pic::Pic face{20, 20, px.data(), pal};
+  paint::View v{};
+  Race race{};
+  start(race, TRACK[0], 1, 0);
+  v.race = &race; v.page = paint::Page::Tracks; v.ms = 0;   // no flash now
+  v.duo.face = &face; v.duo.mates = 2;
+  for (int i = 0; i < 2; i++) { v.duo.mate[i].face = &face; v.duo.mate[i].name = NAMES[i]; }
+  paint::draw(v);
+  was = fb;
+  v.duo.mate[1].in = true;
+  paint::draw(v);
+  int first = 480, changed = 0;
+  for (int y = 0; y < 480; y++) for (int x = 0; x < 480; x++) if (fb[y * 480 + x] != was[y * 480 + x]) { changed++; first = x < first ? x : first; }
+  assert(changed > 100 && first > 240);   // on the second face only
+}
+
+// The first kid in's track, picked by hand: a card opened and left by the arrow. Not the host's, not the last kid's.
+void firstInPicksTrack() {
+  for (int first = 0; first < 3; first++) {
+    Room r(3);
+    for (int i = 0; i < 3; i++) {
+      r.tap(i, paint::CARD[i == first ? 2 : 1]);
+      assert(r[i].screen() == Game::Screen::Calibrate);
+      r.tap(i, paint::SIGN);
+      assert(r[i].screen() == Game::Screen::Tracks);
+    }
+    r.wait(1000);
+    for (int i = 0; i < 3; i++) r.tap((first + i) % 3, paint::TOGETHER);
+    r.wait(party::GATHER_MS + 1000);
+    r.grips(3);
+    for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race && r[i].g.race().track == &TRACK[2]);
+  }
 }
 
 void raceStarts(Room& r, int kids) {
@@ -536,6 +603,157 @@ void backOut() {
   assert(two[0].screen() == Game::Screen::Tracks && two[1].screen() == Game::Screen::Tracks);
 }
 
+void toResults(Room& r) {
+  r.toRace();
+  r.wait(4000);
+  for (int i = 0; i < r.n(); i++) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  for (int i = 0; i < r.n(); i++) assert(r[i].screen() == Game::Screen::Results);
+}
+
+// Sam wants to race again and Oki goes to the cards instead: Sam is back on the cards too, Oki's live face there, and
+// nothing says Oki left.
+void tracksAfterResults() {
+  Room r(2);
+  toResults(r);
+  r.tap(0, paint::REPLAY);
+  r.wait(400);
+  r.tap(1, paint::RESULT_TRACKS);
+  r.wait(400);
+  for (int i = 0; i < 2; i++) assert(r[i].screen() == Game::Screen::Tracks && r[i].g.duo().mates == 1);
+  assert(!strcmp(r[0].g.notice(), "Race is off") && !*r[1].g.notice());
+  // Three: the two left are told on the ring page; one who then goes back to the cards leaves that line behind.
+  Room t(3);
+  toResults(t);
+  for (int i = 0; i < 2; i++) t.tap(i, paint::REPLAY);
+  t.tap(2, paint::RESULT_TRACKS);
+  t.wait(400);
+  assert(!strcmp(t[0].g.notice(), "Kai left"));
+  t.tap(0, paint::SIGN);
+  assert(t[0].screen() == Game::Screen::Tracks && !*t[0].g.notice());
+}
+
+// Kid 2, left out on Results, is still in the party: told the others race, Again waits, and the next race has all three.
+void leftOutRacesNext(Room& r) {
+  assert(r[2].g.duo().missed);
+  r.tap(2, paint::REPLAY);
+  r.wait(400);
+  assert(r[2].screen() == Game::Screen::Results && r[2].g.duo().missed);
+  r.wait(4000);
+  for (int i : {0, 1}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  for (int i : {0, 1, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+  r.wait(1000);
+  for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race && r[i].g.duo().mates == 2);
+}
+
+// Two of three tapped Again and are ready: the third, still on Results, sees the seconds; a tap in time races, and past
+// them the two go without it (a host still on Results steps out, or nobody would start them).
+void startingIn() {
+  for (int late : {2, 0})
+    for (bool taps : {true, false}) {
+      Room r(3);
+      toResults(r);
+      const int a = late ? 0 : 1, b = late == 2 ? 1 : 2;
+      assert(!r[late].g.duo().readyIn);
+      r.tap(a, paint::REPLAY);
+      r.hold(a);
+      assert(!r[late].g.duo().readyIn && r[late].g.duo().again);   // one alone starts nothing
+      r.tap(b, paint::REPLAY);
+      r.hold(b);
+      const int in = r[late].g.duo().readyIn;
+      assert(in > 20 && in <= 30 && abs(in - r[a].g.duo().readyIn) <= 1);   // the same seconds on every board
+      if (taps) {
+        r.tap(late, paint::REPLAY);
+        r.hold(late);
+        r.wait(600);
+        for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race);
+        continue;
+      }
+      r.wait((uint32_t)in * 1000 + 1500);
+      for (int i : {a, b}) assert(r[i].screen() == Game::Screen::Race);
+      assert(!r[late].g.duo().readyIn && r[late].screen() == (late ? Game::Screen::Results : Game::Screen::Tracks));
+      if (late) leftOutRacesNext(r);
+    }
+}
+
+// The others are ready long before the host is home: nobody's seconds run while it drives, then every board counts the
+// same ones. It taps Again and all race, or doesn't and steps out in time for them to start.
+void lateHost(bool taps) {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  for (int i : {1, 2}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  for (int i : {1, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+  r.wait(45000);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Calibrate && !r[i].g.duo().readyIn);
+  r[0].g.debugCmd("lastlap");
+  r.wait(6000);
+  const int in = r[0].g.duo().readyIn;
+  assert(r[0].screen() == Game::Screen::Results && in > 20 && abs(in - r[1].g.duo().readyIn) <= 1);
+  if (taps) { r.tap(0, paint::REPLAY); r.hold(0); r.wait(600); }
+  else r.wait((uint32_t)in * 1000 + 1500);
+  assert(r[0].screen() == (taps ? Game::Screen::Race : Game::Screen::Tracks));
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race);
+}
+
+// Kid 1 sits two races out, and kid 2 then lingers on Results: kid 1 still gets to the ring page. The host gone, kid 1
+// hosts a race numbered after the ones it missed.
+void satOutThenHosts() {
+  Room r(3);
+  toResults(r);
+  for (int race = 0; race < 2; race++) {
+    for (int i : {0, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+    r.wait(35000);
+    for (int i : {0, 2}) { assert(r[i].screen() == Game::Screen::Race); r[i].g.debugCmd("lastlap"); }
+    r.wait(8000);
+  }
+  const uint8_t was = r[2].g.raceId();
+  r.tap(0, paint::RESULT_TRACKS);
+  r.wait(400);
+  r.tap(1, paint::REPLAY); r.hold(1);
+  assert(r[1].screen() == Game::Screen::Calibrate);
+  r.tap(2, paint::REPLAY); r.hold(2);
+  r.wait(600);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race && r[i].g.raceId() >> 2 == (was >> 2) + 1);
+}
+
+// A rival home while the host waits on the ring page for a kid still driving has a time, and ranks after the kids.
+void hostAgainTimesRivals() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  for (int i : {0, 1}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  r.tap(0, paint::REPLAY);
+  r.wait(400);
+  for (int s = 0; s < 200 && r[2].screen() != Game::Screen::Results; s++) {   // the idle kid drives home last
+    r.wait(1000);
+    assert(r[1].g.duo().place <= 2);
+  }
+  assert(r[2].screen() == Game::Screen::Results && r[2].g.duo().place == 5);
+}
+
+// Three race again while the fourth still drives (the host among them, or left on Results and stepping out): the fourth
+// times its rivals itself, so the one home before it ranks before it.
+void slowKidKeepsRivals() {
+  for (bool hostToo : {true, false}) {
+    Room r(4);
+    r.toRace();
+    r.wait(4000);
+    for (int i = 0; i < 3; i++) r[i].g.debugCmd("lastlap");
+    r.wait(8000);
+    for (int i = hostToo ? 0 : 1; i < 3; i++) { r.tap(i, paint::REPLAY); r.hold(i); }
+    r.wait(33000);
+    assert(r[1].screen() == Game::Screen::Race);
+    assert(r[3].screen() == Game::Screen::Race && !r[3].g.race().car[1].finished);   // the rival still out there too
+    r[3].g.debugCmd("lastplace");
+    r.wait(6000);
+    assert(r[3].screen() == Game::Screen::Results && r[3].g.duo().place == 5);
+  }
+}
+
 // A fifth board: the party fills to four, and the fifth still sees the cards as before.
 void fifth() {
   Room r(4);
@@ -683,6 +901,16 @@ int main() {
   noRadio();
   firstRaceNearAFriend();
   cards();
+  friendWalksOff();
+  readyMark();
+  firstInPicksTrack();
+  tracksAfterResults();
+  startingIn();
+  slowKidKeepsRivals();
+  lateHost(true);
+  lateHost(false);
+  satOutThenHosts();
+  hostAgainTimesRivals();
   for (int kids = 2; kids <= 4; kids++) wholeRace(kids);
   tailwind();
   pauseAll();

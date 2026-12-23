@@ -27,7 +27,6 @@ void Game::enter(const AppEnter& e) {
 void Game::leave() {
   if (log_.on) finishLog();   // left mid-round: still a round played
   endTogether();
-  if (on_) { party_.open(false); radio_->stop(); on_ = false; }
   paint::release();
 }
 void Game::go(Screen s) {
@@ -283,7 +282,7 @@ void Game::debugPrint() {
          watch_.passed, (int)trace::on());
 }
 void Game::debugCmd(const char* cmd) {
-  if (!strcmp(cmd, "title")) { go(Screen::Title); return; }
+  if (!strcmp(cmd, "title")) { endTogether(); go(Screen::Title); return; }
   if (!strcmp(cmd, "trace")) { trace::on() = !trace::on(); return; }   // the TT lines, to stderr in the sim
   if (!strcmp(cmd, "lab") && !together_) { openLab(); return; }
   if (!strcmp(cmd, "play")) { startMatch(); return; }

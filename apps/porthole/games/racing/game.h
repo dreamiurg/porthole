@@ -41,6 +41,7 @@ class Game final : public App {
   using Screen = paint::Page;   // one page per screen
   Screen screen() const { return screen_; }
   paint::Duo duo() { paint::Duo d; duoView(d); return d; }   // the race together as the pages show it
+  const char* notice() const { return notice_[0] && (int32_t)(noticeMs_ - ms_) > 0 ? notice_ : ""; }   // the line shown now, or none
   uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
   const howto::Card& card() const { return card_; }   // the ring page
   uint8_t buttonsShown() const { return shown_; }   // Rocket and Boost showing, a bit per item
@@ -173,6 +174,11 @@ class Game final : public App {
   bool tracksTogether();
   void joinParty();
   void awaitStart();
+  void awaitAgain();
+  bool missed() const;
+  bool hostDriving() const;
+  uint8_t lastRace() const;
+  bool waitOver(uint8_t ready) const;
   void followHost(int host, int me);
   bool missedRace(int me) const;
   void gripTogether();

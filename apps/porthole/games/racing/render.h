@@ -84,9 +84,10 @@ struct Duo {
   const char* paused = nullptr; // a kid who paused everyone
   uint8_t pauseIn = 0;          // seconds until the race goes on without them
   const char* again = nullptr;  // a kid already back on the ring page after a race
+  bool missed = false;          // Results: the others race again without this kid
   // The track cards: Race! with the faces near; once this kid tapped, "In! Go in N".
   bool ready = false;           // this kid tapped Race!
-  uint8_t readyIn = 0;          // the ring page: seconds until a kid not ready is left out, 0 none
+  uint8_t readyIn = 0;          // the ring page and Results: seconds until a kid not ready is left out, 0 none
   uint8_t goIn = 0;             // seconds until the party locks, 0 while nobody else is in
   bool isNew = false;           // Race! is news to this kid (Kid news): the red dot
 };

@@ -27,7 +27,6 @@ constexpr uint32_t START_BY_MS = 5000;   // a race due (all ready, or two after 
 constexpr int FIELD = 5;                 // kids plus rivals, always
 constexpr int PAUSES = 2;                  // pause holds a kid gets each race (losing the grip always pauses)
 constexpr uint32_t HOLD_ALL_MS = 10000;    // the others wait this long for a kid who paused, then race on
-constexpr uint32_t UNTAP_MS = 1000;        // Race! can't be taken back sooner: a double tap stays in
 constexpr int STARS = 2, STAR_RACES = 5;   // stars for each finish together, for the first STAR_RACES a day
 // The tailwind: a kid behind the leading kid gets up to TAILWIND more top speed, from WIND_FROM_S s behind, full at
 // WIND_FULL_S s.

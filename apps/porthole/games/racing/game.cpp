@@ -416,6 +416,7 @@ void Game::updateConfirm() {
 void Game::updateResults() {
   // A first race's Results draw Race again and Tracks big; they do the same.
   if (ui::clicked(in_, wasFirst_ ? paint::AGAIN_BIG : paint::REPLAY)) {
+    if (missed()) return;   // the page says why: their race first
     if (duo_ && party_.left() > 1) { raced_ = gone_ = false; go(Screen::Calibrate); return; }   // Again: the party stays
     endTogether();
     startRace();
@@ -445,7 +446,7 @@ void Game::render() {
   v.earned = starsGot_;
   v.rankUp = rankUp_ >= 0 && ms_ - resultsMs_ < paint::BANNER_MS ? rankUp_ : -1; v.newBest = newBest_; v.prevBestMs = prevBestMs_; v.mode = save_.mode % MODES;
   duoView(v.duo);
-  if (notice_[0] && (int32_t)(noticeMs_ - ms_) > 0) v.notice = notice_;
+  if (*notice()) v.notice = notice_;
   paint::draw(v);
 }
 
