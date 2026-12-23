@@ -665,12 +665,12 @@ static void warmup() {
   settle(g);
   for (int i = 0; i < 3; i++) {
     CHECK(on(g, "cards_ask") && g.quizState() == App::QUIZ_ASKING);
-    tapBox(g, 80, 70);
+    tapBox(g, 80, 117);   // the words under the card turn it, like the card
     CHECK(on(g, "cards_answer"));
     settle(g, 5);
     g.debugCmd(i < 2 ? "wrong" : "right");
     CHECK(g.quizState() == (i < 2 ? App::QUIZ_ASKING : App::QUIZ_ANSWERED));
-    settle(g, 100);   // past a miss's 3.5 s of dots
+    settle(g, 130);   // past a miss's second in red and 3.5 s of dots
   }
   CHECK(g.save().answers == 3 && g.quizState() == App::QUIZ_OVER && !g.wantsHome());
   Game h;
@@ -706,7 +706,7 @@ static void pages() {
   CHECK(on(g, "cards_answer"));
   for (int i = 0; i < 6; i++) tapBox(g, 52, 74);   // taps while it shows do nothing
   CHECK(g.save().answers == 1);
-  settle(g, 60);   // the first card is an easy win, a 1x fact: its miss shows as groups of dots for 3.5 s
+  settle(g, 85);   // the first card is an easy win, a 1x fact: its miss shows in red, then as groups of dots, for 4.5 s in all
   CHECK(on(g, "cards_ask"));
   for (int i = 1; i < ROUND + 1; i++) answerRight(g);   // the rest, and the missed card's second look
   CHECK(on(g, "cards_done") && g.save().answers == ROUND + 1 && g.save().step >= 1);
@@ -768,7 +768,7 @@ static void fastPages() {
   CHECK(on(g, "cards_ask"));
   for (int i = 0; i < FAST_ROUND; i++) answerRight(g);
   CHECK(on(g, "cards_done") && wallet > paid);
-  // A missed 1x fact: still showing its dots after the usual 2 s, gone after 3.5 s
+  // A missed 1x fact: still showing its dots after the usual 2 s, gone after 4.5 s
   const int ones[] = {cardOf(1, 4), cardOf(4, 1)};
   for (int c : ones) {
     char cmd[16];
@@ -780,7 +780,7 @@ static void fastPages() {
     g.debugCmd("wrong");
     settle(g, 60);
     CHECK(on(g, "cards_answer"));
-    settle(g, 30);
+    settle(g, 60);
     CHECK(on(g, "cards_ask"));   // its second look
   }
   g.debugCmd("card13");   // 2 x 4 missed: the usual two seconds

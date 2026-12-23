@@ -21,11 +21,11 @@ it is the house, out to the launcher; on every other page it is the back arrow, 
   beside it; its news dot (`spot` "fast") stays until it is tapped.
 - `cards_ask`: "k of n" (or "One more try" on a missed card's second look; in a fast round "k of 8" and its running
   time in whole seconds, "3 of 8   12 s") and the card, "a × b" or "n ÷ d", with "Say
-  it out loud, then tap!". The card sinks under a finger; a tap turns it. The time counts from here.
+  it out loud, then tap!". The card sinks under a finger; a tap on it or on the words turns it. The time counts from here.
 - `cards_answer`: "a × b =" (or "n ÷ d =") on a smaller card and four answers in a 2 × 2 grid. A tap picks one: the
   right answer turns green (and a wrong pick red, the others pale). The next card follows 0.6 s after a right pick and
   2 s after a wrong one, so the right answer is seen. A missed 1 × n or n × 1 (`showsOnes`; not a division) shows
-  what it means instead of the answers, for 3.5 s: "1 × 4 = 4" and "1 group of 4" over one box of four dots, or "4 × 1
+  what it means after a second of the pick in red and the right answer in green, for 3.5 s: "1 × 4 = 4" and "1 group of 4" over one box of four dots, or "4 × 1
   = 4" and "4 groups of 1" over four boxes of one dot (a × b is a groups of b), five to a row. Taps between the
   answers, on the card or after a pick do nothing.
 - `cards_done`: "Perfect round!" (nothing missed), "Great job!", "Nice try!" (more than half missed), or "Next up: N

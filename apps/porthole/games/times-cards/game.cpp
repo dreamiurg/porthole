@@ -20,7 +20,7 @@ constexpr uint16_t DESK = rgb(0xaebdf2), SHADOW = rgb(0x8796d6), CARD = rgb(0xff
                    MARGIN = rgb(0xf09090), INK = rgb(0x2a2d4f), SOFT = rgb(0x3f4370), WHITE = rgb(0xffffff);
 constexpr uint16_t GREEN = rgb(0x23804a), AMBER = rgb(0xa65a00), RED = rgb(0xc43c34);   // white text reads on each
 constexpr uint32_t RIGHT_MS = 600, WRONG_MS = 2000;   // how long a pick shows before the next card: a miss shows the right answer
-constexpr uint32_t ONES_MS = 3500;   // a missed 1 x n or n x 1: long enough to see its groups of dots
+constexpr uint32_t MARK_MS = 1000, ONES_MS = 3500;   // a missed 1 x n or n x 1: the pick in red, then long enough to see its groups of dots
 
 // Hit boxes are logical (160 px across, like every game); everything is drawn at 3x.
 constexpr ui::Box HOME = {68, 0, 25, 25};            // the shell's sign (ui::sign565), the way back on every page
@@ -28,6 +28,7 @@ constexpr ui::Box GO = {47, 122, 66, 22};            // Go! (home page) and Agai
 constexpr ui::Box GO_SIDE = {34, 120, 45, 22};       // Go! beside Fast! when the deck offers a fast round
 constexpr ui::Box FAST = {81, 120, 45, 22};
 constexpr ui::Box BIG_CARD = {20, 34, 120, 73};      // the card a kid taps to see the answers
+constexpr ui::Box TURN = {BIG_CARD.x, BIG_CARD.y, BIG_CARD.w, 92};   // what turns it: the card and the words under it, which say "tap!"
 constexpr ui::Box ANSWER_CARD = {20, 34, 120, 88};   // the card turned: the fact on top, the four answers under it
 constexpr ui::Box DECK = {33, 41, 94, 60};           // the deck's card on the home page: a tap deals, like Go!
 constexpr ui::Box TITLE = {30, 22, 100, 18};       // "Times Cards": a grown-up holds it to see how it's going
@@ -157,7 +158,7 @@ void Game::updateAnswer() {
   if (picked_ < 0) {
     for (int i = 0; i < OPTIONS; i++)
       if (ui::clicked(in_, CHOICE[i])) { pick(i); return; }
-  } else if (ms_ - pickedMs_ >= (picked_ == right_ ? RIGHT_MS : showsOnes(face_, false) ? ONES_MS : WRONG_MS)) {
+  } else if (ms_ - pickedMs_ >= (picked_ == right_ ? RIGHT_MS : showsOnes(face_, false) ? MARK_MS + ONES_MS : WRONG_MS)) {
     go(round_.done() ? P_DONE : P_ASK);
   }
 }
@@ -199,7 +200,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
       if (ui::clicked(in_, GO)) deal(round_.fast && offersFast(save_));
       break;
     case P_ASK:
-      if (ui::clicked(in_, BIG_CARD)) turn();
+      if (ui::clicked(in_, TURN)) turn();
       break;
     case P_ANSWER:
       updateAnswer();
@@ -306,7 +307,7 @@ void Game::draw() const {
   if (page_ == P_DONE) { drawDone(); return; }
   if (page_ == P_ANSWER) { drawAnswer(); return; }
   heading(round_.number(), round_.redo[round_.at]);
-  const int dy = down(in_, BIG_CARD) ? 6 : 0;   // the card sinks under a finger
+  const int dy = down(in_, TURN) ? 6 : 0;   // the card sinks under a finger
   indexCard(px(BIG_CARD), dy);
   const int c = round_.current();
   fact(s, sizeof s, c, false);
@@ -315,12 +316,15 @@ void Game::draw() const {
   centered(FONT28, "Say it out loud, then tap!", 240, 352, SOFT);
 }
 
+// The groups of dots, once a miss on a 1 x n has shown which answer was picked and which is right.
+bool Game::onesUp() const { return picked_ >= 0 && showsOnes(face_, picked_ == right_) && ms_ - pickedMs_ >= MARK_MS; }
+
 // The card turned: the fact, and four answers to pick from. Once picked, the right one turns green, and a wrong pick red.
 void Game::drawAnswer() const {
   char s[24];
   heading(faceNumber_, faceRedo_);
   indexCard(px(ANSWER_CARD));
-  if (picked_ >= 0 && showsOnes(face_, picked_ == right_)) { drawOnes(); return; }
+  if (onesUp()) { drawOnes(); return; }
   fact(s, sizeof s, face_, true);
   centered(FONT40, s, 240, 146, INK);
   for (int i = 0; i < OPTIONS; i++) {
@@ -367,12 +371,12 @@ void Game::drawOnes() const {
 void Game::render() {
   // Repaint only when what the page shows changed: the page, its card, the round's place and a button under the finger.
   struct Look { uint8_t page, card, level, at, n, held; int8_t picked; uint8_t fast; uint32_t secs; } look = {
-      page_, 0, save_.level, (uint8_t)round_.at, (uint8_t)round_.n, 0, (int8_t)picked_, offersFast(save_), 0};
+      page_, 0, save_.level, (uint8_t)round_.at, (uint8_t)round_.n, 0, (int8_t)(onesUp() ? OPTIONS : picked_), offersFast(save_), 0};   // picked: OPTIONS once the dots are up
   if (round_.fast && (page_ == P_ASK || page_ == P_ANSWER)) look.secs = elapsed() / 1000;   // the running time
   if (page_ == P_ASK) look.card = (uint8_t)round_.current();
   if (page_ == P_ANSWER) look.card = (uint8_t)face_;
   const ui::Box* hot[] = {&HOME, page_ == P_HOME ? &goBox() : &GO, &CHOICE[0], &CHOICE[1], &CHOICE[2], &CHOICE[3],
-                          &BIG_CARD, &FAST};   // what each page draws pressed
+                          &TURN, &FAST};   // what each page draws pressed
   const bool on[P_COUNT][8] = {{1, 1, 0, 0, 0, 0, 0, look.fast != 0}, {1, 0, 0, 0, 0, 0, 1, 0}, {1, 0, 1, 1, 1, 1, 0, 0},
                                {1, 1, 0, 0, 0, 0, 0, 0}, {1, 0, 0, 0, 0, 0, 0, 0}};
   for (int i = 0; i < 8; i++) if (on[page_][i] && in_.down && ui::pressing(in_, *hot[i])) look.held = (uint8_t)(i + 1);

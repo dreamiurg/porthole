@@ -2,7 +2,8 @@
 # facts with a 6, 8 or 9 in them slowly; once three of those are slow, the deck offers Fast! beside Go!: eight of
 # them, slow ones first, with the round's time running at the top, and on the done page that time against the kid's
 # best. Nothing else changes: the answers grade and schedule as in any round, a miss shows the right answer, and the
-# round pays its stars. A 1 x n or n x 1 missed shows as one group of n dots or n groups of one, for 3.5 s.
+# round pays its stars. A 1 x n or n x 1 missed shows the pick in red
+# for a second, then one group of n dots or n groups of one, for 3.5 s.
 profile Sam 8
 app timescards
 wait 600
@@ -68,7 +69,7 @@ wait 600
 tap 80 70
 wait 600
 dbg wrong
-wait 300
+wait 1300
 expect-screen cards_answer
 ui-check cards_answer-ones
 snap f07_one_group
@@ -81,6 +82,6 @@ wait 600
 tap 80 70
 wait 600
 dbg wrong
-wait 300
+wait 1300
 snap f08_groups_of_one
 sheet fast
