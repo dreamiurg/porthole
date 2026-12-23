@@ -1056,6 +1056,26 @@ void leaverSeesFriends() {
   assert(!r[0].g.duo().away && r[0].g.duo().mates == 1);
 }
 
+// A kid waiting on Results for the next race: a friend who leaves dims, and once both have left it is back on the cards,
+// where they are (a playtest finding: it raced alone from there).
+void waiterNotAlone() {
+  Room r(3);
+  r.join();
+  r.wait(600);
+  for (int i : {0, 1}) r.hold(i);
+  r.wait(together::READY_WAIT_MS + 1000);
+  assert(r[2].g.duo().satOut);
+  for (int i : {0, 1}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  assert(r[2].screen() == Game::Screen::Results && !r[2].g.duo().missed);   // Again is open
+  r.tap(0, paint::RESULT_TRACKS);
+  r.wait(600);
+  assert(r[2].g.duo().satOut && r[2].g.duo().mate[0].gone && !r[2].g.duo().mate[1].gone);
+  r.tap(1, paint::RESULT_TRACKS);
+  r.wait(1000);
+  assert(r[2].screen() == Game::Screen::Tracks && !r[2].g.duo().on && r[2].g.duo().mates == 2);
+}
+
 // Results say "paused", not "racing...", of a friend who paused.
 void friendPaused() {
   Room r(2);
@@ -1185,6 +1205,7 @@ int main(int argc, char** argv) {   // an argument: how many seeds of rematches
   friendComesLater();
   lastPickKept();
   leaverSeesFriends();
+  waiterNotAlone();
   friendPaused();
   cards();
   friendWalksOff();

@@ -622,7 +622,7 @@ void faceRow(const Duo& d, int cx, int y) {
   for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; in[n++] = d.mate[i].in; }
   const int x0 = cx - (n * 44 - 4) / 2;
   for (int i = 0; i < n; i++) {
-    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, (d.ready || d.away) && !in[i]);
+    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, d.satOut ? d.mate[i].gone : (d.ready || d.away) && !in[i]);
     if (in[i]) inMark(x0 + i * 44 + 34, y + 6);
   }
 }
@@ -854,6 +854,7 @@ bool againLine(const Duo& d, char* out, size_t n) {
   if (d.missed) snprintf(out, n, "Wait here. You're next!");
   else if (d.readyIn) snprintf(out, n, "Tap Again! Starting in %d", d.readyIn);   // or they go without this kid
   else if (d.again) snprintf(out, n, "%s wants again!", Name8(d.again).s);
+  else if (d.satOut) snprintf(out, n, "Tap Again to race!");
   else return false;
   return true;
 }

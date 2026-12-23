@@ -242,7 +242,7 @@ void Game::mateGone(int i) {
   t.said = true;
   const char* name = party_.member(i).name;
   const bool left = party_.member(i).quit;
-  if (raced_) {   // in a race, whoever goes, the race goes on (one left out is no news)
+  if (raced_ && !satOut()) {   // in a race, whoever goes, the race goes on (one left out is no news)
     if (!(racers_ & bit(i)) || line_[i]) return;
     drops_ = (uint8_t)(drops_ + 1);
     gone_ = true;
@@ -740,7 +740,7 @@ void Game::rivalsAhead(paint::Duo& d) const {
 
 void Game::duoView(paint::Duo& d) {
   d.on = duo_; d.radio = party_.state() != lan::S_OFF; d.host = host_;
-  d.waiting = gripDone_; d.missed = screen_ == Screen::Results && missed(); d.satOut = late_ && !racers_;
+  d.waiting = gripDone_; d.missed = screen_ == Screen::Results && missed(); d.satOut = satOut();
   d.readyIn = readyIn();
   d.face = face(party::MAX, avatar_);
   d.gone = gone_; d.alone = duo_ && here() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;

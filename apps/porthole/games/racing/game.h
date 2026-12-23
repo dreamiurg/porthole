@@ -189,6 +189,7 @@ class Game final : public App {
   bool sitsOut(int i) const;
   int starter() const;
   void sitOut();
+  bool satOut() const { return late_ && !racers_; }   // on Results without a race: it waits for the party's next one
   uint8_t lastRace() const;
   bool waitOver(uint8_t ready) const;
   bool followStarter(int me);
