@@ -12,6 +12,7 @@ constexpr uint32_t HAND_MS = 250, REST_MS = 150;        // of it, the hand's way
 constexpr uint32_t BACK_MS = 300, BACK_HOLD_MS = 300;   // a loop's round done: the hand sweeps back to its tile, and the count ticks
 constexpr int LONG_RUN = 12;                            // tiles into a run, the fast-forward mark comes up on a first one too
 constexpr uint32_t DOUBLE_TAP_MS = 600;                 // a second tap this soon on the place just emptied is the same tap
+constexpr uint32_t CROSS_MS = 3000;                     // a loop tile's cross stays this long after a tap on the tile
 constexpr uint32_t IDLE_HINT_MS = 6000;                 // no tile and no finger this long: the tray glows on and off
 constexpr uint32_t BUMP_MS = 1000, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
 class Game final : public App {
@@ -42,7 +43,7 @@ class Game final : public App {
   Input in_;
   ui::FreshGate gate_;
   canvas::Frames<paint::MOVERS> frames_;
-  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0, stopAt_ = 0, pressAt_ = 0;
+  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0, stopAt_ = 0, pressAt_ = 0, crossAt_ = 0;
   Save save_{};
   Teach* teach_ = nullptr;
   bool dirty_ = false, home_ = false, fast_ = false, nudge_ = false, bumped_ = false, chime_ = false /* asked for */, chiming_ = false;
@@ -55,12 +56,13 @@ class Game final : public App {
   struct Draft { Program prog; uint16_t gaps = 0; int next = 0; } drafts_[N_LEVELS];   // each level's rim as the kid left it, until it is solved or the game closes
   int locked_ = -1;             // Map: the locked level just tapped
   int tapped_ = -1;             // the last slot emptied, at gapAt_
+  int cross_ = -1;              // Build: the slot of the loop tile just tapped, at crossAt_: its cross is up
   int loop_ = -1, round_ = 0;   // Run: the slot of the loop at work, -1 for none, and which of its rounds this is, from 1
   int lit_ = -1, glow_ = -1;
   Step step_ = Step::DONE;      // what the lit tile did
   Robot was_;                   // where the robot was when it lit
   float handFrom_ = 0;
-  uint64_t trail_ = 0;
+  uint64_t trail_ = 0;          // stays after a run that did not win, until the program changes
   struct { int8_t x, y; } path_[GRID * GRID];   // the squares from the start, loops cut out: the way back
   int pathN_ = 0;
   bool open_ = false;           // a level is open and not solved this time: "left" when the kid goes
@@ -72,6 +74,8 @@ class Game final : public App {
   Program startRow(int level) const { return Program::from(hasBit(save_.solved, level) ? "" : LEVELS[level].laid); }   // on the rim before the kid lays any
   void build();
   void tapSlot(int i);
+  void takeOut(int i);
+  void changed() { glow_ = -1; trail_ = 0; }   // the last run is no longer this program's
   void drop(uint8_t tile);
   void close();
   bool asking() const;

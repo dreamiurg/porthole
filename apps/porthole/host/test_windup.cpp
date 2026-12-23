@@ -82,11 +82,9 @@ static void laid() {   // the first loop levels' own rows: one that wins, one a 
 static void edits() {
   Program p;
   CHECK(p.add(FORWARD, 3) && p.add(LEFT, 3) && p.add(LOOP2, 3) && !p.add(RIGHT, 3) && p.n == 3);   // full at the open slots
-  p.tap(2); CHECK(p.t[2] == LOOP3);
-  p.tap(2); CHECK(p.t[2] == LOOP4 && p.n == 3);
-  p.tap(0); CHECK(p.n == 2 && p.t[0] == LEFT && p.t[1] == LOOP4);   // the rest slide back
-  p.tap(1); CHECK(p.n == 1);                                        // past x4 it goes
-  p.tap(5); p.tap(-1); CHECK(p.n == 1);
+  for (const uint8_t t : {LOOP3, LOOP4, LOOP2, LOOP3}) { p.count(2); CHECK(p.t[2] == t && p.n == 3); }   // round and round
+  p.remove(0); CHECK(p.n == 2 && p.t[0] == LEFT && p.t[1] == LOOP3);   // the rest slide back
+  p.remove(5); p.remove(-1); CHECK(p.n == 2);
 }
 static void inserts() {
   Program p = Program::from("FLR");
@@ -338,8 +336,41 @@ static void laidRows() {   // there until the level is solved, and never over a 
   k.tap(paint::SLOT[1]); k.tap(paint::SLOT[2]); CHECK(prog(k) == "R3");   // ordinary tiles
   k.go(FIRST_LOOP); CHECK(prog(k).empty());   // solved: a fresh rim
   k.go(FIRST_COUNT); CHECK(prog(k) == "R3");
-  k.tap(paint::SLOT[0]); k.tap(paint::SLOT[1]); k.wait(700); k.tap(paint::SLOT[1]); CHECK(prog(k).empty());
+  k.tap(paint::SLOT[0]); k.tap(paint::SLOT[1]); k.tap(paint::CROSS[1].hit); CHECK(prog(k).empty());
   k.go(FIRST_LOOP); k.go(FIRST_COUNT); CHECK(prog(k) == "R2F");   // nothing of the kid's left on it
+}
+static void crosses() {   // a loop's count goes round and never takes it out; its cross does, for a while after a tap on it
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < FIRST_END; i++) setBit(k.kept.solved, i);
+  k.kept.last = FIRST_END - 1; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[(FIRST_END - 1) % WORLD_LEVELS]); k.wait(600);
+  k.lay("22222"); k.lay("2"); CHECK(prog(k) == "222222");
+  for (int i = 0; i < paint::LOOP_SLOTS; i++) {   // every slot a loop level opens
+    const ui::Box& b = paint::CROSS[i].hit;
+    std::string want = "222222";
+    for (const char c : {'3', '4', '2', '3', '4'}) { k.tap(paint::SLOT[i]); want[i] = c; CHECK(prog(k) == want); k.whole(); }
+    k.wait(CROSS_MS + 80); k.whole(); k.tap(b); CHECK(prog(k) == want);   // gone by itself: nothing there to tap
+    k.tap(paint::SLOT[i]); k.tap(80, 58); k.tap(b); CHECK((int)prog(k).size() == 6);   // any other tap puts it away
+    k.tap(paint::SLOT[i]); k.tap(b); CHECK((int)prog(k).size() == 5); k.whole();
+    k.tap(b); CHECK((int)prog(k).size() == 5);   // a double tap takes one
+    k.wait(700); k.lay("2"); CHECK(prog(k) == "222222");   // back in its own place
+  }
+  k.tap(paint::SLOT[2]); k.tap(112, 106); CHECK(prog(k) == "223222");   // the turn arrow's edge, over the cross's corner: the arrow's
+  k.tap(paint::SLOT[0]); k.tap(paint::SLOT[5]); k.tap(paint::CROSS[0].hit); CHECK((int)prog(k).size() == 6);   // one cross at a time
+}
+static void trails() {   // the walk of a run that did not win stays till the program changes or runs again
+  static Kid k;
+  k.teach.is = false;
+  k.enter(); k.tap(paint::BADGE[0]); k.wait(600);
+  static uint16_t clean[gfx565::W * gfx565::H];
+  auto shot = [&] { k.frame(); k.whole(); return !memcmp(clean, gfx565::fb, sizeof clean); };
+  auto run = [&] { k.tap(paint::GO); CHECK(k.until("windup_build")); k.wait(600); };
+  k.lay("RF"); k.frame(); memcpy(clean, gfx565::fb, sizeof clean);
+  run(); k.tap(paint::SLOT[1]); k.wait(700); k.lay("F"); CHECK(shot());   // the same program laid again: no trail, no glow
+  run(); CHECK(!shot());
+  k.go(0); CHECK(shot());   // away and back
+  k.tap(paint::GO); k.wait(2 * TICK_MS); k.tap(paint::STOP); k.wait(600); CHECK(!shot());   // stopped by hand: its walk so far
 }
 static void sweeps() {   // a round done, the hand goes back to the loop's tile a little each frame
   static Kid k;
@@ -404,6 +435,8 @@ int main() {
   lockedLevel();
   drafts();
   laidRows();
+  crosses();
+  trails();
   sweeps();
   fastForward();
   robotWay();

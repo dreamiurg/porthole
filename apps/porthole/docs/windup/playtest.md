@@ -171,3 +171,44 @@ Not tested: the frame rate and real fingers on the board, and real children.
 
 Screens: ![Level 9 before, during and between two rounds of its loop; levels 10, 11 and 13 as they open](loops.png)
 Inputs, a line a call: `loops-inputs-grown-up.txt` and `loops-inputs-child.txt` (round 2).
+
+## A loop's count goes round, and the trail stays (2026-12-23)
+
+What changed: a tap on a loop tile steps x2, x3, x4, x2 and never takes it out; for 3 s after the tap a cross beside the
+tile takes it out; the dotted trail of a run that did not win stays, faded, until the program changes or runs again.
+
+- **Builds:** `67de8b1d279fcd881b78471c6335b4faa87fffe6ac6b278ffa7703060bed905a` (round 1: a red cross, four places for all
+  the slots), `993e4a5592a9f098b421bd5574f680af61e117fee33cd027efda208f3eaa58ef` (round 2: the same places, violet),
+  `e36ff19f73cd3d5654c16709d6767bf832b9e19cd0caf5b04981f55bd773d366` (round 3, final: a place for each slot, joined to its tile).
+- **Personas:** three children of 6, Tavi, Runa and Milo, who read short words slowly, have never programmed, tap 5-8
+  logical px off centre and skip every card. A fresh agent each, frames only, told nothing of the controls.
+- **Brief:** "Carry on with your robot game" from level 9, on a save with levels 1 to 8 solved (`loop-count-fixture.txt`,
+  made with debug commands); then, from what is visible: step a loop's number up, round and up again; get rid of a purple
+  tile on purpose and put one back; do that all round the rim with tiles beside it; say whose the new thing is, and
+  whether it looks like "you did it wrong". Rounds 2 and 3 asked that last part because of round 1.
+- **Runs to solve:** level 9: 1, 1, 1; level 10: 3, 3, 2; level 11: 1, 2, 3; level 12: 3, 4, 2; Tavi solved 13 in 3.
+- **The count:** none of the three lost a loop by stepping it. **Taking one out:** two taps, the tile and its cross; all
+  three first tried what works on an arrow, or a drag. **The trail:** all three worked out their next change from it
+  ("he stopped in the middle", "one row under the star").
+
+| Round | Finding | Resolution |
+| --- | --- | --- |
+| 1, major | A red cross after a right tap reads as "wrong", and its red rim looks like the bump's | Violet, the loop tile's own colour |
+| 1 and 2, major | One place served two slots: the bottom loop's cross sat on its neighbour, and with two loops there the wrong one went | Each slot has its own, touching its tile |
+| 2, minor | On level 10 the ring hid what ties the cross to its tile | The neck is drawn over the ring |
+
+In round 3 no tap 5-8 px off a cross, at any of the six places, changed a neighbour, and no tap beside a cross took a loop out.
+Judgment: ready.
+
+Left as it is:
+
+- The first cross, on level 10, still made the players ask "is that wrong?" for a moment. It passed with the next tap.
+- The cross goes after 3 s; a tap on the tile brings it back, one count on.
+- The trail goes with the first change, so a second change is made from memory.
+- One tap takes an arrow out but steps a loop. A loop laid again starts at x2. A drag does nothing.
+- The orange ring marks where the robot bumped, which may be a right tile.
+
+Not tested: real fingers on the board, and real children.
+
+Screens: ![The cross on level 10 and 13, at the right and at the bottom of the rim; the trail after a run that fell short; a bump](loop-count.png)
+Inputs, a line a call: `loop-count-inputs-1.txt`, `-2.txt` and `-3.txt`.

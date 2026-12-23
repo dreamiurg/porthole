@@ -18,7 +18,8 @@ struct Program {
   int n = 0;
   bool add(uint8_t tile, int open) { return insert(n, tile, open); }
   bool insert(int i, uint8_t tile, int open);   // before tile i; the ones from there on move along
-  void tap(int i);              // a filled slot tapped: a loop goes x2, x3, x4, then out; any other tile goes out
+  void count(int i);            // a loop's count, one on: x2, x3, x4 and round to x2
+  void remove(int i);           // the ones after it slide back
   int closer(int i) const;      // the slot of loop i's end tile, or n when it runs to the end of the program
   int openLoops(int i) const;   // loops before tile i with no end tile yet: what an end tile put there could close
   bool takes(int i, uint8_t tile, int open) const { return n < open && (tile != END || openLoops(i)); }   // an end needs a loop to end

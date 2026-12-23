@@ -25,8 +25,9 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
   (shows x2, x3 or x4) and **loop end**.
 - **Building:** tap a tray tile and it drops into the first empty slot. Tap a filled slot to take the tile out: its
   place stays open, no other tile moves, and the next tray tile drops into the first open place. A tap on
-  an empty slot makes it the next one instead. WIND UP closes the open places. Tap a loop tile in its slot to cycle x2, x3, x4;
-  after x4 the next tap takes it out. There is no drag anywhere.
+  an empty slot makes it the next one instead. WIND UP closes the open places. Tap a loop tile in its slot to cycle x2, x3, x4
+  and round again; it never goes that way. For about 3 s after the tap a small violet cross stands by it, and a tap on that
+  takes the loop out. There is no drag anywhere.
 - **Loops:** a loop tile repeats every tile after it up to its loop end, or up to the end of the program when there
   is no loop end. A band on the rim covers every slot the loop will repeat as soon as the loop is laid, empty slots
   included, so it reads as a pocket to fill. Loops may nest (one level deep is all the levels need).
@@ -40,7 +41,8 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
 - **Not winning is gentle:** walking into a block or the edge makes the robot bump, shake its head and stop; a
   program that ends away from the star makes it look around. Either way it rolls back to the start, the program
   stays on the rim, and the tile that was lit when it stopped keeps a soft glow so the kid sees where it went wrong
-  (orange for a bump, pale when the program just ended).
+  (orange for a bump, pale when the program just ended). The dotted trail stays too, faded, until the program is
+  changed or run again.
   No lives, no timer, no score lost, no words like FAIL.
 - **Reward:** solving a level gives its star. Solving it with no more tiles than the level's par gives a gold key
   as well (the level map shows a star and a key per level). Par is the tile count in the table below. After

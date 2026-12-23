@@ -37,6 +37,7 @@ expect-screen windup_build
 expect prog=RFF
 expect robot=230
 expect glow=2
+expect trail=2
 snap windup_back
 tap 80 122
 wait 120
@@ -200,8 +201,33 @@ tap 80 122
 wait 7000
 expect-screen windup_build
 expect robot=020
+expect trail=2
+# a loop's count goes round and keeps the tile; its cross takes it out, until any other tap or 3 s
 tap 144 61
 wait 100
+expect trail=0
+expect cross=1
+ui-check windup_cross_1
+snap windup_cross
+tap 144 61
+wait 100
+expect prog=R4F
+tap 144 61
+wait 100
+expect prog=R2F
+tap 121 60
+wait 100
+expect prog=RF
+expect gaps=2
+tap 34 81
+wait 100
+expect prog=R2F
+tap 144 61
+wait 3200
+expect cross=-1
+tap 121 60
+wait 100
+expect prog=R3F
 tap 144 61
 wait 100
 expect prog=R4F
@@ -228,6 +254,42 @@ expect prog=3FRFL
 tap 80 122
 wait 14000
 expect-screen windup_win
+# a loop in each slot of a six-slot level: its cross is clear of everything else
+dbg level 12
+wait 600
+repeat 6
+tap 34 81
+wait 100
+end
+expect prog=222222
+tap 121 27
+wait 100
+expect cross=0
+ui-check windup_cross_0_of_6
+tap 144 61
+wait 100
+expect cross=1
+ui-check windup_cross_1_of_6
+tap 143 102
+wait 100
+expect cross=2
+ui-check windup_cross_2_of_6
+tap 120 135
+wait 100
+expect cross=3
+ui-check windup_cross_3_of_6
+tap 80 147
+wait 100
+expect cross=4
+ui-check windup_cross_4_of_6
+tap 40 135
+wait 100
+expect cross=5
+ui-check windup_cross_5_of_6
+snap windup_cross_low
+tap 36 114
+wait 100
+expect prog=33333
 # two loops, one in the other, and a loop end
 dbg level 16
 wait 600

@@ -1,0 +1,59 @@
+reset
+profile Milo 6
+app windup
+wait 800
+tap 80 134
+wait 600
+dbg level 1
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 2
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 3
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 4
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 5
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 6
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 7
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+dbg level 8
+wait 600
+dbg par
+wait 100
+tap 80 122
+wait 14000
+tap 80 12
+wait 600
+tap 80 12
+wait 800
+screen
