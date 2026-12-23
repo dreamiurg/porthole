@@ -1,7 +1,7 @@
 # Racing and Tangle together: independent playtest
 
 **Final verdict, round 5: PASS for this affected flow, with A and F still open.** No Blocker, no new finding. A is a known Major and F a Minor, both
-accepted by the coordinator for one follow-up ticket. `docs/playtesting.md` allows no open Major, so the coordinator and reviewer must justify that exception.
+left for one follow-up ticket, #491. `docs/playtesting.md` allows no open Major; why this one is an exception is under "After the playtest".
 
 # Round 5
 
@@ -65,7 +65,7 @@ A picture that says "still driving" or "paused" would help. On the other two boa
 - **Three-board race and rematch:** good; the same order and times on all boards.
 - **Tangle:** join, leave the lobby, rejoin, play, leave the match, rejoin, play. Boards found each other every time; "Pim left, a bot plays" on the other.
 
-## Accepted by the coordinator, not counted
+## Known and accepted, not counted
 
 - **A, known open Major:** above, and rounds 2 and 3. **D, Minor:** taps ignored during "In! Go in 5".
 
@@ -106,7 +106,7 @@ It needs a third kid who finishes more than 30 s after both others tapped Again:
 | Three-board rematch, all tap in time | Good, twice, in different tap orders |
 | Two boards: race, Again, Tracks | Good. After both tap Tracks each sees the other on Race! |
 
-## Accepted by the coordinator, not counted
+## Known and accepted, not counted
 
 - **A, known open Major:** the kid on the board switched on first who dawdles past zero misses the next race. To get its own ticket. Seen
   again, no worse. `r2-06-first-board-out`, `r2-07-first-board-not-next`
