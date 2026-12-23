@@ -1,0 +1,305 @@
+#include "game.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "launcher_icon.h"
+#include "telemetry.h"
+
+namespace windup {
+namespace {
+constexpr uint32_t MAX_FRAME_MS = 100;
+bool clicked(const Input& in, paint::Spot s) { return ui::clicked(in, s.x, s.y, paint::HIT); }
+}  // namespace
+
+const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
+
+void Game::enter(const AppEnter& e) {
+  ms_ = e.ms;
+  save_ = Save{}; dirty_ = false;
+  for (int i = 0; i < e.n; i++)   // only this player's save; a bad one starts from the first level
+    if (e.who && e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
+  teach_ = e.teach;
+  in_ = Input{}; home_ = open_ = chime_ = chiming_ = false;
+  prog_ = {}; level_ = 0;
+  frames_.reset();
+  if (e.demo || !teach_ || teach_->due()) {   // straight to play: the how-to card over the level last opened
+    open(save_.last);
+    card_ = paint::Card::HowTo;
+  } else {
+    map(save_.last / WORLD_LEVELS);
+  }
+}
+bool Game::takeSave(const void** data, size_t* len, bool allowed) {
+  if (!allowed || !dirty_) return false;
+  seal(save_);
+  *data = &save_; *len = sizeof save_;   // the shell copies it out before the next update
+  dirty_ = false;
+  return true;
+}
+bool Game::soundOn(uint32_t ms) {
+  static const uint16_t CHIME[] = {20, 40, 20, 40, 40};   // on, off, on, off, on: short, the buzzer is harsh
+  if (chime_) { chime_ = false; chimeAt_ = ms; }   // by this clock: update()'s stops under the shell's cards
+  else if (!chiming_) return false;
+  chiming_ = true;
+  uint32_t t = ms - chimeAt_;
+  for (int i = 0; i < 5; i++) { if (t < CHIME[i]) return i % 2 == 0; t -= CHIME[i]; }
+  return chiming_ = false;
+}
+
+void Game::report(const char* result) {
+  telemetry::emit("windup_level", {telemetry::P("level", (long)level_ + 1), telemetry::P("result", result),
+                                   telemetry::P("tiles", (long)prog_.n), telemetry::P("par", (long)par(level_)),
+                                   telemetry::P("runs", (long)runs_), telemetry::P("secs", (long)((ms_ - levelAt_) / 1000))});
+}
+void Game::left() {   // gone from a level tried and not solved
+  if (open_ && (runs_ || prog_.n)) report("left");
+  open_ = false;
+}
+void Game::map(int world) {
+  left();
+  page_ = paint::Page::Map; card_ = paint::Card::None;
+  world_ = world;
+  gate_.shown(ms_);
+}
+void Game::open(int level) {
+  left();
+  if (level != level_) prog_ = {};   // the same level again keeps its program
+  level_ = level; world_ = level / WORLD_LEVELS;
+  board_ = Board(level);
+  runs_ = 0; levelAt_ = touchAt_ = ms_; open_ = true; glow_ = -1; close();
+  if (save_.last != level) { save_.last = (uint8_t)level; dirty_ = true; }
+  card_ = lesson();
+  build();
+}
+paint::Card Game::lesson() const {   // a new tile's card, until its first level is solved
+  if (hasBit(save_.solved, level_)) return paint::Card::None;
+  return level_ == FIRST_LOOP ? paint::Card::Loop : level_ == FIRST_END ? paint::Card::End : paint::Card::None;
+}
+void Game::build() {
+  page_ = paint::Page::Build;
+  gate_.shown(ms_);   // the tray comes up where STOP was
+  lit_ = -1; trail_ = 0; nudge_ = false;
+  run_ = Run(board_, prog_);
+}
+
+// ---- a run
+void Game::wind() {
+  page_ = paint::Page::Run;
+  run_ = Run(board_, prog_);
+  runs_++;
+  fast_ = false; trail_ = 0; glow_ = -1; close();
+  path_[0] = {board_.start.x, board_.start.y}; pathN_ = 1;
+  handFrom_ = 0; ticks_ = 0;
+  light();
+}
+void Game::light() {   // the next tile: what it does is known now, and shown over its turn
+  was_ = run_.robot();
+  lit_ = run_.tile();
+  ticks_++;
+  for (int i = 0; i < prog_.n; i++) if (isLoop(prog_.t[i])) rounds_[i] = run_.left(i);   // this round's, through the whole turn
+  step_ = run_.step();
+  phase(step_ == Step::BUMPED ? Phase::Bump : Phase::Tick);
+}
+void Game::walked() {   // the square just reached: its edge on the trail, and the way back
+  const Robot& r = run_.robot();
+  if (r.x == was_.x && r.y == was_.y) return;
+  trail_ |= 1ull << paint::trailBit(was_.x, was_.y, was_.dir);
+  for (int i = 0; i < pathN_; i++) if (path_[i].x == r.x && path_[i].y == r.y) { pathN_ = i + 1; return; }
+  path_[pathN_++] = {r.x, r.y};
+}
+void Game::run(uint32_t dt) {
+  t_ += fast_ ? 2 * dt : ticks_ > LONG_RUN ? dt * 3 / 2 : dt;
+  switch (phase_) {
+    case Phase::Tick:
+      if (t_ < (step_ == Step::LOOPED ? LOOP_TICK_MS : tick())) return;
+      walked();
+      if (step_ == Step::WON) return won();
+      handFrom_ = paint::slotDeg(lit_);
+      if (run_.tile() < prog_.n) light(); else phase(Phase::Look);
+      return;
+    case Phase::Bump:
+    case Phase::Look:
+      if (t_ < (phase_ == Phase::Bump ? BUMP_MS : LOOK_MS)) return;
+      bumped_ = phase_ == Phase::Bump;
+      report(bumped_ ? "bumped" : "short");
+      return phase(Phase::Roll);
+    case Phase::Roll:
+      if (t_ < ROLL_MS) return;
+      glow_ = lit_;   // where it went wrong keeps a glow until the program changes
+      build();
+      return;
+  }
+}
+void Game::won() {
+  page_ = paint::Page::Win;
+  winAt_ = ms_;
+  chime_ = true;
+  open_ = false;
+  const bool key = earnsKey(prog_, level_);
+  if (!hasBit(save_.solved, level_) || (key && !hasBit(save_.keys, level_))) dirty_ = true;
+  setBit(save_.solved, level_);
+  if (key) setBit(save_.keys, level_);
+  report("solved");
+  telemetry::roundFinished({name(), level_ + 1, "won", (long)((ms_ - levelAt_) / 1000), (long)prog_.n, telemetry::P("par", (long)par(level_))});
+  if (teach_) teach_->done();
+  gate_.shown(ms_);
+}
+
+// ---- taps
+void Game::mapTaps() {
+  for (int i = 0; i < WORLD_LEVELS; i++) {
+    const int n = world_ * WORLD_LEVELS + i;
+    if (clicked(in_, paint::BADGE[i]) && levelOpen(save_, n)) return open(n);
+  }
+  if (clicked(in_, paint::FACE)) {   // the robot: on to the level to play next
+    for (int i = 0, n = world_ * WORLD_LEVELS; i < N_LEVELS; i++, n = (n + 1) % N_LEVELS)   // from this world on, then round
+      if (levelOpen(save_, n) && !hasBit(save_.solved, n)) return open(n);
+    return open(save_.last);   // all solved
+  }
+  if (world_ > 0 && clicked(in_, paint::PREV)) return map(world_ - 1);
+  if (paint::nextWorld(save_, world_) && clicked(in_, paint::NEXT_WORLD)) return map(world_ + 1);
+}
+void Game::tapSlot(int i) {   // no tile moves under the finger: one taken out leaves its place open, an empty slot takes the next tile
+  if (i == tapped_ && ms_ - gapAt_ < DOUBLE_TAP_MS) return;
+  const int k = tileAt(gaps_, i), was = prog_.n;
+  if (gapAt(gaps_, i)) { next_ = i; return; }
+  if (k >= was) { next_ = afterLast(gaps_, was); return; }
+  prog_.tap(k);
+  glow_ = -1;
+  if (prog_.n == was) return;
+  tapped_ = i; gapAt_ = ms_;
+  gaps_ |= 1u << i;
+  gaps_ &= (1u << afterLast(gaps_, prog_.n)) - 1;   // none after the last tile
+  next_ = firstOpen(gaps_, prog_.n);
+}
+void Game::drop(uint8_t tile) {   // from the tray, into the next place
+  const int to = tileAt(gaps_, next_), slots = LEVELS[level_].slots;
+  if (!prog_.takes(to, tile, slots)) return;
+  prog_.insert(to, tile, slots);
+  const bool end = !gapAt(gaps_, next_);
+  gaps_ &= ~(1u << next_);
+  next_ = end && next_ + 1 < slots ? next_ + 1 : firstOpen(gaps_, prog_.n);
+  glow_ = -1; nudge_ = false;
+}
+void Game::close() { gaps_ = 0; next_ = prog_.n; }
+bool Game::asking() const {   // an empty rim: WIND UP was tapped, or the kid is looking for what to do
+  return nudge_ || (page_ == paint::Page::Build && !prog_.n && ms_ - touchAt_ > IDLE_HINT_MS && ms_ / 600 % 2);
+}
+void Game::buildTaps() {
+  for (int i = 0; i < LEVELS[level_].slots; i++) if (clicked(in_, paint::SLOT[i])) return tapSlot(i);
+  for (int i = 0; i < paint::TRAY; i++) {
+    if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) drop(paint::TRAY_TILE[i]);
+  }
+  if (!ui::clicked(in_, paint::GO)) return;
+  if (prog_.n) return wind();
+  nudge_ = true; nudgeAt_ = ms_;   // nothing to run: the tray lights up
+}
+void Game::runTaps(uint32_t dt) {
+  if (ui::clicked(in_, paint::STOP)) return build();   // back at the start at once, the program kept
+  if (ui::clicked(in_, paint::BOARD)) fast_ = true;
+  run(dt);
+}
+void Game::winTaps() {
+  if (dancing()) return;
+  if (clicked(in_, paint::AGAIN)) return open(level_);
+  if (!ui::clicked(in_, paint::GO)) return;
+  if (level_ + 1 < N_LEVELS && levelOpen(save_, level_ + 1)) open(level_ + 1);
+  else map(world_);
+}
+void Game::update(uint32_t, uint32_t ms, const Input& in) {
+  const uint32_t gap = ms - ms_, dt = gap > MAX_FRAME_MS ? MAX_FRAME_MS : gap;
+  ms_ = ms;
+  in_ = in;
+  gate_.filter(in_, ms_);
+  if (in.down) touchAt_ = ms_;
+  if (ui::onSign(in_)) { if (page_ == paint::Page::Map) home_ = true; else map(world_); return; }
+  if (nudge_ && ms_ - nudgeAt_ >= NUDGE_MS) nudge_ = false;
+  if (card_ != paint::Card::None) {
+    if (in_.tap) { card_ = card_ == paint::Card::HowTo ? lesson() : paint::Card::None; gate_.shown(ms_); }
+    return;
+  }
+  switch (page_) {
+    case paint::Page::Map: mapTaps(); break;
+    case paint::Page::Build: buildTaps(); break;
+    case paint::Page::Run:
+      runTaps(dt);
+      break;
+    case paint::Page::Win: winTaps(); break;
+  }
+}
+
+// ---- the picture
+float Game::ease(uint32_t from, uint32_t to) const {   // 0..1 over [from, to) of the phase, slow at both ends
+  if (t_ <= from) return 0;
+  if (t_ >= to) return 1;
+  const float f = (float)(t_ - from) / (to - from);
+  return f * f * (3 - 2 * f);
+}
+float Game::handDeg() const {
+  const float to = paint::slotDeg(lit_ < 0 ? 0 : lit_);
+  return phase_ == Phase::Tick || phase_ == Phase::Bump ? handFrom_ + (to - handFrom_) * ease(0, HAND_MS) : to;
+}
+paint::Pose Game::pose() const {
+  const Robot& r = run_.robot();
+  paint::Pose p = {(float)r.x, (float)r.y, r.dir * 90.0f};
+  if (dancing()) p.deg += 720.0f * winMs() / paint::DANCE_MS;
+  if (page_ != paint::Page::Run) return p;
+  if (phase_ == Phase::Tick) {
+    const float f = ease(HAND_MS, tick() - 40);
+    const int turn = ((r.dir - was_.dir + 5) & 3) - 1;   // -1, 0 or 1 quarter
+    return {was_.x + (r.x - was_.x) * f, was_.y + (r.y - was_.y) * f, (was_.dir + turn * f) * 90};
+  }
+  if (phase_ == Phase::Bump) {   // into it, back, and a shake of the head
+    const float push = t_ < 250 ? ease(HAND_MS, 250) : 1 - ease(250, 380);
+    p.x += DX[r.dir] * push * 0.3f; p.y += DY[r.dir] * push * 0.3f;
+    if (t_ > 380) p.deg += 14 * sinf((t_ - 380) * 0.045f);
+  } else if (phase_ == Phase::Look) {   // to one side, then the other: where is it?
+    p.deg += 35 * sinf(t_ * 6.2832f / LOOK_MS);
+  } else {   // rolls back the way it came
+    const float at = (pathN_ - 1) * (1 - ease(0, ROLL_MS));
+    const int i = (int)at, j = i + 1 < pathN_ ? i + 1 : i;
+    p.x = path_[i].x + (path_[j].x - path_[i].x) * (at - i); p.y = path_[i].y + (path_[j].y - path_[i].y) * (at - i);
+    const int turn = ((board_.start.dir - r.dir + 5) & 3) - 1;
+    p.deg += turn * 90 * ease(0, ROLL_MS);
+  }
+  return p;
+}
+void Game::render() {
+  paint::View v;
+  v.page = page_; v.card = card_; v.ms = ms_; v.level = level_; v.save = &save_; v.world = world_;
+  v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.glow = glow_; v.gaps = gaps_; v.next = next_; v.bumped = bumped_; v.nudge = asking();
+  const bool dance = dancing();
+  if (page_ == paint::Page::Run || dance) {
+    v.hand = handDeg();
+    if (dance || phase_ > Phase::Bump || t_ >= HAND_MS) v.lit = lit_;
+  }
+  v.in = &in_;
+  v.winMs = winMs();
+  for (int i = 0; i < prog_.n; i++)
+    if (isLoop(prog_.t[i])) v.rounds[i] = page_ == paint::Page::Run || dance ? rounds_[i] : times(prog_.t[i]);
+  canvas::Mover m[paint::MOVERS];
+  const int n = paint::movers(v, m);
+  frames_.render(m, n, paint::look(v), [&] { paint::draw(v); });
+}
+const char* Game::screenName() const {
+  static const char* const CARDS[] = {"", "windup_card", "windup_loop_card", "windup_end_card"};
+  if (card_ != paint::Card::None) return CARDS[(unsigned)card_];
+  static const char* const N[] = {"windup_map", "windup_build", "windup_run", "windup_win"};
+  return N[(unsigned)page_];
+}
+void Game::debugPrint() {
+  char p[SLOTS + 1] = {};
+  for (int i = 0; i < prog_.n; i++) p[i] = LETTERS[prog_.t[i]];
+  const Robot& r = run_.robot();
+  int solved = 0, keys = 0;
+  for (int i = 0; i < N_LEVELS; i++) { solved += hasBit(save_.solved, i); keys += hasBit(save_.keys, i); }
+  printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d glow=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d solved=%d keys=%d]\n",
+         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, glow_, gaps_, next_,
+         r.x, r.y, r.dir, runs_, fast_, solved, keys);
+}
+void Game::debugCmd(const char* cmd) {
+  int n;
+  if (sscanf(cmd, "level %d", &n) == 1 && n >= 1 && n <= N_LEVELS) open(n - 1);
+  else if (!strcmp(cmd, "par") && page_ == paint::Page::Build) { prog_ = Program::from(LEVELS[level_].par); close(); }
+}
+}  // namespace windup

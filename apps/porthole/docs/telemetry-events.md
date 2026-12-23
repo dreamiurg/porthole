@@ -105,6 +105,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Spooky | 0 | candies | |
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
+| Windup | level number, 1 to 16 | tiles in the program | `par`: the tiles a key takes. Only levels solved |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
 
 Tangle also sends `tangle_round` once a round the player played (solo, together, or the Lab's practice: each crash
@@ -144,6 +145,12 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 
 Before this page (when an event held 6 properties) `uk_sentence` lost `correct` and `book_finished` lost `first`,
 `counted` and `rating`.
+
+## Windup
+
+- `windup_level` {level, result, tiles, par, runs, secs} once a run ends or a level is left: `result` `solved`, `bumped`
+  (a block or the edge), `short` (the program ended away from the star) or `left` (tried at least once, not solved),
+  `tiles` in the program, `par` the tiles a key takes, `runs` on this level this visit, `secs` since it opened.
 
 ## Kiwi
 

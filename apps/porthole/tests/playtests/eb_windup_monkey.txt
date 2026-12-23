@@ -1,0 +1,18 @@
+# Chaos in Windup under ASan/UBSan: random gestures over the tray, the rim, the board and the map, from a first play and
+# from a loop level; afterwards a real screen.
+reset
+profile Ana 6
+app windup
+wait 600
+monkey 400 61
+expect-screen *
+reset
+profile Ana 9
+app windup
+wait 1000
+tap 80 134
+wait 600
+dbg level 13
+wait 600
+monkey 400 62
+expect-screen *
