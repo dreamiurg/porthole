@@ -113,7 +113,6 @@ function atlasPaint(view, selected = 0) {
     const patch = Math.sin(x / 7 + Math.sin(y / 5)) + Math.cos(y / 6 + Math.sin(x / 4)) +
                   .42 * Math.cos((x - y) / 3) + .16 * Math.sin(x + y);
     const latitude = spec.lat - (y - height / 2) * 2 * spec.span / height;
-    if (ids[n] === selected) return picked;
     if (ids[n] === atlasPortugal && spec === omnLand.atlantic) return patch > .5 ? shine : warm;
     if (Math.abs(latitude) > 68 + 3 * patch) return snow;
     if (Math.abs(Math.abs(latitude) - 24) < 8 + patch) return patch > .2 ? sand : dune;
@@ -135,9 +134,10 @@ function atlasPaint(view, selected = 0) {
       const id = ids[n];
       let rgb;
       if (!id) rgb = water(n, x, y);
+      else if (id === selected) rgb = picked;
       else if (!ids[n - 1] || !ids[n - 240]) rgb = id === atlasPortugal ? shine : surf;
       else if (!ids[n + 1] || !ids[n + 240]) rgb = rim;
-      else if (ids[n + 1] !== id || ids[n + 240] !== id) rgb = border;
+      else if (omnLand.names[id] && (ids[n + 1] !== id || ids[n + 240] !== id)) rgb = border;
       else rgb = terrain(n);
       const k = n * 4;
       pixels.data[k] = rgb[0]; pixels.data[k + 1] = rgb[1]; pixels.data[k + 2] = rgb[2]; pixels.data[k + 3] = 255;
@@ -211,6 +211,20 @@ function atlasChart(view, visited, onPick) {
   };
 }
 
+function atlasHit(ids, x, y) {
+  if (x < 0 || x >= 240 || y < 0 || y >= 240) return 0;
+  const col = Math.floor(x);
+  const n = Math.floor(y) * 240 + col;
+  // A coastal town can round onto the surf at this scale. Only snap to
+  // land when the adjoining pixels agree on a single shore.
+  let id = ids[n];
+  if (id === 0) {
+    const coast = new Set([col > 0 && ids[n-1], col < 239 && ids[n+1], ids[n-240], ids[n+240]].filter(Boolean));
+    if (coast.size === 1) id = coast.values().next().value;
+  }
+  return omnLand.names[id] ? id : 0;
+}
+
 function atlasGlobe(view, visited, onPick) {
   const { map, ids, tag, pin, ctx, local } = view;
   let lon = -11, lat = 21, selected = 0, marker, drag, visible;
@@ -231,8 +245,7 @@ function atlasGlobe(view, visited, onPick) {
       pin(marker, visited.includes("lisbon"));
     }
     link.firstChild.textContent = visible ? "Portugal" : "Find Portugal";
-    const text = selected ? omnLand.names[selected] : "Drag to spin\nTap a country";
-    if (name.firstChild.textContent !== text) name.firstChild.textContent = text;
+    name.firstChild.textContent = selected ? omnLand.names[selected] : "Drag to spin\nTap a country";
   }
   function turn(x, y) {
     lat = Math.max(-90, Math.min(90, y));
@@ -259,7 +272,7 @@ function atlasGlobe(view, visited, onPick) {
   map.onpointerup = e => {
     if (!drag || !e.isPrimary || drag.moved) return;
     const [x, y] = local(e);
-    selected = ids[Math.floor(y) * 240 + Math.floor(x)] || 0;
+    selected = atlasHit(ids, x, y);
     if (selected === atlasPortugal || (visible && Math.hypot(x - marker[0], y - marker[1]) < (selected ? 7 : 14))) onPick("atlantic");
     else spin();
   };
