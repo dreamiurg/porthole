@@ -15,6 +15,7 @@
 namespace {
 constexpr uint8_t GAME = 7;
 constexpr uint32_t STEP = 5;             // the room's clock step, ms
+constexpr uint32_t TAP_HEARD_MS = 100;   // a tap reaches the host in clean air by then: a frame here (40 ms), the air, one there
 
 struct Room;
 struct Board {
@@ -25,7 +26,8 @@ struct Board {
   uint32_t tapAt = 0, againAt = 0;             // 0: never
   uint32_t offAt = 0, onAt = 0;                // loses power at offAt (0: never), boots again at onAt (0: stays off)
   bool off = false, retapped = false;          // retapped: tapped out and back in
-  int inAtLock = -1;                           // in when the room's first party locked (-1: none locked yet)
+  uint32_t inFrom = 0;                         // when its kid last tapped in
+  int inAtLock = -1;                           // in, its tap heard, when the room's first party locked (-1: none locked yet)
   Board(Room& r, uint32_t addr, int i);
 };
 
@@ -135,12 +137,14 @@ void power(Board& k, uint32_t t) {
 
 // One frame of one board's loop: its taps fall on its first frame after their moment (a stall delays them).
 void frame(Room& r, Board& k, uint32_t t) {
+  const bool was = k.p.amIn();
   if (k.tapAt && t >= k.tapAt) { k.p.tap(); k.tapAt = 0; }
   if (k.againAt && t >= k.againAt) {
     k.againAt = 0;
     k.p.tap();
     if (r.thirds > 0 && !k.p.amIn()) { r.thirds--; k.tapAt = t + r.rng.range(100, 1500); k.retapped = true; }
   }
+  if (k.p.amIn() && !was) k.inFrom = t;
   k.p.tick(k.clock0 + t);
   sane(k.p);
 }
@@ -156,7 +160,7 @@ void run(Room& r, uint32_t from, uint32_t to) {
       if (!k->link.stalled() && t >= k->next) { k->next = t + k->period; frame(r, *k, t); }
       locked = locked || k->p.locked();
     }
-    if (locked) for (auto& k : r.b) if (k->inAtLock < 0) k->inAtLock = k->p.amIn();
+    if (locked) for (auto& k : r.b) if (k->inAtLock < 0) k->inAtLock = k->p.amIn() && t - k->inFrom >= TAP_HEARD_MS;
   }
 }
 
@@ -186,7 +190,7 @@ void settled(Room& r) {
     if (!p.amIn()) { assert(!p.locked()); continue; }
     in++;
     waiting += !p.locked();
-    if (!p.locked() || p.left() == 1) { strays += k->inAtLock == 1; continue; }   // in late: that's the next game
+    if (!p.locked() || p.left() == 1) { strays += k->inAtLock == 1; continue; }   // in late, or as it locked: that's the next game
     bool seen = false;
     for (uint32_t s : sessions) seen = seen || s == p.session();
     if (!seen) sessions.push_back(p.session());
@@ -215,9 +219,9 @@ void room(uint32_t seed, const chaos::Faults& f, chaos::Stats& st) {
 // Rooms that failed before their fix (chaos findings 2026-12-09), replayed with the fast set: 4 (4330: a rebooted board
 // slips back into its old party), and the lock rule's own (471: a lock heard late, 1281: tapped in again after it, 956:
 // a board flipping between two locks, 5715: tapped out at the lock and in again at once), and two of the first nightly
-// sweep's power-cycled rooms (15926004, 15930285).
+// sweep's power-cycled rooms (15926004, 15930285), and 16174422 (a kid back in on the very step the others lock).
 const chaos::Fixed FIXED[] = {{4330, "home"},       {471, "bursty"},       {1281, "bursty"}, {956, "lossy"},
-                              {5715, "clean"},       {15926004, "clean"}, {15930285, "outages"}};
+                              {5715, "clean"},       {15926004, "clean"}, {15930285, "outages"}, {16174422, "clean"}};
 
 int main(int argc, char** argv) {
   return chaos::sweep(argc, argv, 90, room, FIXED, (int)(sizeof FIXED / sizeof *FIXED));
