@@ -1,7 +1,9 @@
-// Where the board was when it crashed. A watchdog reset or a panic keeps RTC memory (RTC_NOINIT_ATTR, board.cpp), so
-// the main loop writes the phase it is in, the screen on the glass and the radio job running into a Record, and the
-// task watchdog's ISR adds the task each core was running. The next boot takes it once (crumb::take) and `crashed`
-// carries it (docs/telemetry-events.md). A power-off loses RTC memory: the magic is wrong then, and nothing is read.
+// Where the board was when it crashed. A watchdog reset or a panic keeps memory that no boot clears, so the main loop
+// writes the phase it is in, the screen on the glass and the radio job running into a Record, and the task watchdog's
+// ISR adds the task each core was running. There are two of it (board.cpp), one in RTC memory and one in internal RAM:
+// one crash seen as `wdt` came back without the RTC one. The likely cause, not confirmed on a board: the RTC watchdog's
+// system reset resets the RTC side too. The next boot takes whichever is left, once (crumb::take), and `crashed`
+// carries it (docs/telemetry-events.md). A power-off loses both: the magic is wrong then, and nothing is read.
 // Plain names only, nothing about the kid. Host-tested in host/test_crumb.cpp.
 #pragma once
 #include <stdint.h>
@@ -53,7 +55,7 @@ struct Seen {
   char core0[NAME], core1[NAME];   // empty unless the task watchdog fired
   long ms;                         // in the stage when the watchdog fired; -1 without it
 };
-// False when the record is not one (a power-on: RTC memory is noise). Either way the record starts over.
+// False when the record is not one (a power-on: the memory is noise). Either way the record starts over.
 inline bool take(Record& r, Seen& out) {
   const bool ok = r.magic == MAGIC;
   if (ok) {
@@ -67,5 +69,10 @@ inline bool take(Record& r, Seen& out) {
   }
   start(r);
   return ok;
+}
+// The two copies: the RTC one if it is a record, else the RAM one. Both start over.
+inline bool take(Record& rtc, Record& ram, Seen& out) {
+  const bool fromRam = take(ram, out);
+  return take(rtc, out) || fromRam;   // a false take leaves out as it was
 }
 }  // namespace crumb

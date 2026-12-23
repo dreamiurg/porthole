@@ -10,7 +10,7 @@ namespace board {
 constexpr int LCD_W = 480, LCD_H = 480;
 
 void init();
-// Where the board is (crumb.h), kept in RTC memory for the boot after a crash. stage(): the loop's phase; job(): the
+// Where the board is (crumb.h), kept through a reset for the boot after a crash. stage(): the loop's phase; job(): the
 // radio job on core 0 (crumb::NO_JOB when none); screen(): the shell's screen name, copied only when it changes.
 void stage(crumb::Stage s);
 void job(uint8_t j);

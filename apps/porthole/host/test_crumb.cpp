@@ -1,5 +1,7 @@
-// The crash breadcrumb (firmware/crumb.h): what a watchdog reset leaves for the next boot, and nothing from a power-on.
+// The crash breadcrumb (firmware/crumb.h): what a crash leaves for the next boot, whichever copy the reset kept, and
+// nothing from a power-on.
 #include "host/check.h"
+#include <initializer_list>
 #include <stdio.h>
 #include <string.h>
 #include "firmware/crumb.h"
@@ -47,7 +49,31 @@ static void garbled() {
   for (int i = 0; i < crumb::JOB_COUNT; i++) assert(strcmp(crumb::jobName((uint8_t)i), "?"));
 }
 
+// Two copies, and each kind of reset may take one: what the next boot reads.
+static void resetKinds() {
+  static const struct { const char* kind; bool rtc, ram, seen; } K[] = {
+    {"core reset: a panic, a task or interrupt watchdog", true, true, true},
+    {"system reset that took the RTC side: the RTC watchdog", false, true, true},
+    {"internal RAM reused before the app started", true, false, true},
+    {"chip reset: a power-on", false, false, false}};
+  static crumb::Record rtc, ram;
+  for (const auto& k : K) {
+    for (auto* c : {&rtc, &ram}) {
+      crumb::start(*c);
+      c->stage = crumb::ST_SLEEP; c->job = 5; crumb::copyName(c->screen, "launcher");
+    }
+    if (!k.rtc) memset(&rtc, 0xA5, sizeof rtc);
+    if (!k.ram) memset(&ram, 0x5A, sizeof ram);
+    s = {};
+    const bool seen = crumb::take(rtc, ram, s);
+    if (seen != k.seen) puts(k.kind);
+    assert(seen == k.seen);
+    if (seen) assert(!strcmp(s.stage, "sleep") && !strcmp(s.job, "clock") && !strcmp(s.screen, "launcher"));
+    assert(crumb::take(rtc, ram, s) && !strcmp(s.stage, "none"));   // both fresh: the next crash reads its own run only
+  }
+}
+
 int main() {
-  powerOn(); watchdog(); panic(); garbled();
+  powerOn(); watchdog(); panic(); garbled(); resetKinds();
   puts("crumb: a crash's stage, screen, job and cores reach the next boot once; a power-on reads nothing");
 }

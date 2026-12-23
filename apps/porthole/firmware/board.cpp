@@ -408,19 +408,23 @@ static const int PIN_SD_CLK = PIN_LCD_SPI_CLK, PIN_SD_CMD = PIN_LCD_SPI_MOSI, PI
 bool mountSd() { return SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0) && SD_MMC.begin("/sdcard", true); }
 
 // ---- crash breadcrumb (crumb.h) ----
-RTC_NOINIT_ATTR static crumb::Record g_crumb;
+RTC_NOINIT_ATTR static crumb::Record g_crumbRtc;
+__NOINIT_ATTR static crumb::Record g_crumbRam;   // a second copy: a `wdt` reset came back without the RTC one (crumb.h)
+static crumb::Record* const CRUMBS[] = {&g_crumbRtc, &g_crumbRam};
 static crumb::Seen g_seen;
 static bool g_hadCrumb = false;
-void stage(crumb::Stage s) { g_crumb.stage = s; g_crumb.stageMs = millis(); }
-void job(uint8_t j) { g_crumb.job = j; }
+void stage(crumb::Stage s) { const uint32_t ms = millis(); for (auto* r : CRUMBS) { r->stage = s; r->stageMs = ms; } }
+void job(uint8_t j) { for (auto* r : CRUMBS) r->job = j; }
 void screen(const char* name) {
   static const char* last = nullptr;
-  if (name != last) { last = name; crumb::copyName(g_crumb.screen, name); }
+  if (name == last) return;
+  last = name;
+  for (auto* r : CRUMBS) crumb::copyName(r->screen, name);
 }
 const crumb::Seen* lastCrash() { return g_hadCrumb ? &g_seen : nullptr; }
 
 void init() {
-  g_hadCrumb = crumb::take(g_crumb, g_seen);   // first: nothing has written a stage yet
+  g_hadCrumb = crumb::take(g_crumbRtc, g_crumbRam, g_seen);   // first: nothing has written a stage yet
   stage(crumb::ST_SETUP);
   // initArduino() opened nvs before setup() and kept no answer: asked again only when it is still shut (no erase here).
   nvs_stats_t st;
@@ -443,11 +447,13 @@ void init() {
 }  // namespace board
 
 // The task watchdog's ISR calls this (a weak hook in ESP-IDF) just before its panic: which task each core was running.
-// ISR-safe calls only; the names stay in RTC memory through the reset.
+// ISR-safe calls only; the names stay in the records through the reset.
 extern "C" void esp_task_wdt_isr_user_handler(void) {
-  for (int c = 0; c < 2; c++) crumb::copyName(board::g_crumb.core[c], pcTaskGetName(xTaskGetCurrentTaskHandleForCore(c)));
-  board::g_crumb.firedMs = millis();
-  board::g_crumb.fired = 1;
+  for (auto* r : board::CRUMBS) {
+    for (int c = 0; c < 2; c++) crumb::copyName(r->core[c], pcTaskGetName(xTaskGetCurrentTaskHandleForCore(c)));
+    r->firedMs = millis();
+    r->fired = 1;
+  }
 }
 
 // A crash writes no core dump (the framework's is on, into the coredump partition from its start): one bigger than the
