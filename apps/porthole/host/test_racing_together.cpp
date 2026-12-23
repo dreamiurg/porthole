@@ -1076,6 +1076,32 @@ void waiterNotAlone() {
   assert(r[2].screen() == Game::Screen::Tracks && !r[2].g.duo().on && r[2].g.duo().mates == 2);
 }
 
+// Left out right after a first race alone: that race's Results (one big Again, its stars) are not this page's.
+void waiterAfterFirstRace() {
+  Room r(3);
+  r.asleep[0] = r.asleep[1] = true;
+  r[2].g.leave();
+  r[2].enter(r.radio[2].get(), nullptr);
+  r.wait(5000);
+  r.hold(2);
+  r.wait(1500);
+  assert(r[2].screen() == Game::Screen::Race);
+  r[2].g.debugCmd("lastlap");
+  r.wait(8000);
+  assert(r[2].screen() == Game::Screen::Results);
+  r.tap(2, paint::FIRST_TRACKS);
+  r.asleep[0] = r.asleep[1] = false;
+  r.wait(600);
+  r.join();
+  r.wait(600);
+  for (int i : {0, 1}) r.hold(i);
+  r.wait(together::READY_WAIT_MS + 1000);
+  assert(r[2].g.duo().satOut && !r[2].g.duo().stars);
+  r.tap(2, paint::RESULT_TRACKS);
+  r.wait(600);
+  assert(r[2].screen() == Game::Screen::Tracks);
+}
+
 // Results say "paused", not "racing...", of a friend who paused.
 void friendPaused() {
   Room r(2);
@@ -1206,6 +1232,7 @@ int main(int argc, char** argv) {   // an argument: how many seeds of rematches
   lastPickKept();
   leaverSeesFriends();
   waiterNotAlone();
+  waiterAfterFirstRace();
   friendPaused();
   cards();
   friendWalksOff();

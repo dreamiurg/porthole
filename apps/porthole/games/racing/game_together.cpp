@@ -366,6 +366,7 @@ bool Game::tracksTogether() {
 // Locked: everyone in goes to the ring page on the first kid in's last track.
 void Game::joinParty() {
   duo_ = true; raced_ = gone_ = late_ = false; pausedBy_ = nullptr;
+  wasFirst_ = false; starsGot_ = 0; newBest_ = 0;   // the last race's: one left out sees Results with no race of its own
   track_ = save_.last;   // not one looked at in Times since, or a friend's from the last race
   setHost(party_.hostIndex());
   raceId_ = racers_ = 0; readyMs_ = dueMs_ = 0;
