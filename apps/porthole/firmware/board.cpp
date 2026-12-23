@@ -409,7 +409,7 @@ bool mountSd() { return SD_MMC.setPins(PIN_SD_CLK, PIN_SD_CMD, PIN_SD_D0) && SD_
 
 // ---- crash breadcrumb (crumb.h) ----
 RTC_NOINIT_ATTR static crumb::Record g_crumbRtc;
-__NOINIT_ATTR static crumb::Record g_crumbRam;   // the RTC watchdog's system reset can take the RTC one (crumb.h)
+__NOINIT_ATTR static crumb::Record g_crumbRam;   // a second copy: a `wdt` reset came back without the RTC one (crumb.h)
 static crumb::Record* const CRUMBS[] = {&g_crumbRtc, &g_crumbRam};
 static crumb::Seen g_seen;
 static bool g_hadCrumb = false;

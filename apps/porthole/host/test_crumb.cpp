@@ -1,4 +1,5 @@
-// The crash breadcrumb (firmware/crumb.h): what a crash leaves for the next boot, whichever copy the reset kept, and nothing from a power-on.
+// The crash breadcrumb (firmware/crumb.h): what a crash leaves for the next boot, whichever copy the reset kept, and
+// nothing from a power-on.
 #include "host/check.h"
 #include <initializer_list>
 #include <stdio.h>

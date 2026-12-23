@@ -34,12 +34,26 @@ The shell also sends `player_selected` {avatar, age}; the firmware `device_start
 `device_id_changed` {old} (personal level only; every boot while the settings still hold the random id an older build
 made, `old`, so its events can be joined to the chip-made `device`) and `crashed`
 {reset, code, stage, screen, job, ms, core0, core1} after a panic, a watchdog or a brown-out: where the run before was
-(`firmware/crumb.h`, kept through the reset in RTC memory and in internal RAM, whichever is left). `stage` the main loop's phase (`input`, `update_screen`,
-`shell`, `render`, `present`, `light`, `radio`, `serial`, `battery`, `sleep`, `end`, or `setup`), `screen` the
-shell's or the game's screen name, `job` the radio job on core 0 (`telemetry`, `clock`, `zone`, `nearby`, `radar`,
+(`firmware/crumb.h`, kept through the reset in RTC memory and in internal RAM, whichever is left; which resets below).
+`stage` the main loop's phase (`input`, `update_screen`, `shell`, `render`, `present`, `light`, `radio`, `serial`,
+`battery`, `sleep`, `end`, or `setup`), `screen` the shell's or the game's screen name, `job` the radio job on core 0 (`telemetry`, `clock`, `zone`, `nearby`, `radar`,
 `check`, `scan`, `test`, `lookup`, or `none`); after a task watchdog only, `core0` and `core1` the task each core ran
 when it fired and `ms` how long the loop had been in `stage` (else empty and -1). A build from before it sends `reset`
 alone, and so does the anonymous level.
+
+`code` is the chip's own reset number (`soc/reset_reasons.h`), and says what `reset` cannot. Which resets carry the
+location, by the chip's manual (memory outlasts every reset but a power-off; not yet checked on a board):
+
+| `reset` | `code` | Location |
+| --- | --- | --- |
+| `panic`, `task-wdt`, `int-wdt` | 3 or 12 (the panic handler's restart), 7 or 8 (a main watchdog's own) | yes |
+| `wdt` | 9 or 13 (RTC watchdog, the RTC side untouched), 11 or 17 (a main watchdog, CPU only) | yes |
+| `wdt` | 16 (RTC watchdog, the RTC side reset too), 18 (super watchdog) | from the copy in internal RAM: one such crash lost the RTC one |
+| `brownout` | 3, 12 or 15 | if the memory kept its power |
+
+A `wdt` with code 16 is a second failure: ESP-IDF arms that watchdog only around light sleep (1 s), while a panic or a
+restart is handled, and in the bootloader. `stage` `sleep` then points at the sleep; any other, most likely at a panic or a restart that hung.
+A power-on has no location, and sends no `crashed`.
 
 The first-run wizard (`shell/setup.cpp`) sends `setup_finished` {who, wifi} once its last screen shows: `who` 0 (Just
 me), 1 (Me and my kids) or 2 (My kids), `wifi` 1 when a network is saved. Set up again (Settings > Device 2/3) sends it

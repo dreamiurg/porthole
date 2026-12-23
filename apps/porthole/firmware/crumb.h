@@ -1,9 +1,9 @@
 // Where the board was when it crashed. A watchdog reset or a panic keeps memory that no boot clears, so the main loop
 // writes the phase it is in, the screen on the glass and the radio job running into a Record, and the task watchdog's
 // ISR adds the task each core was running. There are two of it (board.cpp), one in RTC memory and one in internal RAM:
-// the RTC watchdog's system reset resets the RTC side too, and a `wdt` crash came back with the RTC one gone. The next
-// boot takes whichever is left, once (crumb::take), and `crashed` carries it (docs/telemetry-events.md). A power-off
-// loses both: the magic is wrong then, and nothing is read.
+// one crash seen as `wdt` came back without the RTC one. The likely cause, not confirmed on a board: the RTC watchdog's
+// system reset resets the RTC side too. The next boot takes whichever is left, once (crumb::take), and `crashed`
+// carries it (docs/telemetry-events.md). A power-off loses both: the magic is wrong then, and nothing is read.
 // Plain names only, nothing about the kid. Host-tested in host/test_crumb.cpp.
 #pragma once
 #include <stdint.h>
