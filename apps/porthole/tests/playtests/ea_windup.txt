@@ -2,7 +2,8 @@
 # empty WIND UP lights the tray; after a miss the robot stays where it stopped, the program kept, until the next run or a
 # change; a fixed program wins; a tile too many wins the star but no key; STEP does one tile at a time; "again" repeats
 # the tile before it, "all again" everything before it, a counter ticks as they run, one with nothing before it is grey;
-# the map's locks and the hand that points past them; a program left half built; the ending after level 16; solved
+# the map's locks and the hand that points past them; a program left half built; a jump
+# tile from level 17, two squares in one step, over a block, a bump when it cannot land; the ending after level 24; solved
 # levels, keys and the level last opened are there after a restart.
 reset
 profile Ana 7
@@ -364,7 +365,84 @@ wait 2600
 snap windup_nested_run
 wait 26000
 expect-screen windup_win
+# a jump: in the tray from level 17, one step, a bump where it cannot land
+dbg level 16
+wait 600
+tap 42 58
+wait 100
+expect tiles=0
+dbg level 17
+wait 600
+expect tiles=0
+ui-check windup_build_jump
+snap windup_jump_tray
+tap 42 58
+wait 100
+expect prog=J
+tap 102 112
+wait 700
+snap windup_jump_bump
+wait 1500
+expect robot=240
+expect glow=0
+tap 121 27
+wait 700
+tap 80 89
+wait 100
+tap 42 58
+wait 100
+tap 80 89
+wait 100
+expect prog=FJF
+tap 102 112
+wait 1400
+tap 102 112
+wait 550
+snap windup_jump
+wait 1000
+expect robot=210
+expect lit=1
+expect trail=2
+snap windup_jump_trail
+tap 66 112
+wait 5000
+expect-screen windup_win
+# seven slots with repeats: the seventh's cross; and the counter over the jump tile
+dbg level 22
+wait 600
+repeat 3
+tap 34 81
+wait 100
+tap 126 81
+wait 100
+end
+tap 34 81
+wait 100
+tap 17 102
+wait 100
+expect cross=6
+ui-check windup_cross_6_of_7
+snap windup_cross_7
+tap 14 80
+wait 700
+expect prog=2X2X2X
+dbg level 18
+wait 600
+dbg par
+wait 100
+tap 102 112
+wait 1700
+expect round=1
+ui-check windup_jump_round
+snap windup_jump_round
 # the last level: the ending, and again from the map
+dbg level 24
+wait 600
+dbg par
+wait 100
+tap 66 112
+wait 14000
+expect-screen windup_win
 tap 80 112
 wait 600
 expect-screen windup_ending
@@ -373,7 +451,8 @@ snap windup_ending
 tap 80 12
 wait 600
 expect-screen windup_map
-expect world=2
+expect world=3
+snap windup_map_jumps
 tap 116 80
 wait 600
 expect-screen windup_ending
@@ -390,8 +469,8 @@ app windup
 wait 1000
 expect-screen windup_map
 expect world=2
-expect solved=5
-expect keys=4
+expect solved=7
+expect keys=6
 snap windup_after_restart
 tap 44 80
 wait 600

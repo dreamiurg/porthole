@@ -8,8 +8,8 @@
 namespace windup {
 constexpr int SLOTS = 9;   // on the rim; a level opens the first Level::slots of them
 // The repeats come after what they repeat: "again" the one tile before it, "all again" everything before it.
-enum Tile : uint8_t { FORWARD, LEFT, RIGHT, AGAIN2, AGAIN3, AGAIN4, ALL2, ALL3, ALL4, TILES };
-constexpr char LETTERS[] = "FLR234XYZ";   // a tile each, as Level::par writes them
+enum Tile : uint8_t { FORWARD, LEFT, RIGHT, JUMP, AGAIN2, AGAIN3, AGAIN4, ALL2, ALL3, ALL4, TILES };
+constexpr char LETTERS[] = "FLRJ234XYZ";   // a tile each, as Level::par writes them
 inline bool isRepeat(uint8_t t) { return t >= AGAIN2; }
 inline bool isAll(uint8_t t) { return t >= ALL2; }
 inline int times(uint8_t t) { return (t - AGAIN2) % 3 + 2; }   // in all, the first time too
@@ -36,7 +36,7 @@ inline int afterLast(uint16_t gaps, int n) { return n ? seat(gaps, n - 1) + 1 : 
 inline int firstOpen(uint16_t gaps, int n) { return gaps ? __builtin_ctz(gaps) : n; }
 
 inline bool earnsKey(const Program& p, int level) { return p.n <= par(level); }
-inline bool taught(int level, uint8_t tile) { return level >= (isAll(tile) ? FIRST_ALL : isRepeat(tile) ? FIRST_AGAIN : 0); }   // in the tray yet
+inline bool taught(int level, uint8_t tile) { return level >= (isAll(tile) ? FIRST_ALL : isRepeat(tile) ? FIRST_AGAIN : tile == JUMP ? FIRST_JUMP : 0); }   // in the tray yet
 
 struct Robot { int8_t x = 0, y = 0; uint8_t dir = 0; };   // dir: 0 up, 1 right, 2 down, 3 left
 struct Board {
