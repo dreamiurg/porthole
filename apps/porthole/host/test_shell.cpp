@@ -587,6 +587,7 @@ static void recordV3() {
 }
 
 static void recordV2V3(shell::Record r);
+static void recordV5(shell::Record r);
 // Daily cap, v2 record fields: a v1 record (44 bytes) still loads, with nothing played today.
 static void recordV1() {
   shell::Record r = draft("Sam", 8, 1234); r.playSec = 42; shell::seal(r);
@@ -603,6 +604,7 @@ static void recordV1() {
   crc = os::crc32(wrong, sizeof wrong - 4); memcpy(wrong + sizeof wrong - 4, &crc, 4);
   assert(!shell::loadRecord(wrong, sizeof wrong, out));   // a v1 header on a v2-sized blob is not a record
   recordV2V3(r);
+  recordV5(r);
   recordV3();
 }
 // r as an older version would have stored it: its first `size` bytes, then a crc
@@ -622,6 +624,22 @@ static void recordV2V3(shell::Record r) {
   assert(shell::loadRecord(blob, shell::REC_V4_SIZE, out) && skills::get(out.book, skills::ADD_SUB).theta == 300);
   assert(out.newsSeen == 0 && out.newsFrom == 0 && out.version == shell::REC_VERSION);
   assert(shell::loadRecord(&r, sizeof r, out) && out.stars == 9 && out.newsSeen == 3 && out.newsFrom == 4);
+}
+// a v5 record (16 cleared dots) keeps every one of them, and the 48 entries after start not cleared
+static void recordV5(shell::Record r) {
+  shell::Record out; uint8_t blob[sizeof r];
+  r.stars = 9; r.newsSeen = 20; r.newsFrom = 5; r.newsTiles = 0x8005; r.newsSpots = 0x4002;
+  memset(r.newsHi, 0xff, sizeof r.newsHi);   // not in a v5 blob
+  oldRecord(r, 5, shell::REC_V5_SIZE, blob);
+  assert(shell::loadRecord(blob, shell::REC_V5_SIZE, out) && out.version == shell::REC_VERSION && out.size == sizeof out);
+  assert(!strcmp(out.name, r.name) && out.stars == 9 && out.newsSeen == 20 && out.newsFrom == 5);
+  for (int n = 1; n <= 80; n++) {
+    assert(shell::newsDone(out, n, false) == (n <= 5 || n == 7 || n == 20));
+    assert(shell::newsDone(out, n, true) == (n < 5 || n == 6 || n == 19));
+  }
+  shell::Record again; shell::newsMark(out, 68, false); shell::seal(out);   // the last of the 64: nothing slides, and it is stored
+  assert(shell::loadRecord(&out, sizeof out, again) && again.newsFrom == 5 && shell::newsDone(again, 68, false) && shell::newsDone(again, 20, false));
+  blob[96] ^= 1; assert(!shell::loadRecord(blob, shell::REC_V5_SIZE, out));   // still CRC-checked
 }
 
 // 25 min a day per profile, alone or not; used up means resting until local midnight, then a fresh budget.
@@ -2110,6 +2128,20 @@ static void newsLinesOrder() {
   assert(shell::newsLines(e, 8, {0, 1000, ok}, out, 5) == 4 && out[0] == 6);   // no clock: the 61-day-old game is news
   assert(shell::newsLines(e, 8, {8, NOW, ok}, out, 5) == 0);
 }
+// The 64-entry window of cleared dots: marks inside it touch no other entry; past it, it slides.
+static void newsWindow() {
+  for (const bool spot : {false, true}) {
+    shell::Record r{}; r.newsFrom = 1;
+    for (int n = 2; n <= 64; n += 2) shell::newsMark(r, n, spot);   // every other one of 64: the rest keep their dots
+    for (int n = 1; n <= 64; n++) assert(shell::newsDone(r, n, spot) == (n % 2 == 0) && !shell::newsDone(r, n, !spot));
+    assert(r.newsFrom == 1);
+    shell::newsMark(r, 67, spot);   // slides by 3: 1 and 3 fall out as done, 5 to 63 stay as they were
+    assert(r.newsFrom == 4 && shell::newsDone(r, 3, spot) && shell::newsDone(r, 3, !spot));
+    for (int n = 4; n <= 68; n++) assert(shell::newsDone(r, n, spot) == (n == 67 || (n <= 64 && n % 2 == 0)));
+    shell::newsMark(r, 200, spot);   // past the whole window: only the new one is in it
+    assert(r.newsFrom == 137 && shell::newsDone(r, 200, spot) && !shell::newsDone(r, 137, spot) && !shell::newsDone(r, 199, spot));
+  }
+}
 // What a kid has seen is theirs and on flash: a new kid has nothing new; a kid from before has all of it; a tile's dot
 // goes once its game opens, a spot's once it is tapped; nothing new to clear writes nothing.
 static void kidNewsRecord() {
@@ -2121,9 +2153,8 @@ static void kidNewsRecord() {
   assert(!k.tileDot("crago", now + 200 * 86400u));   // long past its 60 days
   k.open("crago", now); assert(k.isNew("books") && !k.isNew("rivals"));
   shell::Profiles again; shell::loadAll(st, again); k.load(st, again, id);   // kept on flash
-  // Another game's dot stays while inside the 16-entry window. Known limit (news.cpp's shortcut): Pets Club's entry 21
-  // slid the window past Sand Jar's entry 5, so its dot fell out with Pets Club opened; a wider record lifts it.
-  assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && !k.tileDot("sandjar", now));
+  // Opening one game clears no other's dot, the oldest entry's (Sand Jar) included.
+  assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && k.tileDot("sandjar", now));
   k.open("crago", now); k.seen("books"); assert(!k.isNew("books"));
   int w = st.writes; k.seen("books"); k.open("crago", now); assert(st.writes == w);
   shell::loadAll(st, again); k.load(st, again, id); k.open("crago", now); assert(!k.isNew("books"));
@@ -2141,7 +2172,6 @@ static bool dotAt(const ui::Box& b) { return gfx::fb[(b.y + 4) * 160 + b.x + b.w
 // the tiles keep their dots until opened; Pets Club gets its spot through AppEnter; a new kid sees none of it.
 static void newsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0;
-  // The second game's news sits inside the 16-entry window (news.cpp's shortcut lets an older dot fall out).
   NewsApp pets("Pets Club", "crago"), sand("Invisible Life", "invlife"); App* const list[2] = {&pets, &sand};
   bootWithoutHours(sh, st, list, 2); sh.createProfile("Sam", 8, "");
   frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(0, 2)));   // new: nothing is news to Sam
@@ -2676,7 +2706,7 @@ int main() {
   resetAllLimits();
   versions();
   systemMenuWayIn();
-  newsLinesOrder(); kidNewsRecord(); newsFlow();
+  newsLinesOrder(); newsWindow(); kidNewsRecord(); newsFlow();
   scanList();
   textEntry();
   records();

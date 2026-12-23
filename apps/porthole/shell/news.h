@@ -1,7 +1,7 @@
 // Kid news: after an update, "New for Sam!" with a line per game that got something (one or two screens), and a red
 // dot on each new game's tile and on new buttons inside games until the kid opens or taps them. The entries are
 // news.toml (shell/news_entries.h, made by tools/news.py); what earns one and how it reads: "Kid news" in AGENTS.md.
-// What each kid has seen is in their profile record (v4), so it goes with them.
+// What each kid has seen is in their profile record, so it goes with them.
 #pragma once
 #include <stdint.h>
 #include "app.h"
@@ -18,7 +18,10 @@ constexpr uint32_t NEWS_DAYS = 60;   // an entry is news this long after its day
 constexpr uint32_t NEWS_CLOCK_SET = 1767225600;   // 2026-01-01
 
 // Entry numbers are 1-based places in news.toml; 0 is none. What a kid has seen is in their Record (newsSeen, newsFrom,
-// newsTiles, newsSpots: shell/profiles.h), so it goes with the profile.
+// newsTiles, newsSpots, newsHi: shell/profiles.h), so it goes with the profile.
+constexpr int NEWS_WINDOW = 64;   // entries whose cleared dots a Record keeps; one before the window is done
+bool newsDone(const Record& r, int number, bool spot);   // its dot is cleared: the spot's, or the tile's
+void newsMark(Record& r, int number, bool spot);         // clears it; slides the window up when it must
 bool newsCurrent(const NewsEntry& e, uint32_t nowSec);   // not gone and still within NEWS_DAYS
 // The lines of the "New for" screen, at most max, as entry indexes: one per game (its biggest entry, the newest of
 // equals), in NewsSize order from NEWS_GAME, newest first. Entries past `after` (1-based) whose ok[] is true count.
@@ -45,8 +48,6 @@ class KidNews final : public NewSpots {
   const char* store_ = "";   // the open game's
   uint32_t now_ = 0;
   const Record& rec() const { return p_->rec[id_]; }
-  bool done(int number, bool spot) const;
-  void mark(int number, bool spot);   // done; slides the 16-entry window up when it must
   void save();
 };
 }  // namespace shell
