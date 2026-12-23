@@ -19,9 +19,9 @@ int bells(const Book& b) {
   return n;
 }
 
-int total(const Book& b) {
+int total(const Book& b, unsigned mask) {
   int n = 0;
-  for (auto f : b.found) n += count(f);
+  for (auto f : b.found) n += count(f & mask);
   return n;
 }
 
@@ -81,19 +81,20 @@ const char* clue(const Book& b, int spot) {
   if (spot < 0) return "All done!";
   if (!spot) return has(b, b.zone, FAMILY) ? "Go home" : "Find 3 babies";
   if (spot == 1) return b.zone == HOLLOW ? "Meet the deer" : "Both at bell";
+  if (note(b.zone, spot)) return "Catch notes";
   if (spot < 5) {
     static const char* const find[] = {"", "Find honey", "Find nuts", "Find gems", "Find hats", "Find quills", "Find fish"};
     return find[kind(b.zone, spot)];
   }
-  if (spot < 8) return "Find babies";
+  if (spot < 8) return b.quest == POST ? "Help family" : "Find babies";
   if (spot < 12) return "Catch lights";
-  return spot == 15 ? "Both open" : "Find chests";
+  return spot == 15 ? "Both at chest" : "Find chests";
 }
 
 const char* story(Zone z) {
   static const char* const lines[] = {
     "Sun on roofs!", "Buds unfold!", "Frogs sing!", "Wings flap!",
-    "Mist rises!", "Gems sparkle!", "Fish dance!", "Rocks hum!",
+    "Mist rises!", "Gems sparkle!", "Fish dance!", "Echo sings!",
     "Bread rises!", "Owls stir!", "Tea is hot!", "Day breaks!"
   };
   return lines[z];

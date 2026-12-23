@@ -24,6 +24,8 @@ constexpr unsigned ALL = (1 << ZONES) - 1;
 constexpr unsigned FOOD = 0x1c, FAMILY = 0xe0, FIREFLIES = 0xf00, COINS = 0x7000;
 constexpr Zone BELLS[] = {BAKERY, WOODS, RUINS, MINE, ECHO, LAKE};
 struct Target { Zone zone; int spot; };
+inline bool note(Zone z, int spot) { return z == ECHO && spot >= 2 && spot < 5; }
+inline bool floats(Zone z, int spot) { return note(z, spot) || (spot >= 8 && spot < 12); }
 inline int count(unsigned mask) { return __builtin_popcount(mask); }
 inline bool has(const Book& b, Zone z, unsigned mask) { return (b.found[z] & mask) == mask; }
 inline bool good(const Book& b) {
@@ -32,7 +34,7 @@ inline bool good(const Book& b) {
 }
 void combine(Book& book, const Book& friendBook);
 int bells(const Book& book);
-int total(const Book& book);
+int total(const Book& book, unsigned mask = 0xffff);
 int kind(Zone z, int spot);
 int firstMissing(const Book& b, Zone z, unsigned mask);
 Target target(const Book& b, Quest quest);

@@ -2,6 +2,10 @@
 
 ![Two travelers exploring the valley](pr.png)
 
+[Return playtest](return/README.md) covers the new turns, door controls,
+collection counters, Echo notes and final hints. The original tests below
+describe the first release.
+
 ## Independent emulator play
 
 An independent tester played two fictional children. Pia, 7, is new to the
@@ -88,8 +92,8 @@ The first natural stop came after finding all four lights in each of two
 houses. More searches then felt similar. On the story run, Pia would have stopped
 after the fourth bell at the Mine exit. Bo wanted to finish. Play continued
 for coverage. Getting around the river and crossing Heights rewarded looking
-for a new route. Echo repeats the gem hunt from Mine. That repetition is a
-remaining pacing risk. The final paired marks change the task from gathering
+for a new route. Echo repeated the gem hunt from Mine in this build.
+The return playtest covers the replacement. The final paired marks change the task from gathering
 to coordinating. A bell, a family reunion or one area of lights can each
 finish a short walk. The map and story still reward a more confident reader.
 The pictures, thread and star do most of the steering work. The tester

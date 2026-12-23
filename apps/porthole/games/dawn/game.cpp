@@ -7,7 +7,10 @@
 
 namespace dawn {
 namespace {
-constexpr uint8_t VERSION = 3;
+// Both players must see the same moving targets and follow the same route.
+constexpr uint8_t VERSION = 4;
+constexpr uint8_t LOBBY = 0x30 | VERSION;
+static_assert(VERSION < 16);
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -62,7 +65,7 @@ void Game::join(bool tilted) {
   filter_.reset();
   lost_ = false;
   session_ = 0;
-  party_.begin(radio_, ID);   // anonymous: keep the default empty name and avatar
+  party_.begin(radio_, LOBBY);   // anonymous: keep the default empty name and avatar
   party_.setCheck(valid);
   radio_->start();
   party_.open(true);
@@ -194,10 +197,10 @@ bool Game::atlas(const Input& in) {
       if (party_.selfIndex()) ++request_;
       else state_.book.quest = (Quest)((state_.book.quest + 1) % QUESTS);
       party_.sendNow();
-    } else if (in.tap) { map_ = false; fresh_.shown(ms_); }
+    } else if (in.tap) { map_ = false; back_ = {}; fresh_.shown(ms_); }
     return true;
   }
-  if (state_.phase != FIELD || !ui::clicked(in, MAP_X, MAP_Y, 13)) return false;
+  if (state_.phase != FIELD || !ui::clicked(in, MAP_X, MAP_Y, MAP_R)) return false;
   map_ = true;
   tale_ = false;
   input_.motion = STOP;
@@ -206,10 +209,23 @@ bool Game::atlas(const Input& in) {
   return true;
 }
 
+// Sliding off Back or Map cancels that press. Only a fresh touch can steer.
+bool Game::buttonTouch(const Input& in) const {
+  if (!in.down && !in.tap) return false;
+  const auto beganOn = [&](int x, int y, int r) {
+    const int dx = in.downX - x, dy = in.downY - y;
+    return dx * dx + dy * dy <= r * r;
+  };
+  return beganOn(ui::SIGN_CX, ui::SIGN_CY, ui::SIGN_HIT_R) ||
+         (state_.phase == FIELD && beganOn(MAP_X, MAP_Y, MAP_R));
+}
+
 void Game::control(const Input& in, uint32_t dt) {
   if (atlas(in)) return;
+  if (tilted_) input_.motion = STOP;
+  if (buttonTouch(in)) return;
   if (!tilted_) {
-    if (in.tap || (in.down && in.heldMs > 260 && !down_ && !ui::pressing(in, MAP_X, MAP_Y, 13))) {
+    if (in.tap || (in.down && in.heldMs > 260)) {
       const Point view = camera();
       input_.x = in.x + view.x;
       input_.y = in.y + view.y;
@@ -219,7 +235,6 @@ void Game::control(const Input& in, uint32_t dt) {
     }
     return;
   }
-  input_.motion = STOP;
   if (in.tap && grip_.go()) {
     grip_.begin(howto::TRAY, false);
     filter_.reset();

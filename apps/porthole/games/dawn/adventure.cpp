@@ -25,9 +25,7 @@ void Game::change(Phase phase) {
 }
 
 // Land one step inside the door. A parked pair can turn around immediately.
-static Cell entrance(const World& w, int from) {
-  if (from < 0) return w.start;
-  const Cell d = w.door((Zone)from);
+static Cell entrance(const World& w, Cell d) {
   const Cell above = {d.x, d.y - 1};
   if (d.y > w.height / 2 && !solid(w.at(above.x, above.y))) return above;
   return {d.x, d.y + 1};
@@ -35,10 +33,12 @@ static Cell entrance(const World& w, int from) {
 
 void Game::arrive(Zone z, int from) {
   const World& w = world(z);
-  const Point start = center(entrance(w, from));
+  const Cell gate = from < 0 ? Cell{-1, -1} : w.door((Zone)from);
+  const Point start = center(from < 0 ? w.start : entrance(w, gate));
   for (int i : {0, 1}) {
     player_[i] = Walker(i);
-    player_[i].pos = {start.x + (i ? 9 : -9), start.y};
+    const Command& cmd = i ? peer_.cmd : input_;
+    player_[i].land({start.x + (i ? 9 : -9), start.y}, center(gate), cmd.motion == TIP ? cmd.y : 0);
   }
   state_.book.zone = z;
   state_.book.visited |= 1 << z;
@@ -117,11 +117,11 @@ void Game::flash(int spot) {
   noticeMs_ = ms_;
 }
 
-static bool closeEnough(int i, Point p, Point a, Point b) {
+static bool closeEnough(Zone z, int i, Point p, Point a, Point b) {
   const float near = std::min(distance(a, p), distance(b, p));
   if (i == 1 || i == 15) return near < 17 && std::max(distance(a, p), distance(b, p)) < 28;
-  if (i >= 8 && i < 12) return catches(a, b, p);
-  return near < 14;
+  if (floats(z, i)) return catches(a, b, p);
+  return near < 17;
 }
 
 static bool deliver(Book& b) {
@@ -146,7 +146,7 @@ static bool available(const Book& b, int i) {
 
 Point Game::item(int i) const {
   Point p = center(world(state_.book.zone).spots[i]);
-  if (i >= 8 && i < 12) {
+  if (floats(state_.book.zone, i)) {
     const float angle = state_.beat * (6.2831853f / 4096) + i;
     p.x += roundf(9 * cosf(angle));
     p.y += roundf(6 * sinf(2 * angle));
@@ -159,7 +159,7 @@ void Game::discover() {
   const Zone z = b.zone;
   const Point a = player_[0].pos, c = player_[1].pos;
   for (int i = 0; i < SPOTS; i++) {
-    if (!closeEnough(i, item(i), a, c)) continue;
+    if (!closeEnough(z, i, item(i), a, c)) continue;
     if (!i && deliver(b)) { flash(SPOTS + 1); continue; }
     if (!available(b, i)) continue;
     if (i != 1 || z != HOLLOW) b.found[z] |= 1 << i;

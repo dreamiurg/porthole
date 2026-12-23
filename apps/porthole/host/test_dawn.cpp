@@ -117,6 +117,10 @@ static void valley() {
   assert(target(a, MORNING).zone == HOLLOW && target(a, MORNING).spot == 2);
   a.found[WOODS] |= FAMILY | 1;
   assert(target(a, POST).zone == address(WOODS));
+  a.zone = ECHO;
+  assert(!strcmp(clue(a, 3), "Catch notes") && floats(ECHO, 3) && !floats(MINE, 3));
+  a.found[ECHO] |= (3 << 8) | (1 << 12);
+  assert(total(a, FIREFLIES) == 2 && total(a, COINS | 0x8000) == 1);
   a.found[HOLLOW] = 2;
   assert(!good(a));
 }
@@ -139,7 +143,7 @@ struct Pair {
   Input input[2];
   bool late = false;
 
-  explicit Pair(bool ending) {
+  explicit Pair(bool ending, Zone start = VILLAGE) {
     air.ports = {&left, &right};
     Save slot;
     if (ending) {
@@ -148,12 +152,16 @@ struct Pair {
       for (Zone z : BELLS) slot.book.found[z] = FOOD | 2;
       slot.book.found[HOLLOW] = FOOD;
       seal(slot);
+    } else if (start != VILLAGE) {
+      slot.book.zone = start;
+      slot.book.visited = 1 << start;
+      seal(slot);
     }
     const Profile kid{};
     const SaveSlot blob = {&slot, sizeof slot};
     lan::setRadio(&left); a.enter({&kid, &kid, &blob, 1});
     Save other;
-    other.book.zone = ending ? BAKERY : VILLAGE;
+    other.book.zone = ending ? BAKERY : start;
     other.book.visited = 1 << other.book.zone;
     if (!ending) {
       other.book.found[VILLAGE] = FAMILY;
@@ -171,7 +179,7 @@ struct Pair {
       ms += 33;
       for (int i : {0, 1}) {
         if (i && late && !strcmp(a.screenName(), "dawn_won")) continue;
-        Input in = fingers[i].step(i == seat, x, y, ms);
+        Input in = fingers[i].step(i == seat || seat == 2, x, y, ms);
         in.gx = input[i].gx; in.gy = input[i].gy; in.gz = input[i].gz;
         (i ? b : a).update(0, ms, in);
       }
@@ -180,6 +188,60 @@ struct Pair {
   }
   void both(const char* screen) {
     assert(!strcmp(a.screenName(), screen) && !strcmp(b.screenName(), screen));
+  }
+  // Follow only the visible star. A shortcut through the wrong door loops forever.
+  void followStar() {
+    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    both("dawn_play");
+    for (int step = 0; step < 450; ++step) {
+      Cell tap = {-1, -1};
+      for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
+        auto* p = gfx::fb + y * gfx::W + x;
+        if (*p == art::SUN && p[5] == art::SUN && p[-5] == art::SUN &&
+            p[5 * gfx::W] == art::SUN && p[-5 * gfx::W] == art::SUN) tap = {x, y};
+      }
+      if (tap.x < 0) break;
+      tick(3, 2, tap.x, tap.y);
+      tick(33);
+    }
+    for (auto book : {saved(a), saved(b)})
+      assert(bells(book) == 6 && book.zone == HOLLOW && has(book, HOLLOW, FOOD));
+  }
+  unsigned mapView() {
+    tick(3, 0, 124, 35); tick(20);
+    assert(!strcmp(a.screenName(), "dawn_map"));
+    a.render();
+    const unsigned view = os::crc32(gfx::fb, gfx::W * gfx::H);
+    tick(3, 0, 80, 12); tick(20);
+    return view;
+  }
+  void cancelControls() {
+    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    const unsigned before = mapView();  // Map shows both positions without animation.
+    for (bool back : {true, false}) {
+      tick(9, 0, back ? 80 : 124, back ? 12 : 35);
+      tick(5, 0, 70, 55); tick(40);
+      both("dawn_play");
+      assert(mapView() == before);
+    }
+    tick(3, 0, 70, 55); tick(40);
+    assert(mapView() != before);  // a fresh tap still walks
+  }
+  void doors() {
+    tick(18); tick(3, 0, 110, 110); tick(17); tick(3, 1, 110, 110); tick(190);
+    both("dawn_play");
+    for (auto& in : input) { in.gx = 345; in.gz = -940; }
+    tick(357);  // east across the bridge to Echo
+    for (auto& in : input) { in.gx = 0; in.gy = -345; }
+    tick(20);
+    assert(saved(a).zone == ECHO);
+    tick(16);  // same tilt must not send us straight back
+    assert(saved(b).zone == ECHO);
+    input[0] = input[1] = {};
+    tick(15);
+    for (auto& in : input) { in.gy = -345; in.gz = -940; }
+    tick(30);
+    assert(saved(a).zone == HEIGHTS && saved(b).zone == HEIGHTS);
   }
   void blackout() {
     air.ports = {&left};   // The second player can transmit but cannot hear.
@@ -296,6 +358,9 @@ int main() {
   grove();
   scrolling();
   valley();
+  Pair(false).followStar();
+  Pair(false).cancelControls();
+  Pair(false, HEIGHTS).doors();
   visits();
   puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay and exit OK");
 }
