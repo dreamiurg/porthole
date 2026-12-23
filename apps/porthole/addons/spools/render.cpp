@@ -35,8 +35,8 @@ void status(const View& v) {
     default: s = "Lifted too soon"; c = BAD; break;
   }
   if (!v.reader) { s = "No reader"; c = BAD; }
-  centered(FONT32, s, 125, c);
-  if (v.reader && !v.hasSalt) centered(FONT24, "key: USB spoolkey", 160, DIM);
+  centered(FONT32, s, 118, c);
+  if (v.reader && !v.hasSalt) centered(FONT24, "key: USB spoolkey", 154, DIM);
 }
 
 // The last spool: a ring of its colour (a second colour as the inner band), and what its tag said beside it.
