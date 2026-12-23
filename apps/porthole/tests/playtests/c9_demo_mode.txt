@@ -153,7 +153,10 @@ up
 wait 450
 expect-screen show
 down 80 16
-wait 5000
+wait 3000
+ui-check show-poster-ring-to-admin
+snap c9_poster_ring_to_admin
+wait 2000
 up
 wait 450
 expect-screen sys_admin

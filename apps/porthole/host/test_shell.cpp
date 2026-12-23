@@ -1295,9 +1295,26 @@ static void typeKidCode(Shell& sh, uint32_t& ms, const char* code) {   // the ki
 }
 // Info -> Games: a switch per game, three a page; off hides a game from the launcher and `open`; the last game
 // on stays on; a failed write changes nothing.
+// The strip's ring under a finger, on whatever screen shows it: white filling navy to 1 s (sleep), then green with orange
+// filling over it to 5 s (Admin). Read clockwise: top right of the middle, bottom right, bottom left, top left.
+static void holdRing(Shell& sh, uint32_t& ms, uint32_t heldMs, const char* want) {
+  holdTitle(sh, ms, heldMs);
+  const int at[4][2] = {{84, 8}, {90, 22}, {70, 22}, {76, 8}};
+  for (int i = 0; i < 4; i++) {
+    const uint8_t c = gfx::fb[at[i][1] * gfx::W + at[i][0]];
+    assert(c == (want[i] == 'w' ? C_WHITE : want[i] == 'n' ? C_NAVY : want[i] == 'g' ? C_DKGREEN : C_ORANGE));
+  }
+}
+static void holdRingToAdmin(Shell& sh, uint32_t& ms) {
+  const char* const screen = sh.screenName();
+  holdRing(sh, ms, 10, "wwww"); holdRing(sh, ms, 500, "nnww"); holdRing(sh, ms, 1000, "gggg"); holdRing(sh, ms, 1500, "oggg");
+  holdRing(sh, ms, 3000, "oogg"); holdRing(sh, ms, 4999, "oooo");
+  Input off{}; off.released = true; off.downX = 80; off.downY = 16; off.x = 80; off.y = 60;   // slid off: neither
+  frame(sh, ms, off); assert(!sh.takeSleep() && on(sh, screen));
+}
 // The top strip's sleep hold (a user decision of 2026-12-09): held 1 s and let go there, the board sleeps; let go
-// sooner, or slid off, nothing; held on to 5 s, Admin and no sleep. The ring fills over the second. Demo mode's
-// launcher has the same strip.
+// sooner, or slid off, nothing; held on to 5 s, Admin and no sleep. The ring fills over the second, then
+// again in orange to 5 s. Demo mode's launcher and posters have the same strip.
 static void sleepHold() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys;
   StubApp a("One"); App* const list[1] = {&a};
@@ -1309,22 +1326,22 @@ static void sleepHold() {
     frame(sh, ms, up);
     return sh.takeSleep();
   };
-  auto ringAt = [&](uint32_t heldMs) {   // the ring's top-middle block, under a press held heldMs
-    holdTitle(sh, ms, heldMs); const uint8_t c = gfx::fb[8 * gfx::W + 80];
-    frame(sh, ms, Input{}); return c;
-  };
   for (int i = 0; i < 10; i++) assert(!hold(120, 80, 16));     // ten short taps: never
   for (int i = 0; i < 10; i++) assert(hold(1000, 80, 16));     // ten holds: every time
   assert(!hold(900, 80, 16));                                  // let go before the ring is full
   assert(!hold(1500, 80, 60));                                 // slid off the strip
   assert(!sh.takeSleep() && on(sh, "picker"));
-  assert(ringAt(500) == C_NAVY && ringAt(10) == C_WHITE && ringAt(1000) == C_DKGREEN);
+  holdRingToAdmin(sh, ms);
   frame(sh, ms, Input{}); assert(gfx::fb[8 * gfx::W + 80] == C_SKY);   // no ring without a finger
   holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_info"));   // held on: Admin
   sh.debugCmd("demo"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
+  holdRingToAdmin(sh, ms);
   assert(!hold(300, 80, 16) && hold(1200, 80, 16));
   for (int i = 0; i < 90; i++) frame(sh, ms, Input{});   // a minute asleep: no posters meanwhile
   assert(on(sh, "launcher")); sh.woke(ms); frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // nor once woken
+  for (int i = 0; i < 90 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // left alone: the same strip over the posters
+  assert(on(sh, "show")); holdRingToAdmin(sh, ms);
+  holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_admin"));
 }
 // Laid face down and still for two seconds (os/facedown.h): the same sleep as the strip's hold, on any screen, a
 // game's save written first; a finger, a flip back, or Device 3/3's switch off and it never comes. A board with no
