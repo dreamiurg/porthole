@@ -18,6 +18,7 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 | Shell (picker, launcher, rest) | 160x160 | 3x | 32, shared (`os/palette.h`) | The grown-ups' menu is native type, on its own screens |
 | Pets Club | 160x160 | 3x | 32, shared with the shell | Ukrainian words are native anti-aliased text over the grid (the 8x8 font has no Cyrillic) |
 | Spooky (Pumpkin Hide & Seek) | 160x160 | 3x | 19, its own | |
+| Dawn | 160x160 | 3x | 32, its own | |
 | Star Fighter | 160x160 | 3x | 24, its own | |
 | Kiwi | 160x160 | 3x | 19, its own (not checked on screen) | Words are native anti-aliased Andika Bold (the books' reading font) on solid panels (the bubble, the tiles) |
 | Rimshot | 160x160 | 3x | 26, its own | Bricks rasterised once a wave from their ring data; a 3x5 pixel font |

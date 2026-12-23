@@ -1,4 +1,4 @@
-# The launcher's picture grid: every game switched on, six a page, eighteen on three pages; a finger on a tile names its
+# The launcher's picture grid: every game switched on, six a page, nineteen on four pages; a finger on a tile names its
 # game; sliding off opens nothing; a tap opens the game and the launcher comes back to the same page.
 reset
 tilt 0 1000 0
@@ -7,7 +7,7 @@ wait 600
 expect-screen launcher
 expect home_tiles=6
 expect home_first=crago
-expect home_pages=3
+expect home_pages=4
 ui-check launcher_page1
 snap lp0_page1
 down 124 104
@@ -34,6 +34,22 @@ wait 600
 expect-screen launcher
 expect home_page=1
 snap lp3_back_on_page2
+tap 96 135
+wait 600
+expect home_page=2
+ui-check launcher_page3
+tap 96 135
+wait 600
+expect home_page=3
+expect home_tiles=1
+expect home_first=dawn
+expect workshop=0
+ui-check launcher_page4
+snap lp4_dawn
+tap 64 135
+wait 600
+tap 64 135
+wait 600
 tap 64 135
 wait 600
 expect home_page=0

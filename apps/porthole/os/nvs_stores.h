@@ -19,7 +19,8 @@ static_assert(LOG_BYTES + NVS2_BYTES == 0x10000, "partitions.csv's coredump size
 // "howto": what each kid has finished and when they last opened each game, for the how-to card (shell/teach.h).
 // "device": device-wide switches added after the split (Settings > Device 3/3's "Sleep face down").
 // "windup": Windup's solved levels and gold keys per player.
-constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup"};
+// "dawn": Dawn's chapter progress per player.
+constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup", "dawn"};
 inline bool second(const char* ns) {
   for (const char* n : NVS2)
     if (!strcmp(n, ns)) return true;
