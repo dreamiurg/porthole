@@ -1,5 +1,5 @@
-// Kaleidoscope: a tilt toy. The whole round glass is a rosette of mirrored, glowing glass: tilting carries the pieces, a
-// shake scatters them, a tap pours the next of five sets, a held finger keeps the picture still. Nothing to win, nothing
+// Kaleidoscope: a tilt and touch toy. The whole round glass is a rosette of mirrored, glowing glass: tilting or dragging
+// carries the pieces, a finger going round turns it, a shake scatters them, a tap pours the next of five sets, a held finger keeps the picture still. Nothing to win, nothing
 // saved, no sound, no words but the how-to card's. The glass and its picture are glass.h; this is the App plumbing, the
 // motion sensor, the touch and the home sign.
 #pragma once
@@ -25,6 +25,11 @@ constexpr int SIGN_REST = 10, SIGN_REST_LIGHT = 20;       // ...to this share of
 constexpr uint32_t CARD_MS = 6000;      // the how-to card's time before the glass, unless a tap starts it...
 constexpr uint32_t CARD_READ_MS = 2000; // ...or a tip, once there was time to read it: a board in a kid's hands never lies still
 constexpr uint32_t LOOK_MS = 2000;      // a finger down this long only looks; under it is a tap (small kids press for 0.6 to 2 s)
+
+constexpr int DRAG = InputTracker::TAP_PX;   // logical px: a finger further than this from where it went down drags, up to there it taps
+constexpr float FINGER_TAU = 0.05f;     // the glass catches up with the finger over about this (s): touches come in steps of 3 panel px
+constexpr float FLICK_TAU = 0.35f;      // let go in motion, it slows over this: gone in about a second
+constexpr float FLICK_MAX = 1200;       // px/s
 
 class Game final : public App {
  public:
@@ -75,6 +80,9 @@ class Game final : public App {
   float tiltX_ = 0, tiltY_ = 0, restX_ = 0, restY_ = 0;   // the smoothed lean, and the part of it held on
   float gx_ = 0, gy_ = 0, stillFor_ = 0, wander_ = 0;     // the current; seconds without one; the wandering's own clock
   uint32_t ms_ = 0, shookAt_ = 0, pouredAt_ = 0, touchedAt_ = 0, pressedAt_ = 0, cardAt_ = 0;
+  float handX_ = 0, handY_ = 0, handVx_ = 0, handVy_ = 0;   // how far the glass has caught up with the finger (px from the middle), and how fast
+  bool dragged_ = false;                                 // this press is a drag
+  Flow flick_{};                                          // a second's worth of what a lifted finger left behind
   Input in_{};
   ui::FreshGate gate_;
 
@@ -86,6 +94,8 @@ class Game final : public App {
   void current(float dt);
   void cardStep();
   void touch();
+  void finger(float dt);
+  void coast(float dt);
   void drawSign();
 };
 }  // namespace kaleido

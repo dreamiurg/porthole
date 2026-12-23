@@ -18,12 +18,13 @@ namespace kaleido {
 namespace {
 constexpr uint16_t rgb(uint32_t c) { return rgb888_to_565(c); }
 // The how-to card in the glass's own colours (Jewels): warm white words, gold and violet.
-constexpr howto::Lines LINES = {"Tilt it", "Tap for new glass", howto::TRAY};
+constexpr howto::Lines LINES = {"Drag or tilt it", "Tap for new glass", howto::TRAY};
 void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
   const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
   font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
 }
 constexpr howto::Look LOOK = {rgb(0xfff3d6), rgb(0xffb400), rgb(0x3b2a5c), rgb(0xb15cff), rgb(0x0a0714), rgb(0xf0c4a4), rgb(0x0a0714), cardText};
+constexpr float panel(int logical) { return (float)(logical * 3 + 1) - 239.5f; }   // from the panel's middle
 constexpr int SIGN_X = 240 - 36, SIGN_W = 72, SIGN_H = 78;   // the panel box the home sign is drawn in, from the top row
 
 // One frame's fold, for both cores: each its every other row. An even number of mirrors makes a picture that is itself
@@ -54,7 +55,8 @@ void Game::enter(const AppEnter& e) {
     pour(0, false);
   }
   ms_ = touchedAt_ = cardAt_ = e.ms;
-  wantsHome_ = signTouch_ = cardTouch_ = next_ = sensed_ = false;
+  wantsHome_ = signTouch_ = cardTouch_ = next_ = sensed_ = dragged_ = false;
+  flick_ = {};
   tiltX_ = tiltY_ = restX_ = restY_ = gx_ = gy_ = stillFor_ = 0;
   in_ = {};
   gate_.shown(ms_);
@@ -107,9 +109,11 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   gate_.filter(in_, ms_);
   sense(in, dt);
   touch();
+  finger(dt);
   if (next_ && !fading()) { next_ = false; pour((glass_.set + 1) % SETS, true); }
   if (carding_) cardStep();
   if (frozen()) return;   // a held finger: a picture to look at
+  coast(dt);
   current(dt);
   glass_.step(dt, gx_, gy_);
 }
@@ -123,6 +127,35 @@ void Game::sense(const Input& in, float dt) {
   const float over = mag > 1000 ? 1 / mag : 0.001f, k = sensed_ ? fminf(1, dt / TILT_TAU) : 1;
   tiltX_ += (x * over - tiltX_) * k; tiltY_ += (y * over - tiltY_) * k;
   lastG_[0] = in.gx; lastG_[1] = in.gy; lastG_[2] = in.gz; sensed_ = true;
+}
+
+// A press is a tap or a drag, never both: past DRAG the glass follows the finger, from there on. While it is down the
+// finger alone moves the glass: with the lean as well, the picture would slide out from under it.
+void Game::finger(float dt) {
+  if (signTouch_) return;
+  if (in_.pressed) { dragged_ = false; flick_ = {}; }
+  if (in_.down) {
+    const int ox = in_.x - in_.downX, oy = in_.y - in_.downY;
+    const float x = panel(in_.x), y = panel(in_.y);
+    if (!dragged_ && ox * ox + oy * oy > DRAG * DRAG) { dragged_ = true; handX_ = panel(in_.px); handY_ = panel(in_.py); }   // so the shortest slide shows
+    if (!dragged_ || dt <= 0) return;
+    const float k = 1 - expf(-dt / FINGER_TAU), dx = (x - handX_) * k, dy = (y - handY_) * k;
+    glass_.carry(glass_.drag(handX_, handY_, handX_ + dx, handY_ + dy));
+    handX_ += dx; handY_ += dy; handVx_ = dx / dt; handVy_ = dy / dt;
+    stillFor_ = 0;   // the glass does not wander off the moment it is let go
+    return;
+  }
+  if (!in_.released || !dragged_) return;
+  const float v = hypotf(handVx_, handVy_), share = v > FLICK_MAX ? FLICK_MAX / v : 1;
+  constexpr float PART = 0.005f;   // so short a step that it crosses no mirror to speak of
+  flick_ = glass_.drag(handX_, handY_, handX_ + handVx_ * share * PART, handY_ + handVy_ * share * PART) * (1 / PART);
+}
+
+void Game::coast(float dt) {
+  if (flick_.x * flick_.x + flick_.y * flick_.y < 1 && fabsf(flick_.turn) < 0.01f) return;
+  stillFor_ = 0;
+  glass_.carry(flick_ * dt);
+  flick_ = flick_ * (1 - dt / FLICK_TAU);
 }
 
 // The current: the lean, gentler the longer it is held; once still, a slow wandering of its own.
@@ -140,7 +173,7 @@ void Game::current(float dt) {
 }
 
 // The card opens on its lines at once (a toy waits for no grip): its ring is filled here on the board as it is held. A
-// tip, a tap or CARD_MS and the glass is the kid's; being shown it is the toy learned.
+// tip, a drag, a tap or CARD_MS and the glass is the kid's; being shown it is the toy learned.
 void Game::cardStep() {
   const tilt::Grav g = {in_.gx, in_.gy, in_.gz};
   constexpr uint32_t STILL_MS = 2 * howto::Card::RING_MS;
@@ -148,7 +181,7 @@ void Game::cardStep() {
   const bool tapped = in_.tap && !signTouch_;
   const bool reading = ms_ - cardAt_ < CARD_READ_MS && card_.phase() == howto::SHOW;   // its picture rocks, a tip waits
   card_.step(reading ? card_.neutral() : g, ms_, tapped);
-  if (!card_.go() && ms_ - cardAt_ < CARD_MS) return;
+  if (!card_.go() && !dragged_ && ms_ - cardAt_ < CARD_MS) return;
   carding_ = false;
   touchedAt_ = ms_;
   if (teach_) teach_->done();
@@ -202,8 +235,8 @@ const char* Game::screenName() const {   // in a table: tools/playtest.py learns
   return N[carding_];
 }
 void Game::debugPrint() {
-  printf("[kaleido set=%s pieces=%d current=%d,%d frozen=%d idle=%d sign=%d fast=%d]\n", SET[glass_.set].name, glass_.n,
-         (int)lroundf(gx_ * 1000), (int)lroundf(gy_ * 1000), frozen(), stillFor_ > IDLE_AFTER, signShare(), fast_ != nullptr);
+  printf("[kaleido set=%s pieces=%d current=%d,%d frozen=%d idle=%d sign=%d drag=%d fast=%d]\n", SET[glass_.set].name, glass_.n,
+         (int)lroundf(gx_ * 1000), (int)lroundf(gy_ * 1000), frozen(), stillFor_ > IDLE_AFTER, signShare(), in_.down && dragged_, fast_ != nullptr);
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {

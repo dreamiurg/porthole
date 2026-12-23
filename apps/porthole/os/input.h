@@ -101,6 +101,7 @@ class WakeGate {
 
 class InputTracker {
  public:
+  static constexpr int TAP_PX = 8;   // logical px: a press that went further from where it began is no tap
   Input step(bool rawDown, int rx, int ry, uint32_t ms) {
     Input in = last_;
     in.pressed = in.released = in.tap = in.longPress = in.longTap = false;
@@ -110,7 +111,7 @@ class InputTracker {
     if (rawDown) {
       in.heldMs = ms - downMs_;
       int dx = in.x - in.downX, dy = in.y - in.downY;
-      if (dx * dx + dy * dy > 8 * 8) moved_ = true;
+      if (dx * dx + dy * dy > TAP_PX * TAP_PX) moved_ = true;
       if (!longFired_ && in.heldMs >= 600 && !moved_) { in.longPress = true; longFired_ = true; }
     }
     if (!rawDown && in.down) {

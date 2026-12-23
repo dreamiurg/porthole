@@ -1,6 +1,6 @@
 // Self-check for Kaleidoscope (games/kaleidoscope): the glass stays in its chamber and goes where the board leans; the
 // picture has the symmetry its mirrors promise, whole and inside its tables at any turn; and a kid's touches: the card,
-// a tap pours the next set, a held finger keeps the picture, a shake scatters, the home sign fades but still works.
+// a tap pours the next set, a drag takes the glass along under the finger, a held finger keeps the picture, a shake scatters, the home sign fades but still works.
 // Run: make test (`build/host/test_kaleidoscope --bench` prints each set's drawing time a frame, and the work in it)
 #include "host/check.h"
 #include <math.h>
@@ -25,7 +25,7 @@ struct Lesson final : Teach {
 // A board in a kid's hands: flat unless told otherwise, 33 ms a frame.
 struct Hand {
   Game g; InputTracker touch; Lesson lesson; uint32_t ms;
-  int gx = 0, gy = 0, gz = -1000;
+  int gx = 0, gy = 0, gz = -1000, step = 33;
   explicit Hand(bool teach = false, uint32_t at = 1000) : ms(at) {
     lesson.is = teach;
     AppEnter e{}; e.ms = ms; e.teach = &lesson;
@@ -34,7 +34,7 @@ struct Hand {
   }
   ~Hand() { g.leave(); }   // brings the borrowed RAM home
   void frame(bool down = false, int x = 80, int y = 80) {
-    ms += 33;
+    ms += step;
     Input in = touch.step(down, x, y, ms);
     in.gx = (int16_t)gx; in.gy = (int16_t)gy; in.gz = (int16_t)gz;
     g.update(0, ms, in);
@@ -180,6 +180,117 @@ static void touches() {
   CHECK(!h.g.frozen() && h.g.glass().set == set && memcmp(&held, &h.g.glass(), sizeof held));
 }
 
+// Dragged from one place to another (logical px) over t ms, and still down.
+struct Spot { float x, y; };
+static void slide(Hand& h, Spot from, Spot to, int t) {
+  const int n = t / h.step;
+  for (int i = 0; i <= n; i++) {
+    const float k = (float)i / (float)n;
+    h.frame(true, (int)lroundf(from.x + (to.x - from.x) * k), (int)lroundf(from.y + (to.y - from.y) * k));
+  }
+}
+// How unlike the picture round (x1, y1) now is to what was round (x0, y0) before, panel px.
+static long unlike(const uint16_t* before, int x0, int y0, int x1, int y1) {
+  long sum = 0;
+  for (int dy = -9; dy <= 9; dy += 2)
+    for (int dx = -9; dx <= 9; dx += 2) sum += apartness(before[(y0 + dy) * 480 + x0 + dx], fb[(y1 + dy) * 480 + x1 + dx]);
+  return sum;
+}
+
+// In every set, whichever wedge the finger is in: what was under it is under it still, far more than if the glass had
+// stayed, or gone the other way (a mirror turned round).
+static void follows() {
+  for (int s = 0; s < SETS; s++) {
+    Hand h;
+    h.g.debugCmd(SET[s].name);
+    long with = 0, stayed = 0, against = 0;
+    for (int k = 0; k < 60; k++) {
+      const float at = (float)k * 0.7f, way = (float)k * 2.4f, r = 25 + (float)(k % 4) * 9;
+      const float x = 80 + cosf(at) * r, y = 84 + sinf(at) * r, dx = cosf(way) * 12, dy = sinf(way) * 12;
+      h.frame(true, (int)lroundf(x - dx), (int)lroundf(y - dy));   // off the tap's ground, so it drags
+      for (int i = 0; i < 9; i++) h.frame(true, (int)lroundf(x), (int)lroundf(y));
+      h.draw(); memcpy(other, fb, sizeof fb);
+      slide(h, {x, y}, {x + dx, y + dy}, 200);
+      for (int i = 0; i < 8; i++) h.frame(true, (int)lroundf(x + dx), (int)lroundf(y + dy));
+      h.draw();
+      const auto px = [](float v) { return (int)lroundf(v) * 3 + 1; };
+      with += unlike(other, px(x), px(y), px(x + dx), px(y + dy));
+      stayed += unlike(other, px(x + dx), px(y + dy), px(x + dx), px(y + dy));
+      against += unlike(other, px(x), px(y), px(x - dx), px(y - dy));
+      h.frame(); h.wait(200);
+    }
+    CHECK(with * 10 < stayed * 6 && with * 10 < against * 6);
+  }
+}
+
+static void round(Hand& h, float laps, int t) {   // round the middle, well out
+  const int n = t / h.step;
+  for (int i = 0; i <= n; i++) {
+    const float a = laps * 6.2831853f * (float)i / (float)n;
+    h.frame(true, (int)lroundf(80 + cosf(a) * 60), (int)lroundf(80 + sinf(a) * 60));
+  }
+}
+static float turned(float from, float to) { return remainderf(to - from, 6.2831853f); }
+
+// A flick is as strong at any frame rate the board may have: how far the pattern turns by itself after the lift.
+static void flicks() {
+  float turns[4]; int n = 0;
+  for (int dt : {16, 33, 50, 66}) {
+    Hand h; h.step = dt;
+    round(h, 0.19f, 600);
+    const float left = h.g.glass().rot;
+    for (int i = 0; i * dt < 1500; i++) h.frame();
+    turns[n++] = turned(left, h.g.glass().rot);
+  }
+  for (float t : turns) CHECK(t > 0.4f && fabsf(t - turns[1]) < 0.25f * turns[1]);
+}
+
+static void drags() {
+  Hand h;
+  for (float way : {0.25f, -0.25f}) {   // a quarter round, either way: the pattern comes along
+    const float rot = h.g.glass().rot;
+    round(h, way, 800);
+    CHECK(turned(rot, h.g.glass().rot) * way > 0 && fabsf(turned(rot, h.g.glass().rot)) > 1.1f);
+    const float left = h.g.glass().rot;
+    h.frame(); h.wait(200);
+    CHECK(turned(left, h.g.glass().rot) * way > 0.02f);   // let go in motion: it goes on...
+    h.wait(1000);
+    const float slow = h.g.glass().rot;
+    h.wait(330);
+    CHECK(fabsf(turned(slow, h.g.glass().rot) - TURN * 0.33f) < 0.03f);   // ...and in about a second only its own slow turn is left
+    CHECK(h.g.glass().set == 0);
+  }
+  slide(h, {60, 80}, {20, 80}, 300); h.frame();
+  const Piece was = h.g.glass().p[0]; h.wait(100);
+  const Piece now = h.g.glass().p[0];
+  CHECK(hypotf(now.x - was.x, now.y - was.y) > 8 && speed(h.g.glass()) < 1);   // a flick is not the lean's current
+  h.wait(1500); const Piece rest = h.g.glass().p[0]; h.wait(200);
+  CHECK(hypotf(h.g.glass().p[0].x - rest.x, h.g.glass().p[0].y - rest.y) < 1);
+  CHECK(h.g.glass().set == 0);
+  slide(h, {80, 80}, {80, 80}, 60);
+  const Chamber before = h.g.glass(); slide(h, {80, 80}, {88, 80}, 200);
+  CHECK(h.g.frozen() && !memcmp(&before, &h.g.glass(), sizeof before));           // a rolling fingertip keeps the picture...
+  h.frame(); CHECK(h.g.glass().set == 1);                                         // ...and is a tap
+  const float poured = h.g.glass().rot; h.wait(330);
+  CHECK(turned(poured, h.g.glass().rot) < 0.03f);                                 // whose new glass was not flicked
+  h.wait(600);
+  slide(h, {80, 80}, {100, 80}, 200); slide(h, {100, 80}, {80, 80}, 200); h.frame(); h.wait(500);
+  CHECK(h.g.glass().set == 1);                                                    // there and back is a drag
+  const Piece still = h.g.glass().p[0]; h.frame(true, 60, 95); h.frame(true, 69, 95); h.frame(); h.wait(200);
+  CHECK(h.g.glass().set == 1 && hypotf(h.g.glass().p[0].x - still.x, h.g.glass().p[0].y - still.y) > 3);   // a slip is never lost
+  h.gx = 400; h.gz = -916; h.wait(500);
+  slide(h, {60, 90}, {100, 90}, 300);
+  for (int i = 0; i < 12; i++) h.frame(true, 100, 90);
+  const float x = h.g.glass().p[0].x; for (int i = 0; i < 12; i++) h.frame(true, 100, 90);
+  CHECK(fabsf(h.g.glass().p[0].x - x) < 0.5f);                                    // leaning or not, a finger that stops stops the glass...
+  h.frame(); h.wait(200); CHECK(h.g.glass().p[0].x != x && speed(h.g.glass()) > 20);   // ...and the lean goes on once it lifts
+  slide(h, {70, 90}, {80, 12}, 200); h.frame(false, 80, 12); h.wait(500);
+  CHECK(h.g.glass().set == 1 && !h.g.wantsHome());                                // ended on the home sign: still a drag
+  Hand c(true);
+  c.wait(600); slide(c, {60, 90}, {100, 90}, 300);
+  CHECK(!c.g.carding() && c.lesson.dones == 1); c.frame(); c.wait(500); CHECK(c.g.glass().set == 0);   // the card's own move starts it
+}
+
 static void motion() {
   Hand h;
   h.wait(3000); CHECK(speed(h.g.glass()) < 1);          // flat and let be: at rest...
@@ -238,6 +349,6 @@ static void bench() {
 
 int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "--bench")) { bench(); return 0; }
-  chamber(); folds(); symmetry(); card(); touches(); motion(); home(); memory();
+  chamber(); folds(); symmetry(); card(); touches(); follows(); flicks(); drags(); motion(); home(); memory();
   printf("kaleidoscope: %d checks ok\n", checks);
 }

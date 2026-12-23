@@ -13,14 +13,21 @@ it runs. Coloured glass pieces float in a hidden chamber; mirrors fold one wedge
   with its own slow spin, and a piece that leaves one side comes back on the other, so the picture never empties
   or piles up. The whole rosette also turns very slowly by itself.
 - **Left alone** for 4 s (flat on a table) the current wanders by itself, so the picture is never still.
+- **Drag** (added after the first release, from playtest feedback: a finger is the first thing people try) moves the glass
+  with the finger, at its pace. In the wedge under the finger the picture follows it; the other
+  wedges mirror that. While a finger is on the glass it alone moves it; on lifting, the lean takes over again (with both at
+  once the picture slid out from under the finger). Lifting in motion is a flick that eases out over about a second.
+- **Circle** a finger round the middle and the whole rosette turns with it, with the same easing.
 - **Shake** scatters the glass.
 - **Tap** anywhere pours the next glass set, cross-faded over about 0.4 s. Five sets, each with its own colours,
   background, shape mix and mirror count: Jewels (6 mirrors), Sunrise (8), Lagoon (5), Sweets (6, the one light
   set: stained glass on cream), Aurora (12, thin shards).
 - **Hold** a finger on the glass and everything stops while it is held: a picture to look at or show someone.
+  A press that has moved more than about 3 mm is a drag: only then does the glass follow, lifting it never pours new
+  glass, and a finger that stops keeps the picture as it is.
 - **Home:** the shell's orange home sign at 12 o'clock, full on entry and for 4 s after any touch, then fading to a
   quarter strength so it stays findable without sitting on the picture. It is always tappable.
-- **How-to card** on the teaching open (tray pose): "TILT IT" / "TAP FOR NEW GLASS".
+- **How-to card** on the teaching open (tray pose): "DRAG OR TILT IT" / "TAP FOR NEW GLASS".
 
 ## Look
 
@@ -59,3 +66,5 @@ edges at native 480x480; no outlines, no pixel grid, no text. Nothing in it borr
   rests at a third, and at two thirds on the light set, where a quarter was lost.
 - A tip starts the glass only once the how-to card has been up 2 s.
 - The dearest set to draw is Lagoon, not Aurora: five mirrors have no half-turn to copy (`games/kaleidoscope/AGENTS.md`).
+- The way a finger goes is split, so nothing moves twice: far out most of its way round the middle turns the rosette and
+  the glass takes the rest, near the middle the glass takes nearly all of it. A straight drag through the middle turns nothing.
