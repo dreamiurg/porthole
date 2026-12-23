@@ -36,7 +36,7 @@ def pack4(values):
 
 def rows(kind, name, values):
     body = ["  " + ",".join(map(str, values[i : i + 32])) + "," for i in range(0, len(values), 32)]
-    return [f"static const {kind} {name}[] = {{", *body, "};"]
+    return [f"inline constexpr {kind} {name}[] = {{", *body, "};"]
 
 
 def face_lines(name, size):
@@ -56,9 +56,9 @@ def face_lines(name, size):
         glyphs.append((len(bitmap), adv, image.width, image.height, left, -top - image.height))
         # each glyph starts on a byte: os/font.cpp reads its rows from bitmapIndex, high nibble first
         bitmap.extend(pack4([(v * 15 + 127) // 255 for v in image.tobytes()]))
-    out = rows("uint8_t", f"{name}_BITMAP", bitmap) + [f"static const font::Glyph {name}_GLYPHS[] = {{"]
+    out = rows("uint8_t", f"{name}_BITMAP", bitmap) + [f"inline constexpr font::Glyph {name}_GLYPHS[] = {{"]
     out += ["  {" + ",".join(map(str, g)) + "}," for g in glyphs]
-    out += ["};", f"inline const font::Font {name} = {{{name}_BITMAP,{name}_GLYPHS,EXTRAS,{len(EXTRAS)},NO_CLASS,NO_CLASS,NO_KERN,0,{ascent + descent},{descent}}};"]
+    out += ["};", f"inline constexpr font::Font {name} = {{{name}_BITMAP,{name}_GLYPHS,EXTRAS,{len(EXTRAS)},NO_CLASS,NO_CLASS,NO_KERN,0,{ascent + descent},{descent}}};"]
     return out
 
 
@@ -72,7 +72,7 @@ def header():
         "namespace racing::fonts {",
         *rows("uint8_t", "NO_CLASS", [0] * (96 + len(EXTRAS))),
         *rows("uint16_t", "EXTRAS", list(EXTRAS)),
-        "static const int8_t NO_KERN[] = {0};",
+        "inline constexpr int8_t NO_KERN[] = {0};",
     ]
     for name, size in SIZES:
         lines += face_lines(name, size)
