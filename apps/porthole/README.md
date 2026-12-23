@@ -136,10 +136,12 @@ Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 
 Open **Windup** and tap the arrows under the board: each one lands in a slot on the brass rim. Tap **WIND UP** and a
 clock hand goes round the rim while the robot does one tile at a time: forward, turn left, turn right. Reach the star
-to solve the level; do it in few enough tiles and you win its gold key too. If the robot bumps or stops short it rolls
-back to the start, the program stays on the rim, and the tile where it stopped glows. Tap a tile on the rim to take it
-out: the next one you pick goes in its place. The second world brings the loop tile: everything after it repeats, two,
-three or four times (tap it to change the number). Sixteen levels; no reading, no timer, and one short chime for a
+to solve the level; do it in few enough tiles and you win its gold key too. If the robot bumps or stops short it stays
+there, with the hand on the tile it stopped at, so you can see what went wrong. Tap **STEP** to go through the program one tile
+at a time. Tap a tile on the rim to take it
+out: the next one you pick goes in its place. The second world brings two tiles that say
+"do that again": one repeats the tile just before it, the other everything before it, two, three or four times (tap it to
+change the number). Sixteen levels; no reading, no timer, and one short chime for a
 level solved.
 
 Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)

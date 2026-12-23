@@ -212,3 +212,57 @@ Not tested: real fingers on the board, and real children.
 
 Screens: ![The cross on level 10 and 13, at the right and at the bottom of the rim; the trail after a run that fell short; a bump](loop-count.png)
 Inputs, a line a call: `loop-count-inputs-1.txt`, `-2.txt` and `-3.txt`.
+
+## "Again" after the action, and STEP (2026-12-23)
+
+What changed: the loop tile and its end tile are gone. "Again" repeats the one tile before it and "all again" everything
+before it, x2 to x4. No level opens with tiles laid. World 2 has new levels: 9 to 12 with "again" alone, 13 to 16 with
+"all again" too. STEP does one command and stops. After a miss the robot, the hand and the trail stay where they were
+until the next run or the first change.
+
+- **Builds:** `e06d5bf925fd03184aed39a0e751c316919194a51b5876b5b4cdb9f05d1c0f1e` (round 1),
+  `c2cfaa72479f58284a381544acb2ea934da5302c0b9feb5380699909bd6a6156` (round 2). The build that ships,
+  `59100ec38e069bd1026d7ff7056ed5272eaffbe7bbd088a2f3b795a947ffbd7f`, is round 2's after a code clean-up with no change to
+  what a player sees; the scripted playtests and the full-repaint checks ran on it.
+- **Personas:** two grown-ups who have never programmed and skip every card, Marta, 44, and Petra, 39; two children of 6,
+  Nilo and Ferro, who read short words slowly and tap 5-8 logical px off centre. A fresh agent each, frames only.
+- **Brief:** "someone else solved levels 1 to 7 and left a full row on level 8 that does not work: find what is wrong and
+  mend it" (`again-fixture.txt` is the children's; the wrong tile is the 7th for the grown-ups, the 8th for the children). Then the next
+  levels, then rough handling. Nothing was said of STEP, of repeats or of anything found before.
+
+| Runs to solve | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Marta (round 1) | 4 | 3 | 1 | 1 | 1 | 1 | 1 | - |
+| Nilo (round 1) | 4 | 4 | 1 | 2 | 8 | 4 | 1 | - |
+| Petra (round 2) | 4 | 3 | 1 | 1 | 1 | 3 | 1 | 2 |
+| Ferro (round 2) | 4 | 7 | 6 | 3 | 3 | 11 | 2 | 5 |
+
+- **Finding the wrong tile:** in round 1 Nilo stepped to it and Marta saw STEP but never pressed it. In round 2 both pressed
+  STEP because it glowed after the miss, and saw the robot turn away from the star on the tile that was wrong.
+- **"Again":** both round 2 players first laid it before the arrow; grey and a robot that moved once told them it
+  did nothing there. Laid after the arrow, the band and "1 OF 2" settled it: "do the last one again". **"All again":** learned from its
+  long band and the robot starting the row over, in one to six runs.
+
+| Round | Finding | Resolution |
+| --- | --- | --- |
+| 1, major | A grown-up never used STEP | It glows on and off after a miss until it is tried once |
+| 1, major | Levels 13 to 15 could be won without "all again" | A block or two more on each; the host test now requires it on 13 to 16 |
+| 1, minor | For a second after a miss, taps to mend the row were lost | The rim and the tray answer while the robot still looks round |
+| 1, minor | The hand of a stopped run covered the buttons' words | A small arrowhead at the tile's edge |
+| review | STEP tapped at a steady pace ran past the miss | It stops there until a tap that comes later |
+
+Judgment: ready. All four solved every level asked of them.
+
+Left as it is:
+
+- Level 13 is the steepest: a new tile and a pattern of four at once. Ferro would have stopped there after eight runs.
+- The lit last tile of a run that fell short is where the robot stopped, not what is wrong; both round 2 players blamed it
+  first. Finding the wrong one is the puzzle, and STEP the way to it.
+- No tile can be pushed in between two others.
+- A solved level opens empty, and leaving the game clears every row.
+- Two repeats laid by a double tap nest: a long run that is hard to read. Open places close up on WIND UP.
+
+Not tested: level 16, the frame rate and real fingers on the board, and real children.
+
+Screens: ![Level 14 being laid and with its "all again" running; level 9 with "again" running and its cross; level 8 after a miss, and stepped to its second tile](again-and-step.png)
+Inputs of round 2, a line a call: `again-inputs-grown-up.txt` and `again-inputs-child.txt`.

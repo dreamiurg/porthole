@@ -7,10 +7,12 @@
 
 namespace windup {
 constexpr int SLOTS = 9;   // on the rim; a level opens the first Level::slots of them
-enum Tile : uint8_t { FORWARD, LEFT, RIGHT, LOOP2, LOOP3, LOOP4, END };
-constexpr char LETTERS[] = "FLR234E";   // a tile each, as Level::par writes them
-inline bool isLoop(uint8_t t) { return t >= LOOP2 && t <= LOOP4; }
-inline int times(uint8_t t) { return t - LOOP2 + 2; }
+// The repeats come after what they repeat: "again" the one tile before it, "all again" everything before it.
+enum Tile : uint8_t { FORWARD, LEFT, RIGHT, AGAIN2, AGAIN3, AGAIN4, ALL2, ALL3, ALL4, TILES };
+constexpr char LETTERS[] = "FLR234XYZ";   // a tile each, as Level::par writes them
+inline bool isRepeat(uint8_t t) { return t >= AGAIN2; }
+inline bool isAll(uint8_t t) { return t >= ALL2; }
+inline int times(uint8_t t) { return (t - AGAIN2) % 3 + 2; }   // in all, the first time too
 
 // The kid's tiles in order, with no hole: the slots tiles were taken out of are `gaps`, below.
 struct Program {
@@ -18,11 +20,10 @@ struct Program {
   int n = 0;
   bool add(uint8_t tile, int open) { return insert(n, tile, open); }
   bool insert(int i, uint8_t tile, int open);   // before tile i; the ones from there on move along
-  void count(int i);            // a loop's count, one on: x2, x3, x4 and round to x2
+  void count(int i);            // a repeat's count, one on: x2, x3, x4 and round to x2
   void remove(int i);           // the ones after it slide back
-  int closer(int i) const;      // the slot of loop i's end tile, or n when it runs to the end of the program
-  int openLoops(int i) const;   // loops before tile i with no end tile yet: what an end tile put there could close
-  bool takes(int i, uint8_t tile, int open) const { return n < open && (tile != END || openLoops(i)); }   // an end needs a loop to end
+  int from(int i) const;        // the first tile repeat i repeats, up to itself; -1: nothing before it, so it does nothing, or no repeat
+  int within(int i, int k = 0) const;   // the innermost repeat that repeats tile i, or is it, from tile k on; -1: none
   static Program from(const char* par);   // Level::par's letters
   bool operator==(const Program& o) const { return n == o.n && !memcmp(t, o.t, n); }
 };
@@ -35,7 +36,7 @@ inline int afterLast(uint16_t gaps, int n) { return n ? seat(gaps, n - 1) + 1 : 
 inline int firstOpen(uint16_t gaps, int n) { return gaps ? __builtin_ctz(gaps) : n; }
 
 inline bool earnsKey(const Program& p, int level) { return p.n <= par(level); }
-inline bool taught(int level, uint8_t tile) { return level >= (tile == END ? FIRST_END : isLoop(tile) ? FIRST_LOOP : 0); }   // in the tray yet
+inline bool taught(int level, uint8_t tile) { return level >= (isAll(tile) ? FIRST_ALL : isRepeat(tile) ? FIRST_AGAIN : 0); }   // in the tray yet
 
 struct Robot { int8_t x = 0, y = 0; uint8_t dir = 0; };   // dir: 0 up, 1 right, 2 down, 3 left
 struct Board {
@@ -46,23 +47,21 @@ struct Board {
   bool star(const Robot& r) const { return r.x == starX && r.y == starY; }
 };
 
-enum class Step : uint8_t { MOVED, BUMPED, WON, LOOPED, DONE };   // LOOPED: a loop or its end lit; DONE: no tile left
+enum class Step : uint8_t { MOVED, BUMPED, WON, LOOPED, DONE };   // LOOPED: a repeat lit; DONE: no tile left
 class Run {
  public:
   Run(const Board& b, const Program& p) : b_(b), p_(p), r_(b.start) {}
   int tile() const { return pc_; }     // the slot lit next, Program::n once done
   Step step();                         // lights tile() and does it; the robot stays put on a bump
   const Robot& robot() const { return r_; }
-  int loop() const { return depth_ ? stack_[depth_ - 1].from - 1 : -1; }   // the slot of the innermost loop the run is in; -1: none
-  int left(int i) const;               // rounds loop i still has to go, this one included; its whole count when not in it
+  int pass(int i) const { return passes_[i] + 1; }   // which time round repeat i is on, from 1; asked before it lights
+  bool over() const;                   // nothing left that moves the robot
  private:
-  struct Frame { uint8_t from, left; };   // the loop's first tile, and its rounds left
   Board b_;
   Program p_;
   Robot r_;
-  Frame stack_[SLOTS] = {};
-  int depth_ = 0, pc_ = 0;
-  void again(int after);               // the end of a loop's round: back to its first tile, or on to `after`
+  uint8_t passes_[SLOTS] = {};         // a repeat's, done and followed by another
+  int pc_ = 0;
 };
 constexpr int DX[4] = {0, 1, 0, -1}, DY[4] = {-1, 0, 1, 0};
 }  // namespace windup

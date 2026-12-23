@@ -1,6 +1,8 @@
-"""Windup level set and checker (design tool, not product code). python3 levels.py prints a table and asserts every claim.
-Map: 5x5, '.' floor, '#' block, '*' star, robot as ^ > v < (its heading). Program tokens: F L R, loops as 3(F R) .
-A slot is one tile: F, L, R, a loop opener (xN) or a loop end. A loop that runs to the end of the program needs no end tile."""
+"""Windup level set and checker (design tool, not product code). python3 levels.py prints a table and asserts.
+Map: 5x5, '.' floor, '#' block, '*' star, robot as ^ > v < (its heading).
+Program tokens: F L R, and two repeat tiles that come AFTER what they repeat (do it N times in all):
+"again" written 2x 3x 4x repeats the one tile just before it; "all again" written 2X 3X 4X repeats everything laid
+before it. Every token is one tile in one slot."""
 
 from collections import deque
 import re
@@ -15,42 +17,29 @@ LEVELS = [  # (world, name, slots open, map rows, intended program; None = the c
     (1, "Round the box", 8, [".....", "..*..", "..#..", "..^..", "....."], None),
     (1, "Two walls", 9, ["..*..", "##...", ".....", "...##", "....^"], None),
     (1, "The long way", 9, ["*....", ".....", "#....", ".....", "^...."], None),
-    (2, "Again, again", 2, ["..*..", ".....", ".....", ".....", "..^.."], "4(F"),
-    (2, "Turn, then loop", 3, [".....", ".....", "^...*", ".....", "....."], "R 4(F"),
-    (2, "Stairs", 5, ["...*.", ".....", ".....", "^....", "....."], "3(F R F L"),
-    (2, "Big stairs", 6, ["....*", ".....", ".....", ".....", "^...."], "4(F R F L"),
-    (2, "Loop, then walk", 6, ["....*", ".####", ".####", ".####", "^####"], "4(F ) R 4(F"),
-    (2, "Tall stairs", 6, ["..*..", ".....", ".....", ".....", "^...."], "2(F F R F L"),
-    (2, "Down the stairs", 6, [">....", ".....", ".....", ".....", "....*"], "4(F R F L"),
-    (2, "Round the block", 5, [".....", ".###.", ".###.", ".###.", "^###*"], "3(4(F ) R"),
+    (2, "Again, again", 2, ["..*..", ".....", ".....", ".....", "..^.."], "F 4x"),
+    (2, "Turn, then again", 3, [".....", ".....", "^...*", ".....", "....."], "R F 4x"),
+    (2, "Two counts", 5, [".....", ".....", "...*.", ".....", "^...."], "F 2x R F 3x"),
+    (2, "Up and over", 5, ["....*", ".####", ".####", ".####", "^####"], "F 4x R F 4x"),
+    (2, "Stairs", 5, ["...*.", "#....", ".....", "^....", "....."], "F R F L 3X"),
+    (2, "Big stairs", 5, ["....*", "#....", ".....", ".....", "^...."], "F R F L 4X"),
+    (2, "Tall stairs", 6, ["..*..", "#....", ".....", ".....", "^#..."], "F 2x R F L 2X"),
+    (2, "Round the block", 4, [".....", ".###.", ".###.", ".###.", "^###*"], "F 4x R 3X"),
 ]
 
 
-def parse(src):  # returns (tree, tiles); every token is one tile, a loop running to the end needs no ')'
-    toks = re.findall(r"\d\(|\)|[FLR]", src)
-
-    def blk(i):
-        out = []
-        while i < len(toks) and toks[i] != ")":
-            if toks[i][-1] == "(":
-                n = int(toks[i][0])
-                body, i = blk(i + 1)
-                out.append((n, body))
-            else:
-                out.append(toks[i])
-                i += 1
-        return out, i + 1
-
-    return blk(0)[0], len(toks)
-
-
-def flat(tree):
-    for t in tree:
-        if isinstance(t, tuple):
-            for _ in range(t[0]):
-                yield from flat(t[1])
+def expand(src):
+    toks = re.findall(r"\d[xX]|[FLR]", src)
+    els = []  # elements so far; each a list of moves
+    for t in toks:
+        if t[-1] == "x":  # repeat the one tile before it
+            if els:
+                els[-1] = els[-1] * int(t[0])
+        elif t[-1] == "X":  # repeat everything so far
+            els = [[m for el in els for m in el] * int(t[0])]
         else:
-            yield t
+            els.append([t])
+    return [m for el in els for m in el], len(toks)
 
 
 def read(rows):
@@ -81,7 +70,7 @@ def step(s, c, walls):
 
 def run(rows, src):
     walls, s, star = read(rows)
-    for c in flat(parse(src)[0]):
+    for c in expand(src)[0]:
         s = step(s, c, walls)
         if s is None:
             return False
@@ -90,7 +79,7 @@ def run(rows, src):
     return False
 
 
-def shortest(rows):  # shortest plain program (no loops), as a string
+def shortest(rows):  # shortest plain program (no repeats), as a string
     walls, s, star = read(rows)
     seen = {s}
     q = deque([(s, "")])
@@ -106,14 +95,15 @@ def shortest(rows):  # shortest plain program (no loops), as a string
 
 
 if __name__ == "__main__":
-    print(f"{'#':>2} W {'name':<16} slots par plain  program")
+    assert expand("F 4x")[0] == list("FFFF") and expand("F R 2X L")[0] == list("FRFRL") and expand("F 2x R 2X")[0] == list("FFRFFR")
+    print(f"{'#':>2} W {'name':<17} slots par plain  program")
     for i, (w, name, slots, rows, src) in enumerate(LEVELS, 1):
         plain = shortest(rows)
         src = src or " ".join(plain)
-        tiles = parse(src)[1]
-        print(f"{i:>2} {w} {name:<16} {slots:>5} {tiles:>3} {len(plain):>5}  {src}")
+        tiles = expand(src)[1]
+        print(f"{i:>2} {w} {name:<17} {slots:>5} {tiles:>3} {len(plain) if plain else '-':>5}  {src}")
         assert run(rows, src), f"{name}: intended program fails"
         assert tiles <= slots <= 9, f"{name}: {tiles} tiles, {slots} slots"
         if w == 2:
-            assert len(plain) > slots, f"{name}: solvable without a loop in {len(plain)} tiles"
+            assert len(plain) > slots, f"{name}: solvable without a repeat in {len(plain)} tiles"
     print("all levels check")
