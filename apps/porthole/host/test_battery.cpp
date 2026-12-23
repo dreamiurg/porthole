@@ -465,7 +465,50 @@ static void fullAfterNight() {
   CHECK(far.now().pct == percent(3960, 4100) && far.full() == 4100);
 }
 
+// Plugged in while asleep and left on the charger until long done: the full cell floated under NEAR_MV of the learned
+// full, and the board woke showing 75 %, then 90 % at rest. A charger only just plugged in reads the same at the wake,
+// so its drop when the cable comes out puts the percent right.
+static void chargedAsleep() {
+  using battery::percent;
+  const uint16_t F = battery::FULL_DEFAULT_MV;
+  Gauge g;
+  uint32_t t = run(g, 1000000, 600, 3770, 0);
+  g.sample(t + 49500, 4026);
+  CHECK(!g.now().charging && g.now().pct == 100 && !g.learned());
+  g.load(t + 49501, 100);
+  t = run(g, t + 49510, 30 * 60, 4040, 0);   // off the charger, at rest
+  CHECK(g.now().pct == 100 && !g.now().charging);
+  run(g, t, 60 * 60, 4030, -1.5);
+  CHECK(g.now().pct < 95 && g.now().pct >= percent(3940, 4030) - 1);
+  Gauge deep;   // floated further, and resting there: still full
+  t = run(deep, 1000000, 600, 3770, 0);
+  deep.sample(t + 49500, 3990);
+  t = run(deep, t + 49510, 30 * 60, 3990, 0);
+  CHECK(deep.now().pct == 100 && !deep.now().charging);
+  run(deep, t, 60, 4090, 0);   // plugged in again, and out: still nearly full
+  run(deep, t + 70, 60, 3990, 0);
+  CHECK(!deep.now().charging && deep.now().pct >= 98);
+  Gauge soon;   // three hours asleep is too short to charge and float down: the lift comes off
+  t = run(soon, 1000000, 600, 3770, 0);
+  soon.sample(t + 3 * 3600, 4026);
+  CHECK(soon.now().charging && soon.now().pct <= percent(4026 - Gauge::LIFT_MV, F));
+  Gauge late;   // plugged in for the last hour of a long sleep, unplugged while played
+  t = run(late, 1000000, 600, 3770, 0);
+  late.sample(t + 40000, 4010);
+  t = run(late, t + 40010, 15 * 60, 4010, 3);
+  CHECK(late.now().charging);
+  run(late, t, 20, 3950, 0);
+  CHECK(!late.now().charging && late.now().pct <= percent(3950, F));
+  Gauge quiet;   // the same, the cable out while it lit up
+  t = run(quiet, 1000000, 600, 3770, 0);
+  quiet.sample(t + 40000, 4010);
+  quiet.load(t + 40001, 100);
+  run(quiet, t + 40010, 180, 3850, 0);
+  CHECK(!quiet.now().charging && quiet.now().pct <= percent(3850, F));
+}
+
 int main() {
+  chargedAsleep();
   fullAfterNight();
   seededHigh();
   curve();
