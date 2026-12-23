@@ -72,6 +72,7 @@ struct Spy final : App {
   void render() override { if (g->surface() == SURFACE_RGB565) gfx565::target(g_fb); g->render(); }
   Surface surface() const override { return g->surface(); }
   bool quiz() const override { return g->quiz(); }
+  QuizState quizState() const override { return g->quizState(); }
   Tint tint() const override { return g->tint(); }
   bool asleep() const override { return g->asleep(); }
   bool soundOn(uint32_t ms) override { return g->soundOn(ms); }

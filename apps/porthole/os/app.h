@@ -53,8 +53,8 @@ struct AppEnter {
   int avatarCount = 0;
   skills::Book* book = nullptr;   // the kid's skill ratings (os/skills.h); null in tests that need none
   NewSpots* news = nullptr;
-  // A quick break between another game's rounds (the shell's warm-up, shell/warmup.cpp): this many questions, then
-  // wantsHome(). 0: the game itself, opened from the launcher. Only a game whose quiz() is true is entered so.
+  // A quick break between another game's rounds (the shell's warm-up, shell/warmup.cpp): this many questions, each
+  // asked until it is right (App::quizState). 0: the game itself, opened from the launcher. Only a game whose quiz() is true is entered so.
   uint8_t warmup = 0;
   // Demo mode (shell/demo.cpp): a stranger at a meetup table. A game skips its setup (names, picks, title pages) and
   // goes straight to play. Saves stay in RAM until a reboot or the
@@ -84,6 +84,9 @@ class App {
   virtual void render() = 0;
   virtual Surface surface() const { return SURFACE_INDEXED; }   // polled every frame: a game may switch per screen
   virtual bool quiz() const { return false; }    // takes AppEnter::warmup (one game: Times Cards)
+  // A warm-up: still asking, its last answer right but still showing, or over. Its wantsHome() is only the house.
+  enum QuizState : uint8_t { QUIZ_ASKING, QUIZ_ANSWERED, QUIZ_OVER };
+  virtual QuizState quizState() const { return QUIZ_OVER; }
   virtual bool addon() const { return false; }   // a maker add-on, not a game: the launcher's Workshop, after the games
   virtual Tint tint() const = 0;
   virtual bool asleep() const = 0;               // backlight dimming policy

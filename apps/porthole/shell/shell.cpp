@@ -39,7 +39,7 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   warmupOn_ = storedOn(st, "warmup");
   uint8_t face = 1; faceDownOn_ = st.load("device", "facedown", &face, 1) != 1 || face != 0;   // missing: on
   faceDown_.reset();
-  quiz_ = nullptr; warm_ = false;
+  quiz_ = nullptr; warm_ = false; owed_ = 0;
   for (int k = 0; k < nApps_; k++) if (apps_[k]->quiz()) quiz_ = apps_[k];
   if (adminPin_ > 10000) adminPin_ = 0;
   locks_ = shell::loadPinLocks(st);
@@ -240,6 +240,7 @@ int Shell::makeProfile(uint16_t pin) {
   const char* stores[MAX_STORES]; int n = appStores(stores);
   const int id = shell::create(*st_, prof_, draft_, stores, n);
   if (id < 0) return id;
+  owed_ &= (uint8_t)~(1 << id);
   pinClear(id);   // a new kid never inherits a deleted one's strikes, even with the same code
   news_.load(*st_, prof_, id); news_.fresh();   // nor news from before they came: everything there is now is theirs to find
   return id;
@@ -291,7 +292,8 @@ void Shell::openIdx(int k) {
   enforceCurrentBudget();
   if (restingNow()) { go(SH_REST); return; }
   app_ = apps_[k]; opened_[k] = true;
-  news_.open(app_->store(), now_);
+  const bool card = (owed_ >> active_ & 1) && warmupFits();   // left unanswered: before any play
+  news_.open(app_->store(), now_, !card);
   int on[MAX_APPS]; const int m = games(on);
   for (int i = 0; i < m; i++) if (on[i] == k) page_ = pages(on, m).pageOf(i);   // back from a game: its page
   Profile all[MAX_PROFILES]; SaveSlot saves[MAX_PROFILES]; int n = 0, who = 0;
@@ -312,6 +314,7 @@ void Shell::openIdx(int k) {
   lastTick_ = lastRecordSave_ = now_; lastSaveMs_ = playTickMs_ = ms_; saveFails_ = 0;
   warm_ = due_ = false; heldMs_ = 0; rounds_ = telemetry::roundsEnded();
   go(SH_APP);
+  if (card) { warmFrom_ = ms_; startWarmup(); }
 }
 void Shell::flushApp(bool allowed) {
   writeSave(allowed);
@@ -357,7 +360,7 @@ void Shell::writeSave(bool allowed) {
   lastSaveMs_ = ms_;
 }
 void Shell::closeApp(const char* why) {
-  if (warm_) endWarmup();   // screen time ran out in the warm-up: its answers are kept
+  if (warm_) endWarmup();   // the house, or screen time ran out in the warm-up: its answers are kept
   played_.close(ms_, (long)(wallet_ - openedStars_), why);
   app_->leave();
   lines::stop();    // a line the game asked for is not written for the next one, and the model's RAM comes back
@@ -868,20 +871,20 @@ void Shell::drawRest() {
 }
 
 // ---------------------------------------------------------------- a game is open
+void Shell::updateGame() {
+  char before[sizeof playScreen_];
+  snprintf(before, sizeof before, "%s", app_->screenName());
+  app_->update(now_, ms_ - heldMs_, in_);
+  warmFrom_ = ms_;   // the game's last frame: a warm-up from here stops its clock here
+  noteRound(before);
+}
 void Shell::updateApp() {
-  if (!warm_ && warmupNow(true)) startWarmup();   // the tap that moves on from a round's results opens it, swallowed
-  if (warm_) updateWarmup();
-  else {
-    char before[sizeof playScreen_];
-    snprintf(before, sizeof before, "%s", app_->screenName());
-    app_->update(now_, ms_ - heldMs_, in_);
-    warmFrom_ = ms_;   // the game's last frame: a warm-up from here stops its clock here
-    noteRound(before);
-  }
+  if (warmupNow(true)) startWarmup();   // the tap that moves on from a round's results opens it, swallowed
+  if (warm_) updateWarmup(); else updateGame();
   played_.tick(ms_, activity_.idleMs(ms_) >= shell::IDLE_MS, app_->screenName());
-  if (!warm_ && app_->wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }
+  if (shown().wantsHome()) { closeApp("home"); go(SH_LAUNCHER); return; }
   if (attractDue(true)) { closeApp("idle"); startShow(true); return; }   // demo mode: a game a stranger put down
-  if (!warm_ && warmupNow(false)) startWarmup();
+  if (warmupNow(false)) startWarmup();
   if (now_ != lastTick_ || ms_ - playTickMs_ >= 1000) budgetTick();
   const uint32_t sinceSave = ms_ - lastSaveMs_;   // an urgent checkpoint still waits a second: one flash write per tap at most
   // A write that keeps failing (storage full, or worn out) is tried ever less often, from 5 s up to about 5 minutes:

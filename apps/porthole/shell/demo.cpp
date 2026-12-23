@@ -95,7 +95,7 @@ void Shell::enterMode(bool demo) {
 void Shell::startOver() {
   demoStore_.clear();
   shell::loadAll(*st_, prof_);
-  active_ = target_ = -1; page_ = 0; app_ = nullptr; warm_ = due_ = false;
+  active_ = target_ = -1; page_ = 0; app_ = nullptr; warm_ = due_ = false; owed_ = 0;
   for (bool& o : opened_) o = false;
   if (!demo_) return;
   memset(&draft_, 0, sizeof draft_);

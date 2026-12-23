@@ -1946,15 +1946,16 @@ static void windowSettingsFlow() {
 }
 
 // Closing the window takes priority over a running game's next input, even with no activity; progress is flushed.
-// The warm-up (shell/warmup.cpp): off by default. On, a round's end opens the quiz game (Times Cards) for its few cards
+// The warm-up (shell/warmup.cpp): off by default. On, a round's end opens the quiz game (Times Cards) for its card
 // over the open game, which waits un-updated; the quiz's save is stored as it changes, and when the quiz is done the
-// game goes on. A round that asks for no pause (a race together) and the quiz game itself start none.
+// game goes on; its house leaves for the launcher, with the card still owed. A round that asks for no pause (a race together) and the quiz game itself start none.
 struct QuizStub : StubApp {
-  uint8_t warmup = 0;
+  uint8_t warmup = 0; QuizState state = QUIZ_ASKING;
   QuizStub() : StubApp("Quiz") {}
   const char* store() const override { return "quiz"; }
   bool quiz() const override { return true; }
-  void enter(const AppEnter& e) override { StubApp::enter(e); warmup = e.warmup; }
+  QuizState quizState() const override { return state; }
+  void enter(const AppEnter& e) override { StubApp::enter(e); warmup = e.warmup; state = QUIZ_ASKING; }
 };
 struct PlayStub : StubApp {   // a game with a play page and a results page, and the clock it was given
   const char* page = "play"; uint32_t sawMs = 0;
@@ -1962,9 +1963,9 @@ struct PlayStub : StubApp {   // a game with a play page and a results page, and
   const char* screenName() const override { return page; }
   void update(uint32_t now, uint32_t ms, const Input& in) override { StubApp::update(now, ms, in); sawMs = ms; }
 };
-static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid) {   // Device 1/3's switch (playtest c7)
+static void warmupOn(Shell& sh, shell::Store& st, App* const* apps, const char* kid, int n = 2) {   // Device 1/3's switch (playtest c7)
   const uint8_t on1 = 1; st.save("sys", "warmup", &on1, 1);
-  bootWithoutHours(sh, st, apps, 2); sh.createProfile(kid, 8, ""); assert(sh.warmupOn());
+  bootWithoutHours(sh, st, apps, n); sh.createProfile(kid, 8, ""); assert(sh.warmupOn());
 }
 static void roundEnds(Shell& sh, uint32_t& ms, PlayStub& game, bool together = false) {
   telemetry::Round r = {"Game", 0, "won", 1, 0};
@@ -1989,10 +1990,10 @@ static void warmupAfterResult() {
   tapAt(sh, ms, {0, 0, 160, 160}); assert(!sh.warming() && game.updated == updates + 1);   // the result first: too soon
   frame(sh, ms, Input{}); updates = game.updated; const uint32_t saw = game.sawMs;
   tapAt(sh, ms, {0, 0, 160, 160});   // moving on from the result: the cards, and the tap does not reach the game
-  assert(sh.warming() && quiz.warmup == 3 && sh.surface() == quiz.surface() && game.updated == updates);
+  assert(sh.warming() && quiz.warmup == 1 && sh.surface() == quiz.surface() && game.updated == updates);
   quiz.saving = true; quiz.payload = 7; frame(sh, ms, Input{});
   uint32_t stored = 0; assert(st.load("quiz", "s1", &stored, sizeof stored) == sizeof stored && stored == 7);
-  quiz.saving = false; quiz.home = true; frame(sh, ms, Input{});
+  quiz.saving = false; quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{});
   assert(!sh.warming() && quiz.left == 1 && game.updated == updates && on(sh, "results"));
   frame(sh, ms, Input{}); assert(game.updated == updates + 1 && game.sawMs == saw + 700);   // its clock stood still
 }
@@ -2003,11 +2004,46 @@ static void warmupMovesOnByItself() {
   warmupOn(sh, st, apps, "Kai"); assert(sh.openApp("Game"));
   roundEnds(sh, ms, game); game.page = "goal"; frame(sh, ms, Input{}); assert(!sh.warming());
   game.page = "play"; frame(sh, ms, Input{}); assert(sh.warming() && quiz.entered == 1);
-  quiz.home = true; frame(sh, ms, Input{}); assert(!sh.warming()); quiz.home = false;
+  quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{}); assert(!sh.warming());
   sh.begin(st, apps, 2); sh.createProfile("Ada", 8, ""); assert(sh.openApp("Quiz"));
   telemetry::roundFinished({"Quiz", 0, "won", 1, 0}); frame(sh, ms, Input{});
   frame(sh, ms, Input{}); frame(sh, ms, Input{}); tapAt(sh, ms, {0, 0, 160, 160});
   assert(!sh.warming() && quiz.entered == 2 && quiz.warmup == 0);   // the quiz game itself: no break from it
+}
+// The card can't be skipped: the house goes to the launcher, and the next game this kid opens starts with the card,
+// until it is answered. Another kid owes nothing, and nor does anyone once the switch is off.
+static void warmupStaysOwed() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  PlayStub game; QuizStub quiz; StubApp other("Other"), tool("Tool"); tool.maker = true;
+  App* apps[] = {&game, &quiz, &other, &tool};
+  warmupOn(sh, st, apps, "Kai", 4); assert(sh.openApp("Game"));
+  roundEnds(sh, ms, game); game.page = "goal"; frame(sh, ms, Input{}); game.page = "play"; frame(sh, ms, Input{});
+  assert(sh.warming());
+  const int updates = game.updated;
+  home(sh, ms, quiz);   // the house: the launcher, never the game
+  assert(!sh.warming() && game.updated == updates && game.left == 1);
+  assert(sh.openApp("Quiz") && !sh.warming() && quiz.warmup == 0);   // Times Cards itself: a visit, and the card is still owed
+  home(sh, ms, quiz);
+  assert(sh.openApp("Tool") && !sh.warming());   // an add-on is not a game
+  home(sh, ms, tool);
+  assert(sh.openApp("Other") && sh.warming() && quiz.warmup == 1);   // any game: the card first
+  frame(sh, ms, Input{}); frame(sh, ms, Input{}); assert(sh.warming() && !other.updated);
+  quiz.state = App::QUIZ_ANSWERED; frame(sh, ms, Input{}); assert(sh.warming());   // the green still shows
+  quiz.state = App::QUIZ_OVER; frame(sh, ms, Input{}); assert(!sh.warming());
+  frame(sh, ms, Input{}); assert(other.updated == 1);
+  home(sh, ms, other);
+  assert(sh.openApp("Game") && !sh.warming());   // answered: owed no more
+}
+static void warmupOwedAcrossExits() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  PlayStub game; QuizStub quiz; App* apps[] = {&game, &quiz};
+  warmupOn(sh, st, apps, "Kai"); assert(sh.openApp("Game"));
+  roundEnds(sh, ms, game); home(sh, ms, game);   // away before the card showed: owed all the same
+  assert(sh.openApp("Game") && sh.warming());
+  sh.debugCmd("tired"); for (int i = 0; i < 12; i++) frame(sh, ms, Input{});   // screen time runs out over the card
+  assert(!sh.warming() && !on(sh, "play"));
+  sh.debugCmd("rested");
+  sh.createProfile("Ada", 8, ""); assert(sh.openApp("Game") && !sh.warming());   // another kid owes nothing
 }
 static void scheduleClosesGame() {
   MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app};
@@ -2220,7 +2256,7 @@ static void kidNewsRecord() {
   for (const shell::NewsEntry& e : shell::NEWS) assert(!k.tileDot(e.store, now));
   k.forget(); assert(k.seen() == 0 && k.tileDot("crago", now) && k.tileDot("sandjar", now));
   assert(!k.tileDot("crago", now + 200 * 86400u));   // long past its 60 days
-  k.open("crago", now); assert(k.isNew("books") && !k.isNew("rivals"));
+  k.open("crago", now, false); assert(k.tileDot("crago", now)); k.open("crago", now); assert(k.isNew("books") && !k.isNew("rivals"));
   shell::Profiles again; shell::loadAll(st, again); k.load(st, again, id);   // kept on flash
   // Opening one game clears no other's dot, the oldest entry's (Sand Jar) included.
   assert(!k.tileDot("crago", now) && k.tileDot("invlife", now) && k.tileDot("sandjar", now));
@@ -2769,7 +2805,7 @@ int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName(); tapsOnAPageThatCame();
   systemDefaults();
   failingSavesToldToGrownUp(); deadStoreRuns(); shutStoreNotice(); starsWaitForTheSave(); sideStore();
-  scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
+  scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself(); warmupStaysOwed(); warmupOwedAcrossExits();
   familyAllowanceFlow();
   zoneSelectionFlow();
   windowSettingsFlow(); firstDayPlays(); breakInAGame(); clockBackRefills(); clockForwardKeepsSession();

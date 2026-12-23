@@ -121,7 +121,7 @@ the dead zone; `fps` the mean frame rate; `lab` 1 in the Lab's practice; `bots` 
 about the player. Design: `docs/tangle/steering.md`.
 
 Times Cards and Pets Club's Ukrainian send the older `level_finished` {game, what, ...} instead; count both. Times Cards'
-`what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the three cards between another
+`what` is `round`, `fast_round` for its fast round of 6, 8 and 9 facts, or `warmup` for the card between another
 game's rounds (the Settings > Device "Math quiz" switch).
 
 Rally's race together sends `together_party` {players, wait_ms, outcome} once a party: `outcome` is `raced` (its
