@@ -1,0 +1,10 @@
+reset
+profile Rae 18
+wait 600
+snap nrR_p1
+tap 96 135
+wait 600
+snap nrR_p2
+tap 96 135
+wait 600
+snap nrR_p3

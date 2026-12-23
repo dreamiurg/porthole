@@ -1,0 +1,46 @@
+reset
+spool reader
+profile Rae 18
+wait 600
+tap 96 135
+wait 600
+tap 96 135
+wait 600
+tap 96 135
+wait 600
+tap 80 104
+wait 800
+screen
+tap 80 17
+wait 800
+screen
+debug
+snap ws_home_back
+echo MISTAP_TITLE
+tap 80 72
+wait 600
+screen
+echo MISTAP_GAP
+tap 80 84
+wait 600
+screen
+echo MISTAP_LEFT_EDGE
+tap 57 104
+wait 600
+screen
+echo MISTAP_RIGHT_EDGE
+tap 103 104
+wait 600
+screen
+echo EDGE_INSIDE
+tap 62 91
+wait 800
+screen
+tap 80 17
+wait 800
+echo EMPTY_RIGHT_OF_ARROW
+tap 100 135
+wait 600
+screen
+debug
+snap ws_after_mistaps

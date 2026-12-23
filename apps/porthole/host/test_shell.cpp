@@ -829,6 +829,24 @@ static void launcherPages() {   // six a page; each game on exactly one page, in
     assert(seen == n);
   }
 }
+// The Workshop: the add-ons after the games, three a page in the second row, each on exactly one page, in order.
+static void workshopPages() {
+  for (int g = 1; g + 1 <= MAX_APPS; g++)
+    for (int a = 0; g + a <= MAX_APPS; a++) {
+      const launcher::Pages pg = {g, a};
+      assert(pg.total() == launcher::pages(g) + (a + 2) / 3 && (a > 0) == pg.workshop(pg.total() - 1));
+      int seen = 0;
+      for (int p = 0; p < pg.total(); p++) {
+        assert(pg.first(p) == seen && pg.count(p) >= 1);
+        for (int i = 0; i < pg.count(p); i++) {
+          assert(pg.pageOf(seen + i) == p && target(pg.tile(p, i)));
+          if (pg.workshop(p)) assert(pg.tile(p, i).y > launcher::WORKSHOP_Y + 8);   // under the title
+        }
+        seen += pg.count(p);
+      }
+      assert(seen == g + a && pg.count(pg.total()) == 0);
+    }
+}
 // Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
 static void demoLauncherLayout() {
   const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
@@ -863,8 +881,10 @@ static void launcherLayout() {
 // Paging through a Shell with eight stub games (6 + 2): the arrows, a game's page kept after it, page 0 for a new pick.
 struct StubApp : App {
   const char* label; int entered = 0, left = 0, updated = 0; bool home = false, saving = false; uint32_t payload = 42;
+  bool maker = false;   // an add-on (App::addon): the Workshop
   explicit StubApp(const char* n) : label(n) {}
   const char* name() const override { return label; }
+  bool addon() const override { return maker; }
   const gfx::Sprite& icon() const override { static const uint8_t px[1] = {C_T}; static const gfx::Sprite s = {1, 1, px}; return s; }
   const char* store() const override { return "stub"; }
   bool daylight = false; uint32_t* stars = nullptr;
@@ -1412,8 +1432,27 @@ static void adminGames() {
   tapAt(sh, ms, launcher::tile(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);   // seven on: six, then a page
   tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
 }
+// The Workshop: an add-on, wherever it is in the app table, comes after the games on a page of its own, under its
+// title, and back from it the launcher is on that page. It is no game: with it on, the last game still stays on.
+static void workshop() {
+  MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
+  StubApp a[3] = {StubApp("Tool"), StubApp("One"), StubApp("Two")}; a[0].maker = true;
+  App* const list[3] = {&a[0], &a[1], &a[2]};
+  bootWithoutHours(sh, st, list, 3, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, list, 3, &sys);
+  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+  tapAt(sh, ms, launcher::tile(0, 2)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // the games' page: One, Two
+  const launcher::Pages pg = {2, 1};
+  tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 2); home(sh, ms, a[0]);   // still the Workshop
+  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
+  const ui::Box games = {59, 98, 42, 20};
+  auto row = [](int i) { return ui::Box{22, 30 + i * 23, 116, 21}; };
+  holdTitle(sh, ms, 5000); tapAt(sh, ms, games); assert(on(sh, "sys_games"));
+  tapAt(sh, ms, row(1)); assert(shell::loadGamesOff(st) == shell::gameBit(2));   // One off
+  tapAt(sh, ms, row(2)); assert(shell::loadGamesOff(st) == shell::gameBit(2));   // Two is the last game: it stays on
+}
 static void launcherGames() {
-  launcherPaging(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold(); faceDownSleep();
+  launcherPaging(); workshopPages(); workshop(); gamesOffBlob(); oldFavoritesIgnored(); everyGameEveryAge(); adminGames(); sleepHold(); faceDownSleep();
 }
 // The waits: three wrong tries are free, then 5 s doubling to a 60 s cap. An hour quiet forgets them, a clock set
 // back never makes a wait longer than the cap, and strikes against one code never slow a new one.

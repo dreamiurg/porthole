@@ -1,0 +1,87 @@
+reset
+spool reader
+profile Rae 40
+wait 600
+snap p1
+tap 96 135
+wait 700
+snap p2
+tap 96 135
+wait 700
+snap p3
+tap 96 135
+wait 700
+snap p4
+down 80 104
+snap press
+up
+wait 700
+snap spools
+
+wait 1000
+tap 100 80
+wait 500
+snap s_mistap
+spool key
+wait 500
+snap s_key
+spool tag 0
+wait 400
+snap s_scan1
+wait 1500
+snap s_scan2
+wait 3000
+spool lift
+wait 1500
+snap s_lift
+ui
+down 80 16
+wait 120
+snap s_homepress
+up
+wait 700
+snap home_back
+tap 80 72
+wait 600
+snap m_title
+tap 100 135
+wait 600
+snap m_noarrow
+tap 54 104
+wait 600
+snap m_left
+tap 106 104
+wait 600
+snap m_right
+down 80 104
+wait 120
+move 120 118
+wait 200
+up
+wait 600
+snap m_drag
+tap 64 135
+wait 700
+snap back3
+tap 64 135
+wait 700
+snap back2
+tap 64 135
+wait 700
+snap back1
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+tap 96 135
+wait 700
+snap again4
+tap 80 104
+wait 900
+snap reopen
+tap 88 24
+wait 700
+snap home_sloppy
+tap 80 12
+wait 700
+snap picker

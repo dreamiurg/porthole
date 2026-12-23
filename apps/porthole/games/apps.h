@@ -15,7 +15,7 @@
 #include "games/racing/game.h"
 #include "games/rimshot/game.h"
 #include "games/sand-jar/game.h"
-#include "games/spools/game.h"
+#include "addons/spools/game.h"
 #include "games/times-cards/game.h"
 #include "games/tangle/game.h"
 #include "psram.h"

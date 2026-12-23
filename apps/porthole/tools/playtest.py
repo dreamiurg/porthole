@@ -71,7 +71,7 @@ def _screens() -> set:
     expect-screen matches by name alone, so a name two sources share is ambiguous: fail and ask for a game prefix."""
     table = r"static const char\* (?:const )?N\[\w*\] = \{(.*?)\};"
     tables = [("shell/shell.cpp", _block(table, (ROOT / "shell/shell.cpp").read_text()))]
-    for path in sorted(ROOT.glob("games/*/*.cpp")):
+    for path in sorted([*ROOT.glob("games/*/*.cpp"), *ROOT.glob("addons/*/*.cpp")]):
         text = path.read_text()
         tables += [(path.relative_to(ROOT).as_posix(), t) for t in re.findall(table, text, re.S)]
         for body in _bodies(text, "screenName() const {"):  # names returned as plain literals

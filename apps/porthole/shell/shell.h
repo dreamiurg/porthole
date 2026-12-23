@@ -6,6 +6,7 @@
 #include "demo.h"
 #include "facedown.h"
 #include "game_telemetry.h"
+#include "launcher.h"
 #include "news.h"
 #include "teach.h"
 #include "pinlock.h"
@@ -266,7 +267,8 @@ class Shell {
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
   void updateApp(); void drawApp();
-  int games(int* on) const;   // the launcher's games, in order: the ones switched on (demo mode: its picks first)
+  int games(int* on) const;   // the launcher's list: the games switched on (demo mode: its picks first), then the add-ons
+  launcher::Pages pages(const int* on, int n) const;   // that list's pages: the games', then the Workshop's
   // demo.cpp
   void enterMode(bool demo); void startOver(); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
   void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;

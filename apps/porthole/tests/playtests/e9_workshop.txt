@@ -1,0 +1,36 @@
+# The Workshop: on a board with an NFC reader, Spools (a maker add-on, no game) is on a page of its own after the games,
+# under the title "Workshop"; the games' pages are as on any board. A tap opens it, and the house brings the launcher
+# back to the Workshop. A board without a reader has no Workshop page (e8_spools_noreader).
+reset
+spool reader
+profile Sam 8
+wait 600
+expect-screen launcher
+expect home_pages=4
+expect workshop=0
+tap 96 135
+wait 600
+tap 96 135
+wait 600
+expect home_page=2
+expect workshop=0
+tap 96 135
+wait 600
+expect home_page=3
+expect workshop=1
+expect home_tiles=1
+expect home_first=spools
+ui-check workshop
+snap workshop_page
+down 80 104
+wait 200
+snap workshop_caption
+up
+wait 600
+expect-screen spools
+tap 80 17
+wait 600
+expect-screen launcher
+expect home_page=3
+expect workshop=1
+sheet workshop

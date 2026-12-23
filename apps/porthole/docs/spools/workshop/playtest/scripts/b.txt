@@ -1,0 +1,16 @@
+reset
+spool reader
+profile Rae 18
+wait 600
+tap 96 135
+wait 400
+snap ws_p2
+ui
+tap 96 135
+wait 400
+snap ws_p3
+ui
+tap 96 135
+wait 400
+snap ws_p4
+ui

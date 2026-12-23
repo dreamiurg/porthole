@@ -71,11 +71,11 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 ### Spool scanner
 
-Add a PN532 NFC reader (the common V3 module, switched to I2C) to the board's I2C header and a Spools app appears on
-the launcher. Touch a Bambu Lab spool's tag to it and the spool is logged: material, colours, weight, temperatures,
+Add a PN532 NFC reader (the common V3 module, switched to I2C) to the board's I2C header and Spools appears on the
+launcher's Workshop page, after the games. Touch a Bambu Lab spool's tag to it and the spool is logged: material, colours, weight, temperatures,
 production date. Take the list to a computer as JSON or CSV, over USB serial or, while the app is open, from
 `http://porthole-xxxx.local/spools.json` on your home network. The tags' key salt is not included: you set it once
-over serial. Details: [apps/porthole/games/spools/export.md](apps/porthole/games/spools/export.md).
+over serial. Details: [apps/porthole/addons/spools/export.md](apps/porthole/addons/spools/export.md).
 
 ## Contact
 
