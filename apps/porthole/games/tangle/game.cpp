@@ -18,7 +18,7 @@ void Game::enter(const AppEnter& e) {
   radio_ = demo_ ? nullptr : lan::radio();   // demo mode or no radio: nullptr, never touched
   party_.begin(radio_, together::GAME);
   party_.setCheck(together::valid);
-  if (e.who) party_.setMe(e.who->name, e.who->avatar);
+  me_ = e.who ? *e.who : Profile{}; avatars_ = e.avatars; nAvatars_ = e.avatarCount; met_ = false;
   paint::forget();
   cardNext_ = teaching();
   if (demo_ || cardNext_) startMatch();   // demo mode or being taught: straight into a match (taught: the card first)
@@ -31,7 +31,10 @@ void Game::leave() {
 }
 void Game::go(Screen s) {
   if (log_.on && s != Screen::Play) finishLog();
-  screen_ = s; pageMs_ = ms_; stepMs_ = taps_ = 0; hold_ = labHold_ = {}; labTapMs_ = 0;
+  const bool rounds = inRound() || screen_ == Screen::Over;
+  screen_ = s; pageMs_ = ms_; stepMs_ = taps_ = 0; labHold_ = {};
+  if (!rounds || !(inRound() || s == Screen::Over)) hold_ = {};   // a hold on the sign runs on from round to round
+  labTapMs_ = 0;
   if (s != Screen::Play || tune().control != TOUCH) gate_.shown(ms_);   // a finger held through GO already steers
   if (s == Screen::Title) { labOn_ = false; start(round_, seed_++, BOTS); roundNo_++; }
   if (s == Screen::Play) beginLog();
@@ -58,25 +61,29 @@ void Game::newRound() {
 void Game::freshRound() {
   roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
   stick_.arm();
-  if (!cardNext_ || together_) { go(Screen::Count); return; }
+  if (!cardNext_ || together_ || !teaching()) { go(Screen::Count); return; }
   cardNext_ = false;
   card_.begin(tune().control == TOUCH ? howto::TAP : howto::WHEEL, true);
+  if (radio_ && !met_) radioOn("");
   go(Screen::Card);
 }
 // The card instead of the round's count: the ring fills while the board is held still, then its lines, and turning it
 // (or a tap, steered by a finger) starts the round from the grip the ring settled on.
 void Game::updateCard() {
+  if (someoneNear()) { met_ = cardNext_ = true; go(Screen::Title); return; }   // the card waits for PLAY
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::pressingSign(in_));
   if (!card_.go()) return;
+  endTogether();   // solo: nobody near
   stick_.settleOn(card_.neutral());
   go(Screen::Play);
 }
-bool Game::leaving() {
-  if (inRound()) {   // a hand on the case may brush the glass: a hold
+// raw: before the fresh-touch gate, so a hold begun as a page changes counts.
+bool Game::leaving(const Input& raw) {
+  if (inRound() || screen_ == Screen::Over) {   // a hand on the case may brush the glass: a hold; between rounds a tap too
     constexpr int R = ui::SIGN_HIT_R;
     UiAudit::add(ui::SIGN_CX - R, ui::SIGN_CY - R, 2 * R, 2 * R);   // the round's way out, for the UI audit
-    hold_.step(ui::pressingSign(in_), ms_);
-    return hold_.progress() >= 1;
+    hold_.step(ui::pressingSign(raw), ms_);
+    return hold_.progress() >= 1 || (!inRound() && ui::onSign(in_));
   }
   return ui::onSign(in_) && screen_ != Screen::Lobby && screen_ != Screen::Lab;   // there the sign goes back
 }
@@ -87,7 +94,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   gate_.filter(in_, ms_);
   stick_.tune(tune().feel, tune().control);
   stick_.feed({in.gx, in.gy, in.gz}, ms_, dt);
-  if (leaving()) { home_ = true; return; }
+  if (leaving(in)) { home_ = true; return; }
   togetherTick();
   switch (screen_) {
     case Screen::Title: updateTitle(dt); break;
@@ -102,8 +109,8 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 }
 // The title plays a round of four bots behind its words, over and over.
 void Game::updateTitle(uint32_t dt) {
-  if (in_.tap && inside(in_, playBox())) { startMatch(); return; }
-  if (in_.tap && inside(in_, paint::LAB)) { openLab(); return; }
+  if (in_.tap && inside(in_, playBox())) { endTogether(); startMatch(); return; }
+  if (in_.tap && inside(in_, paint::LAB)) { endTogether(); openLab(); return; }
   if (radio_ && in_.tap && inside(in_, paint::TOGETHER)) { openLobby(); return; }
   const float none[MAX_PLAYERS] = {};
   const bool no[MAX_PLAYERS] = {};
@@ -232,6 +239,7 @@ paint::View Game::view() const {
   v.page = PAGES[(int)screen_];
   v.round = &round_; v.roundNo = roundNo_; v.score = score_;
   v.you = screen_ == Screen::Title ? -1 : you_;
+  v.near = someoneNear();
   v.radio = radio_ != nullptr; v.together = together_;
   v.ms = ms_;
   const uint32_t t = ms_ - pageMs_;

@@ -54,6 +54,7 @@ struct View {
   bool holdHome = false;       // a tap on the home sign just now: it needs a hold
   int matchWinner = -1;        // Win
   bool pressedMain = false;
+  bool near = false;           // Title: a board near wants to play
   bool radio = false;          // a radio to play together: the title's TOGETHER
   bool together = false;       // a match together: time is shared, no skip
   bool pressedTogether = false;
@@ -81,6 +82,8 @@ struct View {
   struct Lobby {               // the lobby page
     int n = 0;
     const char* name[LOBBY_ROWS] = {};
+    const gfx::Sprite* face[LOBBY_ROWS] = {};
+    const gfx::Sprite* me = nullptr;
     bool in[LOBBY_ROWS] = {};
     uint8_t goIn = 0;          // the gather's seconds left, 0 none
     bool ready = false;   // ready: the radio listens

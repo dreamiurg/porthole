@@ -61,6 +61,12 @@ class Game final : public App {
   uint8_t score_[MAX_PLAYERS] = {};
   uint32_t seed_ = 1, roundNo_ = 0, rounds_ = 0, matchMs_ = 0;
   uint32_t rawMs_ = 0, ms_ = 0, pageMs_ = 0, stepMs_ = 0, taps_ = 0;
+  // A taught kid's first page, the how-to card, listens for a board near on Tangle's lobby (or on this page): then the
+  // title opens instead, with TOGETHER. Its frames carry no name: that goes out only from the lobby and a match.
+  bool met_ = false;
+  Profile me_{};
+  const gfx::Sprite* avatars_ = nullptr;
+  int nAvatars_ = 0;
   uint32_t lookMs_ = 0;   // the lobby's look starts here: when it opened, or the radio came up
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
@@ -127,7 +133,12 @@ class Game final : public App {
   void freshRound();
   void addPoints();
   void win();
-  bool leaving();
+  bool leaving(const Input& raw);
+  void radioOn(const char* name);
+  bool calling() const;
+  bool someoneNear() const;
+  bool away(int member) const;
+  const gfx::Sprite* face(int avatar) const;
   bool teaching() const { return !teach_ || teach_->due(); }   // the shell's due() holds every open in demo mode
   void updateCard();
   void updateTitle(uint32_t dt);

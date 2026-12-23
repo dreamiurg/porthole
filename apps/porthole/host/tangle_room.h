@@ -47,7 +47,7 @@ inline const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_P
 inline std::vector<uint16_t>& fb() { static std::vector<uint16_t> f(480 * 480); return f; }
 
 // The room's air, as a board joins it.
-struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; };
+struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; Teach* teach; };
 
 // A kid who has finished a match: the title, not the how-to card.
 struct Learned final : Teach { bool due() const override { return false; } void done() override {} };
@@ -80,7 +80,7 @@ struct Board {
     lan::setRadio(&link);
     gfx565::target(fb().data());
     AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0, false, nullptr, AVATARS, 4};
-    e.teach = &learned;   // the title, not the how-to card: these boards go TOGETHER
+    e.teach = a.teach;   // learned: the title, not the how-to card (these boards go TOGETHER)
     g->enter(e);
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
@@ -138,7 +138,7 @@ struct Board {
     winner = leader(winScore);
   }
   void cut() { silent = true; link.stop(); }   // out of range for good: it hears nothing and nobody hears it
-  void apart(bool a) { port.away = a; }   // out of range a while, its radio on: the party splits, then heals
+  void apart(int side) { port.away = side; }   // out of range a while, its radio on: the party splits, then heals
   void tap(const ui::Box& b) { press = 2; px = b.x + b.w / 2; py = b.y + b.h / 2; }   // over the next frames
   void quit() { g->leave(); off = true; }   // Home: out of the game and the party
 };
@@ -151,12 +151,12 @@ struct Room {
   chaos::Rng rng;
   uint32_t seed;
   std::vector<std::unique_ptr<Board>> b;
-  Room(int n, uint32_t s, const chaos::Faults& faults, chaos::Stats& stats) : f(faults), st(stats), rng(chaos::stream(s)), seed(s) {
+  Room(int n, uint32_t s, const chaos::Faults& faults, chaos::Stats& stats, Teach* teach = &learned) : f(faults), st(stats), rng(chaos::stream(s)), seed(s) {
     bus.stats = &st;
     for (int i = 0; i < n; i++) {
       const uint32_t c0 = rng.pct(25) ? 0xFFFFFFFFu - rng.below(60000) : rng.next();   // some near the uptime wrap
       const uint32_t addr = 0x100u * (uint32_t)(i + 1) + rng.below(0x100);   // board 0 lowest: it hosts
-      b.push_back(std::make_unique<Board>(Air{bus, f, &st, &weather, s}, i, addr, c0, rng.range(30, 45)));
+      b.push_back(std::make_unique<Board>(Air{bus, f, &st, &weather, s, teach}, i, addr, c0, rng.range(30, 45)));
       b.back()->tapAt = 600 + rng.below(1500);
     }
   }

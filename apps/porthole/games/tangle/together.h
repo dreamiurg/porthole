@@ -22,6 +22,7 @@ constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail t
 // The lobby listens this long before its board is in: a board whose radio just started hears the others unlocked
 // first, or a party that locks at once (four in) would be one it never saw gathering, and it would not take it.
 constexpr uint32_t LOOK_MS = 1000;
+constexpr uint32_t CALL_MS = 1000;       // the how-to card says a board is here (no name) this long, then only listens
 constexpr uint32_t LEFT_MS = 3000;       // "<NAME> LEFT  A BOT PLAYS" shows this long
 
 // What a board is doing, as the others see it. The host's says where the match is.

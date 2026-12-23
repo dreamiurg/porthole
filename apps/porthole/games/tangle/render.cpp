@@ -240,11 +240,13 @@ bool fxLive(const Round& r, const Fx& f) { return r.ms - f.ms < (f.kind == FX_CR
 // trail was theirs). Above a head in the lower half, below one in the upper, so it keeps off the hints and the
 // score row at the bottom and the home sign at the top (the starts are on the diagonals).
 constexpr uint32_t YOU_MS = 1500;
-constexpr int YOU_PAD = 34;   // past HEAD_PAD: the label's 32 px, its height and glow, a hop's lift
+constexpr int YOU_PAD = 48;   // past HEAD_PAD: the label's 46 px at most, its height and glow, a hop's lift
 bool youMark(const View& v) { return v.you >= 0 && (v.page == Page::Count || (v.page == Page::Play && v.round->ms < YOU_MS)); }
-void youLabel(const Player& p, float y, uint32_t col) {
+void youLabel(const Player& p, float y, uint32_t col, bool count) {
+  const int side = p.y > CY ? -1 : 1;
+  const int gap = count && sinf(p.a) * side > 0.4f ? 46 : 32;   // past the count's arrow when it points that way
   const float u = 2.2f;
-  text((int)lroundf(p.x), (int)lroundf(y + (p.y > CY ? -32 : 32) - 3 * u), "YOU", u, pen(INK, col, 0.4f * u + 0.3f));
+  text((int)lroundf(p.x), (int)lroundf(y + side * gap - 3 * u), "YOU", u, pen(INK, col, 0.4f * u + 0.3f));
 }
 void heads(const View& v) {
   const Round& r = *v.round;
@@ -258,7 +260,7 @@ void heads(const View& v) {
     if (i != v.you) continue;
     // Your ring: white while the round's hop is still yours (not lime: a bot is), a thin grey one once it is used.
     ring(p.x, y, 10 + l * 4, v.hopLeft ? pen(0xffffff, INK, 1.2f) : solid(0x6a7a80, 0.8f));
-    if (youMark(v)) youLabel(p, y, COLS[i]);
+    if (youMark(v)) youLabel(p, y, COLS[i], v.page == Page::Count);
     if (v.page == Page::Count) {   // which way you will go
       const float ax = p.x + cosf(p.a) * 30, ay = p.y + sinf(p.a) * 30;
       const Pen a = pen(INK, COLS[i], 1.3f);
@@ -311,9 +313,12 @@ void button(const ui::Box& b, const char* label, bool pressed, bool backed = tru
   const float u = fit(label, 4, p.x1 - p.x0 - 18);
   words((p.x0 + p.x1) / 2, (int)lroundf((p.y0 + p.y1) / 2.0f - 3 * u), label, u, LIME);
 }
-void scores(const View& v, int y) {
+// Together each score has its player's name under it: higher and wider then, clear of the rim, and the name shrinks to
+// its column.
+void scores(const View& v) {
+  const int y = v.together ? 372 : 398, step = v.together ? 70 : 66;
   for (int i = 0; i < MAX_PLAYERS; i++) {
-    const int cx = CX - 99 + i * 66;
+    const int cx = CX + (2 * i - 3) * step / 2;
     dot(cx - 12, y + 9, pen(COLS[i], COLS[i], 4));
     char s[4];
     snprintf(s, sizeof s, "%u", (unsigned)v.score[i]);
@@ -321,9 +326,7 @@ void scores(const View& v, int y) {
     words(cx + 8, y, s, 3, ink);
     const char* who = seat(v, i);
     if (who == NAMES[i]) continue;   // a bot, or a name the font can't draw: its colour is its name
-    char tag[4];
-    snprintf(tag, sizeof tag, "%.3s", who);   // under the score, short: the round glass is narrow down here
-    words(cx, y + 28, tag, 2, ink);
+    words(cx, y + 28, who, fit(who, 2, step - 8), ink);
   }
 }
 void card(int y0, int y1) {
@@ -342,7 +345,7 @@ const char* hint(const View& v) {
     s[8] = (char)('0' + (WALL_AT_MS - r.ms + 999) / 1000);
     return s;
   }
-  if (v.hopLeft && v.firstRound && r.ms < 6000) return v.touch ? nullptr : "TAP TO HOP";
+  if (v.hopLeft && v.firstRound && !youMark(v) && r.ms < 6000) return v.touch ? nullptr : "TAP TO HOP";
   return nullptr;
 }
 void titlePage(const View& v) {
@@ -350,20 +353,35 @@ void titlePage(const View& v) {
   text(CX, 128, "TANGLE", 9, pen(mix(COLS[0], 0xffffff, 40), COLS[0], 2.4f));
   beam(130, 204, 350, 204, pen(COLS[1], COLS[1], 1.3f));
   words(CX, 232, v.touch ? "DRAG A FINGER" : "TILT TO STEER", 3, INK);
-  words(CX, 262, v.touch ? "THE WAY TO GO" : "TAP TO HOP ONCE", 3, INK);
+  if (v.near) words(CX, 262, "A FRIEND IS NEAR", 3, LIME);
+  else words(CX, 262, v.touch ? "THE WAY TO GO" : "TAP TO HOP ONCE", 3, INK);
   button(playBox(v.radio || v.labBtn), "PLAY", v.pressedMain);
   if (v.radio) button(TOGETHER, "TOGETHER", v.pressedTogether);
   if (v.labBtn) button(LAB, "LAB", v.pressedLab);
   exitSign(v);
 }
-// The lobby: you and the boards nearby on Tangle's lobby (lime once in), the gather's seconds; the sign's arrow back.
+// A profile's face, 2 px a pixel; dim until in.
+void face(const gfx::Sprite* s, int cx, int y, bool dim) {
+  for (int i = 0; s && i < s->w * s->h; i++) {
+    if (s->px[i] == C_T) continue;
+    const int x = cx - s->w + i % s->w * 2, yy = y + i / s->w * 2;
+    const uint32_t c = PALETTE_RGB[s->px[i] % C_COUNT];
+    fill({x, yy, x + 2, yy + 2}, rgb888_to_565(dim ? mix(BG, c, 40) : c));
+  }
+}
+// The lobby: you and the boards nearby on Tangle's lobby (lime and lit once in), the gather's seconds; the sign's arrow back.
 void lobbyPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
   text(CX, 100, "TOGETHER", 5, pen(mix(COLS[1], 0xffffff, 40), COLS[1], 1.8f));
   beam(150, 150, 330, 150, pen(COLS[0], COLS[0], 1.2f));
   const auto& l = v.lobby;
-  words(CX, 168, "YOU", 3, LIME);
-  for (int i = 0; i < l.n; i++) words(CX, 196 + i * 28, l.name[i], 3, l.in[i] ? LIME : HUD_DIM);
+  for (int i = 0; i <= l.n; i++) {   // side by side: each face, its name under it
+    const int cx = CX + (2 * i - l.n) * 50;
+    const bool in = !i || l.in[i - 1];
+    const char* who = i ? l.name[i - 1] : "YOU";
+    face(i ? l.face[i - 1] : l.me, cx, 178, !in);
+    words(cx, 232, who, fit(who, 2.4f, 90), in ? LIME : HUD_DIM);
+  }
   char s[24];
   if (v.together) snprintf(s, sizeof s, "STARTING");
   else if (!l.ready) snprintf(s, sizeof s, "RADIO ON...");
@@ -396,7 +414,7 @@ void playPage(const View& v) {
   const char* h = hint(v);
   // Out, it reads bright: no line of yours is left to hide (playtest: a young player missed a dim OUT).
   if (h) words(CX, 330, h, 2.8f, v.fast ? INK : HUD);
-  if (!v.lab) { scores(v, 398); return; }
+  if (!v.lab) { scores(v); return; }
   char s[24];
   snprintf(s, sizeof s, "HOLES %d/%d", v.passed, v.tried);   // passed of tried
   words(CX, 360, s, 2.8f, HUD);
@@ -442,7 +460,7 @@ void overHead(const View& v, int w) {
 }
 void overPage(const View& v) {
   const Round& r = *v.round;
-  scores(v, 398);
+  scores(v);
   exitSign(v);
   if (v.pageMs < OVER_CARD_MS) return;   // the crash first
   card(190, 290);
@@ -552,14 +570,14 @@ uint32_t look(const View& v) {
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;
   for (const char* q = hn; q && *q; q++) add((uint8_t)*q);
   add(v.fast); add(v.hopLeft); add(youMark(v)); add(v.page == Page::Over && v.pageMs >= OVER_CARD_MS);
-  add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
+  add(v.near); add(v.radio); add(v.together); add(v.pressedTogether); add(v.apart); add(v.waiting);
   add((uint32_t)(v.leftSeat + 1)); add((uint32_t)(v.againSeat + 1)); add((uint32_t)(v.waitSeat + 1));
   for (const char* n : v.name) for (const char* q = n; q && *q; q++) add((uint8_t)*q);
   h = lookLab(v, h);
   if (v.page == Page::Lobby) {
     const auto& l = v.lobby;
     add((uint32_t)l.n); add(l.goIn); add(l.ready);
-    for (int i = 0; i < l.n; i++) { add(l.in[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
+    for (int i = 0; i < l.n; i++) { add(l.in[i]); add((uint32_t)(uintptr_t)l.face[i]); for (const char* q = l.name[i]; *q; q++) add((uint8_t)*q); }
   }
   return h;
 }

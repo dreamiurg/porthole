@@ -45,7 +45,7 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    past the room) to Portholes nearby, so the players see who is joining; only while Rally's track cards, Tangle's
    lobby, or a race or match together are open (always on, no switch: a user decision of 2026-12-17), and
    nothing else about the player goes with it (on the cards or in the lobby a broadcast says who is there with only the
-   name and avatar; in a party, the game itself: Rally's levels and the car's place, Tangle's trail points, seats and
+   name and avatar; Tangle's how-to card, and its title once a board was heard, say only that a board is there, with no name; in a party, the game itself: Rally's levels and the car's place, Tangle's trail points, seats and
    scores). ESP-NOW broadcasts are not encrypted: any
    radio in range on channel 1 could read them.
    The second exception, a user decision of 2026-11-16: telemetry (`apps/porthole/os/telemetry.h`). "Usage stats" on

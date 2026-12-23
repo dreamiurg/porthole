@@ -83,6 +83,73 @@ void radioOnlyTogether() {
   CHECK(r[1].link.state() == lan::S_OFF);
 }
 
+// Every string a board draws now sits inside the round glass (the UI audit's boxes, logical px).
+void glass(Board& b) {
+  gfx::textLogEnabled = true; gfx::textLogReset();
+  gfx565::target(fb().data());
+  paint::forget();
+  b.g->render();
+  gfx::textLogEnabled = false;
+  for (int i = 0; i < gfx::textLogCount; i++) {
+    const gfx::TextBox& t = gfx::textLog[i];
+    const bool in = gfx::inCircle(t.x, t.y) && gfx::inCircle(t.x + t.w - 1, t.y) && gfx::inCircle(t.x, t.y + t.h - 1) &&
+                    gfx::inCircle(t.x + t.w - 1, t.y + t.h - 1);
+    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", b.g->screenName(), t.x, t.y, t.w, t.h);
+    CHECK(in);
+  }
+}
+
+// A new kid's first page is the how-to card: another board near (on its own card, or in the lobby) opens the title
+// instead, where TOGETHER is, and no name goes out before the lobby. Alone, the radio is off once the round starts.
+struct New final : Teach { bool due() const override { return true; } void done() override {} } fresh;
+void cardMeetsBoards() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  for (auto& p : r.b) { p->tapAt = 0xFFFFFFFFu; CHECK(p->screen() == Screen::Card); }
+  r[1].off = true;   // switched on later
+  r.run(0, 600);
+  CHECK(r[0].screen() == Screen::Card && r[0].link.state() == lan::S_READY);
+  r[1].off = false;
+  r.run(600, 600);
+  for (auto& p : r.b) {
+    CHECK(p->screen() == Screen::Title && p->g->view().near);
+    const party::Peer* near[1];
+    CHECK(p->g->party().nearby(p->g->view().ms, near, 1) == 1 && !near[0]->name[0]);
+    glass(*p);
+  }
+  r.run(1200, 600);   // past the page's fresh-touch gate
+  r[0].tap(paint::TOGETHER);
+  r.run(1800, 600);
+  CHECK(r[0].screen() == Screen::Lobby && r[0].g->view().lobby.n == 0);   // the other is not in the lobby yet
+  r[1].tap(paint::TOGETHER);
+  r.run(2400, 600);
+  CHECK(r[0].g->view().lobby.n == 1 && !strcmp(r[0].g->view().lobby.name[0], NAMES[1]) && r[0].g->view().lobby.face[0] == &AVATARS[1]);
+  glass(r[0]);
+  // PLAY after meeting a board still teaches: the card, with the radio off.
+  Room s(2, 7, CLEAN, st, &fresh);
+  for (auto& p : s.b) p->tapAt = 0xFFFFFFFFu;
+  s.run(0, 1800);
+  CHECK(s[0].screen() == Screen::Title);
+  s[0].tap(paint::PLAY_UP);
+  s.run(1800, 400);
+  CHECK(s[0].screen() == Screen::Card && s[0].link.state() == lan::S_OFF);
+}
+
+// The home sign held from the round's card on into the count: the hold runs on and leaves; so does one begun on the count.
+void signBetweenRounds() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 200000 && !(r[1].screen() == Screen::Over && r[1].g->view().pageMs > OVER_MS - 300); t += 20) r.run(t, 20);
+  CHECK(r[1].screen() == Screen::Over);
+  r[1].px = ui::SIGN_CX; r[1].py = ui::SIGN_CY; r[1].press = 1000;
+  r.run(t, 450); t += 450;
+  CHECK(!r[1].off && r[1].screen() == Screen::Count);
+  r.run(t, 250);
+  CHECK(r[1].off && !r[0].off);
+}
+
 // The rules: a puppet's points mark the grid all the way from where it was, so a head driven into another board's
 // trail goes out, and a gap of lost frames is a straight line, not a hole.
 void puppetsMark(Round& r) {
@@ -164,15 +231,42 @@ void splitHeals() {
   uint32_t t = 9400;
   for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
   CHECK(r[2].screen() == Screen::Play);
-  r[2].apart(true);
+  r[2].apart(1);
   r.run(t, party::DROP_MS + 8000);
   t += party::DROP_MS + 8000;
   CHECK(r[2].g->party().amHost());   // alone, it hosts its own match
-  r[2].apart(false);
+  r[2].apart(0);
   r.run(t, 2000);
   t += 2000;
   CHECK(r[2].g->party().gaveWay() == 1 && !r[2].g->party().amHost());
   for (int i = 0; i < 3; i++) CHECK(r[i].g->party().hostIndex() == r[0].g->you());   // board 0, the lowest address
+  t = toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
+// Four split two and two, then heal: the pair that gives way takes the host's word on who is gone, and never says of the
+// friend it kept hearing that they left (nor gives their seat to a bot).
+void healKeepsFriend() {
+  chaos::Stats st;
+  Room r(4, 23, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
+  r[2].apart(1); r[3].apart(1);
+  r.run(t, party::DROP_MS + together::LEFT_MS + 2000);
+  t += party::DROP_MS + together::LEFT_MS + 2000;
+  CHECK(r[2].g->party().amHost() && r[0].g->party().amHost());
+  r[2].apart(0); r[3].apart(0);
+  bool flagged = false;
+  for (const uint32_t end = t + 4000; t < end; t += 10) {
+    r.run(t, 10);
+    for (int i : {2, 3}) {
+      const int mate = r[5 - i].g->you();
+      flagged = flagged || r[i].g->party().member(mate).gone;
+      CHECK(r[i].g->view().leftSeat != mate);
+    }
+  }
+  CHECK(flagged && r[2].g->party().gaveWay() == 1);   // the party did mark one so: the case this is about
   t = toWin(r, t, t + 1200000);
   sameEnd(r);
 }
@@ -194,22 +288,6 @@ void hostLeaves() {
   t = toWin(r, t, t + 1200000);
   CHECK(r[2].rounds > before);
   sameEnd(r);
-}
-
-// Every string a board draws now sits inside the round glass (the UI audit's boxes, logical px).
-void glass(Board& b) {
-  gfx::textLogEnabled = true; gfx::textLogReset();
-  gfx565::target(fb().data());
-  paint::forget();
-  b.g->render();
-  gfx::textLogEnabled = false;
-  for (int i = 0; i < gfx::textLogCount; i++) {
-    const gfx::TextBox& t = gfx::textLog[i];
-    const bool in = gfx::inCircle(t.x, t.y) && gfx::inCircle(t.x + t.w - 1, t.y) && gfx::inCircle(t.x, t.y + t.h - 1) &&
-                    gfx::inCircle(t.x + t.w - 1, t.y + t.h - 1);
-    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", b.g->screenName(), t.x, t.y, t.w, t.h);
-    CHECK(in);
-  }
 }
 
 void labels() {
@@ -346,11 +424,14 @@ int main() {
   puppets();
   wire();
   radioOnlyTogether();
+  cardMeetsBoards();
+  signBetweenRounds();
   match(2, 6);   // a seed whose two players meet each other's trail (which seeds do moves with the steering)
   match(3, 2);
   match(4, 3);
   silentMidRound();
   splitHeals();
+  healKeepsFriend();
   hostLeaves();
   names();
   leftNotice();
