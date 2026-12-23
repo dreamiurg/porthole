@@ -213,3 +213,15 @@ void Shell::drawSysSetupAgain() {
   sbutton(AGAIN_YES, "Set up again", C_SKY, down(in_, AGAIN_YES));
   sback();
 }
+
+// ---------------------------------------------------------------- the saves would not open (Store::shut)
+// In place of the picker and the wizard, until a boot opens the store. Nothing here erases or repairs: the way out is a
+// computer (the site's installer copies the saves first and never erases them).
+void Shell::drawShut() {
+  sclear(C_NAVY); shead(80, 30, "Saves are kept safe", C_WHITE);
+  stextC(80, 49, "They did not open, so nobody", C_LTGRAY);
+  stextC(80, 59, "can play yet. Nothing is erased.", C_LTGRAY);
+  stextC(80, 77, "This Porthole needs a grown-up", C_WHITE);
+  stextC(80, 87, "with a computer and USB cable:", C_WHITE);
+  stextC(80, 103, "porthole.games/#install", C_YELLOW);
+}

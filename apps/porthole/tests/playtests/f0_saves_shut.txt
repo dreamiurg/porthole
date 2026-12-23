@@ -1,0 +1,28 @@
+# The save store will not open (Store::shut): a notice, never the picker or the wizard, and no touch leaves it. The next
+# boot that opens the store has every profile back.
+profile Pim 8
+wait 450
+expect-screen launcher
+store shut
+wait 450
+expect-screen saves_shut
+expect profile=-1/0
+ui-check saves_shut
+snap f0_shut
+tap 80 84
+tap 80 12
+tap 80 145
+down 80 12
+wait 6000
+up
+wait 450
+expect-screen saves_shut
+reboot
+wait 450
+expect-screen saves_shut
+store open
+wait 450
+expect-screen picker
+expect profile=-1/1
+snap f0_open
+sheet saves_shut

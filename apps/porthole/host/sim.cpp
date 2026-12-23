@@ -5,7 +5,7 @@
 //   sim --script file.txt    headless; commands: tap X Y | hold X Y | down X Y | move X Y | up | wait MS | skip SEC | snap name
 //                            | reset | profile NAME AGE [PIN] | app NAME | newgame KID PET | debug | dbg CMD [ARG] | ui | screen
 //                            | echo WORD | watch MS | monkey N SEED | tilt X Y Z | shake | perf | reboot | sys WHAT [ARG]
-//                            | feed WHAT [ARG] | spool WHAT [ARG]
+//                            | feed WHAT [ARG] | spool WHAT [ARG] | store shut|open
 //   sim --serve              headless; stdin commands: down X Y | move X Y | up | tick MS | skip SEC | reset | frame | dbg CMD [ARG]
 //                            | tilt X Y Z | shake | perf | do SCRIPT-COMMAND
 // tilt sets the motion sensor's gravity (milli-g, Input::gx/gy/gz; upright (0 1000 0) until set), shake jolts it for a
@@ -23,6 +23,8 @@
 // shows on the launcher) | noreader (reboots without) | tag N (shelf tag N, 0-6, is in the field) | lift (none is) |
 // key (sets the shelf's test salt, as serial spoolkey would) | nokey | json | csv (the log, as the LAN and serial
 // exports give it) | clear | lan serving|joining|nowifi|off. A reader is kept across `reboot`.
+// store shut reboots with the saves unopenable, as a board whose nvs would not open (board::nvsInit); store open
+// reboots with them back. The files stay as they were.
 // Rally's Together finds other sims on this computer over UDP (SimLan below); not in the browser build.
 #include <assert.h>
 #include <dirent.h>
@@ -68,6 +70,7 @@ struct FileStore : shell::Store {
     static char p[64]; snprintf(p, sizeof p, "build/host/%s-%s.sav", ns, key); return p;
   }
   size_t load(const char* ns, const char* key, void* buf, size_t max) override {
+    if (shut_) { failed_ = true; return 0; }
     FILE* f = fopen(path(ns, key), "rb");
     failed_ = !f && errno != ENOENT;   // like the board: a file that is not there is missing, any other error unreadable
     if (!f) return 0;
@@ -75,13 +78,15 @@ struct FileStore : shell::Store {
     return more || failed_ ? 0 : got;   // like NVS: a blob bigger than the buffer is not loaded at all
   }
   bool failed() const override { return failed_; }
-  bool failed_ = false;
+  bool shut() const override { return shut_; }
+  bool failed_ = false, shut_ = false;
   bool save(const char* ns, const char* key, const void* data, size_t len) override {
+    if (shut_) return false;
     FILE* f = fopen(path(ns, key), "wb"); if (!f) return false;
     const bool ok = fwrite(data, 1, len, f) == len;
     return fclose(f) == 0 && ok;
   }
-  void erase(const char* ns, const char* key) override { remove(path(ns, key)); }
+  void erase(const char* ns, const char* key) override { if (!shut_) remove(path(ns, key)); }
 };
 
 // Canned wireless updates: the state is whatever a `sys` command last set. A local build, like the firmware's: "dev"
@@ -844,6 +849,7 @@ static const Named COMMANDS[] = {
   {"sys", [](Finger&, const char* a, const char* b, const char*) { g_sys.set(a, b); }},
   {"feed", [](Finger&, const char* a, const char* b, const char*) { g_feed.set(a, b); }},
   {"spool", [](Finger&, const char* a, const char* b, const char*) { spoolCmd(a, b); }},
+  {"store", [](Finger& f, const char* a, const char*, const char*) { g_store.shut_ = !strcmp(a, "shut"); boot(); f.down = false; }},
 };
 static void scriptLine(const char* line) {
   static Finger finger;
