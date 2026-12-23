@@ -176,6 +176,23 @@ void fifth() {
   assert(r[4].nearby(r.hub.now, near, 4) == 0);
 }
 
+// A tap in the very frame the others lock can't reach the host in time: that kid is in and waits, no window running,
+// and is in the next party with whoever taps next (chaos seed 16174422).
+void tapAsItLocks() {
+  Room r(4);
+  r.run(300);
+  r[0].tap(); r[1].tap();
+  do r.run(20); while (r[1].msLeft(r.hub.now) > 20);
+  r[2].tap();   // Bo locks in the next frame, before Cy's first word that it is in
+  r.run(400);
+  sameParty(r, {0, 1});
+  assert(r[2].amIn() && !r[2].locked() && !r[2].gathering());
+  r[3].tap();
+  r.run(party::GATHER_MS + 1000);
+  sameParty(r, {2, 3});
+  sameParty(r, {0, 1});
+}
+
 // A board that reboots out of a locked party (its old mates still list it) forms a new party with a fifth board and
 // stays in it: it never slips back into the old one.
 void rebootedJoinsNew() {
@@ -396,6 +413,7 @@ int main() {
   gatherAndLock();
   joinerAndFour();
   fifth();
+  tapAsItLocks();
   payloadAndHandOver(0, 0, 0, 1);
   lossyLocks();
   fiveAtOnce();
