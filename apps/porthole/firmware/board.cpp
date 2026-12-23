@@ -1,4 +1,6 @@
 #include "board.h"
+#include "esp_rom_sys.h"
+#include "esp_system.h"
 #include "display_frames.h"
 #include "update_scanout.h"
 #include "gfx565.h"
@@ -424,6 +426,9 @@ void screen(const char* name) {
 const crumb::Seen* lastCrash() { return g_hadCrumb ? &g_seen : nullptr; }
 
 void init() {
+  Serial.printf("[crumbtest] code=%d reset=%d rtc=%d ram=%d rtc_stage=%u ram_stage=%u\n", (int)esp_rom_get_reset_reason(0),
+                (int)esp_reset_reason(), g_crumbRtc.magic == crumb::MAGIC, g_crumbRam.magic == crumb::MAGIC,
+                g_crumbRtc.stage, g_crumbRam.stage);
   g_hadCrumb = crumb::take(g_crumbRtc, g_crumbRam, g_seen);   // first: nothing has written a stage yet
   stage(crumb::ST_SETUP);
   // initArduino() opened nvs before setup() and kept no answer: asked again only when it is still shut (no erase here).

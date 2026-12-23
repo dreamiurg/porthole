@@ -1,5 +1,6 @@
 // Porthole firmware entry point: the shell (profiles, launcher) hosting the games in APPS.
 #include <Arduino.h>
+#include "hal/wdt_hal.h"
 #include <Preferences.h>
 #include "battest.h"
 #include "battery.h"
@@ -621,6 +622,21 @@ static void spoolCommand() {
   else Serial.println("[spools] usage: spools json | spools csv | spools clear | spoolkey <32 hex digits>");
 }
 
+static void crumbTest() {   // "!s" RTC watchdog system reset, "!c" RTC watchdog core reset, "!p" abort, "!t" task watchdog
+  while (!Serial.available()) {}
+  const int k = Serial.read();
+  Serial.printf("[crumbtest] trigger %c\n", k); Serial.flush();
+  if (k == 'p') abort();
+  if (k == 't') for (;;) {}
+  if (k != 's' && k != 'c') return;
+  wdt_hal_context_t w = RWDT_HAL_CONTEXT_DEFAULT();
+  wdt_hal_init(&w, WDT_RWDT, 0, false);
+  wdt_hal_write_protect_disable(&w);
+  wdt_hal_config_stage(&w, WDT_STAGE0, 136000, k == 's' ? WDT_STAGE_ACTION_RESET_RTC : WDT_STAGE_ACTION_RESET_SYSTEM);
+  wdt_hal_enable(&w);
+  wdt_hal_write_protect_enable(&w);
+  for (;;) {}
+}
 static void serialCommand(int c) {
   if (c == 'T') { uint32_t e = (uint32_t)Serial.parseInt(); if (e > 1600000000u) { const uint32_t utc = timezones::toUtc(e); writeUtcRtc(utc); g_battery.clockMoved((int32_t)(utc - utcNow())); g_bootUtcEpoch = utc; g_bootMillis = millis(); Serial.println("[porthole] local clock set; RTC stores UTC"); } }
   else if (c == 'R') resetCommand();
@@ -644,7 +660,7 @@ static void serialCommand(int c) {
 // A few bytes a pass, the watchdog fed after each: a command may wait up to 1 s for its argument, and a host that keeps
 // sending (a terminal echoing the board's own output back) must not hold the loop past the 5 s task watchdog.
 static void serialCommands() {
-  for (int n = 0; n < 16 && Serial.available(); n++) { serialCommand(Serial.read()); feedLoopWDT(); }
+  for (int n = 0; n < 16 && Serial.available(); n++) { const int c = Serial.read(); if (c == '!') crumbTest(); else serialCommand(c); feedLoopWDT(); }
 }
 static void checkpointClock(uint32_t ms) {
   if (!g_rtcUtcReady || (int32_t)(ms - g_nextCheckpoint) < 0) return;
