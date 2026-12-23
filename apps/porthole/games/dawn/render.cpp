@@ -156,10 +156,12 @@ void Game::drawHeroes(Point view) const {
   else cord(mine, other, state_.flies);
   hero(1 - seat, lroundf(other.x), lroundf(other.y), false);
   hero(seat, lroundf(mine.x), lroundf(mine.y), (ms_ / 210) % 2);
-  const int x = lroundf(mine.x), y = lroundf(mine.y) - 15;
-  for (int i = 0; i < 5; i++) hline(x - 4 + i, y + i, 9 - i * 2, INK);
-  hline(x - 2, y + 1, 5, SUN);
-  hline(x - 1, y + 2, 3, SUN);
+  const int x = lroundf(mine.x), y = lroundf(mine.y);
+  // Point up from below when the back button or Map would cover the arrow.
+  const int dir = y < 40 || (state_.phase == FIELD && hypotf(x - MAP_X, y - 15 - MAP_Y) < 19) ? -1 : 1;
+  for (int i = 0; i < 5; i++) hline(x - 4 + i, y - (15 - i) * dir, 9 - i * 2, INK);
+  hline(x - 2, y - 14 * dir, 5, SUN);
+  hline(x - 1, y - 13 * dir, 3, SUN);
 }
 
 namespace {
@@ -178,13 +180,41 @@ void star(int x, int y) {
   }
 }
 
-void beacon(Cell aim, Point view) {
+void musicNote(int x, int y, int pulse) {
+  ring(x, y, 9 + pulse, FOAM);
+  circle(x - 2, y + 3, 4, INK);
+  rect(x - 1, y - 7, 4, 11, INK);
+  rect(x + 2, y - 7, 5, 5, INK);
+  circle(x - 2, y + 3, 3, FOAM);
+  rect(x, y - 6, 2, 10, FOAM);
+  rect(x + 2, y - 6, 4, 3, FOAM);
+  pixel(x - 3, y + 2, MILK);
+}
+
+void checkMark(int x, int y) {
+  circle(x, y, 6, INK);
+  for (int i : {0, 1}) {
+    line(x - 4, y + i, x - 1, y + 3 + i, LIME);
+    line(x - 1, y + 3 + i, x + 4, y - 3 + i, LIME);
+  }
+}
+
+void glints(int x, int y, int pulse) {
+  for (int side : {-1, 1}) for (int h : {-1, 1}) {
+    const int cx = x + side * (13 + pulse), cy = y + h * (9 + pulse);
+    hline(cx - 3, cy, 7, SUN);
+    rect(cx, cy - 3, 1, 7, SUN);
+    circle(cx, cy, 1, MILK);
+  }
+}
+
+void beacon(Cell aim, Point view, float reach) {
   if (aim.x < 0) return;
   const float x = aim.cx() - view.x - 80, y = aim.cy() - view.y - 80;
   const float d = hypotf(x, y);
-  const float k = 52 / std::max(d, 52.f);
+  const float k = reach / std::max(d, reach);
   int sx = 80 + lroundf(x * k), sy = 80 + lroundf(y * k);
-  if (d < 43) sy -= 11;
+  if (d < 43) sy += y > 0 ? 10 : -10;  // Leave room for the walker's feet and rounding beside a wall.
   if (hypotf(sx - 124, sy - 35) < 21) { sx -= 10; sy += 10; }
   if (sy > 121) sy = 121;
   if (sy < 32) sy = 32;
@@ -197,6 +227,14 @@ void badge(int x, int y, uint8_t color) {
 }
 }  // namespace
 
+static void drawItem(int i, int x, int y, const Book& b, int beat) {
+  const Zone z = b.zone;
+  if (i == 1 && z == HOLLOW) deer(x, y, b.awake);
+  else if (note(z, i)) musicNote(x, y, beat / 140 % 4);
+  else token(kind(z, i), x, y + (beat / 310 + i) % 2);
+  if (i == 15 && !has(b, z, COINS)) { ring(x, y - 10, 3, INK); rect(x - 4, y - 10, 9, 5, GOLD); }
+}
+
 void Game::drawField() const {
   const Point view = camera();
   const Book& b = state_.book;
@@ -206,11 +244,10 @@ void Game::drawField() const {
     const int x = p.x - view.x, y = p.y - view.y;
     if ((unsigned)(x + 12) > 184 || (unsigned)(y + 12) > 184) continue;
     const bool got = has(b, b.zone, 1 << i);
+    if (got && state_.notice == i + 1 && (i == 1 || i == 15)) glints(x, y, state_.beat / 120 % 5);
     if (i > 1 && got) continue;
-    if (i == 1 && b.zone == HOLLOW) deer(x, y, b.awake);
-    else token(kind(b.zone, i), x, y + (int)((state_.beat / 310 + i) % 2));
-    if (got) star(x, y - 18);
-    if (i == 15 && !has(b, b.zone, COINS)) { ring(x, y - 10, 3, INK); rect(x - 4, y - 10, 9, 5, GOLD); }
+    drawItem(i, x, y, b, state_.beat);
+    if (got) checkMark(x, y - 18);
     if (!i && got) {
       for (int a : {-1, 1}) token(kind(b.zone, i), x + a * 15, y + 7);
     }
@@ -236,6 +273,39 @@ void Game::route() {
       queue_[end++] = to;
     }
   }
+}
+
+// Check a short on-screen segment, including room for the walker's feet.
+static bool openLine(const World& w, Point a, Point b) {
+  const int steps = 1 + (int)(distance(a, b) / 4);
+  for (int i = 1; i <= steps; ++i) {
+    const float k = (float)i / steps;
+    const Point p = {a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k};
+    if (!clear(w, p) || exitTo(w.at((int)p.x / TILE, (int)p.y / TILE)) >= 0) return false;
+  }
+  return true;
+}
+
+// Follow the same path as the map. Look past bends only when we can cut across.
+Cell Game::waypoint() const {
+  const Book& b = state_.book;
+  const World& w = world(b.zone);
+  const Point view = camera();
+  const Point mid = {view.x + 80, view.y + 80};
+  int at = (int)mid.y / TILE * w.width + (int)mid.x / TILE;
+  if (path_[at] == MAX_CELLS) {
+    const Pose& p = state_.hero[0];
+    at = p.y / TILE * w.width + p.x / TILE;
+    if (path_[at] == MAX_CELLS) return guide(b, b.quest);
+  }
+  Cell aim = {at % w.width, at / w.width};
+  for (int i = 0; i < 3 && path_[at] != at; ++i) {
+    at = path_[at];
+    const Cell next = {at % w.width, at / w.width};
+    if (i && !openLine(w, mid, center(next))) break;
+    aim = next;
+  }
+  return aim;
 }
 
 // A single tap can put the heroes on the same spot. Match their order on the field.
@@ -282,13 +352,13 @@ void Game::questLine() const {
   const Book& b = state_.book;
   char text[32];
   const char* const quests[] = {"Bells", "Family", "Lights", "Gold", "Mail"};
-  int n = 0;
-  for (int z = 0; z < ZONES; ++z) {
-    const int bits[] = {2, 1, FIREFLIES, 0x8000};
-    n += b.quest == POST ? (b.letters >> z) & 1 : has(b, (Zone)z, bits[b.quest]);
-  }
   if (b.quest == MORNING && !b.awake) snprintf(text, sizeof text, "Wake deer %d/6", bells(b));
-  else snprintf(text, sizeof text, "%s %d/12", quests[b.quest], n);
+  else {
+    constexpr unsigned masks[] = {2, 1, FIREFLIES, COINS | 0x8000, 0};
+    const unsigned mask = masks[b.quest];
+    const int got = mask ? total(b, mask) : count(b.letters);
+    snprintf(text, sizeof text, "%s %d/%d", quests[b.quest], got, ZONES * (mask ? count(mask) : 1));
+  }
   label(106, text);
   button(NEXT, quests[(b.quest + 1) % QUESTS]);
   button(TALE, tale_ ? "Map" : "Tale");
@@ -303,7 +373,7 @@ void Game::drawTale() const {
     {"The clouds are", "so low I can put", "one in my tea."},
     {"Hear the rocks?", "Three gems make", "a very good drum."},
     {"I saw two moons.", "One went SPLASH", "and swam away."},
-    {"I said hello.", "Three small rocks", "said it back!"},
+    {"Three notes hum.", "Catch them with", "your thread!"},
     {"I bake the sun", "a bun each day.", "It likes honey."},
     {"I found a quill", "in my bed. It", "was still on me!"},
     {"My soup is warm.", "The red caps in", "it are hats."},
@@ -324,8 +394,10 @@ static const char* picked(const Book& b, int spot, char* text, int len) {
   if (spot == 0) return "Family home!";
   const int mask = spot < 5 ? FOOD : spot < 8 ? FAMILY : spot < 12 ? FIREFLIES : COINS;
   if (spot == 15) return "Treasure!";
-  snprintf(text, len, "%s %d/%d", spot < 5 ? "Goodies" : spot < 8 ? "Babies" : spot < 12 ? "Lights" : "Chests",
-           count(b.found[b.zone] & mask), count(mask));
+  static constexpr const char* goods[] = {"", "Honey", "Nuts", "Gems", "Hats", "Quills", "Fish"};
+  const char* name = spot < 8 ? "Babies" : spot < 12 ? "Lights" : "Chests";
+  if (spot < 5) name = note(b.zone, spot) ? "Notes" : goods[kind(b.zone, spot)];
+  snprintf(text, len, "%s %d/%d", name, count(b.found[b.zone] & mask), count(mask));
   return text;
 }
 
@@ -338,21 +410,22 @@ const char* Game::hint(char* text, int len) const {
   if (me.done > other.done) return "Got it!";
   if (tilted_ && me.leveling) return "Tap to level";
   if (state_.phase == GROVE) {
+    if (camera().y <= 48) return seat ? "Blue mark" : "Red mark";
     if (other.y - me.y >= LEAD - 1) return "Wait for me!";
-    if (camera().y > 48) return tilted_ ? "Tilt up" : "Tap ahead";
-    return seat ? "Blue mark" : "Red mark";
+    return tilted_ ? "Tilt up" : "Tap ahead";
   }
   return direction(text, len);
 }
 
-const char* Game::nearby() const {
+const char* Game::nearby(Zone goal) const {
   const Book& b = state_.book;
   for (auto p : state_.hero) {
-    if (!has(b, b.zone, 2) && distance(p.point(), item(1)) < 20) {
+    if (b.quest == MORNING && !has(b, b.zone, 2) && distance(p.point(), item(1)) < 20) {
       if (b.zone == HOLLOW && bells(b) < 6) return "Need 6 bells";
+      if (goal != b.zone) continue;
       return has(b, b.zone, FOOD) ? clue(b, 1) : clue(b, 2);
     }
-    if (!has(b, b.zone, 0x8000) && distance(p.point(), item(15)) < 20)
+    if (b.quest == TREASURE && !has(b, b.zone, 0x8000) && distance(p.point(), item(15)) < 20)
       return has(b, b.zone, COINS) ? "Both at chest" : "Find 3 boxes";
   }
   return nullptr;
@@ -365,9 +438,12 @@ const char* Game::direction(char* text, int len) const {
   if (spot == SPOTS) return world(b.zone).name;
   if (to >= 0) { snprintf(text, len, "Both: %s", world((Zone)to).name); return text; }
   if (spot >= 0) return picked(b, spot, text, len);
-  if (const char* here = nearby()) return here;
-  if (distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2) return "Come closer";
   const Target t = target(b, b.quest);
+  if (const char* here = nearby(t.zone)) return here;
+  const Point fox = state_.hero[0].point(), mole = state_.hero[1].point();
+  const World& w = world(b.zone);
+  if (distance(fox, mole) >= REACH - 2) return openLine(w, fox, mole) ? "Come closer" : "Go around";
+  if (input_.motion == AIM && !clear(w, {(float)input_.x, (float)input_.y})) return "Tap a path";
   if (b.quest == POST && t.spot == 0 && !has(b, b.zone, FAMILY) && t.zone == b.zone) return "Bring mail";
   if (t.zone == b.zone) return clue(b, t.spot);
   snprintf(text, len, "To %s", world((Zone)nextHop(b.zone, t.zone)).name);
@@ -376,13 +452,15 @@ const char* Game::direction(char* text, int len) const {
 
 void Game::drawPlay() const {
   if (map_) { tale_ ? drawTale() : drawMap(); return; }
-  if (state_.phase == FIELD) drawField();
-  else drawGrove();
-  drawHeroes(camera());
+  const Point view = camera();
   if (state_.phase == FIELD) {
-    const Book& b = state_.book;
-    beacon(guide(b, b.quest), camera());
-    circle(MAP_X, MAP_Y, 13, INK);
+    drawField();
+    const float gap = distance(state_.hero[0].point(), state_.hero[1].point());
+    beacon(waypoint(), view, std::max(52.f, gap / 2 + 17));
+  } else drawGrove();
+  drawHeroes(view);
+  if (state_.phase == FIELD) {
+    circle(MAP_X, MAP_Y, MAP_R, INK);
     textCentered(MAP_X, MAP_Y - 4, "Map", SUN);
   }
   char text[32];

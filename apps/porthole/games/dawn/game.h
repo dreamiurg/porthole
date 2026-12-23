@@ -42,7 +42,7 @@ class Game final : public App {
   ui::Hold back_;
   howto::Card grip_;
   steer::Filter filter_;
-  static constexpr int MAP_X = 124, MAP_Y = 35;
+  static constexpr int MAP_X = 124, MAP_Y = 35, MAP_R = 13;
   static constexpr ui::Box NEXT = {32, 118, 54, 24}, TALE = {91, 118, 37, 24};
   Save save_{};
   bool dirty_ = false, urgent_ = false, map_ = false;
@@ -51,6 +51,7 @@ class Game final : public App {
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
+  Cell waypoint() const;
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
   enum Phase : uint8_t { FIELD, GROVE, DAWN };
@@ -92,6 +93,7 @@ class Game final : public App {
   void calibrate(const Input& in);
   void start();
   bool atlas(const Input& in);
+  bool buttonTouch(const Input& in) const;
   void control(const Input& in, uint32_t dt);
   void simulate(uint32_t dt);
   void motion(int seat, Command cmd, uint32_t dt);
@@ -117,6 +119,6 @@ class Game final : public App {
   void drawField() const;
   void drawGrove() const;
   void drawHeroes(Point view) const;
-  const char* nearby() const;
+  const char* nearby(Zone goal) const;
 };
 }  // namespace dawn

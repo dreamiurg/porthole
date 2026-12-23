@@ -39,7 +39,7 @@ inline uint8_t sweep(Point a, Point b) {
   return caught;
 }
 
-constexpr float REACH = 88;
+constexpr float REACH = 88, DEAD_ZONE = 85;
 inline Point center(Cell c) { return {(float)c.cx(), (float)c.cy()}; }
 inline bool clear(const World& w, Point p) {
   for (int x : {-5, 5}) for (int y : {-5, 5})
@@ -51,6 +51,10 @@ class Walker {
  public:
   explicit Walker(int seat) : pos{seat ? 110.f : 50.f, START}, seat_(seat), aim_(pos) {}
   Point pos;
+  void land(Point start, Point gate, float leanY) {
+    pos = start;
+    if (toward(gate, leanY)) returnGate_ = gate;
+  }
   uint8_t done = 0;
   bool parked = false;
   // Each end stays lit until both have arrived, even if one child puts the board down.
@@ -73,17 +77,21 @@ class Walker {
   void tip(Point lean, uint32_t ms) {
     // About five degrees of slack. After a catch, release the old tilt before moving again.
     const float mg = hypotf(lean.x, lean.y);
-    if (mg <= 85) level_ = false;
-    if (mg <= 85 || level_) return;
-    move(lean, std::min(1.f, (mg - 85) / 255), ms);
+    if (mg <= DEAD_ZONE) level_ = false;
+    if (mg <= DEAD_ZONE || level_) return;
+    move(lean, std::min(1.f, (mg - DEAD_ZONE) / 255), ms);
   }
   bool leveling() const { return level_; }
   // World space. Project just the runner's step onto the thread, then slide along walls.
   void roam(const World& w, Point other, Point cmd, bool tilt, uint32_t ms) {
+    if (tilt && returnGate_.x) {
+      if (toward(returnGate_, cmd.y)) cmd.y = 0;
+      else returnGate_ = {};
+    }
     Point delta = tilt ? cmd : Point{cmd.x - pos.x, cmd.y - pos.y};
     const float len = hypotf(delta.x, delta.y);
-    if (len <= (tilt ? 85.f : 0.1f)) return;
-    const float speed = tilt ? std::min(1.f, (len - 85) / 255) : 1;
+    if (len <= (tilt ? DEAD_ZONE : 0.1f)) return;
+    const float speed = tilt ? std::min(1.f, (len - DEAD_ZONE) / 255) : 1;
     const float k = std::min(1.f, speed * 0.068f * std::min<uint32_t>(ms, 66) / len);
     Point to = {pos.x + delta.x * k, pos.y + delta.y * k};
     const float d = distance(to, other);
@@ -100,7 +108,11 @@ class Walker {
 
  private:
   int seat_;
-  Point aim_;
+  Point aim_, returnGate_{};
+  // A held tilt through a door must not walk straight back through it.
+  bool toward(Point gate, float y) const {
+    return fabsf(pos.x - gate.x) < TILE / 2 && (gate.y < pos.y ? -y : y) > DEAD_ZONE;
+  }
   float otherY_ = START;
   bool level_ = false;
 

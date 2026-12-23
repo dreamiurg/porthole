@@ -1,0 +1,7 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,s launcher,a do tap 81 71,t 26,s title,a tilt 0 0 -1000,p do tap 47 112,b do tap 110 114,t 225,s field
+p down 80 12,t 9,p move 70 55,t 12,p up,t 40,s cancel,p down 124 35,t 9,p move 133 92,t 14,p up,t 40,s cancelmap
+p do tap 80 49,t 32,s door,b tilt -59 -345 -940,t 21,b tilt 0 0 -1000,t 20,s inside
+p down 36 107,t 19,p move 46 100,t 5,p up,t 17,s sweet,p do tap 122 35,t 20,s map,p do tap 80 12,p do tap 82 12,t 18,s out
+b down 112 35,t 3,b move 109 35,t 2,b up,t 2,s slip,b tilt -344 0 -940,t 17,b tilt 0 0 -1000,t 5,s steered,p do tap 31 99,t 20,s honey
+p do tap 18 107,b tilt -341 0 -940,t 24,b tilt 0 0 -1000,t 15,s caught,p do tap 123 36,t 21,s checked,p do tap 80 12,t 28,p do hold 80 12,t 35,s picker,a do tap 80 12,t 25,s done
+quit
