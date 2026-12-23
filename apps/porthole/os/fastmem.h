@@ -17,5 +17,6 @@ using Recall = void (*)(void* owner);
 // back(owner) is called when the block must come home: it stops using the block and calls give().
 void* take(size_t n, Recall back, void* owner);
 void give(void* p);
+bool spare(size_t n);      // room for n more bytes of internal RAM (a task's stack) with the update's share still free
 void setDark(bool dark);   // the loop, every frame, before the updater: dark recalls the loan and lends nothing
 }  // namespace fastmem

@@ -102,15 +102,15 @@ struct Store final : shell::Store {
 // A power cycle builds every game again (their RAM, Rally's race counts among it, starts over), as the board's does.
 template <class T> void fresh(T& g) { g.~T(); new (&g) T(); }
 void rebuildGames() {
-  static_assert(N_APPS == 17, "a game was added to games/apps.h: rebuild it here too");
+  static_assert(N_APPS == 18, "a game was added to games/apps.h: rebuild it here too");
   fresh(g_pets); fresh(g_kiwigame); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_cards);
-  fresh(g_invisible); fresh(g_rimshot); fresh(g_tangle); fresh(g_spools);
+  fresh(g_invisible); fresh(g_rimshot); fresh(g_tangle); fresh(g_kaleido); fresh(g_spools);
 }
 constexpr int PETS = 0, BISCUIT = 2, RALLY = 10, CARDS = 12;   // their places in APPS (and on the launcher)
 // The games on this board: all but the last, Spools, an add-on listed only where an NFC reader answered at boot.
 constexpr int GAMES = N_APPS - 1;
-static_assert(GAMES == 16, "Spools is last in APPS");
+static_assert(GAMES == 17, "Spools is last in APPS");
 // Which game is open: screen names never repeat across games (tools/playtest.py), so the one whose screen it is.
 int openGame(const char* screen) {
   for (int g = 0; g < N_APPS; g++) if (!strcmp(APPS[g]->screenName(), screen)) return g;

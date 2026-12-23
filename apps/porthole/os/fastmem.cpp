@@ -27,10 +27,12 @@ void* grab(size_t n) {
   return p;
 }
 void drop(void* p) { heap_caps_free(p); }
+bool room(size_t n) { return heap_caps_get_free_size(CAPS) >= n + UPDATE_RAM && heap_caps_get_largest_free_block(CAPS) >= n + TLS_BLOCK; }
 #else
 // Poisoned: a game must not count on a fresh loan being zeroed (the board's internal heap is reused).
 void* grab(size_t n) { void* p = malloc(n); if (p) memset(p, 0xA5, n); return p; }
 void drop(void* p) { free(p); }
+bool room(size_t) { return true; }
 #endif
 }  // namespace
 
@@ -42,6 +44,7 @@ void* take(size_t n, Recall back, void* owner) {
   back_ = back; owner_ = owner;
   return block_;
 }
+bool spare(size_t n) { return room(n); }
 void give(void* p) {
   if (!p || p != block_) return;
   drop(p);

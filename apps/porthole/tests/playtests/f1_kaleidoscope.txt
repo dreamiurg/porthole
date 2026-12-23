@@ -1,0 +1,62 @@
+# Kaleidoscope: the how-to card over the glass (a tap starts, and pours nothing), then the glass alone: each tap pours the
+# next of five sets, a lean is the current, a held finger stops everything, a jolt scatters it, left lying flat it wanders
+# by itself, the home sign fades but still leads home, and the next visit finds the glass as it was left.
+profile Sam 8
+app kaleidoscope
+wait 600
+expect-screen kaleido_card
+ui-check kaleido_card
+snap k00_card
+tap 80 134
+wait 500
+expect-screen kaleido_glass
+expect set=jewels
+expect sign=32
+ui-check kaleido_glass
+tilt 400 200 -894
+wait 2000
+snap k01_jewels
+tap 60 90
+wait 100
+snap k02_fade
+wait 1500
+expect set=sunrise
+snap k03_sunrise
+tap 100 90
+wait 1500
+expect set=lagoon
+snap k04_lagoon
+tap 80 60
+wait 1500
+expect set=sweets
+snap k05_sweets
+tap 80 120
+wait 1500
+expect set=aurora
+snap k06_aurora
+down 80 80
+wait 2500
+expect frozen=1
+shake
+up
+expect frozen=0
+expect set=aurora
+shake
+wait 300
+snap k07_shaken
+tilt 0 0 -1000
+wait 20000
+expect idle=1
+expect sign=10
+snap k08_idle_faint_sign
+ui-check kaleido_glass-faint
+tap 80 12
+wait 500
+expect-screen launcher
+app kaleidoscope
+wait 500
+expect-screen kaleido_glass
+expect set=aurora
+tap 80 80
+expect set=jewels
+sheet tour

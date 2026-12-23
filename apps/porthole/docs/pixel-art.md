@@ -25,8 +25,9 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 | Toy Town | 240x240 scenes | 2x | 64 per source image (not checked on screen) | Native text and buttons over the scenes |
 | Kingdom | 240x120 scenes | 2x | not reduced, on purpose | Native text panels beside the scenes |
 
-Rally, Biscuit, Marble Kick, Tilt FC, Radar, Times Cards, Invisible Life and Tangle are drawn at native resolution and
-are not pixel art; only the "every game" parts apply to them. Tangle is the flat vector exception: neon lines on
+Rally, Biscuit, Marble Kick, Tilt FC, Radar, Times Cards, Invisible Life, Tangle and Kaleidoscope are drawn at native
+resolution and are not pixel art; only the "every game" parts apply to them. Kaleidoscope is the glass exception:
+its light is blended, smoothed and dithered at runtime, every pixel, because that is the toy. Tangle is the flat vector exception: neon lines on
 black, each a core and two glow bands of flat colour (a pixel is written only where the new one is brighter, so
 nothing is blended at runtime), and a stroke font drawn with the same pens instead of a bitmap face. Rally's skyline and road share one 2x grid and each track's
 pictures one 64-colour palette (the cars and pickups another of 128; the car itself is drawn by hand in three frames,
