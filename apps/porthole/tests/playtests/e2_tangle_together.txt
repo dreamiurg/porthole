@@ -16,11 +16,13 @@ snap e2_tangle_title_together
 tap 80 134
 wait 1600
 expect-screen tangle_lobby
+expect radio_on=1
 ui-check tangle_lobby
 snap e2_tangle_lobby
 tap 80 12
 wait 600
 expect-screen tangle_title
+expect radio_on=0
 tap 80 108
 wait 400
 expect-screen tangle_count

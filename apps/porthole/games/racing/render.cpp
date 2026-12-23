@@ -606,15 +606,25 @@ void track(int i, int x, int y, int w, int h) {   // a track's own sky and skyli
       if (c != pic::CLEAR) gfx565::pixel(x + sx, top + sy, b.pal[c]);
     }
 }
-// The faces on Race!: this kid's once in, then the boards near, lit when in (all lit before this kid is in).
+// A green light with a tick at a face's corner: this kid tapped Race! and waits.
+void inMark(int cx, int cy) {
+  gfx565::circle(cx, cy, 11, rgb888_to_565(INK));
+  gfx565::circle(cx, cy, 9, rgb888_to_565(GREEN));
+  for (int i = 0; i < 8; i++) fill(cx - 5 + i, cy + (i < 3 ? i - 1 : 3 - i), 2, 4, INK);
+}
+// The faces on Race!: this kid's once in, then the boards near; each one in has the tick, and once this kid is in the
+// others dim.
 void faceRow(const Duo& d, int cx, int y) {
   const pic::Pic* f[MATES + 1];
-  bool lit[MATES + 1];
+  bool lit[MATES + 1], in[MATES + 1];
   int n = 0;
-  if (d.ready) { f[n] = d.face; lit[n++] = true; }
-  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; lit[n++] = !d.ready || d.mate[i].in; }
+  if (d.ready) { f[n] = d.face; in[n] = lit[n] = true; n++; }
+  for (int i = 0; i < d.mates; i++) { f[n] = d.mate[i].face; in[n] = d.mate[i].in; lit[n] = !d.ready || in[n]; n++; }
   const int x0 = cx - (n * 44 - 4) / 2;
-  for (int i = 0; i < n; i++) if (f[i]) pic(*f[i], x0 + i * 44, y, 2, !lit[i]);
+  for (int i = 0; i < n; i++) {
+    if (f[i]) pic(*f[i], x0 + i * 44, y, 2, !lit[i]);
+    if (in[i]) inMark(x0 + i * 44 + 34, y + 6);
+  }
 }
 // Friends at an arcade, in place of the title: the faces of the boards near and Race!; once this kid tapped it, their own
 // face too, lit with everyone in (the others dim) and "In! Go in N" in gold.
@@ -647,7 +657,7 @@ void tracksPage(const View& v) {
   button(TIMES, "Times", true);
   button(CAR_BTN, "Car", true);
   if (v.shop.dot) { gfx565::circle(CAR_BTN.x * 3 + CAR_BTN.w * 3 - 6, CAR_BTN.y * 3 + 6, 9, rgb888_to_565(INK)); gfx565::circle(CAR_BTN.x * 3 + CAR_BTN.w * 3 - 6, CAR_BTN.y * 3 + 6, 6, rgb888_to_565(GOLD)); }
-  // Why a race together ended ("Race is off", "Oki left"): a gold pill across the cards, where the eye already is.
+  // Why a race together ended ("Race is off"): a gold pill across the cards, where the eye already is.
   if (v.notice) pill(244, v.notice, GOLD);
 }
 // A kid's name on a line: 8 letters at most, as the keyboard types (a longer legacy name is cut between letters).
@@ -839,7 +849,9 @@ void jointResults(const View& v) {
   if (d.stars) snprintf(line, sizeof line, "+%d stars  Races together: %d", d.stars, d.races);
   else snprintf(line, sizeof line, "Races together: %d", d.races);
   if (d.stars || d.races) heading(n > 3 ? 254 : 236, line, 2, GREEN);   // none yet: the others left before the line
-  if (d.again) { snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s); heading(n > 3 ? 278 : 266, line, 2, GOLD); }
+  if (d.readyIn) snprintf(line, sizeof line, "Starting in %d", d.readyIn);   // two are ready: they go without this kid
+  else if (d.again) snprintf(line, sizeof line, "%s wants again!", Name8(d.again).s);
+  if (d.readyIn || d.again) heading(n > 3 ? 278 : 266, line, 2, GOLD);
   button(REPLAY, d.alone ? "Replay" : "Again", true);
   button(RESULT_TRACKS, "Tracks", true);
   rankBanner(v);

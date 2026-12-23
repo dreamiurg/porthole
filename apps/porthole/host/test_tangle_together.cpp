@@ -57,6 +57,32 @@ void match(int n, uint32_t seed) {
          (t - 9400 - together::LOOK_MS) / 1000.0, r[0].winScore[0], r[0].winScore[1], r[0].winScore[2], r[0].winScore[3], r[0].longest / 1000.0, into);
 }
 
+// The radio is on in the lobby and a match only: off on the title, on again for the next lobby, and off when a kid
+// leaves the lobby, heard out at once by the board still there.
+void radioOnlyTogether() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  const ui::Box sign{ui::SIGN_CX - 12, ui::SIGN_CY - 11, 24, 22};
+  r[1].tapAt = 60000;
+  r.run(0, 800);
+  CHECK(r[0].link.state() == lan::S_OFF && r[1].link.state() == lan::S_OFF);
+  r[0].tap(paint::TOGETHER); r[0].tapped = true;
+  r[1].tap(paint::TOGETHER); r[1].tapped = true;
+  r.run(800, 900);
+  CHECK(r[0].screen() == Screen::Lobby && r[0].link.state() == lan::S_READY && r[0].g->view().lobby.n == 1);
+  r.run(1700, 1200);
+  CHECK(r[0].g->party().amIn() && r[1].g->party().amIn());
+  r[1].tap(sign);
+  r.run(2900, 800);
+  CHECK(r[1].screen() == Screen::Title && r[1].link.state() == lan::S_OFF);
+  CHECK(r[0].link.state() == lan::S_READY && !r[0].g->view().lobby.in[0]);
+  r[1].tap(paint::TOGETHER);
+  r.run(3700, 2500 + party::GATHER_MS);
+  for (int i = 0; i < 2; i++) CHECK(r[i].g->together() && r[i].link.state() == lan::S_READY);
+  r[1].quit();
+  CHECK(r[1].link.state() == lan::S_OFF);
+}
+
 // The rules: a puppet's points mark the grid all the way from where it was, so a head driven into another board's
 // trail goes out, and a gap of lost frames is a straight line, not a hole.
 void puppetsMark(Round& r) {
@@ -319,6 +345,7 @@ int main() {
   for (int a = 0; a < 4; a++) memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]);
   puppets();
   wire();
+  radioOnlyTogether();
   match(2, 6);   // a seed whose two players meet each other's trail (which seeds do moves with the steering)
   match(3, 2);
   match(4, 3);

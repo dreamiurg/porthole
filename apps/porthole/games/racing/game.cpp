@@ -445,7 +445,7 @@ void Game::render() {
   v.earned = starsGot_;
   v.rankUp = rankUp_ >= 0 && ms_ - resultsMs_ < paint::BANNER_MS ? rankUp_ : -1; v.newBest = newBest_; v.prevBestMs = prevBestMs_; v.mode = save_.mode % MODES;
   duoView(v.duo);
-  if (notice_[0] && (int32_t)(noticeMs_ - ms_) > 0) v.notice = notice_;
+  if (*notice()) v.notice = notice_;
   paint::draw(v);
 }
 

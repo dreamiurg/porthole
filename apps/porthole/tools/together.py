@@ -22,7 +22,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAP = os.path.join(HERE, "..", "build", "host", "snap")
 # Rally's targets (games/racing/render.h), at their centers in logical pixels.
-RACE = (80, 41)
+RACE, AGAIN = (80, 41), (52, 112)  # Rally's cards and Results (games/racing/render.h)
 TOGETHER, MAIN, EXIT = (80, 134), (80, 117), (80, 18)  # Tangle's title, Again, the home sign (games/tangle/render.h)
 
 
@@ -90,6 +90,8 @@ def rally(sims):
     for i, s in enumerate(sims):
         s.do(f"tap {RACE[0]} {RACE[1]}")
         tick(sims, 300)
+        if i == 0:
+            sims[-1].snap("friend_in")  # a tick on the face of the kid who tapped Race!
         if i == 1:
             sims[0].snap("in_tracks")  # two in: "In! Go in N"
             sims[-1].snap("ready_tracks")
@@ -112,6 +114,13 @@ def rally(sims):
     expect(sims, "race_results")
     for s in sims:
         s.snap("results")
+    for s in sims[:-1]:
+        s.do(f"tap {AGAIN[0]} {AGAIN[1]}")
+    tick(sims, 3000)  # their rings fill: with two ready, the seconds until they go without the last kid
+    sims[-1].snap("again")
+    sims[-1].do(f"tap {AGAIN[0]} {AGAIN[1]}")
+    tick(sims, 3000)
+    expect(sims, "race_countdown")
 
 
 def apart(sims):
@@ -161,6 +170,9 @@ def same_end(sims):
 
 
 def tangle(sims, cut=False):
+    for s in sims:
+        s.do("tilt 0 1000 0")
+        s.do("dbg title")  # past the how-to card a first match opens on
     tick(sims, 1000)
     sims[0].snap("title")
     for s in sims:

@@ -112,11 +112,12 @@ no feature is gated by a profile's age). `debugCmd` `lab` opens it.
 Always on where the build has a radio (`lan::radio()` non-null at enter; demo mode never); with none, Tangle is the
 solo game and never touches the radio. Code: `together.*` (the payload), `game_together.cpp` (the Game's side).
 
-- Lobby (`tangle_lobby`): TOGETHER starts the radio (once a visit) and opens `os/party.h`'s lobby for game id
+- Lobby (`tangle_lobby`): TOGETHER starts the radio and opens `os/party.h`'s lobby for game id
   `together::GAME`. It lists "YOU" and the boards on Tangle's lobby (their profile names, lime once in), then the
   gather's seconds. The board taps in by itself after `LOOK_MS` (1 s): a board whose radio just started must hear the
   others unlocked first, or a party of four, which locks at once, would be one it never saw gathering and would not take
   (found by `test_tangle_together`). The sign's arrow leaves for the title (the party hears it went, locked or not).
+  The radio is on only while the lobby or a match together is open (`endTogether` stops it): off on the title and solo.
 - Seats: party slot i plays seat i (colour COLS[i]); `you_` is the slot. Seats past the party, and a board gone, are
   bots the host runs (a gone board's seat from the next round).
 - Who is authoritative: each board moves and collides only its own trail (its tilt, its hop); the host also runs the

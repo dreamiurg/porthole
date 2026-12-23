@@ -187,9 +187,10 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
 
 - Like friends at an arcade ("easy, fun, in and out"): while the track cards are open the board says its kid is
   there. With other boards' cards open near it, the title gives way to their faces (up to three, nearest first) and
-  "Race!" (green). A tap puts this kid in: their own face joins, lit with everyone in (the others dim), "In!" in gold
-  and, once a second kid is in, "In! Go in N" (the party's gather window, `party::GATHER_MS`, at once at four); a tap
-  again takes it back (from `UNTAP_MS`, 1 s, on: a double tap stays in). When the window ends everyone in goes to
+  "Race!" (green). A kid who tapped it has a green tick on their face on every board. A tap puts this kid in: their own
+  face joins, lit with everyone in (the others dim), "In!" in gold and, once a second kid is in, "In! Go in N" (the
+  party's gather window, `party::GATHER_MS`, at once at four). More taps change nothing (a third one used to take the
+  kid out unseen, a playtest finding); a card, Times, Car or the sign takes them elsewhere, and out. When the window ends everyone in goes to
   the ring page; a fifth board stays on its cards and can start another party. Race! sits under the sign. Nobody near:
   no button. The cards stay usable throughout.
 - The ring page together: its own page (the ring round a wheel in two hands; the card does not teach together), the
@@ -228,14 +229,16 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   others is timed so), the host times its rivals' the same way, and every frame carries every finish its board has
   heard (`Wire::line`), so a finish heard by one board reaches all, even after its own board went. Ties go to the
   lower address, rivals after kids. `STARS` stars each for the first `STAR_RACES` races finished together
-  a day. Again keeps the party: everyone back on the ring page ("<Name> wants again!" to those still on Results);
-  Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
+  a day. Again keeps the party: everyone back on the ring page ("<Name> wants again!" to those still on Results,
+  and "Starting in N" once two are ready: the ring page's `READY_WAIT_MS` runs there too, `awaitAgain`; past it the
+  ready ones race without them, and a host still on Results steps out to the cards so the next one can start; with two
+  kids nobody is left out, so no count); Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
 - A drop (silent `party::DROP_MS`, or the kid left): mid-race the others race on ("Lost <Name>, keep racing!", or
   "<Name> left. Keep racing!"); if the host went, the next-lowest address takes the rivals on from its own copy (the
   race is a pure function of state and inputs). A kid who finishes after everyone else went gets a place among the
   rivals and no stars (a playtest finding: "no winner" told a kid who raced on that it failed). Before the race the
-  rest carry on; a kid left alone goes back to the cards ("<Name> left", "Race is off": a gold pill across the cards
-  for `NOTICE_MS`, 4 s). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
+  rest carry on; a kid left alone goes back to the cards ("Race is off": a gold pill across the cards for
+  `NOTICE_MS`, 4 s; never "<Name> left" there, as that kid's live face may be right above it). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
   frame, so a face and "In! Go in N" hold through a short drop.
 - A split heals (`os/party.h`, Heals): a board that lost the rest for `party::DROP_MS` mid-race runs the rivals itself
   (the next-lowest address it still holds); when the sides hear each other again, the one whose host has the lower
