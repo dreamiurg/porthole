@@ -103,7 +103,7 @@ class Shell {
                          SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN, SH_SYS_PLAYER,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
                          SH_SYS_GAMES, SH_SYS_ABOUT, SH_SYS_SETUP_AGAIN, SH_SETUP_WHO, SH_SETUP_TIME, SH_SETUP_CODE, SH_SETUP_DONE,
-                         SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
+                         SH_SHUT, SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
   // The first-run wizard's steps (shell/setup.cpp), in order; a step that does not apply is passed over both ways.
   enum SetupStep : uint8_t { ST_WHO, ST_WIFI, ST_NAME, ST_TIME, ST_CODE, ST_DONE };
 
@@ -213,7 +213,7 @@ class Shell {
   void enforceCurrentBudget();
   bool guardScreenTime();
   void go(Screen s);
-  void land();   // the picker; on a fresh device the wizard, or the first profile's name once it ran
+  void land();   // the picker; on a fresh device the wizard, or the first profile's name once it ran; a shut store: its notice
   bool adultScreen() const { return (screen_ >= SH_SYS_INFO && screen_ <= SH_SYS_FIND) || (screen_ >= SH_SYS_ADMIN && screen_ <= SH_SHOW); }
   void toast(const char* s);
   void drawSysToast();
@@ -289,6 +289,7 @@ class Shell {
   void updateSetupTime(); void drawSetupTime();
   void updateSetupCode(); void drawSetupCode();
   void updateSetupDone(); void drawSetupDone();
+  void updateShut() {} void drawShut();   // the saves would not open (Store::shut): a notice with nothing to tap
   void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode and Sleep face down
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld(); bool pressedTitle() const;

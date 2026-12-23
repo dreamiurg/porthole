@@ -2300,7 +2300,8 @@ static void failingSavesToldToGrownUp() {
 // The board's nvs would not open at boot and was not wiped (firmware/board.cpp): every load says unreadable, every
 // save fails. The device still boots and runs, and erases or reuses nothing it could not read.
 struct DeadStore : shell::Store {
-  int erases = 0;
+  int erases = 0; bool closed = false;
+  bool shut() const override { return closed; }
   size_t load(const char*, const char*, void*, size_t) override { return 0; }
   bool failed() const override { return true; }
   bool save(const char*, const char*, const void*, size_t) override { return false; }
@@ -2315,6 +2316,17 @@ static void deadStoreRuns() {
   assert(sh.createProfile("Sam", 8, "") < 0 && on(sh, "picker") && !sh.openApp("Stub"));
   for (int i = 0; i < 20; i++) frame(sh, ms, Input{});
   assert(on(sh, "picker") && st.erases == 0);
+}
+// The store says it is shut: a notice in place of the picker and the wizard, that no touch leaves, until a boot opens it.
+static void shutStoreNotice() {
+  DeadStore st; st.closed = true; static Shell sh; uint32_t ms = 0; StubSys sys; StubApp game("Stub"); App* apps[] = {&game};
+  sh.begin(st, apps, 1, &sys);
+  assert(on(sh, "saves_shut") && sh.surface() == SURFACE_RGB565);   // from the first frame
+  for (int y = 6; y < 160; y += 12) for (int x = 6; x < 160; x += 12) { tapAt(sh, ms, {x, y, 1, 1}); assert(on(sh, "saves_shut")); }
+  holdTitle(sh, ms, 6000);
+  assert(on(sh, "saves_shut") && !sh.openApp("Stub") && st.erases == 0);
+  st.closed = false; sh.begin(st, apps, 1, &sys);
+  assert(!on(sh, "saves_shut"));
 }
 
 // A game's side store (App::sideStore, Pets Club's parrot): loaded into AppEnter::side, written at the save cadence
@@ -2743,7 +2755,7 @@ static void firstRun() {
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
   systemDefaults();
-  failingSavesToldToGrownUp(); deadStoreRuns(); starsWaitForTheSave(); sideStore();
+  failingSavesToldToGrownUp(); deadStoreRuns(); shutStoreNotice(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();
   familyAllowanceFlow();
   zoneSelectionFlow();

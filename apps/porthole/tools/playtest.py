@@ -91,6 +91,7 @@ def _screens() -> set:
 
 SCREENS = _screens()
 TAP_ANYWHERE = {"splash", "celebrate", "intro", "gift"}  # screens where the whole glass is the button
+NOTICES = {"saves_shut"}  # nothing to tap by design: the way out is a computer
 # The hidden system menu is for grown-ups (a user decision of 2026-10-18): 18 px (6 mm) targets pass there without the
 # kids' 24x22 WARN. The 18 px FAIL and every other rule still hold; the kids' "news" screen is not in it.
 GROWN_UPS = {
@@ -177,7 +178,7 @@ def audit(tag, screen, regions, texts, full):
 
     if full:
         add("WARN", "audit", "registry full: some regions or texts were not recorded")
-    if not regions and screen not in TAP_ANYWHERE:
+    if not regions and screen not in TAP_ANYWHERE | NOTICES:
         add("WARN", "dead screen", "nothing tappable")
     for r in regions:
         x, y, w, h = r

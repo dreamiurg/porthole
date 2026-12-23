@@ -50,6 +50,7 @@ void Shell::begin(shell::Store& st, App* const* apps, int nApps, shell::System* 
   gate_.closed = false;   // boot: no finger to guard against
 }
 void Shell::land() {   // a fresh device asks the grown-up first; once that is done, no profile left means making one
+  if (real_->shut()) { go(SH_SHUT); return; }   // the kids are in there: never the wizard, as on a new board
   if (prof_.count()) go(SH_PICK); else if (!setupSaved_) setupStart(); else startNew();
 }
 bool Shell::kidsHere() const {
@@ -93,7 +94,7 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     &Shell::updateSysPin, &Shell::updateSysConfirm, &Shell::updateSysConfirm, &Shell::updateSysPlayers, &Shell::updateSysPlayerPin, &Shell::updateSysPlayer,
     &Shell::updateSysClock, &Shell::updateSysTime, &Shell::updateSysWindow, &Shell::updateSysAllowance,
     &Shell::updateSysZone, &Shell::updateSysZoneSearch, &Shell::updateSysGames, &Shell::updateSysAbout, &Shell::updateSysSetupAgain,
-    &Shell::updateSetupWho, &Shell::updateSetupTime, &Shell::updateSetupCode, &Shell::updateSetupDone, &Shell::updateShow, &Shell::updateApp};
+    &Shell::updateSetupWho, &Shell::updateSetupTime, &Shell::updateSetupCode, &Shell::updateSetupDone, &Shell::updateShut, &Shell::updateShow, &Shell::updateApp};
   static_assert(sizeof UPDATE / sizeof UPDATE[0] == SH_APP + 1, "one update per screen, in Screen order");
   now_ = nowSec; ms_ = ms; in_ = in; allowance_.tick(ms_);
   if (!bootSec_) bootSec_ = now_;
@@ -131,7 +132,7 @@ void Shell::render() {
     &Shell::drawSysPin, &Shell::drawSysConfirm, &Shell::drawSysConfirm, &Shell::drawSysPlayers, &Shell::drawSysPlayerPin, &Shell::drawSysPlayer,
     &Shell::drawSysClock, &Shell::drawSysTime, &Shell::drawSysWindow, &Shell::drawSysAllowance,
     &Shell::drawSysZone, &Shell::drawSysZoneSearch, &Shell::drawSysGames, &Shell::drawSysAbout, &Shell::drawSysSetupAgain,
-    &Shell::drawSetupWho, &Shell::drawSetupTime, &Shell::drawSetupCode, &Shell::drawSetupDone, &Shell::drawShow, &Shell::drawApp};
+    &Shell::drawSetupWho, &Shell::drawSetupTime, &Shell::drawSetupCode, &Shell::drawSetupDone, &Shell::drawShut, &Shell::drawShow, &Shell::drawApp};
   static_assert(sizeof DRAW / sizeof DRAW[0] == SH_APP + 1, "one draw per screen, in Screen order");
   const ScreenFn fn = DRAW[screen_];     // see update()
   (this->*fn)();
@@ -900,7 +901,7 @@ const char* Shell::screenName() const {
   static const char* const N[] = {"picker", "new_name", "new_avatar", "age", "pin_set", "pin_again", "pin", "delete", "no_delete", "launcher", "rest", "news", "sys_info", "sys_updates",
                               "sys_wifi", "sys_pass", "sys_join", "sys_home", "sys_addr", "sys_find", "light", "sys_admin", "sys_pin", "sys_pin_set", "sys_pin_again",
                               "sys_reset", "sys_remove", "sys_players", "sys_player_pin", "sys_player", "sys_clock", "sys_time", "sys_window", "sys_allow", "sys_zone", "sys_zone_search",
-                              "sys_games", "sys_about", "sys_setup_again", "setup_who", "setup_time", "setup_code", "setup_done", "show"};
+                              "sys_games", "sys_about", "sys_setup_again", "setup_who", "setup_time", "setup_code", "setup_done", "saves_shut", "show"};
   static_assert(sizeof N / sizeof N[0] == SH_APP, "one name per shell screen, in Screen order");
   return screen_ == SH_APP ? shown().screenName() : N[screen_];
 }

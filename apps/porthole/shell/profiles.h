@@ -36,6 +36,8 @@ class Store {
   virtual void erase(const char* ns, const char* key) = 0;
   // The last load could not read (not missing): its 0 says nothing. A store that passes loads on passes this on too.
   virtual bool failed() const { return false; }
+  // The whole store did not open at boot and is left as it is (board::nvsInit): the shell shows only its notice.
+  virtual bool shut() const { return false; }
 
  protected:
   ~Store() = default;
