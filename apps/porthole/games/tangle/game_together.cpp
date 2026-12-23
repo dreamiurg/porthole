@@ -122,7 +122,7 @@ void Game::beginRound(uint32_t seed) {
   start(round_, seed, human);
   for (int s = 0; s < MAX_PLAYERS; s++) {
     round_.p[s].remote = author_[s] != you_;
-    got_[s] = 0; heardMs_[s] = ms_;
+    got_[s] = lead_[s] = 0; heardMs_[s] = ms_;
   }
   freshRound();
   for (int s = 0; s < MAX_PLAYERS; s++)
@@ -146,7 +146,7 @@ void Game::packTrack(together::Track& t, int seat) const {
   t.flags = (uint8_t)((p.alive ? together::ALIVE : 0) | (p.hopped ? together::HOPPED : 0) | airs << together::AIR_SHIFT);
   t.outMs = p.outMs;
   const uint32_t n = round_.inked[seat];   // at least the start
-  t.newest = (uint16_t)(n - 1);
+  t.newest = (uint16_t)(n - 1 + lead_[seat]);
   for (uint32_t k = 0; k < (uint32_t)together::TAIL; k++)
     together::pack(t.pt[k], round_.ink[seat][(k < n ? n - 1 - k : 0) % INK_RING]);
 }
@@ -195,11 +195,21 @@ void Game::hear() {
   quiet();
 }
 
-// Member i is gone: its trails stop here, out, and every board says so (once).
+// The board that moved this bot is gone: the next host moves it from where it is, and on the others it stays a puppet.
+void Game::takeBot(int s) {
+  const int host = party_.hostIndex();
+  if (host < 0) { putOut(round_, s, round_.ms); return; }
+  author_[s] = (int8_t)host; heardMs_[s] = ms_;
+  if (host != you_) return;
+  lead_[s] = (uint16_t)(got_[s] + 1 - round_.inked[s]);   // points lost in the air were never counted here
+  driveBot(round_, s);
+}
+
+// Member i is gone: its own trail stops here, out, its bots go to the next host, and every board says so (once).
 void Game::lost(int i) {
   if (!has(goneSeen_, i)) { goneSeen_ = (uint8_t)(goneSeen_ | 1 << i); leftSeat_ = (int8_t)i; leftMs_ = ms_; }
   for (int s = 0; s < MAX_PLAYERS; s++)
-    if (author_[s] == i && inRound()) putOut(round_, s, round_.ms);
+    if (author_[s] == i && inRound()) { if (has(bots_, s)) takeBot(s); else putOut(round_, s, round_.ms); }
 }
 
 // A guest goes where the host is: a new round, the Win page; its score row is the host's.

@@ -206,7 +206,7 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   ("Waiting for <Name> 25", and "Friends are ready! 25", or "<Name> is ready! 25" with one, to the kid not ready;
   with two kids, "<Name> is ready!" and no count): the others start ("<Name> is not
   ready") and that kid waits on Results, in the party ("They started without you", "Wait here. You're next!",
-  "Tap Again to race!"; `Duo::satOut`), and is in the next race; if the others leave, it goes back to the cards. Two kids wait for each other as
+  "Tap Again to race!"; `Duo::satOut`), and is in the next race; if the others leave, it goes back to the cards (`FreshGate::shownAlone`: they take no tap until the finger has rested 1 s, for Snow Track is where Again was). Two kids wait for each other as
   long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
   ready, or two and the wait over) that hasn't started `START_BY_MS` (5 s) after it fell due: "Race is off", back
   to the cards (a lost host's lock, say: nobody waits on the ring page for good).

@@ -95,8 +95,11 @@ class Hold {
 struct FreshGate {
   static constexpr uint32_t FRESH_MS = 450;
   static constexpr int SPOT_R = 16;
-  uint32_t shownMs = 0; bool closed = false, spot = false; int spotX = 0, spotY = 0;
-  void shown(uint32_t now) { shownMs = now; closed = true; spot = false; }
+  static constexpr uint32_t ALONE_MS = 1000;
+  uint32_t shownMs = 0; bool closed = false, spot = false, alone = false; int spotX = 0, spotY = 0;
+  void shown(uint32_t now) { shownMs = now; closed = true; spot = alone = false; }
+  // The page came up by itself, maybe under a finger tapping on the last one: a press counts once none was down for ALONE_MS.
+  void shownAlone(uint32_t now) { shown(now); alone = true; }
   void shownAt(uint32_t now, int x, int y) { shown(now); spot = true; spotX = x; spotY = y; }
   void filter(Input& in, uint32_t now);
 };

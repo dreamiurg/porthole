@@ -1094,6 +1094,13 @@ static void quickTapAfterName() {
   Input again{}; again.pressed = again.tap = true; again.x = 121; again.y = 125;
   g.filter(again, 1300); assert(!again.tap && g.closed);
 }
+// A page that came up by itself takes no tap from a finger that never stopped, however long it goes on.
+static void tapsOnAPageThatCame() {
+  ui::FreshGate g; g.shownAlone(1000);
+  const auto tap = [&g](uint32_t ms) { Input in{}; in.down = in.pressed = in.tap = true; g.filter(in, ms); return in.tap; };
+  for (uint32_t ms = 1300; ms < 20000; ms += 800) assert(!tap(ms));
+  assert(tap(21100) && tap(21200));
+}
 static void launcherPaging() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -2753,7 +2760,7 @@ static void firstRun() {
   adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid(); justMeKidBack(); wizardCutShort();
 }
 int main() {
-  gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName();
+  gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName(); tapsOnAPageThatCame();
   systemDefaults();
   failingSavesToldToGrownUp(); deadStoreRuns(); shutStoreNotice(); starsWaitForTheSave(); sideStore();
   scheduleClosesGame(); warmupAfterResult(); warmupMovesOnByItself();

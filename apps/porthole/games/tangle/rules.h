@@ -73,6 +73,8 @@ int points(const Round& r, int i);
 // A puppet's next point, from the board that moves it: the grid is marked all the way from where it was, so a gap of
 // lost frames is bridged by a straight line, and the point is inked. Nothing moves once over().
 void place(Round& r, int i, float x, float y, bool pen);
+// A puppet no board moves any more: a bot from here on, going the way it went.
+void driveBot(Round& r, int i);
 // Player i out now, at outMs on its own board's round clock (a puppet its board says is out, or whose board went).
 void putOut(Round& r, int i, uint32_t outMs);
 // Would a head at (x, y) be stopped there? The wall, or a line that is not `who`'s own newest.

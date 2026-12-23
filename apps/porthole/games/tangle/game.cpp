@@ -92,7 +92,6 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   const uint32_t dt = elapsed <= 0 ? 0 : (uint32_t)elapsed > MAX_FRAME_MS ? MAX_FRAME_MS : (uint32_t)elapsed;
   rawMs_ = ms; ms_ += dt; in_ = in;
   gate_.filter(in_, ms_);
-  if (in.down) touchMs_ = ms_;
   stick_.tune(tune().feel, tune().control);
   stick_.feed({in.gx, in.gy, in.gz}, ms_, dt);
   if (leaving(in)) { home_ = true; return; }
@@ -213,9 +212,8 @@ void Game::updateOver() {
   const int best = leader();
   if (best >= 0 && score_[best] >= WIN_POINTS) { win(); return; }   // a tie at the top plays on
   if (together_ || !someoneNear()) { newRound(); return; }
-  // PLAY comes up where TAP TO SKIP was: not under a finger still tapping, for a while.
-  if (ms_ - touchMs_ < CALM_MS && ms_ - pageMs_ < OVER_MS + CALM_MAX_MS) return;
   go(Screen::Title);   // the first match listens on: a board opened meanwhile
+  gate_.shownAlone(ms_);   // PLAY sits where TAP TO SKIP was: a finger still tapping there starts nothing
 }
 // Solo, AGAIN is a new match. Together the party stays: the host's AGAIN starts the next match for every board still
 // in it; a guest's waits for the host's (and a guest that becomes host, its own starts it). With a friend waiting in
