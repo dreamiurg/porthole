@@ -94,6 +94,8 @@ class Queue {
   void begin(uint32_t (*utcNow)(), const char* version, uint32_t boot = 0);   // boot: random, per power-on
   void configure(const Config& c);
   const Config& config() const { return cfg_; }
+  // RAM only. Buffered summaries can detect Off and back on even between two frames.
+  uint32_t personalPeriod() const { return cfg_.level == PERSONAL ? period_ : 0; }
   bool on() const { return cfg_.level != OFF; }
   void player(const char* id);   // the kid playing now ("" or nullptr: nobody); kept on every event after
   void record(const char* name, const Prop* p, int n);
@@ -129,7 +131,7 @@ class Queue {
   void wipe();
   uint32_t (*utc_)() = nullptr;
   const char* version_ = "dev";
-  uint32_t boot_ = 0, seq_ = 0;
+  uint32_t boot_ = 0, seq_ = 0, period_ = 0;
   Config cfg_;
   char player_[ID] = {0};
   Event q_[CAP];
@@ -147,6 +149,7 @@ class Queue {
 inline Queue*& slot() { static Queue* q = nullptr; return q; }
 inline void install(Queue* q) { slot() = q; }
 inline bool active() { return slot() && slot()->on(); }
+inline uint32_t personalPeriod() { return slot() ? slot()->personalPeriod() : 0; }
 inline void player(const char* id) { if (slot()) slot()->player(id); }
 inline void emit(const char* name, std::initializer_list<Prop> p = {}) {
   if (active()) slot()->record(name, p.begin(), (int)p.size());

@@ -109,24 +109,6 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished()` 
 | Dawn | 1 | total finds at the end of the grove | one win on each board, no warm-up while paired |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
 
-Dawn records `dawn_visit` on each board when the pair leaves an area or ends a walk.
-This event is available only at the personal level. The usual usage switch and queue apply.
-The local radio can delay upload until after play. Count each board as a separate
-observation. These events have no partner ID or pairing key.
-
-| Fields | Meaning |
-| --- | --- |
-| `game`, `area`, `mode` | Dawn, the area being left and this board's tap or tilt choice |
-| `secs`, `apart_ms` | Elapsed seconds in that visit and active frame time in milliseconds near full thread length |
-| `maps`, `resets`, `drop` | Map opens, grip resets and whether the pair broke up, including a partner leaving |
-| `finds`, `bells`, `mail`, `awake` | Cumulative totals out of 192 discoveries, six story bells and 12 deliveries, then 1 once the deer is awake |
-
-Compare visits per area and mode. A large share of time at the limit could
-mean players are testing the thread or stuck. Confirm it in play before changing
-reach. The finale is part of Hollow. Its round time runs from the latest pairing.
-A replayed area can have a higher starting count after the pair shares progress.
-No path, touch samples, gravity data or free text enter telemetry.
-
 Tangle also sends `tangle_round` once a round the player played (solo, together, or the Lab's practice: each crash
 there, and the round left by KNOBS, home or a new round), for tuning its tilt against how people actually play:
 {control, grip, knobs, secs, end, tried, passed, full_pct, reversals, fps, lab, bots}. `control` is `grip` (the grip at
@@ -149,6 +131,70 @@ others raced on without this kid's grip) or `no_start` (a race was due and none 
 `wait_ms` from the kid's tap on Race!. No names.
 
 A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's garage).
+
+## Dawn
+
+Only the personal level records these Dawn events. The usual usage switch and queue
+apply. A level change discards pending Dawn summaries until a fresh pairing
+attempt. Nearby play can keep Wi-Fi busy until the pair stops. Each board reports
+its own view. All four events include `game` and `mode` (tap or tilt).
+There is no partner ID, pairing key, touch trace or sensor reading.
+
+**dawn_pair** records one attempt from choosing a control to entering play
+or leaving the lobby. `wait_ms` includes setting the grip. Only `result=ready`
+has the starting `area`, `quest`, `lead`, `finds`, `bells`, `mail` and `awake`.
+These are the totals **after** merging both saves. `shared` counts finds this
+board gained from the other save.
+
+**dawn_walk** records each started walk at the win or when play stops, before
+the result screen. Several walks can fit into one game opening.
+
+| Fields | Meaning |
+| --- | --- |
+| `result` | `won`, `leave` (local exit including a time limit), `peer_left` (the other board left or joined another party), `timeout` (silence) or `split` (wrong party size). An unfinished pairing uses the same exit reasons. |
+| `secs`, `visits` | Elapsed play including Map, and area entries including the start and repeats |
+| `quest`, `changes` | Final goal (bells, family, lights, gold, mail) and observed changes of the shared goal |
+| `new_finds`, `new_bells`, `new_mail` | Gains since pairing. Bells are a subset of finds. |
+| `first_s` | Seconds until the first new find or delivery, −1 if neither happened |
+
+**dawn_controls** groups samples by `area` on each board. Short revisits
+accumulate. A bucket flushes after two minutes of samples or at walk end.
+The final crossing is Grove. These are totals for the interval, never a replay.
+
+| Fields | Meaning |
+| --- | --- |
+| `play_ms` | Local field or crossing time including standing still, excluding Map, grip setup and radio pauses. Frame time is capped at 66 ms. |
+| `link_ms` | Time paused for a late radio update, including a pause reported by the other board |
+| `apart_ms` | Field time within two pixels of full thread length |
+| `gate_ms` | Field time with a hero on an exit, including a normal crossing. In Grove, time with different numbers of marks reached. |
+| `stuck_ms` | Field time after 600 ms of steering within two pixels of the same spot. Tilt must exceed the dead zone. A tap target must still be over six pixels away and refreshed within two seconds. |
+| `taps`, `misses` | Field movement taps and those aiming at blocked ground. A held tap counts once on release. Drags, menus and the crossing are excluded. |
+| `gains` | New finds and deliveries observed together in this area |
+
+For daily progress count walks and gains with `lead=1` (the board running the
+world) to avoid counting the same play twice. This can undercount if that board
+does not report. For controls use both boards. Divide summed apart, gate or
+stuck time by summed play time. Divide link time by play plus link time,
+and misses by taps. Skip zero denominators. These signals can overlap. Check short visits,
+long gate waits and resets against playtest feedback before changing controls.
+For returns count profiles with `game_opened` on separate local days. Exclude
+demo and development builds. A missing end event can mean a power cut.
+
+**dawn_visit** records each departure from an area or the end of play.
+The final visit closes at the win even if the result stays open. Its earlier
+`apart_ms` counter includes Map and Grove. Use `dawn_controls` for play ratios.
+
+| Fields | Meaning |
+| --- | --- |
+| `game`, `area`, `mode` | Dawn, the area being left and this board's tap or tilt choice |
+| `secs`, `apart_ms` | Elapsed seconds in that visit and active frame time in milliseconds near full thread length |
+| `maps`, `resets`, `drop` | Map opens, grip resets and whether the pair broke up, including a partner leaving |
+| `finds`, `bells`, `mail`, `awake` | Cumulative totals out of 192 discoveries, six story bells and 12 deliveries, then 1 once the deer is awake |
+
+Compare visits per area and mode. A large share of time at the limit could
+mean players are testing the thread or stuck. Confirm it in play before changing
+reach. The finale is part of Hollow. Its round time runs from the latest pairing.
+A replayed area can have a higher starting count after the pair shares progress.
 
 ## Learning games
 
