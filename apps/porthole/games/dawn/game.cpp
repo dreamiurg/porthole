@@ -50,7 +50,8 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 }
 
 void Game::leave() {
-  if (page_ == PLAY || page_ == WON) report();
+  if (page_ == PAIR) pairing(false);
+  if (page_ == PLAY) finish(stopReason());
   if (page_ != PICK && radio_) {
     party_.leave();
     radio_->stop();
@@ -61,6 +62,8 @@ void Game::leave() {
 void Game::join(bool tilted) {
   if (!radio_) return;
   tilted_ = tilted;
+  started_ = ms_;
+  statsPeriod_ = telemetry::personalPeriod();
   grip_.begin(tilted ? howto::TRAY : howto::TAP, false);
   filter_.reset();
   lost_ = false;
@@ -131,6 +134,7 @@ void Game::start() {
   }
   if (!state_.epoch) return;
   route();
+  pairing(true);
   started_ = visit_ = ms_;
   maps_ = resets_ = stretched_ = 0;
   show(PLAY);
@@ -176,17 +180,20 @@ void Game::pair(const Input& in, uint32_t dt) {
   receive(other);
   if (page_ == PAIR) {
     if (grip_.go() && other.ready && peer_.version) start();
-  } else {
-    // If only the return path fails, keep sending the pause until a fresh snapshot arrives.
-    if (ms_ - other.heardMs >= 240) input_.motion = WAIT;
-    else {
-      if (input_.motion == WAIT) input_.motion = STOP;
-      if (epoch == state_.epoch) control(in, dt);
-      if (!party_.selfIndex()) simulate(dt);
-    }
-  }
+  } else step(in, dt, epoch, ms_ - other.heardMs);
   if (page_ == PLAY) progress(playing ? before : state_.book, dt);
+  if (playing && page_ == PLAY && epoch == state_.epoch) sample(dt);
   send();
+}
+
+void Game::step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age) {
+  // If only the return path fails, keep sending the pause until a fresh snapshot arrives.
+  if (age >= 240) input_.motion = WAIT;
+  else {
+    if (input_.motion == WAIT) input_.motion = STOP;
+    if (epoch == state_.epoch) control(in, dt);
+    if (!party_.selfIndex()) simulate(dt);
+  }
 }
 
 bool Game::atlas(const Input& in) {
@@ -230,6 +237,7 @@ void Game::control(const Input& in, uint32_t dt) {
       input_.x = in.x + view.x;
       input_.y = in.y + view.y;
       input_.motion = AIM;
+      aimStats(in.tap);
       ++input_.tap;
       if (in.tap) party_.sendNow();
     }
@@ -246,23 +254,13 @@ void Game::control(const Input& in, uint32_t dt) {
   }
 }
 
-void Game::report() {
-  using telemetry::P;
-  const Book& b = save_.book;
-  telemetry::emit("dawn_visit", {P("game", name()), P("area", world(b.zone).name),
-    P("mode", tilted_ ? "tilt" : "tap"), P("secs", (ms_ - visit_) / 1000),
-    P("apart_ms", stretched_), P("maps", maps_), P("resets", resets_), P("finds", total(b)),
-    P("bells", bells(b)), P("mail", count(b.letters)), P("awake", b.awake), P("drop", lost_ ? 1L : 0L)});
-  visit_ = ms_;
-  maps_ = resets_ = stretched_ = 0;
-}
-
 void Game::progress(const Book& before, uint32_t dt) {
   const Book& b = state_.book;
   if (distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
     stretched_ += std::min<uint32_t>(dt, 66);
   if (before.zone != b.zone) report();
   if (memcmp(&b, &save_.book, sizeof b)) {
+    gains(before);
     dirty_ = true;
     urgent_ |= before.zone != b.zone || bells(b) != bells(before) || b.awake != before.awake;
     save_.book = b;
@@ -270,8 +268,8 @@ void Game::progress(const Book& before, uint32_t dt) {
     party_.sendNow();
   }
   if (state_.phase == DAWN) {
+    finish("won");
     if (teach_) teach_->done();
-    telemetry::roundFinished({name(), 1, "won", (long)((ms_ - started_) / 1000), total(b), {}, false});
     show(WON);
   }
 }
