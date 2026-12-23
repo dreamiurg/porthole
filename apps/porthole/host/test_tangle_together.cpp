@@ -106,23 +106,23 @@ void cardMeetsBoards() {
   chaos::Stats st;
   Room r(2, 6, CLEAN, st, &fresh);
   for (auto& p : r.b) { p->tapAt = 0xFFFFFFFFu; CHECK(p->screen() == Screen::Card); }
-  r[1].off = true;   // switched on later
-  r.run(0, 600);
-  CHECK(r[0].screen() == Screen::Card && r[0].link.state() == lan::S_READY);
-  r[1].off = false;
-  r.run(600, 600);
+  r[0].port.busy = true;   // its radio held by another job until the other board only listens: its call waits for it
+  r.run(0, 1600);
+  CHECK(r[0].screen() == Screen::Card && r[1].screen() == Screen::Card && r[0].link.state() == lan::S_JOINING);
+  r[0].port.busy = false;
+  r.run(1600, 600);
   for (auto& p : r.b) {
     CHECK(p->screen() == Screen::Title && p->g->view().near);
     const party::Peer* near[1];
     CHECK(p->g->party().nearby(p->g->view().ms, near, 1) == 1 && !near[0]->name[0]);
     glass(*p);
   }
-  r.run(1200, 600);   // past the page's fresh-touch gate
+  r.run(2200, 600);   // past the page's fresh-touch gate
   r[0].tap(paint::TOGETHER);
-  r.run(1800, 600);
+  r.run(2800, 600);
   CHECK(r[0].screen() == Screen::Lobby && r[0].g->view().lobby.n == 0);   // the other is not in the lobby yet
   r[1].tap(paint::TOGETHER);
-  r.run(2400, 600);
+  r.run(3400, 600);
   CHECK(r[0].g->view().lobby.n == 1 && !strcmp(r[0].g->view().lobby.name[0], NAMES[1]) && r[0].g->view().lobby.face[0] == &AVATARS[1]);
   glass(r[0]);
   // PLAY after meeting a board still teaches: the card, with the radio off.

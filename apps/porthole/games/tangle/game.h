@@ -67,6 +67,7 @@ class Game final : public App {
   Profile me_{};
   const gfx::Sprite* avatars_ = nullptr;
   int nAvatars_ = 0;
+  uint32_t callMs_ = 0;   // the card's call starts here: when the radio came up
   uint32_t lookMs_ = 0;   // the lobby's look starts here: when it opened, or the radio came up
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints

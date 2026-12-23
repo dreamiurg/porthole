@@ -96,11 +96,12 @@ struct Port final : lan::Radio {
   struct Pkt { uint32_t from; std::vector<uint8_t> data; };
   Bus* bus; uint32_t addr; bool on = false;
   int away = 0;        // out of range of every board but those away with the same number, its radio on (a test's split)
+  bool busy = false;   // started, but another radio job holds the radio: not up yet
   std::deque<Pkt> inbox;
   Port(Bus* b, uint32_t a) : bus(b), addr(a) {}
   void start() override { on = true; }
   void stop() override { on = false; inbox.clear(); }
-  lan::State state() override { return on ? lan::S_READY : lan::S_OFF; }
+  lan::State state() override { return !on ? lan::S_OFF : busy ? lan::S_JOINING : lan::S_READY; }
   uint32_t self() override { return on ? addr : 0; }
   void send(const void* d, size_t len, uint32_t to) override;
   size_t recv(void* buf, size_t cap, uint32_t* from) override {
@@ -118,11 +119,11 @@ struct Bus {
   void broadcast(uint32_t from, const void* d, size_t len, int away = 0) {
     const uint8_t* b = (const uint8_t*)d;
     for (Port* p : ports)
-      if (p->on && p->away == away && p->addr != from) p->inbox.push_back({from, std::vector<uint8_t>(b, b + len)});
+      if (p->on && !p->busy && p->away == away && p->addr != from) p->inbox.push_back({from, std::vector<uint8_t>(b, b + len)});
   }
 };
 inline void Port::send(const void* d, size_t len, uint32_t to) {
-  if (!on || len > lan::MAX_PACKET) return;
+  if (!on || busy || len > lan::MAX_PACKET) return;
   (void)to;   // the board only broadcasts; the receiver checks who it is for
   if (bus->stats) bus->stats->sent++;
   bus->broadcast(addr, d, len, away);

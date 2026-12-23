@@ -12,12 +12,12 @@ bool has(uint8_t bits, int seat) { return (bits >> seat) & 1; }
 
 void Game::radioOn(const char* name) {
   party_.setMe(name, *name ? me_.avatar : 0);
-  radio_->start(); on_ = true;
+  radio_->start(); on_ = true; callMs_ = ms_;
 }
 // Saying a board is here, with no name: the card's first second, and the title once a board was heard (it may be on its
 // card too, listening).
 bool Game::calling() const {
-  return (screen_ == Screen::Card && ms_ - pageMs_ < together::CALL_MS) || (screen_ == Screen::Title && met_);
+  return (screen_ == Screen::Card && ms_ - callMs_ < together::CALL_MS) || (screen_ == Screen::Title && met_);
 }
 bool Game::someoneNear() const {
   const party::Peer* near[1];
@@ -49,6 +49,7 @@ void Game::updateLobby() {
 
 void Game::togetherTick() {
   if (!on_) return;
+  if (party_.state() != lan::S_READY) callMs_ = ms_;   // the radio can wait seconds for another radio job
   party_.open((screen_ == Screen::Lobby && !together_) || calling());
   if (together_) fillWire();
   party_.tick(ms_);

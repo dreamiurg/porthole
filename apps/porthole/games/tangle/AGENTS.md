@@ -122,7 +122,7 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   Each board has its player's face, dim until in, with the name under it; a board that has sent no name is not listed.
   The radio is on only while the lobby or a match together is open (`endTogether` stops it), off on the title and solo,
   with one exception: a kid being taught opens on the how-to card, so never saw TOGETHER. The card (once a visit) says a
-  board is here for `CALL_MS` (1 s), with no name or face, then listens until its turn starts the round. A board heard
+  board is here for `CALL_MS` (1 s from when the radio is up), with no name or face, then listens until its turn starts the round. A board heard
   opens the title (`met_`), which goes on saying so, so two kids on their cards both get there.
 - Seats: party slot i plays seat i (colour COLS[i]); `you_` is the slot. Seats past the party, and a board gone, are
   bots the host runs (a gone board's seat from the next round).

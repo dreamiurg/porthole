@@ -461,7 +461,7 @@ void overHead(const View& v, int w) {
 void overPage(const View& v) {
   const Round& r = *v.round;
   scores(v);
-  exitSign(v);
+  exitSign(v, v.exitHold);
   if (v.pageMs < OVER_CARD_MS) return;   // the crash first
   card(190, 290);
   overHead(v, r.winner);
