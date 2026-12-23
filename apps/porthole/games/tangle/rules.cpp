@@ -171,6 +171,12 @@ void place(Round& r, int i, float x, float y, bool pen) {
   holes(r, p, was, x0, y0);
   push(r, i, pen);
 }
+void driveBot(Round& r, int i) {
+  Player& p = r.p[i];
+  p.remote = false; p.bot = true;
+  const Ink& was = r.ink[i][(r.inked[i] - (r.inked[i] < 4 ? 1 : 4)) % INK_RING];   // a few points back: the way it goes
+  if (was.x != p.x || was.y != p.y) p.a = atan2f(p.y - was.y, p.x - was.x);
+}
 void putOut(Round& r, int i, uint32_t outMs) {
   Player& p = r.p[i];
   if (!p.alive || over(r)) return;

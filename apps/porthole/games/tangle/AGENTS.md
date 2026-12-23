@@ -126,6 +126,8 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   the match its turn starts too. A board heard (one in a match included) opens the title, at once from the card, after
   the round's card from a round (`met_`), and this board goes on saying so meanwhile, so both kids get there. On that
   match's Win it says "A FRIEND IS NEAR" and AGAIN goes to the lobby; with nobody near AGAIN and PLAY turn the radio off.
+  After a round PLAY comes up where TAP TO SKIP was, so it takes no tap until the finger has rested 1 s
+  (`ui::FreshGate::shownAlone`).
   A board in a match brings the card to the title too, but never ends a round or takes AGAIN: it cannot be joined yet.
 - A friend who left and came back: the lobby says "<NAME> IS PLAYING" of a board in a match ("A FRIEND IS NEAR" of one on
   its way). On Win the others read "A FRIEND IS NEAR" (`friendWaits`: a board in the lobby, and room for it), and the
@@ -154,7 +156,8 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
 - Names: each seat's player's profile name beside its colour (`paint::label`): the Win rows (YOU for yours, bots their
   colour word), the Over card ("BRISA TAKES IT", "BRISA HAS 10", shrunk to fit), and the whole name under
   each score in the score row, shrunk to its column (the row sits higher together, clear of the rim). A name with any
-  letter the stroke font has no glyph for (Ukrainian, a symbol) is its colour word; lowercase is drawn as capitals.
+  letter the stroke font has no glyph for (a symbol) is its colour word; the font has the Latin and Ukrainian capitals
+  (every letter the name keyboard types), and lowercase is drawn as those.
 - Left: a member gone (quit or dropped) makes every board left say "<NAME> LEFT  A BOT PLAYS" for `LEFT_MS` (3 s),
   dim, under the trails above the centre (on the Win page in the line under AGAIN).
 - Shared time: no fast-forward or skip while together; out, a board watches ("OUT" without "TAP TO SKIP").
@@ -162,8 +165,9 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   takes the host's word and can mark a friend it still hears) is out at once on every board, and
   its seat is a bot from the next round.
   A puppet nobody has spoken of for `QUIET_MS` (3 s) in play is out here, so no round waits on a board in another round.
-  The host gone mid-round: its bots go out with it (they are its trails); the next-lowest address hosts, scores the
-  round if the old host never did, and runs the bots from the next round.
+  The host gone mid-round: its own trail goes out and the round goes on. The next-lowest address hosts, scores the
+  round if the old host never did, and at once moves the bots on from where they are (`takeBot`, `driveBot`); the other
+  boards follow their trails from it.
 - Splits heal (`os/party.h`, Heals): a board that lost the rest for `party::DROP_MS` plays on as its own host with
   bots; when the two sides hear each other again, the side whose host has the lower address is the party and the other
   gives way (`Party::gaveWay`). A board that gave way drops what it played alone (`takeParty`): it takes the host's
@@ -211,7 +215,7 @@ board whose Lab choice is touch and faster. `tools/tangle_trace.py selftest` (in
 synthetic trace. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a still hand and plays it seeded.
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
-on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio
+on another board's trail), a board gone silent mid-round, the host gone mid-match and its bots moved on by the next, taps going on as the title comes up, the payload check, and the radio
 untouched before the lobby opens; the card opening the title for a board near with no name sent, or the first
 match doing so after a round, a friend back in the lobby found by one board or two, the sign tapped and held across a round's end, a healed split never saying a friend still heard left; names (eight letters and a Ukrainian one) on
 every page inside the glass, the left

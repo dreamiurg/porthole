@@ -106,7 +106,6 @@ class Game final : public App {
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
-  uint32_t touchMs_ = 0;                   // a finger last on the glass
   uint32_t bringMs_ = 0;                   // Win: since when this host brings everyone to the lobby, 0 not
   bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
   uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
@@ -124,6 +123,7 @@ class Game final : public App {
   uint32_t roundSeed_ = 0, boards_ = 0;
   int8_t author_[MAX_PLAYERS] = {};        // the party slot that moves each seat this round
   uint16_t got_[MAX_PLAYERS] = {};         // the newest point of each puppet placed
+  uint16_t lead_[MAX_PLAYERS] = {};        // a bot taken over: its points before this board's count of them
   uint32_t heardMs_[MAX_PLAYERS] = {};     // when each puppet's board last spoke of it
   uint32_t gen_[party::MAX] = {};
   uint16_t seq_[party::MAX] = {};
@@ -186,6 +186,7 @@ class Game final : public App {
   void followHost(const together::Wire& w);
   void takeParty(const together::Wire& w);
   void lost(int member);
+  void takeBot(int seat);
   bool named(int seat, int left) const;
   void takeTracks(int from, const together::Wire& w);
   void feed(int seat, const together::Track& t, bool moving);

@@ -11,6 +11,8 @@
 #include <vector>
 #include "gfx565.h"
 #include "games/racing/game.h"
+#include "games/racing/fonts.h"
+#include "utf8.h"
 
 using namespace racing;
 using together::Stage;
@@ -1072,8 +1074,19 @@ void waiterNotAlone() {
   r.wait(600);
   assert(r[2].g.duo().satOut && r[2].g.duo().mate[0].gone && !r[2].g.duo().mate[1].gone);
   r.tap(1, paint::RESULT_TRACKS);
-  r.wait(1000);
-  assert(r[2].screen() == Game::Screen::Tracks && !r[2].g.duo().on && r[2].g.duo().mates == 2);
+  while (r[2].screen() == Game::Screen::Results) r.wait(40);
+  // Snow Track is where Again was: a tap meant for that, and more in a row, start nothing; one after a rest does.
+  for (int i = 0; i < 4; i++) { r.tap(2, paint::REPLAY); assert(r[2].screen() == Game::Screen::Tracks); }
+  assert(!r[2].g.duo().on && r[2].g.duo().mates == 2);
+  r.wait(600);
+  r.tap(2, paint::REPLAY);
+  assert(r[2].screen() == Game::Screen::Calibrate && !r[2].g.duo().on);
+}
+
+// Every letter the name keyboard types is in Rally's fonts.
+void namesDrawn() {
+  for (const font::Font* f : {&fonts::SMALL, &fonts::LABEL, &fonts::BIG, &fonts::GIANT})
+    for (uint32_t cp = 32; cp < 0x500; cp++) assert(font::glyphIndex(*f, cp) || !(cp < 127 || utf8::ukrainian((uint16_t)cp)));
 }
 
 // Left out right after a first race alone: that race's Results (one big Again, its stars) are not this page's.
@@ -1232,6 +1245,7 @@ int main(int argc, char** argv) {   // an argument: how many seeds of rematches
   lastPickKept();
   leaverSeesFriends();
   waiterNotAlone();
+  namesDrawn();
   waiterAfterFirstRace();
   friendPaused();
   cards();

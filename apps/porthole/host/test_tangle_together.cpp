@@ -4,6 +4,7 @@
 // and the payload check keeps out what is not ours.
 #include "host/check.h"
 #include "host/tangle_room.h"
+#include "utf8.h"
 
 using namespace tangle_room;
 namespace {
@@ -135,16 +136,22 @@ void cardMeetsBoards() {
   CHECK(s[0].screen() == Screen::Card && s[0].link.state() == lan::S_OFF);
 }
 
-// A friend opens Tangle after the first kid's card is done: that kid's first round listens on, and both find the title.
-void friendOpensLater(uint32_t late) {
-  chaos::Stats st;
-  Room r(2, 6, CLEAN, st, &fresh);
+// Two boards, the second closed; the first past its how-to card, in its first match. Returns the room's clock.
+uint32_t firstMatchAlone(Room& r) {
   for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
   r[1].quit();
   uint32_t t = 0;
   for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
-  CHECK(r[0].screen() == Screen::Play && r[0].link.state() == lan::S_READY);
   r[0].turn = 0;
+  return t;
+}
+
+// A friend opens Tangle after the first kid's card is done: that kid's first round listens on, and both find the title.
+void friendOpensLater(uint32_t late) {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  uint32_t t = firstMatchAlone(r);
+  CHECK(r[0].screen() == Screen::Play && r[0].link.state() == lan::S_READY);
   for (; t < 200000 && r[0].rounds < late; t += 100) r.run(t, 100);
   r[1].open(&fresh, t);
   r.run(t, 600); t += 600;
@@ -164,11 +171,7 @@ void friendOpensLater(uint32_t late) {
 void friendOpensAtTheEnd() {
   chaos::Stats st;
   Room r(2, 6, CLEAN, st, &fresh);
-  for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
-  r[1].quit();
-  uint32_t t = 0;
-  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
-  r[0].turn = 0;
+  uint32_t t = firstMatchAlone(r);
   const auto done = [&] {
     const int best = leader(r[0].g->score());
     return r[0].screen() == Screen::Over && best >= 0 && r[0].g->score()[best] >= WIN_POINTS;
@@ -429,16 +432,84 @@ void hostLeaves() {
   sameEnd(r);
 }
 
+// The bot's head on each board that follows it, close to where the board that moves it has it.
+void followed(Room& r, int bot) {
+  const Player& now = r[1].g->round().p[bot];
+  for (int i = 2; i < r.n(); i++) {
+    const Player& p = r[i].g->round().p[bot];
+    CHECK(p.remote && (!now.alive || hypotf(now.x - p.x, now.y - p.y) < 12));
+  }
+}
+
+// The first board leaves mid-round: the next host moves its bots on from where they are, the others follow them there,
+// and the round is played out. gap: the next host had lost some of their points.
+void hostLeavesItsBots(int n, bool inCount, bool gap, bool cut = false) {
+  chaos::Stats st;
+  Room r(n, 33, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  const Screen at = inCount ? Screen::Count : Screen::Play;
+  for (; t < 300000 && (r[1].screen() != at || r[1].g->round().ms < (inCount ? 0 : 1500)); t += 100) r.run(t, 100);
+  if (gap) { r[1].apart(1); r.run(t, 1500); t += 1500; r[1].apart(0); r.run(t, 200); t += 200; }
+  const int bot = MAX_PLAYERS - 1;
+  CHECK(r[1].screen() == at && r[1].g->round().p[bot].remote);
+  if (cut) { r[0].cut(); r[0].off = true; r.run(t, party::DROP_MS); t += party::DROP_MS; } else r[0].quit();
+  r.run(t, 300); t += 300;
+  const Player was = r[1].g->round().p[bot];
+  CHECK(r[1].g->party().amHost() && was.alive && !was.remote);
+  if (inCount) { r.run(t, COUNT_MS); t += COUNT_MS; }
+  r.run(t, 500); t += 500;
+  const Player& now = r[1].g->round().p[bot];
+  CHECK(!now.alive || hypotf(now.x - was.x, now.y - was.y) > 5);
+  followed(r, bot);
+  while (r[1].screen() == Screen::Play) { r.run(t, 10); t += 10; }
+  CHECK(r[1].screen() == Screen::Over && r[1].g->round().ms > 2500);
+  t = toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
+// A friend's board brings the title up under a finger that keeps tapping where TAP TO SKIP was: PLAY waits for it to stop.
+void tapsAsTitleComes() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  uint32_t t = firstMatchAlone(r);
+  r[1].open(&fresh, t);
+  const auto taps = [&] { r[0].tap(paint::PLAY_UP); r.run(t, 800); t += 800; };
+  while (t < 300000 && r[0].screen() != Screen::Title) taps();
+  for (int i = 0; i < 12; i++) { taps(); CHECK(r[0].screen() == Screen::Title); }
+  r.run(t, 500); t += 500;
+  r[0].tap(paint::PLAY_UP);
+  r.run(t, 300);
+  CHECK(r[0].screen() == Screen::Count);
+}
+
+// A hold on the sign as that title is due still leaves the game.
+void holdAsTitleComes() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  uint32_t t = firstMatchAlone(r);
+  r[1].open(&fresh, t);
+  while (r[0].screen() != Screen::Over || r[0].g->view().pageMs < OVER_MS - 300) { r.run(t, 20); t += 20; }
+  r[0].px = ui::SIGN_CX; r[0].py = ui::SIGN_CY; r[0].press = 1000;
+  r.run(t, 800);
+  CHECK(r[0].off);
+}
+
 void labels() {
-  CHECK(!strcmp(paint::label("Brisa", 1), "Brisa") && !strcmp(paint::label(NAMES[1], 1), "PINK"));
+  CHECK(!strcmp(paint::label("Brisa", 1), "Brisa"));
+  for (uint16_t cp = 0x400; cp < 0x500; cp++) {   // every letter the name keyboard types
+    char s[3]; int n = 0;
+    utf8::append(s, n, sizeof s, cp);
+    CHECK((paint::label(s, 1) == s) == utf8::ukrainian(cp));
+  }
   CHECK(!strcmp(paint::label(nullptr, 3), "AMBER") && !strcmp(paint::label("Ann-2", 0), "Ann-2") && !strcmp(paint::label("A&B", 2), "LIME"));
 }
 
-// Names with colours: each seat's player's name on Win, Over and the score row; a name the stroke font can't draw
-// (Ukrainian) and a bot's seat are their colour words. The longest names (eight letters) stay inside the glass.
+// Names with colours: each seat's player's name on Win, Over and the score row; a Ukrainian one too;
+// a bot's seat is its colour word. The longest names (eight letters, five Ukrainian) stay inside the glass.
 void names() {
   const char* was[4] = {NAMES[0], NAMES[1], NAMES[2], NAMES[3]};
-  NAMES[0] = "Marisol"; NAMES[1] = "\xD0\x9E\xD0\xBB\xD1\x8F";   /* Оля */ NAMES[2] = "WWWWWWWW";
+  NAMES[0] = "Marisol"; NAMES[1] = "\xD0\xA9\xD0\xA9\xD0\xA9\xD0\xA9\xD0\xA9";   /* ЩЩЩЩЩ */ NAMES[2] = "WWWWWWWW";
   labels();
   chaos::Stats st;
   Room r(3, 7, CLEAN, st);
@@ -453,10 +524,9 @@ void names() {
   for (auto& p : r.b) {
     const paint::View v = p->g->view();
     CHECK(v.page == paint::Page::Win);
-    static const char* const COLOURS[4] = {"CYAN", "PINK", "LIME", "AMBER"};
-    for (int s = 0; s < 3; s++) {   // seats are tap order: the Ukrainian name's seat shows its colour
+    for (int s = 0; s < 3; s++) {
       const char* name = p->g->party().member(s).name;
-      CHECK(v.name[s] == name && !strcmp(paint::label(name, s), name[0] == 'M' || name[0] == 'W' ? name : COLOURS[s]));
+      CHECK(v.name[s] == name && paint::label(name, s) == name);
     }
     CHECK(!v.name[3] && !strcmp(paint::label(v.name[3], 3), "AMBER"));   // a bot
     glass(*p);
@@ -586,6 +656,11 @@ int main() {
   splitHeals();
   healKeepsFriend();
   hostLeaves();
+  for (int n : {2, 3}) for (bool inCount : {false, true}) hostLeavesItsBots(n, inCount, false);
+  hostLeavesItsBots(3, false, true);
+  hostLeavesItsBots(3, false, false, true);
+  tapsAsTitleComes();
+  holdAsTitleComes();
   names();
   leftNotice();
   rematch(2, 4);

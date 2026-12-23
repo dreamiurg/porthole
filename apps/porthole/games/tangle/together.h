@@ -19,6 +19,7 @@ static_assert(VERSION < 16, "the version fits GAME's low nibble");
 constexpr int TAIL = 10;                 // points a track carries: 200 ms of a trail, sent every 50 ms
 constexpr int TRACKS = 3;                // a board's own trail, and the host's bots (two boards: three tracks)
 constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail this long in a round is out here
+constexpr uint32_t TAKE_MS = 500;        // a bot's is this much longer: its host is gone at DROP_MS, and the next one moves it on
 // The lobby listens this long before its board is in: a board whose radio just started hears the others unlocked
 // first, or a party that locks at once (four in) would be one it never saw gathering, and it would not take it.
 constexpr uint32_t LOOK_MS = 1000;
@@ -28,7 +29,7 @@ constexpr uint32_t LEFT_MS = 3000;       // "<NAME> LEFT  A BOT PLAYS" shows thi
 
 // What a board is doing, as the others see it. The host's says where the match is.
 // Again: on the Win page, AGAIN tapped (a guest's waits for the host's). Lobby: the host is off to the lobby, where a
-// friend waits, and everyone comes (a board on older firmware drops those packets and follows once the lobby is on the air).
+// friend waits, and everyone comes (a board on older firmware reads it as Again, and follows once the lobby is on the air).
 enum class Stage : uint8_t { Idle, Count, Play, Over, Win, Again, Lobby };
 enum : uint8_t { ALIVE = 1, HOPPED = 2, AIR_SHIFT = 2 };   // a track's flags; above them its hop's airMs / 20
 

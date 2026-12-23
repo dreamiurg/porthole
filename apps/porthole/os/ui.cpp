@@ -173,11 +173,21 @@ bool pressing(const Input& in, int cx, int cy, int r) {
 bool pressing(const Input& in, const Box& b) {
   return in.hit(b.x, b.y, b.w, b.h) && in.down && in.downX >= b.x && in.downX < b.x + b.w && in.downY >= b.y && in.downY < b.y + b.h;
 }
-void FreshGate::filter(Input& in, uint32_t now) {
-  if (!closed) return;
+bool FreshGate::passes(const Input& in, uint32_t now) {
   const int dx = in.x - spotX, dy = in.y - spotY;
   const bool away = spot && dx * dx + dy * dy > SPOT_R * SPOT_R;
-  if (in.pressed && (away || now - shownMs >= FRESH_MS)) { closed = false; return; }
+  if (in.pressed && (away || now - shownMs >= FRESH_MS)) closed = false;
+  return !closed;
+}
+bool FreshGate::passesAlone(const Input& in, uint32_t now) {
+  const bool on = in.x >= under.x && in.x < under.x + under.w && in.y >= under.y && in.y < under.y + under.h;   // hit() would log it for the audit
+  if (in.pressed && on && now - restMs >= ALONE_MS) closed = false;
+  if (in.down) restMs = now;
+  if (in.pressed) passing = !on && now - shownMs >= FRESH_MS;   // this touch only: the next may be on `under` again
+  return !closed || passing;
+}
+void FreshGate::filter(Input& in, uint32_t now) {
+  if (!closed || (under.w ? passesAlone(in, now) : passes(in, now))) return;
   in.down = in.pressed = in.released = in.tap = in.longPress = false;   // a held finger stays invisible until lifted
 }
 }  // namespace ui

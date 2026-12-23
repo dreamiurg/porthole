@@ -9,6 +9,7 @@
 #include "lab.h"
 #include "launcher_icon.h"
 #include "palette.h"
+#include "utf8.h"
 
 #ifdef ESP_PLATFORM
 #pragma GCC optimize("O2")   // the board builds -Os; this draws every frame
@@ -120,7 +121,7 @@ void fill(const CBox& b, uint16_t c) {
 }
 
 // The stroke font: each glyph on a 4 x 6 grid, strokes of points "xy" (x 0-4, y 0-6, y down), spaces between strokes.
-struct Glyph { char ch; const char* s; };
+struct Glyph { uint16_t ch; const char* s; };
 const Glyph FONT[] = {
     {'A', "0602204246 0343"}, {'B', "06003041423303 3344453606"}, {'C', "401001051646"}, {'D', "06003042443606"},
     {'E', "40000646 0333"}, {'F', "400006 0333"}, {'G', "41301001051636454323"}, {'H', "0006 4046 0343"},
@@ -134,14 +135,25 @@ const Glyph FONT[] = {
     {'9', "4233130201103041453616"}, {'!', "2024 2626"}, {'.', "2626"}, {'-', "1333"}, {':', "2121 2525"},
     {'?', "0110304142232324 2626"}, {'/', "0640"}, {'\'', "2021"}, {'>', "002306"}, {'<', "402346"},
     {'+', "2125 0343"},
+    {0x411, "4000063645443303"}, {0x413, "060040"}, {0x490, "06014140"}, {0x414, "07064647 1613203036"}, {0x404, "401001051646 0333"},   // Б Г Ґ Д Є
+    {0x416, "0046 4006 2026"}, {0x418, "00064046"}, {0x407, "1010 3030 1232 2226 1636"}, {0x419, "02064246 102130"}, {0x41B, "0615104046"},   // Ж И Ї Й Л
+    {0x41F, "06004046"}, {0x423, "0023 4006"}, {0x424, "113142433414030211 2026"}, {0x426, "00065657 4046"}, {0x427, "00021343 4046"},   // П У Ф Ц Ч
+    {0x428, "00064640 2026"}, {0x429, "00065657 4046 2026"}, {0x42C, "00063645443303"}, {0x42E, "0006 0323 30414536252130"}, {0x42F, "46401001021343 2306"},   // Ш Щ Ь Ю Я
 };
-const char* glyph(char c) {
-  if (c >= 'a' && c <= 'z') c = (char)(c - 32);   // a player's name: the font has capitals only
+// The Ukrainian capitals that look like a Latin one or a digit: А В Е З І К М Н О Р С Т Х.
+const struct { uint16_t ch; char as; } SAME[] = {{0x410, 'A'}, {0x412, 'B'}, {0x415, 'E'}, {0x417, '3'}, {0x406, 'I'}, {0x41A, 'K'}, {0x41C, 'M'}, {0x41D, 'H'}, {0x41E, 'O'}, {0x420, 'P'}, {0x421, 'C'}, {0x422, 'T'}, {0x425, 'X'}};
+// The glyph of s's first letter; the font has capitals only.
+const char* glyph(const char* s) {
+  char one[3];
+  utf8::copy(one, sizeof one, s, 1);
+  utf8::upper(one);
+  uint16_t c = utf8::letter2(one) ? utf8::letter2(one) : (uint8_t)one[0];
+  for (const auto& k : SAME) if (k.ch == c) c = (uint8_t)k.as;
   for (const Glyph& g : FONT) if (g.ch == c) return g.s;
   return nullptr;
 }
 constexpr int ADVANCE = 6;   // grid units a letter takes, its gap included
-int textWidth(const char* s, float u) { const int n = (int)strlen(s); return n ? (int)lroundf((n * ADVANCE - 2) * u) : 0; }
+int textWidth(const char* s, float u) { const int n = utf8::count(s); return n ? (int)lroundf((n * ADVANCE - 2) * u) : 0; }
 void logText(int x, int y, int w, int h, uint32_t rgb) {
   if (!gfx::textLogEnabled || gfx::textLogCount >= gfx::TEXT_LOG_MAX) return;
   gfx::textLog[gfx::textLogCount++] = {(int16_t)(x / 3), (int16_t)(y / 3), (int16_t)((w + 2) / 3 + 1),
@@ -152,10 +164,13 @@ void text(int cx, int y, const char* s, float u, const Pen& p) {
   const int w = textWidth(s, u);
   const float x0 = cx - w / 2.0f;
   logText((int)(x0 - p.r[0]), (int)(y - p.r[0]), w + 2 * (int)ceilf(p.r[0]), (int)(6 * u + 2 * p.r[0]), p.rgb);
-  for (int i = 0; s[i]; i++) {
-    const char* g = glyph(s[i]);
+  int letter = -1;
+  for (; *s; s++) {
+    if (utf8::cont(*s)) continue;
+    letter++;
+    const char* g = glyph(s);
     if (!g) continue;
-    const float gx = x0 + i * ADVANCE * u;
+    const float gx = x0 + letter * ADVANCE * u;
     float lx = 0, ly = 0;
     bool first = true;
     for (const char* q = g; *q; q++) {
@@ -169,7 +184,7 @@ void text(int cx, int y, const char* s, float u, const Pen& p) {
 void words(int cx, int y, const char* s, float u, uint32_t rgb) { text(cx, y, s, u, pen(rgb, rgb, 0.4f * u + 0.3f)); }   // a line as thick as its size asks
 // The unit that keeps s within w px: a long name shrinks its line rather than leave its card or the glass.
 float fit(const char* s, float u, int w) {
-  const int n = (int)strlen(s) * ADVANCE - 2;
+  const int n = utf8::count(s) * ADVANCE - 2;
   return n > 0 && n * u > w ? (float)w / n : u;
 }
 const char* seat(const View& v, int i) { return label(v.name[i], i); }
@@ -612,7 +627,7 @@ void draw(const View& v) {
 const char* label(const char* name, int seat) {
   if (!name || !*name) return NAMES[seat];
   for (const char* q = name; *q; q++)
-    if (*q != ' ' && !glyph(*q)) return NAMES[seat];   // a letter the stroke font lacks (Ukrainian, a symbol)
+    if (*q != ' ' && !utf8::cont(*q) && !glyph(q)) return NAMES[seat];   // a letter the stroke font lacks (a symbol)
   return name;
 }
 void forget() { frames_.reset(); }
