@@ -15,6 +15,7 @@ constexpr uint32_t DOUBLE_TAP_MS = 600;                 // a second tap this soo
 constexpr uint32_t CROSS_MS = 3000;                     // a repeat tile's cross stays this long after a tap on the tile
 constexpr uint32_t IDLE_HINT_MS = 6000;                 // no tile and no finger this long: the tray glows on and off
 constexpr uint32_t BUMPED_MS = HAND_MS + 330;          // into it and back; then it shakes its head
+constexpr uint32_t LEAP_MS = 270;                       // a jump into something takes this much longer: it is in the air both ways
 constexpr uint32_t BUMP_MS = 1000, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
 constexpr uint32_t STEP_AGAIN_MS = 600;                 // a STEP this soon after another is the same tap; later, it hurries the one under way
 class Game final : public App {
@@ -70,7 +71,7 @@ class Game final : public App {
   Step step_ = Step::DONE;      // what the lit tile did
   Robot was_;                   // where the robot was when it lit
   float handFrom_ = 0;
-  uint64_t trail_ = 0;          // stays after a run that did not win, until the next one or a change
+  uint64_t trail_ = 0, hops_ = 0;   // walked, jumped: stays after a run that did not win, until the next one or a change
   struct { int8_t x, y; } path_[GRID * GRID];   // the squares from the start, loops cut out: the way back
   int pathN_ = 0;
   bool open_ = false;           // a level is open and not solved this time: "left" when the kid goes
@@ -93,6 +94,8 @@ class Game final : public App {
   bool mark() const { return page_ == paint::Page::Run && (runs_ > 1 || ticks_ > LONG_RUN); }   // the fast-forward mark is up
   uint32_t handMs() const { return phase_ == Phase::Back ? BACK_MS : phase_ == Phase::Tick || phase_ == Phase::Bump ? HAND_MS : 0; }   // the hand's way, this phase
   int slotOf(int tile) const { return tile < 0 ? -1 : seat(gaps_, tile); }
+  bool leaping() const { return lit_ >= 0 && prog_.t[lit_] == JUMP; }   // the lit tile, while it runs
+  uint32_t bumpedMs() const { return BUMPED_MS + (leaping() ? LEAP_MS : 0); }
   void wind();
   void stepOne();
   void stop();
@@ -115,6 +118,8 @@ class Game final : public App {
   float ease(uint32_t from, uint32_t to) const;
   float handDeg() const;
   void playing(paint::View& v) const;
+  void bumping(paint::Pose& p) const;
+  void rolling(paint::Pose& p) const;
   paint::Pose pose() const;
 };
 }  // namespace windup

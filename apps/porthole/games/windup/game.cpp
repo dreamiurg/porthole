@@ -1,6 +1,7 @@
 #include "game.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "launcher_icon.h"
 #include "telemetry.h"
@@ -8,6 +9,8 @@
 namespace windup {
 namespace {
 constexpr uint32_t MAX_FRAME_MS = 100;
+float height(float squares) { return squares * (2 - squares); }   // of a jump, this far into it
+template <class A, class B> bool twoOff(const A& a, const B& b) { return abs(a.x - b.x) + abs(a.y - b.y) == 2; }   // a jump, not a walk
 bool clicked(const Input& in, paint::Spot s) { return ui::clicked(in, s.x, s.y, paint::HIT); }
 }  // namespace
 
@@ -86,7 +89,7 @@ void Game::build() {
 }
 void Game::fresh() {   // the robot at the start, nothing run
   run_ = Run(board_, prog_);
-  lit_ = loop_ = -1; round_ = 0; trail_ = 0; handFrom_ = paint::slotDeg(0);
+  lit_ = loop_ = -1; round_ = 0; trail_ = hops_ = 0; handFrom_ = paint::slotDeg(0);
   over_ = false;
   path_[0] = {board_.start.x, board_.start.y}; pathN_ = 1;
   phase(Phase::Rest);
@@ -97,7 +100,7 @@ void Game::rewind(bool go) {   // back to the start, the way it came; then the p
   if (phase_ == Phase::Tick) walked();
   const Robot& r = run_.robot();
   if (pathN_ > 1 || r.dir != board_.start.dir) {
-    lit_ = loop_ = -1; trail_ = 0;
+    lit_ = loop_ = -1; trail_ = hops_ = 0;
     return phase(Phase::Roll);
   }
   fresh();
@@ -147,7 +150,8 @@ void Game::back() {   // once more: the hand sweeps back to the first tile repea
 void Game::walked() {   // the square just reached: its edge on the trail, and the way back
   const Robot& r = run_.robot();
   if (r.x == was_.x && r.y == was_.y) return;
-  trail_ |= 1ull << paint::trailBit(was_.x, was_.y, was_.dir);
+  if (twoOff(r, was_)) hops_ |= 1ull << paint::hopBit(was_.x, was_.y, was_.dir);
+  else trail_ |= 1ull << paint::trailBit(was_.x, was_.y, was_.dir);
   for (int i = 0; i < pathN_; i++) if (path_[i].x == r.x && path_[i].y == r.y) { pathN_ = i + 1; return; }
   path_[pathN_++] = {r.x, r.y};
 }
@@ -166,7 +170,7 @@ uint32_t Game::phaseMs() const {   // how long this one lasts
   switch (phase_) {
     case Phase::Tick: return step_ == Step::LOOPED ? LOOP_TICK_MS : TICK_MS;
     case Phase::Back: return BACK_MS;
-    case Phase::Bump: return BUMP_MS;
+    case Phase::Bump: return bumpedMs() + BUMP_MS - BUMPED_MS;
     case Phase::Look: return LOOK_MS;
     case Phase::Roll: return ROLL_MS;
     case Phase::Rest: break;
@@ -175,7 +179,7 @@ uint32_t Game::phaseMs() const {   // how long this one lasts
 }
 void Game::run(uint32_t dt) {
   t_ += fast_ && page_ == paint::Page::Run ? 2 * dt : dt;
-  if (page_ == paint::Page::Run && (phase_ == Phase::Look || (phase_ == Phase::Bump && t_ >= BUMPED_MS))) {
+  if (page_ == paint::Page::Run && (phase_ == Phase::Look || (phase_ == Phase::Bump && t_ >= bumpedMs()))) {
     report(phase_ == Phase::Bump ? "bumped" : "short");
     page_ = paint::Page::Build;   // while it still shakes its head: a tap to mend the program must not wait for that
     cross_ = -1; stopAt_ = ms_;   // the tray alone waits, for a finger on its way to STOP
@@ -266,9 +270,11 @@ void Game::buildTaps() {
   for (int i = 0; i < paint::TRAY && !os::before(pressAt_, stopAt_ + DOUBLE_TAP_MS); i++) {   // an arrow stands where STOP was
     if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) return drop(paint::TRAY_TILE[i]);
   }
-  if (cross >= 0 && ui::clicked(in_, paint::CROSS[cross].hit)) return takeOut(cross);   // last: its box's corners reach under the edges of slots and arrows
   const bool step = ui::clicked(in_, paint::STEP);
-  if (!step && !ui::clicked(in_, paint::GO)) return;
+  if (!step && !ui::clicked(in_, paint::GO)) {
+    if (cross >= 0 && ui::clicked(in_, paint::CROSS[cross].hit)) takeOut(cross);   // last: its box's corners reach under the edges of slots, arrows and buttons
+    return;
+  }
   if (prog_.n) return step ? stepOne() : wind();
   nudge_ = true; nudgeAt_ = ms_;   // nothing to run: the tray lights up
 }
@@ -328,6 +334,24 @@ float Game::handDeg() const {
   const float to = lit_ < 0 ? handFrom_ : paint::slotDeg(slotOf(lit_));
   return handFrom_ + (to - handFrom_) * ease(0, handMs());
 }
+void Game::bumping(paint::Pose& p) const {   // into it, back, and a shake of the head
+  const Robot& r = run_.robot();
+  const uint32_t hit = HAND_MS + 180 + (leaping() ? LEAP_MS / 2 : 0), off = bumpedMs();
+  const int nx = r.x + DX[r.dir], ny = r.y + DY[r.dir];
+  const bool over = leaping() && nx >= 0 && ny >= 0 && nx < GRID && ny < GRID;   // it gets as far as what is where it would land
+  const float push = (t_ < hit ? ease(HAND_MS, hit) : 1 - ease(hit, off)) * (over ? 1.3f : 0.3f);
+  p.x += DX[r.dir] * push; p.y += DY[r.dir] * push;
+  if (leaping()) p.up = height(push);
+  if (t_ > off) p.deg += 14 * sinf((t_ - off) * 0.045f);
+}
+void Game::rolling(paint::Pose& p) const {   // back the way it came
+  const float at = (pathN_ - 1) * (1 - ease(0, ROLL_MS));
+  const int i = (int)at, j = i + 1 < pathN_ ? i + 1 : i;
+  p.x = path_[i].x + (path_[j].x - path_[i].x) * (at - i); p.y = path_[i].y + (path_[j].y - path_[i].y) * (at - i);
+  if (twoOff(path_[i], path_[j])) p.up = height(2 * (at - i));   // back over it too
+  const int turn = ((board_.start.dir - run_.robot().dir + 5) & 3) - 1;
+  p.deg += turn * 90 * ease(0, ROLL_MS);
+}
 paint::Pose Game::pose() const {
   const Robot& r = run_.robot();
   paint::Pose p = {(float)r.x, (float)r.y, r.dir * 90.0f};
@@ -336,22 +360,11 @@ paint::Pose Game::pose() const {
   if (phase_ == Phase::Tick) {
     const float f = ease(HAND_MS, TICK_MS - REST_MS);
     const int turn = ((r.dir - was_.dir + 5) & 3) - 1;   // -1, 0 or 1 quarter
-    return {was_.x + (r.x - was_.x) * f, was_.y + (r.y - was_.y) * f, (was_.dir + turn * f) * 90};
+    return {was_.x + (r.x - was_.x) * f, was_.y + (r.y - was_.y) * f, (was_.dir + turn * f) * 90, leaping() ? height(2 * f) : 0};
   }
-  if (phase_ == Phase::Bump) {   // into it, back, and a shake of the head
-    constexpr uint32_t HIT = HAND_MS + 180, OFF = BUMPED_MS;
-    const float push = t_ < HIT ? ease(HAND_MS, HIT) : 1 - ease(HIT, OFF);
-    p.x += DX[r.dir] * push * 0.3f; p.y += DY[r.dir] * push * 0.3f;
-    if (t_ > OFF) p.deg += 14 * sinf((t_ - OFF) * 0.045f);
-  } else if (phase_ == Phase::Look) {   // to one side, then the other: where is it?
-    p.deg += 35 * sinf(t_ * 6.2832f / LOOK_MS);
-  } else {   // rolls back the way it came
-    const float at = (pathN_ - 1) * (1 - ease(0, ROLL_MS));
-    const int i = (int)at, j = i + 1 < pathN_ ? i + 1 : i;
-    p.x = path_[i].x + (path_[j].x - path_[i].x) * (at - i); p.y = path_[i].y + (path_[j].y - path_[i].y) * (at - i);
-    const int turn = ((board_.start.dir - r.dir + 5) & 3) - 1;
-    p.deg += turn * 90 * ease(0, ROLL_MS);
-  }
+  if (phase_ == Phase::Bump) bumping(p);
+  else if (phase_ == Phase::Look) p.deg += 35 * sinf(t_ * 6.2832f / LOOK_MS);   // to one side, then the other: where is it?
+  else rolling(p);
   return p;
 }
 void Game::playing(paint::View& v) const {   // the hand, the tile it is on, the repeat at work
@@ -364,7 +377,7 @@ void Game::playing(paint::View& v) const {   // the hand, the tile it is on, the
 void Game::render() {
   paint::View v;
   v.page = page_; v.card = card_; v.ms = ms_; v.level = level_; v.save = &save_; v.world = world_;
-  v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.gaps = gaps_; v.next = next_; v.bumped = over_ && step_ == Step::BUMPED; v.nudge = asking();
+  v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.hops = hops_; v.gaps = gaps_; v.next = next_; v.bumped = over_ && step_ == Step::BUMPED; v.nudge = asking();
   v.mark = mark(); v.fast = fast_;
   v.askStep = page_ == paint::Page::Build && over_ && !stepped_ && ms_ / 500 % 2;
   v.locked = locked_; v.lockedMs = ms_ - lockedAt_;
@@ -392,7 +405,7 @@ void Game::debugPrint() {
   int solved = 0, keys = 0;
   for (int i = 0; i < N_LEVELS; i++) { solved += hasBit(save_.solved, i); keys += hasBit(save_.keys, i); }
   printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d round=%d glow=%d cross=%d trail=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d locked=%d solved=%d keys=%d]\n",
-         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, round_, over_ ? slotOf(lit_) : -1, cross_, __builtin_popcountll(trail_), gaps_, next_,
+         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, round_, over_ ? slotOf(lit_) : -1, cross_, __builtin_popcountll(trail_) + __builtin_popcountll(hops_), gaps_, next_,
          r.x, r.y, r.dir, runs_, fast_, locked_ + 1, solved, keys);
 }
 void Game::debugCmd(const char* cmd) {

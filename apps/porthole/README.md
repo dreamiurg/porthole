@@ -141,7 +141,7 @@ there, with the hand on the tile it stopped at, so you can see what went wrong. 
 at a time. Tap a tile on the rim to take it
 out: the next one you pick goes in its place. The second world brings two tiles that say
 "do that again": one repeats the tile just before it, the other everything before it, two, three or four times (tap it to
-change the number). Sixteen levels; no reading, no timer, and one short chime for a
+change the number). The third brings a jump: two squares at once, over a block. Twenty-four levels; no reading, no timer, and one short chime for a
 level solved.
 
 Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)

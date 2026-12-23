@@ -1,7 +1,8 @@
 // Windup's self-check: every level proven (its par program wins and fits its slots; world 1's par is the shortest there
-// is; no world 2 level can be done without a repeat in the slots it opens), the program's edits, the repeats, the save, and
-// the game played through its own taps: every level won, a miss that leaves the robot where it stopped, STEP, progress
-// after a restart, what a partial repaint leaves on the glass. Run: make test
+// is; no world 2 level can be done without a repeat in the slots it opens, nor levels 17 to 23 without a jump at all), the
+// program's edits, the repeats, the jump, the save, and the game played through its own taps: every level won, a miss that
+// leaves the robot where it stopped, STEP, progress after a restart, what a partial repaint leaves on the glass.
+// Run: make test
 #include "host/check.h"
 #include <stdio.h>
 #include <string.h>
@@ -24,7 +25,8 @@ static Step play(const Board& b, const Program& p, int* lit = nullptr) {   // a 
   CHECK(!"a run that never ends");
   return Step::DONE;
 }
-static int shortest(const Board& b) {   // the fewest tiles with no repeat, by breadth
+constexpr int NEVER = 999;
+static int shortest(const Board& b) {   // the fewest tiles with no repeat and no jump, by breadth
   std::deque<std::pair<Robot, int>> q = {{b.start, 0}};
   std::set<int> seen;
   while (!q.empty()) {
@@ -39,37 +41,47 @@ static int shortest(const Board& b) {   // the fewest tiles with no repeat, by b
       if (s == Step::MOVED && seen.insert(to.y * 100 + to.x * 10 + to.dir).second) q.push_back({to, n + 1});
     }
   }
-  return 999;
+  return NEVER;   // no program at all: a repeat only does more of the same
 }
-static void everyProgram(int level) {   // all that fit a world 2 level's slots: none wins with no repeat, nor from FIRST_ALL on with no "all again"
+static int everyProgram(int level) {   // all its tray can fill its slots with: in world 2 none wins with no repeat, nor from FIRST_ALL on with no "all again"
   const Board b(level);
-  int wins = 0, fewest = 0;
+  uint8_t tray[TILES];
+  int kinds = 0;
+  for (uint8_t t = 0; t < TILES; t++) if (taught(level, t)) tray[kinds++] = t;
+  int wins = 0, fewest = 0, plain = 0;
   for (int n = 1; n <= LEVELS[level].slots; n++) {
     long codes = 1;
-    for (int i = 0; i < n; i++) codes *= TILES;
+    for (int i = 0; i < n; i++) codes *= kinds;
     for (long code = 0; code < codes; code++) {
       Program p; p.n = n;
-      bool repeat = false, all = false;
+      bool repeat = false, all = false, jump = false;
       long c = code;
-      for (int i = 0; i < n; i++, c /= TILES) { p.t[i] = (uint8_t)(c % (TILES)); repeat |= isRepeat(p.t[i]); all |= isAll(p.t[i]); }
+      for (int i = 0; i < n; i++, c /= kinds) { p.t[i] = tray[c % kinds]; repeat |= isRepeat(p.t[i]); all |= isAll(p.t[i]); jump |= p.t[i] == JUMP; }
       if (play(b, p) != Step::WON) continue;
-      CHECK(level < FIRST_ALL ? repeat : all);
+      if (level < FIRST_JUMP) CHECK(level < FIRST_ALL ? repeat : all);
+      else plain += jump ? 0 : 1;
       if (!wins++) fewest = n;
     }
   }
-  printf("level %2d: %d programs win, the shortest %d tiles\n", level + 1, wins, fewest);
+  printf("level %2d: %d programs win, the shortest %d tiles, %d of them with no jump\n", level + 1, wins, fewest, plain);
   CHECK(wins && fewest <= par(level));
+  return fewest;
 }
 static void levels() {
   for (int i = 0; i < N_LEVELS; i++) {
     const Board b(i);
     const Program p = Program::from(LEVELS[i].par);
     const int par = windup::par(i), plain = shortest(b);
-    printf("level %2d: %d slots, par %d, %d without a repeat\n", i + 1, LEVELS[i].slots, par, plain);
+    printf("level %2d: %d slots, par %d, %d with no repeat or jump\n", i + 1, LEVELS[i].slots, par, plain);
     CHECK(p.n == par && par <= LEVELS[i].slots && LEVELS[i].slots <= SLOTS);
     CHECK(play(b, p) == Step::WON);
     CHECK(!b.block(b.start.x, b.start.y) && !b.block(b.starX, b.starY));
-    if (i < WORLD_LEVELS) CHECK(par == plain); else { CHECK(plain > LEVELS[i].slots); everyProgram(i); }
+    if (i < WORLD_LEVELS) { CHECK(par == plain); continue; }
+    CHECK(plain > LEVELS[i].slots);
+    if (i >= FIRST_JUMP && i != 23) CHECK(plain == NEVER);   // all but 24: only a jump gets there
+    const int fewest = LEVELS[i].slots < 7 ? everyProgram(i) : 0;   // ten million more on seven slots
+    // On 21, 23 and 24 nothing shorter wins: one row of jumps used to do for all three (playtest finding).
+    if (i == 20 || i == 22 || i == 23) CHECK(fewest == par);
   }
 }
 
@@ -123,13 +135,35 @@ static std::string moves(const char* program) {   // the plain tiles a program c
   Run wall(b, Program::from("RFFF"));
   wall.step(); wall.step(); wall.step();
   CHECK(wall.step() == Step::BUMPED && wall.robot().x == 4 && wall.tile() == 3);   // stays put, its tile lit
-}static void saves() {
+}
+static void jumps() {   // two squares in one command, over a block or none; onto a block or off the board is a bump
+  CHECK(moves("J2") == "JJ" && moves("JLRX").substr(0, 4) == "JLRJ");
+  const Board b(16);   // 17: a fence across the middle
+  Run r(b, Program::from("JFJJ"));
+  CHECK(r.step() == Step::BUMPED && r.robot().y == 4 && r.tile() == 0);   // onto the fence
+  Run far(b, Program::from("FJRJJ"));
+  CHECK(far.step() == Step::MOVED && far.step() == Step::MOVED && far.robot().y == 1 && far.tile() == 2);
+  far.step();
+  CHECK(far.step() == Step::MOVED && far.robot().x == 4 && far.step() == Step::BUMPED && far.robot().x == 4);   // over the edge
+  Run edge(b, Program::from("RFJ"));
+  edge.step(); edge.step();
+  CHECK(edge.step() == Step::BUMPED && edge.robot().x == 3);   // floor between, nothing to land on
+  Board over = b; over.starY = 2; over.blocks = 0;
+  CHECK(play(over, Program::from("FJ")) == Step::DONE);   // over the star is not on it
+}
+static void olderSave() {   // sixteen solved before there were more
+  Save older{};
+  for (int i = 0; i < 16; i++) setBit(older.solved, i);
+  CHECK(levelOpen(older, 16) && !levelOpen(older, 17) && toSolve(older, 2) == 16 && !finished(older));
+}
+static void saves() {
   Save s{};
   CHECK(levelOpen(s, 0) && !levelOpen(s, 1) && !worldOpen(s, 1) && !levelOpen(s, 8));
   for (int i = 0; i < 5; i++) setBit(s.solved, i);
   CHECK(levelOpen(s, 5) && !levelOpen(s, 6) && !levelOpen(s, 8));
   setBit(s.solved, 5);
   CHECK(worldOpen(s, 1) && levelOpen(s, 8) && !levelOpen(s, 9));   // six of eight open the next world
+  CHECK(!worldOpen(s, 2) && !levelOpen(s, 16));
   s.last = 8; seal(s);
   Save back{};
   CHECK(loadBlob(&s, sizeof s, back) && back.last == 8 && solvedIn(back, 0) == 6);
@@ -277,8 +311,9 @@ static void game() {
   k.tap(paint::NEXT_WORLD); k.wait(600); CHECK(k.at("windup_ending"));   // and again from the map
   k.g.leave();
   k.enter();   // a restart: the map, all solved
-  CHECK(k.at("windup_map") && solvedIn(k.kept, 0) == 8 && solvedIn(k.kept, 1) == 8);
-  k.tap(paint::PREV); k.wait(600); k.tap(paint::BADGE[0]); k.wait(600);
+  CHECK(k.at("windup_map") && solvedIn(k.kept, 0) == 8 && solvedIn(k.kept, 1) == 8 && solvedIn(k.kept, 2) == 8);
+  for (int i = 1; i < N_WORLDS; i++) { k.tap(paint::PREV); k.wait(600); }
+  k.tap(paint::BADGE[0]); k.wait(600);
   CHECK(k.at("windup_build"));
   k.lay("LRF"); k.tap(paint::GO); k.wait(3000);   // more tiles than par, away from the star: the key is kept
   CHECK(hasBit(k.kept.keys, 0));
@@ -344,25 +379,27 @@ static void drafts() {   // a level left half built is as it was, its open place
 static void crosses() {   // a repeat's count goes round and never takes it out; its cross does, for a while after a tap on it
   static Kid k;
   k.teach.is = false; k.have = true;
-  constexpr int SIX = 14;   // a level with six slots and both repeats
-  for (int i = 0; i < SIX; i++) setBit(k.kept.solved, i);
-  k.kept.last = SIX; seal(k.kept);
-  k.enter(); k.tap(paint::BADGE[SIX % WORLD_LEVELS]); k.wait(600);
-  CHECK(LEVELS[SIX].slots == paint::REPEAT_SLOTS);
-  k.lay("2X2X2X"); k.lay("2"); CHECK(prog(k) == "2X2X2X"); k.whole();
+  constexpr int SEVEN = 21;   // a level with seven slots and both repeats
+  for (int i = 0; i < SEVEN; i++) setBit(k.kept.solved, i);
+  k.kept.last = SEVEN; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[SEVEN % WORLD_LEVELS]); k.wait(600);
+  CHECK(LEVELS[SEVEN].slots == paint::REPEAT_SLOTS);
+  k.lay("2X2X2X2"); k.lay("X"); CHECK(prog(k) == "2X2X2X2"); k.whole();
   for (int i = 0; i < paint::REPEAT_SLOTS; i++) {
     const ui::Box& b = paint::CROSS[i].hit;
-    std::string want = "2X2X2X";
+    std::string want = "2X2X2X2";
     for (const char c : std::string(i % 2 ? "YZXYZ" : "34234")) { k.tap(paint::SLOT[i]); want[i] = c; CHECK(prog(k) == want); k.whole(); }
     k.wait(CROSS_MS + 80); k.whole(); k.tap(b); CHECK(prog(k) == want);   // gone by itself: nothing there to tap
-    k.tap(paint::SLOT[i]); k.tap(80, 58); k.tap(b); CHECK((int)prog(k).size() == 6);   // any other tap puts it away
-    k.tap(paint::SLOT[i]); k.tap(b); CHECK((int)prog(k).size() == 5); k.whole();
-    k.tap(b); CHECK((int)prog(k).size() == 5);   // a double tap takes one
-    k.wait(700); k.lay(i % 2 ? "X" : "2"); CHECK(prog(k) == "2X2X2X");   // back in its own place
+    k.tap(paint::SLOT[i]); k.tap(80, 58); k.tap(b); CHECK((int)prog(k).size() == 7);   // any other tap puts it away
+    k.tap(paint::SLOT[i]); k.tap(b); CHECK((int)prog(k).size() == 6); k.whole();
+    k.tap(b); CHECK((int)prog(k).size() == 6);   // a double tap takes one
+    k.wait(700); k.lay(i % 2 ? "X" : "2"); CHECK(prog(k) == "2X2X2X2");   // back in its own place
   }
-  k.tap(paint::SLOT[1]); k.tap(126, 70); CHECK(prog(k) == "2Y2X2X");   // the tray tile's edge, over the cross's corner: the tray's
-  k.tap(paint::SLOT[0]); k.tap(paint::SLOT[5]); k.tap(paint::CROSS[0].hit); CHECK((int)prog(k).size() == 6);   // one cross at a time
-}static void trails() {   // the walk of a run that did not win stays till the program changes or runs again
+  k.tap(paint::SLOT[1]); k.tap(126, 70); CHECK(prog(k) == "2Y2X2X2");   // the tray tile's edge, over the cross's corner: the tray's
+  k.tap(paint::SLOT[0]); k.tap(paint::SLOT[5]); k.tap(paint::CROSS[0].hit); CHECK((int)prog(k).size() == 7);   // one cross at a time
+  k.wait(700); k.tap(paint::SLOT[5]); k.tap(47, 112); CHECK((int)prog(k).size() == 7 && k.at("windup_run"));   // WIND UP's edge, over a cross's: WIND UP's
+}
+static void trails() {   // the walk of a run that did not win stays till the program changes or runs again
   static Kid k;
   k.teach.is = false;
   k.enter(); k.tap(paint::BADGE[0]); k.wait(600);
@@ -413,6 +450,23 @@ static void steps() {   // STEP: one command and stop, again the next; from the 
   k.step(); CHECK(k.stands(0, 2, 2)); k.step();   // and goes on from there
   k.tap(paint::STEP); k.wait(200); k.tap(paint::SLOT[0]); k.wait(1200);   // to the star, which a tap on the way does not lose
   CHECK(k.at("windup_win") && hasBit(k.kept.keys, 3));
+}
+static void leaps() {   // on the glass: a jump is one STEP, its walk one arc, a jump into something a bump like any other
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < FIRST_JUMP; i++) setBit(k.kept.solved, i);
+  k.kept.last = FIRST_JUMP; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[0]); k.wait(600);
+  k.lay("J"); k.step(); k.wait(600); k.whole(); CHECK(k.stands(2, 4, 0));   // onto the fence
+  k.tap(paint::SLOT[0]); k.wait(700);
+  k.lay("FJR"); k.step(); CHECK(k.stands(2, 3, 0)); k.step(); CHECK(k.stands(2, 1, 1)); k.step(); CHECK(k.stands(2, 1, 2));
+  k.tap(paint::GO); for (int i = 0; i < 160; i++) k.whole();   // back over the fence, and again; every frame as drawn whole
+  CHECK(k.until("windup_build")); k.wait(1000); CHECK(k.stands(2, 1, 2));
+  k.tap(paint::SLOT[2]); k.wait(700); CHECK(k.stands(2, 4, -1));
+  k.lay("J"); k.tap(paint::GO);   // off the top
+  while (k.at("windup_run")) k.whole();
+  for (int i = 0; i < 20; i++) k.whole();
+  CHECK(k.stands(2, 1, 2) && !hasBit(k.kept.solved, FIRST_JUMP));
 }
 static void mendedAtOnce() {   // after a miss, a tap while the robot still looks round counts; one meant for STOP lays nothing
   static Kid k;
@@ -481,7 +535,9 @@ int main() {
   inserts();
   covers();
   repeats();
+  jumps();
   saves();
+  olderSave();
   game();
   keyless();
   lockedLevel();
@@ -491,6 +547,7 @@ int main() {
   sweeps();
   steps();
   stepsAgain();
+  leaps();
   mendedAtOnce();
   fastForward();
   robotWay();

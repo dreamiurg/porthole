@@ -52,9 +52,14 @@ Step Run::step() {
     return Step::LOOPED;
   }
   Step out = Step::MOVED;
-  if (t != FORWARD) r_.dir = (uint8_t)((r_.dir + (t == RIGHT ? 1 : 3)) & 3);
-  else if (b_.block(r_.x + DX[r_.dir], r_.y + DY[r_.dir])) return Step::BUMPED;
-  else { r_.x = (int8_t)(r_.x + DX[r_.dir]); r_.y = (int8_t)(r_.y + DY[r_.dir]); if (b_.star(r_)) out = Step::WON; }
+  if (t == LEFT || t == RIGHT) r_.dir = (uint8_t)((r_.dir + (t == RIGHT ? 1 : 3)) & 3);
+  else {
+    const int far = t == JUMP ? 2 : 1;   // a jump goes over whatever is between: only where it lands counts
+    const int x = r_.x + far * DX[r_.dir], y = r_.y + far * DY[r_.dir];
+    if (b_.block(x, y)) return Step::BUMPED;
+    r_.x = (int8_t)x; r_.y = (int8_t)y;
+    if (b_.star(r_)) out = Step::WON;
+  }
   pc_++;
   return out;
 }

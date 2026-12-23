@@ -227,3 +227,9 @@ date = "2026-12-23"
 game = "windup"
 size = "big"
 text = "Go step by step!"
+
+[[news]]
+date = "2026-12-23"
+game = "windup"
+size = "big"
+text = "Your robot can jump!"
