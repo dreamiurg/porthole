@@ -462,6 +462,7 @@ struct Round {
   int easy = 0, hard = 0, wrong = 0;
   bool leveledUp = false, jumped = false;
   bool fast = false;           // a fast round (buildFast): its cards fixed, none put back, its time kept
+  bool strict = false;         // a warm-up (buildShort): none put back, a missed card is asked again at once, until it is right
   bool newBest = false;        // a fast round that beat the kid's best time (or set the first)
   uint16_t was = 0;            // the best before it, in tenths of a second (0: none)
   uint32_t took = 0;           // the round's time: each card's, from showing to the pick
@@ -560,12 +561,12 @@ inline void build(Round& r, const Save& s, int32_t now) {
   r = Round{};
   next(r, s, now);
 }
-// The warm-up between another game's rounds (AppEnter::warmup): n cards dealt as a round's are, none put back, so it
-// is over after n answers.
+// The warm-up between another game's rounds (AppEnter::warmup): n cards dealt as a round's are, none put back; a
+// missed one stays up until it is right, so it is over after n right answers.
 inline void buildShort(Round& r, const Save& s, int32_t now, int n) {
   r = Round{};
   r.base = n < ROUND ? n : ROUND;
-  r.puts = AGAIN_ROOM;   // putBack's room, all taken
+  r.strict = true;
   next(r, s, now);
 }
 
@@ -611,7 +612,7 @@ inline bool showsOnes(int card, bool right) { return !right && !isDiv(card) && (
 // Counts the grade, and puts a missed or slow card back a few cards on (once, while the round has room).
 inline void putBack(Round& r, int c, Grade g) {
   (g == EASY ? r.easy : g == HARD ? r.hard : r.wrong)++;
-  if (g == EASY || r.fast || r.again[c] >= AGAIN_MAX || r.puts >= AGAIN_ROOM) return;
+  if (g == EASY || r.fast || r.strict || r.again[c] >= AGAIN_MAX || r.puts >= AGAIN_ROOM) return;
   r.again[c]++; r.puts++;
   r.back[r.backs] = (uint8_t)c; r.backAt[r.backs++] = (uint8_t)(r.at + 1 + (g == WRONG ? AGAIN_AFTER : SLOW_AFTER));
 }
@@ -634,6 +635,7 @@ inline Grade answer(Round& r, Save& s, bool right, uint32_t ms, int32_t now) {
   if (probe && g == EASY && jump(s, c, now)) { r.jumped = true; r.leveledUp |= newLevel(s); }
   putBack(r, c, g);
   r.took += ms;
+  if (r.strict && !right) { r.redo[r.at] = true; return g; }
   r.at++;
   next(r, s, now);
   if (r.fast && r.done()) r.newBest = noteFast(s, r.took);

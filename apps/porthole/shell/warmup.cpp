@@ -1,9 +1,11 @@
 // The warm-up: a grown-up's switch on Device 1/3 ("Math quiz", off by default; a parent decision of 2026-11-30). While
 // it is on, after a game's round, race, match or level ends (telemetry::roundFinished, the one hook every game
-// already calls) and the kid moves on from its result, they answer a few times-table cards from their own Times Cards deck:
+// already calls) and the kid moves on from its result, they answer a times-table card from their own Times Cards deck:
 // the same cards, grading and spacing as in Times Cards (games/times-cards/deck.h), kept in the same save, so what
 // is practised here counts there and the other way round. The game waits underneath, not updated, its clock stopped,
-// and carries on where it was once the last card is answered, or the house is tapped.
+// and carries on where it was once the card is answered right: a miss shows the answer and asks again. The house leaves
+// for the launcher, and the card stays owed (as it does when the kid leaves before it shows): the next game this kid
+// opens starts with it, until it is answered. Times Cards itself opens as ever, and answers nothing owed.
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
@@ -12,8 +14,16 @@
 #include "telemetry.h"
 
 namespace {
-constexpr uint8_t WARMUP_CARDS = 3;      // "three quick questions" between rounds
+constexpr uint8_t WARMUP_CARDS = 1;      // one question between rounds
 constexpr uint32_t SHOW_MS = 1500;       // the round's result stays up at least this long before a tap moves on
+}
+
+// Whether the open game may have a warm-up at all.
+bool Shell::warmupFits() const {
+  int on[MAX_APPS]; const int m = games(on);
+  bool shown = false;   // a grown-up's Games switch hides the quiz between rounds too
+  for (int i = 0; i < m; i++) shown |= apps_[on[i]] == quiz_;
+  return warmupOn_ && !demo_ && quiz_ && app_ != quiz_ && !app_->addon() && shown;
 }
 
 // After the game's update: a round's end makes the warm-up due (once, whatever happens: a count that moved while the
@@ -22,19 +32,18 @@ void Shell::noteRound(const char* before) {
   const uint32_t n = telemetry::roundsEnded();
   if (n == rounds_) return;
   rounds_ = n;
-  int on[MAX_APPS]; const int m = games(on);
-  bool shown = false;   // a grown-up's Games switch hides the quiz between rounds too
-  for (int i = 0; i < m; i++) shown |= apps_[on[i]] == quiz_;
-  if (!warmupOn_ || demo_ || !quiz_ || app_ == quiz_ || !shown) return;
+  if (!warmupFits()) return;
+  owed_ |= (uint8_t)(1 << active_);
   due_ = true; left_ = false; dueMs_ = ms_;
   snprintf(playScreen_, sizeof playScreen_, "%s", before);
 }
 
 // The warm-up comes between rounds, never over the round's result: when the kid taps to move on from it (on any page
 // but the one the round was played on, once SHOW_MS have passed), or when the game moves on by itself and play starts
-// again (Marble Kick's next level). A game that never leaves its play screen gets none.
+// again (Marble Kick's next level). A game that never leaves its play screen gets none
+// until the next game is opened (owed_).
 bool Shell::warmupNow(bool beforeUpdate) {
-  if (!due_) return false;
+  if (!due_) return false;   // nor while one is up: a round ends only in the game
   const bool playing = !strcmp(app_->screenName(), playScreen_);
   if (!playing) left_ = true;
   const bool go = beforeUpdate ? in_.pressed && !playing && ms_ - dueMs_ >= SHOW_MS : left_ && playing;
@@ -57,7 +66,9 @@ void Shell::startWarmup() {
 void Shell::updateWarmup() {
   quiz_->update(now_, ms_, in_);
   flushQuiz();   // each answer is stored as it is picked: the stars it pays are saved after it, with the game's save (budgetTick)
-  if (quiz_->wantsHome()) endWarmup();
+  const App::QuizState state = quiz_->quizState();
+  if (state != App::QUIZ_ASKING) owed_ &= (uint8_t)~(1 << active_);   // at once: time may run out while the green shows
+  if (state == App::QUIZ_OVER) { endWarmup(); news_.open(app_->store(), now_); }
 }
 
 void Shell::endWarmup() {
@@ -71,7 +82,7 @@ void Shell::endWarmup() {
 }
 
 // Like flushApp, without its retries: shortcut: a failed write loses that answer's grading (the stars stay), fine for
-// a few cards; give it flushApp's retry copy if writes ever fail in practice.
+// a card; give it flushApp's retry copy if writes ever fail in practice.
 void Shell::flushQuiz() {
   const void* data; size_t len;
   if (!quiz_->takeSave(&data, &len, true) || !len || len > shell::BLOB_MAX) return;
@@ -94,5 +105,6 @@ bool Shell::saveWarmup(bool on) {
   uint8_t saved = 2;
   if (st_->load("sys", "warmup", &saved, 1) != 1 || saved != v) return false;
   warmupOn_ = on;
+  if (!on) owed_ = 0;
   return true;
 }

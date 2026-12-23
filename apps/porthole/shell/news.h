@@ -34,7 +34,7 @@ class KidNews final : public NewSpots {
   void load(Store& st, Profiles& p, int id) { st_ = &st; p_ = &p; id_ = id; }
   void fresh();    // a new kid: everything there is now counts as seen
   void forget();   // sim hook: nothing seen, like a kid from before Kid news
-  void open(const char* store, uint32_t nowSec);   // the kid opened this game: its tile dot goes
+  void open(const char* store, uint32_t nowSec, bool shown = true);   // the kid opened this game: its tile dot goes, once shown
   void showed();                                   // the "New for" screen was OK'd
   uint16_t seen() const { return rec().newsSeen; }
   bool tileDot(const char* store, uint32_t nowSec) const;

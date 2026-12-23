@@ -187,12 +187,13 @@ class Shell {
   bool sideOk_ = true, unreadSide_ = false;        // as writtenOk_ and unreadSave_, for the side blob
   uint8_t saveFails_ = 0;                          // the open game's writes failed this many times in a row: retries back off
   bool saveFailing_ = false;                       // the last game save did not land: Info tells the grown-up
-  // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') few cards before it goes on.
+  // The warm-up (shell/warmup.cpp): when a game's round ends, the quiz game's (Times Cards') card before it goes on.
   App* quiz_ = nullptr;                            // the game that takes AppEnter::warmup, if the image has one
   bool warmupOn_ = false;                          // device-wide, "sys"/"warmup" (one byte, 1 = on; missing = off)
   bool warm_ = false;                              // the warm-up is on the glass; the open game waits under it
   uint32_t rounds_ = 0;                            // telemetry::roundsEnded() as last seen
   bool due_ = false;                               // a round ended: the warm-up waits for the kid to move on
+  uint8_t owed_ = 0;                               // by profile, a bit each: a card not answered yet, so the next game opened starts with it (RAM only)
   bool left_ = false;                              // ... and the game has left the screen the round was played on
   char playScreen_[24] = {};                       // that screen's name
   uint32_t dueMs_ = 0, warmFrom_ = 0;            // the round's end; the open game's last frame
@@ -266,7 +267,7 @@ class Shell {
   bool newsDue();   // fills newsLines_: true when the active kid has news to see
   bool tileDot(int k) { return news_.tileDot(apps_[k]->store(), now_); }
   void updateNews(); void drawNews(); void drawNewsCard(int y, int line);
-  void updateApp(); void drawApp();
+  void updateGame(); void updateApp(); void drawApp();
   int games(int* on) const;   // the launcher's list: the games switched on (demo mode: its picks first), then the add-ons
   launcher::Pages pages(const int* on, int n) const;   // that list's pages: the games', then the Workshop's
   // demo.cpp
@@ -276,7 +277,7 @@ class Shell {
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
   // warmup.cpp
   void noteRound(const char* before); bool warmupNow(bool beforeUpdate);
-  void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
+  bool warmupFits() const; void startWarmup(); void updateWarmup(); void endWarmup(); void flushQuiz();
   bool saveWarmup(bool on); void debugWarmup();
   static bool wizardStep(Screen s);
   static bool editStep(Screen s);

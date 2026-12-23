@@ -645,35 +645,39 @@ static void answerRight(Game& g) {   // turn the card and pick the right answer
   g.debugCmd("right");
   settle(g);
 }
-// The shell's warm-up (AppEnter::warmup): straight to a card, three cards (a miss is not put back), then
-// home; the answers count in the deck like any others.
+// The shell's warm-up (AppEnter::warmup): straight to a card, asked until it is right, then over; the answers count in
+// the deck like any others. The house is only the house.
 static void warmup() {
   Save s; Round r;
   setUp(s, 4, H);
-  buildShort(r, s, H, 3);
-  answer(r, s, false, FAST, H); answer(r, s, true, FAST, H); answer(r, s, true, FAST, H);
-  CHECK(r.done() && r.n == 3 && s.answers == 3);
+  buildShort(r, s, H, 1);
+  const int c = r.current();
+  for (int i = 0; i < 2 * MAX_QUEUE; i++) answer(r, s, false, FAST, H);   // however many misses: the same card
+  CHECK(!r.done() && r.current() == c && r.redo[0] && r.n == 1);
+  answer(r, s, true, 60000, H);   // right but slow is right
+  CHECK(r.done() && r.n == 1 && s.answers == 2 * MAX_QUEUE + 1);
   Game g;
   Profile zak = {2, "Zak", 0, 6, 0};
   SaveSlot none = {nullptr, 0};
   AppEnter e = {&zak, &zak, &none, 1, NOW, ms, true};
-  e.warmup = 3;
+  e.warmup = 1;
   g.enter(e);
   settle(g);
-  CHECK(on(g, "cards_ask") && !g.wantsHome());
   for (int i = 0; i < 3; i++) {
+    CHECK(on(g, "cards_ask") && g.quizState() == App::QUIZ_ASKING);
     tapBox(g, 80, 70);
     CHECK(on(g, "cards_answer"));
     settle(g, 5);
-    g.debugCmd(i == 1 ? "wrong" : "right");
+    g.debugCmd(i < 2 ? "wrong" : "right");
+    CHECK(g.quizState() == (i < 2 ? App::QUIZ_ASKING : App::QUIZ_ANSWERED));
     settle(g, 100);   // past a miss's 3.5 s of dots
   }
-  CHECK(g.save().answers == 3 && g.wantsHome());
+  CHECK(g.save().answers == 3 && g.quizState() == App::QUIZ_OVER && !g.wantsHome());
   Game h;
   h.enter(e);
   settle(h);
-  tapBox(h, 80, 12);   // the house skips the rest, back to the game
-  CHECK(h.wantsHome() && h.save().answers == 0);
+  tapBox(h, 80, 12);   // the house answers nothing
+  CHECK(h.wantsHome() && h.quizState() == App::QUIZ_ASKING && h.save().answers == 0);
 }
 static void pages() {
   Game g;

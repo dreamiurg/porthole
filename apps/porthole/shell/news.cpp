@@ -59,8 +59,9 @@ void newsMark(Record& r, int number, bool spot) {
   }
   setCleared(r, spot, cleared(r, spot) | (uint64_t)1 << (number - r.newsFrom));
 }
-void KidNews::open(const char* store, uint32_t nowSec) {
+void KidNews::open(const char* store, uint32_t nowSec, bool shown) {
   store_ = store; now_ = nowSec;
+  if (!shown) return;   // a card comes first (shell/warmup.cpp): the dot stays until the game is seen
   bool changed = false;
   for (int i = 0; i < NEWS_COUNT; i++)
     if (!strcmp(NEWS[i].store, store) && newsCurrent(NEWS[i], nowSec) && !newsDone(rec(), i + 1, false)) { newsMark(p_->rec[id_], i + 1, false); changed = true; }
