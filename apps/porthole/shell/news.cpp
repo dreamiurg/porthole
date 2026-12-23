@@ -26,50 +26,59 @@ int newsLines(const NewsEntry* e, int n, const NewsSince& since, int* out, int m
   return m;
 }
 
+static uint64_t cleared(const Record& r, bool spot) {
+  uint64_t bits = spot ? r.newsSpots : r.newsTiles;
+  for (int k = 0; k < 3; k++) bits |= (uint64_t)r.newsHi[spot][k] << (16 * (k + 1));
+  return bits;
+}
+static void setCleared(Record& r, bool spot, uint64_t bits) {
+  (spot ? r.newsSpots : r.newsTiles) = (uint16_t)bits;
+  for (int k = 0; k < 3; k++) r.newsHi[spot][k] = (uint16_t)(bits >> (16 * (k + 1)));
+}
+static void forgetCleared(Record& r) { setCleared(r, false, 0); setCleared(r, true, 0); }
 static uint16_t newest() { return (uint16_t)NEWS_COUNT; }
 void KidNews::save() { saveRecord(*st_, *p_, id_); }
 void KidNews::fresh() {
   Record& r = p_->rec[id_];
-  r.newsSeen = newest(); r.newsFrom = (uint16_t)(newest() + 1); r.newsTiles = r.newsSpots = 0; save();
+  r.newsSeen = newest(); r.newsFrom = (uint16_t)(newest() + 1); forgetCleared(r); save();
 }
-void KidNews::forget() { Record& r = p_->rec[id_]; r.newsSeen = r.newsFrom = r.newsTiles = r.newsSpots = 0; save(); }
+void KidNews::forget() { Record& r = p_->rec[id_]; r.newsSeen = r.newsFrom = 0; forgetCleared(r); save(); }
 void KidNews::showed() { if (rec().newsSeen != newest()) { p_->rec[id_].newsSeen = newest(); save(); } }
-bool KidNews::done(int number, bool spot) const {
-  const Record& r = rec();
-  if (number < r.newsFrom) return true;
-  return number - r.newsFrom < 16 && ((spot ? r.newsSpots : r.newsTiles) >> (number - r.newsFrom) & 1);
+bool newsDone(const Record& r, int number, bool spot) {
+  const int at = number - r.newsFrom;
+  return at < 0 || (at < NEWS_WINDOW && (cleared(r, spot) >> at & 1));
 }
-// shortcut: 16 entries a window; a dot not cleared falls out (done) once 16 newer ones are marked. Fine at a few
-// entries a week; widen in a new record version if news.toml ever gets busier.
-void KidNews::mark(int number, bool spot) {
-  Record& r = p_->rec[id_];
-  if (number >= r.newsFrom + 16) {
-    const int by = number - 15 - r.newsFrom;
-    r.newsTiles = by >= 16 ? 0 : (uint16_t)(r.newsTiles >> by); r.newsSpots = by >= 16 ? 0 : (uint16_t)(r.newsSpots >> by);
-    r.newsFrom = (uint16_t)(number - 15);
+// shortcut: NEWS_WINDOW entries; a dot not cleared falls out (done) once that many newer ones are marked. Fine while
+// NEWS_DAYS of news.toml hold fewer; widen in a new record version if it gets busier.
+void newsMark(Record& r, int number, bool spot) {
+  const int by = number - (NEWS_WINDOW - 1) - r.newsFrom;
+  if (by > 0) {
+    setCleared(r, false, by >= NEWS_WINDOW ? 0 : cleared(r, false) >> by);
+    setCleared(r, true, by >= NEWS_WINDOW ? 0 : cleared(r, true) >> by);
+    r.newsFrom = (uint16_t)(r.newsFrom + by);
   }
-  (spot ? r.newsSpots : r.newsTiles) |= (uint16_t)(1u << (number - r.newsFrom));
+  setCleared(r, spot, cleared(r, spot) | (uint64_t)1 << (number - r.newsFrom));
 }
 void KidNews::open(const char* store, uint32_t nowSec) {
   store_ = store; now_ = nowSec;
   bool changed = false;
   for (int i = 0; i < NEWS_COUNT; i++)
-    if (!strcmp(NEWS[i].store, store) && newsCurrent(NEWS[i], nowSec) && !done(i + 1, false)) { mark(i + 1, false); changed = true; }
+    if (!strcmp(NEWS[i].store, store) && newsCurrent(NEWS[i], nowSec) && !newsDone(rec(), i + 1, false)) { newsMark(p_->rec[id_], i + 1, false); changed = true; }
   if (changed) save();   // no flash write for a game with nothing new
 }
 bool KidNews::tileDot(const char* store, uint32_t nowSec) const {
-  for (int i = 0; i < NEWS_COUNT; i++) if (!strcmp(NEWS[i].store, store) && newsCurrent(NEWS[i], nowSec) && !done(i + 1, false)) return true;
+  for (int i = 0; i < NEWS_COUNT; i++) if (!strcmp(NEWS[i].store, store) && newsCurrent(NEWS[i], nowSec) && !newsDone(rec(), i + 1, false)) return true;
   return false;
 }
 bool KidNews::isNew(const char* spot) const {
   for (int i = 0; i < NEWS_COUNT; i++)
-    if (!strcmp(NEWS[i].store, store_) && !strcmp(NEWS[i].spot, spot) && newsCurrent(NEWS[i], now_) && !done(i + 1, true)) return true;
+    if (!strcmp(NEWS[i].store, store_) && !strcmp(NEWS[i].spot, spot) && newsCurrent(NEWS[i], now_) && !newsDone(rec(), i + 1, true)) return true;
   return false;
 }
 void KidNews::seen(const char* spot) {
   bool changed = false;
   for (int i = 0; i < NEWS_COUNT; i++)
-    if (!strcmp(NEWS[i].store, store_) && !strcmp(NEWS[i].spot, spot) && !done(i + 1, true)) { mark(i + 1, true); changed = true; }
+    if (!strcmp(NEWS[i].store, store_) && !strcmp(NEWS[i].spot, spot) && !newsDone(rec(), i + 1, true)) { newsMark(p_->rec[id_], i + 1, true); changed = true; }
   if (changed) save();
 }
 }  // namespace shell
