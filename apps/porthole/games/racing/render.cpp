@@ -901,7 +901,7 @@ void resultsPage(const View& v) {
   if (v.firstResults) {   // the first race: one big way to race again, and the cards from now on
     UiAudit::add(AGAIN_BIG.x, AGAIN_BIG.y, AGAIN_BIG.w, AGAIN_BIG.h);
     plate(AGAIN_BIG, PLATE_HI, GREEN);
-    centered(AGAIN_BIG.x * 3 + AGAIN_BIG.w * 3 / 2, AGAIN_BIG.y * 3 + 22, "Race again", 3, CREAM);
+    centered(AGAIN_BIG.x * 3 + AGAIN_BIG.w * 3 / 2, AGAIN_BIG.y * 3 + 24, "Race again", 3, CREAM);
     button(FIRST_TRACKS, "Tracks", true);
   } else {
     button(REPLAY, "Replay", true);
