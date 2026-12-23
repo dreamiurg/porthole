@@ -64,10 +64,10 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 
 | Kids’ steering wheel · 172 mm | Adult steering wheel · 215 mm |
 | :---: | :---: |
-| <img src="docs/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="docs/images/wheel-adult-p028-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
-| **Plate 1.** Print the kids’ wheel upright in one piece. Remove the brim and tree supports from the grips and socket. | **Plate 2.** Print the adult front, back and four pins in midnight blue. The pictured neon lime grip panels are an optional colour treatment you can paint in the slicer. |
+| <img src="docs/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="docs/images/wheel-adult-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
+| **Plate 1.** Print the kids’ wheel upright in one piece. Remove the brim and tree supports from the grips and socket. | **Plate 2.** Print the adult wheel upright in one piece, like the kids’ wheel, with the grips in a second colour. Remove the brim and tree supports from the grips and socket. |
 
-[Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. For the adult wheel, dry-fit the halves on the pins and check the puck fits before gluing them together. [Wheel print guide and individual models](hardware/steering-wheel/)
+[Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. [Wheel print guide and individual models](hardware/steering-wheel/)
 
 ### Spool scanner
 
