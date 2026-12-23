@@ -99,20 +99,24 @@ canvas::Box bubble(canvas::Box b) {
 int ringR(canvas::Box b) { return (b.x1 - b.x0 > b.y1 - b.y0 ? b.x1 - b.x0 : b.y1 - b.y0) / 2 + CALL_PAD - 4; }
 }  // namespace
 
-canvas::Box calloutBox(canvas::Box b) {
+canvas::Box ringBox(canvas::Box b) {
   const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, m = ringR(b) + 6 + 6;   // the ring at its widest and its dots
-  const canvas::Box ring = {cx - m, cy - m, cx + m + 1, cy + m + 1};
-  return canvas::unite(ring, bubble(b));
+  return {cx - m, cy - m, cx + m + 1, cy + m + 1};
 }
-void callout(const Callout& c, canvas::Box b, const char* line, const Look& l, uint32_t ms) {
+canvas::Box calloutBox(canvas::Box b) { return canvas::unite(ringBox(b), bubble(b)); }
+void ring(canvas::Box b, uint16_t c, uint32_t ms) {
   const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-  const float beat = 0.5f + 0.5f * sinf((float)(ms - c.since()) * 6.2832f / 800);   // a pulse a little over once a second
+  const float beat = 0.5f + 0.5f * sinf((float)(ms % 800) * 6.2832f / 800);   // a pulse a little over once a second
   const int r = ringR(b) + (int)(beat * 6);
   for (int i = 0; i < 40; i++) {   // the dots that fit on the glass: a button by the rim gets an arc
     const float a = i * 6.2832f / 40;
     const int x = cx + (int)(cosf(a) * r), y = cy + (int)(sinf(a) * r);
-    if (gfx565::inCircle(x, y, 6)) canvas::disc(x, y, 5, l.accent);
+    if (gfx565::inCircle(x, y, 6)) canvas::disc(x, y, 5, c);
   }
+}
+void callout(const Callout& c, canvas::Box b, const char* line, const Look& l, uint32_t ms) {
+  ring(b, l.accent, ms - c.since());
+  const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   const canvas::Box bb = bubble(b);
   if (bb.y0 <= cy && cy < bb.y1) {   // beside: points sideways
     const int tip = bb.x0 > cx ? bb.x0 : bb.x1, dir = bb.x0 > cx ? -1 : 1;

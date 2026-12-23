@@ -145,7 +145,7 @@ void button(int x, int y, Enamel e, bool pressed) {   // a round enamel button, 
   canvas::disc(x, y + (pressed ? 3 : 0), TILE_R - 1, e.light);
   canvas::disc(x, y + (pressed ? 5 : 2), TILE_R - 3, e.face);
 }
-void tile(int x, int y, uint8_t t, int rounds, bool pressed) {
+void tile(int x, int y, uint8_t t, bool pressed) {
   const Enamel e = enamel(t);
   button(x, y, e, pressed);
   if (pressed) y += 3;
@@ -155,7 +155,7 @@ void tile(int x, int y, uint8_t t, int rounds, bool pressed) {
   else {
     circling(x, y + 1, 26, STRAP, e.face);
     char s[16];
-    snprintf(s, sizeof s, "x%d", rounds);
+    snprintf(s, sizeof s, "x%d", times(t));
     label(FONT26, s, x, y + 1, WHITE);
   }
 }
@@ -178,14 +178,17 @@ void strap(float from, float to, int half, uint16_t c) {   // a band along the r
     canvas::poly(p, 4, c);
   }
 }
-void straps(const View& v) {   // each loop's band, behind the tiles it repeats; one inside another is narrower
+int bandEnd(const View& v, int i) {   // the last slot loop i repeats: its end's, or the last one open
+  const int end = v.prog->closer(i);
+  return end < v.prog->n ? seat(v.gaps, end) : LEVELS[v.level].slots - 1;
+}
+void straps(const View& v) {   // each loop's band, behind every slot it repeats, the empty ones too: a pocket to fill; one inside another is narrower
   const Program& p = *v.prog;
   for (int i = 0; i < p.n; i++) {
     if (!isLoop(p.t[i])) continue;
     int depth = 0;
     for (int k = 0; k < i; k++) depth += isLoop(p.t[k]) && p.closer(k) > i;
-    const int end = p.closer(i), last = end < p.n ? end : p.n - 1;
-    strap(slotDeg(seat(v.gaps, i)), slotDeg(seat(v.gaps, last)), depth ? 22 : 38, depth ? STRAP_IN : STRAP);
+    strap(slotDeg(seat(v.gaps, i)), slotDeg(bandEnd(v, i)), depth ? 22 : 38, i == v.band ? HALO : depth ? STRAP_IN : STRAP);
   }
 }
 void hole(int x, int y, bool next) {   // next: where the next tile drops
@@ -208,7 +211,7 @@ void slots(const View& v) {
     } else {
       if (i == v.lit) canvas::disc(x, y, TILE_R + 6, HALO);
       else if (i == v.glow) canvas::disc(x, y + 1, TILE_R + (v.bumped ? 7 : 5), v.bumped ? GLOW : HALO);
-      tile(x, y, v.prog->t[k], v.rounds[k], v.page == Page::Build && down(v, SLOT[i]));
+      tile(x, y, v.prog->t[k], v.page == Page::Build && down(v, SLOT[i]));
     }
     if (keyOwed && i == par(v.level) - 1) keyMark(x, y);   // solved before, no key yet: on the last slot it allows
   }
@@ -300,6 +303,19 @@ void fastMark(const View& v) {   // two arrowheads: a tap makes it go faster; go
   canvas::disc(FF_X, FF_Y + 2, 17, v.fast ? GOLD_D : AMBER_D); canvas::disc(FF_X, FF_Y, 16, v.fast ? GOLD : AMBER);
   for (const int x : {-9, 1}) tri(FF_X + x, FF_Y, {10, 0, 0, -8, 0, 8}, 1, v.fast ? INK : WHITE);
 }
+constexpr canvas::Box COUNTER = {84, 192, 150, 288};   // beside the board, where no loop level's hand goes
+void counter(const View& v) {   // the loop at work: this round, of how many
+  canvas::roundBox(COUNTER, 16, VIOLET_D);
+  canvas::roundBox({COUNTER.x0, COUNTER.y0, COUNTER.x1, COUNTER.y1 - 4}, 16, VIOLET);
+  const int x = (COUNTER.x0 + COUNTER.x1) / 2;
+  char s[16];
+  snprintf(s, sizeof s, "%d", v.round);
+  label(FONT38, s, x, 218, WHITE);
+  snprintf(s, sizeof s, "OF %d", v.rounds);
+  label(FONT26, s, x, 260, WHITE);
+}
+constexpr uint32_t RING_MS = 40;   // the ring moves this often: a repaint each
+canvas::Box pointBox(int slot) { return {SLOT[slot].x * 3 - TILE_R, SLOT[slot].y * 3 - TILE_R, SLOT[slot].x * 3 + TILE_R, SLOT[slot].y * 3 + TILE_R}; }
 void under(const View& v) {
   if (v.mark) fastMark(v);
   if (v.page == Page::Run) return go(v, "STOP", {RED_D, RED, INK}, STOP);
@@ -320,7 +336,7 @@ void under(const View& v) {
       continue;
     }
     if (v.nudge) canvas::disc(x, y + 1, TILE_R + 4, GOLD);
-    tile(x, y, TRAY_TILE[i], 2, down(v, TRAY_AT[i]));
+    tile(x, y, TRAY_TILE[i], down(v, TRAY_AT[i]));
   }
   go(v, "WIND UP", v.prog->n ? Enamel{INK, INK_L, rgb(0x1f110a)} : Enamel{rgb(0x8d7460), INK_L, rgb(0x6f5a48)});
 }
@@ -405,24 +421,11 @@ void cardText(const char* s, int cx, int y, uint16_t c, bool big) {
   const font::Font& f = big ? FONT38 : FONT26;
   font::text(f, up, cx - font::textWidth(f, up) / 2, y, c);
 }
-void card(const View& v) {
+void card() {
   static const howto::Look LOOK = {WHITE, GOLD, BRASS_D, BRASS, CREAM, rgb(0xe8b48c), INK, cardText};
-  if (v.card == Card::HowTo) {
-    howto::Card c;
-    c.begin(howto::TAP, true);
-    howto::draw(c, {"Tap an arrow", "Then wind up", howto::TAP}, LOOK);
-    return;
-  }
-  howto::shade();   // a new tile at work: the loop holding an arrow, and later its end with a tile after it
-  const bool end = v.card == Card::End;
-  const int x = end ? 132 : 204;
-  canvas::roundBox({x - 42, 118, x + (end ? 186 : 114), 206}, 44, STRAP);
-  tile(x, 160, LOOP2, 2, false);
-  tile(x + 72, 160, FORWARD, 0, false);
-  if (end) { tile(x + 144, 160, END, 0, false); tile(x + 230, 160, RIGHT, 0, false); }
-  label(FONT38, end ? "REPEAT STOPS HERE" : "THIS ONE REPEATS", 240, 262, WHITE);
-  canvas::roundBox({240 - 118, 330, 240 + 118, 386}, 28, GOLD);
-  label(FONT26, "TAP TO START", 240, 357, INK);
+  howto::Card c;
+  c.begin(howto::TAP, true);
+  howto::draw(c, {"Tap an arrow", "Then wind up", howto::TAP}, LOOK);
 }
 template <class T> uint32_t mix(uint32_t h, const T& t) { return h * 31 + os::crc32(&t, sizeof t); }
 }  // namespace
@@ -445,6 +448,18 @@ static int mapMovers(const View& v, canvas::Mover* out) {   // the locked level 
   if (todo >= 0) out[n++] = {badgeBox(todo), breath(v.ms)};
   return n;
 }
+static canvas::Box bandBox(const View& v) {
+  constexpr int M = 50;   // half the band, and its bend between two slots
+  canvas::Box b = canvas::NONE;
+  for (int i = v.band; i <= bandEnd(v, v.band); i++) b = canvas::unite(b, {SLOT[i].x * 3 - M, SLOT[i].y * 3 - M, SLOT[i].x * 3 + M, SLOT[i].y * 3 + M});
+  return b;
+}
+static int loopMovers(const View& v, canvas::Mover* out) {
+  out[0] = {v.round ? COUNTER : canvas::NONE, v.round << 4 | v.rounds};
+  out[1] = v.point >= 0 ? canvas::Mover{howto::ringBox(pointBox(v.point)), (int)(v.ms / RING_MS)} : canvas::Mover{canvas::NONE, 0};
+  out[2] = {v.band >= 0 ? bandBox(v) : canvas::NONE, v.band};
+  return 3;
+}
 int movers(const View& v, canvas::Mover* out) {
   if (v.card != Card::None) return 0;
   if (v.page == Page::Ending) { out[0] = {{182, END_Y - 90, 299, END_Y + 48}, (int)v.ms}; return 1; }
@@ -452,17 +467,17 @@ int movers(const View& v, canvas::Mover* out) {
   int n = 0;
   out[n++] = {BOARD_PX, (int)mix(mix(0, v.trail), v.winMs < POPPED_MS ? v.winMs : POPPED_MS)};
   out[n++] = robotMover(v);
-  out[n++] = v.hand >= 0 ? canvas::Mover{handBox(v.hand), (int)(v.hand * 8)} : canvas::Mover{canvas::NONE, 0};
+  out[n++] = v.hand >= 0 ? canvas::Mover{handBox(v.hand), (int)mix(0, v.hand)} : canvas::Mover{canvas::NONE, 0};
   for (int i = 0; i < SLOTS; i++) {
     const int x = SLOT[i].x * 3, y = SLOT[i].y * 3, m = TILE_R + 7;
-    const int state = (i == v.lit) | (i == v.glow) << 1 | v.bumped << 9 | (v.page == Page::Build && down(v, SLOT[i])) << 2 | v.rounds[i] << 3;
+    const int state = (i == v.lit) | (i == v.glow) << 1 | v.bumped << 9 | (v.page == Page::Build && down(v, SLOT[i])) << 2;
     out[n++] = {{x - m, y - m, x + m + 1, y + m + 1}, state};
   }
   int pressed = v.nudge | (v.in && ui::pressing(*v.in, v.page == Page::Run ? STOP : GO)) << 1 | (v.winMs >= DANCE_MS) << 2;
   for (int i = 0; i < TRAY; i++) pressed |= (v.page == Page::Build && down(v, TRAY_AT[i])) << (3 + i);
-  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 8 | v.fast << 9;
+  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 8 | v.fast << 9 | v.mark << 10;
   out[n++] = {{64, 205, 416, 404}, pressed};
-  return n;
+  return n + loopMovers(v, out + n);
 }
 uint32_t look(const View& v) {
   uint32_t k = mix(mix(mix(0, v.page), v.card), v.level);
@@ -481,10 +496,12 @@ void draw(const View& v) {
     straps(v);
     slots(v);
     board(v);
+    if (v.round) counter(v);
     if (v.card == Card::None) under(v);   // the card's words stand where the tray does
+    if (v.point >= 0) howto::ring(pointBox(v.point), WHITE, v.ms / RING_MS * RING_MS);
   }
   if (v.hand >= 0) hand(v);
-  if (v.card != Card::None) card(v);
+  if (v.card != Card::None) card();
   ui::sign565(v.page != Page::Map, v.in && ui::pressingSign(*v.in));
 }
 }  // namespace windup::paint

@@ -11,7 +11,7 @@
 
 namespace windup::paint {
 enum class Page : uint8_t { Map, Build, Run, Win, Ending };   // Ending: after the last level
-enum class Card : uint8_t { None, HowTo, Loop, End };   // over a level: the how-to card, or a new tile's
+enum class Card : uint8_t { None, HowTo };   // over a level
 
 // Tap targets, logical px (160 across): circles of radius HIT, all inside the glass.
 struct Spot { int x, y; };
@@ -40,13 +40,15 @@ struct View {
   int world = 0;                      // Map: the page shown
   const Board* board = nullptr;
   const Program* prog = nullptr;
-  int rounds[SLOTS] = {};             // each loop's count to show: its rounds left while it runs
   Pose robot;
   uint64_t trail = 0;                 // Run: the edges walked, trailBit()
   uint16_t gaps = 0;                  // Build: a bit a slot a tile was taken out of, open for another
   int next = 0;                       // Build: the slot the next tray tile drops into
   int lit = -1, glow = -1;            // the tile running now; the tile where the last run stopped
   bool bumped = false;                // that tile walked into something
+  int round = 0, rounds = 0;          // Run: "2 OF 4", the loop at work; 0: none
+  int band = -1;                      // Run: the loop the hand sweeps back over, its band lit
+  int point = -1;                     // Build: the slot with a ring round it, to tap
   float hand = -1;                    // the hand's angle, degrees clockwise from up; -1: no hand. On the map it points at the level to solve first
   uint32_t winMs = 0;                 // Win: since the star was reached
   bool nudge = false;                 // the tray asks for a tile
@@ -64,7 +66,7 @@ inline int trailBit(int x, int y, int dir) {   // the edge left (x, y) by, the s
 inline float slotDeg(int i) { return 38 + 35.5f * i; }
 inline float badgeDeg(int i) { return atan2f(BADGE[i].x - 80, 80 - BADGE[i].y) * 57.2958f + (BADGE[i].x < 80 ? 360 : 0); }
 
-constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 1;     // the board, the robot, the hand, the slots, the tray and button
+constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 4;   // the board, the robot, the hand, the slots; the tray and button, the counter, the ring, the lit band
 int movers(const View& v, canvas::Mover* out);   // what moves on this page, for canvas::Frames
 uint32_t look(const View& v);                    // the rest of the page's state: a change repaints it whole
 void draw(const View& v);

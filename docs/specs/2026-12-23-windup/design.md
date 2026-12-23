@@ -28,12 +28,14 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
   an empty slot makes it the next one instead. WIND UP closes the open places. Tap a loop tile in its slot to cycle x2, x3, x4;
   after x4 the next tap takes it out. There is no drag anywhere.
 - **Loops:** a loop tile repeats every tile after it up to its loop end, or up to the end of the program when there
-  is no loop end. An arc is drawn inside the rim over the tiles the loop covers, with the count on it. Loops may
-  nest (one level deep is all the levels need).
-- **Running:** the hand moves to each tile in turn, the tile lights, the robot acts (about 450 ms per tile, slower
-  on the first three levels, half as fast again in a long run; a tap on the board during a run doubles the speed, and
-  a small fast-forward mark on the board's edge says so from a level's second run on). Inside a loop the hand jumps
-  back and the arc's count ticks down.
+  is no loop end. A band on the rim covers every slot the loop will repeat as soon as the loop is laid, empty slots
+  included, so it reads as a pocket to fill. Loops may nest (one level deep is all the levels need).
+- **Running:** the hand moves to each tile in turn, the tile lights, the robot acts (about 900 ms per tile on every
+  level: the hand, then the move, then a short rest, so each move can be matched to its tile; a small fast-forward
+  mark comes up on the board's edge from a level's second run on, or late in a long first one; from then a tap on the
+  board doubles the speed, and another sets it back). At the end of a loop's round the hand sweeps back along the rim
+  to the loop's tile (about 300 ms, never a jump) with the band lit, and a large counter beside the board ticks: "2 OF
+  4".
 - **Winning:** the robot touching the star at any moment wins, even with tiles left.
 - **Not winning is gentle:** walking into a block or the edge makes the robot bump, shake its head and stop; a
   program that ends away from the star makes it look around. Either way it rolls back to the start, the program
@@ -51,9 +53,15 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
 - **Ending:** after the last level, the robot with every star and key earned and "MORE SOON"; the arrow after the last
   world's map opens it again.
 - **Half-built programs** stay on their level until the game closes; they are not saved.
-- **Teaching:** level 1 uses the how-to card (TAP pose): "TAP AN ARROW" / "THEN WIND UP". The first loop level
-  shows one card, "THIS ONE REPEATS", and the first that needs a loop end another, "REPEAT STOPS HERE"; the tray
-  shows the loop end from that level on. No other text is needed to play.
+- **Teaching:** level 1 uses the how-to card (TAP pose): "TAP AN ARROW" / "THEN WIND UP". The tray shows the loop end
+  from level 13 on, the first that needs it. No other text is needed to play.
+- **Teaching loops: watch, change, fill, build, go on.** Level 9 opens with its par program on the rim, and the kid
+  only winds it up. Level 10 opens with its program on the rim but the loop on x2, two squares short; a ring pulses on
+  that number until it is x4, the count the level needs. Level 11 opens with an empty loop x3 to fill. Level 12 is
+  built from nothing. Level 13 opens with a loop and its end on the rim, so the band visibly stops there, and the kid
+  goes on after it. The laid tiles are ordinary tiles, there until the level is first solved and only while the kid
+  has no row of their own on it. Why: playtest feedback was that a loop tile was recognised, but not what it would
+  repeat or how to build with it.
 - **Sound:** none on taps. One short chime on a level solved, obeying the device sound switch.
 
 ## Worlds
@@ -76,11 +84,11 @@ loops; later worlds add a condition and a reusable trick. Only taps: no tilt, no
 | 6 | 1 | Round the box | 8 | 7 | `..... / ..*.. / ..#.. / ..^.. / .....` | `L F R F F R F` |
 | 7 | 1 | Two walls | 9 | 8 | `..*.. / ##... / ..... / ...## / ....^` | `L F F R F F F F` |
 | 8 | 1 | The long way | 9 | 9 | `*.... / ..... / #.... / ..... / ^....` | `F R F L F F F L F` |
-| 9 | 2 | Again, again | 2 | 2 | `..*.. / ..... / ..... / ..... / ..^..` | `4(F` |
-| 10 | 2 | Turn, then loop | 3 | 3 | `..... / ..... / ^...* / ..... / .....` | `R 4(F` |
-| 11 | 2 | Stairs | 5 | 5 | `...*. / ..... / ..... / ^.... / .....` | `3(F R F L` |
+| 9 | 2 | Again, again (laid: `4(F`) | 2 | 2 | `..*.. / ..... / ..... / ..... / ..^..` | `4(F` |
+| 10 | 2 | Turn, then loop (laid: `R 2(F`) | 3 | 3 | `..... / ..... / ^...* / ..... / .....` | `R 4(F` |
+| 11 | 2 | Stairs (laid: `3(`) | 5 | 5 | `...*. / ..... / ..... / ^.... / .....` | `3(F R F L` |
 | 12 | 2 | Big stairs | 6 | 5 | `....* / ..... / ..... / ..... / ^....` | `4(F R F L` |
-| 13 | 2 | Loop, then walk | 6 | 6 | `....* / .#### / .#### / .#### / ^####` | `4(F ) R 4(F` |
+| 13 | 2 | Loop, then walk (laid: `4(F )`) | 6 | 6 | `....* / .#### / .#### / .#### / ^####` | `4(F ) R 4(F` |
 | 14 | 2 | Tall stairs | 6 | 6 | `..*.. / ..... / ..... / ..... / ^....` | `2(F F R F L` |
 | 15 | 2 | Down the stairs | 6 | 5 | `>.... / ..... / ..... / ..... / ....*` | `4(F R F L` |
 | 16 | 2 | Round the block | 5 | 5 | `..... / .###. / .###. / .###. / ^###*` | `3(4(F ) R` |
