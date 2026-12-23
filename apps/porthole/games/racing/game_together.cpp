@@ -1,6 +1,6 @@
-// Rally's race together (together.h, os/party.h): the Game's side of it. The party's host (its lowest address still
-// there) starts each race on the first kid in's last track and runs the rivals; the others drive their own cars among
-// the host's rivals. A race keeps a field of five: the kids and rivals to fill. Races together never touch Best times or
+// Rally's race together (together.h, os/party.h): the Game's side of it. The host (the lowest address
+// still there and in time) starts each race on the first kid in's last track and runs the rivals; the others drive
+// their own cars among the host's rivals. A race keeps a field of five: the kids and rivals to fill. Races together never touch Best times or
 // the adaptive level: kids racing each other is not a time trial.
 #include <math.h>
 #include <stdio.h>
@@ -23,6 +23,8 @@ bool ahead(const Entry& a, const Entry& b) {
   return a.tie < b.tie;
 }
 int bit(int slot) { return 1 << slot; }
+// Race a was started before race b: ids count up 1..63 and round (startAs), so half way round is before.
+bool earlier(uint8_t a, uint8_t b) { return b && ((a >> 2) - (b >> 2) + 63) % 63 > 31; }
 // Any board on the air can send anything: numbers that would not draw are held to the track (the grid starts behind 0).
 float sane(float v, float lo, float hi) { return isfinite(v) ? (v < lo ? lo : v > hi ? hi : v) : 0; }
 // A time kept where 0 means none: never 0, and never past `ms` (ms | 1 could be ms + 1, and ms - it would wrap).
@@ -41,7 +43,7 @@ Stage Game::stageNow() const {
   switch (screen_) {
     case Screen::Calibrate: return gripDone_ ? Stage::Ready : Stage::Grip;
     case Screen::Race: case Screen::Pause: case Screen::Confirm: return Stage::Race;
-    case Screen::Results: return Stage::Done;
+    case Screen::Results: return late_ ? Stage::Late : Stage::Done;
     default: return Stage::Idle;
   }
 }
@@ -52,6 +54,8 @@ void Game::fillWire() {
   w.magic = together::MAGIC; w.version = together::VERSION; w.seq++;
   w.stage = (uint8_t)stageNow();
   w.paused = screen_ == Screen::Pause || screen_ == Screen::Confirm;
+  uint32_t& since = mates_[party_.selfIndex()].pausedMs;   // this board's own pause, timed as the others time it
+  since = !w.paused ? 0 : since ? since : stamp(ms_);
   w.track = (uint8_t)track_; w.raceId = raceId_; w.racers = racers_;
   for (int t = 0; t < TRACKS; t++) w.level[t] = (int8_t)levelOn(t);
   w.raceLevel = race_.level;
@@ -106,7 +110,7 @@ void Game::driveRivals(uint32_t dt) {
   bool out = false;
   for (int i = 0; i < party_.count(); i++) {
     // inRace, not racing: the host's Again must not stop the others' rivals
-    if (!inRace(i) || line_[i] || party_.member(i).gone) continue;
+    if (!inRace(i) || line_[i] || away(i)) continue;
     if (holdsAll(i)) return;   // everyone's race waits for a kid who paused
     out = true;
   }
@@ -128,7 +132,7 @@ void Game::timeLines() {
   const int me = party_.selfIndex();
   if (race_.car[PLAYER].finished && !line_[me]) line_[me] = lineNow(PLAYER);
   // The rivals' come from the host; once it is in another race (Again without this kid), this board times its own.
-  const int h = party_.hostIndex();
+  const int h = lowest(racers_);
   const bool mine = host_ || (h >= 0 && !inRace(h));
   for (int c = 1; mine && c < CARS; c++)
     if (race_.car[c].finished && !race_.car[c].out && !rivalLine_[c]) rivalLine_[c] = lineNow(c);
@@ -180,10 +184,10 @@ void Game::hear() {
       else if (!t.pausedMs) t.pausedMs = stamp(ms_);
       onMate(i);
     }
-    if (!m.gone) t.said = false;   // back (it went to a party that gave way to this one): its next drop is news too
+    if (!away(i)) t.said = false;   // back (it went to a party that gave way to this one): its next drop is news too
     else if (!t.said) { mateGone(i); if (!duo_) return; }
   }
-  if (party_.host() != hostAddr_) hostMoved();
+  hostMoved();
   awaitAgain();
 }
 
@@ -198,7 +202,7 @@ void Game::onMate(int i) {
     if (j != party_.selfIndex() && w.line[j] && !line_[j]) line_[j] = w.line[j];
   if (!raced_) return;   // back on the ring page: only who is home matters
   if (host_) takeHits(i);
-  else if (i == party_.hostIndex()) followRivals(w);
+  else if (i == lowest(racers_)) followRivals(w);
 }
 
 // The host: member i's rocket hits on the rivals. A kid unheard here for DROP_MS (a split) fired at its own board's
@@ -244,22 +248,70 @@ void Game::mateGone(int i) {
     say(left ? "%s left. Keep racing!" : "Lost %s, keep racing!", name);
     return;
   }
-  if (party_.left() > 1) { say("%s left", name); return; }
+  if (here() > 1) { say("%s left", name); return; }
   endTogether();
   say("Race is off", "");   // not "<name> left": back on the cards, their face may be live over it
   go(Screen::Tracks);
 }
 
-// The rivals pass to the next-lowest address: it carries them on from its copy (the race is a pure function of state
-// and inputs) and takes each kid's rocket hits from here.
+// Member i left, or is silent here too. A split that heals can call one gone that this board never stopped hearing
+// (the side that gives way takes the other's word): it is back within a few frames, so that is no news.
+bool Game::away(int i) const {
+  const party::Member& m = party_.member(i);
+  return m.gone && (m.quit || ms_ - m.heardMs >= party::DROP_MS);
+}
+
+// The kids still here, this one too.
+int Game::here() const {
+  int n = 0;
+  for (int i = 0; i < party_.count(); i++) n += !away(i);
+  return n;
+}
+
+// The lowest address still there among these slots, -1 for none.
+int Game::lowest(uint8_t slots) const {
+  int at = -1;
+  for (int i = 0; i < party_.count(); i++)
+    if ((slots & bit(i)) && !away(i) && (at < 0 || party_.member(i).addr < party_.member(at).addr)) at = i;
+  return at;
+}
+
+// What member i is doing, this board too.
+Stage Game::stageOf(int i) const { return i == party_.selfIndex() ? stageNow() : (Stage)mates_[i].w.stage; }
+
+// Member i can't start a race: it is late (Stage::Late), still in a race older than the newest, or paused for so long
+// that nobody waits for it.
+bool Game::sitsOut(int i) const {
+  const bool me = i == party_.selfIndex();
+  const Stage s = stageOf(i);
+  if (s != Stage::Race) return s == Stage::Late;
+  const uint32_t since = mates_[i].pausedMs;
+  return earlier(me ? raceId_ : mates_[i].w.raceId, lastRace()) || (since && ms_ - since >= together::HOLD_ALL_MS);
+}
+
+// Who starts the next race: the lowest address of those who can.
+int Game::starter() const {
+  uint8_t can = 0;
+  for (int i = 0; i < party_.count(); i++) if (!sitsOut(i)) can = (uint8_t)(can | bit(i));
+  return lowest(can);
+}
+
+void Game::setHost(int slot) {
+  hostAddr_ = slot < 0 ? 0 : party_.member(slot).addr;
+  host_ = slot == party_.selfIndex();
+}
+
+// Who runs this race's rivals: its lowest address (before a first race, who will start it). When that one goes, the
+// next carries them on from its copy (the race is a pure function of state and inputs) and takes each kid's rocket
+// hits from here. A race under way never changes hands for a late kid: they are not in it.
 void Game::hostMoved() {
   const uint32_t was = hostAddr_;
-  hostAddr_ = party_.host();
-  const bool me = hostAddr_ == party_.self();
+  const bool wasMe = host_;
+  setHost(raceId_ ? lowest(racers_) : starter());
+  if (hostAddr_ == was) return;
   if (was && raced_) hostMoved_ = 1;
-  if (me && !host_)
+  if (host_ && !wasMe)
     for (int m = 0; m < party::MAX; m++) for (int c = 1; c < CARS; c++) applied_[m][c] = mates_[m].w.hits[c - 1];
-  host_ = me;
 }
 
 void Game::partyEvent(const char* outcome) {
@@ -275,7 +327,7 @@ void Game::endTogether() {
   if ((duo_ || party_.amIn()) && !told_) partyEvent(raced_ ? "raced" : "backed_out");
   if (party_.locked()) party_.leave();
   notice_[0] = 0;   // who left belongs to the party we just left
-  duo_ = host_ = raced_ = false; pausedBy_ = nullptr;
+  duo_ = host_ = raced_ = late_ = false; pausedBy_ = nullptr;
   racers_ = 0;
   wire_.stage = (uint8_t)Stage::Idle;
 }
@@ -302,8 +354,8 @@ bool Game::tracksTogether() {
 
 // Locked: everyone in goes to the ring page on the first kid in's last track.
 void Game::joinParty() {
-  duo_ = true; raced_ = gone_ = false; pausedBy_ = nullptr;
-  host_ = party_.amHost(); hostAddr_ = party_.host();
+  duo_ = true; raced_ = gone_ = late_ = false; pausedBy_ = nullptr;
+  setHost(party_.hostIndex());
   raceId_ = racers_ = 0; readyMs_ = dueMs_ = 0;
   for (Mate& m : mates_) m = {};
   go(Screen::Calibrate);
@@ -327,8 +379,7 @@ uint8_t Game::readyNow(uint8_t* here) const {
   uint8_t ready = 0;
   *here = 0;
   for (int i = 0; i < party_.count(); i++) {
-    const party::Member& m = party_.member(i);
-    if (m.gone) continue;
+    if (away(i)) continue;
     *here = (uint8_t)(*here | bit(i));
     const bool set = i == me ? gripDone_ : mates_[i].heard && (Stage)mates_[i].w.stage == Stage::Ready;
     if (set) ready = (uint8_t)(ready | bit(i));
@@ -336,19 +387,27 @@ uint8_t Game::readyNow(uint8_t* here) const {
   return ready;
 }
 
-// The host starts once every kid still here has set their grip, or with those who have once one has waited
-// READY_WAIT_MS (a host not ready itself steps out, so the next one starts it). The others start the host's race as
-// soon as they hear it; a kid it left out goes back to the cards.
+// The starter starts once every kid still here has set their grip, or with those who have once one has waited
+// READY_WAIT_MS (not ready itself, it sits out, so the next one starts it). The others start its race as soon as they
+// hear it.
 void Game::awaitStart() {
   const int me = party_.selfIndex();
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
   const bool waited = waitOver(ready);
   if (overdue(ready == here || waited)) { leftOut("no_start", "Race is off"); return; }
-  if (missedRace(me)) { leftOut("not_ready", "They started. Join the next race!"); return; }
-  if (!host_) { followHost(party_.hostIndex(), me); return; }
-  if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(); }
-  else if (waited) leftOut("not_ready", "They started. Join the next race!");
+  if (missedRace(me)) { sitOut(); return; }
+  if (followStarter(me) || starter() != me) return;
+  if ((ready == here && __builtin_popcount(here) >= 2) || (waited && (ready & bit(me)))) { racers_ = ready; startJointRace(-1); }
+  else if (waited) sitOut();
+}
+
+// Not ready in time: the others race on. After a race this kid waits on its Results, in the party, for the next one;
+// before a first race there is nothing to show, so it is back to the cards.
+void Game::sitOut() {
+  if (!raceId_) { leftOut("not_ready", "They started. Join the next race!"); return; }
+  raced_ = late_ = true; dueMs_ = 0;
+  go(Screen::Results);
 }
 
 // A kid's grip has been set for READY_WAIT_MS, and two are ready: they race without the others.
@@ -356,20 +415,16 @@ bool Game::waitOver(uint8_t ready) const {
   return readyMs_ && ms_ - readyMs_ >= together::READY_WAIT_MS && __builtin_popcount(ready) >= 2;
 }
 
-bool Game::hostDriving() const {
-  const int h = party_.hostIndex();
-  return h >= 0 && !line_[h] && (h == party_.selfIndex() ? raced_ : inRace(h));
-}
-
 // That wait runs on every page, so that every board counts the same seconds: a kid still on Results after the others
-// tapped Again sees "Starting in N". Over, they race without this kid; if it is the host, it steps out so that the next
-// one starts them. Only the host can start a race, so while it still drives the last one nobody's seconds run.
+// tapped Again sees "Starting in N". Over, they race without this kid; one who should have started them says it is late,
+// so that the next one does. While the starter still drives the last race nobody's seconds run.
 void Game::awaitAgain() {
   uint8_t here = 0;
   const uint8_t ready = readyNow(&here);
-  if (!ready || hostDriving()) readyMs_ = 0;
+  const int s = starter(), me = party_.selfIndex();
+  if (!ready || (s >= 0 && stageOf(s) == Stage::Race)) readyMs_ = 0;
   else if (!readyMs_) readyMs_ = stamp(ms_);
-  if (host_ && screen_ == Screen::Results && waitOver(ready)) leftOut("not_ready", "They started. Join the next race!");
+  if (s == me && screen_ == Screen::Results && waitOver(ready)) late_ = true;
 }
 
 // A race was due (everyone ready, or two and the wait over) and none came: nobody waits on this page for good.
@@ -379,16 +434,18 @@ bool Game::overdue(bool due) {
   return dueMs_ && ms_ - dueMs_ >= together::START_BY_MS;
 }
 
-// A guest starts the host's race as soon as it hears a new one, or goes back to the cards if it was left out.
-void Game::followHost(int host, int me) {
-  if (host < 0 || !mates_[host].heard) return;
-  const together::Wire& w = mates_[host].w;
-  if ((Stage)w.stage != Stage::Race || w.raceId == raceId_) return;
-  if (w.racers & bit(me)) startJointRace();
+// A guest starts the race it hears as soon as it hears a new one with this kid in it.
+bool Game::followStarter(int me) {
+  uint8_t on = 0;
+  for (int i = 0; i < party_.count(); i++) {
+    const together::Wire& w = mates_[i].w;
+    if (i != me && mates_[i].heard && (Stage)w.stage == Stage::Race && w.raceId != raceId_ && (w.racers & bit(me)) &&
+        !earlier(w.raceId, raceId_)) on = (uint8_t)(on | bit(i));
+  }
+  const int from = lowest(on);
+  if (from >= 0) startJointRace(from);
+  return from >= 0;
 }
-
-// Race a was started before race b: ids count up 1..63 and round (startAs), so half way round is before.
-static bool earlier(uint8_t a, uint8_t b) { return b && ((a >> 2) - (b >> 2) + 63) % 63 > 31; }
 
 // The newest race anyone here has run: a new host that sat some out counts on from it.
 uint8_t Game::lastRace() const {
@@ -399,17 +456,17 @@ uint8_t Game::lastRace() const {
 }
 
 // A mate races a race this board never started: one without this kid (it was off the air or not ready when it began),
-// or, host now, one whose host went while this board was away. The others have lost this kid; it is left out, never
-// waits on the ring page for good, and never starts late. A guest still starts a race with it in that is under way
-// (followHost). A mate in an older race than this board's last one missed that, not this kid. A mate on the Results of
-// a newer one can still tap Again, so it counts only for a kid who raced none here (asleep since the ring page).
+// or one this board would run now, its host gone while this board was away. The others have lost this kid; it is left
+// out, never waits on the ring page for good, and never starts late. A guest still starts a race with it in that is
+// under way (followStarter). A mate in an older race than this board's last one missed that, not this kid. A mate on
+// the Results of a newer one can still tap Again, so it counts only for a kid who raced none here (asleep since the ring page).
 bool Game::missedRace(int me) const {
   for (int i = 0; i < party_.count(); i++) {
     const together::Wire& w = mates_[i].w;
     const Stage s = (Stage)w.stage;
-    if (i == me || !mates_[i].heard || party_.member(i).gone || w.raceId == raceId_ || earlier(w.raceId, raceId_)) continue;
-    if (s == Stage::Done && !raceId_) return true;
-    if (s == Stage::Race && (!(w.racers & bit(me)) || host_)) return true;
+    if (i == me || !mates_[i].heard || away(i) || w.raceId == raceId_ || earlier(w.raceId, raceId_)) continue;
+    if ((s == Stage::Done || s == Stage::Late) && !raceId_) return true;
+    if (s == Stage::Race && (!(w.racers & bit(me)) || lowest(w.racers) == me)) return true;
   }
   return false;
 }
@@ -425,9 +482,11 @@ void Game::leftOut(const char* outcome, const char* why) {
   go(Screen::Tracks);
 }
 
-// The same race on every board: the host's track, seed and level (the weakest kid's, so the rivals suit everyone).
-void Game::startAs(int me) {
-  if (host_) {
+// The same race on every board, this one's (from -1) or member `from`'s: the host's track, seed and level (the weakest
+// kid's, so the rivals suit everyone).
+void Game::startAs(int from) {
+  const int me = party_.selfIndex();
+  if (from < 0) {
     // The host's slot in the low bits: two hosts that never heard each other (one board dark) never share an id.
     static_assert(party::MAX <= 4, "the slot fits two bits");
     raceId_ = (uint8_t)(((lastRace() >> 2) % 63 + 1) << 2 | me);
@@ -438,9 +497,7 @@ void Game::startAs(int me) {
     start(race_, TRACK[track_], wire_.seed, level);
     return;
   }
-  const int hs = party_.hostIndex();
-  if (hs < 0) return;   // awaitStart only calls this on hearing the host
-  const together::Wire* h = &mates_[hs].w;
+  const together::Wire* h = &mates_[from].w;
   raceId_ = h->raceId; racers_ = h->racers; track_ = h->track % TRACKS; wire_.seed = h->seed;
   start(race_, TRACK[track_], h->seed, h->raceLevel);
 }
@@ -455,9 +512,10 @@ int Game::gridSlot(int me) const {
 }
 
 // Five cars: the kids, rivals to fill. The kids start at the back, half a slot apart.
-void Game::startJointRace() {
+void Game::startJointRace(int from) {
   const int me = party_.selfIndex();
-  startAs(me);
+  startAs(from);
+  setHost(lowest(racers_));
   field(race_, together::rivalsFor(__builtin_popcount(racers_)));
   race_.keepField = true;
   const int k = gridSlot(me);
@@ -469,7 +527,7 @@ void Game::startJointRace() {
   goMs_ = clockMs_ + COUNTDOWN_MS;
   for (int i = 0; i < party_.count(); i++) {
     mates_[i].frames = 0;
-    if (i != me && !(racers_ & bit(i)) && !party_.member(i).gone) say("%s is not ready", party_.member(i).name);
+    if (i != me && !(racers_ & bit(i)) && !away(i)) say("%s is not ready", party_.member(i).name);
   }
   pausesLeft_ = together::PAUSES; raced_ = true; gone_ = false; finishedWith_ = false; pausedBy_ = nullptr; starsGot_ = 0;
   drops_ = hostMoved_ = 0; readyMs_ = dueMs_ = 0; slotMs_ = ms_; sendSlots_ = 0;
@@ -481,9 +539,9 @@ bool Game::inRace(int i) const {
   return i != party_.selfIndex() && (racers_ & bit(i)) && mates_[i].heard && mates_[i].w.raceId == raceId_;
 }
 bool Game::racing(int i) const { return raced_ && inRace(i); }
-bool Game::onRoad(int i) const { return racing(i) && !line_[i] && !party_.member(i).gone; }
+bool Game::onRoad(int i) const { return racing(i) && !line_[i] && !away(i); }
 bool Game::counted(int i) const {
-  return i != party_.selfIndex() && (racers_ & bit(i)) && (line_[i] || (racing(i) && !party_.member(i).gone));
+  return i != party_.selfIndex() && (racers_ & bit(i)) && (line_[i] || (racing(i) && !away(i)));
 }
 
 void Game::jointFinish() {
@@ -527,7 +585,7 @@ bool Game::peerHold() {
 // Member i paused, and everyone waits for it, for HOLD_ALL_MS at most (one kid on a menu can't stop the race).
 bool Game::holdsAll(int i) const {
   const Mate& t = mates_[i];
-  return inRace(i) && !party_.member(i).gone && t.w.paused && ms_ - t.pausedMs < together::HOLD_ALL_MS;
+  return inRace(i) && !away(i) && t.w.paused && ms_ - t.pausedMs < together::HOLD_ALL_MS;
 }
 
 // Where member i is now: carried on its last speed for GUESS_MS after its last frame, then frozen in place.
@@ -537,7 +595,7 @@ float Game::liveDist(int i) const { return mates_[i].showing ? mates_[i].shown :
 
 float Game::mateDist(int i) const {
   const together::Wire& w = mates_[i].w;
-  if (line_[i] || w.paused || party_.member(i).gone) return w.dist;
+  if (line_[i] || w.paused || away(i)) return w.dist;
   const uint32_t age = ms_ - party_.member(i).heardMs;
   return w.dist + w.speed * V_MAX * (float)(age < together::GUESS_MS ? age : together::GUESS_MS) / 1000;
 }
@@ -612,15 +670,15 @@ void Game::mateView(int i, paint::Mate& m, paint::Duo& d) {
   const party::Member& pm = party_.member(i);
   const together::Wire& w = mates_[i].w;
   const bool on = racing(i);
-  m.face = face(i, pm.avatar); m.name = pm.name; m.gone = pm.gone;
-  m.in = raced_ ? (racers_ & bit(i)) != 0 : !pm.gone;
+  m.face = face(i, pm.avatar); m.name = pm.name; m.gone = away(i);
+  m.in = raced_ ? (racers_ & bit(i)) != 0 : !m.gone;
   m.ready = mates_[i].heard && (Stage)w.stage == Stage::Ready;
   m.onRoad = onRoad(i) && mates_[i].showing;   // from the next frame on: where it is, not where it was
   m.dist = on ? mates_[i].shown : 0; m.x = w.x;
   m.finished = raced_ && line_[i]; m.finishMs = line_[i];
   m.place = placeOf(i);
   const Stage s = (Stage)w.stage;
-  if (screen_ == Screen::Results && !pm.gone && (s == Stage::Grip || s == Stage::Ready)) d.again = pm.name;
+  if (screen_ == Screen::Results && !m.gone && (s == Stage::Grip || s == Stage::Ready)) d.again = pm.name;
 }
 
 // The party: the others in join order.
@@ -655,7 +713,7 @@ void Game::duoView(paint::Duo& d) {
   d.waiting = gripDone_; d.missed = screen_ == Screen::Results && missed();
   d.readyIn = readyIn();
   d.face = face(party::MAX, avatar_);
-  d.gone = gone_; d.alone = duo_ && party_.left() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;
+  d.gone = gone_; d.alone = duo_ && here() <= 1; d.holdOff = duo_ && raced_ && !pausesLeft_;
   d.wind = clamp01((race_.car[PLAYER].top - 1) / together::TAILWIND);
   d.paused = pausedBy_;
   d.pauseIn = (uint8_t)(pausedBy_ && os::before(ms_, pausedEnd_) ? (pausedEnd_ - ms_ + 999) / 1000 : 0);

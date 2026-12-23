@@ -83,7 +83,7 @@ struct Kid {
     in.gx = turn ? 342 : 0; in.gy = ring && !holding ? 0 : turn ? 940 : 1000; in.gz = ring && !holding ? -1000 : 0;   // held upright, like a wheel
     gfx565::target(fb.data());
     g.update(1000000 + ms / 1000, ms, in);
-    g.render();
+    if (ms / 40 % 25 == 0) g.render();   // once a second is enough here, and it is nearly all of the time
   }
   Game::Screen screen() const { return g.screen(); }
 };
@@ -127,6 +127,7 @@ struct Room {
   }
   // A kid lifts the puck like a wheel on the ring page and holds it still: the ring fills, and that is ready.
   void hold(int who) { kid[who]->holding = true; wait(1800); }
+  void again(std::initializer_list<int> kids) { for (int i : kids) { tap(i, paint::REPLAY); hold(i); } }   // from Results, ready
   void grips(int kids) {
     wait(200);
     for (int i = 0; i < kids; i++) kid[i]->holding = true;
@@ -642,13 +643,13 @@ void leftOutRacesNext(Room& r) {
   r.wait(4000);
   for (int i : {0, 1}) r[i].g.debugCmd("lastlap");
   r.wait(8000);
-  for (int i : {0, 1, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+  r.again({0, 1, 2});
   r.wait(1000);
   for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race && r[i].g.duo().mates == 2);
 }
 
 // Two of three tapped Again and are ready: the third, still on Results, sees the seconds; a tap in time races, and past
-// them the two go without it (a host still on Results steps out, or nobody would start them).
+// them the two go without it (a host still on Results says it is late, and the next board starts them).
 void startingIn() {
   for (int late : {2, 0})
     for (bool taps : {true, false}) {
@@ -672,20 +673,20 @@ void startingIn() {
       }
       r.wait((uint32_t)in * 1000 + 1500);
       for (int i : {a, b}) assert(r[i].screen() == Game::Screen::Race);
-      assert(!r[late].g.duo().readyIn && r[late].screen() == (late ? Game::Screen::Results : Game::Screen::Tracks));
+      assert(!r[late].g.duo().readyIn && r[late].screen() == Game::Screen::Results);
       if (late) leftOutRacesNext(r);
     }
 }
 
 // The others are ready long before the host is home: nobody's seconds run while it drives, then every board counts the
-// same ones. It taps Again and all race, or doesn't and steps out in time for them to start.
+// same ones. It taps Again and all race, or doesn't and they start without it.
 void lateHost(bool taps) {
   Room r(3);
   r.toRace();
   r.wait(4000);
   for (int i : {1, 2}) r[i].g.debugCmd("lastlap");
   r.wait(8000);
-  for (int i : {1, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+  r.again({1, 2});
   r.wait(45000);
   for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Calibrate && !r[i].g.duo().readyIn);
   r[0].g.debugCmd("lastlap");
@@ -694,8 +695,161 @@ void lateHost(bool taps) {
   assert(r[0].screen() == Game::Screen::Results && in > 20 && abs(in - r[1].g.duo().readyIn) <= 1);
   if (taps) { r.tap(0, paint::REPLAY); r.hold(0); r.wait(600); }
   else r.wait((uint32_t)in * 1000 + 1500);
-  assert(r[0].screen() == (taps ? Game::Screen::Race : Game::Screen::Tracks));
+  assert(r[0].screen() == (taps ? Game::Screen::Race : Game::Screen::Results));
   for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race);
+}
+
+// The host's kid never taps Again: the next board starts the race and runs its rivals to the end, and the late kid,
+// still in the party, is in the one after. On a lossy air too.
+void lateHostRacesNext(int loss) {
+  Room r(3);
+  toResults(r);
+  r.air.loss = loss; r.air.delay = loss ? 3 : 0;
+  r.again({1, 2});
+  r.wait(together::READY_WAIT_MS + 1000);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race && r[i].g.duo().host == (i == 1));
+  assert(r[0].screen() == Game::Screen::Results && r[0].g.duo().missed);
+  r.wait(4000);
+  assert(r[1].g.duo().host && !r[0].g.duo().readyIn);   // the race keeps the board that started it
+  for (int i : {1, 2}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().missed);
+  r.again({0, 1, 2});
+  r.wait(1000);
+  for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race && r[i].g.raceId() == r[0].g.raceId() && r[i].g.duo().host == (i == 0));
+}
+
+// Tapped Again but the ring not filled in time: back on Results, still in the party, and in the race after.
+void lateOnTheRing() {
+  for (int late : {0, 2}) {
+    Room r(3);
+    toResults(r);
+    for (int i = 0; i < 3; i++) { r.tap(i, paint::REPLAY); if (i != late) r.hold(i); }
+    assert(r[late].screen() == Game::Screen::Calibrate);
+    r.wait(together::READY_WAIT_MS + 1000);
+    for (int i = 0; i < 3; i++) assert(r[i].screen() == (i == late ? Game::Screen::Results : Game::Screen::Race));
+    assert(r[late].g.duo().missed && r[late].wallet == (uint32_t)together::STARS);   // that race's stars, once
+    for (int i = 0; i < 3; i++) if (i != late) r[i].g.debugCmd("lastlap");
+    r.wait(8000);
+    r.again({0, 1, 2});
+    r.wait(1000);
+    for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race);
+  }
+}
+
+// Rematch after rematch on lossy air, each kid tapping Again when they please, one now and then not at all: everyone
+// races or waits for the next one, those who race are in the same race under one host, and nobody falls out.
+void rematches(uint32_t seed) {
+  const int kids = 3 + (int)(seed % 2);
+  Room r(kids);
+  toResults(r);
+  r.air.seed = seed; r.air.loss = 15; r.air.delay = 3;
+  uint32_t rng = seed * 7919 + 1;
+  auto below = [&](uint32_t n) { rng = rng * 1664525u + 1013904223u; return (rng >> 8) % n; };
+  for (int round = 0; round < 4; round++) {
+    const int dawdler = (int)below((uint32_t)kids + 1);   // kids: nobody
+    for (int k = 0, i = (int)below((uint32_t)kids); k < kids; k++, i = (i + 1) % kids) {
+      if (i == dawdler) continue;
+      r.tap(i, paint::REPLAY);
+      r.kid[(size_t)i]->holding = true;
+      r.wait(below(3000));
+    }
+    r.wait(together::READY_WAIT_MS + 3000);
+    int race = -1, hosts = 0;
+    for (int i = 0; i < kids; i++) {
+      if (i == dawdler) { assert(r[i].screen() == Game::Screen::Results && r[i].g.duo().missed); continue; }
+      assert(r[i].screen() == Game::Screen::Race && (race < 0 || race == r[i].g.raceId()));
+      race = r[i].g.raceId(); hosts += r[i].g.duo().host;
+      r[i].g.debugCmd("lastlap");
+    }
+    assert(hosts == 1);
+    r.wait(12000);
+    for (int i = 0; i < kids; i++) assert(r[i].screen() == Game::Screen::Results && !r[i].g.duo().missed);
+  }
+}
+
+// A late host's board drops off the air and comes back while the others race: they never stopped hearing each other, so
+// nobody reads that a racing friend is lost, and one board runs the rivals throughout.
+void lateHostOutOfReach() {
+  Room r(3);
+  toResults(r);
+  r.again({1, 2});
+  r.wait(together::READY_WAIT_MS + 6000);
+  r.radio[0]->cut = true;
+  r.wait(5000);
+  r.radio[0]->cut = false;
+  for (int f = 0; f < 100; f++) {
+    r.wait(40);
+    for (int i : {1, 2}) {
+      assert(r[i].screen() == Game::Screen::Race && !strstr(r[i].g.notice(), "Lost"));
+      assert(r[i].g.duo().host == (i == 1));
+    }
+  }
+}
+
+// The board that starts the races is late on the ring page, then taps Again just as the next wait runs out, before it
+// hears the others start: the kid still waits on Results, in the party, for the race after.
+void lateTwice() {
+  Room r(3);
+  toResults(r);
+  for (int round = 0; round < 2; round++) {
+    if (!round) r.tap(0, paint::REPLAY);
+    r.again({1, 2});
+    while (r[0].g.duo().readyIn > 1) r.wait(40);
+    r.radio[0]->cut = true;
+    r.wait(1200);
+    if (round) { r.tap(0, paint::REPLAY); r.wait(200); }   // on the ring page before it hears the race
+    r.radio[0]->cut = false;
+    r.wait(1000);
+    assert(r[0].screen() == Game::Screen::Results && r[0].g.duo().on && r[0].g.duo().missed);
+    for (int i : {1, 2}) { assert(r[i].screen() == Game::Screen::Race); r[i].g.debugCmd("lastlap"); }
+    r.wait(8000);
+  }
+}
+
+// A late host leaves by the 12 o'clock sign: nobody waits for it, and the two left race again at once.
+void lateHostLeaves() {
+  Room r(3);
+  toResults(r);
+  r.again({1, 2});
+  r.wait(together::READY_WAIT_MS + 1000);
+  for (int i : {1, 2}) { assert(r[i].screen() == Game::Screen::Race); r[i].g.debugCmd("lastlap"); }
+  r.tap(0, paint::SIGN);
+  assert(r[0].g.wantsHome() && !r[0].g.duo().on);
+  r.wait(8000);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Results);
+  r.again({1, 2});
+  r.wait(600);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race);
+}
+
+// The host's kid pauses mid-race and puts the board down: the others, home and ready, count their seconds and race. Its
+// own race is still its to finish, and then it is in the next one.
+void hostPutDown() {
+  Room r(3);
+  r.toRace();
+  r.wait(4000);
+  for (int i : {1, 2}) r[i].g.debugCmd("lastlap");
+  r.wait(8000);
+  for (int f = 0; f < 18; f++) { r.air.now++; for (int i = 0; i < 3; i++) r[i].frame(i == 0, ui::SIGN_CX, ui::SIGN_CY); }
+  assert(r[0].screen() == Game::Screen::Pause);
+  r.again({1, 2});
+  r.wait(together::HOLD_ALL_MS + 2000);
+  for (int i : {1, 2}) assert(r[i].g.duo().readyIn > 15);
+  r.wait(together::READY_WAIT_MS);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Race && r[i].g.duo().host == (i == 1));
+  assert(r[0].screen() == Game::Screen::Pause && r[0].g.duo().host);
+  for (int i : {1, 2}) r[i].g.debugCmd("lastlap");
+  r.tap(0, paint::RESUME);
+  r.wait(8000);
+  for (int i : {1, 2}) assert(r[i].screen() == Game::Screen::Results);
+  r.again({1, 2});
+  r[0].g.debugCmd("lastlap");
+  r.wait(8000);
+  assert(r[0].screen() == Game::Screen::Results && r[0].g.duo().readyIn);
+  r.tap(0, paint::REPLAY); r.hold(0);
+  r.wait(600);
+  for (int i = 0; i < 3; i++) assert(r[i].screen() == Game::Screen::Race);
 }
 
 // Kid 1 sits two races out, and kid 2 then lingers on Results: kid 1 still gets to the ring page. The host gone, kid 1
@@ -704,7 +858,7 @@ void satOutThenHosts() {
   Room r(3);
   toResults(r);
   for (int race = 0; race < 2; race++) {
-    for (int i : {0, 2}) { r.tap(i, paint::REPLAY); r.hold(i); }
+    r.again({0, 2});
     r.wait(35000);
     for (int i : {0, 2}) { assert(r[i].screen() == Game::Screen::Race); r[i].g.debugCmd("lastlap"); }
     r.wait(8000);
@@ -735,8 +889,8 @@ void hostAgainTimesRivals() {
   assert(r[2].screen() == Game::Screen::Results && r[2].g.duo().place == 5);
 }
 
-// Three race again while the fourth still drives (the host among them, or left on Results and stepping out): the fourth
-// times its rivals itself, so the one home before it ranks before it.
+// Others race again while the fourth still drives. The host among them: the fourth times its rivals itself, so the one
+// home before it ranks before it. The host late on Results: it still runs the fourth's rivals, and both say the same.
 void slowKidKeepsRivals() {
   for (bool hostToo : {true, false}) {
     Room r(4);
@@ -748,9 +902,11 @@ void slowKidKeepsRivals() {
     r.wait(33000);
     assert(r[1].screen() == Game::Screen::Race);
     assert(r[3].screen() == Game::Screen::Race && !r[3].g.race().car[1].finished);   // the rival still out there too
-    r[3].g.debugCmd("lastplace");
+    r[3].g.debugCmd(hostToo ? "lastplace" : "lastlap");
     r.wait(6000);
-    assert(r[3].screen() == Game::Screen::Results && r[3].g.duo().place == 5);
+    assert(r[3].screen() == Game::Screen::Results);
+    if (hostToo) assert(r[3].g.duo().place == 5);
+    else assert(r[0].g.duo().host && r[0].g.duo().mate[2].finished && r[0].g.duo().mate[2].place == r[3].g.duo().place);
   }
 }
 
@@ -892,7 +1048,8 @@ void geometry() {
 }
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {   // an argument: how many seeds of rematches
+  const int seeds = argc > 1 ? atoi(argv[1]) : 20;
   for (int a = 0; a < 4; a++) { memset(AVATAR_PX[a], 3 + a, sizeof AVATAR_PX[a]); AVATAR_PX[a][0] = C_T; }
   geometry();
   soloRadioOff();
@@ -909,6 +1066,13 @@ int main() {
   slowKidKeepsRivals();
   lateHost(true);
   lateHost(false);
+  for (int loss : {0, 10, 30}) lateHostRacesNext(loss);
+  lateOnTheRing();
+  for (uint32_t seed = 1; seed <= (uint32_t)seeds; seed++) rematches(seed);
+  lateHostOutOfReach();
+  lateTwice();
+  lateHostLeaves();
+  hostPutDown();
   satOutThenHosts();
   hostAgainTimesRivals();
   for (int kids = 2; kids <= 4; kids++) wholeRace(kids);

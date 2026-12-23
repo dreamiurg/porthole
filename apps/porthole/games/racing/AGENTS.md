@@ -203,11 +203,12 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   ("Waiting for <Name> 25", and "Friends are ready! 25", or "<Name> is ready! 25" with one, to the kid not ready;
   with two kids, "<Name> is ready!" and no count): the others start ("<Name> is not
   ready") and that kid is back on the cards ("They started. Join the next race!"). Two kids wait for each other as
-  long as it takes. A host not ready steps out the same way, and the next one starts the race. A race due (everyone
+  long as it takes. A host not ready steps out the same way, and the next one starts the race (after a first race
+  the late kid, host or not, goes back to its Results and stays in the party, see Again). A race due (everyone
   ready, or two and the wait over) that hasn't started `START_BY_MS` (5 s) after it fell due: "Race is off", back
   to the cards (a lost host's lock, say: nobody waits on the ring page for good).
 - The race: always five cars, the kids and rivals to fill (2 kids and 3 rivals, 3 and 2, 4 and 1: `field`, the slowest
-  rivals' slots go first). The host (the party's lowest address still there) runs the rivals and sends them; the
+  rivals' slots go first). The host (the lowest address still there of those in the race) runs the rivals and sends them; the
   others show them (and carry them on between frames). Another kid is a car with their avatar on a flag, never
   touched: no contact between kids, and a rocket only ever hits a rival (each kid's hits go to the host, `Race::struck`,
   applied with `strike`). Places are 1st..5th among the kids and the rivals; under the place, the nearest kid ahead
@@ -234,9 +235,11 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   lower address, rivals after kids. `STARS` stars each for the first `STAR_RACES` races finished together
   a day. Again keeps the party: everyone back on the ring page ("<Name> wants again!" to those still on Results,
   and "Tap Again! Starting in N" once two are ready: the ring page's `READY_WAIT_MS`, counted on every page,
-  `awaitAgain`; past it the ready ones race without them. A guest still on Results stays in the party: "Wait
-  here. You're next!", Again is dim and waits, and the race after has them. A host there steps out to the cards so the next one can
-  start (while it still drives, nobody's seconds run); with two kids nobody is left out, so no count); Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
+  `awaitAgain`; past it the ready ones race without them. A late kid stays in the party on Results: "Wait
+  here. You're next!", Again is dim and waits, and the race after has them. The lowest address that is in time
+  starts the race (`starter`): a late host says `Stage::Late`, one paused past `HOLD_ALL_MS` or still in an older race
+  is passed over (`sitsOut`), and while the starter still drives, nobody's seconds run. A race under way keeps its
+  host; with two kids nobody is left out, so no count); Tracks or Home leaves it. Together times never enter Best times, and the adaptive level does not move.
 - A drop (silent `party::DROP_MS`, or the kid left): mid-race the others race on ("Lost <Name>, keep racing!", or
   "<Name> left. Keep racing!"); if the host went, the next-lowest address takes the rivals on from its own copy (the
   race is a pure function of state and inputs). A kid who finishes after everyone else went gets a place among the
@@ -244,6 +247,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   rest carry on; a kid left alone goes back to the cards ("Race is off": a gold pill across the cards for
   `NOTICE_MS`, 4 s; never "<Name> left" there, as that kid's live face may be right above it). In the lobby a board is listed, and counted in, for `party::DROP_MS` (3 s) after its last
   frame, so a face and "In! Go in N" hold through a short drop.
+- A mate counts as gone once it left or is silent on this board too (`away`): a late host out of reach for a moment
+  never makes two kids who hear each other read "Lost <Name>".
 - A split heals (`os/party.h`, Heals): a board that lost the rest for `party::DROP_MS` mid-race runs the rivals itself
   (the next-lowest address it still holds); when the sides hear each other again, the one whose host has the lower
   address keeps the rivals and the other gives way: its kid's car stays its own, its rivals glide to the host's at the
@@ -253,8 +258,8 @@ name and avatar go over the air to boards nearby (a user decision of 2026-12-09,
   stays two races: the one apart finishes among its own rivals, and Again brings everyone back together.
 - Not built: cheering, titles, picking the track together, joining a race already started.
 - Protocol (`together.h`): one 136-byte `Wire` as the party's payload, the board's whole state, every
-  `party::SEND_MS` and at once on a change; magic "RLY3", version 4 (a board on version 3 or older is a stranger). The party's game id is `0x10 | VERSION`, so boards on
-  other Rally versions never meet in the lobby (0.45.9 sent 1, 0.45.12 0x13), and a frame whose payload fails `together::valid()`
+  `party::SEND_MS` and at once on a change; magic "RLY3", version 5 (a board on version 4 or older is a stranger). The party's game id is `0x10 | VERSION`, so boards on
+  other Rally versions never meet in the lobby (0.45.9 sent 1, 0.45.12 0x13, 0.49.6 0x14), and a frame whose payload fails `together::valid()`
   is dropped (`Party::setCheck`); a member that sends no valid one for `party::DROP_MS` is gone like a silent one. Every board sends its rivals as it shows them, so a new host's first
   frame carries them on; a guest closes a `BLEND` share of the gap on each host frame (~0.5 s), never a snap. The host's
   frame carries the race (seed, level, track, race id, `racers`: the party slots in it) and its rivals. Numbers from
@@ -317,7 +322,8 @@ wrong magic, size, version or crc is ignored (no times shown for that kid), neve
 every profile's save for the leaderboard and writes only the current kid's.
 
 Host tests: `host/test_racing_together.cpp` (Together on an in-memory radio: Race! on the cards, a whole race of 2, 3
-and 4 kids, the tailwind, pause, 10% and 30% loss with late frames, a kid not ready, the host pulled on every lap, a
+and 4 kids, the tailwind, pause, 10% and 30% loss with late frames, a kid not ready, a late host, seeded rematches with
+kids who dawdle, the host pulled on every lap, a
 kid left alone, backing out, a fifth board, the pages of four on the glass),
 `host/test_racing_rules.cpp` (race rules, every track finishes for idle, steady and busy drivers, the
 idle one last at every level, the level rules, rival boosts, the `competent` driver and the `kid` driver (300 ms late,

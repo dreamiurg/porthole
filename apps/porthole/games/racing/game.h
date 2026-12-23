@@ -133,6 +133,7 @@ class Game final : public App {
   };
   Mate mates_[party::MAX];
   bool duo_ = false, host_ = false, gripDone_ = false, raced_ = false, gone_ = false;
+  bool late_ = false;               // on Results past the wait for Again: another board starts the next race
   bool finishedWith_ = false;       // a mate was still in this race when this kid finished: it was a race, won or not
   bool told_ = true;        // together_party sent for this party (or none to send)
   uint8_t avatar_ = 0;      // this kid's
@@ -176,19 +177,26 @@ class Game final : public App {
   void awaitStart();
   void awaitAgain();
   bool missed() const;
-  bool hostDriving() const;
+  bool away(int i) const;
+  int here() const;
+  together::Stage stageOf(int i) const;
+  void setHost(int slot);
+  int lowest(uint8_t slots) const;
+  bool sitsOut(int i) const;
+  int starter() const;
+  void sitOut();
   uint8_t lastRace() const;
   bool waitOver(uint8_t ready) const;
-  void followHost(int host, int me);
+  bool followStarter(int me);
   bool missedRace(int me) const;
   void gripTogether();
   void driveRivals(uint32_t dt);
   uint8_t readyNow(uint8_t* here) const;
   uint8_t readyIn() const;
-  void startAs(int me);
+  void startAs(int from);
   int gridSlot(int me) const;
   void mateView(int i, paint::Mate& m, paint::Duo& d);
-  void startJointRace();
+  void startJointRace(int from);
   void finishLine(uint32_t dt);
   void jointFinish();
   void payTogether();
