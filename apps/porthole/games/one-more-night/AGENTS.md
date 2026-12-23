@@ -7,8 +7,10 @@ There is no firmware registration or device save migration in this version.
 Write English for fluent readers. A detour is a playable trip. No timers or
 lost discoveries. Keep chapter writing and stable place IDs in the chapter
 file, and screen controls in the player. Only the player writes the local save.
-Use the round screen for the playable scene and a reading area beside it or
-below it for the browser. Give every scene a way back. Test both crossings
+The browser shows only the 480 × 480 round display, scaled to the shorter
+viewport dimension. Leave the outside black. Keep every glyph, control,
+instruction and touch area inside the circle, including menus, feedback and
+the journal. Give every scene a way back. Test both crossings
 and both photo routes, including reload during a puzzle, before calling it done.
 
 The static illustrated portraits never move. The WebP sheets are two 1:1 frames

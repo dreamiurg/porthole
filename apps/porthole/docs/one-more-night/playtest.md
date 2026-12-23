@@ -1,130 +1,133 @@
-# The Wrong Island | Browser playtest
+# The Wrong Island | Round browser playtest
 
-## Build and scope
+The entire game fits on a single 480 × 480 round display. Open the packed
+file in a fresh browser profile to start. Run `node pack.mjs` in
+`apps/porthole/games/one-more-night` to reproduce `build/The-Wrong-Island.html`.
+The browser chapter has its own opening screen and local save.
 
-The browser chapter runs independently of the launcher. From
-`apps/porthole/games/one-more-night`, run `node pack.mjs` and open
-`build/The-Wrong-Island.html`. A fresh browser profile has no saved trip.
-Tested on base `b6a3d266` with the game in this change. SHA-256 identifies
-the actual HTML, including the scripts, styles and pictures.
+Base revision `68444966`. The SHA-256 of the final HTML, including all art, is
+`5000ccaec15cb923f4364a9b5900dee4b89a21ed47f5c0b56da015807bd0e5ed`.
+The served file and the standalone build were identical.
 
-| Pass | SHA-256 |
-| --- | --- |
-| First play | `6a0b84af36a13ef1cae0b6feef7124ca4360116abe2631248c36d7762bad5657` |
-| Revised route and photo comparison | `cdd1e0a6abd173f89b8ecc3520855c214ac2b6ffbefa07039a85ea7a5010ea72` |
-| Ferry description | `0ce5fb9ecce18e81bc518c86a8a2f331b8fb3811fe70e04590259bd60d84038f` |
-| Final photo and divider | `4f840e98b629f62f3c1a876392855769d4159bb5b0ec9ec9f8e08d8bb2d06c15` |
+[Opening](opening.png) · [Letter](letter.png) · [Alfama](alfama.png) · [Tile panel](tiles.png) · [Boat](whale.png) · [Balcony](balcony.png) · [Comparison on a phone](phone-compare.png) · [Journal](complete.png)
 
 ## Independent play
 
-Ellis is a simulated ten-year-old reader interested in visual mysteries and
-geography. A separate agent played in Chromium at 1280 × 720 from the opening
-page with no walkthrough, source, save fixture or debug controls.
+An independent agent used a fresh, isolated Chromium profile with touch at
+480 × 480. All decisions came from inspecting the rendered game. The
+simulated player had no source, walkthrough, debug controls or staged save.
+There was no physical-device or real-child test.
 
-### First play brief
+### First-play brief
 
-> Persona: Ellis, 10, fast fluent English reader who likes geography and
-> visual mysteries, inquisitive, imprecise taps, notices when the game gives
-> away an answer or becomes repetitive. Play this standalone browser game
-> http://127.0.0.1:8743/The-Wrong-Island.html from first screen to natural
-> completion, then test replay/exit. No source code, hidden state, prior docs
-> with solutions, DOM scripting for decisions, shortcuts, debug, staged
-> progress or bots. Only visible inputs through isolated Playwright Chromium
-> (no Chrome profile).
+> Persona: Alex, 9, fluent fast English reader, curious about places, likes visual puzzles and dry humour, can read paragraphs but dislikes waiting, sometimes taps imprecisely.
 >
-> Inspect rendered frames/visible text as you go, try detours, near misses,
-> wrong choices, feedback, reload. Judge pacing, enjoyment, navigation,
-> comprehension and visual quality, give concrete issues.
+> From its opening screen discover the goal unaided, play a full natural run, try detours and plausible mistakes, near misses, holds/drags, back, reload and restart. Judge comprehension, visual quality, whether EVERYTHING is inside the round display and easily tapped, boredom, perceived blockers and recovery. Make decisions from rendered screenshots, using only ordinary clicks/taps/keys and browser reload. No hidden state, staged saves, scripted bot, DOM queries for solutions, or debug.
 
-### Revisions to the brief
+### Builds and follow-up checks
 
-> From the start, check the pre-letter detour, both islands, recovery and
-> a normal successful run, one camera angle (choosing either route to solve
-> is deliberate), 'Compare the prints' including dragging, and the finale.
-> No source or scripted bot.
+The [input log](inputs.txt) records the observed actions in order. Frame IDs
+are capture numbers. Tap and drag coordinates use the top left as origin.
+Durations are in milliseconds. This log documents the sessions across builds.
 
-> Please continue the same full pass then specifically revisit the ferry
-> and its exit using a fresh load of 0ce5fb9ec, and save one screenshot of
-> that copy.
+| Frames | HTML digest prefix | Scope |
+| --- | --- | --- |
+| 000–002 | `253af94983` | Opening screen and menu |
+| 003–073 | `f2ff0b9b24` | Reload before Begin. Blind trip through Madalena, the balcony and the boat |
+| 074–111 | `abd8469e66` | Reload with earned progress. Wall, return trip, deductions, 5/5 and restart |
+| 112–186 | `5000ccaec15c` | Fresh trip from Begin to 5/5 on the final build |
+| 187–226 | `5000ccaec15c` | Supplementary input checks in a new session |
 
-> New success/keepsake photo renders the actual balcony view without baked
-> red shutter, the comparison knob stays inside the circle, the mountain
-> prompt asks about the outline. Please verify these affected views and
-> exits on this final HTML with ordinary clicks only, inspecting actual frames.
-> You may use progress earned earlier, or replay naturally.
+> Please reload on your next natural break so that you can check the updated spacing and credit the build accordingly.
+>
+> Besides finishing your playthrough, please verify the wall label and pin in Horta, return to the streets in Alfama from the café, tapping the painted blue door at 402,289, and whole solved tile result on this new version, from progress you earned or replay after reset.
+>
+> For the controls gate, please complete a fresh natural journey after reset through 5/5 on the revised build (e.g. via a different viewpoint). Reuse the pending door and café checks there.
+>
+> Updated the photo comparison drag positions, made room for the finished painting, and Map notes → Resume the journey should return to the interrupted gameplay directly. Include these in your fresh revised full journey.
+>
+> Please check a quick deliberate double tap on a plausible in-game target in the final build and report what happened. Did the last mural brush carry through transition before release?
 
-### What the player did
+### What the player saw
 
-Ellis picked Brazil on the globe before spinning back to Portugal. The
-unopened-letter detour exposed the first issue below. The journal led back
-to the case. A tap on the café awning missed safely, a tap beside the marker
-worked. The extra tart paid off in the last line. Ellis turned a tile, reloaded,
-finished the panel, followed the ferry clue to Madalena and took the pennant.
-The first photo was wrong. Refocusing on the star succeeded, then two swipes
-filled the mural. The change from day to lamplight rewarded the effort.
+Inês’s request to find the window gave Alex a reason to study the print
+and look for the whale in Alfama. Exploring the café and tram was worthwhile.
+The two ports made the first wrong turn interesting. Madalena offered a
+deckhand, a clue and a short crossing. The matching star made sense once the
+blue tiles were assembled. A wrong photograph was cheap to retry. At the
+workshop, a wrong island and the idea that the whale proves the location
+both earned explanations. The ferry's direction made the second argument
+stronger. Alex wanted to follow the Iceland letter. The journal at 5/5
+was the natural stopping point on frame 106. The only reported tedium was
+repeating the street introduction. The story allowed reading at full speed.
 
-At the shop Ellis compared the prints, chose the wrong island and tried
-to use the whale as proof. The reply about the whale swimming to either
-shore explained why the ferry mattered. The 5/5 ending was a natural
-stopping point. Ellis opened the Iceland letter, revisited the mural,
-cancelled a restart, then deliberately began again.
+On the fresh trip Alex went directly to [Horta](horta.png), tried the
+wall first and got a useful hint about finding the star. Three vertical
+brush strokes finished the [mural](mural.png). The divider followed the
+finger across the two photographs in both directions. The Iceland letter
+and the completed journal on frame 186 closed the second trip.
 
-In a fresh profile the second pass went to Madalena, Horta and the wall
-before returning to Lisbon for the letter. It then went straight from the
-workshop via the atlas to the hotel. Dragging the pictured sun did nothing.
-The early shutter hint helped Ellis spot the slider at the top. Dusk,
-a photograph, paint by button, drag and taps, and comparison in both
-directions led to a second 5/5 finish. The pictures carried the tile,
-camera and painting tasks. Reading the field notes mattered for the final
-deduction. Neither route required waiting for an animation or repeating
-the journey after an error.
+| Input or interruption | Observed outcome |
+| --- | --- |
+| Edge taps, drag off Open the letter, 820 ms hold (004–010) | The missed taps and drag gave no accidental step. The hold advanced one page. |
+| Reload after turning tiles (037) | The partial picture survived. |
+| Early shutter (057) | A prompt pointed to the sun slider. Dusk revealed the whale. |
+| Cancel and confirm restart (107–112) | Cancel preserved the trip. Confirm returned to Begin. |
+| Open the atlas mid-puzzle (128–134) | Resume returned to the same two oriented tiles. |
+| Reload the camera (154–155) | The current focus reset. The location and discoveries survived. |
+| Drag across the mural (162–164) and the divider (174–176) | The last stroke revealed the whole mural. The comparison handle remained reachable at both ends. |
+| Double tap Begin and Open the letter (187–191) | Two taps 90–95 ms apart advanced two pages. Back restored the skipped introduction. The reader controls the pace without a delay between pages. |
+| Double tap the tiles (197, 200, 201) | Each pair turned its tile twice. |
+| Carry the last stroke onto Continue with the mouse (222–226) | The completed mural appeared while the mouse was down. Releasing over Continue left it in place. A new tap advanced the story. |
 
-## Findings
+The upper buttons touch the decorative corners of the solved panel.
+All four flowers, the whale and the waves remain visible. There was no
+forced process termination or physical multitouch test.
 
-1. An immediate trip through Atlas, Portugal, Azores and Madalena assumed the
-   player knew about the photo. Horta referred to a character the player had
-   never met. Both ports now support sightseeing before the letter. The ferry
-   and harbour stay open. Returning to Lisbon restores the unopened letter.
-2. On the first trip the skipper route gave no explanation of the window.
-   The skipper now identifies the distinctive awning. Either vantage point
-   is sufficient. Returning for the second earns a second photo.
-3. The workshop offered to compare prints but showed one picture. The player
-   can now slide a divider between the old print and their shot. The position
-   of the right answer varies across the two deductions.
-4. The first touch on mobile could shift the mural under the player's finger
-   as the counter appeared. It starts at zero and reserves space from entry.
-5. The ferry text described a reflection absent from the art. The final line
-   points out the cloud running around the mountain.
-6. The old balcony result included a painted shutter that looked tappable.
-   The saved image now shows the camera view without controls. The divider
-   handle stays inside the circle at both extremes and the prompt asks
-   about the matching outline rather than an exact position.
+### Findings and retest
 
-On the last build Ellis took the ferry, returned to Lisbon for the workshop,
-followed the diary to the balcony, checked the saved picture in the journal,
-finished the wall and moved the divider to each end. Returning to the pin
-and explaining the crossing led to the [completed case](complete.png).
+| Observation | Change and evidence |
+| --- | --- |
+| Leaving a café or the tram replayed the street text. Tapping the blue door at (402, 289) missed on frame 027. | Returning locally keeps the exploration screen. The label and painted door both respond. Frames 121–122 show the direct return and successful door tap. |
+| The suitcase took a tap to identify. | A clearer handle distinguishes it from the back arrow. How to play also explains what it opens. |
+| Continue hid the bottom of the solved tiles on frame 040. The wall marker covered the pin in Horta on 053. The completed mural lost a strip of waves on 081. | The tile control moved above the panel (139), the wall label moved left (147–148) and the mural action moved down (164). |
+| A tile could spin backwards when going from west back to north. | Each tap now advances a quarter turn. The save retains the four orientations. |
+| Resume in map notes used to stop at the menu. A malformed saved page index could lock the help panel. | Resume unwinds navigation to the interrupted story. Frames 128–134 return to the partially solved tiles. A rule test covers extreme invalid page indices. |
+| The photo handle drifted away from the finger. | The handle travels with the touch. At the ends the last strip of the picture moves past the handle so either photo can fill the circle. |
 
 ## Additional browser checks
 
-Separate scripted runs of the final offline file used ordinary inputs in
-Chromium at 1320 × 860 and touch-enabled WebKit at 390 × 844. Neither made
-HTTP requests. These steps describe the coverage and contain spoilers.
+These are separate from the independent play. Two scripted journeys used
+the final offline HTML with mouse input in Chromium at 480 × 480 and
+touch-enabled WebKit at 390 × 844. Both reached 5/5 with no HTTP requests
+or page errors.
 
-1. Visit both ports before opening the letter, including the harbour. Return
-   to Lisbon. Read the letter, inspect the print and visit the café and shop.
-2. Turn the upper left tile once and reload. Turn upper left twice, upper right
-   once, lower left twice and lower right three times. Read the diary.
-3. On desktop, travel via Madalena, take the deckhand's pennant and board
-   the boat. Try the wrong tail, then focus on the star. On mobile, travel
-   directly to Horta, try taking a picture too early, then slide to dusk.
-4. Paint one section, reload and complete the wall. Return to the workshop.
-   Slide the divider, try the wrong port and wrong evidence, then solve
-   the case and read the next letter. Reload the journal and revisit the wall.
-5. On desktop, take the other photo and switch between both journal prints.
-   In both browsers cancel a restart, then confirm a fresh trip.
+1. Visit both ports before the letter, including the harbour, and return
+   to Lisbon. Open the letter, examine the print, visit the café and shop.
+2. Turn the upper left tile once and reload. Interrupt the puzzle with
+   Atlas and Resume via the globe and again via the Atlantic notes.
+   Turn upper left twice, upper right once, lower left twice, lower right
+   three times. Read the diary.
+3. Go via the deckhand in Madalena and board the boat in Chromium. Try
+   the wrong tail and focus on the star. In WebKit go straight to Horta
+   and the hotel, press the shutter early and then slide to dusk.
+4. Paint one section, reload and finish the wall. Compare the prints at
+   the workshop. Check the divider at x = 160, 240, 320 and both stops.
+   Try the wrong port and evidence, close the case and open the Iceland
+   letter. Reload the journal and revisit the mural.
+5. In Chromium take the second photograph and switch between the two
+   prints. In both engines cancel a restart and then confirm a new trip.
 
-[Touch layout and comparison](phone-compare.png) · [Hotel at dusk](balcony.png) · [Saved print](whale.png)
+A separate layout audit used prepared states for 118 views in each engine.
+It measured text lines and control rectangles, checked overlaps and found
+a maximum corner radius of 234.8 px against the 240 px limit. Every measured
+button and input was at least 72 × 66 in native coordinates.
 
-The browser's reading panel extends beyond the round illustration. These
-passes do not establish memory use, load time or touch behaviour on the board.
+The opening screen was also checked in both engines at 1280 × 720, 320 × 568,
+480 × 480 and 812 × 375, with and without reduced motion. The pages did
+not scroll. Beyond the one-pixel antialiasing edge, every outside pixel
+was black. Corner taps stayed on the title. Frames half a second apart
+differed with motion enabled and matched with reduced motion.
+
+These checks cover the browser build. They do not establish memory use,
+frame rate, SD access, or touch behaviour on the board.

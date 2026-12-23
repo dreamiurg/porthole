@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const rules = readFileSync(new URL('chapter.js', import.meta.url), 'utf8');
-const {start, restore, turn, record, travel, goal, scenes} = runInNewContext(rules + '\nchapter', {});
+const {start, restore, turn, record, travel, goal, scenes, follow} = runInNewContext(rules + '\nchapter', {});
 
 test('tile turns survive a break, and solving the panel fixes the pattern', () => {
   const trip = start();
@@ -53,6 +53,9 @@ test('a damaged page or back link never prevents loading a valid trip', () => {
   assert.equal(next.clues.join(),'letter');
   trip.scene='photo';
   assert.equal(restore(JSON.stringify(trip)).trail.join(),'journal');
+  trip.scene='help';
+  trip.pages={help:1e20,menu:1,globe:52,journal:3,photo:1,letter:1e12};
+  assert.deepEqual({...restore(JSON.stringify(trip)).pages},{photo:1});
 });
 
 test('sightseeing before opening the letter neither spoils nor skips the case', () => {
@@ -77,7 +80,7 @@ test('every story choice has a destination, both before and after discoveries', 
     const pages=scenes(trip);
     for (const [id,page] of Object.entries(pages)) {
       for (const [label,to] of page.options) {
-        if (['journal','back','+paint'].includes(to)) continue;
+        if (['journal','resume','+paint'].includes(to)) continue;
         const key=to.startsWith('@') ? to.slice(1) : to;
         assert.ok(Object.hasOwn(pages,key), id+' / '+label+' goes nowhere');
         if (to.startsWith('@')) {
@@ -87,5 +90,50 @@ test('every story choice has a destination, both before and after discoveries', 
         }
       }
     }
+  }
+});
+
+test('round story pages resume across the journal and an old save still opens', () => {
+  const before = start();
+  delete before.pages;
+  const trip = restore(JSON.stringify(before));
+  follow(trip,'letter');
+  trip.pages.letter = 1;
+  follow(trip,'menu');
+  follow(trip,'journal');
+  const next = restore(JSON.stringify(trip));
+  follow(next,'letter');
+  assert.equal(next.pages.letter,1);
+  assert.equal(next.clues.join(),'letter');
+  travel(next,'horta');
+  assert.equal(Object.keys(next.pages).length,0);
+  assert.equal(next.clues.join(),'letter');
+});
+
+test('walking out of a shop returns to the street without replaying its introduction', () => {
+  const trip = start();
+  follow(trip,'letter');
+  travel(trip,'lisbon');
+  trip.pages.lisbon = 1;
+  follow(trip,'cafe');
+  trip.pages.cafe = 1;
+  travel(trip,'lisbon');
+  assert.deepEqual({...trip.pages},{lisbon:1});
+  travel(trip,'horta');
+  travel(trip,'lisbon');
+  assert.deepEqual(Object.keys(trip.pages),[]);
+});
+
+test('resuming from map notes goes straight to the interrupted story page', () => {
+  for (const route of [['menu','globe'],['atlantic','globe']]) {
+    const trip = start();
+    follow(trip,'letter');
+    trip.pages.letter = 1;
+    for (const stop of route) follow(trip,stop);
+    trip.pages.globe = 1;
+    follow(trip,scenes(trip).globe.options.at(-1)[1]);
+    assert.equal(trip.scene,'letter');
+    assert.equal(trip.pages.letter,1);
+    assert.deepEqual([...trip.trail],['arrival']);
   }
 });

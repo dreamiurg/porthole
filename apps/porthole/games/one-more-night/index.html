@@ -3,59 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#091925">
+<meta name="theme-color" content="#000000">
 <title>The Wrong Island · One More Night</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="plane" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 16l10-2L8 3l3-1 8 11 8-1q4 0 4 2.6t-4 2.8l-8 1L12 30l-3-1 3-11-8 .4-2 4H0L1 17 0 12h2z"/></symbol>
-  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
-  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7zM10 10l4 4"/></symbol>
-  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5Q17 3 12 6v15"/></symbol>
-  <symbol id="more" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
-  <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-  <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
-  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 0 2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></symbol>
-  <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<svg width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="case" viewBox="0 0 24 24">
+    <path fill="#ffdf8a" d="M7 1h10v2h2v5h-3V4H8v4H5V3h2z"/>
+    <path fill="#bc5828" d="M1 9h22v11h-2v2H3v-2H1z"/>
+    <path fill="#fcaa4c" d="M1 9h2V7h18v2h2v5H1z"/>
+    <path fill="#ffe791" d="M3 7h18v2H3zM1 17h3v3H1zm19 0h3v3h-3z"/>
+    <path fill="#653343" d="M1 14h22v2H1zM5 8h3v13H5zm11 0h3v13h-3z"/>
+    <path fill="#ffe791" d="M5 13h3v4H5zm11 0h3v4h-3z"/>
+  </symbol>
+  <symbol id="back" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M2 11h2V9h2V7h2V5h2V3h3v6h9v6h-9v6h-3v-2H8v-2H6v-2H4v-2H2z"/>
+  </symbol>
+  <symbol id="more" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M5 3h4v2h3v2h3v2h3v2h2v2h-2v2h-3v2h-3v2H9v2H5z"/>
+  </symbol>
+  <symbol id="book" viewBox="0 0 24 24">
+    <path fill="#ed9745" d="M1 5h22v15H1zM9 20h6v2H9z"/>
+    <path fill="#fff2bd" d="M2 3h7v1h2v14H9v-1H2zm11 1h2V3h7v14h-7v1h-2z"/>
+    <path fill="#ac5830" d="M4 7h5v2H4zm0 4h5v2H4zm11-4h5v2h-5zm0 4h5v2h-5z"/>
+  </symbol>
+  <symbol id="world" viewBox="0 0 24 24">
+    <path fill="#72dfff" d="M8 1h8v2h4v3h2v3h1v6h-1v3h-2v3h-4v2H8v-2H4v-3H2v-3H1V9h1V6h2V3h4z"/>
+    <path fill="#2187cc" d="M2 13h2v2h3v2h4v2h7v-2h3v-4h2v2h-1v3h-2v3h-4v2H8v-2H4v-3H2z"/>
+    <path fill="#ade56d" d="M4 6h6v3H8v4H4zm13-3h3v3h2v4h-4v-2h-5V5h4zm-3 8h6v4h-3v4h-5v-4h-2v-3h4z"/>
+    <path fill="#fff6b2" d="M7 3h6v2H7z"/>
+  </symbol>
+  <symbol id="mail" viewBox="0 0 24 24">
+    <path fill="#713545" d="M1 4h22v16H1z"/><path fill="#fff4ce" d="M2 6h20v12H2z"/>
+    <path fill="#b27957" d="M2 6h3v2h3v2h3v2H8v-2H5V8H2zm20 0h-3v2h-3v2h-3v2h3v-2h3V8h3z"/>
+    <path fill="#d2352c" d="M10 10h4v1h1v4h-1v1h-4v-1H9v-4h1z"/>
+  </symbol>
+  <symbol id="eye" viewBox="0 0 24 24">
+    <path fill="#fff2bd" d="M1 10h2V8h2V6h3V5h8v1h3v2h2v2h2v4h-2v2h-2v2h-3v1H8v-1H5v-2H3v-2H1z"/>
+    <path fill="#126773" d="M9 6h6v2h2v8h-2v2H9v-2H7V8h2z"/><path fill="#101d35" d="M9 9h6v6H9z"/>
+    <path fill="white" d="M9 8h3v3H9z"/>
+  </symbol>
 </svg>
-<div class="wrap">
-<header>
-  <div class="wordmark"><svg><use href="#plane"/></svg>One More <em>Night</em></div>
-  <nav aria-label="Travel tools">
-    <button data-go="globe"><svg><use href="#compass"/></svg>Atlas</button>
-    <button data-go="journal"><svg><use href="#book"/></svg>Journal</button>
-    <button data-go="menu" aria-label="Journey menu"><svg><use href="#more"/></svg></button>
-  </nav>
-</header>
-<main>
-  <div class="stage">
-    <div class="frame">
-      <div id="lens" role="group" aria-label="Travel scene"></div>
-    </div>
-    <div class="location"><svg><use href="#pin"/></svg><span id="where"></span><span id="coords"></span></div>
-  </div>
-  <section aria-labelledby="title" class="reading">
-    <div class="eyebrow" id="tag"></div>
-    <h1 id="title" tabindex="-1"></h1>
-    <p id="prose"></p>
-    <aside id="speech"><b>Eugene</b><q id="voice"></q></aside>
-    <p id="note"></p>
-    <div id="choices"></div>
-    <div id="feedback" role="status"></div>
-  </section>
+<main id="screen" aria-label="One More Night" tabindex="-1">
+  <div id="lens" role="group"></div>
+  <div id="hud"></div>
+  <div id="feedback" role="status"></div>
+  <noscript>Enable JavaScript to play.</noscript>
 </main>
-<footer>
-  <span class="chapter">01 <i></i> The Wrong Island</span>
-  <span class="discoveries" id="progress"></span>
-  <span class="save"><svg><use href="#check"/></svg><span id="saved">Saved on this device</span></span>
-</footer>
-</div>
-<noscript>This adventure needs JavaScript enabled in your browser.</noscript>
 <script src="land.js"></script>
 <script src="atlas.js"></script>
 <script src="camera.js"></script>
+<script src="ambient.js"></script>
+<script src="title.js"></script>
 <script src="chapter.js"></script>
 <script src="game.js"></script>
 </body>

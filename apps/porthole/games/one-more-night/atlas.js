@@ -14,7 +14,7 @@ function drawAtlas(root, level, visited, onPick) {
   }
 
   view.land = land;
-  view.tag(120, 24, "▲ N", atlasColors.gold);
+  view.tag(120, 21, "▲ N", atlasColors.gold);
   if (level === "globe") {
     view.samples = new Uint32Array(view.ids.length);
     view.map.style.cursor = "grab";
@@ -27,7 +27,7 @@ function drawAtlas(root, level, visited, onPick) {
 }
 
 function atlasScreen(root) {
-  const { ink, cream } = atlasColors;
+  const { ink, cream, gold } = atlasColors;
   function element(tag, css) {
     const el = document.createElement(tag);
     el.style.cssText = "position:absolute;box-sizing:border-box;" + css;
@@ -39,19 +39,19 @@ function atlasScreen(root) {
   const ctx = map.getContext("2d");
   const pixels = ctx.createImageData(240, 240);
   const ids = new Uint8Array(240 * 240);
-  function move(el, x, y) {
-    el.style.left = x / 2.4 + "%";
-    el.style.top = y / 2.4 + "%";
-  }
   function tag(x, y, name, color, go) {
     const el = element(go ? "button" : "span",
       "transform:translate(-50%,-50%);font:750 4.7cqw/1.15 system-ui,sans-serif;" +
       "background:none;border:0;padding:0;width:max-content;max-width:62%;text-align:center;" +
+      "white-space:pre-line;text-wrap:balance;" +
       (go ? "cursor:pointer;min-width:16%;min-height:16%;touch-action:manipulation" : "pointer-events:none"));
-    move(el, x, y);
+    el.style.left = x / 2.4 + "%";
+    el.style.top = y / 2.4 + "%";
     const label = document.createElement("span");
-    label.style.cssText = "display:block;border-radius:2cqw;padding:1cqw 2cqw;background:" + ink + ";color:" + color +
-      (go ? ";border:.45cqw solid " + cream + ";box-shadow:0 .65cqw 0 #051630" : "");
+    label.style.cssText = "display:block;border-radius:2.3cqw;" + (go ?
+      "padding:2.2cqw 2.6cqw;background:" + gold + ";color:" + ink + ";border:.5cqw solid " + cream +
+      ";box-shadow:0 .8cqw 0 #904d25,0 .8cqw 0 .5cqw " + ink :
+      "padding:1cqw 2cqw;background:" + ink + ";color:" + color);
     label.textContent = name;
     el.append(label);
     if (go) {
@@ -70,7 +70,7 @@ function atlasScreen(root) {
     return [(e.clientX - rect.left) * 240 / rect.width, (e.clientY - rect.top) * 240 / rect.height];
   }
 
-  return { ctx, pixels, ids, map, tag, pin, move, local };
+  return { ctx, pixels, ids, map, tag, pin, local, element };
 }
 
 // Reverse the orthographic projection to avoid seams when dragging across the date line.
@@ -146,9 +146,35 @@ function atlasPaint(view, selected = 0) {
   ctx.putImageData(pixels, 0, 0);
 }
 
+function atlasFlight(view, start, end) {
+  const path = `M${start} Q120 68 ${end}`;
+  view.ctx.setLineDash([4, 4]);
+  view.ctx.stroke(new Path2D(path));
+  view.ctx.setLineDash([]);
+
+  // A single curve locates both the dashes and the plane. Its SVG clock
+  // belongs to this map and disappears when the player leaves the chart.
+  const layer = view.element("div", "inset:0;pointer-events:none");
+  layer.setAttribute("aria-hidden", "true");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = still ? "" : `
+    <animateMotion path="${path}" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.88;1" dur="6s" repeatCount="indefinite"/>`;
+  layer.innerHTML = `<svg viewBox="0 0 240 240" style="width:100%;height:100%;stroke:none;shape-rendering:crispEdges">
+    <g transform="${still ? "translate(116 94)" : ""}">
+      ${motion}
+      <g style="filter:drop-shadow(0 2px 1px #082643)">
+        <path fill="#fff3cf" d="M-15 0h2v-2h3v-2h8v-2h-2v-2h-2v-2h6v2h2v2h2v2h6v-2h2v-2h3v10h-3v2H-12V2h-3Z
+          M-2 4h6v2H2v2H0v2h-6V8h2V6h2Z"/>
+        <path fill="#f44432" d="M-12 2h24v2h-24ZM-6-10h6v2h-6ZM-6 8h6v2h-6ZM12-8h3v6h-3Z"/>
+        <path fill="#0b2941" d="M-13-2h5v2h-5Zm7 0h2v2h-2Zm4 0h2v2h-2Zm4 0h2v2H2Zm4 0h2v2H6Z"/>
+      </g>
+    </g></svg>`;
+}
+
 function atlasChart(view, visited, onPick) {
   const { ctx, map, pin, tag, local, spec } = view;
-  const { ink, cream, gold, mint } = atlasColors;
+  const { cream, gold, mint } = atlasColors;
   const { lisbon, horta, madalena } = chapter.places;
   const ocean = spec === omnLand.atlantic;
   const point = (lon, lat) => [120 + (lon - spec.lon) * 120 * Math.cos(spec.lat * Math.PI / 180) / spec.span,
@@ -156,29 +182,22 @@ function atlasChart(view, visited, onPick) {
   const left = point(...horta.point), right = point(...(ocean ? lisbon : madalena).point);
   const west = ocean ? "islands" : "horta", east = ocean ? "lisbon" : "madalena";
   ctx.strokeStyle = cream; ctx.lineWidth = 1.6;
-  ctx.beginPath();
   if (ocean) {
-    ctx.setLineDash([4, 4]);
-    ctx.moveTo(...right); ctx.quadraticCurveTo(120, 68, ...left); ctx.stroke();
-    const plane = [
-      "    rr     r ", "     ##    r ", "      ##  ## ",
-      "  ########## ", " #bbbb#######", "  rrrrrrrrr  ",
-      "      ##     ", "     ##      ", "    rr       ",
-    ];
-    plane.forEach((row, y) => [...row].forEach((p, x) => {
-      if (p === " ") return;
-      ctx.fillStyle = p === "r" ? "#ed3529" : p === "b" ? ink : cream;
-      ctx.fillRect(102 + x * 2, 85 + y * 2, 2, 2);
-    }));
-    tag(166, 76, "Portugal", gold);
-    tag(211, 99, "Spain", cream);
-    tag(120, 195, "Atlantic", mint);
+    atlasFlight(view, right, left);
+    ctx.strokeStyle = gold;
+    ctx.beginPath(); ctx.moveTo(151, 69); ctx.lineTo(182, 104); ctx.stroke();
+    tag(135, 61, "Portugal", gold);
+    tag(207, 96, "Spain", cream);
+    tag(120, 188, "Atlantic", mint);
+    tag(120, 209, "Tap a destination", cream);
     map.setAttribute("aria-label", "Portugal and the route west from Lisbon to the Azores.");
   } else {
+    ctx.beginPath();
     ctx.moveTo(...left); ctx.lineTo(61, 156); ctx.moveTo(...right); ctx.lineTo(155, 171); ctx.stroke();
     tag(67, 86, "Faial", gold);
     tag(171, 105, "Pico", gold);
-    tag(120, 205, "Azores", mint);
+    tag(120, 55, "Azores", mint);
+    tag(120, 205, "Tap a port", cream);
     map.setAttribute("aria-label", "Horta on Faial lies west of Madalena on Pico.");
   }
   pin(left, visited.includes("horta") || (ocean && visited.includes("madalena")));
@@ -193,31 +212,32 @@ function atlasChart(view, visited, onPick) {
 }
 
 function atlasGlobe(view, visited, onPick) {
-  const { map, ids, tag, pin, move, local } = view;
+  const { map, ids, tag, pin, ctx, local } = view;
   let lon = -11, lat = 21, selected = 0, marker, drag, visible;
-  const link = tag(120, 60, "Portugal", atlasColors.cream, () => visible ? onPick("atlantic") : turn(-11, 21));
-  const name = tag(120, 185, "", atlasColors.mint);
+  const link = tag(120, 55, "Portugal", atlasColors.cream, () => visible ? onPick("atlantic") : turn(-11, 21));
+  link.style.maxWidth = "38%";
+  const name = tag(120, 181, "", atlasColors.mint);
   name.setAttribute("aria-live", "polite");
   function spin() {
     marker = atlasProject(view, lon, lat);
     atlasPaint(view, selected);
     const [x, y, z] = marker;
-    const by = y > 82 ? y - 25 : y + 25;
-    // Reserve the north and back controls, including the circular crop on the far corners.
-    visible = z > .5 && y > 39 && (x > 103 || by > 94) &&
-              Math.hypot(Math.abs(x - 120) + 32, Math.abs(by - 120) + 20) < 118;
-    if (visible) pin(marker, visited.includes("lisbon"));
-    move(link, visible ? x : 120, visible ? by : 193);
-    link.hidden = !!selected && (!visible || y > 150);
+    // Keep the route control still between Back and Info as the world moves.
+    visible = z > 0 && Math.abs(x - 120) < 38 && y > 80 && y < 137;
+    if (visible) {
+      ctx.strokeStyle = atlasColors.cream;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(120, 55); ctx.lineTo(x, y); ctx.stroke();
+      pin(marker, visited.includes("lisbon"));
+    }
     link.firstChild.textContent = visible ? "Portugal" : "Find Portugal";
-    name.hidden = !selected;
-    name.firstChild.textContent = selected ? omnLand.names[selected] : "";
+    const text = selected ? omnLand.names[selected] : "Drag to spin\nTap a country";
+    if (name.firstChild.textContent !== text) name.firstChild.textContent = text;
   }
   function turn(x, y) {
     lat = Math.max(-90, Math.min(90, y));
     lon = ((x + 180) % 360 + 360) % 360 - 180;
-    selected = 0;
-    spin();
+    selected = 0; spin();
   }
   map.tabIndex = 0;
   map.setAttribute("aria-label", "Drag or use arrow keys to spin Earth. Tap a country to learn its name.");

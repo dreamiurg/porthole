@@ -1,0 +1,227 @@
+000.png  open The-Wrong-Island.html
+001.png  tap 90 119
+002.png  tap 91 112
+003.png  reload
+004.png  tap 332 386
+005.png  tap 341 248
+006.png  tap 300 412
+007.png  tap 90 109
+008.png  tap 242 399
+009.png  drag 121 383 93 105
+010.png  hold 230 399 820
+011.png  tap 224 401
+012.png  tap 146 370
+013.png  tap 336 264
+014.png  tap 260 403
+015.png  tap 260 406
+016.png  tap 252 409
+017.png  tap 230 400
+018.png  tap 139 211
+019.png  tap 238 399
+020.png  tap 315 379
+021.png  tap 126 327
+022.png  tap 205 409
+023.png  tap 137 338
+024.png  tap 134 360
+025.png  tap 353 231
+026.png  tap 237 408
+027.png  tap 402 289
+028.png  tap 340 245
+029.png  tap 241 388
+030.png  tap 236 395
+031.png  tap 219 222
+032.png  tap 174 223
+033.png  tap 174 223
+034.png  tap 291 222
+035.png  tap 170 334
+036.png  tap 168 337
+037.png  reload
+038.png  tap 322 352
+039.png  tap 322 352
+040.png  tap 322 352
+041.png  tap 222 391
+042.png  tap 156 362
+043.png  tap 238 400
+044.png  tap 145 360
+045.png  tap 91 233
+046.png  tap 309 348
+047.png  tap 253 407
+048.png  tap 246 391
+049.png  tap 265 364
+050.png  tap 132 383
+051.png  tap 238 399
+052.png  tap 237 402
+053.png  tap 231 401
+054.png  tap 192 188
+055.png  tap 234 408
+056.png  tap 235 393
+057.png  tap 240 414
+058.png  drag 414 167 423 183
+059.png  drag 169 86 289 99
+060.png  wait 120
+061.png  tap 253 406
+062.png  tap 252 404
+063.png  tap 149 368
+064.png  tap 319 363
+065.png  tap 226 397
+066.png  tap 371 320
+067.png  tap 248 389
+068.png  tap 225 389
+069.png  tap 431 229
+070.png  tap 245 399
+071.png  tap 122 232
+072.png  tap 242 410
+073.png  tap 241 413
+074.png  reload
+075.png  tap 330 361
+076.png  tap 128 327
+077.png  tap 138 359
+078.png  tap 248 393
+079.png  drag 107 331 386 342
+080.png  drag 365 298 124 289
+081.png  drag 131 361 394 371
+082.png  wait 50
+083.png  tap 242 403
+084.png  tap 132 369
+085.png  tap 229 397
+086.png  tap 402 289
+087.png  tap 234 400
+088.png  tap 229 364
+089.png  tap 236 407
+090.png  tap 220 392
+091.png  drag 244 240 95 239
+092.png  drag 78 312 376 309
+093.png  tap 224 390
+094.png  tap 244 200
+095.png  tap 148 362
+096.png  tap 231 290
+097.png  tap 327 380
+098.png  tap 226 392
+099.png  tap 146 370
+100.png  tap 233 398
+101.png  tap 248 401
+102.png  tap 134 369
+103.png  tap 216 390
+104.png  tap 248 396
+105.png  tap 221 397
+106.png  tap 130 365
+107.png  tap 373 113
+108.png  tap 341 281
+109.png  tap 147 375
+110.png  tap 357 292
+111.png  tap 318 368
+112.png  reload
+113.png  tap 248 399
+114.png  tap 251 405
+115.png  tap 235 401
+116.png  tap 247 398
+117.png  tap 350 358
+118.png  tap 236 403
+119.png  tap 144 194
+120.png  tap 249 395
+121.png  tap 342 370
+122.png  tap 402 289
+123.png  tap 213 393
+124.png  tap 238 408
+125.png  tap 167 228
+126.png  tap 166 223
+127.png  tap 165 222
+128.png  tap 312 229
+129.png  tap 368 110
+130.png  tap 133 214
+131.png  tap 297 250
+132.png  tap 275 256
+133.png  tap 381 111
+134.png  tap 316 368
+135.png  tap 185 352
+136.png  tap 183 356
+137.png  tap 303 352
+138.png  tap 314 346
+139.png  tap 315 346
+140.png  tap 243 80
+141.png  tap 148 359
+142.png  tap 241 406
+143.png  tap 148 370
+144.png  tap 101 307
+145.png  tap 111 306
+146.png  tap 232 403
+147.png  tap 234 399
+148.png  tap 127 289
+149.png  tap 253 393
+150.png  tap 259 399
+151.png  tap 382 345
+152.png  tap 257 389
+153.png  tap 228 402
+154.png  tap 115 222
+155.png  reload
+156.png  tap 133 228
+157.png  tap 268 427
+158.png  tap 239 407
+159.png  tap 150 369
+160.png  tap 142 354
+161.png  tap 244 401
+162.png  drag 171 282 147 369
+163.png  drag 241 374 237 289
+164.png  drag 302 283 338 374
+165.png  wait 200
+166.png  tap 238 405
+167.png  tap 144 363
+168.png  tap 240 400
+169.png  tap 402 289
+170.png  tap 227 403
+171.png  tap 228 359
+172.png  tap 234 406
+173.png  tap 256 401
+174.png  drag 240 314 86 311
+175.png  drag 84 310 395 310
+176.png  drag 395 310 166 308
+177.png  tap 241 387
+178.png  tap 221 291
+179.png  tap 145 361
+180.png  tap 237 415
+181.png  tap 240 393
+182.png  tap 153 366
+183.png  tap 243 405
+184.png  tap 229 397
+185.png  tap 230 393
+186.png  tap 158 367
+187.png  open The-Wrong-Island.html
+188.png  double 235 398 90
+189.png  tap 240 64
+190.png  tap 236 403
+191.png  double 244 390 95
+192.png  tap 332 373
+193.png  tap 228 392
+194.png  tap 402 289
+195.png  tap 244 396
+196.png  tap 244 398
+197.png  double 174 211 93
+198.png  tap 166 218
+199.png  tap 300 214
+200.png  double 182 343 90
+201.png  double 334 362 96
+202.png  tap 325 355
+203.png  tap 243 80
+204.png  tap 148 359
+205.png  tap 241 406
+206.png  tap 148 370
+207.png  tap 101 307
+208.png  tap 111 306
+209.png  tap 232 403
+210.png  tap 234 399
+211.png  tap 382 345
+212.png  tap 257 389
+213.png  tap 228 402
+214.png  tap 133 228
+215.png  tap 268 427
+216.png  tap 239 407
+217.png  tap 150 369
+218.png  tap 142 354
+219.png  tap 244 401
+220.png  drag 164 286 152 369
+221.png  drag 341 361 357 287
+222.png  down 224 287
+223.png  move 237 353
+224.png  move 244 412
+225.png  up
+226.png  tap 244 412

@@ -131,7 +131,7 @@ const whaleStyles = `
   background:linear-gradient(transparent 13%, #3198ed 24%, #83c8f5 36%, transparent 43%);
 }
 .whale-camera .hours {
-  position:absolute; top:8.5%; left:32%; width:44%; height:15%;
+  position:absolute; top:10%; left:31%; width:38%; height:15%;
   display:flex; align-items:center; justify-content:center;
 }
 .whale-camera .hours input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; cursor:pointer; }
@@ -170,7 +170,7 @@ function balconyView(scene) {
     const time = hours.valueAsNumber;
     hours.setAttribute("aria-valuetext", ["Day", "Afternoon", "Dusk"][time]);
     scene.querySelector(".light").style.opacity = [1, 0.45, 0][time];
-    thumb.style.left = `calc(${time * 38}% + .25cqw)`;
+    thumb.style.left = `calc(${time * 36}% + .25cqw)`;
     thumb.style.background = ["#ffe068", "#ffc047", "#ff8e38"][time];
     whale.style.visibility = time === 2 ? "visible" : "hidden";
     finder.setAttribute("aria-label", time === 2 ? "Tail with a white star" : "Open water");

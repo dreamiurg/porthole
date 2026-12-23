@@ -9,7 +9,7 @@ const chapter = {};
   };
   const start = () => ({
     scene: 'arrival', place: 'lisbon', visited: ['lisbon'], clues: [],
-    tiles: [1, 3, 2, 1], paint: 0, trail: [],
+    tiles: [1, 3, 2, 1], paint: 0, trail: [], pages: {},
   });
   function restore(raw) {
     try {
@@ -20,7 +20,10 @@ const chapter = {};
           && typeof s.scene === 'string' && Number.isInteger(s.paint) && s.paint >= 0 && s.paint <= 511
           && s.tiles.length === 4 && s.tiles.every(n => Number.isInteger(n) && n >= 0 && n < 4)) {
         const pages = new Set([...Object.keys(scenes(s)), 'journal',
-          'menu','reset','pattern','keepsake','postcard']);
+          'menu','help','reset','pattern','keepsake','postcard']);
+        const last = {menu:0,help:0,reset:0,journal:1,globe:1,atlantic:1,islands:1};
+        s.pages = Object.fromEntries(Object.entries(s.pages || {}).filter(
+          ([id,n]) => pages.has(id) && Number.isInteger(n) && n > 0 && n <= (last[id] ?? 4)));
         s.trail = s.trail.filter(id => pages.has(id));
         if (!pages.has(s.scene)) travel(s,s.place);
         return s;
@@ -38,18 +41,28 @@ const chapter = {};
   }
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
+    const street = s.place === id && s.pages[id];
     s.place = id;
     s.scene = id === 'lisbon' && !s.clues.includes('letter') ? 'arrival' : id;
     s.trail = [];
+    s.pages = street ? {[id]:street} : {};
   }
   function follow(s,to) {
+    if (to==='resume') {
+      do { s.scene=s.trail.pop() || s.place; }
+      while (['menu','globe','atlantic','islands'].includes(s.scene));
+      return;
+    }
     if (s.scene==='deckhand' && to==='ferry') record(s,'pennant');
     if (to==='cafe') record(s,'tart');
     if (to==='letter') record(s,'letter');
     if (to==='ending') record(s,'solved');
     const earlier = s.trail.indexOf(to);
     if (earlier>=0) s.trail.length=earlier;
-    else if (s.scene!==to) s.trail.push(s.scene);
+    else if (s.scene!==to) {
+      s.trail.push(s.scene);
+      delete s.pages[to];
+    }
     s.scene=to;
   }
   function goal(s) {
@@ -81,7 +94,7 @@ const chapter = {};
     return {
       arrival: {
         art:'lisbon:1', tag:'Chapter 01   /   Portugal', title:'The Wrong Island',
-        body:'Eugene has booked one quiet night in Lisbon. On the café table lies an envelope addressed to the two of you.',
+        body:'Eugene booked one quiet night in Lisbon. On the café table lies a letter for the two of you.',
         voice:'I’ve been here eleven minutes. Who could possibly have my address?',
         options:[['Open the letter','letter',[63,84]]],
       },
@@ -99,7 +112,7 @@ const chapter = {};
       lisbon: {
         art:'alfama:0', tag:'Lisbon   /   Alfama', title:'Follow the tiles',
         body:has('mural') ? 'The blue shutters are open. There’s a space in the window of the tile shop, exactly the size of a postcard.' : 'The tram rattles downhill to the water. Pink flowers spill over a café awning. A painted sign swings above a blue door.',
-        options:[['Tile workshop',conclude,[73,52]],['Café','cafe',[30,35]],['Tram to the river','tram',[28,76]]],
+        options:[['Tile workshop',conclude,[76,48,'door'],'Tile shop'],['Café','cafe',[30,42]],['Tram to the river','tram',[29,71],'Tram']],
       },
       cafe: {
         art:'photo:1', tag:'Alfama   /   Café', title:'One for the road',
@@ -109,7 +122,7 @@ const chapter = {};
       },
       tram: {
         art:'lisbon:1', tag:'Alfama   /   Tram stop', title:'Down to the river',
-        body:'From the waterfront you can trace the Tagus west to the Atlantic. The driver points beyond the bridge. “Keep going that way and you’ll be in the Azores. Still Portugal, mind you.”',
+        body:'The driver points west, down the Tagus. “Beyond the bridge, the Atlantic. Beyond that, the Azores. Still Portugal, mind you.”',
         options:[['Find the Azores','atlantic'],['Walk back uphill','@lisbon']],
       },
       studio: {
@@ -132,22 +145,22 @@ const chapter = {};
 
   function islandScenes(s) {
     const has = id => s.clues.includes(id);
-    const crossing = [['Board the ferry','ferry',[71,54]],['Read the chart','islands',[26,65]]];
+    const crossing = [['Board the ferry','ferry',[75,45],'Ferry'],['Read the chart','islands',[23,55],'Chart']];
     return {
       madalena: {
         art:'port:0', tag:'Pico   /   Ferry landing', title:'Madalena',
         body:'The hills across the water are low and green. Behind you, the summit of Pico disappears into cloud. A deckhand calls out, “Westbound for Horta! Room for two.”',
         voice:has('tile') ? 'We’ve come all this way to stand on the wrong side of a photograph.' : 'He said there was room for two. He made no promises about the luggage.',
-        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand']] : crossing,
+        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand',[53,74],'Deckhand']] : crossing,
       },
       deckhand: {
         art:'port:0', tag:'Pico   /   A detour', title:'The red pennant',
-        body:'“I know that star. My sister skippers the red boat in Horta. Show her my pennant and she’ll take you out past the harbour.” He hands you a triangle of sun-bleached cotton.',
+        body:'“I know that star. My sister skippers the red boat in Horta. Show her this pennant and she’ll take you out.”',
         options:[['Take the pennant','ferry'],['Stay in Madalena','@madalena']],
       },
       ferry: {
         art:'water:0', tag:'At sea   /   Westbound', title:'Across the channel',
-        body:'The ferry slips away from Madalena. Look back. A ribbon of cloud wraps around Pico, just below the summit. Ahead, on Faial, the windows of Horta glint in the sun.',
+        body:'Look back at Pico, wreathed in cloud. The ferry sails west. Ahead, on Faial, the windows of Horta glint in the sun.',
         options:[['Step ashore in Horta','@horta']],
       },
     };
@@ -165,7 +178,7 @@ const chapter = {};
         body:!has('tile') ? view+' '+hotel : shot ? 'The photograph is safe in your journal. The harbour wall lies just beyond the jetty. Or try the other viewpoint while the light lasts.' : 'Across the water, Pico fits the photograph. A striped awning shades a hotel balcony. At the pier, a skipper waves you aboard.',
         voice:shot ? '' : 'I’m all for getting closer to nature. Does this room have a balcony?',
         options:!has('tile') ? [['Return to Lisbon','@lisbon'],['Visit the harbour','harbour']] :
-          [['Hotel balcony','balcony',[36,37]],['Skipper’s boat','boat',[72,69]],['Harbour wall','harbour',[44,68]]],
+          [['Hotel balcony','balcony',[41,41],'Balcony'],['Skipper’s boat','boat',[76,64],'Boat'],['Harbour wall','harbour',[32,64,'wall'],'Wall']],
       },
       boat: {
         art:'water:0',tag:'Horta   /   At sea',title:'Three flukes',
@@ -179,7 +192,7 @@ const chapter = {};
       },
       caught: {
         art:s.lastShot==='boat' ? 'water:0' : 'water:1',tag:'Field journal   /   Photograph',title:'There she is.',
-        body:s.lastShot==='boat' ? 'The star flashes white. On the way in, the skipper points to a striped awning above the quay. “That’s where the potter used to sit. He’d watch for her every evening.”' : 'The white star, just where he painted it. You lean back under the striped awning. For a second you can almost see him here, waiting for the light.',
+        body:s.lastShot==='boat' ? 'The star flashes white. Back at the quay, the skipper points to a striped awning. “The potter watched for her there every evening.”' : 'The white star, just where he painted it. Under the striped awning, you can almost see him waiting for the light.',
         options:[['Visit the harbour wall','harbour'],['Another viewpoint','@horta']],
       },
     };
@@ -192,13 +205,13 @@ const chapter = {};
     return {
       harbour: {
         art:wall, tag:'Horta   /   The breakwater',title:has('mural') ? 'Your mark on Faial' : 'A space on the wall',
-        body:has('mural') ? 'The lamps come on. Between a little red sailboat and an octopus, your whale has a permanent home. There’s one person who ought to see it.' : 'Visiting sailors leave a painting on the breakwater before they set sail. There’s an empty rectangle between a sailboat and an octopus.',
+        body:has('mural') ? 'The lamps come on. Your whale has a home between a sailboat and an octopus. There’s someone who ought to see it.' : 'Visiting sailors leave a painting on the breakwater before they set sail. There’s an empty rectangle between a sailboat and an octopus.',
         note:shot || !has('tile') ? '' : 'Find the whale with the white star before you pick up the brush.',
         options:has('mural') ? [['Fly back to Lisbon','@lisbon'],['Stay in Horta','@horta']] : shot ? [['Paint the whale','paint',[52,67]],['Go up the hill','@horta']] : [['Go up the hill','@horta']],
       },
       paint: {
         art:'marina:0', tag:'Horta   /   Studio at sea',title:'A brushful of blue',
-        body:'Use your photograph as a stencil. Sweep your finger or mouse across the empty wall to fill it with blue glaze and gold stars.',
+        body:'Use your photograph as a stencil. Sweep your finger across the empty wall to fill it with blue glaze and gold stars.',
         options:[['Paint a section','+paint']],
       },
     };
@@ -219,13 +232,13 @@ const chapter = {};
       },
       rethink: {
         art:'port:0', tag:'Lisbon   /   A second look',title:'Turn around',
-        body:'“Look at what you saw from the jetty in Madalena. Where is the mountain? And which way was the ferry sailing when Father saw it coming towards him?”',
+        body:'“On Madalena’s jetty, where was the mountain? Which way did the ferry sail to reach Father’s window?”',
         options:[['Try another pin','report'],['Read the diary','diary']],
       },
       explain: {
         art:'photo:0',tag:'Lisbon   /   The evidence',title:'What convinced you?',
         body:'Inês traces the ferry’s wake with a finger. “What puts him on the far side of the channel?”',
-        options:[['The boat came west from Pico','ending'],['The whale had a white star','revisit']],
+        options:[['The ferry sailed west','ending'],['The whale’s white star','revisit']],
       },
       revisit: {
         art:'alfama:1', tag:'Lisbon   /   The evidence', title:'A moving witness',
@@ -251,8 +264,8 @@ const chapter = {};
     return {
       globe: {
         tag:'Travel atlas   /   World', title:'Where next?',
-        body:'Spin the globe with a finger or the arrow keys. Touch a country to see its name. This chapter follows the coast of Portugal out into the Atlantic.',
-        options:[['Zoom to Portugal','atlantic'],['Resume the journey','back']],
+        body:'Drag to spin the globe. Touch a country to see its name. This chapter follows the coast of Portugal out into the Atlantic.',
+        options:[['Zoom to Portugal','atlantic'],['Resume the journey','resume']],
       },
       atlantic: {
         tag:'Travel atlas   /   Portugal', title:'West of Lisbon',
