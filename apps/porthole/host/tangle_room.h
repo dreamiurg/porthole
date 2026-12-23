@@ -47,7 +47,7 @@ inline const gfx::Sprite AVATARS[4] = {{20, 20, AVATAR_PX[0]}, {20, 20, AVATAR_P
 inline std::vector<uint16_t>& fb() { static std::vector<uint16_t> f(480 * 480); return f; }
 
 // The room's air, as a board joins it.
-struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; };
+struct Air { chaos::Bus& bus; const chaos::Faults& f; chaos::Stats* st; chaos::Weather* w; uint64_t seed; Teach* teach; };
 
 // A kid who has finished a match: the title, not the how-to card.
 struct Learned final : Teach { bool due() const override { return false; } void done() override {} };
@@ -63,6 +63,7 @@ struct Board {
   bool off = false;            // its power gone (or its kid took Home)
   bool silent = false;         // still running, its radio cut both ways
   float deg = 0, wobble = 0;
+  float turn = 0;              // how far the wheel is turned off the play page (the how-to card's start)
   int press = 0, px = 80, py = 120;   // frames a finger stays down, and where
   uint32_t tapAt = 0;          // TOGETHER on the title
   bool tapped = false;
@@ -77,12 +78,17 @@ struct Board {
         rng(chaos::stream((uint32_t)(a.seed * 7 + (uint64_t)i))), clock0(c0), period(per) {
     a.bus.ports.push_back(&port);
     snprintf(who.name, sizeof who.name, "%s", NAMES[i % 4]);
+    open(a.teach, 0);
+  }
+  // The kid opens the game at `t`. learned: the title, not the how-to card (these boards go TOGETHER).
+  void open(Teach* teach, uint32_t t) {
     lan::setRadio(&link);
     gfx565::target(fb().data());
-    AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0, false, nullptr, AVATARS, 4};
-    e.teach = &learned;   // the title, not the how-to card: these boards go TOGETHER
+    AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0 + t, false, nullptr, AVATARS, 4};
+    e.teach = teach;
     g->enter(e);
     lan::setRadio(nullptr);   // each Game keeps the radio it entered with
+    off = false;
   }
   Screen screen() const { return g->screen(); }
   // The player's hands this frame: the wheel toward the clear way (with a little wobble), a hop when the way is shut.
@@ -91,7 +97,7 @@ struct Board {
     const int me = g->you();
     const bool playing = screen() == Screen::Play && r.p[me].alive;
     wobble += ((float)rng.below(1000) / 1000 - 0.5f - wobble * 0.1f) * 2;
-    const float aim = playing ? degreesFor(wanted(r, me)) + wobble : 0;
+    const float aim = playing ? degreesFor(wanted(r, me)) + wobble : turn;
     deg += (aim - deg) * 0.4f;
     const Player& p = r.p[me];
     *hop = playing && !p.hopped && blocked(r, p.x + cosf(p.a) * 12, p.y + sinf(p.a) * 12, me) && rng.pct(70);
@@ -138,7 +144,7 @@ struct Board {
     winner = leader(winScore);
   }
   void cut() { silent = true; link.stop(); }   // out of range for good: it hears nothing and nobody hears it
-  void apart(bool a) { port.away = a; }   // out of range a while, its radio on: the party splits, then heals
+  void apart(int side) { port.away = side; }   // out of range a while, its radio on: the party splits, then heals
   void tap(const ui::Box& b) { press = 2; px = b.x + b.w / 2; py = b.y + b.h / 2; }   // over the next frames
   void quit() { g->leave(); off = true; }   // Home: out of the game and the party
 };
@@ -151,12 +157,12 @@ struct Room {
   chaos::Rng rng;
   uint32_t seed;
   std::vector<std::unique_ptr<Board>> b;
-  Room(int n, uint32_t s, const chaos::Faults& faults, chaos::Stats& stats) : f(faults), st(stats), rng(chaos::stream(s)), seed(s) {
+  Room(int n, uint32_t s, const chaos::Faults& faults, chaos::Stats& stats, Teach* teach = &learned) : f(faults), st(stats), rng(chaos::stream(s)), seed(s) {
     bus.stats = &st;
     for (int i = 0; i < n; i++) {
       const uint32_t c0 = rng.pct(25) ? 0xFFFFFFFFu - rng.below(60000) : rng.next();   // some near the uptime wrap
       const uint32_t addr = 0x100u * (uint32_t)(i + 1) + rng.below(0x100);   // board 0 lowest: it hosts
-      b.push_back(std::make_unique<Board>(Air{bus, f, &st, &weather, s}, i, addr, c0, rng.range(30, 45)));
+      b.push_back(std::make_unique<Board>(Air{bus, f, &st, &weather, s, teach}, i, addr, c0, rng.range(30, 45)));
       b.back()->tapAt = 600 + rng.below(1500);
     }
   }

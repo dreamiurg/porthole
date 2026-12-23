@@ -83,6 +83,212 @@ void radioOnlyTogether() {
   CHECK(r[1].link.state() == lan::S_OFF);
 }
 
+// Every string a board draws now sits inside the round glass (the UI audit's boxes, logical px).
+void glass(Board& b) {
+  gfx::textLogEnabled = true; gfx::textLogReset();
+  gfx565::target(fb().data());
+  paint::forget();
+  b.g->render();
+  gfx::textLogEnabled = false;
+  for (int i = 0; i < gfx::textLogCount; i++) {
+    const gfx::TextBox& t = gfx::textLog[i];
+    const bool in = gfx::inCircle(t.x, t.y) && gfx::inCircle(t.x + t.w - 1, t.y) && gfx::inCircle(t.x, t.y + t.h - 1) &&
+                    gfx::inCircle(t.x + t.w - 1, t.y + t.h - 1);
+    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", b.g->screenName(), t.x, t.y, t.w, t.h);
+    CHECK(in);
+  }
+}
+
+// A new kid's first page is the how-to card: another board near (on its own card, or in the lobby) opens the title
+// instead, where TOGETHER is, and no name goes out before the lobby. Alone, the radio is off once the round starts.
+struct New final : Teach { bool due() const override { return true; } void done() override {} } fresh;
+void cardMeetsBoards() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  for (auto& p : r.b) { p->tapAt = 0xFFFFFFFFu; CHECK(p->screen() == Screen::Card); }
+  r[0].port.busy = true;   // its radio held by another job until the other board only listens: its call waits for it
+  r.run(0, 1600);
+  CHECK(r[0].screen() == Screen::Card && r[1].screen() == Screen::Card && r[0].link.state() == lan::S_JOINING);
+  r[0].port.busy = false;
+  r.run(1600, 600);
+  for (auto& p : r.b) {
+    CHECK(p->screen() == Screen::Title && p->g->view().near);
+    const party::Peer* near[1];
+    CHECK(p->g->party().nearby(p->g->view().ms, near, 1) == 1 && !near[0]->name[0]);
+    glass(*p);
+  }
+  r.run(2200, 600);   // past the page's fresh-touch gate
+  r[0].tap(paint::TOGETHER);
+  r.run(2800, 600);
+  CHECK(r[0].screen() == Screen::Lobby && r[0].g->view().lobby.n == 0);   // the other is not in the lobby yet
+  r[1].tap(paint::TOGETHER);
+  r.run(3400, 600);
+  CHECK(r[0].g->view().lobby.n == 1 && !strcmp(r[0].g->view().lobby.name[0], NAMES[1]) && r[0].g->view().lobby.face[0] == &AVATARS[1]);
+  glass(r[0]);
+  // PLAY after meeting a board still teaches: the card, with the radio off.
+  Room s(2, 7, CLEAN, st, &fresh);
+  for (auto& p : s.b) p->tapAt = 0xFFFFFFFFu;
+  s.run(0, 1800);
+  CHECK(s[0].screen() == Screen::Title);
+  s[0].tap(paint::PLAY_UP);
+  s.run(1800, 400);
+  CHECK(s[0].screen() == Screen::Card && s[0].link.state() == lan::S_OFF);
+}
+
+// A friend opens Tangle after the first kid's card is done: that kid's first round listens on, and both find the title.
+void friendOpensLater(uint32_t late) {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
+  r[1].quit();
+  uint32_t t = 0;
+  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
+  CHECK(r[0].screen() == Screen::Play && r[0].link.state() == lan::S_READY);
+  r[0].turn = 0;
+  for (; t < 200000 && r[0].rounds < late; t += 100) r.run(t, 100);
+  r[1].open(&fresh, t);
+  r.run(t, 600); t += 600;
+  CHECK(r[1].screen() == Screen::Title && r[1].g->view().near);
+  for (; t < 300000 && r[0].screen() != Screen::Title; t += 100) r.run(t, 100);
+  CHECK(r[0].screen() == Screen::Title && r[0].g->view().near && r[0].rounds <= late + 1);
+  r[1].tap(paint::TOGETHER);
+  r.run(t, 1200); t += 1200;
+  CHECK(r[1].g->view().lobby.n == 0 && r[1].g->view().lobby.near);   // near, with no name before its lobby
+  glass(r[1]);
+  r[0].tap(paint::TOGETHER);
+  r.run(t, 3000 + party::GATHER_MS);
+  for (auto& p : r.b) CHECK(p->g->together());
+}
+
+// The first match, alone: up to the round that ends it. A friend who opens Tangle on that round's card takes no win away.
+void friendOpensAtTheEnd() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st, &fresh);
+  for (auto& p : r.b) p->tapAt = 0xFFFFFFFFu;
+  r[1].quit();
+  uint32_t t = 0;
+  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
+  r[0].turn = 0;
+  const auto done = [&] {
+    const int best = leader(r[0].g->score());
+    return r[0].screen() == Screen::Over && best >= 0 && r[0].g->score()[best] >= WIN_POINTS;
+  };
+  for (; t < 1200000 && !done(); t += 100) r.run(t, 100);
+  r[1].open(&fresh, t);
+  r.run(t, OVER_MS + 200); t += OVER_MS + 200;
+  CHECK(r[0].screen() == Screen::Win && r[0].g->view().near);
+}
+
+// A board in a match with another cannot be joined: coming into range it ends no first match, only says so in the lobby.
+void othersInAMatch() {
+  chaos::Stats st;
+  Room r(3, 8, CLEAN, st);
+  r[0].quit();
+  r[0].apart(1);
+  r[0].open(&fresh, 0);
+  uint32_t t = 0;
+  for (; t < 20000 && r[0].screen() == Screen::Card; t += 100) { r.run(t, 100); if (t > 6000) r[0].turn = 30; }
+  r[0].turn = 0;
+  for (; !r[1].g->together() && t < 20000; t += 100) r.run(t, 100);
+  CHECK(r[1].g->together() && r[2].g->together() && r[0].screen() == Screen::Play);
+  r[0].apart(0);
+  const uint32_t rounds = r[0].rounds;
+  for (; t < 200000 && r[0].rounds < rounds + 2; t += 100) { r.run(t, 100); CHECK(r[0].screen() != Screen::Title); }
+  CHECK(r[0].rounds == rounds + 2);
+}
+
+// A kid who left the match and came back: the lobby says who is playing, and the friend's AGAIN goes there.
+void comesBack(Teach* teach) {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  CHECK(r[0].g->together());
+  r[1].quit();
+  r.run(t, 5000); t += 5000;
+  r[1].open(teach, t);
+  r.run(t, 1200); t += 1200;
+  CHECK(r[1].screen() == Screen::Title);
+  r[1].tap(paint::TOGETHER);
+  r.run(t, 1500); t += 1500;
+  const auto l = r[1].g->view().lobby;
+  CHECK(r[1].screen() == Screen::Lobby && !l.n && l.busy && !strcmp(l.busy, NAMES[0]));
+  glass(r[1]);
+  for (; t < 1200000 && r[0].screen() != Screen::Win; t += 100) r.run(t, 100);
+  r.run(t, 1000); t += 1000;
+  CHECK(r[0].screen() == Screen::Win && r[0].g->view().near);
+  glass(r[0]);
+  r[0].tap(paint::MAIN);
+  r.run(t, 1200); t += 1200;
+  CHECK(r[0].screen() == Screen::Lobby && r[1].g->view().lobby.n == 1);
+  r.run(t, 3000 + party::GATHER_MS);
+  for (auto& p : r.b) CHECK(p->g->together());
+}
+
+// One of three leaves and comes back: Win says so on both boards left, and the host's AGAIN brings everyone to the lobby.
+// One who leaves again just then strands nobody.
+void comesBackToTwo(int gone, uint32_t odd, bool guest, bool again = false) {
+  chaos::Stats st;
+  Room r(3, 8, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  CHECK(r[gone].g->together());
+  r[gone].quit();
+  const int a = gone ? 0 : 1, b = 3 - gone - a;
+  for (; t < 1200000 && !(r[a].screen() == Screen::Win && r[b].screen() == Screen::Win); t += 100) r.run(t, 100);
+  r.run(t, 1000); t += 1000;
+  CHECK(!r[a].g->view().near);
+  r[gone].open(&learned, t);
+  r.run(t, 600); t += 600;
+  r[gone].tap(paint::TOGETHER);
+  r.run(t, 2500); t += 2500;
+  CHECK(r[gone].g->view().lobby.busy && r[a].g->view().near && r[b].g->view().near);
+  if (guest) r[b].tap(paint::MAIN);   // the guest's waits for the host's, which needs none
+  r.run(t, 500); t += 500;
+  CHECK(r[b].screen() == Screen::Win);
+  r[a].clock0 = (r[a].clock0 & ~1u) + odd;   // on an even and an odd millisecond
+  r[a].tap(paint::MAIN);
+  r.run(t, 200); t += 200;
+  if (again) r[gone].quit();
+  r.run(t, 1300); t += 1300;
+  for (auto& p : r.b) CHECK(p->off || p->screen() == Screen::Lobby);
+  r.run(t, 5000 + party::GATHER_MS);
+  for (auto& p : r.b) CHECK(p->off || (p->g->together() && p->g->party().count() == (again ? 2 : 3)));
+}
+
+// A friend who leaves from Win is no friend waiting: AGAIN plays on.
+void leavesFromWin() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = toWin(r, 9400, 1200000);
+  r.run(t, 1000); t += 1000;
+  r[1].quit();
+  for (int i = 0; i < 40; i++, t += 100) { r.run(t, 100); CHECK(!r[0].g->view().near); }
+  r[0].tap(paint::MAIN);
+  r.run(t, 800);
+  CHECK(r[0].screen() == Screen::Count);
+}
+
+// The home sign held from the round's card on into the count: the hold runs on and leaves; so does one begun on the count.
+void signBetweenRounds() {
+  chaos::Stats st;
+  Room r(2, 6, CLEAN, st);
+  const ui::Box sign{ui::SIGN_CX - 12, ui::SIGN_CY - 11, 24, 22};
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 200000 && !(r[1].screen() == Screen::Over && r[1].g->view().pageMs > OVER_MS - 500); t += 20) r.run(t, 20);
+  CHECK(r[1].screen() == Screen::Over);
+  r[1].tap(sign);   // a tap only says so
+  r.run(t, 200); t += 200;
+  CHECK(!r[1].off && r[1].g->view().holdHome);
+  r[1].px = ui::SIGN_CX; r[1].py = ui::SIGN_CY; r[1].press = 1000;
+  r.run(t, 450); t += 450;
+  CHECK(!r[1].off && r[1].screen() == Screen::Count);
+  r.run(t, 250);
+  CHECK(r[1].off && !r[0].off);
+}
+
 // The rules: a puppet's points mark the grid all the way from where it was, so a head driven into another board's
 // trail goes out, and a gap of lost frames is a straight line, not a hole.
 void puppetsMark(Round& r) {
@@ -125,7 +331,7 @@ void wire() {
   CHECK(!together::valid(&w, sizeof w));
   memset(&w, 0xFF, sizeof w);
   together::held(w);
-  CHECK(w.stage == (uint8_t)together::Stage::Again && w.tracks == together::TRACKS && w.bots == 15 && w.score[0] == 99);
+  CHECK(w.stage == (uint8_t)together::Stage::Lobby && w.tracks == together::TRACKS && w.bots == 15 && w.score[0] == 99);
   for (const together::Track& t : w.track) {
     CHECK(t.seat == 0xFF);
     for (const auto& q : t.pt) { const Ink k = together::unpack(q); CHECK(k.x >= 0 && k.x < 480 && k.y >= 0 && k.y < 480); }
@@ -164,15 +370,42 @@ void splitHeals() {
   uint32_t t = 9400;
   for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
   CHECK(r[2].screen() == Screen::Play);
-  r[2].apart(true);
+  r[2].apart(1);
   r.run(t, party::DROP_MS + 8000);
   t += party::DROP_MS + 8000;
   CHECK(r[2].g->party().amHost());   // alone, it hosts its own match
-  r[2].apart(false);
+  r[2].apart(0);
   r.run(t, 2000);
   t += 2000;
   CHECK(r[2].g->party().gaveWay() == 1 && !r[2].g->party().amHost());
   for (int i = 0; i < 3; i++) CHECK(r[i].g->party().hostIndex() == r[0].g->you());   // board 0, the lowest address
+  t = toWin(r, t, t + 1200000);
+  sameEnd(r);
+}
+
+// Four split two and two, then heal: the pair that gives way takes the host's word on who is gone, and never says of the
+// friend it kept hearing that they left (nor gives their seat to a bot).
+void healKeepsFriend() {
+  chaos::Stats st;
+  Room r(4, 23, CLEAN, st);
+  r.run(0, 9400);
+  uint32_t t = 9400;
+  for (; t < 60000 && !(r[2].screen() == Screen::Play && r[2].g->round().ms > 3000); t += 100) r.run(t, 100);
+  r[2].apart(1); r[3].apart(1);
+  r.run(t, party::DROP_MS + together::LEFT_MS + 2000);
+  t += party::DROP_MS + together::LEFT_MS + 2000;
+  CHECK(r[2].g->party().amHost() && r[0].g->party().amHost());
+  r[2].apart(0); r[3].apart(0);
+  bool flagged = false;
+  for (const uint32_t end = t + 4000; t < end; t += 10) {
+    r.run(t, 10);
+    for (int i : {2, 3}) {
+      const int mate = r[5 - i].g->you();
+      flagged = flagged || r[i].g->party().member(mate).gone;
+      CHECK(r[i].g->view().leftSeat != mate);
+    }
+  }
+  CHECK(flagged && r[2].g->party().gaveWay() == 1);   // the party did mark one so: the case this is about
   t = toWin(r, t, t + 1200000);
   sameEnd(r);
 }
@@ -194,22 +427,6 @@ void hostLeaves() {
   t = toWin(r, t, t + 1200000);
   CHECK(r[2].rounds > before);
   sameEnd(r);
-}
-
-// Every string a board draws now sits inside the round glass (the UI audit's boxes, logical px).
-void glass(Board& b) {
-  gfx::textLogEnabled = true; gfx::textLogReset();
-  gfx565::target(fb().data());
-  paint::forget();
-  b.g->render();
-  gfx::textLogEnabled = false;
-  for (int i = 0; i < gfx::textLogCount; i++) {
-    const gfx::TextBox& t = gfx::textLog[i];
-    const bool in = gfx::inCircle(t.x, t.y) && gfx::inCircle(t.x + t.w - 1, t.y) && gfx::inCircle(t.x, t.y + t.h - 1) &&
-                    gfx::inCircle(t.x + t.w - 1, t.y + t.h - 1);
-    if (!in) printf("  %s: text at %d,%d %dx%d off the glass\n", b.g->screenName(), t.x, t.y, t.w, t.h);
-    CHECK(in);
-  }
 }
 
 void labels() {
@@ -346,11 +563,28 @@ int main() {
   puppets();
   wire();
   radioOnlyTogether();
+  cardMeetsBoards();
+  friendOpensLater(0);
+  friendOpensLater(2);
+  for (int gone : {0, 1, 2})
+    for (uint32_t odd : {0u, 1u}) {
+      comesBackToTwo(gone, odd, true);
+      comesBackToTwo(gone, odd, false);
+    }
+  comesBack(&learned);
+  comesBack(&fresh);   // its how-to card gives way to the title at once
+  comesBackToTwo(0, 0, true, true);
+  comesBackToTwo(2, 1, false, true);
+  friendOpensAtTheEnd();
+  othersInAMatch();
+  leavesFromWin();
+  signBetweenRounds();
   match(2, 6);   // a seed whose two players meet each other's trail (which seeds do moves with the steering)
   match(3, 2);
   match(4, 3);
   silentMidRound();
   splitHeals();
+  healKeepsFriend();
   hostLeaves();
   names();
   leftNotice();

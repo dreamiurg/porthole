@@ -19,17 +19,19 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   the turn starts the round at once from the grip the ring settled on (`Stick::settleOn`, through `nearLevel` like the
   count's). With touch steering kept from the Lab the card is a finger's (`TAP`: "Drag to steer.", a tap starts). The
   first match played to its end (`win()`) is `teach->done()`. Drawn in Phosphor: stroke capitals, a dim lime ring and
-  pill. Together never shows it. `host/test_tangle.cpp` `howtoCard`.
-- The way out is the shell's orange sign at 12 o'clock (`ui::sign565`) on every page: the house (a tap off a round, a
-  hold in one) leaves the game; on the lobby and the Lab's knobs it is the back arrow, to the title.
+  pill. The card also listens for a board near (Together, below): one heard opens the title instead, where TOGETHER is,
+  with "A FRIEND IS NEAR", and PLAY goes back to the card. Together never shows it. `host/test_tangle.cpp` `howtoCard`.
+- The way out is the shell's orange sign at 12 o'clock (`ui::sign565`) on every page: the house (a tap on the title and Win, a
+  hold from the count to the round's card, where a tap says "HOLD TO LEAVE"; the hold runs on from round to round)
+  leaves the game; on the lobby and the Lab's knobs it is the back arrow, to the title.
 - Title: four bots play a round behind the name; PLAY starts a match. PLAY sits a little higher, and under it sit
   TOGETHER, which opens the lobby (Together, below), and LAB, which opens the Lab (below); never gated. A build with no
   radio (the browser) has no TOGETHER.
   With touch steering kept from the Lab, the title and the count say "DRAG A FINGER" and "THE WAY TO GO".
 - Count (1.5 s, `COUNT_MS`): "hold it like you play, then keep still", a ring, and an arrow on your head for the way
   you will go (players start on the diagonals, clear of the score row and the home sign), and "YOU" in your trail's
-  colour beside your head (above it in the lower half, below in the upper), there through the count and the round's
-  first 1.5 s, together too, each board its own (playtest: a young player could not tell which trail was theirs). Straight ahead for the round
+  colour beside your head (above it in the lower half, below in the upper, past the arrow where that points at it),
+  there through the count and the round's first 1.5 s, together too, each board its own (playtest: a young player could not tell which trail was theirs). Straight ahead for the round
   is the hold of the count's last half second, still held at GO, if it is within 18 degrees of level on the steering
   axis (`controls::Stick`, `nearLevel`): a crooked hold is taken as it is; a board tilted further at GO is steering, so
   level is straight ahead. A board never held still starts at 3 s from where it is. A grip changed mid-round and held
@@ -37,7 +39,7 @@ pixel grid, no sprites, no bitmap font. Each line is a core and two flat glow ba
   followed over 6 s (`FOLLOW_DEG`, `FOLLOW_SEC`), so a hand held still never turns the trail by itself.
 - Play: tilt steers (rate control: the tilt sets how fast the trail turns), a tap anywhere but the home sign is the
   round's one hop (500 ms over any line, no trail). Your head's ring is white while the hop is yours and grey once it is
-  used; a tap then says "HOP USED". "TAP TO HOP" shows for the first 6 s of a match's first round.
+  used; a tap then says "HOP USED". "TAP TO HOP" shows, once YOU has gone, for the first 6 s of a match's first round.
   The wall starts closing at 15 s ("WALL IN N") and stops at 70 px at 35 s, so no round stalls. Once you are out the
   bots finish three times faster, and a tap plays the rest at twelve times ("OUT   TAP TO SKIP"). The home sign needs a hold here (a hand on the case may brush it; a tap says
   "HOLD TO LEAVE"), and it lies under the trails, so nothing on the arena is hidden by it.
@@ -117,7 +119,18 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   gather's seconds. The board taps in by itself after `LOOK_MS` (1 s): a board whose radio just started must hear the
   others unlocked first, or a party of four, which locks at once, would be one it never saw gathering and would not take
   (found by `test_tangle_together`). The sign's arrow leaves for the title (the party hears it went, locked or not).
-  The radio is on only while the lobby or a match together is open (`endTogether` stops it): off on the title and solo.
+  Each board has its player's face, dim until in, with the name under it; a board that has sent no name is not listed.
+  The radio is on only while the lobby or a match together is open (`endTogether` stops it), off on the title and solo,
+  with one exception: a kid being taught opens on the how-to card, so never saw TOGETHER. The card (once a visit) says a
+  board is here for `CALL_MS` (1 s from when the radio is up), with no name or face, then listens, through
+  the match its turn starts too. A board heard (one in a match included) opens the title, at once from the card, after
+  the round's card from a round (`met_`), and this board goes on saying so meanwhile, so both kids get there. On that
+  match's Win it says "A FRIEND IS NEAR" and AGAIN goes to the lobby; with nobody near AGAIN and PLAY turn the radio off.
+  A board in a match brings the card to the title too, but never ends a round or takes AGAIN: it cannot be joined yet.
+- A friend who left and came back: the lobby says "<NAME> IS PLAYING" of a board in a match ("A FRIEND IS NEAR" of one on
+  its way). On Win the others read "A FRIEND IS NEAR" (`friendWaits`: a board in the lobby, and room for it), and the
+  host's AGAIN brings everyone to the lobby: it says `Stage::Lobby` for `BRING_MS`, and the guests go
+  too.
 - Seats: party slot i plays seat i (colour COLS[i]); `you_` is the slot. Seats past the party, and a board gone, are
   bots the host runs (a gone board's seat from the next round).
 - Who is authoritative: each board moves and collides only its own trail (its tilt, its hop); the host also runs the
@@ -139,13 +152,15 @@ solo game and never touches the radio. Code: `together.*` (the payload), `game_t
   "WAITING FOR <HOST>" while the others' say "<NAME> WANTS AGAIN". The host gone on the Win page, the next host's AGAIN
   starts it (one tapped while waiting starts it at once). Home leaves the party, as anywhere.
 - Names: each seat's player's profile name beside its colour (`paint::label`): the Win rows (YOU for yours, bots their
-  colour word), the Over card ("BRISA TAKES IT", "BRISA HAS 10", shrunk to fit), and the first three letters under
-  each score in the score row. A name with any letter the stroke font has no glyph for (Ukrainian, a symbol) is its
-  colour word; lowercase is drawn as capitals.
+  colour word), the Over card ("BRISA TAKES IT", "BRISA HAS 10", shrunk to fit), and the whole name under
+  each score in the score row, shrunk to its column (the row sits higher together, clear of the rim). A name with any
+  letter the stroke font has no glyph for (Ukrainian, a symbol) is its colour word; lowercase is drawn as capitals.
 - Left: a member gone (quit or dropped) makes every board left say "<NAME> LEFT  A BOT PLAYS" for `LEFT_MS` (3 s),
   dim, under the trails above the centre (on the Win page in the line under AGAIN).
 - Shared time: no fast-forward or skip while together; out, a board watches ("OUT" without "TAP TO SKIP").
-- Drops: a member gone (`party::Member::gone`) is out at once on every board, and its seat is a bot from the next round.
+- Drops: a member gone (`Game::away`: the party's `gone`, unless this board heard it within `DROP_MS`; a side giving way
+  takes the host's word and can mark a friend it still hears) is out at once on every board, and
+  its seat is a bot from the next round.
   A puppet nobody has spoken of for `QUIET_MS` (3 s) in play is out here, so no round waits on a board in another round.
   The host gone mid-round: its bots go out with it (they are its trails); the next-lowest address hosts, scores the
   round if the old host never did, and runs the bots from the next round.
@@ -197,7 +212,9 @@ synthetic trace. `host/test_chaos_imu.cpp` holds Tangle to zero twitches of a st
 `host/test_tangle_together.cpp`: two, three and four Games on an in-memory radio (`host/tangle_room.h`) through the
 lobby, the lock and whole matches (same scores and winner everywhere, no round past the wall's end plus slack, heads out
 on another board's trail), a board gone silent mid-round, the host gone mid-match, the payload check, and the radio
-untouched before the lobby opens; names (eight letters and a Ukrainian one) on every page inside the glass, the left
+untouched before the lobby opens; the card opening the title for a board near with no name sent, or the first
+match doing so after a round, a friend back in the lobby found by one board or two, the sign tapped and held across a round's end, a healed split never saying a friend still heard left; names (eight letters and a Ukrainian one) on
+every page inside the glass, the left
 notice on every board, Again's rematch with two and three boards, a guest's AGAIN waiting, and the host gone on Win.
 `host/test_chaos_tangle.cpp`: the same room in `host/chaos.h`'s air (`make test` a fast set, `make chaos` the sweep). `host/fuzz.h`'s `tangle` target tampers with the frames of a session.
 Playtests: `tests/playtests/e*_tangle_*.txt`.

@@ -10,10 +10,43 @@ namespace {
 bool has(uint8_t bits, int seat) { return (bits >> seat) & 1; }
 }  // namespace
 
+void Game::radioOn(const char* name) {
+  party_.setMe(name, *name ? me_.avatar : 0);
+  radio_->start(); on_ = true; callMs_ = ms_;
+}
+// Saying a board is here, with no name: the card's first second, and once a board was heard (it may be on its card too,
+// listening) the title and the round before it.
+bool Game::calling() const {
+  return !together_ && ((screen_ == Screen::Card && ms_ - callMs_ < together::CALL_MS) || (screen_ != Screen::Lobby && met_));
+}
+bool Game::someoneNear(bool playing) const {   // playing: in a match, so not to be joined now
+  const party::Peer* near[1];
+  return on_ && party_.nearby(ms_, near, 1, playing);
+}
+const gfx::Sprite* Game::face(int avatar) const { return avatars_ && nAvatars_ > 0 ? &avatars_[avatar % nAvatars_] : nullptr; }
+
+// Member i left, or is silent here too. The side of a healed split that gives way takes the other's word on who is
+// gone, and can hold one so for a moment that this board never stopped hearing: no news (as Rally's).
+bool Game::away(int i) const {
+  const party::Member& m = party_.member(i);
+  return m.gone && (m.quit || ms_ - m.heardMs >= party::DROP_MS);
+}
+
+// A friend to go back to the lobby for. Solo, any board near; together, one that is in there, and room for it.
+bool Game::friendWaits() const {
+  if (!together_) return someoneNear() || (screen_ == Screen::Title && someoneNear(true));   // the lobby says who plays
+  int here = 0;
+  for (int i = 0; i < party_.count(); i++) here += i == you_ || !away(i);
+  const party::Peer* near[party::MAX];
+  const int n = here < party::MAX ? party_.nearby(ms_, near, party::MAX) : 0;
+  for (int i = 0; i < n; i++) if (near[i]->in) return true;   // not one saying goodbye, nor one with no name yet
+  return false;
+}
+
 // TOGETHER on the title: the radio starts, and after LOOK_MS this board is in the party's lobby.
 void Game::openLobby() {
   endTogether();
-  radio_->start(); on_ = true;
+  radioOn(me_.name);
   go(Screen::Lobby);
   lookMs_ = ms_;
 }
@@ -27,9 +60,11 @@ void Game::updateLobby() {
 
 void Game::togetherTick() {
   if (!on_) return;
-  party_.open(screen_ == Screen::Lobby && !together_);
+  if (party_.state() != lan::S_READY) callMs_ = ms_;   // the radio can wait seconds for another radio job
+  party_.open((screen_ == Screen::Lobby && !together_) || calling());
   if (together_) fillWire();
   party_.tick(ms_);
+  if (!together_ && screen_ != Screen::Lobby && someoneNear()) met_ = true;
   if (!together_ && party_.locked() && screen_ == Screen::Lobby) joinParty();
   if (!together_) return;
   hear();
@@ -64,7 +99,7 @@ void Game::hostRound() {
   if (!roundId_) roundId_ = 1;   // 0 is no round yet
   bots_ = 0;
   for (int s = 0; s < MAX_PLAYERS; s++)
-    if (s >= party_.count() || party_.member(s).gone) bots_ = (uint8_t)(bots_ | 1 << s);
+    if (s >= party_.count() || away(s)) bots_ = (uint8_t)(bots_ | 1 << s);
   roundSeed_ = seed_++;
   beginRound(roundSeed_);
   party_.sendNow();
@@ -91,7 +126,7 @@ void Game::beginRound(uint32_t seed) {
   }
   freshRound();
   for (int s = 0; s < MAX_PLAYERS; s++)
-    if (author_[s] < 0 || party_.member(author_[s]).gone) putOut(round_, s, 0);
+    if (author_[s] < 0 || away(author_[s])) putOut(round_, s, 0);
 }
 
 Stage Game::stageNow() const {
@@ -99,7 +134,7 @@ Stage Game::stageNow() const {
     case Screen::Count: return Stage::Count;
     case Screen::Play: return Stage::Play;
     case Screen::Over: return Stage::Over;
-    case Screen::Win: return again_ ? Stage::Again : Stage::Win;
+    case Screen::Win: return bringMs_ ? Stage::Lobby : again_ ? Stage::Again : Stage::Win;
     default: return Stage::Idle;
   }
 }
@@ -144,7 +179,7 @@ void Game::hear() {
   for (int i = 0; i < party_.count(); i++) {
     if (i == you_) continue;
     const party::Member& m = party_.member(i);
-    if (m.gone) { lost(i); continue; }
+    if (away(i)) { lost(i); continue; }
     goneSeen_ = (uint8_t)(goneSeen_ & ~(1 << i));   // back after a split: its next drop is news again
     if (m.gen == gen_[i] || m.len != sizeof(together::Wire)) continue;
     gen_[i] = m.gen;
@@ -175,7 +210,7 @@ void Game::followHost(const together::Wire& w) {
   if (party_.amHost()) return;
   if (rejoin_) { takeParty(w); return; }
   if (screen_ == Screen::Win && !next) return;
-  if (s == Stage::Win || s == Stage::Again) { memcpy(score_, w.score, sizeof score_); scored_ = true; win(); return; }
+  if (s >= Stage::Win) { memcpy(score_, w.score, sizeof score_); scored_ = true; win(); return; }
   if (next) {
     if (screen_ == Screen::Win) rounds_ = matchMs_ = 0;   // a new match
     roundId_ = w.roundId; bots_ = w.bots; roundSeed_ = w.seed;
@@ -197,7 +232,7 @@ void Game::takeParty(const together::Wire& w) {
   leftSeat_ = -1;   // whoever it said left is back
   memcpy(score_, w.score, sizeof score_);
   bots_ = w.bots;
-  if (s == Stage::Win || s == Stage::Again) { roundId_ = w.roundId; scored_ = true; if (screen_ != Screen::Win) win(); return; }
+  if (s >= Stage::Win) { roundId_ = w.roundId; scored_ = true; if (screen_ != Screen::Win) win(); return; }
   if (s == Stage::Count && w.roundId && has(w.bots, you_)) {
     roundId_ = w.roundId; roundSeed_ = w.seed;
     beginRound(w.seed);
@@ -247,7 +282,7 @@ void Game::quiet() {
 
 // A seat a bot plays shows its colour; the one just left keeps its name for the note, and on Win every board here.
 bool Game::named(int s, int left) const {
-  return !has(bots_, s) || s == left || (screen_ == Screen::Win && !party_.member(s).gone);
+  return !has(bots_, s) || s == left || (screen_ == Screen::Win && !away(s));
 }
 
 // Together, what the pages say of the party: each seat's name, a board just gone, AGAIN wanted or waited for.
@@ -259,15 +294,22 @@ void Game::partyView(paint::View& v) const {
   if (screen_ != Screen::Win) return;
   if (again_ && !party_.amHost()) v.waitSeat = party_.hostIndex();
   for (int i = 0; i < party_.count() && v.againSeat < 0; i++)
-    if (i != you_ && !party_.member(i).gone && stage_[i] == (uint8_t)Stage::Again) v.againSeat = i;
+    if (i != you_ && !away(i) && stage_[i] == (uint8_t)Stage::Again) v.againSeat = i;
 }
 
 // The lobby page: the boards on Tangle's lobby, nearest first, who is in, and the gather's seconds.
 void Game::lobbyView(paint::View& v) const {
-  const party::Peer* near[paint::LOBBY_ROWS];
-  v.lobby.n = party_.nearby(ms_, near, paint::LOBBY_ROWS);
-  for (int i = 0; i < v.lobby.n; i++) { v.lobby.name[i] = near[i]->name; v.lobby.in[i] = near[i]->in; }
+  const party::Peer* near[party::NEAR];
+  const int n = party_.nearby(ms_, near, party::NEAR);
+  v.lobby.me = face(me_.avatar);
+  for (int i = 0; i < n && v.lobby.n < paint::LOBBY_ROWS; i++) {
+    if (!near[i]->name[0]) continue;   // still on its how-to card or title
+    int& k = v.lobby.n;
+    v.lobby.name[k] = near[i]->name; v.lobby.face[k] = face(near[i]->avatar); v.lobby.in[k++] = near[i]->in;
+  }
   v.lobby.goIn = (uint8_t)(party_.gathering() ? (party_.msLeft(ms_) + 999) / 1000 : 0);
+  v.lobby.near = n > 0;
+  if (!n && party_.nearby(ms_, near, 1, true)) v.lobby.busy = near[0]->name;
   v.lobby.ready = party_.state() == lan::S_READY;
 }
 }  // namespace tangle

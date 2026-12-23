@@ -61,6 +61,13 @@ class Game final : public App {
   uint8_t score_[MAX_PLAYERS] = {};
   uint32_t seed_ = 1, roundNo_ = 0, rounds_ = 0, matchMs_ = 0;
   uint32_t rawMs_ = 0, ms_ = 0, pageMs_ = 0, stepMs_ = 0, taps_ = 0;
+  // A taught kid's first page, the how-to card, listens for a board near on Tangle's lobby (or on this page): then the
+  // title opens instead, with TOGETHER. Its frames carry no name: that goes out only from the lobby and a match.
+  bool met_ = false;
+  Profile me_{};
+  const gfx::Sprite* avatars_ = nullptr;
+  int nAvatars_ = 0;
+  uint32_t callMs_ = 0;   // the card's call starts here: when the radio came up
   uint32_t lookMs_ = 0;   // the lobby's look starts here: when it opened, or the radio came up
   bool skip_ = false;                      // out, and tapped to see the round end sooner
   uint32_t noHopMs_ = 0, exitTapMs_ = 0;   // a tap with the hop used, a tap on the home sign: their hints
@@ -99,6 +106,8 @@ class Game final : public App {
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together
   bool scored_ = false;                    // score_ holds this round's points (the host's word, or this board's)
+  uint32_t touchMs_ = 0;                   // a finger last on the glass
+  uint32_t bringMs_ = 0;                   // Win: since when this host brings everyone to the lobby, 0 not
   bool again_ = false;                     // AGAIN tapped on the Win page: the host's starts the next match
   uint8_t goneSeen_ = 0;                   // the members already said to have left (a bit a slot)
   uint32_t gaveWay_ = 0;                   // party_.gaveWay() as last seen
@@ -127,7 +136,13 @@ class Game final : public App {
   void freshRound();
   void addPoints();
   void win();
-  bool leaving();
+  bool leaving(const Input& raw);
+  void radioOn(const char* name);
+  bool calling() const;
+  bool someoneNear(bool playing = false) const;
+  bool away(int member) const;
+  bool friendWaits() const;
+  const gfx::Sprite* face(int avatar) const;
   bool teaching() const { return !teach_ || teach_->due(); }   // the shell's due() holds every open in demo mode
   void updateCard();
   void updateTitle(uint32_t dt);

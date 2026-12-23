@@ -22,11 +22,14 @@ constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail t
 // The lobby listens this long before its board is in: a board whose radio just started hears the others unlocked
 // first, or a party that locks at once (four in) would be one it never saw gathering, and it would not take it.
 constexpr uint32_t LOOK_MS = 1000;
+constexpr uint32_t CALL_MS = 1000;       // the how-to card says a board is here (no name) this long, then only listens
+constexpr uint32_t BRING_MS = 400;       // the host's Stage::Lobby on the air before it goes to the lobby
 constexpr uint32_t LEFT_MS = 3000;       // "<NAME> LEFT  A BOT PLAYS" shows this long
 
 // What a board is doing, as the others see it. The host's says where the match is.
-// Again: on the Win page, AGAIN tapped (a guest's waits for the host's).
-enum class Stage : uint8_t { Idle, Count, Play, Over, Win, Again };
+// Again: on the Win page, AGAIN tapped (a guest's waits for the host's). Lobby: the host is off to the lobby, where a
+// friend waits, and everyone comes (a board on older firmware drops those packets and follows once the lobby is on the air).
+enum class Stage : uint8_t { Idle, Count, Play, Over, Win, Again, Lobby };
 enum : uint8_t { ALIVE = 1, HOPPED = 2, AIR_SHIFT = 2 };   // a track's flags; above them its hop's airMs / 20
 
 // One trail this board moves: its newest TAIL points, newest first, each x * 8 with the pen in the low bit and y * 8.
