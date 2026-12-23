@@ -679,6 +679,30 @@ static void warmup() {
   tapBox(h, 80, 12);   // the house answers nothing
   CHECK(h.wantsHome() && h.quizState() == App::QUIZ_ASKING && h.save().answers == 0);
 }
+// A kid still tapping as the round ends turns no card and picks no answer, however long it goes on; a rest, then a tap, does. The house
+// needs no rest.
+static void warmupWaitsForCalm() {
+  Game g;
+  Profile zak = {2, "Zak", 0, 6, 0};
+  SaveSlot none = {nullptr, 0};
+  AppEnter e = {&zak, &zak, &none, 1, NOW, ms, true};
+  e.warmup = 1;
+  g.enter(e);
+  for (int i = 0; i < 20; i++) { tapBox(g, 50, 100); settle(g, 10); CHECK(on(g, "cards_ask")); }   // about 450 ms apart
+  settle(g, 6);
+  tapBox(g, 50, 100);
+  CHECK(on(g, "cards_answer"));
+  for (int i = 0; i < 20; i++) { tapBox(g, i % 2 ? 50 : 110, 104); settle(g, 10); }   // nor picks an answer
+  CHECK(g.save().answers == 0);
+  settle(g, 6);
+  tapBox(g, 50, 104);
+  CHECK(g.save().answers == 1);
+  Game h;
+  h.enter(e);
+  for (int i = 0; i < 4; i++) { tapBox(h, 50, 100); settle(h, 5); }
+  tapBox(h, 80, 12);
+  CHECK(h.wantsHome());
+}
 static void pages() {
   Game g;
   Profile oki = {1, "Oki", 0, 8, 0};
@@ -818,6 +842,7 @@ int main() {
   playedDecksPack();
   unreadableDeckKept();
   warmup();
+  warmupWaitsForCalm();
   pages();
   fastPages();
   printf("test_times_cards: %d checks ok\n", checks);

@@ -50,7 +50,7 @@ nothing is lost; it pays as any round.
 
 The warm-up (`AppEnter::warmup`, root `AGENTS.md`, a parent's Admin switch): the shell opens this game between another
 game's rounds for that many cards (1). `buildShort` deals them as a normal round would, but a missed card is asked again at once
-("One more try") until it is right; the ask reads "Warm-up", and there is no home screen. The right answer hands back to
+("One more try") until it is right; the ask reads "Warm-up", its card turns, and then takes an answer, only once no finger was down for 0.6 s (a kid may still be tapping as the round ends), and there is no home screen. The right answer hands back to
 the game (`quizState`); the house goes to the launcher (`wantsHome`), and the shell asks again in the next game opened.
 The answers grade, schedule and pay as in a round, but start no new sitting (`startSession`: the step carries on);
 telemetry marks them `warmup` (below).

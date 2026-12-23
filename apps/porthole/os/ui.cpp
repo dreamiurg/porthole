@@ -181,7 +181,7 @@ bool FreshGate::passes(const Input& in, uint32_t now) {
 }
 bool FreshGate::passesAlone(const Input& in, uint32_t now) {
   const bool on = in.x >= under.x && in.x < under.x + under.w && in.y >= under.y && in.y < under.y + under.h;   // hit() would log it for the audit
-  if (in.pressed && on && now - restMs >= ALONE_MS) closed = false;
+  if (in.pressed && on && now - restMs >= aloneMs) closed = false;
   if (in.down) restMs = now;
   if (in.pressed) passing = !on && now - shownMs >= FRESH_MS;   // this touch only: the next may be on `under` again
   return !closed || passing;
