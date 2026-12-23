@@ -117,3 +117,57 @@ Judgment on the final build: ready. Not tested: levels 9 to 15 by this persona, 
 
 Screens: ![The ending, the last world done, a locked level tapped, the fast-forward mark](ending.png)
 Inputs, a line a call: `ending-inputs-later.txt` and `ending-inputs-first.txt`.
+
+## Loops a first-time player can read, and a slower robot (2026-12-23)
+
+Playtest feedback from a grown-up first-timer: levels 1 to 8 were clear, the loop levels were not, and the robot walked
+too fast to match its steps to the tiles. What changed: levels 9, 10, 11 and 13 open with the loop already on the rim,
+the hand sweeps back along the band to the loop's tile, a counter says "2 of 4", the band covers the loop's empty places
+too, one ring pulses on level 10's loop, and a tile takes 900 ms on every level.
+
+- **Builds:** `87474c252b3ddeefafe04595f066a2292e2b4e4f899c1fd9cfe52ec19de0b370` (round 1: 650 ms a tile on the loop
+  levels, a card on 13), `b016b9709f28779ed666eddf8452287b31abc59a4bd02a82bea7a710ef6a79e7` (round 2: 900 ms, 13 laid,
+  no card), `cd933357836414d0bf2f2041ef93737e19ae65568952ad0f7d00c1d3608a9989` (replay of the fixes).
+- **Personas:** two grown-ups who have never programmed, Marek (41) and Halina (38), and two children of 6, Juno and Bo,
+  who read short words slowly and tap 5-8 logical px off centre. A fresh agent each, frames only. They skip every card.
+- **Brief:** carry on with the robot game from level 9, on a save with levels 1 to 8 solved (a fixture made with debug
+  commands), and say what each new thing is before tapping on. Nothing in the brief says what the purple tile does.
+- **Disclosure:** the agents' background said that loops had confused a grown-up and that the robot was too fast.
+
+Runs needed to solve each level:
+
+| Level | Marek, 41 | Juno, 6 | Halina, 38 | Bo, 6 |
+| --- | --- | --- | --- | --- |
+| 9, watch | 1 | 1 | 1 | 3 |
+| 10, change | 1 | 3 | 1 | 2 |
+| 11, fill | 2 | 4 | 2 | 4 |
+| 12, build | 1 | 2 | 1 | 3 |
+| 13, the loop's end | 2 | 4 | 2 | 2 |
+
+All four said in their own words that the purple tile does the tiles in its band again, as many times as its number.
+
+| Round | Finding | Resolution |
+| --- | --- | --- |
+| 1 | Level 10's ring goes at x3, which reads as "right" | It stays until x4 |
+| 1 | A player who skips level 13's card never learns the loop's end | Level 13 opens with a loop and its end laid; the card is gone |
+| 2, major | A poke at the robot doubles its speed with nothing to say so | A tap does that only while the fast-forward mark shows, and another tap slows it again |
+| 2, minor | A second tap on STOP lays the arrow that stands there | The tray waits 600 ms after STOP |
+
+**Replay**, by Bo's agent, no longer a first-timer: 9 to 13 solved; pokes on a first run change nothing; the mark goes on
+and off; a second tap 200 or 400 ms after STOP lays nothing, and one a second later works. One at 450 to 550 ms still
+laid a tile, because the wait was counted to the finger's lift. It now counts to the press. On the final build
+(`8b26646b4755d7c652b307730be51306c7e9a140fb31243e4e859b3b7875960e`) the same inputs give the same 118 frames but four:
+the ones after those late second taps, now with no extra tile.
+
+Left as it is:
+
+- A second tap pressed 600 ms or more after STOP lays a tile: by then it can be a tap the player means.
+- For about half a second after a failed run the tray ignores taps: it comes up where STOP was.
+- One tap past x4 takes the loop tile out, and it comes back as x2. Three of the four players met this.
+- The red ring marks where the robot bumped, not the tile that is wrong. Finding that one is the puzzle.
+- The trail goes when a failed run rolls back. A solved level opens empty when it is played again.
+
+Not tested: the frame rate and real fingers on the board, and real children.
+
+Screens: ![Level 9 before, during and between two rounds of its loop; levels 10, 11 and 13 as they open](loops.png)
+Inputs, a line a call: `loops-inputs-grown-up.txt` and `loops-inputs-child.txt` (round 2).

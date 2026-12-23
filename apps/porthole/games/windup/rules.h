@@ -2,6 +2,7 @@
 // tile at a time. host/test_windup.cpp checks them.
 #pragma once
 #include <stdint.h>
+#include <string.h>
 #include "levels.h"
 
 namespace windup {
@@ -22,6 +23,7 @@ struct Program {
   int openLoops(int i) const;   // loops before tile i with no end tile yet: what an end tile put there could close
   bool takes(int i, uint8_t tile, int open) const { return n < open && (tile != END || openLoops(i)); }   // an end needs a loop to end
   static Program from(const char* par);   // Level::par's letters
+  bool operator==(const Program& o) const { return n == o.n && !memcmp(t, o.t, n); }
 };
 
 // The rim while the kid edits: a bit in `gaps` for each open place, so the tiles after it stay in their slots.
@@ -50,6 +52,7 @@ class Run {
   int tile() const { return pc_; }     // the slot lit next, Program::n once done
   Step step();                         // lights tile() and does it; the robot stays put on a bump
   const Robot& robot() const { return r_; }
+  int loop() const { return depth_ ? stack_[depth_ - 1].from - 1 : -1; }   // the slot of the innermost loop the run is in; -1: none
   int left(int i) const;               // rounds loop i still has to go, this one included; its whole count when not in it
  private:
   struct Frame { uint8_t from, left; };   // the loop's first tile, and its rounds left

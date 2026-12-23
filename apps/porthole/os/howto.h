@@ -166,5 +166,7 @@ class Callout {
 // The callout over the game's frame: `button` is the button's box (physical px), `line` the words, in the game's Look
 // (accent the ring and the bubble, pillInk its words, text not big). The bubble sits toward the screen's centre.
 void callout(const Callout& c, canvas::Box button, const char* line, const Look& l, uint32_t ms);
+void ring(canvas::Box button, uint16_t c, uint32_t ms);   // the callout's pulsing ring alone, for a pointer that needs no words
+canvas::Box ringBox(canvas::Box button);      // everything ring() may touch
 canvas::Box calloutBox(canvas::Box button);   // everything callout() may touch, for a game's movers
 }  // namespace howto

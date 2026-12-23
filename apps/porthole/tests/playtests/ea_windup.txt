@@ -1,6 +1,6 @@
 # Windup, a clockwork robot programmed with tiles round the rim. First play opens on the how-to card over level 1; an
 # empty WIND UP lights the tray; a bump rolls the robot back with the program kept and its tile glowing; a fixed program
-# wins; a tile too many wins the star but no key; the first loop level shows its card; loops tick down as they run; the
+# wins; a tile too many wins the star but no key; the first loop levels open laid, to watch, change, fill and go on from, and a counter ticks as they run; the
 # map's locks and the hand that points past them; a program left half built; the ending after level 16; solved levels, keys and the level last opened are there after a restart.
 reset
 profile Ana 7
@@ -169,35 +169,65 @@ tap 112 76
 wait 120
 expect fast=1
 wait 4000
-# the first loop
+# the first loop is laid: the kid only winds it up; the hand sweeps back and the counter ticks
 dbg level 9
 wait 600
-expect-screen windup_loop_card
-ui-check windup_loop_card
-snap windup_loop_card
-tap 80 134
-wait 600
-ui-check windup_build_loops
-tap 34 81
-wait 100
-expect prog=2
-tap 80 97
-wait 100
-tap 121 27
-wait 100
-tap 121 27
-wait 100
+expect-screen windup_build
 expect prog=4F
+ui-check windup_build_loops
 snap windup_loop
 tap 80 122
-wait 1500
+wait 1000
+expect round=1
+wait-until round=2 1000
+snap windup_loop_back
+ui-check windup_loop_run
 tap 80 60
 wait 200
-expect fast=1
-wait 5000
+expect fast=0
+wait 7000
 expect-screen windup_win
 expect solved=3
 expect keys=2
+# the second falls short until its count is tapped up
+tap 80 122
+wait 600
+expect level=10
+expect prog=R2F
+ui-check windup_count
+snap windup_count
+tap 80 122
+wait 7000
+expect-screen windup_build
+expect robot=020
+tap 144 61
+wait 100
+tap 144 61
+wait 100
+expect prog=R4F
+tap 80 122
+wait 8000
+expect-screen windup_win
+# the third has the loop and nothing in it
+tap 80 122
+wait 600
+expect level=11
+expect prog=3
+expect next=1
+ui-check windup_fill
+snap windup_fill
+tap 80 97
+wait 100
+tap 106 97
+wait 100
+tap 80 97
+wait 100
+tap 54 97
+wait 100
+expect prog=3FRFL
+tap 80 122
+wait 14000
+expect-screen windup_win
 # two loops, one in the other, and a loop end
 dbg level 16
 wait 600
@@ -209,7 +239,7 @@ snap windup_nested
 tap 80 122
 wait 2600
 snap windup_nested_run
-wait 12000
+wait 26000
 expect-screen windup_win
 # the last level: the ending, and again from the map
 tap 80 122
@@ -226,17 +256,11 @@ wait 600
 expect-screen windup_ending
 dbg level 13
 wait 600
-expect-screen windup_end_card
-ui-check windup_end_card
-snap windup_end_card
-tap 80 134
-wait 600
+expect-screen windup_build
 expect level=13
-tap 34 81
-wait 100
-tap 126 81
-wait 100
-expect prog=2E
+expect prog=4FE
+ui-check windup_after
+snap windup_after
 reboot
 wait 600
 tap 80 68
@@ -245,8 +269,8 @@ app windup
 wait 1000
 expect-screen windup_map
 expect world=2
-expect solved=4
-expect keys=3
+expect solved=6
+expect keys=5
 snap windup_after_restart
 tap 44 80
 wait 600

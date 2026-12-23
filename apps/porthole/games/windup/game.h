@@ -7,14 +7,13 @@
 #include "save.h"
 
 namespace windup {
-constexpr uint32_t TICK_MS = 450, LOOP_TICK_MS = 300;   // a tile's turn; a loop's or its end's, where the robot waits
-constexpr uint32_t SLOW_TICK_MS = 700;                  // a tile's turn on the first SLOW_LEVELS: time to see the hand and the robot
-constexpr int SLOW_LEVELS = 3;
-constexpr uint32_t HAND_MS = 160;                       // of it, the hand's way to the tile, which lights as it gets there
-constexpr int LONG_RUN = 12;                            // tiles into a run, it speeds up by half
+constexpr uint32_t TICK_MS = 900, LOOP_TICK_MS = 500;   // a tile's turn; a loop's or its end's, where the robot waits
+constexpr uint32_t HAND_MS = 250, REST_MS = 150;        // of it, the hand's way to the tile, which lights as it gets there; the robot goes, then rests
+constexpr uint32_t BACK_MS = 300, BACK_HOLD_MS = 300;   // a loop's round done: the hand sweeps back to its tile, and the count ticks
+constexpr int LONG_RUN = 12;                            // tiles into a run, the fast-forward mark comes up on a first one too
 constexpr uint32_t DOUBLE_TAP_MS = 600;                 // a second tap this soon on the place just emptied is the same tap
 constexpr uint32_t IDLE_HINT_MS = 6000;                 // no tile and no finger this long: the tray glows on and off
-constexpr uint32_t BUMP_MS = 800, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
+constexpr uint32_t BUMP_MS = 1000, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
 class Game final : public App {
  public:
   const char* name() const override { return "Windup"; }
@@ -36,14 +35,14 @@ class Game final : public App {
   const Program& program() const { return prog_; }
 
  private:
-  enum class Phase : uint8_t { Tick, Bump, Look, Roll };   // Run: a tile's turn, then how it stopped, then back
+  enum class Phase : uint8_t { Tick, Back, Bump, Look, Roll };   // Run: a tile's turn, a loop's way back, then how it stopped, then back
   paint::Page page_ = paint::Page::Map;
   paint::Card card_ = paint::Card::None;
   Phase phase_ = Phase::Tick;
   Input in_;
   ui::FreshGate gate_;
   canvas::Frames<paint::MOVERS> frames_;
-  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0;
+  uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0, stopAt_ = 0, pressAt_ = 0;
   Save save_{};
   Teach* teach_ = nullptr;
   bool dirty_ = false, home_ = false, fast_ = false, nudge_ = false, bumped_ = false, chime_ = false /* asked for */, chiming_ = false;
@@ -56,7 +55,7 @@ class Game final : public App {
   struct Draft { Program prog; uint16_t gaps = 0; int next = 0; } drafts_[N_LEVELS];   // each level's rim as the kid left it, until it is solved or the game closes
   int locked_ = -1;             // Map: the locked level just tapped
   int tapped_ = -1;             // the last slot emptied, at gapAt_
-  int rounds_[SLOTS] = {};      // Run: each loop's rounds to go as the lit tile's turn began
+  int loop_ = -1, round_ = 0;   // Run: the slot of the loop at work, -1 for none, and which of its rounds this is, from 1
   int lit_ = -1, glow_ = -1;
   Step step_ = Step::DONE;      // what the lit tile did
   Robot was_;                   // where the robot was when it lit
@@ -70,18 +69,23 @@ class Game final : public App {
   void keep();
   void hintsOver();
   void open(int level);
+  Program startRow(int level) const { return Program::from(hasBit(save_.solved, level) ? "" : LEVELS[level].laid); }   // on the rim before the kid lays any
   void build();
-  paint::Card lesson() const;
   void tapSlot(int i);
   void drop(uint8_t tile);
   void close();
   bool asking() const;
   uint32_t winMs() const { return page_ == paint::Page::Win ? ms_ - winAt_ : 0; }
   bool dancing() const { return page_ == paint::Page::Win && winMs() < paint::DANCE_MS; }
-  uint32_t tick() const { return level_ < SLOW_LEVELS ? SLOW_TICK_MS : TICK_MS; }
+  bool mark() const { return page_ == paint::Page::Run && (runs_ > 1 || ticks_ > LONG_RUN); }   // the fast-forward mark is up
+  uint32_t handMs() const { return phase_ == Phase::Back ? BACK_MS : phase_ <= Phase::Bump ? HAND_MS : 0; }   // the hand's way, this phase
+  int pointed() const;
   void wind();
   void light();
+  void back();
+  void count(int loop);
   void walked();
+  void ticked();
   void run(uint32_t dt);
   void phase(Phase p) { phase_ = p; t_ = 0; }
   void won();
