@@ -1,0 +1,5 @@
+t 20,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 97 136,t 25,a do tap 81 71,t 26,a tilt 0 0 -1000,p do tap 50 111,b do tap 111 111,t 228,s start,p do tap 80 10,t 4,s hint,t 23,p do tap 80 51,t 34,b tilt 0 -310 -940,t 19,b tilt 0 0 -1000,t 18,s bakery,a do tap 125 36,t 15,s beforemap
+a do tap 81 12,t 27,p do tap 102 78,t 21,s swapped,a do tap 123 38,t 18,s swappedmap
+a do tap 80 12,t 28,p do tap 112 79,t 23,s swapped2,a do tap 123 38,t 18,s swappedmap2,a do tap 80 11,t 27,p do tap 79 80,t 23,s right-close,a do tap 125 35,t 21,s right-close-map
+a do tap 80 11,t 25,p do tap 52 80,t 24,s left-close,a do tap 124 35,t 17,s left-close-map,a do tap 80 11,t 25,s leave-map
+quit

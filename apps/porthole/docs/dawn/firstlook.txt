@@ -1,0 +1,59 @@
+t 24,s start
+a do tap 97 135,t 10,s page-2
+a do tap 97 135,t 10,s page-3
+a do tap 127 69,t 22,s dawn
+a do tap 80 15,t 22,s return,a do tap 95 134,t 20,s page-3b
+t 10,a do tap 97 135,t 25,s page-4
+p do tap 63 63,b do tap 88 74,t 35,s title
+p do tap 80 139,b do tap 118 117,t 30,s players
+p do tap 41 112,t 34,s join,t 100,s ready
+t 46,s first
+p do tap 72 49,b tilt 340 0 -940,t 37,b tilt 0 0 -1000,t 10,s house-approach
+p do tap 137 114,b tilt 45 -345 -940,t 35,b tilt 0 0 -1000,t 10,s chest
+p do tap 117 128,b tilt 145 345 -940,t 26,b tilt 0 0 -1000,t 25,s chest-2
+b tilt 255 430 -866,t 35,s back-to-chest,b tilt 0 0 -1000,t 15,p do tap 100 120,t 30,s open-chest
+b tilt 15 340 -940,t 25,s approach,b tilt 0 0 -1000,t 20,s pair
+p do tap 80 70,b tilt -310 240 -920,t 27,b tilt 0 0 -1000,t 12,s pair-2
+p do tap 120 39,t 16,s bakery-map
+p do tap 81 120,b tilt -340 0 -940,t 33,b tilt 0 0 -1000,t 8,s family
+p do tap 80 134,t 25,s lights,b do tap 127 37,t 15,s map-together
+a do tap 81 12,t 10,b tilt -340 0 -940,p do tap 27 100,t 35,b tilt 0 0 -1000,t 10,s back-light
+b tilt 5 520 -850,p do tap 70 45,t 22,s closer,b tilt 0 0 -1000,t 14,s closer-2
+b tilt 0 -460 -900,t 20,b tilt 0 0 -1000,t 10,s tilt-test
+b do tap 80 80,t 12,b tilt 0 560 -840,t 40,b tilt 0 0 -1000,t 8,s tilt-set-level
+t 90,s recal,b tilt -325 325 -890,t 28,s after-recal,b tilt 0 0 -1000,t 12
+p do tap 29 112,b tilt -180 300 -940,t 34,b tilt 0 0 -1000,t 12,s light-3
+p do tap 20 80,b tilt -310 145 -940,t 26,b tilt 0 0 -1000,t 12,s shelf
+p do tap 34 99,b tilt -340 -90 -940,t 25,b tilt 0 0 -1000,t 10,s around-shelf
+b tilt 0 -345 -940,p do tap 52 82,t 18,b tilt 0 0 -1000,t 10,s light-4,t 65,s after-light-4
+a do tap 124 39,t 15,s map-after-lights,a do tap 81 10,t 12,p do tap 119 110,b tilt 180 370 -910,t 28,b tilt 0 0 -1000,t 10,s bakery-exit-try
+p do tap 122 110,b tilt 325 260 -910,t 35,b tilt 0 0 -1000,t 8,s to-village-1
+p do tap 138 119,b tilt -200 320 -920,t 29,b tilt 0 0 -1000,t 10,s to-village-2
+p do tap 129 80,b tilt -340 -80 -940,t 18,b tilt 0 0 -1000,t 20,s to-village-3
+b tilt 340 35 -940,t 44,b tilt 0 0 -1000,t 10,s left-bakery,t 65,s next
+a do tap 125 32,t 14,s village-map,b do tap 80 128,t 12,b do tap 80 128,t 12,s village-lights
+a do tap 81 12,t 12,p do tap 138 108,b tilt 200 345 -900,t 20,b tilt 335 0 -940,t 12,b tilt 0 0 -1000,t 5,s right
+p do tap 70 96,t 20,p do tap 132 85,b tilt 330 -128 -930,t 30,b tilt 0 0 -1000,t 10,s east
+p do tap 119 49,b tilt 270 -280 -920,t 31,b tilt 0 0 -1000,t 8,s east-2
+p do tap 93 26,b tilt 35 -345 -930,t 29,b tilt 0 0 -1000,t 10,s east-3
+p do tap 148 64,b tilt 350 -40 -920,t 34,b tilt 0 0 -1000,t 8,s east-4
+p do tap 148 80,b tilt 345 -30 -930,t 32,p do tap 136 63,t 12,b tilt 0 0 -1000,t 8,s east-5
+p do tap 91 51,b tilt 180 -280 -930,t 30,b tilt 0 0 -1000,t 8,s east-6
+b tilt 145 -275 -940,p do tap 103 37,t 29,b tilt 0 0 -1000,t 12,s east-house
+p do tap 139 84,b tilt -330 0 -940,t 23,b tilt 0 0 -1000,t 15,s lodge-split
+b tilt 340 0 -940,t 12,p do tap 137 83,t 20,b tilt 0 0 -1000,t 12,s lodge-light,p do tap 125 36,t 10,s lodge-map
+p do tap 80 13,t 12,p do tap 63 24,b tilt 30 -345 -940,t 29,b tilt 0 0 -1000,t 9,s lodge-up
+p do tap 65 56,t 12,p do tap 55 24,b tilt -100 -315 -930,t 28,b tilt 0 0 -1000,t 10,s lodge-up2
+p do tap 117 63,b tilt -190 -260 -940,t 23,b tilt 0 0 -1000,t 10,s lodge-up3
+p do tap 20 93,b tilt -276 112 -950,t 34,b tilt 0 0 -1000,t 8,s lodge-left
+p do tap 27 101,b tilt -310 140 -940,t 28,b tilt 0 0 -1000,t 8,s lodge-left2
+p do tap 62 102,b tilt -135 305 -940,t 16,b tilt 0 0 -1000,t 8,s lodge-3
+p do tap 138 58,b tilt 340 -155 -930,t 31,b tilt 0 0 -1000,t 6,s lodge-right
+p do tap 137 56,b tilt 315 -149 -930,t 30,b tilt 0 0 -1000,t 8,s lodge-right2
+p do tap 131 53,b tilt 320 -165 -920,t 28,b tilt 0 0 -1000,t 9,s lodge-right3
+p do tap 134 53,b tilt 315 -150 -920,t 24,b tilt 0 0 -1000,t 6,s lodge-right4
+p do tap 144 52,b tilt 340 -143 -925,t 25,b tilt 0 0 -1000,t 6,s lodge-complete,t 70,s lodge-exit
+p do tap 15 105,b tilt -325 130 -945,t 32,p do tap 28 121,b tilt -305 250 -920,t 28,b tilt 0 0 -1000,t 8,s lodge-exit2
+p do tap 60 133,b tilt -94 332 -930,t 32,p do tap 60 129,b tilt -75 337 -920,t 29,b tilt 0 0 -1000,t 8,s lodge-exit3
+p do tap 83 111,t 22,s back-village,t 35,a do tap 125 35,t 12,s map-end,quit
+quit

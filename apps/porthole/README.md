@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi and Windup.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup and Dawn.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -131,6 +131,23 @@ is written on the board itself by a tiny language model trained only on Kiwi's o
 words on its list; a line that comes out wrong is never shown. Nothing is saved, and there are no sounds.
 
 Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
+
+## Dawn
+
+Open **Dawn** on two Portholes. On each, choose **Tap** to walk to a point or hold
+to keep walking, or **Tilt** and hold still to set level. A tap on the field in
+Tilt resets that grip. Follow the arrow above your hero and the gold star toward
+the next goal. Split up to sweep lights with your thread. Come together at a door
+to enter. The camera stays between you.
+
+Find the six bells that wake the deer. **Map** shows a dotted route and lets
+either player change the pair's goal. Visit a family, hunt for treasure or take
+a letter across the valley. **Tale** tells a story about the place. Tap the map
+to close it. Hold the top arrow to stop playing. The two profiles share finds
+when they pair and keep them for next time. Pair only with a friend nearby.
+The local radio broadcasts unencrypted game state without names or avatars.
+
+![Dawn in the village, bakery, woods, caves and final grove](docs/dawn/pr.png)
 
 ## Windup: program a clockwork robot
 

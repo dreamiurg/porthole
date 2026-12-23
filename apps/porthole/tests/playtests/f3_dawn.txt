@@ -1,0 +1,20 @@
+# Choose touch and back out before a second player joins.
+reset
+profile Mai 8
+app dawn
+wait 600
+expect-screen dawn_pick
+ui-check dawn_pick
+snap dawn_pick
+tap 48 113
+wait 700
+expect-screen dawn_pair
+expect-screen *
+ui-check dawn_pair
+snap dawn_pair
+tap 80 12
+wait 600
+expect-screen dawn_pick
+tap 80 12
+wait 600
+expect-screen launcher

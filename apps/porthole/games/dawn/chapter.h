@@ -1,0 +1,42 @@
+#pragma once
+#include "os/save.h"
+#include "world.h"
+
+namespace dawn {
+constexpr const char* STORE = "dawn";
+constexpr uint32_t MAGIC = 0x4e574144;
+enum Quest : uint16_t { MORNING, RESCUE, SPARKS, TREASURE, POST, QUESTS };
+struct Book {
+  uint16_t found[ZONES]{};
+  uint16_t visited = 0, letters = 0;
+  Zone zone = VILLAGE;
+  uint8_t awake = 0;
+  Quest quest = MORNING;
+};
+struct Save {
+  os::save::Head head{};
+  Book book{};
+  uint32_t crc = 0;
+};
+static_assert(sizeof(Save) == 44);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 1); }
+constexpr unsigned ALL = (1 << ZONES) - 1;
+constexpr unsigned FOOD = 0x1c, FAMILY = 0xe0, FIREFLIES = 0xf00, COINS = 0x7000;
+constexpr Zone BELLS[] = {BAKERY, WOODS, RUINS, MINE, ECHO, LAKE};
+struct Target { Zone zone; int spot; };
+inline int count(unsigned mask) { return __builtin_popcount(mask); }
+inline bool has(const Book& b, Zone z, unsigned mask) { return (b.found[z] & mask) == mask; }
+inline bool good(const Book& b) {
+  return b.zone < ZONES && b.awake == ((b.found[HOLLOW] >> 1) & 1) &&
+         b.quest < QUESTS && ((b.visited | b.letters) & ~ALL) == 0;
+}
+void combine(Book& book, const Book& friendBook);
+int bells(const Book& book);
+int total(const Book& book);
+int kind(Zone z, int spot);
+int firstMissing(const Book& b, Zone z, unsigned mask);
+Target target(const Book& b, Quest quest);
+const char* clue(const Book& b, int spot);
+const char* story(Zone z);
+Zone address(Zone z);
+}  // namespace dawn

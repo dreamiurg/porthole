@@ -6,7 +6,7 @@ spool reader
 profile Sam 8
 wait 600
 expect-screen launcher
-expect home_pages=4
+expect home_pages=5
 expect workshop=0
 tap 96 135
 wait 600
@@ -17,6 +17,11 @@ expect workshop=0
 tap 96 135
 wait 600
 expect home_page=3
+expect workshop=0
+expect home_first=dawn
+tap 96 135
+wait 600
+expect home_page=4
 expect workshop=1
 expect home_tiles=1
 expect home_first=spools
@@ -31,6 +36,6 @@ expect-screen spools
 tap 80 17
 wait 600
 expect-screen launcher
-expect home_page=3
+expect home_page=4
 expect workshop=1
 sheet workshop

@@ -48,8 +48,8 @@ template <class T> void fresh(T& g) {
 void rebootGames() {
   fresh(g_pets); fresh(g_kiwigame); fresh(g_biscuit); fresh(g_marble); fresh(g_tiltfc); fresh(g_pumpkin); fresh(g_radar);
   fresh(g_starfighter); fresh(g_kingdom); fresh(g_toytown); fresh(g_racing); fresh(g_sandjar); fresh(g_invisible);
-  fresh(g_cards); fresh(g_rimshot); fresh(g_tangle); fresh(g_windup); fresh(g_kaleido); fresh(g_spools);
-  static_assert(N_APPS == 19, "a game added to games/apps.h is rebooted here too");
+  fresh(g_cards); fresh(g_rimshot); fresh(g_tangle); fresh(g_windup); fresh(g_kaleido); fresh(g_dawn); fresh(g_spools);
+  static_assert(N_APPS == 20, "a game added to games/apps.h is rebooted here too");
 }
 
 // Sits between the shell and a game: what the game handed over to be saved, and for whom.
@@ -99,7 +99,7 @@ struct World {
   Stats& st;
   chaos::Rng rng;
   Disk disk;
-  Shell& sh = psram::make<Shell>();
+  Shell sh{};
   Spy spy[N_APPS];
   App* list[N_APPS];
   InputTracker touch;
@@ -117,7 +117,6 @@ struct World {
       if (APPS[k]->store() && rng.pct(50)) disk.second.insert(APPS[k]->store());   // before any write: for good
     }
   }
-  ~World() { sh.~Shell(); free(&sh); }
   static void onLand(void* w, const std::string& k, const Bytes& v) { ((World*)w)->gameLanded(k, v); ((World*)w)->landed(k, v); }
   void gameLanded(const std::string& k, const Bytes& v);
   void landed(const std::string& k, const Bytes& v);

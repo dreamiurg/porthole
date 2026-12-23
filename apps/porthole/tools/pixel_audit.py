@@ -22,6 +22,7 @@ LOOKS = {
     "shell": (0, 0),  # its pixel art is indexed (checked by construction); its rgb565 screens are the grown-ups' menu
     "Pets Club": (3, 32),  # indexed screens pass by construction; its rgb565 ones carry native Ukrainian words
     "Spooky": (3, 19),  # its own table (render.cpp)
+    "Dawn": (3, 32),  # includes the shell's home sign
     "Star Fighter": (3, 24),  # tools/art.py
     "Sand Jar": (3, 0),  # grains lit at runtime, an approved exception
     "Toy Town": (2, 0),  # 240 px scenes, 64 colours per source image: the doll and text on top exceed it on screen
