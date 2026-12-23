@@ -376,7 +376,7 @@ class SimLan final : public lan::Radio {
     stop();   // no free port: like a board with no wifi saved
     failed_ = true;
   }
-  void stop() override { if (fd_ >= 0) close(fd_); fd_ = -1; port_ = 0; }
+  void stop() override { if (fd_ >= 0) close(fd_); fd_ = -1; port_ = 0; failed_ = false; }
   lan::State state() override { return port_ ? lan::S_READY : failed_ ? lan::S_NO_WIFI : lan::S_OFF; }
   uint32_t self() override { return (uint32_t)port_; }
   bool apart = false;   // out of range of the other sims (serve `apart 1`): nothing goes out, all that comes in is lost

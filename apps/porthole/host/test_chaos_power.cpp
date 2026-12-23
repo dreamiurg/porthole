@@ -99,7 +99,7 @@ struct World {
   Stats& st;
   chaos::Rng rng;
   Disk disk;
-  Shell& sh = psram::make<Shell>();
+  Shell sh{};
   Spy spy[N_APPS];
   App* list[N_APPS];
   InputTracker touch;
@@ -117,7 +117,6 @@ struct World {
       if (APPS[k]->store() && rng.pct(50)) disk.second.insert(APPS[k]->store());   // before any write: for good
     }
   }
-  ~World() { sh.~Shell(); free(&sh); }
   static void onLand(void* w, const std::string& k, const Bytes& v) { ((World*)w)->gameLanded(k, v); ((World*)w)->landed(k, v); }
   void gameLanded(const std::string& k, const Bytes& v);
   void landed(const std::string& k, const Bytes& v);
