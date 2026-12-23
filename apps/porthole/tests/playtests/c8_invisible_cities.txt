@@ -1,10 +1,28 @@
-# Invisible Life's four city buttons pass the tap-size and circle audit, and each starts a round in its own city.
+# Invisible Life's first visit is the how-to card: held flat-ish and still its ring fills, then its line, and a tip
+# starts Seattle's bins with no city question (it waits until that first round is over). The four city buttons pass
+# the tap-size and circle audit, and each starts a round in its own city.
 reset
 profile Oki 7
 app invisible-life
+wait 300
+expect-screen invisible_card
+ui-check invisible_card
+snap il01_card
+wait 1600
+ui-check invisible_card-show
+snap il02_card_show
+tilt 400 900 0
+wait 400
+tilt 0 1000 0
+expect-screen invisible_play
+expect city=Seattle
+wait 300
+snap il03_play
+dbg cities
 wait 800
 expect-screen invisible_city
 ui-check invisible_city
+snap il04_city
 tap 110 98
 wait 400
 expect-screen invisible_play
@@ -12,6 +30,8 @@ expect city=Tacoma
 reset
 profile Oki 7
 app invisible-life
+wait 300
+dbg cities
 wait 800
 tap 50 98
 wait 400

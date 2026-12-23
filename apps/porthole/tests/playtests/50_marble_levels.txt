@@ -6,13 +6,24 @@
 tilt 0 707 -707
 profile Sam 6
 app marble-kick
-wait 1500
+wait 600
+expect-screen mk_calibrate
+expect card=0
+ui-check mk_calibrate-hold
+snap mk00_card_hold
+wait 1400
 expect-screen mk_calibrate
 expect level=1
-expect ready=1
+expect card=1
 ui-check mk_calibrate
 snap mk01_calibrate
-tap 80 110
+# the card's move: a tip starts play (the ball rolls with it); back in the grip, level 1 again from its start
+tilt 0 866 -500
+wait 300
+expect-screen mk_play
+tilt 0 707 -707
+wait 80
+dbg level1
 expect-screen mk_play
 expect neutralX=0
 expect neutralY=707
@@ -21,39 +32,39 @@ ui-check mk_play
 snap mk02_play1
 # solution 1 from 0 707 -707
 wait 80
-tilt -310 454 -836
+tilt 310 836 -454
 wait 240
-tilt -170 583 -795
+tilt 170 795 -583
 wait 240
-tilt -160 584 -796
+tilt 160 796 -584
 wait 240
-tilt -90 638 -765
+tilt 90 765 -638
 wait 240
-tilt 430 617 -659
+tilt -430 659 -617
 wait 240
-tilt 260 639 -724
+tilt -260 724 -639
 wait 240
-tilt 210 640 -739
+tilt -210 739 -640
 wait 240
-tilt 200 642 -741
+tilt -200 741 -642
 wait 480
-tilt 170 653 -738
+tilt -170 738 -653
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -400 533 -745
+tilt 400 745 -533
 wait 240
-tilt -250 610 -752
+tilt 250 752 -610
 wait 240
-tilt -190 620 -761
+tilt 190 761 -620
 wait 240
-tilt -110 659 -744
+tilt 110 744 -659
 wait 240
-tilt 130 428 -894
+tilt -130 894 -428
 wait 240
-tilt 50 533 -844
+tilt -50 844 -533
 wait 240
-tilt 20 560 -828
+tilt -20 828 -560
 wait 240
 tilt 0 707 -707
 wait 240
@@ -71,29 +82,29 @@ expect level=2
 expect reached=1
 # solution 2 from 0 707 -707
 wait 80
-tilt -220 396 -891
+tilt 220 891 -396
 wait 240
-tilt -120 555 -823
+tilt 120 823 -555
 wait 240
-tilt -110 564 -818
+tilt 110 818 -564
 wait 240
-tilt -110 572 -813
-wait 240
-tilt 0 707 -707
-wait 240
-tilt 300 492 -817
-wait 240
-tilt 160 576 -802
-wait 240
-tilt 130 571 -811
-wait 240
-tilt 110 597 -795
+tilt 110 813 -572
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -90 441 -893
+tilt -300 817 -492
 wait 240
-tilt -60 559 -827
+tilt -160 802 -576
+wait 240
+tilt -130 811 -571
+wait 240
+tilt -110 795 -597
+wait 240
+tilt 0 707 -707
+wait 240
+tilt 90 893 -441
+wait 240
+tilt 60 827 -559
 wait 240
 tilt 0 707 -707
 wait 240
@@ -108,39 +119,39 @@ expect level=3
 expect reached=2
 # solution 3 from 0 707 -707
 wait 80
-tilt -370 526 -766
+tilt 370 766 -526
 wait 240
-tilt -210 617 -758
+tilt 210 758 -617
 wait 240
-tilt -190 628 -755
+tilt 190 755 -628
 wait 240
-tilt -190 620 -761
+tilt 190 761 -620
 wait 240
-tilt -150 648 -747
+tilt 150 747 -648
 wait 240
-tilt 100 440 -892
+tilt -100 892 -440
 wait 240
-tilt 90 590 -802
+tilt -90 802 -590
 wait 240
-tilt 240 556 -796
+tilt -240 796 -556
 wait 240
-tilt 150 577 -803
+tilt -150 803 -577
 wait 240
-tilt 110 636 -764
+tilt -110 764 -636
 wait 240
-tilt 300 709 -638
+tilt -300 638 -709
 wait 240
-tilt 220 683 -697
+tilt -220 697 -683
 wait 240
-tilt 180 688 -703
+tilt -180 703 -688
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -130 369 -920
+tilt 130 920 -369
 wait 240
-tilt -60 533 -844
+tilt 60 844 -533
 wait 240
-tilt -50 592 -804
+tilt 50 804 -592
 wait 240
 tilt 0 707 -707
 # end solution
@@ -155,63 +166,63 @@ ui-check mk_play-level4
 snap mk04_play4
 # solution 4 from 0 707 -707
 wait 80
-tilt 400 597 -696
+tilt -400 696 -597
 wait 240
-tilt 190 665 -722
-wait 240
-tilt 0 707 -707
-wait 240
-tilt 260 560 -786
-wait 240
-tilt 160 631 -759
+tilt -190 722 -665
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -120 448 -886
+tilt -260 786 -560
 wait 240
-tilt -110 621 -776
-wait 240
-tilt -150 508 -848
-wait 240
-tilt -90 638 -765
-wait 240
-tilt -340 757 -559
-wait 240
-tilt -220 717 -661
-wait 240
-tilt -210 705 -677
-wait 240
-tilt -120 702 -702
-wait 240
-tilt -270 674 -688
-wait 240
-tilt -220 690 -690
-wait 240
-tilt -210 691 -691
-wait 240
-tilt -190 694 -694
+tilt -160 759 -631
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 140 417 -898
+tilt 120 886 -448
 wait 240
-tilt 120 604 -788
+tilt 110 776 -621
 wait 240
-tilt 220 542 -811
+tilt 150 848 -508
 wait 240
-tilt 130 603 -787
+tilt 90 765 -638
+wait 240
+tilt 340 559 -757
+wait 240
+tilt 220 661 -717
+wait 240
+tilt 210 677 -705
+wait 240
+tilt 120 702 -702
+wait 240
+tilt 270 688 -674
+wait 240
+tilt 220 690 -690
+wait 240
+tilt 210 691 -691
+wait 240
+tilt 190 694 -694
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 250 554 -794
+tilt -140 898 -417
 wait 240
-tilt 170 591 -789
+tilt -120 788 -604
 wait 240
-tilt 100 513 -852
+tilt -220 811 -542
 wait 240
-tilt -20 499 -866
+tilt -130 787 -603
 wait 240
-tilt -110 629 -770
+tilt 0 707 -707
+wait 240
+tilt -250 794 -554
+wait 240
+tilt -170 789 -591
+wait 240
+tilt -100 852 -513
+wait 240
+tilt 20 866 -499
+wait 240
+tilt 110 770 -629
 wait 240
 tilt 0 707 -707
 # end solution
@@ -224,37 +235,37 @@ expect level=5
 expect reached=4
 # solution 5 from 0 707 -707
 wait 80
-tilt 380 539 -751
+tilt -380 751 -539
 wait 240
-tilt 210 625 -752
+tilt -210 752 -625
 wait 240
-tilt 200 634 -747
+tilt -200 747 -634
 wait 480
-tilt 140 664 -735
+tilt -140 735 -664
 wait 240
-tilt -120 419 -900
+tilt 120 900 -419
 wait 240
-tilt -50 533 -844
+tilt 50 844 -533
 wait 240
-tilt -90 653 -752
+tilt 90 752 -653
 wait 240
-tilt -150 500 -853
+tilt 150 853 -500
 wait 240
-tilt -90 548 -831
+tilt 90 831 -548
 wait 240
-tilt -80 549 -832
+tilt 80 832 -549
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -230 629 -742
+tilt 230 742 -629
 wait 240
-tilt -120 702 -702
+tilt 120 702 -702
 wait 240
-tilt -200 520 -831
+tilt 200 831 -520
 wait 240
-tilt -70 479 -875
+tilt 70 875 -479
 wait 240
-tilt 80 566 -821
+tilt -80 821 -566
 wait 240
 tilt 0 707 -707
 # end solution
@@ -267,41 +278,41 @@ expect level=6
 expect reached=5
 # solution 6 from 0 707 -707
 wait 80
-tilt -420 567 -709
+tilt 420 709 -567
 wait 240
-tilt -250 633 -732
+tilt 250 732 -633
 wait 240
-tilt -220 654 -724
+tilt 220 724 -654
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 170 364 -916
+tilt -170 916 -364
 wait 240
-tilt 40 507 -861
+tilt -40 861 -507
 wait 240
 tilt 0 707 -707
 wait 560
-tilt 10 534 -845
+tilt -10 845 -534
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 130 447 -885
+tilt -130 885 -447
 wait 240
-tilt 50 592 -804
+tilt -50 804 -592
 wait 240
-tilt 300 419 -857
+tilt -300 857 -419
 wait 240
-tilt 230 523 -820
+tilt -230 820 -523
 wait 240
-tilt 370 698 -613
+tilt -370 613 -698
 wait 240
-tilt 180 674 -716
+tilt -180 716 -674
 wait 240
-tilt -120 736 -666
+tilt 120 666 -736
 wait 240
-tilt -150 356 -922
+tilt 150 922 -356
 wait 240
-tilt -130 650 -749
+tilt 130 749 -650
 wait 240
 tilt 0 707 -707
 # end solution
@@ -316,37 +327,37 @@ ui-check mk_play-level7
 snap mk07_play7
 # solution 7 from 0 707 -707
 wait 80
-tilt -370 517 -772
+tilt 370 772 -517
 wait 240
-tilt -200 611 -766
+tilt 200 766 -611
 wait 240
-tilt -190 628 -755
+tilt 190 755 -628
 wait 240
-tilt -190 620 -761
+tilt 190 761 -620
 wait 240
-tilt -120 658 -743
+tilt 120 743 -658
 wait 240
-tilt 100 430 -897
+tilt -100 897 -430
 wait 240
-tilt 100 598 -796
+tilt -100 796 -598
 wait 240
-tilt 270 575 -773
+tilt -270 773 -575
 wait 240
-tilt 170 583 -795
+tilt -170 795 -583
 wait 240
-tilt 110 629 -770
+tilt -110 770 -629
 wait 240
-tilt 290 718 -633
+tilt -290 633 -718
 wait 240
-tilt 220 697 -683
+tilt -220 683 -697
 wait 240
-tilt 110 731 -674
+tilt -110 674 -731
 wait 240
-tilt -140 368 -919
+tilt 140 919 -368
 wait 240
-tilt -60 533 -844
+tilt 60 844 -533
 wait 240
-tilt -30 560 -828
+tilt 30 828 -560
 wait 240
 tilt 0 707 -707
 wait 240
@@ -361,45 +372,45 @@ expect level=8
 expect reached=7
 # solution 8 from 0 707 -707
 wait 80
-tilt -410 609 -679
+tilt 410 679 -609
 wait 240
-tilt -220 668 -711
-wait 240
-tilt 0 707 -707
-wait 240
-tilt -190 495 -848
-wait 240
-tilt -130 579 -805
+tilt 220 711 -668
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 110 430 -896
+tilt 190 848 -495
 wait 240
-tilt 60 550 -833
-wait 240
-tilt 0 707 -707
-wait 240
-tilt 310 574 -758
-wait 240
-tilt 190 604 -774
-wait 240
-tilt 150 625 -766
+tilt 130 805 -579
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 310 686 -658
+tilt -110 896 -430
 wait 240
-tilt 130 736 -665
+tilt -60 833 -550
 wait 240
-tilt 180 514 -839
+tilt 0 707 -707
 wait 240
-tilt 200 626 -754
+tilt -310 758 -574
 wait 240
-tilt 220 668 -711
+tilt -190 774 -604
 wait 240
-tilt 220 704 -675
+tilt -150 766 -625
 wait 240
-tilt 110 770 -629
+tilt 0 707 -707
+wait 240
+tilt -310 658 -686
+wait 240
+tilt -130 665 -736
+wait 240
+tilt -180 839 -514
+wait 240
+tilt -200 754 -626
+wait 240
+tilt -220 711 -668
+wait 240
+tilt -220 675 -704
+wait 240
+tilt -110 629 -770
 wait 240
 tilt 0 707 -707
 # end solution
@@ -412,65 +423,65 @@ expect level=9
 expect reached=8
 # solution 9 from 0 707 -707
 wait 80
-tilt 400 597 -696
+tilt -400 696 -597
 wait 240
-tilt 190 665 -722
-wait 240
-tilt 0 707 -707
-wait 240
-tilt 260 560 -786
-wait 240
-tilt 160 631 -759
+tilt -190 722 -665
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -120 448 -886
+tilt -260 786 -560
 wait 240
-tilt -110 621 -776
-wait 240
-tilt -150 508 -848
-wait 240
-tilt -90 638 -765
-wait 240
-tilt -340 757 -559
-wait 240
-tilt -220 717 -661
-wait 240
-tilt -210 705 -677
-wait 240
-tilt -120 702 -702
-wait 240
-tilt -270 674 -688
-wait 240
-tilt -220 690 -690
-wait 240
-tilt -210 691 -691
-wait 240
-tilt -190 694 -694
+tilt -160 759 -631
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 70 423 -904
+tilt 120 886 -448
 wait 240
-tilt 90 598 -796
+tilt 110 776 -621
 wait 240
-tilt 30 508 -861
+tilt 150 848 -508
 wait 240
-tilt -160 608 -778
+tilt 90 765 -638
 wait 240
-tilt 320 442 -838
+tilt 340 559 -757
 wait 240
-tilt 260 501 -826
+tilt 220 661 -717
 wait 240
-tilt 170 583 -795
+tilt 210 677 -705
 wait 240
-tilt 120 620 -775
+tilt 120 702 -702
 wait 240
-tilt -30 481 -876
+tilt 270 688 -674
 wait 240
-tilt -300 623 -722
+tilt 220 690 -690
 wait 240
-tilt -240 772 -588
+tilt 210 691 -691
+wait 240
+tilt 190 694 -694
+wait 240
+tilt 0 707 -707
+wait 240
+tilt -70 904 -423
+wait 240
+tilt -90 796 -598
+wait 240
+tilt -30 861 -508
+wait 240
+tilt 160 778 -608
+wait 240
+tilt -320 838 -442
+wait 240
+tilt -260 826 -501
+wait 240
+tilt -170 795 -583
+wait 240
+tilt -120 775 -620
+wait 240
+tilt 30 876 -481
+wait 240
+tilt 300 722 -623
+wait 240
+tilt 240 588 -772
 wait 240
 tilt 0 707 -707
 # end solution
@@ -485,43 +496,43 @@ ui-check mk_play-level10
 snap mk10_play10
 # solution 10 from 0 707 -707
 wait 80
-tilt -360 503 -786
+tilt 360 786 -503
 wait 240
-tilt -200 611 -766
+tilt 200 766 -611
 wait 240
-tilt -190 620 -761
+tilt 190 761 -620
 wait 240
-tilt -130 657 -742
+tilt 130 742 -657
 wait 240
-tilt 140 427 -893
+tilt -140 893 -427
 wait 240
-tilt 40 534 -845
+tilt -40 845 -534
 wait 240
-tilt 20 543 -840
+tilt -20 840 -543
 wait 240
-tilt 0 609 -793
+tilt 0 793 -609
 wait 240
-tilt 230 549 -804
+tilt -230 804 -549
 wait 240
-tilt 10 462 -887
+tilt -10 887 -462
 wait 240
-tilt -80 523 -848
+tilt 80 848 -523
 wait 240
-tilt -140 649 -748
+tilt 140 748 -649
 wait 240
-tilt 80 441 -894
+tilt -80 894 -441
 wait 240
-tilt 400 709 -581
+tilt -400 581 -709
 wait 240
-tilt 180 598 -781
+tilt -180 781 -598
 wait 240
-tilt 20 609 -793
+tilt -20 793 -609
 wait 240
-tilt -130 389 -912
+tilt 130 912 -389
 wait 240
-tilt 0 490 -872
+tilt 0 872 -490
 wait 240
-tilt 10 585 -811
+tilt -10 811 -585
 wait 240
 tilt 0 707 -707
 wait 240
@@ -536,57 +547,57 @@ expect level=11
 expect reached=10
 # solution 11 from 0 707 -707
 wait 80
-tilt 410 616 -673
+tilt -410 673 -616
 wait 240
-tilt 230 674 -702
+tilt -230 702 -674
 wait 240
-tilt 200 679 -707
-wait 240
-tilt 0 707 -707
-wait 240
-tilt -130 369 -920
-wait 240
-tilt -60 533 -844
-wait 240
-tilt -50 608 -792
-wait 240
-tilt -380 708 -595
-wait 240
-tilt -220 690 -690
-wait 240
-tilt -210 677 -705
+tilt -200 707 -679
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 40 462 -886
+tilt 130 920 -369
 wait 240
-tilt -220 387 -896
+tilt 60 844 -533
 wait 240
-tilt -190 401 -896
+tilt 50 792 -608
 wait 240
-tilt -80 583 -809
+tilt 380 595 -708
 wait 240
-tilt 60 470 -880
+tilt 220 690 -690
 wait 240
-tilt 20 534 -845
+tilt 210 705 -677
 wait 240
-tilt 10 601 -799
+tilt 0 707 -707
 wait 240
-tilt -200 545 -814
+tilt -40 886 -462
 wait 240
-tilt 370 628 -685
+tilt 220 896 -387
 wait 240
-tilt 220 661 -717
+tilt 190 896 -401
 wait 240
-tilt 210 648 -732
+tilt 80 809 -583
 wait 240
-tilt 200 634 -747
+tilt -60 880 -470
 wait 240
-tilt 170 607 -776
+tilt -20 845 -534
 wait 240
-tilt -20 444 -896
+tilt -10 799 -601
 wait 240
-tilt -250 587 -770
+tilt 200 814 -545
+wait 240
+tilt -370 685 -628
+wait 240
+tilt -220 717 -661
+wait 240
+tilt -210 732 -648
+wait 240
+tilt -200 747 -634
+wait 240
+tilt -170 776 -607
+wait 240
+tilt 20 896 -444
+wait 240
+tilt 250 770 -587
 wait 240
 tilt 0 707 -707
 # end solution
@@ -599,85 +610,85 @@ expect level=12
 expect reached=11
 # solution 12 from 0 707 -707
 wait 80
-tilt 400 597 -696
+tilt -400 696 -597
 wait 240
-tilt 190 665 -722
-wait 240
-tilt 0 707 -707
-wait 240
-tilt 260 560 -786
-wait 240
-tilt 160 631 -759
+tilt -190 722 -665
 wait 240
 tilt 0 707 -707
 wait 240
-tilt -120 448 -886
+tilt -260 786 -560
 wait 240
-tilt -110 621 -776
-wait 240
-tilt -150 508 -848
-wait 240
-tilt -90 638 -765
-wait 240
-tilt -340 757 -559
-wait 240
-tilt -220 717 -661
-wait 240
-tilt -210 705 -677
-wait 240
-tilt -120 702 -702
-wait 240
-tilt -270 674 -688
-wait 240
-tilt -220 690 -690
-wait 240
-tilt -210 691 -691
-wait 240
-tilt -190 694 -694
+tilt -160 759 -631
 wait 240
 tilt 0 707 -707
 wait 240
-tilt 140 417 -898
+tilt 120 886 -448
 wait 240
-tilt 120 604 -788
+tilt 110 776 -621
 wait 240
-tilt 220 542 -811
+tilt 150 848 -508
 wait 240
-tilt 130 603 -787
+tilt 90 765 -638
 wait 240
-tilt -50 576 -816
+tilt 340 559 -757
 wait 240
-tilt -430 645 -631
+tilt 220 661 -717
 wait 240
-tilt -430 617 -659
+tilt 210 677 -705
 wait 240
-tilt -420 590 -689
+tilt 120 702 -702
 wait 240
-tilt -400 573 -715
+tilt 270 688 -674
 wait 240
-tilt -300 600 -742
+tilt 220 690 -690
 wait 240
-tilt -230 629 -742
+tilt 210 691 -691
 wait 240
-tilt -120 666 -736
+tilt 190 694 -694
 wait 240
-tilt 420 598 -683
+tilt 0 707 -707
 wait 240
-tilt 280 620 -733
+tilt -140 898 -417
 wait 240
-tilt 200 626 -754
+tilt -120 788 -604
 wait 240
-tilt 180 613 -769
+tilt -220 811 -542
 wait 240
-tilt 410 546 -730
+tilt -130 787 -603
 wait 240
-tilt 260 593 -762
+tilt 50 816 -576
 wait 240
-tilt 260 616 -743
+tilt 430 631 -645
 wait 240
-tilt 70 506 -860
+tilt 430 659 -617
 wait 240
-tilt -170 623 -764
+tilt 420 689 -590
+wait 240
+tilt 400 715 -573
+wait 240
+tilt 300 742 -600
+wait 240
+tilt 230 742 -629
+wait 240
+tilt 120 736 -666
+wait 240
+tilt -420 683 -598
+wait 240
+tilt -280 733 -620
+wait 240
+tilt -200 754 -626
+wait 240
+tilt -180 769 -613
+wait 240
+tilt -410 730 -546
+wait 240
+tilt -260 762 -593
+wait 240
+tilt -260 743 -616
+wait 240
+tilt -70 860 -506
+wait 240
+tilt 170 764 -623
 wait 240
 tilt 0 707 -707
 # end solution
@@ -694,13 +705,14 @@ wait 3000
 ui-check mk_done
 snap mk14_done
 # the coin with a 3 on it plays level 3 again
-tap 93 38
+tap 93 42
 expect-screen mk_play
 expect level=3
 expect reached=12
-# leaving (a hold on the home knob, after the fresh-page pause); the next visit starts over from level 1
+# leaving (a hold on the home sign, after the fresh-page pause); the next visit starts over from level 1, the card
+# with its ring alone now that a goal has been scored
 wait 500
-hold 80 145
+hold 80 12
 wait 100
 expect-screen launcher
 app marble-kick
@@ -708,4 +720,6 @@ wait 500
 expect-screen mk_calibrate
 expect level=1
 expect reached=12
+wait 1500
+expect-screen mk_play
 sheet levels

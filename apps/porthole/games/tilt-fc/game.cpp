@@ -11,11 +11,14 @@ namespace fc {
 namespace {
 // Logical hit areas (the audit sees each as its box): the leave sign on the left of every page, the go sign under the
 // centre circle on the Calibrate page and under the result on the Full time page.
-constexpr int SIGN_HX = paint::SIGN_X / 3, SIGN_HY = paint::SIGN_Y / 3, SIGN_HR = 12;
-constexpr int GO_X = paint::CX, GO_Y = 348, FT_GO_Y = 376, GO_HX = GO_X / 3, GO_HY = GO_Y / 3, FT_GO_HY = FT_GO_Y / 3;
+constexpr int SIGN_HX = ui::SIGN_CX, SIGN_HY = ui::SIGN_CY, SIGN_HR = ui::SIGN_HIT_R;   // the shell's one way home
+constexpr int GO_X = paint::CX, FT_GO_Y = 376, GO_HX = GO_X / 3, FT_GO_HY = FT_GO_Y / 3;
 constexpr int GO_HR = 14;
-constexpr int CX = paint::CX, CY = paint::CY;
-constexpr int COUNTDOWN_Y = 92, GOAL_Y = 160;   // the big words' line tops
+// The how-to card's two lines (the design's table): tilt runs, a tap anywhere kicks. Slide tackles are not taught.
+constexpr int CX = paint::CX;
+constexpr int COUNTDOWN_Y = 374, GOAL_Y = 160;   // the big words' line tops: the count below the chevrons and the kid's two
+constexpr uint32_t BLINK_MS = 250;                // the Goal page's changed digit: this long on, this long off
+constexpr int OWN_ARROW_Y = 78;                  // an own goal's arrow tip, above the plate
 // Who is who besides the shirt numbers (paint::NUMBERS): hair and kits.
 constexpr uint8_t HAIR[PLAYERS] = {0, 1, 2, 1, 3, 0};
 constexpr paint::Kit KIT[PLAYERS] = {paint::KIT_TEAL, paint::KIT_TEAL, paint::KIT_TEAL_KEEPER,
@@ -23,20 +26,11 @@ constexpr paint::Kit KIT[PLAYERS] = {paint::KIT_TEAL, paint::KIT_TEAL, paint::KI
 
 
 int sx(float x) { return CX + (int)lroundf(x); }   // match.h's court to the panel
-int sy(float y) { return CY + (int)lroundf(y); }
+int sy(float y) { return paint::COURT_Y + (int)lroundf(y); }
 bool within(int x, int y, int cx, int cy, int r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
 // Players are drawn facing one of 16 ways (the head's place), so a key names exactly what a player's pixels show.
 int dirIndex(Vec f) { return ((int)lroundf(atan2f(f.y, f.x) * 8 / 3.14159265f) + 16) % 16; }
 Vec dirVec(int k) { const float a = k * 3.14159265f / 8; return {cosf(a), sinf(a)}; }
-constexpr float ARROW_FULL_MG = 350;   // Calibrate: the arrow is longest from this tilt on
-struct Arrow { int dir, len; bool ready; };
-Arrow arrowFor(tilt::Vec t) {
-  const float m = sqrtf(t.x * t.x + t.y * t.y);
-  if (m <= DEAD_MG) return {0, 0, true};
-  const float k = m >= ARROW_FULL_MG ? 1 : (m - DEAD_MG) / (ARROW_FULL_MG - DEAD_MG);
-  return {((int)lroundf(atan2f(t.y, t.x) * 16 / 3.14159265f) + 32) % 32, 18 + 6 * (int)lroundf(k * 10), false};
-}
-Vec arrowDir(int k) { const float a = k * 3.14159265f / 16; return {cosf(a), sinf(a)}; }
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -45,14 +39,16 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   now_ = e.nowSec; ms_ = e.ms; in_ = Input{}; daylight_ = e.daylight;
   save_ = Save{};
-  for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts from the first level
+  save_.rung = 1;   // no save: the first step after the teaching round
+  for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts like a new kid's
     if (e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
   if (save_.level >= LEVELS) save_.level = LEVELS - 1;
+  if (save_.rung > RUNGS || save_.level) save_.rung = 0;
   dirty_ = wantsHome_ = false;
   seed_ = e.ms;   // the time the game opened: another visit, other matches
   matchNo_ = 0;
-  match_ = {};    // no match until the go sign: 0-0
-  steady_ = {};
+  match_ = {};    // no match until the how-to card's move: 0-0
+  teach_ = e.teach; demo_ = e.demo;
   go(SC_CALIBRATE);
 }
 
@@ -64,23 +60,27 @@ void Game::go(Screen s) {
   screen_ = s;
   if (!wasInPlay || !inPlay()) gate_.shown(ms_);
   pageMs_ = ms_;
-  starting_ = tapPending_ = false;
-  ref_.reset();
+  tapPending_ = false;
+  if (s == SC_CALIBRATE) card_.begin(howto::TRAY, teaching());
   stepMs_ = 0;
   frames_.reset();
 }
-void Game::newMatch() {
-  match_ = start(save_.level, seed_ + ++matchNo_);
+void Game::newMatch(bool teach) {
+  match_ = start(save_.level, seed_ + ++matchNo_, teach, save_.rung);
   go(SC_KICKOFF);
 }
 // The match is decided (the third goal, or the whistle): into the save at once, before GOAL! or Full time shows, so
 // leaving then keeps it. A win counts and makes the next match a little harder; a loss by two or more a little easier.
 void Game::decide() {
   const int teal = match_.score[TEAL], coral = match_.score[CORAL];
-  telemetry::roundFinished({name(), match_.level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000),
-                            teal, telemetry::P("against", (long)coral)});
-  if (teal > coral) { save_.wins++; if (save_.level + 1 < LEVELS) save_.level++; }
-  else if (coral - teal >= 2 && save_.level > 0) save_.level--;
+  const int level = match_.rung ? match_.rung - 1 - RUNGS : match_.level;   // the rungs: -2, -1
+  telemetry::Round round = {name(), level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000), teal,
+                            telemetry::P("against", (long)coral)};
+  round.teach = match_.teach;
+  telemetry::roundFinished(round);
+  if (teach_) teach_->done();   // a match played to its end: the card goes to the ring alone
+  if (teal > coral) save_.wins++;
+  if (!match_.teach) settle(save_, teal, coral);   // the teaching round is easier than any level, so its result moves none
   dirty_ = true;
 }
 
@@ -89,7 +89,6 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   now_ = nowSec; ms_ = ms; in_ = in;
   gate_.filter(in_, ms_);
   if (in_.pressed) pressMs_ = ms_;
-  steady_.add(in_.gx, in_.gy, in_.gz, ms_);
   tilt_ = tilt::from({in_.gx, in_.gy, in_.gz}, neutral_);
   hold_.step(inPlay() && pressing(SIGN_HX, SIGN_HY, SIGN_HR), ms_);
   if (leaving()) {
@@ -99,7 +98,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     return;
   }
   switch (screen_) {
-    case SC_CALIBRATE: updateCalibrate(dt); break;
+    case SC_CALIBRATE: updateCalibrate(); break;
     case SC_KICKOFF: updateKickoff(); break;
     case SC_MATCH: updateMatch(dt); break;
     case SC_GOAL: updateGoal(); break;
@@ -120,19 +119,13 @@ bool Game::leaving() {
   UiAudit::add(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);
   return hold() >= 1;
 }
-float Game::hold() const { return inPlay() ? hold_.progress() : 0; }
+float Game::hold() const { return inPlay() ? hold_.ring() : 0; }
 
-tilt::Vec Game::calTilt() const {
-  return tilt::from({in_.gx, in_.gy, in_.gz}, ref_.get());
-}
-bool Game::ready() const { return arrowFor(calTilt()).ready; }
-// The arrow shows the tilt away from where the device has been held lately: a move points it the way the player will
-// run, holding still settles it. The go sign starts the match once the grip is steady (tilt::Steady).
-void Game::updateCalibrate(uint32_t dt) {
-  ref_.add(in_.gx, in_.gy, in_.gz, dt);
-  if (released(GO_HX, GO_HY, GO_HR)) starting_ = true;
-  tilt::Grav n;
-  if (starting_ && steady_.get(ms_, &n)) { neutral_ = n; newMatch(); }
+// The how-to card (os/howto.h): held flat and still the ring fills, then the two lines, and a tip starts the match
+// from the grip the ring settled on.
+void Game::updateCalibrate() {
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
+  if (card_.go()) { neutral_ = card_.neutral(); newMatch(teaching()); }
 }
 void Game::updateKickoff() {
   if (ms_ - pageMs_ >= KICKOFF_MS) go(SC_MATCH);
@@ -182,12 +175,8 @@ int Game::countdown() const {   // the Kickoff page's 3-2-1, the digit showing
 // box and the key, so an unchanged pair needs no repaint.
 int Game::movers(Mover* out) const {
   if (screen_ == SC_FULLTIME) return 0;   // nothing moves on an empty court
-  if (screen_ == SC_CALIBRATE) {
-    const Arrow a = arrowFor(calTilt());
-    const Vec d = arrowDir(a.dir);
-    const int tx = CX + (int)lroundf(d.x * (40 + a.len)), ty = CY + (int)lroundf(d.y * (40 + a.len));
-    const paint::Box me = paint::playerBox(CX, CY), tip = {tx - 16, ty - 16, tx + 17, ty + 17};
-    out[0] = {paint::unite(me, a.ready ? paint::Box{CX - 36, CY - 36, CX + 37, CY + 37} : tip), a.ready ? -1 : a.dir << 8 | a.len};
+  if (screen_ == SC_CALIBRATE) {   // the ring as it fills; its lines change with the look
+    out[0] = {paint::CARD_RING, card_.key()};
     return 1;
   }
   const Kick k = kidAim();
@@ -203,13 +192,19 @@ int Game::movers(Mover* out) const {
   return n;
 }
 bool Game::goPressed() const {
-  if (screen_ == SC_FULLTIME) return ftPress() && pressing(GO_HX, FT_GO_HY, GO_HR);
-  return screen_ == SC_CALIBRATE && (pressing(GO_HX, GO_HY, GO_HR) || starting_);
+  return screen_ == SC_FULLTIME && ftPress() && pressing(GO_HX, FT_GO_HY, GO_HR);
+}
+// On the Goal page the digit that just changed blinks (BLINK_MS on, BLINK_MS off), so the eye goes to whose it is:
+// the team whose digit is off right now, or -1.
+int Game::blinkOff() const {
+  if (screen_ != SC_GOAL || match_.scored < 0) return -1;
+  return (ms_ - pageMs_) / BLINK_MS % 2 ? match_.scored : -1;
 }
 uint32_t Game::look() const {
   const uint32_t count = screen_ == SC_KICKOFF ? (uint32_t)countdown() : 0;
   return (uint32_t)pressing(SIGN_HX, SIGN_HY, SIGN_HR) | (uint32_t)(hold() * 24) << 1 | (uint32_t)match_.score[TEAL] << 6 |
-         (uint32_t)match_.score[CORAL] << 9 | count << 12 | (uint32_t)goPressed() << 14 | (uint32_t)ftReady() << 15;
+         (uint32_t)match_.score[CORAL] << 9 | count << 12 | (uint32_t)goPressed() << 14 | (uint32_t)ftReady() << 15 |
+         (uint32_t)card_.phase() << 16 | (uint32_t)card_.elbows() << 18 | (uint32_t)(blinkOff() + 1) << 19;
 }
 
 using DrawFn = void (Game::*)();
@@ -230,6 +225,7 @@ void Game::render() {
 // Then the scoreboard and the leave sign.
 void Game::drawPitch() {
   paint::court();
+  if (screen_ == SC_KICKOFF) paint::chevrons(3 - countdown(), teamOf(match_.ball.owner) == CORAL);
   const Kick k = kidAim();
   if (k.kind == Kick::SHOOT) paint::aimSpot(sx(k.at.x), sy(k.at.y) - NET_DEPTH / 2);
   for (const Player& p : match_.pl) paint::playerShadow(sx(p.p.x), sy(p.p.y));
@@ -249,37 +245,43 @@ void Game::drawPitch() {
                   {KIT[i], HAIR[i], paint::NUMBERS[i], isKeeper(i), k.kind == Kick::PASS && k.to == i});
   }
   paint::ball(sx(b.p.x), sy(b.p.y));
-  paint::scoreboard(match_.score[TEAL], match_.score[CORAL]);
+  paint::scoreboard(match_.score[TEAL], match_.score[CORAL], blinkOff());
   paint::clock(clockSteps());
-  paint::leaveSign(pressing(SIGN_HX, SIGN_HY, SIGN_HR), hold());
+  ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), hold());
 }
-// The kid's number 10 alone in the centre circle, an arrow the way a tilt would send him (a ring of sun when held
-// still), the go sign under him.
+// The kid's number 10 alone in the centre circle, under the how-to card.
 void Game::drawCalibrate() {
   paint::court();
-  const Arrow a = arrowFor(calTilt());
-  paint::playerShadow(CX, CY);
-  if (a.ready) paint::readyRing(CX, CY);
-  else paint::arrow(CX, CY, arrowDir(a.dir), a.len);
-  paint::player(CX, CY, {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
-  paint::goSign(GO_X, GO_Y, goPressed(), true);
-  paint::leaveSign(pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
+  paint::playerShadow(sx(0), sy(0));
+  paint::player(sx(0), sy(0), {0, -1}, {paint::KIT_TEAL, HAIR[0], paint::NUMBERS[0], false, false});
+  paint::card(card_, paint::LINES);
+  ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }
 void Game::drawKickoff() {
   static const char* const COUNT[] = {"1", "2", "3"};
   drawPitch();
   paint::banner(COUNT[countdown() - 1], COUNTDOWN_Y);
 }
+// Whose goal it was, at a glance: the kid's (or coral's own goal) is GOAL! on the kid's teal; coral's by its own play
+// THEY SCORED on coral's colour, no cheer; an own goal by the kid's side OOPS! OTHER WAY under an arrow up the court.
 void Game::drawGoal() {
   drawPitch();
-  paint::banner(paint::GOAL_WORD, GOAL_Y);
+  if (match_.ownGoal) {
+    paint::upArrow(CX, OWN_ARROW_Y);
+    paint::banner(paint::OOPS_WORD, GOAL_Y, paint::OTHER_WAY);
+  } else if (match_.scored == CORAL) {
+    paint::banner(paint::THEY_WORD, GOAL_Y, paint::SCORED_WORD, paint::PLATE_CORAL);
+  } else {
+    paint::banner(paint::GOAL_WORD, GOAL_Y, nullptr, paint::PLATE_TEAL);
+  }
 }
 // The court cleared: the cup for a win, the score on the two teams' tiles, the go sign (unlit until FT_READY_MS).
 void Game::drawFullTime() {
   paint::court();
   paint::result(match_.score[TEAL], match_.score[CORAL], match_.score[TEAL] > match_.score[CORAL]);
+  if (match_.teach && match_.score[TEAL] < match_.score[CORAL]) paint::hint(paint::TAP_TO_KICK);
   paint::goSign(GO_X, FT_GO_Y, goPressed(), ftReady());
-  paint::leaveSign(pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
+  ui::sign565(false, pressing(SIGN_HX, SIGN_HY, SIGN_HR), 0);
 }
 
 bool Game::takeSave(const void** data, size_t* len, bool allowed) {
@@ -297,18 +299,29 @@ const char* Game::screenName() const {
 }
 void Game::debugPrint() {
   const Player& c = match_.pl[match_.control];
-  printf("[tiltfc wins=%u level=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d]\n",
-         (unsigned)save_.wins, (unsigned)save_.level, match_.score[TEAL], match_.score[CORAL], (unsigned)(match_.ms / 1000),
+  printf("[tiltfc wins=%u level=%u rung=%u teal=%d coral=%d clock=%u control=%d owner=%d x=%d y=%d bx=%d by=%d teach=%d]\n",
+         (unsigned)save_.wins, (unsigned)save_.level, (unsigned)save_.rung, match_.score[TEAL], match_.score[CORAL], (unsigned)(match_.ms / 1000),
          match_.control, match_.ball.owner, (int)lroundf(c.p.x), (int)lroundf(c.p.y), (int)lroundf(match_.ball.p.x),
-         (int)lroundf(match_.ball.p.y));
-  printf("neutralX=%d neutralY=%d neutralZ=%d ready=%d starting=%d\n", neutral_.x, neutral_.y, neutral_.z, ready(), starting_);
+         (int)lroundf(match_.ball.p.y), (int)match_.teach);
+  printf("neutralX=%d neutralY=%d neutralZ=%d card=%d ring=%d elbows=%d\n", neutral_.x, neutral_.y, neutral_.z,
+         (int)card_.phase(), (int)(card_.ring() * 100), (int)card_.elbows());
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "kickoff")) {   // the match seeded by its number alone, as the playtests recorded it
     neutral_ = {in_.gx, in_.gy, in_.gz};
     seed_ = 0;
-    newMatch();
+    newMatch(false);
+    return;
+  }
+  static const char* const GOALS[] = {"goalteal", "goalcoral", "goalown"};   // a goal of each kind, its Goal page
+  for (int k = 0; k < 3; k++) {
+    if (strcmp(cmd, GOALS[k]) || match_.over) continue;
+    match_.scored = k ? CORAL : TEAL;
+    match_.ownGoal = k == 2;
+    match_.score[match_.scored]++;
+    if (finished(match_)) decide();
+    go(SC_GOAL);
     return;
   }
   int t, c;

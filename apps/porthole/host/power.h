@@ -13,6 +13,7 @@
 #include <vector>
 #include "host/chaos.h"
 #include "nvs_stores.h"
+#include "teach.h"
 #include "profiles.h"
 #include "telemetry.h"
 
@@ -97,7 +98,7 @@ struct Disk final : shell::Store {
     const std::string k = name(ns, key);
     const uint8_t* d = (const uint8_t*)data;
     assert(!pinned.count(k) || (get(k) && get(k)->size() == len && !memcmp(get(k)->data(), d, len)));   // a newer save, replaced
-    const bool game = key[0] == 's' && strcmp(ns, "sys") && strcmp(ns, shell::NS);
+    const bool game = key[0] == 's' && strcmp(ns, "sys") && strcmp(ns, shell::NS) && strcmp(ns, shell::TEACH_NS);   // the how-to rows are the shell's
     const bool ok = land(k, store(ns), d, len);
     if (game) { lastGameOk = ok; st->gameSaves++; }
     return ok;

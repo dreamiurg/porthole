@@ -7,8 +7,8 @@ corpus and masked to its own word list. Namespace (store) `kiwi` (nothing saved 
 Club. On every profile's launcher; a grown-up can switch it off in Settings > Games. No sound. English only.
 
 Look: its own palette (`render.cpp`): a morning sky in bands, a leafy branch, treetops along the bottom, Kiwi an 18x24
-pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet ExtraBold (`generated/fonts.h`, from
-`tools/fontconv.py --game kiwi`) on solid panels only: the cream speech bubble and the tiles.
+pixel parrot on the 160 grid (3x), and native anti-aliased text in Andika Bold, the books' reading font (`os/uk_fonts.h`, 24 and 36 px;
+Sniglet, the first font, read as smeared on the board) on solid panels only: the cream speech bubble and the tiles.
 
 ## Player contract
 
@@ -20,8 +20,9 @@ pixel parrot on the 160 grid (3x), and native anti-aliased text in Sniglet Extra
 - Say (`kiwi_say`): the whole line types out a word every `WORD_MS` (280 ms), Kiwi's beak moving; the kid's start
   stays in ink and Kiwi's half is in Kiwi's green, so it is clear who wrote what. Then: tap the bubble
   to type it again, Kiwi or Again for a new ending of the same start (a new seed), New for a new start.
-- The circular arrow (top right) starts over from Who on any page; the house (top left) leaves. Leaving mid-thought
-  cancels the line.
+- The circular arrow (top right) starts over from Who on any page; the house leaves: the shell's orange sign at 12
+  o'clock (`ui::sign565`, a tap), the one way home on every page; Kiwi stands on the branch left of it. Leaving
+  mid-thought cancels the line.
 
 ## What Kiwi may say
 

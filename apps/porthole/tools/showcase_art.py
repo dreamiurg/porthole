@@ -35,9 +35,11 @@ YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
 POSTERS = [
     ("rally", "RALLY", "Turn to steer", 0),
     ("starfighter", "STAR FIGHTER", "Tilt and fire", 110),
+    ("rimshot", "RIMSHOT", "Turn the paddle", 0),  # its source is the whole screen shrunk, so the paddle clears it
+    ("tangle", "TANGLE", "Turn and hop", 0),
     ("tiltfc", "TILT FC", "Tilt to dribble", 120),
-    ("pets", "PETS CLUB", "Raise a pup", 100),
     ("marble", "MARBLE KICK", "Tilt to score", 0),
+    ("pets", "PETS CLUB", "Raise a pup", 100),
     ("invlife", "INVISIBLE LIFE", "Sort the trash", 100),
 ]
 # The budget (read from two steps away): 10 words a picture at most, no text under

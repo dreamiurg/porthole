@@ -1,5 +1,5 @@
 # Chaos in Rimshot under ASan/UBSan: three visits, each held a different way, then random gestures until the monkey
-# finds the home button; afterwards a real screen.
+# finds the home sign; afterwards a real screen.
 # seed 41: hand-held
 reset
 profile Ana 18

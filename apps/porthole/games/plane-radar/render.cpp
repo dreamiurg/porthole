@@ -21,7 +21,7 @@ constexpr uint16_t c565(uint32_t c) { return rgb888_to_565(c); }
 constexpr uint16_t BG = c565(0x071B2E), RING_C = c565(0x2F8F72), FAINT = c565(0x1A4F4A), LETTER = c565(0xCFE8E0);
 constexpr uint16_t RANGE_C = c565(0x7FD1B9), CALL = c565(0xF4F1DE), ALT = c565(0x8EC5FF), PANEL = c565(0x0E2E4A);
 constexpr uint16_t ROUTE = c565(0xFFB86B);
-constexpr uint16_t HOME_C = c565(0xFFD166), HOME_DOWN = c565(0xC9A24D);
+constexpr uint16_t HOME_C = c565(0xFFD166);
 constexpr uint16_t KIND_C[] = {c565(0xFFD166), c565(0x7BDFF2), c565(0xFF7B54)};   // airliner, small, military
 constexpr int RANGE_X = CX + 10, RANGE_Y = CY + RING - 44;   // the range label, under the middle on the right
 
@@ -42,8 +42,9 @@ void textAt(const font::Font& f, const char* s, int cx, int cy, uint16_t c) {   
 
 void clear() { roundBox(FULL, 0, BG); }
 
-// N, E, S, W around the ring, turned so `up` is at the top.
-Pt cardinal(int i, int up) { return along({CX, CY}, screenDeg(i * 90.0f, up), CARD_R); }
+// N, E, S, W around the ring, turned so `up` is at the top; the top one inside the ring, under the home sign.
+constexpr int TOP_R = 148;
+Pt cardinal(int i, int up) { return along({CX, CY}, screenDeg(i * 90.0f, up), i == up ? TOP_R : CARD_R); }
 
 void scope(int up, int range) {
   clear();
@@ -62,16 +63,6 @@ void scope(int up, int range) {
   char buf[12];
   rangeText(range, buf, sizeof buf);
   font::text(radar::FONT24, buf, RANGE_X, RANGE_Y, RANGE_C);
-}
-
-// Drawn smaller than its touch area (HOME, the full 8 mm box): a small key on the scope, easy to hit.
-void home(bool down) {
-  const int cx = (paint::HOME.x + paint::HOME.w / 2) * 3, cy = (paint::HOME.y + paint::HOME.h / 2) * 3;
-  roundBox({cx - 24, cy - 22, cx + 24, cy + 22}, 12, down ? HOME_DOWN : HOME_C);
-  const int roof[] = {cx, cy - 14, cx + 14, cy - 1, cx - 14, cy - 1};   // a house, in the scope's night
-  poly(roof, 3, BG);
-  roundBox({cx - 9, cy - 2, cx + 9, cy + 12}, 0, BG);
-  roundBox({cx - 3, cy + 4, cx + 3, cy + 12}, 0, down ? HOME_DOWN : HOME_C);
 }
 
 // A non-live scope's words, in a panel above the middle (the menu button keeps the middle, home sits low).
@@ -130,7 +121,7 @@ void tag(const air::Plane& p, Placed at, const bool* show, Memory& m) {
     if (show[i] && line[i][0]) { font::text(f, line[i], t.x, y, ink[i]); y += f.lineHeight; }
 }
 
-void live(const View& v) {
+void live(const View& v, bool words) {   // words false: the planes alone (under the how-to card, whose lines go there)
   const air::Snapshot& s = *v.snap;
   Memory& m = *v.mem;
   Placed* at = m.at;
@@ -141,12 +132,13 @@ void live(const View& v) {
   }
   menuButton();   // under the planes: the one right over home stays in sight
   for (int i = 0; i < s.n; i++) plane(s.planes[i], at[i], v.up);
+  if (!words) return;
   if (!s.n) { note("No planes nearby right now."); return; }
   if (!v.show[SHOW_CALL] && !v.show[SHOW_ROUTE] && !v.show[SHOW_ALT]) return;
   m.nTaken = 0;
-  const int mb = MENU_R * 3 + 4, hx = HOME.x * 3, hy = HOME.y * 3;
+  const int mb = MENU_R * 3 + 4, sx = ui::SIGN_CX * 3;
   m.avoid({CX - mb, CY - mb, CX + mb, CY + mb});
-  m.avoid({hx, hy, hx + HOME.w * 3, hy + HOME.h * 3});
+  m.avoid({sx - 36, 0, sx + 38, ui::SIGN_CY * 3 + 38});   // the home sign
   char buf[12];
   rangeText(v.range, buf, sizeof buf);
   m.avoid({RANGE_X, RANGE_Y, RANGE_X + font::textWidth(radar::FONT24, buf), RANGE_Y + radar::FONT24.lineHeight});
@@ -168,7 +160,6 @@ void button(const ui::Box& b, const char* word, bool picked, const font::Font& f
 }
 void menu(const View& v) {
   clear();
-  button(DONE, "OK", true);
   textAt(radar::FONT18, "Which way is up", CX, 32 * 3, LETTER);
   static const char* const UP[] = {"N", "E", "S", "W"};
   for (int i = 0; i < 4; i++) button(upBox(i), UP[i], v.up == i);
@@ -181,14 +172,24 @@ void menu(const View& v) {
   textAt(radar::FONT18, v.spot, CX, 138 * 3, RANGE_C);
 }
 
+// The how-to card (os/howto.h) in the scope's colors: cream words, amber ripple and pill, a sea-green board.
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const font::Font& f = big ? radar::FONT32 : radar::FONT24;
+  font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
+}
+constexpr howto::Look LOOK = {CALL, HOME_C, FAINT, RING_C, BG, c565(0xE8B890), BG, cardText};
 }  // namespace
 
-void draw(const View& v) {
-  if (v.page == P_MENU) { menu(v); return; }
-  scope(v.up, v.range);
-  if (v.snap->state == air::S_LIVE) live(v);
-  else { menuButton(); note(stateText(v.snap->state)); }
-  home(v.homeDown);
+void draw(const View& v) {   // the menu's sign goes back to the scope; everywhere else it goes home
+  if (v.page == P_MENU) menu(v);
+  else {
+    const bool words = v.page != P_CARD;   // the card's text covers the scope's
+    scope(v.up, v.range);
+    if (v.snap->state == air::S_LIVE) live(v, words);
+    else { menuButton(); if (words) note(stateText(v.snap->state)); }
+    if (v.page == P_CARD) howto::draw(*v.card, LINES, LOOK);
+  }
+  ui::sign565(v.page == P_MENU, v.signDown);
 }
 
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }

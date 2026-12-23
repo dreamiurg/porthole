@@ -3,7 +3,7 @@
 #include <string.h>
 #include "canvas.h"
 #include "font.h"
-#include "generated/fonts.h"
+#include "uk_fonts.h"
 #include "gfx.h"
 #include "gfx565.h"
 #include "palette.h"
@@ -14,6 +14,9 @@
 
 namespace kiwi::paint {
 namespace {
+// Andika Bold, the reading font of the books (os/uk_fonts.h): plain letters a beginning reader knows.
+constexpr const font::Font& FONT24 = ukfont::FONT24;
+constexpr const font::Font& FONT30 = ukfont::FONT36;
 constexpr uint16_t rgb(uint32_t c) { return rgb888_to_565(c); }
 // The pixel world's palette (the 160 grid): sky, cloud, branch, leaves and Kiwi.
 enum Ix : uint8_t { SKY, SKY_LOW, CLOUD, BARK_D, BARK, BARK_L, LEAF_D, LEAF, OUT, GREEN, LIGHT, TAIL, BELLY, BEAK,
@@ -30,12 +33,12 @@ struct Palette {
 constexpr Palette PAL;
 // The native panels' colors: ink on cream, white words on deep fills.
 constexpr uint16_t INK = rgb(0x24304a), HINT = rgb(0x5a6378), CREAM = rgb(0xfffbef), SHADOW = rgb(0x4b8fa6),
-                   WHO_C = rgb(0xc8432a), DOING_C = rgb(0x5d47a8), GO_C = rgb(0x2a7f3a), BTN = rgb(0xe0782a),
-                   BTN_D = rgb(0x9a4a14), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550),
+                   WHO_C = rgb(0xc8432a), DOING_C = rgb(0x5d47a8), GO_C = rgb(0x2a7f3a), BTN = rgb(0x2f8f8a),
+                   BTN_D = rgb(0x1c5c58), WHITE = rgb(0xffffff), PRESS = rgb(0x1d3550),
                    KIWI_INK = rgb(0x1f7a35);   // Kiwi's half of the line, in Kiwi's green
 
 // Kiwi, 18 x 24, facing right; the second frame has the beak open.
-constexpr int KW = 18, KH = 24;
+constexpr int KW = 18, KH = 24, KX = 42, KY = 15;   // Kiwi stands on the branch left of the sign at 12 o'clock
 constexpr const char* KIWI_ROWS[KH] = {
     "......KKKKKK......", "....KKLLLLLLKK....", "...KLLLLLLLLGGK...", "..KGLLLLLLWWWGK...",
     "..KGLLLLLWWBBWK...", "..KGGLLLLWWBBWKK..", "..KGGGLLLLWWWKOOK.", "..KGGGGRRGGGKOOOOK",
@@ -60,9 +63,9 @@ void leaves(int x, int y, int dir) {   // a cluster at a branch's end, dark unde
 void scene(const View& v) {
   fill(0, 0, 160, 94, SKY); fill(0, 94, 160, 66, SKY_LOW);
   cloud(24, 8); cloud(120, 12);
-  fill(30, 32, 100, 1, BARK_L); fill(30, 33, 100, 2, BARK); fill(30, 35, 100, 1, BARK_D);
-  fill(112, 29, 2, 3, BARK); fill(48, 29, 2, 3, BARK);   // twigs
-  leaves(24, 30, 1); leaves(128, 30, -1);
+  fill(30, 38, 100, 1, BARK_L); fill(30, 39, 100, 2, BARK); fill(30, 41, 100, 1, BARK_D);   // under the sign
+  fill(112, 35, 2, 3, BARK); fill(86, 35, 2, 3, BARK);   // twigs
+  leaves(24, 36, 1); leaves(128, 36, -1);
   for (int x = 0; x < 160; x += 12) {   // treetops along the bottom of the glass
     const int top = 148 - (x / 12 % 3) * 2;
     fill(x - 1, top + 2, 14, 160 - top, LEAF_D);
@@ -75,7 +78,7 @@ void scene(const View& v) {
   for (int r = 0; r < KH; r++) {
     const char* row = open && (r == 8 || r == 9) ? OPEN_ROWS[r - 8] : KIWI_ROWS[r];
     const int dy = (r < 12 ? bob : 0) - (v.hop ? 3 : 0);
-    for (int c = 0; c < KW; c++) if (const uint8_t p = ix(row[c]); p != 255) pixel(71 + c, 9 + r + dy, p);
+    for (int c = 0; c < KW; c++) if (const uint8_t p = ix(row[c]); p != 255) pixel(KX + c, KY + r + dy, p);
   }
 }
 
@@ -92,20 +95,11 @@ void tile(const View& v, const ui::Box& lb, const char* word, uint16_t fill, con
   canvas::roundBox({b.x0, b.y0 + dy, b.x1, b.y1 + dy}, 18, p ? PRESS : fill);
   centered(f, word, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + dy, WHITE);
 }
-void roundButton(const View& v, const ui::Box& lb) {   // the two corner buttons: a disc, its sign drawn over it
+void roundButton(const View& v, const ui::Box& lb) {   // the corner button: a disc, its sign drawn over it
   const canvas::Box b = px(lb);
   const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
   canvas::disc(cx, cy + 4, 31, BTN_D);
   canvas::disc(cx, cy, 31, down(v, lb) ? PRESS : BTN);
-}
-void house(const View& v) {
-  roundButton(v, HOME);
-  const canvas::Box b = px(HOME);
-  const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-  const int roof[] = {cx, cy - 16, cx + 16, cy, cx - 16, cy};
-  canvas::poly(roof, 3, WHITE);
-  canvas::roundBox({cx - 10, cy - 1, cx + 10, cy + 14}, 0, WHITE);
-  canvas::roundBox({cx - 3, cy + 5, cx + 3, cy + 14}, 0, down(v, HOME) ? PRESS : BTN);
 }
 void restart(const View& v) {   // a circling arrow: start over
   roundButton(v, RESTART);
@@ -151,11 +145,12 @@ void twoTone(const TwoTone& t, int x, int w, int y) {
 }
 void bubble(const View& v) {
   const canvas::Box b = px(BUBBLE);
-  const int tail[] = {246, b.y0 - 24, 228, b.y0 + 6, 264, b.y0 + 6};
+  const int tx = (KX + KW / 2) * 3;   // the tail points up at Kiwi
+  const int tail[] = {tx, b.y0 - 24, tx - 18, b.y0 + 6, tx + 18, b.y0 + 6};
   canvas::poly(tail, 3, INK);
   canvas::roundBox(b, 30, INK);
   canvas::roundBox({b.x0 + 4, b.y0 + 4, b.x1 - 4, b.y1 - 4}, 26, CREAM);
-  const int tailIn[] = {246, b.y0 - 16, 233, b.y0 + 8, 259, b.y0 + 8};
+  const int tailIn[] = {tx, b.y0 - 16, tx - 13, b.y0 + 8, tx + 13, b.y0 + 8};
   canvas::poly(tailIn, 3, CREAM);
   char text[160];
   const char* hint = nullptr;
@@ -176,7 +171,7 @@ void draw(const View& v) {
   scene(v);
   gfx565::expandIndexed3(gfx::fb, PAL.c);
   canvas::clip(canvas::FULL);
-  house(v);
+  ui::sign565(false, down(v, HOME));   // the one way home
   if (v.page != Page::Who) restart(v);
   bubble(v);
   switch (v.page) {

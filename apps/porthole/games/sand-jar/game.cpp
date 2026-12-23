@@ -5,8 +5,10 @@
 #include <initializer_list>
 #include <new>
 #include "fastmem.h"
+#include "font.h"
 #include "launcher_icon.h"
 #include "gfx565.h"
+#include "uk_fonts.h"
 
 #ifdef ESP_PLATFORM
 #pragma GCC optimize("O2")   // the board builds -Os; every cell, every frame
@@ -14,9 +16,14 @@
 namespace sandjar {
 namespace {
 constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds are in its 2 px grains
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;   // logical: ui::back's place and size, like every game
-constexpr ui::Box MODE_BOX = {56, 132, 48, 22};              // the mode button: inside the glass at the bottom
-constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {55, 131, 50, 24};   // cells the buttons may cover
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
+constexpr int DOT_W = 24, DOT_DX = DOT_W + 2;                // a mode dot's tap box is 24x22, the kids' smallest target, 2 px apart
+constexpr ui::Box MODE_BOX = {29, 118, DOT_DX * MODE_COUNT - 2, 22};   // the mode button: four of them, as low as the glass allows
+constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {MODE_BOX.x - 1, MODE_BOX.y - 1, MODE_BOX.w + 2, MODE_BOX.h + 2};   // cells the buttons may cover
+constexpr int PILL_R = 33;                                   // the mode button's corners, panel px
+// The cells the mode button always hides, its round ends left out: not written while it is up, so sand moving behind it
+// repaints nothing.
+constexpr ui::Box HIDDEN = {MODE_BOX.x + PILL_R / 3, MODE_BOX.y, MODE_BOX.w - 2 * PILL_R / 3, MODE_BOX.h};
 
 struct Rgb { float r, g, b; };
 constexpr uint16_t rgb(uint32_t c) { return (uint16_t)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F)); }
@@ -49,17 +56,28 @@ void block(int c, uint16_t col) {   // a cell's 3x3 physical px
   uint16_t* p = gfx565::fb + (c / G) * 3 * gfx565::W + (c % G) * 3;
   for (int k = 0; k < 3; k++, p += gfx565::W) p[0] = p[1] = p[2] = col;
 }
+bool inBox(const ui::Box& b, int c) { const int x = c % G, y = c / G; return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 bool put(uint16_t* seen, bool full, int c, uint16_t col) {   // true when it wrote the cell
   if (!full && seen[c] == col) return false;
   seen[c] = col;
+  if (!full && c >= HIDDEN.y * G && inBox(HIDDEN, c)) return false;
   block(c, col);
   return true;
 }
-bool inBox(const ui::Box& b, int c) { const int x = c % G, y = c / G; return x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h; }
 bool underButtons(int c) { return inBox(HOME_CELLS, c) || inBox(MODE_CELLS, c); }
 bool overHome(int x, int y) { const int dx = x - HOME_CX, dy = y - HOME_CY; return dx * dx + dy * dy <= HOME_HIT_R * HOME_HIT_R; }
 bool overMode(int x, int y) { return x >= MODE_BOX.x && y >= MODE_BOX.y && x < MODE_BOX.x + MODE_BOX.w && y < MODE_BOX.y + MODE_BOX.h; }
 int bodyCell(const Body& b) { return (int)(b.y * (1.0f / 3)) * G + (int)(b.x * (1.0f / 3)); }   // bodies are in panel px
+
+// The how-to card (os/howto.h): a toy has one line and nothing to start, so it shows the line at once (no ring to wait
+// for) in the jar's own colors: cream words, warm sand ring and pill, the mode button's purples for the board. The
+// game draws no other words; the card's are in the runtime's own font (os/uk_fonts.h).
+constexpr howto::Lines LINES = {"Tilt it. Shake it. Touch it.", "", howto::TRAY};
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
+  font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
+}
+constexpr howto::Look LOOK = {rgb(0xfff7e6), rgb(0xe9c27a), rgb(0x3a3350), rgb(0x8a7fa6), rgb(0x1c1826), rgb(0xf2c9a0), rgb(0x1c1826), cardText};
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -80,6 +98,10 @@ void Game::enter(const AppEnter& e) {
   jar_->finger.on = false; jar_->shaking = 0;
   gate_.shown(ms_);
   if (!started_) { tables(); pour(MODE_SAND); started_ = true; }
+  teach_ = e.teach;
+  carding_ = !teach_ || teach_->due();
+  primed_ = false; cardAt_ = ms_;
+  card_.begin(howto::TRAY, true);
 }
 
 void Game::leave() {
@@ -154,8 +176,24 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms; in_ = in;
   gate_.filter(in_, ms_);
   sense(in);
+  if (carding_) cardStep();
   touch();
   tick();
+}
+
+// The card's ring settles on the board as it is held now (a toy waits for no grip), so it opens on the line; a tip
+// from there, or CARD_MS, and the jar is the kid's. Being shown it once is the toy learned.
+void Game::cardStep() {
+  const tilt::Grav g = {in_.gx, in_.gy, in_.gz};
+  if (!primed_) {
+    constexpr uint32_t STILL_MS = 2 * howto::Card::RING_MS;   // more than the ring takes: calm, then full
+    for (uint32_t t = 0; t <= STILL_MS && card_.phase() == howto::HOLD; t += STEP_MS) card_.step(g, ms_ - STILL_MS + t, false);
+    primed_ = true;
+  }
+  card_.step(g, ms_, false);
+  if (!card_.go() && ms_ - cardAt_ < CARD_MS) return;
+  carding_ = false;
+  if (teach_) teach_->done();
 }
 
 // The motion sensor: in-plane gravity, eased against noise, flat under FLAT_G; a reading far off 1 g, or one that
@@ -175,10 +213,14 @@ void Game::sense(const Input& in) {
 
 // A touch that begins on a button belongs to it until lifted; any other is a fingertip in the jar.
 void Game::touch() {
-  const bool home = in_.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R), mode = in_.tapIn(MODE_BOX.x, MODE_BOX.y, MODE_BOX.w, MODE_BOX.h);
+  const bool home = in_.tapInCircle(HOME_CX, HOME_CY, HOME_HIT_R);
+  for (int m = 0; m < MODE_COUNT; m++) UiAudit::add(MODE_BOX.x + m * DOT_DX, MODE_BOX.y, DOT_W, MODE_BOX.h);
   if (in_.pressed) buttonTouch_ = overHome(in_.x, in_.y) || overMode(in_.x, in_.y);
   if (buttonTouch_ && home) wantsHome_ = true;
-  if (buttonTouch_ && mode) pour((Mode)((jar_->mode + 1) % MODE_COUNT));
+  if (buttonTouch_ && in_.tap && overMode(in_.x, in_.y) && !carding_) {
+    const int pick = (in_.x - MODE_BOX.x + 1) / DOT_DX;   // between two boxes: the nearer dot
+    if (pick != jar_->mode) pour((Mode)pick);
+  }
   Finger& f = jar_->finger;
   const bool on = in_.down && !buttonTouch_;
   const float x = in_.x + 0.5f, y = in_.y + 0.5f;
@@ -250,12 +292,18 @@ Game::Seen& Game::seenFor(const uint16_t* target) {
 void Game::render() {
   if (!ready()) return;
   Seen& s = seenFor(gfx565::fb);
+  if (carding_) s.valid = false;   // the card shades the whole jar: drawn whole under it, and whole again after it
   upStep_ = DY[jar_->upDir] * G + DX[jar_->upDir];
   under_ = !s.valid;
   drawCells(s);
   if (jar_->mode == MODE_ORBITS) drawCores(s);
+  if (carding_) { drawCard(); return; }
   drawButtons(s);
   s.valid = true;
+}
+void Game::drawCard() const {   // the mode button waits under it: the card's pill is where it sits
+  howto::draw(card_, LINES, LOOK);
+  drawHome(in_.down && buttonTouch_ && overHome(in_.x, in_.y));
 }
 
 // Every cell: the background, a grain, or Orbits' sky; the glass's reflection over it; written only if it changed.
@@ -324,7 +372,7 @@ void Game::drawCores(Seen& s) {
     const int c = bodyCell(b);
     const Rgb& p = STARS[b.shade];
     const float k = b.size * 0.6f * CORE, h = 36 * b.size * CORE;
-    if (put(s.cells, false, c, lighten(s.cells[c], p.r * k + h, p.g * k + h, p.b * k + h)) && underButtons(c)) under_ = true;
+    if (put(s.cells, !s.valid, c, lighten(s.cells[c], p.r * k + h, p.g * k + h, p.b * k + h)) && underButtons(c)) under_ = true;
   }
 }
 
@@ -336,27 +384,19 @@ void Game::drawButtons(Seen& s) {
   if (!under_ && s.buttons == state) return;
   s.buttons = state;
   for (const ui::Box& b : {HOME_CELLS, MODE_CELLS})
-    for (int y = b.y; y < b.y + b.h; y++) for (int x = b.x; x < b.x + b.w; x++) block(y * G + x, s.cells[y * G + x]);
+    for (int y = b.y; y < b.y + b.h; y++) for (int x = b.x; x < b.x + b.w; x++)
+      if (const int c = y * G + x; !inBox(HIDDEN, c)) block(c, s.cells[c]);
   drawHome(homeDown);
   drawModes(modeDown);
 }
-// ui::drawHome at 3x (as Biscuit draws it), sunk while pressed.
-void Game::drawHome(bool homeDown) const {
-  const int dy = homeDown ? 3 : 0;
-  const uint16_t orange = rgb(PALETTE_RGB[C_ORANGE]);
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  gfx565::circle(HOME_CX * 3 + 1, HOME_CY * 3 - 2 + dy, 31, homeDown ? rgb(0xdf8e00) : orange);
-  const gfx::Sprite& gl = ui::HOME_GLYPH;
-  for (int y = 0; y < gl.h; y++) for (int x = 0; x < gl.w; x++)
-    if (gl.px[y * gl.w + x] != C_T) gfx565::rect((HOME_CX - 4 + x) * 3, (HOME_CY - 5 + y) * 3 + dy, 3, 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+void Game::drawHome(bool homeDown) const { ui::sign565(false, homeDown); }
 // A dark pill with a dot per mode, the current one big and ringed.
 void Game::drawModes(bool modeDown) const {
   const gfx565::Rect pill = {MODE_BOX.x * 3, MODE_BOX.y * 3, MODE_BOX.w * 3, MODE_BOX.h * 3};
-  gfx565::roundRect(pill, 33, rgb(0x8a7fa6));
-  gfx565::roundRect({pill.x + 3, pill.y + 3, pill.w - 6, pill.h - 6}, 30, modeDown ? rgb(0x3a3350) : rgb(0x1c1826));
+  gfx565::roundRect(pill, PILL_R, rgb(0x8a7fa6));
+  gfx565::roundRect({pill.x + 3, pill.y + 3, pill.w - 6, pill.h - 6}, PILL_R - 3, modeDown ? rgb(0x3a3350) : rgb(0x1c1826));
   for (int m = 0; m < MODE_COUNT; m++) {
-    const int cx = 190 + m * 33, cy = pill.y + pill.h / 2, r = m == jar_->mode ? 11 : 6;
+    const int cx = (MODE_BOX.x + m * DOT_DX + DOT_W / 2) * 3, cy = pill.y + pill.h / 2, r = m == jar_->mode ? 22 : 18;
     if (m == jar_->mode) gfx565::circle(cx, cy, r + 3, rgb(0xfff7e6));
     const Dot& d = DOTS[m];
     for (int yy = -r; yy <= r; yy++) {   // the disc in horizontal bands
@@ -366,10 +406,10 @@ void Game::drawModes(bool modeDown) const {
   }
 }
 
-// One name, but in a table all the same: tools/playtest.py learns every game's screen names from these N[] tables.
+// The jar, and the how-to card over it; in a table: tools/playtest.py learns every game's screen names from these N[] tables.
 const char* Game::screenName() const {
-  static const char* const N[] = {"sandjar_jar"};
-  return N[0];
+  static const char* const N[] = {"sandjar_jar", "sandjar_card"};
+  return N[carding_];
 }
 void Game::debugPrint() {
   if (!ready()) return;

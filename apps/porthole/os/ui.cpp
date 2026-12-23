@@ -1,5 +1,7 @@
 #include "ui.h"
+#include "canvas.h"
 #include "gfx565.h"
+#include <math.h>
 #include "utf8.h"
 #include <stdio.h>
 #include <string.h>
@@ -64,6 +66,26 @@ void drawBack() { topButton(BACK_GLYPH); }
 bool back(const Input& in) { drawBack(); return in.tapInCircle(80, 12, 16); }
 void drawHome() { topButton(HOME_GLYPH); }
 bool home(const Input& in) { drawHome(); return in.tapInCircle(80, 12, 16); }
+
+bool pressingSign(const Input& in) {   // a target the UI audit and the touch sweep see, held or tapped
+  UiAudit::add(SIGN_CX - SIGN_HIT_R, SIGN_CY - SIGN_HIT_R, 2 * SIGN_HIT_R, 2 * SIGN_HIT_R);
+  return pressing(in, SIGN_CX, SIGN_CY, SIGN_HIT_R);
+}
+void sign565(bool back, bool down, float hold) {   // drawHome/drawBack at 3x
+  const int dy = down ? 3 : 0, cx = SIGN_CX * 3 + 1, cy = SIGN_CY * 3;
+  const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
+  canvas::disc(cx, cy + 1, 34, rgb888_to_565(PALETTE_RGB[C_DKBROWN]));
+  for (int i = 0; hold > 0 && i <= (int)(hold * 40); i++) {   // the ring fills clockwise from the top, clear of the disc
+    const float a = -1.5708f + i * 6.2832f / 40;
+    canvas::disc(cx + (int)(cosf(a) * 35), cy + (int)(sinf(a) * 35), 4, white);
+  }
+  canvas::disc(cx, cy - 2 + dy, 31, down ? rgb888_to_565(0xdf8e00) : rgb888_to_565(PALETTE_RGB[C_ORANGE]));
+  const Sprite& g = back ? BACK_GLYPH : HOME_GLYPH;
+  for (int y = 0; y < g.h; y++)
+    for (int x = 0; x < g.w; x++)
+      if (g.px[y * g.w + x] != C_T)
+        for (int k = 0; k < 3; k++) canvas::span((SIGN_CY - 5 + y) * 3 + dy + k, (SIGN_CX - 4 + x) * 3, (SIGN_CX - 4 + x) * 3 + 3, white);
+}
 
 // ---- name keyboard: pages of 13 letters, each a 4x4 grid of 24x22 keys 2 px apart (26 letters at that size do
 // not fit the round glass at once). The last row is the page's last letter, the page switch, backspace and OK. Pages 0-1

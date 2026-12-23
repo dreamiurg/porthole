@@ -1,18 +1,22 @@
-# Rimshot, a grown-up's game steered by tilting the board: the title, the still hold that sets the neutral, a wave
-# played by tilt (hand-held and as a wheel), pause through the score disc and resume through a new still hold, then a lost game's card and
-# Again.
+# Rimshot, a grown-up's game steered by tilting the board. First play opens on the how-to card (no title): a still
+# hold fills its ring and sets the neutral and the grip, the card's two lines show, and a turn starts the game; a wave
+# played by tilt (hand-held and as a wheel), pause through the score disc and resume through the ring alone, then a
+# lost game's card and Again (learned now: the ring alone), the home sign at 12 o'clock, and the title on the next visit.
 reset
 profile Ana 18
 app rimshot
-wait 600
-snap rimshot_title
-expect-screen rimshot_title
-tap 80 116
 tilt 0 342 -940
-wait 150
-snap rimshot_hold
+wait 300
 expect-screen rimshot_hold
-wait 1100
+expect card=0
+ui-check rimshot_hold
+snap rimshot_card_hold
+wait 1400
+expect card=1
+ui-check rimshot_card_show
+snap rimshot_card_show
+tilt 300 282 -940
+wait 300
 expect-screen rimshot_play
 expect grip=hand
 expect bricks=8
@@ -33,7 +37,8 @@ snap rimshot_pause
 tap 80 110
 wait 300
 expect-screen rimshot_hold
-wait 1000
+expect card=0
+wait 1600
 expect-screen rimshot_play
 dbg lose
 tilt 0 0 -1000
@@ -44,9 +49,9 @@ wait 600
 tap 80 116
 wait 100
 expect-screen rimshot_hold
-# held upright like a wheel: the hold reads the grip
+# held upright like a wheel: the ring reads the grip and, learned, starts the game alone
 tilt 0 1000 0
-wait 1200
+wait 1600
 expect-screen rimshot_play
 expect grip=wheel
 tilt 500 866 0
@@ -55,13 +60,14 @@ expect pa<70
 snap rimshot_wheel
 # the best score is saved: it is there again after home, and after a reboot
 expect best>0
-tap 80 80
+# a brush of the home sign in play launches or does nothing; a hold leaves
+tap 80 12
+wait 300
+expect-screen rimshot_play
+down 80 12
+wait 800
+up
 wait 100
-tap 80 80
-wait 600
-expect-screen rimshot_pause
-tap 80 25
-wait 600
 expect-screen launcher
 reboot
 wait 450
@@ -71,4 +77,8 @@ wait 600
 app rimshot
 wait 600
 expect-screen rimshot_title
+snap rimshot_title
 expect best>0
+tap 80 12
+wait 100
+expect-screen launcher

@@ -1,42 +1,40 @@
-# Every end/transition state still has a way home, including the animated icing.
+# Every end/transition state still has a way home, including the animated icing. The first visit starts on the
+# how-to card (a tip starts the round); once a round has ended, each visit opens on the title page and a full ring
+# starts the round.
 reset
 tilt 0 1000 0
 profile Sam 6
 app pumpkin
+wait 2000
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
+wait-until screen=pumpkin_catch 12000
+wait 480
+tap 80 19
+wait 100
+expect-screen launcher
+app pumpkin
 wait 600
+expect-screen pumpkin_intro
 tap 80 131
-wait 600
-tap 80 131
-wait 8000
-expect-screen pumpkin_catch
+wait-until screen=pumpkin_icing 14000
+wait 500
 tap 80 19
 wait 100
 expect-screen launcher
 app pumpkin
 wait 600
 tap 80 131
-wait 600
-tap 80 131
-wait 8700
-expect-screen pumpkin_icing
+wait-until screen=pumpkin_lost 16000
+wait 500
 tap 80 19
 wait 100
 expect-screen launcher
 app pumpkin
 wait 600
 tap 80 131
-wait 600
-tap 80 131
-wait 11000
-expect-screen pumpkin_lost
-tap 80 19
-wait 100
-expect-screen launcher
-app pumpkin
-wait 600
-tap 80 131
-wait 600
-tap 80 131
+wait-until screen=pumpkin_play 3000
 wait 600
 tilt 500 866 0
 wait 2400

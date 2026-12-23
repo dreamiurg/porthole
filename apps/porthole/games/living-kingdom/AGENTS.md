@@ -58,7 +58,13 @@ to the same options. A confirmation applies exactly one choice atomically and
 opens its saved result. `finishResult` follows the data-defined next scene or
 returns to the map. Committing again, reloading the result, or visiting a
 completed one-off cannot award anything again. Menus restore their complete
-return cursor. Exit and shell rest keep the exact campaign cursor.
+return cursor. One orange sign at 12 o'clock on every screen (`ui::sign565`, a tap,
+`layout::HOME`), never a second Back beside it: on the map, the reader, the choices and
+the results it is the house, home; on an overlay (the pack, party, items, journal,
+travel, rest: `Game::overlay()`) it is an arrow back one screen, to the page that overlay
+was opened over (a party member or an item to its overview). No Exit or Save & quit
+button; the footers keep only Menu, page turns and the page's own action. Going home
+and a shell rest keep the exact campaign cursor. The header sits under the sign, the choice cards under it.
 
 Travel to a different location advances one authored world day. Visiting the
 current location is free; Rest advances one day. There is no real-clock decay,

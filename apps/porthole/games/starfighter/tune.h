@@ -21,6 +21,7 @@ constexpr int MAX_ENEMIES = 16, MAX_BOLTS = 64, MAX_EFFECTS = 16, MAX_OBSTACLES 
 constexpr int WAVES = 4, GROUPS_PER_WAVE = 7, SHIPS_PER_GROUP = 4;
 constexpr uint32_t GROUP_GAP_MS = 1200, WAVE_CLEAR_MS = 1600;
 constexpr uint32_t TRENCH_ENTRY_MS = 2400, TRENCH_MS = 45000, OBSTACLE_MS = 3200;
+constexpr uint32_t END_READY_MS = 1500;   // the end screen shows this long before TRY AGAIN / PLAY AGAIN works: fire taps never skip it
 constexpr uint32_t TARGET_PASS_MS = 7000, TORPEDO_MS = 1800, EXPLOSION_MS = 2600;
 constexpr float TARGET_TOLERANCE = 36;
 }  // namespace starfighter

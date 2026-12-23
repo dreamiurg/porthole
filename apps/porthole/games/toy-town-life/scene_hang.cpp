@@ -59,8 +59,8 @@ void Game::actDisplay(int i) {
 }
 void Game::drawDisplay() {
  art::background(2);
- gfx565::roundRect({198,57,194,35},13,PAPER);
- label("Art display",{202,61,186,28});
+ gfx565::roundRect({143,74,194,32},13,PAPER);   // under the sign, like every scene's header
+ label("Art display",{147,76,186,28});
  gfx565::roundRect({78,108,324,53},10,PAPER);
  const char* speech="Theo: Choose a picture.\nThen tap a frame.";
  char empty[72];
@@ -75,7 +75,5 @@ void Game::drawDisplay() {
  art::npc(art::THEO,{364,166,48,84},2);
  for(int i=0;i<3;++i) displayFrame(s_,i,touching(sceneui::FRAMES[i]));
  for(int i=0;i<4;++i) displayCard(s_,i,touching(sceneui::card(i,4)));
- frame(sceneui::BACK,false,touching(sceneui::BACK));
- label("<",{sceneui::BACK.x*3+3,sceneui::BACK.y*3+12,66,40});
 }
 }

@@ -1,19 +1,22 @@
-# A first round: calibrate, roll right for two candies, hold the sign to hide in the plant while the opening sweep passes (no PHEW! until she gives up), then follow the beam out the door and replay.
+# A first round: the how-to card (held still the ring fills, then its lines, and a tip starts the round), roll right
+# for two candies, hold the sign to hide in the plant while the opening sweep passes (no PHEW! until she gives up),
+# then follow the beam out the door and replay.
 reset
 tilt 0 1000 0
 profile Sam 6
 app pumpkin
 wait 600
-expect-screen pumpkin_intro
-ui-check pumpkin_intro
-snap pumpkin_intro
-tap 80 131
-wait 600
 expect-screen pumpkin_calibrate
-expect ready=1
+expect card=0
+ui-check pumpkin_calibrate-hold
+snap pumpkin_calibrate_hold
+wait 1400
+expect card=1
 ui-check pumpkin_calibrate
 snap pumpkin_calibrate
-tap 80 131
+tilt 0 966 -259
+wait 200
+tilt 0 1000 0
 wait 600
 expect-screen pumpkin_play
 expect hidden=-1
@@ -63,4 +66,16 @@ expect-screen pumpkin_play
 expect hidden=-1
 expect exposure=0
 expect got=0
+# a round played: the next visit opens on the title page, and a full ring starts the round
+hold 80 19
+wait 100
+expect-screen launcher
+app pumpkin
+wait 600
+expect-screen pumpkin_intro
+ui-check pumpkin_intro
+snap pumpkin_intro
+tap 80 131
+wait 2000
+expect-screen pumpkin_play
 sheet win

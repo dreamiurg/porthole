@@ -296,21 +296,9 @@ void arenaWall(const Round& r) {
   ring(CX, CY, wallStep(r) * 3.0f, pen(closing ? 0xff6b82 : 0x7af6ff, closing ? ALARM : COLS[0], 1.3f));
 }
 
-// The home sign: a little house in a circle, its ring filling while held.
-// Over the arena (count and play) it has no backing and lies under the heads, so a trail is never hidden by it.
-void exitSign(float hold, bool backed = true) {
-  const float cx = (EXIT.x + EXIT.w / 2.0f) * 3, cy = (EXIT.y + EXIT.h / 2.0f) * 3;
-  if (backed) fill({(int)cx - 30, (int)cy - 30, (int)cx + 30, (int)cy + 30}, rgb888_to_565(BG));
-  const Pen line = pen(INK, COLS[0], 1.3f);
-  ring(cx, cy, 26, pen(mix(BG, COLS[0], 60), COLS[0], 1));
-  const float h[][2] = {{-11, 0}, {0, -11}, {11, 0}, {8, 0}, {8, 11}, {-8, 11}, {-8, 0}, {-11, 0}};
-  for (int i = 0; i + 1 < 8; i++) beam(cx + h[i][0], cy + h[i][1], cx + h[i + 1][0], cy + h[i + 1][1], line);
-  const Pen fillPen = pen(LIME, LIME, 2);
-  for (int i = 0; i < (int)(hold * 40); i++) {
-    const float a = -1.5708f + i * 6.2832f / 40;
-    dot(cx + cosf(a) * 26, cy + sinf(a) * 26, fillPen);
-  }
-}
+// The one way out: the shell's sign at 12 o'clock, the back arrow on the lobby and the knobs (to the title), else the
+// house, its ring filling while held in a round.
+void exitSign(const View& v, float hold = 0) { ui::sign565(v.page == Page::Lobby || v.page == Page::Lab, v.signDown, hold); }
 // backed: on a page of its own (else over the arena, where it hides no line).
 void button(const ui::Box& b, const char* label, bool pressed, bool backed = true) {
   const CBox p = {b.x * 3, b.y * 3, (b.x + b.w) * 3, (b.y + b.h) * 3};
@@ -366,9 +354,9 @@ void titlePage(const View& v) {
   button(playBox(v.radio || v.labBtn), "PLAY", v.pressedMain);
   if (v.radio) button(TOGETHER, "TOGETHER", v.pressedTogether);
   if (v.labBtn) button(LAB, "LAB", v.pressedLab);
-  exitSign(0);
+  exitSign(v);
 }
-// The lobby: you and the boards nearby on Tangle's lobby (lime once in), the gather's seconds, and Back.
+// The lobby: you and the boards nearby on Tangle's lobby (lime once in), the gather's seconds; the sign's arrow back.
 void lobbyPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
   text(CX, 100, "TOGETHER", 5, pen(mix(COLS[1], 0xffffff, 40), COLS[1], 1.8f));
@@ -382,8 +370,7 @@ void lobbyPage(const View& v) {
   else if (l.goIn) snprintf(s, sizeof s, "STARTS IN %u", (unsigned)l.goIn);
   else snprintf(s, sizeof s, l.n ? "WAITING FOR THEM" : "LOOKING FOR BOARDS");
   words(CX, 284, s, 2.4f, INK);
-  if (!v.together) button(MAIN, "BACK", v.pressedMain);
-  exitSign(0);
+  exitSign(v);
 }
 void countPage(const View& v) {
   const int left = std::clamp((int)((v.countLeftMs + 499) / 500), 1, 3);   // 3, 2, 1 over the count's 1.5 s
@@ -417,7 +404,7 @@ void playPage(const View& v) {
   holdBar(LAB_KNOBS, v.labHold);
 }
 // The Lab's knobs: three a page, each its name, its value and a minus and a plus; the page and its arrows; PLAY (the
-// practice), USE THESE (solo rounds on this board till RESET or a restart), RESET and BACK (the title).
+// practice), USE THESE (solo rounds on this board till RESET or a restart) and RESET; the sign's arrow to the title.
 void labPage(const View& v) {
   fill(canvas::FULL, rgb888_to_565(BG));
   const auto& k = v.knobs;
@@ -432,10 +419,10 @@ void labPage(const View& v) {
     button(labStep(2 * r), "-", k.pressed == 2 * r);
     button(labStep(2 * r + 1), "+", k.pressed == 2 * r + 1);
   }
-  const char* const NAMES_[] = {"<", ">", "PLAY", k.inUse ? "IN USE" : "USE THESE", v.holdLab ? "HOLD" : "RESET", "BACK"};
+  const char* const NAMES_[] = {"<", ">", "PLAY", k.inUse ? "IN USE" : "USE THESE", v.holdLab ? "HOLD" : "RESET"};
   for (int b = 6; b < LAB_BOXES; b++) button(labBox(b), NAMES_[b - 6], k.pressed == b);
   holdBar(LAB_RESET, v.labHold);
-  exitSign(0);
+  exitSign(v);
   if (!k.note) return;
   card(120, 330);
   words(CX, 150, "KEPT FOR SOLO ROUNDS", 2.2f, INK);
@@ -456,7 +443,7 @@ void overHead(const View& v, int w) {
 void overPage(const View& v) {
   const Round& r = *v.round;
   scores(v, 398);
-  exitSign(0);
+  exitSign(v);
   if (v.pageMs < OVER_CARD_MS) return;   // the crash first
   card(190, 290);
   overHead(v, r.winner);
@@ -513,10 +500,20 @@ void winPage(const View& v) {
   }
   winLine(v);
   button(MAIN, "AGAIN", v.pressedMain);
-  exitSign(0);
+  exitSign(v);
+}
+// The how-to card (os/howto.h) over the round about to start, in Phosphor: stroke capitals, lime ring and pill.
+uint32_t rgb888(uint16_t c) { return gfx565::rgb888(c); }
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) { words(cx, top, s, big ? 3.5f : 2.8f, rgb888(c)); }
+void cardPage(const View& v) {
+  static const howto::Look LOOK = {rgb888_to_565(INK), rgb888_to_565(mix(BG, LIME, 60)), rgb888_to_565(GRID_RGB),
+                                   rgb888_to_565(mix(BG, COLS[0], 45)), rgb888_to_565(BG), rgb888_to_565(0xffb07a),
+                                   rgb888_to_565(LIME), cardText};
+  howto::draw(*v.card, v.card->pose() == howto::TAP ? TOUCH_LINES : LINES, LOOK);
+  exitSign(v);
 }
 void overlays(const View& v) {
-  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage, lobbyPage, labPage};   // by Page
+  static void (*const PAGES[])(const View&) = {titlePage, countPage, playPage, overPage, winPage, lobbyPage, labPage, cardPage};   // by Page
   PAGES[(int)v.page](v);
 }
 bool flat(Page p) { return p == Page::Win || p == Page::Lobby || p == Page::Lab; }   // a page of its own, no arena
@@ -527,7 +524,7 @@ void whole(const View& v) {
   if (flat(v.page)) { overlays(v); return; }
   arenaWall(*v.round);
   notice(v);
-  if (v.page == Page::Count || v.page == Page::Play) exitSign(v.exitHold, false);
+  if (v.page == Page::Count || v.page == Page::Play) exitSign(v, v.exitHold);
   if (v.page == Page::Play) overlays(v);   // the words lie under the heads, as the trails lie over them
   heads(v);
   effects(v);
@@ -548,6 +545,8 @@ uint32_t look(const View& v) {
   uint32_t h = 2166136261u;
   auto add = [&h](uint32_t x) { h = (h ^ x) * 16777619u; };
   add((uint32_t)v.page); add(v.roundNo); add((uint32_t)wallStep(r)); add(v.pressedMain); add((uint32_t)(v.exitHold * 40));
+  add(v.signDown);
+  if (v.page == Page::Card) { add(v.card->phase()); add(v.card->elbows()); add((uint32_t)v.card->key()); }
   for (int i = 0; i < MAX_PLAYERS; i++) { add(v.score[i]); add(r.p[i].alive); }
   if (v.page == Page::Count) { add(v.countLeftMs / 500); add((uint32_t)(v.holding * 48)); }
   const char* hn = v.page == Page::Play ? hint(v) : nullptr;

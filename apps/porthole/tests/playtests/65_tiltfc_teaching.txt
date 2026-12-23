@@ -1,0 +1,40 @@
+# Tilt FC's teaching round: a first match from the how-to card, the board tipped up the court. The tip leads to the
+# goal's mouth, the first shot on target goes in; a loss ends on "TAP TO KICK" and moves no level, and the next match is
+# an ordinary one.
+profile Sam 6
+app tilt-fc
+tilt 0 0 -1000
+wait 2600
+expect card=1
+tilt 0 -400 -917
+wait 600
+expect-screen fc_kickoff
+expect teach=1
+wait 2500
+expect-screen fc_match
+wait 700
+snap fc_t01_leading
+tap 120 80
+wait 500
+expect-screen fc_goal
+expect teal=1
+expect coral=0
+snap fc_t02_first_goal
+wait 5000
+expect-screen fc_match
+dbg score0-2
+dbg clock-10
+wait 200
+expect-screen fc_fulltime
+expect level=0
+# a new kid's next match: the first step under level 0
+expect rung=1
+wait 1600
+ui-check fc_fulltime-teaching
+snap fc_t03_tap_to_kick
+tap 80 125
+wait 600
+tilt 0 0 -1000
+wait 2200
+expect teach=0
+sheet teaching

@@ -2,6 +2,7 @@
 #pragma once
 #include "app.h"
 #include "controls.h"
+#include "howto.h"
 #include "rules.h"
 #include "ui.h"
 
@@ -32,21 +33,25 @@ class Game final : public App {
   Screen screen_ = Screen::Title;
   Run run_{};
   Input in_{};
-  controls::Calibration calibration_;
+  howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the run's neutral
+  Teach* teach_ = nullptr;        // AppEnter::teach
   tilt::Grav neutral_ = {0, 1000, 0};
   ui::FreshGate gate_;
   ui::Hold hold_;
-  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, taps_ = 0, seed_ = 1, runNo_ = 0, gripMs_ = 0;
-  bool demo_ = false;   // AppEnter::demo: no title page, and a held grip is Continue
+  uint32_t now_ = 0, rawMs_ = 0, ms_ = 0, stepMs_ = 0, taps_ = 0, seed_ = 1, runNo_ = 0;
+  uint32_t pageMs_ = 0, pressMs_ = 0;   // when this page or stage came up, and when the finger last went down
+  bool demo_ = false;   // AppEnter::demo: teaches every time
   float bank_ = 0;
   bool home_ = false, daylight_ = false;
 
   void go(Screen screen);
-  void startRun();
+  void startRun(bool teach);
   void updateCalibrate();
   void updateFlight(uint32_t dt);
   void transition();
   bool terminal() const;
+  bool endReady() const { return ms_ - pageMs_ >= END_READY_MS; }   // the end screen: shown long enough to play again
+  bool teaching() const { return demo_ || !teach_ || teach_->due(); }   // no title or brief page: the card, then flight
   bool leaving();
   void debugStage(Stage stage);
 };

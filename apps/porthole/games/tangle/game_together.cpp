@@ -18,9 +18,9 @@ void Game::openLobby() {
   lookMs_ = ms_;
 }
 
-// BACK leaves the lobby (the party hears this board is out); locked, the match is about to start.
+// The sign's arrow leaves the lobby for the title (the party hears this board is out, or that it left the lock).
 void Game::updateLobby() {
-  if (!together_ && in_.tap && inside(in_, paint::MAIN)) { go(Screen::Title); return; }
+  if (ui::onSign(in_)) { endTogether(); go(Screen::Title); return; }
   if (party_.state() != lan::S_READY) lookMs_ = ms_;   // LOOK_MS counts from when the radio listens
   if (!together_ && !party_.amIn() && ms_ - lookMs_ >= together::LOOK_MS) party_.tap();   // on this page is in
 }

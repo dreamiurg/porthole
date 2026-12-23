@@ -30,8 +30,8 @@ void button(const ui::Box& b, const char* text, uint16_t color = GOLD) {
 void header(const char* text) {
   const font::Font& face = font::textWidth(HEADING, text) <= 296 ? HEADING : SMALL;
   const int height = font::textHeight(face, text, 296, 0);
-  paper(84, height > 28 ? 48 : 42, 312, height > 28 ? 66 : 54, PARCHMENT);
-  font::textBox({&face, 296, 52, 0, font::Align::CENTER}, text, 92, (height > 28 ? 84 : 72) - height / 2, INK);
+  paper(84, 72, 312, height > 28 ? 66 : 42, PARCHMENT);   // under the sign; a page's paper covers what reaches it
+  font::textBox({&face, 296, 52, 0, font::Align::CENTER}, text, 92, 82, INK);
 }
 void body(const char* text, bool first = false) {
   font::textBox({&BODY, layout::TEXT_W, (int16_t)(first ? layout::FIRST_TEXT_H : layout::TEXT_H), 2, font::Align::LEFT}, text,
@@ -84,12 +84,12 @@ void diamond(int x, int y, uint16_t color) {
 
 void Game::render() {
   // Not the crc field: takeSave() reseals it, and a save that changed nothing on screen must not repaint the page.
-  const uint32_t look = os::crc32(&save_, offsetof(Save, crc)) ^ (title_ ? 0x77777777u : 0);
+  const uint32_t look = os::crc32(&save_, offsetof(Save, crc)) ^ (title_ ? 0x77777777u : 0) ^ (ui::pressing(in_, layout::HOME) ? 0x5a5a5a5au : 0);
   frames_.render(nullptr, 0, look, [&] { draw(); });
 }
 void Game::draw() {
   gfx565::clear(art::NAVY);
-  if (title_) { drawTitle(); edge(); return; }
+  if (title_) { drawTitle(); edge(); ui::sign565(false, ui::pressing(in_, layout::HOME)); return; }
   switch (save_.cursor.mode) {
     case MAP: drawMap(); break;
     case READ: drawRead(); break;
@@ -105,10 +105,10 @@ void Game::draw() {
     default: drawMap(); break;
   }
   edge();
+  ui::sign565(overlay(), ui::pressing(in_, layout::HOME));   // the house, or on an overlay an arrow back
 }
 void Game::drawTitle() {
   art::landscape(0, 0, 1);
-  button(layout::HOME, "Exit", SECONDARY);
   button(layout::START, fresh_ ? "Begin" : "Continue");
 }
 void Game::drawMap() {
@@ -128,7 +128,7 @@ void Game::drawRead() {
   header(heading_);
   paper(48, first ? 198 : 114, 384, first ? 156 : 240);
   body(reader_.page(save_.cursor.page), first);
-  readerFooter(first ? "Exit" : "Back", "Menu", save_.cursor.page + 1 == reader_.count() ? "Choose" : "Next", save_.cursor.page, reader_.count());
+  readerFooter(first ? nullptr : "Back", "Menu", save_.cursor.page + 1 == reader_.count() ? "Choose" : "Next", save_.cursor.page, reader_.count());
 }
 void Game::drawChoice() {
   header("WHAT DO YOU DO?");
@@ -159,14 +159,13 @@ void Game::drawResult() {
   if (first) setting(save_.location, changes(save_));
   header(heading_); paper(48, first ? 198 : 114, 384, first ? 156 : 240);
   body(reader_.page(save_.cursor.page), first);
-  readerFooter("Back", "Menu", save_.cursor.page + 1 < reader_.count() ? "Next" : "Onward", save_.cursor.page, reader_.count());
+  readerFooter(first ? nullptr : "Back", "Menu", save_.cursor.page + 1 < reader_.count() ? "Next" : "Onward", save_.cursor.page, reader_.count());
 }
 void Game::drawMenu() {
   header("ADVENTURE PACK");
-  const ui::Box boxes[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4, layout::TOOL5};
-  const char* names[] = {"Party", "Items", "Journal", "Save & quit", "Rest", "Return"};
-  for (int i = 0; i < 6; i++) button(boxes[i], names[i], i == 3 ? GOLD : art::CREAM);
-  button(layout::MENU, "Back", SECONDARY);
+  const ui::Box boxes[] = {layout::TOOL0, layout::TOOL1, layout::TOOL2, layout::TOOL3, layout::TOOL4};
+  const char* names[] = {"Party", "Items", "Journal", "Rest", "Return"};
+  for (int i = 0; i < 5; i++) button(boxes[i], names[i], art::CREAM);
 }
 void Game::drawInfo() {
   header(save_.cursor.mode == JOURNAL ? "YOUR JOURNAL" : heading_);
@@ -177,7 +176,7 @@ void Game::drawInfo() {
     font::textBox({&BODY, 348, layout::JOURNAL_TEXT_H, 2, font::Align::LEFT}, reader_.page(save_.cursor.page),
       66, layout::JOURNAL_TEXT_Y, INK);
   } else body(reader_.page(save_.cursor.page));
-  readerFooter("Back", "Menu", "Next", save_.cursor.page, reader_.count());
+  readerFooter("Prev", "Menu", "Next", save_.cursor.page, reader_.count());   // the sign is the one way back
 }
 void Game::drawPartyOverview() {
   header("YOUR PARTY");
@@ -194,7 +193,7 @@ void Game::drawPartyOverview() {
     font::text(DETAIL, namesSkill[i], 96, 271 + i * 27, PARCHMENT);
     for (int pip = 0; pip < 6; pip++) diamond(260 + pip * 24, 284 + i * 27, pip < save_.skills[i] ? colors[i] : MUTED);
   }
-  footer("Back", "Menu", nullptr);
+  footer(nullptr, "Menu", nullptr);
 }
 void Game::drawInventoryOverview() {
   header("INVENTORY");
@@ -216,7 +215,7 @@ void Game::drawInventoryOverview() {
       font::text(DETAIL, number, b.x * 3 + 76, b.y * 3 + 6, PARCHMENT);
     }
   }
-  footer("Back", "Menu", nullptr);
+  footer(nullptr, "Menu", nullptr);
 }
 void Game::drawTravel() {
   const Location location = (Location)save_.cursor.infoPage;
@@ -226,7 +225,7 @@ void Game::drawTravel() {
   const Scene* next = selectScene(save_, location);
   label(next ? next->title : "A quiet visit", 250, 52);
   font::textBox({&DETAIL, 348, 48, 0, font::Align::CENTER}, save_.location == location ? "Look around here. No day passes." : "Travel takes one world day.\nYour story waits when you stop.", 66, 303, INK);
-  footer("Back", "Menu", "Go");
+  footer(nullptr, "Menu", "Go");
 }
 void Game::drawRest() {
   const bool ready = save_.returnCursor.mode == MAP;
@@ -236,6 +235,6 @@ void Game::drawRest() {
   paper(48, 240, 384, 114);
   font::textBox({&DETAIL, 348, 96, 0, font::Align::CENTER}, ready ? "Rest advances one world day.\nYour actions move the world.\nYou can stop at any time."
     : "Rest is available on the map.\nFinish your scene first.\nSave and stop on any page.", 66, 251, INK);
-  footer("Back", "Menu", ready ? "Rest" : nullptr);
+  footer(nullptr, "Menu", ready ? "Rest" : nullptr);
 }
 } // namespace kingdom

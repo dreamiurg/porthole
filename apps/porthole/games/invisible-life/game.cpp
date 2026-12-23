@@ -32,7 +32,7 @@ constexpr uint16_t GOOD = rgb(0x3caa50), MISS = rgb(0xd25a46), GOLD = rgb(0xffc8
 constexpr uint16_t SPARK_COLORS[4] = {GOLD, GLOW, rgb(0x9be6a0), rgb(0xffa0c8)};
 constexpr uint16_t KEY = 0xF81F;   // tools/invisible_art.py KEY: a clear pixel of an item
 // Logical px (physical / 3). The home button sits where every game has it.
-constexpr int HOME_CX = 80, HOME_CY = 12, HOME_HIT_R = 16;
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
 constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 62, 54, 22}, {83, 62, 54, 22}, {23, 87, 54, 22}, {83, 87, 54, 22}};
 // Physical px from here on. The bins of the film frame as tools/invisible_art.py places them (BINS), standing on
 // y = 372, labels under.
@@ -53,6 +53,8 @@ constexpr int FALL_FIRST_MS = 3800, FALL_STEP_MS = 220, FALL_LAST_MS = 1900;   /
 constexpr int DROP_PX_S = 620, DRAG_PX_S = 1100, STEER_PX_S = 330;
 constexpr int DEAD_MG = 60, FULL_MG = 440, REARM_MG = 150;
 constexpr int ACT_MG = 120, ACT_PX = 40;
+constexpr int POUR_MG = 250;          // a tip toward the bins this far, held POUR_MS, pours the item into the bin under it
+constexpr uint32_t POUR_MS = 500;
 constexpr uint32_t REARM_MS = 1000;   // a tilt held from the last item steers the next one after this   // a tilt past about 7 degrees that moves the item this far decides   // a tilt this far from how the round began steers at full speed
 constexpr int TEXT_LINE = 29;                // FONT24's line height
 constexpr int STRIP_Y = 402, DOTS_Y = 452, DOT_GAP = 22;
@@ -143,6 +145,14 @@ void star(int cx, int cy, int R, uint16_t c) {   // five points around a pentago
   }
 }
 const char* const CHEERS[] = {"Yes!", "Great!", "Nice!", "Good one!"};
+
+// The how-to card in the film's colors: cream words, gold ring and pill, an ink board with a sky glass.
+constexpr howto::Lines LINES = {"Tilt the item to its bin.", "", howto::TRAY};
+void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
+  const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
+  font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
+}
+constexpr howto::Look LOOK = {CREAM, GOLD, MUTED, INK, rgb(0x8cc8e6), rgb(0xf0c8a0), INK, cardText};
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -150,7 +160,11 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   ms_ = e.ms;
   seed_ ^= e.ms * 2654435761u + e.nowSec + 1;
-  screen_ = SC_CITY; demo_ = e.demo;
+  demo_ = e.demo; teach_ = e.teach;
+  const bool teach = demo_ || !teach_ || teach_->due();
+  screen_ = teach ? SC_CARD : SC_CITY;
+  askCity_ = teach && !demo_;
+  card_.begin(howto::TRAY, true);
   wantsHome_ = homeDown_ = false;
   hold_ = ui::Hold{};
   gate_.shown(ms_);
@@ -198,7 +212,8 @@ void Game::start(City c) {
   memset(result_, 0, sizeof result_);
   turn_ = right_ = streak_ = 0;
   startMs_ = ms_;
-  if (!steady_.get(ms_, &neutral_)) neutral_ = {gx_, gy_, gz_};
+  if (screen_ == SC_CARD) neutral_ = card_.neutral();
+  else if (!steady_.get(ms_, &neutral_)) neutral_ = {gx_, gy_, gz_};
   for (int b = 0; b < BIN_COUNT; b++) { joyOn_[b] = shakeOn_[b] = false; binBlinkAt_[b] = ms_ + 900 + rand() % 2600; }
   sparking_ = false;
   screen_ = SC_PLAY;
@@ -214,7 +229,7 @@ void Game::spawn() {
   if (art.width > SPRITE || art.height > SPRITE || !packed565::decode(art, sprite_)) spriteW_ = spriteH_ = 0;   // a broken picture: the eyes still fall
   x_ = gfx565::CX << 8; y_ = SPAWN_Y << 8;
   scale_ = 256; look_ = 0;
-  dropping_ = acted_ = touched_ = false; waitAt_ = 0; tiltTravel_ = 0; wiggleAt_ = ms_ - WIGGLE_MS;
+  dropping_ = acted_ = touched_ = false; waitAt_ = 0; tiltTravel_ = 0; pourAt_ = ms_; wiggleAt_ = ms_ - WIGGLE_MS;
   // A tilt still held from the last item steers this one only once it is let go or pushed further.
   spawnTiltX_ = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
   tiltArmed_ = abs(spawnTiltX_) <= DEAD_MG;
@@ -276,6 +291,7 @@ void Game::next() {
   if (++turn_ < ROUND) { spawn(); return; }
   screen_ = SC_DONE;
   gate_.shown(ms_);
+  if (teach_) teach_->done();   // a round played to its end: the card is learned
   telemetry::roundFinished({name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
 }
 
@@ -291,15 +307,23 @@ int Game::steer(uint32_t dt, const Input& in) const {
   return (int)(((int64_t)(binX(nearestBin(x)) << 8) - x_) * (int64_t)dt * 3 / 1000);
 }
 
+// A tip toward the bins, held, pours the item into the bin under it: the middle bin too, which no sideways tilt can
+// choose, since a sideways tilt moves the item off it.
+void Game::pouring(const Input& in, float ty) {
+  if (in.down || ty < POUR_MG) pourAt_ = ms_;
+}
+
 // Has the kid chosen a bin for this item? Until then it never lands: it waits over the bins. A drag or a tap on a bin
 // chooses for good; a tilt chooses only while it is held, after it has moved the item a little, so a bump, a grip
 // shift or a board set down a little crooked chooses nothing.
 void Game::watchKid(const Input& in, int move) {
-  const int tx = (int)tilt::from({gx_, gy_, gz_}, neutral_).x;
+  const tilt::Vec t = tilt::from({gx_, gy_, gz_}, neutral_);
+  const int tx = (int)t.x;
+  pouring(in, t.y);
   if (!tiltArmed_ && (abs(tx) <= DEAD_MG || abs(tx - spawnTiltX_) > REARM_MG || since(phaseMs_) > REARM_MS)) tiltArmed_ = true;
   tiltTravel_ = tiltArmed_ && !in.down && abs(tx) > ACT_MG ? tiltTravel_ + abs(move) : 0;
   if ((in.down && !homeStarted(in) && abs(in.x - in.downX) > 4) || dropping_) touched_ = true;   // a still finger: no
-  acted_ = touched_ || tiltTravel_ > ACT_PX << 8;
+  acted_ = touched_ || tiltTravel_ > ACT_PX << 8 || since(pourAt_) >= POUR_MS;
 }
 
 // 1/256 px a ms: fast when dropped, still while the round's first hint shows, else a bit faster each item.
@@ -402,19 +426,25 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   if (home(in)) { wantsHome_ = true; return; }
   tick();
   switch (screen_) {
+    case SC_CARD: card(in.tap && !onHome(in)); break;
     case SC_CITY:
-      if (demo_) {   // once the tilt is steady: start() takes it as level
-        tilt::Grav n;
-        if (steady_.get(ms_, &n)) start(SEATTLE);
-        break;
-      }
       for (int c = 0; c < CITY_COUNT; c++)
         if (in.tapIn(CITY_BTN[c].x, CITY_BTN[c].y, CITY_BTN[c].w, CITY_BTN[c].h)) start((City)c);
       break;
     case SC_PLAY: play(dt, in); break;
-    case SC_DONE: if (in.tap) start(city_); break;
+    case SC_DONE:
+      if (!in.tap) break;
+      if (askCity_) { askCity_ = false; screen_ = SC_CITY; gate_.shown(ms_); }   // the round the card taught: now the city
+      else start(city_);
+      break;
     default: break;
   }
+}
+
+// The card: held flat and still the ring fills, then its line, and a tip starts Seattle's round from that grip.
+void Game::card(bool tapped) {
+  card_.step({gx_, gy_, gz_}, ms_, tapped);   // a tap on the line starts it too
+  if (card_.go()) start(SEATTLE);
 }
 
 // --- Drawing. The play screen repaints only what moved (canvas::Frames): every draw below keeps to the clip box. ---
@@ -446,6 +476,13 @@ canvas::Box Game::sparkBox() const {
 
 void Game::render() {
   const uint32_t look = (uint32_t)screen_ | (uint32_t)city_ << 4;
+  const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
+  const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.ring() * 40) << 1)};
+  if (screen_ == SC_CARD) {   // the ring as it fills; its words change with the look
+    const canvas::Mover m[2] = {{howto::RING_BOX, card_.key()}, sign};
+    frames_.render(m, 2, look | (uint32_t)card_.phase() << 8 | (uint32_t)card_.elbows() << 10, [&] { draw(); });
+    return;
+  }
   if (screen_ != SC_PLAY) { frames_.render(nullptr, 0, look | (uint32_t)homeDown_ << 8 | (uint32_t)right_ << 12, [&] { draw(); }); return; }
   canvas::Mover m[8];
   // Keys: anything that changes what a box shows.
@@ -460,8 +497,7 @@ void Game::render() {
   m[4] = {popupBox(), (int)(popAt_ | 1)};   // its box moves as it rises
   m[5] = {sparkBox(), (int)(sparking_ ? since(sparkAt_) / 16 + 1 : 0)};
   m[6] = {{130, STRIP_Y - 4, 350, DOTS_Y + 12}, (int)((uint32_t)turn_ | (uint32_t)(result_[turn_ < ROUND ? turn_ : 0] + 1) << 8)};
-  const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
-  m[7] = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.progress() * 40) << 1)};
+  m[7] = sign;
   frames_.render(m, 8, look, [&] { draw(); });
 }
 
@@ -491,6 +527,7 @@ void Game::draw() {
   switch (screen_) {
     case SC_CITY: drawCity(); break;
     case SC_PLAY: drawPlay(); break;
+    case SC_CARD: drawCard(); break;
     default: drawDone(); break;
   }
   drawHome();
@@ -500,6 +537,11 @@ void Game::drawCity() {
   packed565::draw(TITLE, 0, 0, 1);
   centered(ukfont::FONT24, "Where do you live?", 160, INK);
   for (int c = 0; c < CITY_COUNT; c++) pill(CITY_BTN[c], CITY_NAMES[c]);
+}
+
+void Game::drawCard() {   // over the bins it is about
+  backdrop();
+  howto::draw(card_, LINES, LOOK);
 }
 
 void Game::backdrop() const {
@@ -625,26 +667,11 @@ void Game::drawDone() {
   outlined(ukfont::FONT24, "Tap to play again", (gfx565::W - font::textWidth(ukfont::FONT24, "Tap to play again")) / 2, 414, CREAM);
 }
 
-// ui::drawHome at 3x, sunk while pressed; in play a light ring fills while it is held.
-void Game::drawHome() const {
-  const int dy = homeDown_ ? 3 : 0, cx = HOME_CX * 3 + 1, cy = HOME_CY * 3;
-  canvas::disc(cx, cy + 1, 34, rgb(PALETTE_RGB[C_DKBROWN]));
-  const float p = screen_ == SC_PLAY ? hold_.progress() : 0;
-  for (int i = 0; p > 0 && i <= (int)(p * 40); i++) {
-    const float a = -1.5708f + i * 6.2832f / 40;
-    canvas::disc(cx + (int)(cosf(a) * 33), cy + (int)(sinf(a) * 33), 3, CREAM);
-  }
-  canvas::disc(cx, cy - 2 + dy, 31, homeDown_ ? rgb(0xdf8e00) : rgb(PALETTE_RGB[C_ORANGE]));
-  const gfx::Sprite& gl = ui::HOME_GLYPH;
-  for (int y = 0; y < gl.h; y++)
-    for (int x = 0; x < gl.w; x++)
-      if (gl.px[y * gl.w + x] != C_T)
-        for (int k = 0; k < 3; k++)
-          canvas::span((HOME_CY - 5 + y) * 3 + dy + k, (HOME_CX - 4 + x) * 3, (HOME_CX - 4 + x) * 3 + 3, rgb(PALETTE_RGB[C_WHITE]));
-}
+// The shared sign; in play a light ring fills while it is held.
+void Game::drawHome() const { ui::sign565(false, homeDown_, screen_ == SC_PLAY ? hold_.ring() : 0); }
 
 const char* Game::screenName() const {
-  static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done"};
+  static const char* const N[SC_COUNT] = {"invisible_city", "invisible_play", "invisible_done", "invisible_card"};
   return N[screen_ < SC_COUNT ? screen_ : 0];
 }
 void Game::debugPrint() {
@@ -653,6 +680,7 @@ void Game::debugPrint() {
   printf("screen=%s\n", screenName());
 }
 void Game::debugCmd(const char* cmd) {
+  if (!strcmp(cmd, "cities")) { screen_ = SC_CITY; askCity_ = false; return; }
   for (int c = 0; c < CITY_COUNT; c++)
     if (!strcasecmp(cmd, CITY_NAMES[c])) return start((City)c);
   if (!strncmp(cmd, "bin ", 4) && screen_ == SC_PLAY && phase_ == FALL && cmd[4] >= '0' && cmd[4] < '0' + BIN_COUNT) {

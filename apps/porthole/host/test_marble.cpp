@@ -382,7 +382,7 @@ static std::string block(int level, Grav n) {
   char line[64];
   const Level& l = LEVELS[level - 1];
   for (int i = 0; i < l.steps; i++) {
-    const Grav g = gravityFor(l.solution[i].tx, l.solution[i].ty, n);
+    const Grav g = gravityFor(-l.solution[i].tx, -l.solution[i].ty, n);   // the screen is the level turned half round
     snprintf(line, sizeof line, "tilt %d %d %d\nwait %d\n", g.x, g.y, g.z, l.solution[i].ms);
     out += line;
   }
@@ -502,7 +502,7 @@ struct Driver {
   void touch() {
     if (down) { if (--frames <= 0) down = false; return; }
     if (rand(25)) return;
-    static const int SPOTS[][2] = {{80, 110}, {80, 145}, {50, 50}, {110, 78}, {80, 60}, {30, 90}};
+    static const int SPOTS[][2] = {{80, 110}, {80, 12}, {50, 50}, {110, 78}, {80, 60}, {30, 90}};   // {80, 12}: the home sign
     const int k = rand(8);
     x = k < 6 ? SPOTS[k][0] : 20 + rand(120); y = k < 6 ? SPOTS[k][1] : 20 + rand(120);
     down = true; frames = 1 + rand(3) + (rand(6) ? 0 : 20);   // mostly taps, sometimes a hold past 600 ms
@@ -513,7 +513,7 @@ struct Driver {
       const Ball& b = game.ball();
       const Vec at = mouthAt(*b.level, b.ms);
       const float d = fmaxf(1, len({at.x - b.p.x, at.y - b.p.y}));
-      grav = gravityFor((int)lroundf((at.x - b.p.x) / d * 600), (int)lroundf((at.y - b.p.y) / d * 600), UPRIGHT);
+      grav = gravityFor((int)lroundf((b.p.x - at.x) / d * 600), (int)lroundf((b.p.y - at.y) / d * 600), UPRIGHT);   // the screen's way
       return;
     }
     if (level >= 0) {   // the solution's step at this time, as the sim's playtests feed it
@@ -521,7 +521,7 @@ struct Driver {
       uint32_t at = solveMs;   // the frame's start: its substeps run on the step in force then
       solveMs += dt;
       for (int s = 0; s < l.steps; s++, at -= l.solution[s - 1].ms)
-        if (at < l.solution[s].ms) { grav = gravityFor(l.solution[s].tx, l.solution[s].ty, UPRIGHT); return; }
+        if (at < l.solution[s].ms) { grav = gravityFor(-l.solution[s].tx, -l.solution[s].ty, UPRIGHT); return; }
       level = -1; grav = UPRIGHT;
       return;
     }
@@ -606,6 +606,14 @@ static void incrementalEqualsFull() {
   CHECK(t.sinkFrames > 20 && t.turningFrames > 100);   // and the ball sinking into a hole, and a goal on the move
 }
 
+// The how-to card's words all have glyphs (render.cpp draws them in capitals).
+static void cardWords() {
+  for (const char* w : {marble::paint::LINES.first, marble::paint::LINES.second, "Hold it flat", "Keep still", "Rest your elbows",
+                        "Tip to start"})
+    CHECK(marble::paint::canSpell(w));
+  CHECK(!marble::paint::canSpell("?"));
+}
+
 // 22:00: the clock's night on Auto, day once a sun is picked on the launcher (AppEnter::daylight).
 static void dayOnPickedLight() {
   static marble::Game game; const Profile kid = {0, "Sam", 0, 6, 0}; const SaveSlot none = {nullptr, 0};
@@ -636,6 +644,7 @@ int main(int argc, char** argv) {
   everySolutionReplays();
   incrementalEqualsFull();
   dayOnPickedLight();
+  cardWords();
   playtestSolutions(false);
   printf("test_marble: all %d checks passed (%d levels, sizeof Save = %zu)\n", checks, NUM_LEVELS, sizeof(Save));
   return 0;

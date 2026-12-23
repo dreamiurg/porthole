@@ -19,6 +19,10 @@ constexpr int MAX_FRAME_MS = 100;        // a stalled frame catches up at most t
 constexpr uint32_t KICKOFF_MS = 2400;    // the Kickoff page's 3-2-1: 0.8 s a digit, time for a 6-year-old to read it
 constexpr uint32_t KICKOFF_WAIT_MS = 3000;   // at a teal kickoff coral wait outside the circle until the ball moves, this long at most
 constexpr float CIRCLE_R = 50;           // the centre circle
+constexpr uint32_t DEAD_BALL_MS = 3000;  // a ball nobody has moved more than STILL_PX for this long is a dead ball:
+constexpr float STILL_PX = 20;           // the kid's side restarts with it at the nearest open spot (match.cpp `deadBall`)
+constexpr float DROP_X = 60, DROP_Y = 80;   // that spot is no further out than this: coral's circle round it stays on the
+                                            // court, and the goal out of the kid's SHOOT_RANGE (a restart, not a chance)
 constexpr uint32_t GOAL_MS = 2000;       // the Goal page moves on by itself after this
 constexpr uint32_t FT_READY_MS = 1500;   // the Full time page shows the result this long before its go sign works
 
@@ -34,20 +38,49 @@ constexpr uint32_t SLOW_MS = 500;        // half a second at SLOW_SPEED to get u
 constexpr float SLOW_SPEED = 40;
 constexpr float SWITCH_MARGIN = 30;      // control moves to the other player only when he is this much nearer the ball
 
-// Them, by difficulty level (0 = first match; one up per win, one down per loss by two or more).
+// Them, by difficulty level (0 = the first above the rungs below; save.h `settle` moves it).
 constexpr int LEVELS = 5;
-constexpr float DEF_SPEED[LEVELS] = {93, 98, 103, 109, 114};   // coral outfield players, under RUN_SPEED: outrun them
-constexpr float DEF_ACCEL[LEVELS] = {329, 428, 527, 626, 725};   // how fast they turn: a sidestep beats a slow one
-constexpr float KEEPER_SPEED[LEVELS] = {97, 102, 107, 112, 116};   // coral's keeper, across the goal
-constexpr uint32_t KEEPER_REACT_MS[LEVELS] = {57, 43, 29, 15, 1};    // before he moves for a shot, plus...
+struct Coral {
+  float speed, accel;       // outfield players, under RUN_SPEED: outrun them; how fast they turn: a sidestep beats a slow one
+  float keeperSpeed;        // their keeper, across the goal
+  uint32_t keeperReactMs;   // before he moves for a shot, plus...
+  float shotSpeed, shotMiss;   // their shots, slower than the kid's; px of random aim error
+};
+constexpr Coral CORAL_AT[LEVELS] = {
+    {93, 329, 97, 57, 285, 37},
+    {98, 428, 102, 43, 295, 18},
+    {103, 527, 107, 29, 305, 14},
+    {109, 626, 112, 15, 314, 11},
+    {113, 680, 116, 1, 324, 10},
+};
 constexpr uint32_t REACT_SPREAD_MS = 220;   // ...up to this much more, a new draw every shot: a save is a chance
-constexpr float AI_SHOT_SPEED[LEVELS] = {285, 295, 305, 314, 324};        // coral shots: slower than the kid's
 constexpr float TEAL_KEEPER_SPEED = 100;  // the kid's keeper does not get better with the level: they do
 constexpr uint32_t TEAL_KEEPER_REACT_MS = 40;
 constexpr float KEEPER_REACH = 0;       // px a keeper's catch reaches past touching (less: he has to be right there)
 constexpr float AI_SHOOT_RANGE = 105;    // coral shoot once this close to the goal's middle...
 constexpr uint32_t AI_HOLD_MS = 6000;    // ...or after holding the ball this long: their attacks end
-constexpr float AI_SHOT_MISS[LEVELS] = {21, 18, 14, 11, 10};   // px of random aim error on a coral shot
+
+// The teaching round (AppEnter::teach due, and every match in demo mode): the match cannot be lost in its first
+// TEACH_SAFE_MS and coral play below level 0. Never a level of its own: the save's `level` stays 0..LEVELS-1.
+constexpr Coral TEACH_CORAL = {88, 230, 92, 71, 260, 28};   // about a step under level 0; its shots a little softer still
+constexpr uint32_t TEACH_SAFE_MS = 45000;   // coral do not shoot before this much of the clock has gone
+constexpr float TEACH_ZONE_Y = 176 / 3.0f;  // after it they shoot only from past here: the last third of the court
+constexpr uint32_t TEACH_PASS_MS = 1500;    // a coral carrier who may not shoot passes after about this long
+constexpr float TEACH_UP_DEG = 30;          // a tip this near straight up the court leads to the goal's mouth
+constexpr float TEACH_NEAR = 120;           // this close to the goal line it slows to SLOW_SPEED until the first goal
+constexpr float TEACH_ASIDE_X = 100;        // and coral's two stand this far out to let him through
+
+// The two rungs between the teaching round and level 0: a kid without a save starts on the first, and losses by two or
+// more lead back down to them. Own goals do not count here either. Never levels of their own: the save's
+// `level` stays 0 on them, `rung` says which. Their keeper is the steep knob: slow across the goal and late to a shot, he lets
+// in a kid who aims at its middle; at level 0 he lets in almost nothing.
+constexpr int RUNGS = 2;
+constexpr Coral RUNG_CORAL[RUNGS] = {
+    {89, 230, 25, 650, 268, 28},
+    {91, 280, 25, 450, 282, 24},
+};
+constexpr float PUNT_MISS = 20;   // a punt (up to level 0) lands this far beside the goal's middle at most: always
+                                  // at the middle, it always went to the keeper
 
 // The ball.
 constexpr float BALL_DRAG = 0.9f;        // 1/s

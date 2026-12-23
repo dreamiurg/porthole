@@ -179,7 +179,8 @@ static const ui::Box DEV_STATS = {30, 102, 100, 19}, DEV_ABOUT = {52, 133, 56, 1
 // Device 2/3: the grown-up code, its removal and the wizard again.
 static const ui::Box DEV_CODE = {30, 58, 100, 19}, DEV_REMOVE = {42, 81, 76, 18}, DEV_AGAIN = {30, 102, 100, 19};
 // Device 3/3: demo mode (shell/demo.cpp), its switch and how a grown-up gets back here.
-static const ui::Box DEV_DEMO = {30, 68, 100, 18};   // the page's one block, centered
+static const ui::Box DEV_DEMO = {30, 68, 100, 18};
+static const ui::Box DEV_FACE = {30, 118, 100, 19};   // Sleep face down (os/facedown.h), under demo mode's block
 static ui::Box adminPageArrow(bool next) { return {next ? 114 : 26, 26, 20, 18}; }
 static const char* const ADMIN_TITLES[] = {"Device 1/3", "Device 2/3", "Device 3/3"};
 // Device's page arrows, and all of page 3 (the demo switch): true when the tap was theirs.
@@ -187,6 +188,7 @@ bool Shell::adminPaging() {
   if (adminPage_ > 0 && tapped(in_, adminPageArrow(false))) { adminPage_--; return true; }
   if (adminPage_ + 1 < ADMIN_PAGES && tapped(in_, adminPageArrow(true))) { adminPage_++; return true; }
   if (adminPage_ != DEV_DEMO_PAGE) return false;
+  if (tapped(in_, DEV_FACE) && !saveFaceDown(!faceDownOn_)) toast("Could not save");
   if (!tapped(in_, DEV_DEMO)) return true;
   const bool on = !demo_;
   if (!saveDemo(on)) toast("Could not save");
@@ -219,13 +221,14 @@ void Shell::batteryLine(char* out, size_t n) {
   if (b.minutesLeft >= 90) snprintf(out + k, n - k, ", ~%d h left", (b.minutesLeft + 30) / 60);
   else if (b.minutesLeft >= 0) snprintf(out + k, n - k, ", ~%d min left", b.minutesLeft);
 }
-// Device 3/3: demo mode for a meetup table (what it does, and the way back here).
+// Device 3/3: demo mode for a meetup table (what it does, and the way back here), and Sleep face down.
 void Shell::drawAdminSwitches() {
   stextC(80, 58, "For a table of strangers", C_LTGRAY);
   sbutton(DEV_DEMO, demo_ ? "Demo mode: on" : "Demo mode: off", demo_ ? C_YELLOW : C_LTGRAY, down(in_, DEV_DEMO));
-  stextC(80, 89, "A guest, every game, no codes", C_LTGRAY);
-  stextC(80, 98, "or limits. Nothing is saved.", C_LTGRAY);
+  stextC(80, 89, "A guest, no codes or limits.", C_LTGRAY);
+  stextC(80, 98, "Nothing kept between visitors.", C_LTGRAY);
   stextC(80, 107, "Leave: hold battery 5 s.", C_LTGRAY);
+  sbutton(DEV_FACE, faceDownOn_ ? "Sleep face down: on" : "Sleep face down: off", faceDownOn_ ? C_SKY : C_LTGRAY, down(in_, DEV_FACE));
 }
 void Shell::drawSysAdmin() {
   sclear(C_NAVY);
@@ -275,6 +278,15 @@ static bool saveByte(shell::Store& st, const char* key, bool on) {
 bool Shell::saveSound(bool on) {
   if (!saveByte(*st_, "sound", on)) return false;
   sound_ = on;
+  return true;
+}
+// Sleep face down's byte, in nvs2 (os/nvs_stores.h): nvs has no entries to spare. Missing is on.
+bool Shell::saveFaceDown(bool on) {
+  const uint8_t v = on ? 1 : 0;
+  real_->save("device", "facedown", &v, 1);   // never demo mode's RAM store
+  uint8_t saved = 2;
+  if (real_->load("device", "facedown", &saved, 1) != 1 || saved != v) return false;
+  faceDownOn_ = on;
   return true;
 }
 // A failed flash write must not claim the code changed.

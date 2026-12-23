@@ -7,6 +7,7 @@
 // matches in step with the rules (`build/host/test_tiltfc --write-playtests` rewrites them).
 // Run: make test
 #include "host/check.h"
+#include <ctype.h>
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
@@ -130,7 +131,15 @@ static void levelTap() {
   CHECK(kidKick(m, {0, 0}).kind == Kick::PASS && kidKick(m, {0, 0}).to == 1);
   step(m, {0, 0}, true);
   CHECK(m.ball.owner < 0 && m.ball.passTo == 1);
-  CHECK(kidKick(parked(HOME, 0), tiltAt({-1, 0})).kind == Kick::ROLL);   // a tilt nobody stands along still rolls it
+  m = parked(HOME, 0);
+  Kick k = kidKick(m, tiltAt({-1, 0}));   // tilted at nobody: up to level 0 a punt at the goal...
+  CHECK(k.kind == Kick::PUNT && k.at.x == 0 && k.at.y == -HALF_H);
+  m.teach = true;
+  CHECK(kidKick(m, tiltAt({-1, 0})).kind == Kick::PUNT);
+  m.level = 1;   // a teaching round due again on a kid's own level
+  CHECK(kidKick(m, tiltAt({-1, 0})).kind == Kick::PUNT);
+  m.teach = false;
+  CHECK(kidKick(m, tiltAt({-1, 0})).kind == Kick::ROLL);   // ...from level 1 a roll ahead
   Vec at[PLAYERS];
   memcpy(at, HOME, sizeof at);
   at[0] = {20, -60};   // facing their goal in range: still a shot
@@ -158,7 +167,24 @@ static void goals() {
   m = parked(at, -1, {-20, 176});   // into their own goal
   m.ball.v = {0, 300};
   stepN(m, 20);
-  CHECK(m.scored == CORAL && m.score[CORAL] == 1);
+  CHECK(m.scored == CORAL && m.score[CORAL] == 1 && !m.ownGoal);   // nobody's touch: coral's goal
+  // An own goal: in off the kid's side's last touch (an outfield player's or the keeper's), never off coral's shot,
+  // and never a goal at the other end.
+  const int8_t touches[] = {0, 1, TEAL_KEEPER, 3, 4};
+  for (int8_t who : touches) {
+    m = parked(at, -1, {-20, 176});
+    m.ball.v = {0, 300};
+    m.ball.kicker = who;
+    stepN(m, 20);
+    CHECK(m.scored == CORAL && m.ownGoal == (teamOf(who) == TEAL));
+    kickoff(m, TEAL);
+    CHECK(!m.ownGoal);
+  }
+  m = parked(at, -1, {10, -175});
+  m.ball.v = {0, -300};
+  m.ball.kicker = 3;   // coral's own goal is the kid's goal
+  stepN(m, 20);
+  CHECK(m.scored == TEAL && !m.ownGoal);
 }
 
 // After a goal the side that conceded kicks off: everyone back in place (coral's the teal places turned half round),
@@ -246,6 +272,43 @@ static void kickoffWait() {
   CHECK(m.ball.owner == 0);
   stepN(m, 300);
   CHECK(m.ball.owner != 0);
+}
+
+// A dead ball: a carrier pinning it into a corner (a forward tip with no tap took #10 to the end line beside the goal,
+// where coral could not reach it, for minutes) is whistled after DEAD_BALL_MS and the kid's side takes it at the
+// nearest spot off the walls, coral waiting as at a kickoff. Then every held tilt, into each corner, wall and goal,
+// at every level: no ball stays within 20 px of one spot for 5 s.
+// The longest the ball stays within 20 px of one spot in a whole match with `tilt` held and no tap (kickoffs count).
+static uint32_t longestStill(uint8_t level, uint32_t seed, Vec tilt) {
+  Match g = start(level, seed);
+  Vec at = g.ball.p;
+  uint32_t since = 0, longest = 0;
+  while (!finished(g)) {
+    step(g, tilt, false);
+    if (g.scored >= 0) { if (finished(g)) break; kickoff(g, 1 - g.scored); at = g.ball.p; since = g.ms; continue; }
+    if (dist(g.ball.p, at) > 20) { at = g.ball.p; since = g.ms; }
+    if (g.ms - since > longest) longest = g.ms - since;
+  }
+  return longest;
+}
+static void deadBalls() {
+  const Vec corner[PLAYERS] = {{-112, -160}, {-110, 120}, {0, KEEPER_Y}, {-80, -160}, {120, -150}, {0, -KEEPER_Y}};
+  Match m = parked(corner, 0);
+  const Vec up = tiltAt({0, -1});
+  for (int i = 0; i < 100; i++) step(m, up, false);
+  const Vec pinned = m.ball.p;
+  CHECK(m.ball.owner == 0 && pinned.y < -(HALF_H - BALL_R - 3) && pinned.x < -GOAL_HALF);   // in the corner, his
+  uint32_t still = m.ms;
+  while (dist(m.ball.p, pinned) < 20 && m.ms < still + 2 * DEAD_BALL_MS) step(m, up, false);
+  CHECK(m.ms - still < DEAD_BALL_MS);   // whistled (the clock counts from when it stopped moving)...
+  CHECK(m.ball.owner == 0 && m.kickoffOn);   // ...his ball, a kickoff's wait
+  CHECK(fabsf(m.ball.p.x - -DROP_X) < 1 && fabsf(m.ball.p.y - -DROP_Y) < 1);
+  CHECK(aim(m, 0, {0, -1}).kind != Kick::SHOOT);   // a restart, not a chance on goal
+  for (int j = 3; j <= 4; j++) CHECK(dist(m.pl[j].p, m.ball.p) >= CIRCLE_R + PLAYER_R - 0.5f);
+  for (float dx = -1; dx <= 1; dx++)
+    for (float dy = -1; dy <= 1; dy++)
+      for (uint8_t level = 0; level < LEVELS; level++)
+        for (uint32_t seed = 1; seed <= 6; seed++) CHECK(longestStill(level, seed, tiltAt(unit({dx, dy}))) < 5000);
 }
 
 // ---- the challenge: three ways to play, as bots deciding once per 40 ms frame
@@ -355,13 +418,217 @@ static void challenge() {
   CHECK(prevP.wins < firstP.wins && prevI.goalsAgainst > firstI.goalsAgainst);   // the top level is harder than the first
 }
 
+// ---- the teaching round (tune.h TEACH_*): scripted first-timers, thirty seeds each. They see the court as the bots
+// above do; what they do with it is a first try.
+static float roll01(uint32_t& r) { r = r * 1664525u + 1013904223u; return (float)(r >> 8) / 16777216.0f; }
+struct Kid { uint32_t rng; Vec tilt; int frame; };
+using FirstTimer = void (*)(Kid&, const Match&, bool*);
+static void stillKid(Kid&, const Match&, bool*) {}
+static void randomKid(Kid& k, const Match&, bool* tap) {   // a new tilt every 0.8 s, a tap about once a second
+  if (k.frame % 20 == 0) { const float a = roll01(k.rng) * 6.2832f; k.tilt = tiltAt({cosf(a), sinf(a)}); }
+  *tap = roll01(k.rng) < 0.04f;
+}
+static void forwardKid(Kid& k, const Match&, bool* tap) { k.tilt = {0, -400}; *tap = k.frame % 25 == 24; }
+static void chaserKid(Kid& k, const Match& m, bool* tap) {   // looks every 0.24 s, never passes, shoots at the middle
+  if (k.frame % 6) return;
+  greedy(m, &k.tilt, tap);
+}
+struct First { int goalsFor, against, ownGoals, whistles; uint32_t firstAgainstMs; };
+static void firstFrame(Match& m, Vec tilt, bool tap, First* r) {
+  for (int s = 0; s < 4 && m.scored < 0 && !m.over; s++) {
+    const bool waiting = m.kickoffOn, flying = m.gift == Match::GIFT_FLYING;
+    step(m, tilt, tap && s == 0);
+    CHECK(sane(m));
+    if (flying && m.gift != Match::GIFT_FLYING) CHECK(m.scored == TEAL);   // the first shot on target: in, always
+    r->whistles += !waiting && m.kickoffOn;
+  }
+  if (m.scored == CORAL && r->firstAgainstMs == UINT32_MAX) r->firstAgainstMs = m.ms;
+  r->ownGoals += m.scored == CORAL && m.ownGoal;
+}
+// The steps a new kid meets, easiest first: the teaching round, the rungs, level 0.
+constexpr int STEPS = RUNGS + 2;
+static const char* const STEP_NAME[STEPS] = {"teaching", "rung 1", "rung 2", "level 0"};
+static Match startStep(int s, uint32_t seed) { return start(0, seed, !s, s <= RUNGS ? s : 0); }
+static First firstMatch(FirstTimer kid, uint32_t seed, Match m) {
+  Kid k = {seed * 977 + 5, {0, 0}, 0};
+  First r = {0, 0, 0, 0, UINT32_MAX};
+  for (; !m.over; k.frame++) {   // as Game plays it: the whistle's extra time included
+    bool tap = false;
+    kid(k, m, &tap);
+    firstFrame(m, k.tilt, tap, &r);
+    if (m.scored < 0) continue;
+    if (finished(m)) break;
+    kickoff(m, 1 - m.scored);
+  }
+  r.goalsFor = m.score[TEAL]; r.against = m.score[CORAL];
+  return r;
+}
+struct Firsts { int scored, won, drew, early, own, jammed; float goalsFor, against; };
+static Firsts firsts(const char* name, FirstTimer kid, int at) {
+  Firsts t = {};
+  for (uint32_t s = 1; s <= 30; s++) {
+    const First r = firstMatch(kid, s, startStep(at, s));
+    t.scored += r.goalsFor > 0; t.won += r.goalsFor > r.against; t.drew += r.goalsFor == r.against;
+    t.early += r.firstAgainstMs < TEACH_SAFE_MS; t.own += r.ownGoals; t.jammed += r.whistles > 2;
+    t.goalsFor += r.goalsFor / 30.0f; t.against += r.against / 30.0f;
+  }
+  printf("%-8s %-7s: %.2f-%.2f, scored in %2d, won %2d, drew %2d, conceded by 45 s in %2d, own goals %d, over 2 whistles in %d (of 30)\n",
+         STEP_NAME[at], name, t.goalsFor, t.against, t.scored, t.won, t.drew, t.early, t.own, t.jammed);
+  return t;
+}
+static float ahead(const Firsts& f) { return f.goalsFor - f.against; }
+static void firstSteps() {
+  const FirstTimer kids[] = {stillKid, randomKid, chaserKid, forwardKid};
+  const char* const names[] = {"still", "random", "chaser", "forward"};
+  Firsts t[STEPS][4];
+  for (int at = 0; at < STEPS; at++)
+    for (int i = 0; i < 4; i++) t[at][i] = firsts(names[i], kids[i], at);
+  for (const Firsts& f : t[0]) CHECK(!f.early && !f.own);
+  CHECK(t[0][1].scored >= 18);
+  CHECK(t[0][2].won + t[0][2].drew >= 24);
+  CHECK(t[0][3].scored >= 24 && !t[0][3].jammed);
+  // Rung 1: about even for a kid who runs at the ball; everyone who does something scores.
+  CHECK(t[1][2].won + t[1][2].drew >= 12 && t[1][2].won + t[1][2].drew <= 20);
+  CHECK(t[1][1].scored >= 10 && t[1][3].scored >= 15);
+  // Rung 2: a third to a half of the matches not lost, a goal in at least every other one.
+  CHECK(t[2][2].won + t[2][2].drew >= 8 && t[2][2].won + t[2][2].drew <= 14 && t[2][2].scored >= 15);
+  for (int at = 1; at < STEPS; at++) {
+    for (int i = 1; i < 4; i++) CHECK(ahead(t[at][i]) <= ahead(t[at - 1][i]) + 0.3f);   // no easier than the step below, seed noise aside
+    if (at < STEPS - 1) for (const Firsts& f : t[at]) CHECK(!f.own);
+  }
+  CHECK(ahead(t[2][2]) - ahead(t[3][2]) <= ahead(t[1][2]) - ahead(t[2][2]));   // the last step is not the big one
+}
+// Thirty kids who only run at the ball, twelve matches each from the teaching round, the steps moving by their results:
+// none is stuck losing. A few matches lost in a row are luck; most never lose more than three.
+static void twelveInARow() {
+  int short4 = 0, long3 = 0, longest = 0;
+  for (uint32_t s = 1; s <= 30; s++) {
+    Save save{};
+    save.rung = 1;
+    int lost = 0, worst = 0, kept = 0;
+    for (uint32_t n = 0; n < 12; n++) {
+      const uint32_t seed = s * 100 + n;
+      const First r = firstMatch(chaserKid, seed, n ? start(save.level, seed, false, save.rung) : startStep(0, seed));
+      if (n) settle(save, r.goalsFor, r.against);
+      lost = r.goalsFor < r.against ? lost + 1 : 0;
+      worst = lost > worst ? lost : worst;
+      kept += !lost;
+    }
+    short4 += kept < 4; long3 += worst > 3;
+    longest = worst > longest ? worst : longest;
+  }
+  printf("chaser, twelve in a row, 30 times: under 4 won or drawn in %d, over 3 lost in a row in %d, longest %d\n", short4, long3, longest);
+  CHECK(short4 <= 2 && long3 <= 12 && longest <= 6);
+}
+
+// From anywhere in coral's half, whichever way the kid aims: a shot nobody may touch goes in, and any other kick
+// stays an ordinary ball (one off the post must not lie there untouchable).
+static void teachingShots() {
+  Vec at[PLAYERS];
+  memcpy(at, HOME, sizeof at);
+  at[1] = {-110, 120};
+  int gifts = 0;
+  for (int x = -110; x <= 110; x += 10)
+    for (int y = -170; y <= -10; y += 10)
+      for (int deg = 0; deg < 360; deg += 15) {
+        at[0] = {(float)x, (float)y};
+        Match m = parked(at, 0);
+        m.teach = true;
+        const Vec dir = {cosf(deg * 3.14159265f / 180), sinf(deg * 3.14159265f / 180)};
+        step(m, tiltAt(dir), false);
+        step(m, tiltAt(dir), true);
+        if (m.gift != Match::GIFT_FLYING) continue;
+        gifts++;
+        for (int n = 0; n < 200 && m.scored < 0; n++) step(m, {0, 0}, false);
+        CHECK(m.scored == TEAL);
+      }
+  CHECK(gifts > 500);
+}
+// The rules behind it, one by one. A shot: from anywhere in coral's half along a line into the goal, past a keeper who
+// stands on it, once. The kid's own goal: his keeper's instead, whoever stands near.
+static void teachingRules() {
+  Vec at[PLAYERS];
+  memcpy(at, HOME, sizeof at);
+  at[0] = {0, -10}; at[1] = {-110, 120};   // the ball at (0, -31), 145 px out: no shot in an ordinary match
+  Match m = parked(at, 0);
+  const Vec up = tiltAt({0, -1});
+  CHECK(kidKick(m, up).kind != Kick::SHOOT);
+  m.teach = true;
+  CHECK(kidKick(m, up).kind == Kick::SHOOT && fabsf(kidKick(m, up).at.x) >= PLAYER_R + BALL_R);   // beside the keeper
+  step(m, up, true);
+  CHECK(m.gift == Match::GIFT_FLYING);
+  stepN(m, 100);
+  CHECK(m.scored == TEAL && m.gift == Match::GIFT_USED);
+  kickoff(m, TEAL);
+  m.pl[0].p = {0, -10}; m.ball.p = {0, -31};
+  CHECK(kidKick(m, up).kind != Kick::SHOOT);   // later shots: the usual range and the usual keeper
+
+  memcpy(at, HOME, sizeof at);
+  at[0] = {20, 130};   // running at his own goal with the ball, coral's #4 beside him
+  at[3] = {60, 140};
+  for (uint32_t ms : {0u, TEACH_SAFE_MS + 1000}) {
+    m = parked(at, 0);
+    m.teach = true; m.ms = ms;
+    m.pl[0].face = {0, 1};
+    int n = 0;
+    for (; n < 300 && m.ball.owner != TEAL_KEEPER; n++) { step(m, tiltAt({0, 1}), false); CHECK(m.scored < 0); }
+    CHECK(m.ball.owner == TEAL_KEEPER);
+  }
+  for (int late = 0; late < 2; late++) {   // coral's own ball over the line counts once the 45 s are over
+    at[2] = {110, KEEPER_Y};
+    m = parked(at, -1, {-20, 170});
+    m.teach = true; m.ms = late ? TEACH_SAFE_MS + 1000 : 0;
+    m.ball.v = {0, 300}; m.ball.kicker = 3;
+    stepN(m, 5);
+    CHECK((m.scored == CORAL) == (late == 1));
+  }
+  for (uint8_t rung = 0; rung <= RUNGS; rung++) {   // the kid's own touch over his line: a goal from level 0 on only
+    m = parked(at, -1, {-20, 170});
+    m.rung = rung;
+    m.ball.v = {0, 300}; m.ball.kicker = 0;
+    stepN(m, 5);
+    CHECK((m.scored == CORAL && m.ownGoal) == !rung);
+    m = parked(at, -1, {-20, 170});   // coral's always counts there
+    m.rung = rung;
+    m.ball.v = {0, 300}; m.ball.kicker = 3;
+    stepN(m, 5);
+    CHECK(m.scored == CORAL && !m.ownGoal);
+  }
+
+  memcpy(at, HOME, sizeof at);
+  at[0] = {90, -20};   // out wide, tipped straight up: to the goal's mouth, not the corner; the lane opens
+  at[3] = {60, -110}; at[4] = {-20, -100};
+  m = parked(at, 0);
+  m.teach = true; m.gift = Match::GIFT_USED;
+  int n = 0;
+  for (; n < 300 && kidKick(m, up).kind != Kick::SHOOT; n++) step(m, up, false);
+  CHECK(n < 300 && fabsf(m.ball.p.x) < 70);
+}
 // ---- the save
+// The ladder: rung 1, rung 2, level 0..4, a win up, a loss by two down, never past its ends; a close loss or a draw stays.
+static void ladder() {
+  Save k{};
+  k.rung = 1;
+  settle(k, 0, 3); CHECK(k.rung == 1 && k.level == 0);
+  settle(k, 1, 0); CHECK(k.rung == 2 && k.level == 0);
+  settle(k, 1, 2); settle(k, 1, 1); CHECK(k.rung == 2);
+  settle(k, 1, 0); CHECK(k.rung == 0 && k.level == 0);
+  for (int n = 1; n < LEVELS + 2; n++) { settle(k, 3, 0); CHECK(!k.rung && k.level == (n < LEVELS ? n : LEVELS - 1)); }
+  k.level = 0;
+  settle(k, 0, 2); CHECK(k.rung == 2 && k.level == 0);
+  settle(k, 0, 2); CHECK(k.rung == 1);
+}
 static void saveBlob() {
   Save s{};
   s.wins = 12; s.level = 3;
   seal(s);
   Save back{};
   CHECK(loadBlob(&s, sizeof s, back) && back.wins == 12 && back.level == 3 && back.version == SAVE_VERSION);
+  Save k{};
+  k.rung = 1;
+  seal(k);
+  CHECK(sizeof k == 16 && loadBlob(&k, sizeof k, back) && back.rung == 1 && back.version == 1);
+  CHECK(loadBlob(&s, sizeof s, back) && !back.rung && back.level == 3);   // a save from before the rungs: none
   Save bad = s;
   bad.crc ^= 1;
   back.wins = 7;
@@ -391,8 +658,8 @@ struct Rig {
   void tap(int x, int y) { frame(true, x, y); frame(true, x, y); frame(false, x, y); }   // the sim's `tap`: 80 ms
   bool on(const char* screen) const { return !strcmp(game.screenName(), screen); }
 };
-// Where the signs are, logical px: the leave sign on the left, the go sign on the Full time page.
-constexpr int LEAVE_X = 17, LEAVE_Y = 80, GO_X = 80, FT_GO_Y = 125;
+// Where the signs are, logical px: the way home at 12 o'clock, the go sign on the Full time page.
+constexpr int LEAVE_X = ui::SIGN_CX, LEAVE_Y = ui::SIGN_CY, GO_X = 80, FT_GO_Y = 125;
 static void toMatch(Rig& r) {   // calibrated as held, through the Kickoff page's 3-2-1
   r.wait(200);
   r.game.debugCmd("kickoff");
@@ -408,14 +675,14 @@ static bool saved(Rig& r, Save* s) {
   const void* data; size_t n;
   return r.game.takeSave(&data, &n, true) && loadBlob(data, n, *s);
 }
-// Full time counts a win and raises the level; a loss by two lowers it (never below 0); the save carries both.
+// Full time counts a win and moves a new kid from rung 1 to rung 2; a loss by two moves back; the save carries both.
 static void fullTimeSaves() {
   Rig r;
   r.enter({nullptr, 0});
   toFullTime(r, "score2-0");
   CHECK(r.on("fc_fulltime"));
   Save s;
-  CHECK(saved(r, &s) && s.wins == 1 && s.level == 1);
+  CHECK(saved(r, &s) && s.wins == 1 && s.rung == 2 && s.level == 0);
   CHECK(!saved(r, &s));   // nothing new since
   static Save blob;
   blob = s;
@@ -423,12 +690,12 @@ static void fullTimeSaves() {
   again.enter({&blob, sizeof blob});
   again.wait(200);
   again.game.debugCmd("kickoff");
-  CHECK(again.game.match().level == 1);
+  CHECK(again.game.match().rung == 2);
   again.wait(KICKOFF_MS + 40);
   again.game.debugCmd("score0-2");
   again.game.debugCmd("clock0");
   again.wait(EXTRA_MS + 400);
-  CHECK(again.on("fc_fulltime") && saved(again, &s) && s.level == 0 && s.wins == 1);
+  CHECK(again.on("fc_fulltime") && saved(again, &s) && s.rung == 1 && s.wins == 1);
 }
 
 // The result counts the moment the match is decided, once: a third goal is saved while GOAL! still shows, so leaving
@@ -452,7 +719,7 @@ static void decidedOnce() {
   r.game.debugCmd("score2-0");
   CHECK(botToGoal(r) && r.game.match().score[TEAL] == 3);
   Save s;
-  CHECK(saved(r, &s) && s.wins == 1 && s.level == 1);   // on the Goal page already
+  CHECK(saved(r, &s) && s.wins == 1 && s.rung == 2);   // on the Goal page already
   r.wait(GOAL_MS + 80);
   CHECK(r.on("fc_fulltime") && !saved(r, &s));
   Rig left;   // the same, leaving while GOAL! shows
@@ -475,7 +742,7 @@ static void decidedOnce() {
   }
   whistled.game.debugCmd("clock-10");   // the extra time all gone: the whistle on the next step
   whistled.frame(true, LEAVE_X, LEAVE_Y);
-  CHECK(whistled.game.wantsHome() && saved(whistled, &s) && s.wins == 1 && s.level == 1);
+  CHECK(whistled.game.wantsHome() && saved(whistled, &s) && s.wins == 1 && s.rung == 2);
 }
 
 // Kickoff, Match and Goal are one court: no fresh-page pause between them, so a press at the first moment of the match
@@ -553,12 +820,20 @@ static void noSkipping() {
 
 // Every string drawn is in the font's glyphs (a glyph outside them draws nothing), and fits on a shirt or a tile.
 static void strings() {
-  const char* all[PLAYERS + 2] = {paint::GOAL_WORD, "0123456789"};
-  for (int i = 0; i < PLAYERS; i++) all[2 + i] = paint::NUMBERS[i];
+  const char* all[PLAYERS + 7] = {paint::GOAL_WORD, paint::TAP_TO_KICK, "0123456789", paint::OOPS_WORD, paint::OTHER_WAY,
+                                 paint::THEY_WORD, paint::SCORED_WORD};
+  for (int i = 0; i < PLAYERS; i++) all[7 + i] = paint::NUMBERS[i];
   for (const char* s : all)
-    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && FONT18.glyphs[*c - 31].boxW > 0);
+    for (const char* c = s; *c; c++) CHECK(strchr(GLYPHS, *c) && (*c == ' ' || FONT18.glyphs[*c - 31].boxW > 0));
   for (const char* s : paint::NUMBERS) CHECK(font::textWidth(FONT18, s) <= 2 * 15 + 2);   // the shirt, 30 px across
   CHECK(font::textWidth(FONT64, paint::GOAL_WORD) <= 2 * (HALF_W - 3));
+  CHECK(font::textWidth(FONT64, paint::OOPS_WORD) <= 2 * (HALF_W - 3) && font::textWidth(FONT36, paint::OTHER_WAY) <= 2 * (HALF_W - 3));
+  CHECK(font::textWidth(FONT36, paint::THEY_WORD) <= 2 * (HALF_W - 3) && font::textWidth(FONT36, paint::SCORED_WORD) <= 2 * (HALF_W - 3));
+  // the card's words, drawn in capitals
+  const char* card[] = {paint::LINES.first, paint::LINES.second, "Hold it flat", "Keep still",
+                        "Rest your elbows", "Tip to start"};
+  for (const char* s : card)
+    for (const char* ch = s; *ch; ch++) CHECK(strchr(GLYPHS, toupper(*ch)) && (*ch == ' ' || FONT26.glyphs[toupper(*ch) - 31].boxW > 0));
 }
 
 // ---- drawing: every frame drawn into the panel's two buffers by turns, repainting only what moved, equals the frame
@@ -640,6 +915,152 @@ static int tiltingAtFullTime(Rig& r, uint16_t (*bufs)[gfx565::W * gfx565::H], ui
     if (!drawnRight(r.game, bufs[f & 1], whole) && bad++ < 5) printf("Full time frame %d: the incremental frame differs\n", f);
   }
   return bad;
+}
+// Whose goal it was picks the Goal page: the kid's (and coral's own goal) GOAL! on the kid's teal plate, coral's by its
+// own play THEY SCORED on coral's, an own goal by the kid's side OOPS! on the leave sign's blue. The digit that changed
+// blinks (250 ms on, 250 off), the other stays.
+static constexpr uint16_t c565(uint32_t c) { return (uint16_t)((c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F)); }
+static int count(const uint16_t* px, uint16_t c, const canvas::Box& b) {
+  int n = 0;
+  for (int y = b.y0; y < b.y1; y++)
+    for (int x = b.x0; x < b.x1; x++) n += px[y * gfx565::W + x] == c;
+  return n;
+}
+static void goalPages() {
+  static uint16_t px[gfx565::W * gfx565::H];
+  constexpr uint32_t TEAL_RGB = 0x7FDCCF, CORAL_RGB = 0xF0735E, SIGN_RGB = 0x2C4A5E;
+  const struct { const char* cmd; int team; uint32_t face; } KINDS[] = {
+      {"goalteal", TEAL, TEAL_RGB}, {"goalcoral", CORAL, CORAL_RGB}, {"goalown", CORAL, SIGN_RGB}};
+  constexpr int TX0 = paint::BOARD_X - 14, TX1 = paint::BOARD_X + 14;   // inside a scoreboard tile, round its digit
+  const int tileY[2] = {gfx565::CY + 21 + 9, gfx565::CY - 21 - paint::TILE + 9};   // teal's tile, coral's
+  for (const auto& k : KINDS) {
+    Rig r;
+    r.enter({nullptr, 0});
+    toMatch(r);
+    r.game.debugCmd(k.cmd);
+    CHECK(r.on("fc_goal") && r.game.match().score[k.team] == 1);
+    gfx565::target(px);
+    r.game.render();
+    int faces[3];
+    for (int i = 0; i < 3; i++) faces[i] = count(px, c565(KINDS[i].face), {60, 140, 420, 340});
+    for (int i = 0; i < 3; i++) CHECK((faces[i] > 8000) == (KINDS[i].face == k.face));   // only its own plate
+    const uint16_t shirt[2] = {c565(TEAL_RGB), c565(CORAL_RGB)};
+    int ink[2][2];   // [phase][team]: pixels on a tile that are not its shirt (the digit)
+    for (int phase = 0; phase < 2; phase++) {
+      r.frame(false);
+      gfx565::target(px);
+      r.game.render();
+      for (int t = 0; t < 2; t++)
+        ink[phase][t] = (TX1 - TX0) * 28 - count(px, shirt[t], {TX0, tileY[t], TX1, tileY[t] + 28});
+      r.wait(240);
+    }
+    CHECK(ink[0][k.team] > 50 && ink[1][k.team] == 0);              // the changed digit: on, then off
+    CHECK(ink[0][1 - k.team] > 50 && ink[1][1 - k.team] > 50);      // the other: on throughout
+  }
+}
+// A match from the how-to card teaches until a match is finished; in demo mode every one does. It moves no level, a win
+// still counts, and a loss ends on "TAP TO KICK".
+struct Learned final : Teach {
+  bool is = false;
+  bool due() const override { return !is; }
+  void done() override { is = true; }
+};
+static void teachingMatch() {
+  static Save three{};
+  three.level = 3;
+  seal(three);
+  const SaveSlot slot = {&three, sizeof three};
+  for (int demo = 0; demo < 2; demo++) {
+    Rig r;
+    Learned l;
+    r.grav = FLAT;
+    AppEnter e = {&KID, &KID, &slot, 1, r.ms / 1000, r.ms};
+    e.teach = &l; e.demo = demo;
+    r.game.enter(e);
+    auto play = [&] {   // the card: the ring, then a tip
+      r.grav = FLAT;
+      r.wait(2500);
+      r.grav = gravityFor(0, -400, FLAT);
+      r.wait(600);
+      CHECK(r.on("fc_kickoff"));
+      r.wait(KICKOFF_MS);
+    };
+    play();
+    CHECK(r.game.match().teach);
+    r.game.debugCmd("score0-2");
+    r.game.debugCmd("clock-10");
+    r.wait(200);
+    CHECK(r.on("fc_fulltime") && l.is);
+    Save s;
+    CHECK(saved(r, &s) && s.level == 3 && s.wins == 0);
+    static uint16_t px[gfx565::W * gfx565::H];
+    gfx565::target(px);
+    r.game.render();
+    CHECK(count(px, c565(0x2C4A5E), {100, 294, 380, 328}) > 3000);   // the line, clear of tiles and sign
+    r.wait(FT_READY_MS);
+    r.tap(GO_X, FT_GO_Y);
+    CHECK(r.on("fc_calibrate"));
+    if (demo) { play(); CHECK(r.game.match().teach); continue; }
+    r.wait(2500);   // taught: the ring alone starts an ordinary match
+    CHECK(r.on("fc_kickoff") || r.on("fc_match"));
+    CHECK(!r.game.match().teach && r.game.match().level == 3);
+  }
+}
+
+// Which goal is the kid's: every kickoff points chevrons in the kid's colour up the court, a place further each digit,
+// gone at the whistle; with coral on the ball one more each digit, between the player on the spot and the keeper. The
+// count covers neither the chevrons nor the kid's two. The top goal wears teal, the bottom one coral, all match long.
+constexpr uint16_t TEAL_C = c565(0x7FDCCF), CORAL_C = c565(0xF0735E);
+constexpr canvas::Box LANE = {214, 128, 267, 262};   // from the centre circle to coral's keeper
+struct Rows { int top = 999, bottom = 0; };
+static Rows chevronRows(const uint16_t* px) {
+  Rows r;
+  for (int y = LANE.y1 - 1; y >= LANE.y0; y--) {
+    if (!count(px, TEAL_C, {LANE.x0, y, LANE.x1, y + 1})) continue;
+    r.top = y;
+    if (!r.bottom) r.bottom = y;
+  }
+  return r;
+}
+static void goalsWearTheirColours(const uint16_t* px) {
+  const int up = paint::COURT_Y - HALF_H - NET_DEPTH - 3, down = paint::COURT_Y + HALF_H + NET_DEPTH;
+  const canvas::Box topBar = {paint::CX - GOAL_HALF, up, paint::CX + GOAL_HALF, up + 3};
+  const canvas::Box lowBar = {paint::CX - GOAL_HALF, down, paint::CX + GOAL_HALF, down + 3};
+  CHECK(count(px, TEAL_C, topBar) > 200 && count(px, CORAL_C, topBar) == 0);
+  CHECK(count(px, CORAL_C, lowBar) > 200 && count(px, TEAL_C, lowBar) == 0);
+}
+static void kidsTwoShow(const uint16_t* px, const Match& m) {   // both sides of each: on his shirt, beside the number
+  for (int i = 0; i < 2; i++) {
+    const int x = paint::CX + (int)m.pl[i].p.x, y = paint::COURT_Y + (int)m.pl[i].p.y;
+    for (int s : {-12, 12}) CHECK(px[(y + 8) * gfx565::W + x + s] == TEAL_C);
+  }
+}
+static void wayToGo() {
+  static uint16_t px[gfx565::W * gfx565::H];
+  constexpr int CHEVRON = 500;   // one's ink, about: two arms 26 wide and 10 high
+  Rig r;
+  auto shot = [&] { r.wait(80); gfx565::target(px); r.game.render(); goalsWearTheirColours(px); };
+  r.enter({nullptr, 0});
+  r.wait(200);
+  const struct { const char* cmd; uint32_t page; bool corals; } KICKOFFS[] = {
+      {"kickoff", 0, false}, {"goalcoral", GOAL_MS, false}, {"goalteal", GOAL_MS, true}, {"goalown", GOAL_MS, false}};
+  for (const auto& k : KICKOFFS) {
+    r.game.debugCmd(k.cmd);
+    r.wait(k.page);
+    int last = 1000;
+    for (int digit = 3; digit > 0; digit--) {
+      shot();
+      kidsTwoShow(px, r.game.match());
+      const Rows c = chevronRows(px);
+      CHECK(r.on("fc_kickoff") && c.top < last);
+      CHECK(count(px, TEAL_C, LANE) >= CHEVRON * (k.corals ? 4 - digit : 3));   // none covered
+      CHECK(!k.corals || c.bottom < paint::COURT_Y - (int)CIRCLE_R);
+      last = c.top;
+      r.wait(KICKOFF_MS / 3 - 80);
+    }
+    shot();
+    CHECK(r.on("fc_match") && chevronRows(px).top == 999);
+  }
 }
 static void incrementalEqualsFull() {
   static const char* const PAGES[Game::SC_COUNT] = {"fc_calibrate", "fc_kickoff", "fc_match", "fc_goal", "fc_fulltime"};
@@ -767,7 +1188,13 @@ int main(int argc, char** argv) {
   whistle();
   kickoffWait();
   levelTap();
+  deadBalls();
   challenge();
+  firstSteps();
+  twelveInARow();
+  teachingRules();
+  teachingShots();
+  ladder();
   saveBlob();
   fullTimeSaves();
   decidedOnce();
@@ -776,6 +1203,9 @@ int main(int argc, char** argv) {
   holdCountsOnTheSign();
   noSkipping();
   strings();
+  teachingMatch();
+  goalPages();
+  wayToGo();
   incrementalEqualsFull();
   dayOnPickedLight();
   playtestMatches(false);

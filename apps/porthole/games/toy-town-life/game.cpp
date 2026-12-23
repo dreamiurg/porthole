@@ -9,7 +9,6 @@
 namespace toytown {
 namespace {
 
-constexpr ui::Box BACK = {68,8,24,22};
 const char* const PAGES[] = {"hub","doll","style","map","pack","school_intro","school_listen","school_plan",
  "school_other","school_paper","school_result","school_repair","cafe_intro","cafe_menu","cafe_cart",
  "cafe_compare","cafe_result","park_intro","park_search","park_clue","park_guess","park_wrong","park_found",
@@ -23,7 +22,7 @@ void Game::enter(const AppEnter& e) {
  // Stored but unreadable here (a newer build wrote it): leave it be until the kid plays on.
  for (int i=0;i<e.n;i++) if (e.all[i].id == id && e.saves[i].len && !load(e.saves[i].data,e.saves[i].len,s_)) keep_=true;
  s_.worldX=(uint8_t)sceneui::walkX(s_,s_.worldX);
- ms_ = e.ms; in_ = {}; title_ = true; pause_ = home_ = false;
+ ms_ = e.ms; in_ = {}; title_ = !e.demo; home_ = false;   // demo mode: into the town, no title
  buffers_[0] = buffers_[1] = nullptr; painted_[0] = painted_[1] = 0;
  walking_=false; displayTried_=false; walkX_=targetX_=s_.worldX; walkY_=targetY_=s_.worldY;
  destination_ = s_.destination == HOME ? (uint8_t)SCHOOL : s_.destination; changed();
@@ -32,16 +31,14 @@ void Game::changed() { dirty_ = true; ++look_; gate_.shown(ms_); describe(); }
 void Game::go(uint8_t p) { s_.page = p; s_.worldX=(uint8_t)sceneui::walkX(s_,s_.worldX); if (s_.active && ((p >= SCHOOL_INTRO && p <= MEMORY) || p==MEMORY_EDIT || p==CAFE_QUANTITY || p==SCHOOL_HANG)) s_.resumePage = p; changed(); }
 void Game::update(uint32_t, uint32_t ms, const Input& input) {
  ms_ = ms; in_ = input; gate_.filter(in_,ms);
- const bool overlay=title_ || pause_;
- if (!overlay && (s_.page==DOLL || s_.page==STYLE)) { dressInput(); return; }
- tickWalk();
- const bool back = ui::clicked(in_,sceneui::BACK);
- if (back) {
+ const bool overlay=title_;
+ if (ui::clicked(in_,sceneui::SIGN)) {   // the house leaves; the arrow goes back to the town (the wardrobe, to the doll)
   stopWalk();
-  if (title_) { home_=true; changed(); }
-  else { pause_=!pause_; changed(); }
+  if (signLeaves()) { home_=true; changed(); } else go(s_.page==STYLE ? (uint8_t)DOLL : (uint8_t)HUB);
   return;
  }
+ if (!overlay && (s_.page==DOLL || s_.page==STYLE)) { dressInput(); return; }
+ tickWalk();
  const int n=overlay ? 3 : sceneui::count(s_);
  int action=-1;
  for(int i=0;i<n;++i) if(ui::clicked(in_,sceneui::card(i,n))) action=i;
@@ -74,24 +71,20 @@ void Game::actDress(int i) {
 
  }
 }
-void Game::dollInput(bool exit) {
+bool Game::signLeaves() const { return title_ || s_.page==HUB || s_.page==STOP; }
+void Game::dollInput() {
  int picked=-1;
  for (int i=0;i<4;++i) if (ui::clicked(in_,choices::DOLLS[i])) picked=i;
  const bool wardrobe=ui::clicked(in_,choices::WARDROBE);
- if (exit) { pause_=true; changed(); }
- else if (wardrobe) go(STYLE);
+ if (wardrobe) go(STYLE);
  else if (picked>=0) { s_.doll=(uint8_t)picked; changed(); }
 }
 bool Game::dressInput() {
- const bool exit=ui::clicked(in_,s_.page==DOLL ? BACK : choices::EXIT);
- if (s_.page==DOLL) { dollInput(exit); return true; }
- const bool done=ui::clicked(in_,choices::DONE);
+ if (s_.page==DOLL) { dollInput(); return true; }
  const bool previous=ui::clicked(in_,choices::PREVIOUS), next=ui::clicked(in_,choices::NEXT);
  int picked=-1;
  for (int i=0;i<choices::count(s_.category);++i) if (ui::clicked(in_,choices::LOOKS[i])) picked=i;
- if (exit) { pause_=true; changed(); }
- else if (done) go(DOLL);
- else if (previous || next) { s_.category=(s_.category+(previous ? choices::CATEGORIES-1 : 1))%choices::CATEGORIES; changed(); }
+ if (previous || next) { s_.category=(s_.category+(previous ? choices::CATEGORIES-1 : 1))%choices::CATEGORIES; changed(); }
  else if (picked>=0) { choices::value(s_,s_.category)=(uint8_t)picked; changed(); }
  return true;
 }
@@ -102,7 +95,7 @@ void Game::actNavigate(int i) {
   destination_=(uint8_t)(i+1); s_.destination=destination_; go(PACK);
   break;
  case BOOK: if (i==0 && s_.count) { s_.bookIndex=(s_.bookIndex+1)%s_.count; changed(); } else if (i==2) go(HUB); else changed(); break;
- case STOP: if (i==0) { home_=true; changed(); } else go(i==1 ? HUB : BOOK); break;
+ case STOP: go(i==0 ? DOLL : i==1 ? HUB : BOOK); break;   // the house is the way to stop
  }
 }
 void Game::actPack(int i) {
@@ -205,7 +198,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
  if (!dirty_ || !allowed || keep_) return false;
  seal(s_); *data=&s_; *len=sizeof s_; dirty_=false; return true;
 }
-const char* Game::screenName() const { if (title_) return "toytown_title"; if (pause_) return "toytown_pause"; static char page[48]; snprintf(page,sizeof page,"toytown_%s",PAGES[s_.page]); return page; }
+const char* Game::screenName() const { if (title_) return "toytown_title"; static char page[48]; snprintf(page,sizeof page,"toytown_%s",PAGES[s_.page]); return page; }
 void Game::debugPrint() {
  printf("toytown page=%s doll=%u hair=%u skin=%u outfit=%u shoes=%u accessory=%u color=%u name=%u hairColor=%u category=%u destination=%u bag=%u pack=%u listened=%u outcome=%u repaired=%u total=%d compared=%u ordered=%u variant=%u clue=%u clues=%u guess=%u revised=%u active=%u recorded=%u count=%u resume=%u hangMask=%u picture=%u pictures=%u task=%u\n",
  screenName(),s_.doll,s_.hair,s_.skin,s_.outfit,s_.shoes,s_.accessory,s_.color,s_.dollName,s_.hairColor,s_.category,s_.destination,s_.bag,s_.packItem,s_.listened,s_.schoolOutcome,s_.repaired,total(s_),s_.compared,s_.ordered,s_.variant,s_.clue,s_.clues,s_.guess,s_.revised,s_.active,s_.recorded,s_.count,s_.resumePage,s_.schoolHangMask,s_.schoolPicture,s_.schoolPictures,s_.schoolTask);

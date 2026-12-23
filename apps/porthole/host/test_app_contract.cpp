@@ -20,12 +20,31 @@ static void forget() {   // what enter() and an indexed present leave: both pane
   g_unknown[0] = g_unknown[1] = true;
 }
 
+// One way home, every game (os/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
+// house or the back arrow in white on it. The games moved to it so far, by store; every game, once all have moved.
+static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing"};
+static bool signed565(const App& app) {
+  for (const char* s : ONE_WAY_HOME) if (!strcmp(s, app.store())) return true;
+  return false;
+}
+static bool orange(uint16_t c) { return c == rgb888_to_565(PALETTE_RGB[C_ORANGE]) || c == rgb888_to_565(0xdf8e00); }
+static void checkSign(const App& app, const uint16_t* px, int f) {
+  // The disc's top (clear of the glyph and the hold ring) and the glyph's full row, sunk or not.
+  const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
+  const bool disc = orange(px[12 * gfx565::W + 241]);
+  const bool glyph = px[34 * gfx565::W + 229] == white || px[37 * gfx565::W + 229] == white;
+  if (disc && glyph) return;
+  printf("%s, screen %s, frame %d: no home sign at 12 o'clock\n", app.name(), app.screenName(), f);
+  assert(false);
+}
+
 // One present. An RGB565 render() into a buffer it cannot know must leave no pixel of the round screen unwritten.
 static void present(App& app, int f) {
   if (app.surface() != SURFACE_RGB565) { app.render(); forget(); return; }
   uint16_t* shown = g_bufs[f & 1];
   gfx565::target(shown);
   app.render();
+  if (signed565(app)) checkSign(app, shown, f);
   if (!g_unknown[f & 1]) return;
   g_unknown[f & 1] = false;
   for (int y = 0; y < gfx565::H; y++)

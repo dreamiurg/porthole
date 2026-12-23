@@ -38,7 +38,7 @@ class Game final : public App {
   int touchedCount_ = 0;
   bool touching(const ui::Box& b);
   uint32_t touchKey() const;
-  bool dirty_ = false, home_ = false, title_ = true, pause_ = false, keep_ = false;
+  bool dirty_ = false, home_ = false, title_ = true, keep_ = false;
   char heading_[96]{}, words_[384]{}, labels_[5][80]{};
   uint8_t destination_ = SCHOOL;
   bool walking_=false, displayTried_=false;
@@ -69,7 +69,8 @@ class Game final : public App {
   void actHome(int i);
   void actDress(int i);
   bool dressInput();
-  void dollInput(bool exit);
+  void dollInput();
+  bool signLeaves() const;   // the sign is the house (to the launcher) here, else the arrow back
   void drawDress();
   void actNavigate(int i);
   void actPack(int i);
@@ -90,7 +91,5 @@ class Game final : public App {
   void describeCafeCart();
   void describePark();
   void draw();
-  void drawHero();
-  void drawButtons();
 };
 } // namespace toytown

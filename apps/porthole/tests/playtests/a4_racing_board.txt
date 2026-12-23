@@ -1,5 +1,6 @@
 # Rally's leaderboard across profiles: Oki's best time is saved, survives a reboot, shows as the time to beat on
-# Sam's grip page, and both kids are on the results board. The finishes come from the dbg fixtures (reachability).
+# Sam's countdown (his first race starts from the how-to card: the ring, then a turn of the wheel), and both kids are on the results board. The
+# finishes come from the dbg fixtures (reachability).
 reset
 tilt 0 1000 0
 profile Oki 9
@@ -14,19 +15,24 @@ tap 80 140
 wait 1500
 reboot
 wait 600
+tilt 0 0 -1000
 profile Sam 7
 app racing
-wait 600
-tap 53 53
-wait 600
-tap 106 124
 wait 900
 expect-screen race_calibrate
 expect kids=2
-ui-check race_calibrate-to-beat
+ui-check race_calibrate
+tilt 0 1000 0
+wait 2000
+expect card=1
+tilt 342 940 0
+wait 300
+tilt 0 1000 0
+expect-screen race_countdown
+ui-check race_countdown-to-beat
 snap rb1_to_beat
-tap 106 124
 wait 4000
+expect-screen race_play
 dbg lastplace
 wait 5500
 expect-screen race_results

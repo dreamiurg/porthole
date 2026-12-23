@@ -15,6 +15,10 @@ inline bool plausible(tilt::Grav g) {   // about 1 g: not a jolt, a shake or a d
   const int64_t m = (int64_t)g.x * g.x + (int64_t)g.y * g.y + (int64_t)g.z * g.z;
   return m >= 800 * 800 && m <= 1200 * 1200;
 }
+// Held up like a wheel: a calibration a wheel game (Rally, Star Fighter, the how-to card's upright pose) accepts.
+inline bool upright(tilt::Grav g) {
+  return plausible(g) && g.y >= 400 && (int64_t)g.x * g.x + (int64_t)g.y * g.y >= 650 * 650;
+}
 
 // How much the filter smooths: a One Euro filter (Casiez, Roussel, Vogel 2012) per axis, its cutoff minHz while
 // the board is still (tremor and noise gone) rising by beta Hz for each mg/s the reading moves (a quick turn comes

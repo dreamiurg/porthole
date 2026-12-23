@@ -4,9 +4,11 @@
 #include <stdint.h>
 #include "app.h"
 #include "demo.h"
+#include "facedown.h"
 #include "game_telemetry.h"
 #include "launcher.h"
 #include "news.h"
+#include "teach.h"
 #include "pinlock.h"
 #include "profiles.h"
 #include "system.h"
@@ -66,8 +68,8 @@ class Shell {
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
   // The glass lit again after being dark: the touch that woke it was swallowed, but it was someone there (demo
   // mode's posters must not start on a board just woken, nor while it sleeps).
-  void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; }
-  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the top strip's sleep hold was let go, once
+  void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; faceDown_.reset(); }
+  bool takeSleep() { bool s = sleep_; sleep_ = false; return s; }   // the top strip's sleep hold was let go, or laid face down; once
   uint32_t lastSeen() const;          // newest play time on the device: restores the clock when the RTC lost it
   int profileCount() const { return prof_.count(); }
   // Demo mode (shell/demo.cpp), a switch in Admin for a meetup table: one guest in RAM, no picker, no codes, no limits,
@@ -120,6 +122,7 @@ class Shell {
   bool opened_[MAX_APPS] = {};                     // games entered since boot: debugPrint shows their pets
   shell::Profiles prof_{};
   int active_ = -1;                                // the profile on the launcher / in a game
+  shell::KidTeach teach_{};                        // whether the open game teaches itself (shell/teach.h)
   shell::KidNews news_{};                          // what the active kid has seen of Kid news (shell/news.h)
   int newsLines_[5] = {}; int newsCount_ = 0, newsPage_ = 0;   // the "New for" screen: entry indexes, best first
   shell::Light light_ = shell::LIGHT_AUTO;         // the device's brightness ("sys"/"lite")
@@ -160,6 +163,8 @@ class Shell {
   bool clockBack_ = false;                         // clockRestored(): refill (shell::restAhead) once now_ is the new clock
   uint32_t bootSec_ = 0;                           // the clock at this boot's first frame, moved with every clockMoved
   bool sleep_ = false, slept_ = false;             // slept_: asked to sleep, not lit again since (woke())
+  FaceDown faceDown_;                              // laid face down and still: sleep (os/facedown.h)
+  bool faceDownOn_ = true;                         // its switch, Device 3/3: nvs2 "device"/"facedown" (0 = off; missing = on)
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
   Screen screen_ = SH_PICK;
@@ -265,7 +270,7 @@ class Shell {
   int games(int* on) const;   // the launcher's list: the games switched on (demo mode: its picks first), then the add-ons
   launcher::Pages pages(const int* on, int n) const;   // that list's pages: the games', then the Workshop's
   // demo.cpp
-  void enterMode(bool demo); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
+  void enterMode(bool demo); void startOver(); bool saveDemo(bool on); void debugDemo(const char* cmd); bool adminPaging();
   void startShow(bool attract, bool qr = false); void updateShow(); void updateAttract(); int demoPick(int i) const; void drawShow(); void debugShow() const;
   bool attractDue(bool inGame) const;   // nobody has touched it long enough for the posters
   App& shown() const { return warm_ ? *quiz_ : *app_; }   // what is on the glass in SH_APP
@@ -284,7 +289,7 @@ class Shell {
   void updateSetupTime(); void drawSetupTime();
   void updateSetupCode(); void drawSetupCode();
   void updateSetupDone(); void drawSetupDone();
-  void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode
+  void drawAdminSwitches();   // sysmenu.cpp: Device 3/3's demo mode and Sleep face down
   // sysmenu.cpp: the hidden system menu (hold the picker's title)
   bool titleHeld(); bool pressedTitle() const;
   bool gearUsed();                   // the picker's gear: Settings, through the code or a hold where kids play
@@ -296,6 +301,8 @@ class Shell {
   void updateSysPin(); void sysPinBack(); void submitSysPin(); void drawSysPin();
   bool saveAdminPin(uint16_t code);
   bool saveSound(bool on);
+  bool saveFaceDown(bool on);
+  void layDown();
   void updateSysConfirm(); void drawSysConfirm();   // reset all limits, or remove the grown-up code
   void updateSysAbout(); void drawSysAbout();
   void updateSysSetupAgain(); void drawSysSetupAgain();

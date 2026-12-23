@@ -78,13 +78,16 @@ Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026
 A game with rounds, races, matches or levels calls `telemetry::roundFinished()` when one ends:
 
 - `round_finished` {game, level, result, secs, score, + one of the game's own}: `result` is `won`, `lost` or `done`
-  (no winner, or no losing); `level` how hard it was; `score` the game's own measure.
+  (no winner, or no losing); `level` how hard it was; `score` the game's own measure. A teaching
+  round (the how-to card's rule, `AppEnter::teach`: a player's first round of a game, the first after 14 days away, or
+  any in demo mode) that a game plays gentler adds `teach` = 1, absent otherwise: leave those out of balance numbers.
+  Tilt FC and Star Fighter send it (`Round::teach`); Tilt FC's `level` is then the player's own, not what was played.
 
 | Game | level | score | extra |
 |---|---|---|---|
 | Rally | the rivals' level on the track | place, 1 to 5 | `track`; a race together adds `players` (kids in it, 2-4), `drops` (kids who went mid-race), `host_moved` (0/1: the rivals changed board), `lost_pct` (the others' frames lost, %) |
 | Star Fighter | 0 | points | `stage` reached |
-| Tilt FC | difficulty | the kid's goals | `against` |
+| Tilt FC | difficulty, 0 to 4; -2 and -1 are the two easier steps a new player starts on | the kid's goals | `against` |
 | Spooky | 0 | candies | |
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |

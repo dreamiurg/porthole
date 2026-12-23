@@ -41,7 +41,7 @@ test_pets_learn_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_pets_uk_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
 test_parrot_SRC := $(wildcard os/*.cpp) games/pets-club/parrot.cpp
 test_pets_books_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp games/pets-club/pet.cpp
+test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else
 test_biscuit_SRC :=
 test_update_gate_SRC :=
@@ -66,8 +66,10 @@ test_marble_bot_SRC := $(test_marble_SRC)
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
+test_facedown_SRC :=
 test_steer_SRC :=
-test_rimshot_SRC := games/rimshot/rules.cpp
+test_howto_SRC := $(wildcard os/*.cpp) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
+test_rimshot_SRC := $(wildcard os/*.cpp) $(wildcard games/rimshot/*.cpp)
 # os/battery.h is header-only
 test_battery_SRC :=
 test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp

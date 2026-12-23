@@ -1,5 +1,6 @@
-# Natural title -> upright calibration -> briefing -> flight, with no debug shortcut.
-# Flat or implausible gravity cannot calibrate; a fresh tap is needed after a stable grip.
+# First play: the launcher opens straight on the how-to card (no title, no brief). Flat or implausible gravity never
+# fills the ring; held upright and still it fills, the card shows the two lines, and a turn starts the run from that
+# grip. A mission to its end teaches it: after that the title, the ring alone and the brief.
 reset
 tilt 0 0 1000
 profile Sam 8
@@ -11,54 +12,75 @@ ui-check
 snap sf00_launcher
 tap 80 80
 wait 600
-expect-screen sf_title
-ui-check
-snap sf01_title
-tap 80 120
-wait 600
 expect-screen sf_calibrate
-expect ready=0
+expect card=0
+expect ring=0
 ui-check
-snap sf02_flat
+snap sf01_card_flat
 tap 80 120
+wait 400
 expect-screen sf_calibrate
 tilt 0 2000 0
 wait 600
-expect ready=0
-tap 80 120
-expect-screen sf_calibrate
+expect ring=0
 tilt 350 900 -250
-wait 160
-expect ready=0
-wait 600
-expect ready=1
+wait 700
+expect card=0
+expect ring>0
 ui-check
-snap sf03_ready
-shake
-expect ready=0
+snap sf02_card_hold
+wait 1200
+expect card=1
+ui-check
+snap sf03_card_show
 tap 80 120
-expect-screen sf_calibrate
-wait 600
-expect ready=1
-tap 80 120
-expect-screen sf_brief
+wait 400
+expect-screen sf_squadron
 expect neutralX=350
 expect neutralY=900
 expect neutralZ=-250
+expect lives=3
+expect score=0
+expect volleys=0
 ui-check
-snap sf04_brief
+snap sf04_squadron
+wait 600
+tap 120 80
+expect volleys=1
+# A mission played to its end (the torpedo run) is the first finished round.
+dbg torpedo
+wait 4600
+expect-screen sf_victory
+ui-check
+snap sf05_victory
+wait 1600
+tap 80 120
+expect-screen sf_calibrate
+tilt 0 1000 0
+wait 1600
+expect-screen sf_brief
+ui-check
+snap sf06_brief
 # Mashing immediately after the briefing arrives cannot skip it.
 tap 80 120
 expect-screen sf_brief
 wait 600
 tap 80 120
 expect-screen sf_squadron
-expect lives=3
-expect score=0
-expect volleys=0
-ui-check
-snap sf05_squadron
 wait 600
-tap 120 80
-expect volleys=1
+tap 80 12
+wait 100
+down 80 12
+wait 700
+up
+wait 100
+expect-screen launcher
+app starfighter
+wait 600
+expect-screen sf_title
+ui-check
+snap sf07_title
+tap 80 120
+wait 600
+expect-screen sf_calibrate
 sheet flow

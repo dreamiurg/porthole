@@ -1,11 +1,14 @@
 # Tangle with racing together always on: the title has TOGETHER under PLAY; it opens the lobby, which looks for
-# boards nearby (none here) and goes back to the title; PLAY still starts the solo match. Two to four sims playing
+# boards nearby (none here) and goes back to the title by the sign's arrow at 12 o'clock; PLAY still starts the solo match. Two to four sims playing
 # together: tools/together.py --game tangle.
+# A board that has not finished a match opens on the how-to card; dbg title goes to the title for this check.
 reset
 tilt 0 1000 0
 profile Sam 18
 app tangle
 wait 800
+dbg title
+wait 500
 expect-screen tangle_title
 expect radio_on=0
 ui-check tangle_title-together
@@ -15,7 +18,7 @@ wait 1600
 expect-screen tangle_lobby
 ui-check tangle_lobby
 snap e2_tangle_lobby
-tap 80 117
+tap 80 12
 wait 600
 expect-screen tangle_title
 tap 80 108

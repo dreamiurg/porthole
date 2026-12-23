@@ -5,6 +5,7 @@
 #pragma once
 #include <stdint.h>
 #include "app.h"
+#include "howto.h"
 #include "physics.h"
 #include "ui.h"
 
@@ -20,6 +21,7 @@ constexpr int SHAKE_MG = 600;        // a reading this far off 1 g (milli-g) is 
 constexpr int JOLT_MG = 900;         // ...and so is a jump this big from one frame's reading to the next
 constexpr float TRAIL_MID = 1.5f, TRAIL_SIDE = 0.25f;   // Orbits: light a body leaves in its cell and the four around
 constexpr float CORE = 0.4f;         // Orbits: a body's own cell, as a share of the prototype's one-pixel core
+constexpr uint32_t CARD_MS = 2000;   // the how-to card's time up before the toy, unless a tip starts it sooner
 
 class Game final : public App {
  public:
@@ -45,6 +47,8 @@ class Game final : public App {
   void debugCmd(const char* cmd) override;   // "sand" "rainbow" "beach" "orbits": that mode, freshly poured
   uint32_t steps() const { return jar_->frame; }   // physics steps since the last pour (a pour resets it)
   bool fast() const { return fast_; }               // the grid is in internal RAM (fastmem.h)
+  const Jar& jar() const { return *jar_; }           // for host/test_sand_jar.cpp, after enter()
+  bool carding() const { return carding_; }         // the how-to card is up
 
  private:
   // What one of the panel's buffers holds, per cell: render() writes a cell's 3x3 block only when it changed since it
@@ -72,6 +76,11 @@ class Game final : public App {
   Seen seen_[2] = {};
   int nextSeen_ = 0;
   bool started_ = false, wantsHome_ = false;
+  // The how-to card (os/howto.h) while this kid is being taught: its line over the jar for CARD_MS, or until a tip.
+  howto::Card card_;
+  Teach* teach_ = nullptr;
+  bool carding_ = false, primed_ = false;
+  uint32_t cardAt_ = 0;
   bool buttonTouch_ = false;      // this touch began on a button: it is not a finger in the jar
   bool sensed_ = false;           // lastG_ holds a reading
   int16_t lastG_[3] = {};
@@ -90,6 +99,7 @@ class Game final : public App {
   void tables();
   void sense(const Input& in);
   void touch();
+  void cardStep();
   void tick();
   void glowStep();
   Seen& seenFor(const uint16_t* target);
@@ -100,6 +110,7 @@ class Game final : public App {
   void drawCells(Seen& s);
   void drawCores(Seen& s);
   void drawButtons(Seen& s);
+  void drawCard() const;
   void drawHome(bool down) const;
   void drawModes(bool down) const;
 };

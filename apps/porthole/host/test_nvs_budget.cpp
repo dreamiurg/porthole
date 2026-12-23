@@ -32,6 +32,7 @@
 #include "shell/pinlock.h"
 #include "shell/profiles.h"
 #include "shell/system.h"
+#include "shell/teach.h"
 #include "os/nvs_stores.h"
 #include "os/telemetry.h"
 #include "os/timezone.h"
@@ -114,10 +115,11 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: the board check's probe (firmware/main.cpp N, up to 63 bytes), the Spools app's scan log (spool::CHUNKS chunks)
-// and its key's salt, and per kid each game's save there (Rimshot's, and Pets Club's parrot, its side store).
-constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", sizeof(spool::Chunk)}};
+// and its key's salt, the device switches (Sleep face down), and per kid each game's save there (Rimshot's, and Pets
+// Club's parrot, its side store) and the shell's how-to rows (shell/teach.h).
+constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", sizeof(spool::Chunk)}, {"facedown", 1}};
 constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the log's other chunks
-constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}};
+constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}, {shell::TEACH_NS, sizeof(shell::TeachSave)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }

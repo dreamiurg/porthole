@@ -12,7 +12,7 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 
 void Game::enter(const AppEnter& e) {
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
-  demo_ = e.demo;
+  demo_ = e.demo; teach_ = e.teach;
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
   radio_ = demo_ ? nullptr : lan::radio();   // demo mode or no radio: nullptr, never touched
@@ -20,7 +20,8 @@ void Game::enter(const AppEnter& e) {
   party_.setCheck(together::valid);
   if (e.who) party_.setMe(e.who->name, e.who->avatar);
   paint::forget();
-  if (demo_) startMatch();   // demo mode: straight into a match
+  cardNext_ = teaching();
+  if (demo_ || cardNext_) startMatch();   // demo mode or being taught: straight into a match (taught: the card first)
   else go(Screen::Title);
 }
 void Game::leave() {
@@ -58,14 +59,27 @@ void Game::newRound() {
 void Game::freshRound() {
   roundNo_++; rounds_++; steer_ = 0; roll_ = {0, 0}; noHopMs_ = exitTapMs_ = 0; skip_ = scored_ = again_ = false;
   stick_.arm();
-  go(Screen::Count);
+  if (!cardNext_ || together_) { go(Screen::Count); return; }
+  cardNext_ = false;
+  card_.begin(tune().control == TOUCH ? howto::TAP : howto::WHEEL, true);
+  go(Screen::Card);
+}
+// The card instead of the round's count: the ring fills while the board is held still, then its lines, and turning it
+// (or a tap, steered by a finger) starts the round from the grip the ring settled on.
+void Game::updateCard() {
+  card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::pressingSign(in_));
+  if (!card_.go()) return;
+  stick_.settleOn(card_.neutral());
+  go(Screen::Play);
 }
 bool Game::leaving() {
   if (inRound()) {   // a hand on the case may brush the glass: a hold
-    hold_.step(ui::pressing(in_, paint::EXIT), ms_);
+    constexpr int R = ui::SIGN_HIT_R;
+    UiAudit::add(ui::SIGN_CX - R, ui::SIGN_CY - R, 2 * R, 2 * R);   // the round's way out, for the UI audit
+    hold_.step(ui::pressingSign(in_), ms_);
     return hold_.progress() >= 1;
   }
-  return in_.tap && inside(in_, paint::EXIT);
+  return ui::onSign(in_) && screen_ != Screen::Lobby && screen_ != Screen::Lab;   // there the sign goes back
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   const int32_t elapsed = (int32_t)(ms - rawMs_);
@@ -84,6 +98,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     case Screen::Win: updateWin(); break;
     case Screen::Lobby: updateLobby(); break;
     case Screen::Lab: updateLab(); break;
+    case Screen::Card: updateCard(); break;
   }
 }
 // The title plays a round of four bots behind its words, over and over.
@@ -113,7 +128,7 @@ void Game::hop() { if (round_.p[you_].hopped) noHopMs_ = ms_; else taps_++; }
 // The finger in play: the home sign needs a hold here (a tap says so); out, a tap plays the rest of the round at
 // SKIP_FORWARD; else a press is the hop, in the tilt controls (steered by touch, a finger only steers).
 void Game::touches(bool touch) {
-  if (in_.pressed && inside(in_, paint::EXIT)) { exitTapMs_ = ms_; return; }
+  if (in_.pressed && ui::pressingSign(in_)) { exitTapMs_ = ms_; return; }
   if (labOn_ && inside(in_, paint::LAB_KNOBS)) return;   // a hold there goes back to the knobs
   if (in_.pressed && !round_.p[you_].alive) { skip_ = !together_; return; }
   if (in_.pressed && !touch) hop();
@@ -122,7 +137,7 @@ void Game::touches(bool touch) {
 // finger thinks): drag from where the finger went down and the trail turns toward the way dragged, on the screen, as the
 // hand's tip does (TOUCH_PX_PER_DEG). A finger on the home sign or KNOBS steers nothing.
 float Game::touchSteer() const {
-  if (!in_.down || inside(in_, paint::EXIT) || (labOn_ && inside(in_, paint::LAB_KNOBS))) return 0;
+  if (!in_.down || ui::pressingSign(in_) || (labOn_ && inside(in_, paint::LAB_KNOBS))) return 0;
   const steer::Tip t{(in_.x - in_.downX) / TOUCH_PX_PER_DEG, (in_.y - in_.downY) / TOUCH_PX_PER_DEG};
   return controls::pointTo(t, round_.p[you_].a, tune().feel);
 }
@@ -203,6 +218,7 @@ void Game::updateWin() {
 }
 void Game::win() {
   const int best = leader();
+  if (teach_) teach_->done();   // a match played to its end: the card is learned
   const telemetry::Prop more[2] = {telemetry::P("together", 1L), telemetry::P("boards", (long)boards_)};
   telemetry::roundFinished({name(), 0, best == you_ ? "won" : "lost", (long)(matchMs_ / 1000), (long)score_[you_],
                             telemetry::P("rounds", (long)rounds_), !together_,   // together: no warm-up, nobody waits
@@ -213,7 +229,7 @@ void Game::render() { paint::draw(view()); }
 paint::View Game::view() const {
   paint::View v;
   static const paint::Page PAGES[] = {paint::Page::Title, paint::Page::Count, paint::Page::Play, paint::Page::Over,
-                                      paint::Page::Win, paint::Page::Lobby, paint::Page::Lab};
+                                      paint::Page::Win, paint::Page::Lobby, paint::Page::Lab, paint::Page::Card};
   v.page = PAGES[(int)screen_];
   v.round = &round_; v.roundNo = roundNo_; v.score = score_;
   v.you = screen_ == Screen::Title ? -1 : you_;
@@ -223,7 +239,9 @@ paint::View Game::view() const {
   v.countLeftMs = t >= COUNT_MS ? 0 : COUNT_MS - t;
   v.pageMs = t;
   v.holding = stick_.holding();
-  v.exitHold = hold_.progress();
+  v.exitHold = hold_.ring();
+  v.signDown = ui::pressingSign(in_);
+  v.card = &card_;
   v.fast = !round_.p[you_].alive;
   v.firstRound = rounds_ == 1;
   v.hopLeft = !round_.p[you_].hopped;
@@ -239,7 +257,8 @@ paint::View Game::view() const {
   return v;
 }
 const char* Game::screenName() const {
-  static const char* const N[] = {"tangle_title", "tangle_count", "tangle_play", "tangle_over", "tangle_win", "tangle_lobby", "tangle_lab"};
+  static const char* const N[] = {"tangle_title", "tangle_count", "tangle_play", "tangle_over", "tangle_win", "tangle_lobby", "tangle_lab",
+                                 "tangle_card"};
   if (labOn_ && screen_ == Screen::Count) return "tangle_lab_count";
   if (labOn_ && screen_ == Screen::Play) return "tangle_lab_play";
   return N[(int)screen_];

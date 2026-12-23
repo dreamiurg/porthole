@@ -18,7 +18,7 @@ void Game::stopWalk() {
  walking_=false; dirty_=true;
 }
 void Game::tickWalk() {
- if(!walking_ || pause_ || title_) return;
+ if(!walking_ || title_) return;
  ++look_;
  if(ms_-walkFrom_<600) return;
  walking_=false;
@@ -26,8 +26,7 @@ void Game::tickWalk() {
  dirty_=true;
 }
 bool Game::overlayInput(int action) {
- if(title_) { title_=false; keep_=keep_ && action==2; if(action==1) go(DOLL); else if(action==2) { home_=true; changed(); } else changed(); return true; }
- if(pause_) { pause_=false; if(action==1) go(HUB); else { home_=action==2; changed(); } return true; }
+ if(title_) { title_=false; keep_=false; if(action==1) go(DOLL); else if(action==2) go(HUB); else changed(); return true; }
  return false;
 }
 bool Game::sceneDepart() {

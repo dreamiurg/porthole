@@ -20,7 +20,7 @@ flashlight sweeps, a sweep that turns back, and checks of one hiding spot ("THE 
 when it's time to slip somewhere else. Hold still while hidden: a hard wiggle rustles the
 spot and she comes to check it. Once a round, tap the ghost at the window to knock
 something over and send Grandma off to look. Every round mixes her moves and candy spots. Getting
-spotted reveals a silly pumpkin pie under orange frosting, with **TRY AGAIN** for an
+spotted pours orange frosting over the screen and shows the pumpkin, frosted with a cherry on top, with **TRY AGAIN** for an
 immediate fresh round.
 
 Original pixel art uses its own palette at 160×160, expanded exactly 3× on the RGB565
@@ -183,7 +183,9 @@ tomorrow" until local midnight. Each player rests for 10 minutes after their ses
 even with only one profile. A minute without a touch or a move of the board does not count as play.
 Holding a profile for 3 seconds (then its code, or the grown-ups' admin code) deletes
 it and everything it made; any shorter press just opens it. Holding the battery at the top for a second (a ring fills
-around it) and letting go turns the screen off and puts the board to sleep; a tap wakes it.
+around it) and letting go turns the screen off and puts the board to sleep; a tap wakes it. Laying the board screen
+down and leaving it still for two seconds does the same, on any screen, in a game too (Settings > Device 3/3,
+"Sleep face down", on by default, turns it off). Only a tap wakes it: picking it up and turning it over does not.
 
 For grown-ups, hold the top of the profile picker (where the battery shows) for five seconds to open the system menu,
 then tap **Admin**. The adult menus use smooth, native-resolution Atkinson Hyperlegible text
@@ -310,7 +312,7 @@ way, tap anywhere to pass or shoot. First to three goals, or three minutes.
 
 * **Tilt and tap.** Tilt sets which way your player runs, never how fast. With the ball, a tap
   passes to the teammate you aim at, shoots when the goal is in range (a sun-yellow dot in the net
-  shows where), or rolls it on; without it, a tap slides for the ball. You always steer the player
+  shows where), or rolls it on (in a new player's first matches: a long kick at the goal); without it, a tap slides for the ball. You always steer the player
   with the ball or the one nearest it.
 * **A real opponent.** The other team presses the ball, stands in passing lanes and wins it back;
   their keeper covers his goal. Running straight at the goal rarely scores: dodge, pass, aim for a

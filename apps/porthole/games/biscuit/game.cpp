@@ -24,7 +24,8 @@ void Game::enter(const AppEnter& e) {
   lastTickSec_ = lastCheckpointSec_ = now_; lastSurpriseMs_ = ms_;
   fetch_ = -1; quiet(); homeFrames_.reset();   // the buffers hold the launcher
   claimed_ = save_.dailyClaimed; stickerNews_ = false;
-  if (save_.named) go(SC_HOME);
+  if (!save_.named && e.demo && setPetName(save_, "Biscuit", now_)) dirty_ = true;   // demo mode: a ready pup, no naming
+  if (save_.named) { go(SC_HOME); if (e.demo) say(SAY_HELLO, SCENE_IDLE); }
   else { startNaming("Biscuit"); go(SC_SETUP_PET); }
 }
 

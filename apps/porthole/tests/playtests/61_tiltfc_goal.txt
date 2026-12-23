@@ -14,27 +14,33 @@ tilt -281 916 285
 tap 130 40
 wait 80
 tilt 194 916 -350
-wait 400
-tilt 382 916 120
 wait 200
-tilt -360 917 174
+tilt 375 917 -138
 wait 200
-tilt -271 917 -294
-wait 200
-tilt -231 917 -326
-wait 200
-tilt -191 916 -352
-wait 200
-tilt 231 916 -327
-wait 200
-tilt 182 917 -356
-wait 200
-tilt 192 916 -351
-wait 200
-tilt 293 917 -272
+tilt 340 916 -211
 tap 130 40
 wait 80
-tilt 264 916 -301
+tilt 206 916 -343
+wait 200
+tilt -229 917 -328
+wait 200
+tilt -262 916 -303
+tap 130 40
+wait 80
+tilt -173 916 -361
+wait 200
+tilt -184 917 -355
+wait 200
+tilt -200 917 -346
+wait 200
+tilt -188 917 -353
+wait 200
+tilt -164 916 -365
+wait 200
+tilt -258 917 -305
+tap 130 40
+wait 80
+tilt -230 917 -327
 wait 200
 tilt 0 1000 0
 # end match
