@@ -58,3 +58,18 @@ Limitations:
 - Emulator only; no physical board or real PN532.
 - I did not test Spools itself beyond opening it.
 - The full `make playtest` suite was not run.
+
+## Confirming pass after merging main
+
+The branch was merged with a main that gave every game, and Spools, the one orange home sign. A second independent
+player, black-box, on the final build (`snap` sha256 `2a45b8065ea2f7499bf1b5e29f8d762ce00ae517ac946b95601ab4940b885357`).
+Scripts: `playtest/scripts/confirm_adult.txt`, `playtest/scripts/confirm_kid.txt`; pictures: `pr.png`.
+
+- **Rae, reader fitted:** three arrow taps to the Workshop page, one Spools tile, the press caption, a tap opens it. The
+  orange house reads as the way out and returns to the Workshop. A test tag goes "Reading..." then "Saved" with the
+  spool shown. Mis-taps and a drag off the tile change nothing.
+- **Sam, 8, no reader:** three game pages, no Workshop, no next arrow on page 3 and nothing on a tap there.
+- **Minor, left as is:** with no key set, the spool ring cuts the tail of the "y" in "key: USB spoolkey"; it stays readable,
+  and the Spools screen is not changed here.
+
+Verdict: **ready**. Not checked: a physical board or a real reader.
