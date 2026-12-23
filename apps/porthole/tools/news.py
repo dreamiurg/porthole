@@ -26,6 +26,23 @@ FIELDS = {"date", "game", "size", "spot", "text", "gone"}
 # Words a kid has no use for: what changed for them is the news, not how it was made.
 BANNED = {"update", "updated", "version", "fix", "fixed", "bug", "bugs", "feature", "features", "improved", "faster", "settings", "beta", "wifi"}
 EPOCH = datetime.date(1970, 1, 1)
+NEWS_H = APP / "shell/news.h"
+
+
+def news_const(name):
+    """A constexpr from shell/news.h, so the window check follows the firmware."""
+    return int(re.search(rf"\b{name}\s*=\s*(\d+)", NEWS_H.read_text()).group(1))
+
+
+def window_problems(entries):
+    """A Record keeps cleared dots for NEWS_WINDOW entries: more than that within NEWS_DAYS and old dots come back."""
+    days, window = news_const("NEWS_DAYS"), news_const("NEWS_WINDOW")
+    dates = sorted(datetime.date.fromisoformat(e["date"]) for e in entries if "date" in e)
+    for i, d in enumerate(dates):
+        n = sum(1 for x in dates[i:] if (x - d).days <= days)
+        if n > window:
+            return [f"news.toml: {n} entries within {days} days from {d}, over the {window} a profile keeps (NEWS_WINDOW in shell/news.h): widen the window in a new record version"]
+    return []
 
 
 def store_of(folder):
@@ -142,7 +159,7 @@ def main():
         bad = pr(args)
     else:
         entries = load(SOURCE)
-        bad = [p for n, e in enumerate(entries, 1) for p in problems(n, e)]
+        bad = [p for n, e in enumerate(entries, 1) for p in problems(n, e)] + window_problems(entries)
         if not bad:
             out = render(entries)
             if args.check and (not OUTPUT.exists() or OUTPUT.read_text() != out):
