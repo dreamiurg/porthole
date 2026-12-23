@@ -27,7 +27,9 @@ the following where relevant.
   actual display size. Account for masks, safe edges, hands, controls and
   text. Can the player still see the relevant expression, object and action
   when they need them? If a clear view is fleeting, check the timing in play.
-  An essential cue must remain available or be recoverable.
+  An essential cue must remain available or be recoverable. First judge
+  the scene with the panel in place. Only then compare the unobstructed
+  view. Flag clues you recognized only because you saw the source art.
 - **Physical logic.** Read posture, weight, gaze, hands and props. Does the
   character look like they are doing the stated action? Follow objects,
   wardrobe, light, direction, relative position, scale and time across cuts.
@@ -45,11 +47,18 @@ the following where relevant.
 
 ## When the game tells a story
 
-Retell the opening in your own words without looking back. Identify the
-speaker, listener, relationship, location, desire and reason to act **now**.
+Pause at the first request, before seeing its solution. Without looking
+back, say who you are, who wants what from whom, why you got involved
+and what you would do next. Point to the first cue for each answer.
 Distinguish an invitation, recollection, diagram or picture from someone
 physically present. At every cut complete “Because I saw or did ___, I now
 expect ___.” Flag explanations that depend on knowledge outside the game.
+
+For a change of location or a handoff, account for who went where, what
+went with them and how they know the next fact. Does the picture show
+the object named in the dialogue? Can you tell a plan from something
+already done? A deliberate mystery can leave the answer
+open while giving the player a clear reason to pursue it.
 
 Trace each critical fact from first visible evidence through the player's
 use of it to its payoff. Was the answer revealed too soon? Did the player

@@ -1,12 +1,21 @@
 ---
 name: content
-description: Any game (apps/porthole/games/<game>/). Use when writing or revising content -- Pets Club stories and spelling words, or Biscuit stories, discoveries, daily adventures and words. Covers each game's content gate (both pixel-fit), the claim ledger for factual entries, and voice/style rules.
+description: Write or revise game dialogue, quests, reading activities and factual discoveries. Check story motivation, word difficulty, fact sources and text fit on the target display.
 ---
 
 For story or game text, send the first playable sequence through
 [game-review](../game-review/SKILL.md). A fresh reader should reconstruct
 motives and consequences using only what that route has revealed. Test a
 branch that skips optional explanations and check the payoff in pictures.
+
+Write the reason for a task before its instruction. Let a voice, action or
+visible problem introduce the person who cares. Carry a concrete object or
+consequence into the next scene so the player can recall the request there.
+Tune reading fluency and working memory separately. Keep interesting words
+and puzzle logic, and cut simultaneous errands or facts held across screens.
+If a clue matters later, give the player a way to revisit it. Check each
+action verb against the controls on that screen. If the gesture belongs
+on the next screen, name the action that opens it first.
 
 Pets Club's content gate is pixel-accurate, not a character count -- it renders every
 string through the actual bundled font and word-wraps it into the exact box the game

@@ -1,4 +1,4 @@
-"""Number a route's screenshots for blind review. Check file identity and order only."""
+"""Number screenshots for blind review. Check the build, external assets and ordered frames."""
 
 import argparse
 import hashlib
@@ -23,8 +23,9 @@ def frame_name(source: Path, index: int, count: int) -> str:
     return str(index).zfill(max(3, len(str(count)))) + suffix
 
 
-def pack(out: Path, build: Path, sources: list[Path]) -> None:
+def pack(out: Path, build: Path, sources: list[Path], assets: list[Path]) -> None:
     build_hash = digest(build)
+    asset_hashes = [digest(asset) for asset in assets]
     for source in sources:
         suffix = source.suffix.lower()
         if not source.is_file() or suffix not in HEADERS:
@@ -42,17 +43,19 @@ def pack(out: Path, build: Path, sources: list[Path]) -> None:
         frame = folder / frame_name(source, index, len(sources))
         shutil.copyfile(source, frame)
         entries.append({"file": frame.name, "source": source.name, "sha256": digest(frame)})
-    manifest = {"build_sha256": build_hash, "frames": entries}
+    manifest = {"build_sha256": build_hash, "asset_sha256": asset_hashes, "frames": entries}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Packed {len(entries)} frames. Share only the contents of frames/")
 
 
-def check(out: Path, build: Path) -> None:
+def check(out: Path, build: Path, assets: list[Path]) -> None:
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     if not isinstance(manifest, dict) or not isinstance(manifest.get("frames"), list) or not manifest["frames"]:
         raise ValueError("invalid or empty frame manifest")
     if digest(build) != manifest.get("build_sha256"):
         raise ValueError("build differs from manifest")
+    if [digest(asset) for asset in assets] != manifest.get("asset_sha256", []):
+        raise ValueError("external assets differ from manifest")
     entries = manifest["frames"]
     frames = sorted((out / "frames").iterdir())
     if len(frames) != len(entries):
@@ -75,12 +78,13 @@ if __name__ == "__main__":
     for command in packing, commands.add_parser("check", help="compare the build and numbered frames with the manifest"):
         command.add_argument("out", type=Path)
         command.add_argument("--build", type=Path, required=True)
+        command.add_argument("--asset", type=Path, action="append", default=[], help="external asset file, repeat in load order")
     packing.add_argument("frames", type=Path, nargs="+")
     args = parser.parse_args()
     try:
         if args.command == "pack":
-            pack(args.out, args.build, args.frames)
+            pack(args.out, args.build, args.frames, args.asset)
         else:
-            check(args.out, args.build)
+            check(args.out, args.build, args.asset)
     except (OSError, ValueError) as error:
         parser.error(str(error))

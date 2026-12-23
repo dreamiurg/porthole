@@ -1,17 +1,52 @@
 ---
 name: feature
-description: Any game (apps/porthole/games/<game>/). Use when adding or changing a player-visible mechanic, screen, reward, progression rule, or persisted state. Covers stating the feature contract before editing, the failing-test-first workflow, and the proof list before calling it done.
+description: Add or change a game's mechanic, screen, reward, progression or save. Use to specify player behavior, test rules and migrations, and measure device budgets for a port or asset-heavy change.
 ---
 
-Use [game-review](../game-review/SKILL.md) for the player-facing design.
-Challenge the idea while changes are cheap. Review a playable slice before
-repeating the pattern across more levels. Include the creative verdict and
-retest evidence alongside the independent playthrough.
+Read the shared `apps/porthole/AGENTS.md` and the game's own brief first.
+Use [game-review](../game-review/SKILL.md) to challenge the design and
+review one playable sequence before repeating it across more levels.
 
-1. State the contract before touching code: what the player and the game do together and why it's worth returning to; entry, play, completion, replay, sleep, and Back behavior; one-time vs. repeat rewards, including midnight, reload/restart, clock rollback, and duplicate-action behavior; which persisted fields it touches, whether any id or array order has to stay stable, and what migration it needs; every screen or state that must agree with the rest of the game.
-2. Read the game's own `apps/porthole/games/<game>/AGENTS.md` and the shared `apps/porthole/AGENTS.md` first -- they name the hard constraints (round screen, tap targets, append-only save layout, nothing punishes absence) this feature has to respect regardless of which game it's in.
-3. Add a failing rule-level test first, in the game's state-simulation layer (Pets Club: `pet.*`; Biscuit: `pet.h`), before touching screen code -- see `superpowers:test-driven-development`. Cover the outcome and the failure mode most likely to lose or duplicate progress: repeat completion, sleep/offline decay, cross-midnight state, clock rollback, and (if the field is persisted) an old-save migration path.
-4. Implement the smallest diff that fits the game's existing style (see the `game-engineer` agent). Prefer extending an existing loop (care, reading, play, training, daily hooks, collections, growth) over adding an isolated menu activity.
-5. Prove it: the game's `apps/porthole/host/test_<name>.cpp` (shared `host/` directory, named per game) passes; dispatch an independent `playtester` for the final-build child-perspective emulator procedure in `apps/porthole/docs/playtesting.md` and the `playtest` skill. Use a game-specific age/reading/experience persona, curiosity, plausible wrong choices and imprecise fingers. New games and major changes require a source-free first-play agent. Assess boredom, pacing, comprehension and mechanics as well as UI correctness. Iterate on the game and the playtester's brief, retesting after fixes until the documented acceptance is met. Cover natural completion, failure/recovery, replay and exit. Preserve persona/brief revisions, build hash, findings, screenshots and input evidence. Implementer runs, script tours, state-aware bots and debug fixtures are supplementary. If you added or resized a persisted field, a migration test covers the old-save path.
-6. A feature is ready when: the final-build black-box playthrough and its evidence are complete; rules and migrations pass; restart, replay, and separately tested time changes (skip forward, clock rollback) preserve progress correctly; every changed screen is reachable and has a way back; `make -C apps/porthole playtest`'s UI audit is at zero FAIL and zero WARN for anything touched. A successful build or a single screenshot is not proof by itself.
-7. Before calling it done, run `/simplify`, then `/code-review` on the diff and fix or explicitly skip each finding (root `AGENTS.md`, Workflow).
+## Define and test the change
+
+1. State what the player can do, what visibly changes and what makes a
+   return worthwhile. Describe entry, completion, Back, sleep and replay.
+   Identify the screens that must agree, durable fields, stable IDs and any
+   migration. Distinguish one-time rewards from repeatable ones.
+2. Start with a failing test in the game's rules layer. Choose a failure
+   likely to lose work or grant it twice. For persistent changes, load an
+   old save and continue play. For time-based rules, cover midnight, time
+   away and clock rollback separately. For replay, specify which state
+   belongs to the live game and what survives interruption during replay.
+3. Implement the smallest change consistent with the game's own style.
+   Prefer extending an existing play loop over adding an isolated menu.
+   If first-session behavior matters, plan [telemetry](../game-telemetry/SKILL.md)
+   while deciding where the game knows whether an action succeeded.
+
+## Device budget
+
+For ports and large assets, test one demanding scene early, then measure the
+whole build. Pair the [visual comparison](../art/SKILL.md) with these results.
+
+- Run `make -C apps/porthole flash-report`. Compare firmware bytes and spare
+  space in **one OTA slot** before and after packing. Keep the static DRAM
+  limit. Account separately for peak live buffers, decoder scratch space,
+  framebuffers and PSRAM. Measure first load, scene change and repeated entry
+  on hardware when available. Mark estimates and untested hardware paths.
+- If data lives on removable media, test a matching pack, an absent or
+  damaged file and an incompatible version. A failure should preserve the
+  save and offer a visible way out or retry. Check shared pins and release
+  readers on exit and before sleep. Wake, request an uncached scene, then
+  exit and reopen. A cached image can conceal a broken remount.
+- For new saves, exercise the app contract, corrupt-save tests and
+  `make -C apps/porthole run-test_nvs_budget` with all profiles accounted for.
+
+## Acceptance
+
+Run the game's host tests and the [playtest procedure](../playtest/SKILL.md).
+Require independent final-build play, source-free first play for major changes
+and new games, and no unresolved UI warnings or failures. Verify every
+changed screen is reachable and has a way back. Keep the creative verdict,
+build and asset identities, findings and retest evidence. Follow the root
+`AGENTS.md` review order, including `/simplify`, `/code-review`, resolving
+each finding and rerunning the applicable checks.

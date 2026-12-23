@@ -56,23 +56,26 @@ separately when the executable loads loose files.
 
 ### Prepare one blind sequence
 
-Use a clean simulated profile. From the repository root with Python 3.11+,
-set `build` to the current executable or packed HTML and replace the example
-capture paths. Pick a new directory per route and revision.
+Start with a clean simulated profile. Keep the same save for a return visit.
+From the repository root with Python 3.11+, set `build` to the executable
+or packed HTML used in play. For external data use `--asset "$pack"` on
+both commands, repeated in load order for multiple files. Omit it for a
+self-contained build. Pick a new directory per route and revision.
 
 ```sh
 tool=.claude/skills/game-review/scripts/frames.py
 run=output/reviews/pass-01
-python3 "$tool" pack "$run" --build "$build" -- output/entry.png output/action.png output/result.png
-python3 "$tool" check "$run" --build "$build"
+python3 "$tool" pack "$run" --build "$build" --asset "$pack" -- output/entry.png output/action.png output/result.png
+python3 "$tool" check "$run" --build "$build" --asset "$pack"
 ```
 
 Share only `$run/frames/` with the critic. The adjoining manifest maps numbered
 frames to source basenames and hashes. Use clean captures without sensitive
 metadata or debug overlays. The tool preserves bytes. Recheck against the
 current build before signing off. A mismatch requires fresh evidence. Matching
-hashes establish file identity and order only. The coordinator must verify
-capture provenance, missing steps and separate assets.
+hashes establish file identity and order only. Verify the game loaded the
+listed files during capture. A missing pack can leave a usable menu and
+produce plausible screenshots without ever exercising the revised content.
 
 ## 3. Play independently and close the loop
 

@@ -1,11 +1,30 @@
 ---
 name: art
-description: Any game (apps/porthole). Use when adding, changing, or regenerating game art -- Pets Club's dog poses, size variants and icons, or Biscuit's scenes and discovery illustrations. Covers regenerating each game's generated headers, reviewing the output, and what to check before calling it done.
+description: Create, update or port game art. Check staging under dialogue, animation, conversion quality and visual parity on the target display. Includes asset regeneration for Porthole games.
 ---
 
-Review artwork **in play** with [game-continuity](../game-continuity/SKILL.md).
-Compare the complete image, the actual display crop and the dialogue or HUD
-on top. Check adjacent states, hand positions, silhouettes, props and setting.
+## Compose for the visible picture
+
+Block in the display mask, longest likely dialogue and controls **before**
+placing faces, hands and clues. Inspect the player's view at native size.
+If a panel hides the action, reframe it or let the picture appear naturally
+before the words. Keep necessary clues visible or easy to see again. Check
+the result with [game-continuity](../game-continuity/SKILL.md).
+
+For a port or compression change, pair a reference capture with the actual
+decoded frame at the same story state, crop and animation phase. Compare
+small lettering, faces, gradients and thin edges. Watch a whole loop and a
+transition at play speed for color seams, layer drift, distracting motion
+near a target or a pause while loading. Record deliberate differences.
+When a choice depends on a small mark, ask a fresh player to point it out
+before any feedback. Check the least legible frame with spray, glints and
+other moving pixels present. For browser captures, wait for image decoding
+and a painted frame after changing visibility or crop. Compare separate
+builds and investigate blank or changing frames before shipping the pack.
+Judge the tradeoff with the [device budget](../feature/SKILL.md#device-budget).
+
+## Regenerate from source
+
 If a game ships illustration files directly, follow its asset pipeline.
 
 For generated art, edit its source tool. The generated

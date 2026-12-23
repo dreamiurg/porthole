@@ -23,6 +23,23 @@ Debug fixtures, state-aware bots, unobserved trace replays and green CI cannot s
 this pass. Keep hidden-state probes and the automated work below separate from
 the black-box session. Documentation-only/non-player-visible changes are exempt.
 
+## Follow-up probes after free play
+
+- **Touch.** Check that moving a mouse alone reveals no touch affordances.
+  Try the most inviting object, its edge and a nearby empty patch. Record what the player
+  expected and what they tried after a miss. Does the cue identify a usable
+  target? Can they recover once it fades? Try dragging off, releasing over
+  a neighbor and tapping again during a transition. Watch for accidental
+  advances, stale hints and a release that activates the next screen.
+- **Loaded progress.** Leave after a meaningful change. Restart the simulator
+  with the same profile and open the game through the launcher. Can the player
+  infer the current goal? If replay exists, revisit an earlier step, back out
+  midway and reload. Compare the active task, earned progress and rewards to
+  the original checkpoint. Also try finishing the replay. Check that the
+  intended return path still works and one-time rewards stay single.
+
+## Supplementary simulator checks
+
 1. `make -C apps/porthole playtest` builds `snap` and `snap-asan`, then runs `python3 apps/porthole/tools/playtest.py` against every scenario in `apps/porthole/tests/playtests/*.txt`. It writes `apps/porthole/build/playtest/report.md` and one contact-sheet PNG per scenario under `apps/porthole/build/playtest/`.
 2. To iterate on one scenario instead of the whole suite: `python3 apps/porthole/tools/playtest.py 05_read` (matches file names in `apps/porthole/tests/playtests/` by substring; space-separate several substrings, e.g. `06 monkey`).
 3. Read `apps/porthole/build/playtest/report.md` top to bottom, not just the summary line:

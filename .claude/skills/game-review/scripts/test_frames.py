@@ -44,6 +44,23 @@ with TemporaryDirectory() as tmp:
     assert [f["source"] for f in saved["frames"]] == [first.name, second.name, second.name]
     assert saved["build_sha256"] == hashlib.sha256(build.read_bytes()).hexdigest()
 
+    # A new asset pack can change the entire game without a change in the executable.
+    route, art, text = root / "external", root / "art.bin", root / "text.bin"
+    art.write_bytes(b"images")
+    text.write_bytes(b"dialogue")
+    assets = ("--asset", art, "--asset", text)
+    run("pack", route, "--build", build, *assets, "--", first)
+    verify = ("check", route, "--build", build)
+    run(*verify, *assets)
+    run(*verify, error="external assets differ")
+    run(*verify, "--asset", text, "--asset", art, error="external assets differ")
+    art.write_bytes(b"revised")
+    run(*verify, *assets, error="external assets differ")
+
+    # Older manifests predate the optional assets list.
+    saved.pop("asset_sha256")
+    manifest.write_text(json.dumps(saved), encoding="utf-8")
+    run(*check)
     build.write_bytes(b"next")
     run(*check, error="build differs")
     build.write_bytes(b"game")
