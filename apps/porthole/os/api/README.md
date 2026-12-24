@@ -8,6 +8,13 @@ the sim use it, a game never does. `python3 tools/boundary.py` shows what each g
 `os/<name>.h` is a one-line forward to `os/api/<name>.h`, so the include paths from before the split still work. New
 code outside the games may use either; a new public header goes here, with no forward.
 
+## Services
+
+`services.h` is every device service a game may call, as one plain-C table of function pointers: telemetry, the radio
+between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell hands it to each game as
+`AppEnter::svc`. New code calls that table; the C++ calls in the headers above reach the same services and stay until
+the last game has moved over. `svc.h` is the table's radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game was built.
+
 ## Version
 
 `version.h` holds the one number for the folder, `PT_API`.

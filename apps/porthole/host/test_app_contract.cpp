@@ -77,12 +77,15 @@ static void play(App& app, const AppEnter& e, int frames) {
 
 int main() {
   const Profile kid = {0, "Sam", 0, 7, 0};
+  const AppEnter any{};   // svc comes with every enter(): the firmware's, the sim's, a test's
+  assert(any.svc && any.svc->abi == PT_API && any.svc->size == sizeof(pt_services));
   static uint8_t blob[shell::BLOB_MAX];
   for (int i = 0; i < N_APPS; i++) {
     App& app = *APPS[i];
     const size_t ns = strlen(app.store());
     assert(strlen(app.name()) > 0 && ns > 0 && ns <= 15);   // NVS takes a namespace of at most 15 characters
     for (int j = 0; j < i; j++) assert(strcmp(app.store(), APPS[j]->store()) != 0);   // or two games share saves
+    assert(app.api() == PT_API);   // built with this image's os/api/
     g_rs = 777;
     uint32_t stars = 50;
     const SaveSlot none = {nullptr, 0};

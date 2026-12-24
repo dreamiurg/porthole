@@ -48,6 +48,7 @@ static spools::Game& g_spools = psram::make<spools::Game>();
 static App* const APPS[] = {&g_pets, &g_kiwigame, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle, &g_windup, &g_kaleido, &g_dawn, &g_spools};
 static constexpr int N_APPS = sizeof APPS / sizeof APPS[0];
 static_assert(N_APPS <= MAX_APPS, "the launcher and Shell hold at most MAX_APPS games: raise it and its layouts first");
+static_assert(PT_API == 1, "os/api changed for every game: move each one over (os/api/README.md), then say so here");
 // Each game's stable id, in APPS order: the games a grown-up switched off
 // ("sys"/"games", a bit each) keep these, so an id never changes and is never reused, even once its game is gone.
 // A new game takes the next unused id.
