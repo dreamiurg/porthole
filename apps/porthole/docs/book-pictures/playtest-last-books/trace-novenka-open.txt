@@ -1,0 +1,35 @@
+reset
+profile Taras 7
+wait 1500
+tap 36 72
+wait 2000
+tap 79 89
+wait 2500
+tap 80 100
+wait 2500
+tap 67 53
+wait 300
+tap 41 76
+wait 300
+tap 41 53
+wait 300
+tap 119 124
+wait 2500
+tap 128 85
+wait 3000
+tap 80 80
+wait 3000
+tap 92 130
+wait 2000
+tap 80 112
+wait 2000
+tap 140 106
+wait 600
+tap 140 106
+wait 600
+tap 140 106
+wait 600
+tap 134 60
+wait 600
+tap 80 130
+wait 1500
