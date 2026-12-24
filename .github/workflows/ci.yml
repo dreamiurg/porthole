@@ -36,6 +36,7 @@ permissions:
 env:
   # PlatformIO keeps downloaded archives in ~/.platformio/.cache; keep them out of the cached dir.
   PLATFORMIO_CACHE_DIR: /tmp/pio-downloads
+  CCACHE_NOHASHDIR: "1"  # the same source in another checkout is a hit (porthole-same builds two trees)
 
 jobs:
   changes:
@@ -175,6 +176,36 @@ jobs:
           files: apps/porthole/build/coverage/coverage.xml
           flags: porthole
 
+  # Did anything a player or a board could notice change (tools/same.py)? The PR's sim against its base's: every frame,
+  # telemetry event and saved byte. A change meant to be seen (feat, fix, revert) or one to the test rig (test) only
+  # gets the differences listed; any other type promises none, so one fails it.
+  porthole-same:
+    name: Porthole (same)
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.porthole == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev ccache
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-host-
+      - run: echo /usr/lib/ccache >> "$GITHUB_PATH"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # asked now, not read from the event: a re-run then follows a corrected title
+          TITLE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}" --jq .title)
+          case "${TITLE,,}" in feat*|fix*|revert*|test*) flags=--report-only ;; *) flags= ;; esac
+          make -C apps/porthole same BASE=HEAD^1 SAME_FLAGS="$flags"
+
   # Its own job, so the firmware build runs alongside the host suite instead of after it.
   porthole-firmware:
     name: Porthole firmware
@@ -218,7 +249,7 @@ jobs:
     name: Required Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [changes, static, privacy, porthole, porthole-firmware]
+    needs: [changes, static, privacy, porthole, porthole-same, porthole-firmware]
     if: always()
     steps:
       - name: Check results

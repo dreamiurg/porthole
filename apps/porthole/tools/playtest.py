@@ -498,8 +498,9 @@ def collect_results(path, cwd, res, out, checks):
             check_result(res, kind, data, where, output)
 
 
-def play(path, cwd, res, start):
-    binary, limit = sim_for(path), scenario_limit(path)
+def expand(path, run_sim):
+    """The scenario as a plain sim script, and its checks [(id, where, kind, data)]. run_sim(lines) plays a script so far
+    and returns its output: the directives that need live state read their answers from it."""
     lines, checks = [], []
 
     def query(cmd, where, kind, data=None):
@@ -509,7 +510,7 @@ def play(path, cwd, res, start):
         return qid
 
     def run(extra=()):
-        return run_script([str(binary), *touch_args(path)], cwd, lines + list(extra), start + limit, limit)
+        return run_sim(lines + list(extra))
 
     for no, raw in unroll(path.read_text()):
         w = raw.split()
@@ -530,7 +531,17 @@ def play(path, cwd, res, start):
             lines.extend(wait_until(arg, where, lambda poll: segments(run(poll))))
         else:
             lines.append(raw.strip())
-    collect_results(path, cwd, res, run(), checks)
+    return lines, checks
+
+
+def play(path, cwd, res, start):
+    binary, limit = sim_for(path), scenario_limit(path)
+
+    def run_sim(lines):
+        return run_script([str(binary), *touch_args(path)], cwd, lines, start + limit, limit)
+
+    lines, checks = expand(path, run_sim)
+    collect_results(path, cwd, res, run_sim(lines), checks)
 
 
 def ui_count(r, sev):
