@@ -19,6 +19,7 @@
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
+#include "games/one-more-night/game.h"
 #include "games/pets-club/parrot.h"
 #include "games/pets-club/pet.h"
 #include "games/plane-radar/save.h"
@@ -117,12 +118,12 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: the board check's probe (firmware/main.cpp N, up to 63 bytes), the Spools app's scan log (spool::CHUNKS chunks)
-// and its key's salt, the device switches (Sleep face down), and per kid each game's save there (Rimshot's, Windup's, Dawn's and
+// and its key's salt, the device switches (Sleep face down), and per kid each game's save there (Rimshot's, Windup's, Dawn's, Island's and
 // Pets Club's parrot, its side store) and the shell's how-to rows (shell/teach.h).
 constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", sizeof(spool::Chunk)}, {"facedown", 1}};
 constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the log's other chunks
 constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}, {shell::TEACH_NS, sizeof(shell::TeachSave)},
-                          {windup::STORE, sizeof(windup::Save)}, {dawn::STORE, sizeof(dawn::Save)}};
+                          {windup::STORE, sizeof(windup::Save)}, {dawn::STORE, sizeof(dawn::Save)}, {island::STORE, sizeof(island::Save)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }
@@ -154,6 +155,7 @@ int main() {
   assert(profile <= 79);
   for (const auto& g : games) assert(!stores::second(g.what));   // every save above shipped in nvs and stays there
 
+  static_assert(largest(KID2) <= shell::BLOB_MAX);
   const int device2 = entries(DEVICE2) + LOG2 + NAMESPACES2, profile2 = entries(KID2);
   const int need2 = device2 + MAX_PROFILES * profile2 + blob(largest(DEVICE2) > largest(KID2) ? largest(DEVICE2) : largest(KID2));
   printf("nvs2 budget: %d entries; the device keeps %d, a profile %d; %d profiles and a rewrite need %d, %d to spare\n",

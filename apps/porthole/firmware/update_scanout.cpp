@@ -54,7 +54,7 @@ void release() {
   g_picture.eachChunk([](uint16_t*& c) { heap_caps_free(c); c = nullptr; });
 }
 
-bool begin() {
+static bool allocate() {
   if (!g_lcdDma || xPortGetCoreID() != g_lcdCore) return false;
   bool allocated = true;
   g_picture.eachChunk([&](uint16_t*& c) {
@@ -65,6 +65,23 @@ bool begin() {
   g_picture.drawBack();
   g_picture.drawProgress(0, "Checking..."); g_picture.drawProgress(1, "Checking...");
   if (!makeList(0) || !makeList(1)) { release(); return false; }
+  return true;
+}
+
+// Exercise the actual DMA allocations on the first boot without switching the live panel.
+bool probe(size_t stack, size_t headroom, size_t tlsBlock) {
+  constexpr auto caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  void* worker = heap_caps_malloc(stack, caps);
+  if (!worker) return false;
+  const bool allocated = allocate();
+  const bool ok = allocated && heap_caps_get_free_size(caps) >= headroom && heap_caps_get_largest_free_block(caps) >= tlsBlock;
+  if (allocated) release();
+  heap_caps_free(worker);
+  return ok;
+}
+
+bool begin() {
+  if (!allocate()) return false;
   // Same core as the stock ISR: it cannot be in flight while we mask its peripheral source.
   // Its per-vsync DMA restart must stay disabled through flash writes, including delayed interrupts.
   lcd_ll_enable_interrupt(&LCD_CAM, LCD_LL_EVENT_VSYNC_END, false);

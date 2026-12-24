@@ -31,6 +31,12 @@ If a player can notice the change, ask for the independent playtest of the final
 (`apps/porthole/docs/playtesting.md`). Without it, or if the game changed after it, the change is not ready. Green CI
 does not stand in for it. If you cannot tell whether the checks ran, run `make check` yourself.
 
+## Creative evidence
+
+For player-facing game work match the [creative review](../skills/game-review/SKILL.md) to the final build,
+assets, inputs and frames for each critical route and alternate outcome. Flag stale evidence, coached first
+play, missing retests and unresolved major contradictions. Report coverage and gaps separately from code findings.
+
 ## Report
 
 One line each, **Blocker > Major > Minor > Nit**: `file:line`, the problem, when it bites, the fix. Do not pad the list;

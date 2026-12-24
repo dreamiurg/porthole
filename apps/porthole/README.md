@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup and Dawn.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Dawn and The Wrong Island.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -131,6 +131,38 @@ is written on the board itself by a tiny language model trained only on Kiwi's o
 words on its list; a line that comes out wrong is never shown. Nothing is saved, and there are no sounds.
 
 Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
+
+## The Wrong Island
+
+Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe and follow
+the clues to the right island. Each player’s progress stays on the board. Only the art,
+animation and touch maps need the microSD card.
+
+Insert a writable **FAT32 microSD** with at least **12 MB free**. With Wi-Fi set up
+on the console, open **Island**. The first visit downloads the matching pictures
+from GitHub, checks the copy on the card and opens the chapter automatically.
+Later visits work offline. A new edition needs space for another copy. The board
+never formats a card. If the transfer stops, check Wi-Fi and tap **Retry**.
+Wait for the launcher before removing the card.
+
+### Building a local art pack
+
+For development, use Node 22, ImageMagick 7 (`magick` on your path) and Playwright
+with Chromium. An install under `build/` keeps these tools local.
+
+```sh
+npm install --prefix build/card-tools --no-save playwright
+build/card-tools/node_modules/.bin/playwright install chromium
+NODE_PATH="$PWD/build/card-tools/node_modules" make island-card
+```
+
+The native simulator reads `build/host/island.bin` by default. Set `PORTHOLE_ISLAND_PACK`
+to use another file. To try first launch, set `PORTHOLE_ISLAND_SD` to an empty directory
+and `PORTHOLE_ISLAND_SOURCE` to the downloaded release file. This mode uses the same
+size and SHA-256 checks as the board. The WebAssembly simulator has no card reader.
+
+A manually supplied `/porthole/island.bin` is still a read-only fallback when
+no usable versioned copy exists. Local builds must match the firmware layout.
 
 ## Dawn
 
@@ -397,9 +429,28 @@ make monitor                                 # serial log at 115200 baud
 make flash-release                           # a published release instead, saves kept (VER=beta|stable|0.45.10)
 ```
 
-A board flashed from source runs a dev build, which never updates itself. `make flash-release` puts the
-current beta (or `VER=stable`, or a version) back on over USB and keeps every save; from then on the board
-updates over wifi again.
+The default source build (`dev`) stays on the board until a USB flash.
+`make flash-release` returns to a published version and keeps both save stores.
+For a test build that should receive subsequent releases, set
+`PLATFORMIO_BUILD_FLAGS='-DPORTHOLE_VERSION=\"test-X.Y.Z\"'` with the newest
+release tag included in the checkout. Only use this for changes compatible
+with subsequent releases. The board identifies itself as a test build and
+accepts a strictly newer release on its usual channel. That release can
+remove unpublished features.
+
+### Wireless update limits
+
+Both OTA slots on shipped boards hold 8,323,072 bytes each. `make flash-report`
+counts the complete firmware binary. Builds, release packaging and USB
+installation check the slot size. The board streams a known-length image
+into the other slot and verifies it before selecting it for the next boot.
+A pending image must draw a frame and pass the update memory check before
+confirming itself and opening the second save store. Rollback protects that
+first boot up to confirmation. USB installs select the first slot directly.
+
+Updates use internal flash. A microSD card adds room for game assets only.
+Without matching media, Island offers Home and Retry. The launcher and the
+other games remain available.
 
 On first boot the clock is set from the build time. To set it exactly, send `T<epoch>` over serial
 using local wall-clock seconds in the selected zone (the RTC stores UTC). For example, on a

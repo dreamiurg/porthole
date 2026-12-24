@@ -22,7 +22,9 @@ Read the app's `AGENTS.md`, the game's own, and its `docs/<game>/design.md`. A c
 behind it. If the feature needs to undo one, say so instead of changing it quietly.
 
 For its pictures use `art`, for its words `content`. If the mechanic or the numbers are still open, use `game-design`
-first.
+first. Use [game-review](../game-review/SKILL.md) to challenge the design and review one playable sequence
+before repeating it across more levels. Plan [telemetry](../game-telemetry/SKILL.md) for first-session
+questions where the game knows whether an action succeeded.
 
 ## 2. Test the rule, then build the screen
 
@@ -30,6 +32,22 @@ first.
    twice. For a saved field, load a real older save (`apps/porthole/docs/platform/saves.md`).
 2. Write the smallest change in the style around it. No heap allocation while a frame is drawn: a slow frame shows.
 3. Trace every way into and out of the screen. Leave nothing from the last visit visible.
+4. Interrupt replay and reload. Check what should survive and whether the live game still holds the right progress.
+
+## Device budget
+
+For a port or large assets, measure one demanding scene early and the whole build before release. Pair the
+[visual comparison](../art/SKILL.md) with these results.
+
+- Run `make -C apps/porthole flash-report`. Compare firmware bytes and remaining space in **one OTA slot**
+  before and after packing. Keep the static DRAM limit. Account separately for peak live buffers, decoder
+  scratch space, framebuffers and PSRAM. Measure first load, scene changes and repeated entry on hardware
+  when available. Mark estimates and untested hardware paths.
+- For removable media try a matching pack, a missing or damaged file and an incompatible version. Preserve the
+  save and offer a visible exit or retry. Check shared pins and release readers on exit and before sleep.
+  Wake, request an uncached scene, then exit and reopen. A cached image can hide a broken remount.
+- For new saves run the app contract, corrupt-save tests and `make -C apps/porthole run-test_nvs_budget`
+  with all profiles accounted for.
 
 ## 3. Prove it
 
@@ -39,6 +57,6 @@ first.
 | Anything visible | look at it with the `tour` skill, then `make ci` |
 | Radio, saves, clock, sleep, touch or tilt | the matching target in `apps/porthole/docs/platform/testing.md` |
 | Something new for kids to find | an entry with the `kid-news` skill |
-| Play or UI | the `playtest` skill |
+| Play or UI | `playtest` and applicable `game-review` stages, with build and asset identities, findings and retests |
 
 Update a brief or design doc only when a decision or a reason changed. Record the reason, not the code. Then use `ship`.

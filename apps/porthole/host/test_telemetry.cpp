@@ -113,6 +113,7 @@ static void anonymous() {
   using telemetry::P;
   telemetry::Queue& q = fresh("posthog https://us.i.posthog.com phc_key anonymous");
   q.player("00aa11bb22cc33dd");
+  q.playtest(true);
   const telemetry::Prop answer[] = {P("fact", "7x8")};
   q.record("times_cards_answer", answer, 1);   // details: never at this level
   q.record("player_selected", answer, 1);
@@ -123,6 +124,7 @@ static void anonymous() {
   CHECK(q.size() == 2);
   static char body[8192]; int taken = 0;
   q.batch(body, sizeof body, &taken);
+  CHECK(!has(body, "playtest"));
   CHECK(taken == 2 && !has(body, "00aa11bb22cc33dd") && !has(body, "player") && !has(body, "stars") && has(body, "\"seconds\":300"));
   CHECK(!has(body, "0102030405060708"));   // never the device's own id
   const char* a = strstr(body, "\"distinct_id\":\"");
@@ -215,6 +217,31 @@ static telemetry::Queue& boot(const char* text, RamFlash* f, uint32_t bootId) {
   return *q;
 }
 static const char* const PH = "posthog https://h.example phc_k";
+
+// A full event must keep both its last property and the source after a delayed send.
+static void playtestSource() {
+  using telemetry::P;
+  static RamFlash f;
+  auto& q = boot(PH, &f, 1);
+  q.player("00aa11bb22cc33dd");
+  const telemetry::Prop p[] = {P("a",1), P("b",2), P("c",3), P("d",4), P("e",5), P("f",6),
+                               P("g",7), P("h",8), P("i",9), P("j",10), P("k",11), P("last",12)};
+  q.playtest(true);
+  q.record("island_visit", p, 12);
+  q.playtest(false);
+  q.record("game_opened", nullptr, 0);
+  q.save();
+  auto& r = boot(PH, &f, 2);
+  char body[2048]; int taken = 0;
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == 2 && has(body, "\"playtest\":1,\"$process_person_profile\":false") && has(body, "\"last\":12"));
+  r.drop(1);
+  r.batch(body, sizeof body, &taken);
+  CHECK(taken == 1 && !has(body, "playtest") && has(body, "\"player\":\"00aa11bb22cc33dd\""));
+  auto& otel = boot("otlp https://otel.example/v1/logs personal", &f, 3);
+  otel.batch(body, sizeof body, &taken);
+  CHECK(taken == 2 && has(body, "\"key\":\"playtest\",\"value\":{\"intValue\":\"1\"}"));
+}
 
 // The meetup: played with no wifi, switched off, and sent from home the next day with the table's own times.
 static void offline() {
@@ -443,6 +470,7 @@ int main() {
   anonymous();
   otlp();
   queue();
+  playtestSource();
   offline();
   cutShort();
   readFails();

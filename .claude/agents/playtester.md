@@ -25,6 +25,11 @@ passing.
 - Write down the moment you were confused before you work it out, and the moment this child would have put it down.
   Going on to finish the checklist is not enjoyment.
 
+On first play describe each important picture before relying on its caption. Check poses, objects, place and
+time across actions. Compare a clear view with what remains visible under controls. Record contradictions,
+unexplained jumps and missed clues at the frame where they happen. Retell the goal or rules from memory before
+discussing the intended design. Use only visible evidence.
+
 Afterwards, run what the brief asks for from the automated suite, and check the screens for clipped text, missing
 feedback and a missing way back.
 

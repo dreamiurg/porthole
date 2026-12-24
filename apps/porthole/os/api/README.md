@@ -2,7 +2,7 @@
 
 Everything a game or an add-on takes from the device is in this folder: the contract with the shell (`app.h`), drawing,
 input and motion, time, save helpers, the how-to card, skills and stars, and the services (`telemetry.h`, `party.h`,
-`lan.h`, `air.h`, `lines.h`, `spools.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
+`lan.h`, `air.h`, `lines.h`, `spools.h`, `island.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
 the sim use it, a game never does. `python3 tools/boundary.py` shows what each game includes.
 
 Every folder of `games/` and `addons/` is held to it: each compiles on the host with only this folder and its own on the
@@ -12,7 +12,7 @@ game a save helper is `#include <save.h>`: quoted, it would find the game's own 
 ## Services
 
 `services.h` is every device service a game may call, as one plain-C table of function pointers: telemetry, the radio
-between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell
+between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM, the trace and Island’s read-only art pack. The shell
 hands it to each game as `AppEnter::svc`, the only way a game reaches them. Two helpers wrap it: `telemetry.h` sends an event
 or a round with the usual props (`telemetry::emit(svc, ...)`, `telemetry::roundFinished(svc, ...)`), and `svc.h` is its
 radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game
@@ -28,6 +28,10 @@ was built.
   `PT_API`, and needs a design note in `docs/specs/` that says why and how the games move over.
 
 Changes within `PT_API` 1:
+
+- Island reads the installed pack through `island_*` services. File paths, card mounts and downloads stay on the device
+  side. A reader closes on `App::suspend()`. The shell passes exit time and reason to `App::leaveAt()`, which calls
+  `leave()` by default.
 
 - `svc::radio(svc)` is now `svc::Radio::of(svc)`, on an `svc::Radio` the game holds, so several boards in one process
   keep separate radios. No game used the old call.

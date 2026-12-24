@@ -20,6 +20,17 @@ short can still fail.
 - **Never a real child's name**, in text, fixtures or examples.
 - **A picture never gives away the question**, and shows only what the pages before it say.
 
+## Dialogue and quests
+
+Show who cares and why before giving a task. Carry a concrete object or consequence into the next scene. Keep
+interesting words and puzzles while limiting concurrent errands and facts held across screens. Let players
+revisit needed clues. Check each action verb against the visible controls. If a gesture belongs on the next
+screen, name the action that opens it first.
+
+Use [game-review](../game-review/SKILL.md) on the first playable sequence. A fresh reader should reconstruct
+motives and consequences from that route alone. Skip optional explanations on one pass and check the payoff
+in pictures.
+
 ## Then
 
 1. Read the reference for the game: `references/pets-club.md` (books, words, puzzles, short reads, Ukrainian) or

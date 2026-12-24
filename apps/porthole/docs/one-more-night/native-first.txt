@@ -1,0 +1,410 @@
+sys telemetry
+profile Fern 7
+wait 1100
+snap shot-000
+tap 100 137
+wait 420
+snap shot-001
+wait 650
+snap shot-002
+tap 94 133
+wait 420
+snap shot-003
+tap 99 130
+wait 420
+snap shot-004
+tap 105 75
+wait 420
+snap shot-005
+wait 1350
+snap shot-006
+tap 34 38
+wait 420
+snap shot-007
+down 123 84
+move 112 83
+move 101 83
+move 90 82
+move 79 82
+move 68 82
+move 57 81
+move 46 81
+move 35 81
+up
+wait 420
+snap shot-008
+tap 72 79
+wait 420
+snap shot-009
+tap 87 77
+wait 420
+snap shot-010
+tap 36 38
+wait 420
+snap shot-011
+tap 72 135
+wait 420
+snap shot-012
+wait 1350
+snap shot-013
+tap 56 135
+wait 420
+snap shot-014
+wait 1350
+snap shot-015
+tap 76 103
+wait 420
+snap shot-016
+wait 1350
+snap shot-017
+tap 113 133
+wait 420
+snap shot-018
+wait 1350
+snap shot-019
+tap 81 140
+wait 420
+snap shot-020
+wait 1350
+snap shot-021
+tap 91 134
+wait 420
+snap shot-022
+wait 1350
+snap shot-023
+tap 93 130
+wait 420
+snap shot-024
+wait 1350
+snap shot-025
+tap 95 136
+wait 420
+snap shot-026
+wait 1350
+snap shot-027
+tap 79 135
+wait 420
+snap shot-028
+wait 1350
+snap shot-029
+tap 42 124
+wait 420
+snap shot-030
+wait 1350
+snap shot-031
+tap 32 120
+wait 420
+snap shot-032
+wait 1350
+snap shot-033
+tap 80 101
+wait 420
+snap shot-034
+wait 1350
+snap shot-035
+tap 62 132
+wait 420
+snap shot-036
+wait 1350
+snap shot-037
+tap 95 133
+wait 420
+snap shot-038
+wait 1350
+snap shot-039
+tap 87 135
+wait 420
+snap shot-040
+wait 1250
+snap shot-041
+down 54 114
+move 54 108
+move 54 103
+move 55 97
+move 55 92
+move 55 86
+move 56 81
+move 56 75
+move 57 70
+up
+wait 420
+snap shot-042
+down 111 131
+move 109 124
+move 108 117
+move 107 110
+move 106 103
+move 104 96
+move 103 89
+move 102 82
+move 101 76
+up
+wait 420
+snap shot-043
+tap 57 64
+wait 420
+snap shot-044
+tap 50 69
+wait 420
+snap shot-045
+tap 54 121
+wait 420
+snap shot-046
+tap 106 105
+wait 420
+snap shot-047
+tap 101 114
+wait 420
+snap shot-048
+tap 104 113
+wait 420
+snap shot-049
+down 67 122
+move 71 120
+move 75 119
+move 80 117
+move 84 116
+move 88 115
+move 93 113
+move 97 112
+move 102 111
+up
+wait 420
+snap shot-050
+wait 1350
+snap shot-051
+tap 63 24
+wait 420
+snap shot-052
+wait 1350
+snap shot-053
+tap 45 123
+wait 420
+snap shot-054
+wait 1350
+snap shot-055
+tap 37 78
+wait 420
+snap shot-056
+wait 1350
+snap shot-057
+tap 113 70
+wait 420
+snap shot-058
+wait 1300
+snap shot-059
+tap 80 136
+wait 420
+snap shot-060
+wait 1250
+snap shot-061
+tap 35 108
+wait 420
+snap shot-062
+wait 1350
+snap shot-063
+tap 37 37
+wait 420
+snap shot-064
+wait 1200
+snap shot-065
+tap 139 85
+wait 420
+snap shot-066
+wait 1350
+snap shot-067
+tap 80 135
+wait 420
+snap shot-068
+wait 1350
+snap shot-069
+tap 62 131
+wait 420
+snap shot-070
+wait 1250
+snap shot-071
+tap 130 119
+wait 420
+snap shot-072
+wait 1350
+snap shot-073
+tap 74 132
+wait 420
+snap shot-074
+tap 46 80
+wait 420
+snap shot-075
+wait 850
+snap shot-076
+tap 73 136
+wait 420
+snap shot-077
+wait 1350
+snap shot-078
+tap 66 142
+wait 420
+snap shot-079
+wait 1350
+snap shot-080
+tap 100 127
+wait 420
+snap shot-081
+wait 1350
+snap shot-082
+tap 46 106
+wait 420
+snap shot-083
+wait 1350
+snap shot-084
+tap 77 138
+wait 420
+snap shot-085
+wait 1300
+snap shot-086
+tap 56 64
+wait 420
+snap shot-087
+wait 1350
+snap shot-088
+tap 68 128
+wait 420
+snap shot-089
+wait 1350
+snap shot-090
+down 53 31
+move 58 31
+move 64 31
+move 70 31
+move 76 32
+move 81 32
+move 87 32
+move 93 32
+move 99 33
+up
+wait 420
+snap shot-091
+wait 1200
+snap shot-092
+tap 89 139
+wait 420
+snap shot-093
+wait 1350
+snap shot-094
+tap 68 139
+wait 420
+snap shot-095
+wait 1350
+snap shot-096
+tap 56 124
+wait 420
+snap shot-097
+wait 1350
+snap shot-098
+tap 53 120
+wait 420
+snap shot-099
+wait 1250
+snap shot-100
+tap 90 134
+wait 420
+snap shot-101
+down 33 117
+move 45 115
+move 57 113
+move 69 111
+move 81 109
+move 93 107
+move 105 105
+move 117 103
+move 130 101
+up
+wait 420
+snap shot-102
+down 115 98
+move 107 97
+move 99 97
+move 91 97
+move 84 97
+move 76 96
+move 68 96
+move 60 96
+move 53 96
+up
+wait 420
+snap shot-103
+down 38 117
+move 47 117
+move 57 118
+move 67 118
+move 77 119
+move 87 119
+move 97 120
+move 107 120
+move 117 121
+up
+wait 420
+snap shot-104
+wait 850
+snap shot-105
+tap 77 136
+wait 420
+snap shot-106
+wait 1350
+snap shot-107
+tap 45 122
+wait 420
+snap shot-108
+wait 1350
+snap shot-109
+tap 74 134
+wait 420
+snap shot-110
+wait 1350
+snap shot-111
+tap 111 61
+wait 420
+snap shot-112
+wait 1350
+snap shot-113
+tap 100 92
+wait 420
+snap shot-114
+wait 1350
+snap shot-115
+tap 34 117
+wait 420
+snap shot-116
+wait 1350
+snap shot-117
+tap 79 139
+wait 420
+snap shot-118
+wait 1350
+snap shot-119
+tap 69 129
+wait 420
+snap shot-120
+wait 1350
+snap shot-121
+tap 85 135
+wait 420
+snap shot-122
+wait 1350
+snap shot-123
+tap 46 127
+wait 420
+snap shot-124
+wait 1350
+snap shot-125
+tap 125 38
+wait 420
+snap shot-126
+wait 920
+snap shot-127
+tap 121 40
+wait 420
+snap shot-128
+wait 1350
+snap shot-129
+
+batches

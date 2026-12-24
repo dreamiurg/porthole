@@ -77,6 +77,10 @@ ui-check sys_games_page7
 tap 80 40
 wait 450
 expect games_off=982211
+# Island takes id 21.
+tap 80 63
+wait 450
+expect games_off=2030787
 tap 80 12
 wait 450
 expect-screen sys_info
@@ -93,7 +97,7 @@ ui-check launcher_six_on
 snap ag5_home_six
 reboot
 wait 600
-expect games_off=982211
+expect games_off=2030787
 down 80 16
 wait 5000
 up
@@ -117,10 +121,10 @@ tap 119 130
 wait 450
 tap 80 40
 wait 450
-expect games_off=982527
+expect games_off=2031103
 tap 80 63
 wait 100
-expect games_off=982527
+expect games_off=2031103
 snap ag6_last_stays_on
 wait 1500
 tap 80 12

@@ -24,6 +24,7 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
    shipped (Pets Club is `crago` for that reason). Read `apps/porthole/docs/platform/saves.md` before touching one.
 4. **No personal data.** A kid's name never goes to a server. Everything the board may send, and to whom, is listed in
    `docs/network.md`. A request, field or event that is not in it needs the maintainer's approval first.
+   Opening Island can fetch missing or damaged art from GitHub Releases over HTTPS, with no player or save data.
 5. **Gentle.** Nothing dies, nothing is lost, being away is never punished, a wrong answer
    is met kindly and costs nothing. Each game's brief says whether it shows the right one or lets the kid try again.
 6. **Warnings are errors**, in every build, linter and script. Fix the cause; never silence, skip or lower a gate, and
@@ -49,7 +50,7 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 
 - `main` is protected. Branch, open a PR, squash-merge once **Required Checks** is green.
 - Releases are automatic: a `feat`, `fix`, `perf` or `revert` that touches an app or `platform/` cuts a beta, and a
-  beta becomes stable after three days. Nobody tags by hand.
+  beta becomes stable after three days. Never tag firmware by hand.
 - If CI catches what a hook missed, fix the hook too.
 - Do not add to `whitelizard.txt`. When you touch a function listed there, split it and remove its line.
 
@@ -58,8 +59,12 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 The `ship` skill has the steps. The gates:
 
 - **Done means reviewed.** `/simplify`, then `/code-review`, every real finding fixed. Green CI is not a review.
+- **Game design and visuals.** Follow [game-review](.claude/skills/game-review/SKILL.md) at the idea, playable
+  sequence and final build stages as applicable. Use separate critics for the idea and for what players see.
+  Give the latter only the audience, `game-continuity` and ordered player-visible evidence. Fix and retest.
 - **Done means played.** Any change to gameplay or UI is played on the final build by an independent `playtester`, as
-  its audience would, through visible controls only. Bots, scripts and your own run do not count.
+  its audience would, through visible controls only. Keep first play independent of both critiques. New games and
+  major changes require a fresh, source-free first play. Bots, scripts and your own run do not count.
 - **Done means shown.** A PR that adds or visibly changes a screen carries screenshots in its description.
 
 ## Commit titles
@@ -72,8 +77,8 @@ The `ship` skill has the steps. The gates:
 
 ## Skills and agents
 
-Skills in `.claude/skills/` hold the procedures: `feature`, `game-design`, `art`, `content`, `kid-news`, `playtest`,
-`tour`, `flash`, `ship`.
+Skills in `.claude/skills/` hold the procedures. Use `feature`, `game-design`, `art`, `content`, `game-review`,
+`game-continuity`, `game-telemetry`, `kid-news`, `playtest`, `tour`, `flash` and `ship`.
 
-There are two agents, and only because each needs a mind that has not seen the work: `playtester` (plays without
-knowing the design) and `reviewer` (reads the diff cold, cannot edit).
+Each agent needs a fresh perspective. The `game-critic` reviews the idea or visible sequence, the `playtester`
+plays without knowing the design, and the `reviewer` reads the diff cold and cannot edit.

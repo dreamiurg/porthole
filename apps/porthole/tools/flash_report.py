@@ -9,6 +9,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from ota_size import OTA_SLOT_BYTES  # noqa: E402
 
 APP_SECTIONS = (".iram0.vectors", ".iram0.text", ".dram0.data", ".flash.text", ".flash.rodata")
 RAM_SECTIONS = (".dram0.data", ".dram0.bss")
@@ -113,7 +117,8 @@ def parse_symbols(output, sections):
 def make_report(elf, limit, sections, symbols):
     if limit <= 0:
         raise ValueError("Flash limit must be positive")
-    used = sum(sections[n]["size"] for n in APP_SECTIONS)
+    # OTA transfers the complete image, including alignment, headers and the appended digest.
+    used = elf.with_suffix(".bin").stat().st_size
     groups = {}
     for symbol in symbols:
         scope = symbol["namespace"]
@@ -178,7 +183,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf", type=Path, default=Path(".pio/build/firmware/firmware.elf"))
     parser.add_argument("--map", type=Path, default=Path(".pio/build/firmware/firmware.map"), help="linker map; split by game when present")
-    parser.add_argument("--limit", type=int, default=8323072)
+    parser.add_argument("--limit", type=int, default=OTA_SLOT_BYTES)
     parser.add_argument("--toolchain-bin")
     parser.add_argument("--json", nargs="?", const="-", metavar="PATH", help="write JSON to PATH, or stdout when omitted")
     args = parser.parse_args()

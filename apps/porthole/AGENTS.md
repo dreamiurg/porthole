@@ -30,6 +30,7 @@ Read before changing:
 | Display, memory, radio, updates, battery | `docs/platform/firmware.md` |
 | Which deeper test to run | `docs/platform/testing.md` |
 | How a game plays and why | `docs/<game>/design.md` |
+| [The Wrong Island](games/one-more-night/AGENTS.md) (Island, ID 21) | `docs/one-more-night/native.md` for the board and SD pack, or the standalone HTML game without a card |
 | Drawing pixel art | `docs/pixel-art.md` |
 | A mechanic that teaches | `docs/design/learning-principles.md`, `docs/design/adaptive-practice.md` |
 | A telemetry event | `docs/telemetry-events.md`, kept current with every event |
@@ -52,6 +53,11 @@ Read before changing:
 Every game is on every profile, never gated by age, and a new feature is on by default. A game teaches itself with the
 shared how-to card (`os/api/howto.h`) when `AppEnter::teach` says so. Stars are earned and spent only through
 `os/api/skills.h` and `os/api/stars.h`.
+
+Use [game-review](../../.claude/skills/game-review/SKILL.md) early. Keep the independent `game-continuity`
+critique with the playtest evidence. Have a separate player use the final target, including the browser for
+browser-only games. Before release, use [game-telemetry](../../.claude/skills/game-telemetry/SKILL.md) to
+check questions about actual play against synthetic sessions first.
 
 ## Add a game
 
@@ -78,6 +84,7 @@ place is its number on every board. The `kid-news` skill has the rules for what 
 | `make snap` | The headless simulator for scripts; see the `tour` skill. |
 | `make playtest` | Every scenario, with a UI audit. FAIL and WARN both fail. |
 | `make art` | Regenerate generated art. Never edit a generated header. |
+| `make island-card` | Rebuild Island's art pack after panel or control changes. The board can fetch it to a writable FAT32 microSD over HTTPS. |
 | `make same` | Prove a refactor changed no frame, event or saved byte. |
 | `make firmware`, `make flash` | Build, and flash safely; see the `flash` skill. |
 

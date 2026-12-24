@@ -115,6 +115,10 @@ class App {
   virtual void debugPrint() = 0;
   virtual void debugCmd(const char* cmd) = 0;
   virtual uint32_t api() const { return PT_API; }   // the version of os/api/ the game was built with (version.h)
+  // Called on the same clock as update(), including exits the game did not request (rest, time_up or idle).
+  virtual void leaveAt(uint32_t ms, const char* why) { leave(); }
+  // Release peripherals shared with the sleeping display. The next frame continues the same game.
+  virtual void suspend() {}
 
  protected:
   ~App() = default;   // apps are built once by psram::make (games/apps.h) and never deleted

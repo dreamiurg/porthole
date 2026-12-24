@@ -8,6 +8,7 @@ Root `AGENTS.md`, rule 4.
 | What | To | When | Carries |
 | --- | --- | --- | --- |
 | Update check and download | GitHub releases | daily, and on Check now | nothing about the board's users |
+| Island picture download | GitHub Releases over HTTPS | when Island opens or retries with missing or damaged art on a microSD card | pack ID and firmware version, no player or save data |
 | Clock sync | NTP | when online | nothing |
 | Time zone guess | ipapi.co | on a new network or on Detect | the public IP address |
 | Radar's aircraft | adsb.fi | every 5 s, only while Radar is open | home rounded to about 1 km |

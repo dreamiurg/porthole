@@ -11,7 +11,7 @@ INCLUDES := -Ios -Ios/api -Ishell -I.
 # The games and add-ons. Each reaches the runtime only through os/api/ and AppEnter::svc: it compiles in every host build
 # with nothing but os/api/ and its own folder on the include path (GAME_INCLUDES below), and `make lint` holds it to that
 # (tools/boundary.py --strict).
-GAMES := $(patsubst %/,%,$(wildcard addons/*/ games/*/))
+GAMES := $(patsubst %/,%,$(sort $(dir $(wildcard addons/*/*.cpp games/*/*.cpp))))
 # Warnings are errors in every host build: sim, snap, snap-asan, the tests and the coverage objects.
 WARNINGS := -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers
 # -ffp-contract=off: Apple clang fuses a*b+c into one FMA by default, gcc on x86 does not, so the same seeded match
@@ -102,6 +102,11 @@ test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
+test_trip_stats_SRC := $(OS_SRC)
+test_island_install_SRC := os/island_install.cpp
+test_island_SRC := $(OS_SRC) $(wildcard games/one-more-night/*.cpp)
+test_island_globe_SRC := $(OS_SRC) games/one-more-night/globe.cpp
+test_island_puzzles_SRC := $(OS_SRC) games/one-more-night/puzzles.cpp
 test_services_SRC := $(OS_SRC)
 test_party_SRC := os/api/party.cpp
 test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
@@ -162,6 +167,9 @@ $(BUILD)/snap: $(call objs,$(BUILD)/obj,$(SRC) host/sim.cpp)
 $(BUILD)/snap-asan: $(call objs,$(BUILD)/asan,$(SRC) host/sim.cpp)
 	$(CXX) $(ASAN) $^ -o $@ $(HOST_LIBS)
 sim snap snap-asan: %: $(BUILD)/%
+
+$(BUILD)/island_bench: $(call objs,$(BUILD)/obj,$(OS_SRC) host/island_bench.cpp)
+	$(CXX) $^ -o $@ $(HOST_LIBS)
 
 # The saves test once more under the sanitizers: a save's bad byte that reads past a table passes the plain build.
 $(BUILD)/test_saves-asan: $(call objs,$(BUILD)/asan,$(SRC) host/test_saves.cpp)
@@ -290,7 +298,7 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
-lint: snap $(GAME_LIBS)
+lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
 	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
@@ -325,9 +333,12 @@ lint: snap $(GAME_LIBS)
 	$(PY) tools/shell_art.py --check
 	$(PY) tools/showcase_art.py --check
 	$(PY) games/biscuit/tools/check_content.py
-	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set: $(NODE_ART) --check can't run"; exit 1; }; \
-	  echo "node not found: skipping $(NODE_ART) --check (install Node 22, see /.tool-versions, to run it)"; exit 0; }; \
-	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check
+	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set"; exit 1; }; \
+	  echo "node not found: skipping Biscuit art and One More Night tests (install Node 22, see /.tool-versions)"; exit 0; }; \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/globe.mjs --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/pack-card.mjs --check && \
+	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs games/one-more-night/tools/test-review.mjs
 
 # What pre-commit runs: seconds, not minutes.
 check: lint test
@@ -397,6 +408,11 @@ art:
 	python3 games/pumpkin-hide-seek/tools/gpt_art.py
 	node $(NODE_ART)
 
+# The Wrong Island: build/host/island.bin for the simulator and SD card. Requires Playwright with Chromium.
+island-card: snap $(BUILD)/island_bench
+	../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/pack-card.mjs
+	ISLAND_VERIFY="$(CURDIR)/$(BUILD)/island.bin" ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/tools/test-review.mjs
+
 webemu: snap
 	python3 tools/webemu.py
 
@@ -413,12 +429,14 @@ web: $(KIWI_H)
 # PlatformIO exits 0 on its own "Warning!" lines (an unknown platformio.ini option, say); the wrapper fails on them.
 firmware:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware
+	$(PY) ../../tools/ota_size.py .pio/build/firmware/firmware.bin
 
 flash-report: firmware
 	$(PY) tools/flash_report.py
 
 factory:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware -t factory
+	$(PY) ../../tools/ota_size.py .pio/build/firmware/firmware.bin
 
 # safe_flash backs up the saves and refuses a build older than the board, then runs the upload (tools/safe_flash.py).
 flash: firmware  # build first: after the backup the board waits in its bootloader for the upload
@@ -441,5 +459,5 @@ $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	touch $@
 $(foreach d,$(OBJ_DIRS),$(d)/os/lines_writer.o): $(KIWI_H)
 
-.PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art island-card webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

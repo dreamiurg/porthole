@@ -9,40 +9,42 @@ A board in use holds children's saves, and they exist nowhere else. Every rule h
 
 ## Never
 
-- **Never flash around `make flash`** with `pio run -t upload` or esptool. It copies the saves first and refuses a build
-  older than what the board has run, which could not read newer saves.
+- **Never bypass `make flash` or `make flash-release`** with `pio run -t upload` or esptool. Both targets use
+  `tools/safe_flash.py` to back up **nvs and nvs2** together in the main checkout's private `local/nvs/`. They
+  check the newest release run or downloaded on that board. An older build could lose progress.
 - **Never set `ALLOW_OLDER=1`.** If it refuses, update the branch from `origin/main`.
 - **Never write a `factory.bin` to a board in use.** It is the whole flash, saves included.
 - **Never send `RESET` over serial** without the owner asking. It erases every profile.
 
 ## Flash
 
+Start with a checkout up to date with `origin/main`. A `dev` build stays on the board until the next USB flash.
+For a compatible preview that should still receive updates, follow the [test build instructions](../../../apps/porthole/README.md#build-and-flash).
+Use `test-X.Y.Z` with the newest included release tag. A strictly newer release on the usual channel can replace
+the preview and remove unpublished features.
+
 1. `make -C apps/porthole firmware`. If PlatformIO itself misses a Python module, install it into its own environment:
    ```bash
    uv pip install --python ~/.local/share/uv/tools/platformio/bin/python pyyaml rich-click intelhex rich esp-idf-size "click<8.2"
    ```
-2. `make -C apps/porthole flash`, with `PORT=<port>` if several boards are attached (`pio device list`). Either USB-C
-   port works.
-3. If it says the board stopped answering, unplug it, plug it in and run the same command. The copy is already safe.
-4. `make -C apps/porthole monitor`. Expect `[porthole] boot`, then a line with the number of profiles.
-5. After bench work, `make -C apps/porthole flash-release` puts a release back. A "dev" build never updates itself, so a
-   board left on one stays there.
+2. Check `make -C apps/porthole flash-report` for room in a single OTA slot and the internal RAM budget.
+3. When flashing is in scope, identify the board with `pio device list` and use `make -C apps/porthole flash PORT=<port>`.
+   Either USB-C port works. If reconnecting fails after backup, follow the tool's instructions.
+4. `make -C apps/porthole monitor PORT=<port>`. Expect `[porthole] boot`, then a line with the number of profiles.
+5. Verify display and touch in play. For external media confirm the expected pack loads and perform the
+   [sleep and remount check](../feature/SKILL.md#device-budget).
 
 ## Clock
 
-Set it if the log says the clock was not running. It takes local seconds, so plain `date +%s` is hours off:
-
-```bash
-printf 'T%s\n' "$(python3 -c 'import time; print(int(time.time()) + time.localtime().tm_gmtoff)')" > <port>
-```
-
-A board that ran the old standalone Biscuit firmware always needs this, even if its clock runs: that firmware kept UTC.
+Prefer Wi-Fi time sync in Clock. The RTC stores UTC. An authorized serial correction with `T<epoch>` takes local
+wall-clock seconds in the board's chosen zone. Use the [example](../../../apps/porthole/README.md#wireless-update-limits)
+only when the computer and board share a zone.
 
 ## Restore
 
-- A published release: `make -C apps/porthole flash-release VER=x.y.z`. It makes the same copy, and refuses a release older
-  than what the board has run, for the same reason.
-- A copy of the saves, from `local/nvs/<mac>/` in the main checkout. The two stores go to different places, and a mix-up
+- For a requested return to a published release, use `make -C apps/porthole flash-release VER=x.y.z PORT=<port>`.
+- Restoring saves is a separate operation. Use a matched pair from `local/nvs/<mac>/` in the main checkout.
+  The two stores go to different places, and a mix-up
   overwrites the start of the firmware: an `nvs-*.bin` at `0x9000`, an `nvs2-*.bin` at `0xFF8000`. This is the only
   use of esptool:
   ```bash

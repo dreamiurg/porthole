@@ -1,5 +1,5 @@
-/* The services a game reaches through the device: telemetry, the radio, Radar's feed, Kiwi's lines, the spool scanner and
- * the trace line, as one table of plain C functions. The shell hands it to the game in AppEnter::svc. Every entry works on
+/* The services a game reaches through the device: telemetry, the radio, Radar's feed, Kiwi's lines, the spool scanner,
+ * the trace line and Island’s art pack, as one table of plain C functions. The shell hands it to the game in AppEnter::svc. Every entry works on
  * every build: where a board (or the sim, the tests, the browser) lacks the hardware, it says so or does nothing.
  *
  * Plain C, no C++ type in a signature, so a game built apart from the firmware could call it. New entries go at the
@@ -123,6 +123,18 @@ struct pt_services {
   int32_t (*trace_on)(void);
   void (*trace_set)(int32_t on);
   void (*trace_line)(const char* line);
+
+  /* Island's read-only art pack (island.h). No path or filesystem access. One reader at a time.
+   * manual: nonzero to skip the cache, set on return for the manually installed copy. */
+  uint32_t (*island_run)(void);
+  void* (*island_open)(int32_t* manual);
+  int32_t (*island_size)(void* pack);  /* -1 on error */
+  int32_t (*island_read)(void* pack, uint32_t offset, void* dst, uint32_t bytes);  /* 1 on exact read */
+  void (*island_close)(void* pack);
+  int32_t (*island_status)(uint32_t* percent);  /* island::Media */
+  void (*island_poll)(void);
+  void (*island_repair)(void);
+  int32_t (*island_cancel)(void);  /* 1 once it is safe to remove the card */
 };
 
 /* The table of this build (os/services.cpp), what AppEnter::svc is unless a test sets another. A game uses the svc it is

@@ -923,6 +923,11 @@ struct StubApp : App {
     *data = blob ? blob : &payload; *len = blob ? blobLen : sizeof payload; return true;
   }
   bool wantsHome() override { const bool h = home; home = false; return h; }
+  int suspends = 0;
+  uint32_t exitMs = 0;
+  const char* exitWhy = "";
+  void suspend() override { suspends++; }
+  void leaveAt(uint32_t ms, const char* why) override { exitMs = ms; exitWhy = why; leave(); }
   void leave() override { left++; }
   const char* screenName() const override { return "stub"; }
   void debugPrint() override {}
@@ -1025,6 +1030,7 @@ static void clockForwardKeepsSession() {
   fiveMin(); jump(23 * 3600);
   repick(); assert(sh.openApp("One"));
   const int more = play(900);
+  assert(app.exitMs == ms && !strcmp(app.exitWhy, "time_up"));
   assert(on(sh, "rest") && more <= 900 - 300 + 5);   // the session ends at 900 s of play, jump or no jump
   jump(3600); frame(sh, ms, Input{});
   shell::loadAll(st, p); assert(shell::resting(p.rec[0], testNow) && on(sh, "rest"));
@@ -1052,7 +1058,11 @@ static void telemetryEvents() {
   q.configure(c); telemetry::install(&q);
   tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
   assert(q.size() == 1);   // player_selected
-  assert(sh.openApp("One")); stars::award(app.stars, 3); frame(sh, ms, Input{}); home(sh, ms, app);
+  sh.suspend(); assert(!app.suspends);   // launcher
+  assert(sh.openApp("One")); stars::award(app.stars, 3); frame(sh, ms, Input{});
+  sh.suspend(); assert(app.suspends == 1 && !app.left);
+  home(sh, ms, app);
+  assert(app.exitMs == ms && !strcmp(app.exitWhy, "home"));
   assert(q.size() == 4);   // and game_opened, the screen it was on, game_closed
   static char body[8192]; int taken = 0;
   q.batch(body, sizeof body, &taken);
@@ -1241,6 +1251,13 @@ static void versions() {
   assert(!shell::newer("v0.15.0", "0.15.0") && !shell::newer("0.15.0", "v0.15.0"));   // equal: no update
   assert(shell::newer("1.0.0", "0.99.99"));
   assert(!shell::newer("0.16.0", "dev") && !shell::newer("dev", "0.15.0") && !shell::newer("0.16", "0.15.0"));
+  // Only installed test builds can name a release base. A channel must still offer a real release.
+  assert(shell::newer("0.50.0", "test-0.49.23"));
+  assert(!shell::newer("0.49.23", "test-0.49.23"));
+  assert(!shell::newer("0.49.22", "test-0.49.23"));
+  assert(!shell::newer("0.50.0", "test-dev"));
+  assert(!shell::newer("test-0.50.0", "0.49.23"));
+  assert(!shell::parseVersion("test-0.49.23", v));
   // A release that started and rolled back is not downloaded again; anything else is, older or newer.
   assert(shell::rolledBack("0.30.0", "0.30.0", true));
   assert(!shell::rolledBack("0.30.1", "0.30.0", true) && !shell::rolledBack("0.29.5", "0.30.0", true));

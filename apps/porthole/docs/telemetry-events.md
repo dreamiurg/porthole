@@ -15,6 +15,20 @@ so a board played offline (a meetup table, a car ride) and switched off sends th
 full log or memory drops the oldest. The uuid stays the event's own across boots, so a resend still counts once. With
 "Usage stats" Off nothing waits: the log is erased. `app_version` is the version that sends, not the one that recorded.
 
+## Hardware playtests
+
+At personal level, touch or tilt injected over serial marks shell and game events
+with numeric `playtest=1` and omits the player ID. The mark survives idle frames,
+the game's closing summary, offline storage and retries. A mixed run stays marked
+after injection until exit. Return to the launcher and release any tilt override
+before handing the device to a player. A cable, screenshots and status reads
+alone have no effect. Manual tests on the glass are indistinguishable from play.
+
+Exclude marked runs from player analysis, including any earlier steps of a mixed
+run. Pre-marker firmware sent unmarked tests. Treat those as unknown unless the
+test window is documented. A preview version alone does not identify a test.
+The anonymous and Off levels collect no new fields.
+
 ## Free for every game (the shell)
 
 `shell/game_telemetry.h` runs around the open game. A new game gets all of this without a line of its own, as long
@@ -222,6 +236,15 @@ Before this page (when an event held 6 properties) `uk_sentence` lost `correct` 
 - `line_made` {game, who, doing, seed, chars, tries, ms} once a line Kiwi says: `who` and `doing` the tiles picked
   (indexes into `games/kiwi/tiles.h`), `seed` the generation seed, `chars` the line's length, `tries` the
   seeds it took (1 to 3; past 3 Kiwi says its stock line), `ms` from the ask to the line shown. Never the line's text.
+
+## The Wrong Island (Island)
+
+The [chapter event dictionary](one-more-night/telemetry.md) covers
+`island_visit` (a view, goal, outcome, time and missed touches) and
+`island_actions` (optional counts for the same step). The game records them through
+the device queue at personal level from entry through exit, including
+missing SD media and retry. Demo, anonymous and Off omit both.
+The standalone browser chapter sends no events. Rehearsals stay local.
 
 ## Adding an event
 

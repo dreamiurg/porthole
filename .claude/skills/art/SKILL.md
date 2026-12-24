@@ -17,6 +17,22 @@ the next build, without a word.
 5. `python3 apps/porthole/tools/pixel_audit.py "<Game name>" <shots>` for a pixel-art game, and report what it found.
 6. `make -C apps/porthole check` proves the committed output matches its source.
 
+## Compose for the visible picture
+
+Block in the display mask, longest dialogue and controls before placing faces, hands and clues. Check the crop
+at native size. Reframe hidden action or show it before the words. Keep essential cues visible or recoverable.
+Use [game-continuity](../game-continuity/SKILL.md) to check poses, contact points and movement. Trace every path
+both ways, including the full width of a moving object and a person-sized route through doors from every angle.
+
+For a port or compression change, compare a reference and an actual decoded frame at the same state, crop and
+animation phase. Check lettering, faces, gradients and thin edges. Watch a loop and transition at play speed for
+seams, drift, distracting motion and loading pauses. Check the least legible frame with effects active. Ask a
+fresh player to identify a small clue before feedback. Record deliberate differences and check the
+[device budget](../feature/SKILL.md#device-budget).
+
+For browser captures, wait for image decoding and a painted frame after changing visibility or crop. Compare
+separate builds and investigate blank or changing frames before shipping the pack.
+
 ## Generated pictures
 
 Use an image generator only for a single still picture, or a figure that moves as a whole. Frames drift from one to the

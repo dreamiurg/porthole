@@ -1,0 +1,37 @@
+profile Pip 7
+wait 1100
+snap launch
+tap 95 136
+wait 500
+snap more
+tap 125 106
+wait 950
+snap beach
+tap 83 13
+wait 500
+snap home
+tap 97 133
+wait 500
+snap page3
+tap 96 135
+wait 550
+snap fourth
+tap 118 86
+wait 700
+snap mountain
+wait 1100
+snap saving
+tap 81 14
+wait 900
+snap stopped
+tap 101 72
+wait 600
+snap back
+wait 2900
+snap morepictures
+wait 2650
+snap nearly
+wait 700
+snap pass
+wait 1300
+snap first

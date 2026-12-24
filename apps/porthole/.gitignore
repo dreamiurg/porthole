@@ -21,8 +21,10 @@ build/
 !docs/racing/pro-playtest/*.png
 !games/*/art/launcher.png
 !docs/launcher/*.png
+!docs/update-settings/*.png
 !docs/dawn/*.png
 !docs/windup/*.png
+!docs/one-more-night/*.png
 !docs/times-cards/*.png
 !games/invisible-life/art/items/*.png
 !docs/invisible-life/*.png

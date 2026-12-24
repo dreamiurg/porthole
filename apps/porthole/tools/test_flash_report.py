@@ -55,12 +55,13 @@ class FlashReportTests(unittest.TestCase):
             with patch("flash_report.Path.home", return_value=home), patch.dict("os.environ", {}, clear=True), patch("flash_report.shutil.which", return_value=None):
                 self.assertEqual(find_tool("size", None), str(tool))
 
-    def test_budget_excludes_dummy_debug_and_bss_flash(self):
+    def test_budget_includes_binary_padding_and_trailer(self):
         with tempfile.TemporaryDirectory() as directory:
             elf = Path(directory) / "fixture.elf"
             elf.write_bytes(b"fixture")
+            elf.with_suffix(".bin").write_bytes(bytes(380))
             report = make_report(elf, 400, parse_sections(SIZE), [])
-        self.assertEqual((report["flash_used"], report["flash_free"], report["flash_percent"]), (360, 40, 90))
+        self.assertEqual((report["flash_used"], report["flash_free"], report["flash_percent"]), (380, 20, 95))
         self.assertEqual(report["ram_used"], 70)
         self.assertEqual(report["elf_sha256"], "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d")
 
@@ -94,9 +95,10 @@ class FlashReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             elf = Path(directory) / "fixture.elf"
             elf.write_bytes(b"fixture")
+            elf.with_suffix(".bin").write_bytes(bytes(380))
             report = make_report(elf, 400, sections, symbols)
         self.assertEqual(report["named_flash_bytes_estimate"], 56)
-        self.assertEqual(report["flash_used"], 360)
+        self.assertEqual(report["flash_used"], 380)
         self.assertEqual(report["largest_namespaces"], [{"namespace": "game", "size": 48}, {"namespace": "<global>", "size": 8}])
 
     def test_malformed_symbol_fails(self):
@@ -125,8 +127,9 @@ class FlashReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             elf = Path(directory) / "fixture.elf"
             elf.write_bytes(b"fixture")
+            elf.with_suffix(".bin").write_bytes(bytes(380))
             report = make_report(elf, 300, parse_sections(SIZE), [])
-            self.assertEqual((report["flash_free"], report["flash_percent"]), (-60, 120))
+            self.assertEqual((report["flash_free"], report["flash_percent"]), (-80, 126.6667))
             with self.assertRaises(ValueError):
                 make_report(elf, 0, parse_sections(SIZE), [])
 

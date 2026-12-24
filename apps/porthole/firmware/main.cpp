@@ -20,6 +20,11 @@
 #include "timezone.h"
 #include "trace.h"
 #include "update_picture.h"
+#include "update_scanout.h"
+
+#if !CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE || !CONFIG_APP_ROLLBACK_ENABLE
+#error "Porthole requires OTA rollback and deferred boot confirmation"
+#endif
 
 // The shell's storage is the board's NVS, addressed by (namespace, key).
 struct NvsStore : shell::Store {
@@ -172,21 +177,28 @@ static_assert(fastmem::UPDATE_PICTURE == board::UpdatePicture::PIECES * board::U
 static bool canUpdate() {
   const size_t need = fastmem::UPDATE_RAM;
   const size_t have = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
-  Serial.printf("[porthole] update ram: %u free, %u needed\n", (unsigned)have, (unsigned)need);
-  return have >= need;
+  const bool ok = have >= need && update_scanout::probe(net::STACK, fastmem::UPDATE_HEADROOM, fastmem::TLS_BLOCK);
+  Serial.printf("[porthole] update ram: %u free, %u needed, probe=%s\n", (unsigned)have, (unsigned)need, ok ? "ok" : "failed");
+  return ok;
 }
 
 static void markValid() {
   const bool ok = canUpdate();
   if (!ok) Serial.println("[porthole] WARNING: too little internal RAM to install the next update");
+  const auto* running = esp_ota_get_running_partition();
   esp_ota_img_states_t st;
-  if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) != ESP_OK || st != ESP_OTA_IMG_PENDING_VERIFY) return;
-  if (!ok) {   // back to the firmware that installed this one, which could still update
+  ESP_ERROR_CHECK(esp_ota_get_state_partition(running, &st));
+  // A USB install writes boot_app0.bin (UNDEFINED). An OTA must pass its pending boot before any save changes.
+  if (st == ESP_OTA_IMG_VALID || st == ESP_OTA_IMG_UNDEFINED) return;
+  ESP_ERROR_CHECK(st == ESP_OTA_IMG_PENDING_VERIFY ? ESP_OK : ESP_ERR_INVALID_STATE);
+  if (!ok) {
     Serial.println("[porthole] new firmware can't update itself: rolling back");
     esp_ota_mark_app_invalid_rollback_and_reboot();
-    return;   // rollback can fail without a valid spare image; never mark this image valid
+    esp_restart();  // rollback returned an error. Never continue into migrations on an unconfirmed image.
   }
-  esp_ota_mark_app_valid_cancel_rollback();
+  ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
+  ESP_ERROR_CHECK(esp_ota_get_state_partition(running, &st));
+  ESP_ERROR_CHECK(st == ESP_OTA_IMG_VALID ? ESP_OK : ESP_ERR_INVALID_STATE);
   Serial.println("[porthole] new firmware started; marked valid");
 }
 
@@ -195,13 +207,14 @@ static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 static uint8_t g_batPct = 0xFF;   // the percent last kept in NVS "sys"/"batpct" (keepPct, below)
 
 // "sys"/"ran": the release running here, as text (written on a change only). tools/safe_flash.py reads it with "tried" and
-// refuses to USB-flash a build from before it. A local build leaves it: "dev" says nothing about the saves' age.
+// refuses to USB-flash a build from before it. A test build records its release base. Plain "dev" leaves it alone.
 static void recordRelease() {
   int v[3];
-  if (!shell::parseVersion(PORTHOLE_VERSION, v)) return;
+  const char* base = shell::releaseBase(PORTHOLE_VERSION);
+  if (!shell::parseVersion(base, v)) return;
   char ran[16] = {0};
   board::loadBlob("sys", "ran", ran, sizeof ran - 1);
-  if (strcmp(ran, PORTHOLE_VERSION)) board::saveBlob("sys", "ran", PORTHOLE_VERSION, strlen(PORTHOLE_VERSION));
+  if (strcmp(ran, base)) board::saveBlob("sys", "ran", base, strlen(base));
 }
 
 void setup() {
@@ -219,6 +232,7 @@ void setup() {
   board::presentHires();   // the first frame: the panel path works
   // Valid before anything can write a save: a rollback to an older firmware would reject a newer save and lose it.
   markValid();
+  board::openNvs2();
   recordRelease();
   feedLoopWDT();
   for (int t = 0; t < TINT_COUNT; t++) {
@@ -390,6 +404,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   g_sys.saveTelemetry();   // the sleep event too: a board put to sleep is often switched off next
   printBattery("[porthole] sleep", r); Serial.flush();
   g_kiwi.on = false; lines::stop();   // a line being written on core 0 would hold the chip awake; it and the model's RAM go
+  g_shell.suspend();   // release the SD card before the display borrows its pins for the sleep commands
   board::sleepUntilTouch();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
   g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)
@@ -701,7 +716,14 @@ static uint32_t followClock(uint32_t ms) {
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
   const uint32_t now = followClock(ms);
   if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
+  // Keep injected input through release, idle frames and the closing summary. A mixed game
+  // stays a playtest until exit so a real tap cannot claim an automated run for a player.
+  static bool test = false;
+  if (g_fake.on || g_gravFake) test = true;
+  if (telemetry::slot()) telemetry::slot()->playtest(test);
   g_shell.update(now, ms, progress ? Input{} : in);
+  if (telemetry::slot()) telemetry::slot()->playtest(false);
+  if (!g_shell.onGlass() && !g_fake.on) test = false;
 }
 
 void loop() {

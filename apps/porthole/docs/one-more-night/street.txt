@@ -1,0 +1,280 @@
+profile Pip 7
+wait 1100
+snap launch
+tap 95 136
+wait 450
+snap page2
+tap 95 136
+wait 500
+snap page3
+tap 95 136
+wait 450
+snap page4
+tap 101 73
+wait 800
+snap title
+tap 33 40
+wait 600
+snap globe
+tap 81 54
+wait 1500
+snap portugal
+tap 34 104
+wait 900
+snap azores
+tap 40 106
+wait 500
+snap horta
+wait 2400
+snap horta2
+tap 50 121
+wait 310
+snap crossing
+wait 480
+snap arrival
+wait 1600
+snap lisbon
+tap 78 133
+wait 270
+snap opening
+wait 510
+snap opening2
+wait 1800
+snap opening3
+wait 2400
+tap 116 140
+wait 300
+snap coming
+wait 1050
+snap welcome
+wait 2100
+snap welcome2
+tap 73 99
+wait 700
+snap actualcard
+wait 4500
+tap 65 130
+wait 180
+snap accepted
+wait 1150
+snap whatnext
+wait 2100
+snap offered
+wait 1800
+tap 82 139
+wait 240
+snap flying
+wait 850
+snap flying2
+wait 1500
+snap flew
+wait 1200
+tap 33 125
+wait 610
+snap tea
+wait 1300
+snap tea2
+tap 123 141
+wait 310
+snap letter
+wait 1250
+snap letterread
+wait 14500
+tap 133 106
+wait 360
+snap corner
+tap 90 133
+wait 5600
+snap nextpage
+wait 9200
+tap 60 131
+wait 230
+snap outside
+wait 520
+snap outside2
+wait 1000
+snap outside3
+wait 1600
+snap outside4
+wait 2650
+tap 127 68
+wait 320
+snap through
+wait 1400
+snap waitfordoor
+wait 1700
+tap 36 38
+wait 450
+snap backfromshop
+wait 880
+snap backready
+tap 84 135
+wait 300
+snap avenue
+wait 520
+snap moving
+wait 950
+snap moving2
+wait 1100
+snap still
+tap 98 93
+wait 430
+snap walker
+wait 1450
+snap walker2
+tap 57 121
+wait 170
+snap tram
+wait 420
+snap tram2
+wait 920
+snap tram3
+wait 1750
+snap tram4
+wait 2300
+tap 119 64
+wait 480
+snap tramentry
+wait 1250
+snap tramentry2
+tap 38 35
+wait 1550
+snap tramreturn
+wait 470
+tap 119 123
+wait 380
+snap uphill
+wait 1250
+snap uphill2
+wait 1100
+tap 134 95
+wait 310
+snap threshold
+wait 1230
+snap threshold2
+tap 33 39
+wait 460
+snap plaza
+wait 1450
+wait 3000
+snap uphill3
+wait 2000
+snap walking5
+wait 1100
+snap walking6
+wait 2200
+snap walking8
+wait 2800
+snap walking11
+tap 46 60
+wait 280
+snap terrace
+wait 920
+snap terrace2
+wait 2600
+snap terrace3
+tap 40 71
+wait 190
+snap custard
+wait 830
+snap custard2
+wait 2150
+snap custard3
+tap 109 123
+wait 890
+snap return
+tap 111 58
+wait 230
+snap whale
+wait 1440
+snap whale2
+wait 1800
+snap whale3
+wait 1800
+tap 101 120
+wait 250
+snap clasp
+wait 1540
+snap inside
+wait 3200
+tap 82 139
+wait 600
+snap diary
+wait 1900
+snap diary2
+wait 3500
+tap 124 56
+wait 540
+snap tail
+wait 1600
+snap tail2
+tap 65 133
+wait 260
+snap tiles
+wait 1550
+snap tiles2
+wait 2600
+snap tiles3
+wait 2490
+tap 73 126
+wait 260
+snap puzzle
+wait 2300
+snap puzzle2
+wait 2200
+tap 100 118
+wait 450
+snap star
+tap 57 71
+wait 450
+snap wave
+wait 940
+tap 104 112
+wait 230
+tap 103 114
+wait 230
+tap 104 117
+wait 490
+snap restored
+tap 61 115
+wait 400
+tap 58 115
+wait 900
+snap fluke
+wait 800
+tap 96 70
+wait 480
+tap 96 72
+wait 480
+tap 94 74
+wait 620
+snap waves
+down 56 115
+move 57 101
+move 59 93
+move 59 78
+move 58 69
+snap dragged
+up
+wait 270
+snap flipped
+down 102 118
+move 101 98
+move 102 88
+move 103 67
+up
+wait 400
+snap turned
+wait 1600
+down 59 112
+move 66 113
+move 74 112
+move 87 115
+move 96 116
+up
+wait 220
+snap solved
+wait 1200
+snap reveal
+wait 1800
+snap after

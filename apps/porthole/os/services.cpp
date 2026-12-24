@@ -8,6 +8,7 @@
 #include <type_traits>
 #include "fastmem.h"
 #include "installed.h"
+#include "island_card.h"
 #include "lines_writer.h"
 #include "spool_scanner.h"
 #include "telemetry_queue.h"
@@ -107,6 +108,34 @@ constexpr void addMemory(pt_services& t) {
   t.mem_give = fastmem::give;
   t.mem_spare = [](size_t n) { return (int32_t)fastmem::spare(n); };
 }
+constexpr void addIsland(pt_services& t) {
+  t.island_run = island::runId;
+  t.island_open = [](int32_t* manual) -> void* {
+    bool copy = *manual != 0;
+    FILE* pack = island::openPack(copy);
+    *manual = copy;
+    return pack;
+  };
+  t.island_size = [](void* pack) -> int32_t {
+    auto* file = static_cast<FILE*>(pack);
+    if (fseek(file, 0, SEEK_END)) return -1;
+    const long size = ftell(file);
+    return size > INT32_MAX ? INT32_MAX : int32_t(size);
+  };
+  t.island_read = [](void* pack, uint32_t offset, void* dst, uint32_t bytes) -> int32_t {
+    auto* file = static_cast<FILE*>(pack);
+    return !fseek(file, offset, SEEK_SET) && fread(dst, 1, bytes, file) == bytes;
+  };
+  t.island_close = [](void* pack) { island::closePack(static_cast<FILE*>(pack)); };
+  t.island_status = [](uint32_t* percent) {
+    const auto status = island::packStatus();
+    *percent = status.percent;
+    return int32_t(status.state);
+  };
+  t.island_poll = island::pollPack;
+  t.island_repair = island::repairPack;
+  t.island_cancel = [] { return int32_t(island::cancelPack()); };
+}
 constexpr pt_services make() {
   pt_services t{};
   t.abi = PT_API;
@@ -118,6 +147,7 @@ constexpr pt_services make() {
   addSpools(t);
   addMemory(t);
   addTrace(t);
+  addIsland(t);
   return t;
 }
 constexpr pt_services TABLE = make();   // in flash

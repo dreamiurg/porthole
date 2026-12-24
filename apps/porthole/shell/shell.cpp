@@ -362,7 +362,7 @@ void Shell::writeSave(bool allowed) {
 void Shell::closeApp(const char* why) {
   if (warm_) endWarmup();   // the house, or screen time ran out in the warm-up: its answers are kept
   played_.close(ms_, (long)(wallet_ - openedStars_), why);
-  app_->leave();
+  app_->leaveAt(ms_ - heldMs_, why);
   lines::stop();    // a line the game asked for is not written for the next one, and the model's RAM comes back
   flushApp(true);   // a save still refused is lost, and the stars spent on it are back
   shell::saveRecord(*st_, prof_, active_);

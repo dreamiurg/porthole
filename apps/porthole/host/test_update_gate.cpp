@@ -3,6 +3,12 @@
 #include <stdio.h>
 #include "firmware/update_gate.h"
 int main() {
+  // A missing slot, an unknown length or a byte past the inactive partition must never reach Update.begin.
+  constexpr unsigned slot = 0x7F0000;
+  assert(net::fitsUpdate(200, slot, slot));
+  assert(!net::fitsUpdate(200, slot + 1, slot) && !net::fitsUpdate(200, 1, 0));
+  assert(!net::fitsUpdate(200, -1, slot) && !net::fitsUpdate(200, 0, slot));
+  assert(!net::fitsUpdate(206, 4096, slot));
   net::UpdateGate gate;
   gate.acknowledge(true);
   gate.request();
