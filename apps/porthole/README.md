@@ -420,9 +420,28 @@ make monitor                                 # serial log at 115200 baud
 make flash-release                           # a published release instead, saves kept (VER=beta|stable|0.45.10)
 ```
 
-A board flashed from source runs a dev build, which never updates itself. `make flash-release` puts the
-current beta (or `VER=stable`, or a version) back on over USB and keeps every save; from then on the board
-updates over wifi again.
+The default source build (`dev`) stays on the board until a USB flash.
+`make flash-release` returns to a published version and keeps both save stores.
+For a test build that should receive subsequent releases, set
+`PLATFORMIO_BUILD_FLAGS='-DPORTHOLE_VERSION=\"test-X.Y.Z\"'` with the newest
+release tag included in the checkout. Only use this for changes compatible
+with subsequent releases. The board identifies itself as a test build and
+accepts a strictly newer release on its usual channel. That release can
+remove unpublished features.
+
+### Wireless update limits
+
+Both OTA slots on shipped boards hold 8,323,072 bytes each. `make flash-report`
+counts the complete firmware binary. Builds, release packaging and USB
+installation check the slot size. The board streams a known-length image
+into the other slot and verifies it before selecting it for the next boot.
+A pending image must draw a frame and pass the update memory check before
+confirming itself and opening the second save store. Rollback protects that
+first boot up to confirmation. USB installs select the first slot directly.
+
+Updates use internal flash. A microSD card adds room for game assets only.
+Without matching media, Island offers Home and Retry. The launcher and the
+other games remain available.
 
 On first boot the clock is set from the build time. To set it exactly, send `T<epoch>` over serial
 using local wall-clock seconds in the selected zone (the RTC stores UTC). For example, on a

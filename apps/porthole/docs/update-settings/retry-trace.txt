@@ -1,0 +1,28 @@
+reset
+profile Sam 8
+sys version test-0.49.23
+reboot
+wait 700
+snap retry-00-picker
+down 80 16
+wait 1350
+snap retry-01-partial
+up
+wait 5200
+snap retry-02-cancel
+tap 80 80
+wait 460
+snap retry-03-wake
+down 81 14
+wait 700
+up
+wait 460
+snap retry-04-released
+down 79 13
+wait 5000
+up
+wait 460
+snap retry-05-settings
+tap 137 109
+wait 460
+snap retry-06-updates

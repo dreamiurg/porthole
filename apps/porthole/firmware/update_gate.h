@@ -1,7 +1,14 @@
 // A worker cannot touch flash until the loop has installed the SRAM-backed progress display.
 #pragma once
 #include <atomic>
+#include <stddef.h>
+
 namespace net {
+// The response must be one complete image that fits the actual inactive slot.
+inline bool fitsUpdate(int status, int length, size_t capacity) {
+  return status == 200 && length > 0 && size_t(length) <= capacity;
+}
+
 class UpdateGate {
  public:
   void request() { state.store(WAITING); }

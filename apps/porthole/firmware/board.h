@@ -10,6 +10,7 @@ namespace board {
 constexpr int LCD_W = 480, LCD_H = 480;
 
 void init();
+bool openNvs2();   // only after OTA acceptance: may migrate the older telemetry partition
 // Where the board is (crumb.h), kept through a reset for the boot after a crash. stage(): the loop's phase; job(): the
 // radio job on core 0 (crumb::NO_JOB when none); screen(): the shell's screen name, copied only when it changes.
 void stage(crumb::Stage s);

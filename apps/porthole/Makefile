@@ -402,12 +402,14 @@ web: $(KIWI_H)
 # PlatformIO exits 0 on its own "Warning!" lines (an unknown platformio.ini option, say); the wrapper fails on them.
 firmware:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware
+	$(PY) ../../tools/ota_size.py .pio/build/firmware/firmware.bin
 
 flash-report: firmware
 	$(PY) tools/flash_report.py
 
 factory:
 	../../tools/fail-on-warning.sh '^Warning!' pio run -e firmware -t factory
+	$(PY) ../../tools/ota_size.py .pio/build/firmware/firmware.bin
 
 # safe_flash backs up the saves and refuses a build older than the board, then runs the upload (tools/safe_flash.py).
 flash: firmware  # build first: after the backup the board waits in its bootloader for the upload

@@ -160,11 +160,16 @@ inline bool parseVersion(const char* s, int v[3]) {
   return *s == 0;
 }
 
-// True when a is a strictly newer release than b. A dev build (b unparsable) is never offered anything, and an
-// unparsable a is never newer: devices only move forward between real releases.
+// Local builds stay on "dev" unless explicitly based on a release for field testing.
+// Only the installed version can have this label. A channel must always offer a real release.
+inline const char* releaseBase(const char* installed) {
+  return installed && !strncmp(installed, "test-", 5) ? installed + 5 : installed;
+}
+
+// True when a is strictly newer than the installed release base.
 inline bool newer(const char* a, const char* b) {
   int x[3], y[3];
-  if (!parseVersion(a, x) || !parseVersion(b, y)) return false;
+  if (!parseVersion(a, x) || !parseVersion(releaseBase(b), y)) return false;
   for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] > y[i];
   return false;
 }

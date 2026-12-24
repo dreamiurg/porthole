@@ -9,7 +9,7 @@ namespace fastmem {
 // Internal RAM a wireless update needs: its screen's 19 chunks of 3840 bytes (main.cpp static_asserts the sum), then
 // wifi and TLS (on the board those took about 28 KB more, with 77 KB still free).
 constexpr size_t UPDATE_PICTURE = 19 * 3840, UPDATE_HEADROOM = 48 * 1024, UPDATE_RAM = UPDATE_PICTURE + UPDATE_HEADROOM;
-constexpr size_t TLS_BLOCK = 45000;   // one contiguous block a TLS handshake needs (net.cpp's MIN_HEAP)
+constexpr size_t TLS_BLOCK = 45000;   // one contiguous block a TLS handshake needs
 
 using Recall = void (*)(void* owner);
 // n bytes of internal RAM, not zeroed, or null (keep the buffer where it is): dark, a loan already out, or too little

@@ -1250,6 +1250,13 @@ static void versions() {
   assert(!shell::newer("v0.15.0", "0.15.0") && !shell::newer("0.15.0", "v0.15.0"));   // equal: no update
   assert(shell::newer("1.0.0", "0.99.99"));
   assert(!shell::newer("0.16.0", "dev") && !shell::newer("dev", "0.15.0") && !shell::newer("0.16", "0.15.0"));
+  // Only installed test builds can name a release base. A channel must still offer a real release.
+  assert(shell::newer("0.50.0", "test-0.49.23"));
+  assert(!shell::newer("0.49.23", "test-0.49.23"));
+  assert(!shell::newer("0.49.22", "test-0.49.23"));
+  assert(!shell::newer("0.50.0", "test-dev"));
+  assert(!shell::newer("test-0.50.0", "0.49.23"));
+  assert(!shell::parseVersion("test-0.49.23", v));
   // A release that started and rolled back is not downloaded again; anything else is, older or newer.
   assert(shell::rolledBack("0.30.0", "0.30.0", true));
   assert(!shell::rolledBack("0.30.1", "0.30.0", true) && !shell::rolledBack("0.29.5", "0.30.0", true));

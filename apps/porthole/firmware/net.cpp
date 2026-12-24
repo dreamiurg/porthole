@@ -32,7 +32,7 @@
 #include <math.h>
 #include <memory>
 #include "board.h"
-#include "psram.h"
+#include "fastmem.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
 #include "esp_rom_sys.h"
@@ -63,7 +63,6 @@ const uint32_t WIFI_MS = 20000;                    // to join the network
 const uint16_t HTTP_MS = 15000;                    // TCP connect, and the longest wait for the next bytes
 const unsigned long TLS_S = 15;                    // TLS handshake, seconds
 const size_t CHUNK = 4096;                         // one flash sector per write
-const uint32_t STACK = 10240;                      // bytes; the Arduino loop task does HTTPS in 8192
 
 struct Wifi { char ssid[33]; char pass[65]; };
 
@@ -156,7 +155,7 @@ struct Psram : ArduinoJson::Allocator {
   void* reallocate(void* p, size_t n) override { return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
 } g_psram;
 
-bool isRelease() { int v[3]; return shell::parseVersion(PORTHOLE_VERSION, v); }
+bool hasReleaseBase() { int v[3]; return shell::parseVersion(shell::releaseBase(PORTHOLE_VERSION), v); }
 
 // One HTTPS client set up the same way for every request: the CA bundle, timeouts, redirects and a User-Agent that
 // names the firmware version. Redirects are followed here, not by HTTPClient: GitHub sends a release asset from github.com to
@@ -253,10 +252,15 @@ bool download(const char* ver) {
   Https c;
   int code = c.get(url), size = c.http.getSize();
   if (checkStopped()) return false;
+  const auto* slot = esp_ota_get_next_update_partition(nullptr);
+  if (!slot || slot == esp_ota_get_running_partition() || !fitsUpdate(code, size, slot->size)) {
+    Serial.printf("[net] update refused: HTTP %d, %d bytes, spare %lu\n", code, size, slot ? (unsigned long)slot->size : 0UL);
+    return false;
+  }
   Serial.printf("[net] downloading %s: %d bytes\n", ver, size);
   setState(shell::UP_DOWNLOADING);
   // A known size, never UPDATE_SIZE_UNKNOWN: that erases the whole 7.9 MB slot first, stalling both cores.
-  bool ok = code == 200 && size > 0 && Update.begin((size_t)size) && stream(c.http, (size_t)size) && finishDownload();
+  bool ok = Update.begin((size_t)size) && stream(c.http, (size_t)size) && finishDownload();
   if (ok) return true;
   if (!g_woke) Serial.printf("[net] download failed: %s\n", Update.errorString());   // a wake is not a failure
   if (Update.isRunning()) Update.abort();   // never begun, abort() would drive Update's unset LED pin: GPIO0
@@ -564,7 +568,6 @@ void lookup() {
 const char* const ADSB = "https://opendata.adsb.fi/api/v3/lat/%.2f/lon/%.2f/dist/%d";   // dist: nautical miles
 const char* const ROUTES = "https://api.adsbdb.com/v0/callsign/";
 const uint32_t RADAR_MS = 5000;      // a poll every 5 s (adsb.fi allows one a second)
-const uint32_t MIN_HEAP = 45000;     // internal bytes a TLS handshake needs; below it a poll is skipped, not failed
 const double KM_PER_DEG = 111.0, DEG = M_PI / 180;
 
 std::atomic<bool> g_want{false};     // started and not stopped (main loop writes)
@@ -731,7 +734,7 @@ void publish() {   // g_seen, with the routes known so far, becomes what read() 
 
 // A TLS handshake needs one big block, not just enough free bytes in all: hours of polling can fragment the heap.
 bool heapOk() {
-  if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= MIN_HEAP) return true;
+  if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= fastmem::TLS_BLOCK) return true;
   Serial.println("[radar] heap low: request skipped");
   return false;
 }
@@ -1041,7 +1044,7 @@ void takeTelemetryResult(uint32_t ms) {
 }
 bool telemetryDue(uint32_t ms) {
   return g_tbody && g_tq.on() && g_tq.size() && g_ssid[0] && (int32_t)(ms - g_nextTelem) >= 0 &&
-         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= MIN_HEAP;   // TLS needs room
+         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= fastmem::TLS_BLOCK;   // TLS needs room
 }
 // Main loop: a finished send's result, then the next send when one is due and the radio is free.
 void telemetryTick(uint32_t ms) {
@@ -1200,7 +1203,7 @@ void Updater::begin(uint32_t (*utcNow)()) {
 static uint32_t g_triedDay = UINT32_MAX;   // the day tick() last tried to start the daily check
 static uint32_t today() { return timezones::local(g_now()) / 86400u; }
 bool Updater::checkDue() {   // not on a dev build, without wifi, or once today's has run
-  return isRelease() && g_ssid[0] && status().lastCheck / 86400u != today();
+  return hasReleaseBase() && g_ssid[0] && status().lastCheck / 86400u != today();
 }
 
 void Updater::tick(uint32_t ms) {

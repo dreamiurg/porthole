@@ -353,7 +353,7 @@ static bool foreignBytes(const esp_partition_t* cd) {
   }
   return false;
 }
-static bool openNvs2() {
+bool openNvs2() {
   const esp_partition_t* cd = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, nullptr);
   if (!cd || cd->size != stores::LOG_BYTES + stores::NVS2_BYTES) return false;   // another table: no second store
   g_nvs2 = *cd;
@@ -365,7 +365,7 @@ static bool openNvs2() {
     // The first boot of the split: the whole partition was the telemetry log. Erased whole, once: the log's lower half
     // too, so its restore never meets a ring cut in two (events whose 'sent' mark was in the upper half would go again)
     // and no old event stays on flash past an Off. At most one batch of unsent events is lost. Before net.cpp opens the
-    // log: init() runs first. A real nvs2 never has such bytes, so this never erases a kid's save.
+    // log: setup() calls this first. A real nvs2 never has such bytes, so this never erases a kid's save.
     Serial.println("[nvs2] the old telemetry log is there: erasing the coredump partition once");
     if (esp_partition_erase_range(cd, 0, cd->size) != ESP_OK) return false;
   }
@@ -430,7 +430,6 @@ void init() {
   nvs_stats_t st;
   if (nvs_get_stats(nullptr, &st) == ESP_ERR_NVS_NOT_INITIALIZED) g_nvsInit = nvs_flash_init();
   if (g_nvsInit != ESP_OK) Serial.printf("[nvs] not opened: %s; saves are off, nothing erased\n", esp_err_to_name(g_nvsInit));
-  openNvs2();
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
   uint8_t cfg = 0x00; i2cWrite(EXP_ADDR, EXP_CFG, &cfg, 1);   // all expander pins output
   g_expOut = (uint8_t)((1 << EX_LCD_RST) | (1 << EX_TP_RST) | (1 << EX_LCD_CS) | (1 << EX_SD_CS));  // buzzer off

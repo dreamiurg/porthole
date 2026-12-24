@@ -56,6 +56,8 @@ runs:
         mkdir -p "$dist"
         cp "$image" "$dist/$APP-$VERSION-factory.bin"
         cp "$(dirname "$image")/firmware.bin" "$dist/$APP-$VERSION-ota.bin"
+        # Use the current guard even when promoting an older checkout. Both channels use the same slot.
+        if [ "$APP" = porthole ]; then python3 -W error tools/ota_size.py "$dist/$APP-$VERSION-ota.bin"; fi
         # The image must say its version: one that lost the flag above says "dev", and a board that installs a "dev"
         # image never checks for updates again. The text is the update check's user agent (firmware/net.cpp).
         if ! grep -aFq "$APP/$VERSION (+https" "$dist/$APP-$VERSION-ota.bin"; then

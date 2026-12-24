@@ -12,6 +12,7 @@
 #endif
 
 namespace net {
+inline constexpr uint32_t STACK = 10240;   // network worker stack in bytes, also reserved by the boot probe
 
 class Updater final : public shell::System {
  public:
