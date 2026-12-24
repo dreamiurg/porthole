@@ -15,10 +15,13 @@ code outside the games may use either; a new public header goes here, with no fo
 ## Services
 
 `services.h` is every device service a game may call, as one plain-C table of function pointers: telemetry, the radio
-between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell hands it to each game as
-`AppEnter::svc`. New code calls that table
-(`telemetry::emit(svc, ...)` and `telemetry::roundFinished(svc, ...)` in `telemetry.h` do it with the usual props); the C++ calls in the headers above reach the same services and stay until
-the last game has moved over. `svc.h` is the table's radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game was built.
+between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell
+hands it to each game as `AppEnter::svc`, and new code calls it there. Two helpers wrap it: `telemetry.h` sends an event
+or a round with the usual props (`telemetry::emit(svc, ...)`, `telemetry::roundFinished(svc, ...)`), and `svc.h` is its
+radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game
+was built.
+
+The C++ calls without `svc` in the headers above reach the same services and stay until the last game has moved over.
 
 ## Version
 

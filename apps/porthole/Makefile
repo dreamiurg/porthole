@@ -120,6 +120,10 @@ SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
 HOST_LIBS := -lz
 BUILD := build/host
+COV := build/coverage
+FUZZ := build/fuzz
+# Every flavor's objects: plain, sanitizers, coverage, fuzz.
+OBJ_DIRS := $(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj
 KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines.cpp, written by llm/embed.py (below, after clean)
 
 # Every source compiles once per flavor into an object that mirrors the source tree (two games both have a pet.cpp):
@@ -139,7 +143,7 @@ $(BUILD)/asan/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(ASAN))
 # STRICT_INCLUDES: a strict game's own include path, in each flavor's objects.
 define STRICT_INCLUDES
-$(foreach d,$(BUILD)/obj $(BUILD)/asan build/coverage/obj build/fuzz/obj,$(d)/$(1)/%.o): INCLUDES := -Ios/api -I$(1)
+$(foreach d,$(OBJ_DIRS),$(d)/$(1)/%.o): INCLUDES := -Ios/api -I$(1)
 $(BUILD)/lib$(subst /,_,$(1)).a: $(call objs,$(BUILD)/obj,$(wildcard $(1)/*.cpp))
 	rm -f $$@ && $(AR) rcs $$@ $$^
 endef
@@ -265,7 +269,6 @@ chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
 # is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
 #   build/host/asan/test_fuzz --target rally build/fuzz/crashes/rally-crash-...   (the plain build may miss a sanitizer's find)
 # then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
-FUZZ := build/fuzz
 FUZZ_CXX ?= clang++
 FUZZ_SAN := $(ASAN) -fno-sanitize-recover=undefined
 FUZZ_SECONDS ?= 60
@@ -341,7 +344,6 @@ ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL
 # number says nothing about it: the recipe prints how many lines that is.
 # Separate objects keep the .gcno/.gcda names predictable for both gcc and clang. COV_MIN: 98.52% measured
 # (gcc) on 2026-11-09 after the Pets Club farm and shelter landed; raise it as coverage grows, never lower it.
-COV := build/coverage
 COV_MIN := 98.45
 # -O1 as the plain build: the playtests take half the time of -O0, for the same line number (98.9 %, 2026-12-17).
 COV_CXXFLAGS = -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
@@ -438,7 +440,7 @@ clean:
 $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	$(PY) llm/embed.py
 	touch $@
-$(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
+$(foreach d,$(OBJ_DIRS),$(d)/os/lines.o): $(KIWI_H)
 
 .PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)
