@@ -1,0 +1,11 @@
+#!/bin/bash
+# book.sh base.txt prefix N waitms : open book from base, read N pages, snap each, print page/picture
+S=/tmp/claude-0/-home-user/4cd5f42f-2382-5299-a787-bf8fb7889c23/scratchpad/pt
+cp $S/$1 $S/a.txt
+for i in $(seq -w 0 $3); do echo "wait $4
+snap $2$i
+debug
+tap 120 128
+wait 700" >> $S/a.txt; done
+$S/run.sh a.txt 0 >/dev/null
+grep -o 'screen=[a-z_]* pet=\|title="[^"]*" book_level=[0-9]* pages=[0-9]* page=[0-9]*\|picture=[0-9]* pictures=[0-9]*' $S/out.txt | paste - - - | nl
