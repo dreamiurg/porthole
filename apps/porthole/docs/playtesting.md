@@ -279,12 +279,12 @@ a press begins 450 ms after the new screen appeared (`ui::FreshGate`), so a tap 
 | round edge | FAIL | under 85% of a region lies inside radius 80, or its center is more than 70 px from (80,80) | the bezel hides the rim; a target has to be reachable and visibly whole |
 | spacing | WARN | two regions that do not intersect are less than 2 px apart | 0.7 mm between separate targets invites mis-taps |
 | clipped text | FAIL | a corner of a text box is more than 79 px from (80,80) | the bezel cuts the glyphs |
-| contrast | FAIL / WARN | WCAG 2 contrast of the text color on the dominant color under the box, below 2.5 / below 4.0 | new readers need crisp letters; the palette comes from `os/palette.h` (day colors) |
+| contrast | FAIL / WARN | WCAG 2 contrast of the text color on the dominant color under the box, below 2.5 / below 4.0 | new readers need crisp letters; the palette comes from `os/api/palette.h` (day colors) |
 | dead screen | WARN | nothing tappable, on any screen but splash, intro, celebrate and gift | a kid has no way forward or back |
 
 Contrast is skipped when the sampled background equals the text color (the sampler cannot tell). A text drawn
 with `textShadow` is reported with its shadow color noted; the rule still measures the letter color itself.
-Text on the RGB565 surface (`os/font.h`) is logged per line as the logical box that covers it, with real colors: the
+Text on the RGB565 surface (`os/api/font.h`) is logged per line as the logical box that covers it, with real colors: the
 `ui` dump prints `text X Y W H rgb=RRGGBB bg=RRGGBB` instead of `color=I bg=J`, and contrast is computed from those.
 Contact sheets keep 3x-upscaled indexed frames crisp and scale true 480 px frames down smoothly.
 

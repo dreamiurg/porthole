@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "launcher.h"
-#include "lines.h"
+#include "lines_writer.h"
 #include "news_entries.h"
 #include "save.h"
 #include "shell_sprites.h"
@@ -76,7 +76,7 @@ void Shell::go(Screen s) {
   if (!wizardStep(s)) wizard_ = false;
   screen_ = s; screenMs_ = ms_; titleMs_ = 0; toastUntil_ = pinWrongUntil_ = pinCalmUntil_ = pinNudgeUntil_ = ms_; in_.tap = in_.pressed = in_.longPress = false;   // a tap acts on one screen only
   const bool pad = (s >= SH_PIN_SET && s <= SH_PIN) || (s >= SH_SYS_PIN && s <= SH_SYS_PIN_AGAIN);
-  // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/ui.h).
+  // A keypad, and the faces after the name's OK, take a quick tap away from the finger that opened them (os/api/ui.h).
   if (pad || (s == SH_AVATAR && screen0 == SH_NAME)) gate_.shownAt(ms_, in_.x, in_.y); else gate_.shown(ms_);
   grownUpNew_ &= s != SH_PICK;
   editing_ &= editStep(s);

@@ -1,5 +1,5 @@
 // Where a sentence goes on the round screen (ukrainian.cpp draws it, host/test_pets_uk.cpp checks every sentence fits).
-// Logical 160x160, drawn x3; text in Andika 36 (os/uk_fonts.h) at native size. Top to bottom inside a circle of
+// Logical 160x160, drawn x3; text in Andika 36 (os/api/uk_fonts.h) at native size. Top to bottom inside a circle of
 // radius R: the round's dots, the sentence in up to two lines, one line of the translation built so far (the tail of
 // it, after an ellipsis, once it is longer), then the tiles in up to three rows. Built, the translation takes the
 // tiles' place in up to two lines over a check.

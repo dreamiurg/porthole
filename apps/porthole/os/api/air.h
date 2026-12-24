@@ -40,21 +40,4 @@ struct Snapshot {
   Plane planes[MAX_PLANES];
 };
 
-class Feed {
- public:
-  // Starts (or keeps) fetching planes within radiusKm of the spot; a second call only changes the radius.
-  virtual void start(float radiusKm) = 0;
-  virtual void stop() = 0;                // the radio goes back to the updater
-  virtual void read(Snapshot& out) = 0;   // a consistent copy, any time
-  virtual bool spot(double* lat, double* lon) = 0;   // false when none is set
-
- protected:
-  ~Feed() = default;
-};
-
-// The one feed, set by the firmware or the sim before the shell starts; nullptr reads as S_OFF.
-inline Feed*& feedSlot() { static Feed* f = nullptr; return f; }
-inline void setFeed(Feed* f) { feedSlot() = f; }
-inline Feed* feed() { return feedSlot(); }
-
 }  // namespace air

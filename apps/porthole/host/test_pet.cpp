@@ -638,7 +638,7 @@ static int dbg(Game& g, const char* key) {
 static void rightPuzzles(Finger& f, Game& g) {
   for (int n = 0; n < learn::puzzles::ROUND; n++) {
     assert(dbg(g, "asked") == n && dbg(g, "answered") == -1);
-    f.hold(false, 0, 0, 3000);   // a kid's time to read it: an answer faster is a guess (os/skills.h)
+    f.hold(false, 0, 0, 3000);   // a kid's time to read it: an answer faster is a guess (os/api/skills.h)
     f.tap(41 + 39 * dbg(g, "answer"), 105); assert(dbg(g, "answered") >= 0);
     f.tap(80, 133);
   }
@@ -653,7 +653,7 @@ static void rightReads(Finger& f, Game& g) {
   }
 }
 // Puzzles and little reads from the Play menu: a round of five right puzzles moves the strand's level up and pays the
-// kid's wallet at its end, three right reads too (os/skills.h); the Hats page sells a hat not found yet for stars.
+// kid's wallet at its end, three right reads too (os/api/skills.h); the Hats page sells a hat not found yet for stars.
 static void learningPaysStars() {
   static Game g;
   const uint32_t t = day0 + 5 * 86400;
@@ -667,7 +667,7 @@ static void learningPaysStars() {
   f.tap(80, 68); assert(!strcmp(g.screenName(), "puzzle") && dbg(g, "strand") == 0);
   rightPuzzles(f, g);
   Save got = taken(g);
-  // A new kid calibrates: five right jump the level up 1, 2, 4... (os/skills.h), at a flat 40 points each: 200 points,
+  // A new kid calibrates: five right jump the level up 1, 2, 4... (os/api/skills.h), at a flat 40 points each: 200 points,
   // 2 stars, and the day's first stars count twice.
   assert(dbg(g, "right") == 5 && wallet == 4 && got.puzzlesRight == 5 && got.puzzleLevels[0] == learn::puzzles::LEVELS[0] && !got.puzzleReviewCount);
   f.hold(false, 0, 0, 1000); f.tap(80, 129); assert(!strcmp(g.screenName(), "puzzles"));

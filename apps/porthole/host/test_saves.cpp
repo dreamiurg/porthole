@@ -107,7 +107,7 @@ static void older(App* a) {
 }
 
 // What an older build meets after a newer one was flashed over: this game's own save, one version on. Every saving
-// game's save is a whole one to os/save.h, so the shell keeps the newer one against whatever the game hands it next.
+// game's save is a whole one to os/api/save.h, so the shell keeps the newer one against whatever the game hands it next.
 static int fromNewer(App* a, const Blob& b0) {
   CHECK(os::save::sealed(b0.d, b0.n));
   Blob b = b0, mine; mine.n = 0;

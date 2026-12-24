@@ -1,17 +1,16 @@
 // The one table behind AppEnter::svc (os/api/services.h), over the services the firmware, the sim or a test installed:
-// telemetry's queue, lan::radio(), air::feed(), spool::station(), trace::sink(). Looked up on every call, so what is
+// telemetry's queue, lan::radio(), air::feed(), spool::scanner(), trace::sink(). Looked up on every call, so what is
 // installed later counts.
 #include "api/services.h"
 #include <new>
 #include <stddef.h>
 #include <string.h>
 #include <type_traits>
-#include "air.h"
 #include "fastmem.h"
-#include "lan.h"
-#include "lines.h"
-#include "spools.h"
-#include "telemetry.h"
+#include "installed.h"
+#include "lines_writer.h"
+#include "spool_scanner.h"
+#include "telemetry_queue.h"
 #include "trace.h"
 
 namespace {
@@ -45,13 +44,13 @@ int32_t linesAsk(const pt_ask* a) {
 }
 
 int32_t spoolsAt(int32_t i, pt_spool* out) {
-  const spool::Station* s = spool::station();
+  const spool::Scanner* s = spool::scanner();
   if (!s || i < 0 || i >= s->log().count()) return 0;
   memcpy(out, &s->log().at(i), sizeof *out);
   return 1;
 }
 int32_t spoolsLan(char* addr, size_t n) {
-  if (spool::Station* s = spool::station()) return s->lan(addr, n);
+  if (spool::Scanner* s = spool::scanner()) return s->lan(addr, n);
   if (n) addr[0] = 0;
   return spool::LAN_OFF;
 }
@@ -85,16 +84,16 @@ constexpr void addLines(pt_services& t) {
   t.lines_stop = lines::stop;
 }
 constexpr void addSpools(pt_services& t) {
-  t.spools_present = [] { return (int32_t)(spool::station() != nullptr); };
-  t.spools_open = [](uint32_t ms) { if (spool::Station* s = spool::station()) s->open(ms); };
-  t.spools_close = [] { if (spool::Station* s = spool::station()) s->close(); };
-  t.spools_update = [](uint32_t ms, uint32_t now) { if (spool::Station* s = spool::station()) s->update(ms, now); };
-  t.spools_status = [] { spool::Station* s = spool::station(); return (int32_t)(s ? s->status() : spool::S_READY); };
-  t.spools_replaced = [] { spool::Station* s = spool::station(); return (int32_t)(s && s->replaced()); };
-  t.spools_again = [] { spool::Station* s = spool::station(); return (int32_t)(s && s->again()); };
-  t.spools_has_salt = [] { spool::Station* s = spool::station(); return (int32_t)(s && s->hasSalt()); };
-  t.spools_count = [] { spool::Station* s = spool::station(); return (int32_t)(s ? s->log().count() : 0); };
-  t.spools_newest = [] { spool::Station* s = spool::station(); return (int32_t)(s ? s->log().newest() : -1); };
+  t.spools_present = [] { return (int32_t)(spool::scanner() != nullptr); };
+  t.spools_open = [](uint32_t ms) { if (spool::Scanner* s = spool::scanner()) s->open(ms); };
+  t.spools_close = [] { if (spool::Scanner* s = spool::scanner()) s->close(); };
+  t.spools_update = [](uint32_t ms, uint32_t now) { if (spool::Scanner* s = spool::scanner()) s->update(ms, now); };
+  t.spools_status = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s ? s->status() : spool::S_READY); };
+  t.spools_replaced = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s && s->replaced()); };
+  t.spools_again = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s && s->again()); };
+  t.spools_has_salt = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s && s->hasSalt()); };
+  t.spools_count = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s ? s->log().count() : 0); };
+  t.spools_newest = [] { spool::Scanner* s = spool::scanner(); return (int32_t)(s ? s->log().newest() : -1); };
   t.spools_at = spoolsAt;
   t.spools_lan = spoolsLan;
 }

@@ -73,8 +73,7 @@ Spool fromInfo(const Tag& t, const bambu::Info& i) {
   return s;
 }
 
-Station* station() { return scanner(); }
-int Scans::newest() const {
+int Log::newest() const {
   int best = -1;
   for (int i = 0; i < n_; i++)
     if (best < 0 || rec_[i].seq > rec_[best].seq) best = i;

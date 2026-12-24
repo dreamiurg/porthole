@@ -464,7 +464,7 @@ void action(const ui::Box& b, int item, int count, bool lit, bool full) {
   outlined(cx + inward * 20 - 12, cy + 12, n, 3, count ? CREAM : DIM);   // the count, toward the middle
   if (full) { const int w = textWidth("Full", 2); outlined(cx + inward * 8 - w / 2, cy - 70, "Full", 2, GOLD); }
 }
-// The how-to card's and the callouts' look (os/howto.h): Rally's colors and font.
+// The how-to card's and the callouts' look (os/api/howto.h): Rally's colors and font.
 void cardText(const char* s, int cx, int y, uint16_t c, bool big) { ink(cx - textWidth(s, big ? 3 : 2) / 2, y, s, big ? 3 : 2, c); }
 const howto::Look LOOK = {rgb888_to_565(CREAM), rgb888_to_565(GOLD), rgb888_to_565(PLATE_HI), rgb888_to_565(CREAM),
                           rgb888_to_565(PLATE), rgb888_to_565(SKIN), rgb888_to_565(INK), cardText};
@@ -736,7 +736,7 @@ void gripTogether(const View& v) {
   }
   readyRow(v, 312);
 }
-// The ring page: alone, the how-to card (os/howto.h) in Rally's colors; together, the ring round a wheel in two hands
+// The ring page: alone, the how-to card (os/api/howto.h) in Rally's colors; together, the ring round a wheel in two hands
 // with everyone's faces under it. No Go: a full ring starts the race (together: this kid is ready).
 void calibratePage(const View& v) {
   gfx565::clear(rgb888_to_565(INK));

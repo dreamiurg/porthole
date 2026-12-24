@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert lv_font_conv 1.5.3 C output into a game's generated/fonts.h (os/font.h tables, no LVGL).
+"""Convert lv_font_conv 1.5.3 C output into a game's generated/fonts.h (os/api/font.h tables, no LVGL).
 
     python3 tools/fontconv.py [--game biscuit|tiltfc|radar|adult|cards|cardsbig|spools|uk] fontN.c ...
 

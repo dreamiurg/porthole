@@ -4,34 +4,14 @@
 #   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest same chaos art webemu web clean)
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
-# launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
+# launcher; games/<name>/ compile against os/api/ only. Every directory under games/ is built in: a game includes its own
 # headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I. and, for the
 # public headers a game's own header names, -Ios/api.
 INCLUDES := -Ios -Ios/api -Ishell -I.
-# The games and add-ons that reach the runtime only through os/api/ and AppEnter::svc. Each compiles in every host build
-# with nothing but os/api/ and its own folder on the include path (STRICT_INCLUDES below), and `make lint` holds it to
-# that (tools/boundary.py --strict). One a line, sorted.
-STRICT := \
-  addons/spools \
-  games/biscuit \
-  games/dawn \
-  games/invisible-life \
-  games/kaleidoscope \
-  games/kiwi \
-  games/living-kingdom \
-  games/marble-kick \
-  games/pets-club \
-  games/plane-radar \
-  games/pumpkin-hide-seek \
-  games/racing \
-  games/rimshot \
-  games/sand-jar \
-  games/starfighter \
-  games/tangle \
-  games/tilt-fc \
-  games/times-cards \
-  games/toy-town-life \
-  games/windup
+# The games and add-ons. Each reaches the runtime only through os/api/ and AppEnter::svc: it compiles in every host build
+# with nothing but os/api/ and its own folder on the include path (GAME_INCLUDES below), and `make lint` holds it to that
+# (tools/boundary.py --strict).
+GAMES := $(patsubst %/,%,$(wildcard addons/*/ games/*/))
 # Warnings are errors in every host build: sim, snap, snap-asan, the tests and the coverage objects.
 WARNINGS := -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers
 # -ffp-contract=off: Apple clang fuses a*b+c into one FMA by default, gcc on x86 does not, so the same seeded match
@@ -88,7 +68,7 @@ test_kingdom_shell_SRC := $(OS_SRC) $(wildcard shell/*.cpp) $(wildcard games/liv
 test_kingdom_reader_SRC := $(OS_SRC) games/living-kingdom/reader.cpp
 test_marble_SRC := $(OS_SRC) $(wildcard games/marble-kick/*.cpp)
 test_marble_bot_SRC := $(test_marble_SRC)
-# os/tilt.h is header-only
+# os/api/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
@@ -126,7 +106,7 @@ test_services_SRC := $(OS_SRC)
 test_party_SRC := os/api/party.cpp
 test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
 test_dawn_world_SRC := games/dawn/world.cpp
-test_lines_SRC := os/lines.cpp os/llm.cpp
+test_lines_SRC := os/lines_writer.cpp os/llm.cpp
 test_chaos_party_SRC := os/api/party.cpp
 test_chaos_imu_SRC := $(OS_SRC) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
@@ -143,7 +123,7 @@ COV := build/coverage
 FUZZ := build/fuzz
 # Every flavor's objects: plain, sanitizers, coverage, fuzz.
 OBJ_DIRS := $(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj
-KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines.cpp, written by llm/embed.py (below, after clean)
+KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines_writer.cpp, written by llm/embed.py (below, after clean)
 
 # Every source compiles once per flavor into an object that mirrors the source tree (two games both have a pet.cpp):
 # build/host/obj (the sims and the tests), build/host/asan (snap-asan), build/coverage/obj (coverage). -MMD -MP
@@ -160,14 +140,14 @@ $(BUILD)/obj/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS))
 $(BUILD)/asan/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(ASAN))
-# STRICT_INCLUDES: a strict game's own include path, in each flavor's objects.
-define STRICT_INCLUDES
+# GAME_INCLUDES: a game's own include path, in each flavor's objects.
+define GAME_INCLUDES
 $(foreach d,$(OBJ_DIRS),$(d)/$(1)/%.o): INCLUDES := -Ios/api -I$(1)
 $(BUILD)/lib$(subst /,_,$(1)).a: $(call objs,$(BUILD)/obj,$(wildcard $(1)/*.cpp))
 	rm -f $$@ && $(AR) rcs $$@ $$^
 endef
-$(foreach g,$(STRICT),$(eval $(call STRICT_INCLUDES,$(g))))
-STRICT_LIBS := $(foreach g,$(STRICT),$(BUILD)/lib$(subst /,_,$(g)).a)
+$(foreach g,$(GAMES),$(eval $(call GAME_INCLUDES,$(g))))
+GAME_LIBS := $(foreach g,$(GAMES),$(BUILD)/lib$(subst /,_,$(g)).a)
 # HAVE_SDL only changes host/sim.cpp: the windowed sim shares every other object with snap.
 $(BUILD)/sdl/host/sim.o: host/sim.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(SDL_CFLAGS) -DHAVE_SDL)
@@ -310,7 +290,7 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
-lint: snap $(STRICT_LIBS)
+lint: snap $(GAME_LIBS)
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
 	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
@@ -319,7 +299,7 @@ lint: snap $(STRICT_LIBS)
 	$(PY) tools/test_playtest_runner.py
 	$(PY) tools/same.py --selftest
 	$(PY) tools/boundary.py --selftest
-	$(PY) tools/boundary.py --strict $(STRICT)
+	$(PY) tools/boundary.py --strict
 	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
@@ -454,12 +434,12 @@ monitor:
 clean:
 	rm -rf build
 
-# Kiwi's model as C arrays for os/lines.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
-# flavor's lines.o waits for it; its -MMD dependency file takes over after the first build.
+# Kiwi's model as C arrays for os/lines_writer.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
+# flavor's lines_writer.o waits for it; its -MMD dependency file takes over after the first build.
 $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	$(PY) llm/embed.py
 	touch $@
-$(foreach d,$(OBJ_DIRS),$(d)/os/lines.o): $(KIWI_H)
+$(foreach d,$(OBJ_DIRS),$(d)/os/lines_writer.o): $(KIWI_H)
 
 .PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

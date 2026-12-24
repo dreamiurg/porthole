@@ -402,7 +402,7 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 
 // The finish: everyone on Results agrees on every finisher's place, nobody in a race shares one, stars once each. Five
 // boards can lock as two parties, two races each with a 1st: a split, counted. One race split in two fails in every
-// room unless a board went dark (os/party.h heals a party split by a lost host); sides split before GO race apart by
+// room unless a board went dark (os/api/party.h heals a party split by a lost host); sides split before GO race apart by
 // design. A shared or disputed place fails in every room where boards must agree.
 // A board went dark: woken after the others had gone, it may race in a second party, which is fair.
 // Or the host lost power while a kid was paused (the paired pause): the others may each carry on as their own race.

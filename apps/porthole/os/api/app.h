@@ -26,7 +26,7 @@ class NewSpots {
   ~NewSpots() = default;
 };
 
-// When to teach the game (the how-to card, os/howto.h; the shell's rule is shell/teach.h): due() for every open in demo
+// When to teach the game (the how-to card, os/api/howto.h; the shell's rule is shell/teach.h): due() for every open in demo
 // mode, and on a profile until it finishes a first round of this game, and again after two weeks away. A game asks it
 // in enter() and calls done() when a round ends finished (not quit). A due game also goes straight to play: its pickers,
 // garages, level maps, difficulty and title pages wait until after that round.
@@ -43,7 +43,7 @@ class Teach {
 // saves[i] belongs to all[i]; a game may read other profiles' saves (Paw Street) but only writes who's.
 // daylight: the kid picked a brightness on the launcher, so the game draws day whatever the clock says (tint() returns
 // TINT_DAY, no night scenes); false is Auto, the light follows the clock. A game's own night (a pet asleep) still holds.
-// stars: who's star balance (os/stars.h), kept and saved by the shell; nullptr when there is none (tests).
+// stars: who's star balance (os/api/stars.h), kept and saved by the shell; nullptr when there is none (tests).
 // avatars: the shell's avatar pictures, Profile::avatar indexing them (modulo avatarCount), for a game that shows who
 // is playing (Rally's race together); nullptr in tests.
 // news: who's new dots inside this game (NewSpots); nullptr in tests.
@@ -52,7 +52,7 @@ struct AppEnter {
   uint32_t* stars;
   const gfx::Sprite* avatars = nullptr;
   int avatarCount = 0;
-  skills::Book* book = nullptr;   // the kid's skill ratings (os/skills.h); null in tests that need none
+  skills::Book* book = nullptr;   // the kid's skill ratings (os/api/skills.h); null in tests that need none
   NewSpots* news = nullptr;
   // A quick break between another game's rounds (the shell's warm-up, shell/warmup.cpp): this many questions, each
   // asked until it is right (App::quizState). 0: the game itself, opened from the launcher. Only a game whose quiz() is true is entered so.
@@ -70,7 +70,7 @@ struct AppEnter {
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the
-// full 480x480 RGB565 panel (gfx565::fb, os/gfx565.h). An RGB565 render() must leave the whole target correct, knowing
+// full 480x480 RGB565 panel (gfx565::fb, os/api/gfx565.h). An RGB565 render() must leave the whole target correct, knowing
 // the target is one of the panel's two buffers, and every present flips them, an indexed frame's too: the target holds
 // the frame from two presents ago. An indexed present (the game's own or the shell's) overwrites a buffer with its
 // upscaled frame, so after any indexed present, or right after enter(), treat both buffers as unknown. Painting every
@@ -96,7 +96,7 @@ class App {
   virtual bool asleep() const = 0;               // backlight dimming policy
   virtual bool soundOn(uint32_t ms) = 0;         // the shell gates this with the profile's mute
   // true when there is something to write for `who`. The shell keeps what is stored instead when that is this game's
-  // save from a newer firmware (os/save.h: the first eight bytes are magic, version, size; a crc32 of all before it
+  // save from a newer firmware (os/api/save.h: the first eight bytes are magic, version, size; a crc32 of all before it
   // ends the blob), and never erases a save: *len 0 writes nothing.
   virtual bool takeSave(const void** data, size_t* len, bool allowed) = 0;
   // A moment that must survive a power cut (a story's decision, Pets Club's farm and adoption) asks for a checkpoint

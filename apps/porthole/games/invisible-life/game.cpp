@@ -32,7 +32,7 @@ constexpr uint16_t GOOD = rgb(0x3caa50), MISS = rgb(0xd25a46), GOLD = rgb(0xffc8
 constexpr uint16_t SPARK_COLORS[4] = {GOLD, GLOW, rgb(0x9be6a0), rgb(0xffa0c8)};
 constexpr uint16_t KEY = 0xF81F;   // tools/invisible_art.py KEY: a clear pixel of an item
 // Logical px (physical / 3). The home button sits where every game has it.
-constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/api/ui.h)
 constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 62, 54, 22}, {83, 62, 54, 22}, {23, 87, 54, 22}, {83, 87, 54, 22}};
 // Physical px from here on. The bins of the film frame as tools/invisible_art.py places them (BINS), standing on
 // y = 372, labels under.

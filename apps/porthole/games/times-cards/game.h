@@ -55,7 +55,7 @@ class Game final : public App {
   skills::Book* book_ = nullptr;   // the kid's skill ratings (AppEnter::book), or own_ when the shell gives none
   skills::Book own_{};
   NewSpots* news_ = nullptr;   // the kid's new dots (AppEnter::news): Fast! keeps one until tapped
-  skills::Round pay_{};   // this round's points toward stars (os/skills.h)
+  skills::Round pay_{};   // this round's points toward stars (os/api/skills.h)
   int paid_ = 0;          // the stars the last finished round paid, bonuses included
   bool home_ = false, dirty_ = false;
   uint8_t warmup_ = 0;   // AppEnter::warmup: a round of this many cards, then QUIZ_OVER (the shell goes back to its game)

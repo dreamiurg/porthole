@@ -1,7 +1,7 @@
 // Steering a trail by tilting the board (docs/tangle/steering.md): rate control, the tilt from the round's neutral
-// sets how fast the trail turns. Held like a wheel (os/steer.h's WHEEL grip, upright or in the puck), turning it about
+// sets how fast the trail turns. Held like a wheel (os/api/steer.h's WHEEL grip, upright or in the puck), turning it about
 // the glass steers, right of the trail's nose; held in the hands, the trail turns toward the way the board is tipped,
-// on the screen. The filter and the axes are os/steer.h's, shared with every game steered by tilt; the numbers are
+// on the screen. The filter and the axes are os/api/steer.h's, shared with every game steered by tilt; the numbers are
 // Tangle's own (tune.h).
 #pragma once
 #include <math.h>

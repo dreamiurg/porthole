@@ -1,6 +1,6 @@
 // Ukrainian words, the Puzzles screen's fourth button (the design page "Українська в Porthole", 2026-11-21): rounds of
 // five questions, the three exercises taking turns (ukrainian.h), at the kid's own level in the shared skills engine
-// (os/skills.h, WORDS_UK), which calibrates a new kid from the easiest word up and pays the round's stars at its end. A
+// (os/api/skills.h, WORDS_UK), which calibrates a new kid from the easiest word up and pays the round's stars at its end. A
 // missed word comes back as a meaning on a later day. No timer on screen: the time only tells a guess and a slow read.
 // From step 3 two of the five are sentences (sentences_uk.h, the "Sentence builder" page, 2026-11-22): the translation
 // built from tiles tapped in order, laid out by sentence_layout.h, rated by READ_UK.
@@ -8,7 +8,7 @@
 // comes by itself; a miss turns red and stays, the right one is not shown, and the kid tries again. Only the first
 // answer rates the word. Five dots stand for the round, and the stars at its end are stars.
 // The frame, the buttons and the English are Pets Club's own 8x8 art on the indexed frame; this screen is RGB565 so
-// the Ukrainian can be Andika (os/uk_fonts.h) drawn over it at native size. Telemetry (os/telemetry.h) gets
+// the Ukrainian can be Andika (os/api/uk_fonts.h) drawn over it at native size. Telemetry (os/api/telemetry.h) gets
 // every answer, so the steps and the calibration can be tuned (docs/superpowers/specs/2026-11-21-ukrainian-telemetry.md).
 #include <stdio.h>
 #include <stdlib.h>

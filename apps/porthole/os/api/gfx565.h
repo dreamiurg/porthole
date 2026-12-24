@@ -1,5 +1,5 @@
 // Full-resolution RGB565 surface: the whole 480x480 panel, one uint16_t per physical pixel, for apps whose
-// surface() is SURFACE_RGB565 (os/app.h). The host owns the pixels: the firmware hands the panel's back buffer to
+// surface() is SURFACE_RGB565 (os/api/app.h). The host owns the pixels: the firmware hands the panel's back buffer to
 // target() before every render, the sim a static array. Coordinates here are physical px; hit tests stay logical
 // (divide by 3), like every other app. Colors are native RGB565 words (rgb888_to_565 in palette.h).
 #pragma once

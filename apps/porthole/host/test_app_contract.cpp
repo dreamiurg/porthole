@@ -1,4 +1,4 @@
-// Self-check of the App contract (os/app.h) for every game in games/apps.h, so a new game is held to it without writing
+// Self-check of the App contract (os/api/app.h) for every game in games/apps.h, so a new game is held to it without writing
 // a test: a store name the device's key store takes, an RGB565 render() that paints the whole round screen when it
 // cannot know what the buffers hold, and a save the shell can keep and hand back. Run: make test
 #include "host/check.h"
@@ -20,7 +20,7 @@ static void forget() {   // what enter() and an indexed present leave: both pane
   g_unknown[0] = g_unknown[1] = true;
 }
 
-// One way home, every game (os/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
+// One way home, every game (os/api/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
 // house or the back arrow in white on it. The games moved to it so far, by store; every game, once all have moved.
 static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing", "kaleido", "windup", dawn::STORE};
 static bool signed565(const App& app) {

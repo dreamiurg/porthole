@@ -3,7 +3,7 @@
 // colour of the team that scores there, teal (the kid's team) against coral, and a low sun in the upper left throwing
 // long shadows to the lower right. Its own flat colors (render.cpp) and Rubik Mono One (generated/fonts.h), shared with no other game.
 //
-// Everything goes through the runtime's clipped span writer (os/canvas.h, which also sets font::clip for the few
+// Everything goes through the runtime's clipped span writer (os/api/canvas.h, which also sets font::clip for the few
 // words), so any rectangle can be repainted alone: the court is computed row by row from the geometry in match.h, no cached image. That is what lets
 // game.cpp repaint only what moved in each of the panel's two buffers. Panel px, absolute (the court's middle is
 // 240,240; match.h's positions are relative to it).
@@ -15,7 +15,7 @@
 #include "match.h"
 
 namespace fc::paint {
-// The clipped painter is the runtime's (os/canvas.h): every draw below, text included, touches only canvas::clip's box.
+// The clipped painter is the runtime's (os/api/canvas.h): every draw below, text included, touches only canvas::clip's box.
 using canvas::Box; using canvas::FULL; using canvas::NONE; using canvas::unite; using canvas::clip;
 
 constexpr int CX = gfx565::CX, CY = gfx565::CY;

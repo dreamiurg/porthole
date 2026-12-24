@@ -169,7 +169,7 @@ class Shell {
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
   Screen screen_ = SH_PICK;
   Input in_{};
-  ui::FreshGate gate_;                             // every screen change ignores touches for a moment (os/ui.h)
+  ui::FreshGate gate_;                             // every screen change ignores touches for a moment (os/api/ui.h)
   char toast_[40] = {0}; uint32_t toastUntil_ = 0;
   shell::SysInfo info_{}; shell::UpdStatus upd_{};   // the system menu's view of sys_, read when a menu screen opens
   shell::Network nets_[shell::MAX_NETWORKS] = {}; int nNets_ = 0;   // the last scan; -1 while it runs

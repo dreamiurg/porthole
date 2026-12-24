@@ -289,7 +289,7 @@ static void tooManyMovers() {
   assert(calls == 1);   // back within N: one whole frame, then nothing changed
 }
 
-// The indexed surface's 8x8 font (os/gfx.h): glyphs trimmed to their ink, a 3 px space, '?' for a byte past ASCII.
+// The indexed surface's 8x8 font (os/api/gfx.h): glyphs trimmed to their ink, a 3 px space, '?' for a byte past ASCII.
 static void indexedFont() {
   uint8_t widths[256];
   for (int c = 0; c < 256; c++) widths[c] = (uint8_t)gfx::glyphWidth((char)c);

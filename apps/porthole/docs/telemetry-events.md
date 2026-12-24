@@ -89,7 +89,7 @@ Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026
 
 ## One line per game: rounds
 
-A game with rounds, races, matches or levels calls `telemetry::roundFinished()` when one ends:
+A game with rounds, races, matches or levels calls `telemetry::roundFinished(svc_, {...})` when one ends:
 
 - `round_finished` {game, level, result, secs, score, + one of the game's own}: `result` is `won`, `lost` or `done`
   (no winner, or no losing); `level` how hard it was; `score` the game's own measure. A teaching
@@ -226,7 +226,7 @@ Before this page (when an event held 6 properties) `uk_sentence` lost `correct` 
 ## Adding an event
 
 - Use `telemetry::emit(svc_, name, {telemetry::P(key, value)...})` (`svc_`: the `AppEnter::svc` the game was handed): a literal name, literal keys, a short text or a number.
-  It is a no-op when telemetry is off or in the sim and tests.
+  It is a no-op when telemetry is off or in the sim and tests. The shell and the firmware call `telemetry::emit(name, ...)` (`os/telemetry_queue.h`).
 - Never a name, a typed word that could be one, or anything a kid typed.
 - Prefer what the shell already sends; a new event answers a question the ones here cannot.
 - Add it to this page in the same change. The anonymous level keeps only `device_started`, `game_opened`,

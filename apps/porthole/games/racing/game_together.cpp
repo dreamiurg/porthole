@@ -1,4 +1,4 @@
-// Rally's race together (together.h, os/party.h): the Game's side of it. The host (the lowest address
+// Rally's race together (together.h, os/api/party.h): the Game's side of it. The host (the lowest address
 // still there and in time) starts each race on the first kid in's last track and runs the rivals; the others drive
 // their own cars among the host's rivals. A race keeps a field of five: the kids and rivals to fill. Races together never touch Best times or
 // the adaptive level: kids racing each other is not a time trial.

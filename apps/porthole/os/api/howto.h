@@ -7,7 +7,7 @@
 // State 2, ring full: the game's two lines (at most five words each) and "Turn to start" / "Tip to start" / "Tap to
 // start"; doing the move starts the game (a tap on the card does too: the start line looks like a button), and the
 // picture rocks to show the move. No word "calibrate". Hands that cannot hold still fill the ring on their average grip.
-// A game that is not teaching (AppEnter::teach, os/app.h, says it was learned) skips state 2: a full ring starts it.
+// A game that is not teaching (AppEnter::teach, os/api/app.h, says it was learned) skips state 2: a full ring starts it.
 // The neutral the ring settled on is the game's calibrated grip. Header for the logic, howto.cpp for the drawing,
 // which takes the game's own colors and text so the card looks like the game. host/test_howto.cpp checks it.
 #pragma once
@@ -120,7 +120,7 @@ class Card {
 
 // The card's look, in the game's own colors (RGB565) and its own text: `text` draws one line centred on cx with its top
 // at y, big (the hold line) or not (the rest). A game's not-big font fits a five-word line in 430 px and the start
-// line in 220. Everything is drawn with os/canvas.h, so a game repainting a clip box gets it right.
+// line in 220. Everything is drawn with os/api/canvas.h, so a game repainting a clip box gets it right.
 struct Look {
   uint16_t ink;      // the lines
   uint16_t accent;   // the ring as it fills, the start pill
@@ -143,7 +143,7 @@ void shade();   // the darkening alone (halves every channel in the clip box)
 
 // Teach a button when it can first be used: a ring that pulses round the real button and one short line (at most five
 // words) in a bubble beside it, over the game as it plays, until the kid uses the button or SHOW_MS pass. Once a visit,
-// and only while the game teaches (Teach::due(), os/app.h): a kid who learned the game never sees it again.
+// and only while the game teaches (Teach::due(), os/api/app.h): a kid who learned the game never sees it again.
 class Callout {
  public:
   static constexpr uint32_t SHOW_MS = 4000;

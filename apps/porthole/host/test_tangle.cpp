@@ -1,5 +1,5 @@
 // Tangle: the rules (crashes, the hop, the self grace, the closing wall, determinism, round length with four bots),
-// the tilt steering from both grips through os/steer.h (signs, dead zone, saturation, pitch ignored), recorded IMU
+// the tilt steering from both grips through os/api/steer.h (signs, dead zone, saturation, pitch ignored), recorded IMU
 // traces through the whole game (a still hand on a noisy sensor, spikes, slow drift, a fast flick), a bot that plays by
 // tilting the board through the same input path as a player (winnable, not twitchy), the app's flow, and every
 // incrementally drawn frame equal to a full repaint.
@@ -157,7 +157,7 @@ static void steering() {
     for (float d = 0; d < 40; d += 0.5f) { const float s = controls::steerOf(rolled(d, n), n, 0); CHECK(s >= last); last = s; }
   }
   CHECK(controls::steerOf({0, 0, -1000}, grip::UPRIGHT, 0) == 0);   // a wheel laid flat steers nothing
-  // Leaned back 45 degrees is a wheel's grip (os/steer.h), and tipping its right edge down still turns right.
+  // Leaned back 45 degrees is a wheel's grip (os/api/steer.h), and tipping its right edge down still turns right.
   CHECK(steer::grip(grip::LEANED) == steer::WHEEL && controls::steerOf(tipped(15, 0, grip::LEANED), grip::LEANED, 0) > 0.2f);
   // Hands: the trail goes the way the board is tipped, on the screen. Heading up the screen (north):
   const float N = -3.14159265f / 2, S = -N;

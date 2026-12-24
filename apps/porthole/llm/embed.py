@@ -1,4 +1,4 @@
-"""Writes llm/generated/kiwi.h: Kiwi's model and its tokenizer as C arrays, for os/lines.cpp.
+"""Writes llm/generated/kiwi.h: Kiwi's model and its tokenizer as C arrays, for os/lines_writer.cpp.
 
   python3 llm/embed.py
 
@@ -28,7 +28,7 @@ def main():
     if os.path.exists(dest):
         with open(dest) as f:
             if f.read() == text:
-                return  # unchanged: the firmware build runs this every time, and lines.cpp need not compile again
+                return  # unchanged: the firmware build runs this every time, and lines_writer.cpp need not compile again
     with open(dest, "w") as f:
         f.write(text)
 

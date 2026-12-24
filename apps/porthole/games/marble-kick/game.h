@@ -43,7 +43,7 @@ class Game final : public App {
   uint32_t now_ = 0, ms_ = 0, pageMs_ = 0;   // pageMs_: when this page appeared (the goal, the celebration)
   bool daylight_ = false;                    // AppEnter::daylight
   Input in_{};
-  ui::FreshGate gate_;            // every page change ignores touches for a moment (os/ui.h)
+  ui::FreshGate gate_;            // every page change ignores touches for a moment (os/api/ui.h)
   ui::Hold hold_;                 // Play: the home sign held
   Screen screen_ = SC_CALIBRATE;
   int level_ = 0;                 // the level on the tray (index into LEVELS)
@@ -54,7 +54,7 @@ class Game final : public App {
   const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;        // AppEnter::teach
   bool firstRun_ = false;         // a visit that teaches: the level coin and the Goal page's stars wait for one goal
-  // What each of the panel's two buffers holds (os/canvas.h): this page, its movers (the ball, the moving pegs, a
+  // What each of the panel's two buffers holds (os/api/canvas.h): this page, its movers (the ball, the moving pegs, a
   // moving goal; the card's ring) as boxes with keys, and the rest of its state as `look` (pressed buttons, the hold
   // ring, the card's lines, stars picked up, the confetti's frame).
   static constexpr int MAX_MOVERS = 2 + MAX_PEGS;
@@ -67,7 +67,7 @@ class Game final : public App {
   bool pressingBox(int cx, int cy, int half) const;
   bool goPressed() const;
   bool leaving();
-  float hold() const;             // Play: how far holding the home sign has got to leaving, 0..1 (os/ui.h)
+  float hold() const;             // Play: how far holding the home sign has got to leaving, 0..1 (os/api/ui.h)
   int pressedCoin() const;        // Done: the coin under the finger, or -1
   Mover ballMover() const;
   int movers(Mover* out) const;

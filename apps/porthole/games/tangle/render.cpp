@@ -540,7 +540,7 @@ void winPage(const View& v) {
   button(MAIN, "AGAIN", v.pressedMain);
   exitSign(v);
 }
-// The how-to card (os/howto.h) over the round about to start, in Phosphor: stroke capitals, lime ring and pill.
+// The how-to card (os/api/howto.h) over the round about to start, in Phosphor: stroke capitals, lime ring and pill.
 uint32_t rgb888(uint16_t c) { return gfx565::rgb888(c); }
 void cardText(const char* s, int cx, int top, uint16_t c, bool big) { words(cx, top, s, big ? 3.5f : 2.8f, rgb888(c)); }
 void cardPage(const View& v) {

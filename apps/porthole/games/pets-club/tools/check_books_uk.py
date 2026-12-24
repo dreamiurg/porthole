@@ -4,7 +4,7 @@
 The reader draws a Ukrainian book in Andika Bold (os/api/uk_fonts.h) at native size: levels 1-2 in the 48 px font, 3-5 in
 the 24 px one (books.h PAGE_FONT). Widths here come from the font's own glyph advances and wrap at spaces only, so they
 are never narrower than the device's wrap (which may also break after punctuation); host/test_pets_books.cpp measures
-the same strings with os/font.cpp itself. Also: Ukrainian letters only (no ы э ъ ё, no common Russian words), level 1
+the same strings with os/api/font.cpp itself. Also: Ukrainian letters only (no ы э ъ ё, no common Russian words), level 1
 without я ю є ї and the apostrophe, 3-11 pages, 2-3 answers, unique titles.
 """
 

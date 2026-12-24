@@ -1,4 +1,4 @@
-// Tangle together (together.h, os/party.h): the Game's side of it. Each board moves its own trail and the host the
+// Tangle together (together.h, os/api/party.h): the Game's side of it. Each board moves its own trail and the host the
 // bots; every other trail is a puppet placed where its board says. The host starts each round (its id and seed), and
 // its scores are the match's truth; a guest follows it from round to round and to the Win page.
 #include <string.h>

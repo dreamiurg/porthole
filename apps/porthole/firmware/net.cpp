@@ -767,7 +767,7 @@ void radar() {
 // Main loop: starts the radar task when the feed is wanted, the screen lit and the radio free. Covers a radio busy at
 // start (an update or a wifi job) and the screen waking after the dark sent the task away. At most a try a second.
 // ------------------------------------------------------------------------------------------------- boards nearby
-// Games played together (os/party.h): ESP-NOW broadcasts on a fixed channel, wifi in station mode joining no network.
+// Games played together (os/api/party.h): ESP-NOW broadcasts on a fixed channel, wifi in station mode joining no network.
 // What came in goes to a small ring (the oldest dropped when full), what goes out to another; both under g_nearMux. The
 // receive callback runs in the wifi task; only the job's task sends.
 const uint8_t NEAR_CHANNEL = 1;

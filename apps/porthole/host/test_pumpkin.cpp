@@ -363,7 +363,7 @@ static void teaching() {
   Run r; r.teach.due_ = true; r.enter();
   CHECK(r.at("pumpkin_calibrate"));
   r.wait(3000);
-  CHECK(r.at("pumpkin_calibrate"));   // the lines wait for the move (or a tap on them: see os/howto.h)
+  CHECK(r.at("pumpkin_calibrate"));   // the lines wait for the move (or a tap on them: see os/api/howto.h)
   r.gravity = grip::gravityFor(400, 0, grip::FLAT); r.wait(300);
   CHECK(r.at("pumpkin_play") && r.teach.dones == 0);
   r.gravity = grip::FLAT;

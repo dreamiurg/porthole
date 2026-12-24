@@ -14,7 +14,7 @@ writes generated/pictures.h. PAGE counts text pages from 1: the picture comes af
 `make lint`) fails on a stale header, a wrong size, a color outside the palette, two pictures after one page or the
 whole set over BUDGET; host/test_pets_books.cpp checks each picture against its book (the page exists, the count).
 
-generated/pictures*.h keep each picture as zlib-deflated palette indices, one byte a pixel (os/packed_image.h inflates them).
+generated/pictures*.h keep each picture as zlib-deflated palette indices, one byte a pixel (os/api/packed_image.h inflates them).
 """
 
 import json

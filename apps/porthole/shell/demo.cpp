@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"
-#include "lan.h"
+#include "installed.h"
 #include "packed_image.h"
 #include "shell.h"
 #include "telemetry_queue.h"

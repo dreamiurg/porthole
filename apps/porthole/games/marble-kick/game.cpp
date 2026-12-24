@@ -91,11 +91,11 @@ bool Game::goPressed() const { return screen_ == SC_DONE && pressing(GO_HX, DONE
 bool Game::leaving() {
   if (screen_ != SC_PLAY) return ui::onSign(in_);
   in_.hit(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);   // for the UI audit
-  return hold() >= 1;   // the ring's rule (os/ui.h), not the tracker's long press
+  return hold() >= 1;   // the ring's rule (os/api/ui.h), not the tracker's long press
 }
 float Game::hold() const { return screen_ == SC_PLAY ? hold_.ring() : 0; }
 
-// The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
+// The how-to card (os/api/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
 // the ring settled on (the tip rolls the ball: that is the lesson). Taught, a full ring starts it.
 void Game::updateCalibrate() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too

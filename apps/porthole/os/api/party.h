@@ -1,4 +1,4 @@
-// A party of up to four Portholes for a game played together, on any lan::Radio (os/lan.h): ESP-NOW on the board,
+// A party of up to four Portholes for a game played together, on any lan::Radio (os/api/lan.h): ESP-NOW on the board,
 // UDP between sims, a hub in memory in the tests. Not tied to one game: the game gives its id and its own state.
 // Design: docs/specs/2026-12-09-rally-for-four/design.md, Part 1 "A shared party".
 //

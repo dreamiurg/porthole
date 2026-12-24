@@ -1,6 +1,6 @@
 // Steering by tilt, shared by the games steered by tilting the board (Rimshot, Tangle): one filter for the
 // accelerometer, the grip a round was calibrated in, the two axes a hand can steer with, and one response curve. What
-// a steer then does (a paddle's place, a trail's turn) and every tunable stay in the game. Built on os/tilt.h; Rally's
+// a steer then does (a paddle's place, a trail's turn) and every tunable stay in the game. Built on os/api/tilt.h; Rally's
 // wheel (games/racing/controls.h) is the precedent for the roll math. Header-only; host/test_steer.cpp checks it.
 #pragma once
 #include <math.h>

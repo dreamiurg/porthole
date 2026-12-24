@@ -89,7 +89,7 @@ the original timestamps and uses canonical table ordering, so it does not
 insert the current date into the font files.
 
 Pillow/FreeType rasterizes each glyph at its native target size. Coverage is
-rounded to 16 levels and packed high nibble first, exactly as `os/font.cpp`
+rounded to 16 levels and packed high nibble first, exactly as `os/api/font.cpp`
 expects. Original `hmtx` advances and GPOS kerning are converted to 1/16-pixel
 units. GPOS uses the first matching subtable per lookup, preserving exception
 pairs. Lossless row/column compression produces 52 left classes and 40 right
@@ -104,7 +104,7 @@ registered through the existing UTF-8 font interface.
 
 Generation writes a specimen to
 `apps/porthole/build/art/living-kingdom-font/preview.png`. During selection, a
-real C++ `os/font.cpp` reading sample and specimen were also rendered at 480px:
+real C++ `os/api/font.cpp` reading sample and specimen were also rendered at 480px:
 `runtime-reading.png` and `runtime-specimen.png` in that directory. The actual
 renderer comparison against the previous serif body is saved as
 `atkinson-comparison-480.png` and `atkinson-comparison-201.png` (201px per

@@ -263,7 +263,7 @@ bool mayPlay(const Rules& r, int id, uint32_t now) {
 void newStretch(Board& b, uint32_t now) {
   if (os::dayOf(now) == b.day) return;
   b.day = os::dayOf(now); b.stretch++;
-  newBudget(b);   // a new day on the board's clock: a new budget, earlier days too (os/day.h)
+  newBudget(b);   // a new day on the board's clock: a new budget, earlier days too (os/api/day.h)
 }
 // A rest the shell just started (restUntil moved to REST_SEC ahead): from now it must last REST_SEC of real time,
 // less however far the clock jumped ahead meanwhile.
@@ -399,7 +399,7 @@ Input anyButton(Board& b, bool home) {
   const UiAudit::Rect* pick[UiAudit::MAX]; int n = 0;
   for (int i = 0; i < UiAudit::count; i++) {
     const UiAudit::Rect& r = UiAudit::regions[i];
-    const bool house = r.x == 64 && r.y == -4 && r.w == 32 && r.h == 32;   // ui::home's circle (os/ui.cpp)
+    const bool house = r.x == 64 && r.y == -4 && r.w == 32 && r.h == 32;   // ui::home's circle (os/api/ui.cpp)
     if (house == home) pick[n++] = &r;
   }
   if (!n && home) return anyButton(b, false);   // no house here (Rally's own Home button): try what there is
@@ -627,7 +627,7 @@ void start(Board& b) {
   b.log("start", (long)b.err, b.kids);
 }
 // Wifi puts the clock right, the next afternoon comes, and every kid gets in: nothing is locked out for good. A day
-// played on a clock set ahead keeps its cap when that day comes for real (os/day.h), so the afternoon is one after it.
+// played on a clock set ahead keeps its cap when that day comes for real (os/api/day.h), so the afternoon is one after it.
 void settle(Board& b) {
   b.err = 0; b.fig.ntp++;
   frame(b, Input{}, STEP);

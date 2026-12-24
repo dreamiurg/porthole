@@ -1,5 +1,5 @@
 // A tiny llama2.c-style language model, small enough to live in the firmware (docs: llm/README.md). This header is the
-// inference core; os/lines.h runs it off the frame path, and is what a game uses.
+// inference core; os/lines_writer.h runs it off the frame path, and is what AppEnter::svc's lines_* call.
 //
 // Model: Karpathy's llama2.c Llama-2 architecture (RMSNorm, RoPE, grouped-query attention, SwiGLU) with int8 weights,
 // one float scale per output row ("PQ81", llm/README.md). Weights are read where they lie (flash on the board); the

@@ -1,4 +1,4 @@
-// Rally's race together: two to four Games on an in-memory radio (os/party.h underneath), from Race! on the track
+// Rally's race together: two to four Games on an in-memory radio (os/api/party.h underneath), from Race! on the track
 // cards to the results, and the ways a race together goes wrong: lost frames, a kid not ready, a kid gone, the host
 // pulled out at every lap.
 #include "host/check.h"

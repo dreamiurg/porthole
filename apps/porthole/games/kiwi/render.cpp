@@ -14,7 +14,7 @@
 
 namespace kiwi::paint {
 namespace {
-// Andika Bold, the reading font of the books (os/uk_fonts.h): plain letters a beginning reader knows.
+// Andika Bold, the reading font of the books (os/api/uk_fonts.h): plain letters a beginning reader knows.
 constexpr const font::Font& FONT24 = ukfont::FONT24;
 constexpr const font::Font& FONT30 = ukfont::FONT36;
 constexpr uint16_t rgb(uint32_t c) { return rgb888_to_565(c); }

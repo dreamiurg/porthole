@@ -1,7 +1,7 @@
 // The spool scanner (addons/spools/): an NFC reader under the board reads a Bambu Lab spool's tag, the scan log on the
 // board keeps what it said, and the log goes to a computer as JSON or CSV (docs: addons/spools/export.md). The board
 // (firmware/pn532.cpp, firmware/net.cpp) or the sim (host/sim.cpp) gives the Scanner a Reader, a Flash and a Server
-// and sets it with setScanner() before the shell starts; with no reader there is no station and no Spools app.
+// and sets it with setScanner() before the shell starts; with no reader there is no scanner and no Spools app.
 // Everything here runs on the main loop, but copyLog(), which the board's LAN server calls from core 0.
 #pragma once
 #include <stddef.h>
@@ -13,13 +13,31 @@
 
 namespace spool {
 
+// What a scan found, kept in the log. 112 bytes, a game's pt_spool byte for byte (services.cpp), persisted in chunks (Chunk below): append-only, like a game's Save.
+struct Spool {
+  uint8_t uid[7], uidLen;   // the tag's UID (Bambu's are 4 bytes)
+  uint8_t tray[16];         // tray UID, the same on both of a spool's tags: what a rescan matches; zero if unread
+  char type[16];            // these four as bambu::Info has them, cut to fit (no NUL when full)
+  char material[8];
+  char materialId[8];
+  char variantId[8];
+  char made[16];            // "2022_10_15_09_36"
+  uint8_t rgba[4], rgba2[4];
+  uint32_t seq;             // scan order: 1 for the log's first; a rescan takes a new one
+  uint32_t scanned;         // the board's local wall clock, seconds since 1970
+  uint16_t weight, diameter, nozzleMin, nozzleMax, bed;   // g, mm/100, degrees C
+  uint8_t state, colors;
+  uint8_t reserved[4];      // zero
+};
+static_assert(sizeof(Spool) == 112, "Spool is persisted: append before reserved's end only with a new version");
+
 // The log: at most CAP spools. A rescan (same tray UID, or the same tag) updates its spool in place with a new seq;
 // a new spool at the cap takes the place of the one scanned longest ago (the screen says so). Saved as CHUNKS blobs of
 // PER_CHUNK spools, "c0".."c7" in nvs2 namespace "spools", so a scan rewrites one chunk (59 NVS entries), not the log.
 constexpr int PER_CHUNK = 16, CHUNKS = CAP / PER_CHUNK;
 constexpr const char* KEY_NS = "spoolkey";   // the salt, key "k": its own namespace, so RESET (every app's store) keeps it
 struct Chunk {
-  uint32_t magic; uint16_t version, size;   // os/save.h's envelope
+  uint32_t magic; uint16_t version, size;   // os/api/save.h's envelope
   uint8_t count, index, reserved[2];
   Spool rec[PER_CHUNK];
   uint32_t crc;
@@ -39,8 +57,11 @@ class Flash {
   ~Flash() = default;
 };
 
-class Log : public Scans {
+class Log {
  public:
+  int count() const { return n_; }
+  const Spool& at(int i) const { return rec_[i]; }
+  int newest() const;            // the slot scanned last, -1 when empty
   // Adds or updates; returns the slot. A spool is its tray UID: a decoded scan takes the place of its tag's UID-only
   // (key missing) entry, and a UID-only scan of a decoded spool only marks it scanned again. *replaced: a new spool
   // took the oldest one's place at the cap.
@@ -58,6 +79,8 @@ class Log : public Scans {
   void fill(int chunk, Chunk& c) const;   // a chunk as stored
   int find(const Spool& s, int* tagOnly) const;
   void drop(int slot);
+  Spool rec_[CAP];
+  int n_ = 0;
   uint32_t seq_ = 0;
   bool repack_ = false;
 };
@@ -93,22 +116,22 @@ class Server {
   ~Server() = default;
 };
 
-class Scanner final : public Station {
+class Scanner {
  public:
   void attach(Reader* r, Flash* f, Server* s) { reader_ = r; flash_ = f; server_ = s; }
   void load();                   // the log and the salt, at boot
-  void open(uint32_t ms) override;
-  void close() override;
-  void update(uint32_t ms, uint32_t nowSec) override;
-  Status status() const override { return status_; }
-  bool replaced() const override { return replaced_; }
-  bool again() const override { return again_; }
-  const Log& log() const override { return log_; }
-  Lan lan(char* addr, size_t n) override { return server_ ? server_->state(addr, n) : LAN_OFF; }
+  void open(uint32_t ms);
+  void close();
+  void update(uint32_t ms, uint32_t nowSec);
+  Status status() const { return status_; }
+  bool replaced() const { return replaced_; }
+  bool again() const { return again_; }
+  const Log& log() const { return log_; }
+  Lan lan(char* addr, size_t n) { return server_ ? server_->state(addr, n) : LAN_OFF; }
   // The serial and sim commands.
   // false: it did not save. Drops the entries logged without it: their tags read whole once scanned again.
   bool setSalt(const uint8_t salt[bambu::SALT]);
-  bool hasSalt() const override { return salted_; }
+  bool hasSalt() const { return salted_; }
   void clear();
   // A consistent copy of the log from another core (the LAN server): retried while the main loop is changing it.
   void copyLog(Log& out) const;
@@ -136,7 +159,7 @@ class Scanner final : public Station {
 };
 
 // The one scanner, set by the firmware or the sim before the shell starts; nullptr: this board has no reader. Games
-// see it as station().
+// reach it through AppEnter::svc.
 inline Scanner*& scannerSlot() { static Scanner* s = nullptr; return s; }
 inline void setScanner(Scanner* s) { scannerSlot() = s; }
 inline Scanner* scanner() { return scannerSlot(); }

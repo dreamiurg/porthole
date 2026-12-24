@@ -85,7 +85,7 @@ void Game::enter(const AppEnter& e) {
       keep_ = !loaded;
     }
   if (!loaded || !save_.level) { setUp(save_, startTable(e.who->age), half()); dirty_ = true; }
-  // The engine's times facts start where this deck stands: its level is known, so no calibration (os/skills.h).
+  // The engine's times facts start where this deck stands: its level is known, so no calibration (os/api/skills.h).
   skills::seed(*book_, skills::TIMES_FACTS, save_.level, true);
   clampDue(save_, half());
   if (!e.warmup) startSession(save_);   // a warm-up's card is not a sitting: the step carries on

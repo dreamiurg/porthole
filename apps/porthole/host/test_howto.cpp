@@ -1,4 +1,4 @@
-// Self-check for the how-to card (os/howto.h) and when a game teaches itself (shell/teach.h): the ring fills only while
+// Self-check for the how-to card (os/api/howto.h) and when a game teaches itself (shell/teach.h): the ring fills only while
 // the board is still and a wobble pauses it, the elbows line after four seconds of wobble, the move starts the game and
 // a spike does not, a learned game starts on a full ring; a button's callout shows once and stays on the glass; and the
 // shell's rule (first round, two weeks away, demo).

@@ -18,8 +18,8 @@ image. Paths and commands here are relative to `apps/porthole/`.
 
 **The boundary.** Dependencies point one way. `os/` includes nothing from `shell/`, `games/` or `firmware/`. A game
 includes only `os/api/` and its own folder, and calls the device through `AppEnter::svc`. The shell knows a game only as
-an `App`, except `shell/migrate.cpp`. `tools/boundary.py` reports this and fails for games in the Makefile's `STRICT`
-list. A change to `os/api/` follows the version rule in its README.
+an `App`, except `shell/migrate.cpp`. `make lint` fails on anything else
+(`tools/boundary.py`). A change to `os/api/` follows the version rule in its README.
 
 Read before changing:
 
@@ -60,7 +60,7 @@ shared how-to card (`os/api/howto.h`) when `AppEnter::teach` says so. Stars are 
 3. An instance appended to `APPS[]` in `games/apps.h`, and the next unused id to `APP_IDS`. An id is never reused.
 4. `screenName()` values with the game's own prefix; the playtest runner fails on a clash.
 5. `host/test_<name>.cpp` and a `test_<name>_SRC :=` line in the Makefile.
-6. A place in the Makefile's `STRICT` list, a playtest scenario and a Kid news entry.
+6. A playtest scenario and a Kid news entry.
 
 ## Kid news
 

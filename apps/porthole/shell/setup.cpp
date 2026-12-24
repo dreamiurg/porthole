@@ -14,7 +14,7 @@
 #include "shell.h"
 #include "shell_sprites.h"
 #include "sysui.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 using namespace gfx;
 using namespace sysui;

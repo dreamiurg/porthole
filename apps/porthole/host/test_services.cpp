@@ -3,9 +3,8 @@
 #include "host/check.h"
 #include <stdio.h>
 #include <string.h>
-#include "air.h"
-#include "lan.h"
-#include "lines.h"
+#include "installed.h"
+#include "lines_writer.h"
 #include "api/services.h"
 #include "api/svc.h"
 #include "fastmem.h"

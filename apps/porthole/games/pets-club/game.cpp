@@ -1690,8 +1690,8 @@ void Game::drawStickers() {
 // Stats > Shop opens a hub with one tile a shelf; a shelf (Hats, Collars) flips its things with the arrows while the
 // dog tries each one on. Wearing what you own is a tap. Buying is a BUY_HOLD_MS hold that fills the button (the farm's
 // Yes pattern, shorter: a sibling's tap buys nothing); letting go early wiggles "Hold to buy". A tap on a Buy the kid
-// can't afford opens the "N more" panel instead. Stars are the kid's one wallet (os/stars.h, earned by
-// os/skills.h across every game), read and spent only through stars:: on wallet_. Prices go through shopPrice (content.h PRICE_PCT).
+// can't afford opens the "N more" panel instead. Stars are the kid's one wallet (os/api/stars.h, earned by
+// os/api/skills.h across every game), read and spent only through stars:: on wallet_. Prices go through shopPrice (content.h PRICE_PCT).
 static const ui::Box SHOP_HATS = {22, 58, 56, 40}, SHOP_COLLARS = {82, 58, 56, 40};
 static const ui::Box WEAR_BTN = {40, 122, 80, 24};
 static const uint32_t BUY_HOLD_MS = 1000;

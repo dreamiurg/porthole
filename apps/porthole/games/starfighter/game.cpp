@@ -55,7 +55,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     case Screen::Flight: updateFlight(dt); break;
   }
 }
-// The how-to card (os/howto.h): only an upright grip fills its ring (a flat board cannot bank), then the card's two
+// The how-to card (os/api/howto.h): only an upright grip fills its ring (a flat board cannot bank), then the card's two
 // lines and a turn starts the run from the grip the ring settled on. Taught already: a full ring goes to the brief.
 void Game::updateCalibrate() {
   const tilt::Grav gravity = {in_.gx, in_.gy, in_.gz};

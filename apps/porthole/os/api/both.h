@@ -1,11 +1,11 @@
-// Both cores for one frame's drawing: run(fn, ctx) does fn(ctx, 0) here and fn(ctx, 1) on core 0, and returns when both
+// Both cores for one frame's drawing: run(svc, fn, ctx) (svc: the game's AppEnter::svc) does fn(ctx, 0) here and fn(ctx, 1) on core 0, and returns when both
 // are done. For a game whose picture is too much for one core and splits into two halves that never write the same
 // bytes (Kaleidoscope: odd and even rows). The worker sleeps between frames; it takes 6 KB of internal RAM from the first
-// run() to stop(), which the game calls in leave(). No worker (no room for it beside a wireless update's share, `fastmem::spare`), the host and the browser: one after the
+// run() to stop(), which the game calls in leave(). No worker (no room for it beside a wireless update's share, `mem_spare`), the host and the browser: one after the
 // other, the same picture.
 #pragma once
+#include "services.h"
 #ifdef ESP_PLATFORM
-#include "fastmem.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
@@ -26,11 +26,11 @@ inline void work(void*) {
     if (!fn) vTaskDelete(nullptr);
   }
 }
-inline bool ready() {
+inline bool ready(const pt_services* svc) {
   if (worker.task) return true;
   if (worker.wait > 0) { worker.wait--; return false; }
   worker.wait = 120;   // refused below: asked again in a second or two, not every frame
-  if (!fastmem::spare(STACK)) return false;
+  if (!svc || !svc->mem_spare(STACK)) return false;
   if (!worker.done) worker.done = xSemaphoreCreateBinary();
   if (!worker.done) return false;
   // Just above core 0's idle task, which gets the rest of every frame (its watchdog stays fed); the radio goes first.
@@ -39,8 +39,8 @@ inline bool ready() {
   return worker.task != nullptr;
 }
 inline void hand(Part fn, void* ctx) { worker.fn = fn; worker.ctx = ctx; xTaskNotifyGive(worker.task); }
-inline void run(Part fn, void* ctx) {
-  const bool two = ready();
+inline void run(const pt_services* svc, Part fn, void* ctx) {
+  const bool two = ready(svc);
   if (two) hand(fn, ctx);
   fn(ctx, 0);
   if (two) xSemaphoreTake(worker.done, portMAX_DELAY); else fn(ctx, 1);
@@ -52,7 +52,7 @@ inline void stop() {
   worker.task = nullptr;
 }
 #else
-inline void run(Part fn, void* ctx) { fn(ctx, 0); fn(ctx, 1); }
+inline void run(const pt_services*, Part fn, void* ctx) { fn(ctx, 0); fn(ctx, 1); }
 inline void stop() {}
 #endif
 }  // namespace both

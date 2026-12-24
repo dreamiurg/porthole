@@ -11,7 +11,7 @@ The Kiwi game (`games/kiwi/`) uses it: the kid's tiles are the start, and its wo
 | Path | What |
 | --- | --- |
 | `../os/llm.h`, `../os/llm.cpp` | The model: llama2.c's Llama-2 forward pass (RMSNorm, RoPE, grouped-query attention, SwiGLU) over int8 weights with one scale per row, the BPE tokenizer, a top-p sampler seeded with xorshift64*, and a word allowlist for generation. |
-| `../os/lines.h`, `../os/lines.cpp` | What a game calls: `lines::ask` a line, poll `lines::state()`, read `lines::line()` (or `lines::sofar()` while it is written, for a typewriter); `cancel()`, `stop()`. |
+| `../os/lines_writer.h`, `../os/lines_writer.cpp` | What a game reaches through `AppEnter::svc`: `lines::ask` a line, poll `lines::state()`, read `lines::line()` (or `lines::sofar()` while it is written, for a typewriter); `cancel()`, `stop()`. |
 | `models/kiwi.pq8` | Kiwi: 260K parameters (dim 64, 5 layers, 8 heads, 4 KV heads, 512 tokens), int8, 276,256 bytes. |
 | `models/tok512.bin` | The 512-token tokenizer it was trained with (llama2.c's TinyStories `tok512`). |
 | `corpus/parrot.py`, `parrot.txt` | An earlier model's training lines (not built in): 1,762 lines of at most 8 words from templates, each tagged with what just happened (`[eat] Yum yum! Plum!`) and again plain. |

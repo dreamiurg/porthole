@@ -34,7 +34,7 @@ void textCenteredShadow(int cx, int y, const char* s, uint8_t c, uint8_t shadow,
 int  wrap(const char* s, int maxw, char lines[][40], int maxLines, int scale = 1);
 
 // Audit log of drawn text (bounding boxes + color) so a checker can spot clipping and poor contrast. Boxes are logical
-// px. color/bg are palette indices, or RGB888 when rgb (RGB565 text, os/font.h, logs its covering box).
+// px. color/bg are palette indices, or RGB888 when rgb (RGB565 text, os/api/font.h, logs its covering box).
 struct TextBox { int16_t x, y, w, h; uint32_t color, bg; bool rgb; };
 #ifdef ESP_PLATFORM   // only the host audits text (nothing turns it on here): no 1 KB table in static internal RAM
 constexpr int TEXT_LOG_MAX = 1;

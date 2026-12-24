@@ -31,7 +31,7 @@ bool polyRun(const int* p, int n, int y, int* l, int* r);
 void poly(const int* p, int n, uint16_t c);
 void roundBox(const Box& b, int r, uint16_t c);   // corners of radius r (0: square)
 
-// What each of the panel's two buffers (os/app.h) holds: the page, its movers as boxes with keys (a box and its key
+// What each of the panel's two buffers (os/api/app.h) holds: the page, its movers as boxes with keys (a box and its key
 // fully name the pixels in it), and the rest of the page's state as one `look` word. render() gives a buffer it does
 // not know (after reset(), on a page change) or one with another look or mover count the whole page; one it knows
 // gets each changed mover's old and new boxes (one pass over both when they overlap enough), and nothing when none
