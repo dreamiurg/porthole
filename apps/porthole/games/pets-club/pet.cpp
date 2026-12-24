@@ -1,6 +1,6 @@
 #include "pet.h"
 #include "content.h"
-#include "os/save.h"   // not "save.h": a game may have its own
+#include <save.h>   // not "save.h": a game may have its own
 
 
 namespace pet {

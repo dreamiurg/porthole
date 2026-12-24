@@ -14,6 +14,7 @@ namespace kiwi {
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms; nowSec_ = e.nowSec;
   stars_ = e.stars; book_ = e.book; player_ = e.who ? e.who->id : 0;
   in_ = Input{}; home_ = false;
@@ -22,10 +23,10 @@ void Game::enter(const AppEnter& e) {
   restart();
 }
 void Game::restart() { who_ = doing_ = -1; tilePage_ = 0; recent_ = {}; go(paint::Page::Who); }
-void Game::leave() { lines::cancel(); }
+void Game::leave() { hush(); }
 
 void Game::go(paint::Page p) {
-  if (page_ == paint::Page::Think && p != paint::Page::Think) lines::cancel();
+  if (page_ == paint::Page::Think && p != paint::Page::Think) hush();
   page_ = p;
   gate_.shown(ms_);
 }
@@ -56,26 +57,25 @@ void Game::stock() {   // nothing made: no telemetry, no line counted for the st
 
 void Game::think() {   // the line is written on the engine's task; it shows only once it is done and usable
   if (ms_ - askedMs_ > GIVE_UP_MS) {   // no memory for the engine, say
-    lines::cancel();
+    hush();
     if (spare_) said(); else stock();
     return;
   }
   if (pending_) {   // the engine takes it once the last line has wound down
-    lines::Ask a;
     char start[48];
     startOf(who_, doing_, start, sizeof start);
-    a.start = start; a.seed = seed_ ? seed_ : 1; a.words = WORDS; a.nWords = N_WORDS;
-    if (lines::ask(a)) pending_ = false;
+    const pt_ask a = {start, seed_ ? seed_ : 1, WORDS, N_WORDS, 0};
+    if (svc_ && svc_->lines_ask(&a)) pending_ = false;
     return;
   }
-  switch (lines::state()) {
+  switch (svc_->lines_state()) {
     case lines::WORKING: return;
     case lines::IDLE: pending_ = true; return;   // a sleep stopped it: the same seed again
     case lines::FAILED: stock(); return;          // no memory for the model
     case lines::READY: break;
   }
   if (ms_ - askedMs_ < THINK_MS) return;   // Kiwi always thinks a moment, however fast the line came
-  const char* e = lines::line();
+  const char* e = svc_->lines_line();
   while (*e == ' ') e++;
   judge(e);
 }
@@ -97,10 +97,10 @@ void Game::judge(const char* e) {   // a whole line from the engine: say it, or 
 void Game::said() {
   sayFrom_ = ms_;
   go(paint::Page::Say);
-  telemetry::emit("line_made", {telemetry::P("game", name()), telemetry::P("who", (long)who_),
-                                telemetry::P("doing", (long)doing_), telemetry::P("seed", (long)(seed_ & 0x7fffffff)),
-                                telemetry::P("chars", (long)strlen(line_)), telemetry::P("tries", (long)tries_ + 1),
-                                telemetry::P("ms", (long)(ms_ - askedMs_))});
+  telemetry::emit(svc_, "line_made", {telemetry::P("game", name()), telemetry::P("who", (long)who_),
+                                      telemetry::P("doing", (long)doing_), telemetry::P("seed", (long)(seed_ & 0x7fffffff)),
+                                      telemetry::P("chars", (long)strlen(line_)), telemetry::P("tries", (long)tries_ + 1),
+                                      telemetry::P("ms", (long)(ms_ - askedMs_))});
   Day* d = nullptr;   // this kid's day, else a free slot, else the first
   for (Day& x : days_) if (x.lines && x.id == player_) d = &x;
   for (Day& x : days_) if (!d && !x.lines) d = &x;
@@ -114,7 +114,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   ms_ = ms; nowSec_ = nowSec;
   in_ = in;
   gate_.filter(in_, ms_);
-  if (ui::clicked(in_, paint::HOME)) { lines::cancel(); home_ = true; return; }
+  if (ui::clicked(in_, paint::HOME)) { hush(); home_ = true; return; }
   if (page_ != paint::Page::Who && ui::clicked(in_, paint::RESTART)) { restart(); return; }
   switch (page_) {
     case paint::Page::Who:

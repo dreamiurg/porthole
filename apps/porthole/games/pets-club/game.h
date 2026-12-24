@@ -50,6 +50,7 @@ class Game final : public App {
   bool questionClearsArrow(bool* swallows) const;   // the open question's answers: whole on the glass, none on the forward arrow's spot unless its press is swallowed (*swallows; host/test_pet.cpp)
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   enum Screen : uint8_t { SC_SPLASH, SC_INTRO, SC_NAME_PET, SC_HOME, SC_FEED, SC_PLAYMENU, SC_FETCH, SC_WORDS,
                           SC_LIBRARY, SC_READ, SC_TRICKS, SC_TRAIN, SC_BATH, SC_STATS, SC_STICKERS, SC_GIFT, SC_CELEBRATE, SC_HATS,
                           SC_STREET, SC_THEME, SC_CONFIRM_FARM, SC_FARM, SC_SHELTER, SC_WALL,

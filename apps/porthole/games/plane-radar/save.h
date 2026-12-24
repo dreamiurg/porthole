@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "os/save.h"   // not "save.h": a game may have its own
+#include <save.h>   // not "save.h": a game may have its own
 
 namespace radar {
 constexpr uint32_t SAVE_MAGIC = 0x52444152;   // "RADR"

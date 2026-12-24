@@ -86,6 +86,7 @@ int main() {
     assert(strlen(app.name()) > 0 && ns > 0 && ns <= 15);   // NVS takes a namespace of at most 15 characters
     for (int j = 0; j < i; j++) assert(strcmp(app.store(), APPS[j]->store()) != 0);   // or two games share saves
     assert(app.api() == PT_API);   // built with this image's os/api/
+    app.leave();   // before any enter() there are no services yet: nothing to stop, no crash
     g_rs = 777;
     uint32_t stars = 50;
     const SaveSlot none = {nullptr, 0};

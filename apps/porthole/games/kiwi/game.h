@@ -36,6 +36,8 @@ class Game final : public App {
   const char* line() const { return line_; }
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
+  void hush() { if (svc_) svc_->lines_cancel(); }
   paint::Page page_ = paint::Page::Who;
   Input in_;
   ui::FreshGate gate_;

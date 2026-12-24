@@ -1,6 +1,6 @@
 #include "parrot.h"
 #include <string.h>
-#include "os/save.h"   // not "save.h": a game may have its own
+#include <save.h>   // not "save.h": a game may have its own
 #include "utf8.h"
 
 namespace parrot {
