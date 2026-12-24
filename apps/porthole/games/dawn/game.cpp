@@ -24,7 +24,8 @@ void Game::show(Page page) {
 }
 
 void Game::enter(const AppEnter& e) {
-  radio_ = lan::radio();
+  svc_ = e.svc;
+  radio_ = air_.of(svc_);
   home_ = lost_ = false;
   ms_ = e.ms;
   teach_ = e.teach;
@@ -63,7 +64,7 @@ void Game::join(bool tilted) {
   if (!radio_) return;
   tilted_ = tilted;
   started_ = ms_;
-  statsPeriod_ = telemetry::personalPeriod();
+  statsPeriod_ = svc_->personal_period();
   grip_.begin(tilted ? howto::TRAY : howto::TAP, false);
   filter_.reset();
   lost_ = false;

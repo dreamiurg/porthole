@@ -10,6 +10,7 @@
 #include "party.h"
 #include "render.h"
 #include "rules.h"
+#include "svc.h"
 #include "together.h"
 #include "ui.h"
 
@@ -55,6 +56,8 @@ class Game final : public App {
   const Watch& holes() const { return watch_; }
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
+  bool tracing() const { return svc_ && svc_->trace_on(); }
   Screen screen_ = Screen::Title;
   Round round_{};
   controls::Stick stick_;
@@ -101,7 +104,8 @@ class Game final : public App {
   Watch watch_{};
   char marks_[128] = {};                   // this frame's trace events
 
-  // Together (game_together.cpp). radio_ is lan::radio() at enter (nullptr in demo mode or with no radio).
+  // Together (game_together.cpp). radio_ is air_ (nullptr in demo mode or with no radio).
+  svc::Radio air_;
   lan::Radio* radio_ = nullptr;
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together

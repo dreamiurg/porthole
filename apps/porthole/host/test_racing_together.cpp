@@ -12,6 +12,7 @@
 #include "gfx565.h"
 #include "games/racing/game.h"
 #include "games/racing/fonts.h"
+#include "host/board_svc.h"
 #include "utf8.h"
 
 using namespace racing;
@@ -63,6 +64,7 @@ const SaveSlot* racedBefore() {   // a kid who has finished a race before: Rally
 }
 
 struct Kid {
+  BoardSvc own{nullptr};
   Game g;
   InputTracker tracker;
   uint32_t ms = 1000, wallet = 0;
@@ -75,9 +77,10 @@ struct Kid {
     enter(r, raced ? racedBefore() : nullptr);
   }
   void enter(lan::Radio* r, const SaveSlot* saves) {
-    lan::setRadio(r);
-    g.enter(AppEnter{&who, &who, saves, 1, 1000000, ms, false, &wallet, AVATARS, 4});
-    lan::setRadio(nullptr);   // each Game keeps the radio it entered with
+    own.use(r);
+    AppEnter e{&who, &who, saves, 1, 1000000, ms, false, &wallet, AVATARS, 4};
+    e.svc = own.svc();
+    g.enter(e);
   }
   void frame(bool down = false, int x = 0, int y = 0) {
     ms += 40;

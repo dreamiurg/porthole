@@ -322,8 +322,8 @@ void Game::partyEvent(const char* outcome) {
   told_ = true;
   long players = 1;
   if (party_.locked()) players = racers_ ? __builtin_popcount(racers_) : party_.count();
-  telemetry::emit("together_party", {telemetry::P("players", players), telemetry::P("wait_ms", (long)(ms_ - joinMs_)),
-                                     telemetry::P("outcome", outcome)});
+  telemetry::emit(svc_, "together_party", {telemetry::P("players", players), telemetry::P("wait_ms", (long)(ms_ - joinMs_)),
+                                           telemetry::P("outcome", outcome)});
 }
 
 void Game::endTogether() {

@@ -6,7 +6,6 @@
 #include <string.h>
 #include "game.h"
 #include "telemetry.h"
-#include "trace.h"
 
 namespace tangle {
 void Game::openLab() {
@@ -135,24 +134,24 @@ void Game::finishLog() {
   char k[24];
   lab::line(t, k);
   using telemetry::P;
-  telemetry::emit("tangle_round", {P("control", lab::CONTROL_NAMES[t.control]), P("grip", gripName(stick_, t.control)), P("knobs", k),
-                                   P("secs", (long)((p.alive ? round_.ms : p.outMs) / 1000)), P("end", end),
-                                   P("tried", (long)watch_.tried), P("passed", (long)watch_.passed),
-                                   P("full_pct", (long)(log_.frames ? log_.full * 100 / log_.frames : 0)),
-                                   P("reversals", (long)log_.flips), P("fps", (long)(log_.ms ? log_.frames * 1000 / log_.ms : 0)),
-                                   P("lab", (long)labOn_), P("bots", (long)botsIn())});
+  telemetry::emit(svc_, "tangle_round", {P("control", lab::CONTROL_NAMES[t.control]), P("grip", gripName(stick_, t.control)), P("knobs", k),
+                                         P("secs", (long)((p.alive ? round_.ms : p.outMs) / 1000)), P("end", end),
+                                         P("tried", (long)watch_.tried), P("passed", (long)watch_.passed),
+                                         P("full_pct", (long)(log_.frames ? log_.full * 100 / log_.frames : 0)),
+                                         P("reversals", (long)log_.flips), P("fps", (long)(log_.ms ? log_.frames * 1000 / log_.ms : 0)),
+                                         P("lab", (long)labOn_), P("bots", (long)botsIn())});
 }
 // One line a frame while the trace is on: the clock, the frame, raw and filtered gravity (mg), the steer and heading
 // (x1000), the head (px) and this frame's events. tools/tangle_trace.py reads it.
 void Game::traceFrame(uint32_t dt) {
-  if (trace::on() && (log_.on || marks_[0])) {
+  if (tracing() && (log_.on || marks_[0])) {
     const Player& p = round_.p[you_];
     const tilt::Grav f = stick_.filtered();
     char line[256];
     snprintf(line, sizeof line, "TT t=%u dt=%u a=%d,%d,%d f=%d,%d,%d s=%d h=%d x=%.1f y=%.1f ev=%s", (unsigned)ms_, (unsigned)dt,
              in_.gx, in_.gy, in_.gz, f.x, f.y, f.z, (int)lroundf(steer_ * 1000), (int)lroundf(remainderf(p.a, 6.2831853f) * 1000),
              p.x, p.y, marks_[0] ? marks_ : "-");
-    trace::line(line);
+    svc_->trace_line(line);
   }
   marks_[0] = 0;
 }

@@ -9,6 +9,7 @@
 #include "race.h"
 #include "render.h"
 #include "save.h"
+#include "svc.h"
 #include "telemetry.h"
 #include "together.h"
 #include "ui.h"
@@ -47,6 +48,7 @@ class Game final : public App {
   bool coaching(int item) const { return coach_ & 1u << item; }   // the shared callout on that button (os/howto.h)
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Screen screen_ = Screen::Tracks;
   Race race_{};
   Input in_{};
@@ -161,7 +163,8 @@ class Game final : public App {
   int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);
   void air();   // the radio off through a solo race (battery)
-  lan::Radio* radio_ = nullptr;   // lan::radio() at enter
+  svc::Radio link_;
+  lan::Radio* radio_ = nullptr;   // link_, or nullptr with no radio
   bool airOn_ = false;
   void fillWire();
   together::Stage stageNow() const;

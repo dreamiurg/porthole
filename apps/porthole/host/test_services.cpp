@@ -28,7 +28,8 @@ static void nothingInstalled() {
   memset(&sky, 0xFF, sizeof sky);
   api.air_start(20); api.air_read(&sky); api.air_stop();
   assert(sky.state == air::S_OFF && sky.n == 0 && !api.air_spot(&lat, &lon) && lat == 1 && lon == 2);
-  assert(!svc::radio(&api) && !svc::radio(nullptr));
+  svc::Radio air;
+  assert(!air.of(&api));
 }
 static void noScanner() {
   char addr[8] = "x";
@@ -111,7 +112,8 @@ static void radioEntries() {
   assert(api.radio_recv(buf, sizeof buf, &from) == 3 && !strcmp(buf, "hey") && from == 9);
   api.radio_stop();
   assert(!r.on);
-  lan::Radio& a = *svc::radio(&api);   // the same radio, as party.h takes it
+  svc::Radio air;
+  lan::Radio& a = *air.of(&api);   // the same radio, as party.h takes it
   a.start();
   assert(r.on && a.state() == lan::S_READY && a.self() == 42 && a.rssi() == -60);
   a.send("yo", 2, 6);

@@ -11,7 +11,7 @@ constexpr uint32_t SUMMARY_MS = 120000;
 }  // namespace
 
 bool Game::recording() const {
-  return statsPeriod_ && statsPeriod_ == telemetry::personalPeriod();
+  return statsPeriod_ && statsPeriod_ == svc_->personal_period();
 }
 
 const char* Game::stopReason() const {
@@ -24,7 +24,7 @@ void Game::pairing(bool ready) {
   if (!recording()) return;
   const char* mode = tilted_ ? "tilt" : "tap";
   if (!ready) {
-    telemetry::emit("dawn_pair", {P("game", name()), P("mode", mode), P("result", stopReason()), P("wait_ms", ms_ - started_)});
+    telemetry::emit(svc_, "dawn_pair", {P("game", name()), P("mode", mode), P("result", stopReason()), P("wait_ms", ms_ - started_)});
     return;
   }
   // Both boards start counting from the shared book. Importing a friend's save isn't play.
@@ -33,7 +33,7 @@ void Game::pairing(bool ready) {
   walk_.finds = total(b);
   walk_.bells = bells(b);
   walk_.mail = count(b.letters);
-  telemetry::emit("dawn_pair", {P("game", name()), P("mode", mode), P("result", "ready"), P("wait_ms", ms_ - started_),
+  telemetry::emit(svc_, "dawn_pair", {P("game", name()), P("mode", mode), P("result", "ready"), P("wait_ms", ms_ - started_),
     P("lead", !party_.selfIndex()), P("area", world(b.zone).name), P("quest", GOAL[b.quest]), P("finds", walk_.finds),
     P("bells", walk_.bells), P("mail", walk_.mail), P("awake", b.awake), P("shared", walk_.finds - total(save_.book))});
 }
@@ -103,7 +103,7 @@ void Game::gains(const Book& before) {
 void Game::controls(int area) {
   Controls& a = walk_.area[area];
   if (!a.play && !a.link && !a.taps && !a.gains) return;
-  telemetry::emit("dawn_controls", {P("game", name()), P("area", area == ZONES ? "Grove" : world((Zone)area).name),
+  telemetry::emit(svc_, "dawn_controls", {P("game", name()), P("area", area == ZONES ? "Grove" : world((Zone)area).name),
     P("mode", tilted_ ? "tilt" : "tap"), P("lead", !party_.selfIndex()), P("play_ms", a.play),
     P("apart_ms", a.apart), P("gate_ms", a.door), P("stuck_ms", a.stuck), P("link_ms", a.link),
     P("taps", a.taps), P("misses", a.misses), P("gains", a.gains)});
@@ -113,7 +113,7 @@ void Game::controls(int area) {
 void Game::report() {
   if (!recording()) return;
   const Book& b = save_.book;
-  telemetry::emit("dawn_visit", {P("game", name()), P("area", world(b.zone).name),
+  telemetry::emit(svc_, "dawn_visit", {P("game", name()), P("area", world(b.zone).name),
     P("mode", tilted_ ? "tilt" : "tap"), P("secs", (ms_ - visit_) / 1000),
     P("apart_ms", stretched_), P("maps", maps_), P("resets", resets_), P("finds", total(b)),
     P("bells", bells(b)), P("mail", count(b.letters)), P("awake", b.awake), P("drop", lost_ ? 1L : 0L)});
@@ -127,8 +127,8 @@ void Game::finish(const char* result) {
   for (int i = 0; i <= ZONES; ++i) controls(i);
   const Book& b = save_.book;
   const long secs = (ms_ - started_) / 1000;
-  if (state_.phase == DAWN) telemetry::roundFinished({name(), 1, "won", secs, total(b), {}, false});
-  telemetry::emit("dawn_walk", {P("game", name()), P("mode", tilted_ ? "tilt" : "tap"), P("lead", !party_.selfIndex()),
+  if (state_.phase == DAWN) telemetry::roundFinished(svc_, {name(), 1, "won", secs, total(b), {}, false});
+  telemetry::emit(svc_, "dawn_walk", {P("game", name()), P("mode", tilted_ ? "tilt" : "tap"), P("lead", !party_.selfIndex()),
     P("result", result), P("secs", secs), P("visits", walk_.visits), P("quest", GOAL[b.quest]),
     P("changes", walk_.changes), P("first_s", walk_.first), P("new_finds", total(b) - walk_.finds),
     P("new_bells", bells(b) - walk_.bells), P("new_mail", count(b.letters) - walk_.mail)});

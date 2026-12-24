@@ -14,6 +14,7 @@ INCLUDES := -Ios -Ios/api -Ishell -I.
 STRICT := \
   addons/spools \
   games/biscuit \
+  games/dawn \
   games/invisible-life \
   games/kaleidoscope \
   games/kiwi \
@@ -22,9 +23,11 @@ STRICT := \
   games/pets-club \
   games/plane-radar \
   games/pumpkin-hide-seek \
+  games/racing \
   games/rimshot \
   games/sand-jar \
   games/starfighter \
+  games/tangle \
   games/tilt-fc \
   games/times-cards \
   games/toy-town-life \
