@@ -19,6 +19,18 @@ void checkReader(int first) {
   CHECK(fclose(file) == 0);
 }
 
+Media finish(Install& tx) {
+  unsigned previous = 0, percent = 0;
+  Media result;
+  do {
+    result = tx.check(percent);
+    assert(percent >= previous && percent <= 100);
+    assert((result == Media::Ready) == (percent == 100));
+    previous = percent;
+  } while (result == Media::Verify);
+  return result;
+}
+
 void freshCard() {
   Install tx(root);
   CHECK(!cachedPack(root));
@@ -31,7 +43,7 @@ void freshCard() {
   CHECK(fs::file_size(part) == 0);
   uint8_t byte = 1;
   CHECK(tx.write(&byte, 1) == Media::Fetch);
-  CHECK(tx.finish(nullptr) == Media::Damaged);
+  CHECK(finish(tx) == Media::Damaged);
   CHECK(!fs::exists(part));
   checkReader('m');
   CHECK(tx.begin(PACK_BYTES) == Media::Fetch);
@@ -69,10 +81,14 @@ void transfer(Install& tx, const char* source) {
 void rejectBadData() {
   Install tx(root);
   transfer(tx, nullptr);
-  CHECK(tx.finish(nullptr) == Media::Damaged);
+  CHECK(finish(tx) == Media::Damaged);
   CHECK(!fs::exists(part));
   transfer(tx, nullptr);
-  CHECK(tx.finish([] { return true; }) == Media::Cancelled);
+  unsigned pct = 0;
+  CHECK(tx.check(pct) == Media::Verify && pct > 0 && pct < 50);
+  const unsigned first = pct;
+  CHECK(tx.check(pct) == Media::Verify && pct > first && pct < 100);
+  CHECK(tx.check(pct, [] { return true; }) == Media::Cancelled);
   CHECK(!fs::exists(part));
   checkReader('b');
   CHECK(fs::file_size(legacy) == 6);
@@ -82,13 +98,13 @@ void realPack(const char* source) {
   Install tx(root);
   transfer(tx, source);
   std::fstream(part, std::ios::in | std::ios::out).put('X');  // Damage a flushed block on disk.
-  CHECK(tx.finish(nullptr) == Media::Damaged);
+  CHECK(finish(tx) == Media::Damaged);
   checkReader('b');
   fs::path previous = cache;
   previous.replace_extension("old");
   std::ofstream(previous) << "interrupted";
   transfer(tx, source);
-  CHECK(tx.finish(nullptr) == Media::Ready);
+  CHECK(finish(tx) == Media::Ready);
   CHECK(fs::file_size(previous) == 11);
   CHECK(fs::remove(previous));
   CHECK(fs::file_size(cache) == PACK_BYTES);
@@ -96,12 +112,17 @@ void realPack(const char* source) {
   fs::path keep = dir / "keep";
   fs::create_hard_link(cache, keep);
   transfer(tx, source);
-  CHECK(tx.finish(nullptr) == Media::Ready);
+  unsigned pct = 0;
+  while (pct <= 50) assert(tx.check(pct) == Media::Verify);
+  CHECK(tx.check(pct, [] { return true; }) == Media::Cancelled);
+  CHECK(!fs::exists(part) && fs::equivalent(cache, keep));
+  transfer(tx, source);
+  CHECK(finish(tx) == Media::Ready);
   CHECK(fs::equivalent(cache, keep));  // Repeating an install leaves a good file alone.
   fs::remove(keep);
   fs::remove(cache);
   transfer(tx, source);
-  CHECK(tx.finish(nullptr) == Media::Ready);
+  CHECK(finish(tx) == Media::Ready);
   checkReader('I');
 }
 
