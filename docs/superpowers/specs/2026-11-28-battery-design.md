@@ -81,6 +81,8 @@ Non-goals:
 - **Started on the charger.** The settle takes the charger's lifted voltage for the cell's. An unplug-sized drop after
   such a boot (2026-12-24: 96 % shown on a cell at 75) therefore takes the percent to the reading's own at once, not a
   point a minute. A heavy load can fall as far with no charger, so the percent may climb back as the load lets go.
+  Only a boot that read 10 points over the percent kept from before, or on a computer's USB, is taken for one on the
+  charger, and a higher percent is not kept (NVS) until the unplug: a second restart on the charger then reads the same.
 
 ### What the screen shows *(user: "the percent jumps too fast", 2026-11-28; the method is Claude's call)*
 

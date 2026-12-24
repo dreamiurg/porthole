@@ -529,6 +529,22 @@ static void bootOnCharger() {
   CHECK(near(g, 3927));
   g.sample(t + 580, 3900);
   CHECK(near(g, 3900));
+  Gauge again;   // restarted on the charger: the first boot's percent was not kept, so this one is seen as lifted too
+  again.seed(56);
+  t = run(again, 1000000, 240, 4060, 0);
+  CHECK(again.lifted(56) && !again.lifted(100));
+  run(again, t, 20, 3918, 0);
+  CHECK(near(again, 3918) && !again.lifted(56));
+  uint8_t kept = 65;   // boot after boot on the charger, the voltage climbing in each: none is kept on the way
+  for (int boot = 0; boot < 3; boot++) {
+    Gauge b;
+    b.seed(kept); b.load(1000000, 100);
+    for (int s = 0; s <= 200; s += 10) {
+      b.sample(1000000 + s, (uint16_t)(s < 120 ? 3920 + s / 4 : 3950));
+      if (!b.lifted(kept)) kept = b.now().pct;
+    }
+    CHECK(kept == 65 && b.lifted(kept));
+  }
   Gauge longer;   // left on until its rise shows the bolt, then unplugged
   t = run(longer, 1000000, 20 * 60, 4000, 3);
   CHECK(longer.now().charging);
@@ -575,6 +591,30 @@ static void bootThenSag() {
   using battery::percent;
   const uint16_t F = battery::FULL_DEFAULT_MV;
   uint32_t t;
+  Gauge empty;   // never charging, near empty: the glass and the steep end add up to an unplug's drop after a wake
+  empty.seed(2); empty.load(1000000, 100);
+  t = run(empty, 1000000, 300, 3400, 0);
+  empty.load(t, 0);
+  empty.sample(t, 3454);
+  empty.sample(t + 11840, 3431);
+  empty.load(t + 11841, 100);
+  run(empty, t + 11850, 130, 3329, 0);
+  CHECK(!empty.lifted(0) && empty.now().pct >= 1);   // a step a minute at most
+  Gauge known;   // the percent before says the boot's reading is the cell's: a load's drop is a sag
+  known.seed(77);
+  t = run(known, 1000000, 300, 3950, 0);
+  known.sample(t, 3885);
+  CHECK(known.now().pct + 1 >= percent(3950, F));
+  Gauge dimmed;   // the screen dimming in the settle reads higher: not a charger's lift
+  dimmed.seed(40); dimmed.load(1000000, 100);
+  t = run(dimmed, 1000000, 60, 3791, 0);
+  dimmed.load(t, 30);
+  t = run(dimmed, t, 60, 3851, 0);
+  dimmed.load(t, 100);
+  t = run(dimmed, t, 120, 3791, 0);
+  const int lit40 = dimmed.now().pct;
+  dimmed.sample(t, 3729);
+  CHECK(dimmed.now().pct + 1 >= lit40);
   Gauge off;   // started off the charger and seen falling: a later load's drop is a sag, not an unplug's
   t = run(off, 1000000, 20 * 60, 4000, -1.5);
   const int before = off.now().pct;

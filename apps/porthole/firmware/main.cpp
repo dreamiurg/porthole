@@ -291,7 +291,7 @@ static uint16_t g_batRaw = 0;
 // The percent shown, kept for the next boot (g_batPct, Gauge::seed): the power switch gives no warning, so it is written
 // as it moves, only when the picker's figure (rounded to 5) changes: a few writes a day.
 static void keepPct(const battery::Reading& r) {
-  if (!r.present() || (r.pct + 2) / 5 == (g_batPct + 2) / 5) return;
+  if (!r.present() || g_battery.lifted(g_batPct) || (r.pct + 2) / 5 == (g_batPct + 2) / 5) return;
   g_batPct = r.pct;
   board::saveBlob("sys", "batpct", &g_batPct, 1);
 }
