@@ -1,7 +1,7 @@
 # Pets Club: agent brief
 
-A pixel dog that grows over real days, learns tricks and reads in English and Ukrainian. The first game shipped. What was
-decided and why: `docs/pets-club/design.md`. Use the `content` skill to write for it and `art` to draw for it.
+A pixel dog that grows over real days, learns tricks and reads in English and Ukrainian. The first game shipped. What
+was decided and why: `docs/pets-club/design.md`. Use the `content` skill to write for it and `art` to draw for it.
 
 - **The dog never dies, leaves or resets.** Needs stop at a floor, and time away counts only up to a cap. A floor may
   move; it may not go. Only the kid's own long hold sends an old dog to the farm.
@@ -10,7 +10,7 @@ decided and why: `docs/pets-club/design.md`. Use the `content` skill to write fo
 - **A content extension file must have exactly the name `content.h` looks for.** A typo leaves the content out with no
   warning.
 - **Sprites, covers and word lists are generated.** Edit the tool or its input.
-- **Ukrainian needs its own screens.** The small indexed font has no Cyrillic, so those are full colour with Andika.
+- **Ukrainian lessons and books have their own full-colour screens**, set in Andika, a font made for learning to read.
 
 ## Save
 

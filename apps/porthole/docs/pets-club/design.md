@@ -36,18 +36,20 @@ An old dog can retire to a farm so a kid can raise another, and only when the ki
 
 ## Books
 
-- **The shelf puts the right book first and never hides one.** Levels move with the questions at the end.
+- **The shelf puts the right book first and keeps every other one on it.** A chapter book shows its next chapter once
+  the last is read. Levels move with the questions at the end.
 - **A page turns only after there was time to read it**, at a pace learned from the kid. Kids paged through to the
   star. A page already seen never waits again.
-- **A picture is its own page, after the text it shows.** Seen first, it replaced the reading. It never answers the
+- **A picture is its own page, after the text it shows.**  It never answers the
   book's question.
 - **A kid tapping on through the last page must not answer the question by accident.** So the question ignores the first
   moment, and no answer sits where the arrow was.
-- **The first Ukrainian books leave out the letters я ю є ї and the apostrophe.** They carry two sounds or none.
+- **The first Ukrainian books leave out the letters я ю є ї and the apostrophe.**
 - **Upper English books retell public-domain classics.** They are harder by words and questions, not by length, because
   the screen limits length.
 
 ## The save
 
-Pets Club shipped before profiles existed, so its save still holds a name, an age and a code. The profile owns those now.
-They stay because fields are never removed. The parrot's record is stored apart, since the dog's had almost no room left.
+Pets Club shipped before profiles existed, so its save still holds a name, an age and a code. The profile owns those
+now. They stay because fields are never removed. The parrot's record is stored apart, since the dog's had almost no room
+left.

@@ -30,8 +30,8 @@ This page records what was decided and why. The code and `host/test_shell.cpp` h
 
 ## Screen time
 
-- It holds kids, teens only if a grown-up chooses so, never a grown-up. Usage counts even when limits are off, so turning
-  them on starts from the truth.
+- It holds kids, teens only if a grown-up chooses so, never a grown-up. Usage counts even when limits are off, so
+  turning them on starts from the truth.
 - Activity is a touch or a deliberate move of the board, so hands-off tilt play counts and a board
   lying still does not. A car ride counts too, on purpose: more time counted, never less.
 - Limits are kept as a day and an amount, not a deadline. A guessed clock lifts every cap; a clock set back or forward
@@ -69,7 +69,8 @@ never sees it. Setup does not mention usage stats.
 ## Demo mode
 
 For a table of strangers: one guest, everything but `"sys"` in RAM (`DemoStore`), so no kid's profile or save can be
-touched. The guest starts over after a reboot or an idle spell. The order of games is fixed. A game that gets `AppEnter::demo` skips its setup: fewest taps to play.
+touched. The guest starts over after a reboot or an idle spell. The order of games is fixed. A game that gets
+`AppEnter::demo` skips its setup: fewest taps to play.
 
 ## Math quiz between rounds
 

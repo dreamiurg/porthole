@@ -1,12 +1,12 @@
 ---
 name: feature
-description: This skill should be used when adding or changing anything a player can do or see in a Porthole game or in the launcher - a mechanic, screen, button, reward, unlock rule, setting or saved field - including requests like "add a new mode", "make the button do X", "add a new game" or "save the kid's choice". It covers settling the behaviour first, testing the rule before the screen, and what proves it works.
+description: This skill should be used when adding or changing anything a player can do or see in a Porthole game or in the launcher - a mechanic, screen, button, reward, unlock rule, setting or saved field - including requests like "add a new mode", "make the button do X", "add a new game", "add a hat to the shop" or "save the kid's choice". It covers settling the behaviour first, testing the rule before the screen, and what proves it works.
 ---
 
 # Build a feature
 
-Most bugs here come from two places: a screen that keeps its old state when it is opened again, and a reward or save that
-goes wrong when the clock jumps or the power goes. Settle both before writing code.
+Most bugs here come from two places: a screen that keeps its old state when it is opened again, and a reward or save
+that goes wrong when the clock jumps or the power goes. Settle both before writing code.
 
 ## 1. State the contract
 
@@ -21,7 +21,8 @@ Write down, in a few lines:
 Read the app's `AGENTS.md`, the game's own, and its `docs/<game>/design.md`. A choice there usually has a playtest
 behind it. If the feature needs to undo one, say so instead of changing it quietly.
 
-If the mechanic or the numbers are still open, use `game-design` first.
+For its pictures use `art`, for its words `content`. If the mechanic or the numbers are still open, use `game-design`
+first.
 
 ## 2. Test the rule, then build the screen
 

@@ -15,9 +15,9 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
 
 - Static internal RAM is capped (`custom_dram_static_max`); a build over it fails and lists the largest symbols.
   Long-lived objects go to PSRAM with `psram::make`.
-- PSRAM is about 14 times slower for random access. A game may borrow internal RAM for one hot buffer
-  (`mem_take` through `AppEnter::svc`). It is lent only while a wireless update keeps its share, recalled in the dark, and
-  given back in `leave()`.
+- PSRAM is about 14 times slower for random access. A game may borrow internal RAM for one hot buffer (`mem_take`
+  through `AppEnter::svc`). It is lent only while a wireless update keeps its share, recalled in the dark, and given
+  back in `leave()`.
 - The firmware builds at `-Os`; drawing files switch themselves to `-O2` with a board-only pragma.
 
 ## Radio

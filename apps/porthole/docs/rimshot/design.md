@@ -1,11 +1,11 @@
 # Rimshot: what it is and why
 
-Bricks in the middle, a paddle on the rim, steering by tilt alone. Touch steering would put the hand over the round
-screen, and the wheel case is made for turning.
+Bricks in the middle, a paddle on the rim, steering by tilt alone. It is the game for the tilt sensor, so touch never
+steers.
 
 ## Rules
 
-- **The opening starts small and a guard covers the rest.** All of the rim at once was too much. The guard shrinks over
+- **The opening starts small and a guard covers the rest.**  It eases a new player in. The guard shrinks over
   five waves.
 - **The last bricks are aimed at.** With a few left, the paddle sends the ball toward the farthest one. Bending the ball
   in flight was tried and it circled a brick for minutes.
@@ -14,7 +14,7 @@ screen, and the wheel case is made for turning.
 
 ## Tilt
 
-- **The paddle goes where the tilt points.** Steering its speed instead made kids overshoot. Bring the board back and
+- **The paddle goes where the tilt points.**  Bring the board back and
   the paddle comes home.
 - **Two grips, chosen by how upright the board is.** The limit is steeper than Rally's: a board held in the hands and
   tipped toward the face was once taken for a wheel.

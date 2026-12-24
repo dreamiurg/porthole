@@ -5,8 +5,8 @@ description: This skill should be used when work in this repository is ready to 
 
 # Ship a change
 
-A merged `feat` or `fix` reaches kids' boards by itself, first as a beta and days later as a stable release. Nobody looks at
-it again on the way, so the checks happen here.
+A merged `feat` or `fix` reaches kids' boards by itself, first as a beta and days later as a stable release. Nobody
+looks at it again on the way, so the checks happen here.
 
 1. **Review.** Run `/simplify` and apply it, then `/code-review`. Fix each real finding or say why not. For saves, state
    changes or layout, also send the diff to the `reviewer` agent, which has not seen the work. Green CI is not a review.

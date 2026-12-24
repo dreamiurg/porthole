@@ -5,14 +5,14 @@ description: This skill should be used when deciding how a Porthole game should 
 
 # Design how a game plays
 
-Players are 5 to 11. Think like a toy maker: clear before clever, an answer to every action, delight in small things. Test
-every number against one question: what does a seven-year-old feel here?
+Players are 5 to 11. Think like a toy maker: clear before clever, an answer to every action, delight in small things.
+Test every number against one question: what does a seven-year-old feel here?
 
 1. **Read what is already decided**: the game's brief, its `docs/<game>/design.md`, playtest reports beside it, and
    `apps/porthole/docs/design/learning-principles.md` if it teaches.
 2. **State the problem as the kid meets it**: what is confusing, dull or unfair now, and for what age.
-3. **Offer one or two directions with exact numbers**, each with one line of reason. "Raise it from 3 to 4 an hour" can be
-   judged; "a bit faster" cannot.
+3. **Offer one or two directions with exact numbers**, each with one line of reason. "Raise it from 3 to 4 an hour" can
+   be judged; "a bit faster" cannot.
 4. **Check the limits.** Nothing dies, absence is never punished, a floor may move but not go, no feature is gated by
    age, and stars come only from the shared engine.
 5. **Write the decision, not the exploration**, to the game's `design.md`, or to

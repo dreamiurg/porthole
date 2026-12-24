@@ -6,8 +6,7 @@ namespace `timescards`. What was decided and why: `docs/times-cards/design.md`; 
 
 - **A slow right answer is right, and time is never shown**, except in the fast round a kid chooses.
 - **Nothing is lost.** A missed card comes back sooner, an overdue one is simply due.
-- **The warm-up card between other games repeats until right and cannot be skipped**, or a kid would skip the only
-  practice of the day.
+- **The warm-up card between other games repeats until right and cannot be skipped**. It is there so everyone practises.
 
 ## The grown-ups' page
 
@@ -19,5 +18,4 @@ the line under which a middling fact counts as fast, and how many facts are bein
 
 Packed into bits, because four kids' decks did not fit. A new field must mean something sensible at zero. The older
 unpacked version has the lower number on purpose. The save fixtures in `host/fixtures/` are real ones: never regenerate
-them, or the test stops proving that old boards still load. A save this build cannot read may come from newer firmware;
-it stays until the kid answers a card.
+them, or the test stops proving that old boards still load. A deck from newer firmware is never overwritten.

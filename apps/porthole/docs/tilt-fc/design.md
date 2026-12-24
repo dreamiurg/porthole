@@ -7,20 +7,21 @@ Street football a first-grader can play: tilt runs, a tap kicks. Original design
 
 - **One button.** The same tap passes, shoots or slides, and the screen shows which before the kid presses.
 - **Straight at the goal is not enough.** Marble Kick had shown that tilting at the target is what every kid does
-  first, and that a game it wins is over in a minute. Opponents defend and stand in passing lanes.
+  first, and that it won every level. Opponents defend and stand in passing lanes.
 - **Early on, a tap that would only roll the ball becomes a long kick.** New players read the roll as "it doesn't kick".
 - **Nobody falls and there are no fouls.**
 - **The other side waits at kickoff**, so a kid still finding their grip is not robbed. A ball stuck in a corner is
   whistled free.
-- **Colours say which way to go**, the same for the whole match: each net is in the colour of the team that scores in it.
+- **Colours say which way to go**, the same for the whole match: each net is in the colour of the team that scores in
+  it.
 
 ## Difficulty
 
 - **The first match teaches and cannot be lost before it is understood.** Nothing goes into the kid's goal at the
   start, and the first shot on target always scores.
 - **Two gentle steps lead from there to the real game.** Going straight to it, simulated beginners almost never scored.
-- **A bad loss makes the next match easier, a win harder.** Own goals start only at the real level, because a beginner
-  cannot tell what happened.
+- **A bad loss makes the next match easier, a win harder.** Own goals start only at the real level, because playtesters
+  felt they had not earned them.
 - The balance is held by simulated players: one standing still, one random, one chasing the ball, one passing. The top
   level is touchy: a few pixels a second of rival speed swing it. Losing streaks still happen by bad luck.
 

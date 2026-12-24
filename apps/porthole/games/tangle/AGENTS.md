@@ -13,5 +13,5 @@ Up to four light trails on a round arena, steered by tilt; touch a line or the w
 ## Together
 
 Each board judges only its own trail, because with lost frames no two boards agree about a near miss. The host also runs
-the bots and the score. Rounds together ignore the Lab, or the boards would play by different rules. A change to the wire
-format bumps its version. Test with `make chaos` and `tools/together.py OUT --game tangle --players N`.
+the bots and the score. Rounds together ignore the Lab, or the boards would play by different rules. A change to the
+wire format bumps its version. Test with `make chaos` and `tools/together.py OUT --game tangle --players N`.

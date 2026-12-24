@@ -19,10 +19,10 @@ Times tables a few minutes a day. The learning research and the choice of mechan
 
 - **A missed card comes back in a few cards, then the next half-day.** Half-days, because kids play twice a day and a
   whole day was too long for a new fact.
-- **Known takes three fast answers with a night's sleep between.** Cramming in one sitting does not count.
+- **Known takes fast answers on two separate days.** Cramming in one sitting does not count.
 - **Within a round it gets easier after a miss and harder after a streak**, aiming at about 85 % right.
-- **A kid who is clearly ahead is tested on the next table's hardest facts** and can skip it. The skipped facts come back
-  soon, so a lucky guess is found out.
+- **A kid who is clearly ahead is tested on the next table's hardest facts** and can skip it. The skipped facts come
+  back soon, so a lucky guess is found out.
 - **Division opens as each multiplication becomes known**, taught as the same fact family.
 - **A round is eight cards.** Ten felt long.
 - **The level never goes down.** A forgotten fact is learned again quietly.
@@ -34,5 +34,5 @@ until right. It appears only after the finger has rested, because kids are still
 
 ## The save
 
-It was packed into bits because four kids' decks did not fit the board. A deck this build cannot read may come from
-newer firmware, so it is kept until the kid actually answers a card.
+It was packed into bits because four kids' decks did not fit the board. A deck from newer firmware is
+never overwritten: the kid plays on unsaved until the board is updated again.

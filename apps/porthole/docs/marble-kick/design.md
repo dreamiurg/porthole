@@ -6,8 +6,7 @@ good to a small kid holding the case. Original design:
 
 - **Tilt is the only control in play.** A hand holding the case touches the glass all the time, so taps do nothing and
   leaving takes a hold.
-- **Level is however the kid holds it**, lying flat or sitting upright. Asking for a level board first was the thing
-  kids failed at.
+- **Level is however the kid holds it**, lying flat or sitting upright.
 - **A puzzle, not a funnel.** From the third level, tilting straight at the goal must fail. Walls catch the ball, holes
   swallow it, keepers and moving goals ask for timing.
 - **Nothing punishes.** A hole sends the ball to the start with its stars kept. There is no clock.

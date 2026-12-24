@@ -3,8 +3,8 @@
 A story role-playing game for a strong reader: choices with consequences that come days later. Save namespace `kingdom`.
 What was decided and why: `docs/living-kingdom/design.md`; the story: `docs/design/living-kingdom.md`.
 
-- **Story lives in `content/` and is compiled by `tools/content.py`.** Never put a story condition or reward in a screen,
-  and never edit the output.
+- **Story lives in `content/` and is compiled by `tools/content.py`.** Never put a story condition or reward in a
+  screen, and never edit the output.
 - **Every id and every choice's place is on kids' boards**, locked in `content/ids.json`. Append only. Retired prose
   keeps its journal line, so old choices can still be read.
 - **A decision applies whole or not at all, and never twice**, restart included.

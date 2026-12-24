@@ -1,7 +1,7 @@
 # Pumpkin Hide & Seek: agent brief
 
-One room, tilt and touch: collect three candies and leave while Grandma searches with a flashlight. The launcher calls it
-"Spooky". Save namespace `pumpkin`, nothing saved, no sounds. What was decided and why:
+One room, tilt and touch: collect three candies and leave while Grandma searches with a flashlight. The launcher calls
+it "Spooky". Save namespace `pumpkin`, nothing saved, no sounds. What was decided and why:
 `docs/pumpkin-hide-seek/design.md`.
 
 - **The pumpkin is never harmed or baked.** Being caught ends in frosting, played for laughs.

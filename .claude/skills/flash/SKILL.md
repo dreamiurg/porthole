@@ -21,8 +21,8 @@ A board in use holds children's saves, and they exist nowhere else. Every rule h
    ```bash
    uv pip install --python ~/.local/share/uv/tools/platformio/bin/python pyyaml rich-click intelhex rich esp-idf-size "click<8.2"
    ```
-2. `make -C apps/porthole flash`, with `PORT=<port>` if several boards are attached (`pio device list`). Either USB-C port
-   works.
+2. `make -C apps/porthole flash`, with `PORT=<port>` if several boards are attached (`pio device list`). Either USB-C
+   port works.
 3. If it says the board stopped answering, unplug it, plug it in and run the same command. The copy is already safe.
 4. `make -C apps/porthole monitor`. Expect `[porthole] boot`, then a line with the number of profiles.
 5. After bench work, `make -C apps/porthole flash-release` puts a release back. A "dev" build never updates itself, so a
@@ -36,16 +36,23 @@ Set it if the log says the clock was not running. It takes local seconds, so pla
 printf 'T%s\n' "$(python3 -c 'import time; print(int(time.time()) + time.localtime().tm_gmtoff)')" > <port>
 ```
 
+A board that ran the old standalone Biscuit firmware always needs this, even if its clock runs: that firmware kept UTC.
+
 ## Restore
 
-- A copy of the saves: `pio pkg exec -p tool-esptoolpy -- esptool.py -p <port> write_flash 0x9000 <copy>`. Copies are in
-  `local/nvs/<mac>/` in the main checkout.
-- An earlier release: write its `-ota.bin` at `0x10000`.
+- A published release: `make -C apps/porthole flash-release VER=x.y.z`. It makes the same copy, and refuses a release older
+  than what the board has run, for the same reason.
+- A copy of the saves, from `local/nvs/<mac>/` in the main checkout. The two stores go to different places, and a mix-up
+  overwrites the start of the firmware: an `nvs-*.bin` at `0x9000`, an `nvs2-*.bin` at `0xFF8000`. This is the only
+  use of esptool:
+  ```bash
+  pio pkg exec -p tool-esptoolpy -- esptool.py -p <port> write_flash <address> <copy>
+  ```
 
 ## Report
 
-Say what was seen and what was assumed. A clean build and log do not show that the picture or the touch works; someone has
-to look. Serial `S` prints state, `M` frame times, `A` the motion sensor; `firmware/main.cpp` has the rest.
+Say what was seen and what was assumed. A clean build and log do not show that the picture or the touch works; someone
+has to look. Serial `S` prints state, `M` frame times, `A` the motion sensor; `firmware/main.cpp` has the rest.
 
-Before changing `firmware/`, read `apps/porthole/docs/platform/firmware.md` and `docs/hardware.md`. `platform/` is shared by
-every app, so a change there needs all of them built.
+Before changing `firmware/`, read `apps/porthole/docs/platform/firmware.md` and `docs/hardware.md`. `platform/` is
+shared by every app, so a change there needs all of them built.

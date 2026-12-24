@@ -9,8 +9,7 @@ built, and it shows a language model that is small, honest and entirely on the b
   it could turn into when its words are mixed.
 - **A bad line is thrown away unseen.** The game checks the whole line before typing it. After a few tries Kiwi says it
   is thinking.
-- **Again avoids recent topics**, because the same pizza three times stops being funny. It is a preference, never a
-  reason to show the stock line.
+- **Again avoids recent topics**. It is a preference, never a reason to show the stock line.
 - **Andika Bold** is the books' reading font. A friendlier face read as smeared on the board.
 - **The fifth line of a day pays one star.** The count is not saved, so a restart can pay twice. That was cheaper than
   a save.

@@ -39,9 +39,9 @@ Read before changing:
 1. **Round glass.** The visible area is the circle of radius 80 around (80,80) in logical px; 1 logical px is 3
    physical px. A target is at least 24x22 logical (8 mm) and entirely inside. Text at row `y` fits the chord,
    `sqrt(80^2 - (y-80)^2)` each side. The grown-ups' menu may use 18 px targets.
-2. **Flat colours, own glyphs.** An indexed game uses the 32 colours of `os/api/palette.h` and the ASCII 8x8 font. An
-   RGB565 game uses flat fills, pre-rendered art and only glyphs in its bundled font; no blending at runtime except
-   text. A game that is an exception says so in its brief.
+2. **Flat colours, own glyphs.** An indexed game uses the 32 colours of `os/api/palette.h` and the shared 8x8 font
+   (ASCII and Ukrainian). An RGB565 game uses flat fills, pre-rendered art and only glyphs in its bundled font; no
+   blending at runtime except text. A game that is an exception says so in its brief.
 3. **Sound** goes through the shell and the game's `Sound` enum, for rare moments only.
 4. **Saves are append-only**, and a new namespace goes in `nvs2`. See `docs/platform/saves.md`.
 5. **No punishment for absence.** Decay stops at a floor. A floor may move; it may not go.

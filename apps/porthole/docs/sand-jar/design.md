@@ -24,7 +24,7 @@ These were judged by hand on a board. They are why the toy feels right, so treat
 - **A press that begins on a button stays the button's**, so changing mode does not shove the sand.
 - **Too much work slows the sand down, not the picture.** Half-speed sand after a shake looks natural; a stuttering
   frame does not.
-- **Light is mixed while it runs.** Every other game keeps to flat colour. Here the glow, the depth of the water and the
+- **Light is mixed while it runs.** Most games keep to flat colour. Here the glow, the depth of the water and the
   wet sand are the toy.
 - **Buried grains sleep** and cost nothing, which is what makes a full jar possible on this chip.
 

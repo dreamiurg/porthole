@@ -2,7 +2,7 @@
 
 A pup to read with and to find things out with. It began as separate firmware and was rebuilt on this runtime with the
 same look and content; the plan is `docs/superpowers/specs/2026-09-25-biscuit-on-porthole-design.md` at the repo root.
-Puzzles and short reads moved to Pets Club, so each game has one job: here it is stories and discoveries.
+Puzzles and short reads moved to Pets Club. Biscuit keeps the stories and discoveries.
 
 - **A companion, not a set of mini-games.** A new feature has to strengthen care, shared moments, curiosity or the pup's
   growth. An isolated activity on a menu does not belong.
@@ -10,7 +10,7 @@ Puzzles and short reads moved to Pets Club, so each game has one job: here it is
 - **The voice is a dog's**: short, warm, plain. Never a teacher or a mission controller. Examples are in the `content`
   skill.
 - **Every fact has a source for that exact claim**, and the book shows it. Kids repeat what they read here.
-- **Nothing counts until the pup has a name**, so a board left on the table does not start a life by itself.
+- **Nothing counts until the pup has a name**.
 - **Pages break where words stop fitting**, not where the author broke them, because names have different widths. A last
   page never holds a lone word.
 - **A tap on a fresh page waits a moment**, because Next turns into Choose or The end in the same place.

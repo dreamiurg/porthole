@@ -1,27 +1,27 @@
 ---
 name: art
-description: This skill should be used when making or changing any picture in a Porthole game - "draw a new hat", "the sprite looks wrong", "add an illustration", "make a launcher icon", "regenerate the art", "does it look like pixel art" - whether it is drawn in code, by a tool or by an image generator.
+description: This skill should be used when making or changing any picture in a Porthole game - "redraw the hat", "the sprite looks wrong", "add an illustration", "make a launcher icon", "regenerate the art", "does it look like pixel art" - whether it is drawn in code, by a tool or by an image generator. A new thing to buy, wear or tap starts with the feature skill, which calls this one.
 ---
 
 # Make game art
 
-Art here is built by tools, so a picture can be remade and checked. A generated header edited by hand is overwritten by the
-next build, without a word.
+Art here is built by tools, so a picture can be remade and checked. A generated header edited by hand is overwritten by
+the next build, without a word.
 
 1. Read `apps/porthole/docs/pixel-art.md` for the shared craft, and the game's brief for its own look. Never borrow
    another game's palette, font or characters.
 2. Change the source: the game's art tool, or the original picture under its `art/`.
-3. `make -C apps/porthole art`.
-4. Look at the result at its real size on the round screen (`tour` skill), not only at the sheet. If a tool printed that it
-   skipped a preview because Pillow or Node is missing, say so.
+3. `make -C apps/porthole art`. If it does not cover that picture, run the game's own tool.
+4. Look at the result at its real size on the round screen (`tour` skill), not only at the sheet. If a tool printed that
+   it skipped a preview because Pillow or Node is missing, say so.
 5. `python3 apps/porthole/tools/pixel_audit.py "<Game name>" <shots>` for a pixel-art game, and report what it found.
 6. `make -C apps/porthole check` proves the committed output matches its source.
 
 ## Generated pictures
 
 Use an image generator only for a single still picture, or a figure that moves as a whole. Frames drift from one to the
-next, so anything with poses is drawn by a tool. Always convert a candidate through the game's own pipeline and judge it on
-the real screen; a raw image tells nothing about how it survives a small palette. Offer three or four converted
+next, so anything with poses is drawn by a tool. Always convert a candidate through the game's own pipeline and judge it
+on the real screen; a raw image tells nothing about how it survives a small palette. Offer three or four converted
 candidates, and let a person choose. Keep the original and its prompt in the repo.
 
 ## Per game

@@ -1,7 +1,7 @@
 # Toy Town Life: what it is and why
 
-Pretend play in a small town: choose a doll, dress it, pack a bag, go to School, the Cafe or the Park. Approved brief and
-review: `docs/superpowers/specs/toy-town-life/` at the repo root. History and playtests: `README.md` here.
+Pretend play in a small town: choose a doll, dress it, pack a bag, go to School, the Cafe or the Park. Approved brief
+and review: `docs/superpowers/specs/toy-town-life/` at the repo root. History and playtests: `README.md` here.
 
 ## The doll
 

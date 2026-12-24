@@ -24,7 +24,7 @@ are about making a tilt feel like the player's own hand. The measurements are in
 
 ## The Lab
 
-The first playtest on a board found the tilt almost unplayable, and no simulation had shown it. The Lab puts the steering
+The first playtest on a board found the tilt almost unplayable. The Lab puts the steering
 numbers on the board with a practice arena, so the person holding it can tune it. It is on every title because no
 feature is gated. It also offers touch steering, to compare: a drag from where the finger lands. An earlier version
 with left and right halves was not how anyone thought with a finger.

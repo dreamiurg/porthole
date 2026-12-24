@@ -10,7 +10,7 @@ and why: `docs/racing/design.md`; read it before changing play.
 - **Difficulty is held by simulated drivers in the rule tests.** If a tuning change breaks a band, the change is wrong;
   never widen the band to fit.
 - **The race depends only on its inputs**, with no clock or global state. Replays, tests and races together need that.
-- **Stars are paid in one place** (`purse.h`), so a race can never pay twice.
+- **Stars are paid in one place** (`purse.h`), so the rule for them is changed once.
 
 ## Save
 
@@ -19,8 +19,8 @@ Its size cannot grow: the old store has no room. Track, mode and look numbers ar
 ## Together
 
 Four boards race over the radio. Boards on different versions must never share a lobby, so a change to the wire format
-bumps its version. Everything heard from the air is held to a sane range, since a bad frame must not break a race. The
-garage, best times and the hidden level stay out, so everyone starts equal. Test with `make chaos` and
-`tools/together.py`.
+bumps its version. Everything heard from the air is held to a sane range, since a bad frame must not break a race.
+Garage parts and best times stay out, so the cars are equal; the rivals race at the weakest kid's level. Test with `make
+chaos` and `tools/together.py`.
 
 Not checked on a board: frame time and comfort in the wheel.

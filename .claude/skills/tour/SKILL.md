@@ -5,8 +5,8 @@ description: This skill should be used to see what a Porthole screen looks like 
 
 # Tour the screens
 
-1. Write a script, one command a line. The header of `apps/porthole/host/sim.cpp` lists them all. Coordinates are logical
-   pixels, 0 to 160.
+1. Write a script, one command a line. The header of `apps/porthole/host/sim.cpp` lists them all. Coordinates are
+   logical pixels, 0 to 160.
    ```text
    reset
    profile Sam 7

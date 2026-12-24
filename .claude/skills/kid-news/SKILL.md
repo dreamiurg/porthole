@@ -23,7 +23,7 @@ Copy the shape of the last entry in `news.toml`; its header explains each field.
 - `text`: what the kid can now do, in two to four plain words a six-year-old reads alone. One `!` at most, no emoji.
   "Puzzles win hats!", not "Added a puzzles mode". Never "update", "fix", "new version" or other words about software.
 
-**Append only.** An entry's place in the file is its number on every board. To take one back, add `gone = true`. Its text
-may be reworded; nothing else may change.
+**Append only.** An entry's place in the file is its number on every board. To take one back, add `gone = true`. Its
+text may be reworded; nothing else may change.
 
 Run `python3 tools/news.py` in `apps/porthole`, then `make lint` there.

@@ -24,8 +24,8 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
    shipped (Pets Club is `crago` for that reason). Read `apps/porthole/docs/platform/saves.md` before touching one.
 4. **No personal data.** A kid's name never goes to a server. Everything the board may send, and to whom, is listed in
    `docs/network.md`. A request, field or event that is not in it needs the maintainer's approval first.
-5. **Gentle.** Nothing dies, nothing is lost, being away is never punished, a wrong answer shows the right one and
-   moves on.
+5. **Gentle.** Nothing dies, nothing is lost, being away is never punished, a wrong answer
+   is met kindly and costs nothing. Each game's brief says whether it shows the right one or lets the kid try again.
 6. **Warnings are errors**, in every build, linter and script. Fix the cause; never silence, skip or lower a gate, and
    never use `--no-verify`.
 7. **Every game looks like itself.** Its own palette, type, art and characters. Share runtime and tools, never a look.

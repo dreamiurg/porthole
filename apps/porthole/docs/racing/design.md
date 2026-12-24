@@ -27,12 +27,13 @@ the game ended up as it did. For the current numbers, read the code.
 - **The top levels add hazards instead of faster rivals**, asked for by kids who had mastered a track. Narrower roads
   and sharper bends were tried in simulation: the first made races easier, because rivals jam; the second did nothing.
 - **Colours, pace and habits are dealt again every race.** The same colour used to finish in the same place every time.
-- **Easy, Normal and Hard exist beside Auto** because kids asked to choose. A fixed setting never moves the hidden level.
+- **Easy, Normal and Hard exist beside Auto** because kids asked to choose. A fixed setting never moves the hidden
+  level.
 
 ## Records
 
-Best times are shown for every kid on the board, with no medals and no ghost car: the family's own leaderboard is the
-reason to race again. Stock and tuned cars have separate boards, or the garage would make old times meaningless.
+Best times are shown for every kid on the board, with no medals and no ghost car. Stock and tuned cars have separate
+boards, or the garage would make old times meaningless.
 
 ## Garage
 
@@ -45,8 +46,7 @@ reason to race again. Stock and tuned cars have separate boards, or the garage w
 
 - **Like friends at an arcade: easy, fun, in and out.** Friends' faces appear on the track cards, and one tap joins.
 - **No contact between kids**, and rockets hit only rivals. A kid never loses to a sibling's rocket.
-- **Everyone races stock and red**, with help for whoever is behind that everyone can see. Skill gaps between siblings
-  are large.
+- **Everyone races stock and red**, with help for whoever is behind that everyone can see.
 - **One kid cannot hold up the others.** A pause lasts a few seconds for all, a kid who is not ready is left out after
   a wait and keeps their place in the party. One kid sitting in a menu once froze three.
 - **A lost board never spoils the race.** The next board takes over the rivals, and a split party joins up again.

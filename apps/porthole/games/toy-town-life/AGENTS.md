@@ -8,8 +8,8 @@ decided and why: `docs/toy-town-life/design.md`; history and playtests: `docs/to
 - **Looks never affect how anything turns out.** No scores, no earning.
 - **An outing or a repair counts once**, restarts included, and leaving never loses one.
 - **Places, pages and style categories are saved by number.** Append only.
-- **A frame is redrawn only when something it shows has changed.** New visible state has to take part in that decision, or
-  the screen goes stale.
+- **A frame is redrawn only when something it shows has changed.** New visible state has to take part in that decision,
+  or the screen goes stale.
 
 ## Save
 

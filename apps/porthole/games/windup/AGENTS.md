@@ -1,7 +1,7 @@
 # Windup: agent brief
 
-A first programming puzzle: lay command tiles round the rim, wind up the robot, watch it walk to the star. Save namespace
-`windup`. What was decided and why: `docs/windup/design.md`; the approved design:
+A first programming puzzle: lay command tiles round the rim, wind up the robot, watch it walk to the star. Save
+namespace `windup`. What was decided and why: `docs/windup/design.md`; the approved design:
 `docs/specs/2026-12-23-windup/design.md` at the repo root.
 
 - **A level that teaches repeating or jumping cannot be solved without it.** The test tries every program that fits. A

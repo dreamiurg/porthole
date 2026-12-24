@@ -29,6 +29,6 @@ are familiar fan characters, and the local people, the prose and the art are ori
 
 ## The save
 
-It is packed because four kids' campaigns did not fit beside the other games. A packed save must read back exactly before
-it replaces the old one; otherwise the whole record is written. Ids, scene choices and their order are on kids' boards, so
-retired prose keeps its line in the journal.
+It is packed because four kids' campaigns did not fit beside the other games. A packed save must read back exactly
+before it replaces the old one; otherwise the whole record is written. Ids, scene choices and their order are on kids'
+boards, so retired prose keeps its line in the journal.
