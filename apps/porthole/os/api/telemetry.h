@@ -17,6 +17,8 @@ constexpr int MAX_PROPS = 12, TEXT = 24;   // an event's props at most, and a te
 
 void record(const char* name, const Prop* p, int n);
 inline void emit(const char* name, std::initializer_list<Prop> p = {}) { record(name, p.begin(), (int)p.size()); }
+// The same through the services a game was handed (AppEnter::svc): what a game calls.
+inline void emit(const pt_services* svc, const char* name, std::initializer_list<Prop> p = {}) { svc->emit(name, p.begin(), (int32_t)p.size()); }
 // Which stretch of personal-level telemetry this is, 0 when there is none: a summary a game adds up over many frames
 // belongs to the stretch it began in, and is dropped when that has ended.
 uint32_t personalPeriod();
@@ -31,4 +33,12 @@ struct Round {
   bool teach = false;   // a teaching round (AppEnter::teach): sent as teach=1, absent otherwise, so it stays out of balance numbers
 };
 void roundFinished(const Round& r);
+inline void roundFinished(const pt_services* svc, const Round& r) {   // what a game calls: the table has no extra, so it goes first in more
+  Prop more[MAX_PROPS];
+  int n = 0;
+  if (r.extra.key) more[n++] = r.extra;
+  for (int i = 0; i < r.nMore && n < MAX_PROPS; i++) more[n++] = r.more[i];
+  const pt_round out = {r.game, r.result, (int32_t)r.level, (int32_t)r.secs, (int32_t)r.score, more, n, !r.pause, r.teach};
+  svc->round_finished(&out);
+}
 }  // namespace telemetry

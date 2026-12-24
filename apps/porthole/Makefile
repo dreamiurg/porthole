@@ -5,8 +5,14 @@
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
 # launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
-# headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I.
-INCLUDES := -Ios -Ishell -I.
+# headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I. and, for the
+# public headers a game's own header names, -Ios/api.
+INCLUDES := -Ios -Ios/api -Ishell -I.
+# The games and add-ons that reach the runtime only through os/api/ and AppEnter::svc. Each compiles in every host build
+# with nothing but os/api/ and its own folder on the include path (STRICT_INCLUDES below), and `make lint` holds it to
+# that (tools/boundary.py --strict). One a line, sorted.
+STRICT := \
+  games/living-kingdom
 # Warnings are errors in every host build: sim, snap, snap-asan, the tests and the coverage objects.
 WARNINGS := -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers
 # -ffp-contract=off: Apple clang fuses a*b+c into one FMA by default, gcc on x86 does not, so the same seeded match
@@ -19,7 +25,7 @@ CXXFLAGS ?= -std=c++2b -O1 -g
 # environment's CXXFLAGS does not turn them off. HOST_FLAGS goes into the coverage build too.
 # -funsigned-char: plain char is unsigned on the board (Xtensa) and signed on x86 and on a Mac, so a `c < 0`, a char
 # used as an index or a char widened to int would behave one way here and another on the board.
-HOST_FLAGS := $(FP) -funsigned-char $(WARNINGS) $(INCLUDES) -DHOST_BUILD -UNDEBUG
+HOST_FLAGS = $(FP) -funsigned-char $(WARNINGS) $(INCLUDES) -DHOST_BUILD -UNDEBUG
 CXXFLAGS += $(HOST_FLAGS)
 ASAN := -fsanitize=address,undefined -fno-omit-frame-pointer
 # snap-asan keeps -Wmaybe-uninitialized fatal too: under -fsanitize=bounds, gcc 13.3/14.2 flag `(this->*TABLE[i])()`
@@ -131,6 +137,14 @@ $(BUILD)/obj/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS))
 $(BUILD)/asan/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(ASAN))
+# STRICT_INCLUDES: a strict game's own include path, in each flavor's objects.
+define STRICT_INCLUDES
+$(foreach d,$(BUILD)/obj $(BUILD)/asan build/coverage/obj build/fuzz/obj,$(d)/$(1)/%.o): INCLUDES := -Ios/api -I$(1)
+$(BUILD)/lib$(subst /,_,$(1)).a: $(call objs,$(BUILD)/obj,$(wildcard $(1)/*.cpp))
+	rm -f $$@ && $(AR) rcs $$@ $$^
+endef
+$(foreach g,$(STRICT),$(eval $(call STRICT_INCLUDES,$(g))))
+STRICT_LIBS := $(foreach g,$(STRICT),$(BUILD)/lib$(subst /,_,$(g)).a)
 # HAVE_SDL only changes host/sim.cpp: the windowed sim shares every other object with snap.
 $(BUILD)/sdl/host/sim.o: host/sim.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(SDL_CFLAGS) -DHAVE_SDL)
@@ -274,7 +288,7 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
-lint: snap
+lint: snap $(STRICT_LIBS)
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
 	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
@@ -282,7 +296,8 @@ lint: snap
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
 	$(PY) tools/same.py --selftest
-	$(PY) tools/boundary.py
+	$(PY) tools/boundary.py --selftest
+	$(PY) tools/boundary.py --strict $(STRICT)
 	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
@@ -329,7 +344,7 @@ ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL
 COV := build/coverage
 COV_MIN := 98.45
 # -O1 as the plain build: the playtests take half the time of -O0, for the same line number (98.9 %, 2026-12-17).
-COV_CXXFLAGS := -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
+COV_CXXFLAGS = -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
 COV_SCENARIOS := $(foreach f,$(wildcard tests/playtests/*.txt),$(if $(findstring monkey,$(f)),,$(basename $(notdir $(f)))))
 # gcovr has no switch to fail on its own (WARNING) lines, so tools/fail-on-warning.sh does it.
 # GCOVR_HITS below needs gcovr 8.3: an older gcovr on PATH is passed over for uvx.

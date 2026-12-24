@@ -39,13 +39,18 @@ static void noScanner() {
 }
 
 static telemetry::Event g_last;
+static void lastIs(const telemetry::Event& want) {
+  assert(!strcmp(g_last.name, want.name) && g_last.n == want.n);
+  for (int i = 0; i < want.n; i++)
+    assert(!strcmp(g_last.p[i].key, want.p[i].key) && g_last.p[i].num == want.p[i].num && !strcmp(g_last.p[i].str, want.p[i].str));
+}
 static void sameRound(const pt_round& c, const telemetry::Round& cpp) {   // the table's round is telemetry's own
   telemetry::roundFinished(cpp);
   const telemetry::Event want = g_last;
   api.round_finished(&c);
-  assert(!strcmp(g_last.name, want.name) && g_last.n == want.n);
-  for (int i = 0; i < want.n; i++)
-    assert(!strcmp(g_last.p[i].key, want.p[i].key) && g_last.p[i].num == want.p[i].num && !strcmp(g_last.p[i].str, want.p[i].str));
+  lastIs(want);
+  telemetry::roundFinished(&api, cpp);   // as a game sends it
+  lastIs(want);
 }
 static void telemetryEntries() {
   static telemetry::Queue q;
@@ -65,12 +70,17 @@ static void telemetryEntries() {
   using telemetry::P;
   const uint32_t before = telemetry::roundsEnded();
   sameRound({"rally", "won", 2, 61, 1, nullptr, 0, 0, 0}, {"rally", 2, "won", 61, 1});
-  assert(telemetry::roundsEnded() == before + 2);
+  assert(telemetry::roundsEnded() == before + 3);
   const telemetry::Prop more[] = {P("track", "snow"), P("lap", 3L)};
   telemetry::Round full = {"rally", 2, "done", 61, 1};
   full.pause = false; full.more = more; full.nMore = 2; full.teach = true;
   sameRound({"rally", "done", 2, 61, 1, props, 2, 1, 1}, full);
-  assert(telemetry::roundsEnded() == before + 2);   // no_pause: no break may follow
+  full.extra = P("bumps", 4L);   // a game's extra comes before more
+  const pt_prop three[] = {{"bumps", nullptr, 4}, props[0], props[1]};
+  sameRound({"rally", "done", 2, 61, 1, three, 3, 1, 1}, full);
+  telemetry::emit(&api, "race", {P("track", "snow"), P("lap", 3L)});
+  assert(!strcmp(g_last.name, "race") && g_last.n == 2 && !strcmp(g_last.p[0].str, "snow") && g_last.p[1].num == 3);
+  assert(telemetry::roundsEnded() == before + 3);   // no_pause: no break may follow
   telemetry::onTaken = nullptr;
   telemetry::install(nullptr);
 }
