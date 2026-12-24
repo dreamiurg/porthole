@@ -17,7 +17,8 @@ flowchart TD
     os --> api
 ```
 
-An arrow means "includes". Everything is under `apps/porthole/`. `platform/` is the build base below it.
+An arrow means "includes". `firmware/` and `host/` start everything, so they may also include what is further down.
+Everything is under `apps/porthole/`. `platform/` is the build base below it.
 
 ## Rules a check holds
 
