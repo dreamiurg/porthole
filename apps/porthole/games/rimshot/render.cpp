@@ -44,7 +44,12 @@ int textWidth(const char* s, int sc) { return (int)strlen(s) * 4 * sc - sc; }
 void text(const char* s, int x, int y, int sc, uint8_t col) {   // centred on x
   const int w = textWidth(s, sc);
   x -= w / 2;
+  const int logged = gfx::textLogCount;
   gfx::logText(x, y, w, 5 * sc, col);
+  if (gfx::textLogCount > logged) {   // the audit reads the shared palette: give it Rimshot's own colors
+    gfx::TextBox& e = gfx::textLog[logged];
+    e = {e.x, e.y, e.w, e.h, gfx565::rgb888(PAL.c[col]), gfx565::rgb888(PAL.c[e.bg]), true};
+  }
   for (int i = 0; s[i]; i++) {
     const uint16_t b = glyph(s[i]);
     for (int p = 0; p < 15; p++) if (b >> (14 - p) & 1) gfx::rect(x + i * 4 * sc + (p % 3) * sc, y + (p / 3) * sc, sc, sc, col);
