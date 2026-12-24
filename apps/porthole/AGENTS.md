@@ -16,10 +16,9 @@ image. Paths and commands here are relative to `apps/porthole/`.
 | `host/` | The simulator (`sim.cpp`) and all tests (`test_<name>.cpp`). |
 | `tests/playtests/` | Scripted playthroughs. |
 
-**The boundary.** Dependencies point one way. `os/` includes nothing from `shell/`, `games/` or `firmware/`. A game
-includes only `os/api/` and its own folder, and calls the device through `AppEnter::svc`. The shell knows a game only as
-an `App`, except `shell/migrate.cpp`. `make lint` fails on anything else
-(`tools/boundary.py`). A change to `os/api/` follows the version rule in its README.
+**The boundary.** Dependencies point one way: a game includes only `os/api/` and its own folder, and the runtime and the
+shell never include a game. `make lint` fails on anything else. The picture and the reasons:
+`docs/architecture.md` at the repo root. A change to `os/api/` follows the version rule in its README.
 
 Read before changing:
 
