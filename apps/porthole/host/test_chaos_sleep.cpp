@@ -6,8 +6,9 @@
 //   - the touch that wakes a dark glass never reaches the shell, and the screen does not change until a touch passes;
 //   - a sleep adds no play time (the shell's dt after a jump), and nothing runs while asleep (the loop is stopped);
 //   - every game save is on flash when the board sleeps (a power cut while asleep loses nothing);
-//   - the percent shown moves by the Gauge's documented rules: a step a minute awake, never up across a sleep
-//     without a charger, up by no more than a charge could add with one, and no bolt without a charger.
+//   - the percent shown moves by the Gauge's documented rules: a step a minute awake (but once to the reading's own as
+//     the cable comes out after a boot on the charger), never up across a sleep without a charger, up by no more than a
+//     charge could add with one, and no bolt without a charger.
 // The board's own sleep (board::sleepUntilTouch, the RC clock's drift, NVS) is not here: this models its effect.
 // Run: make test (the fast set), make chaos (the sweep); replay: build/host/test_chaos_sleep --seed N --profile ROOM
 #include "host/check.h"
@@ -97,10 +98,11 @@ struct Cell {
   float soc = 50;   // %, of the charger's full (4.10 V resting)
   bool plugged = false; uint32_t fullSince = 0;   // when a plugged cell reached 100 (the charger tapers, then stops)
   int lift = 90, sag = 40, noise = 0;
-  // The resting voltage for a charge: the Gauge's own curve, inverted (it maps 4.10 V to 100).
+  // The resting voltage for a charge: the Gauge's own curve, inverted (it maps 4.10 V to 100). Unrounded: a whole percent
+  // is 68 mV at the empty end, which would fall as one step, like a cable coming out.
   static uint16_t ocv(float soc) {
     uint16_t lo = 3270, hi = 4100;
-    while (lo < hi) { const uint16_t mid = (uint16_t)((lo + hi) / 2); if (battery::percent(mid, 4100) < soc) lo = (uint16_t)(mid + 1); else hi = mid; }
+    while (lo < hi) { const uint16_t mid = (uint16_t)((lo + hi) / 2); if (battery::percentF(mid) * 100 / battery::percentF(4100) < soc) lo = (uint16_t)(mid + 1); else hi = mid; }
     return lo;
   }
   uint16_t mv(bool lit, uint32_t utc, chaos::Rng& rng) const {
@@ -127,7 +129,7 @@ struct Board {
   WakeGate gate; InputTracker input; ActivityTracker act; battery::Gauge gauge;
   uint32_t ms = 1000, utc = START_UTC, nextBattery = 0;   // ms: millis(), which counts through light sleep as on the board
   uint8_t backlight = 100, batPct = 0; bool sleepAsked = false, charged = false;   // charged: a charger since boot
-  battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false, settled = false;
+  battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false, settled = false, cableOut = false;
   uint32_t sleptGap = 0, unplugUtc = 0;
   uint32_t playDay = 0, playSec = 0, litMs = 0;   // the kid's play today as stored at the last sleep, and time since that could count
   // The waking touch: from the frame it lands until a touch reaches the shell, the screen stays what it was.
@@ -154,7 +156,7 @@ void powerOn(Board& b) {
   b.gauge.seed(b.batPct);
   b.gauge.load(b.utc, 100);   // lit from the start (the firmware: dark until its first frame lights it)
   b.backlight = 100; b.sleepAsked = false; b.charged = b.cell.plugged; b.bootUtc = b.utc; b.nextBattery = b.ms;
-  b.shown = {}; b.sleptSince = b.plugSince = b.settled = false; b.waking = false;
+  b.shown = {}; b.sleptSince = b.plugSince = b.settled = b.cableOut = false; b.waking = false;
   b.act.step(Input{}, true, b.ms);
   readBattery(b);
 }
@@ -183,6 +185,19 @@ void checkWake(Board& b, const battery::Reading& was, const battery::Reading& r)
   if (hard(b)) fprintf(stderr, "wake: %u%% -> %u%% after %u s, charger %d, bolt before %d\n", was.pct, r.pct, b.sleptGap, b.plugSince, was.charging);
   assert(!hard(b));   // a noisy reading can look like a charger (the noisy room)
 }
+// Once a boot, the drop as the cable comes out takes the percent to the reading's own. Never without a charger since
+// boot, but in the noisy room, where noise can pass for the drop (as for a bolt, above).
+bool cableOut(Board& b, int up, const battery::Reading& r) {
+  if (b.cableOut || up >= -1 || r.pct != battery::percent(r.mv, b.gauge.full())) return false;
+  return b.cableOut = b.charged || !hard(b);
+}
+// Awake: a step a minute, or full, or one of the two corrections after a boot.
+bool awakeStep(Board& b, const battery::Reading& was, const battery::Reading& r) {
+  const int up = (int)r.pct - (int)was.pct;
+  const bool seedOff = !b.settled && up < -battery::Gauge::SEED_OFF;   // the settle's end drops a seed far over the cell
+  b.settled = true;
+  return (up <= 1 && up >= -1) || seedOff || cableOut(b, up, r) || r.pct == 100 || (was.pct == 100 && r.pct == 99);
+}
 // The rules the percent on screen keeps (os/battery.h), from the last reading to this one.
 void checkShown(Board& b, const battery::Reading& r) {
   const battery::Reading was = b.shown;
@@ -190,10 +205,7 @@ void checkShown(Board& b, const battery::Reading& r) {
   checkBolt(b, r);
   if (!was.present() || !r.present() || b.utc < b.bootUtc + battery::SETTLE_S) return;   // the settle takes readings as they are
   if (b.sleptSince && b.sleptGap >= battery::Gauge::GAP_S) { checkWake(b, was, r); return; }   // shorter reads as awake
-  const int up = (int)r.pct - (int)was.pct;
-  const bool seedOff = !b.settled && up < -battery::Gauge::SEED_OFF;   // the settle's end drops a seed far over the cell
-  b.settled = true;
-  assert((up <= 1 && up >= -1) || seedOff || r.pct == 100 || (was.pct == 100 && r.pct == 99));   // a step a minute, or full
+  assert(awakeStep(b, was, r));
 }
 void readBattery(Board& b) {
   b.gauge.sample(b.utc, b.cell.mv(b.backlight > 0, b.utc, b.rng));

@@ -78,6 +78,9 @@ Non-goals:
 - **Settling.** For 3 minutes after a boot or a wake, samples only update the reading: the load settles and the
   voltage climbs back. A boot on 2026-11-28 read 4012 mV, then 4079 two minutes later, and showed a bolt with the
   charger idle.
+- **Started on the charger.** The settle takes the charger's lifted voltage for the cell's. An unplug-sized drop after
+  such a boot (2026-12-24: 96 % shown on a cell at 75) therefore takes the percent to the reading's own at once, not a
+  point a minute. A heavy load can fall as far with no charger, so the percent may climb back as the load lets go.
 
 ### What the screen shows *(user: "the percent jumps too fast", 2026-11-28; the method is Claude's call)*
 
