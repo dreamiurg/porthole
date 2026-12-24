@@ -1,5 +1,22 @@
 # The Wrong Island on the round console
 
+## Picture verification
+
+![Download and verification on the round display](verification.png)
+
+The [first-install route](install.txt) leaves during saving and again at 51%
+of checking. Reopening starts a clean download. The completed left bar stays
+lit while the right bar follows bytes checked on disk. The cover opens on
+success. Reopening offline with the same card skips setup.
+
+An independent player acting as Kit, a fluent seven-year-old reader, tried a
+wrong launcher icon, a double tap and a drag off Home before leaving and
+returning. A single bar dropping from 97% to 13% briefly looked like a restart.
+A separate visual review found that keeping the first bar filled resolved
+that ambiguity. On host build `36dce373` the independent retest reached
+Begin after leaving both phases at 51%. A fresh replay matched all 48 frames.
+Labels and both bars fit the circle. The art pack is unchanged.
+
 ## First install and the Lisbon street
 
 ![Saving pictures, title, street introduction, tram at the foot of the stairs, open shop and artist](first-install.png)

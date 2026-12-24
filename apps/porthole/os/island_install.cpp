@@ -1,5 +1,4 @@
 #include "island_install.h"
-#include "sha256.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,31 +36,6 @@ Media writeError() {
   return errno == ENOSPC ? Media::Space : Media::Write;
 }
 
-Media hashFile(FILE* in, uint8_t* buf, bool (*cancelled)()) {
-  sha::Sha256 hash;
-  uint32_t left = PACK_BYTES;
-  while (left) {
-    if (cancelled && cancelled()) return Media::Cancelled;
-    size_t n = left < blockBytes ? left : blockBytes;
-    if (fread(buf, 1, n, in) != n) return ferror(in) ? Media::Write : Media::Damaged;
-    hash.add(buf, n);
-    left -= n;
-  }
-  if (fgetc(in) != EOF) return Media::Damaged;
-  if (ferror(in)) return Media::Write;
-  uint8_t actual[32];
-  hash.end(actual);
-  return memcmp(actual, digest, sizeof digest) ? Media::Damaged : Media::Ready;
-}
-
-Media verify(const char* path, bool (*cancelled)()) {
-  FILE* in = fopen(path, "rb");
-  if (!in) return Media::Write;
-  auto* buf = static_cast<uint8_t*>(malloc(blockBytes));
-  Media result = buf ? hashFile(in, buf, cancelled) : Media::Write;
-  free(buf);
-  return fclose(in) ? Media::Write : result;
-}
 }  // namespace
 
 FILE* cachedPack(const char* root, bool* manual) {
@@ -87,6 +61,10 @@ Install::Install(const char* root) {
 Install::~Install() { discard(Media::Cancelled); }
 
 Media Install::discard(Media result) {
+  if (in_) fclose(in_);
+  in_ = nullptr;
+  free(buf_);
+  buf_ = nullptr;
   if (out_) fclose(out_);
   out_ = nullptr;
   if (staged_) unlink(part_);
@@ -122,32 +100,87 @@ Media Install::write(const uint8_t* data, size_t len) {
   return Media::Fetch;
 }
 
-Media Install::finish(bool (*cancelled)()) {
+Media Install::startCheck() {
   if (!out_) return Media::Write;
-  if (written_ != PACK_BYTES) return discard(Media::Damaged);
-  Media result = (fflush(out_) || fsync(fileno(out_))) ? writeError() : Media::Ready;
+  if (written_ != PACK_BYTES) return Media::Damaged;
+  Media result = (fflush(out_) || fsync(fileno(out_))) ? writeError() : Media::Verify;
   if (fclose(out_)) result = writeError();
   out_ = nullptr;
-  if (result == Media::Ready) result = verify(part_, cancelled);
-  if (result == Media::Ready) result = publish(cancelled);
+  if (result != Media::Verify) return result;
+
+  Path dest;
+  filename(dest, dir_, "bin");
+  struct stat info;
+  cache_ = false;
+  cacheBytes_ = 0;
+  if (!inspect(dest, info)) {
+    if (!S_ISREG(info.st_mode)) return Media::Write;
+    cacheBytes_ = uint64_t(info.st_size) < PACK_BYTES ? uint32_t(info.st_size) : PACK_BYTES;
+  } else if (errno != ENOENT) return Media::Write;
+  buf_ = static_cast<uint8_t*>(malloc(blockBytes));
+  in_ = fopen(part_, "rb");
+  hash_ = {};
+  checked_ = 0;
+  return buf_ && in_ ? Media::Verify : Media::Write;
+}
+
+Media Install::readBlocks(bool (*cancelled)()) {
+  for (int i = 0; i < 32 && checked_ < PACK_BYTES; ++i) {
+    if (cancelled && cancelled()) return Media::Cancelled;
+    const size_t left = PACK_BYTES - checked_;
+    const size_t n = left < blockBytes ? left : blockBytes;
+    if (fread(buf_, 1, n, in_) != n) return ferror(in_) ? Media::Write : Media::Damaged;
+    hash_.add(buf_, n);
+    checked_ += n;
+  }
+  if (checked_ < PACK_BYTES) return Media::Verify;
+  if (fgetc(in_) != EOF) return Media::Damaged;
+  if (ferror(in_)) return Media::Write;
+  uint8_t actual[32];
+  hash_.end(actual);
+  return memcmp(actual, digest, sizeof digest) ? Media::Damaged : Media::Ready;
+}
+
+Media Install::check(unsigned& percent, bool (*cancelled)()) {
+  if (!in_) {
+    percent = 0;
+    const Media start = startCheck();
+    if (start != Media::Verify) return discard(start);
+  }
+  Media result = readBlocks(cancelled);
+  const uint32_t done = checked_ + (cache_ ? PACK_BYTES : 0);
+  percent = unsigned(uint64_t(done) * 100 / (PACK_BYTES + cacheBytes_));
+  if (percent >= 100) percent = 99;  // Only publication completes the check.
+  if (result == Media::Verify) return result;
+  if (fclose(in_)) result = Media::Write;
+  in_ = nullptr;
+  if ((!cache_ && result == Media::Ready) || (cache_ && result == Media::Damaged))
+    result = publish(cancelled);
+  if (result == Media::Verify) return result;
+  if (result == Media::Ready) percent = 100;
   return discard(result);
 }
 
 Media Install::publish(bool (*cancelled)()) {
   Path dest;
   filename(dest, dir_, "bin");
-  struct stat info;
-  bool replace = !inspect(dest, info);
-  if (!replace && errno != ENOENT) return Media::Write;
-  if (replace) {
-    if (!S_ISREG(info.st_mode)) return Media::Write;
-    Media existing = verify(dest, cancelled);
-    if (existing != Media::Damaged) return existing;
-  }
   if (cancelled && cancelled()) return Media::Cancelled;
+  if (!cache_) {
+    struct stat info;
+    if (!inspect(dest, info)) {
+      if (!S_ISREG(info.st_mode)) return Media::Write;
+      in_ = fopen(dest, "rb");
+      if (!in_) return Media::Write;
+      hash_ = {};
+      checked_ = 0;
+      cache_ = true;
+      return Media::Verify;
+    }
+    if (errno != ENOENT) return Media::Write;
+  }
   // FAT cannot replace in place. Only a verified bad cache can be removed.
   // A power cut in the gap leaves the manual pack intact and permits a fresh install.
-  if (replace && unlink(dest)) return Media::Write;
+  if (cache_ && unlink(dest)) return Media::Write;
   if (rename(part_, dest)) return Media::Write;
   staged_ = false;
   return Media::Ready;

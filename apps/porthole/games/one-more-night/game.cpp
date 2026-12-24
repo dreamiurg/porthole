@@ -290,6 +290,11 @@ static void plane(uint32_t ms) {
   }
   for (int i = -20; i < 20; i += 8) gfx565::rect(x+i, y-3, 4, 4, 0x0928);
 }
+static void progressBar(int x, unsigned pct) {
+  gfx::roundRect(x, 96, 54, 10, C_SKY);
+  gfx::rect(x+2, 98, 50, 6, C_NIGHT);
+  if (pct) gfx::rect(x+2, 98, pct == 1 ? 1 : pct / 2, 6, C_GOLD);
+}
 void Game::drawCard() const {
   gfx::clear(C_NAVY);
   ui::drawHome();
@@ -298,16 +303,16 @@ void Game::drawCard() const {
   if (home_) { gfx::textCentered(80, 81, "Closing card", C_CREAM); return; }
   if (media_.busy()) {
     const unsigned pct = media_.percent;
-    const char* title = media_.state == Media::Verify ? "Checking pictures" :
+    const bool checking = media_.state == Media::Verify;
+    const char* title = checking ? "Checking pictures" :
                         pct ? "Saving pictures" : "Connecting to Wi-Fi";
     gfx::textCentered(80, 80, title, C_CREAM);
-    gfx::roundRect(28, 96, 104, 10, C_SKY);
-    gfx::rect(30, 98, 100, 6, C_NIGHT);
-    if (pct) gfx::rect(30, 98, pct, 6, C_GOLD);
-    else gfx::rect(30 + (ms_ / 60) % 90, 98, 10, 6, C_GOLD);
-    char label[16];
-    snprintf(label, sizeof label, "%u%%", pct);
-    gfx::textCentered(80, 113, media_.state == Media::Verify ? "Almost there!" : label, C_SKY);
+    progressBar(23, checking ? 100 : pct);
+    progressBar(83, checking ? pct : 0);
+    if (!checking && !pct) gfx::rect(25 + (ms_ / 60) % 41, 98, 10, 6, C_GOLD);
+    char label[24];
+    snprintf(label, sizeof label, "Step %d/2  %3u%%", checking ? 2 : 1, pct);
+    gfx::textCentered(80, 113, label, C_SKY);
     return;
   }
   const char* message = "Insert a microSD card";

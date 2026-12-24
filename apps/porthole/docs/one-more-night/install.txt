@@ -34,4 +34,20 @@ snap nearly
 wait 700
 snap pass
 wait 1300
+snap checking
+tap 80 13
+wait 600
+snap left
+tap 101 72
+wait 3300
+snap download
+wait 3400
+snap checkStart
+wait 1100
+snap checkMiddle
+wait 750
+snap checkEnd
+wait 1000
+snap almost
+wait 900
 snap first

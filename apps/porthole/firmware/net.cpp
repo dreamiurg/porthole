@@ -771,8 +771,14 @@ Media saveIsland(HTTPClient& http) {
   };
   if (!stream(http, island::PACK_BYTES, islandStopped, save))
     return result == Media::Fetch ? Media::Wifi : result;
+  island::download::percent = 0;
   island::download::state = Media::Verify;
-  return pack.finish(islandStopped);
+  unsigned checked = 0;
+  do {
+    result = pack.check(checked, islandStopped);
+    if (result == Media::Verify) island::download::percent = checked;
+  } while (result == Media::Verify);
+  return result;
 }
 
 Media installIsland() {

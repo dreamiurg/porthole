@@ -37,7 +37,11 @@ void repairPack() {
 
 void pollPack() {
   if (!install) return;
-  if (status.state == Media::Verify) return finish(install->finish(nullptr));
+  if (status.state == Media::Verify) {
+    Media result = install->check(status.percent);
+    if (result != Media::Verify) finish(result);
+    return;
+  }
   if (!source) {
     const char* path = getenv("PORTHOLE_ISLAND_SOURCE");
     if (!path || !(source = fopen(path, "rb"))) return finish(Media::Wifi);
@@ -47,7 +51,7 @@ void pollPack() {
     size_t n = fread(buf, 1, sizeof buf, source);
     if (!n) {
       if (ferror(source) || received != PACK_BYTES) return finish(Media::Wifi);
-      status.state = Media::Verify;
+      status = {Media::Verify, 0};
       return;
     }
     Media result = install->write(buf, n);
