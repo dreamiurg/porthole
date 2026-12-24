@@ -88,6 +88,8 @@ inline int parts(Lang l, int i) {
   int last = i; while (last + 1 < count(l) && at(l, last + 1).part == at(l, last).part + 1) last++;
   return at(l, last).part;
 }
+// The part that follows book i's, or -1: after the last part, and for a book of its own.
+inline int nextPart(Lang l, int i) { return at(l, i).part < parts(l, i) ? i + 1 : -1; }
 
 namespace detail {
 inline bool has(const uint8_t* out, int n, int i) { for (int k = 0; k < n; k++) if (out[k] == i) return true; return false; }
@@ -118,13 +120,23 @@ inline int nextChapter(const Save& s, Lang l) {
   for (int i = 0; i < count(l); i++) if (at(l, i).part > 1 && !read(s, l, i) && read(s, l, i - 1)) return i;
   return -1;
 }
+// The parts of one book side by side, in order, where the first of them stood.
+inline void joinParts(Lang l, uint8_t* out, int n) {
+  uint8_t in[SHELF_MAX]; memcpy(in, out, (size_t)n);
+  for (int k = 0, m = 0; k < n; k++) {
+    if (has(out, m, in[k])) continue;   // came with its book's first part to stand here
+    const int part = at(l, in[k]).part, first = part ? in[k] - (part - 1) : in[k], end = first + (part ? parts(l, in[k]) : 1);
+    for (int i = first; i < end; i++) if (has(in, n, i)) out[m++] = (uint8_t)i;
+  }
+}
 }  // namespace detail
 
 // The shelf for level t: the next unread book just right (or the nearest unread level, above first), one unread a
 // stretch above it and one unread easier, then books already read from two below to one above, to read again, then
 // every other book, so no book ever leaves the shelf (a kid's old favorites must stay): the rest
 // already read, newest first, then the rest unread, nearest the level first. Returns how many indices went into out,
-// the new ones first: every book of the language but the chapters still waiting for the one before (waiting).
+// the new ones first: every book of the language but the chapters still waiting for the one before (waiting). The parts
+// of one book stand together, so a read part may come before the new one: opensAt says where the shelf opens.
 inline int shelf(const Save& s, Lang l, int t, uint8_t* out) {
   int n = 0;
   const int next = detail::nextChapter(s, l);   // a chapter book under way: its next chapter comes first
@@ -138,7 +150,14 @@ inline int shelf(const Save& s, Lang l, int t, uint8_t* out) {
   const int lv = right >= 0 ? at(l, right).level : t;
   for (int level : {lv + 1, lv - 1}) { const int i = detail::firstUnread(s, l, level, out, n); if (i >= 0) out[n++] = (uint8_t)i; }
   n = detail::addRereads(s, l, t, out, n);
-  return detail::addRest(s, l, t, out, n);
+  n = detail::addRest(s, l, t, out, n);
+  detail::joinParts(l, out, n);
+  return n;
+}
+// Where a shelf opens: on its first unread book, or its first when all are read.
+inline int opensAt(const Save& s, Lang l, const uint8_t* sh, int n) {
+  for (int k = 0; k < n; k++) if (!read(s, l, sh[k])) return k;
+  return 0;
 }
 
 // Paged through in ms (from its first page to its question): fast enough, at perWord (skimMs), that it was not read.

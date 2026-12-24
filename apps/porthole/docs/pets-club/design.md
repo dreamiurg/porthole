@@ -37,7 +37,9 @@ An old dog can retire to a farm so a kid can raise another, and only when the ki
 ## Books
 
 - **The shelf puts the right book first and keeps every other one on it.** A chapter book shows its next chapter once
-  the last is read. Levels move with the questions at the end.
+  the last is read, beside the parts already read. Levels move with the questions at the end.
+- **The end of a part offers the next one.** Kids who wanted to know what happens next could not find it on a long
+  shelf. A sticker earned by the part still shows before the next one opens.
 - **A page turns only after there was time to read it**, at a pace learned from the kid. Kids paged through to the
   star. A page already seen never waits again.
 - **A picture is its own page, after the text it shows.**  It never answers the

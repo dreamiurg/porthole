@@ -108,6 +108,7 @@ class Game final : public App {
   uint8_t farmSlot_ = 0; bool farmVisit_ = false;   // the wall slot the farm shows; a visit from Farm friends goes back there
   ui::Hold yesHold_;          // the farm's Yes, held (go() resets it)
   uint32_t bounceUntil_ = 0;  // a screen's short reaction: a confirm's hint wiggles, the farm dog jumps (go() ends it)
+  bool nextPart_ = false;               // The End of a part offers the next one, which stands after it on the shelf
   bool celebAnyRelease_ = false;        // the shelter's welcome card ends on any release, however long the press
   // the parrot (parrot.h, parrot_screen.cpp): this kid's, from AppEnter::side
   parrot::Save parrot_{}, parrotOut_{};
@@ -196,7 +197,7 @@ class Game final : public App {
   void drawHomeButtons(); void drawHomeIcon(int i, bool pr);
   void tick();
   void startTrickShow(int trick);
-  void checkStickers();
+  bool checkStickers(Screen next); void leaveCard(Screen to);
   void celebrate(const char* title, const char* text, int icon, Screen next);
 
   // ---- screens
