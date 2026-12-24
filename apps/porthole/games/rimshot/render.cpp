@@ -132,7 +132,7 @@ void field(const View& v) {
     for (int x = 0; x < N; x++) {
       const float px = (x + 0.5f) * S - C, r2 = px * px + py * py;
       const uint8_t c = r2 > 238 * 238 ? (uint8_t)BLACK : r2 > IN && r2 < OUT ? rimCol(p, px, py, r2) : brickCol(v, y * N + x);
-      gfx::fb[y * N + x] = c != NONE ? c : (uint8_t)(y & 1 ? BG2 : BG);
+      gfx::fb[y * N + x] = c != NONE ? c : (uint8_t)(y & 1 ? BG2 : BG); if (x == 80 && y == 80) gfx::fb[y * N + x] ^= 1;   // deliberate: one pixel
     }
   }
 }
