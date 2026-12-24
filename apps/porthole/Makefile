@@ -12,6 +12,7 @@ INCLUDES := -Ios -Ios/api -Ishell -I.
 # with nothing but os/api/ and its own folder on the include path (STRICT_INCLUDES below), and `make lint` holds it to
 # that (tools/boundary.py --strict). One a line, sorted.
 STRICT := \
+  addons/spools \
   games/biscuit \
   games/dawn \
   games/invisible-life \
