@@ -1,0 +1,78 @@
+# The end of a part offers the next one: "Next part" opens it (a sticker the part earned shows first), the arrow goes
+# back to the shelf, where the parts stand side by side, and the last part ends as any book does.
+newgame Sam Biscuit
+wait 2400
+# Pinocchio, part 1 of 4
+dbg ask en67
+wait 1100
+expect book=67
+answer-book
+wait 1800
+expect-screen celebrate
+snap 01_part1_ends
+wait 800
+# with a button on the card, a tap beside it does nothing
+tap 80 75
+wait 300
+expect-screen celebrate
+tap 80 132
+wait 450
+# the first story's sticker, then part 2 from its first page
+expect-screen celebrate
+snap 02_sticker
+wait 800
+tap 80 80
+wait 450
+expect-screen read
+expect book=68
+expect page=0
+snap 03_part2
+# back from the end card: the shelf, on the part just read, with the next one beside it
+dbg ask en68
+wait 1100
+answer-book
+wait 1800
+expect-screen celebrate
+wait 800
+tap 80 12
+wait 450
+expect-screen books
+expect book=68
+snap 04_shelf
+tap 142 72
+wait 300
+expect book=69
+# the last part: any tap leads back to the shelf
+dbg ask en70
+wait 1100
+answer-book
+wait 1800
+expect-screen celebrate
+snap 05_last_part
+wait 800
+tap 80 75
+wait 450
+expect-screen books
+expect book=70
+sheet next_part
+# read page by page, a part pays its stars on the same card
+newgame Sam Biscuit
+wait 2400
+tap 92 129
+wait 450
+tap 80 57
+wait 450
+dbg readlevel en9
+wait 450
+dbg read en67
+wait 450
+expect book=68
+tap 80 132
+wait 450
+turn-pages
+wait 1100
+answer-book
+wait 1800
+expect-screen celebrate
+snap 06_stars
+sheet stars

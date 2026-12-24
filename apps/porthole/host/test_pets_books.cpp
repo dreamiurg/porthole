@@ -110,7 +110,35 @@ static void marksPastSixtyFour() {
   CHECK(read(s, EN, 64) && read(s, EN, 127) && !read(s, EN, 65) && !s.reserved4[0]);
 }
 
-// A chapter book: chapter k waits off the shelf until chapter k-1 is read, then comes first.
+// The parts of one book stand side by side on the shelf, in order.
+static void partsTogether(Lang l, const uint8_t* sh, int n) {
+  for (int k = 0; k < n; k++) if (at(l, sh[k]).part > 1) CHECK(k > 0 && sh[k] == sh[k - 1] + 1);
+}
+// However the marks fall (each chapter book read to its own part), its parts stay together, no book is lost or doubled,
+// and the shelf opens on a new book while there is one.
+static void partsStayTogether() {
+  uint32_t rng = 7;
+  for (int round = 0; round < 200; round++) {
+    Save s{};
+    for (int i = 0; i < NUM_BOOKS; i++) { rng = rng * 1103515245u + 12345u; if (!waiting(s, EN, i) && (rng >> 16) % 3) markRead(s, EN, i); }
+    uint8_t out[SHELF_MAX]; const int n = shelf(s, EN, 1 + round % LEVELS[EN], out), open = opensAt(s, EN, out, n);
+    CHECK(n == shown(s, EN));
+    for (int k = 0; k < n; k++) for (int j = k + 1; j < n; j++) CHECK(out[k] != out[j]);
+    partsTogether(EN, out, n);
+    bool unread = false; for (int k = 0; k < n; k++) unread |= !read(s, EN, out[k]);
+    CHECK(open >= 0 && open < n && (!unread || !read(s, EN, out[open])));
+  }
+}
+// The part after a book's part, for the end card: none after the last, none for a book of its own.
+static void nextParts() {
+  for (Lang l : {EN, UK}) for (int i = 0; i < count(l); i++) {
+    const int next = nextPart(l, i);
+    if (!at(l, i).part || at(l, i).part == parts(l, i)) CHECK(next == -1);
+    else CHECK(next == i + 1 && at(l, next).part == at(l, i).part + 1 && !strcmp(at(l, next).title, at(l, i).title));
+  }
+}
+
+// A chapter book: chapter k waits off the shelf until chapter k-1 is read, then the shelf opens on it, beside k-1.
 static void chapters() {
   int c1 = -1; for (int i = 0; i < NUM_BOOKS && c1 < 0; i++) if (BOOKS[i].part == 1) c1 = i;
   CHECK(c1 >= 0 && parts(EN, c1) >= 2 && BOOKS[c1 + 1].part == 2 && !strcmp(BOOKS[c1].title, BOOKS[c1 + 1].title));
@@ -119,7 +147,7 @@ static void chapters() {
   for (int k = 0; k < n; k++) CHECK(BOOKS[out[k]].part <= 1);   // no later chapter before the first is read
   markRead(s, EN, c1);
   n = shelf(s, EN, 2, out);   // even a kid at another level gets the book's next chapter first
-  CHECK(out[0] == c1 + 1);
+  CHECK(out[0] == c1 && out[1] == c1 + 1 && opensAt(s, EN, out, n) == 1);
   for (int k = 0; k < n; k++) CHECK(out[k] != c1 + 2);
 }
 
@@ -237,6 +265,8 @@ int main() {
   shelves();
   marksPastSixtyFour();
   chapters();
+  partsStayTogether();
+  nextParts();
   answers();
   readingPace();
   printf("pets books: %d English, %d Ukrainian; %d checks\n", NUM_BOOKS, NUM_UK_BOOKS, checks);

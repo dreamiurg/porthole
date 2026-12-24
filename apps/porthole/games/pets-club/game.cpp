@@ -267,6 +267,7 @@ void Game::updateParticles() {
   for (auto& p : parts_) if (p.life) { p.x = (int16_t)(p.x + p.vx / 2); p.y = (int16_t)(p.y + p.vy); if (p.kind == 0) p.vy++; if ((p.life & 3) == 0 && p.vx) p.vx += p.vx > 0 ? -1 : 1; p.life--; }
 }
 static const ui::Box CELEB_CARD = {14, 28, 132, 70};
+static const ui::Box NEXT_PART_BTN = {36, 120, 88, 24};   // The End of a part: where "Read to me!" is on the shelf
 static bool inCard(int x, int y) { return x > CELEB_CARD.x - 2 && x < CELEB_CARD.x + CELEB_CARD.w && y > CELEB_CARD.y - 2 && y < CELEB_CARD.y + CELEB_CARD.h; }
 void Game::drawParticles() {
   for (auto& p : parts_) if (p.life) {
@@ -382,7 +383,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   updateParticles();
   const ScreenFn fn = UPDATE[screen_];   // never (this->*TABLE[i])(): gcc 13.3/14.2 -fsanitize=bounds on aarch64 miscompiles it
   (this->*fn)();
-  if (screen_ == SC_HOME || screen_ == SC_BOOKS) checkStickers();   // a sticker from a book shows on the way back to its shelf
+  if (screen_ == SC_HOME || screen_ == SC_BOOKS) checkStickers(screen_);   // a sticker from a book shows on the way back to its shelf
 }
 void Game::tick() {
   uint32_t ev = pet::simulate(save_, now_, true);
@@ -412,20 +413,21 @@ void Game::render() {
   else if (ukBook()) drawBookText();
 }
 
-void Game::checkStickers() {
+bool Game::checkStickers(Screen next) {   // true: a new sticker's card shows, and leads on to next
   uint16_t fresh = (uint16_t)(save_.stickersMask & ~stickersSeen_);
-  if (!fresh) return;
+  if (!fresh) return false;
   for (int i = 0; i < NUM_STICKERS; i++) if (fresh & (1u << i)) {
     stickersSeen_ |= (uint16_t)(1u << i);
     char t[48]; snprintf(t, sizeof t, "You earned the %s sticker!", STICKER_NAMES[i]);
-    celebrate("New sticker!", t, 2, screen_);
+    celebrate("New sticker!", t, 2, next);
     markDirty();
-    return;
+    return true;
   }
+  return false;
 }
 void Game::celebrate(const char* title, const char* text, int icon, Screen next) {
   strncpy(celebTitle_, title, sizeof celebTitle_ - 1); strncpy(celebText_, text, sizeof celebText_ - 1);
-  celebIcon_ = icon; nextAfterCelebrate_ = next == SC_CELEBRATE ? SC_HOME : next; celebAnyRelease_ = false;
+  celebIcon_ = icon; nextAfterCelebrate_ = next == SC_CELEBRATE ? SC_HOME : next; celebAnyRelease_ = false; nextPart_ = false;
   toastUntil_ = 0;
   sound(SND_FANFARE); spawn(80, 60, 4, 16); go(SC_CELEBRATE);
 }
@@ -1104,7 +1106,7 @@ static const uint32_t ANSWER_PAUSE_MS = 1400;   // the picked answer shows green
 void Game::refreshShelf() {
   shelfLevel_ = books::target(*book_, save_, L(lang_));
   nShelf_ = books::shelf(save_, L(lang_), shelfLevel_, shelf_);
-  bookSel_ = 0; shelfMoves_ = 0; shelfDrag_ = -1;
+  bookSel_ = books::opensAt(save_, L(lang_), shelf_, nShelf_); shelfMoves_ = 0; shelfDrag_ = -1;
 }
 void Game::openShelf(int l) { lang_ = (uint8_t)l; refreshShelf(); if (nShelf_) go(SC_BOOKS); }
 void Game::updateLibrary() {
@@ -1122,7 +1124,7 @@ void Game::drawLibrary() {
     rect(80 - tw / 2 - 3, b.y + 3 + dy, tw + 6, 12, C_DKBROWN);   // a name plate: cream on the light wood is too faint
     textCentered(80, b.y + 5 + dy, NAMES[l], C_CREAM);
     uint8_t sh[books::SHELF_MAX]; const int nAll = books::shelf(save_, lang, books::target(*book_, save_, lang), sh);
-    const int n = nAll < 8 ? nAll : 8;   // the first eight spines, the new ones first: the box holds no more
+    const int n = nAll < 8 ? nAll : 8;   // the first eight spines, a new book among the first: the box holds no more
     const int x0 = 80 - n * 7 / 2, base = b.y + 42 + dy;
     rect(b.x + 6, base, b.w - 12, 3, C_DKWOOD);
     for (int i = 0; i < n; i++) {
@@ -1131,11 +1133,11 @@ void Game::drawLibrary() {
       if (lang == books::UK) { pixel(x + 2, base - h, C_BLUE); pixel(x + 2, base - h + 1, C_YELLOW); }
     }
     if (lang == books::UK && news_ && news_->isNew("books")) ui::newDot({b.x, b.y + dy, b.w, b.h});
-    if (n && !books::read(save_, lang, sh[0])) blit(SPR_SPARKLE, b.x + b.w - 14, b.y + 3 + dy + (int)((ms_ / 400) % 2));   // a new book waits
+    if (n && !books::read(save_, lang, sh[books::opensAt(save_, lang, sh, nAll)])) blit(SPR_SPARKLE, b.x + b.w - 14, b.y + 3 + dy + (int)((ms_ / 400) % 2));   // a new book waits
   }
   drawBackButton();
 }
-// The cover picker: one shelf's books, the new ones first. Paws say how hard a book is for this kid.
+// The cover picker: one shelf's books, open on a new one (books::opensAt). Paws say how hard a book is for this kid.
 void Game::updateBooks() {
   if (backButton()) { go(SC_LIBRARY); return; }
   if (spotRunOn()) return;   // still tapping on from the book just read
@@ -1371,6 +1373,7 @@ void Game::bookDone(bool right) {
   refreshShelf();   // back to the shelf, still on the book just read
   for (int k = 0; k < nShelf_; k++) if (shelf_[k] == i) bookSel_ = k;
   celebrate("The End!", b, right ? (roundStars_ ? 2 : 0) : 3, SC_BOOKS);
+  nextPart_ = books::nextPart(L(lang_), i) >= 0;
 }
 void Game::drawRead() {
   const Book& bk = curBook();
@@ -2001,8 +2004,17 @@ void Game::drawGift() {
 }
 void Game::updateCelebrate() {
   if ((ms_ / 200) % 3 == 0 && (ms_ / 33) % 4 == 0) spawn(20 + (int)(pet::rnd(save_) % 120), 10, 4, 1);
-  spotRunOn();   // every card keeps the run going; only a book's The End leads to the cover picker, which reads it
-  if ((celebAnyRelease_ ? in_.released : in_.tap) && ms_ - screenMs_ > 700) { go(nextAfterCelebrate_); }
+  const bool runOn = spotRunOn();   // every card keeps the run going; only a book's The End leads to the cover picker, which reads it
+  if (ms_ - screenMs_ <= 700) return;
+  if (nextPart_) {   // two ways on, so the whole glass is no button here
+    if (backButton()) go(SC_BOOKS);
+    else if (!runOn && tapBox(in_, NEXT_PART_BTN)) { bookSel_++; leaveCard(SC_READ); }
+  } else if (celebAnyRelease_ ? in_.released : in_.tap) leaveCard(nextAfterCelebrate_);
+}
+// On to the next screen. Only The End's next part leads to a book: a sticker the last part earned shows first.
+void Game::leaveCard(Screen to) {
+  if (to != SC_READ) go(to);
+  else if (!checkStickers(SC_READ)) openBook();
 }
 void Game::drawCelebrate() {
   clear(C_NAVY);
@@ -2013,10 +2025,11 @@ void Game::drawCelebrate() {
   char body[4][40]; int nb = wrap(celebText_, 122, body, 4);
   for (int i = 0; i < nb; i++) textCentered(80, 56 + i * 9, body[i], C_DKBROWN);
   int pose = celebIcon_ == 3 ? P_SIT : (ms_ / 250) % 2 ? P_JUMP : P_IDLE1;
-  if (save_.hasDog) drawDog(80 - dogFrame(pose).w / 2, 134, pose, false);   // a sticker in the empty room: no dog
+  if (save_.hasDog) drawDog(80 - dogFrame(pose).w / 2, nextPart_ ? NEXT_PART_BTN.y : 134, pose, false);   // a sticker in the empty room: no dog
   if (celebIcon_ == 2) blit(SPR_STAR, 112, 104);
   if (celebIcon_ == 4) blitScaled(SPR_CAKE, 108, 100, 1);
-  if ((ms_ / 500) % 2) textCentered(80, 146, "tap", C_LTGRAY);
+  if (nextPart_) { ui::button(in_, {NEXT_PART_BTN, "Next part", nullptr, C_GREEN}); drawBackButton(); }
+  else if ((ms_ / 500) % 2) textCentered(80, 146, "tap", C_LTGRAY);
 }
 
 // ---------------------------------------------------------------- Paw Street: every profile's house, only your own opens
