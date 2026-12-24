@@ -93,6 +93,12 @@ repos:
         language: system
         pass_filenames: false
         files: ^tools/((flash_release|test_flash_release|safe_flash|ota_size)\.py|fail-on-warning\.sh)$
+      - id: review-frames
+        name: game-review frames.py self-test
+        entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error .claude/skills/game-review/scripts/test_frames.py"
+        language: system
+        pass_filenames: false
+        files: ^(\.claude/skills/game-review/scripts/.*\.py|tools/fail-on-warning\.sh)$
 
       - id: privacy
         name: privacy (public repo, AGENTS.md rule 8)
