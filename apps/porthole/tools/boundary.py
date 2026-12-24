@@ -14,8 +14,8 @@ A game includes only its own folder, os/api/ and the standard library; declares 
 and its library (build/host/lib<game>.a) leaves undefined only what os/api/ defines and the system's own symbols. The
 device's services have no global in os/api/, so a game that keeps to it has only AppEnter::svc to call.
 
-os/api/ includes only itself, os/ only os/, and shell/ only os/ and shell/. LAYER_EXCEPTIONS names the rest. Arduino's
-headers stay in firmware/.
+os/api/ includes only itself, os/ only os/ and llm/, and shell/ only os/ and shell/, beside the headers in LAYER_SYSTEM and the
+standard library: Arduino's and the board libraries' stay in firmware/. LAYER_EXCEPTIONS names the rest.
 """
 
 import argparse
@@ -35,12 +35,13 @@ INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 ANGLED = re.compile(r"^\s*#\s*include\s*<([^>]+)>", re.M)
 EXTERN = re.compile(r"^\s*extern\b[^;{]*", re.M)
 COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
-# What each layer may include, by path. firmware/, host/ and games/apps.h put the layers together and are not held.
-LAYERS = {"os/api/": ("os/api/",), "os/": ("os/",), "shell/": ("os/", "shell/")}
+# What each layer may include, by path (llm/ is the language model and its data). firmware/, host/ and games/apps.h put the layers together and are not held.
+LAYERS = {"os/api/": ("os/api/",), "os/": ("os/", "llm/"), "shell/": ("os/", "shell/")}
 # The saves of the two games that were apps of their own before the shell existed, which it moves to profiles once.
 LAYER_EXCEPTIONS = {("shell/migrate.cpp", "games/biscuit/pet.h"), ("shell/migrate.cpp", "games/pets-club/pet.h")}
-PROJECT = {"os", "shell", "games", "addons", "firmware", "host"}
-ARDUINO = {"Arduino.h", "Preferences.h", "SD_MMC.h", "WiFi.h", "Wire.h"}
+# What the runtime and the shell may include that is not ours: files, compression, and memory and tasks on the board.
+LAYER_SYSTEM = {"errno.h", "time.h", "sys/stat.h", "unistd.h", "miniz.h", "zlib.h", "esp_heap_caps.h"}
+LAYER_SYSTEM |= {"freertos/FreeRTOS.h", "freertos/semphr.h", "freertos/task.h"}
 C_HEADERS = {f"{n}.h" for n in "assert ctype float inttypes limits math stdarg stddef stdint stdio stdlib string strings".split()}
 
 
@@ -124,23 +125,24 @@ def strays(name):
 
 
 def layer_strays(where, text):
-    """The includes of one runtime or shell file that point up, or at Arduino."""
+    """The includes of one runtime or shell file that point up, or at a board library."""
     allowed = next(below for layer, below in LAYERS.items() if where.startswith(layer))
     found = [resolve(n, (ROOT / where).parent, *INCLUDE_PATH) for n in INCLUDE.findall(text) + ANGLED.findall(text)]
-    return [n for n in found if n in ARDUINO or (n.split("/")[0] in PROJECT and not n.startswith(allowed) and (where, n) not in LAYER_EXCEPTIONS)]
+    system = C_HEADERS | LAYER_SYSTEM
+    return [n for n in found if not (n.startswith(allowed) or n in system or re.fullmatch(r"\w+", n) or (where, n) in LAYER_EXCEPTIONS)]
 
 
 def layer_report():
     files = [f for layer in ("os", "shell") for f in sources(ROOT / layer)]
     named = [(f.relative_to(ROOT).as_posix(), f.read_text()) for f in files]
-    return [f"{where}: includes {n}, which is above its layer" for where, text in named for n in layer_strays(where, text)]
+    return [f"{where}: includes {n}, which its layer may not" for where, text in named for n in layer_strays(where, text)]
 
 
 def selftest():
     assert layer_strays("shell/shell.cpp", '#include "shell.h"\n#include "battery.h"\n#include <save.h>\n#include <math.h>\n') == []
     assert layer_strays("shell/shell.cpp", '#include "games/biscuit/pet.h"\n') == ["games/biscuit/pet.h"]
     assert layer_strays("shell/migrate.cpp", '#include "games/biscuit/pet.h"\n#include "firmware/net.h"\n') == ["firmware/net.h"]
-    assert layer_strays("os/battery.h", '#include "api/save.h"\n#include "shell.h"\n#include <Arduino.h>\n') == ["shell/shell.h", "Arduino.h"]
+    assert layer_strays("os/battery.h", '#include "api/save.h"\n#include "shell.h"\n#include <HTTPClient.h>\n#include <new>\n') == ["shell/shell.h", "HTTPClient.h"]
     assert layer_strays("os/api/ui.h", '#include "gfx.h"\n#include "../battery.h"\n') == ["os/battery.h"]
     game = ROOT / "games/living-kingdom"
     text = '#include "save.h"\n#include <save.h>\n#include <stdint.h>\n#include <new>\n#include "gfx565.h"\n'

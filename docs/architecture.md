@@ -26,10 +26,11 @@ Everything is under `apps/porthole/`. `platform/` is the build base below it.
 
 - **A game or add-on includes only `os/api/` and its own folder**, and links to nothing else of ours. One game can
   change without reading another, and the runtime can change behind `os/api/`.
-- **`os/api/` includes only itself, and `os/` nothing above it.** The runtime then builds and tests without a game.
+- **`os/api/` includes only itself, and `os/` only that and the language model in `llm/`.** The
+  runtime then builds and tests without a game.
 - **`shell/` includes no game.** It knows each one as an `App`. The exception is `migrate.cpp`, which moves saves from
   the time when two games were firmware of their own.
-- **Arduino headers stay in `firmware/`**, or the simulator could not build the rest.
+- **Arduino and board library headers stay in `firmware/`**, or the simulator could not build the rest.
 
 `make complexity` limits the size of a function.
 
