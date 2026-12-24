@@ -14,7 +14,8 @@ Each is described in the header it names. Every failure prints a line that repla
 | `make web` | the `--serve` protocol | porthole.games drives released builds with it: keep old commands working |
 
 `make chaos` takes a seed window per kind (`SEEDS`, `POWER_SEEDS`, `TIME_SEEDS`, `IMU_SEEDS`, `TOUCH_SEEDS`,
-`MARBLE_SEEDS`). A nightly workflow sweeps new seeds. `CHAOS_TRACE=1` on a replay shows the end state.
+`MARBLE_SEEDS`). `SEEDS` covers the games played together (Rally, Tangle, Dawn), their party and sleep. A nightly
+workflow sweeps new seeds. `CHAOS_TRACE=1` on a replay shows the end state.
 
 - Two boards together: `python3 tools/together.py OUT --game racing|tangle --players N [--chaos ROOM]`.
 - A new saving game gets a line in `base()` of `host/test_saves.cpp`; a new network frame gets a fuzz target.
