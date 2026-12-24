@@ -48,6 +48,9 @@ def area(path):
     return "libraries"  # the Arduino core, ESP-IDF and lib_deps
 
 
+DEBUG = {}
+
+
 def parse_map(text):
     """Bytes of the app image per area, as code and data, from the linker map's input sections."""
     areas, out = {}, None
@@ -61,6 +64,7 @@ def parse_map(text):
         kind = "code" if out in CODE_SECTIONS else "data"
         row = areas.setdefault(area(match[3].strip()), {"code": 0, "data": 0})
         row[kind] += int(match[2], 16)
+        DEBUG.setdefault(out, []).append((int(match[2], 16), int(match[1], 16), line.strip()[:120]))
     return dict(sorted(areas.items(), key=lambda item: -sum(item[1].values())))
 
 
@@ -169,6 +173,11 @@ def main():
         report = make_report(args.elf, args.limit, sections, parse_symbols(nm, sections))
         if args.map.is_file():
             report["areas"] = parse_map(args.map.read_text(encoding="utf-8", errors="replace"))
+            for sec, rows in DEBUG.items():  # temporary: find the overcount
+                addrs = [a for _, a, _ in rows]
+                print("DEBUG", sec, len(rows), sum(r[0] for r in rows), "dup addrs", len(addrs) - len(set(addrs)), "min", hex(min(addrs)), "max", hex(max(addrs)))
+                for r in sorted(rows, reverse=True)[:8]:
+                    print("DEBUG  ", r[0], hex(r[1]), r[2])
         encoded = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.json == "-":
             print(encoded, end="")
