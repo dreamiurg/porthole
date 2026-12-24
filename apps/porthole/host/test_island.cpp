@@ -3,6 +3,7 @@
 #include "telemetry_queue.h"
 #include "games/one-more-night/game.h"
 #include "gfx565.h"
+#include "fastmem.h"
 #include "island_install.h"
 #include <array>
 #include <cstdio>
@@ -76,6 +77,47 @@ struct Pack {
     CHECK(fwrite(data.data(), data.size(), 1, file) == 1 && fclose(file) == 0);
   }
 };
+
+void readAhead() {
+  Pack pack;
+  auto& page = pack.index[int(C::Hello)];
+  page.base[0] = pack.compress(std::vector<uint16_t>(480 * 48, 0x1111));
+  page.base[9] = pack.compress(std::vector<uint16_t>(480 * 48, 0x9999));
+  page.extra[0] = page.base[0];
+  pack.write();
+  static unsigned reads = 0;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Album a;
+  a.bind(&svc);
+  CHECK(a.load(C::Cover));
+  a.anticipate(C::Hello);
+  reads = 0;
+  a.prefetch();
+  CHECK(reads == 1 && a.base()[0] == 0x1000);
+  CHECK(a.load(C::Hello, false));  // Finish a partial page, preserving its eight shared rows.
+  CHECK(reads == 2 && a.base()[0] == 0x1111 && a.base()[480*48] == 0x1000 && a.base()[480*480-1] == 0x9999);
+  CHECK(a.load(C::Cover));
+  a.anticipate(C::Hello);
+  for (int i = 0; i < 22; ++i) a.prefetch();
+  CHECK(a.load(C::Letter) && !a.extra());  // A wrong guess must not consume the preview.
+  a.anticipate(C::Hello);
+  for (int i = 0; i < 22; ++i) a.prefetch();
+  reads = 0;
+  CHECK(a.load(C::Hello) && a.extra() && a.extra()[0] == 0x1111 && a.extra()[480*48] == 0x2345);
+  CHECK(reads == 0);
+  a.anticipate(C::Cover);
+  a.prefetch();
+  fastmem::setDark(true);  // A recalled DMA buffer and a different card after sleep.
+  a.suspend();
+  pack.index[int(C::Cover)].base[0] = page.base[9];
+  pack.write();
+  CHECK(a.load(C::Cover) && a.base()[0] == 0x9999);
+  fastmem::setDark(false);
+}
 
 void badBlocks(Pack& pack) {
   Album album;
@@ -552,6 +594,7 @@ void telemetryModes() {
 int main() {
   gfx565::target(panel);
   blankCard();
+  readAhead();
   Pack pack;
   offlineFallback(pack);
   retry(pack);

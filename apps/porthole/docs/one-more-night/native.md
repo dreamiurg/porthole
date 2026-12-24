@@ -1,5 +1,35 @@
 # The Wrong Island on the round console
 
+## Page turns
+
+![Begin and the invitation before, during and after a press](press.png)
+
+On simulator build `4b9f4eee`, an independent tester played as Mira, a
+seven-year-old reader, using only the round display to find Island and
+reach the tile shop. The [touch trace](press.txt) replays with the same
+pack as the three routes below. A fresh run matched all 47 snapshots.
+
+Mira tried Sand Jar first, returned home and found Island. Sliding off
+Begin canceled the press. Holding near its edge opened the story once
+on lift. The postcard and its button responded together. Back returned
+one step and a second quick tap did not skip the invitation. Dragging
+the plane did nothing, but Fly was clear. The whale sign led to the
+shop even after skimming the letter. A separate visual review found both
+pressed buttons readable and stable inside the circle. The full picture
+after Begin gives way to the invitation after 1.25 seconds.
+
+Across 178 page loads on the three recorded routes, excluding opening
+covers, the median fell from 12 to 2 compressed block reads and from
+154,796 to 2,913 bytes. The 90th percentile fell from 371,270 to 216,512
+bytes. These counters measure payload requested during synchronous loads
+against 0.49.25, not physical sectors or elapsed time. Including covers
+and speculative reads, total payload rose from 33,151,481 to 34,893,961
+bytes. Fast taps and detours can still require a full read.
+
+The same routes produced identical save records and telemetry. Of 9,477
+frames, only the 341 with press feedback changed. With shading disabled
+all frames matched. The pack and save format are unchanged.
+
 ## Picture verification
 
 ![Download and verification on the round display](verification.png)
@@ -34,7 +64,7 @@ Physical card writes and the board’s Wi-Fi connection still need a device run.
 | Card file | `f40a9bbc6a3d5694d066bbf152928460fac5e51f36e975b33c84f8592cfcd760` |
 | Application binary | `0301784a729ba65b9021c68f9f129fc933d53c6cd0a8b852fe4b0178e80487e4` |
 
-The application uses 7,452,640 bytes of one 8,323,072-byte slot. Static
+The first-install build used 7,452,640 bytes of one 8,323,072-byte slot. Static
 internal RAM uses 92,200 of 98,304 bytes.
 
 An independent tester played as Pip, a fictional seven-year-old reader.
@@ -190,7 +220,7 @@ damaged card data, retry, suspend, resume and replay without replacing a save.
 
 ## Device budget and limits
 
-The 7,443,056-byte binary fits one 8,323,072-byte update slot. Even the
+The original 7,443,056-byte binary fits one 8,323,072-byte update slot. Even the
 14 original WebP files total 6,633,622 bytes against 880,016 spare. Keep
 both update slots and the save partitions. Static internal RAM uses
 92,192 of the project's 98,304-byte budget. The 152-byte save lives in
@@ -204,9 +234,12 @@ The globe, dynamic lettering and moving water are drawn separately.
 Compare the [browser plates](playtest.md) with the gallery above. Globe
 labels and counters differ slightly in width. The console includes Home.
 
-The largest panel needs about 1.4 MB for its layers, index, 96 KiB read
-buffer and decoder, excluding display buffers, filesystem and runtime.
-This is a calculated budget. Verify peak memory, card latency, touch,
+The page-turn build uses 7,458,048 bytes in the update slot and 92,216
+bytes of static internal RAM. With this pack, the calculated album budget
+including read-ahead is about 2.33 MB, excluding display buffers, filesystem
+and runtime. Up to 921,600 bytes of that are optional and released on
+suspend. An optional 8 KiB DMA buffer is returned on close or recall.
+Verify peak memory, card latency, touch,
 sleep and remount, and event delivery on hardware. This review covers
 the native simulator, the standalone HTML and a successful firmware build.
 The shared WebAssembly launcher has no card reader and omits Island.
