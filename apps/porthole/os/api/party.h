@@ -36,6 +36,16 @@ constexpr uint32_t GATHER_MS = 5000, JOIN_MS = 3000;
 constexpr uint32_t MAGIC = 0x31595450;   // "PTY1", a frame's first word
 constexpr uint8_t VERSION = 2;   // 2: splits heal (F_STRAY, lost members taken back)
 
+// Every game on the party link, append only: a frame's game byte is the game's id in the high nibble and its own wire
+// version in the low, so boards on different games or versions never meet in the lobby.
+enum class Id : uint8_t { Rally = 1, Tangle, Dawn };
+template <Id G, int V>
+constexpr uint8_t game() {
+  static_assert((int)G < 16, "the id fits the game byte's high nibble");
+  static_assert(V > 0 && V < 16, "the version fits the game byte's low nibble");
+  return (uint8_t)((int)G << 4 | V);
+}
+
 // Another board, as the lobby lists it.
 struct Peer {
   uint32_t addr = 0;
@@ -67,7 +77,7 @@ struct Member {
 
 class Party {
  public:
-  void begin(lan::Radio* r, uint8_t game);   // a fresh lobby; call when the game opens
+  void begin(lan::Radio* r, uint8_t game);   // game: from game<>(). A fresh lobby; call when the game opens
   void setMe(const char* name, uint8_t avatar);
   void open(bool on);           // the lobby page is showing: say Here. Closing it unlocked takes this kid out
   void tap();                   // in, or out again (unlocked only)

@@ -12,10 +12,7 @@
 namespace tangle::together {
 constexpr uint32_t MAGIC = 0x31474E54;   // "TNG1"
 constexpr uint8_t VERSION = 2;   // 2: Stage::Again
-// Tangle's id in the party's frames: Tangle in the high nibble (Rally's is 1), its Wire version in the low, so boards
-// on different versions never meet in the lobby.
-constexpr uint8_t GAME = 0x20 | VERSION;
-static_assert(VERSION < 16, "the version fits GAME's low nibble");
+constexpr uint8_t GAME = party::game<party::Id::Tangle, VERSION>();
 constexpr int TAIL = 10;                 // points a track carries: 200 ms of a trail, sent every 50 ms
 constexpr int TRACKS = 3;                // a board's own trail, and the host's bots (two boards: three tracks)
 constexpr uint32_t QUIET_MS = 3000;      // a puppet with no word of its trail this long in a round is out here
