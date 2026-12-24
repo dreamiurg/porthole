@@ -39,7 +39,7 @@
 
 namespace fuzz {
 
-// Every blob the board keeps ends in a crc32 of all the bytes before it (os/save.h and the "sys" keys alike), so a
+// Every blob the board keeps ends in a crc32 of all the bytes before it (os/api/save.h and the "sys" keys alike), so a
 // random byte would only ever meet the crc check. Where the input says so, the harness puts the crc right first, as
 // another firmware or a bad field would look: the loader itself has to refuse what makes no sense.
 inline void reseal(uint8_t* b, size_t n) {

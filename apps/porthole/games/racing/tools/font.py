@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rally's text: Russo One (SIL OFL 1.1, art/fonts/) rasterized to the runtime's 4 bpp font format (os/font.h).
+"""Rally's text: Russo One (SIL OFL 1.1, art/fonts/) rasterized to the runtime's 4 bpp font format (os/api/font.h).
 
 Four sizes, ASCII 32..126 plus the Ukrainian alphabet (EXTRAS: a kid may name a profile in Ukrainian), no kerning.
 FreeType's output can change between Pillow releases, so the header records the font file's SHA-256 and the Pillow
@@ -20,7 +20,7 @@ GAME = Path(__file__).resolve().parents[1]
 TTF = GAME / "art/fonts/RussoOne-Regular.ttf"
 OUT = GAME / "fonts.h"
 PINNED = "12.3.0"
-# The Ukrainian alphabet, ascending (os/font.h looks extras up in order): profile names reach the boards and the join card.
+# The Ukrainian alphabet, ascending (os/api/font.h looks extras up in order): profile names reach the boards and the join card.
 EXTRAS = (0x404, 0x406, 0x407, *range(0x410, 0x42A), 0x42C, *range(0x42E, 0x44A), 0x44C, 0x44E, 0x44F, 0x454, 0x456, 0x457, 0x490, 0x491)
 SIZES = (("SMALL", 22), ("LABEL", 28), ("BIG", 44), ("GIANT", 64))  # px: body text, buttons, HUD numbers, countdown
 
@@ -54,7 +54,7 @@ def face_lines(name, size):
         image = image.crop(box)
         left, top = offset[0] + box[0], offset[1] + box[1]
         glyphs.append((len(bitmap), adv, image.width, image.height, left, -top - image.height))
-        # each glyph starts on a byte: os/font.cpp reads its rows from bitmapIndex, high nibble first
+        # each glyph starts on a byte: os/api/font.cpp reads its rows from bitmapIndex, high nibble first
         bitmap.extend(pack4([(v * 15 + 127) // 255 for v in image.tobytes()]))
     out = rows("uint8_t", f"{name}_BITMAP", bitmap) + [f"inline constexpr font::Glyph {name}_GLYPHS[] = {{"]
     out += ["  {" + ",".join(map(str, g)) + "}," for g in glyphs]

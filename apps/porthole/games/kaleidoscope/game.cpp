@@ -219,13 +219,13 @@ void Game::drawSign() {
 void Game::render() {
   if (!r_) return;
   r_->cuts.cut(glass_, r_->paint, r_->now);
-  both::run([](void* r, int part) { const Render& d = *(const Render*)r; drawWedge(d.cuts, d.paint, d.now, part); }, r_);
+  both::run(svc_, [](void* r, int part) { const Render& d = *(const Render*)r; drawWedge(d.cuts, d.paint, d.now, part); }, r_);
   Fan fan, fanBefore;
   fan.open(r_->now.mirrors, glass_.rot);
   const bool fade = fading();
   if (fade) fanBefore.open(r_->before.mirrors, glass_.rot);
   Frame f = {&r_->now, fade ? &r_->before : nullptr, &fan, &fanBefore, 32 - (int)(32 * (ms_ - pouredAt_) / FADE_MS)};
-  both::run(foldRows, &f);
+  both::run(svc_, foldRows, &f);
   if (carding_) howto::draw(card_, LINES, LOOK);
   drawSign();
 }

@@ -1,4 +1,4 @@
-// Fingers that are not clean, seeded and replayable: one fault layer in front of InputTracker (os/input.h), so the
+// Fingers that are not clean, seeded and replayable: one fault layer in front of InputTracker (os/api/input.h), so the
 // sim (`--touch ROOM[:SEED]`, its touch sweep) and the Rally sweep's kids feed the shell and the games what a real
 // glass reports. It plays the touch controller: a single point (the CST820 reports the first contact that landed, so
 // a second finger or a palm hides the next one and the point jumps when the first lifts, with no release between),

@@ -76,7 +76,7 @@ class Game final : public App {
   Seen seen_[2] = {};
   int nextSeen_ = 0;
   bool started_ = false, wantsHome_ = false;
-  // The how-to card (os/howto.h) while this kid is being taught: its line over the jar for CARD_MS, or until a tip.
+  // The how-to card (os/api/howto.h) while this kid is being taught: its line over the jar for CARD_MS, or until a tip.
   howto::Card card_;
   const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;

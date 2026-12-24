@@ -1,4 +1,4 @@
-// Datagrams between Portholes near each other, for games played together (os/party.h, Rally's Together race). The
+// Datagrams between Portholes near each other, for games played together (os/api/party.h, Rally's Together race). The
 // firmware sends them as ESP-NOW broadcasts on a fixed channel with no wifi network at all (net::Nearby in
 // firmware/net.cpp), the sim as UDP between instances on this machine (host/sim.cpp), the tests through a hub in
 // memory. Nothing here goes past the room: a frame reaches the boards in radio range, never the internet. Header-only.
@@ -33,12 +33,5 @@ class Radio {
  protected:
   ~Radio() = default;
 };
-
-// The one radio, set by the firmware or the sim before the shell starts; nullptr reads as S_OFF.
-inline Radio*& radioSlot() { static Radio* r = nullptr; return r; }
-inline void setRadio(Radio* r) { radioSlot() = r; }
-// Games played together are always on (a user decision of 2026-12-17: no switch). A game starts the radio only when it
-// may play together (Rally: off through a solo race; Tangle: only in its lobby and a match together). A board's saved "sys"/"together" from the old Device 3/3 switch is left in place and read by nothing.
-inline Radio* radio() { return radioSlot(); }
 
 }  // namespace lan

@@ -6,7 +6,7 @@
 #include "crc32.h"
 
 static int checks = 0;
-// The sum as it shipped (os/crc32.h before the table), kept here as the reference.
+// The sum as it shipped (os/api/crc32.h before the table), kept here as the reference.
 static uint32_t bitwise(const void* d, size_t n) {
   const uint8_t* p = (const uint8_t*)d; uint32_t c = 0xFFFFFFFFu;
   for (size_t i = 0; i < n; i++) { c ^= p[i]; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1))); }

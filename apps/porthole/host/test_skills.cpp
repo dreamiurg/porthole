@@ -1,4 +1,4 @@
-// The skills engine (os/skills.h): ratings, calibration, pay by difficulty, repeats, the day's star rules, and the cap
+// The skills engine (os/api/skills.h): ratings, calibration, pay by difficulty, repeats, the day's star rules, and the cap
 // on stars from games that teach nothing. The numbers are the approved design's.
 #include "host/check.h"
 #include <stdio.h>

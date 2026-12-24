@@ -300,7 +300,7 @@ void sealSave(Save& save) {
   save.crc = os::crc32(&save, offsetof(Save, crc));
 }
 
-// ---- version 2: Save's fields, bit-packed (os/bits.h: one description both writes and reads)
+// ---- version 2: Save's fields, bit-packed (os/api/bits.h: one description both writes and reads)
 namespace {
 // seen and decisions repeat what lastVisit and the journal say (commit() sets them together): XORed with that they
 // are all zeros in a real campaign, which pack to a bit a byte, and still exact in any other. Its own inverse.

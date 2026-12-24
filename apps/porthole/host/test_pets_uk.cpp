@@ -1,6 +1,6 @@
 // Self-check for Pets Club's Ukrainian words (games/pets-club/ukrainian.h, content_uk.h): the engine's calibration
 // finding every reader's step through these words, a week's play settling near 80% right, variety at the top, the review queue, every question each word can make, every letter in the
-// font (os/uk_fonts.h), and every line measured where ukrainian.cpp draws it.
+// font (os/api/uk_fonts.h), and every line measured where ukrainian.cpp draws it.
 // Run: make test
 #include "host/check.h"
 #include <math.h>
@@ -15,7 +15,7 @@ using namespace learn::uk;
 static int checks = 0;
 
 // A kid who reads every word up to `step` and none above it, answering meanings in a reader's time, until the engine's
-// calibration (os/skills.h) ends. Returns the answers it took; b holds the rating.
+// calibration (os/api/skills.h) ends. Returns the answers it took; b holds the rating.
 static int calibrate(int step, skills::Book& b) {
   b = skills::Book{}; skills::forgetRepeats();
   skills::seed(b, skills::WORDS_UK, 0, false);

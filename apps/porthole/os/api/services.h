@@ -57,7 +57,7 @@ struct pt_ask {
   int32_t max_tokens; /* 0: the usual 32 */
 };
 
-/* A spool in the scanner's log (spools.h, Spool, byte for byte). */
+/* A spool in the scanner's log (os/spool_scanner.h, Spool, byte for byte). */
 struct pt_spool {
   uint8_t uid[7], uid_len, tray[16];
   char type[16], material[8], material_id[8], variant_id[8], made[16];

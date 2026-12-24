@@ -78,7 +78,7 @@ class Game final : public App {
   steer::Tip tip_ = {0, 0};   // TILT SPEED and ROLL: this frame's tip
   controls::Roll roll_ = {0, 0};
   bool home_ = false, demo_ = false;
-  // The how-to card (os/howto.h): while the kid is being taught (AppEnter::teach; demo mode) the game opens straight
+  // The how-to card (os/api/howto.h): while the kid is being taught (AppEnter::teach; demo mode) the game opens straight
   // into a solo match whose first round starts from the card instead of the count; the title waits for after.
   howto::Card card_;
   Teach* teach_ = nullptr;

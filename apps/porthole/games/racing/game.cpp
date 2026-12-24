@@ -302,7 +302,7 @@ void Game::updateBoard() {
   else if (ui::onSign(in_)) go(Screen::Tracks);
 }
 
-// The ring page is the how-to card (os/howto.h): held like a wheel and still, its ring fills; a flat or implausible
+// The ring page is the how-to card (os/api/howto.h): held like a wheel and still, its ring fills; a flat or implausible
 // pose pauses it. Full, a race not taught counts down by itself (together: this kid is ready); a taught one shows its two
 // lines and starts on the first turn of the wheel. Its neutral is the race's straight ahead.
 void Game::updateCalibrate() {
@@ -375,7 +375,7 @@ bool Game::onCallout(int item) const {
   return x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1;
 }
 // A hidden button (a very first race) shows with the first charge of its kind. While the game teaches, each button
-// gets the shared callout (os/howto.h) the first time it can be used solo, Rocket's only once Boost's is gone.
+// gets the shared callout (os/api/howto.h) the first time it can be used solo, Rocket's only once Boost's is gone.
 void Game::calloutStep() {
   coach_ = 0;
   for (int i : {BOOST, ROCKET}) {

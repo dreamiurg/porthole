@@ -5,7 +5,7 @@
 // board still on reaches the Win page), every board ends with the same scores and winner, and no round outlasts the
 // wall's end plus the time a silent trail is waited for. Outcomes bad air can excuse (a board left out of the party,
 // two parties, a long round) are counted and fail in clean air or with --strict. Scores that disagree fail in every room
-// when the boards locked into one party (os/party.h heals a split); boards that locked into two are counted.
+// when the boards locked into one party (os/api/party.h heals a split); boards that locked into two are counted.
 // `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N --profile ROOM` replays (CHAOS_TRACE=1 says why).
 #include "host/check.h"
 #include "host/tangle_room.h"

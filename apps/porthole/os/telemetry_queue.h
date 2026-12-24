@@ -22,6 +22,14 @@
 #include "api/telemetry.h"
 
 namespace telemetry {
+// What the shell and the firmware call, and what the services table (services.cpp) calls for a game.
+void record(const char* name, const Prop* p, int n);
+inline void emit(const char* name, std::initializer_list<Prop> p = {}) { record(name, p.begin(), (int)p.size()); }
+void roundFinished(const Round& r);
+// Which stretch of personal-level telemetry this is, 0 when there is none: a summary a game adds up over many frames
+// belongs to the stretch it began in, and is dropped when that has ended.
+uint32_t personalPeriod();
+
 enum Level : uint8_t { OFF, ANONYMOUS, PERSONAL };
 enum Format : uint8_t { POSTHOG, OTLP };
 

@@ -1,6 +1,6 @@
 // Laid face down: the board's own way to sleep (a user decision of 2026-12-21). Lying screen-down, still and untouched
 // for HOLD_MS asks for the same sleep as the top strip's hold (shell/sysmenu.cpp); Settings > Device 3/3 turns it off.
-// Face down is gravity out of the back of the glass: +z (os/input.h's frame; face up is (0, 0, -1000)), as in tilt.h.
+// Face down is gravity out of the back of the glass: +z (os/api/input.h's frame; face up is (0, 0, -1000)), as in tilt.h.
 // Still is stricter than the activity tracker's 200 mg: every reading within AGREE_MG of the first, so a board held
 // overhead by a kid lying on their back (Marble Kick's grip, games/marble-kick/AGENTS.md), whose hands wobble more than
 // that over two seconds, does not count. One reading off (a sensor spike) is forgiven; two in a row start it over.

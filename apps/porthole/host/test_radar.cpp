@@ -7,6 +7,7 @@
 #include "games/plane-radar/game.h"
 #include "games/plane-radar/scope.h"
 #include "gfx565.h"
+#include "installed.h"
 
 using namespace radar;
 static int checks = 0;

@@ -1,5 +1,5 @@
 // Tangle together: two to four boards near each other play one match, each player steering on their own board
-// (games/tangle/AGENTS.md, Together). The lobby, the lock and the host are os/party.h's; this is Tangle's payload. Each
+// (games/tangle/AGENTS.md, Together). The lobby, the lock and the host are os/api/party.h's; this is Tangle's payload. Each
 // board moves its own trail (and the host the bots too) and sends its newest points about 20 times a second, the last
 // TAIL each time, so a few lost frames lose nothing; every other trail on a board is a puppet that goes where its
 // board says. What goes over the air: the profile's name and avatar (the party's), the trails' points, the seats and

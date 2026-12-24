@@ -2,26 +2,21 @@
 
 Everything a game or an add-on takes from the device is in this folder: the contract with the shell (`app.h`), drawing,
 input and motion, time, save helpers, the how-to card, skills and stars, and the services (`telemetry.h`, `party.h`,
-`lan.h`, `air.h`, `lines.h`, `spools.h`, `trace.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
+`lan.h`, `air.h`, `lines.h`, `spools.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
 the sim use it, a game never does. `python3 tools/boundary.py` shows what each game includes.
 
-The Makefile's `STRICT` lists the games that already keep to it: each compiles on the host with only this folder and its
-own on the include path, and `make lint` fails on anything else it reaches (an include, an `extern`, a call to a global
-service). In a strict game a save helper is `#include <save.h>`: quoted, it would find the game's own `save.h`.
-
-`os/<name>.h` is a one-line forward to `os/api/<name>.h`, so the include paths from before the split still work. New
-code outside the games may use either; a new public header goes here, with no forward.
+Every folder of `games/` and `addons/` is held to it: each compiles on the host with only this folder and its own on the
+include path, and `make lint` fails on anything else it reaches (an include, an `extern`, a call into the internals). In a
+game a save helper is `#include <save.h>`: quoted, it would find the game's own `save.h`.
 
 ## Services
 
 `services.h` is every device service a game may call, as one plain-C table of function pointers: telemetry, the radio
 between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell
-hands it to each game as `AppEnter::svc`, and new code calls it there. Two helpers wrap it: `telemetry.h` sends an event
+hands it to each game as `AppEnter::svc`, the only way a game reaches them. Two helpers wrap it: `telemetry.h` sends an event
 or a round with the usual props (`telemetry::emit(svc, ...)`, `telemetry::roundFinished(svc, ...)`), and `svc.h` is its
 radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game
 was built.
-
-The C++ calls without `svc` in the headers above reach the same services and stay until the last game has moved over.
 
 ## Version
 
@@ -36,3 +31,6 @@ Changes within `PT_API` 1:
 
 - `svc::radio(svc)` is now `svc::Radio::of(svc)`, on an `svc::Radio` the game holds, so several boards in one process
   keep separate radios. No game used the old call.
+- The C++ calls that reached a service without `svc` are gone, once every game had moved to the table: `lan::radio()`,
+  `air::feed()`, `spool::station()`, `trace.h`, `fastmem.h`, `lines::ask()` and the rest of that writer, and
+  `telemetry::emit()` and `roundFinished()` without `svc`. `both::run()` takes the game's `svc` first.

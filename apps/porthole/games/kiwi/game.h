@@ -1,5 +1,5 @@
 // Kiwi: finish my sentence. The kid picks a "who" and a "doing" word from tiles; Kiwi, a parrot on a branch, thinks
-// and finishes the line with words from its own list (the on-device language model, os/lines.h). Tap the bubble to
+// and finishes the line with words from its own list (the on-device language model, os/api/lines.h). Tap the bubble to
 // hear it again, Kiwi or Again for a new ending of the same start, New for a new start. Nothing saved, no sound.
 // Brief: games/kiwi/AGENTS.md.
 #pragma once

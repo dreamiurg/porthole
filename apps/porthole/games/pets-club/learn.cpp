@@ -1,10 +1,10 @@
 // Puzzles and little reads, from the Play menu (moved here from Biscuit on 2026-11-16: they were meant for Pets Club).
 // Puzzles: pick a strand (plus and minus, times, words), then a round of five questions with three answers each, at
-// the kid's own level for that strand, which the skills engine (os/skills.h) moves after every answer; one question of
+// the kid's own level for that strand, which the skills engine (os/api/skills.h) moves after every answer; one question of
 // the round comes from the level below, and a puzzle missed comes back on a later day (review.h).
 // Little reads: a round of READ_ROUND short passages at the kid's reading level, each read page by page like a book,
 // then one question with three answers, the level following the engine's reading rating. A right answer brings the dog
-// closer (pet::LEARN_BOND); at a round's end the engine pays its stars into the kid's wallet (os/stars.h), more for what
+// closer (pet::LEARN_BOND); at a round's end the engine pays its stars into the kid's wallet (os/api/stars.h), more for what
 // is hard for this kid, and Hats spends them. A miss shows the right answer and how to get it, and moves on. No timer, no score.
 #include <stdio.h>
 #include <string.h>
@@ -54,7 +54,7 @@ void Game::fillNames(const char* src, char* out, size_t cap) const {
   }
   out[at] = 0;
 }
-// The round's points into stars at its end, by the engine's rules (os/skills.h): harder for this kid pays more.
+// The round's points into stars at its end, by the engine's rules (os/api/skills.h): harder for this kid pays more.
 void Game::payRound() {
   roundStars_ = skills::finish(*book_, pay_, now_, wallet_);
   if (roundStars_) { sound(SND_CHIME); spawn(80, 60, 4, 6); }
@@ -185,7 +185,7 @@ void Game::drawPuzzleFeedback(const puzzles::Puzzle& p, bool right) {
   char b[96], s[96];
   snprintf(b, sizeof b, "%s %s", right ? "Yes!" : "It's", p.solved); textCentered(80, 90, b, right ? C_NAVY : C_PLUM);
   char how[48]; puzzles::how(p.item, how);
-  const bool star = false;   // stars come at the round's end now (os/skills.h)
+  const bool star = false;   // stars come at the round's end now (os/api/skills.h)
   const char* after = star ? learn::STAR_CHEER : right ? learn::CHEERS[asked_ % puzzles::ROUND] : how[0] ? how : learn::NUDGES[asked_ % puzzles::ROUND];
   fillNames(after, s, sizeof s); lines(102, s, C_DKBROWN, 2);
   ui::button(in_, {NEXT_BTN, "Next", nullptr, C_GREEN});
@@ -321,7 +321,7 @@ void Game::drawLittleAsk() {
   fillNames(r.answers[r.right], a, sizeof a);
   char line[128]; snprintf(line, sizeof line, right ? "%s." : "The answer: %s.", a);
   int y = lines(52, line, C_NAVY, 3);
-  const bool star = false;   // stars come at the round's end now (os/skills.h)
+  const bool star = false;   // stars come at the round's end now (os/api/skills.h)
   fillNames(right ? (star ? learn::STAR_CHEER : learn::CHEERS[asked_ % puzzles::ROUND]) : r.why, s, sizeof s);
   lines(y + 2, s, C_DKBROWN, 7 - (y - 52) / 9);   // seven lines in all, above Next (host/test_pets_learn.cpp)
   ui::button(in_, {NEXT_BTN, "Next", nullptr, C_GREEN});

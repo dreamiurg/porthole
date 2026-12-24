@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""The game/OS boundary: what each game reaches outside its own folder, and a gate for the games held to os/api/.
+"""The game/OS boundary: what each game and add-on reaches outside its own folder, and a gate that holds it to os/api/.
 
   python3 tools/boundary.py                       the coupling table, a report
-  python3 tools/boundary.py --strict GAME...      the table, then fail on anything these games (games/sand-jar,
-                                                  addons/spools) reach past the boundary; needs their host libraries
-                                                  (`make lint` builds them)
+  python3 tools/boundary.py --strict              the table, then fail on anything a game reaches past the boundary;
+                                                  needs the games' host libraries (`make lint` builds them)
 
-Headers: the distinct headers included from outside the game's folder. Not public: those of them that are not in os/api/
-(or its forwards in os/): the runtime's internals, the shell's, the firmware's, another game's. No game may include one.
+Headers: the distinct headers included from outside the game's folder. Not public: those of them that are not in os/api/:
+the runtime's internals, the shell's, the firmware's, another game's. No game may include one.
 Extern: declarations that reach past the headers. Services: uses of the runtime services, their types and constants too.
 
-A strict game includes only its own folder, os/api/ and the standard library; declares no `extern` it does not define;
-and calls the device's services through AppEnter::svc, never through a global: its library (build/host/lib<game>.a) may
-leave undefined only what os/api/ defines and the system's own symbols.
+A game includes only its own folder, os/api/ and the standard library; declares no `extern` it does not define;
+and its library (build/host/lib<game>.a) leaves undefined only what os/api/ defines and the system's own symbols. The
+device's services have no global in os/api/, so a game that keeps to it has only AppEnter::svc to call.
 """
 
 import argparse
@@ -27,14 +26,12 @@ ROOT = Path(__file__).resolve().parent.parent
 API = ROOT / "os/api"
 BUILD = ROOT / "build/host"
 INCLUDE_PATH = (ROOT / "os", ROOT / "os/api", ROOT / "shell", ROOT)  # the Makefile's INCLUDES, in its order
-SERVICES = ("telemetry", "lan", "air", "lines", "spool", "trace")
+SERVICES = ("telemetry", "lan", "air", "lines", "spool")
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 ANGLED = re.compile(r"^\s*#\s*include\s*<([^>]+)>", re.M)
 EXTERN = re.compile(r"^\s*extern\b[^;{]*", re.M)
 COMMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', re.S)
 C_HEADERS = {f"{n}.h" for n in "assert ctype float inttypes limits math stdarg stddef stdint stdio stdlib string strings".split()}
-# The globals that are inline in their headers, so no undefined symbol gives them away.
-GLOBAL = re.compile(r"\b(?:lan::radio|air::feed|spool::station|trace::(?:on|line|sink))\s*\(")
 
 
 def resolve(name, *bases):
@@ -105,14 +102,13 @@ def link_strays(name):
 
 
 def strays(name):
-    """Every way a strict game reaches past the boundary, as lines to print."""
+    """Every way a game reaches past the boundary, as lines to print."""
     game, found = ROOT / name, []
     reached, defined = link_strays(name)
     for file in sources(game):
         text, where = file.read_text(), file.relative_to(ROOT).as_posix()
         found += [f"{where}: includes {n}, which is not in the game's folder or os/api/" for n in stray_includes(text, file.parent, game)]
         code = uncommented(text)
-        found += [f"{where}: {call.rstrip('( ')}() is a global service: use AppEnter::svc" for call in GLOBAL.findall(code)]
         found += [f"{where}: extern {n}, which the game does not define" for e in EXTERN.findall(code) for n in extern_names(e) if n not in defined]
     return found + [f"{name}: calls {r}, which os/api/ does not define" for r in reached]
 
@@ -126,16 +122,19 @@ def selftest():
     assert extern_names("extern const font::Font BODY, TITLE") == ["BODY", "TITLE"]
     assert extern_names("extern const char* const NAMES[COUNT]") == ["NAMES"]
     assert extern_names("extern void poke(int a, int b)") == ["poke"]
-    code = uncommented('lan::radio()->start(); // trace::line("x")\nlan::State s = lan::S_OFF; telemetry::P("a", 1L);')
-    assert GLOBAL.findall(code) == ["lan::radio("]
+    assert uncommented('f("a"); // extern int x;\n') == 'f("");  \n'
     print("boundary: self-test passed")
+
+
+def games():
+    return sorted([*ROOT.glob("games/*/"), *ROOT.glob("addons/*/")])
 
 
 def report():
     print(f"{'game':<27}{'headers':>8}{'not public':>13}{'extern':>8}  services")
-    for game in sorted([*ROOT.glob("games/*/"), *ROOT.glob("addons/*/")]):
+    for game in games():
         outside, externs, uses = measure(game)
-        inside = sorted(h for h in outside if not (h.startswith("os/") and (ROOT / "os/api" / Path(h).name).exists()))
+        inside = sorted(h for h in outside if not h.startswith("os/api/"))
         used = ", ".join(f"{s} {uses[s]}" for s in SERVICES if uses[s])
         print(f"{game.relative_to(ROOT).as_posix():<27}{len(outside):>8}{len(inside):>13}{len(externs):>8}  {used or '-'}")
         for note in inside + externs:
@@ -145,15 +144,17 @@ def report():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selftest", action="store_true")
-    parser.add_argument("--strict", nargs="*", metavar="GAME", default=[])
+    parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
     report()
-    found = [line for name in args.strict for line in strays(name)]
+    if not args.strict:
+        return
+    found = [line for game in games() for line in strays(game.relative_to(ROOT).as_posix())]
     if found:
-        sys.exit("\n".join(["boundary: a strict game reaches past os/api/ (os/api/README.md):", *found]))
-    print(f"boundary: {len(args.strict)} strict, nothing outside os/api/")
+        sys.exit("\n".join(["boundary: a game reaches past os/api/ (os/api/README.md):", *found]))
+    print(f"boundary: {len(games())} games and add-ons, nothing outside os/api/")
 
 
 if __name__ == "__main__":

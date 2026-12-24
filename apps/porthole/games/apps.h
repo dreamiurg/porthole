@@ -23,6 +23,7 @@
 #include "games/windup/game.h"
 #include "psram.h"
 #include "shell.h"
+#include "spool_scanner.h"
 
 // Each game is built in PSRAM at start-up (os/psram.h), so none of them takes static internal RAM.
 static Game& g_pets = psram::make<Game>();
@@ -56,12 +57,12 @@ static constexpr uint8_t APP_IDS[] = {1, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
 static_assert(sizeof APP_IDS == N_APPS, "one id per game, in APPS order");
 static_assert(shell::validIds(APP_IDS, N_APPS), "ids are unique and 1..shell::MAX_GAME_ID");
 
-// The games this board shows: every one in APPS but Spools on a board with no NFC reader (no spool::station(), which
+// The games this board shows: every one in APPS but Spools on a board with no NFC reader (no spool::scanner(), which
 // the firmware sets only when a reader answered at boot, and the sim with `spool reader`). A hardware check, not a
 // setting. Fills apps and ids in APPS order; returns how many.
 inline int boardApps(App** apps, uint8_t* ids) {
   int n = 0;
   for (int k = 0; k < N_APPS; k++)
-    if (APPS[k] != &g_spools || spool::station()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
+    if (APPS[k] != &g_spools || spool::scanner()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
   return n;
 }

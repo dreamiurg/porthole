@@ -31,7 +31,7 @@ void Game::enter(const AppEnter& e) {
 
 void Game::go(Screen s) { screen_ = s; fresh(); }
 // The controls under the finger just changed (a new screen, or fetch, the cue pad, a nap on this one): a tap acts on
-// one layout only, and the next one waits for the fresh-screen pause (os/ui.h).
+// one layout only, and the next one waits for the fresh-screen pause (os/api/ui.h).
 void Game::fresh() { gate_.shown(ms_); in_.tap = in_.pressed = in_.longPress = false; }
 void Game::say(Say line, uint8_t activity) {
   said_ = line;

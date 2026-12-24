@@ -46,7 +46,7 @@
 #include "shell.h"
 #include "netclock.h"
 #include "timezone.h"
-#include "lan.h"
+#include "installed.h"
 #include "telemetry_queue.h"
 #ifndef __EMSCRIPTEN__
 #include <arpa/inet.h>

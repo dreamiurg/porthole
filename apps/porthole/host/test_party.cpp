@@ -1,4 +1,4 @@
-// os/party.h on an in-memory hub of N radios that can lose, delay and reorder frames: the lobby, the gather window,
+// os/api/party.h on an in-memory hub of N radios that can lose, delay and reorder frames: the lobby, the gather window,
 // the lock, the host and its hand-over, drops, a fifth board, and frames from another version or game.
 #include "host/check.h"
 #include <new>

@@ -64,7 +64,7 @@ class Game final : public App {
   Profile kids_[MAX_PROFILES] = {}; Save kidSaves_[MAX_PROFILES]; bool kidHas_[MAX_PROFILES] = {}; int nKids_ = 0, self_ = 0;
   bool dirty_ = false, urgent_ = false, haveSave_ = false, wantsHome_ = false;
   bool demo_ = false;   // AppEnter::demo: a guest gets a pup at once, no parcel, naming or house
-  ui::FreshGate gate_;   // every screen change ignores touches for a moment (os/ui.h)
+  ui::FreshGate gate_;   // every screen change ignores touches for a moment (os/api/ui.h)
   int wordCols_ = 3;
   uint32_t now_ = 0, ms_ = 0, screenMs_ = 0, pressMs_ = 0, lastTickSec_ = 0;   // pressMs_: when the current (or last) press began
   bool daylight_ = false;   // AppEnter::daylight: the launcher's brightness overrides the clock's night
@@ -132,7 +132,7 @@ class Game final : public App {
   uint32_t dogMs_ = 0;          // Tell the dog: 0 the parrot shows, 1 the kid's turn, 2 the dog does a tile, 3 done
   uint8_t wordsPage_ = 0;
   // puzzles and little reads (learn.cpp)
-  uint32_t* wallet_ = nullptr;            // the kid's stars (os/stars.h), kept and saved by the shell
+  uint32_t* wallet_ = nullptr;            // the kid's stars (os/api/stars.h), kept and saved by the shell
   NewSpots* news_ = nullptr;              // the red dot on Play and Puzzles (Kid news)
   uint32_t rng_ = 0, questionSeed_ = 0, seen_ = 0, roundEndMs_ = 0;
   learn::puzzles::Item question_{}, review_{};
@@ -140,7 +140,7 @@ class Game final : public App {
   bool levelUp_ = false; int asked_ = 0, right_ = 0, answered_ = -1, roundStars_ = 0;
   skills::Book* book_ = nullptr;   // the kid's skill ratings (AppEnter::book), or own_ when the shell gives none
   skills::Book own_{};
-  skills::Round pay_{};   // this round's points toward stars (os/skills.h)
+  skills::Round pay_{};   // this round's points toward stars (os/api/skills.h)
   uint32_t shownMs_ = 0;   // when the current question showed: an answer's time counts from here
   uint8_t readLevelNow() const;   // the Little reads level (1..READ_LEVELS) the engine's reading rating serves
   uint8_t roundLevel_ = 0;   // the strand's level when the round began: a higher one at its end is a level up
@@ -242,7 +242,7 @@ class Game final : public App {
   void updateShelter(); void drawShelter(); void adoptShelterPup();
   void updateWall(); void drawWall();
   void fillNames(const char* src, char* out, size_t cap) const;
-  void payRound();   // the round's points into stars, at its end (os/skills.h)
+  void payRound();   // the round's points into stars, at its end (os/api/skills.h)
   skills::Skill puzzleSkill() const;
   void drawStarCount(int y) const;
   void updatePuzzles(); void drawPuzzles();

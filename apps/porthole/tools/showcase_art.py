@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Demo mode's showcase: shell/showcase/ -> shell/generated/showcase*.inc (zlib RGB565, os/packed_image.h).
+"""Demo mode's showcase: shell/showcase/ -> shell/generated/showcase*.inc (zlib RGB565, os/api/packed_image.h).
 
 Demo mode (shell/demo.cpp) shows three kinds of 480x480 pictures. The attract loop: the brand card, then a poster a
 demo game (a host-sim snapshot kept in shell/showcase/<game>.png, darkened at the bottom under its name and what the
@@ -48,7 +48,7 @@ SMALL = 30
 # Baked-in buttons; shell/demo.cpp hit-tests the same places (QR_BTN from the generated file, ui::back's circle).
 QR_BTN = (68, 134, 24, 22)  # logical x, y, w, h; written into showcase.inc for the hit test
 QR_BOX = (3 * QR_BTN[0], 3 * QR_BTN[1], 3 * (QR_BTN[0] + QR_BTN[2]), 3 * (QR_BTN[1] + QR_BTN[3]))
-BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/ui.cpp)
+BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/api/ui.cpp)
 
 
 def font(size, bold=False):

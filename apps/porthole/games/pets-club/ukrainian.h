@@ -1,5 +1,5 @@
 // Pets Club's Ukrainian words (the design page "Українська в Porthole", approved 2026-11-21): questions picked for the
-// kid's rating in the shared skills engine (os/skills.h, skill WORDS_UK), which also calibrates a new kid and pays the
+// kid's rating in the shared skills engine (os/api/skills.h, skill WORDS_UK), which also calibrates a new kid and pays the
 // stars. Pure logic, no rendering; host/test_pets_uk.cpp exercises it. Three exercises with words:
 //   MEANING    a Ukrainian word, three English meanings to pick from;
 //   LOOKALIKE  an English meaning, three Ukrainian words that differ by a letter or two (кіт / кит / кут);

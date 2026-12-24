@@ -3,12 +3,13 @@
 #include <Preferences.h>
 #include "battest.h"
 #include "battery.h"
-#include "lines.h"
+#include "lines_writer.h"
 #include "board.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
 #include "both.h"
 #include "fastmem.h"
+#include "installed.h"
 #include "games/apps.h"
 #include "gfx565.h"
 #include "net.h"
@@ -31,7 +32,7 @@ struct NvsStore : shell::Store {
 };
 
 static NvsStore g_store;
-// The Spools app's station: always built (serial spoolkey and spools work without a reader), shown only after the
+// The Spools app's scanner: always built (serial spoolkey and spools work without a reader), shown only after the
 // boot probe finds the PN532.
 struct SpoolFlash final : spool::Flash {
   size_t load(const char* ns, const char* key, void* buf, size_t max) override { return board::loadBlob(ns, key, buf, max); }
@@ -347,10 +348,8 @@ static void printBattery(const char* line, const battery::Reading& r) {
                 g_battery.full(), g_batCal.full ? " (learned)" : "");
 }
 
-// Serial K: a bench of Kiwi's lines (os/lines.h) on core 0, a line after line from seed 1 on with the given start
-// ("[eat]" without one), each printed with its time; M meanwhile shows the frame rate. K again stops it. Bench only:
-// no game writes lines yet, and this keeps the model in the image so its size and speed show.
-// shortcut: the bench alone keeps Kiwi linked; when a game calls lines::ask, keep it or drop it as a bench.
+// Serial K: a bench of Kiwi's lines (os/lines_writer.h) on core 0, a line after line from seed 1 on with the given start
+// ("[eat]" without one), each printed with its time; M meanwhile shows the frame rate. K again stops it.
 static struct { bool on; uint64_t seed; uint32_t t0; char start[32]; } g_kiwi;
 static void kiwiCommand() {
   String arg = Serial.readStringUntil('\n'); arg.trim();

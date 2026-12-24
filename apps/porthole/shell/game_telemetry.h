@@ -4,7 +4,7 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 namespace shell {
 class GameTelemetry {

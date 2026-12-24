@@ -1,4 +1,4 @@
-// Kiwi's lines (os/lines.h): the same seed writes the same line, a word list holds, a cancel or a stop mid-line ends
+// Kiwi's lines (os/lines_writer.h): the same seed writes the same line, a word list holds, a cancel or a stop mid-line ends
 // it cleanly, and the writer never runs two lines at once. Under ASan (make test-asan) it also proves stop() frees all.
 #include "host/check.h"
 #include <atomic>
@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <thread>
-#include "lines.h"
+#include "lines_writer.h"
 
 static int checks = 0;
 

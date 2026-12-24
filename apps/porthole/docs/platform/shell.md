@@ -25,7 +25,7 @@ This page records what was decided and why. The code and `host/test_shell.cpp` h
 - Wrong codes get a few free tries, then growing waits that stop at a minute: enough to stop guessing, short enough for
   a grown-up who forgot. The wait survives unplugging.
 - Renaming a profile changes its telemetry player id, which is derived from the name.
-- Names are UTF-8 (English and Ukrainian). `os/utf8.h` cuts them only between letters.
+- Names are UTF-8 (English and Ukrainian). `os/api/utf8.h` cuts them only between letters.
 - A page of a player edits one field on the record as it is then, reads it back, and never touches saves or stars.
 
 ## Screen time

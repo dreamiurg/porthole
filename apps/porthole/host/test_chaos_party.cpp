@@ -1,4 +1,4 @@
-// os/party.h in bad air (host/chaos.h), one seeded room a seed: two to five boards with unrelated clocks (some near
+// os/api/party.h in bad air (host/chaos.h), one seeded room a seed: two to five boards with unrelated clocks (some near
 // the 49.7-day wrap) open the lobby, tap in at random moments, some change their mind; the air loses, fades, delays,
 // reorders, doubles frames, links are lopsided, boards drop out for a while, loops stall, strangers talk. Every step:
 // nothing nonsensical. Then the room calms down, and the boards must agree: everyone who is in is in one party, the

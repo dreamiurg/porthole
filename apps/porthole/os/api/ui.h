@@ -32,7 +32,7 @@ bool home(const Input& in);
 // The same sign on an RGB565 game (one way home, every game): the shell's orange circle at 12 o'clock, the same size
 // everywhere, a house when it leaves for the launcher, an arrow when it goes back one screen (never both on one screen).
 // Sunk while `down`; `hold` 0..1 fills a light ring round it (during play it takes a ui::Hold, on menus a tap).
-// Painted with os/canvas.h, so a game repainting a clip box gets it right. SIGN_* are logical px, like ui::back's.
+// Painted with os/api/canvas.h, so a game repainting a clip box gets it right. SIGN_* are logical px, like ui::back's.
 constexpr int SIGN_CX = 80, SIGN_CY = 12, SIGN_HIT_R = 16;
 void sign565(bool back, bool down, float hold = 0);
 inline bool onSign(const Input& in) { return in.tapInCircle(SIGN_CX, SIGN_CY, SIGN_HIT_R); }   // a tap on it

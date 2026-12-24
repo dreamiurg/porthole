@@ -5,7 +5,7 @@
 // spacing, alignment) and its top-left. They start from the LVGL firmware's screens (biscuit-v0.1.0 main.cpp):
 // label() is a LONG_WRAP label with line space 4; a button pads 5 on each side and holds a label 14 px narrower than
 // itself with line space 0, centered. h runs to the next thing on the screen.
-// Hit boxes are logical px (1 = 3 physical, os/input.h), at least 24x22 (8 mm), inside the round glass, 2 px apart:
+// Hit boxes are logical px (1 = 3 physical, os/api/input.h), at least 24x22 (8 mm), inside the round glass, 2 px apart:
 // the UI audit (make playtest) holds every screen to that at zero findings. That floor moved several of the LVGL
 // build's controls (Back 86x56 -> 90x66, rows 56 -> 66, Previous/Next 128x56 -> 120x66), and the labels with them.
 #pragma once
@@ -105,8 +105,8 @@ constexpr int STICKER_ROWS = 3, STICKER_STEP = 56;
 inline constexpr Label STICKER = {{&FONT24, 320, 52, 4, Align::CENTER}, 80, 164, false};
 
 // ---- Home
-// The way out to the launcher: the shell's orange home button (os/ui.h), top center, drawn at 3x.
-constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)   // logical, like ui::back
+// The way out to the launcher: the shell's orange home button (os/api/ui.h), top center, drawn at 3x.
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/api/ui.h)   // logical, like ui::back
 // The pup's name in capitals, left of the mood line ("Day 3 · puppy"), one line each: the name gets what the mood
 // leaves (less a gap), in FONT20, else FONT16, else FONT16 as typed.
 inline constexpr Label HOME_NAME = {{&FONT20, 150, 22, 4, Align::LEFT}, 96, 72, false};

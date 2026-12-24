@@ -1,6 +1,6 @@
 // Pets Club's two bookshelves (the design page "Книжная полка на двух языках", approved 2026-11-22): English books
 // (content.h BOOKS, levels 2..10) and Ukrainian ones (content_books_uk.h UK_BOOKS, levels 1..5), each language's own
-// shelf picked for the kid's reading level in the shared skills engine (os/skills.h: READ_EN, which Little reads also
+// shelf picked for the kid's reading level in the shared skills engine (os/api/skills.h: READ_EN, which Little reads also
 // move, and READ_UK). The question at a book's end is one answer to the engine, weighted by the book's length; a book
 // paged through faster than anyone reads counts as read but rates nothing. Pure logic, no rendering;
 // host/test_pets_books.cpp exercises it.
@@ -220,9 +220,9 @@ inline uint8_t color(Lang l, const uint8_t* sh, int lo, int i) {
 }
 }  // namespace shelfview
 
-// A Ukrainian book is drawn in Andika (os/uk_fonts.h) at native size: its boxes, in physical px. The reader
+// A Ukrainian book is drawn in Andika (os/api/uk_fonts.h) at native size: its boxes, in physical px. The reader
 // (game.cpp, ukrainian.cpp) lays out by these, tools/check_books_uk.py holds the stories to them and
-// host/test_pets_books.cpp measures every string against them with os/font.cpp.
+// host/test_pets_books.cpp measures every string against them with os/api/font.cpp.
 namespace ukbox {
 constexpr int PAGE_W = 366, TITLE_W = 324, COVER_W = 330, QUESTION_W = 348, ANSWER_W = 306;
 constexpr int COVER_LINES = 2, QUESTION_LINES = 3, ANSWER_LINES = 2;

@@ -5,7 +5,7 @@ Checks every string in games/biscuit/content_*.h: only glyphs the bundled font h
 generated/fonts.h lists), only {name} and {pet} tokens and only in copy the game personalizes, every required field
 present, the fixed counts, unique ids, and the discovery order equal to DiscoveryId in generated/discovery_art.h
 (pictures and save bits are indexed by it). Whether each string fits its box on the round screen is measured in
-pixels by os/font.cpp itself, in host/test_biscuit_content.cpp (make test), against games/biscuit/layout.h.
+pixels by os/api/font.cpp itself, in host/test_biscuit_content.cpp (make test), against games/biscuit/layout.h.
 """
 
 import os

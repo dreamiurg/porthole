@@ -2,7 +2,7 @@
 
 Tangle is played with no touch but the hop: the whole game is how the trail answers the board's tilt. This is what
 it does, why each number is what it is, and what is still to be checked on a real board. Every number is in
-`games/tangle/tune.h`; the filter, grips and axes are `os/steer.h`, shared with every game steered by tilt.
+`games/tangle/tune.h`; the filter, grips and axes are `os/api/steer.h`, shared with every game steered by tilt.
 
 ## Rate control, one for each grip
 
@@ -23,7 +23,7 @@ the hand bot tips the board toward where its chosen path leads 40 px ahead). It 
 
 ## Grips and axes
 
-The neutral is taken at the end of each round's count (`COUNT_MS` 1.5 s): os/steer.h's `Neutral` over the count's
+The neutral is taken at the end of each round's count (`COUNT_MS` 1.5 s): os/api/steer.h's `Neutral` over the count's
 last half second (300 ms held still), and the board must still be there at GO. It counts only within 18 degrees of level
 on the steering axis (`NEUTRAL_MAX_DEG`); a hold further over is a steer, and level is taken instead. So a change of grip or posture between rounds is never a turn, a crooked
 hold (up to 15 degrees in the chaos harness) is absorbed, a board wobbled in the count is never straight ahead (a

@@ -6,7 +6,7 @@ namespace, `shell/profiles.*`, `os/nvs_stores.h` or the partition table.
 ## The layout
 
 Each game's `Save` and the shell's profile `Record` are raw bytes: magic, version and size first, crc32 last
-(`os/save.h`). One per profile, under the game's namespace (`App::store()`), key `s<profile id>`.
+(`os/api/save.h`). One per profile, under the game's namespace (`App::store()`), key `s<profile id>`.
 
 To add a field:
 
@@ -17,11 +17,11 @@ To add a field:
    struct, which would pass even if the old size were wrong.
 5. Run `host/test_nvs_budget.cpp`, `host/test_saves.cpp` and the game's own test.
 
-Kingdom and Times Cards store their struct bit-packed (`os/bits.h`). The struct is still append-only, and a new field
+Kingdom and Times Cards store their struct bit-packed (`os/api/bits.h`). The struct is still append-only, and a new field
 also joins the pack.
 
 Use `os::save::seal` and `os::save::mine`. Include the header as `<save.h>` in a game
-(`"os/save.h"` elsewhere): quoted `"save.h"` finds the game's own file.
+(`"os/api/save.h"` elsewhere): quoted `"save.h"` finds the game's own file.
 
 ## The two stores
 

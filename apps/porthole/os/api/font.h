@@ -1,4 +1,4 @@
-// Anti-aliased bitmap text on the RGB565 surface (os/gfx565.h), from fonts converted out of lv_font_conv 1.5.3
+// Anti-aliased bitmap text on the RGB565 surface (os/api/gfx565.h), from fonts converted out of lv_font_conv 1.5.3
 // output (4 bpp, class kerning). Measuring, wrapping and drawing follow LVGL 8.3 (lv_font_fmt_txt, lv_txt,
 // lv_draw_label) step for step, so a text laid out here breaks and renders exactly as it did on an LVGL build:
 // break characters " ,.;:-_", per-glyph rounding of kerned advances, glyphs clipped like a label's (its box plus

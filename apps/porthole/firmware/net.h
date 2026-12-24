@@ -2,8 +2,7 @@
 // Design: docs/superpowers/specs/2026-10-17-wireless-updates-design.md. Settings live in NVS namespace "sys".
 #pragma once
 #include <stdint.h>
-#include "air.h"
-#include "lan.h"
+#include "installed.h"
 #include "spool_scanner.h"
 #include "system.h"
 
@@ -86,7 +85,7 @@ class Radar final : public air::Feed {
   bool spot(double* lat, double* lon) override;
 };
 
-// Games played together (os/party.h, Rally's race together): ESP-NOW broadcasts to the boards nearby, as one more radio
+// Games played together (os/api/party.h, Rally's race together): ESP-NOW broadcasts to the boards nearby, as one more radio
 // job. While a game wants it (started) and the screen is lit, a core-0 task puts wifi in station mode on channel 1
 // without joining any network and moves frames between the air and two small rings in PSRAM; the game reads and
 // writes those from the main loop. It lets go when the game stops it or the screen goes dark, so updates still run.

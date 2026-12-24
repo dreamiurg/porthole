@@ -241,7 +241,7 @@ void title(const View& v) {
   sprite(art::FIGHTER,80,80);
   control(MAIN,"START",true); text(137,"BANK TAP FLY",ICE);
 }
-// The how-to card (os/howto.h) in the cockpit's colors and its own instrument alphabet, in capitals, at 3 or 4 panel
+// The how-to card (os/api/howto.h) in the cockpit's colors and its own instrument alphabet, in capitals, at 3 or 4 panel
 // px a dot (the scene's own dots are 3): the card is drawn on the panel over the expanded starfield.
 void cardText(const char* s,int cx,int y,uint16_t c,bool big) {
   const int sc=big?4:3,w=int(std::strlen(s))*6*sc-sc,x=cx-w/2;
