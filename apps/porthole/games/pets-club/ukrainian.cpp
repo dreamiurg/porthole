@@ -175,10 +175,10 @@ void Game::ukAnswer(bool right) {
   right_ += right;
   pet::puzzleAnswered(save_, now_, right); markDirty();   // the counters and the bond; the stars are the engine's
   using telemetry::P;
-  telemetry::emit("uk_answer", {P("kind", KIND_NAMES[ukQ_.kind]), P("word", w.en), P("step", (long)w.step),
-                                P("rating", (long)after.theta), P("correct", (long)right), P("ms", (long)took)});
+  telemetry::emit(svc_, "uk_answer", {P("kind", KIND_NAMES[ukQ_.kind]), P("word", w.en), P("step", (long)w.step),
+                                      P("rating", (long)after.theta), P("correct", (long)right), P("ms", (long)took)});
   if (!before.calibrating || after.calibrating) return;
-  telemetry::emit("uk_calibrated", {P("rating", (long)after.theta), P("answers", (long)before.n + 1)});
+  telemetry::emit(svc_, "uk_calibrated", {P("rating", (long)after.theta), P("answers", (long)before.n + 1)});
 }
 // A tap on option or tile i: the first one rates the word; a right one settles the question, a wrong one only says so.
 void Game::ukTried(int i, bool right) {
@@ -195,9 +195,9 @@ void Game::ukAdvance() {
   roundEndMs_ = screenMs_ = ms_; sound(SND_HAPPY); spawn(80, 60, 4, 10);
   const skills::State k = skills::get(*book_, skills::WORDS_UK);
   using telemetry::P;
-  telemetry::emit("level_finished", {P("game", name()), P("what", "ukrainian"), P("right", (long)right_),
-                                     P("asked", (long)uk::ROUND), P("rating", (long)k.theta),
-                                     P("calibrating", (long)k.calibrating)});
+  telemetry::emit(svc_, "level_finished", {P("game", name()), P("what", "ukrainian"), P("right", (long)right_),
+                                           P("asked", (long)uk::ROUND), P("rating", (long)k.theta),
+                                           P("calibrating", (long)k.calibrating)});
 }
 
 void Game::updateUk() {
@@ -273,9 +273,9 @@ void Game::ukSentenceDone(int last) {
   right_ += ukMisses_ == 0;
   pet::puzzleAnswered(save_, now_, right); markDirty();
   using telemetry::P;
-  telemetry::emit("uk_sentence", {P("sentence", s.en), P("step", (long)s.step), P("dir", s.toUk ? "en_uk" : "uk_en"),
-                                  P("misses", (long)ukMisses_), P("ms", (long)took), P("rating", (long)k.theta),
-                                  P("correct", (long)right)});
+  telemetry::emit(svc_, "uk_sentence", {P("sentence", s.en), P("step", (long)s.step), P("dir", s.toUk ? "en_uk" : "uk_en"),
+                                        P("misses", (long)ukMisses_), P("ms", (long)took), P("rating", (long)k.theta),
+                                        P("correct", (long)right)});
   answered_ = last; screenMs_ = ms_; sound(SND_YIP); spawn(80, 96, 1, 4);
 }
 

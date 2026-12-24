@@ -50,7 +50,7 @@ bool Game::takeSide(const void** data, size_t* len, bool allowed) {
   if (!dirty_) urgent_ = false;   // the parrot's checkpoint is this write; the dog's save keeps its own cadence
   return true;
 }
-static void parrotStage(int look) { telemetry::emit("parrot_stage", {telemetry::P("look", (long)look)}); }
+static void parrotStage(const pt_services* svc, int look) { telemetry::emit(svc, "parrot_stage", {telemetry::P("look", (long)look)}); }
 
 bool Game::parrotAsleep() const {
   return parrot::asleep(save_.asleep, save_.hasDog, !daylight_ && pet::isNightHour(pet::hourOf(now_)));
@@ -108,7 +108,7 @@ void Game::openEggGift() {
   parrot::eggCame(parrot_, now_); parrotChanged(true);
   giftOpened_ = eggGift_ = true; screenMs_ = ms_;
   sound(SND_FANFARE); spawn(80, 70, 4, 18);
-  parrotStage(parrot::EGG);
+  parrotStage(svc_, parrot::EGG);
 }
 void Game::drawEggGift() {
   textCentered(80, 36, "An egg!", C_PLUM);
@@ -138,7 +138,7 @@ void Game::updateParrot() {
     parrot::giveSeed(parrot_, lastLine_, today); parrotChanged(); seedUntil_ = 0;
     parrotLine(pet::rnd(save_) % 2 ? parrot::L_YUM : parrot::L_THANKS);
     parrotAct_ = parrot::FLAP; parrotActUntil_ = ms_ + 900; spawn(SEED_BTN.x + 12, SEED_BTN.y, 0, 4);
-    telemetry::emit("parrot_seed", {telemetry::P("left", (long)parrot::seedsLeft(parrot_, today))});
+    telemetry::emit(svc_, "parrot_seed", {telemetry::P("left", (long)parrot::seedsLeft(parrot_, today))});
   }
 }
 void Game::updateUnnamed() {
@@ -163,7 +163,7 @@ void Game::updateHatch() {
   if (hatchPhase_ == 1 && ms_ - hatchMs_ >= CRACK_MS) {
     parrot::hatch(parrot_); parrotChanged(true); hatchPhase_ = 2; hatchMs_ = ms_;
     sound(SND_HAPPY); spawn(80, 80, 4, 16); spawn(80, 80, 0, 6);
-    parrotStage(parrot::CHICK);
+    parrotStage(svc_, parrot::CHICK);
   }
 }
 void Game::drawParrot() {
@@ -296,7 +296,7 @@ void Game::parrotNames(int word) {
   if (!parrot_.hatched || parrotAsleep()) return;
   parrotSay(word);
   const parrot::Word& w = parrot::WORDS[word];
-  telemetry::emit("parrot_object", {telemetry::P("object", w.theme == parrot::TH_ROOM ? w.en : "other")});
+  telemetry::emit(svc_, "parrot_object", {telemetry::P("object", w.theme == parrot::TH_ROOM ? w.en : "other")});
 }
 // A few times a visit: good morning (once a day), a trick called in the pack's language that the dog then does, or the
 // word for what the dog wants.
@@ -333,17 +333,17 @@ void Game::parrotTalk() {
   else if (n) parrotSay(known[pet::rnd(save_) % (uint32_t)n]);
   else parrotLine(parrot::L_HELLO);
   seedUntil_ = ms_ + SEED_MS;
-  telemetry::emit("parrot_tap", {telemetry::P("look", (long)parrot::lookOf(parrot_)), telemetry::P("learned", (long)n)});
+  telemetry::emit(svc_, "parrot_tap", {telemetry::P("look", (long)parrot::lookOf(parrot_)), telemetry::P("learned", (long)n)});
 }
 void Game::wordRight(int w) {
   const int look = parrot::lookOf(parrot_);
   if (parrot::right(parrot_, w, now_)) {
-    telemetry::emit("parrot_word_learned", {telemetry::P("learned", (long)parrot::learnedCount(parrot_))});
+    telemetry::emit(svc_, "parrot_word_learned", {telemetry::P("learned", (long)parrot::learnedCount(parrot_))});
     char t[48]; snprintf(t, sizeof t, "%s = %s!", parrot::WORDS[w].uk, parrot::WORDS[w].en);   // which one
     if (textWidth(t) > 140) snprintf(t, sizeof t, "New: %s!", parrot::WORDS[w].uk);
     toast(t);
   }
-  if (parrot::lookOf(parrot_) != look) { parrotStage(parrot::lookOf(parrot_)); toast("Your parrot grew!"); }
+  if (parrot::lookOf(parrot_) != look) { parrotStage(svc_, parrot::lookOf(parrot_)); toast("Your parrot grew!"); }
   parrotChanged();
 }
 
@@ -410,7 +410,7 @@ void Game::updateFind() {
         say_ = {};
         const uint32_t paid = skills::earnForPlay(book_, wallet_, now_, findRight_ == parrot::ROUND ? 2 : 1);
         roundStars_ = (int)paid; findMs_ = ms_; sound(SND_HAPPY); spawn(80, 60, 4, 12);
-        telemetry::emit("parrot_find", {telemetry::P("right", (long)findRight_), telemetry::P("of", (long)parrot::ROUND)});
+        telemetry::emit(svc_, "parrot_find", {telemetry::P("right", (long)findRight_), telemetry::P("of", (long)parrot::ROUND)});
       }
     }
     return;
@@ -499,7 +499,7 @@ void Game::updateTellDog() {
     dogDid_ = dogTiles_[i]; dogPhase_ = 2; dogMs_ = ms_;
     if (right) { spawn(80, 50, 0, 5); if (!missed_) wordRight(parrot::commandWord(dogTrick_)); }
     missed_ |= !right;
-    telemetry::emit("parrot_tell_dog", {telemetry::P("right", (long)right)});
+    telemetry::emit(svc_, "parrot_tell_dog", {telemetry::P("right", (long)right)});
     return;
   }
 }

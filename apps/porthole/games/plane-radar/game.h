@@ -33,6 +33,7 @@ class Game final : public App {
   int ageSec() const;   // whole seconds since the planes were fetched: they are drawn flown on that far
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   air::Snapshot snap_;
   Save save_{};
   Input in_;

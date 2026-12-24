@@ -15,8 +15,11 @@ STRICT := \
   games/biscuit \
   games/invisible-life \
   games/kaleidoscope \
+  games/kiwi \
   games/living-kingdom \
   games/marble-kick \
+  games/pets-club \
+  games/plane-radar \
   games/pumpkin-hide-seek \
   games/rimshot \
   games/sand-jar \
