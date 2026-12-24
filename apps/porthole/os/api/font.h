@@ -8,9 +8,12 @@
 #include <stdint.h>
 
 namespace font {
+// In a glyph's bitmapIndex: its rows are runs (tools/fontpack.py). Each nibble is a pixel's coverage; after a 0 or a 15
+// comes the run's length less one, or 15 for the rest of the row. A run never leaves its row.
+constexpr uint32_t PACKED = 1u << 31;
 struct Glyph { uint32_t bitmapIndex; uint16_t advW; uint8_t boxW, boxH; int8_t ofsX, ofsY; };   // advW in 1/16 px
 struct Font {
-  const uint8_t* bitmap;            // 4 bpp coverage, each glyph's rows packed back to back, high nibble first
+  const uint8_t* bitmap;            // 4 bpp coverage, each glyph's rows back to back, high nibble first; or PACKED
   const Glyph* glyphs;              // [0] unused, [1..95] ASCII 32..126, then one per `extras` code point
   const uint16_t* extras; uint8_t extraCount;   // ascending
   const uint8_t* kernLeft; const uint8_t* kernRight;   // glyph -> kerning class, 0 = none

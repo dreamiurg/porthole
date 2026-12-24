@@ -302,6 +302,7 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
 	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
+	$(PY) tools/test_fontpack.py
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py

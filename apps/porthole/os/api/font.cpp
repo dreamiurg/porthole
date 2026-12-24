@@ -4,6 +4,10 @@
 #include "gfx.h"
 #include "gfx565.h"
 
+#ifdef ESP_PLATFORM
+#pragma GCC optimize("O2")   // the board builds -Os; this draws every frame
+#endif
+
 // Each helper names the LVGL 8.3 function it ports; LVGL's configuration here is Biscuit's old one: UTF-8, no recolor,
 // letter space 0, LV_TXT_LINE_BREAK_LONG_LEN 0, LV_USE_FONT_PLACEHOLDER 1, LV_COLOR_DEPTH 16 without byte swap.
 namespace font {
@@ -103,6 +107,26 @@ void fill(const Pen& p, int x, int y, int w, int h) {
   int x0 = x > p.x0 ? x : p.x0, y0 = y > p.y0 ? y : p.y0, x1 = x + w < p.x1 ? x + w : p.x1, y1 = y + h < p.y1 ? y + h : p.y1;
   if (x1 > x0 && y1 > y0) gfx565::rect(x0, y0, x1 - x0, y1 - y0, p.fg);
 }
+struct Cut { int c0, c1, r0, r1; };   // the glyph's columns and rows inside the clip
+void drawPacked(const uint8_t* bm, int boxW, const Cut& cut, uint16_t* d, uint16_t fg) {   // font.h: PACKED; d: its corner
+  uint32_t at = 0;
+  auto nibble = [&] { const uint32_t v = (bm[at >> 1] >> (~at << 2 & 4)) & 15; at++; return v; };
+  for (int row = 0; row < cut.r1; row++, d += gfx565::W) {
+    const int c1 = row < cut.r0 ? 0 : cut.c1;   // a row above the clip is only read
+    for (int col = 0; col < boxW;) {
+      const uint32_t v = nibble();
+      if (v != 0 && v != 15) {
+        if (col >= cut.c0 && col < c1) d[col] = mix(fg, d[col], (uint8_t)(v * 17));   // _lv_bpp4_opa_table: coverage * 17
+        col++;
+        continue;
+      }
+      const uint32_t n = nibble();
+      const int end = n == 15 ? boxW : col + (int)n + 1;
+      if (v) for (int x = col > cut.c0 ? col : cut.c0, x1 = end < c1 ? end : c1; x < x1; x++) d[x] = fg;
+      col = end;
+    }
+  }
+}
 void drawGlyph(const Font& f, uint32_t cp, const Pen& p) {   // lv_draw_sw_letter + draw_letter_normal
   int gi = glyphIndex(f, cp);
   if (!gi) {   // LVGL's placeholder: a 1 px outline, (lineHeight/2 + 1) x (lineHeight + 1)
@@ -115,7 +139,8 @@ void drawGlyph(const Font& f, uint32_t cp, const Pen& p) {   // lv_draw_sw_lette
   // The glyph's rows and columns inside the clip, found once: the loop below tests nothing per pixel but its coverage.
   const int c0 = gx < p.x0 ? p.x0 - gx : 0, c1 = gx + g.boxW > p.x1 ? p.x1 - gx : g.boxW;
   const int r0 = gy < p.y0 ? p.y0 - gy : 0, r1 = gy + g.boxH > p.y1 ? p.y1 - gy : g.boxH;
-  if (c1 <= c0) return;
+  if (c1 <= c0 || r1 <= r0) return;
+  if (g.bitmapIndex & PACKED) return drawPacked(f.bitmap + (g.bitmapIndex & ~PACKED), g.boxW, {c0, c1, r0, r1}, gfx565::fb + gy * gfx565::W + gx, p.fg);
   const uint8_t* bm = f.bitmap + g.bitmapIndex;
   for (int row = r0; row < r1; row++) {
     uint16_t* d = gfx565::fb + (gy + row) * gfx565::W + gx + c0;
