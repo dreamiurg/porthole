@@ -14,10 +14,7 @@
 namespace racing::together {
 constexpr uint32_t MAGIC = 0x33594C52;   // "RLY3"
 constexpr uint8_t VERSION = 5;   // 5: a late host stays in and another board starts the race (Stage::Late)
-// Rally's id in the party's frames: Rally in the high nibble, its Wire version in the low, so boards on different Rally
-// versions never meet in the lobby (0.45.9 sent 1 with Wire version 2).
-constexpr uint8_t GAME = 0x10 | VERSION;
-static_assert(VERSION < 16, "the version fits GAME's low nibble");
+constexpr uint8_t GAME = party::game<party::Id::Rally, VERSION>();   // 0.45.9 sent 1 with Wire version 2
 constexpr uint32_t NOTICE_MS = 4000, GUESS_MS = 300;   // GUESS_MS: a car carried on between frames, then frozen
 constexpr float BLEND = 0.3f;            // a host frame closes this share of a rival's gap on a guest: ~0.5 s at 20 Hz
 constexpr float FIX_M = 2;               // a friend's car on the screen closes at most this much of its gap a frame

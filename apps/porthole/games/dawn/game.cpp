@@ -9,8 +9,7 @@ namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
 constexpr uint8_t VERSION = 4;
-constexpr uint8_t LOBBY = 0x30 | VERSION;
-static_assert(VERSION < 16);
+constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
