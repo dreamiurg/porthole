@@ -225,7 +225,7 @@ Before this page (when an event held 6 properties) `uk_sentence` lost `correct` 
 
 ## Adding an event
 
-- Use `telemetry::emit(name, {telemetry::P(key, value)...})`: a literal name, literal keys, a short text or a number.
+- Use `telemetry::emit(svc_, name, {telemetry::P(key, value)...})` (`svc_`: the `AppEnter::svc` the game was handed): a literal name, literal keys, a short text or a number.
   It is a no-op when telemetry is off or in the sim and tests.
 - Never a name, a typed word that could be one, or anything a kid typed.
 - Prefer what the shell already sends; a new event answers a question the ones here cannot.

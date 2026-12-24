@@ -12,6 +12,7 @@
 #include <vector>
 #include "games/tangle/game.h"
 #include "gfx565.h"
+#include "host/board_svc.h"
 #include "host/chaos.h"
 #include "host/grip.h"
 
@@ -55,6 +56,7 @@ inline Learned learned;
 struct Board {
   chaos::Port port;
   chaos::Link link;
+  BoardSvc own{&link};
   std::unique_ptr<Game> g = std::make_unique<Game>();
   InputTracker finger;
   Profile who;
@@ -82,12 +84,11 @@ struct Board {
   }
   // The kid opens the game at `t`. learned: the title, not the how-to card (these boards go TOGETHER).
   void open(Teach* teach, uint32_t t) {
-    lan::setRadio(&link);
     gfx565::target(fb().data());
     AppEnter e{&who, &who, nullptr, 1, 1790000000u, clock0 + t, false, nullptr, AVATARS, 4};
     e.teach = teach;
+    e.svc = own.svc();
     g->enter(e);
-    lan::setRadio(nullptr);   // each Game keeps the radio it entered with
     off = false;
   }
   Screen screen() const { return g->screen(); }

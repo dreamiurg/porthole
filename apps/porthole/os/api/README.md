@@ -31,3 +31,8 @@ The C++ calls without `svc` in the headers above reach the same services and sta
   virtual with a default at the end of a class.
 - Removing or reordering anything, or changing a signature, a struct's layout or what a call means, adds one to
   `PT_API`, and needs a design note in `docs/specs/` that says why and how the games move over.
+
+Changes within `PT_API` 1:
+
+- `svc::radio(svc)` is now `svc::Radio::of(svc)`, on an `svc::Radio` the game holds, so several boards in one process
+  keep separate radios. No game used the old call.

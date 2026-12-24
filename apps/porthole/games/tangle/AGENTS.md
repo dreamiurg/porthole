@@ -111,7 +111,7 @@ no feature is gated by a profile's age). `debugCmd` `lab` opens it.
 
 ## Together
 
-Always on where the build has a radio (`lan::radio()` non-null at enter; demo mode never); with none, Tangle is the
+Always on where the build has a radio (`svc::Radio::of` non-null at enter; demo mode never); with none, Tangle is the
 solo game and never touches the radio. Code: `together.*` (the payload), `game_together.cpp` (the Game's side).
 
 - Lobby (`tangle_lobby`): TOGETHER starts the radio and opens `os/party.h`'s lobby for game id

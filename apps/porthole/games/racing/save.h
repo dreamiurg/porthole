@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "os/save.h"   // not "save.h": a game may have its own
+#include <save.h>   // not "save.h": a game may have its own
 #include "track.h"
 #include "tune.h"
 
