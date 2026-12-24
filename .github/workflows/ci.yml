@@ -201,6 +201,12 @@ jobs:
       # How much of the app slot is left (flash_free), so the next flash-budget call has a number (platform).
       - run: python3 tools/flash_report.py
         working-directory: apps/porthole
+      # The linker map behind the report's per-game table, for a closer look at where the bytes went.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: firmware-map
+          path: apps/porthole/.pio/build/firmware/firmware.map
+          retention-days: 7
       - if: github.event_name != 'pull_request' && steps.pio.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
