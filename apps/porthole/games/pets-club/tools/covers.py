@@ -35,16 +35,16 @@ MANIFEST = DIR / "covers.json"
 HEADER = APP / "games/pets-club/covers.h"
 W, H = 42, 52
 NATIVE = (88, 100)
-# Colors too dark, grey or pale to stand for a book on the wooden shelf (indices in os/palette.h)
+# Colors too dark, grey or pale to stand for a book on the wooden shelf (indices in os/api/palette.h)
 DULL = {0, 1, 5, 6, 7, 17, 18, 20, 22, 23, 28, 31}
 UK_LATIN = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "a b v h g d e ye zh z y i yi i k l m n o p r s t u f kh ts ch sh shch _ yu ya".split(), strict=True))
 
 
 def palette():
-    src = (APP / "os/palette.h").read_text()
+    src = (APP / "os/api/palette.h").read_text()
     body = src[src.index("{", src.index("PALETTE")) : src.index("}", src.index("PALETTE"))]
     pal = [int(h, 16) for h in re.findall(r"0x([0-9A-Fa-f]{6})\b", body)]
-    assert len(pal) == 32, f"os/palette.h: expected 32 colors, found {len(pal)}"
+    assert len(pal) == 32, f"os/api/palette.h: expected 32 colors, found {len(pal)}"
     return [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in pal]
 
 

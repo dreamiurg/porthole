@@ -4,7 +4,7 @@
 #pragma once
 #include <string.h>
 #include "bambu.h"
-#include "spools.h"
+#include "spool_scanner.h"
 
 namespace spooltags {
 

@@ -39,7 +39,7 @@ Read the target game's own `apps/porthole/games/<game>/AGENTS.md` first -- it na
 
 ## You own
 
-- `apps/porthole/os/gfx.h`, `apps/porthole/os/gfx.cpp`, `apps/porthole/os/input.h`, and (once Biscuit lands) `apps/porthole/os/gfx565.h`/`.cpp` and `apps/porthole/os/font.h` -- the shared runtime.
+- `apps/porthole/os/api/gfx.h`, `apps/porthole/os/api/gfx.cpp`, `apps/porthole/os/api/input.h`, and (once Biscuit lands) `apps/porthole/os/api/gfx565.h`/`.cpp` and `apps/porthole/os/api/font.h` -- the shared runtime.
 - A game's `game.h`/`game.cpp` (e.g. `apps/porthole/games/pets-club/game.h`), and its `pet.h`/`pet.cpp`, **except** the calibration-constants block (Pets Club: under `// ---- calibration knobs ----`) -- that's game-designer's to tune; you still implement whatever those constants require (new decay logic, a new floor, a new `Save` field) and you keep the loader's migration correct.
 - `apps/porthole/host/sim.cpp` and a game's test binary, `apps/porthole/host/test_<name>.cpp` (shared `host/` directory, named per game -- not inside the game's own directory) plus its `test_<name>_SRC :=` line in the Makefile, when a new feature needs a new host-only hook (a new `dbg` subcommand, a new script command) or a new simulation test case.
 - A game's content struct **definitions** (Pets Club: `Book`, `WordClue`, and the `TRICK_NAMES`/`HAT_NAMES`/`STICKER_NAMES` tables in `content.h`) -- structural, not content.

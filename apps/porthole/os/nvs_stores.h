@@ -15,7 +15,7 @@ static_assert(LOG_BYTES + NVS2_BYTES == 0x10000, "partitions.csv's coredump size
 
 // The namespaces in nvs2. "nvs2probe": the serial N command's test key (firmware/main.cpp), for the board check.
 // "rimshot": Rimshot's best score per player. "parrot": Pets Club's parrot, one blob a kid (its App::sideStore).
-// "spools": the Spools app's scan log (os/spools.h). "spoolkey": the salt of the Bambu tags' keys, set over serial.
+// "spools": the Spools app's scan log (os/spool_scanner.h). "spoolkey": the salt of the Bambu tags' keys, set over serial.
 // "howto": what each kid has finished and when they last opened each game, for the how-to card (shell/teach.h).
 // "device": device-wide switches added after the split (Settings > Device 3/3's "Sleep face down").
 // "windup": Windup's solved levels and gold keys per player.

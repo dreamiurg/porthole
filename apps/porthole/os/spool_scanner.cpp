@@ -1,4 +1,4 @@
-#include "spools.h"
+#include "spool_scanner.h"
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -55,21 +55,6 @@ template <class F> void inOrder(const Log& log, F each) {
 }
 }  // namespace
 
-// The tag's "2022_10_15_09_36" as "2022-10-15T09:36"; anything else as it is.
-void madeText(const char (&made)[16], char out[32]) {
-  char m[17] = {};
-  memcpy(m, made, sizeof made);
-  int y, mo, d, h, mi;
-  if (sscanf(m, "%4d_%2d_%2d_%2d_%2d", &y, &mo, &d, &h, &mi) == 5) snprintf(out, 32, "%04d-%02d-%02dT%02d:%02d", y, mo, d, h, mi);
-  else memcpy(out, m, 17);
-}
-
-void hex(const uint8_t* p, int n, char* out) {
-  static const char D[] = "0123456789ABCDEF";
-  for (int i = 0; i < n; i++) { out[2 * i] = D[p[i] >> 4]; out[2 * i + 1] = D[p[i] & 15]; }
-  out[2 * n] = 0;
-}
-
 Spool fromInfo(const Tag& t, const bambu::Info& i) {
   Spool s{};
   memcpy(s.uid, t.uid, sizeof s.uid);
@@ -88,7 +73,8 @@ Spool fromInfo(const Tag& t, const bambu::Info& i) {
   return s;
 }
 
-int Log::newest() const {
+Station* station() { return scanner(); }
+int Scans::newest() const {
   int best = -1;
   for (int i = 0; i < n_; i++)
     if (best < 0 || rec_[i].seq > rec_[best].seq) best = i;
@@ -241,13 +227,13 @@ void csv(const Log& log, Put put, void* ctx) {
   });
 }
 
-void Station::load() {
+void Scanner::load() {
   if (!flash_) return;
   log_.load(*flash_);
   salted_ = flash_->load(KEY_NS, "k", salt_, sizeof salt_) == sizeof salt_;
 }
 
-bool Station::setSalt(const uint8_t salt[bambu::SALT]) {
+bool Scanner::setSalt(const uint8_t salt[bambu::SALT]) {
   if (!flash_ || !flash_->save(KEY_NS, "k", salt, bambu::SALT)) return false;
   memcpy(salt_, salt, sizeof salt_);
   salted_ = true;
@@ -259,7 +245,7 @@ bool Station::setSalt(const uint8_t salt[bambu::SALT]) {
   return true;
 }
 
-void Station::clear() {
+void Scanner::clear() {
   gen_++;
   log_.clear();
   gen_++;
@@ -267,7 +253,7 @@ void Station::clear() {
   replaced_ = false;
 }
 
-void Station::copyLog(Log& out) const {
+void Scanner::copyLog(Log& out) const {
   for (;;) {
     const uint32_t g = gen_.load();
     if (g & 1) continue;
@@ -276,7 +262,7 @@ void Station::copyLog(Log& out) const {
   }
 }
 
-void Station::open(uint32_t ms) {
+void Scanner::open(uint32_t ms) {
   open_ = true;
   phase_ = PH_FIND;
   present_ = false;
@@ -286,13 +272,13 @@ void Station::open(uint32_t ms) {
   if (server_) server_->start();
 }
 
-void Station::close() {
+void Scanner::close() {
   open_ = false;
   if (reader_) reader_->idle();
   if (server_) server_->stop();
 }
 
-void Station::save(const Spool& s, Status st, uint32_t ms) {
+void Scanner::save(const Spool& s, Status st, uint32_t ms) {
   gen_++;
   const int before = log_.count();
   const int slot = log_.add(s, &replaced_);
@@ -302,7 +288,7 @@ void Station::save(const Spool& s, Status st, uint32_t ms) {
   show(st, ms);
 }
 
-void Station::found(const Tag& t, uint32_t nowSec, uint32_t ms) {
+void Scanner::found(const Tag& t, uint32_t nowSec, uint32_t ms) {
   tag_ = t;
   last_ = t;
   present_ = true;
@@ -322,7 +308,7 @@ void Station::found(const Tag& t, uint32_t nowSec, uint32_t ms) {
   show(S_READING, ms);
 }
 
-void Station::readStep(uint32_t nowSec, uint32_t ms) {
+void Scanner::readStep(uint32_t nowSec, uint32_t ms) {
   const uint8_t b = bambu::BLOCKS[block_];
   const Poll p = reader_->read(b, keys_[b / 4], blocks_[block_]);
   if (p == P_BUSY) return;
@@ -341,7 +327,7 @@ void Station::readStep(uint32_t nowSec, uint32_t ms) {
   save(s, S_SAVED, ms);
 }
 
-void Station::update(uint32_t ms, uint32_t nowSec) {
+void Scanner::update(uint32_t ms, uint32_t nowSec) {
   if (!open_ || !reader_) return;
   if (phase_ == PH_READ) { readStep(nowSec, ms); return; }
   if ((int32_t)(ms - nextFind_) < 0) return;

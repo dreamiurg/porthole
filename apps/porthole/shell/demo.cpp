@@ -28,7 +28,7 @@
 #include "lan.h"
 #include "packed_image.h"
 #include "shell.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 namespace {
 using PackedImage = packed565::Image;

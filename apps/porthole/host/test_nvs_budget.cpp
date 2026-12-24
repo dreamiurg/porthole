@@ -25,7 +25,7 @@
 #include "games/racing/save.h"
 #include "games/rimshot/save.h"
 #include "games/windup/save.h"
-#include "spools.h"
+#include "spool_scanner.h"
 #include "games/tilt-fc/save.h"
 #include "games/times-cards/deck.h"
 #include "games/toy-town-life/state.h"
@@ -36,7 +36,7 @@
 #include "shell/system.h"
 #include "shell/teach.h"
 #include "os/nvs_stores.h"
-#include "os/telemetry.h"
+#include "os/telemetry_queue.h"
 #include "os/timezone.h"
 
 constexpr int blob(size_t bytes) { return (int)((bytes + 31) / 32) + 2; }

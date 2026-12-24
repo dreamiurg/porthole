@@ -11,7 +11,7 @@
 #include "canvas.h"
 #include "save.h"
 #include "shell.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 namespace {
 constexpr uint8_t WARMUP_CARDS = 1;      // one question between rounds

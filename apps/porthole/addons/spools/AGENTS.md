@@ -19,7 +19,7 @@ waits on the reader; it polls only while the app is open and turns the field off
 | File | Holds |
 | --- | --- |
 | `os/bambu.h` / `.cpp` | SHA-256, HMAC, HKDF; the sixteen key A's of a Bambu tag from its UID and the salt; the tag's blocks decoded (`Info`). |
-| `os/spools.h` / `.cpp` | The log (`Log`, 128 spools), its chunks in nvs2, the JSON and CSV writers, the reader and server interfaces, and `Station`: one tag read a step a frame. |
+| `os/spool_scanner.h` / `.cpp` (the app sees `os/api/spools.h`) | The log (`Log`, 128 spools), its chunks in nvs2, the JSON and CSV writers, the reader and server interfaces, and `Scanner` (`Station` to the app): one tag read a step a frame. |
 | `firmware/pn532.h` / `.cpp` | The reader over I2C (`spool::Reader`) and the boot probe. |
 | `firmware/net.cpp` | `net::SpoolServer`: the LAN export, one more radio job like Radar's feed. |
 | `game.h` / `game.cpp` | The `App`: one page, the shell's one way home at 12 o'clock (`ui::sign565`, a tap), the station opened on enter and closed on leave. |

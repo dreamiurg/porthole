@@ -25,7 +25,7 @@
 #include "netclock.h"
 #include "crc32.h"
 #include "psram.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "timezone.h"
 #include <algorithm>
 #include <atomic>
@@ -38,7 +38,7 @@
 #include "esp_rom_sys.h"
 #include "esp_partition.h"
 #include "nvs_stores.h"
-#include "spools.h"
+#include "spool_scanner.h"
 
 // ESP-IDF's built-in root CA bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL), linked in from libmbedtls.
 extern const uint8_t CA_BUNDLE[] asm("_binary_x509_crt_bundle_start");
@@ -899,7 +899,7 @@ void wifiFromSd() {
   }
 }
 
-// Telemetry (os/telemetry.h), on by default (opt-out, 2026-11-21): a board with no "sys"/telem key yet starts with Usage
+// Telemetry (os/telemetry_queue.h), on by default (opt-out, 2026-11-21): a board with no "sys"/telem key yet starts with Usage
 // stats on; an Off saved from the menu, the SD card's /porthole/telemetry.txt or serial Y stays off. Its salt is random,
 // made when it is turned on and wiped when it is turned off; its device id comes from the chip (chipBoardId); its fileCrc is the card file last taken,
 // so the menu's Off holds until the file changes. Events wait in
@@ -914,7 +914,7 @@ const char* resetName(esp_reset_reason_t r);
 const uint32_t TELEM_MS = 2 * 60000u, TELEM_MORE_MS = 5000;
 const size_t TELEM_BODY = 32 * 1024;
 const uint32_t TELEM_SAVE_MS = 30000;
-// The flash log's place (os/telemetry.h, telemetry::Flash): the partition's first LOG_BYTES, never past them.
+// The flash log's place (os/telemetry_queue.h, telemetry::Flash): the partition's first LOG_BYTES, never past them.
 struct PartitionFlash final : telemetry::Flash {
   const esp_partition_t* p = nullptr;
   uint32_t size() const override { return p && p->size >= stores::LOG_BYTES ? stores::LOG_BYTES : 0; }
@@ -1092,7 +1092,7 @@ struct Sender {
 };
 
 void sendLog(const char* type, void (*write)(const spool::Log&, spool::Put, void*)) {
-  spool::Station* st = spool::station();
+  spool::Scanner* st = spool::scanner();
   if (!st) { g_web->send(503, "text/plain", "no reader\n"); return; }
   st->copyLog(g_spLog);
   g_web->sendHeader("Cache-Control", "no-store");

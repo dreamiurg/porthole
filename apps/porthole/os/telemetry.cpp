@@ -1,5 +1,5 @@
-// Telemetry's portable half: the owner's settings, the queue and the two wire formats. See telemetry.h.
-#include "telemetry.h"
+// Telemetry's portable half: the owner's settings, the queue and the two wire formats. See telemetry_queue.h.
+#include "telemetry_queue.h"
 #include <stdio.h>
 #include <string.h>
 #include "crc32.h"
@@ -74,6 +74,18 @@ template <size_t N> bool listed(const char* const (&list)[N], const char* s) {
   return false;
 }
 }  // namespace
+
+// What games call (os/api/telemetry.h), on the queue installed, if any.
+void record(const char* name, const Prop* p, int n) { if (active()) slot()->record(name, p, n); }
+uint32_t personalPeriod() { return slot() ? slot()->personalPeriod() : 0; }
+void roundFinished(const Round& r) {
+  if (r.pause) roundsEnded()++;
+  Prop p[MAX_PROPS] = {P("game", r.game), P("level", r.level), P("result", r.result), P("secs", r.secs), P("score", r.score), r.extra};
+  int n = r.extra.key ? 6 : 5;
+  for (int i = 0; i < r.nMore && n < MAX_PROPS; i++) p[n++] = r.more[i];
+  if (r.teach && n < MAX_PROPS) p[n++] = P("teach", 1L);
+  record("round_finished", p, n);
+}
 
 void boardId(const uint8_t unique[16], const uint8_t mac[6], uint8_t out[8]) {
   static const uint8_t blank[16] = {0};

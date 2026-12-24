@@ -1,11 +1,11 @@
-// Telemetry (os/telemetry.h): the owner's settings text, what each level keeps, and the two request bodies.
+// Telemetry (os/telemetry_queue.h): the owner's settings text, what each level keeps, and the two request bodies.
 // The anonymous level is the promise to other families: no player, no details, no id that lasts past a month.
 #include "host/check.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 static int checks = 0;
 static uint32_t g_utc = 1794817800u;   // 2026-11-16T08:30:00Z

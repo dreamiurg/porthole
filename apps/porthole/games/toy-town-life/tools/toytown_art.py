@@ -274,7 +274,7 @@ def font_output(record):
 
 
 def icon_pixels(doll):
-    palette_source = (ROOT.parents[1] / "os/palette.h").read_text()
+    palette_source = (ROOT.parents[1] / "os/api/palette.h").read_text()
     block = palette_source.split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
     palette = [tuple(bytes.fromhex(value)) for value in re.findall(r"0x([0-9A-Fa-f]{6})", block)]
     image = doll.crop((6, 12, 90, 96)).resize((24, 24), Image.Resampling.LANCZOS)
@@ -293,8 +293,8 @@ def icon_output(pixels):
 
 def source_hashes():
     sources = {name: hashlib.sha256((ROOT / "art" / name).read_bytes()).hexdigest() for name in SOURCES}
-    # Only the launcher's indexed crop depends on the platform's palette.
-    sources["../../os/palette.h"] = hashlib.sha256((ROOT.parents[1] / "os/palette.h").read_bytes()).hexdigest()
+    # Only the launcher's indexed crop depends on the platform's palette.  The key is its path when the cache was made.
+    sources["../../os/palette.h"] = hashlib.sha256((ROOT.parents[1] / "os/api/palette.h").read_bytes()).hexdigest()
     return sources
 
 

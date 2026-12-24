@@ -30,18 +30,19 @@ PY := ../../tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error
 # Biscuit's art generator is Node (22, pinned in /.tool-versions: a Node built on another zlib packs the art to different
 # bytes and fails --check; no npm packages), a dev-machine tool: lint skips it, loudly, where node is missing.
 NODE_ART := games/biscuit/tools/art/export-assets.mjs
-SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp) $(wildcard addons/*/*.cpp)
+OS_SRC := $(wildcard os/*.cpp os/api/*.cpp)   # the shared runtime: os/api/ is what games may use, the rest its internals
+SRC := $(OS_SRC) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp) $(wildcard addons/*/*.cpp)
 # Host self-checks: every host/test_<name>.cpp, linked with test_<name>_SRC. A new test is its file plus that one line.
 # Each is its own target (build/host/test_<name>, run by run-test_<name>), so make -j and -k work on them.
 TESTS := $(notdir $(basename $(wildcard host/test_*.cpp)))
 test_toytown_SRC :=
-test_toytown_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/toy-town-life/*.cpp)
-test_pet_SRC := $(wildcard os/*.cpp) $(wildcard games/pets-club/*.cpp)
-test_pets_learn_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_pets_uk_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_parrot_SRC := $(wildcard os/*.cpp) games/pets-club/parrot.cpp
-test_pets_books_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
+test_toytown_ui_SRC := $(OS_SRC) $(wildcard games/toy-town-life/*.cpp)
+test_pet_SRC := $(OS_SRC) $(wildcard games/pets-club/*.cpp)
+test_pets_learn_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_pets_uk_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_parrot_SRC := $(OS_SRC) games/pets-club/parrot.cpp
+test_pets_books_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_shell_SRC := $(OS_SRC) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else
 test_biscuit_SRC :=
 test_update_gate_SRC :=
@@ -49,18 +50,18 @@ test_display_frames_SRC :=
 test_touch_hold_SRC :=
 test_crumb_SRC :=
 test_update_picture_SRC :=
-test_biscuit_home_SRC := $(wildcard os/*.cpp) $(wildcard games/biscuit/*.cpp)
-test_biscuit_content_SRC := $(wildcard os/*.cpp) games/biscuit/personalize.cpp games/biscuit/art.cpp
-test_packed_image_SRC := $(wildcard os/*.cpp)
-test_gfx565_SRC := $(wildcard os/*.cpp)
-test_primitives_SRC := $(wildcard os/*.cpp)
+test_biscuit_home_SRC := $(OS_SRC) $(wildcard games/biscuit/*.cpp)
+test_biscuit_content_SRC := $(OS_SRC) games/biscuit/personalize.cpp games/biscuit/art.cpp
+test_packed_image_SRC := $(OS_SRC)
+test_gfx565_SRC := $(OS_SRC)
+test_primitives_SRC := $(OS_SRC)
 test_app_contract_SRC := $(SRC)
-test_kingdom_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom/*.cpp)
-test_kingdom_art_SRC := os/gfx565.cpp os/packed_image.cpp
-test_kingdom_content_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom/*.cpp)
-test_kingdom_shell_SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
-test_kingdom_reader_SRC := $(wildcard os/*.cpp) games/living-kingdom/reader.cpp
-test_marble_SRC := $(wildcard os/*.cpp) $(wildcard games/marble-kick/*.cpp)
+test_kingdom_ui_SRC := $(OS_SRC) $(wildcard games/living-kingdom/*.cpp)
+test_kingdom_art_SRC := os/api/gfx565.cpp os/api/packed_image.cpp
+test_kingdom_content_SRC := $(OS_SRC) $(wildcard games/living-kingdom/*.cpp)
+test_kingdom_shell_SRC := $(OS_SRC) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
+test_kingdom_reader_SRC := $(OS_SRC) games/living-kingdom/reader.cpp
+test_marble_SRC := $(OS_SRC) $(wildcard games/marble-kick/*.cpp)
 test_marble_bot_SRC := $(test_marble_SRC)
 # os/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
@@ -68,40 +69,40 @@ test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
 test_facedown_SRC :=
 test_steer_SRC :=
-test_howto_SRC := $(wildcard os/*.cpp) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
-test_rimshot_SRC := $(wildcard os/*.cpp) $(wildcard games/rimshot/*.cpp)
+test_howto_SRC := $(OS_SRC) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
+test_rimshot_SRC := $(OS_SRC) $(wildcard games/rimshot/*.cpp)
 # os/battery.h is header-only
 test_battery_SRC :=
 test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_crc32_SRC :=
 test_skills_SRC :=
-test_pumpkin_SRC := $(wildcard os/*.cpp) $(wildcard games/pumpkin-hide-seek/*.cpp)
-test_radar_SRC := $(wildcard os/*.cpp) $(wildcard games/plane-radar/*.cpp)
-test_spools_SRC := $(wildcard os/*.cpp)
-test_starfighter_SRC := $(wildcard os/*.cpp) $(wildcard games/starfighter/*.cpp)
+test_pumpkin_SRC := $(OS_SRC) $(wildcard games/pumpkin-hide-seek/*.cpp)
+test_radar_SRC := $(OS_SRC) $(wildcard games/plane-radar/*.cpp)
+test_spools_SRC := $(OS_SRC)
+test_starfighter_SRC := $(OS_SRC) $(wildcard games/starfighter/*.cpp)
 test_starfighter_rules_SRC := games/starfighter/rules.cpp
-test_tangle_SRC := $(wildcard os/*.cpp) $(wildcard games/tangle/*.cpp)
+test_tangle_SRC := $(OS_SRC) $(wildcard games/tangle/*.cpp)
 test_tangle_together_SRC := $(test_tangle_SRC)
 test_chaos_tangle_SRC := $(test_tangle_SRC)
-test_racing_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
+test_racing_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_racing_rules_SRC := games/racing/race.cpp games/racing/track.cpp
-test_racing_together_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
-test_chaos_rally_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
+test_racing_together_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
+test_chaos_rally_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
-test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
-test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
-test_kaleidoscope_SRC := $(wildcard os/*.cpp) $(wildcard games/kaleidoscope/*.cpp)
-test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
-test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
-test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
-test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
+test_tiltfc_SRC := $(OS_SRC) $(wildcard games/tilt-fc/*.cpp)
+test_sand_jar_SRC := $(OS_SRC) $(wildcard games/sand-jar/*.cpp)
+test_kaleidoscope_SRC := $(OS_SRC) $(wildcard games/kaleidoscope/*.cpp)
+test_invisible_life_SRC := $(OS_SRC) $(wildcard games/invisible-life/*.cpp)
+test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
+test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
+test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
-test_party_SRC := os/party.cpp
-test_dawn_SRC := $(wildcard os/*.cpp games/dawn/*.cpp)
+test_party_SRC := os/api/party.cpp
+test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
 test_dawn_world_SRC := games/dawn/world.cpp
 test_lines_SRC := os/lines.cpp os/llm.cpp
-test_chaos_party_SRC := os/party.cpp
-test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
+test_chaos_party_SRC := os/api/party.cpp
+test_chaos_imu_SRC := $(OS_SRC) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
 test_chaos_power_SRC := $(SRC)
 test_chaos_time_SRC := $(SRC)
@@ -332,7 +333,7 @@ COV_SCENARIOS := $(foreach f,$(wildcard tests/playtests/*.txt),$(if $(findstring
 # GCOVR_HITS below needs gcovr 8.3: an older gcovr on PATH is passed over for uvx.
 GCOVR ?= $(shell gcovr --version 2>/dev/null | awk 'NR==1 { split($$2, v, "."); if (v[1] > 8 || (v[1] == 8 && v[2] >= 3)) print "gcovr" }' | grep . || echo "uvx --from 'gcovr>=8.3' gcovr")
 # gcovr rejects a line hit more than 2^32 times as gcc bug 68080 (whose counts are garbage near 2^64). The RGB565 fill
-# loop in os/gfx565.cpp really runs that often: the render checks paint billions of pixels. 2^40 still catches the bug.
+# loop in os/api/gfx565.cpp really runs that often: the render checks paint billions of pixels. 2^40 still catches the bug.
 GCOVR_HITS := --gcov-suspicious-hits-threshold 1099511627776
 # A header's template or inline function is compiled once for each user. A line counts as run when any copy ran it:
 # gcovr 8.3 always counted that way, later ones count every copy apart unless told to merge.

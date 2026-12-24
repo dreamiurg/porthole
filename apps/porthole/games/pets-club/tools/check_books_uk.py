@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ukrainian books gate (content_books_uk.h): letters, words per level and the fit in Andika on the round screen.
 
-The reader draws a Ukrainian book in Andika Bold (os/uk_fonts.h) at native size: levels 1-2 in the 48 px font, 3-5 in
+The reader draws a Ukrainian book in Andika Bold (os/api/uk_fonts.h) at native size: levels 1-2 in the 48 px font, 3-5 in
 the 24 px one (books.h PAGE_FONT). Widths here come from the font's own glyph advances and wrap at spaces only, so they
 are never narrower than the device's wrap (which may also break after punctuation); host/test_pets_books.cpp measures
 the same strings with os/font.cpp itself. Also: Ukrainian letters only (no ы э ъ ё, no common Russian words), level 1
@@ -55,7 +55,7 @@ NOT_UKRAINIAN = {
 
 
 def font_widths(size):
-    src = Path("os/uk_fonts.h").read_text(encoding="utf-8")
+    src = Path("os/api/uk_fonts.h").read_text(encoding="utf-8")
     extras = [int(x, 16) for x in re.findall(r"0x([0-9A-F]+)", re.search(r"EXTRAS\[\] = \{([^}]*)\}", src).group(1))]
     body = re.search(rf"FONT{size}_GLYPHS\[\] = \{{(.*?)\}};", src, re.S).group(1)
     glyphs = re.findall(r"\{\s*(\d+),\s*(\d+),", body)

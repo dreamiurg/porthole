@@ -16,7 +16,6 @@ differences and exits 0.
 import argparse
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,8 +30,6 @@ ROOT = playtest.ROOT
 REPO = ROOT.parent.parent
 APP = ROOT.relative_to(REPO)
 KINDS = {"F": "frames", "T": "telemetry", "S": "saves"}
-# shortcut: a REV from before --record borrows these; drop this once no branch starts that far back
-RECORDER = ("host/record.h", "host/sim.cpp", "os/telemetry.h", "os/telemetry.cpp")
 LIMIT = 300 * playtest.TIMEOUT_SCALE  # seconds a run: only a hang takes that long
 
 
@@ -43,6 +40,8 @@ def git(*args):
 def base_app(rev):
     """REV's app folder with its sim built, kept per commit."""
     sha = git("rev-parse", "--verify", f"{rev}^{{commit}}")
+    if subprocess.run(["git", "cat-file", "-e", f"{sha}:{APP.as_posix()}/host/record.h"], cwd=REPO, capture_output=True).returncode:
+        sys.exit(f"same: {sha[:12]} is from before the sim's --record")
     tree = REPO / "local" / "same" / sha[:12]
     app = tree / APP
     if not app.exists():
@@ -54,9 +53,6 @@ def base_app(rev):
                 subprocess.run(["tar", "-x", "-C", str(copy)], stdin=tar.stdout, check=True)
             if tar.returncode:
                 sys.exit(f"same: git archive {sha} failed")
-            if not (copy / APP / RECORDER[0]).exists():  # REV is from before --record: lend it this tree's
-                for f in RECORDER:
-                    shutil.copy(ROOT / f, copy / APP / f)
             copy.rename(tree)  # only once whole: a cut-short copy is never used
     build = subprocess.run(["make", "-C", str(app), "snap"], capture_output=True, text=True)
     if build.returncode:

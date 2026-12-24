@@ -47,7 +47,7 @@
 #include "netclock.h"
 #include "timezone.h"
 #include "lan.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #ifndef __EMSCRIPTEN__
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -493,7 +493,7 @@ struct SimSpoolServer final : spool::Server {
 static spooltags::FakeReader g_spoolReader;
 static SimSpoolFlash g_spoolFlash;
 static SimSpoolServer g_spoolServer;
-static spool::Station g_station;
+static spool::Scanner g_station;
 static bool g_hasReader = false;
 static void boot(bool seedClock = true);
 static void putOut(void*, const char* t) { fputs(t, stdout); }
@@ -585,7 +585,7 @@ static void boot(bool seedClock) {
 #endif
   g_station.attach(&g_spoolReader, &g_spoolFlash, &g_spoolServer);
   g_station.load();
-  spool::setStation(g_hasReader ? &g_station : nullptr);   // as the firmware does after its boot probe
+  spool::setScanner(g_hasReader ? &g_station : nullptr);   // as the firmware does after its boot probe
   static App* apps[N_APPS];
   static uint8_t ids[N_APPS];
   const int n = boardApps(apps, ids);

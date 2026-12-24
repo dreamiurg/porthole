@@ -1,6 +1,6 @@
 # Telemetry events
 
-What a board sends when "Usage stats" is on (`os/telemetry.h`, root `AGENTS.md` rule 4), and how a game gets it.
+What a board sends when "Usage stats" is on (`os/telemetry_queue.h`, root `AGENTS.md` rule 4), and how a game gets it.
 Every event is sent with `$lib = 'porthole'`.
 
 Every event carries `app_version`, `device` (the board's id: a one-way hash of the chip's factory

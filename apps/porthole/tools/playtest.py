@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("PLAYTEST_OUT") or ROOT / "build" / "playtest").resolve()
 SNAP = Path(os.environ.get("PLAYTEST_SNAP") or ROOT / "build" / "host" / "snap").resolve()
 TIMEOUT_SCALE = float(os.environ.get("PLAYTEST_TIMEOUT_SCALE") or 1)
-_pal = (ROOT / "os/palette.h").read_text()
+_pal = (ROOT / "os/api/palette.h").read_text()
 
 
 def _block(pattern: str, text: str) -> str:

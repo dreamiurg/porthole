@@ -3,7 +3,7 @@
 #include "games/dawn/art.h"
 #include "games/dawn/game.h"
 #include "host/chaos.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include <algorithm>
 #include <stdio.h>
 
