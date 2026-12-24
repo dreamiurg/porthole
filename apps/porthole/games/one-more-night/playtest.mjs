@@ -12,7 +12,8 @@ const log=openSync(path,'wx',0o600);
 const start=performance.now();
 let remaining=2*1024*1024;
 
-function validEvent({action,view,control,at,end,result,feedback}) {
+function validEvent(event) {
+  const {action,view,control,at,end,result,feedback}=event;
   const point=p=>Array.isArray(p) && p.length===2 && p.every(n=>Number.isInteger(n) && n>=0 && n<480);
   return ['tap','drag','activate','cancel'].includes(action)
     && [view,control,result,feedback].every(v=>typeof v==='string' && v.length<=160)

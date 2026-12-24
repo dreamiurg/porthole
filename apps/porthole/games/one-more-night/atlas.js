@@ -116,7 +116,9 @@ function atlasPaint(view, selected = 0) {
     if (ids[n] === atlasPortugal && spec === omnLand.atlantic) return patch > .5 ? shine : warm;
     if (Math.abs(latitude) > 68 + 3 * patch) return snow;
     if (Math.abs(Math.abs(latitude) - 24) < 8 + patch) return patch > .2 ? sand : dune;
-    return patch > .9 ? lime : patch < -.4 ? pine : meadow;
+    if (patch > .9) return lime;
+    if (patch < -.4) return pine;
+    return meadow;
   }
 
   function water(n, x, y) {

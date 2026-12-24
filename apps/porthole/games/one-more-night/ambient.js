@@ -75,7 +75,8 @@ function petals(ctx, frame, [x, y, width, fall]) {
   }
 }
 
-function ripples(ctx, frame, [x,y,w,h], gold) {
+function ripples(ctx, frame, area, gold) {
+  const [x,y,w,h] = area;
   for (let i = 0; i < 2 + w * h / 420; i++) {
     const t = frame + x + y + i * 11;
     const age = t % 24;
