@@ -39,6 +39,8 @@ constexpr bool crossesFit() {
 static_assert(crossesFit(), "a level with repeats and more slots needs more crosses");
 constexpr ui::Box GO = {45, 100, 42, 24};      // WIND UP
 constexpr ui::Box STEP = {89, 100, 26, 24};    // one command, then stop
+constexpr ui::Box RESET = {107, 43, 26, 22};   // the robot back to the start: beside the board, by the first slot
+constexpr bool meet(const ui::Box& a, const ui::Box& b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
 constexpr ui::Box NEXT = {56, 100, 48, 24};    // after a level solved
 constexpr ui::Box STOP = {56, 78, 48, 22};     // not where WIND UP was: a double tap there must not stop the run
 constexpr ui::Box BOARD = {53, 26, 64, 50};    // a tap here while it runs, the fast-forward mark at its side included: twice as fast
@@ -67,8 +69,9 @@ struct View {
   int cross = -1;                     // Build: the slot of the repeat tile with a cross by it
   float hand = -1;                    // the hand's angle, degrees clockwise from up; -1: no hand. On the map it points at the level to solve first
   uint32_t winMs = 0;                 // Win: since the star was reached
-  bool nudge = false;                 // the tray asks for a tile
-  bool askStep = false;               // STEP glows: a miss, and it was never tried
+  bool nudge = false;                 // the tray asks for a tile, or a full rim for RESET
+  bool reset = false;                 // Build: RESET is there
+  bool askStep = false;               // STEP glows: there was a miss, and it was never tried
   bool mark = false, fast = false;    // Run: the fast-forward mark is up, and it was tapped
   int locked = -1;                    // Map: the locked level just tapped
   uint32_t lockedMs = 0;              // since then
@@ -84,7 +87,7 @@ inline int hopBit(int x, int y, int dir) { return trailBit(x - (dir == 3), y - (
 inline float slotDeg(int i) { return 38 + 35.5f * i; }
 inline float badgeDeg(int i) { return atan2f(BADGE[i].x - 80, 80 - BADGE[i].y) * 57.2958f + (BADGE[i].x < 80 ? 360 : 0); }
 
-constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 4;   // the board, the robot, the hand, the slots; the tray and buttons, STEP, the counter, the lit band
+constexpr int MOVERS = 1 + 1 + 1 + SLOTS + 5;   // the board, the robot, the hand, the slots; the tray and buttons, STEP, RESET, the counter, the lit band
 int movers(const View& v, canvas::Mover* out);   // what moves on this page, for canvas::Frames
 uint32_t look(const View& v);                    // the rest of the page's state: a change repaints it whole
 void draw(const View& v);

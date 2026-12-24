@@ -229,7 +229,7 @@ Before this page (when an event held 6 properties) `uk_sentence` lost `correct` 
 
 - `windup_level` {level, result, tiles, par, runs, secs} once a run ends or a level is left: `result` `solved`, `bumped`
   (a block or the edge), `short` (the program ended away from the star) or `left` (tried at least once, not solved),
-  `tiles` in the program, `par` the tiles a key takes, `runs` of WIND UP on this level this visit (a miss found with STEP sends nothing; one solved with it is `solved`), `secs` since it opened.
+  `tiles` in the program, `par` the tiles a key takes, `runs` of WIND UP on this level this visit, one that goes on from where the robot stands too (a miss found with STEP sends nothing; one solved with it is `solved`), `secs` since it opened.
 
 ## Kiwi
 

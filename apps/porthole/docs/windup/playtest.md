@@ -323,3 +323,58 @@ Not tested: real fingers and the frame rate on the board, sound, and real childr
 
 Screens: ![Level 17 with the jump in the tray, a jump into the fence, a jump over it and the trail it leaves; level 23; level 24 with its "all again" running](jump.png)
 Inputs, a line a call: `jump-inputs-child.txt` (round 3) and `jump-inputs-older-child.txt` (round 2).
+
+## The robot stays while the program grows (2026-12-24)
+
+What changed: the robot goes home only when asked, or when a tile it has already done changes. RESET takes it back, WIND UP
+goes on from where it stands, STEP never sends it home, and a tile that bumped can be swapped on the spot. The prize
+page stays through quick STEP taps, and every par is the shortest program there is.
+
+- **Builds:** `7d497c85…1756` (round 1), `3a84ee21…59f8` (round 2, fresh players), `f7cbc69f…3cc1` (replay by the round 2
+  players). After the replay two rare cases in an open place behind the hand and a repeat inside a repeat were mended
+  (`633c7a37…ef3a`) and checked by the host test and a random run, not played again.
+- **Personas:** Milo and a new Bo, 6 (tap 5-8 logical px off, double-tap, bored in 20-30 s); Sana and Nell, 9 (read well,
+  want every prize). None has programmed; all skip cards. A fresh agent each, frames only.
+- **Brief:** carry on with the robot game from level 8, a few moves at a time, on a save with levels 1 to 7 solved
+  (`stay-fixture.txt`, made with debug commands). Nothing about what a control does or that the robot used to go home.
+- **Disclosure:** "a few moves at a time" suggests the habit under test, so this shows that it works, not that a child finds
+  it alone.
+
+Round 2, by level: Bo's runs with the win counted, and the runs that fell short or bumped for Nell:
+
+| Level | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bo, 6 | 3 | 5 | 4 | 3 | 4 | 5 | 2 | 6 | 3 | - |
+| Nell, 9 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 0 |
+
+- All four laid tiles, stepped, laid more, and were not surprised: "He waits for me." Nell's rule: "If I change something he
+  already did, he goes back to the start. If I change something he hasn't done yet, he waits for me."
+- RESET: "Back to the start, and my row stays." Bo first took it for "throw it all away".
+
+| Round | Finding | Resolution |
+| --- | --- | --- |
+| 1, major | STEP after the last tile sent the robot home | It stays, looks round, and the tray lights up |
+| 1, major | Taking out the tile that bumped sent it home | It stays; the hand goes back to the tile before |
+| 1, major | A higher count on a repeat just done sent it home | It stays, and does the times that are left |
+| 2, minor | Tapping the count all the way round to what it did sent it home | It stays unless the count is lower than what is done |
+| 2, minor | NEXT never answered a finger that kept tapping | It does once the prize has been there for 4 s |
+| review | A tile laid after a bump could drop into an open place behind the hand, and send the robot home | It drops ahead of the hand |
+
+Replay on levels 8 to 10 (Bo) and 9 to 17 (Nell): ready, both.
+
+Left as it is:
+
+- For about half a second after a run ends the tray ignores a tap, which may be meant for STOP; it looks ready.
+- STEP with no tile left looks ready. A full rim asks for RESET by its colour alone.
+- WIND UP after a bump starts from the start, so a tile laid after the one that bumped is not reached.
+- The large arrow on the level map reads as "play" and turns the page; going on that way skips a level.
+- No tile can be put in between two others, and there is no way to empty the rim at once.
+
+A blind read of twelve frames in order (a `game-critic`) found no contradiction in the robot, trail, hand and rim. It took the
+back button on the rim for a possible first tile, and up for "up the screen"; both are older than this change, and
+levels 1 to 7 teach the second.
+
+Not tested: real fingers on the board, sound, and real children.
+
+Screens: ![Level 8: stepped to the fourth tile; a fifth laid and the robot has not moved; STEP does the fifth; RESET](reset.png)
+Inputs, a line a call: `stay-inputs-child.txt` and `stay-inputs-older-child.txt` (round 2).

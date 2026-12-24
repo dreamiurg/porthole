@@ -402,6 +402,7 @@ void under(const View& v) {
   const Enamel e = v.prog->n ? INK_E : IDLE_E;
   go(v, "WIND UP", e);
   go(v, "STEP", v.askStep ? TEAL_E : e, STEP);
+  if (v.reset) go(v, "RESET", v.nudge && full ? TEAL_E : INK_E, RESET);
 }
 
 // ---- the level map
@@ -540,6 +541,10 @@ static canvas::Mover stepMover(const View& v) {   // by itself: it glows on and 
   if (v.page != Page::Build) return {canvas::NONE, 0};
   return {px(STEP), v.askStep | (v.in && ui::pressing(*v.in, STEP)) << 1};
 }
+static canvas::Mover resetMover(const View& v) {
+  if (!v.reset) return {canvas::NONE, 0};
+  return {px(RESET), (v.in && ui::pressing(*v.in, RESET)) | v.nudge << 1};
+}
 int movers(const View& v, canvas::Mover* out) {
   if (v.card != Card::None) return 0;
   if (v.page == Page::Ending) { out[0] = {{182, END_Y - 90, 299, END_Y + 48}, (int)v.ms}; return 1; }
@@ -551,6 +556,7 @@ int movers(const View& v, canvas::Mover* out) {
   for (int i = 0; i < SLOTS; i++) out[n++] = slotMover(v, i);
   out[n++] = underMover(v);
   out[n++] = stepMover(v);
+  out[n++] = resetMover(v);
   return n + repeatMovers(v, out + n);
 }
 uint32_t look(const View& v) {

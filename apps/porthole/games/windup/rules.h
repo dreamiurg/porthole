@@ -33,7 +33,10 @@ inline bool gapAt(uint16_t gaps, int slot) { return gaps >> slot & 1; }
 inline int tileAt(uint16_t gaps, int slot) { return slot - __builtin_popcount(gaps & ((1u << slot) - 1)); }   // the tile in a slot that is no gap
 inline int seat(uint16_t gaps, int i) { int s = 0; while (gapAt(gaps, s) || tileAt(gaps, s) < i) s++; return s; }   // tile i's slot
 inline int afterLast(uint16_t gaps, int n) { return n ? seat(gaps, n - 1) + 1 : 0; }   // the slot after n tiles
-inline int firstOpen(uint16_t gaps, int n) { return gaps ? __builtin_ctz(gaps) : n; }
+inline int firstOpen(uint16_t gaps, int n, int from, int slots) {   // from slot `from` on; then the one after the last tile; with that off the rim, any
+  const int ahead = gaps >> from << from, end = afterLast(gaps, n);
+  return ahead ? __builtin_ctz(ahead) : end < slots || !gaps ? end : __builtin_ctz(gaps);
+}
 
 inline bool earnsKey(const Program& p, int level) { return p.n <= par(level); }
 inline bool taught(int level, uint8_t tile) { return level >= (isAll(tile) ? FIRST_ALL : isRepeat(tile) ? FIRST_AGAIN : tile == JUMP ? FIRST_JUMP : 0); }   // in the tray yet
@@ -56,6 +59,8 @@ class Run {
   const Robot& robot() const { return r_; }
   int pass(int i) const { return passes_[i] + 1; }   // which time round repeat i is on, from 1; asked before it lights
   bool over() const;                   // nothing left that moves the robot
+  void change(const Program& p) { p_ = p; }   // on with this one: the same as before up to where the run is
+  void recount(int i);                 // the hand is on repeat i, whose count changed: it was done and has a go more now, or has as many as it did
  private:
   Board b_;
   Program p_;

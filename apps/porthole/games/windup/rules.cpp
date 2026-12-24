@@ -63,6 +63,10 @@ Step Run::step() {
   pc_++;
   return out;
 }
+void Run::recount(int i) {
+  if (pc_ > i) { passes_[i] = (uint8_t)(times(p_.t[i]) - 1); pc_ = p_.from(i); }
+  else if (passes_[i] >= times(p_.t[i])) { passes_[i] = 0; pc_ = i + 1; }
+}
 bool Run::over() const {
   Run r = *this;
   Step s;
