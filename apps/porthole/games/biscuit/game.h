@@ -47,7 +47,7 @@ class Game final : public App {
   bool daylight_ = false;                     // AppEnter::daylight: day scenes whatever the clock says
   uint32_t now_ = 0, ms_ = 0, lastTickSec_ = 0, lastCheckpointSec_ = 0;
   Input in_{};
-  ui::FreshGate gate_;                        // every screen change ignores touches for a moment (os/ui.h)
+  ui::FreshGate gate_;                        // every screen change ignores touches for a moment (os/api/ui.h)
   Screen screen_ = SC_HOME;
   // Home: what the pup says and does. A line lasts 4 s, its activity as long (a room one-shot 800 ms), then the pup
   // goes back to idling.

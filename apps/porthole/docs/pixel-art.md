@@ -15,7 +15,7 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 
 | Game | Art grid | Scale | Palette | Known differences |
 | --- | --- | --- | --- | --- |
-| Shell (picker, launcher, rest) | 160x160 | 3x | 32, shared (`os/palette.h`) | The grown-ups' menu is native type, on its own screens |
+| Shell (picker, launcher, rest) | 160x160 | 3x | 32, shared (`os/api/palette.h`) | The grown-ups' menu is native type, on its own screens |
 | Pets Club | 160x160 | 3x | 32, shared with the shell | Ukrainian words are native anti-aliased text over the grid (the 8x8 font has no Cyrillic) |
 | Spooky (Pumpkin Hide & Seek) | 160x160 | 3x | 19, its own | |
 | Dawn | 160x160 | 3x | 32, its own | |
@@ -138,7 +138,7 @@ transparent backgrounds. Every one goes through a converter in its game, never s
   read it when you change a pixel-art screen.
 - `python3 tools/pixel_audit.py "Game name" build/host/a.bmp ...` measures your own `tour` shots the same way.
 - By eye, in every review of new art: the screenshot in grayscale (`Image.open(p).convert("L")`), the busiest area
-  cropped at 1x and zoomed, reviewed by an agent that has not seen the game (`pixel-artist`), and the table above for
+  cropped at 1x and zoomed, reviewed by a fresh agent that has not seen the game, and the table above for
   what the game is allowed to differ on.
 
 ## Further reading

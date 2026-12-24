@@ -172,7 +172,7 @@ void menu(const View& v) {
   textAt(radar::FONT18, v.spot, CX, 138 * 3, RANGE_C);
 }
 
-// The how-to card (os/howto.h) in the scope's colors: cream words, amber ripple and pill, a sea-green board.
+// The how-to card (os/api/howto.h) in the scope's colors: cream words, amber ripple and pill, a sea-green board.
 void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
   const font::Font& f = big ? radar::FONT32 : radar::FONT24;
   font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);

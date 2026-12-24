@@ -10,7 +10,7 @@ exclude: |
     apps/porthole/games/biscuit/generated/.*|
     apps/porthole/games/tilt-fc/generated/.*|
     apps/porthole/games/tilt-fc/fonts/OFL\.txt|
-    apps/porthole/os/font8x8_basic\.h|
+    apps/porthole/os/api/font8x8_basic\.h|
     apps/porthole/host/fuzz/.*
   )$  # host/fuzz: the fuzz corpus is exact bytes, which no fixer may touch
 
@@ -27,7 +27,7 @@ repos:
         args: [--branch, main]
       - id: check-added-large-files
         args: [--maxkb=500]
-        exclude: \.(ttf|png|bmp)$|^hardware/(puck|steering-wheel)/.*\.(stl|3mf|glb)$  # art, fonts, print meshes are big by nature
+        exclude: \.(ttf|png|bmp)$|^apps/porthole/os/api/uk_fonts\.h$|^hardware/(puck|steering-wheel)/.*\.(stl|3mf|glb)$  # art, fonts, print meshes are big by nature
       - id: check-added-large-files
         name: check for added large files (print meshes)
         args: [--maxkb=12000]

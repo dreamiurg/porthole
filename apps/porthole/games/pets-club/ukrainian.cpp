@@ -1,6 +1,6 @@
 // Ukrainian words, the Puzzles screen's fourth button (the design page "Українська в Porthole", 2026-11-21): rounds of
 // five questions, the three exercises taking turns (ukrainian.h), at the kid's own level in the shared skills engine
-// (os/skills.h, WORDS_UK), which calibrates a new kid from the easiest word up and pays the round's stars at its end. A
+// (os/api/skills.h, WORDS_UK), which calibrates a new kid from the easiest word up and pays the round's stars at its end. A
 // missed word comes back as a meaning on a later day. No timer on screen: the time only tells a guess and a slow read.
 // From step 3 two of the five are sentences (sentences_uk.h, the "Sentence builder" page, 2026-11-22): the translation
 // built from tiles tapped in order, laid out by sentence_layout.h, rated by READ_UK.
@@ -8,7 +8,7 @@
 // comes by itself; a miss turns red and stays, the right one is not shown, and the kid tries again. Only the first
 // answer rates the word. Five dots stand for the round, and the stars at its end are stars.
 // The frame, the buttons and the English are Pets Club's own 8x8 art on the indexed frame; this screen is RGB565 so
-// the Ukrainian can be Andika (os/uk_fonts.h) drawn over it at native size. Telemetry (os/telemetry.h) gets
+// the Ukrainian can be Andika (os/api/uk_fonts.h) drawn over it at native size. Telemetry (os/api/telemetry.h) gets
 // every answer, so the steps and the calibration can be tuned (docs/superpowers/specs/2026-11-21-ukrainian-telemetry.md).
 #include <stdio.h>
 #include <stdlib.h>
@@ -175,10 +175,10 @@ void Game::ukAnswer(bool right) {
   right_ += right;
   pet::puzzleAnswered(save_, now_, right); markDirty();   // the counters and the bond; the stars are the engine's
   using telemetry::P;
-  telemetry::emit("uk_answer", {P("kind", KIND_NAMES[ukQ_.kind]), P("word", w.en), P("step", (long)w.step),
-                                P("rating", (long)after.theta), P("correct", (long)right), P("ms", (long)took)});
+  telemetry::emit(svc_, "uk_answer", {P("kind", KIND_NAMES[ukQ_.kind]), P("word", w.en), P("step", (long)w.step),
+                                      P("rating", (long)after.theta), P("correct", (long)right), P("ms", (long)took)});
   if (!before.calibrating || after.calibrating) return;
-  telemetry::emit("uk_calibrated", {P("rating", (long)after.theta), P("answers", (long)before.n + 1)});
+  telemetry::emit(svc_, "uk_calibrated", {P("rating", (long)after.theta), P("answers", (long)before.n + 1)});
 }
 // A tap on option or tile i: the first one rates the word; a right one settles the question, a wrong one only says so.
 void Game::ukTried(int i, bool right) {
@@ -195,9 +195,9 @@ void Game::ukAdvance() {
   roundEndMs_ = screenMs_ = ms_; sound(SND_HAPPY); spawn(80, 60, 4, 10);
   const skills::State k = skills::get(*book_, skills::WORDS_UK);
   using telemetry::P;
-  telemetry::emit("level_finished", {P("game", name()), P("what", "ukrainian"), P("right", (long)right_),
-                                     P("asked", (long)uk::ROUND), P("rating", (long)k.theta),
-                                     P("calibrating", (long)k.calibrating)});
+  telemetry::emit(svc_, "level_finished", {P("game", name()), P("what", "ukrainian"), P("right", (long)right_),
+                                           P("asked", (long)uk::ROUND), P("rating", (long)k.theta),
+                                           P("calibrating", (long)k.calibrating)});
 }
 
 void Game::updateUk() {
@@ -273,9 +273,9 @@ void Game::ukSentenceDone(int last) {
   right_ += ukMisses_ == 0;
   pet::puzzleAnswered(save_, now_, right); markDirty();
   using telemetry::P;
-  telemetry::emit("uk_sentence", {P("sentence", s.en), P("step", (long)s.step), P("dir", s.toUk ? "en_uk" : "uk_en"),
-                                  P("misses", (long)ukMisses_), P("ms", (long)took), P("rating", (long)k.theta),
-                                  P("correct", (long)right)});
+  telemetry::emit(svc_, "uk_sentence", {P("sentence", s.en), P("step", (long)s.step), P("dir", s.toUk ? "en_uk" : "uk_en"),
+                                        P("misses", (long)ukMisses_), P("ms", (long)took), P("rating", (long)k.theta),
+                                        P("correct", (long)right)});
   answered_ = last; screenMs_ = ms_; sound(SND_YIP); spawn(80, 96, 1, 4);
 }
 

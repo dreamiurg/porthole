@@ -24,6 +24,7 @@
 #include "games/windup/game.h"
 #include "psram.h"
 #include "shell.h"
+#include "spool_scanner.h"
 
 // Each game is built in PSRAM at start-up (os/psram.h), so none of them takes static internal RAM.
 static Game& g_pets = psram::make<Game>();
@@ -50,6 +51,7 @@ static spools::Game& g_spools = psram::make<spools::Game>();
 static App* const APPS[] = {&g_pets, &g_kiwigame, &g_biscuit, &g_marble, &g_tiltfc, &g_pumpkin, &g_radar, &g_starfighter, &g_kingdom, &g_toytown, &g_racing, &g_sandjar, &g_cards, &g_invisible, &g_rimshot, &g_tangle, &g_windup, &g_kaleido, &g_dawn, &g_island, &g_spools};
 static constexpr int N_APPS = sizeof APPS / sizeof APPS[0];
 static_assert(N_APPS <= MAX_APPS, "the launcher and Shell hold at most MAX_APPS games: raise it and its layouts first");
+static_assert(PT_API == 1, "os/api changed for every game: move each one over (os/api/README.md), then say so here");
 // Each game's stable id, in APPS order: the games a grown-up switched off
 // ("sys"/"games", a bit each) keep these, so an id never changes and is never reused, even once its game is gone.
 // A new game takes the next unused id.
@@ -57,7 +59,7 @@ static constexpr uint8_t APP_IDS[] = {1, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
 static_assert(sizeof APP_IDS == N_APPS, "one id per game, in APPS order");
 static_assert(shell::validIds(APP_IDS, N_APPS), "ids are unique and 1..shell::MAX_GAME_ID");
 
-// The games this board shows: every one in APPS but Spools on a board with no NFC reader (no spool::station(), which
+// The games this board shows: every one in APPS but Spools on a board with no NFC reader (no spool::scanner(), which
 // the firmware sets only when a reader answered at boot, and the sim with `spool reader`). A hardware check, not a
 // setting. Fills apps and ids in APPS order; returns how many.
 inline int boardApps(App** apps, uint8_t* ids) {
@@ -66,7 +68,7 @@ inline int boardApps(App** apps, uint8_t* ids) {
 #ifdef __EMSCRIPTEN__
     if (APPS[k] == &g_island) continue;  // No SD slot. The chapter has a standalone browser build.
 #endif
-    if (APPS[k] != &g_spools || spool::station()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
+    if (APPS[k] != &g_spools || spool::scanner()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
   }
   return n;
 }

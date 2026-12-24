@@ -3,6 +3,7 @@
 #include "chapter.h"
 #include "howto.h"
 #include "party.h"
+#include "svc.h"
 #include "ui.h"
 #include "walk.h"
 
@@ -30,11 +31,13 @@ class Game final : public App {
   void debugCmd(const char*) override {}
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   static constexpr ui::Box TAP = {25, 99, 51, 27}, TILT = {84, 99, 51, 27};
   static constexpr ui::Box AGAIN = {46, 102, 68, 26};
   enum Page { PICK, PAIR, PLAY, WON };
   Page page_ = PICK;
-  lan::Radio* radio_ = nullptr;
+  svc::Radio air_;
+  lan::Radio* radio_ = nullptr;   // air_, or nullptr with no radio
   party::Party party_;
   uint32_t ms_ = 0, session_ = 0;
   bool home_ = false, tilted_ = false, lost_ = false, down_ = false;

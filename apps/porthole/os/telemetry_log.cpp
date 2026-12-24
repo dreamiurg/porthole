@@ -7,7 +7,7 @@
 // the boot writes on in a fresh one. Full, the ring erases its oldest sector: the oldest events go, as in RAM.
 #include <string.h>
 #include "crc32.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "ticks.h"
 
 namespace telemetry {

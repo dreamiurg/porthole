@@ -18,6 +18,7 @@ float exitAngle(const Ball& b) {   // where a ball meets the paddle's ring, bric
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms; nowSec_ = e.nowSec;
   save_ = Save{}; dirty_ = false;
   for (int i = 0; i < e.n; i++)   // only this player's save; a bad one starts from no best
@@ -78,7 +79,7 @@ void Game::finish() {
   playing_ = false;
   newBest_ = world_.score > save_.best;
   best(world_.score);
-  telemetry::roundFinished({name(), world_.wave, "done", (long)(playedMs_ / 1000), (long)world_.score,
+  telemetry::roundFinished(svc_, {name(), world_.wave, "done", (long)(playedMs_ / 1000), (long)world_.score,
                             telemetry::P("grip", steering_.grip() == steer::WHEEL ? "wheel" : "hand")});
   learned();
   go(paint::Page::Over);
@@ -126,7 +127,7 @@ void Game::title(uint32_t dt) {   // the demo plays behind the title
   for (int n = steps(dt); n > 0; n--) step(world_);
   if (tapped(paint::PLAY)) go(paint::Page::Hold);
 }
-// The how-to card (os/howto.h): a still hold fills its ring, which sets the neutral and the grip (steer::grip); while
+// The how-to card (os/api/howto.h): a still hold fills its ring, which sets the neutral and the grip (steer::grip); while
 // teaching its two lines show and a turn starts the game.
 void Game::hold() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too

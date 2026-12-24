@@ -43,6 +43,7 @@ static const int BTN_X[4] = {28, 54, 80, 106};
 
 const Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   now_ = e.nowSec; ms_ = e.ms; daylight_ = e.daylight; wallet_ = e.stars; news_ = e.news; demo_ = e.demo;
   book_ = e.book ? e.book : &own_;
   pet::dropCarry();
@@ -1158,8 +1159,8 @@ void Game::updateBookShelf() {
 }
 void Game::openBook() {
   using telemetry::P;   // how far down the shelf the kid went for it, and how many moves it took
-  telemetry::emit("book_opened", {P("lang", lang_ == books::EN ? "en" : "uk"), P("pos", (long)bookSel_),
-                                  P("shelf", (long)nShelf_), P("moves", (long)shelfMoves_)});
+  telemetry::emit(svc_, "book_opened", {P("lang", lang_ == books::EN ? "en" : "uk"), P("pos", (long)bookSel_),
+                                        P("shelf", (long)nShelf_), P("moves", (long)shelfMoves_)});
   page_ = 0; answerPick_ = -1; bookOpenMs_ = bookAskMs_ = pageAtMs_ = ms_; picView_ = false; readTo_ = 0; picMs_ = 0; go(SC_READ); }
 // A book not read yet turns a page only once its words had time at the kid's pace (books::pageTooSoon); a page already
 // turned past once (back to look at a picture again) never waits again.
@@ -1356,11 +1357,11 @@ void Game::bookDone(bool right) {
     if (lang_ == books::EN) save_.readLevel = readLevelNow();   // Little reads follow the same rating
   }
   using telemetry::P;
-  telemetry::emit("book_finished", {P("lang", lang_ == books::EN ? "en" : "uk"), P("level", (long)bk.level),
-                                    P("paws", (long)paws), P("pages", (long)books::pages(bk)), P("secs", (long)(allMs / 1000)),
-                                    P("right", (long)right), P("first", (long)first), P("counted", (long)counted),
-                                    P("pace", (long)books::carefulMs(save_, L(lang_))),
-                                    P("rating", (long)skills::get(*book_, books::skill(L(lang_))).theta)});
+  telemetry::emit(svc_, "book_finished", {P("lang", lang_ == books::EN ? "en" : "uk"), P("level", (long)bk.level),
+                                          P("paws", (long)paws), P("pages", (long)books::pages(bk)), P("secs", (long)(allMs / 1000)),
+                                          P("right", (long)right), P("first", (long)first), P("counted", (long)counted),
+                                          P("pace", (long)books::carefulMs(save_, L(lang_))),
+                                          P("rating", (long)skills::get(*book_, books::skill(L(lang_))).theta)});
   markDirty();
   char b[48];
   if (right && roundStars_) snprintf(b, sizeof b, "%s loved that story! +%d stars", save_.petName, roundStars_);
@@ -1689,8 +1690,8 @@ void Game::drawStickers() {
 // Stats > Shop opens a hub with one tile a shelf; a shelf (Hats, Collars) flips its things with the arrows while the
 // dog tries each one on. Wearing what you own is a tap. Buying is a BUY_HOLD_MS hold that fills the button (the farm's
 // Yes pattern, shorter: a sibling's tap buys nothing); letting go early wiggles "Hold to buy". A tap on a Buy the kid
-// can't afford opens the "N more" panel instead. Stars are the kid's one wallet (os/stars.h, earned by
-// os/skills.h across every game), read and spent only through stars:: on wallet_. Prices go through shopPrice (content.h PRICE_PCT).
+// can't afford opens the "N more" panel instead. Stars are the kid's one wallet (os/api/stars.h, earned by
+// os/api/skills.h across every game), read and spent only through stars:: on wallet_. Prices go through shopPrice (content.h PRICE_PCT).
 static const ui::Box SHOP_HATS = {22, 58, 56, 40}, SHOP_COLLARS = {82, 58, 56, 40};
 static const ui::Box WEAR_BTN = {40, 122, 80, 24};
 static const uint32_t BUY_HOLD_MS = 1000;
@@ -1748,7 +1749,7 @@ void Game::wearIt(bool collars, int sel) {
 }
 void Game::buyIt(bool collars, int sel, int price, const char* name) {
   if (!stars::spend(wallet_, price)) return;
-  telemetry::emit("bought", {telemetry::P("game", this->name()), telemetry::P("item", name), telemetry::P("cost", (long)price)});
+  telemetry::emit(svc_, "bought", {telemetry::P("game", this->name()), telemetry::P("item", name), telemetry::P("cost", (long)price)});
   if (collars) { save_.collarsOwned |= (uint8_t)(1u << sel); save_.collar = (uint8_t)sel; }
   else { pet::gotHat(save_, sel); save_.hat = (uint8_t)sel; }
   save_.lastBuyDay = (uint16_t)pet::dayIndex(now_); save_.lastBuyItem = (uint8_t)(collars ? 0x80 | sel : sel);   // for a later Give back

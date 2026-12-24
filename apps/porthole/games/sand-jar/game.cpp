@@ -4,7 +4,6 @@
 #include <string.h>
 #include <initializer_list>
 #include <new>
-#include "fastmem.h"
 #include "font.h"
 #include "launcher_icon.h"
 #include "gfx565.h"
@@ -16,7 +15,7 @@
 namespace sandjar {
 namespace {
 constexpr float PI = 3.14159265f, F = 2.0f / 3;   // F: the prototype's speeds are in its 2 px grains
-constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/api/ui.h)
 constexpr int DOT_W = 24, DOT_DX = DOT_W + 2;                // a mode dot's tap box is 24x22, the kids' smallest target, 2 px apart
 constexpr ui::Box MODE_BOX = {29, 118, DOT_DX * MODE_COUNT - 2, 22};   // the mode button: four of them, as low as the glass allows
 constexpr ui::Box HOME_CELLS = {68, 0, 25, 26}, MODE_CELLS = {MODE_BOX.x - 1, MODE_BOX.y - 1, MODE_BOX.w + 2, MODE_BOX.h + 2};   // cells the buttons may cover
@@ -69,9 +68,9 @@ bool overHome(int x, int y) { const int dx = x - HOME_CX, dy = y - HOME_CY; retu
 bool overMode(int x, int y) { return x >= MODE_BOX.x && y >= MODE_BOX.y && x < MODE_BOX.x + MODE_BOX.w && y < MODE_BOX.y + MODE_BOX.h; }
 int bodyCell(const Body& b) { return (int)(b.y * (1.0f / 3)) * G + (int)(b.x * (1.0f / 3)); }   // bodies are in panel px
 
-// The how-to card (os/howto.h): a toy has one line and nothing to start, so it shows the line at once (no ring to wait
+// The how-to card (os/api/howto.h): a toy has one line and nothing to start, so it shows the line at once (no ring to wait
 // for) in the jar's own colors: cream words, warm sand ring and pill, the mode button's purples for the board. The
-// game draws no other words; the card's are in the runtime's own font (os/uk_fonts.h).
+// game draws no other words; the card's are in the runtime's own font (os/api/uk_fonts.h).
 constexpr howto::Lines LINES = {"Tilt it. Shake it. Touch it.", "", howto::TRAY};
 void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
   const font::Font& f = big ? ukfont::FONT36 : ukfont::FONT24;
@@ -85,6 +84,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 // The jar keeps its sand between visits, like a real one on a shelf; the touch, the shake and what the panel's
 // buffers hold (the shell drew its own screens into them meanwhile) start over.
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   if (!jar_) jar_ = new (std::nothrow) Jar();   // first enter, never at static init: PSRAM joins the heap later
   if (!t_) t_ = new (std::nothrow) Tables();
   for (Seen& s : seen_) {
@@ -110,10 +110,10 @@ void Game::leave() {
   giveBack();
 }
 
-// The grid, read a dozen times per grain per step, in internal RAM while fastmem lends it (not in the dark, not when
-// a wireless update would be short); it goes home to the Jar on leave() or when fastmem recalls it. The sand stays put.
+// The grid, read a dozen times per grain per step, in internal RAM while the device lends it (not in the dark, not when
+// a wireless update would be short); it goes home to the Jar on leave() or when the device recalls it. The sand stays put.
 void Game::borrow() {
-  fast_ = (int16_t*)fastmem::take(sizeof jar_->cells, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
+  fast_ = (int16_t*)svc_->mem_take(sizeof jar_->cells, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
   if (!fast_) return;
   memcpy(fast_, jar_->cells, sizeof jar_->cells);
   jar_->occ = fast_;
@@ -122,7 +122,7 @@ void Game::giveBack() {
   if (!fast_) return;
   memcpy(jar_->cells, fast_, sizeof jar_->cells);
   jar_->occ = jar_->cells;
-  fastmem::give(fast_);
+  svc_->mem_give(fast_);
   fast_ = nullptr;
 }
 

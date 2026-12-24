@@ -6,6 +6,7 @@
 //                            | reset | profile NAME AGE [PIN] | app NAME | newgame KID PET | debug | dbg CMD [ARG] | ui | screen
 //                            | echo WORD | watch MS | monkey N SEED | tilt X Y Z | shake | perf | reboot | sys WHAT [ARG]
 //                            | feed WHAT [ARG] | spool WHAT [ARG] | store shut|open
+//   sim --script FILE --record OUT   also writes every frame's hash, telemetry event and saved blob (host/record.h)
 //   sim --serve              headless; stdin commands: down X Y | move X Y | up | tick MS | skip SEC | reset | frame | dbg CMD [ARG]
 //                            | tilt X Y Z | shake | perf | do SCRIPT-COMMAND
 // tilt sets the motion sensor's gravity (milli-g, Input::gx/gy/gz; upright (0 1000 0) until set), shake jolts it for a
@@ -34,18 +35,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
 #include <chrono>
 #include <string>
 #include <vector>
 #include "games/apps.h"
+#include "host/record.h"
 #include "host/spool_tags.h"
 #include "gfx565.h"
 #include "launcher.h"
 #include "shell.h"
 #include "netclock.h"
 #include "timezone.h"
-#include "lan.h"
-#include "telemetry.h"
+#include "installed.h"
+#include "telemetry_queue.h"
 #ifndef __EMSCRIPTEN__
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -83,11 +86,16 @@ struct FileStore : shell::Store {
   bool failed_ = false, shut_ = false;
   bool save(const char* ns, const char* key, const void* data, size_t len) override {
     if (shut_) return false;
+    record::blob("save", ns, key, data, len);
     FILE* f = fopen(path(ns, key), "wb"); if (!f) return false;
     const bool ok = fwrite(data, 1, len, f) == len;
     return fclose(f) == 0 && ok;
   }
-  void erase(const char* ns, const char* key) override { if (!shut_) remove(path(ns, key)); }
+  void erase(const char* ns, const char* key) override {
+    if (shut_) return;
+    record::blob("erase", ns, key);
+    remove(path(ns, key));
+  }
 };
 
 // Canned wireless updates: the state is whatever a `sys` command last set. A local build, like the firmware's: "dev"
@@ -486,7 +494,7 @@ struct SimSpoolServer final : spool::Server {
 static spooltags::FakeReader g_spoolReader;
 static SimSpoolFlash g_spoolFlash;
 static SimSpoolServer g_spoolServer;
-static spool::Station g_station;
+static spool::Scanner g_station;
 static bool g_hasReader = false;
 static void boot(bool seedClock = true);
 static void putOut(void*, const char* t) { fputs(t, stdout); }
@@ -578,7 +586,7 @@ static void boot(bool seedClock) {
 #endif
   g_station.attach(&g_spoolReader, &g_spoolFlash, &g_spoolServer);
   g_station.load();
-  spool::setStation(g_hasReader ? &g_station : nullptr);   // as the firmware does after its boot probe
+  spool::setScanner(g_hasReader ? &g_station : nullptr);   // as the firmware does after its boot probe
   static App* apps[N_APPS];
   static uint8_t ids[N_APPS];
   const int n = boardApps(apps, ids);
@@ -646,6 +654,21 @@ static void upscale(uint16_t* dst, const uint16_t* pal) {
 static double since(std::chrono::steady_clock::time_point t) {
   return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
+// What the glass shows, for --record: framePixel()'s view, so only the pixels inside the round glass, and none when dark.
+static uint64_t frameHash() {
+  const int state[] = {g_dark, g_hires, g_shell.backlight(), g_shell.tint()};
+  uint64_t h = record::hash(0xCBF29CE484222325ull, state, g_dark ? sizeof state[0] : sizeof state);
+  if (g_dark) return h;
+  if (!g_hires) h = record::hash(h, g_pal[g_shell.tint()], sizeof g_pal[0]);
+  const int step = g_hires ? 1 : 3, r = 240;   // an indexed row is three of the panel's: the one nearest the middle is widest
+  for (int y = 0; y < 2 * r; y += step) {
+    const int dy = y + step <= r ? r - (y + step - 1) : y - r, half = (int)sqrtf((float)(r * r - dy * dy));
+    const int x0 = (r - half) / step, n = std::min(r + half, 2 * r - 1) / step - x0 + 1;
+    h = g_hires ? record::hash(h, g_fb565[g_shown] + y * gfx565::W + x0, (size_t)n * 2)
+                : record::hash(h, gfx::fb + y / 3 * gfx::W + x0, (size_t)n);
+  }
+  return h;
+}
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
 #ifndef __EMSCRIPTEN__
   if (g_touch) { const board::Touch t = g_touch->step(down, x, y); down = t.down; x = t.x; y = t.y; }
@@ -670,7 +693,8 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
   g_shell.render();
   g_renderMs += since(t); g_perfFrames++;
   if (!g_hires) upscale(g_fb565[g_shown], g_pal565[g_shell.tint()]);
-  g_shell.soundOn(g_ms);   // the firmware asks every frame (board::buzzer): the playtests and the monkey run that path too
+  const bool sound = g_shell.soundOn(g_ms);   // the firmware asks every frame (board::buzzer): the playtests and the monkey run that path too
+  if (record::out) record::frame(g_ms, g_shell.screenName(), frameHash(), sound);
   if (g_sys.rebootDue) { g_sys.rebootDue = false; boot(); }   // restart(): the board reboots between frames
 }
 // Clamped to the sensor's +-4 g full scale: nothing past it ever reaches Input on the device.
@@ -1165,24 +1189,43 @@ static void initPanel() {
   gfx565::target(g_fb565[0]);
 }
 
+struct Args { const char* script = nullptr; const char* log = nullptr; bool serve = false; };
+static Args parseArgs(int argc, char** argv) {
+  Args a;
+  for (int i = 1; i < argc; i++) {
+    if (!strcmp(argv[i], "--script") && i + 1 < argc) a.script = argv[++i];
+    else if (!strcmp(argv[i], "--record") && i + 1 < argc) a.log = argv[++i];
+    else if (!strcmp(argv[i], "--serve")) a.serve = true;
+    else if (!strcmp(argv[i], "--now") && i + 1 < argc) g_epoch = (uint32_t)atol(argv[++i]);
+    else if (!strcmp(argv[i], "--fresh")) wipe();
+  }
+  return a;
+}
+static bool startRecord(const char* path) {
+  if (!path) return true;
+  if (!record::begin(path)) return false;
+  SimSystem::telem();   // on from the start, as on a board: here it otherwise waits for its first use, and events go nowhere
+  return true;
+}
+static void endRecord() {
+  App* open = nullptr;
+  for (App* app : APPS) if (app == g_shell.onGlass()) open = app;
+  record::end(open);
+}
+
 int main(int argc, char** argv) {
   initPanel();
   // Default clock: a fixed Tuesday 16:00 local so snapshots are deterministic; --now overrides.
   g_epoch = 1790000000u - (1790000000u % 86400u) + 16 * 3600;
-  const char* script = nullptr; bool serve = false;
-  for (int i = 1; i < argc; i++) {
-    if (!strcmp(argv[i], "--script") && i + 1 < argc) script = argv[++i];
-    else if (!strcmp(argv[i], "--serve")) serve = true;
-    else if (!strcmp(argv[i], "--now") && i + 1 < argc) g_epoch = (uint32_t)atol(argv[++i]);
-    else if (!strcmp(argv[i], "--fresh")) wipe();
-  }
+  const Args args = parseArgs(argc, argv);
 #ifndef __EMSCRIPTEN__
   if (!chaosArg(argc, argv)) return 2;
-  g_lan.apart = script != nullptr;   // a script plays alone: playtests run side by side and must not meet on the radio
+  g_lan.apart = args.script != nullptr;   // a script plays alone: playtests run side by side and must not meet on the radio
 #endif
 #ifdef __EMSCRIPTEN__
   mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore's saves, in the page's memory: gone on reload
 #endif
+  if (!startRecord(args.log)) return 2;
   boot(false);
   g_epoch = timezones::toUtc(g_epoch);   // --now and the deterministic default remain local-wall inputs
   g_shell.update(now(), g_ms, Input{});   // initial programmatic profile/newgame hooks run before the first rendered frame
@@ -1193,8 +1236,9 @@ int main(int argc, char** argv) {
   demoProfile();
   return 0;   // the runtime stays up; the page drives it through web_cmd
 #endif
-  if (script) runScript(script);
-  else if (serve) runServe();
+  if (args.script) runScript(args.script);
+  else if (args.serve) runServe();
   else runWindow();
+  endRecord();
   return 0;
 }

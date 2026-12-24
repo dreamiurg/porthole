@@ -44,7 +44,7 @@ constexpr uint16_t SIGN_FACE = c565(0x2C4A5E), CUP = c565(0xF2B632), CUP_DARK = 
 constexpr int CURB_W = 6, LINE_W = 3, BOX_W = 80, BOX_Y = HALF_H - 58;
 
 // Text through font::clip, which game.cpp keeps equal to this painter's clip box. Each line logs itself for the UI
-// audit (os/font.cpp).
+// audit (os/api/font.cpp).
 void label(const font::Font& f, const char* s, int cx, int top, uint16_t c) {
   font::text(f, s, cx - font::textWidth(f, s) / 2, top, c);
 }
@@ -239,7 +239,7 @@ void clock(int steps) {
     poly(t, 3, SH.c[ASPHALT][0]);
   }
 }
-// The how-to card (os/howto.h) in the court's colors: sun-yellow ring and pill, chalk lines, asphalt board, and
+// The how-to card (os/api/howto.h) in the court's colors: sun-yellow ring and pill, chalk lines, asphalt board, and
 // Rubik Mono One in capitals.
 static void cardText(const char* s, int cx, int top, uint16_t c, bool big) {
   char up[40];

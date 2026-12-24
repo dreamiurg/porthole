@@ -10,6 +10,7 @@
 #include "party.h"
 #include "render.h"
 #include "rules.h"
+#include "svc.h"
 #include "together.h"
 #include "ui.h"
 
@@ -55,6 +56,8 @@ class Game final : public App {
   const Watch& holes() const { return watch_; }
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
+  bool tracing() const { return svc_ && svc_->trace_on(); }
   Screen screen_ = Screen::Title;
   Round round_{};
   controls::Stick stick_;
@@ -75,7 +78,7 @@ class Game final : public App {
   steer::Tip tip_ = {0, 0};   // TILT SPEED and ROLL: this frame's tip
   controls::Roll roll_ = {0, 0};
   bool home_ = false, demo_ = false;
-  // The how-to card (os/howto.h): while the kid is being taught (AppEnter::teach; demo mode) the game opens straight
+  // The how-to card (os/api/howto.h): while the kid is being taught (AppEnter::teach; demo mode) the game opens straight
   // into a solo match whose first round starts from the card instead of the count; the title waits for after.
   howto::Card card_;
   Teach* teach_ = nullptr;
@@ -101,7 +104,8 @@ class Game final : public App {
   Watch watch_{};
   char marks_[128] = {};                   // this frame's trace events
 
-  // Together (game_together.cpp). radio_ is lan::radio() at enter (nullptr in demo mode or with no radio).
+  // Together (game_together.cpp). radio_ is air_ (nullptr in demo mode or with no radio).
+  svc::Radio air_;
   lan::Radio* radio_ = nullptr;
   bool on_ = false;                        // the radio started (the lobby was opened)
   bool together_ = false;                  // locked: a match together

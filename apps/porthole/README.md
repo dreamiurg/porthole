@@ -106,9 +106,9 @@ leaves a line behind it, and a trail that runs into any line or the wall is out.
 trail you outlast, and the first to 10 takes the match. Tilt the board to steer: held upright or in the wheel, turn
 it like a wheel; held in the hands, tip it the way you want the trail to go. A tap is the round's one hop over a line.
 The way you hold the board at the end of the 3, 2, 1 is straight ahead, so any comfortable grip works. You play
-against three bots. Nothing is saved, and there are no sounds. On an Adult profile, LAB beside PLAY tunes the steering
+against three bots. Nothing is saved, and there are no sounds. LAB beside PLAY tunes the steering
 live (speed, hole length, turn, full tilt, dead zone, expo, smoothing, or steering by touch), with a practice arena
-of walls with holes; USE THESE keeps the values for Adult profiles' solo rounds until RESET or a restart. How the steering
+of walls with holes; USE THESE keeps the values for every profile's solo rounds until RESET or a restart. How the steering
 was tuned and tested, and how to record a session: [steering](docs/tangle/steering.md).
 
 ## Kaleidoscope: mirrored glass
@@ -501,7 +501,7 @@ Day / evening / night are palette variants applied at flip time (always day once
 ## Layout
 
 ```
-os/                shared, platform-independent runtime: renderer (gfx.cpp), input, palette, font
+os/                shared, platform-independent runtime; os/api/ is what a game may use: renderer (gfx.cpp), input, palette, font
 shell/             who's playing, profiles, the launcher, rest screens, save migrations
 games/pets-club/   Pets Club: pet simulation (pet.cpp), screens (game.cpp), stories & words
                    (content*.h), generated sprites (sprites.h), and its tools: pixel-art rig

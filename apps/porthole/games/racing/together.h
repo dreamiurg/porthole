@@ -1,6 +1,6 @@
 // Rally together: up to four kids race the same race on Portholes near each other (AGENTS.md, Together). Like
 // friends at an arcade: while Rally's track cards are open, a board shows the faces of the boards near it and Race!;
-// everyone who taps it within a few seconds is in (os/party.h: the lobby, the lock, the host). Locked, each board sends
+// everyone who taps it within a few seconds is in (os/api/party.h: the lobby, the lock, the host). Locked, each board sends
 // its whole state as one small payload (Wire) about 20 times a second, so a lost one changes nothing. The host (the
 // race's lowest address still there) runs the rivals and sends them along; the others drive their own cars and show
 // the host's rivals. What goes over the air: the profile's name and avatar (the party's), the levels, the car's place

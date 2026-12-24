@@ -36,7 +36,7 @@ struct Ball {
   Vec hole;           // where it dropped in
 };
 
-// The tilt away from the kid's neutral (tilt::from, os/tilt.h) through the dead zone and the clamp (tune.h): px/s^2.
+// The tilt away from the kid's neutral (tilt::from, os/api/tilt.h) through the dead zone and the clamp (tune.h): px/s^2.
 Vec tiltAccel(Grav g, Grav neutral);
 
 float goalAngle(const Level& l, uint32_t ms);          // radians clockwise from the top

@@ -13,21 +13,31 @@ constexpr unsigned MAX_BLOCK = 96 * 1024;
 struct Header { char magic[4]; uint32_t layout, length, crc; };
 }  // namespace
 
+void Album::bind(const pt_services* svc) {
+  close();
+  constexpr size_t needed = offsetof(pt_services, island_cancel) + sizeof(pt_services::island_cancel);
+  svc_ = svc && svc->abi == PT_API && svc->size >= needed ? svc : nullptr;
+}
+PackStatus Album::status() const {
+  if (!svc_) return {};
+  uint32_t percent;
+  auto state = Media(svc_->island_status(&percent));
+  return {state, percent};
+}
 bool Album::readIndex() {
-  if (fseek(file_, 0, SEEK_END)) return false;
-  long size = ftell(file_);
-  if (size < 0 || fseek(file_, 0, SEEK_SET)) return false;
+  const int32_t size = svc_->island_size(file_);
+  if (size < 0) return false;
   if (size_t(size) < sizeof(Header) + sizeof(Entry) * SLOTS || size > 64 * 1024 * 1024) return damaged();
   Header h;
-  if (fread(&h, sizeof h, 1, file_) != 1) return false;
+  if (!svc_->island_read(file_, 0, &h, sizeof h)) return false;
   if (memcmp(h.magic, "ISL2", 4) || h.layout != LAYOUT || h.length != uint32_t(size)) return damaged();
-  if (fread(entries_.get(), sizeof(Entry), SLOTS, file_) != SLOTS) return false;
+  if (!svc_->island_read(file_, sizeof h, entries_.get(), sizeof(Entry) * SLOTS)) return false;
   if (os::crc32(entries_.get(), sizeof(Entry) * SLOTS) != h.crc) return damaged();
   length_ = h.length;
   return true;
 }
 void Album::suspend() {
-  if (file_) closePack(file_);
+  if (file_) svc_->island_close(file_);
   file_ = nullptr;
   manual_ = false;
 }
@@ -45,7 +55,7 @@ bool Album::decode(const Block& b, uint16_t* dst, int w, int h) {
   if (!dst) return false;
   if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(w * h) ||
       b.offset > length_ || b.size > length_ - b.offset) return damaged();
-  if (fseek(file_, long(b.offset), SEEK_SET) || fread(buffer_.get(), 1, b.size, file_) != b.size) return false;
+  if (!svc_->island_read(file_, b.offset, buffer_.get(), b.size)) return false;
   bool oom;
   if (packed565::decode({uint16_t(w), uint16_t(h), buffer_.get(), b.size}, dst, &oom)) return true;
   return oom ? false : damaged();
@@ -112,9 +122,11 @@ bool Album::layers(Card card, const Entry& e, bool preview) {
 bool Album::readCard(Card card, bool preview) {
   damaged_ = false;
   if (!file_) {
-    file_ = openPack(manual_);
+    int32_t manual = manual_;
+    file_ = svc_->island_open(&manual);
+    manual_ = manual;
     if (!file_) {
-      damaged_ = packStatus().state == Media::Damaged;  // Blank card or absent fallback.
+      damaged_ = status().state == Media::Damaged;  // Blank card or absent fallback.
       return false;
     }
     if (!entries_) entries_.reset(new (std::nothrow) Entry[SLOTS]);
@@ -128,7 +140,7 @@ bool Album::readCard(Card card, bool preview) {
   return picture(e.image, image_.get()) && layers(card, e, preview);
 }
 bool Album::load(Card card, bool preview) {
-  if (card >= Card::Count) { close(); return false; }
+  if (!svc_ || card >= Card::Count) { close(); return false; }
   bool ok = readCard(card, preview);
   if (!ok && damaged_ && file_ && !manual_) {
     suspend();
@@ -141,7 +153,7 @@ bool Album::load(Card card, bool preview) {
   // waits for an explicit retry (close) rather than scheduling another download.
   if (damaged_ && !requested_) {
     requested_ = true;
-    repairPack();
+    svc_->island_repair();
   }
   return false;
 }

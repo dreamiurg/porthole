@@ -1,5 +1,5 @@
 // Rimshot: its rules, and its tilt steering played by a modelled hand through the real input path (the chaos IMU's
-// sensor, os/steer.h's filter, the game's mapping). The hand sees the game 150 ms late, moves like a wrist (a damped
+// sensor, os/api/steer.h's filter, the game's mapping). The hand sees the game 150 ms late, moves like a wrist (a damped
 // spring with a top speed) and trembles; it tilts toward where the ball will reach the rim. The same hand plays each
 // steering scheme, so the numbers compare them; the chosen ones must catch well, sit still when the hand does and
 // never overshoot a flick.

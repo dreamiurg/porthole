@@ -16,14 +16,14 @@ constexpr const char* MIGRATED_BISCUIT = "mb";   // porthole/mb: present once Bi
 // Accepted: a rest that begins mid-minigame closes the game there (its save is flushed, the round is lost).
 constexpr uint32_t SESSION_SEC = 15 * 60, REST_SEC = 10 * 60;
 // The daily cap: 30 min per profile per local day, across every game, even alone on the device. The clock is local
-// wall-clock seconds, so a day is os::dayOf(now) and it ends at local midnight; a clock that jumps: os/day.h.
+// wall-clock seconds, so a day is os::dayOf(now) and it ends at local midnight; a clock that jumps: os/api/day.h.
 constexpr uint32_t DAY_SEC = os::DAY_SEC, DAILY_SEC = 30 * 60;
 // Device-wide parent settings in "sys"/"limits". Minutes, 1..1440; absent/invalid blobs use the shipped defaults.
 // Independent of profile/game records: changing a limit never resets usage or moves a save. The session never exceeds
 // the daily total: saveLimits refuses it, and loadLimits brings an older saved session down to the daily total.
 struct Limits { uint16_t sessionMinutes = SESSION_SEC / 60, dailyMinutes = DAILY_SEC / 60; };
 static_assert(sizeof(Limits) == 4, "sys/limits is two uint16 minute counts");
-// No touch and no move of the board (ActivityTracker, os/input.h) for this long is not play (counts toward neither
+// No touch and no move of the board (ActivityTracker, os/api/input.h) for this long is not play (counts toward neither
 // budget). Matches the backlight's first dimming step.
 constexpr uint32_t IDLE_MS = 60000;
 constexpr size_t BLOB_MAX = 2048;        // bounded per-profile buffer, including Kingdom's campaign snapshot
@@ -101,8 +101,8 @@ struct Record {
                                            // 2026-12 (this was a spare that was always 0, so no version bump)
   uint32_t restUntil, playSec, lastPlayed; // rest budget; lastPlayed also restores the clock when the RTC is lost
   uint32_t dayPlaySec, playDay;            // v2: play counted on local day playDay (now / DAY_SEC)
-  uint32_t stars;                          // v3: the kid's star balance, earned and spent in any game (os/stars.h)
-  skills::Book book;                       // v4: the kid's skill ratings and today's star counters (os/skills.h)
+  uint32_t stars;                          // v3: the kid's star balance, earned and spent in any game (os/api/stars.h)
+  skills::Book book;                       // v4: the kid's skill ratings and today's star counters (os/api/skills.h)
   // v5: the Kid news this kid has seen (shell/news.h), in news.toml entry numbers: the newest the "New for" screen
   // showed, and the red dots cleared, a bit each for entries newsFrom.. newsFrom + 15 (tiles opened, spots tapped);
   // an entry before newsFrom is done. In the record, not a key of its own: these 20 bytes cost no NVS entry.

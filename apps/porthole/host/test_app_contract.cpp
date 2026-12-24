@@ -1,4 +1,4 @@
-// Self-check of the App contract (os/app.h) for every game in games/apps.h, so a new game is held to it without writing
+// Self-check of the App contract (os/api/app.h) for every game in games/apps.h, so a new game is held to it without writing
 // a test: a store name the device's key store takes, an RGB565 render() that paints the whole round screen when it
 // cannot know what the buffers hold, and a save the shell can keep and hand back. Run: make test
 #include "host/check.h"
@@ -20,7 +20,7 @@ static void forget() {   // what enter() and an indexed present leave: both pane
   g_unknown[0] = g_unknown[1] = true;
 }
 
-// One way home, every game (os/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
+// One way home, every game (os/api/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
 // house or the back arrow in white on it. The games moved to it so far, by store; every game, once all have moved.
 static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing", "kaleido", "windup", dawn::STORE};
 static bool signed565(const App& app) {
@@ -77,12 +77,16 @@ static void play(App& app, const AppEnter& e, int frames) {
 
 int main() {
   const Profile kid = {0, "Sam", 0, 7, 0};
+  const AppEnter any{};   // svc comes with every enter(): the firmware's, the sim's, a test's
+  assert(any.svc && any.svc->abi == PT_API && any.svc->size == sizeof(pt_services));
   static uint8_t blob[shell::BLOB_MAX];
   for (int i = 0; i < N_APPS; i++) {
     App& app = *APPS[i];
     const size_t ns = strlen(app.store());
     assert(strlen(app.name()) > 0 && ns > 0 && ns <= 15);   // NVS takes a namespace of at most 15 characters
     for (int j = 0; j < i; j++) assert(strcmp(app.store(), APPS[j]->store()) != 0);   // or two games share saves
+    assert(app.api() == PT_API);   // built with this image's os/api/
+    app.leave();   // before any enter() there are no services yet: nothing to stop, no crash
     g_rs = 777;
     uint32_t stars = 50;
     const SaveSlot none = {nullptr, 0};

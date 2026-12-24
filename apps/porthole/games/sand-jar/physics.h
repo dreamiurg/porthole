@@ -59,7 +59,7 @@ struct Jar {
   float gxn = 0, gyn = 1;       // gravity's direction, kept while the jar lies flat
   uint8_t upDir = 6;            // the grid direction (0 = +x, clockwise on screen) closest to straight up
   // The grid, read a dozen times per grain per step: the hottest memory here. It lives in cells (inside the Jar, so in
-  // PSRAM on the board); while the game is open, occ may point at a copy in internal RAM instead (os/fastmem.h).
+  // PSRAM on the board); while the game is open, occ may point at a copy in internal RAM instead (Game::borrow).
   int16_t cells[G * G];
   int16_t* occ = cells;
   // The grains, or (Orbits has none) the bodies and their trail light. The two share memory: the Jar is ~153 KB.

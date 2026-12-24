@@ -52,6 +52,7 @@ class Game final : public App {
   canvas::Frames<paint::MOVERS> frames_;
   uint32_t ms_ = 0, t_ = 0 /* into the phase */, winAt_ = 0, chimeAt_ = 0, levelAt_ = 0, nudgeAt_ = 0, touchAt_ = 0, gapAt_ = 0, lockedAt_ = 0, stopAt_ = 0, pressAt_ = 0, crossAt_ = 0, stepAt_ = 0;
   Save save_{};
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;
   bool stepped_ = false;        // STEP tried since the game was opened: until then it glows after a miss
   bool dirty_ = false, home_ = false, fast_ = false, nudge_ = false,

@@ -49,7 +49,7 @@ static void art() {
         }
 }
 
-// ---- the pixel gate: os/font.cpp measures and draws each string exactly as the device will ----
+// ---- the pixel gate: os/api/font.cpp measures and draws each string exactly as the device will ----
 // Tokens are filled with the widest names a kid can end up with: 11 letters for the profile name (its record holds
 // 11), NAME_LIMIT for the dog's, every letter a W. Any case is possible (a migrated Biscuit save keeps its names as
 // typed), W is the widest letter in every Biscuit font (checked below), and letters never kern in them, so no name

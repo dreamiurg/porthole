@@ -1,4 +1,4 @@
-// Self-check for the shared tilt input (os/tilt.h): the tilt away from any grip turns the way the device leans, the
+// Self-check for the shared tilt input (os/api/tilt.h): the tilt away from any grip turns the way the device leans, the
 // same amount both ways, the steady neutral ignores a jolt, and the Calibrate preview's reference follows gravity. What
 // each game does with a tilt is in its own test.
 // Run: make test

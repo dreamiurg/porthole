@@ -34,6 +34,7 @@ class Game final : public App {
   Run run_{};
   Input in_{};
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the run's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;        // AppEnter::teach
   tilt::Grav neutral_ = {0, 1000, 0};
   ui::FreshGate gate_;

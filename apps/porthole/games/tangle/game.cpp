@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "telemetry.h"
-#include "trace.h"
 
 namespace tangle {
 namespace {
@@ -11,11 +10,12 @@ const bool SOLO[MAX_PLAYERS] = {true, false, false, false};   // solo you are pl
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   rawMs_ = e.ms; ms_ = 0; seed_ = e.ms | 1; home_ = false; in_ = {};
   demo_ = e.demo; teach_ = e.teach;
   labOn_ = false; noteMs_ = 0; held_ = -1; log_ = {};
   you_ = 0; together_ = on_ = false;
-  radio_ = demo_ ? nullptr : lan::radio();   // demo mode or no radio: nullptr, never touched
+  radio_ = demo_ ? nullptr : air_.of(svc_);   // demo mode or no radio: nullptr, never touched
   party_.begin(radio_, together::GAME);
   party_.setCheck(together::valid);
   me_ = e.who ? *e.who : Profile{}; avatars_ = e.avatars; nAvatars_ = e.avatarCount; met_ = false;
@@ -237,9 +237,9 @@ void Game::win() {
   const int best = leader();
   if (teach_) teach_->done();   // a match played to its end: the card is learned
   const telemetry::Prop more[2] = {telemetry::P("together", 1L), telemetry::P("boards", (long)boards_)};
-  telemetry::roundFinished({name(), 0, best == you_ ? "won" : "lost", (long)(matchMs_ / 1000), (long)score_[you_],
-                            telemetry::P("rounds", (long)rounds_), !together_,   // together: no warm-up, nobody waits
-                            together_ ? more : nullptr, together_ ? 2 : 0});
+  telemetry::roundFinished(svc_, {name(), 0, best == you_ ? "won" : "lost", (long)(matchMs_ / 1000), (long)score_[you_],
+                                  telemetry::P("rounds", (long)rounds_), !together_,   // together: no warm-up, nobody waits
+                                  together_ ? more : nullptr, together_ ? 2 : 0});
   go(Screen::Win);
 }
 void Game::render() { paint::draw(view()); }
@@ -298,11 +298,11 @@ void Game::debugPrint() {
          "tried=%d passed=%d trace=%d]\n",
          (int)labOn_, labPage_, lab::CONTROL_NAMES[t.control], k, (int)lroundf(round_.speed),
          (int)lroundf(t.pace.hole), (unsigned)round_.gapMs, botsIn(), lab::CONTROL_NAMES[board_.control], watch_.tried,
-         watch_.passed, (int)trace::on());
+         watch_.passed, (int)tracing());
 }
 void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "title")) { endTogether(); go(Screen::Title); return; }
-  if (!strcmp(cmd, "trace")) { trace::on() = !trace::on(); return; }   // the TT lines, to stderr in the sim
+  if (!strcmp(cmd, "trace")) { if (svc_) svc_->trace_set(!tracing()); return; }   // the TT lines, to stderr in the sim
   if (!strcmp(cmd, "lab") && !together_) { openLab(); return; }
   if (!strcmp(cmd, "play")) { startMatch(); return; }
   if (!strcmp(cmd, "long") && labOn_) { round_.ms = LAB_ROUND_MAX_MS - 100; return; }   // practice about to start over

@@ -42,6 +42,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 // Every visit: the kid's own level (demo: level 1), and the Calibrate page. After all of them, level 1 again.
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   now_ = e.nowSec; ms_ = e.ms; in_ = Input{}; daylight_ = e.daylight;
   save_ = Save{};
   for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts from the first level
@@ -90,11 +91,11 @@ bool Game::goPressed() const { return screen_ == SC_DONE && pressing(GO_HX, DONE
 bool Game::leaving() {
   if (screen_ != SC_PLAY) return ui::onSign(in_);
   in_.hit(SIGN_HX - SIGN_HR, SIGN_HY - SIGN_HR, 2 * SIGN_HR, 2 * SIGN_HR);   // for the UI audit
-  return hold() >= 1;   // the ring's rule (os/ui.h), not the tracker's long press
+  return hold() >= 1;   // the ring's rule (os/api/ui.h), not the tracker's long press
 }
 float Game::hold() const { return screen_ == SC_PLAY ? hold_.ring() : 0; }
 
-// The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
+// The how-to card (os/api/howto.h): held still the ring fills; teaching, the two lines, and a tip starts play from the grip
 // the ring settled on (the tip rolls the ball: that is the lesson). Taught, a full ring starts it.
 void Game::updateCalibrate() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
@@ -109,7 +110,7 @@ void Game::updatePlay(uint32_t dt) {
   if (save_.level < level_ + 1) { save_.level = (uint8_t)(level_ + 1); dirty_ = true; }
   const uint8_t got = (uint8_t)starCount(ball_.stars);
   if (save_.stars[level_] < got) { save_.stars[level_] = got; dirty_ = true; }
-  telemetry::roundFinished({name(), level_ + 1, "won", (long)(ball_.ms / 1000), got});   // score: the level's stars
+  telemetry::roundFinished(svc_, {name(), level_ + 1, "won", (long)(ball_.ms / 1000), got});   // score: the level's stars
   if (teach_) teach_->done();   // a goal: the card goes to the ring alone
   go(SC_GOAL);
 }

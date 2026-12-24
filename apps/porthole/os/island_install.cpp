@@ -134,10 +134,8 @@ Media Install::finish(bool (*cancelled)()) {
 }
 
 Media Install::publish(bool (*cancelled)()) {
-  Path dest, old;
-  // Both names are shorter than the staging path checked by the constructor.
+  Path dest;
   filename(dest, dir_, "bin");
-  filename(old, dir_, "old");
   struct stat info;
   bool replace = !inspect(dest, info);
   if (!replace && errno != ENOENT) return Media::Write;
@@ -145,17 +143,13 @@ Media Install::publish(bool (*cancelled)()) {
     if (!S_ISREG(info.st_mode)) return Media::Write;
     Media existing = verify(dest, cancelled);
     if (existing != Media::Damaged) return existing;
-    if (!inspect(old, info) || errno != ENOENT) return Media::Write;
   }
   if (cancelled && cancelled()) return Media::Cancelled;
-  // FAT cannot rename over an existing file. Keep even a damaged copy until publication succeeds.
-  if (replace && rename(dest, old)) return Media::Write;
-  if (rename(part_, dest)) {
-    if (replace) rename(old, dest);
-    return Media::Write;
-  }
+  // FAT cannot replace in place. Only a verified bad cache can be removed.
+  // A power cut in the gap leaves the manual pack intact and permits a fresh install.
+  if (replace && unlink(dest)) return Media::Write;
+  if (rename(part_, dest)) return Media::Write;
   staged_ = false;
-  if (replace) unlink(old);
   return Media::Ready;
 }
 }  // namespace island

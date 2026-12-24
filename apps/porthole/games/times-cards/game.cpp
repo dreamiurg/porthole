@@ -67,6 +67,7 @@ void fact(char* s, size_t n, int card, bool withAnswer, bool tight = false) {
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   in_ = Input{};
   home_ = dirty_ = keep_ = false;
   ms_ = e.ms; now_ = e.nowSec; wallet_ = e.stars;
@@ -84,7 +85,7 @@ void Game::enter(const AppEnter& e) {
       keep_ = !loaded;
     }
   if (!loaded || !save_.level) { setUp(save_, startTable(e.who->age), half()); dirty_ = true; }
-  // The engine's times facts start where this deck stands: its level is known, so no calibration (os/skills.h).
+  // The engine's times facts start where this deck stands: its level is known, so no calibration (os/api/skills.h).
   skills::seed(*book_, skills::TIMES_FACTS, save_.level, true);
   clampDue(save_, half());
   if (!e.warmup) startSession(save_);   // a warm-up's card is not a sitting: the step carries on
@@ -124,20 +125,20 @@ void Game::turn() {
   go(P_ANSWER);
 }
 
-// Telemetry (os/telemetry.h): every answer, and each finished round. Nothing leaves a board where it is off.
+// Telemetry (AppEnter::svc): every answer, and each finished round. Nothing leaves a board where it is off.
 void Game::tell(int card, Grade g, bool retry, uint32_t ms) const {
   static const char* const GRADES[] = {"easy", "hard", "wrong"};
   char fact[24];
   if (isDiv(card)) snprintf(fact, sizeof fact, "%d:%d", dividendOf(card), divisorOf(card));
   else snprintf(fact, sizeof fact, "%dx%d", tableOf(card), factorOf(card));
   using telemetry::P;
-  telemetry::emit("times_cards_answer", {P("fact", fact), P("grade", GRADES[g]), P("correct", (long)(g != WRONG)),
-                                         P("ms", (long)ms), P("box", (long)save_.boxOf(card)), P("retry", (long)retry),
-                                         P("warmup", (long)(warmup_ != 0))});
+  telemetry::emit(svc_, "times_cards_answer", {P("fact", fact), P("grade", GRADES[g]), P("correct", (long)(g != WRONG)),
+                                               P("ms", (long)ms), P("box", (long)save_.boxOf(card)), P("retry", (long)retry),
+                                               P("warmup", (long)(warmup_ != 0))});
   if (!round_.done()) return;
-  telemetry::emit("level_finished", {P("game", name()), P("what", warmup_ ? "warmup" : round_.fast ? "fast_round" : "round"),
-                                     P("easy", (long)round_.easy), P("hard", (long)round_.hard), P("wrong", (long)round_.wrong),
-                                     P("level_up", (long)round_.leveledUp)});
+  telemetry::emit(svc_, "level_finished", {P("game", name()), P("what", warmup_ ? "warmup" : round_.fast ? "fast_round" : "round"),
+                                           P("easy", (long)round_.easy), P("hard", (long)round_.hard), P("wrong", (long)round_.wrong),
+                                           P("level_up", (long)round_.leveledUp)});
 }
 
 // The kid picks: graded and stored at once (the time counts from the card showing), the next card waits for the

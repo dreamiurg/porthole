@@ -9,6 +9,7 @@
 #include "race.h"
 #include "render.h"
 #include "save.h"
+#include "svc.h"
 #include "telemetry.h"
 #include "together.h"
 #include "ui.h"
@@ -44,13 +45,14 @@ class Game final : public App {
   uint8_t raceId() const { return raceId_; }   // the race together this board ran (its host's slot in the low bits)
   const howto::Card& card() const { return card_; }   // the ring page
   uint8_t buttonsShown() const { return shown_; }   // Rocket and Boost showing, a bit per item
-  bool coaching(int item) const { return coach_ & 1u << item; }   // the shared callout on that button (os/howto.h)
+  bool coaching(int item) const { return coach_ & 1u << item; }   // the shared callout on that button (os/api/howto.h)
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Screen screen_ = Screen::Tracks;
   Race race_{};
   Input in_{};
-  howto::Card card_;                     // the ring page: the how-to card (os/howto.h), its neutral the race's grip
+  howto::Card card_;                     // the ring page: the how-to card (os/api/howto.h), its neutral the race's grip
   Teach* teach_ = nullptr;
   tilt::Grav neutral_ = {0, 1000, 0};    // the race's straight ahead
   ui::FreshGate gate_;
@@ -122,7 +124,7 @@ class Game final : public App {
   int levelOn(int track) const;   // the level this kid's next race on `track` runs at
   void fresh();                   // a new run's timers and flags, then the race page
 
-  // Together: a race with up to three kids on Portholes near this one (together.h, os/party.h). game_together.cpp.
+  // Together: a race with up to three kids on Portholes near this one (together.h, os/api/party.h). game_together.cpp.
   party::Party party_;
   together::Wire wire_{};   // what this board says
   struct Mate {             // another member, by party slot: its last word (kept after it goes)
@@ -161,7 +163,8 @@ class Game final : public App {
   int16_t faceOf_[party::MAX + 1] = {};   // the avatar + 1 each slot holds, 0 none
   void togetherTick(uint32_t dt);
   void air();   // the radio off through a solo race (battery)
-  lan::Radio* radio_ = nullptr;   // lan::radio() at enter
+  svc::Radio link_;
+  lan::Radio* radio_ = nullptr;   // link_, or nullptr with no radio
   bool airOn_ = false;
   void fillWire();
   together::Stage stageNow() const;

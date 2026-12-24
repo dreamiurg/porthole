@@ -61,7 +61,7 @@ class Game final : public App {
 
  private:
   // The renderer's tables and the two wedges, taken on the first enter() (the board puts them in PSRAM). The wedge being
-  // drawn and read all over borrows internal RAM while the game is open (os/fastmem.h).
+  // drawn and read all over borrows internal RAM while the game is open (AppEnter::svc, mem_take).
   struct Render {
     Paint paint;
     Cuts cuts;
@@ -73,6 +73,7 @@ class Game final : public App {
   uint16_t* fast_ = nullptr;
   Chamber glass_;
   howto::Card card_;
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;
   bool carding_ = false, wantsHome_ = false, signTouch_ = false, sensed_ = false;
   bool cardTouch_ = false, next_ = false;                 // this press began on the card; a tap's new set is due

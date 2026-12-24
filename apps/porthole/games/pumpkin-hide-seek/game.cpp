@@ -14,6 +14,7 @@ bool tapped(const Input& in, ui::Box b) {
 }
 }  // namespace
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms;
   animationMs_ = 0;
   in_ = Input{};
@@ -44,7 +45,7 @@ bool Game::leaving() {
   hold_.step(page_ == Page::Play && ui::pressingSign(in_), ms_);
   return page_ == Page::Play ? hold_.progress() >= 1 : ui::onSign(in_);
 }
-// The how-to card (os/howto.h): held still the ring fills; teaching, the two lines, and a tip starts the round from
+// The how-to card (os/api/howto.h): held still the ring fills; teaching, the two lines, and a tip starts the round from
 // the grip the ring settled on. Taught, a full ring starts it.
 void Game::calibrate() {
   card_.step({in_.gx, in_.gy, in_.gz}, ms_, in_.tap && !ui::onSign(in_));   // a tap on the lines starts it too
@@ -78,7 +79,7 @@ void Game::play(uint32_t dt) {
     stepMs_ -= STEP_MS;
   }
   if (round_.caught || round_.won) {   // score: the candies picked up
-    telemetry::roundFinished({name(), 0, round_.won ? "won" : "lost", (long)(round_.elapsed / 1000), round_.got});
+    telemetry::roundFinished(svc_, {name(), 0, round_.won ? "won" : "lost", (long)(round_.elapsed / 1000), round_.got});
     if (teach_) teach_->done();   // a round played to its end: the card goes to the ring alone
   }
   if (round_.caught) go(Page::Catch);

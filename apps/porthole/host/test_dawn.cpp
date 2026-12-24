@@ -2,8 +2,9 @@
 #include "host/check.h"
 #include "games/dawn/art.h"
 #include "games/dawn/game.h"
+#include "host/board_svc.h"
 #include "host/chaos.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include <algorithm>
 #include <stdio.h>
 
@@ -137,6 +138,7 @@ static Book saved(Game& game) {
 struct Pair {
   chaos::Bus air;
   chaos::Port left{&air, 7}, right{&air, 2};
+  BoardSvc ownLeft{&left}, ownRight{&right};
   Game a, b;
   uint32_t ms = 0;
   InputTracker fingers[2];
@@ -159,7 +161,8 @@ struct Pair {
     }
     const Profile kid{};
     const SaveSlot blob = {&slot, sizeof slot};
-    lan::setRadio(&left); a.enter({&kid, &kid, &blob, 1});
+    AppEnter e{&kid, &kid, &blob, 1};
+    e.svc = ownLeft.svc(); a.enter(e);
     Save other;
     other.book.zone = ending ? BAKERY : start;
     other.book.visited = 1 << other.book.zone;
@@ -169,8 +172,8 @@ struct Pair {
     }
     seal(other);
     const SaveSlot second = {&other, sizeof other};
-    lan::setRadio(&right); b.enter({&kid, &kid, &second, 1});
-    lan::setRadio(nullptr);
+    e.saves = &second;
+    e.svc = ownRight.svc(); b.enter(e);
     static uint16_t fb[gfx565::W * gfx565::H];
     gfx565::target(fb);
   }

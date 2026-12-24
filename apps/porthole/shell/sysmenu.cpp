@@ -11,7 +11,7 @@
 #include "canvas.h"
 #include "launcher.h"
 #include "shell_sprites.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "timezone.h"
 
 using namespace gfx;

@@ -142,7 +142,7 @@ void trickLessonPassed(Save& s, uint32_t now, int i);
 int  learnedTrickCount(const Save& s);
 int  randomLearnedTrick(Save& s);       // one of the learned tricks at random; -1 with none
 // Puzzles and little reads: a right answer is kept and brings the dog a little closer (bond); every PUZZLES_PER_STAR
-// right puzzles or READS_PER_STAR right reads is a star for the kid's wallet (os/stars.h). Both return true when this
+// right puzzles or READS_PER_STAR right reads is a star for the kid's wallet (os/api/stars.h). Both return true when this
 // answer earned one. Little reads move a level 1..READ_LEVELS: READ_STREAK_UP right in a row up one, a miss down one,
 // never more than one below where the kid's age starts it.
 constexpr int PUZZLES_PER_STAR = 5, READS_PER_STAR = 3, LEARN_BOND = 3;

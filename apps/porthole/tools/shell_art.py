@@ -397,7 +397,7 @@ def preview(avatars, icons):
     except ImportError:
         print("Pillow missing; skipping preview")
         return
-    src = Path("os/palette.h").read_text(encoding="utf-8")
+    src = Path("os/api/palette.h").read_text(encoding="utf-8")
     pal = [int(h, 16) for h in re.findall(r"0x[0-9A-Fa-f]{6}", src[src.index("PALETTE_RGB") :])[:32]]
     # Row 1: avatars at 8x zoom. Row 2: avatars + icons at 3x (true device size), icons on a button-ish bg.
     Z, D, pad = 8, 3, 4

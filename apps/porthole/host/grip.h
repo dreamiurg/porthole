@@ -1,5 +1,5 @@
 // For the tilt games' host tests (test_tilt, test_marble, test_tiltfc): the ways a kid holds the device, and the real
-// gravity a tilt away from such a grip reads as, the inverse of tilt::from (os/tilt.h). Not built into the firmware.
+// gravity a tilt away from such a grip reads as, the inverse of tilt::from (os/api/tilt.h). Not built into the firmware.
 #pragma once
 #include <math.h>
 #include "tilt.h"

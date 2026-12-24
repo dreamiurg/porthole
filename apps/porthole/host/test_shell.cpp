@@ -3,7 +3,7 @@
 // as activity for the idle rule, the launcher's layout for every number of games, version order for wireless updates,
 // the "something new" card and the hidden system menu's way in.
 // Run: make test
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "host/check.h"
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +14,7 @@
 #include "input.h"
 #include "gfx565.h"
 #include "timezone.h"
-#include "lan.h"
+#include "installed.h"
 #include "launcher.h"
 #include "news_entries.h"
 #include "profiles.h"
@@ -908,6 +908,7 @@ struct StubApp : App {
   bool daylight = false; uint32_t* stars = nullptr;
   size_t got = 0;   // the open profile's save as the last enter handed it over (its length; 0 = none)
   void enter(const AppEnter& e) override {
+    assert(e.svc);
     entered++; daylight = e.daylight; stars = e.stars; got = 0;
     for (int i = 0; i < e.n; i++) if (e.who && e.all[i].id == e.who->id) got = e.saves[i].len;
   }
@@ -1577,7 +1578,7 @@ static void padQuickAndSlowKeys() {
   frame(sh, ms, Input{}); assert(on(sh, "launcher"));
 }
 // The board stays up for weeks and millis() wraps every 49.7 days: a deadline is told from the clock across the wrap
-// (os/ticks.h), and one nobody set again is not "still ahead" 24.8 days later, which hid the kids' code pad's keys
+// (os/api/ticks.h), and one nobody set again is not "still ahead" 24.8 days later, which hid the kids' code pad's keys
 // behind the hourglass for the 25 days after it.
 static void uptimeWraps() {
   assert(os::before(10, 20) && !os::before(20, 20) && !os::before(21, 20));
@@ -2151,7 +2152,7 @@ static void monotonicPlayDuration() {
   app.home = true; sh.update(NOW - 3600, ms += 20, Input{});
   shell::loadAll(st, p); assert(p.rec[0].dayPlaySec == 1 && p.rec[0].playSec == 1);
 }
-// A kid's stars (os/stars.h): a game gets the playing kid's balance, the shell saves it as soon as it changes (not
+// A kid's stars (os/api/stars.h): a game gets the playing kid's balance, the shell saves it as soon as it changes (not
 // a minute later), and the next kid has their own.
 static void starBalance() {
   MemStore st; static Shell sh; StubApp app("One"); App* const apps[] = {&app}; uint32_t ms = 0;
@@ -2461,7 +2462,7 @@ static void demoShow(Shell& sh, uint32_t& ms, StoreApp& rally) {
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, Input{});   // nobody there for 40 s: the attract loop
   assert(on(sh, "show"));
   Input held{}; held.gx = 600;                             // in a hand, tilted
-  frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/input.h): the games, not a game
+  frame(sh, ms, held); frame(sh, ms, held);                // picked up (two readings, os/api/input.h): the games, not a game
   assert(on(sh, "launcher") && rally.entered == was);
   for (int i = 0; i < 60 && !on(sh, "show"); i++) frame(sh, ms, held);
   assert(on(sh, "show"));
@@ -2510,7 +2511,7 @@ static void demoPosterStrip() {
   home(sh, ms, rally); poster();
   holdTitle(sh, ms, 5000); assert(on(sh, "sys_admin") && rally.entered == 1);     // held on: the way out
 }
-// Games played together are always on (os/lan.h): a fresh board, and one a grown-up had switched off on the old
+// Games played together are always on (os/api/lan.h): a fresh board, and one a grown-up had switched off on the old
 // Device 3/3 switch ("sys"/"together" 0, left in place), both give games the radio; the shell itself never starts it.
 static void raceTogether() {
   struct FakeRadio final : lan::Radio {

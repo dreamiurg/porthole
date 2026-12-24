@@ -1,12 +1,17 @@
 # Porthole: the device firmware, with Pets Club as its first game. Host simulator, pet self-test,
 # checks and coverage; firmware through PlatformIO.
 # The monorepo's root Makefile and CI call these as `make -C apps/porthole <target>`:
-#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest chaos art webemu web clean)
+#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest same chaos art webemu web clean)
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
-# launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
-# headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I.
-INCLUDES := -Ios -Ishell -I.
+# launcher; games/<name>/ compile against os/api/ only. Every directory under games/ is built in: a game includes its own
+# headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I. and, for the
+# public headers a game's own header names, -Ios/api.
+INCLUDES := -Ios -Ios/api -Ishell -I.
+# The games and add-ons. Each reaches the runtime only through os/api/ and AppEnter::svc: it compiles in every host build
+# with nothing but os/api/ and its own folder on the include path (GAME_INCLUDES below), and `make lint` holds it to that
+# (tools/boundary.py --strict).
+GAMES := $(patsubst %/,%,$(sort $(dir $(wildcard addons/*/*.cpp games/*/*.cpp))))
 # Warnings are errors in every host build: sim, snap, snap-asan, the tests and the coverage objects.
 WARNINGS := -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers
 # -ffp-contract=off: Apple clang fuses a*b+c into one FMA by default, gcc on x86 does not, so the same seeded match
@@ -19,7 +24,7 @@ CXXFLAGS ?= -std=c++2b -O1 -g
 # environment's CXXFLAGS does not turn them off. HOST_FLAGS goes into the coverage build too.
 # -funsigned-char: plain char is unsigned on the board (Xtensa) and signed on x86 and on a Mac, so a `c < 0`, a char
 # used as an index or a char widened to int would behave one way here and another on the board.
-HOST_FLAGS := $(FP) -funsigned-char $(WARNINGS) $(INCLUDES) -DHOST_BUILD -UNDEBUG
+HOST_FLAGS = $(FP) -funsigned-char $(WARNINGS) $(INCLUDES) -DHOST_BUILD -UNDEBUG
 CXXFLAGS += $(HOST_FLAGS)
 ASAN := -fsanitize=address,undefined -fno-omit-frame-pointer
 # snap-asan keeps -Wmaybe-uninitialized fatal too: under -fsanitize=bounds, gcc 13.3/14.2 flag `(this->*TABLE[i])()`
@@ -30,18 +35,19 @@ PY := ../../tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error
 # Biscuit's art generator is Node (22, pinned in /.tool-versions: a Node built on another zlib packs the art to different
 # bytes and fails --check; no npm packages), a dev-machine tool: lint skips it, loudly, where node is missing.
 NODE_ART := games/biscuit/tools/art/export-assets.mjs
-SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp) $(wildcard addons/*/*.cpp)
+OS_SRC := $(wildcard os/*.cpp os/api/*.cpp)   # the shared runtime: os/api/ is what games may use, the rest its internals
+SRC := $(OS_SRC) $(wildcard shell/*.cpp) $(wildcard games/*/*.cpp) $(wildcard addons/*/*.cpp)
 # Host self-checks: every host/test_<name>.cpp, linked with test_<name>_SRC. A new test is its file plus that one line.
 # Each is its own target (build/host/test_<name>, run by run-test_<name>), so make -j and -k work on them.
 TESTS := $(notdir $(basename $(wildcard host/test_*.cpp)))
 test_toytown_SRC :=
-test_toytown_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/toy-town-life/*.cpp)
-test_pet_SRC := $(wildcard os/*.cpp) $(wildcard games/pets-club/*.cpp)
-test_pets_learn_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_pets_uk_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_parrot_SRC := $(wildcard os/*.cpp) games/pets-club/parrot.cpp
-test_pets_books_SRC := $(wildcard os/*.cpp) games/pets-club/pet.cpp
-test_shell_SRC := $(wildcard os/*.cpp) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
+test_toytown_ui_SRC := $(OS_SRC) $(wildcard games/toy-town-life/*.cpp)
+test_pet_SRC := $(OS_SRC) $(wildcard games/pets-club/*.cpp)
+test_pets_learn_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_pets_uk_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_parrot_SRC := $(OS_SRC) games/pets-club/parrot.cpp
+test_pets_books_SRC := $(OS_SRC) games/pets-club/pet.cpp
+test_shell_SRC := $(OS_SRC) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else
 test_biscuit_SRC :=
 test_update_gate_SRC :=
@@ -49,64 +55,65 @@ test_display_frames_SRC :=
 test_touch_hold_SRC :=
 test_crumb_SRC :=
 test_update_picture_SRC :=
-test_biscuit_home_SRC := $(wildcard os/*.cpp) $(wildcard games/biscuit/*.cpp)
-test_biscuit_content_SRC := $(wildcard os/*.cpp) games/biscuit/personalize.cpp games/biscuit/art.cpp
-test_packed_image_SRC := $(wildcard os/*.cpp)
-test_gfx565_SRC := $(wildcard os/*.cpp)
-test_primitives_SRC := $(wildcard os/*.cpp)
+test_biscuit_home_SRC := $(OS_SRC) $(wildcard games/biscuit/*.cpp)
+test_biscuit_content_SRC := $(OS_SRC) games/biscuit/personalize.cpp games/biscuit/art.cpp
+test_packed_image_SRC := $(OS_SRC)
+test_gfx565_SRC := $(OS_SRC)
+test_primitives_SRC := $(OS_SRC)
 test_app_contract_SRC := $(SRC)
-test_kingdom_ui_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom/*.cpp)
-test_kingdom_art_SRC := os/gfx565.cpp os/packed_image.cpp
-test_kingdom_content_SRC := $(wildcard os/*.cpp) $(wildcard games/living-kingdom/*.cpp)
-test_kingdom_shell_SRC := $(wildcard os/*.cpp) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
-test_kingdom_reader_SRC := $(wildcard os/*.cpp) games/living-kingdom/reader.cpp
-test_marble_SRC := $(wildcard os/*.cpp) $(wildcard games/marble-kick/*.cpp)
+test_kingdom_ui_SRC := $(OS_SRC) $(wildcard games/living-kingdom/*.cpp)
+test_kingdom_art_SRC := os/api/gfx565.cpp os/api/packed_image.cpp
+test_kingdom_content_SRC := $(OS_SRC) $(wildcard games/living-kingdom/*.cpp)
+test_kingdom_shell_SRC := $(OS_SRC) $(wildcard shell/*.cpp) $(wildcard games/living-kingdom/*.cpp) games/pets-club/pet.cpp
+test_kingdom_reader_SRC := $(OS_SRC) games/living-kingdom/reader.cpp
+test_marble_SRC := $(OS_SRC) $(wildcard games/marble-kick/*.cpp)
 test_marble_bot_SRC := $(test_marble_SRC)
-# os/tilt.h is header-only
+# os/api/tilt.h is header-only
 test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
 test_facedown_SRC :=
 test_steer_SRC :=
-test_howto_SRC := $(wildcard os/*.cpp) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
-test_rimshot_SRC := $(wildcard os/*.cpp) $(wildcard games/rimshot/*.cpp)
+test_howto_SRC := $(OS_SRC) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
+test_rimshot_SRC := $(OS_SRC) $(wildcard games/rimshot/*.cpp)
 # os/battery.h is header-only
 test_battery_SRC :=
 test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
 test_crc32_SRC :=
 test_skills_SRC :=
-test_pumpkin_SRC := $(wildcard os/*.cpp) $(wildcard games/pumpkin-hide-seek/*.cpp)
-test_radar_SRC := $(wildcard os/*.cpp) $(wildcard games/plane-radar/*.cpp)
-test_spools_SRC := $(wildcard os/*.cpp)
-test_starfighter_SRC := $(wildcard os/*.cpp) $(wildcard games/starfighter/*.cpp)
+test_pumpkin_SRC := $(OS_SRC) $(wildcard games/pumpkin-hide-seek/*.cpp)
+test_radar_SRC := $(OS_SRC) $(wildcard games/plane-radar/*.cpp)
+test_spools_SRC := $(OS_SRC)
+test_starfighter_SRC := $(OS_SRC) $(wildcard games/starfighter/*.cpp)
 test_starfighter_rules_SRC := games/starfighter/rules.cpp
-test_tangle_SRC := $(wildcard os/*.cpp) $(wildcard games/tangle/*.cpp)
+test_tangle_SRC := $(OS_SRC) $(wildcard games/tangle/*.cpp)
 test_tangle_together_SRC := $(test_tangle_SRC)
 test_chaos_tangle_SRC := $(test_tangle_SRC)
-test_racing_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
+test_racing_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_racing_rules_SRC := games/racing/race.cpp games/racing/track.cpp
-test_racing_together_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
-test_chaos_rally_SRC := $(wildcard os/*.cpp) $(wildcard games/racing/*.cpp)
+test_racing_together_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
+test_chaos_rally_SRC := $(OS_SRC) $(wildcard games/racing/*.cpp)
 test_kingdom_SRC := games/living-kingdom/engine.cpp games/living-kingdom/content.cpp
-test_tiltfc_SRC := $(wildcard os/*.cpp) $(wildcard games/tilt-fc/*.cpp)
-test_sand_jar_SRC := $(wildcard os/*.cpp) $(wildcard games/sand-jar/*.cpp)
-test_kaleidoscope_SRC := $(wildcard os/*.cpp) $(wildcard games/kaleidoscope/*.cpp)
-test_invisible_life_SRC := $(wildcard os/*.cpp) $(wildcard games/invisible-life/*.cpp)
-test_times_cards_SRC := $(wildcard os/*.cpp) $(wildcard games/times-cards/*.cpp)
-test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
-test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
+test_tiltfc_SRC := $(OS_SRC) $(wildcard games/tilt-fc/*.cpp)
+test_sand_jar_SRC := $(OS_SRC) $(wildcard games/sand-jar/*.cpp)
+test_kaleidoscope_SRC := $(OS_SRC) $(wildcard games/kaleidoscope/*.cpp)
+test_invisible_life_SRC := $(OS_SRC) $(wildcard games/invisible-life/*.cpp)
+test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
+test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
+test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
-test_trip_stats_SRC := $(test_telemetry_SRC)
+test_trip_stats_SRC := $(OS_SRC)
 test_island_install_SRC := os/island_install.cpp
-test_island_SRC := $(wildcard os/*.cpp games/one-more-night/*.cpp)
-test_island_globe_SRC := $(wildcard os/*.cpp) games/one-more-night/globe.cpp
-test_island_puzzles_SRC := $(wildcard os/*.cpp) games/one-more-night/puzzles.cpp
-test_party_SRC := os/party.cpp
-test_dawn_SRC := $(wildcard os/*.cpp games/dawn/*.cpp)
+test_island_SRC := $(OS_SRC) $(wildcard games/one-more-night/*.cpp)
+test_island_globe_SRC := $(OS_SRC) games/one-more-night/globe.cpp
+test_island_puzzles_SRC := $(OS_SRC) games/one-more-night/puzzles.cpp
+test_services_SRC := $(OS_SRC)
+test_party_SRC := os/api/party.cpp
+test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
 test_dawn_world_SRC := games/dawn/world.cpp
-test_lines_SRC := os/lines.cpp os/llm.cpp
-test_chaos_party_SRC := os/party.cpp
-test_chaos_imu_SRC := $(wildcard os/*.cpp) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
+test_lines_SRC := os/lines_writer.cpp os/llm.cpp
+test_chaos_party_SRC := os/api/party.cpp
+test_chaos_imu_SRC := $(OS_SRC) $(foreach g,marble-kick tilt-fc pumpkin-hide-seek starfighter racing sand-jar invisible-life rimshot tangle,$(wildcard games/$(g)/*.cpp))
 test_saves_SRC := $(SRC)
 test_chaos_power_SRC := $(SRC)
 test_chaos_time_SRC := $(SRC)
@@ -117,7 +124,11 @@ SDL_LIBS := $(shell sdl2-config --libs 2>/dev/null)
 # Native firmware uses ROM miniz; host builds use the system zlib decoder.
 HOST_LIBS := -lz
 BUILD := build/host
-KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines.cpp, written by llm/embed.py (below, after clean)
+COV := build/coverage
+FUZZ := build/fuzz
+# Every flavor's objects: plain, sanitizers, coverage, fuzz.
+OBJ_DIRS := $(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj
+KIWI_H := llm/generated/kiwi.h   # Kiwi's model for os/lines_writer.cpp, written by llm/embed.py (below, after clean)
 
 # Every source compiles once per flavor into an object that mirrors the source tree (two games both have a pet.cpp):
 # build/host/obj (the sims and the tests), build/host/asan (snap-asan), build/coverage/obj (coverage). -MMD -MP
@@ -134,6 +145,14 @@ $(BUILD)/obj/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS))
 $(BUILD)/asan/%.o: %.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(ASAN))
+# GAME_INCLUDES: a game's own include path, in each flavor's objects.
+define GAME_INCLUDES
+$(foreach d,$(OBJ_DIRS),$(d)/$(1)/%.o): INCLUDES := -Ios/api -I$(1)
+$(BUILD)/lib$(subst /,_,$(1)).a: $(call objs,$(BUILD)/obj,$(wildcard $(1)/*.cpp))
+	rm -f $$@ && $(AR) rcs $$@ $$^
+endef
+$(foreach g,$(GAMES),$(eval $(call GAME_INCLUDES,$(g))))
+GAME_LIBS := $(foreach g,$(GAMES),$(BUILD)/lib$(subst /,_,$(g)).a)
 # HAVE_SDL only changes host/sim.cpp: the windowed sim shares every other object with snap.
 $(BUILD)/sdl/host/sim.o: host/sim.cpp Makefile
 	$(call compile,$(CXXFLAGS) $(SDL_CFLAGS) -DHAVE_SDL)
@@ -149,7 +168,7 @@ $(BUILD)/snap-asan: $(call objs,$(BUILD)/asan,$(SRC) host/sim.cpp)
 	$(CXX) $(ASAN) $^ -o $@ $(HOST_LIBS)
 sim snap snap-asan: %: $(BUILD)/%
 
-$(BUILD)/island_bench: $(call objs,$(BUILD)/obj,$(test_telemetry_SRC) host/island_bench.cpp)
+$(BUILD)/island_bench: $(call objs,$(BUILD)/obj,$(OS_SRC) host/island_bench.cpp)
 	$(CXX) $^ -o $@ $(HOST_LIBS)
 
 # The saves test once more under the sanitizers: a save's bad byte that reads past a table passes the plain build.
@@ -171,6 +190,11 @@ playtest-monkey: snap-asan
 # two, a second finger, very quick and very long presses). The nightly chaos sweep runs it.
 playtest-touch: snap snap-asan
 	PLAYTEST_TOUCH=shaky PLAYTEST_TOUCH_MONKEY=slips PLAYTEST_OUT=build/playtest-touch $(PY) tools/playtest.py
+
+# Nothing a player or a board could notice changed since BASE (default: where this branch left origin/main): the same
+# frames, telemetry and saved bytes over every scenario and a monkey per game (tools/same.py). For a refactor.
+same: snap
+	$(PY) tools/same.py $(if $(BASE),--base '$(BASE)') $(SAME_FLAGS)
 
 $(foreach t,$(TESTS),$(eval $(BUILD)/$(t): $(call objs,$(BUILD)/obj,$($(t)_SRC) host/$(t).cpp)))
 $(BUILD)/test_%:
@@ -252,7 +276,6 @@ chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
 # is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
 #   build/host/asan/test_fuzz --target rally build/fuzz/crashes/rally-crash-...   (the plain build may miss a sanitizer's find)
 # then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
-FUZZ := build/fuzz
 FUZZ_CXX ?= clang++
 FUZZ_SAN := $(ASAN) -fno-sanitize-recover=undefined
 FUZZ_SECONDS ?= 60
@@ -275,12 +298,16 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 
 # App-specific static checks. ruff/shellcheck run from the repo-root pre-commit, not here.
 # snap is here so check compiles every source (with -Werror) in seconds.
-lint: snap $(BUILD)/island_bench
+lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
+	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
+	$(PY) tools/same.py --selftest
+	$(PY) tools/boundary.py --selftest
+	$(PY) tools/boundary.py --strict
 	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
@@ -327,16 +354,15 @@ ci: lint test test-asan coverage playtest-monkey $(if $(SDL_CFLAGS)$(REQUIRE_SDL
 # number says nothing about it: the recipe prints how many lines that is.
 # Separate objects keep the .gcno/.gcda names predictable for both gcc and clang. COV_MIN: 98.52% measured
 # (gcc) on 2026-11-09 after the Pets Club farm and shelter landed; raise it as coverage grows, never lower it.
-COV := build/coverage
 COV_MIN := 98.45
 # -O1 as the plain build: the playtests take half the time of -O0, for the same line number (98.9 %, 2026-12-17).
-COV_CXXFLAGS := -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
+COV_CXXFLAGS = -std=c++2b -O1 -g --coverage $(HOST_FLAGS)
 COV_SCENARIOS := $(foreach f,$(wildcard tests/playtests/*.txt),$(if $(findstring monkey,$(f)),,$(basename $(notdir $(f)))))
 # gcovr has no switch to fail on its own (WARNING) lines, so tools/fail-on-warning.sh does it.
 # GCOVR_HITS below needs gcovr 8.3: an older gcovr on PATH is passed over for uvx.
 GCOVR ?= $(shell gcovr --version 2>/dev/null | awk 'NR==1 { split($$2, v, "."); if (v[1] > 8 || (v[1] == 8 && v[2] >= 3)) print "gcovr" }' | grep . || echo "uvx --from 'gcovr>=8.3' gcovr")
 # gcovr rejects a line hit more than 2^32 times as gcc bug 68080 (whose counts are garbage near 2^64). The RGB565 fill
-# loop in os/gfx565.cpp really runs that often: the render checks paint billions of pixels. 2^40 still catches the bug.
+# loop in os/api/gfx565.cpp really runs that often: the render checks paint billions of pixels. 2^40 still catches the bug.
 GCOVR_HITS := --gcov-suspicious-hits-threshold 1099511627776
 # A header's template or inline function is compiled once for each user. A line counts as run when any copy ran it:
 # gcovr 8.3 always counted that way, later ones count every copy apart unless told to merge.
@@ -426,12 +452,12 @@ monitor:
 clean:
 	rm -rf build
 
-# Kiwi's model as C arrays for os/lines.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
-# flavor's lines.o waits for it; its -MMD dependency file takes over after the first build.
+# Kiwi's model as C arrays for os/lines_writer.cpp (llm/embed.py; 276 KB, so written at build time, not committed). Every
+# flavor's lines_writer.o waits for it; its -MMD dependency file takes over after the first build.
 $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	$(PY) llm/embed.py
 	touch $@
-$(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
+$(foreach d,$(OBJ_DIRS),$(d)/os/lines_writer.o): $(KIWI_H)
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art island-card webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art island-card webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

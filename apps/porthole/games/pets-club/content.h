@@ -196,7 +196,7 @@ static const int NUM_WORDS = (int)(sizeof(WORDS) / sizeof(WORDS[0]));
 
 static const char* const TRICK_NAMES[8] = {"Sit", "Shake", "Speak", "Spin", "Roll Over", "Play Dead", "Beg", "Dance"};
 static const char* const HAT_NAMES[8] = {"None", "Red Bow", "Party Hat", "Glasses", "Bandana", "Crown", "Wizard Hat", "Flower"};
-// Stars for a hat not found yet (the Shop sells them, at shopPrice; os/stars.h). Gifts still bring them free, every third gift.
+// Stars for a hat not found yet (the Shop sells them, at shopPrice; os/api/stars.h). Gifts still bring them free, every third gift.
 static const uint8_t HAT_PRICES[8] = {0, 3, 4, 5, 6, 8, 10, 12};
 // Collars (Stats > Shop > Collars): recolors of the band and tag tools/art.py paints on every dog. Red is the one every
 // dog has, free. A locked one needs its sticker first: unlocks follow what the kid keeps, never today's hearts.

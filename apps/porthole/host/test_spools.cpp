@@ -8,7 +8,7 @@
 #include <string>
 #include "bambu.h"
 #include "host/spool_tags.h"
-#include "spools.h"
+#include "spool_scanner.h"
 
 static int checks = 0;
 using namespace spooltags;
@@ -79,38 +79,11 @@ static void junk() {
   CHECK(bambu::decode(b, in) && !strcmp(in.material, "PL?A??x") && in.type[0] == '?');
 }
 
-using Stored = std::map<std::string, std::string>;
-struct MemFlash final : spool::Flash {
-  Stored m;
-  int saves = 0;
-  bool full = false;
-  size_t load(const char* ns, const char* key, void* buf, size_t max) override {
-    auto it = m.find(std::string(ns) + "/" + key);
-    if (it == m.end() || it->second.size() > max) return 0;
-    memcpy(buf, it->second.data(), it->second.size());
-    return it->second.size();
-  }
-  bool save(const char* ns, const char* key, const void* d, size_t n) override {
-    if (full) return false;
-    saves++;
-    m[std::string(ns) + "/" + key] = std::string((const char*)d, n);
-    return true;
-  }
-  void erase(const char* ns, const char* key) override { m.erase(std::string(ns) + "/" + key); }
-};
-
-struct FakeServer final : spool::Server {
-  bool on = false;
-  void start() override { on = true; }
-  void stop() override { on = false; }
-  spool::Lan state(char* a, size_t n) override { snprintf(a, n, "porthole.local"); return on ? spool::LAN_SERVING : spool::LAN_OFF; }
-};
-
 struct Bench {
   FakeReader r;
   MemFlash f;
   FakeServer srv;
-  spool::Station& st = *new spool::Station;   // 14 KB: not on the stack
+  spool::Scanner& st = *new spool::Scanner;   // 14 KB: not on the stack
   uint32_t ms = 1000, now = 1790000000;
   Bench() { st.attach(&r, &f, &srv); st.load(); }
   ~Bench() { delete &st; }

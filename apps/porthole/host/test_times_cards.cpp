@@ -734,7 +734,7 @@ static void pages() {
   CHECK(on(g, "cards_ask"));
   for (int i = 1; i < ROUND + 1; i++) answerRight(g);   // the rest, and the missed card's second look
   CHECK(on(g, "cards_done") && g.save().answers == ROUND + 1 && g.save().step >= 1);
-  CHECK(wallet > 7 || book.carry > 0);   // a finished round pays toward the kid's shared stars (os/skills.h: points carry)
+  CHECK(wallet > 7 || book.carry > 0);   // a finished round pays toward the kid's shared stars (os/api/skills.h: points carry)
   CHECK(g.takeSave(&data, &len, true));
   uint8_t saved[sizeof(Save)]; const size_t savedLen = len; memcpy(saved, data, len);
   settle(g);

@@ -11,9 +11,11 @@ enum class Action : uint8_t { Miss, Hint, Turn, Swap, Spin, Retry, Inspect, Pain
 
 class TripStats {
  public:
-  void open(uint32_t run, uint32_t ms, const View& first) {
+  void open(const pt_services* svc, uint32_t run, uint32_t ms, const View& first) {
     *this = {};
-    if (run > INT32_MAX) return;
+    if (!svc || !run || run > INT32_MAX) return;
+    svc_ = svc;
+    period_ = svc->personal_period();
     run_ = run;
     since_ = ms;
     view_ = first;
@@ -40,8 +42,8 @@ class TripStats {
  private:
   bool active() {
     // A trip that saw stats off or anonymous stays silent until the next open.
-    const auto* q = telemetry::slot();
-    if (!q || q->config().level != telemetry::PERSONAL) run_ = 0;
+    if (!run_) return false;
+    if (!period_ || svc_->personal_period() != period_) run_ = 0;
     return run_ != 0;
   }
   bool anyFrom(Action first) const {
@@ -52,12 +54,12 @@ class TripStats {
   void visit(uint32_t ms, const char* to, const char* via, unsigned marks) {
     using telemetry::P;
     if (marks > 5) { run_ = 0; return; }
-    telemetry::emit("island_visit", {P("rev", 1L), P("run", run_), P("step", step_),
+    telemetry::emit(svc_, "island_visit", {P("rev", 1L), P("run", run_), P("step", step_),
                                      P("scene", view_.scene), P("goal", view_.goal), P("mode", view_.mode),
                                      P("to", to), P("via", via), P("marks", marks), P("secs", (ms - since_) / 1000),
                                      P("miss", count(Action::Miss)), P("hints", count(Action::Hint))});
     if (anyFrom(Action::Turn)) {   // Miss and Hint are already on the visit.
-      telemetry::emit("island_actions", {P("run", run_), P("step", step_),
+      telemetry::emit(svc_, "island_actions", {P("run", run_), P("step", step_),
                                          P("turns", count(Action::Turn)), P("swaps", count(Action::Swap)),
                                          P("spins", count(Action::Spin)), P("retries", count(Action::Retry)),
                                          P("inspect", count(Action::Inspect)), P("paint", count(Action::Paint)),
@@ -69,6 +71,8 @@ class TripStats {
     else step_++;
   }
 
+  const pt_services* svc_ = nullptr;
+  uint32_t period_ = 0;
   View view_{};
   std::array<uint16_t, (unsigned)Action::Reveal + 1> counts_{};
   uint32_t run_ = 0, step_ = 0, since_ = 0;

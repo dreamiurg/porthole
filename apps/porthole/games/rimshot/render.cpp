@@ -82,7 +82,7 @@ void button(Box b, const char* label, bool pressed) {
   frame(b, pressed);
   text(label, b.x + b.w / 2, b.y + (b.h - 10) / 2, 2, INK);
 }
-// The how-to card (os/howto.h) in the arcade's colors and its own 3x5 font, in capitals, drawn on the panel over the
+// The how-to card (os/api/howto.h) in the arcade's colors and its own 3x5 font, in capitals, drawn on the panel over the
 // expanded field: 5 panel px a dot for the hold line, 4 for the rest, so a five-word line fits the glass.
 void cardText(const char* s, int cx, int y, uint16_t c, bool big) {
   const int sc = big ? 5 : 4, w = textWidth(s, sc), x = cx - w / 2;

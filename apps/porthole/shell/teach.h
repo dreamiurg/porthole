@@ -1,4 +1,4 @@
-// When a game teaches itself (the how-to card, os/howto.h): every open in demo mode; on a profile until that profile
+// When a game teaches itself (the how-to card, os/api/howto.h): every open in demo mode; on a profile until that profile
 // finishes its first round of the game, and again after AWAY_DAYS away from it. No switch and nothing by age or profile.
 // What each kid has done is one blob a kid in nvs2 (os/nvs_stores.h), "howto"/"s<id>": a row per game, by a tag of the
 // game's store name (its store never changes; a label may). The shell opens it with the game and is the game's Teach.

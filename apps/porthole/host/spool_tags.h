@@ -1,10 +1,13 @@
 // Spool tags without hardware: synthetic Bambu-style MIFARE Classic dumps (the RFID-Tag-Guide's block layout, made-up
 // spools, keys from a made-up salt, never Bambu's) and a Reader that answers like the board's, a step at a time. The
-// sim's `spool` commands and host/test_spools.cpp use them. Header-only.
+// sim's `spool` commands, host/test_spools.cpp and host/test_services.cpp use them. Header-only.
 #pragma once
+#include <stdio.h>
 #include <string.h>
+#include <map>
+#include <string>
 #include "bambu.h"
-#include "spools.h"
+#include "spool_scanner.h"
 
 namespace spooltags {
 
@@ -129,6 +132,34 @@ class FakeReader final : public spool::Reader {
   bool pending_ = false;
   const Dump* listed_ = nullptr;   // the tag the last find() selected
   int sector_ = -1;
+};
+
+// A flash that keeps what it is given, and the server on the home network.
+using Stored = std::map<std::string, std::string>;
+struct MemFlash final : spool::Flash {
+  Stored m;
+  int saves = 0;
+  bool full = false;
+  size_t load(const char* ns, const char* key, void* buf, size_t max) override {
+    auto it = m.find(std::string(ns) + "/" + key);
+    if (it == m.end() || it->second.size() > max) return 0;
+    memcpy(buf, it->second.data(), it->second.size());
+    return it->second.size();
+  }
+  bool save(const char* ns, const char* key, const void* d, size_t n) override {
+    if (full) return false;
+    saves++;
+    m[std::string(ns) + "/" + key] = std::string((const char*)d, n);
+    return true;
+  }
+  void erase(const char* ns, const char* key) override { m.erase(std::string(ns) + "/" + key); }
+};
+
+struct FakeServer final : spool::Server {
+  bool on = false;
+  void start() override { on = true; }
+  void stop() override { on = false; }
+  spool::Lan state(char* a, size_t n) override { snprintf(a, n, "porthole.local"); return on ? spool::LAN_SERVING : spool::LAN_OFF; }
 };
 
 }  // namespace spooltags

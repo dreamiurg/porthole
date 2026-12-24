@@ -84,8 +84,13 @@ void realPack(const char* source) {
   std::fstream(part, std::ios::in | std::ios::out).put('X');  // Damage a flushed block on disk.
   CHECK(tx.finish(nullptr) == Media::Damaged);
   checkReader('b');
+  fs::path previous = cache;
+  previous.replace_extension("old");
+  std::ofstream(previous) << "interrupted";
   transfer(tx, source);
   CHECK(tx.finish(nullptr) == Media::Ready);
+  CHECK(fs::file_size(previous) == 11);
+  CHECK(fs::remove(previous));
   CHECK(fs::file_size(cache) == PACK_BYTES);
   checkReader('I');
   fs::path keep = dir / "keep";

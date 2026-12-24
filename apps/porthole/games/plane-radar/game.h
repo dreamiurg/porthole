@@ -7,7 +7,7 @@
 #include "ui.h"
 
 namespace radar {
-// The live scope around the device's home (air::Feed), or a note while there is nothing to show. A tap on the scope
+// The live scope around the device's home (AppEnter::svc's air_*), or a note while there is nothing to show. A tap on the scope
 // steps the range; the middle button opens the menu (which way is up, range, what the labels show). While a kid is
 // being taught (AppEnter::teach) it opens under the how-to card: a tap and the scope is theirs. Each kid's
 // settings are saved; home is the device's, set by a grown-up and kept by the feed.
@@ -33,6 +33,7 @@ class Game final : public App {
   int ageSec() const;   // whole seconds since the planes were fetched: they are drawn flown on that far
 
  private:
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   air::Snapshot snap_;
   Save save_{};
   Input in_;

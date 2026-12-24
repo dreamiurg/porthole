@@ -76,13 +76,14 @@ void Game::load(bool forward) {
   card_ = t().card(replay_);
   globe_.close();
   failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
-  if (failed_) media_ = packStatus();
+  if (failed_) media_ = album_.status();
   preview_ = !failed_ && album_.extra() && !interactive(card_);
   if (interactive(card_)) puzzles_.reset(puzzle(card_));
 }
 void Game::enter(const AppEnter& e) {
   // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
-  if (active_) { cancelPack(); album_.close(); stats_ = TripStats{}; }
+  if (active_) { album_.cancel(); album_.close(); stats_ = TripStats{}; }
+  album_.bind(e.svc);
   ms_ = e.ms;
   save_ = fresh;
   mode_ = "new";
@@ -101,20 +102,20 @@ void Game::enter(const AppEnter& e) {
   }
   load(false);
   active_ = true;
-  if (!e.demo) stats_.open(runId(), ms_, view());
+  if (!e.demo) stats_.open(e.svc, album_.runId(), ms_, view());
 }
 void Game::leaveAt(uint32_t ms, const char* why) {
   if (!active_) return;
   stats_.close(ms, why);
   active_ = false;
-  cancelPack();
+  album_.cancel();
   album_.close();
   globe_.close();
   failed_ = true;
 }
 void Game::leave() { leaveAt(ms_, "home"); }
 bool Game::wantsHome() {
-  if (home_ && media_.busy() && !cancelPack()) return false;
+  if (home_ && media_.busy() && !album_.cancel()) return false;
   const bool home = home_;
   home_ = false;
   return home;
@@ -193,7 +194,7 @@ void Game::perform(Command k) {
     stats_.note(Action::Inspect);
     t().detail = k == K::Stripes ? 1 : 2;
     card_ = t().card(replay_);
-    if (!album_.load(card_, false)) { failed_ = true; media_ = packStatus(); stats_.show(ms_, view(), "choose"); }
+    if (!album_.load(card_, false)) { failed_ = true; media_ = album_.status(); stats_.show(ms_, view(), "choose"); }
     return;
   }
   if (k == K::Rethink) stats_.note(Action::Retry);
@@ -247,8 +248,8 @@ void Game::retry(const Input& in) {
     return;
   }
   if (!media_.busy()) return;
-  pollPack();
-  media_ = packStatus();
+  album_.poll();
+  media_ = album_.status();
   if (media_.busy()) return;
   if (media_.state == Media::Ready || media_.state == Media::Cancelled) load(false);
   block_ = in.down;

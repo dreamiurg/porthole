@@ -16,6 +16,7 @@ bool press(const Input& in, const ui::Box& b) { return in.hit(b.x, b.y, b.w, b.h
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   now_ = e.nowSec; rawMs_ = e.ms; ms_ = runs_ = 0;
   seed_ = (e.ms ^ e.nowSec * 2654435761u) | 1;   // the clock too: after a power cycle the boot's ms repeats
   daylight_ = e.daylight; news_ = e.news; home_ = gripLost_ = wasFirst_ = false; in_ = {}; callMs_ = 0;
@@ -26,7 +27,7 @@ void Game::enter(const AppEnter& e) {
   duo_ = host_ = raced_ = gone_ = late_ = false; wire_ = {}; notice_[0] = 0; wallet_ = e.stars; book_ = e.book;
   visit_ = {}; item_ = {}; rankUp_ = -1; starsGot_ = 0;
   avatars_ = e.avatars; nAvatars_ = e.avatarCount;
-  radio_ = lan::radio();
+  radio_ = link_.of(svc_);
   party_.begin(radio_, together::GAME);   // on the track cards, says this kid is here (Together)
   party_.setCheck(together::valid);
   avatar_ = e.who ? e.who->avatar : 0;
@@ -112,9 +113,9 @@ void Game::countFinish() {
   if (duo_) raceTelemetry(more);
   const uint8_t place = duo_ ? placeOf(party_.selfIndex()) : race_.place;
   const uint32_t ms = duo_ && line_[party_.selfIndex()] ? line_[party_.selfIndex()] : race_.car[PLAYER].finishMs;   // what Results shows
-  telemetry::roundFinished({name(), race_.level, place == 1 ? "won" : "done", (long)(ms / 1000),
-                            place, telemetry::P("track", (long)track_), !duo_,   // together: no warm-up, the party waits for nobody
-                            duo_ ? more : nullptr, duo_ ? 4 : 0});
+  telemetry::roundFinished(svc_, {name(), race_.level, place == 1 ? "won" : "done", (long)(ms / 1000),
+                                  place, telemetry::P("track", (long)track_), !duo_,   // together: no warm-up, the party waits for nobody
+                                  duo_ ? more : nullptr, duo_ ? 4 : 0});
 }
 
 // Once per finish: the kid's own record for this track, kept only when it improves, and the rivals' next level. A
@@ -285,8 +286,8 @@ void Game::updateBuy() {
     const uint32_t had = purse::balance(wallet_);
     if (garage::buy(save_, wallet_, item_, visit_)) {
       dirtyNow();
-      telemetry::emit("bought", {telemetry::P("game", name()), telemetry::P("item", garage::name(item_)),
-                                 telemetry::P("cost", (long)(had - purse::balance(wallet_)))});
+      telemetry::emit(svc_, "bought", {telemetry::P("game", name()), telemetry::P("item", garage::name(item_)),
+                                       telemetry::P("cost", (long)(had - purse::balance(wallet_)))});
     }
     go(Screen::Shop);
   } else if (ui::clicked(in_, paint::BUY_NO) || ui::onSign(in_)) go(Screen::Shop);
@@ -301,7 +302,7 @@ void Game::updateBoard() {
   else if (ui::onSign(in_)) go(Screen::Tracks);
 }
 
-// The ring page is the how-to card (os/howto.h): held like a wheel and still, its ring fills; a flat or implausible
+// The ring page is the how-to card (os/api/howto.h): held like a wheel and still, its ring fills; a flat or implausible
 // pose pauses it. Full, a race not taught counts down by itself (together: this kid is ready); a taught one shows its two
 // lines and starts on the first turn of the wheel. Its neutral is the race's straight ahead.
 void Game::updateCalibrate() {
@@ -374,7 +375,7 @@ bool Game::onCallout(int item) const {
   return x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1;
 }
 // A hidden button (a very first race) shows with the first charge of its kind. While the game teaches, each button
-// gets the shared callout (os/howto.h) the first time it can be used solo, Rocket's only once Boost's is gone.
+// gets the shared callout (os/api/howto.h) the first time it can be used solo, Rocket's only once Boost's is gone.
 void Game::calloutStep() {
   coach_ = 0;
   for (int i : {BOOST, ROCKET}) {

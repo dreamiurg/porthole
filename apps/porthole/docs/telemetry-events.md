@@ -1,6 +1,6 @@
 # Telemetry events
 
-What a board sends when "Usage stats" is on (`os/telemetry.h`, root `AGENTS.md` rule 4), and how a game gets it.
+What a board sends when "Usage stats" is on (`os/telemetry_queue.h`, root `AGENTS.md` rule 4), and how a game gets it.
 Every event is sent with `$lib = 'porthole'`.
 
 Every event carries `app_version`, `device` (the board's id: a one-way hash of the chip's factory
@@ -89,7 +89,7 @@ Nothing about the kid; personal level only. Design: `docs/superpowers/specs/2026
 
 ## One line per game: rounds
 
-A game with rounds, races, matches or levels calls `telemetry::roundFinished()` when one ends:
+A game with rounds, races, matches or levels calls `telemetry::roundFinished(svc_, {...})` when one ends:
 
 - `round_finished` {game, level, result, secs, score, + one of the game's own}: `result` is `won`, `lost` or `done`
   (no winner, or no losing); `level` how hard it was; `score` the game's own measure. A teaching
@@ -234,8 +234,8 @@ The standalone browser chapter sends no events. Rehearsals stay local.
 
 ## Adding an event
 
-- Use `telemetry::emit(name, {telemetry::P(key, value)...})`: a literal name, literal keys, a short text or a number.
-  It is a no-op when telemetry is off or in the sim and tests.
+- Use `telemetry::emit(svc_, name, {telemetry::P(key, value)...})` (`svc_`: the `AppEnter::svc` the game was handed): a literal name, literal keys, a short text or a number.
+  It is a no-op when telemetry is off or in the sim and tests. The shell and the firmware call `telemetry::emit(name, ...)` (`os/telemetry_queue.h`).
 - Never a name, a typed word that could be one, or anything a kid typed.
 - Prefer what the shell already sends; a new event answers a question the ones here cannot.
 - Add it to this page in the same change. The anonymous level keeps only `device_started`, `game_opened`,

@@ -32,7 +32,7 @@ constexpr uint16_t GOOD = rgb(0x3caa50), MISS = rgb(0xd25a46), GOLD = rgb(0xffc8
 constexpr uint16_t SPARK_COLORS[4] = {GOLD, GLOW, rgb(0x9be6a0), rgb(0xffa0c8)};
 constexpr uint16_t KEY = 0xF81F;   // tools/invisible_art.py KEY: a clear pixel of an item
 // Logical px (physical / 3). The home button sits where every game has it.
-constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/ui.h)
+constexpr int HOME_CX = ui::SIGN_CX, HOME_CY = ui::SIGN_CY, HOME_HIT_R = ui::SIGN_HIT_R;   // the shared sign (os/api/ui.h)
 constexpr ui::Box CITY_BTN[CITY_COUNT] = {{23, 62, 54, 22}, {83, 62, 54, 22}, {23, 87, 54, 22}, {83, 87, 54, 22}};
 // Physical px from here on. The bins of the film frame as tools/invisible_art.py places them (BINS), standing on
 // y = 372, labels under.
@@ -158,6 +158,7 @@ constexpr howto::Look LOOK = {CREAM, GOLD, MUTED, INK, rgb(0x8cc8e6), rgb(0xf0c8
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms;
   seed_ ^= e.ms * 2654435761u + e.nowSec + 1;
   demo_ = e.demo; teach_ = e.teach;
@@ -292,7 +293,7 @@ void Game::next() {
   screen_ = SC_DONE;
   gate_.shown(ms_);
   if (teach_) teach_->done();   // a round played to its end: the card is learned
-  telemetry::roundFinished({name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
+  telemetry::roundFinished(svc_, {name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
 }
 
 // The falling item: tilt steers it, a finger drags it, a tap sends it down fast over the bin nearest the tap. Left

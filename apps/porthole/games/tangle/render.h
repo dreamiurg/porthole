@@ -31,7 +31,7 @@ constexpr ui::Box labBox(int b) {
 constexpr int LOBBY_ROWS = 3;              // the other boards a lobby lists (a party is four)
 
 enum class Page : uint8_t { Title, Count, Play, Over, Win, Lobby, Lab, Card };   // Card: the how-to card
-// The how-to card's lines (os/howto.h): held like a wheel, or (the Lab's TOUCH, USE THESE) a finger.
+// The how-to card's lines (os/api/howto.h): held like a wheel, or (the Lab's TOUCH, USE THESE) a finger.
 constexpr howto::Lines LINES = {"Turn to turn.", "Tap to hop.", howto::WHEEL};
 constexpr howto::Lines TOUCH_LINES = {"Drag to steer.", "", howto::TAP};
 struct View {

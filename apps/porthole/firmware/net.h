@@ -2,9 +2,8 @@
 // Design: docs/superpowers/specs/2026-10-17-wireless-updates-design.md. Settings live in NVS namespace "sys".
 #pragma once
 #include <stdint.h>
-#include "air.h"
-#include "lan.h"
-#include "spools.h"
+#include "installed.h"
+#include "spool_scanner.h"
 #include "system.h"
 
 #ifndef PORTHOLE_VERSION
@@ -66,7 +65,7 @@ class Updater final : public shell::System {
   bool saveHome(const shell::Home& h) override;   // also serial L
   bool startLookup(const char* address) override;
   int lookupResult(shell::Home& out) override;
-  // Telemetry (os/telemetry.h): the menu sets the level; serial Y takes the SD file's text ("off" turns it off).
+  // Telemetry (os/telemetry_queue.h): the menu sets the level; serial Y takes the SD file's text ("off" turns it off).
   shell::TelemetryStatus telemetryStatus() override;
   bool setTelemetryLevel(uint8_t level) override;
   bool setTelemetry(const char* text);
@@ -87,7 +86,7 @@ class Radar final : public air::Feed {
   bool spot(double* lat, double* lon) override;
 };
 
-// Games played together (os/party.h, Rally's race together): ESP-NOW broadcasts to the boards nearby, as one more radio
+// Games played together (os/api/party.h, Rally's race together): ESP-NOW broadcasts to the boards nearby, as one more radio
 // job. While a game wants it (started) and the screen is lit, a core-0 task puts wifi in station mode on channel 1
 // without joining any network and moves frames between the air and two small rings in PSRAM; the game reads and
 // writes those from the main loop. It lets go when the game stops it or the screen goes dark, so updates still run.
@@ -102,7 +101,7 @@ class Nearby final : public lan::Radio {
   int8_t rssi() override;
 };
 
-// The Spools app's export (os/spools.h): while the app is open and the screen lit, one more radio job joins the saved
+// The Spools app's export (os/spool_scanner.h): while the app is open and the screen lit, one more radio job joins the saved
 // wifi and serves the scan log on port 80 as /spools.json and /spools.csv, named porthole-<4 hex>.local over mDNS.
 class SpoolServer final : public spool::Server {
  public:

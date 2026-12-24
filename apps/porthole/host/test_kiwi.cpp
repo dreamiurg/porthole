@@ -9,7 +9,7 @@
 #include <string>
 #include <fstream>
 #include <thread>
-#include "lines.h"
+#include "lines_writer.h"
 #include "games/kiwi/game.h"
 #include "games/kiwi/generated/words.h"
 #include "games/kiwi/tiles.h"

@@ -1,5 +1,6 @@
 // A tiny real ISL2 file exercises the board's reader without staging a chapter on the build host.
 #include "host/check.h"
+#include "telemetry_queue.h"
 #include "games/one-more-night/game.h"
 #include "gfx565.h"
 #include "island_install.h"
@@ -77,6 +78,7 @@ struct Pack {
 
 void badBlocks(Pack& pack) {
   Album album;
+  album.bind(pt_services_table());
   auto& e = pack.index[int(C::Cover)];
   const auto good = e;
   e.base[9].offset = UINT32_MAX;
@@ -101,6 +103,22 @@ void badBlocks(Pack& pack) {
   album.suspend();
   CHECK(album.load(C::Compare) && album.extra()[0] == 0x2345);
   CHECK(album.load(C::Paint) && album.extra()[276 * 113 - 1] == 0x7777);
+}
+
+void packServices() {
+  pt_services svc = *pt_services_table();
+  Album album;
+  svc.size = offsetof(pt_services, island_run);  // A board built before the pack service.
+  album.bind(&svc);
+  CHECK(!album.load(C::Cover) && !album.runId() && album.cancel());
+
+  svc.size = sizeof svc;
+  svc.island_run = [] { return 77u; };
+  svc.island_read = [](void*, uint32_t, void*, uint32_t) -> int32_t { return 0; };
+  static bool repair = false;
+  svc.island_repair = [] { repair = true; };
+  album.bind(&svc);
+  CHECK(album.runId() == 77 && !album.load(C::Cover) && !repair);  // An I/O error bypasses repair.
 }
 
 void earlyTravel() {
@@ -305,6 +323,7 @@ void offlineFallback(Pack& pack) {
   pack.write(Pack::None, manual.c_str());
   pack.write(Pack::BadCRC, cache.c_str());
   Album album;
+  album.bind(pt_services_table());
   CHECK(album.load(C::Cover) && !packStatus().busy());
   album.close();
 
@@ -536,6 +555,7 @@ int main() {
   offlineFallback(pack);
   retry(pack);
   badBlocks(pack);
+  packServices();
   restore();
   earlyTravel();
   optionalStops();

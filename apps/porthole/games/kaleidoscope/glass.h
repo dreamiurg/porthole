@@ -1,5 +1,5 @@
 // Kaleidoscope's glass: the five sets, the chamber the pieces drift in, and the picture. A frame is two passes, each
-// split over the board's two cores by rows (os/both.h): the wedge between two mirrors is drawn once, smooth, into a
+// split over the board's two cores by rows (os/api/both.h): the wedge between two mirrors is drawn once, smooth, into a
 // small texture (Wedge), and every row of the panel is then folded out of it (fold), a straight walk through the texture
 // per mirror. No game state here beyond the glass, no allocation; deterministic. Lengths are panel px.
 #pragma once

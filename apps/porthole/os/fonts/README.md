@@ -2,7 +2,7 @@
 
 Andika Bold is SIL's typeface for children who are learning to read: single-storey a, clear
 letter shapes and wide spacing. Every game draws the Ukrainian text of its exercises (words,
-syllables, short reads) in Andika through `os/uk_fonts.h`, at 24, 48 and 88 px, while its own
+syllables, short reads) in Andika through `os/api/uk_fonts.h`, at 24, 48 and 88 px, while its own
 frame, buttons and English labels keep the game's typography.
 
 The bundled TTF comes from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/andika).
@@ -13,7 +13,7 @@ Copyright (c) 2004-2022 SIL International; see [OFL.txt](OFL.txt). Firmware uses
 tables directly; it does not load a font file or download anything at runtime.
 
 The tables cover printable ASCII plus the Ukrainian alphabet (А–Я without Ё Ы Э Ъ, with Ґ Є І Ї)
-and both apostrophes (U+02BC, U+2019). To regenerate `os/uk_fonts.h`, run from `apps/porthole/`
+and both apostrophes (U+02BC, U+2019). To regenerate `os/api/uk_fonts.h`, run from `apps/porthole/`
 with Node and Python installed:
 
 ```sh

@@ -38,6 +38,7 @@ class Game final : public App {
   paint::Map map_;
   Steering steering_;
   howto::Card card_;        // the Hold page: the how-to card; its ring's grip is the game's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;  // AppEnter::teach
   Input in_;
   ui::FreshGate gate_;

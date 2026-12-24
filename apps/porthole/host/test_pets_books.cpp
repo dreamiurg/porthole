@@ -1,6 +1,6 @@
 // Self-check for Pets Club's two bookshelves (games/pets-club/books.h): every Ukrainian string measured in Andika with
-// os/font.cpp in the box the reader draws it in, the shelf for a level, the paws, the skim check, and a book's answer
-// weighed by its length in the skills engine (os/skills.h).
+// os/api/font.cpp in the box the reader draws it in, the shelf for a level, the paws, the skim check, and a book's answer
+// weighed by its length in the skills engine (os/api/skills.h).
 // Run: make test
 #include "host/check.h"
 #include <stdio.h>

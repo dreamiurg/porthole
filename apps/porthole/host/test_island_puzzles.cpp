@@ -1,5 +1,6 @@
 // Exercise the physical puzzle gestures through the same tracker as the board.
 #include "host/check.h"
+#include "telemetry_queue.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -76,7 +77,7 @@ static void saveValidation() {
 
 static void tileGestures() {
   Play f(Puzzles::TILES);
-  f.stats.open(1, 0, {"tiles", "workshop", "new", 1});
+  f.stats.open(pt_services_table(), 1, 0, {"tiles", "workshop", "new", 1});
   base[pos(108, 154)] = 1;
   base[pos(241, 154)] = 2;
   f.draw();
@@ -125,7 +126,7 @@ static void solveTiles() {
 
 static void mural() {
   Play f(Puzzles::PAINT);
-  f.stats.open(2, 0, {"paint", "mural", "new", 4});
+  f.stats.open(pt_services_table(), 2, 0, {"paint", "mural", "new", 4});
   f.draw();
   CHECK(frame[pos(240, 290)] == 0xffff);
   CHECK(f.touch(true, 45, 96) == Puzzles::CHANGED);
@@ -156,7 +157,7 @@ static void mural() {
 
 static void boat() {
   Play f(Puzzles::BOAT);
-  f.stats.open(3, 0, {"boat", "photo", "new", 2});
+  f.stats.open(pt_services_table(), 3, 0, {"boat", "photo", "new", 2});
   f.draw();
   const auto top = pos(137, 211);
   CHECK(frame[top] == 0xffff);
@@ -198,7 +199,7 @@ static void balcony() {
 
 static void compare() {
   Play f(Puzzles::COMPARE);
-  f.stats.open(4, 0, {"compare", "photo", "new", 3});
+  f.stats.open(pt_services_table(), 4, 0, {"compare", "photo", "new", 3});
   f.draw();
   CHECK(frame[pos(150, 222)] == 0xffff && frame[pos(330, 222)] == 0);
   f.drag(80, 104, 140, 101);

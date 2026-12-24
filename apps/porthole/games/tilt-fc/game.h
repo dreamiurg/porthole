@@ -45,12 +45,13 @@ class Game final : public App {
   bool daylight_ = false;                    // AppEnter::daylight
   uint32_t pressMs_ = 0;          // when the finger last went down (Input::heldMs is 0 by the release)
   Input in_{};
-  ui::FreshGate gate_;            // stepping onto the court or off it ignores touches for a moment (os/ui.h)
+  ui::FreshGate gate_;            // stepping onto the court or off it ignores touches for a moment (os/api/ui.h)
   ui::Hold hold_;                 // the leave sign held during play
   Screen screen_ = SC_CALIBRATE;
   tilt::Grav neutral_ = {0, 0, -1000};   // gravity as the kid held the device when the match started
   Vec tilt_{};                    // this frame's tilt away from it (milli-g)
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the match's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;        // AppEnter::teach
   bool demo_ = false;             // AppEnter::demo: teaches every time
   Match match_{};
@@ -58,7 +59,7 @@ class Game final : public App {
   bool tapPending_ = false;       // a press not yet played (a frame too short for a step)
   uint32_t seed_ = 0;             // the visit's: when it began
   uint16_t matchNo_ = 0;          // matches started this visit: with seed_, the seed of the next one
-  // What each of the panel's two buffers holds (os/canvas.h): this page, its movers (players, ball, the aim spot, the
+  // What each of the panel's two buffers holds (os/api/canvas.h): this page, its movers (players, ball, the aim spot, the
   // clock; the Calibrate arrow) as boxes with keys, and the rest of its state as `look` (the score, the countdown, a
   // pressed sign, the hold).
   static constexpr int MAX_MOVERS = PLAYERS + 3;

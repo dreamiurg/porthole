@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("PLAYTEST_OUT") or ROOT / "build" / "playtest").resolve()
 SNAP = Path(os.environ.get("PLAYTEST_SNAP") or ROOT / "build" / "host" / "snap").resolve()
 TIMEOUT_SCALE = float(os.environ.get("PLAYTEST_TIMEOUT_SCALE") or 1)
-_pal = (ROOT / "os/palette.h").read_text()
+_pal = (ROOT / "os/api/palette.h").read_text()
 
 
 def _block(pattern: str, text: str) -> str:
@@ -498,8 +498,9 @@ def collect_results(path, cwd, res, out, checks):
             check_result(res, kind, data, where, output)
 
 
-def play(path, cwd, res, start):
-    binary, limit = sim_for(path), scenario_limit(path)
+def expand(path, run_sim):
+    """The scenario as a plain sim script, and its checks [(id, where, kind, data)]. run_sim(lines) plays a script so far
+    and returns its output: the directives that need live state read their answers from it."""
     lines, checks = [], []
 
     def query(cmd, where, kind, data=None):
@@ -509,7 +510,7 @@ def play(path, cwd, res, start):
         return qid
 
     def run(extra=()):
-        return run_script([str(binary), *touch_args(path)], cwd, lines + list(extra), start + limit, limit)
+        return run_sim(lines + list(extra))
 
     for no, raw in unroll(path.read_text()):
         w = raw.split()
@@ -530,7 +531,17 @@ def play(path, cwd, res, start):
             lines.extend(wait_until(arg, where, lambda poll: segments(run(poll))))
         else:
             lines.append(raw.strip())
-    collect_results(path, cwd, res, run(), checks)
+    return lines, checks
+
+
+def play(path, cwd, res, start):
+    binary, limit = sim_for(path), scenario_limit(path)
+
+    def run_sim(lines):
+        return run_script([str(binary), *touch_args(path)], cwd, lines, start + limit, limit)
+
+    lines, checks = expand(path, run_sim)
+    collect_results(path, cwd, res, run_sim(lines), checks)
 
 
 def ui_count(r, sev):

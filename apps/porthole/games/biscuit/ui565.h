@@ -1,5 +1,5 @@
 // Biscuit's widgets on the RGB565 surface: the look of its LVGL build (paper, ink, soft purple/peach/sage buttons with
-// a 1 px line and radius 7), as plain functions. Stateless like os/ui.h, but split in two: update() asks tapped(),
+// a 1 px line and radius 7), as plain functions. Stateless like os/api/ui.h, but split in two: update() asks tapped(),
 // render() draws (pressed while the finger is on it). Never draw from update(): on the device the RGB565 target is
 // only handed over for render(), and between frames it is the buffer on the glass. Hit boxes are logical, so the UI
 // audit sees every region; drawing is physical px.

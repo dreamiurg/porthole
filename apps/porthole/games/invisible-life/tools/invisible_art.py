@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Invisible Life art: art/frames + art/items -> generated/art_data.inc (zlib RGB565, os/packed_image.h).
+"""Invisible Life art: art/frames + art/items -> generated/art_data.inc (zlib RGB565, os/api/packed_image.h).
 
 The backdrop is a frame of the film the game is drawn from (used with the author's permission), scaled to the round
 screen with the sky carried up above it; the bin labels and the title are baked in as chunky pixel lettering like the

@@ -1,5 +1,5 @@
 // Rimshot is steered by tilting the board (a user decision of 2026-12-12): no finger on the glass moves the paddle.
-// The read (filter, grip, axes, curve) is os/steer.h, shared by the tilt-steered games; the mapping and every number are here.
+// The read (filter, grip, axes, curve) is os/api/steer.h, shared by the tilt-steered games; the mapping and every number are here.
 // Why these schemes and values: games/rimshot/AGENTS.md, "Tilt".
 //
 // Both grips steer by position. Drop the right edge to move right, return to level for centre.

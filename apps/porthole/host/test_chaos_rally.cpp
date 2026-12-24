@@ -20,6 +20,7 @@
 #include <vector>
 #include "gfx565.h"
 #include "games/racing/game.h"
+#include "host/board_svc.h"
 #include "host/chaos.h"
 #include "host/touch_noise.h"
 
@@ -79,6 +80,7 @@ struct Kid {
   chaos::Port port;
   chaos::Link link;
   Old old{&link};
+  BoardSvc own{&link};
   std::unique_ptr<Game> g;
   InputTracker tracker;
   Profile who;
@@ -204,10 +206,11 @@ Kid::Kid(Room& r, int i, uint32_t addr, uint32_t c0, uint32_t per)
   snprintf(who.name, sizeof who.name, "%s", NAMES[i]);
   g = std::make_unique<Game>();
   old.lobby = r.oldLobby;
-  lan::setRadio(i == r.old ? (lan::Radio*)&old : &link);
+  if (i == r.old) own.use(&old);
   gfx565::target(FB.data());
-  g->enter(AppEnter{&who, &who, racedSave(), 1, 1000000, clock0, false, &wallet, AVATARS, 4});
-  lan::setRadio(nullptr);
+  AppEnter e{&who, &who, racedSave(), 1, 1000000, clock0, false, &wallet, AVATARS, 4};
+  e.svc = own.svc();
+  g->enter(e);
 }
 
 constexpr uint32_t OLD_PCT = 15, FIFTH_PCT = 15, PAUSE_PCT = 15;
@@ -399,7 +402,7 @@ uint32_t raceOf(const Kid& a, const paint::Duo& d) {
 
 // The finish: everyone on Results agrees on every finisher's place, nobody in a race shares one, stars once each. Five
 // boards can lock as two parties, two races each with a 1st: a split, counted. One race split in two fails in every
-// room unless a board went dark (os/party.h heals a party split by a lost host); sides split before GO race apart by
+// room unless a board went dark (os/api/party.h heals a party split by a lost host); sides split before GO race apart by
 // design. A shared or disputed place fails in every room where boards must agree.
 // A board went dark: woken after the others had gone, it may race in a second party, which is fair.
 // Or the host lost power while a kid was paused (the paired pause): the others may each carry on as their own race.

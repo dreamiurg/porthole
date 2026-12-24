@@ -1,4 +1,4 @@
-// Self-check for the shared tilt steering (os/steer.h): one spike never reaches a game, the smoother follows a real
+// Self-check for the shared tilt steering (os/api/steer.h): one spike never reaches a game, the smoother follows a real
 // turn, the grip is read from the neutral, the wheel's roll and the hand's tip read back in degrees from any grip, the
 // curve has its dead zone and saturates, and the neutral settles only on a still hold. What each game does with a
 // steer is in its own test.

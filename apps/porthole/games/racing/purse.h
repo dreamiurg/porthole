@@ -1,6 +1,6 @@
 // Every star Rally touches, in one place: the kid's balance, a garage purchase and its Undo, and what a finish pays.
-// The shell keeps the wallet (os/stars.h, AppEnter::stars); the skills engine caps what games that teach nothing pay a
-// day (os/skills.h earnForPlay, PLAY_DAY across all of them, kept in the kid's AppEnter::book). Header-only.
+// The shell keeps the wallet (os/api/stars.h, AppEnter::stars); the skills engine caps what games that teach nothing pay a
+// day (os/api/skills.h earnForPlay, PLAY_DAY across all of them, kept in the kid's AppEnter::book). Header-only.
 #pragma once
 #include <stdint.h>
 #include "day.h"

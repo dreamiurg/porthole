@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
-#include "island_card.h"
+#include "island.h"
+#include "services.h"
 #include "cards.h"
 
 namespace island {
@@ -8,6 +9,11 @@ namespace island {
 class Album {
  public:
   ~Album() { suspend(); }
+  void bind(const pt_services* svc);
+  PackStatus status() const;
+  uint32_t runId() const { return svc_ ? svc_->island_run() : 0; }
+  void poll() const { if (svc_) svc_->island_poll(); }
+  bool cancel() const { return !svc_ || svc_->island_cancel(); }
   bool load(Card card, bool preview = true);
   void suspend();
   void close();
@@ -24,7 +30,8 @@ class Album {
   std::unique_ptr<Entry[]> entries_;
   std::unique_ptr<uint16_t[]> image_, targets_, extra_, animation_;
   std::unique_ptr<uint8_t[]> buffer_;
-  FILE* file_ = nullptr;
+  const pt_services* svc_ = nullptr;
+  void* file_ = nullptr;
   bool hints_ = false;
   bool manual_ = false, damaged_ = false, requested_ = false;
   uint32_t length_ = 0, frames_[172]{};

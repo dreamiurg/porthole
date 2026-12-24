@@ -1,4 +1,4 @@
-// Bad air for games played together, seeded and replayable: one fault layer under any lan::Radio (os/lan.h), so the
+// Bad air for games played together, seeded and replayable: one fault layer under any lan::Radio (os/api/lan.h), so the
 // unit tests' in-memory bus and the sim's UDP link (SimLan) run the same profiles. A Link wraps the radio a board
 // uses and does to its incoming frames what a room does: loss, fades that take a run of frames (Gilbert-Elliott),
 // links that are worse one way than the other, late frames and frames out of order, duplicates, a small receive

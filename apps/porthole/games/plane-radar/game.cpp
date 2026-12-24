@@ -11,6 +11,7 @@ bool onSign(int x, int y) { return within(x, y, ui::SIGN_CX, ui::SIGN_CY, ui::SI
 }  // namespace
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   in_ = Input{};
   home_ = dirty_ = false;
   snap_ = air::Snapshot{};
@@ -31,8 +32,7 @@ void Game::enter(const AppEnter& e) {
 void Game::go(Page p) {
   page_ = p;
   double lat = 0, lon = 0;   // home can't change while the menu is open: its words once, on the way in
-  air::Feed* f = air::feed();
-  if (p == P_MENU) spotText(f && f->spot(&lat, &lon), lat, lon, spot_, sizeof spot_);
+  if (p == P_MENU && svc_) spotText(svc_->air_spot(&lat, &lon), lat, lon, spot_, sizeof spot_);
   frames_.reset();
   gate_.shown(ms_);
 }
@@ -40,12 +40,10 @@ void Game::go(Page p) {
 void Game::setRange(int r) {
   if (r != save_.range) dirty_ = true;
   save_.range = (uint8_t)r;
-  if (air::Feed* f = air::feed()) f->start(fetchKm(r));
+  if (svc_) svc_->air_start(fetchKm(r));
 }
 
-void Game::leave() {
-  if (air::Feed* f = air::feed()) f->stop();
-}
+void Game::leave() { if (svc_) svc_->air_stop(); }
 
 bool Game::clicked(const ui::Box& b) const { return ui::clicked(in_, b); }
 
@@ -84,8 +82,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   in_ = in;
   gate_.filter(in_, ms);
-  if (air::Feed* f = air::feed()) f->read(snap_);
-  else snap_.state = air::S_OFF;
+  if (svc_) svc_->air_read(reinterpret_cast<pt_sky*>(&snap_));   // the same bytes: os/services.cpp checks it
   if (snap_.gen != gen_) { gen_ = snap_.gen; fetchMs_ = ms; }
   switch (page_) {
     case P_SCOPE: scope(); break;

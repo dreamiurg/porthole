@@ -31,14 +31,15 @@
 #include "battery.h"
 #include "crc32.h"
 #include "gfx565.h"
+#include "host/board_svc.h"
 #include "host/chaos.h"
 #include "party.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "timezone.h"
 
 namespace fuzz {
 
-// Every blob the board keeps ends in a crc32 of all the bytes before it (os/save.h and the "sys" keys alike), so a
+// Every blob the board keeps ends in a crc32 of all the bytes before it (os/api/save.h and the "sys" keys alike), so a
 // random byte would only ever meet the crc check. Where the input says so, the harness puts the crc right first, as
 // another firmware or a bad field would look: the loader itself has to refuse what makes no sense.
 inline void reseal(uint8_t* b, size_t n) {
@@ -135,6 +136,7 @@ inline void party(const uint8_t* d, size_t n) {
 struct Racer {
   chaos::Port port;
   Tamper radio;
+  BoardSvc own{&radio};
   racing::Game g;
   InputTracker tracker;
   Profile who;
@@ -144,11 +146,11 @@ struct Racer {
     static const gfx::Sprite avatars[2] = {{20, 20, px[0]}, {20, 20, px[1]}};
     snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
-    lan::setRadio(&radio);
     static const racing::Save raced = [] { racing::Save v{}; v.finishes = 1; racing::seal(v); return v; }();
     static const SaveSlot slot{&raced, sizeof raced};   // raced before: Rally opens on the track cards
-    g.enter(AppEnter{&who, &who, &slot, 1, 1000000, ms, false, &wallet, avatars, 2});
-    lan::setRadio(nullptr);   // each Game keeps the radio it entered with
+    AppEnter e{&who, &who, &slot, 1, 1000000, ms, false, &wallet, avatars, 2};
+    e.svc = own.svc();
+    g.enter(e);
   }
   void frame(bool down, const ui::Box& b, bool draw) {
     static std::vector<uint16_t> fb(480 * 480);
@@ -186,6 +188,7 @@ inline TangleLearned learned;
 struct Tangler {
   chaos::Port port;
   Tamper radio;
+  BoardSvc own{&radio};
   tangle::Game g;
   InputTracker tracker;
   Profile who;
@@ -193,11 +196,10 @@ struct Tangler {
   Tangler(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed), who{(uint8_t)i, {}, (uint8_t)i, 18, 0} {
     snprintf(who.name, sizeof who.name, "%s", i ? "Oki" : "Sam");
     bus.ports.push_back(&port);
-    lan::setRadio(&radio);
     AppEnter e{&who, &who, nullptr, 1, 1790000000u, ms, false};
     e.teach = &learned;   // the title, not the how-to card: TOGETHER is on it
+    e.svc = own.svc();
     g.enter(e);
-    lan::setRadio(nullptr);   // each Game keeps the radio it entered with
   }
   void frame(bool down, const ui::Box& b, bool draw) {
     static std::vector<uint16_t> fb(480 * 480);

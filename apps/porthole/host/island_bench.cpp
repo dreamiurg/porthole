@@ -1,5 +1,6 @@
 // A local rehearsal runs browser decisions through the same bounded queue as a board.
 // The request bodies go to stdout only, with a synthetic clock and no credentials.
+#include "telemetry_queue.h"
 #include <cstdio>
 #include <iostream>
 #include <sstream>
@@ -27,7 +28,7 @@ bool view(std::istringstream& in) {
   if (!(in >> v.scene >> v.goal >> v.mode >> v.marks >> via) || v.marks > 5) return false;
   if (via == "open") {
     // Missing pagehide simulates a power cut. Do not invent a close.
-    trip.open(++run, ms, v.view());
+    trip.open(pt_services_table(), ++run, ms, v.view());
     playing = true;
   } else if (playing) trip.show(ms, v.view(), via.c_str());
   else return false;

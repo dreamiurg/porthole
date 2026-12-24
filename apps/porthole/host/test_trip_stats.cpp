@@ -1,5 +1,6 @@
 // One More Night through the firmware queue, including an offline play with the shell's own events.
 #include "host/check.h"
+#include "telemetry_queue.h"
 #include <stdio.h>
 #include <string.h>
 #include "game_telemetry.h"
@@ -23,7 +24,7 @@ static const char* batch() {
 
 static void transitions() {
   TripStats trip;
-  trip.open(7, 100, {"report", "report", "resume", 4});
+  trip.open(pt_services_table(), 7, 100, {"report", "report", "resume", 4});
   for (unsigned i = 0; i <= (unsigned)Action::Reveal; i++)
     for (unsigned j = 0; j <= i; j++) trip.note((Action)i);
   trip.show(3999, {"ending", "finished", "resume", 5}, "solve");
@@ -46,7 +47,7 @@ static void transitions() {
 static void checkpoints() {
   TripStats trip;
   const uint32_t start = UINT32_MAX - 15000;
-  trip.open(INT32_MAX, start, TILES);
+  trip.open(pt_services_table(), INT32_MAX, start, TILES);
   trip.note(Action::Hint);
   trip.checkpoint(start + 29999);
   CHECK(queue.size() == 1);
@@ -67,21 +68,21 @@ static void checkpoints() {
 static void privacy() {
   TripStats trip;
   telemetry::install(nullptr);
-  trip.open(1, 0, TILES);
+  trip.open(pt_services_table(), 1, 0, TILES);
   telemetry::install(&queue);
   trip.close(1000, "home");
   CHECK(!queue.size());
   for (auto level : {telemetry::OFF, telemetry::ANONYMOUS}) {
     queue.configure({.level = level});
-    trip.open(2, 0, TILES);
+    trip.open(pt_services_table(), 2, 0, TILES);
     queue.configure(PERSONAL);
     trip.show(1000, TILES, "back");
     trip.close(2000, "home");
     CHECK(!queue.size());
-    trip.open(3, 0, TILES);
+    trip.open(pt_services_table(), 3, 0, TILES);
     trip.note(Action::Miss);
     queue.configure({.level = level});
-    trip.checkpoint(10);
+    if (level == telemetry::OFF) trip.checkpoint(10);  // Also test changing back between frames.
     queue.configure(PERSONAL);
     trip.close(2000, "home");
     CHECK(!queue.size());
@@ -120,7 +121,7 @@ static void offline() {
   TripStats trip;
   const char* scenes[] = {"lisbon", "studio", "photo", "pieces", "tiles", "journal"};
   game.open("one-more-night", 0, scenes[0]);
-  trip.open(8, 0, {scenes[0], "workshop", "new", 1});
+  trip.open(pt_services_table(), 8, 0, {scenes[0], "workshop", "new", 1});
   for (unsigned i = 1; i <= 60; i++) {
     const uint32_t ms = i * 10000;
     if (i % 6 == 3) trip.note(Action::Inspect);

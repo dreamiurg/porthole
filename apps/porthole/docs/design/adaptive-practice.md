@@ -95,7 +95,7 @@ count, before the crc. Saves stay append-only; a v3 save gets its levels from th
 ## Times Cards: chosen answers, timed grades (2026-11-16)
 
 Built after playtest feedback: the self-grade was easy to tap through, and difficulty moved only
-between sessions. What changed, and why (the rules in full are in `games/times-cards/AGENTS.md`):
+between sessions. What changed, and why (the rules in full are in `games/times-cards/deck.h`):
 
 | Rule | Why | Source |
 |---|---|---|
