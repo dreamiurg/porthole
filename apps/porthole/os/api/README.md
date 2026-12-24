@@ -5,15 +5,23 @@ input and motion, time, save helpers, the how-to card, skills and stars, and the
 `lan.h`, `air.h`, `lines.h`, `spools.h`, `trace.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
 the sim use it, a game never does. `python3 tools/boundary.py` shows what each game includes.
 
+The Makefile's `STRICT` lists the games that already keep to it: each compiles on the host with only this folder and its
+own on the include path, and `make lint` fails on anything else it reaches (an include, an `extern`, a call to a global
+service). In a strict game a save helper is `#include <save.h>`: quoted, it would find the game's own `save.h`.
+
 `os/<name>.h` is a one-line forward to `os/api/<name>.h`, so the include paths from before the split still work. New
 code outside the games may use either; a new public header goes here, with no forward.
 
 ## Services
 
 `services.h` is every device service a game may call, as one plain-C table of function pointers: telemetry, the radio
-between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell hands it to each game as
-`AppEnter::svc`. New code calls that table; the C++ calls in the headers above reach the same services and stay until
-the last game has moved over. `svc.h` is the table's radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game was built.
+between boards, Radar's aircraft, Kiwi's lines, the spool scanner, the loan of internal RAM and the trace. The shell
+hands it to each game as `AppEnter::svc`, and new code calls it there. Two helpers wrap it: `telemetry.h` sends an event
+or a round with the usual props (`telemetry::emit(svc, ...)`, `telemetry::roundFinished(svc, ...)`), and `svc.h` is its
+radio as the `lan::Radio` that `party.h` takes. Read `abi` and `size` before using an entry added later than the game
+was built.
+
+The C++ calls without `svc` in the headers above reach the same services and stay until the last game has moved over.
 
 ## Version
 
