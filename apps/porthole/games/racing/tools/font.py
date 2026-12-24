@@ -16,6 +16,9 @@ from pathlib import Path
 from PIL import Image, ImageFont
 from PIL import __version__ as PILLOW
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from fontpack import Bitmap, rows4  # noqa: E402
+
 GAME = Path(__file__).resolve().parents[1]
 TTF = GAME / "art/fonts/RussoOne-Regular.ttf"
 OUT = GAME / "fonts.h"
@@ -23,15 +26,7 @@ PINNED = "12.3.0"
 # The Ukrainian alphabet, ascending (os/api/font.h looks extras up in order): profile names reach the boards and the join card.
 EXTRAS = (0x404, 0x406, 0x407, *range(0x410, 0x42A), 0x42C, *range(0x42E, 0x44A), 0x44C, 0x44E, 0x44F, 0x454, 0x456, 0x457, 0x490, 0x491)
 SIZES = (("SMALL", 22), ("LABEL", 28), ("BIG", 44), ("GIANT", 64))  # px: body text, buttons, HUD numbers, countdown
-
-
-def pack4(values):
-    out = []
-    for i in range(0, len(values), 2):
-        hi = values[i]
-        lo = values[i + 1] if i + 1 < len(values) else 0
-        out.append(hi << 4 | lo)
-    return out
+RUNS = ("BIG", "GIANT")  # packed: fontpack.py says when to
 
 
 def rows(kind, name, values):
@@ -42,7 +37,8 @@ def rows(kind, name, values):
 def face_lines(name, size):
     face = ImageFont.truetype(str(TTF), size, layout_engine=ImageFont.Layout.BASIC)
     ascent, descent = face.getmetrics()
-    bitmap, glyphs = [], [(0, 0, 0, 0, 0, 0)]
+    runs, glyphs = Bitmap(), [(0, 0, 0, 0, 0, 0)]
+    bitmap = runs.data
     for code in (*range(32, 127), *EXTRAS):
         mask, offset = face.getmask2(chr(code), mode="L", anchor="ls")
         image = Image.frombytes("L", mask.size, bytes(mask))
@@ -53,9 +49,13 @@ def face_lines(name, size):
             continue
         image = image.crop(box)
         left, top = offset[0] + box[0], offset[1] + box[1]
-        glyphs.append((len(bitmap), adv, image.width, image.height, left, -top - image.height))
-        # each glyph starts on a byte: os/api/font.cpp reads its rows from bitmapIndex, high nibble first
-        bitmap.extend(pack4([(v * 15 + 127) // 255 for v in image.tobytes()]))
+        coverage = [(v * 15 + 127) // 255 for v in image.tobytes()]
+        if name in RUNS:
+            index = runs.add(coverage, image.width)
+        else:  # each glyph starts on a byte: os/api/font.cpp reads its rows from bitmapIndex, high nibble first
+            index = len(bitmap)
+            bitmap.extend(rows4(coverage))
+        glyphs.append((index, adv, image.width, image.height, left, -top - image.height))
     out = rows("uint8_t", f"{name}_BITMAP", bitmap) + [f"inline constexpr font::Glyph {name}_GLYPHS[] = {{"]
     out += ["  {" + ",".join(map(str, g)) + "}," for g in glyphs]
     out += ["};", f"inline constexpr font::Font {name} = {{{name}_BITMAP,{name}_GLYPHS,EXTRAS,{len(EXTRAS)},NO_CLASS,NO_CLASS,NO_KERN,0,{ascent + descent},{descent}}};"]
