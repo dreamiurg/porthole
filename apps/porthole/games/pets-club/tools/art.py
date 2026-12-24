@@ -1394,8 +1394,8 @@ def emit(check=False):
 
 # ---------------------------------------------------------------- preview sheet
 def palette():
-    """os/palette.h's PALETTE_RGB, so the sheet shows the colors the panel does."""
-    block = Path("os/palette.h").read_text(encoding="utf-8").split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
+    """os/api/palette.h's PALETTE_RGB, so the sheet shows the colors the panel does."""
+    block = Path("os/api/palette.h").read_text(encoding="utf-8").split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
     return [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{6})", block)]
 
 

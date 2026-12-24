@@ -2,7 +2,7 @@
 // readable blocks say (material, colours, weight, diameter, temperatures, production date, tray UID). The HKDF salt is
 // Bambu's and is not in this repository: a board takes it once over serial (`spoolkey`, firmware/main.cpp) and keeps it
 // in nvs2. Block layout from the public RFID-Tag-Guide (github.com/Bambu-Research-Group/RFID-Tag-Guide); no code from
-// anywhere else. Pure, so the host tests run it. Used by os/spools.h.
+// anywhere else. Pure, so the host tests run it. Used by os/spool_scanner.h.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

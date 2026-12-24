@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "app.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 namespace record {
 inline FILE* out = nullptr;   // nullptr: not recording

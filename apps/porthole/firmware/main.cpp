@@ -15,7 +15,7 @@
 #include "nvs.h"
 #include "pn532.h"
 #include "shell.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "timezone.h"
 #include "trace.h"
 #include "update_picture.h"
@@ -41,7 +41,7 @@ struct SpoolFlash final : spool::Flash {
 static SpoolFlash g_spoolFlash;
 static pn532::Reader g_spoolReader;
 static net::SpoolServer g_spoolServer;
-static spool::Station& g_station = psram::make<spool::Station>();
+static spool::Scanner& g_station = psram::make<spool::Scanner>();
 static App* g_apps[MAX_APPS];
 static uint8_t g_appIds[MAX_APPS];
 static net::Updater g_sys;
@@ -239,7 +239,7 @@ void setup() {
   g_station.attach(&g_spoolReader, &g_spoolFlash, &g_spoolServer);
   g_station.load();
   const bool reader = pn532::probe();
-  spool::setStation(reader ? &g_station : nullptr);   // no reader, no Spools app
+  spool::setScanner(reader ? &g_station : nullptr);   // no reader, no Spools app
   Serial.printf("[spools] reader=%d count=%d key=%d\n", reader, g_station.log().count(), g_station.hasSalt());
   const int nApps = boardApps(g_apps, g_appIds);
   g_shell.begin(g_store, g_apps, nApps, &g_sys, g_appIds);   // first boot after Pets Club: its houses become profiles here

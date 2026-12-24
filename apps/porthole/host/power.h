@@ -15,7 +15,7 @@
 #include "nvs_stores.h"
 #include "teach.h"
 #include "profiles.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 namespace power {
 using Bytes = std::vector<uint8_t>;

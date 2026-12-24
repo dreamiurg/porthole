@@ -3,8 +3,8 @@
 
   python3 tools/boundary.py
 
-Headers: the distinct headers included from outside the game's folder. Outside os/: those of them that are not the
-shared runtime's (the shell's, the firmware's, another game's), which no game may include. Extern: declarations that
+Headers: the distinct headers included from outside the game's folder. Not public: those of them that are not in os/api/
+(or its forwards in os/): the runtime's internals, the shell's, the firmware's, another game's. No game may include one. Extern: declarations that
 reach past the headers. Services: uses of the runtime services that sit behind a global today.
 """
 
@@ -41,10 +41,10 @@ def measure(game):
 
 
 def main():
-    print(f"{'game':<27}{'headers':>8}{'outside os/':>13}{'extern':>8}  services")
+    print(f"{'game':<27}{'headers':>8}{'not public':>13}{'extern':>8}  services")
     for game in sorted([*ROOT.glob("games/*/"), *ROOT.glob("addons/*/")]):
         outside, externs, uses = measure(game)
-        strays = sorted(h for h in outside if not h.startswith("os/"))
+        strays = sorted(h for h in outside if not (h.startswith("os/") and (ROOT / "os/api" / Path(h).name).exists()))
         used = ", ".join(f"{s} {uses[s]}" for s in SERVICES if uses[s])
         print(f"{game.relative_to(ROOT).as_posix():<27}{len(outside):>8}{len(strays):>13}{len(externs):>8}  {used or '-'}")
         for note in strays + externs:

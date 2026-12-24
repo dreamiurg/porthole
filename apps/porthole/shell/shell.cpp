@@ -7,7 +7,7 @@
 #include "news_entries.h"
 #include "save.h"
 #include "shell_sprites.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 using namespace gfx;
 using shell::Record;
@@ -225,7 +225,7 @@ void Shell::select(int id) {
   news_.load(*st_, prof_, id);
   go(restingNow() ? SH_REST : !demo_ && newsDue() ? SH_NEWS : SH_LAUNCHER);   // news waits out a rest; a demo guest has none
 }
-// The kid's player id (os/telemetry.h): from the profile and the device's secret, never stored and never the name; the
+// The kid's player id (os/telemetry_queue.h): from the profile and the device's secret, never stored and never the name; the
 // owner labels the ids in their own dashboard.
 void Shell::tellPlayer() {
   if (!telemetry::active()) return;

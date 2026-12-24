@@ -450,7 +450,7 @@ Day / evening / night are palette variants applied at flip time (always day once
 ## Layout
 
 ```
-os/                shared, platform-independent runtime: renderer (gfx.cpp), input, palette, font
+os/                shared, platform-independent runtime; os/api/ is what a game may use: renderer (gfx.cpp), input, palette, font
 shell/             who's playing, profiles, the launcher, rest screens, save migrations
 games/pets-club/   Pets Club: pet simulation (pet.cpp), screens (game.cpp), stories & words
                    (content*.h), generated sprites (sprites.h), and its tools: pixel-art rig

@@ -2,7 +2,7 @@
 """Every game's (and add-on's) launcher picture: games/<game>/art/launcher.png -> games/<game>/launcher_icon.h.
 
 The launcher (shell/launcher.h) shows six games a page as picture tiles, ICON_W x ICON_H inside a 1 px border, in the
-shell's indexed 32-color palette (os/palette.h). Each PNG came from Codex's built-in image generator, with that game's
+shell's indexed 32-color palette (os/api/palette.h). Each PNG came from Codex's built-in image generator, with that game's
 own screen attached so the picture keeps the game's look (prompts: docs/launcher/README.md). The picture is center
 cropped to the tile's shape, every source pixel is mapped to its nearest palette color by a weighted distance, and
 each cell takes the color most of its pixels voted for: integer math only, so --check is byte-identical on every machine. Needs Pillow.
@@ -28,7 +28,7 @@ GAMES = sorted(
 
 
 def palette():
-    block = (ROOT / "os/palette.h").read_text().split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
+    block = (ROOT / "os/api/palette.h").read_text().split("PALETTE_RGB[C_COUNT] = {")[1].split("};")[0]
     return [tuple(bytes.fromhex(v)) for v in re.findall(r"0x([0-9A-Fa-f]{6})", block)]
 
 

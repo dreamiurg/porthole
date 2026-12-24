@@ -8,7 +8,7 @@
 #include <string>
 #include "bambu.h"
 #include "host/spool_tags.h"
-#include "spools.h"
+#include "spool_scanner.h"
 
 static int checks = 0;
 using namespace spooltags;
@@ -110,7 +110,7 @@ struct Bench {
   FakeReader r;
   MemFlash f;
   FakeServer srv;
-  spool::Station& st = *new spool::Station;   // 14 KB: not on the stack
+  spool::Scanner& st = *new spool::Scanner;   // 14 KB: not on the stack
   uint32_t ms = 1000, now = 1790000000;
   Bench() { st.attach(&r, &f, &srv); st.load(); }
   ~Bench() { delete &st; }

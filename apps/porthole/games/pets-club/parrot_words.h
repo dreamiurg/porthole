@@ -4,7 +4,7 @@
 //
 // Ukrainian, standard (not Russian): nouns in the nominative, commands in the form people say to a dog, and every
 // line written whole by hand (nothing is built by grammar rules). The bubble draws them with the 8x8 font's Ukrainian
-// glyphs (os/font8x8_uk.h), which has no U+02BC, so the apostrophe is ASCII. The word list was checked by a Ukrainian
+// glyphs (os/api/font8x8_uk.h), which has no U+02BC, so the apostrophe is ASCII. The word list was checked by a Ukrainian
 // speaker before it shipped.
 #pragma once
 #include <stdint.h>

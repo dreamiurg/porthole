@@ -158,7 +158,7 @@ GAMES = {
         None,  # material names come off the tags: every ASCII glyph
     ),
     "uk": Game(
-        "os/uk_fonts.h",
+        "os/api/uk_fonts.h",
         "ukfont",
         "Andika Bold",
         "Copyright (c) 2004-2022 SIL International (http://www.sil.org/).",

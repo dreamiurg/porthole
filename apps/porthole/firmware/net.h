@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "air.h"
 #include "lan.h"
-#include "spools.h"
+#include "spool_scanner.h"
 #include "system.h"
 
 #ifndef PORTHOLE_VERSION
@@ -65,7 +65,7 @@ class Updater final : public shell::System {
   bool saveHome(const shell::Home& h) override;   // also serial L
   bool startLookup(const char* address) override;
   int lookupResult(shell::Home& out) override;
-  // Telemetry (os/telemetry.h): the menu sets the level; serial Y takes the SD file's text ("off" turns it off).
+  // Telemetry (os/telemetry_queue.h): the menu sets the level; serial Y takes the SD file's text ("off" turns it off).
   shell::TelemetryStatus telemetryStatus() override;
   bool setTelemetryLevel(uint8_t level) override;
   bool setTelemetry(const char* text);
@@ -101,7 +101,7 @@ class Nearby final : public lan::Radio {
   int8_t rssi() override;
 };
 
-// The Spools app's export (os/spools.h): while the app is open and the screen lit, one more radio job joins the saved
+// The Spools app's export (os/spool_scanner.h): while the app is open and the screen lit, one more radio job joins the saved
 // wifi and serves the scan log on port 80 as /spools.json and /spools.csv, named porthole-<4 hex>.local over mDNS.
 class SpoolServer final : public spool::Server {
  public:

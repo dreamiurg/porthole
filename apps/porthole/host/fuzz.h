@@ -33,7 +33,7 @@
 #include "gfx565.h"
 #include "host/chaos.h"
 #include "party.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 #include "timezone.h"
 
 namespace fuzz {

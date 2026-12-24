@@ -20,7 +20,7 @@ BOXES = dict(page=(122, 7), title=(108, 2), question=(116, 2), answer=(102, 2), 
 
 
 def load_font():
-    src = Path("os/font8x8_basic.h").read_text(encoding="utf-8")
+    src = Path("os/api/font8x8_basic.h").read_text(encoding="utf-8")
     rows = re.findall(r"\{\s*((?:0x[0-9A-Fa-f]{2},?\s*){8})\}", src)
     glyphs = [[int(v, 16) for v in re.findall(r"0x[0-9A-Fa-f]{2}", r)] for r in rows][:128]
     widths = []

@@ -16,7 +16,7 @@
 #include "gfx565.h"
 #include "host/chaos_imu.h"
 #include "host/grip.h"
-#include "telemetry.h"
+#include "telemetry_queue.h"
 
 using namespace tangle;
 using grip::rolled;

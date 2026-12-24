@@ -209,7 +209,7 @@ def art_output(assets, packed):
 
 
 def icon_output():
-    source = (ROOT.parents[1] / "os/palette.h").read_text()
+    source = (ROOT.parents[1] / "os/api/palette.h").read_text()
     values = re.search(r"PALETTE_RGB\[C_COUNT\] = \{(.*?)\};", source, re.S).group(1)
     palette = [int(value, 16) for value in re.findall(r"0x([0-9A-Fa-f]{6})", values)]
     colors = [((c >> 16) & 255, (c >> 8) & 255, c & 255) for c in palette]
