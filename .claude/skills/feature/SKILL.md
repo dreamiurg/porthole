@@ -1,12 +1,44 @@
 ---
 name: feature
-description: Any game (apps/porthole/games/<game>/). Use when adding or changing a player-visible mechanic, screen, reward, progression rule, or persisted state. Covers stating the feature contract before editing, the failing-test-first workflow, and the proof list before calling it done.
+description: This skill should be used when adding or changing anything a player can do or see in a Porthole game or in the launcher - a mechanic, screen, button, reward, unlock rule, setting or saved field - including requests like "add a new mode", "make the button do X", "add a new game", "add a hat to the shop" or "save the kid's choice". It covers settling the behaviour first, testing the rule before the screen, and what proves it works.
 ---
 
-1. State the contract before touching code: what the player and the game do together and why it's worth returning to; entry, play, completion, replay, sleep, and Back behavior; one-time vs. repeat rewards, including midnight, reload/restart, clock rollback, and duplicate-action behavior; which persisted fields it touches, whether any id or array order has to stay stable, and what migration it needs; every screen or state that must agree with the rest of the game.
-2. Read the game's own `apps/porthole/games/<game>/AGENTS.md` and the shared `apps/porthole/AGENTS.md` first -- they name the hard constraints (round screen, tap targets, append-only save layout, nothing punishes absence) this feature has to respect regardless of which game it's in.
-3. Add a failing rule-level test first, in the game's state-simulation layer (Pets Club: `pet.*`; Biscuit: `pet.h`), before touching screen code -- see `superpowers:test-driven-development`. Cover the outcome and the failure mode most likely to lose or duplicate progress: repeat completion, sleep/offline decay, cross-midnight state, clock rollback, and (if the field is persisted) an old-save migration path.
-4. Implement the smallest diff that fits the game's existing style (see the `game-engineer` agent). Prefer extending an existing loop (care, reading, play, training, daily hooks, collections, growth) over adding an isolated menu activity.
-5. Prove it: the game's `apps/porthole/host/test_<name>.cpp` (shared `host/` directory, named per game) passes; dispatch an independent `playtester` for the final-build child-perspective emulator procedure in `apps/porthole/docs/playtesting.md` and the `playtest` skill. Use a game-specific age/reading/experience persona, curiosity, plausible wrong choices and imprecise fingers. New games and major changes require a source-free first-play agent. Assess boredom, pacing, comprehension and mechanics as well as UI correctness. Iterate on the game and the playtester's brief, retesting after fixes until the documented acceptance is met. Cover natural completion, failure/recovery, replay and exit. Preserve persona/brief revisions, build hash, findings, screenshots and input evidence. Implementer runs, script tours, state-aware bots and debug fixtures are supplementary. If you added or resized a persisted field, a migration test covers the old-save path.
-6. A feature is ready when: the final-build black-box playthrough and its evidence are complete; rules and migrations pass; restart, replay, and separately tested time changes (skip forward, clock rollback) preserve progress correctly; every changed screen is reachable and has a way back; `make -C apps/porthole playtest`'s UI audit is at zero FAIL and zero WARN for anything touched. A successful build or a single screenshot is not proof by itself.
-7. Before calling it done, run `/simplify`, then `/code-review` on the diff and fix or explicitly skip each finding (root `AGENTS.md`, Workflow).
+# Build a feature
+
+Most bugs here come from two places: a screen that keeps its old state when it is opened again, and a reward or save
+that goes wrong when the clock jumps or the power goes. Settle both before writing code.
+
+## 1. State the contract
+
+Write down, in a few lines:
+
+- What the kid does, and why they would come back to it. Prefer making an existing loop richer over adding a separate
+  activity to a menu; a lonely menu item is opened once.
+- Entry, play, finish, replay, going back, and falling asleep in the middle.
+- What pays once and what pays every time. Answer for a double tap, a restart, midnight and a clock set back.
+- What is saved, and whether any order or id becomes permanent.
+
+Read the app's `AGENTS.md`, the game's own, and its `docs/<game>/design.md`. A choice there usually has a playtest
+behind it. If the feature needs to undo one, say so instead of changing it quietly.
+
+For its pictures use `art`, for its words `content`. If the mechanic or the numbers are still open, use `game-design`
+first.
+
+## 2. Test the rule, then build the screen
+
+1. Write a failing test for the rule, without drawing. Cover the outcome and the ways progress could be lost or paid
+   twice. For a saved field, load a real older save (`apps/porthole/docs/platform/saves.md`).
+2. Write the smallest change in the style around it. No heap allocation while a frame is drawn: a slow frame shows.
+3. Trace every way into and out of the screen. Leave nothing from the last visit visible.
+
+## 3. Prove it
+
+| Changed | Proof |
+| --- | --- |
+| Any rule | `make check` |
+| Anything visible | look at it with the `tour` skill, then `make ci` |
+| Radio, saves, clock, sleep, touch or tilt | the matching target in `apps/porthole/docs/platform/testing.md` |
+| Something new for kids to find | an entry with the `kid-news` skill |
+| Play or UI | the `playtest` skill |
+
+Update a brief or design doc only when a decision or a reason changed. Record the reason, not the code. Then use `ship`.
