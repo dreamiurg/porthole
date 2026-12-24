@@ -40,6 +40,15 @@ function exercise() {
   return data.trim().split('\n').flatMap(line=>JSON.parse(line).batch);
 }
 
+test('a later injected action excludes the whole run on that device only',()=>{
+  const visit=exercise().find(row=>row.event==='island_visit');
+  const other={...visit,properties:{...visit.properties,device:'other'}};
+  const mark={columns:['event','device','run','step','playtest'],
+    results:[['island_actions',visit.properties.device,visit.properties.run,1,1]]};
+  assert.equal(review([{batch:[visit,other]},mark]),review([other]));
+  assert.equal(review([mark,visit]),review([]));
+});
+
 test('browser decisions survive queue batching, duplicates, reordering and a missing close',()=>{
   const rows=exercise();
   const report=review([{batch:rows.toReversed()},...rows]);

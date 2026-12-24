@@ -30,7 +30,8 @@ struct Pack {
   struct Header { char magic[4]; uint32_t layout, length, crc; };
   std::array<Entry, unsigned(C::Count)> index{};
   std::vector<uint8_t> data;
-  char path[64] = "build/host/island-test-XXXXXX";
+  char dir[32] = "/tmp/island-test-XXXXXX";
+  char path[64];
 
   Block compress(const std::vector<uint16_t>& pixels) {
     const auto length = pixels.size() * sizeof(uint16_t);
@@ -44,8 +45,8 @@ struct Pack {
   }
 
   Pack() {
-    const int fd = mkstemp(path);
-    CHECK(fd >= 0 && close(fd) == 0 && std::remove(path) == 0);
+    CHECK(mkdtemp(dir));
+    snprintf(path, sizeof path, "%s/art.bin", dir);
     CHECK(setenv("PORTHOLE_ISLAND_PACK", path, 1) == 0);
     // The buttons share a row, leaving the rest of the panel for actual puzzle gestures.
     std::vector<uint16_t> taps(12800);
@@ -62,7 +63,7 @@ struct Pack {
     animation.resize(480);
     index[int(C::Cover)].motion = compress(animation);
   }
-  ~Pack() { std::remove(path); unsetenv("PORTHOLE_ISLAND_PACK"); }
+  ~Pack() { std::remove(path); rmdir(dir); unsetenv("PORTHOLE_ISLAND_PACK"); }
 
   enum Fault { None, BadCRC, WrongLayout };
   void write(Fault fault = None, const char* target = nullptr) {
@@ -294,7 +295,7 @@ struct Console {
 };
 
 void blankCard() {
-  char dir[] = "build/host/island-card-XXXXXX";
+  char dir[] = "/tmp/island-card-XXXXXX";
   CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
   CHECK(setenv("PORTHOLE_ISLAND_SOURCE", "/dev/null", 1) == 0);
   Console c;
@@ -314,7 +315,7 @@ void blankCard() {
 
 void offlineFallback(Pack& pack) {
   namespace fs = std::filesystem;
-  char dir[] = "build/host/island-sd-XXXXXX";
+  char dir[] = "/tmp/island-sd-XXXXXX";
   CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
   const auto sub = fs::path(dir) / "porthole";
   CHECK(fs::create_directory(sub));

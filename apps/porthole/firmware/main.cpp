@@ -716,7 +716,14 @@ static uint32_t followClock(uint32_t ms) {
 static void updateShell(const Input& in, uint32_t ms, bool progress) {
   const uint32_t now = followClock(ms);
   if (battest::on()) { g_activity.step(Input{}, true, ms); battest::input(in, ms); return; }
+  // Keep injected input through release, idle frames and the closing summary. A mixed game
+  // stays a playtest until exit so a real tap cannot claim an automated run for a player.
+  static bool test = false;
+  if (g_fake.on || g_gravFake) test = true;
+  if (telemetry::slot()) telemetry::slot()->playtest(test);
   g_shell.update(now, ms, progress ? Input{} : in);
+  if (telemetry::slot()) telemetry::slot()->playtest(false);
+  if (!g_shell.onGlass() && !g_fake.on) test = false;
 }
 
 void loop() {

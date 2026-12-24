@@ -75,6 +75,10 @@ should never have to explore an event list or maintain a dashboard.
   Use the game's event recipe when present. Never use an ingest key to read
   data. Without the right scope or with no events, state the gap. Do not
   broaden the search or create synthetic traffic in a live project.
+- Separate hardware tests first. At personal level, exclude the entire run
+  if any event has `playtest=1` (injected touch or tilt). Exclude known manual
+  test windows too. Missing markers on older firmware are inconclusive. A
+  preview build can also be played normally. Keep test and player counts separate.
 - Start with the earliest available runs. Check coverage, pagination, loss,
   ordering, retries and duplicates. Separate revisions and modes. The
   sender's `app_version` may have changed since an offline play. Restore

@@ -163,7 +163,8 @@ void Queue::record(const char* name, const Prop* p, int n) {
   Event& e = push();
   e.name = name; e.utc = utc_ ? utc_() : 0; e.seq = seq_++; e.boot = boot_; e.n = 0;
   const bool personal = cfg_.level == PERSONAL;
-  snprintf(e.player, sizeof e.player, "%s", personal ? player_ : "");
+  e.playtest = personal && playtest_;
+  snprintf(e.player, sizeof e.player, "%s", personal && !e.playtest ? player_ : "");
   for (int i = 0; i < n && e.n < MAX_PROPS; i++) {
     if (!personal && !listed(ANON_KEYS, p[i].key)) continue;
     auto& q = e.p[e.n++];
@@ -232,6 +233,7 @@ void posthogEvent(Out& o, const Event& e, const char* device, const char* versio
   o.put(",\"uuid\":"); o.str(uuid);
   o.put(",\"properties\":{\"$lib\":\"porthole\",\"app_version\":"); o.str(version);
   o.put(",\"device\":"); o.str(device);
+  if (e.playtest) o.put(",\"playtest\":1");
   if (e.player[0]) {   // the kid is a person in PostHog, tied to the board
     o.put(",\"player\":"); o.str(e.player); o.put(",\"$set\":{\"device\":"); o.str(device); o.put("}");
   }
@@ -255,6 +257,7 @@ void otlpRecord(Out& o, const Event& e, const char* device) {
   o.put("},\"attributes\":[");
   otlpAttr(o, "event.name", e.name, 0, true);
   o.put(","); otlpAttr(o, "device.id", device, 0, true);
+  if (e.playtest) { o.put(","); otlpAttr(o, "playtest", "", 1, false); }
   if (e.player[0]) { o.put(","); otlpAttr(o, "player.id", e.player, 0, true); }
   for (int i = 0; i < e.n; i++) { o.put(","); otlpAttr(o, e.p[i].key, e.p[i].str, e.p[i].num, e.p[i].text); }
   o.put("]}");

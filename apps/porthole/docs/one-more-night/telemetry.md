@@ -68,13 +68,16 @@ Project the following columns into flat rows. Avoid selecting whole
 properties, person records, profiles or sensitive event fields.
 
 ```text
-event, run, step, rev, scene, goal, mode, to, via, marks, secs, miss, hints,
+event, run, step, rev, playtest, scene, goal, mode, to, via, marks, secs, miss, hints,
 turns, swaps, spins, retries, inspect, paint, cancel, reveal
 ```
 
 Only `event` is top-level. Alias the remaining properties to the column
 names above and preserve numeric types. Fetch a complete run at a time
-within one scoped device and profile. Keep identifying filters private.
+within one scoped device and profile. Include marked rows without a player
+only for that same device and those run IDs. The reader excludes the whole run if any step has
+`playtest=1`. Exclude known tests from before the marker at retrieval.
+Keep identifying filters private.
 Use recording revision for game logic. `app_version` describes the sender,
 which may have updated since offline play. Use shell events around the
 same interval to check active time, time limits, rest and interruption.

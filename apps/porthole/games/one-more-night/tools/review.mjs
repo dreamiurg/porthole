@@ -68,12 +68,26 @@ function rows(source) {
   return [source];
 }
 
+// A serial injection can start mid-run. Its records omit the player ID.
+const runKey=p=>JSON.stringify([p.device,p.run]);
+function markedRuns(events) {
+  const tests=new Set();
+  for (const row of events) {
+    const p=row.properties ?? row;
+    if ((row.event==='island_visit'||row.event==='island_actions') && Number(p.playtest)===1)
+      tests.add(runKey(p));
+  }
+  return tests;
+}
+
 export function review(sources) {
+  const events=sources.flatMap(rows);
+  const tests=markedRuns(events);
   const runs=new Map();
   let rejected=0;
-  for (const source of sources) for (const row of rows(source)) {
+  for (const row of events) {
     const p=row.properties ?? row;
-    if (p.player==='demo') continue;
+    if (p.player==='demo'||tests.has(runKey(p))) continue;
     const kind=row.event==='island_visit'?'visit':row.event==='island_actions'?'actions':null;
     if (!kind) continue;
     if (!p.run || !inRange(p.run,2147483647) || !inRange(p.step,2147483647)) { rejected++; continue; }

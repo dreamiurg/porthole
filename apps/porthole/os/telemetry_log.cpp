@@ -2,6 +2,7 @@
 // A ring of 4 KB sectors. Each starts with a header (magic, a growing number, the level it was written under) and
 // holds records written one after another into erased flash: a 2-byte length, a 2-byte check, then the record:
 //   'E' an event: utc, boot, seq, name, player, then each property (key, text or number)
+//   'T' a hardware playtest, same payload as 'E'. Older readers skip unknown record types.
 //   'A' sent: every event up to this seq went out
 // Boot replays the sectors oldest first. A record cut short by a power-off fails its check and ends its sector, and
 // the boot writes on in a fresh one. Full, the ring erases its oldest sector: the oldest events go, as in RAM.
@@ -55,7 +56,7 @@ bool after(uint32_t a, uint32_t b) { return os::before(b, a); }   // a is newer 
 
 size_t eventRecord(const Event& e, uint8_t* out) {
   Put w(out);
-  w.u8('E'); w.u32(e.utc); w.u32(e.boot); w.u32(e.seq); w.str(e.name); w.str(e.player); w.u8(e.n);
+  w.u8(e.playtest ? 'T' : 'E'); w.u32(e.utc); w.u32(e.boot); w.u32(e.seq); w.str(e.name); w.str(e.player); w.u8(e.n);
   for (int i = 0; i < e.n; i++) {
     w.str(e.p[i].key); w.u8(e.p[i].text);
     if (e.p[i].text) w.str(e.p[i].str); else w.u32((uint32_t)e.p[i].num);
@@ -106,7 +107,8 @@ bool Queue::replay(const uint8_t* rec, size_t n) {
     while (r.ok && n_ && !after(q_[head_].seq, last)) { head_ = (head_ + 1) % CAP; n_--; }
   } else {
     Event e{};
-    if (type != 'E' || !readEvent(r, pool_, e)) return false;
+    e.playtest = type == 'T';
+    if ((!e.playtest && type != 'E') || !readEvent(r, pool_, e)) return false;
     push() = e;
     last = e.seq;
   }

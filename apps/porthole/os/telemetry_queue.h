@@ -68,6 +68,7 @@ struct Event {
   uint32_t boot;       // the random number of the boot that recorded it (a resent batch counts once)
   char player[ID];     // "" = nobody picked
   uint8_t n;
+  bool playtest;
   struct { const char* key; bool text; int32_t num; char str[TEXT]; } p[MAX_PROPS];
 };
 
@@ -101,6 +102,7 @@ class Queue {
   uint32_t personalPeriod() const { return cfg_.level == PERSONAL ? period_ : 0; }
   bool on() const { return cfg_.level != OFF; }
   void player(const char* id);   // the kid playing now ("" or nullptr: nobody); kept on every event after
+  void playtest(bool on) { playtest_ = on; }
   void record(const char* name, const Prop* p, int n);
   int size() const { return n_; }
   // The oldest events that fit into out as one request body; *taken = how many. 0 when none (or none fit).
@@ -137,6 +139,7 @@ class Queue {
   uint32_t boot_ = 0, seq_ = 0, period_ = 0;
   Config cfg_;
   char player_[ID] = {0};
+  bool playtest_ = false;
   Event q_[CAP];
   int head_ = 0, n_ = 0;
   Flash* flash_ = nullptr;
