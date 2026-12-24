@@ -1,0 +1,25 @@
+newgame Oki Biscuit
+wait 2400
+dbg readlevel en9
+wait 450
+tap 92 129
+wait 450
+tap 80 57
+wait 450
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+tap 142 72
+wait 400
+snap start

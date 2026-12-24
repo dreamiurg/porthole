@@ -422,7 +422,7 @@
     "\"Stop him! Stop him!\" cried Geppetto. A policeman caught the puppet by his long nose, but people said the old man was too harsh.",
     "So the policeman let Pinocchio go and led Geppetto away instead. The puppet skipped home alone, pleased with himself.",
     "But the house was cold and dark, and Pinocchio had nothing to eat. For the first time, he began to wish he had been kinder.",
-    nullptr}, "Why was Pinocchio sorry at the end?", {"He was alone", "He lost his nose", "He was too tall"}, 0, 1},
+    nullptr}, "Why was Pinocchio sorry at the end?", {"He was unkind", "He lost his nose", "He was too tall"}, 0, 1},
   {"Pinocchio", C_TAN, 3, 9, {
     "Geppetto came home at last and forgave his puppet. He sold his only warm coat to buy Pinocchio a spelling book for school.",
     "\"Tomorrow I will learn to read,\" Pinocchio promised, \"and then I will earn money and buy you a coat with silver buttons.\"",
@@ -442,13 +442,13 @@
     "He dug a hole, buried the coins, and watered them as the Fox told him. Then the Fox and the Cat sent him away to wait.",
     "In the morning the field was bare. A parrot in a tree laughed and laughed. \"Those two rogues came back and dug up your gold!\"",
     "Lost and hungry, Pinocchio came to a little white house. Inside lived a kind fairy with long blue hair, who took him in.",
-    "\"Where are your gold coins?\" she asked. \"I lost them,\" said Pinocchio, though they were safe in his pocket. His nose grew longer.",
-    "\"I dropped them in the woods,\" he said, and his nose grew so long that he could not turn around in the room.",
+    "\"Where are your gold coins?\" she asked. Pinocchio was ashamed of being tricked. \"I left them at home,\" he lied. His nose grew longer.",
+    "\"No, I dropped them in the woods,\" he said, and his nose grew so long that he could not turn around in the room.",
     "The Fairy laughed. \"Lies have long noses, and everyone can see them.\" She called a flock of woodpeckers to peck it short.",
     "Pinocchio hung his head. \"I will never tell a lie again,\" he said. The Fairy smiled and promised to be like a mother to him.",
     nullptr}, "How did the Fairy know he was lying?", {"The Fox told her", "His nose grew", "She saw the coins"}, 1, 3},
   {"Pinocchio", C_TAN, 3, 9, {
-    "Pinocchio missed his father terribly. He learned that Geppetto had sailed out to sea in a tiny boat to search for him.",
+    "Pinocchio missed his father terribly. He learned that, long ago, Geppetto had sailed out to sea in a tiny boat to search for him.",
     "He swam out after him, but a storm blew up. A giant Shark, as long as a town, opened its huge mouth and swallowed him whole.",
     "Inside the Shark it was pitch dark. Far away, Pinocchio saw a little light, and he walked toward it through the gloom.",
     "There sat an old man by a candle, eating a tiny fish. It was Geppetto! He had been swallowed too, and had waited two whole years.",
@@ -458,7 +458,7 @@
     "From then on, Pinocchio worked hard every day. He pumped water for a farmer and wove baskets to buy milk for his weak father.",
     "One morning he woke up and looked in the mirror. He was not a puppet anymore. He was a real boy, with bright eyes and brown hair.",
     "\"When bad boys become good,\" said Geppetto, smiling, \"they light up the whole house.\" And the old wooden puppet sat in the corner.",
-    nullptr}, "Why did Pinocchio become a real boy?", {"He was kind", "He was rich", "He was brave"}, 0, 4},
+    nullptr}, "Why did Pinocchio become a real boy?", {"He was kind", "He was rich", "He told a lie"}, 0, 4},
   // Johanna Spyri, Heidi (1881): a chapter book, its chapters in a row (Book::part)
   {"Heidi", C_LEAF, 4, 9, {
     "Heidi was five years old, and she had no mother or father. One hot June morning, her Aunt Dete led her up a steep mountain path.",
