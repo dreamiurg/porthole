@@ -1,0 +1,50 @@
+# The board layer: decisions and traps
+
+`firmware/` is the only code that includes Arduino headers. `board.h` is the hardware contract: read it and grep for
+callers before changing a function in it. Pins, panel and power: `docs/hardware.md` at the repo root.
+
+## Display
+
+- A flash write stops the panel's scan-out of PSRAM. Every update therefore switches to a small screen held in
+  internal RAM first; `update_gate.h` is the handshake that lets no write begin before that. Keep both.
+- The RGB panel driver is a pinned copy in `firmware/vendor/rgb` with local patches (see its README). A frame buffer is
+  reused only after `on_frame_buf_complete`; VSYNC does not prove that.
+- An indexed frame rewrites only the rows that changed. Anything else drawn into the buffer must reset that record.
+
+## Memory
+
+- Static internal RAM is capped (`custom_dram_static_max`); a build over it fails and lists the largest symbols.
+  Long-lived objects go to PSRAM with `psram::make`.
+- PSRAM is about 14 times slower for random access. A game may borrow internal RAM for one hot buffer
+  (`mem_take` through `AppEnter::svc`). It is lent only while a wireless update keeps its share, recalled in the dark, and
+  given back in `leave()`.
+- The firmware builds at `-Os`; drawing files switch themselves to `-O2` with a board-only pragma.
+
+## Radio
+
+One job at a time: update check, clock sync, telemetry, wifi scan, home lookup, Radar, games together, the Spools
+server. A long job holds the radio while its game is open and must let go when the game closes **and** when the screen
+goes dark, or the nightly update never runs. Games together use ESP-NOW broadcasts on channel 1; the receiver decides
+who a frame is for and checks every field.
+
+## Updates
+
+- Once a local day, in the dark, the board reads its channel's newest version and streams it into the spare slot. It
+  starts on the next power-on. A "dev" build checks but never downloads.
+- A new image marks itself valid only after its first frame and a check of free RAM, and before the shell opens any
+  save, so a rollback never meets a save it cannot read.
+- `partitions.csv` cannot change for boards in use: `nvs` stays at 0x9000, each app slot is 7.9 MB, and the coredump
+  partition holds telemetry's log below and `nvs2` above.
+
+## Battery and clock
+
+- There is only a voltage to read, no charge signal. Charging is inferred (`os/battery.h`), so a change there needs
+  `host/test_battery.cpp` and the sleep sweep in `make chaos`. Design:
+  `docs/superpowers/specs/2026-11-28-battery-design.md` at the repo root.
+- The RTC and running clock are UTC; games see local seconds. Zones come from a bundled catalog and our own rule
+  evaluation, never the C library's, which differs between board and host.
+
+## Host tests cannot see
+
+The touch controller's own filtering, I2C timing, real sleep current, frame rate and anything in `net.cpp`'s JSON
+reads. Say so instead of claiming them.

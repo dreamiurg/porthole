@@ -1,17 +1,51 @@
 ---
 name: flash
-description: Any game (apps/porthole). Use when building, flashing, or bringing up Porthole firmware on the physical Waveshare board. Covers the exact build/upload/serial sequence, the PlatformIO-venv Python-dependency caveat, and how to set the clock.
+description: This skill should be used when working with a physical Porthole board - "flash the board", "put this build on the device", "the board does not boot", "read the serial log", "set the clock", "restore the saves", "firmware build fails" - and when changing or bringing up code in apps/porthole/firmware.
 ---
 
-1. Build: `make -C apps/porthole firmware` (runs `pio run -e firmware` in the app dir; the board config extends the shared `platform/waveshare-round.ini`).
-2. If the build fails inside PlatformIO's own build tooling (not your code) with a missing Python module, install it into PlatformIO's own venv, not your shell's Python:
+# Flash and check a board
+
+A board in use holds children's saves, and they exist nowhere else. Every rule here protects them.
+
+## Never
+
+- **Never flash around `make flash`** with `pio run -t upload` or esptool. It copies the saves first and refuses a build
+  older than what the board has run, which could not read newer saves.
+- **Never set `ALLOW_OLDER=1`.** If it refuses, update the branch from `origin/main`.
+- **Never write a `factory.bin` to a board in use.** It is the whole flash, saves included.
+- **Never send `RESET` over serial** without the owner asking. It erases every profile.
+
+## Flash
+
+1. `make -C apps/porthole firmware`. If PlatformIO itself misses a Python module, install it into its own environment:
    ```bash
    uv pip install --python ~/.local/share/uv/tools/platformio/bin/python pyyaml rich-click intelhex rich esp-idf-size "click<8.2"
    ```
-3. Find the device: `pio device list`. The board has two USB-C ports, and either works for flashing, logs and serial commands (`firmware/console.h` writes to and reads from both): the ESP32-S3's own USB (VID:PID 303A:1001, macOS `/dev/cu.usbmodem*`, Linux `/dev/ttyACM*`) and "USB to UART" through the CH343 (macOS `/dev/cu.usbserial-*` or `/dev/cu.usbmodem*`, Linux `/dev/ttyUSB*` or `/dev/ttyACM*`). PlatformIO auto-detects it when only one board is attached.
-4. Flash from a checkout that is up to date with `origin/main`: `make -C apps/porthole flash` (or `make -C apps/porthole flash PORT=<port>`). The board in the house holds the kids' real profiles. `tools/safe_flash.py` runs first. It copies the saves (nvs) to `local/nvs/<mac>/` in the main checkout (gitignored) and refuses a build whose checkout lacks the release the board has run or downloaded (`sys/ran`, `sys/tried`). If the board stops answering after the backup, the tool retries for about 15 s, then writes nothing and says to unplug the board, plug it back in and run the same command again: do that, the backup is already safe. If it refuses, rebase; never set `ALLOW_OLDER=1` to get past it on a board with kids' saves. Never flash with `pio run -t upload` or esptool directly, which skips both checks. Never flash a `factory.bin` over a board in use: it is the whole flash image, saves included. To put a release back, write its `-ota.bin` at 0x10000. To restore a copy of the saves, run `pio pkg exec -p tool-esptoolpy -- esptool.py -p <port> write_flash 0x9000 <copy>`.
-5. Monitor: `make -C apps/porthole monitor` (or with `PORT=<port>`). Expect `[porthole] boot`, then within a couple seconds `[porthole] profiles=N now=<epoch> heap=<bytes>`.
-6. Set the clock if the boot log says the RTC was not running: send `T<epoch>` over serial, where `<epoch>` is local wall-clock seconds (the board does no timezone math): `printf 'T%s\n' "$(python3 -c 'import time; print(int(time.time()) + time.localtime().tm_gmtoff)')" > <port>`. Plain `date +%s` is UTC on every machine and would put the board hours off.
-   After flashing a board that ran the old standalone Biscuit firmware, always set the clock with `T`, even when the RTC runs: that firmware kept the RTC on UTC, and Porthole reads it as local time.
-7. Other serial commands: `S` prints the active profile and game stats plus free heap and current epoch; `RESET` (the whole word, then Enter) erases every profile and every game's saves and reboots; `P<n>` clears profile `n`'s 4-digit secret code; `D` toggles touch-position logging; `A` prints the motion sensor (raw chip axes and gravity in screen terms); `G<x>,<y>,<z>` overrides gravity in milli-g for tests (bare `G` clears it); `M` prints frame metrics (update/render/present ms, fps, heap, PSRAM). `tools/devctl.py` wraps these as `tilt X Y Z`, `untilt` and `metrics`.
-8. A clean build and a clean boot log are not a working display or touch panel. Only report those as confirmed if you or the user actually saw them work -- say explicitly which you verified and which you didn't.
+2. `make -C apps/porthole flash`, with `PORT=<port>` if several boards are attached (`pio device list`). Either USB-C port
+   works.
+3. If it says the board stopped answering, unplug it, plug it in and run the same command. The copy is already safe.
+4. `make -C apps/porthole monitor`. Expect `[porthole] boot`, then a line with the number of profiles.
+5. After bench work, `make -C apps/porthole flash-release` puts a release back. A "dev" build never updates itself, so a
+   board left on one stays there.
+
+## Clock
+
+Set it if the log says the clock was not running. It takes local seconds, so plain `date +%s` is hours off:
+
+```bash
+printf 'T%s\n' "$(python3 -c 'import time; print(int(time.time()) + time.localtime().tm_gmtoff)')" > <port>
+```
+
+## Restore
+
+- A copy of the saves: `pio pkg exec -p tool-esptoolpy -- esptool.py -p <port> write_flash 0x9000 <copy>`. Copies are in
+  `local/nvs/<mac>/` in the main checkout.
+- An earlier release: write its `-ota.bin` at `0x10000`.
+
+## Report
+
+Say what was seen and what was assumed. A clean build and log do not show that the picture or the touch works; someone has
+to look. Serial `S` prints state, `M` frame times, `A` the motion sensor; `firmware/main.cpp` has the rest.
+
+Before changing `firmware/`, read `apps/porthole/docs/platform/firmware.md` and `docs/hardware.md`. `platform/` is shared by
+every app, so a change there needs all of them built.

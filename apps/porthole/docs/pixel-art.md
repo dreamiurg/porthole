@@ -138,7 +138,7 @@ transparent backgrounds. Every one goes through a converter in its game, never s
   read it when you change a pixel-art screen.
 - `python3 tools/pixel_audit.py "Game name" build/host/a.bmp ...` measures your own `tour` shots the same way.
 - By eye, in every review of new art: the screenshot in grayscale (`Image.open(p).convert("L")`), the busiest area
-  cropped at 1x and zoomed, reviewed by an agent that has not seen the game (`pixel-artist`), and the table above for
+  cropped at 1x and zoomed, reviewed by a fresh agent that has not seen the game, and the table above for
   what the game is allowed to differ on.
 
 ## Further reading

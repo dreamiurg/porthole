@@ -138,9 +138,9 @@ Iterate until the coordinator and independent reviewer are satisfied by evidence
 
 1. The playtester reports prioritized findings, including mechanics/pacing and
    boredom concerns as well as layout/input bugs. Preserve unsuccessful attempts.
-2. The coordinator routes fixes to the right owner: mechanics/difficulty/pacing
-   to game-designer/game-engineer, controls/feedback to game-engineer, and art or
-   player-facing instructions to their owners. Fix the underlying experience;
+2. Whoever owns the change fixes what was found: mechanics, difficulty and pacing
+   with the `game-design` skill, controls and feedback with `feature`, pictures and
+   words with `art` and `content`. Fix the underlying experience;
    rewriting tutorial text alone cannot excuse a dull or confusing mechanic.
 3. Also revise the playtester's brief when it misses a relevant behavior, models
    the audience poorly or produces an uninformative assessment. Record what was
