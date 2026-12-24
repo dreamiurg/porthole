@@ -28,7 +28,7 @@ check lint test coverage ci:
 	@set -e; for app in $(APPS); do echo "==> $$app: make $@"; $(MAKE) --no-print-directory -C apps/$$app $@; done
 
 complexity:
-	lizard $(LIZARD_ARGS) apps platform tools .claude
+	lizard $(LIZARD_ARGS) apps platform tools .claude/skills
 
 define need_app
 	@test -n "$(APP)" || { echo "usage: make $@ APP=<one of: $(APPS)>"; exit 2; }
