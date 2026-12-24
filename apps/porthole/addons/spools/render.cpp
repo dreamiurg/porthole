@@ -44,7 +44,7 @@ void last(const View& v) {
   disc(RING_X, RING_Y, RING_R + 3, DIM);   // light enough that a black spool still reads as a ring
   // A tag that was not saved shows no spool, so the one before is not taken for it.
   const bool none = v.status == spool::S_NOT_BAMBU || v.status == spool::S_FAILED;
-  const spool::Spool* p = none ? nullptr : v.last;
+  const pt_spool* p = none ? nullptr : v.last;
   const bool ok = p && p->state == spool::OK;
   disc(RING_X, RING_Y, RING_R, ok ? rgba565(p->rgba) : BG);
   disc(RING_X, RING_Y, BAND_R, ok ? rgba565(p->colors > 1 ? p->rgba2 : p->rgba) : BG);
@@ -55,7 +55,7 @@ void last(const View& v) {
     snprintf(a, sizeof a, "%s", none ? "Nothing saved" : "Nothing yet");
   } else if (!ok) {
     char uid[15];
-    spool::hex(p->uid, p->uidLen, uid);
+    spool::hex(p->uid, p->uid_len, uid);
     snprintf(a, sizeof a, "Tag %s", uid);
     snprintf(b, sizeof b, "needs the key");
   } else {

@@ -8,13 +8,13 @@ namespace spools {
 
 constexpr ui::Box HOME = {68, 6, 24, 22};   // logical px: the shell's sign at 12 o'clock (ui::sign565)
 
-// What the page shows, all of it from the station (os/spools.h) but the home button's press.
+// What the page shows, all of it from the spool scanner (AppEnter::svc) but the home button's press.
 struct View {
-  bool reader;              // false: no station (a board without a reader never lists the app; tests do)
+  bool reader;              // false: no scanner (a board without a reader never lists the app; tests do)
   spool::Status status;
   bool hasSalt, replaced, again, homeDown;
   int count;
-  const spool::Spool* last;   // the spool scanned last, nullptr while the log is empty
+  const pt_spool* last;   // the spool scanned last, nullptr while the log is empty
   spool::Lan lan;
   const char* addr;
 };
@@ -40,11 +40,14 @@ class Game final : public App {
   bool wantsHome() override { bool h = home_; home_ = false; return h; }
   void leave() override;
   bool addon() const override { return true; }   // the Workshop: a maker build, listed after the games
-  const char* screenName() const override { return spool::station() ? "spools" : "spools_noreader"; }
+  const char* screenName() const override { return reader() ? "spools" : "spools_noreader"; }
   void debugPrint() override;
   void debugCmd(const char*) override {}
 
  private:
+  bool reader() const { return svc_ && svc_->spools_present(); }
+
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Input in_;
   ui::FreshGate gate_;
   canvas::Frames<1> frames_;
