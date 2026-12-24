@@ -507,7 +507,103 @@ static void chargedAsleep() {
   CHECK(!quiet.now().charging && quiet.now().pct <= percent(3850, F));
 }
 
+static bool near(const Gauge& g, uint16_t mv) {   // the percent shown, within 2 points of the voltage's
+  const int want = battery::percent(mv, battery::FULL_DEFAULT_MV), got = g.now().pct;
+  return got <= want + 2 && got + 2 >= want;
+}
+
+// Started on the charger, the cable out once the settle was over (battery events of 2026-12-24): the boot took the
+// charger's lifted voltage as the cell's, and after the unplug the percent came down a point a minute, 96 % on a cell
+// at 75. The unplug's drop says the boot's reading was the charger's: the percent goes to the cell's own at once.
+static void bootOnCharger() {
+  Gauge g;   // 56 % before the restart, 3995 mV as it starts, 4080 with the screen dimmed
+  g.seed(56); g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 60, 3995, 5);
+  g.load(t, 30);
+  t = run(g, t, 130, 4080, 0);
+  g.load(t, 100);   // picked up: lit, and the cable out
+  t = run(g, t, 100, 3918, 0);
+  CHECK(!g.now().charging && near(g, 3918));
+  g.load(t, 0);
+  g.sample(t, 3927);
+  CHECK(near(g, 3927));
+  g.sample(t + 580, 3900);
+  CHECK(near(g, 3900));
+  Gauge longer;   // left on until its rise shows the bolt, then unplugged
+  t = run(longer, 1000000, 20 * 60, 4000, 3);
+  CHECK(longer.now().charging);
+  run(longer, t, 20, 3950, 0);
+  CHECK(!longer.now().charging && near(longer, 3950));
+  Gauge slept;   // a nap on the charger first, and the cable out as it lit up
+  t = run(slept, 1000000, 240, 4060, 0);
+  slept.sample(t + 600, 4062);
+  slept.load(t + 601, 100);
+  run(slept, t + 610, 180, 3900, 0);
+  CHECK(!slept.now().charging && near(slept, 3900));
+}
+
+// The same boot, with something between it and the unplug that could pass for a plug-in or a discharge.
+static void bootOnChargerThen() {
+  uint32_t t;
+  Gauge rose;   // the nap's own rise shows the bolt: still the boot's percent, still too high
+  rose.load(1000000, 100);
+  t = run(rose, 1000000, 240, 3870, 0);
+  rose.load(t, 0);
+  t = run(rose, t, 50, 3930, 0);
+  rose.sample(t + 600, 3965);
+  CHECK(rose.now().charging);
+  rose.load(t + 601, 100);
+  t = run(rose, t + 610, 180, 3905, 0);
+  run(rose, t, 20, 3780, 0);
+  CHECK(!rose.now().charging && near(rose, 3780));
+  Gauge game;   // a game's load on the charger, then the cable out
+  t = run(game, 1000000, 7 * 60, 3995, 0);
+  t = run(game, t, 12 * 60, 3960, 0);
+  run(game, t, 20, 3865, 0);
+  CHECK(near(game, 3865));
+  Gauge high;   // unplugged just charged, resting over the full: dimmed, no bolt
+  high.load(1000000, 100);
+  t = run(high, 1000000, 300, 4150, 0);
+  t = run(high, t, 60, 4066, 0);
+  high.load(t, 30);
+  run(high, t, 20 * 60, 4126, 0);
+  CHECK(!high.now().charging && high.now().pct == 100);
+}
+
+// A drop as big as an unplug's that is not one, and the percent climbing back after one that is.
+static void bootThenSag() {
+  using battery::percent;
+  const uint16_t F = battery::FULL_DEFAULT_MV;
+  uint32_t t;
+  Gauge off;   // started off the charger and seen falling: a later load's drop is a sag, not an unplug's
+  t = run(off, 1000000, 20 * 60, 4000, -1.5);
+  const int before = off.now().pct;
+  run(off, t, 50, 3900, 0);
+  CHECK(off.now().pct + 1 >= before);
+  Gauge sag;   // started off the charger, and a load as heavy as an unplug: when it lets go, so does the percent
+  t = run(sag, 1000000, 300, 3950, 0);
+  t = run(sag, t, 60, 3885, 0);
+  t = run(sag, t, 60, 3920, 0);   // over a few readings: at once it reads as a plug-in, as anywhere
+  run(sag, t, 20 * 60, 3950, 0);
+  CHECK(sag.now().pct == percent(3950, F));
+  Gauge lit;   // the cable out under the glass's load: dimmed, the percent climbs to the resting cell's, no higher
+  lit.load(1000000, 100);
+  t = run(lit, 1000000, 600, 4090, 0);
+  t = run(lit, t, 60, 3900, 0);
+  lit.load(t, 0);
+  run(lit, t, 30 * 60, 3950, 0);
+  CHECK(!lit.now().charging && lit.now().pct == percent(3950, F));
+  Gauge usb;   // on a computer's USB: known to be powered, so a load's drop is no unplug
+  usb.powered(true);
+  t = run(usb, 1000000, 300, 4000, 0);
+  usb.sample(t, 3935);
+  CHECK(usb.now().charging && usb.now().pct == percent(4000, F));
+}
+
 int main() {
+  bootOnCharger();
+  bootOnChargerThen();
+  bootThenSag();
   chargedAsleep();
   fullAfterNight();
   seededHigh();

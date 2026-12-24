@@ -145,18 +145,19 @@ class Gauge {
     const bool stepped = stepPending_;   // a step since the last reading, whatever the clock says
     const int unplug = lift_ * 3 / 4 < JUMP_MV ? lift_ * 3 / 4 : JUMP_MV;
     const int up = JUMP_MV * (stepped && !brighter_ ? 2 : 1), down = stepped && brighter_ ? 2 * JUMP_MV : unplug;
-    if (mv >= last_ + up) plug(utc, stepped ? LIFT_MV : mv - last_);
-    else if (mv + down <= last_) { setCharging(false, utc); notFilled(mv); }
+    if (mv >= last_ + up) { plug(utc, stepped ? LIFT_MV : mv - last_); fromBoot_ = false; }
+    else if (mv + down <= last_) { setCharging(false, utc); cableOut(utc, mv); }
   }
   void quietOver(uint32_t utc, uint16_t mv) {
     quietUntil_ = 0;
     if (!charging_ && mv >= wakeMv_ + PLUG_MV) plug(utc, LIFT_MV);   // plugged in while it lit up
-    else if (mv + JUMP_MV + UNPLUG_MV <= wakeMv_) notFilled(mv);   // the cable out while it lit up: glass and lift
+    else if (mv + JUMP_MV + UNPLUG_MV <= wakeMv_) cableOut(utc, mv);   // the cable out while it lit up: glass and lift
   }
   // The points start over: time left is for a board in use, and a fit across hours of sleep reads hundreds of hours.
   void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; stepPending_ = false; }
   void coldStart(uint32_t utc) {
     restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false; darkMv_ = 0;
+    fromBoot_ = true;
   }
   // A sleep, read at the same load each side (dark, radio idle): the wake reading is the cell's own unless a charger is
   // on it. Before 2026-12-06 a sleep over 10 min started the Gauge over and took the wake reading as the charge, so a
@@ -226,9 +227,15 @@ class Gauge {
   // A charge taken as done under NEAR_MV (onlyRose_), and then the charger's lift dropped: it was still charging,
   // plugged in late in the sleep, so the percent is the resting cell's.
   // shortcut: a part charge unplugged before the wake reads the same and shows 100 %; only a charge-status line tells.
-  void notFilled(uint16_t mv) {
-    if (!onlyRose_) return;
-    onlyRose_ = false; full_ = base_; shown_ = lower(shown_, pct(mv));
+  // The same drop after a boot says the settle took the charger's lifted voltage for the cell's (2026-12-24: 96 % shown
+  // on a cell at 75), so that percent goes too. A game's load can fall as far with no charger: the percent stays free to
+  // climb back (climb_), to the readings since the drop.
+  void cableOut(uint32_t utc, uint16_t mv) {
+    const bool boot = fromBoot_ && !powered_;
+    if (!onlyRose_ && !boot) return;
+    if (onlyRose_) full_ = base_;
+    if (boot) { climb_ = true; restart(utc); }   // the points so far are the charger's
+    onlyRose_ = fromBoot_ = false; shown_ = lower(shown_, pct(mv));
   }
   // The charge done in a sleep: 100 %, like a phone that charged overnight. A board charged asleep never sees the
   // charger's stop step, and a full cell left on the charger with the board asleep sags tens of mV before the wake
@@ -236,6 +243,7 @@ class Gauge {
   // until the next charge starts, and is kept (NVS) only when it is over the one learned before, never lower. Still over
   // the full: the charger holds it.
   void finished(uint32_t utc, uint16_t mv) {
+    fromBoot_ = false;
     if (mv >= base_ + ABOVE_MV) { shown_ = higher(shown_, 99); return; }
     setCharging(false, utc); shown_ = 100;
     if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
@@ -271,12 +279,12 @@ class Gauge {
       if (at_[i] >= since_ && utc - at_[i] <= (uint32_t)REST_MIN * 60 && mv_[i] > top) top = mv_[i];
     }
     const uint8_t want = charging_ ? target(last_) : pct(charge() ? last_ : top);   // a computer's USB: no lift
-    if (want > shown_ && (charge() || !decided_)) shown_++;
+    if (want > shown_ && (charge() || !decided_ || climb_)) shown_++;
     else if (want < shown_ && !charge()) shown_--;
   }
   void setCharging(bool on, uint32_t utc) {
     if (on != charging_) { charging_ = on; since_ = utc; if (on) lift_ = LIFT_MV; }
-    decided_ = true; unsure_ = unsure_ && on;
+    decided_ = true; climb_ = false; unsure_ = unsure_ && on;
   }
   // The newest point at least `mins` old, or -1.
   int pointAgo(uint32_t utc, int mins) const {
@@ -320,7 +328,8 @@ class Gauge {
   }
   void decide(uint32_t utc, int d1, int d2, bool above) {
     if (d1 >= RISE_MV / 2 && d2 >= RISE_MV / 2) setCharging(true, utc);
-    else if ((!above && d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) || d1 + d2 <= -STOP_MV) setCharging(false, utc);
+    else if (!above && d1 <= -FALL_MV / 2 && d2 <= -FALL_MV / 2) { setCharging(false, utc); fromBoot_ = false; }
+    else if (d1 + d2 <= -STOP_MV) setCharging(false, utc);   // or a game's load on the charger: fromBoot_ stays
     else if (above && (!decided_ || charging_)) setCharging(true, utc);
   }
   // The charger finishing: a stop after a taper (no rise in the TREND_MIN before the window). One after a rise is an
@@ -343,7 +352,7 @@ class Gauge {
     restFrom_ = 0;
     const uint16_t mean = m ? (uint16_t)(sum / m) : 0;
     if (m && hi - lo <= FLAT_MV && mean >= FULL_MIN_MV && mean <= FULL_MAX_MV) {
-      base_ = full_ = learned_ = mean; shown_ = 100; onlyRose_ = false;
+      base_ = full_ = learned_ = mean; shown_ = 100; onlyRose_ = fromBoot_ = false;
     }
   }
   uint8_t pct(uint16_t mv) const { return percent(mv, full_); }
@@ -376,6 +385,8 @@ class Gauge {
   uint8_t level_ = 0;   // the backlight, as load() last had it
   bool brighter_ = false, stepPending_ = false;   // stepPending_: load() since the last reading
   bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false, onlyRose_ = false;
+  bool fromBoot_ = false;   // the shown percent is a boot's reading, maybe a charger's: no plug-in jump or fall since
+  bool climb_ = false;      // cableOut() took the percent down: it may climb back
 };
 
 // The board's own scale for the voltage, and its resting full. The divider's resistors are +-1% (up to 2% on the ratio,
