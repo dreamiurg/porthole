@@ -17,6 +17,21 @@ updates:
         patterns:
           - "*"
 
+  # Hook revs in .pre-commit-config.yaml, kept as commits with the version beside them. It skips `repo: local`: the
+  # tools pinned there and in ci.yml move together, by hand.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      hooks:
+        patterns:
+          - "*"
 
   # PlatformIO toolchain pins. Core 6.2+ and click 8.2 need a newer pioarduino
   # platform; esp-idf-size 2.x dropped the --ng switch the pinned builder calls.
