@@ -50,6 +50,7 @@ class Game final : public App {
   ui::Hold title_;   // a long hold on the home page's title opens the grown-ups' page
   canvas::Frames<1> frames_;
   uint32_t ms_ = 0, now_ = 0, askedMs_ = 0;   // askedMs_: when the current card showed
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   uint32_t* wallet_ = nullptr;   // the kid's stars (AppEnter::stars), shared with every game
   skills::Book* book_ = nullptr;   // the kid's skill ratings (AppEnter::book), or own_ when the shell gives none
   skills::Book own_{};

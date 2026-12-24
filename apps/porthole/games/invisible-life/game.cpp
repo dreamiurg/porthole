@@ -158,6 +158,7 @@ constexpr howto::Look LOOK = {CREAM, GOLD, MUTED, INK, rgb(0x8cc8e6), rgb(0xf0c8
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms;
   seed_ ^= e.ms * 2654435761u + e.nowSec + 1;
   demo_ = e.demo; teach_ = e.teach;
@@ -292,7 +293,7 @@ void Game::next() {
   screen_ = SC_DONE;
   gate_.shown(ms_);
   if (teach_) teach_->done();   // a round played to its end: the card is learned
-  telemetry::roundFinished({name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
+  telemetry::roundFinished(svc_, {name(), city_, "done", (long)((ms_ - startMs_) / 1000), right_});   // level: the city
 }
 
 // The falling item: tilt steers it, a finger drags it, a tap sends it down fast over the bin nearest the tap. Left

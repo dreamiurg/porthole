@@ -2,6 +2,7 @@
 #include "gfx.h"
 #include "howto.h"
 #include "rules.h"
+#include "services.h"
 
 namespace starfighter::paint {
 enum class Page : uint8_t { Title, Calibrate, Brief, Flight };
@@ -20,6 +21,7 @@ struct View {
   bool signDown = false;               // the home sign is pressed
   bool ready = true;                   // the end screen: its button works
 };
+void open(const pt_services* svc);   // enter(): who lends the scene its internal RAM
 void draw(const View& view);
 void release();   // the scene's internal-RAM loan goes back (leave())
 const gfx::Sprite& icon();
