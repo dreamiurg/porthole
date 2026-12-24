@@ -126,7 +126,8 @@ struct pt_services {
 };
 
 /* The table of this build (os/services.cpp), what AppEnter::svc is unless a test sets another. A game uses the svc it is
- * handed, never this. */
+ * handed, never this, and never counts on AppEnter::svc's default: a game built apart from the firmware has only the
+ * pointer it was given. */
 const struct pt_services* pt_services_table(void);
 
 #ifdef __cplusplus
