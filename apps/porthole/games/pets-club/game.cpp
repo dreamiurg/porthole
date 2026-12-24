@@ -1096,7 +1096,7 @@ static bool onSpot(const Input& in) {
 bool Game::spotRunOn() {   // this frame's tap is on the spot and runs on from the last one there; records it
   if (!onSpot(in_)) return false;
   const bool run = pressMs_ - spotTapMs_ < SPOT_RUN_MS;
-  spotTapMs_ = ms_;
+  if (!nextPart_) spotTapMs_ = ms_;   // not on Next part, or a kid tapping its right end over and over never gets through
   return run;
 }
 namespace sv = books::shelfview;

@@ -76,3 +76,26 @@ wait 1800
 expect-screen celebrate
 snap 06_stars
 sheet stars
+# a tap on the button's right end (the reader's arrow was there) just as the card opens is ignored, but tapping on there
+# gets through: each tap must not start the wait again
+newgame Sam Biscuit
+wait 2400
+dbg ask en67
+wait 1100
+answer-book
+wait 1900
+tap 115 130
+expect-screen celebrate
+wait 800
+tap 115 130
+expect-screen celebrate
+wait 800
+tap 115 130
+wait 800
+tap 115 130
+wait 800
+# the first story's sticker
+tap 115 130
+wait 800
+expect-screen read
+expect book=68
