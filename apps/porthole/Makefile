@@ -12,12 +12,19 @@ INCLUDES := -Ios -Ios/api -Ishell -I.
 # with nothing but os/api/ and its own folder on the include path (STRICT_INCLUDES below), and `make lint` holds it to
 # that (tools/boundary.py --strict). One a line, sorted.
 STRICT := \
+  games/biscuit \
+  games/invisible-life \
+  games/kaleidoscope \
   games/living-kingdom \
   games/marble-kick \
   games/pumpkin-hide-seek \
+  games/rimshot \
   games/sand-jar \
+  games/starfighter \
   games/tilt-fc \
-  games/toy-town-life
+  games/times-cards \
+  games/toy-town-life \
+  games/windup
 # Warnings are errors in every host build: sim, snap, snap-asan, the tests and the coverage objects.
 WARNINGS := -Wall -Wextra -Werror -Wno-unused-parameter -Wno-missing-field-initializers
 # -ffp-contract=off: Apple clang fuses a*b+c into one FMA by default, gcc on x86 does not, so the same seeded match

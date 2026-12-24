@@ -17,6 +17,7 @@ bool clicked(const Input& in, paint::Spot s) { return ui::clicked(in, s.x, s.y, 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms;
   save_ = Save{}; dirty_ = false;
   for (int i = 0; i < e.n; i++)   // only this player's save; a bad one starts from the first level
@@ -51,9 +52,9 @@ bool Game::soundOn(uint32_t ms) {
 }
 
 void Game::report(const char* result) {
-  telemetry::emit("windup_level", {telemetry::P("level", (long)level_ + 1), telemetry::P("result", result),
-                                   telemetry::P("tiles", (long)prog_.n), telemetry::P("par", (long)par(level_)),
-                                   telemetry::P("runs", (long)runs_), telemetry::P("secs", (long)((ms_ - levelAt_) / 1000))});
+  telemetry::emit(svc_, "windup_level", {telemetry::P("level", (long)level_ + 1), telemetry::P("result", result),
+                                         telemetry::P("tiles", (long)prog_.n), telemetry::P("par", (long)par(level_)),
+                                         telemetry::P("runs", (long)runs_), telemetry::P("secs", (long)((ms_ - levelAt_) / 1000))});
 }
 void Game::left() {   // gone from a level tried and not solved
   if (open_ && (runs_ || prog_.n)) report("left");
@@ -209,7 +210,7 @@ void Game::won() {
   setBit(save_.solved, level_);
   if (key) setBit(save_.keys, level_);
   report("solved");
-  telemetry::roundFinished({name(), level_ + 1, "won", (long)((ms_ - levelAt_) / 1000), (long)prog_.n, telemetry::P("par", (long)par(level_))});
+  telemetry::roundFinished(svc_, {name(), level_ + 1, "won", (long)((ms_ - levelAt_) / 1000), (long)prog_.n, telemetry::P("par", (long)par(level_))});
   if (teach_) teach_->done();
   gate_.shown(ms_);
 }

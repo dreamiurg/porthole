@@ -2,7 +2,6 @@
 #include "render.h"
 #include "assets.h"
 #include "canvas.h"
-#include "fastmem.h"
 #include "gfx565.h"
 #include "input.h"
 #include "ui.h"
@@ -27,11 +26,12 @@ enum Color : uint8_t {
 };
 // One 51 KB bounded scratch surface. Expand once; sprites never repaint native PSRAM. Its home is the heap, not
 // static: on the board that is PSRAM, so internal RAM stays free for the wireless update's screen, wifi and TLS.
-// While the game is open and lit it is drawn in an internal-RAM loan instead (fastmem.h): every page repaints it whole,
-// so swapping buffers needs no copy.
+// While the game is open and lit it is drawn in an internal-RAM loan instead (AppEnter::svc, mem_take): every page repaints
+// it whole, so swapping buffers needs no copy.
 uint16_t* home = nullptr;    // allocated by draw(), the only way in
 uint16_t* scene = nullptr;   // home, or the loan
-void giveBack(void*) { if(scene!=home) { fastmem::give(scene); scene=home; } }
+const pt_services* lender = nullptr;   // open()'s
+void giveBack(void*) { if(scene!=home) { lender->mem_give(scene); scene=home; } }
 constexpr uint16_t color(Color c) { return rgb(art::COLORS[c]); }
 void pixel(int x,int y,uint16_t c) {
   if(unsigned(x)<160&&unsigned(y)<160) scene[y*160+x]=c;
@@ -426,7 +426,7 @@ void flight(const View& v) {
 void draw(const View& v) {
   if(!home) scene=home=new (std::nothrow) uint16_t[160*160]();   // first draw, never at static init: PSRAM joins the heap later
   if(!home) return;
-  if(scene==home) if(void* p=fastmem::take(160*160*sizeof *scene,giveBack,nullptr)) scene=static_cast<uint16_t*>(p);
+  if(scene==home&&lender) if(void* p=lender->mem_take(160*160*sizeof *scene,giveBack,nullptr)) scene=static_cast<uint16_t*>(p);
   switch(v.page) {
     case Page::Title: title(v); break;
     case Page::Calibrate: stars(v.ms,0,false); break;   // under the card
@@ -438,6 +438,7 @@ void draw(const View& v) {
   const bool flying=v.page==Page::Flight&&v.run&&playing(v.run->stage);   // in flight the sign takes a hold
   ui::sign565(false,v.signDown,flying?v.holdPermille/1000.0f:0);
 }
+void open(const pt_services* svc) { lender=svc; }
 void release() { giveBack(nullptr); }
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }
 }  // namespace starfighter::paint
