@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "levels.h"
-#include "os/save.h"   // not "save.h": this file is the game's own
+#include <save.h>   // os/api's: a quoted "save.h" finds a game's own first
 
 namespace windup {
 constexpr const char* STORE = "windup";       // NVS namespace in nvs2 (os/nvs_stores.h): never renamed or moved

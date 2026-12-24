@@ -136,6 +136,7 @@ class Game final : public App {
   // The how-to card (os/howto.h) while this kid is being taught (AppEnter::teach) and in demo mode: Seattle's bins
   // straight after it, the city question once that round is over (never in demo mode).
   howto::Card card_;
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;
   bool askCity_ = false;
   ui::Hold hold_;

@@ -12,6 +12,8 @@ bool tapped(const Input& in, const paint::Box& b) { return hit(in, b) && in.tap;
 const gfx::Sprite& Game::icon() const { return paint::icon(); }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
+  paint::open(svc_);
   now_ = e.nowSec; rawMs_ = e.ms; seed_ = e.ms; ms_ = runNo_ = 0;
   daylight_ = e.daylight; home_ = false; in_ = {}; neutral_ = {0, 1000, 0};
   restart(run_, seed_);
@@ -84,7 +86,7 @@ void Game::updateFlight(uint32_t dt) {
   telemetry::Round round = {name(), 0, run_.stage == Stage::Victory ? "won" : "lost", (long)(run_.ms / 1000), (long)run_.score,
                             telemetry::P("stage", stageName(before))};   // stage: how far the run got before it ended
   round.teach = run_.teach;
-  telemetry::roundFinished(round);
+  telemetry::roundFinished(svc_, round);
   if (teach_) teach_->done();   // a mission to its end, won or not: the card goes to the ring alone
 }
 void Game::render() {

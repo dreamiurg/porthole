@@ -46,7 +46,8 @@ all five sets at full size beside `docs/specs/2026-12-23-kaleidoscope/reference.
 ## Speed
 
 The aim is 30 frames a second, 20 at least. The wedge is drawn once and folded 10 to 24 times, both split over the two
-cores (`os/both.h`), and the wedge is borrowed into internal RAM (`os/fastmem.h`), since the fold reads it out of order.
+cores (`os/both.h`), and the wedge is borrowed into internal RAM (`AppEnter::svc`, `mem_take`), since the fold
+reads it out of order.
 An even number of mirrors looks the same turned half round, so half the rows are folded and copied to the other half.
 Lagoon's five have no such half: it is the dearest set, not Aurora.
 

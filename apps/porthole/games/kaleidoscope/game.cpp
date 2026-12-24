@@ -5,7 +5,6 @@
 #include <new>
 #include "both.h"
 #include "canvas.h"
-#include "fastmem.h"
 #include "font.h"
 #include "gfx565.h"
 #include "launcher_icon.h"
@@ -48,6 +47,7 @@ void foldRows(void* ctx, int part) {
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   if (!r_) {   // the first visit, never at static init: PSRAM joins the heap later. Later ones find the glass as it was left
     r_ = new (std::nothrow) Render();
     if (!r_) { wantsHome_ = true; return; }
@@ -72,19 +72,19 @@ void Game::leave() {
   both::stop();
 }
 
-// The wedge in internal RAM while fastmem lends it. The picture goes along: a tap before the next frame fades out of it.
+// The wedge in internal RAM while the device lends it. The picture goes along: a tap before the next frame fades out of it.
 void Game::moveTo(uint16_t* tex) {
   memcpy(tex, r_->now.tex, (size_t)r_->now.texels() * sizeof *tex);
   r_->now.on(tex);
 }
 void Game::borrow() {
-  fast_ = (uint16_t*)fastmem::take(sizeof r_->home, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
+  fast_ = (uint16_t*)svc_->mem_take(sizeof r_->home, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
   if (fast_) moveTo(fast_);
 }
 void Game::giveBack() {
   if (!fast_) return;
   moveTo(r_->home);
-  fastmem::give(fast_);
+  svc_->mem_give(fast_);
   fast_ = nullptr;
 }
 
