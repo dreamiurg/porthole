@@ -17,8 +17,8 @@ constexpr int MAX_PROPS = 12, TEXT = 24;   // an event's props at most, and a te
 
 void record(const char* name, const Prop* p, int n);
 inline void emit(const char* name, std::initializer_list<Prop> p = {}) { record(name, p.begin(), (int)p.size()); }
-// The same through the services a game was handed (AppEnter::svc): what a game calls.
-inline void emit(const pt_services* svc, const char* name, std::initializer_list<Prop> p = {}) { svc->emit(name, p.begin(), (int32_t)p.size()); }
+// The same through the services a game was handed (AppEnter::svc): what a game calls. Nothing before its first enter().
+inline void emit(const pt_services* svc, const char* name, std::initializer_list<Prop> p = {}) { if (svc) svc->emit(name, p.begin(), (int32_t)p.size()); }
 // Which stretch of personal-level telemetry this is, 0 when there is none: a summary a game adds up over many frames
 // belongs to the stretch it began in, and is dropped when that has ended.
 uint32_t personalPeriod();
@@ -34,6 +34,7 @@ struct Round {
 };
 void roundFinished(const Round& r);
 inline void roundFinished(const pt_services* svc, const Round& r) {   // what a game calls: the table has no extra, so it goes first in more
+  if (!svc) return;
   Prop more[MAX_PROPS];
   int n = 0;
   if (r.extra.key) more[n++] = r.extra;
