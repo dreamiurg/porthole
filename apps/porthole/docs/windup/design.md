@@ -20,6 +20,9 @@ nothing to read and nothing to tilt. World 1 is order, world 2 is repeating, wor
 ## Running
 
 - **Run it all, or one step at a time**, as in a debugger. Stepping back and jumping about were left out on purpose.
+- **The robot stays while the program grows ahead of it.** Kids lay a few tiles, step through them, then work out the next
+  one from where the robot stands. Every change used to send it back to the start, which read as a mistake. A change to
+  what it already did still does. RESET is the way back at will.
 - **Slow enough to match each tile to its move.** Twice this pace was too fast even for adults. A tap makes it faster on
   a second run.
 - **After a miss the robot stays where it stopped, with the tile marked.** With a long program nobody remembered which

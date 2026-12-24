@@ -56,6 +56,7 @@ class Run {
   const Robot& robot() const { return r_; }
   int pass(int i) const { return passes_[i] + 1; }   // which time round repeat i is on, from 1; asked before it lights
   bool over() const;                   // nothing left that moves the robot
+  void change(const Program& p) { p_ = p; }   // on with this one: the same as before up to where the run is
  private:
   Board b_;
   Program p_;

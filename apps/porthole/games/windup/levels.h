@@ -1,5 +1,5 @@
 // Windup's levels: three worlds of eight, in play order. The table, and what each level has to prove, is
-// docs/specs/2026-12-23-windup/design.md; host/test_windup.cpp proves it for this one (the par program wins, world 1's
+// docs/specs/2026-12-23-windup/design.md; host/test_windup.cpp proves it for this one (the par program wins, every
 // par is the shortest there is, no world 2 level can be done without a repeat, nor 17 to 23 without a jump).
 // A level's number is its place here and its bit in the save: append only, never reorder.
 #pragma once
@@ -37,10 +37,10 @@ constexpr Level LEVELS[] = {
     // 3: Jumps
     {"..*.......#####.......^..", 3, "FJF"},   // 17: Hop
     {"..*..#####.....#####..^..", 2, "J2"},   // 18: Two fences
-    {"....*.....#####.....^....", 6, "FJFRF4"},   // 19: Hop and turn
-    {"......###..#*#..###.^....", 5, "RF2LJ"},   // 20: Island
+    {"....*.....#####.....^....", 6, "FJFRX"},   // 19: Hop and turn
+    {"......###..#*#..###.^....", 5, "JRJ"},   // 20: Island
     {"*#.#..#.#..####.#.#..#.#^", 6, "LJ2RF4"},   // 21: Hurdles
-    {"##*#.##.#.##.#..###.^....", 7, "RF2LJF2"},   // 22: The pocket
+    {"##*#.##.#.##.#..###.^....", 7, "RJLJ2"},   // 22: The pocket
     {"....*####.#.#...####^....", 6, "RF4LJ2"},   // 23: Fence run
     {"#..#*..#...#...#....^....", 5, "JRJLX"},   // 24: Hop the stairs
 };

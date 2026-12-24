@@ -1,5 +1,4 @@
-// Windup's self-check: every level proven (its par program wins and fits its slots; world 1's par is the shortest there
-// is; no world 2 level can be done without a repeat in the slots it opens, nor levels 17 to 23 without a jump at all), the
+// Windup's self-check: every level proven (its par program wins and fits its slots, and no program is shorter; no world 2 level can be done without a repeat in the slots it opens, nor levels 17 to 23 without a jump at all), the
 // program's edits, the repeats, the jump, the save, and the game played through its own taps: every level won, a miss that
 // leaves the robot where it stopped, STEP, progress after a restart, what a partial repaint leaves on the glass.
 // Run: make test
@@ -49,7 +48,7 @@ static int everyProgram(int level) {   // all its tray can fill its slots with: 
   int kinds = 0;
   for (uint8_t t = 0; t < TILES; t++) if (taught(level, t)) tray[kinds++] = t;
   int wins = 0, fewest = 0, plain = 0;
-  for (int n = 1; n <= LEVELS[level].slots; n++) {
+  for (int n = 1; n <= LEVELS[level].slots && n <= 6; n++) {   // ten million more on seven slots
     long codes = 1;
     for (int i = 0; i < n; i++) codes *= kinds;
     for (long code = 0; code < codes; code++) {
@@ -64,7 +63,6 @@ static int everyProgram(int level) {   // all its tray can fill its slots with: 
     }
   }
   printf("level %2d: %d programs win, the shortest %d tiles, %d of them with no jump\n", level + 1, wins, fewest, plain);
-  CHECK(wins && fewest <= par(level));
   return fewest;
 }
 static void levels() {
@@ -79,9 +77,7 @@ static void levels() {
     if (i < WORLD_LEVELS) { CHECK(par == plain); continue; }
     CHECK(plain > LEVELS[i].slots);
     if (i >= FIRST_JUMP && i != 23) CHECK(plain == NEVER);   // all but 24: only a jump gets there
-    const int fewest = LEVELS[i].slots < 7 ? everyProgram(i) : 0;   // ten million more on seven slots
-    // On 21, 23 and 24 nothing shorter wins: one row of jumps used to do for all three (playtest finding).
-    if (i == 20 || i == 22 || i == 23) CHECK(fewest == par);
+    CHECK(par <= 6 && everyProgram(i) == par);
   }
 }
 
@@ -444,12 +440,107 @@ static void steps() {   // STEP: one command and stop, again the next; from the 
   k.wait(600); k.tap(paint::GO); CHECK(k.at("windup_run") && k.until("windup_build") && k.stands(0, 2, 3)); k.wait(600);   // after a miss too
   k.tap(paint::SLOT[2]); k.wait(700); CHECK(k.stands(0, 4, -1)); k.whole();   // a change: at the start, nothing lit
   k.lay("R"); k.step(); CHECK(k.stands(0, 3, 0));
-  k.lay("F"); k.wait(700); CHECK(prog(k) == "FFRFF" && k.stands(0, 4, -1));
+  k.lay("F"); k.wait(700); CHECK(prog(k) == "FFRFF" && k.stands(0, 3, 0));   // laid ahead of the hand: it stays
+  k.tap(paint::RESET); k.whole(); k.wait(700); CHECK(prog(k) == "FFRFF" && k.stands(0, 4, -1)); k.whole();
   k.tap(paint::GO); k.wait(TICK_MS + 300); k.tap(paint::STOP); k.wait(1200); k.whole();   // stopped on the second: it finishes its square
   CHECK(k.at("windup_build") && k.stands(0, 2, 1));
   k.step(); CHECK(k.stands(0, 2, 2)); k.step();   // and goes on from there
   k.tap(paint::STEP); k.wait(200); k.tap(paint::SLOT[0]); k.wait(1200);   // to the star, which a tap on the way does not lose
   CHECK(k.at("windup_win") && hasBit(k.kept.keys, 3));
+}
+static void staysPut() {   // an edit ahead of the hand leaves the robot, one at it or behind sends it back
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < 7; i++) setBit(k.kept.solved, i);
+  k.kept.last = 7; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[7]); k.wait(600);
+  k.tap(paint::RESET); CHECK(k.stands(0, 4, -1));   // not there yet
+  k.lay("FRFL");
+  auto four = [&] { for (int i = 0; i < 4; i++) k.step(); CHECK(k.stands(1, 3, 3)); };
+  four(); k.wait(1000);   // it has looked round
+  k.lay("F"); k.whole(); CHECK(k.stands(1, 3, 3)); k.wait(1000); CHECK(k.stands(1, 3, 3));
+  k.step(); CHECK(k.stands(1, 2, 4));   // tile five, on from there
+  k.lay("F"); CHECK(k.stands(1, 2, 4));   // laid while it still looks round
+  k.tap(paint::SLOT[5]); k.wait(700); CHECK(prog(k) == "FRFLF" && k.stands(1, 2, 4));   // and out again
+  k.lay("F"); k.tap(paint::SLOT[1]); k.wait(700); k.whole(); CHECK(k.stands(0, 4, -1));   // tile two: back
+  k.lay("R"); four(); k.lay("F"); CHECK(k.stands(1, 3, 3));
+  k.tap(paint::SLOT[3]); k.wait(700); CHECK(k.stands(0, 4, -1));   // the hand's own tile
+  k.lay("L"); four();
+  k.tap(paint::RESET); k.wait(100); k.whole(); k.wait(700); k.whole(); CHECK(prog(k) == "FRFLFFF" && k.stands(0, 4, -1));
+  k.tap(paint::GO); k.wait(3 * TICK_MS + 300); k.tap(paint::STOP); k.wait(1200); CHECK(k.stands(1, 3, 3));
+  k.tap(paint::GO); k.wait(300); CHECK(k.at("windup_run") && k.stands(1, 2, 4));   // WIND UP: on from where it stands
+  CHECK(k.until("windup_build")); k.wait(1200); CHECK(k.stands(1, 0, 6));
+  k.lay("LF"); k.tap(paint::GO); CHECK(k.until("windup_win") && hasBit(k.kept.keys, 7));   // the last tile laid at the end of a run: on to the star
+}
+static void mashed() {   // STEP tapped fast through a win: the prize stays till the finger rests
+  static Kid k;
+  k.teach.is = false;
+  k.enter(); k.tap(paint::BADGE[0]); k.wait(600);
+  k.lay("FF");
+  for (int i = 0; i < 40; i++) { k.tap(95, 112); k.wait(i % 2 ? 160 : 560); }   // where STEP and NEXT overlap
+  CHECK(k.at("windup_win"));
+  k.wait(paint::DANCE_MS + PRIZE_MS); k.tap(95, 112); k.wait(600);
+  CHECK(k.at("windup_build") && k.kept.last == 1);
+}
+static void staysInARepeat() {   // a repeat laid right after the hand's tile: the passes left; one that has sent it back is behind it
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < 13; i++) setBit(k.kept.solved, i);
+  k.kept.last = 13; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[5]); k.wait(600);
+  k.lay("F"); k.step(); CHECK(k.stands(0, 3, 0) && !k.g.round());
+  k.lay("2"); k.whole(); CHECK(k.stands(0, 3, 0) && k.g.round() == 1);
+  k.tap(paint::SLOT[1]); k.whole(); CHECK(prog(k) == "F3" && k.stands(0, 3, 0));
+  k.lay("R"); k.step(); CHECK(prog(k) == "F3R");
+  CHECK(k.stands(0, 2, 0) && k.g.round() == 2);   // as far as it goes: a block
+  k.lay("X"); CHECK(k.stands(0, 2, 0) && k.g.round() == 2);
+  k.tap(paint::SLOT[1]); CHECK(prog(k) == "F4RX" && k.stands(0, 2, 0));   // twice of three, or of four
+  k.tap(paint::SLOT[1]); CHECK(prog(k) == "F2RX" && k.stands(0, 2, 0) && k.g.round() == 2);   // or of two
+  k.step(); CHECK(k.stands(0, 2, 2)); k.step(); CHECK(k.stands(1, 2, 0) && k.g.round() == 1);   // turned; all again, the second time
+  k.lay("L"); CHECK(k.stands(1, 2, 0));
+  k.tap(paint::SLOT[2]); k.wait(700); CHECK(prog(k) == "F2XL" && k.stands(0, 4, -1));   // ahead of the hand, but it was there the first time
+  k.lay("R"); k.step(); k.step(); CHECK(k.stands(0, 2, 0));
+  k.tap(paint::SLOT[1]); k.tap(paint::CROSS[1].hit); k.wait(100); k.tap(paint::CROSS[1].hit); k.wait(700);
+  CHECK(prog(k) == "FRXL" && k.stands(0, 4, -1));   // the repeat that sent it back
+  k.step(); k.lay("2"); CHECK(prog(k) == "F2RXL" && k.stands(0, 3, 0));   // laid again in its place, right after the hand
+  k.tap(paint::SLOT[1]); k.whole(); k.tap(paint::RESET); k.whole();   // its cross stands where RESET was
+  CHECK(prog(k) == "FRXL" && k.stands(0, 3, 0));
+  k.tap(paint::RESET); CHECK(k.stands(0, 3, 0));   // the same tap again
+  k.wait(700); k.tap(paint::RESET); k.wait(700); CHECK(prog(k) == "FRXL" && k.stands(0, 4, -1));
+}
+static void neverAdrift() {   // whatever is changed on the way, the robot is where the program on the rim would have brought it
+  static Kid k;
+  k.teach.is = false; k.have = true;
+  for (int i = 0; i < 21; i++) setBit(k.kept.solved, i);
+  k.kept.last = 21; seal(k.kept);
+  k.enter(); k.tap(paint::BADGE[5]); k.wait(600);
+  uint32_t seed = 7;
+  int away = 0;
+  for (int i = 0; i < 400; i++) {
+    seed = seed * 1664525 + 1013904223;
+    const int r = seed >> 16 & 15, at = (seed >> 24) % 7;
+    if (r < 5) k.tap(paint::STEP);
+    else if (r < 10) k.tap(paint::TRAY_AT[(seed >> 24) % paint::TRAY]);
+    else if (r < 14) k.tap(paint::SLOT[at]);
+    else if (r < 15) k.tap(paint::CROSS[at].hit);
+    else { k.tap(paint::GO); k.wait(seed >> 24 << 4); k.tap(paint::STOP); }
+    if (seed >> 20 & 1) continue;   // the next one while it is still at it
+    k.wait(r < 15 ? 2600 : 1200);
+    if (!k.at("windup_build")) { k.until("windup_build", 20000); if (!k.at("windup_build")) k.go(21); k.wait(1200); }
+    if (k.g.lit() < 0) { CHECK(k.stands(0, 4, -1)); continue; }
+    Run run(Board(21), k.g.program());
+    bool found = false;
+    for (int n = 0; n < 5000 && !found; n++) {
+      const int lit = run.tile();
+      found = n && k.stands(run.robot().x, run.robot().y, lit) && k.g.robot().dir == run.robot().dir;   // stopped as the hand came back to it
+      const Step s = run.step();
+      if (s == Step::DONE) break;
+      found |= k.stands(run.robot().x, run.robot().y, lit) && k.g.robot().dir == run.robot().dir;
+      if (s == Step::BUMPED) break;
+    }
+    CHECK(found); away++;
+  }
+  CHECK(away > 40);
 }
 static void leaps() {   // on the glass: a jump is one STEP, its walk one arc, a jump into something a bump like any other
   static Kid k;
@@ -547,6 +638,10 @@ int main() {
   sweeps();
   steps();
   stepsAgain();
+  staysPut();
+  staysInARepeat();
+  mashed();
+  neverAdrift();
   leaps();
   mendedAtOnce();
   fastForward();

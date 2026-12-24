@@ -17,6 +17,7 @@ constexpr uint32_t IDLE_HINT_MS = 6000;                 // no tile and no finger
 constexpr uint32_t BUMPED_MS = HAND_MS + 330;          // into it and back; then it shakes its head
 constexpr uint32_t LEAP_MS = 270;                       // a jump into something takes this much longer: it is in the air both ways
 constexpr uint32_t BUMP_MS = 1000, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
+constexpr uint32_t PRIZE_MS = 600;                      // the prize is there to see this long, and no finger down, before NEXT answers
 constexpr uint32_t STEP_AGAIN_MS = 600;                 // a STEP this soon after another is the same tap; later, it hurries the one under way
 class Game final : public App {
  public:
@@ -72,7 +73,7 @@ class Game final : public App {
   Step step_ = Step::DONE;      // what the lit tile did
   Robot was_;                   // where the robot was when it lit
   float handFrom_ = 0;
-  uint64_t trail_ = 0, hops_ = 0;   // walked, jumped: stays after a run that did not win, until the next one or a change
+  uint64_t trail_ = 0, hops_ = 0;   // walked, jumped: stays until the robot is back at the start
   struct { int8_t x, y; } path_[GRID * GRID];   // the squares from the start, loops cut out: the way back
   int pathN_ = 0;
   bool open_ = false;           // a level is open and not solved this time: "left" when the kid goes
@@ -84,6 +85,8 @@ class Game final : public App {
   void build();
   void tapSlot(int i);
   void takeOut(int i);
+  bool been(int tile, bool counted) const;
+  void edited(int tile, bool counted = false);
   void fresh();
   void rewind(bool go);
   void drop(uint8_t tile);
@@ -97,10 +100,12 @@ class Game final : public App {
   int slotOf(int tile) const { return tile < 0 ? -1 : seat(gaps_, tile); }
   bool leaping() const { return lit_ >= 0 && prog_.t[lit_] == JUMP; }   // the lit tile, while it runs
   uint32_t bumpedMs() const { return BUMPED_MS + (leaping() ? LEAP_MS : 0); }
+  bool canReset() const { return page_ == paint::Page::Build && lit_ >= 0 && (cross_ < 0 || cross_ > 1); }   // away from the start; the first two slots' crosses stand there
   void wind();
   void stepOne();
   void stop();
   void light();
+  void rounds();
   void back();
   void walked();
   void ticked();
