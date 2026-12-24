@@ -72,7 +72,7 @@ inline constexpr Picture ALL[] = {
   {0, "Pinocchio", 2, 3, 1153, PIC58},
   {0, "Pinocchio", 2, 7, 1193, PIC59},
   {0, "Pinocchio", 3, 5, 919, PIC60},
-  {0, "Pinocchio", 3, 7, 1750, PIC61},
+  {0, "Pinocchio", 3, 6, 1750, PIC61},
   {0, "Pinocchio", 4, 4, 1676, PIC62},
   {0, "Pinocchio", 4, 7, 1552, PIC63},
   {0, "Pumpkin Guard", 0, 3, 771, PIC64},
