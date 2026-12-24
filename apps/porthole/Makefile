@@ -97,6 +97,7 @@ test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
+test_services_SRC := $(OS_SRC)
 test_party_SRC := os/api/party.cpp
 test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
 test_dawn_world_SRC := games/dawn/world.cpp
@@ -275,6 +276,7 @@ fuzz-%: $(FUZZ)/porthole-fuzz
 # snap is here so check compiles every source (with -Werror) in seconds.
 lint: snap
 	@bad=$$(grep -L '"host/check\.h"' host/test_*.cpp); [ -z "$$bad" ] || { echo "include \"host/check.h\", not <assert.h> (it refuses a build that turns the asserts off): $$bad"; exit 1; }
+	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check

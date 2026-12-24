@@ -5,10 +5,11 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <initializer_list>
+#include "services.h"
 
 namespace telemetry {
 // One property: a key that is a string literal, and a short text or a number.
-struct Prop { const char* key; const char* str; int32_t num; };
+using Prop = pt_prop;
 inline Prop P(const char* k, const char* s) { return {k, s ? s : "", 0}; }
 inline Prop P(const char* k, long n) { return {k, nullptr, (int32_t)n}; }
 

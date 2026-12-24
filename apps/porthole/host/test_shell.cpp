@@ -908,6 +908,7 @@ struct StubApp : App {
   bool daylight = false; uint32_t* stars = nullptr;
   size_t got = 0;   // the open profile's save as the last enter handed it over (its length; 0 = none)
   void enter(const AppEnter& e) override {
+    assert(e.svc);
     entered++; daylight = e.daylight; stars = e.stars; got = 0;
     for (int i = 0; i < e.n; i++) if (e.who && e.all[i].id == e.who->id) got = e.saves[i].len;
   }

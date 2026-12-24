@@ -6,6 +6,7 @@
 #include "gfx.h"
 #include "input.h"
 #include "palette.h"
+#include "services.h"
 #include "skills.h"
 
 constexpr int MAX_PROFILES = 4;   // one persisted record per profile: raising this needs no migration
@@ -63,6 +64,9 @@ struct AppEnter {
   // who's blob in the game's sideStore() (App, below), as loaded; {nullptr, 0} when there is none or no side store.
   SaveSlot side{};
   Teach* teach = nullptr;   // nullptr off the shell (tests): teach every time
+  // Telemetry, the radio, Radar's feed, Kiwi's lines, the spool scanner and the trace (services.h). Never nullptr, and
+  // good for as long as the game runs.
+  const pt_services* svc = pt_services_table();
 };
 
 // What render() draws on: the 160x160 indexed framebuffer (gfx::fb, upscaled 3x through the tint's palette) or the
@@ -110,6 +114,7 @@ class App {
   virtual const char* screenName() const = 0;
   virtual void debugPrint() = 0;
   virtual void debugCmd(const char* cmd) = 0;
+  virtual uint32_t api() const { return PT_API; }   // the version of os/api/ the game was built with (version.h)
 
  protected:
   ~App() = default;   // apps are built once by psram::make (games/apps.h) and never deleted
