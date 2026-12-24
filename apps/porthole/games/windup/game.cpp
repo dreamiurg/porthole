@@ -78,7 +78,7 @@ void Game::open(int level) {
   prog_ = d.prog; gaps_ = d.gaps; next_ = d.next; locked_ = -1;
   level_ = level; world_ = level / WORLD_LEVELS;
   board_ = Board(level);
-  runs_ = 0; levelAt_ = touchAt_ = ms_; stopAt_ = ms_ - DOUBLE_TAP_MS; open_ = true; tapped_ = -1; fresh();
+  runs_ = 0; levelAt_ = touchAt_ = ms_; stopAt_ = ms_ - DOUBLE_TAP_MS; open_ = true; tapped_ = -1; missed_ = false; fresh();
   if (save_.last != level) { save_.last = (uint8_t)level; dirty_ = true; }
   card_ = paint::Card::None;
   build();
@@ -91,7 +91,6 @@ void Game::build() {
 void Game::fresh() {   // the robot at the start, nothing run
   run_ = Run(board_, prog_);
   lit_ = loop_ = -1; round_ = 0; trail_ = hops_ = 0; handFrom_ = paint::slotDeg(0);
-  over_ = false;
   path_[0] = {board_.start.x, board_.start.y}; pathN_ = 1;
   phase(Phase::Rest);
 }
@@ -113,31 +112,33 @@ void Game::wind() {   // all that is left, on from where the robot stands; from 
   page_ = paint::Page::Run;
   runs_++;
   one_ = fast_ = false; close(); ticks_ = 0;
-  if (phase_ == Phase::Tick || phase_ == Phase::Back) return;   // a STEP under way: on from that
-  if (phase_ == Phase::Rest && !over_) light(); else rewind(true);
+  if ((phase_ == Phase::Tick || phase_ == Phase::Back) && !run_.over()) return;   // a STEP under way: on from that
+  if (phase_ == Phase::Rest && !over()) light(); else rewind(true);
 }
-void Game::stepOne() {   // the next command, and stop; from the start after a miss
+void Game::stepOne() {   // the next command, and stop; never back to the start: one that bumped bumps again, and with none left it asks for a tile
   const bool hurried = phase_ != Phase::Rest;
   stepped_ = true;
-  if ((phase_ != Phase::Rest || over_) && ms_ - stepAt_ < STEP_AGAIN_MS) return;
+  if ((phase_ != Phase::Rest || over()) && ms_ - stepAt_ < STEP_AGAIN_MS) return;
   stepAt_ = ms_;
   while (phase_ != Phase::Rest && page_ == paint::Page::Build) next();
   if (page_ != paint::Page::Build) return;   // that one reached the star
-  if (one_ && hurried && over_) return;       // or missed: to be looked at first
+  if (run_.over()) ask();
+  if (one_ && hurried && over()) return;       // or missed: to be looked at first
   one_ = true;
-  if (over_) rewind(true); else light();
+  light();
 }
 void Game::stop() {   // it finishes the square it is on, and STEP goes on from there
   stopAt_ = ms_;
   one_ = true; go_ = false;
   build();
-  if (phase_ == Phase::Back || (phase_ == Phase::Tick && step_ == Step::LOOPED)) { phase(Phase::Rest); over_ = run_.over(); }
+  if (phase_ == Phase::Back || (phase_ == Phase::Tick && step_ == Step::LOOPED)) phase(Phase::Rest);
 }
 void Game::light() {   // the next tile: what it does is known now, and shown over its turn
   if (run_.tile() >= prog_.n) return phase(Phase::Look);   // no tile left
   was_ = run_.robot();
   if (lit_ >= 0) handFrom_ = paint::slotDeg(slotOf(lit_));
   lit_ = run_.tile();
+  if (next_ < slotOf(lit_)) next_ = openAhead();   // the hand has gone past it
   ticks_++;
   rounds();
   step_ = run_.step();
@@ -168,7 +169,7 @@ void Game::ticked() {   // the tile's turn is over
   else light();
 }
 void Game::missed() {   // it stays there, to be looked at
-  over_ = true;
+  missed_ = true;
   phase(Phase::Rest);
 }
 uint32_t Game::phaseMs() const {   // how long this one lasts
@@ -216,7 +217,7 @@ void Game::won() {
   report("solved");
   telemetry::roundFinished(svc_, {name(), level_ + 1, "won", (long)((ms_ - levelAt_) / 1000), (long)prog_.n, telemetry::P("par", (long)par(level_))});
   if (teach_) teach_->done();
-  gate_.shownAlone(ms_, paint::NEXT, paint::DANCE_MS + PRIZE_MS);   // it comes up where STEP is, maybe under a finger still tapping that
+  gate_.shownAlone(ms_, paint::NEXT, PRIZE_MS);   // it comes up where STEP is, maybe under a finger still tapping that
 }
 
 // ---- taps
@@ -244,22 +245,32 @@ void Game::tapSlot(int i) {   // no tile moves under the finger: one taken out l
   if (k >= prog_.n) { next_ = afterLast(gaps_, prog_.n); return; }
   if (!isRepeat(prog_.t[k])) return takeOut(i);
   prog_.count(k);
-  edited(k, true);
+  edited(k, times(prog_.t[k]));
   cross_ = i; crossAt_ = ms_;   // a tap on the count never loses the tile: its cross does
 }
-bool Game::been(int tile, bool counted) const {   // has the run been through it, so far that this change is to what the robot did?
-  if (tile <= lit_) return true;
-  for (int i = tile; i < SLOTS; i++)   // a repeat that sent the hand back is behind it too; a count still ahead is not
-    if (run_.pass(i) > (counted && i == tile ? times(prog_.t[i]) : 1)) return true;
+bool Game::been(int tile, int goes) const {   // has the run been through it, so that this change is to what the robot did?
+  if (tile < lit_) return true;
+  const bool on = tile == lit_ && step_ != Step::BUMPED;   // one that bumped is still to do
+  if (on && (goes == 1 || (goes == 2 && run_.tile() > lit_))) return true;   // a repeat that is done: any other count is a go more
+  for (int i = tile; i < SLOTS; i++)   // a repeat that sent the hand back is behind it too, unless its new count has a go left
+    if (run_.pass(i) > (i == tile ? goes + on : 1)) return true;
   return false;
 }
-void Game::edited(int tile, bool counted) {   // one laid, taken out or counted: the robot stays, unless it has been there
-  if (lit_ < 0 || been(tile, counted)) return rewind(false);
+void Game::unbumped() {   // the tile that bumped is another now: the hand is back at the one before it, the last that did something
+  if (--lit_ < 0) return fresh();
+  step_ = Step::MOVED;
+  loop_ = -1; round_ = 0;
+  if (!isRepeat(prog_.t[lit_])) rounds();
+  phase(Phase::Rest);
+}
+void Game::edited(int tile, int goes) {   // one laid, taken out or counted: the robot stays, unless it has been there
+  if (lit_ < 0 || been(tile, goes)) return rewind(false);
+  const bool ended = run_.over();
   run_.change(prog_);
+  if (tile == lit_ && step_ == Step::BUMPED) return unbumped();
+  if (tile == lit_ && prog_.from(tile) >= 0) run_.recount(tile);
   if (phase_ != Phase::Back && !isRepeat(prog_.t[lit_])) rounds();
-  if (step_ == Step::BUMPED || (phase_ != Phase::Rest && phase_ != Phase::Look)) return;
-  over_ = run_.over();   // a tile more, and it can go on
-  if (!over_) phase(Phase::Rest);
+  if (ended && !run_.over() && (phase_ == Phase::Look || (phase_ == Phase::Tick && step_ == Step::LOOPED))) phase(Phase::Rest);   // it can go on, when asked
 }
 void Game::takeOut(int i) {
   const int k = tileAt(gaps_, i);
@@ -268,19 +279,30 @@ void Game::takeOut(int i) {
   tapped_ = i; gapAt_ = ms_;
   gaps_ |= 1u << i;
   gaps_ &= (1u << afterLast(gaps_, prog_.n)) - 1;   // none after the last tile
-  next_ = firstOpen(gaps_, prog_.n);
+  next_ = openAhead();
 }
 void Game::drop(uint8_t tile) {   // from the tray, into the next place
   const int to = tileAt(gaps_, next_), slots = LEVELS[level_].slots;
   if (!prog_.insert(to, tile, slots)) return;
   const bool end = !gapAt(gaps_, next_);
   gaps_ &= ~(1u << next_);
-  next_ = end && next_ + 1 < slots ? next_ + 1 : firstOpen(gaps_, prog_.n);
-  edited(to); nudge_ = false; tapped_ = -1;
+  edited(to);
+  next_ = end && next_ + 1 < slots ? next_ + 1 : openAhead();
+  nudge_ = false; tapped_ = -1;
 }
 void Game::close() { gaps_ = 0; next_ = prog_.n; }
+void Game::ask() { nudge_ = true; nudgeAt_ = ms_; }   // for a tile: the tray lights up
 bool Game::asking() const {   // an empty rim: WIND UP was tapped, or the kid is looking for what to do
   return nudge_ || (page_ == paint::Page::Build && !prog_.n && ms_ - touchAt_ > IDLE_HINT_MS && ms_ / 600 % 2);
+}
+bool Game::trayTaps(bool reset) {   // on what stands where STOP and the mark were
+  for (int i = 0; i < paint::TRAY; i++) {
+    if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) return drop(paint::TRAY_TILE[i]), true;
+  }
+  if (!reset || !ui::clicked(in_, paint::RESET) || ms_ - gapAt_ < DOUBLE_TAP_MS) return false;   // not a cross's second tap
+  rewind(false);
+  next_ = openAhead();   // all of them are, again
+  return true;
 }
 void Game::buildTaps() {
   if (landing()) return;
@@ -288,17 +310,14 @@ void Game::buildTaps() {
   const bool reset = canReset();   // before a tap puts away the cross in its place
   if (in_.released) cross_ = -1;   // any other tap puts it away
   for (int i = 0; i < LEVELS[level_].slots; i++) if (clicked(in_, paint::SLOT[i])) return tapSlot(i);
-  for (int i = 0; i < paint::TRAY && !os::before(pressAt_, stopAt_ + DOUBLE_TAP_MS); i++) {   // an arrow stands where STOP was
-    if (paint::trayShown(level_, i) && clicked(in_, paint::TRAY_AT[i])) return drop(paint::TRAY_TILE[i]);
-  }
-  if (reset && ui::clicked(in_, paint::RESET) && ms_ - gapAt_ >= DOUBLE_TAP_MS) return rewind(false);   // not a cross's second tap
+  if (!os::before(pressAt_, stopAt_ + DOUBLE_TAP_MS) && trayTaps(reset)) return;   // else meant for STOP or the fast-forward mark, where an arrow and RESET stand now
   const bool step = ui::clicked(in_, paint::STEP);
   if (!step && !ui::clicked(in_, paint::GO)) {
     if (cross >= 0 && ui::clicked(in_, paint::CROSS[cross].hit)) takeOut(cross);   // last: its box's corners reach under the edges of slots, arrows and buttons
     return;
   }
   if (prog_.n) return step ? stepOne() : wind();
-  nudge_ = true; nudgeAt_ = ms_;   // nothing to run: the tray lights up
+  ask();   // nothing to run
 }
 void Game::runTaps(uint32_t dt) {
   if (ui::clicked(in_, paint::STOP)) return stop();
@@ -306,7 +325,8 @@ void Game::runTaps(uint32_t dt) {
   run(dt);
 }
 void Game::winTaps() {
-  if (dancing()) return;
+  if (winMs() < paint::DANCE_MS + PRIZE_MS) return;
+  if (gate_.closed && gate_.under.w && winMs() >= PRIZE_LONG_MS) gate_.shown(winAt_);
   if (clicked(in_, paint::AGAIN)) { keep(); return open(level_); }   // the program that solved it is there to better
   if (!ui::clicked(in_, paint::NEXT)) return;
   if (level_ + 1 == N_LEVELS) ending();
@@ -399,9 +419,9 @@ void Game::playing(paint::View& v) const {   // the hand, the tile it is on, the
 void Game::render() {
   paint::View v;
   v.page = page_; v.card = card_; v.ms = ms_; v.level = level_; v.save = &save_; v.world = world_;
-  v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.hops = hops_; v.gaps = gaps_; v.next = next_; v.bumped = over_ && step_ == Step::BUMPED; v.nudge = asking();
+  v.board = &board_; v.prog = &prog_; v.robot = pose(); v.trail = trail_; v.hops = hops_; v.gaps = gaps_; v.next = next_; v.bumped = over() && step_ == Step::BUMPED; v.nudge = asking();
   v.mark = mark(); v.fast = fast_; v.reset = canReset();
-  v.askStep = page_ == paint::Page::Build && over_ && !stepped_ && ms_ / 500 % 2;
+  v.askStep = page_ == paint::Page::Build && prog_.n && phase_ == Phase::Rest && !over() && missed_ && !stepped_ && ms_ / 500 % 2;
   v.locked = locked_; v.lockedMs = ms_ - lockedAt_;
   if (locked_ >= 0) v.hand = paint::badgeDeg(toSolve(save_, world_) % WORLD_LEVELS);
   const bool dance = dancing();
@@ -427,7 +447,7 @@ void Game::debugPrint() {
   int solved = 0, keys = 0;
   for (int i = 0; i < N_LEVELS; i++) { solved += hasBit(save_.solved, i); keys += hasBit(save_.keys, i); }
   printf("[windup page=%s level=%d world=%d prog=%s tiles=%d slots=%d lit=%d round=%d glow=%d cross=%d trail=%d gaps=%d next=%d robot=%d%d%d runs=%d fast=%d locked=%d solved=%d keys=%d]\n",
-         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, round_, over_ ? slotOf(lit_) : -1, cross_, __builtin_popcountll(trail_) + __builtin_popcountll(hops_), gaps_, next_,
+         screenName(), level_ + 1, world_ + 1, prog_.n ? p : "-", prog_.n, LEVELS[level_].slots, lit_, round_, over() ? slotOf(lit_) : -1, cross_, __builtin_popcountll(trail_) + __builtin_popcountll(hops_), gaps_, next_,
          r.x, r.y, r.dir, runs_, fast_, locked_ + 1, solved, keys);
 }
 void Game::debugCmd(const char* cmd) {

@@ -17,7 +17,8 @@ constexpr uint32_t IDLE_HINT_MS = 6000;                 // no tile and no finger
 constexpr uint32_t BUMPED_MS = HAND_MS + 330;          // into it and back; then it shakes its head
 constexpr uint32_t LEAP_MS = 270;                       // a jump into something takes this much longer: it is in the air both ways
 constexpr uint32_t BUMP_MS = 1000, LOOK_MS = 900, ROLL_MS = 500, NUDGE_MS = 900;
-constexpr uint32_t PRIZE_MS = 600;                      // the prize is there to see this long, and no finger down, before NEXT answers
+constexpr uint32_t PRIZE_MS = 800;                      // the prize is there to see this long, and no finger down, before NEXT answers
+constexpr uint32_t PRIZE_LONG_MS = 4000;                // and after this long it answers a finger that never rests, too
 constexpr uint32_t STEP_AGAIN_MS = 600;                 // a STEP this soon after another is the same tap; later, it hurries the one under way
 class Game final : public App {
  public:
@@ -55,9 +56,10 @@ class Game final : public App {
   Save save_{};
   const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;
-  bool stepped_ = false;        // STEP tried since the game was opened: until then it glows after a miss
+  bool stepped_ = false;        // STEP tried since the game was opened: until then it glows once a run missed and it has something to do
+  bool missed_ = false;         // a run did, since the level was opened
   bool dirty_ = false, home_ = false, fast_ = false, nudge_ = false,
-       one_ = false /* STEP: stop after this command */, go_ = false /* Roll: then start */, over_ = false /* stopped short: the next go is from the start */, chime_ = false /* asked for */, chiming_ = false;
+       one_ = false /* STEP: stop after this command */, go_ = false /* Roll: then start */, chime_ = false /* asked for */, chiming_ = false;
   int world_ = 0, level_ = 0, runs_ = 0, ticks_ = 0;   // runs_: of this level since it was opened; ticks_: tiles so far in this run
   Board board_{0};
   Program prog_;
@@ -85,22 +87,26 @@ class Game final : public App {
   void build();
   void tapSlot(int i);
   void takeOut(int i);
-  bool been(int tile, bool counted) const;
-  void edited(int tile, bool counted = false);
+  bool been(int tile, int goes) const;
+  void edited(int tile, int goes = 1);
+  void unbumped();
   void fresh();
   void rewind(bool go);
   void drop(uint8_t tile);
   void close();
+  void ask();
   bool asking() const;
   uint32_t winMs() const { return page_ == paint::Page::Win ? ms_ - winAt_ : 0; }
   bool dancing() const { return page_ == paint::Page::Win && winMs() < paint::DANCE_MS; }
   bool landing() const { return phase_ == Phase::Tick && step_ == Step::WON; }   // on its way onto the star: nothing takes that back
   bool mark() const { return page_ == paint::Page::Run && (runs_ > 1 || ticks_ > LONG_RUN); }   // the fast-forward mark is up
   uint32_t handMs() const { return phase_ == Phase::Back ? BACK_MS : phase_ == Phase::Tick || phase_ == Phase::Bump ? HAND_MS : 0; }   // the hand's way, this phase
+  int openAhead() const { return firstOpen(gaps_, prog_.n, slotOf(lit_) + 1, LEVELS[level_].slots); }   // of the hand: a tile laid behind it would send the robot home
   int slotOf(int tile) const { return tile < 0 ? -1 : seat(gaps_, tile); }
   bool leaping() const { return lit_ >= 0 && prog_.t[lit_] == JUMP; }   // the lit tile, while it runs
   uint32_t bumpedMs() const { return BUMPED_MS + (leaping() ? LEAP_MS : 0); }
-  bool canReset() const { return page_ == paint::Page::Build && lit_ >= 0 && (cross_ < 0 || cross_ > 1); }   // away from the start; the first two slots' crosses stand there
+  bool canReset() const { return page_ == paint::Page::Build && lit_ >= 0 && (cross_ < 0 || !paint::meet(paint::CROSS[cross_].hit, paint::RESET)); }   // away from the start, and no cross in its place
+  bool over() const { return phase_ == Phase::Rest && lit_ >= 0 && (step_ == Step::BUMPED || run_.over()); }   // it stopped for good: WIND UP is from the start
   void wind();
   void stepOne();
   void stop();
@@ -118,6 +124,7 @@ class Game final : public App {
   void left();
   void report(const char* result);
   void mapTaps();
+  bool trayTaps(bool reset);
   void buildTaps();
   void runTaps(uint32_t dt);
   void winTaps();

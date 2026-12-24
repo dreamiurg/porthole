@@ -29,8 +29,8 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
   From level 17 a **jump**: two squares forward in one command, over whatever is between, a block or floor. It must land on
   floor inside the board; otherwise it is a bump like any other.
 - **Building:** tap a tray tile and it drops into the first empty slot. Tap a filled slot to take the tile out: its
-  place stays open, no other tile moves, and the next tray tile drops into the first open place. A tap on
-  an empty slot makes it the next one instead. WIND UP closes the open places. Tap a repeat tile in its slot to cycle x2, x3, x4
+  place stays open, no other tile moves, and the next tray tile drops into the first open place, under way the first one ahead of the
+  hand, so that it never sends the robot home. A tap on an empty slot makes it the next one instead. WIND UP closes the open places. Tap a repeat tile in its slot to cycle x2, x3, x4
   and round again; it never goes that way. For about 3 s after the tap a small cross in its own colour stands by it, and a
   tap on that takes it out. There is no drag anywhere.
 - **Repeats come after the action:** "again" does the one tile just before it again, "all again" everything laid before
@@ -50,21 +50,25 @@ repeats; later worlds add a condition and a reusable trick. Only taps: no tilt, 
   back along the rim to the first tile it repeats, the band lit, never a jump, and a large counter beside the board
   ticks: "2 OF 4".
 - **STEP** does the next single command and stops there; the next STEP does the one after. Inside a repeat each time
-  round is stepped too, and the counter says which. With RESET these are all there is, as in a debugger: no step back and no jump
+  round is stepped too, and the counter says which. A tile that bumped bumps again. With no tile left the robot stays,
+  looks around, and the tray lights up to ask for one (on a full rim, RESET does). With RESET these are all there is, as in a debugger: no step back and no jump
   to a tile. STOP leaves the robot on the square it was going to, and STEP goes on from there.
 - **Winning:** the robot touching the star at any moment wins, even with tiles left.
 - **Not winning is gentle:** walking into a block or the edge makes the robot bump, shake its head and stop; a
   program that ends away from the star makes it look around. Either way it stays where it stopped, the hand on the tile it
   stopped at (a ring round it: orange for a bump, pale when the program just ended) and the dotted trail behind it, so
   nobody has to remember where a long program went wrong, and the tiles can be changed at once. Until STEP has been tried,
-  it glows on and off after a miss. The next WIND UP or STEP starts from the start.
+  it glows on and off once the program is mended after a miss. The next WIND UP starts from the start, unless there is a new tile to go on with.
   No lives, no timer, no score lost, no words like FAIL.
 - **Changing the program under way:** a tile laid, taken out or counted *ahead* of the hand leaves the robot, the hand and
   the trail where they are, and the run goes on into the new tiles. So a kid can lay four, step through them, and work out
   the fifth from where the robot stands. A repeat laid right after the hand's tile has its first time round done; the
-  counter shows it. A change to the hand's tile or one behind it puts the robot back at the start: it did something else
-  now. Behind it, too, is all that a repeat has already gone over, and a count lower than the times already done. The
-  rule: the robot is always where the program on the rim would have brought it.
+  counter shows it. A tile that bumped has done nothing yet, so taking it out or changing it leaves the robot
+  too, the hand on the tile before it. So does a new count on the repeat the hand is on, unless it is lower than the times already done:
+  STEP does the times that are left.
+  A change to a tile the robot has done puts it back at the start. That takes in all that a repeat has already gone
+  over. The rule: the robot goes home only when asked, or when a tile it
+  has already done changes. So it is always where the program on the rim would have brought it.
 - **RESET** puts the robot and the hand back at the start and clears the trail; the program stays.
 - **Reward:** solving a level gives its star. Solving it with no more tiles than the level's par gives a gold key
   as well (the level map shows a star and a key per level). Par is the tile count in the table below, the

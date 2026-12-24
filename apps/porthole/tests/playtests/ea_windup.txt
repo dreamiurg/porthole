@@ -127,7 +127,12 @@ expect-screen windup_build
 expect prog=FF
 expect glow=0
 expect robot=230
-# STEP: from the start after a miss, one tile and stop, again the next; a tile laid ahead of the hand leaves the robot
+# STEP tries the same tile again
+tap 102 112
+wait 2500
+expect lit=0
+expect robot=230
+# STEP: one tile and stop, again the next; a tile laid ahead of the hand leaves the robot
 # where it is, RESET takes it back, WIND UP goes on from where it stands, a change behind the hand puts it back
 dbg level 6
 wait 600
@@ -288,7 +293,15 @@ wait 6000
 expect-screen windup_build
 expect robot=210
 snap windup_again_short
-# stepped, each time round is a step
+# STEP with none left: it stays and the tray asks; from the start again, stepped, each time round is a step
+tap 102 112
+wait 100
+expect robot=210
+snap windup_ask
+wait 1500
+tap 120 54
+wait 700
+expect robot=240
 tap 102 112
 wait 1700
 expect round=1

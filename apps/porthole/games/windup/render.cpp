@@ -402,7 +402,7 @@ void under(const View& v) {
   const Enamel e = v.prog->n ? INK_E : IDLE_E;
   go(v, "WIND UP", e);
   go(v, "STEP", v.askStep ? TEAL_E : e, STEP);
-  if (v.reset) go(v, "RESET", INK_E, RESET);
+  if (v.reset) go(v, "RESET", v.nudge && full ? TEAL_E : INK_E, RESET);
 }
 
 // ---- the level map
@@ -534,12 +534,16 @@ static canvas::Mover underMover(const View& v) {   // the tray and the buttons
   const bool build = v.page == Page::Build;
   int pressed = v.nudge | (v.in && ui::pressing(*v.in, v.page == Page::Run ? STOP : v.page == Page::Win ? NEXT : GO)) << 1 | (v.winMs >= DANCE_MS) << 2;
   for (int i = 0; i < TRAY; i++) pressed |= (build && down(v, TRAY_AT[i])) << (3 + i);
-  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 9 | v.fast << 10 | v.mark << 11 | v.reset << 12 | (v.reset && v.in && ui::pressing(*v.in, RESET)) << 13;
-  return {{64, RESET.y * 3, 416, 404}, pressed};
+  pressed |= (v.page == Page::Win && down(v, AGAIN)) << 9 | v.fast << 10 | v.mark << 11;
+  return {{64, 136, 416, 404}, pressed};
 }
 static canvas::Mover stepMover(const View& v) {   // by itself: it glows on and off
   if (v.page != Page::Build) return {canvas::NONE, 0};
   return {px(STEP), v.askStep | (v.in && ui::pressing(*v.in, STEP)) << 1};
+}
+static canvas::Mover resetMover(const View& v) {
+  if (!v.reset) return {canvas::NONE, 0};
+  return {px(RESET), (v.in && ui::pressing(*v.in, RESET)) | v.nudge << 1};
 }
 int movers(const View& v, canvas::Mover* out) {
   if (v.card != Card::None) return 0;
@@ -552,6 +556,7 @@ int movers(const View& v, canvas::Mover* out) {
   for (int i = 0; i < SLOTS; i++) out[n++] = slotMover(v, i);
   out[n++] = underMover(v);
   out[n++] = stepMover(v);
+  out[n++] = resetMover(v);
   return n + repeatMovers(v, out + n);
 }
 uint32_t look(const View& v) {
