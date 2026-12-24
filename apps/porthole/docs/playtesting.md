@@ -248,6 +248,7 @@ the glass is the circle of radius 80 around (80,80)); times are milliseconds of 
 | `debug` / `screen` / `ui` | print the state / the screen name / one audited frame (used by the directives) |
 | `watch MS` | step like `wait`, printing `glow X Y` whenever a trick-lesson glow appears |
 | `monkey N SEED` | N random gestures, see below |
+| `env NAME VALUE` | set an environment variable the sim reads (Island's `PORTHOLE_ISLAND_SD`, `_PACK`, `_SOURCE`; a path starts in the scenario's own folder) |
 | `echo WORD` | print WORD (the runner's markers) |
 
 ### Runner directives

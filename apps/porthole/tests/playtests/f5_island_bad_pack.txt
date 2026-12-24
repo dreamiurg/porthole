@@ -1,0 +1,17 @@
+# Island with a damaged art pack: this script itself stands in for a file that is no pack. The kid gets the card page,
+# never a broken picture; Retry reads the file again, and the house takes them home. Deeper damage: host/fuzz.h.
+reset
+profile Mai 8
+env PORTHOLE_ISLAND_PACK script.txt
+app island
+wait 600
+expect-screen card.0
+ui-check card.0-bad-pack
+snap f5_bad_pack
+tap 80 112
+wait 600
+expect-screen card.0
+tap 80 12
+wait 600
+expect-screen launcher
+sheet

@@ -6,9 +6,14 @@
 //
 // What the bytes mean, target by target:
 //   party, rally,     the air: not frames but a tamper stream. Real boards play a scripted session; every frame one
-//   tangle            of them receives takes the stream's next byte, which passes it, flips bytes, cuts it short,
+//   tangle, dawn      of them receives takes the stream's next byte, which passes it, flips bytes, cuts it short,
 //                     overwrites or grows it, or says it came from another board (Tamper). An empty input is clean air.
 //   saves             first byte: the game (APPS order; top bit: reseal), the rest the blob every profile slot holds
+//   island_pack       Island's art pack on the SD card. First byte's bit 0 clear: the rest is the file. Set: [two cards]
+//                     [their index entries][picture data], built into a file with a right header (IslandPack). Bit 1
+//                     cuts it short; bit 2 takes the touch map and the motion raw from the input's tail, since a
+//                     changed byte in a deflate stream only meets its checksum.
+//                     A download's bytes are only counted and hashed: test_island_install has those
 //   shell             the NVS the shell boots from: records of [key (fuzz::key), top bit: reseal][length lo][hi][bytes]
 //   telemetry_log     the flash log's first bytes (the rest erased), restored by telemetry::Queue::restore
 //   telemetry_txt     the SD card's /porthole/telemetry.txt (the firmware reads 511 bytes of it)
@@ -22,7 +27,10 @@
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
+#include <filesystem>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -223,6 +231,177 @@ inline void tangleTogether(const uint8_t* d, size_t n) {
     }
   for (auto& x : b) x->g.leave();
   if (!n) assert(played);   // clean air reaches a round together (see party)
+}
+
+// --- dawn: two boards that found different things pair and walk the shared valley, in the tampered air. ------------
+struct Dawner {
+  chaos::Port port;
+  Tamper radio;
+  BoardSvc own{&radio};
+  dawn::Game g;
+  InputTracker tracker;
+  Profile who;
+  dawn::Save start;
+  uint32_t ms = 1000;
+  Dawner(chaos::Bus& bus, Feed& feed, int i) : port(&bus, ADDRS[i]), radio(&port, &feed), who{(uint8_t)i, {}, (uint8_t)i, 8, 0} {
+    bus.ports.push_back(&port);
+    start.book.visited = 1 << dawn::VILLAGE;
+    start.book.found[dawn::WOODS] = i ? 8 : 4;
+    start.book.found[dawn::HEIGHTS] = i ? dawn::FAMILY : 0;
+    dawn::seal(start);
+    const SaveSlot slot{&start, sizeof start};
+    AppEnter e{&who, &who, &slot, 1, 1790000000u, ms, false};
+    e.svc = own.svc();
+    g.enter(e);
+  }
+  void frame(bool down, int x, int y, bool draw) {
+    static std::vector<uint16_t> fb(480 * 480);
+    ms += 40;
+    g.update(1790000000u + ms / 1000, ms, tracker.step(down, x, y, ms));
+    if (draw) { gfx565::target(fb.data()); g.render(); }
+  }
+  // Whatever the air said, the board keeps a book it would load again, with all it had found itself.
+  void checkSave() {
+    const void* data; size_t n;
+    if (!g.takeSave(&data, &n, true)) return;   // nothing new: the board keeps the one it had
+    dawn::Save s;
+    assert(n == sizeof s);
+    memcpy(&s, data, n);
+    assert(dawn::good(s.book) && (s.book.visited & start.book.visited) == start.book.visited);
+    for (int z = 0; z < dawn::ZONES; z++) assert(dawn::has(s.book, (dawn::Zone)z, start.book.found[z]));
+  }
+};
+inline void dawnTogether(const uint8_t* d, size_t n) {
+  Feed feed(d, n);
+  chaos::Bus bus;
+  std::unique_ptr<Dawner> b[2] = {std::make_unique<Dawner>(bus, feed, 0), std::make_unique<Dawner>(bus, feed, 1)};
+  constexpr int WALK[][2] = {{110, 60}, {124, 35}, {59, 130}, {80, 60}};   // a step, the map, its next quest, away
+  bool played = false;
+  for (int f = 0; f < 600; f++)
+    for (int k = 0; k < 2; k++) {
+      const int at = f - 20 - 8 * k;   // TAP on the title first, then a tap a second
+      constexpr int TAP[] = {50, 110};
+      const int* to = at < 25 ? TAP : WALK[at / 25 % 4];
+      b[k]->frame(at >= 0 && at % 25 < 2, to[0], to[1], f % 40 == 20 * k);
+      played |= k == 1 && !strcmp(b[1]->g.screenName(), "dawn_play");
+    }
+  for (auto& x : b) { x->g.leave(); x->checkSave(); }
+  if (!n) assert(played);   // clean air reaches the walk together (see party)
+}
+
+// --- island_pack: Island's album opens two cards of a pack on a card in the slot, through the device's own reader. --
+struct IslandPack {
+  struct Block { uint32_t offset, size, words; };
+  struct Entry { Block image[10], targets, extra[10], animation; };   // Album::Entry's layout
+  struct Header { char magic[4]; uint32_t layout, length, crc; };
+  static constexpr unsigned SLOTS = unsigned(island::Card::Count);
+  static constexpr size_t DATA = sizeof(Header) + sizeof(Entry) * SLOTS, CARDS = 3, PREFIX = CARDS + 2 * sizeof(Entry);
+  static constexpr size_t MOTION = 960, TAPS = 256, TAIL = MOTION + TAPS;   // raw: one row of motion, the map's cells over and over
+  // The file an input stands for: the first card's entry in every slot but the second's.
+  static std::vector<uint8_t> file(const uint8_t* d, size_t n) {
+    if (!(d[0] & 1)) return {d + 1, d + n};
+    uint8_t head[PREFIX]{};
+    memcpy(head, d, n < PREFIX ? n : PREFIX);
+    Entry of[2];
+    memcpy(of, head + CARDS, sizeof of);
+    IslandPack p;
+    if (n > PREFIX) p.data.assign(d + PREFIX, d + n);
+    if (d[0] & 4 && n >= PREFIX + TAIL) p.raw(d + n - TAIL, of);
+    std::vector<Entry> index(SLOTS, of[0]);
+    index[card(head[2])] = of[1];
+    const size_t bytes = sizeof(Entry) * SLOTS;
+    const Header h{{'I', 'S', 'L', '2'}, island::LAYOUT, (uint32_t)(DATA + p.data.size()), os::crc32(index.data(), bytes)};
+    std::vector<uint8_t> out((const uint8_t*)&h, (const uint8_t*)(&h + 1));
+    out.insert(out.end(), (const uint8_t*)index.data(), (const uint8_t*)index.data() + bytes);
+    out.insert(out.end(), p.data.begin(), p.data.end());
+    if (d[0] & 2) out.resize(out.size() - p.data.size() / 2 - 1);
+    return out;
+  }
+  static unsigned card(uint8_t b) { return b % SLOTS; }
+
+  // An input whose file is whole: both cards open, with every kind of block an entry has.
+  std::vector<uint8_t> data;
+  Block pack(const std::vector<uint16_t>& px) {
+    const size_t at = data.size(), bytes = px.size() * 2;
+    uLongf size = compressBound(bytes);
+    data.resize(at + size);
+    const int ok = compress2(data.data() + at, &size, (const Bytef*)px.data(), bytes, Z_BEST_COMPRESSION);
+    assert(ok == Z_OK);
+    data.resize(at + size);
+    return {(uint32_t)(DATA + at), (uint32_t)size, (uint32_t)px.size()};
+  }
+  void raw(const uint8_t* tail, Entry (&of)[2]) {
+    std::vector<uint16_t> motion(MOTION / 2), taps(12800);
+    memcpy(motion.data(), tail, MOTION);
+    auto* cell = (uint8_t*)taps.data();
+    for (int i = 0; i < 25600; i++) cell[i] = tail[MOTION + i % TAPS];
+    of[0].animation = of[1].animation = pack(motion);
+    of[0].targets = of[1].targets = pack(taps);
+  }
+  static std::vector<uint8_t> whole(island::Card a, island::Card b) {
+    IslandPack p;
+    Entry of[2]{};
+    std::vector<uint16_t> taps(12800);
+    auto* cell = (uint8_t*)taps.data();
+    for (int i = 0; i < 25600; i++) cell[i] = (uint8_t)(i / 160 % (int)island::Command::Count | (i % 160 < 40 ? 128 : 0));
+    std::vector<uint16_t> motion{2, 100, 1, 0, 0x1111, 1, 7, 0x2222};
+    motion.resize(480);
+    for (int k = 0; k < 2; k++) {
+      std::fill_n(of[k].image, 10, p.pack(std::vector<uint16_t>(480 * 48, (uint16_t)(0x1000 + k))));
+      std::fill_n(of[k].extra, 10, p.pack(std::vector<uint16_t>(480 * 48, (uint16_t)(0x2345 + k))));
+      if ((k ? b : a) == island::Card::Paint) of[k].extra[0] = p.pack(std::vector<uint16_t>(276 * 113, 0x7777));
+      of[k].targets = p.pack(taps);
+      of[k].animation = p.pack(motion);
+    }
+    std::vector<uint8_t> in{1, (uint8_t)a, (uint8_t)b};
+    in.insert(in.end(), (const uint8_t*)of, (const uint8_t*)(of + 2));
+    in.insert(in.end(), p.data.begin(), p.data.end());
+    return in;
+  }
+};
+// A microSD card with this one file, where a pack copied by hand goes; gone with the object.
+struct SdCard {
+  char dir[32] = "/tmp/fuzz-island-XXXXXX";
+  explicit SdCard(const std::vector<uint8_t>& pack) {
+    const char* made = mkdtemp(dir);
+    assert(made);
+    std::filesystem::create_directory(std::string(dir) + "/porthole");
+    FILE* f = fopen((std::string(dir) + "/porthole/island.bin").c_str(), "wb");
+    assert(f);
+    const size_t put = pack.empty() ? 0 : fwrite(pack.data(), 1, pack.size(), f);
+    const int shut = fclose(f);
+    assert(put == pack.size() && !shut);
+    setenv("PORTHOLE_ISLAND_SD", dir, 1);   // and no PORTHOLE_ISLAND_SOURCE: a repair finds no Wi-Fi
+  }
+  ~SdCard() { unsetenv("PORTHOLE_ISLAND_SD"); std::error_code e; std::filesystem::remove_all(dir, e); }
+};
+inline bool showCard(island::Album& a, island::Card card, bool preview) {
+  if (!a.load(card, preview)) { a.poll(); a.cancel(); return false; }
+  assert(a.base());
+  for (int y = 0; y < 160; y++) for (int x = 0; x < 160; x++) assert(a.command(x, y) < island::Command::Count);
+  a.highlight();
+  a.highlight(a.primary());
+  for (uint32_t ms = 0; ms < 20000; ms += 777) a.animate(ms);
+  return true;
+}
+inline void islandPack(const uint8_t* d, size_t n) {
+  static std::vector<uint16_t> fb(480 * 480);
+  static const std::vector<uint8_t> clean = IslandPack::whole(island::Card::Hello, island::Card::Compare);
+  const bool whole = !n;
+  if (whole) { d = clean.data(); n = clean.size(); }
+  gfx565::target(fb.data());
+  const SdCard sd(IslandPack::file(d, n));
+  const auto first = island::Card(IslandPack::card(n > 1 ? d[1] : 0)), second = island::Card(IslandPack::card(n > 2 ? d[2] : 0));
+  island::Album a;
+  a.bind(pt_services_table());
+  const bool one = showCard(a, first, true);
+  a.anticipate(second);
+  for (int i = 0; i < 21; i++) a.prefetch();   // both layers, a strip a call
+  const bool two = showCard(a, second, true);
+  a.suspend();
+  showCard(a, first, false);
+  a.close();
+  if (whole) assert(one && two);   // a pack that is whole opens (see party)
 }
 
 // --- saves: one game entered with the blob in every profile slot, played a few frames, its save taken. -----------
@@ -447,7 +626,8 @@ inline void batcal(const uint8_t* d, size_t n) {
 
 struct Target { const char* name; void (*run)(const uint8_t*, size_t); };
 constexpr Target TARGETS[] = {
-    {"party", party}, {"rally", rally}, {"tangle", tangleTogether}, {"saves", saves}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
+    {"party", party}, {"rally", rally}, {"tangle", tangleTogether}, {"dawn", dawnTogether},
+    {"saves", saves}, {"island_pack", islandPack}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
     {"telemetry_txt", telemetryTxt}, {"version", version}, {"ipapi", ipapi}, {"tz", tz}, {"rtc_clock", rtcClock},
     {"batcal", batcal}};
 constexpr int N_TARGETS = (int)std::size(TARGETS);

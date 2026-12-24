@@ -25,6 +25,7 @@
 // shows on the launcher) | noreader (reboots without) | tag N (shelf tag N, 0-6, is in the field) | lift (none is) |
 // key (sets the shelf's test salt, as serial spoolkey would) | nokey | json | csv (the log, as the LAN and serial
 // exports give it) | clear | lan serving|joining|nowifi|off. A reader is kept across `reboot`.
+// env NAME VALUE sets an environment variable for what runs next (Island's card: os/island_card.cpp).
 // store shut reboots with the saves unopenable, as a board whose nvs would not open (board::nvsInit); store open
 // reboots with them back. The files stay as they were.
 // Rally's Together finds other sims on this computer over UDP (SimLan below); not in the browser build.
@@ -878,6 +879,7 @@ static const Named COMMANDS[] = {
   {"sys", [](Finger&, const char* a, const char* b, const char*) { g_sys.set(a, b); }},
   {"feed", [](Finger&, const char* a, const char* b, const char*) { g_feed.set(a, b); }},
   {"spool", [](Finger&, const char* a, const char* b, const char*) { spoolCmd(a, b); }},
+  {"env", [](Finger&, const char* a, const char* b, const char*) { setenv(a, b, 1); }},
   {"batches", [](Finger&, const char*, const char*, const char*) {
      auto& q = SimSystem::telem();
      if (strcmp(q.config().token, "phc_sim")) { fprintf(stderr, "batches requires sys telemetry\n"); exit(1); }
