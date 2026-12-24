@@ -145,6 +145,9 @@ class Queue {
   Pool pool_;                      // the names and keys of events taken back from the log
 };
 
+#ifdef HOST_BUILD
+inline void (*onTaken)(const Event&) = nullptr;   // the sim's --record (host/record.h) sees each event as the queue takes it
+#endif
 // The queue the firmware installed; nullptr (the sim, the tests, a board with telemetry off): every call is a no-op.
 inline Queue*& slot() { static Queue* q = nullptr; return q; }
 inline void install(Queue* q) { slot() = q; }

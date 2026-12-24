@@ -1,7 +1,7 @@
 # Porthole: the device firmware, with Pets Club as its first game. Host simulator, pet self-test,
 # checks and coverage; firmware through PlatformIO.
 # The monorepo's root Makefile and CI call these as `make -C apps/porthole <target>`:
-#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest chaos art webemu web clean)
+#   lint check test coverage ci firmware flash flash-release monitor   (plus sim snap snap-asan playtest same chaos art webemu web clean)
 # CXX is make's default (g++; Apple clang on macOS) unless you pass one.
 # os/ is the shared runtime (renderer, input, palette, widgets, the App contract); shell/ is the profile picker and
 # launcher; games/<name>/ compile against os/ only. Every directory under games/ is built in: a game includes its own
@@ -164,6 +164,11 @@ playtest-monkey: snap-asan
 playtest-touch: snap snap-asan
 	PLAYTEST_TOUCH=shaky PLAYTEST_TOUCH_MONKEY=slips PLAYTEST_OUT=build/playtest-touch $(PY) tools/playtest.py
 
+# Nothing a player or a board could notice changed since BASE (default: where this branch left origin/main): the same
+# frames, telemetry and saved bytes over every scenario and a monkey per game (tools/same.py). For a refactor.
+same: snap
+	$(PY) tools/same.py $(if $(BASE),--base '$(BASE)') $(SAME_FLAGS)
+
 $(foreach t,$(TESTS),$(eval $(BUILD)/$(t): $(call objs,$(BUILD)/obj,$($(t)_SRC) host/$(t).cpp)))
 $(BUILD)/test_%:
 	$(CXX) $^ -o $@ $(HOST_LIBS)
@@ -273,6 +278,8 @@ lint: snap
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
+	$(PY) tools/same.py --selftest
+	$(PY) tools/boundary.py
 	$(PY) tools/tangle_trace.py selftest
 	$(PY) games/living-kingdom/tools/content.py --check
 	$(PY) games/living-kingdom/tools/test_content.py
@@ -415,5 +422,5 @@ $(KIWI_H): llm/embed.py llm/models/kiwi.pq8 llm/models/tok512.bin
 	touch $@
 $(foreach d,$(BUILD)/obj $(BUILD)/asan $(COV)/obj $(FUZZ)/obj,$(d)/os/lines.o): $(KIWI_H)
 
-.PHONY: all sim snap snap-asan playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
+.PHONY: all sim snap snap-asan same playtest playtest-monkey playtest-touch test run-touch-sweep test-asan chaos fuzz lint check ci coverage cov-reset cov-playtest art webemu web firmware factory flash flash-release monitor clean flash-report
 -include $(shell find build -name '*.d' 2>/dev/null)

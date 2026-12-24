@@ -158,6 +158,9 @@ void Queue::record(const char* name, const Prop* p, int n) {
     q.key = p[i].key; q.text = p[i].str != nullptr; q.num = p[i].num;
     snprintf(q.str, sizeof q.str, "%s", q.text ? p[i].str : "");
   }
+#ifdef HOST_BUILD
+  if (onTaken) onTaken(e);
+#endif
 }
 Event& Queue::push() {
   if (n_ == CAP) { head_ = (head_ + 1) % CAP; n_--; }   // full: the oldest goes
