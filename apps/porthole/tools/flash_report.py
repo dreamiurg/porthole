@@ -35,7 +35,8 @@ def parse_sections(output):
 
 
 CODE_SECTIONS = (".iram0.vectors", ".iram0.text", ".flash.text")
-MAP_INPUT = re.compile(r"\s+(?:\S+\s+)?0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)")
+MAP_INPUT = re.compile(r"\s+(\S+)?\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)")
+MAP_NAME = re.compile(r"\s+(\.\S+)")  # an input section name long enough that its numbers wrap to the next line
 
 
 def area(path):
@@ -48,23 +49,37 @@ def area(path):
     return "libraries"  # the Arduino core, ESP-IDF and lib_deps
 
 
-DEBUG = {}
-
-
-def parse_map(text):
-    """Bytes of the app image per area, as code and data, from the linker map's input sections."""
-    areas, out = {}, None
+def map_inputs(text):
+    """(output section, address, size, input section name, object) of every kept input section in the app image."""
+    out = name = None
     for line in text.split("Linker script and memory map", 1)[-1].splitlines():
         if line.startswith("."):
             out = line.split()[0]
+        elif wrapped := MAP_NAME.fullmatch(line):
+            name = wrapped[1]
+        elif (match := MAP_INPUT.fullmatch(line)) and out in APP_SECTIONS:
+            yield out, int(match[2], 16), int(match[3], 16), match[1] or name or "", match[4].strip()
+            name = None
+
+
+def parse_map(text):
+    """Bytes of the app image per area, as code and data, from the linker map's input sections.
+
+    The linker merges identical strings and constants of every object into the first one's input section, so those
+    count as "strings (shared)". A byte two entries claim (merged sections list each contributor at one address)
+    counts once.
+    """
+    areas, end = {}, {}
+    for out, address, size, name, path in sorted(map_inputs(text), key=lambda row: (row[0], row[1])):
+        if not address:
             continue
-        match = MAP_INPUT.fullmatch(line)
-        if out not in APP_SECTIONS or not match or not int(match[1], 16):
+        counted = address + size - max(address, end.get(out, 0))
+        end[out] = max(end.get(out, 0), address + size)
+        if counted <= 0:
             continue
-        kind = "code" if out in CODE_SECTIONS else "data"
-        row = areas.setdefault(area(match[3].strip()), {"code": 0, "data": 0})
-        row[kind] += int(match[2], 16)
-        DEBUG.setdefault(out, []).append((int(match[2], 16), int(match[1], 16), line.strip()[:120]))
+        part = "strings (shared)" if name.startswith((".rodata.str", ".rodata.cst")) else area(path)
+        row = areas.setdefault(part, {"code": 0, "data": 0})
+        row["code" if out in CODE_SECTIONS else "data"] += counted
     return dict(sorted(areas.items(), key=lambda item: -sum(item[1].values())))
 
 
@@ -153,7 +168,8 @@ def show_report(report):
         print(f"  {item['size']:>10,}  {item['name']}")
     print(report["attribution_note"])
     if areas := report.get("areas"):
-        print("App image by part (linker map), bytes: total, code, data")
+        total = sum(row["code"] + row["data"] for row in areas.values())
+        print(f"App image by part (linker map; parts add up to {total:,} of {report['flash_used']:,}), bytes: total, code, data")
         for name, row in areas.items():
             print(f"  {row['code'] + row['data']:>10,}  {row['code']:>10,}  {row['data']:>10,}  {name}")
 
@@ -173,11 +189,6 @@ def main():
         report = make_report(args.elf, args.limit, sections, parse_symbols(nm, sections))
         if args.map.is_file():
             report["areas"] = parse_map(args.map.read_text(encoding="utf-8", errors="replace"))
-            for sec, rows in DEBUG.items():  # temporary: find the overcount
-                addrs = [a for _, a, _ in rows]
-                print("DEBUG", sec, len(rows), sum(r[0] for r in rows), "dup addrs", len(addrs) - len(set(addrs)), "min", hex(min(addrs)), "max", hex(max(addrs)))
-                for r in sorted(rows, reverse=True)[:8]:
-                    print("DEBUG  ", r[0], hex(r[1]), r[2])
         encoded = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.json == "-":
             print(encoded, end="")

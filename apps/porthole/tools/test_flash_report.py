@@ -35,6 +35,10 @@ Linker script and memory map
  .rodata.art    0x3c000020      0x200 .pio/build/firmware/src/games/racing/art.cpp.o
  .rodata.menu   0x3c000220       0x30 .pio/build/firmware/src/shell/launcher.cpp.o
  .rodata.spool  0x3c000250        0x8 .pio/build/firmware/src/addons/spools/app.cpp.o
+ .rodata.str1.1
+                0x3c000258       0x60 .pio/build/firmware/libe70/Preferences/Preferences.cpp.o
+ .rodata.str1.1
+                0x3c000258       0x10 .pio/build/firmware/src/games/racing/art.cpp.o
 .debug_info     0x00000000     0x9999
  .debug_info    0x00000000      0x500 .pio/build/firmware/src/games/kiwi/game.cpp.o
 """
@@ -109,6 +113,7 @@ class FlashReportTests(unittest.TestCase):
                 "firmware": {"code": 0x20, "data": 0},
                 "libraries": {"code": 0x10, "data": 0},
                 "addons/spools": {"code": 0, "data": 8},
+                "strings (shared)": {"code": 0, "data": 0x60},
             },
         )
 
