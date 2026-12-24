@@ -26,11 +26,15 @@ ordinal numbers. A run does not survive a restart. It identifies no person.
 | `secs`, `miss`, `hints` | Whole elapsed seconds, background or unsupported map touches, and pulses showing available objects. A stroke that colors no new patch also counts as a miss. A touch can count as both a miss and a pulse. Never add the two. Time includes reading, pictures, idle time and automated test delays. |
 | `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early dismissal of a full illustration. |
 
-The recovery screen is `card.0`. It covers an unavailable, incompatible
-or unreadable SD pack and allocation failures. Its goal and stamps remain
-those of the underlying trip. A Retry tap contributes one retry and
-`via=retry` shows where it went. Return to `card.0` means the problem
-persisted. Keep these retries separate from attempts to solve a puzzle.
+Keep setup time and retries separate from reading and puzzles. The underlying
+goal and stamps stay with the trip. `card.0` means no mounted card, `card.1`
+connecting, saving or verifying, `card.2` Wi-Fi or transfer failure, `card.3`
+insufficient space, `card.4` card access or write failure, and `card.5`
+unusable pictures, including a failed integrity check or decode. Older builds
+used `card.0` for all of these. A Retry tap adds one retry with `via=retry`.
+Automatic detection uses `via=insert`. A transfer ends with `via=download`
+and its destination distinguishes an opened chapter from a problem. Leaving
+during setup ends the visit through the shell. No URL or network name is recorded.
 
 `via=page` turns a page. `choose` acts on a choice or object. `travel`
 changes port. On a chart, `pin` identifies a map marker, `port` a town

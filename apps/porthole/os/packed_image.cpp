@@ -20,6 +20,10 @@ constexpr size_t WINDOW = 32768;
 // Large scratch buffers belong on the heap (PSRAM on the board), leaving
 // internal DMA RAM available for the update display and Wi-Fi/TLS.
 static std::unique_ptr<uint8_t[]> dictionary;
+bool noMemory(bool* outOfMemory) {
+  if (outOfMemory) *outOfMemory = true;
+  return false;
+}
 bool prepareDictionary() {
   if (!dictionary) dictionary.reset(new (std::nothrow) uint8_t[WINDOW]);
   return dictionary != nullptr;
@@ -71,10 +75,10 @@ struct ImageSink {
 };
 
 #ifdef HOST_BUILD
-bool inflateImage(const Image& image, ImageSink& sink) {
-  if (!prepareDictionary()) return false;
+bool inflateImage(const Image& image, ImageSink& sink, bool* outOfMemory) {
+  if (!prepareDictionary()) return noMemory(outOfMemory);
   z_stream stream = {};
-  if (inflateInit(&stream) != Z_OK) return false;
+  if (inflateInit(&stream) != Z_OK) return noMemory(outOfMemory);
   stream.next_in = const_cast<Bytef*>(image.data);
   stream.avail_in = image.byteCount;
   int status = Z_OK;
@@ -90,15 +94,15 @@ bool inflateImage(const Image& image, ImageSink& sink) {
   }
   bool complete = valid && status == Z_STREAM_END && stream.avail_in == 0 && sink.complete();
   inflateEnd(&stream);
-  return complete;
+  return status == Z_MEM_ERROR ? noMemory(outOfMemory) : complete;
 }
 #else
 static std::unique_ptr<tinfl_decompressor> decoder;
 static_assert(sizeof(tinfl_decompressor) + WINDOW + sizeof(ImageSink) < 49152, "bounded decoder scratch");
-bool inflateImage(const Image& image, ImageSink& sink) {
-  if (!prepareDictionary()) return false;
+bool inflateImage(const Image& image, ImageSink& sink, bool* outOfMemory) {
+  if (!prepareDictionary()) return noMemory(outOfMemory);
   if (!decoder) decoder.reset(new (std::nothrow) tinfl_decompressor);
-  if (!decoder) return false;
+  if (!decoder) return noMemory(outOfMemory);
   tinfl_init(decoder.get());
   size_t input = 0, output = 0;
   for (;;) {
@@ -123,13 +127,14 @@ bool draw(const Image& image, int x, int y, int scale) {
   int64_t right = (int64_t)x + image.width * scale, bottom = (int64_t)y + image.height * scale;
   if (x >= gfx565::W || y >= gfx565::H || right <= 0 || bottom <= 0) return true;
   ImageSink sink{image, {x, y, scale}, {gfx565::fb, gfx565::W, gfx565::H}};
-  return inflateImage(image, sink);
+  return inflateImage(image, sink, nullptr);
 }
 
-bool decode(const Image& image, uint16_t* out) {
+bool decode(const Image& image, uint16_t* out, bool* outOfMemory) {
+  if (outOfMemory) *outOfMemory = false;
   if (!out || !image.data || !image.byteCount || image.byteCount > 2000000) return false;
   if (!image.width || !image.height || image.width > gfx565::W || image.height > gfx565::H) return false;
   ImageSink sink{image, {0, 0, 1}, {out, image.width, image.height}};
-  return inflateImage(image, sink);
+  return inflateImage(image, sink, outOfMemory);
 }
 }  // namespace packed565

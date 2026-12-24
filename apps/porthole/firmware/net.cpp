@@ -11,6 +11,9 @@
 #include <SD_MMC.h>
 #include <Update.h>
 #include "update_gate.h"
+#include "island_download.h"
+#include "island_install.h"
+#include "esp_vfs_fat.h"
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -95,7 +98,7 @@ shell::UpdStatus g_st;             // written by the task, read by the main loop
 // test join from the menu's Wifi screens. g_scanCount and g_tested are -1 while theirs runs; g_found belongs to the scan
 // task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home lookup and
 // Radar's feed (below) are the other two.
-enum Job : uintptr_t { J_CHECK, J_SCAN, J_TEST, J_LOOK, J_RADAR, J_CLOCK, J_ZONE, J_NEARBY, J_TELEM, J_SPOOLS };
+enum Job : uintptr_t { J_CHECK, J_SCAN, J_TEST, J_LOOK, J_RADAR, J_CLOCK, J_ZONE, J_NEARBY, J_TELEM, J_SPOOLS, J_ISLAND };
 shell::Channel g_checkChan = shell::CH_STABLE;
 shell::Network g_found[shell::MAX_NETWORKS];
 std::atomic<int> g_scanCount{0}, g_tested{0};
@@ -162,14 +165,16 @@ bool hasReleaseBase() { int v[3]; return shell::parseVersion(shell::releaseBase(
 // another host, and on that reconnect Arduino-ESP32 3.2.1's NetworkClientSecure has lost its CA bundle
 // (stop_ssl_socket() zeroes the context, bundle callback included), so the handshake fails with "No CA Chain is set".
 // setCACertBundle() before every hop attaches it again.
+using Stop = bool (*)();
 struct Https {
   NetworkClientSecure tls;
   HTTPClient http;
   bool http10 = false;   // an HTTP/1.0 request: never a chunked body, so deserializeJson can read the raw stream
-  int get(const char* url) {
+  int get(const char* url, Stop stopped = nullptr) {
     String at = url;
     int code = -1;
     for (int hop = 0; hop < 5; hop++) {
+      if (stopped && stopped()) return -1;
       tls.setCACertBundle(CA_BUNDLE, (size_t)(CA_BUNDLE_END - CA_BUNDLE));
       tls.setHandshakeTimeout(TLS_S);
       if (!http.begin(tls, at)) return -1;
@@ -182,6 +187,7 @@ struct Https {
       if (code < 300 || code > 399 || !http.getLocation().length()) break;
       String next = http.getLocation();
       if (next.startsWith("/")) next = at.substring(0, at.indexOf('/', 8)) + next;   // relative: same scheme and host
+      if (!next.startsWith("https://")) return -1;
       at = next;
       http.end();
       tls.stop();   // now, before the bundle is attached again: begin() on a new host would stop it after
@@ -217,24 +223,30 @@ bool checkStopped() {
 }
 
 // Check now keeps its SRAM display through abort, final verification and wifi cleanup.
-bool stream(HTTPClient& http, size_t size) {
+template<class Writer>
+bool stream(HTTPClient& http, size_t size, Stop stopped, Writer write) {
   std::unique_ptr<uint8_t[]> buf(new (std::nothrow) uint8_t[CHUNK]);
   NetworkClient* s = http.getStreamPtr();
   if (!buf || !s) return false;
   size_t got = 0;
   for (uint32_t last = millis(); got < size && millis() - last < HTTP_MS;) {
-    if (checkStopped()) return false;
-    size_t n = (size_t)s->available();
-    if (!n) { if (!http.connected()) break; vTaskDelay(pdMS_TO_TICKS(5)); continue; }
-    int r = s->read(buf.get(), std::min(std::min(n, CHUNK), size - got));
+    if (stopped()) return false;
+    const int n = s->available();
+    if (n <= 0) { if (!http.connected()) break; vTaskDelay(pdMS_TO_TICKS(5)); continue; }
+    int r = s->read(buf.get(), std::min(std::min(size_t(n), CHUNK), size - got));
     if (r <= 0) { vTaskDelay(pdMS_TO_TICKS(5)); continue; }
-    if (checkStopped()) return false;
-    if (Update.write(buf.get(), (size_t)r) != (size_t)r) return false;
-    got += (size_t)r; last = millis();
-    setState(shell::UP_DOWNLOADING, (uint8_t)(got * 100 / size));
+    got += (size_t)r;
+    if (stopped() || !write(buf.get(), size_t(r), got * 100 / size)) return false;
+    last = millis();
     vTaskDelay(pdMS_TO_TICKS(2));
   }
   return got == size;
+}
+
+bool writeFirmware(uint8_t* bytes, size_t n, unsigned pct) {
+  if (Update.write(bytes, n) != n) return false;
+  setState(shell::UP_DOWNLOADING, uint8_t(pct));
+  return true;
 }
 
 bool finishDownload() {
@@ -260,14 +272,14 @@ bool download(const char* ver) {
   Serial.printf("[net] downloading %s: %d bytes\n", ver, size);
   setState(shell::UP_DOWNLOADING);
   // A known size, never UPDATE_SIZE_UNKNOWN: that erases the whole 7.9 MB slot first, stalling both cores.
-  bool ok = Update.begin((size_t)size) && stream(c.http, (size_t)size) && finishDownload();
+  bool ok = Update.begin((size_t)size) && stream(c.http, (size_t)size, checkStopped, writeFirmware) && finishDownload();
   if (ok) return true;
   if (!g_woke) Serial.printf("[net] download failed: %s\n", Update.errorString());   // a wake is not a failure
   if (Update.isRunning()) Update.abort();   // never begun, abort() would drive Update's unset LED pin: GPIO0
   return false;
 }
 
-bool joinWifi(const Wifi& w, bool checking = false) {
+bool joinWifi(const Wifi& w, Stop stopped = nullptr) {
   WiFi.mode(WIFI_STA);
   // Arduino-ESP32 3.2.1: begin() says WL_CONNECT_FAILED when the station would not start or take the network; after it,
   // the disconnect reason sets WL_NO_SSID_AVAIL (no such network heard) or WL_CONNECT_FAILED (a wrong password, after
@@ -278,7 +290,7 @@ bool joinWifi(const Wifi& w, bool checking = false) {
     return false;
   }
   for (uint32_t t0 = millis(); WiFi.status() != WL_CONNECTED; vTaskDelay(pdMS_TO_TICKS(250))) {
-    if (checking && checkStopped()) return false;
+    if (stopped && stopped()) return false;
     const wl_status_t s = WiFi.status();
     const bool gaveUp = s == WL_NO_SSID_AVAIL || s == WL_CONNECT_FAILED;
     if (!gaveUp && millis() - t0 <= WIFI_MS) continue;
@@ -298,7 +310,7 @@ void clockState(shell::TimeState state) {
 
 // A fresh request on every connection. The random token distinguishes this request even when the RTC is wrong.
 // DNS and UDP run only on the worker: neither a missing network nor an unavailable time service stalls the UI.
-bool fetchClock(uint32_t& utc) {
+bool fetchClock(uint32_t& utc, Stop stopped) {
   IPAddress server;
   if (WiFi.hostByName("pool.ntp.org", server) != 1) return false;
   WiFiUDP udp;
@@ -309,6 +321,7 @@ bool fetchClock(uint32_t& utc) {
   memcpy(packet + 40, token, sizeof token);
   if (!udp.beginPacket(server, 123) || udp.write(packet, sizeof packet) != sizeof packet || !udp.endPacket()) return false;
   for (uint32_t start = millis(); millis() - start < CLOCK_MS; vTaskDelay(pdMS_TO_TICKS(20))) {
+    if (stopped && stopped()) return false;
     const int n = udp.parsePacket();
     if (!n) continue;
     const bool source = udp.remoteIP() == server && udp.remotePort() == 123;
@@ -318,10 +331,10 @@ bool fetchClock(uint32_t& utc) {
   return false;
 }
 
-void syncConnected() {
+void syncConnected(Stop stopped = nullptr) {
   clockState(shell::TIME_SYNCING);
   uint32_t utc = 0;
-  if (!fetchClock(utc)) { clockState(shell::TIME_FAILED); return; }
+  if (!fetchClock(utc, stopped)) { clockState(shell::TIME_FAILED); return; }
   const uint32_t ms = millis();
   // POSIX time is UTC for TLS certificate verification. The shell and the physical RTC keep local wall time.
   const timeval tv = {(time_t)utc, 0};
@@ -384,7 +397,7 @@ void run(shell::Channel ch) {
   board::saveBlob(NS, "last", &now, sizeof now);   // before connecting: a crash below can't retry on every boot
   portENTER_CRITICAL(&g_mux); g_st.lastCheck = now; portEXIT_CRITICAL(&g_mux);
   setState(shell::UP_CHECKING);
-  if (joinWifi(w, true)) {
+  if (joinWifi(w, checkStopped)) {
     if (!checkStopped()) syncConnected();
     if (!checkStopped()) checkAndDownload(ch);
   } else if (!g_woke) setState(shell::UP_NO_WIFI);
@@ -448,6 +461,7 @@ void radar();
 void nearbyJob();
 void telemJob();
 void spoolsJob();
+void islandJob();
 bool waitForProgress() {
   for (uint32_t start = millis(); !g_screen.ready(); vTaskDelay(1)) {
     if (g_screen.cancelled()) { setState(shell::UP_IDLE); return false; }
@@ -459,7 +473,7 @@ bool waitForProgress() {
   return true;
 }
 
-static_assert(J_SPOOLS + 1 == crumb::JOB_COUNT, "crumb::jobName follows Job");
+static_assert(J_ISLAND + 1 == crumb::JOB_COUNT, "crumb::jobName follows Job");
 void task(void* arg) {
   const Job job = (Job)(uintptr_t)arg;
   board::job((uint8_t)job);
@@ -472,6 +486,7 @@ void task(void* arg) {
   else if (job == J_ZONE) zoneJob();
   else if (job == J_TELEM) telemJob();
   else if (job == J_SPOOLS) spoolsJob();
+  else if (job == J_ISLAND) islandJob();
   else if (waitForProgress()) run(g_checkChan);
   g_screen.release();
   g_forced = false;
@@ -735,8 +750,60 @@ void publish() {   // g_seen, with the routes known so far, becomes what read() 
 // A TLS handshake needs one big block, not just enough free bytes in all: hours of polling can fragment the heap.
 bool heapOk() {
   if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= fastmem::TLS_BLOCK) return true;
-  Serial.println("[radar] heap low: request skipped");
+  Serial.println("[net] heap low: request skipped");
   return false;
+}
+
+// Island uses the same radio and authenticated HTTPS transport, but writes only to the SD card.
+using island::Media;
+bool islandStopped() { return island::download::cancelled.load(); }
+
+Media saveIsland(HTTPClient& http) {
+  uint64_t total, available;
+  if (esp_vfs_fat_info("/sdcard", &total, &available) != ESP_OK) return Media::Write;
+  island::Install pack("/sdcard");
+  Media result = pack.begin(available);
+  if (result != Media::Fetch) return result;
+  auto save = [&](uint8_t* bytes, size_t n, unsigned pct) {
+    result = pack.write(bytes, n);
+    island::download::percent = pct;
+    return result == Media::Fetch;
+  };
+  if (!stream(http, island::PACK_BYTES, islandStopped, save))
+    return result == Media::Fetch ? Media::Wifi : result;
+  island::download::state = Media::Verify;
+  return pack.finish(islandStopped);
+}
+
+Media installIsland() {
+  Wifi w;
+  if (islandStopped() || !loadWifi(w) || !joinWifi(w, islandStopped)) return Media::Wifi;
+  if (!islandStopped()) syncConnected(islandStopped);
+  if (islandStopped() || !heapOk()) return Media::Wifi;
+  char url[128];
+  snprintf(url, sizeof url, RELEASES "download/island-pack-%s/island.bin", island::PACK_ID);
+  Https c;
+  c.http10 = true;
+  if (c.get(url, islandStopped) != 200) return Media::Wifi;
+  if (c.http.getSize() != int(island::PACK_BYTES)) return Media::Damaged;
+
+  // Home can leave immediately during a handshake. Once writing is announced,
+  // check cancellation again before touching the card and keep it owned through unmount.
+  island::download::writing = true;
+  Media result = Media::Card;
+  if (!islandStopped() && board::mountSd()) {
+    result = saveIsland(c.http);
+    SD_MMC.end();
+  }
+  island::download::writing = false;
+  return result;
+}
+
+void islandJob() {
+  const Media result = installIsland();
+  wifiOff();
+  // A rapid reopen can now safely mount the card, even if the old request was cancelled.
+  island::download::state = islandStopped() ? Media::Cancelled : result;
 }
 
 void poll() {
@@ -1162,6 +1229,12 @@ void pokeSpools() {
 }
 
 }  // namespace
+
+bool startIsland() {
+  if (g_dark || g_busy.exchange(true)) return false;
+  if (!spawn(J_ISLAND)) island::download::state = island::Media::Wifi;
+  return true;
+}
 
 void Updater::begin(uint32_t (*utcNow)()) {
   g_now = utcNow;

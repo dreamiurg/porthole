@@ -26,13 +26,17 @@ class Album {
   std::unique_ptr<uint8_t[]> buffer_;
   FILE* file_ = nullptr;
   bool hints_ = false;
+  bool manual_ = false, damaged_ = false, requested_ = false;
   uint32_t length_ = 0, frames_[172]{};
   uint32_t seen_[32]{};
   unsigned count_ = 0, interval_ = 0;
-  bool open();
+  void release();
+  bool damaged() { damaged_ = true; return false; }
+  bool readCard(Card, bool preview);
+  bool readIndex();
   bool decode(const Block&, uint16_t*, int w, int h);
   bool layers(Card, const Entry&, bool preview);
-  bool firstLook(const Entry&);
+  uint32_t* previewSlot(Card, uint32_t id);
   bool picture(const Block* blocks, uint16_t* dst, const Block* shared = nullptr);
   bool motion(const Block&);
 };

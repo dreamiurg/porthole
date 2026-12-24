@@ -43,12 +43,22 @@ It compiles the browser's panels, authored hit areas and moving scenery,
 then plays a recorded route against the pack and checks the queued events.
 The packer only requests local files. The board decodes RGB565 strips on
 scene changes and runs the globe, puzzles and controls in C++.
+A blank FAT32 card gets the pinned release file on opening Island. Publish only
+the tested art file as `island.bin` in a separate non-latest prerelease tagged
+`island-pack-<first 16 hex digits of SHA-256>`. Keep earlier tags intact. Pin
+the release length, ID and SHA-256 in `os/island_install.h` and `.cpp`. Compare
+the file downloaded from GitHub with the tested bytes and run
+`build/host/test_island_install <downloaded-file>` before flashing. The ID is
+a cache key. Verification uses the full digest after a read back from disk.
+
 Check the [console evidence](../../docs/one-more-night/native.md) alongside
 the browser references. Exercise missing media and sleep before release.
 
 The static illustrated portraits never move. The scenery sheets have two
 square illustrations each. The transparent companion sheet has four still
-portraits. Keep the lettering and touch targets separate from the scenery.
+portraits. The tram is a separate side view. Keep its wheel contact line,
+both rails and the overhead wire aligned on the lower street. Check the full
+path to both edges of the circle and the pedestrian’s clearance at both stops. Keep the lettering and touch targets separate from the scenery.
 Tile order and angles are both indexed by slot and travel together on swap.
 
 The browser layers 240 × 240 pixel sprites over the full-color illustrations

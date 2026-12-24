@@ -8,64 +8,74 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480, SLOTS = unsigned(Card::Count);
+static_assert(LAYOUT == 3256193764u, "Publish and pin matching Island art before changing the layout");
 constexpr unsigned MAX_BLOCK = 96 * 1024;
 struct Header { char magic[4]; uint32_t layout, length, crc; };
 }  // namespace
 
-bool Album::open() {
-  if (file_) return true;
-  file_ = openPack();
-  if (!file_) return false;
+bool Album::readIndex() {
+  if (fseek(file_, 0, SEEK_END)) return false;
+  long size = ftell(file_);
+  if (size < 0 || fseek(file_, 0, SEEK_SET)) return false;
+  if (size_t(size) < sizeof(Header) + sizeof(Entry) * SLOTS || size > 64 * 1024 * 1024) return damaged();
   Header h;
-  if (fread(&h, sizeof h, 1, file_) != 1 || memcmp(h.magic, "ISL2", 4) ||
-      h.layout != LAYOUT || h.length > 64 * 1024 * 1024) return false;
-  if (!entries_) entries_.reset(new (std::nothrow) Entry[SLOTS]);
-  if (!entries_ || fread(entries_.get(), sizeof(Entry), SLOTS, file_) != SLOTS ||
-      os::crc32(entries_.get(), sizeof(Entry) * SLOTS) != h.crc) return false;
+  if (fread(&h, sizeof h, 1, file_) != 1) return false;
+  if (memcmp(h.magic, "ISL2", 4) || h.layout != LAYOUT || h.length != uint32_t(size)) return damaged();
+  if (fread(entries_.get(), sizeof(Entry), SLOTS, file_) != SLOTS) return false;
+  if (os::crc32(entries_.get(), sizeof(Entry) * SLOTS) != h.crc) return damaged();
   length_ = h.length;
-  return !fseek(file_, 0, SEEK_END) && ftell(file_) == long(length_);
+  return true;
 }
 void Album::suspend() {
   if (file_) closePack(file_);
   file_ = nullptr;
+  manual_ = false;
 }
 void Album::close() {
+  requested_ = false;
+  release();
+}
+void Album::release() {
   suspend();
   buffer_.reset(); entries_.reset(); image_.reset(); targets_.reset();
   extra_.reset(); animation_.reset();
+  count_ = 0;
 }
 bool Album::decode(const Block& b, uint16_t* dst, int w, int h) {
-  if (!dst || !b.size || b.size > MAX_BLOCK || b.words != unsigned(w * h) ||
-      b.offset > length_ || b.size > length_ - b.offset) return false;
+  if (!dst) return false;
+  if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(w * h) ||
+      b.offset > length_ || b.size > length_ - b.offset) return damaged();
   if (fseek(file_, long(b.offset), SEEK_SET) || fread(buffer_.get(), 1, b.size, file_) != b.size) return false;
-  return packed565::decode({uint16_t(w), uint16_t(h), buffer_.get(), b.size}, dst);
+  bool oom;
+  if (packed565::decode({uint16_t(w), uint16_t(h), buffer_.get(), b.size}, dst, &oom)) return true;
+  return oom ? false : damaged();
 }
 bool Album::motion(const Block& b) {
   count_ = 0;
   animation_.reset();
   if (!b.words) return true;
-  if (b.words > PIXELS || b.words % 480) return false;
+  if (b.words > PIXELS || b.words % 480) return damaged();
   animation_.reset(new (std::nothrow) uint16_t[b.words]);
   if (!decode(b, animation_.get(), 480, b.words / 480)) return false;
   count_ = animation_[0]; interval_ = animation_[1];
-  if (count_ > 172 || !interval_) return false;
+  if (count_ > 172 || !interval_) return damaged();
   unsigned pos = 2;
   for (unsigned i = 0; i < count_; ++i) {
-    if (pos >= b.words) return false;
+    if (pos >= b.words) return damaged();
     frames_[i] = pos;
     pos += 1 + animation_[pos] * 2;
-    if (pos > b.words) return false;
+    if (pos > b.words) return damaged();
   }
   return true;
 }
 void Album::resetPreviews() { memset(seen_, 0, sizeof seen_); }
-bool Album::firstLook(const Entry& e) {
-  const auto id = os::crc32(e.extra, sizeof e.extra);
+uint32_t* Album::previewSlot(Card card, uint32_t id) {
+  if (!id || card == Card::Compare || card == Card::Paint) return nullptr;
   for (auto& art : seen_) {
-    if (art == id) return false;
-    if (!art) { art = id; return true; }
+    if (art == id) return nullptr;
+    if (!art) return &art;
   }
-  return false;
+  return nullptr;
 }
 bool Album::picture(const Block* blocks, uint16_t* dst, const Block* shared) {
   if (!dst) return false;
@@ -79,10 +89,12 @@ bool Album::picture(const Block* blocks, uint16_t* dst, const Block* shared) {
 }
 bool Album::layers(Card card, const Entry& e, bool preview) {
   extra_.reset();
+  const uint32_t id = preview && e.extra[0].words ? os::crc32(e.extra, sizeof e.extra) : 0;
+  auto* slot = previewSlot(card, id);
   if (card == Card::Paint) {
     extra_.reset(new (std::nothrow) uint16_t[276 * 113]);
     if (!decode(e.extra[0], extra_.get(), 276, 113)) return false;
-  } else if (card == Card::Compare || (preview && e.extra[0].words && firstLook(e))) {
+  } else if (card == Card::Compare || slot) {
     extra_.reset(new (std::nothrow) uint16_t[PIXELS]);
     if (!picture(e.extra, extra_.get(), e.image)) return false;
   }
@@ -90,19 +102,47 @@ bool Album::layers(Card card, const Entry& e, bool preview) {
   hints_ = false;
   const auto* cells = reinterpret_cast<const uint8_t*>(targets_.get());
   for (int i = 0; i < 160 * 160; i++) {
-    if ((cells[i] & 127) >= int(Command::Count)) return false;
+    if ((cells[i] & 127) >= int(Command::Count)) return damaged();
     if (cells[i] & 128) hints_ = true;
   }
-  return motion(e.animation);
+  if (!motion(e.animation)) return false;
+  if (slot) *slot = id;  // A failed read must not consume the clean preview in the manual copy.
+  return true;
 }
-bool Album::load(Card card, bool preview) {
-  if (card >= Card::Count || !open()) { close(); return false; }
+bool Album::readCard(Card card, bool preview) {
+  damaged_ = false;
+  if (!file_) {
+    file_ = openPack(manual_);
+    if (!file_) {
+      damaged_ = packStatus().state == Media::Damaged;  // Blank card or absent fallback.
+      return false;
+    }
+    if (!entries_) entries_.reset(new (std::nothrow) Entry[SLOTS]);
+    if (!entries_ || !readIndex()) return false;
+  }
   if (!image_) image_.reset(new (std::nothrow) uint16_t[PIXELS]);
   if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[MAX_BLOCK]);
   if (!targets_) targets_.reset(new (std::nothrow) uint16_t[12800]);
+  if (!image_ || !buffer_ || !targets_) return false;
   const Entry& e = entries_[unsigned(card)];
-  if (buffer_ && picture(e.image, image_.get()) && layers(card, e, preview)) return true;
-  close();
+  return picture(e.image, image_.get()) && layers(card, e, preview);
+}
+bool Album::load(Card card, bool preview) {
+  if (card >= Card::Count) { close(); return false; }
+  bool ok = readCard(card, preview);
+  if (!ok && damaged_ && file_ && !manual_) {
+    suspend();
+    manual_ = true;
+    ok = readCard(card, preview);
+  }
+  if (ok) { requested_ = false; return true; }
+  release();
+  // Only proven damage or a missing file warrants a transfer. A failed automatic reload
+  // waits for an explicit retry (close) rather than scheduling another download.
+  if (damaged_ && !requested_) {
+    requested_ = true;
+    repairPack();
+  }
   return false;
 }
 Command Album::command(int x, int y) const {

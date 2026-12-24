@@ -9,7 +9,7 @@ const scenes=new Set([...Object.keys(chapter.scenes(chapter.start())),
   'card','menu','journal','pattern','keepsake','postcard','reset']);
 const modes=['new','resume','replay'];
 const routes=['open','page','back','choose','travel','replay','restore','solved','reset','stay',
-  'retry','home','reload','rest','time_up','idle','island','pin','port'];
+  'retry','insert','download','home','reload','rest','time_up','idle','island','pin','port'];
 const counts=['turns','swaps','spins','retries','inspect','paint','cancel','reveal'];
 const inRange=(n,max)=>Number.isInteger(n) && n>=0 && n<=max;
 const view=name=>typeof name==='string' && /^[a-z]+\.[0-5]$/.test(name) && scenes.has(name.slice(0,-2));

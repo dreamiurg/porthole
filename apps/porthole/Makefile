@@ -97,6 +97,7 @@ test_kiwi_SRC := $(wildcard os/*.cpp) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(wildcard os/*.cpp) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(test_telemetry_SRC)
+test_island_install_SRC := os/island_install.cpp
 test_island_SRC := $(wildcard os/*.cpp games/one-more-night/*.cpp)
 test_island_globe_SRC := $(wildcard os/*.cpp) games/one-more-night/globe.cpp
 test_island_puzzles_SRC := $(wildcard os/*.cpp) games/one-more-night/puzzles.cpp

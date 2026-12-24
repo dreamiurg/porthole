@@ -50,7 +50,17 @@ static bool interactive(Card c) {
   return c == C::Tiles || c == C::Paint || c == C::Sea || c == C::Dawn || c == C::Compare;
 }
 
-const char* Game::screenName() const { return failed_ ? "card.0" : labels_[label_]; }
+const char* Game::screenName() const {
+  if (!failed_) return labels_[label_];
+  if (media_.busy()) return "card.1";
+  switch (media_.state) {
+    case Media::Wifi: return "card.2";
+    case Media::Space: return "card.3";
+    case Media::Write: return "card.4";
+    case Media::Damaged: return "card.5";
+    default: return "card.0";
+  }
+}
 View Game::view() const {
   return {screenName(), LEADS[t().goal()], replay_ ? "replay" : mode_, t().marks()};
 }
@@ -66,12 +76,13 @@ void Game::load(bool forward) {
   card_ = t().card(replay_);
   globe_.close();
   failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
+  if (failed_) media_ = packStatus();
   preview_ = !failed_ && album_.extra() && !interactive(card_);
   if (interactive(card_)) puzzles_.reset(puzzle(card_));
 }
 void Game::enter(const AppEnter& e) {
   // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
-  if (active_) { album_.close(); stats_ = TripStats{}; }
+  if (active_) { cancelPack(); album_.close(); stats_ = TripStats{}; }
   ms_ = e.ms;
   save_ = fresh;
   mode_ = "new";
@@ -96,12 +107,14 @@ void Game::leaveAt(uint32_t ms, const char* why) {
   if (!active_) return;
   stats_.close(ms, why);
   active_ = false;
+  cancelPack();
   album_.close();
   globe_.close();
   failed_ = true;
 }
 void Game::leave() { leaveAt(ms_, "home"); }
 bool Game::wantsHome() {
+  if (home_ && media_.busy() && !cancelPack()) return false;
   const bool home = home_;
   home_ = false;
   return home;
@@ -180,7 +193,7 @@ void Game::perform(Command k) {
     stats_.note(Action::Inspect);
     t().detail = k == K::Stripes ? 1 : 2;
     card_ = t().card(replay_);
-    if (!album_.load(card_, false)) { failed_ = true; stats_.show(ms_, view(), "choose"); }
+    if (!album_.load(card_, false)) { failed_ = true; media_ = packStatus(); stats_.show(ms_, view(), "choose"); }
     return;
   }
   if (k == K::Rethink) stats_.note(Action::Retry);
@@ -217,13 +230,29 @@ void Game::play(const Input& in) {
   transition(photo ? "choose" : "solved");
 }
 void Game::retry(const Input& in) {
-  if (ui::home(in)) home_ = true;
+  if (home_ || ui::home(in)) { home_ = true; return; }
   const auto& r = retryButton.box;
-  if (in.tapIn(r.x, r.y, r.w, r.h)) {
+  if (!media_.busy() && in.tapIn(r.x, r.y, r.w, r.h)) {
     stats_.note(Action::Retry);
+    album_.close();
     load(false);
     stats_.show(ms_, view(), "retry");
+    return;
   }
+  // Pick up a newly inserted card, or return to the saved page as soon as the worker releases it.
+  if (media_.state == Media::Card) {
+    if (in.down || ms_ - opened_ < 5000) return;
+    load(false);
+    if (!failed_ || media_.state != Media::Card) stats_.show(ms_, view(), "insert");
+    return;
+  }
+  if (!media_.busy()) return;
+  pollPack();
+  media_ = packStatus();
+  if (media_.busy()) return;
+  if (media_.state == Media::Ready || media_.state == Media::Cancelled) load(false);
+  block_ = in.down;
+  stats_.show(ms_, view(), "download");
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
@@ -260,16 +289,39 @@ static void plane(uint32_t ms) {
   }
   for (int i = -20; i < 20; i += 8) gfx565::rect(x+i, y-3, 4, 4, 0x0928);
 }
-void Game::render() {
-  if (failed_) {
-    gfx::clear(C_NAVY);
-    ui::drawHome();
-    gfx::textCentered(80, 49, "The Wrong Island", C_GOLD);
-    gfx::textCentered(80, 70, "Check SD card", C_WHITE);
-    gfx::textCentered(80, 82, "porthole/island.bin", C_SKY);
-    ui::drawButton(retryButton, false);
+void Game::drawCard() const {
+  gfx::clear(C_NAVY);
+  ui::drawHome();
+  gfx::blit(icon(), 61, 29);
+  gfx::textCentered(80, 63, "The Wrong Island", C_GOLD);
+  if (home_) { gfx::textCentered(80, 81, "Closing card", C_CREAM); return; }
+  if (media_.busy()) {
+    const unsigned pct = media_.percent;
+    const char* title = media_.state == Media::Verify ? "Checking pictures" :
+                        pct ? "Saving pictures" : "Connecting to Wi-Fi";
+    gfx::textCentered(80, 80, title, C_CREAM);
+    gfx::roundRect(28, 96, 104, 10, C_SKY);
+    gfx::rect(30, 98, 100, 6, C_NIGHT);
+    if (pct) gfx::rect(30, 98, pct, 6, C_GOLD);
+    else gfx::rect(30 + (ms_ / 60) % 90, 98, 10, 6, C_GOLD);
+    char label[16];
+    snprintf(label, sizeof label, "%u%%", pct);
+    gfx::textCentered(80, 113, media_.state == Media::Verify ? "Almost there!" : label, C_SKY);
     return;
   }
+  const char* message = "Insert a microSD card";
+  switch (media_.state) {
+    case Media::Wifi: message = "Check Wi-Fi"; break;
+    case Media::Space: message = "Need 12 MB free on SD"; break;
+    case Media::Write: message = "Can't write to SD"; break;
+    case Media::Damaged: message = "Can't read pictures"; break;
+    default: break;
+  }
+  gfx::textCentered(80, 81, message, C_CREAM);
+  ui::drawButton(retryButton, false);
+}
+void Game::render() {
+  if (failed_) return drawCard();
   memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
   if (preview_) return;
   album_.animate(ms_ - opened_);

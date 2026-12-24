@@ -361,7 +361,7 @@ wait 420
 snap shot-110
 wait 1350
 snap shot-111
-tap 113 83
+tap 111 61
 wait 420
 snap shot-112
 wait 1350

@@ -38,6 +38,8 @@ symlink (`ln -s AGENTS.md CLAUDE.md`).
    about the kid. The only traffic is the daily firmware update check, its download, a clock sync, and an optional public-IP time-zone guess to ipapi.co;
    while Radar is open, home rounded to ~1 km goes to adsb.fi every 5 s and the callsigns it sees to
    adsbdb.com; a grown-up's typed address goes once to OpenStreetMap Nominatim when Home is set.
+   Opening Island with an empty microSD or damaged art can fetch the matching graphics from GitHub Releases over HTTPS.
+   The request includes no player or save data.
    While Spools is open on a board with a reader, the board serves its spool log (what the spools' tags say, nothing
    about anyone) over plain HTTP on the home network; nothing of it leaves the network.
    The one exception, user decisions of 2026-11-15 and 2026-12-09: Rally's race together, and Tangle played together,

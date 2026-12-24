@@ -1,5 +1,54 @@
 # The Wrong Island on the round console
 
+## First install and the Lisbon street
+
+![Saving pictures, title, street introduction, tram at the foot of the stairs, open shop and artist](first-install.png)
+
+The simulator used the [released pictures](https://github.com/dreamiurg/porthole/releases/tag/island-pack-f40a9bbc6a3d5694).
+The HTTPS download matched the 11,001,943-byte pack used to build the game.
+The installer saved that response to a blank FAT32 disk image. The local event
+queue recorded `card.1` → `arrival.0` via `download` and an exit with five stamps.
+With the source disconnected a fresh process opened straight to the cover.
+Physical card writes and the board’s Wi-Fi connection still need a device run.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Host snap | `1a508e88f7f2c925c442d7470435819c1b2c70e48852e5e3eb5920870567d671` |
+| Card file | `f40a9bbc6a3d5694d066bbf152928460fac5e51f36e975b33c84f8592cfcd760` |
+| Application binary | `0301784a729ba65b9021c68f9f129fc933d53c6cd0a8b852fe4b0178e80487e4` |
+
+The application uses 7,452,640 bytes of one 8,323,072-byte slot. Static
+internal RAM uses 92,200 of 98,304 bytes.
+
+An independent tester played as Pip, a fictional seven-year-old reader.
+The first pass used the round display and ordinary taps, with no source
+or walkthrough. The brief was to find Island, try leaving during setup,
+explore a detour, and solve the first puzzle. The early Horta detour
+mentioned a letter the player had never seen. It now lets the player
+start the story before the letter appears.
+
+On a targeted retest, Pip [left during setup](install.txt) at 28%, reopened
+Island, then [played offline](street.txt). Run the first script with
+`PORTHOLE_ISLAND_SD` pointing to an empty directory and `PORTHOLE_ISLAND_SOURCE`
+pointing to the release file. Run the second in a fresh simulator directory
+with the same card and the source unset.
+
+The tram runs across the lower street on two parallel rails with a clear
+sidewalk above. From the street and the tram the doorway shows the same
+clear path, with a workbench on the left. A tap at (127, 68) used to miss
+the door during the introduction. That tap, the tram view (119, 64),
+the threshold (134, 95) and the whale sign (111, 58) all opened the studio.
+Back returned to the previous view. Pip solved the tiles by turning and
+swapping them.
+
+All three full routes below reached 5/5 again. The updated traces follow
+the relocated whale sign and test the open door on return. The ferry
+route no longer needs the second tap after reaching the door.
+
+## Earlier console port
+
+The gallery and build measurements below describe the original port.
+
 ![Nine screens from the native simulator](native.png)
 
 The tested revision is the console change containing this report, based on

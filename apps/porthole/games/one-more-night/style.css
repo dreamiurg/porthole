@@ -6,7 +6,7 @@
   --port:url(art/port.webp); --visit:url(art/visit.webp);
   --family:url(art/family.webp); --clues:url(art/clues.webp); --travel:url(art/travel.webp);
   --water:url(art/water.webp); --photo:url(art/photo.webp);
-  --eugene:url(art/eugene.webp);
+  --eugene:url(art/eugene.webp); --tram:url(art/tram.webp);
   font: 600 22px/1.18 "Trebuchet MS",Arial,sans-serif;
   background:#000;color:var(--ivory);
 }
@@ -21,6 +21,26 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 }
 #lens,#hud{position:absolute;inset:0;border-radius:50%;overflow:hidden}
 #lens{container-type:size;isolation:isolate;background-repeat:no-repeat}
+/* A side elevation on the clear strip of paving below the kerb (y=309).
+   The wheel treads meet the near rail. Both rails and the wire cross the entire dial. */
+[data-scene="lisbon"][data-page="1"] :is(#lens,.highlight)::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  --rail:linear-gradient(#794e46 0 1px,#352435 1px 3px,#ffefcd 3px 4px,#807283 4px 6px,#4f3542 6px);
+  --tread:416px;
+  background:
+    var(--tram) 110px calc(var(--tread) - 98px)/220px 100px,
+    radial-gradient(ellipse closest-side,#251527a6 50%,#62364b5c 85%,transparent) 104px calc(var(--tread) - 20px)/242px 29px,
+    var(--rail) 0 var(--tread)/100% 7px,
+    var(--rail) 0 calc(var(--tread) - 24px)/100% 7px,
+    linear-gradient(#453041,#392136) 0 240px/100% 2px;
+  background-repeat:no-repeat;
+}
+/* Trolley pole and its contact shoe. */
+[data-scene="lisbon"][data-page="1"] #lens::after{
+  content:"";position:absolute;left:154px;top:240px;width:60px;height:82px;pointer-events:none;
+  background:#2c1928;clip-path:polygon(45px 0,60px 0,60px 5px,53px 5px,12px 75px,22px 75px,
+    22px 82px,0 82px,0 75px,7px 75px,48px 5px,45px 5px)
+}
 #hud{pointer-events:none;transition:opacity .22s ease-out}
 .full-art #hud{visibility:hidden;opacity:0;transition:none}
 .full-art #lens{background-position-y:center!important}
@@ -35,6 +55,10 @@ noscript{position:absolute;top:220px;left:100px}
 #hud .key,#hud .spot{position:absolute;transform:translate(-50%,-50%)}
 .key{width:72px;height:72px;top:112px;left:108px;border-radius:50%;z-index:3}
 .key.right{left:372px}
+[data-scene="arrival"][data-page="0"] .key:not(.right),
+[data-scene="lisbon"][data-page="1"] .key:not(.right){left:99px;top:117px}
+[data-scene="lisbon"][data-page="1"] .key.right{left:381px;top:117px}
+[data-scene="lisbon"][data-page="1"] .spot span{font-size:20px}
 [data-scene="north"] .key.right{left:310px;top:74px}
 #screen.guide .key:not(.right){left:222px;top:63px}
 .key i{display:grid;place-items:center;background:#101e38;width:62px;height:62px;

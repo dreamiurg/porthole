@@ -159,7 +159,7 @@ const chapter = {};
     intro:['Join Eugene on his trip.','Continue','resume'],
     favor:['Inês wrote more on the back.','Turn the page','favor'],
     letter:['A letter is waiting at the café.','Open letter','letter'],
-    home:['We left a letter at the café in Lisbon.','To Lisbon','@lisbon'],
+    home:['The story begins in Lisbon.','To Lisbon','@lisbon'],
     workshop:['Meet Inês at her tile shop. Look for a whale sign.','Tile shop','studio'],
     lisbon:['Inês has a tile shop in Lisbon.','To Lisbon','@lisbon'],
     islands:['Find the whale and the colors of Dad’s sunrise.','Open map','atlantic'],
@@ -228,7 +228,7 @@ const chapter = {};
       lisbon: {
         art:'alfama:0', portrait:'map', title:'Lisbon · Alfama', hint:'Find the shop',
         body:has('mural') ? '“Let’s show Inês our photos. Remember the whale sign?”'
-          : '“I know this street! Inês hung a whale sign beside the blue door of her shop.”',
+          : '“See the whale sign beside the open blue doors? That’s Inês’s tile shop.”',
         options:[['Tile workshop',conclude,'door','Tile shop'],['Café','cafe','cafe'],['Tram to the river','tram','tram','Ride tram']],
       },
       cafe: {
@@ -239,8 +239,8 @@ const chapter = {};
       tram: {
         art:'travel:0', title:'Lisbon · Tram',
         body:has('tile') ? '“The Azores are across the ocean. All that way and we’re still in Portugal!”'
-          : '“Next stop, the river. Wait! Did we just pass a whale beside a blue door?”',
-        options:[has('tile') ? ['Find the Azores','atlantic'] : ['Walk to the shop',conclude],['Walk back uphill','@lisbon']],
+          : '“Next stop, the river. Wait! There’s the whale sign, right outside our window!”',
+        options:[has('tile') ? ['Find the Azores','atlantic'] : ['Walk to the shop',conclude],['Back to the street','@lisbon']],
       },
       studio: {
         art:'visit:1', title:'Inês · Tile shop', layout:has('tile')?'':'note',
@@ -292,7 +292,7 @@ const chapter = {};
   function hortaScenes(s) {
     const has = id => s.clues.includes(id);
     const needsWindow = goal(s)==='window';
-    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“We left a letter on the café table in Lisbon!”';
+    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Horta! Our story starts in Lisbon, but we can visit the harbour first.”';
     return {
       horta: {
         art:'coast:0', title:'Horta · Faial', hint:has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
@@ -300,7 +300,7 @@ const chapter = {};
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
           : '“We need a sunrise photo from the striped balcony. Want to spot our whale by boat first?”',
-        options:!has('tile') ? [['Return to Lisbon','@lisbon'],['Visit the harbour','harbour']] :
+        options:!has('tile') ? [[has('letter')?'Return to Lisbon':'Start the story','@lisbon'],['Visit the harbour','harbour']] :
           [['Hotel balcony','balcony','balcony','Balcony'],['Skipper’s boat','boat','boat','Boat'],['Harbour wall','harbour','wall','Wall']],
       },
       boat: {

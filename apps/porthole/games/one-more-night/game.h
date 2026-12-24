@@ -76,6 +76,7 @@ class Game final : public App {
   void debugCmd(const char*) override {}
  private:
   Album album_;
+  PackStatus media_;
   Globe globe_;
   Puzzles puzzles_;
   TripStats stats_;
@@ -100,6 +101,7 @@ class Game final : public App {
   void play(const Input&);
   void spin(const Input&);
   void retry(const Input&);
+  void drawCard() const;
   View view() const;
 };
 }  // namespace island

@@ -72,16 +72,15 @@ const steps=[
 ];
 
 function marketWalk(ctx,frame) {
-  // The customer walks between the tram and the flower pot, then stops to look.
+  // Keep both feet on the pavement above the kerb, clear of the tram.
   const t=(frame+16)%172;
   const phase=t%86;
   const walking=phase<48;
   const travel=Math.min(phase,48);
-  const x=112+Math.round((t<86?travel:48-travel)*.55);
-  const y=187+Math.round(3*Math.sin((x-112)/9));
+  const x=106+Math.round((t<86?travel:48-travel)*.88);
   const step=walking ? Math.floor(phase/3)%4 : 4;
   ctx.save();
-  ctx.translate(x,y);
+  ctx.translate(x,150);
   ctx.scale(t<86?1:-1,1);
   ctx.fillStyle='#492c526e';
   ctx.fillRect(-6,0,12,2);
@@ -128,8 +127,8 @@ function deckhand(ctx,frame) {
 
 function streetLife(ctx,art,frame) {
   if (art==='alfama:0') {
-    atTable(ctx,60,90,0,frame);
-    atTable(ctx,79,90,1,frame);
+    atTable(ctx,58,92,0,frame);
+    atTable(ctx,79,92,1,frame);
     marketWalk(ctx,frame);
   }
   if (art==='coast:0') {

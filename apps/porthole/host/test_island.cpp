@@ -2,10 +2,12 @@
 #include "host/check.h"
 #include "games/one-more-night/game.h"
 #include "gfx565.h"
+#include "island_install.h"
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <initializer_list>
 #include <unistd.h>
 #include <vector>
@@ -62,12 +64,12 @@ struct Pack {
   ~Pack() { std::remove(path); unsetenv("PORTHOLE_ISLAND_PACK"); }
 
   enum Fault { None, BadCRC, WrongLayout };
-  void write(Fault fault = None) {
+  void write(Fault fault = None, const char* target = nullptr) {
     const uint32_t length = sizeof(Header) + sizeof(index) + data.size();
     Header h{{'I', 'S', 'L', '2'}, LAYOUT, length, os::crc32(index.data(), sizeof index)};
     if (fault == BadCRC) h.crc ^= 1;
     if (fault == WrongLayout) h.layout ^= 1;
-    FILE* file = fopen(path, "wb");
+    FILE* file = fopen(target ? target : path, "wb");
     CHECK(file && fwrite(&h, sizeof h, 1, file) == 1 && fwrite(index.data(), sizeof index, 1, file) == 1);
     CHECK(fwrite(data.data(), data.size(), 1, file) == 1 && fclose(file) == 0);
   }
@@ -273,6 +275,67 @@ struct Console {
   }
 };
 
+void blankCard() {
+  char dir[] = "build/host/island-card-XXXXXX";
+  CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
+  CHECK(setenv("PORTHOLE_ISLAND_SOURCE", "/dev/null", 1) == 0);
+  Console c;
+  c.open();
+  CHECK(!strcmp(c.game.screenName(), "card.1"));
+  c.step(false, 0, 0);
+  CHECK(!strcmp(c.game.screenName(), "card.2"));  // Interrupted download. Nothing was published.
+  c.tap(80, 112);
+  CHECK(!strcmp(c.game.screenName(), "card.1"));
+  c.game.leave();
+  CHECK(!packStatus().busy());
+  CHECK(!unsetenv("PORTHOLE_ISLAND_SD") && !unsetenv("PORTHOLE_ISLAND_SOURCE"));
+  char sub[128];
+  snprintf(sub, sizeof sub, "%s/porthole", dir);
+  CHECK(rmdir(sub) == 0 && rmdir(dir) == 0);
+}
+
+void offlineFallback(Pack& pack) {
+  namespace fs = std::filesystem;
+  char dir[] = "build/host/island-sd-XXXXXX";
+  CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
+  const auto sub = fs::path(dir) / "porthole";
+  CHECK(fs::create_directory(sub));
+  const auto manual = sub / "island.bin";
+  const auto cache = sub / (std::string("island-") + PACK_ID + ".bin");
+  pack.write(Pack::None, manual.c_str());
+  pack.write(Pack::BadCRC, cache.c_str());
+  Album album;
+  CHECK(album.load(C::Cover) && !packStatus().busy());
+  album.close();
+
+  // A later scene is corrupt but the cover and index are intact.
+  const auto offset = pack.index[int(C::Hello)].extra[0].offset;
+  auto& byte = pack.data[offset - sizeof(Pack::Header) - sizeof(pack.index)];
+  byte ^= 1;
+  pack.write(Pack::None, cache.c_str());
+  byte ^= 1;
+  CHECK(album.load(C::Cover));
+  CHECK(album.load(C::Hello) && album.extra() && album.extra()[0] == 0x2345 && !packStatus().busy());
+  CHECK(album.load(C::Hello) && !album.extra());
+  album.close();
+
+  CHECK(fs::remove(manual));
+  CHECK(album.load(C::Cover));
+  CHECK(!album.load(C::Compare) && packStatus().busy());
+  cancelPack();
+  CHECK(!album.load(C::Compare) && !packStatus().busy());  // No automatic repair loop.
+  album.close();
+  CHECK(!album.load(C::Compare) && packStatus().busy());  // An explicit retry can start over.
+  cancelPack();
+
+  CHECK(fs::remove(cache));
+  fs::create_symlink(cache.filename(), cache);  // ELOOP is an I/O failure, not a missing file.
+  album.close();
+  CHECK(!album.load(C::Cover) && packStatus().state == Media::Write);
+  CHECK(fs::remove(cache) && fs::remove(sub) && fs::remove(dir));
+  CHECK(!unsetenv("PORTHOLE_ISLAND_SD"));
+}
+
 void retry(Pack& pack) {
   Console c;
   c.open();
@@ -468,7 +531,9 @@ void telemetryModes() {
 
 int main() {
   gfx565::target(panel);
+  blankCard();
   Pack pack;
+  offlineFallback(pack);
   retry(pack);
   badBlocks(pack);
   restore();

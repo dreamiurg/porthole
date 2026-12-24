@@ -33,7 +33,7 @@ wait 420
 tap 55 131
 wait 420
 wait 1300
-tap 101 77
+tap 101 51
 wait 420
 wait 1300
 tap 79 107
@@ -272,9 +272,6 @@ tap 41 120
 wait 420
 wait 1300
 tap 126 85
-wait 420
-wait 1300
-tap 97 80
 wait 420
 wait 1300
 tap 71 132

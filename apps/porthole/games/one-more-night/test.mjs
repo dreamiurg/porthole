@@ -157,9 +157,11 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
   const trip = start();
   travel(trip,'madalena');
   const pages = scenes(trip);
+  const spoiler = /photograph|Inês|\bstars?\b|father|letter/i;
+  assert.doesNotMatch(leads[goal(trip)][0], spoiler);
   for (const id of ['madalena','ferry','horta','harbour']) {
     const {body,voice,note}=pages[id];
-    assert.doesNotMatch([body,voice,note].join(' '), /photograph|Inês|star|father/i);
+    assert.doesNotMatch([body,voice,note].join(' '), spoiler);
   }
   assert.ok(!pages.madalena.options.some(([,to])=>to==='deckhand'));
   travel(trip,'horta');

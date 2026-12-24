@@ -138,8 +138,17 @@ Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe an
 the clues to the right island. Each player’s progress stays on the board. Only the art,
 animation and touch maps need the microSD card.
 
-To build a matching card from this directory, use Node 22, ImageMagick 7 (`magick` on
-your path) and Playwright with Chromium. An install under `build/` keeps these tools local.
+Insert a writable **FAT32 microSD** with at least **12 MB free**. With Wi-Fi set up
+on the console, open **Island**. The first visit downloads the matching pictures
+from GitHub, checks the copy on the card and opens the chapter automatically.
+Later visits work offline. A new edition needs space for another copy. The board
+never formats a card. If the transfer stops, check Wi-Fi and tap **Retry**.
+Wait for the launcher before removing the card.
+
+### Building a local art pack
+
+For development, use Node 22, ImageMagick 7 (`magick` on your path) and Playwright
+with Chromium. An install under `build/` keeps these tools local.
 
 ```sh
 npm install --prefix build/card-tools --no-save playwright
@@ -147,13 +156,13 @@ build/card-tools/node_modules/.bin/playwright install chromium
 NODE_PATH="$PWD/build/card-tools/node_modules" make island-card
 ```
 
-Copy `build/host/island.bin` to `/porthole/island.bin` on a FAT32 microSD card. Keep
-other files in that folder. Insert the card and open **Island**. After a chapter update,
-rebuild the file from the same revision as the firmware. Exit to the launcher before
-removing the card.
+The native simulator reads `build/host/island.bin` by default. Set `PORTHOLE_ISLAND_PACK`
+to use another file. To try first launch, set `PORTHOLE_ISLAND_SD` to an empty directory
+and `PORTHOLE_ISLAND_SOURCE` to the downloaded release file. This mode uses the same
+size and SHA-256 checks as the board. The WebAssembly simulator has no card reader.
 
-The host simulator reads `build/host/island.bin` by default. Set `PORTHOLE_ISLAND_PACK`
-to use a different file. The standalone WebAssembly simulator has no card reader.
+A manually supplied `/porthole/island.bin` is still a read-only fallback when
+no usable versioned copy exists. Local builds must match the firmware layout.
 
 ## Dawn
 

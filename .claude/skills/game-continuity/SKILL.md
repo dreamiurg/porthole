@@ -33,6 +33,14 @@ the following where relevant.
 - **Physical logic.** Read posture, weight, gaze, hands and props. Does the
   character look like they are doing the stated action? Follow objects,
   wardrobe, light, direction, relative position, scale and time across cuts.
+  For movement, even in a still, trace the path both ways beyond the
+  frame. Where did the object come from and what would it hit next?
+  Check clearance for its full width, the contact points under it and
+  the continuity of lines hidden by it. Inspect both ends of a walk or
+  animation as well as its middle, with the actual controls in place.
+  For entrances, trace a person-sized path from the pavement through
+  the doorway to the destination. Check it from every angle in the game.
+  Fix an obstructed path in the art before adjusting the caption.
   Check that a reused pose or background still fits. Respect the game's own
   rules for fantasy, abstraction and deliberate surprise.
 - **Action and feedback.** Predict what tapping, dragging, tilting, waiting or
