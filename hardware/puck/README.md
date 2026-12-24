@@ -38,6 +38,7 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 | --- | --- | --- |
 | 1 | Waveshare ESP32-S3-Touch-LCD-2.1, flat 2.1-inch version | Screen and controller. [Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20) |
 | 1 | Protected single-cell 3.7 V LiPo pouch, two-pin 1.25 mm connector | The pocket is 36.2 × 57.0 × 10.6 mm. The model uses the EEMB LP103454 pouch, about 34.5 × 55–56 × 10.3 mm. Check the wrapped pack, lead exit and connector polarity against your board. [Amazon](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20) |
+| 1 | microSD card, formatted FAT32 (optional) | In the board’s slot, before the board goes into the bezel. The Wrong Island keeps its pictures on it and needs 12 MB free; every other game runs without a card. |
 | 4 | M2 × 4 mm countersunk machine screws | Through the middle plate into the board’s metal standoffs |
 | 3 | M2 × 6 mm self-tapping screws for plastic, flat underside, about Ø3.5 × 1.8 mm socket-cap head | Through the bezel side into the middle plate’s Ø1.8 mm pilots. [Screw kit on Amazon](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20) |
 | 3 | M3 brass heat-set inserts, 3 mm long, Ø4.50 mm over the knurl and Ø3.90 mm at the pilot | In the ends of the three P025 posts facing the lid. [Amazon](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20) |
@@ -46,11 +47,12 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 ## Assembly
 
 1. With the middle plate out of the device, insert each brass pilot into a post from the battery side. Press it in square with a heated insert tip until flush. Let the plate cool. The nominal pockets are Ø4.10 mm and 4.00 mm deep.
-2. Place the bezel screen-side down on a clean, soft surface. Fit the slider into the bezel from inside, with the thumb tab outside. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings, engage the slider fork with the power switch and check both positions.
-3. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
-4. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
-5. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
-6. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section](preview/fastener-section.svg) shows the screw and insert fit.
+2. If you are using a microSD card, push it into the board’s slot now, contacts toward the board, until it clicks. The slot faces the bezel wall, so a card cannot go in or come out once the board is in the bezel. The fit is close: if the card’s edge catches on the bezel in the next step, press the card further in while you lower the board. The wall then keeps it in.
+3. Place the bezel screen-side down on a clean, soft surface. Fit the slider into the bezel from inside, with the thumb tab outside. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings, engage the slider fork with the power switch and check both positions.
+4. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
+5. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
+6. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
+7. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section](preview/fastener-section.svg) shows the screw and insert fit.
 
 ## Models
 
