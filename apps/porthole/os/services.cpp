@@ -6,6 +6,8 @@
 #include <stddef.h>
 #include <string.h>
 #include <type_traits>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "fastmem.h"
 #include "installed.h"
 #include "island_card.h"
@@ -108,25 +110,51 @@ constexpr void addMemory(pt_services& t) {
   t.mem_give = fastmem::give;
   t.mem_spare = [](size_t n) { return (int32_t)fastmem::spare(n); };
 }
+// The SD driver reads PSRAM destinations one sector at a time. Borrow a DMA buffer
+// for aligned runs only, and release it on close or when the updater needs it.
+constexpr uint32_t SD_BATCH = 8192, SECTOR = 512;
+void* sdBuffer = nullptr;
+void releaseSd(void*) {
+  fastmem::give(sdBuffer);
+  sdBuffer = nullptr;
+}
+int32_t readIsland(void* pack, uint32_t offset, void* dst, uint32_t bytes) {
+  const int fd = fileno(static_cast<FILE*>(pack));
+  if (offset > INT32_MAX || lseek(fd, offset, SEEK_SET) != off_t(offset)) return 0;
+  auto* p = static_cast<uint8_t*>(dst);
+  if (!sdBuffer || bytes < 2 * SECTOR) return read(fd, p, bytes) == ssize_t(bytes);
+  const uint32_t head = (SECTOR - offset % SECTOR) % SECTOR;
+  if (head && read(fd, p, head) != ssize_t(head)) return 0;
+  p += head;
+  bytes -= head;
+  while (bytes) {
+    const uint32_t n = bytes < SD_BATCH ? bytes : SD_BATCH;
+    if (read(fd, sdBuffer, n) != ssize_t(n)) return 0;
+    memcpy(p, sdBuffer, n);
+    p += n;
+    bytes -= n;
+  }
+  return 1;
+}
 constexpr void addIsland(pt_services& t) {
   t.island_run = island::runId;
   t.island_open = [](int32_t* manual) -> void* {
     bool copy = *manual != 0;
     FILE* pack = island::openPack(copy);
+    if (pack && !sdBuffer) sdBuffer = fastmem::take(SD_BATCH, releaseSd, nullptr);
     *manual = copy;
     return pack;
   };
   t.island_size = [](void* pack) -> int32_t {
-    auto* file = static_cast<FILE*>(pack);
-    if (fseek(file, 0, SEEK_END)) return -1;
-    const long size = ftell(file);
-    return size > INT32_MAX ? INT32_MAX : int32_t(size);
+    struct stat info;
+    if (fstat(fileno(static_cast<FILE*>(pack)), &info)) return -1;
+    return info.st_size > INT32_MAX ? INT32_MAX : int32_t(info.st_size);
   };
-  t.island_read = [](void* pack, uint32_t offset, void* dst, uint32_t bytes) -> int32_t {
-    auto* file = static_cast<FILE*>(pack);
-    return !fseek(file, offset, SEEK_SET) && fread(dst, 1, bytes, file) == bytes;
+  t.island_read = readIsland;
+  t.island_close = [](void* pack) {
+    releaseSd(nullptr);
+    island::closePack(static_cast<FILE*>(pack));
   };
-  t.island_close = [](void* pack) { island::closePack(static_cast<FILE*>(pack)); };
   t.island_status = [](uint32_t* percent) {
     const auto status = island::packStatus();
     *percent = status.percent;

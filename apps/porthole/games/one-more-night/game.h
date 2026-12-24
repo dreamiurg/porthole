@@ -84,6 +84,7 @@ class Game final : public App {
   Trip replayTrip_;
   Teach* teach_ = nullptr;
   Card card_ = Card::Cover;
+  Command pressed_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0;
@@ -94,8 +95,10 @@ class Game final : public App {
   Trip& t() { return replay_ ? replayTrip_ : save_.trip; }
   const Trip& t() const { return replay_ ? replayTrip_ : save_.trip; }
   void load(bool forward);
+  void anticipate();
   void transition(const char* via);
   void perform(Command cmd);
+  void controls(const Input&);
   void switchTrip(Command cmd);
   void miss();
   void play(const Input&);

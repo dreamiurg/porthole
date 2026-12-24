@@ -68,6 +68,7 @@ void Game::debugPrint() {
   printf("Island %s goal=%s stamps=%u\n", screenName(), view().goal, t().marks());
 }
 void Game::load(bool forward) {
+  pressed_ = K::None;
   const Position& p = t().at;
   label_ ^= 1;
   snprintf(labels_[label_], sizeof labels_[0], "%s.%u", SCENES[int(p.scene)], unsigned(p.page));
@@ -77,6 +78,7 @@ void Game::load(bool forward) {
   globe_.close();
   failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
   if (failed_) media_ = album_.status();
+  else anticipate();
   preview_ = !failed_ && album_.extra() && !interactive(card_);
   if (interactive(card_)) puzzles_.reset(puzzle(card_));
 }
@@ -169,6 +171,28 @@ static K destination(const Trip& t, K k) {
   if (k == K::Report && t.at.scene != S::Compare && t.has(Trip::GIFT)) k = K::Ending;
   return k;
 }
+// The largest target can be a detour, particularly on streets and town maps.
+static K likelyChoice(C card, K largest) {
+  switch (card) {
+    case C::ReturnGuide: case C::ReturnStreet: return K::Report;
+    case C::Port: case C::Pico: return K::Ferry;
+    case C::Quay: return K::Boat;
+    case C::Star: return K::Atlantic;
+    case C::Rethink: return K::Ending;
+    default: return largest;
+  }
+}
+void Game::anticipate() {
+  const auto scene = t().at.scene;
+  if (scene == S::Menu || scene == S::Journal || scene == S::Globe || scene == S::Islands) return;
+  Trip next = t();
+  const K key = likelyChoice(card_, album_.primary());
+  if (interactive(card_) && card_ != C::Compare) next.solved();
+  else if (key != K::None) navigate(next, destination(next, key));
+  else return;
+  album_.anticipate(next.card(replay_));
+}
+
 void Game::switchTrip(Command k) {
   if (k == K::Replay) {
     if (!replay_) { t().back(); replayTrip_ = fresh.trip; dirty_ = true; }
@@ -194,7 +218,8 @@ void Game::perform(Command k) {
     stats_.note(Action::Inspect);
     t().detail = k == K::Stripes ? 1 : 2;
     card_ = t().card(replay_);
-    if (!album_.load(card_, false)) { failed_ = true; media_ = album_.status(); stats_.show(ms_, view(), "choose"); }
+    if (album_.load(card_, false)) anticipate();
+    else { failed_ = true; media_ = album_.status(); stats_.show(ms_, view(), "choose"); }
     return;
   }
   if (k == K::Rethink) stats_.note(Action::Retry);
@@ -258,17 +283,23 @@ void Game::retry(const Input& in) {
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   stats_.checkpoint(ms_);
+  pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
+  if (!in.down && !in.released) album_.prefetch();
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) { preview_ = false; block_ = in.down; stats_.note(Action::Reveal); }
     return;
   }
-  const K key = in.tap ? album_.command(in.x, in.y) : K::None;
-  if (key != K::None) {
-    if (ms - lastTap_ < 260 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
-    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms;
+  controls(in);
+}
+void Game::controls(const Input& in) {
+  const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
+  if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
+  if (in.tap && key != K::None) {
+    if (ms_ - lastTap_ < 260 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
+    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
     perform(key);
   } else if (card_ == C::Globe) spin(in);
   else if (interactive(card_)) play(in);
@@ -331,7 +362,8 @@ void Game::render() {
   memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
   if (preview_) return;
   album_.animate(ms_ - opened_);
-  if (ms_ - hint_ < 940) album_.highlight();
+  if (pressed_ != K::None) album_.highlight(pressed_);
+  else if (ms_ - hint_ < 940) album_.highlight();
   if (card_ == C::Globe) globe_.draw(ms_);
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());

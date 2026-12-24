@@ -1,0 +1,125 @@
+profile Mira 7
+wait 1100
+snap launcher
+tap 101 138
+wait 500
+snap page2
+tap 129 104
+wait 520
+snap beach
+tap 79 12
+wait 600
+snap return
+tap 99 134
+wait 520
+snap page3
+tap 97 135
+wait 520
+snap page4
+tap 112 68
+snap open
+tap 112 68
+wait 520
+snap start
+tap 55 94
+snap man
+tap 32 40
+wait 480
+snap globe
+down 64 80
+move 89 80
+move 117 80
+up
+wait 300
+snap spin
+tap 35 38
+wait 600
+snap returned
+down 80 134
+snap pressed
+move 78 112
+move 70 95
+snap slide
+up
+wait 480
+snap canceled
+down 105 132
+wait 760
+snap held
+up
+snap lifted
+tap 104 131
+wait 600
+snap quick
+tap 78 78
+snap photo
+wait 640
+snap photo2
+down 43 134
+wait 80
+snap agree
+up
+snap travel
+wait 520
+snap going
+down 75 100
+snap cardtouch
+up
+wait 600
+snap card
+down 32 39
+snap backward
+up
+wait 600
+snap previous
+tap 72 132
+snap read
+tap 72 132
+wait 660
+snap double
+down 99 141
+snap accept
+up
+wait 600
+snap accepted
+down 78 52
+snap plane
+move 105 51
+up
+wait 560
+snap fly
+tap 53 134
+snap zoom
+wait 360
+down 73 134
+wait 640
+snap carried
+up
+wait 400
+snap destination
+down 104 141
+snap letter
+move 81 93
+snap slideletter
+up
+wait 560
+snap released
+tap 100 139
+snap seal
+wait 600
+snap unfold
+wait 920
+tap 87 132
+wait 560
+snap page
+tap 50 125
+snap shop
+wait 620
+snap tile
+down 129 72
+snap door
+up
+wait 580
+snap enter
+wait 1100
+snap meeting
