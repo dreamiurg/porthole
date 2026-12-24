@@ -62,7 +62,7 @@ strip mixes pixel art with full-resolution screens. Re-shoot them when the scree
 ## Wiring it in
 
 1. In `.github/workflows/ci.yml`, add the app's two change-detection lines to
-   the `static` job (app and firmware paths), a job for the app copied from an
+   the `changes` job (app and firmware paths), a job for the app copied from an
    existing one, and the job to `needs:` of `Required Checks`.
 2. Add `<app>-check`, `<app>-ci` and `<app>-firmware` hooks to
    `.pre-commit-config.yaml`, copied from an existing app.

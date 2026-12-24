@@ -1,6 +1,6 @@
 // Kid news: after an update, "New for Sam!" with a line per game that got something (one or two screens), and a red
 // dot on each new game's tile and on new buttons inside games until the kid opens or taps them. The entries are
-// news.toml (shell/news_entries.h, made by tools/news.py); what earns one and how it reads: "Kid news" in AGENTS.md.
+// news.toml (shell/news_entries.h, made by tools/news.py); what earns one and how it reads: .claude/skills/kid-news.
 // What each kid has seen is in their profile record, so it goes with them.
 #pragma once
 #include <stdint.h>
