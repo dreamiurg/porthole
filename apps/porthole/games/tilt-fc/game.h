@@ -51,6 +51,7 @@ class Game final : public App {
   tilt::Grav neutral_ = {0, 0, -1000};   // gravity as the kid held the device when the match started
   Vec tilt_{};                    // this frame's tilt away from it (milli-g)
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is the match's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;        // AppEnter::teach
   bool demo_ = false;             // AppEnter::demo: teaches every time
   Match match_{};

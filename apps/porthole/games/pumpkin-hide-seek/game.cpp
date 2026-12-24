@@ -14,6 +14,7 @@ bool tapped(const Input& in, ui::Box b) {
 }
 }  // namespace
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   ms_ = e.ms;
   animationMs_ = 0;
   in_ = Input{};
@@ -78,7 +79,7 @@ void Game::play(uint32_t dt) {
     stepMs_ -= STEP_MS;
   }
   if (round_.caught || round_.won) {   // score: the candies picked up
-    telemetry::roundFinished({name(), 0, round_.won ? "won" : "lost", (long)(round_.elapsed / 1000), round_.got});
+    telemetry::roundFinished(svc_, {name(), 0, round_.won ? "won" : "lost", (long)(round_.elapsed / 1000), round_.got});
     if (teach_) teach_->done();   // a round played to its end: the card goes to the ring alone
   }
   if (round_.caught) go(Page::Catch);

@@ -37,6 +37,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 // Every visit starts on the Calibrate page with the kid's own difficulty.
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   now_ = e.nowSec; ms_ = e.ms; in_ = Input{}; daylight_ = e.daylight;
   save_ = Save{};
   save_.rung = 1;   // no save: the first step after the teaching round
@@ -77,7 +78,7 @@ void Game::decide() {
   telemetry::Round round = {name(), level, teal > coral ? "won" : teal < coral ? "lost" : "done", (long)(match_.ms / 1000), teal,
                             telemetry::P("against", (long)coral)};
   round.teach = match_.teach;
-  telemetry::roundFinished(round);
+  telemetry::roundFinished(svc_, round);
   if (teach_) teach_->done();   // a match played to its end: the card goes to the ring alone
   if (teal > coral) save_.wins++;
   if (!match_.teach) settle(save_, teal, coral);   // the teaching round is easier than any level, so its result moves none

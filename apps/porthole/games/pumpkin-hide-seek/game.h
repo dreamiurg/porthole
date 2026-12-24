@@ -35,6 +35,7 @@ class Game final : public App {
   bool fingerDown_ = false;   // this frame's touch before gate_ hid it
   ui::Hold hold_;
   howto::Card card_;   // Calibrate: the how-to card; its ring's grip is the round's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;
   tilt::Grav neutral_ = {0, 0, -1000};
   uint32_t ms_ = 0, pageMs_ = 0, animationMs_ = 0, stepMs_ = 0, plays_ = 0;

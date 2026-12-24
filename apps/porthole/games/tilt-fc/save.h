@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "os/save.h"   // not "save.h": a game may have its own
+#include <save.h>   // os/api's: a quoted "save.h" finds a game's own first
 #include "tune.h"
 
 namespace fc {

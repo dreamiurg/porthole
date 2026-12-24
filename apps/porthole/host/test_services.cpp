@@ -80,6 +80,10 @@ static void telemetryEntries() {
   sameRound({"rally", "done", 2, 61, 1, three, 3, 1, 1}, full);
   telemetry::emit(&api, "race", {P("track", "snow"), P("lap", 3L)});
   assert(!strcmp(g_last.name, "race") && g_last.n == 2 && !strcmp(g_last.p[0].str, "snow") && g_last.p[1].num == 3);
+  g_last = {};
+  telemetry::emit(nullptr, "race");   // a game not entered yet has no services: nothing is sent
+  telemetry::roundFinished(nullptr, full);
+  assert(!g_last.name);
   assert(telemetry::roundsEnded() == before + 3);   // no_pause: no break may follow
   telemetry::onTaken = nullptr;
   telemetry::install(nullptr);

@@ -42,6 +42,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 
 // Every visit: the kid's own level (demo: level 1), and the Calibrate page. After all of them, level 1 again.
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   now_ = e.nowSec; ms_ = e.ms; in_ = Input{}; daylight_ = e.daylight;
   save_ = Save{};
   for (int i = 0; i < e.n; i++)   // only this kid's save; a bad one starts from the first level
@@ -109,7 +110,7 @@ void Game::updatePlay(uint32_t dt) {
   if (save_.level < level_ + 1) { save_.level = (uint8_t)(level_ + 1); dirty_ = true; }
   const uint8_t got = (uint8_t)starCount(ball_.stars);
   if (save_.stars[level_] < got) { save_.stars[level_] = got; dirty_ = true; }
-  telemetry::roundFinished({name(), level_ + 1, "won", (long)(ball_.ms / 1000), got});   // score: the level's stars
+  telemetry::roundFinished(svc_, {name(), level_ + 1, "won", (long)(ball_.ms / 1000), got});   // score: the level's stars
   if (teach_) teach_->done();   // a goal: the card goes to the ring alone
   go(SC_GOAL);
 }
