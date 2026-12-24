@@ -4,7 +4,6 @@
 #include <string.h>
 #include <initializer_list>
 #include <new>
-#include "fastmem.h"
 #include "font.h"
 #include "launcher_icon.h"
 #include "gfx565.h"
@@ -85,6 +84,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 // The jar keeps its sand between visits, like a real one on a shelf; the touch, the shake and what the panel's
 // buffers hold (the shell drew its own screens into them meanwhile) start over.
 void Game::enter(const AppEnter& e) {
+  svc_ = e.svc;
   if (!jar_) jar_ = new (std::nothrow) Jar();   // first enter, never at static init: PSRAM joins the heap later
   if (!t_) t_ = new (std::nothrow) Tables();
   for (Seen& s : seen_) {
@@ -110,10 +110,10 @@ void Game::leave() {
   giveBack();
 }
 
-// The grid, read a dozen times per grain per step, in internal RAM while fastmem lends it (not in the dark, not when
-// a wireless update would be short); it goes home to the Jar on leave() or when fastmem recalls it. The sand stays put.
+// The grid, read a dozen times per grain per step, in internal RAM while the device lends it (not in the dark, not when
+// a wireless update would be short); it goes home to the Jar on leave() or when the device recalls it. The sand stays put.
 void Game::borrow() {
-  fast_ = (int16_t*)fastmem::take(sizeof jar_->cells, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
+  fast_ = (int16_t*)svc_->mem_take(sizeof jar_->cells, [](void* g) { static_cast<Game*>(g)->giveBack(); }, this);
   if (!fast_) return;
   memcpy(fast_, jar_->cells, sizeof jar_->cells);
   jar_->occ = fast_;
@@ -122,7 +122,7 @@ void Game::giveBack() {
   if (!fast_) return;
   memcpy(jar_->cells, fast_, sizeof jar_->cells);
   jar_->occ = jar_->cells;
-  fastmem::give(fast_);
+  svc_->mem_give(fast_);
   fast_ = nullptr;
 }
 

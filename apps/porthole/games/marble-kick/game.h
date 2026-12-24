@@ -51,6 +51,7 @@ class Game final : public App {
   Ball ball_{};
   uint32_t stepMs_ = 0;           // time not yet simulated, under one STEP_MS
   howto::Card card_;              // Calibrate: the how-to card; its ring's grip is play's neutral
+  const pt_services* svc_ = nullptr;   // AppEnter::svc
   Teach* teach_ = nullptr;        // AppEnter::teach
   bool firstRun_ = false;         // a visit that teaches: the level coin and the Goal page's stars wait for one goal
   // What each of the panel's two buffers holds (os/canvas.h): this page, its movers (the ball, the moving pegs, a
