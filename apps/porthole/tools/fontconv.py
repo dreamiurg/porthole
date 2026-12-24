@@ -80,6 +80,8 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+from fontpack import Bitmap
+
 
 class Game(NamedTuple):
     out: str
@@ -89,6 +91,7 @@ class Game(NamedTuple):
     license: str
     keep: str | None  # the only glyphs with bitmaps, or None for all
     lines: dict[int, int] | None = None  # line height per size, kept as ASCII had it: Й Ї Ґ would grow it, moving text
+    runs_from: int | None = None  # px: this size and up is packed (fontpack.py says when to)
 
 
 GAMES = {
@@ -164,6 +167,7 @@ GAMES = {
         "Copyright (c) 2004-2022 SIL International (http://www.sil.org/).",
         "see os/fonts/OFL.txt",
         None,
+        runs_from=48,
     ),
 }
 
@@ -238,6 +242,17 @@ def keep_only(glyphs: list[tuple], bitmap: list[int], keep: str | None, extras: 
     return out, packed
 
 
+def in_runs(glyphs: list[tuple], bitmap: list[int]) -> tuple[list[tuple], list[int]]:
+    """The same glyphs, packed by fontpack.py."""
+    packed = Bitmap()
+    out: list[tuple] = []
+    for g in glyphs:
+        start, width, area = int(g[0]), int(g[2]), int(g[2]) * int(g[3])
+        coverage = [n for byte in bitmap[start : start + (area + 1) // 2] for n in (byte >> 4, byte & 15)][:area]
+        out.append((str(packed.add(coverage, width)) if area else "0", *g[1:]))
+    return out, packed.data
+
+
 def convert(path: Path, game: Game) -> tuple[int, str, list[int], bool]:
     raw = path.read_text(encoding="utf-8")
     src = re.sub(r"/\*.*?\*/", "", raw, flags=re.S)
@@ -251,6 +266,8 @@ def convert(path: Path, game: Game) -> tuple[int, str, list[int], bool]:
     expect(len(glyphs) == 96 + len(extras), f"{len(glyphs)} glyph descriptions for {95 + len(extras)} glyphs")
     left, right, values, rcnt = kerning(src, len(glyphs))
     glyphs, bitmap = keep_only(glyphs, array(src, "glyph_bitmap"), game.keep, extras)
+    if game.runs_from and size >= game.runs_from:
+        glyphs, bitmap = in_runs(glyphs, bitmap)
     n = f"FONT{size}"
     line = (game.lines or {}).get(size, field(src, "line_height"))
     glyph_rows = ",\n".join("  {" + ", ".join(g) + "}" for g in glyphs)

@@ -3,6 +3,7 @@
 // lv_txt_get_width and its paginate(), and checksums of two framebuffer captures from the panel (a story page and a
 // discovery page) that the renderer reproduces pixel for pixel.
 #include "host/check.h"
+#include <initializer_list>
 #include <stdio.h>
 #include <string.h>
 #include "../games/biscuit/generated/fonts.h"
@@ -110,6 +111,26 @@ static bool blank(int x0, int y0, int x1, int y1) {   // nothing drawn in [x0, x
 static int leftmostInk(int y0, int y1) {
   for (int x = 0; x < W; x++) for (int y = y0; y < y1; y++) if (fb[y * W + x]) return x;
   return W;
+}
+
+// One glyph as plain rows and as runs (tools/test_fontpack.py packs the same one): the same pixels under every clip.
+static void packedGlyph() {
+  static const uint8_t ROWS[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x70,
+                                 0x30, 0x0F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  static const uint8_t RUNS[] = {0x0F, 0xFE, 0xF0, 0x70, 0xF3, 0x01, 0xFF};
+  static const uint8_t NO_CLASS[3] = {};
+  static const int8_t NO_KERN[1] = {};
+  const font::Glyph rows[] = {{}, {}, {0, 18 * 16, 18, 3, 0, 0}}, runs[] = {{}, {}, {font::PACKED, 18 * 16, 18, 3, 0, 0}};
+  const font::Font plain = {ROWS, rows, nullptr, 0, NO_CLASS, NO_CLASS, NO_KERN, 0, 3, 0};
+  const font::Font packed = {RUNS, runs, nullptr, 0, NO_CLASS, NO_CLASS, NO_KERN, 0, 3, 0};
+  static uint16_t want[W * H];
+  for (int y0 : {98, 100, 101}) for (int y1 : {100, 101, 103}) for (int x0 : {98, 101, 116}) for (int x1 : {102, 115, 117, 120}) {
+    font::clip(x0, y0, x1, y1);
+    target(want); clear(0x1234); font::text(plain, "!", 100, 99, INK);
+    target(g_fb); clear(0x1234); font::text(packed, "!", 100, 99, INK);
+    assert(!memcmp(want, g_fb, sizeof want));
+  }
+  font::clip(0, 0, W, H);
 }
 
 static void drawing() {
@@ -344,6 +365,7 @@ int main() {
   indexedFont();
   ukrainianNames();
   pages();
+  packedGlyph();
   drawing();
   clipped();
   audit();
