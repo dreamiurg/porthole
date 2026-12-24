@@ -17,7 +17,7 @@ other hardware is welcome; see [Other boards](#other-boards) below.
 | USB | Two USB-C ports: "USB to UART" through a CH343 bridge (UART0), and the ESP32-S3's own USB (USB-Serial-JTAG, shows up as 303A:1001). Both flash; Porthole's console (`firmware/console.h`) logs to and reads commands from both |
 | Radio | 2.4 GHz Wi-Fi (802.11 b/g/n) and Bluetooth 5 LE, onboard antenna |
 | Motion | QMI8658 6-axis accelerometer and gyroscope, I2C `0x6B`; Porthole reads the accelerometer as gravity (`board::readAccel`) |
-| Storage | microSD (TF) card slot |
+| Storage | microSD (TF) card slot, mounted as 1-bit SDMMC. The card must be FAT32. The Wrong Island keeps its picture pack on it; saves stay on the board, and every other game runs without a card. |
 | Battery | MX1.25 header for a 3.7 V lithium cell, with a charging chip onboard |
 
 Buy the flat version, `ESP32-S3-Touch-LCD-2.1`
@@ -42,14 +42,8 @@ send a pull request. If you are stuck, open an issue.
 
 ## Not used yet
 
-These parts are on the board but no app uses them yet. They're good starting
-points for a new app or feature.
-
-- Bluetooth LE: two devices near each other could let pets meet, play together
-  or trade stickers.
-- Wi-Fi: set the clock automatically, update firmware without a cable, or
-  download new stories.
-- microSD slot: room for more stories, art or sound than the 16 MB flash holds.
+Bluetooth LE is on the board but no app uses it yet: two devices near each other
+could let pets meet, play together or trade stickers.
 
 ## Pins that matter
 
@@ -62,6 +56,7 @@ points for a new app or feature.
 | Touch reset | expander P1 |
 | Buzzer | expander P7 |
 | Backlight | GPIO6 (LEDC PWM) |
+| microSD CLK / CMD / D0 | GPIO2 / GPIO1 / GPIO42; D3 on expander P3, held high. CLK and CMD are the ST7701 SPI pins. |
 
 The display comes up in two steps: an init sequence over 9-bit SPI, then the
 RGB panel through ESP-IDF's `esp_lcd` RGB driver with frame buffers in PSRAM.
