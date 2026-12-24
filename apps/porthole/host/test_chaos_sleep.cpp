@@ -216,7 +216,7 @@ void readBattery(Board& b) {
            r.pct, r.charging, r.minutesLeft, (double)b.cell.soc, b.cell.plugged, b.backlight > 0, b.sleptSince);
   checkShown(b, r);
   b.shown = r; b.sleptSince = b.plugSince = false;
-  if (r.present() && (r.pct + 2) / 5 != (b.batPct + 2) / 5) b.batPct = r.pct;   // keepPct: NVS "sys"/"batpct"
+  if (r.present() && !b.gauge.lifted(b.batPct) && (r.pct + 2) / 5 != (b.batPct + 2) / 5) b.batPct = r.pct;   // keepPct: NVS "sys"/"batpct"
 }
 
 void dimWhenIdle(Board& b, uint8_t want) {
@@ -410,7 +410,8 @@ void figures(const Stats& s) {
 // Seeds that once failed, replayed strict before the fast set: a backlight step in the same second as the last reading
 // (713), a reading after it in that second (13816), an unplug under JUMP_MV on a board that stays lit (15981366), and
 // boards kept awake in the dark with no step-free window: noise taken for a rise (16073500), short sleeps (16050037).
-constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}, {16073500, "update"}, {16050037, "update"}};
+constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}, {16073500, "update"}, {16050037, "update"},
+                                     {16224477, "lowbat"}};
 
 int main(int argc, char** argv) {
   return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, FIXED, (int)(sizeof FIXED / sizeof FIXED[0]), true});

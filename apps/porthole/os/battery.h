@@ -64,7 +64,7 @@ class Gauge {
     if (!last_) coldStart(utc);
     else if (utc < lastUtc_) wake(utc, mv, 0);   // the clock set back (or the RTC's word after a sleep): gap unknown
     else if (utc - lastUtc_ >= GAP_S) wake(utc, mv, utc - lastUtc_);
-    if (utc < settleUntil_) { shown_ = pct(mv) > floor_ ? pct(mv) : floor_; shownAt_ = utc; keep(utc, mv); return; }
+    if (utc < settleUntil_) { settle(utc, mv); return; }
     // The first reading past the settle: a seed far over it was wrong (the cell barely moves while off, and a boot's sag
     // is ~10 points), so it goes at once, not a step a minute. 2026-12-17: seeded 99 on a cell at 9 %.
     if (floor_ && !charge() && pct(mv) + SEED_OFF < shown_) shown_ = pct(mv);
@@ -89,6 +89,12 @@ class Gauge {
   // shown percent moves to the voltage's as after any settle, a step a minute.
   void seed(uint8_t pct) { shown_ = floor_ = pct > 100 ? 100 : pct; }
   static constexpr int SEED_OFF = 20;
+  // A boot reading this many points over the percent before it: a charger's lift, or a charge while off. A board only
+  // sagging near empty (2 % to 0 in one reading, 2026-12-24) never reads so.
+  static constexpr int LIFTED = 10;
+  // The percent shown is over the one kept and may be a charger's (any, until the settle ends): the next
+  // boot would take it for the cell's.
+  bool lifted(uint8_t kept) const { return (fromBoot_ || lastUtc_ < settleUntil_) && shown_ > kept; }
 
   // The clock put right while the board runs (wifi's time, serial T), by `by` seconds: not a sleep, so every time the
   // Gauge keeps moves with it. A power-on with no RTC starts on a guessed clock, and its correction minutes later read
@@ -133,6 +139,11 @@ class Gauge {
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
   bool charge() const { return charging_ || powered_; }
+  void settle(uint32_t utc, uint16_t mv) {
+    const uint16_t lit = level_ < 100 ? mv - JUMP_MV : mv;   // dimmed or dark reads higher, with no charger
+    fromBoot_ = fromBoot_ || powered_ || pct(lit) > floor_ + LIFTED;
+    shown_ = higher(pct(mv), floor_); shownAt_ = utc; keep(utc, mv);
+  }
   void keep(uint32_t utc, uint16_t mv) { last_ = mv; lastUtc_ = utc; stepPending_ = false; }
   void point(uint32_t utc, uint16_t mv) {
     at_[(head_ + n_) % POINTS] = utc; mv_[(head_ + n_) % POINTS] = mv;
@@ -157,7 +168,7 @@ class Gauge {
   void restart(uint32_t utc) { n_ = head_ = 0; since_ = shownAt_ = utc; restFrom_ = loadAt_ = 0; stepPending_ = false; }
   void coldStart(uint32_t utc) {
     restart(utc); settleUntil_ = utc + SETTLE_S; charging_ = decided_ = false; darkMv_ = 0;
-    fromBoot_ = true;
+    fromBoot_ = false;
   }
   // A sleep, read at the same load each side (dark, radio idle): the wake reading is the cell's own unless a charger is
   // on it. Before 2026-12-06 a sleep over 10 min started the Gauge over and took the wake reading as the charge, so a
@@ -385,7 +396,7 @@ class Gauge {
   uint8_t level_ = 0;   // the backlight, as load() last had it
   bool brighter_ = false, stepPending_ = false;   // stepPending_: load() since the last reading
   bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false, onlyRose_ = false;
-  bool fromBoot_ = false;   // the shown percent is a boot's reading, maybe a charger's: no plug-in jump or fall since
+  bool fromBoot_ = false;   // the shown percent is a boot's reading that looked LIFTED: no plug-in jump or fall since
   bool climb_ = false;      // cableOut() took the percent down: it may climb back
 };
 
