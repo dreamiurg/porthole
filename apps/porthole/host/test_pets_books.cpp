@@ -204,7 +204,7 @@ static void coversAndShelf() {
 // Book pictures (tools/pictures.py): each belongs to a book and follows one of its text pages (one a page at most, so
 // never two in a row: the manifest check refuses two after one page); a book with pictures has as many as its shelf asks (books::picturesWanted),
 // and each inflates to a whole 96x64 picture in the palette. A book with none yet is listed, until every book has its.
-constexpr bool ALL_BOOKS_PICTURED = false;   // brief B's last PR turns this on
+constexpr bool ALL_BOOKS_PICTURED = true;
 static void bookPictures() {
   int missing = 0, found = 0;
   for (int k = 0; k < pictures::COUNT; k++) {

@@ -152,16 +152,6 @@
   },
   {
    "lang": "en",
-   "title": "Kite Day",
-   "part": 0,
-   "after": 3,
-   "file": "en/kite-day-3.png",
-   "character": "a cute chubby small brown puppy with floppy ears and a red collar, and a big red diamond kite with a long tail",
-   "scene": "close-up of a green leafy treetop with the red kite stuck in the leaves, its long tail draped over the branches, the puppy standing on its back legs against the trunk looking up, light blue sky",
-   "seed": 37
-  },
-  {
-   "lang": "en",
    "title": "The Seed Thief",
    "part": 0,
    "after": 1,
@@ -188,26 +178,6 @@
    "file": "en/fife-and-sage-1.png",
    "character": "a cute chubby tan puppy with floppy ears and a blue collar, and a cute chubby gray cat with a white chest",
    "scene": "the puppy looking through a gap in a wooden fence at the gray cat in the next garden, light blue sky, green garden",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Fife and Sage",
-   "part": 0,
-   "after": 3,
-   "file": "en/fife-and-sage-3.png",
-   "character": "a cute chubby tan puppy with floppy ears and a blue collar, and a cute chubby gray cat with a white chest",
-   "scene": "the gray cat sitting high on top of a wooden garden gate, eyes shut, nose in the air; down on the grass the tan puppy panting, looking up at it, light blue sky",
-   "seed": 23
-  },
-  {
-   "lang": "en",
-   "title": "The Leaf Pile",
-   "part": 0,
-   "after": 1,
-   "file": "en/the-leaf-pile-1.png",
-   "character": "a cute small girl with a blonde ponytail in an orange sweater, and a cute chubby white puppy with floppy ears and a red collar",
-   "scene": "the girl raking red and gold leaves into a huge pile under a big tree, light blue sky",
    "seed": 11
   },
   {
@@ -2278,6 +2248,456 @@
    "file": "uk/likhtaryky-v-travi-7.png",
    "character": "a cute small girl with two light brown pigtails in a yellow summer dress, and a cute small boy with short brown hair in a green t-shirt",
    "scene": "the girl holding her brother's hand and tiptoeing barefoot out of an open door into a quiet blue evening garden, soft blue evening sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Winter Coat",
+   "part": 0,
+   "after": 2,
+   "file": "en/winter-coat-2.png",
+   "character": "a cute chubby short haired brown puppy with floppy ears and a black collar",
+   "scene": "close-up of the puppy shivering on a frosty gray path, its legs trembling, bare trees behind, pale gray winter sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Winter Coat",
+   "part": 0,
+   "after": 4,
+   "file": "en/winter-coat-4.png",
+   "character": "a cute chubby short haired brown puppy with floppy ears and a black collar",
+   "scene": "the puppy wearing a green knitted sweater with yellow stripes, running happily through the snow, snowflakes falling, light blue sky, white snow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Long Nose",
+   "part": 0,
+   "after": 5,
+   "file": "en/the-long-nose-5.png",
+   "character": "a cute chubby baby gray elephant with a big round head and big floppy ears, and a big green crocodile with a long bumpy snout",
+   "scene": "the gray baby elephant with no trunk at all, only a short round stubby nose like a button, holding a bundle of bananas, looking at a green crocodile floating like a log in a gray-green river, one eye winking, sunny savanna, pale yellow sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Long Nose",
+   "part": 0,
+   "after": 8,
+   "file": "en/the-long-nose-8.png",
+   "character": "a cute chubby baby gray elephant with a big round head and big floppy ears, and a big green crocodile with a long bumpy snout",
+   "scene": "the gray baby elephant sitting on the riverbank with an extremely long gray trunk hanging straight down and lying in a long curl on the grass, eyes crossed looking down at it in surprise, the crocodile tiny far away in the river, sunny savanna, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 2,
+   "after": 3,
+   "file": "en/pinocchio-part2-3.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress, and a big showman with a long black beard in a red coat",
+   "scene": "the wooden puppet boy in a red shirt and blue shorts big in the foreground, alone, a book under his arm, staring up in wonder at a big striped circus tent behind him, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 2,
+   "after": 7,
+   "file": "en/pinocchio-part2-7.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress, and a big showman with a long black beard in a red coat",
+   "scene": "the big showman with a long black beard frowning beside a little puppet stage with a red curtain, on the stage two puppets hugging: the wooden puppet boy in a red shirt and blue shorts and the puppet girl in a pink dress, warm cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 3,
+   "after": 5,
+   "file": "en/pinocchio-part3-5.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "the wooden puppet boy in a red shirt and blue shorts big in front, staring sadly into an empty hole in a bare field, a small green parrot laughing in a tree above him, pale yellow morning sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 3,
+   "after": 7,
+   "file": "en/pinocchio-part3-7.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "close-up of the tired wooden puppet boy with short black hair, in a red shirt and blue shorts, in the foreground on a forest path, behind him in the open doorway of a little white house the kind fairy smiling, light blue sky, green woods",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 4,
+   "after": 4,
+   "file": "en/pinocchio-part4-4.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "inside a round cave-like belly, the wooden puppet boy in a red shirt and blue shorts big in the foreground walking toward a candle, farther away the old woodcarver sitting at a little table by the candle eating a tiny fish, warm candle glow on dark walls, light enough to see",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 4,
+   "after": 7,
+   "file": "en/pinocchio-part4-7.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "close-up of the wooden puppet boy in a red shirt swimming toward a shore, his head and arms big above the calm water, a small old woodcarver clinging to his shoulders from behind, no boat, soft blue night sky with a moon, light enough to see",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 1,
+   "after": 5,
+   "file": "en/heidi-part1-5.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "the little girl in a green dress climbing a wooden ladder into a hayloft full of golden hay, smiling, warm cream wooden wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 1,
+   "after": 7,
+   "file": "en/heidi-part1-7.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "the little girl with a round mop of tight black curly hair, in a green dress, drinking a big bowl of milk with both hands at a wooden table, a golden toasted cheese on a plate, warm orange firelit wall",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 2,
+   "after": 3,
+   "file": "en/heidi-part2-3.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "the little girl with a round mop of tight black curly hair, in a green dress, in a flowery meadow with her apron bursting with blue, yellow and red flowers, light blue sky, green alpine meadow",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 2,
+   "after": 8,
+   "file": "en/heidi-part2-8.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "the little girl with a round mop of tight black curly hair, in a green dress, standing on a green summer meadow pointing at far snowy mountain peaks glowing pink and red in the evening, the little white goat beside her, pink evening sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 3,
+   "after": 4,
+   "file": "en/heidi-part3-4.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "on the left the little girl with a round mop of tight black curly hair, in a green dress and red scarf, telling a story with big arm waves, on the right the gentle blonde girl in a pale blue dress sitting in a wheelchair listening, a grand room, pale green wall",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 3,
+   "after": 8,
+   "file": "en/heidi-part3-8.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "the little girl with a round mop of tight black curly hair, in a green dress and red scarf, sitting beside the kind old lady, who shows her a big open picture book with white sheep on the page, warm cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 4,
+   "after": 3,
+   "file": "en/heidi-part4-3.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "on the left the little girl with a round mop of tight black curly hair, in a green dress and red scarf, handing a bunch of flowers to the gentle blonde girl in a pale blue dress sitting in a wheelchair outside a wooden hut, light blue sky, green alpine meadow",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "part": 4,
+   "after": 7,
+   "file": "en/heidi-part4-7.png",
+   "character": "a cute small girl with short black curls, rosy cheeks and a bright red scarf, a gentle girl with long blonde hair in a pale blue dress, a kind old lady with white hair in a lace cap, and a little white goat",
+   "scene": "close-up, on the right the gentle blonde girl in a pale blue dress taking a first wobbly step on the grass, on the left the little girl with a round mop of tight black curly hair, in a green dress and red scarf, the two girls holding hands, light blue sky, green alpine meadow",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 1,
+   "after": 5,
+   "file": "en/sand-fairy-part1-5.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "the furry brown sand fairy puffing itself up big and round on the sand, the girl holding a spade and staring, light blue sky, golden sand",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 1,
+   "after": 8,
+   "file": "en/sand-fairy-part1-8.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "seen from behind, the girl and the boy sitting close together in the grass outside a white garden wall, chins in their hands, tired and dusty, only the two children, warm afternoon sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 2,
+   "after": 3,
+   "file": "en/sand-fairy-part2-3.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "close-up of the boy with bulging pockets scooping shiny gold coins from a big glittering heap in a sandy pit, only the boy, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 2,
+   "after": 8,
+   "file": "en/sand-fairy-part2-8.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "close-up of the girl and the boy side by side at a big wooden table, both staring in amazement at an empty flat cloth bag lying open on the table, orange sunset light from a window, warm cream wall",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 3,
+   "after": 3,
+   "file": "en/sand-fairy-part3-3.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "close-up of the girl with rainbow feathered wings sitting at the top of a plum tree eating a purple plum, only the girl, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 3,
+   "after": 7,
+   "file": "en/sand-fairy-part3-7.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "close-up of the ordinary girl and boy sitting on a flat stone tower roof, puzzled, scratching their heads, warm orange evening sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 4,
+   "after": 3,
+   "file": "en/sand-fairy-part4-3.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "the tall young man in a gray suit with no hat pedaling away on a bicycle down a country lane, the boy in front waving his arms after him, only these two people, light blue sky, green fields",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 4,
+   "after": 7,
+   "file": "en/sand-fairy-part4-7.png",
+   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
+   "scene": "close-up at sunset of the girl in a bright blue dress kneeling on a dusty roadside lifting the chubby baby, who holds out his arms to her, only the girl and the baby, warm orange sunset sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Crow Gifts",
+   "part": 0,
+   "after": 4,
+   "file": "en/crow-gifts-4.png",
+   "character": "a cute small girl with a long dark brown ponytail in a red coat, a cute chubby black and white dog with floppy ears, and three shiny black crows",
+   "scene": "close-up of the girl and the dog in front, looking at a short wooden fence post with one small shiny silver bottle cap on its flat top, three black crows sitting in a row on a wire above, light blue morning sky, green grass",
+   "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Crow Gifts",
+   "part": 0,
+   "after": 8,
+   "file": "en/crow-gifts-8.png",
+   "character": "a cute small girl with a long dark brown ponytail in a red coat, a cute chubby black and white dog with floppy ears, and three shiny black crows",
+   "scene": "the girl smiling happily at a glass jar on a windowsill full of colorful buttons, beads and a marble, the dog's head beside her looking at the jar too, warm cream wall, bright window",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Відеодзвінок бабусі",
+   "part": 0,
+   "after": 3,
+   "file": "uk/videodzvinok-babusi-3.png",
+   "character": "a cute plump grandma with gray hair in a bun, round glasses and a white vyshyvanka blouse with red embroidery, and a cute chubby brown dog with floppy ears and a red collar",
+   "scene": "close-up of a big tablet computer with a black frame filling the picture, inside the tablet screen: the grandma, waving with a sandwich in one hand and a big cup of coffee in the other, warm cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Відеодзвінок бабусі",
+   "part": 0,
+   "after": 6,
+   "file": "uk/videodzvinok-babusi-6.png",
+   "character": "a cute plump grandma with gray hair in a bun, round glasses and a white vyshyvanka blouse with red embroidery, and a cute chubby brown dog with floppy ears and a red collar",
+   "scene": "the dog alone on a sofa licking the screen of a big tablet computer with a black frame propped on a cushion, pink tongue out, on the tablet screen a small video picture of a laughing grandma with gray hair in a bun, round glasses and a white blouse with red embroidery (grandma clause left out of the prompt: with it she is drawn in the room), warm cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Новенька",
+   "part": 0,
+   "after": 5,
+   "file": "uk/novenka-5.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a yellow t-shirt, and a cute small girl with black curly hair in an orange sweater",
+   "scene": "the two girls at a school desk, the braided girl holds up a paper with a crayon drawing of a brown dog, the curly girl holds up a paper with a crayon drawing of a gray cat, both giggling, pale green classroom wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Новенька",
+   "part": 0,
+   "after": 9,
+   "file": "uk/novenka-9.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a yellow t-shirt, and a cute small girl with black curly hair in an orange sweater",
+   "scene": "the braided girl on the left and the curly girl on the right sitting close together on a rug in a library, laughing over one big open picture book on their laps, low bookshelves behind, warm cream wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Татів принтер",
+   "part": 0,
+   "after": 3,
+   "file": "uk/tativ-prynter-3.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a purple t-shirt, and a cute chubby brown puppy with floppy ears and a red collar",
+   "scene": "the girl measuring the puppy's red collar with a wooden ruler while the puppy sits very still with a patient face, pale blue garage wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Татів принтер",
+   "part": 0,
+   "after": 9,
+   "file": "uk/tativ-prynter-9.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a purple t-shirt, and a cute chubby brown puppy with floppy ears and a red collar",
+   "scene": "the puppy shaking his head happily with a bright yellow bone-shaped tag swinging on his red collar, the girl clapping beside him, warm cream garage wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Дідусева мапа",
+   "part": 0,
+   "after": 5,
+   "file": "uk/diduseva-mapa-5.png",
+   "character": "a cute small boy with short black hair in a blue sweater, a cute small girl with two dark brown braids in a red sweater, and a kind grandpa with a white moustache in an embroidered vyshyvanka shirt",
+   "scene": "close-up of the two children striding along, the boy carrying a small spade and the girl holding a yellow paper map, a stone well behind them and a big pear tree ahead, light blue sky after rain",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Дідусева мапа",
+   "part": 0,
+   "after": 8,
+   "file": "uk/diduseva-mapa-8.png",
+   "character": "a cute small boy with short black hair in a blue sweater, a cute small girl with two dark brown braids in a red sweater, and a kind grandpa with a white moustache in an embroidered vyshyvanka shirt",
+   "scene": "cute cartoon style, the grandpa laughing with a big smile and holding up a small round silver whistle on a string, little brown sparrows flying up out of a green pear tree with yellow pears behind him, light blue sky",
+   "seed": 37
+  },
+  {
+   "lang": "uk",
+   "title": "Лелеки повертаються",
+   "part": 0,
+   "after": 3,
+   "file": "uk/leleky-povertayutsya-3.png",
+   "character": "a cute small boy with short blond hair in a white embroidered vyshyvanka shirt, and a cute young white stork with black wing tips, long red legs and a long red beak",
+   "scene": "the boy waving both arms from a village yard as the young stork flaps its wings and takes off over the vegetable garden, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Лелеки повертаються",
+   "part": 0,
+   "after": 7,
+   "file": "uk/leleky-povertayutsya-7.png",
+   "character": "a cute small boy with short blond hair in a white embroidered vyshyvanka shirt, and a cute young white stork with black wing tips, long red legs and a long red beak",
+   "scene": "in spring the boy leaning out of an open window and shading his eyes to look at the sky, a pussy willow branch with fuzzy buds beside him, a frog in a puddle below, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Kite Day",
+   "part": 0,
+   "after": 3,
+   "file": "en/kite-day-3.png",
+   "character": "a cute chubby small brown puppy with floppy ears and a red collar, and a big red diamond kite with a long tail",
+   "scene": "close-up of the big puppy sitting on the sand on the left, as tall as half the picture, looking up, on the right a small round green tree with the red kite tangled flat inside its leafy crown, the kite tail wound up in the leaves, light blue sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Fife and Sage",
+   "part": 0,
+   "after": 3,
+   "file": "en/fife-and-sage-3.png",
+   "character": "a cute chubby tan puppy with floppy ears and a blue collar, and a cute chubby gray cat with a white chest",
+   "scene": "close-up of the big light tan puppy standing on the grass in front, panting with tongue out, looking up; behind him the gray cat sitting on top of a low wooden garden gate, eyes shut, nose in the air, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Leaf Pile",
+   "part": 0,
+   "after": 1,
+   "file": "en/the-leaf-pile-1.png",
+   "character": "a cute small girl with a blonde ponytail in an orange sweater, and a cute chubby white puppy with floppy ears and a red collar",
+   "scene": "the girl alone raking red and gold leaves into a huge pile under a big tree, no animals, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Жовтий автобус",
+   "part": 0,
+   "after": 2,
+   "file": "uk/zhovtyi-avtobus-2.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a red jacket, and a cute small girl with two black pigtails in a green sweater",
+   "scene": "the girl climbing the big black steps into a yellow school bus, holding the rail, light blue sky, green trees",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Жовтий автобус",
+   "part": 0,
+   "after": 6,
+   "file": "uk/zhovtyi-avtobus-6.png",
+   "character": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a red jacket, and a cute small girl with two black pigtails in a green sweater",
+   "scene": "the girl in the red jacket and the girl in the green sweater sitting side by side on a yellow school bus seat, laughing together, light blue sky through the window",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 1,
+   "after": 5,
+   "file": "en/pinocchio-part1-5.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "close-up of the half-carved puppet boy sitting on a wooden workbench, laughing and waving a yellow wig in his wooden hand, warm cream workshop wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Pinocchio",
+   "part": 1,
+   "after": 7,
+   "file": "en/pinocchio-part1-7.png",
+   "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
+   "scene": "close-up of the wooden puppet boy with jointed wooden arms and legs dashing happily down a sunny cobbled street, light blue sky",
    "seed": 11
   }
  ]

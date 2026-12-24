@@ -198,13 +198,6 @@
   },
   {
    "lang": "en",
-   "title": "Winter Coat",
-   "file": "en/winter-coat.png",
-   "scene": "short haired brown dog wearing a cozy red and white striped knitted sweater in white snow",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Library at Night",
    "file": "en/library-at-night.png",
    "scene": "curious little white terrier holding a flashlight beam among tall colorful library bookshelves, warm golden lamp light",
@@ -243,13 +236,6 @@
    "title": "The Camp Project",
    "file": "en/the-camp-project.png",
    "scene": "happy camp dog next to a toy volcano bubbling red foam on a table, pine trees, blue sky",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "The Lost Locket",
-   "file": "en/the-lost-locket.png",
-   "scene": "scruffy black and white stray dog sniffing a shiny gold heart locket under a park bench, sunny morning",
    "seed": 11
   },
   {
@@ -769,6 +755,20 @@
    "file": "en/pumpkin-guard.png",
    "scene": "a small brown and white dog sitting proudly in front of a huge round orange pumpkin, green grass, light blue sky",
    "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Winter Coat",
+   "file": "en/winter-coat.png",
+   "scene": "a short haired brown dog with floppy ears shivering in white snow, no clothes, falling snowflakes",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Lost Locket",
+   "file": "en/the-lost-locket.png",
+   "scene": "a big shiny silver heart-shaped locket on a chain lying on green grass, a small scruffy black and white dog sniffing it, sunny park",
+   "seed": 37
   }
  ]
 }
