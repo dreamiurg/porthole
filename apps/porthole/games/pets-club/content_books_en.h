@@ -422,7 +422,7 @@
     "\"Stop him! Stop him!\" cried Geppetto. A policeman caught the puppet by his long nose, but people said the old man was too harsh.",
     "So the policeman let Pinocchio go and led Geppetto away instead. The puppet skipped home alone, pleased with himself.",
     "But the house was cold and dark, and Pinocchio had nothing to eat. For the first time, he began to wish he had been kinder.",
-    nullptr}, "Why was Pinocchio sorry at the end?", {"He was hungry", "He lost his nose", "He was too tall"}, 0, 1},
+    nullptr}, "Why was Pinocchio sorry at the end?", {"He was unkind", "He lost his nose", "He was too tall"}, 0, 1},
   {"Pinocchio", C_TAN, 3, 9, {
     "Geppetto came home at last and forgave his puppet. He sold his only warm coat to buy Pinocchio a spelling book for school.",
     "\"Tomorrow I will learn to read,\" Pinocchio promised, \"and then I will earn money and buy you a coat with silver buttons.\"",
@@ -448,7 +448,7 @@
     "Pinocchio hung his head. \"I will never tell a lie again,\" he said. The Fairy smiled and promised to be like a mother to him.",
     nullptr}, "How did the Fairy know he was lying?", {"The Fox told her", "His nose grew", "She saw the coins"}, 1, 3},
   {"Pinocchio", C_TAN, 3, 9, {
-    "Pinocchio missed his father terribly. He learned that Geppetto had sailed out to sea in a tiny boat to search for him.",
+    "Pinocchio missed his father terribly. He learned that, long ago, Geppetto had sailed out to sea in a tiny boat to search for him.",
     "He swam out after him, but a storm blew up. A giant Shark, as long as a town, opened its huge mouth and swallowed him whole.",
     "Inside the Shark it was pitch dark. Far away, Pinocchio saw a little light, and he walked toward it through the gloom.",
     "There sat an old man by a candle, eating a tiny fish. It was Geppetto! He had been swallowed too, and had waited two whole years.",
