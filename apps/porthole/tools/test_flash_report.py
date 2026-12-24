@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from flash_report import find_tool, make_report, parse_sections, parse_symbols
+from flash_report import WARN_FREE, find_tool, low_headroom, make_report, parse_map, parse_sections, parse_symbols
 
 SIZE = """.pio/build/firmware/firmware.elf  :
 section size addr
@@ -19,6 +19,28 @@ section size addr
 .flash_rodata_dummy 123456 1006632860
 .debug_info 99999 0
 Total 223355
+"""
+
+MAP = """Discarded input sections
+ .text.gone     0x00000000       0x99 .pio/build/firmware/src/games/kiwi/game.cpp.o
+Linker script and memory map
+.flash.text     0x42000020     0x1000
+ .text.play     0x42000020      0x100 .pio/build/firmware/src/games/kiwi/game.cpp.o
+ .text.a_symbol_name_long_enough_to_wrap
+                0x42000120       0x40 .pio/build/firmware/src/games/kiwi/game.cpp.o
+ .text.boot     0x42000160       0x20 .pio/build/firmware/src/firmware/main.cpp.o
+ .text.loop     0x42000180       0x10 /root/.platformio/packages/framework/lib/libcore.a(main.cpp.o)
+ *fill*         0x42000190        0x4
+.flash.rodata   0x3c000020      0x800
+ .rodata.art    0x3c000020      0x200 .pio/build/firmware/src/games/racing/art.cpp.o
+ .rodata.menu   0x3c000220       0x30 .pio/build/firmware/src/shell/launcher.cpp.o
+ .rodata.spool  0x3c000250        0x8 .pio/build/firmware/src/addons/spools/app.cpp.o
+ .rodata.str1.1
+                0x3c000258       0x60 .pio/build/firmware/libe70/Preferences/Preferences.cpp.o
+ .rodata.str1.1
+                0x3c000258       0x10 .pio/build/firmware/src/games/racing/art.cpp.o
+.debug_info     0x00000000     0x9999
+ .debug_info    0x00000000      0x500 .pio/build/firmware/src/games/kiwi/game.cpp.o
 """
 
 
@@ -80,6 +102,24 @@ class FlashReportTests(unittest.TestCase):
     def test_malformed_symbol_fails(self):
         with self.assertRaisesRegex(ValueError, "Malformed nm"):
             parse_symbols("3c000000 size d bad", parse_sections(SIZE))
+
+    def test_map_splits_image_by_game_code_and_data(self):
+        self.assertEqual(
+            parse_map(MAP),
+            {
+                "games/racing": {"code": 0, "data": 0x200},
+                "games/kiwi": {"code": 0x140, "data": 0},
+                "shell": {"code": 0, "data": 0x30},
+                "firmware": {"code": 0x20, "data": 0},
+                "libraries": {"code": 0x10, "data": 0},
+                "addons/spools": {"code": 0, "data": 8},
+                "strings (shared)": {"code": 0, "data": 0x60},
+            },
+        )
+
+    def test_low_headroom_warns_only_under_the_line(self):
+        self.assertIsNone(low_headroom({"flash_free": WARN_FREE}))
+        self.assertTrue(low_headroom({"flash_free": WARN_FREE - 1}).startswith("::warning "))
 
     def test_over_budget_is_negative_headroom(self):
         with tempfile.TemporaryDirectory() as directory:

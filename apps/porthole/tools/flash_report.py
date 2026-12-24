@@ -13,6 +13,7 @@ import subprocess
 APP_SECTIONS = (".iram0.vectors", ".iram0.text", ".dram0.data", ".flash.text", ".flash.rodata")
 RAM_SECTIONS = (".dram0.data", ".dram0.bss")
 FLASH_SECTIONS = (".flash.text", ".flash.rodata")
+WARN_FREE = 768 * 1024  # app-slot headroom under this gets a CI warning; the platform's floor is 512 KB
 
 
 def parse_sections(output):
@@ -31,6 +32,55 @@ def parse_sections(output):
     if missing:
         raise ValueError(f"Missing required size sections: {', '.join(missing)}")
     return sections
+
+
+CODE_SECTIONS = (".iram0.vectors", ".iram0.text", ".flash.text")
+MAP_INPUT = re.compile(r"\s+(\S+)?\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S.*)")
+MAP_NAME = re.compile(r"\s+(\.\S+)")  # an input section name long enough that its numbers wrap to the next line
+
+
+def area(path):
+    """Which part of the firmware an object file belongs to: a game or add-on by folder, else the system."""
+    parts = path.split("/src/", 1)[1].split("/") if "/src/" in path and ".a(" not in path else []
+    if len(parts) > 2 and parts[0] in ("games", "addons"):
+        return f"{parts[0]}/{parts[1]}"
+    if len(parts) > 1 and parts[0] in ("os", "shell", "firmware"):
+        return parts[0]
+    return "libraries"  # the Arduino core, ESP-IDF and lib_deps
+
+
+def map_inputs(text):
+    """(output section, address, size, input section name, object) of every kept input section in the app image."""
+    out = name = None
+    for line in text.split("Linker script and memory map", 1)[-1].splitlines():
+        if line.startswith("."):
+            out = line.split()[0]
+        elif wrapped := MAP_NAME.fullmatch(line):
+            name = wrapped[1]
+        elif (match := MAP_INPUT.fullmatch(line)) and out in APP_SECTIONS:
+            yield out, int(match[2], 16), int(match[3], 16), match[1] or name or "", match[4].strip()
+            name = None
+
+
+def parse_map(text):
+    """Bytes of the app image per area, as code and data, from the linker map's input sections.
+
+    The linker merges identical strings and constants of every object into the first one's input section, so those
+    count as "strings (shared)". A byte two entries claim (merged sections list each contributor at one address)
+    counts once.
+    """
+    areas, end = {}, {}
+    for out, address, size, name, path in sorted(map_inputs(text), key=lambda row: (row[0], row[1])):
+        if not address:
+            continue
+        counted = address + size - max(address, end.get(out, 0))
+        end[out] = max(end.get(out, 0), address + size)
+        if counted <= 0:
+            continue
+        part = "strings (shared)" if name.startswith((".rodata.str", ".rodata.cst")) else area(path)
+        row = areas.setdefault(part, {"code": 0, "data": 0})
+        row["code" if out in CODE_SECTIONS else "data"] += counted
+    return dict(sorted(areas.items(), key=lambda item: -sum(item[1].values())))
 
 
 def namespace(name):
@@ -86,6 +136,14 @@ def make_report(elf, limit, sections, symbols):
     }
 
 
+def low_headroom(report):
+    """A GitHub warning line when the app slot is close to the 512 KB floor, else None (it never fails the build)."""
+    free = report["flash_free"]
+    if free >= WARN_FREE:
+        return None
+    return f"::warning title=App slot almost full::{free:,} bytes free in the app slot, under {WARN_FREE:,}; the floor is 524,288"
+
+
 def find_tool(name, toolchain_bin):
     directories = [Path(toolchain_bin)] if toolchain_bin else []
     core = Path(os.environ["PLATFORMIO_CORE_DIR"]) if os.environ.get("PLATFORMIO_CORE_DIR") else Path.home() / ".platformio"
@@ -109,11 +167,17 @@ def show_report(report):
     for item in report["largest_symbols"][:10]:
         print(f"  {item['size']:>10,}  {item['name']}")
     print(report["attribution_note"])
+    if areas := report.get("areas"):
+        total = sum(row["code"] + row["data"] for row in areas.values())
+        print(f"App image by part (linker map; parts add up to {total:,} of {report['flash_used']:,}), bytes: total, code, data")
+        for name, row in areas.items():
+            print(f"  {row['code'] + row['data']:>10,}  {row['code']:>10,}  {row['data']:>10,}  {name}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--elf", type=Path, default=Path(".pio/build/firmware/firmware.elf"))
+    parser.add_argument("--map", type=Path, default=Path(".pio/build/firmware/firmware.map"), help="linker map; split by game when present")
     parser.add_argument("--limit", type=int, default=8323072)
     parser.add_argument("--toolchain-bin")
     parser.add_argument("--json", nargs="?", const="-", metavar="PATH", help="write JSON to PATH, or stdout when omitted")
@@ -123,11 +187,15 @@ def main():
         sections = parse_sections(size)
         nm = subprocess.check_output([find_tool("nm", args.toolchain_bin), "-S", "-C", "--defined-only", str(args.elf)], text=True)
         report = make_report(args.elf, args.limit, sections, parse_symbols(nm, sections))
+        if args.map.is_file():
+            report["areas"] = parse_map(args.map.read_text(encoding="utf-8", errors="replace"))
         encoded = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.json == "-":
             print(encoded, end="")
         else:
             show_report(report)
+            if warning := low_headroom(report):
+                print(warning)
             if args.json:
                 Path(args.json).write_text(encoded, encoding="utf-8")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
