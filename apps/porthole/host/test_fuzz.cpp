@@ -215,17 +215,32 @@ Bytes random(uint32_t seed, size_t n) {
   return b;
 }
 
-// A save the game wrote: from its own header where random play would not make one, else from a minute of play.
 template <typename T, typename Seal> Bytes sealed(T s, Seal seal) { seal(s); return Bytes((uint8_t*)&s, (uint8_t*)&s + sizeof s); }
-Bytes made(App* a) {
-  const char* ns = a->store();
+// A save from the game's own header, for a game where random play would not make one; empty for any other.
+Bytes fromHeader(const char* ns) {
   if (!strcmp(ns, "crago")) { Save s; pet::adopt(s, 1790000000u - 86400 * 40, "Sam", "Rex"); return sealed(s, pet::seal); }
   if (!strcmp(ns, biscuit::STORE)) return sealed(biscuit::create(1790000000u - 86400), biscuit::seal);
   if (!strcmp(ns, marble::STORE)) return sealed(marble::Save{}, marble::seal);
   if (!strcmp(ns, fc::STORE)) return sealed(fc::Save{}, fc::seal);
   if (!strcmp(ns, "radar")) return sealed(radar::Save{}, radar::seal);
   if (!strcmp(ns, "racing")) return sealed(racing::Save{}, racing::seal);
+  if (!strcmp(ns, dawn::STORE)) {   // a walk begun, one bell rung
+    dawn::Save s;
+    s.book.zone = dawn::WOODS; s.book.visited = 1 << dawn::VILLAGE | 1 << dawn::WOODS; s.book.found[dawn::WOODS] = dawn::FOOD | 2;
+    return sealed(s, dawn::seal);
+  }
+  if (!strcmp(ns, island::STORE)) {   // a few pages in, the way back remembered
+    island::Save s;
+    for (int i = 0; i < 6; i++) s.trip.next();
+    s.trip.go(island::Scene::Journal);
+    return sealed(s, island::seal);
+  }
   if (!strcmp(ns, "toytown")) return sealed(toytown::fresh(), toytown::seal);
+  return {};
+}
+// A save the game wrote: from its header, else from a minute of play.
+Bytes made(App* a) {
+  if (const Bytes b = fromHeader(a->store()); !b.empty()) return b;
   Profile p{0, "Sam", 0, 8, 0}; SaveSlot slot{nullptr, 0};
   uint32_t stars = 0, ms = 1000;
   a->enter({&p, &p, &slot, 1, 1790000000u, ms, false, &stars});
@@ -328,10 +343,29 @@ void smallSeeds(const char* root) {
   bat.add(Bytes{0xD0, 0x25, 1, 60, 255});
 }
 
+void packSeeds(Seeds& s) {
+  using C = island::Card;
+  const Bytes whole = fuzz::IslandPack::whole(C::Cover, C::Hello);
+  s.add(whole);
+  s.add(fuzz::IslandPack::whole(C::Compare, C::Paint));
+  Bytes cut = whole;
+  cut[0] = 3;
+  s.add(cut);
+  s.add(Bytes{0, 'I', 'S', 'L', '2'});
+  Bytes raw = whole;   // the map and the motion raw: every command once, then two frames
+  raw[0] = 5;
+  const uint16_t motion[fuzz::IslandPack::MOTION / 2] = {2, 100, 1, 0, 0x1111, 1, 7, 0x2222};
+  raw.insert(raw.end(), (const uint8_t*)motion, (const uint8_t*)motion + sizeof motion);
+  for (size_t i = 0; i < fuzz::IslandPack::TAPS; i++) raw.push_back((uint8_t)(i % (size_t)island::Command::Count));
+  s.add(raw);
+}
+
 void writeCorpus(const char* root) {
-  Seeds party(root, "party"), rally(root, "rally"), tangle(root, "tangle"), saves(root, "saves"), shell(root, "shell"), log(root, "telemetry_log");
-  for (Seeds* s : {&party, &rally, &tangle}) { s->add(Bytes{}); s->add(random(1, 64)); s->add(random(2, 600)); }
+  Seeds party(root, "party"), rally(root, "rally"), tangle(root, "tangle"), dawn(root, "dawn"), pack(root, "island_pack"),
+      saves(root, "saves"), shell(root, "shell"), log(root, "telemetry_log");
+  for (Seeds* s : {&party, &rally, &tangle, &dawn}) { s->add(Bytes{}); s->add(random(1, 64)); s->add(random(2, 600)); }
   saveSeeds(saves);
+  packSeeds(pack);
   shellSeeds(shell);
   logSeeds(log);
   smallSeeds(root);

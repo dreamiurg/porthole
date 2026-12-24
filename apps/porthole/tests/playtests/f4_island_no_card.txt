@@ -1,0 +1,28 @@
+# Island with no microSD card in the slot: the card page says so, Retry finds nothing new, and the house takes the kid
+# home. Then an empty card with no Wi-Fi to fetch the pictures: it says what to check, and the house still works.
+reset
+profile Mai 8
+app island
+wait 600
+expect-screen card.0
+ui-check card.0-no-card
+snap f4_no_card
+tap 80 112
+wait 600
+expect-screen card.0
+tap 80 12
+wait 600
+expect-screen launcher
+env PORTHOLE_ISLAND_SD build
+app island
+wait 600
+expect-screen card.2
+ui-check card.2-no-wifi
+snap f4_no_wifi
+tap 80 112
+wait 600
+expect-screen card.2
+tap 80 12
+wait 600
+expect-screen launcher
+sheet
