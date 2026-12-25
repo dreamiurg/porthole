@@ -77,4 +77,13 @@ void roundBox(const Box& b, int r, uint16_t c) {
     span(y, b.x0 + in, b.x1 - in, c);
   }
 }
+int raised(const Box& b, int r, const Raised& ink, bool down) {
+  const int sink = down ? LEDGE - 2 : 0;
+  roundBox({b.x0, b.y0 + sink, b.x1, b.y1}, r, ink.dark);
+  Box face = {b.x0 + 3, b.y0 + 3 + sink, b.x1 - 3, b.y1 - LEDGE - 3 + sink};
+  roundBox(face, r - 3, ink.light);
+  face.y0 += 3;
+  roundBox(face, r - 3, ink.face);
+  return sink;
+}
 }  // namespace canvas

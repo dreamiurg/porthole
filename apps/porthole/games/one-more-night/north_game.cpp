@@ -248,6 +248,7 @@ void Game::drawNorthHints() const {
   if (album_.extra() && !save_.north.seen) message("Tap for full picture", 50, 224);
   if (message_ && ms_ - messageAt_ < 1750)
     message(message_->text, message_->y, message_->y < 150 ? 236 : 390);  // Between the round buttons, or below them.
+  if (card_ == C::N_globe) return;   // its buttons sink
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
 }

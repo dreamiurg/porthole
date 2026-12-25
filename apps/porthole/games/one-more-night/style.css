@@ -55,8 +55,12 @@ noscript{position:absolute;top:220px;left:100px}
 #hud .key,#hud .spot{position:absolute;transform:translate(-50%,-50%)}
 .key{width:72px;height:72px;top:112px;left:108px;border-radius:50%;z-index:3}
 .key.right{left:372px}
-:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key{left:80px;top:117px}
-:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key.right{left:400px}
+:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key{left:88px;top:123px}
+:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key.right{left:392px}
+:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key i{width:66px;height:66px;box-sizing:border-box;margin-bottom:6px;--light:#99ded7;background:#193859}
+/* Built like the console's own button: an outline, a light line, and a ledge that it sinks onto. */
+.raised,:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key i{border:3px solid #0b1926;box-shadow:inset 0 3px var(--light,#fff3cf),0 6px #0b1926}
+button:active>.raised,:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key:active i{transform:translateY(4px);box-shadow:inset 0 3px var(--light,#fff3cf),0 2px #0b1926}
 [data-scene="arrival"][data-page="0"] .key:not(.right),
 [data-scene="lisbon"][data-page="1"] .key:not(.right){left:99px;top:117px}
 [data-scene="lisbon"][data-page="1"] .key.right{left:381px;top:117px}

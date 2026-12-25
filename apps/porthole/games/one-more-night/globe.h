@@ -1,5 +1,5 @@
-// The orthographic world view. The game supplies Back and Notes with the backdrop. The map gets the glass: the goal sits
-// at the top edge, one hint or name at the bottom edge.
+// The orthographic world view. The map gets the glass: the goal sits at the top edge, one hint or name at the bottom edge.
+// It draws Back and Notes; the game answers a tap on them.
 #pragma once
 #include <memory>
 #include "earth.h"
@@ -31,9 +31,11 @@ class Globe {
   bool visible_, turning_, islandVisible_, caught_;
   bool touched_, dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it
   uint8_t picked_;
+  enum class Held : uint8_t { NONE, GOAL, BACK, NOTES } held_;
   uint32_t ms_, touchAt_;
   const char* hint() const;
   void remind(const Input& in);
+  Held under(const Input& in) const;
   void turn(float lon, float lat);
   void drawIceland() const;
   Result pickIceland(int x, int y);

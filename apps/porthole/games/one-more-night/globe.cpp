@@ -3,11 +3,13 @@
 #include <cmath>
 #include <new>
 #include <string_view>
+#include "canvas.h"
 #include "earth_data.h"
 #include "gfx565.h"
 #include "ground.h"
 #include "palette.h"
 #include "uk_fonts.h"
+#include "ui.h"
 
 namespace island {
 namespace {
@@ -34,19 +36,43 @@ constexpr uint16_t PALETTE[] = {
 };
 
 int square(int x) { return x * x; }
-constexpr int NAME = 72;   // from a place to the middle of its name, beside it and clear of the round keys
-constexpr int KEY_X = 80, KEY_Y = 117, KEY_R = 36;   // Back, and Notes across from it, in the backdrop
+constexpr ui::Box GOAL = {47, 6, 66, 21};   // logical px: what a finger may tap for it
+constexpr int NAME = 72;   // from a place to the middle of its name, beside it
+constexpr int KEY_X = 88, KEY_Y = 123, KEY_R = 36;   // Back, and Notes across from it
 int fromKey(int x, int y) { return square(std::min(x, 480 - x) - KEY_X) + square(y - KEY_Y); }
 
-// The one gold button, at the top edge.
-void topButton(const char* title) {
-  const int w = font::textWidth(ukfont::FONT24, title), x = 240 - w / 2, left = x - 14, width = w + 28;
-  ground::mark(left, 16, width, 52);
-  gfx565::roundRect({left, 16, width, 52}, 14, INK);
-  gfx565::roundRect({left + 2, 21, width - 4, 44}, 12, rgb888_to_565(0x904d25));
-  gfx565::roundRect({left + 2, 18, width - 4, 42}, 12, CREAM);
-  gfx565::roundRect({left + 4, 20, width - 8, 38}, 10, GOLD);
-  font::text(ukfont::FONT24, title, x, 24, INK);
+// How far from the middle of the glass a label goes, up or down, with 12 px of map between it and the edge.
+int reach(int width, int corner) {
+  const int r = 228 - corner;
+  return std::min(226, corner + int(sqrtf(square(r) - square(width / 2 - corner))));
+}
+
+// The goal, at the top edge.
+void topButton(const char* title, bool down) {
+  const int w = font::textWidth(ukfont::FONT24, title) + 30, top = 240 - reach(w, 14);
+  ground::mark(240 - w / 2, top, w, 52);
+  const int sink = canvas::raised({240 - w / 2, top, 240 - w / 2 + w, top + 52}, 14, {INK, CREAM, GOLD}, down);
+  font::text(ukfont::FONT24, title, 255 - w / 2, top + 9 + sink, INK);
+}
+
+// The browser's icons, on a grid of 24.
+struct Bit { uint8_t x, y, w, h; uint16_t color; };
+constexpr uint16_t LEATHER = rgb888_to_565(0xed9745), PAGE = rgb888_to_565(0xfff2bd), PRINT = rgb888_to_565(0xac5830);
+constexpr Bit ARROW[] = {
+  {2, 11, 20, 2, CREAM}, {4, 9, 18, 6, CREAM}, {6, 7, 5, 10, CREAM}, {8, 5, 3, 14, CREAM}, {10, 3, 3, 18, CREAM}
+};
+constexpr Bit BOOK[] = {
+  {1, 5, 22, 15, LEATHER}, {9, 20, 6, 2, LEATHER}, {2, 3, 7, 15, PAGE}, {9, 4, 2, 14, PAGE}, {13, 4, 2, 14, PAGE},
+  {15, 3, 7, 14, PAGE}, {4, 7, 5, 2, PRINT}, {4, 11, 5, 2, PRINT}, {15, 7, 5, 2, PRINT}, {15, 11, 5, 2, PRINT}
+};
+template <size_t N> void key(int cx, const Bit (&icon)[N], bool down) {
+  constexpr canvas::Raised DARK = {INK, rgb888_to_565(0x99ded7), rgb888_to_565(0x193859)};
+  constexpr int R = KEY_R - canvas::LEDGE / 2;
+  ground::mark(cx - R, KEY_Y - KEY_R, 2 * R, 2 * KEY_R);
+  const int top = KEY_Y - 23 + canvas::raised({cx - R, KEY_Y - KEY_R, cx + R, KEY_Y + KEY_R}, R, DARK, down);
+  auto px = [](int n) { return n * 7 / 4; };
+  for (const Bit& b : icon)
+    gfx565::rect(cx - 21 + px(b.x), top + px(b.y), px(b.x + b.w) - px(b.x), px(b.y + b.h) - px(b.y), b.color);
 }
 
 void tag(const char* title, int x, int y, uint16_t color) {
@@ -56,11 +82,11 @@ void tag(const char* title, int x, int y, uint16_t color) {
   font::text(ukfont::FONT24, title, x - w / 2, y - h / 2, color);
 }
 
-// One hint or name, as low as its lower corners stay on the glass.
+// One hint or name, at the bottom edge.
 void edgeTag(const char* text) {
   const auto& face = ukfont::FONT24;
   const int w = edgeWidth(text), h = font::textHeight(face, text, w, -2);
-  const int bottom = std::min(466, 240 + int(sqrtf(square(234) - square(w / 2 + 14))));
+  const int bottom = 240 + reach(w + 20, 11);
   ground::mark(230 - w / 2, bottom - h - 8, w + 20, h + 8);
   gfx565::roundRect({230 - w / 2, bottom - h - 8, w + 20, h + 8}, 11, INK);
   font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, bottom - h - 4, MINT);
@@ -82,7 +108,7 @@ void pin(int x, int y, uint16_t color) {
   gfx565::circle(x, y, 8, color);
 }
 
-// Where a place shows free of the edges and the round keys.
+// Where a place shows free of the labels and the round keys.
 bool clear(const Earth::Spot& s) {
   return s.front && s.y > 104 && s.y < 396 && square(s.x - 240) + square(s.y - 240) < square(190) &&
          fromKey(s.x, s.y) > square(KEY_R + 28);
@@ -96,7 +122,7 @@ struct Globe::Paint : Look {
   explicit Paint(bool north) : Look(PALETTE, PORTUGAL_ID), iceland(north) {
     for (int i = 0; i < 512; ++i) sine[i] = sinf(i * (360 * RAD / 512));
   }
-  bool keep(int x, int y) const override { return fromKey(2 * x + 1, 2 * y + 1) < square(KEY_R); }
+  bool keep(int, int) const override { return false; }
   float wave(float x) const { return sine[int(x * (512 / (360 * RAD))) & 511]; }
   uint8_t land(uint8_t, int x, int y) const override {
     // Keep the geography and texture in the same coordinates as atlas.js.
@@ -136,9 +162,10 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
   turning_ = caught_ = touched_ = dragged_ = tapped_ = false;
+  held_ = Held::NONE;
   ms_ = touchAt_ = 0;
   glide_.stop();
-  turn(-11, iceland ? 16 : 21);
+  turn(-11, 21);
   startLon_ = earth_.lon();
   startLat_ = earth_.lat();
   return true;
@@ -172,6 +199,14 @@ void Globe::remind(const Input& in) {
   touched_ = false;
   picked_ = 0;
   if (dragged_ && tapped_) dragged_ = tapped_ = false;
+}
+
+// What sinks under the finger.
+Globe::Held Globe::under(const Input& in) const {
+  if (turning_) return Held::NONE;
+  if (ui::pressing(in, GOAL)) return Held::GOAL;
+  if (ui::pressing(in, KEY_X / 3, KEY_Y / 3, KEY_R / 3)) return Held::BACK;
+  return ui::pressing(in, 160 - KEY_X / 3, KEY_Y / 3, KEY_R / 3) ? Held::NOTES : Held::NONE;
 }
 
 Globe::Result Globe::pickIceland(int x, int y) {
@@ -209,17 +244,19 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   const uint32_t dt = ms - ms_;
   ms_ = ms;
   remind(in);
-  const bool goalTap = in.tapIn(47, 3, 66, 22);
+  const bool goalTap = in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
   if (in.pressed) {
     startLon_ = earth_.lon(); startLat_ = earth_.lat();
     caught_ = glide_.fast();
     turning_ = false;
     glide_.stop();
   }
+  held_ = under(in);
   int dx = in.x - in.downX, dy = in.y - in.downY;
   if (in.down && (turning_ || square(dx) + square(dy) >= 9)) {
     bool start = !turning_;
     turning_ = dragged_ = true;
+    held_ = Held::NONE;
     if (start || in.x != in.px || in.y != in.py) turn(startLon_ - dx * Glide::PULL, startLat_ + dy * Glide::PULL);
     glide_.follow(in.x - in.px, in.y - in.py, dt);
     return start ? SPIN : NONE;
@@ -250,8 +287,10 @@ void Globe::draw(uint32_t) const {
   earth_.draw(picked_ ? lit : nullptr);
   if (paint_->iceland) drawIceland();
   else if (visible_) pin(pin_.x, pin_.y, rgb888_to_565(0xf54432));
-  if (paint_->iceland) topButton(islandVisible_ ? "Iceland" : "Find Iceland");
-  else topButton(visible_ ? "Portugal" : "Find Portugal");
+  if (paint_->iceland) topButton(islandVisible_ ? "Iceland" : "Find Iceland", held_ == Held::GOAL);
+  else topButton(visible_ ? "Portugal" : "Find Portugal", held_ == Held::GOAL);
+  key(KEY_X, ARROW, held_ == Held::BACK);
+  key(480 - KEY_X, BOOK, held_ == Held::NOTES);
   if (const char* words = country() ? country() : hint()) edgeTag(words);
 }
 }  // namespace island

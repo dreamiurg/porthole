@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <utility>
+#include <vector>
 #include "games/one-more-night/globe.h"
 #include "earth_data.h"
 #include "games/one-more-night/north_cards.h"
@@ -33,19 +34,37 @@ void drag(int dx, int dy) {   // held still before it is let go: it stays where 
   CHECK(touch(true, 80 + dx, 80 + dy, 100) == Globe::NONE);
   CHECK(touch(false, 0, 0, 30) == Globe::NONE && !globe.gliding());
 }
+constexpr uint16_t INK = rgb888_to_565(0x0b1926);
 constexpr int GOAL = 14;   // the row of the button at the top edge
 
 int inkRows(int from, int to) {   // rows of the middle column that a label covers
   int n = 0;
-  for (int y = from; y < to; ++y) n += pixels[y * 480 + 240] == rgb888_to_565(0x0b1926);
+  for (int y = from; y < to; ++y) n += pixels[y * 480 + 240] == INK;
   return n;
+}
+
+// Back, Notes and the goal have a ledge that they sink onto, until the finger slides away and turns the globe.
+void sinks() {
+  const auto still = std::vector(pixels, std::end(pixels));
+  for (const auto& [x, y] : {std::pair{88 / 3, 123 / 3}, {392 / 3, 123 / 3}, {80, GOAL}}) {
+    int top = 0;
+    while (still[top * 480 + x * 3] != INK) ++top;
+    auto shot = [&](bool down, int to) {
+      globe.update(finger.step(down, to, y, 0), 0);
+      globe.draw(0);
+      return pixels[top * 480 + x * 3] == INK;
+    };
+    CHECK(!shot(true, x) && shot(true, x + 5) && shot(false, x + 5));
+  }
+  CHECK(globe.reset(nullptr));
+  globe.draw(0);
 }
 
 void atlas() {
   CHECK(globe.reset(nullptr));
   globe.draw(0);
-  for (const auto& [x, y] : {std::pair{0, 0}, {80, 117}, {400, 117}, {80, 150}}) CHECK(pixels[y * 480 + x] == 0);   // the backdrop's keys
-  for (const auto& [x, y] : {std::pair{119, 116}, {361, 116}, {80, 156}}) CHECK(pixels[y * 480 + x] != 0);
+  CHECK(pixels[0] == 0);
+  sinks();
   CHECK(tap(60, GOAL) == Globe::PORTUGAL && tap(100, GOAL) == Globe::PORTUGAL);
   globe.update(finger.step(true, 80, GOAL, 0), 0);
   CHECK(globe.update(finger.step(true, 86, GOAL, 20), 20) == Globe::SPIN);
@@ -119,14 +138,12 @@ void iceland() {
   CHECK(globe.reset(nullptr, true));
   globe.draw(0);
   auto baked = [](int x, int y) { return pixels[y * 480 + x] == 0x1234; };
-  for (const auto& [x, y] : {std::pair{80, 116}, {114, 116}, {366, 116}, {80, 150}})
-    CHECK(baked(x, y));
-  // Nothing baked shows through around the buttons or at the edge of the glass.
+  // Nothing of the picture under it shows through.
   for (const auto& [x, y] : {std::pair{240, 42}, {150, 60}, {240, 395}, {133, 395}, {240, 358}, {119, 116}, {361, 116}, {80, 156}, {3, 219}})
     CHECK(!baked(x, y));
   CHECK(tap(50, 80) == Globe::MISS);
-  CHECK(tap(58, 49) == Globe::INSPECT && strcmp(globe.country(), "Portugal") == 0);
-  CHECK(tap(82, 49) == Globe::INSPECT && strcmp(globe.country(), "Portugal") == 0);
+  CHECK(tap(58, 56) == Globe::INSPECT && strcmp(globe.country(), "Portugal") == 0);
+  CHECK(tap(82, 56) == Globe::INSPECT && strcmp(globe.country(), "Portugal") == 0);
   globe.draw(0);
   CHECK(tap(80, GOAL) == Globe::SPIN);
   globe.draw(0);
@@ -135,7 +152,7 @@ void iceland() {
   CHECK(tap(106, 72) == Globe::ICELAND);   // tap the country name
   CHECK(tap(80, GOAL) == Globe::ICELAND);
   CHECK(globe.reset(nullptr, true));
-  drag(7, 57);
+  drag(7, 50);
   CHECK(tap(78, 72) == Globe::ICELAND);
   drag(70, -72);
   globe.draw(0);

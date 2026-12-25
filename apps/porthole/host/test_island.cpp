@@ -666,6 +666,7 @@ struct Console {
   void drag(int x, int y, int endX, int endY) {
     step(true, x, y, 450);
     step(true, endX, endY);
+    step(true, endX, endY, 100);   // held still: no glide
     step(false, endX, endY);
   }
   void press(Cmd cmd) { tap(20 + int(cmd), 80); }
@@ -1104,12 +1105,13 @@ void detour() {
   c.press(Cmd::Globe);
   c.drag(80, 80, 28, 106);
   c.tap(65, 68);   // Inspect a country, then open water.
-  c.tap(82, 65);
-  c.tap(80, 39);   // Recenter on Portugal.
-  c.tap(80, 39);
+  c.tap(86, 76);
+  c.drag(80, 80, 30, 80);
+  c.tap(80, 14);   // Recenter on Portugal.
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::Next, Cmd::Globe});
-  c.tap(80, 39);
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::PinIslands, Cmd::Next, Cmd::Atlantic, Cmd::PinIslands});
   CHECK(c.save().trip.card() == C::Islands0);
@@ -1119,7 +1121,7 @@ void detour() {
   CHECK(!strcmp(c.game.screenName(), "arrival.1"));
   c.game.leave();
   const auto* body = events();
-  CHECK(strstr(body, R"("spins":2)") && strstr(body, R"("inspect":1)"));
+  CHECK(strstr(body, R"("spins":3)") && strstr(body, R"("inspect":1)"));
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
@@ -1287,8 +1289,8 @@ void northCrossing() {
   c.path({Cmd::Choice1, Cmd::Choice0, Cmd::Choice0, Cmd::Next});
   CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
   c.tap(40, 75);
-  c.tap(55, 49);
-  c.tap(80, 132);
+  c.tap(58, 56);
+  c.tap(80, 14);
   c.tap(78, 72);
   CHECK(c.save().north.card(false) == C::N_towns);
   c.press(Cmd::Choice0);

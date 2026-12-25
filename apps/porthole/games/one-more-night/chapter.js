@@ -307,7 +307,7 @@ const chapter = {};
     const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Horta! Our story starts in Lisbon, but we can visit the harbour first.”';
     return {
       horta: {
-        art:'coast:0', title:'Horta · Faial', hint:has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
+        art:'coast:0', title:'Horta · Faial', hint:has('mural')?'See our whale':has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
         body:!has('tile') ? early : has('mural') ? '“Our whale is still on the wall. Let’s have a look!”'
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'

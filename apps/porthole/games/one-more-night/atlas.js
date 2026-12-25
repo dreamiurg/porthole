@@ -48,26 +48,27 @@ function atlasScreen(root) {
     el.style.top = y / 2.4 + "%";
     const label = document.createElement("span");
     label.style.cssText = "display:block;border-radius:2.3cqw;" + (go && color !== gold ?
-      "padding:2.2cqw 2.6cqw;background:" + gold + ";color:" + ink + ";border:.5cqw solid " + cream +
-      ";box-shadow:0 .8cqw 0 #904d25,0 .8cqw 0 .5cqw " + ink :
+      "padding:1.9cqw 2.5cqw;background:" + gold + ";color:" + ink :
       "padding:1cqw 2cqw;background:" + ink + ";color:" + color);
     label.textContent = name;
     el.append(label);
     if (go) {
-      if (color===gold) label.style.boxShadow="inset 0 0 0 .45cqw "+gold;
+      if (color === gold) label.style.boxShadow = "inset 0 0 0 .45cqw " + gold;
+      else label.className = "raised";
       el.type = "button";
       el.onclick = go;
     }
     return el;
   }
-  // One hint or name at the bottom edge, as low as its lower corners stay on the glass. Lengths in px of a 480 screen.
-  function edge(el, text) {
+  // The goal at the top edge, one hint or name at the bottom edge, with 12 px of map between it and the edge of the glass.
+  function edge(el, text, top = false) {
     el.hidden = !text;
     if (!text) return;
-    el.firstChild.textContent = text;
-    const px = 480 / root.clientWidth, half = el.offsetWidth * px / 2 + 4;
-    const bottom = Math.min(466, 240 + Math.sqrt(Math.max(0, 234 ** 2 - half ** 2)));
-    el.style.top = (bottom - el.offsetHeight * px / 2) / 4.8 + "%";
+    const label = el.firstChild, corner = 11;
+    label.textContent = text;
+    const reach = Math.min(226, corner + Math.sqrt((228 - corner) ** 2 - (label.offsetWidth / 2 - corner) ** 2));
+    const middle = reach - label.offsetHeight / 2;
+    el.style.top = (top ? 240 - middle : 240 + middle) / 4.8 + "%";
   }
   function pin([x, y], seen) {
     for (const [radius, color] of [[7, ink], [5.7, cream], [3.8, seen ? "#f54432" : ink]]) {
@@ -240,7 +241,7 @@ function atlasHit(ids, x, y) {
 // Where a place shows free of the edges and the round keys, in canvas pixels.
 function atlasClear([x, y, z]) {
   return z > 0 && y > 52 && y < 198 && Math.hypot(x - 120, y - 120) < 95 &&
-    Math.hypot(Math.min(x, 240 - x) - 40, y - 58.5) > 32;
+    Math.hypot(Math.min(x, 240 - x) - 44, y - 61.5) > 32;
 }
 
 // Mirrors earth::Glide on the board: after a flick the globe turns on a very little.
@@ -341,7 +342,6 @@ function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
   return halt;
 }
 
-// The goal at the top edge, one hint or name at the bottom edge.
 function globeWords({ tag }, go) {
   const goal = tag(120, 21, "", atlasColors.cream, go);
   goal.style.maxWidth = "42%";
@@ -364,7 +364,7 @@ function atlasGlobe(view, visited, onPick) {
     atlasPaint(view, selected);
     visible = atlasClear(marker);
     if (visible) pin(marker, visited.includes("lisbon"));
-    goal.firstChild.textContent = visible ? "Portugal" : "Find Portugal";
+    edge(goal, visible ? "Portugal" : "Find Portugal", true);
     edge(name, selected ? omnLand.names[selected] : !dragged ? "Drag to spin" : tapped ? "" : "Tap a country");
   }
   function turn(x, y) {

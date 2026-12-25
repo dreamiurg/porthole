@@ -40,7 +40,7 @@ function northGlobe(ui) {
   const {root, state, save, win} = ui;
   const view = northEarth(root);
   const {ids, map} = view;
-  let {lon = -11, lat = 16} = state;
+  let {lon = -11, lat = 21} = state;
   let selected = 0, touched = false, target, home;
   const iceland = omnLand.names.indexOf("Iceland");
   const {destination, start, marker} = northGlobeMarkers(view);
@@ -66,7 +66,7 @@ function northGlobe(ui) {
     const here = marker(target, destination);
     if (here) start.hidden = true;
     else marker(home, start);
-    goal.firstChild.textContent = here ? "Iceland" : "Find Iceland";
+    view.edge(goal, here ? "Iceland" : "Find Iceland", true);
     view.edge(name, selected ? omnLand.names[selected] : here ? "Tap the island" :
       !touched ? "North of Lisbon" : lat < 36 ? "Drag down to go north" : "");
   }

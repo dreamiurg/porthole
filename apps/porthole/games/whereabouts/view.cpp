@@ -60,10 +60,8 @@ Box pill(const char* text, uint16_t ink, int cy, int maxW) {
 }
 
 void button(const Label& l, const Box& b, bool down) {
-  const int sink = down ? 4 : 0;
   lay(b);
-  canvas::roundBox({b.x0, b.y0 + 4, b.x1, b.y1}, 22, NAVY);
-  canvas::roundBox({b.x0 + 3, b.y0 + 3 + sink, b.x1 - 3, b.y1 - 7 + sink}, 19, l.fill);
+  const int sink = canvas::raised(b, 22, {NAVY, WHITE, l.fill}, down);
   const font::Font& f = font::textWidth(FONT34, l.text) <= wide(b) - 24 ? FONT34 : FONT24;
   line(f, l.text, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 1 + sink, NAVY);
 }
