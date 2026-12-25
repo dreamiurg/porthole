@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <algorithm>
 #include "font.h"
-#include "generated/flags.h"
 #include "generated/fonts.h"
 #include "gfx565.h"
 #include "ground.h"
@@ -24,6 +23,15 @@ void paragraph(const char* s, int cx, int y, int w, uint16_t ink) {
   while (w > 200 && font::textHeight(FONT24, s, w - 10, 2) == h) w -= 10;   // even lines: no word alone on the last
   font::textBox({&FONT24, (int16_t)w, 0, 2, Align::CENTER}, s, cx - w / 2, y, ink);
 }
+Flags* flags = nullptr;
+const uint16_t* unpacked(int place) {   // three stay, so a band of flags over a turning globe unpacks once
+  for (int i = 0; i < 3; i++) if (flags->place[i] == place) return flags->px[i];
+  const int i = flags->next++ % 3;
+  flags->place[i] = -1;
+  if (!packed565::decode(FLAGS[place], flags->px[i])) return nullptr;
+  flags->place[i] = (int8_t)place;
+  return flags->px[i];
+}
 void lay(const Box& b) { ground::mark(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }   // the globe comes back under it next frame
 void sheet(int top) {   // a cream card that fills the bottom of the glass
   lay({0, top - 5, 480, 480});
@@ -37,6 +45,8 @@ void heading(int place, int cy) {   // "the United States" with a capital
   line(FONT34, title, 240, cy, NAVY);
 }
 }  // namespace
+
+void keepFlags(Flags& f) { flags = &f; }
 
 Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
@@ -59,8 +69,8 @@ void button(const Label& l, const Box& b, bool down) {
 }
 
 void flag(int place, int cx, int cy, int w, bool dim) {
-  static uint16_t px[FLAG_W * FLAG_H];   // one flag at a time; drawing is on the main loop only
-  if (!packed565::decode(FLAGS[place], px)) return;
+  const uint16_t* px = unpacked(place);
+  if (!px) return;
   const int h = w * FLAG_H / FLAG_W;
   for (int y = 0; y < h; y++)
     for (int x = 0; x < w; x++) {

@@ -25,7 +25,7 @@ struct Save {
 static_assert(sizeof(Save) == 64, "Save is persisted: append before crc, never resize");
 static_assert(N_PLACES <= 64, "a bit a place");
 
-constexpr uint64_t bit(int place) { return 1ull << place; }
+constexpr uint64_t bitOf(int place) { return 1ull << place; }
 inline bool has(uint64_t set, int place) { return set >> place & 1; }
 inline int count(uint64_t set) { return __builtin_popcountll(set); }
 constexpr uint64_t packBits(int pack) { return ((1ull << PACK_PLACES) - 1) << pack * PACK_PLACES; }   // from 0

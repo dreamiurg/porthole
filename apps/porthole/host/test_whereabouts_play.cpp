@@ -180,6 +180,67 @@ static void quiet(Kid& k) {   // words come by themselves and go again; what is 
   k.g.leave();
 }
 
+static void held(Kid& k) {   // a finger that comes down while the globe zooms or shows a trip
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  for (int x = 84; x < 110 && !k.r().zoomed(); x += 3) { k.tap(x, 60); k.wait(400); }
+  CHECK(k.r().zoomed());
+  const canvas::Box& out = view::ZOOM_OUT;
+  k.touch((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6); k.lift((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6);
+  for (int i = 0; i < 24; i++) k.touch(40 + i * 3, 90);
+  k.lift(109, 90); k.wait(2000);
+  CHECK(k.g.globe().earth().zoom() == 1);
+  k.g.leave();
+}
+
+static void miss(Kid& k) {   // a tap on open water
+  const int before = k.r().misses();
+  for (int i = 0; i < 180 && k.r().misses() == before; i++) {
+    const int x = 30 + i % 18 * 6, y = 50 + i / 18 * 6;
+    Near near[40];
+    if (!k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40)) { k.tap(x, y); k.wait(1200); }
+  }
+  CHECK(k.r().misses() == before + 1);
+}
+
+static void under(Kid& k) {   // a glowing place dragged under the words that say so can still be tapped
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  for (int i = 0; i < 3; i++) miss(k);
+  k.touch(80, 80);
+  for (int i = 1; i <= 53; i++) k.touch(80, 80 + i);
+  for (int i = 0; i < 12; i++) k.touch(80, 133);   // no flick
+  k.lift(80, 133); k.wait(300);
+  CHECK(k.r().glowing());
+  const Place& p = PLACES[k.r().now().place];
+  const auto s = k.g.globe().earth().spot(p.lon, p.lat);
+  CHECK(s.front && abs(s.x - 240) < 40 && s.y > 370 && s.y < 425);
+  k.tap(s.x / 3, s.y / 3);
+  CHECK(k.at("where_found"));
+  k.g.leave();
+}
+
+static void away(Kid& k) {   // the countries of a flag question turned out of sight come back; a finger at rest picks nothing
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[1]); k.wait(1500);
+  const Question q = k.r().now();
+  CHECK(q.way == Way::FLAG_ON_MAP);
+  auto all = [&] { bool in = true; for (int p : q.choice) in = in && k.g.globe().earth().spot(PLACES[p].lon, PLACES[p].lat).front; return in; };
+  for (int n = 0; n < 3; n++) { for (int y = 130; y >= 40; y -= 10) k.touch(80 - n, y); k.lift(80 - n, 40); k.wait(200); }   // to the South Pole
+  CHECK(!all());
+  k.wait(9000); CHECK(all());
+  k.g.leave();
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  for (int i = 0; i < 110; i++) k.touch(80, 80);
+  k.lift(80, 80); k.wait(400);
+  CHECK(!k.r().misses() && !k.r().zoomed() && k.at("where_hunt"));
+  k.g.leave();
+}
+
 static void golden(Kid& k) {   // gold stays gold on the card of a later find that took two taps
   k.have = true; k.kept = Save{}; k.kept.found = k.kept.gold = packBits(0) | packBits(1); seal(k.kept);
   k.enter();
@@ -243,7 +304,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); under(k); away(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

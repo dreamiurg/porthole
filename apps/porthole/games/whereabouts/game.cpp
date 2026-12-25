@@ -19,6 +19,8 @@ constexpr uint32_t STOP_MS = 1500;        // of a trip looked back on
 constexpr uint32_t CLOCK_SET = 1735689600;   // 2025: an earlier date is a clock nobody has set
 constexpr uint32_t BLINK_MS = 350;        // of a place that glows
 constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave the globe again
+constexpr uint32_t BACK_MS = 5000;        // a flag's countries turned away come back
+constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks nothing; a slow press of 1 to 3 s does
 constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a question up is no guess
 constexpr uint32_t IDLE_MS = 15000;       // without a touch: how the globe turns, once more
 uint32_t today(uint32_t nowSec) { return nowSec >= CLOCK_SET ? os::dayOf(nowSec) : 0; }   // 0: nobody knows
@@ -52,6 +54,9 @@ void called(int country, char* out, size_t n) {
 }
 constexpr const char* GO[] = {"Go north!", "Go north-east!", "Go east!", "Go south-east!", "Go south!", "Go south-west!", "Go west!", "Go north-west!"};
 bool inSight(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y, 15); }
+bool inTheOpen(const view::Spot& s) {   // and under neither the question nor the words
+  return s.front && gfx565::inCircle(s.x, s.y, 50) && !(abs(s.x - 240) < 110 && s.y < 155) && !(abs(s.x - 240) < 150 && s.y > 370);
+}
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -59,6 +64,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 void Game::enter(const AppEnter& e) {
   svc_ = e.svc;
   teach_ = e.teach;
+  view::keepFlags(flags_);
   ms_ = e.ms;
   save_ = Save{};
   for (int i = 0; i < e.n; i++)   // only this player's; a bad one starts a new passport
@@ -120,6 +126,24 @@ void Game::say(const char* text) {
   stale_ = 2;
 }
 
+void Game::face() {   // what a flag question is about comes into view
+  const Question& q = round_->now();
+  globe_.go(q.way == Way::FLAG_ON_MAP ? lookAtAll(q.choice) : lookAt(q.place, 40));
+}
+
+void Game::comeBack() {
+  const Question& q = round_->now();
+  if (in_.down || globe_.moving()) touched_ = ms_;
+  if (ms_ - touched_ < BACK_MS) return;
+  bool away = false;
+  for (int p : q.choice) {
+    if (q.way == Way::FLAG_IN_BAND) p = q.place;
+    away = away || !inTheOpen(globe_.earth().spot(PLACES[p].lon, PLACES[p].lat));
+  }
+  if (away) face();
+  touched_ = ms_;
+}
+
 void Game::ask() {
   const Question& q = round_->now();
   arrow_ = turned_ = false;
@@ -128,8 +152,7 @@ void Game::ask() {
   touched_ = ms_;
   say("");
   if (mode_ == Mode::TRIP && round_->at() == 0) say(!day_ ? "A surprise trip! Stop 1" : "Trip of the day! Stop 1");
-  if (q.way == Way::FLAG_ON_MAP) globe_.go(lookAtAll(q.choice));
-  else if (q.way == Way::FLAG_IN_BAND) globe_.go(lookAt(q.place, 40));
+  if (isFlag(q.way)) face();
   else if (globe_.earth().zoom() > 1) globe_.zoomOut();
   show(q.way == Way::MYSTERY ? Screen::CLUES : Screen::HUNT);
 }
@@ -194,25 +217,34 @@ void Game::menu() {
 
 void Game::hunt() {
   const Question& q = round_->now();
+  if (in_.pressed) pressedAt_ = ms_;
+  if (isFlag(q.way)) comeBack();
   if (q.way == Way::FLAG_IN_BAND) { pickFlag(); return; }
   help();
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (round_->zoomed() && tapped(in_, view::ZOOM_OUT)) {
     round_->zoomOut();
     globe_.zoomOut();
-    arrow_ = turned_ = false;   // both told of the close view
+    arrow_ = false;   // it told of the close view
+    turned_ = round_->misses();
     say("");
     return;
   }
-  if (!in_.tap || signTouch_ || globe_.dragged() || globe_.caught() || ms_ - since_ < SETTLE_MS) return;
+  if (!meant()) return;
   if (!onWords()) pickOnGlobe();
   else if (!arrow_) say("");   // out of the way of what they hide
+}
+
+bool Game::meant() const {   // a tap that may be an answer
+  return in_.tap && !signTouch_ && !globe_.dragged() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 bool Game::onWords() const {
   const int x = in_.x * 3 + 1, y = in_.y * 3 + 1;
   auto in = [&](const canvas::Box& b) { return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; };
-  return in(asked_) || (*said_ && in(told_)) || (!round_->zoomed() && in(view::DOTS));
+  const Place& p = PLACES[round_->now().place];
+  const bool under = (turned_ || round_->glowing()) && inSight(globe_.earth().spot(p.lon, p.lat));   // it may lie under words that stay
+  return in(asked_) || (*said_ && !under && in(told_)) || (!round_->zoomed() && in(view::DOTS));
 }
 
 // Turned after a miss, the arrow goes to the edge and the words follow the globe, until the place comes into view.
@@ -221,7 +253,7 @@ void Game::guide() {
   if (!turned_) return;
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
-  arrow_ = !s.front || !gfx565::inCircle(s.x, s.y, 50);
+  arrow_ = round_->glowing() ? !inSight(s) : !inTheOpen(s);
   to_ = toward(globe_.earth().lon(), globe_.earth().lat(), p);
   say(arrow_ ? GO[(int)to_ * 2] : round_->glowing() ? "Tap the glowing one!" : "You can see it now!");
 }
@@ -265,6 +297,7 @@ void Game::pickOnGlobe() {
 
 void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
   char name[48] = "", text[96];
+  if (v == Verdict::TURN || v == Verdict::GLOW) country = 0;   // the globe leaves it: only the place counts now
   if (country) called(country, name, sizeof name);
   to_ = toward(at.lon, at.lat, PLACES[round_->now().place]);
   const char* then = v == Verdict::NUDGE ? GO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
@@ -346,8 +379,8 @@ const char* Game::title() {
 }
 
 void Game::tour() {
-  if (stop_ > STOPS || ms_ - since_ < STOP_MS * (uint32_t)stop_ || in_.down || globe_.dragged()) return;
-  if (stop_ < STOPS) globe_.go(lookAt(round_->stop(stop_).place, 20), STOP_MS - 200);
+  if (stop_ > STOPS || ms_ - since_ < STOP_MS * (uint32_t)stop_) return;
+  if (stop_ < STOPS && !in_.down && !globe_.dragged()) globe_.go(lookAt(round_->stop(stop_).place, 20), STOP_MS - 200);
   stop_++;   // one past the last: the words change
   stale_ = 2;
 }
@@ -447,6 +480,12 @@ void Game::drawArrow() {   // from the tap toward the place when it is in view, 
   view::arrow(arrowX_, arrowY_, dx, dy, length);
 }
 
+int Game::wordsAt() const {   // at the bottom, or under the question when the arrow points down there
+  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);
+  if (arrow_ && !turned_ && s.front && s.y > 320 && abs(s.x - 240) < 180) return 190;
+  return round_->zoomed() ? 372 : 398;
+}
+
 void Game::drawHunt() {
   const Question& q = round_->now();
   char text[64];
@@ -457,7 +496,10 @@ void Game::drawHunt() {
     return;
   }
   if (q.way == Way::FLAG_ON_MAP) {
-    for (int i = 0; i < 3; i++) if (!round_->dimmed(i)) point(q.choice[i]);
+    for (int i = 0; i < 3; i++) if (!round_->dimmed(i)) {
+      const auto s = globe_.earth().spot(PLACES[q.choice[i]].lon, PLACES[q.choice[i]].lat);
+      if (s.front) view::ring(s);   // all alike: the one without would seem no choice
+    }
     view::whoseFlag(q.place);
     asked_ = view::WHOSE;
   } else if (q.way == Way::MYSTERY) view::button({"See the clue", view::MINT}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
@@ -467,7 +509,7 @@ void Game::drawHunt() {
   }
   if (arrow_) drawArrow();
   const bool close = round_->zoomed();
-  if (*said_) told_ = view::pill(said_, view::CREAM, close ? 372 : 398, view::WORDS_W);
+  if (*said_) told_ = view::pill(said_, view::CREAM, wordsAt(), view::WORDS_W);
   if (close) view::button({"Zoom out", view::MINT}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
   else view::dots(round_->at());
 }

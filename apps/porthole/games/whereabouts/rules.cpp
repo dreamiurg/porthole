@@ -51,8 +51,8 @@ bool pickTwo(const Question& q, uint64_t from, uint32_t& seed, uint8_t (&three)[
 // Two more flags beside the answer's. On the map all three countries must fit in one view, clear of each other and of the
 // flag: false when no two were found that do.
 bool choices(Question& q, uint64_t from, uint32_t& seed) {
-  from &= ~bit(q.place);
-  if (PLACES[q.place].twin >= 0) from &= ~bit(PLACES[q.place].twin);
+  from &= ~bitOf(q.place);
+  if (PLACES[q.place].twin >= 0) from &= ~bitOf(PLACES[q.place].twin);
   uint8_t three[3] = {q.place};
   for (int tries = 0; tries < 12 && pickTwo(q, from, seed, three); tries++) {
     bool fits = true;
@@ -116,7 +116,7 @@ Round::Round(Mode mode, Save& s, uint32_t seed, uint64_t last) {
   auto take = [&](uint64_t set, int upTo, bool easy = false) {
     while (n < STOPS && upTo-- > 0 && (set & left)) {
       const int place = easy ? pickEasy(set & left, seed) : pick(set & left, seed);
-      left &= ~bit(place);
+      left &= ~bitOf(place);
       q_[n++].place = (uint8_t)place;
     }
   };
@@ -130,8 +130,8 @@ Round::Round(Mode mode, Save& s, uint32_t seed, uint64_t last) {
   s.soon = 0;
   take(~s.found, NEW_PLACES, true);
   take(s.found & ~last & ~waiting, STOPS);
+  take(~s.found, STOPS, true);   // too few met yet: rather more new ones than the last round's again
   take(s.found & ~waiting, STOPS);
-  take(~s.found, STOPS, true);   // a first passport: nothing met to fill the round with
   take(all, STOPS);
   for (int i = STOPS - 1; i > due; i--) {
     const int j = due + roll(seed) % (i + 1 - due);
@@ -143,7 +143,7 @@ Round::Round(Mode mode, Save& s, uint32_t seed, uint64_t last) {
 Round::Round(uint32_t day, uint32_t seed) : day_(day) {
   if (day) seed = day * 2654435761u;   // neighbouring days, unlike seeds
   uint64_t left = packBits(0);         // the pack every passport has open
-  for (Question& q : q_) { q.place = (uint8_t)pick(left, seed); left &= ~bit(q.place); }
+  for (Question& q : q_) { q.place = (uint8_t)pick(left, seed); left &= ~bitOf(q.place); }
   // Eastward round the globe, so the line never doubles back.
   const int from = PLACES[q_[0].place].lon;
   auto ahead = [&](const Question& q) { return (PLACES[q.place].lon - from + 360) % 360; };
@@ -172,7 +172,7 @@ void Round::next() { if (!over()) { at_++; begin(); } }
 
 uint64_t Round::places() const {
   uint64_t set = 0;
-  for (const Question& q : q_) set |= bit(q.place);
+  for (const Question& q : q_) set |= bitOf(q.place);
   return set;
 }
 
@@ -216,11 +216,11 @@ Stamp Round::stamp(Save& s) const {
   const bool hard = !isFlag(now().way) && (glowing() || (now().way == Way::MYSTERY && clues_ == CLUES));
   const uint8_t fact = now().way == Way::MYSTERY ? PLACES[p].riddle : has(s.second, p);   // a riddle ends in its answer
   Stamp out = {(uint8_t)p, fact, !has(s.found, p), misses_ == 0, false};
-  s.found |= bit(p);
-  s.second = fact ? s.second & ~bit(p) : s.second | bit(p);
-  if (out.gold) s.gold |= bit(p);
-  s.next &= ~bit(p); s.soon &= ~bit(p);
-  if (hard) s.soon |= bit(p);
+  s.found |= bitOf(p);
+  s.second = fact ? s.second & ~bitOf(p) : s.second | bitOf(p);
+  if (out.gold) s.gold |= bitOf(p);
+  s.next &= ~bitOf(p); s.soon &= ~bitOf(p);
+  if (hard) s.soon |= bitOf(p);
   out.openedPack = packsOpen(s) > packs;
   return out;
 }

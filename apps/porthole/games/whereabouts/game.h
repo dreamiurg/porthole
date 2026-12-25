@@ -9,6 +9,7 @@
 #include "rules.h"
 #include "save.h"
 #include "ui.h"
+#include "view.h"
 
 namespace whereabouts {
 enum class Screen : uint8_t { MENU, HOWTO, HUNT, CLUES, FOUND, FACT, DONE, COVER, PAGE, PLACE };
@@ -48,10 +49,14 @@ class Game final : public App {
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void pickOnGlobe();
   void guide();                      // after a first miss, while the globe is turned
+  bool meant() const;
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe
   void missed(Verdict v, int country, const earth::Earth::Geo& at);
   int heading() const;
+  int wordsAt() const;
+  void face();
+  void comeBack();                   // a flag question turned out of sight
   Stamp kept(int stop) const;
   void pickFlag();
   void clues();
@@ -82,12 +87,13 @@ class Game final : public App {
   Input in_;
   ui::FreshGate gate_;
   Stamp stamps_[STOPS] = {};
+  view::Flags flags_;
   const pt_services* svc_ = nullptr;
   Teach* teach_ = nullptr;
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0, saidAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, saidAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   int soon_ = 0;                     // of this round's places, found with the first or second tap
   int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;

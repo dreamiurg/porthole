@@ -39,7 +39,7 @@ static void ladder() {
   Save s = passport();
   CHECK(hit(r) == Verdict::FOUND);
   const Stamp hard = r.stamp(s);
-  CHECK(hard.first && !hard.gold && has(s.found, id("Japan")) && !s.gold && s.soon == bit(id("Japan")));
+  CHECK(hard.first && !hard.gold && has(s.found, id("Japan")) && !s.gold && s.soon == bitOf(id("Japan")));
   r.next();
   CHECK(r.misses() == 0 && r.at() == 1 && hit(r) == Verdict::FOUND);
   const Stamp easy = r.stamp(s);
@@ -88,7 +88,7 @@ static void mystery() {
   for (int i = 0; i < 5; i++) r.nextClue();
   CHECK(r.clues() == CLUES);
   r.know();
-  CHECK(hit(r) == Verdict::FOUND && r.stamp(s).gold && s.soon == bit(r.now().place));   // all three clues: gold, and it comes back
+  CHECK(hit(r) == Verdict::FOUND && r.stamp(s).gold && s.soon == bitOf(r.now().place));   // all three clues: gold, and it comes back
 }
 
 static void flagQuestion(const Round& r, uint64_t from) {
@@ -137,7 +137,9 @@ static void rounds() {
     const uint64_t asked = r.places();
     CHECK(count(asked) == STOPS && !(asked & ~from));
     CHECK(!(due & ~asked));   // what waited one round is asked now
-    if (count(met & from) >= STOPS) CHECK(count(asked & ~met) <= NEW_PLACES);
+    const uint64_t rest = met & from & ~last & ~asked & ~s.next;   // met, not just asked, not kept for the next round
+    if (rest) CHECK(count(asked & ~met) <= NEW_PLACES);
+    if (from & ~met & ~asked) CHECK(!(asked & last & ~due & ~owed));   // the last round's come back only when due
     CHECK(!(owed & ~(asked | s.next)));   // the round before's hard ones: now or next
     for (; !r.over(); r.next()) {
       const bool find = !isFlag(r.now().way);
@@ -155,9 +157,27 @@ static void rounds() {
   }
   CHECK(count(s.found) == N_PLACES && s.rounds == 4000 && !s.trip);
   Save quit = passport(packBits(0));   // a round left before its first answer still owes what it asked
-  quit.soon = bit(3);
+  quit.soon = bitOf(3);
   Round left(Mode::FIND, quit, 5);
   CHECK(has(left.places(), 3) && has(quit.next, 3) && !quit.soon);
+}
+
+static void variety() {   // four rounds of a kid who needs no help: hardly a face twice, none every time
+  int fewest = N_PLACES;
+  for (uint32_t first = 1; first < 500; first++) {
+    Save s{};
+    uint32_t seed = first;
+    uint64_t last = 0, all = 0, every = ~0ull;
+    for (int n = 0; n < 4; n++) {
+      Round r(Mode(n % 3), s, roll(seed), last);
+      last = r.places(); all |= last; every &= last;
+      for (; !r.over(); r.next()) r.stamp(s);
+    }
+    CHECK(!every);
+    fewest = std::min(fewest, count(all));
+  }
+  printf("20 questions cover at least %d places\n", fewest);
+  CHECK(fewest >= 13);
 }
 
 static void leaving() {   // a kid who finds everything the hard way and leaves after a question or two
@@ -224,7 +244,7 @@ static void pictures() {
 }
 
 int main() {
-  ladder(); taps(); compass(); mystery(); flags(); rounds(); leaving(); trips(); book(); pictures();
+  ladder(); taps(); compass(); mystery(); flags(); rounds(); leaving(); variety(); trips(); book(); pictures();
   printf("test_whereabouts: %d checks passed\n", checks);
   return 0;
 }

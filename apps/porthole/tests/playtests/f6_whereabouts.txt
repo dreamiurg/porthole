@@ -136,22 +136,22 @@ wait 1200
 expect way=2
 ui-check where_flag1
 snap where_flag1
-tap 42 126
-wait 1600
-expect-screen where_fact
-tap 80 147
-wait 1200
-tap 42 126
-wait 1600
-expect-screen where_fact
-tap 80 147
-wait 1200
 tap 80 126
 wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 105 113
+tap 89 116
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 42 126
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 26 79
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -184,8 +184,6 @@ tap 107 115
 wait 500
 dbg show
 wait 1000
-tap 80 80
-wait 700
 tap 80 80
 wait 700
 wait 1300
@@ -282,7 +280,7 @@ expect-screen where_menu
 # a wrong flag dims, says whose it was and leaves the rest to pick from
 tap 112 64
 wait 1300
-tap 80 125
+tap 41 36
 wait 1600
 tap 80 147
 wait 1300
@@ -300,8 +298,8 @@ wait 600
 app whereabouts
 wait 1000
 expect-screen where_menu
-expect found=11
-expect gold=11
+expect found=13
+expect gold=13
 tap 80 12
 wait 600
 expect-screen launcher

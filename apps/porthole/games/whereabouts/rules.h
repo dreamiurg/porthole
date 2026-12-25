@@ -7,7 +7,7 @@
 
 namespace whereabouts {
 constexpr int STOPS = 5;        // questions a round
-constexpr int NEW_PLACES = 2;   // places not in the passport yet a round, while there are enough others to fill it
+constexpr int NEW_PLACES = 2;   // places not in the passport yet a round, while others can fill it without asking the last round's again
 constexpr int CLUES = 3;
 // Physical px on the glass; starting values, to be tuned in playtests.
 constexpr int CROWD_PX = 26, CROWD = 3, NEAR_PX = 20, NEAR_ZOOMED_PX = 12;

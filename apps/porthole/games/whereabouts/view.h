@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include "canvas.h"
+#include "generated/flags.h"
 #include "palette.h"
 #include "rules.h"
 
@@ -11,6 +12,12 @@ constexpr uint16_t SUN = rgb888_to_565(0xffd23f), GOLD = rgb888_to_565(0xf2a900)
 constexpr uint16_t MINT = rgb888_to_565(0x7fdcc4), SLATE = rgb888_to_565(0x3c5476), GREY = rgb888_to_565(0xb9c3cf);
 
 struct Label { const char* text; uint16_t fill; };
+struct Flags {                                           // the last ones unpacked; Game keeps them, in PSRAM
+  uint16_t px[3][FLAG_W * FLAG_H];
+  int8_t place[3] = {-1, -1, -1};
+  uint8_t next = 0;
+};
+void keepFlags(Flags& f);                                // before any flag is drawn
 canvas::Box pill(const char* text, uint16_t ink, int cy, int maxW = 330);   // words on the dark; what is bright is a button
 void button(const Label& l, const canvas::Box& b, bool down);
 void flag(int place, int cx, int cy, int w, bool dim = false);          // 4:3, w up to FLAG_W

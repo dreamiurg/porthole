@@ -86,25 +86,33 @@ void Globe::hand(const Input& in, uint32_t ms) {
   int dx = in.x - in.downX, dy = in.y - in.downY;
   const bool pulls = in.down && dx * dx + dy * dy >= DRAG * DRAG;
   if (ms_ - goAt_ < goMs_) {   // on its way: a drag takes over, but a zoom gets there first
-    grab(in.x, in.y);
+    met_ = true;
     if (!pulls || from_.zoom != to_.zoom) return;
     goMs_ = 0;
   }
+  if (met_) grab(in.x, in.y);   // the drag starts from where it got to
+  met_ = false;
   held_ = in.down;
   if (pulls) dragged_ = true;
-  const float deg = DEGREES_PX / down_.zoom;
   dx = in.x - grabX_; dy = in.y - grabY_;
   if (!dragged_) return;
-  if (in.down && (in.x != in.px || in.y != in.py)) {
-    turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
-    // The speed of the last moves, for the flick.
-    const float rate = 1000.f / std::clamp<uint32_t>(ms - ms_, 10, 100);
-    spinX_ += (-(in.x - in.px) * deg * rate - spinX_) * 0.5f;
-    spinY_ += ((in.y - in.py) * deg * rate - spinY_) * 0.5f;
-  } else if (in.down) { spinX_ *= 0.7f; spinY_ *= 0.7f; }   // held still before it is let go: no flick
+  if (in.down) pull(in, dx, dy, ms);
   if (in.released) {
     const float slower = std::min(1.f, FLICK_MAX / std::max(1.f, hypotf(spinX_, spinY_)));
     spinX_ *= slower; spinY_ *= slower;
+  }
+}
+
+void Globe::pull(const Input& in, int dx, int dy, uint32_t ms) {   // the land follows; its speed is for the flick
+  const float deg = DEGREES_PX / down_.zoom;
+  if (in.x != in.px || in.y != in.py) {
+    turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
+    const float rate = 1000.f / std::clamp<uint32_t>(ms - ms_, 10, 100);
+    spinX_ += (-(in.x - in.px) * deg * rate - spinX_) * 0.5f;
+    spinY_ += ((in.y - in.py) * deg * rate - spinY_) * 0.5f;
+  } else {   // held still before it is let go: no flick
+    const float left = hypotf(spinX_, spinY_) < STILL ? 0 : 0.7f;
+    spinX_ *= left; spinY_ *= left;
   }
 }
 }  // namespace whereabouts

@@ -61,7 +61,8 @@ Pixel numbers are on the 480 px glass and are starting values: tune them in play
   from the date, so two boards get the same trip. When the board does not know the date it is a "Surprise trip" with
   its own random pick. No streaks: a missed day loses nothing.
 - **Places come back.** A place that needed the glow or all three clues returns within the next two rounds. A round
-  holds at most two places the kid has never met.
+  holds at most two places the kid has never met, unless that would mean asking again a place from the round just
+  finished that is not due: then new places fill the round instead (playtest feedback).
 - **Packs.** Pack 2 opens when 14 of pack 1's 20 places are found.
 
 ## First release content: 40 countries
@@ -100,8 +101,8 @@ questions in ten are found on the first or second tap; kids open it again on ano
 
 ## Settled while building
 
-- **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds from the
-  round where five places have been met. New places come from the six easiest not met yet.
+- **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds once
+  enough other places have been met. New places come from the six easiest not met yet.
 - **The trip of the day stays in pack 1**, the only pack every passport has open, so two boards always match. It goes
   eastward round the globe, so its line never doubles back. It may hold more than two new places: it is the same for all.
 - **Flags that are easy to mix up are never offered together**: Australia and New Zealand, Poland and Indonesia,
@@ -112,3 +113,10 @@ questions in ten are found on the first or second tap; kids open it again on ano
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
 - **Once a place glows, taps no longer zoom**: the third miss ends the search.
+- **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the
+  others move, or let the tap through (playtest feedback).
+- **Along the arrow the words may say north-east**, and so on: the two always agree. With no arrow at the place they are
+  the four plain ones.
+- **A flag question's countries come back** 5 seconds after they were turned out of sight. A finger that rests longer
+  than 4 seconds picks nothing.
+- **Gold is for a first tap at any time**: a later find that takes more taps never takes it away.
