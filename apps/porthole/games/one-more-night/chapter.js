@@ -280,13 +280,15 @@ const chapter = {};
 
   function islandScenes(s) {
     const has = id => s.clues.includes(id);
+    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Pico! Our story starts in Lisbon, but we can take the ferry first.”';
     const crossing = [['Board the ferry','ferry','ferry','Ferry'],['Read the chart','islands','chart','Chart']];
     return {
       madalena: {
         art:'port:0', portrait:'map', title:'Madalena · Pico', hint:'Ferry to Horta',
         body:has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
-          : '“The ferry goes to Horta. They have room for two. What about my bags?”',
-        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']] : crossing,
+          : early,
+        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']]
+          : [[has('letter')?'Return to Lisbon':'Start the story','@lisbon'],['Board the ferry','ferry']],
       },
       deckhand: {
         art:'clues:1', title:'The deckhand', crop:34,

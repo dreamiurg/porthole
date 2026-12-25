@@ -41,10 +41,10 @@ for(const [key,scene] of [['Atlantic','atlantic'],['Islands','islands']]){
   card(key+'Notes',scene,1,2);
 }
 card('FreeNotes','islands',1);
-for(const [suffix,n] of [['Early',0],['',2]]){
-  card('Pico'+suffix,'madalena',0,n);
-  card('Port'+suffix,'madalena',1,n);
-}
+card('PicoEarly','madalena');
+card('PicoLetter','madalena',0,1);
+card('Pico','madalena',0,2);
+card('Port','madalena',1,2);
 card('Crew','deckhand');
 card('Ferry','ferry');
 card('HortaEarly','horta');

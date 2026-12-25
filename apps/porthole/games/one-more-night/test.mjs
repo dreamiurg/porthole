@@ -222,7 +222,8 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
     const {body,voice,note}=pages[id];
     assert.doesNotMatch([body,voice,note].join(' '), spoiler);
   }
-  assert.ok(!pages.madalena.options.some(([,to])=>to==='deckhand'));
+  assert.match(pages.madalena.body,/story starts in Lisbon/);
+  assert.equal(pages.madalena.options.map(([,to])=>to).join(),'@lisbon,ferry');
   travel(trip,'horta');
   travel(trip,'lisbon');
   assert.equal(trip.scene,'arrival');

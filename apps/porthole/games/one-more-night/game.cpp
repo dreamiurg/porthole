@@ -125,6 +125,8 @@ void Game::enter(const AppEnter& e) {
     if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
+    // Older saves could rest on a second page here that a new player no longer has.
+    if (save_.trip.at.scene == Scene::Madalena && !save_.trip.has(Trip::TILE)) save_.trip.at.page = 0;
     break;
   }
   overlay_ = Card::Count;

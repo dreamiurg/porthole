@@ -87,7 +87,7 @@ enum class Card : uint16_t {
   IslandsNotes,
   FreeNotes,
   PicoEarly,
-  PortEarly,
+  PicoLetter,
   Pico,
   Port,
   Crew,
@@ -590,7 +590,7 @@ enum class Command : uint8_t {
   Choice9,
   Count
 };
-constexpr uint32_t LAYOUT = 1861198157u;
+constexpr uint32_t LAYOUT = 2629447753u;
 inline constexpr const char* LEADS[] = {"intro","letter","favor","home","workshop","lisbon","islands","ferry","ashore","camera","window","mural","horta","return","report","finished","ashore","finished"};
 inline constexpr const char* SCENES[] = {"arrival","letter","favor","lisbon","cafe","tram","studio","photo","diary","pieces","tiles","globe","atlantic","islands","madalena","deckhand","ferry","horta","boat","balcony","caught","harbour","paint","report","rethink","compare","ending","gift","north","menu","journal","pattern","keepsake","postcard","reset"};
 }

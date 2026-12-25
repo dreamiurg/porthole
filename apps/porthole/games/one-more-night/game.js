@@ -219,7 +219,7 @@
       },name,'');
     }
     // These destinations are already visible in the close-up before Explore.
-    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
+    const detail={lisbon:'sign',madalena:has('tile')?'deck':'',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
     if (detail) {
       const [label,to]=s.scene==='tram' ? chapter.scenes(s).lisbon.options[0] : page.options[0];
       spot(label,()=>visit(to),detail,'');

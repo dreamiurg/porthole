@@ -65,7 +65,9 @@ Card Trip::town() const {
       return plus(C::StreetGuide, 2 * at.page + has(WALL));
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
-    case S::Madalena: return plus(has(TILE) ? C::Pico : C::PicoEarly, at.page);
+    case S::Madalena:
+      if (!has(TILE)) return has(LETTER) ? C::PicoLetter : C::PicoEarly;
+      return plus(C::Pico, at.page);
     case S::Deckhand: return C::Crew;
     default: break;
   }

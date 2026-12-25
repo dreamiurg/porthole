@@ -501,6 +501,9 @@ void earlyTravel() {
   t.go(S::Favor);
   t.travel(S::Horta);
   CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoLetter);
+  t.back();
   t.travel(S::Lisbon);
   CHECK(t.card() == C::StreetGuide);
   t.next();
@@ -1233,6 +1236,20 @@ void again(Console& c, Cmd cmd) {
   CHECK(shown == c.game.screenName() && panel[0] == pixel);
 }
 
+// Before the tile, Madalena once had a second page. A save resting there opens on the one that is left.
+void oldMadalena() {
+  Save s = northAt(C::N_tart);
+  s.north.active = 0;
+  s.trip = Trip{};
+  s.trip.travel(S::Madalena);
+  s.trip.at.page = 1;
+  seal(s);
+  Console c;
+  c.open(&s);
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+}
+
 void northDoubleTap() {
   int turned = 0;
   for (auto s = northAt(C::N_tart); s.north.card(false) != C::N_end; s.north.next()) {
@@ -1569,6 +1586,7 @@ int main() {
   crossing(console);
   returnHome(console);
   detour();
+  oldMadalena();
   northDoubleTap();
   northCrossing();
   northRoad();
