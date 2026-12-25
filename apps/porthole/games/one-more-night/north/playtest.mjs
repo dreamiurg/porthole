@@ -9,7 +9,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const beats=runInNewContext(readFileSync(new URL('story.js',import.meta.url),'utf8')+';northStory');
 const actions={
   ducks:'down left up right down right up left down left down'.split(' ').map(d=>'Swim '+d),quiet:['Look back at Jón'],envelope:['Tickets','Photo','Read the note'],
-  globe:['North of Lisbon',[235,216]],
+  globe:['Find Iceland',[235,216]],
   towns:['Akureyri',[287,251],[269,279]],heart:['Bakery','Keep looking','Heart light'],
   crew:['Left sailor','Right sailor','Middle sailor','Left sailor'],
   road:['west','west','west','valley','valley','bridge','east','east','east','river','bay','bay'].map(x=>'Turn the '+x+' road').concat('Drive to the falls'),

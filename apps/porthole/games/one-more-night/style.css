@@ -55,6 +55,8 @@ noscript{position:absolute;top:220px;left:100px}
 #hud .key,#hud .spot{position:absolute;transform:translate(-50%,-50%)}
 .key{width:72px;height:72px;top:112px;left:108px;border-radius:50%;z-index:3}
 .key.right{left:372px}
+:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key{left:80px;top:117px}
+:is([data-scene="globe"],[data-scene="atlantic"],[data-scene="islands"])[data-page="0"] .key.right{left:400px}
 [data-scene="arrival"][data-page="0"] .key:not(.right),
 [data-scene="lisbon"][data-page="1"] .key:not(.right){left:99px;top:117px}
 [data-scene="lisbon"][data-page="1"] .key.right{left:381px;top:117px}

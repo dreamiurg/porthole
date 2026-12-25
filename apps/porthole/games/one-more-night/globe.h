@@ -1,4 +1,5 @@
-// The orthographic world view. The game supplies Back and Notes with the backdrop.
+// The orthographic world view. The game supplies Back and Notes with the backdrop. The map gets the glass: the goal sits
+// at the top edge, one hint or name at the bottom edge.
 #pragma once
 #include <memory>
 #include "earth.h"
@@ -6,6 +7,8 @@
 #include "services.h"
 
 namespace island {
+int edgeWidth(const char* text);   // of its lines at the bottom edge, px
+
 class Globe {
  public:
   enum Result { NONE, MISS, INSPECT, SPIN, PORTUGAL, ICELAND };
@@ -16,6 +19,7 @@ class Globe {
   Result update(const Input& in, uint32_t ms);
   void draw(uint32_t ms) const;
   const char* country() const;
+  bool gliding() const { return glide_.moving(); }   // by itself, after a flick
 
  private:
   struct Paint;
@@ -23,11 +27,17 @@ class Globe {
   earth::Earth earth_;
   float startLon_, startLat_;
   earth::Earth::Spot pin_, island_;
-  bool visible_, turning_, islandVisible_;
+  earth::Glide glide_;
+  bool visible_, turning_, islandVisible_, caught_;
+  bool touched_, dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it
   uint8_t picked_;
+  uint32_t ms_, touchAt_;
+  const char* hint() const;
+  void remind(const Input& in);
   void turn(float lon, float lat);
   void drawIceland() const;
   Result pickIceland(int x, int y);
-  Result pick(int x, int y, bool linkTap);
+  Result pick(int x, int y);
+  Result goal();
 };
 }  // namespace island

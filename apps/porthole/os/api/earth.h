@@ -57,4 +57,19 @@ class Earth {
   std::unique_ptr<Map> map_;
   float lon_ = 0, lat_ = 0, zoom_ = 1;
 };
+
+// How a globe moves by itself after a flick, the same in every game: on at the finger's speed, a very little, and it
+// stands in under half a second. In degrees as at zoom 1; closer, divide by the zoom.
+class Glide {
+ public:
+  static constexpr float PULL = 0.75f;   // degrees for a logical px of drag: the land stays under the finger
+  void follow(int dx, int dy, uint32_t ms);   // every frame of a drag: the logical px since the last one, ms ago
+  Earth::Geo step(uint32_t ms);               // let go: how far it turns by itself in that time
+  void stop() { lon_ = lat_ = 0; }            // a touch stops it at once
+  bool moving() const { return lon_ != 0 || lat_ != 0; }
+  bool fast() const;                          // too fast to have meant a tap on it
+
+ private:
+  float lon_ = 0, lat_ = 0;   // degrees a second
+};
 }  // namespace earth

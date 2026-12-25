@@ -53,7 +53,7 @@ const {start, restore, turn, swap, record, travel, back, goal, leads, scenes, fo
 
 const land=readFileSync(new URL('land.js',import.meta.url),'utf8');
 const atlas=readFileSync(new URL('atlas.js',import.meta.url),'utf8');
-const {globe,names,atlasHit}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit})');
+const {globe,names,atlasHit,atlasGlide}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit,atlasGlide})');
 
 test('the street characters change pose on the pixel grid and use only defined ink', () => {
   const draw=runInNewContext(readFileSync(new URL('street.js',import.meta.url),'utf8')+'\nstreetLife');
@@ -72,6 +72,20 @@ test('the street characters change pose on the pixel grid and use only defined i
   }
   for (const art of ['alfama:0','coast:0','port:0']) {
     assert.notDeepEqual(pixels(art,14),pixels(art,40));
+  }
+});
+
+test('a flick turns the globe on a very little, at any frame rate', () => {
+  for (const frame of [8,16,68]) {
+    const glide=atlasGlide();
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    let turned=0, ms=0;
+    for (;glide.moving();ms+=frame) turned+=glide.step(frame)[0];
+    assert.ok(Math.abs(turned-10.1)<.1, frame+' ms frames: '+turned);
+    assert.ok(ms<500+frame);
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    for (let still=0;still<200;still+=frame) glide.follow(0,0,frame);
+    assert.ok(!glide.fast() && glide.step(1000)[0]<.2);
   }
 });
 

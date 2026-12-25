@@ -34,45 +34,36 @@ constexpr uint16_t PALETTE[] = {
 };
 
 int square(int x) { return x * x; }
-bool keepKey(int x, int y) {
-  return square(std::min(x, 239 - x) - 54) + square(y - 56) < 19 * 19;
+constexpr int NAME = 72;   // from a place to the middle of its name, beside it and clear of the round keys
+constexpr int KEY_X = 80, KEY_Y = 117, KEY_R = 36;   // Back, and Notes across from it, in the backdrop
+int fromKey(int x, int y) { return square(std::min(x, 480 - x) - KEY_X) + square(y - KEY_Y); }
+
+// The one gold button, at the top edge.
+void topButton(const char* title) {
+  const int w = font::textWidth(ukfont::FONT24, title), x = 240 - w / 2, left = x - 14, width = w + 28;
+  ground::mark(left, 16, width, 52);
+  gfx565::roundRect({left, 16, width, 52}, 14, INK);
+  gfx565::roundRect({left + 2, 21, width - 4, 44}, 12, rgb888_to_565(0x904d25));
+  gfx565::roundRect({left + 2, 18, width - 4, 42}, 12, CREAM);
+  gfx565::roundRect({left + 4, 20, width - 8, 38}, 10, GOLD);
+  font::text(ukfont::FONT24, title, x, 24, INK);
 }
 
-// The baked header, round buttons and "North of Lisbon". A cell outside their edges must turn with the globe.
-bool keepNorthKey(int x, int y) {
-  if (y < 45) return true;
-  x = 2 * x + 1; y = 2 * y + 1;
-  if (square(std::min(x, 480 - x) - 80) + square(y - 117) < 36 * 36) return true;
-  return square(x - std::clamp(x, 150, 330)) + square(y - std::clamp(y, 376, 416)) < 16 * 16;
+void tag(const char* title, int x, int y, uint16_t color) {
+  const int w = font::textWidth(ukfont::FONT24, title), h = font::textHeight(ukfont::FONT24, title, w, -2);
+  ground::mark(x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8);
+  gfx565::roundRect({x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8}, 9, INK);
+  font::text(ukfont::FONT24, title, x - w / 2, y - h / 2, color);
 }
 
-void north() {
-  ground::mark(211, 24, 58, 36);
-  gfx565::roundRect({211, 24, 58, 36}, 10, INK);
-  for (int y = 0; y < 15; ++y) gfx565::hline(229 - y / 2, 34 + y, 1 + y, GOLD);
-  font::text(ukfont::FONT24, "N", 242, 27, GOLD);
-}
-
-void link(bool visible) {
-  const char* title = visible ? "Portugal" : "Find Portugal";
-  int w = font::textWidth(ukfont::FONT24, title), x = 240 - w / 2;
-  int pad = visible ? 16 : 8, left = x - pad, width = w + pad * 2;
-  ground::mark(left, 91, width, 60);
-  gfx565::roundRect({left, 91, width, 60}, 14, INK);
-  gfx565::roundRect({left + 2, 96, width - 4, 52}, 12, rgb888_to_565(0x904d25));
-  gfx565::roundRect({left + 2, 93, width - 4, 50}, 12, CREAM);
-  gfx565::roundRect({left + 4, 95, width - 8, 46}, 10, GOLD);
-  font::text(ukfont::FONT24, title, x, 103, INK);
-}
-
-void caption(const char* name) {
+// One hint or name, as low as its lower corners stay on the glass.
+void edgeTag(const char* text) {
   const auto& face = ukfont::FONT24;
-  const char* text = name ? name : "Drag to spin\nTap a country";
-  int w = name ? std::min(font::textWidth(face, text), 282) : 166;
-  int h = font::textHeight(face, text, w, -2);
-  ground::mark(230 - w / 2, 357 - h / 2, w + 20, h + 10);
-  gfx565::roundRect({230 - w / 2, 357 - h / 2, w + 20, h + 10}, 11, INK);
-  font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, 362 - h / 2, MINT);
+  const int w = edgeWidth(text), h = font::textHeight(face, text, w, -2);
+  const int bottom = std::min(466, 240 + int(sqrtf(square(234) - square(w / 2 + 14))));
+  ground::mark(230 - w / 2, bottom - h - 8, w + 20, h + 8);
+  gfx565::roundRect({230 - w / 2, bottom - h - 8, w + 20, h + 8}, 11, INK);
+  font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, bottom - h - 4, MINT);
 }
 
 void islandRing(int x, int y) {
@@ -91,11 +82,10 @@ void pin(int x, int y, uint16_t color) {
   gfx565::circle(x, y, 8, color);
 }
 
-void marker(int x, int y) {
-  ground::mark(std::min(x, 240) - 1, 118, abs(x - 240) + 5, y - 118);
-  for (int i = 0; i < y - 118; i++)
-    gfx565::hline(239 + (x - 240) * i / (y - 118), 118 + i, 4, CREAM);
-  pin(x, y, rgb888_to_565(0xf54432));
+// Where a place shows free of the edges and the round keys.
+bool clear(const Earth::Spot& s) {
+  return s.front && s.y > 104 && s.y < 396 && square(s.x - 240) + square(s.y - 240) < square(190) &&
+         fromKey(s.x, s.y) > square(KEY_R + 28);
 }
 }  // namespace
 
@@ -106,7 +96,7 @@ struct Globe::Paint : Look {
   explicit Paint(bool north) : Look(PALETTE, PORTUGAL_ID), iceland(north) {
     for (int i = 0; i < 512; ++i) sine[i] = sinf(i * (360 * RAD / 512));
   }
-  bool keep(int x, int y) const override { return iceland ? keepNorthKey(x, y) : keepKey(x, y); }
+  bool keep(int x, int y) const override { return fromKey(2 * x + 1, 2 * y + 1) < square(KEY_R); }
   float wave(float x) const { return sine[int(x * (512 / (360 * RAD))) & 511]; }
   uint8_t land(uint8_t, int x, int y) const override {
     // Keep the geography and texture in the same coordinates as atlas.js.
@@ -128,6 +118,16 @@ struct Globe::Paint : Look {
   }
 };
 
+// Up to 250 px on a line. A longer text takes two even lines, which sit lower than a full one with a short tail.
+int edgeWidth(const char* text) {
+  const auto& face = ukfont::FONT24;
+  int w = font::textWidth(face, text);
+  if (w <= 250) return w;
+  w = 250;
+  while (font::wrap(face, text, w - 8, nullptr, 0) <= 2) w -= 8;
+  return w;
+}
+
 Globe::Globe() = default;
 Globe::~Globe() = default;
 
@@ -135,7 +135,9 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   close();
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
-  turning_ = false;
+  turning_ = caught_ = touched_ = dragged_ = tapped_ = false;
+  ms_ = touchAt_ = 0;
+  glide_.stop();
   turn(-11, iceland ? 16 : 21);
   startLon_ = earth_.lon();
   startLat_ = earth_.lat();
@@ -147,36 +149,53 @@ void Globe::turn(float lon, float lat) {
   earth_.turn(lon, lat);
   picked_ = 0;
   pin_ = earth_.spot(-9.1498f, 38.72509f);
-  if (!paint_->iceland) {
-    visible_ = pin_.front && abs(pin_.x - 240) < 76 && pin_.y > 160 && pin_.y < 274;
-    return;
-  }
-  auto clear = [](const Earth::Spot& s) { return s.front && abs(s.x - 240) < 110 && s.y > 132 && s.y < 274; };
   island_ = earth_.spot(-19, 65);
-  islandVisible_ = clear(island_);
+  islandVisible_ = paint_->iceland && clear(island_);
   visible_ = !islandVisible_ && clear(pin_);
 }
 
 const char* Globe::country() const { return earth_.isOpen() && picked_ ? NAMES[picked_] : nullptr; }
 
+// Iceland needs directions, not only the moves.
+const char* Globe::hint() const {
+  if (!paint_->iceland) return !dragged_ ? "Drag to spin" : !tapped_ ? "Tap a country" : nullptr;
+  if (islandVisible_) return "Tap the island";
+  if (!touched_) return "North of Lisbon";
+  return earth_.lat() < 36 ? "Drag down to go north" : nullptr;
+}
+
+// Left alone for a while, the hint is back.
+void Globe::remind(const Input& in) {
+  if (in.down || in.released) touchAt_ = ms_;
+  if (in.pressed) touched_ = true;
+  if (ms_ - touchAt_ < 15000) return;
+  touched_ = false;
+  picked_ = 0;
+  if (dragged_ && tapped_) dragged_ = tapped_ = false;
+}
+
 Globe::Result Globe::pickIceland(int x, int y) {
-  if (y < 90) { picked_ = 0; return MISS; }
   if (picked_ == ICELAND_ID) return ICELAND;
-  if (visible_ && abs(y - pin_.y) < 23 && abs(x - pin_.x - (pin_.x < 240 ? 80 : -80)) < 60)
+  if (visible_ && abs(y - pin_.y) < 23 && abs(x - pin_.x - (pin_.x < 240 ? NAME : -NAME)) < 60)
     picked_ = PORTUGAL_ID;
   const int dx = x - island_.x, dy = y - island_.y;
-  const bool tag = abs(dx - (island_.x < 240 ? 80 : -80)) <= 54 && abs(dy) <= 23;
+  const bool tag = abs(dx - (island_.x < 240 ? NAME : -NAME)) <= 54 && abs(dy) <= 23;
   if (islandVisible_ && (square(dx) + square(dy) <= square(34) || tag)) return ICELAND;
   return picked_ ? INSPECT : MISS;
 }
 
-Globe::Result Globe::pick(int x, int y, bool linkTap) {
-  if (paint_->iceland && linkTap) { turn(-16, 59); return SPIN; }
-  if (linkTap) {
+Globe::Result Globe::goal() {
+  if (paint_->iceland) {
+    if (islandVisible_) return ICELAND;
+    turn(-16, 59);
+  } else {
     if (visible_) return PORTUGAL;
     turn(-11, 21);
-    return SPIN;
   }
+  return SPIN;
+}
+
+Globe::Result Globe::pick(int x, int y) {
   if (x < 0 || y < 0 || x >= 480 || y >= 480) return MISS;
   picked_ = earth_.pick(x, y);
   if (paint_->iceland) return pickIceland(x, y);
@@ -185,45 +204,43 @@ Globe::Result Globe::pick(int x, int y, bool linkTap) {
   return picked_ ? INSPECT : MISS;
 }
 
-Globe::Result Globe::update(const Input& in, uint32_t) {
+Globe::Result Globe::update(const Input& in, uint32_t ms) {
   if (!earth_.isOpen()) return NONE;
-  bool linkTap = paint_->iceland ? in.tapIn(45, 120, 70, 23) : in.tapIn(visible_ ? 57 : 50, 28, visible_ ? 46 : 60, 23);
-  if (in.pressed) { startLon_ = earth_.lon(); startLat_ = earth_.lat(); turning_ = false; }
+  const uint32_t dt = ms - ms_;
+  ms_ = ms;
+  remind(in);
+  const bool goalTap = in.tapIn(47, 3, 66, 22);
+  if (in.pressed) {
+    startLon_ = earth_.lon(); startLat_ = earth_.lat();
+    caught_ = glide_.fast();
+    turning_ = false;
+    glide_.stop();
+  }
   int dx = in.x - in.downX, dy = in.y - in.downY;
   if (in.down && (turning_ || square(dx) + square(dy) >= 9)) {
     bool start = !turning_;
-    turning_ = true;
-    if (start || in.x != in.px || in.y != in.py) turn(startLon_ - dx * .93f, startLat_ + dy * .93f);
+    turning_ = dragged_ = true;
+    if (start || in.x != in.px || in.y != in.py) turn(startLon_ - dx * Glide::PULL, startLat_ + dy * Glide::PULL);
+    glide_.follow(in.x - in.px, in.y - in.py, dt);
     return start ? SPIN : NONE;
   }
+  if (!in.down && glide_.moving()) {
+    const Earth::Geo by = glide_.step(dt);
+    turn(earth_.lon() + by.lon, earth_.lat() + by.lat);
+  }
   if (!in.tap || turning_) return NONE;
-  return pick(in.x * 3 + 1, in.y * 3 + 1, linkTap);
+  if (goalTap) return goal();
+  if (caught_) return NONE;   // it stopped the globe
+  const Result result = pick(in.x * 3 + 1, in.y * 3 + 1);
+  if (result == INSPECT) tapped_ = true;
+  return result;
 }
-
-namespace {
-void tag(const char* title, int x, int y, uint16_t color) {
-  const int w = std::min(font::textWidth(ukfont::FONT24, title), 280);
-  const int h = font::textHeight(ukfont::FONT24, title, w, -2);
-  ground::mark(x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8);
-  gfx565::roundRect({x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8}, 9, INK);
-  font::textBox({&ukfont::FONT24, int16_t(w), int16_t(h), -2, font::Align::CENTER},
-                title, x - w / 2, y - h / 2, color);
-}
-}  // namespace
 
 void Globe::drawIceland() const {
-  if (islandVisible_ || visible_) {
-    int x = islandVisible_ ? island_.x : pin_.x, y = islandVisible_ ? island_.y : pin_.y;
-    int side = x < 240 ? 1 : -1;
-    const int radius = islandVisible_ ? 24 : 13;
-    ground::mark(x - 40, y - 2, 80, 4);
-    gfx565::rect(side > 0 ? x + radius : x - 40, y - 2, 40 - radius, 4, CREAM);
-    if (islandVisible_) islandRing(x, y);
-    else pin(x, y, PICKED);
-    tag(islandVisible_ ? "Iceland" : "Portugal", x + side * 80, y, islandVisible_ ? GOLD : CREAM);
-  }
-  const char* hint = islandVisible_ ? "Tap the island" : earth_.lat() < 36 ? "Drag down to go north" : "Drag to spin Earth";
-  tag(country() ? country() : hint, 240, 320, MINT);
+  if (!islandVisible_ && !visible_) return;
+  const auto& [x, y, front] = islandVisible_ ? island_ : pin_;
+  tag(islandVisible_ ? "Iceland" : "Portugal", x + (x < 240 ? NAME : -NAME), y, islandVisible_ ? GOLD : CREAM);
+  if (islandVisible_) islandRing(x, y); else pin(x, y, PICKED);
 }
 
 void Globe::draw(uint32_t) const {
@@ -231,10 +248,10 @@ void Globe::draw(uint32_t) const {
   uint8_t lit[std::size(NAMES)] = {};
   lit[picked_] = CHOSEN;
   earth_.draw(picked_ ? lit : nullptr);
-  if (paint_->iceland) return drawIceland();
-  if (visible_) marker(pin_.x, pin_.y);
-  link(visible_);
-  north();
-  caption(country());
+  if (paint_->iceland) drawIceland();
+  else if (visible_) pin(pin_.x, pin_.y, rgb888_to_565(0xf54432));
+  if (paint_->iceland) topButton(islandVisible_ ? "Iceland" : "Find Iceland");
+  else topButton(visible_ ? "Portugal" : "Find Portugal");
+  if (const char* words = country() ? country() : hint()) edgeTag(words);
 }
 }  // namespace island

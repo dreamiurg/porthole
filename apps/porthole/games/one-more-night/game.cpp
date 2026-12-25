@@ -352,7 +352,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     const bool unseen = blank();
     if (!fill() || unseen) return hold(in);
   }
-  if (!in.down && !in.released) album_.prefetch();
+  if (!in.down && !in.released && !globe_.gliding()) album_.prefetch();   // nothing holds up the glide
   if (save_.north.active) return northInput(in);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
