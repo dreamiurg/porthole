@@ -1249,6 +1249,4 @@ int main(int argc, char** argv) {
   endRecord();
   return 0;
 }
-#ifdef __EMSCRIPTEN__
-#error "deliberate browser-only break"
-#endif
+// throwaway: the break is out, and this line keeps the pull request touching only host/
