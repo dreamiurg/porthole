@@ -169,7 +169,8 @@ The native simulator reads `build/host/island.bin` by default. Set `PORTHOLE_ISL
 to use another file. To try first launch, set `PORTHOLE_ISLAND_SD` to an empty directory
 and `PORTHOLE_ISLAND_SOURCE` to the [release directory](docs/one-more-night/design.md#releasing-the-art-pack)
 or a local combined file. This mode uses the same
-size and SHA-256 checks as the board. The WebAssembly simulator has no card reader.
+size and SHA-256 checks as the board. The [browser emulator](docs/one-more-night/native.md#browser-emulator)
+can mount the same pack in memory. The regular launcher skips Island to avoid a download.
 
 A manually supplied `/porthole/island.bin` is still a read-only fallback when
 no usable versioned copy exists. Local builds must match the firmware layout.

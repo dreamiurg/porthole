@@ -429,7 +429,7 @@ web: $(KIWI_H)
 	mkdir -p build/web
 	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
-	  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8
+	  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,FS,ENV
 
 # PlatformIO exits 0 on its own "Warning!" lines (an unknown platformio.ini option, say); the wrapper fails on them.
 firmware:

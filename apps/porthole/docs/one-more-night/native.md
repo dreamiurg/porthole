@@ -272,4 +272,39 @@ suspend. An optional 8 KiB DMA buffer is returned on close or recall.
 Verify peak memory, card latency, touch,
 sleep and remount, and event delivery on hardware. This review covers
 the native simulator, the standalone HTML and a successful firmware build.
-The shared WebAssembly launcher has no card reader and omits Island.
+The shared WebAssembly launcher omits Island until a virtual card is mounted.
+
+## Browser emulator
+
+Build with `make web`. The direct player supplies a matching combined pack
+(the index, Portugal and Iceland in order). In Emscripten's `preRun`, write
+its bytes to `/island.bin` with `Module.FS.writeFile` and set
+`Module.ENV.PORTHOLE_ISLAND_PACK` to that path. After the guest starts,
+send `do app island` through `web_cmd`. The shell loads the same chapters
+and touch maps as the board. Without the variable, boot still shows
+the regular games and the page needs no Island data.
+
+Before copying the guest's game save from memory, send `checkpoint` to flush
+the last input. Only a browser with the pack mounted starts without the
+default guest's break. No device settings or save formats change.
+
+![Direct player in a browser, Portugal and Iceland](web-player.png)
+
+On a WebAssembly build from `1d66bfd6` with the virtual card change and
+pack `d3577d0766a92cbd`, a separate tester played as Kit, an eight-year-old
+first-time reader. The goal was to explore from a link and find a second
+place. At 800 × 800, Begin (475,670) led to Lisbon. A reload kept the letter.
+Kit tried the wrong country, spun the globe and found the way back. The gap
+between buttons did nothing and a double tap opened Iceland once. The café
+briefly looked familiar until the postcard explained the connection.
+On a fresh visit Kit tapped (447,667), doubled (370,654), opened the bag
+(611,194), chose Iceland (398,468), began (432,664) and viewed the mail
+(283,681). Reload returned to the postcard. Neither chapter needed a profile
+or a trip through the launcher.
+
+An early reload could bring back the previous chapter during the normal
+five-second write interval. With the checkpoint, the tester reloaded
+about 230 ms after tapping (355,665) and kept the Lisbon postcard.
+Reloading Iceland's mail and switching back to Portugal before another
+reload also restored the correct scene. A 17-minute simulated session
+kept the adventure open.

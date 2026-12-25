@@ -88,9 +88,6 @@ void pollPack() {
 assets::Reader* openPack(bool& manual) {
   if (status.busy()) return nullptr;
   status = {};
-#ifdef __EMSCRIPTEN__
-  return nullptr;
-#else
   if (const char* sd = root()) {
     struct stat info;
     if (stat(sd, &info) || !S_ISDIR(info.st_mode)) return nullptr;
@@ -102,7 +99,6 @@ assets::Reader* openPack(bool& manual) {
   const char* path = getenv("PORTHOLE_ISLAND_PACK");
   static assets::Reader reader;
   return reader.open(fopen(path ? path : "build/host/island.bin", "rb")) ? &reader : nullptr;
-#endif
 }
 void closePack(assets::Reader* pack) { if (pack) pack->close(); }
 }  // namespace island

@@ -768,7 +768,10 @@ static void runServe() {
 #ifdef __EMSCRIPTEN__
 // The browser build (make web, a release asset that porthole.games plays): the page sends --serve commands through web_cmd and paints web_frame, the
 // panel as RGBA, every animation frame.
-extern "C" EMSCRIPTEN_KEEPALIVE void web_cmd(const char* line) { serveLine(line); }
+extern "C" EMSCRIPTEN_KEEPALIVE void web_cmd(const char* line) {
+  if (!strcmp(line, "checkpoint")) g_shell.checkpoint();
+  else serveLine(line);
+}
 extern "C" EMSCRIPTEN_KEEPALIVE const uint8_t* web_frame() {
   static uint8_t rgba[gfx565::W * gfx565::H * 4];
   uint8_t* p = rgba;
@@ -1225,7 +1228,9 @@ int main(int argc, char** argv) {
   g_lan.apart = args.script != nullptr;   // a script plays alone: playtests run side by side and must not meet on the radio
 #endif
 #ifdef __EMSCRIPTEN__
-  mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore's saves, in the page's memory: gone on reload
+  mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore lives in this tab's memory.
+  // Keep the standalone adventure open through a whole chapter, even past the guest's 15-minute break.
+  if (getenv("PORTHOLE_ISLAND_PACK")) shell::saveLimitsOn(g_store, false);
 #endif
   if (!startRecord(args.log)) return 2;
   boot(false);
