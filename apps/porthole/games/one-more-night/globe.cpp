@@ -167,6 +167,7 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
   turning_ = caught_ = dragged_ = tapped_ = false;
+  pressed_ = {};
   held_ = Held::NONE;
   slid_ = 0;
   ms_ = touchAt_ = 0;

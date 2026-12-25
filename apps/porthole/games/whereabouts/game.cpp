@@ -40,6 +40,10 @@ bool on(const canvas::Box& b, bool (*test)(const Input&, const ui::Box&), const 
 }
 bool tapped(const Input& in, const canvas::Box& b) { return on(b, ui::clicked, in); }
 bool pressed(const Input& in, const canvas::Box& b) { return on(b, ui::pressing, in); }
+bool began(const Input& in, const canvas::Box& b) {   // the finger went down there
+  const int x = in.downX * 3 + 1, y = in.downY * 3 + 1;
+  return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
+}
 template <int N> int which(const canvas::Box (&boxes)[N], bool (*test)(const Input&, const canvas::Box&), const Input& in) {
   int hit = -1;
   for (int i = 0; i < N; i++) if (test(in, boxes[i])) hit = i;   // all of them asked: the UI audit hears of each
@@ -224,7 +228,7 @@ void Game::howTo() {   // the globe sways behind the card: it turns
 
 void Game::menu() {
   const int hit = which(view::MENU, tapped, in_);
-  if (hit < 0) return;
+  if (hit < 0 || !in_.tap) return;   // or a drag along it
   if (hit == 4) { page_ = 0; show(Screen::COVER); return; }
   begin((Mode)hit);
   const Question& q = round_->now();   // not one the globe already shows: that would be no question
@@ -264,13 +268,16 @@ bool Game::zoomedOut() {
   return true;
 }
 
+bool Game::onButton() const {   // the finger went down on one and slipped off: no answer about the land behind it
+  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || (onOut_ && began(in_, view::ZOOM_OUT));
+}
+
 bool Game::meant() const {   // a tap that may be an answer
-  return in_.tap && !signTouch_ && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
+  return in_.tap && !signTouch_ && !onButton() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 bool Game::onWords() const {
-  const int x = in_.downX * 3 + 1, y = in_.downY * 3 + 1;
-  auto in = [&](const canvas::Box& b) { return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; };
+  auto in = [this](const canvas::Box& b) { return began(in_, b); };
   if (!in(asked_) && !(*said_ && in(told_)) && (round_->zoomed() || *said_ || !in(view::DOTS))) return false;
   return !round_->on(globe_.pressed().near, globe_.pressed().n);   // what lies under words hides nothing: a tap on the place itself counts
 }
@@ -358,7 +365,8 @@ void Game::alone() {   // nobody touched the glass for a while
 
 void Game::pickOnGlobe() {
   const auto& [at, near, n] = globe_.pressed();
-  if (globe_.dragged() && !under(near, n) && !round_->on(near, n)) return;   // a short pull at the sea
+  const bool there = round_->now().way == Way::FLAG_ON_MAP ? round_->lit(near, n) >= 0 : under(near, n) || round_->on(near, n);
+  if (globe_.dragged() && !there) return;   // a short pull at the sea
   if (round_->now().way == Way::FLAG_ON_MAP) {
     const int i = round_->lit(near, n);
     if (i < 0) { say("Tap one with a ring!"); return; }

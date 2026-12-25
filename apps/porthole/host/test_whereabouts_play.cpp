@@ -264,6 +264,28 @@ static void crowded() {   // where small countries crowd, a wobbly tap still mea
   CHECK(asked > 800 && !other);
 }
 
+static void offButtons(Kid& k) {   // a drag along a button of the menu starts nothing, and a slip off one over the globe answers nothing
+  k.have = false;
+  k.enter();
+  const auto& b = view::MENU[0];
+  for (int slip : {9, 20, 45}) {
+    const int x = (b.x0 + 9) / 3, y = (b.y0 + b.y1) / 6;
+    if (x + slip >= b.x1 / 3) continue;
+    for (int i = 0; i <= slip; i++) k.touch(x + i, y);
+    k.lift(x + slip, y); k.wait(600);
+    CHECK(k.at("where_menu"));
+  }
+  k.tap(view::MENU[2]); k.wait(1500); k.tap(view::RIGHT); k.wait(1500);
+  if (k.r().now().way != Way::MYSTERY || !k.at("where_hunt")) { printf("no mystery: %s\n", k.g.screenName()); CHECK(false); }
+  const int before = k.r().misses();
+  for (int x = view::CLUE_AGAIN.x0 / 3 + 3; x < view::CLUE_AGAIN.x1 / 3; x += 4) {
+    k.touch(x, 44); k.touch(x, 47); k.touch(x, 50);
+    k.lift(x, 50); k.wait(1200);
+    CHECK(k.r().misses() == before && k.at("where_hunt"));
+  }
+  k.g.leave();
+}
+
 static void shortPull(Kid& k) {   // a pull that ends within a tap's reach, at the sea, is no answer
   k.have = false;
   k.enter();
@@ -614,7 +636,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); crowded(); shortPull(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }
