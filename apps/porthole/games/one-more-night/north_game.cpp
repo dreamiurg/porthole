@@ -31,7 +31,8 @@ void Game::loadNorth(bool forward) {
   }
   forward_ = forward;
   message_ = nullptr;
-  opened_ = ms_;
+  opened_ = arrives_ = ms_;
+  skips_ = false;
   hint_ = ms_ - 1000;
   globe_.close();
   failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(svc_, true));
@@ -118,7 +119,27 @@ void Game::northNavigate(Command k) {
   }
 }
 
-// True when this touch finishes the road or the rescue.
+// The save already holds the end of the lane, so the swim and the rest in the nest are only a show.
+// A touch skips either one and does nothing else. A quick swipe also makes its move.
+bool Game::duckShow(const Input& in) {
+  constexpr uint32_t REST = 1000, SEEN = 400;   // a tap meant for the swim can land just after it
+  const auto& maps = save_.north.maps;
+  if (card_ != C::N_ducks) return false;
+  const bool hurry = in.pressed && !repeated(in, K::None);
+  if (in.pressed) skips_ = swimLeft();
+  if (swimLeft()) {
+    if (hurry) arrives_ = ms_;
+  } else if (ducksHome(maps) && ms_ - arrives_ >= (hurry ? SEEN : REST)) {
+    turnPage(in);
+    block_ = in.down;
+    return true;
+  }
+  const bool skip = in.tap && skips_, rests = ducksHome(maps);
+  if (in.tap && (skip || rests) && !repeated(in, K::None)) remember(in, K::None);
+  return skip || rests;
+}
+
+// True when this touch finishes the road.
 bool Game::northMap(const Input& in) {
   auto& maps = save_.north.maps;
   const bool ducks = card_ == C::N_ducks;
@@ -130,11 +151,15 @@ bool Game::northMap(const Input& in) {
   if (move == MapMove::Stuck) stats_.note(Action::Hint);
   else dirty_ = true;
   hint_ = move == MapMove::Stuck ? ms_ : ms_ - 1000;
+  if (move == MapMove::Swam) {
+    arrives_ = ms_ + duckSwimMs(maps);
+    if (ducksHome(maps)) urgent_ = true;
+    if (in.tap) remember(in, K::None);
+  }
   return move == MapMove::Won;
 }
 
 void Game::northPlay(const Input& in) {
-  auto& n = save_.north;
   if (card_ == C::N_globe) {
     const auto event = globe_.update(in, ms_);
     if (event == Globe::SPIN) stats_.note(Action::Spin);
@@ -145,16 +170,21 @@ void Game::northPlay(const Input& in) {
     if (!northMap(in)) return;
   } else if (in.tap) return miss();
   else return;
-  n.win();
+  turnPage(in);
+}
+
+void Game::turnPage(const Input& in) {
+  save_.north.win();
   retrying_ = false;
-  remember(in, K::None);
+  if (in.pressed || in.tap) remember(in, K::None);
   showNorth(C::Count, "solved");
 }
 
 void Game::northInput(const Input& in) {
   if (preview_ && ms_ - opened_ >= 990) preview_ = false;
+  if (duckShow(in)) return;
   const K k = album_.command(in.x, in.y);
-  if (repeated(in, k)) return;
+  if (in.tap && repeated(in, k)) return;
   if (preview_ || full_ || (k == K::Reveal && album_.extra())) {
     if (in.tap) {
       remember(in, k, NEW_PAGE);
@@ -168,7 +198,7 @@ void Game::northInput(const Input& in) {
 }
 
 void Game::northPress(const Input& in, Command k) {
-  if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  if (in.down && !skips_ && k == album_.command(in.downX, in.downY)) pressed_ = k;
   if (!in.tap || k == K::None) return northPlay(in);
   remember(in, k);
   northTap(k);
@@ -196,14 +226,18 @@ static void dissolve(const uint16_t* from, unsigned elapsed) {
   }
 }
 
+void Game::drawNorthPlay(uint32_t elapsed) const {
+  if (card_ == C::N_globe) globe_.draw(ms_);
+  if (card_ == C::N_ducks || card_ == C::N_road)
+    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940, swimLeft());
+}
+
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
   ground::show(clean ? album_.extra() : album_.base());
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
-  if (card_ == C::N_globe) globe_.draw(ms_);
-  if (card_ == C::N_ducks || card_ == C::N_road)
-    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940);
+  drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
   if (card_ == C::N_quiet) northWeather("quiet", elapsed, 480);
   if (card_ == C::N_title || card_ == C::N_resume) northWeather("title", elapsed, 480);
