@@ -161,13 +161,14 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 }
 
 // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
-// A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping never stops working.
-// Home leaves the game and sits under the book button, so there only a pause ends the burst.
+// A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
+// Home leaves the game and Reveal takes the words off the picture, so for those only a pause ends the burst.
 bool Game::repeated(const Input& in, K k) {
-  const bool back = k == K::Back && lastKey_ == K::Back, home = k == K::Home;
-  if (ms_ - lastTap_ >= (back ? SAME_PAGE : home ? LEAVE : guard_) ||
+  const bool back = k == K::Back && lastKey_ == K::Back;
+  const bool calm = k == K::Home || (k == K::Reveal && !full_ && !preview_);
+  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) ||
       abs(in.x - tapX_) + abs(in.y - tapY_) >= (guard_ == PHOTO ? 40 : 10)) return false;
-  if (in.tap && !back && (home || !echoed_)) { lastTap_ = ms_; echoed_ = true; }
+  if (in.tap && !back && (calm || !echoed_)) { lastTap_ = ms_; echoed_ = true; }
   return true;
 }
 void Game::remember(const Input& in, K k, uint32_t wait) {
