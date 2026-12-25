@@ -41,13 +41,12 @@ function northGlobe(ui) {
   const view = northEarth(root);
   const {ids, map} = view;
   let {lon = -11, lat = 21} = state;
-  let selected = 0, touched = false, target, home;
+  let selected = 0, target, home;
   const iceland = omnLand.names.indexOf("Iceland");
   const {destination, start, marker} = northGlobeMarkers(view);
   const {goal, name} = globeWords(view, () => {
     if (!destination.hidden) return win();
     halt();
-    touched = true;
     turn(-16,59);
     remember();
     return true;
@@ -69,7 +68,7 @@ function northGlobe(ui) {
     else marker(home, start);
     view.edge(goal, here ? "Iceland" : "Find Iceland", true);
     view.edge(name, selected ? omnLand.names[selected] : here ? "Tap the island" :
-      !touched && !start.hidden ? "North of Lisbon" : 36 > lat ? "Drag down to go north" : "");
+      36 > lat ? "Drag down to go north" : "");
   }
   function turn(x, y) {
     lon = ((x+180)%360+360)%360-180;
@@ -85,17 +84,16 @@ function northGlobe(ui) {
   map.setAttribute("aria-label", "Drag or use arrows to spin Earth. Tap countries to see their names. Press Enter when Iceland appears.");
   const halt = globeHand(view, {
     position: () => ({lon,lat}), turn, rest: remember,
-    moved() { touched = true; },
+    moved() {},
     tap(x, y) {
       const hit = ([u,v], label) => !label.hidden && (Math.hypot(x-u,y-v) < 17 ||
         (Math.abs(y-v) < 10 && Math.abs(x-u-(u<120 ? 36 : -36)) < 26));
-      touched = true;
       selected = atlasHit(ids,x,y);
       if (selected === iceland || hit(target,destination)) return win();
       if (hit(home,start)) selected = atlasPortugal;
       spin();
     },
-    idle() { touched = false; selected = 0; spin(); }
+    idle() { selected = 0; spin(); }
   });
   map.addEventListener("keydown", e => {
     if (e.key === "Enter" && !destination.hidden) win();

@@ -1,0 +1,51 @@
+# g1.txt
+reset
+profile Oskar 8
+wait 1500
+tap 95 136
+wait 1500
+tap 95 136
+wait 1500
+tap 95 136
+wait 1500
+tap 80 74
+wait 5000
+tap 33 42
+wait 1500
+
+# g2.txt
+reset
+profile Oskar 8
+wait 1500
+tap 95 136
+wait 1500
+tap 95 136
+wait 1500
+tap 95 136
+wait 1500
+tap 80 74
+wait 5000
+tap 80 106
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 80 135
+wait 1500
+tap 50 120
+wait 1500
+tap 80 121
+wait 1500
+tap 80 135
+wait 1500
+tap 80 137
+wait 1500

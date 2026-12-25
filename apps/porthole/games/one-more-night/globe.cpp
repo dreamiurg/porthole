@@ -167,7 +167,7 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   close();
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
-  turning_ = swept_ = caught_ = touched_ = dragged_ = tapped_ = false;
+  turning_ = swept_ = caught_ = dragged_ = tapped_ = false;
   held_ = Held::NONE;
   ms_ = touchAt_ = 0;
   turn(-11, 21);
@@ -192,16 +192,13 @@ const char* Globe::country() const { return earth_.isOpen() && picked_ ? NAMES[p
 const char* Globe::hint() const {
   if (!paint_->iceland) return !dragged_ ? "Drag to spin" : !tapped_ ? "Tap a country" : nullptr;
   if (islandVisible_) return "Tap the island";
-  if (!touched_ && visible_) return "North of Lisbon";
   return earth_.lat() < 36 ? "Drag down to go north" : nullptr;
 }
 
 // Left alone for a while, the hint is back.
 void Globe::remind(const Input& in) {
   if (in.down || in.released) touchAt_ = ms_;
-  if (in.tap) touched_ = true;
   if (ms_ - touchAt_ < 15000) return;
-  touched_ = false;
   picked_ = 0;
   if (dragged_ && tapped_) dragged_ = tapped_ = false;
 }
@@ -246,7 +243,7 @@ Globe::Result Globe::pick(int x, int y) {
 Globe::Result Globe::drag(const Input& in, uint32_t dt) {
   const bool start = !turning_;
   swept_ |= square(in.x - in.downX) + square(in.y - in.downY) > SLIP * SLIP;
-  turning_ = dragged_ = touched_ = true;
+  turning_ = dragged_ = true;
   held_ = Held::NONE;
   if (start || in.x != in.px || in.y != in.py)
     turn(startLon_ - (in.x - in.downX) * Glide::PULL, startLat_ + (in.y - in.downY) * Glide::PULL);

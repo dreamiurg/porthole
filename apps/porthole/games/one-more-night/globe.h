@@ -31,7 +31,7 @@ class Globe {
   earth::Glide glide_;
   bool visible_, turning_, islandVisible_, caught_;
   bool swept_;   // this drag went further than a finger slips
-  bool touched_, dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it
+  bool dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it
   uint8_t picked_;
   enum class Held : uint8_t { NONE, GOAL, BACK, NOTES } held_;
   uint32_t ms_, touchAt_;
