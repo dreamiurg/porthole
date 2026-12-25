@@ -1,0 +1,97 @@
+reset
+profile Pim 7
+wait 1500
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 122 72
+wait 1500
+tap 80 56
+wait 2000
+tap 97 77
+wait 2000
+tap 110 95
+wait 2000
+tap 152 107
+wait 2000
+tap 125 95
+wait 1500
+tap 80 75
+wait 2500
+tap 80 145
+wait 1500
+tap 113 123
+wait 1500
+down 60 90
+move 70 90
+move 80 90
+move 90 90
+move 100 90
+move 100 90
+move 100 90
+up
+wait 1500
+tap 75 40
+wait 1500
+tap 80 80
+wait 1500
+tap 70 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 2000
+tap 80 11
+wait 1500
+tap 112 63
+wait 3000
+tap 90 110
+wait 1500
+tap 35 45
+wait 1500
+tap 115 83
+wait 3000
+tap 80 145
+wait 2500
+tap 80 125
+wait 1500
+tap 117 125
+wait 3000
+tap 80 145
+wait 2500
+tap 66 103
+wait 3000
+tap 80 145
+wait 2500
+tap 80 125
+wait 2000
+tap 42 125
+wait 3000
+tap 80 145
+wait 2500
+tap 118 95
+wait 3000
+tap 80 145
+wait 2500
+snap end_flag

@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Dawn and The Wrong Island.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Whereabouts, Dawn and The Wrong Island.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -211,6 +211,18 @@ change the number). The third brings a jump: two squares at once, over a block. 
 level solved.
 
 Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)
+
+## Whereabouts: find places on a globe
+
+Open **Whereabouts** and drag the globe: it fills the whole screen, and a flick sets it spinning. **Find it** asks for a
+place by name, **Whose flag?** by its flag, and **Mystery place** by up to three clues. Tap the place to pick it; where
+countries crowd together the first tap zooms in. A miss says which country that was and which way to go, the next one
+turns the globe to the place, and after that it glows, so every question ends with a find. Each find brings a flag, one
+true fact and a stamp for the passport, with a gold rim for a first tap. **Trip of the day** joins five places with one
+dotted line, the same five for everyone. Twenty places to start with, twenty more once fourteen are found. No timer, no
+sound.
+
+Game brief: [games/whereabouts/AGENTS.md](games/whereabouts/AGENTS.md)
 
 ## Times Cards: the times tables, a few minutes a day
 

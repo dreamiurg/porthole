@@ -1,0 +1,322 @@
+# Whereabouts, find the place on a globe. First play opens on the how-to card over a round of Find it; a drag turns the
+# globe and is no tap; a miss at sea says which way, the second turns the globe, the third makes the place glow; a crowded
+# tap zooms and ZOOM OUT goes back; a find gives a stamp and a fact; the round's end leads to the passport; a round of
+# flags, of mystery places and the trip of the day play to the end; stamps are there after a restart.
+reset
+profile Pim 7
+app whereabouts
+wait 1000
+expect-screen where_howto
+ui-check where_howto
+snap where_howto
+tap 80 112
+wait 600
+expect-screen where_hunt
+expect way=0
+ui-check where_find
+snap where_find
+down 60 90
+move 70 90
+move 80 90
+move 90 90
+move 100 90
+up
+wait 1500
+expect misses=0
+expect-screen where_hunt
+tap 80 90
+wait 1300
+expect misses=1
+ui-check where_miss
+snap where_miss
+down 100 90
+move 90 90
+move 75 90
+move 60 90
+move 45 90
+up
+wait 1500
+ui-check where_guide
+snap where_guide
+tap 80 90
+wait 1300
+expect misses=2
+snap where_turned
+tap 60 90
+wait 1300
+expect misses=3
+snap where_glow
+ui-check where_glow
+dbg show
+wait 1000
+tap 80 80
+wait 500
+expect-screen where_found
+snap where_found
+wait 1300
+expect-screen where_fact
+expect found=1
+expect gold=0
+ui-check where_fact
+snap where_fact
+tap 80 147
+wait 900
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect-screen where_done
+ui-check where_find_done
+snap where_find_done
+tap 107 121
+wait 500
+expect-screen where_cover
+ui-check where_cover
+snap where_cover
+tap 80 141
+wait 500
+expect-screen where_page
+ui-check where_page
+snap where_page
+tap 97 44
+wait 500
+expect-screen where_place
+ui-check where_place
+snap where_place
+tap 80 147
+wait 200
+ui-check where_place_more
+snap where_place_more
+tap 80 12
+wait 500
+expect-screen where_page
+tap 80 12
+wait 500
+expect-screen where_menu
+ui-check where_menu
+snap where_menu
+tap 112 64
+wait 1300
+expect way=1
+ui-check where_flag0
+snap where_flag0
+tap 21 49
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect way=2
+ui-check where_flag1
+snap where_flag1
+tap 80 126
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 65 129
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 80 126
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 26 79
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect-screen where_done
+ui-check where_flag_done
+snap where_flag_done
+tap 80 12
+wait 600
+expect-screen where_menu
+tap 48 92
+wait 1300
+expect way=3
+ui-check where_mystery0
+snap where_mystery0
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect way=3
+ui-check where_mystery1
+snap where_mystery1
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect-screen where_done
+ui-check where_mystery_done
+snap where_mystery_done
+tap 80 12
+wait 600
+expect-screen where_menu
+tap 112 92
+wait 1300
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect way=1
+ui-check where_trip1
+snap where_trip1
+tap 53 62
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 107 115
+wait 500
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+tap 42 126
+wait 1600
+expect-screen where_fact
+tap 80 147
+wait 1200
+dbg show
+wait 1000
+tap 80 80
+wait 700
+wait 1300
+expect-screen where_fact
+tap 80 147
+wait 1200
+expect-screen where_done
+ui-check where_trip_done
+snap where_trip_done
+tap 80 12
+wait 600
+expect-screen where_menu
+tap 48 64
+wait 1500
+dbg show
+wait 1200
+tap 86 80
+wait 1000
+expect zoomed=1
+ui-check where_zoom
+snap where_zoom
+wait 3500
+ui-check where_zoom_out
+snap where_zoom_out
+tap 80 141
+wait 900
+expect zoomed=0
+expect misses=0
+ui-check where_zoomed_out
+tap 80 12
+wait 600
+expect-screen where_menu
+# a wrong flag dims, says whose it was and leaves the rest to pick from
+tap 112 64
+wait 1300
+tap 142 60
+wait 1600
+tap 80 147
+wait 1300
+expect way=2
+tap 118 126
+wait 300
+expect misses=1
+expect-screen where_hunt
+ui-check where_wrong_flag
+snap where_wrong_flag
+reboot
+wait 600
+tap 80 68
+wait 600
+app whereabouts
+wait 1000
+expect-screen where_menu
+expect found=11
+expect gold=11
+tap 80 12
+wait 600
+expect-screen launcher
+sheet whereabouts

@@ -1,0 +1,18 @@
+# Chaos in Whereabouts under ASan/UBSan: random gestures over the globe, the cards and the passport, from a first play and
+# from the menu; afterwards a real screen.
+reset
+profile Pim 6
+app whereabouts
+wait 600
+monkey 400 63
+expect-screen *
+reset
+profile Ada 9
+app whereabouts
+wait 1000
+tap 80 112
+wait 600
+tap 80 12
+wait 600
+monkey 400 64
+expect-screen *

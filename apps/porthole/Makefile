@@ -102,6 +102,7 @@ test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
+test_whereabouts_play_SRC := $(test_whereabouts_SRC)
 test_fifty_SRC := games/fifty/rules.cpp
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)

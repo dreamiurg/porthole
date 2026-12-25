@@ -120,6 +120,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished(svc
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
 | Windup | level number, 1 to 24 | tiles in the program | `par`: the tiles a key takes. Only levels solved |
+| Whereabouts | the way to play: 1 find it, 2 flags, 3 mystery, 4 trip of the day | of the 5 places, those found within two taps | `result` is always `done`; a round left early sends nothing |
 | Dawn | 1 | total finds at the end of the grove | one win on each board, no warm-up while paired |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
 

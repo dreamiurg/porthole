@@ -19,17 +19,18 @@ struct Save {
   uint64_t soon, next;         // to ask again: within two rounds, in the very next one
   uint64_t second;             // the next find shows its second fact
   uint32_t trip;               // the day of the last trip finished (os::dayOf), 0: none
-  uint16_t rounds, pad;        // rounds finished, up to 65535
-  uint32_t pad2, crc;
+  uint16_t rounds;             // finished, up to 65535
+  uint8_t tripAt, pad;         // where the trip of tripDay goes on, 0..4
+  uint32_t tripDay, crc;
 };
 static_assert(sizeof(Save) == 64, "Save is persisted: append before crc, never resize");
 static_assert(N_PLACES <= 64, "a bit a place");
 
-constexpr uint64_t bit(int place) { return 1ull << place; }
+constexpr uint64_t bitOf(int place) { return 1ull << place; }
 inline bool has(uint64_t set, int place) { return set >> place & 1; }
 inline int count(uint64_t set) { return __builtin_popcountll(set); }
 constexpr uint64_t packBits(int pack) { return ((1ull << PACK_PLACES) - 1) << pack * PACK_PLACES; }   // from 0
-constexpr int PACKS = N_PLACES / PACK_PLACES, PACK_OPENS = 14;   // finds in a pack that open the one after it
+constexpr int PACKS = N_PLACES / PACK_PLACES, PACK_OPENS = 11;   // finds in a pack that open the one after it
 inline int packsOpen(const Save& s) {
   int n = 1;
   while (n < PACKS && count(s.found & packBits(n - 1)) >= PACK_OPENS) n++;
