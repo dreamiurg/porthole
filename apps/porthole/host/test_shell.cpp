@@ -2152,6 +2152,21 @@ static void monotonicPlayDuration() {
   app.home = true; sh.update(NOW - 3600, ms += 20, Input{});
   shell::loadAll(st, p); assert(p.rec[0].dayPlaySec == 1 && p.rec[0].playSec == 1);
 }
+static void checkpointBeforeHide() {
+  MemStore st; static Shell sh; StubApp game("Stub"); App* apps[] = {&game};
+  bootWithoutHours(sh, st, apps, 1);
+  sh.checkpoint();   // no game open yet
+  sh.createProfile("Sol", 8, "");
+  assert(sh.openApp("Stub"));
+  game.saving = true;
+  sh.checkpoint();
+  game.payload++;
+  sh.checkpoint();   // a second move within the usual five seconds
+  uint32_t saved = 0;
+  assert(st.load("stub", "s0", &saved, sizeof saved) == sizeof saved && saved == game.payload);
+  assert(game.left == 0 && on(sh, "stub"));
+}
+
 // A kid's stars (os/api/stars.h): a game gets the playing kid's balance, the shell saves it as soon as it changes (not
 // a minute later), and the next kid has their own.
 static void starBalance() {
@@ -2885,7 +2900,7 @@ int main() {
   restBudget();
   recordV1();
   starBalance();
-  newerSaveKept();
+  checkpointBeforeHide(); newerSaveKept();
   dailyCap();
   idleNotCounted();
   tiltIsActivity(); activitySpikes();

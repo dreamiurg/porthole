@@ -67,6 +67,7 @@ class Shell {
   bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
   void suspend() { if (screen_ == SH_APP) app_->suspend(); }
+  void checkpoint() { if (screen_ == SH_APP) flushApp(true); }   // before sleep or hiding a browser tab
   // The glass lit again after being dark: the touch that woke it was swallowed, but it was someone there (demo
   // mode's posters must not start on a board just woken, nor while it sleeps).
   void woke(uint32_t ms) { activity_.idleFor(ms, 0); slept_ = false; faceDown_.reset(); }
