@@ -772,28 +772,60 @@ static void apartUntilUpdated() {
   assert(old.swapped);
 }
 
-// Every step of a trip leaves one event on each board, with that player's own job.
-static void riverSteps() {
+static int stepsIn(const char* body) {
+  int n = 0;
+  while ((body = strstr(body, "\"dawn_step\""))) { ++n; ++body; }
+  return n;
+}
+
+static telemetry::Queue& listening() {
   static telemetry::Queue q;
   q.begin([]() -> uint32_t { return 100; }, "test");
   telemetry::install(&q);
   q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
+  return q;
+}
+
+// Every step of a trip leaves one event on each board, with that player's own job.
+static void riverSteps() {
+  telemetry::Queue& q = listening();
   Pair p(false);
   p.goRiver();
   drain(q);
   p.jobs();
   p.bringHome();
   const char* body = drain(q);
-  int steps = 0;
-  for (const char* at = body; (at = strstr(at, "\"dawn_step\"")); ++at) ++steps;
-  assert(steps == 2 * BOARDS);
+  assert(stepsIn(body) == 2 * BOARDS);
   assert(strstr(body, "\"quest\":\"river\"") && strstr(body, "\"job\":\"steer\"") && strstr(body, "\"job\":\"water\""));
   assert(peak(body, "\"step\":") == BOARDS && peak(body, "\"tries\":") == 2 && peak(body, "\"secs\":") > 3);
   // Leaving half way through a board still says where.
   p.tap(2, 36, 35); p.tap(2, 80, 125);
   p.swapJobs();
   p.tick(25, 0, 80, 12); p.tick(25);
-  assert(strstr(drain(q), "\"dawn_step\""));
+  assert(stepsIn(drain(q)));
+  telemetry::install(nullptr);
+}
+
+static void mineSteps() {
+  telemetry::Queue& q = listening();
+  Pair p(false);
+  p.tick(18); p.tap(0, 50, 110); p.tap(1, 50, 110, 200);
+  p.tap(2, 36, 35); p.tap(2, 109, 76);
+  p.both("dawn_mine");
+  p.tap(2, 80, 100);
+  p.prop(1, 56, 100, 36);
+  drain(q);
+  p.tap(1, 88, 100, 75);
+  p.tap(0, 30, 45, 75);  // the shorter post
+  p.tap(0, 68, 45, 255);
+  p.tap(0, 112, 45, 75);
+  p.tap(0, 68, 45, 255);
+  const char* body = drain(q);
+  assert(stepsIn(body) == 2 && peak(body, "\"step\":") == 2 && peak(body, "\"tries\":") == 1);
+  assert(strstr(body, "\"quest\":\"mine\"") && strstr(body, "\"job\":\"dig\"") && strstr(body, "\"job\":\"prop\""));
+  p.tap(2, 80, 100);
+  p.tick(25, 0, 80, 12); p.tick(25);
+  assert(peak(drain(q), "\"step\":") == PILES);  // left at the last pile
   telemetry::install(nullptr);
 }
 
@@ -881,6 +913,7 @@ int main() {
   Pair(false).trip();
   apartUntilUpdated();
   riverSteps();
+  mineSteps();
   trail();
   waitingOnMark();
   grove();
@@ -894,5 +927,5 @@ int main() {
   Pair(false).cancelControls();
   Pair(false, HEIGHTS).doors();
   visits();
-  puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay, exit and River trip OK");
+  puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay, exit, River trip and Mine OK");
 }

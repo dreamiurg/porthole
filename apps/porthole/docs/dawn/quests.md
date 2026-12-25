@@ -1,7 +1,7 @@
 # Dawn: two-player quests that explain themselves
 
-The spec for Dawn's quests. River trip is built to it. Mine and the map come next, then the other quests once a pair
-has played these on two boards.
+The spec for Dawn's quests. River trip and Mine are built to it. The map comes next, then the other quests once a
+pair has played these on two boards.
 
 ## Why
 
@@ -71,20 +71,22 @@ three rock piles. **Each animal sees its own half lit**: on the mole's console t
 on the fox's the grass is lit and the tunnel is dark except for the mole's lamp.
 
 1. The mole's player taps the nearest pile to dig. The pile shrinks, then the ground shakes on both screens.
-2. Underground, the roof sags over the mole, at one of three heights (low, middle, high) that only the mole's player
-   can see. On the grass, a hole opens above that spot, which only the fox's player can see. The mole stops digging by
-   himself and looks up.
-3. The fox's player has three props on the grass: short, middle, tall. They carry one to the hole and drop it in.
-4. The right one holds the roof: the dust stops and the mole digs on. Too short: it stands free under the sag, the
-   dust keeps falling, the mole pushes it back up. Too tall: it sticks out of the hole and the fox pulls it out.
+2. Underground, the roof sags. The gap under it is one, two or three blocks high, and only the mole's player can see
+   it. Empty slots stand in the gap, so it can be counted. On the grass, a hole opens above that spot, which only the
+   fox's player can see. The mole stops digging by himself and looks up.
+3. The fox's player has the posts on the grass, built of one, two or three of the same blocks. They carry one to the
+   hole and drop it in.
+4. The right one holds the roof and the mole digs on. A wrong one stands in the gap for a moment, too short or too tall,
+   and comes back up onto the grass. Both players see it come back.
 
-So the mole's player knows how high and the fox's player knows where and has the props. The game gives neither of
-them words.
+So the mole's player knows how high and the fox's player knows where and has the posts. The game gives neither of
+them words. "How big a gap?" and "Which post fits?" say what to look at, and the blocks give the pair something to
+count in whatever words they like.
 
-- Pile 1: only the short prop lies on the grass. One action each.
-- Pile 2: two props to choose from.
+- Pile 1: only the short post lies on the grass. One action each.
+- Pile 2: two posts to choose from.
 - Then the lift: a card shows the two animals trading floors; both tap; the fox is now below and digs.
-- Pile 3: three props to choose from. The badger is free.
+- Pile 3: three posts to choose from. The badger is free, climbs out and waves.
 
 Five repeats become three piles. The reward is the Mine bell, as today.
 
