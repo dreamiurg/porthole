@@ -1079,7 +1079,7 @@ alike = "granite"
 about = "https://en.wikipedia.org/wiki/Vermont"
 checked = 2026-12-25
 [[state.fact]]
-text = "A farmer here took over 5,000 photos of snowflakes."
+text = "A farmer took over 5,000 photos of snowflakes here."
 source = "https://en.wikipedia.org/wiki/Wilson_Bentley"
 checked = 2026-12-25
 [[state.fact]]

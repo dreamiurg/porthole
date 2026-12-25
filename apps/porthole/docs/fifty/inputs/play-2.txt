@@ -1,0 +1,836 @@
+wait 1500
+tap 80 66
+wait 1000
+tap 96 135
+wait 1000
+tap 96 135
+wait 1000
+tap 96 135
+wait 1000
+tap 80 104
+wait 300
+snap b1
+wait 1500
+snap b2
+wait 3000
+snap b3
+tap 84 133
+wait 1200
+snap b4
+wait 2500
+snap b5
+wait 2000
+snap b6
+down 50 80
+move 60 80
+move 70 80
+move 80 80
+move 90 80
+move 100 80
+move 110 80
+up
+wait 1000
+snap b7
+tap 54 65
+wait 200
+snap b8
+wait 1000
+snap b9
+wait 2000
+snap c1
+wait 3000
+snap c2
+tap 82 140
+wait 800
+snap c3
+wait 2200
+snap c4
+#LOOK
+down 125 80
+move 115 80
+move 106 80
+move 96 80
+move 87 80
+move 78 80
+move 68 80
+move 59 80
+move 50 80
+up
+wait 1000
+snap c5
+#LOOK
+tap 121 74
+wait 300
+snap c6
+wait 1200
+snap c7
+wait 2500
+snap c8
+#LOOK
+down 130 78
+move 124 78
+move 118 78
+move 113 78
+move 107 78
+move 101 78
+move 96 78
+move 90 78
+move 85 78
+up
+wait 1000
+snap d1
+#LOOK
+tap 71 100
+wait 600
+snap d2
+wait 2500
+tap 80 90
+wait 300
+snap d3
+wait 2500
+snap d4
+tap 80 140
+wait 2000
+snap d5
+#LOOK
+down 35 90
+move 46 92
+move 58 95
+move 70 97
+move 82 100
+move 94 102
+move 106 105
+move 118 107
+move 130 110
+up
+wait 800
+snap e1
+#LOOK
+tap 62 56
+wait 400
+snap e2
+wait 2500
+snap e3
+tap 78 141
+wait 1500
+snap e4
+#LOOK
+down 130 70
+move 118 74
+move 107 78
+move 96 83
+move 85 87
+move 73 91
+move 62 96
+move 51 100
+move 40 105
+up
+wait 800
+snap e5
+#LOOK
+tap 108 77
+wait 400
+snap e6
+wait 2500
+snap e7
+tap 78 141
+wait 1500
+snap e8
+#LOOK
+tap 80 65
+wait 400
+snap f1
+wait 1200
+snap f2
+wait 2500
+snap f3
+#LOOK
+tap 95 65
+wait 500
+snap f4
+wait 2500
+snap f5
+tap 78 141
+wait 1000
+snap f6
+wait 3000
+snap f7
+#LOOK
+tap 115 128
+wait 1200
+snap h1
+wait 2000
+snap h2
+down 80 120
+move 80 112
+move 80 105
+move 80 97
+move 80 90
+move 80 82
+move 80 75
+move 80 67
+move 80 60
+up
+wait 800
+snap h3
+down 80 120
+move 80 112
+move 80 105
+move 80 97
+move 80 90
+move 80 82
+move 80 75
+move 80 67
+move 80 60
+up
+wait 800
+snap h4
+#LOOK
+tap 96 141
+wait 900
+snap i1
+tap 96 141
+wait 900
+snap i2
+tap 96 141
+wait 900
+snap i3
+tap 96 141
+wait 900
+snap i4
+tap 96 141
+wait 900
+snap i5
+tap 64 140
+wait 900
+#LOOK
+snap k1
+tap 28 45
+wait 500
+snap k2
+wait 1500
+snap k3
+#LOOK
+tap 80 12
+wait 1200
+snap k4
+#LOOK
+tap 49 58
+wait 3500
+snap l1
+#LOOK
+down 135 65
+move 122 70
+move 110 75
+move 97 80
+move 85 85
+move 72 90
+move 60 95
+move 47 100
+move 35 105
+up
+wait 800
+snap l2
+#LOOK
+tap 108 94
+wait 300
+snap l3
+wait 3000
+snap l4
+#LOOK
+tap 83 70
+wait 400
+snap l5
+wait 4500
+snap l6
+#LOOK
+tap 100 80
+wait 400
+snap l7
+wait 2500
+snap l8
+tap 80 140
+wait 1500
+snap l9
+#LOOK
+down 25 70
+move 38 75
+move 52 80
+move 66 85
+move 80 90
+move 93 95
+move 107 100
+move 121 105
+move 135 110
+up
+wait 500
+snap m1
+down 25 60
+move 38 66
+move 52 72
+move 66 78
+move 80 85
+move 93 91
+move 107 97
+move 121 103
+move 135 110
+up
+wait 500
+snap m2
+down 25 60
+move 38 66
+move 52 72
+move 66 78
+move 80 85
+move 93 91
+move 107 97
+move 121 103
+move 135 110
+up
+wait 500
+snap m3
+#LOOK
+tap 24 70
+wait 400
+snap m4
+wait 2500
+tap 80 140
+wait 2000
+snap m5
+#LOOK
+down 135 110
+move 121 103
+move 107 97
+move 93 91
+move 80 85
+move 66 78
+move 52 72
+move 38 66
+move 25 60
+up
+wait 500
+snap n1
+down 135 110
+move 121 103
+move 107 97
+move 93 91
+move 80 85
+move 66 78
+move 52 72
+move 38 66
+move 25 60
+up
+wait 500
+snap n2
+down 135 110
+move 121 103
+move 107 97
+move 93 91
+move 80 85
+move 66 78
+move 52 72
+move 38 66
+move 25 60
+up
+wait 500
+snap n3
+#LOOK
+down 130 60
+move 121 63
+move 112 67
+move 103 71
+move 95 75
+move 86 78
+move 77 82
+move 68 86
+move 60 90
+up
+wait 500
+snap n4
+#LOOK
+tap 84 77
+wait 400
+snap n5
+wait 2500
+tap 80 140
+wait 2000
+snap n6
+#LOOK
+down 80 60
+move 80 66
+move 80 72
+move 80 78
+move 80 85
+move 80 91
+move 80 97
+move 80 103
+move 80 110
+up
+wait 500
+snap o1
+#LOOK
+tap 72 96
+wait 400
+snap o2
+wait 2500
+snap o3
+tap 80 140
+wait 2000
+snap o4
+#LOOK
+tap 141 47
+wait 400
+snap o5
+wait 1500
+snap o6
+#LOOK
+tap 69 66
+wait 400
+snap o7
+wait 2500
+snap o8
+tap 80 140
+wait 2000
+snap o9
+#LOOK
+tap 80 12
+wait 1000
+snap q0
+tap 112 111
+wait 1500
+snap q1
+wait 2500
+snap q2
+#LOOK
+tap 113 65
+wait 500
+snap r1
+wait 2500
+snap r2
+tap 85 65
+wait 600
+snap r3
+wait 1800
+snap r4
+#LOOK
+tap 126 113
+wait 500
+snap r5
+wait 1500
+tap 140 70
+wait 500
+snap r6
+wait 2000
+snap r7
+#LOOK
+tap 116 90
+wait 2000
+snap r8
+#LOOK
+tap 114 67
+wait 2000
+snap r9
+#LOOK
+tap 108 68
+wait 2000
+snap s1
+tap 118 70
+wait 700
+snap s2
+wait 3000
+snap s3
+#LOOK
+tap 100 92
+wait 700
+snap s4
+wait 1300
+snap s5
+wait 4000
+snap s6
+#LOOK
+tap 80 140
+wait 2000
+snap s7
+#LOOK
+tap 54 128
+wait 3500
+snap t1
+#LOOK
+tap 102 92
+wait 2000
+snap t2
+#LOOK
+tap 97 80
+wait 2000
+snap t3
+tap 101 78
+wait 2000
+snap t4
+#LOOK
+tap 105 73
+wait 2000
+snap t5
+tap 101 82
+wait 2000
+snap t6
+#LOOK
+tap 67 82
+wait 2000
+snap t7
+#LOOK
+tap 78 94
+wait 2500
+snap t8
+#LOOK
+tap 68 81
+wait 2500
+snap t9
+#LOOK
+tap 91 70
+wait 2500
+snap u1
+#LOOK
+tap 74 90
+wait 2500
+snap u2
+#LOOK
+tap 81 95
+wait 2500
+snap u3
+#LOOK
+tap 57 100
+wait 3000
+snap u4
+tap 80 140
+wait 2000
+snap u5
+tap 108 128
+wait 1200
+snap u6
+tap 64 140
+wait 1000
+snap u7
+#LOOK
+tap 80 12
+wait 1000
+snap v0
+tap 108 60
+wait 1500
+snap v1
+wait 2500
+snap v2
+#LOOK
+tap 97 73
+wait 800
+snap v3
+wait 2500
+snap v4
+#LOOK
+tap 99 106
+wait 800
+snap v5
+wait 2500
+snap v6
+#LOOK
+tap 80 140
+wait 2800
+snap w1
+#LOOK
+tap 113 122
+wait 800
+snap w2
+wait 2000
+tap 80 122
+wait 800
+snap w3
+wait 2500
+tap 80 140
+wait 2800
+snap w4
+#LOOK
+tap 28 114
+wait 800
+snap w5
+wait 2500
+tap 80 140
+wait 2800
+snap w6
+#LOOK
+tap 46 122
+wait 800
+snap x1
+wait 2500
+snap x2
+tap 80 140
+wait 2800
+snap x3
+#LOOK
+tap 124 66
+wait 800
+snap x4
+wait 2500
+snap x5
+tap 80 140
+wait 2800
+snap x6
+#LOOK
+tap 80 12
+wait 1000
+tap 49 111
+wait 1500
+snap y1
+wait 2500
+snap y2
+#LOOK
+tap 53 116
+wait 1200
+snap y3
+tap 53 116
+wait 1200
+snap y4
+tap 53 116
+wait 1200
+snap y5
+#LOOK
+tap 107 118
+wait 2500
+snap y6
+#LOOK
+down 130 60
+move 121 63
+move 112 67
+move 103 71
+move 95 75
+move 86 78
+move 77 82
+move 68 86
+move 60 90
+up
+wait 600
+snap z1
+#LOOK
+tap 113 76
+wait 800
+snap z2
+wait 2000
+tap 80 35
+wait 1200
+snap z3
+tap 107 118
+wait 1500
+snap z4
+#LOOK
+tap 89 66
+wait 3000
+tap 80 140
+wait 1800
+snap A1
+tap 53 116
+wait 1000
+snap A2
+tap 53 116
+wait 1000
+snap A3
+#LOOK
+tap 107 118
+wait 1800
+snap A4
+#LOOK
+down 90 105
+move 89 97
+move 88 90
+move 87 82
+move 86 75
+move 85 67
+move 84 60
+move 83 52
+move 82 45
+up
+wait 600
+snap A5
+#LOOK
+tap 80 73
+wait 3000
+snap A6
+tap 80 140
+wait 1800
+snap A7
+tap 53 116
+wait 1000
+snap A8
+tap 53 116
+wait 1000
+snap A9
+#LOOK
+tap 107 118
+wait 1800
+snap B1
+down 130 55
+move 120 62
+move 110 70
+move 100 77
+move 90 85
+move 80 92
+move 70 100
+move 60 107
+move 50 115
+up
+wait 600
+snap B2
+#LOOK
+tap 117 45
+wait 1500
+snap B3
+wait 3000
+snap B4
+#LOOK
+tap 80 140
+wait 1800
+snap C1
+tap 53 116
+wait 1000
+snap C2
+tap 53 116
+wait 1000
+snap C3
+tap 107 118
+wait 1800
+snap C4
+#LOOK
+tap 75 70
+wait 600
+snap C5
+wait 3500
+snap C6
+#LOOK
+tap 91 76
+wait 3500
+snap D1
+tap 80 140
+wait 1800
+snap D2
+tap 53 116
+wait 1000
+snap D3
+tap 53 116
+wait 1000
+snap D4
+#LOOK
+tap 107 118
+wait 1800
+down 50 70
+move 58 72
+move 67 75
+move 76 77
+move 85 80
+move 93 82
+move 102 85
+move 111 87
+move 120 90
+up
+wait 600
+snap E1
+#LOOK
+tap 80 80
+wait 3500
+tap 80 140
+wait 2000
+snap E2
+tap 108 128
+wait 1200
+snap E3
+tap 64 140
+wait 900
+tap 64 140
+wait 900
+snap E4
+tap 80 12
+wait 1200
+tap 49 58
+wait 3500
+snap E5
+#LOOK
+tap 136 48
+wait 1000
+snap F1
+wait 2500
+tap 80 140
+wait 2500
+snap F2
+#LOOK
+tap 36 48
+wait 3500
+tap 80 140
+wait 2500
+snap F3
+#LOOK
+tap 90 146
+wait 3500
+snap F4
+tap 80 140
+wait 2500
+snap F5
+#LOOK
+down 130 55
+move 120 62
+move 110 70
+move 100 77
+move 90 85
+move 80 92
+move 70 100
+move 60 107
+move 50 115
+up
+wait 600
+snap G1
+tap 105 53
+wait 600
+snap G2
+wait 3000
+snap G3
+#LOOK
+tap 84 67
+wait 3500
+snap H1
+tap 80 140
+wait 2500
+snap H2
+#LOOK
+tap 94 47
+wait 600
+snap I1
+wait 3000
+snap I2
+tap 80 140
+wait 700
+snap I3
+wait 2500
+snap I4
+#LOOK
+wait 4000
+snap I5
+#LOOK
+tap 108 128
+wait 400
+snap J1
+wait 2500
+snap J2
+tap 80 60
+wait 1000
+snap J3
+tap 96 140
+wait 900
+snap J4
+tap 80 12
+wait 1200
+snap J5
+#LOOK
+tap 80 12
+wait 1500
+snap J6
+wait 500
+tap 80 104
+wait 2000
+snap J7
+wait 2500
+snap J8

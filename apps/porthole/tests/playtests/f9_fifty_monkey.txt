@@ -1,0 +1,18 @@
+# Chaos in Fifty under ASan/UBSan: random gestures over the map, the cards and the plate wall, from a first play and
+# from the menu; afterwards a real screen.
+reset
+profile Pim 6
+app fifty
+wait 600
+monkey 400 65
+expect-screen *
+reset
+profile Ada 9
+app fifty
+wait 1000
+tap 80 134
+wait 600
+tap 80 12
+wait 600
+monkey 400 66
+expect-screen *

@@ -1,0 +1,183 @@
+# Fifty, the US states on a map that is dragged. First play opens on the how-to card over a round of Find it; a drag is no
+# tap; the first miss says which way, the second turns the map, the third makes the state glow; a find gives a plate and a
+# fact; the round's end leads to the wall; a mystery state and a road trip play on; plates are there after a restart.
+reset
+profile Pim 7
+app fifty
+wait 1500
+expect-screen fifty_howto
+ui-check fifty_howto
+snap fifty_howto
+tap 80 134
+wait 400
+snap fifty_country
+wait 3000
+expect-screen fifty_hunt
+expect way=0
+ui-check fifty_find
+snap fifty_find
+down 60 90
+move 70 90
+move 80 90
+move 90 90
+move 100 90
+up
+wait 1500
+expect misses=0
+expect-screen fifty_hunt
+tap 80 90
+wait 1800
+expect misses=1
+ui-check fifty_miss
+snap fifty_miss
+tap 80 90
+wait 1800
+expect misses=2
+snap fifty_turned
+tap 40 110
+wait 1800
+expect misses=3
+ui-check fifty_glow
+snap fifty_glow
+dbg show
+wait 1500
+tap 80 80
+wait 400
+snap fifty_found
+wait 2600
+expect-screen fifty_fact
+expect found=1
+expect gold=0
+ui-check fifty_fact
+snap fifty_fact
+tap 80 140
+wait 1500
+dbg show
+wait 1500
+tap 80 80
+wait 700
+wait 2300
+expect-screen fifty_fact
+tap 80 140
+wait 1500
+dbg show
+wait 1500
+tap 80 80
+wait 700
+wait 2300
+expect-screen fifty_fact
+tap 80 140
+wait 1500
+dbg show
+wait 1500
+tap 80 80
+wait 700
+wait 2300
+expect-screen fifty_fact
+tap 80 140
+wait 1500
+dbg show
+wait 1500
+tap 80 80
+wait 700
+wait 2300
+expect-screen fifty_fact
+tap 80 140
+wait 1500
+expect-screen fifty_done
+ui-check fifty_find_done
+snap fifty_find_done
+tap 106 128
+wait 600
+expect-screen fifty_wall
+ui-check fifty_wall
+snap fifty_wall
+tap 80 12
+wait 600
+expect-screen fifty_menu
+ui-check fifty_menu
+snap fifty_menu
+tap 49 111
+wait 3500
+expect-screen fifty_clues
+ui-check fifty_clues
+snap fifty_clues
+tap 53 117
+wait 400
+ui-check fifty_clue2
+snap fifty_clue2
+tap 107 117
+wait 3500
+expect-screen fifty_hunt
+ui-check fifty_mystery
+snap fifty_mystery
+dbg show
+wait 1500
+tap 80 80
+wait 700
+wait 2300
+expect-screen fifty_fact
+tap 80 12
+wait 1600
+expect-screen fifty_menu
+tap 111 58
+wait 5200
+ui-check fifty_shape
+snap fifty_shape
+tap 80 122
+wait 1200
+ui-check fifty_shape2
+snap fifty_shape2
+tap 80 12
+wait 1600
+tap 111 111
+wait 800
+ui-check fifty_trip
+snap fifty_trip
+wait 3200
+expect-screen fifty_road
+ui-check fifty_road
+snap fifty_road
+tap 125 98
+wait 1800
+tap 80 45
+wait 1800
+ui-check fifty_road2
+snap fifty_road2
+tap 112 81
+wait 1800
+tap 109 61
+wait 1800
+tap 112 75
+wait 1800
+tap 96 62
+wait 1800
+wait 1500
+expect-screen fifty_fact
+ui-check fifty_trip_fact
+tap 80 140
+wait 1600
+expect-screen fifty_done
+ui-check fifty_trip_done
+snap fifty_trip_done
+reboot
+wait 600
+tap 80 68
+wait 600
+app fifty
+wait 1000
+expect-screen fifty_menu
+expect found=6
+tap 80 139
+wait 600
+ui-check fifty_wall_after
+tap 106 140
+wait 400
+ui-check fifty_wall2
+snap fifty_wall2
+tap 80 12
+wait 600
+tap 80 12
+wait 600
+expect-screen launcher
+sheet fifty

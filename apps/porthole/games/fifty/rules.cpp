@@ -10,11 +10,12 @@ constexpr float RAD = 0.01745329252f, RADIUS = 240 * PLAY;   // of the globe, px
 constexpr int N_LANDS = sizeof LANDS / sizeof LANDS[0];
 static_assert(N_LANDS == N_STATES, "the map and the ledger hold the same states");
 
+struct Turn { float sin, cos; };
+Turn turn(float degrees) { return {sinf(degrees * RAD), cosf(degrees * RAD)}; }
 struct Spot { float x, y; };   // px right of the glass's middle and below it
-Spot spot(View v, const Land& to) {
-  const float east = (to.lon - v.lon) * RAD, lat = to.lat * RAD, mid = v.lat * RAD;
-  if (cosf(east) * cosf(lat) * cosf(mid) + sinf(lat) * sinf(mid) <= 0) return {1e4f, 1e4f};   // behind the globe
-  return {RADIUS * cosf(lat) * sinf(east), RADIUS * (sinf(mid) * cosf(lat) * cosf(east) - cosf(mid) * sinf(lat))};
+Spot spot(const Turn& mid, const Turn& east, const Turn& lat) {   // the view's latitude, how far east of it the place is, its latitude
+  if (east.cos * lat.cos * mid.cos + lat.sin * mid.sin <= 0) return {1e4f, 1e4f};   // behind the globe
+  return {RADIUS * lat.cos * east.sin, RADIUS * (mid.sin * lat.cos * east.cos - mid.cos * lat.sin)};
 }
 
 int pick(uint64_t set, uint32_t& seed) {   // one of a set that is not empty
@@ -33,7 +34,7 @@ bool alike(int a, int b) { return STATES[a].alike && STATES[a].alike == STATES[b
 // Clear of each other and near enough for one view: a quick look before lookAtAll's slow one.
 bool mayShare(int a, int b) {
   constexpr int APART = 56;   // px
-  const Spot s = spot({LANDS[a].lon, LANDS[a].lat}, LANDS[b]);
+  const Spot s = spot(turn(LANDS[a].lat), turn(LANDS[b].lon - LANDS[a].lon), turn(LANDS[b].lat));
   const float far = hypotf(s.x, s.y);
   return far >= APART && far <= 2 * RIM;
 }
@@ -105,20 +106,28 @@ int under(const Near* near, int n) {
 // Their middle first, then a little off it, until each stands clear of the card above and of the edge.
 View lookAtAll(const uint8_t (&three)[3], bool* fits) {
   constexpr int GAP = 28;   // px between a state's middle and the card
+  constexpr int SOUTH = 2, NORTH = 10, SIDE = 10;   // how far it looks, degrees
   View mid = {};
   for (int i : three) { mid.lon += LANDS[i].lon / 3; mid.lat += LANDS[i].lat / 3; }
+  Turn lat[3], east[3][2 * SIDE + 1];   // a sine takes long on the board, and the search asks for the same few
+  for (int i = 0; i < 3; i++) {
+    const Land& to = LANDS[three[i]];
+    lat[i] = turn(to.lat);
+    for (int e = -SIDE; e <= SIDE; e++) east[i][e + SIDE] = turn(to.lon - (mid.lon + e));
+  }
   View best = mid;
   float most = -1e9f;
-  for (int north = -2; north <= 10; north++) for (int east = -10; east <= 10; east++) {
-    const View v = {mid.lon + east, mid.lat + north};
+  Turn from = {};
+  for (int n = -SOUTH; n <= NORTH; n++) for (int e = -SIDE; e <= SIDE; e++) {
+    if (e == -SIDE) from = turn(mid.lat + n);
     float room = 0;   // under 0: how far the worst of the three is out of place, px
-    auto score = [&] { return room * 100 - abs(north) - abs(east); };
-    for (int i : three) {
+    auto score = [&] { return room * 100 - abs(n) - abs(e); };
+    for (int i = 0; i < 3; i++) {
       if (score() <= most) break;   // it only gets worse
-      const Spot s = spot(v, LANDS[i]);
+      const Spot s = spot(from, east[i][e + SIDE], lat[i]);
       room = std::min({room, RIM - hypotf(s.x, s.y), std::max(fabsf(s.x) - CARD_HALF, s.y + CARD_FOOT) - GAP});
     }
-    if (score() > most) { most = score(); best = v; if (fits) *fits = room >= 0; }
+    if (score() > most) { most = score(); best = {mid.lon + e, mid.lat + n}; if (fits) *fits = room >= 0; }
   }
   return best;
 }
@@ -179,13 +188,22 @@ Verdict Round::tap(const Near* near, int n, float off) {
   if (over() || !hunting_) return Verdict::NOTHING;
   const int px = gap(near, n, now().state);
   if (!px) return Verdict::FOUND;   // right on it, however crowded it is there
-  const bool small = std::any_of(near, near + n, [](const Near& c) { return c.px <= CROWD_PX && isSmall(c.land); });
-  if (small && !zoomed_ && !centred() && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
-  if (px <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
+  if (looksCloser(near, n, off)) { zoomed_ = true; return Verdict::ZOOM; }
+  // Close is right beside water, or once the map brought it to the middle. Well inside another state it is that state.
+  if (px <= (centred() || !under(near, n) ? reach() : EDGE_PX)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
   zoomed_ = false;
   return misses_ == 2 ? Verdict::TURN : Verdict::GLOW;
+}
+
+bool Round::looksCloser(const Near* near, int n, float off) const {
+  const bool small = std::any_of(near, near + n, [](const Near& c) { return c.px <= CROWD_PX && isSmall(c.land); });
+  return small && !zoomed_ && !centred() && off <= REGION;
+}
+
+bool Round::near(const Near* near, int n, float off) const {
+  return under(near, n) || gap(near, n, now().state) <= reach() || looksCloser(near, n, off);
 }
 
 int Round::lit(const Near* near, int n) const {
@@ -222,9 +240,9 @@ int hops(int from, int to) {
   }
 }
 
-Trip::Trip(const Save& s, uint32_t day, uint32_t seed) : day_(day) {
+Trip::Trip(uint32_t day, uint32_t seed) : day_(day) {
   if (day) seed = day * 2654435761u;   // neighbouring days, unlike seeds
-  const uint64_t ends = open(s);
+  const uint64_t ends = ~packBits(N_PACKS - 1);
   uint32_t seen = 0;
   for (int a = 0; a < N_STATES; a++) for (int b = 0; b < N_STATES; b++) {
     if (!has(ends, a) || !has(ends, b)) continue;

@@ -25,6 +25,7 @@ build/
 !docs/dawn/*.png
 !docs/windup/*.png
 !docs/whereabouts/*.png
+!docs/fifty/*.png
 !docs/one-more-night/*.png
 !docs/one-more-night/swipe/*.png
 !docs/times-cards/*.png

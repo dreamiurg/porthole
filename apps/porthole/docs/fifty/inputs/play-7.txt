@@ -1,0 +1,1064 @@
+reset
+profile Mira 7
+wait 1000
+app fifty
+wait 1000
+snap a1
+wait 2500
+snap a1b
+down 84 136
+wait 40
+move 82 137
+wait 40
+move 80 139
+wait 40
+up
+wait 300
+snap a2
+wait 1500
+snap a3
+down 26 50
+wait 40
+move 27 48
+wait 40
+move 29 46
+wait 40
+up
+wait 300
+snap b1
+wait 1200
+snap b2
+wait 2500
+snap b3
+down 70 62
+wait 40
+move 72 63
+wait 40
+move 75 64
+wait 40
+up
+wait 300
+snap b4
+wait 2000
+snap b5
+wait 3000
+snap b6
+down 40 80
+wait 40
+move 45 80
+wait 40
+move 50 80
+wait 40
+move 56 81
+wait 40
+move 61 81
+wait 40
+move 67 81
+wait 40
+move 72 82
+wait 40
+move 77 82
+wait 40
+move 83 82
+wait 40
+move 88 83
+wait 40
+move 94 83
+wait 40
+move 99 83
+wait 40
+move 105 84
+wait 40
+wait 40
+snap c1
+up
+wait 200
+snap c2
+wait 2000
+snap c3
+down 45 85
+wait 40
+move 49 85
+wait 40
+move 54 85
+wait 40
+move 58 86
+wait 40
+move 63 86
+wait 40
+move 67 87
+wait 40
+move 72 87
+wait 40
+move 77 87
+wait 40
+move 81 88
+wait 40
+move 86 88
+wait 40
+move 90 89
+wait 40
+move 95 89
+wait 40
+move 100 90
+wait 40
+up
+wait 200
+snap d1
+wait 1200
+snap d2
+down 80 60
+wait 40
+move 80 64
+wait 40
+move 80 69
+wait 40
+move 80 73
+wait 40
+move 80 78
+wait 40
+move 80 82
+wait 40
+move 79 87
+wait 40
+move 79 92
+wait 40
+move 79 96
+wait 40
+move 79 101
+wait 40
+move 79 105
+wait 40
+move 79 110
+wait 40
+move 78 115
+wait 40
+up
+wait 200
+snap e1
+wait 1200
+snap e2
+down 92 90
+wait 40
+move 89 89
+wait 40
+move 86 87
+wait 40
+up
+wait 300
+snap f1
+wait 2500
+snap f2
+down 88 104
+wait 40
+move 89 107
+wait 40
+move 90 111
+wait 40
+up
+wait 300
+snap f3
+wait 2500
+snap f4
+down 82 78
+wait 40
+move 81 76
+wait 40
+move 79 73
+wait 40
+up
+wait 100
+snap g1
+wait 800
+snap g2
+wait 1500
+snap g3
+wait 2000
+snap g4
+wait 3000
+snap g5
+wait 4000
+snap g6
+down 98 142
+wait 40
+move 100 144
+wait 40
+move 103 146
+wait 40
+up
+wait 400
+snap h1
+wait 2500
+snap h2
+down 72 138
+wait 40
+move 74 140
+wait 40
+move 77 142
+wait 40
+up
+wait 1000
+snap h3
+wait 2500
+snap h4
+down 96 97
+wait 40
+move 93 98
+wait 40
+move 89 99
+wait 40
+up
+wait 300
+snap i1
+wait 2500
+snap i2
+down 120 90
+wait 40
+move 117 90
+wait 40
+move 113 90
+wait 40
+move 109 90
+wait 40
+move 105 90
+wait 40
+move 101 89
+wait 40
+move 97 89
+wait 40
+move 93 89
+wait 40
+move 89 89
+wait 40
+move 85 88
+wait 40
+up
+wait 300
+snap i3
+wait 2000
+snap i4
+down 118 84
+wait 40
+move 114 84
+wait 40
+move 109 83
+wait 40
+move 104 83
+wait 40
+move 99 82
+wait 40
+move 95 82
+wait 40
+move 90 81
+wait 40
+move 85 81
+wait 40
+move 80 80
+wait 40
+up
+wait 1500
+snap j1
+down 100 82
+wait 40
+move 98 80
+wait 40
+move 96 77
+wait 40
+up
+wait 300
+snap j2
+wait 2000
+snap j3
+down 82 84
+wait 40
+move 83 81
+wait 40
+move 84 77
+wait 40
+up
+wait 300
+snap k1
+wait 3500
+snap k2
+down 76 137
+wait 40
+move 75 139
+wait 40
+move 74 142
+wait 40
+up
+wait 2500
+snap k3
+down 128 90
+wait 40
+move 123 90
+wait 40
+move 117 89
+wait 40
+move 112 88
+wait 40
+move 106 88
+wait 40
+move 101 87
+wait 40
+move 95 86
+wait 40
+move 89 85
+wait 40
+move 84 85
+wait 40
+move 78 84
+wait 40
+move 73 83
+wait 40
+move 67 83
+wait 40
+move 62 82
+wait 40
+move 56 81
+wait 40
+move 50 80
+wait 40
+up
+wait 600
+snap l1
+down 120 84
+wait 40
+move 115 83
+wait 40
+move 110 82
+wait 40
+move 105 81
+wait 40
+move 100 80
+wait 40
+move 95 79
+wait 40
+move 90 77
+wait 40
+move 85 76
+wait 40
+move 80 75
+wait 40
+move 75 74
+wait 40
+move 70 73
+wait 40
+move 65 72
+wait 40
+move 60 70
+wait 40
+up
+wait 600
+snap l2
+down 99 98
+wait 40
+move 102 99
+wait 40
+move 106 101
+wait 40
+up
+wait 200
+snap m1
+wait 3500
+snap m2
+down 84 141
+wait 40
+move 87 140
+wait 40
+move 90 138
+wait 40
+up
+wait 2500
+snap m3
+down 30 112
+wait 40
+move 32 114
+wait 40
+move 34 116
+wait 40
+up
+wait 300
+snap n1
+wait 2000
+snap n2
+down 92 92
+wait 40
+move 94 91
+wait 40
+move 97 89
+wait 40
+up
+wait 300
+snap n3
+wait 2500
+snap n4
+down 82 64
+wait 40
+move 80 65
+wait 40
+move 78 67
+wait 40
+up
+wait 600
+snap n5
+down 30 90
+wait 40
+move 35 90
+wait 40
+move 41 90
+wait 40
+move 47 90
+wait 40
+move 52 90
+wait 40
+move 58 90
+wait 40
+move 64 90
+wait 40
+move 70 91
+wait 40
+move 75 91
+wait 40
+move 81 91
+wait 40
+move 87 91
+wait 40
+move 92 91
+wait 40
+move 98 91
+wait 40
+move 104 91
+wait 40
+move 110 92
+wait 40
+up
+wait 700
+snap o1
+down 35 90
+wait 40
+move 40 90
+wait 40
+move 46 90
+wait 40
+move 52 90
+wait 40
+move 57 91
+wait 40
+move 63 91
+wait 40
+move 69 91
+wait 40
+move 75 92
+wait 40
+move 80 92
+wait 40
+move 86 92
+wait 40
+move 92 92
+wait 40
+move 97 93
+wait 40
+move 103 93
+wait 40
+move 109 93
+wait 40
+move 115 94
+wait 40
+up
+wait 700
+snap o2
+down 35 80
+wait 40
+move 40 80
+wait 40
+move 45 81
+wait 40
+move 51 82
+wait 40
+move 56 82
+wait 40
+move 61 83
+wait 40
+move 67 84
+wait 40
+move 72 85
+wait 40
+move 77 85
+wait 40
+move 83 86
+wait 40
+move 88 87
+wait 40
+move 93 87
+wait 40
+move 99 88
+wait 40
+move 104 89
+wait 40
+move 110 90
+wait 40
+up
+wait 700
+snap o3
+down 80 50
+wait 40
+move 80 55
+wait 40
+move 80 60
+wait 40
+move 80 66
+wait 40
+move 80 71
+wait 40
+move 80 76
+wait 40
+move 80 82
+wait 40
+move 81 87
+wait 40
+move 81 92
+wait 40
+move 81 98
+wait 40
+move 81 103
+wait 40
+move 81 108
+wait 40
+move 81 114
+wait 40
+move 81 119
+wait 40
+move 82 125
+wait 40
+up
+wait 700
+snap q1
+down 80 50
+wait 40
+move 80 55
+wait 40
+move 80 60
+wait 40
+move 80 66
+wait 40
+move 80 71
+wait 40
+move 80 76
+wait 40
+move 80 82
+wait 40
+move 81 87
+wait 40
+move 81 92
+wait 40
+move 81 98
+wait 40
+move 81 103
+wait 40
+move 81 108
+wait 40
+move 81 114
+wait 40
+move 81 119
+wait 40
+move 82 125
+wait 40
+up
+wait 700
+snap q2
+down 80 50
+wait 40
+move 80 55
+wait 40
+move 80 60
+wait 40
+move 80 66
+wait 40
+move 80 71
+wait 40
+move 80 76
+wait 40
+move 80 82
+wait 40
+move 81 87
+wait 40
+move 81 92
+wait 40
+move 81 98
+wait 40
+move 81 103
+wait 40
+move 81 108
+wait 40
+move 81 114
+wait 40
+move 81 119
+wait 40
+move 82 125
+wait 40
+up
+wait 700
+snap q3
+down 30 80
+wait 40
+move 34 80
+wait 40
+move 39 80
+wait 40
+move 43 80
+wait 40
+move 48 80
+wait 40
+move 53 80
+wait 40
+move 57 80
+wait 40
+move 62 81
+wait 40
+move 67 81
+wait 40
+move 71 81
+wait 40
+move 76 81
+wait 40
+move 81 81
+wait 40
+move 85 81
+wait 40
+move 90 81
+wait 40
+move 95 82
+wait 40
+up
+wait 700
+snap r1
+down 60 62
+wait 40
+move 58 64
+wait 40
+move 55 67
+wait 40
+up
+wait 300
+snap r2
+wait 3500
+snap r3
+down 80 140
+wait 40
+move 76 140
+wait 40
+move 72 141
+wait 40
+up
+wait 2500
+snap r4
+down 78 72
+wait 40
+move 81 70
+wait 40
+move 84 68
+wait 40
+up
+wait 300
+snap t1
+wait 3500
+snap t2
+down 80 140
+wait 40
+move 81 143
+wait 40
+move 82 147
+wait 40
+up
+wait 2500
+snap t3
+down 125 80
+wait 40
+move 120 80
+wait 40
+move 115 80
+wait 40
+move 109 81
+wait 40
+move 104 81
+wait 40
+move 99 82
+wait 40
+move 93 82
+wait 40
+move 88 83
+wait 40
+move 83 83
+wait 40
+move 77 83
+wait 40
+move 72 84
+wait 40
+move 67 84
+wait 40
+move 61 85
+wait 40
+move 56 85
+wait 40
+move 50 86
+wait 40
+up
+wait 700
+snap u1
+down 85 60
+wait 40
+move 85 63
+wait 40
+move 84 66
+wait 40
+move 83 69
+wait 40
+move 83 72
+wait 40
+move 82 75
+wait 40
+move 81 78
+wait 40
+move 81 81
+wait 40
+move 80 84
+wait 40
+move 79 87
+wait 40
+move 78 90
+wait 40
+up
+wait 700
+snap u2
+down 110 105
+wait 40
+move 111 102
+wait 40
+move 113 99
+wait 40
+up
+wait 300
+snap v1
+wait 2800
+snap v2
+down 75 78
+wait 40
+move 73 76
+wait 40
+move 70 74
+wait 40
+up
+wait 300
+snap x1
+wait 2800
+snap x2
+down 112 50
+wait 40
+move 114 52
+wait 40
+move 116 55
+wait 40
+up
+wait 300
+snap x3
+wait 3500
+snap x4
+down 82 139
+wait 40
+move 85 138
+wait 40
+move 88 137
+wait 40
+up
+wait 600
+snap y1
+wait 3000
+snap y2
+wait 4000
+snap y3
+down 46 63
+wait 40
+move 48 64
+wait 40
+move 50 66
+wait 40
+up
+wait 700
+snap A1
+down 104 126
+wait 40
+move 102 128
+wait 40
+move 99 130
+wait 40
+up
+wait 800
+snap A2
+down 136 102
+wait 40
+move 137 100
+wait 40
+move 139 98
+wait 40
+up
+wait 900
+snap B1
+down 32 78
+wait 40
+move 33 79
+wait 40
+move 35 81
+wait 40
+up
+wait 900
+snap B2
+down 97 138
+wait 40
+move 99 136
+wait 40
+move 102 134
+wait 40
+up
+wait 900
+snap B3
+down 80 12
+wait 40
+move 81 14
+wait 40
+move 83 17
+wait 40
+up
+wait 1200
+snap B4
+down 142 52
+wait 40
+move 141 54
+wait 40
+move 139 57
+wait 40
+up
+wait 700
+snap C1
+down 96 137
+wait 40
+move 97 140
+wait 40
+move 99 143
+wait 40
+up
+wait 900
+snap C2
+down 79 11
+wait 40
+move 78 13
+wait 40
+move 76 16
+wait 40
+up
+wait 1200
+snap C3
+down 80 11
+wait 40
+move 82 13
+wait 40
+move 85 15
+wait 40
+up
+wait 1200
+snap C4
+down 78 104
+wait 40
+move 80 105
+wait 40
+move 83 107
+wait 40
+up
+wait 1500
+snap D1
+down 118 112
+wait 40
+move 115 113
+wait 40
+move 112 115
+wait 40
+up
+wait 500
+snap D2
+wait 2000
+snap D3
+wait 3000
+snap D4
+down 135 53
+wait 40
+move 134 55
+wait 40
+move 132 57
+wait 40
+up
+wait 900
+snap E1
+down 97 62
+wait 40
+move 94 64
+wait 40
+move 91 66
+wait 40
+up
+wait 900
+snap E2
+wait 2000
+snap E3
+down 106 78
+wait 40
+move 107 80
+wait 40
+move 108 83
+wait 40
+up
+wait 2500
+snap G1
+down 135 53
+wait 40
+move 136 55
+wait 40
+move 138 57
+wait 40
+up
+wait 2000
+snap G2
+down 98 56
+wait 40
+move 101 55
+wait 40
+move 105 53
+wait 40
+up
+wait 2500
+snap H1
+down 112 73
+wait 40
+move 113 77
+wait 40
+move 114 81
+wait 40
+up
+wait 2500
+snap I1
+down 114 79
+wait 40
+move 112 80
+wait 40
+move 110 81
+wait 40
+up
+wait 2500
+snap I2
+down 129 74
+wait 40
+move 128 76
+wait 40
+move 126 78
+wait 40
+up
+wait 600
+snap J1
+wait 2000
+snap J2
+down 110 65
+wait 40
+move 112 63
+wait 40
+move 114 61
+wait 40
+up
+wait 2500
+snap J3
+down 101 92
+wait 40
+move 102 90
+wait 40
+move 104 87
+wait 40
+up
+wait 600
+snap K1
+wait 2500
+snap K2
+wait 3000
+snap K3
+down 80 139
+wait 40
+move 78 140
+wait 40
+move 76 142
+wait 40
+up
+wait 1000
+snap L1
+wait 3000
+snap L2
+down 80 11
+wait 40
+move 81 13
+wait 40
+move 82 16
+wait 40
+up
+wait 1500
+snap L3
+down 38 110
+wait 40
+move 41 111
+wait 40
+move 44 113
+wait 40
+up
+wait 1500
+snap L4
+wait 3000
+snap L5
+down 106 116
+wait 40
+move 108 117
+wait 40
+move 110 119
+wait 40
+up
+wait 600
+snap M1
+wait 3000
+snap M2
+down 40 75
+wait 40
+move 45 75
+wait 40
+move 51 75
+wait 40
+move 57 76
+wait 40
+move 62 76
+wait 40
+move 68 76
+wait 40
+move 74 77
+wait 40
+move 80 77
+wait 40
+move 85 77
+wait 40
+move 91 78
+wait 40
+move 97 78
+wait 40
+move 102 78
+wait 40
+move 108 79
+wait 40
+move 114 79
+wait 40
+move 120 80
+wait 40
+up
+wait 700
+snap M3

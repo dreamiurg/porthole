@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Whereabouts, Dawn and The Wrong Island.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Whereabouts, Fifty, Dawn and The Wrong Island.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -223,6 +223,18 @@ dotted line, the same five for everyone. Twenty places to start with, twenty mor
 sound.
 
 Game brief: [games/whereabouts/AGENTS.md](games/whereabouts/AGENTS.md)
+
+## Fifty: the states of the USA
+
+Open **Fifty** and drag the map: the states lie on a real globe, close enough for a finger, with Alaska and Hawaii where
+they really are. **Find it** asks for a state by name, **Whose shape?** by its outline and **Mystery state** by up to
+three clues. On a **road trip** you tap from neighbor to neighbor until the car reaches the star, then see the shortest
+way; the first trip of a day is the same on every Porthole. A miss says which state that was and which way to go, the
+next one brings the state to the middle, and after that it glows, so every question ends with a find. Where small states
+crowd together the first tap looks closer. Each find brings one true fact and a licence plate for the wall, with a gold
+frame for a first tap. Ten states to start with, more as the wall fills up. No timer, no sound.
+
+Game brief: [games/fifty/AGENTS.md](games/fifty/AGENTS.md)
 
 ## Times Cards: the times tables, a few minutes a day
 
