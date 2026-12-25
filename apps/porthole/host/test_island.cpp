@@ -5,6 +5,7 @@
 #include "gfx565.h"
 #include "fastmem.h"
 #include "island_install.h"
+#include "island_stream.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -14,6 +15,7 @@
 #include <initializer_list>
 #include <string>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 #include <zlib.h>
 
@@ -301,6 +303,129 @@ void readAhead() {
   fastmem::setDark(false);
 }
 
+// A browser fetches the pack while the game runs. Nothing here may count as damage or draw a buffer that was not filled.
+struct Slow {
+  static inline uint32_t from, to;   // the bytes that have not come yet
+  static inline unsigned late;
+  static inline bool repair;
+  pt_services svc = *pt_services_table();
+  Slow() {
+    hold(0, UINT32_MAX);
+    repair = false;
+    svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) -> int32_t {
+      if (off < to && off + n > from) { ++late; return -1; }
+      return pt_services_table()->island_read(f, off, dst, n);
+    };
+    svc.island_repair = [] { repair = true; };
+  }
+  static void hold(uint32_t a, uint32_t b) { from = a; to = b; late = 0; }
+  static void hold(const Pack::Block& b) { hold(b.offset, b.offset + b.bytes); }
+  static void come() { hold(0, 0); }
+};
+
+void latePages() {
+  Pack pack;
+  auto& page = pack.index[int(C::Hello)];
+  page.base[0] = pack.compress(std::vector<uint16_t>(480 * 48, 0x1111));
+  std::vector<uint16_t> taps(12800);
+  taps[0] = uint16_t(Cmd::Next);
+  page.taps = pack.compress(taps);
+  pack.write();
+  Slow slow;
+  Album a;
+  a.bind(&slow.svc);
+  slow.come();
+  CHECK(a.load(C::Cover) && !a.late() && a.base()[0] == 0x1000);
+  a.animate(100);
+  CHECK(panel[0] == 0x2222);
+
+  slow.hold(page.base[0].offset, page.taps.offset + page.taps.bytes);   // nothing to touch: not a page yet
+  CHECK(!a.load(C::Hello) && a.late());
+  slow.hold(page.base[0]);
+  CHECK(a.load(C::Hello) && a.late() && !a.extra() && a.command(0, 0) == Cmd::Next);
+  CHECK(a.base()[0] == Album::BLANK && a.base()[480 * 48] == 0x1000);
+  a.anticipate(C::Cover);
+  slow.late = 0;
+  a.prefetch();
+  CHECK(!slow.late);   // the page itself comes first
+  slow.hold(page.extra[0]);
+  CHECK(a.load(C::Hello) && a.late() && !a.extra() && a.base()[0] == 0x1111);
+  slow.come();
+  CHECK(a.load(C::Hello) && !a.late() && a.extra() && a.extra()[0] == 0x2345 && !slow.repair);
+}
+
+void latePuzzles() {
+  Pack pack;
+  pack.write();
+  Slow slow;
+  Album a;
+  a.bind(&slow.svc);
+  CHECK(!a.load(C::Cover) && a.late() && !slow.repair);   // not even the index
+  slow.hold(pack.index[int(C::Paint)].extra[0]);   // a puzzle cannot open without its second layer
+  CHECK(!a.load(C::Paint) && a.late());
+  slow.hold(pack.index[int(C::Compare)].extra[0]);
+  CHECK(!a.load(C::Compare) && a.late());
+  slow.come();
+  CHECK(a.load(C::Compare) && !a.late() && a.extra()[0] == 0x2345);
+}
+
+void lateGuess() {
+  Pack pack;
+  auto& page = pack.index[int(C::Hello)];
+  page.base[3] = pack.compress(std::vector<uint16_t>(480 * 48, 0x3333));
+  page.base[7] = pack.compress(std::vector<uint16_t>(480 * 48, 0x7777));
+  pack.write();
+  Slow slow;
+  slow.come();
+  Album a;
+  a.bind(&slow.svc);
+  CHECK(a.load(C::Cover));
+  a.anticipate(C::Hello);
+  slow.hold(page.base[7]);
+  for (int i = 0; i < 30; ++i) a.prefetch();
+  CHECK(slow.late && !a.late() && a.base()[0] == 0x1000);   // a guess never disturbs the page on show
+  CHECK(a.load(C::Hello) && a.late());
+  CHECK(a.base()[480 * 48 * 3] == 0x3333 && a.base()[480 * 48 * 7] == Album::BLANK && a.base()[480 * 480 - 1] == 0x1000);
+  slow.hold(0, UINT32_MAX);
+  CHECK(a.load(C::Hello) && a.base()[480 * 48 * 3] == 0x3333);   // what is in stays in
+  CHECK(!a.load(C::Letter) && a.late());   // turning the page asks again
+  slow.come();
+  CHECK(a.load(C::Letter) && !a.late() && a.base()[480 * 48 * 3] == 0x1000);
+}
+
+void lateGuessLasts() {
+  Pack pack;
+  auto& page = pack.index[int(C::Hello)];
+  page.base[7] = pack.compress(std::vector<uint16_t>(480 * 48, 0x7777));
+  pack.write();
+  Slow slow;
+  slow.come();
+  Album a;
+  a.bind(&slow.svc);
+  CHECK(a.load(C::Letter));
+  a.anticipate(C::Hello);
+  slow.hold(page.base[7]);
+  for (int i = 0; i < 30; ++i) a.prefetch();
+  slow.come();
+  for (int i = 0; i < 30; ++i) a.prefetch();
+  slow.hold(0, UINT32_MAX);
+  CHECK(a.load(C::Hello) && !a.late() && a.extra() && !slow.late);   // a guess survives the wait
+}
+
+void lateCompact() {
+  Compact pack;
+  pack.write3();
+  Slow slow;
+  Album a;
+  a.bind(&slow.svc);
+  slow.hold(pack.ends[4], pack.ends[5]);   // the common half of the first strip
+  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == Album::BLANK);
+  slow.hold(pack.ends[5], pack.ends[6]);   // then its own half
+  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == Album::BLANK);
+  slow.come();
+  CHECK(a.load(C::Cover) && !a.late() && a.base()[0] == 0xabcd && a.base()[16] == 0x1234);
+}
+
 void badBlocks(Pack& pack) {
   Album album;
   album.bind(pt_services_table());
@@ -470,12 +595,14 @@ struct Console {
   Game game;
   InputTracker finger;
   uint32_t ms = 1000;
+  const pt_services* svc = nullptr;
 
   void open(const void* save = nullptr, bool demo = false, size_t len = sizeof(Save)) {
     SaveSlot slot{save, save ? len : 0};
     AppEnter enter{&player, &player, &slot, 1, ms / 1000, ms};
     enter.teach = &teacher;
     enter.demo = demo;
+    if (svc) enter.svc = svc;
     game.enter(enter);
     game.render();
   }
@@ -535,6 +662,36 @@ void blankCard() {
   char sub[128];
   snprintf(sub, sizeof sub, "%s/porthole", dir);
   CHECK(rmdir(sub) == 0 && rmdir(dir) == 0);
+}
+
+// A page that breaks halfway comes whole from the other file, whatever was already decoded.
+void wholeFallback() {
+  namespace fs = std::filesystem;
+  char dir[] = "/tmp/island-sd-XXXXXX";
+  CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
+  const auto sub = fs::path(dir) / "porthole";
+  CHECK(fs::create_directory(sub));
+  auto rows = [](Pack& pack, unsigned colour) {
+    for (unsigned i = 0; i < 10; ++i)
+      pack.index[int(C::Hello)].base[i] = pack.compress(std::vector<uint16_t>(480 * 48, uint16_t(colour + i)));
+  };
+  Pack cached, manual;
+  rows(cached, 0x6000);
+  rows(manual, 0x5000);
+  cached.data[cached.index[int(C::Hello)].base[7].offset - sizeof(Pack::Header) - sizeof(cached.index)] ^= 1;
+  cached.write(Pack::None, (sub / (std::string("island-") + PACK_ID + ".bin")).c_str());
+  manual.write(Pack::None, (sub / "island.bin").c_str());
+  for (int ahead : {0, 3}) {
+    Album album;
+    album.bind(pt_services_table());
+    CHECK(album.load(C::Cover));
+    album.anticipate(C::Hello);
+    for (int i = 0; i < ahead; ++i) album.prefetch();
+    CHECK(album.load(C::Hello, false) && !packStatus().busy());
+    for (unsigned i = 0; i < 10; ++i) CHECK(album.base()[480 * 48 * i] == 0x5000 + i);
+  }
+  CHECK(!unsetenv("PORTHOLE_ISLAND_SD"));
+  fs::remove_all(dir);
 }
 
 void offlineFallback(Pack& pack) {
@@ -604,6 +761,170 @@ void retry(Pack& pack) {
   c.tap(80, 112);
   CHECK(!strcmp(c.game.screenName(), "arrival.2") && c.save().trip.card() == C::CardFromInes);
   c.game.leave();
+}
+
+// The player's side of a slow page: blank, then text and buttons, then the picture. A quick one opens as usual.
+// A finger that was down before the page came cannot press what it did not see.
+void lateFinger() {
+  Pack pack;
+  auto& page = pack.index[int(C::CardFromInes)];
+  page.base[0] = pack.compress(std::vector<uint16_t>(480 * 48, 0x1111));
+  pack.write();
+  for (unsigned wait : {200, 400}) {
+    for (bool all : {false, true}) {   // with only a row still to come, or nothing at all
+      Slow slow;
+      slow.come();
+      Console c;
+      c.svc = &slow.svc;
+      c.open();
+      c.press(Cmd::Next);
+      c.step(false, 0, 0, 1600);
+      all ? slow.hold(0, UINT32_MAX) : slow.hold(page.base[0]);
+      c.press(Cmd::Next);
+      c.step(true, 20 + int(Cmd::Next), 80, 100);
+      c.step(true, 20 + int(Cmd::Next), 80, wait);
+      slow.come();
+      c.step(true, 20 + int(Cmd::Next), 80);
+      c.step(false, 20 + int(Cmd::Next), 80);
+      CHECK(!strcmp(c.game.screenName(), "arrival.2"));
+      c.step(false, 0, 0, 1600);
+      c.press(Cmd::Next);
+      CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+      c.game.leave();
+    }
+  }
+}
+
+void latePlay() {
+  Pack pack;
+  auto& page = pack.index[int(C::Hello)];
+  page.base[0] = pack.compress(std::vector<uint16_t>(480 * 48, 0x1111));
+  pack.write();
+  Slow slow;
+  Console c;
+  c.svc = &slow.svc;
+  c.open();
+  CHECK(!strcmp(c.game.screenName(), "card.1"));
+  c.step(false, 0, 0, 400);
+  CHECK(!strcmp(c.game.screenName(), "card.1") && c.game.surface() == SURFACE_INDEXED);
+  c.tap(80, 112);   // no Retry here
+  c.tap(80, 8);
+  CHECK(c.game.wantsHome());
+  slow.come();
+  c.step(false, 0, 0);
+  CHECK(!strcmp(c.game.screenName(), "arrival.0") && panel[480 * 240] == 0x1000);
+
+  slow.hold(page.base[0]);
+  c.press(Cmd::Next);
+  CHECK(panel[0] == Album::BLANK && panel[480 * 240] == Album::BLANK);   // blank for a moment
+  slow.come();
+  c.step(false, 0, 0);
+  CHECK(panel[0] == 0x2345);                                  // nearly here: the picture alone first, as on a board
+  c.step(false, 0, 0, 1600);
+  CHECK(panel[0] == 0x1111);
+
+  c.press(Cmd::Back);
+  c.game.leave();
+  c.open();
+  slow.hold(page.base[0]);
+  c.press(Cmd::Next);
+  c.step(false, 0, 0, 400);
+  CHECK(panel[0] == Album::BLANK && panel[480 * 240] == 0x1000);    // the text while the top is on its way
+  slow.come();
+  c.step(false, 0, 0);
+  CHECK(panel[0] == 0x1111 && !slow.repair);                  // the text stays up
+  slow.hold(page.base[0]);
+  c.press(Cmd::Back);
+  c.press(Cmd::Next);
+  c.step(false, 0, 0, 400);
+  CHECK(panel[0] == Album::BLANK);
+  c.press(Cmd::Next);                                         // its buttons work before the picture is in
+  CHECK(!strcmp(c.game.screenName(), "arrival.2") && c.save().trip.card() == C::CardFromInes);
+  slow.come();
+  c.game.leave();
+}
+
+void lateIceland() {
+  Pack pack;
+  pack.write();
+  Slow slow;
+  slow.come();
+  Console c;
+  c.svc = &slow.svc;
+  c.open();
+  c.path({Cmd::Menu, Cmd::Iceland});
+  slow.hold(pack.index[int(C::N_tart)].extra[0]);
+  c.press(Cmd::Resume);
+  CHECK(panel[480 * 240] == Album::BLANK);
+  c.step(false, 0, 0, 400);
+  CHECK(!strcmp(c.game.screenName(), "ntart.0") && panel[480 * 240] == 0x1000);
+  c.press(Cmd::Reveal);
+  CHECK(panel[480 * 240] == 0x1000);   // no full picture yet
+  slow.come();
+  c.step(false, 0, 0);
+  CHECK(panel[480 * 240] == 0x1000);
+  c.press(Cmd::Reveal);
+  CHECK(panel[480 * 240] == 0x2345 && !slow.repair);
+  c.game.leave();
+}
+
+struct Line {   // a stream whose pieces come when the test says so
+  static inline std::vector<uint32_t> asked;
+  static constexpr uint32_t SIZE = 40 * Stream::PIECE + 10;
+  Stream s;
+  uint8_t out[4];
+  Line() { asked.clear(); s.open(SIZE, [](uint32_t piece) { asked.push_back(piece); }); }
+  int32_t read(uint32_t piece) { return s.read(piece * Stream::PIECE, out, 4); }
+  void come(uint32_t piece) {
+    const uint32_t n = piece == 40 ? 10 : Stream::PIECE;
+    auto* at = s.arrive(piece, n);
+    CHECK(at);
+    memset(at, int(piece), n);
+  }
+  std::vector<uint32_t> pump() { s.pump(); return std::exchange(asked, {}); }
+};
+using Pieces = std::vector<uint32_t>;
+
+void streamReads() {
+  Line l;
+  CHECK(l.s.read(Line::SIZE - 2, l.out, 3) == 0 && l.s.read(UINT32_MAX, l.out, 1) == 0 && l.s.read(0, l.out, 0) == 0);
+  CHECK(l.pump().empty() && l.read(0) == -1);
+  CHECK(l.pump() == Pieces{0});   // nothing beside what is shown
+  CHECK(!l.s.arrive(0, 7) && !l.s.arrive(9, Stream::PIECE) && !l.s.arrive(99, Stream::PIECE));
+  l.come(0);
+  CHECK(l.s.read(Stream::PIECE - 2, l.out, 4) == -1 && l.pump() == Pieces{1});
+  l.come(1);
+  CHECK(l.s.read(Stream::PIECE - 2, l.out, 4) == 1 && l.out[1] == 0 && l.out[2] == 1);
+  CHECK(l.s.read(Line::SIZE - 12, l.out, 4) == -1 && l.pump() == (Pieces{40, 39}));
+  l.come(39);
+  l.come(40);
+  CHECK(l.s.read(Line::SIZE - 12, l.out, 4) == 1);
+}
+
+void streamOrder() {
+  Line l;
+  auto page = [&] { for (uint32_t i : {30, 20, 10, 10}) l.read(i); };
+  page();
+  CHECK(l.pump() == (Pieces{10, 20}));   // the last wish of a page comes first
+  page();
+  CHECK(l.pump().empty());
+  l.s.lost(10);
+  page();
+  CHECK(l.pump() == Pieces{10});
+  l.come(10);
+  l.come(20);
+  page();
+  CHECK(l.pump() == Pieces{30});
+
+  // Once the page is in, the way ahead follows without another read, and no more than that.
+  CHECK(l.read(10) == 1 && l.pump() == (Pieces{11, 12, 13, 14, 15}));   // 30 is still on its way
+  for (uint32_t i = 11; i < 16; ++i) l.come(i);
+  for (int i = 0; i < 40; ++i)
+    for (auto piece : l.pump()) {
+      CHECK(piece < 10 + Stream::AHEAD);
+      l.come(piece);
+    }
+  CHECK(l.read(10 + Stream::AHEAD - 1) == 1 && l.read(10 + Stream::AHEAD) == -1);
 }
 
 void restore() {
@@ -1046,6 +1367,17 @@ int main() {
   badCompact();
   readAhead();
   prefetchControls();
+  streamReads();
+  streamOrder();
+  latePages();
+  latePuzzles();
+  lateGuess();
+  lateGuessLasts();
+  lateCompact();
+  lateFinger();
+  latePlay();
+  wholeFallback();
+  lateIceland();
   Pack pack;
   pack.photoButton();
   offlineFallback(pack);

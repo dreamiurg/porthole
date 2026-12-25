@@ -9,6 +9,23 @@ import sys
 from pathlib import Path
 
 
+def island(root: Path) -> dict:
+    """The Wrong Island's pictures this build expects. A website joins the parts and serves them in pieces."""
+    source = (root / "apps/porthole/os/island_parts.h").read_text()
+    piece = re.search(r"PIECE = (\d+);", (root / "apps/porthole/os/island_stream.h").read_text())
+    table = re.search(r"assets::Part parts\[\] = \{(.*?)\n\};", source, re.S)
+    tag = re.search(r'RELEASE_TAG\[\] = "([^"]+)"', source)
+    pack = re.search(r"assets::Blob combined\{PACK_ID, PACK_BYTES, \{([^}]+)\}", source)
+    total = re.search(r"PACK_BYTES = (\d+);", source)
+    if not (piece and table and tag and pack and total):
+        raise ValueError("cannot read the art pack from island_parts.h")
+    parts = re.findall(r'^  \{\{"([0-9a-f]{16})", (\d+), \{', table[1], re.M)
+    if sum(int(size) for _, size in parts) != int(total[1]):
+        raise ValueError("the art pack's parts do not add up")
+    digest = "".join(re.findall(r"0x([0-9a-f]{2})", pack[1]))
+    return {"release": tag[1], "sha256": digest, "parts": [name for name, _ in parts], "piece": int(piece[1])}
+
+
 def package(root: Path, version: str, dist: Path) -> None:
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError(f"invalid release version {version!r}")
@@ -36,6 +53,8 @@ def package(root: Path, version: str, dist: Path) -> None:
         "commit": commit,
         "files": {key: {"name": file.name, "sha256": hashlib.sha256(file.read_bytes()).hexdigest()} for key, file in files.items()},
     }
+    if (root / "apps/porthole/os/island_stream.h").exists():  # a backfilled older version cannot fetch pictures
+        manifest["island"] = island(root)
     (dist / "porthole-web.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 

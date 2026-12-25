@@ -303,20 +303,38 @@ suspend. An optional 8 KiB DMA buffer is returned on close or recall.
 Verify peak memory, card latency, touch,
 sleep and remount, and event delivery on hardware. This review covers
 the native simulator, the standalone HTML and a successful firmware build.
-The shared WebAssembly launcher omits Island until a virtual card is mounted.
+The shared WebAssembly launcher omits Island until a page gives it pictures.
 
 ## Browser emulator
 
-Build with `make web`. The direct player supplies a matching combined pack
-(the index, Portugal and Iceland in order). In Emscripten's `preRun`, write
-its bytes to `/island.bin` with `Module.FS.writeFile` and set
-`Module.ENV.PORTHOLE_ISLAND_PACK` to that path. After the guest starts,
-send `do app island` through `web_cmd`. The shell loads the same chapters
-and touch maps as the board. Without the variable, boot still shows
-the regular games and the page needs no Island data.
+Build with `make web`. A page gives the game its pictures in one of two ways,
+both set in Emscripten's `preRun`:
+
+- **Piece by piece.** Cut the joined pack (the index, Portugal and Iceland in
+  order) into 65,536-byte files named `0.bin`, `1.bin` and so on, and set
+  `Module.ENV.PORTHOLE_ISLAND_ART` to the folder's address. `porthole-web.json`
+  in each release names the pack, its parts and the piece size. Nothing is
+  fetched until the game opens. The scene on show comes first, then about four
+  scenes ahead in story order. Pieces stay in the tab's memory.
+- **As one file.** Write the joined pack to `/island.bin` with
+  `Module.FS.writeFile` and set `Module.ENV.PORTHOLE_ISLAND_PACK` to that path.
+
+Either way the shell loads the same chapters and touch maps as the board.
+After the guest starts, a page can send `do app island` through `web_cmd`.
+Without either variable, boot still shows the regular games.
+
+A picture that has not arrived never holds the story
+([playtest](web-stream-playtest.md)). After 350 ms the scene
+shows its text and buttons and the picture fills in. If nothing on the scene
+can be tapped yet, a loading card with the way home shows instead. A failed
+piece is asked for again every two seconds. After ten seconds the card says
+"No internet yet", and the story goes on by itself once the piece is here. On a board every read finishes
+before it returns, so none of this happens there.
+
+![The game opening on a 1 Mbit/s line: loading, text and buttons, the whole picture](web-stream.png)
 
 Before copying the guest's game save from memory, send `checkpoint` to flush
-the last input. Only a browser with the pack mounted starts without the
+the last input. Only a browser with Island's pictures starts without the
 default guest's break. No device settings or save formats change.
 
 ![Direct player in a browser, Portugal and Iceland](web-player.png)
