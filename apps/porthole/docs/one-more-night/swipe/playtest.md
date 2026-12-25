@@ -131,9 +131,9 @@ home", and was not told what had changed. A simulated child on the simulator, 43
 - After each move she could say where the family went and why it stopped, and she saw them reach the nest.
 - **Fixed after the first round:** a slow burst of taps on the book ended in the launcher, and a tap just after the last
   swipe cut the nest short. In the second round neither happened.
-- **Left as it is:** the found ducklings wait in the reeds at the bottom and do not follow the mother, and the buttons
-  do nothing while she swims.
-- **Fixed since:** a burst of taps that ran on into the next page could hide its words until one more tap.
+- **Left as it is:** the buttons do nothing while she swims.
+- **Fixed since:** the found ducklings waited in the reeds at the bottom, and a burst of taps that ran on into the next
+  page could hide its words until one more tap.
 
 ## Words after a burst of taps
 
@@ -144,3 +144,13 @@ changed. A simulated child on the simulator, about 25 pages, gaps of 80 to 700 m
   the words up; after a pause one tap takes them off.
 - **Left as it is:** taps 200 to 700 ms apart on a page's button keep turning pages, so he skipped some he had not read.
   A few taps on the photo timer can end with it switched off, and extra taps turn a finished road tile past its place.
+
+## The ducklings with their mother
+
+**Ready.** Bram (invented), 6, sounds words out, swipes with a whole finger and sometimes taps twice. He was not told
+what had changed. A simulated child on the simulator, 13 runs.
+
+- He always knew which ducklings he had and which were missing. Going to the nest with two did not look like the end.
+- **Fixed after the run:** with five ducklings, one of them hid the arrow that points up.
+- **Left as it is:** the nest stays 2.5 seconds, which is still short for a child who sounds words out, and a tap turns
+  the page. The way home is seven glides with nothing to collect. "All seven were safe" counts the mother.

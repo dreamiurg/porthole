@@ -52,7 +52,7 @@ const chapter = {};
           s.scene='report';
           s.trail=s.trail.filter(id=>id!=='report');
         }
-        const pages = new Set([...Object.keys(scenes(s)), 'journal',
+        const pages = new Set([...Object.keys(scenes(start())), 'journal',
           'menu','reset','pattern','keepsake','postcard']);
         const position=cleanPosition(s,pages);
         s.pages=position.pages;
@@ -86,15 +86,18 @@ const chapter = {};
   function checkTiles(s) {
     if (s.tiles.every((turns,i) => turns===0 && s.order[i]===i)) record(s,'tile');
   }
+  // A page of the opening past the title, not a map or the bag over it.
+  const opened = (id,pages) => !['menu','journal','globe','atlantic','islands'].includes(id) &&
+    (id!=='arrival' || pages.arrival>0);
+  const inOpening = ({place,scene,trail,pages}) => place==='lisbon' && [...trail,scene].some(id=>opened(id,pages));
   // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
   function returnToLisbon(s) {
-    const there = () => s.place==='lisbon' && !['menu','journal','globe','atlantic','islands'].includes(s.scene);
-    while (!there()) {
+    while (s.place!=='lisbon' || !opened(s.scene,s.pages)) {
       if (s.place==='lisbon' && s.trail.length) s.scene=s.trail.pop();
       else if (s.stops.length) Object.assign(s,s.stops.pop());
       else break;
     }
-    if (there() && (s.scene!=='arrival' || s.pages.arrival)) return;
+    if (s.place==='lisbon' && opened(s.scene,s.pages)) return;
     Object.assign(s,{place:'lisbon',scene:'arrival',trail:[],pages:{arrival:1},stops:[]});
   }
   function travel(s,id) {
@@ -278,15 +281,25 @@ const chapter = {};
     };
   }
 
+  // Before the tile the islands are a detour. They say where the story is and lead back to that page.
+  function detour(s) {
+    if (s.clues.includes('letter')) return ['“We forgot to visit the tile shop in Lisbon.”','Return to Lisbon'];
+    if (s.stops.some(inOpening)) return ['“We were in the middle of our story in Lisbon.”','Back to the story'];
+    const [place,trip]=s.place==='horta' ? ['Horta','visit the harbour'] : ['Pico','take the ferry'];
+    return [`“Welcome to ${place}! Our story starts in Lisbon, but we can ${trip} first.”`,'Start the story'];
+  }
+
   function islandScenes(s) {
     const has = id => s.clues.includes(id);
+    const [early,start] = detour(s);
     const crossing = [['Board the ferry','ferry','ferry','Ferry'],['Read the chart','islands','chart','Chart']];
     return {
       madalena: {
         art:'port:0', portrait:'map', title:'Madalena · Pico', hint:'Ferry to Horta',
         body:has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
-          : '“The ferry goes to Horta. They have room for two. What about my bags?”',
-        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']] : crossing,
+          : early,
+        options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']]
+          : [[start,'@lisbon'],['Board the ferry','ferry']],
       },
       deckhand: {
         art:'clues:1', title:'The deckhand', crop:34,
@@ -304,15 +317,15 @@ const chapter = {};
   function hortaScenes(s) {
     const has = id => s.clues.includes(id);
     const needsWindow = goal(s)==='window';
-    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Horta! Our story starts in Lisbon, but we can visit the harbour first.”';
+    const [early,start] = detour(s);
     return {
       horta: {
-        art:'coast:0', title:'Horta · Faial', hint:has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
+        art:'coast:0', title:'Horta · Faial', hint:has('mural')?'See our whale':has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
         body:!has('tile') ? early : has('mural') ? '“Our whale is still on the wall. Let’s have a look!”'
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
           : '“We need a sunrise photo from the striped balcony. Want to spot our whale by boat first?”',
-        options:!has('tile') ? [[has('letter')?'Return to Lisbon':'Start the story','@lisbon'],['Visit the harbour','harbour']] :
+        options:!has('tile') ? [[start,'@lisbon'],['Visit the harbour','harbour']] :
           [['Hotel balcony','balcony','balcony','Balcony'],['Skipper’s boat','boat','boat','Boat'],['Harbour wall','harbour','wall','Wall']],
       },
       boat: {

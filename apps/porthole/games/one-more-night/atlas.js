@@ -14,11 +14,11 @@ function drawAtlas(root, level, visited, onPick) {
   }
 
   view.land = land;
-  view.tag(120, 21, "▲ N", atlasColors.gold);
   if (level === "globe") {
     view.samples = new Uint32Array(view.ids.length);
     atlasGlobe(view, visited, onPick);
   } else {
+    view.tag(120, 21, "▲ N", atlasColors.gold);
     view.ids.set(land);
     atlasPaint(view);
     atlasChart(view, visited, onPick);
@@ -41,24 +41,34 @@ function atlasScreen(root) {
   function tag(x, y, name, color, go) {
     const el = element(go ? "button" : "span",
       "transform:translate(-50%,-50%);font:750 4.7cqw/1.15 system-ui,sans-serif;" +
-      "background:none;border:0;padding:0;width:max-content;max-width:62%;text-align:center;" +
+      "background:none;border:0;box-shadow:none;padding:0;width:max-content;max-width:62%;text-align:center;" +
       "white-space:pre-line;text-wrap:balance;" +
       (go ? "min-width:16%;min-height:16%;touch-action:manipulation" : "pointer-events:none"));
     el.style.left = x / 2.4 + "%";
     el.style.top = y / 2.4 + "%";
     const label = document.createElement("span");
     label.style.cssText = "display:block;border-radius:2.3cqw;" + (go && color !== gold ?
-      "padding:2.2cqw 2.6cqw;background:" + gold + ";color:" + ink + ";border:.5cqw solid " + cream +
-      ";box-shadow:0 .8cqw 0 #904d25,0 .8cqw 0 .5cqw " + ink :
+      "padding:1.9cqw 2.5cqw;background:" + gold + ";color:" + ink :
       "padding:1cqw 2cqw;background:" + ink + ";color:" + color);
     label.textContent = name;
     el.append(label);
     if (go) {
-      if (color===gold) label.style.boxShadow="inset 0 0 0 .45cqw "+gold;
+      if (color === gold) label.style.boxShadow = "inset 0 0 0 .45cqw " + gold;
+      else label.className = "raised";
       el.type = "button";
       el.onclick = go;
     }
     return el;
+  }
+  // The goal at the top edge, one hint or name at the bottom edge, with 12 px of map between it and the edge of the glass.
+  function edge(el, text, top = false) {
+    el.hidden = !text;
+    if (!text) return;
+    const label = el.firstChild, corner = 11;
+    if (label.textContent !== text) label.textContent = text;
+    const reach = Math.min(226, corner + Math.sqrt((228 - corner) ** 2 - (label.offsetWidth / 2 - corner) ** 2));
+    const middle = reach - label.offsetHeight / 2;
+    el.style.top = (top ? 240 - middle : 240 + middle) / 4.8 + "%";
   }
   function pin([x, y], seen) {
     for (const [radius, color] of [[7, ink], [5.7, cream], [3.8, seen ? "#f54432" : ink]]) {
@@ -70,7 +80,7 @@ function atlasScreen(root) {
     return [(e.clientX - rect.left) * 240 / rect.width, (e.clientY - rect.top) * 240 / rect.height];
   }
 
-  return { ctx, pixels, ids, map, tag, pin, local, element };
+  return { ctx, pixels, ids, map, tag, edge, pin, local, element };
 }
 
 // Reverse the orthographic projection to avoid seams when dragging across the date line.
@@ -175,7 +185,7 @@ function atlasFlight(view, start, end) {
 }
 
 function atlasChart(view, visited, onPick) {
-  const { ctx, map, pin, tag, local, spec } = view;
+  const { ctx, map, pin, tag, edge, local, spec } = view;
   const { cream, gold, mint } = atlasColors;
   const { lisbon, horta, madalena } = chapter.places;
   const ocean = spec === omnLand.atlantic;
@@ -191,7 +201,7 @@ function atlasChart(view, visited, onPick) {
     tag(135, 61, "Portugal", gold);
     tag(207, 96, "Spain", cream);
     tag(120, 188, "Atlantic", mint);
-    tag(120, 209, "Tap a destination", cream);
+    edge(tag(120, 209, "", cream), "Tap a destination");
     map.setAttribute("aria-label", "Portugal and the route west from Lisbon to the Azores.");
   } else {
     ctx.beginPath();
@@ -199,7 +209,7 @@ function atlasChart(view, visited, onPick) {
     tag(67, 95, "Faial", gold, () => onPick(west, "island"));
     tag(171, 105, "Pico", gold, () => onPick(east, "island"));
     tag(120, 55, "Azores", mint);
-    tag(120, 205, "Tap a port", cream);
+    edge(tag(120, 205, "", cream), "Tap a port");
     map.setAttribute("aria-label", "Horta on Faial lies west of Madalena on Pico.");
   }
   pin(left, visited.includes("horta") || (ocean && visited.includes("madalena")));
@@ -228,38 +238,142 @@ function atlasHit(ids, x, y) {
   return omnLand.names[id] ? id : 0;
 }
 
-function globeKeys(map, turnBy) {
+// Where a place shows free of the edges and the round keys, in canvas pixels.
+function atlasClear([x, y, z]) {
+  return z > 0 && y > 52 && y < 198 && Math.hypot(x - 120, y - 120) < 95 &&
+    Math.hypot(Math.min(x, 240 - x) - 44, y - 61.5) > 32;
+}
+
+// Mirrors earth::Glide on the board: after a flick the globe turns on a very little.
+function atlasGlide() {
+  const pull = 0.5, fastest = 60, slowing = 40, tau = 0.25;   // degrees a canvas pixel, a second, a second squared; seconds
+  let lon = 0, lat = 0;
+  const speed = () => Math.hypot(lon, lat);
+  return {
+    pull,
+    stop() { lon = lat = 0; },
+    moving: () => speed() > 0,
+    fast: () => speed() > 30,
+    follow(dx, dy, ms) {
+      const dt = Math.min(100, Math.max(1, ms)) / 1000, fresh = Math.min(1, dt / 0.05);
+      lon += (-dx * pull / dt - lon) * fresh;
+      lat += (dy * pull / dt - lat) * fresh;
+      const slower = Math.min(1, fastest / Math.max(1, speed()));
+      lon *= slower; lat *= slower;
+    },
+    step(ms) {
+      const v = speed(), drag = slowing * tau, dt = Math.min(100, ms) / 1000;
+      if (!v) return [0, 0];
+      const stands = tau * Math.log(1 + v / drag), t = Math.min(dt, stands);
+      const left = dt < stands ? (v + drag) * Math.exp(-t / tau) - drag : 0;
+      const way = ((v - left) * tau - drag * t) / v, by = [lon * way, lat * way];
+      lon *= left / v; lat *= left / v;
+      return by;
+    }
+  };
+}
+
+// A finger or the arrow keys on a globe. The game keeps where it is turned to: position() and turn(lon, lat).
+function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
+  const glide = atlasGlide();
+  let drag, frame, waiting, caught;
+  function wait() {   // Left alone for a while, the hint is back.
+    clearTimeout(waiting);
+    waiting = setTimeout(() => { if (map.isConnected) idle(); }, 15000);
+  }
+  function halt() {
+    cancelAnimationFrame(frame);
+    glide.stop();
+  }
+  function coast(last) {
+    frame = requestAnimationFrame(now => {
+      if (!map.isConnected) return;
+      const [dx, dy] = glide.step(Math.max(0, now - last));
+      const { lon, lat } = position();
+      turn(lon + dx, lat + dy);
+      if (glide.moving()) coast(now); else rest();
+    });
+  }
+  map.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    caught = glide.fast();
+    halt();
+    const [x, y] = local(e);
+    map.setPointerCapture(e.pointerId);
+    drag = { x, y, ...position(), px: x, py: y, at: e.timeStamp, moved: false, far: false };
+    wait();
+  };
+  map.onpointermove = e => {
+    if (!drag || !e.isPrimary) return;
+    const [x, y] = local(e), dx = x - drag.x, dy = y - drag.y;
+    glide.follow(x - drag.px, y - drag.py, e.timeStamp - drag.at);
+    Object.assign(drag, { px: x, py: y, at: e.timeStamp });
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) moved();
+    drag.moved = true;
+    drag.far ||= Math.hypot(dx, dy) > 7.5;   // The land follows a finger that slips: up to here it is still a tap on it.
+    turn(drag.lon - dx * glide.pull, drag.lat + dy * glide.pull);
+  };
+  map.onlostpointercapture = () => {
+    if (drag) halt();
+    drag = null;
+  };
+  map.onpointerup = e => {
+    if (!drag || !e.isPrimary) return;
+    const { far: turned, at } = drag;
+    drag = null;
+    wait();
+    // Held still before it is let go, there is no flick.
+    if (!turned || e.timeStamp - at > 50 || matchMedia("(prefers-reduced-motion: reduce)").matches) halt();
+    if (glide.moving()) coast(performance.now());
+    else if (turned) rest();
+    else if (!caught) tap(...local(e));
+  };
   map.onkeydown = e => {
     const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
     if (!d) return;
     e.preventDefault();
-    globalThis.islandBench?.note("Spin");
-    turnBy(...d);
+    halt();
+    moved();
+    const { lon, lat } = position();
+    turn(lon + d[0], lat + d[1]);
+    rest();
+    wait();
   };
+  return halt;
+}
+
+// The goal turns the globe to the place, then opens it: the second tap of a double tap must not do both.
+// go returns true when it turned the globe.
+function globeWords({ tag }, go) {
+  let turned = -Infinity;
+  const goal = tag(120, 21, "", atlasColors.cream, e => {
+    if (e.detail && e.timeStamp - turned < 450) return;
+    if (go() === true) turned = e.timeStamp;
+  });
+  goal.style.maxWidth = "42%";
+  const name = tag(120, 210, "", atlasColors.mint);
+  name.setAttribute("aria-live", "polite");
+  return { goal, name };
 }
 
 function atlasGlobe(view, visited, onPick) {
-  const { map, ids, tag, pin, ctx, local } = view;
-  let lon = -11, lat = 21, selected = 0, marker, drag, visible;
-  // Leave the visible strip of Iceland above the button tappable.
-  const link = tag(120, 59, "Portugal", atlasColors.cream, () => visible ? onPick("atlantic") : turn(-11, 21));
-  link.style.maxWidth = "38%";
-  const name = tag(120, 181, "", atlasColors.mint);
-  name.setAttribute("aria-live", "polite");
+  const { map, ids, edge, pin } = view;
+  let lon = -11, lat = 21, selected = 0, marker, visible;
+  let dragged = false, tapped = false;   // A hint that teaches a move leaves once the player has made it.
+  const { goal, name } = globeWords(view, () => {
+    if (visible) return onPick("atlantic");
+    halt();
+    turn(-11, 21);
+    return true;
+  });
   function spin() {
     marker = atlasProject(view, lon, lat);
     atlasPaint(view, selected);
-    const [x, y, z] = marker;
-    // Keep the route control still between Back and Info as the world moves.
-    visible = z > 0 && Math.abs(x - 120) < 38 && y > 80 && y < 137;
-    if (visible) {
-      ctx.strokeStyle = atlasColors.cream;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(120, 59); ctx.lineTo(x, y); ctx.stroke();
-      pin(marker, visited.includes("lisbon"));
-    }
-    link.firstChild.textContent = visible ? "Portugal" : "Find Portugal";
-    name.firstChild.textContent = selected ? omnLand.names[selected] : "Drag to spin\nTap a country";
+    visible = atlasClear(marker);
+    if (visible) pin(marker, visited.includes("lisbon"));
+    edge(goal, visible ? "Portugal" : "Find Portugal", true);
+    edge(name, selected ? omnLand.names[selected] : !dragged ? "Drag to spin" : tapped ? "" : "Tap a country");
   }
   function turn(x, y) {
     lat = Math.max(-90, Math.min(90, y));
@@ -268,32 +382,20 @@ function atlasGlobe(view, visited, onPick) {
   }
   map.tabIndex = 0;
   map.setAttribute("aria-label", "Drag or use arrow keys to spin Earth. Tap a country to learn its name.");
-  map.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    const [x, y] = local(e);
-    map.setPointerCapture(e.pointerId);
-    drag = { x, y, lat, lon, moved: false };
-  };
-  map.onpointermove = e => {
-    if (!drag || !e.isPrimary) return;
-    const [x, y] = local(e);
-    const dx = x - drag.x, dy = y - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    if (!drag.moved) globalThis.islandBench?.note("Spin");
-    drag.moved = true;
-    turn(drag.lon - dx * .62, drag.lat + dy * .62);
-  };
-  map.onlostpointercapture = () => { drag = null; };
-  map.onpointerup = e => {
-    if (!drag || !e.isPrimary || drag.moved) return;
-    const [x, y] = local(e);
-    selected = atlasHit(ids, x, y);
-    if (selected === atlasPortugal || (visible && Math.hypot(x - marker[0], y - marker[1]) < (selected ? 7 : 14))) onPick("atlantic");
-    else {
+  const halt = globeHand(view, {
+    position: () => ({ lon, lat }), turn, rest() {},
+    moved() { dragged = true; globalThis.islandBench?.note("Spin"); },
+    tap(x, y) {
+      selected = atlasHit(ids, x, y);
+      if (selected === atlasPortugal || (visible && Math.hypot(x - marker[0], y - marker[1]) < (selected ? 7 : 14))) return onPick("atlantic");
+      if (selected) tapped = true;
       globalThis.islandBench?.note(selected ? "Inspect" : "Miss");
       spin();
+    },
+    idle() {
+      if (dragged && tapped) dragged = tapped = false;
+      selected = 0; spin();
     }
-  };
-  globeKeys(map, (dx,dy)=>turn(lon+dx,lat+dy));
+  });
   spin();
 }

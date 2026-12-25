@@ -35,13 +35,16 @@ struct Trip {
   void travel(Scene town);
   void resume();
   void back();
+  void oneMadalena();   // its second page is gone until the tile
   void solved();
   bool contains(Scene scene) const;
  private:
   void push();
   void returnToLisbon();
+  Card detour(Card early) const;
   bool revisit(Scene scene);
   Card town() const;
+  Card menu(bool replay) const;
   Card album(bool replay) const;
   Card reward() const;
   Card photos() const;
@@ -100,6 +103,7 @@ class Game final : public App {
   // How long a second tap in the same place is ignored. Photo is longest: its Continue replaces the shutter.
   static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, CALM = 800;
   bool repeated(const Input&, Command);
+  bool beside(const Input&) const;
   void remember(const Input&, Command, uint32_t wait = SAME_PAGE);
   void northTap(Command);
   void northPress(const Input&, Command);
@@ -117,13 +121,13 @@ class Game final : public App {
   Command pressed_ = Command::None, lastKey_ = Command::None, aim_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
-  bool forward_ = false, echoed_ = false;
+  bool forward_ = false, echoed_ = false, dragged_ = false;
   bool skips_ = false;       // this touch only hurried the ducks
   uint32_t arrives_ = 0;     // when their swim ends
   uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
   uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0, guard_ = 0;
-  int tapX_ = -100, tapY_ = -100;
+  int tapX_ = -100, tapY_ = -100, endX_ = -100, endY_ = -100;   // where the last tap began, for one that slid, and ended
   char labels_[2][24]{};
   int label_ = 0;
   const char* mode_ = "new";
@@ -135,12 +139,15 @@ class Game final : public App {
   void anticipate();
   Card opens(Command) const;
   void aim(const Input&);
+  void light(const Input&, Command);
+  Input lift(Input, Command lit) const;
   void transition(const char* via);
   void perform(Command cmd);
   void controls(const Input&);
   void switchTrip(Command cmd);
   void miss();
   void play(const Input&);
+  void globeSpun(const Input&);
   void spin(const Input&);
   void retry(const Input&);
   void hold(const Input& in);

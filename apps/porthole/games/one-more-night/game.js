@@ -127,7 +127,7 @@
     const grid=node(panel,'div','grid');
     action(grid,'Globe','globe','','world');
     action(grid,'Journal','journal','','book');
-    action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
+    if (pausedTrip || has('letter')) action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
     node(panel,'p','saved',persistent?'':'Session only');
     corners(false,'');
   }
@@ -184,6 +184,7 @@
       choices([['See map','back'],[label,()=>{s.pages[s.scene]=0;visit(to);}]]);
       corners();
     } else {
+      screen.classList.add('map');
       drawAtlas(lens,s.scene,s.visited,(id,source)=>visit(Object.hasOwn(chapter.places,id)?'@'+id:id,source));
       corners(false,'notes');
     }
@@ -219,7 +220,7 @@
       },name,'');
     }
     // These destinations are already visible in the close-up before Explore.
-    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
+    const detail={lisbon:'sign',madalena:has('tile')?'deck':'',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
     if (detail) {
       const [label,to]=s.scene==='tram' ? chapter.scenes(s).lisbon.options[0] : page.options[0];
       spot(label,()=>visit(to),detail,'');

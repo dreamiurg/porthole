@@ -136,7 +136,7 @@ void Game::northNavigate(Command k) {
 // The save already holds the end of the lane, so the swim and the rest in the nest are only a show.
 // A touch skips either one and does nothing else. A quick swipe also makes its move.
 bool Game::duckShow(const Input& in) {
-  constexpr uint32_t REST = 1000, SEEN = 400;   // a tap meant for the swim can land just after it
+  constexpr uint32_t REST = 2500, SEEN = 400;   // a tap meant for the swim can land just after it
   const auto& maps = save_.north.maps;
   if (card_ != C::N_ducks) return false;
   const bool hurry = in.pressed && !repeated(in, K::None);
@@ -176,7 +176,7 @@ bool Game::northMap(const Input& in) {
 void Game::northPlay(const Input& in) {
   if (card_ == C::N_globe) {
     const auto event = globe_.update(in, ms_);
-    if (event == Globe::SPIN) stats_.note(Action::Spin);
+    if (event == Globe::SPIN) globeSpun(in);
     if (event == Globe::INSPECT) stats_.note(Action::Inspect);
     if (event == Globe::MISS) miss();
     if (event != Globe::ICELAND) return;
@@ -213,7 +213,7 @@ void Game::northInput(const Input& in) {
 }
 
 void Game::northPress(const Input& in, Command k) {
-  if (in.down && !skips_ && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  light(in, k);
   aim(in);
   if (!in.tap || k == K::None) return northPlay(in);
   remember(in, k);
@@ -251,7 +251,8 @@ void Game::drawNorthPlay(uint32_t elapsed) const {
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
-  ground::show(clean ? album_.extra() : album_.base());
+  const bool globe = card_ == C::N_globe && globe_.isOpen();   // it covers the picture
+  ground::show(clean ? album_.extra() : globe ? nullptr : album_.base());
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
@@ -264,6 +265,7 @@ void Game::drawNorthHints() const {
   if (album_.extra() && !save_.north.seen) message("Tap for full picture", 50, 224);
   if (message_ && ms_ - messageAt_ < 1750)
     message(message_->text, message_->y, message_->y < 150 ? 236 : 390);  // Between the round buttons, or below them.
+  if (card_ == C::N_globe) return;   // its buttons sink
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
 }

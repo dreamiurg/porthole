@@ -113,7 +113,7 @@ void Game::enter(const AppEnter& e) {
   mode_ = "new";
   teach_ = e.teach;
   replay_ = home_ = dirty_ = urgent_ = block_ = false;
-  tapX_ = -100;
+  tapX_ = endX_ = -100;
   album_.resetPreviews();
   for (int i = 0; e.who && e.all && e.saves && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
@@ -125,6 +125,8 @@ void Game::enter(const AppEnter& e) {
     if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
+    // Older saves could rest on a second page here that a new player no longer has.
+    if (!save_.trip.has(Trip::TILE)) save_.trip.oneMadalena();
     break;
   }
   overlay_ = Card::Count;
@@ -158,19 +160,25 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+// The last tap began or ended here.
+bool Game::beside(const Input& in) const {
+  const int apart = std::min(abs(in.x - tapX_) + abs(in.y - tapY_), abs(in.x - endX_) + abs(in.y - endY_));
+  return apart < (guard_ == PHOTO ? 40 : 10);
+}
 // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
 // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
 // Home leaves the game and Reveal takes the words off the picture, so for those only a pause ends the burst.
 bool Game::repeated(const Input& in, K k) {
   const bool back = k == K::Back && lastKey_ == K::Back;
   const bool calm = k == K::Home || (k == K::Reveal && !full_ && !preview_);
-  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) ||
-      abs(in.x - tapX_) + abs(in.y - tapY_) >= (guard_ == PHOTO ? 40 : 10)) return false;
+  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) || !beside(in)) return false;
   if (in.tap && !back && (calm || !echoed_)) { lastTap_ = ms_; echoed_ = true; }
   return true;
 }
 void Game::remember(const Input& in, K k, uint32_t wait) {
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k; echoed_ = false;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  endX_ = in.down ? in.x : in.px; endY_ = in.down ? in.y : in.py;
+  guard_ = wait; lastKey_ = k; echoed_ = false;
 }
 void Game::transition(const char* via) {
   guard_ = NEW_PAGE;
@@ -322,11 +330,16 @@ void Game::miss() {
   stats_.note(Action::Miss);
   if (album_.hasHints()) { stats_.note(Action::Hint); hint_ = ms_; }
 }
+// The goal button turned the globe and now names the place: a double tap must not press that too.
+void Game::globeSpun(const Input& in) {
+  stats_.note(Action::Spin);
+  if (in.tap) remember(in, K::None, NEW_PAGE);
+}
 void Game::spin(const Input& in) {
   switch (globe_.update(in, ms_)) {
     case Globe::PORTUGAL: t().go(S::Atlantic); transition("choose"); break;
     case Globe::INSPECT: stats_.note(Action::Inspect); break;
-    case Globe::SPIN: stats_.note(Action::Spin); break;
+    case Globe::SPIN: globeSpun(in); break;
     case Globe::MISS: miss(); break;
     default: break;
   }
@@ -372,9 +385,17 @@ void Game::retry(const Input& in) {
   block_ = in.down;
   stats_.show(ms_, view(), "download");
 }
+// A button that is lit when the finger lifts opens, however far the finger slid on it.
+Input Game::lift(Input in, K lit) const {
+  if (in.tap || !in.released || lit == K::None || lit != album_.command(in.x, in.y)) return in;
+  in.tap = true;
+  in.x = in.downX; in.y = in.downY;   // px, py keep the lift: a double tap can land by either end
+  return in;
+}
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   stats_.checkpoint(ms_);
+  const K lit = pressed_;
   pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
@@ -382,8 +403,9 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     const bool unseen = blank();
     if (!fill() || unseen) return hold(in);
   }
-  if (!in.down && !in.released) album_.prefetch();
-  if (save_.north.active) return northInput(in);
+  if (!in.down && !in.released && !globe_.gliding()) album_.prefetch();   // nothing holds up the glide
+  const Input touch = lift(in, lit);
+  if (save_.north.active) return northInput(touch);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) {
@@ -394,11 +416,19 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     }
     return;
   }
-  controls(in);
+  controls(touch);
+}
+// Lights the button under the finger. On a globe a drag turns it, and the light goes out.
+void Game::light(const Input& in, K key) {
+  if (in.pressed) dragged_ = false;
+  const int dx = in.x - in.downX, dy = in.y - in.downY;
+  if (dx * dx + dy * dy > InputTracker::TAP_PX * InputTracker::TAP_PX) dragged_ = true;
+  if (dragged_ && (card_ == C::Globe || card_ == C::N_globe)) return;
+  if (in.down && !skips_ && key == album_.command(in.downX, in.downY)) pressed_ = key;
 }
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
-  if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
+  light(in, key);
   aim(in);
   if (in.tap && repeated(in, key)) return anticipate();
   if (in.tap && key != K::None) {
@@ -463,12 +493,15 @@ void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
+  if (!preview_ && card_ == C::Globe && globe_.isOpen()) {   // it covers the picture, and its buttons sink
+    ground::show(nullptr);
+    return globe_.draw(ms_);
+  }
   ground::show(preview_ ? album_.extra() : album_.base());
   if (preview_) return;
   album_.animate(ms_ - opened_);
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
-  if (card_ == C::Globe) globe_.draw(ms_);
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
 }
