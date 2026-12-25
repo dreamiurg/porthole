@@ -51,6 +51,8 @@ class Game final : public App {
   bool led() const;
   void pickOnGlobe();
   struct Step { int x, y; };
+  void closer(int country);
+  bool along() const;
   Step inward() const;               // along the pull arrow
   bool stands() const;
   void passing(const view::Spot& s);

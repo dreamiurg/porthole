@@ -33,6 +33,7 @@ class Globe {
   bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
   bool moving() const { return ms_ - goAt_ < goMs_ || spinX_ != 0 || spinY_ != 0; }
   void go(const View& to, uint32_t over = TURN_MS);
+  void halt() { spinX_ = spinY_ = 0; }
   void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
   void zoomOut() { zoom({earth_.lon(), earth_.lat()}, 1); }
   const earth::Earth& earth() const { return earth_; }

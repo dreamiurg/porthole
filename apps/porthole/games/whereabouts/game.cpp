@@ -287,15 +287,19 @@ void Game::guide() {
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
   if (!settled_) passing(s);
+  if (lead_ == Lead::RING && !in_.down) globe_.halt();   // a quick pull stops with the place in the ring
   if (told || !settled_) return;
   if (round_->glowing() && inSight(s)) { lead_ = Lead::NONE; say("Tap the glowing one!"); return; }
   if (inRing(s, lead_ == Lead::RING)) { lead_ = Lead::RING; say(IN_RING); return; }
+  const bool wrong = lead_ == Lead::PULL && !along() && wrongWay(p);
+  pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
+  say(wrong && !along() ? "Turn it the other way!" : PULL[(int)to_]);   // round the far side the same way is the short one again
+}
+
+bool Game::along() const {   // the drag went where the arrow points
   const Step in = inward();
   const int dx = in_.x - in_.downX, dy = in_.y - in_.downY;
-  const bool obeyed = dx * in.x + dy * in.y > std::max(abs(dx), abs(dy)) / 2;   // and went past the place: nothing to correct
-  const bool wrong = lead_ == Lead::PULL && !obeyed && wrongWay(p);
-  pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
-  say(wrong ? "Turn it the other way!" : PULL[(int)to_]);
+  return dx * in.x + dy * in.y > std::max(abs(dx), abs(dy)) / 2;
 }
 
 Game::Step Game::inward() const {
@@ -349,11 +353,19 @@ void Game::pickOnGlobe() {
   const bool zoomed = round_->zoomed();
   const Verdict v = round_->tap(near, n, apart(at, PLACES[round_->now().place]));
   if (v == Verdict::FOUND) { found(); return; }
-  if (v == Verdict::ZOOM) { globe_.zoom(at, CLOSE); lead_ = Lead::NONE; turned_ = false; say("Look closer! Tap again."); return; }
+  if (v == Verdict::ZOOM) { globe_.zoom(at, CLOSE); closer(under(near, n)); return; }
   if (v == Verdict::NOTHING) return;
   missedAt_ = ms_;
   missed(v, under(near, n), at);
   if (v != Verdict::NUDGE) globe_.go(lookAt(round_->now().place), zoomed ? TURN_MS + ZOOM_MS : TURN_MS);
+}
+
+void Game::closer(int country) {   // never right on the place: that counts at once
+  char name[48], text[96] = "Look closer! Tap again.";
+  if (country) { called(country, name, sizeof name); snprintf(text, sizeof text, "That is %s.\nLook closer!", name); }
+  lead_ = Lead::NONE;
+  turned_ = false;
+  say(text);
 }
 
 void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
@@ -390,6 +402,7 @@ void Game::pickFlag() {
     char name[48], text[96];
     called(PLACES[round_->now().choice[i]].map, name, sizeof name);
     snprintf(text, sizeof text, "That is %s. Which is mine?", name);
+    if (font::textWidth(FONT24, text) > view::BAND_W) snprintf(text, sizeof text, "That is %s.", name);
     say(text);
   }
 }

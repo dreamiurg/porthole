@@ -268,6 +268,38 @@ static void pullIn(Kid& k) {   // each pull along the arrow helps, and they end 
   CHECK(gfx565::fb[240 * gfx565::W + 140] == view::CREAM && gfx565::fb[240 * gfx565::W + 340] == view::CREAM && off() < 28);
 }
 
+static void farSide(Kid& k) {   // pulled the long way round until that is the short way: the words follow the arrow, and no scolding
+  k.have = false;
+  do { k.enter(); k.tap(view::MENU[0]); k.wait(1500); miss(k); k.wait(2500); k.now++; } while (tip() != 1);
+  const uint32_t pull = words(k);
+  int same = 0, other = 0;
+  for (int i = 0; i < 12 && tip() == 1; i++) { drag(k, 30, 0); k.wait(2500); if (tip() == 1) other++; else same++; }   // against it
+  CHECK(tip() == 3 && same == 1 && words(k) != pull);
+  const uint32_t west = words(k);
+  drag(k, -20, 0); k.wait(2500);   // against the new one: back over the far side
+  drag(k, 20, 0); k.wait(2500);
+  CHECK(tip() == 3 && words(k) == west);
+  k.g.leave();
+}
+
+static void quickPull(Kid& k) {   // a flick that carries the place into the ring stops there
+  k.have = false;
+  k.enter();
+  int rings = 0;
+  for (int n = 0; n < 10; n++) {
+    k.tap(view::MENU[0]); k.wait(1500); miss(k); k.wait(2500);
+    for (int i = 0; i < 12 && tip() >= 0; i++) {
+      const int way = tip(), dx = way == 1 ? -1 : way == 3 ? 1 : 0, dy = way == 0 ? 1 : way == 2 ? -1 : 0;
+      for (int m = 0; m < 5; m++) k.touch(80 + dx * m * 8, 85 + dy * m * 8);
+      k.lift(80 + dx * 32, 85 + dy * 32); k.wait(3000);
+    }
+    rings += gfx565::fb[240 * gfx565::W + 140] == view::CREAM;
+    k.back();
+  }
+  CHECK(rings == 10);
+  k.g.leave();
+}
+
 static void pulls(Kid& k) {   // wherever the globe stood and whatever was tapped
   constexpr int TAPS[5][2] = {{16, 100}, {144, 100}, {80, 62}, {30, 110}, {130, 75}};
   int pulled = 0;
@@ -441,7 +473,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); farSide(k); quickPull(k); under(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

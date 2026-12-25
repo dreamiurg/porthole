@@ -15,7 +15,7 @@ A trace fits its own build only: questions and timing changed since.
 | 6 | Bea, 7, slow reader, waits for the globe to stop | the pull arrow | `8e2a259da12b` | 2 majors |
 | 7 | Milo, 8, quick and impatient, flicks before things stop | play 6's fixes | `2358da6eca1b` | 3 majors |
 | 8 | Suri, 6, a beginning reader, leaves games halfway | play 7's fixes | `8a224259cd63` | 3 majors |
-PLAY9ROW
+| 9 | Nilo, 7, looks at what moves, then reads | one arrow and the ring | `e2a595393bd6` | 1 major |
 
 The brief to each: the size of the glass, how to write touches in a script, the persona, "There's a new game with a
 globe. Go and see what you can do in it", then coverage: a full round of all four ways to play, the passport, leaving
@@ -147,7 +147,19 @@ taps right after "You can see it now!", 11 were wrong, 4 zoomed in and 6 found t
 A cold code review of the same build found two majors: reading a clue for long counted as idling, and a trip gone on with
 at its fourth stop never asked its question. Both are fixed and have a test, as do its three minors.
 
-PLAY9
+## Play 9
+
+![Words against their arrow, a place lost by a quick pull, a line cut by the glass](play-9.png)
+
+All 29 first drags after a hint went along the arrow, 25 of them nearer; the other 4 were quick pulls that shot past a
+place close by. Of the 13 taps after "It is inside the ring!", 6 found the place, 3 zoomed in beside it and 4 missed.
+
+| Major | Now |
+| --- | --- |
+| Pulled past the far side of the world, the words said "Turn it the other way!" and the arrow agreed with the pull | The words follow the arrow. "Turn it the other way!" only when both say so |
+
+Also changed: a quick pull stops once the place is in the ring; a zoom names what was tapped ("That is Iran. Look
+closer!"), since a tap on the right place never zooms; a long name no longer runs off the glass.
 
 ## Left as it is
 
