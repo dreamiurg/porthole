@@ -1,5 +1,9 @@
 # Dawn · six bells together
 
+Tested revision `9f13473c` on top of `9333ee1c`. The design review asked
+for both players to make decisions. We split the clues between the boards,
+let the digger choose either tunnel and added the antler pull after a hook.
+
 ![A split vote, the honey, the house, the shadow, a lift, a ghost, the giant, a landing and the map](pr.png)
 
 Follow the star on foot or open the gold bell in the upper left on both
@@ -19,10 +23,13 @@ controls and the clues. It cannot establish
 how often two children would talk.
 
 The [first visit](first.txt) on host build `c6193c88` earned
-[five bells](b_Gmap.png). Different votes waited. Wrong moves cost no
+[five bells](first-five.png). Different votes waited. Wrong moves cost no
 progress. The pair left after Shadow, found [two bells](b_Remap.png)
 on reopening and kept going. The giant was the most satisfying rescue,
 but a late jump left one player [hanging above the lake](a_G5pair.png).
+Freeing the giant felt like a good stopping point because the pair had
+finished a rescue. The tester would come back for the missing Bakery bell.
+The brief named the bell, so unprompted discovery remains untested.
 
 For the [second visit](second.txt), the tester retried early touches,
 changing jobs, an interrupted walk and the last jump. Build `8925ab05`
@@ -38,7 +45,7 @@ The [paired run](replay.txt) used host `snap` SHA-256
 Two fresh launchers ran over loopback. We [paired](a_pair.png), walked to the Bakery, tried
 the wrong gate, brought back the fawn and tried [different votes](a_disagree.png).
 We played the other five twice, including opposite tunnels and changing the
-order of the tiles. The [six stamps](b_gmap.png) stayed at [six on replay](a_r_gmap.png).
+order of the tiles. The [six stamps](final-six.png) stayed at [six on replay](a_r_gmap.png).
 All [six cards](a_r_m2.png) stayed available.
 In the web preview both players also cleared House using keyboard tilt.
 
