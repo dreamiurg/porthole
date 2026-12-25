@@ -118,6 +118,19 @@ static void unplugged() {
   fresh.step(shorted, ms); CHECK(shorted.recovers == 1 && !fresh.here());
 }
 
+static void restsFirst() {
+  Rest r;
+  const int a = 0, b = 0;   // two games
+  const Sample held{LEFT, 100, 0}, rest{};
+  CHECK(r.pass(rest, nullptr).x == 0 && r.pass(held, nullptr).x == 100);
+  for (int i = 0; i < 100; i++) CHECK(r.pass(held, &a).x == 0 && r.pass(held, &a).buttons == LEFT);   // held while it opens
+  CHECK(r.pass({0, 0, 5}, &a).y == 0);   // nearly let go is not let go
+  CHECK(r.pass(rest, &a).x == 0 && r.pass(held, &a).x == 100);
+  CHECK(r.pass(held, nullptr).x == 0 && r.pass(rest, nullptr).x == 0);   // home, then the same game again
+  CHECK(r.pass(held, &a).x == 0 && r.pass(rest, &a).x == 0 && r.pass(held, &a).x == 100);
+  CHECK(r.pass(held, &b).x == 0);   // straight into another
+}
+
 static const grip::Grav GRIPS[] = {grip::FLAT, grip::LEANED, grip::UPRIGHT, grip::FACE_DOWN, {300, 800, -520}};
 static void tilts() {
   for (auto g : GRIPS) {
@@ -155,6 +168,6 @@ static void games() {
 }
 
 int main() {
-  stick(); centre(); shaping(); frame(); comesAndTalks(); unplugged(); tilts(); games();
+  stick(); centre(); shaping(); frame(); comesAndTalks(); unplugged(); restsFirst(); tilts(); games();
   printf("handheld: %d checks\n", checks);
 }
