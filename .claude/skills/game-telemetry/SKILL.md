@@ -56,7 +56,7 @@ should never have to explore an event list or maintain a dashboard.
   summary omits the shell or the recording revision, mark them unverified
   until you check the matching rows. Distinguish Home
   from enforced rest or a time limit. Check for truncated labels or dropped
-  properties against `os/telemetry.h`. Test demo, anonymous, Off and no queue
+  properties against `apps/porthole/os/telemetry_queue.h`. Test demo, anonymous, Off and no queue
   separately. Verify the allowed detail for each mode and normal play in all.
 - Exercise the flash log with a simulated flash backend. Attach it using
   `restore()` after configuration, save before sleep, then restore into a new

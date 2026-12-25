@@ -7,8 +7,8 @@
                                    the PR's checks (.github/workflows/pr-title.yml): news.toml stays append-only, and a
                                    feat PR that changes the firmware adds an entry or says "none" under "## Kid news"
 
-The rules for an entry are in AGENTS.md, "Kid news". The card's two-line fit is checked in C++ against the real font
-(host/test_app_contract.cpp); this checks the rest.
+The rules for an entry are in the kid-news skill (.claude/skills/kid-news/SKILL.md). The card's two-line fit is checked in
+C++ against the real font (host/test_app_contract.cpp); this checks the rest.
 """
 
 import argparse
@@ -142,7 +142,9 @@ def pr(args):
     feat = re.match(r"feat(\([^)]*\))?!?: ", args.title or "")
     said_none = re.search(r"(?im)^##\s*Kid news\s*$\s*^\s*none\b", args.body or "")
     if feat and firmware and not touched and not said_none:
-        bad.append('a feat PR that changes the firmware adds a news.toml entry, or says why not under "## Kid news" ("none: <why>"). The rules: "Kid news" in AGENTS.md.')
+        bad.append(
+            'a feat PR that changes the firmware adds a news.toml entry, or says why not under "## Kid news" ("none: <why>"). The rules: .claude/skills/kid-news/SKILL.md.'
+        )
     return bad
 
 

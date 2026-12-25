@@ -9,7 +9,7 @@ You need Python 3.11+, Node 22, a C++23 compiler (GCC 11 or Clang 12 and newer, 
 git clone https://github.com/dreamiurg/porthole.git
 cd porthole
 pip install -r platform/requirements.txt          # PlatformIO Core and pinned builder deps
-pip install pillow fonttools==4.61.1 'gcovr>=8.3'  # art and font checks, coverage
+pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # art and font checks, coverage
 make hooks                                        # the CI checks, run on commit and push
 make check                                        # lint and tests for every app
 ```

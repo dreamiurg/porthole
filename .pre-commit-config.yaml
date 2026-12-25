@@ -94,6 +94,13 @@ repos:
         pass_filenames: false
         files: ^tools/((flash_release|test_flash_release|safe_flash|ota_size)\.py|fail-on-warning\.sh)$
 
+      - id: harness
+        name: agent instructions and gate config match the repository
+        entry: python3 -W error tools/check_harness.py
+        language: system
+        pass_filenames: false
+        always_run: true  # a file moved anywhere can break a guide
+
       - id: privacy
         name: privacy (public repo, AGENTS.md rule 8)
         entry: python3 -W error tools/privacy_check.py files

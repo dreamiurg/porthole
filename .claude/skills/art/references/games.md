@@ -13,7 +13,7 @@
 
 ## Biscuit
 
-- Scenes and discovery pictures come from its Node tool in `tools/art/`. The output has to match byte for byte, so use
+- Scenes and discovery pictures come from its Node tool in `games/biscuit/tools/art/`. The output has to match byte for byte, so use
   the Node version in `.tool-versions`; another one packs the same picture differently and fails.
 - A discovery picture shows the relationship being explained: a comparison, a process, a scale. A decorative symbol does
   not earn its place. For history and culture, check forms and orientation, and never invent writing.
