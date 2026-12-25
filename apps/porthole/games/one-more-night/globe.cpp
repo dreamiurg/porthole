@@ -194,7 +194,7 @@ const char* Globe::hint() const {
 // Left alone for a while, the hint is back.
 void Globe::remind(const Input& in) {
   if (in.down || in.released) touchAt_ = ms_;
-  if (in.pressed) touched_ = true;
+  if (in.tap) touched_ = true;
   if (ms_ - touchAt_ < 15000) return;
   touched_ = false;
   picked_ = 0;
@@ -255,7 +255,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   int dx = in.x - in.downX, dy = in.y - in.downY;
   if (in.down && (turning_ || square(dx) + square(dy) >= 9)) {
     bool start = !turning_;
-    turning_ = dragged_ = true;
+    turning_ = dragged_ = touched_ = true;
     held_ = Held::NONE;
     if (start || in.x != in.px || in.y != in.py) turn(startLon_ - dx * Glide::PULL, startLat_ + dy * Glide::PULL);
     glide_.follow(in.x - in.px, in.y - in.py, dt);
