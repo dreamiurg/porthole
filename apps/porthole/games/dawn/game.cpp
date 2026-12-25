@@ -157,6 +157,7 @@ void Game::start() {
     combine(state_.book, peer_.book);
     state_.log.merge(peer_.log);
     state_.marks.merge(peer_.marks);
+    state_.book.quest = MORNING;  // what the opening card has just promised
     arrive(state_.book.zone, -1);
   }
   if (!state_.epoch) return;
@@ -183,6 +184,20 @@ void Game::disconnect() {
   leave();
 }
 
+// A new pal. Start from this board's own save.
+void Game::meet() {
+  session_ = party_.session();
+  read_ = false;
+  fresh_.shown(ms_);  // a tap from the waiting screen doesn't count as reading the card
+  state_ = peer_ = {};
+  state_.book = save_.book;
+  state_.log = save_.river;
+  state_.marks = save_.marks;
+  input_ = {};
+  trips_ = map_ = false;
+  request_ = 0;
+}
+
 void Game::pair(const Input& in, uint32_t dt) {
   if (page_ == PAIR && session_ && session_ == party_.session() && in.tap) read_ = true;
   calibrate(in);
@@ -193,19 +208,11 @@ void Game::pair(const Input& in, uint32_t dt) {
     disconnect();
     return;
   }
-  if (session_ != party_.session()) {
-    session_ = party_.session();
-    read_ = false;
-    fresh_.shown(ms_);  // a tap from the waiting screen doesn't count as reading the card
-    state_ = peer_ = {};
-    state_.book = save_.book;
-    state_.log = save_.river;
-    state_.marks = save_.marks;
-    input_ = {};
-    trips_ = map_ = false;
-    request_ = 0;
-  }
-  const auto& other = party_.member(1 - party_.selfIndex());
+  if (session_ != party_.session()) meet();
+  together(in, dt, party_.member(1 - party_.selfIndex()));
+}
+
+void Game::together(const Input& in, uint32_t dt, const party::Member& other) {
   const bool playing = page_ == PLAY;
   const Book before = state_.book;
   const uint16_t epoch = state_.epoch;
@@ -264,27 +271,29 @@ bool Game::buttonTouch(const Input& in) const {
          (state_.phase == FIELD && (beganOn(MAP_X, MAP_Y, MAP_R) || beganOn(160 - MAP_X, MAP_Y, MAP_R)));
 }
 
+void Game::head(const Input& in) {
+  const Point view = camera();
+  input_.x = in.x + view.x;
+  input_.y = in.y + view.y;
+  // The star may hang beside the way it means. A tap on it goes that way.
+  const Star star = state_.phase == FIELD ? beacon() : Star{};
+  if (star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16) {
+    input_.x = star.aim.cx();
+    input_.y = star.aim.cy();
+  }
+  input_.motion = AIM;
+  aimStats(in.tap);
+  ++input_.tap;
+  if (in.tap) party_.sendNow();
+}
+
 void Game::control(const Input& in, uint32_t dt) {
   if (atlas(in)) return;
   if (ownTaps()) return questTouch(in);
   if (tilted_) input_.motion = STOP;
   if (buttonTouch(in)) return;
   if (!tilted_) {
-    if (in.tap || (in.down && in.heldMs > 260)) {
-      const Point view = camera();
-      input_.x = in.x + view.x;
-      input_.y = in.y + view.y;
-      // The star may hang beside the way it means. A tap on it goes that way.
-      const Star star = state_.phase == FIELD ? beacon() : Star{};
-      if (star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16) {
-        input_.x = star.aim.cx();
-        input_.y = star.aim.cy();
-      }
-      input_.motion = AIM;
-      aimStats(in.tap);
-      ++input_.tap;
-      if (in.tap) party_.sendNow();
-    }
+    if (in.tap || (in.down && in.heldMs > 260)) head(in);
     return;
   }
   if (in.tap && grip_.go()) {

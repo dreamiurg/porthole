@@ -56,9 +56,12 @@ class Game final : public App {
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
+  Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
   Cell waypoint() const;
   struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
   Star beacon() const;
+  static bool onButton(float x, float y, int room);
+  static Cell hang(float x, float y, Point fox, Point mole);
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
   enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, VOYAGE, MINING, GROVE, DAWN };
@@ -128,7 +131,9 @@ class Game final : public App {
   void show(Page page);
   void join(bool tilted);
   void disconnect();
+  void meet();
   void pair(const Input& in, uint32_t dt);
+  void together(const Input& in, uint32_t dt, const party::Member& other);
   void step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age);
   void receive(const party::Member& other);
   void calibrate(const Input& in);
@@ -155,6 +160,7 @@ class Game final : public App {
   void showTrial() const;
   const char* tripName() const;
   bool buttonTouch(const Input& in) const;
+  void head(const Input& in);
   void control(const Input& in, uint32_t dt);
   bool quest(uint32_t dt);
   void simulate(uint32_t dt);
@@ -203,9 +209,13 @@ class Game final : public App {
   void questLine() const;
   Point item(int i) const;
   const char* direction(char* text, int len) const;
+  void drawItem(int i, int x, int y) const;
+  void drawSpot(int i, int x, int y) const;
   void drawField() const;
   void drawGrove() const;
   void drawHeroes(Point view) const;
-  const char* nearby(Zone goal) const;
+  const char* waiting(Point p) const;
+  const char* nearby() const;
+  const char* astray() const;
 };
 }  // namespace dawn

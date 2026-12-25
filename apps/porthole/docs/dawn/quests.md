@@ -1,6 +1,6 @@
 # Dawn: two-player quests that explain themselves
 
-The spec for Dawn's quests. River trip and Mine are built to it. The map comes next, then the other quests once a
+The spec for Dawn's quests. River trip, Mine and the map are built to it. The other quests come next, once a
 pair has played these on two boards.
 
 ## Why

@@ -320,20 +320,25 @@ struct Pair {
     both("dawn_play");
     for (auto book : {saved(a), saved(b)}) assert(has(book, z, 2));
   }
+  // Finds the guide in the picture, as a player does.
+  static Cell star() {
+    Cell at = {-1, -1};
+    for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
+      auto* p = gfx::fb + y * gfx::W + x;
+      const auto lit = [p](int r) {
+        return p[r] == art::SUN && p[-r] == art::SUN && p[r * gfx::W] == art::SUN && p[-r * gfx::W] == art::SUN;
+      };
+      if (lit(11)) at = {x, y};  // the ring around whoever is waiting
+      else if (*p == art::SUN && lit(5) && at.x < 0) at = {x, y};  // or the small star over their head
+    }
+    return at;
+  }
   // After the rescue, follow only the star. A shortcut through the wrong door loops forever.
   void followStar() {
     for (int step = 0; step < 450; ++step) {
       if (!strcmp(a.screenName(), "dawn_river")) { tick(16); jobs(); bringHome(2); }
       else if (strcmp(a.screenName(), "dawn_play")) clearTrip(saved(a).zone);
-      Cell tap = {-1, -1};
-      for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
-        auto* p = gfx::fb + y * gfx::W + x;
-        const auto lit = [p](int r) {
-          return p[r] == art::SUN && p[-r] == art::SUN && p[r * gfx::W] == art::SUN && p[-r * gfx::W] == art::SUN;
-        };
-        if (lit(11)) tap = {x, y};  // the ring around whoever is waiting
-        else if (*p == art::SUN && lit(5) && tap.x < 0) tap = {x, y};  // or the small star over their head
-      }
+      const Cell tap = star();
       if (tap.x < 0) break;
       tick(3, 2, tap.x, tap.y);
       tick(33);
@@ -759,6 +764,28 @@ static void riverMarks() {
   assert(right.valid() && right.ending == MILL && right.clear[FERRY] == 10);
 }
 
+// A stag awake, the Mine bell rung long ago, no gold rims, and the pair last looked for lights.
+static void rebuiltFirst() {
+  Pair p(false);
+  Save old;
+  old.book.zone = MINE;
+  old.book.visited = ALL;
+  old.book.awake = 1;
+  old.book.quest = SPARKS;
+  for (Zone z : BELLS) old.book.found[z] = FOOD | 2;
+  old.book.found[HOLLOW] = FOOD | 2;
+  old.marks.rims = RIVER_RIM;
+  seal(old);
+  p.load(0, &old, sizeof old);
+  old.book.quest = POST;
+  seal(old);
+  p.load(1, &old, sizeof old);
+  p.begin(50, 50);
+  p.both("dawn_play");
+  for (Game* g : {&p.a, &p.b}) assert(checkpoint(*g).book.quest == MORNING);  // what the card promised
+  assert(Pair::star().x > 0);
+}
+
 // A board on the last release: its lobby id is one version behind, both ways.
 struct LastRelease final : lan::Radio {
   static constexpr uint8_t NOW = party::game<party::Id::Dawn, 9>(), THEN = party::game<party::Id::Dawn, 8>();
@@ -939,6 +966,7 @@ int main() {
   grove();
   scrolling();
   valley();
+  rebuiltFirst();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();
   Pair story(false);
