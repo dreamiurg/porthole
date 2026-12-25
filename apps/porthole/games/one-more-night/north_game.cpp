@@ -99,7 +99,14 @@ void Game::northTap(Command k) {
   auto& n = save_.north;
   if (k >= K::Choice0) return northChoice(unsigned(k) - unsigned(K::Choice0));
   if (k == K::Home) { home_ = true; return; }
-  if (k == K::Portugal) { n.active = 0; retrying_ = false; return showNorth(C::Count, "restore"); }
+  if (k == K::Portugal) {
+    n.active = 0;
+    retrying_ = false;
+    auto& trip = save_.trip;
+    if (trip.at.scene == Scene::Journal) trip.resume();   // Portugal is the story, not the bag left open over it
+    if (trip.at.scene == Scene::North) trip.travel(Scene::Lisbon);   // and not the mail from Iceland
+    return showNorth(C::Count, "restore");
+  }
   if (k == K::Menu) return showNorth(C(unsigned(C::N_menu0) + n.act()), "choose");
   if (k == K::Album) return showNorth(n.photos(), "choose");
   if (k == K::Reset) return showNorth(C::N_reset, "choose");

@@ -281,6 +281,21 @@ test('Lisbon on the title globe begins the story, and later returns to the page 
   for (const page of ['menu','globe','atlantic']) follow(next,page);
   travel(next,'lisbon');
   assert.equal(next.scene,'letter');
+  const favor=restore(JSON.stringify(next));
+  follow(favor,'favor');
+  for (const page of ['menu','globe','atlantic','islands']) follow(favor,page);
+  travel(favor,'horta');
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'favor');   // the page the player left, not the street past it
+  const late=restore(JSON.stringify(favor));
+  record(late,'tile');
+  travel(late,'horta');
+  travel(late,'lisbon');
+  assert.equal(late.scene,'lisbon');   // read again after the tiles, it no longer holds the way home
+  travel(favor,'horta');
+  for (const page of ['journal','letter','favor']) follow(favor,page);
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'lisbon');   // its own button goes on, on an island too
   back(next);
   assert.equal(next.pages.arrival,2);
   back(next);

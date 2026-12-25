@@ -493,6 +493,31 @@ void openingTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 2);
 }
 
+// Lisbon leads back to the letter's second page until its own button has been pressed.
+Trip letterKept(Trip t) {
+  t.go(S::Favor);
+  t.travel(S::Horta);
+  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoLetter);
+  t.back();
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);   // the page the player left, not the street past it
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) t.go(s);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);
+  Trip late = t;
+  late.clues |= Trip::TILE;
+  late.travel(S::Horta);
+  late.travel(S::Lisbon);
+  CHECK(late.at.scene == S::Lisbon);   // read again after the tiles, it no longer holds the way home
+  t.travel(S::Horta);
+  for (Scene s : {S::Journal, S::Letter, S::Favor}) t.go(s);
+  t.travel(S::Lisbon);   // its own button goes on, on an island too
+  CHECK(t.card() == C::StreetGuide);
+  return t;
+}
+
 void earlyTravel() {
   Trip t;
   CHECK(t.valid() && t.goal() == 0);
@@ -518,14 +543,7 @@ void earlyTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 1 && !t.contains(S::Harbour));   // the story begins
   t.back();
   CHECK(t.card() == C::Cover);
-  t.go(S::Favor);
-  t.travel(S::Horta);
-  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
-  t.travel(S::Madalena);
-  CHECK(t.card() == C::PicoLetter);
-  t.back();
-  t.travel(S::Lisbon);
-  CHECK(t.card() == C::StreetGuide);
+  t = letterKept(t);
   t.next();
   t.travel(S::Lisbon);
   CHECK(t.card() == C::Street);
@@ -1109,8 +1127,9 @@ void returnHome(Console& c) {
   CHECK(c.save().trip.card() == bookmark.card());
   c.path({Cmd::Menu, Cmd::Replay, Cmd::Iceland});
   CHECK(c.save().north.active);
-  c.press(Cmd::Portugal);
-  CHECK(c.save().trip.card() == bookmark.card());
+  c.press(Cmd::Portugal);   // Lisbon, not the journal that lay over the mail from Iceland
+  CHECK(bookmark.at.scene == S::Journal && c.save().trip.card() == C::Stroll);
+  c.press(Cmd::Journal);
   c.path({Cmd::Compare, Cmd::Report});
   CHECK(c.save().trip.card() == C::Report);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report});
@@ -1430,6 +1449,9 @@ void northOpening() {
   c.tap(80, 52);
   c.path({Cmd::Menu, Cmd::Title, Cmd::Portugal});
   CHECK(!strcmp(c.game.screenName(), "arrival.0"));
+  c.path({Cmd::Next, Cmd::Menu, Cmd::Journal, Cmd::Menu, Cmd::Iceland, Cmd::Menu, Cmd::Title, Cmd::Portugal});
+  CHECK(!strcmp(c.game.screenName(), "arrival.1"));   // the page under the journal
+  c.press(Cmd::Back);
   c.path({Cmd::Iceland, Cmd::Resume});
   CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Back, Cmd::Back});
