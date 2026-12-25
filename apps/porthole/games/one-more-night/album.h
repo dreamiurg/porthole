@@ -25,17 +25,26 @@ class Album {
   void resetPreviews();
   void highlight(Command pressed = Command::None) const;
   void animate(uint32_t elapsed) const;
-  const uint16_t* base() const { return image_.get(); }
-  const uint16_t* extra() const { return extra_.get(); }
+  const uint16_t* base() const { return page_.image.get(); }
+  const uint16_t* extra() const { return page_.extra.get(); }
  private:
   struct Block { uint32_t offset, size, words; };
   struct Entry { Block image[10], targets, extra[10], animation; };
-  std::unique_ptr<Entry[]> entries_;
   using Pixels = std::unique_ptr<uint16_t[]>;
-  Pixels image_, targets_, extra_, animation_;
-  struct Layer { Pixels pixels; unsigned rows = 0; };
-  struct Ahead { const Entry* page = nullptr; Layer base, preview; bool extra = false; };
-  Ahead ahead_;
+  struct Page { Pixels image, targets, extra, animation; };
+  // One block to unpack, or to copy from where the same block already is.
+  struct Piece { const Block* block; uint16_t* dst; const uint16_t* same; uint16_t w, h; const uint8_t* packed; };
+  // A page on its way in, a piece at a time. The extra layer comes last: it may repeat strips of its own picture.
+  struct Plan {
+    const Entry* entry = nullptr;
+    Page page;
+    Piece pieces[22];
+    unsigned count = 0, own = 0, done = 0;   // own: the pieces before the extra layer
+  };
+  struct Work;
+  std::unique_ptr<Entry[]> entries_;
+  Page page_;
+  Plan ahead_;
   const Entry* current_ = nullptr;
   uint16_t area_[int(Command::Count)]{};
   std::unique_ptr<uint8_t[]> buffer_;
@@ -49,13 +58,15 @@ class Album {
   void release();
   bool damaged() { damaged_ = true; return false; }
   bool readCard(Card, bool preview);
+  bool openPack();
   bool readIndex();
-  bool decode(const Block&, uint16_t*, int w, int h);
-  bool layers(Card, const Entry&, bool preview);
+  bool layered(Card, const Entry&, bool preview, uint32_t*& slot, uint32_t& id);
   uint32_t* previewSlot(Card, uint32_t id);
-  bool strip(const Block* blocks, uint16_t* dst, const Block* shared, const uint16_t* source, unsigned row);
-  bool picture(const Block* blocks, Pixels& dst, Layer& ready, const Block* shared);
-  bool targets(const Block& block);
-  bool motion(const Block&);
+  bool add(Plan&, const Block&, uint16_t* dst, int w, int h, const Block* twin, const uint16_t* source);
+  bool plan(Plan&, const Entry&, Page&& onto);
+  bool planExtra(Plan&, Card);
+  bool unpack(Plan&, unsigned to);
+  bool targets(const Page&);
+  bool motion(const Page&, const Block&);
 };
 }  // namespace island
