@@ -1,10 +1,11 @@
-// A tiny real ISL2 file exercises the board's reader without staging a chapter on the build host.
+// Tiny real ISL2 and ISL3 files exercise the board's reader without staging a chapter on the build host.
 #include "host/check.h"
 #include "telemetry_queue.h"
 #include "games/one-more-night/game.h"
 #include "gfx565.h"
 #include "fastmem.h"
 #include "island_install.h"
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -78,6 +79,178 @@ struct Pack {
     CHECK(fwrite(data.data(), data.size(), 1, file) == 1 && fclose(file) == 0);
   }
 };
+
+// The same first five streams, then a common first and last span and two variants.
+struct Compact : Pack {
+  static constexpr unsigned cards = unsigned(C::Count);
+  std::array<uint16_t, 8> meta{0, 0, 0, 0, 1, 2, 6, 6};
+  std::array<uint32_t, 8> ends{};
+  std::array<std::array<uint16_t, 22>, cards> ids{};
+  static constexpr uint32_t start = sizeof(Header) + 8 + sizeof ends + sizeof meta + sizeof ids;
+
+  Compact() {
+    const auto& cover = index[int(C::Cover)];
+    std::vector<uint16_t> shared(480);
+    auto* mask = reinterpret_cast<uint8_t*>(shared.data());
+    mask[0] = 1;
+    mask[179] = 128;
+    for (int i = 90; i < 122; ++i) shared[i] = i < 106 ? 0xabcd : 0x4567;
+    unsigned i = 0;
+    for (auto block : {cover.base[0], index[int(C::Hello)].extra[0], cover.taps,
+                       index[int(C::Paint)].extra[0], cover.motion, compress(shared),
+                       compress(std::vector<uint16_t>(480 * 48, 0x1234)),
+                       compress(std::vector<uint16_t>(480 * 48, 0x9876))})
+      ends[i++] = start + block.offset + block.bytes - sizeof(Header) - sizeof index;
+    for (auto& row : ids) {
+      row[0] = 7;
+      for (int j = 1; j < 10; ++j) row[j] = 1;
+      row[10] = 3;
+    }
+    ids[int(C::Hello)][0] = 8;
+    ids[int(C::Cover)][21] = 5;
+    ids[int(C::Paint)][11] = 4;
+    for (C card : {C::Hello, C::Compare}) {
+      ids[int(card)][11] = 7;
+      for (int j = 12; j < 21; ++j) ids[int(card)][j] = 2;
+    }
+  }
+
+  // Move the first variant before the common stream, leaving the other after it.
+  void sandwich() {
+    auto begin = data.begin();
+    std::rotate(begin + (ends[4] - start), begin + (ends[5] - start), begin + (ends[6] - start));
+    ends[5] = ends[4] + (ends[6] - ends[5]);
+    meta[5] = meta[7] = 7;
+    meta[6] = 2;
+    for (auto& row : ids) for (auto& id : row) if (id == 7) id = 6;
+  }
+
+  void write3(unsigned count = 8, bool corrupt = false) {
+    std::vector<uint8_t> out(start);
+    auto* p = out.data() + sizeof(Header);
+    const uint32_t prefix[] = {start, count};
+    for (auto [src, n] : std::initializer_list<std::pair<const void*, size_t>>{
+          {prefix, sizeof prefix}, {ends.data(), sizeof ends}, {meta.data(), sizeof meta}, {ids.data(), sizeof ids}}) {
+      memcpy(p, src, n);
+      p += n;
+    }
+    Header h{{'I','S','L','3'}, LAYOUT, uint32_t(start + data.size()),
+             os::crc32(out.data() + sizeof(Header), start - sizeof(Header))};
+    if (corrupt) ++h.crc;
+    memcpy(out.data(), &h, sizeof h);
+    FILE* f = fopen(path, "wb");
+    CHECK(f && fwrite(out.data(), start, 1, f) == 1 && fwrite(data.data(), data.size(), 1, f) == 1 && !fclose(f));
+  }
+};
+
+void compactPages() {
+  Compact pack;
+  pack.write3();
+  static unsigned reads, commonStart, commonRead;
+  commonStart = pack.ends[4];
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    if (off == commonStart) commonRead = n;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Album a;
+  a.bind(&svc);
+  CHECK(a.load(C::Cover));
+  CHECK(commonRead == pack.ends[6] - commonStart);  // Adjacent pair, one physical read.
+  CHECK(a.base()[0] == 0xabcd && a.base()[15] == 0xabcd && a.base()[16] == 0x1234);
+  CHECK(a.base()[480*48-17] == 0x1234 && a.base()[480*48-16] == 0x4567);
+  a.animate(100);
+  CHECK(panel[0] == 0x2222 && a.hasHints());
+  a.anticipate(C::Hello);
+  reads = 0;
+  a.prefetch();
+  CHECK(reads == 1 && a.base()[16] == 0x1234);  // Same common spans, different variant.
+  CHECK(a.load(C::Letter) && a.base()[16] == 0x1234);  // Wrong prediction.
+  a.anticipate(C::Hello);
+  for (int i = 0; i < 20; ++i) a.prefetch();
+  reads = 0;
+  CHECK(a.load(C::Hello) && reads == 0);
+  CHECK(a.base()[0] == 0xabcd && a.base()[16] == 0x9876 && a.extra()[16] == 0x1234);
+  CHECK(a.load(C::Paint) && a.extra()[276*113-1] == 0x7777);
+  a.suspend();
+  pack.sandwich();
+  pack.write3();
+  commonRead = 0;
+  CHECK(a.load(C::Cover));
+  CHECK(a.base()[16] == 0x1234);
+  CHECK(a.base()[0] == 0xabcd);
+  CHECK(commonRead == pack.ends[6] - commonStart);  // Variant before the common bytes.
+  a.suspend();
+  commonStart = pack.ends[5];
+  CHECK(a.load(C::Hello, false));
+  CHECK(a.base()[16] == 0x9876);
+  CHECK(commonRead == pack.ends[7] - commonStart);  // Variant after the common bytes.
+  a.suspend();
+  pack.write();  // An old manual copy can replace a compact card during sleep.
+  CHECK(a.load(C::Cover) && a.base()[0] == 0x1000);
+}
+
+void badCompact() {
+  Compact pack;
+  Album a;
+  a.bind(pt_services_table());
+  pack.write3(8, true);
+  CHECK(!a.load(C::Cover));
+  pack.write3(65536);
+  CHECK(!a.load(C::Cover));
+  auto reject = [&](auto& field, unsigned value) {
+    const auto good = field;
+    field = value;
+    pack.write3();
+    CHECK(!a.load(C::Cover) && !a.base());
+    field = good;
+  };
+  reject(pack.ends[1], pack.ends[0]);    // Empty stream.
+  reject(pack.ends[7], pack.ends[7]-1);  // Trailing data.
+  reject(pack.meta[4], 481);            // Motion too large.
+  reject(pack.meta[5], 1440);           // No room for a variant.
+  reject(pack.meta[5], 3);              // Mask only marks two spans.
+  reject(pack.meta[6], 7);              // A variant cannot be its own common stream.
+  reject(pack.meta[6], 9);
+  reject(pack.ids[0][0], 9);
+  reject(pack.ids[0][10], 0);
+  reject(pack.ids[int(C::Compare)][11], 0);
+  pack.ends[7] += 60000;                 // Deflate input would overlap decoded bytes.
+  pack.data.resize(pack.data.size() + 60000);
+  pack.write3();
+  CHECK(a.load(C::Cover));
+  a.anticipate(C::Hello);
+  a.prefetch();
+  CHECK(a.base()[16] == 0x1234 && !a.load(C::Hello));
+}
+
+void prefetchControls() {
+  Pack pack;
+  std::vector<uint16_t> taps(12800);
+  taps[0] = uint16_t(Cmd::Next);
+  pack.index[int(C::Cover)].taps = pack.compress(taps);
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Album a;
+  a.bind(&svc);
+  CHECK(a.load(C::Letter));
+  a.anticipate(C::Cover);
+  for (int i = 0; i < 25; ++i) a.prefetch();
+  CHECK(a.command(0, 0) == Cmd::None);
+  reads = 0;
+  CHECK(a.load(C::Cover) && !reads && a.command(0, 0) == Cmd::Next);
+  a.animate(100);
+  CHECK(panel[0] == 0x2222);
+  CHECK(a.load(C::N_tart));
+  auto* art = a.extra();
+  CHECK(art && a.load(C::N_country) && a.extra() == art);
+}
 
 void readAhead() {
   Pack pack;
@@ -761,6 +934,20 @@ void northAlbum() {
   CHECK(strstr(body, R"("goal":"passengers")") && strstr(body, R"("to":"nend.0","via":"page","marks":5)"));
 }
 
+void northPrediction() {
+  auto n = northAt(C::N_envelope).north;
+  CHECK(n.upcoming(false) == C::Count);  // The first two routes diverge.
+  n.choose(0);
+  CHECK(n.upcoming(false) == C::N_envelope_3);
+  n.choose(0);
+  CHECK(n.upcoming(false) == C::N_meet);
+  CHECK(n.card(false) == C::N_envelope_3 && !n.solved);
+  CHECK(northAt(C::N_road).north.upcoming(false) == C::N_stop);
+  n = northAt(C::N_send).north;
+  n.choose(2);
+  CHECK(n.upcoming(false) == C::N_last_whales && !n.post);
+}
+
 void northProgress() {
   NorthSave n;
   CHECK(n.valid() && n.photos() == C::N_album0);
@@ -804,7 +991,10 @@ void telemetryModes() {
 int main() {
   gfx565::target(panel);
   blankCard();
+  compactPages();
+  badCompact();
   readAhead();
+  prefetchControls();
   Pack pack;
   offlineFallback(pack);
   retry(pack);
@@ -813,6 +1003,7 @@ int main() {
   restore();
   migration();
   northProgress();
+  northPrediction();
   northCardSwap(pack);
   earlyTravel();
   optionalStops();

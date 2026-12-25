@@ -1,4 +1,4 @@
-// Run after pack-card.mjs. Arguments are retained releases (ISL2 files or
+// Run after pack-card.mjs. Arguments are retained releases (ISL2/ISL3 files or
 // individual chapter data files). They only affect download size on upgrades.
 import assert from 'node:assert/strict';
 import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
@@ -8,14 +8,19 @@ import {createHash} from 'node:crypto';
 import {compilePacks, packHeader} from '../../../../../platform/asset-packs.mjs';
 import {cards} from './cards.mjs';
 import {pages} from './north-pages.mjs';
+import {compact} from './strip-bank.mjs';
 
 const app = fileURLToPath(new URL('../../../', import.meta.url));
-const out = app + 'build/host/island-parts/';
+const args = process.argv.slice(2);
+const compress = args[0] === '--compact';
+if (compress) args.shift();
+const out = app + (compress ? 'build/host/island-compact-parts/' : 'build/host/island-parts/');
 const stride = 22 * 12;
 
 // The first strip starts immediately after the index. The writer emits each
 // compressed block once, at its first reference, even across chapter boundaries.
 function index(bytes) {
+  if (bytes.toString('latin1', 0, 4) === 'ISL3') return directory(bytes);
   const end = bytes.readUInt32LE(16);
   assert(bytes.toString('latin1', 0, 4) === 'ISL2' && bytes.readUInt32LE(8) === bytes.length &&
          end > 16 && end < bytes.length && (end - 16) % stride === 0, 'invalid ISL2 container');
@@ -36,14 +41,37 @@ function index(bytes) {
     cursor += length;
   }
   assert.equal(cursor, bytes.length);
-  return {blocks, end, cut};
+  return {blocks, end, cut, count: (end - 16) / stride};
+}
+
+// The first chapter refers only to its own contiguous prefix of the streams.
+function directory(bytes) {
+  const end = bytes.readUInt32LE(16), n = bytes.readUInt32LE(20);
+  const refs = 24 + 6 * n, count = (end - refs) / 44;
+  assert(n && n <= 65535 && Number.isInteger(count) && count >= cards.length &&
+         bytes.readUInt32LE(8) === bytes.length && end < bytes.length, 'invalid ISL3 directory');
+  assert.equal(bytes.readUInt32LE(12), crc32(bytes.subarray(16, end)), 'damaged ISL3 index');
+  let last = 0;
+  for (let pos = refs; pos < refs + 44 * cards.length; pos += 2)
+    last = Math.max(last, bytes.readUInt16LE(pos));
+  assert(last && last <= n);
+  const blocks = [];
+  let offset = end;
+  for (let i = 0; i < n; ++i) {
+    const next = bytes.readUInt32LE(24 + 4 * i);
+    assert(next > offset && next <= bytes.length);
+    blocks.push({offset, length: next - offset});
+    offset = next;
+  }
+  assert.equal(offset, bytes.length);
+  return {blocks, end, count, cut: bytes.readUInt32LE(20 + last * 4)};
 }
 
 function split(bytes) {
-  const {blocks, end, cut} = index(bytes);
+  const {blocks, end, cut, count} = index(bytes);
   const header = readFileSync(new URL('../cards.h', import.meta.url), 'utf8');
   assert(header.includes('LAYOUT = ' + bytes.readUInt32LE(4) + 'u;'), 'stale card layout');
-  assert.equal(end, 16 + (cards.length + pages.length) * stride);
+  assert.equal(count, cards.length + pages.length);
   const data = (name, start, stop) => ({
     name, bytes: bytes.subarray(start, stop),
     blocks: blocks.filter(b => b.offset >= start && b.offset < stop)
@@ -69,18 +97,29 @@ function streams(bytes) {
 
 function previous(name) {
   const bytes = readFileSync(name);
-  const blocks = bytes.toString('latin1', 0, 4) === 'ISL2' ? index(bytes).blocks : streams(bytes);
+  const blocks = /^ISL[23]$/.test(bytes.toString('latin1', 0, 4)) ? index(bytes).blocks : streams(bytes);
   return {name, bytes, blocks};
 }
 
-const bytes = readFileSync(app + 'build/host/island.bin');
+// The original capture and its split files depict exactly the same pages.
+const capture = readFileSync(app + 'build/host/island.bin');
+const bytes = compress ? compact(capture, [cards.length, cards.length + pages.length]) : capture;
+const key = data => createHash('sha256').update(data).digest('hex').slice(0, 16);
+const fallback = compress ? split(capture).map(p =>
+  `  {{"${key(p.bytes)}", ${p.bytes.length}, {}}, nullptr, 0},`).join('\n') : '';
 const inputs = split(bytes);
 assert(Buffer.concat(inputs.map(p => p.bytes)).equals(bytes));
-const {parts, files} = compilePacks(inputs, process.argv.slice(2).map(previous));
+const {parts, files} = compilePacks(inputs, args.map(previous));
 const digest = createHash('sha256').update(bytes).digest('hex');
 const id = digest.slice(0, 16);
 const tag = 'island-parts-' + id;
 const header = packHeader(parts, 'island') + `namespace island {
+${fallback ? `inline constexpr assets::Part original[] = {
+${fallback}
+};
+inline constexpr assets::Bundle prior{"island", original, ${inputs.length}};
+inline constexpr char PRIOR_ID[] = "${key(capture)}";` : `inline constexpr assets::Bundle prior{};
+inline constexpr char PRIOR_ID[] = "";`}
 inline constexpr uint32_t PACK_BYTES = ${bytes.length};
 inline constexpr char PACK_ID[] = "${id}";
 inline constexpr char RELEASE_TAG[] = "${tag}";
@@ -90,6 +129,7 @@ inline constexpr assets::Blob combined{PACK_ID, PACK_BYTES, {
 }
 `;
 mkdirSync(out, {recursive: true});
+if (compress) writeFileSync(app + 'build/host/island-compact.bin', bytes);
 for (const [id, data] of files) writeFileSync(out + id + '.bin', data);
 writeFileSync(app + 'os/island_parts.h', header);
 console.log(tag);

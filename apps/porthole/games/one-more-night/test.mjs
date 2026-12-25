@@ -3,6 +3,51 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
+import {crc32, deflateSync, inflateSync} from 'node:zlib';
+import {compact} from './tools/strip-bank.mjs';
+
+test('compact strips preserve every pixel, including changes outside the similarity sample', () => {
+  const pixels = Buffer.alloc(480 * 48 * 2);
+  for (let i = 0; i < pixels.length; i += 4) pixels.writeUInt32LE(Math.imul(i, 2654435761) >>> 0, i);
+  const other = Buffer.from(pixels);
+  other[0] ^= 255;
+  other[other.length - 1] ^= 255;
+  const index = Buffer.alloc(16 + 2 * 22 * 12);
+  index.write('ISL2');
+  let offset = index.length;
+  const strips = [pixels, other].map((raw, i) => {
+    const zip = deflateSync(raw), at = 16 + i * 22 * 12;
+    index.writeUInt32LE(offset, at);
+    index.writeUInt32LE(zip.length, at + 4);
+    index.writeUInt32LE(raw.length / 2, at + 8);
+    offset += zip.length;
+    return zip;
+  });
+  index.writeUInt32LE(offset, 8);
+  index.writeUInt32LE(crc32(index.subarray(16)), 12);
+  const input = Buffer.concat([index, ...strips]);
+  const out = compact(input, [2]);
+  assert(out.length < input.length * 0.6);
+  const n = out.readUInt32LE(20);
+  const meta = id => out.readUInt16LE(24 + 4 * n + 2 * (id - 1));
+  const end = id => out.readUInt32LE(id ? 20 + 4 * id : 16);
+  const stream = id => inflateSync(out.subarray(end(id - 1), end(id)));
+  for (const [i, want] of [pixels, other].entries()) {
+    const id = out.readUInt16LE(24 + n * 6 + i * 44);
+    const base = stream(meta(id)), patch = stream(id);
+    const got = Buffer.alloc(pixels.length);
+    let a = 180, b = 0;
+    for (let j = 0; j < 1440; ++j) {
+      if (base[j >> 3] & (1 << (j & 7))) { base.copy(got, j * 32, a, a + 32); a += 32; }
+      else { patch.copy(got, j * 32, b, b + 32); b += 32; }
+    }
+    assert(got.equals(want));
+  }
+  assert.equal(compact(input, [1, 2]).readUInt32LE(20), 2, 'chapters can update separately');
+  input[20] ^= 1;
+  assert.throws(() => compact(input, [2]));
+});
+
 const rules = readFileSync(new URL('chapter.js', import.meta.url), 'utf8');
 const {start, restore, turn, swap, record, travel, back, goal, leads, scenes, follow, intro} = runInNewContext(rules + '\nchapter', {});
 

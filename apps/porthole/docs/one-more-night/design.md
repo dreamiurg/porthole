@@ -57,22 +57,56 @@ pack](../../README.md#building-a-local-art-pack). Keep the previous combined
 download from `island-pack-f40a9bbc6a3d5694` as the first upgrade source.
 
 ```sh
-node games/one-more-night/tools/chapter-packs.mjs /path/to/previous/island.bin
-build/host/test_island_install build/host/island.bin
+node games/one-more-night/tools/chapter-packs.mjs --compact /path/to/previous/island.bin
+make snap run-test_island_install
+build/host/test_island_install build/host/island-compact.bin
+ISLAND_VERIFY="$PWD/build/host/island-compact.bin" node --test games/one-more-night/tools/test-review.mjs
 ```
 
-The adapter reads ISL2 strip offsets and puts the index and each chapter in
-separate files. When adding another chapter, extend the page boundaries in
-`split`. Pass previous combined downloads (including `6f97592888e38f37`) and
+The adapter reads the ISL2 capture and produces an ISL3 index and independent
+chapter files. It also records the exact original capture ID and part IDs, so
+a card that already has the same art can open it offline. To reproduce an
+older ISL2 release, omit `--compact` and use `island.bin` and `island-parts/`.
+Both commands replace the local firmware pins. To repack published pictures
+without changing any content, start with the exact published ISL2 capture.
+When adding another chapter, extend the page boundaries in `split`,
+`directory` and the call to `compact`. Pass previous combined downloads (including `6f97592888e38f37`) and
 previous chapter data files as additional arguments. Omit standalone indexes.
 Retain bases that players can upgrade from. Skipping a base means a larger
 download for those cards.
 
-Commit the generated `os/island_parts.h`. Publish only the printed files in
-`build/host/island-parts/` as a separate non-latest prerelease under the printed
+Use `PORTHOLE_ISLAND_PACK` for a single local file, or set
+`PORTHOLE_ISLAND_SD` to a scratch card directory and `PORTHOLE_ISLAND_SOURCE`
+to the new release directory. Check offline fallback to the original joined
+file and split files, including a damaged compact index alongside valid old art.
+
+Publish only the printed files in
+`build/host/island-compact-parts/` as a separate non-latest prerelease under the printed
 tag. Keep earlier tags intact. Compare every downloaded file with its local
 copy and run the [platform checks](../../../../platform/asset-packs.md)
-before releasing firmware.
+before committing the generated `os/island_parts.h` for release.
+
+### Compact art and idle reads
+
+The header preserves the layout ID and CRC. The directory stores one end
+offset and one 16-bit metadata field per stream. Each page uses 22 16-bit IDs,
+with zero for an absent layer. Sorted offsets also give the start and length
+of each stream. Only the current and predicted pages need expanded descriptors.
+
+Within a chapter the encoder compares strips at the same screen height.
+It samples to find candidates, then compares every byte in each shared span
+of 16 pixels. A 180-byte bitmap marks common spans in a 480 by 48 strip.
+The remaining pixels come from one independent stream per variant. Each
+group must save at least 2 KiB and 25%, with at most 5% extra compressed
+input for any single strip. The first two variants flank the common stream
+so either pair can be read together. The decoder uses the tail of its existing
+96 KiB buffer and can reuse the common spans already on screen.
+
+Idle frames stage a likely next page in PSRAM. The Iceland predictor tries
+moves on a copy of the puzzle state and skips ambiguous intermediate choices.
+A repeated illustration stays decoded. After the images are ready, unused
+scratch space can hold compressed controls and motion until the tap. A wrong
+guess or suspend drops the prediction. See [measurements](native.md#compact-pack-and-prediction).
 
 ### Download playtest
 

@@ -40,6 +40,8 @@ inline constexpr assets::Part parts[] = {
 };
 }
 namespace island {
+inline constexpr assets::Bundle prior{};
+inline constexpr char PRIOR_ID[] = "";
 inline constexpr uint32_t PACK_BYTES = 30345130;
 inline constexpr char PACK_ID[] = "6f97592888e38f37";
 inline constexpr char RELEASE_TAG[] = "island-parts-6f97592888e38f37";

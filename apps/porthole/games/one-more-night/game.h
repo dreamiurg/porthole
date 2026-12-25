@@ -92,6 +92,7 @@ class Game final : public App {
   uint32_t messageAt_ = 0;
   const char* message_ = nullptr;
   void loadNorth(bool forward);
+  Card northPrediction() const;
   void showNorth(Card overlay, const char* via);
   void northTap(Command);
   void northPress(const Input&, Command);

@@ -184,6 +184,9 @@ static K destination(const Trip& t, K k) {
 // The largest target can be a detour, particularly on streets and town maps.
 static K likelyChoice(C card, K largest) {
   switch (card) {
+    case C::Cover: case C::ReplayTitle: return K::Next;
+    case C::StreetGuide: case C::Street: return K::Studio;
+    case C::Report: return K::Ending;
     case C::ReturnGuide: case C::ReturnStreet: return K::Report;
     case C::Port: case C::Pico: return K::Ferry;
     case C::Quay: return K::Boat;
@@ -194,10 +197,13 @@ static K likelyChoice(C card, K largest) {
 }
 void Game::anticipate() {
   const auto scene = t().at.scene;
-  if (scene == S::Menu || scene == S::Journal || scene == S::Globe || scene == S::Islands) return;
+  if (scene == S::Journal) return;
   Trip next = t();
   const K key = likelyChoice(card_, album_.primary());
-  if (interactive(card_) && card_ != C::Compare) next.solved();
+  if (scene == S::Menu) next.back();
+  else if (scene == S::Globe) next.go(S::Atlantic);
+  else if (scene == S::Islands) next.travel(S::Horta);
+  else if (interactive(card_) && card_ != C::Compare) next.solved();
   else if (key != K::None && key < K::Iceland) navigate(next, destination(next, key));
   else return;
   album_.anticipate(next.card(replay_));
