@@ -42,7 +42,8 @@ function northGlobeMarkers({tag, ctx, pin}) {
   return {name, destination, start, marker};
 }
 
-function northGlobe({root, state, caption, button, save, win}) {
+function northGlobe(ui) {
+  const {root, state, caption, button, save, win} = ui;
   const view = northEarth(root);
   const {ids, map} = view;
   let {lon = -11, lat = 16} = state;
@@ -60,12 +61,13 @@ function northGlobe({root, state, caption, button, save, win}) {
       y += Math.floor(n/240);
       count++;
     }
-    target = count ? [x/count, y/count, 1] : [0,0,0];
+    if (count) target = [x / count, y / count, 1];
+    else target = [0,0,0];
     const here = marker(target, destination, gold);
-    if (here && Math.abs(home[1]-target[1]) < 32) start.hidden = true;
+    if (here && 32 > Math.abs(home[1]-target[1])) start.hidden = true;
     else marker(home, start, cream);
     name.firstChild.textContent = selected ? omnLand.names[selected] :
-      here ? "Tap the island" : lat < 36 && Math.abs(lon+12) < 30 ? "Drag down to go north" : "Drag to spin Earth";
+      here ? "Tap the island" : 36 > lat && 30 > Math.abs(lon+12) ? "Drag down to go north" : "Drag to spin Earth";
   }
   function turn(x, y) {
     lon = ((x+180)%360+360)%360-180;

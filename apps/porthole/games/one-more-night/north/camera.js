@@ -46,7 +46,8 @@ const cameraScenes = {};
       rect(-26,18,4,12,sol ? mint : "#ff9664") + at(0,24,badge);
   }
 
-  cameraScenes.album = function({state, svg, button, caption, say, redraw, win}) {
+  cameraScenes.album = function(ui) {
+    const {state, svg, button, caption, say, redraw, win} = ui;
     const page = state.page || 0, last = page === 3;
     const crew = [["Jón","Sól","Finn"],["Finn","Sól","Jón"],["Sól","Jón","Finn"]][Math.min(page,2)];
     const title = ["At the wheel","A duck in the bay","Last day aboard","Last day aboard"][page];
@@ -84,7 +85,8 @@ const cameraScenes = {};
     svg(mist);
   }
 
-  cameraScenes.prints = function({state, svg, button, caption, say, redraw, win, pic}, cover) {
+  cameraScenes.prints = function(ui, cover) {
+    const {state, svg, button, caption, say, redraw, win, pic} = ui;
     svg(rect(0,0,480,480,ink) + rect(0,116,480,246,sea) +
       (cover ? text(240,144,"Jón’s album") :
         rect(122,130,108,4,mint) + rect(170,140,84,4,mint) + rect(258,112,6,44,ink) +
@@ -124,7 +126,9 @@ const cameraScenes = {};
     instructions();
   };
 
-  function arrange({state,svg,button,pic,say,redraw}, {people,names,spots,photographer,ready}) {
+  function arrange(ui, shot) {
+    const {state,svg,button,pic,say,redraw} = ui;
+    const {people,names,spots,photographer,ready} = shot;
     function move(person) {
       if (!state.timer && person === photographer) return say(`${names[person]} has the camera.`);
       const i = people.indexOf(person);

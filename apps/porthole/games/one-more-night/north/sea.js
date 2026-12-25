@@ -75,7 +75,8 @@ const seaScenes = {};
         : "M-1 -12V4h-10V1h3v-4h3v-5h2v-4M2 -9v13h9V1H8v-4H5v-6M-12 6h24l-4 5H-8", c));
   }
 
-  seaScenes.prints = function({state:s, svg, button, caption, say, redraw, win}) {
+  seaScenes.prints = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win} = ui;
     const tap = (...args) => button(...args,"clear");
     const open = s.open ??= [false, false];
     const filed = s.filed ??= [false, false];
@@ -127,7 +128,8 @@ const seaScenes = {};
     svg(art);
   };
 
-  seaScenes.flukes = function({state:s, svg, button, caption, say, redraw, win}) {
+  seaScenes.flukes = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win} = ui;
     const tap = (...args) => button(...args,"clear");
     const i = s.date ?? 1;
     let art = desk();
@@ -189,9 +191,10 @@ const seaScenes = {};
     return art;
   }
 
-  seaScenes.seats = function({state:s, svg, button, caption, say, redraw, win}) {
+  seaScenes.seats = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win} = ui;
     const tap = (...args) => button(...args,"clear");
-    const pair = s.pair ??= [];
+    const pair = s.pair ||= [];
     const blocked = s.look === 1 || s.look === 2;
     const note = pair.length === 2 ? "Who gets the window?" : blocked ? "The cabin blocks the view." :
       !pair.length ? "Find two clear seats together." : "Pick a seat next to this one.";
@@ -256,9 +259,10 @@ const seaScenes = {};
       path("M47 43h8v-4h6v-4h6v-3h6v-5h4v4h4v8h5v3h6v2H80v-4h-4v-4h-9v2h-5v4h-8v3h-7M76 23h4v3h-4M82 18h3v4h-3M64 27h2v2h-2", paper));
   }
 
-  seaScenes.blows = function({state:s, svg, button, caption, say, redraw, win}) {
+  seaScenes.blows = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win} = ui;
     const tap = (...args) => button(...args,"clear");
-    const paired = s.paired ??= [false, false, false];
+    const paired = s.paired ||= [false, false, false];
     const i = s.focus;
     const names = ["Wake", "Blow", "Wave"];
     const hints = ["A wake trails behind a boat.", "A whale blows out air.", "A wave hits the rock."];

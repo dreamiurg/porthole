@@ -12,7 +12,8 @@ const dockScenes = {};
   const text = (x,y,t,c=paper,size=20) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="middle" style="font:bold ${size}px 'Trebuchet MS',sans-serif">${t}</text>`;
   const duck = "M-10 -9h8v2h2v9h5v-2h5v-3h2V7h-3v3H-7V8h-3V1h4v-3h-5v-2h-3v-3h4Z";
 
-  dockScenes.card = function({state:s, svg, button, caption, redraw, pic}) {
+  dockScenes.card = function(ui) {
+    const {state:s, svg, button, caption, redraw, pic} = ui;
     const tap = (...args) => button(...args,"clear");
     const seen = s.seen ??= [false,false];
     const ready = seen.every(Boolean);
@@ -63,7 +64,8 @@ const dockScenes = {};
       (n ? path("M45 65h10v-3h12v-3h10v-2h18v3H78v2H68v3H56v2H45",paper) : "");
   }
 
-  dockScenes.quay = function({state:s, svg, button, caption, say, redraw, win, pic}) {
+  dockScenes.quay = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win, pic} = ui;
     const tap = (...args) => button(...args,"clear");
     const i = s.boat;
     caption("Húsavík", i == null ? "Two masts and a high front." : "Look for Sól’s duck flag.");
@@ -94,7 +96,8 @@ const dockScenes = {};
     }
   };
 
-  dockScenes.tickets = function({state:s, svg, button, caption, say, redraw, win}) {
+  dockScenes.tickets = function(ui) {
+    const {state:s, svg, button, caption, say, redraw, win} = ui;
     const tap = (...args) => button(...args,"clear");
     const done = s.punched ??= [false,false];
     const shapes = ["M0 -14l4 9h11L6 2l4 11L0 7l-10 6 4-11-9-7h11Z","M-13 -9h3v-3h7v3h6v-3h7v3h3V1h-3v3H7v3H4v3H1v3h-2v-3h-3V7h-3V4h-3V1h-3",duck,];
@@ -115,7 +118,8 @@ const dockScenes = {};
       s.punch = punch;
       redraw();
     }
-    function item(label,[x,y,w,h],ticket,punch) {
+    function item(label,rect,ticket,punch) {
+      const [x,y,w,h] = rect;
       const node = tap(label,x,y,w,h,() => choose(ticket ?? s.ticket,punch ?? s.punch));
       tools.push({node,ticket,punch});
       node.onpointerdown = e => node.setPointerCapture(e.pointerId);

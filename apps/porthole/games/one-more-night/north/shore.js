@@ -6,11 +6,13 @@ function shorePuzzle(id,ui) {
   scenes[id](ui);
 }
 
-function shoreHit(button,name,[x,y,w,h],fn) {
+function shoreHit(button,name,rect,fn) {
+  const [x,y,w,h] = rect;
   return button(name,x,y,w,h,fn,'clear');
 }
 
-function northEnvelope({state:s,backdrop,pic,button,caption,svg,label,redraw,win}){
+function northEnvelope(ui) {
+  const {state:s,backdrop,pic,button,caption,svg,label,redraw,win} = ui;
   const paper='#fff1c6',navy='#102139';
   backdrop('mail');
   const ready=s.tickets&&s.photo;
@@ -40,7 +42,8 @@ function northEnvelope({state:s,backdrop,pic,button,caption,svg,label,redraw,win
   if(!s.photo)button('Photo',s.tickets?240:325,364,144,67,()=>{s.photo=true;redraw();});
 }
 
-function northHeart({state:s,backdrop,pic,button,label,redraw,win,say}){
+function northHeart(ui) {
+  const {state:s,backdrop,pic,button,label,redraw,win,say} = ui;
   backdrop('town');
   if(s.look==='bench'||s.look==='bread'){
     const bench=s.look==='bench';
@@ -58,7 +61,8 @@ function northHeart({state:s,backdrop,pic,button,label,redraw,win,say}){
   button('Clue',240,404,127,66,()=>say('Look for a traffic light.'));
 }
 
-function northSightings({state:s,root,button,caption,label,redraw,win,say}){
+function northSightings(ui) {
+  const {state:s,root,button,caption,label,redraw,win,say} = ui;
   const view=northEarth(root);
   atlasProject(view,-22,51);
   atlasPaint(view);
@@ -79,7 +83,8 @@ function northSightings({state:s,root,button,caption,label,redraw,win,say}){
   else label('North Atlantic',240,385);
 }
 
-function northGuess({state:s,backdrop,button,label,redraw,win}){
+function northGuess(ui) {
+  const {state:s,backdrop,button,label,redraw,win} = ui;
   backdrop('whales');
   label('Is it Star?',240,267);
   const check=()=>{
@@ -92,7 +97,8 @@ function northGuess({state:s,backdrop,button,label,redraw,win}){
   button('Can’t tell yet',240,412,185,66,win);
 }
 
-function northSend({state:s,backdrop,pic,button,caption,svg,redraw,win}){
+function northSend(ui) {
+  const {state:s,backdrop,pic,button,caption,svg,redraw,win} = ui;
   const gold='#ffcf55';
   backdrop('night');
   caption('For Inês','Choose a postcard.');

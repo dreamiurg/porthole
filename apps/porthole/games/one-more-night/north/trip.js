@@ -204,10 +204,11 @@
       view.setAttribute('aria-label',hidden?'Show dialogue':'View full picture');
     },'view');
   }
-  function puzzle([id,kind]){
-    const state=replay || (book.pages[id]??={});
+  function puzzle(beat){
+    const [id,kind]=beat;
+    const state=replay || (book.pages[id]||={});
     if(state.done) {
-      backdrop(book.at<number('stop')?'town':book.at<number('harbour')?'falls':'port');
+      backdrop(number('stop') > book.at?'town':number('harbour') > book.at?'falls':'port');
       node('div','scrim');
       caption('In the journal','You’ve done this part.');
       button('Continue',240,223,206,68,()=>jump(book.at+1));
