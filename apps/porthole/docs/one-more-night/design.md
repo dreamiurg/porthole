@@ -116,7 +116,9 @@ already on screen.
 Idle frames stage a likely next page in PSRAM. The Iceland predictor tries
 moves on a copy of the puzzle state and skips ambiguous intermediate choices.
 A repeated illustration stays decoded. The controls and motion are decoded
-ahead like the pictures. A wrong guess or suspend drops the prediction. See [measurements](native.md#compact-pack-and-prediction).
+ahead like the pictures. A press replaces the guess: its first frame lights
+the button, and the next ones read the page that button opens. Sliding off
+brings the guess back. A wrong guess or suspend drops the prediction. See [measurements](native.md#compact-pack-and-prediction).
 
 ### Loading on both cores
 
