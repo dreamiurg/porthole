@@ -37,9 +37,9 @@ struct Trip {
   void back();
   void solved();
   bool contains(Scene scene) const;
-  bool begun() const;
  private:
   void push();
+  void returnToLisbon();
   bool revisit(Scene scene);
   Card town() const;
   Card album(bool replay) const;

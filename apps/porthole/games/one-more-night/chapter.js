@@ -86,20 +86,27 @@ const chapter = {};
   function checkTiles(s) {
     if (s.tiles.every((turns,i) => turns===0 && s.order[i]===i)) record(s,'tile');
   }
+  // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
+  function returnToLisbon(s) {
+    const there = () => s.place==='lisbon' && !['menu','journal','globe','atlantic','islands'].includes(s.scene);
+    while (!there()) {
+      if (s.place==='lisbon' && s.trail.length) s.scene=s.trail.pop();
+      else if (s.stops.length) Object.assign(s,s.stops.pop());
+      else break;
+    }
+    if (there() && (s.scene!=='arrival' || s.pages.arrival)) return;
+    Object.assign(s,{place:'lisbon',scene:'arrival',trail:[],pages:{arrival:1},stops:[]});
+  }
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
-    // Before the story has begun, Lisbon leads to the same place as Begin on the title.
-    if (id==='lisbon' && !s.clues.includes('letter') && ![s,...s.stops].some(p=>p.pages.arrival)) {
-      Object.assign(s,{place:id,scene:'arrival',trail:[],pages:{arrival:1},stops:[]});
-      return;
-    }
+    if (id==='lisbon' && !s.clues.includes('letter')) return returnToLisbon(s);
     const street = s.place === id && s.pages[id];
     // Keep the route back, never a second copy of discoveries or puzzle state.
     const {place,scene,trail,pages}=s;
     s.stops.push({place,scene,trail,pages});
     if (s.stops.length>16) s.stops.shift();
     s.place = id;
-    s.scene = id === 'lisbon' && !s.clues.includes('letter') ? 'arrival' : id;
+    s.scene = id;
     s.trail = [];
     s.pages = street ? {[id]:street} : {};
   }

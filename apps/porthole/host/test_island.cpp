@@ -540,9 +540,27 @@ void lisbonBegins() {
   map.travel(S::Lisbon);
   CHECK(map.valid() && map.card() == begin.card() && !map.depth);
   map.next();
+  map.next();
+  const auto cafe = map.card();
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);   // back to the page the player left, straight away or by way of an island
+  CHECK(map.valid() && map.card() == cafe && !map.depth);
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic, S::Islands}) map.go(s);
+  map.travel(S::Madalena);
+  map.travel(S::Horta);
+  map.go(S::Harbour);
+  map.travel(S::Lisbon);
+  CHECK(map.valid() && map.card() == cafe && !map.depth && map.visited == 3);
+  map.go(S::Letter);
   for (Scene s : {S::Menu, S::Globe, S::Atlantic}) map.go(s);
   map.travel(S::Lisbon);
-  CHECK(map.valid() && map.card() == C::Cover);
+  CHECK(map.card() == C::Letter);
+  map.back();
+  CHECK(map.card() == cafe);
+  while (map.at.page) map.back();   // The title begins the story again.
+  for (Scene s : {S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);
+  CHECK(map.card() == begin.card() && !map.depth);
 }
 
 void optionalStops() {

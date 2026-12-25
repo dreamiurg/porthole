@@ -215,7 +215,7 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
   assert.equal(trip.clues.length,0);
 });
 
-test('Lisbon on the title globe begins the story, and only until it has begun', () => {
+test('Lisbon on the title globe begins the story, and later returns to the page left there', () => {
   const trip=start();
   for (const page of ['globe','atlantic']) follow(trip,page);
   travel(trip,'lisbon');
@@ -227,7 +227,26 @@ test('Lisbon on the title globe begins the story, and only until it has begun', 
   for (const page of ['menu','globe','atlantic']) follow(next,page);
   travel(next,'lisbon');
   assert.equal(next.scene,'arrival');
-  assert.equal(next.pages.arrival,undefined);
+  assert.equal(next.pages.arrival,2);
+  for (const page of ['menu','globe','atlantic','islands']) follow(next,page);
+  travel(next,'madalena');
+  travel(next,'horta');
+  follow(next,'harbour');
+  travel(next,'lisbon');
+  assert.equal(next.scene,'arrival');
+  assert.equal(next.pages.arrival,2);
+  assert.equal(next.trail.length+next.stops.length,0);
+  follow(next,'letter');
+  for (const page of ['menu','globe','atlantic']) follow(next,page);
+  travel(next,'lisbon');
+  assert.equal(next.scene,'letter');
+  back(next);
+  assert.equal(next.pages.arrival,2);
+  back(next);
+  back(next);
+  for (const page of ['globe','atlantic']) follow(next,page);
+  travel(next,'lisbon');
+  assert.equal(next.pages.arrival,1);
 });
 
 test('every story choice has a destination, both before and after discoveries', () => {
