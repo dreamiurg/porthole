@@ -2,7 +2,7 @@
 // language is another pack of the same shape (content only). A word's place in WORDS is its index in the parrot's save
 // (parrot::Save::hits/lastDay), so the list is append-only: never reorder or remove a word.
 //
-// Ukrainian, standard (not Russian): nouns in the nominative, commands in the form people say to a dog, and every
+// Ukrainian, standard: nouns in the nominative, commands in the form people say to a dog, and every
 // line written whole by hand (nothing is built by grammar rules). The bubble draws them with the 8x8 font's Ukrainian
 // glyphs (os/api/font8x8_uk.h), which has no U+02BC, so the apostrophe is ASCII. The word list was checked by a Ukrainian
 // speaker before it shipped.

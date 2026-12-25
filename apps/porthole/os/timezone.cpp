@@ -112,6 +112,7 @@ bool detectedZone(const char* body, size_t length, char (&out)[64]) {
 bool matches(int index, const char* query) {
   if (index < 0 || index >= count() || !query) return false;
   const Zone& z = ZONES[index];
+  if (!strncmp(z.label, "UTC+", 4)) return false;   // UNNAMED in tools/timezones.py: kept for detected and saved zones only
   return contains(z.id, query) || contains(z.label, query);
 }
 bool select(const char* id) {

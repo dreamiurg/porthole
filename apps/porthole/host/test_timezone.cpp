@@ -116,6 +116,10 @@ static void catalog() {
       label = timezones::matches(i, "pacific"); name = timezones::matches(i, "LOS_ANGELES");
     }
   }
+  for (const char* query : {"moscow", "asia/omsk", "UTC+"}) for (int i = 0; i < timezones::count(); i++) assert(!timezones::matches(i, query));
+  const timezones::Zone* unnamed = timezones::find("Europe/Moscow");   // a board that saved or detected it keeps its time
+  assert(unnamed && !strcmp(unnamed->label, "UTC+3") && timezones::select(unnamed->id) && timezones::offset(epoch(2026, 7, 1)) == 180);
+  assert(timezones::validSettings(timezones::settings("Europe/Moscow", false)));
   assert(label && name && !timezones::matches(-1, "") && !timezones::matches(0, nullptr));
 }
 static void providerReplies() {

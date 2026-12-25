@@ -30,6 +30,14 @@ LABELS = {
     "Europe/London": "London",
     "Etc/UTC": "UTC",
 }
+# Named by their offset and left out of the search (root AGENTS.md rule 9). A board that detects or has saved one keeps
+# the right time. These are the zones IANA's zone.tab lists under RU; none of them changes its clocks.
+UNNAMED = {
+    *("Asia/" + city for city in ("Anadyr", "Barnaul", "Chita", "Irkutsk", "Kamchatka", "Khandyga", "Krasnoyarsk", "Magadan")),
+    *("Asia/" + city for city in ("Novokuznetsk", "Novosibirsk", "Omsk", "Sakhalin", "Srednekolymsk", "Tomsk", "Ust-Nera")),
+    *("Asia/" + city for city in ("Vladivostok", "Yakutsk", "Yekaterinburg")),
+    *("Europe/" + city for city in ("Astrakhan", "Kaliningrad", "Kirov", "Moscow", "Samara", "Saratov", "Ulyanovsk", "Volgograd")),
+}
 
 
 def tzif(raw):
@@ -101,8 +109,18 @@ def deduplicate_ranges(ranges):
     return unique_ranges, range_indices
 
 
+def label(name, rule):
+    if name in UNNAMED:
+        if "," in rule:
+            raise ValueError(f"{name} changes its clocks: one offset cannot name it")
+        return "UTC+" + rule.rsplit("-", 1)[1]
+    return LABELS.get(name, name.rsplit("/", 1)[-1].replace("_", " "))
+
+
 def generate(tree, source):
     zones, links = names(source)
+    if UNNAMED - set(zones):
+        raise ValueError(f"not in the source: {sorted(UNNAMED - set(zones))}")
     items, transitions, ranges, dedup = [], [], [], {}
     for name in zones:
         rule, known, through = tzif((tree / name).read_bytes())
@@ -112,7 +130,7 @@ def generate(tree, source):
         if len(known) > 255 or dedup[known] > 65535:
             raise ValueError("transition range overflow")
         ranges.append((dedup[known], len(known), through))
-        items.append((name, LABELS.get(name, name.rsplit("/", 1)[-1].replace("_", " ")), rule))
+        items.append((name, label(name, rule), rule))
     aliases = canonical_aliases(zones, links)
     unique_ranges, range_indices = deduplicate_ranges(ranges)
     text = [
