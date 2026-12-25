@@ -13,6 +13,7 @@ struct NorthSave {
   unsigned marks() const;
   unsigned act() const;
   Card card(bool retry) const;
+  Card upcoming(bool retry) const;
   Card photos() const;
   const char* art() const;
   const char* name(Card showing) const;

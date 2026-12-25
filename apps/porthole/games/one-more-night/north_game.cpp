@@ -29,15 +29,20 @@ void Game::loadNorth(bool forward) {
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
   preview_ = forward && album_.extra();
-  if (!preview_ && !album_.extra()) return;
-  NorthSave next = n;
-  if (fromStory && n.at) {
-    --next.at;
-    if (next.card(false) == last && !strcmp(next.art(), n.art())) preview_ = false;
-    ++next.at;
+  if (preview_ && fromStory && n.at) {
+    auto prior = n;
+    --prior.at;
+    if (prior.card(false) == last && !strcmp(prior.art(), n.art())) preview_ = false;
   }
-  next.next();
-  album_.anticipate(next.card(false));
+  album_.anticipate(northPrediction());
+}
+
+Card Game::northPrediction() const {
+  const auto& n = save_.north;
+  if (card_ == C::N_end || (overlay_ >= C::N_print_pair && overlay_ <= C::N_print_trio)) return n.photos();
+  if (overlay_ == C::Count) return n.upcoming(retrying_);
+  if (overlay_ <= C::N_menu2) return n.card(retrying_);
+  return C::Count;
 }
 
 void Game::showNorth(Card overlay, const char* via) {

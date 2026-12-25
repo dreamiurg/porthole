@@ -30,6 +30,28 @@ Card NorthSave::card(bool retry) const {
   if (!retry && (solved & (1u << s.slot))) return C::N_retry;
   return C(unsigned(s.first) + page[s.slot]);
 }
+// Predict from the same move table as a tap. Never advance the saved trip.
+Card NorthSave::upcoming(bool retry) const {
+  const auto& step = steps[at];
+  if (step.count < 2 || card(retry) == C::N_retry) {
+    auto n = *this;
+    n.next();
+    return n.card(false);
+  }
+  const auto choices = moves[step.moves + page[step.slot]][0];
+  Card candidate = C::Count;
+  bool ambiguous = false;
+  for (unsigned i = 0; i < choices; ++i) {
+    auto n = *this;
+    if (n.choose(i)) continue;  // A hint leaves the board in place.
+    const auto dest = n.card(retry);
+    if (n.at != at) return n.card(false);
+    if (dest == card(retry)) continue;
+    if (candidate != C::Count && candidate != dest) ambiguous = true;
+    candidate = dest;
+  }
+  return ambiguous ? C::Count : candidate;
+}
 Card NorthSave::photos() const {
   const C c = steps[far].first;
   if (c >= C::N_party) return harbour ? C::N_reverse : C::N_album4;

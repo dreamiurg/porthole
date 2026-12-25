@@ -28,13 +28,24 @@ class Album {
   const uint16_t* base() const { return image_.get(); }
   const uint16_t* extra() const { return extra_.get(); }
  private:
-  struct Block { uint32_t offset, size, words; };
-  struct Entry { Block image[10], targets, extra[10], animation; };
-  std::unique_ptr<Entry[]> entries_;
+  static constexpr unsigned MAX_BLOCK = 96 * 1024;
+  struct Block { uint32_t offset, size, words, common; };
+  struct Entry { Block image[10], targets, extra[10], animation; Card card; };
+  // Only the displayed page and the prediction need expanded descriptors.
+  Entry pages_[2];
+  std::unique_ptr<uint8_t[]> index_;
+  uint32_t streams_ = 0;
+  struct Mask { uint16_t id; uint8_t bits[180]; };
+  Mask masks_[10]{};
   using Pixels = std::unique_ptr<uint16_t[]>;
   Pixels image_, targets_, extra_, animation_;
   struct Layer { Pixels pixels; unsigned rows = 0; };
-  struct Ahead { const Entry* page = nullptr; Layer base, preview; bool extra = false; };
+  struct Ahead {
+    const Entry* page = nullptr;
+    Layer base, preview;
+    bool extra = false, finished = false;
+    uint32_t targets = 0, motion = 0;
+  };
   Ahead ahead_;
   const Entry* current_ = nullptr;
   uint16_t area_[int(Command::Count)]{};
@@ -50,7 +61,15 @@ class Album {
   bool damaged() { damaged_ = true; return false; }
   bool readCard(Card, bool preview);
   bool readIndex();
-  bool decode(const Block&, uint16_t*, int w, int h);
+  bool compactIndex(uint32_t crc);
+  const Entry& entry(Card card);
+  Block block(Card card, unsigned slot) const;
+  bool sharedStrip(Block block, uint16_t* dst, Mask& mask, bool reuse);
+  bool decode(const Block&, uint16_t*, int w, int h, const uint8_t* packed = nullptr);
+  bool sameArt(const Entry& e) const;
+  void prefetchControls();
+  bool prefetchRows(Layer& layer, bool extra);
+  bool needsArt(Card card, const Entry& e, bool first) const;
   bool layers(Card, const Entry&, bool preview);
   uint32_t* previewSlot(Card, uint32_t id);
   bool strip(const Block* blocks, uint16_t* dst, const Block* shared, const uint16_t* source, unsigned row);
