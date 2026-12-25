@@ -20,6 +20,17 @@ Mira found two messages over the pictures to compare and sparkles on a coat at
 the harbour. All three were moved and checked again. A second wrong date in the
 harbour log now gets an answer.
 
+Both played beta 0.49.38 again with the released files. The listed bugs were gone,
+except that two messages in the harbour log hide its heading for a moment. That
+waits for the next picture update. Saves made in 0.49.37 opened on the same page.
+Mira found that a relaxed double tap (about 250 ms) still turned two pages in
+Iceland, and once left the game from The End. Oki, a seven-year-old who taps
+twice at everything, then doubled each tap of both routes on the simulator. A
+second tap could also undo a choice, such as the binoculars or the camera's clock,
+which was fixed and checked in the same frames. Both games now ignore a second tap
+in the same place for 450 ms after a page or a choice changes or a picture closes,
+and 600 ms after a photo. Pressing Back twice still goes back twice.
+
 ## Compact pack and prediction
 
 The ISL3 test build `d3577d0766a92cbd` repacks the released ISL2 capture
@@ -292,20 +303,38 @@ suspend. An optional 8 KiB DMA buffer is returned on close or recall.
 Verify peak memory, card latency, touch,
 sleep and remount, and event delivery on hardware. This review covers
 the native simulator, the standalone HTML and a successful firmware build.
-The shared WebAssembly launcher omits Island until a virtual card is mounted.
+The shared WebAssembly launcher omits Island until a page gives it pictures.
 
 ## Browser emulator
 
-Build with `make web`. The direct player supplies a matching combined pack
-(the index, Portugal and Iceland in order). In Emscripten's `preRun`, write
-its bytes to `/island.bin` with `Module.FS.writeFile` and set
-`Module.ENV.PORTHOLE_ISLAND_PACK` to that path. After the guest starts,
-send `do app island` through `web_cmd`. The shell loads the same chapters
-and touch maps as the board. Without the variable, boot still shows
-the regular games and the page needs no Island data.
+Build with `make web`. A page gives the game its pictures in one of two ways,
+both set in Emscripten's `preRun`:
+
+- **Piece by piece.** Cut the joined pack (the index, Portugal and Iceland in
+  order) into 65,536-byte files named `0.bin`, `1.bin` and so on, and set
+  `Module.ENV.PORTHOLE_ISLAND_ART` to the folder's address. `porthole-web.json`
+  in each release names the pack, its parts and the piece size. Nothing is
+  fetched until the game opens. The scene on show comes first, then about four
+  scenes ahead in story order. Pieces stay in the tab's memory.
+- **As one file.** Write the joined pack to `/island.bin` with
+  `Module.FS.writeFile` and set `Module.ENV.PORTHOLE_ISLAND_PACK` to that path.
+
+Either way the shell loads the same chapters and touch maps as the board.
+After the guest starts, a page can send `do app island` through `web_cmd`.
+Without either variable, boot still shows the regular games.
+
+A picture that has not arrived never holds the story
+([playtest](web-stream-playtest.md)). After 350 ms the scene
+shows its text and buttons and the picture fills in. If nothing on the scene
+can be tapped yet, a loading card with the way home shows instead. A failed
+piece is asked for again every two seconds. After ten seconds the card says
+"No internet yet", and the story goes on by itself once the piece is here. On a board every read finishes
+before it returns, so none of this happens there.
+
+![The game opening on a 1 Mbit/s line: loading, text and buttons, the whole picture](web-stream.png)
 
 Before copying the guest's game save from memory, send `checkpoint` to flush
-the last input. Only a browser with the pack mounted starts without the
+the last input. Only a browser with Island's pictures starts without the
 default guest's break. No device settings or save formats change.
 
 ![Direct player in a browser, Portugal and Iceland](web-player.png)

@@ -118,6 +118,13 @@ static void catalog() {
   }
   assert(label && name && !timezones::matches(-1, "") && !timezones::matches(0, nullptr));
 }
+// Zones with no name (UNNAMED in tools/timezones.py): never offered, and a board that saved or detected one keeps its time.
+static void unnamedZones() {
+  for (const char* query : {"moscow", "asia/omsk", "antarctica/vostok", "UTC+"}) for (int i = 0; i < timezones::count(); i++) assert(!timezones::matches(i, query));
+  const timezones::Zone* unnamed = timezones::find("Europe/Moscow");
+  assert(unnamed && !strcmp(unnamed->label, "UTC+3") && timezones::select(unnamed->id) && timezones::offset(epoch(2026, 7, 1)) == 180);
+  assert(timezones::validSettings(timezones::settings("Europe/Moscow", false)));
+}
 static void providerReplies() {
   char zone[64] = {};
   assert(timezones::detectedZone("America/Los_Angeles\n", 20, zone) && !strcmp(zone, timezones::DEFAULT_ZONE));
@@ -164,7 +171,7 @@ static void persistence() {
   assert(!timezones::validJournal(prepared) && !timezones::recoverRtc(wall + 10, prepared, recovered));
 }
 int main() {
-  catalog(); dst(); providerReplies(); persistence(); ruleTails(); pinnedRules();
+  catalog(); unnamedZones(); dst(); providerReplies(); persistence(); ruleTails(); pinnedRules();
   puts("timezone: canonical names, aliases, DST without a network, fractional offsets, leap day, migration recovery, "
        "and every zone's rule against the C library to 2100");
 }

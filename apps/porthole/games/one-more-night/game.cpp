@@ -52,7 +52,7 @@ static bool interactive(Card c) {
 
 const char* Game::screenName() const {
   if (!failed_) return labels_[label_];
-  if (media_.busy()) return "card.1";
+  if (media_.busy() || album_.late()) return "card.1";
   switch (media_.state) {
     case Media::Wifi: return "card.2";
     case Media::Space: return "card.3";
@@ -69,11 +69,13 @@ View Game::view() const {
   return {screenName(), LEADS[t().goal()], replay_ ? "replay" : mode_, t().marks()};
 }
 void Game::debugPrint() {
-  printf("Island %s goal=%s stamps=%u\n", screenName(), view().goal, view().marks);
+  printf("Island %s goal=%s stamps=%u%s\n", screenName(), view().goal, view().marks, album_.late() ? " loading" : "");
 }
 void Game::load(bool forward) {
   pressed_ = K::None;
+  if (!album_.late()) asked_ = ms_;
   if (save_.north.active) return loadNorth(forward);
+  forward_ = forward;
   const Position& p = t().at;
   label_ ^= 1;
   snprintf(labels_[label_], sizeof labels_[0], "%s.%u", SCENES[int(p.scene)], unsigned(p.page));
@@ -84,8 +86,21 @@ void Game::load(bool forward) {
   failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
   if (failed_) media_ = album_.status();
   else anticipate();
-  preview_ = !failed_ && album_.extra() && !interactive(card_);
+  preview_ = !failed_ && !album_.late() && album_.extra() && !interactive(card_);
   if (interactive(card_)) puzzles_.reset(puzzle(card_));
+}
+// In a browser the pictures arrive while the game runs. A page that is nearly here opens as usual after a short blank.
+// Otherwise its text and buttons come first and the picture fills in, without the picture alone covering them again.
+// False while there is nothing to touch yet.
+bool Game::fill() {
+  if (blank()) {
+    load(forward_);
+    return !failed_ && !album_.late();
+  }
+  failed_ = !album_.load(card_, false);
+  if (failed_) media_ = album_.status();
+  else if (!album_.late()) save_.north.active ? album_.anticipate(northPrediction()) : anticipate();
+  return !failed_;
 }
 void Game::enter(const AppEnter& e) {
   // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
@@ -141,7 +156,16 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+// The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
+bool Game::repeated(const Input& in, K k) const {
+  const uint32_t wait = k == K::Back && lastKey_ == K::Back ? SAME_PAGE : guard_;
+  return in.tap && ms_ - lastTap_ < wait && abs(in.x - tapX_) + abs(in.y - tapY_) < (guard_ == PHOTO ? 40 : 10);
+}
+void Game::remember(const Input& in, K k, uint32_t wait) {
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k;
+}
 void Game::transition(const char* via) {
+  guard_ = NEW_PAGE;
   load(strcmp(via, "back") && strcmp(via, "restore"));
   if (!replay_) dirty_ = true;
   stats_.show(ms_, view(), via);
@@ -247,6 +271,8 @@ void Game::performTrip(Command k) {
     stats_.note(Action::Inspect);
     t().detail = k == K::Stripes ? 1 : 2;
     card_ = t().card(replay_);
+    forward_ = false;
+    asked_ = ms_;
     if (album_.load(card_, false)) anticipate();
     else { failed_ = true; media_ = album_.status(); stats_.show(ms_, view(), "choose"); }
     return;
@@ -282,11 +308,15 @@ void Game::play(const Input& in) {
   const bool photo = card_ == C::Sea || card_ == C::Dawn;
   t().solved();
   block_ = in.down;
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = photo;
+  remember(in, K::None);
   transition(photo ? "choose" : "solved");
+  if (photo) guard_ = PHOTO;
 }
+// A finger from before the page came cannot press what it did not see.
+void Game::hold(const Input& in) { block_ = !failed_ && in.down; }
 void Game::retry(const Input& in) {
   if (home_ || ui::home(in)) { home_ = true; return; }
+  if (album_.late()) { load(forward_); return hold(in); }
   const auto& r = retryButton.box;
   if (!media_.busy() && in.tapIn(r.x, r.y, r.w, r.h)) {
     stats_.note(Action::Retry);
@@ -316,11 +346,20 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
+  if (album_.late()) {
+    const bool unseen = blank();
+    if (!fill() || unseen) return hold(in);
+  }
   if (!in.down && !in.released) album_.prefetch();
   if (save_.north.active) return northInput(in);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
-    if (in.pressed || in.tap) { preview_ = false; block_ = in.down; stats_.note(Action::Reveal); }
+    if (in.pressed || in.tap) {
+      preview_ = false;
+      block_ = in.down;
+      remember(in, K::None, NEW_PAGE);
+      stats_.note(Action::Reveal);
+    }
     return;
   }
   controls(in);
@@ -328,12 +367,9 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
   if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
-  // The second tap of a double tap must not press what has just appeared under it. A photo's Continue
-  // replaces the shutter, so leave the picture up a little longer.
-  if (in.tap && ms_ - lastTap_ < (shot_ ? 600 : 260) &&
-      abs(in.x - tapX_) + abs(in.y - tapY_) < (shot_ ? 40 : 10)) return;
+  if (repeated(in, key)) return;
   if (in.tap && key != K::None) {
-    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = false;
+    remember(in, key);
     perform(key);
   } else if (card_ == C::Globe) spin(in);
   else if (interactive(card_)) play(in);
@@ -357,20 +393,22 @@ static void plane(uint32_t ms) {
 }
 void Game::drawCard() const {
   gfx::clear(C_NAVY);
+  if (blank()) return;
   ui::drawHome();
   gfx::blit(icon(), 61, 29);
   gfx::textCentered(80, 63, "The Wrong Island", C_GOLD);
   if (home_) { gfx::textCentered(80, 81, "Closing card", C_CREAM); return; }
-  if (media_.busy()) {
+  if (media_.busy() || album_.late()) {
     const unsigned pct = media_.percent;
     const bool checking = media_.state == Media::Verify;
-    const char* title = checking ? "Checking pictures" :
+    const char* title = album_.late() ? ms_ - asked_ < 10000 ? "Loading pictures" : "No internet yet" : checking ? "Checking pictures" :
                         pct ? "Saving pictures" : "Connecting to Wi-Fi";
     gfx::textCentered(80, 80, title, C_CREAM);
     gfx::roundRect(23, 96, 114, 10, C_SKY);
     gfx::rect(25, 98, 110, 6, C_NIGHT);
     if (pct) gfx::rect(25, 98, pct * 110 / 100, 6, C_GOLD);
     else gfx::rect(25 + (ms_ / 60) % 101, 98, 10, 6, C_GOLD);
+    if (album_.late()) return;
     char label[12];
     snprintf(label, sizeof label, "%u%%", pct);
     gfx::textCentered(80, 113, label, C_SKY);
@@ -389,6 +427,7 @@ void Game::drawCard() const {
 }
 void Game::render() {
   if (failed_) return drawCard();
+  if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
   memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
   if (preview_) return;

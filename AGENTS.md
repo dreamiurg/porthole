@@ -35,6 +35,8 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
    links to private pages, and secrets. Give the product reason, not the personal one: "playtest feedback". Playtest
    personas get invented names. `tools/privacy_check.py` checks files, added lines and PR text; it does not catch
    everything.
+9. **No Russia in the content.** No mentions, places, flags, people, facts or trivia, in any game or in the shell. On a
+   map its land has no name and cannot be picked. `tools/check_content.py` knows the common words; the rest is on you.
 
 ## Commands
 
