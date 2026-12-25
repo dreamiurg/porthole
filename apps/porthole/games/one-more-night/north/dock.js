@@ -91,7 +91,7 @@ const dockScenes = {};
       },"navy");
       button("Board",299,403,108,66,() => {
         if (i === 1) return win();
-        say(i ? "One mast. That’s the ferry!" : "Low front. The mail boat!");
+        say(i ? "One mast. That’s the ferry!" : "Low front. The mail boat!",365);
       });
     }
   };
@@ -109,7 +109,7 @@ const dockScenes = {};
     let art = rect(0,104,480,376,"#194564");
     function choose(ticket,punch) {
       if (ticket != null && punch != null) {
-        if (marks[ticket] !== punch) return say("Try the same shape.");
+        if (marks[ticket] !== punch) return say("Try the same shape.",104);
         done[ticket] = true;
         if (done.every(Boolean)) return win();
         ticket = punch = null;

@@ -90,14 +90,14 @@ void NorthSave::win(unsigned choice) {
 }
 // A page is local to its puzzle. The compiler reserves 256..261 for winning
 // choices and higher codes for hints that leave the current board in place.
-const char* NorthSave::choose(unsigned index) {
+const Hint* NorthSave::choose(unsigned index) {
   const auto& s = steps[at];
   if (s.count < 2 || s.slot >= puzzles) return nullptr;
   auto& n = page[s.slot];
   const auto& row = moves[s.moves + n];
   if (index >= row[0]) return nullptr;
   unsigned to = row[1 + index];
-  if (to >= 262) return hints[to - 262];
+  if (to >= 262) return &hints[to - 262];
   if (to >= 256) win(to - 256);
   else n = to;
   return nullptr;

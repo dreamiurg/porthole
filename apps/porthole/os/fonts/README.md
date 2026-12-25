@@ -12,13 +12,13 @@ The committed TTF has SHA-256
 Copyright (c) 2004-2022 SIL International; see [OFL.txt](OFL.txt). Firmware uses the generated
 tables directly; it does not load a font file or download anything at runtime.
 
-The tables cover printable ASCII plus the Ukrainian alphabet (А–Я without Ё Ы Э Ъ, with Ґ Є І Ї)
-and both apostrophes (U+02BC, U+2019). To regenerate `os/api/uk_fonts.h`, run from `apps/porthole/`
+The tables cover printable ASCII plus the Ukrainian alphabet (А–Я without Ё Ы Э Ъ, with Ґ Є І Ї),
+both apostrophes (U+02BC, U+2019), and ê and ó for the names in The Wrong Island. To regenerate `os/api/uk_fonts.h`, run from `apps/porthole/`
 with Node and Python installed:
 
 ```sh
 mkdir -p build
-R=0x20-0x7e,0x2bc,0x404,0x406-0x407,0x410-0x429,0x42c,0x42e-0x449,0x44c,0x44e-0x44f,0x454,0x456-0x457,0x490-0x491,0x2019
+R=0x20-0x7e,0xea,0xf3,0x2bc,0x404,0x406-0x407,0x410-0x429,0x42c,0x42e-0x449,0x44c,0x44e-0x44f,0x454,0x456-0x457,0x490-0x491,0x2019
 for n in 24 36 48 88; do
   npx --yes lv_font_conv@1.5.3 --font os/fonts/Andika-Bold.ttf --range "$R" --size "$n" --bpp 4 \
     --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h \

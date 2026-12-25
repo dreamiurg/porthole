@@ -112,8 +112,9 @@ const seaScenes = {};
         if (stamped) art += stamp(n, x - 47, 344);
         art += text(x + (stamped ? 20 : 0), 351, dates[n] + (filed[n] ? "  ✓" : ""), filed[n] ? paper : ink);
         if (!filed[n]) tap("Log " + dates[n], x, 344, 146, 66, () => {
-          if (i == null) return say(prompt);
+          if (i == null) return say(prompt,131);
           if (n !== i) {
+            if (s.hint) return say("Try the same shape.",131);
             s.hint = true;
             return redraw();
           }
@@ -140,14 +141,14 @@ const seaScenes = {};
           `<svg x="${x - 80}" y="158" width="160" height="114" viewBox="44 0 28 20" overflow="hidden">` +
           rect(44, 0, 28, 20, "#98cdd7") + tail(n, true) + "</svg>";
       }
-      art += rect(107, 111, 266, 37, ink) + text(152, 137, "Horta", paper) + text(328, 137, dates[i], gold);
+      art += rect(107, 111, 266, 37, ink) + text(152, 137, "Horta", paper) + text(312, 137, dates[i], gold);
       svg(art);
       dates.forEach((date, n) => button(date, 172 + n * 136, 322, 128, 66, () => {
         s.date = n;
         redraw();
       }, i === n ? "gold" : "navy"));
       button("Stars match", 240, 399, 194, 66, () => {
-        if (i) return say("Just spray round a spot!");
+        if (i) return say("Just spray round a spot!",266);
         s.edge = true;
         redraw();
       });
@@ -164,7 +165,7 @@ const seaScenes = {};
       if (!s.found) {
         for (const side of [0, 1]) {
           tap(label + (side ? " right tip" : " left tip"), 198 + side * 84, y + 35, 84, 70, () => {
-            if (n !== 2 || side) return say("That tip points up.");
+            if (n !== 2 || side) return say("That tip points up.",381);
             s.found = true;
             redraw();
           });
@@ -175,7 +176,7 @@ const seaScenes = {};
     svg(art);
     if (s.found) {
       dates.forEach((date, n) => button(date, 180 + 120 * n, 388, 114, 66, () => {
-        if (n) return say("That tip bends down.");
+        if (n) return say("That tip bends down.",420);
         win();
       }));
     }
@@ -222,7 +223,7 @@ const seaScenes = {};
           if (pair.length && Math.abs(pair[0] - n) !== 1) {
             s.pair = [n];
             redraw();
-            return say("Too far apart. Try here.");
+            return say("Too far apart. Try here.",243);
           }
           pair.push(n);
         }
@@ -232,7 +233,7 @@ const seaScenes = {};
     svg(art);
     if (pair.length === 2) {
       button("Jón", 180, 388, 112, 66, win);
-      button("Me", 300, 388, 112, 66, () => say("Jón’s first trip. His turn?"), "navy");
+      button("Me", 300, 388, 112, 66, () => say("Jón’s first trip. His turn?",243), "navy");
     }
   };
 
@@ -297,10 +298,10 @@ const seaScenes = {};
     if (all && i === 1) button("Pass to Jón", 240, 382, 196, 66, win);
     else if (i != null && !paired[i] && s.later) {
       [2, 0, 1].forEach((n, j) => button(names[n], 136 + j * 104, 364, 98, 66, () => {
-        if (n !== i) return say(hints[i]);
+        if (n !== i) return say(hints[i],309);
         paired[n] = true;
         redraw();
-        say(hints[i]);
+        say(hints[i],309);
       }));
     }
   };

@@ -14,6 +14,7 @@ using namespace earth;
 constexpr float RAD = 0.01745329252f;
 constexpr int SIDE = 240, STRIDE = SIDE + 4;   // two ocean pixels of padding for shallow water
 constexpr int WIDTH = 1080, HEIGHT = 540;
+constexpr int EDGE = 242;   // cells half under the edge of the glass turn too
 constexpr int STRIP = 16;
 constexpr int ICELAND_ID = [] {
   for (int i = 1; i < int(std::size(NAMES)); ++i)
@@ -40,9 +41,12 @@ bool keepKey(int x, int y) {
   return square(std::min(x, 239 - x) - 54) + square(y - 56) < 19 * 19;
 }
 
+// The baked header, round buttons and "North of Lisbon". A cell outside their edges must turn with the globe.
 bool keepNorthKey(int x, int y) {
-  return y < 45 || square(std::min(x, 239 - x) - 40) + square(y - 58) < 19 * 19 ||
-         (x >= 66 && x < 174 && y >= 179 && y < 216);
+  if (y < 45) return true;
+  x = 2 * x + 1; y = 2 * y + 1;
+  if (square(std::min(x, 480 - x) - 80) + square(y - 117) < 36 * 36) return true;
+  return square(x - std::clamp(x, 150, 330)) + square(y - std::clamp(y, 376, 416)) < 16 * 16;
 }
 
 void north() {
@@ -145,7 +149,7 @@ struct Globe::Map {
   }
 
   Shade color(int x, int y) const {
-    if (square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 || (iceland ? keepNorthKey(x, y) : keepKey(x, y))) return HUD;
+    if (square(2 * x - 239) + square(2 * y - 239) >= EDGE * EDGE || (iceland ? keepNorthKey(x, y) : keepKey(x, y))) return HUD;
     const uint8_t* p = ids + offset(x, y);
     if (!*p) return water(x, y, p);
     if (!p[-1] || !p[-STRIDE]) return *p == PORTUGAL_ID ? SHINE : SURF;
@@ -168,8 +172,8 @@ struct Globe::Map {
       for (int x = 120; x < SIDE; ++x) {
         float dx = x - 119.5f;
         float z2 = 120 * 120 - dx * dx - dy * dy;
-        if (z2 <= 0) break;
-        float z = sqrtf(z2), forward = c * z - s * dy;
+        if (z2 <= 120 * 120 - EDGE * EDGE / 4) break;
+        float z = sqrtf(std::max(z2, 0.f)), forward = c * z - s * dy;
         int row = latitude[std::clamp(int((s * z + c * dy) * (4096 / 120.f) + 4096.5f), 0, 8192)];
         float d = angle[int(dx * 4096.f / (dx + fabsf(forward)) + .5f)];
         if (forward < 0) d = 540 - d;

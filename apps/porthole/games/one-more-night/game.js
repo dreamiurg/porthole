@@ -388,11 +388,11 @@
     addWhale(today);
     const slider=pair.lastChild;
     slider.oninput=()=>{
-      // The 64px thumb travels from x=80 to 400. Pan the last strip of each
+      // The 64px thumb travels from x=40 to 440. Pan the last strip of each
       // photo past the thumb at the ends so a finger never has to leave the dial.
-      const x=80+3.2*slider.valueAsNumber;
-      const edge=x<120 ? (x-80)*3 : x>360 ? 480-(400-x)*3 : x;
-      pair.style.setProperty('--grip',x+'px');
+      const x=40+4*slider.valueAsNumber;
+      const edge=x<72 ? (x-40)*2.25 : x>408 ? 480-(440-x)*2.25 : x;
+      pair.style.setProperty('--grip',Math.min(456,Math.max(24,edge))+'px');
       pair.style.setProperty('--split',edge+'px');
     };
     lens.append(pair);
@@ -558,9 +558,11 @@
     if (!e.detail) return;
     if (pressed===null || (pressed && !pressed.isConnected)) return e.stopPropagation();
     // The next story button can appear under the second tap of a double-tap.
-    const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved');
-    if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<260 &&
-        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<12) return e.stopPropagation();
+    // A photo's Continue replaces the shutter, so leave the picture up a little longer.
+    const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved,.shutter');
+    const [wait,near]=lastAdvance?.button.matches('.shutter') ? [600,120] : [260,12];
+    if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<wait &&
+        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) return e.stopPropagation();
     lastAdvance=next && {button:next,time:e.timeStamp,x:e.clientX,y:e.clientY};
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape') back();});

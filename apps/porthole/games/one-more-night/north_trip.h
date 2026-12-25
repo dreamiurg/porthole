@@ -3,6 +3,7 @@
 #include "cards.h"
 
 namespace island {
+namespace north { struct Hint; }
 struct NorthSave {
   uint32_t solved = 0;
   NorthMapSave maps;
@@ -20,6 +21,6 @@ struct NorthSave {
   void restart();
   void next();
   void win(unsigned choice = 0);
-  const char* choose(unsigned index);
+  const north::Hint* choose(unsigned index);
 };
 }  // namespace island

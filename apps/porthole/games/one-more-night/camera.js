@@ -133,7 +133,10 @@ const whaleStyles = `
   position:absolute; top:10%; left:31%; width:38%; height:15%;
   display:flex; align-items:center; justify-content:center;
 }
-.whale-camera .hours input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; }
+/* The invisible thumb matches the drawn one, so the sun stays under the finger. */
+.whale-camera .hours input { appearance:none; position:absolute; top:0; left:.25cqw; margin:0; width:calc(100% - .5cqw); height:100%; opacity:0; }
+.whale-camera .hours input::-webkit-slider-thumb { appearance:none; width:48px; height:72px; }
+.whale-camera .hours input::-moz-range-thumb { width:48px; height:72px; border:0; }
 .whale-camera .track {
   box-sizing:border-box; width:100%; height:68%; border:.8cqw solid #fff2ce; box-shadow:0 .7cqw #231935;
   border-radius:8cqw; background:linear-gradient(to right,#2366a4,#c35164,#ff932d);
@@ -158,7 +161,7 @@ function balconyView(scene) {
     <label class="hours">
       <span class="track"></span>
       <span class="thumb"></span>
-      <input type="range" min="0" max="2" value="0" aria-label="Slide the yellow button to sunrise">
+      <input type="range" min="0" max="2" step="any" value="0" aria-label="Slide the yellow button to sunrise">
     </label>`);
   const hours = scene.querySelector("input");
   const finder = scene.querySelector(".finder");
@@ -166,16 +169,27 @@ function balconyView(scene) {
   const whale = whaleStrip("star");
   finder.append(whale);
   hours.oninput = () => {
-    const time = hours.valueAsNumber;
+    const time = Math.round(hours.valueAsNumber);
     hours.setAttribute("aria-valuetext", ["Dim", "First light", "Sunrise"][time]);
     scene.querySelector(".light").style.opacity = [1, 0.45, 0][time];
-    thumb.style.left = `calc(${time * 36}% + .25cqw)`;
+    thumb.style.left = `calc(${hours.valueAsNumber * 36}% + .25cqw)`;
     thumb.style.background = ["#ffe068", "#ffc047", "#ff8e38"][time];
     whale.style.visibility = time === 2 ? "visible" : "hidden";
     finder.setAttribute("aria-label", time === 2 ? "Tail with a white star" : "Open water");
   };
+  function settle(time) {
+    hours.value = time;
+    hours.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+  hours.onchange = () => settle(Math.round(hours.valueAsNumber));
+  hours.onkeydown = e => {
+    const step = {ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1}[e.key];
+    if (!step) return;
+    e.preventDefault();
+    settle(Math.round(hours.valueAsNumber) + step);
+  };
   hours.oninput();
-  return () => hours.valueAsNumber === 2 ? "star" : "water";
+  return () => Math.round(hours.valueAsNumber) === 2 ? "star" : "water";
 }
 
 function boatView(scene) {
