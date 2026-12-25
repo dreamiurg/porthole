@@ -57,6 +57,12 @@ static int local(const Book& b, Zone z, Quest q) {
   return -1;
 }
 
+int who(Zone z, int spot) {
+  if (spot == BEAVERS) return KITS;
+  if (spot != 1) return -1;
+  return z == HOLLOW ? (int)STAG : bellIndex(z);
+}
+
 bool needs(const Book& b, uint8_t rims, int spot) {
   if (spot == BEAVERS) return b.zone == CREEK && !(rims & RIVER_RIM);
   if (spot != 1 || bellIndex(b.zone) < 0) return false;
@@ -88,12 +94,11 @@ Target target(const Book& b, Quest q, uint8_t rims) {
 const char* clue(const Book& b, int spot) {
   if (spot < 0) return "All done!";
   if (!spot) return has(b, b.zone, FAMILY) ? "Go home" : "Find 3 babies";
-  if (spot == BEAVERS) return "Both to beavers!";
-  if (spot == 1 && bellIndex(b.zone) >= 0) {
-    static const char* const who[] = {"Both to bun!", "Both to beaver!", "Both to bunny!", "Both to badger!", "Both to ghost!", "Both to moose!"};
-    return who[bellIndex(b.zone)];
+  if (const int w = who(b.zone, spot); w >= 0) {
+    static const char* const to[] = {"Both to bun!", "Both to beaver!", "Both to bunny!", "Both to badger!",
+                                     "Both to ghost!", "Both to moose!", "Both to beavers!", "Meet the stag"};
+    return to[w];
   }
-  if (spot == 1) return b.zone == HOLLOW ? "Meet the stag" : "Both at bell";
   if (note(b.zone, spot)) return "Catch notes";
   if (spot < 5) {
     static const char* const find[] = {"", "Find honey", "Find nuts", "Find gems", "Find hats", "Find quills", "Find fish"};

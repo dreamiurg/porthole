@@ -58,6 +58,9 @@ int bells(const Book& book);
 int total(const Book& book, unsigned mask = 0xffff);
 int kind(Zone z, int spot);
 int firstMissing(const Book& b, Zone z, unsigned mask);
+// The first six as in BELLS, and seven as in the list of quests.
+enum Who : uint8_t { BUN, BEAVER, HARE, BADGER, GHOST, MOOSE, KITS, STAG };
+int who(Zone z, int spot);  // waits there, or -1 for a thing
 // Somebody at this spot needs the pair. A quest that was rebuilt asks again until it has its gold rim.
 bool needs(const Book& b, uint8_t rims, int spot);
 Target target(const Book& b, Quest quest, uint8_t rims);

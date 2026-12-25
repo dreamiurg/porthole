@@ -57,6 +57,7 @@ class Game final : public App {
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
   Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
+  bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
   Cell waypoint() const;
   struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
   Star beacon() const;

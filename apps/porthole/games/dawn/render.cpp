@@ -98,13 +98,12 @@ void Game::drawPick() const {
 }
 
 void Game::drawPair() const {
-  const bool hold = !grip_.go();
   if (party_.locked()) return drawOpening();
   label(35, tilted_ ? "Tilt to run" : "Tap to run", SUN);
   hero(0, 52, 65, false);
   hero(1, 108, 65, false);
   if (party_.state() == lan::S_NO_WIFI) { label(87, "Radio busy"); return; }
-  if (hold) {
+  if (!grip_.go()) {
     label(84, "Hold still");
     roundRect(48, 102, 64, 8, INK);
     rect(50, 104, (int)(60 * grip_.ring()), 4, SUN);
@@ -236,8 +235,8 @@ void Game::drawItem(int i, int x, int y) const {
   const Book& b = state_.book;
   const Zone z = b.zone;
   const int beat = state_.beat;
-  if (z != BAKERY && needs(b, state_.marks.rims, i)) return neighbor(i == BEAVERS ? KITS : bellIndex(z), x, y, beat);
-  if (i == 1 && z == BAKERY && !has(b, BAKERY, 2)) {
+  if (needs(i)) {
+    if (z != BAKERY) return neighbor(who(z, i), x, y, beat);
     // Hop out from under Back. Keep the landing within the 17 px encounter radius.
     if (abs(x - 80) >= 26) bun(x, y, beat, 0);
     else if (y >= 26) bun(x, std::max(y, 39), beat, 0);
@@ -255,7 +254,7 @@ void Game::drawSpot(int i, int x, int y) const {
   if (got && state_.notice == i + 1 && (i == 1 || i == 15)) glints(x, y, state_.beat / 120 % 5);
   if (i > 1 && got) return;
   drawItem(i, x, y);
-  if (got && !needs(b, state_.marks.rims, i)) checkMark(x, y - 18);
+  if (got && !needs(i)) checkMark(x, y - 18);
   if (!i && got) {
     for (int a : {-1, 1}) token(kind(b.zone, i), x + a * 15, y + 7);
   }
@@ -266,7 +265,7 @@ void Game::drawField() const {
   const Book& b = state_.book;
   landscape(world(b.zone), view.x, view.y, has(b, BAKERY, 2));
   for (int i = 0; i <= BEAVERS; ++i) {
-    if (i == BEAVERS && !needs(b, state_.marks.rims, i)) continue;
+    if (i == BEAVERS && !needs(i)) continue;
     const Point p = item(i);
     const int x = p.x - view.x, y = p.y - view.y;
     if ((unsigned)(x + 12) <= 184 && (unsigned)(y + 12) <= 184) drawSpot(i, x, y);
@@ -482,9 +481,10 @@ const char* Game::hint(char* text, int len) const {
 const char* Game::waiting(Point p) const {
   const Book& b = state_.book;
   for (int spot : {1, BEAVERS})
-    if (needs(b, state_.marks.rims, spot) && distance(p, item(spot)) < 24) return clue(b, spot);
+    if (needs(spot) && distance(p, item(spot)) < 24) return clue(b, spot);
   if (b.zone != HOLLOW || b.quest != MORNING || b.awake || distance(p, item(1)) >= 20) return nullptr;
-  return bells(b) < 6 ? "Need 6 bells" : goal().zone != HOLLOW ? nullptr : clue(b, has(b, HOLLOW, FOOD) ? 1 : 2);
+  const Target t = goal();
+  return bells(b) < 6 ? "Need 6 bells" : t.zone == HOLLOW ? clue(b, t.spot) : nullptr;
 }
 
 const char* Game::nearby() const {

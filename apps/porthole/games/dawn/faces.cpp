@@ -72,9 +72,7 @@ void faceStar(const Target& t, int x, int y, int beat) {
     circle(x, y, 11 + grow, grow ? INK : SUN);
   }
   circle(x, y, 10, LEAF);
-  if (t.spot == BEAVERS) return portrait(KITS, x, y, beat);
-  if (t.zone == HOLLOW && t.spot == 1) return portrait(STAG, x, y, beat);
-  if (t.spot == 1 && bellIndex(t.zone) >= 0) return portrait(bellIndex(t.zone), x, y, beat);
+  if (const int w = who(t.zone, t.spot); w >= 0) return portrait(w, x, y, beat);
   token(kind(t.zone, t.spot), x, y);
 }
 }  // namespace dawn

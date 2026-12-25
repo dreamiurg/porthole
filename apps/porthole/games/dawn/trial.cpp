@@ -9,7 +9,6 @@ using namespace art;
 using namespace gfx;
 
 struct Trip {
-  const char* name;
   const char* screen;
   const char* ending;
   bool (*advance)(Run&);
@@ -19,14 +18,14 @@ struct Trip {
 
 // Same order as the saved bells. The bun also visits a separate village scene.
 constexpr Trip TRIPS[] = {
-  {"Bun", "dawn_bun", "A baby deer!", nullptr, nullptr, 0},
-  {"House", "dawn_house", "Home at last!", house, drawHouse, 4},
-  {"Shadow", "dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
-  {"Mine", "dawn_mine", "Badger is free!", nullptr, nullptr, 0},
-  {"Echo", "dawn_echo", "Four of us!", twins, drawTwins, 5},
-  {"Giant", "dawn_giant", "Giant is free!", giant, drawGiant, 5},
+  {"dawn_bun", "A baby deer!", nullptr, nullptr, 0},
+  {"dawn_house", "Home at last!", house, drawHouse, 4},
+  {"dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
+  {"dawn_mine", "Badger is free!", nullptr, nullptr, 0},
+  {"dawn_echo", "Four of us!", twins, drawTwins, 5},
+  {"dawn_giant", "Giant is free!", giant, drawGiant, 5},
 };
-static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS);
+static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS && sizeof BELLS / sizeof *BELLS == KITS);
 
 // Two, three and two: River comes last in the save and first on the screen.
 ui::Box card(int i) {
@@ -122,7 +121,7 @@ void Game::drawTrips() const {
     roundRect(x, y, w, h, pal == i + 1 ? WATER : state_.marks.rims & rim ? GOLD : INK);
     roundRect(x + 2, y + 2, w - 4, h - 4, mine ? SUN : MILK);
     rect(x + 4, y + 3, w - 8, 18, LEAF);
-    portrait(i == 6 ? (int)KITS : i, x + w / 2, y + 12, state_.beat);
+    portrait(i, x + w / 2, y + 12, state_.beat);
     textCentered(x + w / 2, y + h - 11, cardName(i), INK);
     if (i < 6 && has(state_.book, BELLS[i], 2)) token(7, x + w - 7, y + 8);
   }

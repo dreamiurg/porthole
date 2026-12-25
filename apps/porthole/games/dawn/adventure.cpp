@@ -155,9 +155,8 @@ static bool deliver(Book& b) {
   return false;
 }
 
-static bool available(const Book& b, uint8_t rims, int i) {
+static bool available(const Book& b, int i) {
   const Zone z = b.zone;
-  if (needs(b, rims, i)) return true;
   if (has(b, z, 1 << i)) return false;
   if (!i) return has(b, z, FAMILY);
   if (i == 15) return has(b, z, COINS);
@@ -179,11 +178,11 @@ void Game::discover() {
   Book& b = state_.book;
   const Zone z = b.zone;
   const Point a = player_[0].pos, c = player_[1].pos;
-  if (needs(b, state_.marks.rims, BEAVERS) && closeEnough(z, BEAVERS, item(BEAVERS), a, c)) return embark();
+  if (needs(BEAVERS) && closeEnough(z, BEAVERS, item(BEAVERS), a, c)) return embark();
   for (int i = 0; i < SPOTS; i++) {
     if (!closeEnough(z, i, item(i), a, c)) continue;
     if (!i && deliver(b)) { flash(SPOTS + 1); continue; }
-    if (!available(b, state_.marks.rims, i)) continue;
+    if (!needs(i) && !available(b, i)) continue;
     if (i == 1 && bellIndex(z) >= 0) return beginBell(z);
     if (i != 1 || z != HOLLOW) b.found[z] |= 1 << i;
     flash(i);
