@@ -18,13 +18,15 @@
 // moves it one box up, to wait longer (INTERVAL) before it comes back. Time runs in half-days (midnight to noon, noon
 // to midnight), as a kid plays once or twice a day: box 1 waits a half, box 2 a day, then 4, 7, 14, 30 and 60 days. A
 // card still being learned also moves up on Easy any time it is met again after enough of a gap: box 1 in a later
-// half, box 2 on a later day (after a night's sleep). So a fact is known after Easy on two separate days. Hard keeps
-// its box and brings it back the next half; Wrong puts it back in box 1, and the card comes back later in the round.
+// half, box 2 on a later day (after a night's sleep). So a fact is known after Easy on two separate days. Hard moves
+// a due card up too, on a day after the one it was last met, and brings it back a half sooner (slowWait); else it keeps its box and
+// comes back the next half. So a kid who is never fast knows a fact on the third day. Wrong puts it back in box 1, and
+// the card comes back later in the round.
 // A known card answered before it was due never moves up: only a remembered card earns a longer wait.
 //
 // The step (a staircase, -2..+2) sets what the round deals, card by card: two fast right answers in a row move it up,
-// a wrong one moves it down, a slow right one starts the count again (but counts like a fast one below 0). That aims at about 85% right. -2 deals known
-// facts (easy wins), -1 due and still-learning facts only, 0 a new fact about one card in three, +1 every other card,
+// a wrong one moves it down, a slow right one starts the count again (but counts like a fast one below 0). That
+// aims at about 85% right. -2 deals known facts (easy wins), -1 due and still-learning facts only, 0 a new fact about one card in three, +1 every other card,
 // and +2 probes the next unseen table: its hardest facts (x6, x7, x8) first, and three fast right answers on them in
 // a row mark the whole table known (a jump; due again over the next few days, so a lucky guess is soon found). The step
 // carries to the kid's next session, at most +1. Due cards take at most half a round, so a long break never makes a
@@ -86,7 +88,7 @@ constexpr int OPTIONS = 4;               // answers offered for each card
 constexpr int STEP_MIN = -2, STEP_MAX = 2, STEP_CARRY = 1;   // the staircase; a session starts at most at STEP_CARRY
 constexpr int STEP_UP = 2;               // fast right answers in a row that move the step up (2 up, 1 down: ~85% right)
 constexpr int PROBE_FROM = 6, PROBE_TO = 8;   // a jump probes a table's x6, x7, x8
-constexpr uint8_t MASTER_BOX = 3;        // a fact is known from here: Easy on two separate days (new -> 2 -> 3)
+constexpr uint8_t MASTER_BOX = 3;        // a fact is known from here: Easy on two separate days (new -> 2 -> 3), or slow and right on three
 constexpr uint8_t KNOWN_BOX = 5;         // the tables below where a kid starts: known, reviewed now and then
 constexpr uint8_t MAX_BOX = 7;
 constexpr uint8_t INTERVAL[MAX_BOX + 1] = {0, 1, 2, 8, 14, 28, 60, 120};   // half-days until a card in box b is due again
@@ -416,11 +418,19 @@ inline bool newLevel(Save& s) {
   while (s.level < TABLES && known(s, s.level) == FACTS) s.level++;
   return s.level > was;
 }
+// Half-days until a card that moved up on a slow answer is back: a half sooner than after a fast one, but never on the
+// same day, and within what the save stores short (packCard).
+inline int slowWait(uint8_t box, int32_t now) {
+  if (box < MASTER_BOX) return 2 - now % 2;   // tomorrow
+  return INTERVAL[box] <= 64 ? INTERVAL[box] - 1 : 63;
+}
 inline bool grade(Save& s, int card, Grade g, int32_t now) {
-  const bool counts = recalls(s, card, now);
-  s.boxOf(card) = nextBox(s.boxOf(card), g, counts);
-  if (counts || g == WRONG) s.dueOf(card) = (uint16_t)(now + (g == EASY ? INTERVAL[s.boxOf(card)] : 1));
+  const bool counts = recalls(s, card, now), slowUp = g == HARD && isDue(s, card, now) && s.seenOf(card) / 2 != now / 2;
+  s.boxOf(card) = nextBox(s.boxOf(card), slowUp ? EASY : g, counts);
+  const uint8_t box = s.boxOf(card);
+  if (counts || g == WRONG) s.dueOf(card) = (uint16_t)(now + (g == EASY ? INTERVAL[box] : slowUp ? slowWait(box, now) : 1));
   else if (g == HARD && (int32_t)s.dueOf(card) > now + 1) s.dueOf(card) = (uint16_t)(now + 1);   // practice: sooner, never later
+  if (slowUp && !isDiv(card) && isProbe(factorOf(card))) s.probeMiss |= (uint16_t)(1u << tableOf(card));   // no jump on a slow recall
   s.seenOf(card) = (uint16_t)now;
   s.answers++;
   return newLevel(s);
@@ -496,11 +506,21 @@ struct Round {
 inline bool rests(const Round& r, const Save& s, int card, int32_t now) {
   return r.sitting && r.sitting->right[card] >= RESTS_AFTER && !isDue(s, card, now);
 }
-// The best card that may be dealt and was not yet this round, by `better` (better(c, -1): c qualifies), or -1.
+// The best card that may be dealt and was not yet this round, by `better` (better(c, -1): c qualifies), or -1. Of equals
+// any may win, another each time: in table order (2 x 2, 2 x 3, 2 x 4) a kid only adds two to the last answer.
 template <class Better>
-inline int best(const Round& r, Better better) {
+inline int best(const Round& r, const Save& s, Better better) {
+  auto rank = [&](int c) {   // mixed hard (MurmurHash3's finish): a weaker one leaves runs down the table
+    uint32_t x = s.answers * ALL + (uint32_t)c + 1;
+    x = (x ^ x >> 16) * 0x85EBCA6Bu;
+    x = (x ^ x >> 13) * 0xC2B2AE35u;
+    return x ^ x >> 16;
+  };
   int b = -1;
-  for (int c = 0; c < ALL; c++) if (!r.used[c] && !hasOne(c) && better(c, b)) b = c;
+  for (int c = 0; c < ALL; c++) {
+    if (r.used[c] || hasOne(c) || !better(c, -1)) continue;
+    if (b < 0 || better(c, b) || (!better(b, c) && rank(c) < rank(b))) b = c;
+  }
   return b;
 }
 inline int nextTimes(const Save& s, const bool* taken) {   // the next never-shown multiplication fact, in table order
@@ -531,19 +551,19 @@ inline int newCard(const Round& r, const Save& s, int32_t now) {
   return c < 0 ? nextDivision(s, r.used) : c;
 }
 inline int dueCard(const Round& r, const Save& s, int32_t now) {   // oldest due first, a lower box breaking a tie
-  return best(r, [&](int a, int b) {
+  return best(r, s, [&](int a, int b) {
     return isDue(s, a, now) && (b < 0 || s.dueOf(a) < s.dueOf(b) || (s.dueOf(a) == s.dueOf(b) && s.boxOf(a) < s.boxOf(b)));
   });
 }
 inline int learningCard(const Round& r, const Save& s, int32_t now) {   // resting last; least known first, then the longest unseen
   auto key = [&](int c) { return (rests(r, s, c, now) ? 2 * MAX_BOX : 0) + s.boxOf(c) * 2 + (s.seenOf(c) == (uint16_t)now); };
-  return best(r, [&](int a, int b) {
+  return best(r, s, [&](int a, int b) {
     return s.boxOf(a) && s.boxOf(a) < MASTER_BOX && (b < 0 || key(a) < key(b) || (key(a) == key(b) && s.dueOf(a) < s.dueOf(b)));
   });
 }
 inline int easyWin(const Round& r, const Save& s, int32_t now) {   // a known fact: due ones first, then unseen this half
   auto key = [&](int c) { return isDue(s, c, now) ? 0 : s.seenOf(c) != (uint16_t)now ? 1 : 2; };
-  return best(r, [&](int a, int b) {
+  return best(r, s, [&](int a, int b) {
     return s.boxOf(a) >= MASTER_BOX && (b < 0 || key(a) < key(b) || (key(a) == key(b) && s.dueOf(a) < s.dueOf(b)));
   });
 }
@@ -626,9 +646,11 @@ inline bool hardTable(int x) { return x == 6 || x == 8 || x == 9; }
 inline bool fastPool(const Save& s, int c) {   // a known multiplication fact of 6x, 8x or 9x
   return !isDiv(c) && !hasOne(c) && (hardTable(tableOf(c)) || hardTable(factorOf(c))) && s.boxOf(c) >= MASTER_BOX;
 }
-// Slow: its last answer was right but Hard, which leaves a known card due the very half after it was seen (grade).
+// Slow: its last answer was right but Hard, which leaves a known card due the very half after it was seen, or slowWait
+// after if it moved up (grade). A fact answered fast can land on the same gap by practice: it only joins the offer.
 inline bool slowFact(const Save& s, int c) {
-  return fastPool(s, c) && s.seenOf(c) && s.dueOf(c) == (uint16_t)(s.seenOf(c) + 1);
+  const uint16_t gap = (uint16_t)(s.dueOf(c) - s.seenOf(c));
+  return fastPool(s, c) && s.seenOf(c) && (gap == 1 || gap == slowWait(s.boxOf(c), 0));
 }
 // The deck page offers a fast round once FAST_FROM such facts are slow and FAST_ROUND of them are known.
 inline bool offersFast(const Save& s) {
@@ -644,7 +666,7 @@ inline void buildFast(Round& r, const Save& s, uint32_t seed, Sitting* sitting =
   uint32_t key[CARDS], x = seed | 1;
   for (int c = 0; c < CARDS; c++) key[c] = (slowFact(s, c) ? 0 : 1u << 31) | nextRand(x) >> 1;
   while (r.n < FAST_ROUND) {
-    const int c = best(r, [&](int a, int b) { return fastPool(s, a) && (b < 0 || key[a] < key[b]); });
+    const int c = best(r, s, [&](int a, int b) { return fastPool(s, a) && (b < 0 || key[a] < key[b]); });
     if (c < 0) break;
     r.used[c] = true; r.card[r.n++] = (uint8_t)c;
   }
