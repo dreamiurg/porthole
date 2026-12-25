@@ -117,6 +117,20 @@ void Game::northNavigate(Command k) {
   }
 }
 
+// True when this touch finishes the road or the rescue.
+bool Game::northMap(const Input& in) {
+  auto& maps = save_.north.maps;
+  const bool ducks = card_ == C::N_ducks;
+  MapMove move;
+  if (in.tap) move = northMapTap(maps, ducks, in.x*3+1, in.y*3+1, stats_);
+  else if (ducks && in.released && album_.command(in.downX, in.downY) == K::None)
+    move = duckSwipe(maps, in.downX*3+1, in.downY*3+1, in.x*3+1, in.y*3+1, stats_);
+  else return false;
+  if (move == MapMove::Stuck) { stats_.note(Action::Hint); hint_ = ms_; }
+  else dirty_ = true;
+  return move == MapMove::Won;
+}
+
 void Game::northPlay(const Input& in) {
   auto& n = save_.north;
   if (card_ == C::N_globe) {
@@ -125,11 +139,10 @@ void Game::northPlay(const Input& in) {
     if (event == Globe::INSPECT) stats_.note(Action::Inspect);
     if (event == Globe::MISS) miss();
     if (event != Globe::ICELAND) return;
-  } else if (!in.tap) return;
-  else if (card_ == C::N_road || card_ == C::N_ducks) {
-    dirty_ = true;
-    if (!northMapTap(n.maps, card_ == C::N_ducks, in.x*3+1, in.y*3+1, stats_)) return;
-  } else return miss();
+  } else if (card_ == C::N_road || card_ == C::N_ducks) {
+    if (!northMap(in)) return;
+  } else if (in.tap) return miss();
+  else return;
   n.win();
   retrying_ = false;
   remember(in, K::None);
@@ -186,7 +199,7 @@ void Game::drawNorth() const {
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   if (card_ == C::N_globe) globe_.draw(ms_);
   if (card_ == C::N_ducks || card_ == C::N_road)
-    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed);
+    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
   if (card_ == C::N_quiet) northWeather("quiet", elapsed, 480);
   if (card_ == C::N_title || card_ == C::N_resume) northWeather("title", elapsed, 480);

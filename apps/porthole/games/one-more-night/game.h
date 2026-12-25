@@ -37,6 +37,7 @@ struct Trip {
   void back();
   void solved();
   bool contains(Scene scene) const;
+  bool begun() const;
  private:
   void push();
   bool revisit(Scene scene);
@@ -106,6 +107,7 @@ class Game final : public App {
   void northChoice(unsigned index);
   void northInput(const Input&);
   void northPlay(const Input&);
+  bool northMap(const Input&);
   void drawNorth() const;
   Command pressed_ = Command::None, lastKey_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;

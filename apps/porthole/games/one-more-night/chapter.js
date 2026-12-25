@@ -88,6 +88,11 @@ const chapter = {};
   }
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
+    // Before the story has begun, Lisbon leads to the same place as Begin on the title.
+    if (id==='lisbon' && !s.clues.includes('letter') && ![s,...s.stops].some(p=>p.pages.arrival)) {
+      Object.assign(s,{place:id,scene:'arrival',trail:[],pages:{arrival:1},stops:[]});
+      return;
+    }
     const street = s.place === id && s.pages[id];
     // Keep the route back, never a second copy of discoveries or puzzle state.
     const {place,scene,trail,pages}=s;

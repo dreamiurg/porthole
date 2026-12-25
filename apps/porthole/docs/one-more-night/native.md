@@ -1,5 +1,12 @@
 # The Wrong Island on the round console
 
+## Swiping the ducks
+
+Pack `b262ccd8e881868c` holds the pictures of `79daefd6f9d84da3` unchanged.
+Three harbour messages moved off the log's heading, and message positions are
+part of `LAYOUT`, so only the index is new. The upgrade from
+`79daefd6f9d84da3` transfers 35,698 bytes.
+
 ## Playtest fixes
 
 ![The ferry, the globe, a full picture, a message and a date, before (top) and after](bugfixes.png)

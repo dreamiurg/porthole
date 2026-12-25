@@ -215,6 +215,21 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
   assert.equal(trip.clues.length,0);
 });
 
+test('Lisbon on the title globe begins the story, and only until it has begun', () => {
+  const trip=start();
+  for (const page of ['globe','atlantic']) follow(trip,page);
+  travel(trip,'lisbon');
+  assert.equal(trip.scene,'arrival');
+  assert.equal(trip.pages.arrival,1);
+  assert.equal(trip.trail.length+trip.stops.length,0);
+  const next=restore(JSON.stringify(trip));
+  next.pages.arrival=2;
+  for (const page of ['menu','globe','atlantic']) follow(next,page);
+  travel(next,'lisbon');
+  assert.equal(next.scene,'arrival');
+  assert.equal(next.pages.arrival,undefined);
+});
+
 test('every story choice has a destination, both before and after discoveries', () => {
   const trip=start();
   for (const clue of ['','letter','tile','pennant','boat','balcony','mural','solved']) {

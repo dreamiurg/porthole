@@ -15,6 +15,9 @@ struct NorthMapSave {
 };
 static_assert(sizeof(NorthMapSave) == 24);
 
-bool northMapTap(NorthMapSave&, bool ducks, int x, int y, TripStats&);
-void drawNorthMap(const NorthMapSave&, bool ducks, uint32_t elapsed);
+// Stuck is a duck tap or swipe that leads nowhere. It changes nothing and asks for the arrows to light up.
+enum class MapMove : uint8_t { None, Stuck, Won };
+MapMove northMapTap(NorthMapSave&, bool ducks, int x, int y, TripStats&);
+MapMove duckSwipe(NorthMapSave&, int fromX, int fromY, int x, int y, TripStats&);
+void drawNorthMap(const NorthMapSave&, bool ducks, uint32_t elapsed, bool lit);
 }  // namespace island

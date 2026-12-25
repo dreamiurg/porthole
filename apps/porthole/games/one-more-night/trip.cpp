@@ -25,6 +25,12 @@ bool Trip::contains(Scene s) const {
     if (trail[i].scene == s) return true;
   return false;
 }
+// Begin leaves the title for the first page of the invitation.
+bool Trip::begun() const {
+  if (has(LETTER) || (at.scene == S::Arrival && at.page)) return true;
+  for (int i = 0; i < depth; ++i) if (trail[i].scene == S::Arrival && trail[i].page) return true;
+  return false;
+}
 unsigned Trip::introduction() const {
   if (at.place != S::Lisbon) return 3;
   if (contains(S::Letter)) return 2;
@@ -158,6 +164,11 @@ void Trip::back() {
 void Trip::travel(Scene place) {
   if (place == S::Madalena) visited |= 1;
   if (place == S::Horta) visited |= 2;
+  if (place == S::Lisbon && !begun()) {   // the same place as Begin, with no maps behind it
+    at = {S::Arrival, S::Lisbon, 1};
+    depth = detail = 0;
+    return;
+  }
   Position last = at;
   for (int i = depth - 1; i >= 0 && last.place == place && last.scene != place; --i) last = trail[i];
   const bool street = last.place == place && last.scene == place && last.page;

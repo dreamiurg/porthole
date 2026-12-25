@@ -13,8 +13,10 @@ import {compact} from './strip-bank.mjs';
 const app = fileURLToPath(new URL('../../../', import.meta.url));
 const args = process.argv.slice(2);
 const compress = args[0] === '--compact';
-if (compress) args.shift();
-const out = app + (compress ? 'build/host/island-compact-parts/' : 'build/host/island-parts/');
+// The published pictures under a new layout ID, for a change to message text or positions alone.
+const restamp = args[0] === '--restamp';
+if (compress || restamp) args.shift();
+const out = app + (compress || restamp ? 'build/host/island-compact-parts/' : 'build/host/island-parts/');
 const stride = 22 * 12;
 
 // The first strip starts immediately after the index. The writer emits each
@@ -67,10 +69,11 @@ function directory(bytes) {
   return {blocks, end, count, cut: bytes.readUInt32LE(20 + last * 4)};
 }
 
+const layout = Number(readFileSync(new URL('../cards.h', import.meta.url), 'utf8').match(/LAYOUT = (\d+)u;/)[1]);
+
 function split(bytes) {
   const {blocks, end, cut, count} = index(bytes);
-  const header = readFileSync(new URL('../cards.h', import.meta.url), 'utf8');
-  assert(header.includes('LAYOUT = ' + bytes.readUInt32LE(4) + 'u;'), 'stale card layout');
+  assert.equal(bytes.readUInt32LE(4), layout, 'stale card layout');
   assert.equal(count, cards.length + pages.length);
   const data = (name, start, stop) => ({
     name, bytes: bytes.subarray(start, stop),
@@ -103,6 +106,10 @@ function previous(name) {
 
 // The original capture and its split files depict exactly the same pages.
 const capture = readFileSync(app + 'build/host/island.bin');
+if (restamp) {
+  assert.equal(capture.toString('latin1', 0, 4), 'ISL3', 'join the published parts first');
+  capture.writeUInt32LE(layout, 4);   // outside the index CRC
+}
 const bytes = compress ? compact(capture, [cards.length, cards.length + pages.length]) : capture;
 const key = data => createHash('sha256').update(data).digest('hex').slice(0, 16);
 const fallback = compress ? split(capture).map(p =>
@@ -129,7 +136,7 @@ inline constexpr assets::Blob combined{PACK_ID, PACK_BYTES, {
 }
 `;
 mkdirSync(out, {recursive: true});
-if (compress) writeFileSync(app + 'build/host/island-compact.bin', bytes);
+if (compress || restamp) writeFileSync(app + 'build/host/island-compact.bin', bytes);
 for (const [id, data] of files) writeFileSync(out + id + '.bin', data);
 writeFileSync(app + 'os/island_parts.h', header);
 console.log(tag);
