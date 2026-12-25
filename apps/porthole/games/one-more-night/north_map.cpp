@@ -1,0 +1,201 @@
+// Native moving parts for the Iceland postcards. Positions match north/maps.js and north/ducks.js.
+#include "north_map.h"
+#include <cstdlib>
+#include <cstring>
+#include "gfx565.h"
+#include "palette.h"
+#include "uk_fonts.h"
+
+namespace island {
+namespace {
+constexpr uint16_t INK = rgb888_to_565(0x102139), PAPER = rgb888_to_565(0xfff4cf);
+constexpr uint16_t GOLD = rgb888_to_565(0xffcf45);
+constexpr int NEST = 15;
+constexpr int CHICKS[] = {19, 6, 8, 14, 3, 18};
+constexpr int STEPS[] = {1, 5, -1, -5};
+constexpr int ROAD_X[] = {138, 138, 216, 294, 294, 294};
+constexpr int ROAD_Y[] = {243, 321, 321, 321, 243, 165};
+constexpr int x(int cell) { return 84 + cell % 5 * 78; }
+constexpr int y(int cell) { return 132 + cell / 5 * 68; }
+bool water(int cell) {
+  return cell >= 2 && cell < 20 && cell != 4 && cell != 5 && cell != 16;
+}
+bool open(int cell, int step) {
+  return water(cell + step) && abs(x(cell + step) - x(cell)) <= 78;
+}
+int angle(uint16_t turns, int i) { return (turns >> (2 * i)) & 3; }
+int period(int i) { return i == 2 || i == 4 ? 2 : 4; }
+
+bool roadTap(NorthMapSave& s, int px, int py, TripStats& stats) {
+  if (s.drive() && abs(px - 240) <= 113 && abs(py - 398) <= 34) return true;
+  for (int i = 0; i < 6; i++) {
+    if (abs(px - ROAD_X[i]) > 38 || abs(py - ROAD_Y[i]) > 38) continue;
+    int old = angle(s.turns, i), next = (old + 1) % period(i);
+    s.turns ^= (old ^ next) << (i * 2);
+    stats.note(Action::Turn);
+    return false;
+  }
+  stats.note(Action::Miss);
+  return false;
+}
+
+// Any duck or arrow along a clear lane sends the mother to its far end.
+int lane(int cell, int px, int py) {
+  for (int step : STEPS) {
+    for (int i = cell; open(i, step); i += step) {
+      int tx = x(i + step), ty = y(i + step);
+      int dx = i == cell ? (x(i) - tx) / 8 : 0;
+      int dy = i == cell ? (y(i) - ty) / 7 : 0;
+      if (abs(px - tx - dx) <= 38 + abs(dx) && abs(py - ty - dy) <= 33 + abs(dy)) return step;
+    }
+  }
+  return 0;
+}
+
+bool swim(NorthMapSave& s, int px, int py, TripStats& stats) {
+  constexpr auto bytes = sizeof s.flock - sizeof s.flock[0];
+  if (abs(px - 240) <= 50 && abs(py - 410) <= 33) {
+    if (s.flock[1]) {
+      memmove(s.flock, s.flock + 1, bytes);
+      s.flock[10] = 0;
+    }
+    stats.note(Action::Retry);
+    return false;
+  }
+  int cell = s.flock[0] & 31, found = s.flock[0] >> 6;
+  const int step = lane(cell, px, py);
+  if (!step) { stats.note(Action::Miss); return false; }
+  int right = step == 1 ? 32 : step == -1 ? 0 : s.flock[0] & 32;
+  while (open(cell, step)) {
+    cell += step;
+    for (int i = 0; i < 6; ++i) if (cell == CHICKS[i]) found |= 1 << i;
+  }
+  memmove(s.flock + 1, s.flock, bytes);
+  s.flock[0] = cell | right | (found << 6);
+  stats.note(Action::Turn);
+  return cell == NEST && found == 63;
+}
+
+void centered(const char* label, int top, uint16_t color) {
+  const auto& face = ukfont::FONT24;
+  font::text(face, label, 240 - font::textWidth(face, label) / 2, top, color);
+}
+
+void rotateTile(int cx, int cy, int turns) {
+  // Rotate the packed browser tile in-place by quadrant, without a second framebuffer.
+  auto* p = gfx565::fb + cy * 480 + cx;
+  for (int dy = 0; dy < 39; dy++) for (int dx = 0; dx < 39; dx++) {
+    uint16_t* q[] = {p + dy * 480 + dx, p + dx * 480 - dy - 1,
+                     p - (dy + 1) * 480 - dx - 1, p - (dx + 1) * 480 + dy};
+    uint16_t colors[] = {*q[0], *q[1], *q[2], *q[3]};
+    for (int i = 0; i < 4; i++) *q[(i + turns) & 3] = colors[i];
+  }
+}
+
+void drawRoad(const NorthMapSave& s) {
+  bool linked = true;
+  for (int i = 0; i < 6; ++i) {
+    const int a = angle(s.turns, i);
+    const int rotations = (a + 4 - angle(NorthMapSave{}.turns, i)) % period(i);
+    if (rotations) rotateTile(ROAD_X[i], ROAD_Y[i], rotations);
+    if (a) linked = false;
+    if (!linked) continue;
+    for (int dy = -39; dy < 39; ++dy) for (int dx = -39; dx < 39; ++dx) {
+      uint16_t& c = gfx565::fb[(ROAD_Y[i] + dy) * 480 + ROAD_X[i] + dx];
+      if (c == rgb888_to_565(0x556478)) c = GOLD;
+      else if (c == rgb888_to_565(0xfff2cf)) c = (abs(dx) >= 31 || abs(dy) >= 31) ? rgb888_to_565(0x89e5ce) : INK;
+    }
+  }
+  if (!s.drive()) return;
+  gfx565::rect(87, 51, 306, 31, rgb888_to_565(0x0c1c35));
+  centered("First stop, the falls!", 51, PAPER);
+  gfx565::roundRect({124, 362, 232, 72}, 12, INK);
+  gfx565::roundRect({128, 366, 224, 64}, 10, GOLD);
+  centered("Drive to the falls", 383, INK);
+}
+
+void duck(int cx, int cy, bool mother, bool right) {
+  static constexpr const char* art[] = {
+    "  ######         ",
+    " #oooooo#        ",
+    " #o..ooo#        ",
+    " #o##ooo#        ",
+    "##o##ooo#        ",
+    "bbbooooo#        ",
+    "bbbooooo#    ### ",
+    "  #rrrrr#####oo# ",
+    "  #oooooo.....o# ",
+    "  #oooooowwwwwo# ",
+    "   #ooooowwwwo#  ",
+    "    #oooooooo#   ",
+    "     ########    "
+  };
+  const int d = mother ? 4 : 2;
+  for (int row = 0; row < 13; row++) for (int col = 0; col < 17; col++) {
+    const char a = art[row][col];
+    if (a == ' ') continue;
+    uint16_t c = mother ? PAPER : GOLD;
+    switch (a) {
+      case '#': c = INK; break;
+      case '.': c = PAPER; break;
+      case 'b': c = rgb888_to_565(0xff893b); break;
+      case 'r': if (mother) c = rgb888_to_565(0xee4743); break;
+      case 'w': c = mother ? rgb888_to_565(0x905236) : rgb888_to_565(0xffb021); break;
+    }
+    gfx565::rect(cx + ((right ? 16 - col : col) - 8) * d, cy + (row - 7) * d, d, d, c);
+  }
+}
+
+void arrow(int cell, int step) {
+  int dx = (x(cell + step) - x(cell)) / 78, dy = (y(cell + step) - y(cell)) / 68;
+  for (int i = -8; i <= 8; i += 2) {
+    for (int j = -8; j <= 8; j += 2) {
+      if (i + abs(j) > 8) continue;
+      uint16_t c = i >= -4 && abs(j) <= 4 && i + abs(j) <= 4 ? rgb888_to_565(0xfff487) : INK;
+      gfx565::rect(x(cell) + dx * (50 + i) - dy * j, y(cell) + dy * (44 + i) + dx * j, 2, 2, c);
+    }
+  }
+}
+
+void drawFamily(uint16_t flock, uint32_t elapsed) {
+  const int cell = flock & 31;
+  int found = 0;
+  for (int i = 0; i < 6; ++i) {
+    if (flock & (64 << i)) ++found;
+    else duck(x(CHICKS[i]), y(CHICKS[i]) - 2 * ((elapsed / 540 + i) % 2), false, false);
+  }
+  constexpr int row[] = {164, 124, 84, 316, 356, 396};
+  for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
+  duck(x(cell), y(cell), true, flock & 32);
+  for (int step : STEPS) if (open(cell, step)) arrow(cell, step);
+  char title[] = "Ducklings 0/6";
+  title[10] += found;
+  centered(title, 19, GOLD);
+  centered(found == 6 ? "Bring them to the nest!" : cell == NEST ? "Some are still out there!" :
+           "Tap an arrow to glide.", 50, PAPER);
+}
+}  // namespace
+
+bool NorthMapSave::valid() const {
+  if (!flock[0] || turns >= 4096) return false;
+  for (auto state : flock) if (state && (state >= 4096 || !water(state & 31))) return false;
+  for (int i = 0; i < 6; ++i) if (angle(turns, i) >= period(i)) return false;
+  return true;
+}
+
+void NorthMapSave::reset(bool ducks) {
+  if (ducks) {
+    memset(flock, 0, sizeof flock);
+    flock[0] = 9;
+  } else turns = NorthMapSave{}.turns;
+}
+
+bool northMapTap(NorthMapSave& s, bool ducks, int px, int py, TripStats& stats) {
+  return ducks ? swim(s, px, py, stats) : roadTap(s, px, py, stats);
+}
+
+void drawNorthMap(const NorthMapSave& s, bool ducks, uint32_t elapsed) {
+  if (ducks) drawFamily(s.flock[0], elapsed);
+  else drawRoad(s);
+}
+}  // namespace island

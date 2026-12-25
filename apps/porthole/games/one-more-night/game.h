@@ -5,6 +5,7 @@
 #include "puzzles.h"
 #include <save.h>
 #include "album.h"
+#include "north_trip.h"
 
 namespace island {
 inline constexpr const char* STORE = "island";
@@ -46,12 +47,15 @@ struct Trip {
   Card opening(bool replay) const;
   unsigned introduction() const;
 };
+constexpr size_t SAVE_V1_SIZE = 152;
 struct Save {
   os::save::Head head{};
   Trip trip;
+  NorthSave north;
   uint32_t crc = 0;
 };
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 1); }
+static_assert(offsetof(Save, north) == SAVE_V1_SIZE - 4);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
 
 class Game final : public App {
  public:
@@ -83,7 +87,21 @@ class Game final : public App {
   Save save_;
   Trip replayTrip_;
   Teach* teach_ = nullptr;
-  Card card_ = Card::Cover;
+  Card card_ = Card::Cover, overlay_ = Card::Count;
+  bool full_ = false, retrying_ = false;
+  uint32_t messageAt_ = 0;
+  const char* message_ = nullptr;
+  void loadNorth(bool forward);
+  void showNorth(Card overlay, const char* via);
+  void northTap(Command);
+  void northPress(const Input&, Command);
+  void northNavigate(Command);
+  void performTrip(Command);
+  void drawNorthHints() const;
+  void northChoice(unsigned index);
+  void northInput(const Input&);
+  void northPlay(const Input&);
+  void drawNorth() const;
   Command pressed_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;

@@ -1,0 +1,190 @@
+#include "game.h"
+#include "north_weather.h"
+#include "gfx565.h"
+#include "uk_fonts.h"
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+
+namespace island {
+using C = Card;
+using K = Command;
+
+void Game::loadNorth(bool forward) {
+  auto& n = save_.north;
+  const bool fromStory = card_ >= C::N_tart && card_ < C::N_end && album_.extra();
+  const C last = card_;
+  card_ = overlay_ == C::Count ? n.card(retrying_) : overlay_;
+  char name[sizeof labels_[0]];
+  snprintf(name, sizeof name, "n%s.0", n.name(card_));
+  if (strcmp(labels_[label_], name)) {
+    label_ ^= 1;
+    strcpy(labels_[label_], name);
+  }
+  message_ = nullptr;
+  opened_ = ms_;
+  hint_ = ms_ - 1000;
+  globe_.close();
+  failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(true));
+  if (failed_) { media_ = album_.status(); return; }
+  full_ = false;
+  preview_ = forward && album_.extra();
+  if (!preview_ && !album_.extra()) return;
+  NorthSave next = n;
+  if (fromStory && n.at) {
+    --next.at;
+    if (next.card(false) == last && !strcmp(next.art(), n.art())) preview_ = false;
+    ++next.at;
+  }
+  next.next();
+  album_.anticipate(next.card(false));
+}
+
+void Game::showNorth(Card overlay, const char* via) {
+  overlay_ = overlay;
+  if (!strcmp(via, "solved") || !strcmp(via, "reset")) urgent_ = true;
+  transition(via);
+}
+
+void Game::northChoice(unsigned index) {
+  auto& n = save_.north;
+  if (overlay_ != C::Count) {
+    if (overlay_ == n.photos() && index < 4) showNorth(C(unsigned(C::N_print_pair) + index), "choose");
+    return;
+  }
+  const auto at = n.at;
+  message_ = n.choose(index);
+  if (message_) {
+    messageAt_ = ms_;
+    stats_.note(Action::Miss);
+    return;
+  }
+  stats_.note(Action::Inspect);
+  if (n.at != at) {
+    retrying_ = false;
+    showNorth(C::Count, "solved");
+  } else {
+    dirty_ = true;
+    loadNorth(false);
+    if (failed_) stats_.show(ms_, view(), "choose");
+  }
+}
+
+void Game::northTap(Command k) {
+  auto& n = save_.north;
+  if (k >= K::Choice0) return northChoice(unsigned(k) - unsigned(K::Choice0));
+  if (k == K::Home) { home_ = true; return; }
+  if (k == K::Portugal) { n.active = 0; retrying_ = false; return showNorth(C::Count, "restore"); }
+  if (k == K::Menu) return showNorth(C(unsigned(C::N_menu0) + n.act()), "choose");
+  if (k == K::Album) return showNorth(n.photos(), "choose");
+  if (k == K::Reset) return showNorth(C::N_reset, "choose");
+  if (k == K::Resume) return showNorth(C::Count, overlay_ == C::N_title ? "page" : "restore");
+  if (k == K::Back && overlay_ != C::Count)
+    return northTap(overlay_ <= C::N_menu2 ? K::Resume : K::Menu);
+  northNavigate(k);
+}
+
+void Game::northNavigate(Command k) {
+  auto& n = save_.north;
+  retrying_ = false;
+  if (k == K::Title || (k == K::Back && !n.at))
+    return showNorth(n.far ? C::N_resume : C::N_title, "back");
+  if (k == K::Back) { --n.at; return showNorth(C::Count, "back"); }
+  if (k == K::Next) {
+    if (card_ == C::N_quiet) n.win();
+    else n.next();
+    return showNorth(C::Count, "page");
+  }
+  if (k == K::Again && card_ == C::N_retry) {
+    retrying_ = true;
+    n.restart();
+    stats_.note(Action::Retry);
+    return showNorth(C::Count, "retry");
+  }
+  if (k == K::Erase && overlay_ == C::N_reset) {
+    n = {};
+    n.active = 1;
+    showNorth(C::Count, "reset");
+  }
+}
+
+void Game::northPlay(const Input& in) {
+  auto& n = save_.north;
+  if (card_ == C::N_globe) {
+    const auto event = globe_.update(in, ms_);
+    if (event == Globe::SPIN) stats_.note(Action::Spin);
+    if (event == Globe::INSPECT) stats_.note(Action::Inspect);
+    if (event == Globe::MISS) miss();
+    if (event != Globe::ICELAND) return;
+  } else if (!in.tap) return;
+  else if (card_ == C::N_road || card_ == C::N_ducks) {
+    dirty_ = true;
+    if (!northMapTap(n.maps, card_ == C::N_ducks, in.x*3+1, in.y*3+1, stats_)) return;
+  } else return miss();
+  n.win();
+  retrying_ = false;
+  showNorth(C::Count, "solved");
+}
+
+void Game::northInput(const Input& in) {
+  if (preview_ && ms_ - opened_ >= 990) preview_ = false;
+  const K k = album_.command(in.x, in.y);
+  if (preview_ || full_ || (k == K::Reveal && album_.extra())) {
+    if (in.tap) {
+      if (!preview_ && !full_) { save_.north.seen = 1; dirty_ = true; stats_.note(Action::Reveal); }
+      full_ = !preview_ && !full_;
+      preview_ = false;
+    }
+    return;
+  }
+  northPress(in, k);
+}
+
+void Game::northPress(const Input& in, Command k) {
+  if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  if (!in.tap || k == K::None) return northPlay(in);
+  if (ms_ - lastTap_ < 240 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  northTap(k);
+}
+
+static void message(const char* text, int y, int width) {
+  const auto& f = ukfont::FONT24;
+  const int h = font::textHeight(f, text, width, -2);
+  gfx565::roundRect({230-width/2, y-4, width+20, h+8}, 10, 0x08c6);
+  font::textBox({&f, int16_t(width), int16_t(h), -2, font::Align::CENTER}, text, 240-width/2, y, 0xffd8);
+}
+
+static void dissolve(const uint16_t* from, unsigned elapsed) {
+  // Reveal the caption in five dithered steps. Never rescale the picture.
+  const int stage = 1 + (elapsed-750)/48;
+  for (int y = 0; y < 480; y+=3) for (int x = 0; x < 480; x+=3) {
+    if ((x+2*y)%5 < stage) continue;
+    for (int r = 0; r < 3; ++r) {
+      const int pos = (y+r)*480+x;
+      memcpy(gfx565::fb + pos, from + pos, 6);
+    }
+  }
+}
+
+void Game::drawNorth() const {
+  uint32_t elapsed = ms_ - opened_;
+  const bool clean = full_ || (preview_ && elapsed < 750);
+  memcpy(gfx565::fb, clean ? album_.extra() : album_.base(), 480*480*2);
+  if (preview_ && !clean) dissolve(album_.extra(), elapsed);
+  if (card_ == C::N_globe) globe_.draw(ms_);
+  if (card_ == C::N_ducks || card_ == C::N_road)
+    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed);
+  if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
+  if (card_ == C::N_quiet) northWeather("quiet", elapsed, 480);
+  if (card_ == C::N_title || card_ == C::N_resume) northWeather("title", elapsed, 480);
+  if (!clean) drawNorthHints();
+}
+
+void Game::drawNorthHints() const {
+  if (album_.extra() && !save_.north.seen) message("Tap for full picture", 36, 224);
+  if (message_ && ms_ - messageAt_ < 1750) message(message_, 305, 310);
+  if (pressed_ != K::None) album_.highlight(pressed_);
+  else if (ms_ - hint_ < 940) album_.highlight();
+}
+}  // namespace island

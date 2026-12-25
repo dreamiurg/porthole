@@ -59,6 +59,7 @@ struct Pack {
     extra.fill(compress(std::vector<uint16_t>(480 * 48, 0x2345)));
     index.fill({base, compress(taps), {}, {}});
     index[int(C::Hello)].extra = index[int(C::Compare)].extra = extra;
+    for (auto c : {C::N_tart, C::N_country, C::N_other, C::N_clock}) index[int(c)].extra = extra;
     index[int(C::Paint)].extra[0] = compress(std::vector<uint16_t>(276 * 113, 0x7777));
     std::vector<uint16_t> animation{2, 100, 1, 0, 0x1111, 1, 0, 0x2222};
     animation.resize(480);
@@ -289,8 +290,8 @@ struct Console {
   InputTracker finger;
   uint32_t ms = 1000;
 
-  void open(const Save* save = nullptr, bool demo = false) {
-    SaveSlot slot{save, save ? sizeof *save : 0};
+  void open(const void* save = nullptr, bool demo = false, size_t len = sizeof(Save)) {
+    SaveSlot slot{save, save ? len : 0};
     AppEnter enter{&player, &player, &slot, 1, ms / 1000, ms};
     enter.teach = &teacher;
     enter.demo = demo;
@@ -302,10 +303,10 @@ struct Console {
     const void* data;
     size_t len;
     CHECK(game.takeSave(&data, &len, true));
-    CHECK(len == sizeof(Save) && os::save::mine(data, len, MAGIC, 1));
+    CHECK(len == sizeof(Save) && os::save::mine(data, len, MAGIC, 2));
     Save out;
     memcpy(&out, data, len);
-    CHECK(out.trip.valid());
+    CHECK(out.trip.valid() && out.north.valid());
     return out;
   }
 
@@ -532,6 +533,10 @@ void returnHome(Console& c) {
   CHECK(!c.game.takeSave(&data, &len, true));  // Replay cannot overwrite the bookmark.
   c.press(Cmd::Replay);
   CHECK(c.save().trip.card() == bookmark.card());
+  c.path({Cmd::Menu, Cmd::Replay, Cmd::Iceland});
+  CHECK(c.save().north.active);
+  c.press(Cmd::Portugal);
+  CHECK(c.save().trip.card() == bookmark.card());
   c.path({Cmd::Compare, Cmd::Report});
   CHECK(c.save().trip.card() == C::Report);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report});
@@ -574,6 +579,211 @@ void detour() {
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
+// Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.
+void migration() {
+  Console c;
+  // Fixed v1 offsets and scene IDs, independent of the current struct.
+  uint8_t v1[152]{};
+  v1[8] = 2;   // Favor
+  for (int i = 9; i < 131; i += 3) v1[i] = 3;  // Lisbon
+  v1[131] = 1; // One previous scene
+  v1[134] = 1; // Letter
+  const uint8_t tiles[] = {3, 2, 0, 1, 3, 1, 2, 0};
+  memcpy(v1 + 136, tiles, sizeof tiles);
+  v1[146] = 18; // Boat
+  os::save::seal(v1, sizeof v1, 0x49534c31, 1);
+  c.open(v1, false, sizeof v1);
+  c.path({Cmd::Menu, Cmd::Iceland});
+  const auto upgraded = c.save();
+  CHECK(upgraded.head.version == 2 && upgraded.trip.card() == C::Favor);
+  CHECK(upgraded.north.active && !upgraded.north.solved && upgraded.north.card(false) == C::N_tart);
+  c.game.leave();
+
+  auto broken = upgraded;
+  broken.north.page[0] = 255;
+  seal(broken);
+  c.open(&broken);
+  c.press(Cmd::Menu);
+  auto recovered = c.save();
+  CHECK(!recovered.north.active && recovered.trip.has(Trip::LETTER));
+  c.game.leave();
+
+  Save old;
+  os::save::seal(&old, sizeof old, MAGIC, 1);   // Correct CRC, wrong size for the version.
+  c.open(&old);
+  CHECK(!strcmp(c.game.screenName(), "arrival.0"));
+  c.game.leave();
+}
+
+Save northAt(Card target) {
+  Save s;
+  s.north.active = 1;
+  while (s.north.card(false) != target && s.north.card(false) != C::N_end) s.north.next();
+  CHECK(s.north.card(false) == target);
+  seal(s);
+  return s;
+}
+
+void northCardSwap(Pack& pack) {
+  Console c;
+  auto s = northAt(C::N_envelope);
+  c.open(&s);
+  c.game.suspend();
+  pack.write(Pack::WrongLayout);
+  c.press(Cmd::Choice0);
+  CHECK(c.game.surface() == SURFACE_INDEXED);
+  pack.write();
+  c.step(false, 0, 0, 5100);
+  CHECK(!strcmp(c.game.screenName(), "nenvelope.0") && c.save().north.card(false) == C::N_envelope_1);
+  c.path({Cmd::Choice0, Cmd::Choice0});
+  CHECK(c.game.saveUrgent() && c.save().north.card(false) == C::N_meet);
+  c.game.leave();
+}
+
+void northOpening() {
+  Console c;
+  c.open();
+  c.path({Cmd::Menu, Cmd::Iceland});
+  CHECK(!strcmp(c.game.screenName(), "ntitle.0"));
+  c.press(Cmd::Resume);
+  CHECK(!strcmp(c.game.screenName(), "ntart.0") && panel[0] == 0x2345);
+  c.step(false, 0, 0, 780);
+  CHECK(panel[0] == 0x1000 && panel[3] == 0x2345);  // Gradual caption reveal.
+  c.step(false, 0, 0, 310);
+  CHECK(panel[3] == 0x1000);
+  c.press(Cmd::Reveal);
+  CHECK(panel[0] == 0x2345 && c.save().north.seen);
+  c.press(Cmd::Next);  // Viewing a full picture consumes the tap.
+  CHECK(!strcmp(c.game.screenName(), "ntart.0") && panel[0] == 0x1000);
+  c.path({Cmd::Back, Cmd::Resume, Cmd::Next});  // A tap during preview only dismisses it.
+  CHECK(!strcmp(c.game.screenName(), "ntart.0"));
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0") && panel[0] == 0x2345);
+  c.step(false, 0, 0, 1200);
+  c.tap(80, 52);
+  c.path({Cmd::Menu, Cmd::Title, Cmd::Portugal});
+  CHECK(!strcmp(c.game.screenName(), "arrival.0"));
+  c.path({Cmd::Iceland, Cmd::Resume});
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  c.path({Cmd::Menu, Cmd::Reset, Cmd::Back, Cmd::Back});
+  CHECK(c.save().north.at == 1);
+  c.path({Cmd::Menu, Cmd::Reset, Cmd::Erase});
+  CHECK(c.game.saveUrgent() && c.save().north.far == 0);
+  c.step(false, 0, 0, 1200);
+  c.path({Cmd::Menu, Cmd::Home});
+  CHECK(c.game.wantsHome());
+  c.game.leave();
+  auto body = events();
+  CHECK(strstr(body, R"("reveal":1)") && strstr(body, R"("via":"reset")"));
+}
+
+void northCrossing() {
+  auto s = northAt(C::N_envelope);
+  Console c;
+  c.open(&s);
+  c.press(Cmd::Choice0);
+  c.step(true, 20 + int(Cmd::Choice0), 80);
+  c.step(false, 0, 0);
+  auto saved = c.save();
+  CHECK(saved.north.card(false) == C::N_envelope_1);
+  c.game.leave();
+  c.open(&saved);
+  c.path({Cmd::Choice0, Cmd::Choice0});
+  CHECK(c.save().north.card(false) == C::N_meet);
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "nretry.0"));
+  c.press(Cmd::Again);
+  CHECK(c.save().north.card(true) == C::N_envelope);
+  c.path({Cmd::Choice1, Cmd::Choice0, Cmd::Choice0, Cmd::Next});
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(40, 75);
+  c.tap(55, 49);
+  c.tap(80, 132);
+  c.tap(78, 72);
+  CHECK(c.save().north.card(false) == C::N_towns);
+  c.press(Cmd::Choice0);
+  c.press(Cmd::Choice0);  // Wrong landmark. Keep the first selection while the hint is visible.
+  CHECK(c.save().north.card(false) == C::N_towns_1);
+  c.path({Cmd::Choice2, Cmd::Choice0});
+  auto landed = c.save().north;
+  CHECK(landed.card(false) == C::N_flight && landed.marks() == 1);
+  c.game.leave();
+  auto body = events();
+  CHECK(strstr(body, R"("scene":"nenvelope.0","goal":"iceland","mode":"resume","to":"nmeet.0","via":"solved")"));
+  CHECK(strstr(body, R"("scene":"ntowns.0","goal":"iceland","mode":"resume","to":"nflight.0","via":"solved")"));
+  CHECK(strstr(body, R"("spins":1)") && strstr(body, R"("retries":1)"));
+}
+
+void northRoad() {
+  Console c;
+  auto s = northAt(C::N_road);
+  s.north.maps.turns = 1 << 4;   // One bridge to turn.
+  seal(s);
+  c.open(&s);
+  c.tap(80, 132);
+  CHECK(!c.save().north.maps.drive());
+  c.tap(72, 107);
+  CHECK(c.save().north.maps.drive());
+  c.tap(80, 132);
+  CHECK(c.save().north.act() == 1);
+  c.path({Cmd::Back, Cmd::Again});
+  CHECK(!c.save().north.maps.drive());
+  c.game.leave();
+
+  s = northAt(C::N_other);
+  c.open(&s);
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "nclock.0") && panel[0] == 0x1000);  // Same background.
+  c.game.leave();
+  CHECK(strstr(events(), R"("goal":"falls")"));
+}
+
+void northAlbum() {
+  auto s = northAt(C::N_quiet);
+  Console c;
+  c.open(&s);
+  c.press(Cmd::Next);
+  CHECK(c.save().north.card(false) == C::N_dive);
+  c.game.leave();
+  s = northAt(C::N_send);
+  c.open(&s);
+  c.path({Cmd::Choice0, Cmd::Choice3});
+  auto last = c.save().north;
+  CHECK(last.card(false) == C::N_last_pair && !strcmp(last.art(), "pair"));
+  c.press(Cmd::Next);
+  CHECK(c.save().north.marks() == 5 && !strcmp(c.game.screenName(), "nend.0"));
+  c.path({Cmd::Album, Cmd::Choice1});
+  CHECK(!strcmp(c.game.screenName(), "nprint.0"));
+  c.press(Cmd::Album);
+  CHECK(!strcmp(c.game.screenName(), "nalbum.0"));
+  c.game.leave();
+  auto body = events();
+  CHECK(strstr(body, R"("goal":"passengers")") && strstr(body, R"("to":"nend.0","via":"page","marks":5)"));
+}
+
+void northProgress() {
+  NorthSave n;
+  CHECK(n.valid() && n.photos() == C::N_album0);
+  n.at = 1;
+  CHECK(!n.valid());
+  n.at = 0;
+  n.solved = 1u << 20;
+  CHECK(!n.valid());
+  CHECK(northAt(C::N_portrait).north.photos() == C::N_album1);
+  CHECK(northAt(C::N_harbour).north.photos() == C::N_album2);
+  CHECK(northAt(C::N_watch).north.photos() == C::N_album3);
+  n = northAt(C::N_group).north;
+  n.win(2);
+  CHECK(n.photos() == C::N_reverse);
+  n = northAt(C::N_send).north;
+  n.choose(2);
+  n.choose(3);
+  CHECK(n.card(false) == C::N_last_whales && !strcmp(n.art(), "whales"));
+  n.next();
+  n.next();
+  CHECK(n.valid() && n.card(false) == C::N_end && n.photos() == C::N_album4);
+}
+
 void telemetryModes() {
   Console demo;
   demo.open(nullptr, true);
@@ -601,6 +811,9 @@ int main() {
   badBlocks(pack);
   packServices();
   restore();
+  migration();
+  northProgress();
+  northCardSwap(pack);
   earlyTravel();
   optionalStops();
   queue.begin(nullptr, "dev");
@@ -611,6 +824,10 @@ int main() {
   crossing(console);
   returnHome(console);
   detour();
+  northCrossing();
+  northRoad();
+  northAlbum();
+  northOpening();
   telemetryModes();
   telemetry::install(nullptr);
   printf("test_island: %d checks passed\n", checks);

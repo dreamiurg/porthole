@@ -8,7 +8,7 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480, SLOTS = unsigned(Card::Count);
-static_assert(LAYOUT == 3256193764u, "Publish and pin matching Island art before changing the layout");
+static_assert(LAYOUT == 350434119u, "Publish and pin matching Island art before changing the layout");
 constexpr unsigned MAX_BLOCK = 96 * 1024;
 struct Header { char magic[4]; uint32_t layout, length, crc; };
 }  // namespace
@@ -82,6 +82,7 @@ bool Album::motion(const Block& b) {
 }
 void Album::resetPreviews() { memset(seen_, 0, sizeof seen_); }
 uint32_t* Album::previewSlot(Card card, uint32_t id) {
+  if (card >= Card::N_tart) return nullptr;
   if (!id || card == Card::Compare || card == Card::Paint) return nullptr;
   for (auto& art : seen_) {
     if (art == id) return nullptr;
@@ -114,7 +115,7 @@ void Album::anticipate(Card card) {
   const Entry& e = entries_[unsigned(card)];
   if (current_ == &e) return;
   ahead_.page = &e;
-  ahead_.extra = card == Card::Compare || (e.extra[0].words && previewSlot(card, os::crc32(e.extra, sizeof e.extra)));
+  ahead_.extra = card == Card::Compare || (card >= Card::N_tart && e.extra[0].words) || (e.extra[0].words && previewSlot(card, os::crc32(e.extra, sizeof e.extra)));
 }
 
 void Album::prefetch() {
@@ -140,7 +141,7 @@ bool Album::layers(Card card, const Entry& e, bool preview) {
   if (card == Card::Paint) {
     extra_.reset(new (std::nothrow) uint16_t[276 * 113]);
     if (!decode(e.extra[0], extra_.get(), 276, 113)) return false;
-  } else if (card == Card::Compare || slot) {
+  } else if (card == Card::Compare || slot || (card >= Card::N_tart && e.extra[0].words)) {
     if (!picture(e.extra, extra_, ahead_.preview, e.image)) return false;
   }
   if (!targets(e.targets)) return false;
