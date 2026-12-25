@@ -213,7 +213,7 @@ void Game::northInput(const Input& in) {
 }
 
 void Game::northPress(const Input& in, Command k) {
-  if (in.down && !skips_ && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  light(in, k);
   aim(in);
   if (!in.tap || k == K::None) return northPlay(in);
   remember(in, k);

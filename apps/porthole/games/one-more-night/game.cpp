@@ -375,6 +375,7 @@ void Game::retry(const Input& in) {
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   stats_.checkpoint(ms_);
+  const K lit = pressed_;
   pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
@@ -383,7 +384,10 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     if (!fill() || unseen) return hold(in);
   }
   if (!in.down && !in.released) album_.prefetch();
-  if (save_.north.active) return northInput(in);
+  // A button that is lit when the finger lifts opens, however far the finger slid on it.
+  Input touch = in;
+  if (in.released && lit != K::None && lit == album_.command(in.x, in.y)) touch.tap = true;
+  if (save_.north.active) return northInput(touch);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) {
@@ -394,11 +398,19 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     }
     return;
   }
-  controls(in);
+  controls(touch);
+}
+// Lights the button under the finger. On a globe a drag turns it, and the light goes out.
+void Game::light(const Input& in, K key) {
+  if (in.pressed) dragged_ = false;
+  const int dx = in.x - in.downX, dy = in.y - in.downY;
+  if (dx * dx + dy * dy > InputTracker::TAP_PX * InputTracker::TAP_PX) dragged_ = true;
+  if (dragged_ && (card_ == C::Globe || card_ == C::N_globe)) return;
+  if (in.down && !skips_ && key == album_.command(in.downX, in.downY)) pressed_ = key;
 }
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
-  if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
+  light(in, key);
   aim(in);
   if (in.tap && repeated(in, key)) return anticipate();
   if (in.tap && key != K::None) {

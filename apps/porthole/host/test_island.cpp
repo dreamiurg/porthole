@@ -1266,6 +1266,46 @@ void northPressAims() {
   c.game.leave();
 }
 
+// Whatever is lit at the lift opens. Out of the button, and on a globe that a drag has turned, nothing is lit.
+void litButtons() {
+  Pack pack;
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data());
+  for (int y = 20; y < 60; ++y) memset(cells + 160 * y + 60, int(Cmd::Back), 40);
+  for (int y = 100; y < 140; ++y) memset(cells + 160 * y + 60, int(Cmd::Next), 40);
+  for (auto card : {C::Letter, C::Globe, C::N_country, C::N_globe}) pack.index[int(card)].taps = pack.compress(taps);
+  pack.write();
+  Save letter;
+  letter.trip.at = {S::Letter, S::Lisbon, 0};
+  seal(letter);
+  Save globe = letter;
+  globe.trip.at.scene = S::Globe;
+  seal(globe);
+  auto slide = [](const Save& from, int x, std::initializer_list<int> path) {
+    Console c;
+    c.open(&from);
+    const std::string was = c.game.screenName();
+    c.step(false, 0, 0, 1600);
+    c.step(true, x, 120);
+    for (int to : path) c.step(true, to, 120);
+    c.step(false, 0, 0);
+    const bool turned = was != c.game.screenName();
+    c.game.leave();
+    return turned;
+  };
+  for (const auto& story : {letter, northAt(C::N_country)}) {
+    CHECK(slide(story, 65, {77, 95}));        // along the button
+    CHECK(slide(story, 65, {40, 65}));        // off it and back
+    CHECK(!slide(story, 65, {77, 110}));      // off it
+    CHECK(!slide(story, 110, {90, 80}));      // onto it
+  }
+  for (const auto& world : {globe, northAt(C::N_globe)}) {
+    CHECK(slide(world, 65, {}));
+    CHECK(!slide(world, 65, {77, 95}));
+    CHECK(!slide(world, 65, {95, 65}));
+  }
+}
+
 void northCardSwap(Pack& pack) {
   Console c;
   auto s = northAt(C::N_envelope);
@@ -1653,6 +1693,7 @@ int main() {
   readAhead();
   pressAims();
   northPressAims();
+  litButtons();
   prefetchControls();
   streamReads();
   streamOrder();

@@ -117,7 +117,7 @@ class Game final : public App {
   Command pressed_ = Command::None, lastKey_ = Command::None, aim_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
-  bool forward_ = false, echoed_ = false;
+  bool forward_ = false, echoed_ = false, dragged_ = false;
   bool skips_ = false;       // this touch only hurried the ducks
   uint32_t arrives_ = 0;     // when their swim ends
   uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
@@ -135,6 +135,7 @@ class Game final : public App {
   void anticipate();
   Card opens(Command) const;
   void aim(const Input&);
+  void light(const Input&, Command);
   void transition(const char* via);
   void perform(Command cmd);
   void controls(const Input&);
