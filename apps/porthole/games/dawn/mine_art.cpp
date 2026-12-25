@@ -70,23 +70,23 @@ void rocks(int x, int size) {
 }
 
 // A stack of blocks, as high as the rungs in the gap, so both players can count.
-void post(int x, int foot, int size) {
+void post(int x, int foot, int size, bool ready = true) {
   for (int y = foot - size; y < foot; y += BLOCK) {
     roundRect(x - 6, y, 13, BLOCK, BARK);
-    rect(x - 5, y + 1, 11, BLOCK - 2, OAK);
-    hline(x - 5, y + 1, 11, PATH);
+    rect(x - 5, y + 1, 11, BLOCK - 2, ready ? OAK : WOOD);
+    hline(x - 5, y + 1, 11, ready ? PATH : RUSSET);
     for (int d : {-3, 3}) rect(x + d, y + 4, 1, BLOCK - 7, RUSSET);
   }
 }
 
 int gap(const Mine& m) { return needed(m) * BLOCK; }
 
-// The gap under a sagging roof, marked off in blocks: that many are missing. They light up one by one, from the floor.
+// The gap under a sagging roof, marked off in blocks: that many are missing. They light up one by one, from the floor, in white: yellow here means "tap me".
 void rungs(const Mine& m, int beat) {
   const int x = SPAN[m.pile].hole, lit = beat / 450 % (needed(m) + 2);
   for (int i = 0; i < needed(m); ++i) {
     const int y = FLOOR - (i + 1) * BLOCK;
-    rect(x - 9, y, 19, BLOCK, i < lit ? SUN : QUARTZ);
+    rect(x - 9, y, 19, BLOCK, i < lit ? MILK : ASH);
     rect(x - 7, y + 2, 15, BLOCK - 3, INK);
   }
 }
@@ -177,7 +177,7 @@ void stack(const Mine& m, int beat) {
     const int at = lying(m, p), size = p * BLOCK;
     if (!at || (taken && p == m.post)) continue;
     if (offered) roundRect(at - 8, GRASS_Y - 2 - size - beat / 260 % 2, 17, size + 6, SUN);
-    post(at, GRASS_Y + 1, size);
+    post(at, GRASS_Y + 1, size, m.act == Mine::HOLE || falling(m));  // dull until there is a hole for them
   }
 }
 
@@ -251,9 +251,9 @@ const char* party(const Mine& m, int me, int beat) {
   const int out = 123 - std::min<int>(m.ms, 1200) / 80, hop = m.ms < 1200 ? m.ms / 150 % 2 * 2 : 0, wave = beat / 160 % 2 * 3;
   blit(BADGER.sprite(), out, FLOOR - 19 - hop);
   if (m.ms >= 1200) {
-    roundRect(out + 21 + wave, FLOOR - 19 - wave, 6, 13, INK);
-    rect(out + 22 + wave, FLOOR - 18 - wave, 4, 11, SLATE);
-    rect(out + 22 + wave, FLOOR - 18 - wave, 4, 3, MILK);
+    roundRect(out + 19 + wave / 3, FLOOR - 19 - wave, 6, 15 + wave, INK);
+    rect(out + 20 + wave / 3, FLOOR - 18 - wave, 4, 13 + wave, SLATE);
+    rect(out + 20 + wave / 3, FLOOR - 18 - wave, 4, 3, MILK);
   }
   hero(1, m.x[0] / 10, GRASS_Y - 9, beat / 200 % 2);
   hero(0, 82, FLOOR - 9, beat / 220 % 2);
