@@ -637,6 +637,21 @@ static void levelChange(telemetry::Queue& q) {
   }
 }
 
+// The star stands clear of the buttons and both travelers, and never points far from the way to go.
+struct Hang { friend auto member(Hang); };
+template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
+template struct Open<Hang, &Game::hang>;
+static void trueStar() {
+  for (int rope = 8; rope <= 44; rope += 9) for (int turn = 0; turn < 180; turn += 10) for (int go = 0; go < 360; go += 3) {
+    const float t = turn * M_PI / 180, way = go * M_PI / 180;
+    const Point fox = {80 - rope * cosf(t), 80 - rope * sinf(t)}, mole = {160 - fox.x, 160 - fox.y};
+    const Cell at = member(Hang{})(96 * cosf(way), 96 * sinf(way), fox, mole);
+    const float off = remainderf(atan2f(at.y - 80, at.x - 80) - way, 2 * M_PI);
+    assert(fabsf(off) < 0.65f && at.y >= 40 && at.y <= 114);
+    for (Point p : {fox, mole, Point{124, 35}, Point{36, 35}}) assert(hypotf(at.x - p.x, at.y - p.y) > 14);
+  }
+}
+
 static void visits() {
   static telemetry::Queue q;
   q.begin([]() -> uint32_t { return 100; }, "test");
@@ -968,6 +983,7 @@ int main() {
   scrolling();
   valley();
   rebuiltFirst();
+  trueStar();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();
   Pair story(false);

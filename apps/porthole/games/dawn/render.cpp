@@ -328,16 +328,17 @@ bool Game::onButton(float x, float y, int room) {
   return hypotf(x - MAP_X, y - MAP_Y) < room || hypotf(x - (160 - MAP_X), y - MAP_Y) < room;
 }
 
-// Where the star hangs, from the middle of the screen toward (x, y). It turns aside a little at a time until it is clear
-// of the travelers, the buttons, Back and the words below. The heroes are where they stand on the screen.
+// Where the star hangs, from the middle of the screen toward (x, y). It comes closer to stay clear of Back, the words
+// below, the buttons and the travelers, and turns aside only when that is not enough: a star that points the wrong way is
+// worse than one that touches a hero. The heroes are where they stand on the screen.
 Cell Game::hang(float x, float y, Point fox, Point mole) {
   const float way = atan2f(y, x), far = std::clamp(hypotf(x, y), 40.f, 58.f);
-  // When there is no room, it may touch a hero, but it still points the right way.
-  for (int i = 0; i < 24; ++i) for (float out : {far, 58.f, 44.f}) {
-    const int turn = i % 12, room = i < 12 ? 22 : 16;
-    const float a = way + (turn % 2 ? 0.2f : -0.2f) * ((turn + 1) / 2);
-    const Point p = {80 + out * cosf(a), 80 + out * sinf(a)};
-    if (p.y < 40 || p.y > 114 || onButton(p.x, p.y, 28)) continue;
+  for (int i = 0; i < 14; ++i) for (float out : {far, 58.f, 44.f, 34.f}) {
+    const int turn = i % 7, room = i < 7 ? 22 : 16;
+    const float a = way + (turn % 2 ? 0.2f : -0.2f) * ((turn + 1) / 2), up = sinf(a);
+    out = std::min(out, (up < 0 ? 40 : 34) / std::max(0.1f, fabsf(up)));
+    const Point p = {80 + out * cosf(a), 80 + out * up};
+    if (onButton(p.x, p.y, 28)) continue;
     if (distance(p, fox) >= room && distance(p, mole) >= room) return {(int)lroundf(p.x), (int)lroundf(p.y)};
   }
   return {80 + (int)lroundf(far * cosf(way)), std::clamp(80 + (int)lroundf(far * sinf(way)), 40, 114)};
