@@ -1,0 +1,2740 @@
+reset
+profile Mika 7
+wait 3000
+snap f0001
+tap 99 136
+snap f0002
+wait 200
+snap f0003
+wait 1500
+snap f0004
+tap 96 138
+wait 600
+snap f0005
+tap 96 138
+wait 600
+snap f0006
+down 106 80
+snap f0007
+wait 40
+snap f0008
+up
+snap f0009
+wait 40
+snap f0010
+wait 40
+snap f0011
+wait 80
+snap f0012
+wait 200
+snap f0013
+wait 400
+snap f0014
+wait 1000
+snap f0015
+wait 2000
+snap f0016
+down 40 46
+snap f0017
+wait 40
+snap f0018
+up
+snap f0019
+wait 40
+snap f0020
+wait 40
+snap f0021
+wait 80
+snap f0022
+wait 200
+snap f0023
+wait 400
+snap f0024
+wait 1000
+snap f0025
+wait 2000
+snap f0026
+down 100 85
+snap f0027
+move 97 85
+snap f0028
+move 92 85
+snap f0029
+move 85 86
+snap f0030
+move 78 86
+snap f0031
+move 70 86
+snap f0032
+up
+snap f0033
+wait 40
+snap f0034
+wait 40
+snap f0035
+wait 200
+snap f0036
+wait 400
+snap f0037
+wait 1000
+snap f0038
+wait 2000
+snap f0039
+down 130 85
+move 105 87
+snap f0040
+move 70 88
+snap f0041
+move 30 90
+snap f0042
+up
+snap f0043
+wait 40
+snap f0044
+wait 40
+snap f0045
+wait 80
+snap f0046
+wait 120
+snap f0047
+wait 200
+snap f0048
+tap 80 85
+snap f0049
+wait 200
+snap f0050
+wait 1000
+snap f0051
+down 80 90
+snap f0052
+move 86 90
+snap f0053
+move 100 92
+snap f0054
+move 120 95
+snap f0055
+move 158 100
+snap f0056
+move 175 100
+snap f0057
+up
+snap f0058
+wait 200
+snap f0059
+tap 85 45
+snap f0060
+wait 40
+snap f0061
+wait 80
+snap f0062
+wait 200
+snap f0063
+wait 400
+snap f0064
+wait 1000
+snap f0065
+tap 40 90
+snap f0066
+wait 1000
+snap f0067
+tap 95 100
+snap f0068
+wait 1000
+snap f0069
+down 60 60
+move 60 90
+snap f0070
+move 60 140
+snap f0071
+move 60 158
+snap f0072
+up
+snap f0073
+wait 300
+snap f0074
+tap 80 48
+wait 40
+snap f0075
+wait 1000
+snap f0076
+tap 80 48
+snap f0077
+wait 40
+snap f0078
+wait 200
+snap f0079
+wait 1500
+snap f0080
+down 118 111
+snap f0081
+wait 40
+snap f0082
+up
+snap f0083
+wait 40
+snap f0084
+wait 80
+snap f0085
+wait 200
+snap f0086
+wait 1500
+snap f0087
+down 84 137
+snap f0088
+up
+snap f0089
+wait 40
+snap f0090
+wait 80
+snap f0091
+wait 400
+snap f0092
+wait 3000
+snap f0093
+tap 136 45
+snap f0094
+wait 500
+snap f0095
+wait 1000
+snap f0096
+down 127 40
+snap f0097
+wait 40
+up
+snap f0098
+wait 40
+snap f0099
+wait 1000
+snap f0100
+tap 98 66
+snap f0101
+wait 1000
+snap f0102
+ui
+tap 38 36
+snap f0103
+wait 800
+snap f0104
+tap 38 36
+snap f0105
+wait 800
+snap f0106
+down 84 135
+snap f0107
+up
+snap f0108
+wait 40
+snap f0109
+wait 80
+snap f0110
+wait 400
+snap f0111
+wait 1000
+snap f0112
+wait 1000
+snap f0113
+wait 1000
+snap f0114
+tap 70 136
+snap f0115
+wait 80
+tap 70 136
+snap f0116
+wait 40
+snap f0117
+wait 80
+snap f0118
+wait 400
+snap f0119
+wait 1000
+snap f0120
+wait 2000
+snap f0121
+tap 84 137
+snap f0122
+wait 80
+snap f0123
+tap 38 40
+snap f0124
+wait 80
+snap f0125
+wait 400
+snap f0126
+tap 38 40
+snap f0127
+wait 1000
+snap f0128
+wait 1500
+snap f0129
+wait 2000
+snap f0130
+tap 74 134
+snap f0131
+wait 500
+tap 80 135
+snap f0132
+wait 500
+tap 80 140
+snap f0133
+wait 40
+snap f0134
+wait 200
+snap f0135
+wait 500
+snap f0136
+wait 1000
+snap f0137
+wait 1000
+snap f0138
+wait 1500
+snap f0139
+snap f0140
+wait 160
+snap f0141
+wait 160
+snap f0142
+wait 160
+snap f0143
+tap 105 143
+snap f0144
+wait 600
+snap f0145
+tap 84 137
+snap f0146
+wait 40
+snap f0147
+wait 600
+snap f0148
+wait 2000
+snap f0149
+tap 90 137
+snap f0150
+wait 40
+snap f0151
+wait 600
+snap f0152
+wait 2000
+snap f0153
+wait 2000
+snap f0154
+tap 128 68
+snap f0155
+wait 600
+snap f0156
+tap 85 135
+snap f0157
+wait 40
+snap f0158
+wait 600
+snap f0159
+wait 2000
+snap f0160
+wait 2000
+snap f0161
+tap 80 104
+snap f0162
+wait 40
+snap f0163
+wait 600
+snap f0164
+wait 2000
+snap f0165
+wait 2000
+snap f0166
+tap 77 140
+snap f0167
+wait 40
+snap f0168
+wait 600
+snap f0169
+wait 3000
+snap f0170
+tap 77 134
+snap f0171
+wait 40
+snap f0172
+wait 600
+snap f0173
+wait 3000
+snap f0174
+tap 77 134
+snap f0175
+wait 40
+snap f0176
+wait 600
+snap f0177
+wait 3000
+snap f0178
+down 60 76
+snap f0179
+wait 40
+up
+snap f0180
+wait 40
+snap f0181
+wait 80
+snap f0182
+wait 200
+snap f0183
+wait 500
+snap f0184
+down 58 118
+snap f0185
+move 60 112
+snap f0186
+move 62 100
+snap f0187
+move 65 85
+snap f0188
+move 60 74
+snap f0189
+up
+snap f0190
+wait 40
+snap f0191
+wait 80
+snap f0192
+wait 500
+snap f0193
+down 103 118
+move 103 112
+move 103 90
+snap f0194
+move 110 60
+snap f0195
+move 158 40
+snap f0196
+up
+snap f0197
+wait 300
+snap f0198
+down 103 118
+move 103 105
+move 103 80
+snap f0199
+up
+snap f0200
+wait 500
+snap f0201
+tap 105 76
+snap f0202
+wait 500
+snap f0203
+tap 60 75
+snap f0204
+wait 500
+snap f0205
+tap 55 70
+snap f0206
+wait 80
+tap 103 70
+snap f0207
+wait 80
+tap 103 72
+snap f0208
+wait 80
+tap 103 71
+snap f0209
+wait 200
+snap f0210
+tap 42 125
+snap f0211
+wait 100
+snap f0212
+tap 100 121
+snap f0213
+wait 100
+tap 101 121
+snap f0214
+wait 40
+snap f0215
+wait 80
+snap f0216
+wait 200
+snap f0217
+wait 500
+snap f0218
+wait 1000
+snap f0219
+wait 2000
+snap f0220
+wait 5000
+snap f0221
+wait 5000
+snap f0222
+wait 10000
+snap f0223
+wait 10000
+snap f0224
+wait 20000
+snap f0225
+tap 78 30
+snap f0226
+wait 500
+snap f0227
+tap 126 40
+snap f0228
+wait 600
+snap f0229
+tap 126 40
+snap f0230
+wait 600
+snap f0231
+wait 1500
+snap f0232
+tap 104 80
+wait 100
+snap f0233
+wait 1500
+snap f0234
+down 58 118
+move 70 118
+move 90 118
+move 103 119
+snap f0235
+up
+snap f0236
+wait 300
+tap 58 118
+snap f0237
+wait 300
+tap 103 118
+snap f0238
+wait 300
+tap 103 118
+snap f0239
+wait 300
+tap 103 118
+snap f0240
+wait 40
+snap f0241
+wait 80
+snap f0242
+wait 200
+snap f0243
+wait 500
+snap f0244
+wait 1000
+snap f0245
+wait 2000
+snap f0246
+tap 80 100
+snap f0247
+wait 500
+snap f0248
+tap 84 30
+snap f0249
+wait 40
+snap f0250
+wait 600
+snap f0251
+wait 3000
+snap f0252
+tap 110 125
+snap f0253
+wait 40
+snap f0254
+wait 600
+snap f0255
+wait 2500
+snap f0256
+tap 112 126
+snap f0257
+wait 3000
+snap f0258
+tap 38 40
+wait 100
+snap f0259
+wait 1500
+snap f0260
+tap 55 126
+snap f0261
+wait 80
+snap f0262
+wait 2000
+snap f0263
+wait 3000
+snap f0264
+down 66 74
+move 80 80
+snap f0265
+move 100 90
+snap f0266
+up
+snap f0267
+tap 118 113
+wait 80
+snap f0268
+wait 1000
+snap f0269
+wait 2500
+snap f0270
+tap 80 135
+wait 3000
+snap f0271
+tap 80 138
+wait 100
+snap f0272
+wait 3000
+snap f0273
+down 75 125
+snap f0274
+wait 40
+up
+snap f0275
+wait 40
+snap f0276
+wait 80
+snap f0277
+wait 200
+snap f0278
+wait 500
+snap f0279
+wait 1000
+snap f0280
+wait 2000
+snap f0281
+tap 112 126
+wait 100
+snap f0282
+wait 1500
+snap f0283
+tap 60 45
+wait 80
+snap f0284
+wait 500
+snap f0285
+wait 500
+snap f0286
+wait 500
+snap f0287
+wait 500
+snap f0288
+wait 1500
+snap f0289
+wait 3000
+snap f0290
+tap 50 126
+wait 100
+snap f0291
+wait 2000
+snap f0292
+tap 80 138
+wait 3000
+snap f0293
+tap 50 128
+wait 100
+snap f0294
+wait 1500
+snap f0295
+wait 1000
+tap 38 112
+snap f0296
+wait 40
+snap f0297
+wait 80
+snap f0298
+wait 400
+snap f0299
+wait 1000
+snap f0300
+wait 2000
+snap f0301
+tap 115 71
+wait 40
+snap f0302
+wait 1500
+snap f0303
+tap 36 55
+wait 40
+snap f0304
+wait 1000
+snap f0305
+tap 104 118
+wait 100
+snap f0306
+wait 600
+snap f0307
+wait 2500
+snap f0308
+tap 80 138
+wait 40
+snap f0309
+wait 400
+snap f0310
+wait 1500
+snap f0311
+wait 1500
+snap f0312
+wait 1500
+snap f0313
+wait 1500
+snap f0314
+down 40 110
+snap f0315
+wait 40
+up
+snap f0316
+wait 80
+snap f0317
+wait 1500
+snap f0318
+wait 2000
+snap f0319
+tap 38 40
+wait 1000
+snap f0320
+tap 84 108
+wait 100
+snap f0321
+wait 3000
+snap f0322
+down 52 125
+snap f0323
+wait 1000
+snap f0324
+up
+snap f0325
+wait 600
+snap f0326
+wait 2500
+snap f0327
+snap f0328
+wait 400
+snap f0329
+wait 400
+snap f0330
+wait 400
+snap f0331
+tap 84 136
+wait 40
+snap f0332
+wait 600
+snap f0333
+wait 2500
+snap f0334
+tap 80 136
+wait 40
+snap f0335
+wait 2500
+snap f0336
+wait 1500
+snap f0337
+tap 70 46
+wait 40
+snap f0338
+wait 600
+snap f0339
+wait 2500
+snap f0340
+tap 38 40
+wait 800
+snap f0341
+tap 54 104
+wait 40
+snap f0342
+wait 600
+snap f0343
+wait 2500
+snap f0344
+tap 38 40
+wait 800
+snap f0345
+tap 126 124
+wait 40
+snap f0346
+wait 600
+snap f0347
+wait 2500
+snap f0348
+tap 80 136
+wait 40
+snap f0349
+wait 600
+snap f0350
+wait 2500
+snap f0351
+down 80 80
+move 77 80
+snap f0352
+move 70 80
+snap f0353
+move 60 80
+snap f0354
+move 40 82
+snap f0355
+up
+snap f0356
+wait 40
+snap f0357
+wait 200
+snap f0358
+wait 1000
+snap f0359
+down 82 138
+snap f0360
+wait 40
+up
+snap f0361
+wait 40
+snap f0362
+wait 80
+snap f0363
+wait 200
+snap f0364
+wait 600
+snap f0365
+wait 2000
+snap f0366
+wait 3000
+snap f0367
+down 128 84
+snap f0368
+wait 40
+snap f0369
+up
+snap f0370
+wait 40
+snap f0371
+wait 200
+snap f0372
+tap 80 138
+wait 40
+snap f0373
+wait 200
+snap f0374
+down 34 82
+snap f0375
+wait 40
+up
+snap f0376
+wait 40
+snap f0377
+wait 500
+snap f0378
+tap 82 135
+snap f0379
+wait 40
+snap f0380
+wait 80
+snap f0381
+wait 200
+snap f0382
+wait 600
+snap f0383
+wait 1000
+snap f0384
+wait 2000
+snap f0385
+tap 82 138
+wait 40
+snap f0386
+wait 600
+snap f0387
+wait 3000
+snap f0388
+tap 112 126
+wait 40
+snap f0389
+wait 3500
+snap f0390
+tap 38 40
+wait 700
+snap f0391
+tap 50 126
+wait 700
+snap f0392
+tap 80 137
+wait 40
+snap f0393
+wait 600
+snap f0394
+wait 2500
+snap f0395
+tap 70 48
+wait 700
+snap f0396
+tap 80 137
+wait 40
+snap f0397
+wait 600
+snap f0398
+wait 2500
+snap f0399
+tap 80 137
+wait 40
+snap f0400
+wait 500
+snap f0401
+down 58 30
+snap f0402
+move 61 30
+snap f0403
+move 66 30
+snap f0404
+move 74 32
+snap f0405
+move 84 34
+snap f0406
+move 95 45
+snap f0407
+up
+snap f0408
+wait 300
+snap f0409
+tap 80 138
+wait 40
+snap f0410
+wait 600
+snap f0411
+down 95 28
+move 60 28
+snap f0412
+move 105 28
+snap f0413
+move 135 30
+snap f0414
+up
+snap f0415
+tap 38 40
+wait 700
+snap f0416
+wait 1500
+snap f0417
+tap 98 30
+wait 40
+snap f0418
+wait 300
+snap f0419
+tap 80 138
+wait 80
+tap 80 138
+wait 40
+snap f0420
+wait 600
+snap f0421
+wait 1500
+snap f0422
+tap 80 142
+wait 40
+snap f0423
+wait 600
+snap f0424
+wait 2500
+snap f0425
+tap 50 125
+wait 40
+snap f0426
+wait 600
+snap f0427
+wait 2500
+snap f0428
+tap 80 137
+wait 40
+snap f0429
+wait 1500
+snap f0430
+tap 80 60
+wait 700
+snap f0431
+tap 48 126
+wait 40
+snap f0432
+wait 600
+snap f0433
+wait 2500
+snap f0434
+down 80 36
+snap f0435
+wait 40
+up
+snap f0436
+wait 1000
+snap f0437
+tap 90 139
+wait 500
+snap f0438
+down 50 100
+snap f0439
+move 55 100
+snap f0440
+move 62 104
+snap f0441
+move 72 98
+snap f0442
+up
+snap f0443
+wait 500
+snap f0444
+down 72 98
+move 90 105
+snap f0445
+move 110 95
+snap f0446
+move 130 90
+snap f0447
+up
+snap f0448
+wait 1000
+snap f0449
+tap 126 36
+wait 800
+snap f0450
+tap 126 36
+wait 1500
+snap f0451
+tap 104 78
+wait 1500
+snap f0452
+down 45 114
+move 80 115
+snap f0453
+move 115 115
+snap f0454
+move 115 105
+snap f0455
+up
+snap f0456
+wait 40
+snap f0457
+wait 200
+snap f0458
+wait 1000
+snap f0459
+wait 2000
+snap f0460
+down 50 113
+move 52 113
+snap f0461
+up
+tap 55 118
+wait 100
+snap f0462
+down 50 111
+move 78 111
+snap f0463
+up
+snap f0464
+down 78 110
+move 110 110
+snap f0465
+up
+snap f0466
+wait 40
+snap f0467
+wait 200
+snap f0468
+wait 1000
+snap f0469
+wait 2000
+snap f0470
+down 80 100
+wait 40
+move 80 104
+wait 40
+move 80 106
+wait 40
+snap f0471
+move 80 108
+wait 40
+snap f0472
+move 80 110
+wait 40
+snap f0473
+move 80 112
+wait 40
+snap f0474
+move 80 114
+wait 40
+snap f0475
+move 80 116
+wait 40
+snap f0476
+move 80 118
+wait 40
+snap f0477
+move 80 122
+wait 40
+snap f0478
+move 80 126
+wait 40
+snap f0479
+move 80 134
+wait 40
+snap f0480
+up
+snap f0481
+wait 200
+snap f0482
+down 100 121
+move 104 121
+snap f0483
+move 112 121
+snap f0484
+up
+snap f0485
+wait 40
+snap f0486
+wait 200
+snap f0487
+wait 500
+snap f0488
+wait 1000
+snap f0489
+wait 2000
+snap f0490
+tap 84 140
+wait 40
+snap f0491
+wait 600
+snap f0492
+wait 3000
+snap f0493
+tap 80 136
+wait 40
+snap f0494
+wait 600
+snap f0495
+wait 3000
+snap f0496
+tap 52 127
+wait 40
+snap f0497
+wait 600
+snap f0498
+wait 3000
+snap f0499
+tap 80 136
+wait 40
+snap f0500
+wait 600
+snap f0501
+wait 3000
+snap f0502
+tap 105 93
+wait 500
+snap f0503
+tap 128 80
+wait 40
+snap f0504
+wait 600
+snap f0505
+wait 3000
+snap f0506
+tap 80 136
+wait 40
+snap f0507
+wait 600
+snap f0508
+wait 3000
+snap f0509
+down 80 104
+snap f0510
+move 83 104
+snap f0511
+move 88 104
+snap f0512
+move 96 105
+snap f0513
+move 130 104
+snap f0514
+move 158 104
+snap f0515
+move 40 104
+snap f0516
+move 5 104
+snap f0517
+move 60 104
+snap f0518
+up
+snap f0519
+wait 40
+snap f0520
+wait 300
+snap f0521
+down 120 60
+snap f0522
+move 110 60
+snap f0523
+up
+snap f0524
+tap 60 80
+wait 40
+snap f0525
+tap 80 134
+wait 500
+snap f0526
+tap 52 104
+wait 40
+snap f0527
+wait 300
+snap f0528
+wait 2500
+snap f0529
+down 106 104
+snap f0530
+wait 40
+up
+snap f0531
+wait 40
+snap f0532
+wait 300
+snap f0533
+wait 2500
+snap f0534
+tap 80 136
+wait 40
+snap f0535
+wait 600
+snap f0536
+wait 2500
+snap f0537
+tap 50 125
+wait 40
+snap f0538
+wait 600
+snap f0539
+wait 3000
+snap f0540
+tap 80 136
+wait 40
+snap f0541
+wait 600
+snap f0542
+wait 3000
+snap f0543
+tap 80 135
+wait 40
+snap f0544
+wait 600
+snap f0545
+wait 3000
+snap f0546
+tap 80 136
+wait 40
+snap f0547
+wait 600
+snap f0548
+wait 3000
+snap f0549
+tap 50 126
+wait 40
+snap f0550
+wait 600
+snap f0551
+wait 2000
+snap f0552
+tap 122 62
+wait 500
+snap f0553
+tap 76 62
+wait 500
+snap f0554
+tap 56 62
+wait 400
+snap f0555
+tap 38 40
+wait 700
+snap f0556
+tap 50 126
+wait 100
+snap f0557
+wait 2000
+snap f0558
+tap 58 70
+wait 700
+snap f0559
+tap 38 40
+wait 700
+snap f0560
+tap 112 126
+wait 100
+snap f0561
+wait 1500
+snap f0562
+tap 80 138
+wait 700
+snap f0563
+tap 110 126
+wait 40
+snap f0564
+wait 600
+snap f0565
+wait 3000
+snap f0566
+tap 80 136
+wait 40
+snap f0567
+wait 600
+snap f0568
+wait 3000
+snap f0569
+tap 80 60
+snap f0570
+wait 40
+snap f0571
+wait 500
+snap f0572
+wait 1500
+snap f0573
+tap 80 60
+snap f0574
+wait 40
+snap f0575
+wait 500
+snap f0576
+tap 140 116
+wait 40
+snap f0577
+wait 1000
+snap f0578
+tap 141 98
+wait 40
+snap f0579
+wait 1000
+snap f0580
+tap 38 40
+wait 700
+snap f0581
+tap 80 128
+wait 700
+snap f0582
+wait 3000
+snap f0583
+tap 84 74
+wait 700
+snap f0584
+tap 30 40
+wait 700
+snap f0585
+tap 80 134
+wait 40
+snap f0586
+wait 600
+snap f0587
+wait 2500
+snap f0588
+tap 82 134
+wait 40
+snap f0589
+wait 600
+snap f0590
+wait 2500
+snap f0591
+tap 82 134
+wait 40
+snap f0592
+wait 3000
+snap f0593
+tap 82 134
+wait 40
+snap f0594
+wait 3000
+snap f0595
+tap 82 134
+wait 40
+snap f0596
+wait 3000
+snap f0597
+tap 82 134
+wait 40
+snap f0598
+wait 3000
+snap f0599
+tap 82 134
+wait 40
+snap f0600
+wait 3000
+snap f0601
+tap 82 134
+wait 40
+snap f0602
+wait 3000
+snap f0603
+tap 114 78
+wait 40
+snap f0604
+wait 3000
+snap f0605
+tap 82 134
+wait 40
+snap f0606
+wait 3000
+snap f0607
+tap 50 82
+wait 40
+snap f0608
+wait 3000
+snap f0609
+tap 82 131
+wait 40
+snap f0610
+wait 3000
+snap f0611
+tap 82 131
+wait 40
+snap f0612
+wait 3000
+snap f0613
+tap 82 131
+wait 40
+snap f0614
+wait 3000
+snap f0615
+down 40 80
+snap f0616
+move 44 80
+snap f0617
+move 60 82
+snap f0618
+move 100 90
+snap f0619
+move 140 95
+snap f0620
+up
+snap f0621
+wait 200
+snap f0622
+tap 80 80
+wait 40
+snap f0623
+wait 500
+snap f0624
+down 70 95
+move 74 90
+snap f0625
+move 72 60
+snap f0626
+up
+snap f0627
+wait 300
+snap f0628
+tap 40 70
+tap 95 90
+wait 40
+snap f0629
+wait 300
+snap f0630
+tap 28 40
+wait 800
+snap f0631
+wait 2000
+snap f0632
+tap 82 134
+wait 1500
+snap f0633
+down 80 60
+move 80 65
+snap f0634
+move 82 90
+snap f0635
+move 82 120
+snap f0636
+up
+snap f0637
+wait 200
+snap f0638
+tap 80 85
+wait 40
+snap f0639
+wait 600
+snap f0640
+wait 3000
+snap f0641
+tap 82 132
+wait 40
+snap f0642
+wait 3000
+snap f0643
+tap 82 132
+wait 40
+snap f0644
+wait 3000
+snap f0645
+tap 82 132
+wait 40
+snap f0646
+wait 3000
+snap f0647
+tap 110 62
+wait 40
+snap f0648
+wait 3000
+snap f0649
+tap 55 64
+wait 40
+snap f0650
+wait 3000
+snap f0651
+tap 82 132
+wait 40
+snap f0652
+wait 3000
+snap f0653
+tap 110 62
+wait 40
+snap f0654
+wait 3000
+snap f0655
+tap 55 64
+wait 40
+snap f0656
+wait 3000
+snap f0657
+tap 82 132
+wait 40
+snap f0658
+wait 3000
+snap f0659
+tap 80 132
+wait 300
+snap f0660
+wait 1500
+snap f0661
+tap 95 90
+wait 300
+snap f0662
+tap 55 36
+wait 40
+snap f0663
+wait 600
+snap f0664
+wait 2500
+snap f0665
+tap 82 132
+wait 40
+snap f0666
+wait 3000
+snap f0667
+tap 82 132
+wait 40
+snap f0668
+wait 3000
+snap f0669
+tap 82 132
+wait 40
+snap f0670
+wait 3000
+snap f0671
+tap 82 132
+wait 40
+snap f0672
+wait 3000
+snap f0673
+tap 82 132
+wait 40
+snap f0674
+wait 3000
+snap f0675
+tap 82 132
+wait 40
+snap f0676
+wait 3000
+snap f0677
+tap 120 85
+wait 40
+snap f0678
+wait 1500
+snap f0679
+tap 80 85
+wait 40
+snap f0680
+wait 200
+snap f0681
+wait 2500
+snap f0682
+tap 40 85
+wait 40
+snap f0683
+wait 500
+snap f0684
+wait 2500
+snap f0685
+tap 122 85
+wait 40
+snap f0686
+wait 1500
+snap f0687
+tap 78 82
+wait 40
+snap f0688
+wait 1500
+snap f0689
+tap 38 85
+wait 40
+snap f0690
+wait 3000
+snap f0691
+tap 82 132
+wait 40
+snap f0692
+wait 3000
+snap f0693
+tap 82 132
+wait 40
+snap f0694
+wait 3000
+snap f0695
+tap 82 132
+wait 40
+snap f0696
+wait 3000
+snap f0697
+tap 131 66
+wait 40
+snap f0698
+wait 500
+snap f0699
+tap 106 43
+wait 40
+snap f0700
+wait 500
+snap f0701
+down 131 66
+move 120 66
+move 90 66
+snap f0702
+up
+snap f0703
+wait 200
+snap f0704
+wait 800
+snap f0705
+tap 132 84
+wait 40
+snap f0706
+wait 200
+snap f0707
+wait 1000
+snap f0708
+tap 112 116
+snap f0709
+wait 40
+snap f0710
+wait 300
+snap f0711
+tap 83 106
+snap f0712
+wait 300
+snap f0713
+tap 84 90
+wait 40
+snap f0714
+wait 300
+snap f0715
+tap 80 138
+wait 300
+snap f0716
+tap 95 44
+wait 300
+snap f0717
+tap 106 60
+wait 300
+snap f0718
+tap 120 112
+wait 300
+snap f0719
+tap 132 95
+wait 300
+snap f0720
+tap 116 66
+wait 40
+snap f0721
+wait 300
+snap f0722
+wait 1000
+snap f0723
+wait 2000
+snap f0724
+tap 54 81
+wait 400
+snap f0725
+tap 38 91
+wait 400
+snap f0726
+tap 30 106
+wait 40
+snap f0727
+wait 200
+snap f0728
+wait 600
+snap f0729
+wait 2000
+snap f0730
+tap 82 132
+wait 40
+snap f0731
+wait 3000
+snap f0732
+tap 82 132
+wait 40
+snap f0733
+wait 520
+snap f0734
+wait 40
+snap f0735
+wait 40
+snap f0736
+wait 40
+snap f0737
+wait 40
+snap f0738
+wait 40
+snap f0739
+wait 40
+snap f0740
+wait 40
+snap f0741
+wait 40
+snap f0742
+wait 40
+snap f0743
+wait 40
+snap f0744
+wait 40
+snap f0745
+wait 40
+snap f0746
+wait 1000
+snap f0747
+tap 80 132
+wait 40
+snap f0748
+wait 600
+snap f0749
+wait 2500
+snap f0750
+tap 28 38
+wait 500
+snap f0751
+tap 80 132
+wait 40
+snap f0752
+tap 28 38
+wait 40
+snap f0753
+wait 200
+snap f0754
+wait 700
+snap f0755
+tap 80 132
+wait 1500
+snap f0756
+down 73 104
+snap f0757
+wait 40
+up
+snap f0758
+wait 40
+snap f0759
+wait 80
+snap f0760
+wait 300
+snap f0761
+tap 46 80
+wait 60
+tap 46 80
+wait 60
+tap 46 80
+wait 100
+snap f0762
+tap 44 107
+wait 60
+tap 44 107
+wait 100
+snap f0763
+tap 98 82
+wait 100
+snap f0764
+tap 98 107
+wait 100
+tap 98 107
+wait 100
+tap 98 107
+wait 100
+snap f0765
+tap 98 55
+wait 100
+snap f0766
+tap 98 54
+wait 40
+snap f0767
+wait 200
+snap f0768
+wait 1000
+snap f0769
+wait 2500
+snap f0770
+tap 80 137
+wait 40
+snap f0771
+wait 3000
+snap f0772
+tap 80 132
+wait 40
+snap f0773
+wait 3000
+snap f0774
+tap 80 132
+wait 40
+snap f0775
+wait 3000
+snap f0776
+tap 120 85
+wait 40
+snap f0777
+wait 500
+snap f0778
+tap 80 130
+wait 40
+snap f0779
+wait 500
+snap f0780
+wait 2500
+snap f0781
+tap 45 85
+wait 300
+snap f0782
+tap 80 130
+wait 40
+snap f0783
+wait 600
+snap f0784
+wait 2500
+snap f0785
+tap 80 132
+wait 40
+snap f0786
+wait 3000
+snap f0787
+tap 80 132
+wait 40
+snap f0788
+wait 3000
+snap f0789
+tap 80 132
+wait 40
+snap f0790
+wait 3000
+snap f0791
+tap 80 132
+wait 40
+snap f0792
+wait 3000
+snap f0793
+tap 80 132
+wait 40
+snap f0794
+wait 500
+snap f0795
+wait 1000
+snap f0796
+wait 1500
+snap f0797
+wait 1500
+snap f0798
+tap 60 104
+wait 300
+snap f0799
+wait 1700
+snap f0800
+tap 46 132
+wait 300
+snap f0801
+tap 114 132
+wait 300
+snap f0802
+wait 1000
+snap f0803
+tap 82 132
+wait 40
+snap f0804
+wait 500
+snap f0805
+wait 1000
+snap f0806
+wait 1500
+snap f0807
+wait 1500
+snap f0808
+down 118 78
+move 110 78
+snap f0809
+move 60 78
+snap f0810
+up
+snap f0811
+wait 500
+snap f0812
+tap 80 132
+wait 300
+snap f0813
+tap 56 100
+wait 100
+snap f0814
+wait 2500
+snap f0815
+tap 80 132
+wait 40
+snap f0816
+wait 500
+snap f0817
+wait 1000
+snap f0818
+wait 2500
+snap f0819
+tap 98 104
+wait 40
+snap f0820
+wait 500
+snap f0821
+tap 80 132
+wait 300
+snap f0822
+wait 2500
+snap f0823
+tap 60 104
+wait 40
+snap f0824
+wait 500
+snap f0825
+tap 80 132
+wait 40
+snap f0826
+wait 500
+snap f0827
+wait 1000
+snap f0828
+wait 2500
+snap f0829
+tap 143 96
+wait 700
+snap f0830
+tap 130 42
+wait 1500
+snap f0831
+tap 104 78
+wait 300
+snap f0832
+wait 2000
+snap f0833
+tap 80 132
+wait 700
+snap f0834
+wait 2500
+snap f0835
+tap 80 132
+wait 40
+snap f0836
+wait 3000
+snap f0837
+tap 80 132
+wait 40
+snap f0838
+wait 3000
+snap f0839
+wait 5000
+snap f0840
+tap 52 114
+wait 300
+snap f0841
+wait 2500
+down 72 95
+move 60 85
+snap f0842
+move 50 60
+snap f0843
+up
+snap f0844
+wait 500
+snap f0845
+tap 45 80
+wait 40
+snap f0846
+wait 500
+snap f0847
+tap 112 80
+wait 40
+snap f0848
+wait 1000
+snap f0849
+tap 107 114
+wait 40
+snap f0850
+wait 500
+snap f0851
+wait 2500
+tap 54 114
+wait 40
+snap f0852
+wait 500
+snap f0853
+wait 1500
+snap f0854
+tap 107 114
+wait 40
+snap f0855
+wait 1000
+snap f0856
+wait 2500
+snap f0857
+tap 45 80
+wait 400
+snap f0858
+tap 107 114
+wait 40
+snap f0859
+wait 1000
+snap f0860
+wait 2500
+snap f0861
+tap 80 132
+wait 40
+snap f0862
+wait 3000
+snap f0863
+tap 80 126
+wait 40
+snap f0864
+wait 500
+snap f0865
+wait 2500
+tap 58 102
+wait 40
+snap f0866
+wait 500
+snap f0867
+tap 80 126
+wait 40
+snap f0868
+wait 1000
+snap f0869
+wait 2500
+snap f0870
+tap 60 50
+wait 300
+snap f0871
+wait 2500
+tap 98 90
+wait 300
+snap f0872
+wait 2500
+snap f0873
+tap 62 97
+wait 40
+snap f0874
+wait 1000
+snap f0875
+wait 2500
+snap f0876
+tap 80 130
+wait 40
+snap f0877
+wait 3000
+snap f0878
+tap 100 130
+wait 300
+snap f0879
+wait 2500
+tap 60 130
+wait 40
+snap f0880
+wait 3000
+snap f0881
+tap 80 132
+wait 40
+snap f0882
+wait 3000
+snap f0883
+tap 80 132
+wait 40
+snap f0884
+wait 3000
+snap f0885
+down 80 110
+move 95 110
+snap f0886
+move 120 110
+snap f0887
+up
+snap f0888
+tap 108 60
+wait 300
+snap f0889
+wait 2500
+snap f0890
+tap 45 97
+wait 40
+snap f0891
+wait 1500
+snap f0892
+tap 108 60
+wait 40
+snap f0893
+wait 1500
+snap f0894
+wait 1500
+snap f0895
+tap 80 132
+wait 40
+snap f0896
+wait 3000
+snap f0897
+tap 80 132
+wait 40
+snap f0898
+wait 3000
+snap f0899
+tap 80 132
+wait 40
+snap f0900
+wait 3000
+snap f0901
+tap 80 132
+wait 40
+snap f0902
+wait 3000
+snap f0903
+tap 70 60
+wait 300
+snap f0904
+wait 1500
+snap f0905
+tap 92 90
+wait 300
+snap f0906
+wait 2500
+snap f0907
+tap 80 136
+wait 40
+snap f0908
+wait 3000
+snap f0909
+tap 40 112
+wait 300
+snap f0910
+wait 2500
+tap 123 112
+wait 300
+snap f0911
+wait 2500
+snap f0912
+tap 82 112
+wait 40
+snap f0913
+wait 600
+snap f0914
+wait 2500
+snap f0915
+tap 80 132
+wait 40
+snap f0916
+wait 3000
+snap f0917
+tap 80 132
+wait 40
+snap f0918
+wait 3000
+snap f0919
+tap 100 134
+wait 40
+snap f0920
+wait 3000
+snap f0921
+tap 80 132
+wait 40
+snap f0922
+wait 3000
+snap f0923
+tap 80 132
+wait 40
+snap f0924
+wait 3000
+snap f0925
+tap 80 132
+wait 40
+snap f0926
+wait 3000
+snap f0927
+tap 80 58
+wait 300
+snap f0928
+wait 2500
+tap 114 122
+wait 100
+snap f0929
+tap 60 60
+wait 300
+snap f0930
+tap 47 122
+wait 100
+snap f0931
+tap 60 92
+wait 300
+snap f0932
+wait 1500
+snap f0933
+wait 1500
+snap f0934
+tap 80 132
+wait 3000
+snap f0935
+tap 80 132
+wait 40
+snap f0936
+wait 3000
+snap f0937
+tap 80 132
+wait 300
+snap f0938
+wait 2500
+snap f0939
+tap 80 100
+wait 300
+snap f0940
+wait 1500
+tap 25 100
+wait 300
+snap f0941
+wait 1500
+tap 107 100
+wait 300
+snap f0942
+wait 1500
+tap 134 100
+wait 300
+snap f0943
+wait 1500
+snap f0944
+tap 80 132
+wait 300
+snap f0945
+wait 3000
+snap f0946
+tap 102 130
+wait 40
+snap f0947
+wait 600
+snap f0948
+wait 2500
+snap f0949
+tap 80 132
+wait 40
+snap f0950
+wait 3000
+snap f0951
+tap 80 132
+wait 40
+snap f0952
+wait 3000
+snap f0953
+tap 80 132
+wait 40
+snap f0954
+wait 3000
+snap f0955
+tap 60 130
+wait 40
+snap f0956
+wait 3000
+snap f0957
+tap 80 132
+wait 40
+snap f0958
+wait 3000
+snap f0959
+tap 80 132
+wait 40
+snap f0960
+wait 3000
+snap f0961
+tap 80 132
+wait 40
+snap f0962
+wait 3000
+snap f0963
+down 100 90
+move 60 90
+snap f0964
+up
+tap 48 50
+wait 300
+snap f0965
+wait 1500
+snap f0966
+tap 110 50
+wait 300
+snap f0967
+wait 1500
+tap 80 50
+wait 300
+snap f0968
+wait 1500
+snap f0969
+tap 80 132
+wait 300
+snap f0970
+wait 3000
+snap f0971
+tap 85 90
+wait 40
+snap f0972
+wait 500
+snap f0973
+wait 1000
+snap f0974
+wait 2500
+snap f0975
+tap 80 132
+wait 300
+snap f0976
+wait 3000
+snap f0977
+tap 80 132
+wait 300
+snap f0978
+wait 3000
+snap f0979
+tap 45 122
+wait 300
+snap f0980
+wait 2500
+tap 80 122
+wait 300
+snap f0981
+wait 2500
+tap 114 122
+wait 40
+snap f0982
+wait 1000
+snap f0983
+wait 2500
+snap f0984
+tap 80 132
+wait 300
+snap f0985
+wait 3000
+snap f0986
+tap 48 50
+wait 300
+snap f0987
+tap 85 90
+wait 600
+snap f0988
+tap 80 122
+wait 400
+snap f0989
+tap 112 50
+wait 400
+tap 85 90
+wait 600
+snap f0990
+tap 45 122
+wait 400
+snap f0991
+wait 2000
+snap f0992
+tap 80 132
+wait 3000
+snap f0993
+tap 80 132
+wait 300
+snap f0994
+wait 3000
+snap f0995
+tap 82 50
+wait 600
+snap f0996
+wait 2500
+snap f0997
+tap 80 132
+wait 300
+snap f0998
+wait 3000
+snap f0999
+tap 80 132
+wait 300
+snap f1000
+wait 3000
+snap f1001
+tap 80 132
+wait 300
+snap f1002
+wait 3000
+snap f1003
+tap 28 96
+wait 700
+snap f1004
+tap 50 112
+wait 400
+snap f1005
+wait 2500
+tap 80 137
+wait 3000
+tap 80 132
+wait 300
+snap f1006
+wait 3000
+snap f1007
+tap 80 132
+wait 300
+snap f1008
+wait 3000
+snap f1009
+tap 65 80
+wait 600
+snap f1010
+tap 80 132
+wait 300
+snap f1011
+wait 3000
+snap f1012
+tap 80 132
+wait 300
+snap f1013
+wait 3000
+snap f1014
+tap 80 132
+wait 300
+snap f1015
+wait 3000
+snap f1016
+tap 80 132
+wait 300
+snap f1017
+wait 3000
+snap f1018
+tap 80 132
+wait 300
+snap f1019
+wait 3000
+snap f1020
+tap 80 104
+wait 300
+snap f1021
+wait 2500
+tap 48 134
+wait 300
+snap f1022
+wait 2000
+tap 112 134
+wait 300
+snap f1023
+wait 2000
+snap f1024
+tap 80 132
+wait 300
+snap f1025
+wait 2500
+tap 80 104
+wait 300
+snap f1026
+tap 80 132
+wait 300
+snap f1027
+wait 3000
+snap f1028
+tap 80 12
+wait 1000
+snap f1029
+wait 600000
+snap f1030
+tap 80 67
+wait 1500
+snap f1031
+wait 1000
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 104 78
+wait 300
+snap f1032
+wait 2000
+snap f1033
+tap 48 134
+wait 300
+snap f1034
+wait 2000
+tap 112 134
+wait 300
+snap f1035
+wait 2000
+snap f1036
+tap 80 132
+wait 300
+snap f1037
+wait 2500
+tap 80 104
+wait 300
+snap f1038
+tap 80 132
+wait 300
+snap f1039
+wait 3000
+snap f1040
+tap 80 104
+wait 400
+snap f1041
+wait 1000
+tap 80 132
+wait 300
+snap f1042
+wait 3000
+snap f1043
+wait 100
+snap f1044
+tap 80 104
+wait 400
+snap f1045
+wait 1000
+tap 80 132
+wait 300
+snap f1046
+wait 3000
+snap f1047
+tap 115 104
+wait 400
+snap f1048
+wait 1000
+tap 80 132
+wait 300
+snap f1049
+wait 3000
+snap f1050
+wait 100
+snap f1051
+tap 115 85
+wait 300
+snap f1052
+wait 2500
+snap f1053
+tap 80 132
+wait 300
+snap f1054
+wait 3000
+snap f1055
+tap 80 132
+wait 300
+snap f1056
+wait 3000
+snap f1057
+tap 80 132
+wait 300
+snap f1058
+wait 3000
+snap f1059
+tap 80 132
+wait 300
+snap f1060
+wait 3000
+snap f1061
+tap 80 132
+wait 300
+snap f1062
+wait 3000
+snap f1063
+tap 80 132
+wait 300
+snap f1064
+wait 3000
+snap f1065
+tap 80 132
+wait 300
+snap f1066
+wait 3000
+snap f1067
+tap 126 80
+wait 300
+snap f1068
+wait 1500
+snap f1069
+tap 80 132
+wait 300
+snap f1070
+wait 3000
+snap f1071
+tap 80 132
+wait 300
+snap f1072
+wait 3000
+snap f1073
+tap 80 132
+wait 300
+snap f1074
+wait 3000
+snap f1075
+tap 104 78
+wait 800
+snap f1076
+tap 80 104
+wait 1500
+snap f1077
+tap 28 38
+wait 800
+snap f1078
+tap 132 38
+wait 800
+snap f1079
+tap 80 116
+wait 800
+snap f1080
+wait 1500
+snap f1081
+tap 80 12
+wait 1000
+snap f1082
+tap 80 67
+wait 1500
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 104 78
+wait 1500
+tap 132 38
+wait 800
+snap f1083
+tap 80 134
+wait 800
+snap f1084
+tap 80 107
+wait 1500
+snap f1085
+wait 1500
+snap f1086
+tap 80 132
+wait 80
+snap f1087
+tap 80 60
+wait 40
+snap f1088
+wait 500
+tap 80 132
+wait 80
+snap f1089
+tap 80 60
+wait 600
+tap 80 132
+wait 700
+snap f1090
+tap 80 60
+wait 600
+tap 80 132
+wait 700
+snap f1091
+tap 80 60
+wait 600
+tap 80 132
+wait 700
+snap f1092
+tap 80 60
+wait 600
+tap 80 132
+wait 700
+snap f1093
+tap 52 121
+wait 600
+snap f1094
+tap 80 121
+wait 800
+tap 80 130
+wait 1500
+tap 80 132
+wait 1500
+snap f1095
+down 60 80
+move 66 82
+move 80 90
+move 110 95
+up
+wait 400
+snap f1096
+tap 132 38
+wait 800
+tap 28 38
+wait 1500
+snap f1097
+tap 132 38
+wait 800
+tap 80 107
+wait 1500
+snap f1098
+tap 30 98
+wait 2500
+snap f1099
+wait 1500
+snap f1100
+tap 50 126
+wait 1000
+tap 112 126
+wait 800
+snap f1101
+wait 1500
+snap f1102
+reboot
+wait 2500
+snap f1103
+tap 80 67
+wait 1500
+snap f1104
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 96 138
+wait 600
+tap 104 78
+wait 1500
+snap f1105
+tap 50 126
+wait 1000
+tap 112 126
+wait 800
+tap 50 126
+wait 1500
+snap f1106
+tap 40 46
+wait 1500
+snap f1107
+tap 80 48
+wait 800
+tap 80 48
+wait 800
+snap f1108
+tap 35 112
+wait 800
+snap f1109
+wait 2500
+snap f1110
+tap 34 40
+wait 1000
+tap 80 48
+wait 1000
+snap f1111
+tap 32 104
+wait 800
+snap f1112
+wait 2000
+snap f1113
+tap 80 136
+wait 2000
+snap f1114
+tap 40 105
+wait 1000
+snap f1115
+wait 2500
+snap f1116
+tap 80 136
+wait 1500
+snap f1117
+tap 70 46
+wait 2000
+snap f1118
+tap 80 136
+wait 1500
+snap f1119
