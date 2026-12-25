@@ -45,6 +45,12 @@ send a pull request. If you are stuck, open an issue.
 Bluetooth LE is on the board but no app uses it yet: two devices near each other
 could let pets meet, play together or trade stickers.
 
+## Accessories
+
+The board's 4-pin I2C socket (GND, 3V3, SCL, SDA) is the way in for extra hardware: no other pin is free. It is the same
+bus as touch, so an accessory needs an address of its own (see the table above; `0x24` is the NFC reader's) and must
+never hold a line. A [handheld controller](../accessories/handheld/) with a stick and two buttons is at `0x42`.
+
 ## Pins that matter
 
 | Signal | Where |
