@@ -121,7 +121,25 @@ void Game::report() {
   maps_ = resets_ = stretched_ = 0;
 }
 
+void Game::stepDone() {
+  if (step_.number && recording())
+    telemetry::emit(svc_, "dawn_step", {P("game", name()), P("mode", tilted_ ? "tilt" : "tap"), P("quest", step_.quest),
+      P("step", step_.number), P("secs", step_.ms / 1000), P("tries", step_.tries), P("job", step_.job)});
+  step_ = {};
+}
+
+// A step ends when its last action lands, not when the party after it is over.
+void Game::stepStats(uint32_t dt) {
+  const River& r = state_.river;
+  const int number = state_.phase == VOYAGE && !r.arrived() ? r.board : 0;
+  if (number != step_.number) stepDone();
+  if (!number) return;
+  step_ = {"river", r.job[party_.selfIndex()] == STEER ? "steer" : "water", number, r.tries,
+           step_.ms + std::min<uint32_t>(dt, 66)};
+}
+
 void Game::finish(const char* result) {
+  stepDone();
   if (!recording()) return;
   report();
   for (int i = 0; i <= ZONES; ++i) controls(i);

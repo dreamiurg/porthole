@@ -121,6 +121,7 @@ struct Board {
     stored = past(rng, flash.book);
     if (stored && has(flash.book, WOODS, 2))
       flash.river = i ? Logbook{{12, 0, 5}, MILL} : Logbook{{12, 10, 0}, FERRY};
+    if (stored) flash.marks = {uint8_t(rng.pct(30) ? RIVER_RIM : 0), (uint8_t)rng.below(BOARDS)};
     seal(flash);
     boot(0);
   }
@@ -150,7 +151,8 @@ struct Board {
     Save s;
     assert(n == sizeof s);
     memcpy(&s, data, sizeof s);
-    assert(os::save::mine(&s, sizeof s, MAGIC, 2) && good(s.book) && s.river.valid());
+    assert(os::save::mine(&s, sizeof s, MAGIC, SAVE_VERSION) && good(s.book) && s.river.valid() && s.marks.valid());
+    assert((s.marks.rims & flash.marks.rims) == flash.marks.rims);
     for (int i = 0; i < 3; ++i) assert(s.river.clear[i] >= flash.river.clear[i]);
     if (flash.river.ending) assert(s.river.ending == flash.river.ending);
     if (stored && !holds(s.book, flash.book)) {
@@ -196,7 +198,8 @@ struct Board {
       return;
     }
     if (on("dawn_river")) {
-      tap(rng.range(16, 144), rng.range(40, 125));
+      if (rng.pct(30)) tap(80, 118);  // the gate
+      else tap(rng.range(16, 144), rng.range(40, 125));
       return;
     }
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
@@ -343,7 +346,8 @@ bool settle(Room& r) {
 // The first ending belongs to the profile and can differ.
 bool sharedProgress(const Save& a, const Save& b) {
   return !memcmp(&a.book, &b.book, sizeof a.book) &&
-         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear);
+         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear) &&
+         !memcmp(&a.marks, &b.marks, sizeof a.marks);
 }
 
 void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {

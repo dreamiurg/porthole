@@ -70,7 +70,9 @@ void steps(int done, int total) {
 }
 
 bool Game::Frame::validTrial() const {
-  if (cmd.motion == VOTE && (phase != FIELD || cmd.x < 1 || cmd.x > 7)) return false;
+  // A vote names a quest on the map, or a job on the river.
+  const int choices = phase == FIELD ? 7 : phase == VOYAGE ? SLUICE : 0;
+  if (cmd.motion == VOTE && (cmd.x < 1 || cmd.x > choices)) return false;
   if (phase != TRIAL && phase != REWARD) return true;
   const int i = bellIndex(book.zone);
   if (i <= 0 || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;

@@ -38,6 +38,6 @@ radio in the room could read them.
 | Rally | for a second on the first race's how-to card, and while its track cards, their menus or a race together are open | profile name, avatar, the race, the kid's hidden difficulty level per track |
 | Tangle | in its lobby and a match together | profile name, avatar, the match |
 | Tangle | on the how-to card, through the first match after it, and on the title once another board was heard | that a board is here, with no name |
-| Dawn | from choosing Tap or Tilt until leaving the pair | the area, both animals' places, steering and bell choices, shared quest progress (stage, timers, bun position, carrier, gate, path, switches, river board, route votes and checkpoints) and the pair's merged finds, with no name or avatar |
+| Dawn | from choosing Tap or Tilt until leaving the pair | the area, both animals' places, steering and bell choices, shared quest progress (stage, timers, bun position, carrier, gate, path, switches, river trip board, house place, water, jobs, wrong tries, boards done before and gold rims) and the pair's merged finds, with no name or avatar |
 
 There is no switch for playing together: the radio is on only in these moments.

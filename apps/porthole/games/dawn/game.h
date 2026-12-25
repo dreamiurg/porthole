@@ -85,13 +85,14 @@ class Game final : public App {
     } bun;
     Trial trial;
     Logbook log;
+    Marks marks;
     River river;
     bool validRiver() const;
     bool validBun() const;
     bool validTrial() const;
     bool validPoses() const;
   };
-  static_assert(sizeof(Frame) == 118 && sizeof(Frame) <= party::PAYLOAD);
+  static_assert(sizeof(Frame) == 98 && sizeof(Frame) <= party::PAYLOAD);
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
@@ -110,6 +111,13 @@ class Game final : public App {
     Point anchor{};
     uint32_t still = 0, aimMs = 0;
   } walk_;
+  // The board or pile being played, for dawn_step.
+  struct Step {
+    const char* quest;
+    const char* job;
+    int number = 0, tries = 0;
+    uint32_t ms = 0;
+  } step_{};
   Point camera() const;
   static bool valid(const void* payload, uint16_t len);
   void show(Page page);
@@ -126,11 +134,11 @@ class Game final : public App {
   int friendVote() const;
   bool agreed() const;
   void beginBell(Zone z);
-  void embark(Route route, int completed);
+  void embark();
   void paddle(uint32_t dt);
-  void voteAtDock(Touch tap);
+  void obeyCrew();
+  void creditBoard();
   void riverTouch(const Input& in);
-  void riverTap(Touch tap);
   const char* drawVoyage() const;
   void advanceTrial(uint32_t dt);
   const char* drawTrial() const;
@@ -157,6 +165,7 @@ class Game final : public App {
   void change(Phase phase);
   void publish();
   void progress(const Book& before, uint32_t dt);
+  void keepMarks();
   const char* stopReason() const;
   bool recording() const;
   void pairing(bool ready);
@@ -166,6 +175,8 @@ class Game final : public App {
   void gains(const Book& before);
   void controls(int area);
   void report();
+  void stepStats(uint32_t dt);
+  void stepDone();
   void finish(const char* result);
   void flash(int spot);
   int nearDoor() const;
