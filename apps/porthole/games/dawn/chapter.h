@@ -14,15 +14,29 @@ struct Book {
   uint8_t awake = 0;
   Quest quest = MORNING;
 };
+// Quests that explain themselves. A gold rim is for good; the river's boards start over once the house is home.
+enum Rim : uint8_t { RIVER_RIM = 1 };
+struct Marks {
+  uint8_t rims, river;
+  bool valid() const { return river < BOARDS; }
+  void merge(const Marks& other) {
+    rims |= other.rims;
+    if (other.river > river) river = other.river;
+  }
+};
 struct Save {
   os::save::Head head{};
   Book book{};
   Logbook river{};
+  Marks marks{};
+  Job job = NO_JOB;  // this player's on the last river trip
+  uint8_t spare = 0;
   uint32_t crc = 0;
 };
-constexpr size_t SAVE_V1_SIZE = 44;
-static_assert(offsetof(Save, river) == SAVE_V1_SIZE - 4 && sizeof(Save) == 48);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
+constexpr uint16_t SAVE_VERSION = 3;
+constexpr size_t SAVE_V1_SIZE = 44, SAVE_V2_SIZE = 48;
+static_assert(offsetof(Save, river) == SAVE_V1_SIZE - 4 && offsetof(Save, marks) == SAVE_V2_SIZE - 4 && sizeof(Save) == 52);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, SAVE_VERSION); }
 constexpr unsigned ALL = (1 << ZONES) - 1;
 constexpr unsigned FOOD = 0x1c, FAMILY = 0xe0, FIREFLIES = 0xf00, COINS = 0x7000;
 constexpr Zone BELLS[] = {BAKERY, WOODS, RUINS, MINE, ECHO, LAKE};

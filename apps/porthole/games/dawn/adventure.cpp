@@ -77,7 +77,7 @@ void Game::simulate(uint32_t dt) {
     return advanceTrial(std::min<uint32_t>(dt, 66));
   if (state_.phase == VOYAGE) return paddle(std::min<uint32_t>(dt, 66));
   if (agreed()) {
-    if (input_.x == 7) return embark(FORK, state_.log.clear[FORK]);
+    if (input_.x == 7) return embark();
     return beginBell(BELLS[input_.x - 1]);
   }
   if (state_.phase == FIELD && state_.request != peer_.request) {

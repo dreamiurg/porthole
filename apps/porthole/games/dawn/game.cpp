@@ -8,8 +8,25 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 6;
+constexpr uint8_t VERSION = 7;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
+
+// Every release's save, with what it did not know yet left at none.
+Save opened(const void* data, size_t len) {
+  os::save::Head head;
+  if (!os::save::mine(data, len, MAGIC, SAVE_VERSION, &head)) return {};
+  constexpr size_t SIZES[] = {0, SAVE_V1_SIZE, SAVE_V2_SIZE, sizeof(Save)};
+  if (head.version > SAVE_VERSION || len != SIZES[head.version]) return {};
+  uint8_t raw[sizeof(Save)]{};
+  memcpy(raw, data, len - sizeof(uint32_t));  // fields are only ever added in front of the crc
+  Save s;
+  memcpy(&s, raw, sizeof s);
+  if (!good(s.book)) return {};
+  if (!s.river.valid()) s.river = {};
+  if (!s.marks.valid()) s.marks.river = 0;
+  if (s.job > SLUICE) s.job = NO_JOB;
+  return s;
+}
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -33,14 +50,7 @@ void Game::enter(const AppEnter& e) {
   for (int i = 0; e.saves && e.who && e.all && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
     const SaveSlot& slot = e.saves[i];
-    os::save::Head head;
-    if (!os::save::mine(slot.data, slot.len, MAGIC, 2, &head)) break;
-    if (head.version == 1 && slot.len == SAVE_V1_SIZE)
-      memcpy(&save_.book, (const uint8_t*)slot.data + offsetof(Save, book), sizeof save_.book);
-    else if (head.version == 2 && slot.len == sizeof(Save))
-      memcpy(&save_, slot.data, sizeof save_);
-    if (!good(save_.book)) save_ = {};
-    if (!save_.river.valid()) save_.river = {};
+    save_ = opened(slot.data, slot.len);
   }
   show(PICK);
 }
@@ -148,6 +158,7 @@ void Game::start() {
   if (!party_.selfIndex()) {
     combine(state_.book, peer_.book);
     state_.log.merge(peer_.log);
+    state_.marks.merge(peer_.marks);
     arrive(state_.book.zone, -1);
   }
   if (!state_.epoch) return;
@@ -188,6 +199,7 @@ void Game::pair(const Input& in, uint32_t dt) {
     state_ = peer_ = {};
     state_.book = save_.book;
     state_.log = save_.river;
+    state_.marks = save_.marks;
     input_ = {};
     trips_ = map_ = false;
     request_ = 0;
@@ -202,6 +214,7 @@ void Game::pair(const Input& in, uint32_t dt) {
   } else step(in, dt, epoch, ms_ - other.heardMs);
   if (page_ == PLAY) progress(playing ? before : state_.book, dt);
   if (playing && page_ == PLAY && epoch == state_.epoch) sample(dt);
+  if (page_ == PLAY) stepStats(dt);
   send();
 }
 
@@ -278,11 +291,23 @@ void Game::control(const Input& in, uint32_t dt) {
   }
 }
 
+// The host's board count goes back to zero when the house is home. The rims never go.
+void Game::keepMarks() {
+  Marks now = state_.marks;
+  now.rims |= save_.marks.rims;
+  const Job job = state_.phase == VOYAGE && state_.river.board ? state_.river.job[party_.selfIndex()] : save_.job;
+  if (!memcmp(&now, &save_.marks, sizeof now) && job == save_.job) return;
+  save_.marks = now;
+  save_.job = job;
+  dirty_ = urgent_ = true;
+}
+
 void Game::progress(const Book& before, uint32_t dt) {
   const Book& b = state_.book;
   const auto previous = save_.river;
   save_.river.merge(state_.log);
   if (memcmp(&previous, &save_.river, sizeof previous)) dirty_ = urgent_ = true;
+  keepMarks();
   if ((state_.phase == FIELD || state_.phase >= GROVE) &&
       distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
     stretched_ += std::min<uint32_t>(dt, 66);

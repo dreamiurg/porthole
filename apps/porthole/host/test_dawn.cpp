@@ -131,7 +131,7 @@ static Save checkpoint(Game& game) {
   size_t n;
   assert(!game.takeSave(&data, &n, false));
   assert(game.takeSave(&data, &n, true));
-  assert(n == sizeof(Save) && os::save::mine(data, n, MAGIC, 2));
+  assert(n == sizeof(Save) && os::save::mine(data, n, MAGIC, SAVE_VERSION));
   return *(const Save*)data;
 }
 
@@ -343,53 +343,87 @@ struct Pair {
     tap(2, 36, 35); tap(2, 80, 125);
     both("dawn_river");
   }
-  void oldBook() {
-    // A v1 profile with the original House stamp. It still starts at the first bend.
-    uint8_t v1[44]{};
-    v1[8 + 2 * WOODS] = 2;
-    v1[32] = 1 << VILLAGE;
-    os::save::seal(v1, sizeof v1, MAGIC, 1);
+  // Puts a save on one board, as its own release wrote it.
+  void load(int seat, const void* data, size_t n) {
     const Profile kid{};
-    const SaveSlot old{v1, sizeof v1};
+    const SaveSlot old{data, n};
     AppEnter e{&kid, &kid, &old, 1};
-    e.svc = ownLeft.svc();
-    a.enter(e);
-    goRiver();
-    tap(0, 116, 47); tap(0, 44, 93); tap(0, 68, 93);
-    assert(checkpoint(a).river.clear[FORK] == 0);
-    tap(1, 145, 82); tap(0, 68, 93);
-    tap(0, 92, 93); tap(0, 92, 70); tap(0, 116, 70); tap(0, 116, 47, 90);
+    e.svc = (seat ? ownRight : ownLeft).svc();
+    (seat ? b : a).enter(e);
+  }
+  void swapJobs() {
+    both("dawn_river");
+    tap(2, 80, 90);
+    tap(2, 50, 70, 90);
+  }
+  void jobs() {
+    both("dawn_river");
+    tap(2, 80, 90);
+    tap(0, 50, 70);
+    tap(1, 50, 70);  // the same job twice is not a crew
+    tap(1, 110, 70, 90);
+    assert(checkpoint(a).job != checkpoint(b).job);
+  }
+  void gate(int seat) { tap(seat, 80, 118, 30); }
+  void sail(int seat, int x, int y) { tap(seat, x, y, 80); }
+  // The whole trip through the visible controls, wrong tries and all.
+  void bringHome() {
+    const int steer = 0, water = 1;
+    sail(steer, 82, 80);  // aground at low water, then back where it was
+    gate(water);
+    sail(steer, 82, 80);
+    sail(steer, 126, 80); tick(100);
+    assert(checkpoint(a).marks.river == 1 && checkpoint(b).marks.river == 1);
+    sail(steer, 82, 80);  // the roof meets the bridge at high water
+    gate(water);
+    sail(steer, 82, 80); sail(steer, 126, 80); tick(100);
+    sail(steer, 66, 45);
+    sail(steer, 134, 45); gate(water); sail(steer, 134, 45);  // no water is right up here
+    sail(steer, 30, 45); sail(steer, 37, 90); sail(steer, 73, 90);
+    gate(water); sail(steer, 107, 90);
+    gate(water); sail(steer, 143, 90); tick(100);
+    sail(steer, 96, 80);
     for (Game* game : {&a, &b}) {
       const auto s = checkpoint(*game);
-      assert(s.river.clear[FORK] == 1 && has(s.book, WOODS, 2));
+      assert(s.marks.rims == RIVER_RIM && !s.marks.river && has(s.book, WOODS, 2) && bells(s.book) == 1);
+    }
+    tick(240);
+    both("dawn_play");
+  }
+  // Saves as the first two releases of Dawn wrote them, byte for byte. Neither may lose a thing.
+  void oldBooks() {
+    uint8_t v1[44]{}, v2[48]{};
+    v1[8 + 2 * WOODS] = v2[8 + 2 * MINE] = 2;
+    v1[32] = v2[32] = 1 << VILLAGE;
+    v2[40] = 12; v2[42] = 5; v2[43] = MILL;
+    os::save::seal(v1, sizeof v1, MAGIC, 1);
+    os::save::seal(v2, sizeof v2, MAGIC, 2);
+    load(0, v1, sizeof v1);
+    load(1, v2, sizeof v2);
+    goRiver();
+    for (Game* game : {&a, &b}) {
+      const auto s = checkpoint(*game);
+      assert(has(s.book, WOODS, 2) && has(s.book, MINE, 2) && bells(s.book) == 2);
+      assert(s.river.clear[FORK] == 12 && s.river.clear[MILL] == 5 && s.river.ending == MILL);
+      assert(!s.marks.rims && !s.marks.river);
     }
   }
-  void fork() {
-    Save slot;
-    slot.river = {{12, 0, 4}, FORK};
-    seal(slot);
-    const Profile kid{};
-    const SaveSlot blob{&slot, sizeof slot};
-    AppEnter e{&kid, &kid, &blob, 1};
-    e.svc = ownRight.svc();
-    b.enter(e);
+  void trip() {
     goRiver();
-    duo(50, 110, 110, 110);
-    tap(0, 110, 110);
-    for (char c : "RURDRURDRULDLU") if (c)
-      tap(c == 'R' || c == 'L', c == 'R' || c == 'D' ? 120 : 40, 117, 10);
-    tick(70);
-    for (Game* game : {&a, &b}) {
-      const auto s = checkpoint(*game);
-      assert(s.river.ending == MILL && s.river.clear[MILL] == 5 && bells(s.book) == 1);
-    }
-    tap(2, 50, 110);
-    tap(2, 50, 110);
-    both("dawn_river");
-    tick(32, 0, 80, 12); tick(44);
+    jobs();
+    bringHome();
+    // The next trip starts over, and each player's first card is the job they did not have.
+    tap(2, 36, 35); tap(2, 80, 125);
+    swapJobs();
+    assert(checkpoint(a).job == SLUICE && checkpoint(b).job == STEER);
+    gate(0); sail(1, 82, 80); sail(1, 126, 80); tick(100);
+    const Marks begun = checkpoint(b).marks;
+    assert(begun.river == 1 && begun.rims == RIVER_RIM);
+    tick(25, 0, 80, 12); tick(25);  // leaving here keeps the boards behind them
     goRiver();
-    tap(2, 110, 110);
-    both("dawn_river");
+    swapJobs();
+    gate(1); sail(0, 82, 80); sail(0, 126, 80); tick(100);
+    assert(checkpoint(a).marks.river == 2 && checkpoint(b).marks.river == 2);
   }
   unsigned mapView() {
     tick(3, 0, 124, 35); tick(20);
@@ -598,51 +632,156 @@ static void visits() {
   telemetry::install(nullptr);
 }
 
-// Each pair names the board and the visible tile (row-major hex) or tide button.
-static void passage(uint8_t stage, const char* route) {
-  River r{stage, stage > 10 ? FERRY : FORK};
-  castOff(r);
-  bool done = false;
-  for (const char* p = route; *p; p += p[2] ? 3 : 2) {
-    assert(!done && validRapids(r));
-    const int seat = p[0] == 'b';
-    const char target = p[1];
-    if (target == '^' || target == 'v') done = steerHouse(r, {seat, target == '^' ? 144 : 16, 80});
+// The trip without screens: S steers to a pool, W works the gate, and each letter waits for the river to settle.
+static River voyage(int board, const char* route) {
+  River r{};
+  r.job[0] = STEER; r.job[1] = SLUICE;
+  launch(r, board);
+  const auto settle = [&] {
+    for (int i = 0; i < 100 && !r.arrived(); ++i) { drift(r, 33); assert(r.valid()); }
+    for (int seat : {0, 1}) { riverView(r, seat, 300); riverStory(r, seat, STEER, 300); }
+  };
+  settle();
+  assert(r.at == 1);
+  for (const char* p = route; *p; ++p) {
+    assert(!r.arrived());
+    if (*p == 'W') riverTap(r, {1, 80, 118});
     else {
-      const int i = target >= 'a' ? 10 + target - 'a' : target - '0';
-      done = steerHouse(r, {seat, 44 + i % 4 * 24, 47 + i / 4 * 23});
+      const auto& to = reach(r).pools[*p - '0'];
+      riverTap(r, {0, to.x, to.bed - 14});
     }
-    drawRapids(r, seat, 300);
+    settle();
   }
-  assert(done);
+  return r;
 }
 
-static void riverTrip() {
-  Pair(false).oldBook();
-  Pair(false).fork();
+static void riverRules() {
+  // Sand needs high water, a bridge needs low water, and a wrong try costs nothing but the way back.
+  assert(voyage(1, "2").at == 1 && voyage(1, "2").tries == 1);
+  assert(voyage(1, "W2").at == 2 && !voyage(1, "W2").tries);
+  assert(voyage(1, "W23").arrived() && voyage(1, "W23").kits() == 1);
+  assert(voyage(2, "2").at == 1 && voyage(2, "2").tries == 1);
+  assert(voyage(2, "W23").arrived() && voyage(2, "W23").kits() == 2);
+  // Sand right under a bridge stops the house at either water. The other channel always goes through.
+  assert(voyage(3, "23W3").at == 2 && voyage(3, "23W3").tries == 2);
+  // Once both have stopped it there, the river points back to the other way.
+  assert(ahead(voyage(3, "2"), 3) && !ahead(voyage(3, "2"), 1));
+  assert(ahead(voyage(3, "23W3"), 1) && !ahead(voyage(3, "23W3"), 3));
+  assert(ahead(voyage(3, "23W31"), 4) && !ahead(voyage(3, "23W31"), 2));
+  assert(voyage(3, "4").at == 4 && voyage(3, "41").at == 4);  // nothing floats back up a fall
+  assert(voyage(3, "23W3145W6").kits() == 3);
+  assert(voyage(3, "4W5W6W7").arrived());
+  assert(voyage(4, "2").arrived() && voyage(4, "2").kits() == 3);
+
+}
+
+static void riverTurns() {
+  // The water waits while the house is over the sand, so nobody can be dropped on it.
+  River r = voyage(1, "W");
+  riverTap(r, {0, 82, 84});
+  while (r.ms < 700) drift(r, 33);
+  riverTap(r, {1, 80, 118});
+  drift(r, 33);
+  assert(!r.high && r.tide == 100);
+  for (int i = 0; i < 100; ++i) drift(r, 33);
+  assert(r.at == 2 && !r.tide && !r.tries);
+  // Each player has one job. The other one's controls do nothing.
+  const River before = r;
+  riverTap(r, {1, 126, 84});
+  riverTap(r, {0, 80, 118});
+  riverTap(r, {0, 32767, -32768});
+  assert(!memcmp(&before, &r, sizeof r));
+
+}
+
+static void riverMarks() {
+  const River before = voyage(1, "");
+  // What a damaged frame could say.
+  for (auto harm : {+[](River& x) { x.board = 5; }, +[](River& x) { x.at = 8; }, +[](River& x) { x.to = 0; x.at = 3; },
+                    +[](River& x) { x.job[1] = STEER; }, +[](River& x) { x.tide = 101; }, +[](River& x) { x.ms = 9000; }}) {
+    River bad = before;
+    harm(bad);
+    assert(!bad.valid());
+  }
+  Marks one{RIVER_RIM, 0}, two{0, 3};
+  one.merge(two);
+  two.merge(one);
+  assert(one.rims == RIVER_RIM && one.river == 3 && !memcmp(&one, &two, sizeof one));
   Logbook left{{12, 10, 2}, FERRY}, right{{12, 1, 5}, MILL};
   left.merge(right);
   right.merge(left);
   assert(left.valid() && left.ending == FERRY && left.clear[MILL] == 5);
   assert(right.valid() && right.ending == MILL && right.clear[FERRY] == 10);
-  River r{1, FORK};
-  castOff(r);
-  const auto start = r;
-  assert(!steerHouse(r, {1, 32767, 81}));
-  assert(!memcmp(start.data, r.data, sizeof r.data));
-  r.bend = 3;
-  assert(!validRapids(r));
-  passage(1, "a8 b^ a9 a5 a6 a7 a3");
-  passage(2, "ae ad ac a8 bc bd be a^ ba b6 b5 av b1 b0 a8 a4 a0 b4 b8 a^ b9 av ba a^ be bf ab a7 a3");
-  passage(5, "ad ae ba b6 a^ b2 b3 bv a7 a6 b^ a5 bv a4 a0 b^ a9 a8 bv a4 a0 a^ b1 av b2 b3");
-  passage(7, "b^ ad bv ae aa bb a^ b7 b3 av b2 b1 a2 a3 bb a^ b7 b3 a7 ab aa bv a9 a8 ac b8 b4 b0");
-  passage(11, "a8 a9 b^ a5 bv a1 a0 b1 a^ b5 av b9 a^ ba av be bf ab a7 a3 a^ bb ba b9 b8 a9 aa bv a6 b^ a2 a3 b2 av b1 b0 a8 a9 b8 a^ b4 b0 bv a1 b^ a2 a3");
-  passage(14, "b8 a^ b4 b0 a4 a5 a6 bv aa ab ba a^ b6 av b2 b3 ab b^ a7 a3 b7 bb av ba a^ b9 b8 a9 bv a5 b^ a1 a0");
-  passage(15, "a^ b8 b4 a5 a1 av b2 b3 a^ b7 av bb ba ab b^ a7 a3 be a^ bd av b9 b8 a9 b^ a5 bv a6 b^ a7 a3 b7 av b6 a^ b5 av b1 b0 b8 b4 b0 b^ a1 bv a2 a3 b2 a^ b6 av ba a^ be bf ab");
+}
+
+// A board on the last release: its lobby id is one version behind, both ways.
+struct LastRelease final : lan::Radio {
+  static constexpr uint8_t NOW = party::game<party::Id::Dawn, 7>(), THEN = party::game<party::Id::Dawn, 6>();
+  lan::Radio* in;
+  int swapped = 0;
+  explicit LastRelease(lan::Radio* r) : in(r) {}
+  void start() override { in->start(); }
+  void stop() override { in->stop(); }
+  lan::State state() override { return in->state(); }
+  uint32_t self() override { return in->self(); }
+  void send(const void* d, size_t len, uint32_t to) override {
+    uint8_t f[lan::MAX_PACKET];
+    assert(len > 5 && len <= sizeof f);
+    memcpy(f, d, len);
+    if (f[5] == NOW) { f[5] = THEN; ++swapped; }
+    in->send(f, len, to);
+  }
+  size_t recv(void* d, size_t cap, uint32_t* from) override {
+    const size_t n = in->recv(d, cap, from);
+    uint8_t& id = ((uint8_t*)d)[5];
+    if (n > 5 && (id == NOW || id == THEN)) id = id == NOW ? THEN : NOW;
+    return n;
+  }
+  int8_t rssi() override { return in->rssi(); }
+};
+
+static void apartUntilUpdated() {
+  Pair p(false);
+  LastRelease old(&p.right);
+  p.ownRight.use(&old);
+  p.tick(18); p.tap(0, 50, 110); p.tap(1, 50, 110, 300);
+  p.both("dawn_pair");
+  assert(old.swapped);
+}
+
+// Every step of a trip leaves one event on each board, with that player's own job.
+static void riverSteps() {
+  static telemetry::Queue q;
+  q.begin([]() -> uint32_t { return 100; }, "test");
+  telemetry::install(&q);
+  q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
+  Pair p(false);
+  p.goRiver();
+  drain(q);
+  p.jobs();
+  p.bringHome();
+  const char* body = drain(q);
+  int steps = 0;
+  for (const char* at = body; (at = strstr(at, "\"dawn_step\"")); ++at) ++steps;
+  assert(steps == 2 * BOARDS);
+  assert(strstr(body, "\"quest\":\"river\"") && strstr(body, "\"job\":\"steer\"") && strstr(body, "\"job\":\"water\""));
+  assert(peak(body, "\"step\":") == BOARDS && peak(body, "\"tries\":") == 2 && peak(body, "\"secs\":") > 3);
+  // Leaving half way through a board still says where.
+  p.tap(2, 36, 35); p.tap(2, 80, 125);
+  p.swapJobs();
+  p.tick(25, 0, 80, 12); p.tick(25);
+  assert(strstr(drain(q), "\"dawn_step\""));
+  telemetry::install(nullptr);
 }
 
 int main() {
-  riverTrip();
+  riverRules();
+  riverTurns();
+  riverMarks();
+  Pair(false).oldBooks();
+  Pair(false).trip();
+  apartUntilUpdated();
+  riverSteps();
   trail();
   waitingOnMark();
   grove();
@@ -656,5 +795,5 @@ int main() {
   Pair(false).cancelControls();
   Pair(false, HEIGHTS).doors();
   visits();
-  puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay and exit OK");
+  puts("test_dawn: shared camera, fireflies, tilt, tap, paired stops, replay, exit and River trip OK");
 }
