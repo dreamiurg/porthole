@@ -8,7 +8,7 @@ namespace whereabouts {
 namespace {
 constexpr float RAD = 0.01745329252f;
 constexpr float DEGREES_PX = 0.75f;               // a logical px of drag: the land stays under the finger in the middle
-constexpr float FLICK_MAX = 240, FLICK_TAU = 0.45f, STILL = 4;   // degrees a second; seconds; slower than this it stands
+constexpr float FLICK_MAX = 160, FLICK_TAU = 0.45f, STILL = 4, FAST = 30;   // degrees a second, seconds; slower than STILL it stands
 constexpr float POLE = 80;                        // no further north or south: past it, east and west turn over
 constexpr int DRAG = 4;                           // logical px that make a press a drag
 
@@ -16,7 +16,7 @@ constexpr uint32_t BRIGHT[INKS] = {
   0x23598f, 0x3d7fb5, 0x0d2a4c, 0x51506b, 0x3d7fb5, 0, 0,             // shelf, sunny coast, far coast, border
   0x163c69, 0x3a6b50, 0x447a5b,                                       // sea, trees, crowns
   0, 0xf0d192, 0xb7d8a2, 0xe9b3a5, 0xc6b7e2, 0x9dd3cd,               // the five tints
-  0xff5a36, 0xffd23f, 0xffffff, 0x47597a};                           // lit, glow, edge, a wrong pick
+  0xff5a36, 0xffd23f, 0x8a4fe0, 0xffffff, 0x47597a};                           // lit, glow, edge, a wrong pick
 uint32_t dimmed(uint32_t c) {   // a quarter of it over night blue
   const uint32_t quarter = c >> 2 & 0x3f3f3f;
   return quarter + 0x0a1730;
@@ -75,11 +75,14 @@ void Globe::step(uint32_t ms) {
 }
 
 void Globe::hand(const Input& in, uint32_t ms) {
-  held_ = in.down;
   if (in.pressed) {
-    goMs_ = 0; spinX_ = spinY_ = 0; dragged_ = false;
+    going_ = ms_ - goAt_ < goMs_;   // on its way: it gets there, whatever the finger does
+    caught_ = going_ || hypotf(spinX_, spinY_) > FAST;
+    spinX_ = spinY_ = 0; dragged_ = false;
     down_ = {{earth_.lon(), earth_.lat()}, earth_.zoom()};
   }
+  if (going_) return;
+  held_ = in.down;
   const float deg = DEGREES_PX / down_.zoom;
   const int dx = in.x - in.downX, dy = in.y - in.downY;
   if (in.down && !dragged_ && dx * dx + dy * dy >= DRAG * DRAG) dragged_ = true;

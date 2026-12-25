@@ -6,7 +6,7 @@
 #include "rules.h"
 
 namespace whereabouts {
-enum Ink : uint8_t { SEA = earth::OWN, TREES, CROWNS, LAND, LIT = LAND + 6, GLOW, WHITE_EDGE, OUT, INKS };   // LAND + a TINT, from 1
+enum Ink : uint8_t { SEA = earth::OWN, TREES, CROWNS, LAND, LIT = LAND + 6, GLOW, LIT3, WHITE_EDGE, OUT, INKS };   // LAND + a TINT, from 1
 
 struct Paint final : earth::Look {
   uint16_t bright[INKS], dark[INKS];
@@ -30,6 +30,7 @@ class Globe {
   void hand(const Input& in, uint32_t ms);         // a finger on it; then, every frame,
   void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
   bool dragged() const { return dragged_; }        // this press turned it, so it is no tap
+  bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
   bool moving() const { return ms_ - goAt_ < goMs_ || spinX_ != 0 || spinY_ != 0; }
   void go(const View& to, uint32_t over = TURN_MS);
   void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
@@ -42,6 +43,6 @@ class Globe {
   View from_ = {{10, 20}, 1}, to_ = from_, down_ = from_;
   uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
   float spinX_ = 0, spinY_ = 0;                    // degrees a second
-  bool dragged_ = false, held_ = false;
+  bool dragged_ = false, held_ = false, caught_ = false, going_ = false;
 };
 }  // namespace whereabouts

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "games/whereabouts/game.h"
+#include "games/whereabouts/generated/fonts.h"
 #include "games/whereabouts/view.h"
 #include "input.h"
 
@@ -124,6 +125,13 @@ static void ladder(Kid& k) {
 static void hands(Kid& k) {
   k.enter();
   k.tap(view::MENU[0]); k.wait(600);
+  k.tap(80, 33); CHECK(k.r().misses() == 0);   // on the question's words
+  k.back(); k.tap(view::MENU[0]); k.wait(600);
+  for (int x = 90; x < 110 && !k.r().zoomed() && !k.r().misses(); x += 3) {   // twice in a hurry where it is crowded
+    k.touch(x, 77); k.lift(x, 77); k.touch(x, 77); k.lift(x, 77); k.wait(600);
+  }
+  if (k.r().zoomed()) CHECK(k.r().misses() == 0 && k.g.globe().earth().zoom() == CLOSE);
+  k.back(); k.tap(view::MENU[0]); k.wait(600);
   const float lon = k.g.globe().earth().lon();
   for (int x = 60; x <= 100; x += 5) k.touch(x, 90);
   k.lift(100, 90);
@@ -166,6 +174,10 @@ static void book(Kid& k) {
   k.g.leave();
 }
 
+static void facts() {   // the longest of them ends above the button
+  for (const Place& p : PLACES) for (const char* f : p.facts) CHECK(font::textHeight(FONT24, f, 350, 2) <= 3 * 30);
+}
+
 static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, of the sign and of the dots
   int tight = 0;
   for (uint32_t seed = 1; seed < 1500; seed++) {
@@ -186,7 +198,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 }
 
 int main() {
-  inView();
+  inView(); facts();
   static Kid k;
   everyWay(k); ladder(k); hands(k); firstVisit(k); book(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);

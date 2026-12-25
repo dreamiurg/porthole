@@ -38,13 +38,14 @@ void heading(int place, int cy) {   // "the United States" with a capital
 }
 }  // namespace
 
-void pill(const char* text, uint16_t ink, int cy, int maxW) {
+Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
   const int w = std::min(font::textWidth(*f, text), maxW), h = font::textHeight(*f, text, w + 1, 0);
   const Box b = {240 - w / 2 - 20, cy - h / 2 - 7, 240 + w / 2 + 20, cy + h / 2 + 7};
   lay(b);
   canvas::roundBox(b, 21, NAVY);
   font::textBox({f, (int16_t)(w + 1), 0, 0, Align::CENTER}, text, 240 - w / 2, cy - h / 2 + 2, ink);
+  return b;
 }
 
 void button(const Label& l, const Box& b, bool down) {
@@ -126,26 +127,28 @@ void band(const Question& q, const Round& r, int down, const char* title) {
   }
 }
 
-void factCard(const Stamp& s, bool down) {
-  sheet(CARD_TOP);
-  stamp(s.place, 240, CARD_TOP - 14, FLAG_W, s.gold);
-  heading(s.place, 328);
-  paragraph(PLACES[s.place].facts[s.fact], 240, 346, 350, NAVY);
-  button({"Next", SUN, NAVY}, NEXT, down);
+void factCard(const Stamp& s, const Label& next, bool down) {
+  const char* text = PLACES[s.place].facts[s.fact];
+  const int top = CARD_TOP + FACT_LINES * 24 - font::textHeight(FONT24, text, 350, 2);   // a long fact pushes the card up
+  sheet(top);
+  stamp(s.place, 240, top - 14, FLAG_W, s.gold);
+  heading(s.place, top + 66);
+  paragraph(text, 240, top + 84, 350, NAVY);
+  button(next, NEXT, down);
 }
 
-void clueCard(const Question& q, int clues, int down) {
+void clueCard(const Question& q, int clue, int down) {
   pill("Mystery place", MINT, 100);
   lay({52, 142, 428, 296});
   canvas::roundBox({52, 142, 428, 296}, 22, NAVY);
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
   char count[16];
-  snprintf(count, sizeof count, "Clue %d of %d", clues, CLUES);
+  snprintf(count, sizeof count, "Clue %d of %d", clue, CLUES);
   line(FONT24, count, 240, 168, SLATE);
-  const char* text = PLACES[q.place].clues[clues - 1];
+  const char* text = PLACES[q.place].clues[clue - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
-  if (clues < CLUES) button({"Next clue", CREAM, NAVY}, LEFT, down == 0);
-  button({"I know!", SUN, NAVY}, clues < CLUES ? RIGHT : MIDDLE, down == 1);
+  button({"Next clue", CREAM, NAVY}, LEFT, down == 0);
+  button({"I know!", SUN, NAVY}, RIGHT, down == 1);
 }
 
 void cover(const Save& s) {
@@ -184,14 +187,6 @@ void bookPage(const Save& s, int page) {
   }
 }
 
-void placeCard(const Save& s, int place) {
-  lay(canvas::FULL);
-  gfx565::clear(CREAM);
-  stamp(place, 240, 130, FLAG_W, has(s.gold, place));
-  heading(place, 206);
-  const int y = paragraph(PLACES[place].facts[0], 240, 232, 390, NAVY);
-  paragraph(PLACES[place].facts[1], 240, y + 16, 370, NAVY);
-}
 
 void menu(int down) {
   pill("Where in the world?", CREAM, 112);
