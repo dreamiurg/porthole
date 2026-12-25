@@ -48,6 +48,16 @@ def pack(out: Path, build: Path, sources: list[Path], assets: list[Path]) -> Non
     print(f"Packed {len(entries)} frames. Share only the contents of frames/")
 
 
+def check_frame(frame: Path, entry: object, index: int, count: int) -> None:
+    source = entry.get("source") if isinstance(entry, dict) else None
+    if not isinstance(entry, dict) or not isinstance(source, str) or source != Path(source).name:
+        raise ValueError(f"invalid source for frame {index}")
+    if frame.name != frame_name(Path(source), index, count) or frame.name != entry.get("file"):
+        raise ValueError(f"wrong filename or order at frame {index}")
+    if frame.is_symlink() or digest(frame) != entry.get("sha256"):
+        raise ValueError(f"frame {index} differs from manifest")
+
+
 def check(out: Path, build: Path, assets: list[Path]) -> None:
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     if not isinstance(manifest, dict) or not isinstance(manifest.get("frames"), list) or not manifest["frames"]:
@@ -61,13 +71,7 @@ def check(out: Path, build: Path, assets: list[Path]) -> None:
     if len(frames) != len(entries):
         raise ValueError("frame count differs from manifest")
     for index, (frame, entry) in enumerate(zip(frames, entries, strict=True), 1):
-        source = entry.get("source") if isinstance(entry, dict) else None
-        if not isinstance(source, str) or source != Path(source).name:
-            raise ValueError(f"invalid source for frame {index}")
-        if frame.name != frame_name(Path(source), index, len(frames)) or frame.name != entry.get("file"):
-            raise ValueError(f"wrong filename or order at frame {index}")
-        if frame.is_symlink() or digest(frame) != entry.get("sha256"):
-            raise ValueError(f"frame {index} differs from manifest")
+        check_frame(frame, entry, index, len(frames))
     print(f"Build and {len(frames)} ordered frame hashes match.")
 
 
