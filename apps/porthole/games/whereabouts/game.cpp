@@ -265,9 +265,9 @@ bool Game::meant() const {   // a tap that may be an answer
 bool Game::onWords() const {
   const int x = in_.x * 3 + 1, y = in_.y * 3 + 1;
   auto in = [&](const canvas::Box& b) { return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; };
-  const Place& p = PLACES[round_->now().place];
-  const bool under = (turned_ || round_->glowing()) && inSight(globe_.earth().spot(p.lon, p.lat));   // it may lie under words that stay
-  return in(asked_) || (*said_ && !under && in(told_)) || (!round_->zoomed() && in(view::DOTS));
+  if (!in(asked_) && !(*said_ && in(told_)) && (round_->zoomed() || !in(view::DOTS))) return false;
+  Near near[40];   // what lies under words hides nothing: a tap on the place itself counts
+  return !round_->on(near, globe_.earth().near(x, y, CROWD_PX, near, std::size(near)));
 }
 
 // A drag that took the place further off: along the arrow, say. At a pole the globe does not even move.
@@ -282,7 +282,7 @@ bool Game::stands() const { return !in_.down && !globe_.moving(); }
 // Turned after a miss, a pull arrow and its words stay until the place comes into view. Both change once the globe
 // stands: what turns over within a flick tells nothing.
 void Game::guide() {
-  if (globe_.dragged()) turned_ = true;
+  if (in_.down && globe_.dragged()) turned_ = true;
   if (!turned_) return;
   const bool told = settled_;
   settled_ = stands();
@@ -329,7 +329,7 @@ bool Game::led() const {   // the words lead to the place
 
 void Game::help() {
   if (round_->glowing()) blink();
-  if (led() && (lead_ != Lead::NONE || turned_ || globe_.dragged())) guide();
+  if (led() && (lead_ != Lead::NONE || turned_ || (in_.down && globe_.dragged()))) guide();
   if (lead_ == Lead::PULL && ms_ - slideAt_ < 2 * SLIDE_MS + 100) stale_ = 2;
   if (in_.down || globe_.moving()) touched_ = ms_;
   if (round_->now().way != Way::FLAG_ON_MAP && ms_ - touched_ > IDLE_MS) alone();
@@ -339,7 +339,8 @@ void Game::help() {
 void Game::alone() {   // nobody touched the glass for a while
   if (!led()) { say("Drag to turn the globe"); return; }   // and it stays until a touch
   if (lead_ == Lead::NONE) return;
-  lead_ = Lead::NONE;   // no luck with it: the globe goes there by itself, at no cost
+  lead_ = Lead::NONE;   // no luck with it: the globe goes there by itself, once, at no cost
+  turned_ = false;
   round_->centre();
   globe_.go(lookAt(round_->now().place));
   say("Look in the middle!");

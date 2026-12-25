@@ -41,7 +41,7 @@ struct Kid {
     if (g.takeSave(&d, &n, true)) { CHECK(n == sizeof kept); memcpy(&kept, d, n); have = true; }
     ms += 40;
   }
-  void wait(uint32_t t) { for (uint32_t i = 0; i < t; i += 40) frame(); }
+  void wait(uint32_t t) { for (uint32_t i = 0; i < t; i += 40) frame(finger.step(false, 0, 0, ms)); }
   void touch(int x, int y) { frame(finger.step(true, x, y, ms)); }
   void lift(int x, int y) { frame(finger.step(false, x, y, ms)); }
   void tap(int x, int y) { touch(x, y); touch(x, y); lift(x, y); wait(200); whole(); }
@@ -273,8 +273,10 @@ static void farSide(Kid& k) {   // pulled the long way round until that is the s
   do { k.enter(); k.tap(view::MENU[0]); k.wait(1500); miss(k); k.wait(2500); k.now++; } while (tip() != 1);
   const uint32_t pull = words(k);
   int same = 0, other = 0;
-  for (int i = 0; i < 12 && tip() == 1; i++) { drag(k, 30, 0); k.wait(2500); if (tip() == 1) other++; else same++; }   // against it
-  CHECK(tip() == 3 && same == 1 && words(k) != pull);
+  uint32_t scold = 0;
+  for (int i = 0; i < 12 && tip() == 1; i++) { drag(k, 30, 0); k.wait(2500); if (tip() == 1) { other++; scold = words(k); } else same++; }   // against it
+  CHECK(other && scold != pull);   // "Turn it the other way!"
+  CHECK(tip() == 3 && same == 1 && words(k) != pull && words(k) != scold);
   const uint32_t west = words(k);
   drag(k, -20, 0); k.wait(2500);   // against the new one: back over the far side
   drag(k, 20, 0); k.wait(2500);
@@ -294,7 +296,11 @@ static void quickPull(Kid& k) {   // quick pulls along the arrow, all alike, bri
     for (; tip() >= 0 && pulls < 12; pulls++) {
       const int way = tip(), dx = way == 1 ? -1 : way == 3 ? 1 : 0, dy = way == 0 ? 1 : way == 2 ? -1 : 0, step = 6 + n % 5;
       for (int m = 0; m < 5; m++) k.touch(80 + dx * m * step, 85 + dy * m * step);
-      k.lift(80 + dx * 4 * step, 85 + dy * 4 * step); k.wait(3000);
+      k.lift(80 + dx * 4 * step, 85 + dy * 4 * step);
+      auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, PLACES[k.r().now().place]); };
+      float best = off();
+      for (int f = 0; f < 75; f++) { k.wait(40); best = std::min(best, off()); }
+      CHECK(off() < best + 6);   // it rolls on to where the place comes closest, and no further
     }
     most = std::max(most, pulls);
     CHECK(gfx565::fb[240 * gfx565::W + 140] == view::CREAM);
@@ -334,6 +340,39 @@ static void under(Kid& k) {   // a glowing place dragged under the words that sa
   CHECK(s.front && abs(s.x - 240) < 40 && s.y > 370 && s.y < 425);
   k.tap(s.x / 3, s.y / 3);
   CHECK(k.at("where_found"));
+  k.g.leave();
+}
+
+static void hidden(Kid& k) {   // one under the words of a first miss too, with no drag in between
+  int tried = 0;
+  for (int n = 0; n < 30; n++) {
+    k.have = false; k.now += 60;
+    k.enter();
+    k.tap(view::MENU[0]); k.wait(1500);
+    const Place& p = PLACES[k.r().now().place];
+    auto spot = [&] { return k.g.globe().earth().spot(p.lon, p.lat); };
+    for (int i = 0; i < 12 && !(spot().front && abs(spot().x - 240) < 60); i++) drag(k, remainderf(p.lon - k.g.globe().earth().lon(), 360) > 0 ? -12 : 12, 0);
+    for (int i = 0; i < 16 && spot().y < 388; i++) drag(k, 0, 8);
+    if (abs(spot().x - 240) < 120 && spot().y >= 388 && spot().y < 408) {
+      miss(k); k.wait(1000);
+      k.tap(spot().x / 3, spot().y / 3);
+      CHECK(k.at("where_found"));
+      tried++;
+    }
+    k.g.leave();
+  }
+  CHECK(tried > 5);
+}
+
+static void alone(Kid& k) {   // left alone with a hint, the globe goes there once and then stands still
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500); miss(k); drag(k, 0, 12);
+  k.wait(18000);
+  const uint32_t there = words(k);
+  int still = 0;
+  for (int i = 0; i < 1000; i++) { k.wait(40); still += words(k) == there; }
+  CHECK(still == 1000);
   k.g.leave();
 }
 
@@ -477,7 +516,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); farSide(k); quickPull(k); under(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

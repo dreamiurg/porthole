@@ -166,8 +166,13 @@ more turned up. Copying the arrow with quick pulls, a place that lies diagonally
 right again and again. A pull along the arrow now stops where the place comes closest. In a test of 60 rounds, three
 quick pulls at most bring the place into the ring.
 
+On a third build the same player copied the arrow with quick pulls in 20 questions: each reached the ring in 1 to 4
+pulls, mostly 2. Nothing was worse, and nothing above minor was left.
+
 ## Left as it is
 
+- In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
+- The ring's line can cross a big country. Small ones were always whole.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.
 - Some facts use hard words (coastline, canal). They are the words of the sources.

@@ -71,6 +71,7 @@ class Round {
 
   // FIND and MYSTERY. `off`: how far from the place the tap was, degrees.
   Verdict tap(const Near* near, int n, float off = 0);
+  bool on(const Near* near, int n) const;                 // a tap there finds the place asked for
   int lit(const Near* near, int n) const;                 // FLAG_ON_MAP: the choice under the tap, -1: none
   Verdict choose(int i);                                  // the flag ways
   bool dimmed(int i) const { return dimmed_ >> i & 1; }
@@ -87,6 +88,7 @@ class Round {
   void finish(Save& s) const;                             // after the last one
 
  private:
+  int gap(const Near* near, int n) const;   // from the tap to the place asked for, px
   void ask(Mode mode, uint64_t from, uint32_t& seed);
   void begin();
   Question q_[STOPS] = {};

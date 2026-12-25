@@ -182,13 +182,20 @@ uint64_t Round::places() const {
   return set;
 }
 
+int Round::gap(const Near* near, int n) const {
+  int px = 255;
+  for (int i = 0; i < n; i++) if (near[i].country == PLACES[now().place].map) px = std::min<int>(px, near[i].px);
+  return px;
+}
+
+bool Round::on(const Near* near, int n) const { return gap(near, n) <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX); }
+
 Verdict Round::tap(const Near* near, int n, float off) {
   if (over() || !hunting_) return Verdict::NOTHING;
   const int crowd = (int)std::count_if(near, near + n, [](const Near& c) { return c.px <= CROWD_PX; });
-  int px = 255;
-  for (int i = 0; i < n; i++) if (near[i].country == PLACES[now().place].map) px = std::min<int>(px, near[i].px);
+  const int px = gap(near, n);
   if (px && crowd >= CROWD && !zoomed_ && !centred_ && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
-  if (px <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
+  if (on(near, n)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
   centre();
