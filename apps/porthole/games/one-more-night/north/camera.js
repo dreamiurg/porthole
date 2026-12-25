@@ -126,34 +126,49 @@ const cameraScenes = {};
     instructions();
   };
 
+  // The same faces, clothes and scenery as the print. Coordinates use a 920px contact sheet.
+  const pair = {eugene:[50,94,178], jon:[226,119,178]};
+  const trio = {eugene:[483,129,144], sol:[622,152,144], jon:[765,141,144]};
+  function portrait(pic, person, group, x, y) {
+    const [left,top,width] = (group ? trio : pair)[person];
+    const scale = 88/width;
+    const face = pic(group ? "trio" : "pair",x,y,88,98);
+    face.style.backgroundSize = (920*scale)+"px auto";
+    face.style.backgroundPosition = (-left*scale)+"px "+(-top*scale)+"px";
+  }
+
   function arrange(ui, shot) {
     const {state,svg,button,pic,say,redraw} = ui;
     const {people,names,spots,photographer,ready} = shot;
+    const order = [];
     function move(person) {
       if (!state.timer && person === photographer) return say(`${names[person]} has the camera.`);
       const i = people.indexOf(person);
-      spots[i] = (spots[i]+1)%people.length;
+      const next = (spots[i]+1)%people.length;
+      if (new Set(spots).size === spots.length) spots[spots.indexOf(next)] = spots[i];
+      spots[i] = next;
       state.spots = spots;
       redraw();
     }
-    const x = spot => 240 + (spot-(people.length-1)/2)*82;
+    const x = spot => 240 + (spot-(people.length-1)/2)*114;
     for (let i=0; i<people.length; i++) {
       const guests = people.filter((person,j)=>spots[j]===i && (state.timer || person!==photographer));
       if (!guests.length) {
-        svg(`<rect x="${x(i)-34}" y="160" width="68" height="80" fill="#10213999" stroke="${cream}" stroke-width="4" stroke-dasharray="10 6"/>` +
+        svg(`<rect x="${x(i)-44}" y="149" width="88" height="98" fill="#10213999" stroke="${cream}" stroke-width="4" stroke-dasharray="10 6"/>` +
           text(x(i),208,"?",cream));
       }
       guests.forEach((person,j)=>{
         const dx = x(i) + (2*j-guests.length+1)*10;
         const dy = 198 + (2*j-guests.length+1)*8;
-        svg(rect(dx-38,dy-42,76,84,guests.length>1 ? red : cream));
-        pic(person === "eugene" ? "rain" : person,dx,dy,68,76);
+        svg(rect(dx-48,dy-53,96,106,guests.length>1 ? red : cream));
+        portrait(pic,person,people.length === 3,dx,dy);
       });
       const front = guests.at(-1);
       if (front) {
-        button("Move "+names[front],x(i),198,80,98,()=>move(front),"clear");
+        order[i] = front;
+        button("Move "+names[front],x(i),198,100,108,()=>move(front),"clear");
       } else {
-        button("Open spot "+(i+1),x(i),198,80,98,()=>{
+        button("Open spot "+(i+1),x(i),198,100,108,()=>{
           if (!state.timer) return say(ready ? "Try the little clock." : "Set up the tripod first.");
           const spare = spots.findIndex((spot,j)=>spots.indexOf(spot)!==j);
           spots[spare] = i;
@@ -162,9 +177,20 @@ const cameraScenes = {};
         },"clear");
       }
     }
-    people.forEach((person,i)=>{
-      button(names[person],240+(i-(people.length-1)/2)*114,310,108,66,()=>move(person),"navy");
-    });
+    const hidden = people.filter(person=>!order.includes(person));
+    for (let i=0; i<people.length; i++) {
+      const person = order[i] || hidden.shift();
+      button(names[person],x(i),310,108,66,()=>move(person),"navy");
+    }
+  }
+
+  function photoHint(group, ready, timer, spots, overlap) {
+    if (!ready) return "Set up the tripod.";
+    if (!timer) return "Try the little clock.";
+    if (overlap) return "Tap a name to move a face.";
+    if (spots[group ? 0 : 1] !== 0) return "Put Eugene on the left.";
+    if (group && spots[2] !== 1) return "Put Sól in the middle.";
+    return "";
   }
 
   cameraScenes.camera = function(ui, group) {
@@ -175,8 +201,7 @@ const cameraScenes = {};
     const spots = state.spots || (group ? [0,2,2] : [1,1]);
     const ready = !group || state.tripod;
     const overlap = new Set(spots).size < spots.length;
-    const hint = !state.timer ? "Try the little clock." :
-      overlap ? "Tap a name to move a face." : "Everyone fits! Take the photo.";
+    const hint = photoHint(group, ready, state.timer, spots, overlap);
 
     svg(rect(0,0,480,480,ink) + rect(0,112,480,340,brass) + rect(0,118,480,324,gold) +
       rect(0,122,480,312,sea) + rect(0,130,480,296,ink) + rect(0,354,480,6,brass));
@@ -208,12 +233,12 @@ const cameraScenes = {};
     });
     button("Snap",240,398,102,68,()=>{
       if (!ready || !state.timer) return say(`${names[photographer]} is missing! ${!ready ? "Try the tripod." : "Try the clock."}`);
-      if (overlap) return say("Two in one spot! Tap a name.");
+      if (hint) return say(hint);
       if (!group) return win();
       state.printed = true;
       redraw();
     });
-    caption(group ? "One for Jón" : "A photo for two",group ? "Can you fit all three?" : hint);
+    caption(group ? "One for Jón" : "A photo for two",hint || "Everyone fits! Take the photo.");
   };
 
 }

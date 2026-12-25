@@ -8,7 +8,7 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480, SLOTS = unsigned(Card::Count);
-static_assert(LAYOUT == 559879989u, "Publish and pin matching Island art before changing the layout");
+static_assert(LAYOUT == 350434119u, "Publish and pin matching Island art before changing the layout");
 constexpr unsigned MAX_BLOCK = 96 * 1024;
 struct Header { char magic[4]; uint32_t layout, length, crc; };
 }  // namespace

@@ -68,6 +68,19 @@ try {
       continue;
     }
     for(const [i,action] of actions[id].entries()){
+      if(id==='timer' || id==='group'){
+        for(const name of ['Eugene','Jón','Sól']){
+          const face=control('Move '+name);
+          if(!await face.count())continue;
+          const center=async el=>el.evaluate(b=>b.offsetLeft+b.offsetWidth/2);
+          assert.equal(await center(face),await center(control(name)),id+' mismatched label '+name);
+        }
+        if(action==='Snap'){
+          const order=id==='timer'?['Eugene','Jón']:['Eugene','Sól','Jón'];
+          const labels=await page.locator('#scene button.navy').allTextContents();
+          assert.deepEqual(labels,order);
+        }
+      }
       await tap(action);
       if(i===1 && ['road','tickets','prints','group'].includes(id)){
         await page.reload();

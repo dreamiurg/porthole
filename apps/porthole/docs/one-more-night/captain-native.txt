@@ -285,7 +285,7 @@ tap 112 132
 wait 1250
 tap 118 103
 wait 1250
-tap 118 103
+tap 42 103
 wait 1250
 batches
 tap 80 132

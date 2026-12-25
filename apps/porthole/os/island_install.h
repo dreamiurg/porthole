@@ -4,8 +4,8 @@
 #include "sha256.h"
 
 namespace island {
-constexpr uint32_t PACK_BYTES = 30037619;
-constexpr char PACK_ID[] = "868d7167d07dfeb1";
+constexpr uint32_t PACK_BYTES = 30345130;
+constexpr char PACK_ID[] = "6f97592888e38f37";
 
 FILE* cachedPack(const char* root, bool* manual = nullptr);
 

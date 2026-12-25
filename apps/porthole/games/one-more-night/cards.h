@@ -269,8 +269,6 @@ enum class Card : uint16_t {
   N_timer_3,
   N_timer_4,
   N_timer_5,
-  N_timer_6,
-  N_timer_7,
   N_portrait,
   N_reply,
   N_museum,
@@ -480,6 +478,9 @@ enum class Card : uint16_t {
   N_group_61,
   N_group_62,
   N_group_63,
+  N_group_64,
+  N_group_65,
+  N_group_66,
   N_party,
   N_again,
   N_retire,
@@ -589,7 +590,7 @@ enum class Command : uint8_t {
   Choice9,
   Count
 };
-constexpr uint32_t LAYOUT = 559879989u;
+constexpr uint32_t LAYOUT = 350434119u;
 inline constexpr const char* LEADS[] = {"intro","letter","favor","home","workshop","lisbon","islands","ferry","ashore","camera","window","mural","horta","return","report","finished","ashore","finished"};
 inline constexpr const char* SCENES[] = {"arrival","letter","favor","lisbon","cafe","tram","studio","photo","diary","pieces","tiles","globe","atlantic","islands","madalena","deckhand","ferry","horta","boat","balcony","caught","harbour","paint","report","rethink","compare","ending","gift","north","menu","journal","pattern","keepsake","postcard","reset"};
 }

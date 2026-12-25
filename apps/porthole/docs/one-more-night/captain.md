@@ -76,11 +76,15 @@ wrong guesses, mid-puzzle reloads, the album and cancelling a reset.
 A source-free tester playing as Pip, a seven-year-old reader, entered Iceland
 from the cover, tried wrong towns and dates, undid a duck rescue and used the
 timer. The first run found Home overlapping Continue and a painted layer
-hiding the two July buttons. The final run on pack `868d7167d07dfeb1` used
+hiding the two July buttons. The second run on pack `868d7167d07dfeb1` used
 206 taps. Both buttons were visible, 15 July gave a hint and 8 July advanced.
 Home and Continue had separate targets. Reopening after the ending restored
-the album. The printed group picture has a fixed pose, so the order of people
-can differ from the arrangement in the viewfinder.
+the album.
+
+A later pass caught a home portrait at the waterfall and name buttons
+that stayed in place as people moved. Pack `6f97592888e38f37` uses crops
+from the two actual album prints. The visible faces and labels move together,
+and the shutter checks the final order.
 
 ### Pixel art
 
@@ -94,5 +98,5 @@ RGB565 strips as the board.
 
 The [repeatable simulator route](captain-native.txt) uses 160 × 160 touch
 coordinates. Run `make island-card` to check both chapters through the ending
-and the local event queue. The simulator also installed the 30,037,619-byte
+and the local event queue. The simulator also installed the 30,345,130-byte
 pack on an empty simulated card. Hardware transfer speed was not measured.
