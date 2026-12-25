@@ -238,7 +238,8 @@ Card Game::opens(K k) const {
 // A press settles the guess. Its first frame lights the button, and the next ones read the page it opens.
 void Game::aim(const Input& in) {
   if (aim_ == pressed_) {
-    if (aim_ != K::None) album_.prefetch();
+    // Work the page needs anyway, so it need not wait for the screen between strips.
+    for (int i = 0; i < 3 && aim_ != K::None; ++i) album_.prefetch();
     return;
   }
   aim_ = pressed_;
