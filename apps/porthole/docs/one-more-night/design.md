@@ -1,7 +1,7 @@
 # The Wrong Island
 
-Island is game 21 on the launcher. The board and native simulator use
-the [same SD pack](../../README.md#the-wrong-island). The browser game runs
+Island is game 21 on the launcher. The board and native simulator share the same
+[chapter packs](../../README.md#the-wrong-island). The browser game runs
 independently. Unless noted, paths and commands here start in
 [the game directory](../../games/one-more-night/).
 
@@ -52,14 +52,38 @@ scene changes and runs the globe, puzzles and controls in C++.
 
 ### Releasing the art pack
 
-Paths below start in `apps/porthole/`. A blank FAT32 card gets the pinned
-release file on opening Island. Publish only
-the tested art file as `island.bin` in a separate non-latest prerelease tagged
-`island-pack-<first 16 hex digits of SHA-256>`. Keep earlier tags intact. Pin
-the release length, ID and SHA-256 in `os/island_install.h` and `.cpp`. Compare
-the file downloaded from GitHub with the tested bytes and run
-`build/host/test_island_install <downloaded-file>` before flashing. The ID is
-a cache key. Verification uses the full digest after a read back from disk.
+Run these commands from `apps/porthole/` after building the [local art
+pack](../../README.md#building-a-local-art-pack). Keep the previous combined
+download from `island-pack-f40a9bbc6a3d5694` as the first upgrade source.
+
+```sh
+node games/one-more-night/tools/chapter-packs.mjs /path/to/previous/island.bin
+build/host/test_island_install build/host/island.bin
+```
+
+The adapter reads ISL2 strip offsets and puts the index and each chapter in
+separate files. When adding another chapter, extend the page boundaries in
+`split`. Pass previous combined downloads (including `6f97592888e38f37`) and
+previous chapter data files as additional arguments. Omit standalone indexes.
+Retain bases that players can upgrade from. Skipping a base means a larger
+download for those cards.
+
+Commit the generated `os/island_parts.h`. Publish only the printed files in
+`build/host/island-parts/` as a separate non-latest prerelease under the printed
+tag. Keep earlier tags intact. Compare every downloaded file with its local
+copy and run the [platform checks](../../../../platform/asset-packs.md)
+before releasing firmware.
+
+### Download playtest
+
+On the native simulator with art ID `6f97592888e38f37`, an independent child
+playtester started with an empty simulated card and local release files.
+Home at 61% returned to the launcher. Reopening checked completed files,
+reached 95% and opened the cover. The tester opened three Portugal pages,
+returned to the cover and opened four Iceland pages. No clipping or blocked
+controls. [Inputs](parts-taps.txt) and [progress frames](parts.png).
+This exercise checks interaction and recovery. Transfer speed depends on
+the card and network.
 
 Check the [console evidence](native.md) alongside
 the browser references. Exercise missing media and sleep before release.

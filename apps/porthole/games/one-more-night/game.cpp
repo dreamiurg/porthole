@@ -345,11 +345,6 @@ static void plane(uint32_t ms) {
   }
   for (int i = -20; i < 20; i += 8) gfx565::rect(x+i, y-3, 4, 4, 0x0928);
 }
-static void progressBar(int x, unsigned pct) {
-  gfx::roundRect(x, 96, 54, 10, C_SKY);
-  gfx::rect(x+2, 98, 50, 6, C_NIGHT);
-  if (pct) gfx::rect(x+2, 98, pct == 1 ? 1 : pct / 2, 6, C_GOLD);
-}
 void Game::drawCard() const {
   gfx::clear(C_NAVY);
   ui::drawHome();
@@ -362,11 +357,12 @@ void Game::drawCard() const {
     const char* title = checking ? "Checking pictures" :
                         pct ? "Saving pictures" : "Connecting to Wi-Fi";
     gfx::textCentered(80, 80, title, C_CREAM);
-    progressBar(23, checking ? 100 : pct);
-    progressBar(83, checking ? pct : 0);
-    if (!checking && !pct) gfx::rect(25 + (ms_ / 60) % 41, 98, 10, 6, C_GOLD);
-    char label[24];
-    snprintf(label, sizeof label, "Step %d/2  %3u%%", checking ? 2 : 1, pct);
+    gfx::roundRect(23, 96, 114, 10, C_SKY);
+    gfx::rect(25, 98, 110, 6, C_NIGHT);
+    if (pct) gfx::rect(25, 98, pct * 110 / 100, 6, C_GOLD);
+    else gfx::rect(25 + (ms_ / 60) % 101, 98, 10, 6, C_GOLD);
+    char label[12];
+    snprintf(label, sizeof label, "%u%%", pct);
     gfx::textCentered(80, 113, label, C_SKY);
     return;
   }

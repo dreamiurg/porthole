@@ -3,7 +3,7 @@
 ## On Porthole
 
 Open Island and choose Iceland from the cover or the menu. The two chapters
-share one [art pack](../../README.md#the-wrong-island). A version 1 save
+use separate [art packs](../../README.md#the-wrong-island). A version 1 save
 keeps its Portugal bookmark. The new save appends a separate bookmark, puzzle
 progress and album choices for Iceland. Starting over affects one chapter.
 In Iceland open the journal and choose Title screen to go back to Portugal.

@@ -1,13 +1,13 @@
 // Island's art pack. The SD reader and the download worker take turns.
 #pragma once
-#include <stdio.h>
+#include "asset_reader.h"
 #include "api/island.h"
 
 namespace island {
 uint32_t runId();
 // Set manual to skip the cache. On return it identifies the file that was opened.
-FILE* openPack(bool& manual);
-void closePack(FILE* pack);
+assets::Reader* openPack(bool& manual);
+void closePack(assets::Reader* pack);
 PackStatus packStatus();
 void pollPack();
 void repairPack();
