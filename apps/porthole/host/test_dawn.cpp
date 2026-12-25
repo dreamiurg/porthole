@@ -334,15 +334,16 @@ struct Pair {
     }
     return at;
   }
-  // After the rescue, follow only the star. A shortcut through the wrong door loops forever.
+  // After the rescue, follow only the star, with one tap each for a whole room. A shortcut through the wrong door loops
+  // forever.
   void followStar() {
-    for (int step = 0; step < 450; ++step) {
+    for (int step = 0; step < 45; ++step) {
       if (!strcmp(a.screenName(), "dawn_river")) { tick(16); jobs(); bringHome(2); }
       else if (strcmp(a.screenName(), "dawn_play")) clearTrip(saved(a).zone);
       const Cell tap = star();
       if (tap.x < 0) break;
       tick(3, 2, tap.x, tap.y);
-      tick(33);
+      tick(1000);
     }
     for (auto book : {saved(a), saved(b)})
       assert(bells(book) == 6 && book.zone == HOLLOW && has(book, HOLLOW, FOOD));

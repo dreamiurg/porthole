@@ -80,7 +80,7 @@ on the fox's the grass is lit and the tunnel is dark except for the mole's lamp.
    and comes back up onto the grass. Both players see it come back.
 
 So the mole's player knows how high and the fox's player knows where and has the boxes. The game gives neither of
-them words. "How big a gap?" and "Which box fits?" say what to look at, and the boxes give the pair something to
+them words. "How big a gap?", "Pal has boxes" and "Which box fits?" say what to look at, and the boxes give the pair something to
 count in whatever words they like.
 
 - Pile 1: one box lies on the grass. One action each.
@@ -92,8 +92,9 @@ Five repeats become three piles. The reward is the Mine bell, as today.
 
 ## The map
 
-- **The star has a face.** It carries a small picture of who is waiting at the place it points to. A tap on it walks that
-  way. When the pair arrives, that character is standing there under a small star.
+- **The star has a face.** It carries a small picture of who is waiting at the place it points to. One tap on it
+  walks along the path to the next door or to that character; any other tap takes over. When the pair arrives, the
+  character is standing there under a small star.
 - **It has an order:** River trip until it has its gold rim, then Mine until it has one, then the bells, then the stag.
   The beavers of River trip wait in Creek, so that the star has somewhere to lead.
 - **The quest list is pictures**, one per quest, with its name small underneath. A rung bell shows on its picture.

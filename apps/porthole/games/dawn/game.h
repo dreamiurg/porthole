@@ -56,6 +56,8 @@ class Game final : public App {
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
+  bool following() const { return follow_ && follow_ == state_.epoch; }
+  void follow();
   Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
   bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
   Cell waypoint(Point from) const;
@@ -105,6 +107,7 @@ class Game final : public App {
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
+  uint16_t follow_ = 0;  // the scene in which this player tapped the star and walks along the path
   uint8_t used_[2]{};
   int door_ = -1;
   uint32_t doorMs_ = 0, noticeMs_ = 0, started_ = 0, visit_ = 0, stretched_ = 0;

@@ -167,7 +167,7 @@ void Game::drawHeroes(Point view) const {
     mine.x = mid + (seat ? 9 : -9);
     other.x = mid + (seat ? -9 : 9);
   }
-  if (input_.motion == AIM && distance(state_.hero[seat].point(), {(float)input_.x, (float)input_.y}) > 4)
+  if (!following() && input_.motion == AIM && distance(state_.hero[seat].point(), {(float)input_.x, (float)input_.y}) > 4)
     ring(input_.x - view.x, input_.y - view.y, 4, INK);
   if (seat) cord(other, mine, state_.flies);
   else cord(mine, other, state_.flies);
@@ -277,9 +277,11 @@ void Game::route() {
   const Book& b = state_.book;
   const World& w = world(b.zone);
   const Cell aim = guide(b, goal());
+  const bool same = aim.x >= 0 && path_[aim.y * w.width + aim.x] == aim.y * w.width + aim.x;
   std::fill_n(path_, MAX_CELLS, MAX_CELLS);
   if (aim.x < 0 || w.width * w.height > MAX_CELLS) return;
   const int goal = aim.y * w.width + aim.x;
+  if (!same) follow_ = 0;  // somebody else is waiting now
   path_[goal] = queue_[0] = goal;
   int end = 1;
   for (int i = 0; i < end; ++i) {
@@ -294,12 +296,12 @@ void Game::route() {
 }
 
 // Check a short on-screen segment, including room for the walker's feet.
-static bool openLine(const World& w, Point a, Point b) {
+static bool openLine(const World& w, Point a, Point b, bool doors = false) {
   const int steps = 1 + (int)(distance(a, b) / 4);
   for (int i = 1; i <= steps; ++i) {
     const float k = (float)i / steps;
     const Point p = {a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k};
-    if (!clear(w, p) || exitTo(w.at((int)p.x / TILE, (int)p.y / TILE)) >= 0) return false;
+    if (!clear(w, p) || (!doors && exitTo(w.at((int)p.x / TILE, (int)p.y / TILE)) >= 0)) return false;
   }
   return true;
 }
@@ -322,6 +324,19 @@ Cell Game::waypoint(Point from) const {
     aim = next;
   }
   return aim;
+}
+
+// One tap on the star walks the whole way to the next door or to whoever waits. Any other tap takes over.
+void Game::follow() {
+  if (!following() || state_.phase != FIELD) return;
+  const Point here = state_.hero[party_.selfIndex()].point();
+  Cell aim = waypoint(here);
+  if (aim.x < 0) return;
+  // Beside a corner, step to the middle of the path first.
+  if (!openLine(world(state_.book.zone), here, center(aim), true)) aim = {(int)here.x / TILE, (int)here.y / TILE};
+  input_.x = aim.cx();
+  input_.y = aim.cy();
+  input_.motion = AIM;
 }
 
 bool Game::onButton(float x, float y, int room) {
@@ -518,12 +533,11 @@ const char* Game::astray() const {
   const Point fox = state_.hero[0].point(), mole = state_.hero[1].point();
   const World& w = world(state_.book.zone);
   if (distance(fox, mole) >= REACH - 2) {
-    if (!openLine(w, fox, mole)) return "Go around";
     const int lead = stepsLeft(fox) - stepsLeft(mole);  // under zero when the fox is in front
-    if (!lead) return "Come closer";
+    if (!lead) return openLine(w, fox, mole) ? "Come closer" : "Go around";
     return (lead < 0) == !!party_.selfIndex() ? "Catch up!" : "Wait for pal";
   }
-  if (input_.motion == AIM && !clear(w, {(float)input_.x, (float)input_.y})) return "Tap a path";
+  if (input_.motion == AIM && !clear(w, {(float)input_.x, (float)input_.y})) return goal().spot < 0 ? "Tap a path" : "Tap the star";
   return nullptr;
 }
 

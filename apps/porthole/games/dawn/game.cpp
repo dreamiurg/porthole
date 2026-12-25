@@ -195,7 +195,7 @@ void Game::meet() {
   state_.marks = save_.marks;
   input_ = {};
   trips_ = map_ = false;
-  request_ = 0;
+  request_ = follow_ = 0;
 }
 
 void Game::pair(const Input& in, uint32_t dt) {
@@ -255,6 +255,7 @@ bool Game::atlas(const Input& in) {
     ++maps_;
   } else return false;
   tale_ = false;
+  follow_ = 0;
   input_.motion = STOP;
   fresh_.shownAt(ms_, in.x, in.y);
   return true;
@@ -277,12 +278,9 @@ void Game::head(const Input& in) {
   input_.y = in.y + view.y;
   // The star may hang beside the way it means. A tap on it goes that way.
   const Star star = state_.phase == FIELD ? beacon() : Star{};
-  if (star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16) {
-    // From where this one stands, or whoever is in front would already be there.
-    const Cell aim = waypoint(state_.hero[party_.selfIndex()].point());
-    input_.x = aim.cx();
-    input_.y = aim.cy();
-  }
+  const bool onStar = star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16;
+  follow_ = onStar ? state_.epoch : 0;
+  follow();
   input_.motion = AIM;
   aimStats(in.tap);
   ++input_.tap;
@@ -290,6 +288,7 @@ void Game::head(const Input& in) {
 }
 
 void Game::control(const Input& in, uint32_t dt) {
+  follow();
   if (atlas(in)) return;
   if (ownTaps()) return questTouch(in);
   if (tilted_) input_.motion = STOP;
