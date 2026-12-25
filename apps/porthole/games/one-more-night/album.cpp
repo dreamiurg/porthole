@@ -158,9 +158,16 @@ struct Album::Work {
   enum Fault { NONE, READ, MEMORY, DAMAGE };
   std::atomic<int> fault{NONE};
 
+  // Damage found by one core outranks the other's failed read: only damage gets the pack repaired.
+  void fail(Fault f) {
+    int none = NONE;
+    if (f == DAMAGE) fault = f;
+    else fault.compare_exchange_strong(none, f);
+  }
+
   bool fetch(uint32_t offset, uint8_t* into, uint32_t size) {
     const bool ok = album->svc_->island_read(album->file_, offset, into, size);
-    if (!ok) fault = READ;
+    if (!ok) fail(READ);
     return ok;
   }
   uint32_t read(unsigned i, uint8_t* into) {   // how much of the buffer it took
@@ -190,8 +197,8 @@ struct Album::Work {
     if (p.same) memcpy(p.dst, p.same, p.block->words * 2);
     else if (p.block->common) {
       auto* scratch = reinterpret_cast<uint16_t*>(album->buffer_.get() + 2 * MAX_BLOCK + part * SCRATCH);
-      if (!album->splice(p, scratch, &oom)) fault = oom ? MEMORY : DAMAGE;
-    } else if (!packed565::decode({p.w, p.h, p.packed, p.block->size}, p.dst, &oom)) fault = oom ? MEMORY : DAMAGE;
+      if (!album->splice(p, scratch, &oom)) fail(oom ? MEMORY : DAMAGE);
+    } else if (!packed565::decode({p.w, p.h, p.packed, p.block->size}, p.dst, &oom)) fail(oom ? MEMORY : DAMAGE);
   }
   void readAll() {
     uint8_t* into = album->buffer_.get();
@@ -329,7 +336,10 @@ bool Album::readCard(Card card, bool preview) {
   if (!extra.shown || art) {
     p.dropExtra();
     if (extra.shown) p.page.extra = std::move(art);
-  } else if (p.count == p.own && !planExtra(p, card)) return false;
+  } else if (p.count == p.own) {
+    page_.extra.reset();   // both at once may not fit
+    if (!planExtra(p, card)) return false;
+  }
   // The extra layer may copy strips of the picture, so that one is whole first.
   if (!unpack(p, p.own) || !unpack(p, p.count)) return false;
   if (!settle(p.page, e)) return false;
