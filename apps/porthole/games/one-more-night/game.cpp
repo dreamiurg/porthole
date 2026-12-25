@@ -372,6 +372,11 @@ void Game::retry(const Input& in) {
   block_ = in.down;
   stats_.show(ms_, view(), "download");
 }
+// A button that is lit when the finger lifts opens, however far the finger slid on it.
+Input Game::lift(Input in, K lit) const {
+  if (in.released && lit != K::None && lit == album_.command(in.x, in.y)) in.tap = true;
+  return in;
+}
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   stats_.checkpoint(ms_);
@@ -384,9 +389,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     if (!fill() || unseen) return hold(in);
   }
   if (!in.down && !in.released) album_.prefetch();
-  // A button that is lit when the finger lifts opens, however far the finger slid on it.
-  Input touch = in;
-  if (in.released && lit != K::None && lit == album_.command(in.x, in.y)) touch.tap = true;
+  const Input touch = lift(in, lit);
   if (save_.north.active) return northInput(touch);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {

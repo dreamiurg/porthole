@@ -136,6 +136,7 @@ class Game final : public App {
   Card opens(Command) const;
   void aim(const Input&);
   void light(const Input&, Command);
+  Input lift(Input, Command lit) const;
   void transition(const char* via);
   void perform(Command cmd);
   void controls(const Input&);
