@@ -35,16 +35,17 @@ leaves and the kid finds the place on the globe as in Find it, without its name.
 
 ## The miss ladder (Find it and Mystery place)
 
-1. First miss: name what was tapped and say where the place is. On the sea or the forest the first sentence is left out.
-   - The place is in view: an arrow points straight at it. "That is China. Look east!"
-   - It is out of view: the arrow is a pull. It starts at the edge of the glass on the place's side and points in toward
-     the middle, and a fingertip slides along it twice, then rests. "That is China. It is to the east. Pull it in!"
+1. First miss: name what was tapped and say where the place is. There is one arrow and it means one thing, "drag like
+   this". On the sea or the forest the first sentence is left out.
+   - The place is more than about 25 degrees from the middle of the view, in sight or not: the arrow starts at the edge
+     of the glass on the place's side and points in toward the middle, and a fingertip slides along it twice, then rests.
+     "That is China. It is to the east. Pull it in!" When that is not the way from the land tapped, no compass word:
+     "That is Argentina. Pull it in this way!"
+   - It is nearer than that: no arrow, but a soft ring round the middle part of the glass. "That is Chad. It is inside
+     the ring!" The same comes when a pull has brought the place in.
 
-     The arrow is the way from the middle of the view. When that is not the way from the land tapped, the words give no
-     compass word: "That is Argentina. Pull it in this way!" Arrow and words change together, once the globe stands.
-
-   A drag along the arrow must bring the place nearer. Playtest feedback: an arrow toward a place out of view was read as
-   "swipe this way", and turned the globe away.
+   Arrow and words change together, once the globe stands. Playtest feedback: an arrow that pointed at the place was
+   read as "swipe this way" and lost it, and its tip sat on wrong countries.
 2. Second miss: the globe turns until the place is in the middle.
 3. Third miss: the place glows. Any tap on it counts.
 
@@ -123,17 +124,14 @@ questions in ten are found on the first or second tap; kids open it again on ano
 - **Three lit countries stand at least 12 degrees apart**, all within 60 degrees of the middle of the glass. In pack 1
   New Zealand has no such neighbours, so its flag question always asks for the flag, never for the place.
 - **A trip of the day left halfway goes on where it stopped**, all that day (playtest feedback).
-- **With the place under 50 px from the tap there is no arrow**, which would only cover it: "That is Nepal. So close!"
 - **A round starts with the places that come back**, so a kid who leaves halfway has met them.
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
 - **Once the place is in the middle, taps no longer zoom**: a tap on it counts at once.
-- **After the first miss the arrow is followed or not, at no cost**: a drag against it that takes the place further off is told
-  "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
+- **After the first miss the arrow is followed or not, at no cost**: a drag against it that takes the place further off
+  is told "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
 - **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the
   others move, or let the tap through (playtest feedback).
-- **With an arrow at the place the words may say north-east**, and so on: the two always agree. With a pull they are the
-  four plain ones.
 - **A flag question's countries come back** 5 seconds after they were turned out of sight. A finger that rests longer
   than 4 seconds picks nothing.
 - **Gold is for a first tap at any time**: a later find that takes more taps never takes it away.

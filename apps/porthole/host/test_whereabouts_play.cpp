@@ -250,29 +250,34 @@ static int tip() {   // the pull arrow on the glass: 0..3 as Compass, -1 for non
   return -1;
 }
 
-static void pulls(Kid& k) {   // wherever the globe stood and whatever was tapped, a drag along the pull arrow brings the place nearer
-  constexpr int INWARD[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}}, TAPS[5][2] = {{16, 100}, {144, 100}, {80, 62}, {30, 110}, {130, 75}};
+static void drag(Kid& k, int dx, int dy) {   // slow at its end, so no flick
+  for (int i = 0; i <= 4; i++) { k.touch(80 + dx * i / 4, 85 + dy * i / 4); CHECK(i < 4 || tip() < 0); }
+  for (int i = 0; i < 10; i++) k.touch(80 + dx, 85 + dy);
+  k.lift(80 + dx, 85 + dy); k.wait(400); k.whole();
+}
+
+static void pullIn(Kid& k) {   // each pull along the arrow helps, and they end with the place in the ring
+  constexpr int INWARD[4][2] = {{0, 24}, {-24, 0}, {0, -24}, {24, 0}};
+  const Place& p = PLACES[k.r().now().place];
+  auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, p); };
+  for (int n = 0, way = tip(); way >= 0; way = tip()) {
+    const float before = off();
+    drag(k, INWARD[way][0], INWARD[way][1]); k.wait(2200);
+    CHECK(off() < before && ++n < 15);
+  }
+  CHECK(gfx565::fb[240 * gfx565::W + 140] == view::CREAM && gfx565::fb[240 * gfx565::W + 340] == view::CREAM && off() < 28);
+}
+
+static void pulls(Kid& k) {   // wherever the globe stood and whatever was tapped
+  constexpr int TAPS[5][2] = {{16, 100}, {144, 100}, {80, 62}, {30, 110}, {130, 75}};
   int pulled = 0;
   for (int i = 0; i < 60; i++) {
     k.have = false; k.now += 60;
     k.enter();
     k.tap(view::MENU[0]); k.wait(1500);
-    const int x = i % 3 * 20 - 20, y = i % 4 < 2 ? -48 : 48;   // the globe turned some way first
-    for (int d = 0; d <= 4; d++) k.touch(80 + x * d / 4, 85 + y * d / 4);
-    for (int d = 0; d < 10; d++) k.touch(80 + x, 85 + y);
-    k.lift(80 + x, 85 + y); k.wait(800);
+    drag(k, i % 3 * 20 - 20, i % 4 < 2 ? -48 : 48); k.wait(400);   // the globe turned some way first
     k.tap(TAPS[i % 5][0], TAPS[i % 5][1]); k.wait(2500);
-    const int way = k.at("where_hunt") && k.r().misses() == 1 ? tip() : -1;
-    if (way >= 0) {
-      const Place& p = PLACES[k.r().now().place];
-      auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, p); };
-      const float before = off();
-      for (int d = 0; d <= 4; d++) { k.touch(80 + INWARD[way][0] * d * 6, 90 + INWARD[way][1] * d * 6); CHECK(d < 4 || tip() < 0); }
-      for (int d = 0; d < 10; d++) k.touch(80 + INWARD[way][0] * 24, 90 + INWARD[way][1] * 24);
-      k.lift(80 + INWARD[way][0] * 24, 90 + INWARD[way][1] * 24); k.wait(400); k.whole();
-      CHECK(off() < before);
-      pulled++;
-    }
+    if (k.at("where_hunt") && k.r().misses() == 1 && tip() >= 0) { pullIn(k); pulled++; }
     k.g.leave();
   }
   CHECK(pulled > 15);
@@ -281,7 +286,7 @@ static void pulls(Kid& k) {   // wherever the globe stood and whatever was tappe
 static void under(Kid& k) {   // a glowing place dragged under the words that say so can still be tapped
   k.have = false;
   k.enter();
-  k.tap(view::MENU[0]); k.wait(1500);
+  do { k.back(); k.enter(); k.tap(view::MENU[0]); k.wait(1500); k.now++; } while (PLACES[k.r().now().place].lat > 25);   // the globe stops short of the pole
   for (int i = 0; i < 3; i++) miss(k);
   k.touch(80, 80);
   for (int i = 1; i <= 53; i++) k.touch(80, 80 + i);

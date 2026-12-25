@@ -53,17 +53,13 @@ class Game final : public App {
   struct Step { int x, y; };
   Step inward() const;               // along the pull arrow
   bool stands() const;
-  bool close() const;
   void passing(const view::Spot& s);
-  void pull(Compass to);             // the place is out of view that way
+  void pull(Compass to);             // the place is off the middle that way
   void guide();                      // after a first miss, while the globe is turned
   bool meant() const;
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe
   void missed(Verdict v, int country, const earth::Earth::Geo& at);
-  int heading() const;
-  int wordsAt() const;
-  bool lowDown() const;              // the place asked is where the words would be
   bool wrongWay(const Place& p) const;
   void face();
   void comeBack();                   // a flag question turned out of sight
@@ -110,10 +106,11 @@ class Game final : public App {
   int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;
   uint8_t fact_ = 0;
   canvas::Box asked_ = {}, told_ = {};   // the words on the globe: a tap on them is no pick
-  int arrowX_ = 0, arrowY_ = 0;
+  enum class Lead : uint8_t { NONE, PULL, RING };
+  Lead lead_ = Lead::NONE;           // after a first miss: the pull arrow, or the ring round the middle once the place is in it
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, pulls_ = false, settled_ = false, bright_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts

@@ -33,6 +33,8 @@ constexpr canvas::Box STAMPS = {150, 392, 330, 458};
 constexpr canvas::Box MENU[5] = {{54, 156, 234, 228}, {246, 156, 426, 228}, {54, 240, 234, 312}, {246, 240, 426, 312}, {144, 330, 336, 396}};
 using Spot = earth::Earth::Spot;
 void menu(int down, bool travelled);                    // travelled: today's trip is done
+constexpr int MIDDLE = 100;
+void middle();                                          // a soft ring, MIDDLE px round the middle of the glass: look in here
 void ring(const Spot& at);                              // round a lit country too small to see at once
 void stop(const Spot& at, int number);                  // of the trip, where it stands
 void dot(const Spot& at, int radius);                               // of the line between two

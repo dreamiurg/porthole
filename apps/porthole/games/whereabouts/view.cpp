@@ -220,6 +220,14 @@ void menu(int down, bool travelled) {
   }
 }
 
+void middle() {
+  lay({240 - MIDDLE - 4, 240 - MIDDLE - 4, 240 + MIDDLE + 5, 240 + MIDDLE + 5});
+  for (int fat : {1, 0}) for (int i = 0; i < 360; i++) {
+    const float a = i * (6.2832f / 360);
+    gfx565::circle(240 + (int)lroundf(MIDDLE * cosf(a)), 240 + (int)lroundf(MIDDLE * sinf(a)), 1 + 2 * fat, fat ? NAVY : CREAM);
+  }
+}
+
 void ring(const Spot& at) {
   lay({at.x - 32, at.y - 32, at.x + 33, at.y + 33});
   for (int i = 0; i < 40; i++) {

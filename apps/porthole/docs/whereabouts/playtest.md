@@ -14,7 +14,8 @@ A trace fits its own build only: questions and timing changed since.
 | 5 | Remy, 7, acts first and reads later | "Turn it the other way!", zoom only near the place | `307e05b2051e` | 4 majors |
 | 6 | Bea, 7, slow reader, waits for the globe to stop | the pull arrow | `8e2a259da12b` | 2 majors |
 | 7 | Milo, 8, quick and impatient, flicks before things stop | play 6's fixes | `2358da6eca1b` | 3 majors |
-PLAY8ROW
+| 8 | Suri, 6, a beginning reader, leaves games halfway | play 7's fixes | `8a224259cd63` | 3 majors |
+PLAY9ROW
 
 The brief to each: the size of the glass, how to write touches in a script, the persona, "There's a new game with a
 globe. Go and see what you can do in it", then coverage: a full round of all four ways to play, the passport, leaving
@@ -124,13 +125,29 @@ a place in view, did not.
 
 | Major | Now |
 | --- | --- |
-| Pulling along the plain arrow loses the place, and was told off | The pull arrow follows, with its own words and no scolding. The plain arrow stays: play 6 tapped where it points, three times of three |
+| Pulling along the plain arrow loses the place, and was told off | The pull arrow follows, with its own words and no scolding. Play 8 ended the plain arrow |
 | Old words stayed while quick flicks went past the place | "You can see it now!" comes at once in passing, words that no longer hold go, and the globe stops sooner |
 | A trip left halfway started again at stop 1 | "On with the trip! Stop 4", after a restart too |
 
-Also changed: a tap right on the place counts at once and never zooms; beside it, "So close!" stands alone.
+Also changed: a tap right on the place counts at once and never zooms.
 
-PLAY8
+## Play 8
+
+![A plain arrow, the place lost after a drag along it, a place that cannot be seen](play-8.png)
+
+First drags after a hint: 45 along the pull arrow, 44 of them nearer. Both along the plain arrow lost the place. Of the 21
+taps right after "You can see it now!", 11 were wrong, 4 zoomed in and 6 found the place.
+
+| Major | Now |
+| --- | --- |
+| The plain arrow means the opposite of the pull arrow, and its tip rests on wrong countries | One arrow with one meaning. A place near the middle gets a ring instead: "It is inside the ring!" |
+| "You can see it now!" when the place is a crumb or under a button | The same ring and words, once the place is well inside |
+| Mystery place is reading only | As designed: it is the way for a kid who reads. The other three need little reading |
+
+A cold code review of the same build found two majors: reading a clue for long counted as idling, and a trip gone on with
+at its fourth stop never asked its question. Both are fixed and have a test, as do its three minors.
+
+PLAY9
 
 ## Left as it is
 
