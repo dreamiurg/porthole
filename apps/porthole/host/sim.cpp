@@ -972,7 +972,8 @@ static void padInAWait() {
   shell::savePinLocks(g_store, l);
   boot();
   step(false, 0, 0);
-  tapAt(80, 80 - (3 * 26 - 2) / 2 + 12);   // pickRow(0, 3)'s middle: Sam
+  const ui::Box sam = launcher::picker(0, 3);
+  tapAt(sam.x + sam.w / 2, sam.y + sam.h / 2);
 }
 enum Scene { SC_PICKER, SC_LAUNCHER, SC_PAD, SC_GAME };
 static Scene setScene(chaos::Rng& rng, const chaos::Fingers& f) {

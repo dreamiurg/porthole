@@ -2,7 +2,7 @@
 # Named zones, manual precedence, detection fallback/radio serialization and Pacific DST.
 reset
 profile Sam 8
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000

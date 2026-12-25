@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include "app.h"
 #include "day.h"
+#include "save.h"
 #include "skills.h"
 
 namespace shell {
@@ -117,13 +118,30 @@ static_assert(offsetof(Record, newsSeen) == REC_V4_SIZE - sizeof(uint32_t), "v4 
 static_assert(offsetof(Record, newsHi) == REC_V5_SIZE - sizeof(uint32_t), "v5 ends where the high bits start");
 static_assert(offsetof(Record, stars) == REC_V2_SIZE - sizeof(uint32_t), "v3's stars start where v2's crc was");
 
+// Local play history is independent of the grown-up's resettable screen-time budgets.
+constexpr const char* LOG_NS = "playlog";   // nvs2/p<id>
+struct PlayLogSave {
+  os::save::Head head;
+  uint32_t seconds, day[7], played[7], crc;
+};
+static_assert(sizeof(PlayLogSave) == 72, "playlog/p<id> is append-only");
+struct PlayLog {
+  PlayLogSave data;
+  bool dirty, blocked;
+  void add(uint32_t day, uint32_t seconds);
+  uint32_t today(uint32_t now) const;
+  uint32_t week(uint32_t now) const;
+  uint32_t total() const { return data.seconds; }
+};
 struct Profiles {   // indexed by stable id (a migrated house keeps its slot number); a deleted id is reused
   Record rec[MAX_PROFILES];
+  PlayLog log[MAX_PROFILES];
   bool used[MAX_PROFILES];
   bool blocked[MAX_PROFILES];   // a record is there but will not load: not shown, and never handed to a new profile
   int count() const;
   int firstFree() const;  // the id a new profile gets, -1 when none is left
   int nth(int i) const;   // id of the i-th used profile, -1 past the end
+  bool play(int id, uint32_t now, uint32_t dt, bool idle, const Limits* limits);   // nullptr: unrestricted
 };
 
 const char* key(char prefix, int id);   // "p0", "s3" (static buffer)
@@ -141,10 +159,10 @@ inline uint16_t kidPin(uint16_t pin) {
 }
 // porthole/p0..p3; migrates Pets Club houses until porthole/m exists, then Biscuit's old save until porthole/mb does.
 void loadAll(Store& st, Profiles& p);
-bool saveRecord(Store& st, Profiles& p, int id);   // false = the write failed
+bool saveRecord(Store& st, Profiles& p, int id, bool flushLog = true);   // false = the record write failed
 // p.rec[id] becomes want, written and read back; false when it did not land: the old record stays, in RAM and on flash.
 bool saveChecked(Store& st, Profiles& p, int id, const Record& want);
-// name/avatar/age/pin from draft; erases any s<id> left in the app stores, and f<id>, first. The id, or -1 when full.
+// Name/avatar/age/pin from draft after clearing old saves. Returns -1 when full or an old log could not be cleared.
 int  create(Store& st, Profiles& p, const Record& draft, const char* const* stores, int nStores);
 // Every app's s<id> and f<id> first, the record last: power loss in between leaves a profile without saves, never
 // saves waiting for whoever takes the id next.

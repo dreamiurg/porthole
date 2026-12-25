@@ -125,7 +125,7 @@ constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", 
 constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the log's other chunks
 constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}, {shell::TEACH_NS, sizeof(shell::TeachSave)},
                           {windup::STORE, sizeof(windup::Save)}, {dawn::STORE, sizeof(dawn::Save)}, {island::STORE, sizeof(island::Save)},
-                          {whereabouts::STORE, sizeof(whereabouts::Save)}};
+                          {whereabouts::STORE, sizeof(whereabouts::Save)}, {shell::LOG_NS, sizeof(shell::PlayLogSave)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }

@@ -18,13 +18,13 @@ using namespace gfx;
 using namespace shell;
 
 // ---------------------------------------------------------------- the picker's top strip (the battery)
-// Held SYS_HOLD_MS: Admin, long enough that no kid gets in by accident; the rows' long press (delete) is below it, so
+// Held SYS_HOLD_MS: Admin, long enough that no kid gets in by accident; the portraits' long press (delete) is below it, so
 // neither sees the other. Held SLEEP_HOLD_MS and let go on the strip (a user decision of 2026-12-09, replacing the
 // short tap of 2026-11-28, which kids missed): the board sleeps (takeSleep()), while a ring filling around the battery
 // shows it coming; let go sooner, or slide off, and nothing happens. It sleeps only once the finger is up, so the finger
 // that asked can never wake it, and a grown-up holding on for Admin passes through it. Device only (a System).
 static const uint32_t SYS_HOLD_MS = 5000, SLEEP_HOLD_MS = 1000;
-static const ui::Box TITLE = {44, 5, 72, 22};   // ends 2 px above the first row with four profiles (y 29)
+static const ui::Box TITLE = {44, 5, 72, 22};   // the battery and the ring shown while holding it
 bool Shell::titleHeld() {
   if (!sys_) return false;
   return ui::pressing(in_, TITLE) && in_.heldMs >= SYS_HOLD_MS;   // pressing logs TITLE, finger up or not: the audit sees it
@@ -38,12 +38,18 @@ bool Shell::askSleep() {
   titleMs_ = ui::pressing(in_, TITLE) ? in_.heldMs : 0;
   return sleep_;
 }
+static uint8_t ringInk(int i, int admin, int done, int len) {
+  if (i < admin) return C_ORANGE;
+  if (done == len) return C_DKGREEN;
+  return i < done ? C_NAVY : C_WHITE;
+}
 // The ring: 2 px around the battery (w wide), white, filling navy
 // clockwise from the top's middle over SLEEP_HOLD_MS, then green and pulsing: let go now. Held on, orange fills over the
 // green the same way until SYS_HOLD_MS, so a grown-up sees Admin coming. Its corners stay inside the glass.
 void Shell::drawSleepRing(int w) {
   if (!titleMs_) return;
-  const int l = 80 - w / 2 - 5, r = 80 + (w + 1) / 2 + 4, t = 8, b = 23;   // 2x2 blocks' corners: [l, r-1] x [t, b-1]
+  const bool native = screen_ == SH_PICK;
+  const int l = 80 - w / 2 - 5, r = 80 + (w + 1) / 2 + 4, t = native ? 6 : 8, b = native ? 19 : 23;   // 2x2 blocks' corners: [l, r-1] x [t, b-1]
   const int top = r - 1 - l, side = b - 1 - t, len = 2 * (top + side);
   const int done = titleMs_ >= SLEEP_HOLD_MS ? len : (int)(titleMs_ * (uint32_t)len / SLEEP_HOLD_MS);
   const int admin = done == len ? (int)((titleMs_ - SLEEP_HOLD_MS) * (uint32_t)len / (SYS_HOLD_MS - SLEEP_HOLD_MS)) : 0;
@@ -53,9 +59,11 @@ void Shell::drawSleepRing(int w) {
     else if ((k -= top) < side) { x = r - 1; y = t + k; }
     else if ((k -= side) < top) { x = r - 1 - k; y = b - 1; }
     else { k -= top; x = l; y = b - 1 - k; }
-    rect(x, y, 2, 2, i < admin ? C_ORANGE : done == len ? C_DKGREEN : i < done ? C_NAVY : C_WHITE);
+    const uint8_t col = ringInk(i, admin, done, len);
+    if (native) gfx565::rect(x * 3, y * 3, 5, 5, rgb888_to_565(PALETTE_RGB[col]));
+    else rect(x, y, 2, 2, col);
   }
-  if (done == len && titleMs_ / 250 % 2) frame(l + 2, t + 2, r - l - 3, b - t - 3, C_DKGREEN);   // full: it pulses, let go
+  if (!native && done == len && titleMs_ / 250 % 2) frame(l + 2, t + 2, r - l - 3, b - t - 3, C_DKGREEN);   // full: it pulses, let go
 }
 using namespace sysui;
 // A text field, terminal style: s left-aligned (its tail after a gray "<" when long) and a solid block after it, so nothing moves while

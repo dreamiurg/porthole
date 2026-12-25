@@ -159,13 +159,13 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 54
+tap 48 106
 wait 450
 expect-screen rest
 expect today>=1800
 tap 80 132
 wait 450
-tap 80 80
+tap 80 106
 wait 450
 expect-screen rest
 expect rest>400
@@ -199,7 +199,7 @@ tap 80 12
 wait 450
 reboot
 expect-screen picker
-tap 80 54
+tap 48 106
 wait 450
 expect-screen launcher
 expect today=0
@@ -210,9 +210,9 @@ expect-screen home
 expect books=0
 tap 80 12
 wait 450
-tap 80 32
+tap 80 12
 wait 450
-tap 80 80
+tap 80 106
 wait 450
 expect-screen launcher
 expect today=0
@@ -224,7 +224,7 @@ expect pet=Biscuit
 expect named=1
 tap 80 12
 wait 450
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000

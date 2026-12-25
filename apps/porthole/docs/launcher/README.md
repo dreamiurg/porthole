@@ -1,8 +1,17 @@
-# Launcher: six games a page, pictures first
+# The harbor and game wheel
+
+![Players, games and log](harbor.png)
+
+Choose a portrait on the lower arc of the harbor. Each player can use the dice or pick a face and scarf.
+Six games fit around the player. The center opens the log and the bottom arrows change pages.
+The [art compiler](../../tools/harbor_art.py) packs the [illustrations](../../shell/harbor/README.md)
+by permanent game ID. The original pictures remain in use on the demo grid.
+
+## Earlier launcher and demo pictures
 
 ![The launcher: page one, a press naming its game, page two](after.png)
 
-## Principles
+### Original principles
 
 1. **Fewer pages.** Six games share a page in two rows of three (`shell/launcher.h`), so ten games fit on two pages
    instead of five, and up to twelve fit before a third page appears. A short last row is centered.

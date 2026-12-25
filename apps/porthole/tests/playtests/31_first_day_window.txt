@@ -8,7 +8,7 @@ profile Kai 8
 wait 1000
 expect-screen launcher
 snap fd01_day_one_launcher
-tap 124 106
+tap 120 110
 wait 2000
 expect-screen pumpkin_calibrate
 tap 80 12
@@ -19,14 +19,14 @@ wait 1000
 expect-screen picker
 reboot
 wait 1500
-tap 78 67
+tap 64 106
 wait 1500
 expect-screen launcher
 tap 80 12
 wait 1000
 # 21:00 the next day: the window applies, gently, with a way back.
 skip 86400
-tap 78 67
+tap 64 106
 wait 1500
 expect-screen rest
 ui-check rest-day-two

@@ -83,7 +83,7 @@ expect-screen new_name
 tap 41 53
 tap 119 125
 wait 450
-tap 34 57
+tap 94 135
 wait 450
 expect-screen age
 ui-check age

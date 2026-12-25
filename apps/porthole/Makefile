@@ -47,7 +47,7 @@ test_pets_learn_SRC := $(OS_SRC) games/pets-club/pet.cpp
 test_pets_uk_SRC := $(OS_SRC) games/pets-club/pet.cpp
 test_parrot_SRC := $(OS_SRC) games/pets-club/parrot.cpp
 test_pets_books_SRC := $(OS_SRC) games/pets-club/pet.cpp
-test_shell_SRC := $(OS_SRC) shell/shell.cpp shell/sysmenu.cpp shell/setup.cpp shell/demo.cpp shell/profiles.cpp shell/migrate.cpp shell/news.cpp shell/warmup.cpp shell/teach.cpp games/pets-club/pet.cpp
+test_shell_SRC := $(OS_SRC) $(wildcard shell/*.cpp) games/pets-club/pet.cpp
 # games/biscuit/pet.h is header-only: test_biscuit links nothing else
 test_biscuit_SRC :=
 test_update_gate_SRC :=
@@ -341,6 +341,7 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) games/pets-club/tools/covers.py --check
 	$(PY) games/pets-club/tools/pictures.py --check
 	$(PY) tools/shell_art.py --check
+	$(PY) tools/harbor_art.py --check
 	$(PY) tools/showcase_art.py --check
 	$(PY) games/biscuit/tools/check_content.py
 	@command -v node >/dev/null || { [ -z "$(REQUIRE_NODE)" ] || { echo "node not found and REQUIRE_NODE is set"; exit 1; }; \
@@ -415,6 +416,7 @@ art:
 	python3 tools/launcher_icons.py
 	python3 games/pets-club/tools/art.py
 	python3 tools/shell_art.py
+	python3 tools/harbor_art.py
 	python3 games/pumpkin-hide-seek/tools/gpt_art.py
 	node $(NODE_ART)
 

@@ -1,17 +1,43 @@
-// Launcher geometry for any number of games up to MAX_APPS (24), pure so host/test_shell.cpp can hold every layout to
-// the round glass. Six games share a page: two rows of three picture tiles between the header (y 56) and the page
-// arrows (from y 124), a short last row centered. Twelve games are two full pages, twenty-four four. The pictures carry each game's
-// identity; there is no room for a name under a tile, so pressing a tile shows its game's name over the header row.
+// Shared by touch handling, drawing and host/test_shell.cpp. Players see a ring of six games around their captain.
+// The demo keeps two rows of three pictures below "What is this?" and a QR key between the arrows.
 #pragma once
 #include "ui.h"
 
 namespace launcher {
-// Who is playing, 2 px below the home button's hit box (rows -4..27), then the brightness (sun) button: the one row with
-// room for another target. The header holds the face and the widest 8-letter name (63 px, from x + 26); both outer
-// corners are 2 px off the bezel.
-constexpr ui::Box HEADER = {21, 30, 91, 24};
-constexpr ui::Box LIGHT = {114, 30, 24, 24};
-constexpr ui::Box CAPTION = {HEADER.x, HEADER.y, LIGHT.x + LIGHT.w - HEADER.x, HEADER.h};   // a pressed game's name
+constexpr uint32_t DELETE_HOLD_MS = 3000, DELETE_HINT_MS = 1000;
+constexpr ui::Box picker(int i, int rows) {   // includes the + if there is room for another player
+  if (rows == 1) return {32, 92, 96, 28};
+  int x = 80 + 34 * i - 17 * (rows - 1);
+  int offset = x < 80 ? 80 - x : x - 80;
+  return {x - 14, 94 - offset * offset / 180, 28, 38};
+}
+constexpr ui::Box PROFILE = {55, 51, 50, 60}, CHANGE_AVATAR = {43, 119, 74, 22}, LIGHT = {103, 31, 24, 24};
+constexpr ui::Box pageArrow(bool right, bool demo = false) {
+  if (demo) return {right ? 96 : 40, 124, 24, 22};
+  return {right ? 90 : 46, 127, 24, 22};
+}
+// A page runs down the left arc first. A single game on either side sits at the widest part of the screen.
+constexpr ui::Box wheel(int i, int m) {
+  const int left = (m + 1) / 2;
+  const bool right = i >= left;
+  const int count = right ? m - left : left, pos = right ? i - left : i;
+  if (count == 1 || (count == 3 && pos == 1)) return {right ? 122 : 6, 57, 32, 36};
+  return {right ? 107 : 27, pos ? 95 : 24, 26, 30};
+}
+
+// Persistent species IDs in crew.png order. Each scarf color adds a bank of FACES to the avatar byte.
+constexpr uint8_t SPECIES[] = {3, 8, 5, 2, 4, 1, 9, 6, 10, 0, 11, 7};
+constexpr int FACES = sizeof SPECIES / sizeof SPECIES[0], COLORS = 4;
+constexpr int speciesAt(int i) { return SPECIES[i]; }
+constexpr int portrait(uint8_t avatar) {
+  for (int i = 0; i < FACES; i++) if (speciesAt(i) == avatar % FACES) return i;
+  return 0;
+}
+constexpr ui::Box faceArrow(bool right) { return {right ? 123 : 7, 57, 30, 30}; }
+constexpr ui::Box scarf(int i) { return {29 + i * 26, 100, 24, 22}; }
+constexpr ui::Box ROLL = {40, 124, 24, 22}, SAVE = {69, 124, 50, 22};
+
+constexpr ui::Box CAPTION = {21, 30, 117, 24};   // a pressed game's name in demo mode
 constexpr ui::Box LIGHT_AUTO = {50, 108, 60, 30};   // the light screen's Auto, under its row of three suns
 constexpr int GRASS_Y = 123;
 constexpr int PER_PAGE = 6, PER_ROW = 3;
@@ -51,10 +77,7 @@ struct Pages {
 };
 // The light screen's three suns, big to small: 44 px tiles 50 apart in the row under the header.
 inline ui::Box sun(int i) { return {8 + i * 50, 57, 44, 44}; }
-// Page arrows: a pair on the grass under the grid, 8 px apart; any lower and a corner leaves the glass. Demo mode
-// (shell/demo.cpp) stands them 12 px further apart, either side of its QR key, and puts "What is this?" in the header row.
-constexpr ui::Box DEMO_WHAT = {26, HEADER.y, 108, HEADER.h}, DEMO_QR = {68, 124, 24, 22};
-inline ui::Box arrow(bool right, bool demo = false) { return {right ? 84 + 12 * demo : 52 - 12 * demo, 124, 24, 22}; }
+constexpr ui::Box DEMO_WHAT = {26, CAPTION.y, 108, CAPTION.h}, DEMO_QR = {68, 124, 24, 22};
 // A name fits the caption with a 2 px margin each side (the sim asserts this for every game at boot).
 inline bool nameFits(const char* name) { return gfx::textWidth(name) <= CAPTION.w - 4; }
 }  // namespace launcher

@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include "app.h"
+#include "canvas.h"
 #include "demo.h"
 #include "facedown.h"
 #include "game_telemetry.h"
@@ -28,7 +29,7 @@ struct TextEntry { char buf[TEXT_MAX + 1] = {0}; int len = 0; uint8_t page = 0; 
 char textChar(const TextEntry& t, int key);   // what key types right now; 0 for none (an empty slot, a control)
 bool textKey(TextEntry& t, int key);           // applies one key; true for OK with at least one character typed
 
-// The kids' brightness, picked on the launcher's sun button: one per device, one byte in "sys"/"lite" (missing or
+// The kids' brightness, picked on the log's sun button: one per device, one byte in "sys"/"lite" (missing or
 // unknown: Auto). Auto is the light of the clock: evening and night tints, the games' night scenes, a full backlight.
 // The others are always daylight at their backlight %. Only the active level: the firmware still dims to 30% after a
 // minute idle and goes dark after five (a game asleep(): 40%, then dark), which the wireless updater relies on.
@@ -49,7 +50,7 @@ inline bool sleepFor(bool asleep, uint32_t idleMs) { return idleMs > (asleep ? A
 // The clock moved by `by` seconds against millis in one frame, either way past a second of rounding (a new board's date
 // put right, wifi correcting a slow or fast clock), which Shell::clockMoved must hear of.
 inline bool clockJumped(int32_t by) { return by > 1 || by < -1; }
-// The picker's Settings gear, under four rows (they end at y 131), a kids' size button inside the glass.
+// The picker's Settings gear under the crew, a kids' size button inside the glass.
 constexpr ui::Box GEAR = {68, 134, 24, 22};
 }
 
@@ -63,7 +64,7 @@ class Shell {
   void render();
   Tint tint() const;
   uint8_t backlight() const { return shell::LIGHT_BACKLIGHT[light_]; }   // % while active (shell::Light)
-  Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
+  Surface surface() const { return screen_ == SH_APP ? shown().surface() : adultScreen() || harborScreen() ? SURFACE_RGB565 : SURFACE_INDEXED; }
   bool asleep() const { return screen_ == SH_APP && shown().asleep(); }
   bool soundOn(uint32_t ms);          // the active game's buzzer, silenced by the profile's mute
   void suspend() { if (screen_ == SH_APP) app_->suspend(); }
@@ -105,7 +106,7 @@ class Shell {
                          SH_SYS_PLAYERS, SH_SYS_PLAYER_PIN, SH_SYS_PLAYER,
                          SH_SYS_CLOCK, SH_SYS_TIME, SH_SYS_WINDOW, SH_SYS_ALLOW, SH_SYS_ZONE, SH_SYS_ZONE_SEARCH,
                          SH_SYS_GAMES, SH_SYS_ABOUT, SH_SYS_SETUP_AGAIN, SH_SETUP_WHO, SH_SETUP_TIME, SH_SETUP_CODE, SH_SETUP_DONE,
-                         SH_SHUT, SH_SHOW, SH_APP };   // SH_APP last: the tables in shell.cpp
+                         SH_SHUT, SH_SHOW, SH_LOG, SH_APP };   // SH_APP last: the tables in shell.cpp
   // The first-run wizard's steps (shell/setup.cpp), in order; a step that does not apply is passed over both ways.
   enum SetupStep : uint8_t { ST_WHO, ST_WIFI, ST_NAME, ST_TIME, ST_CODE, ST_DONE };
 
@@ -170,6 +171,7 @@ class Shell {
   uint32_t titleMs_ = 0;                           // how long the press on the top strip (picker, demo launcher) is held
   ActivityTracker activity_;                       // idle (shell::IDLE_MS without a touch or a move) is not play time
   Screen screen_ = SH_PICK;
+  canvas::Frames<1> harborFrames_;
   Input in_{};
   ui::FreshGate gate_;                             // every screen change ignores touches for a moment (os/api/ui.h)
   char toast_[40] = {0}; uint32_t toastUntil_ = 0;
@@ -218,8 +220,9 @@ class Shell {
   void enforceCurrentBudget();
   bool guardScreenTime();
   void go(Screen s);
-  void land();   // the picker; on a fresh device the wizard, or the first profile's name once it ran; a shut store: its notice
+  void land();   // the picker, the wizard on a fresh device, or the notice for a shut store
   bool adultScreen() const { return (screen_ >= SH_SYS_INFO && screen_ <= SH_SYS_FIND) || (screen_ >= SH_SYS_ADMIN && screen_ <= SH_SHOW); }
+  bool harborScreen() const { return screen_ == SH_PICK || screen_ == SH_AVATAR || screen_ == SH_LOG || (screen_ == SH_LAUNCHER && !demo_); }
   void toast(const char* s);
   void drawSysToast();
   void resetPin() { pinLen_ = 0; pin_[0] = 0; }
@@ -255,7 +258,7 @@ class Shell {
   // screens
   void updatePick(); void drawPick(); void drawBattery(); void batteryLine(char* out, size_t n);
   void updateName(); void drawName();
-  void updateAvatar(); void drawAvatar();
+  void updateAvatar(); void saveAvatar(); void drawAvatar();
   void updateAge(); void drawAge();
   bool kidKeysHidden();
   void fourthShown();   // the kids' pad while its fourth digit shows
@@ -264,7 +267,8 @@ class Shell {
   void updateNoDelete(); void drawNoDelete();   // a long press on a profile with no code to ask: nobody may delete
   bool adminSwitch() const { return screen_ == SH_PIN && deleting_ && adminPin_; }   // "Admin" on a kid's pad: delete
   void updateLauncher(); bool launcherChrome(); void drawLauncher(); void drawAppTile(int k, const ui::Box& b); void drawPageArrow(bool right);
-  void drawHeader(); void drawCaption(const ui::Box* tiles, const int* games, int m);
+  void drawWheel(); void drawCaption(const ui::Box* tiles, const int* games, int m);
+  void updateLog(); void drawLog();
   void setLight(shell::Light l);
   void updateLight(); void drawLight();
   void updateRest(); void drawRest();

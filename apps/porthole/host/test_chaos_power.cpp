@@ -21,6 +21,7 @@
 #include "games/apps.h"
 #include "gfx565.h"
 #include "host/power.h"
+#include "launcher.h"
 #include "pinlock.h"
 #include "save.h"
 #include "stars.h"
@@ -241,7 +242,8 @@ bool pickKid(World& w) {
     return w.sh.createProfile(NAMES[id], (uint8_t)w.rng.range(5, 11), "") >= 0;
   }
   const int rows = n + (n < MAX_PROFILES), i = (int)w.rng.below((uint32_t)n);
-  tap(w, 80, 80 - (rows * 26 - 2) / 2 + i * 26 + 12);   // shell.cpp's pickRow
+  const ui::Box kid = launcher::picker(i, rows);
+  tap(w, kid.x + kid.w / 2, kid.y + kid.h / 2);
   return !strcmp(w.sh.screenName(), "launcher") || !strcmp(w.sh.screenName(), "news");
 }
 void openGame(World& w) {

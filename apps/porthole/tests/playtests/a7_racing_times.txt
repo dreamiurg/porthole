@@ -23,7 +23,7 @@ expect-screen launcher
 tilt 0 0 -1000
 tap 80 13
 wait 900
-tap 80 55
+tap 48 106
 wait 900
 app racing
 wait 600

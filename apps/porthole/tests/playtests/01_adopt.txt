@@ -13,6 +13,9 @@ wait 450
 expect-screen setup_done
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 expect-screen new_name
 ui-check new_name
 snap 01_new_name
@@ -37,8 +40,8 @@ wait 450
 expect-screen new_avatar
 ui-check
 snap 03_avatar
-# the dog face
-tap 34 57
+# keep the fox
+tap 94 135
 wait 450
 expect-screen age
 ui-check
@@ -57,7 +60,7 @@ ui-check
 snap 06_launcher
 expect profile=0/1
 # Pets Club: the splash, then the parcel (no pup for this profile yet)
-tap 48 79
+tap 40 36
 wait 450
 expect-screen splash
 wait 2400

@@ -1,7 +1,7 @@
 # A kid's fingers on the picker's battery (the top strip: held 1 s and let go it sleeps, a 5 s hold opens Admin):
 # short taps, a double tap and a hold let go early never sleep; a ring fills around the battery while it is held and
 # turns green when full; let go then, the glass goes dark and the next touch wakes it. A hold slid off and a drag onto a
-# row do nothing; a row tapped right after the board went to sleep does not open (the board is asleep). The widest
+# portrait do nothing. A portrait tapped right after the board went to sleep does not open (the board is asleep). The widest
 # charging label (100% and the bolt) and its ring stay inside the glass.
 reset
 profile Sam 8
@@ -45,7 +45,7 @@ down 66 10
 wait 1200
 move 66 20
 move 67 30
-move 68 40
+move 64 106
 up
 wait 400
 expect-screen picker
@@ -55,13 +55,13 @@ down 68 10
 wait 1100
 up
 wait 150
-tap 70 40
+tap 32 106
 wait 600
 expect-screen picker
 expect profile=-1/4
-tap 70 40
+tap 32 106
 wait 600
-tap 70 40
+tap 32 106
 wait 600
 expect-screen launcher
 expect profile=0

@@ -4,10 +4,10 @@
 reset
 profile Sam 8 1111
 wait 450
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen pin
 repeat 3
@@ -40,12 +40,12 @@ expect-screen pin
 tap 80 12
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect pin_wait>=1
 reboot
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen pin
 expect pin_wait>=1
@@ -62,9 +62,9 @@ wait 900
 expect-screen launcher
 # a kid tapping the hourglass (over where key 5 was) right through the end of the wait types nothing: the keys come
 # back only once the finger rests, so the wait never grows by itself
-tap 80 32
+tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 repeat 4
 tap 80 62
@@ -90,7 +90,7 @@ wait 900
 expect-screen launcher
 # the admin code: four wrong tries, then the grown-ups' keypad waits too
 # set an admin code 1234 through the menu, then come back as a guesser
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000

@@ -28,7 +28,7 @@ wait 900
 expect-screen launcher
 tap 80 13
 wait 900
-tap 80 55
+tap 48 106
 wait 900
 app racing
 wait 600
@@ -51,7 +51,7 @@ expect mode=Hard
 wait 6000
 reboot
 wait 600
-tap 80 81
+tap 80 106
 wait 900
 app racing
 wait 600
@@ -59,7 +59,7 @@ expect mode=Easy
 snap a6_sam_easy_after_reboot
 reboot
 wait 600
-tap 80 55
+tap 48 106
 wait 900
 app racing
 wait 600
