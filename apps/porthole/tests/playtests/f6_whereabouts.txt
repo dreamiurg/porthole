@@ -92,7 +92,7 @@ wait 500
 expect-screen where_cover
 ui-check where_cover
 snap where_cover
-tap 96 141
+tap 80 141
 wait 500
 expect-screen where_page
 ui-check where_page

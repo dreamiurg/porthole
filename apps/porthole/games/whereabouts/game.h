@@ -63,6 +63,9 @@ class Game final : public App {
   void drawBook();
   int two(const canvas::Box& a, const canvas::Box& b) const;
   void drawTrip();
+  void drawArrow();
+  void point(int place);
+  const char* title();               // of the end of a round
   int light(uint8_t* lit) const;     // the shades of the countries that stand out; how many
 
   Globe globe_;

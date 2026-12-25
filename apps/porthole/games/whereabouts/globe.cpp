@@ -14,7 +14,7 @@ constexpr int DRAG = 4;                           // logical px that make a pres
 
 constexpr uint32_t BRIGHT[INKS] = {
   0x23598f, 0x3d7fb5, 0x0d2a4c, 0x51506b, 0x3d7fb5, 0, 0,             // shelf, sunny coast, far coast, border
-  0x163c69, 0x2f6b45, 0x3f8557,                                       // sea, trees, crowns
+  0x163c69, 0x3a6b50, 0x447a5b,                                       // sea, trees, crowns
   0, 0xf0d192, 0xb7d8a2, 0xe9b3a5, 0xc6b7e2, 0x9dd3cd,               // the five tints
   0xff5a36, 0xffd23f, 0xffffff, 0x47597a};                           // lit, glow, edge, a wrong pick
 uint32_t dimmed(uint32_t c) {   // a quarter of it over night blue

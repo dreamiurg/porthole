@@ -206,7 +206,7 @@ void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
   char name[48] = "", text[96];
   if (country) called(country, name, sizeof name);
   to_ = toward(at.lon, at.lat, PLACES[round_->now().place]);
-  const char* then = v == Verdict::NUDGE ? GO[(int)to_] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
+  const char* then = v == Verdict::NUDGE ? GO[(int)to_] : v == Verdict::TURN ? "It is in the middle now!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
   snprintf(text, sizeof text, country ? "That is %s. %s" : "%s%s", name, then);
   arrow_ = false;
   say(text);
@@ -221,7 +221,7 @@ void Game::pickFlag() {
   else if (v == Verdict::WRONG) {
     char name[48], text[96];
     called(PLACES[round_->now().choice[i]].map, name, sizeof name);
-    snprintf(text, sizeof text, "That is %s.", name);
+    snprintf(text, sizeof text, "That is %s. Which is mine?", name);
     say(text);
   }
 }
@@ -241,7 +241,8 @@ void Game::found() {
   soon_ += round_->misses() < 2;
   dirty_ = true;
   arrow_ = false;
-  say("You found it!");
+  const bool quick = round_->now().way == Way::MYSTERY && round_->clues() == 1 && !round_->misses();
+  say(quick ? "With only one clue!" : stamps_[at].gold ? "First try! Gold stamp!" : "You found it!");
   globe_.go(lookAt(round_->now().place, UP));
   show(Screen::FOUND);
 }
@@ -260,9 +261,17 @@ void Game::fact() {
 }
 
 void Game::done() {
-  if (mode_ == Mode::TRIP) tour();
+  if (mode_ == Mode::TRIP) { tour(); stale_ = 2; }
   if (tapped(in_, view::AGAIN)) begin(mode_ == Mode::TRIP ? Mode::FIND : mode_);
   else if (tapped(in_, view::PASSPORT)) { page_ = 0; show(Screen::COVER); }
+}
+
+const char* Game::title() {
+  const bool trip = mode_ == Mode::TRIP;
+  for (const Stamp& s : stamps_) if (s.openedPack) return "20 new places are open!";
+  if (!trip || !stop_ || ms_ - since_ >= STOP_MS * (uint32_t)STOPS) return trip ? "What a trip!" : "Well done!";
+  snprintf(said_, sizeof said_, "%d. %s", stop_, PLACES[round_->stop(stop_ - 1).place].name);
+  return said_;
 }
 
 void Game::tour() {
@@ -271,13 +280,11 @@ void Game::tour() {
 }
 
 void Game::turnPage() {
-  const bool cover = screen_ == Screen::COVER;
-  if ((cover || page_ + 1 < view::BOOK_PAGES) && tapped(in_, view::ONWARD)) {
-    if (!cover) page_++;
-    show(Screen::PAGE);
-  } else if (!cover && tapped(in_, view::BEFORE)) {
+  if (screen_ == Screen::COVER) { if (tapped(in_, view::STAMPS)) show(Screen::PAGE); return; }
+  if (page_ + 1 < view::BOOK_PAGES && tapped(in_, view::ONWARD)) { page_++; show(Screen::PAGE); }
+  else if (tapped(in_, view::BEFORE)) {
     if (page_) { page_--; show(Screen::PAGE); } else show(Screen::COVER);
-  } else if (!cover) openStamp();
+  } else openStamp();
 }
 
 void Game::openStamp() {
@@ -337,30 +344,51 @@ void Game::drawTrip() {
   }
 }
 
+void Game::point(int place) {   // a ring round a country with less land than the ring holds
+  constexpr int R = 28;
+  const auto s = globe_.earth().spot(PLACES[place].lon, PLACES[place].lat);
+  if (!s.front) return;
+  for (auto [x, y] : {std::pair{R, 0}, {-R, 0}, {0, R}, {0, -R}}) {
+    Near near[1];
+    if (globe_.earth().near(s.x + x, s.y + y, 1, near, 1) && near[0].country == PLACES[place].map) continue;
+    view::ring(s);
+    return;
+  }
+}
+
+void Game::drawArrow() {   // from the tap toward the place when it is in view, else the way the words say
+  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);
+  float dx = to_ == Compass::EAST ? 1.f : to_ == Compass::WEST ? -1.f : 0.f, dy = to_ == Compass::SOUTH ? 1.f : to_ == Compass::NORTH ? -1.f : 0.f;
+  int length = 78;
+  const float x = s.x - arrowX_, y = s.y - arrowY_, far = hypotf(x, y);
+  if (s.front && hypotf(s.x - 240.f, s.y - 240.f) < 225) {
+    if (far < 50) return;   // it is right there: an arrow would only cover it
+    dx = x / far; dy = y / far;
+    length = std::min(length, (int)far - 4);
+  }
+  view::arrow(arrowX_, arrowY_, dx, dy, length);
+}
+
 void Game::drawHunt() {
   const Question& q = round_->now();
   char text[64];
   if (q.way == Way::FLAG_IN_BAND) {
-    view::rings(globe_.earth().spot(PLACES[q.place].lon, PLACES[q.place].lat));
+    point(q.place);
     view::band(q, *round_, which(view::BAND, pressed, in_), *said_ ? said_ : "Which flag is mine?");
     view::dots(round_->at());
     return;
   }
   if (q.way == Way::FLAG_ON_MAP) {
-    for (int i = 0; i < 3; i++) {
-      const Place& p = PLACES[q.choice[i]];
-      const auto s = globe_.earth().spot(p.lon, p.lat);
-      if (s.front && !round_->dimmed(i)) view::rings(s);
-    }
+    for (int i = 0; i < 3; i++) if (!round_->dimmed(i)) point(q.choice[i]);
     view::whoseFlag(q.place);
   } else if (q.way == Way::MYSTERY) view::button({"See the clue", view::MINT, view::NAVY}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
   else {
     snprintf(text, sizeof text, "Find %s", PLACES[q.place].name);
-    view::pill({text, view::SUN, view::NAVY}, 100);
+    view::pill(text, view::SUN, 100);
   }
-  if (arrow_) view::arrow(arrowX_, arrowY_, to_);
+  if (arrow_) drawArrow();
   const bool close = round_->zoomed();
-  if (*said_) view::pill({said_, view::CREAM, view::NAVY}, close ? 372 : 398, close ? 330 : 290);
+  if (*said_) view::pill(said_, view::CREAM, close ? 372 : 398, close ? 330 : 290);
   if (close) view::button({"Zoom out", view::MINT, view::NAVY}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
   else view::dots(round_->at());
 }
@@ -389,15 +417,15 @@ void Game::drawPlay() {
     }
     case Screen::HUNT: drawHunt(); break;
     case Screen::CLUES: view::clueCard(round_->now(), round_->clues(), round_->clues() < CLUES ? two(view::LEFT, view::RIGHT) : pressed(in_, view::MIDDLE) ? 1 : -1); break;
-    case Screen::FOUND: view::pill({said_, view::SUN, view::NAVY}, 398); view::dots(round_->at() + 1); break;
+    case Screen::FOUND: view::pill(said_, view::SUN, 398); view::dots(round_->at() + 1); break;
     case Screen::FACT: view::factCard(stamps_[round_->at()], pressed(in_, view::NEXT)); break;
-    default: view::done(mode_ == Mode::TRIP, stamps_, two(view::AGAIN, view::PASSPORT)); break;
+    default: view::done(title(), mode_ == Mode::TRIP, stamps_, two(view::AGAIN, view::PASSPORT)); break;
   }
 }
 
 void Game::drawBook() {
   switch (screen_) {
-    case Screen::COVER: view::cover(save_); view::pages(false, true, pressed(in_, view::ONWARD) ? 1 : -1); break;
+    case Screen::COVER: view::cover(save_); view::button({"Stamps", view::CREAM, view::NAVY}, view::STAMPS, pressed(in_, view::STAMPS)); break;
     case Screen::PAGE:
       view::bookPage(save_, page_);
       view::pages(true, page_ + 1 < view::BOOK_PAGES, two(view::BEFORE, view::ONWARD));

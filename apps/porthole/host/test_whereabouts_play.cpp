@@ -152,7 +152,7 @@ static void book(Kid& k) {
   k.enter();
   k.tap(view::MENU[4]); k.wait(600);
   for (int page = 0; page < view::BOOK_PAGES; page++) {
-    k.tap(view::ONWARD); k.wait(600);
+    k.tap(page ? view::ONWARD : view::STAMPS); k.wait(600);
     CHECK(k.at("where_page"));
     for (int i = 0; i < view::BOOK_PAGE; i++) {
       k.tap(view::slot(i)); k.wait(600);

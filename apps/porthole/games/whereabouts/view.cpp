@@ -38,14 +38,13 @@ void heading(int place, int cy) {   // "the United States" with a capital
 }
 }  // namespace
 
-void pill(const Label& l, int cy, int maxW) {
-  const font::Font* f = font::textWidth(FONT34, l.text) <= maxW ? &FONT34 : &FONT24;
-  const int w = std::min(font::textWidth(*f, l.text), maxW), h = font::textHeight(*f, l.text, w + 1, 0);
+void pill(const char* text, uint16_t ink, int cy, int maxW) {
+  const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
+  const int w = std::min(font::textWidth(*f, text), maxW), h = font::textHeight(*f, text, w + 1, 0);
   const Box b = {240 - w / 2 - 20, cy - h / 2 - 7, 240 + w / 2 + 20, cy + h / 2 + 7};
-  lay({b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3});
-  canvas::roundBox({b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3}, 24, NAVY);
-  canvas::roundBox(b, 21, l.fill);
-  font::textBox({f, (int16_t)(w + 1), 0, 0, Align::CENTER}, l.text, 240 - w / 2, cy - h / 2 + 2, l.ink);
+  lay(b);
+  canvas::roundBox(b, 21, NAVY);
+  font::textBox({f, (int16_t)(w + 1), 0, 0, Align::CENTER}, text, 240 - w / 2, cy - h / 2 + 2, ink);
 }
 
 void button(const Label& l, const Box& b, bool down) {
@@ -85,15 +84,15 @@ void stamp(int place, int cx, int cy, int w, bool gold) {
   flag(place, cx, cy, w);
 }
 
-void arrow(int x, int y, Compass to) {
-  const int dx = to == Compass::EAST ? 1 : to == Compass::WEST ? -1 : 0, dy = to == Compass::SOUTH ? 1 : to == Compass::NORTH ? -1 : 0;
-  lay({x - 90, y - 90, x + 91, y + 91});
+void arrow(int x, int y, float dx, float dy, int length) {
+  const int reach = length + 14;
+  lay({x - reach, y - reach, x + reach + 1, y + reach + 1});
   for (int fat : {4, 0}) {
     const uint16_t c = fat ? NAVY : SUN;
-    auto at = [&](int along, int across, int* p) { p[0] = x + dx * along - dy * across; p[1] = y + dy * along + dx * across; };
+    auto at = [&](int along, int across, int* p) { p[0] = x + (int)lroundf(dx * along - dy * across); p[1] = y + (int)lroundf(dy * along + dx * across); };
     int shaft[8], head[6];
-    at(16 - fat, -7 - fat, shaft); at(50, -7 - fat, shaft + 2); at(50, 7 + fat, shaft + 4); at(16 - fat, 7 + fat, shaft + 6);
-    at(46 - fat, -21 - 2 * fat, head); at(78 + 2 * fat, 0, head + 2); at(46 - fat, 21 + 2 * fat, head + 4);
+    at(0, -7 - fat, shaft); at(length - 28, -7 - fat, shaft + 2); at(length - 28, 7 + fat, shaft + 4); at(0, 7 + fat, shaft + 6);
+    at(length - 32 - fat, -21 - 2 * fat, head); at(length + 2 * fat, 0, head + 2); at(length - 32 - fat, 21 + 2 * fat, head + 4);
     canvas::poly(shaft, 4, c);
     canvas::poly(head, 3, c);
     gfx565::circle(x, y, 8 + fat, c);
@@ -101,10 +100,10 @@ void arrow(int x, int y, Compass to) {
 }
 
 void dots(int done) {
-  lay({196, 452, 285, 469});
+  lay({190, 449, 291, 472});
+  canvas::roundBox({190, 449, 291, 472}, 11, NAVY);
   for (int i = 0; i < STOPS; i++) {
     const int x = 240 + (i - STOPS / 2) * 18;
-    gfx565::circle(x, 460, 7, NAVY);
     gfx565::circle(x, 460, 5, i < done ? SUN : SLATE);
   }
 }
@@ -136,7 +135,7 @@ void factCard(const Stamp& s, bool down) {
 }
 
 void clueCard(const Question& q, int clues, int down) {
-  pill({"Mystery place", MINT, NAVY}, 100);
+  pill("Mystery place", MINT, 100);
   lay({52, 142, 428, 296});
   canvas::roundBox({52, 142, 428, 296}, 22, NAVY);
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
@@ -150,18 +149,20 @@ void clueCard(const Question& q, int clues, int down) {
 }
 
 void cover(const Save& s) {
-  lay({60, 130, 420, 400});
+  lay({60, 130, 450, 400});
   char text[24];
   snprintf(text, sizeof text, "%d of %d places", count(s.found), N_PLACES);
-  pill({"My passport", SUN, NAVY}, 100);
+  pill("My passport", SUN, 100);
   line(FONT34, text, 240, 150, WHITE);
   int y = 186;
   for (int c = 0; c < (int)(sizeof CONTINENTS / sizeof *CONTINENTS); c++, y += 34) {
     int have = 0, all = 0;
     for (int p = 0; p < N_PLACES; p++) if (PLACES[p].continent == c) { all++; have += has(s.found, p); }
     font::text(FONT24, CONTINENTS[c], 228 - font::textWidth(FONT24, CONTINENTS[c]), y, WHITE);
-    canvas::roundBox({244, y + 3, 404, y + 21}, 9, SLATE);
-    if (have) canvas::roundBox({244, y + 3, 244 + std::max(18, 160 * have / all), y + 21}, 9, have == all ? SUN : MINT);
+    canvas::roundBox({244, y + 3, 374, y + 21}, 9, SLATE);
+    snprintf(text, sizeof text, "%d/%d", have, all);
+    font::text(FONT24, text, 384, y, WHITE);
+    if (have) canvas::roundBox({244, y + 3, 244 + std::max(18, 130 * have / all), y + 21}, 9, have == all ? SUN : MINT);
   }
 }
 
@@ -193,13 +194,13 @@ void placeCard(const Save& s, int place) {
 }
 
 void menu(int down) {
-  pill({"Where in the world?", CREAM, NAVY}, 108);
+  pill("Where in the world?", CREAM, 112);
   static constexpr Label MODES[4] = {{"Find it", SUN, NAVY}, {"Whose flag?", MINT, NAVY}, {"Mystery place", CORAL, NAVY}, {"Trip of the day", WHITE, NAVY}};
   for (int i = 0; i < 4; i++) button(MODES[i], MENU[i], down == i);
   button({"My passport", CREAM, NAVY}, MENU[4], down == 4);
 }
 
-void rings(const Spot& at) {   // round a lit country, so a small one is seen too
+void ring(const Spot& at) {
   lay({at.x - 32, at.y - 32, at.x + 33, at.y + 33});
   for (int i = 0; i < 40; i++) {
     const float a = i * (6.2832f / 40);
@@ -220,10 +221,8 @@ void dot(const Spot& at, int radius) {
   gfx565::circle(at.x, at.y, radius, WHITE);
 }
 
-void done(bool trip, const Stamp* stamps, int down) {
-  bool opened = false;
-  for (int i = 0; i < STOPS; i++) opened = opened || stamps[i].openedPack;
-  pill({opened ? "20 new places are open!" : trip ? "What a trip!" : "Well done!", SUN, NAVY}, 104);
+void done(const char* title, bool trip, const Stamp* stamps, int down) {
+  pill(title, SUN, 104);
   for (int i = 0; i < STOPS && !trip; i++) {   // 3 over 2; a trip shows its line instead
     const int row = i / 3, n = row ? STOPS - 3 : 3;
     stamp(stamps[i].place, 240 + (2 * (i % 3) - n + 1) * 56, 186 + row * 92, 66, stamps[i].gold);
