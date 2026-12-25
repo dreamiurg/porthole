@@ -18,6 +18,8 @@ short can still fail.
   wrong answer is what a careless reader would pick.
 - **Public-domain sources only** for retellings, in both the US and the EU. Name the source in a comment.
 - **Never a real child's name**, in text, fixtures or examples.
+- **Nothing about Russia** (root `AGENTS.md`, rule 9). Check the clues too: neighbours, inventors, first-in-space facts,
+  composers and folk tales bring it in sideways.
 - **A picture never gives away the question**, and shows only what the pages before it say.
 
 ## Dialogue and quests
