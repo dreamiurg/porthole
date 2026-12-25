@@ -282,22 +282,26 @@ static void farSide(Kid& k) {   // pulled the long way round until that is the s
   k.g.leave();
 }
 
-static void quickPull(Kid& k) {   // a flick that carries the place into the ring stops there
-  k.have = false;
-  k.enter();
-  int rings = 0;
-  for (int n = 0; n < 10; n++) {
+static void quickPull(Kid& k) {   // quick pulls along the arrow, all alike, bring any place into the ring: none bounces to and fro
+  int most = 0;
+  uint64_t asked = 0;
+  for (int n = 0; n < 60; n++) {
+    k.have = false; k.now += 61;
+    k.enter();
     k.tap(view::MENU[0]); k.wait(1500); miss(k); k.wait(2500);
-    for (int i = 0; i < 12 && tip() >= 0; i++) {
-      const int way = tip(), dx = way == 1 ? -1 : way == 3 ? 1 : 0, dy = way == 0 ? 1 : way == 2 ? -1 : 0;
-      for (int m = 0; m < 5; m++) k.touch(80 + dx * m * 8, 85 + dy * m * 8);
-      k.lift(80 + dx * 32, 85 + dy * 32); k.wait(3000);
+    asked |= bitOf(k.r().now().place);
+    int pulls = 0;
+    for (; tip() >= 0 && pulls < 12; pulls++) {
+      const int way = tip(), dx = way == 1 ? -1 : way == 3 ? 1 : 0, dy = way == 0 ? 1 : way == 2 ? -1 : 0, step = 6 + n % 5;
+      for (int m = 0; m < 5; m++) k.touch(80 + dx * m * step, 85 + dy * m * step);
+      k.lift(80 + dx * 4 * step, 85 + dy * 4 * step); k.wait(3000);
     }
-    rings += gfx565::fb[240 * gfx565::W + 140] == view::CREAM;
-    k.back();
+    most = std::max(most, pulls);
+    CHECK(gfx565::fb[240 * gfx565::W + 140] == view::CREAM);
+    k.g.leave();
   }
-  CHECK(rings == 10);
-  k.g.leave();
+  printf("in the ring after %d quick pulls at most, %d places\n", most, count(asked));
+  CHECK(most <= 8 && count(asked) > 8);
 }
 
 static void pulls(Kid& k) {   // wherever the globe stood and whatever was tapped

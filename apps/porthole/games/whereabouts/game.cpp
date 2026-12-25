@@ -233,7 +233,8 @@ void Game::hunt() {
   const Question& q = round_->now();
   if (in_.pressed) {
     pressedAt_ = ms_;
-    farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
+    fetches_ = lead_ == Lead::PULL;
+    nearest_ = farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
   }
   if (isFlag(q.way)) comeBack();
   if (q.way == Way::FLAG_IN_BAND) {
@@ -287,13 +288,18 @@ void Game::guide() {
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
   if (!settled_) passing(s);
-  if (lead_ == Lead::RING && !in_.down) globe_.halt();   // a quick pull stops with the place in the ring
+  brake(apart({globe_.earth().lon(), globe_.earth().lat()}, p));
   if (told || !settled_) return;
   if (round_->glowing() && inSight(s)) { lead_ = Lead::NONE; say("Tap the glowing one!"); return; }
   if (inRing(s, lead_ == Lead::RING)) { lead_ = Lead::RING; say(IN_RING); return; }
   const bool wrong = lead_ == Lead::PULL && !along() && wrongWay(p);
   pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
   say(wrong && !along() ? "Turn it the other way!" : PULL[(int)to_]);   // round the far side the same way is the short one again
+}
+
+void Game::brake(float off) {   // a quick pull along the arrow stops where the place comes closest, however fast it was
+  if (fetches_ && !in_.down && off > nearest_ && along()) globe_.halt();
+  nearest_ = off;
 }
 
 bool Game::along() const {   // the drag went where the arrow points

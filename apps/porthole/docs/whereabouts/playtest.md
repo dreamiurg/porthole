@@ -161,6 +161,11 @@ place close by. Of the 13 taps after "It is inside the ring!", 6 found the place
 Also changed: a quick pull stops once the place is in the ring; a zoom names what was tapped ("That is Iran. Look
 closer!"), since a tap on the right place never zooms; a long name no longer runs off the glass.
 
+The same player then checked the fixes on a second build (`826ece331af0`): the four findings were gone or better, and one
+more turned up. Copying the arrow with quick pulls, a place that lies diagonally rolled past beside the ring, left and
+right again and again. A pull along the arrow now stops where the place comes closest. In a test of 60 rounds, three
+quick pulls at most bring the place into the ring.
+
 ## Left as it is
 
 - A surprise trip, on a board that does not know the date, starts again when left halfway.

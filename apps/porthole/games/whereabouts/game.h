@@ -53,6 +53,7 @@ class Game final : public App {
   struct Step { int x, y; };
   void closer(int country);
   bool along() const;
+  void brake(float off);
   Step inward() const;               // along the pull arrow
   bool stands() const;
   void passing(const view::Spot& s);
@@ -103,7 +104,7 @@ class Game final : public App {
   uint64_t last_ = 0;                // the places of the round before
   uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
-  float farOff_ = 0;                 // from the middle to the place, when the finger came down
+  float farOff_ = 0, nearest_ = 0;   // from the middle to the place, when the finger came down and a frame ago
   int soon_ = 0;                     // of this round's places, found with the first or second tap
   int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;
   uint8_t fact_ = 0;
@@ -112,7 +113,7 @@ class Game final : public App {
   Lead lead_ = Lead::NONE;           // after a first miss: the pull arrow, or the ring round the middle once the place is in it
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, bright_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, fetches_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts
