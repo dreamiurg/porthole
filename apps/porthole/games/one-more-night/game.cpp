@@ -141,7 +141,16 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+// The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
+bool Game::repeated(const Input& in, K k) const {
+  const uint32_t wait = k == K::Back && lastKey_ == K::Back ? SAME_PAGE : guard_;
+  return in.tap && ms_ - lastTap_ < wait && abs(in.x - tapX_) + abs(in.y - tapY_) < (guard_ == PHOTO ? 40 : 10);
+}
+void Game::remember(const Input& in, K k, uint32_t wait) {
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k;
+}
 void Game::transition(const char* via) {
+  guard_ = NEW_PAGE;
   load(strcmp(via, "back") && strcmp(via, "restore"));
   if (!replay_) dirty_ = true;
   stats_.show(ms_, view(), via);
@@ -282,8 +291,9 @@ void Game::play(const Input& in) {
   const bool photo = card_ == C::Sea || card_ == C::Dawn;
   t().solved();
   block_ = in.down;
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = photo;
+  remember(in, K::None);
   transition(photo ? "choose" : "solved");
+  if (photo) guard_ = PHOTO;
 }
 void Game::retry(const Input& in) {
   if (home_ || ui::home(in)) { home_ = true; return; }
@@ -320,7 +330,12 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   if (save_.north.active) return northInput(in);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
-    if (in.pressed || in.tap) { preview_ = false; block_ = in.down; stats_.note(Action::Reveal); }
+    if (in.pressed || in.tap) {
+      preview_ = false;
+      block_ = in.down;
+      remember(in, K::None, NEW_PAGE);
+      stats_.note(Action::Reveal);
+    }
     return;
   }
   controls(in);
@@ -328,12 +343,9 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
   if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
-  // The second tap of a double tap must not press what has just appeared under it. A photo's Continue
-  // replaces the shutter, so leave the picture up a little longer.
-  if (in.tap && ms_ - lastTap_ < (shot_ ? 600 : 260) &&
-      abs(in.x - tapX_) + abs(in.y - tapY_) < (shot_ ? 40 : 10)) return;
+  if (repeated(in, key)) return;
   if (in.tap && key != K::None) {
-    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = false;
+    remember(in, key);
     perform(key);
   } else if (card_ == C::Globe) spin(in);
   else if (interactive(card_)) play(in);

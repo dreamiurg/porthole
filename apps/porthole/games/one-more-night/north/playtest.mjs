@@ -57,13 +57,18 @@ try {
       assert.ok(!await hint.isVisible());
       assert.ok(!await control(next).isVisible(),id);
       assert.deepEqual(await frame(),before,id+' moves on reveal');
-      await tap([240,402]);
+      await tap([240,340]);
       assert.ok(!await hint.isVisible());
       await tap(next);
       if(id==='tart'){
         await tap([215,137]);
         assert.ok(await control('Turn the card over').isVisible());
         await page.emulateMedia({reducedMotion:'reduce'});
+      }
+      if(id==='guess' || id==='retire' || id==='last'){  // A double tap turns one page.
+        const shown=await page.locator('#scene').innerText();
+        await page.touchscreen.tap(advance.x+advance.width/2,advance.y+advance.height/2);
+        assert.equal(await page.locator('#scene').innerText(),shown,id);
       }
       continue;
     }

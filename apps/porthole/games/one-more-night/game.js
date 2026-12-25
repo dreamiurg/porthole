@@ -546,6 +546,7 @@
       probe?.note('Reveal');
       revealControls();
       pressed=null;
+      lastAdvance={button:new Image,time:e.timeStamp,x:e.clientX,y:e.clientY};  // Guard what this reveals.
       return;
     }
     pressed=hud.firstElementChild;
@@ -560,7 +561,7 @@
     // The next story button can appear under the second tap of a double-tap.
     // A photo's Continue replaces the shutter, so leave the picture up a little longer.
     const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved,.shutter');
-    const [wait,near]=lastAdvance?.button.matches('.shutter') ? [600,120] : [260,12];
+    const [wait,near]=lastAdvance?.button.matches('.shutter') ? [600,120] : [450,12];
     if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<wait &&
         Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) return e.stopPropagation();
     lastAdvance=next && {button:next,time:e.timeStamp,x:e.clientX,y:e.clientY};
