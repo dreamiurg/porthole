@@ -482,14 +482,14 @@ const char* Game::direction(char* text, int len) const {
 }
 
 void Game::showTrial() const {
-  const char* line = drawTrial();
+  const char* line = state_.phase == VOYAGE ? drawVoyage() : drawTrial();
   label(134, back_.ring() > 0 ? "Hold to exit" : !grip_.go() ? "Hold still" : line);
 }
 
 void Game::drawPlay() const {
   if (trips_) return drawTrips();
   if (map_) { tale_ ? drawTale() : drawMap(); return; }
-  if (state_.phase == TRIAL || state_.phase == REWARD) return showTrial();
+  if (state_.phase >= TRIAL && state_.phase <= VOYAGE) return showTrial();
   const Point view = camera();
   if (state_.phase == FIELD) {
     drawField();

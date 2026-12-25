@@ -8,7 +8,7 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 5;
+constexpr uint8_t VERSION = 6;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 }  // namespace
 
@@ -33,9 +33,14 @@ void Game::enter(const AppEnter& e) {
   for (int i = 0; e.saves && e.who && e.all && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
     const SaveSlot& slot = e.saves[i];
-    if (slot.len != sizeof(Save) || !os::save::mine(slot.data, slot.len, MAGIC, 1)) break;
-    memcpy(&save_, slot.data, sizeof save_);
+    os::save::Head head;
+    if (!os::save::mine(slot.data, slot.len, MAGIC, 2, &head)) break;
+    if (head.version == 1 && slot.len == SAVE_V1_SIZE)
+      memcpy(&save_.book, (const uint8_t*)slot.data + offsetof(Save, book), sizeof save_.book);
+    else if (head.version == 2 && slot.len == sizeof(Save))
+      memcpy(&save_, slot.data, sizeof save_);
     if (!good(save_.book)) save_ = {};
+    if (!save_.river.valid()) save_.river = {};
   }
   show(PICK);
 }
@@ -91,7 +96,7 @@ bool Game::valid(const void* payload, uint16_t len) {
   // Only a lobby book may have no home. A live view must keep its zone through combine().
   if (f.epoch && !(f.book.visited & (1u << f.book.zone))) return false;
   if (f.flies > 7 || f.notice > SPOTS + 2) return false;
-  return f.validBun() && f.validTrial() && f.validPoses();
+  return f.validBun() && f.validTrial() && f.validPoses() && f.validRiver();
 }
 
 bool Game::Frame::validPoses() const {
@@ -142,6 +147,7 @@ void Game::calibrate(const Input& in) {
 void Game::start() {
   if (!party_.selfIndex()) {
     combine(state_.book, peer_.book);
+    state_.log.merge(peer_.log);
     arrive(state_.book.zone, -1);
   }
   if (!state_.epoch) return;
@@ -181,6 +187,7 @@ void Game::pair(const Input& in, uint32_t dt) {
     session_ = party_.session();
     state_ = peer_ = {};
     state_.book = save_.book;
+    state_.log = save_.river;
     input_ = {};
     trips_ = map_ = false;
     request_ = 0;
@@ -245,6 +252,7 @@ bool Game::buttonTouch(const Input& in) const {
 
 void Game::control(const Input& in, uint32_t dt) {
   if (atlas(in)) return;
+  if (state_.phase == VOYAGE) return riverTouch(in);
   if (tilted_) input_.motion = STOP;
   if (buttonTouch(in)) return;
   if (!tilted_) {
@@ -272,6 +280,9 @@ void Game::control(const Input& in, uint32_t dt) {
 
 void Game::progress(const Book& before, uint32_t dt) {
   const Book& b = state_.book;
+  const auto previous = save_.river;
+  save_.river.merge(state_.log);
+  if (memcmp(&previous, &save_.river, sizeof previous)) dirty_ = urgent_ = true;
   if ((state_.phase == FIELD || state_.phase >= GROVE) &&
       distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
     stretched_ += std::min<uint32_t>(dt, 66);
@@ -320,6 +331,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
 const char* Game::screenName() const {
   static const char* const N[] = {"dawn_pick", "dawn_pair", "dawn_play", "dawn_won"};
   if (page_ == PLAY && trips_) return "dawn_trips";
+  if (page_ == PLAY && state_.phase == VOYAGE) return "dawn_river";
   if (page_ == PLAY && state_.phase >= HONEY && state_.phase <= REWARD) return tripName();
   if (page_ == PLAY && map_) {
     if (tale_) return "dawn_tale";

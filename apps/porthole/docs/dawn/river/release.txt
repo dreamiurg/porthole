@@ -1,0 +1,1521 @@
+t 20
+s home
+p do tap 96 135
+t 21
+s second
+p do tap 96 135
+t 20
+s third
+p do tap 96 135
+t 20
+s fourth
+p do tap 58 72
+t 25
+s dawn
+p do tap 49 112
+t 35
+s pick
+a do tap 81 88
+t 18
+s quest
+b do tap 65 46
+t 18
+s bell
+a do tap 32 47
+b do tap 105 65
+t 16
+s characters
+t 70
+s go
+b do tap 125 34
+a do tap 80 48
+t 28
+s map
+b do tap 109 128
+a do tap 125 35
+t 24
+s tale
+a do tap 61 128
+b do tap 80 12
+t 22
+s family
+a do tap 80 11
+b do tap 36 35
+t 23
+s menu
+b do tap 80 126
+a do tap 35 35
+t 22
+s riverpick
+a do tap 114 108
+t 19
+s miss
+a do tap 86 122
+t 22
+s river
+a do tap 69 91
+t 19
+s diagonal
+a do tap 48 96
+t 14
+s paddle
+a do tap 69 93
+t 20
+s current
+b do tap 15 80
+t 12
+s wrong
+b do tap 144 82
+t 22
+s raised
+a do tap 68 93
+t 18
+s pass
+a do tap 94 93
+t 12
+a do tap 92 67
+t 12
+a do tap 117 70
+t 15
+s far
+a down 116 45
+t 26
+s flag
+t 32
+s held
+a up 116 45
+t 24
+s next
+b do tap 44 92
+t 14
+s point
+a do tap 91 115
+t 10
+a do tap 66 114
+t 10
+a do tap 44 115
+t 12
+a do tap 44 91
+t 18
+s kit
+b do tap 45 115
+t 10
+b do tap 69 115
+t 10
+b do tap 93 115
+t 10
+b do tap 92 92
+t 18
+s call2
+a down 143 82
+t 7
+a up 105 65
+t 18
+s slip
+b do tap 92 92
+t 9
+b do tap 92 69
+t 9
+b do tap 68 69
+t 9
+b do tap 68 45
+t 12
+s callDown
+a do tap 18 80
+t 14
+b do tap 68 45
+t 9
+b do tap 45 45
+t 21
+s bridge
+b do tap 44 46
+t 14
+a do tap 43 93
+t 10
+a do tap 42 69
+t 10
+a do tap 43 48
+t 16
+s twokits
+a do tap 115 116
+t 14
+b do tap 44 68
+t 10
+b do tap 44 93
+t 10
+b do tap 69 93
+t 12
+s midcall
+a do tap 145 84
+t 13
+b do tap 68 92
+t 10
+b do tap 92 92
+t 14
+s mid
+a do tap 17 81
+t 12
+b do tap 92 92
+t 11
+b do tap 116 92
+t 11
+b do tap 116 116
+t 18
+s secondkit
+a do tap 117 91
+t 11
+a do tap 118 68
+t 13
+b do tap 144 82
+t 13
+a do tap 116 68
+t 10
+a do tap 117 46
+t 36
+s to3
+t 28
+s choice
+a do tap 45 48
+t 14
+b do tap 44 69
+t 15
+s dam
+b do tap 44 68
+t 7
+b do tap 44 68
+t 7
+b do tap 44 68
+t 9
+a do tap 46 48
+t 9
+b do tap 68 45
+t 8
+b do tap 68 45
+t 15
+s top
+a do tap 66 69
+a do tap 67 68
+t 12
+s double
+b do tap 91 69
+t 7
+b do tap 91 69
+t 7
+b do tap 91 69
+t 8
+a do tap 93 93
+t 10
+b do tap 92 116
+t 7
+b do tap 92 116
+t 13
+s lower
+a do tap 116 117
+t 8
+a do tap 116 117
+t 8
+b do tap 115 92
+t 7
+b do tap 115 92
+t 7
+b do tap 115 92
+t 10
+s water
+t 44
+s branch
+a do tap 121 117
+t 20
+s apple
+a do tap 125 119
+t 8
+s right
+t 16
+s move
+b do tap 40 116
+t 9
+s stuck
+a do tap 78 119
+t 19
+s undo
+a do tap 122 118
+t 19
+a do tap 39 117
+t 20
+s left
+a do tap 36 118
+t 16
+a do tap 39 116
+t 16
+a do tap 39 116
+t 16
+s corner
+b do tap 40 117
+t 17
+s up
+b do tap 40 117
+t 16
+s lock
+a do tap 123 118
+t 16
+s locked
+b do tap 122 117
+t 19
+s appletry
+a do tap 123 119
+t 16
+b do tap 39 115
+t 16
+s up2
+a do tap 37 116
+t 20
+b do tap 39 116
+t 16
+a do tap 39 116
+t 16
+b do tap 121 118
+t 16
+s other
+b do tap 122 117
+t 15
+a do tap 119 119
+t 15
+b do tap 122 117
+t 14
+a do tap 37 116
+t 16
+s x
+b do tap 118 118
+t 15
+a do tap 40 116
+t 15
+a do tap 40 116
+t 15
+a do tap 119 118
+t 15
+b do tap 39 117
+t 15
+s split
+a do tap 121 117
+t 13
+a do tap 121 117
+t 13
+a do tap 38 116
+t 13
+s offset
+b do tap 40 116
+t 13
+a do tap 121 117
+t 13
+s offset2
+b do tap 119 116
+t 13
+b do tap 119 116
+t 13
+s corners
+b do tap 40 116
+t 35
+s solved
+t 44
+s afterapple
+b do tap 92 114
+t 12
+a do tap 68 118
+t 10
+a do tap 93 116
+t 21
+s dock1
+a do tap 116 45
+t 14
+b do tap 92 93
+t 10
+b do tap 92 69
+t 10
+b do tap 116 69
+t 10
+b do tap 116 45
+t 18
+s dock2
+a do tap 116 69
+t 10
+a do tap 93 68
+t 10
+a do tap 67 68
+t 14
+b do tap 144 80
+t 13
+a do tap 68 68
+t 10
+a do tap 44 69
+t 14
+b do tap 15 80
+t 13
+a do tap 44 69
+t 10
+a do tap 45 46
+t 18
+s dock3
+t 46
+s dock4
+b do tap 44 47
+t 13
+a do tap 68 93
+t 12
+b do tap 143 80
+t 12
+a do tap 69 93
+t 10
+a do tap 44 92
+t 10
+a do tap 43 70
+t 13
+b do tap 17 81
+t 12
+a do tap 44 70
+t 10
+a do tap 44 47
+t 18
+s dock5
+b do tap 69 47
+t 14
+a do tap 144 81
+t 15
+b do tap 68 47
+t 10
+b do tap 92 46
+t 13
+a do tap 16 81
+t 14
+b do tap 92 46
+t 10
+b do tap 116 46
+t 24
+s dock6
+t 44
+s dock7
+b do tap 119 116
+t 15
+b do tap 119 116
+t 15
+s tow
+a do tap 122 115
+t 15
+s tow2
+a do tap 41 117
+t 19
+s tow3
+t 50
+s tow4
+b do tap 117 116
+t 17
+s tow5
+a do tap 118 117
+t 13
+b do tap 122 116
+t 13
+a do tap 39 116
+t 14
+s tow6
+b do tap 39 115
+t 13
+b do tap 39 115
+t 13
+b do tap 39 115
+t 14
+s tow7
+a do tap 120 116
+t 14
+b do tap 39 116
+t 13
+a do tap 39 116
+t 14
+s tow8
+b do tap 39 116
+t 13
+b do tap 39 116
+t 13
+b do tap 120 116
+t 13
+b do tap 120 116
+t 25
+s towwin
+t 44
+s towend
+b do tap 91 93
+t 13
+a do tap 68 115
+t 12
+b do tap 143 80
+t 12
+a do tap 68 115
+t 9
+a do tap 93 115
+t 12
+b do tap 16 80
+t 13
+a do tap 93 116
+t 9
+a do tap 92 91
+t 18
+s ferry1
+a do tap 68 46
+t 12
+b do tap 116 92
+t 9
+b do tap 116 69
+t 13
+a do tap 144 80
+t 13
+b do tap 116 69
+t 9
+b do tap 116 45
+t 15
+s ferry2
+b do tap 92 46
+t 12
+a do tap 16 81
+t 13
+b do tap 92 46
+t 9
+b do tap 68 46
+t 16
+s ferry3
+a do tap 93 45
+t 11
+a do tap 117 46
+t 21
+s ferry4
+t 47
+s ferry5
+a do tap 116 46
+t 14
+b do tap 116 92
+t 14
+b do tap 116 69
+t 14
+a do tap 144 81
+t 14
+b do tap 116 69
+t 14
+b do tap 116 46
+t 14
+t 8
+s ferry6
+b do tap 44 116
+t 14
+a do tap 116 69
+t 14
+a do tap 116 92
+t 14
+a do tap 92 92
+t 14
+a do tap 68 92
+t 14
+b do tap 16 81
+t 14
+a do tap 68 92
+t 14
+a do tap 44 92
+t 14
+a do tap 44 116
+t 14
+t 8
+s ferry7
+b do tap 44 92
+t 14
+b do tap 44 69
+t 14
+b do tap 44 46
+t 14
+t 12
+s ferry8
+t 44
+s ferry9
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+b do tap 68 92
+t 14
+b do tap 68 92
+t 14
+a do tap 44 92
+t 14
+b do tap 44 69
+t 14
+b do tap 44 69
+t 14
+b do tap 44 69
+t 14
+a do tap 68 69
+t 14
+s mill
+b do tap 92 69
+t 14
+a do tap 92 92
+t 14
+b do tap 116 92
+t 14
+b do tap 116 92
+t 14
+a do tap 116 69
+t 14
+b do tap 116 46
+t 14
+t 5
+s millwin
+t 51
+s millend
+b do tap 39 117
+t 15
+a do tap 39 118
+t 15
+b do tap 39 118
+t 15
+s wheel
+b do tap 119 117
+t 14
+a do tap 119 117
+t 15
+b do tap 119 117
+t 15
+s prewheel
+a do tap 119 117
+t 18
+s wheelwin
+t 46
+s wheelend
+b do tap 39 116
+t 27
+s wheel1
+a do tap 120 116
+t 26
+s wheel2
+b do tap 119 118
+t 19
+s w3
+a do tap 120 117
+t 19
+s w4
+b do tap 37 116
+t 19
+a do tap 121 117
+t 19
+s w5
+b do tap 120 116
+t 19
+s w6
+a do tap 121 116
+t 23
+s w7
+t 46
+s wheelnext
+a do tap 51 111
+t 15
+b do tap 111 111
+t 21
+s mismatch
+b do tap 49 111
+t 26
+s ferryjob
+b do tap 44 46
+t 14
+a do tap 44 92
+t 14
+a do tap 68 92
+t 14
+a do tap 68 69
+t 14
+b do tap 144 81
+t 14
+a do tap 68 69
+t 14
+a do tap 68 46
+t 14
+b do tap 16 81
+t 14
+a do tap 68 46
+t 14
+a do tap 44 46
+t 14
+t 7
+s up1
+a do tap 116 116
+t 14
+b do tap 68 46
+t 14
+b do tap 68 69
+t 14
+a do tap 144 81
+t 14
+b do tap 68 69
+t 14
+b do tap 68 92
+t 14
+a do tap 16 81
+t 14
+b do tap 68 92
+t 14
+b do tap 92 92
+t 14
+a do tap 144 81
+t 14
+b do tap 92 92
+t 14
+b do tap 116 92
+t 14
+b do tap 116 116
+t 14
+t 8
+s up2
+a do tap 116 92
+t 14
+a do tap 116 69
+t 14
+b do tap 16 81
+t 14
+a do tap 116 69
+t 14
+a do tap 116 46
+t 14
+t 15
+s up3
+t 44
+s up4
+a do tap 44 92
+t 14
+b do tap 116 92
+t 14
+a do tap 144 81
+t 14
+b do tap 116 92
+t 14
+b do tap 92 92
+t 14
+b do tap 68 92
+t 14
+b do tap 44 92
+t 14
+t 8
+s up5
+b do tap 116 46
+t 14
+a do tap 68 92
+t 14
+a do tap 92 92
+t 14
+a do tap 92 69
+t 14
+b do tap 16 81
+t 14
+a do tap 92 69
+t 14
+a do tap 92 46
+t 14
+b do tap 144 81
+t 14
+a do tap 92 46
+t 14
+a do tap 116 46
+t 14
+t 8
+s up6
+b do tap 92 46
+t 14
+b do tap 68 46
+t 14
+a do tap 16 81
+t 14
+b do tap 68 46
+t 14
+b do tap 44 46
+t 14
+t 10
+s up7
+t 48
+s up8
+b do tap 68 92
+t 14
+a do tap 44 92
+t 14
+a do tap 68 92
+t 14
+t 7
+s up9
+a do tap 44 46
+t 14
+b do tap 44 92
+t 14
+b do tap 44 69
+t 14
+a do tap 144 81
+t 14
+b do tap 44 69
+t 14
+b do tap 44 46
+t 14
+t 7
+s up10
+a do tap 68 46
+t 14
+b do tap 16 81
+t 14
+a do tap 68 46
+t 14
+a do tap 92 46
+t 14
+b do tap 144 81
+t 14
+a do tap 92 46
+t 14
+a do tap 116 46
+t 14
+t 13
+s up11
+t 45
+s up12
+b do tap 44 116
+t 14
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+b do tap 68 92
+t 14
+a do tap 68 69
+t 14
+a do tap 68 69
+t 14
+b do tap 44 69
+t 14
+b do tap 44 69
+t 14
+b do tap 44 69
+t 14
+a do tap 44 46
+t 14
+a do tap 44 46
+t 14
+b do tap 68 46
+t 14
+s gang1
+a do tap 92 46
+t 14
+a do tap 92 46
+t 14
+a do tap 92 69
+t 14
+a do tap 92 92
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+a do tap 116 116
+t 14
+a do tap 116 116
+t 14
+b do tap 116 92
+t 14
+a do tap 116 69
+t 14
+b do tap 116 46
+t 14
+b do tap 116 46
+t 14
+b do tap 116 46
+t 14
+t 11
+s gang2
+t 55
+s gang3
+b do tap 92 69
+t 17
+s gang4
+t 56
+s gang5
+b do tap 39 117
+t 15
+a do tap 120 117
+t 15
+a do tap 120 117
+t 15
+b do tap 39 117
+t 15
+a do tap 120 117
+t 15
+a do tap 120 117
+t 15
+s parents
+b do tap 120 117
+t 15
+b do tap 120 117
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+s par2
+a do tap 120 117
+t 15
+b do tap 39 117
+t 15
+b do tap 39 117
+t 15
+a do tap 120 117
+t 15
+s par3
+t 15
+b do tap 120 117
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+a do tap 39 117
+t 15
+s par4
+t 15
+a do tap 120 117
+t 15
+b do tap 120 117
+t 15
+s par5
+b do tap 39 117
+t 15
+b do tap 39 117
+t 15
+b do tap 39 117
+t 15
+s par6
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+a do tap 39 117
+t 15
+s par7
+t 15
+b do tap 120 117
+t 15
+a do tap 120 117
+t 15
+s par8
+t 15
+t 49
+s par9
+a do tap 44 46
+t 14
+b do tap 44 92
+t 14
+b do tap 44 69
+t 14
+a do tap 144 81
+t 14
+b do tap 44 69
+t 14
+b do tap 44 46
+t 14
+t 8
+s reeds1
+b do tap 116 92
+t 14
+a do tap 44 69
+t 14
+a do tap 68 69
+t 14
+a do tap 92 69
+t 14
+a do tap 92 92
+t 14
+b do tap 16 81
+t 14
+a do tap 92 92
+t 14
+a do tap 116 92
+t 14
+t 8
+s reeds2
+b do tap 92 92
+t 14
+b do tap 92 69
+t 14
+a do tap 144 81
+t 14
+b do tap 92 69
+t 14
+b do tap 92 46
+t 14
+a do tap 16 81
+t 14
+b do tap 92 46
+t 14
+b do tap 116 46
+t 14
+t 9
+s reeds3
+t 44
+s reeds4
+b do tap 116 46
+t 14
+a do tap 116 92
+t 14
+a do tap 116 69
+t 14
+b do tap 144 81
+t 14
+a do tap 116 69
+t 14
+a do tap 116 46
+t 14
+t 8
+s reeds5
+a do tap 44 92
+t 14
+b do tap 116 69
+t 14
+b do tap 116 92
+t 14
+b do tap 92 92
+t 14
+a do tap 16 81
+t 14
+b do tap 92 92
+t 14
+b do tap 68 92
+t 14
+a do tap 144 81
+t 14
+b do tap 68 92
+t 14
+b do tap 44 92
+t 14
+t 9
+s reeds6
+a do tap 68 92
+t 14
+a do tap 68 69
+t 14
+b do tap 16 81
+t 14
+a do tap 68 69
+t 14
+a do tap 68 46
+t 14
+b do tap 144 81
+t 14
+a do tap 68 46
+t 14
+a do tap 44 46
+t 14
+t 11
+s reeds7
+t 45
+s reeds8
+a do tap 92 92
+t 14
+b do tap 68 116
+t 14
+b do tap 92 116
+t 14
+b do tap 92 92
+t 14
+t 10
+s last1
+b do tap 44 69
+t 14
+a do tap 92 116
+t 14
+a do tap 68 116
+t 14
+a do tap 44 116
+t 14
+a do tap 44 92
+t 14
+b do tap 144 81
+t 14
+a do tap 44 92
+t 14
+a do tap 44 69
+t 14
+t 8
+s last2
+a do tap 68 46
+t 14
+b do tap 68 69
+t 14
+b do tap 68 46
+t 14
+t 11
+s last3
+a do tap 92 46
+t 14
+b do tap 16 81
+t 14
+a do tap 92 46
+t 14
+a do tap 116 46
+t 14
+t 10
+s last4
+t 45
+s last5
+a do tap 44 92
+t 14
+b do tap 92 116
+t 14
+b do tap 68 116
+t 14
+a do tap 144 81
+t 14
+b do tap 68 116
+t 14
+b do tap 68 92
+t 14
+a do tap 16 81
+t 14
+b do tap 68 92
+t 14
+b do tap 44 92
+t 14
+t 8
+s last6
+b do tap 116 46
+t 14
+a do tap 68 92
+t 14
+a do tap 68 69
+t 14
+b do tap 144 81
+t 14
+a do tap 68 69
+t 14
+a do tap 92 69
+t 14
+b do tap 16 81
+t 14
+a do tap 92 69
+t 14
+a do tap 116 69
+t 14
+b do tap 144 81
+t 14
+a do tap 116 69
+t 14
+a do tap 116 46
+t 14
+t 8
+s last7
+b do tap 116 69
+t 14
+b do tap 92 69
+t 14
+a do tap 16 81
+t 14
+b do tap 92 69
+t 14
+b do tap 68 69
+t 14
+a do tap 144 81
+t 14
+b do tap 68 69
+t 14
+b do tap 68 46
+t 14
+a do tap 16 81
+t 14
+b do tap 68 46
+t 14
+b do tap 44 46
+t 14
+t 10
+s last8
+t 44
+s last9
+a do tap 44 46
+t 14
+b do tap 44 92
+t 14
+b do tap 44 69
+t 14
+b do tap 44 46
+t 14
+t 10
+s last10
+b do tap 116 46
+t 14
+a do tap 68 46
+t 14
+b do tap 144 81
+t 14
+a do tap 68 46
+t 14
+a do tap 92 46
+t 14
+b do tap 16 81
+t 14
+a do tap 92 46
+t 14
+a do tap 116 46
+t 14
+t 9
+s last11
+a do tap 116 116
+t 14
+b do tap 92 46
+t 14
+b do tap 92 69
+t 14
+a do tap 144 81
+t 14
+b do tap 92 69
+t 14
+b do tap 92 92
+t 14
+a do tap 16 81
+t 14
+b do tap 92 92
+t 14
+b do tap 116 92
+t 14
+b do tap 116 116
+t 14
+t 9
+s last12
+a do tap 116 92
+t 14
+t 11
+s last13
+t 49
+s last14
+a do tap 50 113
+t 13
+b do tap 49 110
+t 29
+s fork
+p do tap 108 110
+t 29
+s milljob
+b do tap 44 116
+t 14
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+b do tap 68 92
+t 14
+a do tap 68 69
+t 14
+a do tap 68 69
+t 14
+b do tap 68 46
+t 14
+a do tap 92 46
+t 14
+b do tap 116 46
+t 14
+a do tap 116 69
+t 14
+a do tap 116 69
+t 14
+a do tap 116 69
+t 14
+b do tap 92 69
+t 14
+b do tap 92 69
+t 14
+b do tap 92 69
+t 14
+a do tap 92 92
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+a do tap 116 116
+t 14
+t 6
+s mrace1
+t 52
+s mrace2
+b do tap 68 46
+t 14
+b do tap 68 46
+t 14
+b do tap 68 46
+t 14
+a do tap 68 69
+t 14
+b do tap 92 69
+t 14
+b do tap 92 69
+t 14
+a do tap 92 46
+t 14
+a do tap 92 46
+t 14
+a do tap 92 46
+t 14
+b do tap 116 46
+t 14
+s mden1
+b do tap 44 69
+t 14
+a do tap 44 92
+t 14
+b do tap 44 116
+t 14
+a do tap 68 116
+t 14
+a do tap 68 116
+t 14
+b do tap 68 92
+t 14
+b do tap 68 92
+t 14
+b do tap 68 92
+t 14
+a do tap 92 92
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+a do tap 116 116
+t 14
+a do tap 116 116
+t 14
+a do tap 116 116
+t 14
+b do tap 116 92
+t 14
+a do tap 116 69
+t 14
+a do tap 116 69
+t 14
+t 7
+s mden2
+t 54
+s mden3
+b do tap 44 116
+t 16
+s mden4
+t 47
+s mden5
+b do tap 121 116
+t 16
+a do tap 39 116
+t 16
+s grain
+b do tap 39 117
+t 15
+b do tap 39 117
+t 15
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+a do tap 120 117
+t 15
+s grain2
+b do tap 39 117
+t 15
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+a do tap 120 117
+t 15
+s grain3
+t 15
+b do tap 120 117
+t 15
+a do tap 120 117
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+s grain4
+t 15
+b do tap 120 117
+t 15
+b do tap 39 117
+t 15
+s grain5
+t 15
+t 45
+s grain6
+a do tap 44 92
+t 14
+b do tap 44 116
+t 14
+b do tap 44 116
+t 14
+b do tap 44 116
+t 14
+a do tap 68 116
+t 14
+b do tap 68 92
+t 14
+a do tap 68 69
+t 14
+a do tap 68 69
+t 14
+a do tap 68 69
+t 14
+b do tap 68 46
+t 14
+b do tap 68 46
+t 14
+a do tap 92 46
+t 14
+b do tap 116 46
+t 14
+s flour1
+b do tap 92 69
+t 14
+a do tap 92 92
+t 14
+a do tap 92 92
+t 14
+a do tap 92 92
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+b do tap 92 116
+t 14
+a do tap 116 116
+t 14
+b do tap 116 92
+t 14
+b do tap 116 92
+t 14
+b do tap 116 92
+t 14
+a do tap 116 69
+t 14
+a do tap 116 69
+t 14
+a do tap 116 69
+t 14
+t 9
+s flour2
+t 45
+s flour3
+b do tap 120 117
+t 15
+a do tap 120 117
+t 15
+s chim1
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+b do tap 120 117
+t 15
+a do tap 120 117
+t 15
+s chim2
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+s chim3
+b do tap 120 117
+t 15
+a do tap 120 117
+t 15
+b do tap 39 117
+t 15
+s chim4
+t 15
+b do tap 120 117
+t 15
+a do tap 39 117
+t 15
+b do tap 39 117
+t 15
+s chim5
+t 15
+a do tap 39 117
+t 15
+a do tap 120 117
+t 15
+b do tap 39 117
+t 15
+a do tap 39 117
+t 15
+s chim6
+t 15
+t 43
+s chim7
+p do tap 111 109
+t 29
+s millhome
+p do tap 36 36
+t 22
+s replaypick
+p do tap 77 122
+t 27
+s replay
+p do tap 108 113
+t 24
+s again
+b do tap 44 116
+t 14
+a do tap 67 117
+t 17
+s moved
+a do tap 79 10
+t 26
+s pause
+a down 79 10
+t 10
+s holding
+a up 52 42
+t 25
+s canceled
+a down 79 10
+t 40
+s long
+a up 79 10
+t 22
+s exited
+p do tap 48 112
+t 158
+s rejoined
+p do tap 35 35
+t 24
+s repick
+p do tap 80 122
+t 26
+s resume
+p do tap 108 114
+t 26
+s resumedmill
+b down 79 11
+t 39
+b up 79 11
+t 25
+s exit2
+p do tap 79 11
+t 28
+s launcher

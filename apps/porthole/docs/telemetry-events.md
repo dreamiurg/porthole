@@ -156,9 +156,11 @@ There is no partner ID, pairing key, touch trace or sensor reading.
 
 The existing screen events distinguish the picker (`dawn_trips`), the six
 encounters (`dawn_bun`, `dawn_house`, `dawn_shadow`, `dawn_mine`, `dawn_echo`,
-`dawn_giant`) and the celebration (`dawn_bell`). A celebration can be a replay.
-Only a first stamp increases `new_bells`. The encounters share control buckets
-with their valley areas. A screen change alone cannot tell whether the two
+`dawn_giant`), the celebration (`dawn_bell`) and River trip (`dawn_river`).
+River trip uses taps in either mode and shares the control bucket of the area
+where the pair opened the picker. Both routes earn the same House stamp as
+the short crossing. Only a first stamp increases `new_bells`. The other encounters
+share control buckets with their valley areas. A screen change alone cannot tell whether the two
 players spoke to one another.
 
 **dawn_pair** records one attempt from choosing a control to entering play
@@ -184,7 +186,7 @@ The final crossing is Grove. These are totals for the interval, never a replay.
 
 | Fields | Meaning |
 | --- | --- |
-| `play_ms` | Local field, bell encounter, celebration or crossing time including standing still, excluding Map, quest picker, grip setup and radio pauses. Frame time is capped at 66 ms. |
+| `play_ms` | Local field, bell encounter, River trip, celebration or crossing time including standing still, excluding Map, quest picker, grip setup and radio pauses. Frame time is capped at 66 ms. |
 | `link_ms` | Time paused for a late radio update, including a pause reported by the other board |
 | `apart_ms` | Field time within two pixels of full thread length |
 | `gate_ms` | Field time with a hero on an exit, including a normal crossing. In Grove, time with different numbers of marks reached. |
