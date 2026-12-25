@@ -176,3 +176,6 @@ void Game::debugCmd(const char* cmd) {   // "steer point|position|rate|grip": a 
   else if (!strcmp(cmd, "lose")) world_.lives = 1;
 }
 }  // namespace rimshot
+#ifdef __EMSCRIPTEN__
+#error "deliberate browser-only break"
+#endif
