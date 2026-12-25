@@ -109,7 +109,7 @@ def player_x(img):
 
 
 DODGE = [False]
-RING = []
+RING: list = []
 HIT = [False, 0]
 LASTX = [None]
 HITLOG = open(os.path.join(WORK, "hits.log"), "a")
