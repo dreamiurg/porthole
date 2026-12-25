@@ -275,7 +275,7 @@ void labels() {
     for (const char* p = name; *p; p++) assert(font::glyphIndex(ukfont::FONT24, *p));
     uint16_t starts[3] = {};
     const int w = island::edgeWidth(name), lines = font::wrap(ukfont::FONT24, name, w, starts, 3);
-    CHECK(w <= 250 && lines <= 2 && (lines < 2 || name[starts[1] - 1] == ' '));   // never inside a word
+    CHECK(strlen(name) < 64 && w <= 250 && lines <= 2 && (lines < 2 || name[starts[1] - 1] == ' '));   // never inside a word
   }
 }
 

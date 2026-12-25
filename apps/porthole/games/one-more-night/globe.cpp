@@ -1,6 +1,7 @@
 #include "globe.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <new>
 #include <string_view>
 #include "canvas.h"
@@ -86,10 +87,14 @@ void tag(const char* title, int x, int y, uint16_t color) {
 void edgeTag(const char* text) {
   const auto& face = ukfont::FONT24;
   const int w = edgeWidth(text), h = font::textHeight(face, text, w, -2);
+  char lines[64];
+  uint16_t starts[2];
+  snprintf(lines, sizeof lines, "%s", text);
+  if (font::wrap(face, text, w, starts, 2) == 2) lines[starts[1] - 1] = '\n';   // no space to center with the first line
   const int bottom = 240 + reach(w + 20, 11);
   ground::mark(230 - w / 2, bottom - h - 8, w + 20, h + 8);
   gfx565::roundRect({230 - w / 2, bottom - h - 8, w + 20, h + 8}, 11, INK);
-  font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, bottom - h - 4, MINT);
+  font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, lines, 240 - w / 2, bottom - h - 4, MINT);
 }
 
 void islandRing(int x, int y) {
