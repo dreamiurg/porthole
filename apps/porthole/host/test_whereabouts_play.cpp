@@ -316,6 +316,28 @@ static void away(Kid& k) {   // the countries of a flag question turned out of s
   k.g.leave();
 }
 
+static void halfway(Kid& k) {   // a trip left after a stop goes on from the next, after a restart too; the next day has its own
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[3]); k.wait(1500);
+  const uint64_t places = k.r().places();
+  k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900);
+  CHECK(k.r().at() == 1);
+  k.back(); k.g.leave(); k.enter();
+  k.tap(view::MENU[3]); k.wait(1500); k.whole();
+  CHECK(k.r().at() == 1 && k.r().places() == places);
+  while (!k.at("where_done")) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  k.wait(9000); k.whole();
+  k.back(); k.tap(view::MENU[3]); k.wait(1500);
+  CHECK(k.r().at() == 0 && k.r().places() == places);   // finished: once more from the start
+  k.answer();
+  k.g.leave();
+  k.now += 86400; k.enter();
+  k.tap(view::MENU[3]); k.wait(1500);
+  CHECK(k.r().at() == 0);
+  k.g.leave();
+}
+
 static void golden(Kid& k) {   // gold stays gold on the card of a later find that took two taps
   k.have = true; k.kept = Save{}; k.kept.found = k.kept.gold = packBits(0) | packBits(1); seal(k.kept);
   k.enter();
@@ -379,7 +401,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); halfway(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

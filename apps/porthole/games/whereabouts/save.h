@@ -19,8 +19,9 @@ struct Save {
   uint64_t soon, next;         // to ask again: within two rounds, in the very next one
   uint64_t second;             // the next find shows its second fact
   uint32_t trip;               // the day of the last trip finished (os::dayOf), 0: none
-  uint16_t rounds, pad;        // rounds finished, up to 65535
-  uint32_t pad2, crc;
+  uint16_t rounds;             // finished, up to 65535
+  uint8_t tripAt, pad;         // where the trip of tripDay goes on, 0..4
+  uint32_t tripDay, crc;
 };
 static_assert(sizeof(Save) == 64, "Save is persisted: append before crc, never resize");
 static_assert(N_PLACES <= 64, "a bit a place");

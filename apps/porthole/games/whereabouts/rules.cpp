@@ -170,6 +170,10 @@ void Round::begin() {
   clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = false;
   hunting_ = over() || now().way != Way::MYSTERY;
 }
+void Round::goOn(const Save& s) {
+  if (day_ && s.tripDay == day_ && s.tripAt < STOPS) { at_ = s.tripAt; begin(); }
+}
+
 void Round::next() { if (!over()) { at_++; begin(); } }
 
 uint64_t Round::places() const {
@@ -222,11 +226,12 @@ Stamp Round::stamp(Save& s) const {
   s.next &= ~bitOf(p); s.soon &= ~bitOf(p);
   if (hard) s.soon |= bitOf(p);
   out.openedPack = packsOpen(s) > packs;
+  if (day_) { s.tripDay = day_; s.tripAt = (uint8_t)std::min(at_ + 1, STOPS - 1); }
   return out;
 }
 
 void Round::finish(Save& s) const {
   if (s.rounds < 65535) s.rounds++;
-  if (day_) s.trip = day_;
+  if (day_) { s.trip = day_; s.tripAt = 0; }
 }
 }  // namespace whereabouts

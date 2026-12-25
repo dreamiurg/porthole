@@ -81,6 +81,7 @@ class Round {
 
   Stamp stamp(Save& s) const;                             // once, when FOUND
   void next();
+  void goOn(const Save& s);                               // a trip of the day left halfway, from where it stopped
   void finish(Save& s) const;                             // after the last one
 
  private:

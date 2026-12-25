@@ -122,6 +122,8 @@ questions in ten are found on the first or second tap; kids open it again on ano
   Norway and Iceland, Italy and Mexico.
 - **Three lit countries stand at least 12 degrees apart**, all within 60 degrees of the middle of the glass. In pack 1
   New Zealand has no such neighbours, so its flag question always asks for the flag, never for the place.
+- **A trip of the day left halfway goes on where it stopped**, all that day (playtest feedback).
+- **With the place under 50 px from the tap there is no arrow**, which would only cover it: "That is Nepal. So close!"
 - **A round starts with the places that come back**, so a kid who leaves halfway has met them.
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.

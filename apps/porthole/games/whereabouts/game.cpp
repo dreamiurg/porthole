@@ -115,11 +115,19 @@ bool Game::back() {
 void Game::begin(Mode mode) {
   mode_ = mode;
   roll(seed_);
-  if (mode == Mode::TRIP) round_.emplace(day_, seed_);
+  if (mode == Mode::TRIP) {
+    round_.emplace(day_, seed_);
+    round_->goOn(save_);
+    for (int i = 0; i < STOPS; i++) stamps_[i] = {round_->stop(i).place, 0, false, false, false};   // those of earlier today
+  }
   else { round_.emplace(mode, save_, seed_, last_); dirty_ = true; }
   soon_ = 0;
   startedAt_ = ms_;
   ask();
+  if (!round_->at()) return;
+  char text[32];
+  snprintf(text, sizeof text, "On with the trip! Stop %d", round_->at() + 1);
+  say(text);
 }
 
 void Game::say(const char* text) {
@@ -228,7 +236,7 @@ void Game::hunt() {
   if (q.way == Way::FLAG_IN_BAND) { pickFlag(); return; }
   help();
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
-  if (round_->zoomed() && tapped(in_, view::ZOOM_OUT)) {
+  if (round_->zoomed() && tapped(in_, view::ZOOM_OUT) && !globe_.caught()) {   // not a tap meant for what was there before
     round_->zoomOut();
     globe_.zoomOut();
     arrow_ = false;   // it told of the close view
@@ -269,15 +277,16 @@ void Game::guide() {
   if (!turned_) return;
   const bool told = settled_;
   settled_ = stands();
-  if (told || !settled_) return;
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
+  if (!settled_) passing(s);
+  if (told || !settled_) return;
   arrow_ = round_->glowing() ? !inSight(s) : !inTheOpen(s);
   if (!arrow_) { say(round_->glowing() ? "Tap the glowing one!" : "You can see it now!"); return; }
   const Step in = inward();
   const int dx = in_.x - in_.downX, dy = in_.y - in_.downY;
   const bool obeyed = pulls_ && dx * in.x + dy * in.y > std::max(abs(dx), abs(dy)) / 2;   // and went past the place: nothing to correct
-  const bool wrong = !obeyed && wrongWay(p);
+  const bool wrong = pulls_ && !obeyed && wrongWay(p);
   pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
   say(wrong ? "Turn it the other way!" : PULL[(int)to_]);
 }
@@ -352,13 +361,24 @@ void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
   if (v == Verdict::NUDGE && !inTheOpen(globe_.earth().spot(p.lon, p.lat), false))   // the words can move, and do
     pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
   const bool agree = !country || toward(at.lon, at.lat, p) == to_;   // the way to pull may not be the way from what was tapped
-  const char* then = v == Verdict::NUDGE ? pulls_ ? agree ? PULL[(int)to_] : "Pull it in this way!" : LOOK_TO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
+  const char* then = v == Verdict::NUDGE ? pulls_ ? agree ? PULL[(int)to_] : "Pull it in this way!" : close() ? "So close!" : LOOK_TO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
   const char* const is = leaves ? "Not" : "That is";
   snprintf(text, sizeof text, "%s %s. %s", is, name, then);
   if (font::textWidth(FONT24, text) > view::WORDS_W) snprintf(text, sizeof text, "%s %s.\n%s", is, name, then);
   if (!country) snprintf(text, sizeof text, "%s", then);
   arrow_ = turned_ = settled_ = false;
   say(text);
+}
+
+bool Game::close() const {   // an arrow between the tap and the place would only cover it
+  const Place& p = PLACES[round_->now().place];
+  const auto s = globe_.earth().spot(p.lon, p.lat);
+  return hypotf(s.x - arrowX_, s.y - arrowY_) < 50;
+}
+
+void Game::passing(const view::Spot& s) {   // the globe still turns: only what is plain to see
+  if (arrow_ && globe_.dragged() && inTheOpen(s)) { arrow_ = false; say("You can see it now!"); }
+  else if (!arrow_ && !inSight(s)) say("");
 }
 
 int Game::heading() const {   // of LOOK_TO: along the arrow
@@ -533,7 +553,7 @@ void Game::drawArrow() {
   }
   const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);   // from the tap to the place
   const float x = s.x - arrowX_, y = s.y - arrowY_, far = hypotf(x, y);
-  if (far >= 50) view::arrow(arrowX_, arrowY_, x / far, y / far, std::min(78, (int)far - 4));   // nearer, it would only cover it
+  if (!close()) view::arrow(arrowX_, arrowY_, x / far, y / far, std::min(78, (int)far - 4));
 }
 
 int Game::wordsAt() const {   // at the bottom, or under the question when the arrow points down there

@@ -13,7 +13,8 @@ A trace fits its own build only: questions and timing changed since.
 | 4 | Lumi, 6, gives up early, follows arrows more than words | new places first, idle hints | `85e106795c70` | 3 majors |
 | 5 | Remy, 7, acts first and reads later | "Turn it the other way!", zoom only near the place | `307e05b2051e` | 4 majors |
 | 6 | Bea, 7, slow reader, waits for the globe to stop | the pull arrow | `8e2a259da12b` | 2 majors |
-PLAY7ROW
+| 7 | Milo, 8, quick and impatient, flicks before things stop | play 6's fixes | `2358da6eca1b` | 3 majors |
+PLAY8ROW
 
 The brief to each: the size of the glass, how to write touches in a script, the persona, "There's a new game with a
 globe. Go and see what you can do in it", then coverage: a full round of all four ways to play, the passport, leaving
@@ -114,11 +115,26 @@ free play, after a drag that had followed the arrow.
 Also changed: a crowded tap zooms only within 12 degrees of the place, so the zoomed view shows it; a place in plain view
 is no longer "to the west"; "You can see it now!" waits until the globe stands.
 
-PLAY7
+## Play 7
+
+![An arrow at a place in view, the place gone after a pull along it, a trip back at stop 1](play-7.png)
+
+First drags after a hint: all 20 along the pull arrow brought the place nearer. One along the plain arrow, which points at
+a place in view, did not.
+
+| Major | Now |
+| --- | --- |
+| Pulling along the plain arrow loses the place, and was told off | The pull arrow follows, with its own words and no scolding. The plain arrow stays: play 6 tapped where it points, three times of three |
+| Old words stayed while quick flicks went past the place | "You can see it now!" comes at once in passing, words that no longer hold go, and the globe stops sooner |
+| A trip left halfway started again at stop 1 | "On with the trip! Stop 4", after a restart too |
+
+Also changed: a tap right on the place counts at once and never zooms; beside it, "So close!" stands alone.
+
+PLAY8
 
 ## Left as it is
 
-- A trip left halfway starts again at stop 1. Its stamps are kept.
+- A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.
 - Some facts use hard words (coastline, canal). They are the words of the sources.
 - A drag on the how-to card only closes it. Clues suit a child who reads.

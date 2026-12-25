@@ -8,7 +8,7 @@ namespace whereabouts {
 namespace {
 constexpr float RAD = 0.01745329252f;
 constexpr float DEGREES_PX = 0.75f;               // a logical px of drag: the land stays under the finger in the middle
-constexpr float FLICK_MAX = 100, FLICK_TAU = 0.45f, STILL = 4, FAST = 30;   // degrees a second, seconds; slower than STILL it stands
+constexpr float FLICK_MAX = 100, FLICK_TAU = 0.45f, STILL = 4, FAST = 30, DRAG_DOWN = 40;   // degrees a second, seconds; slower than STILL it stands
 constexpr float POLE = 80;                        // no further north or south: past it, east and west turn over
 constexpr int DRAG = 4;                           // logical px that make a press a drag
 
@@ -66,7 +66,7 @@ void Globe::step(uint32_t ms) {
     turn({{mix(from_.middle.lon, to_.middle.lon), mix(from_.middle.lat, to_.middle.lat)}, mix(from_.zoom, to_.zoom)});
   } else if (!held_ && moving()) {
     turn({{earth_.lon() + spinX_ * dt, earth_.lat() + spinY_ * dt}, earth_.zoom()});
-    const float left = 1 - dt / FLICK_TAU;
+    const float left = std::max(0.f, 1 - dt / FLICK_TAU - DRAG_DOWN * dt / hypotf(spinX_, spinY_));
     spinX_ *= left; spinY_ *= left;
     if (hypotf(spinX_, spinY_) < STILL) spinX_ = spinY_ = 0;
   }

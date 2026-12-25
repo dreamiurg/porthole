@@ -53,6 +53,8 @@ class Game final : public App {
   struct Step { int x, y; };
   Step inward() const;               // along the pull arrow
   bool stands() const;
+  bool close() const;
+  void passing(const view::Spot& s);
   void pull(Compass to);             // the place is out of view that way
   void guide();                      // after a first miss, while the globe is turned
   bool meant() const;
