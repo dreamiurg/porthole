@@ -318,16 +318,6 @@ constexpr float TAU = 0.25f;                             // seconds
 
 bool Glide::fast() const { return hypotf(lon_, lat_) > FAST; }
 
-void Press::down(const Earth& globe, int x, int y) {
-  view_ = {globe.lon(), globe.lat()};
-  at_ = globe.at(x, y);
-  x_ = x; y_ = y;
-}
-Earth::Spot Press::place(const Earth& globe) const {
-  if (globe.lon() == view_.lon && globe.lat() == view_.lat) return {x_, y_, true};
-  return globe.spot(at_.lon, at_.lat);
-}
-
 void Glide::follow(int dx, int dy, uint32_t ms) {
   const float dt = std::clamp<uint32_t>(ms, 10, 100) * 0.001f;
   const float fresh = std::min(1.f, dt / 0.05f);   // the last 50 ms count: held still before it is let go, there is no flick

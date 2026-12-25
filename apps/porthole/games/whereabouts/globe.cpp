@@ -1,6 +1,7 @@
 #include "globe.h"
 #include <math.h>
 #include <algorithm>
+#include <iterator>
 #include "earth_data.h"
 #include "palette.h"
 
@@ -78,7 +79,9 @@ void Globe::hand(const Input& in, uint32_t ms) {
     caught_ = ms_ - goAt_ < goMs_ || glide_.fast();
     glide_.stop(); dragged_ = false;
     grab(in.x, in.y);
-    press_.down(earth_, in.x * 3 + 1, in.y * 3 + 1);
+    const int x = in.x * 3 + 1, y = in.y * 3 + 1;   // before a wobble turns the globe
+    pressed_.at = earth_.at(x, y);
+    pressed_.n = earth_.near(x, y, CROWD_PX, pressed_.near, std::size(pressed_.near));
   }
   if (in.tap) glide_.stop();   // it wobbled: the land it was meant for stays put
   int dx = in.x - in.downX, dy = in.y - in.downY;

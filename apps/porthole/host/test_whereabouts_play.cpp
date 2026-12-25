@@ -248,21 +248,20 @@ static void crowded() {   // where small countries crowd, a wobbly tap still mea
   int asked = 0, other = 0;
   for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
     g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
-    const int still = g.earth().pick(x * 3 + 1, y * 3 + 1);
+    Near near[40];
+    const int still = under(near, g.earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40));
     for (auto [dx, dy] : {std::pair{0, 3}, {3, 0}, {-3, 4}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}}) {
       g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
       ms += 2000; g.step(ms);
       g.hand(finger.step(true, x, y, ms), ms);
       ms += 40; g.hand(finger.step(true, x + dx, y + dy, ms), ms);
       ms += 40; g.hand(finger.step(false, x + dx, y + dy, ms), ms);
-      const auto s = g.pressed();
       asked++;
-      other += g.earth().pick(s.x, s.y) != still;
+      other += under(g.pressed().near, g.pressed().n) != still;
       CHECK(!g.moving());
     }
   }
-  printf("wobbly taps in Central America: %d of %d mean another place\n", other, asked);
-  CHECK(other * 20 <= asked);
+  CHECK(asked > 800 && !other);
 }
 
 static void shortPull(Kid& k) {   // a pull that ends within a tap's reach, at the sea, is no answer
@@ -271,8 +270,9 @@ static void shortPull(Kid& k) {   // a pull that ends within a tap's reach, at t
   k.tap(view::MENU[0]); k.wait(1500);
   const int before = k.r().misses();
   for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
-    Near near[40];
-    if (k.r().misses() != before || k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX * 2, near, 40)) continue;
+    Near near[40];   // near a coast too, but not right by the place asked for
+    const int n = k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40);
+    if (under(near, n) || k.r().on(near, n)) continue;
     for (int i = 0; i <= 8; i++) k.touch(x + i, y);
     k.lift(x + 8, y); k.wait(1200);
   }

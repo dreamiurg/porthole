@@ -210,14 +210,14 @@ Globe::Held Globe::under(const Input& in) const {
   return ui::pressing(in, 160 - KEY_X / 3, KEY_Y / 3, KEY_R / 3) ? Held::NOTES : Held::NONE;
 }
 
-Globe::Result Globe::pickIceland(int x, int y) {
-  if (picked_ == ICELAND_ID) return ICELAND;
+Globe::Pick Globe::pickIceland(uint8_t id, int x, int y) const {
+  if (id == ICELAND_ID) return {id, ICELAND};
   if (visible_ && abs(y - pin_.y) < 23 && abs(x - pin_.x - beside(pin_.x)) < 60)
-    picked_ = PORTUGAL_ID;
+    id = PORTUGAL_ID;
   const int dx = x - island_.x, dy = y - island_.y;
   const bool tag = abs(dx - beside(island_.x)) <= 54 && abs(dy) <= 23;
-  if (islandVisible_ && (square(dx) + square(dy) <= square(34) || tag)) return ICELAND;
-  return picked_ ? INSPECT : MISS;
+  if (islandVisible_ && (square(dx) + square(dy) <= square(34) || tag)) return {id, ICELAND};
+  return {id, id ? INSPECT : MISS};
 }
 
 Globe::Result Globe::goal() {
@@ -231,13 +231,13 @@ Globe::Result Globe::goal() {
   return SPIN;
 }
 
-Globe::Result Globe::pick(int x, int y) {
-  if (x < 0 || y < 0 || x >= 480 || y >= 480) return MISS;
-  picked_ = earth_.pick(x, y);
-  if (paint_->iceland) return pickIceland(x, y);
-  if (picked_ == PORTUGAL_ID) return PORTUGAL;
-  if (visible_ && square(x - pin_.x) + square(y - pin_.y) < square(picked_ ? 14 : 28)) return PORTUGAL;
-  return picked_ ? INSPECT : MISS;
+Globe::Pick Globe::pick(int x, int y) const {
+  if (x < 0 || y < 0 || x >= 480 || y >= 480) return {0, MISS};
+  const uint8_t id = earth_.pick(x, y);
+  if (paint_->iceland) return pickIceland(id, x, y);
+  if (id == PORTUGAL_ID) return {id, PORTUGAL};
+  if (visible_ && square(x - pin_.x) + square(y - pin_.y) < square(id ? 14 : 28)) return {id, PORTUGAL};
+  return {id, id ? INSPECT : MISS};
 }
 
 Globe::Result Globe::drag(const Input& in, uint32_t dt) {
@@ -260,7 +260,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     turning_ = false;
     slid_ = 0;
     glide_.stop();
-    press_.down(earth_, in.x * 3 + 1, in.y * 3 + 1);
+    pressed_ = pick(in.x * 3 + 1, in.y * 3 + 1);   // before a wobble turns the globe
   }
   slid_ = std::max(slid_, square(in.x - in.downX) + square(in.y - in.downY));
   // Lit for as long as a lift would press it.
@@ -275,10 +275,9 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   glide_.stop();
   if (onGoal) return goal();
   if (caught_) return NONE;   // it stopped the globe
-  const Earth::Spot meant = press_.place(earth_);
-  const Result result = pick(meant.x, meant.y);
-  if (result == INSPECT) tapped_ = true;
-  return result;
+  picked_ = pressed_.id;
+  if (pressed_.result == INSPECT) tapped_ = true;
+  return pressed_.result;
 }
 
 void Globe::drawIceland() const {

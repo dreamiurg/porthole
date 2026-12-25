@@ -272,9 +272,7 @@ bool Game::onWords() const {
   const int x = in_.downX * 3 + 1, y = in_.downY * 3 + 1;
   auto in = [&](const canvas::Box& b) { return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1; };
   if (!in(asked_) && !(*said_ && in(told_)) && (round_->zoomed() || *said_ || !in(view::DOTS))) return false;
-  Near near[40];   // what lies under words hides nothing: a tap on the place itself counts
-  const auto s = globe_.pressed();
-  return !round_->on(near, globe_.earth().near(s.x, s.y, CROWD_PX, near, std::size(near)));
+  return !round_->on(globe_.pressed().near, globe_.pressed().n);   // what lies under words hides nothing: a tap on the place itself counts
 }
 
 // A drag that took the place further off: along the arrow, say. At a pole the globe does not even move.
@@ -359,11 +357,8 @@ void Game::alone() {   // nobody touched the glass for a while
 }
 
 void Game::pickOnGlobe() {
-  const auto [x, y, front] = globe_.pressed();
-  Near near[40];   // 37 at most, at the edge of the globe
-  const int n = globe_.earth().near(x, y, CROWD_PX, near, std::size(near));
-  if (!n && globe_.dragged()) return;   // a short pull at the sea
-  const earth::Earth::Geo at = globe_.earth().at(x, y);
+  const auto& [at, near, n] = globe_.pressed();
+  if (globe_.dragged() && !under(near, n) && !round_->on(near, n)) return;   // a short pull at the sea
   if (round_->now().way == Way::FLAG_ON_MAP) {
     const int i = round_->lit(near, n);
     if (i < 0) { say("Tap one with a ring!"); return; }

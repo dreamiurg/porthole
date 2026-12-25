@@ -29,7 +29,6 @@ class Globe {
   float startLon_, startLat_;
   earth::Earth::Spot pin_, island_;
   earth::Glide glide_;
-  earth::Press press_;
   bool visible_, turning_, islandVisible_, caught_;
   int slid_;   // how far the finger has been from where it began, squared
   bool dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it
@@ -42,8 +41,10 @@ class Globe {
   Result drag(const Input& in, uint32_t dt);
   void turn(float lon, float lat);
   void drawIceland() const;
-  Result pickIceland(int x, int y);
-  Result pick(int x, int y);
+  struct Pick { uint8_t id; Result result; };
+  Pick pickIceland(uint8_t id, int x, int y) const;
+  Pick pick(int x, int y) const;   // what a tap at a px means
+  Pick pressed_{};                 // where the finger went down: a tap means that, however it wobbles
   Result goal();
 };
 }  // namespace island

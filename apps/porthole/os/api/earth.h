@@ -58,17 +58,6 @@ class Earth {
   float lon_ = 0, lat_ = 0, zoom_ = 1;
 };
 
-// What the finger went down on. A tap may wobble and turn the globe a little: it still means that place.
-class Press {
- public:
-  void down(const Earth& globe, int x, int y);   // px on the glass
-  Earth::Spot place(const Earth& globe) const;   // where that place is by now
-
- private:
-  Earth::Geo view_{}, at_{};
-  int x_ = 0, y_ = 0;
-};
-
 // How a globe moves by itself after a flick, the same in every game: on at the finger's speed, a very little, and it
 // stands in under half a second. In degrees as at zoom 1; closer, divide by the zoom.
 class Glide {

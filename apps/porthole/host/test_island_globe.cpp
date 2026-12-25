@@ -77,8 +77,7 @@ void wobbles() {
       other += globe.country() != still;
     }
   }
-  printf("wobbly taps on the globe: %d of %d mean another place\n", other, asked);
-  CHECK(asked > 400 && other * 20 <= asked);
+  CHECK(asked > 400 && !other);
 }
 
 void atlas() {
