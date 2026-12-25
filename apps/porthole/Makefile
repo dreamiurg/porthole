@@ -103,7 +103,9 @@ test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
-test_island_install_SRC := os/island_install.cpp
+test_island_install_SRC := os/island_install.cpp os/asset_pack.cpp os/asset_reader.cpp
+test_asset_reader_SRC := $(OS_SRC)
+test_asset_pack_SRC := os/asset_pack.cpp
 test_island_SRC := $(OS_SRC) $(wildcard games/one-more-night/*.cpp)
 test_island_globe_SRC := $(OS_SRC) games/one-more-night/globe.cpp games/one-more-night/north_map.cpp
 test_island_weather_SRC := os/api/gfx565.cpp games/one-more-night/north_weather.cpp
@@ -341,7 +343,7 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	  ../../tools/fail-on-warning.sh 'Warning: ' node $(NODE_ART) --check && \
 	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/globe.mjs --check && \
 	  ../../tools/fail-on-warning.sh 'Warning: ' node games/one-more-night/tools/pack-card.mjs --check && \
-	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs games/one-more-night/tools/test-review.mjs
+	  ../../tools/fail-on-warning.sh 'Warning: ' node --test games/one-more-night/test.mjs games/one-more-night/tools/test-review.mjs ../../platform/test-asset-packs.mjs
 
 # What pre-commit runs: seconds, not minutes.
 check: lint test

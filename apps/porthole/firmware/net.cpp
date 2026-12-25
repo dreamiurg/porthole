@@ -236,7 +236,7 @@ bool stream(HTTPClient& http, size_t size, Stop stopped, Writer write) {
     int r = s->read(buf.get(), std::min(std::min(size_t(n), CHUNK), size - got));
     if (r <= 0) { vTaskDelay(pdMS_TO_TICKS(5)); continue; }
     got += (size_t)r;
-    if (stopped() || !write(buf.get(), size_t(r), got * 100 / size)) return false;
+    if (stopped() || !write(buf.get(), size_t(r), unsigned(uint64_t(got) * 100 / size))) return false;
     last = millis();
     vTaskDelay(pdMS_TO_TICKS(2));
   }
@@ -758,27 +758,45 @@ bool heapOk() {
 using island::Media;
 bool islandStopped() { return island::download::cancelled.load(); }
 
-Media saveIsland(HTTPClient& http) {
-  uint64_t total, available;
-  if (esp_vfs_fat_info("/sdcard", &total, &available) != ESP_OK) return Media::Write;
-  island::Install pack("/sdcard");
-  Media result = pack.begin(available);
-  if (result != Media::Fetch) return result;
-  auto save = [&](uint8_t* bytes, size_t n, unsigned pct) {
-    result = pack.write(bytes, n);
-    island::download::percent = pct;
-    return result == Media::Fetch;
+using ShowProgress = void (*)(assets::Status);
+
+Media fetchAsset(assets::Update& update, const char* tag, Stop stop, ShowProgress show) {
+  const auto request = update.request();
+  char url[160];
+  const int n = snprintf(url, sizeof url, RELEASES "download/%s/%s.bin", tag, request.id);
+  if (n < 0 || size_t(n) >= sizeof url) return Media::Damaged;
+  Https c;
+  c.http10 = true;
+  const int code = c.get(url, stop);
+  if (code == 404) return update.unavailable();
+  if (code != 200) return Media::Wifi;
+  if (c.http.getSize() != int(request.bytes)) return update.unavailable();
+  auto save = [&](uint8_t* bytes, size_t len, unsigned) {
+    update.write(bytes, len);
+    if (!update.status().busy()) return false;
+    show(update.status());
+    return true;
   };
-  if (!stream(http, island::PACK_BYTES, islandStopped, save))
-    return result == Media::Fetch ? Media::Wifi : result;
-  island::download::percent = 0;
-  island::download::state = Media::Verify;
-  unsigned checked = 0;
-  do {
-    result = pack.check(checked, islandStopped);
-    if (result == Media::Verify) island::download::percent = checked;
-  } while (result == Media::Verify);
-  return result;
+  if (!stream(c.http, request.bytes, stop, save))
+    return update.status().busy() ? Media::Wifi : update.status().state;
+  return update.status().state;
+}
+
+Media installAssets(const assets::Bundle& bundle, const char* tag, Stop stop, ShowProgress show) {
+  assets::Update update("/sdcard", bundle);
+  uint64_t total, available = 0;
+  while (update.status().busy()) {
+    if (update.needsSpaceCheck() && esp_vfs_fat_info("/sdcard", &total, &available) != ESP_OK) return Media::Write;
+    const auto status = update.poll(available, stop);
+    if (!status.busy()) return status.state;
+    show(status);
+    if (update.request().id) {
+      auto result = fetchAsset(update, tag, stop, show);
+      if (result != Media::Fetch && result != Media::Verify) return result;
+    }
+    vTaskDelay(1);
+  }
+  return update.status().state;
 }
 
 Media installIsland() {
@@ -786,19 +804,13 @@ Media installIsland() {
   if (islandStopped() || !loadWifi(w) || !joinWifi(w, islandStopped)) return Media::Wifi;
   if (!islandStopped()) syncConnected(islandStopped);
   if (islandStopped() || !heapOk()) return Media::Wifi;
-  char url[128];
-  snprintf(url, sizeof url, RELEASES "download/island-pack-%s/island.bin", island::PACK_ID);
-  Https c;
-  c.http10 = true;
-  if (c.get(url, islandStopped) != 200) return Media::Wifi;
-  if (c.http.getSize() != int(island::PACK_BYTES)) return Media::Damaged;
-
-  // Home can leave immediately during a handshake. Once writing is announced,
-  // check cancellation again before touching the card and keep it owned through unmount.
   island::download::writing = true;
   Media result = Media::Card;
   if (!islandStopped() && board::mountSd()) {
-    result = saveIsland(c.http);
+    result = installAssets(island::bundle, island::RELEASE_TAG, islandStopped, [](assets::Status status) {
+      island::download::percent = status.percent;
+      island::download::state = status.state;
+    });
     SD_MMC.end();
   }
   island::download::writing = false;

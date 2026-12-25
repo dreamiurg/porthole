@@ -9,14 +9,19 @@
 namespace {
 namespace fs = std::filesystem;
 using namespace island;
+using assets::Install;
 int checks;
 char root[] = "/tmp/island-install-XXXXXX";
 fs::path dir, legacy, cache, part;
 
 void checkReader(int first) {
-  FILE* file = cachedPack(root);
-  CHECK(file && fgetc(file) == first);
-  CHECK(fclose(file) == 0);
+  bool manual = false;
+  auto* file = openCard(root, manual);
+  char c = 0;
+  CHECK(file && file->read(0, &c, 1, [](int fd, uint32_t, void* p, uint32_t n) {
+    return read(fd, p, n) == n;
+  }) && c == first);
+  file->close();
 }
 
 Media finish(Install& tx) {
@@ -32,8 +37,9 @@ Media finish(Install& tx) {
 }
 
 void freshCard() {
-  Install tx(root);
-  CHECK(!cachedPack(root));
+  Install tx(root, bundle.game, combined);
+  bool manual = false;
+  CHECK(!openCard(root, manual));
   CHECK(tx.begin(PACK_BYTES - 1) == Media::Space);
   CHECK(!fs::exists(part));
   std::ofstream(legacy) << "manual";
@@ -54,7 +60,7 @@ void freshCard() {
 
 void refuseUnrelated() {
   CHECK(!fs::exists(part));
-  Install tx(root);
+  Install tx(root, bundle.game, combined);
   fs::create_symlink(legacy, part);
   CHECK(tx.begin(PACK_BYTES) == Media::Write);
   CHECK(fs::is_symlink(part));
@@ -79,7 +85,7 @@ void transfer(Install& tx, const char* source) {
 }
 
 void rejectBadData() {
-  Install tx(root);
+  Install tx(root, bundle.game, combined);
   transfer(tx, nullptr);
   CHECK(finish(tx) == Media::Damaged);
   CHECK(!fs::exists(part));
@@ -95,7 +101,7 @@ void rejectBadData() {
 }
 
 void realPack(const char* source) {
-  Install tx(root);
+  Install tx(root, bundle.game, combined);
   transfer(tx, source);
   std::fstream(part, std::ios::in | std::ios::out).put('X');  // Damage a flushed block on disk.
   CHECK(finish(tx) == Media::Damaged);

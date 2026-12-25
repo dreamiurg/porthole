@@ -6,8 +6,8 @@
 #include <stddef.h>
 #include <string.h>
 #include <type_traits>
-#include <sys/stat.h>
 #include <unistd.h>
+#include "asset_reader.h"
 #include "fastmem.h"
 #include "installed.h"
 #include "island_card.h"
@@ -118,8 +118,7 @@ void releaseSd(void*) {
   fastmem::give(sdBuffer);
   sdBuffer = nullptr;
 }
-int32_t readIsland(void* pack, uint32_t offset, void* dst, uint32_t bytes) {
-  const int fd = fileno(static_cast<FILE*>(pack));
+bool readSd(int fd, uint32_t offset, void* dst, uint32_t bytes) {
   if (offset > INT32_MAX || lseek(fd, offset, SEEK_SET) != off_t(offset)) return 0;
   auto* p = static_cast<uint8_t*>(dst);
   if (!sdBuffer || bytes < 2 * SECTOR) return read(fd, p, bytes) == ssize_t(bytes);
@@ -140,20 +139,18 @@ constexpr void addIsland(pt_services& t) {
   t.island_run = island::runId;
   t.island_open = [](int32_t* manual) -> void* {
     bool copy = *manual != 0;
-    FILE* pack = island::openPack(copy);
+    assets::Reader* pack = island::openPack(copy);
     if (pack && !sdBuffer) sdBuffer = fastmem::take(SD_BATCH, releaseSd, nullptr);
     *manual = copy;
     return pack;
   };
-  t.island_size = [](void* pack) -> int32_t {
-    struct stat info;
-    if (fstat(fileno(static_cast<FILE*>(pack)), &info)) return -1;
-    return info.st_size > INT32_MAX ? INT32_MAX : int32_t(info.st_size);
+  t.island_size = [](void* pack) { return static_cast<assets::Reader*>(pack)->size(); };
+  t.island_read = [](void* pack, uint32_t offset, void* dst, uint32_t bytes) -> int32_t {
+    return static_cast<assets::Reader*>(pack)->read(offset, dst, bytes, readSd);
   };
-  t.island_read = readIsland;
   t.island_close = [](void* pack) {
     releaseSd(nullptr);
-    island::closePack(static_cast<FILE*>(pack));
+    island::closePack(static_cast<assets::Reader*>(pack));
   };
   t.island_status = [](uint32_t* percent) {
     const auto status = island::packStatus();

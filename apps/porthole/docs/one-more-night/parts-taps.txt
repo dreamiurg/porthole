@@ -1,0 +1,71 @@
+profile Pip 7
+app island
+wait 100
+snap initial
+wait 300
+snap early
+wait 1200
+snap first
+wait 8400
+snap t10
+wait 9000
+snap t19
+tap 79 13
+wait 250
+snap cancel
+wait 2000
+snap away
+tap 105 75
+wait 180
+snap reopen
+wait 820
+snap r1
+wait 4000
+snap r5
+wait 5000
+snap r10
+wait 5000
+snap r15
+wait 5000
+snap r20
+wait 5000
+snap r25
+wait 5000
+snap r30
+wait 5000
+snap r35
+wait 5000
+snap r40
+tap 82 132
+wait 1500
+snap portugal1
+tap 79 131
+wait 1500
+snap portugal2
+tap 76 137
+wait 1500
+snap portugal3
+tap 35 33
+wait 1500
+snap back1
+tap 34 36
+wait 1500
+snap back2
+tap 39 38
+wait 1500
+snap back3
+tap 77 106
+wait 1500
+snap iceland
+tap 82 130
+wait 1500
+snap iceland1
+tap 80 131
+wait 1500
+snap iceland2
+tap 78 136
+wait 1500
+snap iceland3
+tap 80 136
+wait 1500
+snap iceland4

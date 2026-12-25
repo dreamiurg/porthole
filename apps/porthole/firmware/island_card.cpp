@@ -29,11 +29,11 @@ bool cancelPack() {
   return !download::writing.load();
 }
 
-FILE* openPack(bool& manual) {
+assets::Reader* openPack(bool& manual) {
   if (packStatus().busy()) return nullptr;
   download::state = Media::Card;
   if (!board::mountSd()) return nullptr;
-  FILE* pack = cachedPack("/sdcard", &manual);
+  auto* pack = openCard("/sdcard", manual);
   if (!pack) {
     const bool missing = errno == ENOENT;
     SD_MMC.end();
@@ -42,9 +42,9 @@ FILE* openPack(bool& manual) {
   return pack;
 }
 
-void closePack(FILE* pack) {
+void closePack(assets::Reader* pack) {
   if (!pack) return;
-  fclose(pack);
+  pack->close();
   SD_MMC.end();
 }
 }  // namespace island

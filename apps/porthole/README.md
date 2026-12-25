@@ -144,9 +144,15 @@ animation and touch maps need the microSD card.
 Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
 from GitHub, checks the copy on the card and opens the chapter automatically.
-Later visits work offline. A new edition needs space for another copy. The board
-never formats a card. If the transfer stops, check Wi-Fi and tap **Retry**.
-Wait for the launcher before removing the card.
+Later visits work offline. Both chapters install together. Updates reuse matching
+chapters on the card and can copy unchanged picture data from earlier releases.
+The combined download from 0.49.33 still opens offline. A card with the original
+Portugal download needs about **19.4 MB of Wi-Fi data** and **31 MB free** to
+install both chapters. Keep the old files for earlier firmware.
+
+If the transfer stops, check Wi-Fi and tap **Retry**. Completed files are checked
+and reused. The interrupted file starts again. The console never formats the
+card. Wait for the launcher before removing it.
 
 ### Building a local art pack
 
@@ -161,7 +167,8 @@ NODE_PATH="$PWD/build/card-tools/node_modules" make island-card
 
 The native simulator reads `build/host/island.bin` by default. Set `PORTHOLE_ISLAND_PACK`
 to use another file. To try first launch, set `PORTHOLE_ISLAND_SD` to an empty directory
-and `PORTHOLE_ISLAND_SOURCE` to the downloaded release file. This mode uses the same
+and `PORTHOLE_ISLAND_SOURCE` to the [release directory](docs/one-more-night/design.md#releasing-the-art-pack)
+or a local combined file. This mode uses the same
 size and SHA-256 checks as the board. The WebAssembly simulator has no card reader.
 
 A manually supplied `/porthole/island.bin` is still a read-only fallback when

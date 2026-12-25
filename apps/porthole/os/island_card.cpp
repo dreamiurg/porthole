@@ -1,4 +1,4 @@
-// Native simulator: a directory stands in for microSD and a local file supplies the HTTPS response.
+// Native simulator: a directory stands in for microSD and a local release directory supplies the HTTPS response.
 #include "island_card.h"
 #ifndef ESP_PLATFORM
 #include "island_install.h"
@@ -10,9 +10,9 @@
 namespace island {
 namespace {
 PackStatus status;
-std::unique_ptr<Install> install;
+std::unique_ptr<assets::Update> install;
 FILE* source = nullptr;
-uint32_t received = 0;
+uint32_t remaining = 0;
 const char* root() { return getenv("PORTHOLE_ISLAND_SD"); }
 
 void finish(Media state) {
@@ -29,39 +29,63 @@ bool cancelPack() { finish(Media::Cancelled); return true; }
 
 void repairPack() {
   if (!root() || status.busy()) return;
-  install.reset(new Install(root()));
-  received = 0;
-  status = {install->begin(UINT64_MAX), 0};
-  if (!status.busy()) finish(status.state);
+  install.reset(new assets::Update(root(), bundle));
+  status = install->status();
+}
+
+// Accept a directory of release assets or slice the local development build.
+bool openSource(assets::Request request) {
+  const char* path = getenv("PORTHOLE_ISLAND_SOURCE");
+  struct stat info;
+  if (!path || stat(path, &info)) return false;
+  remaining = request.bytes;
+  if (S_ISDIR(info.st_mode)) {
+    char file[512];
+    int n = snprintf(file, sizeof file, "%s/%s.bin", path, request.id);
+    if (n <= 0 || size_t(n) >= sizeof file) return false;
+    source = fopen(file, "rb");
+    return source && !fstat(fileno(source), &info) && info.st_size == remaining;
+  }
+  if (info.st_size != PACK_BYTES) return false;
+  long offset = 0;
+  for (const auto& part : parts) {
+    if (request.id == part.blob.id) {
+      source = fopen(path, "rb");
+      return source && !fseek(source, offset, SEEK_SET);
+    }
+    offset += part.blob.bytes;
+  }
+  return false;
 }
 
 void pollPack() {
   if (!install) return;
-  if (status.state == Media::Verify) {
-    Media result = install->check(status.percent);
-    if (result != Media::Verify) finish(result);
+  status = install->poll(UINT64_MAX);
+  if (!status.busy()) return finish(status.state);
+  const auto request = install->request();
+  if (!request.id) return;
+  if (!source && !openSource(request)) {
+    if (source) fclose(source);
+    source = nullptr;
+    if (install->unavailable() == Media::Wifi) finish(Media::Wifi);
     return;
   }
-  if (!source) {
-    const char* path = getenv("PORTHOLE_ISLAND_SOURCE");
-    if (!path || !(source = fopen(path, "rb"))) return finish(Media::Wifi);
-  }
   uint8_t buf[4096];
-  for (int i = 0; i < 16; ++i) {
-    size_t n = fread(buf, 1, sizeof buf, source);
-    if (!n) {
-      if (ferror(source) || received != PACK_BYTES) return finish(Media::Wifi);
-      status = {Media::Verify, 0};
-      return;
-    }
-    Media result = install->write(buf, n);
-    if (result != Media::Fetch) return finish(result);
-    received += n;
-    status.percent = 100 * received / PACK_BYTES;
+  for (int i = 0; i < 16 && remaining; ++i) {
+    size_t n = remaining < sizeof buf ? remaining : sizeof buf;
+    if (fread(buf, 1, n, source) != n) return finish(Media::Wifi);
+    install->write(buf, n);
+    status = install->status();
+    if (!status.busy()) return finish(status.state);
+    remaining -= n;
+  }
+  if (!remaining) {
+    fclose(source);
+    source = nullptr;
   }
 }
 
-FILE* openPack(bool& manual) {
+assets::Reader* openPack(bool& manual) {
   if (status.busy()) return nullptr;
   status = {};
 #ifdef __EMSCRIPTEN__
@@ -70,15 +94,16 @@ FILE* openPack(bool& manual) {
   if (const char* sd = root()) {
     struct stat info;
     if (stat(sd, &info) || !S_ISDIR(info.st_mode)) return nullptr;
-    FILE* pack = cachedPack(sd, &manual);
+    auto* pack = openCard(sd, manual);
     status.state = pack || errno == ENOENT ? Media::Damaged : Media::Write;
     return pack;
   }
   manual = true;
   const char* path = getenv("PORTHOLE_ISLAND_PACK");
-  return fopen(path ? path : "build/host/island.bin", "rb");
+  static assets::Reader reader;
+  return reader.open(fopen(path ? path : "build/host/island.bin", "rb")) ? &reader : nullptr;
 #endif
 }
-void closePack(FILE* pack) { if (pack) fclose(pack); }
+void closePack(assets::Reader* pack) { if (pack) pack->close(); }
 }  // namespace island
 #endif
