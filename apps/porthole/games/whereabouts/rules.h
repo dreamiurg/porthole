@@ -1,0 +1,83 @@
+// Whereabouts' rules, no drawing and no globe: what a round asks, what a tap means, what a miss gets, what the passport
+// keeps. The screen tells them what lies near a tap. host/test_whereabouts.cpp checks them.
+#pragma once
+#include <stdint.h>
+#include "save.h"
+
+namespace whereabouts {
+constexpr int STOPS = 5;        // questions a round
+constexpr int NEW_PLACES = 2;   // never-met places a round, while there are enough met ones to fill it
+constexpr int CLUES = 3;
+// Physical px on the glass; starting values, to be tuned in playtests.
+constexpr int CROWD_PX = 26, CROWD = 3, NEAR_PX = 20, NEAR_ZOOMED_PX = 12;
+
+enum class Mode : uint8_t { FIND, FLAGS, MYSTERY, TRIP };
+enum class Way : uint8_t { FIND, FLAG_ON_MAP, FLAG_IN_BAND, MYSTERY };
+struct Question {
+  uint8_t place;
+  Way way;
+  uint8_t choice[3];   // the flag ways: three places, `place` one of them
+};
+// A named country with land near the tap and how far off that is, 0: right on it. The nameless land and the sea are
+// never in the list, so a tap on either is the same.
+struct Near { uint8_t map; uint8_t px; };
+
+enum class Verdict : uint8_t {
+  NOTHING,   // no answer: beside all three lit countries, or a flag already ruled out
+  ZOOM,      // too crowded to judge: look closer first
+  NUDGE,     // first miss: name it and point the way
+  TURN,      // second: the place comes to the middle
+  GLOW,      // third and on: it glows
+  WRONG,     // the flag ways: that one dims
+  FOUND
+};
+
+enum class Compass : uint8_t { NORTH, EAST, SOUTH, WEST };
+Compass toward(float lon, float lat, const Place& to);   // from where the finger was; the short way round
+
+uint32_t roll(uint32_t& seed);   // xorshift; any seed will do
+
+struct Stamp {                   // what a find leaves
+  uint8_t place, fact;           // the fact to show, 0 or 1
+  bool first, gold, openedPack;  // new in the passport; found on the first tap; the next pack is open now
+};
+
+class Round {
+ public:
+  // `last`: the places of the round before, not asked again while there are others.
+  Round(Mode mode, Save& s, uint32_t seed, uint64_t last = 0);
+  // The trip of a day: the same on every board, whatever its passport holds. day 0: a surprise trip from the seed.
+  Round(uint32_t day, uint32_t seed);
+
+  const Question& now() const { return q_[at_]; }
+  const Question& stop(int i) const { return q_[i]; }
+  int at() const { return at_; }
+  bool over() const { return at_ == STOPS; }
+  uint64_t places() const;
+
+  int clues() const { return clues_; }                    // shown so far, from 1
+  void nextClue() { if (clues_ < CLUES) clues_++; }
+  void know() { hunting_ = true; }                        // the card leaves
+  bool hunting() const { return hunting_; }               // the globe takes taps
+
+  Verdict tap(const Near* near, int n);                   // FIND and MYSTERY
+  int lit(const Near* near, int n) const;                 // FLAG_ON_MAP: the choice under the tap, -1: none
+  Verdict choose(int i);                                  // the flag ways
+  bool dimmed(int i) const { return dimmed_ >> i & 1; }
+  int misses() const { return misses_; }
+  bool glowing() const { return misses_ >= 3; }
+  bool zoomed() const { return zoomed_; }
+  void zoomOut() { zoomed_ = false; }
+
+  Stamp stamp(Save& s) const;                             // once, when FOUND
+  void next();
+  static void finish(Save& s, uint32_t tripDay);          // after the last one; 0: no trip of the day
+
+ private:
+  void ask(Mode mode, uint64_t from, uint32_t& seed);
+  void begin();
+  Question q_[STOPS] = {};
+  uint8_t at_ = 0, clues_ = 1, misses_ = 0, dimmed_ = 0;
+  bool hunting_ = true, zoomed_ = false;
+};
+}  // namespace whereabouts

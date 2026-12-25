@@ -1,0 +1,178 @@
+#include "rules.h"
+#include <math.h>
+
+namespace whereabouts {
+namespace {
+constexpr float RAD = 0.01745329252f;
+constexpr float APART = 12, IN_VIEW = 60;   // degrees between lit countries, and from the middle of the three to each
+struct Vec { float x, y, z; };
+Vec vec(int place) {
+  const float lon = PLACES[place].lon * RAD, lat = PLACES[place].lat * RAD;
+  return {cosf(lat) * cosf(lon), cosf(lat) * sinf(lon), sinf(lat)};
+}
+float dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+bool inOneView(int a, int b, int c) {
+  const Vec v[3] = {vec(a), vec(b), vec(c)};
+  const Vec mid = {v[0].x + v[1].x + v[2].x, v[0].y + v[1].y + v[2].y, v[0].z + v[1].z + v[2].z};
+  const float edge = sqrtf(dot(mid, mid)) * cosf(IN_VIEW * RAD), close = cosf(APART * RAD);
+  for (int i = 0; i < 3; i++)
+    if (dot(v[i], mid) < edge || dot(v[i], v[(i + 1) % 3]) > close) return false;
+  return true;
+}
+
+int pick(uint64_t set, uint32_t& seed) {   // one of a set that is not empty
+  for (int skip = roll(seed) % count(set); skip; skip--) set &= set - 1;
+  return __builtin_ctzll(set);
+}
+int pickEasy(uint64_t fresh, uint32_t& seed) {   // new places come easy ones first, but not in the same order for everyone
+  constexpr int AMONG = 6;
+  uint64_t first = 0;
+  for (int i = 0; i < AMONG && fresh; i++, fresh &= fresh - 1) first |= fresh & -fresh;
+  return pick(first, seed);
+}
+
+// Two more flags beside the answer's. On the map all three countries must fit in one view, clear of each other.
+void choices(Question& q, uint64_t from, uint32_t& seed) {
+  from &= ~bit(q.place);
+  if (PLACES[q.place].twin >= 0) from &= ~bit(PLACES[q.place].twin);
+  uint8_t a = 0, b = 0;
+  uint32_t seen = 0;
+  auto look = [&] {
+    for (int i = 0; i < N_PLACES; i++)
+      for (int j = i + 1; j < N_PLACES; j++)
+        if (has(from, i) && has(from, j) && (q.way == Way::FLAG_IN_BAND || inOneView(q.place, i, j)) && roll(seed) % ++seen == 0) {
+          a = (uint8_t)i; b = (uint8_t)j;
+        }
+  };
+  look();
+  if (!seen) { q.way = Way::FLAG_IN_BAND; look(); }   // New Zealand in pack 1: only its twin is near enough
+  const uint8_t three[3] = {q.place, a, b};
+  const int turn = roll(seed) % 3;
+  for (int i = 0; i < 3; i++) q.choice[(i + turn) % 3] = three[i];
+}
+}  // namespace
+
+uint32_t roll(uint32_t& seed) {
+  if (!seed) seed = 0x9E3779B9;
+  seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+  return seed;
+}
+
+Compass toward(float lon, float lat, const Place& to) {
+  const float east = remainderf(to.lon - lon, 360) * cosf((lat + to.lat) / 2 * RAD), north = to.lat - lat;
+  if (fabsf(east) > fabsf(north)) return east > 0 ? Compass::EAST : Compass::WEST;
+  return north > 0 ? Compass::NORTH : Compass::SOUTH;
+}
+
+Round::Round(Mode mode, Save& s, uint32_t seed, uint64_t last) {
+  const uint64_t all = open(s);
+  int n = 0;
+  uint64_t left = all;
+  auto take = [&](uint64_t set, int upTo, bool easy = false) {
+    while (n < STOPS && upTo-- > 0 && (set & left)) {
+      const int place = easy ? pickEasy(set & left, seed) : pick(set & left, seed);
+      left &= ~bit(place);
+      q_[n++].place = (uint8_t)place;
+    }
+  };
+  // Three due places a round at least, so those that had to wait always fit in the next one.
+  take(s.next, STOPS);
+  take(s.soon, 3 - n);
+  const uint64_t waiting = s.soon & left;
+  s.next |= s.soon;   // those asked now too: a round left halfway still owes them
+  s.soon = 0;
+  take(~s.met, NEW_PLACES, true);
+  take(s.met & ~last & ~waiting, STOPS);
+  take(s.met & ~waiting, STOPS);
+  take(~s.met, STOPS, true);   // a first passport: nothing met to fill the round with
+  take(all, STOPS);
+  for (int i = STOPS - 1; i > 0; i--) {
+    const int j = roll(seed) % (i + 1);
+    const uint8_t p = q_[i].place; q_[i].place = q_[j].place; q_[j].place = p;
+  }
+  ask(mode, all, seed);
+}
+
+Round::Round(uint32_t day, uint32_t seed) {
+  if (day) seed = day * 2654435761u;   // neighbouring days, unlike seeds
+  uint64_t left = packBits(0);         // the pack every passport has open
+  for (Question& q : q_) { q.place = (uint8_t)pick(left, seed); left &= ~bit(q.place); }
+  // Eastward round the globe, so the line never doubles back.
+  const int from = PLACES[q_[0].place].lon;
+  auto ahead = [&](const Question& q) { return (PLACES[q.place].lon - from + 360) % 360; };
+  for (int i = 1; i < STOPS; i++)
+    for (int j = i; j > 1 && ahead(q_[j]) < ahead(q_[j - 1]); j--) { const Question t = q_[j]; q_[j] = q_[j - 1]; q_[j - 1] = t; }
+  ask(Mode::TRIP, packBits(0), seed);
+}
+
+void Round::ask(Mode mode, uint64_t from, uint32_t& seed) {
+  constexpr Way TRIP[STOPS] = {Way::FIND, Way::FLAG_ON_MAP, Way::MYSTERY, Way::FLAG_IN_BAND, Way::FIND};
+  for (int i = 0; i < STOPS; i++) {
+    q_[i].way = mode == Mode::TRIP ? TRIP[i] : mode == Mode::FIND ? Way::FIND : mode == Mode::MYSTERY ? Way::MYSTERY
+              : i % 2 ? Way::FLAG_IN_BAND : Way::FLAG_ON_MAP;
+    if (q_[i].way == Way::FLAG_ON_MAP || q_[i].way == Way::FLAG_IN_BAND) choices(q_[i], from, seed);
+  }
+  begin();
+}
+
+void Round::begin() {
+  clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = false;
+  hunting_ = over() || now().way != Way::MYSTERY;
+}
+void Round::next() { if (!over()) { at_++; begin(); } }
+
+uint64_t Round::places() const {
+  uint64_t set = 0;
+  for (const Question& q : q_) set |= bit(q.place);
+  return set;
+}
+
+Verdict Round::tap(const Near* near, int n) {
+  if (over() || !hunting_) return Verdict::NOTHING;
+  int crowd = 0, off = 255;
+  for (int i = 0; i < n; i++) {
+    if (near[i].px <= CROWD_PX) crowd++;
+    if (near[i].map == PLACES[now().place].map && near[i].px < off) off = near[i].px;
+  }
+  if (crowd >= CROWD && !zoomed_ && !glowing()) { zoomed_ = true; return Verdict::ZOOM; }
+  if (off <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
+  if (misses_ < 255) misses_++;
+  if (misses_ == 1) return Verdict::NUDGE;
+  zoomed_ = false;   // the whole globe turns
+  return misses_ == 2 ? Verdict::TURN : Verdict::GLOW;
+}
+
+int Round::lit(const Near* near, int n) const {
+  int best = -1, off = NEAR_PX + 1;
+  for (int i = 0; i < n; i++)
+    for (int c = 0; c < 3; c++)
+      if (near[i].map == PLACES[now().choice[c]].map && near[i].px < off) { best = c; off = near[i].px; }
+  return best;
+}
+
+Verdict Round::choose(int i) {
+  if (over() || i < 0 || i > 2 || dimmed(i)) return Verdict::NOTHING;
+  if (now().choice[i] == now().place) return Verdict::FOUND;
+  dimmed_ |= 1 << i; misses_++;
+  return Verdict::WRONG;
+}
+
+Stamp Round::stamp(Save& s) const {
+  const int p = now().place, packs = packsOpen(s);
+  const bool flag = now().way == Way::FLAG_ON_MAP || now().way == Way::FLAG_IN_BAND;
+  const bool hard = !flag && (glowing() || (now().way == Way::MYSTERY && clues_ == CLUES));
+  Stamp out = {(uint8_t)p, has(s.second, p), !has(s.found, p), misses_ == 0, false};
+  s.met |= bit(p); s.found |= bit(p); s.second ^= bit(p);
+  if (out.gold) s.gold |= bit(p);
+  s.next &= ~bit(p); s.soon &= ~bit(p);
+  if (hard) s.soon |= bit(p);
+  out.openedPack = packsOpen(s) > packs;
+  return out;
+}
+
+void Round::finish(Save& s, uint32_t tripDay) {
+  if (s.rounds < 65535) s.rounds++;
+  if (tripDay) s.trip = tripDay;
+}
+}  // namespace whereabouts

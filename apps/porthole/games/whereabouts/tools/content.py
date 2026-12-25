@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""The places: content/places.toml, checked, -> generated/places.h.
+
+python3 games/whereabouts/tools/content.py          check the ledger and write the header
+python3 games/whereabouts/tools/content.py --check  check both
+python3 games/whereabouts/tools/content.py --due    list the records whose source was read over a year ago
+"""
+
+import datetime
+import re
+import sys
+import tomllib
+from collections import deque
+from math import atan2, cos, degrees, hypot, radians, sin
+from pathlib import Path
+
+GAME = Path(__file__).resolve().parents[1]
+LEDGER, OUT, MAP = GAME / "content/places.toml", GAME / "generated/places.h", GAME.parent / "one-more-night/globe_data.h"
+CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"]
+PACK, SAVED, WORDS = 20, 64, 12  # places a pack; bits in the save; words a card holds at a glance
+WIDTH, HEIGHT = 1080, 540  # the map's cells, three a degree
+
+
+def problems(places):
+    """Everything wrong with the ledger, a line each."""
+    flags = [p["flag"] for p in places]
+    if len(set(flags)) != len(flags) or len(flags) > SAVED:
+        yield "every place needs its own flag, and a bit in the save"
+    if [p["pack"] for p in places] != [i // PACK + 1 for i in range(len(places))]:
+        yield f"packs hold {PACK} places each, in order"
+    texts = [t["text"] for p in places for t in p["fact"]]
+    yield from (f"told twice: {t}" for t in set(texts) if texts.count(t) > 1)
+    for p in places:
+        for line in place_problems(p, places):
+            yield f"{p['name']}: {line}"
+
+
+def place_problems(p, places):
+    if not (GAME / f"content/flags/{p['flag']}.svg").exists():
+        yield "no flag"
+    if p["continent"] not in CONTINENTS:
+        yield f"unknown continent {p['continent']}"
+    if "twin" in p and not any(o["flag"] == p["twin"] and o.get("twin") == p["flag"] for o in places):
+        yield "its twin does not name it back"
+    if len(p["fact"]) != 2 or len(p["clue"]) != 3:
+        yield "needs two facts and three clues"
+    if p["clue"][0].get("fact") not in (1, 2):
+        yield "the first clue does not say which fact it is"
+    yield from source_problems(p)
+    for entry in (*p["fact"], *p["clue"]):
+        yield from text_problems(entry["text"])
+    own = p["name"].removeprefix("the ").lower()
+    yield from (f"a clue names it: {c['text']}" for c in p["clue"] if own in c["text"].lower())
+
+
+def source_problems(p):
+    for entry in (p, *p["fact"]):
+        if not isinstance(entry.get("checked"), datetime.date):
+            yield "a source with no day it was read"
+    for url in [p.get("about")] + [f.get("source") for f in p["fact"]] + [c["source"] for c in p["clue"] if "source" in c]:
+        if not str(url).startswith("https://"):
+            yield f"not a source: {url}"
+
+
+def text_problems(text):
+    if len(text.split()) > WORDS:
+        yield f"over {WORDS} words: {text}"
+    if not text.isascii() or not re.fullmatch(r"[A-Z].*[.!]", text):
+        yield f"plain letters and whole sentences only: {text}"
+    if "russia" in text.lower():
+        yield f"names the land this game leaves nameless: {text}"
+
+
+def world():
+    """The shared map: its names, and its cells row by row from the north."""
+    text = MAP.read_text()
+    names, runs = text.split("NAMES[] = {")[1].split("};")[0], text.split("RUNS[] = {")[1].split("};")[0]
+    names = [n.strip().strip('"') for n in names.strip().rstrip(",").split(",\n")]
+    numbers = [int(n) for n in re.findall(r"\d+", runs)]
+    cells = bytearray()
+    for count, country in zip(numbers[::2], numbers[1::2], strict=True):
+        cells += bytes([country]) * count
+    assert len(cells) == WIDTH * HEIGHT
+    return names, cells
+
+
+def mainland(cells, country):
+    """The cells of its largest piece of land."""
+    left = {i for i, c in enumerate(cells) if c == country}
+    best = []
+    while left:
+        start = left.pop()
+        piece, queue = [start], deque([start])
+        while queue:
+            y, x = divmod(queue.popleft(), WIDTH)
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                near = (y + dy) * WIDTH + (x + dx) % WIDTH
+                if near in left:
+                    left.remove(near)
+                    piece.append(near)
+                    queue.append(near)
+        best = max(best, piece, key=lambda p: sum(cos(radians(90 - (i // WIDTH + 0.5) / 3)) for i in p))
+    return best
+
+
+def middle(cells, country):
+    """Its middle in whole degrees east and north, on its own land."""
+    vectors = []
+    for i in mainland(cells, country):
+        y, x = divmod(i, WIDTH)
+        lon, lat = radians((x + 0.5) / 3 - 180), radians(90 - (y + 0.5) / 3)
+        vectors.append((cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat), cos(lat)))
+    total = [sum(v[k] * v[3] for v in vectors) for k in range(3)]
+    size = hypot(*total)
+    x, y, z, _ = max(vectors, key=lambda v: round(sum(v[k] * total[k] for k in range(3)) / size, 9))
+    return round(degrees(atan2(y, x))), round(degrees(atan2(z, hypot(x, y))))
+
+
+def header(places):
+    names, cells = world()
+    flags = [p["flag"] for p in places]
+    quote = lambda s: '"' + s.replace('"', '\\"') + '"'
+    rows = []
+    for p in places:
+        country = names.index(p["map"])
+        lon, lat = middle(cells, country)
+        twin = flags.index(p["twin"]) if "twin" in p else -1
+        numbers = f"{country}, {CONTINENTS.index(p['continent'])}, {twin}, {lon}, {lat}"
+        rows.append(f"  {{{quote(p['name'])}, {numbers},")
+        rows.append("   {" + ",\n    ".join(quote(f["text"]) for f in p["fact"]) + "},")
+        rows.append("   {" + ",\n    ".join(quote(c["text"]) for c in p["clue"]) + "}},")
+    continents = ", ".join(quote(c) for c in CONTINENTS)
+    return (
+        f"""// Generated by games/whereabouts/tools/content.py from content/places.toml, where every fact has its source.
+#pragma once
+#include <stdint.h>
+
+namespace whereabouts {{
+struct Place {{
+  const char* name;            // as it reads inside a sentence: "the United States"
+  uint8_t map;                 // its number on the shared map
+  uint8_t continent;           // in CONTINENTS
+  int8_t twin;                 // the place whose flag looks like its own, -1: none
+  int16_t lon, lat;            // the middle of its largest land, degrees east and north
+  const char* facts[2];
+  const char* clues[3];        // from hard to easy
+}};
+inline constexpr const char* CONTINENTS[] = {{{continents}}};
+constexpr int PACK_PLACES = {PACK};   // the first pack is the first {PACK} places, and so on
+inline constexpr Place PLACES[] = {{   // a place's position is its bit in the save
+"""
+        + "\n".join(rows)
+        + "\n};\nconstexpr int N_PLACES = sizeof PLACES / sizeof PLACES[0];\n}  // namespace whereabouts\n"
+    )
+
+
+def main():
+    places = tomllib.loads(LEDGER.read_text())["place"]
+    if "--due" in sys.argv:
+        old = datetime.date.today() - datetime.timedelta(days=365)
+        for p in places:
+            print(*(f"{p['name']}: {f['text']} {f['source']}\n" for f in p["fact"] if f.get("yearly") and f["checked"] < old), sep="", end="")
+        return
+    wrong = list(problems(places))
+    if wrong:
+        sys.exit("\n".join(wrong))
+    text = header(places)
+    if "--check" not in sys.argv:
+        OUT.write_text(text)
+    elif not OUT.exists() or OUT.read_text() != text:
+        sys.exit("generated/places.h is stale: run games/whereabouts/tools/content.py")
+
+
+if __name__ == "__main__":
+    main()
