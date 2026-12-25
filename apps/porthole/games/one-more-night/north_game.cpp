@@ -200,6 +200,7 @@ void Game::northInput(const Input& in) {
   const K k = album_.command(in.x, in.y);
   if (in.tap && repeated(in, k)) return anticipate();
   if (preview_ || full_ || (k == K::Reveal && album_.extra())) {
+    aim(in);   // slid off a button onto the picture
     if (in.tap) {
       remember(in, k, NEW_PAGE);
       if (!preview_ && !full_) { save_.north.seen = 1; dirty_ = true; stats_.note(Action::Reveal); }

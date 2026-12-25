@@ -100,7 +100,7 @@ bool Game::fill() {
   }
   failed_ = !album_.load(card_, false);
   if (failed_) media_ = album_.status();
-  else if (!album_.late()) anticipate();
+  else if (!album_.late()) { aim_ = K::None; anticipate(); }   // a held button is read next
   return !failed_;
 }
 void Game::enter(const AppEnter& e) {
@@ -226,7 +226,7 @@ static K likelyChoice(C card, K largest) {
     default: return largest;
   }
 }
-// The page a button opens, or Count when it opens none.
+// The page a button opens, or Count when that is not known ahead.
 Card Game::opens(K k) const {
   if (save_.north.active) return northOpens(k);
   if (k == K::None || k == K::Home || k == K::Replay || k == K::Erase || k >= K::Iceland) return C::Count;
@@ -244,7 +244,7 @@ void Game::aim(const Input& in) {
   aim_ = pressed_;
   const C next = opens(aim_);
   if (next != C::Count && next != card_) album_.anticipate(next);
-  else if (aim_ == K::None && !in.tap) anticipate();   // slid off
+  else if (!in.tap) anticipate();   // slid off, or a button with no page of its own
 }
 void Game::anticipate() {
   if (save_.north.active) return album_.anticipate(northPrediction());

@@ -1226,6 +1226,46 @@ Save northAt(Card target) {
   return s;
 }
 
+// The same in Iceland, where a button can also be left for the picture that a tap uncovers.
+void northPressAims() {
+  auto s = northAt(C::N_country);
+  const C next = s.north.upcoming(false);
+  Pack pack;
+  for (auto [card, color] : {std::pair{next, 0x1111}, {C::N_menu0, 0x3333}, {s.north.photos(), 0x5555}, {C::N_country, 0x6666}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  auto hold = [&](Cmd cmd) { for (int i = 0; i < 14; ++i) c.step(true, 20 + int(cmd), 80); };
+  idle();
+  hold(Cmd::Menu);
+  CHECK(reads);
+  c.step(true, 20 + int(Cmd::Reveal), 80);
+  c.step(false, 0, 0);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  idle();
+  c.press(Cmd::Next);
+  CHECK(strcmp(c.game.screenName(), "ncountry.0") && !reads);
+  c.press(Cmd::Back);
+  for (auto cmd : {Cmd::Menu, Cmd::Album}) {   // each opens with nothing left to read
+    const std::string from = c.game.screenName();
+    idle();
+    hold(cmd);
+    reads = 0;
+    c.step(false, 0, 0);
+    CHECK(from != c.game.screenName() && !reads);
+  }
+  c.game.leave();
+}
+
 void northCardSwap(Pack& pack) {
   Console c;
   auto s = northAt(C::N_envelope);
@@ -1592,6 +1632,7 @@ int main() {
   badCompact();
   readAhead();
   pressAims();
+  northPressAims();
   prefetchControls();
   streamReads();
   streamOrder();
