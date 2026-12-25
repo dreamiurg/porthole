@@ -151,8 +151,10 @@ void duck(int cx, int cy, bool mother, bool right) {
   }
 }
 
-void arrow(int cell, int step) {
+// Lit, it sits on a yellow disc like the browser's pulse.
+void arrow(int cell, int step, bool lit) {
   int dx = (x(cell + step) - x(cell)) / 78, dy = (y(cell + step) - y(cell)) / 68;
+  if (lit) gfx565::circle(x(cell) + dx * 50, y(cell) + dy * 44, 20, rgb888_to_565(0xfff495));
   for (int i = -8; i <= 8; i += 2) {
     for (int j = -8; j <= 8; j += 2) {
       if (i + abs(j) > 8) continue;
@@ -160,13 +162,6 @@ void arrow(int cell, int step) {
       gfx565::rect(x(cell) + dx * (50 + i) - dy * j, y(cell) + dy * (44 + i) + dx * j, 2, 2, c);
     }
   }
-}
-
-// The browser's pulse behind a tappable arrow: a yellow disc over the water.
-void glow(int cell, int step) {
-  const int cx = x(cell) + (x(cell + step) - x(cell)) / 78 * 50, cy = y(cell) + (y(cell + step) - y(cell)) / 68 * 44;
-  for (int dy = -20; dy < 20; dy += 2) for (int dx = -20; dx < 20; dx += 2)
-    if (dx * dx + dy * dy < 400) gfx565::rect(cx + dx, cy + dy, 2, 2, rgb888_to_565(0xfff495));
 }
 
 void drawFamily(uint16_t flock, uint32_t elapsed, bool lit) {
@@ -179,10 +174,7 @@ void drawFamily(uint16_t flock, uint32_t elapsed, bool lit) {
   constexpr int row[] = {164, 124, 84, 316, 356, 396};
   for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
   duck(x(cell), y(cell), true, flock & 32);
-  for (int step : STEPS) if (open(cell, step)) {
-    if (lit) glow(cell, step);
-    arrow(cell, step);
-  }
+  for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);
@@ -209,9 +201,9 @@ MapMove northMapTap(NorthMapSave& s, bool ducks, int px, int py, TripStats& stat
   return ducks ? swim(s, px, py, stats) : roadTap(s, px, py, stats);
 }
 
-MapMove duckSwipe(NorthMapSave& s, int fromX, int fromY, int px, int py, TripStats& stats) {
-  const int dx = px - fromX, dy = py - fromY;
-  if (undo(fromX, fromY) || (abs(dx) < 24 && abs(dy) < 24)) return MapMove::None;
+MapMove duckSwipe(NorthMapSave& s, const Input& in, TripStats& stats) {
+  const int dx = in.x - in.downX, dy = in.y - in.downY;
+  if (undo(in.downX*3+1, in.downY*3+1) || (abs(dx) < 8 && abs(dy) < 8)) return MapMove::None;
   return glide(s, abs(dx) >= abs(dy) ? (dx > 0 ? 1 : -1) : (dy > 0 ? 5 : -5), stats);
 }
 

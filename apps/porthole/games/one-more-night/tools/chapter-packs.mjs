@@ -15,8 +15,9 @@ const args = process.argv.slice(2);
 const compress = args[0] === '--compact';
 // The published pictures under a new layout ID, for a change to message text or positions alone.
 const restamp = args[0] === '--restamp';
-if (compress || restamp) args.shift();
-const out = app + (compress || restamp ? 'build/host/island-compact-parts/' : 'build/host/island-parts/');
+const packed = compress || restamp;
+if (packed) args.shift();
+const out = app + (packed ? 'build/host/island-compact-parts/' : 'build/host/island-parts/');
 const stride = 22 * 12;
 
 // The first strip starts immediately after the index. The writer emits each
@@ -136,7 +137,7 @@ inline constexpr assets::Blob combined{PACK_ID, PACK_BYTES, {
 }
 `;
 mkdirSync(out, {recursive: true});
-if (compress || restamp) writeFileSync(app + 'build/host/island-compact.bin', bytes);
+if (packed) writeFileSync(app + 'build/host/island-compact.bin', bytes);
 for (const [id, data] of files) writeFileSync(out + id + '.bin', data);
 writeFileSync(app + 'os/island_parts.h', header);
 console.log(tag);

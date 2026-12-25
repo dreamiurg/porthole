@@ -112,15 +112,19 @@ void duckSwipes() {
   using island::MapMove;
   island::NorthMapSave s, tapped;
   island::TripStats stats;
-  auto swipe = [&](int dx, int dy) { return duckSwipe(s, 240, 240, 240 + dx, 240 + dy, stats); };
+  auto swipe = [&](int dx, int dy, int y = 80) {
+    Input in;
+    in.downX = 80; in.downY = y; in.x = 80 + dx; in.y = y + dy;
+    return duckSwipe(s, in, stats);
+  };
   northMapTap(tapped, true, 396, 245, stats);
-  CHECK(swipe(20, 90) == MapMove::None && !memcmp(&s, &tapped, sizeof s));   // down, a little to the right
+  CHECK(swipe(7, 30) == MapMove::None && !memcmp(&s, &tapped, sizeof s));   // down, a little to the right
   CHECK(northMapTap(s, true, 240, 410, stats) == MapMove::None && s.flock[0] == 9 && !s.flock[1]);
   const auto before = s;
-  CHECK(swipe(100, 0) == MapMove::Stuck);                            // the bank
+  CHECK(swipe(33, 0) == MapMove::Stuck);                            // the bank
   CHECK(northMapTap(s, true, 396, 200, stats) == MapMove::Stuck);    // the mother duck
-  CHECK(swipe(23, -23) == MapMove::None);                            // too short
-  CHECK(duckSwipe(s, 240, 410, 240, 300, stats) == MapMove::None);   // began on Undo
+  CHECK(swipe(7, -7) == MapMove::None);                            // too short
+  CHECK(swipe(0, -37, 137) == MapMove::None);   // began on Undo
   CHECK(!memcmp(&s, &before, sizeof s));
   gfx565::clear(0x1234);
   drawNorthMap(s, true, 0, false);
@@ -131,7 +135,7 @@ void duckSwipes() {
   MapMove last = MapMove::None;
   for (const char* p = "DLURDRULDLD"; *p; ++p) {
     CHECK(last == MapMove::None);
-    last = swipe(*p == 'R' ? 60 : *p == 'L' ? -60 : 0, *p == 'D' ? 60 : *p == 'U' ? -60 : 0);
+    last = swipe(*p == 'R' ? 20 : *p == 'L' ? -20 : 0, *p == 'D' ? 20 : *p == 'U' ? -20 : 0);
   }
   CHECK(last == MapMove::Won && s.valid());
 }

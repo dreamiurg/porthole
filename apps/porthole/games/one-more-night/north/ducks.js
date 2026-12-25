@@ -75,14 +75,15 @@ function duckArrows(cell, water, button, swim) {
       const label = i===cell+step ? "Swim "+dir : "Swim "+dir+" "+(i-cell)/step;
       const near=i===cell+step;
       const dx=near ? Math.sign(x(cell)-x(i))*9 : 0, dy=near ? Math.sign(y(cell)-y(i))*9 : 0;
-      button(label,x(i)+dx,y(i)+dy,76+2*Math.abs(dx),66+2*Math.abs(dy),()=>swim(step,end),"clear");
+      button(label,x(i)+dx,y(i)+dy,76+2*Math.abs(dx),66+2*Math.abs(dy),()=>swim(step),"clear");
     }
   }
   return art;
 }
 
 // Swim in a straight line until a rock or the bank stops the family.
-function duckPuzzle(id, {root, state, svg, caption, button, redraw, say, win, glow, cleanup}) {
+function duckPuzzle(id, tools) {
+  const {root, state, svg, caption, button, redraw, say, win, glow, cleanup} = tools;
   const rocks = [0,1,4,5,16], chicks = [19,6,8,14,3,18], reeds = 15;
   const route = state.route || [];
   const {cell=9, count=0, right=false} = route.at(-1) || {};
@@ -108,18 +109,19 @@ function duckPuzzle(id, {root, state, svg, caption, button, redraw, say, win, gl
   });
   art += at(x(cell),y(cell),ripple + (right ? `<g transform="scale(-1 1)">${mother}</g>` : mother));
 
-  function swim(step, destination) {
-    let mask = count;
-    for (let i=cell; i!==destination;) {
-      i += step;
-      const chick = chicks.indexOf(i);
+  function swim(step) {
+    let end = cell, mask = count;
+    while (duckOpen(water, end, step)) {
+      end += step;
+      const chick = chicks.indexOf(end);
       if (chick>=0) mask |= 1<<chick;
     }
-    route.push({cell:destination, count:mask, right:step===1 || (step!==-1 && right)});
+    if (end===cell) return glow();
+    route.push({cell:end, count:mask, right:step===1 || (step!==-1 && right)});
     state.route = route;
-    if (destination===reeds && mask===63) return win();
+    if (end===reeds && mask===63) return win();
     redraw();
-    if (destination===reeds) say("Some are still out there!");
+    if (end===reeds) say("Some are still out there!");
   }
 
   art += duckArrows(cell, water, button, swim);
@@ -131,10 +133,5 @@ function duckPuzzle(id, {root, state, svg, caption, button, redraw, say, win, gl
     route.pop();
     redraw();
   },"navy");
-  cleanup(duckSwipes(root, (step) => {
-    let end = cell;
-    while (duckOpen(water, end, step)) end += step;
-    if (end===cell) glow();
-    else swim(step, end);
-  }));
+  cleanup(duckSwipes(root, swim));
 }
