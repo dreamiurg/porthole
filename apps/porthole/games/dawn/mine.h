@@ -10,7 +10,7 @@ constexpr int PILES = 3;
 struct Mine {
   enum Act : uint8_t { DIG, SAGGING, HOLE, DROP, HELD, LIFT, FREE };
   uint8_t pile;   // 0 is the story card, FREE comes after the last one
-  uint8_t read;   // a bit for each seat that has tapped the card
+  uint8_t read;   // a bit for each seat that has tapped the card, or the party at the end
   Act act;
   uint8_t mix;    // which roofs this visit has
   Post post;      // being fetched, carried or dropped
@@ -26,7 +26,7 @@ struct Mine {
 struct Stretch { int16_t hole, rocks; };
 constexpr Stretch SPAN[PILES + 1] = {{36, 55}, {36, 55}, {66, 85}, {96, 115}};
 constexpr int BLOCK = 12, LENGTH_OF[] = {0, BLOCK, 2 * BLOCK, 3 * BLOCK};
-constexpr int FALL_MS = 450, SAG_MS = 900;
+constexpr int FALL_MS = 450, SAG_MS = 900, FREE_MS = 2500;
 
 // Beside the hole on the side clear of the posts, so both players can see one go down.
 inline int brink(const Mine& m) { return SPAN[m.pile].hole + (m.pile == 2 ? -15 : 15); }

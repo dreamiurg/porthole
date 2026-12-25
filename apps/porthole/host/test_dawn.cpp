@@ -281,7 +281,10 @@ struct Pair {
         prop(1, 88, 112, 68);
         tap(2, 80, 100);  // the lift: the fox digs now
         prop(0, 120, 24, 100);
-        tap(0, 80, 80, 1);
+        tick(60);
+        tap(0, 80, 80);
+        both("dawn_mine");  // the badger waves until both have seen him
+        tap(1, 80, 80, 1);
         break;
       case ECHO:
         duo(32, 80, 128, 110); tap(0, 64, 80); tap(0, 48, 49, 105);

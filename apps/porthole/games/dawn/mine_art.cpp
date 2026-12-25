@@ -78,15 +78,17 @@ void post(int x, int foot, int size) {
   }
 }
 
-// The gap under a sagging roof, marked off in blocks: that many are missing.
-void rungs(int x) {
-  for (int y = FLOOR - 3 * BLOCK; y < FLOOR; y += BLOCK) {
-    rect(x - 9, y, 19, BLOCK, QUARTZ);
-    rect(x - 8, y + 1, 17, BLOCK - 1, INK);
+int gap(const Mine& m) { return LENGTH_OF[needed(m)]; }
+
+// The gap under a sagging roof, marked off in blocks: that many are missing. They light up one by one, from the floor.
+void rungs(const Mine& m, int beat) {
+  const int x = SPAN[m.pile].hole, lit = beat / 450 % (needed(m) + 2);
+  for (int i = 0; i < needed(m); ++i) {
+    const int y = FLOOR - (i + 1) * BLOCK;
+    rect(x - 9, y, 19, BLOCK, i < lit ? SUN : QUARTZ);
+    rect(x - 7, y + 2, 15, BLOCK - 3, INK);
   }
 }
-
-int gap(const Mine& m) { return LENGTH_OF[needed(m)]; }
 
 // Earth hanging down to where a post of the right length would hold it.
 void sag(int x, int bottom) {
@@ -103,7 +105,7 @@ void sag(int x, int bottom) {
 void dust(int x, int bottom, int beat) {
   for (int i = 0; i < 7; ++i) {
     const int y = bottom + (beat / 22 + i * 13) % std::max(1, FLOOR - bottom);
-    rect(x - 9 + i * 3, y, 2, 2, i % 2 ? OAK : PATH);
+    rect(x + (i % 2 ? 11 : -13) + i % 3, y, 2, 2, i % 2 ? OAK : PATH);  // beside the gap, never over it
   }
 }
 
@@ -144,19 +146,22 @@ int left(const Mine& m) {
   return m.act == Mine::HELD && m.ms > 1100 ? 0 : 1;
 }
 
+bool holding(const Mine& m) {
+  return m.act == Mine::HELD || (m.act == Mine::DROP && m.post == needed(m) && m.ms > FALL_MS);
+}
+
 void weakSpot(const Mine& m, int beat) {
   const int low = roofline(m), x = SPAN[m.pile].hole;
   if (low == ROOF) return;
   sag(x, low);
   if (falling(m)) post(x, m.act == Mine::HELD ? FLOOR : foot(m), LENGTH_OF[m.post]);
-  const bool holds = m.post == needed(m) && m.ms > FALL_MS;
-  if (m.act != Mine::HELD && !(falling(m) && holds)) dust(x, low, beat);
+  if (!holding(m)) dust(x, low, beat);
 }
 
 void digging(const Mine& m, int beat) {
   behind(m, m.pile - 1);
   for (int p = m.pile + 1; p <= PILES; ++p) rocks(SPAN[p].rocks, 2);
-  if (m.act == Mine::HOLE || m.act == Mine::DROP) rungs(SPAN[m.pile].hole);
+  if (m.act == Mine::HOLE || m.act == Mine::DROP) rungs(m, beat);
   const int size = left(m);
   rocks(SPAN[m.pile].rocks + (size < 2 ? 6 : 0), size);
   blit(BADGER.sprite(), 123, FLOOR - 19 - beat / 500 % 2);
@@ -185,6 +190,7 @@ bool opened(const Mine& m) {
 
 void meadow(const Mine& m, int beat) {
   const int x = SPAN[m.pile].hole;
+  if (holding(m)) held(x, m.post);  // whoever dropped it sees where it went
   if (opened(m)) hole(x);
   for (int p = 1; p < m.pile + (m.act == Mine::HELD); ++p) roundRect(SPAN[p].hole - 9, GRASS_Y - 2, 19, 4, EARTH);
   stack(m, beat);
@@ -236,18 +242,17 @@ const char* postWords(const Mine& m) {
   if (m.act != Mine::HOLE) return "Pal is digging";
   if (m.carried) return "Tap the hole";
   if (m.post) return "Got it!";
-  return m.pile == 1 ? "Take the post" : "Which post fits?";
+  return m.pile == 1 ? "Take the box" : "Which box fits?";
 }
 
-const char* words(const Mine& m, bool digs, int beat) {
-  if (m.act == Mine::FREE) return m.ms >= 2400 && beat / 1200 % 2 ? "Tap to go back" : "Badger is free!";
+const char* words(const Mine& m, bool digs) {
   if (m.act == Mine::HELD) return "It holds!";
   if (m.act == Mine::DROP) return result(m);
-  if (m.act == Mine::SAGGING && m.ms > SAG_MS) return digs ? "The roof sags!" : "Rumble!";
+  if (m.act == Mine::SAGGING && m.ms > SAG_MS) return digs ? "Uh-oh, the roof!" : "Rumble!";
   return digs ? digWords(m) : postWords(m);
 }
 
-const char* party(const Mine& m, int beat) {
+const char* party(const Mine& m, int me, int beat) {
   hillside(true);
   tunnel(true);
   behind(m, PILES);
@@ -262,7 +267,8 @@ const char* party(const Mine& m, int beat) {
   hero(1, m.x[0] / 10, GRASS_Y - 9, beat / 200 % 2);
   hero(0, 82, FLOOR - 9, beat / 220 % 2);
   token(7, 56, 34 + beat / 240 % 2);
-  return words(m, true, beat);
+  if (m.read & 1 << me) return "Pal is looking";
+  return m.ms >= FREE_MS && beat / 1200 % 2 ? "Tap to go back" : "Badger is free!";
 }
 
 const char* lift(int me, int beat) {
@@ -279,19 +285,20 @@ const char* lift(int me, int beat) {
     if (d == me) marker(x, at - 17);
   }
   textCentered(80, 24, "Trade places!", SUN);
-  textCentered(80, 121, me ? "Now you have posts" : "Now you dig", MILK);
+  textCentered(80, 121, me ? "Now you have boxes" : "Now you dig", MILK);
   return "Tap to go";
 }
 }  // namespace
 
 const char* mineView(const Mine& m, int me, int beat) {
-  if (m.act == Mine::FREE) return party(m, beat);
+  if (m.act == Mine::FREE) return party(m, me, beat);
   const bool digs = me == m.digger();
   hillside(!digs);
   tunnel(digs);
   if (digs) digging(m, beat);
   else {
     // The digger's lamp is all that shows down there. It does not reach the roof.
+    behind(m, m.pile - 1);
     circle(m.x[1] / 10, FLOOR - 10, 12, INDIGO);
     rect(0, FLOOR, W, 3, WOOD);
     meadow(m, beat);
@@ -302,12 +309,12 @@ const char* mineView(const Mine& m, int me, int beat) {
     ring(SPAN[1].rocks, FLOOR - 18, 22 + beat / 240 % 3, SUN);
   }
   rumble(m);
-  return words(m, digs, beat);
+  return words(m, digs);
 }
 
 const char* mineCard(const Mine& m, int me, int beat) {
   const bool ready = m.read & 1 << me;
-  if (m.act == Mine::LIFT) return ready ? (lift(me, beat), "Pal is looking") : lift(me, beat);
+  if (m.act == Mine::LIFT) return ready ? (lift(me, 2400), "Pal is looking") : lift(me, beat);  // stays where it took them
   hillside(true);
   tunnel(true);
   rect(0, 90, W, H - 90, SHADE);

@@ -2,7 +2,7 @@
 
 namespace dawn {
 namespace {
-constexpr int SAGGING_MS = 1900, DROP_MS = 3300, HELD_MS = 1500, FREE_MS = 2500, STEP = 7;  // tenths of a pixel in 10 ms
+constexpr int SAGGING_MS = 1900, DROP_MS = 3300, HELD_MS = 1500, STEP = 7;  // tenths of a pixel in 10 ms
 
 struct Roof { Post need; uint8_t lie; };  // a bit for each post on the grass
 constexpr Roof ROOFS[][PILES] = {
@@ -39,9 +39,9 @@ bool onward(Mine& m, uint32_t dt) {
   if (m.ms < HELD_MS || !walk(m.x[1], SPAN[m.pile].rocks, dt)) return false;
   m.ms = 0;
   m.post = NO_POST;
+  m.read = 0;
   if (m.pile == PILES) { m.act = Mine::FREE; return true; }
   m.act = m.pile == 2 ? Mine::LIFT : Mine::DIG;
-  m.read = 0;
   if (m.pile != 2) { ++m.pile; m.tries = 0; }
   return false;
 }
@@ -133,7 +133,7 @@ void Game::descend() {
   enterMine(state_.mine, has(state_.book, MINE, 2) ? 1 + ms_ % 2 : 0);
 }
 
-// Whoever taps first after the party takes the pair back to the valley.
+// The badger waves until both have tapped, so nobody misses it.
 void Game::dig(uint32_t dt) {
   Mine& m = state_.mine;
   for (int seat : {0, 1}) {
@@ -142,7 +142,8 @@ void Game::dig(uint32_t dt) {
     if (c.motion != AIM || used_[seat] == c.tap) continue;
     used_[seat] = c.tap;
     if (m.act == Mine::FREE) {
-      if (m.ms >= FREE_MS) return arrive(MINE, -1);
+      if (m.ms >= FREE_MS) m.read |= 1 << seat;
+      if (m.read == 3) return arrive(MINE, -1);
       continue;
     }
     const bool card = m.card();
@@ -150,8 +151,9 @@ void Game::dig(uint32_t dt) {
     if (card && !m.card()) return change(MINING);
     party_.sendNow();
   }
-  if (m.act == Mine::FREE) m.ms = std::min<uint32_t>(FREE_MS, m.ms + dt);
-  if (!work(m, dt)) return;
+  const bool lifted = m.act == Mine::LIFT, freed = work(m, dt);
+  if (m.act == Mine::LIFT && !lifted) return change(MINING);  // a tap from before the card doesn't count as reading it
+  if (!freed) return;
   state_.book.found[MINE] |= 2;
   state_.marks.rims |= MINE_RIM;
   party_.sendNow();

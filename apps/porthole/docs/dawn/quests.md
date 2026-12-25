@@ -71,22 +71,22 @@ three rock piles. **Each animal sees its own half lit**: on the mole's console t
 on the fox's the grass is lit and the tunnel is dark except for the mole's lamp.
 
 1. The mole's player taps the nearest pile to dig. The pile shrinks, then the ground shakes on both screens.
-2. Underground, the roof sags. The gap under it is one, two or three blocks high, and only the mole's player can see
+2. Underground, the roof sags. The gap under it is one, two or three boxes high, and only the mole's player can see
    it. Empty slots stand in the gap, so it can be counted. On the grass, a hole opens above that spot, which only the
    fox's player can see. The mole stops digging by himself and looks up.
-3. The fox's player has the posts on the grass, built of one, two or three of the same blocks. They carry one to the
+3. The fox's player has stacks of one, two or three boxes on the grass, each box as big as a slot. They carry one to the
    hole and drop it in.
 4. The right one holds the roof and the mole digs on. A wrong one stands in the gap for a moment, too short or too tall,
    and comes back up onto the grass. Both players see it come back.
 
-So the mole's player knows how high and the fox's player knows where and has the posts. The game gives neither of
-them words. "How big a gap?" and "Which post fits?" say what to look at, and the blocks give the pair something to
+So the mole's player knows how high and the fox's player knows where and has the boxes. The game gives neither of
+them words. "How big a gap?" and "Which box fits?" say what to look at, and the boxes give the pair something to
 count in whatever words they like.
 
-- Pile 1: only the short post lies on the grass. One action each.
-- Pile 2: two posts to choose from.
+- Pile 1: one box lies on the grass. One action each.
+- Pile 2: two stacks to choose from.
 - Then the lift: a card shows the two animals trading floors; both tap; the fox is now below and digs.
-- Pile 3: three posts to choose from. The badger is free, climbs out and waves.
+- Pile 3: three stacks to choose from. The badger is free, climbs out and waves until both players tap.
 
 Five repeats become three piles. The reward is the Mine bell, as today.
 
