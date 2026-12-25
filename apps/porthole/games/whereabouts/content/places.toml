@@ -46,11 +46,11 @@ source = "https://en.wikipedia.org/wiki/Canada"
 checked = 2026-12-25
 yearly = true
 [[place.fact]]
-text = "In winter, a canal in Ottawa becomes a giant ice rink."
+text = "Most winters, a canal in Ottawa becomes a giant ice rink."
 source = "https://en.wikipedia.org/wiki/Rideau_Canal"
 checked = 2026-12-25
 [[place.clue]]
-text = "In winter, a canal in my capital becomes a giant ice rink."
+text = "Most winters, a canal in my capital becomes a giant ice rink."
 fact = 2
 [[place.clue]]
 text = "My capital city is Ottawa."
@@ -193,7 +193,7 @@ continent = "Africa"
 about = "https://en.wikipedia.org/wiki/Egypt"
 checked = 2026-12-25
 [[place.fact]]
-text = "The Great Pyramid was the tallest thing ever built for 3,700 years."
+text = "For over 3,700 years, nothing built was taller than the Great Pyramid."
 source = "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
 checked = 2026-12-25
 [[place.fact]]
@@ -620,7 +620,7 @@ continent = "Europe"
 about = "https://en.wikipedia.org/wiki/Sweden"
 checked = 2026-12-25
 [[place.fact]]
-text = "Every winter, a new hotel is built here from snow and ice."
+text = "The world's first ice hotel is here. It is rebuilt every winter."
 source = "https://en.wikipedia.org/wiki/Icehotel_(Jukkasj%C3%A4rvi)"
 checked = 2026-12-25
 [[place.fact]]
@@ -628,7 +628,7 @@ text = "Children here often get their candy on Saturdays."
 source = "https://en.wikipedia.org/wiki/L%C3%B6rdagsgodis"
 checked = 2026-12-25
 [[place.clue]]
-text = "The first hotel made of ice was built here."
+text = "The world's first ice hotel is here."
 fact = 1
 [[place.clue]]
 text = "My capital city is Stockholm."
