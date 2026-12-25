@@ -363,6 +363,8 @@ void latePuzzles() {
   CHECK(!a.load(C::Cover) && a.late() && !slow.repair);   // not even the index
   slow.hold(pack.index[int(C::Paint)].extra[0]);   // a puzzle cannot open without its second layer
   CHECK(!a.load(C::Paint) && a.late());
+  slow.hold(pack.index[int(C::Compare)].base[0]);   // nor while its own picture is still coming
+  CHECK(!a.load(C::Compare) && a.late());
   slow.hold(pack.index[int(C::Compare)].extra[0]);
   CHECK(!a.load(C::Compare) && a.late());
   slow.come();

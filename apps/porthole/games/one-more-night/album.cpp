@@ -362,7 +362,7 @@ bool Album::wait(Plan p, Card card) {
   current_ = nullptr;
   count_ = 0;
   late_ = true;
-  return taps && targets(page_) && !(extra && (card == Card::Paint || card == Card::Compare));
+  return taps && targets(page_) && (page_.extra || (card != Card::Paint && card != Card::Compare));
 }
 // The plan for a page: the one made ahead, what is left of a late one, or a new one.
 bool Album::begin(Plan& p, const Entry& e) {
