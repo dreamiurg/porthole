@@ -15,14 +15,14 @@ constexpr uint16_t SAVE_VERSION = 1;
 struct Save {
   uint32_t magic;
   uint16_t version, size;
-  uint64_t met, found, gold;   // asked and answered, stamped, stamped on a first tap
+  uint64_t found, gold;        // stamped, stamped on a first tap; every question ends in a find, so found is also met
   uint64_t soon, next;         // to ask again: within two rounds, in the very next one
   uint64_t second;             // the next find shows its second fact
   uint32_t trip;               // the day of the last trip finished (os::dayOf), 0: none
   uint16_t rounds, pad;        // rounds finished, up to 65535
   uint32_t pad2, crc;
 };
-static_assert(sizeof(Save) == 72, "Save is persisted: append before crc, never resize");
+static_assert(sizeof(Save) == 64, "Save is persisted: append before crc, never resize");
 static_assert(N_PLACES <= 64, "a bit a place");
 
 constexpr uint64_t bit(int place) { return 1ull << place; }
@@ -35,11 +35,7 @@ inline int packsOpen(const Save& s) {
   while (n < PACKS && count(s.found & packBits(n - 1)) >= PACK_OPENS) n++;
   return n;
 }
-inline uint64_t open(const Save& s) {
-  uint64_t set = 0;
-  for (int i = 0; i < packsOpen(s); i++) set |= packBits(i);
-  return set;
-}
+inline uint64_t open(const Save& s) { return (1ull << packsOpen(s) * PACK_PLACES) - 1; }
 
 inline void seal(Save& s) { os::save::seal(&s, sizeof s, SAVE_MAGIC, SAVE_VERSION); }
 inline bool loadBlob(const void* data, size_t n, Save& out) {

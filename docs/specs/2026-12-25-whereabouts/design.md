@@ -16,9 +16,8 @@ to 11. A round is five questions, two to three minutes, never timed. English in 
    has to tap.
 2. **One globe for two games.** The globe is the one from The Wrong Island, as shared code. This game gives it its own
    colours: flat tints for land, chosen so that no two neighbours share a tint, a navy sea, white borders on lit places.
-3. **The shared map's nameless land stays nameless.** Russia is not a place in this game: no name, no flag, no
-   question, no fact, no stamp, and no clue or fact mentions it (a clue about neighbours lists the others). Its land is
-   drawn as plain forest with no border of its own. A tap there is treated exactly like a tap on the sea.
+3. **The shared map's nameless land is never a place in this game**: no name, no flag, no question, no fact, no
+   stamp, and no clue or fact mentions it (a clue about neighbours lists the others). It is drawn as plain forest with no border of its own. A tap there is treated exactly like a tap on the sea.
 4. **Gentle.** A miss costs nothing and every question ends with the place found.
 
 ## Three ways to play
@@ -109,4 +108,7 @@ questions in ten are found on the first or second tap; kids open it again on ano
   Norway and Iceland, Italy and Mexico.
 - **Three lit countries stand at least 12 degrees apart**, all within 60 degrees of the middle of the glass. In pack 1
   New Zealand has no such neighbours, so its flag question always asks for the flag, never for the place.
+- **A round starts with the places that come back**, so a kid who leaves halfway has met them.
+  A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
+- **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
 - **Once a place glows, taps no longer zoom**: the third miss ends the search.

@@ -1,5 +1,7 @@
 #include "rules.h"
 #include <math.h>
+#include <algorithm>
+#include <utility>
 
 namespace whereabouts {
 namespace {
@@ -12,8 +14,8 @@ Vec vec(int place) {
 }
 float dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-bool inOneView(int a, int b, int c) {
-  const Vec v[3] = {vec(a), vec(b), vec(c)};
+bool inOneView(const Vec& a, const Vec& b, const Vec& c) {
+  const Vec v[3] = {a, b, c};
   const Vec mid = {v[0].x + v[1].x + v[2].x, v[0].y + v[1].y + v[2].y, v[0].z + v[1].z + v[2].z};
   const float edge = sqrtf(dot(mid, mid)) * cosf(IN_VIEW * RAD), close = cosf(APART * RAD);
   for (int i = 0; i < 3; i++)
@@ -36,12 +38,14 @@ int pickEasy(uint64_t fresh, uint32_t& seed) {   // new places come easy ones fi
 void choices(Question& q, uint64_t from, uint32_t& seed) {
   from &= ~bit(q.place);
   if (PLACES[q.place].twin >= 0) from &= ~bit(PLACES[q.place].twin);
+  Vec at[N_PLACES];
+  for (int i = 0; i < N_PLACES; i++) at[i] = vec(i);
   uint8_t a = 0, b = 0;
   uint32_t seen = 0;
   auto look = [&] {
     for (int i = 0; i < N_PLACES; i++)
       for (int j = i + 1; j < N_PLACES; j++)
-        if (has(from, i) && has(from, j) && (q.way == Way::FLAG_IN_BAND || inOneView(q.place, i, j)) && roll(seed) % ++seen == 0) {
+        if (has(from, i) && has(from, j) && PLACES[i].twin != j && (q.way == Way::FLAG_IN_BAND || inOneView(at[q.place], at[i], at[j])) && roll(seed) % ++seen == 0) {
           a = (uint8_t)i; b = (uint8_t)j;
         }
   };
@@ -76,33 +80,34 @@ Round::Round(Mode mode, Save& s, uint32_t seed, uint64_t last) {
       q_[n++].place = (uint8_t)place;
     }
   };
-  // Three due places a round at least, so those that had to wait always fit in the next one.
+  // Due places come first, three at least: those that had to wait then fit in the next round, and a kid who leaves
+  // halfway has still answered some, so they never pile up.
   take(s.next, STOPS);
   take(s.soon, 3 - n);
+  const int due = n;
   const uint64_t waiting = s.soon & left;
   s.next |= s.soon;   // those asked now too: a round left halfway still owes them
   s.soon = 0;
-  take(~s.met, NEW_PLACES, true);
-  take(s.met & ~last & ~waiting, STOPS);
-  take(s.met & ~waiting, STOPS);
-  take(~s.met, STOPS, true);   // a first passport: nothing met to fill the round with
+  take(~s.found, NEW_PLACES, true);
+  take(s.found & ~last & ~waiting, STOPS);
+  take(s.found & ~waiting, STOPS);
+  take(~s.found, STOPS, true);   // a first passport: nothing met to fill the round with
   take(all, STOPS);
-  for (int i = STOPS - 1; i > 0; i--) {
-    const int j = roll(seed) % (i + 1);
-    const uint8_t p = q_[i].place; q_[i].place = q_[j].place; q_[j].place = p;
+  for (int i = STOPS - 1; i > due; i--) {
+    const int j = due + roll(seed) % (i + 1 - due);
+    std::swap(q_[i].place, q_[j].place);
   }
   ask(mode, all, seed);
 }
 
-Round::Round(uint32_t day, uint32_t seed) {
+Round::Round(uint32_t day, uint32_t seed) : day_(day) {
   if (day) seed = day * 2654435761u;   // neighbouring days, unlike seeds
   uint64_t left = packBits(0);         // the pack every passport has open
   for (Question& q : q_) { q.place = (uint8_t)pick(left, seed); left &= ~bit(q.place); }
   // Eastward round the globe, so the line never doubles back.
   const int from = PLACES[q_[0].place].lon;
   auto ahead = [&](const Question& q) { return (PLACES[q.place].lon - from + 360) % 360; };
-  for (int i = 1; i < STOPS; i++)
-    for (int j = i; j > 1 && ahead(q_[j]) < ahead(q_[j - 1]); j--) { const Question t = q_[j]; q_[j] = q_[j - 1]; q_[j - 1] = t; }
+  std::stable_sort(q_ + 1, q_ + STOPS, [&](const Question& a, const Question& b) { return ahead(a) < ahead(b); });
   ask(Mode::TRIP, packBits(0), seed);
 }
 
@@ -111,7 +116,7 @@ void Round::ask(Mode mode, uint64_t from, uint32_t& seed) {
   for (int i = 0; i < STOPS; i++) {
     q_[i].way = mode == Mode::TRIP ? TRIP[i] : mode == Mode::FIND ? Way::FIND : mode == Mode::MYSTERY ? Way::MYSTERY
               : i % 2 ? Way::FLAG_IN_BAND : Way::FLAG_ON_MAP;
-    if (q_[i].way == Way::FLAG_ON_MAP || q_[i].way == Way::FLAG_IN_BAND) choices(q_[i], from, seed);
+    if (isFlag(q_[i].way)) choices(q_[i], from, seed);
   }
   begin();
 }
@@ -143,6 +148,11 @@ Verdict Round::tap(const Near* near, int n) {
   return misses_ == 2 ? Verdict::TURN : Verdict::GLOW;
 }
 
+int under(const Near* near, int n) {
+  for (int i = 0; i < n; i++) if (!near[i].px) return near[i].map;
+  return 0;
+}
+
 int Round::lit(const Near* near, int n) const {
   int best = -1, off = NEAR_PX + 1;
   for (int i = 0; i < n; i++)
@@ -160,10 +170,11 @@ Verdict Round::choose(int i) {
 
 Stamp Round::stamp(Save& s) const {
   const int p = now().place, packs = packsOpen(s);
-  const bool flag = now().way == Way::FLAG_ON_MAP || now().way == Way::FLAG_IN_BAND;
-  const bool hard = !flag && (glowing() || (now().way == Way::MYSTERY && clues_ == CLUES));
-  Stamp out = {(uint8_t)p, has(s.second, p), !has(s.found, p), misses_ == 0, false};
-  s.met |= bit(p); s.found |= bit(p); s.second ^= bit(p);
+  const bool hard = !isFlag(now().way) && (glowing() || (now().way == Way::MYSTERY && clues_ == CLUES));
+  const uint8_t fact = now().way == Way::MYSTERY ? PLACES[p].riddle : has(s.second, p);   // a riddle ends in its answer
+  Stamp out = {(uint8_t)p, fact, !has(s.found, p), misses_ == 0, false};
+  s.found |= bit(p);
+  s.second = fact ? s.second & ~bit(p) : s.second | bit(p);
   if (out.gold) s.gold |= bit(p);
   s.next &= ~bit(p); s.soon &= ~bit(p);
   if (hard) s.soon |= bit(p);
@@ -171,8 +182,8 @@ Stamp Round::stamp(Save& s) const {
   return out;
 }
 
-void Round::finish(Save& s, uint32_t tripDay) {
+void Round::finish(Save& s) const {
   if (s.rounds < 65535) s.rounds++;
-  if (tripDay) s.trip = tripDay;
+  if (day_) s.trip = day_;
 }
 }  // namespace whereabouts

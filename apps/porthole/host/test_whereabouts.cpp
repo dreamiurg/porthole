@@ -12,7 +12,7 @@
 using namespace whereabouts;
 static int checks = 0;
 
-static Save passport(uint64_t found = 0) { Save s{}; s.met = s.found = found; return s; }
+static Save passport(uint64_t found = 0) { Save s{}; s.found = found; return s; }
 static int id(const char* name) {
   for (int i = 0; i < N_PLACES; i++) if (!strcmp(PLACES[i].name, name)) return i;
   CHECK(!"a place the game has");
@@ -62,6 +62,7 @@ static void taps() {
   CHECK(r.tap(far, 3) == Verdict::TURN && !r.zoomed());
   CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.tap(far, 3) == Verdict::GLOW);
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: no more zooming
+  CHECK(under(far, 3) == de && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
   Round two = asking(austria);
   const Near edge[] = {{de, 0}, {at, 20}, {it, 27}}, over[] = {{de, 0}, {at, 21}};
   CHECK(two.tap(over, 2) == Verdict::NUDGE && two.tap(edge, 3) == Verdict::FOUND);
@@ -79,7 +80,9 @@ static void mystery() {
   CHECK(!r.hunting() && r.clues() == 1 && hit(r) == Verdict::NOTHING);
   r.nextClue(); r.know();
   Save s = passport();
-  CHECK(r.clues() == 2 && hit(r) == Verdict::FOUND && r.stamp(s).gold && !s.soon);
+  CHECK(r.clues() == 2 && hit(r) == Verdict::FOUND);
+  const Stamp told = r.stamp(s);   // the riddle's own fact, and the other one next time
+  CHECK(told.gold && !s.soon && told.fact == PLACES[told.place].riddle && has(s.second, told.place) == !told.fact);
   r.next();
   CHECK(!r.hunting() && r.clues() == 1);
   for (int i = 0; i < 5; i++) r.nextClue();
@@ -90,10 +93,10 @@ static void mystery() {
 
 static void flagQuestion(const Round& r, uint64_t from) {
   const Question& q = r.now();
-  if (q.way != Way::FLAG_ON_MAP && q.way != Way::FLAG_IN_BAND) return;
+  if (!isFlag(q.way)) return;
   std::set<int> three(q.choice, q.choice + 3);
   CHECK(three.size() == 3 && three.count(q.place));
-  for (const int c : three) CHECK(has(from, c) && c != PLACES[q.place].twin);
+  for (const int c : three) CHECK(has(from, c) && !three.count(PLACES[c].twin));
 }
 static void flags() {
   std::set<int> onMap;
@@ -128,7 +131,7 @@ static void rounds() {
   uint64_t last = 0, owed = 0;
   uint32_t seed = 99;
   for (int n = 0; n < 4000; n++) {
-    const uint64_t due = s.next, met = s.met, from = open(s);
+    const uint64_t due = s.next, met = s.found, from = open(s);
     const Mode mode = Mode(n % 3);
     Round r(mode, s, roll(seed), last);
     const uint64_t asked = r.places();
@@ -137,7 +140,7 @@ static void rounds() {
     if (count(met & from) >= STOPS) CHECK(count(asked & ~met) <= NEW_PLACES);
     CHECK(!(owed & ~(asked | s.next)));   // the round before's hard ones: now or next
     for (; !r.over(); r.next()) {
-      const bool find = r.now().way == Way::FIND || r.now().way == Way::MYSTERY;
+      const bool find = !isFlag(r.now().way);
       if (find) {
         r.know();
         for (int m = roll(seed) % 5; m; m--) miss(r);
@@ -148,13 +151,26 @@ static void rounds() {
     }
     owed = s.soon;
     last = asked;
-    Round::finish(s, 0);
+    r.finish(s);
   }
   CHECK(count(s.found) == N_PLACES && s.rounds == 4000 && !s.trip);
   Save quit = passport(packBits(0));   // a round left before its first answer still owes what it asked
   quit.soon = bit(3);
   Round left(Mode::FIND, quit, 5);
   CHECK(has(left.places(), 3) && has(quit.next, 3) && !quit.soon);
+}
+
+static void leaving() {   // a kid who finds everything the hard way and leaves after a question or two
+  Save s = passport(packBits(0));
+  uint32_t seed = 3;
+  for (int n = 0; n < 2000; n++) {
+    Round r(Mode::FIND, s, roll(seed));
+    for (int k = 1 + roll(seed) % STOPS; k; k--, r.next()) {
+      for (int m = 0; m < 3; m++) miss(r);
+      r.stamp(s);
+    }
+    CHECK(count(s.next | s.soon) <= 2 * STOPS);
+  }
 }
 
 static void trips() {
@@ -175,8 +191,10 @@ static void trips() {
   CHECK(seen.size() > 350);
   CHECK(Round(0, 1).places() != Round(0, 2).places());   // no date: a surprise
   Save s{};
-  Round::finish(s, 20000);
-  CHECK(s.trip == 20000 && s.rounds == 1);
+  Round(0, 1).finish(s);
+  CHECK(!s.trip);
+  Round(20000, 1).finish(s);
+  CHECK(s.trip == 20000 && s.rounds == 2);
 }
 
 static void book() {
@@ -206,7 +224,7 @@ static void pictures() {
 }
 
 int main() {
-  ladder(); taps(); compass(); mystery(); flags(); rounds(); trips(); book(); pictures();
+  ladder(); taps(); compass(); mystery(); flags(); rounds(); leaving(); trips(); book(); pictures();
   printf("test_whereabouts: %d checks passed\n", checks);
   return 0;
 }

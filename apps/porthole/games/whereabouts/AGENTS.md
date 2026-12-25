@@ -2,7 +2,7 @@
 
 Find-the-place on a globe: name, flag or clues in, a stamp and one true fact out. Save namespace `whereabouts`. The
 approved design and what was settled while building: `docs/specs/2026-12-25-whereabouts/design.md` at the repo root.
-Not in the launcher yet: the rules, facts and flags are here, the screens are not.
+Not in the launcher yet: the rules, facts and flags are here, the screens are not. Until it ships the save may still change.
 
 - **No source, no fact.** `content/places.toml` is the ledger as well as the text. Read the page itself, take a number
   from it word for word, write the day. `python3 games/whereabouts/tools/content.py --due` lists the records to re-read.

@@ -6,13 +6,14 @@
 
 namespace whereabouts {
 constexpr int STOPS = 5;        // questions a round
-constexpr int NEW_PLACES = 2;   // never-met places a round, while there are enough met ones to fill it
+constexpr int NEW_PLACES = 2;   // places not in the passport yet a round, while there are enough others to fill it
 constexpr int CLUES = 3;
 // Physical px on the glass; starting values, to be tuned in playtests.
 constexpr int CROWD_PX = 26, CROWD = 3, NEAR_PX = 20, NEAR_ZOOMED_PX = 12;
 
 enum class Mode : uint8_t { FIND, FLAGS, MYSTERY, TRIP };
 enum class Way : uint8_t { FIND, FLAG_ON_MAP, FLAG_IN_BAND, MYSTERY };
+inline bool isFlag(Way w) { return w == Way::FLAG_ON_MAP || w == Way::FLAG_IN_BAND; }
 struct Question {
   uint8_t place;
   Way way;
@@ -21,6 +22,7 @@ struct Question {
 // A named country with land near the tap and how far off that is, 0: right on it. The nameless land and the sea are
 // never in the list, so a tap on either is the same.
 struct Near { uint8_t map; uint8_t px; };
+int under(const Near* near, int n);   // the country a miss names, its map number: only one right under the finger; 0: none
 
 enum class Verdict : uint8_t {
   NOTHING,   // no answer: beside all three lit countries, or a flag already ruled out
@@ -49,7 +51,7 @@ class Round {
   // The trip of a day: the same on every board, whatever its passport holds. day 0: a surprise trip from the seed.
   Round(uint32_t day, uint32_t seed);
 
-  const Question& now() const { return q_[at_]; }
+  const Question& now() const { return q_[at_ < STOPS ? at_ : STOPS - 1]; }   // over: still the last one
   const Question& stop(int i) const { return q_[i]; }
   int at() const { return at_; }
   bool over() const { return at_ == STOPS; }
@@ -71,13 +73,14 @@ class Round {
 
   Stamp stamp(Save& s) const;                             // once, when FOUND
   void next();
-  static void finish(Save& s, uint32_t tripDay);          // after the last one; 0: no trip of the day
+  void finish(Save& s) const;                             // after the last one
 
  private:
   void ask(Mode mode, uint64_t from, uint32_t& seed);
   void begin();
   Question q_[STOPS] = {};
   uint8_t at_ = 0, clues_ = 1, misses_ = 0, dimmed_ = 0;
+  uint32_t day_ = 0;                                      // of a trip of the day
   bool hunting_ = true, zoomed_ = false;
 };
 }  // namespace whereabouts

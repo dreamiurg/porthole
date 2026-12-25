@@ -106,7 +106,7 @@ fact = 1
 [[place.clue]]
 text = "My capital city is Canberra."
 [[place.clue]]
-text = "I lie between the Indian Ocean and the Pacific Ocean."
+text = "I lie south of Indonesia and west of New Zealand."
 
 [[place]]
 name = "China"
@@ -122,7 +122,7 @@ source = "https://en.wikipedia.org/wiki/Giant_panda"
 checked = 2026-12-25
 yearly = true
 [[place.fact]]
-text = "It is very wide, but all its clocks show the same time."
+text = "It is very wide, but it has only one official time."
 source = "https://en.wikipedia.org/wiki/Time_in_China"
 checked = 2026-12-25
 [[place.clue]]
@@ -176,8 +176,8 @@ text = "The axolotl comes from here. It can grow back a lost leg."
 source = "https://en.wikipedia.org/wiki/Axolotl"
 checked = 2026-12-25
 [[place.clue]]
-text = "Millions of orange butterflies fly here for the winter."
-fact = 1
+text = "The axolotl comes from here. It can grow back a lost leg."
+fact = 2
 [[place.clue]]
 text = "My capital stands where an Aztec island city once was."
 source = "https://en.wikipedia.org/wiki/Mexico_City"
@@ -251,8 +251,8 @@ source = "https://en.wikipedia.org/wiki/Argentinosaurus"
 checked = 2026-12-25
 yearly = true
 [[place.clue]]
-text = "One of the biggest dinosaurs ever was found here."
-fact = 2
+text = "My name comes from the Latin word for silver."
+fact = 1
 [[place.clue]]
 text = "My capital city is Buenos Aires."
 [[place.clue]]
@@ -281,7 +281,7 @@ fact = 2
 [[place.clue]]
 text = "My capital city is Tokyo."
 [[place.clue]]
-text = "I am a row of islands off the east coast of Asia."
+text = "I am a long row of islands, just east of South Korea."
 
 [[place]]
 name = "the United Kingdom"
@@ -397,7 +397,7 @@ text = "The first gummy bears were made here in 1922."
 source = "https://www.haribo.com/en-us/about-us/history"
 checked = 2026-12-25
 [[place.fact]]
-text = "Carl Benz built his first car here in 1886."
+text = "Carl Benz finished building his first car here in 1885."
 source = "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html"
 checked = 2026-12-25
 [[place.clue]]
@@ -480,7 +480,7 @@ fact = 1
 [[place.clue]]
 text = "My capital city is Reykjavik."
 [[place.clue]]
-text = "I am an island in the North Atlantic, west of Norway."
+text = "I am an island in the North Atlantic, between Greenland and Norway."
 
 [[place]]
 name = "Ukraine"
@@ -505,7 +505,7 @@ fact = 1
 [[place.clue]]
 text = "My capital city is Kyiv."
 [[place.clue]]
-text = "I sit between Poland and the Black Sea."
+text = "I am on the Black Sea, just east of Poland."
 
 [[place]]
 name = "Indonesia"
@@ -531,6 +531,7 @@ text = "The biggest lizard in the world lives here."
 fact = 1
 [[place.clue]]
 text = "My capital city is Jakarta."
+yearly = true
 [[place.clue]]
 text = "I am a long line of islands, just north of Australia."
 
@@ -553,8 +554,8 @@ source = "https://en.wikipedia.org/wiki/Mazayen_al-Ibl"
 checked = 2026-12-25
 yearly = true
 [[place.clue]]
-text = "There is a beauty contest for camels here."
-fact = 2
+text = "I am the biggest country with no river that flows all year."
+fact = 1
 [[place.clue]]
 text = "My capital city is Riyadh."
 [[place.clue]]
@@ -593,7 +594,7 @@ continent = "Africa"
 about = "https://en.wikipedia.org/wiki/Madagascar"
 checked = 2026-12-25
 [[place.fact]]
-text = "Wild lemurs live only here."
+text = "All of the world's lemurs come from here."
 source = "https://en.wikipedia.org/wiki/Lemur"
 checked = 2026-12-25
 yearly = true
@@ -603,7 +604,7 @@ source = "https://en.wikipedia.org/wiki/Vanilla"
 checked = 2026-12-25
 yearly = true
 [[place.clue]]
-text = "Wild lemurs live only here."
+text = "All of the world's lemurs come from here."
 fact = 1
 [[place.clue]]
 text = "My capital city is Antananarivo."
@@ -627,7 +628,7 @@ text = "Children here often get their candy on Saturdays."
 source = "https://en.wikipedia.org/wiki/L%C3%B6rdagsgodis"
 checked = 2026-12-25
 [[place.clue]]
-text = "Every winter, a new hotel is built here from snow and ice."
+text = "The first hotel made of ice was built here."
 fact = 1
 [[place.clue]]
 text = "My capital city is Stockholm."
@@ -767,7 +768,7 @@ continent = "Africa"
 about = "https://en.wikipedia.org/wiki/Nigeria"
 checked = 2026-12-25
 [[place.fact]]
-text = "The town of Igbo-Ora is famous for its many twins."
+text = "The town of Igbo-Ora is called the Twin Capital of the World."
 source = "https://en.wikipedia.org/wiki/Igbo-Ora"
 checked = 2026-12-25
 [[place.fact]]
@@ -776,7 +777,7 @@ source = "https://en.wikipedia.org/wiki/Languages_of_Nigeria"
 checked = 2026-12-25
 yearly = true
 [[place.clue]]
-text = "One of my towns is famous for its many twins."
+text = "One of my towns is called the Twin Capital of the World."
 fact = 1
 [[place.clue]]
 text = "My capital city is Abuja."
@@ -866,7 +867,7 @@ twin = "id"
 about = "https://en.wikipedia.org/wiki/Poland"
 checked = 2026-12-25
 [[place.fact]]
-text = "One mine here has statues and chapels carved out of salt."
+text = "The Wieliczka mine here has statues and chapels carved out of salt."
 source = "https://en.wikipedia.org/wiki/Wieliczka_Salt_Mine"
 checked = 2026-12-25
 [[place.fact]]
@@ -874,12 +875,12 @@ text = "Bison, the heaviest land animals in Europe, live in a forest here."
 source = "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest"
 checked = 2026-12-25
 [[place.clue]]
-text = "I have a mine with statues carved out of salt."
+text = "My famous Wieliczka mine has statues carved out of salt."
 fact = 1
 [[place.clue]]
 text = "My capital city is Warsaw."
 [[place.clue]]
-text = "I sit between Germany and Ukraine."
+text = "I am just east of Germany, on the Baltic Sea."
 
 [[place]]
 name = "Greece"
@@ -954,7 +955,7 @@ fact = 2
 [[place.clue]]
 text = "My capital city is Seoul."
 [[place.clue]]
-text = "I am on a peninsula between China and Japan."
+text = "I am the south half of a peninsula, west of Japan."
 
 [[place]]
 name = "Nepal"
@@ -979,7 +980,7 @@ fact = 1
 [[place.clue]]
 text = "My capital city is Kathmandu."
 [[place.clue]]
-text = "I am a small country between India and China."
+text = "I sit between India and China. Mount Everest is on my border."
 
 [[place]]
 name = "Austria"
@@ -1003,4 +1004,4 @@ fact = 1
 [[place.clue]]
 text = "My capital city is Vienna."
 [[place.clue]]
-text = "I sit between Germany and Italy."
+text = "I am in the middle of Europe, just east of Switzerland."
