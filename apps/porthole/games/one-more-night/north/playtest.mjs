@@ -107,6 +107,16 @@ try {
     assert.deepEqual(await cells(),[19,17]);
     await page.waitForTimeout(500);
 
+    // A swipe that begins under the tap that started the swim is the next move, from the end of the lane.
+    await tap('Undo');
+    await tap('Swim left');
+    await page.waitForTimeout(60);
+    await touch('touchStart',[318,336]);
+    for(const y of [310,280,250])await touch('touchMove',[318,y]);
+    await touch('touchEnd');
+    await page.waitForTimeout(700);
+    assert.deepEqual(await cells(),[19,17,2]);
+    await tap('Undo');
     await tap('Swim up');
     await page.reload();   // Leaving in the middle of the swim.
     await tap('Continue');

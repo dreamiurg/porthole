@@ -71,7 +71,7 @@ MapMove glide(NorthMapSave& s, int step, TripStats& stats) {
   memmove(s.flock + 1, s.flock, TRAIL);
   s.flock[0] = cell | right | (found << 6);
   stats.note(Action::Turn);
-  return ducksHome(s) ? MapMove::Won : MapMove::Swam;
+  return MapMove::Swam;
 }
 
 MapMove swim(NorthMapSave& s, int px, int py, TripStats& stats) {
@@ -200,20 +200,21 @@ void drawNest() {
 }
 
 // The mother on her way, or at rest between the arrows.
-void drawMother(const NorthMapSave& s, bool lit, uint32_t swum) {
+void drawMother(const NorthMapSave& s, bool lit, int left) {
   const int cell = s.flock[0] & 31, from = s.flock[1] & 31;
-  const int total = duckSwimMs(s), left = swum < uint32_t(total) ? total - int(swum) : 0;
-  duck(x(cell) + (left ? (x(from) - x(cell)) * left / total : 0),
-       y(cell) + (left ? (y(from) - y(cell)) * left / total : 0), true, s.flock[0] & 32);
-  if (left) return;
+  if (left) {
+    const int total = duckSwimMs(s);
+    return duck(x(cell) + (x(from) - x(cell)) * left / total, y(cell) + (y(from) - y(cell)) * left / total,
+                true, s.flock[0] & 32);
+  }
+  duck(x(cell), y(cell), true, s.flock[0] & 32);
   for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
 }
 
-void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t swum) {
+void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t left) {
   const int cell = s.flock[0] & 31;
-  const bool swims = swum < duckSwimMs(s);
-  if (!swims && ducksHome(s)) return drawNest();
-  const int here = swims ? joined(s, swum) : s.flock[0] >> 6;
+  if (!left && ducksHome(s)) return drawNest();
+  const int here = left ? joined(s, duckSwimMs(s) - left) : s.flock[0] >> 6;
   int found = 0;
   for (int i = 0; i < 6; ++i) {
     if (here & (1 << i)) ++found;
@@ -221,11 +222,11 @@ void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t swum
   }
   constexpr int row[] = {164, 124, 84, 316, 356, 396};
   for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
-  drawMother(s, lit, swum);
+  drawMother(s, lit, left);
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);
-  centered(found == 6 ? "Bring them to the nest!" : cell == NEST && !swims ? "Some are still out there!" :
+  centered(found == 6 ? "Bring them to the nest!" : cell == NEST && !left ? "Some are still out there!" :
            "Swipe or tap to glide.", 50, PAPER);
 }
 }  // namespace
@@ -257,8 +258,8 @@ MapMove duckSwipe(NorthMapSave& s, const Input& in, TripStats& stats) {
   return glide(s, abs(dx) >= abs(dy) ? (dx > 0 ? 1 : -1) : (dy > 0 ? 5 : -5), stats);
 }
 
-void drawNorthMap(const NorthMapSave& s, bool ducks, uint32_t elapsed, bool lit, uint32_t swum) {
-  if (ducks) drawFamily(s, elapsed, lit, swum);
+void drawNorthMap(const NorthMapSave& s, bool ducks, uint32_t elapsed, bool lit, uint32_t left) {
+  if (ducks) drawFamily(s, elapsed, lit, left);
   else drawRoad(s);
 }
 }  // namespace island

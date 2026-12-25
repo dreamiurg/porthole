@@ -23,7 +23,9 @@ export async function northStage(page,root) {
         throw Error('Caption covers the button on '+c.name);
     };
   }`);
-  const ducks=read('ducks.js').replace('chicks.forEach','const bank=art; chicks.forEach').replace('svg(art);','svg(bank);');
+  const source=read('ducks.js');
+  if(!source.includes('  chicks.forEach') || !source.includes('  svg(art);'))throw Error('ducks.js has moved the family');
+  const ducks=source.replace('  chicks.forEach','  const bank=art; chicks.forEach').replace('  svg(art);','  svg(bank);');
   await page.route('**/*',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     const js=body=>route.fulfill({body,contentType:'application/javascript'});

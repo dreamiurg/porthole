@@ -657,8 +657,8 @@ struct Console {
     game.render();
   }
 
-  void tap(int x, int y) {
-    step(true, x, y, 450);
+  void tap(int x, int y, unsigned pause = 450) {
+    step(true, x, y, pause);
     step(false, x, y);
   }
   void drag(int x, int y, int endX, int endY) {
@@ -1356,7 +1356,6 @@ void northSwim() {
   size_t len;
   auto cell = [&] { return c.game.takeSave(&data, &len, true) ? static_cast<const Save*>(data)->north.maps.flock[0] & 31 : 0; };
   auto shown = [&] { c.game.render(); return std::vector<uint16_t>(panel, panel + 480 * 480); };
-  auto quick = [&](int x, int y, unsigned pause) { c.step(true, x, y, pause); c.step(false, x, y, 30); };
   c.open(&s);
   c.step(false, 0, 0, 1000);
   const auto start = shown();
@@ -1373,10 +1372,10 @@ void northSwim() {
   // A tap on Undo during a swim only ends it. So does a double tap.
   c.drag(120, 80, 80, 80);
   CHECK(cell() == 17);
-  quick(80, 136, 60);
-  quick(80, 136, 60);
+  c.tap(80, 136, 60);
+  c.tap(80, 136, 60);
   CHECK(cell() == 0);
-  quick(80, 136, 500);
+  c.tap(80, 136, 500);
   CHECK(cell() == 19);
   // Two quick swipes are two moves.
   c.drag(120, 80, 80, 80);
@@ -1386,9 +1385,9 @@ void northSwim() {
   CHECK(cell() == 2);
   // The second tap of a double tap on an arrow does not hurry the swim it began.
   c.step(false, 0, 0, 1000);
-  quick(106, 44, 500);
+  c.tap(106, 44, 500);
   const auto off = shown();
-  quick(106, 44, 60);
+  c.tap(106, 44, 60);
   c.step(false, 0, 0, 30);
   CHECK(cell() == 3 && shown() != off);
   c.game.leave();
@@ -1401,7 +1400,6 @@ void northNest() {
   s.north.maps.flock[0] = 10 | 63 << 6;
   seal(s);
   auto page = [](Console& c) { return std::string(c.game.screenName()); };
-  auto quick = [](Console& c, unsigned pause) { c.step(true, 80, 136, pause); c.step(false, 80, 136, 30); };
   Console c;
   c.open(&s);
   c.drag(80, 60, 80, 90);
@@ -1423,12 +1421,12 @@ void northNest() {
 
   c.open(&s);
   c.drag(80, 60, 80, 90);
-  quick(c, 60);       // to the nest
+  c.tap(80, 136, 60);       // to the nest
   CHECK(page(c) == "nducks.0");
-  quick(c, 300);      // to the next page
+  c.tap(80, 136, 300);      // to the next page
   CHECK(page(c) == "ncaptain.0");
-  quick(c, 100);
-  quick(c, 100);
+  c.tap(80, 136, 100);
+  c.tap(80, 136, 100);
   CHECK(page(c) == "ncaptain.0" && c.save().north.at == s.north.at + 1);
   c.game.leave();
 }

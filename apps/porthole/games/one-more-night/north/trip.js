@@ -221,7 +221,7 @@
     }
     function win(){state.done=true;book.pages[id]=state;jump(book.at+1);}
     const play={wild:duckPuzzle,sea:seaPuzzle,camera:cameraPuzzle,map:mapPuzzle,dock:dockPuzzle}[kind]||shorePuzzle;
-    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup,glow,show});
+    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup,glow,show,render});
   }
   function redraw(){save();render();}
   // A short scene that a tap can cut short. What it leads to is already saved.
@@ -274,7 +274,6 @@
     if(!e.detail)return;
     const now=view(),back=nav.contains(e.target),label=e.target.closest('button')?.ariaLabel;
     if(skipped) {  // The tap that skips a scene does nothing else.
-      skipped=false;
       last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY};
       return e.stopPropagation();
     }

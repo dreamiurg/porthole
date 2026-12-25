@@ -116,8 +116,9 @@ class Game final : public App {
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
   bool forward_ = false, echoed_ = false;
-  bool swims_ = false, skips_ = false;   // the ducks are on their way; this touch only hurried them
-  uint32_t swam_ = 0;                    // when they set off, or when they arrived
+  bool skips_ = false;       // this touch only hurried the ducks
+  uint32_t arrives_ = 0;     // when their swim ends
+  uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
   uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0, guard_ = 0;
   int tapX_ = -100, tapY_ = -100;

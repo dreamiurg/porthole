@@ -100,7 +100,7 @@ void ducks() {
   drawNorthMap(s, true, 600, false);
   CHECK(!swim(396, 200) && !swim(162, 200) && !swim(162, 268) && !swim(84, 268));
   drawNorthMap(s, true, 1200, false);
-  CHECK(swim(84, 336) && s.valid() && ducksHome(s));
+  CHECK(!ducksHome(s) && !swim(84, 336) && s.valid() && ducksHome(s));
   s.reset(true);
   CHECK(s.flock[0] == 9 && !s.flock[1]);
   s.flock[0] = 4;
@@ -134,10 +134,10 @@ void duckSwipes() {
   CHECK(pixels[beside] == rgb888_to_565(0xfff495));
   MapMove last = MapMove::Swam;
   for (const char* p = "DLURDRULDLD"; *p; ++p) {
-    CHECK(last == MapMove::Swam);
+    CHECK(last == MapMove::Swam && !ducksHome(s));
     last = swipe(*p == 'R' ? 20 : *p == 'L' ? -20 : 0, *p == 'D' ? 20 : *p == 'U' ? -20 : 0);
   }
-  CHECK(last == MapMove::Won && s.valid());
+  CHECK(last == MapMove::Swam && s.valid() && ducksHome(s));
 }
 
 void nest() {
@@ -159,13 +159,13 @@ void swims() {
   northMapTap(s, true, 396, 245, stats);
   northMapTap(s, true, 240, 336, stats);   // left from 19, past 18
   CHECK((s.flock[0] & 31) == 17 && duckSwimMs(s) == 310);
-  auto at = [&](uint32_t swum) {
+  auto at = [&](uint32_t left) {
     gfx565::clear(0x1234);
-    drawNorthMap(s, true, 0, false, swum);
+    drawNorthMap(s, true, 0, false, left);
     return pixels[336 * 480 + 306];        // the duckling at 18
   };
-  const auto waiting = at(0);
-  CHECK(waiting != 0x1234 && at(309) == 0x1234 && at(island::SWUM) == at(310));
+  const auto waiting = at(310);
+  CHECK(waiting != 0x1234 && at(1) == 0x1234 && at(0) == 0x1234);
   s.reset(true);
   s.flock[1] = 15 | 1 << 6;
   s.flock[0] = 15 + 4;

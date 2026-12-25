@@ -30,8 +30,7 @@ void Game::loadNorth(bool forward) {
   }
   forward_ = forward;
   message_ = nullptr;
-  opened_ = swam_ = ms_;
-  swims_ = false;
+  opened_ = arrives_ = ms_;
   hint_ = ms_ - 1000;
   globe_.close();
   failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(true));
@@ -125,16 +124,16 @@ bool Game::duckShow(const Input& in) {
   const auto& maps = save_.north.maps;
   if (card_ != C::N_ducks) return false;
   const bool hurry = in.pressed && !repeated(in, K::None);
-  if (in.pressed) skips_ = swims_;
-  if (swims_) {
-    if (hurry || ms_ - swam_ >= duckSwimMs(maps)) { swims_ = false; swam_ = ms_; }
-  } else if (ducksHome(maps) && (hurry || ms_ - swam_ >= REST)) {
+  if (in.pressed) skips_ = swimLeft();
+  if (swimLeft()) {
+    if (hurry) arrives_ = ms_;
+  } else if (ducksHome(maps) && (hurry || ms_ - arrives_ >= REST)) {
     turnPage(in);
     block_ = in.down;
     return true;
   }
   const bool skip = in.tap && skips_;
-  if (skip) { skips_ = false; remember(in, K::None); }
+  if (skip) remember(in, K::None);
   return skip || ducksHome(maps);
 }
 
@@ -150,12 +149,11 @@ bool Game::northMap(const Input& in) {
   if (move == MapMove::Stuck) stats_.note(Action::Hint);
   else dirty_ = true;
   hint_ = move == MapMove::Stuck ? ms_ : ms_ - 1000;
-  if (move == MapMove::Swam || (ducks && move == MapMove::Won)) {
-    swims_ = true;
-    swam_ = ms_;
+  if (move == MapMove::Swam) {
+    arrives_ = ms_ + duckSwimMs(maps);
     if (in.tap) remember(in, K::None);
   }
-  return !ducks && move == MapMove::Won;
+  return move == MapMove::Won;
 }
 
 void Game::northPlay(const Input& in) {
@@ -226,8 +224,7 @@ static void dissolve(const uint16_t* from, unsigned elapsed) {
 void Game::drawNorthPlay(uint32_t elapsed) const {
   if (card_ == C::N_globe) globe_.draw(ms_);
   if (card_ == C::N_ducks || card_ == C::N_road)
-    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940,
-                 swims_ ? ms_ - swam_ : SWUM);
+    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940, swimLeft());
 }
 
 void Game::drawNorth() const {
