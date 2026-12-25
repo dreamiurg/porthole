@@ -234,7 +234,8 @@ const char* result(const Mine& m) {
 
 const char* digWords(const Mine& m) {
   if (m.act == Mine::DIG) return "Tap the rocks";
-  return m.act == Mine::HOLE ? "How big a gap?" : "Dig, dig!";
+  if (m.act != Mine::HOLE) return "Dig, dig!";
+  return m.ms / 2500 % 2 ? "Pal has boxes" : "How big a gap?";  // nothing to tap here: the other one can help
 }
 
 const char* postWords(const Mine& m) {

@@ -173,7 +173,7 @@ struct Board {
     using Phase = decltype(s.phase);
     switch (s.phase) {
       case Phase::FIELD: {
-        const Cell way = ((*g).*member(Way{}))();
+        const Cell way = ((*g).*member(Way{}))(self);
         return way.x < 0 ? self : center(way);
       }
       case Phase::HONEY: return {80, 86};

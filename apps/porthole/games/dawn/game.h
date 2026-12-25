@@ -58,7 +58,7 @@ class Game final : public App {
   void route();
   Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
   bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
-  Cell waypoint() const;
+  Cell waypoint(Point from) const;
   struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
   Star beacon() const;
   static bool onButton(float x, float y, int room);
@@ -217,6 +217,7 @@ class Game final : public App {
   void drawHeroes(Point view) const;
   const char* waiting(Point p) const;
   const char* nearby() const;
+  int stepsLeft(Point from) const;
   const char* astray() const;
 };
 }  // namespace dawn

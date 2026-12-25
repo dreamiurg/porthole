@@ -278,8 +278,10 @@ void Game::head(const Input& in) {
   // The star may hang beside the way it means. A tap on it goes that way.
   const Star star = state_.phase == FIELD ? beacon() : Star{};
   if (star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16) {
-    input_.x = star.aim.cx();
-    input_.y = star.aim.cy();
+    // From where this one stands, or whoever is in front would already be there.
+    const Cell aim = waypoint(state_.hero[party_.selfIndex()].point());
+    input_.x = aim.cx();
+    input_.y = aim.cy();
   }
   input_.motion = AIM;
   aimStats(in.tap);

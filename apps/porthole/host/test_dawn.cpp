@@ -323,10 +323,11 @@ struct Pair {
   // Finds the guide in the picture, as a player does.
   static Cell star() {
     Cell at = {-1, -1};
-    for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
+    for (int y = 30; y < 125; ++y) for (int x = 20; x < 140; ++x) {
+      if (hypot(abs(x - 80) - 44, y - 35) < 20) continue;  // the word Map and the bell are the same yellow
       auto* p = gfx::fb + y * gfx::W + x;
       const auto lit = [p](int r) {
-        return p[r] == art::SUN && p[-r] == art::SUN && p[r * gfx::W] == art::SUN && p[-r * gfx::W] == art::SUN;
+        return p[r] == art::SUN && p[-r] == art::SUN && p[-r * gfx::W] == art::SUN;  // a hero may hide the foot
       };
       if (lit(11)) at = {x, y};  // the ring around whoever is waiting
       else if (*p == art::SUN && lit(5) && at.x < 0) at = {x, y};  // or the small star over their head

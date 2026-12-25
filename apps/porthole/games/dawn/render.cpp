@@ -304,23 +304,21 @@ static bool openLine(const World& w, Point a, Point b) {
   return true;
 }
 
-// Follow the same path as the map. Look past bends only when we can cut across.
-Cell Game::waypoint() const {
-  const Book& b = state_.book;
-  const World& w = world(b.zone);
-  const Point view = camera();
-  const Point mid = {view.x + 80, view.y + 80};
-  int at = (int)mid.y / TILE * w.width + (int)mid.x / TILE;
+// Follow the same path as the map from here. Look past bends only when we can cut across, and as far as we can: the
+// farther it looks, the less the star swings and the fewer taps a walk takes.
+Cell Game::waypoint(Point from) const {
+  const World& w = world(state_.book.zone);
+  int at = (int)from.y / TILE * w.width + (int)from.x / TILE;
   if (path_[at] == MAX_CELLS) {
     const Pose& p = state_.hero[0];
     at = p.y / TILE * w.width + p.x / TILE;
-    if (path_[at] == MAX_CELLS) return guide(b, goal());
+    if (path_[at] == MAX_CELLS) return guide(state_.book, goal());
   }
   Cell aim = {at % w.width, at / w.width};
-  for (int i = 0; i < 3 && path_[at] != at; ++i) {
+  for (int i = 0; i < 6 && path_[at] != at; ++i) {
     at = path_[at];
     const Cell next = {at % w.width, at / w.width};
-    if (i && !openLine(w, mid, center(next))) break;
+    if (i && !openLine(w, from, center(next))) break;
     aim = next;
   }
   return aim;
@@ -330,16 +328,19 @@ bool Game::onButton(float x, float y, int room) {
   return hypotf(x - MAP_X, y - MAP_Y) < room || hypotf(x - (160 - MAP_X), y - MAP_Y) < room;
 }
 
-// Where the star hangs, from the middle of the screen toward (x, y): clear of the travelers and the buttons, inside the
-// glass. The heroes are where they stand on the screen.
+// Where the star hangs, from the middle of the screen toward (x, y). It turns aside a little at a time until it is clear
+// of the travelers, the buttons, Back and the words below. The heroes are where they stand on the screen.
 Cell Game::hang(float x, float y, Point fox, Point mole) {
-  const float d = std::max(1.f, hypotf(x, y)), out = distance(fox, mole) / 2 + 17;
-  float k = std::clamp(d, std::max(38.f, out), std::max(52.f, out)) / d;
-  if (onButton(80 + x * k, 80 + y * k, 29)) k = 34 / d;
-  Cell at = {80 + (int)lroundf(x * k), std::clamp(80 + (int)lroundf(y * k), 40, 114)};
-  for (Point p : {fox, mole})  // the glass left no room beyond this one
-    if (distance({(float)at.x, (float)at.y}, p) < 16) at.x += at.x < 80 ? -26 : 26;
-  return at;
+  const float way = atan2f(y, x), far = std::clamp(hypotf(x, y), 40.f, 58.f);
+  // When there is no room, it may touch a hero, but it still points the right way.
+  for (int i = 0; i < 24; ++i) for (float out : {far, 58.f, 44.f}) {
+    const int turn = i % 12, room = i < 12 ? 22 : 16;
+    const float a = way + (turn % 2 ? 0.2f : -0.2f) * ((turn + 1) / 2);
+    const Point p = {80 + out * cosf(a), 80 + out * sinf(a)};
+    if (p.y < 40 || p.y > 114 || onButton(p.x, p.y, 28)) continue;
+    if (distance(p, fox) >= room && distance(p, mole) >= room) return {(int)lroundf(p.x), (int)lroundf(p.y)};
+  }
+  return {80 + (int)lroundf(far * cosf(way)), std::clamp(80 + (int)lroundf(far * sinf(way)), 40, 114)};
 }
 
 // Over whoever is waiting it is only a small star.
@@ -349,7 +350,7 @@ Game::Star Game::beacon() const {
   const Target t = goal();
   if (b.zone == BAKERY && t.zone == BAKERY && t.spot == 1 && distance(item(1), {view.x + 80, view.y + 80}) < 53)
     return {};  // the bun hops about in plain sight
-  const Cell aim = waypoint(), end = guide(b, t);
+  const Cell aim = waypoint({view.x + 80, view.y + 80}), end = guide(b, t);
   if (aim.x < 0) return {};
   const float x = aim.cx() - view.x - 80, y = aim.cy() - view.y - 80;
   const bool there = t.zone == b.zone && aim.x == end.x && aim.y == end.y;
@@ -506,10 +507,21 @@ static const char* arrival(const Book& b, int seat) {
   return world(b.zone).name;
 }
 
+int Game::stepsLeft(Point from) const {
+  int at = (int)from.y / TILE * world(state_.book.zone).width + (int)from.x / TILE, n = 0;
+  for (; path_[at] != MAX_CELLS && path_[at] != at; ++n) at = path_[at];
+  return n;
+}
+
 const char* Game::astray() const {
   const Point fox = state_.hero[0].point(), mole = state_.hero[1].point();
   const World& w = world(state_.book.zone);
-  if (distance(fox, mole) >= REACH - 2) return openLine(w, fox, mole) ? "Come closer" : "Go around";
+  if (distance(fox, mole) >= REACH - 2) {
+    if (!openLine(w, fox, mole)) return "Go around";
+    const int lead = stepsLeft(fox) - stepsLeft(mole);  // under zero when the fox is in front
+    if (!lead) return "Come closer";
+    return (lead < 0) == !!party_.selfIndex() ? "Catch up!" : "Wait for pal";
+  }
   if (input_.motion == AIM && !clear(w, {(float)input_.x, (float)input_.y})) return "Tap a path";
   return nullptr;
 }
@@ -527,7 +539,11 @@ const char* Game::direction(char* text, int len) const {
   if (const char* back = astray()) return back;
   if (b.quest == POST && t.spot == 0 && !has(b, b.zone, FAMILY) && t.zone == b.zone) return "Bring mail";
   if (t.zone == b.zone) return t.spot < 0 && state_.beat / 1600 % 2 ? "Play any again" : clue(b, t.spot);
-  snprintf(text, len, "To %s", world((Zone)nextHop(b.zone, t.zone)).name);
+  // The same goal through every door, or each new room feels like starting over.
+  static const char* const names[] = {"bun", "beaver", "bunny", "badger", "ghost", "moose", "beavers", "stag"};
+  const int w = who(t.zone, t.spot);
+  if (w >= 0) snprintf(text, len, "To the %s", names[w]);
+  else snprintf(text, len, "To %s", world((Zone)nextHop(b.zone, t.zone)).name);
   return text;
 }
 
@@ -541,15 +557,14 @@ void Game::drawPlay() const {
   if (map_) { tale_ ? drawTale() : drawMap(); return; }
   if (state_.phase >= TRIAL && state_.phase <= MINING) return showTrial();
   const Point view = camera();
-  if (state_.phase == FIELD) {
-    drawField();
-    const Star at = beacon();
-    if (at.over) star(at.x, at.y);
-    else if (at.aim.x >= 0) faceStar(goal(), at.x, at.y, state_.beat);
-  } else if (chasing()) drawChase();
+  if (state_.phase == FIELD) drawField();
+  else if (chasing()) drawChase();
   else drawGrove();
   if (!chasing()) drawHeroes(view);
   if (state_.phase == FIELD) {
+    const Star at = beacon();  // over the rope
+    if (at.over) star(at.x, at.y);
+    else if (at.aim.x >= 0) faceStar(goal(), at.x, at.y, state_.beat);
     circle(MAP_X, MAP_Y, MAP_R, INK);
     textCentered(MAP_X, MAP_Y - 4, "Map", SUN);
     circle(160 - MAP_X, MAP_Y, MAP_R, INK);

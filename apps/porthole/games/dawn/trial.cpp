@@ -123,7 +123,7 @@ void Game::drawTrips() const {
     rect(x + 4, y + 3, w - 8, 18, LEAF);
     portrait(i, x + w / 2, y + 12, state_.beat);
     textCentered(x + w / 2, y + h - 11, cardName(i), INK);
-    if (i < 6 && has(state_.book, BELLS[i], 2)) token(7, x + w - 7, y + 8);
+    if (i < 6 ? has(state_.book, BELLS[i], 2) : state_.marks.rims & RIVER_RIM) token(7, x + w - 7, y + 8);
   }
   char msg[24];
   if (pal) snprintf(msg, sizeof msg, "Pal: %s", cardName(pal - 1));
