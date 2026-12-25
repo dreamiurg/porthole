@@ -24,7 +24,7 @@ up
 wait 1500
 expect misses=0
 expect-screen where_hunt
-tap 45 90
+tap 80 90
 wait 1300
 expect misses=1
 ui-check where_miss
@@ -38,7 +38,7 @@ up
 wait 1500
 ui-check where_guide
 snap where_guide
-tap 115 90
+tap 80 90
 wait 1300
 expect misses=2
 snap where_turned

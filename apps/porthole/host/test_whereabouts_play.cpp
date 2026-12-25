@@ -160,6 +160,14 @@ static void firstVisit(Kid& k) {
   k.g.leave();
 }
 
+static void closer(Kid& k) {   // taps in the crowd beside the place asked, a new round when it has none
+  for (int n = 0; n < 40 && !k.r().zoomed(); n++) {
+    if (n) { k.back(); k.tap(view::MENU[0]); k.wait(1500); }
+    k.look();
+    k.tap(88, 80); k.wait(500);
+  }
+}
+
 static uint32_t words(const Kid& k) {   // what stands where the game speaks, in both of the panel's buffers
   uint32_t sum = 0;
   for (const auto& b : k.buffers) for (int x = 180; x < 300; x++) sum = sum * 31 + b[398 * gfx565::W + x];
@@ -172,9 +180,11 @@ static void quiet(Kid& k) {   // words come by themselves and go again; what is 
   k.tap(view::MENU[0]); k.wait(2000);
   const uint32_t none = words(k);
   k.wait(15000); CHECK(words(k) != none);   // how the globe turns, for one who does nothing
-  k.wait(3000); CHECK(words(k) == none);
+  k.wait(5000); CHECK(words(k) != none);   // until a touch
+  k.touch(20, 80); k.lift(20, 80); k.wait(4000);
+  k.back(); k.tap(view::MENU[0]); k.wait(4000);
   k.tap(80, 153); CHECK(!k.r().misses() && !k.r().zoomed());   // on the dots
-  for (int x = 84; x < 110 && !k.r().zoomed(); x += 3) { k.tap(x, 60); k.wait(400); }
+  closer(k);
   CHECK(k.r().zoomed());
   k.back(); CHECK(k.g.globe().earth().zoom() == 1);
   k.g.leave();
@@ -184,7 +194,7 @@ static void held(Kid& k) {   // a finger that comes down while the globe zooms o
   k.have = false;
   k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
-  for (int x = 84; x < 110 && !k.r().zoomed(); x += 3) { k.tap(x, 60); k.wait(400); }
+  closer(k);
   CHECK(k.r().zoomed());
   const canvas::Box& out = view::ZOOM_OUT;
   k.touch((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6); k.lift((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6);
@@ -202,6 +212,24 @@ static void miss(Kid& k) {   // a tap on open water
     if (!k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40)) { k.tap(x, y); k.wait(1200); }
   }
   CHECK(k.r().misses() == before + 1);
+}
+
+static void led(Kid& k) {   // a drag along the arrow turns the globe away; left alone, it goes to the place by itself
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  miss(k);
+  const Place& p = PLACES[k.r().now().place];
+  auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, p); };
+  const float before = off();
+  const int way = remainderf(p.lon - k.g.globe().earth().lon(), 360) > 0 ? 1 : -1;
+  for (int i = 0; i <= 12; i++) k.touch(80 + way * i * 5, 90);
+  for (int i = 0; i < 12; i++) k.touch(80 + way * 60, 90);
+  k.lift(80 + way * 60, 90); k.wait(400); k.whole();
+  CHECK(off() > before);
+  k.wait(17000); k.whole();
+  CHECK(off() < 5 && k.r().misses() == 1);
+  k.g.leave();
 }
 
 static void under(Kid& k) {   // a glowing place dragged under the words that say so can still be tapped
@@ -304,7 +332,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); under(k); away(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); under(k); away(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

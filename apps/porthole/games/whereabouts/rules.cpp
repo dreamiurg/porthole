@@ -8,10 +8,11 @@ namespace {
 constexpr float RAD = 0.01745329252f;
 constexpr float APART = 12, IN_VIEW = 60;   // degrees between lit countries, and from the middle of the three to each
 struct Vec { float x, y, z; };
-Vec vec(int place) {
-  const float lon = PLACES[place].lon * RAD, lat = PLACES[place].lat * RAD;
+Vec vec(float lon, float lat) {
+  lon *= RAD; lat *= RAD;
   return {cosf(lat) * cosf(lon), cosf(lat) * sinf(lon), sinf(lat)};
 }
+Vec vec(int place) { return vec(PLACES[place].lon, PLACES[place].lat); }
 earth::Earth::Geo middleOf(const Vec& v) { return {atan2f(v.y, v.x) / RAD, atan2f(v.z, hypotf(v.x, v.y)) / RAD}; }
 float dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
@@ -101,7 +102,8 @@ earth::Earth::Geo between(const Place& a, const Place& b, float t) {
   const float far = acosf(std::clamp(dot(u, v), -1.f, 1.f)), p = sinf((1 - t) * far), q = sinf(t * far);
   return middleOf({p * u.x + q * v.x, p * u.y + q * v.y, p * u.z + q * v.z});
 }
-float apart(const Place& a, const Place& b) { return acosf(std::clamp(dot(vec(int(&a - PLACES)), vec(int(&b - PLACES))), -1.f, 1.f)) / RAD; }
+float apart(const earth::Earth::Geo& a, const Place& b) { return acosf(std::clamp(dot(vec(a.lon, a.lat), vec(b.lon, b.lat)), -1.f, 1.f)) / RAD; }
+float apart(const Place& a, const Place& b) { return apart(earth::Earth::Geo{(float)a.lon, (float)a.lat}, b); }
 
 Compass toward(float lon, float lat, const Place& to) {
   const float east = remainderf(to.lon - lon, 360) * cosf((lat + to.lat) / 2 * RAD), north = to.lat - lat;
@@ -176,15 +178,13 @@ uint64_t Round::places() const {
   return set;
 }
 
-Verdict Round::tap(const Near* near, int n) {
+Verdict Round::tap(const Near* near, int n, float off) {
   if (over() || !hunting_) return Verdict::NOTHING;
-  int crowd = 0, off = 255;
-  for (int i = 0; i < n; i++) {
-    if (near[i].px <= CROWD_PX) crowd++;
-    if (near[i].country == PLACES[now().place].map && near[i].px < off) off = near[i].px;
-  }
-  if (crowd >= CROWD && !zoomed_ && !glowing()) { zoomed_ = true; return Verdict::ZOOM; }
-  if (off <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
+  const int crowd = (int)std::count_if(near, near + n, [](const Near& c) { return c.px <= CROWD_PX; });
+  int px = 255;
+  for (int i = 0; i < n; i++) if (near[i].country == PLACES[now().place].map) px = std::min<int>(px, near[i].px);
+  if (crowd >= CROWD && !zoomed_ && misses_ < 2 && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
+  if (px <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
   zoomed_ = false;   // the whole globe turns

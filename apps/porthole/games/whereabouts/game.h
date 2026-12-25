@@ -47,6 +47,8 @@ class Game final : public App {
   void hunt();
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
+  void alone();
+  bool led() const;
   void pickOnGlobe();
   void guide();                      // after a first miss, while the globe is turned
   bool meant() const;
@@ -55,6 +57,8 @@ class Game final : public App {
   void missed(Verdict v, int country, const earth::Earth::Geo& at);
   int heading() const;
   int wordsAt() const;
+  bool lowDown() const;              // the place asked is where the words would be
+  bool wrongWay(const Place& p) const;
   void face();
   void comeBack();                   // a flag question turned out of sight
   Stamp kept(int stop) const;
@@ -93,8 +97,9 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, saidAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, saidAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
+  float farOff_ = 0;                 // from the middle to the place, when the finger came down
   int soon_ = 0;                     // of this round's places, found with the first or second tap
   int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;
   uint8_t fact_ = 0;

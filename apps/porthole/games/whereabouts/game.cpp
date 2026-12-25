@@ -217,7 +217,10 @@ void Game::menu() {
 
 void Game::hunt() {
   const Question& q = round_->now();
-  if (in_.pressed) pressedAt_ = ms_;
+  if (in_.pressed) {
+    pressedAt_ = ms_;
+    farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
+  }
   if (isFlag(q.way)) comeBack();
   if (q.way == Way::FLAG_IN_BAND) { pickFlag(); return; }
   help();
@@ -236,7 +239,7 @@ void Game::hunt() {
 }
 
 bool Game::meant() const {   // a tap that may be an answer
-  return in_.tap && !signTouch_ && !globe_.dragged() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
+  return in_.tap && !signTouch_ && !globe_.dragged() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 bool Game::onWords() const {
@@ -247,6 +250,13 @@ bool Game::onWords() const {
   return in(asked_) || (*said_ && !under && in(told_)) || (!round_->zoomed() && in(view::DOTS));
 }
 
+// A drag that took the place further off: along the arrow, say. At a pole the globe does not even move.
+bool Game::wrongWay(const Place& p) const {
+  const auto& e = globe_.earth();
+  const float more = apart({e.lon(), e.lat()}, p) - farOff_, grown = hypotf(in_.x - in_.downX, in_.y - in_.downY);
+  return globe_.dragged() && grown > 12 && more > (fabsf(e.lat()) > 79 ? -0.5f : 4 / e.zoom());
+}
+
 // Turned after a miss, the arrow goes to the edge and the words follow the globe, until the place comes into view.
 void Game::guide() {
   if (globe_.dragged()) turned_ = true;
@@ -255,7 +265,7 @@ void Game::guide() {
   const auto s = globe_.earth().spot(p.lon, p.lat);
   arrow_ = round_->glowing() ? !inSight(s) : !inTheOpen(s);
   to_ = toward(globe_.earth().lon(), globe_.earth().lat(), p);
-  say(arrow_ ? GO[(int)to_ * 2] : round_->glowing() ? "Tap the glowing one!" : "You can see it now!");
+  say(arrow_ ? wrongWay(p) ? "Turn it the other way!" : GO[(int)to_ * 2] : round_->glowing() ? "Tap the glowing one!" : "You can see it now!");
 }
 
 void Game::blink() {
@@ -263,13 +273,25 @@ void Game::blink() {
   if (now != bright_) { bright_ = now; stale_ = 2; }
 }
 
+bool Game::led() const {   // the words lead to the place
+  return round_->now().way != Way::FLAG_ON_MAP && (arrow_ || turned_ || round_->misses() > 1);
+}
+
 void Game::help() {
   if (round_->glowing()) blink();
-  const bool map = round_->now().way == Way::FLAG_ON_MAP, led = !map && (arrow_ || turned_ || round_->misses() > 1);   // the words lead to the place
-  if (led && (arrow_ || turned_ || globe_.dragged())) guide();
-  if (!led && ms_ - saidAt_ > WORDS_MS) say("");
-  if (in_.down || *said_) touched_ = ms_;
-  if (!map && ms_ - touched_ > IDLE_MS) say("Drag to turn the globe");
+  if (led() && (arrow_ || turned_ || globe_.dragged())) guide();
+  if (in_.down || globe_.moving()) touched_ = ms_;
+  if (round_->now().way != Way::FLAG_ON_MAP && ms_ - touched_ > IDLE_MS) alone();
+  else if (!led() && ms_ - saidAt_ > WORDS_MS) say("");
+}
+
+void Game::alone() {   // nobody touched the glass for a while
+  if (!led()) { say("Drag to turn the globe"); return; }   // and it stays until a touch
+  if (!arrow_) return;
+  arrow_ = turned_ = false;   // no luck with the arrow: the globe goes there by itself, at no cost
+  round_->zoomOut();
+  globe_.go(lookAt(round_->now().place));
+  say("Look in the middle!");
 }
 
 void Game::pickOnGlobe() {
@@ -279,17 +301,19 @@ void Game::pickOnGlobe() {
   const earth::Earth::Geo at = globe_.earth().at(x, y);
   if (round_->now().way == Way::FLAG_ON_MAP) {
     const int i = round_->lit(near, n);
-    if (i < 0) return;
+    if (i < 0) { say("Tap one with a ring!"); return; }
     if (round_->choose(i) == Verdict::FOUND) found();
     else if (round_->dimmed(i)) missed(Verdict::WRONG, PLACES[round_->now().choice[i]].map, at);
     return;
   }
   const bool zoomed = round_->zoomed();
-  const Verdict v = round_->tap(near, n);
+  const Verdict v = round_->tap(near, n, apart(at, PLACES[round_->now().place]));
   if (v == Verdict::FOUND) { found(); return; }
   if (v == Verdict::ZOOM) { globe_.zoom(at, CLOSE); arrow_ = turned_ = false; say("Look closer! Tap again."); return; }
   if (v == Verdict::NOTHING) return;
-  arrowX_ = std::clamp(x, 100, 380); arrowY_ = std::clamp(y, 180, 320);   // clear of the two pills
+  arrowX_ = std::clamp(x, 100, 380);   // clear of the question and the words
+  arrowY_ = lowDown() ? std::clamp(y, 260, 320) : std::clamp(y, 180, round_->zoomed() ? 230 : 265);
+  missedAt_ = ms_;
   missed(v, under(near, n), at);
   if (v == Verdict::NUDGE) arrow_ = true;
   else globe_.go(lookAt(round_->now().place), zoomed ? TURN_MS + ZOOM_MS : TURN_MS);
@@ -481,9 +505,13 @@ void Game::drawArrow() {   // from the tap toward the place when it is in view, 
 }
 
 int Game::wordsAt() const {   // at the bottom, or under the question when the arrow points down there
-  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);
-  if (arrow_ && !turned_ && s.front && s.y > 320 && abs(s.x - 240) < 180) return 190;
+  if (arrow_ && !turned_ && lowDown()) return 180;
   return round_->zoomed() ? 372 : 398;
+}
+
+bool Game::lowDown() const {
+  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);
+  return s.front && s.y > 320 && abs(s.x - 240) < 180;
 }
 
 void Game::drawHunt() {

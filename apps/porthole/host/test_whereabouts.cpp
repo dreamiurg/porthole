@@ -60,9 +60,12 @@ static void taps() {
   Round near = r;
   CHECK(near.tap(close, 3) == Verdict::FOUND);
   CHECK(r.tap(far, 3) == Verdict::TURN && !r.zoomed());
-  CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.tap(far, 3) == Verdict::GLOW);
+  CHECK(r.tap(crowd, 3) == Verdict::FOUND);   // in the middle by now: right is right
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: no more zooming
   CHECK(under(far, 3) == de && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
+  Round away = asking(austria);   // crowded, but nowhere near: a miss, no closer look
+  const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {de, 20}};
+  CHECK(away.tap(there, 3, REGION + 1) == Verdict::NUDGE && !away.zoomed());
   Round two = asking(austria);
   const Near edge[] = {{de, 0}, {at, 20}, {it, 27}}, over[] = {{de, 0}, {at, 21}};
   CHECK(two.tap(over, 2) == Verdict::NUDGE && two.tap(edge, 3) == Verdict::FOUND);
