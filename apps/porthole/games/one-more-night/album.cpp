@@ -96,13 +96,14 @@ bool Album::layered(Card card, const Entry& e, bool preview, uint32_t*& slot, ui
 }
 
 // Only data from this open file can be shared. On suspend the descriptors expire.
-bool Album::add(Plan& p, const Block& b, uint16_t* dst, int w, int h, const Block* twin, const uint16_t* source) {
-  if (!dst) return false;
-  const bool same = twin && !memcmp(&b, twin, sizeof b);
-  if (same && source == dst) return true;
-  if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(w * h) ||
+bool Album::add(Plan& p, Piece piece, const Block* twin) {
+  const Block& b = *piece.block;
+  if (!piece.dst) return false;
+  if (!twin || memcmp(&b, twin, sizeof b)) piece.same = nullptr;
+  if (piece.same == piece.dst) return true;
+  if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(piece.w * piece.h) ||
       b.offset > length_ || b.size > length_ - b.offset) return damaged();
-  p.pieces[p.count++] = {&b, dst, same ? source : nullptr, uint16_t(w), uint16_t(h), nullptr};
+  p.pieces[p.count++] = piece;
   return true;
 }
 
@@ -115,30 +116,33 @@ bool Album::plan(Plan& p, const Entry& e, Page&& onto) {
   p.page.extra.reset();
   if (!p.page.image) p.page.image.reset(new (std::nothrow) uint16_t[PIXELS]);
   if (!p.page.targets) p.page.targets.reset(new (std::nothrow) uint16_t[12800]);
+  if (!p.page.image) return false;
   for (unsigned i = 0; i < 10; ++i)
-    if (!add(p, e.image[i], p.page.image ? p.page.image.get() + i * STRIP : nullptr, 480, 48,
-             current_ ? current_->image + i : nullptr, image + i * STRIP)) return false;
-  if (!add(p, e.targets, p.page.targets.get(), 128, 100, current_ ? &current_->targets : nullptr, taps)) return false;
-  const Block& a = e.animation;
+    if (!add(p, {e.image + i, p.page.image.get() + i * STRIP, image + i * STRIP, 480, 48}, current_ ? current_->image + i : nullptr)) return false;
+  if (!add(p, {&e.targets, p.page.targets.get(), taps, 128, 100}, current_ ? &current_->targets : nullptr)) return false;
+  if (!planMotion(p, e.animation, moves)) return false;
+  p.own = p.count;
+  return true;
+}
+
+bool Album::planMotion(Plan& p, const Block& a, const uint16_t* moves) {
   if (a.words > PIXELS || a.words % 480) return damaged();
   const bool same = current_ && !memcmp(&a, &current_->animation, sizeof a);
   if (!a.words) p.page.animation.reset();
   else if (!same || !p.page.animation) p.page.animation.reset(new (std::nothrow) uint16_t[a.words]);
-  if (a.words && !add(p, a, p.page.animation.get(), 480, a.words / 480, same ? &a : nullptr, moves)) return false;
-  p.own = p.count;
-  return true;
+  return !a.words || add(p, {&a, p.page.animation.get(), moves, 480, uint16_t(a.words / 480)}, same ? &a : nullptr);
 }
 
 bool Album::planExtra(Plan& p, Card card) {
   const Entry& e = *p.entry;
   if (card == Card::Paint) {
     p.page.extra.reset(new (std::nothrow) uint16_t[276 * 113]);
-    return add(p, e.extra[0], p.page.extra.get(), 276, 113, nullptr, nullptr);
+    return add(p, {e.extra, p.page.extra.get(), nullptr, 276, 113}, nullptr);
   }
   p.page.extra.reset(new (std::nothrow) uint16_t[PIXELS]);
   if (!p.page.extra) return false;
   for (unsigned i = 0; i < 10; ++i)
-    if (!add(p, e.extra[i], p.page.extra.get() + i * STRIP, 480, 48, e.image + i, p.page.image.get() + i * STRIP)) return false;
+    if (!add(p, {e.extra + i, p.page.extra.get() + i * STRIP, p.page.image.get() + i * STRIP, 480, 48}, e.image + i)) return false;
   return true;
 }
 
@@ -270,6 +274,11 @@ bool Album::openPack() {
   if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[2 * MAX_BLOCK]);
   return buffer_ != nullptr;
 }
+// What is worked out from a page's blocks, unless they are the ones already on the glass.
+bool Album::settle(const Page& page, const Entry& e) {
+  const auto fresh = [&](const Block Entry::*b) { return !current_ || memcmp(&(current_->*b), &(e.*b), sizeof(Block)); };
+  return (!fresh(&Entry::targets) || targets(page)) && (!fresh(&Entry::animation) || motion(page, e.animation));
+}
 bool Album::readCard(Card card, bool preview) {
   damaged_ = false;
   ground::forget();
@@ -286,8 +295,7 @@ bool Album::readCard(Card card, bool preview) {
   } else if (p.count == p.own && !planExtra(p, card)) return false;
   // The extra layer may copy strips of the picture, so that one is whole first.
   if (!unpack(p, p.own) || !unpack(p, p.count)) return false;
-  if ((!current_ || memcmp(&current_->targets, &e.targets, sizeof(Block))) && !targets(p.page)) return false;
-  if ((!current_ || memcmp(&current_->animation, &e.animation, sizeof(Block))) && !motion(p.page, e.animation)) return false;
+  if (!settle(p.page, e)) return false;
   if (slot) *slot = id;  // Only a successfully opened page owns this preview.
   page_ = std::move(p.page);
   current_ = &e;

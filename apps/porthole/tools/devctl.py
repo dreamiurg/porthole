@@ -53,10 +53,12 @@ def press(p: serial.Serial, x: int, y: int, ms: int) -> None:
     time.sleep(ms / 1000 + 0.12)  # the press, then a few frames for the release to register
 
 
-def finger(p: serial.Serial, cmd: str, at: list[int], ms: int = 3000) -> None:
+def finger(p: serial.Serial, cmd: str, args: list[str], at: list[int], ms: int = 3000) -> list[int]:
     """down, move and up: each X moves the held finger; "up" ends the hold where it is."""
+    at = [int(a) for a in args] or at
     p.write(f"X{at[0]},{at[1]},{1 if cmd == 'up' else ms}\n".encode())
     time.sleep(0.03)
+    return at
 
 
 def rgb565(c: int) -> tuple[int, int, int]:
@@ -217,8 +219,7 @@ def run_lines(p: serial.Serial, script: Path) -> None:
         if cmd in ("tap", "hold"):
             press(p, int(args[0]), int(args[1]), 80 if cmd == "tap" else 1000)
         elif cmd in ("down", "move", "up"):
-            at = [int(a) for a in args] or at
-            finger(p, cmd, at)
+            at = finger(p, cmd, args, at)
         elif cmd == "wait":
             time.sleep(int(args[0]) / 1000)
         elif cmd == "snap":

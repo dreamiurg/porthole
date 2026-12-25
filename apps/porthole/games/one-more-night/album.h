@@ -33,7 +33,7 @@ class Album {
   using Pixels = std::unique_ptr<uint16_t[]>;
   struct Page { Pixels image, targets, extra, animation; };
   // One block to unpack, or to copy from where the same block already is.
-  struct Piece { const Block* block; uint16_t* dst; const uint16_t* same; uint16_t w, h; const uint8_t* packed; };
+  struct Piece { const Block* block; uint16_t* dst; const uint16_t* same; uint16_t w, h; const uint8_t* packed = nullptr; };
   // A page on its way in, a piece at a time. The extra layer comes last: it may repeat strips of its own picture.
   struct Plan {
     const Entry* entry = nullptr;
@@ -62,10 +62,12 @@ class Album {
   bool readIndex();
   bool layered(Card, const Entry&, bool preview, uint32_t*& slot, uint32_t& id);
   uint32_t* previewSlot(Card, uint32_t id);
-  bool add(Plan&, const Block&, uint16_t* dst, int w, int h, const Block* twin, const uint16_t* source);
+  bool add(Plan&, Piece, const Block* twin);   // its same: where a twin of the block is unpacked already
   bool plan(Plan&, const Entry&, Page&& onto);
+  bool planMotion(Plan&, const Block&, const uint16_t* moves);
   bool planExtra(Plan&, Card);
   bool unpack(Plan&, unsigned to);
+  bool settle(const Page&, const Entry&);
   bool targets(const Page&);
   bool motion(const Page&, const Block&);
 };
