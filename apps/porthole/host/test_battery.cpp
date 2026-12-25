@@ -642,7 +642,7 @@ static void bootThenSag() {
 
 // The full learned with the glass lit (4065 mV): a full cell in the dark reads 4100, over it with no charger. It kept the
 // bolt through 9 h asleep (sleep sweep, seed 16242114), short naps, and hours awake in the dark.
-static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv) {   // woken 2 h later, dark; the cable then comes out
+static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv, int secs = 7500) {   // woken dark
   g.full(full);
   g.load(1000000, 100);
   uint32_t t = run(g, 1000000, 600, 3930, 0);
@@ -650,8 +650,8 @@ static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv) {   // wok
   CHECK(g.now().charging);
   g.load(t, 0);
   t = run(g, t, 10, 4042, 0);
-  g.sample(t + 7500, mv);
-  return t + 7500;
+  g.sample(t + secs, mv);
+  return t + secs;
 }
 static void fullLearnedLit() {
   Gauge night;
@@ -710,7 +710,61 @@ static void chargeOnSoft() {
   CHECK(!g.now().charging && g.now().pct == 100);
 }
 
+// The cable out as the glass lights near full, so its drop is the glass's: 10 mV of noise across the next sleep is no
+// charge (sleep sweep, seeds 126524 and 128012), and a real charge's rise is.
+static void unplugUnderTheStep() {
+  for (int rise = 10; rise <= 40; rise += 30) {
+    Gauge g;
+    uint32_t t = chargedAsleepTo(g, 4100, 4100, 2400);
+    g.load(t, 100);
+    t = run(g, t + 10, 360, 4035, 0);
+    CHECK(g.now().charging);
+    g.load(t, 0);
+    t = run(g, t, 10, 4090, 0);
+    g.sample(t + 1500, (uint16_t)(4090 + rise));
+    CHECK(g.now().charging == (rise == 40));
+  }
+  Gauge slow;   // a slow charge on the flat of the curve, ten minutes asleep: 14 mV is all it gains
+  slow.load(1000000, 100);
+  uint32_t t = run(slow, 1000000, 600, 3790, 0);
+  t = run(slow, t, 600, 3860, 1.4);
+  slow.load(t, 0);
+  t = run(slow, t, 10, 3915, 0);
+  slow.sample(t + 600, 3929);
+  CHECK(slow.now().charging);
+}
+// A charger found after "no charger" was decided, with no jump to see: over any resting cell for ten minutes brings the
+// bolt back (sleep sweep, seed 355), and it stays through the taper's drift.
+static void boltComesBack() {
+  Gauge g;
+  g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 600, 4000, 0);
+  g.load(t, 0);
+  g.sample(t, 4040);
+  g.sample(t + 3600, 4040);
+  t = run(g, t + 3610, 600, 4040, 0);   // decided: no charger
+  g.load(t, 100);
+  t = run(g, t, 300, 4095, 0);   // plugged in with the glass's step: too small to tell
+  CHECK(!g.now().charging);
+  t = run(g, t, 300, 4145, 0);
+  t = run(g, t, 660, 4185, 0);
+  CHECK(g.now().charging);
+  t = run(g, t, 1200, 4185, -1.5);
+  CHECK(g.now().charging);
+  Gauge high;   // a cell that rests at 4150 off the charger (battery events, 2026-11-30), its full never learned: no bolt
+  high.load(1000000, 100);
+  t = run(high, 1000000, 600, 4110, 0);
+  t = run(high, t, 900, 4185, 0);
+  t = run(high, t, 60, 4125, 0);   // unplugged
+  CHECK(!high.now().charging);
+  high.load(t, 0);
+  run(high, t, 3600, 4150, 0);
+  CHECK(!high.now().charging);
+}
+
 int main() {
+  unplugUnderTheStep();
+  boltComesBack();
   chargeOnSoft();
   fullLearnedLit();
   napInTheTaper();
