@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <new>
+#include <string_view>
 #include "globe_data.h"
 #include "gfx565.h"
 #include "palette.h"
@@ -14,6 +15,12 @@ constexpr float RAD = 0.01745329252f;
 constexpr int SIDE = 240, STRIDE = SIDE + 4;   // two ocean pixels of padding for shallow water
 constexpr int WIDTH = 1080, HEIGHT = 540;
 constexpr int STRIP = 16;
+constexpr int ICELAND_ID = [] {
+  for (int i = 1; i < int(std::size(NAMES)); ++i)
+    if (NAMES[i] && std::string_view(NAMES[i]) == "Iceland") return i;
+  return 0;
+}();
+static_assert(ICELAND_ID);
 constexpr uint16_t INK = rgb888_to_565(0x0b1926), CREAM = rgb888_to_565(0xfff3cf);
 constexpr uint16_t GOLD = rgb888_to_565(0xffd06b), MINT = rgb888_to_565(0x81ebd2);
 constexpr uint16_t PICKED = rgb888_to_565(0xf68455);
@@ -31,6 +38,11 @@ int offset(int x, int y) { return (y + 2) * STRIDE + x + 2; }
 int square(int x) { return x * x; }
 bool keepKey(int x, int y) {
   return square(std::min(x, 239 - x) - 54) + square(y - 56) < 19 * 19;
+}
+
+bool keepNorthKey(int x, int y) {
+  return y < 45 || square(std::min(x, 239 - x) - 40) + square(y - 58) < 19 * 19 ||
+         (x >= 66 && x < 174 && y >= 179 && y < 216);
 }
 
 void north() {
@@ -59,6 +71,14 @@ void caption(const char* name) {
   font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, 362 - h / 2, MINT);
 }
 
+void islandRing(int x, int y) {
+  for (int dy = -26; dy <= 26; ++dy) for (int dx = -26; dx <= 26; ++dx) {
+    const int d = dx * dx + dy * dy;
+    if (d >= 18 * 18 && d <= 26 * 26)
+      gfx565::pixel(x + dx, y + dy, d >= 20 * 20 && d < 24 * 24 ? GOLD : INK);
+  }
+}
+
 void marker(int x, int y) {
   for (int i = 0; i < y - 118; i++)
     gfx565::hline(239 + (x - 240) * i / (y - 118), 118 + i, 4, CREAM);
@@ -69,6 +89,7 @@ void marker(int x, int y) {
 }  // namespace
 
 struct Globe::Map {
+  bool iceland = false;
   // The first run covering each strip and the number of its pixels still ahead.
   // A sample costs one indexed read in open water. The whole raster would use 583 KB.
   uint16_t first[WIDTH * HEIGHT / STRIP];
@@ -124,7 +145,7 @@ struct Globe::Map {
   }
 
   Shade color(int x, int y) const {
-    if (square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 || keepKey(x, y)) return HUD;
+    if (square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 || (iceland ? keepNorthKey(x, y) : keepKey(x, y))) return HUD;
     const uint8_t* p = ids + offset(x, y);
     if (!*p) return water(x, y, p);
     if (!p[-1] || !p[-STRIDE]) return *p == PORTUGAL_ID ? SHINE : SURF;
@@ -189,11 +210,12 @@ struct Globe::Map {
 Globe::Globe() = default;
 Globe::~Globe() = default;
 
-bool Globe::reset() {
+bool Globe::reset(bool iceland) {
   if (!map_) map_.reset(new (std::nothrow) Map);
   if (!map_) return false;
+  map_->iceland = iceland;
   turning_ = false;
-  turn(-11, 21);
+  turn(-11, iceland ? 16 : 21);
   startLon_ = lon_;
   startLat_ = lat_;
   return true;
@@ -209,12 +231,35 @@ void Globe::turn(float lon, float lat) {
   float dx = (-9.1498f - lon_) * RAD, cl = cosf(38.72509f * RAD), sl = sinf(38.72509f * RAD);
   pinX_ = int(240.5f + 240 * cl * sinf(dx));
   pinY_ = int(240.5f - 240 * (c * sl - s * cl * cosf(dx)));
-  visible_ = (s * sl + c * cl * cosf(dx)) > 0 && abs(pinX_ - 240) < 76 && pinY_ > 160 && pinY_ < 274;
+  const bool front = s * sl + c * cl * cosf(dx) > 0;
+  visible_ = front && abs(pinX_ - 240) < 76 && pinY_ > 160 && pinY_ < 274;
+  if (!map_->iceland) return;
+
+  dx = (-19.f - lon_) * RAD;
+  cl = cosf(65.f * RAD);
+  sl = sinf(65.f * RAD);
+  islandX_ = int(240.5f + 240 * cl * sinf(dx));
+  islandY_ = int(240.5f - 240 * (c * sl - s * cl * cosf(dx)));
+  islandVisible_ = s * sl + c * cl * cosf(dx) > 0 && abs(islandX_ - 240) < 110 &&
+                   islandY_ > 132 && islandY_ < 274;
+  visible_ = front && !islandVisible_ && abs(pinX_ - 240) < 110 && pinY_ > 132 && pinY_ < 274;
 }
 
 const char* Globe::country() const { return map_ && picked_ ? NAMES[picked_] : nullptr; }
 
+Globe::Result Globe::pickIceland(int x, int y) {
+  if (y < 90) { picked_ = 0; return MISS; }
+  if (picked_ == ICELAND_ID) return ICELAND;
+  if (visible_ && abs(y - pinY_) < 23 && abs(x - pinX_ - (pinX_ < 240 ? 80 : -80)) < 60)
+    picked_ = PORTUGAL_ID;
+  const int dx = x - islandX_, dy = y - islandY_;
+  const bool tag = abs(dx - (islandX_ < 240 ? 80 : -80)) <= 54 && abs(dy) <= 23;
+  if (islandVisible_ && (square(dx) + square(dy) <= square(34) || tag)) return ICELAND;
+  return picked_ ? INSPECT : MISS;
+}
+
 Globe::Result Globe::pick(int x, int y, bool linkTap) {
+  if (map_->iceland && linkTap) { turn(-16, 59); return SPIN; }
   if (linkTap) {
     if (visible_) return PORTUGAL;
     turn(-11, 21);
@@ -222,6 +267,7 @@ Globe::Result Globe::pick(int x, int y, bool linkTap) {
   }
   if (x < 0 || y < 0 || x >= 480 || y >= 480) return MISS;
   picked_ = map_->pick(x / 2, y / 2);
+  if (map_->iceland) return pickIceland(x, y);
   if (picked_ == PORTUGAL_ID) return PORTUGAL;
   if (visible_ && square(x - pinX_) + square(y - pinY_) < square(picked_ ? 14 : 28)) return PORTUGAL;
   return picked_ ? INSPECT : MISS;
@@ -229,7 +275,7 @@ Globe::Result Globe::pick(int x, int y, bool linkTap) {
 
 Globe::Result Globe::update(const Input& in, uint32_t) {
   if (!map_) return NONE;
-  bool linkTap = in.tapIn(visible_ ? 57 : 50, 28, visible_ ? 46 : 60, 23);
+  bool linkTap = map_->iceland ? in.tapIn(45, 120, 70, 23) : in.tapIn(visible_ ? 57 : 50, 28, visible_ ? 46 : 60, 23);
   if (in.pressed) { startLon_ = lon_; startLat_ = lat_; turning_ = false; }
   int dx = in.x - in.downX, dy = in.y - in.downY;
   if (in.down && (turning_ || square(dx) + square(dy) >= 9)) {
@@ -242,9 +288,38 @@ Globe::Result Globe::update(const Input& in, uint32_t) {
   return pick(in.x * 3 + 1, in.y * 3 + 1, linkTap);
 }
 
+namespace {
+void tag(const char* title, int x, int y, uint16_t color) {
+  const int w = std::min(font::textWidth(ukfont::FONT24, title), 280);
+  const int h = font::textHeight(ukfont::FONT24, title, w, -2);
+  gfx565::roundRect({x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8}, 9, INK);
+  font::textBox({&ukfont::FONT24, int16_t(w), int16_t(h), -2, font::Align::CENTER},
+                title, x - w / 2, y - h / 2, color);
+}
+}  // namespace
+
+void Globe::drawIceland() const {
+  if (islandVisible_ || visible_) {
+    int x = islandVisible_ ? islandX_ : pinX_, y = islandVisible_ ? islandY_ : pinY_;
+    int side = x < 240 ? 1 : -1;
+    const int radius = islandVisible_ ? 24 : 13;
+    gfx565::rect(side > 0 ? x + radius : x - 40, y - 2, 40 - radius, 4, CREAM);
+    if (islandVisible_) islandRing(x, y);
+    else {
+      gfx565::circle(x, y, 14, INK);
+      gfx565::circle(x, y, 11, CREAM);
+      gfx565::circle(x, y, 8, PICKED);
+    }
+    tag(islandVisible_ ? "Iceland" : "Portugal", x + side * 80, y, islandVisible_ ? GOLD : CREAM);
+  }
+  const char* hint = islandVisible_ ? "Tap the island" : lat_ < 36 ? "Drag down to go north" : "Drag to spin Earth";
+  tag(country() ? country() : hint, 240, 320, MINT);
+}
+
 void Globe::draw(uint32_t) const {
   if (!map_) return;
   map_->draw(picked_);
+  if (map_->iceland) return drawIceland();
   if (visible_) marker(pinX_, pinY_);
   link(visible_);
   north();

@@ -24,7 +24,12 @@ ordinal numbers. A run does not survive a restart. It identifies no person.
 | `scene`, `goal`, `mode` | Source scene and page, current journal lead and play mode. `new` starts at the cover, `resume` restores a save, `replay` leaves the saved trip untouched. |
 | `to`, `via`, `marks` | Destination and transition, with the **resulting** number of journal stamps (0–5). Earning the boat and balcony photographs gives one shared stamp. Both have distinct goals. |
 | `secs`, `miss`, `hints` | Whole elapsed seconds, background or unsupported map touches, and pulses showing available objects. A stroke that colors no new patch also counts as a miss. A touch can count as both a miss and a pulse. Never add the two. Time includes reading, pictures, idle time and automated test delays. |
-| `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early dismissal of a full illustration. |
+| `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early preview dismissals in Portugal and deliberate full-picture opens in Iceland. |
+
+Iceland uses scene IDs such as `ntart.0` and `nend.0`, with goals `iceland`,
+`falls` and `passengers`. Puzzle moves stay within a visit. Compare marks within
+the same chapter. A page transition to `nend.0` with a rise from four to five
+marks indicates completion. Returning from the album to the ending does not.
 
 Keep setup time and retries separate from reading and puzzles. The underlying
 goal and stamps stay with the trip. `card.0` means no mounted card, `card.1`

@@ -135,10 +135,13 @@ Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 ## The Wrong Island
 
 Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe and follow
-the clues to the right island. Each player’s progress stays on the board. Only the art,
+the clues to the right island. Choose **II · Iceland** on the title or in the menu
+to start [The Captain’s First Trip](docs/one-more-night/captain.md). Return via the
+journal, **Title screen**, then **Portugal**. Each chapter keeps its place on the
+board for each player. Only the art,
 animation and touch maps need the microSD card.
 
-Insert a writable **FAT32 microSD** with at least **12 MB free**. With Wi-Fi set up
+Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
 from GitHub, checks the copy on the card and opens the chapter automatically.
 Later visits work offline. A new edition needs space for another copy. The board

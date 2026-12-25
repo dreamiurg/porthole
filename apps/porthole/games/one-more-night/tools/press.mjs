@@ -29,6 +29,24 @@ export function prepare(c) {
     find('.compare').style.setProperty('--split','100%');
   }
   if(c.scene==='atlantic')hide('#lens svg');
+  if(c.name==='Cover'||c.name==='Menu'){
+    const b=document.createElement('button');
+    b.className='action center-action';
+    b.textContent='II · Iceland';
+    b.onclick=()=>{window.route='iceland'};
+    if(c.name==='Menu'){
+      find('.menu .grid').style.top='126px';
+      for(const key of document.querySelectorAll('.menu .grid button'))key.style.height='108px';
+      find('.menu .center-action').style.top='326px';
+      b.style.top='247px';
+    }else b.style.top='280px';
+    find('#hud').append(b);
+  }
+  if(c.name==='NorthText'){
+    const b=find('.choices button:last-child');
+    b.textContent='Go to Iceland';
+    b.onclick=()=>{window.route='iceland'};
+  }
   if(c.scene==='menu'||c.name==='Cover'){
     const b=document.createElement('button');
     b.className='key right';

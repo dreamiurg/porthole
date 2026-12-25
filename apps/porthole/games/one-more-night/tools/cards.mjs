@@ -2,7 +2,8 @@
 export const scenes='arrival letter favor lisbon cafe tram studio photo diary pieces tiles globe atlantic islands madalena deckhand ferry horta boat balcony caught harbour paint report rethink compare ending gift north menu journal pattern keepsake postcard reset'.split(' ');
 export const commands=[...scenes,'back','next','home','replay','resume','erase','swap','stripes','mountain',
   '@lisbon','@madalena','@horta','portLisbon','portMadalena','portHorta','portIslands',
-  'pinLisbon','pinMadalena','pinHorta','pinIslands','islandMadalena','islandHorta'];
+  'pinLisbon','pinMadalena','pinHorta','pinIslands','islandMadalena','islandHorta','iceland','portugal','reveal','title','again','album',
+  ...Array.from({length:10},(_,i)=>'choice'+i)];
 export const cards=[];
 const clues=['letter','tile','boat','balcony','mural','solved'];
 function card(name,scene,page=0,stage=0,opts={}) {
