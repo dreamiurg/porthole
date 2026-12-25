@@ -44,6 +44,7 @@ class Game final : public App {
   void ask();                        // the next question comes up
   void say(const char* text) { snprintf(said_, sizeof said_, "%s", text); }
   void hunt();
+  void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void pickOnGlobe();
   void guide();                      // after a first miss, while the globe is turned
   bool onWords() const;
@@ -55,6 +56,7 @@ class Game final : public App {
   void fact();
   void done();
   void tour();                       // a finished trip, once more from stop to stop
+  void howTo();
   void menu();
   void turnPage();
   void openStamp();

@@ -138,10 +138,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     case Screen::MENU: menu(); return;
     case Screen::COVER: case Screen::PAGE: turnPage(); return;
     case Screen::PLACE: again(); return;
-    case Screen::HOWTO:   // the globe sways behind the card: it turns
-      if (!globe_.moving()) globe_.go({{globe_.earth().lon() > 10 ? -8.f : 28.f, 20}, 1}, 1600);
-      if (in_.tap) show(Screen::HUNT);
-      return;
+    case Screen::HOWTO: howTo(); return;
     case Screen::HUNT: hunt(); return;
     case Screen::CLUES: clues(); return;
     case Screen::FOUND: stale_ = 2; if (ms_ - since_ >= FOUND_MS) show(Screen::FACT); return;
@@ -166,6 +163,11 @@ void Game::spin(uint32_t ms) {   // the globe, by a finger or by itself
   if (moving || globe_.moving() || in_.down || in_.released) stale_ = 2;
 }
 
+void Game::howTo() {   // the globe sways behind the card: it turns
+  if (!globe_.moving()) globe_.go({{globe_.earth().lon() > 10 ? -8.f : 28.f, 20}, 1}, 1600);
+  if (in_.tap) show(Screen::HUNT);
+}
+
 void Game::menu() {
   const int hit = which(view::MENU, tapped, in_);
   if (hit < 0 || globe_.dragged()) return;
@@ -176,10 +178,7 @@ void Game::menu() {
 void Game::hunt() {
   const Question& q = round_->now();
   if (q.way == Way::FLAG_IN_BAND) { pickFlag(); return; }
-  if (round_->glowing()) stale_ = 2;   // it goes on glowing
-  if (arrow_ || turned_) guide();
-  if (in_.down || *said_) touched_ = ms_;
-  if (ms_ - touched_ > IDLE_MS && q.way != Way::FLAG_ON_MAP) say("Drag to turn the globe");
+  help();
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (round_->zoomed() && tapped(in_, view::ZOOM_OUT)) {
     round_->zoomOut();
@@ -204,6 +203,13 @@ void Game::guide() {
   arrow_ = !s.front || hypotf(s.x - 240.f, s.y - 240.f) > 190;
   to_ = toward(globe_.earth().lon(), globe_.earth().lat(), p);
   say(arrow_ ? GO[(int)to_] : "You can see it now!");
+}
+
+void Game::help() {
+  if (round_->glowing()) stale_ = 2;   // it goes on glowing
+  if (arrow_ || turned_) guide();
+  if (in_.down || *said_) touched_ = ms_;
+  if (ms_ - touched_ > IDLE_MS && round_->now().way != Way::FLAG_ON_MAP) say("Drag to turn the globe");
 }
 
 void Game::pickOnGlobe() {
@@ -338,14 +344,13 @@ void Game::again() {
 
 int Game::light(uint8_t* lit) const {
   if (screen_ == Screen::PLACE) { lit[PLACES[place_].map] = LIT; return 1; }
-  if (!round_ || screen_ == Screen::MENU || screen_ == Screen::DONE || round_->over()) return 0;
+  if (screen_ != Screen::HUNT && screen_ != Screen::FOUND && screen_ != Screen::FACT) return 0;
   const Question& q = round_->now();
   const uint8_t shade = (ms_ / 350) % 2 ? GLOW : LIT;
   constexpr uint8_t APART[3] = {LIT, GLOW, LIT3};   // two that touch are still two
   int n = 0;
   auto set = [&](int place, uint8_t s) { lit[PLACES[place].map] = s; n++; };
   if (screen_ == Screen::FOUND || screen_ == Screen::FACT) set(q.place, screen_ == Screen::FOUND ? shade : (uint8_t)LIT);
-  else if (screen_ != Screen::HUNT) return 0;
   else if (q.way == Way::FLAG_ON_MAP) for (int i = 0; i < 3; i++) set(q.choice[i], round_->dimmed(i) ? (uint8_t)OUT : APART[i]);
   else if (q.way == Way::FLAG_IN_BAND) set(q.place, LIT);
   else if (round_->glowing()) set(q.place, shade);
