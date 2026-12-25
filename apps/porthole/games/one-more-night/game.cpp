@@ -73,7 +73,7 @@ void Game::debugPrint() {
   printf("Island %s goal=%s stamps=%u%s\n", screenName(), view().goal, view().marks, album_.late() ? " loading" : "");
 }
 void Game::load(bool forward) {
-  pressed_ = K::None;
+  pressed_ = aim_ = K::None;
   if (!album_.late()) asked_ = ms_;
   if (save_.north.active) return loadNorth(forward);
   forward_ = forward;
@@ -100,7 +100,7 @@ bool Game::fill() {
   }
   failed_ = !album_.load(card_, false);
   if (failed_) media_ = album_.status();
-  else if (!album_.late()) save_.north.active ? album_.anticipate(northPrediction()) : anticipate();
+  else if (!album_.late()) anticipate();
   return !failed_;
 }
 void Game::enter(const AppEnter& e) {
@@ -211,27 +211,50 @@ static K destination(const Trip& t, K k) {
 static K likelyChoice(C card, K largest) {
   switch (card) {
     case C::Cover: case C::ReplayTitle: return K::Next;
-    case C::StreetGuide: case C::Street: return K::Studio;
+    case C::Street: return K::Studio;
     case C::Report: return K::Ending;
-    case C::ReturnGuide: case C::ReturnStreet: return K::Report;
-    case C::Port: case C::Pico: return K::Ferry;
+    case C::ReturnStreet: return K::Report;
+    case C::Port: return K::Ferry;
     case C::Quay: return K::Boat;
     case C::Star: return K::Atlantic;
     case C::Rethink: return K::Ending;
     default: return largest;
   }
 }
+// The page a button opens, or Count when it opens none.
+Card Game::opens(K k) const {
+  if (save_.north.active) return northOpens(k);
+  if (k == K::None || k == K::Home || k == K::Replay || k == K::Erase || k >= K::Iceland) return C::Count;
+  Trip next = t();
+  if (k == K::Stripes || k == K::Mountain) next.detail = k == K::Stripes ? 1 : 2;
+  else navigate(next, destination(next, k));
+  return next.card(replay_);
+}
+// A press settles the guess. Its first frame lights the button, and the next ones read the page it opens.
+void Game::aim(const Input& in) {
+  if (aim_ == pressed_) {
+    if (aim_ != K::None) album_.prefetch();
+    return;
+  }
+  aim_ = pressed_;
+  const C next = opens(aim_);
+  if (next != C::Count && next != card_) album_.anticipate(next);
+  else if (aim_ == K::None && !in.tap) anticipate();   // slid off
+}
 void Game::anticipate() {
+  if (save_.north.active) return album_.anticipate(northPrediction());
   const auto scene = t().at.scene;
   if (scene == S::Journal) return;
   Trip next = t();
-  const K key = likelyChoice(card_, album_.primary());
   if (scene == S::Menu) next.back();
   else if (scene == S::Globe) next.go(S::Atlantic);
   else if (scene == S::Islands) next.travel(S::Horta);
   else if (interactive(card_) && card_ != C::Compare) next.solved();
-  else if (key != K::None && key < K::Iceland) navigate(next, destination(next, key));
-  else return;
+  else {
+    const C choice = opens(likelyChoice(card_, album_.primary()));
+    if (choice != C::Count) album_.anticipate(choice);
+    return;
+  }
   album_.anticipate(next.card(replay_));
 }
 
@@ -369,6 +392,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
   if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
+  aim(in);
   if (repeated(in, key)) return;
   if (in.tap && key != K::None) {
     remember(in, key);

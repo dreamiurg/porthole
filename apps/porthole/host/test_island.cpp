@@ -1121,6 +1121,55 @@ void detour() {
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
+// The street's guess is the shop. A press on the tram reads the tram while the finger is still down.
+void pressAims() {
+  Pack pack;
+  for (auto [card, color] : {std::pair{C::Tram, 0x1111}, {C::Studio, 0x3333}, {C::Street, 0x5555}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data()) + 160 * 80 + 20;
+  cells[int(Cmd::Studio)] = int(Cmd::Studio);
+  cells[int(Cmd::Next)] = cells[int(Cmd::Next) + 1] = int(Cmd::Next);
+  pack.index[int(C::StreetGuide)].taps = pack.compress(taps);
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Save s;
+  s.trip.clues = Trip::LETTER;
+  s.trip.at = {S::Lisbon, S::Lisbon, 0};
+  seal(s);
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  const int tram = 20 + int(Cmd::Tram);
+  idle();
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "lisbon.1") && !reads);   // Explore, not the shop behind it
+  idle();
+  c.step(true, tram, 80, 450);
+  CHECK(!reads);   // the button lights first
+  for (int i = 0; i < 4; ++i) c.step(true, tram, 80);
+  CHECK(reads);
+  c.step(true, 90, 150);
+  c.step(false, 90, 150);
+  idle();   // slid off: the shop again
+  c.press(Cmd::Studio);
+  CHECK(!strcmp(c.game.screenName(), "studio.0") && !reads);
+  c.press(Cmd::Back);
+  idle();
+  c.step(true, tram, 80, 450);
+  for (int i = 0; i < 4; ++i) c.step(true, tram, 80);
+  reads = 0;
+  c.step(false, tram, 80);
+  CHECK(!strcmp(c.game.screenName(), "tram.0") && !reads);
+  c.game.leave();
+}
+
 // Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.
 void migration() {
   Console c;
@@ -1432,6 +1481,7 @@ int main() {
   compactPages();
   badCompact();
   readAhead();
+  pressAims();
   prefetchControls();
   streamReads();
   streamOrder();

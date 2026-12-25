@@ -38,7 +38,21 @@ void Game::loadNorth(bool forward) {
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
   preview_ = forward && !album_.late() && album_.extra();
-  album_.anticipate(northPrediction());
+  anticipate();
+}
+
+Card Game::northOpens(Command k) const {
+  auto n = save_.north;
+  if (k == K::Menu) return C(unsigned(C::N_menu0) + n.act());
+  if (k == K::Album) return n.photos();
+  if (k == K::Resume) return n.card(retrying_);
+  if (k == K::Back && overlay_ == C::Count && n.at) { --n.at; return n.card(false); }
+  if (k < K::Choice0) return C::Count;
+  const unsigned index = unsigned(k) - unsigned(K::Choice0);
+  if (overlay_ != C::Count)
+    return overlay_ == n.photos() && index < 4 ? C(unsigned(C::N_print_pair) + index) : C::Count;
+  n.choose(index);
+  return n.card(retrying_ && n.at == save_.north.at);
 }
 
 Card Game::northPrediction() const {
@@ -169,6 +183,7 @@ void Game::northInput(const Input& in) {
 
 void Game::northPress(const Input& in, Command k) {
   if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  aim(in);
   if (!in.tap || k == K::None) return northPlay(in);
   remember(in, k);
   northTap(k);
