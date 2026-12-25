@@ -103,6 +103,7 @@ test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
 test_whereabouts_play_SRC := $(test_whereabouts_SRC)
+test_fifty_SRC := games/fifty/rules.cpp
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
 test_island_install_SRC := os/island_install.cpp os/asset_pack.cpp os/asset_reader.cpp
@@ -334,6 +335,8 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) games/pumpkin-hide-seek/tools/gpt_art.py --check
 	$(PY) games/whereabouts/tools/content.py --check
 	$(PY) games/whereabouts/tools/flags.py --check
+	$(PY) games/fifty/tools/test_states.py
+	$(PY) games/fifty/tools/states.py --check
 	$(PY) games/pets-club/tools/check_content.py
 	$(PY) games/pets-club/tools/check_books_uk.py
 	$(PY) games/pets-club/tools/check_learn.py
