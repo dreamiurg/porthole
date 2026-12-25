@@ -121,7 +121,7 @@ void Shell::update(uint32_t nowSec, uint32_t ms, const Input& in) {
 // hold the strip's.
 void Shell::layDown() {
   if (!faceDown_.step(in_, ms_) || !faceDownOn_ || !sys_ || sys_->status().state == shell::UP_DOWNLOADING) return;
-  if (screen_ == SH_APP) flushApp(true);
+  checkpoint();
   sleep_ = slept_ = true;
 }
 void Shell::render() {
