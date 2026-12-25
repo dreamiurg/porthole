@@ -32,7 +32,7 @@ class Game final : public App {
   void leave() override {}
   const char* screenName() const override;
   void debugPrint() override;
-  // "level<N>": a fresh deck on table N (1..10); "card<N>": one card's round; "right" / "wrong": pick that answer;
+  // "level<N>": a fresh deck on table N (2..10); "card<N>": one card's round (none with a 1); "right" / "wrong": pick that answer;
   // "slow": the known facts of 6x, 8x and 9x answered slowly last half (a fast round on offer)
   void debugCmd(const char* cmd) override;
   const Save& save() const { return save_; }
@@ -59,6 +59,7 @@ class Game final : public App {
   int paid_ = 0;          // the stars the last finished round paid, bonuses included
   bool home_ = false, dirty_ = false;
   uint8_t warmup_ = 0;   // AppEnter::warmup: a round of this many cards, then QUIZ_OVER (the shell goes back to its game)
+  uint8_t recent_[WARMUP_APART] = {};   // the last warm-ups' cards (deck.h, noteShort), kept from one to the next
   bool keep_ = false;   // a deck is stored that this build cannot read: it is left as it is until the kid answers a card
   // The answer page: its card (the round moves on as soon as the kid picks), its "k of 8", the four answers, the right
   // one's place, the kid's pick (-1 none yet) and when the page gives way to the next card.
@@ -77,8 +78,6 @@ class Game final : public App {
   void draw() const;
   void drawAnswer() const;
   void drawDone() const;
-  bool onesUp() const;
-  void drawOnes() const;   // a missed 1 x n or n x 1, as groups of dots
   void fastTime(char* t, size_t n) const;   // the done page's time against the best
   void slowDown();   // debugCmd("slow")
   uint32_t elapsed() const;   // a fast round's running time
