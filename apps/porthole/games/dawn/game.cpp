@@ -17,10 +17,8 @@ Save opened(const void* data, size_t len) {
   if (!os::save::mine(data, len, MAGIC, SAVE_VERSION, &head)) return {};
   constexpr size_t SIZES[] = {0, SAVE_V1_SIZE, SAVE_V2_SIZE, sizeof(Save)};
   if (head.version > SAVE_VERSION || len != SIZES[head.version]) return {};
-  uint8_t raw[sizeof(Save)]{};
-  memcpy(raw, data, len - sizeof(uint32_t));  // fields are only ever added in front of the crc
   Save s;
-  memcpy(&s, raw, sizeof s);
+  memcpy(&s, data, len - sizeof(uint32_t));  // fields are only ever added in front of the crc
   if (!good(s.book)) return {};
   if (!s.river.valid()) s.river = {};
   if (!s.marks.valid()) s.marks.river = 0;

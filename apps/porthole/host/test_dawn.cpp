@@ -161,10 +161,7 @@ struct Pair {
       slot.book.visited = 1 << start;
       seal(slot);
     }
-    const Profile kid{};
-    const SaveSlot blob = {&slot, sizeof slot};
-    AppEnter e{&kid, &kid, &blob, 1};
-    e.svc = ownLeft.svc(); a.enter(e);
+    load(0, &slot, sizeof slot);
     Save other;
     other.book.zone = ending ? BAKERY : start;
     other.book.visited = 1 << other.book.zone;
@@ -173,9 +170,7 @@ struct Pair {
       other.book.found[HEIGHTS] = 1 | FAMILY;
     }
     seal(other);
-    const SaveSlot second = {&other, sizeof other};
-    e.saves = &second;
-    e.svc = ownRight.svc(); b.enter(e);
+    load(1, &other, sizeof other);
     static uint16_t fb[gfx565::W * gfx565::H];
     gfx565::target(fb);
   }

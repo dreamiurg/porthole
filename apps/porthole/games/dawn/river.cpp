@@ -24,10 +24,6 @@ const Link* between(const River& r, int a, int b) {
   return nullptr;
 }
 
-bool open(const River& r, Block block) {
-  return block == OPEN || (block == SAND && r.high) || (block == BRIDGE && !r.high);
-}
-
 float along(const River& r) {
   const auto& p = reach(r).pools;
   return p[r.at].x + float(p[r.to].x - p[r.at].x) * r.ms / MOVE_MS;
@@ -45,8 +41,7 @@ void sail(River& r, uint32_t dt) {
   if (!before && touching(r)) {
     if (r.tide != (r.high ? 100 : 0)) { r.ms -= dt; return; }  // still rising or falling: hold short of it
     const Block block = between(r, r.at, r.to)->block;
-    if (!open(r, block)) {
-      r.bump = block == BOTH ? (r.high ? BRIDGE : SAND) : block;
+    if ((r.bump = stops(r, block))) {
       r.tries += r.tries < 255;
       if (block == BOTH) r.shut |= r.bump;
       r.ms = 0;
@@ -60,13 +55,17 @@ void sail(River& r, uint32_t dt) {
 }  // namespace
 
 const Reach& reach(const River& r) { return RIVER[r.board - 1]; }
+Block stops(const River& r, Block b) { return Block(b & (r.high ? BRIDGE : SAND)); }
+bool River::knocked() const { return bump && at != to; }
+bool River::gateAt(int x, int y) const { return board && !arrived() && x >= GATE.x && x < GATE.x + GATE.w && y >= GATE.y && y < GATE.y + GATE.h; }
 int waterline(const River& r, int bed) { return bed - 8 - r.tide * 9 / 100; }
 bool River::arrived() const { return board && at == to && at == reach(*this).last; }
 int River::kits() const { return board ? board - 1 + (board < BOARDS && at >= reach(*this).baby) : 0; }
 
-// Once the pair has met both the sand and the bridge of the closed way, the river shows the way back instead.
+// After that the river shows the way back instead.
+bool turnedBack(const River& r) { return r.shut == BOTH && r.at < 3; }
 bool ahead(const River& r, int pool) {
-  if (r.shut == BOTH && r.at < 3) return pool == (r.at == 2 ? 1 : 4);
+  if (turnedBack(r)) return pool == (r.at == 2 ? 1 : 4);
   return pool > r.at && between(r, r.at, pool);
 }
 
@@ -79,7 +78,7 @@ float hop(const River& r) {
 Pool house(const River& r) {
   const auto& p = reach(r).pools;
   float k = (float)r.ms / MOVE_MS;
-  if (r.bump && r.to != r.at) {
+  if (r.knocked()) {
     // Knock on it, rest there, then slide back to the pool.
     const float stop = fabsf(float(between(r, r.at, r.to)->x - p[r.at].x)) - REACH_X + 2;
     k = stop / abs(p[r.to].x - p[r.at].x);
@@ -101,7 +100,7 @@ void launch(River& r, int board) {
 }
 
 static void turnGate(River& r, Touch tap) {
-  if (abs(tap.x - 80) > 27 || tap.y < 105 || tap.y > 131) return;
+  if (!r.gateAt(tap.x, tap.y)) return;
   r.high = !r.high;
   if (r.at == r.to) r.bump = OPEN;
 }
@@ -191,14 +190,15 @@ void Game::embark() {
 
 void Game::riverTouch(const Input& in) {
   const River& r = state_.river;
-  if (!in.tap || buttonTouch(in)) return;
+  const int me = party_.selfIndex();
+  const bool picking = !r.board && (r.read & (1 << me));
+  const Job job = picking ? jobTouch(in, save_.job) : NO_JOB;  // these two also count a tap that wobbles
+  const bool gate = r.board && !r.arrived() && r.job[me] == SLUICE && ui::clicked(in, GATE);
+  if (picking ? !job : !in.tap && !gate) return;
+  if (buttonTouch(in)) return;
   const uint8_t tap = input_.tap + 1;
-  input_ = {(int16_t)in.x, (int16_t)in.y, AIM, tap};
-  if (!r.board && (r.read & (1 << party_.selfIndex()))) {
-    const Job job = jobAt(in.x, in.y, save_.job);
-    if (!job) return;
-    input_ = {job, 0, VOTE, tap};
-  }
+  if (job) input_ = {job, 0, VOTE, tap};
+  else input_ = {(int16_t)in.x, (int16_t)in.y, AIM, tap};
   party_.sendNow();
 }
 

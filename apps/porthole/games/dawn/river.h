@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "ui.h"
 
 namespace dawn {
 // The first River trip's marks. Nothing adds to them now, and every pair keeps the ones it earned.
@@ -14,6 +15,7 @@ struct Logbook {
 enum Job : uint8_t { NO_JOB, STEER, SLUICE };
 enum Block : uint8_t { OPEN, SAND, BRIDGE, BOTH };
 constexpr int BOARDS = 4;
+constexpr ui::Box GATE = {54, 105, 53, 27};
 
 // High water floats the house over sand, low water gets it under a bridge. Only the host advances this.
 struct River {
@@ -28,6 +30,8 @@ struct River {
   uint16_t ms;
   bool valid() const;
   bool arrived() const;
+  bool knocked() const;  // knocking on something right now
+  bool gateAt(int x, int y) const;
   bool home() const;   // the family has had its party, and a tap goes back to the valley
   int kits() const;    // baby beavers on the house
 };
@@ -43,6 +47,8 @@ struct Reach {
 };
 const Reach& reach(const River& r);
 int waterline(const River& r, int bed);
+Block stops(const River& r, Block b);  // the part of b this water does not get past
+bool turnedBack(const River& r);       // the pair has met both the sand and the bridge of the closed way
 
 struct Touch { int seat, x, y; };
 void launch(River& r, int board);
@@ -54,5 +60,5 @@ float hop(const River& r);          // a baby beaver jumping from the bank to th
 
 const char* riverView(const River& r, int me, int beat);
 const char* riverStory(const River& r, int me, Job last, int beat);
-Job jobAt(int x, int y, Job last);
+Job jobTouch(const Input& in, Job last);  // the card tapped just now
 }  // namespace dawn
