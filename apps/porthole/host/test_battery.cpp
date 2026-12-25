@@ -640,7 +640,80 @@ static void bootThenSag() {
   CHECK(usb.now().charging && usb.now().pct == percent(4000, F));
 }
 
+// The full learned with the glass lit (4065 mV): a full cell in the dark reads 4100, over it with no charger. It kept the
+// bolt through 9 h asleep (sleep sweep, seed 16242114), short naps, and hours awake in the dark.
+static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv) {   // woken 2 h later, dark; the cable then comes out
+  g.full(full);
+  g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 600, 3930, 0);
+  t = run(g, t, 300, 3990, 3);
+  CHECK(g.now().charging);
+  g.load(t, 0);
+  t = run(g, t, 10, 4042, 0);
+  g.sample(t + 7500, mv);
+  return t + 7500;
+}
+static void fullLearnedLit() {
+  Gauge night;
+  uint32_t t = chargedAsleepTo(night, 4065, 4102);
+  night.load(t, 100);
+  t = run(night, t + 10, 380, 4065, 0);
+  night.load(t, 0);
+  night.sample(t, 4090);
+  night.sample(t + 9 * 3600, 4100);   // 10 mV of noise is no rise
+  CHECK(!night.now().charging && night.now().pct == 100 && night.full() == 4065 && !night.learned());
+  Gauge naps;   // two minutes lit, twenty asleep, over and over: no nap long enough for a charge
+  t = chargedAsleepTo(naps, 4065, 4102);
+  for (int i = 0; i < 6; i++) {
+    naps.load(t, 100);
+    t = run(naps, t + 10, 120, 4060, 0);
+    naps.load(t, 0);
+    naps.sample(t, 4100);
+    t += 1200;
+    naps.sample(t, 4100);
+  }
+  CHECK(!naps.now().charging);
+  Gauge dark;   // kept awake in the dark
+  t = chargedAsleepTo(dark, 4065, 4102);
+  run(dark, t + 10, 1800, 4101, -0.05);
+  CHECK(!dark.now().charging);
+}
+// Still held by the charger, over any resting cell: a nap in a long taper keeps the bolt, whatever the full learned.
+static void napInTheTaper() {
+  const uint16_t fulls[] = {4065, 4100, 4120};
+  for (uint16_t full : fulls) {
+    Gauge g;
+    g.full(full);
+    g.load(1000000, 100);
+    uint32_t t = run(g, 1000000, 600, 4030, 0);
+    t = run(g, t, 1800, 4110, 1.2);
+    t = run(g, t, 1200, 4147, 0);
+    g.load(t, 0);
+    t = run(g, t, 10, 4149, 0);
+    g.sample(t + 2700, 4148);
+    CHECK(g.now().charging && g.now().pct == 99);
+  }
+}
+
+// The recorded charge at a softer brightness in use, 25 mV under it as its full is: the bolt holds through the taper.
+static void chargeOnSoft() {
+  const int n = sizeof CHARGE / sizeof CHARGE[0];
+  uint16_t soft[n];
+  for (int m = 0; m < n; m++) soft[m] = (uint16_t)(CHARGE[m] - 25);
+  Gauge g; got = 0;
+  g.full(4072);
+  g.load(1000000, 40);
+  uint32_t t = run(g, 1000000, 600, 3935, 0);
+  t = play(g, t, soft, 0, 37);
+  CHECK(g.now().charging && !got);
+  play(g, t, soft, 37, n);
+  CHECK(!g.now().charging && g.now().pct == 100);
+}
+
 int main() {
+  chargeOnSoft();
+  fullLearnedLit();
+  napInTheTaper();
   bootOnCharger();
   bootOnChargerThen();
   bootThenSag();
