@@ -349,7 +349,12 @@ void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {
   if (!f.agree) return;   // hostile air: surviving it with every save whole is the test
   for (auto& p : r.b) if (!p->off) p->write(r.t);
   const Book &a = r.b[0]->flash.book, &c = r.b[1]->flash.book;
-  const bool same = settled && !memcmp(&a, &c, sizeof a) && holds(a, all);
+  // Each write preserves local checkpoints. After pairing, both sides must have the union.
+  // The first ending belongs to the profile and can differ.
+  const auto& left = r.b[0]->flash.river;
+  const auto& right = r.b[1]->flash.river;
+  const bool same = settled && !memcmp(&a, &c, sizeof a) && holds(a, all) &&
+                    !memcmp(left.clear, right.clear, sizeof left.clear);
   if (chaos::trace() || !same) {
     say("either had", all); say("board 0", a); say("board 1", c);
     for (auto& p : r.b) fprintf(stderr, "  board %d ends on %s\n", p->who.id, p->off ? "no power" : p->g->screenName());
