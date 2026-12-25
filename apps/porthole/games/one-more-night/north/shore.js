@@ -57,8 +57,8 @@ function northHeart(ui) {
   shoreHit(button,'Heart light',[164,124,99,101],win);
   shoreHit(button,'Bench',[386,283,124,86],()=>{s.look='bench';redraw();});
   shoreHit(button,'Bakery',[55,231,87,138],()=>{s.look='bread';redraw();});
-  shoreHit(button,'Church',[343,149,94,108],()=>say('Twin towers above the town.'));
-  button('Clue',240,404,127,66,()=>say('Look for a traffic light.'));
+  shoreHit(button,'Church',[343,149,94,108],()=>say('Twin towers above the town.',281));
+  button('Clue',240,404,127,66,()=>say('Look for a traffic light.',281));
 }
 
 function northSightings(ui) {
@@ -74,7 +74,7 @@ function northSightings(ui) {
     button(place,x+side*82,y,125,66,()=>{
       if(i)s.south=true;
       else if(s.south)s.both=true;
-      else return say('Start where Inês saw her.');
+      else return say('Start where Inês saw her.',347);
       redraw();
     },found?'navy':'gold');
     shoreHit(button,'Pin '+place,[x,y,46,66],()=>root.querySelector('[aria-label="'+place+'"]').click());

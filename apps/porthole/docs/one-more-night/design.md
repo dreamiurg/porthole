@@ -72,6 +72,7 @@ without changing any content, start with the exact published ISL2 capture.
 When adding another chapter, extend the page boundaries in `split`,
 `directory` and the call to `compact`. Pass previous combined downloads (including `6f97592888e38f37`) and
 previous chapter data files as additional arguments. Omit standalone indexes.
+Cards hold the chapter files, so pass those of the latest release under their published names.
 Retain bases that players can upgrade from. Skipping a base means a larger
 download for those cards.
 

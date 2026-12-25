@@ -146,8 +146,9 @@ on the console, open **Island**. The first visit downloads the matching pictures
 from GitHub, checks the copy on the card and opens the chapter automatically.
 Later visits work offline. Both chapters install together. Updates reuse matching
 chapters on the card and can copy unchanged picture data from earlier releases.
-The combined download from 0.49.33 still opens offline. A card with the original
-Portugal download needs about **19.4 MB of Wi-Fi data** and **31 MB free** to
+After a firmware update that changes the pictures, open **Island** once with Wi-Fi.
+A card with the previous pictures downloads about **2.4 MB**. A card with the original
+Portugal download needs about **18.6 MB of Wi-Fi data** and **31 MB free** to
 install both chapters. Keep the old files for earlier firmware.
 
 If the transfer stops, check Wi-Fi and tap **Retry**. Completed files are checked

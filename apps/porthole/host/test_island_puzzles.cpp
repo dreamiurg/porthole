@@ -191,9 +191,24 @@ static void balcony() {
   f.draw();
   CHECK(frame[water] != dark && frame[water] != 0xffff);
   CHECK(f.tap(80, 137) == Puzzles::IDLE);
+  // The sun follows the finger between stops, then settles on the nearest one.
+  f.touch(true, 60, 28);
+  f.touch(true, 87, 28);
+  f.draw();
+  CHECK(frame[pos(262, 84)] == rgb888_to_565(0xffc047) && frame[pos(240, 84)] != rgb888_to_565(0xffc047));
+  f.touch(false, 87, 28);
+  f.draw();
+  CHECK(frame[pos(240, 84)] == rgb888_to_565(0xffc047));
   f.drag(80, 28, 108, 39);
   f.draw();
   CHECK(frame[water] == 0xffff && frame[pos(240, 280)] != 0xffff);
+  f.touch(true, 84, 139);
+  f.draw();
+  CHECK(frame[pos(240, 415)] == 0xc618);   // The shutter dims under a finger.
+  f.touch(true, 84, 120);
+  f.draw();
+  CHECK(frame[pos(240, 415)] == 0xffff);
+  f.touch(false, 84, 120);
   CHECK(f.tap(80, 137) == Puzzles::SOLVED);
 }
 
@@ -202,15 +217,19 @@ static void compare() {
   f.stats.open(pt_services_table(), 4, 0, {"compare", "photo", "new", 3});
   f.draw();
   CHECK(frame[pos(150, 222)] == 0xffff && frame[pos(330, 222)] == 0);
-  f.drag(80, 104, 140, 101);
+  const auto gold = rgb888_to_565(0xffca71);
+  f.drag(80, 104, 152, 101);
   f.draw();
-  CHECK(frame[pos(445, 222)] == 0xffff);
-  f.drag(135, 100, 20, 80);
+  CHECK(frame[pos(478, 222)] == 0xffff && frame[pos(456, 300)] == gold);   // The handle stays on its line.
+  f.drag(152, 104, 130, 104);   // It can be picked up again where it rests.
   f.draw();
-  CHECK(frame[pos(42, 222)] == 0);
+  CHECK(frame[pos(385, 222)] == 0xffff && frame[pos(400, 222)] == 0 && frame[pos(391, 300)] == gold);
+  f.drag(130, 100, 8, 80);
+  f.draw();
+  CHECK(frame[pos(4, 222)] == 0 && frame[pos(24, 300)] == gold);
   f.tap(80, 127);
   const auto* events = f.events();
-  CHECK(strstr(events, R"("inspect":2)"));
+  CHECK(strstr(events, R"("inspect":3)"));
   CHECK(strstr(events, R"("miss":1)"));
 }
 

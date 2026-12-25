@@ -36,7 +36,7 @@ class Puzzles {
   bool dragging_ = false;
   int lastCell_ = -1;
   uint16_t before_ = 0;
-  int focus_ = 1, grip_ = 240;
-  bool hint_ = false;
+  int focus_ = 1, grip_ = 240, slide_ = 0;
+  bool hint_ = false, pressed_ = false;
 };
 }  // namespace island

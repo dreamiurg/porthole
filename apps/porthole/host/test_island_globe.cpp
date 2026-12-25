@@ -2,8 +2,10 @@
 #include "host/check.h"
 #include <cstdio>
 #include <cstring>
+#include <utility>
 #include "games/one-more-night/globe.h"
 #include "games/one-more-night/globe_data.h"
+#include "games/one-more-night/north_cards.h"
 #include "games/one-more-night/north_map.h"
 #include "gfx565.h"
 #include "palette.h"
@@ -57,10 +59,15 @@ void atlas() {
 }
 
 void iceland() {
+  std::fill_n(pixels, 480 * 480, 0x1234);
   CHECK(globe.reset(true));
-  pixels[42 * 480 + 240] = pixels[116 * 480 + 80] = pixels[395 * 480 + 240] = 0;
   globe.draw(0);
-  CHECK(!pixels[42 * 480 + 240] && !pixels[116 * 480 + 80] && !pixels[395 * 480 + 240]);
+  auto baked = [](int x, int y) { return pixels[y * 480 + x] == 0x1234; };
+  for (const auto& [x, y] : {std::pair{240, 42}, {80, 116}, {240, 395}, {136, 395}, {343, 395}, {240, 362}, {240, 429}, {114, 116}, {366, 116}, {80, 150}})
+    CHECK(baked(x, y));
+  // Nothing baked shows through around the buttons or at the edge of the glass.
+  for (const auto& [x, y] : {std::pair{133, 395}, {347, 395}, {240, 358}, {136, 362}, {344, 430}, {119, 116}, {361, 116}, {80, 156}, {3, 219}})
+    CHECK(!baked(x, y));
   CHECK(tap(80, 15) == Globe::MISS);
   CHECK(tap(40, 75) == Globe::MISS);
   CHECK(tap(55, 49) == Globe::INSPECT && strcmp(globe.country(), "Portugal") == 0);
@@ -129,6 +136,21 @@ void labels() {
     CHECK(gfx565::inCircle(391, 367 + h / 2));
   }
 }
+
+// The font has only the accents that the hints use.
+void hints() {
+  for (const auto& hint : island::north::hints) {
+    for (const char* p = hint.text; *p;) {
+      const uint8_t c = *p++;
+      uint32_t code = c;
+      if (c >= 0xe0) { code = (c & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63); p += 2; }
+      else if (c >= 0xc0) code = (c & 31) << 6 | (*p++ & 63);
+      CHECK(font::glyphIndex(ukfont::FONT24, code));
+    }
+    const int half = font::textWidth(ukfont::FONT24, hint.text) / 2 + 10;
+    CHECK(hint.y < 150 || (half < 205 && gfx565::inCircle(240 + half, hint.y + 19)));
+  }
+}
 }  // namespace
 int main() {
   gfx565::target(pixels);
@@ -137,5 +159,6 @@ int main() {
   ducks();
   road();
   labels();
+  hints();
   printf("test_island_globe: %d checks passed\n", checks);
 }
