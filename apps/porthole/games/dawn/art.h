@@ -26,7 +26,7 @@ struct Tile {
 };
 
 void grove(int scroll = 0);
-void landscape(const World& world, int left, int top);
+void landscape(const World& world, int left, int top, bool lit);
 void token(int kind, int x, int y);
 void hero(int seat, int x, int y, bool step);
 void deer(int x, int y, bool awake);

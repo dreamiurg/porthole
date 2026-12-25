@@ -251,3 +251,9 @@ date = "2026-12-24"
 game = "one-more-night"
 size = "big"
 text = "Sail to Iceland!"
+
+[[news]]
+date = "2026-12-24"
+game = "dawn"
+size = "big"
+text = "Six quests together!"

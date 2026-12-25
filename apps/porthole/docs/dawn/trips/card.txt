@@ -1,0 +1,56 @@
+t 18
+s start
+p do tap 96 135
+t 17
+s picker2
+p do tap 96 135
+t 17
+s picker3
+p do tap 96 135
+t 17
+s picker4
+p do tap 56 71
+t 21
+s dawn
+b do tap 52 114
+t 30
+s waiting
+a do tap 46 111
+t 20
+s together
+t 95
+s countdown
+t 66
+s landed
+a do tap 32 41
+t 10
+b do tap 37 36
+t 19
+s picker
+a do tap 111 56
+t 20
+s picked
+b do tap 113 53
+t 17
+s quest
+a do tap 126 57
+b do tap 53 81
+t 60
+s crossing
+a do tap 127 110
+b do tap 113 82
+t 74
+s swap
+a do tap 108 82
+b do tap 35 53
+t 73
+s duck
+a do tap 48 82
+b do tap 36 109
+t 78
+s Hfin
+t 102
+s Hreturn
+p do tap 125 36
+t 17
+s Hmap

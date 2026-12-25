@@ -1,0 +1,298 @@
+t 18
+s start
+p do tap 96 135
+t 17
+s picker2
+p do tap 96 135
+t 17
+s picker3
+p do tap 96 135
+t 17
+s picker4
+p do tap 56 71
+t 21
+s dawn
+b do tap 52 114
+t 31
+s waiting
+a do tap 46 111
+t 23
+s together
+t 104
+p down 80 82
+t 46
+p up
+t 11
+s enter
+p do tap 35 38
+t 22
+s menu
+a do tap 109 52
+b do tap 111 83
+t 18
+s wrongpick
+b do tap 108 58
+t 4
+p do tap 59 48
+t 21
+s H0
+b do tap 108 78
+t 23
+s Hwrong
+b do tap 52 81
+b do tap 49 80
+t 43
+s Hsolo
+a do tap 124 53
+t 24
+s H1
+t 50
+s H2
+b do tap 52 81
+t 27
+s Hcross1
+t 55
+s Hturn2
+a do tap 127 108
+b do tap 108 84
+t 27
+s Hcross2
+t 52
+s Hswitch
+a do tap 108 81
+b do tap 35 57
+t 28
+s Hcross3
+t 44
+s Hturn4
+a do tap 48 81
+b do tap 36 108
+t 76
+s Hfin
+t 102
+s Hreturn
+p do tap 39 38
+t 18
+s Spick
+p do tap 50 83
+t 18
+s S0
+a do tap 121 58
+b do tap 30 57
+t 24
+s Swrong
+b do tap 30 110
+t 37
+s Sfix
+t 29
+s S2
+b do tap 29 53
+t 39
+s Ssolo
+a do tap 127 106
+t 5
+b do tap 30 111
+t 30
+s Spull
+b do tap 28 53
+t 47
+s Sswap
+a do tap 127 56
+t 25
+s Sglass
+b do tap 34 54
+t 34
+s S4
+b do tap 33 110
+t 14
+s Searly
+a do tap 128 106
+t 32
+s S4late
+t 28
+s Sfin
+t 107
+s Sreturn
+p do tap 80 10
+t 20
+s Quexit
+a down 80 11
+t 9
+a move 70 50
+t 19
+a up
+t 6
+s Qcancel
+p down 80 12
+t 39
+p up
+t 15
+s Quit
+p do tap 80 10
+t 19
+s Qlauncher
+p do tap 56 72
+t 19
+p do tap 49 110
+t 18
+s Qreopen
+t 163
+s Qworld
+p do tap 124 36
+t 20
+s Qmap
+p do tap 81 12
+t 19
+p do tap 37 37
+t 19
+s Qbel
+p do tap 108 85
+t 20
+s M0
+a do tap 80 80
+t 14
+b do tap 42 100
+t 28
+s Msolo
+a do tap 42 101
+t 27
+s Mwrong
+a do tap 126 57
+t 26
+s Mmatch
+t 24
+s M2
+a do tap 41 53
+b do tap 80 102
+t 43
+s Mswap
+t 33
+s M3
+a do tap 118 100
+b do tap 125 57
+t 51
+s M4
+a do tap 39 106
+b do tap 78 56
+t 48
+s M4pair
+t 25
+s Mfin
+t 108
+s Mback
+p do tap 36 35
+t 18
+s Echoose
+a do tap 80 112
+b do tap 48 108
+t 14
+s Egap
+a do tap 56 113
+t 18
+s E0
+a do tap 33 80
+b do tap 127 110
+t 23
+s E1
+a do tap 64 78
+t 16
+s Egem
+a do tap 47 47
+t 24
+s Eghost
+t 45
+s Eask
+b do tap 127 109
+t 23
+s Ewrong
+b do tap 98 111
+t 20
+s Efix
+t 47
+s E2
+a do tap 35 50
+b do tap 128 81
+t 16
+s Eearly
+b do tap 98 82
+t 17
+s Ewalk
+b do tap 111 51
+t 24
+s Eghost2
+t 42
+s Epads
+t 21
+s Epads2
+a do tap 112 106
+b do tap 112 111
+t 35
+s Ewrongside
+a do tap 47 107
+t 27
+s Efin
+t 93
+s Eback
+p do tap 36 34
+t 21
+s Gchoose
+p do tap 108 112
+t 18
+s G0
+a do tap 35 50
+b do tap 36 110
+t 38
+s Grings
+b do tap 33 49
+t 39
+s G1
+b do tap 34 84
+t 38
+s Gsolo
+a do tap 129 107
+t 51
+s G2
+a down 124 107
+t 4
+a move 86 110
+t 4
+a move 33 112
+t 10
+a up
+t 45
+s Gswap
+a do tap 124 108
+b do tap 123 83
+t 47
+s G3
+a do tap 35 112
+b do tap 121 50
+t 44
+s Gwrong
+a do tap 124 52
+b do tap 38 110
+t 49
+s G4
+b do tap 124 109
+t 65
+s G5
+a do tap 123 68
+t 70
+s G5solo
+b do tap 34 66
+t 14
+s Gjump
+t 12
+s G5pair
+t 55
+s Gfin
+t 50
+s Gback
+p do tap 122 34
+t 21
+s Gmap
+p do tap 79 12
+t 18
+p do tap 35 35
+t 19
+s Gpick

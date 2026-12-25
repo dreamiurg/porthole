@@ -86,9 +86,9 @@ static void scrolling() {
     const World& w = world((Zone)z);
     for (int y = -TILE; y < w.height * TILE; y += 3 * TILE)
       for (int x = -TILE; x < w.width * TILE; x += 3 * TILE) {
-        art::landscape(w, x - 1, y - 1);
+        art::landscape(w, x - 1, y - 1, z == VILLAGE);
         memcpy(before, gfx::fb, sizeof before);
-        art::landscape(w, x, y);
+        art::landscape(w, x, y, z == VILLAGE);
         for (int j = 0; j < gfx::H - 1; ++j)
           assert(!memcmp(before + (j + 1) * gfx::W + 1, gfx::fb + j * gfx::W, gfx::W - 1));
       }
@@ -190,13 +190,117 @@ struct Pair {
     a.render(); b.render();
   }
   void both(const char* screen) {
+    if (strcmp(a.screenName(), screen) || strcmp(b.screenName(), screen)) {
+      fprintf(stderr, "expected %s got %s %s\n", screen, a.screenName(), b.screenName());
+      a.debugPrint(); b.debugPrint();
+    }
     assert(!strcmp(a.screenName(), screen) && !strcmp(b.screenName(), screen));
   }
-  // Follow only the visible star. A shortcut through the wrong door loops forever.
-  void followStar() {
+  void tap(int seat, int x, int y, int frames = 35) {
+    tick(3, seat, x, y);
+    tick(frames);
+  }
+  void rescue(int carrier) {
     tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
     both("dawn_play");
+    tap(2, 80, 48, 60);
+    for (int i = 0; i < 4; ++i) tap(2, 80, 33);
+    tap(carrier, 80, 86);
+    tap(1 - carrier, carrier ? 128 : 32, 81);
+    tap(carrier, carrier ? 106 : 54, 49, 80);
+    tap(0, 44, 82);
+    tap(1, 116, 82, 220);
+    // At each bend going the same way must leave the pair safely waiting.
+    for (int bend = 0; bend < 3; ++bend) {
+      const int low = (carrier + bend) % 2;
+      tap(2, 80, 115, 155);
+      // The visible bend counter must still show exactly the crossings we earned.
+      for (int dot = 0; dot < 3; ++dot)
+        assert(gfx::fb[29 * gfx::W + 68 + dot * 12] == (dot < bend ? art::SUN : art::SLATE));
+      tap(low, 80, 115);
+      tap(1 - low, 80, 50, 155);
+    }
+    tap(0, 34, 82, 145);  // one child pulling cannot break the crust
+    for (auto book : {saved(a), saved(b)}) assert(book.zone == BAKERY && bells(book) == 0);
+    tap(1, 126, 82, 160);
+    for (auto book : {saved(a), saved(b)})
+      assert(book.zone == VILLAGE && bells(book) == 1 && has(book, BAKERY, 2));
+  }
+  void mixedRescue() {
+    tick(18); tap(0, 50, 110); tap(1, 110, 110, 200);
+    both("dawn_play");
+    auto tilt = [&](int x, int y, int frames) {
+      input[1].gx = x; input[1].gy = y; input[1].gz = -940;
+      tick(frames);
+      input[1] = {};
+      tick(18);
+    };
+    input[1].gy = -345; input[1].gz = -940;
+    for (int i = 0; i < 4; ++i) tap(0, 80, 32, 19);
+    input[1] = {};
+    tick(25);
+    tap(0, 80, 86);
+    tilt(0, -345, 14);
+    tilt(-345, 0, 48);
+    tap(0, 54, 49, 85);
+    tap(0, 40, 82);
+    tilt(345, 0, 180);
+    tap(0, 38, 120);
+    tilt(345, -20, 105);  // horizontal lean with a little vertical jitter
+    assert(gfx::fb[29 * gfx::W + 68] == art::SLATE);
+    for (int d : {1, -1, 1}) {
+      tap(0, 38, 85 + d * 35);
+      tilt(0, -345 * d, 155);
+    }
+    tap(0, 34, 82);
+    tilt(345, 0, 150);
+    assert(bells(saved(a)) == 1 && bells(saved(b)) == 1);
+  }
+  void duo(int x, int y, int u, int v, int wait = 72) {
+    tap(0, x, y, 1);
+    tap(1, u, v, wait);
+  }
+  void clearTrip(Zone z) {
+    tick(16);
+    switch (z) {
+      case WOODS:
+        duo(51, 80, 126, 54); duo(109, 80, 125, 111);
+        duo(33, 55, 110, 80); duo(33, 110, 51, 80);
+        break;
+      case RUINS:
+        duo(30, 110, 124, 54); duo(30, 54, 124, 110);
+        duo(36, 54, 130, 54); duo(36, 110, 130, 110);
+        break;
+      case MINE:
+        duo(120, 52, 120, 104);  // The prop must face the shaft across the seam.
+        tap(0, 40, 52, 39); tick(24);
+        duo(120, 52, 80, 104, 50); tick(51);
+        duo(40, 104, 40, 52); duo(120, 104, 80, 52, 48);
+        tick(10); tick(24);
+        break;
+      case ECHO:
+        duo(32, 80, 128, 110); tap(0, 64, 80); tap(0, 48, 49, 105);
+        // A missed ghost comes around again without restarting the route.
+        both("dawn_echo");
+        tap(1, 96, 110, 92);
+        duo(64, 49, 96, 80); tap(1, 128, 80); tap(1, 112, 49, 105);
+        duo(48, 110, 112, 110);
+        break;
+      case LAKE:
+        duo(36, 110, 36, 50); duo(124, 110, 36, 82); tap(0, 36, 110, 60);
+        duo(124, 82, 124, 110); duo(124, 50, 36, 110); tap(1, 124, 110, 60);
+        duo(124, 68, 36, 68, 45);
+        break;
+      default: assert(false);
+    }
+    tick(110);
+    both("dawn_play");
+    for (auto book : {saved(a), saved(b)}) assert(has(book, z, 2));
+  }
+  // After the rescue, follow only the star. A shortcut through the wrong door loops forever.
+  void followStar() {
     for (int step = 0; step < 450; ++step) {
+      if (strcmp(a.screenName(), "dawn_play")) clearTrip(saved(a).zone);
       Cell tap = {-1, -1};
       for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
         auto* p = gfx::fb + y * gfx::W + x;
@@ -209,6 +313,28 @@ struct Pair {
     }
     for (auto book : {saved(a), saved(b)})
       assert(bells(book) == 6 && book.zone == HOLLOW && has(book, HOLLOW, FOOD));
+  }
+  void vote() {
+    tick(18); tap(0, 50, 110); tap(1, 50, 110, 200);
+    tap(2, 124, 35, 2); tap(2, 124, 35);
+    both("dawn_map");
+    tap(2, 80, 12);
+    tap(2, 36, 44, 2); tap(2, 36, 44);
+    both("dawn_trips");
+    duo(110, 55, 50, 84);
+    both("dawn_trips");
+    tap(1, 110, 55);
+    both("dawn_house");
+    tap(0, 51, 80, 120);
+    assert(!bells(saved(a)) && !bells(saved(b)));
+    clearTrip(WOODS);
+    tap(2, 36, 35); tap(2, 110, 55);
+    // Replay keeps each animal and trades jobs. A second win cannot mint a bell.
+    duo(126, 54, 51, 80); duo(125, 111, 109, 80);
+    duo(110, 80, 33, 55); duo(51, 80, 33, 110);
+    tick(110);
+    both("dawn_play");
+    tick(25, 0, 80, 12); tick(25);
   }
   unsigned mapView() {
     tick(3, 0, 124, 35); tick(20);
@@ -401,6 +527,8 @@ static void visits() {
   assert(strstr(body, "Grove") && strstr(body, "dawn_walk"));
   assert(peak(body, "\"new_finds\":") == 2 && peak(body, "\"new_bells\":") == 0);
   steering(q);
+  Pair(false).vote();
+  assert(peak(drain(q), "\"new_bells\":") == 1);
   levelChange(q);
   Pair(false).play(false);
   const char* trip = drain(q);
@@ -421,7 +549,11 @@ int main() {
   grove();
   scrolling();
   valley();
-  Pair(false).followStar();
+  Pair(false).rescue(1);
+  Pair(false, BAKERY).mixedRescue();
+  Pair story(false);
+  story.rescue(0);
+  story.followStar();
   Pair(false).cancelControls();
   Pair(false, HEIGHTS).doors();
   visits();

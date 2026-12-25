@@ -1,0 +1,133 @@
+t 22
+s start
+p do tap 96 133
+t 17
+s page2
+p do tap 95 132
+t 17
+s page3
+p do tap 100 137
+t 17
+s page4
+p do tap 57 74
+t 21
+s opening
+b do tilt 0 0 -1000
+a do tap 55 111
+b do tap 114 110
+t 49
+s paired
+t 127
+s village
+a do tap 81 46
+b do tilt -83 -340 -940
+t 19
+s bakery
+b do tilt 0 0 -1000
+t 28
+s chase
+a do tap 81 33
+b do tilt -25 -306 -950
+t 25
+s star
+a do tap 77 30
+t 23
+s follow
+a do tap 80 34
+t 25
+s north
+a do tap 80 34
+t 16
+s close
+b do tilt 0 0 -1000
+t 13
+a do tap 83 88
+t 20
+s honey
+b do tilt 304 -163 -940
+t 12
+s stump
+b do tilt 0 0 -1000
+t 19
+s ready
+a do tap 54 49
+t 23
+s wrong
+a do tap 109 41
+t 20
+s recover
+t 10
+s approach
+t 17
+s clearing
+a do tap 43 83
+b do tilt 220 -270 -935
+t 13
+s spread
+b do tilt 0 0 -1000
+t 13
+s wait
+a do tap 39 87
+t 14
+s net
+t 23
+s river
+a do tap 40 112
+b do tilt 23 294 -948
+t 31
+s wrong_bank
+a do tap 42 54
+t 26
+s clear1
+t 94
+s next
+a do tap 37 119
+b do tilt -21 -340 -940
+t 26
+s clear2
+t 118
+s final_rock
+a down 33 54
+b do tilt 45 280 -960
+t 44
+s clear3
+t 85
+s pull
+a up
+b do tilt 0 0 -1000
+t 17
+s released
+a do tap 32 89
+b do tilt 325 22 -940
+t 23
+s deer
+b do tilt 0 0 -1000
+t 88
+s home
+t 27
+p do tap 124 34
+t 17
+s map
+p do tap 80 12
+t 21
+s village_return
+a down 79 11
+t 7
+a move 59 43
+a up
+t 20
+s cancel
+a down 78 12
+t 41
+a up
+t 30
+s exit
+p do tap 55 111
+t 185
+s resume
+p do tap 125 34
+t 17
+s resume_map
+p do tap 81 11
+t 19
+s resting

@@ -1,0 +1,403 @@
+t 18
+s start
+p do tap 96 135
+t 17
+s picker2
+p do tap 96 135
+t 17
+s picker3
+p do tap 96 135
+t 17
+s picker4
+a do tap 102 74
+b do tap 57 70
+t 30
+s which
+a do tap 80 11
+b do tap 50 113
+t 21
+s startBo
+a do tap 57 72
+t 18
+a do tap 50 112
+t 21
+s paired
+t 44
+s pairheld
+a do tap 79 129
+t 70
+p down 80 72
+t 36
+s pairfirst
+p up
+t 14
+s pairup
+a do tap 30 38
+b do tap 80 46
+t 23
+s onlybell
+a do tap 106 55
+b do tap 35 35
+t 18
+s pickedA
+b do tap 97 79
+t 21
+s disagree
+b do tap 112 57
+t 7
+s H0
+t 25
+s H1
+a do tap 61 47
+b do tap 80 46
+t 14
+s Hbubble
+b do tap 108 83
+t 19
+s Hwrong
+b do tap 51 83
+t 17
+s Hcenter
+b do tap 49 82
+t 23
+s Hleft
+p do tap 110 90
+t 14
+s Hnext
+t 13
+s H2
+a do tap 126 110
+b do tap 112 82
+t 22
+s Hboth
+t 45
+s H3
+a do tap 48 81
+t 50
+s Hsolo
+a do tap 110 82
+t 21
+s Hcorrect
+b do tap 34 52
+t 24
+s HsoloOK
+t 40
+s H4
+a do tap 52 78
+b do tap 31 111
+t 30
+s H4cross
+t 42
+s Hfin
+p do tap 82 55
+t 46
+s Hreturn
+t 55
+s Hreturn2
+a do tap 124 35
+b do tap 36 35
+t 21
+s Hmap
+a do tap 80 11
+b do tap 52 83
+t 20
+a do tap 38 37
+t 18
+s Spick
+a do tap 57 82
+t 20
+s S0
+a do tap 124 56
+b do tap 30 56
+t 25
+s Swrong
+b do tap 29 105
+t 18
+s Sdown
+t 15
+s Shold
+t 23
+s Safter
+b do tap 29 53
+t 25
+s Ssolo
+t 39
+s SsoloWait
+a do tap 126 112
+t 4
+b do tap 32 104
+t 14
+s Slost
+t 20
+s Slost2
+b do tap 29 50
+t 35
+s Ssaved
+t 37
+s S3
+a do tap 125 54
+a do tap 130 57
+t 18
+s S3up
+b do tap 38 111
+t 24
+s S3wrong
+a do tap 131 57
+t 33
+s S3up2
+b do tap 35 55
+t 15
+s S3up3
+t 22
+s S4
+a do tap 127 103
+b do tap 31 108
+t 25
+s S4tap
+t 23
+s Sfin
+t 108
+s Sback
+p do tap 79 12
+t 21
+s Quit
+a down 80 11
+t 8
+a move 81 44
+t 30
+a up
+t 7
+s Cancel
+p down 80 11
+t 37
+s Hold
+p up
+t 15
+s Held
+p do tap 81 12
+t 21
+s Launch
+p do tap 55 70
+t 20
+p do tap 54 112
+t 19
+s Reopening
+t 158
+s Resume
+p do tap 124 35
+t 18
+s Remap
+p do tap 81 12
+t 16
+p do tap 35 37
+t 16
+s ReBell
+p do tap 106 85
+t 22
+s M0
+a do tap 80 82
+t 15
+s Mpanda
+a do tap 41 61
+t 15
+s Mguess
+b do tap 125 104
+t 19
+s Mrock
+t 24
+s Mwait
+b do tap 120 102
+a do tap 40 53
+t 20
+s Mpair
+a do tap 81 103
+b do tap 121 55
+t 26
+s Mself
+b do tap 82 105
+t 35
+s Msolo
+a do tap 116 58
+t 17
+s Mdig
+t 25
+s M3
+t 24
+s M3go
+a do tap 40 103
+b do tap 39 59
+t 29
+s M4
+t 20
+s M4wait
+a do tap 116 91
+b do tap 87 55
+t 43
+s M4pair
+t 24
+s Mfin
+t 104
+s Mback
+p do tap 35 36
+t 18
+s Echoose
+a do tap 80 110
+b do tap 50 111
+t 8
+s Egap
+a do tap 56 110
+t 13
+s E0
+a do tap 64 81
+t 16
+s Estar
+b do tap 98 110
+t 15
+s Eleaf
+t 13
+s Eleaf2
+a do tap 34 78
+t 17
+s Eboth
+b do tap 127 111
+t 18
+s Estar2
+a do tap 48 50
+t 20
+s Egem
+t 20
+s Eghost
+b do tap 98 108
+t 27
+s Ewrong
+t 20
+s E2
+b do tap 95 84
+t 15
+b do tap 126 80
+t 18
+s Epath
+b do tap 110 49
+t 20
+s Epath2
+a do tap 34 51
+t 22
+s Ebad
+t 32
+s Ebad2
+a do tap 64 52
+t 17
+s Eright
+t 30
+s Eend
+t 25
+s Eafter
+a do tap 111 112
+t 27
+s Eother
+b do tap 109 106
+t 26
+s Ebothend
+t 45
+s Efin
+a do tap 45 107
+t 24
+s Efinish
+t 52
+s Efinish2
+t 57
+s Eback
+p do tap 36 36
+t 17
+s Gchoose
+p do tap 107 111
+t 20
+s G0
+a do tap 35 50
+b do tap 36 112
+t 20
+s Grings
+t 22
+s Grings2
+b do tap 39 48
+t 22
+s Ghigh
+t 32
+s Gnext
+b do tap 34 87
+t 47
+s Gsolo
+a do tap 133 107
+t 22
+s Gright
+t 25
+s G3
+a down 124 107
+t 4
+a move 83 110
+t 4
+a move 33 113
+t 9
+a up
+t 24
+s Gdrag
+t 39
+s G4
+a do tap 120 107
+b do tap 123 83
+t 26
+s G4tap
+t 25
+s G4tap2
+a do tap 35 116
+b do tap 120 53
+t 43
+s G4ring
+a do tap 122 50
+b do tap 36 110
+t 47
+s G4right
+b do tap 128 114
+t 25
+s G4pulled
+t 35
+s G5
+a do tap 123 68
+t 70
+s G5solo
+b do tap 34 66
+t 24
+s G5pair
+t 55
+s Gfin
+t 50
+s Gback
+p do tap 123 36
+t 20
+s Gmap
+p do tap 80 11
+t 17
+p down 80 11
+t 45
+p up
+t 14
+s Gquit
+p do tap 81 10
+t 22
+s Glauncher
+p do tap 57 70
+t 21
+p do tap 50 110
+t 179
+s Gresume
+p do tap 124 35
+t 19
+s GreMap
+p do tap 82 11
+t 17
+p do tap 35 38
+t 17
+s GreBell
+p do tap 110 111
+t 19
+s R0

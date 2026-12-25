@@ -25,12 +25,14 @@ struct Pact { friend auto member(Pact); };
 struct View { friend auto member(View); };
 struct Way { friend auto member(Way); };
 struct GameByte { friend auto member(GameByte); };
+struct Valid { friend auto member(Valid); };
 template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
 template struct Open<Shown, &Game::state_>;
 template struct Open<Pact, &Game::party_>;
 template struct Open<View, &Game::camera>;
 template struct Open<Way, &Game::waypoint>;
 template struct Open<GameByte, &party::Party::game_>;
+template struct Open<Valid, &Game::valid>;
 
 struct Figures {   // all uint64_t: --keep-going adds a child's to the total word by word
   chaos::Stats air;
@@ -81,6 +83,10 @@ struct Sight {
   uint16_t epoch;
   uint8_t zone, phase;
   int x, y, hero[4];
+  uint16_t ms, hold, reversed;
+  uint8_t stage, step, choice, flags;
+  uint16_t roll;
+  uint8_t xBun, yBun, lure, gate;
   bool operator==(const Sight&) const = default;
 };
 
@@ -118,7 +124,7 @@ struct Board {
   const Book& book() const { return ((*g).*member(Shown{})).book; }
   const party::Party& party() const { return (*g).*member(Pact{}); }
   bool on(const char* screen) const { return !off && !strcmp(g->screenName(), screen); }
-  bool playing() const { return on("dawn_play") || on("dawn_map") || on("dawn_tale"); }
+  bool playing() const { return !off && !on("dawn_pick") && !on("dawn_pair") && !on("dawn_won"); }
 
   void boot(uint32_t t) {
     g = std::make_unique<Game>();
@@ -155,11 +161,33 @@ struct Board {
     py = (int)std::clamp(y, 24.f, 128.f);
   }
 
+  Point aim(int me, Point self) {
+    const auto& s = (*g).*member(Shown{});
+    using Phase = decltype(s.phase);
+    switch (s.phase) {
+      case Phase::FIELD: {
+        const Cell way = ((*g).*member(Way{}))();
+        return way.x < 0 ? self : center(way);
+      }
+      case Phase::HONEY: return {80, 86};
+      case Phase::CHASE: return me == s.bun.lure ? Point{54, 49} : Point{32, 81};
+      case Phase::NET: case Phase::PULL: return {me ? 126.f : 34.f, 82};
+      case Phase::RIVER: return {self.x, rng.pct(50) ? 50.f : 116.f};
+      case Phase::TRIAL: return {rng.pct(50) ? 35.f : 125.f, rng.pct(50) ? 50.f : 110.f};
+      default: return goal(me, std::min<int>(s.hero[me].done, STAGES - 1));
+    }
+  }
+
   // In the valley: mostly after the guide's star, sometimes anywhere, now and then the map or a brush on Back.
   void walk() {
     const auto& s = (*g).*member(Shown{});
     const int me = std::max(0, party().selfIndex());
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
+    if (on("dawn_trips")) {
+      if (rng.pct(30)) tap(109, 54);
+      else { press = 3; px = 80; py = 12; }
+      return;
+    }
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
       if (rng.pct(30)) tap(59, 130); else tap(80, 60);
       return;
@@ -167,9 +195,7 @@ struct Board {
     const uint32_t odd = rng.below(100);
     if (odd < 3) { tap(124, 35); return; }
     if (odd < 5) { press = 5; px = 80; py = 12; return; }
-    const Cell way = ((*g).*member(Way{}))();
-    Point to = way.x < 0 ? self : center(way);
-    if (s.phase) to = goal(me, std::min<int>(s.hero[me].done, STAGES - 1));
+    Point to = aim(me, self);
     if (rng.pct(20)) to = {self.x + (float)rng.below(121) - 60, self.y + (float)rng.below(121) - 60};
     if (!tilted) { tap(to.x - view.x, to.y - view.y); return; }
     const float d = std::max(1.f, distance(to, self));
@@ -199,7 +225,9 @@ struct Board {
     const auto& s = (*g).*member(Shown{});
     const Point v = ((*g).*member(View{}))();
     return {party().session(), s.epoch, s.book.zone, s.phase, (int)v.x, (int)v.y,
-            {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y}};
+            {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y},
+            s.trial.ms, s.trial.hold, s.trial.reversed, s.trial.stage, s.trial.step, s.trial.choice, s.trial.flags,
+            s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate};
   }
 };
 
@@ -226,6 +254,12 @@ struct Room {
       Board& me = *b[(size_t)i];
       if (!me.playing()) continue;
       const Sight now = me.sight();
+      if (now.session != me.last.session && !me.party().selfIndex()) {
+        auto frame = (*me.g).*member(Shown{});
+        assert(member(Valid{})(&frame, sizeof frame));
+        frame.book.visited = 0;  // Never let a local save redirect a validated view.
+        assert(!member(Valid{})(&frame, sizeof frame));
+      }
       if (now.session != me.last.session) fig.pairs++;
       else if (now.zone != me.last.zone) fig.areas++;
       me.last = now;

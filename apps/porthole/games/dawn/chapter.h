@@ -23,6 +23,10 @@ inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 1); }
 constexpr unsigned ALL = (1 << ZONES) - 1;
 constexpr unsigned FOOD = 0x1c, FAMILY = 0xe0, FIREFLIES = 0xf00, COINS = 0x7000;
 constexpr Zone BELLS[] = {BAKERY, WOODS, RUINS, MINE, ECHO, LAKE};
+inline int bellIndex(Zone z) {
+  for (int i = 0; i < 6; ++i) if (BELLS[i] == z) return i;
+  return -1;
+}
 struct Target { Zone zone; int spot; };
 inline bool note(Zone z, int spot) { return z == ECHO && spot >= 2 && spot < 5; }
 inline bool floats(Zone z, int spot) { return note(z, spot) || (spot >= 8 && spot < 12); }

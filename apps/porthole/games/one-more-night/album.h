@@ -28,15 +28,30 @@ class Album {
   const uint16_t* base() const { return page_.image.get(); }
   const uint16_t* extra() const { return page_.extra.get(); }
  private:
+  static constexpr unsigned MAX_BLOCK = 96 * 1024;
   struct Block {
-    uint32_t offset, size, words;
+    uint32_t offset, size, words, common;
     bool operator==(const Block& b) const { return offset == b.offset && size == b.size && words == b.words; }
   };
-  struct Entry { Block image[10], targets, extra[10], animation; };
+  struct Entry { Block image[10], targets, extra[10], animation; Card card; };
+  // Only the displayed page and the prediction need expanded descriptors.
+  Entry pages_[2];
+  std::unique_ptr<uint8_t[]> index_;
+  uint32_t streams_ = 0;
+  struct Mask { uint16_t id; uint8_t bits[180]; };
+  Mask masks_[10]{};   // by row: where the last shared stream unpacked there puts its spans
   using Pixels = std::unique_ptr<uint16_t[]>;
   struct Page { Pixels image, targets, extra, animation; };
   // One block to unpack, or to copy from where the same block already is.
-  struct Piece { const Block* block; uint16_t* dst; const uint16_t* same; uint16_t w, h; const uint8_t* packed = nullptr; };
+  struct Piece {
+    const Block* block;
+    uint16_t* dst;
+    const uint16_t* same;                             // the whole block, unpacked
+    uint16_t w, h;
+    uint8_t row = 0;
+    const uint16_t* like = nullptr;                   // another strip built on the same common stream
+    const uint8_t *packed = nullptr, *common = nullptr;   // as read from the card
+  };
   // A page on its way in, a piece at a time. The extra layer comes last: it may repeat strips of its own picture.
   struct Plan {
     const Entry* entry = nullptr;
@@ -46,7 +61,6 @@ class Album {
     void dropExtra();
   };
   struct Work;
-  std::unique_ptr<Entry[]> entries_;
   Page page_;
   Plan ahead_;
   const Entry* current_ = nullptr;
@@ -64,6 +78,13 @@ class Album {
   bool readCard(Card, bool preview);
   bool openPack();
   bool readIndex();
+  bool compactIndex(uint32_t crc);
+  const Entry& entry(Card card);
+  Block block(Card card, unsigned slot) const;
+  Block stream(unsigned id) const;
+  Block missing(const Piece&) const;   // the common stream a piece still needs from the card, or an empty block
+  bool splice(const Piece&, uint16_t* scratch, bool* oom);
+  bool sameArt(const Entry& e) const;
   struct Layer { bool shown; uint32_t* slot; uint32_t id; };   // slot: where to note a preview once it was shown
   Layer layer(Card, const Entry&, bool preview);
   uint32_t* previewSlot(Card, uint32_t id);

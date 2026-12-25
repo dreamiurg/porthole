@@ -8,7 +8,7 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 4;
+constexpr uint8_t VERSION = 5;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 }  // namespace
 
@@ -77,16 +77,28 @@ void Game::join(bool tilted) {
   show(PAIR);
 }
 
+bool Game::Frame::validBun() const {
+  if (bun.lure > 1 || bun.gate > 2 || bun.x >= 160 || bun.y >= 160) return false;
+  if (phase < HONEY || phase > FREE) return true;
+  return book.zone == BAKERY && (phase <= CHASE || bun.gate != 0);
+}
+
 bool Game::valid(const void* payload, uint16_t len) {
   if (len != sizeof(Frame)) return false;
   Frame f;
   memcpy(&f, payload, len);
-  if (f.version != VERSION || f.phase > DAWN || !good(f.book) || f.cmd.motion > WAIT) return false;
+  if (f.version != VERSION || f.phase > DAWN || !good(f.book) || f.cmd.motion > VOTE) return false;
+  // Only a lobby book may have no home. A live view must keep its zone through combine().
+  if (f.epoch && !(f.book.visited & (1u << f.book.zone))) return false;
   if (f.flies > 7 || f.notice > SPOTS + 2) return false;
-  const World& w = world(f.book.zone);
-  const int width = f.phase == FIELD ? w.width * TILE : 161;
-  const int height = f.phase == FIELD ? w.height * TILE : START + 1;
-  for (auto p : f.hero) {
+  return f.validBun() && f.validTrial() && f.validPoses();
+}
+
+bool Game::Frame::validPoses() const {
+  const World& w = world(book.zone);
+  const int width = phase == FIELD ? w.width * TILE : 160;
+  const int height = phase == FIELD ? w.height * TILE : phase < GROVE ? 160 : START + 1;
+  for (auto p : hero) {
     if (p.done > STAGES || (unsigned)p.x >= (unsigned)width || (unsigned)p.y >= (unsigned)height) return false;
   }
   return true;
@@ -109,8 +121,8 @@ void Game::receive(const party::Member& other) {
   if (!party_.selfIndex() || !p.epoch) return;
   if (p.epoch != state_.epoch) {
     input_ = {};
-    map_ = false;
-    fresh_.shown(ms_);
+    trips_ = map_ = false;
+    if (p.phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
   }
   const uint16_t seq = state_.seq;
   state_ = p;
@@ -170,7 +182,7 @@ void Game::pair(const Input& in, uint32_t dt) {
     state_ = peer_ = {};
     state_.book = save_.book;
     input_ = {};
-    map_ = false;
+    trips_ = map_ = false;
     request_ = 0;
   }
   const auto& other = party_.member(1 - party_.selfIndex());
@@ -197,6 +209,7 @@ void Game::step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age) {
 }
 
 bool Game::atlas(const Input& in) {
+  if (trips_) { trips(in); return true; }
   if (map_) {
     if (ui::clicked(in, TALE)) { tale_ = !tale_; return true; }
     if (ui::clicked(in, NEXT)) {
@@ -207,12 +220,15 @@ bool Game::atlas(const Input& in) {
     } else if (in.tap) { map_ = false; back_ = {}; fresh_.shown(ms_); }
     return true;
   }
-  if (state_.phase != FIELD || !ui::clicked(in, MAP_X, MAP_Y, MAP_R)) return false;
-  map_ = true;
+  if (state_.phase != FIELD) return false;
+  if (ui::clicked(in, 160 - MAP_X, MAP_Y, MAP_R)) trips_ = true;
+  else if (ui::clicked(in, MAP_X, MAP_Y, MAP_R)) {
+    map_ = true;
+    ++maps_;
+  } else return false;
   tale_ = false;
   input_.motion = STOP;
-  ++maps_;
-  fresh_.shown(ms_);
+  fresh_.shownAt(ms_, in.x, in.y);
   return true;
 }
 
@@ -224,7 +240,7 @@ bool Game::buttonTouch(const Input& in) const {
     return dx * dx + dy * dy <= r * r;
   };
   return beganOn(ui::SIGN_CX, ui::SIGN_CY, ui::SIGN_HIT_R) ||
-         (state_.phase == FIELD && beganOn(MAP_X, MAP_Y, MAP_R));
+         (state_.phase == FIELD && (beganOn(MAP_X, MAP_Y, MAP_R) || beganOn(160 - MAP_X, MAP_Y, MAP_R)));
 }
 
 void Game::control(const Input& in, uint32_t dt) {
@@ -256,7 +272,8 @@ void Game::control(const Input& in, uint32_t dt) {
 
 void Game::progress(const Book& before, uint32_t dt) {
   const Book& b = state_.book;
-  if (distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
+  if ((state_.phase == FIELD || state_.phase >= GROVE) &&
+      distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
     stretched_ += std::min<uint32_t>(dt, 66);
   if (before.zone != b.zone) report();
   if (memcmp(&b, &save_.book, sizeof b)) {
@@ -287,7 +304,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
     else leave();
     return;
   }
-  if (signTap && !map_) in.tap = false;
+  if (signTap && !map_ && !trips_) in.tap = false;
   if (page_ == PICK) {
     if (ui::clicked(in, TAP)) join(false);
     else if (ui::clicked(in, TILT)) join(true);
@@ -302,6 +319,8 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
 
 const char* Game::screenName() const {
   static const char* const N[] = {"dawn_pick", "dawn_pair", "dawn_play", "dawn_won"};
+  if (page_ == PLAY && trips_) return "dawn_trips";
+  if (page_ == PLAY && state_.phase >= HONEY && state_.phase <= REWARD) return tripName();
   if (page_ == PLAY && map_) {
     if (tale_) return "dawn_tale";
     return "dawn_map";

@@ -1,0 +1,162 @@
+profile Pip 7
+app island
+wait 1500
+snap title
+tap 80 138
+wait 70
+snap pt1
+tap 81 132
+wait 120
+snap pt2
+tap 73 136
+wait 110
+snap pt3
+wait 3000
+snap pause
+tap 80 132
+wait 50
+snap ines
+tap 71 65
+wait 20
+snap show
+tap 36 38
+wait 80
+snap back
+tap 79 133
+wait 1400
+snap again
+tap 74 133
+wait 100
+snap accept
+wait 2000
+snap after
+tap 35 35
+wait 90
+snap backines
+tap 36 36
+wait 60
+snap backeug
+tap 35 37
+wait 65
+snap backfirst
+tap 39 36
+wait 100
+snap backhome
+tap 85 103
+wait 70
+snap iceland
+tap 76 133
+wait 40
+snap i1
+tap 76 132
+wait 20
+snap i2
+tap 77 130
+wait 50
+snap i3
+wait 1800
+snap lisbon
+tap 29 35
+wait 450
+snap lisback
+tap 36 36
+wait 500
+snap lisback2
+tap 37 37
+wait 500
+snap lisback3
+tap 36 37
+wait 450
+snap lisback4
+tap 36 36
+wait 500
+snap lisback5
+tap 69 105
+wait 200
+snap north
+tap 78 130
+wait 40
+snap ilead
+tap 77 136
+wait 100
+snap iearly
+wait 2600
+snap iwait
+tap 73 135
+wait 220
+snap ifast1
+tap 73 132
+wait 222
+snap ifast2
+tap 77 137
+wait 222
+snap ifast3
+tap 82 134
+wait 230
+snap ifast4
+tap 142 89
+wait 280
+snap iWrong
+tap 76 83
+wait 290
+snap iAlbum
+tap 52 62
+wait 320
+snap iAlbumMiss
+tap 29 38
+wait 360
+snap iMenu
+tap 64 54
+wait 380
+snap iContinue
+tap 16 88
+wait 335
+snap iBack
+tap 80 131
+wait 900
+snap iCard
+tap 73 131
+wait 400
+snap jon
+tap 70 132
+wait 410
+snap boat
+tap 72 133
+wait 400
+snap eug
+tap 79 133
+wait 400
+snap tickets
+tap 80 134
+wait 410
+snap bad
+tap 106 118
+wait 420
+snap photo
+tap 72 123
+wait 480
+snap tickets2
+tap 71 129
+wait 530
+snap note
+tap 80 135
+wait 500
+snap globe
+tap 52 121
+wait 250
+snap photoOnly
+tap 81 123
+wait 330
+snap takePhoto
+tap 73 133
+wait 1350
+snap readNote
+tap 79 135
+wait 650
+snap findIce
+tap 97 81
+wait 540
+snap wrongCountry
+tap 26 37
+wait 1800
+snap toNote

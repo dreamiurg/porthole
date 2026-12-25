@@ -1,5 +1,35 @@
 # The Wrong Island on the round console
 
+## Compact pack and prediction
+
+The ISL3 test build `d3577d0766a92cbd` repacks the released ISL2 capture
+`6f97592888e38f37`. Size falls from 30,345,130 to 24,195,264 bytes, including
+the directory (124,096 to 35,710 bytes). Three native decode sweeps compared all
+470 pages including previews, touch maps and motion, with sequential visits,
+complete read-ahead and shuffled visits with interrupted or incorrect predictions.
+All 272,468,456 decoded bytes per sweep matched.
+
+The simulator replayed [Portugal](native-direct.txt) and [Iceland](captain-native.txt)
+through the launcher on both formats. We counted payload bytes requested by
+`island_read` during page loads and separately during idle prefetch. The table
+includes the cold cover on each route. The baseline is the 0.49.34 behavior.
+
+| Route | Baseline foreground | New code on ISL2 | New code on ISL3 | Total including idle, baseline → ISL3 |
+| --- | ---: | ---: | ---: | ---: |
+| Portugal | 3,845,768 | 2,351,069 | 2,221,775 | 11,197,888 → 10,278,211 |
+| Iceland | 10,251,032 | 2,126,723 | 1,671,301 | 21,108,341 → 18,983,463 |
+
+Excluding the covers, 129 of 185 transitions needed no foreground reads
+on either format, up from one. Speculation increased total bytes on the
+old format by 3.1% and 2.4% respectively. The compact format can cause more
+nonsequential reads. Measure timing on physical cards before drawing latency
+conclusions.
+
+An independent simulator tester used the [opening replay](prefetch-taps.txt)
+with the compact pack, including a wrong country, quick Back taps, detours and
+a return to the story in both chapters. Pictures and buttons stayed together.
+Some rapid repeat taps were ignored. Normal taps worked.
+
 ## Page turns
 
 ![Begin and the invitation before, during and after a press](press.png)

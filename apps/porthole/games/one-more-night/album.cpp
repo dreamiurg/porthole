@@ -15,10 +15,9 @@
 
 namespace island {
 namespace {
-constexpr unsigned PIXELS = 480 * 480, STRIP = 480 * 48, SLOTS = unsigned(Card::Count);
+constexpr unsigned PIXELS = 480 * 480, STRIP = 480 * 48;
 static_assert(LAYOUT == 350434119u, "Publish and pin matching Island art before changing the layout");
-constexpr unsigned MAX_BLOCK = 96 * 1024;
-struct Header { char magic[4]; uint32_t layout, length, crc; };
+constexpr unsigned SCRATCH = 49 * 960;   // a strip's own or common spans, and the mask, unpacked
 }  // namespace
 
 void Album::bind(const pt_services* svc) {
@@ -32,20 +31,10 @@ PackStatus Album::status() const {
   auto state = Media(svc_->island_status(&percent));
   return {state, percent};
 }
-bool Album::readIndex() {
-  const int32_t size = svc_->island_size(file_);
-  if (size < 0) return false;
-  if (size_t(size) < sizeof(Header) + sizeof(Entry) * SLOTS || size > 64 * 1024 * 1024) return damaged();
-  Header h;
-  if (!svc_->island_read(file_, 0, &h, sizeof h)) return false;
-  if (memcmp(h.magic, "ISL2", 4) || h.layout != LAYOUT || h.length != uint32_t(size)) return damaged();
-  if (!svc_->island_read(file_, sizeof h, entries_.get(), sizeof(Entry) * SLOTS)) return false;
-  if (os::crc32(entries_.get(), sizeof(Entry) * SLOTS) != h.crc) return damaged();
-  length_ = h.length;
-  return true;
-}
 void Album::suspend() {
   current_ = nullptr;
+  for (auto& mask : masks_) mask.id = 0;
+  index_.reset();
   ahead_ = {};
   if (file_) svc_->island_close(file_);
   file_ = nullptr;
@@ -58,7 +47,7 @@ void Album::close() {
 void Album::release() {
   suspend();
   both::stop();
-  buffer_.reset(); entries_.reset();
+  buffer_.reset();
   page_ = {};
   count_ = 0;
 }
@@ -98,14 +87,21 @@ void Album::Plan::dropExtra() {
   page.extra.reset();
 }
 
+bool Album::sameArt(const Entry& e) const {
+  return current_ && page_.extra && current_->card != Card::Paint && e.card != Card::Paint &&
+         !memcmp(e.extra, current_->extra, sizeof e.extra);
+}
+
 // Only data from this open file can be shared. On suspend the descriptors expire.
 bool Album::add(Plan& p, Piece piece, const Block* twin) {
   const Block& b = *piece.block;
   if (!piece.dst) return false;
+  if (b.common && twin && twin->common == b.common) piece.like = piece.same;
   if (!twin || !(b == *twin)) piece.same = nullptr;
   if (piece.same == piece.dst) return true;
   if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(piece.w * piece.h) ||
       b.offset > length_ || b.size > length_ - b.offset) return damaged();
+  if (b.common && b.size + stream(b.common).size > MAX_BLOCK) return damaged();
   p.pieces[p.count++] = piece;
   return true;
 }
@@ -121,7 +117,7 @@ bool Album::plan(Plan& p, const Entry& e, Page&& onto) {
   if (!p.page.targets) p.page.targets.reset(new (std::nothrow) uint16_t[12800]);
   if (!p.page.image) return false;
   for (unsigned i = 0; i < 10; ++i)
-    if (!add(p, {e.image + i, p.page.image.get() + i * STRIP, image ? image + i * STRIP : nullptr, 480, 48},
+    if (!add(p, {e.image + i, p.page.image.get() + i * STRIP, image ? image + i * STRIP : nullptr, 480, 48, uint8_t(i)},
              current_ ? current_->image + i : nullptr)) return false;
   if (!add(p, {&e.targets, p.page.targets.get(), taps, 128, 100}, current_ ? &current_->targets : nullptr)) return false;
   if (!planMotion(p, e.animation, moves)) return false;
@@ -149,7 +145,7 @@ bool Album::planExtra(Plan& p, Card card) {
   p.page.extra.reset(new (std::nothrow) uint16_t[PIXELS]);
   if (!p.page.extra) return false;
   for (unsigned i = 0; i < 10; ++i)
-    if (!add(p, {e.extra + i, p.page.extra.get() + i * STRIP, p.page.image.get() + i * STRIP, 480, 48}, e.image + i)) return false;
+    if (!add(p, {e.extra + i, p.page.extra.get() + i * STRIP, p.page.image.get() + i * STRIP, 480, 48, uint8_t(i)}, e.image + i)) return false;
   return true;
 }
 
@@ -162,25 +158,48 @@ struct Album::Work {
   enum Fault { NONE, READ, MEMORY, DAMAGE };
   std::atomic<int> fault{NONE};
 
-  void read(unsigned i, uint8_t* into) {
-    Piece& p = plan->pieces[i];
-    if (p.same || p.packed) return;
-    if (album->svc_->island_read(album->file_, p.block->offset, into, p.block->size)) p.packed = into;
-    else fault = READ;
+  bool fetch(uint32_t offset, uint8_t* into, uint32_t size) {
+    const bool ok = album->svc_->island_read(album->file_, offset, into, size);
+    if (!ok) fault = READ;
+    return ok;
   }
-  void unpack(unsigned i) {
+  uint32_t read(unsigned i, uint8_t* into) {   // how much of the buffer it took
+    Piece& p = plan->pieces[i];
+    if (p.same || p.packed) return 0;
+    const Block &own = *p.block, common = album->missing(p);
+    const uint8_t *packed = into, *shared = nullptr;
+    if (!common.size) {
+      if (!fetch(own.offset, into, own.size)) return 0;
+    } else if (own.offset + own.size == common.offset) {   // neighbours on the card cost one seek
+      shared = into + own.size;
+      if (!fetch(own.offset, into, own.size + common.size)) return 0;
+    } else {
+      shared = into;
+      packed = into + common.size;
+      const bool next = common.offset + common.size == own.offset;
+      if (!fetch(common.offset, into, common.size + (next ? own.size : 0))) return 0;
+      if (!next && !fetch(own.offset, into + common.size, own.size)) return 0;
+    }
+    p.packed = packed;
+    p.common = shared;
+    return own.size + common.size;
+  }
+  void unpack(unsigned i, int part) {
     const Piece& p = plan->pieces[i];
     bool oom = false;
     if (p.same) memcpy(p.dst, p.same, p.block->words * 2);
-    else if (!packed565::decode({p.w, p.h, p.packed, p.block->size}, p.dst, &oom)) fault = oom ? MEMORY : DAMAGE;
+    else if (p.block->common) {
+      auto* scratch = reinterpret_cast<uint16_t*>(album->buffer_.get() + 2 * MAX_BLOCK + part * SCRATCH);
+      if (!album->splice(p, scratch, &oom)) fault = oom ? MEMORY : DAMAGE;
+    } else if (!packed565::decode({p.w, p.h, p.packed, p.block->size}, p.dst, &oom)) fault = oom ? MEMORY : DAMAGE;
   }
   void readAll() {
     uint8_t* into = album->buffer_.get();
     // A piece that prefetch() has read already sits in one half. Keep clear of it.
-    if (plan->pieces[from].packed == into) into += MAX_BLOCK;
+    const uint8_t* held = plan->pieces[from].packed;
+    if (held && held < into + MAX_BLOCK) into += MAX_BLOCK;
     for (unsigned i = from; i < to && !fault; ++i) {
-      read(i, into);
-      if (plan->pieces[i].packed == into) into += plan->pieces[i].block->size;
+      into += read(i, into);
       ready = i + 1;
     }
   }
@@ -190,7 +209,7 @@ struct Album::Work {
     for (unsigned i; (i = w.next++) < w.to;) {
       while (w.ready <= i && !w.fault) {}
       if (w.fault) return;
-      w.unpack(i);
+      w.unpack(i, part);
     }
   }
   bool good() const {
@@ -205,8 +224,12 @@ bool Album::unpack(Plan& p, unsigned to) {
     const bool held = p.pieces[p.done].packed;
     size_t room = held ? MAX_BLOCK : 2 * MAX_BLOCK;
     unsigned end = p.done + held;
-    for (; end < to && (p.pieces[end].same || p.pieces[end].block->size <= room); ++end)
-      if (!p.pieces[end].same) room -= p.pieces[end].block->size;
+    for (; end < to; ++end) {
+      const Piece& next = p.pieces[end];
+      const size_t size = next.same ? 0 : next.block->size + missing(next).size;
+      if (size > room) break;
+      room -= size;
+    }
     Work work{this, &p, p.done, end, p.done, p.done};
     both::run(svc_, Work::run, &work);
     if (!work.good()) return false;
@@ -218,23 +241,31 @@ bool Album::unpack(Plan& p, unsigned to) {
 void Album::anticipate(Card card) {
   ahead_ = {};
   if (!current_ || card >= Card::Count) return;
-  const Entry& e = entries_[unsigned(card)];
+  const Entry& e = entry(card);
   if (current_ == &e) return;
   if (!plan(ahead_, e, {})) ahead_ = {};
-  else if (layer(card, e, true).shown && !planExtra(ahead_, card)) ahead_.dropExtra();
+  else if (!sameArt(e) && layer(card, e, true).shown && !planExtra(ahead_, card)) ahead_.dropExtra();
 }
 
 // Each idle frame unpacks the piece the last one read, on one core, while the other reads the next.
+// Copies in RAM are cheap, so a frame gets through up to three pieces with them.
 // Speculation never consumes a preview or triggers repair.
 void Album::prefetch() {
   Plan& p = ahead_;
   if (!p.entry || p.done == p.count) return;
-  const Piece& piece = p.pieces[p.done];
-  Work work{this, &p, p.done, p.done + (piece.same || piece.packed), 0, 0};
+  const uint8_t* held = p.pieces[p.done].packed;
+  unsigned end = p.done + (held != nullptr);
+  while (end < p.count && end < p.done + 3 && p.pieces[end].same) ++end;
+  Work work{this, &p, p.done, end, 0, 0};
   both::run(svc_, [](void* ctx, int part) {
     auto& w = *static_cast<Work*>(ctx);
-    if (part) { if (w.to > w.from) w.unpack(w.from); }
-    else if (w.to < w.plan->count) w.read(w.to, w.album->buffer_.get() + w.to % 2 * MAX_BLOCK);
+    if (part) {
+      for (unsigned i = w.from; i < w.to && !w.fault; ++i) w.unpack(i, part);
+    } else if (w.to < w.plan->count) {
+      uint8_t* into = w.album->buffer_.get();
+      const uint8_t* held = w.plan->pieces[w.from].packed;   // in one half, so read into the other
+      w.read(w.to, held && held < into + MAX_BLOCK ? into + MAX_BLOCK : into);
+    }
   }, &work);
   if (work.good()) { p.done = work.to; return; }
   // Trouble in the extra layer leaves the picture itself worth keeping.
@@ -274,11 +305,10 @@ bool Album::openPack() {
       damaged_ = status().state == Media::Damaged;  // Blank card or absent fallback.
       return false;
     }
-    if (!entries_) entries_.reset(new (std::nothrow) Entry[SLOTS]);
-    if (!entries_ || !readIndex()) return false;
+    if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[2 * MAX_BLOCK + 2 * SCRATCH]);   // read ahead, and one scratch a core
+    if (!buffer_ || !readIndex()) return false;
   }
-  if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[2 * MAX_BLOCK]);
-  return buffer_ != nullptr;
+  return true;
 }
 // What is worked out from a page's blocks, unless they are the ones already on the glass.
 bool Album::settle(const Page& page, const Entry& e) {
@@ -289,14 +319,17 @@ bool Album::readCard(Card card, bool preview) {
   damaged_ = false;
   ground::forget();
   if (!openPack()) return false;
-  const Entry& e = entries_[unsigned(card)];
+  const Entry& e = entry(card);
+  Pixels art = sameArt(e) ? std::move(page_.extra) : nullptr;
   Plan p;
   if (ahead_.entry == &e) p = std::move(ahead_);
   ahead_ = {};   // a wrong guess goes before the right page needs its memory
   if (!p.entry && !plan(p, e, std::move(page_))) return false;
   const Layer extra = layer(card, e, preview);
-  if (!extra.shown) p.dropExtra();
-  else if (p.count == p.own && !planExtra(p, card)) return false;
+  if (!extra.shown || art) {
+    p.dropExtra();
+    if (extra.shown) p.page.extra = std::move(art);
+  } else if (p.count == p.own && !planExtra(p, card)) return false;
   // The extra layer may copy strips of the picture, so that one is whole first.
   if (!unpack(p, p.own) || !unpack(p, p.count)) return false;
   if (!settle(p.page, e)) return false;
