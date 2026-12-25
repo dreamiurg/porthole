@@ -61,6 +61,7 @@ class Game final : public App {
   void passing(const view::Spot& s);
   void pull(Compass to);             // the place is off the middle that way
   void guide();                      // after a first miss, while the globe is turned
+  bool onButton() const;
   bool meant() const;
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe

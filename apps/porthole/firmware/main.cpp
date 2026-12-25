@@ -486,7 +486,7 @@ static void dumpFrame() {
 // "G<x>,<y>,<z>" holds gravity at that vector (milli-g, screen frame) until a bare "G", "M" prints frame metrics,
 // "V" turns the trace on, and off again with a line for every frame since (tools/devctl.py profile),
 // "W<ssid>\t<password>" saves the wifi network, "U" checks for an update now (and downloads it, in the background),
-// "L<lat>,<lon>" sets Radar's home without the menu.
+// "L<lat>,<lon>" sets Radar's home without the menu, "pad" prints the handheld controller's stick and buttons.
 static void printMetrics() {
   uint32_t sum[MT_COUNT] = {}, worst = 0;
   for (auto& f : g_mt.frame) { for (int k = 0; k < MT_COUNT; k++) sum[k] += f[k]; if (f[MT_FRAME] > worst) worst = f[MT_FRAME]; }
@@ -516,6 +516,15 @@ static void accelCommand() {
   int16_t raw[3], g[3];
   if (!board::readAccel(g[0], g[1], g[2], raw)) { Serial.println("[accel] no sensor reading"); return; }
   Serial.printf("[accel] raw=%d,%d,%d g=%d,%d,%d%s\n", raw[0], raw[1], raw[2], g[0], g[1], g[2], g_gravFake ? " (G override on)" : "");
+}
+static void padCommand() {   // pad: the handheld controller, as last read
+  String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s
+  if (!arg.equals("ad")) { Serial.println("[pad] usage: pad"); return; }
+  const handheld::Link& pad = board::readHandheld(millis());
+  const handheld::Sample& s = pad.now();
+  Serial.printf("[pad] here=%d x=%d y=%d left=%d right=%d reads=%lu misses=%lu\n", pad.here(), s.x, s.y,
+                !!(s.buttons & handheld::LEFT), !!(s.buttons & handheld::RIGHT), (unsigned long)pad.reads(),
+                (unsigned long)pad.misses());
 }
 static void wifiCommand() {   // W<ssid>\t<password>: the tab is required; an open network has nothing after it
   String arg = Serial.readStringUntil('\n');
@@ -580,8 +589,9 @@ static void traceCommand() {   // V: a game's trace lines and the frame log
 }
 static void meterCommand();
 static void nvs2Command();
-static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
+static void motionCommand(int c) {   // A, p, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
+  else if (c == 'p') padCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();
   else if (c == 'W') wifiCommand();
@@ -770,7 +780,12 @@ void loop() {
   Input in = g_input.step(g_wakeGate.pass(t.down, g_backlight == 0, ms), t.x / 3, t.y / 3, ms);
   if (in.pressed && g_touchLog) Serial.printf("[touch] %d,%d\n", t.x, t.y);
   if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
-  in.gx = g_grav[0]; in.gy = g_grav[1]; in.gz = g_grav[2];
+  tilt::Grav grav = {g_grav[0], g_grav[1], g_grav[2]};
+  const handheld::Link& pad = board::readHandheld(ms);
+  static handheld::Rest rest;
+  const handheld::Sample stick = rest.pass(pad.now(), g_shell.onGlass());
+  if (!g_gravFake) grav = handheld::tipped(grav, stick);
+  in.gx = (int16_t)grav.x; in.gy = (int16_t)grav.y; in.gz = (int16_t)grav.z;
   // Picking up a dark board lights it, but not once sleep was asked: the radio may hold the sleep off for seconds (the
   // daily check starts in the dark, telemetry sends every 2 min), and a board held in the hand moved and lit again
   // (the blink-and-wake of 2026-12-09). Then only a new touch after the quiet window lights it.

@@ -46,6 +46,7 @@ jobs:
     outputs:
       porthole: ${{ steps.changes.outputs.porthole }}
       porthole-firmware: ${{ steps.changes.outputs.porthole-firmware }}
+      handheld: ${{ steps.changes.outputs.handheld }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -62,8 +63,9 @@ jobs:
           shared='^(ALL$|\.github/|platform/|tools/(fail-on-warning\.sh|package_web_release\.py|ota_size\.py)$|Makefile$|\.pre-commit-config\.yaml$|pyproject\.toml$)'
           hit() { printf '%s\n' "$code" | grep -Eq "$shared|$1" && echo true || echo false; }
           {
-            echo "porthole=$(hit '^apps/porthole/')"
+            echo "porthole=$(hit '^(apps/porthole|accessories/handheld)/')"
             echo "porthole-firmware=$(hit '^apps/porthole/(firmware/|os/|shell/|games/|addons/|host/|llm/|platformio\.ini$|partitions\.csv$|Makefile$)')"
+            echo "handheld=$(hit '^(accessories/handheld/|apps/porthole/firmware/handheld_protocol\.h$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   static:
@@ -245,12 +247,27 @@ jobs:
           path: ~/.platformio
           key: ${{ steps.pio.outputs.cache-primary-key }}
 
+  # The handheld's controller program (another chip, so its own toolchain, downloaded only when it changes).
+  handheld:
+    name: Handheld controller
+    needs: changes
+    if: needs.changes.outputs.handheld == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r platform/requirements.txt
+      - run: pio run -d accessories/handheld
+
   # The only check branch protection requires. Skipped jobs (nothing changed) count as passing.
   required-checks:
     name: Required Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [changes, static, privacy, porthole, porthole-same, porthole-firmware]
+    needs: [changes, static, privacy, porthole, porthole-same, porthole-firmware, handheld]
     if: always()
     steps:
       - name: Check results

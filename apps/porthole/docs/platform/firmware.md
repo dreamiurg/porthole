@@ -41,6 +41,20 @@ who a frame is for and checks every field.
 - `partitions.csv` cannot change for boards in use: `nvs` stays at 0x9000, each app slot is 7.9 MB, and the coredump
   partition holds telemetry's log below and `nvs2` above.
 
+## The handheld controller
+
+- A stick and two buttons on the I2C socket (`accessories/handheld` at the repo root; `handheld.h` here). The stick is
+  added to gravity as a virtual tilt before anything else sees the frame, so every tilt game plays with it and no game
+  knows. The buttons stop at serial `pad`: handing them to games would change `os/api/`.
+- It is added to the real tilt, not put in its place: replacing would jump each time the stick left or reached the middle.
+- It shares two wires with touch and can be pulled off mid-byte. So its reads wait 5 ms at most, a failed one clocks the
+  bus free, three in a row drop it, and a missing one costs a probe every 3 s. While something shorts the bus, touch
+  is dead whatever we do; it must come back once the short is gone.
+- It sleeps by itself when the bus goes quiet, and any traffic wakes it. So nothing may start polling I2C while the
+  board sleeps, or the controller drains the battery.
+- After a game opens the stick waits until it has been at rest once (`handheld::Rest`): a held one would become the
+  game's neutral.
+
 ## Battery and clock
 
 - There is only a voltage to read, no charge signal. Charging is inferred (`os/battery.h`), so a change there needs

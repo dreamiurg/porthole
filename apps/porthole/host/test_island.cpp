@@ -1536,11 +1536,9 @@ void northCrossing() {
   c.open(&saved);
   c.path({Cmd::Choice0, Cmd::Choice0});
   CHECK(c.save().north.card(false) == C::N_meet);
-  c.press(Cmd::Back);
-  CHECK(!strcmp(c.game.screenName(), "nretry.0"));
-  c.press(Cmd::Again);
-  CHECK(c.save().north.card(true) == C::N_envelope);
-  c.path({Cmd::Choice1, Cmd::Choice0, Cmd::Choice0, Cmd::Next});
+  c.press(Cmd::Back);   // Before Akureyri, Back opens the finished page as it was left.
+  CHECK(!strcmp(c.game.screenName(), "nenvelope.0") && c.save().north.card(false) == C::N_envelope_3);
+  c.path({Cmd::Choice0, Cmd::Next});
   CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
   c.tap(40, 75);
   c.tap(58, 56);
@@ -1553,11 +1551,19 @@ void northCrossing() {
   c.path({Cmd::Choice2, Cmd::Choice0});
   auto landed = c.save().north;
   CHECK(landed.card(false) == C::N_flight && landed.marks() == 1);
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "ntowns.0"));
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14);   // Iceland is still in view, one tap away.
+  CHECK(!strcmp(c.game.screenName(), "ntowns.0"));
+  c.path({Cmd::Back, Cmd::Back});
+  CHECK(!strcmp(c.game.screenName(), "nmeet.0"));
   c.game.leave();
   auto body = events();
   CHECK(strstr(body, R"("scene":"nenvelope.0","goal":"iceland","mode":"resume","to":"nmeet.0","via":"solved")"));
   CHECK(strstr(body, R"("scene":"ntowns.0","goal":"iceland","mode":"resume","to":"nflight.0","via":"solved")"));
-  CHECK(strstr(body, R"("spins":1)") && strstr(body, R"("retries":1)"));
+  CHECK(strstr(body, R"("spins":1)"));
 }
 
 void northRoad() {

@@ -246,7 +246,7 @@ card returns a few cards later and again soon, a fast one waits longer each time
 difficulty moves card by card: fast right answers bring new facts sooner, then a quick test of the
 next table (three fast right answers on its hardest facts and the kid skips it); a miss brings easy wins.
 From 4× on, each known fact also brings its two divisions (6 × 7 known: 42 ÷ 6 and 42 ÷ 7).
-A 6-year-old starts on 2×, an 8-year-old on 4×. Every finished round earns 2 stars, however it
+A 6-year-old starts on 2×, an 8-year-old on 4×; no card has a 1 in it. Every finished round earns 2 stars, however it
 went, to spend on hats in Pets Club. No countdown, no sounds.
 For a grown-up: hold the Times Cards title for 2 seconds to see how it's going.
 

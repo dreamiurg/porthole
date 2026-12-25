@@ -8,6 +8,7 @@ with no physical buttons. Players are kids of 5 to 11.
 | `apps/porthole/` | The firmware, its simulator and every game. Read its `AGENTS.md`, then the game's own. |
 | `platform/` | The PlatformIO base every app builds on. A change here affects all of them. |
 | `hardware/` | Printed case and wheel. |
+| `accessories/` | Programs for boards that plug into the puck, on chips of their own. |
 | `docs/` | `architecture.md` (the layers), `hardware.md` (board, pins, round glass), `new-app.md`, approved designs. |
 | `tools/` | Repo tooling: release, flashing, privacy check, screenshot gallery. |
 
