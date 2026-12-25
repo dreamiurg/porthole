@@ -11,6 +11,9 @@
 #include "fastmem.h"
 #include "installed.h"
 #include "island_card.h"
+#ifdef __EMSCRIPTEN__
+#include "island_stream.h"
+#endif
 #include "lines_writer.h"
 #include "spool_scanner.h"
 #include "telemetry_queue.h"
@@ -144,8 +147,16 @@ constexpr void addIsland(pt_services& t) {
     *manual = copy;
     return pack;
   };
-  t.island_size = [](void* pack) { return static_cast<assets::Reader*>(pack)->size(); };
+  t.island_size = [](void* pack) {
+#ifdef __EMSCRIPTEN__
+    if (island::web::on()) return island::web::size();
+#endif
+    return static_cast<assets::Reader*>(pack)->size();
+  };
   t.island_read = [](void* pack, uint32_t offset, void* dst, uint32_t bytes) -> int32_t {
+#ifdef __EMSCRIPTEN__
+    if (island::web::on()) return island::web::read(offset, dst, bytes);
+#endif
     return static_cast<assets::Reader*>(pack)->read(offset, dst, bytes, readSd);
   };
   t.island_close = [](void* pack) {

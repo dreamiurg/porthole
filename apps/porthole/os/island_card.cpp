@@ -2,6 +2,9 @@
 #include "island_card.h"
 #ifndef ESP_PLATFORM
 #include "island_install.h"
+#ifdef __EMSCRIPTEN__
+#include "island_stream.h"
+#endif
 #include <errno.h>
 #include <memory>
 #include <stdlib.h>
@@ -96,6 +99,10 @@ assets::Reader* openPack(bool& manual) {
     return pack;
   }
   manual = true;
+#ifdef __EMSCRIPTEN__
+  static assets::Reader none;   // the service reads the stream instead
+  if (web::on()) { status.state = Media::Damaged; return &none; }
+#endif
   const char* path = getenv("PORTHOLE_ISLAND_PACK");
   static assets::Reader reader;
   return reader.open(fopen(path ? path : "build/host/island.bin", "rb")) ? &reader : nullptr;

@@ -129,7 +129,8 @@ struct pt_services {
   uint32_t (*island_run)(void);
   void* (*island_open)(int32_t* manual);
   int32_t (*island_size)(void* pack);  /* -1 on error */
-  int32_t (*island_read)(void* pack, uint32_t offset, void* dst, uint32_t bytes);  /* 1 on exact read */
+  int32_t (*island_read)(void* pack, uint32_t offset, void* dst, uint32_t bytes);  /* 1 exact read, 0 error,
+    * -1 pending: ask again (browser only, a board never returns it) */
   void (*island_close)(void* pack);
   int32_t (*island_status)(uint32_t* percent);  /* island::Media */
   void (*island_poll)(void);
