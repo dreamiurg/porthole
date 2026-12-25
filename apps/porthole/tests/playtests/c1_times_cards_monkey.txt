@@ -28,7 +28,8 @@ wait 1100
 end
 tap 80 12
 wait 600
-expect known=0
+# 10 x 1 is never asked and counts as known
+expect known=1
 skip 86400
 tap 80 133
 wait 600
@@ -50,7 +51,7 @@ wait 1100
 end
 tap 80 12
 wait 600
-expect known=4
+expect known=5
 skip 86400
 tap 80 133
 wait 600
@@ -73,7 +74,7 @@ end
 tap 80 12
 wait 600
 # fast right answers on a new table: known after right answers on two days, four facts a day
-expect known=8
+expect known=9
 skip 86400
 tap 80 133
 wait 600

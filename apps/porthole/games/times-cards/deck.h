@@ -2,13 +2,15 @@
 // Header-only and free of drawing, so host/test_times_cards.cpp checks it alone. The design, with its sources, is
 // docs/design/adaptive-practice.md (Times Cards: chosen answers, timed grades).
 //
-// A card is one fact, table x n (n 1..10), tables 1..10. The kid picks its answer from four (choices), and the game
-// grades the pick itself from two signals: right or wrong, and how long the card was up (gradeOf). Right and faster
-// than the kid's own usual time for a fact that size is Easy, right and slower is Hard, a wrong pick is Wrong.
+// A card is one fact, table x n (n 1..10), tables 1..10. A card with a 1 in it (hasOne: 1 x n, n x 1, n / 1, n / n)
+// says nothing a kid doesn't know: it keeps its place in the save, counts as known and is never dealt. The kid picks
+// its answer from four (choices), and the game grades the pick itself from two signals: right or wrong, and how long
+// the card was up (gradeOf). Right and faster than the kid's own usual time for a fact that size is Easy, right and
+// slower is Hard, a wrong pick is Wrong.
 //
 // The usual time (fastMs) is the kid's, not a fixed one: a running mean and spread of log(ms / size) over their right
 // answers on known facts, the newest weighing most (an exponentially weighted average, about the last ten answers).
-// A fact's size scales it (x1, x2, x5, x10 and squares are quick; 6..9 x 6..9 and divisions take longer), and Easy
+// A fact's size scales it (x2, x5, x10 and squares are quick; 6..9 x 6..9 and divisions take longer), and Easy
 // means faster than mean + one spread, about the kid's quickest five in six, kept within 3..8 s. Kids grow, so the
 // time follows them; one slow, distracted answer moves it little (each answer is clipped to 2.5 spreads).
 //
@@ -34,7 +36,7 @@
 // Division (3.OA.7): once the kid is on DIV_FROM_LEVEL, each known multiplication fact opens its division partners
 // (6 x 7 known: 42 / 6 and 42 / 7) as new cards on the same boxes, schedule and pace. Divisions take about a third of
 // the working set's places (a fact family's two together), so the tables keep moving while the divisions of the
-// facts already known come in. Division by 1 is left out: it says nothing a kid doesn't know.
+// facts already known come in.
 //
 // Time is Porthole's local wall-clock seconds, so a half-day is now / 43200. Nothing punishes being away: a card that
 // waited longer than planned is simply due, oldest first.
@@ -68,13 +70,15 @@ constexpr uint16_t SAVE_VERSION = 7;   // what is stored now: version 6 and the 
 constexpr int TABLES = 10, FACTS = 10, CARDS = TABLES * FACTS;   // 1x1 .. 10x10: cards 0..CARDS-1
 constexpr int DIVS = (TABLES - 1) * FACTS;   // n / d for divisors 2..10 and quotients 1..10: cards CARDS..ALL-1
 constexpr int ALL = CARDS + DIVS;
-constexpr int DIV_FROM_LEVEL = 4;        // division joins once 1x to 3x are known (a third-grade standard)
+constexpr int LOWEST_TABLE = 2;          // where the youngest start: every card of 1x has a 1 in it
+constexpr int DIV_FROM_LEVEL = 4;        // division joins once 2x and 3x are known (a third-grade standard)
 constexpr int ROUND = 8;                 // cards in a round (before missed and slow ones come back)
 constexpr int NEW_PER_ROUND = 4;         // at most this many never-seen cards in one round (a jump's probe aside)
 constexpr int WORKING_SET = 6;           // at most this many facts being learned (shown, below MASTER_BOX) at once
 constexpr int DUE_MOST = ROUND / 2;      // due cards take at most this many of a round's places
 constexpr int AGAIN_AFTER = 3;           // a Wrong card comes back after this many others...
 constexpr int SLOW_AFTER = 5;            // ...a Hard one (right, but slow) after this many...
+constexpr int WARMUP_APART = WORKING_SET - 1;   // a warm-up's card comes back after this many others: every fact being learned gets its turn
 constexpr int AGAIN_MAX = 1;             // ...at most this many times a round
 constexpr int AGAIN_ROOM = 5;            // and a round grows by at most this many put-back cards
 constexpr int OPTIONS = 4;               // answers offered for each card
@@ -98,7 +102,7 @@ constexpr int FAST_ROUND = 8;            // cards in a fast round, always this m
 constexpr int FAST_FROM = 3;             // slow known facts of 6x, 8x and 9x it takes for the deck to offer one
 
 // The table a kid starts on, from the age on their profile: 6 starts on 2x, 8 on 4x (lower tables count as known).
-inline int startTable(int age) { const int t = age - 4; return t < 1 ? 1 : t > 4 ? 4 : t; }
+inline int startTable(int age) { const int t = age - 4; return t < LOWEST_TABLE ? LOWEST_TABLE : t > 4 ? 4 : t; }
 inline int tableOf(int card) { return card / FACTS + 1; }
 inline int factorOf(int card) { return card % FACTS + 1; }
 inline int cardOf(int table, int n) { return (table - 1) * FACTS + n - 1; }
@@ -108,6 +112,9 @@ inline int divisorOf(int card) { return (card - CARDS) / FACTS + 2; }
 inline int quotientOf(int card) { return (card - CARDS) % FACTS + 1; }
 inline int dividendOf(int card) { return divisorOf(card) * quotientOf(card); }
 inline int answerOf(int card) { return isDiv(card) ? quotientOf(card) : tableOf(card) * factorOf(card); }
+inline bool hasOne(int card) {   // a 1 in the question, or for a division as its answer: never dealt, counts as known
+  return isDiv(card) ? quotientOf(card) == 1 : tableOf(card) == 1 || factorOf(card) == 1;
+}
 inline int32_t halfOf(uint32_t now) { return (int32_t)(now / 43200u); }   // the half-day: two a day, from midnight and noon
 inline bool isProbe(int n) { return n >= PROBE_FROM && n <= PROBE_TO; }
 
@@ -294,9 +301,10 @@ inline void clampDue(Save& s, int32_t now) {
     if (s.boxOf(c) && (int32_t)s.dueOf(c) > now + INTERVAL[s.boxOf(c)]) s.dueOf(c) = (uint16_t)(now + INTERVAL[s.boxOf(c)]);
 }
 inline bool isDue(const Save& s, int card, int32_t now) { return s.boxOf(card) && (int32_t)s.dueOf(card) <= now; }
-inline int known(const Save& s, int table) {   // facts of `table` in MASTER_BOX or higher
+inline bool isKnown(const Save& s, int card) { return hasOne(card) || s.boxOf(card) >= MASTER_BOX; }
+inline int known(const Save& s, int table) {   // facts of `table` known
   int k = 0;
-  for (int n = 1; n <= FACTS; n++) k += s.boxOf(cardOf(table, n)) >= MASTER_BOX;
+  for (int n = 1; n <= FACTS; n++) k += isKnown(s, cardOf(table, n));
   return k;
 }
 inline int levelOf(const Save& s) { int t = 1; while (t < TABLES && known(s, t) == FACTS) t++; return t; }
@@ -304,18 +312,18 @@ inline bool allKnown(const Save& s) { return s.level == TABLES && known(s, TABLE
 enum Grade : uint8_t { EASY, HARD, WRONG };
 inline int learningOf(const Save& s, bool division) {   // facts of one kind shown and not yet known
   int k = 0;
-  for (int c = division ? CARDS : 0; c < (division ? ALL : CARDS); c++) k += s.boxOf(c) && s.boxOf(c) < MASTER_BOX;
+  for (int c = division ? CARDS : 0; c < (division ? ALL : CARDS); c++) k += s.boxOf(c) && !isKnown(s, c);
   return k;
 }
 inline int learning(const Save& s) { return learningOf(s, false) + learningOf(s, true); }
 
 // ---- the kid's usual time, and the grade it gives a right answer
-// How long a fact usually takes against the rest: x1, x2, x5, x10 and squares come quick; two of 6..9 (not a square)
+// How long a fact usually takes against the rest: x2, x5, x10 and squares come quick; two of 6..9 (not a square)
 // and every division take longer (Zbrodoff & Logan 2005: the problem-size effect).
 inline float sizeOf(int card) {
   if (isDiv(card)) return 1.25f;
   const int a = tableOf(card), b = factorOf(card);
-  auto easy = [](int x) { return x == 1 || x == 2 || x == 5 || x == 10; };
+  auto easy = [](int x) { return x == 2 || x == 5 || x == 10; };
   if (easy(a) || easy(b) || a == b) return 0.8f;
   return a >= 6 && b >= 6 && a <= 9 && b <= 9 ? 1.25f : 1.0f;
 }
@@ -399,7 +407,7 @@ inline uint8_t nextBox(uint8_t b, Grade g, bool counts) {
   return b ? b : 1;
 }
 // The level only moves up: a missed known fact is learned again from box 1, but one slip does not send the deck back a
-// table (it would show 1x to a kid on 8x for two days).
+// table (it would show 2x to a kid on 8x for two days).
 inline bool newLevel(Save& s) {
   const int was = s.level;
   while (s.level < TABLES && known(s, s.level) == FACTS) s.level++;
@@ -422,7 +430,7 @@ inline bool grade(Save& s, int card, Grade g, int32_t now) {
 inline int probeCard(const Save& s) {
   for (int t = s.level; t <= TABLES; t++) {
     bool untouched = true;
-    for (int n = 1; n <= FACTS; n++) untouched &= isProbe(n) || !s.boxOf(cardOf(t, n));
+    for (int n = 1; n <= FACTS; n++) untouched &= isProbe(n) || hasOne(cardOf(t, n)) || !s.boxOf(cardOf(t, n));
     if (!untouched) continue;
     if (s.probeMiss >> t & 1) return -1;   // a probe missed or slow: learned the usual way, even once it is right
     for (int n = PROBE_FROM; n <= PROBE_TO; n++) {
@@ -440,9 +448,11 @@ inline bool jump(Save& s, int card, int32_t now) {
   if (isDiv(card)) return false;
   const int t = tableOf(card);
   if (s.probeMiss >> t & 1) return false;
-  for (int n = 1; n <= FACTS; n++) if (s.boxOf(cardOf(t, n)) != (isProbe(n) ? 2 : 0)) return false;
+  for (int n = 1; n <= FACTS; n++)
+    if (!hasOne(cardOf(t, n)) && s.boxOf(cardOf(t, n)) != (isProbe(n) ? 2 : 0)) return false;
   for (int n = 1; n <= FACTS; n++) {
     const int c = cardOf(t, n);
+    if (hasOne(c)) continue;
     s.boxOf(c) = MASTER_BOX; s.seenOf(c) = (uint16_t)now; s.dueOf(c) = (uint16_t)(now + 2 * (1 + n % 4));
   }
   s.jumps++;
@@ -459,9 +469,11 @@ struct Round {
   int backs = 0, puts = 0;
   int n = 0, at = 0, base = ROUND;   // base: the round's cards, not counting those come back
   int dealt = 0, dues = 0, news = 0;   // of base: dealt so far, and how many of them were due or new
+  uint32_t before = 0;         // cards that count before this round's first in the rhythm of new facts (buildShort)
   int easy = 0, hard = 0, wrong = 0;
   bool leveledUp = false, jumped = false;
   bool fast = false;           // a fast round (buildFast): its cards fixed, none put back, its time kept
+  bool second = false;         // its facts ran out and go round again (goRound)
   bool strict = false;         // a warm-up (buildShort): none put back, a missed card is asked again at once, until it is right
   bool newBest = false;        // a fast round that beat the kid's best time (or set the first)
   uint16_t was = 0;            // the best before it, in tenths of a second (0: none)
@@ -471,27 +483,26 @@ struct Round {
   int number() const { int k = 0; for (int i = 0; i <= at && i < n; i++) k += !redo[i]; return k; }   // k of base
 };
 
-// The best card not yet dealt this round by `better` (better(c, -1): c qualifies), or -1.
+// The best card that may be dealt and was not yet this round, by `better` (better(c, -1): c qualifies), or -1.
 template <class Better>
 inline int best(const Round& r, Better better) {
   int b = -1;
-  for (int c = 0; c < ALL; c++) if (!r.used[c] && better(c, b)) b = c;
+  for (int c = 0; c < ALL; c++) if (!r.used[c] && !hasOne(c) && better(c, b)) b = c;
   return b;
 }
 inline int nextTimes(const Save& s, const bool* taken) {   // the next never-shown multiplication fact, in table order
-  for (int c = 0; c < CARDS; c++) if (!s.box[c] && !taken[c]) return c;
+  for (int c = 0; c < CARDS; c++) if (!s.box[c] && !hasOne(c) && !taken[c]) return c;
   return -1;
 }
-// The next never-shown division fact that is open: by the known multiplications in table order (1x last, its
-// families being n / n and n / 1), each family's two divisions together: 2 x 3 known gives 6 / 2, then 6 / 3.
+// The next never-shown division fact that is open: by the known multiplications in table order, each family's two divisions together: 2 x 3 known gives 6 / 2, then 6 / 3.
 inline int nextDivision(const Save& s, const bool* taken) {
   if (s.level < DIV_FROM_LEVEL) return -1;
-  for (int i = FACTS; i < CARDS + FACTS; i++) {
-    const int m = i % CARDS, t = tableOf(m), n = factorOf(m);
-    if (s.box[m] < MASTER_BOX) continue;
+  for (int m = 0; m < CARDS; m++) {
+    const int t = tableOf(m), n = factorOf(m);
+    if (hasOne(m) || !isKnown(s, m)) continue;
     const int pair[2][2] = {{t, n}, {n, t}};   // divisor, quotient
     for (const auto& p : pair)
-      if (p[0] >= 2 && !s.boxOf(divOf(p[0], p[1])) && !taken[divOf(p[0], p[1])]) return divOf(p[0], p[1]);
+      if (!s.boxOf(divOf(p[0], p[1])) && !taken[divOf(p[0], p[1])]) return divOf(p[0], p[1]);
   }
   return -1;
 }
@@ -524,7 +535,8 @@ inline int easyWin(const Round& r, const Save& s, int32_t now) {   // a known fa
 // The next card the step deals (see the top of this file). Every kind falls through to the next, so a round only ends
 // short when nothing at all is left to deal.
 inline bool wantsNew(const Round& r, int step) {   // +2 every card, +1 every other, 0 one in three
-  return step >= 2 || (step == 1 && r.dealt % 2 == 1) || (step == 0 && r.dealt % 3 == 2);
+  const uint32_t at = r.before + (uint32_t)r.dealt;
+  return step >= 2 || (step == 1 && at % 2 == 1) || (step == 0 && at % 3 == 2);
 }
 inline int freshCard(Round& r, const Save& s) {   // at +2 a probe, else a new fact; counted as new
   int c = s.step >= 2 ? probeCard(s) : -1;
@@ -538,7 +550,18 @@ inline int choose(Round& r, const Save& s, int32_t now) {
   if (c < 0 && r.dues < DUE_MOST && (c = dueCard(r, s, now)) >= 0) r.dues++;
   if (c < 0) c = learningCard(r, s, now);
   if (c < 0) c = easyWin(r, s, now);
-  if (c < 0 && (c = newCard(r, s)) >= 0) r.news++;
+  if (c < 0 && (s.step >= 0 || !r.dealt) && (c = newCard(r, s)) >= 0) r.news++;   // below 0, the same facts again first
+  return c;
+}
+// Nothing left to deal: the round's facts go round again, but those put back, which have their second look, and not the
+// last one at once. A kid just starting on 2x has nothing known to fill a round with.
+inline int goRound(Round& r, const Save& s, int32_t now) {
+  if (!r.n) return -1;
+  const int last = r.card[r.n - 1];
+  r.second = true;
+  for (int c = 0; c < ALL; c++) r.used[c] = r.again[c] || c == last;
+  const int c = choose(r, s, now);
+  r.used[last] = r.again[last];
   return c;
 }
 // Deals card[at] if it is not dealt yet: a card put back, once its place comes; else the next the step chooses; and
@@ -550,6 +573,7 @@ inline void next(Round& r, const Save& s, int32_t now) {
   int c = -1;
   if ((k < 0 || r.backAt[k] > r.at) && r.dealt < r.base) {
     c = choose(r, s, now);
+    if (c < 0) c = goRound(r, s, now);
     if (c < 0) r.base = r.dealt;
     else { r.used[c] = true; r.dealt++; r.card[r.n] = (uint8_t)c; r.redo[r.n++] = false; return; }
   }
@@ -562,18 +586,32 @@ inline void build(Round& r, const Save& s, int32_t now) {
   next(r, s, now);
 }
 // The warm-up between another game's rounds (AppEnter::warmup): n cards dealt as a round's are, none put back; a
-// missed one stays up until it is right, so it is over after n right answers.
-inline void buildShort(Round& r, const Save& s, int32_t now, int n) {
+// missed one stays up until it is right, so it is over after n right answers. The rhythm of new facts runs on from one
+// warm-up to the next, over all the kid's cards: counted inside a round of one card, no warm-up would ever bring one
+// but at +2. `recent`: the last warm-ups' cards (noteShort), not dealt again yet while there is any other; without it
+// the least known fact would come up every time until the next half-day.
+inline void noteShort(uint8_t (&recent)[WARMUP_APART], int card) {   // zeros are none: card 0 is 1 x 1, never dealt
+  memmove(recent + 1, recent, WARMUP_APART - 1);
+  recent[0] = (uint8_t)card;
+}
+inline void buildShort(Round& r, const Save& s, int32_t now, int n, const uint8_t (&recent)[WARMUP_APART]) {
   r = Round{};
   r.base = n < ROUND ? n : ROUND;
   r.strict = true;
+  r.before = s.answers;
+  const int base = r.base;
+  for (uint8_t c : recent) r.used[c] = s.seenOf(c) == (uint16_t)now;   // by the next half-day it may be due
+  next(r, s, now);
+  if (!r.done()) return;
+  memset(r.used, 0, sizeof r.used);   // nothing else to deal
+  r.base = base;
   next(r, s, now);
 }
 
 // ---- the fast round: known facts with a 6, 8 or 9 in them (either order) that the kid still works out slowly
 inline bool hardTable(int x) { return x == 6 || x == 8 || x == 9; }
 inline bool fastPool(const Save& s, int c) {   // a known multiplication fact of 6x, 8x or 9x
-  return !isDiv(c) && (hardTable(tableOf(c)) || hardTable(factorOf(c))) && s.boxOf(c) >= MASTER_BOX;
+  return !isDiv(c) && !hasOne(c) && (hardTable(tableOf(c)) || hardTable(factorOf(c))) && s.boxOf(c) >= MASTER_BOX;
 }
 // Slow: its last answer was right but Hard, which leaves a known card due the very half after it was seen (grade).
 inline bool slowFact(const Save& s, int c) {
@@ -606,9 +644,6 @@ inline bool noteFast(Save& s, uint32_t ms) {
   s.bestFast = tenths;
   return true;
 }
-// A missed 1 x n or n x 1: the answer page shows it as groups of dots (n groups of 1, or 1 group of n).
-inline bool showsOnes(int card, bool right) { return !right && !isDiv(card) && (tableOf(card) == 1 || factorOf(card) == 1); }
-
 // Counts the grade, and puts a missed or slow card back a few cards on (once, while the round has room).
 inline void putBack(Round& r, int c, Grade g) {
   (g == EASY ? r.easy : g == HARD ? r.hard : r.wrong)++;
@@ -630,8 +665,9 @@ inline bool noteAnswer(Save& s, int c, Grade g, bool redo, uint32_t ms) {
 inline Grade answer(Round& r, Save& s, bool right, uint32_t ms, int32_t now) {
   const int c = r.current();
   const Grade g = gradeOf(s, c, right, ms);
-  const bool probe = noteAnswer(s, c, g, r.redo[r.at], ms);
+  const bool probe = noteAnswer(s, c, g, r.redo[r.at] || (r.second && s.boxOf(c)), ms);
   if (grade(s, c, g, now)) r.leveledUp = true;
+  if (r.strict && r.redo[r.at]) s.answers--;   // asked again, but one card: the rhythm of new facts counts cards
   if (probe && g == EASY && jump(s, c, now)) { r.jumped = true; r.leveledUp |= newLevel(s); }
   putBack(r, c, g);
   r.took += ms;
