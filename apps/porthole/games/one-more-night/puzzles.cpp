@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdlib>
 #include "gfx565.h"
+#include "ground.h"
 #include "palette.h"
 #include "uk_fonts.h"
 
@@ -192,6 +193,7 @@ void tile(const uint16_t* base, const Progress& p, int slot, const Lift* lift = 
   if (source == slot && !turn && !lift) return;
   const int size = lift ? 105 : PIECE, inset = (PIECE - size) / 2;
   const int x = tileX(slot) + inset + (lift ? lift->dx : 0), y = tileY(slot) + inset + (lift ? lift->dy : 0);
+  ground::mark(x - 4, y - 4, size + 8, size + 8);
   constexpr int stepX[] = {1, -PANEL, -1, PANEL}, stepY[] = {PANEL, 1, -PANEL, -1};
   const int right = PIECE - 1, bottom = right * PANEL;
   const int corner[] = {0, bottom, bottom + right, right};
@@ -214,6 +216,7 @@ void tile(const uint16_t* base, const Progress& p, int slot, const Lift* lift = 
 
 void emptyTile(int index) {
   int x = tileX(index), y = tileY(index);
+  ground::mark(x, y, PIECE, PIECE);
   gfx565::rect(x, y, PIECE, PIECE, rgb888_to_565(0x60341c));
   for (int k = 0; k + 7 <= PIECE; k += 12) {
     gfx565::rect(x, y + k, 4, 7, CREAM);
@@ -226,6 +229,7 @@ void emptyTile(int index) {
 // Give the landing square the teal glaze from the workshop, keeping the pattern visible.
 void landingTile(int index) {
   const int x = tileX(index), y = tileY(index);
+  ground::mark(x, y, PIECE, PIECE);
   constexpr uint16_t half = 0xf7de;  // Mask the low bit of each RGB565 channel before halving.
   constexpr uint16_t glaze = (rgb888_to_565(0x125248) & half) >> 1;
   for (int row = 6; row < PIECE - 6; row++) {
@@ -246,6 +250,7 @@ void wall(unsigned paint, const uint16_t* art) {
   for (int i = 0; i < 9; i++) {
     if (!(paint & (1 << i))) continue;
     const int x = X[i % 3], w = X[i % 3 + 1] - x;
+    ground::mark(x, Y[i / 3], w, Y[i / 3 + 1] - Y[i / 3]);
     for (int y = Y[i / 3]; y < Y[i / 3 + 1]; y++)
       std::memcpy(gfx565::fb + y * PANEL + x, art + (y - 273) * 276 + x - 105, w * sizeof(uint16_t));
     n++;
@@ -253,12 +258,15 @@ void wall(unsigned paint, const uint16_t* art) {
   if (!n) return;
   char count[] = "Paint 0 / 9";
   count[6] += n;
+  ground::mark(159, 80, 162, 42);
   gfx565::rect(159, 80, 162, 42, rgb888_to_565(0xffcc51));
   label(count, 87, INK);
 }
 
 void comparison(int grip, const uint16_t* photo) {
   int edge = grip < 120 ? (grip - 80) * 3 : grip > 360 ? PANEL - (400 - grip) * 3 : grip;
+  ground::mark(edge, 0, PANEL - edge, PANEL);
+  ground::mark(grip - 31, 281, 63, 63);
   for (int y = 0; y < PANEL; y++) {
     const int offset = y * PANEL + edge;
     if (edge < PANEL) std::memcpy(gfx565::fb + offset, photo + offset, (PANEL - edge) * sizeof(uint16_t));
@@ -367,6 +375,7 @@ struct Whale {
     }
   }
   void draw(int mark, int frame) const {
+    ground::mark(x, y, size + 1, px(48) + 1);
     constexpr int LIFT[] = {0, 2, 3, 2};
     const int rise = LIFT[frame];
     for (int i = 0; i < 32; i++) {
@@ -377,6 +386,7 @@ struct Whale {
     foam(frame);
   }
   void finder() const {
+    ground::mark(x, y, size + 1, px(48) + 1);
     const int w = px(10), h = px(11);
     for (int i = 0; i < 4; i++) {
       int left = (i & 1) ? size : 0, top = (i & 2) ? px(48) : 0;
@@ -402,6 +412,7 @@ constexpr Sky SKIES[] = {Sky(70), Sky(32)};
 bool inside(int x, int y, int radius) { return x * x + y * y < radius * radius; }
 
 void dawn(const Sky& sky) {
+  ground::mark(0, 0, PANEL, PANEL);
   for (int y = 0; y < PANEL; y++) {
     auto* row = gfx565::fb + y * PANEL;
     for (int x = 0; x < PANEL; x++) {
@@ -415,6 +426,7 @@ void dawn(const Sky& sky) {
 
 void hint(const char* text) {
   const int x = 228 - font::textWidth(ukfont::FONT24, text) / 2;
+  ground::mark(x - 6, 146, PANEL - 2 * x + 12, 52);
   gfx565::roundRect({x - 6, 146, PANEL - 2 * x + 12, 52}, 15, INK);
   gfx565::roundRect({x - 3, 149, PANEL - 2 * x + 6, 46}, 12, GOLD);
   gfx565::roundRect({x, 152, PANEL - 2 * x, 40}, 9, INK);
@@ -437,6 +449,7 @@ void Puzzles::drawCamera(uint32_t ms) const {
     whale.finder();
     const int x = 174 + 66 * focus_;
     constexpr uint16_t SUN[] = {rgb888_to_565(0xffe068), rgb888_to_565(0xffc047), rgb888_to_565(0xff8e38)};
+    ground::mark(x - 28, 56, 57, 57);
     gfx565::circle(x, 84, 28, INK);
     gfx565::circle(x, 84, 24, CREAM);
     gfx565::circle(x, 84, 19, SUN[focus_]);

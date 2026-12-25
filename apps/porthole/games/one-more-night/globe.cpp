@@ -1,20 +1,26 @@
 #include "globe.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <new>
 #include <string_view>
 #include "globe_data.h"
+#include "both.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "palette.h"
 #include "uk_fonts.h"
+
+#ifdef ESP_PLATFORM
+#pragma GCC optimize("O2")   // the board builds -Os; a turn projects 45,000 cells
+#endif
 
 namespace island {
 namespace {
 using namespace earth;
 constexpr float RAD = 0.01745329252f;
-constexpr int SIDE = 240, STRIDE = SIDE + 4;   // two ocean pixels of padding for shallow water
+constexpr int SIDE = 240, STRIDE = SIDE + 8;   // ocean around the edge for shallow water, a whole word each side
 constexpr int WIDTH = 1080, HEIGHT = 540;
-constexpr int STRIP = 16;
 constexpr int ICELAND_ID = [] {
   for (int i = 1; i < int(std::size(NAMES)); ++i)
     if (NAMES[i] && std::string_view(NAMES[i]) == "Iceland") return i;
@@ -25,16 +31,17 @@ constexpr uint16_t INK = rgb888_to_565(0x0b1926), CREAM = rgb888_to_565(0xfff3cf
 constexpr uint16_t GOLD = rgb888_to_565(0xffd06b), MINT = rgb888_to_565(0x81ebd2);
 constexpr uint16_t PICKED = rgb888_to_565(0xf68455);
 enum Shade : uint8_t { DEEP, SEA1, SEA2, SEA3, SEA4, SEA5, SEA6, SHELF, SURF, RIM, BORDER, SHINE, FLECK,
-                       PINE, MEADOW, LIME, SAND, DUNE, SNOW, HUD };
+                       PINE, MEADOW, LIME, SAND, DUNE, SNOW, CHOSEN, HUD };
 constexpr uint16_t PALETTE[] = {
   rgb888_to_565(0x082951), rgb888_to_565(0x093a68), rgb888_to_565(0x0a497e), rgb888_to_565(0x0b5890),
   rgb888_to_565(0x0c679b), rgb888_to_565(0x1377a3), rgb888_to_565(0x1785a9), rgb888_to_565(0x2ebcbf),
   rgb888_to_565(0x85e5cd), rgb888_to_565(0x124854), rgb888_to_565(0x357d67), rgb888_to_565(0xffe894),
   rgb888_to_565(0x40adc6), rgb888_to_565(0x1f905d), rgb888_to_565(0x73cc5a), rgb888_to_565(0xb7e163),
-  rgb888_to_565(0xeebf6f), rgb888_to_565(0xf6da94), rgb888_to_565(0xe5f6e4)
+  rgb888_to_565(0xeebf6f), rgb888_to_565(0xf6da94), rgb888_to_565(0xe5f6e4), PICKED
 };
 
-int offset(int x, int y) { return (y + 2) * STRIDE + x + 2; }
+using Word = uint32_t __attribute__((__may_alias__));   // four cells, or two pixels
+int offset(int x, int y) { return (y + 2) * STRIDE + x + 4; }
 int square(int x) { return x * x; }
 bool keepKey(int x, int y) {
   return square(std::min(x, 239 - x) - 54) + square(y - 56) < 19 * 19;
@@ -46,6 +53,7 @@ bool keepNorthKey(int x, int y) {
 }
 
 void north() {
+  ground::mark(211, 24, 58, 36);
   gfx565::roundRect({211, 24, 58, 36}, 10, INK);
   for (int y = 0; y < 15; ++y) gfx565::hline(229 - y / 2, 34 + y, 1 + y, GOLD);
   font::text(ukfont::FONT24, "N", 242, 27, GOLD);
@@ -55,6 +63,7 @@ void link(bool visible) {
   const char* title = visible ? "Portugal" : "Find Portugal";
   int w = font::textWidth(ukfont::FONT24, title), x = 240 - w / 2;
   int pad = visible ? 16 : 8, left = x - pad, width = w + pad * 2;
+  ground::mark(left, 91, width, 60);
   gfx565::roundRect({left, 91, width, 60}, 14, INK);
   gfx565::roundRect({left + 2, 96, width - 4, 52}, 12, rgb888_to_565(0x904d25));
   gfx565::roundRect({left + 2, 93, width - 4, 50}, 12, CREAM);
@@ -67,11 +76,13 @@ void caption(const char* name) {
   const char* text = name ? name : "Drag to spin\nTap a country";
   int w = name ? std::min(font::textWidth(face, text), 282) : 166;
   int h = font::textHeight(face, text, w, -2);
+  ground::mark(230 - w / 2, 357 - h / 2, w + 20, h + 10);
   gfx565::roundRect({230 - w / 2, 357 - h / 2, w + 20, h + 10}, 11, INK);
   font::textBox({&face, (int16_t)w, (int16_t)h, -2, font::Align::CENTER}, text, 240 - w / 2, 362 - h / 2, MINT);
 }
 
 void islandRing(int x, int y) {
+  ground::mark(x - 26, y - 26, 53, 53);
   for (int dy = -26; dy <= 26; ++dy) for (int dx = -26; dx <= 26; ++dx) {
     const int d = dx * dx + dy * dy;
     if (d >= 18 * 18 && d <= 26 * 26)
@@ -79,47 +90,50 @@ void islandRing(int x, int y) {
   }
 }
 
-void marker(int x, int y) {
-  for (int i = 0; i < y - 118; i++)
-    gfx565::hline(239 + (x - 240) * i / (y - 118), 118 + i, 4, CREAM);
+void pin(int x, int y, uint16_t color) {
+  ground::mark(x - 14, y - 14, 29, 29);
   gfx565::circle(x, y, 14, INK);
   gfx565::circle(x, y, 11, CREAM);
-  gfx565::circle(x, y, 8, rgb888_to_565(0xf54432));
+  gfx565::circle(x, y, 8, color);
+}
+
+void marker(int x, int y) {
+  ground::mark(std::min(x, 240) - 1, 118, abs(x - 240) + 5, y - 118);
+  for (int i = 0; i < y - 118; i++)
+    gfx565::hline(239 + (x - 240) * i / (y - 118), 118 + i, 4, CREAM);
+  pin(x, y, rgb888_to_565(0xf54432));
 }
 }  // namespace
 
 struct Globe::Map {
-  bool iceland = false;
-  // The first run covering each strip and the number of its pixels still ahead.
-  // A sample costs one indexed read in open water. The whole raster would use 583 KB.
-  uint16_t first[WIDTH * HEIGHT / STRIP];
-  uint8_t left[WIDTH * HEIGHT / STRIP];
-  uint8_t ids[STRIDE * STRIDE] = {};
-  Shade paint[SIDE][SIDE];
+  const pt_services* svc;
+  bool iceland;
+  float s, c, center;                 // the turn being projected
+  alignas(4) uint8_t ids[STRIDE * (SIDE + 4)] = {};
+  alignas(4) Shade paint[SIDE][SIDE];
+  alignas(4) Shade glass[2][SIDE][SIDE];   // what each of the panel's buffers shows (ground.h)
+  alignas(4) Shade sea[SIDE][SIDE];              // a cell with no land near: it never changes with the turn
+  uint16_t world[WIDTH * HEIGHT];     // the country, and above it the land's shade once a turn has asked for it
+  float depth[SIDE / 2][SIDE / 2];
   float sine[512], angle[4097];
   uint16_t latitude[8193];
 
-  Map() {
-    int n = 0;
-    for (unsigned i = 0; i < sizeof RUNS; i += 2) {
-      int end = n + RUNS[i];
-      for (int at = (n + STRIP - 1) / STRIP; at * STRIP < end; at++) {
-        first[at] = i;
-        left[at] = end - at * STRIP;
-      }
-      n = end;
-    }
+  Map(const pt_services* services, bool north) : svc(services), iceland(north) {
+    for (unsigned i = 0, n = 0; i < sizeof RUNS; i += 2)
+      for (const unsigned end = n + RUNS[i]; n < end;) world[n++] = RUNS[i + 1];
     // No transcendental functions per cell on the board's hot path.
     for (int i = 0; i < 512; ++i) sine[i] = sinf(i * (360 * RAD / 512));
     for (int i = 0; i <= 4096; ++i) angle[i] = atan2f(i, 4096 - i) * (3 / RAD);
     for (int i = 0; i <= 8192; ++i)
       latitude[i] = std::min(HEIGHT - 1, int(acosf((i - 4096) / 4096.f) * (3 / RAD)));
-  }
-
-  uint8_t countryAt(int n) const {
-    int i = first[n / STRIP], delta = n % STRIP - left[n / STRIP];
-    while (delta >= 0) { i += 2; delta -= RUNS[i]; }
-    return RUNS[i + 1];
+    for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
+      const float dx = x + .5f, dy = y + .5f, z2 = 120 * 120 - dx * dx - dy * dy;
+      depth[y][x] = z2 > 0 ? sqrtf(z2) : 0;
+    }
+    for (int y = 0; y < SIDE; ++y) for (int x = 0; x < SIDE; ++x)
+      sea[y][x] = square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 ||
+                  (iceland ? keepNorthKey(x, y) : keepKey(x, y)) ? HUD : water(x, y);
+    memset(glass, HUD, sizeof glass);
   }
 
   float wave(float x) const { return sine[int(x * (512 / (360 * RAD))) & 511]; }
@@ -134,9 +148,7 @@ struct Globe::Map {
     return patch > 0.9f ? LIME : patch < -0.4f ? PINE : MEADOW;
   }
 
-  Shade water(int x, int y, const uint8_t* p) const {
-    if (p[-1] || p[1] || p[-STRIDE] || p[STRIDE]) return SURF;
-    if (p[-2] || p[2] || p[-2 * STRIDE] || p[2 * STRIDE]) return SHELF;
+  Shade water(int x, int y) const {
     if ((x / 3 * 127 + y * 43) % 139 == 1) return FLECK;
     float swell = wave(y * .25f + wave(x * .12f)) + wave(90 * RAD + (x + y) * .13f);
     int band = std::max(0, int((square(x - 99) + square(y - 99)) / 2850.f + swell * .2f));
@@ -145,9 +157,13 @@ struct Globe::Map {
   }
 
   Shade color(int x, int y) const {
-    if (square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 || (iceland ? keepNorthKey(x, y) : keepKey(x, y))) return HUD;
+    if (sea[y][x] == HUD) return HUD;
     const uint8_t* p = ids + offset(x, y);
-    if (!*p) return water(x, y, p);
+    if (!*p) {
+      if (p[-1] || p[1] || p[-STRIDE] || p[STRIDE]) return SURF;
+      if (p[-2] || p[2] || p[-2 * STRIDE] || p[2 * STRIDE]) return SHELF;
+      return sea[y][x];
+    }
     if (!p[-1] || !p[-STRIDE]) return *p == PORTUGAL_ID ? SHINE : SURF;
     if (!p[1] || !p[STRIDE]) return RIM;
     if (NAMES[*p] && (p[1] != *p || p[STRIDE] != *p)) return BORDER;
@@ -155,30 +171,42 @@ struct Globe::Map {
   }
 
   void cell(int x, int y, int col, int row) {
-    uint8_t id = countryAt(row * WIDTH + col);
-    ids[offset(x, y)] = id;
-    if (id) paint[y][x] = terrain(col, row);
+    uint16_t& land = world[row * WIDTH + col];
+    if (land && land < 256) land |= terrain(col, row) << 8;
+    ids[offset(x, y)] = uint8_t(land);
+    paint[y][x] = Shade(land >> 8);
   }
 
   // Orthographic inverse. East and west at equal distances share depth and latitude.
-  void project(float lon, float s, float c) {
-    float center = (lon + 540) * 3;
-    for (int y = 0; y < SIDE; ++y) {
-      float dy = 119.5f - y;
-      for (int x = 120; x < SIDE; ++x) {
-        float dx = x - 119.5f;
-        float z2 = 120 * 120 - dx * dx - dy * dy;
-        if (z2 <= 0) break;
-        float z = sqrtf(z2), forward = c * z - s * dy;
-        int row = latitude[std::clamp(int((s * z + c * dy) * (4096 / 120.f) + 4096.5f), 0, 8192)];
-        float d = angle[int(dx * 4096.f / (dx + fabsf(forward)) + .5f)];
-        if (forward < 0) d = 540 - d;
-        cell(x, y, int(center + d) % WIDTH, row);
-        cell(239 - x, y, int(center - d) % WIDTH, row);
-      }
+  void projectRow(int y) {
+    const float dy = 119.5f - y;
+    const float* z = depth[y < 120 ? 119 - y : y - 120];
+    for (int x = 120; x < SIDE && z[x - 120] > 0; ++x) {
+      const float dx = x - 119.5f, deep = z[x - 120], forward = c * deep - s * dy;
+      const int row = latitude[std::clamp(int((s * deep + c * dy) * (4096 / 120.f) + 4096.5f), 0, 8192)];
+      float d = angle[int(dx * 4096.f / (dx + fabsf(forward)) + .5f)];
+      if (forward < 0) d = 540 - d;
+      cell(x, y, int(center + d) % WIDTH, row);
+      cell(239 - x, y, int(center - d) % WIDTH, row);
     }
-    for (int y = 0; y < SIDE; ++y)
-      for (int x = 0; x < SIDE; ++x) paint[y][x] = color(x, y);
+  }
+
+  void colorRow(int y) {
+    constexpr int NEXT = STRIDE / 4;
+    const Word* p = reinterpret_cast<const Word*>(ids + offset(0, y));
+    const Word* open = reinterpret_cast<const Word*>(sea[y]);
+    Word* out = reinterpret_cast<Word*>(paint[y]);
+    for (int i = 0; i < SIDE / 4; ++i, ++p) {
+      if (!(p[-1] | p[0] | p[1] | p[-NEXT] | p[NEXT] | p[-2 * NEXT] | p[2 * NEXT])) { out[i] = open[i]; continue; }
+      for (int x = i * 4; x < i * 4 + 4; ++x) paint[y][x] = color(x, y);
+    }
+  }
+
+  // Each core takes every other row. A row's color needs the rows beside it, so all are projected first.
+  void project(float lon, float sinLat, float cosLat) {
+    center = (lon + 540) * 3; s = sinLat; c = cosLat;
+    both::run(svc, [](void* map, int part) { for (int y = part; y < SIDE; y += 2) static_cast<Map*>(map)->projectRow(y); }, this);
+    both::run(svc, [](void* map, int part) { for (int y = part; y < SIDE; y += 2) static_cast<Map*>(map)->colorRow(y); }, this);
   }
 
   uint8_t pick(int x, int y) const {
@@ -194,33 +222,48 @@ struct Globe::Map {
     return NAMES[id] ? id : 0;
   }
 
-  void draw(uint8_t selected) const {
-    for (int y = 0; y < SIDE; y++) {
-      uint16_t* dst = gfx565::fb + y * 2 * gfx565::W;
-      for (int x = 0; x < SIDE; x++) {
-        const Shade shade = paint[y][x];
-        if (shade == HUD) continue;
-        uint16_t col = selected && ids[offset(x, y)] == selected ? PICKED : PALETTE[shade];
-        dst[2*x] = dst[2*x + 1] = dst[2*x + gfx565::W] = dst[2*x + gfx565::W + 1] = col;
+  // Only the cells that differ from this buffer's, and those in a tile this frame has already touched.
+  void drawRow(int y, uint8_t selected) {
+    const uint32_t touched = ground::touched(y * 2 / ground::TILE);
+    Shade* was = glass[ground::buffer()][y];
+    Word* dst = reinterpret_cast<Word*>(gfx565::fb + y * 2 * gfx565::W);
+    for (int x = 0; x < SIDE; x += 4) {
+      const bool all = touched >> (x * 2 / ground::TILE) & 1;
+      if (!all && !selected && *reinterpret_cast<const Word*>(&paint[y][x]) == *reinterpret_cast<const Word*>(was + x)) continue;
+      for (int i = x; i < x + 4; ++i) {
+        const Shade shade = paint[y][i] != HUD && selected && ids[offset(i, y)] == selected ? CHOSEN : paint[y][i];
+        if (shade == HUD || (!all && shade == was[i])) continue;
+        was[i] = shade;
+        dst[i] = dst[i + gfx565::W / 2] = PALETTE[shade] * 0x10001u;
       }
     }
+  }
+  struct Drawing { Map* map; uint8_t selected; };
+  void draw(uint8_t selected) {
+    Drawing d{this, selected};
+    both::run(svc, [](void* ctx, int part) {
+      const Drawing& d = *static_cast<Drawing*>(ctx);
+      for (int y = part; y < SIDE; y += 2) d.map->drawRow(y, d.selected);
+    }, &d);
   }
 };
 
 Globe::Globe() = default;
 Globe::~Globe() = default;
 
-bool Globe::reset(bool iceland) {
-  if (!map_) map_.reset(new (std::nothrow) Map);
+bool Globe::reset(const pt_services* svc, bool iceland) {
+  map_.reset(new (std::nothrow) Map(svc, iceland));
   if (!map_) return false;
-  map_->iceland = iceland;
   turning_ = false;
   turn(-11, iceland ? 16 : 21);
   startLon_ = lon_;
   startLat_ = lat_;
   return true;
 }
-void Globe::close() { map_.reset(); }
+void Globe::close() {
+  if (map_) both::stop();
+  map_.reset();
+}
 
 void Globe::turn(float lon, float lat) {
   lon_ = lon < -180 ? lon + 360 : lon > 180 ? lon - 360 : lon;
@@ -292,6 +335,7 @@ namespace {
 void tag(const char* title, int x, int y, uint16_t color) {
   const int w = std::min(font::textWidth(ukfont::FONT24, title), 280);
   const int h = font::textHeight(ukfont::FONT24, title, w, -2);
+  ground::mark(x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8);
   gfx565::roundRect({x - w / 2 - 9, y - h / 2 - 4, w + 18, h + 8}, 9, INK);
   font::textBox({&ukfont::FONT24, int16_t(w), int16_t(h), -2, font::Align::CENTER},
                 title, x - w / 2, y - h / 2, color);
@@ -303,13 +347,10 @@ void Globe::drawIceland() const {
     int x = islandVisible_ ? islandX_ : pinX_, y = islandVisible_ ? islandY_ : pinY_;
     int side = x < 240 ? 1 : -1;
     const int radius = islandVisible_ ? 24 : 13;
+    ground::mark(x - 40, y - 2, 80, 4);
     gfx565::rect(side > 0 ? x + radius : x - 40, y - 2, 40 - radius, 4, CREAM);
     if (islandVisible_) islandRing(x, y);
-    else {
-      gfx565::circle(x, y, 14, INK);
-      gfx565::circle(x, y, 11, CREAM);
-      gfx565::circle(x, y, 8, PICKED);
-    }
+    else pin(x, y, PICKED);
     tag(islandVisible_ ? "Iceland" : "Portugal", x + side * 80, y, islandVisible_ ? GOLD : CREAM);
   }
   const char* hint = islandVisible_ ? "Tap the island" : lat_ < 36 ? "Drag down to go north" : "Drag to spin Earth";

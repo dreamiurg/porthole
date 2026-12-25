@@ -1,6 +1,7 @@
 #include "game.h"
 #include "north_weather.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "uk_fonts.h"
 #include <cstdio>
 #include <cstring>
@@ -25,7 +26,7 @@ void Game::loadNorth(bool forward) {
   opened_ = ms_;
   hint_ = ms_ - 1000;
   globe_.close();
-  failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(true));
+  failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(svc_, true));
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
   preview_ = forward && album_.extra();
@@ -151,6 +152,7 @@ void Game::northPress(const Input& in, Command k) {
 static void message(const char* text, int y, int width) {
   const auto& f = ukfont::FONT24;
   const int h = font::textHeight(f, text, width, -2);
+  ground::mark(230-width/2, y-4, width+20, h+8);
   gfx565::roundRect({230-width/2, y-4, width+20, h+8}, 10, 0x08c6);
   font::textBox({&f, int16_t(width), int16_t(h), -2, font::Align::CENTER}, text, 240-width/2, y, 0xffd8);
 }
@@ -158,6 +160,7 @@ static void message(const char* text, int y, int width) {
 static void dissolve(const uint16_t* from, unsigned elapsed) {
   // Reveal the caption in five dithered steps. Never rescale the picture.
   const int stage = 1 + (elapsed-750)/48;
+  ground::mark(0, 0, 480, 480);
   for (int y = 0; y < 480; y+=3) for (int x = 0; x < 480; x+=3) {
     if ((x+2*y)%5 < stage) continue;
     for (int r = 0; r < 3; ++r) {
@@ -170,7 +173,7 @@ static void dissolve(const uint16_t* from, unsigned elapsed) {
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
-  memcpy(gfx565::fb, clean ? album_.extra() : album_.base(), 480*480*2);
+  ground::show(clean ? album_.extra() : album_.base());
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   if (card_ == C::N_globe) globe_.draw(ms_);
   if (card_ == C::N_ducks || card_ == C::N_road)

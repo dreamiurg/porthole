@@ -2,6 +2,7 @@
 #pragma once
 #include <memory>
 #include "input.h"
+#include "services.h"
 
 namespace island {
 class Globe {
@@ -9,7 +10,7 @@ class Globe {
   enum Result { NONE, MISS, INSPECT, SPIN, PORTUGAL, ICELAND };
   Globe();
   ~Globe();
-  bool reset(bool iceland = false);
+  bool reset(const pt_services* svc, bool iceland = false);
   void close();
   Result update(const Input& in, uint32_t ms);
   void draw(uint32_t ms) const;

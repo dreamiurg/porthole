@@ -1,9 +1,14 @@
 #include "album.h"
 #include "crc32.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "packed_image.h"
 #include <cstring>
 #include <new>
+
+#ifdef ESP_PLATFORM
+#pragma GCC optimize("O2")   // the board builds -Os; highlights and motion draw every frame
+#endif
 
 namespace island {
 namespace {
@@ -176,6 +181,7 @@ Command Album::primary() const {
 }
 bool Album::readCard(Card card, bool preview) {
   damaged_ = false;
+  ground::forget();
   if (!file_) {
     int32_t manual = manual_;
     file_ = svc_->island_open(&manual);
@@ -226,6 +232,7 @@ void Album::animate(uint32_t elapsed) const {
   for (int n = *p++; n; --n, p += 2) {
     unsigned pos = p[0];
     if (pos >= 240 * 240) continue;
+    ground::mark(pos % 240 * 2, pos / 240 * 2, 2, 2);
     auto* q = gfx565::fb + (pos / 240 * 480 + pos % 240) * 2;
     q[0] = q[1] = q[480] = q[481] = p[1];
   }
@@ -242,6 +249,7 @@ void Album::highlight(Command pressed) const {
   for (int y = 0; y < 160; y++) for (int x = 0; x < 160; x++) {
     const unsigned cell = mask[y * 160 + x];
     if (pressed == Command::None ? !(cell & 128) : (cell & 127) != unsigned(pressed)) continue;
+    ground::mark(x * 3, y * 3, 3, 3);
     auto* dst = gfx565::fb + y * 3 * 480 + x * 3;
     for (int r = 0; r < 3; ++r) for (int i = 0; i < 3; ++i) {
       auto& px = dst[r * 480 + i];

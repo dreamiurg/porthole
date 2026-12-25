@@ -28,7 +28,7 @@ void drag(int dx, int dy) {
 }
 
 void atlas() {
-  CHECK(globe.reset());
+  CHECK(globe.reset(nullptr));
   globe.draw(0);
   CHECK(pixels[0] == 0 && pixels[112 * 480 + 108] == 0 && pixels[112 * 480 + 372] == 0);
   CHECK(tap(57, 39) == Globe::PORTUGAL);
@@ -51,13 +51,13 @@ void atlas() {
   for (int dy : {-79, -79, 79, 79, 79, 79}) { drag(68, dy); globe.draw(0); }
   globe.close();
   CHECK(tap(80, 39) == Globe::NONE);
-  CHECK(globe.reset());
+  CHECK(globe.reset(nullptr));
   CHECK(tap(80, 39) == Globe::PORTUGAL);
   globe.close();
 }
 
 void iceland() {
-  CHECK(globe.reset(true));
+  CHECK(globe.reset(nullptr, true));
   pixels[42 * 480 + 240] = pixels[116 * 480 + 80] = pixels[395 * 480 + 240] = 0;
   globe.draw(0);
   CHECK(!pixels[42 * 480 + 240] && !pixels[116 * 480 + 80] && !pixels[395 * 480 + 240]);
@@ -71,7 +71,7 @@ void iceland() {
   CHECK(tap(78, 72) == Globe::ICELAND);
   CHECK(tap(81, 70) == Globe::ICELAND && globe.country());  // just offshore
   CHECK(tap(106, 72) == Globe::ICELAND);   // tap the country name
-  CHECK(globe.reset(true));
+  CHECK(globe.reset(nullptr, true));
   drag(6, 46);
   CHECK(tap(78, 72) == Globe::ICELAND);
   drag(70, -72);

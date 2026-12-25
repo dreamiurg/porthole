@@ -67,7 +67,7 @@ def rgb565(c: int) -> tuple[int, int, int]:
 def frame(p: serial.Serial) -> tuple[int, int, list[tuple[int, int, int]]]:
     """The frame on the glass as (w, h, w*h RGB pixels). Header "FB w h [idx|565 runs]"; no token = idx (older firmware)."""
     p.reset_input_buffer()
-    p.write(b"F\n")
+    p.write(b"F\nM\n")  # the line M prints pushes out the frame's last bytes, which can wait in the USB buffer
     while True:  # skip any log lines printed before the header
         line = p.readline()
         if not line:
