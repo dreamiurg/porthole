@@ -106,8 +106,9 @@ between sessions. What changed, and why (the rules in full are in `games/times-c
 | No countdown shown, nothing taken for being slow | Time pressure changes children's strategy choice | Caviola et al. 2017 |
 | Except the fast round (2026-11-27): a kid's own pick, only on known facts of 6, 8 and 9 that are still slow; its time and best shown, nothing taken for being slow | The telemetry showed an 8-year-old at 7 to 10 s on those tables and fast on the rest; a timed round builds fluency. Kept to facts already known, so the counting strategies a clock pushes out are not the ones being learned | Caviola et al. 2017 is why it stays opt-in |
 | Half-day steps: box 1 waits a half, box 2 a day; known only after a later day | Kids play once or twice a day; consolidation needs sleep (principle 6) | Leitner; Dunlosky et al. 2013 |
-| A miss comes back 3 cards later, a slow answer 5 later | Harder items return sooner | ARTS |
-| A step −2..+2 moves card by card: two fast right up, a miss down | About 85% right, inside the session | Levitt 1971; Wilson et al. 2019 |
+| A miss comes back 3 cards later; a slow right answer does not (2026-12-25: it did, 5 later, under the words a miss gets) | Harder items return sooner; slow and right is right | ARTS |
+| At most six facts learned at once; one right three times in a sitting, at any speed, leaves its place until it is due (2026-12-25) | A slow kid was held on the same six facts all sitting. Known still takes fast answers on two days | In simulation (85% right, 8 s a card, 36 cards) 11 facts met instead of 6; after two right 13, after four 9 |
+| A step −2..+2 moves card by card: two fast right up, a miss down; below 0 two right at any speed (2026-12-25) | About 85% right, inside the session | Levitt 1971; Wilson et al. 2019 |
 | At +2, three fast right first answers on a new table's × 6, × 7, × 8 skip the table (rechecked over the next days) | A kid who knows a table should not drill it fact by fact | Math Garden's adaptive start |
 | A fact-level threshold was not used | Too few answers per fact, and a slow fact would become its own norm | |
 
