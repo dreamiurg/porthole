@@ -60,6 +60,27 @@ void sinks() {
   globe.draw(0);
 }
 
+// A tap that wobbles means the land the finger went down on, whichever way it went.
+void wobbles() {
+  int asked = 0, other = 0;
+  for (int y = 36; y < 140; y += 13) for (int x = 24; x < 140; x += 13) {
+    CHECK(globe.reset(nullptr));
+    touch(true, x, y, 60);
+    touch(false, x, y, 60);
+    const char* still = globe.country();
+    for (auto [dx, dy] : {std::pair{2, 0}, {0, 3}, {-3, 4}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}}) {
+      CHECK(globe.reset(nullptr));
+      touch(true, x, y, 60);
+      touch(true, x + dx, y + dy, 60);
+      touch(false, x + dx, y + dy, 60);
+      ++asked;
+      other += globe.country() != still;
+    }
+  }
+  printf("wobbly taps on the globe: %d of %d mean another place\n", other, asked);
+  CHECK(asked > 400 && other * 20 <= asked);
+}
+
 void atlas() {
   CHECK(globe.reset(nullptr));
   globe.draw(0);
@@ -361,6 +382,7 @@ void hints() {
 int main() {
   gfx565::target(pixels);
   atlas();
+  wobbles();
   teaching();
   flick();
   iceland();

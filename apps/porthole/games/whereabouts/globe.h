@@ -30,6 +30,7 @@ class Globe {
   void hand(const Input& in, uint32_t ms);         // a finger on it; then, every frame,
   void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
   bool dragged() const { return dragged_; }        // this press turned it, if only by a wobble that is still a tap
+  earth::Earth::Spot pressed() const { return press_.place(earth_); }   // what the finger went down on
   bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
   bool moving() const { return ms_ - goAt_ < goMs_ || glide_.moving(); }
   void go(const View& to, uint32_t over = TURN_MS);
@@ -47,6 +48,7 @@ class Globe {
   View from_ = {{10, 20}, 1}, to_ = from_, down_ = from_;
   uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
   earth::Glide glide_;
+  earth::Press press_;
   bool dragged_ = false, held_ = false, caught_ = false, met_ = false;   // met_: a press came while it was on its way
   int grabX_ = 0, grabY_ = 0;
 };

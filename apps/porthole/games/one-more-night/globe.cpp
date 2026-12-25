@@ -260,6 +260,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     turning_ = false;
     slid_ = 0;
     glide_.stop();
+    press_.down(earth_, in.x * 3 + 1, in.y * 3 + 1);
   }
   slid_ = std::max(slid_, square(in.x - in.downX) + square(in.y - in.downY));
   // Lit for as long as a lift would press it.
@@ -270,12 +271,12 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     turn(earth_.lon() + by.lon, earth_.lat() + by.lat);
   }
   const bool onGoal = in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
-  // The land follows a finger that slips, so what is under it is still what it meant.
   if (!in.tap) return NONE;
   glide_.stop();
   if (onGoal) return goal();
   if (caught_) return NONE;   // it stopped the globe
-  const Result result = pick(in.x * 3 + 1, in.y * 3 + 1);
+  const Earth::Spot meant = press_.place(earth_);
+  const Result result = pick(meant.x, meant.y);
   if (result == INSPECT) tapped_ = true;
   return result;
 }

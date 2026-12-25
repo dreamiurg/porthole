@@ -240,6 +240,46 @@ static void miss(Kid& k) {   // a tap on open water
   CHECK(k.r().misses() == before + 1);
 }
 
+static void crowded() {   // where small countries crowd, a wobbly tap still means the one the finger went down on
+  static Globe g;
+  uint32_t ms = 1000;
+  InputTracker finger;
+  CHECK(g.open(nullptr));
+  int asked = 0, other = 0;
+  for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
+    g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
+    const int still = g.earth().pick(x * 3 + 1, y * 3 + 1);
+    for (auto [dx, dy] : {std::pair{0, 3}, {3, 0}, {-3, 4}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}}) {
+      g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
+      ms += 2000; g.step(ms);
+      g.hand(finger.step(true, x, y, ms), ms);
+      ms += 40; g.hand(finger.step(true, x + dx, y + dy, ms), ms);
+      ms += 40; g.hand(finger.step(false, x + dx, y + dy, ms), ms);
+      const auto s = g.pressed();
+      asked++;
+      other += g.earth().pick(s.x, s.y) != still;
+      CHECK(!g.moving());
+    }
+  }
+  printf("wobbly taps in Central America: %d of %d mean another place\n", other, asked);
+  CHECK(other * 20 <= asked);
+}
+
+static void shortPull(Kid& k) {   // a pull that ends within a tap's reach, at the sea, is no answer
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  const int before = k.r().misses();
+  for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
+    Near near[40];
+    if (k.r().misses() != before || k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX * 2, near, 40)) continue;
+    for (int i = 0; i <= 8; i++) k.touch(x + i, y);
+    k.lift(x + 8, y); k.wait(1200);
+  }
+  CHECK(k.r().misses() == before && k.at("where_hunt"));
+  k.g.leave();
+}
+
 static void wobbles(Kid& k) {   // a tap that slips 8 px still answers for the land it was meant for; 9 px only turn the globe
   for (int slip : {8, 9}) {
     k.have = false;
@@ -574,7 +614,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); crowded(); shortPull(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

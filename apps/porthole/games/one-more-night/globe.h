@@ -29,6 +29,7 @@ class Globe {
   float startLon_, startLat_;
   earth::Earth::Spot pin_, island_;
   earth::Glide glide_;
+  earth::Press press_;
   bool visible_, turning_, islandVisible_, caught_;
   int slid_;   // how far the finger has been from where it began, squared
   bool dragged_, tapped_;   // a hint that teaches a move leaves once the player has made it

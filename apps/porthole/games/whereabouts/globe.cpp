@@ -78,6 +78,7 @@ void Globe::hand(const Input& in, uint32_t ms) {
     caught_ = ms_ - goAt_ < goMs_ || glide_.fast();
     glide_.stop(); dragged_ = false;
     grab(in.x, in.y);
+    press_.down(earth_, in.x * 3 + 1, in.y * 3 + 1);
   }
   if (in.tap) glide_.stop();   // it wobbled: the land it was meant for stays put
   int dx = in.x - in.downX, dy = in.y - in.downY;
