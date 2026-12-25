@@ -165,6 +165,7 @@ struct Earth::Map {
 
   void scale(float zoom) {
     radius = SIDE / 2 * zoom;
+    if (closer) return;   // closeRow works its depth out itself
     const float r2 = radius * radius;
     for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
       const float dx = x + .5f, dy = y + .5f, z2 = r2 - dx * dx - dy * dy;
