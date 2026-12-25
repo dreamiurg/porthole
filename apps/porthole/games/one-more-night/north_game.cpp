@@ -126,8 +126,9 @@ bool Game::northMap(const Input& in) {
   else if (ducks && in.released && album_.command(in.downX, in.downY) == K::None)
     move = duckSwipe(maps, in, stats_);
   else return false;
-  if (move == MapMove::Stuck) { stats_.note(Action::Hint); hint_ = ms_; }
+  if (move == MapMove::Stuck) stats_.note(Action::Hint);
   else dirty_ = true;
+  hint_ = move == MapMove::Stuck ? ms_ : ms_ - 1000;
   return move == MapMove::Won;
 }
 

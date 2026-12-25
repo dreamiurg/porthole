@@ -123,7 +123,7 @@ void duckSwipes() {
   const auto before = s;
   CHECK(swipe(33, 0) == MapMove::Stuck);                            // the bank
   CHECK(northMapTap(s, true, 396, 200, stats) == MapMove::Stuck);    // the mother duck
-  CHECK(swipe(7, -7) == MapMove::None);                            // too short
+  CHECK(swipe(5, -5) == MapMove::None);                            // no longer than a tap
   CHECK(swipe(0, -37, 137) == MapMove::None);   // began on Undo
   CHECK(!memcmp(&s, &before, sizeof s));
   gfx565::clear(0x1234);

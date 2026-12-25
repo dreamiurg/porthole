@@ -203,7 +203,7 @@ MapMove northMapTap(NorthMapSave& s, bool ducks, int px, int py, TripStats& stat
 
 MapMove duckSwipe(NorthMapSave& s, const Input& in, TripStats& stats) {
   const int dx = in.x - in.downX, dy = in.y - in.downY;
-  if (undo(in.downX*3+1, in.downY*3+1) || (abs(dx) < 8 && abs(dy) < 8)) return MapMove::None;
+  if (undo(in.downX*3+1, in.downY*3+1) || dx*dx + dy*dy <= 64) return MapMove::None;
   return glide(s, abs(dx) >= abs(dy) ? (dx > 0 ? 1 : -1) : (dy > 0 ? 5 : -5), stats);
 }
 
