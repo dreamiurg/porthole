@@ -13,6 +13,7 @@
 #include <cstring>
 #include <filesystem>
 #include <initializer_list>
+#include <string>
 #include <unistd.h>
 #include <utility>
 #include <vector>
@@ -1183,13 +1184,51 @@ void northOpening() {
   CHECK(strstr(body, R"("reveal":1)") && strstr(body, R"("via":"reset")"));
 }
 
+// An unhurried double tap on any story button turns one page.
+void again(Console& c, Cmd cmd) {
+  const std::string shown = c.game.screenName();
+  const auto pixel = panel[0];
+  c.step(true, 20 + int(cmd), 80, 250);
+  c.step(false, 0, 0, 80);
+  CHECK(shown == c.game.screenName() && panel[0] == pixel);
+}
+
+void northDoubleTap() {
+  int turned = 0;
+  for (auto s = northAt(C::N_tart); s.north.card(false) != C::N_end; s.north.next()) {
+    seal(s);
+    Console c;
+    c.open(&s);
+    c.step(false, 0, 0, 1200);
+    c.press(Cmd::Next);
+    again(c, Cmd::Next);
+    turned++;
+    c.game.leave();
+  }
+  CHECK(turned > 20);
+
+  auto s = northAt(C::N_country);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.press(Cmd::Reveal);
+  c.press(Cmd::Next);   // Brings the words back.
+  again(c, Cmd::Next);
+  c.path({Cmd::Menu, Cmd::Title, Cmd::Resume});
+  again(c, Cmd::Next);
+  c.path({Cmd::Menu, Cmd::Reset, Cmd::Back});
+  c.step(true, 20 + int(Cmd::Back), 80, 250);
+  c.step(false, 0, 0, 80);   // Back twice is deliberate.
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  c.game.leave();
+}
+
 void northCrossing() {
   auto s = northAt(C::N_envelope);
   Console c;
   c.open(&s);
   c.press(Cmd::Choice0);
-  c.step(true, 20 + int(Cmd::Choice0), 80);
-  c.step(false, 0, 0);
+  again(c, Cmd::Choice0);   // The next choice has the same place.
   auto saved = c.save();
   CHECK(saved.north.card(false) == C::N_envelope_1);
   c.game.leave();
@@ -1360,6 +1399,7 @@ int main() {
   crossing(console);
   returnHome(console);
   detour();
+  northDoubleTap();
   northCrossing();
   northRoad();
   northAlbum();

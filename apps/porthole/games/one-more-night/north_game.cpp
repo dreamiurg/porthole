@@ -73,6 +73,7 @@ void Game::northChoice(unsigned index) {
     showNorth(C::Count, "solved");
   } else {
     dirty_ = true;
+    guard_ = NEW_PAGE;   // The next step's choice can sit in the same place, and a toggle must not undo itself.
     loadNorth(false);
     if (failed_) stats_.show(ms_, view(), "choose");
   }
@@ -131,14 +132,17 @@ void Game::northPlay(const Input& in) {
   } else return miss();
   n.win();
   retrying_ = false;
+  remember(in, K::None);
   showNorth(C::Count, "solved");
 }
 
 void Game::northInput(const Input& in) {
   if (preview_ && ms_ - opened_ >= 990) preview_ = false;
   const K k = album_.command(in.x, in.y);
+  if (repeated(in, k)) return;
   if (preview_ || full_ || (k == K::Reveal && album_.extra())) {
     if (in.tap) {
+      remember(in, k, NEW_PAGE);
       if (!preview_ && !full_) { save_.north.seen = 1; dirty_ = true; stats_.note(Action::Reveal); }
       full_ = !preview_ && !full_;
       preview_ = false;
@@ -151,8 +155,7 @@ void Game::northInput(const Input& in) {
 void Game::northPress(const Input& in, Command k) {
   if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
   if (!in.tap || k == K::None) return northPlay(in);
-  if (ms_ - lastTap_ < 240 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  remember(in, k);
   northTap(k);
 }
 
