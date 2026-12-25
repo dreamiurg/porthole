@@ -81,6 +81,12 @@ repos:
         language: system
         pass_filenames: false
         files: ^tools/((release|test_release)\.py|fail-on-warning\.sh)$
+      - id: web-release
+        name: browser release self-test
+        entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error tools/test_package_web_release.py"
+        language: system
+        pass_filenames: false
+        files: ^(tools/((package_web_release|test_package_web_release)\.py|fail-on-warning\.sh)|apps/porthole/os/island_(parts|stream)\.h)$
       - id: safe-flash
         name: safe_flash self-test
         entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error tools/test_safe_flash.py"
@@ -106,6 +112,15 @@ repos:
         language: system
         pass_filenames: false
         always_run: true  # a file moved anywhere can break a guide
+
+      - id: content
+        name: content players read (AGENTS.md rule 9)
+        entry: python3 -W error tools/check_content.py
+        language: system
+        types: [text]
+        files: ^apps/porthole/(news\.toml|(games|shell|addons|llm|os/api)/.*)$
+        # The tools that keep Russian spellings out of the Ukrainian words; a font's licence.
+        exclude: ^apps/porthole/games/(pets-club/tools/(check_books_uk|uk_words)\.py|racing/art/fonts/OFL\.txt)$
 
       - id: privacy
         name: privacy (public repo, AGENTS.md rule 8)

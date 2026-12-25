@@ -65,6 +65,7 @@
 #endif
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+#include "island_stream.h"
 #include <sys/stat.h>
 #endif
 
@@ -600,7 +601,13 @@ static void demoProfile() {
   g_shell.createProfile("Guest", 8, "");
 #endif
 }
-static void reset() { wipe(); boot(); demoProfile(); }
+// A chapter of The Wrong Island is longer than the guest's 15-minute break allows, so a page that has it takes no breaks.
+static void longVisit() {
+#ifdef __EMSCRIPTEN__
+  if (island::web::art()) shell::saveLimitsOn(g_store, false);
+#endif
+}
+static void reset() { wipe(); longVisit(); boot(); demoProfile(); }
 
 // Physical pixel (x, y) of the panel as RGB888: the indexed frame upscaled 3x through the tint's palette, or the RGB565
 // surface as is, with the round glass masked, under the active backlight (Shell::backlight(); the firmware's idle
@@ -685,6 +692,9 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
   if (g_chaos) g_chaos->pump(g_ms);
 #endif
   g_shell.update(now(), g_ms, in);
+#ifdef __EMSCRIPTEN__
+  island::web::pump();   // the reads of this frame are what the page on show still needs
+#endif
   if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
   t = std::chrono::steady_clock::now();
@@ -766,6 +776,19 @@ static void runServe() {
 }
 
 #ifdef __EMSCRIPTEN__
+// A failed piece waits before it is asked for again. The rest of the page carries on.
+EM_JS(void, island_fetch, (const char* path, uint32_t piece), {
+  const url = UTF8ToString(path), stop = new AbortController(), late = setTimeout(() => stop.abort(), 60000);
+  fetch(url, { signal: stop.signal })
+    .then(answer => answer.ok ? answer.arrayBuffer() : Promise.reject(new Error(answer.status)))
+    .then(body => {
+      const bytes = new Uint8Array(body), at = _island_arrive(piece, bytes.length);
+      if (!at) throw new Error("size");
+      HEAPU8.set(bytes, at);
+    })
+    .catch(() => setTimeout(() => _island_lost(piece), 2000))
+    .finally(() => clearTimeout(late));
+});
 // The browser build (make web, a release asset that porthole.games plays): the page sends --serve commands through web_cmd and paints web_frame, the
 // panel as RGBA, every animation frame.
 extern "C" EMSCRIPTEN_KEEPALIVE void web_cmd(const char* line) {
@@ -1229,8 +1252,7 @@ int main(int argc, char** argv) {
 #endif
 #ifdef __EMSCRIPTEN__
   mkdir("build", 0755); mkdir("build/host", 0755);   // FileStore lives in this tab's memory.
-  // Keep the standalone adventure open through a whole chapter, even past the guest's 15-minute break.
-  if (getenv("PORTHOLE_ISLAND_PACK")) shell::saveLimitsOn(g_store, false);
+  longVisit();
 #endif
   if (!startRecord(args.log)) return 2;
   boot(false);

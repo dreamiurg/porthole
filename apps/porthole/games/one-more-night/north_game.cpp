@@ -23,6 +23,12 @@ void Game::loadNorth(bool forward) {
     label_ ^= 1;
     strcpy(labels_[label_], name);
   }
+  if (forward && fromStory && n.at) {
+    auto prior = n;
+    --prior.at;
+    if (prior.card(false) == last && !strcmp(prior.art(), n.art())) forward = false;
+  }
+  forward_ = forward;
   message_ = nullptr;
   opened_ = ms_;
   hint_ = ms_ - 1000;
@@ -30,12 +36,7 @@ void Game::loadNorth(bool forward) {
   failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(true));
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
-  preview_ = forward && album_.extra();
-  if (preview_ && fromStory && n.at) {
-    auto prior = n;
-    --prior.at;
-    if (prior.card(false) == last && !strcmp(prior.art(), n.art())) preview_ = false;
-  }
+  preview_ = forward && !album_.late() && album_.extra();
   album_.anticipate(northPrediction());
 }
 
@@ -72,6 +73,7 @@ void Game::northChoice(unsigned index) {
     showNorth(C::Count, "solved");
   } else {
     dirty_ = true;
+    guard_ = NEW_PAGE;   // The next step's choice can sit in the same place, and a toggle must not undo itself.
     loadNorth(false);
     if (failed_) stats_.show(ms_, view(), "choose");
   }
@@ -130,14 +132,17 @@ void Game::northPlay(const Input& in) {
   } else return miss();
   n.win();
   retrying_ = false;
+  remember(in, K::None);
   showNorth(C::Count, "solved");
 }
 
 void Game::northInput(const Input& in) {
   if (preview_ && ms_ - opened_ >= 990) preview_ = false;
   const K k = album_.command(in.x, in.y);
+  if (repeated(in, k)) return;
   if (preview_ || full_ || (k == K::Reveal && album_.extra())) {
     if (in.tap) {
+      remember(in, k, NEW_PAGE);
       if (!preview_ && !full_) { save_.north.seen = 1; dirty_ = true; stats_.note(Action::Reveal); }
       full_ = !preview_ && !full_;
       preview_ = false;
@@ -150,8 +155,7 @@ void Game::northInput(const Input& in) {
 void Game::northPress(const Input& in, Command k) {
   if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
   if (!in.tap || k == K::None) return northPlay(in);
-  if (ms_ - lastTap_ < 240 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  remember(in, k);
   northTap(k);
 }
 

@@ -1,9 +1,6 @@
 // Every game in the image, in launcher order: the one table the firmware (firmware/main.cpp) and the host sim
 // (host/sim.cpp) both run. Include it from exactly one file per build. Append a new game here.
 #pragma once
-#ifdef __EMSCRIPTEN__
-#include <cstdlib>
-#endif
 #include "games/biscuit/game.h"
 #include "games/dawn/game.h"
 #include "games/invisible-life/game.h"
@@ -25,6 +22,9 @@
 #include "games/times-cards/game.h"
 #include "games/tangle/game.h"
 #include "games/windup/game.h"
+#ifdef __EMSCRIPTEN__
+#include "island_stream.h"
+#endif
 #include "psram.h"
 #include "shell.h"
 #include "spool_scanner.h"
@@ -69,8 +69,8 @@ inline int boardApps(App** apps, uint8_t* ids) {
   int n = 0;
   for (int k = 0; k < N_APPS; k++) {
 #ifdef __EMSCRIPTEN__
-    // Only the direct player mounts artwork before the emulator boots.
-    if (APPS[k] == &g_island && !std::getenv("PORTHOLE_ISLAND_PACK")) continue;
+    // Only on a page that has the artwork, as a mounted file or as pieces to fetch.
+    if (APPS[k] == &g_island && !island::web::art()) continue;
 #endif
     if (APPS[k] != &g_spools || spool::scanner()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
   }
