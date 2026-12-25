@@ -38,7 +38,6 @@ constexpr uint16_t PALETTE[] = {
 
 int square(int x) { return x * x; }
 constexpr ui::Box GOAL = {47, 6, 66, 21};   // logical px: what a finger may tap for it
-constexpr int SLIP = 5;   // logical px a tap may move
 int beside(int x) { return x < 240 ? 72 : -72; }   // from a place at x to the middle of its name
 constexpr int KEY_X = 88, KEY_Y = 123, KEY_R = 36;   // Back, and Notes across from it
 int fromKey(int x, int y) { return square(std::min(x, 480 - x) - KEY_X) + square(y - KEY_Y); }
@@ -272,7 +271,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   }
   const bool onGoal = in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
   // The land follows a finger that slips, so what is under it is still what it meant.
-  if (!in.tap || (!onGoal && slid_ > square(SLIP))) return NONE;
+  if (!in.tap) return NONE;
   glide_.stop();
   if (onGoal) return goal();
   if (caught_) return NONE;   // it stopped the globe

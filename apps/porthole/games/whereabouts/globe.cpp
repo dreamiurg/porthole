@@ -79,6 +79,7 @@ void Globe::hand(const Input& in, uint32_t ms) {
     glide_.stop(); dragged_ = false;
     grab(in.x, in.y);
   }
+  if (in.tap) glide_.stop();   // it wobbled: the land it was meant for stays put
   int dx = in.x - in.downX, dy = in.y - in.downY;
   const bool pulls = in.down && dx * dx + dy * dy >= DRAG * DRAG;
   if (ms_ - goAt_ < goMs_) {   // on its way: a drag takes over, but a zoom gets there first

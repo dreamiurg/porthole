@@ -29,7 +29,7 @@ class Globe {
   bool isOpen() const { return earth_.isOpen(); }
   void hand(const Input& in, uint32_t ms);         // a finger on it; then, every frame,
   void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
-  bool dragged() const { return dragged_; }        // this press turned it, so it is no tap
+  bool dragged() const { return dragged_; }        // this press turned it, if only by a wobble that is still a tap
   bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
   bool moving() const { return ms_ - goAt_ < goMs_ || glide_.moving(); }
   void go(const View& to, uint32_t over = TURN_MS);

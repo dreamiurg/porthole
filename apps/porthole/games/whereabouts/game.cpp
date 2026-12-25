@@ -224,7 +224,7 @@ void Game::howTo() {   // the globe sways behind the card: it turns
 
 void Game::menu() {
   const int hit = which(view::MENU, tapped, in_);
-  if (hit < 0 || globe_.dragged()) return;
+  if (hit < 0) return;
   if (hit == 4) { page_ = 0; show(Screen::COVER); return; }
   begin((Mode)hit);
   const Question& q = round_->now();   // not one the globe already shows: that would be no question
@@ -265,7 +265,7 @@ bool Game::zoomedOut() {
 }
 
 bool Game::meant() const {   // a tap that may be an answer
-  return in_.tap && !signTouch_ && !globe_.dragged() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
+  return in_.tap && !signTouch_ && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 bool Game::onWords() const {

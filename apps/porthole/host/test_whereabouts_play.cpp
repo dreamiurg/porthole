@@ -240,6 +240,22 @@ static void miss(Kid& k) {   // a tap on open water
   CHECK(k.r().misses() == before + 1);
 }
 
+static void wobbles(Kid& k) {   // a tap that slips 8 px still answers for the land it was meant for; 9 px only turn the globe
+  for (int slip : {8, 9}) {
+    k.have = false;
+    k.enter();
+    k.tap(view::MENU[0]); k.wait(1500);
+    k.look();
+    const Place& p = PLACES[k.r().now().place];
+    const auto s = k.g.globe().earth().spot(p.lon, p.lat);
+    for (int i = 0; i <= slip; i++) k.touch(s.x / 3 + i, s.y / 3);
+    k.lift(s.x / 3 + slip, s.y / 3);
+    k.wait(400);
+    CHECK((!k.at("where_hunt") || k.r().zoomed()) == (slip == 8));
+    k.g.leave();
+  }
+}
+
 static void led(Kid& k) {   // a drag along the pull arrow brings the place nearer, one against it takes it away; left alone, the globe goes there
   k.have = false;
   k.enter();
@@ -378,7 +394,7 @@ static void hidden(Kid& k) {   // one under the words of a first miss too, with 
     const Place& p = PLACES[k.r().now().place];
     auto spot = [&] { return k.g.globe().earth().spot(p.lon, p.lat); };
     for (int i = 0; i < 12 && !(spot().front && abs(spot().x - 240) < 60); i++) drag(k, remainderf(p.lon - k.g.globe().earth().lon(), 360) > 0 ? -12 : 12, 0);
-    for (int i = 0; i < 16 && spot().y < 388; i++) drag(k, 0, 8);
+    for (int i = 0; i < 16 && spot().y < 388; i++) drag(k, 0, 9);   // 8 is still a tap
     if (abs(spot().x - 240) < 120 && spot().y >= 388 && spot().y < 408) {
       miss(k); k.wait(1000);
       k.tap(spot().x / 3, spot().y / 3);
@@ -558,7 +574,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }
