@@ -122,3 +122,14 @@ story page back, and from an island it goes map by map to her page. Leaving from
 island, and returning through the launcher kept her place. From the first screen, Lisbon starts at page one, like Begin.
 **New, Nit (13):** from the letter's second page, Lisbon opens the next page, so a half-read favour is skipped.
 **New, Nit (14):** Horta says "Start the story" even when the button takes her back to the middle of it.
+
+## The swim and the nest
+
+**Ready.** Juno (invented), 6, quick fingers, often taps two or three times. She was given the pond and "get the ducks
+home", and was not told what had changed. A simulated child on the simulator, 43 runs.
+
+- After each move she could say where the family went and why it stopped, and she saw them reach the nest.
+- **Fixed after the first round:** a slow burst of taps on the book ended in the launcher, and a tap just after the last
+  swipe cut the nest short. In the second round neither happened.
+- **Left as it is:** the found ducklings wait in the reeds at the bottom and do not follow the mother, and the buttons
+  do nothing while she swims. A burst of taps that runs on into the next page can hide its words until one more tap.
