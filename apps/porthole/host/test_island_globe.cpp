@@ -89,16 +89,17 @@ void iceland() {
 void ducks() {
   island::NorthMapSave s;
   island::TripStats stats;
-  auto swim = [&](int x, int y) { return northMapTap(s, true, x, y, stats); };
+  using island::MapMove;
+  auto swim = [&](int x, int y) { return northMapTap(s, true, x, y, stats) == MapMove::Won; };
   CHECK(s.valid() && !swim(84, 132));   // rock
   CHECK(!swim(396, 245) && (s.flock[0] & 31) == 19);
-  drawNorthMap(s, true, 0);
+  drawNorthMap(s, true, 0, false);
   CHECK(!swim(240, 410) && s.flock[0] == 9);   // Undo restores collected ducklings too
   CHECK(!swim(396, 336) && !swim(240, 336) && !swim(240, 132));
   CHECK(!swim(318, 132) && !swim(318, 336) && !swim(396, 336));
-  drawNorthMap(s, true, 600);
+  drawNorthMap(s, true, 600, false);
   CHECK(!swim(396, 200) && !swim(162, 200) && !swim(162, 268) && !swim(84, 268));
-  drawNorthMap(s, true, 1200);
+  drawNorthMap(s, true, 1200, false);
   CHECK(swim(84, 336) && s.valid());
   s.reset(true);
   CHECK(s.flock[0] == 9 && !s.flock[1]);
@@ -106,21 +107,55 @@ void ducks() {
   CHECK(!s.valid());
 }
 
+// A swipe takes the same step as the arrow on that side, so one Undo takes it back.
+void duckSwipes() {
+  using island::MapMove;
+  island::NorthMapSave s, tapped;
+  island::TripStats stats;
+  auto swipe = [&](int dx, int dy, int y = 80) {
+    Input in;
+    in.downX = 80; in.downY = y; in.x = 80 + dx; in.y = y + dy;
+    return duckSwipe(s, in, stats);
+  };
+  northMapTap(tapped, true, 396, 245, stats);
+  CHECK(swipe(7, 30) == MapMove::None && !memcmp(&s, &tapped, sizeof s));   // down, a little to the right
+  CHECK(northMapTap(s, true, 240, 410, stats) == MapMove::None && s.flock[0] == 9 && !s.flock[1]);
+  const auto before = s;
+  CHECK(swipe(33, 0) == MapMove::Stuck);                            // the bank
+  CHECK(northMapTap(s, true, 396, 200, stats) == MapMove::Stuck);    // the mother duck
+  CHECK(swipe(5, -5) == MapMove::None);                            // no longer than a tap
+  CHECK(swipe(0, -37, 137) == MapMove::None);   // began on Undo
+  CHECK(!memcmp(&s, &before, sizeof s));
+  gfx565::clear(0x1234);
+  drawNorthMap(s, true, 0, false);
+  const int beside = (200 + 44) * 480 + 396 + 14;
+  CHECK(pixels[beside] == 0x1234);
+  drawNorthMap(s, true, 0, true);
+  CHECK(pixels[beside] == rgb888_to_565(0xfff495));
+  MapMove last = MapMove::None;
+  for (const char* p = "DLURDRULDLD"; *p; ++p) {
+    CHECK(last == MapMove::None);
+    last = swipe(*p == 'R' ? 20 : *p == 'L' ? -20 : 0, *p == 'D' ? 20 : *p == 'U' ? -20 : 0);
+  }
+  CHECK(last == MapMove::Won && s.valid());
+}
+
 void road() {
   island::NorthMapSave s;
   island::TripStats stats;
-  auto tapRoad = [&](int x, int y) { return northMapTap(s, false, x, y, stats); };
+  using island::MapMove;
+  auto tapRoad = [&](int x, int y) { return northMapTap(s, false, x, y, stats) == MapMove::Won; };
   CHECK(!tapRoad(240, 398) && !s.drive());
   gfx565::clear(rgb888_to_565(0x556478));
   pixels[243 * 480 + 138] = rgb888_to_565(0xfff2cf);
   for (int i = 0; i < 3; i++) CHECK(!tapRoad(138, 243));
-  drawNorthMap(s, false, 0);
+  drawNorthMap(s, false, 0, false);
   CHECK(pixels[244 * 480 + 138] == rgb888_to_565(0xffcf45));
   CHECK(!tapRoad(138, 321) && !tapRoad(138, 321) && !tapRoad(216, 321));
   for (int i = 0; i < 3; i++) CHECK(!tapRoad(294, 321));
   CHECK(!tapRoad(294, 243) && !tapRoad(294, 165) && !tapRoad(294, 165));
   CHECK(s.valid() && s.drive());
-  drawNorthMap(s, false, 0);
+  drawNorthMap(s, false, 0, false);
   CHECK(tapRoad(240, 398));
   s.reset(false);
   CHECK(!s.drive() && s.valid());
@@ -157,6 +192,7 @@ int main() {
   atlas();
   iceland();
   ducks();
+  duckSwipes();
   road();
   labels();
   hints();

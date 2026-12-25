@@ -69,6 +69,16 @@ a card that already has the same art can open it offline. To reproduce an
 older ISL2 release, omit `--compact` and use `island.bin` and `island-parts/`.
 Both commands replace the local firmware pins. To repack published pictures
 without changing any content, start with the exact published ISL2 capture.
+
+When only the wording or position of a message changes, `LAYOUT` changes
+but no picture does. Skip the capture. Join the published index and chapters
+in order as `build/host/island.bin` and pass `--restamp` in place of
+`--compact`. Only the index gets a new file, so a card with those pictures
+downloads about 36 KB. Give it the same previous downloads as the last
+release, and check that every other file keeps its name. First compare
+`pages` from `tools/north-pages.mjs` before and after the change. If they
+differ, a picture may have changed and needs a new capture.
+
 When adding another chapter, extend the page boundaries in `split`,
 `directory` and the call to `compact`. Pass previous combined downloads (including `6f97592888e38f37`) and
 previous chapter data files as additional arguments. Omit standalone indexes.

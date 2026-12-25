@@ -37,6 +37,51 @@ try {
     const {x,y,width,height}=await button.boundingBox();
     await page.touchscreen.tap(x+width/2,y+height/2);
   };
+  // Real touches through the browser's input queue, so a swipe is not a click made by the test.
+  const wire=await page.context().newCDPSession(page);
+  const touch=(type,...at)=>wire.send('Input.dispatchTouchEvent',{type,touchPoints:at.map(([x,y])=>({x,y}))});
+  async function swipe([x,y],dx,dy){
+    await touch('touchStart',[x,y]);
+    for(const i of [1,2,3])await touch('touchMove',[x+dx*i/3,y+dy*i/3]);
+    await touch('touchEnd');
+    await page.waitForTimeout(400);   // Chromium drops a tap that lands within milliseconds of a swipe.
+  }
+  async function drag([x,y],dx,dy){
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+dx,y+dy,{steps:3});
+    await page.mouse.up();
+  }
+  const family=()=>page.evaluate(()=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks?.route??[]);
+  // Chromium can send the click a moment after the finger lifts.
+  const lit=()=>page.waitForFunction(()=>{
+    const {classList}=document.querySelector('#scene');
+    if(!classList.contains('pulse'))return false;
+    classList.remove('pulse');
+    return true;
+  },null,{timeout:800});
+  // The same rescue by finger and by mouse, starting on open water, an arrow and the mother duck.
+  async function duckGestures(){
+    for(const go of [swipe,drag]){
+      await go([240,300],100,10);
+      await lit();  // a swipe at the bank lights the arrows
+      await go([396,245],100,0);
+      await lit();  // also when it starts on an arrow
+      assert.equal((await family()).length,0);
+      await go([240,410],0,-90);
+      assert.equal((await family()).length,0,'a swipe from Undo');
+      await go([396,245],10,60);
+      assert.deepEqual((await family()).map(s=>s.cell),[19]);
+      assert.ok(!await page.locator('#scene.pulse').count());
+      await tap([396,336]);
+      await lit();  // a tap on the mother duck lights the arrows
+      await go([300,300],-60,9);
+      assert.deepEqual((await family()).map(s=>s.cell),[19,17]);
+      await tap('Undo');
+      await tap('Undo');
+      assert.equal((await family()).length,0);
+    }
+  }
   await page.goto(new URL('build/The-Captains-First-Trip.html',import.meta.url).href);
   const frame=()=>page.locator('#scene > .pic').evaluateAll(layers=>
     layers.map(layer=>layer.getBoundingClientRect().toJSON()));
@@ -72,6 +117,7 @@ try {
       }
       continue;
     }
+    if(id==='ducks')await duckGestures();
     for(const [i,action] of actions[id].entries()){
       if(id==='timer' || id==='group'){
         for(const name of ['Eugene','Jón','Sól']){
