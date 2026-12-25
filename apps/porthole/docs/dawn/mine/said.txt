@@ -1,0 +1,42 @@
+What each pair said aloud, with the console clock in seconds. Every name is an invented persona.
+The clock moves only while a player acts, so the gaps are not real waiting times.
+
+
+First pair: Lola, 7, is the fox; Finn, 6, is the mole and digs first
+19.9  Lola: I'm in! Press the fox and mole one!
+27.9  Lola: I'm the fox! I press the bell!
+30.2  Finn: I'm the mole! I'm pressing the bell!
+33.8  Lola: Press Mine! We both have to!
+41.4  Lola: Badger is stuck! We have to dig!
+49.8  Finn: Uh oh! The roof is falling down!
+52.1  Lola: I have a box! You're in the dark!
+57.4  Finn: There's a little hole! Put the box in!
+69.9  Lola: Okay! I'm getting the box!
+84.0  Lola: It fell in! Did you get it?
+85.0  Finn: Yay! The box fits! More rocks!
+89.3  Finn: Big hole now! One, two, three boxes!
+108.8 Lola: Three? I have a three one!
+116.1 Finn: Yes! Three!
+123.9 Lola: Three boxes, all in!
+128.9 Finn: Whee! I'm going up!
+141.2 Lola: Ooh, now I dig! You get boxes!
+147.5 Lola: I see the badger! Hi badger!
+152.4 Finn: I've got boxes! How many boxes?
+162.4 Lola: One, two! I need a two one!
+164.7 Finn: Oops, I got three! Getting two!
+173.3 Finn: Did it go in? I can't see!
+177.3 Finn: We did it! Badger is waving!
+
+Second pair: Remy, 6, is the fox; Ada, 8, is the mole and digs first
+17.6  Remy: I'm in! Press the fox game!
+27.5  Remy: Press Mine! Press Mine!
+46.3  Remy: Dig, mole, dig!
+56.2  Ada: It's a small gap.
+60.2  Remy: Ha! I dropped a box on it!
+76.8  Ada: Three boxes this time.
+92.4  Remy: Yes! Big one! I guessed it!
+111.9 Remy: Two! Two boxes! Quick, the roof!
+115.9 Ada: How big is it?
+126.2 Remy: I said two! Two boxes!
+140.5 Remy: We got the badger! Yay!
+154.8 Remy: Tap it! Tap your screen!

@@ -3,8 +3,8 @@
 # answers; the kid taps one. A right answer goes green, a wrong one red with the right one green, and the next card
 # follows. The grade comes from right or wrong and the time taken against this kid's own usual time; fast right answers
 # move the round's step up (new facts sooner, then a probe of the next table), a miss moves it down (easy wins). A
-# missed card comes back a few cards later. A fact counts as known after right answers in two separate halves of a day
-# and then on another day; the level moves on once a table is known. The house goes from a card back to the deck, and
+# missed card comes back a few cards later. A fact counts as known after fast right answers on two days, or slow
+# ones on three; the level moves on once a table is known. The house goes from a card back to the deck, and
 # from the deck to the launcher. Every page is audited.
 profile Zach 6
 app timescards
@@ -44,14 +44,15 @@ expect picked=-1
 dbg wrong
 wait 50
 expect wrong=1
-expect step=-1
+# a fact's first sight says little about the kid: the step stays
+expect step=0
 expect-screen cards_answer
 snap t04_missed
-# the first card is a 1x fact, so the miss shows it as groups of dots, for 3.5 s after one in red (the waits also set the order of
-# the next card's answers, which the double tap below lands on: the right one)
-wait 3500
+# the miss shows the right answer for two seconds (the waits also set the order of the next card's answers, which the
+# double tap below lands on: the right one)
+wait 1500
 expect-screen cards_answer
-wait 1580
+wait 1000
 expect-screen cards_ask
 expect at=1
 # a double tap on an answer picks once
@@ -60,7 +61,7 @@ wait 600
 tap 52 74
 tap 52 74
 wait 50
-expect tries=2
+expect answers=2
 wait 2500
 repeat 24
 tap 80 70
@@ -74,8 +75,8 @@ expect answers=9
 expect stars=2
 ui-check cards_done
 snap t05_done
-# fast right answers moved the step back up past where it started; the missed 1x fact is learned again, and the deck stays on 2x
-expect step=1
+# first looks, and second ones minutes later, leave the step where it was; the missed fact is learned again
+expect step=0
 expect level=2
 # Again, then the house mid-round: back to the deck, nothing lost
 tap 80 133
@@ -121,7 +122,7 @@ wait 1100
 end
 tap 80 12
 wait 600
-expect jumps=4
+expect jumps=3
 expect level=2
 # Two rounds a day, and the jumped tables come back due over the next days: 2x settles fact by fact
 skip 86400
@@ -169,7 +170,7 @@ end
 tap 80 12
 wait 600
 expect level=2
-expect known=4
+expect known=6
 # the fourth day 2x is known, and the level moves past every jumped table: all ten known
 skip 86400
 tap 80 133

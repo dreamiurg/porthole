@@ -1,4 +1,5 @@
 # Whereabouts: the places, their facts and their clues, and the ledger behind every one of them.
+# `later.toml` holds the places too small for a finger yet, in the same form without a pack.
 # A place's position here is its bit in the save: append only, never reorder. Within a pack they go from easy to hard,
 # because new places are met in this order. tools/content.py checks this file and writes generated/places.h from it.
 #
@@ -284,57 +285,6 @@ text = "My capital city is Tokyo."
 text = "I am a long row of islands, just east of South Korea."
 
 [[place]]
-name = "the United Kingdom"
-map = "United Kingdom"
-flag = "gb"
-pack = 1
-continent = "Europe"
-about = "https://en.wikipedia.org/wiki/United_Kingdom"
-checked = 2026-12-25
-[[place.fact]]
-text = "Its postage stamps do not say which country they are from."
-source = "https://en.wikipedia.org/wiki/Postage_stamps_and_postal_history_of_Great_Britain"
-checked = 2026-12-25
-yearly = true
-[[place.fact]]
-text = "Big Ben is not the clock tower. It is the bell inside."
-source = "https://en.wikipedia.org/wiki/Big_Ben"
-checked = 2026-12-25
-[[place.clue]]
-text = "My stamps do not say which country they are from."
-fact = 1
-[[place.clue]]
-text = "My capital city is London."
-[[place.clue]]
-text = "I am on islands, across a narrow sea from France."
-
-[[place]]
-name = "Italy"
-map = "Italy"
-flag = "it"
-pack = 1
-continent = "Europe"
-twin = "mx"
-about = "https://en.wikipedia.org/wiki/Italy"
-checked = 2026-12-25
-[[place.fact]]
-text = "The Tower of Pisa began to lean while it was being built."
-source = "https://en.wikipedia.org/wiki/Leaning_Tower_of_Pisa"
-checked = 2026-12-25
-[[place.fact]]
-text = "Two tiny countries sit inside it: San Marino and Vatican City."
-source = "https://en.wikipedia.org/wiki/San_Marino"
-checked = 2026-12-25
-[[place.clue]]
-text = "A tower here began to lean while it was being built."
-fact = 1
-[[place.clue]]
-text = "My capital city is Rome."
-[[place.clue]]
-text = "On the map I look like a boot."
-source = "https://en.wikipedia.org/wiki/Geography_of_Italy"
-
-[[place]]
 name = "France"
 map = "France"
 flag = "fr"
@@ -385,30 +335,6 @@ text = "My capital city is Madrid."
 text = "I sit between Portugal and France."
 
 [[place]]
-name = "Germany"
-map = "Germany"
-flag = "de"
-pack = 1
-continent = "Europe"
-about = "https://en.wikipedia.org/wiki/Germany"
-checked = 2026-12-25
-[[place.fact]]
-text = "The first gummy bears were made here in 1922."
-source = "https://www.haribo.com/en-us/about-us/history"
-checked = 2026-12-25
-[[place.fact]]
-text = "Carl Benz finished building his first car here in 1885."
-source = "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html"
-checked = 2026-12-25
-[[place.clue]]
-text = "The first gummy bears were made here."
-fact = 1
-[[place.clue]]
-text = "My capital city is Berlin."
-[[place.clue]]
-text = "I am in the middle of Europe, between France and Poland."
-
-[[place]]
 name = "New Zealand"
 map = "New Zealand"
 flag = "nz"
@@ -432,30 +358,6 @@ fact = 1
 text = "My capital city is Wellington."
 [[place.clue]]
 text = "I am two big islands, east of Australia."
-
-[[place]]
-name = "Kenya"
-map = "Kenya"
-flag = "ke"
-pack = 1
-continent = "Africa"
-about = "https://en.wikipedia.org/wiki/Kenya"
-checked = 2026-12-25
-[[place.fact]]
-text = "Lions live in a park right beside its capital city."
-source = "https://en.wikipedia.org/wiki/Nairobi_National_Park"
-checked = 2026-12-25
-[[place.fact]]
-text = "Every year, huge herds of wildebeest walk here from Tanzania."
-source = "https://en.wikipedia.org/wiki/Maasai_Mara"
-checked = 2026-12-25
-[[place.clue]]
-text = "Lions live in a park right beside my capital city."
-fact = 1
-[[place.clue]]
-text = "My capital city is Nairobi."
-[[place.clue]]
-text = "I am in East Africa, between Ethiopia and Tanzania."
 
 [[place]]
 name = "Iceland"
@@ -610,6 +512,30 @@ fact = 1
 text = "My capital city is Antananarivo."
 [[place.clue]]
 text = "I am a big island off the southeast coast of Africa."
+
+[[place]]
+name = "Kenya"
+map = "Kenya"
+flag = "ke"
+pack = 2
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Kenya"
+checked = 2026-12-25
+[[place.fact]]
+text = "Lions live in a park right beside its capital city."
+source = "https://en.wikipedia.org/wiki/Nairobi_National_Park"
+checked = 2026-12-25
+[[place.fact]]
+text = "Every year, huge herds of wildebeest walk here from Tanzania."
+source = "https://en.wikipedia.org/wiki/Maasai_Mara"
+checked = 2026-12-25
+[[place.clue]]
+text = "Lions live in a park right beside my capital city."
+fact = 1
+[[place.clue]]
+text = "My capital city is Nairobi."
+[[place.clue]]
+text = "I am in East Africa, between Ethiopia and Tanzania."
 
 [[place]]
 name = "Sweden"
@@ -858,56 +784,6 @@ text = "Most people call my capital city Bangkok."
 text = "I am in Southeast Asia, just west of Laos and Cambodia."
 
 [[place]]
-name = "Poland"
-map = "Poland"
-flag = "pl"
-pack = 2
-continent = "Europe"
-twin = "id"
-about = "https://en.wikipedia.org/wiki/Poland"
-checked = 2026-12-25
-[[place.fact]]
-text = "The Wieliczka mine here has statues and chapels carved out of salt."
-source = "https://en.wikipedia.org/wiki/Wieliczka_Salt_Mine"
-checked = 2026-12-25
-[[place.fact]]
-text = "Bison, the heaviest land animals in Europe, live in a forest here."
-source = "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest"
-checked = 2026-12-25
-[[place.clue]]
-text = "My famous Wieliczka mine has statues carved out of salt."
-fact = 1
-[[place.clue]]
-text = "My capital city is Warsaw."
-[[place.clue]]
-text = "I am just east of Germany, on the Baltic Sea."
-
-[[place]]
-name = "Greece"
-map = "Greece"
-flag = "gr"
-pack = 2
-continent = "Europe"
-about = "https://en.wikipedia.org/wiki/Greece"
-checked = 2026-12-25
-[[place.fact]]
-text = "The first Olympic Games were held here."
-source = "https://en.wikipedia.org/wiki/Ancient_Olympic_Games"
-checked = 2026-12-25
-[[place.fact]]
-text = "It has 6,000 islands, but people live on only 227."
-source = "https://www.visitgreece.gr/islands/"
-checked = 2026-12-25
-yearly = true
-[[place.clue]]
-text = "The first Olympic Games were held here."
-fact = 1
-[[place.clue]]
-text = "My capital city is Athens."
-[[place.clue]]
-text = "I am across the Aegean Sea from Turkey."
-
-[[place]]
 name = "Portugal"
 map = "Portugal"
 flag = "pt"
@@ -932,76 +808,3 @@ fact = 1
 text = "My capital city is Lisbon."
 [[place.clue]]
 text = "I am on the west edge of Europe, next to Spain."
-
-[[place]]
-name = "South Korea"
-map = "South Korea"
-flag = "kr"
-pack = 2
-continent = "Asia"
-about = "https://en.wikipedia.org/wiki/South_Korea"
-checked = 2026-12-25
-[[place.fact]]
-text = "King Sejong helped make its alphabet, so more people could read."
-source = "https://en.wikipedia.org/wiki/Hangul"
-checked = 2026-12-25
-[[place.fact]]
-text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
-source = "https://en.wikipedia.org/wiki/Kimchi_refrigerator"
-checked = 2026-12-25
-[[place.clue]]
-text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
-fact = 2
-[[place.clue]]
-text = "My capital city is Seoul."
-[[place.clue]]
-text = "I am the south half of a peninsula, west of Japan."
-
-[[place]]
-name = "Nepal"
-map = "Nepal"
-flag = "np"
-pack = 2
-continent = "Asia"
-about = "https://en.wikipedia.org/wiki/Nepal"
-checked = 2026-12-25
-[[place.fact]]
-text = "It is the only country whose flag is not a rectangle."
-source = "https://en.wikipedia.org/wiki/Flag_of_Nepal"
-checked = 2026-12-25
-yearly = true
-[[place.fact]]
-text = "Mount Everest, the highest mountain on Earth, is on its border."
-source = "https://en.wikipedia.org/wiki/Mount_Everest"
-checked = 2026-12-25
-[[place.clue]]
-text = "My flag is the only country flag that is not a rectangle."
-fact = 1
-[[place.clue]]
-text = "My capital city is Kathmandu."
-[[place.clue]]
-text = "I sit between India and China. Mount Everest is on my border."
-
-[[place]]
-name = "Austria"
-map = "Austria"
-flag = "at"
-pack = 2
-continent = "Europe"
-about = "https://en.wikipedia.org/wiki/Austria"
-checked = 2026-12-25
-[[place.fact]]
-text = "The kipferl, a curved roll from here, inspired the croissant."
-source = "https://en.wikipedia.org/wiki/Kipferl"
-checked = 2026-12-25
-[[place.fact]]
-text = "The oldest zoo still open is here. It began in 1752."
-source = "https://en.wikipedia.org/wiki/Tiergarten_Sch%C3%B6nbrunn"
-checked = 2026-12-25
-[[place.clue]]
-text = "A curved roll from here inspired the croissant."
-fact = 1
-[[place.clue]]
-text = "My capital city is Vienna."
-[[place.clue]]
-text = "I am in the middle of Europe, just east of Switzerland."

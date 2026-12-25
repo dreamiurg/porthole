@@ -53,6 +53,7 @@ test_biscuit_SRC :=
 test_update_gate_SRC :=
 test_display_frames_SRC :=
 test_touch_hold_SRC :=
+test_handheld_SRC := games/tilt-fc/match.cpp
 test_crumb_SRC :=
 test_update_picture_SRC :=
 test_biscuit_home_SRC := $(OS_SRC) $(wildcard games/biscuit/*.cpp)
@@ -102,6 +103,8 @@ test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
+test_whereabouts_play_SRC := $(test_whereabouts_SRC)
+test_fifty_SRC := games/fifty/rules.cpp
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
 test_island_install_SRC := os/island_install.cpp os/asset_pack.cpp os/asset_reader.cpp
@@ -109,13 +112,11 @@ test_asset_reader_SRC := $(OS_SRC)
 test_asset_pack_SRC := os/asset_pack.cpp
 test_island_SRC := $(OS_SRC) $(wildcard games/one-more-night/*.cpp)
 test_island_globe_SRC := $(OS_SRC) games/one-more-night/globe.cpp games/one-more-night/north_map.cpp
-test_island_weather_SRC := os/api/gfx565.cpp games/one-more-night/north_weather.cpp
+test_island_weather_SRC := $(OS_SRC) games/one-more-night/north_weather.cpp
 test_island_puzzles_SRC := $(OS_SRC) games/one-more-night/puzzles.cpp
 test_services_SRC := $(OS_SRC)
 test_party_SRC := os/api/party.cpp
 test_dawn_SRC := $(OS_SRC) $(wildcard games/dawn/*.cpp)
-test_dawn_cargo_SRC := $(test_dawn_SRC)
-test_dawn_locks_SRC := $(test_dawn_SRC)
 test_chaos_dawn_SRC := $(test_dawn_SRC)
 test_dawn_world_SRC := games/dawn/world.cpp
 test_lines_SRC := os/lines_writer.cpp os/llm.cpp
@@ -333,6 +334,8 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) games/pumpkin-hide-seek/tools/gpt_art.py --check
 	$(PY) games/whereabouts/tools/content.py --check
 	$(PY) games/whereabouts/tools/flags.py --check
+	$(PY) games/fifty/tools/test_states.py
+	$(PY) games/fifty/tools/states.py --check
 	$(PY) games/pets-club/tools/check_content.py
 	$(PY) games/pets-club/tools/check_books_uk.py
 	$(PY) games/pets-club/tools/check_learn.py
@@ -434,7 +437,7 @@ EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1
 web: $(KIWI_H)
 	mkdir -p build/web
-	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
+	$(EMXX) -std=c++2b -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
 	  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,FS,ENV
 

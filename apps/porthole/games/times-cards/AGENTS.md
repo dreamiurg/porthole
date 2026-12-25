@@ -11,7 +11,8 @@ namespace `timescards`. What was decided and why: `docs/times-cards/design.md`; 
 ## The grown-ups' page
 
 Hold the "Times Cards" title for two seconds. Its rows: right answers of all tries on cards already met, the usual time,
-the line under which a middling fact counts as fast, and how many facts are being learned. The step on top runs from -2
+the line under which a middling fact counts as fast, and how many facts are being learned (it can pass six: one right
+three times this sitting makes room for another). The step on top runs from -2
 (easing off) to +2 (ready for the next table).
 
 ## Save

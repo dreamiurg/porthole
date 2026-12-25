@@ -9,8 +9,26 @@ part of `LAYOUT`, so only the index is new. The upgrade from
 
 A tester who was not told how the ducks move tried taps, swipes, drags and
 slips on the pond in the [playtest](swipe/playtest.md). Each one moved the
-family or lit the arrows. The family still jumps to the end of its lane
-instead of being drawn on the way.
+family or lit the arrows.
+
+The family then swims its lane in 205 to 520 ms and picks up each duckling as
+the mother reaches it. Those she has found swim close around her. They used to
+wait in the reeds along the bottom, which look like the nest, so a player could
+think they were home already. After the last move everyone rests in the nest
+for 2.5 seconds before the page turns, long enough for a slow reader. The save
+holds the end of the lane as soon as the move is made, so leaving or falling
+asleep in the middle loses nothing. A page opened on a finished rescue shows
+the nest again, then turns. Neither show sends an event. A touch ends the swim
+or the rest and does nothing else, but a swipe made during a swim still counts
+as the next move. Touches in the first 400 ms of the rest are ignored, because
+a tap meant for the swim can land just after it. With reduced motion the
+browser moves the family at once and keeps the rest in the nest.
+
+![Picking up a duckling on the way, one move from the nest, and everyone home](swipe/swim.png)
+
+A burst of taps in one spot counts as one. Home sits under the book button, and a
+tap on a picture takes the words off it, so these answer only after an 800 ms pause
+there. Bringing the words back needs no such pause.
 
 ## Playtest fixes
 

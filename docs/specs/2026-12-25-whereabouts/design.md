@@ -30,13 +30,22 @@ band at the bottom; the kid taps its flag. A wrong pick dims, shows its own name
 tries again. Works for a kid who does not read yet.
 
 **Mystery place.** A clue card with NEXT CLUE and I KNOW!. Three clues, each easier: the fun fact turned into a
-riddle, then the capital or a landmark, then where it sits. After I KNOW!, or after the third clue, the card leaves and
-the kid finds the place on the globe as in Find it, without its name. Needing all three clues loses nothing.
+riddle, then the capital or a landmark, then where it sits. After I KNOW! (LET'S LOOK! on the third clue), the card
+leaves and the kid finds the place on the globe as in Find it, without its name. Needing all three clues loses nothing.
 
 ## The miss ladder (Find it and Mystery place)
 
-1. First miss: name what was tapped and point the way with a compass word and an arrow: "That is China. Go east!"
-   On the sea or the forest: "Go east!" alone.
+1. First miss: name what was tapped and say where the place is. There is one arrow and it means one thing, "drag like
+   this". On the sea or the forest the first sentence is left out.
+   - The place is more than about 25 degrees from the middle of the view, in sight or not: the arrow starts at the edge
+     of the glass on the place's side and points in toward the middle, and a fingertip slides along it twice, then rests.
+     "That is China. Pull it in from the east!" When that is not the way from the land tapped, no compass word:
+     "That is Argentina. Pull it in this way!"
+   - It is nearer than that: no arrow, but a soft ring round the middle part of the glass. "That is Chad. It is inside
+     the ring!" The same comes when a pull has brought the place in.
+
+   Arrow and words change together, once the globe stands. Playtest feedback: an arrow that pointed at the place was
+   read as "swipe this way" and lost it, and its tip sat on wrong countries.
 2. Second miss: the globe turns until the place is in the middle.
 3. Third miss: the place glows. Any tap on it counts.
 
@@ -45,10 +54,17 @@ the only difference between a first-try find and any other.
 
 ## Small fingers, small countries
 
-- **Crowded places zoom.** If three or more named places lie within 26 px of a tap, the tap is not judged: the globe
-  zooms four times around it and the kid picks there. A ZOOM OUT button at the bottom goes back.
+- **A tap right on the asked place always counts**, at once, however crowded the spot and whatever the size of the
+  place. A zoom is for telling neighbours apart, never for confirming a right answer.
+- **Crowded places zoom, near the answer.** Otherwise, if three or more named places lie within 26 px of a tap, and the
+  tap is within 12 degrees of the asked place, the tap is not judged: the globe zooms four times around it and the kid
+  picks there. The words name what was tapped: "That is Austria. Look closer!" After a few seconds a
+  ZOOM OUT button takes their place at the bottom. 12 degrees keeps the place on the glass after the zoom.
+  Further off, the tap is an ordinary miss (playtest feedback).
+  A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
-  tap (12 px when zoomed). The kid has to know where Austria is, not hit it exactly.
+  tap (12 px when zoomed, or when the tap is inside another country: playtest feedback). The kid has to know
+  where Austria is, not hit it exactly.
 - Pins for very small countries and islands come with later packs, not the first release.
 
 Pixel numbers are on the 480 px glass and are starting values: tune them in playtests and say what you changed.
@@ -61,16 +77,25 @@ Pixel numbers are on the 480 px glass and are starting values: tune them in play
   from the date, so two boards get the same trip. When the board does not know the date it is a "Surprise trip" with
   its own random pick. No streaks: a missed day loses nothing.
 - **Places come back.** A place that needed the glow or all three clues returns within the next two rounds. A round
-  holds at most two places the kid has never met.
-- **Packs.** Pack 2 opens when 14 of pack 1's 20 places are found.
+  holds at most two places the kid has never met, unless that would mean asking again a place from the round just
+  finished that is not due: then new places fill the round instead (playtest feedback).
+- **Packs.** Pack 2 opens when 11 of pack 1's 16 places are found.
 
-## First release content: 40 countries
+## First release content: 32 countries that a finger can hit
 
-Pack 1: United States of America, Canada, Mexico, Brazil, Argentina, United Kingdom, France, Spain, Italy, Germany,
-Ukraine, Egypt, South Africa, Kenya, India, China, Japan, Australia, New Zealand, Iceland.
+The first release asks only for places that are reasonably easy to tap; smaller ones come later, after play on a real
+board. All 40 written places were measured on the simulated glass at real size, with the place in the middle, no zoom and
+a finger that lands about 2 mm off: how often does the first tap find the place? Places under about one in four are held
+back. Iceland and Portugal stay: a tap in the sea beside them counts, so they score 60 to 71%.
 
-Pack 2: Portugal, Austria, Norway, Greece, Turkey, Poland, Sweden, Peru, Chile, Colombia, Morocco, Nigeria,
-Madagascar, Sudan, Saudi Arabia, Nepal, Mongolia, Indonesia, Thailand, South Korea.
+Pack 1 (16): United States of America, Canada, Mexico, Brazil, Argentina, France, Spain, Ukraine, Egypt,
+South Africa, India, China, Japan, Australia, New Zealand, Iceland.
+
+Pack 2 (16): Kenya, Portugal, Norway, Turkey, Sweden, Peru, Chile, Colombia, Morocco, Nigeria, Madagascar, Sudan,
+Saudi Arabia, Mongolia, Indonesia, Thailand.
+
+Held back, written and checked, in `content/later.toml` and not in the game: Austria, Nepal, Greece, South Korea, Poland,
+Italy, United Kingdom, Germany. They are never asked, never offered as a wrong answer and not counted in the passport.
 
 Each country has its flag, two facts and three clues.
 
@@ -100,15 +125,27 @@ questions in ten are found on the first or second tap; kids open it again on ano
 
 ## Settled while building
 
-- **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds from the
-  round where five places have been met. New places come from the six easiest not met yet.
+- **The map gets the middle of the glass** (playtest feedback). The question stands right under the home sign, and at the
+  bottom one thing at a time: a hint, a button or the round's dots. It keeps 12 px to the edge of the glass, corners
+  included, so a narrow hint sits lower than a wide one. Buttons have the console's outline, light line and ledge;
+  words are flat.
+- **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds once
+  enough other places have been met. New places come from the six easiest not met yet.
 - **The trip of the day stays in pack 1**, the only pack every passport has open, so two boards always match. It goes
   eastward round the globe, so its line never doubles back. It may hold more than two new places: it is the same for all.
 - **Flags that are easy to mix up are never offered together**: Australia and New Zealand, Poland and Indonesia,
   Norway and Iceland, Italy and Mexico.
 - **Three lit countries stand at least 12 degrees apart**, all within 60 degrees of the middle of the glass. In pack 1
   New Zealand has no such neighbours, so its flag question always asks for the flag, never for the place.
+- **A trip of the day left halfway goes on where it stopped**, all that day (playtest feedback).
 - **A round starts with the places that come back**, so a kid who leaves halfway has met them.
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
-- **Once a place glows, taps no longer zoom**: the third miss ends the search.
+- **Once the place is in the middle, taps no longer zoom**: a tap on it counts at once.
+- **After the first miss the arrow is followed or not, at no cost**: a drag against it that takes the place further off
+  is told "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
+- **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the
+  others move, or let the tap through (playtest feedback).
+- **A flag question's countries come back** 5 seconds after they were turned out of sight. A finger that rests longer
+  than 4 seconds picks nothing.
+- **Gold is for a first tap at any time**: a later find that takes more taps never takes it away.

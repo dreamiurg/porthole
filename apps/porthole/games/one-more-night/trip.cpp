@@ -1,4 +1,5 @@
 #include "game.h"
+#include <algorithm>
 #include <cstring>
 
 namespace island {
@@ -18,6 +19,17 @@ bool Trip::valid() const {
 }
 unsigned Trip::marks() const {
   return has(LETTER) + has(TILE) + (has(WHALE) || has(SUN)) + has(WALL) + has(GIFT);
+}
+static bool overStory(Scene s) {
+  return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
+}
+// A page of the opening past the title, not a map or the bag over it.
+static bool opened(const Position& p) {
+  return p.place == S::Lisbon && !overStory(p.scene) && (p.scene != S::Arrival || p.page);
+}
+// Before the tile the islands are a detour. They say where the story is: not begun, left in the opening, or at the shop.
+Card Trip::detour(Card early) const {
+  return plus(early, has(LETTER) ? 2 : std::any_of(trail, trail + depth, opened));
 }
 bool Trip::contains(Scene s) const {
   if (at.scene == s) return true;
@@ -44,8 +56,11 @@ unsigned Trip::goal() const {
   return at.place == S::Horta ? 9 : 6;
 }
 
+Card Trip::menu(bool replay) const {
+  return replay ? C::ReplayMenu : has(LETTER) ? C::Menu : C::MenuEarly;
+}
 Card Trip::album(bool replay) const {
-  if (at.scene == S::Menu) return replay ? C::ReplayMenu : C::Menu;
+  if (at.scene == S::Menu) return menu(replay);
   if (at.scene == S::Reset) return C::Reset;
   if (!at.page) {
     unsigned lead = goal();
@@ -59,17 +74,22 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
+Card Trip::street() const {
+  const bool strolling = has(GIFT) || (has(TILE) && !has(WALL));
+  return plus(C::StreetGuide, 3 * at.page + (strolling ? 2 : has(WALL)));
+}
 Card Trip::town() const {
   switch (at.scene) {
-    case S::Lisbon:
-      return plus(C::StreetGuide, 2 * at.page + has(WALL));
+    case S::Lisbon: return street();
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
-    case S::Madalena: return plus(has(TILE) ? C::Pico : C::PicoEarly, at.page);
+    case S::Madalena:
+      if (!has(TILE)) return detour(C::PicoEarly);
+      return plus(C::Pico, at.page);
     case S::Deckhand: return C::Crew;
     default: break;
   }
-  if (!has(TILE)) return has(LETTER) ? C::HortaLetter : C::HortaEarly;
+  if (!has(TILE)) return detour(C::HortaEarly);
   const auto base = has(WALL) ? C::HortaDone : has(SUN) ? C::HortaWall : has(WHALE) ? C::HortaWindow : C::Horta;
   return plus(base, at.page);
 }
@@ -140,21 +160,28 @@ void Trip::push() {
 void Trip::next() {
   if (at.page < (at.scene == S::Arrival ? 5 : 1)) ++at.page;
 }
-static bool overStory(Scene s) {
-  return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
-}
 void Trip::resume() {
   do at = depth ? trail[--depth] : Position{at.place, at.place, 0};
   while (overStory(at.scene));
 }
+// The second page of the letter hands over the favour, so a map must not lead past it to the street.
+// Its own button goes on, and once the tiles are done the letter is only read again.
+bool Trip::midLetter() const {
+  if (has(TILE) || at.scene == S::Favor || opened(at)) return false;
+  for (int i = depth - 1; i >= 0; --i) if (opened(trail[i])) return trail[i].scene == S::Favor;
+  return false;
+}
 // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
 void Trip::returnToLisbon() {
   detail = 0;
-  auto there = [&] { return at.place == S::Lisbon && !overStory(at.scene); };
-  while (depth && !there()) at = trail[--depth];
-  if (there() && (at.scene != S::Arrival || at.page)) return;
+  while (depth && !opened(at)) at = trail[--depth];
+  if (opened(at)) return;
   at = {S::Arrival, S::Lisbon, 1};
   depth = 0;
+}
+void Trip::oneMadalena() {
+  if (at.scene == S::Madalena) at.page = 0;
+  for (int i = 0; i < depth; ++i) if (trail[i].scene == S::Madalena) trail[i].page = 0;
 }
 void Trip::back() {
   detail = 0;
@@ -169,7 +196,7 @@ void Trip::back() {
 void Trip::travel(Scene place) {
   if (place == S::Madalena) visited |= 1;
   if (place == S::Horta) visited |= 2;
-  if (place == S::Lisbon && !has(LETTER)) return returnToLisbon();
+  if (place == S::Lisbon && (!has(LETTER) || midLetter())) return returnToLisbon();
   Position last = at;
   for (int i = depth - 1; i >= 0 && last.place == place && last.scene != place; --i) last = trail[i];
   const bool street = last.place == place && last.scene == place && last.page;

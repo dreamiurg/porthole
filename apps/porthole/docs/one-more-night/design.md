@@ -70,6 +70,12 @@ older ISL2 release, omit `--compact` and use `island.bin` and `island-parts/`.
 Both commands replace the local firmware pins. To repack published pictures
 without changing any content, start with the exact published ISL2 capture.
 
+Letters depend on the fonts of the machine that captures. Install Trebuchet MS,
+capture once before and once after the change on the same machine, and take
+only the pages that differ. Every other page keeps its published bytes, or
+players download almost everything again and the lettering changes. No page
+in Georgia (the letters) should be recaptured without that font.
+
 When only the wording or position of a message changes, `LAYOUT` changes
 but no picture does. Skip the capture. Join the published index and chapters
 in order as `build/host/island.bin` and pass `--restamp` in place of
@@ -110,14 +116,24 @@ of 16 pixels. A 180-byte bitmap marks common spans in a 480 by 48 strip.
 The remaining pixels come from one independent stream per variant. Each
 group must save at least 2 KiB and 25%, with at most 5% extra compressed
 input for any single strip. The first two variants flank the common stream
-so either pair can be read together. The decoder uses the tail of its existing
-96 KiB buffer and can reuse the common spans already on screen.
+so either pair can be read together. The decoder can reuse the common spans
+already on screen.
 
 Idle frames stage a likely next page in PSRAM. The Iceland predictor tries
 moves on a copy of the puzzle state and skips ambiguous intermediate choices.
-A repeated illustration stays decoded. After the images are ready, unused
-scratch space can hold compressed controls and motion until the tap. A wrong
-guess or suspend drops the prediction. See [measurements](native.md#compact-pack-and-prediction).
+A repeated illustration stays decoded. The controls and motion are decoded
+ahead like the pictures. A press replaces the guess: its first frame lights
+the button, and the next ones read the page that button opens. Sliding off
+brings the guess back. A wrong guess or suspend drops the prediction. See [measurements](native.md#compact-pack-and-prediction).
+
+### Loading on both cores
+
+A page is a list of pieces: ten strips, the touch map, the motion and ten
+strips of a second layer. Only one core reads the card. Both unpack what has
+arrived, so reading and unpacking overlap. While the player reads, each idle
+frame unpacks one piece on one core and reads the next on the other. The
+buffer holds two 96 KiB halves, so a piece read ahead survives the next read,
+and 46 KiB of scratch for each core to rebuild a strip from its common stream.
 
 ### Download playtest
 
@@ -174,6 +190,13 @@ In `chapter.js`, add a stable key to `places` with the town, region and
 `@town` travels and stamps the journal. A plain scene ID stays at the same
 location and supports Back. For new countries, add a regional chart in
 `land.js`, its map links in `atlas.js` and its itinerary in `atlasScenes`.
+On a globe the map gets the glass. The goal sits at the top edge, one hint or
+country name at a time at the bottom edge, and Back and Notes at the sides,
+all with 12 px of map between them and the edge. Buttons are built like the
+console's own, with a ledge that they sink onto. Hints and names are flat, so
+nobody takes them for buttons. A hint that teaches a move leaves once the
+player has made it, and comes back after 15 seconds without a touch.
+
 The globe currently charts Portugal as the playable destination. Preserve
 the geographic corrections in the map tests when importing new data.
 Crimea is part of Ukraine. Areas without names stay plain and unselectable.

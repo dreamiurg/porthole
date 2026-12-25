@@ -1,5 +1,6 @@
 #include "game.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "ui.h"
 #include <array>
 #include <cstdio>
@@ -72,7 +73,7 @@ void Game::debugPrint() {
   printf("Island %s goal=%s stamps=%u%s\n", screenName(), view().goal, view().marks, album_.late() ? " loading" : "");
 }
 void Game::load(bool forward) {
-  pressed_ = K::None;
+  pressed_ = aim_ = K::None;
   if (!album_.late()) asked_ = ms_;
   if (save_.north.active) return loadNorth(forward);
   forward_ = forward;
@@ -83,7 +84,7 @@ void Game::load(bool forward) {
   hint_ = ms_ - 1000;
   card_ = t().card(replay_);
   globe_.close();
-  failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
+  failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset(svc_));
   if (failed_) media_ = album_.status();
   else anticipate();
   preview_ = !failed_ && !album_.late() && album_.extra() && !interactive(card_);
@@ -99,19 +100,20 @@ bool Game::fill() {
   }
   failed_ = !album_.load(card_, false);
   if (failed_) media_ = album_.status();
-  else if (!album_.late()) save_.north.active ? album_.anticipate(northPrediction()) : anticipate();
+  else if (!album_.late()) { aim_ = K::None; anticipate(); }   // a held button is read next
   return !failed_;
 }
 void Game::enter(const AppEnter& e) {
   // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
   if (active_) { album_.cancel(); album_.close(); stats_ = TripStats{}; }
+  svc_ = e.svc;
   album_.bind(e.svc);
   ms_ = e.ms;
   save_ = fresh;
   mode_ = "new";
   teach_ = e.teach;
   replay_ = home_ = dirty_ = urgent_ = block_ = false;
-  tapX_ = -100;
+  tapX_ = endX_ = -100;
   album_.resetPreviews();
   for (int i = 0; e.who && e.all && e.saves && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
@@ -123,6 +125,8 @@ void Game::enter(const AppEnter& e) {
     if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
+    // Older saves could rest on a second page here that a new player no longer has.
+    if (!save_.trip.has(Trip::TILE)) save_.trip.oneMadalena();
     break;
   }
   overlay_ = Card::Count;
@@ -156,13 +160,25 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+// The last tap began or ended here.
+bool Game::beside(const Input& in) const {
+  const int apart = std::min(abs(in.x - tapX_) + abs(in.y - tapY_), abs(in.x - endX_) + abs(in.y - endY_));
+  return apart < (guard_ == PHOTO ? 40 : 10);
+}
 // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
-bool Game::repeated(const Input& in, K k) const {
-  const uint32_t wait = k == K::Back && lastKey_ == K::Back ? SAME_PAGE : guard_;
-  return in.tap && ms_ - lastTap_ < wait && abs(in.x - tapX_) + abs(in.y - tapY_) < (guard_ == PHOTO ? 40 : 10);
+// A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
+// Home leaves the game and Reveal takes the words off the picture, so for those only a pause ends the burst.
+bool Game::repeated(const Input& in, K k) {
+  const bool back = k == K::Back && lastKey_ == K::Back;
+  const bool calm = k == K::Home || (k == K::Reveal && !full_ && !preview_);
+  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) || !beside(in)) return false;
+  if (in.tap && !back && (calm || !echoed_)) { lastTap_ = ms_; echoed_ = true; }
+  return true;
 }
 void Game::remember(const Input& in, K k, uint32_t wait) {
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  endX_ = in.down ? in.x : in.px; endY_ = in.down ? in.y : in.py;
+  guard_ = wait; lastKey_ = k; echoed_ = false;
 }
 void Game::transition(const char* via) {
   guard_ = NEW_PAGE;
@@ -201,7 +217,7 @@ static const char* navigate(Trip& t, K k) {
 }
 static K destination(const Trip& t, K k) {
   // The shop in the street, cafe and tram artwork is one destination throughout the trip.
-  if (k == K::Studio && t.at.scene == S::Tram && t.has(Trip::WALL)) k = K::Report;
+  if (k == K::Studio && (t.at.scene == S::Tram || t.at.scene == S::Lisbon) && t.has(Trip::WALL)) k = K::Report;
   if (k == K::Report && t.at.scene != S::Compare && t.has(Trip::GIFT)) k = K::Ending;
   return k;
 }
@@ -209,27 +225,52 @@ static K destination(const Trip& t, K k) {
 static K likelyChoice(C card, K largest) {
   switch (card) {
     case C::Cover: case C::ReplayTitle: return K::Next;
-    case C::StreetGuide: case C::Street: return K::Studio;
+    case C::Street: return K::Studio;
     case C::Report: return K::Ending;
-    case C::ReturnGuide: case C::ReturnStreet: return K::Report;
-    case C::Port: case C::Pico: return K::Ferry;
+    case C::ReturnStreet: return K::Report;
+    case C::Stroll: return K::Tram;
+    case C::Port: return K::Ferry;
     case C::Quay: return K::Boat;
     case C::Star: return K::Atlantic;
     case C::Rethink: return K::Ending;
     default: return largest;
   }
 }
+// The page a button opens, or Count when that is not known ahead.
+Card Game::opens(K k) const {
+  if (save_.north.active) return northOpens(k);
+  if (k == K::None || k == K::Home || k == K::Replay || k == K::Erase || k >= K::Iceland) return C::Count;
+  Trip next = t();
+  if (k == K::Stripes || k == K::Mountain) next.detail = k == K::Stripes ? 1 : 2;
+  else navigate(next, destination(next, k));
+  return next.card(replay_);
+}
+// A press settles the guess. Its first frame lights the button, and the next ones read the page it opens.
+void Game::aim(const Input& in) {
+  if (aim_ == pressed_) {
+    // Work the page needs anyway, so it need not wait for the screen between strips.
+    for (int i = 0; i < 3 && aim_ != K::None; ++i) album_.prefetch();
+    return;
+  }
+  aim_ = pressed_;
+  const C next = opens(aim_);
+  if (next != C::Count && next != card_) album_.anticipate(next);
+  else if (!in.tap) anticipate();   // slid off, or a button with no page of its own
+}
 void Game::anticipate() {
+  if (save_.north.active) return album_.anticipate(northPrediction());
   const auto scene = t().at.scene;
   if (scene == S::Journal) return;
   Trip next = t();
-  const K key = likelyChoice(card_, album_.primary());
   if (scene == S::Menu) next.back();
   else if (scene == S::Globe) next.go(S::Atlantic);
   else if (scene == S::Islands) next.travel(S::Horta);
   else if (interactive(card_) && card_ != C::Compare) next.solved();
-  else if (key != K::None && key < K::Iceland) navigate(next, destination(next, key));
-  else return;
+  else {
+    const C choice = opens(likelyChoice(card_, album_.primary()));
+    if (choice != C::Count) album_.anticipate(choice);
+    return;
+  }
   album_.anticipate(next.card(replay_));
 }
 
@@ -290,11 +331,16 @@ void Game::miss() {
   stats_.note(Action::Miss);
   if (album_.hasHints()) { stats_.note(Action::Hint); hint_ = ms_; }
 }
+// The goal button turned the globe and now names the place: a double tap must not press that too.
+void Game::globeSpun(const Input& in) {
+  stats_.note(Action::Spin);
+  if (in.tap) remember(in, K::None, NEW_PAGE);
+}
 void Game::spin(const Input& in) {
   switch (globe_.update(in, ms_)) {
     case Globe::PORTUGAL: t().go(S::Atlantic); transition("choose"); break;
     case Globe::INSPECT: stats_.note(Action::Inspect); break;
-    case Globe::SPIN: stats_.note(Action::Spin); break;
+    case Globe::SPIN: globeSpun(in); break;
     case Globe::MISS: miss(); break;
     default: break;
   }
@@ -340,9 +386,17 @@ void Game::retry(const Input& in) {
   block_ = in.down;
   stats_.show(ms_, view(), "download");
 }
+// A button that is lit when the finger lifts opens, however far the finger slid on it.
+Input Game::lift(Input in, K lit) const {
+  if (in.tap || !in.released || lit == K::None || lit != album_.command(in.x, in.y)) return in;
+  in.tap = true;
+  in.x = in.downX; in.y = in.downY;   // px, py keep the lift: a double tap can land by either end
+  return in;
+}
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
   ms_ = ms;
   stats_.checkpoint(ms_);
+  const K lit = pressed_;
   pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
@@ -350,8 +404,9 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     const bool unseen = blank();
     if (!fill() || unseen) return hold(in);
   }
-  if (!in.down && !in.released) album_.prefetch();
-  if (save_.north.active) return northInput(in);
+  if (!in.down && !in.released && !globe_.gliding()) album_.prefetch();   // nothing holds up the glide
+  const Input touch = lift(in, lit);
+  if (save_.north.active) return northInput(touch);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) {
@@ -362,12 +417,21 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     }
     return;
   }
-  controls(in);
+  controls(touch);
+}
+// Lights the button under the finger. On a globe a drag turns it, and the light goes out.
+void Game::light(const Input& in, K key) {
+  if (in.pressed) dragged_ = false;
+  const int dx = in.x - in.downX, dy = in.y - in.downY;
+  if (dx * dx + dy * dy > InputTracker::TAP_PX * InputTracker::TAP_PX) dragged_ = true;
+  if (dragged_ && (card_ == C::Globe || card_ == C::N_globe)) return;
+  if (in.down && !skips_ && key == album_.command(in.downX, in.downY)) pressed_ = key;
 }
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
-  if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
-  if (repeated(in, key)) return;
+  light(in, key);
+  aim(in);
+  if (in.tap && repeated(in, key)) return anticipate();
   if (in.tap && key != K::None) {
     remember(in, key);
     perform(key);
@@ -381,6 +445,7 @@ static void plane(uint32_t ms) {
   int t = 28 + int(ms % 3200) * 44 / 3200, u = 100 - t;
   int x = (177*u*u + 240*u*t + 49*t*t) / 5000;
   int y = (119*u*u + 136*u*t + 121*t*t) / 5000;
+  ground::mark(x-28, y-20, 56, 43);
   gfx565::rect(x-28, y, 56, 8, 0x0928);
   gfx565::rect(x-28, y-4, 56, 8, 0xff99);
   gfx565::rect(x+22, y-14, 6, 12, 0xf226);
@@ -429,12 +494,15 @@ void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
-  memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
+  if (!preview_ && card_ == C::Globe && globe_.isOpen()) {   // it covers the picture, and its buttons sink
+    ground::show(nullptr);
+    return globe_.draw(ms_);
+  }
+  ground::show(preview_ ? album_.extra() : album_.base());
   if (preview_) return;
   album_.animate(ms_ - opened_);
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
-  if (card_ == C::Globe) globe_.draw(ms_);
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
 }

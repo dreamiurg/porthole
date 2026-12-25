@@ -299,7 +299,7 @@ inline constexpr uint16_t moves[][11] = {
 };
 inline constexpr Hint hints[] = {
   {"Now find the boat.", 330},
-  {"Now find Jón.", 330},
+  {"Now find the heart.", 330},
   {"The boat waits. Find Jón first.", 330},
   {"Twin towers above the town.", 281},
   {"Look for a traffic light.", 281},

@@ -8,11 +8,12 @@
 //   - every game save is on flash when the board sleeps (a power cut while asleep loses nothing);
 //   - the percent shown moves by the Gauge's documented rules: a step a minute awake (but once to the reading's own as
 //     the cable comes out after a boot on the charger), never up across a sleep without a charger, up by no more than a
-//     charge could add with one, and no bolt without a charger.
+//     charge could add with one, no bolt without a charger, and no bolt missing while one charges.
 // The board's own sleep (board::sleepUntilTouch, the RC clock's drift, NVS) is not here: this models its effect.
 // Run: make test (the fast set), make chaos (the sweep); replay: build/host/test_chaos_sleep --seed N --profile ROOM
 #include "host/check.h"
 #include "host/chaos.h"
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>
@@ -53,7 +54,7 @@ constexpr Room ROOMS[] = {
 
 struct Stats {   // all uint64_t (chaos::forked adds them up)
   uint64_t frames = 0, sleeps = 0, holds = 0, cuts = 0, brownouts = 0, plugs = 0, refused = 0;
-  uint64_t unsaved = 0, falseBolts = 0, wakeJumps = 0, staleBolts = 0, swallowed = 0;   // outcomes: counted in soft rooms, fail in hard ones
+  uint64_t unsaved = 0, falseBolts = 0, wakeJumps = 0, staleBolts = 0, lostBolts = 0, noiseDrops = 0, swallowed = 0;   // outcomes: counted in soft rooms, fail in hard ones
 };
 
 // NVS in memory; it survives a power cut. Writes fail at the room's rate.
@@ -96,7 +97,7 @@ struct Sys final : shell::System {
 // The cell: its charge, and the voltage the ADC reads under the board's load, with the charger's lift on top.
 struct Cell {
   float soc = 50;   // %, of the charger's full (4.10 V resting)
-  bool plugged = false; uint32_t fullSince = 0;   // when a plugged cell reached 100 (the charger tapers, then stops)
+  bool plugged = false; uint32_t fullSince = 0, taper = 1800;   // from fullSince (a plugged cell reached 100) the charger tapers for `taper` s, then stops
   int lift = 90, sag = 40, noise = 0;
   // The resting voltage for a charge: the Gauge's own curve, inverted (it maps 4.10 V to 100). Unrounded: a whole percent
   // is 68 mV at the empty end, which would fall as one step, like a cable coming out.
@@ -105,10 +106,10 @@ struct Cell {
     while (lo < hi) { const uint16_t mid = (uint16_t)((lo + hi) / 2); if (battery::percentF(mid) * 100 / battery::percentF(4100) < soc) lo = (uint16_t)(mid + 1); else hi = mid; }
     return lo;
   }
+  bool charging(uint32_t utc) const { return plugged && (soc < 100 || utc - fullSince < taper); }
+  int quietMv(bool lit, uint32_t utc) const { return ocv(soc) - (lit ? sag : 0) + (charging(utc) ? lift : 0); }
   uint16_t mv(bool lit, uint32_t utc, chaos::Rng& rng) const {
-    int v = ocv(soc) - (lit ? sag : 0);
-    if (plugged) v += soc < 100 || utc - fullSince < 1800 ? lift : 0;   // the stop step after the taper
-    return (uint16_t)(v + (noise ? (int)rng.range(0, 2 * (uint32_t)noise) - noise : 0));
+    return (uint16_t)(quietMv(lit, utc) + (noise ? (int)rng.range(0, 2 * (uint32_t)noise) - noise : 0));
   }
   void age(uint32_t secs, bool lit, bool asleep, uint32_t utc) {   // a lit board ~1 % in 5 min, asleep ~1 % in 8 h
     if (plugged && soc < 100) { soc += (float)secs / 72; if (soc >= 100) { soc = 100; fullSince = utc; } return; }
@@ -131,6 +132,7 @@ struct Board {
   uint8_t backlight = 100, batPct = 0; bool sleepAsked = false, charged = false;   // charged: a charger since boot
   battery::Reading shown{}; uint32_t bootUtc = 0; bool sleptSince = false, plugSince = false, settled = false, cableOut = false;
   uint32_t sleptGap = 0, unplugUtc = 0;
+  uint32_t evenFrom = 0; bool evenBolt = false;   // since the last boot, wake, cable or backlight step: when, and a bolt in the taper
   uint32_t playDay = 0, playSec = 0, litMs = 0;   // the kid's play today as stored at the last sleep, and time since that could count
   // The waking touch: from the frame it lands until a touch reaches the shell, the screen stays what it was.
   bool waking = false; char wakeScreen[24] = "";
@@ -141,7 +143,9 @@ struct Board {
     cell.lift = (int)rng.range(60, 120); cell.sag = (int)rng.range(10, 70);   // the backlight and a game: ~60 mV at 100 % (battery events, 2026-11-28 on)
     cell.noise = r.noiseMv; flash.flakyPct = r.flakyPct;
     cell.plugged = r.plugPct && rng.pct(30);
+    cell.taper = chaos::Rng(rng).range(10, 120) * 60;   // from a copy: the seeds already filed keep their draws
   }
+  void uneven() { evenFrom = utc; evenBolt = false; }
   uint32_t now() const { return utc; }   // local = UTC here: time zones are the time-chaos sweep's
 };
 
@@ -156,7 +160,7 @@ void powerOn(Board& b) {
   b.gauge.seed(b.batPct);
   b.gauge.load(b.utc, 100);   // lit from the start (the firmware: dark until its first frame lights it)
   b.backlight = 100; b.sleepAsked = false; b.charged = b.cell.plugged; b.bootUtc = b.utc; b.nextBattery = b.ms;
-  b.shown = {}; b.sleptSince = b.plugSince = b.settled = b.cableOut = false; b.waking = false;
+  b.shown = {}; b.sleptSince = b.plugSince = b.settled = b.cableOut = false; b.waking = false; b.uneven();
   b.act.step(Input{}, true, b.ms);
   readBattery(b);
 }
@@ -175,6 +179,20 @@ void checkBolt(Board& b, const battery::Reading& r) {
     assert(!hard(b));
   }
 }
+// The bolt while a charger charges: on, once the board has been awake at one brightness for EVEN_S (the gauge decides on
+// ten-minute trends, and the flat parts of the curve take it two). In the taper only the voltage tells: over the full
+// keeps a bolt seen in that time, over any resting cell (HELD_MV) brings it on.
+constexpr uint32_t EVEN_S = 1800;
+void checkBoltOn(Board& b, const battery::Reading& r) {
+  const bool taper = b.cell.soc >= 100;
+  b.evenBolt = b.evenBolt || (taper && r.charging);
+  if (r.charging || !b.cell.charging(b.utc) || b.utc - b.evenFrom < EVEN_S) return;
+  const int over = b.evenBolt ? std::max(battery::FULL_DEFAULT_MV, b.gauge.full()) + battery::Gauge::ABOVE_MV : battery::Gauge::HELD_MV;
+  if (taper && b.cell.quietMv(b.backlight > 0, b.utc) - b.cell.noise < over) return;
+  b.st.lostBolts++;
+  if (hard(b)) fprintf(stderr, "bolt: off %u s into an even charge, cell %.0f%%, %u mv\n", b.utc - b.evenFrom, (double)b.cell.soc, r.mv);
+  assert(!hard(b));
+}
 // Across a sleep: down to the resting cell, up only by what a charge could add (or full: a charge done asleep).
 void checkWake(Board& b, const battery::Reading& was, const battery::Reading& r) {
   const int up = (int)r.pct - (int)was.pct;
@@ -191,18 +209,27 @@ bool cableOut(Board& b, int up, const battery::Reading& r) {
   if (b.cableOut || up >= -1 || r.pct != battery::percent(r.mv, b.gauge.full())) return false;
   return b.cableOut = b.charged || !hard(b);
 }
+// The noisy room's +-30 mV (boards read within ~5) passes for a plug-in at a wake, then for a charge done in a night
+// asleep (100 %), then for the cable coming out: the percent drops to the reading's at once (seeds 33641 and 99683). The
+// Gauge telling that from a real charge would miss real plug-ins, whose lift starts at 60 mV, so it is counted here.
+bool noiseDrop(Board& b, int up, const battery::Reading& r) {
+  if (b.room.noiseMv < 30 || chaos::strict() || up >= -1 || r.pct != battery::percent(r.mv, b.gauge.full())) return false;
+  b.st.noiseDrops++;
+  return true;
+}
 // Awake: a step a minute, or full, or one of the two corrections after a boot.
 bool awakeStep(Board& b, const battery::Reading& was, const battery::Reading& r) {
   const int up = (int)r.pct - (int)was.pct;
   const bool seedOff = !b.settled && up < -battery::Gauge::SEED_OFF;   // the settle's end drops a seed far over the cell
   b.settled = true;
-  return (up <= 1 && up >= -1) || seedOff || cableOut(b, up, r) || r.pct == 100 || (was.pct == 100 && r.pct == 99);
+  return (up <= 1 && up >= -1) || seedOff || cableOut(b, up, r) || noiseDrop(b, up, r) || r.pct == 100 || (was.pct == 100 && r.pct == 99);
 }
 // The rules the percent on screen keeps (os/battery.h), from the last reading to this one.
 void checkShown(Board& b, const battery::Reading& r) {
   const battery::Reading was = b.shown;
   assert(r.pct <= 100 && (r.minutesLeft == -1 || (r.minutesLeft >= 1 && r.minutesLeft <= 30000)));
   checkBolt(b, r);
+  checkBoltOn(b, r);
   if (!was.present() || !r.present() || b.utc < b.bootUtc + battery::SETTLE_S) return;   // the settle takes readings as they are
   if (b.sleptSince && b.sleptGap >= battery::Gauge::GAP_S) { checkWake(b, was, r); return; }   // shorter reads as awake
   assert(awakeStep(b, was, r));
@@ -222,7 +249,7 @@ void readBattery(Board& b) {
 void dimWhenIdle(Board& b, uint8_t want) {
   if (want == b.backlight) return;
   if (b.backlight == 0) b.sh->woke(b.ms);
-  b.backlight = want;
+  b.backlight = want; b.uneven();
   b.gauge.load(b.utc, want);
 }
 
@@ -278,7 +305,7 @@ void lightSleep(Board& b, uint32_t gap) {
   b.ms += gap * 1000; b.utc += gap;
   b.sleptSince = true; b.sleptGap = gap; b.plugSince = b.plugSince || b.cell.plugged;
   b.act.step(Input{}, true, b.ms);
-  b.gate.quiet(b.ms);
+  b.gate.quiet(b.ms); b.uneven();
   readBattery(b);   // "wake"
 }
 bool mayLightSleep(const Board& b) {
@@ -364,7 +391,7 @@ uint32_t aWhile(chaos::Rng& rng) {
   }
 }
 void world(Board& b) {   // while it is down: the charger, the power switch
-  if (b.rng.pct(b.room.plugPct)) { b.cell.plugged = !b.cell.plugged; b.st.plugs++; if (!b.cell.plugged) b.unplugUtc = b.utc; b.charged = b.charged || b.cell.plugged; b.plugSince = b.plugSince || b.cell.plugged; }
+  if (b.rng.pct(b.room.plugPct)) { b.cell.plugged = !b.cell.plugged; b.uneven(); b.st.plugs++; if (!b.cell.plugged) b.unplugUtc = b.utc; b.charged = b.charged || b.cell.plugged; b.plugSince = b.plugSince || b.cell.plugged; }
   if (b.rng.pct(b.room.cutPct)) { b.st.cuts++; b.ms += b.rng.range(1000, 600000); b.utc += 600; powerOn(b); }
 }
 void gesture(Board& b) {
@@ -399,9 +426,9 @@ void run(uint32_t seed, const Room& room, Stats& st) {
 void figures(const Stats& s) {
   auto u = [](uint64_t v) { return (unsigned long long)v; };
   printf("; %llu frames, %llu sleeps and wakes (%llu by the hold), %llu touches swallowed, %llu power cuts, %llu brown-outs, "
-         "%llu plugs, %llu flash writes refused; outcomes: %llu saves not on flash at a sleep, %llu bolts with no charger, %llu wakes up past the rules, %llu readings with the bolt on 30 min after an unplug\n",
+         "%llu plugs, %llu flash writes refused; outcomes: %llu saves not on flash at a sleep, %llu bolts with no charger, %llu wakes up past the rules, %llu readings with the bolt on 30 min after an unplug, %llu with it lost while charging, %llu drops at once from noise\n",
          u(s.frames), u(s.sleeps), u(s.holds), u(s.swallowed), u(s.cuts), u(s.brownouts), u(s.plugs),
-         u(s.refused), u(s.unsaved), u(s.falseBolts), u(s.wakeJumps), u(s.staleBolts));
+         u(s.refused), u(s.unsaved), u(s.falseBolts), u(s.wakeJumps), u(s.staleBolts), u(s.lostBolts), u(s.noiseDrops));
 }
 
 }  // namespace
@@ -410,8 +437,12 @@ void figures(const Stats& s) {
 // Seeds that once failed, replayed strict before the fast set: a backlight step in the same second as the last reading
 // (713), a reading after it in that second (13816), an unplug under JUMP_MV on a board that stays lit (15981366), and
 // boards kept awake in the dark with no step-free window: noise taken for a rise (16073500), short sleeps (16050037).
+// A nearly empty cell (16224477), and a full learned lit, which a full cell asleep off the charger reads over (16242114).
+// Noise across a sleep taken for a charge's rise (126524, 128012), and a charger found late, or its bolt gone at once,
+// near full (355, 706, 1345, 77952, 173100).
 constexpr chaos::Fixed FIXED[] = {{713, "pad"}, {13816, "game"}, {15981366, "demo"}, {16073500, "update"}, {16050037, "update"},
-                                     {16224477, "lowbat"}};
+                                     {16224477, "lowbat"}, {16242114, "demo"}, {126524, "pad"}, {128012, "charger"},
+                                     {355, "update"}, {706, "update"}, {1345, "update"}, {77952, "demo"}, {173100, "demo"}};
 
 int main(int argc, char** argv) {
   return chaos::sweep(argc, argv, 27, ROOMS, chaos::Job<Room, Stats>{run, figures, FIXED, (int)(sizeof FIXED / sizeof FIXED[0]), true});

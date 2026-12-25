@@ -9,6 +9,7 @@
 #include <Preferences.h>
 #include <SD_MMC.h>
 #include "driver/gpio.h"
+#include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_sleep.h"
@@ -306,6 +307,34 @@ bool readAccel(int16_t& gx, int16_t& gy, int16_t& gz, int16_t* raw) {
   // The chip reports specific force (+1 g up at rest); gravity points the other way.
   for (int i = 0; i < 3; i++) *out[i] = (int16_t)(-SCREEN_FROM_CHIP[i].sign * chip[SCREEN_FROM_CHIP[i].axis] * 1000 / IMU_LSB_PER_G);
   return true;
+}
+
+// ---- the handheld controller (handheld.h) ----
+struct HandheldWires {
+  static const uint16_t WAIT_MS = 5;   // a frame takes 0.15 ms; Wire's usual 50 would show as a stutter
+  handheld::Bus probe() {
+    Wire.beginTransmission(handheld::ADDRESS);
+    const uint8_t e = Wire.endTransmission(true);
+    return e == 0 ? handheld::OK : e == 2 ? handheld::NOBODY : handheld::STUCK;
+  }
+  handheld::Bus read(uint8_t* f) {   // Wire does not say why a read failed
+    if (Wire.requestFrom((int)handheld::ADDRESS, handheld::FRAME) != (size_t)handheld::FRAME) return handheld::STUCK;
+    for (int i = 0; i < handheld::FRAME; i++) f[i] = (uint8_t)Wire.read();
+    return handheld::OK;
+  }
+  void recover() {   // clocks SCL until a chip stopped mid-byte lets SDA go, then a STOP
+    i2c_master_bus_handle_t bus;
+    if (i2c_master_get_bus_handle(I2C_NUM_0, &bus) == ESP_OK) i2c_master_bus_reset(bus);
+  }
+};
+const handheld::Link& readHandheld(uint32_t ms) {
+  static handheld::Link link;
+  static HandheldWires wires;
+  const uint16_t usual = Wire.getTimeOut();
+  Wire.setTimeOut(HandheldWires::WAIT_MS);
+  link.step(wires, ms);
+  Wire.setTimeOut(usual);
+  return link;
 }
 
 void setBacklight(uint8_t pct) { if (pct > 100) pct = 100; ledcWrite(PIN_BL, pct == 100 ? 1023 : pct * 10); }

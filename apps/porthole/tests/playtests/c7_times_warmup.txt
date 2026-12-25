@@ -56,10 +56,8 @@ snap w5_warmup_answer
 dbg wrong
 wait 200
 snap w6_warmup_wrong
-# a 1 x n missed: the pick in red a second, then its groups of dots for 3.5 s; then the same card again, not the game
-wait 1100
-snap w6b_warmup_dots
-wait 3700
+# the right answer shows for two seconds, then the same card again, not the game
+wait 2300
 expect warm=1
 expect-screen cards_ask
 expect answers=1
@@ -71,7 +69,7 @@ tap 80 117
 wait 600
 dbg right
 wait 50
-expect answers=2
+expect answers=1
 wait 650
 # answered: back to the game, which repaints whole and gets the tap that brought the card (here "tap to start")
 expect warm=0

@@ -1,7 +1,7 @@
 # What a game may use
 
 Everything a game or an add-on takes from the device is in this folder: the contract with the shell (`app.h`), drawing,
-input and motion, time, save helpers, the how-to card, skills and stars, and the services (`telemetry.h`, `party.h`,
+input and motion, time, save helpers, the globe with its countries (`earth.h`), the how-to card, skills and stars, and the services (`telemetry.h`, `party.h`,
 `lan.h`, `air.h`, `lines.h`, `spools.h`, `island.h`). The rest of `os/` is the runtime's own: the shell, the firmware and
 the sim use it, a game never does. `python3 tools/boundary.py` shows what each game includes.
 
@@ -29,6 +29,10 @@ was built.
 
 Changes within `PT_API` 1:
 
+- `earth.h`, `earth_data.h` and `ground.h` came from The Wrong Island, so another game can turn the same globe in its own
+  colors. The country data is still generated from that game's `land.js`, which its browser version reads too.
+  `earth::Glide` turns it on a very little after a flick.
+- `canvas::raised` draws a button built like `ui::drawButton` in a game's own colors.
 - Island reads the installed pack through `island_*` services. File paths, card mounts and downloads stay on the device
   side. A reader closes on `App::suspend()`. The shell passes exit time and reason to `App::leaveAt()`, which calls
   `leave()` by default.

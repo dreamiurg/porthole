@@ -55,6 +55,14 @@ Windup: Lilita One (games/windup/art/fonts/, from github.com/google/fonts ofl/li
         --lv-font-name windup_font_$n --output build/windup$n.c; done
     python3 tools/fontconv.py --game windup build/windup{26,38}.c
 
+Whereabouts: Baloo 2 Bold (games/whereabouts/art/fonts/, the wght=700 instance of github.com/google/fonts ofl/baloo2's
+variable font, cut with fontTools.varLib.instancer), all of ASCII.
+
+    for n in 24 34; do npx lv_font_conv@1.5.3 --font games/whereabouts/art/fonts/Baloo2-Bold.ttf --range 0x20-0x7e
+        --size $n --bpp 4 --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h
+        --lv-font-name whereabouts_font_$n --output build/whereabouts$n.c; done
+    python3 tools/fontconv.py --game whereabouts build/whereabouts{24,34}.c
+
 Spools: IBM Plex Mono SemiBold (addons/spools/fonts/, from github.com/google/fonts ofl/ibmplexmono), all of ASCII.
 
     for n in 24 32; do npx lv_font_conv@1.5.3 --font addons/spools/fonts/IBMPlexMono-SemiBold.ttf --range 0x20-0x7e
@@ -154,6 +162,14 @@ GAMES = {
         "Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Name Lilita.",
         "see games/windup/art/fonts/OFL.txt",
         " /0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZx",  # buttons, the how-to card, levels and counts: all in capitals
+    ),
+    "whereabouts": Game(
+        "games/whereabouts/generated/fonts.h",
+        "whereabouts",
+        "Baloo 2 Bold",
+        "Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2).",
+        "see games/whereabouts/art/fonts/OFL.txt",
+        None,  # country names, facts and clues: every ASCII glyph
     ),
     "spools": Game(
         "addons/spools/generated/fonts.h",

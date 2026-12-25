@@ -1,0 +1,1190 @@
+# Fifty: the states, their facts and their clues, and the ledger behind every one of them.
+# A state's position here is its bit in the save, and packs open in this order: append only once the game has shipped.
+# Inside a pack they go from easy to hard, because new states are met in this order. tools/states.py checks this file and
+# writes generated/states.h from it. tools/map.py takes the order from here too: run it again when the order changes.
+#
+# A fact: `text` is the claim as the kid reads it, `source` the page it was read on, `checked` the day it was read.
+# `yearly = true` marks a record or a count that can go stale: read its source again once `checked` is a year old.
+# Clues get easier: a fact as a riddle (`fact` says which one, and its source is that fact's), something the state is known
+# for, read on `about`, and where it sits, which the check compares with the map.
+# `region` is one of the four on the plate wall, the Census Bureau's. `alike` names a group of shapes that are easy to mix
+# up at stamp size, by eye: two of a group are never offered in one question.
+
+[[state]]
+name = "Alaska"
+code = "AK"
+pack = 1
+region = "West"
+about = "https://www.nps.gov/dena/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "It has more seashore than any other state."
+source = "https://coast.noaa.gov/data/docs/states/shorelines.pdf"
+checked = 2026-12-25
+[[state.fact]]
+text = "In its far north, the summer sun stays up for 83 days."
+source = "https://en.wikipedia.org/wiki/Utqiagvik,_Alaska"
+checked = 2026-12-25
+[[state.clue]]
+text = "In my far north, the summer sun stays up for 83 days."
+fact = 2
+[[state.clue]]
+text = "The tallest mountain in North America is here."
+[[state.clue]]
+text = "I am far up north, on the other side of Canada."
+
+[[state]]
+name = "Hawaii"
+code = "HI"
+pack = 1
+region = "West"
+about = "https://en.wikipedia.org/wiki/Hawaiian_Islands"
+checked = 2026-12-25
+[[state.fact]]
+text = "It has a beach with black sand, made by lava."
+source = "https://en.wikipedia.org/wiki/Punalu%CA%BBu_Beach"
+checked = 2026-12-25
+[[state.fact]]
+text = "Volcanoes built all of its big islands."
+source = "https://en.wikipedia.org/wiki/Hawaiian_Islands"
+checked = 2026-12-25
+[[state.clue]]
+text = "I have a beach with black sand, made by lava."
+fact = 1
+[[state.clue]]
+text = "Volcanoes built all of my big islands."
+[[state.clue]]
+text = "I am far out in the Pacific Ocean."
+
+[[state]]
+name = "Texas"
+code = "TX"
+pack = 1
+region = "South"
+about = "https://en.wikipedia.org/wiki/Christopher_C._Kraft_Jr._Mission_Control_Center"
+checked = 2026-12-25
+[[state.fact]]
+text = "Millions of bats spend the summer in one cave here."
+source = "https://en.wikipedia.org/wiki/Bracken_Cave"
+checked = 2026-12-25
+[[state.fact]]
+text = "Astronauts in space talk to Mission Control in Houston."
+source = "https://en.wikipedia.org/wiki/Christopher_C._Kraft_Jr._Mission_Control_Center"
+checked = 2026-12-25
+[[state.clue]]
+text = "Millions of bats spend the summer in one of my caves."
+fact = 1
+[[state.clue]]
+text = "Astronauts in space talk to my city of Houston."
+[[state.clue]]
+text = "I sit between New Mexico and Louisiana."
+
+[[state]]
+name = "Florida"
+code = "FL"
+pack = 1
+region = "South"
+about = "https://en.wikipedia.org/wiki/Apollo_11"
+checked = 2026-12-25
+[[state.fact]]
+text = "Only here do wild alligators and crocodiles live side by side."
+source = "https://www.nps.gov/ever/learn/nature/crocodile.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "The first people on the Moon took off from here."
+source = "https://en.wikipedia.org/wiki/Apollo_11"
+checked = 2026-12-25
+[[state.clue]]
+text = "Alligators and crocodiles live side by side only here."
+fact = 1
+[[state.clue]]
+text = "The first people on the Moon took off from here."
+[[state.clue]]
+text = "I stick out into the sea, below Georgia and Alabama."
+
+[[state]]
+name = "California"
+code = "CA"
+pack = 1
+region = "West"
+about = "https://en.wikipedia.org/wiki/Golden_Gate_Bridge"
+checked = 2026-12-25
+[[state.fact]]
+text = "The tallest tree in the world grows here. It is a redwood."
+source = "https://en.wikipedia.org/wiki/Hyperion_(tree)"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Its Death Valley has the lowest spot in North America."
+source = "https://www.nps.gov/deva/index.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "The tallest tree in the world grows here."
+fact = 1
+[[state.clue]]
+text = "My Golden Gate Bridge is painted orange."
+[[state.clue]]
+text = "I run down the west coast, all the way to Mexico."
+
+[[state]]
+name = "Washington"
+code = "WA"
+pack = 1
+region = "West"
+about = "https://en.wikipedia.org/wiki/Space_Needle"
+checked = 2026-12-25
+[[state.fact]]
+text = "It grows more apples than any other state."
+source = "https://en.wikipedia.org/wiki/Washington_(state)"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Mount Rainier is a volcano covered in ice."
+source = "https://www.nps.gov/mora/index.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "I grow more apples than any other state."
+fact = 1
+[[state.clue]]
+text = "The Space Needle, a tower in Seattle, is here."
+[[state.clue]]
+text = "I am in the top left corner, right above Oregon."
+
+[[state]]
+name = "New York"
+code = "NY"
+pack = 1
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Statue_of_Liberty"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Empire State Building has its own ZIP code."
+source = "https://en.wikipedia.org/wiki/Empire_State_Building"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Statue of Liberty was a gift from France."
+source = "https://en.wikipedia.org/wiki/Statue_of_Liberty"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my buildings has a ZIP code all of its own."
+fact = 1
+[[state.clue]]
+text = "The Statue of Liberty stands here."
+[[state.clue]]
+text = "I sit between Pennsylvania and Vermont."
+
+[[state]]
+name = "Michigan"
+code = "MI"
+pack = 1
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Michigan"
+checked = 2026-12-25
+[[state.fact]]
+text = "It touches four of the five Great Lakes."
+source = "https://en.wikipedia.org/wiki/Michigan"
+checked = 2026-12-25
+[[state.fact]]
+text = "A bridge five miles long joins its two halves."
+source = "https://en.wikipedia.org/wiki/Mackinac_Bridge"
+checked = 2026-12-25
+[[state.clue]]
+text = "I come in two halves, joined by a bridge five miles long."
+fact = 2
+[[state.clue]]
+text = "I touch four of the five Great Lakes."
+[[state.clue]]
+text = "I sit above Indiana and Ohio, with lakes around me."
+
+[[state]]
+name = "Colorado"
+code = "CO"
+pack = 1
+region = "West"
+alike = "box"
+about = "https://www.nps.gov/grsa/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "It has the tallest sand dunes in North America."
+source = "https://www.nps.gov/grsa/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "Even its lowest spot is over half a mile high."
+source = "https://en.wikipedia.org/wiki/Colorado"
+checked = 2026-12-25
+[[state.clue]]
+text = "Even my lowest spot is over half a mile high."
+fact = 2
+[[state.clue]]
+text = "I have the tallest sand dunes in North America."
+[[state.clue]]
+text = "I sit between Utah and Kansas."
+
+[[state]]
+name = "Arizona"
+code = "AZ"
+pack = 1
+region = "West"
+about = "https://www.nps.gov/grca/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "A rock from space made a giant hole here."
+source = "https://en.wikipedia.org/wiki/Meteor_Crater"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its giant cactus, the saguaro, can grow 50 feet tall."
+source = "https://www.nps.gov/sagu/learn/nature/saguaro.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "A rock from space made a giant hole here."
+fact = 1
+[[state.clue]]
+text = "The Grand Canyon is here."
+[[state.clue]]
+text = "I sit between California and New Mexico."
+
+[[state]]
+name = "Oregon"
+code = "OR"
+pack = 2
+region = "West"
+about = "https://www.nps.gov/crla/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "One fungus here is bigger than a thousand football fields."
+source = "https://en.wikipedia.org/wiki/Armillaria_ostoyae"
+checked = 2026-12-25
+[[state.fact]]
+text = "Crater Lake is the deepest lake in the United States."
+source = "https://www.nps.gov/crla/index.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "One fungus here is bigger than a thousand football fields."
+fact = 1
+[[state.clue]]
+text = "The deepest lake in the United States is here."
+[[state.clue]]
+text = "I sit between Washington and California."
+
+[[state]]
+name = "Idaho"
+code = "ID"
+pack = 2
+region = "West"
+about = "https://en.wikipedia.org/wiki/Idaho"
+checked = 2026-12-25
+[[state.fact]]
+text = "About a third of America's potatoes grow here."
+source = "https://en.wikipedia.org/wiki/Idaho"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Its Hells Canyon is deeper than the Grand Canyon."
+source = "https://en.wikipedia.org/wiki/Hells_Canyon"
+checked = 2026-12-25
+[[state.clue]]
+text = "I share a canyon deeper than the Grand Canyon with Oregon."
+fact = 2
+[[state.clue]]
+text = "About a third of America's potatoes grow here."
+[[state.clue]]
+text = "I sit between Oregon and Wyoming."
+
+[[state]]
+name = "Utah"
+code = "UT"
+pack = 2
+region = "West"
+about = "https://en.wikipedia.org/wiki/Great_Salt_Lake"
+checked = 2026-12-25
+[[state.fact]]
+text = "One park here has over 2,000 stone arches."
+source = "https://www.nps.gov/arch/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Great Salt Lake is so salty that people float easily."
+source = "https://en.wikipedia.org/wiki/Great_Salt_Lake"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my parks has over 2,000 stone arches."
+fact = 1
+[[state.clue]]
+text = "My biggest lake is so salty that people float easily."
+[[state.clue]]
+text = "I sit between Nevada and Colorado."
+
+[[state]]
+name = "Nevada"
+code = "NV"
+pack = 2
+region = "West"
+about = "https://en.wikipedia.org/wiki/Las_Vegas"
+checked = 2026-12-25
+[[state.fact]]
+text = "A car went faster than sound here in 1997."
+source = "https://en.wikipedia.org/wiki/ThrustSSC"
+checked = 2026-12-25
+[[state.fact]]
+text = "One pine tree here lived for more than 4,800 years."
+source = "https://en.wikipedia.org/wiki/Prometheus_(tree)"
+checked = 2026-12-25
+[[state.clue]]
+text = "A car went faster than sound in my desert."
+fact = 1
+[[state.clue]]
+text = "The city of Las Vegas is here."
+[[state.clue]]
+text = "I sit between California and Utah."
+
+[[state]]
+name = "Montana"
+code = "MT"
+pack = 2
+region = "West"
+about = "https://en.wikipedia.org/wiki/Triple_Divide_Peak_(Montana)"
+checked = 2026-12-25
+[[state.fact]]
+text = "Nests with baby dinosaurs were dug up here."
+source = "https://en.wikipedia.org/wiki/Maiasaura"
+checked = 2026-12-25
+[[state.fact]]
+text = "From one mountain here, water can flow to three oceans."
+source = "https://en.wikipedia.org/wiki/Triple_Divide_Peak_(Montana)"
+checked = 2026-12-25
+[[state.clue]]
+text = "Nests with baby dinosaurs were dug up here."
+fact = 1
+[[state.clue]]
+text = "From one of my mountains, water can flow to three oceans."
+[[state.clue]]
+text = "I sit between Idaho and North Dakota."
+
+[[state]]
+name = "New Mexico"
+code = "NM"
+pack = 2
+region = "West"
+about = "https://www.nps.gov/whsa/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "The biggest gypsum sand dunes on Earth are here. They are white."
+source = "https://www.nps.gov/whsa/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "Each October, over 500 hot air balloons fly here."
+source = "https://en.wikipedia.org/wiki/Albuquerque_International_Balloon_Fiesta"
+checked = 2026-12-25
+yearly = true
+[[state.clue]]
+text = "Each October, over 500 hot air balloons fly here."
+fact = 2
+[[state.clue]]
+text = "My white sand dunes are made of gypsum."
+[[state.clue]]
+text = "I sit between Arizona and Texas."
+
+[[state]]
+name = "Wyoming"
+code = "WY"
+pack = 2
+region = "West"
+alike = "box"
+about = "https://en.wikipedia.org/wiki/Old_Faithful"
+checked = 2026-12-25
+[[state.fact]]
+text = "Old Faithful shoots hot water higher than a ten-story building."
+source = "https://en.wikipedia.org/wiki/Old_Faithful"
+checked = 2026-12-25
+[[state.fact]]
+text = "Devils Tower was the first national monument."
+source = "https://en.wikipedia.org/wiki/Devils_Tower"
+checked = 2026-12-25
+[[state.clue]]
+text = "The first national monument is here. It is a giant rock."
+fact = 2
+[[state.clue]]
+text = "Old Faithful shoots hot water into my sky all day long."
+[[state.clue]]
+text = "I sit right above Colorado."
+
+[[state]]
+name = "Ohio"
+code = "OH"
+pack = 3
+region = "Midwest"
+about = "https://www.nps.gov/daav/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "The first person on the Moon, Neil Armstrong, was born here."
+source = "https://en.wikipedia.org/wiki/Neil_Armstrong"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Wright brothers had a bicycle shop here."
+source = "https://www.nps.gov/daav/index.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "The first person to walk on the Moon was born here."
+fact = 1
+[[state.clue]]
+text = "The Wright brothers had a bicycle shop here."
+[[state.clue]]
+text = "I sit between Indiana and Pennsylvania."
+
+[[state]]
+name = "Illinois"
+code = "IL"
+pack = 3
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Chicago"
+checked = 2026-12-25
+[[state.fact]]
+text = "The very first Ferris wheel turned here in 1893."
+source = "https://en.wikipedia.org/wiki/Ferris_Wheel_(1893)"
+checked = 2026-12-25
+[[state.fact]]
+text = "Many call a building in Chicago the world's first skyscraper."
+source = "https://en.wikipedia.org/wiki/Home_Insurance_Building"
+checked = 2026-12-25
+[[state.clue]]
+text = "The very first Ferris wheel turned here in 1893."
+fact = 1
+[[state.clue]]
+text = "My biggest city is Chicago."
+[[state.clue]]
+text = "I sit between Missouri and Indiana."
+
+[[state]]
+name = "Minnesota"
+code = "MN"
+pack = 3
+region = "Midwest"
+about = "https://www.dnr.state.mn.us/faq/mnfacts/water.html"
+checked = 2026-12-25
+[[state.fact]]
+text = "It is called the Land of 10,000 Lakes. It has 11,842."
+source = "https://www.dnr.state.mn.us/faq/mnfacts/water.html"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Mississippi River starts at a lake here."
+source = "https://en.wikipedia.org/wiki/Lake_Itasca"
+checked = 2026-12-25
+[[state.clue]]
+text = "The Mississippi River starts at one of my lakes."
+fact = 2
+[[state.clue]]
+text = "People call me the Land of 10,000 Lakes."
+[[state.clue]]
+text = "I sit between North Dakota and Wisconsin."
+
+[[state]]
+name = "Wisconsin"
+code = "WI"
+pack = 3
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Wisconsin"
+checked = 2026-12-25
+[[state.fact]]
+text = "It makes more cheese than any other state."
+source = "https://en.wikipedia.org/wiki/Wisconsin"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Five Ringling brothers started their circus here in 1884."
+source = "https://en.wikipedia.org/wiki/Ringling_Bros._and_Barnum_%26_Bailey_Circus"
+checked = 2026-12-25
+[[state.clue]]
+text = "Five brothers named Ringling started their circus here."
+fact = 2
+[[state.clue]]
+text = "I make more cheese than any other state."
+[[state.clue]]
+text = "I sit between Minnesota and Lake Michigan."
+
+[[state]]
+name = "Indiana"
+code = "IN"
+pack = 3
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Indianapolis_500"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its town of Santa Claus gets thousands of letters to Santa."
+source = "https://en.wikipedia.org/wiki/Santa_Claus,_Indiana"
+checked = 2026-12-25
+[[state.fact]]
+text = "The winner of its famous car race drinks milk."
+source = "https://en.wikipedia.org/wiki/Indianapolis_500"
+checked = 2026-12-25
+[[state.clue]]
+text = "I have a town called Santa Claus."
+fact = 1
+[[state.clue]]
+text = "The winner of my famous 500-mile car race drinks milk."
+[[state.clue]]
+text = "I sit between Illinois and Ohio."
+
+[[state]]
+name = "Missouri"
+code = "MO"
+pack = 3
+region = "Midwest"
+alike = "ozark"
+about = "https://en.wikipedia.org/wiki/Gateway_Arch"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Gateway Arch is the tallest arch in the world."
+source = "https://en.wikipedia.org/wiki/Gateway_Arch"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "It touches eight states. Only Tennessee touches that many."
+source = "https://en.wikipedia.org/wiki/Missouri"
+checked = 2026-12-25
+[[state.clue]]
+text = "I touch eight other states, and so does Tennessee."
+fact = 2
+[[state.clue]]
+text = "The tallest arch in the world is here."
+[[state.clue]]
+text = "I sit between Kansas and Illinois."
+
+[[state]]
+name = "Kansas"
+code = "KS"
+pack = 3
+region = "Midwest"
+alike = "box"
+about = "https://en.wikipedia.org/wiki/The_Wonderful_Wizard_of_Oz"
+checked = 2026-12-25
+[[state.fact]]
+text = "People joke that it is flat, but Florida is flatter."
+source = "https://news.ku.edu/2014/02/06/research-if-you-think-kansas-flattest-us-state-youre-plain-wrong"
+checked = 2026-12-25
+[[state.fact]]
+text = "Giant sea reptiles once swam here. Their bones are in the rock."
+source = "https://en.wikipedia.org/wiki/Niobrara_Formation"
+checked = 2026-12-25
+[[state.clue]]
+text = "People joke that I am flat, but Florida is flatter."
+fact = 1
+[[state.clue]]
+text = "Dorothy from The Wizard of Oz lived here."
+[[state.clue]]
+text = "I sit between Nebraska and Oklahoma."
+
+[[state]]
+name = "Iowa"
+code = "IA"
+pack = 3
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Iowa"
+checked = 2026-12-25
+[[state.fact]]
+text = "Seven times more pigs than people live here."
+source = "https://en.wikipedia.org/wiki/Iowa"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "It grows more corn than any other state."
+source = "https://en.wikipedia.org/wiki/Iowa"
+checked = 2026-12-25
+yearly = true
+[[state.clue]]
+text = "Seven times more pigs than people live here."
+fact = 1
+[[state.clue]]
+text = "I grow more corn than any other state."
+[[state.clue]]
+text = "I sit between Minnesota and Missouri."
+
+[[state]]
+name = "Nebraska"
+code = "NE"
+pack = 3
+region = "Midwest"
+about = "https://en.wikipedia.org/wiki/Carhenge"
+checked = 2026-12-25
+[[state.fact]]
+text = "Someone built a copy of Stonehenge here out of old cars."
+source = "https://en.wikipedia.org/wiki/Carhenge"
+checked = 2026-12-25
+[[state.fact]]
+text = "Hundreds of thousands of cranes rest at one river here."
+source = "https://en.wikipedia.org/wiki/Sandhill_crane"
+checked = 2026-12-25
+[[state.clue]]
+text = "Hundreds of thousands of cranes rest at my Platte River."
+fact = 2
+[[state.clue]]
+text = "Someone built a copy of Stonehenge here out of old cars."
+[[state.clue]]
+text = "I sit between South Dakota and Kansas."
+
+[[state]]
+name = "North Dakota"
+code = "ND"
+pack = 3
+region = "Midwest"
+alike = "box"
+about = "https://en.wikipedia.org/wiki/Jamestown,_North_Dakota"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its bees make more honey than any other state's."
+source = "https://en.wikipedia.org/wiki/North_Dakota"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "A buffalo statue here is as tall as a two-story house."
+source = "https://en.wikipedia.org/wiki/Jamestown,_North_Dakota"
+checked = 2026-12-25
+[[state.clue]]
+text = "My bees make more honey than any other state's."
+fact = 1
+[[state.clue]]
+text = "The world's largest buffalo statue is here."
+[[state.clue]]
+text = "I sit between Montana and Minnesota."
+
+[[state]]
+name = "South Dakota"
+code = "SD"
+pack = 3
+region = "Midwest"
+alike = "box"
+about = "https://en.wikipedia.org/wiki/Mount_Rushmore"
+checked = 2026-12-25
+[[state.fact]]
+text = "Sue, a giant T. rex, was found here in 1990."
+source = "https://en.wikipedia.org/wiki/Sue_(dinosaur)"
+checked = 2026-12-25
+[[state.fact]]
+text = "Each face on Mount Rushmore is 60 feet tall."
+source = "https://en.wikipedia.org/wiki/Mount_Rushmore"
+checked = 2026-12-25
+[[state.clue]]
+text = "Sue, a giant T. rex, was found here in 1990."
+fact = 1
+[[state.clue]]
+text = "Four giant faces are carved into my Mount Rushmore."
+[[state.clue]]
+text = "I sit between North Dakota and Nebraska."
+
+[[state]]
+name = "Louisiana"
+code = "LA"
+pack = 4
+region = "South"
+about = "https://en.wikipedia.org/wiki/Jazz"
+checked = 2026-12-25
+[[state.fact]]
+text = "A bridge here crosses a lake for almost 24 miles."
+source = "https://en.wikipedia.org/wiki/Lake_Pontchartrain_Causeway"
+checked = 2026-12-25
+[[state.fact]]
+text = "Jazz music was born here, in New Orleans."
+source = "https://en.wikipedia.org/wiki/Jazz"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my bridges crosses a lake for almost 24 miles."
+fact = 1
+[[state.clue]]
+text = "Jazz music was born here."
+[[state.clue]]
+text = "I sit between Texas and Mississippi."
+
+[[state]]
+name = "Georgia"
+code = "GA"
+pack = 4
+region = "South"
+about = "https://ers.usda.gov/data-products/charts-of-note/107215"
+checked = 2026-12-25
+[[state.fact]]
+text = "It is the Peach State, but California grows far more peaches."
+source = "https://ers.usda.gov/data-products/charts-of-note/107215"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Almost half of America's peanuts grow here."
+source = "https://www.georgiaencyclopedia.org/articles/business-economy/peanuts/"
+checked = 2026-12-25
+yearly = true
+[[state.clue]]
+text = "Almost half of America's peanuts grow here."
+fact = 2
+[[state.clue]]
+text = "People call me the Peach State."
+[[state.clue]]
+text = "I sit between Alabama and South Carolina."
+
+[[state]]
+name = "Tennessee"
+code = "TN"
+pack = 4
+region = "South"
+about = "https://en.wikipedia.org/wiki/Nashville,_Tennessee"
+checked = 2026-12-25
+[[state.fact]]
+text = "In its Smoky Mountains, some fireflies all flash together."
+source = "https://www.nps.gov/grsm/learn/nature/fireflies.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "It touches eight states, as many as Missouri does."
+source = "https://en.wikipedia.org/wiki/Tennessee"
+checked = 2026-12-25
+[[state.clue]]
+text = "In my Smoky Mountains, some fireflies all flash together."
+fact = 1
+[[state.clue]]
+text = "People call my city of Nashville Music City."
+[[state.clue]]
+text = "I sit between Kentucky and Alabama."
+
+[[state]]
+name = "Oklahoma"
+code = "OK"
+pack = 4
+region = "South"
+about = "https://en.wikipedia.org/wiki/Oklahoma_Panhandle"
+checked = 2026-12-25
+[[state.fact]]
+text = "The first parking meter in the world was put up here."
+source = "https://en.wikipedia.org/wiki/Parking_meter"
+checked = 2026-12-25
+[[state.fact]]
+text = "A shop owner here invented a shopping cart in 1937."
+source = "https://en.wikipedia.org/wiki/Shopping_cart"
+checked = 2026-12-25
+[[state.clue]]
+text = "The first parking meter in the world was put up here."
+fact = 1
+[[state.clue]]
+text = "My shape has a long handle, like a pan."
+[[state.clue]]
+text = "I sit between Kansas and Texas."
+
+[[state]]
+name = "Virginia"
+code = "VA"
+pack = 4
+region = "South"
+alike = "blue ridge"
+about = "https://en.wikipedia.org/wiki/Chincoteague_pony"
+checked = 2026-12-25
+[[state.fact]]
+text = "Each July, wild ponies swim to one of its islands."
+source = "https://en.wikipedia.org/wiki/Chincoteague_pony"
+checked = 2026-12-25
+[[state.fact]]
+text = "An organ in a cave here plays music on the rocks."
+source = "https://en.wikipedia.org/wiki/Great_Stalacpipe_Organ"
+checked = 2026-12-25
+[[state.clue]]
+text = "An organ in one of my caves plays music on the rocks."
+fact = 2
+[[state.clue]]
+text = "Each July, wild ponies swim to one of my islands."
+[[state.clue]]
+text = "I sit between Maryland and North Carolina."
+
+[[state]]
+name = "Kentucky"
+code = "KY"
+pack = 4
+region = "South"
+alike = "blue ridge"
+about = "https://en.wikipedia.org/wiki/Kentucky_Derby"
+checked = 2026-12-25
+[[state.fact]]
+text = "The longest cave in the world is here: over 400 miles."
+source = "https://www.nps.gov/maca/index.htm"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "The winning horse in its big race gets a blanket of roses."
+source = "https://en.wikipedia.org/wiki/Kentucky_Derby"
+checked = 2026-12-25
+[[state.clue]]
+text = "The longest cave in the world is under me."
+fact = 1
+[[state.clue]]
+text = "A famous horse race is run here every May."
+[[state.clue]]
+text = "I sit between Ohio and Tennessee."
+
+[[state]]
+name = "North Carolina"
+code = "NC"
+pack = 4
+region = "South"
+about = "https://www.nps.gov/wrbr/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "The first airplane flew here in 1903."
+source = "https://www.nps.gov/wrbr/index.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "A whole lighthouse was moved here, away from the sea."
+source = "https://www.nps.gov/caha/planyourvisit/chls.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "My tallest lighthouse was moved, to save it from the sea."
+fact = 2
+[[state.clue]]
+text = "The first airplane flew here in 1903."
+[[state.clue]]
+text = "I sit between Virginia and South Carolina."
+
+[[state]]
+name = "South Carolina"
+code = "SC"
+pack = 4
+region = "South"
+about = "https://en.wikipedia.org/wiki/Myrtle_Beach,_South_Carolina"
+checked = 2026-12-25
+[[state.fact]]
+text = "One old oak here makes more shade than three basketball courts."
+source = "https://en.wikipedia.org/wiki/Angel_Oak"
+checked = 2026-12-25
+[[state.fact]]
+text = "Venus flytraps grow wild only here and in North Carolina."
+source = "https://en.wikipedia.org/wiki/Venus_flytrap"
+checked = 2026-12-25
+[[state.clue]]
+text = "I have an oak tree called Angel Oak. Its shade is huge."
+fact = 1
+[[state.clue]]
+text = "My Myrtle Beach is part of 60 miles of sand."
+[[state.clue]]
+text = "I sit between North Carolina and Georgia."
+
+[[state]]
+name = "Alabama"
+code = "AL"
+pack = 4
+region = "South"
+alike = "gulf"
+about = "https://en.wikipedia.org/wiki/Space_Camp_(United_States)"
+checked = 2026-12-25
+[[state.fact]]
+text = "A store here sells things from lost suitcases."
+source = "https://en.wikipedia.org/wiki/Unclaimed_Baggage_Center"
+checked = 2026-12-25
+[[state.fact]]
+text = "Kids learn about space travel at Space Camp here."
+source = "https://en.wikipedia.org/wiki/Space_Camp_(United_States)"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my stores sells things from lost suitcases."
+fact = 1
+[[state.clue]]
+text = "Kids learn about space travel at Space Camp here."
+[[state.clue]]
+text = "I sit between Mississippi and Georgia."
+
+[[state]]
+name = "Mississippi"
+code = "MS"
+pack = 4
+region = "South"
+alike = "gulf"
+about = "https://en.wikipedia.org/wiki/Jim_Henson"
+checked = 2026-12-25
+[[state.fact]]
+text = "Teddy bears got their name after a president's trip here."
+source = "https://www.nps.gov/thrb/learn/historyculture/storyofteddybear.htm"
+checked = 2026-12-25
+[[state.fact]]
+text = "Jim Henson, who made the Muppets, was born here."
+source = "https://en.wikipedia.org/wiki/Jim_Henson"
+checked = 2026-12-25
+[[state.clue]]
+text = "Teddy bears got their name after a president's trip here."
+fact = 1
+[[state.clue]]
+text = "The man who made the Muppets was born here."
+[[state.clue]]
+text = "I sit between Louisiana and Alabama."
+
+[[state]]
+name = "West Virginia"
+code = "WV"
+pack = 4
+region = "South"
+about = "https://en.wikipedia.org/wiki/West_Virginia"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its giant telescope listens to space, so radios nearby stay quiet."
+source = "https://en.wikipedia.org/wiki/United_States_National_Radio_Quiet_Zone"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Statue of Liberty could fit under one high bridge here."
+source = "https://en.wikipedia.org/wiki/New_River_Gorge_Bridge"
+checked = 2026-12-25
+[[state.clue]]
+text = "My giant telescope listens to space, so radios nearby stay quiet."
+fact = 1
+[[state.clue]]
+text = "People call me the Mountain State."
+[[state.clue]]
+text = "I sit between Ohio and Virginia."
+
+[[state]]
+name = "Arkansas"
+code = "AR"
+pack = 4
+region = "South"
+alike = "ozark"
+about = "https://www.arkansasstateparks.com/parks/crater-diamonds-state-park"
+checked = 2026-12-25
+[[state.fact]]
+text = "In one park here, you can dig for diamonds and keep them."
+source = "https://www.arkansasstateparks.com/parks/crater-diamonds-state-park"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its hot springs are rain that fell 4,400 years ago."
+source = "https://www.nps.gov/hosp/learn/nature/hotsprings.htm"
+checked = 2026-12-25
+[[state.clue]]
+text = "My hot springs are rain that fell 4,400 years ago."
+fact = 2
+[[state.clue]]
+text = "In my diamond park, you can keep what you dig up."
+[[state.clue]]
+text = "I sit between Missouri and Louisiana."
+
+[[state]]
+name = "Maine"
+code = "ME"
+pack = 5
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Maine"
+checked = 2026-12-25
+[[state.fact]]
+text = "It is the only state that touches just one other state."
+source = "https://en.wikipedia.org/wiki/Maine"
+checked = 2026-12-25
+[[state.fact]]
+text = "More lobsters are caught here than in any other state."
+source = "https://en.wikipedia.org/wiki/Maine"
+checked = 2026-12-25
+yearly = true
+[[state.clue]]
+text = "I am the only state that touches just one other state."
+fact = 1
+[[state.clue]]
+text = "More lobsters are caught here than in any other state."
+[[state.clue]]
+text = "I am in the top right corner, past New Hampshire."
+
+[[state]]
+name = "Pennsylvania"
+code = "PA"
+pack = 5
+region = "Northeast"
+alike = "box"
+about = "https://en.wikipedia.org/wiki/Punxsutawney_Phil"
+checked = 2026-12-25
+[[state.fact]]
+text = "In the town of Hershey, street lamps look like chocolate Kisses."
+source = "https://en.wikipedia.org/wiki/Hershey,_Pennsylvania"
+checked = 2026-12-25
+[[state.fact]]
+text = "A groundhog named Phil looks for his shadow here each February."
+source = "https://en.wikipedia.org/wiki/Punxsutawney_Phil"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my towns has street lamps shaped like chocolate Kisses."
+fact = 1
+[[state.clue]]
+text = "A groundhog named Phil looks for his shadow here."
+[[state.clue]]
+text = "I sit between New York and Maryland."
+
+[[state]]
+name = "New Jersey"
+code = "NJ"
+pack = 5
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Atlantic_City_Boardwalk"
+checked = 2026-12-25
+[[state.fact]]
+text = "One building here is an elephant six stories tall."
+source = "https://en.wikipedia.org/wiki/Lucy_the_Elephant"
+checked = 2026-12-25
+[[state.fact]]
+text = "It has the oldest and longest beach boardwalk in the world."
+source = "https://en.wikipedia.org/wiki/Atlantic_City_Boardwalk"
+checked = 2026-12-25
+[[state.clue]]
+text = "One of my buildings is an elephant six stories tall."
+fact = 1
+[[state.clue]]
+text = "My Atlantic City has the longest boardwalk in the world."
+[[state.clue]]
+text = "I sit between Pennsylvania and the ocean."
+
+[[state]]
+name = "Massachusetts"
+code = "MA"
+pack = 5
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Plymouth,_Massachusetts"
+checked = 2026-12-25
+[[state.fact]]
+text = "Basketball was invented here. The first hoops were peach baskets."
+source = "https://en.wikipedia.org/wiki/History_of_basketball"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Pilgrims of the Mayflower built their town here in 1620."
+source = "https://en.wikipedia.org/wiki/Plymouth,_Massachusetts"
+checked = 2026-12-25
+[[state.clue]]
+text = "Basketball was invented here, with two peach baskets."
+fact = 1
+[[state.clue]]
+text = "The Pilgrims of the Mayflower built their town here."
+[[state.clue]]
+text = "I sit between New Hampshire and Connecticut."
+
+[[state]]
+name = "Maryland"
+code = "MD"
+pack = 5
+region = "South"
+about = "https://en.wikipedia.org/wiki/Maryland"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its state sport is jousting, on horses, with lances."
+source = "https://msa.maryland.gov/msa/mdmanual/01glance/html/symbols/sport.html"
+checked = 2026-12-25
+[[state.fact]]
+text = "A big bay cuts it almost in two."
+source = "https://en.wikipedia.org/wiki/Maryland"
+checked = 2026-12-25
+[[state.clue]]
+text = "My state sport is jousting, on horses, with lances."
+fact = 1
+[[state.clue]]
+text = "The Chesapeake Bay cuts me almost in two."
+[[state.clue]]
+text = "I sit between Pennsylvania and Virginia."
+
+[[state]]
+name = "Vermont"
+code = "VT"
+pack = 5
+region = "Northeast"
+alike = "granite"
+about = "https://en.wikipedia.org/wiki/Vermont"
+checked = 2026-12-25
+[[state.fact]]
+text = "A farmer here took over 5,000 photos of snowflakes."
+source = "https://en.wikipedia.org/wiki/Wilson_Bentley"
+checked = 2026-12-25
+[[state.fact]]
+text = "About half of America's maple syrup is made here."
+source = "https://en.wikipedia.org/wiki/Vermont"
+checked = 2026-12-25
+yearly = true
+[[state.clue]]
+text = "A man called Snowflake Bentley photographed snowflakes here."
+fact = 1
+[[state.clue]]
+text = "About half of America's maple syrup is made here."
+[[state.clue]]
+text = "I sit between New York and New Hampshire."
+
+[[state]]
+name = "New Hampshire"
+code = "NH"
+pack = 5
+region = "Northeast"
+alike = "granite"
+about = "https://en.wikipedia.org/wiki/Mount_Washington_Cog_Railway"
+checked = 2026-12-25
+[[state.fact]]
+text = "Wind on a mountain here once blew at 231 miles an hour."
+source = "https://mountwashington.org/remembering-the-big-wind/"
+checked = 2026-12-25
+[[state.fact]]
+text = "The world's first cog train to climb a mountain is here."
+source = "https://en.wikipedia.org/wiki/Mount_Washington_Cog_Railway"
+checked = 2026-12-25
+[[state.clue]]
+text = "Wind on my highest mountain once blew at 231 miles an hour."
+fact = 1
+[[state.clue]]
+text = "The first cog train to climb a mountain is here."
+[[state.clue]]
+text = "I sit between Vermont and Maine."
+
+[[state]]
+name = "Connecticut"
+code = "CT"
+pack = 5
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Dinosaur_State_Park_and_Arboretum"
+checked = 2026-12-25
+[[state.fact]]
+text = "The Frisbee got its name from a pie company here."
+source = "https://en.wikipedia.org/wiki/Frisbie_Pie_Company"
+checked = 2026-12-25
+[[state.fact]]
+text = "A bulldozer driver found dinosaur tracks here in 1966."
+source = "https://en.wikipedia.org/wiki/Dinosaur_State_Park_and_Arboretum"
+checked = 2026-12-25
+[[state.clue]]
+text = "The Frisbee got its name from one of my pie companies."
+fact = 1
+[[state.clue]]
+text = "My Dinosaur State Park is full of dinosaur tracks."
+[[state.clue]]
+text = "I sit between New York and Rhode Island."
+
+[[state]]
+name = "Delaware"
+code = "DE"
+pack = 5
+region = "South"
+about = "https://en.wikipedia.org/wiki/Delaware"
+checked = 2026-12-25
+[[state.fact]]
+text = "Its bay has more horseshoe crabs than anywhere else."
+source = "https://en.wikipedia.org/wiki/Delaware_Bay"
+checked = 2026-12-25
+yearly = true
+[[state.fact]]
+text = "Its nickname is the First State."
+source = "https://en.wikipedia.org/wiki/Delaware"
+checked = 2026-12-25
+[[state.clue]]
+text = "The bay named after me has the most horseshoe crabs anywhere."
+fact = 1
+[[state.clue]]
+text = "People call me the First State."
+[[state.clue]]
+text = "I sit between Maryland and New Jersey."
+
+[[state]]
+name = "Rhode Island"
+code = "RI"
+pack = 5
+region = "Northeast"
+about = "https://en.wikipedia.org/wiki/Rhode_Island"
+checked = 2026-12-25
+[[state.fact]]
+text = "It is the smallest state of all."
+source = "https://en.wikipedia.org/wiki/Rhode_Island"
+checked = 2026-12-25
+[[state.fact]]
+text = "A giant blue termite, 58 feet long, sits by a highway here."
+source = "https://en.wikipedia.org/wiki/Big_Blue_Bug"
+checked = 2026-12-25
+[[state.clue]]
+text = "A giant blue termite, 58 feet long, sits by my highway."
+fact = 2
+[[state.clue]]
+text = "I am the smallest state of all."
+[[state.clue]]
+text = "I sit between Connecticut and Massachusetts."

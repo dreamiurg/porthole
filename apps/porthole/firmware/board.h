@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "console.h"   // Serial on both USB-C ports
 #include "touch_hold.h"   // board::Touch
+#include "handheld.h"   // handheld::Link
 #include "crumb.h"   // crumb::Record, crumb::Seen
 
 namespace board {
@@ -48,6 +49,10 @@ void rtcSet(uint32_t localEpoch);
 // edge, +y toward the bottom edge, +z out of the glass toward the viewer (upright: 0,1000,0; face up: 0,0,-1000).
 // False, outputs untouched, when the chip is absent or the read fails. `raw`, if given, gets the chip's own axes (LSB).
 bool readAccel(int16_t& gx, int16_t& gy, int16_t& gz, int16_t* raw = nullptr);
+
+// The handheld controller on the I2C socket, if one is there: looks for it or reads it, at most one short transfer
+// outside of errors. Once a frame, main loop only, like every use of Wire.
+const handheld::Link& readHandheld(uint32_t ms);
 
 void setBacklight(uint8_t percent);
 // After flash writes, wait for the DMA restart and a full fresh scan before lighting a dark screen. False on timeout.

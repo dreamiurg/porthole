@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include "games/biscuit/pet.h"
 #include "games/dawn/chapter.h"
+#include "games/fifty/save.h"
 #include "games/living-kingdom/content.h"
 #include "games/living-kingdom/save.h"
 #include "games/marble-kick/save.h"
@@ -89,7 +90,7 @@ static size_t cardsFull() {
   cards::Save s{};
   s.level = TABLES; s.start = 4; s.answers = 100000;
   for (int c = 0; c < ALL; c++) {
-    s.boxOf(c) = MAX_BOX; s.seenOf(c) = (uint16_t)(20000 + c * 4000 / (ALL - 1)); s.dueOf(c) = (uint16_t)(s.seenOf(c) + 2);
+    s.boxOf(c) = MAX_BOX; s.seenOf(c) = (uint16_t)(20000 + c * 4000 / (ALL - 1)); s.dueOf(c) = (uint16_t)(s.seenOf(c) + slowWait(MAX_BOX, 0));
   }
   s.logMu = -1; s.logVar = 0xFFFF; s.step = STEP_MAX; s.streak = 0xFF; s.jumps = s.tries = s.rights = s.probeMiss = 0xFFFF;
   uint8_t blob[sizeof(cards::Save)], shipped[sizeof(cards::Save)];
@@ -119,13 +120,13 @@ constexpr int NAMESPACES = 14 + 1;   // "sys", "porthole", one per game in the i
 constexpr int RADIO = blob(1904) + blob(6) + 1;   // ESP-IDF's wifi calibration, written to "phy" on the first join
 
 // nvs2: the board check's probe (firmware/main.cpp N, up to 63 bytes), the Spools app's scan log (spool::CHUNKS chunks)
-// and its key's salt, the device switches (Sleep face down), and per kid each game's save there (Rimshot's, Windup's, Dawn's, Island's, Whereabouts' and
+// and its key's salt, the device switches (Sleep face down), and per kid each game's save there (Rimshot's, Windup's, Dawn's, Island's, Whereabouts', Fifty's and
 // Pets Club's parrot, its side store) and the shell's how-to rows (shell/teach.h).
 constexpr Kept DEVICE2[] = {{"probe", 63}, {"spoolkey", bambu::SALT}, {"chunk", sizeof(spool::Chunk)}, {"facedown", 1}};
 constexpr int LOG2 = (spool::CHUNKS - 1) * blob(sizeof(spool::Chunk));   // the log's other chunks
 constexpr Kept KID2[] = {{rimshot::STORE, sizeof(rimshot::Save)}, {"parrot", sizeof(parrot::Save)}, {shell::TEACH_NS, sizeof(shell::TeachSave)},
                           {windup::STORE, sizeof(windup::Save)}, {dawn::STORE, sizeof(dawn::Save)}, {island::STORE, sizeof(island::Save)},
-                          {whereabouts::STORE, sizeof(whereabouts::Save)}, {shell::LOG_NS, sizeof(shell::PlayLogSave)}};
+                          {whereabouts::STORE, sizeof(whereabouts::Save)}, {fifty::STORE, sizeof(fifty::Save)}, {shell::LOG_NS, sizeof(shell::PlayLogSave)}};
 constexpr int NAMESPACES2 = (int)(sizeof stores::NVS2 / sizeof *stores::NVS2);
 
 template <size_t N> constexpr int entries(const Kept (&list)[N]) { int n = 0; for (const Kept& k : list) n += blob(k.bytes); return n; }

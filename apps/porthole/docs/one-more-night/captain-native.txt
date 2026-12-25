@@ -38,7 +38,7 @@ tap 80 130
 wait 1250
 tap 80 136
 wait 1250
-tap 80 131
+tap 80 14
 wait 1250
 tap 78 72
 wait 1250
@@ -98,6 +98,8 @@ wait 1250
 tap 31 89
 wait 1250
 tap 28 109
+wait 1250
+tap 80 136
 wait 1250
 tap 80 136
 wait 1250

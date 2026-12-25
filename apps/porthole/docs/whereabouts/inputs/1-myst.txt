@@ -1,0 +1,166 @@
+reset
+profile Pim 7
+wait 1500
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 96 135
+wait 800
+tap 122 72
+wait 1500
+tap 80 56
+wait 2000
+tap 97 77
+wait 2000
+tap 110 95
+wait 2000
+tap 152 107
+wait 2000
+tap 125 95
+wait 1500
+tap 80 75
+wait 2500
+tap 80 145
+wait 1500
+tap 113 123
+wait 1500
+down 60 90
+move 70 90
+move 80 90
+move 90 90
+move 100 90
+move 100 90
+move 100 90
+up
+wait 1500
+tap 75 40
+wait 1500
+tap 80 80
+wait 1500
+tap 70 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 1500
+tap 80 80
+wait 3000
+tap 80 145
+wait 2000
+tap 80 11
+wait 1500
+tap 48 91
+wait 1500
+tap 52 114
+wait 1200
+tap 52 114
+wait 1200
+tap 80 114
+wait 1500
+tap 80 36
+wait 1200
+snap x0
+tap 80 114
+wait 1200
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+wait 1500
+snap x1
+tap 80 145
+wait 2000
+snap y0a
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+wait 1500
+snap y0b
+tap 80 145
+wait 2000
+snap y1a
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+wait 1500
+snap y1b
+tap 80 145
+wait 2000
+snap y2a
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+wait 1500
+tap 80 145
+wait 2000
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 2000
+tap 78 73
+wait 1600
+tap 80 80
+wait 3000
+tap 80 145
+wait 2000
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 2000
+tap 80 80
+wait 1600
+tap 80 80
+wait 3000
+tap 80 145
+wait 2000
+tap 107 114
+wait 1500
+tap 80 80
+wait 1600
+tap 80 80
+wait 1600
+tap 80 80
+wait 3000
+tap 80 145
+wait 2000
+snap end_mystery

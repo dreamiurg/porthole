@@ -53,7 +53,7 @@ const {start, restore, turn, swap, record, travel, back, goal, leads, scenes, fo
 
 const land=readFileSync(new URL('land.js',import.meta.url),'utf8');
 const atlas=readFileSync(new URL('atlas.js',import.meta.url),'utf8');
-const {globe,names,atlasHit}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit})');
+const {globe,names,atlasHit,atlasGlide}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit,atlasGlide})');
 
 test('the street characters change pose on the pixel grid and use only defined ink', () => {
   const draw=runInNewContext(readFileSync(new URL('street.js',import.meta.url),'utf8')+'\nstreetLife');
@@ -72,6 +72,20 @@ test('the street characters change pose on the pixel grid and use only defined i
   }
   for (const art of ['alfama:0','coast:0','port:0']) {
     assert.notDeepEqual(pixels(art,14),pixels(art,40));
+  }
+});
+
+test('a flick turns the globe on a very little, at any frame rate', () => {
+  for (const frame of [8,16,68]) {
+    const glide=atlasGlide();
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    let turned=0, ms=0;
+    for (;glide.moving();ms+=frame) turned+=glide.step(frame)[0];
+    assert.ok(Math.abs(turned-10.1)<.1, frame+' ms frames: '+turned);
+    assert.ok(ms<500+frame);
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    for (let still=0;still<200;still+=frame) glide.follow(0,0,frame);
+    assert.ok(!glide.fast() && glide.step(1000)[0]<.2);
   }
 });
 
@@ -208,7 +222,34 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
     const {body,voice,note}=pages[id];
     assert.doesNotMatch([body,voice,note].join(' '), spoiler);
   }
-  assert.ok(!pages.madalena.options.some(([,to])=>to==='deckhand'));
+  assert.match(pages.madalena.body,/story starts in Lisbon/);
+  assert.equal(pages.madalena.options.map(([,to])=>to).join(),'@lisbon,ferry');
+  travel(trip,'horta');
+  assert.match(scenes(trip).horta.body,/story starts in Lisbon/);
+  assert.equal(scenes(trip).horta.options[0][0],'Start the story');
+  const reading=start();
+  reading.pages.arrival=2;
+  for (const page of ['menu','globe','atlantic']) follow(reading,page);
+  for (const port of ['madalena','horta']) {
+    travel(reading,port);
+    const page=scenes(restore(JSON.stringify(reading)))[port];
+    assert.match(page.body,/middle of our story/);
+    assert.equal(page.options[0].join(),'Back to the story,@lisbon');
+  }
+  // An older save can hold a second title page above the one that was being read.
+  const twice=structuredClone(reading);
+  twice.stops.push({place:'lisbon',scene:'arrival',trail:[],pages:{}});
+  for (const trip of [reading,twice]) {
+    travel(trip,'lisbon');
+    assert.equal(trip.pages.arrival,2);
+  }
+  // A page kept without its stops, or with a damaged one, still opens in place.
+  for (const stops of [undefined,[null],[{place:'lisbon',scene:'arrival'}]]) {
+    const old=restore(JSON.stringify({...start(),pages:{arrival:3},stops}));
+    assert.equal(old.pages.arrival,3);
+    const away=restore(JSON.stringify({...start(),place:'madalena',scene:'madalena',visited:['lisbon','madalena'],stops}));
+    assert.equal(away.scene,'madalena');
+  }
   travel(trip,'horta');
   travel(trip,'lisbon');
   assert.equal(trip.scene,'arrival');
@@ -240,6 +281,21 @@ test('Lisbon on the title globe begins the story, and later returns to the page 
   for (const page of ['menu','globe','atlantic']) follow(next,page);
   travel(next,'lisbon');
   assert.equal(next.scene,'letter');
+  const favor=restore(JSON.stringify(next));
+  follow(favor,'favor');
+  for (const page of ['menu','globe','atlantic','islands']) follow(favor,page);
+  travel(favor,'horta');
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'favor');   // the page the player left, not the street past it
+  const late=restore(JSON.stringify(favor));
+  record(late,'tile');
+  travel(late,'horta');
+  travel(late,'lisbon');
+  assert.equal(late.scene,'lisbon');   // read again after the tiles, it no longer holds the way home
+  travel(favor,'horta');
+  for (const page of ['journal','letter','favor']) follow(favor,page);
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'lisbon');   // its own button goes on, on an island too
   back(next);
   assert.equal(next.pages.arrival,2);
   back(next);
@@ -349,6 +405,22 @@ test('the tram gives a local lead until the islands matter', () => {
   assert.equal(scenes(trip).tram.options[0][1],'studio');
   record(trip,'tile');
   assert.equal(scenes(trip).tram.options[0][1],'atlantic');
+});
+
+test('the street and the wall say what their buttons do at every step', () => {
+  const trip=start();
+  follow(trip,'favor');
+  travel(trip,'lisbon');
+  const street=()=>{const {hint,options}=scenes(trip).lisbon; return [hint,options[0][1]].join()};
+  assert.equal(street(),'Find the shop,studio');
+  record(trip,'tile');
+  assert.equal(street(),'Where next?,studio');
+  record(trip,'balcony');
+  assert.ok(scenes(trip).harbour.options.some(([label,to])=>label==='Back to town' && to==='@horta'));
+  record(trip,'mural');
+  assert.equal(street(),'Find the shop,report');
+  record(trip,'solved');
+  assert.equal(street(),'Where next?,ending');
 });
 
 test('Back from the town selected on its own map goes straight back to that map', () => {

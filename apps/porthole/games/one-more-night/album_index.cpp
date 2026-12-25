@@ -2,6 +2,7 @@
 // In both cases the on-card index stays compact and immutable until suspend.
 #include "album.h"
 #include "crc32.h"
+#include "packed_image.h"
 #include <cstring>
 #include <new>
 
@@ -117,7 +118,7 @@ Album::Block Album::block(Card card, unsigned slot) const {
 
 const Album::Entry& Album::entry(Card card) {
   if (current_ && current_->card == card) return *current_;
-  if (ahead_.page && ahead_.page->card == card) return *ahead_.page;
+  if (ahead_.entry && ahead_.entry->card == card) return *ahead_.entry;
   ahead_ = {};  // A different prediction may occupy the free descriptor.
   Entry& page = pages_[current_ == &pages_[0] ? 1 : 0];
   page.card = card;
@@ -139,53 +140,35 @@ void scatter(uint16_t* dst, const uint8_t* bits, bool common, const uint16_t* sr
 }
 }  // namespace
 
-// Asks for both halves of a shared strip at once, so that they travel together.
-bool Album::here(const Block& b) {
-  if (!streamed_ || b.size > MAX_BLOCK) return true;
-  const bool own = fetch(b.offset, buffer_.get(), b.size);
-  if (!b.common) return own;
+Album::Block Album::stream(unsigned id) const {
   const Directory d{index_.get(), streams_};
-  const uint32_t start = d.end(b.common - 1);
-  return fetch(start, buffer_.get(), d.end(b.common) - start) && own;
+  return {d.end(id - 1), d.end(id) - d.end(id - 1), 0, 0};
 }
 
-bool Album::sharedStrip(Block b, uint16_t* dst, Mask& mask, bool reuse) {
-  const Directory d{index_.get(), streams_};
-  const unsigned id = b.common, spans = d.meta(id);
-  const Block common{d.end(id - 1), d.end(id) - d.end(id - 1), 0, 0};
-  // A variant on either side of the common stream costs one seek if both
-  // fit below the largest possible decoded tail (48 rows + mask).
-  const unsigned bytes = common.size + b.size;
-  const bool adjacent = d.end(id) == b.offset || b.offset + b.size == common.offset;
-  const bool pair = !reuse && adjacent && bytes <= MAX_BLOCK - 49 * 960;
-  const unsigned first = b.offset < common.offset ? b.offset : common.offset;
-  if (pair && !fetch(first, buffer_.get(), bytes)) return false;
+// The spans are in place already where a strip like it is, as long as the mask still says which they are.
+Album::Block Album::missing(const Piece& p) const {
+  const unsigned id = p.block->common;
+  return !id || (p.like && masks_[p.row].id == id) ? Block{} : stream(id);
+}
 
-  // One aligned tail buffer, reused after scattering each half. A compressed
-  // stream must end before its decoded bytes start, even on a corrupt card.
-  auto unpack = [&](Block stream, unsigned bytes) -> const uint16_t* {
-    const unsigned rows = (bytes + 959) / 960;
-    const unsigned start = MAX_BLOCK - rows * 960;
-    if (stream.size > start) { damaged(); return nullptr; }
-    stream.words = rows * 480;
-    auto* out = reinterpret_cast<uint16_t*>(buffer_.get() + start);
-    const auto* packed = pair ? buffer_.get() + (stream.offset - first) : nullptr;
-    return decode(stream, out, 480, rows, packed) ? out : nullptr;
+// A strip is its common stream's spans and its own ones in between. Each core brings its scratch.
+bool Album::splice(const Piece& p, uint16_t* scratch, bool* oom) {
+  const unsigned id = p.block->common, spans = Directory{index_.get(), streams_}.meta(id);
+  const auto unpack = [&](const uint8_t* packed, uint32_t size, unsigned bytes) {
+    return packed565::decode({480, uint16_t((bytes + 959) / 960), packed, size}, scratch, oom);
   };
-  if (!reuse) {
-    const auto* src = unpack(common, sizeof mask.bits + 32 * spans);
-    if (!src) return false;
-    const auto* bits = reinterpret_cast<const uint8_t*>(src);
+  Mask& mask = masks_[p.row];
+  if (p.common) {
+    if (!unpack(p.common, stream(id).size, sizeof mask.bits + 32 * spans)) return false;
+    memcpy(mask.bits, scratch, sizeof mask.bits);
     unsigned count = 0;
-    for (unsigned i = 0; i < sizeof mask.bits; ++i) count += __builtin_popcount(bits[i]);
-    if (count != spans) return damaged();
-    memcpy(mask.bits, bits, sizeof mask.bits);
-    mask.id = id;
-    scatter(dst, mask.bits, true, src + sizeof mask.bits / 2);
-  }
-  const auto* patch = unpack(b, (1440 - spans) * 32);
-  if (!patch) return false;
-  scatter(dst, mask.bits, false, patch);
+    for (uint8_t bits : mask.bits) count += __builtin_popcount(bits);
+    mask.id = count == spans ? id : 0;
+    if (!mask.id) return false;
+    scatter(p.dst, mask.bits, true, scratch + sizeof mask.bits / 2);
+  } else if (p.like != p.dst) memcpy(p.dst, p.like, 480 * 48 * 2);
+  if (!unpack(p.packed, p.block->size, (1440 - spans) * 32)) return false;
+  scatter(p.dst, mask.bits, false, scratch);
   return true;
 }
 }  // namespace island

@@ -9,7 +9,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const beats=runInNewContext(readFileSync(new URL('story.js',import.meta.url),'utf8')+';northStory');
 const actions={
   ducks:'down left up right down right up left down left down'.split(' ').map(d=>'Swim '+d),quiet:['Look back at Jón'],envelope:['Tickets','Photo','Read the note'],
-  globe:['North of Lisbon',[235,216]],
+  globe:['Find Iceland',[235,216]],
   towns:['Akureyri',[287,251],[269,279]],heart:['Bakery','Keep looking','Heart light'],
   crew:['Left sailor','Right sailor','Middle sailor','Left sailor'],
   road:['west','west','west','valley','valley','bridge','east','east','east','river','bay','bay'].map(x=>'Turn the '+x+' road').concat('Drive to the falls'),
@@ -43,8 +43,9 @@ try {
   async function swipe([x,y],dx,dy){
     await touch('touchStart',[x,y]);
     for(const i of [1,2,3])await touch('touchMove',[x+dx*i/3,y+dy*i/3]);
+    await page.waitForTimeout(80);   // A finger lifted on the move makes Chromium drop the next tap.
+    await touch('touchMove',[x+dx,y+dy]);
     await touch('touchEnd');
-    await page.waitForTimeout(400);   // Chromium drops a tap that lands within milliseconds of a swipe.
   }
   async function drag([x,y],dx,dy){
     await page.mouse.move(x,y);
@@ -53,6 +54,14 @@ try {
     await page.mouse.up();
   }
   const family=()=>page.evaluate(()=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks?.route??[]);
+  async function undoAll(){
+    const {length}=await family();
+    for(const left of Array(length).keys()){
+      await tap('Undo');
+      await page.waitForFunction(count=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks.route.length===count,
+        length-left-1,{timeout:800});
+    }
+  }
   // Chromium can send the click a moment after the finger lifts.
   const lit=()=>page.waitForFunction(()=>{
     const {classList}=document.querySelector('#scene');
@@ -71,16 +80,86 @@ try {
       await go([240,410],0,-90);
       assert.equal((await family()).length,0,'a swipe from Undo');
       await go([396,245],10,60);
+      await page.waitForTimeout(400);   // Chromium drops a tap that lands within milliseconds of a swipe or a drag.
       assert.deepEqual((await family()).map(s=>s.cell),[19]);
       assert.ok(!await page.locator('#scene.pulse').count());
       await tap([396,336]);
       await lit();  // a tap on the mother duck lights the arrows
       await go([300,300],-60,9);
+      await page.waitForTimeout(400);
       assert.deepEqual((await family()).map(s=>s.cell),[19,17]);
-      await tap('Undo');
-      await tap('Undo');
-      assert.equal((await family()).length,0);
+      await undoAll();
     }
+  }
+  // The swim and the rest in the nest are only a show. A tap skips either one and presses nothing.
+  async function duckShow(){
+    const cells=async()=>(await family()).map(s=>s.cell);
+    const place=()=>page.locator('.mother').evaluate(e=>{const {x,y}=e.getBoundingClientRect();return [Math.round(x),Math.round(y)];});
+    const swims=()=>page.locator('.arrows').count().then(n=>!n);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const start=await place();
+    await touch('touchStart',[396,245]);
+    await touch('touchEnd');
+    await page.waitForFunction(()=>!document.querySelector('.arrows'));
+    assert.deepEqual(await cells(),[19],'the move counts at once');
+    await page.locator('.arrows').waitFor({state:'attached'});
+    const end=await place();
+    assert.ok(end[1]-start[1]>=130 && end[0]===start[0],'she stops at the end of the lane');
+    assert.ok(await page.getByText('Ducklings 2/6').isVisible());
+
+    await tap('Swim left');
+    await page.waitForFunction(()=>!document.querySelector('.arrows'));
+    await page.waitForTimeout(100);
+    if(await swims())await tap('Undo');   // Skips the swim, and does not undo it.
+    assert.ok(!await swims());
+    assert.deepEqual(await cells(),[19,17]);
+    await page.waitForTimeout(500);
+
+    // A swipe that begins under the tap that started the swim is the next move, from the end of the lane.
+    await tap('Undo');
+    await tap('Swim left');
+    await page.waitForTimeout(60);
+    await touch('touchStart',[318,336]);
+    for(const y of [310,280,250])await touch('touchMove',[318,y]);
+    await touch('touchEnd');
+    await page.waitForTimeout(700);
+    assert.deepEqual(await cells(),[19,17,2]);
+    await tap('Undo');
+    await tap('Swim up');
+    await page.reload();   // Leaving in the middle of the swim.
+    await tap('Continue');
+    assert.deepEqual(await cells(),[19,17,2]);
+    assert.ok(!await swims());
+    await undoAll();
+    await page.emulateMedia({reducedMotion:'reduce'});
+  }
+  async function duckNest(){
+    assert.ok(await page.getByText('Everyone is home!').isVisible());
+    await page.reload();
+    await tap('Continue');
+    assert.ok(await page.getByText('Everyone is home!').isVisible(),'the nest is still there after a break');
+    await page.waitForTimeout(450);
+    await page.touchscreen.tap(240,410);
+    await control('Read Sól’s message').waitFor({timeout:500});
+    const shown=await page.locator('#scene').innerText();
+    await page.touchscreen.tap(240,410);
+    await page.touchscreen.tap(240,410);
+    assert.equal(await page.locator('#scene').innerText(),shown,'three fast taps turn one page');
+    await page.waitForTimeout(500);
+    // A burst on the picture never takes the words away. One calm tap does.
+    const words=page.getByText('She waited until all seven');
+    const picture=()=>page.touchscreen.tap(240,200);
+    await tap('View full picture');
+    assert.ok(!await words.isVisible());
+    for(let i=0;i<9;i++){await page.waitForTimeout(120);await picture();}
+    assert.ok(await words.isVisible());
+    await page.waitForTimeout(900);
+    await picture();
+    await words.waitFor({state:'hidden',timeout:500});
+    await page.waitForTimeout(500);
+    await picture();
+    await words.waitFor({timeout:500});
+    await page.waitForTimeout(900);
   }
   await page.goto(new URL('build/The-Captains-First-Trip.html',import.meta.url).href);
   const frame=()=>page.locator('#scene > .pic').evaluateAll(layers=>
@@ -117,7 +196,17 @@ try {
       }
       continue;
     }
-    if(id==='ducks')await duckGestures();
+    if(id==='ducks')await page.evaluate(()=>{  // Every rock that can stop her shows.
+      const keys=[...document.querySelectorAll('#nav button')].map(b=>b.getBoundingClientRect());
+      const {left,top,width}=document.querySelector('#dial').getBoundingClientRect(),scale=width/480;
+      for(const cell of [0,1,4,5,16]){
+        const x=left+(84+78*(cell%5))*scale,y=top+(132+68*Math.floor(cell/5))*scale;
+        if(keys.some(k=>k.left<x+34*scale && k.right>x-34*scale && k.top<y+20*scale && k.bottom>y-26*scale))
+          throw Error('A button hides rock '+cell);
+      }
+    });
+    if(id==='towns')assert.deepEqual(await page.locator('.town.gold').allTextContents(),['Akureyri']);
+    if(id==='ducks'){await duckGestures();await duckShow();}
     for(const [i,action] of actions[id].entries()){
       if(id==='timer' || id==='group'){
         for(const name of ['Eugene','Jón','Sól']){
@@ -137,6 +226,14 @@ try {
         await page.reload();
         await tap('Continue');
       }
+    }
+    if(id==='ducks')await duckNest();
+    if(id==='towns'){  // Before Akureyri, Back opens the finished page, not "You've done this part".
+      await tap('Back');
+      await page.getByText('Where do we meet Jón?').waitFor();
+      await tap('Back');
+      await tap('Iceland');
+      await tap('Akureyri');
     }
     if(id==='group'){
       await tap('Back');

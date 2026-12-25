@@ -1,32 +1,6 @@
 sys telemetry
 profile Fern 7
-wait 1100
-tap 101 133
-wait 420
-tap 125 107
-wait 420
-tap 82 11
-wait 420
-tap 94 138
-wait 420
-tap 95 131
-wait 420
-tap 114 67
-wait 420
-tap 29 33
-wait 420
-down 115 86
-move 105 86
-move 96 86
-move 87 86
-move 78 86
-move 69 86
-move 60 86
-move 51 86
-move 42 86
-up
-wait 420
-tap 85 80
+app island
 wait 420
 tap 121 34
 wait 420
@@ -39,8 +13,6 @@ wait 420
 tap 28 98
 wait 420
 tap 36 34
-wait 420
-tap 35 36
 wait 420
 tap 35 36
 wait 420
@@ -396,7 +368,7 @@ tap 105 116
 wait 420
 wait 1200
 tap 124 37
-wait 600
+wait 1000
 tap 124 37
 wait 600
 batches

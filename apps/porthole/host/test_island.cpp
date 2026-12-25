@@ -363,6 +363,8 @@ void latePuzzles() {
   CHECK(!a.load(C::Cover) && a.late() && !slow.repair);   // not even the index
   slow.hold(pack.index[int(C::Paint)].extra[0]);   // a puzzle cannot open without its second layer
   CHECK(!a.load(C::Paint) && a.late());
+  slow.hold(pack.index[int(C::Compare)].base[0]);   // nor while its own picture is still coming
+  CHECK(!a.load(C::Compare) && a.late());
   slow.hold(pack.index[int(C::Compare)].extra[0]);
   CHECK(!a.load(C::Compare) && a.late());
   slow.come();
@@ -471,11 +473,56 @@ void packServices() {
   CHECK(album.runId() == 77 && !album.load(C::Cover) && !repair);  // An I/O error bypasses repair.
 }
 
+// From a page of the opening, the ports lead back to it.
+void openingTravel() {
+  Trip t;
+  t.next();
+  for (auto port : {S::Horta, S::Madalena}) {
+    t.go(S::Menu);
+    CHECK(t.card() == C::MenuEarly);
+    t.travel(port);
+    CHECK(t.card() == (port == S::Horta ? C::HortaOpening : C::PicoOpening));
+    t.travel(S::Lisbon);
+    CHECK(t.at.scene == S::Arrival && t.at.page == 1);
+  }
+  t.next();
+  t.travel(S::Madalena);
+  t.trail[t.depth++] = {S::Arrival, S::Lisbon, 0};   // an older save can hold a second title page above it
+  CHECK(t.card() == C::PicoOpening);
+  t.travel(S::Lisbon);
+  CHECK(t.at.scene == S::Arrival && t.at.page == 2);
+}
+
+// Lisbon leads back to the letter's second page until its own button has been pressed.
+Trip letterKept(Trip t) {
+  t.go(S::Favor);
+  t.travel(S::Horta);
+  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoLetter);
+  t.back();
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);   // the page the player left, not the street past it
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) t.go(s);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);
+  Trip late = t;
+  late.clues |= Trip::TILE;
+  late.travel(S::Horta);
+  late.travel(S::Lisbon);
+  CHECK(late.at.scene == S::Lisbon);   // read again after the tiles, it no longer holds the way home
+  t.travel(S::Horta);
+  for (Scene s : {S::Journal, S::Letter, S::Favor}) t.go(s);
+  t.travel(S::Lisbon);   // its own button goes on, on an island too
+  CHECK(t.card() == C::StreetGuide);
+  return t;
+}
+
 void earlyTravel() {
   Trip t;
   CHECK(t.valid() && t.goal() == 0);
   t.back();
-  CHECK(t.card() == C::Menu);
+  CHECK(t.card() == C::MenuEarly);
   t.depth = 0;  // An old menu bookmark may no longer have a parent screen.
   CHECK(t.goal() == 0);
   t.back();
@@ -496,11 +543,7 @@ void earlyTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 1 && !t.contains(S::Harbour));   // the story begins
   t.back();
   CHECK(t.card() == C::Cover);
-  t.go(S::Favor);
-  t.travel(S::Horta);
-  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
-  t.travel(S::Lisbon);
-  CHECK(t.card() == C::StreetGuide);
+  t = letterKept(t);
   t.next();
   t.travel(S::Lisbon);
   CHECK(t.card() == C::Street);
@@ -573,6 +616,10 @@ void optionalStops() {
   t.progress = {{0, 1, 2, 3}, {}, 0};
   t.solved();
   CHECK(t.valid() && t.card() == C::Solved);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
+  t.next();
+  CHECK(t.card() == C::Stroll);   // the shop is done, so the street no longer sends the kid there
   t.go(S::Tram);
   CHECK(t.card() == C::TramMap);
   t.go(S::Studio);
@@ -613,6 +660,8 @@ void optionalStops() {
   CHECK(t.card() == C::ReturnGuide && t.goal() == 14);
   t.go(S::Ending);
   journal(t, C::Book15_3, C::Collection6);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
   CHECK(t.valid() && t.marks() == 5);
 }
 
@@ -657,19 +706,21 @@ struct Console {
     game.render();
   }
 
-  void tap(int x, int y) {
-    step(true, x, y, 450);
+  void tap(int x, int y, unsigned pause = 450) {
+    step(true, x, y, pause);
     step(false, x, y);
   }
   void drag(int x, int y, int endX, int endY) {
     step(true, x, y, 450);
     step(true, endX, endY);
+    step(true, endX, endY, 100);   // held still: no glide
     step(false, endX, endY);
   }
   void press(Cmd cmd) { tap(20 + int(cmd), 80); }
   void path(std::initializer_list<Cmd> route) {
     for (auto cmd : route) press(cmd);
   }
+  void goHome() { step(false, 0, 0, 500); press(Cmd::Home); }   // it ignores a burst of taps
   void reload(Card expected) {
     auto snapshot = save();
     CHECK(snapshot.trip.card() == expected);
@@ -894,7 +945,7 @@ void lateIceland() {
   c.press(Cmd::Reveal);
   CHECK(panel[480 * 240] == 0x1000);   // no full picture yet
   slow.come();
-  c.step(false, 0, 0);
+  c.step(false, 0, 0, 800);   // a tap in the same place needs a pause
   CHECK(panel[480 * 240] == 0x1000);
   c.press(Cmd::Reveal);
   CHECK(panel[480 * 240] == 0x2345 && !slow.repair);
@@ -1011,7 +1062,8 @@ void firstPlay(Console& c) {
   CHECK(c.save().trip.card() == C::PhotoMountain);
   c.path({Cmd::Diary, Cmd::Pieces, Cmd::Tiles});
   c.drag(55, 72, 55, 110);
-  c.path({Cmd::Menu, Cmd::Journal, Cmd::Menu, Cmd::Home});
+  c.path({Cmd::Menu, Cmd::Journal, Cmd::Menu});
+  c.goHome();
   CHECK(c.game.wantsHome());
   c.reload(C::Tiles);
   c.drag(101, 72, 101, 110);
@@ -1075,8 +1127,9 @@ void returnHome(Console& c) {
   CHECK(c.save().trip.card() == bookmark.card());
   c.path({Cmd::Menu, Cmd::Replay, Cmd::Iceland});
   CHECK(c.save().north.active);
-  c.press(Cmd::Portugal);
-  CHECK(c.save().trip.card() == bookmark.card());
+  c.press(Cmd::Portugal);   // Lisbon, not the journal that lay over the mail from Iceland
+  CHECK(bookmark.at.scene == S::Journal && c.save().trip.card() == C::Stroll);
+  c.press(Cmd::Journal);
   c.path({Cmd::Compare, Cmd::Report});
   CHECK(c.save().trip.card() == C::Report);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report});
@@ -1085,7 +1138,7 @@ void returnHome(Console& c) {
   CHECK(c.save().trip.card() == C::Ending);
   c.path({Cmd::Journal, Cmd::Reset, Cmd::Erase});
   CHECK(c.save().trip.card() == C::Cover);
-  c.press(Cmd::Home);
+  c.goHome();
   CHECK(c.game.wantsHome() && !c.game.wantsHome());
   c.game.leaveAt(c.ms, "home");
   auto body = events();
@@ -1100,12 +1153,13 @@ void detour() {
   c.press(Cmd::Globe);
   c.drag(80, 80, 28, 106);
   c.tap(65, 68);   // Inspect a country, then open water.
-  c.tap(82, 65);
-  c.tap(80, 39);   // Recenter on Portugal.
-  c.tap(80, 39);
+  c.tap(86, 76);
+  c.drag(80, 80, 30, 80);
+  c.tap(80, 14);   // Recenter on Portugal.
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::Next, Cmd::Globe});
-  c.tap(80, 39);
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::PinIslands, Cmd::Next, Cmd::Atlantic, Cmd::PinIslands});
   CHECK(c.save().trip.card() == C::Islands0);
@@ -1115,8 +1169,85 @@ void detour() {
   CHECK(!strcmp(c.game.screenName(), "arrival.1"));
   c.game.leave();
   const auto* body = events();
-  CHECK(strstr(body, R"("spins":2)") && strstr(body, R"("inspect":1)"));
+  CHECK(strstr(body, R"("spins":3)") && strstr(body, R"("inspect":1)"));
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
+}
+
+// The two streets with the photos in hand share one shop door: first to show them, then to see Inês again.
+void shopDoor() {
+  Pack pack;
+  pack.write();
+  for (auto [clues, door, shown] : {std::tuple{127, Cmd::Report, "report.0"}, {255, Cmd::Studio, "ending.0"}}) {
+    Save s;
+    s.trip.clues = clues;
+    s.trip.at = {S::Lisbon, S::Lisbon, 1};
+    s.trip.progress = {{0, 1, 2, 3}, {0, 0, 0, 0}, 511};
+    seal(s);
+    Console c;
+    c.open(&s);
+    c.press(door);
+    CHECK(!strcmp(c.game.screenName(), shown));
+    c.game.leave();
+  }
+}
+
+// The street's guess is the shop. A press on the tram reads the tram while the finger is still down.
+void pressAims() {
+  Pack pack;
+  for (auto [card, color] : {std::pair{C::Tram, 0x1111}, {C::Studio, 0x3333}, {C::Street, 0x5555}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data()) + 160 * 80 + 20;
+  cells[int(Cmd::Studio)] = int(Cmd::Studio);
+  cells[int(Cmd::Next)] = cells[int(Cmd::Next) + 1] = int(Cmd::Next);
+  pack.index[int(C::StreetGuide)].taps = pack.compress(taps);
+  cells[int(Cmd::Next)] = cells[int(Cmd::Tram)] = int(Cmd::Tram);   // on the street the tram is where Explore was
+  cells[int(Cmd::Back)] = int(Cmd::Back);
+  pack.index[int(C::Street)].taps = pack.compress(taps);
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Save s;
+  s.trip.clues = Trip::LETTER;
+  s.trip.at = {S::Lisbon, S::Lisbon, 0};
+  seal(s);
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  const int tram = 20 + int(Cmd::Tram);
+  idle();
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "lisbon.1") && !reads);   // Explore, not the shop behind it
+  for (bool down : {true, true, false}) c.step(down, 20 + int(Cmd::Next), 80);
+  CHECK(!strcmp(c.game.screenName(), "lisbon.1"));
+  idle();   // the second tap of a double tap opens nothing: the guess is the shop
+  c.press(Cmd::Studio);
+  CHECK(!strcmp(c.game.screenName(), "studio.0") && !reads);
+  c.press(Cmd::Back);
+  idle();
+  c.step(true, tram, 80, 450);
+  CHECK(!reads);   // the button lights first
+  for (int i = 0; i < 4; ++i) c.step(true, tram, 80);
+  CHECK(reads);
+  c.step(true, 90, 150);
+  c.step(false, 90, 150);
+  idle();   // slid off: the shop again
+  c.press(Cmd::Studio);
+  CHECK(!strcmp(c.game.screenName(), "studio.0") && !reads);
+  c.press(Cmd::Back);
+  idle();
+  c.step(true, tram, 80, 450);
+  for (int i = 0; i < 12; ++i) c.step(true, tram, 80);
+  reads = 0;
+  c.step(false, tram, 80);
+  CHECK(!strcmp(c.game.screenName(), "tram.0") && !reads);
+  c.game.leave();
+  shopDoor();
 }
 
 // Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.
@@ -1164,6 +1295,121 @@ Save northAt(Card target) {
   return s;
 }
 
+// The same in Iceland, where a button can also be left for the picture that a tap uncovers.
+void northPressAims() {
+  auto s = northAt(C::N_country);
+  const C next = s.north.upcoming(false);
+  Pack pack;
+  for (auto [card, color] : {std::pair{next, 0x1111}, {C::N_menu0, 0x3333}, {s.north.photos(), 0x5555}, {C::N_country, 0x6666}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  auto hold = [&](Cmd cmd) { for (int i = 0; i < 14; ++i) c.step(true, 20 + int(cmd), 80); };
+  idle();
+  hold(Cmd::Menu);
+  CHECK(reads);
+  c.step(true, 20 + int(Cmd::Reveal), 80);
+  c.step(false, 0, 0);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  idle();
+  c.press(Cmd::Next);
+  CHECK(strcmp(c.game.screenName(), "ncountry.0") && !reads);
+  c.press(Cmd::Back);
+  for (auto cmd : {Cmd::Menu, Cmd::Album}) {   // each opens with nothing left to read
+    const std::string from = c.game.screenName();
+    idle();
+    hold(cmd);
+    reads = 0;
+    c.step(false, 0, 0);
+    CHECK(from != c.game.screenName() && !reads);
+  }
+  c.game.leave();
+}
+
+// Pages with a Back and a Next wide enough to slide along.
+void wideButtons(Pack& pack, std::initializer_list<Card> cards) {
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data());
+  for (int y = 20; y < 60; ++y) memset(cells + 160 * y + 60, int(Cmd::Back), 40);
+  for (int y = 100; y < 140; ++y) memset(cells + 160 * y + 60, int(Cmd::Next), 40);
+  for (auto card : cards) pack.index[int(card)].taps = pack.compress(taps);
+  pack.write();
+}
+
+// Whatever is lit at the lift opens. Out of the button, and on a globe that a drag has turned, nothing is lit.
+void litButtons() {
+  Pack pack;
+  wideButtons(pack, {C::Letter, C::Globe, C::N_country, C::N_globe});
+  Save letter;
+  letter.trip.at = {S::Letter, S::Lisbon, 0};
+  seal(letter);
+  Save globe = letter;
+  globe.trip.at.scene = S::Globe;
+  seal(globe);
+  auto slide = [](const Save& from, int x, std::initializer_list<int> path) {
+    Console c;
+    c.open(&from);
+    const std::string was = c.game.screenName();
+    c.step(false, 0, 0, 1600);
+    c.step(true, x, 120);
+    for (int to : path) c.step(true, to, 120);
+    c.step(false, 0, 0);
+    const bool turned = was != c.game.screenName();
+    c.game.leave();
+    return turned;
+  };
+  for (const auto& story : {letter, northAt(C::N_country)}) {
+    CHECK(slide(story, 65, {77, 95}));        // along the button
+    CHECK(slide(story, 65, {40, 65}));        // off it and back
+    CHECK(!slide(story, 65, {77, 110}));      // off it
+    CHECK(!slide(story, 110, {90, 80}));      // onto it
+  }
+  for (const auto& world : {globe, northAt(C::N_globe)}) {
+    CHECK(slide(world, 65, {}));
+    CHECK(!slide(world, 65, {77, 95}));
+    CHECK(!slide(world, 65, {95, 65}));
+  }
+}
+
+// A double tap with a slide in it still turns one page, by whichever end the second touch lands.
+void slidDoubleTap() {
+  Pack pack;
+  wideButtons(pack, {C::CardFromInes, C::Invite, C::Flight});
+  auto twice = [](int from, int to, int again, int last) {
+    Console c;
+    Save s;
+    s.trip.at = {S::Arrival, S::Lisbon, 2};
+    seal(s);
+    c.open(&s);
+    c.step(false, 0, 0, 1600);
+    for (int x : {from, to}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    for (int x : {again, last}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    c.step(false, 0, 0, 1600);
+    c.step(true, last, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.4"));
+    c.game.leave();
+  };
+  twice(65, 65, 65, 65);
+  twice(65, 65, 65, 85);
+  twice(65, 85, 65, 65);
+  twice(65, 85, 85, 85);
+  twice(65, 85, 85, 65);
+}
+
 void northCardSwap(Pack& pack) {
   Console c;
   auto s = northAt(C::N_envelope);
@@ -1203,6 +1449,9 @@ void northOpening() {
   c.tap(80, 52);
   c.path({Cmd::Menu, Cmd::Title, Cmd::Portugal});
   CHECK(!strcmp(c.game.screenName(), "arrival.0"));
+  c.path({Cmd::Next, Cmd::Menu, Cmd::Journal, Cmd::Menu, Cmd::Iceland, Cmd::Menu, Cmd::Title, Cmd::Portugal});
+  CHECK(!strcmp(c.game.screenName(), "arrival.1"));   // the page under the journal
+  c.press(Cmd::Back);
   c.path({Cmd::Iceland, Cmd::Resume});
   CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Back, Cmd::Back});
@@ -1210,7 +1459,8 @@ void northOpening() {
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Erase});
   CHECK(c.game.saveUrgent() && c.save().north.far == 0);
   c.step(false, 0, 0, 1200);
-  c.path({Cmd::Menu, Cmd::Home});
+  c.press(Cmd::Menu);
+  c.goHome();
   CHECK(c.game.wantsHome());
   c.game.leave();
   auto body = events();
@@ -1226,6 +1476,44 @@ void again(Console& c, Cmd cmd) {
   CHECK(shown == c.game.screenName() && panel[0] == pixel);
 }
 
+// Before the tile, Madalena once had a second page. A save resting there opens on the one that is left.
+void oldMadalena() {
+  Save s = northAt(C::N_tart);
+  s.north.active = 0;
+  s.trip = Trip{};
+  s.trip.travel(S::Madalena);
+  s.trip.at.page = 1;
+  seal(s);
+  Console c;
+  c.open(&s);
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+
+  s.trip.go(S::Harbour);
+  CHECK(s.trip.trail[s.trip.depth - 1].page == 1);
+  seal(s);
+  c.open(&s);
+  c.press(Cmd::Back);   // from the ferry
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+}
+
+// The goal turns the globe to the place and then names it: a double tap does only the first.
+void globeDoubleTap() {
+  auto s = northAt(C::N_globe);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.tap(80, 14);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14, 150);
+  c.tap(80, 14, 150);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14);
+  CHECK(strcmp(c.game.screenName(), "nglobe.0"));
+  c.game.leave();
+}
+
 void northDoubleTap() {
   int turned = 0;
   for (auto s = northAt(C::N_tart); s.north.card(false) != C::N_end; s.north.next()) {
@@ -1235,6 +1523,7 @@ void northDoubleTap() {
     c.step(false, 0, 0, 1200);
     c.press(Cmd::Next);
     again(c, Cmd::Next);
+    again(c, Cmd::Next);   // Nor does a third tap.
     turned++;
     c.game.leave();
   }
@@ -1249,10 +1538,36 @@ void northDoubleTap() {
   again(c, Cmd::Next);
   c.path({Cmd::Menu, Cmd::Title, Cmd::Resume});
   again(c, Cmd::Next);
+  c.press(Cmd::Menu);
+  for (int i = 0; i < 8; ++i) c.press(Cmd::Home);   // It sits under the book. Only a pause lets it leave.
+  CHECK(!c.game.wantsHome());
+  c.goHome();
+  CHECK(c.game.wantsHome());
+  c.press(Cmd::Resume);
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Back});
   c.step(true, 20 + int(Cmd::Back), 80, 250);
   c.step(false, 0, 0, 80);   // Back twice is deliberate.
   CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  c.game.leave();
+}
+
+// Taps that run on into a new page end its first look at the picture and leave the words up.
+void northWordsStay() {
+  auto s = northAt(C::N_tart);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0") && panel[0] == 0x2345);
+  for (int i = 0; i < 12; ++i) {
+    c.tap(20 + int(Cmd::Reveal), 80, i % 3 * 250 + 100);
+    CHECK(panel[0] == 0x1000);
+  }
+  c.step(false, 0, 0, 500);
+  c.press(Cmd::Reveal);   // After a pause the picture is one tap away, and so are the words.
+  CHECK(panel[0] == 0x2345);
+  c.press(Cmd::Reveal);
+  CHECK(panel[0] == 0x1000);
   c.game.leave();
 }
 
@@ -1268,15 +1583,13 @@ void northCrossing() {
   c.open(&saved);
   c.path({Cmd::Choice0, Cmd::Choice0});
   CHECK(c.save().north.card(false) == C::N_meet);
-  c.press(Cmd::Back);
-  CHECK(!strcmp(c.game.screenName(), "nretry.0"));
-  c.press(Cmd::Again);
-  CHECK(c.save().north.card(true) == C::N_envelope);
-  c.path({Cmd::Choice1, Cmd::Choice0, Cmd::Choice0, Cmd::Next});
+  c.press(Cmd::Back);   // Before Akureyri, Back opens the finished page as it was left.
+  CHECK(!strcmp(c.game.screenName(), "nenvelope.0") && c.save().north.card(false) == C::N_envelope_3);
+  c.path({Cmd::Choice0, Cmd::Next});
   CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
   c.tap(40, 75);
-  c.tap(55, 49);
-  c.tap(80, 132);
+  c.tap(58, 56);
+  c.tap(80, 14);
   c.tap(78, 72);
   CHECK(c.save().north.card(false) == C::N_towns);
   c.press(Cmd::Choice0);
@@ -1285,11 +1598,19 @@ void northCrossing() {
   c.path({Cmd::Choice2, Cmd::Choice0});
   auto landed = c.save().north;
   CHECK(landed.card(false) == C::N_flight && landed.marks() == 1);
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "ntowns.0"));
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14);   // Iceland is still in view, one tap away.
+  CHECK(!strcmp(c.game.screenName(), "ntowns.0"));
+  c.path({Cmd::Back, Cmd::Back});
+  CHECK(!strcmp(c.game.screenName(), "nmeet.0"));
   c.game.leave();
   auto body = events();
   CHECK(strstr(body, R"("scene":"nenvelope.0","goal":"iceland","mode":"resume","to":"nmeet.0","via":"solved")"));
   CHECK(strstr(body, R"("scene":"ntowns.0","goal":"iceland","mode":"resume","to":"nflight.0","via":"solved")"));
-  CHECK(strstr(body, R"("spins":1)") && strstr(body, R"("retries":1)"));
+  CHECK(strstr(body, R"("spins":1)"));
 }
 
 void northRoad() {
@@ -1344,6 +1665,97 @@ void northDucks() {
   const void* data;
   size_t len;
   CHECK(!c.game.takeSave(&data, &len, true));   // Roads answer taps alone.
+  c.game.leave();
+}
+
+// The swim and the rest in the nest only show what the save already holds.
+void northSwim() {
+  Console c;
+  auto s = northAt(C::N_ducks);
+  const void* data;
+  size_t len;
+  auto cell = [&] { return c.game.takeSave(&data, &len, true) ? static_cast<const Save*>(data)->north.maps.flock[0] & 31 : 0; };
+  auto shown = [&] { c.game.render(); return std::vector<uint16_t>(panel, panel + 480 * 480); };
+  c.open(&s);
+  c.step(false, 0, 0, 1000);
+  const auto start = shown();
+  c.drag(80, 60, 80, 90);
+  CHECK(cell() == 19);          // Counted before she gets there.
+  const auto first = shown();
+  c.step(false, 0, 0, 150);
+  const auto middle = shown();
+  CHECK(first != start && middle != first);
+  c.step(false, 0, 0, 200);
+  CHECK(shown() != middle);
+  CHECK(cell() == 0);           // Arriving saves nothing.
+
+  // A tap on Undo during a swim only ends it. So does a double tap.
+  c.drag(120, 80, 80, 80);
+  CHECK(cell() == 17);
+  c.tap(80, 136, 60);
+  c.tap(80, 136, 60);
+  CHECK(cell() == 0);
+  c.tap(80, 136, 500);
+  CHECK(cell() == 19);
+  // Two quick swipes are two moves.
+  c.drag(120, 80, 80, 80);
+  c.step(true, 80, 100, 60);
+  c.step(true, 80, 70, 30);
+  c.step(false, 80, 70, 30);
+  CHECK(cell() == 2);
+  // The second tap of a double tap on an arrow does not hurry the swim it began.
+  c.step(false, 0, 0, 1000);
+  c.tap(106, 44, 500);
+  const auto off = shown();
+  c.tap(106, 44, 60);
+  c.step(false, 0, 0, 30);
+  CHECK(cell() == 3 && shown() != off);
+  c.game.leave();
+}
+
+// The page turns once the family has been seen in the nest, or on a tap.
+void northNest() {
+  auto s = northAt(C::N_ducks);
+  s.north.maps.flock[1] = s.north.maps.flock[0];
+  s.north.maps.flock[0] = 10 | 63 << 6;
+  seal(s);
+  auto page = [](Console& c) { return std::string(c.game.screenName()); };
+  Console c;
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  CHECK(page(c) == "nducks.0" && c.game.saveUrgent());
+  auto resting = c.save();
+  CHECK(resting.north.card(false) == C::N_ducks);
+  c.step(false, 0, 0, 250);
+  c.step(false, 0, 0, 2450);
+  CHECK(page(c) == "nducks.0");
+  c.step(false, 0, 0, 60);
+  CHECK(page(c) == "ncaptain.0" && c.game.saveUrgent());
+  c.game.leave();
+
+  c.open(&resting);   // Left in the nest: it is still there, then the page turns.
+  CHECK(page(c) == "nducks.0");
+  c.step(false, 0, 0, 2550);
+  CHECK(page(c) == "ncaptain.0");
+  c.game.leave();
+
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  for (int i = 0; i < 3; ++i) c.tap(80, 136, 150);   // Three fast taps are one: the nest stays.
+  CHECK(page(c) == "nducks.0");
+  c.game.leave();
+
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  c.tap(80, 136, 60);       // to the nest
+  CHECK(page(c) == "nducks.0");
+  c.tap(80, 136, 270);      // too soon to have seen it
+  CHECK(page(c) == "nducks.0");
+  c.tap(80, 136, 300);      // to the next page
+  CHECK(page(c) == "ncaptain.0");
+  c.tap(80, 136, 100);
+  c.tap(80, 136, 100);
+  CHECK(page(c) == "ncaptain.0" && c.save().north.at == s.north.at + 1);
   c.game.leave();
 }
 
@@ -1430,6 +1842,10 @@ int main() {
   compactPages();
   badCompact();
   readAhead();
+  pressAims();
+  northPressAims();
+  litButtons();
+  slidDoubleTap();
   prefetchControls();
   streamReads();
   streamOrder();
@@ -1454,6 +1870,7 @@ int main() {
   northPrediction();
   northCardSwap(pack);
   earlyTravel();
+  openingTravel();
   lisbonBegins();
   optionalStops();
   queue.begin(nullptr, "dev");
@@ -1464,10 +1881,15 @@ int main() {
   crossing(console);
   returnHome(console);
   detour();
+  oldMadalena();
+  globeDoubleTap();
   northDoubleTap();
+  northWordsStay();
   northCrossing();
   northRoad();
   northDucks();
+  northSwim();
+  northNest();
   northAlbum();
   northOpening();
   telemetryModes();

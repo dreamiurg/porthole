@@ -120,6 +120,7 @@ A game with rounds, races, matches or levels calls `telemetry::roundFinished(svc
 | Marble Kick | level number | the level's stars | |
 | Rimshot | the wave reached | points | `grip`: `wheel` or `hand` |
 | Windup | level number, 1 to 24 | tiles in the program | `par`: the tiles a key takes. Only levels solved |
+| Whereabouts | the way to play: 1 find it, 2 flags, 3 mystery, 4 trip of the day | of the 5 places, those found within two taps | `result` is always `done`; a round left early sends nothing |
 | Dawn | 1 | total finds at the end of the grove | one win on each board, no warm-up while paired |
 | Tangle | 0 | your points | `rounds` played in the match; a match together adds `together` (1) and `boards` (the boards in the party, 2-4) |
 
@@ -151,14 +152,14 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 Only the personal level records these Dawn events. The usual usage switch and queue
 apply. A level change discards pending Dawn summaries until a fresh pairing
 attempt. Nearby play can keep Wi-Fi busy until the pair stops. Each board reports
-its own view. All four events include `game` and `mode` (tap or tilt).
+its own view. All five events include `game` and `mode` (tap or tilt).
 There is no partner ID, pairing key, touch trace or sensor reading.
 
 The existing screen events distinguish the picker (`dawn_trips`), the six
 encounters (`dawn_bun`, `dawn_house`, `dawn_shadow`, `dawn_mine`, `dawn_echo`,
 `dawn_giant`), the celebration (`dawn_bell`) and River trip (`dawn_river`).
 River trip uses taps in either mode and shares the control bucket of the area
-where the pair opened the picker. Both routes earn the same House stamp as
+where the pair opened the picker. Finishing it earns the same House stamp as
 the short crossing. Only a first stamp increases `new_bells`. The other encounters
 share control buckets with their valley areas. A screen change alone cannot tell whether the two
 players spoke to one another.
@@ -213,6 +214,17 @@ The final visit closes at the win even if the result stays open. Its earlier
 | `secs`, `apart_ms` | Elapsed seconds in that visit and active frame time in milliseconds near full thread length |
 | `maps`, `resets`, `drop` | Map opens, grip resets and whether the pair broke up, including a partner leaving |
 | `finds`, `bells`, `mail`, `awake` | Cumulative totals out of 192 discoveries, six story bells and 12 deliveries, then 1 once the deer is awake |
+
+**dawn_step** says how far a pair gets inside a quest and where it gets stuck. Each board sends one when a step's last
+action lands, or when the quest is left in the middle of a step. Story cards and the party after a step are not steps.
+
+| Fields | Meaning |
+| --- | --- |
+| `game`, `mode` | Dawn and this board's tap or tilt choice |
+| `quest` | `river` or `mine` |
+| `step` | The board of the trip or the pile of rocks, from 1. The last one sent before `dawn_walk` ends is where the pair stopped. |
+| `secs`, `tries` | Time in that step and the wrong tries in it, from either player |
+| `job` | This player's: `steer` or `water` on the river, `dig` or `prop` in the mine |
 
 Compare visits per area and mode. A large share of time at the limit could
 mean players are testing the thread or stuck. Confirm it in play before changing

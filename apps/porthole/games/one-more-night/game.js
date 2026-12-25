@@ -127,7 +127,7 @@
     const grid=node(panel,'div','grid');
     action(grid,'Globe','globe','','world');
     action(grid,'Journal','journal','','book');
-    action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
+    if (pausedTrip || has('letter')) action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
     node(panel,'p','saved',persistent?'':'Session only');
     corners(false,'');
   }
@@ -184,6 +184,7 @@
       choices([['See map','back'],[label,()=>{s.pages[s.scene]=0;visit(to);}]]);
       corners();
     } else {
+      screen.classList.add('map');
       drawAtlas(lens,s.scene,s.visited,(id,source)=>visit(Object.hasOwn(chapter.places,id)?'@'+id:id,source));
       corners(false,'notes');
     }
@@ -219,7 +220,7 @@
       },name,'');
     }
     // These destinations are already visible in the close-up before Explore.
-    const detail={lisbon:'sign',madalena:'deck',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
+    const detail={lisbon:'sign',madalena:has('tile')?'deck':'',tram:'shop',deckhand:'flag',horta:has('tile')?'balcony':''}[s.scene];
     if (detail) {
       const [label,to]=s.scene==='tram' ? chapter.scenes(s).lisbon.options[0] : page.options[0];
       spot(label,()=>visit(to),detail,'');
@@ -563,7 +564,11 @@
     const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved,.shutter');
     const [wait,near]=lastAdvance?.button.matches('.shutter') ? [600,120] : [450,12];
     if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<wait &&
-        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) return e.stopPropagation();
+        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) {
+      // A third tap in the same burst belongs to it too. A fourth gets through.
+      if (!lastAdvance.echoed) Object.assign(lastAdvance,{time:e.timeStamp,echoed:true});
+      return e.stopPropagation();
+    }
     lastAdvance=next && {button:next,time:e.timeStamp,x:e.clientX,y:e.clientY};
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape') back();});

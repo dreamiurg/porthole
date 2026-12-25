@@ -9,6 +9,7 @@ export function stage(c) {
   state.trail=c.title?['arrival']:['arrival','letter'];
   if(c.name==='Cover'||c.name==='ReplayTitle')state.trail=[];
   state.clues=c.clues.slice();
+  if(c.opening)state.stops=[{place:'lisbon',scene:'letter',trail:['arrival'],pages:{arrival:5}}];
   if(c.flag)state.clues.push('pennant');
   if(c.print)state.clues.push('print');
   if(c.stage===3&&c.shot==='balcony')state.clues.splice(2,1,'balcony');
@@ -29,17 +30,18 @@ export function prepare(c) {
     find('.compare').style.setProperty('--split','100%');
   }
   if(c.scene==='atlantic')hide('#lens svg');
-  if(c.name==='Cover'||c.name==='Menu'){
+  if(['Cover','Menu','MenuEarly'].includes(c.name)){
     const b=document.createElement('button');
     b.className='action center-action';
     b.textContent='II · Iceland';
     b.onclick=()=>{window.route='iceland'};
     if(c.name==='Menu'){
-      find('.menu .grid').style.top='126px';
-      for(const key of document.querySelectorAll('.menu .grid button'))key.style.height='108px';
-      find('.menu .center-action').style.top='326px';
-      b.style.top='247px';
-    }else b.style.top='280px';
+      find('.menu .grid').style.top='157px';
+      for(const key of document.querySelectorAll('.menu .grid button'))key.style.cssText='height:92px;gap:2px';
+      for(const icon of document.querySelectorAll('.menu .grid svg'))icon.style.height='42px';
+      find('.menu .center-action').style.top='332px';
+      b.style.top='258px';
+    }else b.style.top=c.name==='Cover'?'280px':'330px';
     find('#hud').append(b);
   }
   if(c.name==='NorthText'){

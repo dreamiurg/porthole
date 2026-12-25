@@ -15,42 +15,42 @@ function northEarth(root) {
 }
 
 function northGlobeMarkers({tag, ctx, pin}) {
-  const {cream, gold, mint} = atlasColors;
-  const name = tag(120, 161, "", mint);
-  name.setAttribute("aria-live", "polite");
+  const {cream, gold, ink} = atlasColors;
   const destination = tag(120, 120, "Iceland", gold);
   const start = tag(120, 120, "Portugal", cream);
-  function marker(point, label, color) {
-    const [x, y, z] = point;
-    const visible = z > 0 && x > 59 && x < 181 && y > 65 && y < 142;
+  function marker(point, label) {
+    const [x, y] = point;
+    const visible = atlasClear(point);
     label.hidden = !visible;
     if (!visible) return false;
-    const side = x < 120 ? 1 : -1;
-    label.style.left = (x + 40*side)/2.4 + "%";
+    label.style.left = (x + (x < 120 ? 36 : -36))/2.4 + "%";
     label.style.top = y/2.4 + "%";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x + (label === start ? 0 : 11*side),y); ctx.lineTo(x+side*22,y); ctx.stroke();
     if (label === start) pin(point,true);
     else {
       ctx.beginPath(); ctx.arc(x,y,11,0,2*Math.PI);
-      ctx.strokeStyle = atlasColors.ink; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.stroke();
       ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.stroke();
     }
     return true;
   }
-  return {name, destination, start, marker};
+  return {destination, start, marker};
 }
 
 function northGlobe(ui) {
-  const {root, state, caption, button, save, win} = ui;
+  const {root, state, save, win} = ui;
   const view = northEarth(root);
   const {ids, map} = view;
-  let {lon = -11, lat = 16} = state;
+  let {lon = -11, lat = 21} = state;
   let selected = 0, target, home;
   const iceland = omnLand.names.indexOf("Iceland");
-  const {name, destination, start, marker} = northGlobeMarkers(view);
-  const {cream, gold} = atlasColors;
+  const {destination, start, marker} = northGlobeMarkers(view);
+  const {goal, name} = globeWords(view, () => {
+    if (!destination.hidden) return win();
+    halt();
+    turn(-16,59);
+    remember();
+    return true;
+  });
   function spin() {
     home = atlasProject(view, lon, lat);
     atlasPaint(view, selected);
@@ -63,11 +63,12 @@ function northGlobe(ui) {
     }
     if (count) target = [x / count, y / count, 1];
     else target = [0,0,0];
-    const here = marker(target, destination, gold);
-    if (here && 32 > Math.abs(home[1]-target[1])) start.hidden = true;
-    else marker(home, start, cream);
-    name.firstChild.textContent = selected ? omnLand.names[selected] :
-      here ? "Tap the island" : 36 > lat && 30 > Math.abs(lon+12) ? "Drag down to go north" : "Drag to spin Earth";
+    const here = marker(target, destination);
+    if (here) start.hidden = true;
+    else marker(home, start);
+    view.edge(goal, here ? "Iceland" : "Find Iceland", true);
+    view.edge(name, selected ? omnLand.names[selected] : here ? "Tap the island" :
+      36 > lat ? "Drag down to go north" : "");
   }
   function turn(x, y) {
     lon = ((x+180)%360+360)%360-180;
@@ -81,45 +82,23 @@ function northGlobe(ui) {
   }
   map.tabIndex = 0;
   map.setAttribute("aria-label", "Drag or use arrows to spin Earth. Tap countries to see their names. Press Enter when Iceland appears.");
-  globeKeys(map, (dx,dy) => { turn(lon+dx,lat+dy); remember(); });
+  const halt = globeHand(view, {
+    position: () => ({lon,lat}), turn, rest: remember,
+    moved() {},
+    tap(x, y) {
+      const hit = ([u,v], label) => !label.hidden && (Math.hypot(x-u,y-v) < 17 ||
+        (Math.abs(y-v) < 10 && Math.abs(x-u-(u<120 ? 36 : -36)) < 26));
+      selected = atlasHit(ids,x,y);
+      if (selected === iceland || hit(target,destination)) return win();
+      if (hit(home,start)) selected = atlasPortugal;
+      spin();
+    },
+    idle() { selected = 0; spin(); }
+  });
   map.addEventListener("keydown", e => {
     if (e.key === "Enter" && !destination.hidden) win();
   });
-  bindNorthDrag(view, () => ({lon,lat}), turn, (x,y) => {
-    const hit = ([u,v], label) => !label.hidden && (Math.hypot(x-u,y-v) < 17 ||
-      (Math.abs(y-v) < 10 && Math.abs(x-u-(u<120 ? 40 : -40)) < 26));
-    selected = atlasHit(ids,x,y);
-    if (selected === iceland || hit(target,destination)) return win();
-    if (hit(home,start)) selected = atlasPortugal;
-    spin();
-  }, remember);
   spin();
-  caption("Find Iceland", "Tap a country to see its name.");
-  button("North of Lisbon",240,395,206,66,() => { turn(-16,59); remember(); }, "navy");
-}
-
-function bindNorthDrag({map, local}, position, turn, tap, remember) {
-  let drag;
-  map.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    const [x,y] = local(e);
-    drag = {x,y,...position()};
-    map.setPointerCapture(e.pointerId);
-  };
-  map.onpointermove = e => {
-    if (!e.isPrimary || !drag) return;
-    const [x,y] = local(e);
-    const dx = x-drag.x, dy = y-drag.y;
-    if (!drag.moved && Math.hypot(dx,dy)<4) return;
-    drag.moved = true;
-    turn(drag.lon-dx*.58, drag.lat+dy*.58);
-  };
-  map.onlostpointercapture = () => { drag = null; };
-  map.onpointerup = e => {
-    if (!e.isPrimary || !drag) return;
-    if (drag.moved) return remember();
-    tap(...local(e));
-  };
 }
 
 function northMapArt() {
@@ -159,20 +138,22 @@ function northTowns(ui) {
   northWeather(ui.root,"strait",ui.cleanup);
   const ready=s.heart && s.boat;
   let art='';
+  // Only the town the caption asks for is gold.
+  const asked=s.heart?"boat":"heart";
   function pin(key, icon, name, x, [px,py]) {
     const show=s[key];
     const d=`M${x} 174L${px} ${py}`;
     art+=line(d,ink,8)+line(d,cream,4)+
-      `<circle cx="${px}" cy="${py}" r="10" fill="${ink}"/><circle cx="${px}" cy="${py}" r="7" fill="${show?red:gold}" stroke="${cream}" stroke-width="2"/>`;
+      `<circle cx="${px}" cy="${py}" r="10" fill="${ink}"/><circle cx="${px}" cy="${py}" r="7" fill="${show?red:key===asked?gold:cream}" stroke="${cream}" stroke-width="2"/>`;
     const hit=key==="heart"?[251,263,68,78]:[304,238,58,64];
     const choose=() => {
       if (ready) return key === "heart" ? win() : say("The boat waits. Find Jón first.");
-      if (show) return say(key === "heart" ? "Now find the boat." : "Now find Jón.");
+      if (show) return say(key === "heart" ? "Now find the boat." : "Now find the heart.");
       s[key] = true;
       redraw();
     };
     button("Pin "+name,...hit,choose,"clear");
-    const town=button(name,x,183,146,56,choose,show?"navy":"gold");
+    const town=button(name,x,183,146,56,choose,key===asked && !show?"gold":"navy");
     town.classList.add("town");
     if(show)town.innerHTML='<svg viewBox="-24 -24 48 48" aria-hidden="true">'+icon+'</svg>'+name;
   }

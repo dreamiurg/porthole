@@ -23,7 +23,9 @@ export async function northStage(page,root) {
         throw Error('Caption covers the button on '+c.name);
     };
   }`);
-  const ducks=read('ducks.js').replace('chicks.forEach','const bank=art; chicks.forEach').replace('svg(art);','svg(bank);');
+  const source=read('ducks.js');
+  if(!source.includes('  chicks.forEach') || !source.includes('  svg(art);'))throw Error('ducks.js has moved the family');
+  const ducks=source.replace('  chicks.forEach','  const bank=art; chicks.forEach').replace('  svg(art);','  svg(bank);');
   await page.route('**/*',route=>{
     const name=new URL(route.request().url()).pathname.slice(1);
     const js=body=>route.fulfill({body,contentType:'application/javascript'});
@@ -35,7 +37,7 @@ export async function northStage(page,root) {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(()=>window.paintFrame=requestAnimationFrame.bind(window));
   await page.goto('http://island.invalid/north/index.html');
-  await page.addStyleTag({content:'canvas.weather:not(:first-child){visibility:hidden} *{animation:none!important}'});
+  await page.addStyleTag({content:'#scene *{-webkit-text-stroke:.4px currentColor} canvas.weather:not(:first-child){visibility:hidden} *{animation:none!important}'});
   await page.evaluate(async()=>{
     const urls=[...document.styleSheets[0].cssRules].map(r=>r.style?.backgroundImage).filter(s=>s?.startsWith('url'));
     await Promise.all(urls.map(url=>{const img=new Image();img.src=url.split('"')[1];return img.decode()}));

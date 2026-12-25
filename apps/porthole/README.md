@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Dawn and The Wrong Island.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Whereabouts, Dawn and The Wrong Island.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -212,18 +212,30 @@ level solved.
 
 Game brief: [games/windup/AGENTS.md](games/windup/AGENTS.md)
 
+## Whereabouts: find places on a globe
+
+Open **Whereabouts** and drag the globe: it fills the whole screen, and a flick sets it spinning. **Find it** asks for a
+place by name, **Whose flag?** by its flag, and **Mystery place** by up to three clues. Tap the place to pick it; where
+countries crowd together the first tap zooms in. A miss says which country that was and which way to go, the next one
+turns the globe to the place, and after that it glows, so every question ends with a find. Each find brings a flag, one
+true fact and a stamp for the passport, with a gold rim for a first tap. **Trip of the day** joins five places with one
+dotted line, the same five for everyone. Twenty places to start with, twenty more once fourteen are found. No timer, no
+sound.
+
+Game brief: [games/whereabouts/AGENTS.md](games/whereabouts/AGENTS.md)
+
 ## Times Cards: the times tables, a few minutes a day
 
 Open **Times Cards** and tap **Go!**: a card shows a fact like **3 × 5**. Say the answer out loud,
 tap the card, then tap the answer among four. Each kid has their own deck. The game grades each
 answer itself, from right or wrong and how fast it came compared with that kid's usual time, which
 follows the kid as they get quicker. Spaced repetition decides when each card comes back: a missed
-card returns a few cards later and again soon, a fast one waits longer each time. Within a round the
+card returns a few cards later and again soon, a right one waits longer each time. Within a round the
 difficulty moves card by card: fast right answers bring new facts sooner, then a quick test of the
 next table (three fast right answers on its hardest facts and the kid skips it); a miss brings easy wins.
 From 4× on, each known fact also brings its two divisions (6 × 7 known: 42 ÷ 6 and 42 ÷ 7).
-A 6-year-old starts on 2×, an 8-year-old on 4×. Every finished round earns 2 stars, however it
-went, to spend on hats in Pets Club. No countdown, no sounds.
+A 6-year-old starts on 2×, an 8-year-old on 4×; no card has a 1 in it. Right answers earn stars, hard
+ones most, to spend on hats in Pets Club. No countdown, no sounds.
 For a grown-up: hold the Times Cards title for 2 seconds to see how it's going.
 
 Design and state contract: [game brief](games/times-cards/AGENTS.md)
