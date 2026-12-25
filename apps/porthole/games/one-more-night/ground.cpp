@@ -1,5 +1,6 @@
 #include "ground.h"
 #include <algorithm>
+#include <cassert>
 #include <cstring>
 #include "canvas.h"
 #include "gfx565.h"
@@ -18,6 +19,7 @@ struct Held {
 Held held[2];
 uint32_t copied[TILES], epoch;
 int at;
+bool kept;
 
 void copy(const uint16_t* picture, int row, uint32_t tiles) {
   while (tiles) {
@@ -30,7 +32,8 @@ void copy(const uint16_t* picture, int row, uint32_t tiles) {
 }
 }  // namespace
 
-void forget() { held[0] = held[1] = {}; }
+void forget() { held[0] = held[1] = {}; kept = false; }
+void keep() { kept = true; }
 
 void show(const uint16_t* picture) {
   if (epoch != canvas::overdrawn()) { forget(); epoch = canvas::overdrawn(); }
@@ -42,6 +45,9 @@ void show(const uint16_t* picture) {
     copy(picture, row, copied[row]);
     h.over[row] = 0;
   }
+#ifdef HOST_BUILD
+  assert(kept || !memcmp(gfx565::fb, picture, gfx565::W * gfx565::H * sizeof *picture));   // a drawing without its mark()
+#endif
   h.fb = gfx565::fb;
   h.picture = picture;
 }

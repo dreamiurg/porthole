@@ -131,13 +131,17 @@ struct Globe::Map {
   const pt_services* svc;
   bool iceland;
   struct Turn {
-    Map* map;
     float s, c;
     Steps<HEIGHT> row;                // by -sin(latitude), north first
     float center;                     // the column in the middle, a whole turn or two up
     float coarse[4096 / 16 + 1];      // every sixteenth angle
+    // The angle table, near enough to tell most columns, without its cache misses.
+    float nearly(int i) const {
+      const float* a = coarse + (i >> 4);
+      return i < 4096 ? a[0] + (a[1] - a[0]) * ((i & 15) * (1 / 16.f)) : a[0];
+    }
   };
-  struct Sea { uint32_t tile[(WIDTH / 8 * HEIGHT / 4 + 31) / 32] = {}; };
+  struct Sea { uint32_t tile[(WIDTH / 8 * HEIGHT / 4 + 31) / 32]; };
   // Small blocks, which the board's heap keeps in internal RAM: these are read for every cell.
   std::unique_ptr<Turn> turn{new (std::nothrow) Turn};
   std::unique_ptr<Sea> open{new (std::nothrow) Sea};   // a bit for each tile of the world with no land in it
@@ -146,7 +150,7 @@ struct Globe::Map {
   alignas(4) Shade glass[2][SIDE][SIDE];   // what each of the panel's buffers shows (ground.h)
   alignas(4) Shade sea[SIDE][SIDE];              // a cell with no land near: it never changes with the turn
   alignas(32) uint8_t country[WIDTH * HEIGHT];
-  uint8_t soil[WIDTH * HEIGHT] = {};   // the land's shade, once a turn has asked for it
+  uint8_t soil[WIDTH * HEIGHT];   // the land's shade, once a turn has asked for it
   float depth[SIDE / 2][SIDE / 2];
   float sine[512], angle[4097];
 
@@ -174,14 +178,19 @@ struct Globe::Map {
   }
 
   void unpackWorld() {
-    int col = 0, row = 0;
-    for (unsigned i = 0; i < sizeof RUNS; i += 2) for (int n = RUNS[i]; n; --n) {
-      country[columnCell(col) + rowCell(row)] = RUNS[i + 1];
-      if (++col == WIDTH) { col = 0; ++row; }
-    }
-    for (int tile = 0; tile < WIDTH * HEIGHT / 32; ++tile) {
-      const uint8_t* id = country + tile * 32;
-      if (std::all_of(id, id + 32, [](uint8_t c) { return !c; })) open->tile[tile >> 5] |= 1u << (tile & 31);
+    memset(country, 0, sizeof country);
+    memset(soil, 0, sizeof soil);
+    memset(open->tile, 0xff, sizeof open->tile);
+    int cell = 0;
+    for (unsigned i = 0; i < sizeof RUNS; cell += RUNS[i], i += 2) {
+      if (!RUNS[i + 1]) continue;
+      int col = cell % WIDTH, row = cell / WIDTH;
+      for (int n = RUNS[i]; n; --n) {
+        const int at = columnCell(col) + rowCell(row);
+        country[at] = RUNS[i + 1];
+        open->tile[at >> 10] &= ~(1u << (at >> 5 & 31));
+        if (++col == WIDTH) { col = 0; ++row; }
+      }
     }
   }
 
@@ -234,11 +243,6 @@ struct Globe::Map {
     if (!(open->tile[at >> 10] >> (at >> 5 & 31) & 1)) land(x, y, at, col, row);
   }
 
-  // The angle table, near enough to tell most columns, without its cache misses.
-  float nearly(const Turn& t, int i) const {
-    const float* a = t.coarse + (i >> 4);
-    return i < 4096 ? a[0] + (a[1] - a[0]) * ((i & 15) * (1 / 16.f)) : a[0];
-  }
   // Whether a value within SLACK of the right one may truncate to another whole number.
   static constexpr float SLACK = 1 / 64.f;
   static bool close(float v) { const float f = v - int(v); return f < SLACK || f > 1 - SLACK; }
@@ -246,7 +250,8 @@ struct Globe::Map {
 
   // Orthographic inverse. East and west at equal distances share depth and latitude. The board divides in software, so
   // the divisor's inverse is refined from the pixel before, and only a value too close to call is divided.
-  void projectRow(const Turn& t, int y) {
+  void projectRow(int y) {
+    const Turn& t = *turn;
     memset(ids + offset(0, y), 0, SIDE);
     const float dy = 119.5f - y;
     const float* z = depth[y < 120 ? 119 - y : y - 120];
@@ -265,7 +270,7 @@ struct Globe::Map {
       float at = dx * 4096.f * inverse + .5f;
       if (close(at)) at = dx * 4096.f / whole + .5f;
       const int i = int(at);
-      float d = nearly(t, i);
+      float d = t.nearly(i);
       if (forward < 0) d = 540 - d;
       float east = t.center + d, west = t.center - d;
       if (close(east) || close(west)) {
@@ -290,15 +295,17 @@ struct Globe::Map {
     }
   }
 
-  // Each core takes every other row. A row's color needs the rows beside it, so all are projected first.
+  // Each core takes every other row.
+  template <class F> void eachRow(F row) {
+    both::run(svc, [](void* ctx, int part) { for (int y = part; y < SIDE; y += 2) (*static_cast<F*>(ctx))(y); }, &row);
+  }
+
+  // A row's color needs the rows beside it, so all are projected first.
   void project(float lon, float sinLat, float cosLat) {
     Turn& t = *turn;
-    t.map = this; t.s = sinLat; t.c = cosLat; t.center = (lon + 540) * 3;
-    both::run(svc, [](void* ctx, int part) {
-      const Turn& t = *static_cast<Turn*>(ctx);
-      for (int y = part; y < SIDE; y += 2) t.map->projectRow(t, y);
-    }, &t);
-    both::run(svc, [](void* map, int part) { for (int y = part; y < SIDE; y += 2) static_cast<Map*>(map)->colorRow(y); }, this);
+    t.s = sinLat; t.c = cosLat; t.center = (lon + 540) * 3;
+    eachRow([this](int y) { projectRow(y); });
+    eachRow([this](int y) { colorRow(y); });
   }
 
   uint8_t pick(int x, int y) const {
@@ -330,14 +337,7 @@ struct Globe::Map {
       }
     }
   }
-  struct Drawing { Map* map; uint8_t selected; };
-  void draw(uint8_t selected) {
-    Drawing d{this, selected};
-    both::run(svc, [](void* ctx, int part) {
-      const Drawing& d = *static_cast<Drawing*>(ctx);
-      for (int y = part; y < SIDE; y += 2) d.map->drawRow(y, d.selected);
-    }, &d);
-  }
+  void draw(uint8_t selected) { ground::keep(); eachRow([=, this](int y) { drawRow(y, selected); }); }
 };
 
 Globe::Globe() = default;
@@ -352,10 +352,7 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   startLat_ = lat_;
   return true;
 }
-void Globe::close() {
-  if (map_) both::stop();
-  map_.reset();
-}
+void Globe::close() { map_.reset(); }
 
 void Globe::turn(float lon, float lat) {
   lon_ = lon < -180 ? lon + 360 : lon > 180 ? lon - 360 : lon;

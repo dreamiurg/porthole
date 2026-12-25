@@ -28,7 +28,10 @@ class Album {
   const uint16_t* base() const { return page_.image.get(); }
   const uint16_t* extra() const { return page_.extra.get(); }
  private:
-  struct Block { uint32_t offset, size, words; };
+  struct Block {
+    uint32_t offset, size, words;
+    bool operator==(const Block& b) const { return offset == b.offset && size == b.size && words == b.words; }
+  };
   struct Entry { Block image[10], targets, extra[10], animation; };
   using Pixels = std::unique_ptr<uint16_t[]>;
   struct Page { Pixels image, targets, extra, animation; };
@@ -40,6 +43,7 @@ class Album {
     Page page;
     Piece pieces[22];
     unsigned count = 0, own = 0, done = 0;   // own: the pieces before the extra layer
+    void dropExtra();
   };
   struct Work;
   std::unique_ptr<Entry[]> entries_;
@@ -60,7 +64,8 @@ class Album {
   bool readCard(Card, bool preview);
   bool openPack();
   bool readIndex();
-  bool layered(Card, const Entry&, bool preview, uint32_t*& slot, uint32_t& id);
+  struct Layer { bool shown; uint32_t* slot; uint32_t id; };   // slot: where to note a preview once it was shown
+  Layer layer(Card, const Entry&, bool preview);
   uint32_t* previewSlot(Card, uint32_t id);
   bool add(Plan&, Piece, const Block* twin);   // its same: where a twin of the block is unpacked already
   bool plan(Plan&, const Entry&, Page&& onto);

@@ -98,11 +98,11 @@ void rotateTile(int cx, int cy, int turns) {
 void drawRoad(const NorthMapSave& s) {
   bool linked = true;
   for (int i = 0; i < 6; ++i) {
-    ground::mark(ROAD_X[i] - 39, ROAD_Y[i] - 39, 78, 78);
     const int a = angle(s.turns, i);
     const int rotations = (a + 4 - angle(NorthMapSave{}.turns, i)) % period(i);
     if (rotations) rotateTile(ROAD_X[i], ROAD_Y[i], rotations);
     if (a) linked = false;
+    if (rotations || linked) ground::mark(ROAD_X[i] - 39, ROAD_Y[i] - 39, 78, 78);
     if (!linked) continue;
     for (int dy = -39; dy < 39; ++dy) for (int dx = -39; dx < 39; ++dx) {
       uint16_t& c = gfx565::fb[(ROAD_Y[i] + dy) * 480 + ROAD_X[i] + dx];
