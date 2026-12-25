@@ -1,0 +1,73 @@
+*{box-sizing:border-box;cursor:default;-webkit-tap-highlight-color:transparent;touch-action:none}
+[hidden]{display:none!important}
+body{background:#000;margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff3d3;font:700 22px/1.15 "Trebuchet MS",Arial,sans-serif}
+#dial{position:fixed;top:50%;left:50%;width:480px;height:480px;overflow:hidden;clip-path:circle(240px);transform:translate(-50%,-50%) scale(var(--fit,1));container-type:size;--ink:#0c1c35;--gold:#ffcf55;--foam:#85efdb;--paper:#fff1c6;--base:#102139}
+#dial[data-land=lisbon]{--foam:#ffe091;--base:#142344;--gold:#ffcd61;--ink:#331c30}
+#scene,#nav,.page,.still,.weather{position:absolute;inset:0}
+#scene .clear{z-index:1}
+#scene{background:var(--base);isolation:isolate}
+#nav,.weather,.page,.still,.pic{pointer-events:none}
+#nav button{pointer-events:auto}
+img,canvas,.pic,.still{image-rendering:pixelated}
+.pic,.still{position:absolute;overflow:hidden;background-repeat:no-repeat}
+.past{background-image:url(art/past.webp)}
+.places{background-image:url(art/places.webp)}
+.sea{background-image:url(art/sea.webp)}
+.friends{background-image:url(art/friends.webp)}
+.album{background-image:url(art/album.webp)}
+.travel{background-image:url(../art/travel.webp)}
+.visit{background-image:url(../art/visit.webp)}
+.family{background-image:url(../art/family.webp)}
+.actor{background-image:url(../art/eugene.webp)}
+.sheet{background-size:202% 202%;background-position:var(--x) var(--y)}
+.wide{background-size:202% 101%;background-position:var(--x) center}
+button{position:absolute;margin:0;padding:3px 6px 5px;display:grid;place-items:center;white-space:pre-line;text-wrap:balance;
+  border:3px solid var(--paper);background:var(--gold);color:var(--ink);font:800 22px/1.05 "Trebuchet MS",Arial,sans-serif;letter-spacing:-.45px;
+  box-shadow:0 0 0 3px var(--ink),inset 0 -5px #cd6a26,inset 0 2px #ffef99,0 4px var(--ink);border-radius:13px}
+button.navy,button.round{background:#12314c;color:#fff5d9;box-shadow:0 0 0 3px var(--ink),inset 0 -4px #091729,inset 0 2px #436888}
+button.round{border-radius:50%;padding:13px}
+button svg{width:100%;height:100%}
+button.clear,button.view{color:transparent;background:none;box-shadow:none;padding:0;border:0;font-size:0}
+button:active{filter:brightness(.76)}
+button.clear:active{background:#07183855}
+button:focus-visible{outline:4px solid #fff;outline-offset:-5px}
+@keyframes blink{0%,100%{background:transparent}35%,68%{background:#fff4957d}}
+.pulse .clear{border-radius:50%;animation:blink .85s steps(5)}
+#toast,.label,.mission{position:absolute;text-align:center;background:var(--ink);border-radius:10px;padding:8px 13px;box-shadow:0 0 0 2px var(--foam);text-wrap:balance}
+#toast{z-index:4;bottom:97px;left:50%;transform:translateX(-50%);width:max-content;max-width:330px;pointer-events:none}
+.mission{z-index:1;pointer-events:none;top:-4px;left:24px;width:432px;padding:25px 7px 10px;font-size:20px;line-height:1.16;border-radius:0 0 20px 20px}
+.mission b,.speaker{display:block;font-size:24px;color:var(--gold);line-height:1.12;margin:0 auto 6px}
+.mission b{max-width:216px}
+.mission span{display:block;max-width:321px;margin:auto}
+.talk{position:absolute;top:304px;bottom:0;left:0;width:100%;background:var(--ink);color:#fff6dd;text-align:center;padding-top:15px;line-height:1.13}
+.talk::before,.weave{content:"";display:block;position:absolute;inset:0 0 auto;height:10px;background:var(--foam) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath fill='%230c324a' d='M0 0h4v3h3v4h3V3h3V0h4v3h3v4h4v3h-6V7h-3V4h-2v4h-2v2H5V7H3V4H0Z'/%3E%3C/svg%3E") repeat-x}
+[data-land=lisbon] .talk::before{background:repeating-conic-gradient(#fff7e2 0 25%,#478fca 0 50%) 0/20px 20px;border-top:3px solid #f3bc68}
+.talk p{margin:0 auto;width:358px;font-size:22px;text-wrap:balance}
+.talk.long{top:281px}
+.talk.long p{width:370px}
+.talk .speaker{display:inline;font-size:inherit}
+.talk .short .speaker{display:block;margin:0}
+.talk p:not(.short) .speaker{padding-right:7px;margin-right:2px;border-right:2px solid var(--foam)}
+#dial:has(.talk) #nav button.round{background:#10324b;border-color:var(--foam)}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes show-caption{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+  #scene.arriving .talk,#scene.arriving .gold,#scene.arriving .picture-hint,#scene.arriving + #nav{
+    animation:show-caption .24s steps(5,end) .75s backwards}
+}
+.label{transform:translate(-50%,-50%);pointer-events:none}
+#scene .picture-hint{font-size:18px;padding:6px 12px;border-radius:7px}
+.picture-hint::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-2px;background:var(--gold);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h6v3H3v3H0zm10 0h6v6h-3V3h-3zM0 10h3v3h3v3H0zm13 0h3v6h-6v-3h3z'/%3E%3C/svg%3E")}
+.framed{border:5px solid #ffefd2;outline:3px solid #0c1c35;box-shadow:0 7px #0007}
+#scene.viewing .talk,#scene.viewing button:not(.view),#dial:has(.viewing) #nav,#scene.viewing .label{display:none}
+#scene.viewing button.view{inset:0!important;width:480px!important;height:480px!important}
+.page{width:480px;height:480px;font:700 21px system-ui,sans-serif}
+.weather{width:480px;height:480px}
+#scene .title{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+#scene .subtitle{color:var(--foam);letter-spacing:2px;padding:6px 12px;font-size:17px;white-space:nowrap}
+.scrim{position:absolute;inset:0;pointer-events:none;background:#030e21a3}
+button.small{font-size:19px}
+.no-store{position:absolute;top:187px;background:#912c19;width:100%;padding:5px;text-align:center}
+
+#scene .town{display:flex;align-items:center;justify-content:center;gap:5px;z-index:2}
+.town svg{width:32px;height:32px}

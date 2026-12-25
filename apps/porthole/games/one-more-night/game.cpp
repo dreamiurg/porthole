@@ -62,13 +62,18 @@ const char* Game::screenName() const {
   }
 }
 View Game::view() const {
+  if (save_.north.active) {
+    constexpr const char* goals[] = {"iceland", "falls", "passengers"};
+    return {screenName(), goals[save_.north.act()], mode_, save_.north.marks()};
+  }
   return {screenName(), LEADS[t().goal()], replay_ ? "replay" : mode_, t().marks()};
 }
 void Game::debugPrint() {
-  printf("Island %s goal=%s stamps=%u\n", screenName(), view().goal, t().marks());
+  printf("Island %s goal=%s stamps=%u\n", screenName(), view().goal, view().marks);
 }
 void Game::load(bool forward) {
   pressed_ = K::None;
+  if (save_.north.active) return loadNorth(forward);
   const Position& p = t().at;
   label_ ^= 1;
   snprintf(labels_[label_], sizeof labels_[0], "%s.%u", SCENES[int(p.scene)], unsigned(p.page));
@@ -96,12 +101,17 @@ void Game::enter(const AppEnter& e) {
   for (int i = 0; e.who && e.all && e.saves && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
     const auto& slot = e.saves[i];
-    if (slot.len != sizeof save_ || !os::save::mine(slot.data, slot.len, MAGIC, 1)) break;
-    memcpy(&save_, slot.data, sizeof save_);
+    os::save::Head head;
+    if (!os::save::mine(slot.data, slot.len, MAGIC, 2, &head)) break;
+    if (slot.len != (head.version == 1 ? SAVE_V1_SIZE : sizeof save_)) break;
+    memcpy(static_cast<void*>(&save_), slot.data, slot.len - sizeof save_.crc);
+    if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
     break;
   }
+  overlay_ = Card::Count;
+  full_ = retrying_ = false;
   load(false);
   active_ = true;
   if (!e.demo) stats_.open(e.svc, album_.runId(), ms_, view());
@@ -188,7 +198,7 @@ void Game::anticipate() {
   Trip next = t();
   const K key = likelyChoice(card_, album_.primary());
   if (interactive(card_) && card_ != C::Compare) next.solved();
-  else if (key != K::None) navigate(next, destination(next, key));
+  else if (key != K::None && key < K::Iceland) navigate(next, destination(next, key));
   else return;
   album_.anticipate(next.card(replay_));
 }
@@ -202,12 +212,25 @@ void Game::switchTrip(Command k) {
     return;
   }
   if (replay_ || t().at.scene != S::Reset || !t().has(Trip::GIFT)) return;
-  save_ = fresh;
+  save_.trip = fresh.trip;
   urgent_ = true;
   album_.resetPreviews();
   transition("reset");
 }
 void Game::perform(Command k) {
+  if (k >= K::Iceland) {
+    if (k == K::Iceland) {
+      replay_ = false;
+      if (t().at.scene == S::Menu) t().back();
+      save_.north.active = 1;
+      showNorth(save_.north.far ? C::N_resume : C::N_title, "choose");
+    }
+    return;
+  }
+  performTrip(k);
+}
+
+void Game::performTrip(Command k) {
   if (k == K::Home) {
     if (!replay_ && t().at.scene == S::Menu) { t().back(); dirty_ = true; }
     home_ = true;
@@ -287,6 +310,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
   if (!in.down && !in.released) album_.prefetch();
+  if (save_.north.active) return northInput(in);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) { preview_ = false; block_ = in.down; stats_.note(Action::Reveal); }
@@ -349,7 +373,7 @@ void Game::drawCard() const {
   const char* message = "Insert a microSD card";
   switch (media_.state) {
     case Media::Wifi: message = "Check Wi-Fi"; break;
-    case Media::Space: message = "Need 12 MB free on SD"; break;
+    case Media::Space: message = "Need 31 MB free on SD"; break;
     case Media::Write: message = "Can't write to SD"; break;
     case Media::Damaged: message = "Can't read pictures"; break;
     default: break;
@@ -359,6 +383,7 @@ void Game::drawCard() const {
 }
 void Game::render() {
   if (failed_) return drawCard();
+  if (save_.north.active) return drawNorth();
   memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
   if (preview_) return;
   album_.animate(ms_ - opened_);

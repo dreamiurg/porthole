@@ -1,5 +1,5 @@
 // Compact board events for a session review. Never echo backend ids, arbitrary
-// properties, or unknown codes. The only content vocabulary comes from this chapter.
+// properties, or unknown codes. Use only known vocabulary from these chapters.
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
@@ -7,16 +7,19 @@ const rules=readFileSync(new URL('../chapter.js',import.meta.url),'utf8');
 const chapter=runInNewContext(rules+'\nchapter');
 const scenes=new Set([...Object.keys(chapter.scenes(chapter.start())),
   'card','menu','journal','pattern','keepsake','postcard','reset']);
+const story=runInNewContext(readFileSync(new URL('../north/story.js',import.meta.url),'utf8')+'\nnorthStory');
+const north=new Set([...story.map(([id])=>id),'title','menu','album','print','reset','retry'].map(id=>'n'+id+'.0'));
+const goals=new Set([...Object.keys(chapter.leads),'iceland','falls','passengers']);
 const modes=['new','resume','replay'];
 const routes=['open','page','back','choose','travel','replay','restore','solved','reset','stay',
   'retry','insert','download','home','reload','rest','time_up','idle','island','pin','port'];
 const counts=['turns','swaps','spins','retries','inspect','paint','cancel','reveal'];
 const inRange=(n,max)=>Number.isInteger(n) && n>=0 && n<=max;
-const view=name=>typeof name==='string' && /^[a-z]+\.[0-5]$/.test(name) && scenes.has(name.slice(0,-2));
+const view=name=>north.has(name) || typeof name==='string' && /^[a-z]+\.[0-5]$/.test(name) && scenes.has(name.slice(0,-2));
 
 function visit(p) {
   if (p.rev!==1 || !view(p.scene) || !(p.to==='exit'||view(p.to)) ||
-      typeof p.goal!=='string' || !Object.hasOwn(chapter.leads,p.goal) ||
+      !goals.has(p.goal) ||
       !modes.includes(p.mode) || !routes.includes(p.via) ||
       !inRange(p.marks,5) || !inRange(p.secs,4294967) ||
       !inRange(p.miss,65535) || !inRange(p.hints,65535)) return null;

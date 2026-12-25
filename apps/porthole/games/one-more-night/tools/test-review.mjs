@@ -35,6 +35,10 @@ function exercise() {
   probe.note('Turn');
   probe.note('Swap');
   probe.view('tiles.0','islands',false,2,'solved');
+  return batches(commands);
+}
+
+function batches(commands) {
   const bin=fileURLToPath(new URL('../../../build/host/island_bench',import.meta.url));
   const data=execFileSync(bin,{encoding:'utf8',input:commands.join('\n')});
   return data.trim().split('\n').flatMap(line=>JSON.parse(line).batch);
@@ -60,6 +64,34 @@ test('browser decisions survive queue batching, duplicates, reordering and a mis
   assert.match(report,/turns=1 swaps=1 solved → tiles.0 2\/5\n  no observed close/);
   assert.doesNotMatch(report,/GAP|conflict|discontinuity|00000000/);
   assert.equal(report.match(/solved/g).length,1);
+});
+
+test('the second chapter survives a replay, its last postcard and the trip home',()=>{
+  const rows=batches([
+    '0 view ntitle.0 iceland resume 0 open',
+    '2000 view nducks.0 iceland resume 1 choose',
+    '3000 note Turn',
+    '7000 view nretry.0 falls replay 2 replay',
+    '9000 view nmenu.0 falls resume 2 restore',
+    '10000 view nagain.0 passengers resume 4 choose',
+    '12000 view nlast.0 passengers resume 4 page',
+    '17000 view nend.0 passengers resume 5 page',
+    '18000 close home',
+  ]);
+  const report=review(rows);
+  assert.match(report,/nducks\.0 goal=iceland 5s turns=1 replay → nretry\.0/);
+  assert.match(report,/replay nretry\.0 goal=falls/);
+  assert.match(report,/nend\.0 goal=passengers 1s home → exit 5\/5$/);
+  assert.doesNotMatch(report,/GAP|unknown|discontinuity/);
+});
+
+test('unknown second chapter scenes, pages and goals remain private',()=>{
+  const base={event:'island_visit',rev:1,run:1,scene:'ntart.0',goal:'iceland',mode:'new',
+    to:'nreset.0',via:'choose',marks:0,secs:0,miss:0,hints:0};
+  const report=review([{...base,step:0,scene:'ntart.1'},{...base,step:1,to:'nprivate.0'},
+    {...base,step:2,goal:'private'}]);
+  assert.equal(report.match(/unknown or conflicting step/g)?.length,3);
+  assert.doesNotMatch(report,/private|ntart/);
 });
 
 test('a limited SQL result flags gaps and conflicting data without echoing identifiers or untrusted text',()=>{
@@ -100,11 +132,21 @@ if(process.env.ISLAND_VERIFY) test('the packed route reaches five stamps and exi
   const rows=simulate(route,process.env.ISLAND_VERIFY);
   const report=review(rows);
   assert.match(report,/^Runs 1 · invalid keys 0/);
-  assert.doesNotMatch(report,/GAP|discontinuity|unknown|no observed close|card\.0/);
+  assert.doesNotMatch(report,/GAP|discontinuity|\bunknown\b|no observed close|\bcard\.0/);
   assert.match(report,/swaps=\d+ .*solved → tiles.0 2\/5/);
   assert.match(report,/paint=9 solved → harbour.0 4\/5/);
   assert.match(report,/choose → ending.0 5\/5/);
   assert.match(report,/home → exit 5\/5$/);
   const close=rows.find(r=>r.event==='game_closed'&&r.properties.game==='Island');
   assert.equal(close?.properties.exit,'home');
+});
+
+if(process.env.ISLAND_VERIFY) test('the Iceland route reaches the ending, album and launcher',()=>{
+  const route=readFileSync(new URL('../../../docs/one-more-night/captain-native.txt',import.meta.url),'utf8');
+  const report=review(simulate(route,process.env.ISLAND_VERIFY));
+  assert.match(report,/^Runs 1 · invalid keys 0/);
+  assert.doesNotMatch(report,/GAP|discontinuity|\bunknown\b|no observed close|\bcard\.0/);
+  assert.match(report,/page → nend\.0 5\/5/);
+  assert.match(report,/choose → nprint\.0 5\/5/);
+  assert.match(report,/home → exit 5\/5$/);
 });

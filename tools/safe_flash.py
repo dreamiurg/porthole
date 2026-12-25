@@ -89,9 +89,9 @@ def find_port() -> str:
     return ports[0]
 
 
-def nvs_string(nvs: bytes, namespace: str, key: str) -> str | None:
-    """A live string or blob value from an ESP-IDF NVS (v2) partition image, or None."""
-    entries = []  # (page sequence, slot, ns index, type, key, raw entry, following bytes)
+def nvs_entries(nvs: bytes) -> list[tuple]:
+    """The live entries of an ESP-IDF NVS (v2) partition image: (page sequence, slot, ns index, type, key, raw entry, following bytes)."""
+    entries = []
     for pg in range(len(nvs) // PAGE):
         page = nvs[pg * PAGE : (pg + 1) * PAGE]
         seq = struct.unpack_from("<I", page, 4)[0]
@@ -104,6 +104,12 @@ def nvs_string(nvs: bytes, namespace: str, key: str) -> str | None:
             if state == 2 and sound:
                 entries.append((seq, i, e[0], e[1], e[8:24].split(b"\0")[0], e, page[96 + i * 32 :]))
             i += span if state != 3 else 1
+    return entries
+
+
+def nvs_string(nvs: bytes, namespace: str, key: str) -> str | None:
+    """A live string or blob value from an NVS partition image, or None."""
+    entries = nvs_entries(nvs)
     ns = {e[4]: e[5][24] for e in entries if e[2] == 0 and e[3] == 0x01}.get(namespace.encode())
     best = None
     for seq, i, nsi, typ, k, e, rest in entries:

@@ -8,7 +8,7 @@ with no physical buttons. Players are kids of 5 to 11.
 | `apps/porthole/` | The firmware, its simulator and every game. Read its `AGENTS.md`, then the game's own. |
 | `platform/` | The PlatformIO base every app builds on. A change here affects all of them. |
 | `hardware/` | Printed case and wheel. |
-| `docs/` | `hardware.md` (board, pins, round glass), `new-app.md`, approved designs. |
+| `docs/` | `architecture.md` (the layers), `hardware.md` (board, pins, round glass), `new-app.md`, approved designs. |
 | `tools/` | Repo tooling: release, flashing, privacy check, screenshot gallery. |
 
 Each brief is an `AGENTS.md` with a `CLAUDE.md` symlink beside it (`ln -s AGENTS.md CLAUDE.md`). A brief holds only
@@ -59,9 +59,8 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 The `ship` skill has the steps. The gates:
 
 - **Done means reviewed.** `/simplify`, then `/code-review`, every real finding fixed. Green CI is not a review.
-- **Game design and visuals.** Follow [game-review](.claude/skills/game-review/SKILL.md) at the idea, playable
-  sequence and final build stages as applicable. Use separate critics for the idea and for what players see.
-  Give the latter only the audience, `game-continuity` and ordered player-visible evidence. Fix and retest.
+- **Game design and visuals.** Follow the `game-review` skill at the idea, the playable sequence and the final build,
+  with separate critics for the idea and for what players see.
 - **Done means played.** Any change to gameplay or UI is played on the final build by an independent `playtester`, as
   its audience would, through visible controls only. Keep first play independent of both critiques. New games and
   major changes require a fresh, source-free first play. Bots, scripts and your own run do not count.
@@ -77,8 +76,7 @@ The `ship` skill has the steps. The gates:
 
 ## Skills and agents
 
-Skills in `.claude/skills/` hold the procedures. Use `feature`, `game-design`, `art`, `content`, `game-review`,
-`game-continuity`, `game-telemetry`, `kid-news`, `playtest`, `tour`, `flash` and `ship`.
+Skills in `.claude/skills/` hold the procedures; each one's description says when to use it.
 
 Each agent needs a fresh perspective. The `game-critic` reviews the idea or visible sequence, the `playtester`
 plays without knowing the design, and the `reviewer` reads the diff cold and cannot edit.

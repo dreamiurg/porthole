@@ -14,7 +14,7 @@ tmp=$(mktemp -d)
 apt-get update -qq && apt-get install -y -qq zlib1g-dev libsdl2-dev shellcheck >/dev/null || echo "apt install failed"
 
 # Python modules `make -C apps/porthole check/ci` imports directly (same set as CI's porthole job).
-python3 -m pip install -q --break-system-packages pillow fonttools==4.61.1 'gcovr>=8.3' lizard==1.21.0 || echo "pip install failed"
+python3 -m pip install -q --break-system-packages pillow==13.0.0 fonttools==4.61.1 gcovr==8.8 lizard==1.21.0 || echo "pip install failed"
 
 # pre-commit, plus every hook environment, so the first commit in a session doesn't build them.
 (uv tool install -q pre-commit \

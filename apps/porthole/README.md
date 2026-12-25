@@ -135,10 +135,13 @@ Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 ## The Wrong Island
 
 Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe and follow
-the clues to the right island. Each player’s progress stays on the board. Only the art,
+the clues to the right island. Choose **II · Iceland** on the title or in the menu
+to start [The Captain’s First Trip](docs/one-more-night/captain.md). Return via the
+journal, **Title screen**, then **Portugal**. Each chapter keeps its place on the
+board for each player. Only the art,
 animation and touch maps need the microSD card.
 
-Insert a writable **FAT32 microSD** with at least **12 MB free**. With Wi-Fi set up
+Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
 from GitHub, checks the copy on the card and opens the chapter automatically.
 Later visits work offline. A new edition needs space for another copy. The board
@@ -471,9 +474,9 @@ For normal use, prefer Wi-Fi time sync in Clock.
 
 ```bash
 make check      # content fits its pixel boxes, sprites are current, -Werror build, pet and shell self-tests (seconds)
-make playtest   # 17 scripted playthroughs, a UI audit (target size, bezel, overlap, contrast), chaos monkeys under ASan
+make playtest   # scripted playthroughs, a UI audit (target size, bezel, overlap, contrast), chaos monkeys under ASan
 make ci         # lint + coverage + monkey playtests: what CI runs for this app, minus the firmware build
-make coverage   # line coverage of os/, shell/ and games/ -> build/coverage/coverage.xml (needs gcovr, or uvx)
+make coverage   # line coverage of os/, shell/, games/ and addons/ -> build/coverage/coverage.xml (needs gcovr, or uvx)
 ```
 
 The playtest report lands in `build/playtest/report.md`, with contact sheets next to it if
@@ -489,7 +492,7 @@ Pillow is installed.
 | RTC | PCF85063 @ 0x51, set from build time on first boot, restored from the save if it stops |
 | Motion | QMI8658 accelerometer, I²C 0x6B (0x6A also probed), +-4 g, read every frame as screen-frame gravity |
 | Backlight | GPIO6 PWM; the launcher's sun sets the level while in use (100/65/40%); dims to 30% after 1 min idle (no touch, no move), off after 5 min (a tap or picking it up wakes it), off 20 s after bedtime |
-| Storage | NVS (`Preferences`): a 52-byte record per profile (v2, `porthole/p0`..`p3`) and one blob per profile per game (Pets Club: 156 bytes, `crago/s0`..`s3`), all with CRC. Pets Club's houses become profiles on the first Porthole boot |
+| Storage | NVS (`Preferences`): a record per profile and one blob per profile per game, all with a checksum. How they may change: [saves.md](docs/platform/saves.md) |
 | Serial | UART0 through the on-board CH343 USB bridge, 115200 baud |
 
 Rendering: two 480×480 RGB565 framebuffers in PSRAM feed internal SRAM bounce buffers for the panel DMA.
@@ -500,29 +503,10 @@ Day / evening / night are palette variants applied at flip time (always day once
 
 ## Layout
 
-```
-os/                shared, platform-independent runtime; os/api/ is what a game may use: renderer (gfx.cpp), input, palette, font
-shell/             who's playing, profiles, the launcher, rest screens, save migrations
-games/pets-club/   Pets Club: pet simulation (pet.cpp), screens (game.cpp), stories & words
-                   (content*.h), generated sprites (sprites.h), and its tools: pixel-art rig
-                   (art.py), content checker (check_content.py)
-games/biscuit/     Biscuit: rules and save (pet.h), screens (screens_*.cpp), stories, discoveries
-                   and adventures (content_*.h), generated scenes, pictures and fonts, and its
-                   tools: art (tools/art/, Node), font conversion, content checker
-games/marble-kick/ Marble Kick: tilt physics and levels (physics.*, levels.h, tune.h), save (save.h),
-                   its look drawn in code (render.*), pages (game.*)
-games/tilt-fc/     Tilt FC: match rules and AI (match.*, tune.h), save (save.h), its look drawn
-                   in code (render.*), pages (game.*), its font (fonts/, generated/fonts.h)
-firmware/          Waveshare board layer (board.cpp: display, touch, expander, RTC, buzzer, NVS)
-                   and the entry point (main.cpp: input, saves, idle dimming, serial commands)
-host/              SDL2 / headless simulator and the pet self-test
-tests/             playtest scenarios
-tools/             browser emulator, playtest runner
-```
+The folders, and which may use which: [docs/architecture.md](../../docs/architecture.md).
 
 Contributing, or pointing an AI agent at it? Read [AGENTS.md](AGENTS.md) first: it has the hard
-constraints (round screen, 32 colors, ASCII only, append-only saves, the pet never dies) and the
-workflows.
+constraints and points to the workflows.
 
 ## Credits
 

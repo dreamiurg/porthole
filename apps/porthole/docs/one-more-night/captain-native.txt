@@ -1,0 +1,335 @@
+sys telemetry
+profile Fern 7
+app island
+wait 1600
+tap 70 102
+wait 1100
+tap 80 130
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 51 121
+wait 1250
+tap 80 121
+wait 1250
+tap 80 130
+wait 1250
+tap 80 136
+wait 1250
+tap 80 131
+wait 1250
+tap 78 72
+wait 1250
+tap 50 61
+wait 1250
+tap 109 61
+wait 1250
+tap 50 61
+wait 1250
+tap 80 136
+wait 1250
+tap 18 77
+wait 1250
+tap 80 130
+wait 1250
+tap 54 41
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 39 84
+wait 1250
+tap 120 84
+wait 1250
+tap 80 84
+wait 1250
+tap 39 84
+wait 1250
+batches
+tap 80 136
+wait 1250
+tap 132 86
+wait 1250
+tap 109 112
+wait 1250
+tap 80 92
+wait 1250
+tap 103 44
+wait 1250
+tap 106 63
+wait 1250
+tap 129 112
+wait 1250
+tap 132 92
+wait 1250
+tap 109 66
+wait 1250
+tap 54 86
+wait 1250
+tap 31 89
+wait 1250
+tap 28 109
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 46 81
+wait 1250
+tap 46 81
+wait 1250
+tap 46 81
+wait 1250
+tap 46 107
+wait 1250
+tap 46 107
+wait 1250
+tap 72 107
+wait 1250
+tap 98 107
+wait 1250
+tap 98 107
+wait 1250
+tap 98 107
+wait 1250
+tap 98 81
+wait 1250
+tap 98 55
+wait 1250
+tap 98 55
+wait 1250
+tap 80 132
+wait 1250
+tap 80 136
+wait 1250
+tap 112 83
+wait 1250
+tap 80 132
+wait 1250
+tap 47 83
+wait 1250
+tap 80 132
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+batches
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 112 132
+wait 1250
+tap 99 103
+wait 1250
+tap 80 132
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 48 76
+wait 1250
+tap 54 114
+wait 1250
+tap 106 114
+wait 1250
+tap 111 76
+wait 1250
+tap 54 114
+wait 1250
+tap 80 136
+wait 1250
+tap 57 107
+wait 1250
+tap 80 133
+wait 1250
+tap 66 103
+wait 1250
+tap 60 129
+wait 1250
+tap 80 136
+wait 1250
+tap 45 97
+wait 1250
+tap 111 59
+wait 1250
+tap 80 132
+wait 1250
+tap 80 136
+wait 1250
+tap 71 57
+wait 1250
+tap 94 88
+wait 1250
+tap 80 133
+wait 1250
+tap 80 105
+wait 1250
+tap 99 134
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 112 123
+wait 1250
+tap 80 56
+wait 1250
+batches
+tap 47 123
+wait 1250
+tap 80 91
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 107 101
+wait 1250
+tap 134 101
+wait 1250
+tap 60 129
+wait 1250
+tap 80 136
+wait 1250
+tap 49 48
+wait 1250
+tap 80 85
+wait 1250
+tap 80 121
+wait 1250
+tap 110 48
+wait 1250
+tap 80 85
+wait 1250
+tap 45 121
+wait 1250
+tap 80 48
+wait 1250
+tap 80 85
+wait 1250
+tap 114 121
+wait 1250
+tap 80 127
+wait 1250
+tap 80 136
+wait 1250
+tap 50 111
+wait 1250
+tap 80 137
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 132
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 47 132
+wait 1250
+tap 112 132
+wait 1250
+tap 118 103
+wait 1250
+tap 42 103
+wait 1250
+batches
+tap 80 132
+wait 1250
+tap 112 83
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 80 136
+wait 1250
+tap 78 56
+wait 1250
+tap 74 133
+wait 1250
+tap 80 136
+wait 1250
+tap 80 79
+wait 1250
+tap 80 128
+wait 1250
+tap 80 136
+wait 1250
+tap 80 102
+wait 1250
+tap 56 61
+wait 1250
+tap 80 80
+wait 1250
+tap 26 38
+wait 1250
+tap 80 54
+wait 1250
+tap 80 131
+wait 1250
+batches

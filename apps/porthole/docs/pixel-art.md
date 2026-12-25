@@ -109,7 +109,8 @@ Every game: its own fixed palette (root rule 7), named in one place (its art too
 
 Generated pictures imitate pixel art without a real grid: uneven pixel sizes, soft edges, thousands of colours, half
 transparent backgrounds. Every one goes through a converter in its game, never straight in: Pets Club's
-`tools/covers.py` and `tools/pictures.py`, Spooky's `tools/gpt_art.py`, Rally's `tools/pictures.py`.
+`games/pets-club/tools/covers.py` and `pictures.py`, Spooky's
+`games/pumpkin-hide-seek/tools/gpt_art.py`, Rally's `games/racing/tools/pictures.py`.
 
 1. Brief with numbers: the size in art pixels, the palette's hex values, the light direction, the outline rule, a
    flat key colour behind it.
