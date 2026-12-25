@@ -97,8 +97,8 @@ class Game final : public App {
   Card northPrediction() const;
   void showNorth(Card overlay, const char* via);
   // How long a second tap in the same place is ignored. Photo is longest: its Continue replaces the shutter.
-  static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600;
-  bool repeated(const Input&, Command) const;
+  static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, LEAVE = 800;
+  bool repeated(const Input&, Command);
   void remember(const Input&, Command, uint32_t wait = SAME_PAGE);
   void northTap(Command);
   void northPress(const Input&, Command);
@@ -109,11 +109,17 @@ class Game final : public App {
   void northInput(const Input&);
   void northPlay(const Input&);
   bool northMap(const Input&);
+  bool duckShow(const Input&);
+  void turnPage(const Input&);
+  void drawNorthPlay(uint32_t elapsed) const;
   void drawNorth() const;
   Command pressed_ = Command::None, lastKey_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
-  bool forward_ = false;
+  bool forward_ = false, echoed_ = false;
+  bool skips_ = false;       // this touch only hurried the ducks
+  uint32_t arrives_ = 0;     // when their swim ends
+  uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
   uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0, guard_ = 0;
   int tapX_ = -100, tapY_ = -100;

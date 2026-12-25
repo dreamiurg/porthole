@@ -138,6 +138,12 @@ class Gauge {
 
  private:
   int newest() const { return (head_ + n_ - 1) % POINTS; }
+  // The full can be learned under the glass's load (4065 mV lit is 4100 dark), so a reading in the dark or idle-dimmed
+  // is over it only when it is over the usual one too: a full cell off the charger kept the bolt for hours of sleep.
+  static constexpr uint8_t PICKED = 40;   // the softest brightness a player picks: the full was learned at its like
+  bool overFull(uint16_t mv) const {
+    return mv >= (level_ < PICKED && base_ < FULL_DEFAULT_MV ? FULL_DEFAULT_MV : base_) + ABOVE_MV;
+  }
   bool charge() const { return charging_ || powered_; }
   void settle(uint32_t utc, uint16_t mv) {
     const uint16_t lit = level_ < 100 ? mv - JUMP_MV : mv;   // dimmed or dark reads higher, with no charger
@@ -221,7 +227,7 @@ class Gauge {
   // Unplugged while asleep, or charging unconfirmed (unsure_) and no rise across a sleep a charge lifts tens of mV
   // (unless it finished: filled(), below).
   bool pulled(uint32_t gap, int dv, uint16_t mv) const {
-    const bool flat = unsure_ && !level_ && gap >= (uint32_t)TREND_MIN * 60 && noRise(dv, mv >= base_ + ABOVE_MV);
+    const bool flat = unsure_ && !level_ && gap >= (uint32_t)TREND_MIN * 60 && noRise(dv, overFull(mv));
     return dv <= -UNPLUG_MV || (flat && !filled(gap, dv, mv));
   }
   // Long enough on the charger to have finished, and resting near the full: the ETA6098's 1 A fills the 2000 mAh cell
@@ -255,9 +261,10 @@ class Gauge {
   // the full: the charger holds it.
   void finished(uint32_t utc, uint16_t mv) {
     fromBoot_ = false;
-    if (mv >= base_ + ABOVE_MV) { shown_ = higher(shown_, 99); return; }
+    if (overFull(mv)) { shown_ = higher(shown_, 99); return; }
     setCharging(false, utc); shown_ = 100;
-    if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
+    if (mv >= base_ + ABOVE_MV) full_ = base_;   // learned lit (overFull()): it stays the full for the lit readings
+    else if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
     else if (mv < base_) full_ = mv;
   }
   void plug(uint32_t utc, int lift) {
@@ -313,7 +320,7 @@ class Gauge {
   // ends the charge. A window across a brightness step (load()) decides nothing.
   static constexpr int STOP_MV = 30;
   void trend(uint32_t utc) {
-    const bool above = last_ >= base_ + ABOVE_MV;   // the charger's: no slow fall ends it, only its stop step
+    const bool above = overFull(last_);   // the charger's: no slow fall ends it, only its stop step
     int then = pointAgo(utc, TREND_MIN);
     if (then >= 0 && at_[then] <= loadAt_) then = -1;   // a backlight step in the window: one half only, not a trend
     const int mid = pointAgo(utc, TREND_MIN / 2);

@@ -114,6 +114,7 @@ Non-goals:
     the charger. A full cell left asleep on it sags tens of mV before the wake (4047 mV after 10 h on 2026-12-01), so
     this reading is the full until the next charge starts; it is learned for good (NVS) only when over the learned one,
     never lower (4030 to 4200 mV; 4050 before). Over the full by 25 mV or more, the charger still holds it: 99 %.
+    What counts as over a full learned with the screen lit is under Calibration; such a full stays as learned.
   - Charging otherwise: up toward the voltage less the lift, no faster than the charger could fill it.
   - Not charging: the lower of the percent before and the resting reading's; the resting reading starts the 20 minutes.
   - For 2 minutes the screen lights up and the radio rejoins: no jumps and no points. A reading 30 mV over the wake's
@@ -150,7 +151,8 @@ Non-goals:
   over its own full): the bolt stays through the taper's drift, which the slow-fall rule read as a discharge (the bolt
   went off 8 minutes early on 2026-11-28). This replaced the fixed 4.17 V float rule, a voltage this board never
   reaches. While charging the percent stops at 99; it goes to 100 when the charger finishes (its voltage reads high
-  under charge).
+  under charge). A full learned with the screen lit is ~40 mV under the same cell in the dark, so a dark or idle-dimmed
+  reading must also be 25 mV over 4100: a full cell off the charger kept the bolt through hours of sleep before.
 - **The scale** (`Calibration::scale`, `mv = raw * scale / 10000`, +-3 %) now comes only from a meter: serial `B<mV>`
   with the cell's voltage measured now. `B0` drops the meter's scale and the learned full. An older build learned a
   scale from a 4.20 V plateau the charger never reaches; a scale not from a meter resets to 10000 on boot.

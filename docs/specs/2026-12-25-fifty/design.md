@@ -1,0 +1,144 @@
+# Fifty: find the states on a globe you can drag
+
+Approved by the maintainer on 2026-12-25. Working title and save namespace: `fifty`. Sketches: `states-f1.png` to
+`states-f5.png` beside this file (drawn from real map data; they show the idea and the layout, not the final art).
+
+## The idea
+
+The glass shows the United States on the same turning globe as Whereabouts, but close: about a third of the lower 48
+states is on the glass at a time, and the kid drags the map around with a finger. The game names a state on a road
+sign, shows a shape, gives a clue or sends the kid on a road trip, and the kid answers by tapping states. Every state
+found leaves one true fact and a licence plate on a plate wall.
+
+A round is five questions and takes two to three minutes. Nothing is timed and a miss costs nothing. For kids of 6 to
+11; the shape game works before a kid reads well.
+
+## Decisions
+
+1. Its own game in the launcher, on the shared globe that Whereabouts uses. Not a second map inside Whereabouts.
+2. State shapes, not state flags. Many state flags look alike at stamp size; shapes are what kids remember, and they
+   are cut from the map, so they need no extra art.
+3. The map is close and it pans (the maintainer's change to the proposal, so that small states are easier to touch).
+4. Its own look: road signs. A green sign asks, a yellow sign hints. It shares no palette with Whereabouts or
+   The Wrong Island.
+5. Everything in Whereabouts' design about the nameless land on the shared map, about facts and about a miss applies.
+
+## Four ways to play
+
+- **Find it.** A green road sign names a state and the kid taps it. A miss walks the Whereabouts ladder: a yellow
+  sign names what was tapped and shows which way to drag, then the map turns to the state, then the state glows.
+  Every question ends with the state found and its fact shown.
+- **Whose shape?** A shape is shown and three states on the glass light up; the kid taps the one it belongs to. Or one
+  state is lit and the kid picks its shape out of three. The three lit states always fit in one view. Look-alikes
+  (Colorado and Wyoming, and any other pair the build's by-eye check finds) are never offered against each other.
+- **Mystery state.** A clue, with two more behind it that get easier, then the kid finds the state. A kid who needs
+  all three still finds it and still gets the fact.
+- **Road trip.** A sign gives a start and a goal, such as Washington to Texas. A small car sits in the start state and
+  the kid drives it by tapping a state that touches the one the car is in. Only neighbours light up, so there is no
+  wrong tap, only longer and shorter ways. The map follows the car, and while the goal is off the glass a small sign on
+  the rim points to it. On arrival the game says how many states were crossed and what the shortest way is, and shows
+  the goal state's fact. Alaska and Hawaii touch no other state, so no trip goes there.
+
+## The map
+
+- **Play scale.** Twice as close as a view that fits the lower 48 (the sketches use 4.9 times the globe's normal size,
+  centred near 39 N, 96 W to start). One pixel is about 5.5 km.
+- **Dragging.** A finger drags the map around the globe, the same move as turning the globe in Whereabouts. Canada and
+  Mexico are there, dim, and a tap on them gets a hint like any other miss.
+- **The big picture.** Each round opens on the whole country for about a second and then glides in to the play scale.
+- **Small states.** At the play scale 40 of the 50 states hold a circle of 35 px or more (a fingertip is about 55 px),
+  and with the near-is-good-enough rule from Whereabouts they need no zoom. Measured from the sketch's map, widest
+  circle inside each: Rhode Island 8 px, Delaware 9, Massachusetts 15, Connecticut 16, Maryland 16, New Jersey 17,
+  Hawaii 18, Vermont 20, New Hampshire 23. Hawaii stands alone in the ocean, so a near tap counts. For the other eight,
+  a tap among them brings the map about three times closer and the kid picks there; a button zooms back out.
+- **Alaska and Hawaii are where they really are**, at their real size, not in boxes by Mexico. The kid drags there, or
+  the game turns the map for them.
+- **Washington, D.C.** is a star on the map, named when tapped. It is not a state and gets no plate. Territories can
+  come later as their own pack.
+- These numbers are starting values. The build measures how often a first tap finds each state, as Whereabouts did,
+  and tunes them in playtests.
+
+## Packs
+
+The country opens in steps. A pack opens when about two thirds of the one before is found.
+
+1. Ten states everyone has heard of: Alaska, Hawaii, California, Texas, Florida, Washington, New York, Michigan,
+   Colorado, Arizona.
+2. The West (7): Oregon, Nevada, Idaho, Montana, Wyoming, Utah, New Mexico.
+3. The Midwest (11): Ohio, Indiana, Illinois, Wisconsin, Minnesota, Iowa, Missouri, North Dakota, South Dakota,
+   Nebraska, Kansas.
+4. The South (12): Virginia, West Virginia, North Carolina, South Carolina, Georgia, Kentucky, Tennessee, Alabama,
+   Mississippi, Arkansas, Louisiana, Oklahoma.
+5. The Northeast and the small ones (10): Maine, Pennsylvania, New Hampshire, Vermont, Massachusetts, Connecticut,
+   New Jersey, Maryland, Delaware, Rhode Island.
+
+All 50 are written and checked from the start. Whether pack 5 is open in the first release is decided when the
+screens are built, from the first-tap measure and from feedback on Whereabouts on a real board.
+
+## Facts
+
+The Whereabouts rules apply unchanged: every fact has a source on file, it can be checked, a seven-year-old can
+picture it, records carry a date, people write them, no wars and no politics. One more for states: **a nickname is
+checked against reality before it becomes a fact** (Georgia is the Peach State, but California grows far more
+peaches).
+
+Each state has two facts and three clues that go from hard to easy. The candidate facts in the proposal were matched
+to search results only; the build reads each source itself.
+
+Neighbour facts come from the map: Tennessee and Missouri each touch eight states, Maine touches one.
+
+## What keeps kids coming back
+
+- **The plate wall.** Every state found puts its licence plate on the wall, with its fact to read again. A state found
+  on the first tap gets a gold frame. The first page shows how many of the 50 are found and how the West, Midwest,
+  South and Northeast are filling up.
+- **Road trip of the day.** One trip picked from the date, from the open packs, so two kids on two boards get the same
+  one and can compare routes. Missing a day loses nothing: no streaks.
+- **States come back.** A state that needed the glow or all three clues returns sooner than one found at once. Each
+  profile has its own wall and its own pace. The Whereabouts rule for new places a round applies.
+
+## Rules the build must hold
+
+- Which states touch is computed from the map and checked by a test against known counts. States that meet only at a
+  corner (Arizona and Colorado, Utah and New Mexico) are not neighbours, and neither are states that meet only across
+  water.
+- States are saved by position: append-only after the first release. About 30 bytes a profile, in the second save
+  store.
+- No network use. Nothing about a kid leaves the board. Usage stats use only events and fields already listed in
+  `docs/network.md`.
+
+## How we will know it works
+
+From the usage numbers already collected, as totals only:
+
+- Most rounds and most road trips that start are finished.
+- Six to eight questions in ten are found on the first or second tap.
+- Kids open it again on another day, and plate walls keep growing in the second week.
+
+## Build order
+
+1. What needs no globe: the state map data and the tool that makes it, shapes and the neighbour table; the rules of a
+   round, of Road trip and of the picker; the plate-wall save; facts and clues for all 50 states with their ledger.
+2. The screens, once the shared globe from Whereabouts is on main. The globe needs two things it does not have yet: a
+   second layer that tells states apart inside one country, and scales up to about 15 times its normal size. Nobody
+   has measured its speed there.
+
+## Settled while building step 1
+
+- **Map data.** Census Bureau cartographic boundaries of 2025, 1:5,000,000, public domain. Kept as runs of cells, a
+  thirtieth of a degree each (2 px at three times the play scale), Alaska a fifteenth: 31 KB. A shape for every state,
+  96 px on its longer side: 10 KB.
+- **Neighbours.** Two states touch when their outlines share a piece of border. New Jersey and Delaware do, for a few
+  miles of land on the Delaware's east bank.
+- **Look-alikes**, by eye: Colorado, Wyoming, both Dakotas, Kansas and Pennsylvania; Alabama and Mississippi; Vermont
+  and New Hampshire; Virginia and Kentucky; Arkansas and Missouri.
+- **Packs open** at 7, 5, 8 and 8 finds in the pack before.
+- **Whose shape? on the map** needs two more open states around the asked one. Alaska, Hawaii and any state that has
+  none yet (Florida and New York in the first pack) get the other way round: pick the shape out of three.
+- **Small states.** A tap within 26 px of one of the eight looks closer first, unless it is right on the asked state or
+  more than 5 degrees from it. On a road trip only lit states count, and a tap right on a small one is taken as meant.
+- **Road trips** are 3 to 7 borders long on the shortest way and may cross states that are not open yet. Arriving puts
+  the goal's plate on the wall without a gold frame, since the map lit the way.
+- **Road trip of the day** depends on the date and the open packs: two kids get the same one when the same packs are
+  open for both.
+- **The save** is 56 bytes a profile, with room for more places than fifty.
