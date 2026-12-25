@@ -225,6 +225,20 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
   assert.match(pages.madalena.body,/story starts in Lisbon/);
   assert.equal(pages.madalena.options.map(([,to])=>to).join(),'@lisbon,ferry');
   travel(trip,'horta');
+  assert.match(scenes(trip).horta.body,/story starts in Lisbon/);
+  assert.equal(scenes(trip).horta.options[0][0],'Start the story');
+  const reading=start();
+  reading.pages.arrival=2;
+  for (const page of ['menu','globe','atlantic']) follow(reading,page);
+  for (const port of ['madalena','horta']) {
+    travel(reading,port);
+    const page=scenes(restore(JSON.stringify(reading)))[port];
+    assert.match(page.body,/middle of our story/);
+    assert.equal(page.options[0].join(),'Back to the story,@lisbon');
+  }
+  travel(reading,'lisbon');
+  assert.equal(reading.pages.arrival,2);
+  travel(trip,'horta');
   travel(trip,'lisbon');
   assert.equal(trip.scene,'arrival');
   assert.equal(trip.clues.length,0);

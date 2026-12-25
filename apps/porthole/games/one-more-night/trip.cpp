@@ -19,6 +19,16 @@ bool Trip::valid() const {
 unsigned Trip::marks() const {
   return has(LETTER) + has(TILE) + (has(WHALE) || has(SUN)) + has(WALL) + has(GIFT);
 }
+static bool overStory(Scene s) {
+  return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
+}
+// A page of the opening to go back to, past the title.
+bool Trip::inOpening() const {
+  for (int i = 0; i < depth; ++i)
+    if (trail[i].place == S::Lisbon && !overStory(trail[i].scene) && (trail[i].scene != S::Arrival || trail[i].page))
+      return true;
+  return false;
+}
 bool Trip::contains(Scene s) const {
   if (at.scene == s) return true;
   for (int i = depth - 1; i >= 0 && trail[i].place == at.place; --i)
@@ -45,7 +55,7 @@ unsigned Trip::goal() const {
 }
 
 Card Trip::album(bool replay) const {
-  if (at.scene == S::Menu) return replay ? C::ReplayMenu : C::Menu;
+  if (at.scene == S::Menu) return replay ? C::ReplayMenu : has(LETTER) ? C::Menu : C::MenuEarly;
   if (at.scene == S::Reset) return C::Reset;
   if (!at.page) {
     unsigned lead = goal();
@@ -66,12 +76,12 @@ Card Trip::town() const {
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:
-      if (!has(TILE)) return has(LETTER) ? C::PicoLetter : C::PicoEarly;
+      if (!has(TILE)) return has(LETTER) ? C::PicoLetter : inOpening() ? C::PicoOpening : C::PicoEarly;
       return plus(C::Pico, at.page);
     case S::Deckhand: return C::Crew;
     default: break;
   }
-  if (!has(TILE)) return has(LETTER) ? C::HortaLetter : C::HortaEarly;
+  if (!has(TILE)) return has(LETTER) ? C::HortaLetter : inOpening() ? C::HortaOpening : C::HortaEarly;
   const auto base = has(WALL) ? C::HortaDone : has(SUN) ? C::HortaWall : has(WHALE) ? C::HortaWindow : C::Horta;
   return plus(base, at.page);
 }
@@ -141,9 +151,6 @@ void Trip::push() {
 }
 void Trip::next() {
   if (at.page < (at.scene == S::Arrival ? 5 : 1)) ++at.page;
-}
-static bool overStory(Scene s) {
-  return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
 }
 void Trip::resume() {
   do at = depth ? trail[--depth] : Position{at.place, at.place, 0};

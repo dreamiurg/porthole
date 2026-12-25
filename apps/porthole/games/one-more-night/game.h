@@ -41,6 +41,7 @@ struct Trip {
  private:
   void push();
   void returnToLisbon();
+  bool inOpening() const;
   bool revisit(Scene scene);
   Card town() const;
   Card album(bool replay) const;

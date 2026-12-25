@@ -87,8 +87,12 @@ const chapter = {};
     if (s.tiles.every((turns,i) => turns===0 && s.order[i]===i)) record(s,'tile');
   }
   // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
+  const overStory = id => ['menu','journal','globe','atlantic','islands'].includes(id);
+  // A stop in Lisbon with a page past the title is one to go back to.
+  const inOpening = ({place,scene,trail,pages}) => place==='lisbon' &&
+    [...trail,scene].some(id=>!overStory(id) && (id!=='arrival' || pages.arrival));
   function returnToLisbon(s) {
-    const there = () => s.place==='lisbon' && !['menu','journal','globe','atlantic','islands'].includes(s.scene);
+    const there = () => s.place==='lisbon' && !overStory(s.scene);
     while (!there()) {
       if (s.place==='lisbon' && s.trail.length) s.scene=s.trail.pop();
       else if (s.stops.length) Object.assign(s,s.stops.pop());
@@ -278,9 +282,17 @@ const chapter = {};
     };
   }
 
+  // Before the tile the islands are a detour. They say where the story is and lead back to that page.
+  function detour(s) {
+    if (s.clues.includes('letter')) return ['“We forgot to visit the tile shop in Lisbon.”','Return to Lisbon'];
+    if (s.stops.some(inOpening)) return ['“We were in the middle of our story in Lisbon.”','Back to the story'];
+    const [place,trip]=s.place==='horta' ? ['Horta','visit the harbour'] : ['Pico','take the ferry'];
+    return [`“Welcome to ${place}! Our story starts in Lisbon, but we can ${trip} first.”`,'Start the story'];
+  }
+
   function islandScenes(s) {
     const has = id => s.clues.includes(id);
-    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Pico! Our story starts in Lisbon, but we can take the ferry first.”';
+    const [early,start] = detour(s);
     const crossing = [['Board the ferry','ferry','ferry','Ferry'],['Read the chart','islands','chart','Chart']];
     return {
       madalena: {
@@ -288,7 +300,7 @@ const chapter = {};
         body:has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
           : early,
         options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']]
-          : [[has('letter')?'Return to Lisbon':'Start the story','@lisbon'],['Board the ferry','ferry']],
+          : [[start,'@lisbon'],['Board the ferry','ferry']],
       },
       deckhand: {
         art:'clues:1', title:'The deckhand', crop:34,
@@ -306,7 +318,7 @@ const chapter = {};
   function hortaScenes(s) {
     const has = id => s.clues.includes(id);
     const needsWindow = goal(s)==='window';
-    const early = has('letter') ? '“We forgot to visit the tile shop in Lisbon.”' : '“Welcome to Horta! Our story starts in Lisbon, but we can visit the harbour first.”';
+    const [early,start] = detour(s);
     return {
       horta: {
         art:'coast:0', title:'Horta · Faial', hint:has('mural')?'See our whale':has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
@@ -314,7 +326,7 @@ const chapter = {};
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
           : '“We need a sunrise photo from the striped balcony. Want to spot our whale by boat first?”',
-        options:!has('tile') ? [[has('letter')?'Return to Lisbon':'Start the story','@lisbon'],['Visit the harbour','harbour']] :
+        options:!has('tile') ? [[start,'@lisbon'],['Visit the harbour','harbour']] :
           [['Hotel balcony','balcony','balcony','Balcony'],['Skipper’s boat','boat','boat','Boat'],['Harbour wall','harbour','wall','Wall']],
       },
       boat: {

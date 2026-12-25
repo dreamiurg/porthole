@@ -477,7 +477,7 @@ void earlyTravel() {
   Trip t;
   CHECK(t.valid() && t.goal() == 0);
   t.back();
-  CHECK(t.card() == C::Menu);
+  CHECK(t.card() == C::MenuEarly);
   t.depth = 0;  // An old menu bookmark may no longer have a parent screen.
   CHECK(t.goal() == 0);
   t.back();
@@ -498,6 +498,16 @@ void earlyTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 1 && !t.contains(S::Harbour));   // the story begins
   t.back();
   CHECK(t.card() == C::Cover);
+  t.next();
+  for (auto port : {S::Horta, S::Madalena}) {   // from a page of the opening, the ports lead back to it
+    t.go(S::Menu);
+    CHECK(t.card() == C::MenuEarly);
+    t.travel(port);
+    CHECK(t.card() == (port == S::Horta ? C::HortaOpening : C::PicoOpening));
+    t.travel(S::Lisbon);
+    CHECK(t.at.scene == S::Arrival && t.at.page == 1);
+  }
+  t.back();
   t.go(S::Favor);
   t.travel(S::Horta);
   CHECK(t.goal() == 5 && t.card() == C::HortaLetter);

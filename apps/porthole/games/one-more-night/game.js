@@ -127,7 +127,7 @@
     const grid=node(panel,'div','grid');
     action(grid,'Globe','globe','','world');
     action(grid,'Journal','journal','','book');
-    action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
+    if (pausedTrip || has('letter')) action(panel,pausedTrip?'End replay':'Replay story',replay,'center-action');
     node(panel,'p','saved',persistent?'':'Session only');
     corners(false,'');
   }
