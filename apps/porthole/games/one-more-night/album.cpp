@@ -207,11 +207,14 @@ struct Album::Work {
       if (!album->splice(p, scratch, &oom)) fail(oom ? MEMORY : DAMAGE);
     } else if (!packed565::decode({p.w, p.h, p.packed, p.block->size}, p.dst, &oom)) fail(oom ? MEMORY : DAMAGE);
   }
-  void readAll() {
-    uint8_t* into = album->buffer_.get();
-    // A piece that prefetch() has read already sits in one half. Keep clear of it.
+  // A piece that prefetch() has read already sits in one half. Read into the other.
+  uint8_t* room() const {
+    uint8_t* half = album->buffer_.get();
     const uint8_t* held = plan->pieces[from].packed;
-    if (held && held < into + MAX_BLOCK) into += MAX_BLOCK;
+    return held && held < half + MAX_BLOCK ? half + MAX_BLOCK : half;
+  }
+  void readAll() {
+    uint8_t* into = room();
     for (unsigned i = from; i < to && !fault; ++i) {
       Piece& p = plan->pieces[i];
       // What is asked for last comes first, so a late page does not ask for its motion after its touch map.
@@ -279,11 +282,7 @@ void Album::prefetch() {
     auto& w = *static_cast<Work*>(ctx);
     if (part) {
       for (unsigned i = w.from; i < w.to && !w.fault; ++i) w.unpack(i, part);
-    } else if (w.to < w.plan->count) {
-      uint8_t* into = w.album->buffer_.get();
-      const uint8_t* held = w.plan->pieces[w.from].packed;   // in one half, so read into the other
-      w.read(w.to, held && held < into + MAX_BLOCK ? into + MAX_BLOCK : into);
-    }
+    } else if (w.to < w.plan->count) w.read(w.to, w.room());
   }, &work);
   if (work.good()) { p.done = work.to; return; }
   // Trouble in the extra layer leaves the picture itself worth keeping.
@@ -365,6 +364,25 @@ bool Album::wait(Plan p, Card card) {
   late_ = true;
   return taps && targets(page_) && !(extra && (card == Card::Paint || card == Card::Compare));
 }
+// The plan for a page: the one made ahead, what is left of a late one, or a new one.
+bool Album::begin(Plan& p, const Entry& e) {
+  if (ahead_.entry == &e) {
+    p = std::move(ahead_);
+    if (!current_) {   // late, and its picture is on the glass
+      Pixels extra = std::move(p.page.extra);
+      p.page = std::move(page_);
+      p.page.extra = std::move(extra);
+    }
+  }
+  ahead_ = {};   // a wrong guess goes before the right page needs its memory
+  return p.entry || plan(p, e, std::move(page_));
+}
+// The extra layer may copy strips of the picture, so that one is whole first.
+bool Album::fill(Plan& p, Card card) {
+  if (!unpack(p, p.own)) return false;
+  if (p.late && card != Card::Paint) p.dropExtra();   // text and buttons before the picture alone
+  return unpack(p, p.count);
+}
 bool Album::readCard(Card card, bool preview) {
   damaged_ = late_ = false;
   ground::forget();
@@ -372,16 +390,7 @@ bool Album::readCard(Card card, bool preview) {
   const Entry& e = entry(card);
   Pixels art = sameArt(e) ? std::move(page_.extra) : nullptr;
   Plan p;
-  if (ahead_.entry == &e) {
-    p = std::move(ahead_);
-    if (!current_) {   // the rest of a late page
-      Pixels extra = std::move(p.page.extra);
-      p.page = std::move(page_);
-      p.page.extra = std::move(extra);
-    }
-  }
-  ahead_ = {};   // a wrong guess goes before the right page needs its memory
-  if (!p.entry && !plan(p, e, std::move(page_))) return false;
+  if (!begin(p, e)) return false;
   const Layer extra = layer(card, e, preview);
   if (!extra.shown || art) {
     p.dropExtra();
@@ -390,10 +399,7 @@ bool Album::readCard(Card card, bool preview) {
     page_.extra.reset();   // both at once may not fit
     if (!planExtra(p, card)) return false;
   }
-  // The extra layer may copy strips of the picture, so that one is whole first.
-  if (!unpack(p, p.own)) return false;
-  if (p.late && card != Card::Paint) p.dropExtra();   // text and buttons before the picture alone
-  if (!unpack(p, p.count)) return false;
+  if (!fill(p, card)) return false;
   if (p.late) return wait(std::move(p), card);
   if (!settle(p.page, e)) return false;
   if (extra.slot) *extra.slot = extra.id;  // Only a successfully opened page owns this preview.

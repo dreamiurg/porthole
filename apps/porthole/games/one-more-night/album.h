@@ -83,6 +83,8 @@ class Album {
   bool readCard(Card, bool preview);
   bool openPack();
   bool fetch(uint32_t offset, void* dst, uint32_t bytes);
+  bool begin(Plan&, const Entry&);
+  bool fill(Plan&, Card);
   bool wait(Plan, Card);
   bool readIndex();
   bool compactIndex(uint32_t crc);
