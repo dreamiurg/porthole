@@ -670,7 +670,16 @@ static void riverRules() {
   assert(voyage(3, "4W5W6W7").arrived());
   assert(voyage(3, "4W5W65").at == 6 && voyage(3, "4W5W65").kits() == 3);  // nobody aboard is put back
   assert(voyage(4, "2").arrived() && voyage(4, "2").kits() == 3);
-
+  // A tap on the sand or the bridge itself is a try too.
+  for (int board = 1; board <= 3; ++board) {
+    const River start = voyage(board, board == 3 ? "2" : "");
+    for (const Link& k : reach(start).links) {
+      if (!k.block || k.a != start.at) continue;
+      River r = start;
+      riverTap(r, {0, k.x, reach(r).pools[k.a].bed - 10});
+      assert(r.to == k.b);
+    }
+  }
 }
 
 static void riverTurns() {
@@ -689,7 +698,6 @@ static void riverTurns() {
   riverTap(r, {0, 80, 118});
   riverTap(r, {0, 32767, -32768});
   assert(!memcmp(&before, &r, sizeof r));
-
 }
 
 static void riverMarks() {

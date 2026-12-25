@@ -111,15 +111,18 @@ static bool sails(const River& r, int pool) {
   return between(r, r.at, pool) && map.pools[pool].bed >= map.pools[r.at].bed && (r.at < map.baby || pool > r.at);
 }
 
-// The nearest pool that touches this one. Around the house itself means stay.
+// The nearest pool on that side, so a tap on what is in the way goes for it. On the house itself means stay.
 static void steerTo(River& r, Touch tap) {
   if (r.at != r.to || tap.y < 28 || tap.y > 112) return;
   const auto& p = reach(r).pools;
   const auto far = [&](int i) { return abs(tap.x - p[i].x) + abs(tap.y - (p[i].bed - 14)); };
-  int best = r.at;
+  const Pool here = p[r.at];
+  const auto toward = [&](Pool a) { return (tap.x - here.x) * (a.x - here.x) + (tap.y + 14 - here.bed) * (a.bed - here.bed) > 0; };
+  if (far(r.at) < 12) return;
+  int best = 0;
   for (int i = 1; i <= reach(r).last; ++i)
-    if (sails(r, i) && far(i) < far(best)) best = i;
-  if (best == r.at) return;
+    if (sails(r, i) && toward(p[i]) && (!best || far(i) < far(best))) best = i;
+  if (!best) return;
   r.to = best;
   r.bump = OPEN;
   r.ms = 0;
