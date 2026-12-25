@@ -1107,11 +1107,46 @@ void crossing(Console& c) {
   CHECK(mural.has(Trip::WHALE) && mural.has(Trip::SUN) && mural.has(Trip::FLAG));
 }
 
+// After the end everyone greets a friend, not a new sailor.
+void townsAgain(Trip t) {
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoAgain);
+  t.next();
+  CHECK(t.card() == C::Port);
+  t.go(S::Deckhand);
+  CHECK(t.card() == C::CrewAgain);
+  t.travel(S::Horta);
+  t.go(S::Boat);
+  CHECK(t.card() == C::BoatAgain);
+  t.back();
+  t.go(S::Harbour);
+  CHECK(t.card() == C::Mural);
+  t.next();
+  CHECK(t.card() == C::SendAgain);
+  t.travel(S::Lisbon);
+  t.go(S::Studio);
+  t.go(S::Ending);
+  t.go(S::Gift);
+  CHECK(t.card() == C::Gift);
+  t.back();
+  CHECK(t.card() == C::EndingAgain);
+  t.travel(S::Lisbon);   // The journal read during an earlier stay is not the way back from this one.
+  t.go(S::Menu);
+  t.go(S::Journal);
+  t.back();
+  CHECK(t.at.scene == S::Menu);
+  t.back();
+  CHECK(t.at.scene == S::Lisbon);
+}
+
 void returnHome(Console& c) {
   c.path({Cmd::Next, Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report, Cmd::Rethink, Cmd::Compare});
   c.drag(80, 104, 115, 102);
-  c.path({Cmd::Report, Cmd::Ending, Cmd::Gift, Cmd::Next, Cmd::North, Cmd::Next});
+  c.path({Cmd::Report, Cmd::Ending});
+  CHECK(c.save().trip.card() == C::Ending);
+  c.path({Cmd::Gift, Cmd::Next, Cmd::North, Cmd::Next});
   const auto finished = c.save().trip;
+  townsAgain(finished);
   CHECK(finished.card() == C::NorthText && finished.marks() == 5 && c.teacher.taught);
   c.path({Cmd::Journal, Cmd::Next, Cmd::Keepsake, Cmd::Next, Cmd::Swap});
   CHECK(c.save().trip.card() == C::PrintWhale);
@@ -1133,9 +1168,9 @@ void returnHome(Console& c) {
   c.path({Cmd::Compare, Cmd::Report});
   CHECK(c.save().trip.card() == C::Report);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report});
-  CHECK(c.save().trip.card() == C::Ending);
+  CHECK(c.save().trip.card() == C::EndingAgain);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Tram, Cmd::Studio});
-  CHECK(c.save().trip.card() == C::Ending);
+  CHECK(c.save().trip.card() == C::EndingAgain);
   c.path({Cmd::Journal, Cmd::Reset, Cmd::Erase});
   CHECK(c.save().trip.card() == C::Cover);
   c.goHome();

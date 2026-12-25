@@ -192,6 +192,28 @@ test('the balcony works without the boat and a completed chapter stays complete'
   assert.equal(restore('{').scene, 'arrival');
 });
 
+test('people met again after the end know that the story is over', () => {
+  const trip = start();
+  for (const id of ['letter','tile','boat','balcony','mural']) record(trip,id);
+  follow(trip,'report');
+  follow(trip,'ending');
+  assert.match(scenes(trip).ending.body,/^“Horta! We saw Pico/);
+  travel(trip,'horta');
+  assert.match(scenes(trip).boat.body,/^“Welcome back!/);
+  assert.match(scenes(trip).harbour.body,/^“Here she is!/);
+  assert.match(scenes(trip).madalena.body,/^“Hello, Pico!/);
+  assert.match(scenes(trip).deckhand.body,/^“Hello, sailors!/);
+  travel(trip,'lisbon');
+  follow(trip,'studio');
+  follow(trip,'ending');
+  assert.match(scenes(trip).ending.body,/^“You came back!/);
+  // Not even after the gift has been seen twice from the journal.
+  for (const id of ['gift','north','journal','ending','gift']) follow(trip,id);
+  back(trip);
+  assert.equal(trip.scene,'ending');
+  assert.match(scenes(trip).ending.body,/^“You came back!/);
+});
+
 test('a damaged page or back link never prevents loading a valid trip', () => {
   const trip = start();
   record(trip,'letter');
