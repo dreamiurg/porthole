@@ -14,7 +14,7 @@ class Globe {
   enum Result { NONE, MISS, INSPECT, SPIN, PORTUGAL, ICELAND };
   Globe();
   ~Globe();
-  bool reset(const pt_services* svc, bool iceland = false);
+  bool reset(const pt_services* svc, bool iceland = false, bool found = false);
   void close();
   Result update(const Input& in, uint32_t ms);
   bool isOpen() const { return earth_.isOpen(); }

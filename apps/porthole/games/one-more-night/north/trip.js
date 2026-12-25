@@ -213,7 +213,8 @@
   function puzzle(beat){
     const [id,kind]=beat;
     const state=replay || (book.pages[id]||={});
-    if(state.done) {
+    // Before Akureyri a finished page opens as it was left: the street behind these words is still to come.
+    if(state.done && book.at>number('flight')) {
       backdrop(number('stop') > book.at?'town':number('harbour') > book.at?'falls':'port');
       node('div','scrim');
       caption('In the journal','You’ve done this part.');
