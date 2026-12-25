@@ -109,7 +109,7 @@ test_asset_reader_SRC := $(OS_SRC)
 test_asset_pack_SRC := os/asset_pack.cpp
 test_island_SRC := $(OS_SRC) $(wildcard games/one-more-night/*.cpp)
 test_island_globe_SRC := $(OS_SRC) games/one-more-night/globe.cpp games/one-more-night/north_map.cpp
-test_island_weather_SRC := os/api/gfx565.cpp games/one-more-night/north_weather.cpp
+test_island_weather_SRC := $(OS_SRC) games/one-more-night/north_weather.cpp
 test_island_puzzles_SRC := $(OS_SRC) games/one-more-night/puzzles.cpp
 test_services_SRC := $(OS_SRC)
 test_party_SRC := os/api/party.cpp
@@ -432,7 +432,7 @@ EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1
 web: $(KIWI_H)
 	mkdir -p build/web
-	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
+	$(EMXX) -std=c++2b -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
 	  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,FS,ENV
 

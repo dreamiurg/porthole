@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "gfx565.h"
+#include "ground.h"
 #include "palette.h"
 #include "uk_fonts.h"
 
@@ -78,7 +79,9 @@ bool swim(NorthMapSave& s, int px, int py, TripStats& stats) {
 
 void centered(const char* label, int top, uint16_t color) {
   const auto& face = ukfont::FONT24;
-  font::text(face, label, 240 - font::textWidth(face, label) / 2, top, color);
+  const int w = font::textWidth(face, label);
+  ground::mark(238 - w / 2, top, w + 4, 34);
+  font::text(face, label, 240 - w / 2, top, color);
 }
 
 void rotateTile(int cx, int cy, int turns) {
@@ -99,6 +102,7 @@ void drawRoad(const NorthMapSave& s) {
     const int rotations = (a + 4 - angle(NorthMapSave{}.turns, i)) % period(i);
     if (rotations) rotateTile(ROAD_X[i], ROAD_Y[i], rotations);
     if (a) linked = false;
+    if (rotations || linked) ground::mark(ROAD_X[i] - 39, ROAD_Y[i] - 39, 78, 78);
     if (!linked) continue;
     for (int dy = -39; dy < 39; ++dy) for (int dx = -39; dx < 39; ++dx) {
       uint16_t& c = gfx565::fb[(ROAD_Y[i] + dy) * 480 + ROAD_X[i] + dx];
@@ -107,6 +111,8 @@ void drawRoad(const NorthMapSave& s) {
     }
   }
   if (!s.drive()) return;
+  ground::mark(87, 51, 306, 31);
+  ground::mark(124, 362, 232, 72);
   gfx565::rect(87, 51, 306, 31, rgb888_to_565(0x0c1c35));
   centered("First stop, the falls!", 51, PAPER);
   gfx565::roundRect({124, 362, 232, 72}, 12, INK);
@@ -131,6 +137,7 @@ void duck(int cx, int cy, bool mother, bool right) {
     "     ########    "
   };
   const int d = mother ? 4 : 2;
+  ground::mark(cx - 8 * d, cy - 7 * d, 17 * d, 13 * d);
   for (int row = 0; row < 13; row++) for (int col = 0; col < 17; col++) {
     const char a = art[row][col];
     if (a == ' ') continue;
@@ -148,6 +155,7 @@ void duck(int cx, int cy, bool mother, bool right) {
 
 void arrow(int cell, int step) {
   int dx = (x(cell + step) - x(cell)) / 78, dy = (y(cell + step) - y(cell)) / 68;
+  ground::mark(x(cell) + dx * 50 - 8, y(cell) + dy * 44 - 8, 18, 18);
   for (int i = -8; i <= 8; i += 2) {
     for (int j = -8; j <= 8; j += 2) {
       if (i + abs(j) > 8) continue;
