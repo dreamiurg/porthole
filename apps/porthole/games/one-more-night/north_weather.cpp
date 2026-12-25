@@ -90,15 +90,22 @@ void drift(const Patch& p, int tick, int bottom) {
   }
 }
 
+// The browser's gull: bent wings, a body and a beak, so it never flattens into a bar.
 void gull(const Patch& p, int tick) {
-  int travel = tick % (2*p.w);
-  int x = p.x+std::abs(travel-p.w), y = p.y+std::abs(travel-p.w/2)/7;
-  int wing = std::abs(tick%10-5)-3;
+  static constexpr int8_t wings[][7] = {{0,-1,-2,-3,-4,-5,-5}, {0,-1,-2,-3,-3,-3,-2}, {0,-1,-1,-1,-1,-1,0}, {0,0,1,2,3,3,4}};
+  static constexpr uint8_t beat[] = {0,0,1,2,3,2,1};
+  const uint16_t ink = rgb888_to_565(0x273952);
+  const int travel = tick % (2*p.w), ahead = travel < p.w ? -1 : 1;
+  const int x = p.x+std::abs(travel-p.w), y = p.y+std::abs(travel-p.w/2)/7;
+  const auto& wing = wings[beat[tick%7]];
   for (int dx = -6; dx <= 6; ++dx) {
-    int dy = wing*std::abs(dx)/6;
-    dot(x+dx,y+dy,1,2,rgb888_to_565(0x283750));
-    dot(x+dx,y+dy,1,1,light);
+    const int top = y+wing[std::abs(dx)];
+    dot(x+dx,top+1,1,1,ink);
+    dot(x+dx,top,1,1,light);
   }
+  dot(x-1,y+2,3,1,ink);
+  dot(x-2,y,4,2,light);
+  dot(ahead < 0 ? x-3 : x+2,y+1,1,1,rgb888_to_565(0xffab31));
 }
 
 void motes(const Patch& p, int tick, int bottom) {

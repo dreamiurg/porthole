@@ -563,7 +563,11 @@
     const next=e.target.closest('.begin,.choices button,.spot,.continue,.solved,.shutter');
     const [wait,near]=lastAdvance?.button.matches('.shutter') ? [600,120] : [450,12];
     if (next && lastAdvance && !lastAdvance.button.isConnected && e.timeStamp-lastAdvance.time<wait &&
-        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) return e.stopPropagation();
+        Math.hypot(e.clientX-lastAdvance.x,e.clientY-lastAdvance.y)<near) {
+      // A third tap in the same burst belongs to it too. A fourth gets through.
+      if (!lastAdvance.echoed) Object.assign(lastAdvance,{time:e.timeStamp,echoed:true});
+      return e.stopPropagation();
+    }
     lastAdvance=next && {button:next,time:e.timeStamp,x:e.clientX,y:e.clientY};
   },true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape') back();});

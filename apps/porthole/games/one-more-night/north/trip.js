@@ -5,7 +5,7 @@
   const slot='one-more-night.captain.v1';
   const number=id=>northStory.findIndex(b=>b[0]===id);
   const book={pages:{},at:0,far:0};
-  let writing=true, overlay='title', cleanupList=[], message, pulse, replay;
+  let writing=true, overlay='title', cleanupList=[], message, pulse, replay, skip;
   try {
     const saved=JSON.parse(localStorage.getItem(slot));
     if(saved?.pages && typeof saved.pages==='object') {
@@ -221,9 +221,17 @@
     }
     function win(){state.done=true;book.pages[id]=state;jump(book.at+1);}
     const play={wild:duckPuzzle,sea:seaPuzzle,camera:cameraPuzzle,map:mapPuzzle,dock:dockPuzzle}[kind]||shorePuzzle;
-    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup,glow});
+    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup,glow,show,render});
   }
   function redraw(){save();render();}
+  // A short scene that a tap can cut short. What it leads to is already saved.
+  function show(ms,done,wait=0) {
+    const from=performance.now()+wait;
+    const end=()=>{clearTimeout(timer);skip=null;done();};
+    const timer=setTimeout(end,ms);
+    skip=e=>e.timeStamp>=from && end();
+    cleanup(()=>{clearTimeout(timer);skip=null;});
+  }
   function render() {
     cleanupList.splice(0).forEach(fn=>fn());
     root.className='';
@@ -253,15 +261,28 @@
   }
   root.addEventListener('click',e=>{if(e.target===root)glow();});
   // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
-  let last,down;
+  // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping never stops working.
+  let last,down,skipped;
+  const soon=(e,ms)=>last && e.timeStamp-last.time<ms && Math.hypot(e.clientX-last.x,e.clientY-last.y)<12;
   const page=()=>book.at+overlay;
   const view=()=>[page(),!!replay,root.matches('.viewing'),root.matches('.arriving')].join();
-  dial.addEventListener('pointerdown',()=>{down=page();},true);
+  dial.addEventListener('pointerdown',e=>{
+    down=page();
+    skipped=!!skip;
+    if(skip && !soon(e,260)) {
+      skip(e);
+      last={view:view(),time:e.timeStamp,x:e.clientX,y:e.clientY};  // Its click can go missing right after a swipe.
+    }
+  },true);
   dial.addEventListener('click',e=>{
     if(!e.detail)return;
     const now=view(),back=nav.contains(e.target),label=e.target.closest('button')?.ariaLabel;
-    const again=last && (last.view!==now || last.label!==label) && !(back && last.back) && e.timeStamp-last.time<450 &&
-      Math.hypot(e.clientX-last.x,e.clientY-last.y)<12;
+    if(skipped) {  // The tap that skips a scene does nothing else.
+      last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY};
+      return e.stopPropagation();
+    }
+    const again=soon(e,450) && (last.view!==now || last.label!==label) && !(back && last.back);
+    if(again && !last.echoed) Object.assign(last,{time:e.timeStamp,echoed:true});
     if(again || down!==page()) return e.stopPropagation();  // A map can turn the page before its click arrives.
     last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY,back,label};
   },true);
