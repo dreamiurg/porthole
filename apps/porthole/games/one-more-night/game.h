@@ -97,7 +97,7 @@ class Game final : public App {
   Card northPrediction() const;
   void showNorth(Card overlay, const char* via);
   // How long a second tap in the same place is ignored. Photo is longest: its Continue replaces the shutter.
-  static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, LEAVE = 800;
+  static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, CALM = 800;
   bool repeated(const Input&, Command);
   void remember(const Input&, Command, uint32_t wait = SAME_PAGE);
   void northTap(Command);
