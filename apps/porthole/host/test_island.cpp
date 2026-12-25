@@ -342,7 +342,7 @@ void latePages() {
   CHECK(!a.load(C::Hello) && a.late());
   slow.hold(page.base[0]);
   CHECK(a.load(C::Hello) && a.late() && !a.extra() && a.command(0, 0) == Cmd::Next);
-  CHECK(a.base()[0] == 0x1106 && a.base()[480 * 48] == 0x1000);
+  CHECK(a.base()[0] == Album::BLANK && a.base()[480 * 48] == 0x1000);
   a.anticipate(C::Cover);
   slow.late = 0;
   a.prefetch();
@@ -384,7 +384,7 @@ void lateGuess() {
   for (int i = 0; i < 30; ++i) a.prefetch();
   CHECK(slow.late && !a.late() && a.base()[0] == 0x1000);   // a guess never disturbs the page on show
   CHECK(a.load(C::Hello) && a.late());
-  CHECK(a.base()[480 * 48 * 3] == 0x3333 && a.base()[480 * 48 * 7] == 0x1106 && a.base()[480 * 480 - 1] == 0x1000);
+  CHECK(a.base()[480 * 48 * 3] == 0x3333 && a.base()[480 * 48 * 7] == Album::BLANK && a.base()[480 * 480 - 1] == 0x1000);
   slow.hold(0, UINT32_MAX);
   CHECK(a.load(C::Hello) && a.base()[480 * 48 * 3] == 0x3333);   // what is in stays in
   CHECK(!a.load(C::Letter) && a.late());   // turning the page asks again
@@ -418,9 +418,9 @@ void lateCompact() {
   Album a;
   a.bind(&slow.svc);
   slow.hold(pack.ends[4], pack.ends[5]);   // the common half of the first strip
-  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == 0x1106);
+  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == Album::BLANK);
   slow.hold(pack.ends[5], pack.ends[6]);   // then its own half
-  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == 0x1106);
+  CHECK(a.load(C::Cover) && a.late() && a.base()[0] == Album::BLANK);
   slow.come();
   CHECK(a.load(C::Cover) && !a.late() && a.base()[0] == 0xabcd && a.base()[16] == 0x1234);
 }
@@ -754,7 +754,7 @@ void latePlay() {
 
   slow.hold(page.base[0]);
   c.press(Cmd::Next);
-  CHECK(panel[0] == 0x1106 && panel[480 * 240] == 0x1106);   // blank for a moment
+  CHECK(panel[0] == Album::BLANK && panel[480 * 240] == Album::BLANK);   // blank for a moment
   slow.come();
   c.step(false, 0, 0);
   CHECK(panel[0] == 0x2345);                                  // nearly here: the picture alone first, as on a board
@@ -767,7 +767,7 @@ void latePlay() {
   slow.hold(page.base[0]);
   c.press(Cmd::Next);
   c.step(false, 0, 0, 400);
-  CHECK(panel[0] == 0x1106 && panel[480 * 240] == 0x1000);    // the text while the top is on its way
+  CHECK(panel[0] == Album::BLANK && panel[480 * 240] == 0x1000);    // the text while the top is on its way
   slow.come();
   c.step(false, 0, 0);
   CHECK(panel[0] == 0x1111 && !slow.repair);                  // the text stays up
@@ -775,7 +775,7 @@ void latePlay() {
   c.press(Cmd::Back);
   c.press(Cmd::Next);
   c.step(false, 0, 0, 400);
-  CHECK(panel[0] == 0x1106);
+  CHECK(panel[0] == Album::BLANK);
   c.press(Cmd::Next);                                         // its buttons work before the picture is in
   CHECK(!strcmp(c.game.screenName(), "arrival.2") && c.save().trip.card() == C::CardFromInes);
   slow.come();
@@ -793,7 +793,7 @@ void lateIceland() {
   c.path({Cmd::Menu, Cmd::Iceland});
   slow.hold(pack.index[int(C::N_tart)].extra[0]);
   c.press(Cmd::Resume);
-  CHECK(panel[480 * 240] == 0x1106);
+  CHECK(panel[480 * 240] == Album::BLANK);
   c.step(false, 0, 0, 400);
   CHECK(!strcmp(c.game.screenName(), "ntart.0") && panel[480 * 240] == 0x1000);
   c.press(Cmd::Reveal);

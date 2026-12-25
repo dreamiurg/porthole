@@ -9,7 +9,6 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480;
-constexpr uint16_t BLANK = 0x1106;   // a row that is still on its way
 static_assert(LAYOUT == 2334072075u, "Publish and pin matching Island art before changing the layout");
 }  // namespace
 
@@ -104,9 +103,9 @@ bool Album::strip(const Block* blocks, uint16_t* dst, const Block* shared, const
   const bool same = shared && !memcmp(&b, shared + row, sizeof(Block));
   const bool reuse = b.common && shared && b.common == shared[row].common && masks_[row].id == b.common;
   auto* out = dst + row * words;
+  if (!same && !here(b)) return false;
   if ((same || reuse) && dst != source) memcpy(out, source + row * words, words * 2);
   if (same) return true;
-  if (!here(b)) return false;
   return b.common ? sharedStrip(b, out, masks_[row], reuse) : decode(b, out, 480, 48);
 }
 
@@ -119,12 +118,12 @@ bool Album::fillRow(const Block* blocks, uint16_t* pixels, const Block* shared, 
   return true;
 }
 bool Album::picture(const Block* blocks, Pixels& dst, Layer& ready, const Block* shared) {
+  const bool base = &dst == &image_;
   if (ready.rows < 10) ahead_.targets = ahead_.motion = 0;  // Any new read reuses the scratch buffer.
+  if (!base && ready.rows < 10 && !here(blocks, shared)) return false;
   if (!ready.pixels && !dst) dst.reset(new (std::nothrow) uint16_t[PIXELS]);
   auto* pixels = ready.pixels ? ready.pixels.get() : dst.get();
   if (!pixels) return false;
-  const bool base = &dst == &image_;
-  if (!base && ready.rows < 10 && !here(blocks, shared)) return false;
   for (unsigned i = ready.rows; i < 10; i++)
     if (!(base ? fillRow(blocks, pixels, shared, i) : strip(blocks, pixels, shared, image_.get(), i))) return false;
   if (base) filled_ |= (1 << ready.rows) - 1;
@@ -218,15 +217,13 @@ bool Album::layers(Card card, const Entry& e, bool preview) {
   auto* slot = previewSlot(card, id);
   if (!extras(card, e, slot != nullptr)) return false;
   if (!targets(e.targets)) return false;
+  filled_ |= TAPS;
   if ((!current_ || memcmp(&current_->animation, &e.animation, sizeof(Block))) && !motion(e.animation)) return false;
   if (slot && !late_) *slot = id;  // Only a successfully opened page owns this preview.
   return true;
 }
 bool Album::targets(const Block& block) {
-  if (filled_ & TAPS || (current_ && !memcmp(&current_->targets, &block, sizeof block))) {
-    filled_ |= TAPS;
-    return true;
-  }
+  if (filled_ & TAPS || (current_ && !memcmp(&current_->targets, &block, sizeof block))) return true;
   if (!decode(block, targets_.get(), 128, 100, ahead_.targets ? buffer_.get() : nullptr)) return false;
   memset(area_, 0, sizeof area_);
   hints_ = false;
@@ -236,7 +233,6 @@ bool Album::targets(const Block& block) {
     if (cells[i] & 127) ++area_[cells[i] & 127];
     if (cells[i] & 128) hints_ = true;
   }
-  filled_ |= TAPS;
   return true;
 }
 Command Album::primary() const {
@@ -252,7 +248,7 @@ Command Album::primary() const {
   return best;
 }
 bool Album::readCard(Card card, bool preview) {
-  damaged_ = false;
+  damaged_ = late_ = false;
   if (!file_) {
     int32_t manual = manual_;
     file_ = svc_->island_open(&manual);
@@ -281,12 +277,10 @@ bool Album::load(Card card, bool preview) {
   if (!svc_ || card >= Card::Count) { close(); return false; }
   if (card != filling_) filled_ = 0;
   filling_ = card;
-  late_ = false;
   bool ok = readCard(card, preview);
   if (!ok && damaged_ && file_ && !manual_) {
     suspend();
     manual_ = true;
-    late_ = false;
     ok = readCard(card, preview);
   }
   if (late_ && !damaged_) return ok;

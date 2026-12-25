@@ -25,7 +25,7 @@ int32_t Stream::read(uint32_t offset, void* dst, uint32_t bytes) {
   for (uint32_t i = first; i <= last; ++i) {
     if (pieces_[i].data) continue;
     here = false;
-    wanted_.push_back(i);
+    if (wanted_.empty() || wanted_.back() != i) wanted_.push_back(i);
   }
   if (!here) return -1;
   last_ = read_ ? std::max(last_, last) : last;
@@ -52,16 +52,9 @@ void Stream::ask(uint32_t i) {
 // A page asks for its touch map after its picture, top to bottom, and the text and buttons are near the bottom. So the
 // latest wishes go first, two at a time and nothing beside them: on a slow line they are here long before the rest.
 void Stream::pump() {
-  unsigned waiting = 0;
-  uint32_t first = 0;
-  for (size_t i = wanted_.size(); i && waiting < 2; --i) {
-    const uint32_t piece = wanted_[i - 1];
-    if (waiting && piece == first) continue;
-    ask(first = piece);
-    ++waiting;
-  }
-  const uint32_t end = std::min<uint32_t>(last_ + AHEAD, pieces_.size());
-  for (uint32_t i = last_; !waiting && i < end && active_ < AT_ONCE; ++i) ask(i);
+  for (size_t i = 1; i <= 2 && i <= wanted_.size(); ++i) ask(wanted_[wanted_.size() - i]);
+  const uint32_t end = wanted_.empty() ? std::min<uint32_t>(last_ + AHEAD, pieces_.size()) : 0;
+  for (uint32_t i = last_; i < end && active_ < AT_ONCE; ++i) ask(i);
   wanted_.clear();
   read_ = false;
 }
@@ -96,6 +89,7 @@ void get(uint32_t piece) {
 }  // namespace
 
 bool on() { return folder() != nullptr; }
+bool art() { return on() || getenv("PORTHOLE_ISLAND_PACK"); }
 int32_t size() {
   if (!stream.size()) stream.open(PACK_BYTES, get);
   return int32_t(stream.size());

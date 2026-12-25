@@ -8,6 +8,7 @@ namespace island {
 // One panel, its 160x160 touch map, and (where needed) a second layer and sparse animation.
 class Album {
  public:
+  static constexpr uint16_t BLANK = 0x1106;   // a row that is still on its way
   ~Album() { suspend(); }
   void bind(const pt_services* svc);
   PackStatus status() const;

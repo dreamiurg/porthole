@@ -604,7 +604,7 @@ static void demoProfile() {
 // A chapter of The Wrong Island is longer than the guest's 15-minute break allows, so a page that has it takes no breaks.
 static void longVisit() {
 #ifdef __EMSCRIPTEN__
-  if (getenv("PORTHOLE_ISLAND_PACK") || island::web::on()) shell::saveLimitsOn(g_store, false);
+  if (island::web::art()) shell::saveLimitsOn(g_store, false);
 #endif
 }
 static void reset() { wipe(); longVisit(); boot(); demoProfile(); }

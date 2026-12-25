@@ -147,11 +147,12 @@ constexpr void addIsland(pt_services& t) {
     *manual = copy;
     return pack;
   };
+  t.island_size = [](void* pack) {
 #ifdef __EMSCRIPTEN__
-  t.island_size = [](void* pack) { return island::web::on() ? island::web::size() : static_cast<assets::Reader*>(pack)->size(); };
-#else
-  t.island_size = [](void* pack) { return static_cast<assets::Reader*>(pack)->size(); };
+    if (island::web::on()) return island::web::size();
 #endif
+    return static_cast<assets::Reader*>(pack)->size();
+  };
   t.island_read = [](void* pack, uint32_t offset, void* dst, uint32_t bytes) -> int32_t {
 #ifdef __EMSCRIPTEN__
     if (island::web::on()) return island::web::read(offset, dst, bytes);

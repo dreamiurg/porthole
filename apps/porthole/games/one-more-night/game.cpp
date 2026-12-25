@@ -410,7 +410,7 @@ void Game::drawCard() const {
 }
 void Game::render() {
   if (failed_) return drawCard();
-  if (blank()) return gfx565::clear(0x1106);
+  if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
   memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
   if (preview_) return;

@@ -35,6 +35,7 @@ class Stream {
 #ifdef __EMSCRIPTEN__
 namespace web {   // on when the page set PORTHOLE_ISLAND_ART, the folder that holds <pack id>/<piece>.bin
 bool on();
+bool art();   // the page has the pictures, as pieces or as one mounted file
 int32_t size();
 int32_t read(uint32_t offset, void* dst, uint32_t bytes);
 void pump();

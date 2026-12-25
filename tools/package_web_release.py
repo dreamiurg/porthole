@@ -22,7 +22,7 @@ def island(root: Path) -> dict:
     parts = re.findall(r'^  \{\{"([0-9a-f]{16})", (\d+), \{', table[1], re.M)
     if sum(int(size) for _, size in parts) != int(total[1]):
         raise ValueError("the art pack's parts do not add up")
-    digest = bytes(int(byte, 16) for byte in pack[1].replace(" ", "").replace("\n", "").split(",")).hex()
+    digest = "".join(re.findall(r"0x([0-9a-f]{2})", pack[1]))
     return {"release": tag[1], "sha256": digest, "parts": [name for name, _ in parts], "piece": int(piece[1])}
 
 
