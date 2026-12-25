@@ -51,11 +51,14 @@ class Game final : public App {
   Save save_{};
   bool dirty_ = false, urgent_ = false, map_ = false;
   bool tale_ = false, trips_ = false;
+  bool read_ = false;  // has tapped the opening card
   uint16_t request_ = 0;
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
   Cell waypoint() const;
+  struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
+  Star beacon() const;
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
   enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, VOYAGE, MINING, GROVE, DAWN };
@@ -193,6 +196,7 @@ class Game final : public App {
   void send();
   void drawPick() const;
   void drawPair() const;
+  void drawOpening() const;
   void drawPlay() const;
   void drawMap() const;
   void drawTale() const;

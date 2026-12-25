@@ -76,6 +76,8 @@ constexpr Tile<13, 16> BABY(
   "..tbbtttbbt.."
   "..ttt...ttt..");
 
+}  // namespace
+
 // Standing at (x, foot), waving at the house.
 void baby(int x, int foot, int beat) {
   const int up = beat / 220 % 2;
@@ -87,6 +89,12 @@ void baby(int x, int foot, int beat) {
   }
 }
 
+// Two grown-ups, for the little one to stand in front of.
+void beaverHome(int x, int foot, int beat) {
+  for (int side : {-1, 1}) blit(PARENT.sprite(), x + side * 13 - 10, foot - 24 - (beat / 420 + side) % 2, side > 0);
+}
+
+namespace {
 void ripples(int x, int y, int beat) {
   const int grow = beat / 130 % 6;
   for (int d : {-1, 1}) {

@@ -121,7 +121,7 @@ struct Board {
     stored = past(rng, flash.book);
     if (stored && has(flash.book, WOODS, 2))
       flash.river = i ? Logbook{{12, 0, 5}, MILL} : Logbook{{12, 10, 0}, FERRY};
-    if (stored) flash.marks = {uint8_t(rng.pct(30) ? RIVER_RIM : 0), (uint8_t)rng.below(BOARDS)};
+    if (stored) flash.marks = {uint8_t(rng.pct(60) ? RIVER_RIM | MINE_RIM : rng.pct(50) ? RIVER_RIM : 0), (uint8_t)rng.below(BOARDS)};
     seal(flash);
     boot(0);
   }
@@ -198,9 +198,9 @@ struct Board {
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
     if (on("dawn_trips")) {
       if (rng.pct(30)) {
-        if (rng.pct(33)) tap(109, 54);
-        else if (rng.pct(50)) tap(109, 76);
-        else tap(80, 125);
+        if (rng.pct(33)) tap(80, 85);
+        else if (rng.pct(50)) tap(102, 51);
+        else tap(58, 51);
       } else { press = 3; px = 80; py = 12; }
       return;
     }
@@ -224,7 +224,8 @@ struct Board {
     actAt = t + 400 + rng.below(900);
     if (on("dawn_pick")) { tilted = rng.pct(50); lean = {}; tap(tilted ? 110 : 50, 112); }
     else if (on("dawn_won")) { dawns++; tap(80, 114); }
-    else if (on("dawn_pair") || still) lean = {};
+    else if (on("dawn_pair")) { lean = {}; tap(80, 100); }
+    else if (still) lean = {};
     else walk();
   }
   void frame(uint32_t t, bool draw) {

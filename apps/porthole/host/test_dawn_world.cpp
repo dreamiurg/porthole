@@ -38,17 +38,17 @@ static void walkable(const World& w) {
 }
 
 static void discoveries(const World& w) {
-  for (int i = 0; i < SPOTS; ++i) {
-    const Cell p = w.spots[i];
+  for (int i = 0; i < SPOTS + (w.zone == CREEK); ++i) {
+    const Cell p = w.place(i);
     assert(floorTile(w.at(p.x, p.y)));
     for (int j = 0; j < i; ++j) {
       const int dx = p.x - w.spots[j].x, dy = p.y - w.spots[j].y;
       assert(dx * dx + dy * dy >= 4);
     }
-    if (i != 1 && i != 15) continue;
+    if (i != 1 && i < 15) continue;
     for (int y = p.y - 1; y <= p.y + 1; ++y)
       for (int x = p.x - 1; x <= p.x + 1; ++x)
-        assert(floorTile(w.at(x, y)));  // room to gather at a bell or final chest
+        assert(floorTile(w.at(x, y)));  // room to gather at a bell, a final chest or the beavers
   }
 }
 

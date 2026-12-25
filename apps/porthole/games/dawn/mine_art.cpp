@@ -33,7 +33,15 @@ constexpr Tile<25, 19> BADGER(
   "..#uuuuuuuuuuuuuuuuuuu#.."
   "..#WvuuuuuuuuuuuuuuuvW#.."
   "...###################...");
+}  // namespace
 
+// The head alone, or all of him.
+void badger(int x, int foot, bool whole) {
+  const auto all = BADGER.sprite();
+  blit({all.w, uint8_t(whole ? all.h : 13), all.px}, x - 12, foot - (whole ? all.h : 13));
+}
+
+namespace {
 void hillside(bool lit) {
   gfx::clear(lit ? FOAM : SHADE);
   for (int i = 0; i < 9; ++i) {

@@ -92,15 +92,17 @@ Five repeats become three piles. The reward is the Mine bell, as today.
 
 ## The map
 
-- **The star gets a face.** It carries a small picture of who is waiting at the place it points to (the badger, the
-  beavers, the baker ...). The first time it shows, one line: "Someone needs you. Follow the star." When the pair
-  arrives, that character is standing there.
+- **The star has a face.** It carries a small picture of who is waiting at the place it points to. A tap on it walks that
+  way. When the pair arrives, that character is standing there under a small star.
+- **It has an order:** River trip until it has its gold rim, then Mine until it has one, then the bells, then the stag.
+  The beavers of River trip wait in Creek, so that the star has somewhere to lead.
 - **The quest list is pictures**, one per quest, with its name small underneath. A rung bell shows on its picture.
 - **A goal after six bells.** A rebuilt quest that the pair finishes earns a gold rim on its picture, once per save,
   merged at pairing like the bells. While a rebuilt quest has no gold rim, the star points to it, also when all six
   bells are rung and the stag is awake. When none is missing there is no star and the line reads "All done! Play any
   again."
-- The opening card after pairing has no countdown: it stays until tapped.
+- **The opening card says why the pair walks:** "Someone needs you. Follow the star." It has no countdown and stays
+  until both players have tapped it.
 
 ## What the game records
 

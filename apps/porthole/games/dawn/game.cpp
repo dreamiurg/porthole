@@ -8,7 +8,7 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 8;
+constexpr uint8_t VERSION = 9;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 
 // Every release's save, with what it did not know yet left at none.
@@ -184,8 +184,9 @@ void Game::disconnect() {
 }
 
 void Game::pair(const Input& in, uint32_t dt) {
+  if (page_ == PAIR && session_ && session_ == party_.session() && in.tap) read_ = true;
   calibrate(in);
-  party_.setReady(grip_.go());
+  party_.setReady(read_ && grip_.go());
   party_.tick(ms_);
   if (!party_.locked()) return;
   if (party_.count() != 2 || party_.left() != 2) {
@@ -194,6 +195,8 @@ void Game::pair(const Input& in, uint32_t dt) {
   }
   if (session_ != party_.session()) {
     session_ = party_.session();
+    read_ = false;
+    fresh_.shown(ms_);  // a tap from the waiting screen doesn't count as reading the card
     state_ = peer_ = {};
     state_.book = save_.book;
     state_.log = save_.river;
@@ -208,7 +211,7 @@ void Game::pair(const Input& in, uint32_t dt) {
   const uint16_t epoch = state_.epoch;
   receive(other);
   if (page_ == PAIR) {
-    if (grip_.go() && other.ready && peer_.version) start();
+    if (read_ && grip_.go() && other.ready && peer_.version) start();
   } else step(in, dt, epoch, ms_ - other.heardMs);
   if (page_ == PLAY) progress(playing ? before : state_.book, dt);
   if (playing && page_ == PLAY && epoch == state_.epoch) sample(dt);
@@ -271,6 +274,12 @@ void Game::control(const Input& in, uint32_t dt) {
       const Point view = camera();
       input_.x = in.x + view.x;
       input_.y = in.y + view.y;
+      // The star may hang beside the way it means. A tap on it goes that way.
+      const Star star = state_.phase == FIELD ? beacon() : Star{};
+      if (star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16) {
+        input_.x = star.aim.cx();
+        input_.y = star.aim.cy();
+      }
       input_.motion = AIM;
       aimStats(in.tap);
       ++input_.tap;
@@ -297,6 +306,7 @@ void Game::keepMarks() {
   if (!memcmp(&now, &save_.marks, sizeof now) && job == save_.job) return;
   save_.marks = now;
   save_.job = job;
+  route();  // a new gold rim sends the star somewhere else
   dirty_ = urgent_ = true;
 }
 

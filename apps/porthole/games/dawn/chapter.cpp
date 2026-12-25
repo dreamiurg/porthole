@@ -54,12 +54,20 @@ static int local(const Book& b, Zone z, Quest q) {
     return firstMissing(b, z, has(b, z, FAMILY) ? 1 : FAMILY);
   if (q == SPARKS) return firstMissing(b, z, FIREFLIES);
   if (q == TREASURE) return firstMissing(b, z, has(b, z, COINS) ? 0x8000 : COINS);
-  if (!has(b, z, 2)) return bellTask(b, z);
   return -1;
 }
 
-Target target(const Book& b, Quest q) {
-  if (q == MORNING && !b.awake) {
+bool needs(const Book& b, uint8_t rims, int spot) {
+  if (spot == BEAVERS) return b.zone == CREEK && !(rims & RIVER_RIM);
+  if (spot != 1 || bellIndex(b.zone) < 0) return false;
+  return !has(b, b.zone, 2) || (b.zone == MINE && !(rims & MINE_RIM));
+}
+
+Target target(const Book& b, Quest q, uint8_t rims) {
+  if (q == MORNING) {
+    if (!(rims & RIVER_RIM)) return {CREEK, BEAVERS};
+    if (!(rims & MINE_RIM)) return {MINE, 1};
+    if (b.awake) return {b.zone, -1};
     for (Zone z : BELLS) if (!has(b, z, 2)) return {z, bellTask(b, z)};
     return {HOLLOW, bellTask(b, HOLLOW)};
   }
@@ -80,7 +88,11 @@ Target target(const Book& b, Quest q) {
 const char* clue(const Book& b, int spot) {
   if (spot < 0) return "All done!";
   if (!spot) return has(b, b.zone, FAMILY) ? "Go home" : "Find 3 babies";
-  if (spot == 1 && b.zone == BAKERY) return "Both to bun!";
+  if (spot == BEAVERS) return "Both to beavers!";
+  if (spot == 1 && bellIndex(b.zone) >= 0) {
+    static const char* const who[] = {"Both to bun!", "Both to beaver!", "Both to bunny!", "Both to badger!", "Both to ghost!", "Both to moose!"};
+    return who[bellIndex(b.zone)];
+  }
   if (spot == 1) return b.zone == HOLLOW ? "Meet the stag" : "Both at bell";
   if (note(b.zone, spot)) return "Catch notes";
   if (spot < 5) {
