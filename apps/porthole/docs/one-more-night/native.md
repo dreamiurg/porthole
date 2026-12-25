@@ -20,6 +20,17 @@ Mira found two messages over the pictures to compare and sparkles on a coat at
 the harbour. All three were moved and checked again. A second wrong date in the
 harbour log now gets an answer.
 
+Both played beta 0.49.38 again with the released files. The listed bugs were gone,
+except that two messages in the harbour log hide its heading for a moment. That
+waits for the next picture update. Saves made in 0.49.37 opened on the same page.
+Mira found that a relaxed double tap (about 250 ms) still turned two pages in
+Iceland, and once left the game from The End. Oki, a seven-year-old who taps
+twice at everything, then doubled each tap of both routes on the simulator. A
+second tap could also undo a choice, such as the binoculars or the camera's clock,
+which was fixed and checked in the same frames. Both games now ignore a second tap
+in the same place for 450 ms after a page or a choice changes or a picture closes,
+and 600 ms after a photo. Pressing Back twice still goes back twice.
+
 ## Compact pack and prediction
 
 The ISL3 test build `d3577d0766a92cbd` repacks the released ISL2 capture
