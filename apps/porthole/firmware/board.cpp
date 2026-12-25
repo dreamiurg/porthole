@@ -335,6 +335,7 @@ void sleepUntilTouch() {
   lcdSleep(true);   // the scan still runs: the panel discharges over its last frames
   lcd_ll_enable_interrupt(&LCD_CAM, LCD_LL_EVENT_VSYNC_END, false);   // the driver's ISR, same core: no restart behind us
   update_scanout::stop();
+  panel_feed::finish();   // no copy may be cut by the sleep
   gpio_sleep_sel_dis((gpio_num_t)PIN_TP_INT);   // keep the pin's awake config (its pull-up) through the sleep
   gpio_wakeup_enable((gpio_num_t)PIN_TP_INT, GPIO_INTR_LOW_LEVEL);
   esp_sleep_enable_gpio_wakeup();
