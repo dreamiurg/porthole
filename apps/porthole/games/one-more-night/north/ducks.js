@@ -82,8 +82,13 @@ function duckArrows(cell, water, button, swim) {
 }
 
 const duckFlip = art => `<g transform="scale(-1 1)">${art}</g>`;
-const duckMother = right => duckArt.ripple + (right ? duckFlip(duckArt.mother) : duckArt.mother);
-const duckRow = i => duckArt.at([164,124,84,316,356,396][i],i%3===2 ? 388 : 406,duckArt.duckling);
+// The mother with the ducklings she has found close around her.
+function duckFamily(found, right) {
+  const seats = [[32,22],[2,26],[-30,23],[32,-20],[4,-27],[-28,-27]].slice(0,found)
+    .map(([sx,sy])=>duckArt.at(sx,sy,duckArt.duckling));
+  const art = seats.slice(3).join("")+duckArt.mother+seats.slice(0,3).join("");
+  return duckArt.ripple+(right ? duckFlip(art) : art);
+}
 
 // The family swims the lane it has already been saved at the end of, and each duckling joins as she passes.
 // `joins` says after how many cells she meets each one.
@@ -99,13 +104,15 @@ function duckSwim({from, to, cells, joins}, tools) {
   const dx = x(to.cell)-x(from.cell), dy = y(to.cell)-y(from.cell), time = 100+STROKE*cells;
   root.querySelectorAll(".arrows,.clear").forEach(e=>e.remove());
   const mother = root.querySelector(".mother");
-  mother.innerHTML = duckArt.at(x(from.cell),y(from.cell),duckMother(to.right));
+  let found = 6-root.querySelectorAll(".chick").length;
+  const draw = () => {mother.innerHTML = duckArt.at(x(from.cell),y(from.cell),duckFamily(found,to.right));};
+  draw();
   mother.animate([{transform:"none"},{transform:`translate(${dx}px,${dy}px)`}],
     {duration:time,fill:"forwards"});
-  let found = root.querySelectorAll(".row g").length;
   const timers = joins.map(([chick,after])=>setTimeout(()=>{
     root.querySelector(`[data-chick="${chick}"]`).remove();
-    root.querySelector(".row").innerHTML += duckRow(found++);
+    found++;
+    draw();
     root.querySelector(".mission b").textContent = "Ducklings "+found+"/6";
   },STROKE*after-25));
   cleanup(()=>timers.forEach(clearTimeout));
@@ -117,9 +124,9 @@ function duckNest(art, tools) {
   const {at, x, y, duckling} = duckArt;
   const seats = [[50,304],[84,294],[116,304],[62,366],[92,372],[122,366]].map(([sx,sy],i)=>
     at(sx,sy,i%3 ? duckling : duckFlip(duckling)));
-  tools.svg(art+seats.slice(0,3).join("")+at(x(15),y(15),duckMother(false))+seats.slice(3).join(""));
+  tools.svg(art+seats.slice(0,3).join("")+at(x(15),y(15),duckFamily(0,false))+seats.slice(3).join(""));
   tools.caption("Ducklings 6/6","Everyone is home!");
-  tools.show(1000,tools.win,400);  // A tap meant for the swim can land just after it.
+  tools.show(2500,tools.win,400);  // A tap meant for the swim can land just after it.
 }
 
 // Swim in a straight line until a rock or the bank stops the family.
@@ -170,9 +177,8 @@ function duckPuzzle(id, tools) {
     duckSwim({from, to:last(), cells, joins}, tools);
   }
 
-  art += `<g class="arrows">${duckArrows(cell, water, button, swim)}</g><g class="row">`;
-  for (let i=0;i<found;i++) art += duckRow(i);
-  art += `</g><g class="mother">${at(x(cell),y(cell),duckMother(right))}</g>`;
+  art += `<g class="arrows">${duckArrows(cell, water, button, swim)}</g>
+    <g class="mother">${at(x(cell),y(cell),duckFamily(found,right))}</g>`;
   svg(art);
   caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe or tap. Glide to the end!");
   button("Undo",240,410,100,66,()=>{

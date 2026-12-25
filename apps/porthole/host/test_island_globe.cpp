@@ -172,6 +172,28 @@ void swims() {
   CHECK(duckSwimMs(s) == 520);
 }
 
+// The ducklings she has found stay close around her, in every place she can rest and on the round glass.
+void family() {
+  bool near = true;
+  for (int cell : {2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19}) for (int right : {0, 32}) {
+    island::NorthMapSave s;
+    s.flock[0] = cell | right | 62 << 6;   // all but the one at 19
+    gfx565::clear(0x1234);
+    drawNorthMap(s, true, 0, false);
+    const int cx = 84 + cell % 5 * 78, cy = 132 + cell / 5 * 68;
+    int gold = 0;
+    for (int y = 90; y < 480; ++y) for (int x = 0; x < 480; ++x) {
+      if (pixels[y * 480 + x] == 0x1234) continue;
+      near &= gfx565::inCircle(x, y);
+      if (abs(x - 396) < 20 && abs(y - 336) < 20) continue;
+      near &= abs(x - cx) < 60 && abs(y - cy) < 56;
+      gold += pixels[y * 480 + x] == rgb888_to_565(0xffcf45);
+    }
+    CHECK(gold > 400);
+  }
+  CHECK(near);
+}
+
 void road() {
   island::NorthMapSave s;
   island::TripStats stats;
@@ -227,6 +249,7 @@ int main() {
   duckSwipes();
   nest();
   swims();
+  family();
   road();
   labels();
   hints();

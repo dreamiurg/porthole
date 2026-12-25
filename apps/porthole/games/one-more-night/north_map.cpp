@@ -208,16 +208,17 @@ void drawNest() {
   centered("Everyone is home!", 50, PAPER);
 }
 
-// The mother on her way, or at rest between the arrows.
-void drawMother(const NorthMapSave& s, bool lit, int left) {
-  const int cell = s.flock[0] & 31, from = s.flock[1] & 31;
-  if (left) {
-    const int total = duckSwimMs(s);
-    return duck(x(cell) + (x(from) - x(cell)) * left / total, y(cell) + (y(from) - y(cell)) * left / total,
-                true, s.flock[0] & 32);
-  }
-  duck(x(cell), y(cell), true, s.flock[0] & 32);
-  for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
+// The mother with the ducklings she has found close around her, on their way or at rest between the arrows.
+void drawMother(const NorthMapSave& s, int found, bool lit, int left) {
+  constexpr int seats[][2] = {{32, 22}, {2, 26}, {-30, 23}, {32, -20}, {4, -27}, {-28, -27}};
+  const int cell = s.flock[0] & 31, from = s.flock[1] & 31, total = left ? duckSwimMs(s) : 1;
+  const int cx = x(cell) + (x(from) - x(cell)) * left / total, cy = y(cell) + (y(from) - y(cell)) * left / total;
+  const bool right = s.flock[0] & 32;
+  auto follow = [&](int i) { duck(cx + (right ? -seats[i][0] : seats[i][0]), cy + seats[i][1], false, right); };
+  for (int i = 3; i < found; ++i) follow(i);
+  duck(cx, cy, true, right);
+  for (int i = 0; i < std::min(found, 3); ++i) follow(i);
+  if (!left) for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
 }
 
 void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t left) {
@@ -229,9 +230,7 @@ void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t left
     if (here & (1 << i)) ++found;
     else duck(x(CHICKS[i]), y(CHICKS[i]) - 2 * ((elapsed / 540 + i) % 2), false, false);
   }
-  constexpr int row[] = {164, 124, 84, 316, 356, 396};
-  for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
-  drawMother(s, lit, left);
+  drawMother(s, found, lit, left);
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);
