@@ -30,7 +30,7 @@ void drag(int dx, int dy) {
 }
 
 void atlas() {
-  CHECK(globe.reset());
+  CHECK(globe.reset(nullptr));
   globe.draw(0);
   CHECK(pixels[0] == 0 && pixels[112 * 480 + 108] == 0 && pixels[112 * 480 + 372] == 0);
   CHECK(tap(57, 39) == Globe::PORTUGAL);
@@ -53,14 +53,14 @@ void atlas() {
   for (int dy : {-79, -79, 79, 79, 79, 79}) { drag(68, dy); globe.draw(0); }
   globe.close();
   CHECK(tap(80, 39) == Globe::NONE);
-  CHECK(globe.reset());
+  CHECK(globe.reset(nullptr));
   CHECK(tap(80, 39) == Globe::PORTUGAL);
   globe.close();
 }
 
 void iceland() {
   std::fill_n(pixels, 480 * 480, 0x1234);
-  CHECK(globe.reset(true));
+  CHECK(globe.reset(nullptr, true));
   globe.draw(0);
   auto baked = [](int x, int y) { return pixels[y * 480 + x] == 0x1234; };
   for (const auto& [x, y] : {std::pair{240, 42}, {80, 116}, {240, 395}, {136, 395}, {343, 395}, {240, 362}, {240, 429}, {114, 116}, {366, 116}, {80, 150}})
@@ -78,7 +78,7 @@ void iceland() {
   CHECK(tap(78, 72) == Globe::ICELAND);
   CHECK(tap(81, 70) == Globe::ICELAND && globe.country());  // just offshore
   CHECK(tap(106, 72) == Globe::ICELAND);   // tap the country name
-  CHECK(globe.reset(true));
+  CHECK(globe.reset(nullptr, true));
   drag(6, 46);
   CHECK(tap(78, 72) == Globe::ICELAND);
   drag(70, -72);

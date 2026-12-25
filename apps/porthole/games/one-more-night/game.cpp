@@ -1,5 +1,6 @@
 #include "game.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "ui.h"
 #include <array>
 #include <cstdio>
@@ -83,7 +84,7 @@ void Game::load(bool forward) {
   hint_ = ms_ - 1000;
   card_ = t().card(replay_);
   globe_.close();
-  failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset());
+  failed_ = !album_.load(card_, forward) || (card_ == C::Globe && !globe_.reset(svc_));
   if (failed_) media_ = album_.status();
   else anticipate();
   preview_ = !failed_ && !album_.late() && album_.extra() && !interactive(card_);
@@ -105,6 +106,7 @@ bool Game::fill() {
 void Game::enter(const AppEnter& e) {
   // The simulator can power-cycle without leave(). The previous player no longer owns the queue.
   if (active_) { album_.cancel(); album_.close(); stats_ = TripStats{}; }
+  svc_ = e.svc;
   album_.bind(e.svc);
   ms_ = e.ms;
   save_ = fresh;
@@ -381,6 +383,7 @@ static void plane(uint32_t ms) {
   int t = 28 + int(ms % 3200) * 44 / 3200, u = 100 - t;
   int x = (177*u*u + 240*u*t + 49*t*t) / 5000;
   int y = (119*u*u + 136*u*t + 121*t*t) / 5000;
+  ground::mark(x-28, y-20, 56, 43);
   gfx565::rect(x-28, y, 56, 8, 0x0928);
   gfx565::rect(x-28, y-4, 56, 8, 0xff99);
   gfx565::rect(x+22, y-14, 6, 12, 0xf226);
@@ -429,7 +432,7 @@ void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
-  memcpy(gfx565::fb, preview_ ? album_.extra() : album_.base(), 480 * 480 * sizeof(uint16_t));
+  ground::show(preview_ ? album_.extra() : album_.base());
   if (preview_) return;
   album_.animate(ms_ - opened_);
   if (pressed_ != K::None) album_.highlight(pressed_);

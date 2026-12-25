@@ -80,6 +80,7 @@ class Game final : public App {
   void debugPrint() override;
   void debugCmd(const char*) override {}
  private:
+  const pt_services* svc_ = nullptr;
   Album album_;
   PackStatus media_;
   Globe globe_;

@@ -2,6 +2,7 @@
 #include "art.h"
 #include "bun_art.h"
 #include <algorithm>
+#include <cstdlib>
 
 namespace dawn {
 namespace {

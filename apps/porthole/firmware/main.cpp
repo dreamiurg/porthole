@@ -77,6 +77,12 @@ static const int MT_N = 64;
 struct Metrics { uint32_t frame[MT_N][MT_COUNT]; uint32_t presentMax; };
 static Metrics& g_mt = psram::make<Metrics>();   // 1 KB of debug counters: not worth static internal RAM
 static int g_mtAt = 0;
+// Every frame while the trace (V) is on, printed when it goes off: percentiles and the odd slow frame, which "M"'s mean
+// hides. Printing each frame as it happens would slow the frames it measures.
+struct FrameLog { uint32_t at, update, render, total; bool down; char screen[19]; };
+static const int LOG_N = 4096;   // over a minute at the panel's rate; the newest stay
+static FrameLog* g_log = nullptr;
+static uint32_t g_logged = 0;
 
 // RTC and running base are UTC. Only the main core derives local-wall seconds for shell/game day and time rules.
 static uint32_t utcNow() {
@@ -478,6 +484,7 @@ static void dumpFrame() {
 // saves, "S" prints stats, "D" toggles touch logging, "P<n>" clears profile n's secret code (a parent's escape hatch),
 // "X<x>,<y>,<ms>" presses the screen and "F" dumps the frame (both for tools/devctl.py), "A" prints the accelerometer,
 // "G<x>,<y>,<z>" holds gravity at that vector (milli-g, screen frame) until a bare "G", "M" prints frame metrics,
+// "V" turns the trace on, and off again with a line for every frame since (tools/devctl.py profile),
 // "W<ssid>\t<password>" saves the wifi network, "U" checks for an update now (and downloads it, in the background),
 // "L<lat>,<lon>" sets Radar's home without the menu.
 static void printMetrics() {
@@ -548,6 +555,29 @@ static void telemetryCommand() {
   const shell::TelemetryStatus t = g_sys.telemetryStatus();
   Serial.printf("[porthole] telemetry %s%s\n", t.level ? "on: " : "off", t.host);
 }
+static void logFrame(uint32_t start, bool down, const uint32_t* mt) {
+  if (!g_log) return;
+  FrameLog& f = g_log[g_logged++ % LOG_N];
+  f = {start, mt[MT_UPDATE], mt[MT_RENDER], micros() - start, down, {}};
+  strlcpy(f.screen, g_shell.screenName(), sizeof f.screen);
+}
+static void traceCommand() {   // V: a game's trace lines and the frame log
+  trace::on() = !trace::on();
+  Serial.printf("[porthole] trace %s\n", trace::on() ? "on" : "off");
+  if (trace::on()) {
+    g_logged = 0;
+    if (!g_log) g_log = (FrameLog*)heap_caps_malloc(LOG_N * sizeof(FrameLog), MALLOC_CAP_SPIRAM);
+    return;
+  }
+  for (uint32_t i = g_logged > LOG_N ? g_logged - LOG_N : 0; g_log && i < g_logged; i++) {
+    const FrameLog& f = g_log[i % LOG_N];
+    Serial.printf("FT %lu %lu %lu %lu %d %s\n", (unsigned long)f.at, (unsigned long)f.update, (unsigned long)f.render,
+                  (unsigned long)f.total, f.down, f.screen);
+    feedLoopWDT();
+  }
+  heap_caps_free(g_log); g_log = nullptr;
+  Serial.println("FT end");
+}
 static void meterCommand();
 static void nvs2Command();
 static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
@@ -561,7 +591,7 @@ static void motionCommand(int c) {   // A, G, M, W, U, L, Y, B, Z, V: split out 
   else if (c == 'B') meterCommand();
   else if (c == 'N') nvs2Command();
   else if (c == 'Z') { if (battest::on()) battest::print(); else battest::start(millis()); }
-  else if (c == 'V') { trace::on() = !trace::on(); Serial.printf("[porthole] trace %s\n", trace::on() ? "on" : "off"); }
+  else if (c == 'V') traceCommand();
 }
 static void printSystem() {   // the tail of "S": version, slot and where the update stands
   shell::UpdStatus u = g_sys.status();
@@ -767,6 +797,7 @@ void loop() {
   if (progress || dark) delay(20);
   else present();
   mt[MT_UPDATE] = t2 - t1; mt[MT_RENDER] = t3 - t2; mt[MT_PRESENT] = micros() - t3;
+  logFrame(t0, in.down, mt);
   g_mtAt = (g_mtAt + 1) % MT_N;
   board::stage(crumb::ST_LIGHT);
   board::buzzer(g_shell.soundOn(ms));
