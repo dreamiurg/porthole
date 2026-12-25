@@ -1,0 +1,191 @@
+t 25
+s home
+p do tap 96 136
+t 20
+s next
+p do tap 96 136
+t 20
+s next2
+p do tap 96 136
+t 20
+s next3
+p do tap 58 73
+t 27
+s dawn
+p do tap 50 112
+t 44
+s pair
+a do tap 32 47
+t 17
+s quest
+t 119
+s first
+a do tap 36 35
+t 22
+s menu
+a do tap 79 125
+t 10
+b do tap 36 35
+t 21
+s select
+b do tap 80 125
+t 21
+s rv
+a do tap 116 45
+t 12
+s wrong
+a do tap 62 117
+t 6
+s rock
+a do tap 42 92
+t 22
+s step
+a do tap 69 94
+t 10
+s call
+b do tap 17 78
+t 9
+s badcall
+b do tap 143 82
+t 15
+s fixup
+a do tap 68 93
+t 13
+b do tap 68 70
+t 7
+s show
+a do tap 68 70
+t 12
+a do tap 92 70
+t 12
+a do tap 115 70
+t 12
+s through
+a do tap 116 47
+t 18
+s land
+t 50
+s swap
+b do tap 45 92
+t 10
+s point
+a do tap 92 116
+t 10
+a do tap 68 117
+t 10
+a do tap 44 116
+t 10
+a do tap 44 93
+t 14
+s got
+a do tap 45 115
+t 7
+s oldrole
+b do tap 45 116
+t 10
+b do tap 68 117
+t 10
+b do tap 92 117
+t 10
+b do tap 92 93
+t 9
+s nextcall
+a do tap 141 80
+t 12
+b do tap 92 93
+t 10
+b do tap 92 70
+t 10
+b do tap 67 70
+t 10
+b do tap 68 46
+t 12
+s down
+a do tap 16 80
+t 12
+b do tap 68 47
+t 10
+b do tap 44 46
+t 12
+s lowfirst
+t 55
+s lowsecond
+a do tap 80 11
+t 8
+s shortback
+a down 80 11
+t 15
+s holding
+t 30
+a up
+t 90
+s exited
+p do tap 49 111
+t 39
+s repaired
+t 148
+s back
+p do tap 36 36
+t 21
+s reselect
+p do tap 80 125
+t 25
+s resumed
+b do tap 50 45
+t 7
+b do tap 118 114
+t 8
+s guide
+a do tap 47 93
+a do tap 47 93
+t 8
+s double
+b do tap 44 47
+t 9
+s nearest
+a do tap 44 70
+t 10
+a do tap 44 47
+t 12
+s change
+a do tap 116 116
+t 9
+s signal2
+b do tap 68 47
+t 8
+a do tap 144 82
+t 7
+b do tap 68 47
+t 10
+b do tap 92 47
+t 10
+s upper
+a do tap 15 81
+t 9
+b do tap 92 47
+t 10
+b do tap 116 47
+t 9
+s early
+b do tap 116 69
+t 8
+a do tap 143 76
+t 9
+b do tap 116 69
+t 10
+b do tap 116 93
+t 10
+b do tap 116 116
+t 10
+s ready
+a do tap 116 93
+t 10
+a do tap 116 69
+t 10
+a down 116 46
+t 7
+s dock
+t 16
+a up
+t 48
+s dam

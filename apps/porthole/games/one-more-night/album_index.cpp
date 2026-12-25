@@ -67,7 +67,7 @@ bool Album::readIndex() {
   if (size < 0) return false;
   if (size_t(size) < sizeof(Header) + sizeof(Prefix) || size > 64 * 1024 * 1024) return damaged();
   Header h;
-  if (!svc_->island_read(file_, 0, &h, sizeof h)) return false;
+  if (!fetch(0, &h, sizeof h)) return false;
   if (h.layout != LAYOUT || h.length != uint32_t(size)) return damaged();
   length_ = h.length;
   if (!memcmp(h.magic, "ISL3", 4)) return compactIndex(h.crc);
@@ -75,20 +75,20 @@ bool Album::readIndex() {
   if (memcmp(h.magic, "ISL2", 4) || length_ < sizeof h + bytes) return damaged();
   streams_ = 0;
   index_.reset(new (std::nothrow) uint8_t[bytes]);
-  if (!index_ || !svc_->island_read(file_, sizeof h, index_.get(), bytes)) return false;
+  if (!index_ || !fetch(sizeof h, index_.get(), bytes)) return false;
   return os::crc32(index_.get(), bytes) == h.crc || damaged();
 }
 
 bool Album::compactIndex(uint32_t crc) {
   Prefix p;
-  if (!svc_->island_read(file_, sizeof(Header), &p, sizeof p)) return false;
+  if (!fetch(sizeof(Header), &p, sizeof p)) return false;
   if (!p.count || p.count > UINT16_MAX) return damaged();
   const uint32_t bytes = sizeof p + 6 * p.count + 2 * SLOTS * CARDS;
   if (p.first != sizeof(Header) + bytes || p.first >= length_) return damaged();
   index_.reset(new (std::nothrow) uint8_t[bytes]);
   if (!index_) return false;
   memcpy(index_.get(), &p, sizeof p);
-  if (!svc_->island_read(file_, sizeof(Header) + sizeof p, index_.get() + sizeof p, bytes - sizeof p)) return false;
+  if (!fetch(sizeof(Header) + sizeof p, index_.get() + sizeof p, bytes - sizeof p)) return false;
   if (os::crc32(index_.get(), bytes) != crc) return damaged();
   const Directory d{index_.get(), p.count};
   if (d.end(p.count) != length_) return damaged();

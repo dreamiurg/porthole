@@ -1,6 +1,7 @@
 #pragma once
 #include <save.h>
 #include "world.h"
+#include "river.h"
 
 namespace dawn {
 constexpr const char* STORE = "dawn";
@@ -16,10 +17,12 @@ struct Book {
 struct Save {
   os::save::Head head{};
   Book book{};
+  Logbook river{};
   uint32_t crc = 0;
 };
-static_assert(sizeof(Save) == 44);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 1); }
+constexpr size_t SAVE_V1_SIZE = 44;
+static_assert(offsetof(Save, river) == SAVE_V1_SIZE - 4 && sizeof(Save) == 48);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
 constexpr unsigned ALL = (1 << ZONES) - 1;
 constexpr unsigned FOOD = 0x1c, FAMILY = 0xe0, FIREFLIES = 0xf00, COINS = 0x7000;
 constexpr Zone BELLS[] = {BAKERY, WOODS, RUINS, MINE, ECHO, LAKE};

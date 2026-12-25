@@ -24,6 +24,12 @@ void Game::loadNorth(bool forward) {
     label_ ^= 1;
     strcpy(labels_[label_], name);
   }
+  if (forward && fromStory && n.at) {
+    auto prior = n;
+    --prior.at;
+    if (prior.card(false) == last && !strcmp(prior.art(), n.art())) forward = false;
+  }
+  forward_ = forward;
   message_ = nullptr;
   opened_ = ms_;
   hint_ = ms_ - 1000;
@@ -31,12 +37,7 @@ void Game::loadNorth(bool forward) {
   failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(svc_, true));
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
-  preview_ = forward && album_.extra();
-  if (preview_ && fromStory && n.at) {
-    auto prior = n;
-    --prior.at;
-    if (prior.card(false) == last && !strcmp(prior.art(), n.art())) preview_ = false;
-  }
+  preview_ = forward && !album_.late() && album_.extra();
   album_.anticipate(northPrediction());
 }
 

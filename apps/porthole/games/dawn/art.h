@@ -30,4 +30,6 @@ void landscape(const World& world, int left, int top, bool lit);
 void token(int kind, int x, int y);
 void hero(int seat, int x, int y, bool step);
 void deer(int x, int y, bool awake);
+void kit(int x, int y);
+void cabin(int x, int y, int beat, bool awake);
 }  // namespace dawn::art

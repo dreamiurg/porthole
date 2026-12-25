@@ -50,6 +50,12 @@ void Album::release() {
   buffer_.reset();
   page_ = {};
   count_ = 0;
+  late_ = false;
+}
+bool Album::fetch(uint32_t offset, void* dst, uint32_t bytes) {
+  const int32_t got = svc_->island_read(file_, offset, dst, bytes);
+  if (got < 0) late_ = true;
+  return got == 1;
 }
 bool Album::motion(const Page& page, const Block& b) {
   count_ = 0;
@@ -166,9 +172,9 @@ struct Album::Work {
   }
 
   bool fetch(uint32_t offset, uint8_t* into, uint32_t size) {
-    const bool ok = album->svc_->island_read(album->file_, offset, into, size);
-    if (!ok) fail(READ);
-    return ok;
+    const int32_t got = album->svc_->island_read(album->file_, offset, into, size);
+    if (!got) fail(READ);
+    return got == 1;
   }
   uint32_t read(unsigned i, uint8_t* into) {   // how much of the buffer it took
     Piece& p = plan->pieces[i];
@@ -184,8 +190,9 @@ struct Album::Work {
       shared = into;
       packed = into + common.size;
       const bool next = common.offset + common.size == own.offset;
-      if (!fetch(common.offset, into, common.size + (next ? own.size : 0))) return 0;
-      if (!next && !fetch(own.offset, into + common.size, own.size)) return 0;
+      const bool first = fetch(common.offset, into, common.size + (next ? own.size : 0));
+      if (!next && !fetch(own.offset, into + common.size, own.size)) return 0;   // late halves travel together
+      if (!first) return 0;
     }
     p.packed = packed;
     p.common = shared;
@@ -206,7 +213,10 @@ struct Album::Work {
     const uint8_t* held = plan->pieces[from].packed;
     if (held && held < into + MAX_BLOCK) into += MAX_BLOCK;
     for (unsigned i = from; i < to && !fault; ++i) {
-      into += read(i, into);
+      Piece& p = plan->pieces[i];
+      // What is asked for last comes first, so a late page does not ask for its motion after its touch map.
+      if (!plan->late || p.dst != plan->page.animation.get()) into += read(i, into);
+      if (!p.same && !p.packed && !fault) p.late = plan->late = true;
       ready = i + 1;
     }
   }
@@ -216,7 +226,7 @@ struct Album::Work {
     for (unsigned i; (i = w.next++) < w.to;) {
       while (w.ready <= i && !w.fault) {}
       if (w.fault) return;
-      w.unpack(i, part);
+      if (!w.plan->pieces[i].late) w.unpack(i, part);
     }
   }
   bool good() const {
@@ -246,8 +256,9 @@ bool Album::unpack(Plan& p, unsigned to) {
 }
 
 void Album::anticipate(Card card) {
+  if (!current_) return;
   ahead_ = {};
-  if (!current_ || card >= Card::Count) return;
+  if (card >= Card::Count) return;
   const Entry& e = entry(card);
   if (current_ == &e) return;
   if (!plan(ahead_, e, {})) ahead_ = {};
@@ -259,7 +270,7 @@ void Album::anticipate(Card card) {
 // Speculation never consumes a preview or triggers repair.
 void Album::prefetch() {
   Plan& p = ahead_;
-  if (!p.entry || p.done == p.count) return;
+  if (!current_ || !p.entry || p.done == p.count) return;
   const uint8_t* held = p.pieces[p.done].packed;
   unsigned end = p.done + (held != nullptr);
   while (end < p.count && end < p.done + 3 && p.pieces[end].same) ++end;
@@ -313,23 +324,62 @@ bool Album::openPack() {
       return false;
     }
     if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[2 * MAX_BLOCK + 2 * SCRATCH]);   // read ahead, and one scratch a core
-    if (!buffer_ || !readIndex()) return false;
+    if (!buffer_) return false;
   }
-  return true;
+  if (index_ || readIndex()) return true;
+  index_.reset();
+  return false;
 }
 // What is worked out from a page's blocks, unless they are the ones already on the glass.
 bool Album::settle(const Page& page, const Entry& e) {
   return ((current_ && current_->targets == e.targets) || targets(page)) &&
          ((current_ && current_->animation == e.animation) || motion(page, e.animation));
 }
+// Shows what has come of a page, with blank rows for the rest, and keeps the missing pieces to ask for again.
+// False while there is nothing to touch, or a puzzle lacks its second layer.
+bool Album::wait(Plan p, Card card) {
+  bool taps = true;
+  unsigned own = 0, count = 0;
+  for (unsigned i = 0; i < p.count; ++i) {
+    Piece piece = p.pieces[i];
+    if (!piece.late) continue;
+    piece.late = false;
+    if (i < p.own) {
+      ++own;
+      piece.like = nullptr;   // the page before, now gone
+      if (piece.dst == p.page.targets.get()) taps = false;
+      else if (piece.dst != p.page.animation.get()) std::fill_n(piece.dst, STRIP, BLANK);
+    }
+    p.pieces[count++] = piece;
+  }
+  const bool extra = count > own;
+  p.own = own;
+  p.count = count;
+  p.done = 0;
+  p.late = false;
+  page_ = std::move(p.page);
+  if (extra) p.page.extra = std::move(page_.extra);
+  ahead_ = std::move(p);
+  current_ = nullptr;
+  count_ = 0;
+  late_ = true;
+  return taps && targets(page_) && !(extra && (card == Card::Paint || card == Card::Compare));
+}
 bool Album::readCard(Card card, bool preview) {
-  damaged_ = false;
+  damaged_ = late_ = false;
   ground::forget();
   if (!openPack()) return false;
   const Entry& e = entry(card);
   Pixels art = sameArt(e) ? std::move(page_.extra) : nullptr;
   Plan p;
-  if (ahead_.entry == &e) p = std::move(ahead_);
+  if (ahead_.entry == &e) {
+    p = std::move(ahead_);
+    if (!current_) {   // the rest of a late page
+      Pixels extra = std::move(p.page.extra);
+      p.page = std::move(page_);
+      p.page.extra = std::move(extra);
+    }
+  }
   ahead_ = {};   // a wrong guess goes before the right page needs its memory
   if (!p.entry && !plan(p, e, std::move(page_))) return false;
   const Layer extra = layer(card, e, preview);
@@ -341,7 +391,10 @@ bool Album::readCard(Card card, bool preview) {
     if (!planExtra(p, card)) return false;
   }
   // The extra layer may copy strips of the picture, so that one is whole first.
-  if (!unpack(p, p.own) || !unpack(p, p.count)) return false;
+  if (!unpack(p, p.own)) return false;
+  if (p.late && card != Card::Paint) p.dropExtra();   // text and buttons before the picture alone
+  if (!unpack(p, p.count)) return false;
+  if (p.late) return wait(std::move(p), card);
   if (!settle(p.page, e)) return false;
   if (extra.slot) *extra.slot = extra.id;  // Only a successfully opened page owns this preview.
   page_ = std::move(p.page);
@@ -356,6 +409,7 @@ bool Album::load(Card card, bool preview) {
     manual_ = true;
     ok = readCard(card, preview);
   }
+  if (late_ && !damaged_) return ok;
   if (ok) { requested_ = false; return true; }
   release();
   // Only proven damage or a missing file warrants a transfer. A failed automatic reload

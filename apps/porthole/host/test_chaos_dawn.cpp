@@ -87,6 +87,7 @@ struct Sight {
   uint8_t stage, step, choice, flags;
   uint16_t roll;
   uint8_t xBun, yBun, lure, gate;
+  uint32_t river;
   bool operator==(const Sight&) const = default;
 };
 
@@ -118,6 +119,8 @@ struct Board {
     clock0 = rng.pct(25) ? 0xFFFFFFFFu - rng.below(60000) : rng.next();   // some near the uptime wrap
     period = rng.range(30, 45);
     stored = past(rng, flash.book);
+    if (stored && has(flash.book, WOODS, 2))
+      flash.river = i ? Logbook{{12, 0, 5}, MILL} : Logbook{{12, 10, 0}, FERRY};
     seal(flash);
     boot(0);
   }
@@ -147,7 +150,9 @@ struct Board {
     Save s;
     assert(n == sizeof s);
     memcpy(&s, data, sizeof s);
-    assert(os::save::mine(&s, sizeof s, MAGIC, 1) && good(s.book));
+    assert(os::save::mine(&s, sizeof s, MAGIC, 2) && good(s.book) && s.river.valid());
+    for (int i = 0; i < 3; ++i) assert(s.river.clear[i] >= flash.river.clear[i]);
+    if (flash.river.ending) assert(s.river.ending == flash.river.ending);
     if (stored && !holds(s.book, flash.book)) {
       say("flash had", flash.book); say("now writes", s.book);
       assert(!"a save lost something it had");
@@ -184,8 +189,14 @@ struct Board {
     const int me = std::max(0, party().selfIndex());
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
     if (on("dawn_trips")) {
-      if (rng.pct(30)) tap(109, 54);
-      else { press = 3; px = 80; py = 12; }
+      if (rng.pct(30)) {
+        if (rng.pct(50)) tap(109, 54);
+        else tap(80, 125);
+      } else { press = 3; px = 80; py = 12; }
+      return;
+    }
+    if (on("dawn_river")) {
+      tap(rng.range(16, 144), rng.range(40, 125));
       return;
     }
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
@@ -227,7 +238,8 @@ struct Board {
     return {party().session(), s.epoch, s.book.zone, s.phase, (int)v.x, (int)v.y,
             {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y},
             s.trial.ms, s.trial.hold, s.trial.reversed, s.trial.stage, s.trial.step, s.trial.choice, s.trial.flags,
-            s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate};
+            s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate,
+            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : 0};
   }
 };
 
@@ -327,6 +339,13 @@ bool settle(Room& r) {
   return false;
 }
 
+// Each write preserves local checkpoints. After pairing, both sides must have the union.
+// The first ending belongs to the profile and can differ.
+bool sharedProgress(const Save& a, const Save& b) {
+  return !memcmp(&a.book, &b.book, sizeof a.book) &&
+         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear);
+}
+
 void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {
   Room r(seed, f, fig);
   Book before{}, all{};
@@ -336,14 +355,14 @@ void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {
   const bool settled = settle(r);
   if (!f.agree) return;   // hostile air: surviving it with every save whole is the test
   for (auto& p : r.b) if (!p->off) p->write(r.t);
-  const Book &a = r.b[0]->flash.book, &c = r.b[1]->flash.book;
-  const bool same = settled && !memcmp(&a, &c, sizeof a) && holds(a, all);
+  const Save &a = r.b[0]->flash, &c = r.b[1]->flash;
+  const bool same = settled && sharedProgress(a, c) && holds(a.book, all);
   if (chaos::trace() || !same) {
-    say("either had", all); say("board 0", a); say("board 1", c);
+    say("either had", all); say("board 0", a.book); say("board 1", c.book);
     for (auto& p : r.b) fprintf(stderr, "  board %d ends on %s\n", p->who.id, p->off ? "no power" : p->g->screenName());
   }
   assert(same && "in calm air both boards play on with one save, and it holds what either had");
-  fig.finds += (uint64_t)(total(a) - total(before));
+  fig.finds += (uint64_t)(total(a.book) - total(before));
   for (auto& p : r.b) { fig.views += p->at; fig.dawns += p->dawns; }
 }
 void print(const Figures& fig) {

@@ -2,7 +2,7 @@
 
 namespace dawn {
 Point Game::camera() const {
-  if (state_.phase >= HONEY && state_.phase <= REWARD) return {};
+  if (state_.phase >= HONEY && state_.phase <= VOYAGE) return {};
   const auto* p = state_.hero;
   if (state_.phase != FIELD) return {0, p[0].done && p[1].done ? 0.f : (float)scroll(p[0].y, p[1].y)};
   return {(float)((p[0].x + p[1].x + 1) / 2 - 80), (float)((p[0].y + p[1].y + 1) / 2 - 80)};
@@ -75,7 +75,11 @@ void Game::simulate(uint32_t dt) {
   if (ms_ - noticeMs_ > 1600) state_.notice = 0;
   if (state_.phase == TRIAL || state_.phase == REWARD)
     return advanceTrial(std::min<uint32_t>(dt, 66));
-  if (agreed()) return beginBell(BELLS[input_.x - 1]);
+  if (state_.phase == VOYAGE) return paddle(std::min<uint32_t>(dt, 66));
+  if (agreed()) {
+    if (input_.x == 7) return embark(FORK, state_.log.clear[FORK]);
+    return beginBell(BELLS[input_.x - 1]);
+  }
   if (state_.phase == FIELD && state_.request != peer_.request) {
     state_.request = peer_.request;
     state_.book.quest = (Quest)((state_.book.quest + 1) % QUESTS);

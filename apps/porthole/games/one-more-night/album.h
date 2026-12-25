@@ -8,6 +8,7 @@ namespace island {
 // One panel, its 160x160 touch map, and (where needed) a second layer and sparse animation.
 class Album {
  public:
+  static constexpr uint16_t BLANK = 0x1106;   // a row that is still on its way
   ~Album() { suspend(); }
   void bind(const pt_services* svc);
   PackStatus status() const;
@@ -15,6 +16,8 @@ class Album {
   void poll() const { if (svc_) svc_->island_poll(); }
   bool cancel() const { return !svc_ || svc_->island_cancel(); }
   bool load(Card card, bool preview = true);
+  // Part of the page asked for last is still on its way (browser only). Ask for the same page again next frame.
+  bool late() const { return late_; }
   Command primary() const;
   void anticipate(Card);
   void prefetch();
@@ -51,6 +54,7 @@ class Album {
     uint8_t row = 0;
     const uint16_t* like = nullptr;                   // another strip built on the same common stream
     const uint8_t *packed = nullptr, *common = nullptr;   // as read from the card
+    bool late = false;                                // not here yet (browser only)
   };
   // A page on its way in, a piece at a time. The extra layer comes last: it may repeat strips of its own picture.
   struct Plan {
@@ -58,18 +62,19 @@ class Album {
     Page page;
     Piece pieces[22];
     unsigned count = 0, own = 0, done = 0;   // own: the pieces before the extra layer
+    bool late = false;                       // some piece is
     void dropExtra();
   };
   struct Work;
   Page page_;
-  Plan ahead_;
+  Plan ahead_;   // the next page, or with no current_, what is still to come of the one on the glass
   const Entry* current_ = nullptr;
   uint16_t area_[int(Command::Count)]{};
   std::unique_ptr<uint8_t[]> buffer_;
   const pt_services* svc_ = nullptr;
   void* file_ = nullptr;
   bool hints_ = false;
-  bool manual_ = false, damaged_ = false, requested_ = false;
+  bool manual_ = false, damaged_ = false, requested_ = false, late_ = false;
   uint32_t length_ = 0, frames_[172]{};
   uint32_t seen_[32]{};
   unsigned count_ = 0, interval_ = 0;
@@ -77,6 +82,8 @@ class Album {
   bool damaged() { damaged_ = true; return false; }
   bool readCard(Card, bool preview);
   bool openPack();
+  bool fetch(uint32_t offset, void* dst, uint32_t bytes);
+  bool wait(Plan, Card);
   bool readIndex();
   bool compactIndex(uint32_t crc);
   const Entry& entry(Card card);

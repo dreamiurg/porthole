@@ -34,7 +34,11 @@ constexpr Tile<15, 14> beaver(
   ".tbccbbbbcccbt."
   "..ttttttttttt..");
 
-void cabin(int x, int y, int beat, bool awake) {
+}  // namespace
+
+void art::kit(int x, int y) { gfx::blit(beaver.sprite(), x - 7, y - 7); }
+
+void art::cabin(int x, int y, int beat, bool awake) {
   roundRect(x - 16, y + 30, 34, 6, MOLE);
   hline(x - 11, y + 35, 16, FOAM);
   roundRect(x - 16, y + 12, 33, 20, BARK);
@@ -42,7 +46,7 @@ void cabin(int x, int y, int beat, bool awake) {
   for (int d : {-1, 1}) {
     const int a = x + d * 8;
     const int bob = (beat / 520 + (d > 0)) % 2;
-    blit(beaver.sprite(), a - 7, y + 15 - bob);
+    kit(a, y + 22 - bob);
     if (awake) {
       for (int eye : {-3, 3}) {
         rect(a + eye - 1, y + 18 - bob, 2, 3, INK);
@@ -68,6 +72,7 @@ void cabin(int x, int y, int beat, bool awake) {
   }
 }
 
+namespace {
 void bridge(int y) {
   for (int x : {42, 113}) {
     rect(x, y - 8, 6, 20, BARK);

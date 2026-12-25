@@ -126,14 +126,16 @@ static void valley() {
   assert(!good(a));
 }
 
-static Book saved(Game& game) {
+static Save checkpoint(Game& game) {
   const void* data;
   size_t n;
   assert(!game.takeSave(&data, &n, false));
   assert(game.takeSave(&data, &n, true));
-  assert(n == sizeof(Save) && os::save::mine(data, n, MAGIC, 1));
-  return ((const Save*)data)->book;
+  assert(n == sizeof(Save) && os::save::mine(data, n, MAGIC, 2));
+  return *(const Save*)data;
 }
+
+static Book saved(Game& game) { return checkpoint(game).book; }
 
 struct Pair {
   chaos::Bus air;
@@ -335,6 +337,59 @@ struct Pair {
     tick(110);
     both("dawn_play");
     tick(25, 0, 80, 12); tick(25);
+  }
+  void goRiver() {
+    tick(18); tap(0, 50, 110); tap(1, 50, 110, 200);
+    tap(2, 36, 35); tap(2, 80, 125);
+    both("dawn_river");
+  }
+  void oldBook() {
+    // A v1 profile with the original House stamp. It still starts at the first bend.
+    uint8_t v1[44]{};
+    v1[8 + 2 * WOODS] = 2;
+    v1[32] = 1 << VILLAGE;
+    os::save::seal(v1, sizeof v1, MAGIC, 1);
+    const Profile kid{};
+    const SaveSlot old{v1, sizeof v1};
+    AppEnter e{&kid, &kid, &old, 1};
+    e.svc = ownLeft.svc();
+    a.enter(e);
+    goRiver();
+    tap(0, 116, 47); tap(0, 44, 93); tap(0, 68, 93);
+    assert(checkpoint(a).river.clear[FORK] == 0);
+    tap(1, 145, 82); tap(0, 68, 93);
+    tap(0, 92, 93); tap(0, 92, 70); tap(0, 116, 70); tap(0, 116, 47, 90);
+    for (Game* game : {&a, &b}) {
+      const auto s = checkpoint(*game);
+      assert(s.river.clear[FORK] == 1 && has(s.book, WOODS, 2));
+    }
+  }
+  void fork() {
+    Save slot;
+    slot.river = {{12, 0, 4}, FORK};
+    seal(slot);
+    const Profile kid{};
+    const SaveSlot blob{&slot, sizeof slot};
+    AppEnter e{&kid, &kid, &blob, 1};
+    e.svc = ownRight.svc();
+    b.enter(e);
+    goRiver();
+    duo(50, 110, 110, 110);
+    tap(0, 110, 110);
+    for (char c : "RURDRURDRULDLU") if (c)
+      tap(c == 'R' || c == 'L', c == 'R' || c == 'D' ? 120 : 40, 117, 10);
+    tick(70);
+    for (Game* game : {&a, &b}) {
+      const auto s = checkpoint(*game);
+      assert(s.river.ending == MILL && s.river.clear[MILL] == 5 && bells(s.book) == 1);
+    }
+    tap(2, 50, 110);
+    tap(2, 50, 110);
+    both("dawn_river");
+    tick(32, 0, 80, 12); tick(44);
+    goRiver();
+    tap(2, 110, 110);
+    both("dawn_river");
   }
   unsigned mapView() {
     tick(3, 0, 124, 35); tick(20);
@@ -543,7 +598,51 @@ static void visits() {
   telemetry::install(nullptr);
 }
 
+// Each pair names the board and the visible tile (row-major hex) or tide button.
+static void passage(uint8_t stage, const char* route) {
+  River r{stage, stage > 10 ? FERRY : FORK};
+  castOff(r);
+  bool done = false;
+  for (const char* p = route; *p; p += p[2] ? 3 : 2) {
+    assert(!done && validRapids(r));
+    const int seat = p[0] == 'b';
+    const char target = p[1];
+    if (target == '^' || target == 'v') done = steerHouse(r, {seat, target == '^' ? 144 : 16, 80});
+    else {
+      const int i = target >= 'a' ? 10 + target - 'a' : target - '0';
+      done = steerHouse(r, {seat, 44 + i % 4 * 24, 47 + i / 4 * 23});
+    }
+    drawRapids(r, seat, 300);
+  }
+  assert(done);
+}
+
+static void riverTrip() {
+  Pair(false).oldBook();
+  Pair(false).fork();
+  Logbook left{{12, 10, 2}, FERRY}, right{{12, 1, 5}, MILL};
+  left.merge(right);
+  right.merge(left);
+  assert(left.valid() && left.ending == FERRY && left.clear[MILL] == 5);
+  assert(right.valid() && right.ending == MILL && right.clear[FERRY] == 10);
+  River r{1, FORK};
+  castOff(r);
+  const auto start = r;
+  assert(!steerHouse(r, {1, 32767, 81}));
+  assert(!memcmp(start.data, r.data, sizeof r.data));
+  r.bend = 3;
+  assert(!validRapids(r));
+  passage(1, "a8 b^ a9 a5 a6 a7 a3");
+  passage(2, "ae ad ac a8 bc bd be a^ ba b6 b5 av b1 b0 a8 a4 a0 b4 b8 a^ b9 av ba a^ be bf ab a7 a3");
+  passage(5, "ad ae ba b6 a^ b2 b3 bv a7 a6 b^ a5 bv a4 a0 b^ a9 a8 bv a4 a0 a^ b1 av b2 b3");
+  passage(7, "b^ ad bv ae aa bb a^ b7 b3 av b2 b1 a2 a3 bb a^ b7 b3 a7 ab aa bv a9 a8 ac b8 b4 b0");
+  passage(11, "a8 a9 b^ a5 bv a1 a0 b1 a^ b5 av b9 a^ ba av be bf ab a7 a3 a^ bb ba b9 b8 a9 aa bv a6 b^ a2 a3 b2 av b1 b0 a8 a9 b8 a^ b4 b0 bv a1 b^ a2 a3");
+  passage(14, "b8 a^ b4 b0 a4 a5 a6 bv aa ab ba a^ b6 av b2 b3 ab b^ a7 a3 b7 bb av ba a^ b9 b8 a9 bv a5 b^ a1 a0");
+  passage(15, "a^ b8 b4 a5 a1 av b2 b3 a^ b7 av bb ba ab b^ a7 a3 be a^ bd av b9 b8 a9 b^ a5 bv a6 b^ a7 a3 b7 av b6 a^ b5 av b1 b0 b8 b4 b0 b^ a1 bv a2 a3 b2 a^ b6 av ba a^ be bf ab");
+}
+
 int main() {
+  riverTrip();
   trail();
   waitingOnMark();
   grove();
