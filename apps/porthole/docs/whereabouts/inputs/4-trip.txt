@@ -1,0 +1,309 @@
+reset
+profile Lumi 6
+wait 1500
+tap 95 135
+wait 1000
+tap 95 135
+wait 1000
+tap 95 135
+wait 1000
+tap 124 72
+wait 2500
+down 80 57
+wait 1200
+up
+wait 500
+down 50 100
+move 57 100
+wait 40
+move 65 100
+wait 40
+move 72 100
+wait 40
+move 80 100
+wait 40
+move 87 100
+wait 40
+move 95 100
+wait 40
+move 102 100
+wait 40
+move 110 100
+wait 40
+up
+wait 500
+down 80 132
+wait 1200
+up
+wait 2500
+down 85 113
+move 90 113
+wait 40
+move 95 113
+wait 40
+move 100 113
+wait 40
+move 105 113
+wait 40
+move 110 113
+wait 40
+move 115 113
+wait 40
+move 120 113
+wait 40
+move 125 113
+wait 40
+up
+wait 800
+down 60 100
+move 66 100
+wait 40
+move 72 100
+wait 40
+move 78 100
+wait 40
+move 85 100
+wait 40
+move 91 100
+wait 40
+move 97 100
+wait 40
+move 103 100
+wait 40
+move 110 100
+wait 40
+up
+wait 800
+down 80 80
+wait 1200
+up
+wait 3700
+down 100 90
+wait 1200
+up
+wait 2700
+down 90 55
+wait 1200
+up
+wait 3700
+down 80 80
+wait 1200
+up
+wait 3700
+down 10 60
+wait 1200
+up
+wait 2000
+down 80 146
+wait 1200
+up
+wait 6700
+down 80 55
+wait 1200
+up
+wait 3000
+down 133 112
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2000
+down 75 120
+wait 1200
+up
+wait 6800
+down 80 65
+wait 1200
+up
+wait 5000
+down 80 65
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2000
+down 72 82
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2000
+down 60 50
+wait 1200
+up
+wait 3000
+down 110 100
+wait 1200
+up
+wait 3000
+down 80 80
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 3000
+down 80 11
+wait 1200
+up
+wait 1000
+down 110 92
+wait 1200
+up
+wait 7500
+down 80 80
+wait 1200
+up
+wait 3900
+down 60 65
+wait 1200
+up
+wait 900
+down 80 145
+wait 1200
+up
+wait 1200
+down 110 90
+move 102 90
+wait 40
+move 95 90
+wait 40
+move 87 90
+wait 40
+move 80 90
+wait 40
+move 72 90
+wait 40
+move 65 90
+wait 40
+move 57 90
+wait 40
+move 50 90
+wait 40
+up
+wait 900
+down 110 90
+move 102 90
+wait 40
+move 95 90
+wait 40
+move 87 90
+wait 40
+move 80 90
+wait 40
+move 72 90
+wait 40
+move 65 90
+wait 40
+move 57 90
+wait 40
+move 50 90
+wait 40
+up
+wait 900
+down 80 60
+move 80 66
+wait 40
+move 80 72
+wait 40
+move 80 78
+wait 40
+move 80 85
+wait 40
+move 80 91
+wait 40
+move 80 97
+wait 40
+move 80 103
+wait 40
+move 80 110
+wait 40
+up
+wait 900
+down 80 80
+wait 1200
+up
+wait 3900
+down 80 80
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2000
+down 84 124
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2500
+down 47 120
+wait 1200
+up
+wait 700
+down 47 120
+wait 1200
+up
+wait 700
+down 107 120
+wait 1200
+up
+wait 1500
+down 110 100
+wait 1200
+up
+wait 3900
+down 110 100
+wait 1200
+up
+wait 3900
+down 80 100
+wait 1200
+up
+wait 3900
+down 80 76
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2500
+down 118 126
+wait 1200
+up
+wait 6000
+down 80 146
+wait 1200
+up
+wait 2500
+down 80 90
+wait 1200
+up
+wait 3900
+down 80 90
+wait 1200
+up
+wait 3900
+down 80 80
+wait 1200
+up
+wait 3900
+down 80 90
+wait 1200
+up
+wait 3900
+down 80 78
+wait 1200
+up
+wait 6000

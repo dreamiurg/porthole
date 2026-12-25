@@ -58,7 +58,7 @@ constexpr const char* LOOK_TO[] = {"Look north!", "Look north-east!", "Look east
 constexpr const char* PULL[] = {"It is to the north. Pull it in!", "It is to the east. Pull it in!", "It is to the south. Pull it in!", "It is to the west. Pull it in!"};
 bool inSight(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y, 15); }
 bool inTheOpen(const view::Spot& s, bool words = true) {   // well inside, and under neither the question nor the words
-  return s.front && gfx565::inCircle(s.x, s.y, 50) && !(abs(s.x - 240) < 110 && s.y < 155) && !(words && abs(s.x - 240) < 150 && s.y > 370);
+  return s.front && gfx565::inCircle(s.x, s.y, 38) && !(abs(s.x - 240) < 110 && s.y < 140) && !(words && abs(s.x - 240) < 150 && s.y > 370);
 }
 }  // namespace
 
@@ -260,19 +260,30 @@ bool Game::wrongWay(const Place& p) const {
   return globe_.dragged() && grown > 12 && more > (fabsf(e.lat()) > 79 ? -0.5f : 4 / e.zoom());
 }
 
-// Turned after a miss, a pull arrow and its words stay until the place comes into view. They change only when the globe
-// stands: words that turn over within a flick tell nothing.
+bool Game::stands() const { return !in_.down && !globe_.moving(); }
+
+// Turned after a miss, a pull arrow and its words stay until the place comes into view. Both change once the globe
+// stands: what turns over within a flick tells nothing.
 void Game::guide() {
   if (globe_.dragged()) turned_ = true;
   if (!turned_) return;
+  const bool told = settled_;
+  settled_ = stands();
+  if (told || !settled_) return;
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
   arrow_ = round_->glowing() ? !inSight(s) : !inTheOpen(s);
   if (!arrow_) { say(round_->glowing() ? "Tap the glowing one!" : "You can see it now!"); return; }
-  const bool stands = !in_.down && !globe_.moving();
-  if (stands) pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
-  if (wrongWay(p)) say("Turn it the other way!");
-  else if (stands) say(PULL[(int)to_]);
+  const Step in = inward();
+  const int dx = in_.x - in_.downX, dy = in_.y - in_.downY;
+  const bool obeyed = pulls_ && dx * in.x + dy * in.y > std::max(abs(dx), abs(dy)) / 2;   // and went past the place: nothing to correct
+  const bool wrong = !obeyed && wrongWay(p);
+  pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
+  say(wrong ? "Turn it the other way!" : PULL[(int)to_]);
+}
+
+Game::Step Game::inward() const {
+  return {to_ == Compass::EAST ? -1 : to_ == Compass::WEST ? 1 : 0, to_ == Compass::NORTH ? 1 : to_ == Compass::SOUTH ? -1 : 0};
 }
 
 void Game::pull(Compass to) {
@@ -339,13 +350,14 @@ void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
   const Place& p = PLACES[round_->now().place];
   pulls_ = false;
   if (v == Verdict::NUDGE && !inTheOpen(globe_.earth().spot(p.lon, p.lat), false))   // the words can move, and do
-    pull(toward(at.lon, at.lat, p));
-  const char* then = v == Verdict::NUDGE ? pulls_ ? PULL[(int)to_] : LOOK_TO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
+    pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
+  const bool agree = !country || toward(at.lon, at.lat, p) == to_;   // the way to pull may not be the way from what was tapped
+  const char* then = v == Verdict::NUDGE ? pulls_ ? agree ? PULL[(int)to_] : "Pull it in this way!" : LOOK_TO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
   const char* const is = leaves ? "Not" : "That is";
   snprintf(text, sizeof text, "%s %s. %s", is, name, then);
   if (font::textWidth(FONT24, text) > view::WORDS_W) snprintf(text, sizeof text, "%s %s.\n%s", is, name, then);
   if (!country) snprintf(text, sizeof text, "%s", then);
-  arrow_ = turned_ = false;
+  arrow_ = turned_ = settled_ = false;
   say(text);
 }
 
@@ -508,13 +520,14 @@ void Game::point(int place) {   // a ring round a country with less land than th
 }
 
 void Game::drawArrow() {
-  if (turned_ || pulls_) {   // from the place's side of the glass inward, the way a finger brings it in
+  if (globe_.moving() || (in_.down && globe_.dragged())) return;
+  if (pulls_) {   // from the place's side of the glass inward, the way a finger brings it in
     constexpr int FROM[4][2] = {{240, 166}, {452, 236}, {240, 318}, {28, 236}};
-    const float dx = to_ == Compass::EAST ? -1.f : to_ == Compass::WEST ? 1.f : 0.f, dy = to_ == Compass::NORTH ? 1.f : to_ == Compass::SOUTH ? -1.f : 0.f;
-    const int x = FROM[(int)to_][0], y = FROM[(int)to_][1], length = dx != 0 ? 130 : 96;
+    const int x = FROM[(int)to_][0], y = FROM[(int)to_][1], length = to_ == Compass::EAST || to_ == Compass::WEST ? 130 : 96;
+    const auto [dx, dy] = inward();
     const uint32_t t = ms_ - slideAt_;
     const float along = t < 2 * SLIDE_MS ? std::min(1.f, (t % SLIDE_MS) * 1.3f / SLIDE_MS) : 0.f;   // it waits a little at the end, and rests where a finger starts
-    view::arrow(x, y, dx, dy, length);
+    view::arrow(x, y, (float)dx, (float)dy, length);
     view::fingertip(x + (int)(dx * along * (length - 24)), y + (int)(dy * along * (length - 24)));
     return;
   }

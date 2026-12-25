@@ -11,7 +11,7 @@ constexpr int NEW_PLACES = 2;   // places not in the passport yet a round, while
 constexpr int CLUES = 3;
 // Physical px on the glass; starting values, to be tuned in playtests.
 constexpr int CROWD_PX = 26, CROWD = 3, NEAR_PX = 20, NEAR_ZOOMED_PX = 12;
-constexpr float REGION = 30;    // degrees: a tap further off than this is wrong, however crowded it is there
+constexpr float REGION = 12;    // degrees: a tap further off than this is wrong, however crowded it is there
 
 enum class Mode : uint8_t { FIND, FLAGS, MYSTERY, TRIP };
 enum class Way : uint8_t { FIND, FLAG_ON_MAP, FLAG_IN_BAND, MYSTERY };

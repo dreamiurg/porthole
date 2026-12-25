@@ -40,6 +40,9 @@ leaves and the kid finds the place on the globe as in Find it, without its name.
    - It is out of view: the arrow is a pull. It starts at the edge of the glass on the place's side and points in toward
      the middle, and a fingertip slides along it twice, then rests. "That is China. It is to the east. Pull it in!"
 
+     The arrow is the way from the middle of the view. When that is not the way from the land tapped, the words give no
+     compass word: "That is Argentina. Pull it in this way!" Arrow and words change together, once the globe stands.
+
    A drag along the arrow must bring the place nearer. Playtest feedback: an arrow toward a place out of view was read as
    "swipe this way", and turned the globe away.
 2. Second miss: the globe turns until the place is in the middle.
@@ -52,7 +55,8 @@ the only difference between a first-try find and any other.
 
 - **Crowded places zoom.** If three or more named places lie within 26 px of a tap, the tap is not judged: the globe
   zooms four times around it and the kid picks there. A ZOOM OUT button at the bottom goes back.
-  Only near the answer, within 30 degrees: further off the tap is wrong whichever country it hit, so it is a plain miss.
+  Only near the answer, within 12 degrees, so the place stays on the glass: further off the tap is wrong whichever
+  country it hit, so it is a plain miss.
   A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
   tap (12 px when zoomed). The kid has to know where Austria is, not hit it exactly.
@@ -120,7 +124,7 @@ questions in ten are found on the first or second tap; kids open it again on ano
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
 - **Once the place is in the middle, taps no longer zoom**: a tap on it counts at once.
-- **After the first miss the arrow is followed or not, at no cost**: a drag that takes the place further off is told
+- **After the first miss the arrow is followed or not, at no cost**: a drag against it that takes the place further off is told
   "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
 - **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the
   others move, or let the tap through (playtest feedback).

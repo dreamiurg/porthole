@@ -50,6 +50,9 @@ class Game final : public App {
   void alone();
   bool led() const;
   void pickOnGlobe();
+  struct Step { int x, y; };
+  Step inward() const;               // along the pull arrow
+  bool stands() const;
   void pull(Compass to);             // the place is out of view that way
   void guide();                      // after a first miss, while the globe is turned
   bool meant() const;
@@ -108,7 +111,7 @@ class Game final : public App {
   int arrowX_ = 0, arrowY_ = 0;
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, pulls_ = false, bright_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, pulls_ = false, settled_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts

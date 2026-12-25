@@ -10,7 +10,10 @@ A trace fits its own build only: questions and timing changed since.
 | 1 | Pim, 7, slow reader, imprecise fingers | first complete game | `9e7b8741b07f` | 5 majors |
 | 2 | Oki, 9, fast, collects, likes to be right first time | after play 1's fixes | `d46ba1ed716b` | 4 majors |
 | 3 | Tavi, 8, careful, does what the words say | after play 2's fixes and a cold review | `d56633fe568d` | 4 majors |
-PLAY4ROW
+| 4 | Lumi, 6, gives up early, follows arrows more than words | new places first, idle hints | `85e106795c70` | 3 majors |
+| 5 | Remy, 7, acts first and reads later | "Turn it the other way!", zoom only near the place | `307e05b2051e` | 4 majors |
+| 6 | Bea, 7, slow reader, waits for the globe to stop | the pull arrow | `8e2a259da12b` | 2 majors |
+PLAY7ROW
 
 The brief to each: the size of the glass, how to write touches in a script, the persona, "There's a new game with a
 globe. Go and see what you can do in it", then coverage: a full round of all four ways to play, the passport, leaving
@@ -71,13 +74,54 @@ zoom, and "You can see it now!" could not be tapped away. All four are fixed and
 Also changed: after the second miss only the place counts ("Look in the middle!"), a hint survives Zoom out, a finger
 that rested over 4 seconds picks nothing.
 
-PLAY4
+## Play 4
+
+| Major | Now |
+| --- | --- |
+| A drag along the arrow took the place further away, again and again | First "Turn it the other way!"; after play 5 the pull arrow below |
+| "Look closer! Tap again." zoomed in on the wrong continent | It zooms only near the place |
+| A hint in two lines covered its own arrow | Words and arrow keep apart |
+
+Also changed: a tap beside the rings in a flag question says "Tap one with a ring!", a double tap is one try, the place
+in the middle counts at the first tap.
+
+## Play 5
+
+![An arrow to the right, a push along it, the place further away](play-5.png)
+
+This play counted every first drag after a hint: 18 brought the place nearer, 5 took it away. Split by direction, 4 of 5
+drags along the arrow were wrong and 16 of 17 against it were right. The player had learned to do the opposite.
+
+| Major | Now |
+| --- | --- |
+| An arrow toward a place out of view is read as "swipe this way" | A pull arrow from the edge inward, with a fingertip sliding along it: "It is to the east. Pull it in!" |
+| Words and arrow changed or disagreed within one flick | They change only while the globe stands, and flicks are slower |
+| "Look in the middle!" did not say the tap was wrong | "Not Greenland. Look in the middle!" |
+| After the last clue "I know!" was the only way on | "Let's look!" |
+
+## Play 6
+
+![A pull that led past the place, the scolding after it, a zoom without the place](play-6.png)
+
+First drags after a hint: 19 along the arrow, 18 of them nearer, none against it. "Turn it the other way!" came once in
+free play, after a drag that had followed the arrow.
+
+| Major | Now |
+| --- | --- |
+| A drag along the arrow led away from the place, and was told off | The arrow is the way from the middle of the view, not from the land tapped. Only a drag against it is told "Turn it the other way!" |
+| The old arrow stayed under new words for a second | No arrow while the globe moves; both change once it stands |
+
+Also changed: a crowded tap zooms only within 12 degrees of the place, so the zoomed view shows it; a place in plain view
+is no longer "to the west"; "You can see it now!" waits until the globe stands.
+
+PLAY7
 
 ## Left as it is
 
 - A trip left halfway starts again at stop 1. Its stamps are kept.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.
 - Some facts use hard words (coastline, canal). They are the words of the sources.
+- A drag on the how-to card only closes it. Clues suit a child who reads.
 - After the first drag, waiting brings no hint beyond "Drag to turn the globe".
 
 ## Not tested

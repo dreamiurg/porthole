@@ -240,6 +240,44 @@ static void led(Kid& k) {   // a drag along the pull arrow brings the place near
   k.g.leave();
 }
 
+static int tip() {   // the pull arrow on the glass: 0..3 as Compass, -1 for none, by the fingertip at rest on its tail
+  constexpr int TAIL[4][2] = {{240, 166}, {452, 236}, {240, 318}, {28, 236}};
+  for (int i = 0; i < 4; i++) {
+    int white = 0;
+    for (int d = -9; d <= 9; d++) white += gfx565::fb[TAIL[i][1] * gfx565::W + TAIL[i][0] + d] == view::WHITE && gfx565::fb[(TAIL[i][1] + d) * gfx565::W + TAIL[i][0]] == view::WHITE;
+    if (white == 19) return i;
+  }
+  return -1;
+}
+
+static void pulls(Kid& k) {   // wherever the globe stood and whatever was tapped, a drag along the pull arrow brings the place nearer
+  constexpr int INWARD[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}}, TAPS[5][2] = {{16, 100}, {144, 100}, {80, 62}, {30, 110}, {130, 75}};
+  int pulled = 0;
+  for (int i = 0; i < 60; i++) {
+    k.have = false; k.now += 60;
+    k.enter();
+    k.tap(view::MENU[0]); k.wait(1500);
+    const int x = i % 3 * 20 - 20, y = i % 4 < 2 ? -48 : 48;   // the globe turned some way first
+    for (int d = 0; d <= 4; d++) k.touch(80 + x * d / 4, 85 + y * d / 4);
+    for (int d = 0; d < 10; d++) k.touch(80 + x, 85 + y);
+    k.lift(80 + x, 85 + y); k.wait(800);
+    k.tap(TAPS[i % 5][0], TAPS[i % 5][1]); k.wait(2500);
+    const int way = k.at("where_hunt") && k.r().misses() == 1 ? tip() : -1;
+    if (way >= 0) {
+      const Place& p = PLACES[k.r().now().place];
+      auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, p); };
+      const float before = off();
+      for (int d = 0; d <= 4; d++) { k.touch(80 + INWARD[way][0] * d * 6, 90 + INWARD[way][1] * d * 6); CHECK(d < 4 || tip() < 0); }
+      for (int d = 0; d < 10; d++) k.touch(80 + INWARD[way][0] * 24, 90 + INWARD[way][1] * 24);
+      k.lift(80 + INWARD[way][0] * 24, 90 + INWARD[way][1] * 24); k.wait(400); k.whole();
+      CHECK(off() < before);
+      pulled++;
+    }
+    k.g.leave();
+  }
+  CHECK(pulled > 15);
+}
+
 static void under(Kid& k) {   // a glowing place dragged under the words that say so can still be tapped
   k.have = false;
   k.enter();
@@ -340,7 +378,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); under(k); away(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }
