@@ -106,7 +106,7 @@ wait 500
 expect-screen where_page
 ui-check where_page
 snap where_page
-tap 80 44
+tap 97 44
 wait 500
 expect-screen where_place
 ui-check where_place
@@ -128,7 +128,7 @@ wait 1300
 expect way=1
 ui-check where_flag0
 snap where_flag0
-tap 31 69
+tap 21 105
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -141,17 +141,17 @@ wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 89 116
+tap 56 122
 wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 42 126
+tap 118 126
 wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 26 79
+tap 43 104
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -239,7 +239,7 @@ wait 1200
 expect way=1
 ui-check where_trip1
 snap where_trip1
-tap 84 124
+tap 46 56
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -254,7 +254,7 @@ wait 1300
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 118 126
+tap 42 126
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -277,21 +277,7 @@ tap 48 64
 wait 1500
 dbg show
 wait 1200
-tap 80 12
-wait 600
-expect-screen where_menu
-tap 48 64
-wait 1500
-dbg show
-wait 1200
-tap 80 12
-wait 600
-expect-screen where_menu
-tap 48 64
-wait 1500
-dbg show
-wait 1200
-tap 90 86
+tap 86 80
 wait 1000
 expect zoomed=1
 ui-check where_zoom
@@ -307,7 +293,7 @@ expect-screen where_menu
 # a wrong flag dims, says whose it was and leaves the rest to pick from
 tap 112 64
 wait 1300
-tap 21 55
+tap 129 58
 wait 1600
 tap 80 147
 wait 1300
@@ -325,8 +311,8 @@ wait 600
 app whereabouts
 wait 1000
 expect-screen where_menu
-expect found=13
-expect gold=13
+expect found=11
+expect gold=11
 tap 80 12
 wait 600
 expect-screen launcher

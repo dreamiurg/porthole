@@ -30,7 +30,7 @@ constexpr uint64_t bitOf(int place) { return 1ull << place; }
 inline bool has(uint64_t set, int place) { return set >> place & 1; }
 inline int count(uint64_t set) { return __builtin_popcountll(set); }
 constexpr uint64_t packBits(int pack) { return ((1ull << PACK_PLACES) - 1) << pack * PACK_PLACES; }   // from 0
-constexpr int PACKS = N_PLACES / PACK_PLACES, PACK_OPENS = 14;   // finds in a pack that open the one after it
+constexpr int PACKS = N_PLACES / PACK_PLACES, PACK_OPENS = 11;   // finds in a pack that open the one after it
 inline int packsOpen(const Save& s) {
   int n = 1;
   while (n < PACKS && count(s.found & packBits(n - 1)) >= PACK_OPENS) n++;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The places: content/places.toml, checked, -> generated/places.h.
+"""The places: content/places.toml, checked, -> generated/places.h. content/later.toml waits: checked, not in the game.
 
 python3 games/whereabouts/tools/content.py          check the ledger and write the header
 python3 games/whereabouts/tools/content.py --check  check both
@@ -16,24 +16,25 @@ from math import atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1]
-LEDGER, OUT, MAP = GAME / "content/places.toml", GAME / "generated/places.h", GAME.parents[1] / "os/api/earth_data.h"
+LEDGER, LATER = GAME / "content/places.toml", GAME / "content/later.toml"
+OUT, MAP = GAME / "generated/places.h", GAME.parents[1] / "os/api/earth_data.h"
 CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"]
-PACK, SAVED, WORDS = 20, 64, 12  # places a pack; bits in the save; words a card holds at a glance
+PACK, SAVED, WORDS = 16, 64, 12  # places a pack; bits in the save; words a card holds at a glance
 WIDTH, HEIGHT = 1080, 540  # the map's cells, three a degree
 TINTS = 5
 
 
-def problems(places):
+def problems(places, later):
     """Everything wrong with the ledger, a line each."""
-    flags = [p["flag"] for p in places]
-    if len(set(flags)) != len(flags) or len(flags) > SAVED:
+    known = places + later
+    if len({p["flag"] for p in known}) != len(known) or len(places) > SAVED:
         yield "every place needs its own flag, and a bit in the save"
     if [p["pack"] for p in places] != [i // PACK + 1 for i in range(len(places))]:
         yield f"packs hold {PACK} places each, in order"
-    texts = [t["text"] for p in places for t in p["fact"]]
+    texts = [t["text"] for p in known for t in p["fact"]]
     yield from (f"told twice: {t}" for t in set(texts) if texts.count(t) > 1)
-    for p in places:
-        for line in place_problems(p, places):
+    for p in known:
+        for line in place_problems(p, known):
             yield f"{p['name']}: {line}"
 
 
@@ -142,7 +143,7 @@ def header(places):
     for p in places:
         country = names.index(p["map"])
         lon, lat = middle(cells, country)
-        twin = flags.index(p["twin"]) if "twin" in p else -1
+        twin = flags.index(p["twin"]) if p.get("twin") in flags else -1
         numbers = f"{country}, {CONTINENTS.index(p['continent'])}, {twin}, {p['clue'][0]['fact'] - 1}, {lon}, {lat}"
         rows.append(f"  {{{json.dumps(p['name'])}, {numbers},")
         rows.append("   {" + ",\n    ".join(json.dumps(f["text"]) for f in p["fact"]) + "},")
@@ -178,15 +179,15 @@ inline constexpr Place PLACES[] = {{   // a place's position is its bit in the s
 
 
 def main():
-    places = tomllib.loads(LEDGER.read_text())["place"]
+    places, later = (tomllib.loads(f.read_text())["place"] for f in (LEDGER, LATER))
     if "--due" in sys.argv:
         old = datetime.date.today() - datetime.timedelta(days=365)
-        for p in places:
+        for p in places + later:
             for entry in (*p["fact"], *p["clue"]):  # a clue was read on the day its place was
                 if entry.get("yearly") and entry.get("checked", p["checked"]) < old:
                     print(f"{p['name']}: {entry['text']} {entry.get('source', p['about'])}")
         return
-    wrong = list(problems(places))
+    wrong = list(problems(places, later))
     if wrong:
         sys.exit("\n".join(wrong))
     text = header(places)

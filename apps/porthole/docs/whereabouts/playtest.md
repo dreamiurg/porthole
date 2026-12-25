@@ -173,6 +173,22 @@ A code review then found that a tap on the right place was ignored where the hin
 (`b5a3bd5a0555`) the player tapped five right places through the words, and all five counted; three wrong ones under
 words cost nothing. Whose flag?, a trip and the passport after a restart worked. No blocker, major or new minor.
 
+## Too small for a finger
+
+Up to here every build held 40 places. The maintainer asked for only those that are easy to tap. Measured on the
+simulated glass (the place in the middle, no zoom, a finger about 2 mm off), the first tap finds:
+
+| First tap finds it | Places |
+| --- | --- |
+| 90% or more | Australia, Brazil, the United States, China, Canada, Mexico, India, Mongolia, Argentina, New Zealand |
+| 60 to 89% | Indonesia, Chile, South Africa, Peru, Norway, Saudi Arabia, Madagascar, Portugal, Sudan, Japan, Iceland |
+| 40 to 59% | Egypt, Colombia, Nigeria, Turkey |
+| 25 to 39% | Ukraine, Kenya, Spain, France, Thailand, Morocco, Sweden |
+| under 25%, held back | Germany, the United Kingdom, Italy, Poland, South Korea, Greece, Nepal, Austria |
+
+Most first taps that fail zoom in, at no cost. The 2 mm are a guess, to be checked with real fingers. The game now holds
+32 places in two packs of 16, and a passport page holds 8.
+
 ## Left as it is
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.

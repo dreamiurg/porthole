@@ -187,8 +187,8 @@ void cover(const Save& s) {
   }
 }
 
-Box slot(int i) {   // 3, 4 and 3: the glass is round
-  const int row = i < 3 ? 0 : i < 7 ? 1 : 2, col = row == 0 ? i : row == 1 ? i - 3 : i - 7, n = row == 1 ? 4 : 3;
+Box slot(int i) {   // 2, 4 and 2: the glass is round
+  const int row = i < 2 ? 0 : i < 6 ? 1 : 2, col = row == 0 ? i : row == 1 ? i - 2 : i - 6, n = row == 1 ? 4 : 2;
   const int cx = 240 + (2 * col - n + 1) * 51, cy = 134 + row * 92;
   return {cx - 48, cy - 43, cx + 48, cy + 43};
 }

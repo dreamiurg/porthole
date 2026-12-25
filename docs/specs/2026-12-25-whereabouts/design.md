@@ -78,15 +78,23 @@ Pixel numbers are on the 480 px glass and are starting values: tune them in play
 - **Places come back.** A place that needed the glow or all three clues returns within the next two rounds. A round
   holds at most two places the kid has never met, unless that would mean asking again a place from the round just
   finished that is not due: then new places fill the round instead (playtest feedback).
-- **Packs.** Pack 2 opens when 14 of pack 1's 20 places are found.
+- **Packs.** Pack 2 opens when 11 of pack 1's 16 places are found.
 
-## First release content: 40 countries
+## First release content: 32 countries that a finger can hit
 
-Pack 1: United States of America, Canada, Mexico, Brazil, Argentina, United Kingdom, France, Spain, Italy, Germany,
-Ukraine, Egypt, South Africa, Kenya, India, China, Japan, Australia, New Zealand, Iceland.
+The first release asks only for places that are reasonably easy to tap; smaller ones come later, after play on a real
+board. All 40 written places were measured on the simulated glass at real size, with the place in the middle, no zoom and
+a finger that lands about 2 mm off: how often does the first tap find the place? Places under about one in four are held
+back. Iceland and Portugal stay: a tap in the sea beside them counts, so they score 60 to 71%.
 
-Pack 2: Portugal, Austria, Norway, Greece, Turkey, Poland, Sweden, Peru, Chile, Colombia, Morocco, Nigeria,
-Madagascar, Sudan, Saudi Arabia, Nepal, Mongolia, Indonesia, Thailand, South Korea.
+Pack 1 (16): United States of America, Canada, Mexico, Brazil, Argentina, France, Spain, Ukraine, Egypt,
+South Africa, India, China, Japan, Australia, New Zealand, Iceland.
+
+Pack 2 (16): Kenya, Portugal, Norway, Turkey, Sweden, Peru, Chile, Colombia, Morocco, Nigeria, Madagascar, Sudan,
+Saudi Arabia, Mongolia, Indonesia, Thailand.
+
+Held back, written and checked, in `content/later.toml` and not in the game: Austria, Nepal, Greece, South Korea, Poland,
+Italy, United Kingdom, Germany. They are never asked, never offered as a wrong answer and not counted in the passport.
 
 Each country has its flag, two facts and three clues.
 

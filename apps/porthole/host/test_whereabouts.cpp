@@ -48,35 +48,35 @@ static void ladder() {
 }
 
 static void taps() {
-  const int austria = id("Austria");
-  const uint8_t at = mapOf(austria), de = mapOf(id("Germany")), it = mapOf(id("Italy"));
-  Round r = asking(austria);
-  const Near on[] = {{at, 0}, {de, 9}, {it, 26}}, crowd[] = {{at, 9}, {de, 0}, {it, 26}};   // right on it, and beside it
+  const int france = id("France");
+  const uint8_t at = mapOf(france), ua = mapOf(id("Ukraine")), es = mapOf(id("Spain"));
+  Round r = asking(france);
+  const Near on[] = {{at, 0}, {ua, 9}, {es, 26}}, crowd[] = {{at, 9}, {ua, 0}, {es, 26}};   // right on it, and beside it
   Round lucky = r;
   CHECK(lucky.tap(on, 3) == Verdict::FOUND && !lucky.zoomed());   // however crowded it is
   CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.zoomed() && r.misses() == 0);   // not judged yet
   r.zoomOut();
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::ZOOM);
-  const Near far[] = {{de, 0}, {at, 13}, {it, 20}}, close[] = {{de, 0}, {at, 12}, {it, 20}};
+  const Near far[] = {{ua, 0}, {at, 13}, {es, 20}}, close[] = {{ua, 0}, {at, 12}, {es, 20}};
   CHECK(r.tap(far, 3) == Verdict::NUDGE && r.zoomed());   // zoomed in, a miss stays there
   Round near = r;
   CHECK(near.tap(close, 3) == Verdict::FOUND);
   CHECK(r.tap(far, 3) == Verdict::TURN && !r.zoomed());
   CHECK(r.tap(crowd, 3) == Verdict::FOUND);   // in the middle by now: right is right
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: no more zooming
-  CHECK(under(far, 3) == de && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
-  Round away = asking(austria);   // crowded, but nowhere near: a miss, no closer look
-  const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {de, 20}};
+  CHECK(under(far, 3) == ua && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
+  Round away = asking(france);   // crowded, but nowhere near: a miss, no closer look
+  const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {ua, 20}};
   CHECK(away.tap(there, 3, REGION + 1) == Verdict::NUDGE && !away.zoomed());
-  Round two = asking(austria);
-  const Near edge[] = {{de, 0}, {at, 20}, {it, 27}}, over[] = {{de, 0}, {at, 21}};
+  Round two = asking(france);
+  const Near edge[] = {{ua, 0}, {at, 20}, {es, 27}}, over[] = {{ua, 0}, {at, 21}};
   CHECK(two.tap(over, 2) == Verdict::NUDGE && two.tap(edge, 3) == Verdict::FOUND);
 }
 
 static void compass() {
   auto from = [](const char* a, const char* b) { const Place& p = PLACES[id(a)]; return toward(p.lon, p.lat, PLACES[id(b)]); };
   CHECK(from("China", "Japan") == Compass::EAST && from("Japan", "China") == Compass::WEST);
-  CHECK(from("Egypt", "South Africa") == Compass::SOUTH && from("Italy", "Germany") == Compass::NORTH);
+  CHECK(from("Egypt", "South Africa") == Compass::SOUTH && from("South Africa", "Egypt") == Compass::NORTH);
   CHECK(from("New Zealand", "Chile") == Compass::EAST && from("Mexico", "Australia") == Compass::WEST);   // the short way round
   for (const Place& to : PLACES) for (int lat = -60; lat <= 60; lat += 10) for (int lon = -180; lon < 180; lon += 10) {   // a pull that way always helps
     const float far = apart({(float)lon, (float)lat}, to);
@@ -116,8 +116,8 @@ static void flags() {
     Save s = passport(seed % 2 ? packBits(0) : packBits(0) | packBits(1));
     const uint64_t from = open(s);
     for (Round r(Mode::FLAGS, s, seed); !r.over(); r.next()) {
-      const bool alone = r.now().place == id("New Zealand") && packsOpen(s) == 1;
-      CHECK(r.now().way == (r.at() % 2 || alone ? Way::FLAG_IN_BAND : Way::FLAG_ON_MAP));
+      const bool alone = r.now().place == id("New Zealand");   // two others in view with it are hard to find
+      CHECK(r.now().way == (r.at() % 2 ? Way::FLAG_IN_BAND : Way::FLAG_ON_MAP) || (alone && r.now().way == Way::FLAG_IN_BAND));
       flagQuestion(r, from);
       if (r.now().way == Way::FLAG_ON_MAP) onMap.insert(r.now().place);
     }
@@ -232,7 +232,7 @@ static void trips() {
 }
 
 static void book() {
-  Save s = passport(packBits(0) >> 7);   // 13 of the first pack
+  Save s = passport(packBits(0) >> 6);   // 10 of the first pack
   CHECK(packsOpen(s) == 1 && open(s) == packBits(0));
   Round r = asking(id("Ukraine"));
   CHECK(hit(r) == Verdict::FOUND && r.stamp(s).openedPack && packsOpen(s) == 2 && open(s) == (packBits(0) | packBits(1)));
@@ -246,15 +246,13 @@ static void book() {
 
 static void pictures() {
   static uint16_t px[FLAG_W * FLAG_H];
-  int clear = 0;
   for (int i = 0; i < N_PLACES; i++) {
     CHECK(packed565::decode(FLAGS[i], px));
     int n = 0;
     for (const uint16_t p : px) n += p == FLAG_CLEAR;
-    CHECK(!n || i == id("Nepal"));
-    clear += n > 0;
+    CHECK(!n);   // each a whole rectangle, for now
   }
-  CHECK(clear == 1 && sizeof FLAGS / sizeof FLAGS[0] == N_PLACES);
+  CHECK(sizeof FLAGS / sizeof FLAGS[0] == N_PLACES);
 }
 
 int main() {

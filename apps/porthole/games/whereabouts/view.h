@@ -54,7 +54,7 @@ void band(const Question& q, const Round& r, int down, const char* title);   // 
 void factCard(const Stamp& s, const Label& next, bool down);
 void clueCard(const Question& q, int clue, int down);    // down: 0 next clue, 1 I know, -1 none
 
-constexpr int BOOK_PAGE = 10, BOOK_PAGES = (N_PLACES + BOOK_PAGE - 1) / BOOK_PAGE;
+constexpr int BOOK_PAGE = 8, BOOK_PAGES = (N_PLACES + BOOK_PAGE - 1) / BOOK_PAGE;
 canvas::Box slot(int i);                                  // of a page's stamps
 void cover(const Save& s);                                // how many, and a bar a continent
 void bookPage(const Save& s, int page);
