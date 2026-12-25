@@ -1536,7 +1536,7 @@ void northNest() {
   auto resting = c.save();
   CHECK(resting.north.card(false) == C::N_ducks);
   c.step(false, 0, 0, 250);
-  c.step(false, 0, 0, 950);
+  c.step(false, 0, 0, 2450);
   CHECK(page(c) == "nducks.0");
   c.step(false, 0, 0, 60);
   CHECK(page(c) == "ncaptain.0" && c.game.saveUrgent());
@@ -1544,7 +1544,7 @@ void northNest() {
 
   c.open(&resting);   // Left in the nest: it is still there, then the page turns.
   CHECK(page(c) == "nducks.0");
-  c.step(false, 0, 0, 1050);
+  c.step(false, 0, 0, 2550);
   CHECK(page(c) == "ncaptain.0");
   c.game.leave();
 

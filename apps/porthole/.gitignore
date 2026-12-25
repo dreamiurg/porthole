@@ -26,6 +26,7 @@ build/
 !docs/windup/*.png
 !docs/whereabouts/*.png
 !docs/one-more-night/*.png
+!docs/one-more-night/swipe/*.png
 !docs/times-cards/*.png
 !games/invisible-life/art/items/*.png
 !docs/invisible-life/*.png
