@@ -90,6 +90,10 @@ const chapter = {};
   const opened = (id,pages) => !['menu','journal','globe','atlantic','islands'].includes(id) &&
     (id!=='arrival' || pages.arrival>0);
   const inOpening = ({place,scene,trail,pages}) => place==='lisbon' && [...trail,scene].some(id=>opened(id,pages));
+  // The second page of the letter hands over the favour, so a map must not lead past it to the street.
+  // Its own button goes on, and once the tiles are done the letter is only read again.
+  const midLetter = s => !s.clues.includes('tile') && s.scene!=='favor' && [...s.stops,s].filter(p=>p.place==='lisbon')
+    .flatMap(p=>[...p.trail,p.scene].filter(id=>opened(id,p.pages))).at(-1)==='favor';
   // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
   function returnToLisbon(s) {
     while (s.place!=='lisbon' || !opened(s.scene,s.pages)) {
@@ -102,7 +106,7 @@ const chapter = {};
   }
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
-    if (id==='lisbon' && !s.clues.includes('letter')) return returnToLisbon(s);
+    if (id==='lisbon' && (!s.clues.includes('letter') || midLetter(s))) return returnToLisbon(s);
     const street = s.place === id && s.pages[id];
     // Keep the route back, never a second copy of discoveries or puzzle state.
     const {place,scene,trail,pages}=s;
