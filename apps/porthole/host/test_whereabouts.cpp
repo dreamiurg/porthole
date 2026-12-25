@@ -225,7 +225,9 @@ static void trips() {
   Save s{};
   Round(0, 1).finish(s);
   CHECK(!s.trip);
-  Round(20000, 1).finish(s);
+  Round day(20000, 1);
+  while (!day.over()) { CHECK(!s.trip); day.stamp(s); CHECK(s.tripDay == 20000 && s.tripAt == (day.at() + 1) % STOPS); day.next(); }
+  day.finish(s);
   CHECK(s.trip == 20000 && s.rounds == 2);
 }
 

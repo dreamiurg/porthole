@@ -78,6 +78,8 @@ class Round {
   bool glowing() const { return misses_ >= 3; }
   bool zoomed() const { return zoomed_; }
   void zoomOut() { zoomed_ = false; }
+  void centre() { zoomed_ = false; centred_ = true; }     // the globe brought the place to the middle: no more zooming
+  bool centred() const { return centred_; }
 
   Stamp stamp(Save& s) const;                             // once, when FOUND
   void next();
@@ -90,6 +92,6 @@ class Round {
   Question q_[STOPS] = {};
   uint8_t at_ = 0, clues_ = 1, misses_ = 0, dimmed_ = 0;
   uint32_t day_ = 0;                                      // of a trip of the day
-  bool hunting_ = true, zoomed_ = false;
+  bool hunting_ = true, zoomed_ = false, centred_ = false;
 };
 }  // namespace whereabouts

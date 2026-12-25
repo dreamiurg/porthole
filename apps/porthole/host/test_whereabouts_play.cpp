@@ -168,9 +168,9 @@ static void closer(Kid& k) {   // taps in the crowd beside the place asked, a ne
   }
 }
 
-static uint32_t words(const Kid& k) {   // what stands where the game speaks, in both of the panel's buffers
+static uint32_t words(const Kid& k, int y = 398) {   // what stands where the game speaks, in both of the panel's buffers
   uint32_t sum = 0;
-  for (const auto& b : k.buffers) for (int x = 180; x < 300; x++) sum = sum * 31 + b[398 * gfx565::W + x];
+  for (const auto& b : k.buffers) for (int x = 180; x < 300; x++) sum = sum * 31 + b[y * gfx565::W + x];
   return sum;
 }
 
@@ -338,6 +338,41 @@ static void halfway(Kid& k) {   // a trip left after a stop goes on from the nex
   k.g.leave();
 }
 
+static void reading(Kid& k) {   // a long read of a clue is no idling, a trip gone on with asks its question, a globe that helped zooms no more
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[2]); k.wait(16000);
+  k.tap(view::RIGHT); k.wait(1500);
+  miss(k);
+  CHECK(k.r().misses() == 1);
+  auto turned = [&](auto then) { const auto& e = k.g.globe().earth(); const earth::Earth::Geo was = {e.lon(), e.lat()}; then(); return e.lon() != was.lon || e.lat() != was.lat; };
+  k.tap(view::CLUE_AGAIN); k.wait(16000);
+  k.tap(view::RIGHT);
+  CHECK(!turned([&] { k.wait(3000); }) && !k.r().centred());
+  k.wait(15000);
+  CHECK(k.r().centred() && k.r().misses() == 1);
+  k.wait(6000);
+  k.tap(88, 86); k.wait(300);
+  CHECK(!k.r().zoomed());
+  k.back();
+  k.tap(view::MENU[3]); k.wait(1500);
+  for (int i = 0; i < 3; i++) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  CHECK(k.r().now().way == Way::FLAG_IN_BAND);
+  k.wait(5000);
+  const uint32_t asks = words(k, 322);
+  k.back(); k.tap(view::MENU[3]); k.wait(1500);
+  CHECK(k.r().at() == 3 && words(k, 322) != asks);
+  k.wait(5000);
+  CHECK(words(k, 322) == asks);
+  k.back();
+  for (int n = 0; n < 12; n++) {   // left alone, a flag question stays where it is
+    k.tap(view::MENU[1]); k.wait(2500);
+    CHECK(!turned([&] { k.wait(8000); }));
+    k.back();
+  }
+  k.g.leave();
+}
+
 static void golden(Kid& k) {   // gold stays gold on the card of a later find that took two taps
   k.have = true; k.kept = Save{}; k.kept.found = k.kept.gold = packBits(0) | packBits(1); seal(k.kept);
   k.enter();
@@ -401,7 +436,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); halfway(k); golden(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); under(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

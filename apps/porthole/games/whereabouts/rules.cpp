@@ -167,7 +167,7 @@ void Round::ask(Mode mode, uint64_t from, uint32_t& seed) {
 }
 
 void Round::begin() {
-  clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = false;
+  clues_ = 1; misses_ = dimmed_ = 0; zoomed_ = centred_ = false;
   hunting_ = over() || now().way != Way::MYSTERY;
 }
 void Round::goOn(const Save& s) {
@@ -187,11 +187,11 @@ Verdict Round::tap(const Near* near, int n, float off) {
   const int crowd = (int)std::count_if(near, near + n, [](const Near& c) { return c.px <= CROWD_PX; });
   int px = 255;
   for (int i = 0; i < n; i++) if (near[i].country == PLACES[now().place].map) px = std::min<int>(px, near[i].px);
-  if (px && crowd >= CROWD && !zoomed_ && misses_ < 2 && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
+  if (px && crowd >= CROWD && !zoomed_ && !centred_ && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
   if (px <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;
-  zoomed_ = false;   // the whole globe turns
+  centre();
   return misses_ == 2 ? Verdict::TURN : Verdict::GLOW;
 }
 
@@ -226,12 +226,11 @@ Stamp Round::stamp(Save& s) const {
   s.next &= ~bitOf(p); s.soon &= ~bitOf(p);
   if (hard) s.soon |= bitOf(p);
   out.openedPack = packsOpen(s) > packs;
-  if (day_) { s.tripDay = day_; s.tripAt = (uint8_t)std::min(at_ + 1, STOPS - 1); }
+  if (day_) { s.tripDay = day_; s.tripAt = (uint8_t)((at_ + 1) % STOPS); if (!s.tripAt) s.trip = day_; }
   return out;
 }
 
 void Round::finish(Save& s) const {
   if (s.rounds < 65535) s.rounds++;
-  if (day_) { s.trip = day_; s.tripAt = 0; }
 }
 }  // namespace whereabouts

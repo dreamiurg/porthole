@@ -99,7 +99,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 void Game::show(Screen s) {
   screen_ = s;
-  since_ = ms_;
+  since_ = touched_ = ms_;   // reading a page is not idling
   stale_ = 2;
   gate_.shown(ms_);
   const bool page = s == Screen::CLUES || s == Screen::COVER || s == Screen::PAGE;
@@ -139,7 +139,9 @@ void Game::say(const char* text) {
 
 void Game::face() {   // what a flag question is about comes into view
   const Question& q = round_->now();
-  globe_.go(q.way == Way::FLAG_ON_MAP ? lookAtAll(q.choice) : lookAt(q.place, 40));
+  const View to = q.way == Way::FLAG_ON_MAP ? lookAtAll(q.choice) : lookAt(q.place, 40);
+  const auto& e = globe_.earth();
+  if (hypotf(remainderf(to.middle.lon - e.lon(), 360), to.middle.lat - e.lat()) > 1) globe_.go(to);   // else a tap would meet it moving
 }
 
 void Game::comeBack() {
@@ -233,7 +235,11 @@ void Game::hunt() {
     farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
   }
   if (isFlag(q.way)) comeBack();
-  if (q.way == Way::FLAG_IN_BAND) { pickFlag(); return; }
+  if (q.way == Way::FLAG_IN_BAND) {
+    if (!round_->misses() && ms_ - saidAt_ > WORDS_MS) say("");
+    pickFlag();
+    return;
+  }
   help();
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (round_->zoomed() && tapped(in_, view::ZOOM_OUT) && !globe_.caught()) {   // not a tap meant for what was there before
@@ -306,7 +312,7 @@ void Game::blink() {
 }
 
 bool Game::led() const {   // the words lead to the place
-  return round_->now().way != Way::FLAG_ON_MAP && (arrow_ || turned_ || round_->misses() > 1);
+  return round_->now().way != Way::FLAG_ON_MAP && (arrow_ || turned_ || round_->centred());
 }
 
 void Game::help() {
@@ -322,7 +328,7 @@ void Game::alone() {   // nobody touched the glass for a while
   if (!led()) { say("Drag to turn the globe"); return; }   // and it stays until a touch
   if (!arrow_) return;
   arrow_ = turned_ = false;   // no luck with the arrow: the globe goes there by itself, at no cost
-  round_->zoomOut();
+  round_->centre();
   globe_.go(lookAt(round_->now().place));
   say("Look in the middle!");
 }
