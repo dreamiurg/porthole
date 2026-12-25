@@ -176,7 +176,7 @@ bool Game::northMap(const Input& in) {
 void Game::northPlay(const Input& in) {
   if (card_ == C::N_globe) {
     const auto event = globe_.update(in, ms_);
-    if (event == Globe::SPIN) stats_.note(Action::Spin);
+    if (event == Globe::SPIN) globeSpun(in);
     if (event == Globe::INSPECT) stats_.note(Action::Inspect);
     if (event == Globe::MISS) miss();
     if (event != Globe::ICELAND) return;
@@ -251,7 +251,8 @@ void Game::drawNorthPlay(uint32_t elapsed) const {
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
-  ground::show(clean ? album_.extra() : album_.base());
+  const bool globe = card_ == C::N_globe && globe_.isOpen();   // it covers the picture
+  ground::show(clean ? album_.extra() : globe ? nullptr : album_.base());
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
@@ -264,6 +265,7 @@ void Game::drawNorthHints() const {
   if (album_.extra() && !save_.north.seen) message("Tap for full picture", 50, 224);
   if (message_ && ms_ - messageAt_ < 1750)
     message(message_->text, message_->y, message_->y < 150 ? 236 : 390);  // Between the round buttons, or below them.
+  if (card_ == C::N_globe) return;   // its buttons sink
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
 }

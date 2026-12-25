@@ -125,6 +125,8 @@ void Game::enter(const AppEnter& e) {
     if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
+    // Older saves could rest on a second page here that a new player no longer has.
+    if (!save_.trip.has(Trip::TILE)) save_.trip.oneMadalena();
     break;
   }
   overlay_ = Card::Count;
@@ -328,11 +330,16 @@ void Game::miss() {
   stats_.note(Action::Miss);
   if (album_.hasHints()) { stats_.note(Action::Hint); hint_ = ms_; }
 }
+// The goal button turned the globe and now names the place: a double tap must not press that too.
+void Game::globeSpun(const Input& in) {
+  stats_.note(Action::Spin);
+  if (in.tap) remember(in, K::None, NEW_PAGE);
+}
 void Game::spin(const Input& in) {
   switch (globe_.update(in, ms_)) {
     case Globe::PORTUGAL: t().go(S::Atlantic); transition("choose"); break;
     case Globe::INSPECT: stats_.note(Action::Inspect); break;
-    case Globe::SPIN: stats_.note(Action::Spin); break;
+    case Globe::SPIN: globeSpun(in); break;
     case Globe::MISS: miss(); break;
     default: break;
   }
@@ -396,7 +403,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     const bool unseen = blank();
     if (!fill() || unseen) return hold(in);
   }
-  if (!in.down && !in.released) album_.prefetch();
+  if (!in.down && !in.released && !globe_.gliding()) album_.prefetch();   // nothing holds up the glide
   const Input touch = lift(in, lit);
   if (save_.north.active) return northInput(touch);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
@@ -486,12 +493,15 @@ void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
+  if (!preview_ && card_ == C::Globe && globe_.isOpen()) {   // it covers the picture, and its buttons sink
+    ground::show(nullptr);
+    return globe_.draw(ms_);
+  }
   ground::show(preview_ ? album_.extra() : album_.base());
   if (preview_) return;
   album_.animate(ms_ - opened_);
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
-  if (card_ == C::Globe) globe_.draw(ms_);
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
 }

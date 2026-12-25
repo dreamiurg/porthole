@@ -310,4 +310,33 @@ Earth::Geo Earth::at(int x, int y) const {
 uint8_t Earth::pick(int x, int y) const { return map_->pick(x / 2, y / 2); }
 int Earth::near(int x, int y, int px, Near* out, int max) const { return map_->near(x, y, px, out, max); }
 void Earth::draw(const uint8_t* lit, uint8_t edge) const { map_->draw(lit, edge); }
+
+namespace {
+constexpr float FASTEST = 60, FAST = 30, SLOWING = 40;   // degrees a second; a second, every second
+constexpr float TAU = 0.25f;                             // seconds
+}  // namespace
+
+bool Glide::fast() const { return hypotf(lon_, lat_) > FAST; }
+
+void Glide::follow(int dx, int dy, uint32_t ms) {
+  const float dt = std::clamp<uint32_t>(ms, 10, 100) * 0.001f;
+  const float fresh = std::min(1.f, dt / 0.05f);   // the last 50 ms count: held still before it is let go, there is no flick
+  lon_ += (-dx * PULL / dt - lon_) * fresh;
+  lat_ += (dy * PULL / dt - lat_) * fresh;
+  const float slower = std::min(1.f, FASTEST / std::max(1.f, hypotf(lon_, lat_)));
+  lon_ *= slower; lat_ *= slower;
+}
+
+// v' = -v / TAU - SLOWING, solved, so it goes as far at any frame rate.
+Earth::Geo Glide::step(uint32_t ms) {
+  if (!moving()) return {0, 0};
+  constexpr float DRAG = SLOWING * TAU;
+  const float v = hypotf(lon_, lat_), dt = std::min<uint32_t>(ms, 100) * 0.001f;
+  const float stands = TAU * logf(1 + v / DRAG), t = std::min(dt, stands);
+  const float left = dt < stands ? (v + DRAG) * expf(-t / TAU) - DRAG : 0;
+  const float way = ((v - left) * TAU - DRAG * t) / v;
+  const Earth::Geo by = {lon_ * way, lat_ * way};
+  lon_ *= left / v; lat_ *= left / v;
+  return by;
+}
 }  // namespace earth

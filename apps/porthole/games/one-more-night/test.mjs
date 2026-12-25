@@ -53,7 +53,7 @@ const {start, restore, turn, swap, record, travel, back, goal, leads, scenes, fo
 
 const land=readFileSync(new URL('land.js',import.meta.url),'utf8');
 const atlas=readFileSync(new URL('atlas.js',import.meta.url),'utf8');
-const {globe,names,atlasHit}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit})');
+const {globe,names,atlasHit,atlasGlide}=runInNewContext(land+'\n'+atlas+'\n({...omnLand,atlasHit,atlasGlide})');
 
 test('the street characters change pose on the pixel grid and use only defined ink', () => {
   const draw=runInNewContext(readFileSync(new URL('street.js',import.meta.url),'utf8')+'\nstreetLife');
@@ -72,6 +72,20 @@ test('the street characters change pose on the pixel grid and use only defined i
   }
   for (const art of ['alfama:0','coast:0','port:0']) {
     assert.notDeepEqual(pixels(art,14),pixels(art,40));
+  }
+});
+
+test('a flick turns the globe on a very little, at any frame rate', () => {
+  for (const frame of [8,16,68]) {
+    const glide=atlasGlide();
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    let turned=0, ms=0;
+    for (;glide.moving();ms+=frame) turned+=glide.step(frame)[0];
+    assert.ok(Math.abs(turned-10.1)<.1, frame+' ms frames: '+turned);
+    assert.ok(ms<500+frame);
+    for (let i=0;i<20;i++) glide.follow(-frame,0,frame);
+    for (let still=0;still<200;still+=frame) glide.follow(0,0,frame);
+    assert.ok(!glide.fast() && glide.step(1000)[0]<.2);
   }
 });
 
@@ -208,7 +222,34 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
     const {body,voice,note}=pages[id];
     assert.doesNotMatch([body,voice,note].join(' '), spoiler);
   }
-  assert.ok(!pages.madalena.options.some(([,to])=>to==='deckhand'));
+  assert.match(pages.madalena.body,/story starts in Lisbon/);
+  assert.equal(pages.madalena.options.map(([,to])=>to).join(),'@lisbon,ferry');
+  travel(trip,'horta');
+  assert.match(scenes(trip).horta.body,/story starts in Lisbon/);
+  assert.equal(scenes(trip).horta.options[0][0],'Start the story');
+  const reading=start();
+  reading.pages.arrival=2;
+  for (const page of ['menu','globe','atlantic']) follow(reading,page);
+  for (const port of ['madalena','horta']) {
+    travel(reading,port);
+    const page=scenes(restore(JSON.stringify(reading)))[port];
+    assert.match(page.body,/middle of our story/);
+    assert.equal(page.options[0].join(),'Back to the story,@lisbon');
+  }
+  // An older save can hold a second title page above the one that was being read.
+  const twice=structuredClone(reading);
+  twice.stops.push({place:'lisbon',scene:'arrival',trail:[],pages:{}});
+  for (const trip of [reading,twice]) {
+    travel(trip,'lisbon');
+    assert.equal(trip.pages.arrival,2);
+  }
+  // A page kept without its stops, or with a damaged one, still opens in place.
+  for (const stops of [undefined,[null],[{place:'lisbon',scene:'arrival'}]]) {
+    const old=restore(JSON.stringify({...start(),pages:{arrival:3},stops}));
+    assert.equal(old.pages.arrival,3);
+    const away=restore(JSON.stringify({...start(),place:'madalena',scene:'madalena',visited:['lisbon','madalena'],stops}));
+    assert.equal(away.scene,'madalena');
+  }
   travel(trip,'horta');
   travel(trip,'lisbon');
   assert.equal(trip.scene,'arrival');

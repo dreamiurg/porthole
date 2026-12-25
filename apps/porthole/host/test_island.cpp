@@ -473,11 +473,31 @@ void packServices() {
   CHECK(album.runId() == 77 && !album.load(C::Cover) && !repair);  // An I/O error bypasses repair.
 }
 
+// From a page of the opening, the ports lead back to it.
+void openingTravel() {
+  Trip t;
+  t.next();
+  for (auto port : {S::Horta, S::Madalena}) {
+    t.go(S::Menu);
+    CHECK(t.card() == C::MenuEarly);
+    t.travel(port);
+    CHECK(t.card() == (port == S::Horta ? C::HortaOpening : C::PicoOpening));
+    t.travel(S::Lisbon);
+    CHECK(t.at.scene == S::Arrival && t.at.page == 1);
+  }
+  t.next();
+  t.travel(S::Madalena);
+  t.trail[t.depth++] = {S::Arrival, S::Lisbon, 0};   // an older save can hold a second title page above it
+  CHECK(t.card() == C::PicoOpening);
+  t.travel(S::Lisbon);
+  CHECK(t.at.scene == S::Arrival && t.at.page == 2);
+}
+
 void earlyTravel() {
   Trip t;
   CHECK(t.valid() && t.goal() == 0);
   t.back();
-  CHECK(t.card() == C::Menu);
+  CHECK(t.card() == C::MenuEarly);
   t.depth = 0;  // An old menu bookmark may no longer have a parent screen.
   CHECK(t.goal() == 0);
   t.back();
@@ -501,6 +521,9 @@ void earlyTravel() {
   t.go(S::Favor);
   t.travel(S::Horta);
   CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoLetter);
+  t.back();
   t.travel(S::Lisbon);
   CHECK(t.card() == C::StreetGuide);
   t.next();
@@ -666,6 +689,7 @@ struct Console {
   void drag(int x, int y, int endX, int endY) {
     step(true, x, y, 450);
     step(true, endX, endY);
+    step(true, endX, endY, 100);   // held still: no glide
     step(false, endX, endY);
   }
   void press(Cmd cmd) { tap(20 + int(cmd), 80); }
@@ -1104,12 +1128,13 @@ void detour() {
   c.press(Cmd::Globe);
   c.drag(80, 80, 28, 106);
   c.tap(65, 68);   // Inspect a country, then open water.
-  c.tap(82, 65);
-  c.tap(80, 39);   // Recenter on Portugal.
-  c.tap(80, 39);
+  c.tap(86, 76);
+  c.drag(80, 80, 30, 80);
+  c.tap(80, 14);   // Recenter on Portugal.
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::Next, Cmd::Globe});
-  c.tap(80, 39);
+  c.tap(80, 14);
   CHECK(c.save().trip.card() == C::Atlantic0);
   c.path({Cmd::PinIslands, Cmd::Next, Cmd::Atlantic, Cmd::PinIslands});
   CHECK(c.save().trip.card() == C::Islands0);
@@ -1119,7 +1144,7 @@ void detour() {
   CHECK(!strcmp(c.game.screenName(), "arrival.1"));
   c.game.leave();
   const auto* body = events();
-  CHECK(strstr(body, R"("spins":2)") && strstr(body, R"("inspect":1)"));
+  CHECK(strstr(body, R"("spins":3)") && strstr(body, R"("inspect":1)"));
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
@@ -1404,6 +1429,44 @@ void again(Console& c, Cmd cmd) {
   CHECK(shown == c.game.screenName() && panel[0] == pixel);
 }
 
+// Before the tile, Madalena once had a second page. A save resting there opens on the one that is left.
+void oldMadalena() {
+  Save s = northAt(C::N_tart);
+  s.north.active = 0;
+  s.trip = Trip{};
+  s.trip.travel(S::Madalena);
+  s.trip.at.page = 1;
+  seal(s);
+  Console c;
+  c.open(&s);
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+
+  s.trip.go(S::Harbour);
+  CHECK(s.trip.trail[s.trip.depth - 1].page == 1);
+  seal(s);
+  c.open(&s);
+  c.press(Cmd::Back);   // from the ferry
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+}
+
+// The goal turns the globe to the place and then names it: a double tap does only the first.
+void globeDoubleTap() {
+  auto s = northAt(C::N_globe);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.tap(80, 14);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14, 150);
+  c.tap(80, 14, 150);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14);
+  CHECK(strcmp(c.game.screenName(), "nglobe.0"));
+  c.game.leave();
+}
+
 void northDoubleTap() {
   int turned = 0;
   for (auto s = northAt(C::N_tart); s.north.card(false) != C::N_end; s.north.next()) {
@@ -1480,8 +1543,8 @@ void northCrossing() {
   c.path({Cmd::Choice1, Cmd::Choice0, Cmd::Choice0, Cmd::Next});
   CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
   c.tap(40, 75);
-  c.tap(55, 49);
-  c.tap(80, 132);
+  c.tap(58, 56);
+  c.tap(80, 14);
   c.tap(78, 72);
   CHECK(c.save().north.card(false) == C::N_towns);
   c.press(Cmd::Choice0);
@@ -1754,6 +1817,7 @@ int main() {
   northPrediction();
   northCardSwap(pack);
   earlyTravel();
+  openingTravel();
   lisbonBegins();
   optionalStops();
   queue.begin(nullptr, "dev");
@@ -1764,6 +1828,8 @@ int main() {
   crossing(console);
   returnHome(console);
   detour();
+  oldMadalena();
+  globeDoubleTap();
   northDoubleTap();
   northWordsStay();
   northCrossing();

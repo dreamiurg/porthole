@@ -7,8 +7,6 @@
 namespace whereabouts {
 namespace {
 constexpr float RAD = 0.01745329252f;
-constexpr float DEGREES_PX = 0.75f;               // a logical px of drag: the land stays under the finger in the middle
-constexpr float FLICK_MAX = 100, FLICK_TAU = 0.45f, STILL = 4, FAST = 30, DRAG_DOWN = 40;   // degrees a second, seconds; slower than STILL it stands
 constexpr float POLE = 80;                        // no further north or south: past it, east and west turn over
 constexpr int DRAG = 4;                           // logical px that make a press a drag
 
@@ -41,7 +39,7 @@ View lookAt(int place, int up) {
 
 bool Globe::open(const pt_services* svc) {
   if (!earth_.open(svc, paint)) return false;
-  goMs_ = 0; spinX_ = spinY_ = 0; dragged_ = false;
+  goMs_ = 0; glide_.stop(); dragged_ = false;
   turn({{10, 20}, 1});
   return true;
 }
@@ -53,11 +51,11 @@ void Globe::go(const View& to, uint32_t over) {
   to_ = to;
   to_.middle.lon = from_.middle.lon + remainderf(to.middle.lon - from_.middle.lon, 360);   // the short way round
   goAt_ = ms_; goMs_ = over;
-  spinX_ = spinY_ = 0;
+  glide_.stop();
 }
 
 void Globe::step(uint32_t ms) {
-  const float dt = std::min(0.05f, (ms - ms_) * 0.001f);
+  const uint32_t dt = ms - ms_;
   const bool going = ms_ - goAt_ < goMs_;
   ms_ = ms;
   if (going) {
@@ -65,10 +63,8 @@ void Globe::step(uint32_t ms) {
     auto mix = [k](float a, float b) { return a + (b - a) * k; };
     turn({{mix(from_.middle.lon, to_.middle.lon), mix(from_.middle.lat, to_.middle.lat)}, mix(from_.zoom, to_.zoom)});
   } else if (!held_ && moving()) {
-    turn({{earth_.lon() + spinX_ * dt, earth_.lat() + spinY_ * dt}, earth_.zoom()});
-    const float left = std::max(0.f, 1 - dt / FLICK_TAU - DRAG_DOWN * dt / hypotf(spinX_, spinY_));
-    spinX_ *= left; spinY_ *= left;
-    if (hypotf(spinX_, spinY_) < STILL) spinX_ = spinY_ = 0;
+    const earth::Earth::Geo by = glide_.step(dt);
+    turn({{earth_.lon() + by.lon / earth_.zoom(), earth_.lat() + by.lat / earth_.zoom()}, earth_.zoom()});
   }
 }
 
@@ -79,8 +75,8 @@ void Globe::grab(int x, int y) {
 
 void Globe::hand(const Input& in, uint32_t ms) {
   if (in.pressed) {
-    caught_ = ms_ - goAt_ < goMs_ || hypotf(spinX_, spinY_) > FAST;
-    spinX_ = spinY_ = 0; dragged_ = false;
+    caught_ = ms_ - goAt_ < goMs_ || glide_.fast();
+    glide_.stop(); dragged_ = false;
     grab(in.x, in.y);
   }
   int dx = in.x - in.downX, dy = in.y - in.downY;
@@ -97,22 +93,11 @@ void Globe::hand(const Input& in, uint32_t ms) {
   dx = in.x - grabX_; dy = in.y - grabY_;
   if (!dragged_) return;
   if (in.down) pull(in, dx, dy, ms);
-  if (in.released) {
-    const float slower = std::min(1.f, FLICK_MAX / std::max(1.f, hypotf(spinX_, spinY_)));
-    spinX_ *= slower; spinY_ *= slower;
-  }
 }
 
-void Globe::pull(const Input& in, int dx, int dy, uint32_t ms) {   // the land follows; its speed is for the flick
-  const float deg = DEGREES_PX / down_.zoom;
-  if (in.x != in.px || in.y != in.py) {
-    turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
-    const float rate = 1000.f / std::clamp<uint32_t>(ms - ms_, 10, 100);
-    spinX_ += (-(in.x - in.px) * deg * rate - spinX_) * 0.5f;
-    spinY_ += ((in.y - in.py) * deg * rate - spinY_) * 0.5f;
-  } else {   // held still before it is let go: no flick
-    const float left = hypotf(spinX_, spinY_) < STILL ? 0 : 0.7f;
-    spinX_ *= left; spinY_ *= left;
-  }
+void Globe::pull(const Input& in, int dx, int dy, uint32_t ms) {
+  const float deg = earth::Glide::PULL / down_.zoom;
+  if (in.x != in.px || in.y != in.py) turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
+  glide_.follow(in.x - in.px, in.y - in.py, ms - ms_);
 }
 }  // namespace whereabouts

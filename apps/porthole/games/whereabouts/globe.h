@@ -31,9 +31,9 @@ class Globe {
   void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
   bool dragged() const { return dragged_; }        // this press turned it, so it is no tap
   bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
-  bool moving() const { return ms_ - goAt_ < goMs_ || spinX_ != 0 || spinY_ != 0; }
+  bool moving() const { return ms_ - goAt_ < goMs_ || glide_.moving(); }
   void go(const View& to, uint32_t over = TURN_MS);
-  void halt() { spinX_ = spinY_ = 0; }
+  void halt() { glide_.stop(); }
   void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
   void zoomOut() { zoom({earth_.lon(), earth_.lat()}, 1); }
   const earth::Earth& earth() const { return earth_; }
@@ -46,7 +46,7 @@ class Globe {
   earth::Earth earth_;
   View from_ = {{10, 20}, 1}, to_ = from_, down_ = from_;
   uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
-  float spinX_ = 0, spinY_ = 0;                    // degrees a second
+  earth::Glide glide_;
   bool dragged_ = false, held_ = false, caught_ = false, met_ = false;   // met_: a press came while it was on its way
   int grabX_ = 0, grabY_ = 0;
 };

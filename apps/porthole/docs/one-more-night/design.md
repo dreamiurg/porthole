@@ -184,6 +184,13 @@ In `chapter.js`, add a stable key to `places` with the town, region and
 `@town` travels and stamps the journal. A plain scene ID stays at the same
 location and supports Back. For new countries, add a regional chart in
 `land.js`, its map links in `atlas.js` and its itinerary in `atlasScenes`.
+On a globe the map gets the glass. The goal sits at the top edge, one hint or
+country name at a time at the bottom edge, and Back and Notes at the sides,
+all with 12 px of map between them and the edge. Buttons are built like the
+console's own, with a ledge that they sink onto. Hints and names are flat, so
+nobody takes them for buttons. A hint that teaches a move leaves once the
+player has made it, and comes back after 15 seconds without a touch.
+
 The globe currently charts Portugal as the playable destination. Preserve
 the geographic corrections in the map tests when importing new data.
 Crimea is part of Ukraine. Areas without names stay plain and unselectable.

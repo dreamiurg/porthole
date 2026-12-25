@@ -41,13 +41,15 @@ for(const [key,scene] of [['Atlantic','atlantic'],['Islands','islands']]){
   card(key+'Notes',scene,1,2);
 }
 card('FreeNotes','islands',1);
-for(const [suffix,n] of [['Early',0],['',2]]){
-  card('Pico'+suffix,'madalena',0,n);
-  card('Port'+suffix,'madalena',1,n);
-}
+card('PicoEarly','madalena');
+card('PicoOpening','madalena',0,0,{opening:true});
+card('PicoLetter','madalena',0,1);
+card('Pico','madalena',0,2);
+card('Port','madalena',1,2);
 card('Crew','deckhand');
 card('Ferry','ferry');
 card('HortaEarly','horta');
+card('HortaOpening','horta',0,0,{opening:true});
 card('HortaLetter','horta',0,1);
 for(const [suffix,n] of [['',2],['Window',3],['Wall',4],['Done',5]]){
   card('Horta'+suffix,'horta',0,n);
@@ -72,7 +74,9 @@ card('Wall','harbour',0,4);
 card('Paint','paint');
 card('Mural','harbour',0,5);
 card('Send','harbour',1,5);
-for(const id of ['report','rethink','compare','ending','reset','menu'])card(id[0].toUpperCase()+id.slice(1),id);
+for(const id of ['report','rethink','compare','ending','reset'])card(id[0].toUpperCase()+id.slice(1),id);
+card('MenuEarly','menu');
+card('Menu','menu',0,1);
 card('ReplayMenu','menu',0,0,{replay:true});
 for(const id of ['gift','north','pattern','postcard']){
   const name=id[0].toUpperCase()+id.slice(1);
