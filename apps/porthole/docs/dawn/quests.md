@@ -93,7 +93,8 @@ Five repeats become three piles. The reward is the Mine bell, as today.
 ## The map
 
 - **The star has a face.** It carries a small picture of who is waiting at the place it points to. One tap on it
-  walks along the path to the next door or to that character; any other tap takes over. When the pair arrives, the
+  walks along the path to the next door or to that character; any other tap takes over.
+  The star holds still over the goal and does not turn with the path, except for whoever tilts. When the pair arrives, the
   character is standing there under a small star.
 - **It has an order:** River trip until it has its gold rim, then Mine until it has one, then the bells, then the stag.
   The beavers of River trip wait in Creek, so that the star has somewhere to lead.

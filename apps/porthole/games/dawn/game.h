@@ -58,6 +58,7 @@ class Game final : public App {
   void route();
   bool following() const { return follow_ && follow_ == state_.epoch; }
   void follow();
+  Cell stepTo(Point from, Point pal);
   Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
   bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
   Cell waypoint(Point from) const;
@@ -107,6 +108,8 @@ class Game final : public App {
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
+  bool pressed_ = false;  // this press has already chosen between the star and the ground
+  bool behind_ = false;
   uint16_t follow_ = 0;  // the scene in which this player tapped the star and walks along the path
   uint8_t used_[2]{};
   int door_ = -1;

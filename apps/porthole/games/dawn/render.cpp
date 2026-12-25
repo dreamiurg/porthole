@@ -1,4 +1,5 @@
 #include "game.h"
+#include <bitset>
 #include <stdio.h>
 #include "art.h"
 #include "bun_art.h"
@@ -288,20 +289,27 @@ void Game::route() {
     const int at = queue_[i];
     for (int to : {at - 1, at + 1, at - w.width, at + w.width}) {
       const char tile = w.at(to % w.width, to / w.width);
-      if (solid(tile) || exitTo(tile) >= 0 || path_[to] != MAX_CELLS) continue;
+      if (solid(tile) || path_[to] != MAX_CELLS) continue;
       path_[to] = at;
-      queue_[end++] = to;
+      if (exitTo(tile) < 0) queue_[end++] = to;  // a way out of every door, and none through one
     }
   }
 }
 
-// Check a short on-screen segment, including room for the walker's feet.
-static bool openLine(const World& w, Point a, Point b, bool doors = false) {
+constexpr int SLACK = 60;
+static Cell cellAt(Point p) { return {(int)p.x / TILE, (int)p.y / TILE}; }
+static int tileOf(const World& w, Point p) { return cellAt(p).y * w.width + cellAt(p).x; }
+
+// Check a short on-screen segment, including room for the walker's feet and any door it would brush on the way.
+static bool openLine(const World& w, Point a, Point b) {
   const int steps = 1 + (int)(distance(a, b) / 4);
   for (int i = 1; i <= steps; ++i) {
     const float k = (float)i / steps;
     const Point p = {a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k};
-    if (!clear(w, p) || (!doors && exitTo(w.at((int)p.x / TILE, (int)p.y / TILE)) >= 0)) return false;
+    // The place of a hero is rounded here.
+    if (!clear(w, {p.x - 0.5f, p.y - 0.5f}) || !clear(w, {p.x + 0.5f, p.y + 0.5f})) return false;
+    const int at = tileOf(w, p);
+    if (exitTo(w.at(at % w.width, at / w.width)) >= 0 && at != tileOf(w, a) && at != tileOf(w, b)) return false;
   }
   return true;
 }
@@ -310,10 +318,9 @@ static bool openLine(const World& w, Point a, Point b, bool doors = false) {
 // farther it looks, the less the star swings and the fewer taps a walk takes.
 Cell Game::waypoint(Point from) const {
   const World& w = world(state_.book.zone);
-  int at = (int)from.y / TILE * w.width + (int)from.x / TILE;
+  int at = tileOf(w, from);
   if (path_[at] == MAX_CELLS) {
-    const Pose& p = state_.hero[0];
-    at = p.y / TILE * w.width + p.x / TILE;
+    at = tileOf(w, state_.hero[0].point());
     if (path_[at] == MAX_CELLS) return guide(state_.book, goal());
   }
   Cell aim = {at % w.width, at / w.width};
@@ -326,16 +333,47 @@ Cell Game::waypoint(Point from) const {
   return aim;
 }
 
+// The next tile of the shortest way to a friend behind a wall.
+Cell Game::stepTo(Point from, Point pal) {
+  const World& w = world(state_.book.zone);
+  const int me = tileOf(w, from);
+  std::bitset<MAX_CELLS> seen;
+  queue_[0] = tileOf(w, pal);
+  for (int i = 0, end = 1; i < end; ++i) {
+    const int at = queue_[i];
+    for (int to : {at - 1, at + 1, at - w.width, at + w.width}) {
+      if (to == me) return {at % w.width, at / w.width};
+      const char tile = w.at(to % w.width, to / w.width);
+      if (solid(tile) || exitTo(tile) >= 0 || seen[to]) continue;
+      seen[to] = true;
+      queue_[end++] = to;
+    }
+  }
+  return {-1, -1};
+}
+
 // One tap on the star walks the whole way to the next door or to whoever waits. Any other tap takes over.
 void Game::follow() {
   if (!following() || state_.phase != FIELD) return;
-  const Point here = state_.hero[party_.selfIndex()].point();
-  Cell aim = waypoint(here);
-  if (aim.x < 0) return;
-  // Beside a corner, step to the middle of the path first.
-  if (!openLine(world(state_.book.zone), here, center(aim), true)) aim = {(int)here.x / TILE, (int)here.y / TILE};
-  input_.x = aim.cx();
-  input_.y = aim.cy();
+  const World& w = world(state_.book.zone);
+  const int seat = party_.selfIndex();
+  const Point here = state_.hero[seat].point(), pal = state_.hero[1 - seat].point();
+  const float apart = distance(here, pal);
+  // Two ways around a wall would pull the rope tight. So the one behind keeps to the way of the one in front, who waits
+  // while there is still rope for a corner. Two steps change who is in front, or they would swap at every tile's edge.
+  const int more = stepsLeft(here) - stepsLeft(pal);
+  if (abs(more) > 1) behind_ = more > 0;
+  const bool toPal = apart > (behind_ ? 40 : REACH - 4);  // on a tight rope the one in front gives some back
+  Point to = here;
+  if (toPal && openLine(w, here, pal)) to = pal;
+  else if (toPal || behind_ || apart <= SLACK) {
+    const Cell aim = toPal ? stepTo(here, pal) : waypoint(here);
+    if (aim.x < 0) return;
+    // Beside a corner, step to the middle of the path first.
+    to = center(openLine(w, here, center(aim)) ? aim : cellAt(here));
+  }
+  input_.x = to.x;
+  input_.y = to.y;
   input_.motion = AIM;
 }
 
@@ -366,7 +404,8 @@ Game::Star Game::beacon() const {
   const Target t = goal();
   if (b.zone == BAKERY && t.zone == BAKERY && t.spot == 1 && distance(item(1), {view.x + 80, view.y + 80}) < 53)
     return {};  // the bun hops about in plain sight
-  const Cell aim = waypoint({view.x + 80, view.y + 80}), end = guide(b, t);
+  // A tap on it finds the way around walls, so it can hold still over the goal. Whoever tilts has to be shown each bend.
+  const Cell end = guide(b, t), aim = tilted_ ? waypoint({view.x + 80, view.y + 80}) : end;
   if (aim.x < 0) return {};
   const float x = aim.cx() - view.x - 80, y = aim.cy() - view.y - 80;
   const bool there = t.zone == b.zone && aim.x == end.x && aim.y == end.y;
@@ -524,7 +563,7 @@ static const char* arrival(const Book& b, int seat) {
 }
 
 int Game::stepsLeft(Point from) const {
-  int at = (int)from.y / TILE * world(state_.book.zone).width + (int)from.x / TILE, n = 0;
+  int at = tileOf(world(state_.book.zone), from), n = 0;
   for (; path_[at] != MAX_CELLS && path_[at] != at; ++n) at = path_[at];
   return n;
 }
@@ -532,7 +571,7 @@ int Game::stepsLeft(Point from) const {
 const char* Game::astray() const {
   const Point fox = state_.hero[0].point(), mole = state_.hero[1].point();
   const World& w = world(state_.book.zone);
-  if (distance(fox, mole) >= REACH - 2) {
+  if (const float d = distance(fox, mole); d >= REACH - 2 || (following() && d > SLACK)) {
     const int lead = stepsLeft(fox) - stepsLeft(mole);  // under zero when the fox is in front
     if (!lead) return openLine(w, fox, mole) ? "Come closer" : "Go around";
     return (lead < 0) == !!party_.selfIndex() ? "Catch up!" : "Wait for pal";

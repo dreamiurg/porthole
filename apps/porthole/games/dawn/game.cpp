@@ -273,21 +273,28 @@ bool Game::buttonTouch(const Input& in) const {
 }
 
 void Game::head(const Input& in) {
-  const Point view = camera();
-  input_.x = in.x + view.x;
-  input_.y = in.y + view.y;
-  // The star may hang beside the way it means. A tap on it goes that way.
-  const Star star = state_.phase == FIELD ? beacon() : Star{};
-  const bool onStar = star.aim.x >= 0 && std::max(abs(in.x - star.x), abs(in.y - star.y)) < 16;
-  follow_ = onStar ? state_.epoch : 0;
-  follow();
-  input_.motion = AIM;
+  if (!pressed_) {
+    // The star may hang beside the way it means. A tap on it goes that way, and it may drift from under a long press.
+    const Star star = state_.phase == FIELD ? beacon() : Star{};
+    const bool onStar = star.aim.x >= 0 && std::max(abs(in.downX - star.x), abs(in.downY - star.y)) < 16;
+    follow_ = onStar ? state_.epoch : 0;
+    behind_ = party_.selfIndex();
+  }
+  pressed_ = !in.tap;
+  if (following()) follow();
+  else {
+    const Point view = camera();
+    input_.x = in.x + view.x;
+    input_.y = in.y + view.y;
+    input_.motion = AIM;
+  }
   aimStats(in.tap);
   ++input_.tap;
   if (in.tap) party_.sendNow();
 }
 
 void Game::control(const Input& in, uint32_t dt) {
+  pressed_ &= in.down || in.tap;
   follow();
   if (atlas(in)) return;
   if (ownTaps()) return questTouch(in);

@@ -144,6 +144,15 @@ static Save checkpoint(Game& game) {
 
 static Book saved(Game& game) { return checkpoint(game).book; }
 
+// The game keeps these to itself; naming a member in an explicit instantiation may read it.
+struct Hang { friend auto member(Hang); };
+struct Walkers { friend auto member(Walkers); };
+struct Reroute { friend auto member(Reroute); };
+struct Follow { friend auto member(Follow); };
+struct Behind { friend auto member(Behind); };
+struct Live { friend auto member(Live); };
+template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
+
 struct Pair {
   chaos::Bus air;
   chaos::Port left{&air, 7}, right{&air, 2};
@@ -320,6 +329,8 @@ struct Pair {
     both("dawn_play");
     for (auto book : {saved(a), saved(b)}) assert(has(book, z, 2));
   }
+  void drop(int quest);
+  void walkFrom(int quest, int starts, int& runs);
   // Finds the guide in the picture, as a player does.
   static Cell star() {
     Cell at = {-1, -1};
@@ -639,9 +650,66 @@ static void levelChange(telemetry::Queue& q) {
 }
 
 // The star stands clear of the buttons and both travelers, and never points far from the way to go.
-struct Hang { friend auto member(Hang); };
-template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
 template struct Open<Hang, &Game::hang>;
+template struct Open<Walkers, &Game::player_>;
+template struct Open<Reroute, &Game::route>;
+template struct Open<Follow, &Game::follow_>;
+template struct Open<Behind, &Game::behind_>;
+template struct Open<Live, &Game::state_>;
+
+// From anywhere in a room, with one tap each, both reach the goal: out of a wrong door, around a wall, past a corner.
+static void byStar() {
+  srand(7);
+  int runs = 0;
+  for (int z = 0; z < ZONES; ++z) for (int quest = 0; quest < QUESTS; ++quest) {
+    Pair p(false, (Zone)z);
+    p.begin(50, 50);
+    p.walkFrom(quest, 12, runs);
+  }
+  assert(runs > 300);
+}
+
+// Puts the pair down somewhere in the room.
+void Pair::drop(int quest) {
+  auto& live = a.*member(Live{});
+  auto& walkers = a.*member(Walkers{});
+  for (Game* g : {&a, &b}) g->*member(Follow{}) = 0;
+  live.book.quest = (Quest)quest;
+  (a.*member(Reroute{}))();
+  const World& w = world(live.book.zone);
+  do {
+    const Point p = {(float)(rand() % (w.width * TILE)), (float)(rand() % (w.height * TILE))};
+    walkers[0].pos = p;
+    walkers[1].pos = {p.x + rand() % 57 - 28, p.y + rand() % 57 - 28};
+  } while (!clear(w, walkers[0].pos) || !clear(w, walkers[1].pos));
+  tick(30);
+  while ((b.*member(Live{})).epoch != live.epoch) tick(1);
+  tick(5);
+}
+
+// Both have tapped the star. They reach a door, a quest or a find.
+void Pair::walkFrom(int quest, int starts, int& runs) {
+  const auto& live = a.*member(Live{});
+  for (int n = 0; n < starts && !strcmp(a.screenName(), "dawn_play"); ++n) {
+    drop(quest);
+    const auto goal = [&] { return target(live.book, live.book.quest, live.marks.rims); };
+    const Target was = goal();
+    const int scene = live.epoch;
+    if (was.spot < 0 || strcmp(a.screenName(), "dawn_play")) return;
+    if (was.spot == 1 && live.book.zone == BAKERY) return;  // no star over the bun
+    for (int i : {0, 1}) {
+      Game& g = i ? b : a;
+      g.*member(Follow{}) = scene;
+      g.*member(Behind{}) = i;
+    }
+    int left = 50;
+    while (live.epoch == scene && goal().zone == was.zone && goal().spot == was.spot && --left) tick(30);
+    if (!left) a.debugPrint();
+    assert(left);
+    ++runs;
+  }
+}
+
 static void trueStar() {
   for (int rope = 8; rope <= 44; rope += 9) for (int turn = 0; turn < 180; turn += 10) for (int go = 0; go < 360; go += 3) {
     const float t = turn * M_PI / 180, way = go * M_PI / 180;
@@ -985,6 +1053,7 @@ int main() {
   valley();
   rebuiltFirst();
   trueStar();
+  byStar();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();
   Pair story(false);
