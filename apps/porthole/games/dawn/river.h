@@ -28,6 +28,7 @@ struct River {
   uint16_t ms;
   bool valid() const;
   bool arrived() const;
+  bool home() const;   // the family has had its party, and a tap goes back to the valley
   int kits() const;    // baby beavers on the house
 };
 
@@ -46,7 +47,7 @@ int waterline(const River& r, int bed);
 struct Touch { int seat, x, y; };
 void launch(River& r, int board);
 void riverTap(River& r, Touch tap);
-bool drift(River& r, uint32_t dt);  // true once the board is done and the pair has seen it
+bool drift(River& r, uint32_t dt);  // true once the pair has seen this board done and another follows
 Pool house(const River& r);         // the middle of its waterline
 bool ahead(const River& r, int pool);
 float hop(const River& r);          // a baby beaver jumping from the bank to the house, 0 to 1

@@ -388,6 +388,8 @@ struct Pair {
       assert(s.marks.rims == RIVER_RIM && !s.marks.river && has(s.book, WOODS, 2) && bells(s.book) == 1);
     }
     tick(240);
+    both("dawn_river");  // the party has no clock
+    tap(water, 80, 90);
     both("dawn_play");
   }
   // Saves as the first two releases of Dawn wrote them, byte for byte. Neither may lose a thing.

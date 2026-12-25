@@ -2,7 +2,7 @@
 
 namespace dawn {
 namespace {
-constexpr int MOVE_MS = 1500, BUMP_MS = 1500, KNOCK_MS = 700, LOOK_MS = 2600, HOME_MS = 7000, TIDE_MS = 7;
+constexpr int MOVE_MS = 1500, BUMP_MS = 1500, KNOCK_MS = 700, LOOK_MS = 2600, HOME_MS = 3000, TIDE_MS = 7;
 constexpr int REACH_X = 17;  // half the house and half an obstacle: closer than this they touch
 constexpr uint8_t LENGTH[] = {12, 10, 5};
 
@@ -12,8 +12,8 @@ constexpr Reach RIVER[BOARDS] = {
   {{{-14, 98}, {38, 98}, {82, 98}, {126, 98}},
    {{0, 1}, {1, 2, BRIDGE, 60}, {2, 3}}, 3, 3, true},
   // The short way has sand right under its bridge. No water is right for it.
-  {{{-14, 58}, {31, 58}, {66, 58}, {134, 58}, {37, 104}, {73, 104}, {107, 104}, {143, 104}},
-   {{0, 1}, {1, 2}, {2, 3, BOTH, 100}, {1, 4}, {4, 5, SAND, 55}, {5, 6, BRIDGE, 90}, {6, 7, SAND, 125}}, 7, 6, false},
+  {{{-14, 58}, {31, 58}, {66, 58}, {134, 58}, {36, 104}, {70, 104}, {107, 104}, {143, 104}},
+   {{0, 1}, {1, 2}, {2, 3, BOTH, 100}, {1, 4}, {4, 5, SAND, 53}, {5, 6, BRIDGE, 87}, {6, 7, SAND, 125}}, 7, 6, false},
   {{{-14, 98}, {40, 98}, {96, 98}},
    {{0, 1}, {1, 2}}, 2, 0, true},
 };
@@ -120,6 +120,8 @@ static void steerTo(River& r, Touch tap) {
   r.ms = 0;
 }
 
+bool River::home() const { return board == BOARDS && arrived() && ms >= HOME_MS; }
+
 void riverTap(River& r, Touch tap) {
   if (!r.board || r.arrived()) return;
   if (r.job[tap.seat] == SLUICE) turnGate(r, tap);
@@ -133,7 +135,7 @@ bool drift(River& r, uint32_t dt) {
   }
   if (r.arrived()) {
     r.ms = std::min<uint32_t>(HOME_MS, r.ms + dt);
-    return r.ms >= (r.board == BOARDS ? HOME_MS : LOOK_MS);
+    return r.board < BOARDS && r.ms >= LOOK_MS;
   }
   if (r.at == r.to) return false;
   if (!r.bump) { sail(r, dt); return false; }
@@ -201,6 +203,7 @@ void Game::obeyCrew() {
     const Command& c = seat ? peer_.cmd : input_;
     if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) continue;
     used_[seat] = c.tap;
+    if (r.home()) return arrive(state_.book.zone, -1);
     if (r.board) riverTap(r, {seat, c.x, c.y});
     else if (c.motion == VOTE) r.job[seat] = (Job)c.x;
     else r.read |= 1 << seat;
@@ -232,7 +235,6 @@ void Game::paddle(uint32_t dt) {
   const bool done = drift(r, dt);
   if (sailing && r.arrived()) creditBoard();
   if (!done) return;
-  if (r.board == BOARDS) return arrive(state_.book.zone, -1);
   change(VOYAGE);
   launch(r, r.board + 1);
 }
