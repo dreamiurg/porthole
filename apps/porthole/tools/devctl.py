@@ -8,11 +8,12 @@
     python3 tools/devctl.py metrics               # "M": frame timings (last 64 frames) and free memory
     python3 tools/devctl.py fps [SECONDS]         # the screen's name and "M" every SECONDS (4) until Ctrl-C: play each game
                                                   # by hand and read its frame rate off the lines
+    python3 tools/devctl.py profile SCRIPT        # run a script with every frame logged, then print the timings per screen
     python3 tools/devctl.py tilt 0 1000 0         # hold gravity (milli-g, screen frame: +x right, +y down, +z out)
     python3 tools/devctl.py untilt                # back to the motion sensor
     python3 tools/devctl.py run tests/device/smoke.txt
 
-Script commands (a subset of the sim's): tap X Y | hold X Y | wait MS | snap NAME | screen | echo TEXT
+Script commands (a subset of the sim's): tap X Y | hold X Y | down X Y | move X Y | up | wait MS | snap NAME | screen | echo TEXT
 | tilt X Y Z | untilt | metrics
 | raw CMD (send a firmware serial command as-is, e.g. "raw T1790300000"). A run always ends with a bare "G" (untilt),
 even on an error, so a script's tilt never outlives it. Snaps go to build/device/NAME.png at
@@ -50,6 +51,12 @@ def open_port() -> serial.Serial:
 def press(p: serial.Serial, x: int, y: int, ms: int) -> None:
     p.write(f"X{x},{y},{ms}\n".encode())
     time.sleep(ms / 1000 + 0.12)  # the press, then a few frames for the release to register
+
+
+def finger(p: serial.Serial, cmd: str, at: list[int], ms: int = 3000) -> None:
+    """down, move and up: each X moves the held finger; "up" ends the hold where it is."""
+    p.write(f"X{at[0]},{at[1]},{1 if cmd == 'up' else ms}\n".encode())
+    time.sleep(0.03)
 
 
 def rgb565(c: int) -> tuple[int, int, int]:
@@ -153,7 +160,55 @@ def run(p: serial.Serial, script: Path) -> None:
         ask(p, "G")  # a held gravity would otherwise stay on until the next reboot
 
 
+def percentile(values: list[float], q: float) -> float:
+    return sorted(values)[min(len(values) - 1, int(len(values) * q))]
+
+
+Frame = tuple[float, float, float, float, bool, str]
+
+
+def report(frames: list[Frame]) -> None:
+    """Timings in ms from (start, update, render, total, finger down, screen) of every frame, oldest first."""
+    kinds: dict[str, list[tuple[float, ...]]] = {}
+    turns, presses = [], []
+    for was, now, after in zip(frames, frames[1:], frames[2:], strict=False):
+        if was[5] != now[5]:
+            turns.append(now[3])  # the frame that changed the screen: it ends with the new picture on the glass
+            print(f"turn {was[5]:>16} > {now[5]:<16} {now[3]:7.1f}")
+            continue
+        if now[4] and not was[4]:
+            presses.append(was[3] + now[3])  # at worst the finger lands just after the frame before read the glass
+        kinds.setdefault(f"{now[5]} {'held' if now[4] else 'idle'}", []).append((now[1], now[2], after[0] - now[0]))
+    print(f"{'frames':<24} {'n':>5} {'median':>7} {'p95':>7} {'worst':>7} {'update':>7} {'render':>7}")
+    for name, rows in sorted(kinds.items()):
+        total = [r[2] for r in rows]
+        mean = [sum(r[k] for r in rows) / len(rows) for k in (0, 1)]
+        print(f"{name:<24} {len(rows):>5} {percentile(total, 0.5):7.1f} {percentile(total, 0.95):7.1f} {max(total):7.1f} {mean[0]:7.1f} {mean[1]:7.1f}")
+    for name, values in (("page turn", turns), ("press to glass", presses)):
+        if values:
+            print(f"{name}: n={len(values)} median={percentile(values, 0.5):.1f} p90={percentile(values, 0.9):.1f} worst={max(values):.1f}")
+
+
+def profile(p: serial.Serial, script: Path) -> None:
+    if "trace off" in ask(p, "V"):  # it was on: that dumped and closed the old log
+        while b"FT end" not in p.readline():
+            pass
+        ask(p, "V")
+    run(p, script)
+    p.reset_input_buffer()
+    p.write(b"V\n")
+    frames: list[Frame] = []
+    while line := p.readline().decode(errors="replace"):
+        if line.startswith("FT end"):
+            return report(frames)
+        if line.startswith("FT ") and len(words := line.split()) == 7:
+            start, update, render, total = (int(w) / 1000 for w in words[1:5])
+            frames.append((start, update, render, total, words[5] == "1", words[6]))
+    sys.exit("the frame log was cut short")
+
+
 def run_lines(p: serial.Serial, script: Path) -> None:
+    at = [80, 80]
     for n, raw in enumerate(script.read_text().splitlines(), 1):
         words = raw.split("#", 1)[0].split()
         if not words:
@@ -161,6 +216,9 @@ def run_lines(p: serial.Serial, script: Path) -> None:
         cmd, args = words[0], words[1:]
         if cmd in ("tap", "hold"):
             press(p, int(args[0]), int(args[1]), 80 if cmd == "tap" else 1000)
+        elif cmd in ("down", "move", "up"):
+            at = [int(a) for a in args] or at
+            finger(p, cmd, at)
         elif cmd == "wait":
             time.sleep(int(args[0]) / 1000)
         elif cmd == "snap":
@@ -197,6 +255,8 @@ def main() -> None:
         print(ask(p, "M").strip())
     elif cmd == "fps":
         fps(p, float(args[0]) if args else 4)
+    elif cmd == "profile":
+        profile(p, Path(args[0]))
     elif cmd == "run":
         run(p, Path(args[0]))
     else:
