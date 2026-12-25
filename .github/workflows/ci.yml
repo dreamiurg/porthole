@@ -63,7 +63,7 @@ jobs:
           hit() { printf '%s\n' "$code" | grep -Eq "$shared|$1" && echo true || echo false; }
           {
             echo "porthole=$(hit '^apps/porthole/')"
-            echo "porthole-firmware=$(hit '^apps/porthole/(firmware/|os/|shell/|games/|addons/|platformio\.ini$|partitions\.csv$|Makefile$)')"
+            echo "porthole-firmware=$(hit '^apps/porthole/(firmware/|os/|shell/|games/|addons/|host/|llm/|platformio\.ini$|partitions\.csv$|Makefile$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   static:
@@ -207,6 +207,7 @@ jobs:
           make -C apps/porthole same BASE=HEAD^1 SAME_FLAGS="$flags"
 
   # Its own job, so the firmware build runs alongside the host suite instead of after it.
+  # It also builds the browser version, which compiles host/sim.cpp; llm/ goes into both builds. So both are in its filter.
   porthole-firmware:
     name: Porthole firmware
     needs: changes

@@ -177,6 +177,6 @@ repos:
         entry: bash -c 'command -v pio >/dev/null || { echo "PlatformIO is missing, install it with pip install -r platform/requirements.txt (CI builds the firmware)"; exit 1; }; make -C apps/porthole factory'
         language: system
         pass_filenames: false
-        files: ^(apps/porthole/(firmware/|os/|shell/|games/|addons/|platformio\.ini$|partitions\.csv$|Makefile$)|\.github/|platform/|tools/(fail-on-warning\.sh|ota_size\.py)$|Makefile$|\.pre-commit-config\.yaml$|pyproject\.toml$)
+        files: ^(apps/porthole/(firmware/|os/|shell/|games/|addons/|llm/|platformio\.ini$|partitions\.csv$|Makefile$)|\.github/|platform/|tools/(fail-on-warning\.sh|ota_size\.py)$|Makefile$|\.pre-commit-config\.yaml$|pyproject\.toml$)
         exclude: \.md$|(^|/)docs/
         stages: [pre-push]
