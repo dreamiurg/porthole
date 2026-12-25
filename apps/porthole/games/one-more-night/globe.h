@@ -1,6 +1,7 @@
 // The orthographic world view. The game supplies Back and Notes with the backdrop.
 #pragma once
 #include <memory>
+#include "earth.h"
 #include "input.h"
 #include "services.h"
 
@@ -17,10 +18,11 @@ class Globe {
   const char* country() const;
 
  private:
-  struct Map;
-  std::unique_ptr<Map> map_;
-  float lon_, lat_, startLon_, startLat_;
-  int pinX_, pinY_, islandX_, islandY_;
+  struct Paint;
+  std::unique_ptr<Paint> paint_;   // before earth_, which reads it
+  earth::Earth earth_;
+  float startLon_, startLat_;
+  earth::Earth::Spot pin_, island_;
   bool visible_, turning_, islandVisible_;
   uint8_t picked_;
   void turn(float lon, float lat);
