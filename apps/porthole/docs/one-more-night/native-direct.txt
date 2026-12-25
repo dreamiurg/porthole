@@ -368,7 +368,7 @@ tap 105 116
 wait 420
 wait 1200
 tap 124 37
-wait 600
+wait 1000
 tap 124 37
 wait 600
 batches
