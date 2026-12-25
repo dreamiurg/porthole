@@ -1131,12 +1131,14 @@ static void launcherPaging() {
   App* const list[8] = {&a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6], &a[7]};
   bootWithoutHours(sh, st, list, 8); frame(sh, ms, Input{});
   sh.createProfile("Sam", 8, "");
-  const ui::Box l = launcher::pageArrow(false), r = launcher::pageArrow(true), first = launcher::wheel(0, 6), sixth = launcher::wheel(5, 6);
+  const ui::Box l = launcher::pageArrow(false), r = launcher::pageArrow(true), first = launcher::wheel(0, 6);
   const ui::Box p1 = launcher::wheel(1, 2);
   assert(on(sh, "launcher"));
   tapAt(sh, ms, l);                                   // page 0: no page to the left, nothing there
-  tapAt(sh, ms, first); assert(a[0].entered == 1); home(sh, ms, a[0]);
-  tapAt(sh, ms, sixth); assert(a[5].entered == 1); home(sh, ms, a[5]);
+  // Just inside the top of each painted disc, including both badges below the middle row.
+  tapAt(sh, ms, {40, 22, 1, 1}); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  tapAt(sh, ms, {36, 92, 1, 1}); assert(a[2].entered == 1); home(sh, ms, a[2]);
+  tapAt(sh, ms, {123, 92, 1, 1}); assert(a[5].entered == 1); home(sh, ms, a[5]);
   tapAt(sh, ms, r);                                   // page 1: games 6 and 7
   tapAt(sh, ms, r);                                   // the last page: no right arrow
   tapAt(sh, ms, p1); assert(a[7].entered == 1 && on(sh, "stub")); home(sh, ms, a[7]);
@@ -2421,7 +2423,7 @@ static void harborFrames() {
   static uint16_t other[gfx565::W * gfx565::H], whole[gfx565::W * gfx565::H];
   memset(nativePixels, 0, sizeof nativePixels);   // start all three buffers alike, including outside the glass
   MemStore st; static Shell sh; uint32_t ms = 0, clock = NOW;
-  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Wwwwwwww", 8, "");
+  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Wwwwwwww", 8, "1234");
   bootWithoutHours(sh, st, nullptr, 0, &sys);
   auto paint = [&](Input in = {}) {
     for (int i = 0; i < 2; i++) {
@@ -2439,7 +2441,8 @@ static void harborFrames() {
     in.x = in.downX = b.x + b.w / 2; in.y = in.downY = b.y + b.h / 2;
     paint(in);
   };
-  paint(); sys.reading = {3990, 80, false}; paint(); sys.reading = {4200, 100, true}; paint();
+  paint(); assert(sh.clearPin(0)); paint();
+  sys.reading = {3990, 80, false}; paint(); sys.reading = {4200, 100, true}; paint();
   clock += 9 * 3600; paint(); clock += 3 * 3600; paint();
   tap(shell::GEAR); paint(); paint();   // hold hint appears and clears
   tap(FIRST_PLAYER); tap(launcher::PROFILE); tap(launcher::CHANGE_AVATAR);

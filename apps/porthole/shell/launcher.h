@@ -11,7 +11,7 @@ constexpr ui::Box picker(int i, int rows) {   // includes the + if there is room
   int offset = x < 80 ? 80 - x : x - 80;
   return {x - 14, 94 - offset * offset / 180, 28, 38};
 }
-constexpr ui::Box PROFILE = {55, 51, 50, 60}, CHANGE_AVATAR = {43, 119, 74, 22}, LIGHT = {103, 31, 24, 24};
+constexpr ui::Box PROFILE = {57, 49, 46, 63}, CHANGE_AVATAR = {43, 119, 74, 22}, LIGHT = {103, 31, 24, 24};
 constexpr ui::Box pageArrow(bool right, bool demo = false) {
   if (demo) return {right ? 96 : 40, 124, 24, 22};
   return {right ? 90 : 46, 127, 24, 22};
@@ -21,8 +21,9 @@ constexpr ui::Box wheel(int i, int m) {
   const int left = (m + 1) / 2;
   const bool right = i >= left;
   const int count = right ? m - left : left, pos = right ? i - left : i;
-  if (count == 1 || (count == 3 && pos == 1)) return {right ? 122 : 6, 57, 32, 36};
-  return {right ? 107 : 27, pos ? 95 : 24, 26, 30};
+  if (count == 1 || (count == 3 && pos == 1)) return {right ? 122 : 6, 56, 32, 33};
+  if (pos) return {right ? 106 : 26, 91, 28, 34};
+  return {right ? 105 : 29, 21, 26, 33};
 }
 
 // Persistent species IDs in crew.png order. Each scarf color adds a bank of FACES to the avatar byte.

@@ -1,5 +1,5 @@
 // Spools' look: a workbench at night. Charcoal glass, paper-white IBM Plex Mono, and the last spool as a ring in its own
-// filament colour; the shell's orange house at 12 o'clock (ui::sign565). Physical px; the home box is logical.
+// filament colour; the shell's house at 12 o'clock (ui::sign565). Physical px; the home box is logical.
 #include <stdio.h>
 #include <string.h>
 #include "canvas.h"

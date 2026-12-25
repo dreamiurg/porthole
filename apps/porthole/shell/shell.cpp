@@ -884,7 +884,9 @@ void Shell::drawApp() { shown().render(); }
 bool Shell::clearPin(int id) {
   if (id < 0 || id >= MAX_PROFILES || !prof_.used[id]) return false;
   Record r = prof_.rec[id]; r.pin = 0;
-  return shell::saveChecked(*st_, prof_, id, r);
+  if (!shell::saveChecked(*st_, prof_, id, r)) return false;
+  harborFrames_.reset();
+  return true;
 }
 const char* Shell::screenName() const {
   static const char* const N[] = {"picker", "new_name", "new_avatar", "age", "pin_set", "pin_again", "pin", "delete", "no_delete", "launcher", "rest", "news", "sys_info", "sys_updates",

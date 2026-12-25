@@ -1,7 +1,6 @@
 #include "ui.h"
 #include "canvas.h"
 #include "gfx565.h"
-#include <math.h>
 #include "utf8.h"
 #include <stdio.h>
 #include <string.h>
@@ -48,43 +47,77 @@ void toast(const char* text) {
   textCentered(80, 65, text, C_DKBROWN);
 }
 
-// The home glyph: the back button belongs to os/, not to one game.
+// Indexed signs use the same silhouettes as the native ones, with one logical pixel for the rim.
+static constexpr uint8_t T = C_T;
 static const uint8_t HOME_PX[] = {
-  255, 255, 255, 255, 0, 255, 255, 255, 255,  255, 255, 255, 0, 0, 0, 255, 255, 255,
-  255, 255, 0, 0, 0, 0, 0, 255, 255,          255, 0, 0, 0, 0, 0, 0, 0, 255,
-  0, 0, 0, 0, 0, 0, 0, 0, 0,                  255, 0, 0, 0, 0, 0, 0, 0, 255,
-  255, 0, 0, 0, 255, 0, 0, 0, 255,            255, 0, 0, 0, 255, 0, 0, 0, 255};
-const Sprite HOME_GLYPH = {9, 8, HOME_PX};
+  T,T,T,T,T,0,T,T,T,T,T,
+  T,T,T,T,0,0,0,T,T,T,T,
+  T,T,T,0,0,0,0,0,T,T,T,
+  T,T,0,0,0,0,0,0,0,T,T,
+  T,0,0,0,0,0,0,0,0,0,T,
+  0,0,0,0,0,0,0,0,0,0,0,
+  T,0,0,0,0,0,0,0,0,0,T,
+  T,0,0,0,T,T,T,0,0,0,T,
+  T,0,0,0,T,T,T,0,0,0,T,
+  T,0,0,0,T,T,T,0,0,0,T};
+const Sprite HOME_GLYPH = {11, 10, HOME_PX};
 static const uint8_t BACK_PX[] = {
-  255, 255, 255, 0, 255, 255, 255, 255, 255,  255, 255, 0, 0, 255, 255, 255, 255, 255,
-  255, 0, 0, 0, 255, 255, 255, 255, 255,      0, 0, 0, 0, 0, 0, 0, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0,                  255, 0, 0, 0, 255, 255, 255, 255, 255,
-  255, 255, 0, 0, 255, 255, 255, 255, 255,    255, 255, 255, 0, 255, 255, 255, 255, 255};
-const Sprite BACK_GLYPH = {9, 8, BACK_PX};
-static void topButton(const Sprite& glyph) { circle(80, 12, 11, C_DKBROWN); circle(80, 11, 10, C_ORANGE); blitTint(glyph, 76, 7, C_WHITE); }
+  T,T,T,T,0,0,T,T,T,T,T,
+  T,T,T,0,0,0,T,T,T,T,T,
+  T,T,0,0,0,T,T,T,T,T,T,
+  T,0,0,0,T,T,T,T,T,T,T,
+  0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,
+  T,0,0,0,T,T,T,T,T,T,T,
+  T,T,0,0,0,T,T,T,T,T,T,
+  T,T,T,0,0,0,T,T,T,T,T,
+  T,T,T,T,0,0,T,T,T,T,T};
+const Sprite BACK_GLYPH = {11, 11, BACK_PX};
+static void topButton(const Sprite& glyph) {
+  circle(SIGN_CX, SIGN_CY, 11, C_NIGHT);
+  circle(SIGN_CX, SIGN_CY - 1, 10, C_GOLD);
+  circle(SIGN_CX, SIGN_CY - 1, 9, C_NAVY);
+  blitTint(glyph, SIGN_CX - glyph.w / 2, SIGN_CY - 1 - glyph.h / 2, C_CREAM);
+}
 void drawBack() { topButton(BACK_GLYPH); }
-bool back(const Input& in) { drawBack(); return in.tapInCircle(80, 12, 16); }
+bool back(const Input& in) { drawBack(); return onSign(in); }
 void drawHome() { topButton(HOME_GLYPH); }
-bool home(const Input& in) { drawHome(); return in.tapInCircle(80, 12, 16); }
+bool home(const Input& in) { drawHome(); return onSign(in); }
 
 bool pressingSign(const Input& in) {   // a target the UI audit and the touch sweep see, held or tapped
   UiAudit::add(SIGN_CX - SIGN_HIT_R, SIGN_CY - SIGN_HIT_R, 2 * SIGN_HIT_R, 2 * SIGN_HIT_R);
   return pressing(in, SIGN_CX, SIGN_CY, SIGN_HIT_R);
 }
-void sign565(bool back, bool down, float hold) {   // drawHome/drawBack at 3x
-  const int dy = down ? 3 : 0, cx = SIGN_CX * 3 + 1, cy = SIGN_CY * 3;
-  const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
-  canvas::disc(cx, cy + 1, 34, rgb888_to_565(PALETTE_RGB[C_DKBROWN]));
-  for (int i = 0; hold > 0 && i <= (int)(hold * 40); i++) {   // the ring fills clockwise from the top, clear of the disc
-    const float a = -1.5708f + i * 6.2832f / 40;
-    canvas::disc(cx + (int)(cosf(a) * 35), cy + (int)(sinf(a) * 35), 4, white);
+// Radius 35 at 40 steps per revolution. The hold arc starts at noon and grows clockwise.
+static int arcOffset(int step) {
+  static constexpr int8_t arc[] = {0, 5, 11, 16, 21, 25, 28, 31, 33, 35, 35, 35, 33, 31, 28, 25, 21, 16, 11, 5};
+  return step % 40 < 20 ? arc[step % 20] : -arc[step % 20];
+}
+void sign565(bool back, bool down, float hold) {
+  constexpr uint16_t cream = rgb888_to_565(0xfff3d7), gold = rgb888_to_565(0xffcb46), deep = rgb888_to_565(0x020a21);
+  const int x = SIGN_CX * 3 + 1, cy = SIGN_CY * 3, y = cy + (down ? 1 : -2);
+  const auto& clip = canvas::clipBox();
+  if (clip.x1 <= x - 39 || clip.x0 > x + 39 || clip.y0 > cy + 39) return;   // includes the hold ring
+  const uint16_t navy = down ? deep : rgb888_to_565(0x071a3d);
+  canvas::disc(x, cy + 1, 34, deep);
+  canvas::disc(x, y, 32, gold);
+  canvas::disc(x, y, 29, navy);
+  for (int i = 0; hold > 0 && i <= (int)(hold * 40); i++)
+    canvas::disc(x + arcOffset(i), cy - arcOffset(i + 10), 4, cream);
+  if (back) {
+    canvas::roundBox({x - 17, y - 4, x + 17, y + 5}, 4, cream);
+    for (int i = -12; i <= 12; i++) {
+      const int end = x - 13 + (i < 0 ? -i : i);
+      canvas::span(y + i, end - 5, end + 6, cream);
+    }
+    canvas::disc(x - 1, y - 12, 4, cream);
+    canvas::disc(x - 1, y + 12, 4, cream);
+  } else {
+    for (int i = 0; i <= 17; i++) canvas::span(y - 16 + i, x - i, x + i + 1, cream);
+    canvas::roundBox({x - 13, y - 2, x + 14, y + 15}, 3, cream);
+    canvas::roundBox({x - 4, y + 4, x + 5, y + 16}, 2, navy);
   }
-  canvas::disc(cx, cy - 2 + dy, 31, down ? rgb888_to_565(0xdf8e00) : rgb888_to_565(PALETTE_RGB[C_ORANGE]));
-  const Sprite& g = back ? BACK_GLYPH : HOME_GLYPH;
-  for (int y = 0; y < g.h; y++)
-    for (int x = 0; x < g.w; x++)
-      if (g.px[y * g.w + x] != C_T)
-        for (int k = 0; k < 3; k++) canvas::span((SIGN_CY - 5 + y) * 3 + dy + k, (SIGN_CX - 4 + x) * 3, (SIGN_CX - 4 + x) * 3 + 3, white);
 }
 
 // ---- name keyboard: pages of 13 letters, each a 4x4 grid of 24x22 keys 2 px apart (26 letters at that size do

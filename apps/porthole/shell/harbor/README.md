@@ -1,6 +1,6 @@
 # Captain’s wheel artwork
 
-The three sheets are original ImageGen illustrations for the circular launcher. The artwork is part of the firmware. Run `python3 tools/harbor_art.py` from the app directory to repack it. The names, battery, controls, game labels and player statistics are live. The title on the harbor is part of the painting.
+The four sheets are original ImageGen illustrations for the circular launcher. Spools and Whereabouts use their own round reel and globe from their launcher art. The artwork is part of the firmware. Run `python3 tools/harbor_art.py` from the app directory to repack it. The names, battery, controls, game labels and player statistics are live. The title on the harbor is part of the painting.
 
 ## skies.png
 

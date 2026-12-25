@@ -84,7 +84,8 @@ def games():
     sheet = Image.open(ART / "games.png").convert("RGB")
     icons = {k: sheet.crop((x - 130, y - 130, x + 130, y + 130)) for k, (x, y) in zip(ids, centers, strict=True)}
     icons[17] = Image.open(ROOT.parent / "addons/spools/art/launcher.png").convert("RGB").crop((4, 14, 256, 266))
-    return [line for k in range(1, 22) for line in badge(icons[k], 42)]
+    icons[22] = Image.open(ROOT.parent / "games/whereabouts/art/launcher.png").convert("RGB").crop((50, 0, 330, 280))
+    return [line for k in range(1, len(icons) + 1) for line in badge(icons[k], 42)]
 
 
 def build():

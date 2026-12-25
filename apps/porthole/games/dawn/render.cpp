@@ -70,10 +70,12 @@ void cord(Point a, Point b, uint8_t flies = 0) {
 
 // Keep the shell's sign on the same 3x pixel grid as the grove.
 void sign(bool home, bool down, float progress) {
+  const gfx::Sprite& glyph = home ? ui::HOME_GLYPH : ui::BACK_GLYPH;
   const int y = down ? 12 : 11;
   circle(80, 12, 11, INK);
-  circle(80, y, 10, GOLD);
-  blitTint(home ? ui::HOME_GLYPH : ui::BACK_GLYPH, 76, y - 4, MILK);
+  circle(80, y, 10, PATH);
+  circle(80, y, 9, INK);
+  blitTint(glyph, 80 - glyph.w / 2, y - glyph.h / 2, MILK);
   for (int i = 0; i < progress * 40; i++) {
     const float angle = i * 6.2832f / 40;
     circle(80 + lroundf(11 * sinf(angle)), 12 - lroundf(11 * cosf(angle)), 1, MILK);

@@ -207,7 +207,7 @@ int Game::signShare() const {
   return 32 - (int)((32 - rest) * (t - SIGN_MS) / SIGN_FADE_MS);
 }
 
-// The shared orange sign, laid over the picture as strongly as signShare() says.
+// The shared sign, laid over the picture as strongly as signShare() says.
 void Game::drawSign() {
   const int share = signShare();
   uint16_t* const box = gfx565::fb + SIGN_X;

@@ -239,8 +239,8 @@ void sun(const Input& in) {
 void gameBadge(const Input& in, ui::Box b, const App& app, uint8_t id) {
   const bool down = ui::pressing(in, b);
   const int x = cx(b) < 80 ? 68 : cx(b) > 400 ? 412 : cx(b);
-  const int y = cy(b) - 14 + (down ? 3 : 0);
   constexpr int R = 42;
+  const int y = b.y * 3 + R + (down ? 3 : 0);
   disc(x, y, R + 3, SEA, down ? GOLD : CREAM);
   if (id && id <= sizeof GAMES / sizeof *GAMES) {
     const auto& im = GAMES[id - 1];
