@@ -138,6 +138,7 @@ class Game final : public App {
   void beginBell(Zone z);
   void embark();
   void paddle(uint32_t dt);
+  bool tapped(int seat);
   void obeyCrew();
   void creditBoard();
   bool ownTaps() const { return state_.phase == VOYAGE || state_.phase == MINING; }  // the quests played by tapping things

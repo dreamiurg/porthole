@@ -52,13 +52,16 @@ void targetRing(int x, int y, int beat) {
   ring(x, y, r, SUN);
 }
 
+void marker(int x, int y) {
+  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y + i, 9 - i * 2, INK);
+  hline(x - 2, y + 1, 5, SUN);
+  hline(x - 1, y + 2, 3, SUN);
+}
+
 void traveler(const View& v, int seat) {
   const int x = v.p[seat].x, y = v.p[seat].y;
   hero(seat ^ v.t.reversed, x, y, v.me == seat && v.beat / 210 % 2);
-  if (seat != v.me) return;
-  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y - 15 + i, 9 - i * 2, INK);
-  hline(x - 2, y - 14, 5, SUN);
-  hline(x - 1, y - 13, 3, SUN);
+  if (seat == v.me) marker(x, y - 15);
 }
 
 void steps(int done, int total) {

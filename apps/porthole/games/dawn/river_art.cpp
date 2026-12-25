@@ -249,10 +249,7 @@ void crew(const River& r, int me, int beat) {
   for (int seat : {0, 1}) {
     const int x = r.job[seat] == STEER ? 38 : 122;
     hero(seat, x, 119, seat == me && beat / 210 % 2);
-    if (seat != me) continue;
-    for (int i = 0; i < 5; ++i) hline(x - 4 + i, 104 + i, 9 - i * 2, INK);
-    hline(x - 2, 105, 5, SUN);
-    hline(x - 1, 106, 3, SUN);
+    if (seat == me) marker(x, 104);
   }
 }
 

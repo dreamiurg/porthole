@@ -48,7 +48,7 @@ bool onward(Mine& m, uint32_t dt) {
 }  // namespace
 
 static const Roof& roof(const Mine& m) { return ROOFS[m.mix][m.pile - 1]; }
-Post needed(const Mine& m) { return roof(m).need; }
+Post needed(const Mine& m, int pile) { return ROOFS[m.mix][pile - 1].need; }
 
 int lying(const Mine& m, Post p) {
   if (!p || !(roof(m).lie & 1 << p)) return 0;
@@ -137,10 +137,8 @@ void Game::descend() {
 void Game::dig(uint32_t dt) {
   Mine& m = state_.mine;
   for (int seat : {0, 1}) {
-    if (seat && peer_.epoch != state_.epoch) continue;
+    if (!tapped(seat)) continue;
     const Command& c = seat ? peer_.cmd : input_;
-    if (c.motion != AIM || used_[seat] == c.tap) continue;
-    used_[seat] = c.tap;
     if (m.act == Mine::FREE) {
       if (m.ms >= FREE_MS) m.read |= 1 << seat;
       if (m.read == 3) return arrive(MINE, -1);

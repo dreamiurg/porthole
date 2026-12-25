@@ -28,6 +28,7 @@ struct View {
 };
 
 void targetRing(int x, int y, int beat);
+void marker(int x, int y);  // the arrow over this player's own animal
 void traveler(const View& v, int seat);
 void steps(int done, int total);
 

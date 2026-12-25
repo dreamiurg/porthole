@@ -25,12 +25,13 @@ struct Mine {
 
 struct Stretch { int16_t hole, rocks; };
 constexpr Stretch SPAN[PILES + 1] = {{36, 55}, {36, 55}, {66, 85}, {96, 115}};
-constexpr int BLOCK = 12, LENGTH_OF[] = {0, BLOCK, 2 * BLOCK, 3 * BLOCK};
+constexpr int BLOCK = 12;  // the numbers in Post count these
 constexpr int FALL_MS = 450, SAG_MS = 900, FREE_MS = 2500;
 
 // Beside the hole on the side clear of the posts, so both players can see one go down.
 inline int brink(const Mine& m) { return SPAN[m.pile].hole + (m.pile == 2 ? -15 : 15); }
-Post needed(const Mine& m);
+Post needed(const Mine& m, int pile);
+inline Post needed(const Mine& m) { return needed(m, m.pile); }
 int lying(const Mine& m, Post p);  // where it stands on the grass, or 0
 void enterMine(Mine& m, int mix);
 void mineTap(Mine& m, int seat, int x, int y);

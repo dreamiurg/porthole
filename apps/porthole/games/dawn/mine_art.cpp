@@ -4,6 +4,7 @@
 #include <string.h>
 #include "art.h"
 #include "mine.h"
+#include "trial.h"
 
 // The hill cut open: grass on top, the tunnel below. Each player gets light only where their own animal stands.
 namespace dawn {
@@ -78,7 +79,7 @@ void post(int x, int foot, int size) {
   }
 }
 
-int gap(const Mine& m) { return LENGTH_OF[needed(m)]; }
+int gap(const Mine& m) { return needed(m) * BLOCK; }
 
 // The gap under a sagging roof, marked off in blocks: that many are missing. They light up one by one, from the floor.
 void rungs(const Mine& m, int beat) {
@@ -119,7 +120,7 @@ int roofline(const Mine& m) {
 
 // Where the foot of a dropped post is: on the floor, or stuck in the hole when it is too long for the gap.
 int foot(const Mine& m) {
-  const int size = LENGTH_OF[m.post], from = GRASS_Y + 2;
+  const int size = m.post * BLOCK, from = GRASS_Y + 2;
   const int to = m.post > needed(m) ? GRASS_Y - 12 + size : FLOOR;
   if (m.ms < FALL_MS) return from + (to - from) * int(m.ms) / FALL_MS;
   const int back = int(m.ms) - 1900;  // a wrong one goes back up
@@ -128,15 +129,11 @@ int foot(const Mine& m) {
 
 bool falling(const Mine& m) { return m.act == Mine::DROP || m.act == Mine::HELD; }
 
-void held(int x, Post p) { sag(x, FLOOR - LENGTH_OF[p]); post(x, FLOOR, LENGTH_OF[p]); }
+void held(int x, Post p) { sag(x, FLOOR - p * BLOCK); post(x, FLOOR, p * BLOCK); }
 
 // The posts that hold the roof behind the digger.
 void behind(const Mine& m, int piles) {
-  for (int p = 1; p <= piles; ++p) {
-    Mine past = m;
-    past.pile = p;
-    held(SPAN[p].hole, needed(past));
-  }
+  for (int p = 1; p <= piles; ++p) held(SPAN[p].hole, needed(m, p));
 }
 
 // What is left of the pile being dug: 2 whole, 1 half, 0 gone.
@@ -154,7 +151,7 @@ void weakSpot(const Mine& m, int beat) {
   const int low = roofline(m), x = SPAN[m.pile].hole;
   if (low == ROOF) return;
   sag(x, low);
-  if (falling(m)) post(x, m.act == Mine::HELD ? FLOOR : foot(m), LENGTH_OF[m.post]);
+  if (falling(m)) post(x, m.act == Mine::HELD ? FLOOR : foot(m), m.post * BLOCK);
   if (!holding(m)) dust(x, low, beat);
 }
 
@@ -177,7 +174,7 @@ void hole(int x) {
 void stack(const Mine& m, int beat) {
   const bool offered = m.act == Mine::HOLE && !m.post, taken = m.carried || falling(m);
   for (Post p : {SHORT, MIDDLE, TALL}) {
-    const int at = lying(m, p), size = LENGTH_OF[p];
+    const int at = lying(m, p), size = p * BLOCK;
     if (!at || (taken && p == m.post)) continue;
     if (offered) roundRect(at - 8, GRASS_Y - 2 - size - beat / 260 % 2, 17, size + 6, SUN);
     post(at, GRASS_Y + 1, size);
@@ -196,21 +193,15 @@ void meadow(const Mine& m, int beat) {
   stack(m, beat);
   if (m.act != Mine::DROP) return;
   // Only what is still above the ground can be seen from up here.
-  const int size = LENGTH_OF[m.post], low = foot(m), shown = GRASS_Y + 8 - (low - size);
+  const int size = m.post * BLOCK, low = foot(m), shown = GRASS_Y + 8 - (low - size);
   if (shown > 0) post(x, std::min(low, GRASS_Y + 8), std::min(size, shown));
-}
-
-void marker(int x, int y) {
-  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y + i, 9 - i * 2, INK);
-  hline(x - 2, y + 1, 5, SUN);
-  hline(x - 1, y + 2, 3, SUN);
 }
 
 void actors(const Mine& m, int me, int beat) {
   const int below = m.digger(), above = 1 - below;
   const int up = m.x[0] / 10, down = m.x[1] / 10;
   const bool walking = beat / 180 % 2;
-  if (me == above && m.carried) post(up + (brink(m) < SPAN[m.pile].hole ? 11 : -11), GRASS_Y - 4, LENGTH_OF[m.post]);
+  if (me == above && m.carried) post(up + (brink(m) < SPAN[m.pile].hole ? 11 : -11), GRASS_Y - 4, m.post * BLOCK);
   hero(above, up, GRASS_Y - 9, me == above && walking);
   hero(below, down, FLOOR - 9, me == below && walking);
   if (me == above) marker(up, GRASS_Y - 27);
@@ -316,7 +307,6 @@ const char* mineCard(const Mine& m, int me, int beat) {
   const bool ready = m.read & 1 << me;
   if (m.act == Mine::LIFT) return ready ? (lift(me, 2400), "Pal is looking") : lift(me, beat);  // stays where it took them
   hillside(true);
-  tunnel(true);
   rect(0, 90, W, H - 90, SHADE);
   // The tunnel sits higher here, to leave room for the words.
   rect(0, 40, W, 50, BARK);

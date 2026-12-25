@@ -208,13 +208,20 @@ void Game::questTouch(const Input& in) {
   party_.sendNow();
 }
 
+// Whether this seat has tapped the screen the pair is on since it was last asked.
+bool Game::tapped(int seat) {
+  if (seat && peer_.epoch != state_.epoch) return false;
+  const Command& c = seat ? peer_.cmd : input_;
+  if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) return false;
+  used_[seat] = c.tap;
+  return true;
+}
+
 void Game::obeyCrew() {
   River& r = state_.river;
   for (int seat : {0, 1}) {
-    if (seat && peer_.epoch != state_.epoch) continue;
+    if (!tapped(seat)) continue;
     const Command& c = seat ? peer_.cmd : input_;
-    if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) continue;
-    used_[seat] = c.tap;
     if (r.home()) return arrive(state_.book.zone, -1);
     if (r.board) riverTap(r, {seat, c.x, c.y});
     else if (c.motion == VOTE) r.job[seat] = (Job)c.x;

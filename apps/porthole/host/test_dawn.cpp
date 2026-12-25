@@ -344,11 +344,12 @@ struct Pair {
     both("dawn_play");
     tick(25, 0, 80, 12); tick(25);
   }
-  void goRiver() {
+  void goTrip(int x, int y, const char* screen) {  // where it stands in the list of quests
     tick(18); tap(0, 50, 110); tap(1, 50, 110, 200);
-    tap(2, 36, 35); tap(2, 80, 125);
-    both("dawn_river");
+    tap(2, 36, 35); tap(2, x, y);
+    both(screen);
   }
+  void goRiver() { goTrip(80, 125, "dawn_river"); }
   // Puts a save on one board, as its own release wrote it.
   void load(int seat, const void* data, size_t n) {
     const Profile kid{};
@@ -812,9 +813,7 @@ static void riverSteps() {
 static void mineSteps() {
   telemetry::Queue& q = listening();
   Pair p(false);
-  p.tick(18); p.tap(0, 50, 110); p.tap(1, 50, 110, 200);
-  p.tap(2, 36, 35); p.tap(2, 109, 76);
-  p.both("dawn_mine");
+  p.goTrip(109, 76, "dawn_mine");
   p.tap(2, 80, 100);
   p.prop(1, 56, 100, 36);
   drain(q);
