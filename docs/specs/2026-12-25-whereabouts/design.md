@@ -63,7 +63,8 @@ the only difference between a first-try find and any other.
   Further off, the tap is an ordinary miss (playtest feedback).
   A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
-  tap (12 px when zoomed). The kid has to know where Austria is, not hit it exactly.
+  tap (12 px when zoomed, or when the tap is inside another country: playtest feedback). The kid has to know
+  where Austria is, not hit it exactly.
 - Pins for very small countries and islands come with later packs, not the first release.
 
 Pixel numbers are on the 480 px glass and are starting values: tune them in playtests and say what you changed.

@@ -16,7 +16,7 @@
 namespace whereabouts {
 namespace {
 constexpr uint32_t FOUND_MS = 1100;       // the place lights up before its card covers half the glass
-constexpr uint32_t STOP_MS = 1500;        // of a trip looked back on
+constexpr uint32_t STOP_MS = 1900, HOP_MS = 700;   // of a trip looked back on, and the turn to each
 constexpr uint32_t CLOCK_SET = 1735689600;   // 2025: an earlier date is a clock nobody has set
 constexpr uint32_t BLINK_MS = 350;        // of a place that glows
 constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave the globe again
@@ -53,7 +53,7 @@ void called(int country, char* out, size_t n) {
   for (auto [map, us] : {std::pair{"United Republic of Tanzania", "Tanzania"}, {"Democratic Republic of the Congo", "DR Congo"}, {"Republic of Serbia", "Serbia"}})
     if (!strcmp(name, map)) { snprintf(out, n, "%s", us); return; }   // two lines hold what is said
   bool the = !strncmp(name, "The ", 4) || !strcmp(name, "Netherlands") || !strcmp(name, "Philippines") || !strcmp(name, "Maldives") || !strcmp(name, "Gambia");
-  for (const char* part : {"Republic", "Islands", "Emirates", "Territory", "Lands"}) the = the || strstr(name, part);
+  for (const char* part : {"Republic", "Islands", "Emirates", "Territory", "Lands", "Kingdom"}) the = the || strstr(name, part);
   snprintf(out, n, "%s%s", the ? "the " : "", !strncmp(name, "The ", 4) ? name + 4 : name);
 }
 constexpr const char* IN_RING = "It is inside the ring!";
@@ -61,7 +61,7 @@ constexpr const char* PULL[] = {"Pull it in from the north!", "Pull it in from t
 bool inSight(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y, 15); }
 bool inRing(const view::Spot& s, bool shown = false) { return s.front && hypotf(s.x - 240.f, s.y - 240.f) < view::MIDDLE + (shown ? 8 : -8); }   // no flicker at its edge
 bool inTheOpen(const view::Spot& s) {   // well inside, and under neither the question nor the words
-  return s.front && gfx565::inCircle(s.x, s.y, 38) && !(abs(s.x - 240) < 140 && s.y < 160) && !(abs(s.x - 240) < 150 && s.y > 370);
+  return s.front && gfx565::inCircle(s.x, s.y, 38) && !(abs(s.x - 240) < 116 && s.y < 166) && !(abs(s.x - 240) < 126 && s.y > 398);
 }
 }  // namespace
 
@@ -236,6 +236,7 @@ void Game::hunt() {
   const Question& q = round_->now();
   if (in_.pressed) {
     pressedAt_ = ms_;
+    onOut_ = round_->zoomed() && !*said_;   // the finger came down on what was there then
     fetches_ = lead_ == Lead::PULL;
     nearest_ = farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
   }
@@ -247,17 +248,20 @@ void Game::hunt() {
   }
   help();
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
-  if (round_->zoomed() && !*said_ && tapped(in_, view::ZOOM_OUT) && !globe_.caught()) {   // not a tap meant for what was there before
-    round_->zoomOut();
-    globe_.zoomOut();
-    lead_ = Lead::NONE;   // it told of the close view
-    turned_ = round_->misses();
-    say("");
-    return;
-  }
+  if (zoomedOut()) return;
   if (!meant()) return;
   if (!onWords()) pickOnGlobe();
   else if (lead_ == Lead::NONE) say("");   // out of the way of what they hide
+}
+
+bool Game::zoomedOut() {
+  if (!round_->zoomed() || !onOut_ || !tapped(in_, view::ZOOM_OUT) || globe_.caught()) return false;   // or a tap meant for what was there before
+  round_->zoomOut();
+  globe_.zoomOut();
+  lead_ = Lead::NONE;   // it told of the close view
+  turned_ = round_->misses();
+  say("");
+  return true;
 }
 
 bool Game::meant() const {   // a tap that may be an answer
@@ -339,6 +343,7 @@ void Game::help() {
 }
 
 void Game::hush() {   // words that lead stay, but the way out of a close look stands in the same place
+  if (in_.down || in_.released) return;   // not from under a finger
   if ((!led() || round_->zoomed()) && ms_ - saidAt_ > WORDS_MS) say("");
 }
 
@@ -454,7 +459,7 @@ void Game::fact() {
   round_->finish(save_);
   last_ = round_->places();
   dirty_ = true;
-  stop_ = 0;
+  stop_ = named_ = 0;
   telemetry::roundFinished(svc_, {STORE, (long)mode_ + 1, "done", (long)((ms_ - startedAt_) / 1000), soon_});
   show(Screen::DONE);
 }
@@ -471,14 +476,17 @@ const char* Game::title() {
     snprintf(said_, sizeof said_, "%d new places are open!", PACK_PLACES);
     return said_;
   }
-  if (!trip || !stop_ || stop_ > STOPS) return trip ? "What a trip!" : "Well done!";
-  snprintf(said_, sizeof said_, "%d. %s", stop_, PLACES[round_->stop(stop_ - 1).place].name);
+  if (!trip || !named_ || named_ > STOPS) return trip ? "What a trip!" : "Well done!";
+  snprintf(said_, sizeof said_, "%d. %s", named_, PLACES[round_->stop(named_ - 1).place].name);
   return said_;
 }
 
 void Game::tour() {
+  const bool there = stop_ > STOPS || ms_ - since_ >= STOP_MS * (uint32_t)(stop_ - 1) + HOP_MS;
+  const int here = there ? stop_ : stop_ - 1;   // the name comes once its place has
+  if (stop_ && here != named_) { named_ = here; stale_ = 2; }
   if (stop_ > STOPS || ms_ - since_ < STOP_MS * (uint32_t)stop_) return;
-  if (stop_ < STOPS && !in_.down && !globe_.dragged()) globe_.go(lookAt(round_->stop(stop_).place, 20), STOP_MS - 200);
+  if (stop_ < STOPS && !in_.down && !globe_.dragged()) globe_.go(lookAt(round_->stop(stop_).place, 20), HOP_MS);
   stop_++;   // one past the last: the words change
   stale_ = 2;
 }

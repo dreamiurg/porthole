@@ -138,8 +138,9 @@ void dots(int done) {
 void whoseFlag(int place) {
   lay(WHOSE);
   canvas::roundBox(WHOSE, 16, NAVY);
-  flag(place, 168, 111, 80);
-  line(FONT24, "Whose flag?", 285, 111, SUN);
+  flag(place, 196, 111, 80);
+  line(FONT24, "Whose", 286, 99, SUN);
+  line(FONT24, "flag?", 286, 123, SUN);
 }
 
 void band(const Question& q, const Round& r, int down, const char* title) {

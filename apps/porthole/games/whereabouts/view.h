@@ -47,7 +47,7 @@ constexpr canvas::Box BEFORE = {150, 390, 234, 456}, ONWARD = {246, 390, 330, 45
 constexpr canvas::Box DOTS = {190, 441, 291, 464};        // the round so far
 constexpr int BAND_W = 420;                              // of those above the three flags
 constexpr int WORDS_W = 270;                             // of the words at the bottom
-constexpr canvas::Box WHOSE = {114, 75, 366, 147};   // the card with the question's flag
+constexpr canvas::Box WHOSE = {144, 75, 336, 147};   // the card with the question's flag
 constexpr int FACT_LINES = 2;                           // on a card this high; a third pushes it up
 constexpr int CARD_TOP = 248;
 void whoseFlag(int place);                                // the question's flag under the sign

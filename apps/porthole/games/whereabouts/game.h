@@ -48,6 +48,7 @@ class Game final : public App {
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void hush();
+  bool zoomedOut();
   void alone();
   bool led() const;
   void pickOnGlobe();
@@ -107,14 +108,14 @@ class Game final : public App {
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   float farOff_ = 0, nearest_ = 0;   // from the middle to the place, when the finger came down and a frame ago
   int soon_ = 0;                     // of this round's places, found with the first or second tap
-  int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;
+  int page_ = 0, place_ = 0, stop_ = 0, named_ = 0, clue_ = 1;
   uint8_t fact_ = 0;
   canvas::Box asked_ = {}, told_ = {};   // the words on the globe: a tap on them is no pick
   enum class Lead : uint8_t { NONE, PULL, RING };
   Lead lead_ = Lead::NONE;           // after a first miss: the pull arrow, or the ring round the middle once the place is in it
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, fetches_ = false, bright_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, fetches_ = false, bright_ = false, signTouch_ = false, onOut_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts

@@ -181,8 +181,8 @@ simulated glass (the place in the middle, no zoom, a finger about 2 mm off), the
 | First tap finds it | Places |
 | --- | --- |
 | 90% or more | Australia, Brazil, the United States, China, Canada, Mexico, India, Mongolia, Argentina, New Zealand |
-| 60 to 89% | Indonesia, Chile, South Africa, Peru, Norway, Saudi Arabia, Madagascar, Portugal, Sudan, Japan, Iceland |
-| 40 to 59% | Egypt, Colombia, Nigeria, Turkey |
+| 60 to 89% | Indonesia, Chile, South Africa, Peru, Norway, Saudi Arabia, Madagascar, Portugal, Sudan, Japan |
+| 40 to 59% | Iceland, Egypt, Colombia, Nigeria, Turkey |
 | 25 to 39% | Ukraine, Kenya, Spain, France, Thailand, Morocco, Sweden |
 | under 25%, held back | Germany, the United Kingdom, Italy, Poland, South Korea, Greece, Nepal, Austria |
 
@@ -193,7 +193,34 @@ A fresh player, 8, then played that build (`3ddefb647f4a`) with every tap 2 mm o
 Find it, each other way once and the whole passport. Of 28 first taps on a country they meant, 24 were taken, 4 zoomed
 in (Spain twice, Norway, Iceland) and none was counted as wrong; the tap after each zoom was taken. No blocker, no major.
 
+## The map gets the middle of the glass
+
+Playtest feedback asked for more map, a small gap between the lowest button and the edge, and buttons like the console's
+own. A first try moved every hint down 40 px and failed its check: long hints grew upward and covered the place asked.
+Now hints are shorter, two lines at most for nearly every name, and one thing stands at the bottom at a time.
+
+A fresh player, 8, taps about 2 mm off, played a build (`887c267733e6`): two rounds of Find it, each other way once, the passport and a
+restart. All words were whole, nothing ran off the edge, and every stamp was there after the restart.
+
+| Found by | Finding | Now |
+| --- | --- | --- |
+| Play, major | A tap well inside China, 17 px from India, was praised as India | Inside another country the place asked must lie within 12 px. Off a coast it stays 20 px. First taps find as many places as before |
+| Review, major | Zoom out did nothing while an arrow led | It answers the finger that came down on it |
+| Review, major | The new, wider "Whose flag?" card covered one of the three countries in a third of the questions | A smaller card, and the globe turns so that all three stand clear of it |
+| Review, minor | A slow press on a hint zoomed out when the hint left | A hint stays while a finger is down |
+| Play, minor | Looking back on a trip, a stop's name came before its place | The name comes when the globe has arrived |
+
+The same player checked the fixes on a second build (`8a640f9566aa`): 13 questions with all three rings whole and clear
+of the card, taps well inside China named as China, Zoom out and a slow press on a hint as they should be. No blocker, no
+major, nothing worse. After it only two small things changed: turning the globe after a trip no longer brings back a
+stop's name, and "the United Kingdom" has its "the".
+
 ## Left as it is
+
+- After a miss in a close look the globe shows itself whole again, and that question brings no second close look.
+- Once the place asked is in the middle, a tap in a small country beside it, within 12 px, still counts as right.
+- "Tap to start" on the how-to card is flat. The card is shared by all games.
+- The dots are away while a hint or a button stands in their place.
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.

@@ -128,7 +128,7 @@ wait 1300
 expect way=1
 ui-check where_flag0
 snap where_flag0
-tap 21 105
+tap 21 49
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -141,17 +141,17 @@ wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 56 122
+tap 65 129
 wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 118 126
+tap 80 126
 wait 1600
 expect-screen where_fact
 tap 80 147
 wait 1200
-tap 43 104
+tap 26 79
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -239,7 +239,7 @@ wait 1200
 expect way=1
 ui-check where_trip1
 snap where_trip1
-tap 46 56
+tap 53 62
 wait 1600
 expect-screen where_fact
 tap 80 147
@@ -296,7 +296,7 @@ expect-screen where_menu
 # a wrong flag dims, says whose it was and leaves the rest to pick from
 tap 112 64
 wait 1300
-tap 129 58
+tap 142 60
 wait 1600
 tap 80 147
 wait 1300

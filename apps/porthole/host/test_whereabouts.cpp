@@ -69,8 +69,12 @@ static void taps() {
   const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {ua, 20}};
   CHECK(away.tap(there, 3, REGION + 1) == Verdict::NUDGE && !away.zoomed());
   Round two = asking(france);
-  const Near edge[] = {{ua, 0}, {at, 20}, {es, 27}}, over[] = {{ua, 0}, {at, 21}};
-  CHECK(two.tap(over, 2) == Verdict::NUDGE && two.tap(edge, 3) == Verdict::FOUND);
+  const Near sea[] = {{at, 20}, {es, 27}}, edge[] = {{ua, 0}, {at, 12}, {es, 27}}, over[] = {{ua, 0}, {at, 13}};
+  Round coast = two, border = two;
+  CHECK(coast.tap(sea, 2) == Verdict::FOUND && border.tap(edge, 3) == Verdict::FOUND);   // near is good enough
+  CHECK(two.tap(over, 2) == Verdict::NUDGE);   // well inside another place is that place
+  miss(two); miss(two);
+  CHECK(two.glowing() && two.tap(over, 2) == Verdict::FOUND);
 }
 
 static void compass() {
