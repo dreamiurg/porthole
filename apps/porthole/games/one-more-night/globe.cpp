@@ -167,8 +167,9 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   close();
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
-  turning_ = swept_ = caught_ = dragged_ = tapped_ = false;
+  turning_ = caught_ = dragged_ = tapped_ = false;
   held_ = Held::NONE;
+  slid_ = 0;
   ms_ = touchAt_ = 0;
   turn(-11, 21);
   startLon_ = earth_.lon();
@@ -242,9 +243,7 @@ Globe::Result Globe::pick(int x, int y) {
 
 Globe::Result Globe::drag(const Input& in, uint32_t dt) {
   const bool start = !turning_;
-  swept_ |= square(in.x - in.downX) + square(in.y - in.downY) > SLIP * SLIP;
   turning_ = dragged_ = true;
-  held_ = Held::NONE;
   if (start || in.x != in.px || in.y != in.py)
     turn(startLon_ - (in.x - in.downX) * Glide::PULL, startLat_ + (in.y - in.downY) * Glide::PULL);
   glide_.follow(in.x - in.px, in.y - in.py, dt);
@@ -259,19 +258,23 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   if (in.pressed) {
     startLon_ = earth_.lon(); startLat_ = earth_.lat();
     caught_ = glide_.fast();
-    turning_ = swept_ = false;
+    turning_ = false;
+    slid_ = 0;
     glide_.stop();
   }
-  held_ = under(in);
-  if (in.down && (turning_ || square(in.x - in.downX) + square(in.y - in.downY) >= 9)) return drag(in, dt);
+  slid_ = std::max(slid_, square(in.x - in.downX) + square(in.y - in.downY));
+  // Lit for as long as a lift would press it.
+  held_ = slid_ > square(InputTracker::TAP_PX) ? Held::NONE : under(in);
+  if (in.down && (turning_ || slid_ >= 9)) return drag(in, dt);
   if (!in.down && glide_.moving()) {
     const Earth::Geo by = glide_.step(dt);
     turn(earth_.lon() + by.lon, earth_.lat() + by.lat);
   }
+  const bool onGoal = in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
   // The land follows a finger that slips, so what is under it is still what it meant.
-  if (!in.tap || swept_) return NONE;
+  if (!in.tap || (!onGoal && slid_ > square(SLIP))) return NONE;
   glide_.stop();
-  if (in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h)) return goal();
+  if (onGoal) return goal();
   if (caught_) return NONE;   // it stopped the globe
   const Result result = pick(in.x * 3 + 1, in.y * 3 + 1);
   if (result == INSPECT) tapped_ = true;

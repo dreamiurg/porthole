@@ -54,7 +54,7 @@ void sinks() {
       globe.draw(0);
       return pixels[top * 480 + x * 3] == INK;
     };
-    CHECK(!shot(true, x) && shot(true, x + 5) && shot(false, x + 5));
+    CHECK(!shot(true, x) && shot(true, x + 9) && shot(false, x + 9));
   }
   CHECK(globe.reset(nullptr));
   globe.draw(0);
@@ -67,7 +67,7 @@ void atlas() {
   sinks();
   CHECK(tap(60, GOAL) == Globe::PORTUGAL && tap(100, GOAL) == Globe::PORTUGAL);
   globe.update(finger.step(true, 80, GOAL, 0), 0);
-  CHECK(globe.update(finger.step(true, 86, GOAL, 20), 20) == Globe::SPIN);
+  CHECK(globe.update(finger.step(true, 90, GOAL, 20), 20) == Globe::SPIN);
   CHECK(globe.update(finger.step(true, 80, GOAL, 40), 40) == Globe::NONE);
   CHECK(globe.update(finger.step(false, 80, GOAL, 60), 60) == Globe::NONE);
   CHECK(tap(80, GOAL) == Globe::PORTUGAL);
@@ -91,9 +91,26 @@ void atlas() {
   touch(true, 80, 83, 60);
   touch(true, 77, 80, 200);
   touch(false, 77, 80, 60);
-  drag(-50, 0);
-  CHECK(tap(80, GOAL) == Globe::SPIN);
-  CHECK(tap(80, GOAL) == Globe::PORTUGAL);
+  drag(-70, 0);
+  // Its button is lit for as long as a lift would press it, as every other button is.
+  auto slide = [](int x) {
+    auto face = [] {   // the row its gold begins on
+      globe.draw(0);
+      int y = 0;
+      while (y < 100 && pixels[y * 480 + 240] != rgb888_to_565(0xffd06b)) ++y;
+      return y;
+    };
+    touch(true, 80, GOAL, 60);
+    const int down = face();
+    touch(true, x, GOAL, 60);
+    const bool sunk = face() == down;
+    const auto result = touch(false, x, GOAL, 60);
+    CHECK(sunk == (result == Globe::PORTUGAL || result == Globe::SPIN));
+    return result;
+  };
+  CHECK(slide(89) == Globe::NONE);
+  CHECK(slide(87) == Globe::SPIN);
+  CHECK(slide(73) == Globe::PORTUGAL);
   for (int dy : {-79, -79, 79, 79, 79, 79}) { drag(68, dy); globe.draw(0); }
   globe.close();
   CHECK(tap(80, GOAL) == Globe::NONE);
@@ -256,6 +273,42 @@ void swims() {
   CHECK(duckSwimMs(s) == 520);
 }
 
+// Each duckling she has found swims in its own place around her, also on the way, inside the round glass.
+void family() {
+  constexpr int seats[][2] = {{32, 22}, {2, 26}, {-30, 23}, {32, -20}, {6, -21}, {-28, -27}};
+  auto together = [&](int cx, int cy, bool right) {
+    bool seen = true;
+    for (auto [dx, dy] : seats) {
+      int gold = 0;
+      for (int y = -8; y < 8; ++y) for (int x = -8; x < 8; ++x)
+        gold += pixels[(cy + dy + y) * 480 + cx + (right ? -dx : dx) + x] == rgb888_to_565(0xffcf45);
+      seen &= gold > 12;
+    }
+    for (int y = 0; y < 480; ++y) for (int x = 0; x < 480; ++x)
+      seen &= pixels[y * 480 + x] == 0x1234 || gfx565::inCircle(x, y);
+    return seen;
+  };
+  island::NorthMapSave s;
+  for (int cell : {2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19}) for (int right : {0, 32}) {
+    s.flock[0] = cell | right | 63 << 6;
+    gfx565::clear(0x1234);
+    drawNorthMap(s, true, 0, false);
+    CHECK(together(84 + cell % 5 * 78, 132 + cell / 5 * 68, right));
+  }
+  s.flock[1] = 17 | 63 << 6;
+  s.flock[0] = 19 | 32 | 63 << 6;
+  gfx565::clear(0x1234);
+  drawNorthMap(s, true, 0, false, duckSwimMs(s) / 2);
+  CHECK(together(318, 336, true));
+  for (int right : {0, 32}) {   // The first one trails behind her, whichever way she faces.
+    island::NorthMapSave one;
+    one.flock[0] = 12 | right | 1 << 6;
+    gfx565::clear(0x1234);
+    drawNorthMap(one, true, 0, false);
+    CHECK((pixels[290 * 480 + 240 + (right ? -32 : 32)] != 0x1234) && pixels[290 * 480 + 240 + (right ? 32 : -32)] == 0x1234);
+  }
+}
+
 void road() {
   island::NorthMapSave s;
   island::TripStats stats;
@@ -315,6 +368,7 @@ int main() {
   duckSwipes();
   nest();
   swims();
+  family();
   road();
   labels();
   hints();

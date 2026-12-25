@@ -1291,6 +1291,81 @@ void northPressAims() {
   c.game.leave();
 }
 
+// Pages with a Back and a Next wide enough to slide along.
+void wideButtons(Pack& pack, std::initializer_list<Card> cards) {
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data());
+  for (int y = 20; y < 60; ++y) memset(cells + 160 * y + 60, int(Cmd::Back), 40);
+  for (int y = 100; y < 140; ++y) memset(cells + 160 * y + 60, int(Cmd::Next), 40);
+  for (auto card : cards) pack.index[int(card)].taps = pack.compress(taps);
+  pack.write();
+}
+
+// Whatever is lit at the lift opens. Out of the button, and on a globe that a drag has turned, nothing is lit.
+void litButtons() {
+  Pack pack;
+  wideButtons(pack, {C::Letter, C::Globe, C::N_country, C::N_globe});
+  Save letter;
+  letter.trip.at = {S::Letter, S::Lisbon, 0};
+  seal(letter);
+  Save globe = letter;
+  globe.trip.at.scene = S::Globe;
+  seal(globe);
+  auto slide = [](const Save& from, int x, std::initializer_list<int> path) {
+    Console c;
+    c.open(&from);
+    const std::string was = c.game.screenName();
+    c.step(false, 0, 0, 1600);
+    c.step(true, x, 120);
+    for (int to : path) c.step(true, to, 120);
+    c.step(false, 0, 0);
+    const bool turned = was != c.game.screenName();
+    c.game.leave();
+    return turned;
+  };
+  for (const auto& story : {letter, northAt(C::N_country)}) {
+    CHECK(slide(story, 65, {77, 95}));        // along the button
+    CHECK(slide(story, 65, {40, 65}));        // off it and back
+    CHECK(!slide(story, 65, {77, 110}));      // off it
+    CHECK(!slide(story, 110, {90, 80}));      // onto it
+  }
+  for (const auto& world : {globe, northAt(C::N_globe)}) {
+    CHECK(slide(world, 65, {}));
+    CHECK(!slide(world, 65, {77, 95}));
+    CHECK(!slide(world, 65, {95, 65}));
+  }
+}
+
+// A double tap with a slide in it still turns one page, by whichever end the second touch lands.
+void slidDoubleTap() {
+  Pack pack;
+  wideButtons(pack, {C::CardFromInes, C::Invite, C::Flight});
+  auto twice = [](int from, int to, int again, int last) {
+    Console c;
+    Save s;
+    s.trip.at = {S::Arrival, S::Lisbon, 2};
+    seal(s);
+    c.open(&s);
+    c.step(false, 0, 0, 1600);
+    for (int x : {from, to}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    for (int x : {again, last}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    c.step(false, 0, 0, 1600);
+    c.step(true, last, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.4"));
+    c.game.leave();
+  };
+  twice(65, 65, 65, 65);
+  twice(65, 65, 65, 85);
+  twice(65, 85, 65, 65);
+  twice(65, 85, 85, 85);
+  twice(65, 85, 85, 65);
+}
+
 void northCardSwap(Pack& pack) {
   Console c;
   auto s = northAt(C::N_envelope);
@@ -1599,7 +1674,7 @@ void northNest() {
   auto resting = c.save();
   CHECK(resting.north.card(false) == C::N_ducks);
   c.step(false, 0, 0, 250);
-  c.step(false, 0, 0, 950);
+  c.step(false, 0, 0, 2450);
   CHECK(page(c) == "nducks.0");
   c.step(false, 0, 0, 60);
   CHECK(page(c) == "ncaptain.0" && c.game.saveUrgent());
@@ -1607,7 +1682,7 @@ void northNest() {
 
   c.open(&resting);   // Left in the nest: it is still there, then the page turns.
   CHECK(page(c) == "nducks.0");
-  c.step(false, 0, 0, 1050);
+  c.step(false, 0, 0, 2550);
   CHECK(page(c) == "ncaptain.0");
   c.game.leave();
 
@@ -1716,6 +1791,8 @@ int main() {
   readAhead();
   pressAims();
   northPressAims();
+  litButtons();
+  slidDoubleTap();
   prefetchControls();
   streamReads();
   streamOrder();

@@ -38,5 +38,6 @@ presses it.
 | A tap just past the Portugal dot names Spain | Kept: Spain is there |
 | Tapping the sea leaves no hint | Kept: the hint returns after a pause |
 
-The hint change came after this play. It is covered by the native and browser tests and by the picture above, not by a
-third play.
+Two changes came after this play: that hint, and the top button, which on the console now stays lit and counts for a
+slip of up to 8 px, as every other button does. The native tests cover both, the picture above shows the hint, and
+there was no third play.
