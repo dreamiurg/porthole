@@ -121,14 +121,14 @@ void Game::northNavigate(Command k) {
 // The save already holds the end of the lane, so the swim and the rest in the nest are only a show.
 // A touch skips either one and does nothing else. A quick swipe also makes its move.
 bool Game::duckShow(const Input& in) {
-  constexpr uint32_t REST = 1000;
+  constexpr uint32_t REST = 1000, SEEN = 400;   // a tap meant for the swim can land just after it
   const auto& maps = save_.north.maps;
   if (card_ != C::N_ducks) return false;
   const bool hurry = in.pressed && !repeated(in, K::None);
   if (in.pressed) skips_ = swimLeft();
   if (swimLeft()) {
     if (hurry) arrives_ = ms_;
-  } else if (ducksHome(maps) && (hurry || ms_ - arrives_ >= REST)) {
+  } else if (ducksHome(maps) && ms_ - arrives_ >= (hurry ? SEEN : REST)) {
     turnPage(in);
     block_ = in.down;
     return true;

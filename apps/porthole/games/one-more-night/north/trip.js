@@ -225,10 +225,11 @@
   }
   function redraw(){save();render();}
   // A short scene that a tap can cut short. What it leads to is already saved.
-  function show(ms,done) {
+  function show(ms,done,wait=0) {
+    const from=performance.now()+wait;
     const end=()=>{clearTimeout(timer);skip=null;done();};
     const timer=setTimeout(end,ms);
-    skip=end;
+    skip=e=>e.timeStamp>=from && end();
     cleanup(()=>{clearTimeout(timer);skip=null;});
   }
   function render() {
@@ -269,7 +270,7 @@
     down=page();
     skipped=!!skip;
     if(skip && !soon(e,260)) {
-      skip();
+      skip(e);
       last={view:view(),time:e.timeStamp,x:e.clientX,y:e.clientY};  // Its click can go missing right after a swipe.
     }
   },true);

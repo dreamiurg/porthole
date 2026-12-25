@@ -119,7 +119,7 @@ function duckNest(art, tools) {
     at(sx,sy,i%3 ? duckling : duckFlip(duckling)));
   tools.svg(art+seats.slice(0,3).join("")+at(x(15),y(15),duckMother(false))+seats.slice(3).join(""));
   tools.caption("Ducklings 6/6","Everyone is home!");
-  tools.show(1000,tools.win);
+  tools.show(1000,tools.win,400);  // A tap meant for the swim can land just after it.
 }
 
 // Swim in a straight line until a rock or the bank stops the family.

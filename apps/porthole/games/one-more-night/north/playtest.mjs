@@ -55,9 +55,11 @@ try {
   }
   const family=()=>page.evaluate(()=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks?.route??[]);
   async function undoAll(){
-    for(let left=(await family()).length;left--;){
+    const {length}=await family();
+    for(const left of Array(length).keys()){
       await tap('Undo');
-      await page.waitForFunction(n=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks.route.length===n,left,{timeout:800});
+      await page.waitForFunction(count=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks.route.length===count,
+        length-left-1,{timeout:800});
     }
   }
   // Chromium can send the click a moment after the finger lifts.
@@ -103,7 +105,7 @@ try {
     await page.locator('.arrows').waitFor({state:'attached'});
     const end=await place();
     assert.ok(end[1]-start[1]>=130 && end[0]===start[0],'she stops at the end of the lane');
-    assert.ok(await page.getByText('Ducklings 1/6').isVisible() || await page.getByText('Ducklings 2/6').isVisible());
+    assert.ok(await page.getByText('Ducklings 2/6').isVisible());
 
     await tap('Swim left');
     await page.waitForFunction(()=>!document.querySelector('.arrows'));
@@ -136,6 +138,7 @@ try {
     await page.reload();
     await tap('Continue');
     assert.ok(await page.getByText('Everyone is home!').isVisible(),'the nest is still there after a break');
+    await page.waitForTimeout(450);
     await page.touchscreen.tap(240,410);
     await control('Read Sól’s message').waitFor({timeout:500});
     const shown=await page.locator('#scene').innerText();

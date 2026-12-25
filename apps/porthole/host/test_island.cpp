@@ -670,6 +670,7 @@ struct Console {
   void path(std::initializer_list<Cmd> route) {
     for (auto cmd : route) press(cmd);
   }
+  void goHome() { step(false, 0, 0, 500); press(Cmd::Home); }   // it ignores a burst of taps
   void reload(Card expected) {
     auto snapshot = save();
     CHECK(snapshot.trip.card() == expected);
@@ -1011,7 +1012,8 @@ void firstPlay(Console& c) {
   CHECK(c.save().trip.card() == C::PhotoMountain);
   c.path({Cmd::Diary, Cmd::Pieces, Cmd::Tiles});
   c.drag(55, 72, 55, 110);
-  c.path({Cmd::Menu, Cmd::Journal, Cmd::Menu, Cmd::Home});
+  c.path({Cmd::Menu, Cmd::Journal, Cmd::Menu});
+  c.goHome();
   CHECK(c.game.wantsHome());
   c.reload(C::Tiles);
   c.drag(101, 72, 101, 110);
@@ -1085,7 +1087,7 @@ void returnHome(Console& c) {
   CHECK(c.save().trip.card() == C::Ending);
   c.path({Cmd::Journal, Cmd::Reset, Cmd::Erase});
   CHECK(c.save().trip.card() == C::Cover);
-  c.press(Cmd::Home);
+  c.goHome();
   CHECK(c.game.wantsHome() && !c.game.wantsHome());
   c.game.leaveAt(c.ms, "home");
   auto body = events();
@@ -1210,7 +1212,8 @@ void northOpening() {
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Erase});
   CHECK(c.game.saveUrgent() && c.save().north.far == 0);
   c.step(false, 0, 0, 1200);
-  c.path({Cmd::Menu, Cmd::Home});
+  c.press(Cmd::Menu);
+  c.goHome();
   CHECK(c.game.wantsHome());
   c.game.leave();
   auto body = events();
@@ -1250,6 +1253,12 @@ void northDoubleTap() {
   again(c, Cmd::Next);
   c.path({Cmd::Menu, Cmd::Title, Cmd::Resume});
   again(c, Cmd::Next);
+  c.press(Cmd::Menu);
+  for (int i = 0; i < 8; ++i) c.press(Cmd::Home);   // It sits under the book. Only a pause lets it leave.
+  CHECK(!c.game.wantsHome());
+  c.goHome();
+  CHECK(c.game.wantsHome());
+  c.press(Cmd::Resume);
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Back});
   c.step(true, 20 + int(Cmd::Back), 80, 250);
   c.step(false, 0, 0, 80);   // Back twice is deliberate.
@@ -1428,6 +1437,8 @@ void northNest() {
   c.open(&s);
   c.drag(80, 60, 80, 90);
   c.tap(80, 136, 60);       // to the nest
+  CHECK(page(c) == "nducks.0");
+  c.tap(80, 136, 270);      // too soon to have seen it
   CHECK(page(c) == "nducks.0");
   c.tap(80, 136, 300);      // to the next page
   CHECK(page(c) == "ncaptain.0");

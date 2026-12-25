@@ -17,8 +17,14 @@ second before the page turns. The save holds the end of the lane as soon as the
 move is made, so leaving or falling asleep in the middle loses nothing. A page
 opened on a finished rescue shows the nest again, then turns. Neither show sends
 an event. A touch ends the swim or the rest and does nothing else, but a swipe
-made during a swim still counts as the next move. With reduced motion the
+made during a swim still counts as the next move. Touches in the first 400 ms of
+the rest are ignored, because a tap meant for the swim can land just after it. With reduced motion the
 browser moves the family at once and keeps the rest in the nest.
+
+![On the way to the nest, almost there, and everyone home](swipe/swim.png)
+
+A burst of taps in one spot counts as one. Home sits under the book button, so
+it answers only after an 800 ms pause there.
 
 ## Playtest fixes
 
