@@ -126,5 +126,6 @@ void stop() {
   ESP_ERROR_CHECK(gdma_stop(g_lcdDma)); ESP_ERROR_CHECK(gdma_reset(g_lcdDma));
   lcd_ll_clear_interrupt_status(&LCD_CAM, UINT32_MAX);   // do not replay a stale vsync on restoring the driver
 }
+gdma_channel_handle_t lcdDma() { return g_lcdDma; }
 bool hitCancel(int x, int y) { return board::UpdatePicture::hitBack(x, y); }
 }  // namespace update_scanout

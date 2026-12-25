@@ -8,12 +8,14 @@
 
 namespace board {
 constexpr int LCD_W = 480, LCD_H = 480;
+constexpr int BOUNCE_ROWS = 10;   // in each of the two internal buffers the panel scans from
 
 void init();
 bool openNvs2();   // only after OTA acceptance: may migrate the older telemetry partition
 // Where the board is (crumb.h), kept through a reset for the boot after a crash. stage(): the loop's phase; job(): the
 // radio job on core 0 (crumb::NO_JOB when none); screen(): the shell's screen name, copied only when it changes.
 void stage(crumb::Stage s);
+uint8_t stageNow();   // safe in an interrupt
 void job(uint8_t j);
 void screen(const char* name);
 // What the run before this boot left, taken in init(); nullptr after a power-on or with nothing kept.
