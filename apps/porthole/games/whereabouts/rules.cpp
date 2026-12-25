@@ -12,6 +12,7 @@ Vec vec(int place) {
   const float lon = PLACES[place].lon * RAD, lat = PLACES[place].lat * RAD;
   return {cosf(lat) * cosf(lon), cosf(lat) * sinf(lon), sinf(lat)};
 }
+earth::Earth::Geo middleOf(const Vec& v) { return {atan2f(v.y, v.x) / RAD, atan2f(v.z, hypotf(v.x, v.y)) / RAD}; }
 float dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 bool inOneView(const Vec& a, const Vec& b, const Vec& c) {
@@ -76,7 +77,7 @@ View lookAtAll(const uint8_t (&three)[3], bool* fits) {
   constexpr int INSIDE = 205, FLAG_HALF = 72, FLAG_FOOT = 186, GAP = 28;   // px
   Vec sum = {};
   for (int i : three) { const Vec v = vec(i); sum.x += v.x; sum.y += v.y; sum.z += v.z; }
-  const float lon = atan2f(sum.y, sum.x) / RAD, lat = atan2f(sum.z, hypotf(sum.x, sum.y)) / RAD;
+  const auto [lon, lat] = middleOf(sum);
   View best = {};
   int most = INT32_MIN;
   for (int north = -24; north <= 48; north += 6) for (int east = -48; east <= 48; east += 6) {
@@ -93,6 +94,13 @@ View lookAtAll(const uint8_t (&three)[3], bool* fits) {
   }
   return best;
 }
+
+earth::Earth::Geo between(const Place& a, const Place& b, float t) {
+  const Vec u = vec(int(&a - PLACES)), v = vec(int(&b - PLACES));
+  const float far = acosf(std::clamp(dot(u, v), -1.f, 1.f)), p = sinf((1 - t) * far), q = sinf(t * far);
+  return middleOf({p * u.x + q * v.x, p * u.y + q * v.y, p * u.z + q * v.z});
+}
+float apart(const Place& a, const Place& b) { return acosf(std::clamp(dot(vec(int(&a - PLACES)), vec(int(&b - PLACES))), -1.f, 1.f)) / RAD; }
 
 Compass toward(float lon, float lat, const Place& to) {
   const float east = remainderf(to.lon - lon, 360) * cosf((lat + to.lat) / 2 * RAD), north = to.lat - lat;

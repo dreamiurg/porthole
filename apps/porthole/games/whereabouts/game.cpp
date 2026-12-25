@@ -17,7 +17,9 @@ namespace {
 constexpr uint32_t FOUND_MS = 1100;       // the place lights up before its card covers half the glass
 constexpr uint32_t STOP_MS = 1500;        // of a trip looked back on
 constexpr uint32_t CLOCK_SET = 1735689600;   // 2025: an earlier date is a clock nobody has set
+constexpr uint32_t BLINK_MS = 350;        // of a place that glows
 constexpr uint32_t IDLE_MS = 15000;       // without a touch: how the globe turns, once more
+uint32_t today(uint32_t nowSec) { return nowSec >= CLOCK_SET ? os::dayOf(nowSec) : 0; }   // 0: nobody knows
 constexpr int UP = 100;                   // a found place stands this far above the middle, clear of its card
 
 constexpr howto::Lines LINES = {"Drag to turn the globe", "Tap to pick a place", howto::TAP};
@@ -62,7 +64,7 @@ void Game::enter(const AppEnter& e) {
   round_.reset();
   last_ = 0;
   in_ = Input{};
-  day_ = e.nowSec >= CLOCK_SET ? os::dayOf(e.nowSec) : 0;
+  day_ = today(e.nowSec);
   seed_ = e.nowSec * 2654435761u ^ e.ms;
   if (!globe_.open(svc_)) { home_ = true; return; }
   const bool teach = e.demo || !teach_ || teach_->due();
@@ -89,8 +91,7 @@ void Game::show(Screen s) {
   stale_ = 2;
   gate_.shown(ms_);
   const bool page = s == Screen::CLUES || s == Screen::COVER || s == Screen::PAGE;
-  globe_.paint.dim(page);
-  ground::forget();   // other colors, or the last page's leftovers
+  if (globe_.paint.dim(page)) ground::forget();
 }
 
 bool Game::back() {
@@ -104,7 +105,6 @@ void Game::begin(Mode mode) {
   roll(seed_);
   if (mode == Mode::TRIP) round_.emplace(day_, seed_);
   else { round_.emplace(mode, save_, seed_, last_); dirty_ = true; }
-  surprise_ = !day_;
   soon_ = 0;
   startedAt_ = ms_;
   ask();
@@ -117,10 +117,10 @@ void Game::ask() {
   asked_ = {};
   touched_ = ms_;
   say("");
-  if (mode_ == Mode::TRIP && round_->at() == 0) say(surprise_ ? "A surprise trip! Stop 1" : "Trip of the day! Stop 1");
+  if (mode_ == Mode::TRIP && round_->at() == 0) say(!day_ ? "A surprise trip! Stop 1" : "Trip of the day! Stop 1");
   if (q.way == Way::FLAG_ON_MAP) globe_.go(lookAtAll(q.choice));
   else if (q.way == Way::FLAG_IN_BAND) globe_.go(lookAt(q.place, 40));
-  else if (globe_.earth().zoom() > 1) globe_.zoom({globe_.earth().lon(), globe_.earth().lat()}, 1);
+  else if (globe_.earth().zoom() > 1) globe_.zoomOut();
   show(q.way == Way::MYSTERY ? Screen::CLUES : Screen::HUNT);
 }
 
@@ -129,7 +129,7 @@ void Game::ask() {
 void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   if (!globe_.isOpen()) return;
   in_ = in;
-  day_ = nowSec >= CLOCK_SET ? os::dayOf(nowSec) : 0;
+  if (day_ != today(nowSec)) { day_ = today(nowSec); stale_ = 2; }
   gate_.filter(in_, ms);
   const bool sign = back();
   spin(ms);
@@ -141,7 +141,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
     case Screen::HOWTO: howTo(); return;
     case Screen::HUNT: hunt(); return;
     case Screen::CLUES: clues(); return;
-    case Screen::FOUND: stale_ = 2; if (ms_ - since_ >= FOUND_MS) show(Screen::FACT); return;
+    case Screen::FOUND: blink(); if (ms_ - since_ >= FOUND_MS) show(Screen::FACT); return;
     case Screen::FACT: fact(); return;
     default: done(); return;
   }
@@ -160,7 +160,7 @@ void Game::spin(uint32_t ms) {   // the globe, by a finger or by itself
   globe_.hand(finger, ms);
   globe_.step(ms);
   ms_ = ms;
-  if (moving || globe_.moving() || in_.down || in_.released) stale_ = 2;
+  if (moving || globe_.moving() || in_.pressed || in_.released || (in_.down && (in_.x != in_.px || in_.y != in_.py))) stale_ = 2;
 }
 
 void Game::howTo() {   // the globe sways behind the card: it turns
@@ -182,7 +182,7 @@ void Game::hunt() {
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (round_->zoomed() && tapped(in_, view::ZOOM_OUT)) {
     round_->zoomOut();
-    globe_.zoom({globe_.earth().lon(), globe_.earth().lat()}, 1);
+    globe_.zoomOut();
     return;
   }
   if (in_.tap && !signTouch_ && !globe_.dragged() && !globe_.caught() && !onWords()) pickOnGlobe();
@@ -200,13 +200,18 @@ void Game::guide() {
   if (!turned_) return;
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
-  arrow_ = !s.front || hypotf(s.x - 240.f, s.y - 240.f) > 190;
+  arrow_ = !s.front || !gfx565::inCircle(s.x, s.y, 50);
   to_ = toward(globe_.earth().lon(), globe_.earth().lat(), p);
   say(arrow_ ? GO[(int)to_] : "You can see it now!");
 }
 
+void Game::blink() {
+  const bool now = ms_ / BLINK_MS % 2;
+  if (now != bright_) { bright_ = now; stale_ = 2; }
+}
+
 void Game::help() {
-  if (round_->glowing()) stale_ = 2;   // it goes on glowing
+  if (round_->glowing()) blink();
   if (arrow_ || turned_) guide();
   if (in_.down || *said_) touched_ = ms_;
   if (ms_ - touched_ > IDLE_MS && round_->now().way != Way::FLAG_ON_MAP) say("Drag to turn the globe");
@@ -296,7 +301,7 @@ void Game::fact() {
 }
 
 void Game::done() {
-  if (mode_ == Mode::TRIP) { tour(); stale_ = 2; }
+  if (mode_ == Mode::TRIP) tour();
   if (tapped(in_, view::AGAIN)) begin(mode_ == Mode::TRIP ? Mode::FIND : mode_);
   else if (tapped(in_, view::PASSPORT)) { page_ = 0; show(Screen::COVER); }
 }
@@ -304,14 +309,16 @@ void Game::done() {
 const char* Game::title() {
   const bool trip = mode_ == Mode::TRIP;
   for (const Stamp& s : stamps_) if (s.openedPack) return "20 new places are open!";
-  if (!trip || !stop_ || ms_ - since_ >= STOP_MS * (uint32_t)STOPS) return trip ? "What a trip!" : "Well done!";
+  if (!trip || !stop_ || stop_ > STOPS) return trip ? "What a trip!" : "Well done!";
   snprintf(said_, sizeof said_, "%d. %s", stop_, PLACES[round_->stop(stop_ - 1).place].name);
   return said_;
 }
 
 void Game::tour() {
-  if (stop_ >= STOPS || ms_ - since_ < STOP_MS * (uint32_t)stop_ || in_.down || globe_.dragged()) return;
-  globe_.go(lookAt(round_->stop(stop_++).place, 20), STOP_MS - 200);
+  if (stop_ > STOPS || ms_ - since_ < STOP_MS * (uint32_t)stop_ || in_.down || globe_.dragged()) return;
+  if (stop_ < STOPS) globe_.go(lookAt(round_->stop(stop_).place, 20), STOP_MS - 200);
+  stop_++;   // one past the last: the words change
+  stale_ = 2;
 }
 
 void Game::turnPage() {
@@ -337,7 +344,6 @@ void Game::again() {
   if (!tapped(in_, view::NEXT)) return;
   fact_ = !fact_;
   stale_ = 2;
-  ground::forget();
 }
 
 // ---- drawing
@@ -346,7 +352,7 @@ int Game::light(uint8_t* lit) const {
   if (screen_ == Screen::PLACE) { lit[PLACES[place_].map] = LIT; return 1; }
   if (screen_ != Screen::HUNT && screen_ != Screen::FOUND && screen_ != Screen::FACT) return 0;
   const Question& q = round_->now();
-  const uint8_t shade = (ms_ / 350) % 2 ? GLOW : LIT;
+  const uint8_t shade = bright_ ? GLOW : LIT;
   constexpr uint8_t APART[3] = {LIT, GLOW, LIT3};   // two that touch are still two
   int n = 0;
   auto set = [&](int place, uint8_t s) { lit[PLACES[place].map] = s; n++; };
@@ -367,24 +373,19 @@ void Game::drawGlobe() {
 void Game::drawTrip() {
   const int n = std::min(round_->at() + (screen_ == Screen::FACT || screen_ == Screen::FOUND), STOPS);
   const int pins = screen_ == Screen::DONE ? n : round_->at();   // none on the place just found: it would cover it
-  constexpr float RAD = 0.01745329252f, STEP = 5;   // degrees between two dots
-  auto spot = [&](float lon, float lat) { return globe_.earth().spot(lon, lat); };
   for (int i = 1; i < n; i++) {
     const Place &a = PLACES[round_->stop(i - 1).place], &b = PLACES[round_->stop(i).place];
-    const float la = a.lat * RAD, lb = b.lat * RAD, d = (b.lon - a.lon) * RAD;
-    const float far = acosf(std::clamp(sinf(la) * sinf(lb) + cosf(la) * cosf(lb) * cosf(d), -1.f, 1.f));
-    const int dots = (int)(far / RAD / STEP);
-    for (int k = 1; k < dots; k++) {   // along the shortest way over the globe
-      const float t = (float)k / dots, p = sinf((1 - t) * far) / sinf(far), r = sinf(t * far) / sinf(far);
-      const float x = p * cosf(la) + r * cosf(lb) * cosf(d), y = r * cosf(lb) * sinf(d), z = p * sinf(la) + r * sinf(lb);
-      const auto s = spot(a.lon + atan2f(y, x) / RAD, atan2f(z, hypotf(x, y)) / RAD);
+    const int dots = (int)(apart(a, b) / 5);   // one every five degrees
+    for (int k = 1; k < dots; k++) {
+      const auto at = between(a, b, (float)k / dots);
+      const auto s = globe_.earth().spot(at.lon, at.lat);
       if (s.front) view::dot(s, 4);
     }
   }
   for (int i = 0; i < pins; i++) {
     const Place& p = PLACES[round_->stop(i).place];
-    const auto s = spot(p.lon, p.lat);
-    if (!s.front || hypotf(s.x - 240.f, s.y - 240.f) > 210) continue;   // its number would run off the glass
+    const auto s = globe_.earth().spot(p.lon, p.lat);
+    if (!s.front || !gfx565::inCircle(s.x, s.y, 30)) continue;   // its number would run off the glass
     if (screen_ == Screen::HUNT) view::dot(s, 7); else view::stop(s, i + 1);   // small while a place beside it may be asked
   }
 }
@@ -407,7 +408,7 @@ void Game::drawArrow() {   // from the tap toward the place when it is in view, 
   if (turned_) { view::arrow(240 + (int)dx * 110, 250 + (int)dy * 20, dx, dy, 90); return; }
   int length = 78;
   const float x = s.x - arrowX_, y = s.y - arrowY_, far = hypotf(x, y);
-  if (s.front && hypotf(s.x - 240.f, s.y - 240.f) < 225) {
+  if (s.front && gfx565::inCircle(s.x, s.y, 15)) {
     if (far < 50) return;   // it is right there: an arrow would only cover it
     dx = x / far; dy = y / far;
     length = std::min(length, (int)far - 4);
@@ -428,7 +429,7 @@ void Game::drawHunt() {
     for (int i = 0; i < 3; i++) if (!round_->dimmed(i)) point(q.choice[i]);
     view::whoseFlag(q.place);
     asked_ = view::WHOSE;
-  } else if (q.way == Way::MYSTERY) view::button({"See the clue", view::MINT, view::NAVY}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
+  } else if (q.way == Way::MYSTERY) view::button({"See the clue", view::MINT}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
   else {
     snprintf(text, sizeof text, "Find %s", PLACES[q.place].name);
     asked_ = view::pill(text, view::SUN, 100);
@@ -436,7 +437,7 @@ void Game::drawHunt() {
   if (arrow_) drawArrow();
   const bool close = round_->zoomed();
   if (*said_) told_ = view::pill(said_, view::CREAM, close ? 372 : 398, close ? 330 : 290);
-  if (close) view::button({"Zoom out", view::MINT, view::NAVY}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
+  if (close) view::button({"Zoom out", view::MINT}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
   else view::dots(round_->at());
 }
 
@@ -454,7 +455,7 @@ int Game::two(const canvas::Box& a, const canvas::Box& b) const { return pressed
 
 void Game::drawPlay() {
   switch (screen_) {
-    case Screen::MENU: view::menu(which(view::MENU, pressed, in_)); break;
+    case Screen::MENU: view::menu(which(view::MENU, pressed, in_), day_ && save_.trip == day_); break;
     case Screen::HOWTO: {
       howto::Card card;
       card.begin(howto::TAP, true);
@@ -465,19 +466,19 @@ void Game::drawPlay() {
     case Screen::HUNT: drawHunt(); break;
     case Screen::CLUES: view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT)); break;
     case Screen::FOUND: view::pill(said_, view::SUN, 398); view::dots(round_->at() + 1); break;
-    case Screen::FACT: view::factCard(stamps_[round_->at()], {"Next", view::SUN, view::NAVY}, pressed(in_, view::NEXT)); break;
+    case Screen::FACT: view::factCard(stamps_[round_->at()], {"Next", view::SUN}, pressed(in_, view::NEXT)); break;
     default: view::done(title(), mode_ == Mode::TRIP, stamps_, two(view::AGAIN, view::PASSPORT)); break;
   }
 }
 
 void Game::drawBook() {
   switch (screen_) {
-    case Screen::COVER: view::cover(save_); view::button({"Stamps", view::CREAM, view::NAVY}, view::STAMPS, pressed(in_, view::STAMPS)); break;
+    case Screen::COVER: view::cover(save_); view::button({"Stamps", view::CREAM}, view::STAMPS, pressed(in_, view::STAMPS)); break;
     case Screen::PAGE:
       view::bookPage(save_, page_);
-      view::pages(true, page_ + 1 < view::BOOK_PAGES, two(view::BEFORE, view::ONWARD));
+      view::pages(page_ + 1 < view::BOOK_PAGES, two(view::BEFORE, view::ONWARD));
       break;
-    default: view::factCard({(uint8_t)place_, fact_, false, has(save_.gold, place_), false}, {fact_ ? "Back" : "More", view::SUN, view::NAVY}, pressed(in_, view::NEXT)); break;
+    default: view::factCard({(uint8_t)place_, fact_, false, has(save_.gold, place_), false}, {fact_ ? "Back" : "More", view::SUN}, pressed(in_, view::NEXT)); break;
   }
 }
 

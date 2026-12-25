@@ -11,7 +11,7 @@ enum Ink : uint8_t { SEA = earth::OWN, TREES, CROWNS, LAND, LIT = LAND + 6, GLOW
 struct Paint final : earth::Look {
   uint16_t bright[INKS], dark[INKS];
   Paint();
-  void dim(bool on) { colors = on ? dark : bright; }   // behind a page; the caller has the glass drawn again
+  bool dim(bool on) { const uint16_t* was = colors; colors = on ? dark : bright; return colors != was; }   // behind a page; true: draw it all again
   uint8_t land(uint8_t country, int col, int row) const override;
   uint8_t water(int, int) const override { return SEA; }
   bool keep(int, int) const override { return false; }
@@ -34,6 +34,7 @@ class Globe {
   bool moving() const { return ms_ - goAt_ < goMs_ || spinX_ != 0 || spinY_ != 0; }
   void go(const View& to, uint32_t over = TURN_MS);
   void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
+  void zoomOut() { zoom({earth_.lon(), earth_.lat()}, 1); }
   const earth::Earth& earth() const { return earth_; }
   Paint paint;                                     // before earth_, which reads it
 

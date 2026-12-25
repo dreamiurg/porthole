@@ -44,6 +44,7 @@ class Game final : public App {
   void ask();                        // the next question comes up
   void say(const char* text) { snprintf(said_, sizeof said_, "%s", text); }
   void hunt();
+  void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void pickOnGlobe();
   void guide();                      // after a first miss, while the globe is turned
@@ -93,7 +94,7 @@ class Game final : public App {
   int arrowX_ = 0, arrowY_ = 0;
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, surprise_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts

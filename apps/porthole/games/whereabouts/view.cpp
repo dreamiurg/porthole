@@ -19,15 +19,15 @@ int wide(const Box& b) { return b.x1 - b.x0; }
 void line(const font::Font& f, const char* s, int cx, int cy, uint16_t ink) {
   font::text(f, s, cx - font::textWidth(f, s) / 2, cy - f.lineHeight / 2 + 1, ink);
 }
-int paragraph(const char* s, int cx, int y, int w, uint16_t ink) {   // returns its bottom
+void paragraph(const char* s, int cx, int y, int w, uint16_t ink) {
   const int h = font::textHeight(FONT24, s, w, 2);
   while (w > 200 && font::textHeight(FONT24, s, w - 10, 2) == h) w -= 10;   // even lines: no word alone on the last
-  return y + font::textBox({&FONT24, (int16_t)w, 0, 2, Align::CENTER}, s, cx - w / 2, y, ink);
+  font::textBox({&FONT24, (int16_t)w, 0, 2, Align::CENTER}, s, cx - w / 2, y, ink);
 }
 void lay(const Box& b) { ground::mark(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }   // the globe comes back under it next frame
 void sheet(int top) {   // a cream card that fills the bottom of the glass
   lay({0, top - 5, 480, 480});
-  for (int y = top; y < 480; y++) gfx565::hline(0, y, 480, CREAM);
+  gfx565::rect(0, top, 480, 480 - top, CREAM);
   gfx565::rect(0, top - 5, 480, 5, NAVY);
 }
 void heading(int place, int cy) {   // "the United States" with a capital
@@ -54,7 +54,7 @@ void button(const Label& l, const Box& b, bool down) {
   canvas::roundBox({b.x0, b.y0 + 4, b.x1, b.y1}, 22, NAVY);
   canvas::roundBox({b.x0 + 3, b.y0 + 3 + sink, b.x1 - 3, b.y1 - 7 + sink}, 19, l.fill);
   const font::Font& f = font::textWidth(FONT34, l.text) <= wide(b) - 24 ? FONT34 : FONT24;
-  line(f, l.text, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 1 + sink, l.ink);
+  line(f, l.text, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 1 + sink, NAVY);
 }
 
 void flag(int place, int cx, int cy, int w, bool dim) {
@@ -86,8 +86,9 @@ void stamp(int place, int cx, int cy, int w, bool gold) {
 }
 
 void arrow(int x, int y, float dx, float dy, int length) {
-  const int reach = length + 14;
-  lay({x - reach, y - reach, x + reach + 1, y + reach + 1});
+  constexpr int FAT = 34;   // half its head, with the outline
+  const int tx = x + (int)(dx * length), ty = y + (int)(dy * length);
+  lay({std::min(x, tx) - FAT, std::min(y, ty) - FAT, std::max(x, tx) + FAT, std::max(y, ty) + FAT});
   for (int fat : {4, 0}) {
     const uint16_t c = fat ? NAVY : SUN;
     auto at = [&](int along, int across, int* p) { p[0] = x + (int)lroundf(dx * along - dy * across); p[1] = y + (int)lroundf(dy * along + dx * across); };
@@ -101,8 +102,9 @@ void arrow(int x, int y, float dx, float dy, int length) {
 }
 
 void dots(int done) {
-  lay({190, 449, 291, 472});
-  canvas::roundBox({190, 449, 291, 472}, 11, NAVY);
+  constexpr Box PLATE = {190, 449, 291, 472};
+  lay(PLATE);
+  canvas::roundBox(PLATE, 11, NAVY);
   for (int i = 0; i < STOPS; i++) {
     const int x = 240 + (i - STOPS / 2) * 18;
     gfx565::circle(x, 460, 5, i < done ? SUN : SLATE);
@@ -110,15 +112,15 @@ void dots(int done) {
 }
 
 void whoseFlag(int place) {
-  lay({164, 76, 316, 186});
-  canvas::roundBox({164, 76, 316, 186}, 16, NAVY);
+  lay(WHOSE);
+  canvas::roundBox(WHOSE, 16, NAVY);
   flag(place, 240, 118, 96);
   line(FONT24, "Whose flag?", 240, 170, SUN);
 }
 
 void band(const Question& q, const Round& r, int down, const char* title) {
   lay({0, 306, 480, 480});
-  for (int y = 306; y < 480; y++) gfx565::hline(0, y, 480, NAVY);
+  gfx565::rect(0, 306, 480, 174, NAVY);
   line(FONT24, title, 240, 322, SUN);
   for (int i = 0; i < 3; i++) {
     const Box& b = BAND[i];
@@ -147,8 +149,8 @@ void clueCard(const Question& q, int clue, int down) {
   line(FONT24, count, 240, 168, SLATE);
   const char* text = PLACES[q.place].clues[clue - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
-  button({"Next clue", CREAM, NAVY}, LEFT, down == 0);
-  button({"I know!", SUN, NAVY}, RIGHT, down == 1);
+  button({"Next clue", CREAM}, LEFT, down == 0);
+  button({"I know!", SUN}, RIGHT, down == 1);
 }
 
 void cover(const Save& s) {
@@ -188,11 +190,18 @@ void bookPage(const Save& s, int page) {
 }
 
 
-void menu(int down) {
+void menu(int down, bool travelled) {
   pill("Where in the world?", CREAM, 112);
-  static constexpr Label MODES[4] = {{"Find it", SUN, NAVY}, {"Whose flag?", MINT, NAVY}, {"Mystery place", CORAL, NAVY}, {"Trip of the day", WHITE, NAVY}};
+  static constexpr Label MODES[4] = {{"Find it", SUN}, {"Whose flag?", MINT}, {"Mystery place", CORAL}, {"Trip of the day", WHITE}};
   for (int i = 0; i < 4; i++) button(MODES[i], MENU[i], down == i);
-  button({"My passport", CREAM, NAVY}, MENU[4], down == 4);
+  button({"My passport", CREAM}, MENU[4], down == 4);
+  if (travelled) {   // today's trip is done: a tick on its corner
+    gfx565::circle(412, 246, 15, NAVY);
+    gfx565::circle(412, 246, 12, MINT);
+    for (int i = 0; i < 4; i++) gfx565::circle(406 + i, 246 + i, 2, NAVY);
+    for (int i = 0; i < 9; i++) gfx565::circle(410 + i, 249 - i, 2, NAVY);
+    lay({396, 230, 428, 262});
+  }
 }
 
 void ring(const Spot& at) {
@@ -222,18 +231,18 @@ void done(const char* title, bool trip, const Stamp* stamps, int down) {
     const int row = i / 3, n = row ? STOPS - 3 : 3;
     stamp(stamps[i].place, 240 + (2 * (i % 3) - n + 1) * 56, 186 + row * 92, 66, stamps[i].gold);
   }
-  button({trip ? "Find it" : "Again", SUN, NAVY}, AGAIN, down == 0);
-  button({"Passport", CREAM, NAVY}, PASSPORT, down == 1);
+  button({trip ? "Find it" : "Again", SUN}, AGAIN, down == 0);
+  button({"Passport", CREAM}, PASSPORT, down == 1);
 }
 
-void pages(bool before, bool onward, int down) {
+void pages(bool onward, int down) {
   auto turn = [](const Box& b, int way, bool sunk) {
-    button({"", CREAM, NAVY}, b, sunk);
+    button({"", CREAM}, b, sunk);
     const int x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2 - 1 + (sunk ? 4 : 0);
     const int tip[] = {x - way * 10, y - 16, x + way * 14, y, x - way * 10, y + 16};
     canvas::poly(tip, 3, NAVY);
   };
-  if (before) turn(BEFORE, -1, down == 0);
+  turn(BEFORE, -1, down == 0);
   if (onward) turn(ONWARD, 1, down == 1);
 }
 }  // namespace whereabouts::view

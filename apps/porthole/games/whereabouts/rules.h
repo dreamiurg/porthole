@@ -39,6 +39,8 @@ enum class Verdict : uint8_t {
 
 enum class Compass : uint8_t { NORTH, EAST, SOUTH, WEST };
 Compass toward(float lon, float lat, const Place& to);   // from where the finger was; the short way round
+earth::Earth::Geo between(const Place& a, const Place& b, float t);   // on the shortest way over the globe, t from 0 to 1
+float apart(const Place& a, const Place& b);                          // degrees
 
 uint32_t roll(uint32_t& seed);   // xorshift; any seed will do
 

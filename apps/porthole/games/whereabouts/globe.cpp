@@ -63,9 +63,7 @@ void Globe::step(uint32_t ms) {
   if (going) {
     const float t = std::min(1.f, (float)(ms - goAt_) / goMs_), k = t * t * (3 - 2 * t);
     auto mix = [k](float a, float b) { return a + (b - a) * k; };
-    float lon = mix(from_.middle.lon, to_.middle.lon);
-    if (lon > 180) lon -= 360; else if (lon < -180) lon += 360;
-    turn({{lon, mix(from_.middle.lat, to_.middle.lat)}, mix(from_.zoom, to_.zoom)});
+    turn({{mix(from_.middle.lon, to_.middle.lon), mix(from_.middle.lat, to_.middle.lat)}, mix(from_.zoom, to_.zoom)});
   } else if (!held_ && moving()) {
     turn({{earth_.lon() + spinX_ * dt, earth_.lat() + spinY_ * dt}, earth_.zoom()});
     const float left = 1 - dt / FLICK_TAU;
