@@ -87,6 +87,7 @@ struct Sight {
   uint8_t stage, step, choice, flags;
   uint16_t roll;
   uint8_t xBun, yBun, lure, gate;
+  uint32_t river;
   bool operator==(const Sight&) const = default;
 };
 
@@ -118,6 +119,8 @@ struct Board {
     clock0 = rng.pct(25) ? 0xFFFFFFFFu - rng.below(60000) : rng.next();   // some near the uptime wrap
     period = rng.range(30, 45);
     stored = past(rng, flash.book);
+    if (stored && has(flash.book, WOODS, 2))
+      flash.river = i ? Logbook{{12, 0, 5}, MILL} : Logbook{{12, 10, 0}, FERRY};
     seal(flash);
     boot(0);
   }
@@ -147,7 +150,9 @@ struct Board {
     Save s;
     assert(n == sizeof s);
     memcpy(&s, data, sizeof s);
-    assert(os::save::mine(&s, sizeof s, MAGIC, 1) && good(s.book));
+    assert(os::save::mine(&s, sizeof s, MAGIC, 2) && good(s.book) && s.river.valid());
+    for (int i = 0; i < 3; ++i) assert(s.river.clear[i] >= flash.river.clear[i]);
+    if (flash.river.ending) assert(s.river.ending == flash.river.ending);
     if (stored && !holds(s.book, flash.book)) {
       say("flash had", flash.book); say("now writes", s.book);
       assert(!"a save lost something it had");
@@ -184,8 +189,14 @@ struct Board {
     const int me = std::max(0, party().selfIndex());
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
     if (on("dawn_trips")) {
-      if (rng.pct(30)) tap(109, 54);
-      else { press = 3; px = 80; py = 12; }
+      if (rng.pct(30)) {
+        if (rng.pct(50)) tap(109, 54);
+        else tap(80, 125);
+      } else { press = 3; px = 80; py = 12; }
+      return;
+    }
+    if (on("dawn_river")) {
+      tap(rng.range(16, 144), rng.range(40, 125));
       return;
     }
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
@@ -227,7 +238,8 @@ struct Board {
     return {party().session(), s.epoch, s.book.zone, s.phase, (int)v.x, (int)v.y,
             {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y},
             s.trial.ms, s.trial.hold, s.trial.reversed, s.trial.stage, s.trial.step, s.trial.choice, s.trial.flags,
-            s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate};
+            s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate,
+            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : 0};
   }
 };
 

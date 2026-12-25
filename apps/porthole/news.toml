@@ -257,3 +257,9 @@ date = "2026-12-24"
 game = "dawn"
 size = "big"
 text = "Six quests together!"
+
+[[news]]
+date = "2026-12-24"
+game = "dawn"
+size = "big"
+text = "Save the beavers!"

@@ -1,0 +1,138 @@
+t 25,s home
+p do tap 98 134,t 22,s home2
+p do tap 93 136,t 22,s home3
+p do tap 95 138,t 20,s home4
+a do tap 102 69,b do tap 54 70,t 23,s pick
+a do tap 76 13,b do tap 50 110,t 24,s wrongisland
+a do tap 63 76,t 20,a do tap 40 118,t 20,s paired
+t 115,a do down 33 47,t 45,s arrival,a do up,t 7,s arrival_up
+t 15,b do tap 30 32,a do tap 57 114,t 21,s bothpick
+b do tap 55 109,t 20,s mismatch
+b do tap 83 125,b do tap 83 125,t 10,s start,t 30,s start1
+a do tap 142 73,t 8,b do tap 113 47,t 10,s flag
+b do tap 51 96,t 5,s water,t 15,s adjacent
+a do tap 23 82,t 10,b do tap 65 91,t 6,s wrong,t 26,s wrongafter
+a do down 145 86,t 12,a do move 100 89,a do up,t 10,s slip
+b do tap 90 91,t 7,s ring
+t 22,s ringwait,b do tap 67 92,t 4,s gate
+b do tap 93 91,t 8,b do tap 83 68,t 10,s beforebank
+b do tap 121 72,t 7,s gate2,b do down 115 45,t 15,s last,b do up,t 10,s next
+t 24,s later
+a do tap 46 91,t 8,b do tap 92 92,t 8,s kits
+a do tap 45 95,t 11,s kits2,b do tap 92 113,t 7,s left
+b do tap 67 112,t 8,b do tap 46 114,t 10,b do tap 48 96,t 11,s kit1
+a do tap 47 66,t 5,s hill,a do tap 45 117,t 8,a do tap 69 114,t 8,a do tap 94 117,t 7,s walkback
+b do tap 143 80,t 7,a do tap 92 93,t 9,a do tap 91 69,t 8,a do tap 65 72,t 8,s bridge
+b do tap 15 78,t 6,a do tap 69 46,t 7,a do tap 45 44,t 8,s we2,t 50,s reach3
+a do tap 46 48,t 6,b do tap 48 91,t 6,b do tap 43 70,t 9,s closekit,b do tap 42 49,t 17,s closepicked,a do tap 84 14,t 24,s leave
+a do down 80 14,t 9,s leavehold,a do move 81 35,t 14,a do up,t 19,s leavecancel
+a do down 80 13,t 36,s leaving,a do up,t 28,s leftgame
+a do hold 80 11,t 21,s leftagain
+p do tap 54 110,t 185,s again
+p do tap 35 38,t 21,s againmenu,p do tap 82 127,t 27,s restart
+b do tap 44 94,t 8,a do tap 92 118,t 8,a do tap 68 118,t 8,a do tap 44 118,t 8,a do tap 44 94,t 14,s firstreturn
+b do tap 44 118,t 8,b do tap 68 118,t 8,b do tap 92 118,t 8,a do tap 145 78,t 8,b do tap 92 94,t 8,b do tap 92 70,t 8,b do tap 68 70,t 8,a do tap 16 82,t 8,b do tap 68 46,t 14,s ready2
+b do tap 44 46,s win2,t 7,s win2b,t 37,s win2c
+b do tap 44 46,t 8,a do tap 44 94,t 8,a do tap 44 70,t 8,a do tap 44 46,t 21,s secondreturn
+a do tap 116 118,t 8,a do tap 145 78,t 8,b do tap 68 46,t 8,a do tap 16 82,t 8,b do tap 92 46,t 8,b do tap 116 46,t 14,s grayflag
+a do tap 145 78,t 8,b do tap 116 70,t 8,b do tap 116 94,t 8,b do tap 116 118,t 14,s secondkit
+a do tap 116 94,t 8,a do tap 116 70,t 8,a do tap 116 46,t 9,s float2,t 53,s third
+a do tap 44 46,t 8,b do tap 44 70,t 12,s pipe1
+a do tap 44 46,t 8,b do tap 44 70,t 8,b do tap 44 70,t 8,b do tap 44 70,t 10,s pipe2
+a do tap 68 46,t 14,s otherpipe
+b do tap 68 46,t 8,b do tap 68 46,t 8,a do tap 68 70,t 8,a do tap 68 70,t 14,s pipe3
+b do tap 92 70,t 8,b do tap 92 70,t 8,a do tap 92 94,t 8,b do tap 92 70,t 14,s pipe4
+b do tap 92 118,t 8,b do tap 92 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 8,b do tap 116 94,t 8,b do tap 116 94,t 14,s pipe5
+b do tap 116 94,t 7,s pipe6,t 46,s pipe7
+a do tap 119 114,t 4,s apple1,t 16,s apple2
+a do tap 119 114,t 4,s apple3,t 16,s apple4
+a do tap 44 118,t 14,s apple5
+b do tap 83 112,t 14,s undo
+a do tap 44 118,t 8,a do tap 44 118,t 8,a do tap 44 118,t 8,a do tap 44 118,t 14,s apple6
+b do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 44 118,t 14,s apple7
+a do tap 116 118,t 8,b do tap 116 118,t 8,b do tap 116 118,t 14,s apple8
+a do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 14,s apple9
+b do tap 116 118,t 9,b do tap 116 118,t 9,b do tap 44 118,t 8,s apple10,t 50,s a11
+b do tap 92 118,t 8,a do tap 68 118,t 8,a do tap 92 118,t 20,s dock1
+a do tap 116 46,t 8,b do tap 92 94,t 8,b do tap 92 70,t 8,b do tap 116 70,t 8,b do tap 116 46,t 20,s dock2
+b do tap 145 78,t 8,a do tap 92 46,t 8,a do tap 92 70,t 8,a do tap 68 70,t 8,b do tap 16 82,t 8,a do tap 44 70,t 8,a do tap 44 46,t 12,s dock3
+t 49,s dock4
+b do tap 44 46,t 8,b do tap 145 78,t 8,a do tap 68 94,t 8,a do tap 44 94,t 8,b do tap 16 82,t 8,a do tap 44 70,t 8,a do tap 44 46,t 19,s dock5
+a do tap 145 78,t 8,b do tap 68 46,t 8,a do tap 16 82,t 8,b do tap 92 46,t 8,b do tap 116 46,t 10,s dock6
+t 52,s dock7
+b do tap 116 118,t 8,b do tap 116 118,t 14,s wheel1
+a do tap 116 118,t 8,a do tap 116 118,t 8,a do tap 44 118,t 11,s wheel2
+t 50,s wheel3
+a do tap 116 118,t 17,s wheel4,a do tap 116 118,t 17,s wheel5
+a do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 44 118,t 14,s wheel6
+a do tap 116 118,t 17,s wheel7,b do tap 116 118,t 17,s wheel8
+b do tap 116 118,t 8,b do tap 116 118,t 8,a do tap 44 118,t 14,s wheel9
+b do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,b do tap 44 118,t 8,a do tap 44 118,t 14,s wheel10
+b do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 116 118,t 8,b do tap 116 118,t 14,s wheel11
+t 55,s stage7
+b do tap 92 94,t 8,b do tap 145 78,t 8,a do tap 68 118,t 8,b do tap 16 82,t 8,a do tap 92 118,t 8,a do tap 92 94,t 20,s ferry1
+a do tap 68 46,t 8,b do tap 116 94,t 8,a do tap 145 78,t 8,b do tap 116 70,t 8,b do tap 116 46,t 8,a do tap 16 82,t 8,b do tap 92 46,t 8,b do tap 68 46,t 15,s ferry2
+a do tap 92 46,t 8,a do tap 116 46,t 22,s ferry3
+a do tap 116 46,t 8,b do tap 116 94,t 8,a do tap 145 78,t 8,b do tap 116 70,t 8,b do tap 116 46,t 18,s ferry4
+b do tap 44 118,t 8,a do tap 116 70,t 8,a do tap 116 94,t 8,a do tap 92 94,t 8,b do tap 16 82,t 8,a do tap 68 94,t 8,a do tap 44 94,t 8,a do tap 44 118,t 22,s ferry5
+b do tap 44 94,t 8,b do tap 44 70,t 8,b do tap 44 46,t 21,s ferry6
+t 50,s afterferry
+a do tap 68 118,t 8,b do tap 68 94,t 8,a do tap 68 118,t 8,b do tap 68 94,t 8,a do tap 44 94,t 14,s mill1
+b do tap 44 70,t 8,b do tap 44 70,t 8,a do tap 68 70,t 8,b do tap 44 70,t 8,b do tap 92 70,t 8,a do tap 92 94,t 14,s mill2
+b do tap 116 94,t 8,b do tap 116 94,t 8,a do tap 116 70,t 8,b do tap 116 46,t 14,s mill3
+t 50,s mill4
+b do tap 44 118,t 8,a do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 14,s wheel91
+b do tap 116 118,t 8,a do tap 116 118,t 8,b do tap 44 118,t 8,a do tap 44 118,t 8,a do tap 116 118,t 14,s wheel92
+b do tap 116 118,t 8,a do tap 116 118,t 14,s wheel93
+t 52,s stage10
+a do tap 68 118,t 8,b do tap 116 118,t 14,s job
+b do tap 44 118,t 20,s ferryjob
+b do tap 44 46,t 8,a do tap 44 94,t 8,a do tap 68 94,t 8,b do tap 145 78,t 8,a do tap 68 70,t 8,b do tap 16 82,t 8,a do tap 68 46,t 8,a do tap 44 46,t 19,s up1
+a do tap 116 118,t 8,b do tap 68 46,t 8,a do tap 145 78,t 8,b do tap 68 70,t 8,a do tap 16 82,t 8,b do tap 68 94,t 8,a do tap 145 78,t 8,b do tap 92 94,t 8,b do tap 116 94,t 8,b do tap 116 118,t 16,s up2
+b do tap 16 82,t 8,a do tap 116 94,t 8,a do tap 116 70,t 8,a do tap 116 46,t 25,s up3
+a do tap 44 94,t 8,a do tap 145 78,t 8,b do tap 116 94,t 8,b do tap 92 94,t 8,b do tap 68 94,t 8,b do tap 44 94,t 16,s up4
+b do tap 116 46,t 8,a do tap 68 94,t 8,a do tap 92 94,t 8,b do tap 16 82,t 8,a do tap 92 70,t 8,b do tap 145 78,t 8,a do tap 92 46,t 8,a do tap 116 46,t 18,s up5
+b do tap 92 46,t 8,a do tap 16 82,t 8,b do tap 68 46,t 8,b do tap 44 46,t 16,s up6
+t 49,s trial
+b do tap 68 94,t 8,a do tap 44 94,t 8,a do tap 68 94,t 16,s trial2
+a do tap 44 46,t 8,b do tap 44 94,t 8,a do tap 145 78,t 8,b do tap 44 70,t 8,b do tap 44 46,t 18,s trial3
+b do tap 16 82,t 8,a do tap 68 46,t 8,b do tap 145 78,t 8,a do tap 92 46,t 8,a do tap 116 46,t 24,s trial4
+t 50,s island
+a do tap 44 94,t 8,b do tap 44 70,t 8,a do tap 68 70,t 8,a do tap 68 70,t 14,s island1
+a do tap 44 94,t 8,a do tap 44 94,t 8,a do tap 44 94,t 8,b do tap 44 118,t 8,b do tap 68 94,t 8,b do tap 44 70,t 8,a do tap 44 46,t 8,a do tap 44 46,t 8,b do tap 68 46,t 14,s island2
+a do tap 68 118,t 8,a do tap 68 118,t 8,a do tap 68 118,t 8,a do tap 92 46,t 8,a do tap 92 46,t 8,b do tap 92 70,t 8,a do tap 92 94,t 8,b do tap 92 118,t 8,b do tap 92 118,t 8,b do tap 92 118,t 14,s island3
+b do tap 44 70,t 8,a do tap 116 118,t 8,a do tap 116 118,t 8,b do tap 116 94,t 8,a do tap 116 70,t 8,b do tap 116 46,t 8,b do tap 116 46,t 8,b do tap 116 46,t 13,s island4
+t 51,s stage13
+b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 14,s parent1
+b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 8,b do tap 116 118,t 8,b do tap 116 118,t 8,a do tap 44 118,t 14,s parent2
+b do tap 116 118,t 8,a do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 14,s parent3
+b do tap 44 118,t 8,a do tap 44 118,t 14,s parent4
+b do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 116 118,t 14,s parent5
+b do tap 116 118,t 8,a do tap 44 118,t 8,b do tap 44 118,t 8,b do tap 44 118,t 14,s parent6
+b do tap 116 118,t 8,a do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,b do tap 116 118,t 8,a do tap 116 118,t 14,s parent7
+b do tap 116 118,t 8,a do tap 44 118,t 8,a do tap 44 118,t 8,b do tap 44 118,t 8,a do tap 116 118,t 8,a do tap 44 118,t 8,b do tap 116 118,t 8,a do tap 116 118,t 14,s parent8
+t 50,s parent9
+a do tap 44 46,t 8,b do tap 44 94,t 8,a do tap 145 78,t 8,b do tap 44 70,t 8,b do tap 44 46,t 18,s reeds1
+b do tap 116 94,t 8,a do tap 44 70,t 8,a do tap 68 70,t 8,a do tap 92 70,t 8,b do tap 16 82,t 8,a do tap 92 94,t 8,a do tap 116 94,t 18,s reeds2
+b do tap 92 94,t 8,a do tap 145 78,t 8,b do tap 92 70,t 8,a do tap 16 82,t 8,b do tap 92 46,t 8,b do tap 116 46,t 23,s reeds3
+b do tap 116 46,t 8,a do tap 116 94,t 8,b do tap 145 78,t 8,a do tap 116 70,t 8,a do tap 116 46,t 18,s reeds4
+a do tap 44 94,t 8,b do tap 116 70,t 8,b do tap 116 94,t 8,a do tap 16 82,t 8,b do tap 92 94,t 8,a do tap 145 78,t 8,b do tap 68 94,t 8,b do tap 44 94,t 18,s reeds5
+a do tap 68 94,t 8,b do tap 16 82,t 8,a do tap 68 70,t 8,b do tap 145 78,t 8,a do tap 68 46,t 8,a do tap 44 46,t 26,s reeds6
+t 47,s homeagain
+a do tap 92 94,t 8,b do tap 68 118,t 8,b do tap 92 118,t 8,b do tap 92 94,t 18,s final1
+b do tap 44 70,t 8,a do tap 92 118,t 8,a do tap 68 118,t 8,a do tap 44 118,t 8,b do tap 145 78,t 8,a do tap 44 94,t 8,a do tap 44 70,t 18,s final2
+a do tap 68 46,t 8,b do tap 68 70,t 8,b do tap 68 46,t 18,s final3
+b do tap 16 82,t 8,a do tap 92 46,t 8,a do tap 116 46,t 19,s final4
+a do tap 44 94,t 8,b do tap 92 118,t 8,a do tap 145 78,t 8,b do tap 68 118,t 8,a do tap 16 82,t 8,b do tap 68 94,t 8,b do tap 44 94,t 17,s final5
+b do tap 116 46,t 8,a do tap 68 94,t 8,b do tap 145 78,t 8,a do tap 68 70,t 8,b do tap 16 82,t 8,a do tap 92 70,t 8,b do tap 145 78,t 8,a do tap 116 70,t 8,a do tap 116 46,t 17,s final6
+b do tap 116 70,t 8,a do tap 16 82,t 8,b do tap 92 70,t 8,a do tap 145 78,t 8,b do tap 68 70,t 8,a do tap 16 82,t 8,b do tap 68 46,t 8,b do tap 44 46,t 24,s final7
+a do tap 44 46,t 8,b do tap 44 94,t 8,b do tap 44 70,t 8,b do tap 44 46,t 17,s final8
+b do tap 116 46,t 8,b do tap 145 78,t 8,a do tap 68 46,t 8,b do tap 16 82,t 8,a do tap 92 46,t 8,a do tap 116 46,t 17,s final9
+a do tap 116 118,t 8,b do tap 92 46,t 8,a do tap 145 78,t 8,b do tap 92 70,t 8,a do tap 16 82,t 8,b do tap 92 94,t 8,a do tap 145 78,t 8,b do tap 92 118,t 8,b do tap 116 118,t 16,s final10
+a do tap 116 94,t 25,s final11
+t 52,s bell
+a do tap 50 62,b do tap 47 108,t 15,s fork1,a do tap 114 109,t 18,s fork2,b do tap 117 107,t 38,s fork3
+p do tap 35 36,t 23,s postmenu,p do tap 72 127,t 30,s replay
+p do tap 109 110,t 24,s replaymill
+b do hold 79 12,t 25,s done
+q

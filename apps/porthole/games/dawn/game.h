@@ -57,7 +57,7 @@ class Game final : public App {
   Cell waypoint() const;
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
-  enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, GROVE, DAWN };
+  enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, VOYAGE, GROVE, DAWN };
   bool chasing() const { return state_.phase >= HONEY && state_.phase <= FREE; }
   enum Motion : uint8_t { STOP, AIM, TIP, WAIT, VOTE };
   struct Command {
@@ -84,11 +84,14 @@ class Game final : public App {
       uint8_t x, y, lure, gate;
     } bun;
     Trial trial;
+    Logbook log;
+    River river;
+    bool validRiver() const;
     bool validBun() const;
     bool validTrial() const;
     bool validPoses() const;
   };
-  static_assert(sizeof(Frame) == 78 && sizeof(Frame) <= party::PAYLOAD);
+  static_assert(sizeof(Frame) == 118 && sizeof(Frame) <= party::PAYLOAD);
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
@@ -123,6 +126,12 @@ class Game final : public App {
   int friendVote() const;
   bool agreed() const;
   void beginBell(Zone z);
+  void embark(Route route, int completed);
+  void paddle(uint32_t dt);
+  void voteAtDock(Touch tap);
+  void riverTouch(const Input& in);
+  void riverTap(Touch tap);
+  const char* drawVoyage() const;
   void advanceTrial(uint32_t dt);
   const char* drawTrial() const;
   void showTrial() const;

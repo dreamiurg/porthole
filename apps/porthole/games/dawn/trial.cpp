@@ -27,7 +27,12 @@ constexpr Trip TRIPS[] = {
 };
 static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS);
 
-ui::Box card(int i) { return {24 + 58 * (i % 2), 43 + 28 * (i / 2), 54, 24}; }
+ui::Box card(int i) {
+  if (i == 6) return {40, 114, 80, 22};
+  return {24 + 58 * (i % 2), 39 + 25 * (i / 2), 54, 24};
+}
+
+const char* cardName(int i) { return i == 6 ? "River trip" : TRIPS[i].name; }
 }  // namespace
 
 float Run::slide(int seat, bool vertical, float lo, float hi) const {
@@ -65,7 +70,7 @@ void steps(int done, int total) {
 }
 
 bool Game::Frame::validTrial() const {
-  if (cmd.motion == VOTE && (phase != FIELD || cmd.x < 1 || cmd.x > 6)) return false;
+  if (cmd.motion == VOTE && (phase != FIELD || cmd.x < 1 || cmd.x > 7)) return false;
   if (phase != TRIAL && phase != REWARD) return true;
   const int i = bellIndex(book.zone);
   if (i <= 0 || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
@@ -89,7 +94,7 @@ void Game::trips(const Input& in) {
     party_.sendNow();
     return;
   }
-  for (int i = 0; i < 6; ++i) if (ui::clicked(in, card(i))) {
+  for (int i = 0; i < 7; ++i) if (ui::clicked(in, card(i))) {
     input_ = {(int16_t)(i + 1), 0, VOTE, 0};
     party_.sendNow();
   }
@@ -97,19 +102,19 @@ void Game::trips(const Input& in) {
 
 void Game::drawTrips() const {
   gfx::clear(SHADE);
-  textCentered(80, 29, "Pick together", SUN);
+  textCentered(80, 27, "Pick together", SUN);
   int pal = friendVote();
-  for (int i = 0; i < 6; ++i) {
+  for (int i = 0; i < 7; ++i) {
     const auto box = card(i);
     const bool mine = input_.motion == VOTE && input_.x == i + 1;
     roundRect(box.x, box.y, box.w, box.h, pal == i + 1 ? WATER : INK);
-    roundRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4, mine ? SUN : MILK);
-    textCentered(box.x + 27, box.y + 8, TRIPS[i].name, INK);
-    if (has(state_.book, BELLS[i], 2)) token(7, box.x + 46, box.y + 3);
+    roundRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4, mine ? SUN : i == 6 ? FOAM : MILK);
+    textCentered(box.x + box.w / 2, box.y + 8, cardName(i), INK);
+    if (i < 6 && has(state_.book, BELLS[i], 2)) token(7, box.x + 46, box.y + 3);
   }
   char msg[24];
-  if (pal) snprintf(msg, sizeof msg, "Pal: %s", TRIPS[pal - 1].name);
-  textCentered(80, 132, pal ? msg : input_.motion == VOTE ? "Ask your pal!" : "Pick the same", MILK);
+  if (pal) snprintf(msg, sizeof msg, "Pal: %s", pal == 7 ? "River" : cardName(pal - 1));
+  textCentered(80, 138, pal ? msg : input_.motion == VOTE ? "Ask a pal" : "Pick alike", MILK);
 }
 
 void Game::beginBell(Zone z) {
