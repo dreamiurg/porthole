@@ -183,7 +183,11 @@ you around bends, and a check marks a finished bell. Split up to catch lights
 and the notes in Echo with your thread. The camera stays between you. Meet
 at a door to enter. Level the board before tilting back through the same door.
 
-Find the six bells that wake the deer. **Map** shows a dotted route and lets
+Find the six bells that wake the deer. Follow the star or tap the gold bell
+at the upper left on both boards and pick the same quest. Catch a runaway bun,
+steer a house, cross a rabbit's shadow, dig out a badger, follow your ghost
+and free a giant. Tell your partner what you see. Replay a finished bell
+from the picker to try the other job. **Map** shows a dotted route and lets
 either player change the pair's goal. Visit a family, hunt for treasure or take
 a letter across the valley. **Tale** tells a story about the place. Tap the map
 to close it. Hold the top arrow to stop playing. The two profiles share finds

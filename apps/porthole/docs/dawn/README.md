@@ -2,6 +2,12 @@
 
 ![Two travelers exploring the valley](pr.png)
 
+[Six bell quests](trips/README.md) covers choosing together, the five
+encounters beyond the Bakery, and returning with the jobs reversed.
+
+[Runaway bun](bun/README.md) covers the Bakery bell, the two views of
+the gates, river controls and recovery after a wrong turn.
+
 [Return playtest](return/README.md) covers the new turns, door controls,
 collection counters, Echo notes and final hints. The original tests below
 describe the first release.

@@ -46,7 +46,7 @@ int firstMissing(const Book& b, Zone z, unsigned mask) {
 }
 
 static int bellTask(const Book& b, Zone z) {
-  return has(b, z, FOOD) ? 1 : firstMissing(b, z, FOOD);
+  return bellIndex(z) >= 0 || has(b, z, FOOD) ? 1 : firstMissing(b, z, FOOD);
 }
 
 static int local(const Book& b, Zone z, Quest q) {
@@ -80,7 +80,8 @@ Target target(const Book& b, Quest q) {
 const char* clue(const Book& b, int spot) {
   if (spot < 0) return "All done!";
   if (!spot) return has(b, b.zone, FAMILY) ? "Go home" : "Find 3 babies";
-  if (spot == 1) return b.zone == HOLLOW ? "Meet the deer" : "Both at bell";
+  if (spot == 1 && b.zone == BAKERY) return "Both to bun!";
+  if (spot == 1) return b.zone == HOLLOW ? "Meet the stag" : "Both at bell";
   if (note(b.zone, spot)) return "Catch notes";
   if (spot < 5) {
     static const char* const find[] = {"", "Find honey", "Find nuts", "Find gems", "Find hats", "Find quills", "Find fish"};

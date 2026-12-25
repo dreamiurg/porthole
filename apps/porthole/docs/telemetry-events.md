@@ -154,6 +154,13 @@ attempt. Nearby play can keep Wi-Fi busy until the pair stops. Each board report
 its own view. All four events include `game` and `mode` (tap or tilt).
 There is no partner ID, pairing key, touch trace or sensor reading.
 
+The existing screen events distinguish the picker (`dawn_trips`), the six
+encounters (`dawn_bun`, `dawn_house`, `dawn_shadow`, `dawn_mine`, `dawn_echo`,
+`dawn_giant`) and the celebration (`dawn_bell`). A celebration can be a replay.
+Only a first stamp increases `new_bells`. The encounters share control buckets
+with their valley areas. A screen change alone cannot tell whether the two
+players spoke to one another.
+
 **dawn_pair** records one attempt from choosing a control to entering play
 or leaving the lobby. `wait_ms` includes setting the grip. Only `result=ready`
 has the starting `area`, `quest`, `lead`, `finds`, `bells`, `mail` and `awake`.
@@ -177,12 +184,12 @@ The final crossing is Grove. These are totals for the interval, never a replay.
 
 | Fields | Meaning |
 | --- | --- |
-| `play_ms` | Local field or crossing time including standing still, excluding Map, grip setup and radio pauses. Frame time is capped at 66 ms. |
+| `play_ms` | Local field, bell encounter, celebration or crossing time including standing still, excluding Map, quest picker, grip setup and radio pauses. Frame time is capped at 66 ms. |
 | `link_ms` | Time paused for a late radio update, including a pause reported by the other board |
 | `apart_ms` | Field time within two pixels of full thread length |
 | `gate_ms` | Field time with a hero on an exit, including a normal crossing. In Grove, time with different numbers of marks reached. |
 | `stuck_ms` | Field time after 600 ms of steering within two pixels of the same spot. Tilt must exceed the dead zone. A tap target must still be over six pixels away and refreshed within two seconds. |
-| `taps`, `misses` | Field movement taps and those aiming at blocked ground. A held tap counts once on release. Drags, menus and the crossing are excluded. |
+| `taps`, `misses` | Field movement taps and those aiming at blocked ground. A held tap counts once on release. Drags, menus, bell encounters and the crossing are excluded. |
 | `gains` | New finds and deliveries observed together in this area |
 
 For daily progress count walks and gains with `lead=1` (the board running the
