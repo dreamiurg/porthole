@@ -45,14 +45,12 @@ function northGlobe(ui) {
   const iceland = omnLand.names.indexOf("Iceland");
   const {destination, start, marker} = northGlobeMarkers(view);
   const {goal, name} = globeWords(view, () => {
-    const here = !destination.hidden;
-    if (here) win();
-    return here;
-  }, () => {
+    if (!destination.hidden) return win();
     halt();
     touched = true;
     turn(-16,59);
     remember();
+    return true;
   });
   function spin() {
     home = atlasProject(view, lon, lat);
@@ -71,7 +69,7 @@ function northGlobe(ui) {
     else marker(home, start);
     view.edge(goal, here ? "Iceland" : "Find Iceland", true);
     view.edge(name, selected ? omnLand.names[selected] : here ? "Tap the island" :
-      !touched ? "North of Lisbon" : lat < 36 ? "Drag down to go north" : "");
+      !touched ? "North of Lisbon" : 36 > lat ? "Drag down to go north" : "");
   }
   function turn(x, y) {
     lon = ((x+180)%360+360)%360-180;

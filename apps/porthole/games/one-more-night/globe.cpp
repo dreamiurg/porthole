@@ -242,6 +242,16 @@ Globe::Result Globe::pick(int x, int y) {
   return picked_ ? INSPECT : MISS;
 }
 
+Globe::Result Globe::drag(const Input& in, uint32_t dt) {
+  const bool start = !turning_;
+  turning_ = dragged_ = touched_ = true;
+  held_ = Held::NONE;
+  if (start || in.x != in.px || in.y != in.py)
+    turn(startLon_ - (in.x - in.downX) * Glide::PULL, startLat_ + (in.y - in.downY) * Glide::PULL);
+  glide_.follow(in.x - in.px, in.y - in.py, dt);
+  return start ? SPIN : NONE;
+}
+
 Globe::Result Globe::update(const Input& in, uint32_t ms) {
   if (!earth_.isOpen()) return NONE;
   const uint32_t dt = ms - ms_;
@@ -254,15 +264,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     glide_.stop();
   }
   held_ = under(in);
-  int dx = in.x - in.downX, dy = in.y - in.downY;
-  if (in.down && (turning_ || square(dx) + square(dy) >= 9)) {
-    bool start = !turning_;
-    turning_ = dragged_ = touched_ = true;
-    held_ = Held::NONE;
-    if (start || in.x != in.px || in.y != in.py) turn(startLon_ - dx * Glide::PULL, startLat_ + dy * Glide::PULL);
-    glide_.follow(in.x - in.px, in.y - in.py, dt);
-    return start ? SPIN : NONE;
-  }
+  if (in.down && (turning_ || square(in.x - in.downX) + square(in.y - in.downY) >= 9)) return drag(in, dt);
   if (!in.down && glide_.moving()) {
     const Earth::Geo by = glide_.step(dt);
     turn(earth_.lon() + by.lon, earth_.lat() + by.lat);

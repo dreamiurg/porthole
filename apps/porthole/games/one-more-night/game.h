@@ -44,6 +44,8 @@ struct Trip {
   bool inOpening() const;
   bool revisit(Scene scene);
   Card town() const;
+  Card detour(Card letter, Card opening, Card early) const;
+  Card menu(bool replay) const;
   Card album(bool replay) const;
   Card reward() const;
   Card photos() const;

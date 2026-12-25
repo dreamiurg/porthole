@@ -343,13 +343,12 @@ function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
 }
 
 // The goal turns the globe to the place, then opens it: the second tap of a double tap must not do both.
-function globeWords({ tag }, found, find) {
+// go returns true when it turned the globe.
+function globeWords({ tag }, go) {
   let turned = -Infinity;
   const goal = tag(120, 21, "", atlasColors.cream, e => {
     if (e.detail && e.timeStamp - turned < 450) return;
-    if (found()) return;
-    turned = e.timeStamp;
-    find();
+    if (go() === true) turned = e.timeStamp;
   });
   goal.style.maxWidth = "42%";
   const name = tag(120, 210, "", atlasColors.mint);
@@ -362,11 +361,10 @@ function atlasGlobe(view, visited, onPick) {
   let lon = -11, lat = 21, selected = 0, marker, visible;
   let dragged = false, tapped = false;   // A hint that teaches a move leaves once the player has made it.
   const { goal, name } = globeWords(view, () => {
-    if (visible) onPick("atlantic");
-    return visible;
-  }, () => {
+    if (visible) return onPick("atlantic");
     halt();
     turn(-11, 21);
+    return true;
   });
   function spin() {
     marker = atlasProject(view, lon, lat);

@@ -37,6 +37,7 @@ class Globe {
   const char* hint() const;
   void remind(const Input& in);
   Held under(const Input& in) const;
+  Result drag(const Input& in, uint32_t dt);
   void turn(float lon, float lat);
   void drawIceland() const;
   Result pickIceland(int x, int y);

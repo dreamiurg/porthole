@@ -54,8 +54,11 @@ unsigned Trip::goal() const {
   return at.place == S::Horta ? 9 : 6;
 }
 
+Card Trip::menu(bool replay) const {
+  return replay ? C::ReplayMenu : has(LETTER) ? C::Menu : C::MenuEarly;
+}
 Card Trip::album(bool replay) const {
-  if (at.scene == S::Menu) return replay ? C::ReplayMenu : has(LETTER) ? C::Menu : C::MenuEarly;
+  if (at.scene == S::Menu) return menu(replay);
   if (at.scene == S::Reset) return C::Reset;
   if (!at.page) {
     unsigned lead = goal();
@@ -69,6 +72,10 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
+// An island before the tile says where the story is.
+Card Trip::detour(Card letter, Card opening, Card early) const {
+  return has(LETTER) ? letter : inOpening() ? opening : early;
+}
 Card Trip::town() const {
   switch (at.scene) {
     case S::Lisbon:
@@ -76,12 +83,12 @@ Card Trip::town() const {
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:
-      if (!has(TILE)) return has(LETTER) ? C::PicoLetter : inOpening() ? C::PicoOpening : C::PicoEarly;
+      if (!has(TILE)) return detour(C::PicoLetter, C::PicoOpening, C::PicoEarly);
       return plus(C::Pico, at.page);
     case S::Deckhand: return C::Crew;
     default: break;
   }
-  if (!has(TILE)) return has(LETTER) ? C::HortaLetter : inOpening() ? C::HortaOpening : C::HortaEarly;
+  if (!has(TILE)) return detour(C::HortaLetter, C::HortaOpening, C::HortaEarly);
   const auto base = has(WALL) ? C::HortaDone : has(SUN) ? C::HortaWall : has(WHALE) ? C::HortaWindow : C::Horta;
   return plus(base, at.page);
 }
