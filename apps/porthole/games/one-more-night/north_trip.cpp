@@ -27,7 +27,8 @@ Card NorthSave::card(bool retry) const {
   const auto& s = steps[at];
   if (s.first == C::N_last && post) return post == 1 ? C::N_last_pair : C::N_last_whales;
   if (s.slot == 255) return s.first;
-  if (!retry && (solved & (1u << s.slot))) return C::N_retry;
+  // Before Akureyri a finished page opens as it was left: "You've done this part" stands in a street still to come.
+  if (!retry && s.first >= C::N_flight && (solved & (1u << s.slot))) return C::N_retry;
   return C(unsigned(s.first) + page[s.slot]);
 }
 // Predict from the same move table as a tap. Never advance the saved trip.

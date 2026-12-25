@@ -14,7 +14,7 @@ class Globe {
   enum Result { NONE, MISS, INSPECT, SPIN, PORTUGAL, ICELAND };
   Globe();
   ~Globe();
-  bool reset(const pt_services* svc, bool iceland = false);
+  bool reset(const pt_services* svc, bool iceland = false, bool found = false);
   void close();
   Result update(const Input& in, uint32_t ms);
   bool isOpen() const { return earth_.isOpen(); }
@@ -41,8 +41,10 @@ class Globe {
   Result drag(const Input& in, uint32_t dt);
   void turn(float lon, float lat);
   void drawIceland() const;
-  Result pickIceland(int x, int y);
-  Result pick(int x, int y);
+  struct Pick { uint8_t id; Result result; };
+  Pick pickIceland(uint8_t id, int x, int y) const;
+  Pick pick(int x, int y) const;   // what a tap at a px means
+  Pick pressed_{};                 // where the finger went down: a tap means that, however it wobbles
   Result goal();
 };
 }  // namespace island

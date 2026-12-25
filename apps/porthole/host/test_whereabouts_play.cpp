@@ -240,6 +240,84 @@ static void miss(Kid& k) {   // a tap on open water
   CHECK(k.r().misses() == before + 1);
 }
 
+static void crowded() {   // where small countries crowd, a wobbly tap still means the one the finger went down on
+  static Globe g;
+  uint32_t ms = 1000;
+  InputTracker finger;
+  CHECK(g.open(nullptr));
+  int asked = 0, other = 0;
+  for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
+    g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
+    Near near[40];
+    const int still = under(near, g.earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40));
+    for (auto [dx, dy] : {std::pair{0, 3}, {3, 0}, {-3, 4}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}}) {
+      g.go({{-86, 13}, 1}, 1); ms += 2000; g.step(ms);
+      ms += 2000; g.step(ms);
+      g.hand(finger.step(true, x, y, ms), ms);
+      ms += 40; g.hand(finger.step(true, x + dx, y + dy, ms), ms);
+      ms += 40; g.hand(finger.step(false, x + dx, y + dy, ms), ms);
+      asked++;
+      other += under(g.pressed().near, g.pressed().n) != still;
+      CHECK(!g.moving());
+    }
+  }
+  CHECK(asked > 800 && !other);
+}
+
+static void offButtons(Kid& k) {   // a drag along a button of the menu starts nothing, and a slip off one over the globe answers nothing
+  k.have = false;
+  k.enter();
+  const auto& b = view::MENU[0];
+  for (int slip : {9, 20, 45}) {
+    const int x = (b.x0 + 9) / 3, y = (b.y0 + b.y1) / 6;
+    if (x + slip >= b.x1 / 3) continue;
+    for (int i = 0; i <= slip; i++) k.touch(x + i, y);
+    k.lift(x + slip, y); k.wait(600);
+    CHECK(k.at("where_menu"));
+  }
+  k.tap(view::MENU[2]); k.wait(1500); k.tap(view::RIGHT); k.wait(1500);
+  if (k.r().now().way != Way::MYSTERY || !k.at("where_hunt")) { printf("no mystery: %s\n", k.g.screenName()); CHECK(false); }
+  const int before = k.r().misses();
+  for (int x = view::CLUE_AGAIN.x0 / 3 + 3; x < view::CLUE_AGAIN.x1 / 3; x += 4) {
+    k.touch(x, 44); k.touch(x, 47); k.touch(x, 50);
+    k.lift(x, 50); k.wait(1200);
+    CHECK(k.r().misses() == before && k.at("where_hunt"));
+  }
+  k.g.leave();
+}
+
+static void shortPull(Kid& k) {   // a pull that ends within a tap's reach, at the sea, is no answer
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  const int before = k.r().misses();
+  for (int y = 50; y <= 110; y += 6) for (int x = 50; x <= 110; x += 6) {
+    Near near[40];   // near a coast too, but not right by the place asked for
+    const int n = k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40);
+    if (under(near, n) || k.r().on(near, n)) continue;
+    for (int i = 0; i <= 8; i++) k.touch(x + i, y);
+    k.lift(x + 8, y); k.wait(1200);
+  }
+  CHECK(k.r().misses() == before && k.at("where_hunt"));
+  k.g.leave();
+}
+
+static void wobbles(Kid& k) {   // a tap that slips 8 px still answers for the land it was meant for; 9 px only turn the globe
+  for (int slip : {8, 9}) {
+    k.have = false;
+    k.enter();
+    k.tap(view::MENU[0]); k.wait(1500);
+    k.look();
+    const Place& p = PLACES[k.r().now().place];
+    const auto s = k.g.globe().earth().spot(p.lon, p.lat);
+    for (int i = 0; i <= slip; i++) k.touch(s.x / 3 + i, s.y / 3);
+    k.lift(s.x / 3 + slip, s.y / 3);
+    k.wait(400);
+    CHECK((!k.at("where_hunt") || k.r().zoomed()) == (slip == 8));
+    k.g.leave();
+  }
+}
+
 static void led(Kid& k) {   // a drag along the pull arrow brings the place nearer, one against it takes it away; left alone, the globe goes there
   k.have = false;
   k.enter();
@@ -378,7 +456,7 @@ static void hidden(Kid& k) {   // one under the words of a first miss too, with 
     const Place& p = PLACES[k.r().now().place];
     auto spot = [&] { return k.g.globe().earth().spot(p.lon, p.lat); };
     for (int i = 0; i < 12 && !(spot().front && abs(spot().x - 240) < 60); i++) drag(k, remainderf(p.lon - k.g.globe().earth().lon(), 360) > 0 ? -12 : 12, 0);
-    for (int i = 0; i < 16 && spot().y < 388; i++) drag(k, 0, 8);
+    for (int i = 0; i < 16 && spot().y < 388; i++) drag(k, 0, 9);   // 8 is still a tap
     if (abs(spot().x - 240) < 120 && spot().y >= 388 && spot().y < 408) {
       miss(k); k.wait(1000);
       k.tap(spot().x / 3, spot().y / 3);
@@ -558,7 +636,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

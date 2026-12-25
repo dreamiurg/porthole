@@ -18,7 +18,7 @@ constexpr int32_t H = 40000;   // a morning: half-day H, day H / 2
 constexpr uint32_t FAST = 1500, SLOW = 9000;   // a quick pick and a slow one, for any kid and any fact
 
 static void start() {
-  CHECK(startTable(6) == 2 && startTable(8) == 4 && startTable(5) == 1 && startTable(0) == 1 && startTable(11) == 4);
+  CHECK(startTable(6) == 2 && startTable(8) == 4 && startTable(5) == 2 && startTable(0) == 2 && startTable(11) == 4);
   Save s;
   setUp(s, 4, H);
   CHECK(s.level == 4 && s.start == 4 && s.step == 0);
@@ -26,7 +26,7 @@ static void start() {
     if (tableOf(c) < 4) CHECK(s.boxOf(c) == KNOWN_BOX && s.dueOf(c) > H && s.dueOf(c) <= H + INTERVAL[KNOWN_BOX]);
     else CHECK(s.boxOf(c) == 0);
   }
-  CHECK(known(s, 3) == FACTS && known(s, 4) == 0 && levelOf(s) == 4);
+  CHECK(known(s, 3) == FACTS && known(s, 4) == 1 && levelOf(s) == 4);
 }
 static void facts() {
   CHECK(answerOf(cardOf(7, 8)) == 56 && tableOf(cardOf(7, 8)) == 7 && factorOf(cardOf(7, 8)) == 8);
@@ -68,7 +68,7 @@ static void levels() {
   Save s;
   setUp(s, 2, H);
   for (int n = 1; n <= FACTS; n++) CHECK(!grade(s, cardOf(2, n), EASY, H));
-  CHECK(s.level == 2 && known(s, 2) == 0);
+  CHECK(s.level == 2 && known(s, 2) == 1);   // 2 x 1 is never asked: it counts as known
   for (int n = 1; n < FACTS; n++) CHECK(!grade(s, cardOf(2, n), EASY, H + 2));
   CHECK(grade(s, cardOf(2, FACTS), EASY, H + 2) && s.level == 3);   // the last fact known: 3x next
   for (int n = 1; n <= FACTS; n++) { grade(s, cardOf(4, n), EASY, H); grade(s, cardOf(4, n), EASY, H + 2); }
@@ -137,9 +137,15 @@ static void nearMisses() {
   for (int x : o) CHECK(x >= 5 && x <= 9);
 }
 
-// Two fast right answers in a row step up, a miss steps down, a slow one starts the count again; -2..+2.
+// Two fast right answers in a row step up, a miss steps down, a slow one starts the count again; -2..+2. Below 0 a slow
+// right answer lifts as a fast one does, and no further than 0.
 static void staircase() {
   Save s{};
+  s.step = STEP_MIN;
+  for (int i = 0; i < 4; i++) noteStep(s, HARD);
+  CHECK(s.step == 0);
+  for (int i = 0; i < 4; i++) noteStep(s, HARD);
+  CHECK(s.step == 0 && s.streak == 0);
   noteStep(s, EASY); CHECK(s.step == 0 && s.streak == 1);
   noteStep(s, HARD); CHECK(s.step == 0 && s.streak == 0);
   noteStep(s, EASY); noteStep(s, EASY); CHECK(s.step == 1 && s.streak == 0);
@@ -166,6 +172,24 @@ static bool isNew(const Save& s, int c, int32_t) { return !s.boxOf(c); }
 static bool isKnown(const Save& s, int c, int32_t) { return s.boxOf(c) >= MASTER_BOX; }
 static bool due(const Save& s, int c, int32_t now) { return isDue(s, c, now); }
 
+// A first-timer on 2x, nothing known to fall back on: the new facts a round allows, then the same again.
+static void firstTimer() {
+  Save s;
+  Round r;
+  setUp(s, 2, H);
+  CHECK(dealt(r, s, H, isNew) == NEW_PER_ROUND && r.n == ROUND && r.base == ROUND);
+  for (int c = 2; c < 6; c++) CHECK(std::count(r.card, r.card + r.n, cardOf(2, c)) == 2);   // each twice
+  for (int i = 1; i < r.n; i++) CHECK(r.card[i] != r.card[i - 1]);
+  CHECK(s.step == 0);   // a second look at once says little
+  s.step = -1; s.streak = 0;   // struggling: the facts already met first; two right, however slowly, and new ones may come
+  build(r, s, H);
+  for (int i = 0; i < STEP_UP; i++) { CHECK(s.step == -1 && !isNew(s, r.current(), H)); answer(r, s, true, SLOW, H); }
+  CHECK(s.step == 0);
+  setUp(s, 2, H);
+  build(r, s, H);
+  while (!r.done()) answer(r, s, false, FAST, H);   // all missed: each once more, and the round is over
+  CHECK(r.n == 2 * NEW_PER_ROUND);
+}
 // A round, card by card: what each step deals.
 static void rounds() {
   Save s;
@@ -174,15 +198,13 @@ static void rounds() {
   // next untouched table is probed, and jumped.
   setUp(s, 4, H);
   CHECK(dealt(r, s, H, isNew) == 4 && r.n == ROUND && r.easy == ROUND && r.jumped && known(s, 5) == FACTS);
-  CHECK(s.step == STEP_MAX && s.boxOf(cardOf(4, 1)) == 2 && s.level == 4);
-  setUp(s, 1, H);   // a first-timer on 1x, nothing known to fall back on: the new facts a round allows, a short round
-  CHECK(dealt(r, s, H, isNew) == NEW_PER_ROUND && r.n == NEW_PER_ROUND && r.base == NEW_PER_ROUND);
+  CHECK(s.step == STEP_MAX && s.boxOf(cardOf(4, 2)) == 2 && s.level == 4);
   // A month away: due cards take half the round; the rest is still-learning ones.
   setUp(s, 4, H);
-  for (int n = 1; n <= WORKING_SET; n++) grade(s, cardOf(4, n), HARD, H + 60);   // seen this morning: not due
+  for (int n = 2; n <= WORKING_SET + 1; n++) grade(s, cardOf(4, n), HARD, H + 60);   // seen this morning: not due
   CHECK(dealt(r, s, H + 60, isKnown, SLOW) == DUE_MOST && r.dues == DUE_MOST && r.base == ROUND && s.step == 0);
   setUp(s, 4, H);
-  for (int n = 1; n <= WORKING_SET; n++) grade(s, cardOf(4, n), HARD, H);   // all due by now: all of it review
+  for (int n = 2; n <= WORKING_SET + 1; n++) grade(s, cardOf(4, n), HARD, H);   // all due by now: all of it review
   CHECK(dealt(r, s, H + 60, due, SLOW) == ROUND && r.dues == DUE_MOST);
 }
 // -2: only known facts, and a miss keeps it there; -1: no new ones; +1: more new ones than 0.
@@ -193,16 +215,21 @@ static void steps() {
   build(r, s, H);
   CHECK(isKnown(s, r.current(), H));
   answer(r, s, false, FAST, H);
-  for (int i = 0; i < 4; i++) { CHECK(isKnown(s, r.current(), H) || r.redo[r.at]); answer(r, s, true, SLOW, H); }
   CHECK(s.step == -2);
+  for (int i = 0; i < STEP_UP; i++) { CHECK(isKnown(s, r.current(), H)); answer(r, s, true, SLOW, H); }
+  CHECK(s.step == -1);
   setUp(s, 4, H); s.step = -1;
-  grade(s, cardOf(4, 1), HARD, H - 1);
+  grade(s, cardOf(4, 2), HARD, H - 1);
   build(r, s, H);
-  for (int i = 0; i < ROUND; i++) { CHECK(!isNew(s, r.current(), H)); answer(r, s, true, SLOW, H); }
+  for (int i = 0; i < ROUND; i++) {
+    CHECK(s.step == -1 && !isNew(s, r.current(), H));
+    answer(r, s, true, SLOW, H);
+    s.streak = 0;   // held at -1
+  }
   int news[2];
   for (int k = 0; k < 2; k++) {   // six slow right answers (the step stays put): on 0, then on +1
     setUp(s, 4, H); s.step = (int8_t)k;
-    for (int n = 1; n <= 2; n++) grade(s, cardOf(4, n), HARD, H - 1);   // something to practise between new ones
+    for (int n = 2; n <= 3; n++) grade(s, cardOf(4, n), HARD, H - 1);   // something to practise between new ones
     for (int c = 0; c < cardOf(4, 1); c++) s.dueOf(c) = H + 30;   // and nothing else due
     build(r, s, H);
     news[k] = 0;
@@ -223,7 +250,7 @@ static void jumps() {
     answer(r, s, true, FAST, H);
   }
   CHECK(r.jumped && r.leveledUp && s.jumps == 1 && known(s, 4) == FACTS && s.level == 5);
-  for (int n = 1; n <= FACTS; n++) {   // back over the next days, so a lucky streak is soon found out
+  for (int n = 2; n <= FACTS; n++) {   // back over the next days, so a lucky streak is soon found out
     const int c = cardOf(4, n);
     CHECK(s.dueOf(c) > H + 1 && s.dueOf(c) <= H + 8 && !isDue(s, c, H));
   }
@@ -234,7 +261,7 @@ static void jumps() {
   build(r, s, H);
   answer(r, s, true, FAST, H);
   answer(r, s, false, FAST, H);
-  CHECK(probeCard(s) < 0 && s.step == 1 && !r.jumped && known(s, 4) == 0);
+  CHECK(probeCard(s) < 0 && s.step == 1 && !r.jumped && known(s, 4) == 1);
 }
 // A slow probe learned later the usual way (box 2 again) still never counts toward a jump; a table under way is never
 // probed at all.
@@ -248,11 +275,11 @@ static void noJump() {
   grade(s, cardOf(4, PROBE_FROM), EASY, H + 1);
   CHECK(s.boxOf(cardOf(4, PROBE_FROM)) == 2 && probeCard(s) < 0 && !jump(s, cardOf(4, PROBE_FROM), H + 1));
   setUp(s, 4, H);   // a table under way is never probed: the next untouched one is
-  grade(s, cardOf(4, 1), EASY, H);
+  grade(s, cardOf(4, 2), EASY, H);
   CHECK(probeCard(s) == cardOf(5, PROBE_FROM));
 }
 
-// A missed card comes back AGAIN_AFTER cards later, a slow one SLOW_AFTER later; once each, five at most a round.
+// A missed card comes back AGAIN_AFTER cards later; once each, five at most a round. A slow right one does not.
 static void putBack() {
   Save s;
   Round r;
@@ -263,30 +290,24 @@ static void putBack() {
   for (int i = 0; i < AGAIN_AFTER; i++) { CHECK(r.current() != first && !r.redo[r.at]); answer(r, s, true, FAST, H); }
   CHECK(r.current() == first && r.redo[r.at] && r.number() == 1 + AGAIN_AFTER && r.wrong == 1);   // "One more try"
   answer(r, s, false, FAST, H);   // missed again: not put back twice
-  const int slow = r.current(), left = ROUND - r.dealt;   // a short round's own cards may run out sooner
-  answer(r, s, true, SLOW, H);
-  int later = 0;
-  while (r.current() != slow && later <= SLOW_AFTER) { answer(r, s, true, FAST, H); later++; }
-  CHECK(later == std::min(left, SLOW_AFTER));
-  CHECK(r.redo[r.at]);
-  while (!r.done()) answer(r, s, true, FAST, H);
-  CHECK(r.n == ROUND + 2 && r.base == ROUND && r.wrong == 2 && s.boxOf(first) == 1 && s.dueOf(first) == H + 1);
+  while (!r.done()) { CHECK(!r.redo[r.at]); answer(r, s, true, SLOW, H); }
+  CHECK(r.n == ROUND + 1 && r.base == ROUND && r.wrong == 2 && s.boxOf(first) == 1 && s.dueOf(first) == H + 1);
   build(r, s, H);   // an all-missed round grows by AGAIN_ROOM cards at most
   while (!r.done()) answer(r, s, false, FAST, H);
   CHECK(r.n == MAX_QUEUE && r.wrong == MAX_QUEUE);
 }
 
-// Division: a known multiplication opens its two divisions (fact families, 1x last), once the kid is on DIV_FROM_LEVEL.
+// Division: a known multiplication opens its two divisions (fact families, none with a 1), once the kid is on DIV_FROM_LEVEL.
 static void division() {
   CHECK(answerOf(divOf(8, 7)) == 7 && dividendOf(divOf(8, 7)) == 56 && isDiv(divOf(8, 7)) && !isDiv(cardOf(10, 10)));
-  CHECK(divisorOf(divOf(10, 10)) == 10 && quotientOf(divOf(2, 1)) == 1 && divOf(10, 10) == ALL - 1);
+  CHECK(divisorOf(divOf(10, 10)) == 10 && divOf(10, 10) == ALL - 1);
   Save s;
   bool taken[ALL] = {};
   setUp(s, 3, H);   // a younger kid: 1x and 2x known, but division waits for 4x
   CHECK(nextDivision(s, taken) < 0);
   setUp(s, 4, H);
-  const int order[] = {divOf(2, 1), divOf(2, 2), divOf(2, 3), divOf(3, 2), divOf(2, 4), divOf(4, 2)};
-  for (int c : order) { CHECK(nextDivision(s, taken) == c); taken[c] = true; }   // 2 / 2, 4 / 2, 6 / 2, 6 / 3, 8 / 2, 8 / 4
+  const int order[] = {divOf(2, 2), divOf(2, 3), divOf(3, 2), divOf(2, 4), divOf(4, 2), divOf(2, 5)};
+  for (int c : order) { CHECK(nextDivision(s, taken) == c); taken[c] = true; }   // 4 / 2, 6 / 2, 6 / 3, 8 / 2, 8 / 4, 10 / 2
   memset(taken, 0, sizeof taken);
   for (int c = CARDS; c < ALL; c++) if (c != divOf(4, 7) && c != divOf(7, 4)) s.boxOf(c) = KNOWN_BOX;
   CHECK(nextDivision(s, taken) < 0);   // 28 / 4 and 28 / 7 wait for 4x7
@@ -299,12 +320,12 @@ static void division() {
   CHECK(s.boxOf(c) == MASTER_BOX && s.level == 4 && learningOf(s, true) == 0);
   // Divisions take about a third of the set: two multiplications being learned and no division, so a division first.
   setUp(s, 4, H);
-  grade(s, cardOf(4, 1), HARD, H);
   grade(s, cardOf(4, 2), HARD, H);
+  grade(s, cardOf(4, 3), HARD, H);
   Round r;
-  CHECK(newCard(r, s) == divOf(2, 1));
-  grade(s, divOf(2, 1), HARD, H);
-  CHECK(newCard(r, s) == cardOf(4, 3));
+  CHECK(newCard(r, s, H) == divOf(2, 2));
+  grade(s, divOf(2, 2), HARD, H);
+  CHECK(newCard(r, s, H) == cardOf(4, 4));
 }
 
 // The fast round: known facts with a 6, 8 or 9 in them whose last answer was slow; offered once three are, and dealt
@@ -320,16 +341,16 @@ static void fastOffer(Save& s) {
   grade(s, cardOf(4, 9), HARD, H);
   grade(s, cardOf(5, 6), EASY, H);   // due and fast: not slow
   CHECK(slowFact(s, cardOf(6, 7)) && slowFact(s, cardOf(4, 9)) && !slowFact(s, cardOf(3, 4)) && !slowFact(s, cardOf(5, 6)));
-  CHECK(!slowFact(s, cardOf(1, 8)) && !offersFast(s));   // known from the start, never answered; two slow are not enough
-  grade(s, cardOf(8, 1), WRONG, H);   // missed: learning again, not in the pool
-  CHECK(!fastPool(s, cardOf(8, 1)) && !offersFast(s));
+  CHECK(!slowFact(s, cardOf(3, 8)) && !fastPool(s, cardOf(1, 8)) && !fastPool(s, cardOf(8, 1)) && !offersFast(s));   // known from the start, never answered; two slow are not enough
+  grade(s, cardOf(5, 8), WRONG, H);   // missed: learning again, not in the pool
+  CHECK(!fastPool(s, cardOf(5, 8)) && !offersFast(s));
   grade(s, cardOf(9, 2), HARD, H);   // 9 x 2: not known yet
   grade(s, cardOf(2, 8), HARD, H);
   CHECK(offersFast(s));
   Save few;   // three slow, but too few known facts of 6x, 8x and 9x for a round of eight
-  setUp(few, 2, H);
+  setUp(few, 3, H);
   const int hard[] = {6, 8, 9};
-  for (int n : hard) grade(few, cardOf(1, n), HARD, H);
+  for (int n : hard) grade(few, cardOf(2, n), HARD, H);
   CHECK(!offersFast(few));
 }
 
@@ -366,11 +387,53 @@ static void fastSlower(const Save& s) {
   CHECK(!r.newBest && again.bestFast == s.bestFast && r.was == s.bestFast);
   CHECK(noteFast(again, 20949) && again.bestFast == 209 && !noteFast(again, 20950) && noteFast(again, 1) && again.bestFast == 1);
 }
-// A missed 1 x n or n x 1 shows its groups of dots; a right pick, any other fact or a division does not.
-static void onesPicture() {
-  CHECK(showsOnes(cardOf(1, 4), false) && showsOnes(cardOf(4, 1), false) && showsOnes(cardOf(1, 1), false));
-  CHECK(!showsOnes(cardOf(1, 4), true) && !showsOnes(cardOf(2, 4), false) && !showsOnes(divOf(4, 1), false));
-  CHECK(!showsOnes(divOf(2, 1), false));
+// ---- no card with a 1
+// Deals and answers `cards` cards, in rounds (n == 0) or warm-ups of n cards, and says whether any had a 1 in it.
+static bool dealsOnes(Save& s, int cards, int n, uint32_t seed) {
+  bool ones = false;
+  Sitting sitting;
+  int32_t half = H;
+  for (int k = 0; k < cards; half++) {
+    clampDue(s, half);
+    for (int i = 0; i < (n ? 8 : 1) && k < cards; i++) {
+      Round r;
+      if (n) buildShort(r, s, half, n, sitting); else build(r, s, half);
+      CHECK(!r.done());
+      for (; !r.done(); k++) {
+        ones |= hasOne(r.current());
+        answer(r, s, nextRand(seed) % 100 < 85, 1000 + nextRand(seed) % 5000, half);
+      }
+    }
+  }
+  return ones;
+}
+static void noOnes() {
+  CHECK(hasOne(cardOf(1, 7)) && hasOne(cardOf(7, 1)) && hasOne(divOf(7, 1)) && !hasOne(cardOf(2, 2)) && !hasOne(divOf(10, 10)));
+  for (int age = 0; age <= 18; age++)
+    for (int n = 0; n <= 1; n++) {
+      Save s;
+      setUp(s, startTable(age), H);
+      CHECK(s.level >= LOWEST_TABLE && !dealsOnes(s, 200, n, 7 + (uint32_t)age));
+    }
+  Save s; Round r;
+  setUp(s, 7, H);
+  for (uint32_t seed = 1; seed < 200; seed++) {
+    buildFast(r, s, seed);
+    for (int i = 0; i < r.n; i++) CHECK(!hasOne(r.card[i]));
+  }
+}
+// Whatever an old deck holds on its cards with a 1 (met, missed, due), they are not dealt, take no place among the facts
+// being learned, and do not hold the level.
+static void oldOnes() {
+  Save s;
+  s = Save{};
+  s.level = s.start = 1;   // as a five-year-old's deck was: on 1x, part of it missed
+  for (int n = 1; n <= WORKING_SET; n++) { s.boxOf(cardOf(1, n)) = 1; s.dueOf(cardOf(1, n)) = H; }
+  CHECK(learning(s) == 0 && newLevel(s) && s.level == 2);
+  CHECK(!dealsOnes(s, 200, 0, 5));
+  setUp(s, 3, H);   // 3x known but for 3 x 1
+  for (int n = 2; n <= FACTS; n++) s.boxOf(cardOf(3, n)) = MASTER_BOX;
+  CHECK(newLevel(s) && s.level == 4);
 }
 
 // ---- the save
@@ -526,6 +589,26 @@ static void fastBestSaved() {
   const void* data; size_t len;
   CHECK(g.takeSave(&data, &len, true) && storedVersion(data, len) == SAVE_VERSION && g.save().bestFast == 0);
 }
+// A packed deck from before, on table 1: the game goes on from table 2, keeps everything else, and stores it so.
+static void tableOneMoves() {
+  Save s{};
+  s.level = 1;
+  grade(s, cardOf(1, 3), EASY, H - 2); grade(s, cardOf(1, 4), WRONG, H - 1); grade(s, cardOf(2, 3), HARD, H - 1);
+  s.level = s.start = 1;
+  seal(s);
+  uint8_t blob[sizeof(Save)];
+  const size_t n = pack(s, blob, sizeof blob);
+  Game g;
+  Profile kid = {1, "Kid", 0, 5, 0};
+  SaveSlot slot = {blob, n};
+  AppEnter e = {&kid, &kid, &slot, 1, NOW, ms, true};
+  uint32_t wallet = 0;
+  e.stars = &wallet;
+  g.enter(e);
+  Save want = s; want.level = 2; seal(want);
+  const void* data; size_t len; Save back;
+  CHECK(g.takeSave(&data, &len, true) && loadBlob(data, len, back) && !memcmp(&back, &want, sizeof want));
+}
 // One bit wrong anywhere, or a byte short or long: not read.
 static void damagedPacked() {
   Save deck, back;
@@ -650,12 +733,13 @@ static void answerRight(Game& g) {   // turn the card and pick the right answer
 static void warmup() {
   Save s; Round r;
   setUp(s, 4, H);
-  buildShort(r, s, H, 1);
+  Sitting sitting;
+  buildShort(r, s, H, 1, sitting);
   const int c = r.current();
   for (int i = 0; i < 2 * MAX_QUEUE; i++) answer(r, s, false, FAST, H);   // however many misses: the same card
   CHECK(!r.done() && r.current() == c && r.redo[0] && r.n == 1);
   answer(r, s, true, 60000, H);   // right but slow is right
-  CHECK(r.done() && r.n == 1 && s.answers == 2 * MAX_QUEUE + 1);
+  CHECK(r.done() && r.n == 1 && s.answers == 1);
   Game g;
   Profile zak = {2, "Zak", 0, 6, 0};
   SaveSlot none = {nullptr, 0};
@@ -670,14 +754,153 @@ static void warmup() {
     settle(g, 5);
     g.debugCmd(i < 2 ? "wrong" : "right");
     CHECK(g.quizState() == (i < 2 ? App::QUIZ_ASKING : App::QUIZ_ANSWERED));
-    settle(g, 130);   // past a miss's second in red and 3.5 s of dots
+    settle(g, 65);   // past a miss's two seconds
   }
-  CHECK(g.save().answers == 3 && g.quizState() == App::QUIZ_OVER && !g.wantsHome());
+  CHECK(g.save().answers == 1 && g.quizState() == App::QUIZ_OVER && !g.wantsHome());
   Game h;
   h.enter(e);
   settle(h);
   tapBox(h, 80, 12);   // the house answers nothing
   CHECK(h.wantsHome() && h.quizState() == App::QUIZ_ASKING && h.save().answers == 0);
+}
+// New facts keep a round's rhythm across warm-ups of one card: one in three at step 0, every other at +1, never at -1.
+static void warmupRhythm() {
+  const int want[3] = {0, 4, 6};
+  for (int step = -1; step <= 1; step++) {
+    Save s; int news = 0;
+    Sitting sitting;
+    setUp(s, 4, H); s.step = (int8_t)step;
+    for (int i = 0; i < 12; i++) {
+      Round r;
+      buildShort(r, s, H, 1, sitting);
+      news += isNew(s, r.current(), H);
+      if (isNew(s, r.current(), H)) answer(r, s, false, SLOW, H);   // a first miss: asked again, still one card
+      answer(r, s, true, SLOW, H);   // slow: from 0 up the step stays put
+      if (step < 0) { s.step = (int8_t)step; s.streak = 0; }
+    }
+    CHECK(s.step == step && news == want[step + 1]);
+  }
+}
+// Thirty warm-ups in one sitting, with misses or none, on any table: a card comes back only after WARMUP_APART others.
+static void warmupVaries() {
+  for (int table = LOWEST_TABLE; table <= TABLES; table++)
+    for (int miss = 0; miss <= 5; miss++) {
+      Save s;
+      setUp(s, table, H);
+      Sitting sitting;
+      for (int i = 0; i < 30; i++) {
+        Round r;
+        buildShort(r, s, H, 1, sitting);
+        const int c = r.current();
+        CHECK(!r.done() && std::count(sitting.recent, sitting.recent + WARMUP_APART, c) == 0);
+        if (miss && i % miss == 0) answer(r, s, false, FAST, H);
+        answer(r, s, true, i % 4 ? FAST : SLOW, H);
+        CHECK(r.done());
+      }
+    }
+}
+// Kids who only ever meet the cards between rounds, ten a day, 85% right, a fact still being learned a little slower
+// than a known one: most are past the table they started on within 100 cards.
+static bool warmupKidMoves(uint32_t rand) {
+  Save s;
+  setUp(s, startTable(6), H);
+  const int from = s.level;
+  Sitting sitting;
+  for (int n = 0; n < 100; n++) {
+    const int32_t half = H + n / 5;
+    Round r;
+    buildShort(r, s, half, 1, sitting);
+    const int c = r.current();
+    float spread = -2;   // the sum of four in 0..1, less its mean: near enough a bell
+    for (int i = 0; i < 4; i++) spread += (float)(nextRand(rand) % 1000) / 1000;
+    const float ms = 4000 * sizeOf(c) * expf(0.6f * spread) * (s.boxOf(c) < MASTER_BOX ? 1.3f : 1.0f);
+    answer(r, s, nextRand(rand) % 100 < 85, (uint32_t)ms, half);
+    while (!r.done()) answer(r, s, true, (uint32_t)ms, half);
+  }
+  return s.level > from;
+}
+// A kid who is right 85% of the time but takes about 8 s, on cards between rounds only: how many facts 36 cards bring.
+static int slowKidMeets(uint32_t rand) {
+  Save s; Sitting sitting;
+  bool met[ALL] = {};
+  setUp(s, startTable(6), H);
+  for (int n = 0; n < 36; n++) {
+    Round r;
+    buildShort(r, s, H, 1, sitting);
+    met[r.current()] = true;
+    const uint32_t ms = 7000 + nextRand(rand) % 2000;
+    answer(r, s, nextRand(rand) % 100 < 85, ms, H);
+    while (!r.done()) answer(r, s, true, ms, H);
+  }
+  return (int)std::count(met, met + ALL, true);
+}
+static void slowKidGoesOn() {
+  int enough = 0;
+  for (uint32_t kid = 1; kid <= 400; kid++) enough += slowKidMeets(kid * 7919) >= 9;
+  printf("times cards: %d of 400 slow kids meet 9 facts or more in 36 cards between rounds\n", enough);
+  CHECK(enough > 340);
+}
+// A fact right three times this sitting, however slowly, leaves its place among the six until it is due; a miss takes
+// it back, and a card asked again at once does not count.
+static void factRests() {
+  Save s; Sitting sitting; Round r;
+  setUp(s, 2, H);
+  for (int n = 2; n <= WORKING_SET + 1; n++) grade(s, cardOf(2, n), HARD, H);
+  const int c = cardOf(2, 2);
+  auto ask = [&](bool right, int32_t now) {
+    build(r, s, now, &sitting);
+    r.card[0] = (uint8_t)c;
+    answer(r, s, right, SLOW, now);
+  };
+  for (int i = 0; i < RESTS_AFTER; i++) { CHECK(!rests(r, s, c, H) && newCard(r, s, H) < 0); ask(true, H); }
+  CHECK(rests(r, s, c, H) && !rests(r, s, c, H + 1) && s.boxOf(c) == 1);   // still being learned
+  build(r, s, H, &sitting);
+  CHECK(newCard(r, s, H) == cardOf(2, 8) && r.current() != c);
+  ask(false, H);
+  CHECK(!rests(r, s, c, H));
+  for (int i = 0; i < RESTS_AFTER; i++) ask(true, H);
+  ask(true, H + 1);   // the next half-day counts anew
+  CHECK(!rests(r, s, c, H + 1) && sitting.right[c] == 1);
+  sitting = Sitting{};
+  buildShort(r, s, H, 1, sitting);
+  const int w = r.current();
+  answer(r, s, false, FAST, H);
+  answer(r, s, true, SLOW, H);
+  CHECK(r.done() && sitting.right[w] == 0 && sitting.recent[0] == w);
+}
+// Two kids who take turns, a card each: neither's last cards nor right answers are lost to the other's.
+static void kidsTakeTurns() {
+  Game g;
+  Profile kids[2] = {{0, "Pim", 0, 6, 0}, {1, "Oki", 0, 6, 0}};
+  uint8_t blob[2][sizeof(Save)]; size_t len[2] = {};
+  int last[2][WARMUP_APART] = {};
+  bool met[ALL] = {};
+  for (int turn = 0; turn < 72; turn++) {
+    const int k = turn % 2;
+    SaveSlot slot = {len[k] ? blob[k] : nullptr, len[k]};
+    AppEnter e = {&kids[k], &kids[k], &slot, 1, NOW, ms, true};
+    e.warmup = 1;
+    g.enter(e);
+    settle(g);
+    const int c = g.round().current();
+    CHECK(on(g, "cards_ask") && std::count(last[k], last[k] + WARMUP_APART, c) == 0);
+    std::copy_backward(last[k], last[k] + WARMUP_APART - 1, last[k] + WARMUP_APART);
+    last[k][0] = c;
+    if (!k) met[c] = true;
+    tapBox(g, 80, 117);
+    settle(g, 9 * 30);   // slow
+    g.debugCmd("right");
+    const void* data; size_t n;
+    CHECK(g.takeSave(&data, &n, true) && n <= sizeof blob[k]);
+    memcpy(blob[k], data, n); len[k] = n;
+  }
+  CHECK(std::count(met, met + ALL, true) >= 9);
+}
+static void warmupMovesUp() {
+  int moved = 0;
+  for (uint32_t kid = 1; kid <= 400; kid++) moved += warmupKidMoves(kid * 7919);
+  printf("times cards: %d of 400 warm-up-only kids moved up a table within 100 cards\n", moved);
+  CHECK(moved > 220);
 }
 // A kid still tapping as the round ends turns no card and picks no answer, however long it goes on; a rest, then a tap, does. The house
 // needs no rest.
@@ -730,7 +953,7 @@ static void pages() {
   CHECK(on(g, "cards_answer"));
   for (int i = 0; i < 6; i++) tapBox(g, 52, 74);   // taps while it shows do nothing
   CHECK(g.save().answers == 1);
-  settle(g, 85);   // the first card is an easy win, a 1x fact: its miss shows in red, then as groups of dots, for 4.5 s in all
+  settle(g, 20);
   CHECK(on(g, "cards_ask"));
   for (int i = 1; i < ROUND + 1; i++) answerRight(g);   // the rest, and the missed card's second look
   CHECK(on(g, "cards_done") && g.save().answers == ROUND + 1 && g.save().step >= 1);
@@ -754,7 +977,7 @@ static void pages() {
   holdTitle(g);
   g.debugCmd("level7");
   CHECK(g.save().level == 7 && g.save().answers == 0);
-  g.debugCmd("card150");
+  g.debugCmd("card153");
   CHECK(on(g, "cards_ask"));
   // Back again: the saved deck, not a new one.
   SaveSlot slot = {saved, savedLen};
@@ -764,8 +987,7 @@ static void pages() {
   g.debugPrint();
 }
 
-// The pages of a fast round: offered beside Go! once facts are slow, its running time, the done page's time, and a
-// missed 1x fact held long enough to see its dots.
+// The pages of a fast round: offered beside Go! once facts are slow, its running time and the done page's time.
 static void fastPages() {
   Game g;
   Profile kid = {1, "Kid", 0, 8, 0};
@@ -792,21 +1014,6 @@ static void fastPages() {
   CHECK(on(g, "cards_ask"));
   for (int i = 0; i < FAST_ROUND; i++) answerRight(g);
   CHECK(on(g, "cards_done") && wallet > paid);
-  // A missed 1x fact: still showing its dots after the usual 2 s, gone after 4.5 s
-  const int ones[] = {cardOf(1, 4), cardOf(4, 1)};
-  for (int c : ones) {
-    char cmd[16];
-    snprintf(cmd, sizeof cmd, "card%d", c);
-    g.debugCmd(cmd);
-    settle(g);
-    tapBox(g, 80, 70);
-    settle(g, 5);
-    g.debugCmd("wrong");
-    settle(g, 60);
-    CHECK(on(g, "cards_answer"));
-    settle(g, 60);
-    CHECK(on(g, "cards_ask"));   // its second look
-  }
   g.debugCmd("card13");   // 2 x 4 missed: the usual two seconds
   settle(g);
   tapBox(g, 80, 70);
@@ -826,6 +1033,7 @@ int main() {
   options();
   nearMisses();
   staircase();
+  firstTimer();
   rounds();
   steps();
   jumps();
@@ -833,15 +1041,20 @@ int main() {
   putBack();
   division();
   fastRounds();
-  onesPicture();
+  noOnes();
+  oldOnes();
   saves();
   fastBestSaved();
   fieldDecksMove();
+  tableOneMoves();
   damagedPacked();
   anyDeckPacks();
   playedDecksPack();
   unreadableDeckKept();
   warmup();
+  warmupRhythm();
+  warmupVaries();
+  warmupMovesUp(); factRests(); kidsTakeTurns(); slowKidGoesOn();
   warmupWaitsForCalm();
   pages();
   fastPages();

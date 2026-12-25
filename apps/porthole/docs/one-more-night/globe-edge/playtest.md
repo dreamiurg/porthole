@@ -41,3 +41,16 @@ presses it.
 Two changes came after this play: that hint, and the top button, which on the console now stays lit and counts for a
 slip of up to 8 px, as every other button does. The native tests cover both, the picture above shows the hint, and
 there was no third play.
+
+## Back from the town map: Ezra (invented), 7
+
+**Ready.** A fresh player went back from every page up to the first ones in Iceland, and on again. Until Akureyri a
+finished page now opens as it was left; it used to say "You've done this part" over a street still to come.
+
+![Before on top, after below](map-back.png)
+
+| Finding | Answer |
+| --- | --- |
+| The finished globe opened on Portugal | It opens on Iceland now, on the console as in the browser |
+| Going all the way back to the title, "Continue" opens page 1, not the furthest page | Older, not part of this change |
+| After Jón is found the map still asks "Where do we meet Jón?" | Kept: it is the page as it was |

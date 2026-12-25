@@ -102,16 +102,20 @@ between sessions. What changed, and why (the rules in full are in `games/times-c
 | Recall first, then pick one of four (the answers appear only after the tap) | Retrieval beats recognition; a pick makes the grade checkable | Karpicke, Blunt, Smith 2016 |
 | A pick is graded by right or wrong and the time, against the kid's own usual time | Fast and right means retrieved, slow and right means counted | Mettler, Massey, Kellman 2016 (ARTS); Maris, van der Maas 2012 (Math Garden) |
 | The usual time is a weighted mean and spread of log time (weight 0.1), each answer clipped to 2.5 spreads; Easy under mean + one spread, 3 to 8 s | Response times are lognormal; one distracted answer must not move the norm; kids get quicker | van der Linden 2006 |
-| Larger facts get more time (× 1, × 2, × 5, × 10, squares 0.8; 6..9 × 6..9 and divisions 1.25) | The problem-size effect | Zbrodoff, Logan 2005 |
+| Larger facts get more time (× 2, × 5, × 10, squares 0.8; 6..9 × 6..9 and divisions 1.25) | The problem-size effect | Zbrodoff, Logan 2005 |
 | No countdown shown, nothing taken for being slow | Time pressure changes children's strategy choice | Caviola et al. 2017 |
 | Except the fast round (2026-11-27): a kid's own pick, only on known facts of 6, 8 and 9 that are still slow; its time and best shown, nothing taken for being slow | The telemetry showed an 8-year-old at 7 to 10 s on those tables and fast on the rest; a timed round builds fluency. Kept to facts already known, so the counting strategies a clock pushes out are not the ones being learned | Caviola et al. 2017 is why it stays opt-in |
 | Half-day steps: box 1 waits a half, box 2 a day; known only after a later day | Kids play once or twice a day; consolidation needs sleep (principle 6) | Leitner; Dunlosky et al. 2013 |
-| A miss comes back 3 cards later, a slow answer 5 later | Harder items return sooner | ARTS |
-| A step −2..+2 moves card by card: two fast right up, a miss down | About 85% right, inside the session | Levitt 1971; Wilson et al. 2019 |
+| A miss comes back 3 cards later; a slow right answer does not (2026-12-25: it did, 5 later, under the words a miss gets) | Harder items return sooner; slow and right is right | ARTS |
+| At most six facts learned at once; one right three times in a sitting, at any speed, leaves its place until it is due (2026-12-25) | A slow kid was held on the same six facts all sitting. Known still takes fast answers on two days | In simulation (85% right, 8 s a card, 36 cards) 11 facts met instead of 6; after two right 13, after four 9 |
+| A step −2..+2 moves card by card: two fast right up, a miss down; below 0 two right at any speed (2026-12-25) | About 85% right, inside the session | Levitt 1971; Wilson et al. 2019 |
 | At +2, three fast right first answers on a new table's × 6, × 7, × 8 skip the table (rechecked over the next days) | A kid who knows a table should not drill it fact by fact | Math Garden's adaptive start |
 | A fact-level threshold was not used | Too few answers per fact, and a slow fact would become its own norm | |
 
 The level only moves up: a known fact missed again is learned again, but the home page does not drop back a table.
+
+2026-12-25: cards with a 1 in them are no longer dealt, and warm-ups bring new facts at a round's rhythm. The deck still
+holds 190 cards; 28 of them (1 × n, n × 1, n ÷ n) count as known. Why: `docs/times-cards/design.md`.
 
 ## Work split
 

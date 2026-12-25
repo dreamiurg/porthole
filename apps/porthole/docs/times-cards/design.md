@@ -13,10 +13,14 @@ Times tables a few minutes a day. The learning research and the choice of mechan
   tell a slow, correct kid they are failing.
 - **Time is measured and never shown**, except in the fast round, which the kid chooses. That round exists because
   some facts stay correct but slow for weeks, still being worked out instead of known.
-- **A missed 1 x n shows the dots.** Those misses are about what the sign means, not about memory.
+- **No card has a 1 in it.** 1 × 7, 7 × 1, 7 ÷ 1 and 7 ÷ 7 came up far too often and teach nothing. They
+  count as known, so the lowest table is 2. Their places in the save stay, because a deck is never re-laid.
 
 ## What comes next
 
+- **A slow right answer is right.** It never comes back as "One more try". Two in a row end the easy spell after a
+  miss, and three to the same fact in one sitting make room for a new one. Before this, a kid who took their time saw
+  the same six facts for as long as they played.
 - **A missed card comes back in a few cards, then the next half-day.** Half-days, because kids play twice a day and a
   whole day was too long for a new fact.
 - **Known takes fast answers on two separate days.** Cramming in one sitting does not count.
@@ -24,13 +28,17 @@ Times tables a few minutes a day. The learning research and the choice of mechan
 - **A kid who is clearly ahead is tested on the next table's hardest facts** and can skip it. The skipped facts come
   back soon, so a lucky guess is found out.
 - **Division opens as each multiplication becomes known**, taught as the same fact family.
-- **A round is eight cards.** Ten felt long.
+- **A round is eight cards.** Ten felt long. A kid just starting on 2× has no known facts to fill it with, so the few
+  new ones come round a second time.
 - **The level never goes down.** A forgotten fact is learned again quietly.
 
 ## Rewards and the warm-up
 
 Every finished round pays the same stars, whatever was missed. The warm-up between other games is one card, repeated
-until right. It appears only after the finger has rested, because kids are still tapping when a round ends.
+until right. New facts come in it as often as in a round, counted from one warm-up to the next, and a card comes back
+only after five others. Dealt as a round of its own, each warm-up began from nothing: it asked the same least known
+fact every time, and brought a new one only after a run of fast answers, so a kid who met the cards only here stayed
+on their first table. It appears only after the finger has rested, because kids are still tapping when a round ends.
 
 ## The save
 

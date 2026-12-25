@@ -20,7 +20,6 @@ constexpr uint16_t DESK = rgb(0xaebdf2), SHADOW = rgb(0x8796d6), CARD = rgb(0xff
                    MARGIN = rgb(0xf09090), INK = rgb(0x2a2d4f), SOFT = rgb(0x3f4370), WHITE = rgb(0xffffff);
 constexpr uint16_t GREEN = rgb(0x23804a), AMBER = rgb(0xa65a00), RED = rgb(0xc43c34);   // white text reads on each
 constexpr uint32_t RIGHT_MS = 600, WRONG_MS = 2000;   // how long a pick shows before the next card: a miss shows the right answer
-constexpr uint32_t MARK_MS = 1000, ONES_MS = 3500;   // a missed 1 x n or n x 1: the pick in red, then long enough to see its groups of dots
 
 // Hit boxes are logical (160 px across, like every game); everything is drawn at 3x.
 constexpr ui::Box HOME = {68, 0, 25, 25};            // the shell's sign (ui::sign565), the way back on every page
@@ -74,6 +73,7 @@ void Game::enter(const AppEnter& e) {
   book_ = e.book ? e.book : &own_;
   news_ = e.news;
   save_ = Save{};
+  sitting_ = &sittings_[e.who->id % MAX_PROFILES];
   bool loaded = false;
   // Only this kid's deck. One this build cannot read (a newer build's after a rollback, or damaged) starts a fresh
   // deck on screen, but opening the game must not be what wipes it from storage: nothing is written until the kid
@@ -85,6 +85,7 @@ void Game::enter(const AppEnter& e) {
       keep_ = !loaded;
     }
   if (!loaded || !save_.level) { setUp(save_, startTable(e.who->age), half()); dirty_ = true; }
+  if (newLevel(save_)) dirty_ = true;   // an older deck still on 1x, or held on its table only by that table's x 1
   // The engine's times facts start where this deck stands: its level is known, so no calibration (os/api/skills.h).
   skills::seed(*book_, skills::TIMES_FACTS, save_.level, true);
   clampDue(save_, half());
@@ -93,7 +94,7 @@ void Game::enter(const AppEnter& e) {
   picked_ = -1;
   warmup_ = e.warmup;
   if (!warmup_) { if (e.demo) deal(false); else go(P_HOME); return; }   // demo mode: the first card, no deck page
-  buildShort(round_, save_, half(), warmup_);
+  buildShort(round_, save_, half(), warmup_, *sitting_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_HOME : P_ASK);   // nothing to deal: over at once (quizState)
 }
@@ -111,8 +112,8 @@ void Game::go(Page p) {
 }
 
 void Game::deal(bool fast) {
-  if (fast) buildFast(round_, save_, ms_ * 2654435761u ^ save_.answers);
-  else build(round_, save_, half());
+  if (fast) buildFast(round_, save_, ms_ * 2654435761u ^ save_.answers, sitting_);
+  else build(round_, save_, half(), sitting_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_DONE : P_ASK);
 }
@@ -162,7 +163,7 @@ void Game::updateAnswer() {
   if (picked_ < 0) {
     for (int i = 0; i < OPTIONS; i++)
       if (ui::clicked(in_, CHOICE[i])) { pick(i); return; }
-  } else if (ms_ - pickedMs_ >= (picked_ == right_ ? RIGHT_MS : showsOnes(face_, false) ? MARK_MS + ONES_MS : WRONG_MS)) {
+  } else if (ms_ - pickedMs_ >= (picked_ == right_ ? RIGHT_MS : WRONG_MS)) {
     go(round_.done() ? P_DONE : P_ASK);
   }
 }
@@ -216,8 +217,8 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
 // A dot per fact of the kid's table: green known, amber learning, pale new.
 static void dots(const Save& s, int cx, int y) {
   for (int n = 1; n <= FACTS; n++) {
-    const uint8_t b = s.boxOf(cardOf(s.level, n));
-    canvas::disc(cx + (n * 2 - FACTS - 1) * 12, y, 9, b >= MASTER_BOX ? GREEN : b ? AMBER : RULE);
+    const int c = cardOf(s.level, n);
+    canvas::disc(cx + (n * 2 - FACTS - 1) * 12, y, 9, isKnown(s, c) ? GREEN : s.boxOf(c) ? AMBER : RULE);
   }
 }
 
@@ -320,15 +321,11 @@ void Game::draw() const {
   centered(FONT28, "Say it out loud, then tap!", 240, 352, SOFT);
 }
 
-// The groups of dots, once a miss on a 1 x n has shown which answer was picked and which is right.
-bool Game::onesUp() const { return picked_ >= 0 && showsOnes(face_, picked_ == right_) && ms_ - pickedMs_ >= MARK_MS; }
-
 // The card turned: the fact, and four answers to pick from. Once picked, the right one turns green, and a wrong pick red.
 void Game::drawAnswer() const {
   char s[24];
   heading(faceNumber_, faceRedo_);
   indexCard(px(ANSWER_CARD));
-  if (onesUp()) { drawOnes(); return; }
   fact(s, sizeof s, face_, true);
   centered(FONT40, s, 240, 146, INK);
   for (int i = 0; i < OPTIONS; i++) {
@@ -351,31 +348,10 @@ void Game::heading(int number, bool redo) const {
   centered(FONT28, s, 240, 88, SOFT);   // under the sign, over the card
 }
 
-// A missed 1 x n or n x 1, drawn as what it means: "1 group of 4" (one box of four dots) or "4 groups of 1" (four
-// boxes of one dot), under the fact with its answer.
-void Game::drawOnes() const {
-  const int a = tableOf(face_), b = factorOf(face_);
-  char s[32];
-  fact(s, sizeof s, face_, true);
-  snprintf(s + strlen(s), sizeof s - strlen(s), " %d", a * b);
-  centered(FONT40, s, 240, 146, INK);
-  const bool one = a == 1;   // 1 x b: one group of b; a x 1: a groups of one
-  snprintf(s, sizeof s, one ? "1 group of %d" : "%d groups of 1", one ? b : a);
-  centered(FONT28, s, 240, 194, GREEN);
-  const int n = one ? b : a, cols = n < 5 ? n : 5, rows = (n + 4) / 5, pitch = one ? 32 : 50;
-  const int x0 = 240 - cols * pitch / 2, y0 = 288 - rows * pitch / 2;   // five to a row, centred under the words
-  if (one) canvas::roundBox({x0 - 8, y0 - 8, x0 + cols * pitch + 8, y0 + rows * pitch + 8}, 16, DESK);
-  for (int i = 0; i < n; i++) {
-    const int cx = x0 + i % 5 * pitch + pitch / 2, cy = y0 + i / 5 * pitch + pitch / 2;
-    if (!one) canvas::roundBox({cx - 20, cy - 20, cx + 20, cy + 20}, 12, DESK);
-    canvas::disc(cx, cy, 11, GREEN);
-  }
-}
-
 void Game::render() {
   // Repaint only when what the page shows changed: the page, its card, the round's place and a button under the finger.
   struct Look { uint8_t page, card, level, at, n, held; int8_t picked; uint8_t fast; uint32_t secs; } look = {
-      page_, 0, save_.level, (uint8_t)round_.at, (uint8_t)round_.n, 0, (int8_t)(onesUp() ? OPTIONS : picked_), offersFast(save_), 0};   // picked: OPTIONS once the dots are up
+      page_, 0, save_.level, (uint8_t)round_.at, (uint8_t)round_.n, 0, (int8_t)picked_, offersFast(save_), 0};
   if (round_.fast && (page_ == P_ASK || page_ == P_ANSWER)) look.secs = elapsed() / 1000;   // the running time
   if (page_ == P_ASK) look.card = (uint8_t)round_.current();
   if (page_ == P_ANSWER) look.card = (uint8_t)face_;
@@ -432,7 +408,7 @@ void Game::slowDown() {
 void Game::debugCmd(const char* cmd) {
   if (!strncmp(cmd, "card", 4)) {   // a round of one card, for screenshots: card<N>, N as in deck.h (0..ALL-1)
     const int c = atoi(cmd + 4);
-    if (c < 0 || c >= ALL) return;
+    if (c < 0 || c >= ALL || hasOne(c)) return;
     round_ = Round{};
     round_.card[0] = (uint8_t)c;
     round_.n = round_.base = round_.dealt = 1;
@@ -445,7 +421,7 @@ void Game::debugCmd(const char* cmd) {
   if (!strcmp(cmd, "slow")) { slowDown(); return; }
   if (strncmp(cmd, "level", 5)) return;
   const int t = atoi(cmd + 5);
-  if (t < 1 || t > TABLES) return;
+  if (t < LOWEST_TABLE || t > TABLES) return;
   setUp(save_, t, half());
   dirty_ = true; keep_ = false;
   round_ = Round{};
