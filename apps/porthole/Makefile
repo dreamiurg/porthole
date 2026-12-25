@@ -427,7 +427,7 @@ EMXX ?= em++
 WEB_ZLIB ?= -sUSE_ZLIB=1
 web: $(KIWI_H)
 	mkdir -p build/web
-	$(EMXX) -std=c++17 -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
+	$(EMXX) -std=c++2b -O2 $(HOST_FLAGS) $(SRC) host/sim.cpp $(WEB_ZLIB) -o build/web/porthole.js \
 	  -sALLOW_MEMORY_GROWTH=1 -sENVIRONMENT=web -sEXPORTED_FUNCTIONS=_main,_web_cmd,_web_frame \
 	  -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8,FS,ENV
 

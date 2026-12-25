@@ -337,7 +337,7 @@ struct Globe::Map {
       }
     }
   }
-  void draw(uint8_t selected) { ground::keep(); eachRow([=, this](int y) { drawRow(y, selected); }); }
+  void draw(uint8_t selected) { ground::keep(); eachRow([this, selected](int y) { drawRow(y, selected); }); }
 };
 
 Globe::Globe() = default;
