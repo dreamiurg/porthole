@@ -778,14 +778,16 @@ static void runServe() {
 #ifdef __EMSCRIPTEN__
 // A failed piece waits before it is asked for again. The rest of the page carries on.
 EM_JS(void, island_fetch, (const char* path, uint32_t piece), {
-  fetch(UTF8ToString(path), { signal: AbortSignal.timeout(60000) })
+  const url = UTF8ToString(path), stop = new AbortController(), late = setTimeout(() => stop.abort(), 60000);
+  fetch(url, { signal: stop.signal })
     .then(answer => answer.ok ? answer.arrayBuffer() : Promise.reject(new Error(answer.status)))
     .then(body => {
       const bytes = new Uint8Array(body), at = _island_arrive(piece, bytes.length);
       if (!at) throw new Error("size");
       HEAPU8.set(bytes, at);
     })
-    .catch(() => setTimeout(() => _island_lost(piece), 2000));
+    .catch(() => setTimeout(() => _island_lost(piece), 2000))
+    .finally(() => clearTimeout(late));
 });
 // The browser build (make web, a release asset that porthole.games plays): the page sends --serve commands through web_cmd and paints web_frame, the
 // panel as RGBA, every animation frame.

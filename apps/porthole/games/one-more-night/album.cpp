@@ -31,6 +31,7 @@ void Album::suspend() {
   if (file_) svc_->island_close(file_);
   file_ = nullptr;
   manual_ = false;
+  filled_ = 0;   // the next file may be another edition
 }
 void Album::close() {
   requested_ = false;

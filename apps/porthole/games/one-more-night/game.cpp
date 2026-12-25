@@ -302,9 +302,11 @@ void Game::play(const Input& in) {
   tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = photo;
   transition(photo ? "choose" : "solved");
 }
+// A finger from before the page came cannot press what it did not see.
+void Game::hold(const Input& in) { block_ = !failed_ && in.down; }
 void Game::retry(const Input& in) {
   if (home_ || ui::home(in)) { home_ = true; return; }
-  if (album_.late()) return load(forward_);
+  if (album_.late()) { load(forward_); return hold(in); }
   const auto& r = retryButton.box;
   if (!media_.busy() && in.tapIn(r.x, r.y, r.w, r.h)) {
     stats_.note(Action::Retry);
@@ -334,7 +336,10 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   pressed_ = K::None;
   if (block_) { block_ = in.down; return; }
   if (failed_) return retry(in);
-  if (album_.late() && !fill()) return;
+  if (album_.late()) {
+    const bool unseen = blank();
+    if (!fill() || unseen) return hold(in);
+  }
   if (!in.down && !in.released) album_.prefetch();
   if (save_.north.active) return northInput(in);
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;

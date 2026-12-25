@@ -88,7 +88,7 @@ void get(uint32_t piece) {
 }
 }  // namespace
 
-bool on() { return folder() != nullptr; }
+bool on() { return folder() && *folder(); }
 bool art() { return on() || getenv("PORTHOLE_ISLAND_PACK"); }
 int32_t size() {
   if (!stream.size()) stream.open(PACK_BYTES, get);

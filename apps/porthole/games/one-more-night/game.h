@@ -127,6 +127,7 @@ class Game final : public App {
   void play(const Input&);
   void spin(const Input&);
   void retry(const Input&);
+  void hold(const Input& in);
   void drawCard() const;
   View view() const;
 };

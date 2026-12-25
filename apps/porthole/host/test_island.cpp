@@ -663,6 +663,36 @@ void blankCard() {
   CHECK(rmdir(sub) == 0 && rmdir(dir) == 0);
 }
 
+// A page that breaks halfway comes whole from the other file, whatever was already decoded.
+void wholeFallback() {
+  namespace fs = std::filesystem;
+  char dir[] = "/tmp/island-sd-XXXXXX";
+  CHECK(mkdtemp(dir) && setenv("PORTHOLE_ISLAND_SD", dir, 1) == 0);
+  const auto sub = fs::path(dir) / "porthole";
+  CHECK(fs::create_directory(sub));
+  auto rows = [](Pack& pack, unsigned colour) {
+    for (unsigned i = 0; i < 10; ++i)
+      pack.index[int(C::Hello)].base[i] = pack.compress(std::vector<uint16_t>(480 * 48, uint16_t(colour + i)));
+  };
+  Pack cached, manual;
+  rows(cached, 0x6000);
+  rows(manual, 0x5000);
+  cached.data[cached.index[int(C::Hello)].base[7].offset - sizeof(Pack::Header) - sizeof(cached.index)] ^= 1;
+  cached.write(Pack::None, (sub / (std::string("island-") + PACK_ID + ".bin")).c_str());
+  manual.write(Pack::None, (sub / "island.bin").c_str());
+  for (int ahead : {0, 3}) {
+    Album album;
+    album.bind(pt_services_table());
+    CHECK(album.load(C::Cover));
+    album.anticipate(C::Hello);
+    for (int i = 0; i < ahead; ++i) album.prefetch();
+    CHECK(album.load(C::Hello, false) && !packStatus().busy());
+    for (unsigned i = 0; i < 10; ++i) CHECK(album.base()[480 * 48 * i] == 0x5000 + i);
+  }
+  CHECK(!unsetenv("PORTHOLE_ISLAND_SD"));
+  fs::remove_all(dir);
+}
+
 void offlineFallback(Pack& pack) {
   namespace fs = std::filesystem;
   char dir[] = "/tmp/island-sd-XXXXXX";
@@ -733,6 +763,37 @@ void retry(Pack& pack) {
 }
 
 // The player's side of a slow page: blank, then text and buttons, then the picture. A quick one opens as usual.
+// A finger that was down before the page came cannot press what it did not see.
+void lateFinger() {
+  Pack pack;
+  auto& page = pack.index[int(C::CardFromInes)];
+  page.base[0] = pack.compress(std::vector<uint16_t>(480 * 48, 0x1111));
+  pack.write();
+  for (unsigned wait : {200, 400}) {
+    for (bool all : {false, true}) {   // with only a row still to come, or nothing at all
+      Slow slow;
+      slow.come();
+      Console c;
+      c.svc = &slow.svc;
+      c.open();
+      c.press(Cmd::Next);
+      c.step(false, 0, 0, 1600);
+      all ? slow.hold(0, UINT32_MAX) : slow.hold(page.base[0]);
+      c.press(Cmd::Next);
+      c.step(true, 20 + int(Cmd::Next), 80, 100);
+      c.step(true, 20 + int(Cmd::Next), 80, wait);
+      slow.come();
+      c.step(true, 20 + int(Cmd::Next), 80);
+      c.step(false, 20 + int(Cmd::Next), 80);
+      CHECK(!strcmp(c.game.screenName(), "arrival.2"));
+      c.step(false, 0, 0, 1600);
+      c.press(Cmd::Next);
+      CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+      c.game.leave();
+    }
+  }
+}
+
 void latePlay() {
   Pack pack;
   auto& page = pack.index[int(C::Hello)];
@@ -1274,7 +1335,9 @@ int main() {
   lateGuess();
   lateGuessLasts();
   lateCompact();
+  lateFinger();
   latePlay();
+  wholeFallback();
   lateIceland();
   Pack pack;
   pack.photoButton();
