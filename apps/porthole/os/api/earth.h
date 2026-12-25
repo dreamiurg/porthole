@@ -1,0 +1,52 @@
+// The Earth from space, a globe as wide as the glass that turns under a finger. It has every country of earth_data.h;
+// a game brings the colors and draws its own pins, names and buttons on top (ground.h: mark() what you draw).
+#pragma once
+#include <memory>
+#include "services.h"
+
+namespace earth {
+constexpr int SIDE = 240;   // cells across the glass, 2 px each
+
+// What a cell shows, as an index into the game's colors: these, then the game's own from OWN.
+enum Shade : uint8_t {
+  SHELF, SURF,     // water two cells and one cell from land; SURF is also the coast's sunny side
+  RIM, BORDER,     // the coast's far side; where two countries meet
+  SHINE,           // the sunny coast of the Look's bright country
+  CHOSEN,          // the picked country
+  NONE,            // never drawn: off the glass, or kept for something under it
+  OWN
+};
+
+// Asked once per cell, not per turn. The globe keeps a reference: a Look lives as long as its globe is open.
+struct Look {
+  const uint16_t* colors;   // RGB565, by shade
+  uint8_t bright;           // a country's number, 0: none
+  Look(const uint16_t* palette, uint8_t country) : colors(palette), bright(country) {}
+  virtual ~Look() = default;
+  virtual uint8_t land(uint8_t country, int col, int row) const = 0;   // a cell of the map: 3 a degree, from 180 W 90 N
+  virtual uint8_t water(int x, int y) const = 0;                       // a cell of the glass
+  virtual bool keep(int x, int y) const = 0;                           // a cell of the glass that never turns
+};
+
+class Earth {
+ public:
+  struct Spot { int x, y; bool front; };   // px on the glass; front: on the side we see
+  Earth();
+  ~Earth();
+  bool open(const pt_services* svc, const Look& look);   // false: no memory. turn() comes next
+  void close();
+  bool isOpen() const { return !!map_; }
+  // The rest only while open.
+  void turn(float lon, float lat);      // what is in the middle of the glass, degrees east and north
+  float lon() const { return lon_; }
+  float lat() const { return lat_; }
+  Spot spot(float lon, float lat) const;
+  uint8_t pick(int x, int y) const;     // the named country at a px, or right beside it; 0: none, or two of them
+  void draw(uint8_t picked) const;      // over ground.h's picture, only what changed
+
+ private:
+  struct Map;
+  std::unique_ptr<Map> map_;
+  float lon_ = 0, lat_ = 0;
+};
+}  // namespace earth

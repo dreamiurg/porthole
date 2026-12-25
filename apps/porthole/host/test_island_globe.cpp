@@ -4,7 +4,7 @@
 #include <cstring>
 #include <utility>
 #include "games/one-more-night/globe.h"
-#include "games/one-more-night/globe_data.h"
+#include "earth_data.h"
 #include "games/one-more-night/north_cards.h"
 #include "games/one-more-night/north_map.h"
 #include "gfx565.h"
@@ -129,7 +129,7 @@ void road() {
 }
 
 void labels() {
-  for (const char* name : island::earth::NAMES) {
+  for (const char* name : earth::NAMES) {
     if (!name) continue;
     for (const char* p = name; *p; p++) assert(font::glyphIndex(ukfont::FONT24, *p));
     int h = font::textHeight(ukfont::FONT24, name, 282, -2);

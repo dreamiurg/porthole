@@ -9,7 +9,7 @@
 #pragma GCC optimize("O2")   // the board builds -Os; this draws every frame
 #endif
 
-namespace island::ground {
+namespace ground {
 namespace {
 constexpr uint32_t ROW = (1u << TILES) - 1;
 struct Held {
@@ -62,4 +62,4 @@ void mark(int x, int y, int w, int h) {
 
 int buffer() { return at; }
 uint32_t touched(int row) { return copied[row] | held[at].over[row]; }
-}  // namespace island::ground
+}  // namespace ground
