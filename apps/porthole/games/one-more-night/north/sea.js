@@ -112,9 +112,9 @@ const seaScenes = {};
         if (stamped) art += stamp(n, x - 47, 344);
         art += text(x + (stamped ? 20 : 0), 351, dates[n] + (filed[n] ? "  ✓" : ""), filed[n] ? paper : ink);
         if (!filed[n]) tap("Log " + dates[n], x, 344, 146, 66, () => {
-          if (i == null) return say(prompt,131);
+          if (i == null) return say(prompt,404);
           if (n !== i) {
-            if (s.hint) return say("Try the same shape.",131);
+            if (s.hint) return say("Try the same shape.",404);
             s.hint = true;
             return redraw();
           }

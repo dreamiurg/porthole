@@ -495,7 +495,9 @@ void earlyTravel() {
   t.travel(S::Madalena);
   CHECK(t.card() == C::PicoEarly && t.visited == 3);
   t.travel(S::Lisbon);
-  CHECK(t.card() == C::Cover && !t.contains(S::Harbour));
+  CHECK(t.at.scene == S::Arrival && t.at.page == 1 && !t.contains(S::Harbour));   // the story begins
+  t.back();
+  CHECK(t.card() == C::Cover);
   t.go(S::Favor);
   t.travel(S::Horta);
   CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
@@ -530,6 +532,37 @@ void journal(Trip& t, Card book, Card collection) {
   CHECK(t.card() == collection);
   t.resume();
   CHECK(t.card() == origin);
+}
+
+// Lisbon on the title's map does what Begin does, and only until the story has begun.
+void lisbonBegins() {
+  Trip begin, map;
+  begin.next();
+  for (Scene s : {S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);
+  CHECK(map.valid() && map.card() == begin.card() && !map.depth);
+  map.next();
+  map.next();
+  const auto cafe = map.card();
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);   // back to the page the player left, straight away or by way of an island
+  CHECK(map.valid() && map.card() == cafe && !map.depth);
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic, S::Islands}) map.go(s);
+  map.travel(S::Madalena);
+  map.travel(S::Horta);
+  map.go(S::Harbour);
+  map.travel(S::Lisbon);
+  CHECK(map.valid() && map.card() == cafe && !map.depth && map.visited == 3);
+  map.go(S::Letter);
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);
+  CHECK(map.card() == C::Letter);
+  map.back();
+  CHECK(map.card() == cafe);
+  while (map.at.page) map.back();   // The title begins the story again.
+  for (Scene s : {S::Globe, S::Atlantic}) map.go(s);
+  map.travel(S::Lisbon);
+  CHECK(map.card() == begin.card() && !map.depth);
 }
 
 void optionalStops() {
@@ -1079,9 +1112,9 @@ void detour() {
   c.path({Cmd::PinIslands, Cmd::Next, Cmd::Atlantic, Cmd::PinIslands});
   CHECK(c.save().trip.card() == C::Islands0);
   c.path({Cmd::IslandHorta, Cmd::TravelLisbon});
-  CHECK(c.save().trip.card() == C::Cover);
+  CHECK(!strcmp(c.game.screenName(), "arrival.1"));   // the story begins
   c.path({Cmd::Menu, Cmd::Journal, Cmd::Resume});
-  CHECK(c.save().trip.card() == C::Cover);
+  CHECK(!strcmp(c.game.screenName(), "arrival.1"));
   c.game.leave();
   const auto* body = events();
   CHECK(strstr(body, R"("spins":2)") && strstr(body, R"("inspect":1)"));
@@ -1285,6 +1318,37 @@ void northRoad() {
   CHECK(strstr(events(), R"("goal":"falls")"));
 }
 
+void northDucks() {
+  Console c;
+  auto s = northAt(C::N_ducks);
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  auto moved = c.save();
+  CHECK((moved.north.maps.flock[0] & 31) == 19 && moved.north.maps.flock[1]);
+  c.game.leave();
+  c.open(&moved);   // The rescue continues where it stopped.
+  c.game.render();
+  auto idle = std::vector<uint16_t>(panel, panel + 480 * 480);
+  auto lit = [&] { c.game.render(); return memcmp(panel, idle.data(), idle.size() * 2) != 0; };
+  CHECK(!lit());
+  c.drag(80, 90, 120, 92);   // The bank is on the right.
+  CHECK(lit());
+  c.step(false, 0, 0, 1000);
+  c.tap(132, 111);          // The mother duck.
+  CHECK(lit());
+  c.tap(80, 136);
+  CHECK(c.save().north.maps.flock[0] == 9);
+  c.game.leave();
+
+  s = northAt(C::N_road);
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  const void* data;
+  size_t len;
+  CHECK(!c.game.takeSave(&data, &len, true));   // Roads answer taps alone.
+  c.game.leave();
+}
+
 void northAlbum() {
   auto s = northAt(C::N_quiet);
   Console c;
@@ -1392,6 +1456,7 @@ int main() {
   northPrediction();
   northCardSwap(pack);
   earlyTravel();
+  lisbonBegins();
   optionalStops();
   queue.begin(nullptr, "dev");
   queue.configure({.level = telemetry::PERSONAL, .token = "test"});
@@ -1404,6 +1469,7 @@ int main() {
   northDoubleTap();
   northCrossing();
   northRoad();
+  northDucks();
   northAlbum();
   northOpening();
   telemetryModes();

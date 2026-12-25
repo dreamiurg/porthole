@@ -30,12 +30,41 @@ function duckSprites() {
   return {x, y, at, p, ink, ripple, duckling, mother, rock, rush, nest};
 }
 
+function duckOpen(water, cell, step) {
+  return water(cell+step) && Math.abs((cell+step)%5-cell%5)<=1;
+}
+
+// A swipe anywhere but on Undo moves the family. The same distance counts as on the console.
+function duckSwipes(root, go) {
+  const off = new AbortController();
+  let from;
+  function begin(e) {
+    from = e.isPrimary && !e.target.closest("button:not(.clear)") ? e : null;
+  }
+  function end(e) {
+    if (!from || !e.isPrimary) return;
+    const scale = 480/root.getBoundingClientRect().width;
+    const dx = (e.clientX-from.clientX)*scale, dy = (e.clientY-from.clientY)*scale;
+    from = null;
+    if (Math.max(Math.abs(dx),Math.abs(dy))<24) return;
+    // A mouse also clicks where the swipe ends. That click is not a tap.
+    const click = new AbortController();
+    addEventListener("click",e=>e.stopPropagation(),{capture:true,signal:click.signal});
+    setTimeout(()=>click.abort());
+    go(Math.abs(dx)>=Math.abs(dy) ? Math.sign(dx) : 5*Math.sign(dy));
+  }
+  root.addEventListener("pointerdown",begin,{signal:off.signal});
+  addEventListener("pointerup",end,{signal:off.signal});
+  addEventListener("pointercancel",()=>{from = null;},{signal:off.signal});
+  return ()=>off.abort();
+}
+
 function duckArrows(cell, water, button, swim) {
   const {x, y, at, p, ink} = duckArt;
   let art = "";
   for (const [step,dir,angle] of [[1,"right",0],[5,"down",90],[-1,"left",180],[-5,"up",270]]) {
     let end = cell;
-    while (water(end+step) && Math.abs((end+step)%5-end%5)<=1) end+=step;
+    while (duckOpen(water, end, step)) end+=step;
     if (end===cell) continue;
     const arrow = p("M-8 -10h10v4h4v4h4v4h-4v4h-4v4h-10Z",ink) +
       p("M-4 -6h4v4h4v4h-4v4h-4Z","#fff487");
@@ -46,14 +75,15 @@ function duckArrows(cell, water, button, swim) {
       const label = i===cell+step ? "Swim "+dir : "Swim "+dir+" "+(i-cell)/step;
       const near=i===cell+step;
       const dx=near ? Math.sign(x(cell)-x(i))*9 : 0, dy=near ? Math.sign(y(cell)-y(i))*9 : 0;
-      button(label,x(i)+dx,y(i)+dy,76+2*Math.abs(dx),66+2*Math.abs(dy),()=>swim(step,end),"clear");
+      button(label,x(i)+dx,y(i)+dy,76+2*Math.abs(dx),66+2*Math.abs(dy),()=>swim(step),"clear");
     }
   }
   return art;
 }
 
 // Swim in a straight line until a rock or the bank stops the family.
-function duckPuzzle(id, {state, svg, caption, button, redraw, say, win}) {
+function duckPuzzle(id, tools) {
+  const {root, state, svg, caption, button, redraw, say, win, glow, cleanup} = tools;
   const rocks = [0,1,4,5,16], chicks = [19,6,8,14,3,18], reeds = 15;
   const route = state.route || [];
   const {cell=9, count=0, right=false} = route.at(-1) || {};
@@ -79,27 +109,29 @@ function duckPuzzle(id, {state, svg, caption, button, redraw, say, win}) {
   });
   art += at(x(cell),y(cell),ripple + (right ? `<g transform="scale(-1 1)">${mother}</g>` : mother));
 
-  function swim(step, destination) {
-    let mask = count;
-    for (let i=cell; i!==destination;) {
-      i += step;
-      const chick = chicks.indexOf(i);
+  function swim(step) {
+    let end = cell, mask = count;
+    while (duckOpen(water, end, step)) {
+      end += step;
+      const chick = chicks.indexOf(end);
       if (chick>=0) mask |= 1<<chick;
     }
-    route.push({cell:destination, count:mask, right:step===1 || (step!==-1 && right)});
+    if (end===cell) return glow();
+    route.push({cell:end, count:mask, right:step===1 || (step!==-1 && right)});
     state.route = route;
-    if (destination===reeds && mask===63) return win();
+    if (end===reeds && mask===63) return win();
     redraw();
-    if (destination===reeds) say("Some are still out there!");
+    if (end===reeds) say("Some are still out there!");
   }
 
   art += duckArrows(cell, water, button, swim);
   for (let i=0;i<found;i++) art += at([164,124,84,316,356,396][i],i%3===2 ? 388 : 406,duckling);
   svg(art);
-  caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Tap an arrow. Glide to the end!");
+  caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe or tap. Glide to the end!");
   button("Undo",240,410,100,66,()=>{
     if (!route.length) return say("Find the six little ducks.");
     route.pop();
     redraw();
   },"navy");
+  cleanup(duckSwipes(root, swim));
 }

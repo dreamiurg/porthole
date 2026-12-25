@@ -221,7 +221,7 @@
     }
     function win(){state.done=true;book.pages[id]=state;jump(book.at+1);}
     const play={wild:duckPuzzle,sea:seaPuzzle,camera:cameraPuzzle,map:mapPuzzle,dock:dockPuzzle}[kind]||shorePuzzle;
-    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup});
+    play(id,{root,state,svg,button,caption,label,pic,backdrop,say,redraw,win,save,cleanup,glow});
   }
   function redraw(){save();render();}
   function render() {
@@ -244,14 +244,14 @@
     else puzzle(beat);
     if(!overlay.startsWith('print-')) controls();
   }
-  root.addEventListener('click',e=>{
-    if(e.target!==root)return;
+  function glow() {
     root.classList.remove('pulse');
     void root.offsetWidth;
     root.classList.add('pulse');
     clearTimeout(pulse);
     pulse=setTimeout(()=>root.classList.remove('pulse'),900);
-  });
+  }
+  root.addEventListener('click',e=>{if(e.target===root)glow();});
   // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
   let last,down;
   const page=()=>book.at+overlay;

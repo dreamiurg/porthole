@@ -112,7 +112,8 @@ def middle(cells, country):
     total = [sum(v[k] * v[3] for v in vectors) for k in range(3)]
     size = hypot(*total)
     x, y, z, _ = max(vectors, key=lambda v: round(sum(v[k] * total[k] for k in range(3)) / size, 9))
-    return round(degrees(atan2(y, x))), round(degrees(atan2(z, hypot(x, y))))
+    # a cell's middle can be an exact half degree: without the inner rounding each computer's maths library picks a side
+    return round(round(degrees(atan2(y, x)), 6)), round(round(degrees(atan2(z, hypot(x, y))), 6))
 
 
 def header(places):

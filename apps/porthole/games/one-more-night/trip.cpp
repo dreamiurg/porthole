@@ -140,10 +140,21 @@ void Trip::push() {
 void Trip::next() {
   if (at.page < (at.scene == S::Arrival ? 5 : 1)) ++at.page;
 }
+static bool overStory(Scene s) {
+  return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
+}
 void Trip::resume() {
-  do { at = depth ? trail[--depth] : Position{at.place, at.place, 0}; }
-  while (at.scene == S::Menu || at.scene == S::Journal || at.scene == S::Globe ||
-         at.scene == S::Atlantic || at.scene == S::Islands);
+  do at = depth ? trail[--depth] : Position{at.place, at.place, 0};
+  while (overStory(at.scene));
+}
+// Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
+void Trip::returnToLisbon() {
+  detail = 0;
+  auto there = [&] { return at.place == S::Lisbon && !overStory(at.scene); };
+  while (depth && !there()) at = trail[--depth];
+  if (there() && (at.scene != S::Arrival || at.page)) return;
+  at = {S::Arrival, S::Lisbon, 1};
+  depth = 0;
 }
 void Trip::back() {
   detail = 0;
@@ -158,11 +169,12 @@ void Trip::back() {
 void Trip::travel(Scene place) {
   if (place == S::Madalena) visited |= 1;
   if (place == S::Horta) visited |= 2;
+  if (place == S::Lisbon && !has(LETTER)) return returnToLisbon();
   Position last = at;
   for (int i = depth - 1; i >= 0 && last.place == place && last.scene != place; --i) last = trail[i];
   const bool street = last.place == place && last.scene == place && last.page;
   push();
-  at = {place == S::Lisbon && !has(LETTER) ? S::Arrival : place, place, uint8_t(street)};
+  at = {place, place, uint8_t(street)};
   detail = 0;
 }
 bool Trip::revisit(Scene to) {
