@@ -1,4 +1,5 @@
 #include "game.h"
+#include <algorithm>
 #include <cstring>
 
 namespace island {
@@ -22,12 +23,13 @@ unsigned Trip::marks() const {
 static bool overStory(Scene s) {
   return s == S::Menu || s == S::Journal || s == S::Globe || s == S::Atlantic || s == S::Islands;
 }
-// A page of the opening to go back to, past the title.
-bool Trip::inOpening() const {
-  for (int i = 0; i < depth; ++i)
-    if (trail[i].place == S::Lisbon && !overStory(trail[i].scene) && (trail[i].scene != S::Arrival || trail[i].page))
-      return true;
-  return false;
+// A page of the opening past the title, not a map or the bag over it.
+static bool opened(const Position& p) {
+  return p.place == S::Lisbon && !overStory(p.scene) && (p.scene != S::Arrival || p.page);
+}
+// Before the tile the islands are a detour. They say where the story is: not begun, left in the opening, or at the shop.
+Card Trip::detour(Card early) const {
+  return plus(early, has(LETTER) ? 2 : std::any_of(trail, trail + depth, opened));
 }
 bool Trip::contains(Scene s) const {
   if (at.scene == s) return true;
@@ -72,10 +74,6 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
-// An island before the tile says where the story is.
-Card Trip::detour(Card letter, Card opening, Card early) const {
-  return has(LETTER) ? letter : inOpening() ? opening : early;
-}
 Card Trip::town() const {
   switch (at.scene) {
     case S::Lisbon:
@@ -83,12 +81,12 @@ Card Trip::town() const {
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:
-      if (!has(TILE)) return detour(C::PicoLetter, C::PicoOpening, C::PicoEarly);
+      if (!has(TILE)) return detour(C::PicoEarly);
       return plus(C::Pico, at.page);
     case S::Deckhand: return C::Crew;
     default: break;
   }
-  if (!has(TILE)) return detour(C::HortaLetter, C::HortaOpening, C::HortaEarly);
+  if (!has(TILE)) return detour(C::HortaEarly);
   const auto base = has(WALL) ? C::HortaDone : has(SUN) ? C::HortaWall : has(WHALE) ? C::HortaWindow : C::Horta;
   return plus(base, at.page);
 }
@@ -166,9 +164,8 @@ void Trip::resume() {
 // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
 void Trip::returnToLisbon() {
   detail = 0;
-  auto there = [&] { return at.place == S::Lisbon && !overStory(at.scene); };
-  while (depth && !there()) at = trail[--depth];
-  if (there() && (at.scene != S::Arrival || at.page)) return;
+  while (depth && !opened(at)) at = trail[--depth];
+  if (opened(at)) return;
   at = {S::Arrival, S::Lisbon, 1};
   depth = 0;
 }

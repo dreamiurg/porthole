@@ -236,8 +236,20 @@ test('sightseeing before opening the letter neither spoils nor skips the case', 
     assert.match(page.body,/middle of our story/);
     assert.equal(page.options[0].join(),'Back to the story,@lisbon');
   }
-  travel(reading,'lisbon');
-  assert.equal(reading.pages.arrival,2);
+  // An older save can hold a second title page above the one that was being read.
+  const twice=structuredClone(reading);
+  twice.stops.push({place:'lisbon',scene:'arrival',trail:[],pages:{}});
+  for (const trip of [reading,twice]) {
+    travel(trip,'lisbon');
+    assert.equal(trip.pages.arrival,2);
+  }
+  // A page kept without its stops, or with a damaged one, still opens in place.
+  for (const stops of [undefined,[null],[{place:'lisbon',scene:'arrival'}]]) {
+    const old=restore(JSON.stringify({...start(),pages:{arrival:3},stops}));
+    assert.equal(old.pages.arrival,3);
+    const away=restore(JSON.stringify({...start(),place:'madalena',scene:'madalena',visited:['lisbon','madalena'],stops}));
+    assert.equal(away.scene,'madalena');
+  }
   travel(trip,'horta');
   travel(trip,'lisbon');
   assert.equal(trip.scene,'arrival');

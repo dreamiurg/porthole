@@ -485,6 +485,12 @@ void openingTravel() {
     t.travel(S::Lisbon);
     CHECK(t.at.scene == S::Arrival && t.at.page == 1);
   }
+  t.next();
+  t.travel(S::Madalena);
+  t.trail[t.depth++] = {S::Arrival, S::Lisbon, 0};   // an older save can hold a second title page above it
+  CHECK(t.card() == C::PicoOpening);
+  t.travel(S::Lisbon);
+  CHECK(t.at.scene == S::Arrival && t.at.page == 2);
 }
 
 void earlyTravel() {

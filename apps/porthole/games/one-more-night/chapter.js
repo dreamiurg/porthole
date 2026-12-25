@@ -52,7 +52,7 @@ const chapter = {};
           s.scene='report';
           s.trail=s.trail.filter(id=>id!=='report');
         }
-        const pages = new Set([...Object.keys(scenes(s)), 'journal',
+        const pages = new Set([...Object.keys(scenes(start())), 'journal',
           'menu','reset','pattern','keepsake','postcard']);
         const position=cleanPosition(s,pages);
         s.pages=position.pages;
@@ -86,19 +86,18 @@ const chapter = {};
   function checkTiles(s) {
     if (s.tiles.every((turns,i) => turns===0 && s.order[i]===i)) record(s,'tile');
   }
+  // A page of the opening past the title, not a map or the bag over it.
+  const opened = (id,pages) => !['menu','journal','globe','atlantic','islands'].includes(id) &&
+    (id!=='arrival' || pages.arrival>0);
+  const inOpening = ({place,scene,trail,pages}) => place==='lisbon' && [...trail,scene].some(id=>opened(id,pages));
   // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
-  const overStory = id => ['menu','journal','globe','atlantic','islands'].includes(id);
-  // A stop in Lisbon with a page past the title is one to go back to.
-  const inOpening = ({place,scene,trail,pages}) => place==='lisbon' &&
-    [...trail,scene].some(id=>!overStory(id) && (id!=='arrival' || pages.arrival));
   function returnToLisbon(s) {
-    const there = () => s.place==='lisbon' && !overStory(s.scene);
-    while (!there()) {
+    while (s.place!=='lisbon' || !opened(s.scene,s.pages)) {
       if (s.place==='lisbon' && s.trail.length) s.scene=s.trail.pop();
       else if (s.stops.length) Object.assign(s,s.stops.pop());
       else break;
     }
-    if (there() && (s.scene!=='arrival' || s.pages.arrival)) return;
+    if (s.place==='lisbon' && opened(s.scene,s.pages)) return;
     Object.assign(s,{place:'lisbon',scene:'arrival',trail:[],pages:{arrival:1},stops:[]});
   }
   function travel(s,id) {
