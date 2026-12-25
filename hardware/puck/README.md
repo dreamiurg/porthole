@@ -38,7 +38,7 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 | --- | --- | --- |
 | 1 | Waveshare ESP32-S3-Touch-LCD-2.1, flat 2.1-inch version | Screen and controller. [Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20) |
 | 1 | Protected single-cell 3.7 V LiPo pouch, two-pin 1.25 mm connector | The pocket is 36.2 × 57.0 × 10.6 mm. The model uses the EEMB LP103454 pouch, about 34.5 × 55–56 × 10.3 mm. Check the wrapped pack, lead exit and connector polarity against your board. [Amazon](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20) |
-| 1 | microSD card, formatted FAT32 (optional) | In the board’s slot, before the board goes into the bezel. The Wrong Island keeps its pictures on it and needs 12 MB free; every other game runs without a card. |
+| 1 | microSD card, formatted FAT32 (optional) | In the board’s slot, before the board goes into the bezel. The Wrong Island keeps its pictures on it and needs 31 MB free; every other game runs without a card. |
 | 4 | M2 × 4 mm countersunk machine screws | Through the middle plate into the board’s metal standoffs |
 | 3 | M2 × 6 mm self-tapping screws for plastic, flat underside, about Ø3.5 × 1.8 mm socket-cap head | Through the bezel side into the middle plate’s Ø1.8 mm pilots. [Screw kit on Amazon](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20) |
 | 3 | M3 brass heat-set inserts, 3 mm long, Ø4.50 mm over the knurl and Ø3.90 mm at the pilot | In the ends of the three P025 posts facing the lid. [Amazon](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20) |

@@ -55,7 +55,7 @@ constexpr Patch scenery[] = {
   {"table",PETALS,20,28,27,78}, {"table",RIPPLE,148,55,55,8},
   {"ines",DUST,35,66,23,47}, {"town",RIPPLE,155,140,47,10},
   {"town",GULL,138,40,54,1}, {"jon",GULL,168,37,52,1}, {"port",GULL,148,48,60,1},
-  {"port",RIPPLE,192,139,27,45}, {"port",RIPPLE,128,198,59,25},
+  {"port",RIPPLE,192,139,27,45},
   {"drive",RIPPLE,132,85,78,8}, {"jon",RIPPLE,191,129,26,19},
   {"wheelman",DUST,42,95,22,46}, {"sol",RIPPLE,171,110,20,9},
   {"falls",SPRAY,150,62,48,35}, {"jonsnap",SPRAY,42,57,23,38},

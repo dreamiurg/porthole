@@ -91,7 +91,7 @@ class Game final : public App {
   Card card_ = Card::Cover, overlay_ = Card::Count;
   bool full_ = false, retrying_ = false;
   uint32_t messageAt_ = 0;
-  const char* message_ = nullptr;
+  const north::Hint* message_ = nullptr;
   void loadNorth(bool forward);
   Card northPrediction() const;
   void showNorth(Card overlay, const char* via);
@@ -106,7 +106,7 @@ class Game final : public App {
   void drawNorth() const;
   Command pressed_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
-  bool failed_ = true, preview_ = false, block_ = false, active_ = false;
+  bool failed_ = true, preview_ = false, block_ = false, active_ = false, shot_ = false;
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0;
   int tapX_ = -100, tapY_ = -100;
   char labels_[2][24]{};

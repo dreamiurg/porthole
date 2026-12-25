@@ -284,6 +284,7 @@ void Game::play(const Input& in) {
   const bool photo = card_ == C::Sea || card_ == C::Dawn;
   t().solved();
   block_ = in.down;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = photo;
   transition(photo ? "choose" : "solved");
 }
 void Game::retry(const Input& in) {
@@ -329,9 +330,12 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
   if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
+  // The second tap of a double tap must not press what has just appeared under it. A photo's Continue
+  // replaces the shutter, so leave the picture up a little longer.
+  if (in.tap && ms_ - lastTap_ < (shot_ ? 600 : 260) &&
+      abs(in.x - tapX_) + abs(in.y - tapY_) < (shot_ ? 40 : 10)) return;
   if (in.tap && key != K::None) {
-    if (ms_ - lastTap_ < 260 && abs(in.x - tapX_) + abs(in.y - tapY_) < 10) return;
-    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+    tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; shot_ = false;
     perform(key);
   } else if (card_ == C::Globe) spin(in);
   else if (interactive(card_)) play(in);

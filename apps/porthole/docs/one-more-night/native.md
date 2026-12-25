@@ -1,5 +1,25 @@
 # The Wrong Island on the round console
 
+## Playtest fixes
+
+![The ferry, the globe, a full picture, a message and a date, before (top) and after](bugfixes.png)
+
+Pack `79daefd6f9d84da3` keeps every page of `6f97592888e38f37` except where a
+source picture changed: the portraits, the whale tile, the edge of the road map
+and one date. Only the changed pixels were taken from a new capture, so lettering
+matches the earlier release. Sparkle frames leave out the cells behind a portrait.
+The upgrade from `d3577d0766a92cbd` transfers 2,470,408 bytes.
+
+An independent simulator tester played Portugal to the end as Nils, an
+eight-year-old who taps twice and drags past the end of things. The sunrise
+slider followed the finger and settled on the nearest stop, a double tap never
+skipped a photo and the comparison handle could be picked up at both ends.
+Another played Iceland as Mira, a seven-year-old who tries wrong answers first.
+Long spins left no old map around the buttons and no picture ended above the glass.
+Mira found two messages over the pictures to compare and sparkles on a coat at
+the harbour. All three were moved and checked again. A second wrong date in the
+harbour log now gets an answer.
+
 ## Compact pack and prediction
 
 The ISL3 test build `d3577d0766a92cbd` repacks the released ISL2 capture

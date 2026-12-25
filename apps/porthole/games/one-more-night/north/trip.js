@@ -82,9 +82,12 @@
     node('b','',title,panel);
     node('span','',body,panel);
   }
-  function say(txt) {
+  // Each puzzle passes the middle of a band clear of the names, dates and task on its page.
+  function say(txt,y=330) {
     toast.hidden=false;
     toast.textContent=txt;
+    toast.style.top=y+'px';
+    toast.classList.toggle('between',y<150);
     clearTimeout(message);
     message=setTimeout(()=>toast.hidden=true,1750);
   }
@@ -180,7 +183,8 @@
       const origin=art==='whales'?'65% bottom':'center bottom';
       for(const layer of root.children) Object.assign(layer.style,{transformOrigin:origin,transform:'scale('+zoom+')'});
     }
-    if(actor) pic(actor,160,248,464,464);
+    // The figures are cut off a little above the foot of their sheet. Keep that edge past the glass.
+    if(actor) pic(actor,160,259,486,486);
     const talk=node('div','talk');
     const p=node('p','',' '+words,talk);
     if(p.offsetHeight<28)p.classList.add('short');

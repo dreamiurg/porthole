@@ -66,6 +66,13 @@ struct Pack {
     animation.resize(480);
     index[int(C::Cover)].motion = compress(animation);
   }
+  // On a new photo, Continue covers the place where the shutter was.
+  void photoButton() {
+    std::vector<uint16_t> taps(12800);
+    auto* cells = reinterpret_cast<uint8_t*>(taps.data());
+    cells[160 * 80 + 20 + int(Cmd::Next)] = cells[160 * 137 + 80] = int(Cmd::Next);
+    index[int(C::Whale)].taps = index[int(C::Sunrise)].taps = compress(taps);
+  }
   ~Pack() { std::remove(path); rmdir(dir); unsetenv("PORTHOLE_ISLAND_PACK"); }
 
   enum Fault { None, BadCRC, WrongLayout };
@@ -672,8 +679,13 @@ void crossing(Console& c) {
   c.tap(80, 137);  // Wrong whale.
   c.tap(32, 82);
   c.tap(80, 137);
-  CHECK(c.save().trip.card() == C::Whale);
-  c.path({Cmd::Next, Cmd::Balcony, Cmd::Next});
+  c.step(true, 80, 137, 80);
+  c.step(false, 80, 137);
+  CHECK(c.save().trip.card() == C::Whale);   // A double tap must not skip the picture.
+  c.step(false, 0, 0, 500);
+  c.tap(80, 137);
+  CHECK(c.save().trip.card() == C::WhaleMore);
+  c.path({Cmd::Balcony, Cmd::Next});
   c.drag(59, 27, 101, 27);
   c.tap(80, 137);
   CHECK(c.save().trip.card() == C::Sunrise);
@@ -996,6 +1008,7 @@ int main() {
   readAhead();
   prefetchControls();
   Pack pack;
+  pack.photoButton();
   offlineFallback(pack);
   retry(pack);
   badBlocks(pack);

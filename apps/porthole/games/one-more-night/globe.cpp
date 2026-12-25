@@ -21,6 +21,7 @@ using namespace earth;
 constexpr float RAD = 0.01745329252f;
 constexpr int SIDE = 240, STRIDE = SIDE + 8;   // ocean around the edge for shallow water, a whole word each side
 constexpr int WIDTH = 1080, HEIGHT = 540;
+constexpr int EDGE = 242;   // cells half under the edge of the glass turn too
 // The world is stored in tiles of 8x4, a cache line each: a row on the screen crosses many of its rows.
 int rowCell(int row) { return (row >> 2) * (WIDTH * 4) + (row & 3) * 8; }
 int columnCell(int col) { return col + (col >> 3) * 24; }
@@ -69,9 +70,12 @@ bool keepKey(int x, int y) {
   return square(std::min(x, 239 - x) - 54) + square(y - 56) < 19 * 19;
 }
 
+// The baked header, round buttons and "North of Lisbon". A cell outside their edges must turn with the globe.
 bool keepNorthKey(int x, int y) {
-  return y < 45 || square(std::min(x, 239 - x) - 40) + square(y - 58) < 19 * 19 ||
-         (x >= 66 && x < 174 && y >= 179 && y < 216);
+  if (y < 45) return true;
+  x = 2 * x + 1; y = 2 * y + 1;
+  if (square(std::min(x, 480 - x) - 80) + square(y - 117) < 36 * 36) return true;
+  return square(x - std::clamp(x, 150, 330)) + square(y - std::clamp(y, 376, 416)) < 16 * 16;
 }
 
 void north() {
@@ -170,10 +174,10 @@ struct Globe::Map {
     turn->row.fill(8193, [](int i) { return std::min(HEIGHT - 1, int(acosf((4096 - i) / 4096.f) * (3 / RAD))); });
     for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
       const float dx = x + .5f, dy = y + .5f, z2 = 120 * 120 - dx * dx - dy * dy;
-      depth[y][x] = z2 > 0 ? sqrtf(z2) : 0;
+      depth[y][x] = z2 > 0 ? sqrtf(z2) : z2 > 120 * 120 - EDGE * EDGE / 4 ? 1e-6f : 0;   // 0: off the globe
     }
     for (int y = 0; y < SIDE; ++y) for (int x = 0; x < SIDE; ++x)
-      sea[y][x] = square(2 * x - 239) + square(2 * y - 239) >= 240 * 240 ||
+      sea[y][x] = square(2 * x - 239) + square(2 * y - 239) >= EDGE * EDGE ||
                   (iceland ? keepNorthKey(x, y) : keepKey(x, y)) ? HUD : water(x, y);
   }
 

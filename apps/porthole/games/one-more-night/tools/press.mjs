@@ -108,7 +108,7 @@ export function touchMap({commands,scene,page}) {
 
 // Record moving 2x pixels only. Anything under a label or below a caption
 // is hidden, just as it was behind the HUD in the original composition.
-export function occlusion() {
+export async function occlusion() {
   const size=240;
   const blocked=window.blocked=new Uint8Array(size*size);
   for(const el of document.querySelectorAll('#hud > :not(.spot),.spot span')){
@@ -116,6 +116,23 @@ export function occlusion() {
     const b=el.getBoundingClientRect();
     for(let y=Math.max(0,Math.floor(b.top/2)-2);y<=b.bottom/2+2;y++)
       blocked.fill(1,y*size+Math.max(0,Math.floor(b.left/2)-2),y*size+Math.min(size,Math.ceil(b.right/2)+3));
+  }
+  // A portrait stands above its caption. Hide only the motion behind the figure.
+  const portrait=document.querySelector('.eugene');
+  if(!portrait)return;
+  const art=new Image(),b=portrait.getBoundingClientRect(),css=getComputedStyle(portrait);
+  art.src=css.backgroundImage.split('"')[1];
+  await art.decode();
+  const w=b.width*2,h=w*art.height/art.width;
+  const [x,y]=css.backgroundPosition.split(' ').map(parseFloat);
+  const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  c.canvas.width=c.canvas.height=480;
+  c.beginPath();c.rect(b.left,b.top,b.width,b.height);c.clip();
+  c.drawImage(art,b.left+(b.width-w)*x/100,b.top+(b.height-h)*y/100,w,h);
+  const pixels=c.getImageData(0,0,480,480).data;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>48){
+    const n=(i-3)/4;
+    blocked[Math.floor(n/960)*size+Math.floor(n%480/2)]=1;
   }
 }
 export function motion({art,crop,crew}) {

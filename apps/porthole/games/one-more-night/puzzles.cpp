@@ -5,6 +5,7 @@
 #include "gfx565.h"
 #include "ground.h"
 #include "palette.h"
+#include "ui.h"
 #include "uk_fonts.h"
 
 #ifdef ESP_PLATFORM
@@ -45,6 +46,9 @@ void brush(Progress& p, int previous, int cell, TripStats& stats) {
   dab(p, cell, stats);
 }
 
+// The sunrise slider rests on three stops: dark, first light and sunrise.
+constexpr int STOP = 174, STOPS = 66;
+
 int tailAt(const Input& in) {
   int hit = -1;
   for (int i = 0; i < 3; i++)
@@ -71,7 +75,7 @@ bool Progress::aligned() const {
 void Puzzles::reset(Kind kind) {
   *this = {};
   kind_ = kind;
-  if (kind == BALCONY) focus_ = 0;
+  if (kind == BALCONY) { focus_ = 0; slide_ = STOP; }
 }
 
 Puzzles::Result Puzzles::tiles(const Input& in, Progress& p, TripStats& stats) {
@@ -134,13 +138,15 @@ Puzzles::Result Puzzles::paint(const Input& in, Progress& p, TripStats& stats) {
 
 Puzzles::Result Puzzles::camera(const Input& in, TripStats& stats) {
   const bool shutter = in.tapInCircle(80, 137, 13);
+  pressed_ = ui::pressing(in, 80, 137, 13);
   if (kind_ == BALCONY) {
     const bool track = in.hit(50, 16, 60, 24);
     if (in.pressed) dragging_ = track;
     if (dragging_) {
-      focus_ = (in.x >= 66) + (in.x >= 94);
+      slide_ = std::clamp(3 * in.x + 1, STOP, STOP + 2 * STOPS);
+      focus_ = (slide_ - STOP + STOPS / 2) / STOPS;
       hint_ = false;
-      if (in.released) dragging_ = false;
+      if (in.released) { dragging_ = false; slide_ = STOP + STOPS * focus_; }
       return IDLE;
     }
   } else {
@@ -160,12 +166,12 @@ Puzzles::Result Puzzles::camera(const Input& in, TripStats& stats) {
 }
 
 Puzzles::Result Puzzles::compare(const Input& in, TripStats& stats) {
-  const bool track = in.hit(16, 52, 128, 66);
+  const bool track = in.hit(0, 52, 160, 66);
   if (in.pressed) {
     dragging_ = track;
     if (track) stats.note(Action::Inspect);
   }
-  if (dragging_) grip_ = std::clamp(3 * in.x + 1, 80, 400);
+  if (dragging_) grip_ = std::clamp(3 * in.x + 1, 40, 440);
   else if (in.tap) stats.note(Action::Miss);
   if (in.released) dragging_ = false;
   return IDLE;
@@ -264,9 +270,8 @@ void wall(unsigned paint, const uint16_t* art) {
 }
 
 void comparison(int grip, const uint16_t* photo) {
-  int edge = grip < 120 ? (grip - 80) * 3 : grip > 360 ? PANEL - (400 - grip) * 3 : grip;
+  int edge = grip < 72 ? (grip - 40) * 9 / 4 : grip > 408 ? PANEL - (440 - grip) * 9 / 4 : grip;
   ground::mark(edge, 0, PANEL - edge, PANEL);
-  ground::mark(grip - 31, 281, 63, 63);
   for (int y = 0; y < PANEL; y++) {
     const int offset = y * PANEL + edge;
     if (edge < PANEL) std::memcpy(gfx565::fb + offset, photo + offset, (PANEL - edge) * sizeof(uint16_t));
@@ -274,6 +279,8 @@ void comparison(int grip, const uint16_t* photo) {
     if (y >= 73 && y <= 152 && (std::abs(edge - 108) < 40 || std::abs(edge - 372) < 40)) continue;
     gfx565::hline(edge, y, 3, GOLD);
   }
+  grip = std::clamp(edge, 24, PANEL - 24);   // Stay on the line, with an edge on the glass at both ends.
+  ground::mark(grip - 31, 281, 63, 63);
   gfx565::circle(grip, 312, 31, INK);
   gfx565::circle(grip, 312, 29, GOLD);
   gfx565::rect(grip - 12, 310, 24, 5, INK);
@@ -424,6 +431,17 @@ void dawn(const Sky& sky) {
   }
 }
 
+// The baked shutter dims while a finger is on it.
+void press() {
+  ground::mark(201, 374, 79, 80);
+  for (int y = 374; y < 454; y++)
+    for (int x = 201; x < 280; x++)
+      if (inside(x - 240, y - 413, 39)) {
+        auto& c = gfx565::fb[y * PANEL + x];
+        c -= (c >> 2) & 0x39e7;   // A quarter off each RGB565 channel.
+      }
+}
+
 void hint(const char* text) {
   const int x = 228 - font::textWidth(ukfont::FONT24, text) / 2;
   ground::mark(x - 6, 146, PANEL - 2 * x + 12, 52);
@@ -447,7 +465,7 @@ void Puzzles::drawCamera(uint32_t ms) const {
     if (focus_ < 2) dawn(SKIES[focus_]);
     else whale.draw(0, ms / 350 % 4);
     whale.finder();
-    const int x = 174 + 66 * focus_;
+    const int x = slide_;
     constexpr uint16_t SUN[] = {rgb888_to_565(0xffe068), rgb888_to_565(0xffc047), rgb888_to_565(0xff8e38)};
     ground::mark(x - 28, 56, 57, 57);
     gfx565::circle(x, 84, 28, INK);
@@ -455,6 +473,7 @@ void Puzzles::drawCamera(uint32_t ms) const {
     gfx565::circle(x, 84, 19, SUN[focus_]);
     if (hint_) hint("Slide right for sunrise.");
   }
+  if (pressed_) press();
 }
 
 void Puzzles::draw(const Progress& p, const uint16_t* base, uint32_t ms, const uint16_t* extra) const {

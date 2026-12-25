@@ -1,8 +1,10 @@
 #include "game.h"
 #include "north_weather.h"
+#include "north_cards.h"
 #include "gfx565.h"
 #include "ground.h"
 #include "uk_fonts.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -154,12 +156,13 @@ void Game::northPress(const Input& in, Command k) {
   northTap(k);
 }
 
-static void message(const char* text, int y, int width) {
+static void message(const char* text, int middle, int limit) {
   const auto& f = ukfont::FONT24;
-  const int h = font::textHeight(f, text, width, -2);
-  ground::mark(230-width/2, y-4, width+20, h+8);
-  gfx565::roundRect({230-width/2, y-4, width+20, h+8}, 10, 0x08c6);
-  font::textBox({&f, int16_t(width), int16_t(h), -2, font::Align::CENTER}, text, 240-width/2, y, 0xffd8);
+  const int w = std::min(font::textWidth(f, text), limit), h = font::textHeight(f, text, w, -2);
+  const int y = middle - h/2;
+  ground::mark(230-w/2, y-4, w+20, h+8);
+  gfx565::roundRect({230-w/2, y-4, w+20, h+8}, 10, 0x08c6);
+  font::textBox({&f, int16_t(w), int16_t(h), -2, font::Align::CENTER}, text, 240-w/2, y, 0xffd8);
 }
 
 static void dissolve(const uint16_t* from, unsigned elapsed) {
@@ -190,8 +193,9 @@ void Game::drawNorth() const {
 }
 
 void Game::drawNorthHints() const {
-  if (album_.extra() && !save_.north.seen) message("Tap for full picture", 36, 224);
-  if (message_ && ms_ - messageAt_ < 1750) message(message_, 305, 310);
+  if (album_.extra() && !save_.north.seen) message("Tap for full picture", 50, 224);
+  if (message_ && ms_ - messageAt_ < 1750)
+    message(message_->text, message_->y, message_->y < 150 ? 236 : 390);  // Between the round buttons, or below them.
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
 }

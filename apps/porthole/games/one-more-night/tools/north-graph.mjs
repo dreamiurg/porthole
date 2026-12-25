@@ -23,7 +23,7 @@ function draw(play,id,input) {
     },
     redraw(){result=state;},
     // Seats and binoculars also show a transient hint after changing the board.
-    say(message){result??='say:'+message;},
+    say(message,y=330){result??='say:'+y+':'+message;},
     win(){
       if(id==='group'||id==='send'){
         const choice=id==='group'?state.cover:state.card;

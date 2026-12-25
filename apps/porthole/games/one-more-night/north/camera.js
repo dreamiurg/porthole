@@ -66,7 +66,7 @@ const cameraScenes = {};
       text(258,387,last ? "Duck patch" : "Red cap",cream));
     crew.forEach((name,i) => button(["Left","Middle","Right"][i]+" sailor",118+122*i,254,116,152,()=>{
       if (name !== (last ? "Sól" : "Jón")) {
-        return say({Finn:"Finn baked bread at sea.",Jón:"Jón wore the red cap.",Sól:"She once made us wait for ducks."}[name]);
+        return say({Finn:"Finn baked bread at sea.",Jón:"Jón wore the red cap.",Sól:"She once made us wait for ducks."}[name],174);
       }
       if (last) return win();
       state.page = page+1;
@@ -116,7 +116,7 @@ const cameraScenes = {};
     if (!cover) {
       button("Set tripod",240,396,184,68,()=>{
         if (state.bank === 0) win();
-        else say(state.bank ? "Spray! Try the other bank." : "Pick a view first.");
+        else say(state.bank ? "Spray! Try the other bank." : "Pick a view first.",236);
       });
     }
     function instructions() {
@@ -142,7 +142,7 @@ const cameraScenes = {};
     const {people,names,spots,photographer,ready} = shot;
     const order = [];
     function move(person) {
-      if (!state.timer && person === photographer) return say(`${names[person]} has the camera.`);
+      if (!state.timer && person === photographer) return say(`${names[person]} has the camera.`,120);
       const i = people.indexOf(person);
       const next = (spots[i]+1)%people.length;
       if (new Set(spots).size === spots.length) spots[spots.indexOf(next)] = spots[i];
@@ -169,7 +169,7 @@ const cameraScenes = {};
         button("Move "+names[front],x(i),198,100,108,()=>move(front),"clear");
       } else {
         button("Open spot "+(i+1),x(i),198,100,108,()=>{
-          if (!state.timer) return say(ready ? "Try the little clock." : "Set up the tripod first.");
+          if (!state.timer) return say(ready ? "Try the little clock." : "Set up the tripod first.",120);
           const spare = spots.findIndex((spot,j)=>spots.indexOf(spot)!==j);
           spots[spare] = i;
           state.spots = spots;
@@ -194,7 +194,8 @@ const cameraScenes = {};
   }
 
   cameraScenes.camera = function(ui, group) {
-    const {state, svg, button, caption, say, redraw, win, pic} = ui;
+    const {state, svg, button, caption, redraw, win, pic} = ui;
+    const say = message => ui.say(message,120);
     const people = group ? ["eugene","jon","sol"] : ["jon","eugene"];
     const names = {jon:"Jón", eugene:"Eugene", sol:"Sól"};
     const photographer = people.at(-1);

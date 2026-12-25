@@ -24,6 +24,8 @@ function northRelief(root, coast, island) {
   const sea=reliefSea(c,outline,island);
   reliefWaves(sea,pixel,random);
   reliefSlopes(sea,pixel,random,swell,island);
+  // Slopes start one cell in. Cover the mask that is left where land meets the edge.
+  for(let y=1;y<240;y++)if(sea[y*960]>185)c.drawImage(canvas,1,y,1,1,0,y,1,1);
 }
 
 function reliefSea(c,outline,island) {
