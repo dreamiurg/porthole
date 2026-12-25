@@ -43,6 +43,8 @@ try {
   async function swipe([x,y],dx,dy){
     await touch('touchStart',[x,y]);
     for(const i of [1,2,3])await touch('touchMove',[x+dx*i/3,y+dy*i/3]);
+    await page.waitForTimeout(80);   // A finger lifted on the move makes Chromium drop the next tap.
+    await touch('touchMove',[x+dx,y+dy]);
     await touch('touchEnd');
   }
   async function drag([x,y],dx,dy){
@@ -52,6 +54,12 @@ try {
     await page.mouse.up();
   }
   const family=()=>page.evaluate(()=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks?.route??[]);
+  async function undoAll(){
+    for(let left=(await family()).length;left--;){
+      await tap('Undo');
+      await page.waitForFunction(n=>JSON.parse(localStorage['one-more-night.captain.v1']).pages.ducks.route.length===n,left,{timeout:800});
+    }
+  }
   // Chromium can send the click a moment after the finger lifts.
   const lit=()=>page.waitForFunction(()=>{
     const {classList}=document.querySelector('#scene');
@@ -78,9 +86,7 @@ try {
       await go([300,300],-60,9);
       await page.waitForTimeout(400);
       assert.deepEqual((await family()).map(s=>s.cell),[19,17]);
-      await tap('Undo');
-      await tap('Undo');
-      assert.equal((await family()).length,0);
+      await undoAll();
     }
   }
   // The swim and the rest in the nest are only a show. A tap skips either one and presses nothing.
@@ -122,8 +128,7 @@ try {
     await tap('Continue');
     assert.deepEqual(await cells(),[19,17,2]);
     assert.ok(!await swims());
-    for(let i=0;i<3;i++){await tap('Undo');}
-    assert.equal((await family()).length,0);
+    await undoAll();
     await page.emulateMedia({reducedMotion:'reduce'});
   }
   async function duckNest(){

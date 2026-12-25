@@ -31,6 +31,7 @@ void Game::loadNorth(bool forward) {
   forward_ = forward;
   message_ = nullptr;
   opened_ = arrives_ = ms_;
+  skips_ = false;
   hint_ = ms_ - 1000;
   globe_.close();
   failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(true));
@@ -132,9 +133,9 @@ bool Game::duckShow(const Input& in) {
     block_ = in.down;
     return true;
   }
-  const bool skip = in.tap && skips_;
-  if (skip) remember(in, K::None);
-  return skip || ducksHome(maps);
+  const bool skip = in.tap && skips_, rests = ducksHome(maps);
+  if (in.tap && (skip || rests) && !repeated(in, K::None)) remember(in, K::None);
+  return skip || rests;
 }
 
 // True when this touch finishes the road.
@@ -151,6 +152,7 @@ bool Game::northMap(const Input& in) {
   hint_ = move == MapMove::Stuck ? ms_ : ms_ - 1000;
   if (move == MapMove::Swam) {
     arrives_ = ms_ + duckSwimMs(maps);
+    if (ducksHome(maps)) urgent_ = true;
     if (in.tap) remember(in, K::None);
   }
   return move == MapMove::Won;
@@ -195,7 +197,7 @@ void Game::northInput(const Input& in) {
 }
 
 void Game::northPress(const Input& in, Command k) {
-  if (in.down && k == album_.command(in.downX, in.downY)) pressed_ = k;
+  if (in.down && !skips_ && k == album_.command(in.downX, in.downY)) pressed_ = k;
   if (!in.tap || k == K::None) return northPlay(in);
   remember(in, k);
   northTap(k);

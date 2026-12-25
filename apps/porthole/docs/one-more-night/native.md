@@ -14,7 +14,7 @@ family or lit the arrows.
 The family then swims its lane in 205 to 520 ms and picks up each duckling as
 the mother reaches it. After the last move everyone rests in the nest for a
 second before the page turns. The save holds the end of the lane as soon as the
-move is made, so sleep, Home or a power cut in the middle loses nothing. A page
+move is made, so leaving or falling asleep in the middle loses nothing. A page
 opened on a finished rescue shows the nest again, then turns. Neither show sends
 an event. A touch ends the swim or the rest and does nothing else, but a swipe
 made during a swim still counts as the next move. With reduced motion the

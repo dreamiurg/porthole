@@ -268,7 +268,10 @@
   dial.addEventListener('pointerdown',e=>{
     down=page();
     skipped=!!skip;
-    if(skip && !soon(e,260)) skip();
+    if(skip && !soon(e,260)) {
+      skip();
+      last={view:view(),time:e.timeStamp,x:e.clientX,y:e.clientY};  // Its click can go missing right after a swipe.
+    }
   },true);
   dial.addEventListener('click',e=>{
     if(!e.detail)return;

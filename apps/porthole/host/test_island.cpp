@@ -1403,7 +1403,7 @@ void northNest() {
   Console c;
   c.open(&s);
   c.drag(80, 60, 80, 90);
-  CHECK(page(c) == "nducks.0");
+  CHECK(page(c) == "nducks.0" && c.game.saveUrgent());
   auto resting = c.save();
   CHECK(resting.north.card(false) == C::N_ducks);
   c.step(false, 0, 0, 250);
@@ -1417,6 +1417,12 @@ void northNest() {
   CHECK(page(c) == "nducks.0");
   c.step(false, 0, 0, 1050);
   CHECK(page(c) == "ncaptain.0");
+  c.game.leave();
+
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  for (int i = 0; i < 3; ++i) c.tap(80, 136, 150);   // Three fast taps are one: the nest stays.
+  CHECK(page(c) == "nducks.0");
   c.game.leave();
 
   c.open(&s);
