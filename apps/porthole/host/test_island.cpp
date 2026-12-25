@@ -1266,15 +1266,20 @@ void northPressAims() {
   c.game.leave();
 }
 
-// Whatever is lit at the lift opens. Out of the button, and on a globe that a drag has turned, nothing is lit.
-void litButtons() {
-  Pack pack;
+// Pages with a Back and a Next wide enough to slide along.
+void wideButtons(Pack& pack, std::initializer_list<Card> cards) {
   std::vector<uint16_t> taps(12800);
   auto* cells = reinterpret_cast<uint8_t*>(taps.data());
   for (int y = 20; y < 60; ++y) memset(cells + 160 * y + 60, int(Cmd::Back), 40);
   for (int y = 100; y < 140; ++y) memset(cells + 160 * y + 60, int(Cmd::Next), 40);
-  for (auto card : {C::Letter, C::Globe, C::N_country, C::N_globe}) pack.index[int(card)].taps = pack.compress(taps);
+  for (auto card : cards) pack.index[int(card)].taps = pack.compress(taps);
   pack.write();
+}
+
+// Whatever is lit at the lift opens. Out of the button, and on a globe that a drag has turned, nothing is lit.
+void litButtons() {
+  Pack pack;
+  wideButtons(pack, {C::Letter, C::Globe, C::N_country, C::N_globe});
   Save letter;
   letter.trip.at = {S::Letter, S::Lisbon, 0};
   seal(letter);
@@ -1304,6 +1309,36 @@ void litButtons() {
     CHECK(!slide(world, 65, {77, 95}));
     CHECK(!slide(world, 65, {95, 65}));
   }
+}
+
+// A double tap with a slide in it still turns one page, by whichever end the second touch lands.
+void slidDoubleTap() {
+  Pack pack;
+  wideButtons(pack, {C::CardFromInes, C::Invite, C::Flight});
+  auto twice = [](int from, int to, int again, int last) {
+    Console c;
+    Save s;
+    s.trip.at = {S::Arrival, S::Lisbon, 2};
+    seal(s);
+    c.open(&s);
+    c.step(false, 0, 0, 1600);
+    for (int x : {from, to}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    for (int x : {again, last}) c.step(true, x, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.3"));
+    c.step(false, 0, 0, 1600);
+    c.step(true, last, 120);
+    c.step(false, 0, 0);
+    CHECK(!strcmp(c.game.screenName(), "arrival.4"));
+    c.game.leave();
+  };
+  twice(65, 65, 65, 65);
+  twice(65, 65, 65, 85);
+  twice(65, 85, 65, 65);
+  twice(65, 85, 85, 85);
+  twice(65, 85, 85, 65);
 }
 
 void northCardSwap(Pack& pack) {
@@ -1694,6 +1729,7 @@ int main() {
   pressAims();
   northPressAims();
   litButtons();
+  slidDoubleTap();
   prefetchControls();
   streamReads();
   streamOrder();

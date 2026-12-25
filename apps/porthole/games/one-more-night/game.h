@@ -100,6 +100,7 @@ class Game final : public App {
   // How long a second tap in the same place is ignored. Photo is longest: its Continue replaces the shutter.
   static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, CALM = 800;
   bool repeated(const Input&, Command);
+  bool beside(const Input&) const;
   void remember(const Input&, Command, uint32_t wait = SAME_PAGE);
   void northTap(Command);
   void northPress(const Input&, Command);
@@ -123,7 +124,7 @@ class Game final : public App {
   uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
   uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0, guard_ = 0;
-  int tapX_ = -100, tapY_ = -100;
+  int tapX_ = -100, tapY_ = -100, endX_ = -100, endY_ = -100;   // where the last tap began, for one that slid, and ended
   char labels_[2][24]{};
   int label_ = 0;
   const char* mode_ = "new";

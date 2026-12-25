@@ -113,7 +113,7 @@ void Game::enter(const AppEnter& e) {
   mode_ = "new";
   teach_ = e.teach;
   replay_ = home_ = dirty_ = urgent_ = block_ = false;
-  tapX_ = -100;
+  tapX_ = endX_ = -100;
   album_.resetPreviews();
   for (int i = 0; e.who && e.all && e.saves && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
@@ -158,19 +158,25 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+// The last tap began or ended here.
+bool Game::beside(const Input& in) const {
+  const int apart = std::min(abs(in.x - tapX_) + abs(in.y - tapY_), abs(in.x - endX_) + abs(in.y - endY_));
+  return apart < (guard_ == PHOTO ? 40 : 10);
+}
 // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
 // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
 // Home leaves the game and Reveal takes the words off the picture, so for those only a pause ends the burst.
 bool Game::repeated(const Input& in, K k) {
   const bool back = k == K::Back && lastKey_ == K::Back;
   const bool calm = k == K::Home || (k == K::Reveal && !full_ && !preview_);
-  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) ||
-      abs(in.x - tapX_) + abs(in.y - tapY_) >= (guard_ == PHOTO ? 40 : 10)) return false;
+  if (ms_ - lastTap_ >= (back ? SAME_PAGE : calm ? CALM : guard_) || !beside(in)) return false;
   if (in.tap && !back && (calm || !echoed_)) { lastTap_ = ms_; echoed_ = true; }
   return true;
 }
 void Game::remember(const Input& in, K k, uint32_t wait) {
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k; echoed_ = false;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_;
+  endX_ = in.down ? in.x : in.px; endY_ = in.down ? in.y : in.py;
+  guard_ = wait; lastKey_ = k; echoed_ = false;
 }
 void Game::transition(const char* via) {
   guard_ = NEW_PAGE;
@@ -374,7 +380,9 @@ void Game::retry(const Input& in) {
 }
 // A button that is lit when the finger lifts opens, however far the finger slid on it.
 Input Game::lift(Input in, K lit) const {
-  if (in.released && lit != K::None && lit == album_.command(in.x, in.y)) in.tap = true;
+  if (in.tap || !in.released || lit == K::None || lit != album_.command(in.x, in.y)) return in;
+  in.tap = true;
+  in.x = in.downX; in.y = in.downY;   // px, py keep the lift: a double tap can land by either end
   return in;
 }
 void Game::update(uint32_t, uint32_t ms, const Input& in) {
