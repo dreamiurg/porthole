@@ -33,12 +33,10 @@ void steps(int done, int total);
 
 bool house(Run& r);
 bool shadow(Run& r);
-bool burrow(Run& r);
 bool twins(Run& r);
 bool giant(Run& r);
 const char* drawHouse(const View& v);
 const char* drawShadow(const View& v);
-const char* drawBurrow(const View& v);
 const char* drawTwins(const View& v);
 const char* drawGiant(const View& v);
 }  // namespace dawn

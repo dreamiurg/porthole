@@ -21,7 +21,7 @@ constexpr Trip TRIPS[] = {
   {"Bun", "dawn_bun", "A baby deer!", nullptr, nullptr, 0},
   {"House", "dawn_house", "Home at last!", house, drawHouse, 4},
   {"Shadow", "dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
-  {"Mine", "dawn_mine", "A big sneeze!", burrow, drawBurrow, 6},
+  {"Mine", "dawn_mine", "Badger is free!", nullptr, nullptr, 0},
   {"Echo", "dawn_echo", "Four of us!", twins, drawTwins, 5},
   {"Giant", "dawn_giant", "Giant is free!", giant, drawGiant, 5},
 };
@@ -75,7 +75,7 @@ bool Game::Frame::validTrial() const {
   if (cmd.motion == VOTE && (cmd.x < 1 || cmd.x > choices)) return false;
   if (phase != TRIAL && phase != REWARD) return true;
   const int i = bellIndex(book.zone);
-  if (i <= 0 || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
+  if (i <= 0 || !TRIPS[i].advance || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
   return trial.reversed <= 1 && trial.step <= 2 && trial.choice <= 2 && trial.flags <= 3;
 }
 
@@ -125,6 +125,7 @@ void Game::beginBell(Zone z) {
   state_.notice = 0;
   state_.trial = {};
   if (z == BAKERY) return beginBun();
+  if (z == MINE) return descend();
   // On a replay, keep each child's animal and trade their opening jobs.
   state_.trial.reversed = has(state_.book, z, 2);
   change(TRIAL);
@@ -173,7 +174,6 @@ const char* Game::drawTrial() const {
                party_.selfIndex() ^ first, state_.beat};
   const char* hint = trip.draw(v);
   if (state_.phase != REWARD) return hint;
-  if (state_.book.zone == MINE) return trip.ending;
   circle(80, 53, 17, INK);
   targetRing(80, 53, v.beat);
   token(7, 80, 53 + v.beat / 240 % 2);

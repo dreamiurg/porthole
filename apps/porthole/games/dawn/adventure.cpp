@@ -2,7 +2,7 @@
 
 namespace dawn {
 Point Game::camera() const {
-  if (state_.phase >= HONEY && state_.phase <= VOYAGE) return {};
+  if (state_.phase >= HONEY && state_.phase <= MINING) return {};
   const auto* p = state_.hero;
   if (state_.phase != FIELD) return {0, p[0].done && p[1].done ? 0.f : (float)scroll(p[0].y, p[1].y)};
   return {(float)((p[0].x + p[1].x + 1) / 2 - 80), (float)((p[0].y + p[1].y + 1) / 2 - 80)};
@@ -68,14 +68,22 @@ void Game::motion(int seat, Command cmd, uint32_t dt) {
   w.walk(dt);
 }
 
+// The quests with a screen of their own.
+bool Game::quest(uint32_t dt) {
+  switch (state_.phase) {
+    case TRIAL: case REWARD: advanceTrial(dt); return true;
+    case VOYAGE: paddle(dt); return true;
+    case MINING: dig(dt); return true;
+    default: return false;
+  }
+}
+
 // Seat zero alone resolves movement and rewards. A tap from a previous room is never a step in the next.
 void Game::simulate(uint32_t dt) {
   if (peer_.cmd.motion == WAIT) return;
   state_.beat += std::min<uint32_t>(dt, 66);
   if (ms_ - noticeMs_ > 1600) state_.notice = 0;
-  if (state_.phase == TRIAL || state_.phase == REWARD)
-    return advanceTrial(std::min<uint32_t>(dt, 66));
-  if (state_.phase == VOYAGE) return paddle(std::min<uint32_t>(dt, 66));
+  if (quest(std::min<uint32_t>(dt, 66))) return;
   if (agreed()) {
     if (input_.x == 7) return embark();
     return beginBell(BELLS[input_.x - 1]);

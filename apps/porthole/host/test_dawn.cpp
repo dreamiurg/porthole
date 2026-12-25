@@ -257,6 +257,12 @@ struct Pair {
     tap(0, x, y, 1);
     tap(1, u, v, wait);
   }
+  // One pile: dig, fetch the post that stands at x, take it to the hole.
+  void prop(int digger, int rocks, int x, int hole) {
+    tap(digger, rocks, 100, 75);
+    tap(1 - digger, x, 45, 55);
+    tap(1 - digger, hole, 45, 255);
+  }
   void clearTrip(Zone z) {
     tick(16);
     switch (z) {
@@ -269,11 +275,13 @@ struct Pair {
         duo(36, 54, 130, 54); duo(36, 110, 130, 110);
         break;
       case MINE:
-        duo(120, 52, 120, 104);  // The prop must face the shaft across the seam.
-        tap(0, 40, 52, 39); tick(24);
-        duo(120, 52, 80, 104, 50); tick(51);
-        duo(40, 104, 40, 52); duo(120, 104, 80, 52, 48);
-        tick(10); tick(24);
+        both("dawn_mine");
+        tap(2, 80, 100);
+        prop(1, 56, 100, 36);
+        prop(1, 88, 112, 68);
+        tap(2, 80, 100);  // the lift: the fox digs now
+        prop(0, 120, 24, 100);
+        tap(0, 80, 80, 1);
         break;
       case ECHO:
         duo(32, 80, 128, 110); tap(0, 64, 80); tap(0, 48, 49, 105);
@@ -731,7 +739,7 @@ static void riverMarks() {
 
 // A board on the last release: its lobby id is one version behind, both ways.
 struct LastRelease final : lan::Radio {
-  static constexpr uint8_t NOW = party::game<party::Id::Dawn, 7>(), THEN = party::game<party::Id::Dawn, 6>();
+  static constexpr uint8_t NOW = party::game<party::Id::Dawn, 8>(), THEN = party::game<party::Id::Dawn, 7>();
   lan::Radio* in;
   int swapped = 0;
   explicit LastRelease(lan::Radio* r) : in(r) {}
@@ -789,7 +797,82 @@ static void riverSteps() {
   telemetry::install(nullptr);
 }
 
+static void run(Mine& m, int ms, int seat = 0) {
+  for (; ms > 0; ms -= 33) { work(m, 33); assert(m.valid()); }
+  m.card() ? mineCard(m, seat, 300) : mineView(m, seat, 300);
+}
+
+// Digs the pile the pair is at and drops one post, right or wrong.
+static void attempt(Mine& m, Post p) {
+  const int digger = m.digger();
+  if (m.act == Mine::DIG) mineTap(m, digger, SPAN[m.pile].rocks, 100);
+  run(m, 2500, 0);
+  assert(m.act == Mine::HOLE);
+  mineTap(m, 1 - digger, lying(m, p), 45);
+  run(m, 2000, 1);
+  assert(m.carried && m.post == p);
+  mineTap(m, 1 - digger, SPAN[m.pile].hole, 45);
+  run(m, 1700);
+  run(m, 300, 1);
+}
+
+static void mineRules() {
+  for (int mix = 0; mix < 3; ++mix) {
+    Mine m;
+    enterMine(m, mix);
+    mineTap(m, 0, 80, 80);
+    assert(!m.pile);  // the story waits for both
+    mineTap(m, 1, 80, 80);
+    for (int pile = 1; pile <= PILES; ++pile) {
+      assert(m.pile == pile && !m.tries && m.digger() == (pile < PILES));
+      int lies = 0, wrong = 0;
+      for (Post p : {SHORT, MIDDLE, TALL}) {
+        if (!lying(m, p)) continue;
+        ++lies;
+        if (p == needed(m)) continue;
+        attempt(m, p);
+        run(m, 4000);
+        assert(m.act == Mine::HOLE && m.tries == ++wrong && lying(m, p) && !m.post);  // back on the grass, nothing lost
+      }
+      assert(lies == pile && lying(m, needed(m)));
+      attempt(m, needed(m));
+      run(m, 6000);
+      if (pile == 2) {
+        assert(m.act == Mine::LIFT);
+        mineTap(m, 1, 80, 80);
+        assert(m.act == Mine::LIFT);
+        mineTap(m, 0, 80, 80);
+      }
+    }
+    assert(m.act == Mine::FREE);
+  }
+}
+
+static void mineJobs() {
+  Mine m;
+  enterMine(m, 0);
+  mineTap(m, 0, 80, 80); mineTap(m, 1, 80, 80);
+  // Each player has one job, and there is nothing to carry until the roof sags.
+  const Mine before = m;
+  mineTap(m, 0, 56, 100); mineTap(m, 0, 100, 45); mineTap(m, 1, 100, 45); mineTap(m, 1, 32767, -32768);
+  assert(!memcmp(&before, &m, sizeof m));
+  mineTap(m, 1, 56, 100);
+  run(m, 2500);
+  // An empty-handed tap on the hole does nothing, and another post can be taken instead.
+  mineTap(m, 0, 36, 45);
+  assert(!m.going && m.act == Mine::HOLE);
+  // What a damaged frame could say.
+  for (auto harm : {+[](Mine& x) { x.pile = 4; }, +[](Mine& x) { x.act = Mine::LIFT; }, +[](Mine& x) { x.post = TALL; },
+                    +[](Mine& x) { x.mix = 3; }, +[](Mine& x) { x.x[1] = -1; }, +[](Mine& x) { x.act = Mine::DROP; }}) {
+    Mine bad = m;
+    harm(bad);
+    assert(!bad.valid());
+  }
+}
+
 int main() {
+  mineRules();
+  mineJobs();
   riverRules();
   riverTaps();
   riverTurns();
