@@ -57,7 +57,7 @@ confusion on the first return.
 
 ## Timing
 
-Final paired simulator build SHA-256
+Timing run simulator build SHA-256
 `dbc9c4c5d1dc073289e054d268035a1111a4080435913eebd00705bf91047642`.
 The [two-route inputs](both.txt) reproduce a practiced run, including a wrong
 tile, a blocked gate, Undo and different votes. The driver sends ordinary
@@ -86,3 +86,81 @@ but a single player can direct both halves of the pipes. In a first
 two-child test, watch who proposes the next move, whether each child
 leads after a rescue, and whether they voluntarily continue past Parents.
 No physical controls, wireless range or real child sessions were tested.
+
+## Release check
+
+The release candidate at `ba43e327` uses simulator SHA-256
+`9d65cb4cc911e4a66136af88aa7637a59a6b4ba98be42807e7eb64298a5a20fe`.
+The independent pair started on `88e7ebb6` with simulator SHA-256
+`b6f14f57b6688dddd6336d255d284bd6ca1552b9869b74939d7814ac517d6caa`.
+The only game edit between the two made the implicit zero for the bend
+explicit for the board compiler. The simulator machine code matched.
+Replaying both routes in new processes, then holding Back and leaving Dawn,
+produced 134 identical bitmaps across the builds. The 59 frames selected
+for independent review matched in order on the release build.
+
+### Independent play
+
+> Play Dawn’s River trip together to a natural ending, return and try any
+> other path. Pia, 7, beginning reader, new to puzzles, impatient, sometimes
+> taps off target. Bo, 9, fluent, patient puzzle fan with precise taps.
+> Start from launcher, play both seats solely by watching their screens.
+> Record wrong turns, recovery, first voluntary stop, replay and exit.
+> No source or hints.
+
+Both profiles were fictional and started fresh. The simulator room was
+corrected to a single digit before pairing. The player saw only ordinary
+controls and screenshots from two local simulators. The [input log](release.txt)
+uses the same command notation as the timing run. A separate replay of
+this log on the release candidate matched all 392 retained screen captures
+byte for byte. The capture name `up2` was reused, so only its second pair
+is included in this comparison.
+
+The pair explored the map and changed the goal before finding the bell.
+After a missed tap they matched River trip. On [Apple](apple.png) they
+needed 36 directional or Undo taps across the two boards. The later decks
+used the same controls. The [split vote](vote.png) waited for agreement.
+They finished [Ferry](ferry.png), returned to the fork, finished
+[Mill](mill.png) and chose Home.
+
+On replay, a short hold canceled safely. A full hold left the trip for both
+players. After pairing again the [fork](resume.png) still showed both jobs
+complete. Two unfinished pipe turns reset as expected. Both players
+returned to the launcher.
+
+Pia's likely first stop was “Kits safe!” after Low bridge. Bo's was
+“All aboard!” The three Last ride boards felt repetitive. Parents, Grain
+and Chimney needed a partner willing to help plan several moves ahead.
+During the countdown the bell did nothing until the village opened.
+Tapping an already selected arrow left it highlighted. Releasing off
+the arrow could still change the water, which the other arrow reversed.
+These were minor detours. No route was blocked.
+
+### Pixel art
+
+All 134 captures passed the grid and palette audit. The two outcomes show
+the family aboard the floating house and the steps uncovered by the mill.
+
+### What the game reports
+
+The simulator queue on each side recorded entry to `dawn_river`, a single
+new bell across the two jobs, a return to the picker and a close. The side
+that held Back reported `leave` and its partner reported `peer_left`.
+Screen duration includes thinking time. A replay can end without earning
+a bell. The event stream cannot distinguish jobs or show who chose a move.
+
+### Visual review
+
+A separate reviewer read the 59 frames cold, including the busiest boards
+at native size, enlarged and in grayscale. The gate handoff was legible and
+the lit channels remained distinct. Three minor uncertainties remain.
+
+- In frames 007–012 and 040–041 the faces on the bank can look like more
+  kits to rescue. They are a count. Keep the shared count visible while
+  checking whether players tap it.
+- In 029–031 the two buildings look alike until the first vote. The pair
+  can change its mind while comparing the previews.
+- In 049–050 the grain is easier to see than the den and a celebration
+  face overlaps an outlet after the solution. The outlet stays visible
+  while the player needs it. Check recognition during play before changing
+  the scene.
