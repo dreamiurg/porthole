@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 #include "games/whereabouts/game.h"
 #include "games/whereabouts/generated/fonts.h"
 #include "games/whereabouts/view.h"
@@ -168,8 +169,9 @@ static void closer(Kid& k) {   // taps in the crowd beside the place asked, a ne
   }
 }
 
-static uint32_t words(const Kid& k, int y = 398) {   // what stands where the game speaks, in both of the panel's buffers
+static uint32_t words(const Kid& k, int y = 0) {   // what stands where the game speaks, in both of the panel's buffers
   uint32_t sum = 0;
+  if (!y) { for (int at = 380; at < 460; at++) sum = sum * 31 + words(k, at); return sum; }
   for (const auto& b : k.buffers) for (int x = 180; x < 300; x++) sum = sum * 31 + b[y * gfx565::W + x];
   return sum;
 }
@@ -196,6 +198,7 @@ static void held(Kid& k) {   // a finger that comes down while the globe zooms o
   k.tap(view::MENU[0]); k.wait(1500);
   closer(k);
   CHECK(k.r().zoomed());
+  k.wait(4000);   // the words go and the way out stands in their place
   const canvas::Box& out = view::ZOOM_OUT;
   k.touch((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6); k.lift((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6);
   for (int i = 0; i < 24; i++) k.touch(40 + i * 3, 90);
@@ -513,10 +516,21 @@ static void inView() {   // the three countries of a flag question: on the glass
   CHECK(!tight);
 }
 
+static void gap() {   // what stands at the foot of the glass keeps 12 px to its edge
+  auto far = [](const canvas::Box& b, int r) { return hypotf(std::max(240 - b.x0, b.x1 - 240) - (float)r, b.y1 - 240.f - r) + r; };
+  for (const auto& b : {view::NEXT, view::STAMPS, view::ZOOM_OUT, view::BEFORE, view::ONWARD, view::AGAIN, view::PASSPORT}) CHECK(far(b, 22) <= 229);
+  CHECK(far(view::DOTS, 11) <= 229);
+  for (const char* s : {"You found it!", "Tap the glowing one!", "That is Iran.\nLook closer!", "That is the Central African Republic.\nPull it in from the south!"}) {
+    const canvas::Box b = view::pill(s, view::CREAM, view::LOW, view::WORDS_W);
+    const float reach = far(b, std::min(21, (b.y1 - b.y0) / 2));
+    CHECK(reach <= 229 && reach > 224 && b.y0 > 330);
+  }
+}
+
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); led(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

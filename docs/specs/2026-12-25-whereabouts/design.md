@@ -39,7 +39,7 @@ leaves and the kid finds the place on the globe as in Find it, without its name.
    this". On the sea or the forest the first sentence is left out.
    - The place is more than about 25 degrees from the middle of the view, in sight or not: the arrow starts at the edge
      of the glass on the place's side and points in toward the middle, and a fingertip slides along it twice, then rests.
-     "That is China. It is to the east. Pull it in!" When that is not the way from the land tapped, no compass word:
+     "That is China. Pull it in from the east!" When that is not the way from the land tapped, no compass word:
      "That is Argentina. Pull it in this way!"
    - It is nearer than that: no arrow, but a soft ring round the middle part of the glass. "That is Chad. It is inside
      the ring!" The same comes when a pull has brought the place in.
@@ -58,8 +58,8 @@ the only difference between a first-try find and any other.
   place. A zoom is for telling neighbours apart, never for confirming a right answer.
 - **Crowded places zoom, near the answer.** Otherwise, if three or more named places lie within 26 px of a tap, and the
   tap is within 12 degrees of the asked place, the tap is not judged: the globe zooms four times around it and the kid
-  picks there. A ZOOM OUT button at the bottom goes back. The words
-  name what was tapped: "That is Austria. Look closer!" 12 degrees keeps the place on the glass after the zoom.
+  picks there. The words name what was tapped: "That is Austria. Look closer!" After a few seconds a
+  ZOOM OUT button takes their place at the bottom. 12 degrees keeps the place on the glass after the zoom.
   Further off, the tap is an ordinary miss (playtest feedback).
   A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
@@ -124,6 +124,10 @@ questions in ten are found on the first or second tap; kids open it again on ano
 
 ## Settled while building
 
+- **The map gets the middle of the glass** (playtest feedback). The question stands right under the home sign, and at the
+  bottom one thing at a time: a hint, a button or the round's dots. It keeps 12 px to the edge of the glass, corners
+  included, so a narrow hint sits lower than a wide one. Buttons have the console's outline, light line and ledge;
+  words are flat.
 - **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds once
   enough other places have been met. New places come from the six easiest not met yet.
 - **The trip of the day stays in pack 1**, the only pack every passport has open, so two boards always match. It goes

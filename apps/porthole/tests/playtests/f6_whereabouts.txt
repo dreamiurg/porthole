@@ -282,7 +282,10 @@ wait 1000
 expect zoomed=1
 ui-check where_zoom
 snap where_zoom
-tap 80 146
+wait 3500
+ui-check where_zoom_out
+snap where_zoom_out
+tap 80 141
 wait 900
 expect zoomed=0
 expect misses=0

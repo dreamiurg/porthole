@@ -47,6 +47,7 @@ class Game final : public App {
   void hunt();
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
+  void hush();
   void alone();
   bool led() const;
   void pickOnGlobe();
