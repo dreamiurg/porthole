@@ -8,7 +8,7 @@ namespace whereabouts {
 namespace {
 constexpr float RAD = 0.01745329252f;
 constexpr float DEGREES_PX = 0.75f;               // a logical px of drag: the land stays under the finger in the middle
-constexpr float FLICK_MAX = 160, FLICK_TAU = 0.45f, STILL = 4, FAST = 30;   // degrees a second, seconds; slower than STILL it stands
+constexpr float FLICK_MAX = 100, FLICK_TAU = 0.45f, STILL = 4, FAST = 30;   // degrees a second, seconds; slower than STILL it stands
 constexpr float POLE = 80;                        // no further north or south: past it, east and west turn over
 constexpr int DRAG = 4;                           // logical px that make a press a drag
 

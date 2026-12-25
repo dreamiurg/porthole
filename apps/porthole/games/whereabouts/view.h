@@ -23,6 +23,7 @@ void button(const Label& l, const canvas::Box& b, bool down);
 void flag(int place, int cx, int cy, int w, bool dim = false);          // 4:3, w up to FLAG_W
 void stamp(int place, int cx, int cy, int w, bool gold);                // a flag on a postage stamp; a gold rim for a first tap
 void arrow(int x, int y, float dx, float dy, int length);   // dx, dy: one long
+void fingertip(int x, int y);                             // on an arrow: drag like this
 void dots(int done);                                      // the round so far
 
 // The boxes a finger may hit, x1 and y1 exclusive.

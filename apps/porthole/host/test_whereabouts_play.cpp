@@ -214,13 +214,21 @@ static void miss(Kid& k) {   // a tap on open water
   CHECK(k.r().misses() == before + 1);
 }
 
-static void led(Kid& k) {   // a drag along the arrow turns the globe away; left alone, it goes to the place by itself
+static void led(Kid& k) {   // a drag along the pull arrow brings the place nearer, one against it takes it away; left alone, the globe goes there
   k.have = false;
   k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
   miss(k);
   const Place& p = PLACES[k.r().now().place];
   auto off = [&] { return apart({k.g.globe().earth().lon(), k.g.globe().earth().lat()}, p); };
+  const float first = off();
+  const Compass to = toward(k.g.globe().earth().lon(), k.g.globe().earth().lat(), p);
+  const int dx = to == Compass::EAST ? -1 : to == Compass::WEST ? 1 : 0, dy = to == Compass::NORTH ? 1 : to == Compass::SOUTH ? -1 : 0;
+  k.wait(2500); k.whole();   // the fingertip has come to rest
+  for (int i = 0; i <= 5; i++) k.touch(80 + dx * i * 5, 90 + dy * i * 5);
+  for (int i = 0; i < 12; i++) k.touch(80 + dx * 25, 90 + dy * 25);
+  k.lift(80 + dx * 25, 90 + dy * 25); k.wait(400); k.whole();
+  CHECK(off() < first);
   const float before = off();
   const int way = remainderf(p.lon - k.g.globe().earth().lon(), 360) > 0 ? 1 : -1;
   for (int i = 0; i <= 12; i++) k.touch(80 + way * i * 5, 90);

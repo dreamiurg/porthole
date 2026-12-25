@@ -76,6 +76,13 @@ static void compass() {
   CHECK(from("China", "Japan") == Compass::EAST && from("Japan", "China") == Compass::WEST);
   CHECK(from("Egypt", "South Africa") == Compass::SOUTH && from("Italy", "Germany") == Compass::NORTH);
   CHECK(from("New Zealand", "Chile") == Compass::EAST && from("Mexico", "Australia") == Compass::WEST);   // the short way round
+  for (const Place& to : PLACES) for (int lat = -60; lat <= 60; lat += 10) for (int lon = -180; lon < 180; lon += 10) {   // a pull that way always helps
+    const float far = apart({(float)lon, (float)lat}, to);
+    if (far < 50) continue;
+    const Compass way = toward(lon, lat, to);
+    const int e = way == Compass::EAST ? 20 : way == Compass::WEST ? -20 : 0, n = way == Compass::NORTH ? 20 : way == Compass::SOUTH ? -20 : 0;
+    CHECK(apart({(float)lon + e, (float)lat + n}, to) < far);
+  }
 }
 
 static void mystery() {

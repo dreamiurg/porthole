@@ -30,13 +30,18 @@ band at the bottom; the kid taps its flag. A wrong pick dims, shows its own name
 tries again. Works for a kid who does not read yet.
 
 **Mystery place.** A clue card with NEXT CLUE and I KNOW!. Three clues, each easier: the fun fact turned into a
-riddle, then the capital or a landmark, then where it sits. After I KNOW!, or after the third clue, the card leaves and
-the kid finds the place on the globe as in Find it, without its name. Needing all three clues loses nothing.
+riddle, then the capital or a landmark, then where it sits. After I KNOW! (LET'S LOOK! on the third clue), the card
+leaves and the kid finds the place on the globe as in Find it, without its name. Needing all three clues loses nothing.
 
 ## The miss ladder (Find it and Mystery place)
 
-1. First miss: name what was tapped and point the way with a compass word and an arrow: "That is China. Go east!"
-   On the sea or the forest: "Go east!" alone.
+1. First miss: name what was tapped and say where the place is. On the sea or the forest the first sentence is left out.
+   - The place is in view: an arrow points straight at it. "That is China. Look east!"
+   - It is out of view: the arrow is a pull. It starts at the edge of the glass on the place's side and points in toward
+     the middle, and a fingertip slides along it twice, then rests. "That is China. It is to the east. Pull it in!"
+
+   A drag along the arrow must bring the place nearer. Playtest feedback: an arrow toward a place out of view was read as
+   "swipe this way", and turned the globe away.
 2. Second miss: the globe turns until the place is in the middle.
 3. Third miss: the place glows. Any tap on it counts.
 
@@ -119,8 +124,8 @@ questions in ten are found on the first or second tap; kids open it again on ano
   "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
 - **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the
   others move, or let the tap through (playtest feedback).
-- **Along the arrow the words may say north-east**, and so on: the two always agree. With no arrow at the place they are
-  the four plain ones.
+- **With an arrow at the place the words may say north-east**, and so on: the two always agree. With a pull they are the
+  four plain ones.
 - **A flag question's countries come back** 5 seconds after they were turned out of sight. A finger that rests longer
   than 4 seconds picks nothing.
 - **Gold is for a first tap at any time**: a later find that takes more taps never takes it away.

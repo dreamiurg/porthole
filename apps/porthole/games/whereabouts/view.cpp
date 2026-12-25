@@ -112,6 +112,12 @@ void arrow(int x, int y, float dx, float dy, int length) {
   }
 }
 
+void fingertip(int x, int y) {
+  lay({x - 16, y - 16, x + 17, y + 17});
+  gfx565::circle(x, y, 16, NAVY);
+  gfx565::circle(x, y, 12, WHITE);
+}
+
 void dots(int done) {
   lay(DOTS);
   canvas::roundBox(DOTS, 11, NAVY);
@@ -160,7 +166,7 @@ void clueCard(const Question& q, int clue, int down) {
   const char* text = PLACES[q.place].clues[clue - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
   button({"Next clue", CREAM}, LEFT, down == 0);
-  button({"I know!", SUN}, RIGHT, down == 1);
+  button({clue < CLUES ? "I know!" : "Let's look!", SUN}, RIGHT, down == 1);
 }
 
 void cover(const Save& s) {

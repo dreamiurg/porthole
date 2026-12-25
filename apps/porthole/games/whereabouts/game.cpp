@@ -22,6 +22,7 @@ constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave th
 constexpr uint32_t BACK_MS = 5000;        // a flag's countries turned away come back
 constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks nothing; a slow press of 1 to 3 s does
 constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a question up is no guess
+constexpr uint32_t SLIDE_MS = 1000;       // of the fingertip along the pull arrow, twice
 constexpr uint32_t IDLE_MS = 15000;       // without a touch: how the globe turns, once more
 uint32_t today(uint32_t nowSec) { return nowSec >= CLOCK_SET ? os::dayOf(nowSec) : 0; }   // 0: nobody knows
 constexpr int UP = 100;                   // a found place stands this far above the middle, clear of its card
@@ -52,10 +53,12 @@ void called(int country, char* out, size_t n) {
   for (const char* part : {"Republic", "Islands", "Emirates", "Territory", "Lands"}) the = the || strstr(name, part);
   snprintf(out, n, "%s%s", the ? "the " : "", !strncmp(name, "The ", 4) ? name + 4 : name);
 }
-constexpr const char* GO[] = {"Go north!", "Go north-east!", "Go east!", "Go south-east!", "Go south!", "Go south-west!", "Go west!", "Go north-west!"};
+// "Look" goes with an arrow at the place, "Pull" with one from the edge inward: neither says other than its arrow.
+constexpr const char* LOOK_TO[] = {"Look north!", "Look north-east!", "Look east!", "Look south-east!", "Look south!", "Look south-west!", "Look west!", "Look north-west!"};
+constexpr const char* PULL[] = {"It is to the north. Pull it in!", "It is to the east. Pull it in!", "It is to the south. Pull it in!", "It is to the west. Pull it in!"};
 bool inSight(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y, 15); }
-bool inTheOpen(const view::Spot& s) {   // and under neither the question nor the words
-  return s.front && gfx565::inCircle(s.x, s.y, 50) && !(abs(s.x - 240) < 110 && s.y < 155) && !(abs(s.x - 240) < 150 && s.y > 370);
+bool inTheOpen(const view::Spot& s, bool words = true) {   // well inside, and under neither the question nor the words
+  return s.front && gfx565::inCircle(s.x, s.y, 50) && !(abs(s.x - 240) < 110 && s.y < 155) && !(words && abs(s.x - 240) < 150 && s.y > 370);
 }
 }  // namespace
 
@@ -257,15 +260,24 @@ bool Game::wrongWay(const Place& p) const {
   return globe_.dragged() && grown > 12 && more > (fabsf(e.lat()) > 79 ? -0.5f : 4 / e.zoom());
 }
 
-// Turned after a miss, the arrow goes to the edge and the words follow the globe, until the place comes into view.
+// Turned after a miss, a pull arrow and its words stay until the place comes into view. They change only when the globe
+// stands: words that turn over within a flick tell nothing.
 void Game::guide() {
   if (globe_.dragged()) turned_ = true;
   if (!turned_) return;
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
   arrow_ = round_->glowing() ? !inSight(s) : !inTheOpen(s);
-  to_ = toward(globe_.earth().lon(), globe_.earth().lat(), p);
-  say(arrow_ ? wrongWay(p) ? "Turn it the other way!" : GO[(int)to_ * 2] : round_->glowing() ? "Tap the glowing one!" : "You can see it now!");
+  if (!arrow_) { say(round_->glowing() ? "Tap the glowing one!" : "You can see it now!"); return; }
+  const bool stands = !in_.down && !globe_.moving();
+  if (stands) pull(toward(globe_.earth().lon(), globe_.earth().lat(), p));
+  if (wrongWay(p)) say("Turn it the other way!");
+  else if (stands) say(PULL[(int)to_]);
+}
+
+void Game::pull(Compass to) {
+  if (to != to_ || !pulls_) slideAt_ = ms_;
+  to_ = to; pulls_ = true;
 }
 
 void Game::blink() {
@@ -280,6 +292,7 @@ bool Game::led() const {   // the words lead to the place
 void Game::help() {
   if (round_->glowing()) blink();
   if (led() && (arrow_ || turned_ || globe_.dragged())) guide();
+  if (arrow_ && pulls_ && ms_ - slideAt_ < 2 * SLIDE_MS + 100) stale_ = 2;
   if (in_.down || globe_.moving()) touched_ = ms_;
   if (round_->now().way != Way::FLAG_ON_MAP && ms_ - touched_ > IDLE_MS) alone();
   else if (!led() && ms_ - saidAt_ > WORDS_MS) say("");
@@ -321,20 +334,24 @@ void Game::pickOnGlobe() {
 
 void Game::missed(Verdict v, int country, const earth::Earth::Geo& at) {
   char name[48] = "", text[96];
-  if (v == Verdict::TURN || v == Verdict::GLOW) country = 0;   // the globe leaves it: only the place counts now
+  const bool leaves = v == Verdict::TURN || v == Verdict::GLOW;   // the globe leaves it, so "that" would be another
   if (country) called(country, name, sizeof name);
-  to_ = toward(at.lon, at.lat, PLACES[round_->now().place]);
-  const char* then = v == Verdict::NUDGE ? GO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
-  snprintf(text, sizeof text, country ? "That is %s. %s" : "%s%s", name, then);
-  if (country && font::textWidth(FONT24, text) > view::WORDS_W) snprintf(text, sizeof text, "That is %s.\n%s", name, then);
+  const Place& p = PLACES[round_->now().place];
+  pulls_ = false;
+  if (v == Verdict::NUDGE && !inTheOpen(globe_.earth().spot(p.lon, p.lat), false))   // the words can move, and do
+    pull(toward(at.lon, at.lat, p));
+  const char* then = v == Verdict::NUDGE ? pulls_ ? PULL[(int)to_] : LOOK_TO[heading()] : v == Verdict::TURN ? "Look in the middle!" : v == Verdict::GLOW ? "Tap the glowing one!" : "Try again!";
+  const char* const is = leaves ? "Not" : "That is";
+  snprintf(text, sizeof text, "%s %s. %s", is, name, then);
+  if (font::textWidth(FONT24, text) > view::WORDS_W) snprintf(text, sizeof text, "%s %s.\n%s", is, name, then);
+  if (!country) snprintf(text, sizeof text, "%s", then);
   arrow_ = turned_ = false;
   say(text);
 }
 
-int Game::heading() const {   // of GO: along the arrow when it points at the place itself, else by the compass
+int Game::heading() const {   // of LOOK_TO: along the arrow
   const Place& p = PLACES[round_->now().place];
   const auto s = globe_.earth().spot(p.lon, p.lat);
-  if (!inSight(s)) return (int)to_ * 2;
   return ((int)lroundf(atan2f(s.x - arrowX_, arrowY_ - s.y) * (4 / 3.14159265f)) + 8) % 8;
 }
 
@@ -490,18 +507,20 @@ void Game::point(int place) {   // a ring round a country with less land than th
   }
 }
 
-void Game::drawArrow() {   // from the tap toward the place when it is in view, else the way the words say
-  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);
-  float dx = to_ == Compass::EAST ? 1.f : to_ == Compass::WEST ? -1.f : 0.f, dy = to_ == Compass::SOUTH ? 1.f : to_ == Compass::NORTH ? -1.f : 0.f;
-  if (turned_) { view::arrow(240 + (int)dx * 110, 250 + (int)dy * 20, dx, dy, 90); return; }
-  int length = 78;
-  const float x = s.x - arrowX_, y = s.y - arrowY_, far = hypotf(x, y);
-  if (inSight(s)) {
-    if (far < 50) return;   // it is right there: an arrow would only cover it
-    dx = x / far; dy = y / far;
-    length = std::min(length, (int)far - 4);
+void Game::drawArrow() {
+  if (turned_ || pulls_) {   // from the place's side of the glass inward, the way a finger brings it in
+    constexpr int FROM[4][2] = {{240, 166}, {452, 236}, {240, 318}, {28, 236}};
+    const float dx = to_ == Compass::EAST ? -1.f : to_ == Compass::WEST ? 1.f : 0.f, dy = to_ == Compass::NORTH ? 1.f : to_ == Compass::SOUTH ? -1.f : 0.f;
+    const int x = FROM[(int)to_][0], y = FROM[(int)to_][1], length = dx != 0 ? 130 : 96;
+    const uint32_t t = ms_ - slideAt_;
+    const float along = t < 2 * SLIDE_MS ? std::min(1.f, (t % SLIDE_MS) * 1.3f / SLIDE_MS) : 0.f;   // it waits a little at the end, and rests where a finger starts
+    view::arrow(x, y, dx, dy, length);
+    view::fingertip(x + (int)(dx * along * (length - 24)), y + (int)(dy * along * (length - 24)));
+    return;
   }
-  view::arrow(arrowX_, arrowY_, dx, dy, length);
+  const auto s = globe_.earth().spot(PLACES[round_->now().place].lon, PLACES[round_->now().place].lat);   // from the tap to the place
+  const float x = s.x - arrowX_, y = s.y - arrowY_, far = hypotf(x, y);
+  if (far >= 50) view::arrow(arrowX_, arrowY_, x / far, y / far, std::min(78, (int)far - 4));   // nearer, it would only cover it
 }
 
 int Game::wordsAt() const {   // at the bottom, or under the question when the arrow points down there

@@ -50,6 +50,7 @@ class Game final : public App {
   void alone();
   bool led() const;
   void pickOnGlobe();
+  void pull(Compass to);             // the place is out of view that way
   void guide();                      // after a first miss, while the globe is turned
   bool meant() const;
   bool onWords() const;
@@ -97,7 +98,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, saidAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   float farOff_ = 0;                 // from the middle to the place, when the finger came down
   int soon_ = 0;                     // of this round's places, found with the first or second tap
@@ -107,7 +108,7 @@ class Game final : public App {
   int arrowX_ = 0, arrowY_ = 0;
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, bright_ = false, signTouch_ = false;
+  bool dirty_ = false, home_ = false, arrow_ = false, turned_ = false, pulls_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts
