@@ -15,6 +15,7 @@
 #include "net.h"
 #include "nvs.h"
 #include "pn532.h"
+#include "scan_watch.h"
 #include "shell.h"
 #include "telemetry_queue.h"
 #include "timezone.h"
@@ -491,6 +492,7 @@ static void printMetrics() {
                 (unsigned long)board::freeHeap(),
                 (unsigned long)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
                 (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  scan_watch::print();
 }
 static void gravityCommand() {  // "G" alone clears the override; parseInt would read it as 0,0,0 after a 1 s timeout
   String arg = Serial.readStringUntil('\n'); arg.trim();   // without a newline this stalls the loop up to 1 s (debug only)

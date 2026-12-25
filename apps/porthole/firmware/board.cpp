@@ -1,6 +1,7 @@
 #include "board.h"
 #include "display_frames.h"
 #include "update_scanout.h"
+#include "scan_watch.h"
 #include "gfx565.h"
 #include <Arduino.h>
 #include <Wire.h>
@@ -119,7 +120,7 @@ static void lcdInitPanel() {
   cfg.data_width = 16; cfg.bits_per_pixel = 16; cfg.num_fbs = 2;
   // Scan from internal RAM while the CPU copies ahead from PSRAM. The local driver backports the missed-EOF
   // recovery fix and restarts only on underrun/request, rather than disturbing every healthy frame.
-  cfg.bounce_buffer_size_px = 10 * LCD_W;
+  cfg.bounce_buffer_size_px = BOUNCE_ROWS * LCD_W;
   cfg.dma_burst_size = 64;
   cfg.hsync_gpio_num = PIN_HSYNC; cfg.vsync_gpio_num = PIN_VSYNC; cfg.de_gpio_num = PIN_DE; cfg.pclk_gpio_num = PIN_PCLK; cfg.disp_gpio_num = -1;
   for (int i = 0; i < 16; i++) cfg.data_gpio_nums[i] = PIN_DATA[i];
@@ -136,6 +137,7 @@ static void lcdInitPanel() {
   ESP_ERROR_CHECK(g_vsync && g_frameCopied ? ESP_OK : ESP_ERR_NO_MEM);
   esp_lcd_rgb_panel_event_callbacks_t cbs = {};
   cbs.on_vsync = [](esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_event_data_t*, void*) -> bool {
+    scan_watch::vsync();
     BaseType_t hp = pdFALSE; xSemaphoreGiveFromISR(g_vsync, &hp); return hp == pdTRUE;
   };
   cbs.on_frame_buf_complete = [](esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_event_data_t*, void*) -> bool {
@@ -414,6 +416,7 @@ static crumb::Record* const CRUMBS[] = {&g_crumbRtc, &g_crumbRam};
 static crumb::Seen g_seen;
 static bool g_hadCrumb = false;
 void stage(crumb::Stage s) { const uint32_t ms = millis(); for (auto* r : CRUMBS) { r->stage = s; r->stageMs = ms; } }
+uint8_t IRAM_ATTR stageNow() { return g_crumbRam.stage; }
 void job(uint8_t j) { for (auto* r : CRUMBS) r->job = j; }
 void screen(const char* name) {
   static const char* last = nullptr;
