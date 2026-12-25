@@ -1,7 +1,7 @@
 # porthole: shared entry points for every app under apps/.
 #
 #   make check                  lint + fast tests for every app (what pre-commit runs)
-#   make ci                     everything CI runs, minus firmware builds
+#   make ci                     everything CI runs, minus the firmware and browser builds
 #   make firmware APP=porthole  build one app's firmware
 #   make flash APP=porthole [PORT=/dev/ttyUSB0]    build and flash it
 #   make monitor [APP=...] [PORT=...]               serial console, 115200 baud

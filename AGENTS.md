@@ -41,7 +41,7 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 | Command | Does |
 | --- | --- |
 | `make check` | Lint and tests, as pre-commit runs them. |
-| `make ci` | Everything CI runs except firmware builds. Run it for anything a player sees. |
+| `make ci` | Everything CI runs except the firmware and browser builds. Run it for anything a player sees. |
 | `make firmware APP=porthole` | Build for the board. |
 | `make complexity` | Function size gate. |
 | `make hooks` | Install the hooks. Do this once per clone. |

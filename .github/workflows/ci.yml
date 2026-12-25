@@ -244,12 +244,27 @@ jobs:
           path: ~/.platformio
           key: ${{ steps.pio.outputs.cache-primary-key }}
 
+  # The browser version, built as release.yml builds it: a break fails the PR, not the release after the merge.
+  porthole-browser:
+    name: Porthole browser
+    needs: changes
+    if: needs.changes.outputs.porthole == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: ./.github/actions/setup-emsdk
+      - run: |
+          # shellcheck source=/dev/null
+          source ~/emsdk/emsdk_env.sh
+          make -C apps/porthole web
+
   # The only check branch protection requires. Skipped jobs (nothing changed) count as passing.
   required-checks:
     name: Required Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [changes, static, privacy, porthole, porthole-same, porthole-firmware]
+    needs: [changes, static, privacy, porthole, porthole-same, porthole-firmware, porthole-browser]
     if: always()
     steps:
       - name: Check results
