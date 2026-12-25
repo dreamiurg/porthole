@@ -90,7 +90,8 @@ a real board and the automated suite. No screenshots are saved.
 
 ## Final build
 
-Simulator `3869f67aabcdcf54`, same art pack, after two touch fixes on the duck page. Not a first play.
+Simulator `cd1c896986765f4b`, same art pack, after two duck page touch fixes and a fix for finding 12. Not a first play.
+The touch tries and the table below were first played on `3869f67aabcdcf54`; every touch try gave the same frames again.
 
 **Verdict on the duck page's touch handling: ready.** No try was lost, misread badly or punished.
 **Rest of the page and chapter: wishes remain.** Finding 1 is still Major for enjoyment, but it is about showing the
@@ -114,5 +115,10 @@ Every place leads into a story. The globe can also be opened mid-story from the 
 place. From the street with the tile shop, Lisbon and Horta ("Return to Lisbon") kept it too.
 
 **Changed:** finding 4 is now a Nit, because Madalena does lead on to the story. Findings 1, 2 and 7 were seen again.
-**New, Minor (12):** from the café page, bag, globe, Portugal, Lisbon goes to the first screen, and Begin restarts at
-page one. Horta's "Start the story" does the same. She must tap through four pages again.
+**Finding 12 is fixed.** Before, choosing Lisbon on the globe from the café page sent her back to page one. Now, from
+the first page, café and letter, Lisbon returns to the page she left. So do Horta's "Start the story" and the journal's
+"To Lisbon", also after two islands, notes, journal, the bag or the Iceland title on the way. Back then goes one
+story page back, and from an island it goes map by map to her page. Leaving from the bag, on a story page or an
+island, and returning through the launcher kept her place. From the first screen, Lisbon starts at page one, like Begin.
+**New, Nit (13):** from the letter's second page, Lisbon opens the next page, so a half-read favour is skipped.
+**New, Nit (14):** Horta says "Start the story" even when the button takes her back to the middle of it.
