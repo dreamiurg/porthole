@@ -52,8 +52,10 @@ enum class Card : uint16_t {
   Favor,
   StreetGuide,
   ReturnGuide,
+  StrollGuide,
   Street,
   ReturnStreet,
+  Stroll,
   Cafe,
   CafeReturn,
   Tram,
@@ -593,7 +595,7 @@ enum class Command : uint8_t {
   Choice9,
   Count
 };
-constexpr uint32_t LAYOUT = 2644981455u;
+constexpr uint32_t LAYOUT = 3667304740u;
 inline constexpr const char* LEADS[] = {"intro","letter","favor","home","workshop","lisbon","islands","ferry","ashore","camera","window","mural","horta","return","report","finished","ashore","finished"};
 inline constexpr const char* SCENES[] = {"arrival","letter","favor","lisbon","cafe","tram","studio","photo","diary","pieces","tiles","globe","atlantic","islands","madalena","deckhand","ferry","horta","boat","balcony","caught","harbour","paint","report","rethink","compare","ending","gift","north","menu","journal","pattern","keepsake","postcard","reset"};
 }

@@ -598,6 +598,10 @@ void optionalStops() {
   t.progress = {{0, 1, 2, 3}, {}, 0};
   t.solved();
   CHECK(t.valid() && t.card() == C::Solved);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
+  t.next();
+  CHECK(t.card() == C::Stroll);   // the shop is done, so the street no longer sends the kid there
   t.go(S::Tram);
   CHECK(t.card() == C::TramMap);
   t.go(S::Studio);
@@ -638,6 +642,8 @@ void optionalStops() {
   CHECK(t.card() == C::ReturnGuide && t.goal() == 14);
   t.go(S::Ending);
   journal(t, C::Book15_3, C::Collection6);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
   CHECK(t.valid() && t.marks() == 5);
 }
 
@@ -1148,6 +1154,24 @@ void detour() {
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
+// The two streets with the photos in hand share one shop door: first to show them, then to see Inês again.
+void shopDoor() {
+  Pack pack;
+  pack.write();
+  for (auto [clues, door, shown] : {std::tuple{127, Cmd::Report, "report.0"}, {255, Cmd::Studio, "ending.0"}}) {
+    Save s;
+    s.trip.clues = clues;
+    s.trip.at = {S::Lisbon, S::Lisbon, 1};
+    s.trip.progress = {{0, 1, 2, 3}, {0, 0, 0, 0}, 511};
+    seal(s);
+    Console c;
+    c.open(&s);
+    c.press(door);
+    CHECK(!strcmp(c.game.screenName(), shown));
+    c.game.leave();
+  }
+}
+
 // The street's guess is the shop. A press on the tram reads the tram while the finger is still down.
 void pressAims() {
   Pack pack;
@@ -1204,6 +1228,7 @@ void pressAims() {
   c.step(false, tram, 80);
   CHECK(!strcmp(c.game.screenName(), "tram.0") && !reads);
   c.game.leave();
+  shopDoor();
 }
 
 // Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.

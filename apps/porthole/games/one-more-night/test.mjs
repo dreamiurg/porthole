@@ -392,6 +392,22 @@ test('the tram gives a local lead until the islands matter', () => {
   assert.equal(scenes(trip).tram.options[0][1],'atlantic');
 });
 
+test('the street and the wall say what their buttons do at every step', () => {
+  const trip=start();
+  follow(trip,'favor');
+  travel(trip,'lisbon');
+  const street=()=>{const {hint,options}=scenes(trip).lisbon; return [hint,options[0][1]].join()};
+  assert.equal(street(),'Find the shop,studio');
+  record(trip,'tile');
+  assert.equal(street(),'Where next?,studio');
+  record(trip,'balcony');
+  assert.ok(scenes(trip).harbour.options.some(([label,to])=>label==='Back to town' && to==='@horta'));
+  record(trip,'mural');
+  assert.equal(street(),'Find the shop,report');
+  record(trip,'solved');
+  assert.equal(street(),'Where next?,ending');
+});
+
 test('Back from the town selected on its own map goes straight back to that map', () => {
   const trip=start();
   follow(trip,'favor');
