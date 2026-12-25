@@ -142,7 +142,7 @@ void clueCard(const Question& q, int clues, int down) {
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
   char count[16];
   snprintf(count, sizeof count, "Clue %d of %d", clues, CLUES);
-  line(FONT24, count, 240, 168, CORAL);
+  line(FONT24, count, 240, 168, SLATE);
   const char* text = PLACES[q.place].clues[clues - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
   if (clues < CLUES) button({"Next clue", CREAM, NAVY}, LEFT, down == 0);
@@ -194,7 +194,7 @@ void placeCard(const Save& s, int place) {
 
 void menu(int down) {
   pill({"Where in the world?", CREAM, NAVY}, 108);
-  static constexpr Label MODES[4] = {{"Find it", SUN, NAVY}, {"Whose flag?", MINT, NAVY}, {"Mystery place", CORAL, WHITE}, {"Trip of the day", WHITE, NAVY}};
+  static constexpr Label MODES[4] = {{"Find it", SUN, NAVY}, {"Whose flag?", MINT, NAVY}, {"Mystery place", CORAL, NAVY}, {"Trip of the day", WHITE, NAVY}};
   for (int i = 0; i < 4; i++) button(MODES[i], MENU[i], down == i);
   button({"My passport", CREAM, NAVY}, MENU[4], down == 4);
 }

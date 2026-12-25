@@ -332,7 +332,7 @@ void Game::drawTrip() {
   for (int i = 0; i < n; i++) {
     const Place& p = PLACES[round_->stop(i).place];
     const auto s = spot(p.lon, p.lat);
-    if (!s.front) continue;
+    if (!s.front || hypotf(s.x - 240.f, s.y - 240.f) > 210) continue;   // its number would run off the glass
     if (screen_ == Screen::HUNT) view::dot(s, 7); else view::stop(s, i + 1);   // small while a place beside it may be asked
   }
 }
