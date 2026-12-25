@@ -198,7 +198,7 @@ int joined(const NorthMapSave& s, uint32_t swum) {
 
 // In front of the bank, clear of the rock beside the nest and inside the glass.
 void drawNest() {
-  constexpr int seats[][2] = {{50, 304}, {84, 294}, {116, 304}, {62, 366}, {92, 372}, {122, 366}};
+  constexpr int seats[][2] = {{50, 304}, {84, 294}, {116, 304}, {62, 366}, {92, 372}, {118, 354}};
   auto row = [&](int first) {
     for (int i = first; i < first + 3; ++i) duck(seats[i][0], seats[i][1], false, i == first);
   };

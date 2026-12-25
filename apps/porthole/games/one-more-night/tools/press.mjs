@@ -36,10 +36,11 @@ export function prepare(c) {
     b.textContent='II · Iceland';
     b.onclick=()=>{window.route='iceland'};
     if(c.name==='Menu'){
-      find('.menu .grid').style.top='126px';
-      for(const key of document.querySelectorAll('.menu .grid button'))key.style.height='108px';
-      find('.menu .center-action').style.top='326px';
-      b.style.top='247px';
+      find('.menu .grid').style.top='157px';
+      for(const key of document.querySelectorAll('.menu .grid button'))key.style.cssText='height:92px;gap:2px';
+      for(const icon of document.querySelectorAll('.menu .grid svg'))icon.style.height='42px';
+      find('.menu .center-action').style.top='332px';
+      b.style.top='258px';
     }else b.style.top=c.name==='Cover'?'280px':'330px';
     find('#hud').append(b);
   }

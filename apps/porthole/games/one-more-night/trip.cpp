@@ -74,10 +74,13 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
+Card Trip::street() const {
+  const bool strolling = has(GIFT) || (has(TILE) && !has(WALL));
+  return plus(C::StreetGuide, 3 * at.page + (strolling ? 2 : has(WALL)));
+}
 Card Trip::town() const {
   switch (at.scene) {
-    case S::Lisbon:
-      return plus(C::StreetGuide, 2 * at.page + has(WALL));
+    case S::Lisbon: return street();
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:

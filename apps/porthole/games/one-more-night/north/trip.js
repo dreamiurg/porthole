@@ -121,6 +121,8 @@
     }
     const globe=!overlay && northStory[book.at][0]==='globe';
     if(globe) { x=x<240?88:392; y=120; }
+    // At the top they would hide two rocks that stop the ducks.
+    if(!overlay && northStory[book.at][0]==='ducks') { x=x<240?146:334; y=406; }
     const el=button(label,x,y,68,68,action,globe?'round raised':'round');
     el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="'+path+'"/></svg>';
     nav.append(el);

@@ -56,7 +56,8 @@ async function setup(page) {
     window.requestAnimationFrame=()=>0;
   });
   await page.goto('http://island.invalid/index.html');
-  await page.addStyleTag({content:'.ambience{visibility:hidden} *{animation:none!important;transition:none!important}'});
+  // The first pictures came from a Mac, which draws letters heavier than Linux does.
+  await page.addStyleTag({content:'#hud *{-webkit-text-stroke:.4px currentColor} .ambience{visibility:hidden} *{animation:none!important;transition:none!important}'});
   await page.evaluate(async()=>{
     await Promise.all([...document.styleSheets[0].cssRules[0].style].filter(k=>getComputedStyle(document.documentElement).getPropertyValue(k).includes('url(')).map(k=>{
       const img=new Image();

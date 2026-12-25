@@ -43,6 +43,7 @@ struct Trip {
   void returnToLisbon();
   Card detour(Card early) const;
   bool revisit(Scene scene);
+  Card street() const;
   Card town() const;
   Card menu(bool replay) const;
   Card album(bool replay) const;
