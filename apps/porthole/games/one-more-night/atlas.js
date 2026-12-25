@@ -300,7 +300,7 @@ function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
     halt();
     const [x, y] = local(e);
     map.setPointerCapture(e.pointerId);
-    drag = { x, y, ...position(), px: x, py: y, at: e.timeStamp, moved: false };
+    drag = { x, y, ...position(), px: x, py: y, at: e.timeStamp, moved: false, far: false };
     wait();
   };
   map.onpointermove = e => {
@@ -311,6 +311,7 @@ function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     if (!drag.moved) moved();
     drag.moved = true;
+    drag.far ||= Math.hypot(dx, dy) > 7.5;   // The land follows a finger that slips: up to here it is still a tap on it.
     turn(drag.lon - dx * glide.pull, drag.lat + dy * glide.pull);
   };
   map.onlostpointercapture = () => {
@@ -319,7 +320,7 @@ function globeHand({ map, local }, { position, turn, tap, moved, rest, idle }) {
   };
   map.onpointerup = e => {
     if (!drag || !e.isPrimary) return;
-    const { moved: turned, at } = drag;
+    const { far: turned, at } = drag;
     drag = null;
     wait();
     // Held still before it is let go, there is no flick.

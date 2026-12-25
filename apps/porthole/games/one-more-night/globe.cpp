@@ -38,6 +38,7 @@ constexpr uint16_t PALETTE[] = {
 
 int square(int x) { return x * x; }
 constexpr ui::Box GOAL = {47, 6, 66, 21};   // logical px: what a finger may tap for it
+constexpr int SLIP = 5;   // logical px a tap may move
 int beside(int x) { return x < 240 ? 72 : -72; }   // from a place at x to the middle of its name
 constexpr int KEY_X = 88, KEY_Y = 123, KEY_R = 36;   // Back, and Notes across from it
 int fromKey(int x, int y) { return square(std::min(x, 480 - x) - KEY_X) + square(y - KEY_Y); }
@@ -166,7 +167,7 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   close();
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
-  turning_ = caught_ = touched_ = dragged_ = tapped_ = false;
+  turning_ = swept_ = caught_ = touched_ = dragged_ = tapped_ = false;
   held_ = Held::NONE;
   ms_ = touchAt_ = 0;
   turn(-11, 21);
@@ -191,7 +192,7 @@ const char* Globe::country() const { return earth_.isOpen() && picked_ ? NAMES[p
 const char* Globe::hint() const {
   if (!paint_->iceland) return !dragged_ ? "Drag to spin" : !tapped_ ? "Tap a country" : nullptr;
   if (islandVisible_) return "Tap the island";
-  if (!touched_) return "North of Lisbon";
+  if (!touched_ && visible_) return "North of Lisbon";
   return earth_.lat() < 36 ? "Drag down to go north" : nullptr;
 }
 
@@ -244,6 +245,7 @@ Globe::Result Globe::pick(int x, int y) {
 
 Globe::Result Globe::drag(const Input& in, uint32_t dt) {
   const bool start = !turning_;
+  swept_ |= square(in.x - in.downX) + square(in.y - in.downY) > SLIP * SLIP;
   turning_ = dragged_ = touched_ = true;
   held_ = Held::NONE;
   if (start || in.x != in.px || in.y != in.py)
@@ -260,7 +262,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   if (in.pressed) {
     startLon_ = earth_.lon(); startLat_ = earth_.lat();
     caught_ = glide_.fast();
-    turning_ = false;
+    turning_ = swept_ = false;
     glide_.stop();
   }
   held_ = under(in);
@@ -269,7 +271,9 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     const Earth::Geo by = glide_.step(dt);
     turn(earth_.lon() + by.lon, earth_.lat() + by.lat);
   }
-  if (!in.tap || turning_) return NONE;
+  // The land follows a finger that slips, so what is under it is still what it meant.
+  if (!in.tap || swept_) return NONE;
+  glide_.stop();
   if (in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h)) return goal();
   if (caught_) return NONE;   // it stopped the globe
   const Result result = pick(in.x * 3 + 1, in.y * 3 + 1);

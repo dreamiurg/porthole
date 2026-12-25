@@ -80,6 +80,17 @@ void atlas() {
   CHECK(tap(74, 72) == Globe::INSPECT && strcmp(globe.country(), "Ukraine") == 0);
   CHECK(tap(65, 68) == Globe::INSPECT && strcmp(globe.country(), "Poland") == 0);
   CHECK(tap(82, 65) == Globe::MISS && !globe.country());
+  // A finger that slips a little still taps the land under it, and the globe stands.
+  touch(true, 77, 80, 60);
+  touch(true, 80, 83, 60);
+  CHECK(touch(false, 80, 83, 60) == Globe::INSPECT && strcmp(globe.country(), "Ukraine") == 0 && !globe.gliding());
+  touch(true, 80, 83, 60);
+  touch(true, 86, 83, 60);
+  touch(true, 80, 83, 200);
+  CHECK(touch(false, 80, 83, 60) == Globe::NONE);
+  touch(true, 80, 83, 60);
+  touch(true, 77, 80, 200);
+  touch(false, 77, 80, 60);
   drag(-50, 0);
   CHECK(tap(80, GOAL) == Globe::SPIN);
   CHECK(tap(80, GOAL) == Globe::PORTUGAL);

@@ -69,7 +69,7 @@ function northGlobe(ui) {
     else marker(home, start);
     view.edge(goal, here ? "Iceland" : "Find Iceland", true);
     view.edge(name, selected ? omnLand.names[selected] : here ? "Tap the island" :
-      !touched ? "North of Lisbon" : 36 > lat ? "Drag down to go north" : "");
+      !touched && !start.hidden ? "North of Lisbon" : 36 > lat ? "Drag down to go north" : "");
   }
   function turn(x, y) {
     lon = ((x+180)%360+360)%360-180;
