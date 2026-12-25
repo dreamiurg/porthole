@@ -59,6 +59,14 @@ struct ImageSink {
   bool accept(const uint8_t* data, size_t count) {
     uint32_t expected = (uint32_t)image.width * image.height * 2;
     if (count > expected - total) return false;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    // A native-size RGB565 buffer already has the byte layout of the stream.
+    if (!at.x && !at.y && at.scale == 1 && to.w == image.width && to.h == image.height) {
+      memcpy(reinterpret_cast<uint8_t*>(to.px) + total, data, count);
+      total += count;
+      return true;
+    }
+#endif
     size_t stride = image.width * 2;
     while (count) {
       size_t n = std::min(count, stride - filled);

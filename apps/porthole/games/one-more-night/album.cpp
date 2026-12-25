@@ -118,7 +118,8 @@ bool Album::plan(Plan& p, const Entry& e, Page&& onto) {
   if (!p.page.targets) p.page.targets.reset(new (std::nothrow) uint16_t[12800]);
   if (!p.page.image) return false;
   for (unsigned i = 0; i < 10; ++i)
-    if (!add(p, {e.image + i, p.page.image.get() + i * STRIP, image + i * STRIP, 480, 48}, current_ ? current_->image + i : nullptr)) return false;
+    if (!add(p, {e.image + i, p.page.image.get() + i * STRIP, image ? image + i * STRIP : nullptr, 480, 48},
+             current_ ? current_->image + i : nullptr)) return false;
   if (!add(p, {&e.targets, p.page.targets.get(), taps, 128, 100}, current_ ? &current_->targets : nullptr)) return false;
   if (!planMotion(p, e.animation, moves)) return false;
   p.own = p.count;

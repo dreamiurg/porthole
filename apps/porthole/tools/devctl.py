@@ -192,9 +192,10 @@ def report(frames: list[Frame]) -> None:
 
 
 def profile(p: serial.Serial, script: Path) -> None:
-    if "trace off" in ask(p, "V"):  # it was on: that dumped and closed the old log
-        while b"FT end" not in p.readline():
-            pass
+    if "trace off" in (said := ask(p, "V")):  # it was on: that dumps and closes the old log
+        while "FT end" not in said:
+            if not (said := p.readline().decode(errors="replace")):
+                sys.exit("the old frame log was cut short")
         ask(p, "V")
     run(p, script)
     p.reset_input_buffer()
