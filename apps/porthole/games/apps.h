@@ -69,8 +69,8 @@ inline int boardApps(App** apps, uint8_t* ids) {
   int n = 0;
   for (int k = 0; k < N_APPS; k++) {
 #ifdef __EMSCRIPTEN__
-    // Only the direct player mounts artwork before the emulator boots.
-    if (APPS[k] == &g_island && !std::getenv("PORTHOLE_ISLAND_PACK")) continue;
+    // Only on a page that has the artwork, as a mounted file or as pieces to fetch.
+    if (APPS[k] == &g_island && !std::getenv("PORTHOLE_ISLAND_PACK") && !std::getenv("PORTHOLE_ISLAND_ART")) continue;
 #endif
     if (APPS[k] != &g_spools || spool::scanner()) { apps[n] = APPS[k]; ids[n++] = APP_IDS[k]; }
   }

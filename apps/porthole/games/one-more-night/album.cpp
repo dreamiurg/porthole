@@ -2,12 +2,14 @@
 #include "crc32.h"
 #include "gfx565.h"
 #include "packed_image.h"
+#include <algorithm>
 #include <cstring>
 #include <new>
 
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480;
+constexpr uint16_t BLANK = 0x1106;   // a row that is still on its way
 static_assert(LAYOUT == 2334072075u, "Publish and pin matching Island art before changing the layout");
 }  // namespace
 
@@ -40,13 +42,26 @@ void Album::release() {
   buffer_.reset(); image_.reset(); targets_.reset();
   extra_.reset(); animation_.reset();
   count_ = 0;
+  late_ = false;
+  filled_ = 0;
+}
+bool Album::fetch(uint32_t offset, void* dst, uint32_t bytes) {
+  const int32_t got = svc_->island_read(file_, offset, dst, bytes);
+  if (got < 0) late_ = streamed_ = true;
+  return got == 1;
+}
+bool Album::here(const Block* blocks, const Block* shared) {
+  bool all = true;
+  for (unsigned i = 0; i < 10 && streamed_; ++i)
+    if (memcmp(blocks + i, shared + i, sizeof(Block))) all &= here(blocks[i]);
+  return all;
 }
 bool Album::decode(const Block& b, uint16_t* dst, int w, int h, const uint8_t* packed) {
   if (!dst) return false;
   if (!b.size || b.size > MAX_BLOCK || b.words != unsigned(w * h) ||
       b.offset > length_ || b.size > length_ - b.offset) return damaged();
   if (!packed) {
-    if (!svc_->island_read(file_, b.offset, buffer_.get(), b.size)) return false;
+    if (!fetch(b.offset, buffer_.get(), b.size)) return false;
     packed = buffer_.get();
   }
   bool oom;
@@ -56,11 +71,11 @@ bool Album::decode(const Block& b, uint16_t* dst, int w, int h, const uint8_t* p
 bool Album::motion(const Block& b) {
   count_ = 0;
   animation_.reset();
-  if (!b.words) return true;
+  if (!b.words || late_) return true;   // the page itself comes first
   if (b.words > PIXELS || b.words % 480) return damaged();
   animation_.reset(new (std::nothrow) uint16_t[b.words]);
   const auto* cached = ahead_.motion ? buffer_.get() + ahead_.targets : nullptr;
-  if (!decode(b, animation_.get(), 480, b.words / 480, cached)) return false;
+  if (!decode(b, animation_.get(), 480, b.words / 480, cached)) return late_;
   count_ = animation_[0]; interval_ = animation_[1];
   if (count_ > 172 || !interval_) return damaged();
   unsigned pos = 2;
@@ -91,16 +106,28 @@ bool Album::strip(const Block* blocks, uint16_t* dst, const Block* shared, const
   auto* out = dst + row * words;
   if ((same || reuse) && dst != source) memcpy(out, source + row * words, words * 2);
   if (same) return true;
+  if (!here(b)) return false;
   return b.common ? sharedStrip(b, out, masks_[row], reuse) : decode(b, out, 480, 48);
 }
 
+// A row of the page itself. One that is still on its way stays blank.
+bool Album::fillRow(const Block* blocks, uint16_t* pixels, const Block* shared, unsigned i) {
+  if (filled_ & (1 << i)) return true;
+  if (strip(blocks, pixels, shared, image_.get(), i)) filled_ |= 1 << i;
+  else if (late_) std::fill_n(pixels + i * 480 * 48, 480 * 48, BLANK);
+  else return false;
+  return true;
+}
 bool Album::picture(const Block* blocks, Pixels& dst, Layer& ready, const Block* shared) {
   if (ready.rows < 10) ahead_.targets = ahead_.motion = 0;  // Any new read reuses the scratch buffer.
   if (!ready.pixels && !dst) dst.reset(new (std::nothrow) uint16_t[PIXELS]);
   auto* pixels = ready.pixels ? ready.pixels.get() : dst.get();
   if (!pixels) return false;
+  const bool base = &dst == &image_;
+  if (!base && ready.rows < 10 && !here(blocks, shared)) return false;
   for (unsigned i = ready.rows; i < 10; i++)
-    if (!strip(blocks, pixels, shared, image_.get(), i)) return false;
+    if (!(base ? fillRow(blocks, pixels, shared, i) : strip(blocks, pixels, shared, image_.get(), i))) return false;
+  if (base) filled_ |= (1 << ready.rows) - 1;
   if (ready.pixels) dst = std::move(ready.pixels);
   return true;
 }
@@ -131,7 +158,9 @@ void Album::prefetch() {
   const bool extra = ahead_.base.rows == 10;
   Layer& layer = extra ? ahead_.preview : ahead_.base;
   if (layer.rows == 10 || (extra && !ahead_.extra)) return prefetchControls();
-  if (prefetchRows(layer, extra)) return;
+  const bool ok = prefetchRows(layer, extra);
+  if (late_) { late_ = false; return; }   // only the page being shown can be late
+  if (ok) return;
   if (extra) { layer = {}; ahead_.extra = false; ahead_.finished = true; }
   else ahead_ = {};
 }
@@ -163,30 +192,41 @@ void Album::prefetchControls() {
   if (page.card == Card::Paint || !b.size || b.size > MAX_BLOCK - ahead_.targets ||
       b.offset > length_ || b.size > length_ - b.offset) return;
   if (!taps && !memcmp(&b, &current_->animation, sizeof b)) return;
-  if (!svc_->island_read(file_, b.offset, buffer_.get() + ahead_.targets, b.size)) return;
+  if (!fetch(b.offset, buffer_.get() + ahead_.targets, b.size)) {
+    if (late_) ahead_.finished = late_ = false;
+    return;
+  }
   if (taps) { ahead_.targets = b.size; ahead_.finished = false; }
   else ahead_.motion = b.size;
 }
 
+// The page's second layer: the picture alone, or what a puzzle draws with.
+bool Album::extras(Card card, const Entry& e, bool first) {
+  if (card == Card::Paint) {
+    extra_.reset(new (std::nothrow) uint16_t[276 * 113]);
+    return decode(e.extra[0], extra_.get(), 276, 113);
+  }
+  const bool needs = !late_ && needsArt(card, e, first);   // text and buttons before the picture alone
+  if (needs && sameArt(e)) return true;
+  extra_.reset();
+  if (!needs || picture(e.extra, extra_, ahead_.preview, e.image)) return true;
+  extra_.reset();
+  return late_ && card != Card::Compare;
+}
 bool Album::layers(Card card, const Entry& e, bool preview) {
   const uint32_t id = preview && e.extra[0].words ? os::crc32(e.extra, sizeof e.extra) : 0;
   auto* slot = previewSlot(card, id);
-  if (card == Card::Paint) {
-    extra_.reset(new (std::nothrow) uint16_t[276 * 113]);
-    if (!decode(e.extra[0], extra_.get(), 276, 113)) return false;
-  } else if (needsArt(card, e, slot != nullptr)) {
-    if (!sameArt(e)) {
-      extra_.reset();
-      if (!picture(e.extra, extra_, ahead_.preview, e.image)) return false;
-    }
-  } else extra_.reset();
+  if (!extras(card, e, slot != nullptr)) return false;
   if (!targets(e.targets)) return false;
   if ((!current_ || memcmp(&current_->animation, &e.animation, sizeof(Block))) && !motion(e.animation)) return false;
-  if (slot) *slot = id;  // Only a successfully opened page owns this preview.
+  if (slot && !late_) *slot = id;  // Only a successfully opened page owns this preview.
   return true;
 }
 bool Album::targets(const Block& block) {
-  if (current_ && !memcmp(&current_->targets, &block, sizeof block)) return true;
+  if (filled_ & TAPS || (current_ && !memcmp(&current_->targets, &block, sizeof block))) {
+    filled_ |= TAPS;
+    return true;
+  }
   if (!decode(block, targets_.get(), 128, 100, ahead_.targets ? buffer_.get() : nullptr)) return false;
   memset(area_, 0, sizeof area_);
   hints_ = false;
@@ -196,6 +236,7 @@ bool Album::targets(const Block& block) {
     if (cells[i] & 127) ++area_[cells[i] & 127];
     if (cells[i] & 128) hints_ = true;
   }
+  filled_ |= TAPS;
   return true;
 }
 Command Album::primary() const {
@@ -221,26 +262,35 @@ bool Album::readCard(Card card, bool preview) {
       return false;
     }
     if (!buffer_) buffer_.reset(new (std::nothrow) uint8_t[MAX_BLOCK]);
-    if (!buffer_ || !readIndex()) return false;
+    if (!buffer_) return false;
   }
+  if (!index_ && !readIndex()) { index_.reset(); return false; }
   if (!targets_) targets_.reset(new (std::nothrow) uint16_t[12800]);
   if (!targets_) return false;
   const Entry& e = entry(card);
   if (ahead_.page != &e) ahead_ = {};
-  if (!picture(e.image, image_, ahead_.base, current_ ? current_->image : nullptr) || !layers(card, e, preview)) return false;
-  current_ = &e;
+  if (!picture(e.image, image_, ahead_.base, current_ ? current_->image : nullptr) || !layers(card, e, preview)) {
+    if (late_) { current_ = nullptr; ahead_ = {}; }   // its rows now belong to the late page
+    return false;
+  }
+  current_ = late_ ? nullptr : &e;
   ahead_ = {};
   return true;
 }
 bool Album::load(Card card, bool preview) {
   if (!svc_ || card >= Card::Count) { close(); return false; }
+  if (card != filling_) filled_ = 0;
+  filling_ = card;
+  late_ = false;
   bool ok = readCard(card, preview);
   if (!ok && damaged_ && file_ && !manual_) {
     suspend();
     manual_ = true;
+    late_ = false;
     ok = readCard(card, preview);
   }
-  if (ok) { requested_ = false; return true; }
+  if (late_ && !damaged_) return ok;
+  if (ok) { requested_ = false; filled_ = 0; return true; }
   release();
   // Only proven damage or a missing file warrants a transfer. A failed automatic reload
   // waits for an explicit retry (close) rather than scheduling another download.

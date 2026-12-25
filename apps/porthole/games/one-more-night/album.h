@@ -15,6 +15,8 @@ class Album {
   void poll() const { if (svc_) svc_->island_poll(); }
   bool cancel() const { return !svc_ || svc_->island_cancel(); }
   bool load(Card card, bool preview = true);
+  // Part of the page asked for last is still on its way (browser only). Ask for the same page again next frame.
+  bool late() const { return late_; }
   Command primary() const;
   void anticipate(Card);
   void prefetch();
@@ -54,12 +56,21 @@ class Album {
   void* file_ = nullptr;
   bool hints_ = false;
   bool manual_ = false, damaged_ = false, requested_ = false;
+  bool late_ = false, streamed_ = false;   // streamed_: a read has been late, so check for a block before unpacking it
+  Card filling_ = Card::Count;             // the late page, and which of its parts are in: a bit each
+  uint16_t filled_ = 0;                    // ten rows, then the touch map
+  static constexpr uint16_t TAPS = 1 << 10;
   uint32_t length_ = 0, frames_[172]{};
   uint32_t seen_[32]{};
   unsigned count_ = 0, interval_ = 0;
   void release();
   bool damaged() { damaged_ = true; return false; }
   bool readCard(Card, bool preview);
+  bool fetch(uint32_t offset, void* dst, uint32_t bytes);
+  bool here(const Block&);
+  bool here(const Block* blocks, const Block* shared);
+  bool fillRow(const Block* blocks, uint16_t* pixels, const Block* shared, unsigned row);
+  bool extras(Card card, const Entry& e, bool first);
   bool readIndex();
   bool compactIndex(uint32_t crc);
   const Entry& entry(Card card);

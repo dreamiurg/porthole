@@ -81,6 +81,12 @@ repos:
         language: system
         pass_filenames: false
         files: ^tools/((release|test_release)\.py|fail-on-warning\.sh)$
+      - id: web-release
+        name: browser release self-test
+        entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error tools/test_package_web_release.py"
+        language: system
+        pass_filenames: false
+        files: ^(tools/((package_web_release|test_package_web_release)\.py|fail-on-warning\.sh)|apps/porthole/os/island_(parts|stream)\.h)$
       - id: safe-flash
         name: safe_flash self-test
         entry: "tools/fail-on-warning.sh '[A-Za-z]+Warning: ' python3 -W error tools/test_safe_flash.py"

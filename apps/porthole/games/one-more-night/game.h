@@ -106,6 +106,8 @@ class Game final : public App {
   Command pressed_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false, shot_ = false;
+  bool forward_ = false;
+  uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0;
   int tapX_ = -100, tapY_ = -100;
   char labels_[2][24]{};
@@ -114,6 +116,8 @@ class Game final : public App {
   Trip& t() { return replay_ ? replayTrip_ : save_.trip; }
   const Trip& t() const { return replay_ ? replayTrip_ : save_.trip; }
   void load(bool forward);
+  bool fill();
+  bool blank() const { return album_.late() && ms_ - asked_ < 350; }
   void anticipate();
   void transition(const char* via);
   void perform(Command cmd);
