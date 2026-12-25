@@ -26,17 +26,17 @@ bool open(int cell, int step) {
 int angle(uint16_t turns, int i) { return (turns >> (2 * i)) & 3; }
 int period(int i) { return i == 2 || i == 4 ? 2 : 4; }
 
-bool roadTap(NorthMapSave& s, int px, int py, TripStats& stats) {
-  if (s.drive() && abs(px - 240) <= 113 && abs(py - 398) <= 34) return true;
+MapMove roadTap(NorthMapSave& s, int px, int py, TripStats& stats) {
+  if (s.drive() && abs(px - 240) <= 113 && abs(py - 398) <= 34) return MapMove::Won;
   for (int i = 0; i < 6; i++) {
     if (abs(px - ROAD_X[i]) > 38 || abs(py - ROAD_Y[i]) > 38) continue;
     int old = angle(s.turns, i), next = (old + 1) % period(i);
     s.turns ^= (old ^ next) << (i * 2);
     stats.note(Action::Turn);
-    return false;
+    return MapMove::None;
   }
   stats.note(Action::Miss);
-  return false;
+  return MapMove::None;
 }
 
 // Any duck or arrow along a clear lane sends the mother to its far end.
@@ -52,28 +52,33 @@ int lane(int cell, int px, int py) {
   return 0;
 }
 
-bool swim(NorthMapSave& s, int px, int py, TripStats& stats) {
-  constexpr auto bytes = sizeof s.flock - sizeof s.flock[0];
-  if (abs(px - 240) <= 50 && abs(py - 410) <= 33) {
-    if (s.flock[1]) {
-      memmove(s.flock, s.flock + 1, bytes);
-      s.flock[10] = 0;
-    }
-    stats.note(Action::Retry);
-    return false;
-  }
+constexpr auto TRAIL = sizeof NorthMapSave::flock - sizeof NorthMapSave::flock[0];
+bool undo(int px, int py) { return abs(px - 240) <= 50 && abs(py - 410) <= 33; }
+
+MapMove glide(NorthMapSave& s, int step, TripStats& stats) {
   int cell = s.flock[0] & 31, found = s.flock[0] >> 6;
-  const int step = lane(cell, px, py);
-  if (!step) { stats.note(Action::Miss); return false; }
+  if (!step || !open(cell, step)) { stats.note(Action::Miss); return MapMove::Stuck; }
   int right = step == 1 ? 32 : step == -1 ? 0 : s.flock[0] & 32;
   while (open(cell, step)) {
     cell += step;
     for (int i = 0; i < 6; ++i) if (cell == CHICKS[i]) found |= 1 << i;
   }
-  memmove(s.flock + 1, s.flock, bytes);
+  memmove(s.flock + 1, s.flock, TRAIL);
   s.flock[0] = cell | right | (found << 6);
   stats.note(Action::Turn);
-  return cell == NEST && found == 63;
+  return cell == NEST && found == 63 ? MapMove::Won : MapMove::None;
+}
+
+MapMove swim(NorthMapSave& s, int px, int py, TripStats& stats) {
+  if (undo(px, py)) {
+    if (s.flock[1]) {
+      memmove(s.flock, s.flock + 1, TRAIL);
+      s.flock[10] = 0;
+    }
+    stats.note(Action::Retry);
+    return MapMove::None;
+  }
+  return glide(s, lane(s.flock[0] & 31, px, py), stats);
 }
 
 void centered(const char* label, int top, uint16_t color) {
@@ -146,8 +151,10 @@ void duck(int cx, int cy, bool mother, bool right) {
   }
 }
 
-void arrow(int cell, int step) {
+// Lit, it sits on a yellow disc like the browser's pulse.
+void arrow(int cell, int step, bool lit) {
   int dx = (x(cell + step) - x(cell)) / 78, dy = (y(cell + step) - y(cell)) / 68;
+  if (lit) gfx565::circle(x(cell) + dx * 50, y(cell) + dy * 44, 20, rgb888_to_565(0xfff495));
   for (int i = -8; i <= 8; i += 2) {
     for (int j = -8; j <= 8; j += 2) {
       if (i + abs(j) > 8) continue;
@@ -157,7 +164,7 @@ void arrow(int cell, int step) {
   }
 }
 
-void drawFamily(uint16_t flock, uint32_t elapsed) {
+void drawFamily(uint16_t flock, uint32_t elapsed, bool lit) {
   const int cell = flock & 31;
   int found = 0;
   for (int i = 0; i < 6; ++i) {
@@ -167,12 +174,12 @@ void drawFamily(uint16_t flock, uint32_t elapsed) {
   constexpr int row[] = {164, 124, 84, 316, 356, 396};
   for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
   duck(x(cell), y(cell), true, flock & 32);
-  for (int step : STEPS) if (open(cell, step)) arrow(cell, step);
+  for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);
   centered(found == 6 ? "Bring them to the nest!" : cell == NEST ? "Some are still out there!" :
-           "Tap an arrow to glide.", 50, PAPER);
+           "Swipe or tap to glide.", 50, PAPER);
 }
 }  // namespace
 
@@ -190,12 +197,18 @@ void NorthMapSave::reset(bool ducks) {
   } else turns = NorthMapSave{}.turns;
 }
 
-bool northMapTap(NorthMapSave& s, bool ducks, int px, int py, TripStats& stats) {
+MapMove northMapTap(NorthMapSave& s, bool ducks, int px, int py, TripStats& stats) {
   return ducks ? swim(s, px, py, stats) : roadTap(s, px, py, stats);
 }
 
-void drawNorthMap(const NorthMapSave& s, bool ducks, uint32_t elapsed) {
-  if (ducks) drawFamily(s.flock[0], elapsed);
+MapMove duckSwipe(NorthMapSave& s, const Input& in, TripStats& stats) {
+  const int dx = in.x - in.downX, dy = in.y - in.downY;
+  if (undo(in.downX*3+1, in.downY*3+1) || dx*dx + dy*dy <= 64) return MapMove::None;
+  return glide(s, abs(dx) >= abs(dy) ? (dx > 0 ? 1 : -1) : (dy > 0 ? 5 : -5), stats);
+}
+
+void drawNorthMap(const NorthMapSave& s, bool ducks, uint32_t elapsed, bool lit) {
+  if (ducks) drawFamily(s.flock[0], elapsed, lit);
   else drawRoad(s);
 }
 }  // namespace island

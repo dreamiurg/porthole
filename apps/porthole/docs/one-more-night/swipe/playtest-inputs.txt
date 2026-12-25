@@ -1,0 +1,224 @@
+sys telemetry
+profile Mabel 7
+wait 1500
+tap 96 135
+wait 1000
+tap 96 135
+wait 1000
+tap 96 135
+wait 1000
+tap 102 72
+wait 1500
+tap 80 105
+wait 1500
+tap 80 131
+wait 1500
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1500
+tap 50 121
+wait 1400
+tap 80 121
+wait 1600
+tap 80 130
+wait 1600
+tap 80 137
+wait 1600
+down 80 60
+move 80 75
+move 80 90
+move 80 110
+up
+wait 700
+tap 78 76
+wait 1700
+tap 110 61
+wait 1300
+tap 50 61
+wait 1700
+tap 50 61
+wait 1700
+tap 80 137
+wait 1600
+tap 55 39
+wait 1700
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 120 85
+wait 700
+tap 32 83
+wait 1500
+tap 120 85
+wait 1500
+tap 80 85
+wait 1500
+tap 32 85
+wait 1700
+tap 80 137
+wait 1800
+down 80 60
+move 80 80
+move 80 100
+up
+wait 700
+down 100 88
+move 80 88
+move 60 88
+up
+wait 700
+down 80 100
+move 80 80
+move 80 60
+up
+wait 700
+down 60 88
+move 80 88
+move 100 88
+up
+wait 700
+down 80 60
+move 80 80
+move 80 100
+up
+wait 700
+down 60 88
+move 80 88
+move 100 88
+up
+wait 700
+down 80 100
+move 80 80
+move 80 60
+up
+wait 700
+down 100 88
+move 80 88
+move 60 88
+up
+wait 700
+down 80 60
+move 80 80
+move 80 100
+up
+wait 700
+down 100 88
+move 80 88
+move 60 88
+up
+wait 700
+down 80 60
+move 80 80
+move 80 100
+up
+wait 700
+wait 1500
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 80 137
+wait 1600
+tap 47 80
+wait 500
+tap 47 80
+wait 500
+tap 47 80
+wait 500
+tap 47 106
+wait 500
+tap 47 106
+wait 500
+tap 73 106
+wait 500
+tap 98 106
+wait 500
+tap 98 106
+wait 500
+tap 98 106
+wait 500
+tap 98 80
+wait 500
+tap 98 55
+wait 500
+tap 98 55
+wait 500
+wait 1500
+tap 80 137
+wait 1700
+tap 80 137
+wait 1700
+tap 50 75
+wait 700
+tap 80 131
+wait 2000
+tap 80 137
+wait 1700
+tap 80 137
+wait 1700
+tap 80 137
+wait 1700
+tap 80 137
+wait 1700
+tap 120 131
+wait 1200
+tap 61 103
+wait 800
+tap 105 103
+wait 800
+tap 80 131
+wait 2400
+tap 80 137
+wait 1800
+tap 80 137
+wait 1800
+tap 80 137
+wait 1800
+tap 80 137
+wait 1800
+tap 48 76
+wait 900
+tap 105 115
+wait 900
+tap 111 76
+wait 900
+tap 54 115
+wait 1900
+tap 80 137
+wait 1700
+tap 80 131
+wait 1800
+tap 58 107
+wait 1000
+tap 80 131
+wait 1800
+tap 62 45
+wait 1500
+tap 60 102
+wait 1200
+tap 100 122
+wait 300
+snap wrong
+wait 1500
+tap 60 122
+wait 1900
+snap next
+tap 80 137
+wait 1700
+snap next2

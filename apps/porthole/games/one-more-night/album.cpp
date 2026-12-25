@@ -9,7 +9,7 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480;
-static_assert(LAYOUT == 2334072075u, "Publish and pin matching Island art before changing the layout");
+static_assert(LAYOUT == 1861198157u, "Publish and pin matching Island art before changing the layout");
 }  // namespace
 
 void Album::bind(const pt_services* svc) {
