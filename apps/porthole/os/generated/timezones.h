@@ -208,7 +208,7 @@ static const Zone ZONES[] = {
   {"Antarctica/Rothera", "Rothera", "<-03>3"},
   {"Antarctica/Syowa", "Syowa", "<+03>-3"},
   {"Antarctica/Troll", "Troll", "<+00>0<+02>-2,M3.5.0/1,M10.5.0/3"},
-  {"Antarctica/Vostok", "Vostok", "<+05>-5"},
+  {"Antarctica/Vostok", "UTC+5", "<+05>-5"},
   {"Asia/Aden", "Aden", "<+03>-3"},
   {"Asia/Almaty", "Almaty", "<+05>-5"},
   {"Asia/Amman", "Amman", "<+03>-3"},

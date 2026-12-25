@@ -31,8 +31,9 @@ LABELS = {
     "Etc/UTC": "UTC",
 }
 # Named by their offset and left out of the search (root AGENTS.md rule 9). A board that detects or has saved one keeps
-# the right time. These are the zones IANA's zone.tab lists under RU; none of them changes its clocks.
+# the right time. These are the zones IANA's zone.tab lists under RU and one Antarctic station; none changes its clocks.
 UNNAMED = {
+    "Antarctica/Vostok",
     *("Asia/" + city for city in ("Anadyr", "Barnaul", "Chita", "Irkutsk", "Kamchatka", "Khandyga", "Krasnoyarsk", "Magadan")),
     *("Asia/" + city for city in ("Novokuznetsk", "Novosibirsk", "Omsk", "Sakhalin", "Srednekolymsk", "Tomsk", "Ust-Nera")),
     *("Asia/" + city for city in ("Vladivostok", "Yakutsk", "Yekaterinburg")),
