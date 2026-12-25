@@ -71,6 +71,7 @@ struct Earth::Map {
   alignas(32) uint8_t country[WIDTH * HEIGHT];
   uint8_t soil[WIDTH * HEIGHT];   // the land's shade, once a turn has asked for it
   float depth[SIDE / 2][SIDE / 2];
+  float radius = 0;   // of the globe, in cells
   float angle[4097];
 
   Map(const pt_services* services, const Look& its) : svc(services), look(its) {
@@ -86,13 +87,19 @@ struct Earth::Map {
     for (int i = 0; i <= 4096; ++i) angle[i] = atan2f(i, 4096 - i) * (3 / RAD);
     for (int i = 0; i <= 4096; i += 16) turn->coarse[i / 16] = angle[i];
     turn->row.fill(8193, [](int i) { return std::min(HEIGHT - 1, int(acosf((4096 - i) / 4096.f) * (3 / RAD))); });
-    for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
-      const float dx = x + .5f, dy = y + .5f, z2 = 120 * 120 - dx * dx - dy * dy;
-      depth[y][x] = z2 > 0 ? sqrtf(z2) : z2 > 120 * 120 - EDGE * EDGE / 4 ? 1e-6f : 0;   // 0: off the globe
-    }
+    scale(1);
     for (int y = 0; y < SIDE; ++y) for (int x = 0; x < SIDE; ++x)
       sea[y][x] = square(2 * x - 239) + square(2 * y - 239) >= EDGE * EDGE ||
                   look.keep(x, y) ? uint8_t(NONE) : look.water(x, y);
+  }
+
+  void scale(float zoom) {
+    radius = SIDE / 2 * zoom;
+    const float r2 = radius * radius;
+    for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
+      const float dx = x + .5f, dy = y + .5f, z2 = r2 - dx * dx - dy * dy;
+      depth[y][x] = z2 > 0 ? sqrtf(z2) : z2 > r2 - EDGE * EDGE / 4 ? 1e-6f : 0;   // 0: off the globe
+    }
   }
 
   void unpackWorld() {
@@ -153,12 +160,12 @@ struct Earth::Map {
     memset(ids + offset(0, y), 0, SIDE);
     const float dy = 119.5f - y;
     const float* z = depth[y < 120 ? 119 - y : y - 120];
-    const float along = t.c * dy, away = t.s * dy;
+    const float along = t.c * dy, away = t.s * dy, sines = 4096 / radius;
     int row = HEIGHT / 2;
     float inverse = 0;
     for (int x = 120; x < SIDE && z[x - 120] > 0; ++x) {
       const float dx = x - 119.5f, deep = z[x - 120], forward = t.c * deep - away;
-      const int lat = t.row.at(row, 8192 - std::clamp(int((t.s * deep + along) * (4096 / 120.f) + 4096.5f), 0, 8192));
+      const int lat = t.row.at(row, 8192 - std::clamp(int((t.s * deep + along) * sines + 4096.5f), 0, 8192));
       const float whole = dx + fabsf(forward);
       inverse *= 2 - whole * inverse;
       inverse *= 2 - whole * inverse;
@@ -219,23 +226,50 @@ struct Earth::Map {
     return NAMES[id] ? id : 0;
   }
 
+  int near(int x, int y, int px, Near* out, int max) const {
+    int n = 0;
+    const int reach = px / 2;   // in cells
+    for (int dy = -reach; dy <= reach; ++dy) for (int dx = -reach; dx <= reach; ++dx) {
+      const int cx = x / 2 + dx, cy = y / 2 + dy, d2 = 4 * (dx * dx + dy * dy);
+      if (d2 > px * px || cx < 0 || cy < 0 || cx >= SIDE || cy >= SIDE || paint[cy][cx] == NONE) continue;
+      const uint8_t id = ids[offset(cx, cy)], off = uint8_t(sqrtf(d2));
+      if (!id || !NAMES[id]) continue;
+      Near* found = std::find_if(out, out + n, [id](const Near& o) { return o.country == id; });
+      if (found < out + n) found->px = std::min(found->px, off);
+      else if (n < max) out[n++] = {id, off};
+    }
+    return n;
+  }
+
+  uint8_t shadeOf(int x, int y, const uint8_t* lit, uint8_t edge) const {
+    const uint8_t own = paint[y][x];
+    if (!lit || own == NONE) return own;
+    const uint8_t* p = ids + offset(x, y);
+    if (!*p || !lit[*p]) return own;
+    const bool rim = p[-1] != *p || p[1] != *p || p[-STRIDE] != *p || p[STRIDE] != *p;
+    return edge && rim ? edge : lit[*p];
+  }
+
   // Only the cells that differ from this buffer's, and those in a tile this frame has already touched.
-  void drawRow(int y, uint8_t selected) {
+  void drawRow(int y, const uint8_t* lit, uint8_t edge) {
     const uint32_t touched = ground::touched(y * 2 / ground::TILE);
     uint8_t* was = glass[ground::buffer()][y];
     Word* dst = reinterpret_cast<Word*>(gfx565::fb + y * 2 * gfx565::W);
     for (int x = 0; x < SIDE; x += 4) {
       const bool all = touched >> (x * 2 / ground::TILE) & 1;
-      if (!all && !selected && *reinterpret_cast<const Word*>(&paint[y][x]) == *reinterpret_cast<const Word*>(was + x)) continue;
+      if (!all && !lit && *reinterpret_cast<const Word*>(&paint[y][x]) == *reinterpret_cast<const Word*>(was + x)) continue;
       for (int i = x; i < x + 4; ++i) {
-        const uint8_t shade = paint[y][i] != NONE && selected && ids[offset(i, y)] == selected ? uint8_t(CHOSEN) : paint[y][i];
+        const uint8_t shade = shadeOf(i, y, lit, edge);
         if (shade == NONE || (!all && shade == was[i])) continue;
         was[i] = shade;
         dst[i] = dst[i + gfx565::W / 2] = look.colors[shade] * 0x10001u;
       }
     }
   }
-  void draw(uint8_t selected) { ground::keep(); eachRow([this, selected](int y) { drawRow(y, selected); }); }
+  void draw(const uint8_t* lit, uint8_t edge) {
+    ground::keep();
+    eachRow([this, lit, edge](int y) { drawRow(y, lit, edge); });
+  }
 };
 
 Earth::Earth() = default;
@@ -243,24 +277,37 @@ Earth::~Earth() = default;
 
 bool Earth::open(const pt_services* svc, const Look& look) {
   map_.reset(new (std::nothrow) Map(svc, look));
+  zoom_ = 1;
   if (map_ && (!map_->turn || !map_->open)) map_.reset();
   return isOpen();
 }
 void Earth::close() { map_.reset(); }
 
-void Earth::turn(float lon, float lat) {
+void Earth::turn(float lon, float lat, float zoom) {
   lon_ = lon < -180 ? lon + 360 : lon > 180 ? lon - 360 : lon;
   lat_ = std::clamp(lat, -90.f, 90.f);
+  if (zoom != zoom_) map_->scale(zoom_ = zoom);
   map_->project(lon_, sinf(lat_ * RAD), cosf(lat_ * RAD));
 }
 
-Earth::Spot Earth::spot(float lon, float lat) const {
-  const float s = sinf(lat_ * RAD), c = cosf(lat_ * RAD);
-  const float dx = (lon - lon_) * RAD, cl = cosf(lat * RAD), sl = sinf(lat * RAD);
-  return {int(240.5f + 240 * cl * sinf(dx)), int(240.5f - 240 * (c * sl - s * cl * cosf(dx))),
+Earth::Spot Earth::spot(const Geo& middle, float zoom, const Geo& place) {
+  const float s = sinf(middle.lat * RAD), c = cosf(middle.lat * RAD), r = SIDE * zoom;
+  const float dx = (place.lon - middle.lon) * RAD, cl = cosf(place.lat * RAD), sl = sinf(place.lat * RAD);
+  return {int(240.5f + r * cl * sinf(dx)), int(240.5f - r * (c * sl - s * cl * cosf(dx))),
           s * sl + c * cl * cosf(dx) > 0};
 }
 
+Earth::Geo Earth::at(int x, int y) const {
+  const float s = sinf(lat_ * RAD), c = cosf(lat_ * RAD);
+  float dx = (x - 239.5f) / (SIDE * zoom_), dy = (239.5f - y) / (SIDE * zoom_);
+  const float off = std::max(1.f, hypotf(dx, dy));
+  dx /= off; dy /= off;
+  const float z = sqrtf(std::max(0.f, 1 - dx * dx - dy * dy));
+  const float lon = lon_ + atan2f(dx, z * c - dy * s) / RAD;
+  return {lon < -180 ? lon + 360 : lon > 180 ? lon - 360 : lon, asinf(std::clamp(z * s + dy * c, -1.f, 1.f)) / RAD};
+}
+
 uint8_t Earth::pick(int x, int y) const { return map_->pick(x / 2, y / 2); }
-void Earth::draw(uint8_t picked) const { map_->draw(picked); }
+int Earth::near(int x, int y, int px, Near* out, int max) const { return map_->near(x, y, px, out, max); }
+void Earth::draw(const uint8_t* lit, uint8_t edge) const { map_->draw(lit, edge); }
 }  // namespace earth

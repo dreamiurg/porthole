@@ -1,0 +1,88 @@
+// Whereabouts: find the place on a globe that fills the glass, get one true fact and a stamp.
+// Brief: games/whereabouts/AGENTS.md. Design: docs/specs/2026-12-25-whereabouts/design.md at the repo root.
+#pragma once
+#include <new>
+#include <optional>
+#include "app.h"
+#include "canvas.h"
+#include "globe.h"
+#include "rules.h"
+#include "save.h"
+#include "ui.h"
+
+namespace whereabouts {
+enum class Screen : uint8_t { MENU, HOWTO, HUNT, CLUES, FOUND, FACT, DONE, COVER, PAGE, PLACE };
+
+class Game final : public App {
+ public:
+  const char* name() const override { return "Whereabouts"; }
+  const gfx::Sprite& icon() const override;
+  const char* store() const override { return STORE; }
+  void enter(const AppEnter& e) override;
+  void update(uint32_t nowSec, uint32_t ms, const Input& in) override;
+  void render() override;
+  Surface surface() const override { return SURFACE_RGB565; }
+  Tint tint() const override { return TINT_DAY; }
+  bool asleep() const override { return false; }
+  bool soundOn(uint32_t) override { return false; }
+  bool takeSave(const void** data, size_t* len, bool allowed) override;
+  bool wantsHome() override { const bool h = home_; home_ = false; return h; }
+  void leave() override;
+  const char* screenName() const override;
+  void debugPrint() override;
+  void debugCmd(const char* cmd) override;   // "show": the globe turns to the place asked
+
+  const Round* round() const { return round_ ? &*round_ : nullptr; }   // for the tests
+  const Globe& globe() const { return globe_; }
+
+ private:
+  void show(Screen s);
+  void spin(uint32_t ms);
+  void goBack();
+  bool back();                       // the sign at the top: true when it was tapped
+  void begin(Mode mode);
+  void ask();                        // the next question comes up
+  void say(const char* text) { snprintf(said_, sizeof said_, "%s", text); }
+  void hunt();
+  void pickOnGlobe();
+  void missed(Verdict v, int country, const earth::Earth::Geo& at);
+  void pickFlag();
+  void clues();
+  void found();
+  void fact();
+  void done();
+  void tour();                       // a finished trip, once more from stop to stop
+  void menu();
+  void turnPage();
+  void openStamp();
+
+  void draw();
+  void drawGlobe();
+  void drawPlay();
+  void drawHunt();
+  void drawBook();
+  int two(const canvas::Box& a, const canvas::Box& b) const;
+  void drawTrip();
+  int light(uint8_t* lit) const;     // the shades of the countries that stand out; how many
+
+  Globe globe_;
+  std::optional<Round> round_;
+  Save save_ = {};
+  Input in_;
+  ui::FreshGate gate_;
+  Stamp stamps_[STOPS] = {};
+  const pt_services* svc_ = nullptr;
+  Teach* teach_ = nullptr;
+  Screen screen_ = Screen::MENU;
+  Mode mode_ = Mode::FIND;
+  uint64_t last_ = 0;                // the places of the round before
+  uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
+  int soon_ = 0;                     // of this round's places, found with the first or second tap
+  int page_ = 0, place_ = 0, stop_ = 0;
+  int arrowX_ = 0, arrowY_ = 0;
+  Compass to_ = Compass::NORTH;
+  uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
+  bool dirty_ = false, home_ = false, arrow_ = false, surprise_ = false, signTouch_ = false;
+  char said_[96] = "";
+};
+}  // namespace whereabouts

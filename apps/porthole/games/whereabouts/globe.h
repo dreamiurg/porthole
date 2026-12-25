@@ -1,0 +1,47 @@
+// Whereabouts' own globe: the shared one (os/api/earth.h) in this game's colors, how it turns under a finger, and how
+// it moves by itself. Physical px and degrees.
+#pragma once
+#include "earth.h"
+#include "input.h"
+#include "rules.h"
+
+namespace whereabouts {
+enum Ink : uint8_t { SEA = earth::OWN, TREES, CROWNS, LAND, LIT = LAND + 6, GLOW, WHITE_EDGE, OUT, INKS };   // LAND + a TINT, from 1
+
+struct Paint final : earth::Look {
+  uint16_t bright[INKS], dark[INKS];
+  Paint();
+  void dim(bool on) { colors = on ? dark : bright; }   // behind a page; the caller has the glass drawn again
+  uint8_t land(uint8_t country, int col, int row) const override;
+  uint8_t water(int, int) const override { return SEA; }
+  bool keep(int, int) const override { return false; }
+};
+
+constexpr float CLOSE = 4;          // the zoom of a crowded place
+constexpr uint32_t TURN_MS = 800, ZOOM_MS = 350;
+
+View lookAt(int place, int up = 0);   // the place this far above the middle of the glass
+
+class Globe {
+ public:
+  bool open(const pt_services* svc);
+  void close() { earth_.close(); }
+  bool isOpen() const { return earth_.isOpen(); }
+  void hand(const Input& in, uint32_t ms);         // a finger on it; then, every frame,
+  void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
+  bool dragged() const { return dragged_; }        // this press turned it, so it is no tap
+  bool moving() const { return ms_ - goAt_ < goMs_ || spinX_ != 0 || spinY_ != 0; }
+  void go(const View& to, uint32_t over = TURN_MS);
+  void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
+  const earth::Earth& earth() const { return earth_; }
+  Paint paint;                                     // before earth_, which reads it
+
+ private:
+  void turn(const View& to);
+  earth::Earth earth_;
+  View from_ = {{10, 20}, 1}, to_ = from_, down_ = from_;
+  uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
+  float spinX_ = 0, spinY_ = 0;                    // degrees a second
+  bool dragged_ = false, held_ = false;
+};
+}  // namespace whereabouts

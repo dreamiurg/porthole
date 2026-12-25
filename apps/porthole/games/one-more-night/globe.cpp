@@ -228,7 +228,9 @@ void Globe::drawIceland() const {
 
 void Globe::draw(uint32_t) const {
   if (!earth_.isOpen()) return;
-  earth_.draw(picked_);
+  uint8_t lit[std::size(NAMES)] = {};
+  lit[picked_] = CHOSEN;
+  earth_.draw(picked_ ? lit : nullptr);
   if (paint_->iceland) return drawIceland();
   if (visible_) marker(pin_.x, pin_.y);
   link(visible_);

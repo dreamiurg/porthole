@@ -1,10 +1,13 @@
 #include "view.h"
+#include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <algorithm>
 #include "font.h"
 #include "generated/flags.h"
 #include "generated/fonts.h"
 #include "gfx565.h"
+#include "ground.h"
 #include "packed_image.h"
 
 namespace whereabouts::view {
@@ -21,12 +24,17 @@ int paragraph(const char* s, int cx, int y, int w, uint16_t ink) {   // returns 
   while (w > 200 && font::textHeight(FONT24, s, w - 10, 2) == h) w -= 10;   // even lines: no word alone on the last
   return y + font::textBox({&FONT24, (int16_t)w, 0, 2, Align::CENTER}, s, cx - w / 2, y, ink);
 }
-void shade() {   // the globe steps back behind a page
-  for (int i = 0; i < gfx565::W * gfx565::H; i++) gfx565::fb[i] = (uint16_t)(((gfx565::fb[i] >> 2) & 0x39E7) + (NAVY >> 1 & 0x7BEF));
-}
+void lay(const Box& b) { ground::mark(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }   // the globe comes back under it next frame
 void sheet(int top) {   // a cream card that fills the bottom of the glass
+  lay({0, top - 5, 480, 480});
   for (int y = top; y < 480; y++) gfx565::hline(0, y, 480, CREAM);
   gfx565::rect(0, top - 5, 480, 5, NAVY);
+}
+void heading(int place, int cy) {   // "the United States" with a capital
+  char title[40];
+  snprintf(title, sizeof title, "%s", PLACES[place].name);
+  title[0] = (char)toupper(title[0]);
+  line(FONT34, title, 240, cy, NAVY);
 }
 }  // namespace
 
@@ -34,6 +42,7 @@ void pill(const Label& l, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, l.text) <= maxW ? &FONT34 : &FONT24;
   const int w = std::min(font::textWidth(*f, l.text), maxW), h = font::textHeight(*f, l.text, w + 1, 0);
   const Box b = {240 - w / 2 - 20, cy - h / 2 - 7, 240 + w / 2 + 20, cy + h / 2 + 7};
+  lay({b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3});
   canvas::roundBox({b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3}, 24, NAVY);
   canvas::roundBox(b, 21, l.fill);
   font::textBox({f, (int16_t)(w + 1), 0, 0, Align::CENTER}, l.text, 240 - w / 2, cy - h / 2 + 2, l.ink);
@@ -41,6 +50,7 @@ void pill(const Label& l, int cy, int maxW) {
 
 void button(const Label& l, const Box& b, bool down) {
   const int sink = down ? 4 : 0;
+  lay(b);
   canvas::roundBox({b.x0, b.y0 + 4, b.x1, b.y1}, 22, NAVY);
   canvas::roundBox({b.x0 + 3, b.y0 + 3 + sink, b.x1 - 3, b.y1 - 7 + sink}, 19, l.fill);
   const font::Font& f = font::textWidth(FONT34, l.text) <= wide(b) - 24 ? FONT34 : FONT24;
@@ -62,6 +72,7 @@ void stamp(int place, int cx, int cy, int w, bool gold) {
   const int h = w * FLAG_H / FLAG_W, rim = w / 10 + 2, bump = rim / 2 + 1;
   const int x0 = cx - w / 2 - rim, x1 = cx + w / 2 + rim, y0 = cy - h / 2 - rim, y1 = cy + h / 2 + rim;
   const int nx = (x1 - x0) / (bump * 3), ny = (y1 - y0) / (bump * 3);
+  lay({x0 - bump - 3, y0 - bump - 3, x1 + bump + 4, y1 + bump + 4});
   for (int ring = 0; ring < 2; ring++) {   // an outline, then the paper
     const uint16_t c = ring ? gold ? SUN : WHITE : gold ? GOLD : SLATE;
     const int r = bump + (ring ? 0 : 2);
@@ -76,6 +87,7 @@ void stamp(int place, int cx, int cy, int w, bool gold) {
 
 void arrow(int x, int y, Compass to) {
   const int dx = to == Compass::EAST ? 1 : to == Compass::WEST ? -1 : 0, dy = to == Compass::SOUTH ? 1 : to == Compass::NORTH ? -1 : 0;
+  lay({x - 90, y - 90, x + 91, y + 91});
   for (int fat : {4, 0}) {
     const uint16_t c = fat ? NAVY : SUN;
     auto at = [&](int along, int across, int* p) { p[0] = x + dx * along - dy * across; p[1] = y + dy * along + dx * across; };
@@ -89,6 +101,7 @@ void arrow(int x, int y, Compass to) {
 }
 
 void dots(int done) {
+  lay({196, 452, 285, 469});
   for (int i = 0; i < STOPS; i++) {
     const int x = 240 + (i - STOPS / 2) * 18;
     gfx565::circle(x, 460, 7, NAVY);
@@ -97,14 +110,16 @@ void dots(int done) {
 }
 
 void whoseFlag(int place) {
-  canvas::roundBox({168, 76, 312, 186}, 16, NAVY);
+  lay({164, 76, 316, 186});
+  canvas::roundBox({164, 76, 316, 186}, 16, NAVY);
   flag(place, 240, 118, 96);
   line(FONT24, "Whose flag?", 240, 170, SUN);
 }
 
-void band(const Question& q, const Round& r, int down) {
+void band(const Question& q, const Round& r, int down, const char* title) {
+  lay({0, 306, 480, 480});
   for (int y = 306; y < 480; y++) gfx565::hline(0, y, 480, NAVY);
-  line(FONT24, "Which flag is mine?", 240, 322, SUN);
+  line(FONT24, title, 240, 322, SUN);
   for (int i = 0; i < 3; i++) {
     const Box& b = BAND[i];
     if (i == down && !r.dimmed(i)) canvas::roundBox(b, 8, SUN);
@@ -115,17 +130,14 @@ void band(const Question& q, const Round& r, int down) {
 void factCard(const Stamp& s, bool down) {
   sheet(CARD_TOP);
   stamp(s.place, 240, CARD_TOP - 14, FLAG_W, s.gold);
-  const char* name = PLACES[s.place].name;
-  char title[40];
-  snprintf(title, sizeof title, "%c%s", name[0] == 't' ? 'T' : name[0], name + 1);   // "the United States" opens the card
-  line(font::textWidth(FONT34, title) <= 330 ? FONT34 : FONT24, title, 240, 328, NAVY);
+  heading(s.place, 328);
   paragraph(PLACES[s.place].facts[s.fact], 240, 346, 350, NAVY);
   button({"Next", SUN, NAVY}, NEXT, down);
 }
 
 void clueCard(const Question& q, int clues, int down) {
-  shade();
   pill({"Mystery place", MINT, NAVY}, 100);
+  lay({52, 142, 428, 296});
   canvas::roundBox({52, 142, 428, 296}, 22, NAVY);
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
   char count[16];
@@ -134,11 +146,11 @@ void clueCard(const Question& q, int clues, int down) {
   const char* text = PLACES[q.place].clues[clues - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
   if (clues < CLUES) button({"Next clue", CREAM, NAVY}, LEFT, down == 0);
-  button({"I know!", SUN, NAVY}, clues < CLUES ? RIGHT : Box{165, 312, 315, 378}, down == 1);
+  button({"I know!", SUN, NAVY}, clues < CLUES ? RIGHT : MIDDLE, down == 1);
 }
 
 void cover(const Save& s) {
-  shade();
+  lay({60, 130, 420, 400});
   char text[24];
   snprintf(text, sizeof text, "%d of %d places", count(s.found), N_PLACES);
   pill({"My passport", SUN, NAVY}, 100);
@@ -160,25 +172,74 @@ Box slot(int i) {   // 3, 4 and 3: the glass is round
 }
 
 void bookPage(const Save& s, int page) {
-  shade();
   for (int i = 0; i < BOOK_PAGE && page * BOOK_PAGE + i < N_PLACES; i++) {
     const int p = page * BOOK_PAGE + i;
     const Box b = slot(i);
     const int cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     if (has(s.found, p)) { stamp(p, cx, cy, 64, has(s.gold, p)); continue; }
+    lay(b);
     canvas::roundBox({cx - 38, cy - 30, cx + 38, cy + 30}, 10, SLATE);
     canvas::roundBox({cx - 35, cy - 27, cx + 35, cy + 27}, 8, NAVY);
   }
 }
 
 void placeCard(const Save& s, int place) {
+  lay(canvas::FULL);
   gfx565::clear(CREAM);
   stamp(place, 240, 130, FLAG_W, has(s.gold, place));
-  const char* name = PLACES[place].name;
-  char title[40];
-  snprintf(title, sizeof title, "%c%s", name[0] == 't' ? 'T' : name[0], name + 1);
-  line(font::textWidth(FONT34, title) <= 380 ? FONT34 : FONT24, title, 240, 206, NAVY);
+  heading(place, 206);
   const int y = paragraph(PLACES[place].facts[0], 240, 232, 390, NAVY);
   paragraph(PLACES[place].facts[1], 240, y + 16, 370, NAVY);
+}
+
+void menu(int down) {
+  pill({"Where in the world?", CREAM, NAVY}, 108);
+  static constexpr Label MODES[4] = {{"Find it", SUN, NAVY}, {"Whose flag?", MINT, NAVY}, {"Mystery place", CORAL, WHITE}, {"Trip of the day", WHITE, NAVY}};
+  for (int i = 0; i < 4; i++) button(MODES[i], MENU[i], down == i);
+  button({"My passport", CREAM, NAVY}, MENU[4], down == 4);
+}
+
+void rings(const Spot& at) {   // round a lit country, so a small one is seen too
+  lay({at.x - 32, at.y - 32, at.x + 33, at.y + 33});
+  for (int i = 0; i < 40; i++) {
+    const float a = i * (6.2832f / 40);
+    gfx565::circle(at.x + (int)lroundf(28 * cosf(a)), at.y + (int)lroundf(28 * sinf(a)), 3, WHITE);
+  }
+}
+
+void stop(const Spot& at, int number) {
+  char text[4];
+  snprintf(text, sizeof text, "%d", number);
+  lay({at.x - 18, at.y - 18, at.x + 19, at.y + 19});
+  gfx565::circle(at.x, at.y, 17, NAVY);
+  gfx565::circle(at.x, at.y, 14, SUN);
+  line(FONT24, text, at.x, at.y, NAVY);
+}
+void dot(const Spot& at, int radius) {
+  lay({at.x - radius, at.y - radius, at.x + radius + 1, at.y + radius + 1});
+  gfx565::circle(at.x, at.y, radius, WHITE);
+}
+
+void done(bool trip, const Stamp* stamps, int down) {
+  bool opened = false;
+  for (int i = 0; i < STOPS; i++) opened = opened || stamps[i].openedPack;
+  pill({opened ? "20 new places are open!" : trip ? "What a trip!" : "Well done!", SUN, NAVY}, 104);
+  for (int i = 0; i < STOPS && !trip; i++) {   // 3 over 2; a trip shows its line instead
+    const int row = i / 3, n = row ? STOPS - 3 : 3;
+    stamp(stamps[i].place, 240 + (2 * (i % 3) - n + 1) * 56, 186 + row * 92, 66, stamps[i].gold);
+  }
+  button({trip ? "Find it" : "Again", SUN, NAVY}, AGAIN, down == 0);
+  button({"Passport", CREAM, NAVY}, PASSPORT, down == 1);
+}
+
+void pages(bool before, bool onward, int down) {
+  auto turn = [](const Box& b, int way, bool sunk) {
+    button({"", CREAM, NAVY}, b, sunk);
+    const int x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2 - 1 + (sunk ? 4 : 0);
+    const int tip[] = {x - way * 10, y - 16, x + way * 14, y, x - way * 10, y + 16};
+    canvas::poly(tip, 3, NAVY);
+  };
+  if (before) turn(BEFORE, -1, down == 0);
+  if (onward) turn(ONWARD, 1, down == 1);
 }
 }  // namespace whereabouts::view

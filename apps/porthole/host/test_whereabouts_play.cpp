@@ -1,0 +1,194 @@
+// Whereabouts, through its taps: a kid plays every mode to the end, misses up the ladder, zooms, leaves and comes back.
+// After every step the frame a partial repaint left is the frame drawn whole; every flag question fits the glass.
+// Run: make test
+#include "host/check.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "games/whereabouts/game.h"
+#include "games/whereabouts/view.h"
+#include "input.h"
+
+using namespace whereabouts;
+static int checks = 0;
+static constexpr uint32_t NOW = 1790000000u;
+
+struct Taught final : Teach { bool is = false; bool due() const override { return is; } void done() override { is = false; } };
+struct Kid {
+  Game g;
+  Taught teach;
+  Save kept{};
+  bool have = false;
+  uint32_t ms = 1000, now = NOW;
+  InputTracker finger;
+  uint16_t buffers[2][gfx565::W * gfx565::H], shot[gfx565::W * gfx565::H];
+
+  void enter() {
+    Profile p{1, "Pim", 0, 7, 0};
+    SaveSlot s{have ? &kept : nullptr, have ? sizeof kept : 0};
+    AppEnter e{&p, &p, &s, 1, now, ms, false, nullptr};
+    e.teach = &teach;
+    canvas::overdrawn()++;
+    g.enter(e);
+    wait(600);
+  }
+  void frame(const Input& in = Input{}) {
+    g.update(now, ms, in);
+    gfx565::target(buffers[ms / 40 % 2]);
+    g.render();
+    const void* d; size_t n;
+    if (g.takeSave(&d, &n, true)) { CHECK(n == sizeof kept); memcpy(&kept, d, n); have = true; }
+    ms += 40;
+  }
+  void wait(uint32_t t) { for (uint32_t i = 0; i < t; i += 40) frame(); }
+  void touch(int x, int y) { frame(finger.step(true, x, y, ms)); }
+  void lift(int x, int y) { frame(finger.step(false, x, y, ms)); }
+  void tap(int x, int y) { touch(x, y); touch(x, y); lift(x, y); wait(200); whole(); }
+  void tap(const canvas::Box& b) { tap((b.x0 + b.x1) / 6, (b.y0 + b.y1) / 6); }
+  void back() { tap(ui::SIGN_CX, ui::SIGN_CY); wait(600); }
+  bool at(const char* s) const { return !strcmp(g.screenName(), s); }
+  void whole() {
+    frame();
+    memcpy(shot, gfx565::fb, sizeof shot);
+    canvas::overdrawn()++;
+    g.render();
+    int n = 0;
+    for (int y = 0; y < gfx565::H; y++) for (int x = 0; x < gfx565::W; x++)
+      n += gfx565::inCircle(x, y) && shot[y * gfx565::W + x] != gfx565::fb[y * gfx565::W + x];
+    if (n) printf("%s: %d px\n", g.screenName(), n);
+    CHECK(!n);
+  }
+  const Round& r() const { return *g.round(); }
+  void look() { char show[] = "show"; g.debugCmd(show); wait(1200); whole(); }
+  void answer() {   // the question asked, right
+    const Question& q = r().now();
+    int right = 0;
+    while (isFlag(q.way) && q.choice[right] != q.place) right++;
+    if (q.way == Way::FLAG_IN_BAND) { wait(1000); tap(view::BAND[right]); return; }
+    if (q.way == Way::FLAG_ON_MAP) wait(1000);
+    else { if (at("where_clues")) { tap(view::RIGHT); wait(400); } look(); }
+    for (int i = 0; i < 2 && at("where_hunt"); i++) {   // twice where it is crowded
+      const auto s = g.globe().earth().spot(PLACES[q.place].lon, PLACES[q.place].lat);
+      tap(s.x / 3, s.y / 3);
+      wait(400);
+    }
+  }
+  void play() {   // from a question to the end of the round
+    for (int i = r().at(); i < STOPS; i++) {
+      answer();
+      CHECK(at("where_found") || at("where_fact"));
+      wait(1300); whole();
+      CHECK(at("where_fact") && has(kept.found, r().now().place));
+      tap(view::NEXT);
+      wait(600);
+    }
+    CHECK(at("where_done"));
+  }
+};
+
+static void everyWay(Kid& k) {
+  for (int mode = 0; mode < 4; mode++) for (int again = 0; again < 4; again++) {
+    k.enter();
+    CHECK(k.at("where_menu"));
+    k.tap(view::MENU[mode]);
+    k.wait(600);
+    k.play();
+    k.wait(4000); k.whole();
+    k.tap(view::PASSPORT); k.wait(500);
+    CHECK(k.at("where_cover"));
+    k.back(); CHECK(k.at("where_menu"));
+    k.g.leave();
+    k.now += 86400;
+  }
+  CHECK(k.kept.rounds == 16 && k.kept.trip == NOW / 86400 + 15 - (NOW % 86400 < 7 * 3600));
+}
+
+static void ladder(Kid& k) {
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(600);
+  const int before = count(k.kept.found);
+  for (int miss = 1; miss <= 3; miss++) {   // the sea, west of Africa or wherever the place is not
+    for (int y = 60; y < 110 && k.r().misses() < miss; y += 6) for (int x = 30; x < 130 && k.r().misses() < miss; x += 6) {
+      Near near[16];
+      if (!k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 16)) { k.tap(x, y); k.wait(1200); }
+    }
+    CHECK(k.r().misses() == miss && k.at("where_hunt"));
+  }
+  CHECK(k.r().glowing());
+  k.answer(); k.wait(1400);
+  CHECK(k.at("where_fact") && count(k.kept.found) >= before);
+  k.back(); CHECK(k.at("where_menu"));   // halfway: the stamp stays
+  k.g.leave();
+}
+
+static void hands(Kid& k) {
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(600);
+  const float lon = k.g.globe().earth().lon();
+  for (int x = 60; x <= 100; x += 5) k.touch(x, 90);
+  k.lift(100, 90);
+  CHECK(k.g.globe().earth().lon() < lon - 20 && k.r().misses() == 0);   // turned, and no tap
+  const float let = k.g.globe().earth().lon();
+  k.wait(2500);
+  CHECK(fabsf(k.g.globe().earth().lon() - let) > 5 && !k.g.globe().moving());   // it coasts, and stands
+  k.whole();
+  k.g.leave();
+}
+
+static void firstVisit(Kid& k) {
+  k.have = false; k.teach.is = true;
+  k.enter();
+  CHECK(k.at("where_howto"));
+  k.whole();
+  k.tap(80, 112);
+  CHECK(k.at("where_hunt") && k.teach.is);
+  k.wait(600); k.play();
+  CHECK(!k.teach.is);
+  k.g.leave();
+}
+
+static void book(Kid& k) {
+  k.have = true; k.kept = Save{}; k.kept.found = packBits(0) | packBits(1); k.kept.gold = 0x5555; seal(k.kept);
+  k.enter();
+  k.tap(view::MENU[4]); k.wait(600);
+  for (int page = 0; page < view::BOOK_PAGES; page++) {
+    k.tap(view::ONWARD); k.wait(600);
+    CHECK(k.at("where_page"));
+    for (int i = 0; i < view::BOOK_PAGE; i++) {
+      k.tap(view::slot(i)); k.wait(600);
+      CHECK(k.at("where_place"));
+      k.back(); CHECK(k.at("where_page"));
+    }
+  }
+  k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_page"));
+  k.back(); CHECK(k.at("where_menu"));
+  k.back(); CHECK(k.g.wantsHome());
+  k.g.leave();
+}
+
+static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, of the sign and of the dots
+  int tight = 0;
+  for (uint32_t seed = 1; seed < 1500; seed++) {
+    Save s{}; s.found = packBits(0) | packBits(1);
+    for (Round r(Mode::FLAGS, s, seed); !r.over(); r.next()) {
+      const Question& q = r.now();
+      if (q.way != Way::FLAG_ON_MAP) continue;
+      const View v = lookAtAll(q.choice);
+      for (int i : q.choice) {
+        const auto p = earth::Earth::spot(v.middle, v.zoom, {(float)PLACES[i].lon, (float)PLACES[i].lat});
+        const bool clear = p.front && hypotf(p.x - 240.f, p.y - 240.f) < 215 && !(abs(p.x - 240) < 80 && p.y < 200);
+        if (!clear) { if (!tight++) printf("seed %u: %s, %s, %s: %s at %d,%d\n", seed, PLACES[q.choice[0]].name, PLACES[q.choice[1]].name, PLACES[q.choice[2]].name, PLACES[i].name, p.x, p.y); }
+      }
+    }
+  }
+  if (tight) printf("%d not in view\n", tight);
+  CHECK(!tight);
+}
+
+int main() {
+  inView();
+  static Kid k;
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k);
+  printf("test_whereabouts_play: %d checks passed\n", checks);
+  return 0;
+}

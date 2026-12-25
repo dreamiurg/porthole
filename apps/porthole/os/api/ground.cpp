@@ -22,6 +22,7 @@ int at;
 bool kept;
 
 void copy(const uint16_t* picture, int row, uint32_t tiles) {
+  if (!picture) return;
   while (tiles) {
     const int from = __builtin_ctz(tiles), n = __builtin_ctz(~(tiles >> from));
     tiles &= ~(((1u << n) - 1) << from);
@@ -46,7 +47,7 @@ void show(const uint16_t* picture) {
     h.over[row] = 0;
   }
 #ifdef HOST_BUILD
-  assert(kept || !memcmp(gfx565::fb, picture, gfx565::W * gfx565::H * sizeof *picture));   // a drawing without its mark()
+  assert(kept || !picture || !memcmp(gfx565::fb, picture, gfx565::W * gfx565::H * sizeof *picture));   // a drawing without its mark()
 #endif
   h.fb = gfx565::fb;
   h.picture = picture;

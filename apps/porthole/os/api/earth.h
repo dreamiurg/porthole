@@ -12,7 +12,7 @@ enum Shade : uint8_t {
   SHELF, SURF,     // water two cells and one cell from land; SURF is also the coast's sunny side
   RIM, BORDER,     // the coast's far side; where two countries meet
   SHINE,           // the sunny coast of the Look's bright country
-  CHOSEN,          // the picked country
+  CHOSEN,          // for a lit country
   NONE,            // never drawn: off the glass, or kept for something under it
   OWN
 };
@@ -31,22 +31,30 @@ struct Look {
 class Earth {
  public:
   struct Spot { int x, y; bool front; };   // px on the glass; front: on the side we see
+  struct Geo { float lon, lat; };
+  struct Near { uint8_t country, px; };    // how far off its nearest cell is, 0: right there
   Earth();
   ~Earth();
   bool open(const pt_services* svc, const Look& look);   // false: no memory. turn() comes next
   void close();
   bool isOpen() const { return !!map_; }
   // The rest only while open.
-  void turn(float lon, float lat);      // what is in the middle of the glass, degrees east and north
+  void turn(float lon, float lat, float zoom = 1);   // what is in the middle of the glass, degrees east and north
   float lon() const { return lon_; }
   float lat() const { return lat_; }
-  Spot spot(float lon, float lat) const;
+  float zoom() const { return zoom_; }
+  static Spot spot(const Geo& middle, float zoom, const Geo& place);   // on a globe turned to `middle`
+  Spot spot(float lon, float lat) const { return spot({lon_, lat_}, zoom_, {lon, lat}); }
+  Geo at(int x, int y) const;           // where on Earth a px is; past the edge, the nearest there
   uint8_t pick(int x, int y) const;     // the named country at a px, or right beside it; 0: none, or two of them
-  void draw(uint8_t picked) const;      // over ground.h's picture, only what changed
+  int near(int x, int y, int px, Near* out, int max) const;   // the named countries no further off; how many
+  // Over ground.h's picture, only what changed. lit: a shade for each country's number, 0: as it is, for as many as
+  // earth_data.h names; edge: the shade of a lit country's outline, 0: none.
+  void draw(const uint8_t* lit = nullptr, uint8_t edge = 0) const;
 
  private:
   struct Map;
   std::unique_ptr<Map> map_;
-  float lon_ = 0, lat_ = 0;
+  float lon_ = 0, lat_ = 0, zoom_ = 1;
 };
 }  // namespace earth

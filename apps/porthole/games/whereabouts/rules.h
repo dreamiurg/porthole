@@ -1,7 +1,8 @@
-// Whereabouts' rules, no drawing and no globe: what a round asks, what a tap means, what a miss gets, what the passport
+// Whereabouts' rules, no drawing: what a round asks, what a tap means, what a miss gets, what the passport
 // keeps. The screen tells them what lies near a tap. host/test_whereabouts.cpp checks them.
 #pragma once
 #include <stdint.h>
+#include "earth.h"
 #include "save.h"
 
 namespace whereabouts {
@@ -21,7 +22,9 @@ struct Question {
 };
 // A named country with land near the tap and how far off that is, 0: right on it. The nameless land and the sea are
 // never in the list, so a tap on either is the same.
-struct Near { uint8_t map; uint8_t px; };
+using Near = earth::Earth::Near;
+struct View { earth::Earth::Geo middle; float zoom; };
+View lookAtAll(const uint8_t (&three)[3], bool* fits = nullptr);   // in view, none under the question's flag
 int under(const Near* near, int n);   // the country a miss names, its map number: only one right under the finger; 0: none
 
 enum class Verdict : uint8_t {
