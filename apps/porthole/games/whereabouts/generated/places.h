@@ -234,7 +234,7 @@ inline constexpr Place PLACES[] = {   // a place's position is its bit in the sa
     "I am across the Aegean Sea from Turkey."}},
   {"Portugal", 79, 2, -1, 0, -8, 40,
    {"About half of the world's cork comes from trees here.",
-    "A bookshop here has been open since 1732."},
+    "A bookshop that opened here in 1732 still sells books today."},
    {"About half of the world's cork comes from my trees.",
     "My capital city is Lisbon.",
     "I am on the west edge of Europe, next to Spain."}},

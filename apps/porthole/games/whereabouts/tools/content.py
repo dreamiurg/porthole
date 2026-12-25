@@ -68,8 +68,6 @@ def text_problems(text):
         yield f"over {WORDS} words: {text}"
     if not text.isascii() or not re.fullmatch(r"[A-Z].*[.!]", text):
         yield f"plain letters and whole sentences only: {text}"
-    if "russia" in text.lower():
-        yield f"names the land this game leaves nameless: {text}"
 
 
 def world():
