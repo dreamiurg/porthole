@@ -606,7 +606,7 @@ void Game::drawHunt() {
     asked_ = view::pill(text, view::SUN, view::ASK);
   }
   if (lead_ == Lead::PULL) drawArrow(); else if (lead_ == Lead::RING) view::middle();
-  if (*said_) told_ = view::pill(said_, view::CREAM, view::LOW, view::WORDS_W);   // one thing at a time at the foot of the glass
+  if (*said_) told_ = view::pill(said_, view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
   else if (round_->zoomed()) view::button({"Zoom out", view::MINT}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
   else view::dots(round_->at());
 }
@@ -641,7 +641,7 @@ void Game::drawPlay() {
     }
     case Screen::HUNT: drawHunt(); break;
     case Screen::CLUES: view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT)); break;
-    case Screen::FOUND: view::pill(said_, view::SUN, view::LOW, view::WORDS_W); break;
+    case Screen::FOUND: view::pill(said_, view::SUN, view::FOOT, view::WORDS_W); break;
     case Screen::FACT: view::factCard(kept(round_->at()), {"Next", view::SUN}, pressed(in_, view::NEXT)); break;
     default: {
       Stamp stamps[STOPS];

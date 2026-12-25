@@ -57,7 +57,7 @@ Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   int w = std::min(font::textWidth(*f, text), maxW);
   const int h = font::textHeight(*f, text, w + 1, 0), tall = h / 2 + 5, r = std::min(21, tall);
   while (h > f->lineHeight && font::textHeight(*f, text, w - 9, 0) == h) w -= 10;   // as narrow as its lines allow: it reaches lower
-  if (cy == LOW) cy = foot(w + 28, r) - tall;
+  if (cy == FOOT) cy = foot(w + 28, r) - tall;
   const Box b = {240 - w / 2 - 14, cy - tall, 240 + w / 2 + 14, cy + tall};
   lay(b);
   canvas::roundBox(b, r, NAVY);

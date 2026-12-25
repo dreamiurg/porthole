@@ -549,7 +549,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
   for (const auto& b : {view::NEXT, view::STAMPS, view::ZOOM_OUT, view::BEFORE, view::ONWARD, view::AGAIN, view::PASSPORT}) CHECK(far(b, 22) <= 229);
   CHECK(far(view::DOTS, 11) <= 229);
   for (const char* s : {"You found it!", "Tap the glowing one!", "That is Iran.\nLook closer!", "That is the Central African Republic.\nPull it in from the south!"}) {
-    const canvas::Box b = view::pill(s, view::CREAM, view::LOW, view::WORDS_W);
+    const canvas::Box b = view::pill(s, view::CREAM, view::FOOT, view::WORDS_W);
     const float reach = far(b, std::min(21, (b.y1 - b.y0) / 2));
     CHECK(reach <= 229 && reach > 224 && b.y0 > 330);
   }

@@ -18,7 +18,7 @@ struct Flags {                                           // the last ones unpack
   uint8_t next = 0;
 };
 void keepFlags(Flags& f);                                // before any flag is drawn
-constexpr int ASK = 97, LOW = 0;                         // cy of a pill: right under the home sign; down at the edge of the glass
+constexpr int ASK = 97, FOOT = 0;                        // cy of a pill: right under the home sign; down at the edge of the glass
 canvas::Box pill(const char* text, uint16_t ink, int cy, int maxW = 330);   // words on the dark, flat; what is bright and has a ledge is a button
 void button(const Label& l, const canvas::Box& b, bool down);
 void flag(int place, int cx, int cy, int w, bool dim = false);          // 4:3, w up to FLAG_W
