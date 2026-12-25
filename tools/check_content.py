@@ -17,15 +17,24 @@ LATIN = (
     r"tsars?|czars?|bolshoi|tchaikovsky|tolstoy|pushkin|dostoe?vsky|mendeleev|putin|stalin"
 )
 # "Росі" alone is Ukrainian for "dew", so the country is matched by its longer forms.
-CYRILLIC = r"росі(?:я|ї|ю|єю|йськ\w*|ян\w*)|москв\w*|московськ\w*|кремл\w*|сибір\w*|радянськ\w*|срср|гагарін\w*|пушкін\w*"
+CYRILLIC = (
+    r"росі(?:я|ї|ю|єю|йськ\w*|ян\w*)|москв\w*|московськ\w*|кремл\w*|сибір\w*|радянськ\w*|срср|петербур\w*|ленінград\w*|"
+    r"владивосто\w*|камчат\w*|волг[аиуо]\w*|байкал\w*|космонавт\w*|гагарін\w*|терешков\w*|матрьошк\w*|балалай\w*|"
+    r"баб\w* яг\w*|чайковськ\w*|толст(?:ой|ого|ому)|пушкін\w*|достоєвськ\w*|менделєєв\w*|путін\w*|сталін\w*"
+)
 MENTION = re.compile(rf"\b(?:{LATIN}|{CYRILLIC})\b", re.I)
+ESCAPE = re.compile(r"\\[nrt]")  # in source, the n of \n runs into the word after it
+
+
+def mentions(line):
+    return MENTION.finditer(ESCAPE.sub(" ", line))
 
 
 def self_test():
-    for text in ("The Russian bear", "in Moscow.", "Yuri Gagarin", "Росія", "до Росії", "російська казка"):
-        assert MENTION.search(text), text
-    for text in ("dew: роса, на росі", "Prussian blue", "a crush", "борщ, borscht", "space station", "Petersburg, Indiana"):
-        assert not MENTION.search(text), text
+    for text in ("The Russian bear", "in Moscow.", "Yuri Gagarin", "Росія", "до Росії", "російська казка", "Санкт-Петербург", "на Байкалі", r"Tap\nMoscow"):
+        assert any(mentions(text)), text
+    for text in ("dew: роса, на росі", "волога, товстий", "Prussian blue", "a crush", "борщ, borscht", "space station", "Petersburg, Indiana"):
+        assert not any(mentions(text)), text
 
 
 def main(paths):
@@ -33,7 +42,7 @@ def main(paths):
     found = []
     for path in paths:
         for n, line in enumerate(Path(path).read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-            found += [f"{path}:{n}: {hit.group()}" for hit in MENTION.finditer(line)]
+            found += [f"{path}:{n}: {hit.group()}" for hit in mentions(line)]
     if found:
         print("\n".join(found))
         print("Leave it out: AGENTS.md rule 9.")
