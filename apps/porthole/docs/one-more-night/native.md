@@ -7,6 +7,11 @@ Three harbour messages moved off the log's heading, and message positions are
 part of `LAYOUT`, so only the index is new. The upgrade from
 `79daefd6f9d84da3` transfers 35,698 bytes.
 
+A tester who was not told how the ducks move tried taps, swipes, drags and
+slips on the pond in the [playtest](swipe/playtest.md). Each one moved the
+family or lit the arrows. The family still jumps to the end of its lane
+instead of being drawn on the way.
+
 ## Playtest fixes
 
 ![The ferry, the globe, a full picture, a message and a date, before (top) and after](bugfixes.png)
