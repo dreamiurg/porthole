@@ -113,6 +113,15 @@ repos:
         pass_filenames: false
         always_run: true  # a file moved anywhere can break a guide
 
+      - id: content
+        name: content players read (AGENTS.md rule 9)
+        entry: python3 -W error tools/check_content.py
+        language: system
+        types: [text]
+        files: ^apps/porthole/(news\.toml|(games|shell|addons|llm|os/api)/.*)$
+        # The tools that keep Russian spellings out of the Ukrainian words; a font's licence.
+        exclude: ^apps/porthole/games/(pets-club/tools/(check_books_uk|uk_words)\.py|racing/art/fonts/OFL\.txt)$
+
       - id: privacy
         name: privacy (public repo, AGENTS.md rule 8)
         entry: python3 -W error tools/privacy_check.py files

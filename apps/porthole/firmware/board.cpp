@@ -1,6 +1,8 @@
 #include "board.h"
 #include "display_frames.h"
 #include "update_scanout.h"
+#include "panel_feed.h"
+#include "esp_cache.h"
 #include "gfx565.h"
 #include <Arduino.h>
 #include <Wire.h>
@@ -41,6 +43,7 @@ static const uint8_t TP_ADDR = 0x15, RTC_ADDR = 0x51;
 static uint8_t g_expOut = 0xFF;
 static esp_lcd_panel_handle_t g_panel = nullptr;
 static uint16_t* g_fbs[2] = {nullptr, nullptr};
+static const uint16_t* g_shown = nullptr;   // the frame the panel scans
 static DisplayFrames g_frames;
 static portMUX_TYPE g_frameMux = portMUX_INITIALIZER_UNLOCKED;
 static SemaphoreHandle_t g_vsync = nullptr;
@@ -98,6 +101,11 @@ static void lcdSpiClose() {
   expSet(EX_LCD_CS, true); delay(10);
   spi_bus_remove_device(g_spi); spi_bus_free(SPI2_HOST); g_spi = nullptr;
 }
+// The DMA engine reads PSRAM itself, not through the cache. In pieces: each holds the interrupts off while it runs.
+static void writeBack(const uint16_t* fb) {
+  for (int y = 0; y < LCD_H; y += BOUNCE_ROWS)
+    ESP_ERROR_CHECK(esp_cache_msync((void*)(fb + y * LCD_W), BOUNCE_ROWS * LCD_W * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M));
+}
 static void lcdInitPanel() {
   expSet(EX_LCD_RST, false); delay(10); expSet(EX_LCD_RST, true); delay(50);
   if (lcdSpiOpen()) {
@@ -116,37 +124,46 @@ static void lcdInitPanel() {
   cfg.timings.hsync_pulse_width = 8; cfg.timings.hsync_back_porch = 10; cfg.timings.hsync_front_porch = 50;
   cfg.timings.vsync_pulse_width = 3; cfg.timings.vsync_back_porch = 8; cfg.timings.vsync_front_porch = 8;
   cfg.timings.flags.pclk_active_neg = 0;
-  cfg.data_width = 16; cfg.bits_per_pixel = 16; cfg.num_fbs = 2;
-  // Scan from internal RAM while the CPU copies ahead from PSRAM. The local driver backports the missed-EOF
+  cfg.data_width = 16; cfg.bits_per_pixel = 16;
+  // Scan from internal RAM while the DMA engine copies ahead from PSRAM (panel_feed.h). The local driver backports the missed-EOF
   // recovery fix and restarts only on underrun/request, rather than disturbing every healthy frame.
-  cfg.bounce_buffer_size_px = 10 * LCD_W;
+  cfg.bounce_buffer_size_px = BOUNCE_ROWS * LCD_W;
   cfg.dma_burst_size = 64;
   cfg.hsync_gpio_num = PIN_HSYNC; cfg.vsync_gpio_num = PIN_VSYNC; cfg.de_gpio_num = PIN_DE; cfg.pclk_gpio_num = PIN_PCLK; cfg.disp_gpio_num = -1;
   for (int i = 0; i < 16; i++) cfg.data_gpio_nums[i] = PIN_DATA[i];
-  cfg.flags.fb_in_psram = 1; cfg.flags.double_fb = 1;
+  cfg.flags.no_fb = 1;   // the frames are ours: the driver asks for each piece
+  for (auto& fb : g_fbs) {
+    fb = (uint16_t*)heap_caps_aligned_calloc(64, 1, LCD_W * LCD_H * 2, MALLOC_CAP_SPIRAM);
+    ESP_ERROR_CHECK(fb ? ESP_OK : ESP_ERR_NO_MEM);
+    writeBack(fb);
+  }
+  panel_feed::init();
   ESP_ERROR_CHECK(esp_lcd_new_rgb_panel(&cfg, &g_panel));
   ESP_ERROR_CHECK(esp_lcd_panel_reset(g_panel));
-  ESP_ERROR_CHECK(esp_lcd_panel_init(g_panel));
-  void *a = nullptr, *b = nullptr;
-  ESP_ERROR_CHECK(esp_lcd_rgb_panel_get_frame_buffer(g_panel, 2, &a, &b));
-  g_fbs[0] = (uint16_t*)a; g_fbs[1] = (uint16_t*)b;
-  memset(g_fbs[0], 0, LCD_W * LCD_H * 2); memset(g_fbs[1], 0, LCD_W * LCD_H * 2);
   g_vsync = xSemaphoreCreateBinary();
   g_frameCopied = xSemaphoreCreateBinary();
   ESP_ERROR_CHECK(g_vsync && g_frameCopied ? ESP_OK : ESP_ERR_NO_MEM);
   esp_lcd_rgb_panel_event_callbacks_t cbs = {};
   cbs.on_vsync = [](esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_event_data_t*, void*) -> bool {
+    panel_feed::vsync();
     BaseType_t hp = pdFALSE; xSemaphoreGiveFromISR(g_vsync, &hp); return hp == pdTRUE;
   };
-  cbs.on_frame_buf_complete = [](esp_lcd_panel_handle_t, const esp_lcd_rgb_panel_event_data_t*, void*) -> bool {
-    portENTER_CRITICAL_ISR(&g_frameMux);
-    bool done = g_frames.frameCopied();
-    portEXIT_CRITICAL_ISR(&g_frameMux);
-    if (!done) return false;
-    BaseType_t hp = pdFALSE; xSemaphoreGiveFromISR(g_frameCopied, &hp); return hp == pdTRUE;
+  cbs.on_bounce_empty = [](esp_lcd_panel_handle_t, void* buf, int pos, int, void*) -> bool {
+    BaseType_t hp = pdFALSE;
+    if (!pos) {   // the top of a frame: the last rows of the one before are copied, so its buffer is free
+      panel_feed::finish();
+      portENTER_CRITICAL_ISR(&g_frameMux);
+      const bool next = g_frames.frameCopied();
+      if (next) g_shown = g_fbs[g_frames.back()];
+      portEXIT_CRITICAL_ISR(&g_frameMux);
+      if (next) xSemaphoreGiveFromISR(g_frameCopied, &hp);
+    }
+    panel_feed::refill(buf, g_shown + pos);
+    return hp == pdTRUE;
   };
+  g_shown = g_fbs[0];
   esp_lcd_rgb_panel_register_event_callbacks(g_panel, &cbs, nullptr);
-  esp_lcd_panel_draw_bitmap(g_panel, 0, 0, LCD_W, LCD_H, g_fbs[0]);
+  ESP_ERROR_CHECK(esp_lcd_panel_init(g_panel));
 }
 
 // What each buffer holds of an indexed frame, so expand() rewrites only the rows that changed. Anything else draws into
@@ -169,11 +186,11 @@ void endUpdateDisplay() {
 }
 const uint16_t* frontBuffer() { return g_fbs[g_frames.front()]; }
 void presentHires() {
+  writeBack(g_fbs[g_frames.back()]);
   // Submission and arming are atomic with the same-core DMA ISR. An earlier frame completion cannot acknowledge it.
   portENTER_CRITICAL(&g_frameMux);
   xSemaphoreTake(g_frameCopied, 0);
   ESP_ERROR_CHECK(g_frames.submit() ? ESP_OK : ESP_ERR_INVALID_STATE);
-  ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(g_panel, 0, 0, LCD_W, LCD_H, g_fbs[g_frames.back()]));
   portEXIT_CRITICAL(&g_frameMux);
   // A late ack is not a dead panel: the LCD interrupts are not IRAM-safe, so a flash sector erase (a save's garbage
   // collection, the radio's own NVS writes on core 0) masks them for its whole length, up to 400 ms on a slow part.
@@ -318,6 +335,7 @@ void sleepUntilTouch() {
   lcdSleep(true);   // the scan still runs: the panel discharges over its last frames
   lcd_ll_enable_interrupt(&LCD_CAM, LCD_LL_EVENT_VSYNC_END, false);   // the driver's ISR, same core: no restart behind us
   update_scanout::stop();
+  panel_feed::finish();   // no copy may be cut by the sleep
   gpio_sleep_sel_dis((gpio_num_t)PIN_TP_INT);   // keep the pin's awake config (its pull-up) through the sleep
   gpio_wakeup_enable((gpio_num_t)PIN_TP_INT, GPIO_INTR_LOW_LEVEL);
   esp_sleep_enable_gpio_wakeup();
@@ -414,6 +432,7 @@ static crumb::Record* const CRUMBS[] = {&g_crumbRtc, &g_crumbRam};
 static crumb::Seen g_seen;
 static bool g_hadCrumb = false;
 void stage(crumb::Stage s) { const uint32_t ms = millis(); for (auto* r : CRUMBS) { r->stage = s; r->stageMs = ms; } }
+uint8_t IRAM_ATTR stageNow() { return g_crumbRam.stage; }
 void job(uint8_t j) { for (auto* r : CRUMBS) r->job = j; }
 void screen(const char* name) {
   static const char* last = nullptr;

@@ -1,0 +1,1007 @@
+# Whereabouts: the places, their facts and their clues, and the ledger behind every one of them.
+# A place's position here is its bit in the save: append only, never reorder. Within a pack they go from easy to hard,
+# because new places are met in this order. tools/content.py checks this file and writes generated/places.h from it.
+#
+# A fact: `text` is the claim as the kid reads it, `source` the page it was read on, `checked` the day it was read.
+# `yearly = true` marks a record or a count that can go stale: read its source again once `checked` is a year old.
+# Clues get easier: a fact as a riddle (`fact` says which one, and its source is that fact's), the capital or a landmark,
+# where it sits. The last two were read on `about`, or on their own `source`.
+# `twin` is the place whose flag is easy to mix up with this one: the two are never offered in one question.
+
+[[place]]
+name = "the United States"
+map = "United States of America"
+flag = "us"
+pack = 1
+continent = "North America"
+about = "https://en.wikipedia.org/wiki/United_States"
+checked = 2026-12-25
+[[place.fact]]
+text = "Yellowstone, the world's first national park, is here."
+source = "https://www.nps.gov/yell/learn/historyculture/index.htm"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its flag has 50 stars, one for each state."
+source = "https://en.wikipedia.org/wiki/Flag_of_the_United_States"
+checked = 2026-12-25
+[[place.clue]]
+text = "The world's first national park is here. It is called Yellowstone."
+fact = 1
+[[place.clue]]
+text = "My capital city is Washington, D.C."
+[[place.clue]]
+text = "I sit between Canada and Mexico."
+
+[[place]]
+name = "Canada"
+map = "Canada"
+flag = "ca"
+pack = 1
+continent = "North America"
+about = "https://en.wikipedia.org/wiki/Canada"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has the longest coastline of any country."
+source = "https://en.wikipedia.org/wiki/Canada"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "Most winters, a canal in Ottawa becomes a giant ice rink."
+source = "https://en.wikipedia.org/wiki/Rideau_Canal"
+checked = 2026-12-25
+[[place.clue]]
+text = "Most winters, a canal in my capital becomes a giant ice rink."
+fact = 2
+[[place.clue]]
+text = "My capital city is Ottawa."
+[[place.clue]]
+text = "I am just north of the United States."
+
+[[place]]
+name = "Brazil"
+map = "Brazil"
+flag = "br"
+pack = 1
+continent = "South America"
+about = "https://en.wikipedia.org/wiki/Brazil"
+checked = 2026-12-25
+[[place.fact]]
+text = "It is named after a tree: brazilwood."
+source = "https://en.wikipedia.org/wiki/Name_of_Brazil"
+checked = 2026-12-25
+[[place.fact]]
+text = "More than half of the Amazon rainforest is here."
+source = "https://en.wikipedia.org/wiki/Amazon_rainforest"
+checked = 2026-12-25
+[[place.clue]]
+text = "I am named after a tree."
+fact = 1
+[[place.clue]]
+text = "More than half of the Amazon rainforest is mine."
+source = "https://en.wikipedia.org/wiki/Amazon_rainforest"
+[[place.clue]]
+text = "I am the biggest country in South America."
+
+[[place]]
+name = "Australia"
+map = "Australia"
+flag = "au"
+pack = 1
+continent = "Oceania"
+twin = "nz"
+about = "https://en.wikipedia.org/wiki/Australia"
+checked = 2026-12-25
+[[place.fact]]
+text = "Wombats live here, and their poop is shaped like cubes."
+source = "https://en.wikipedia.org/wiki/Wombat"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Great Barrier Reef here is the biggest coral reef on Earth."
+source = "https://oceanservice.noaa.gov/facts/gbrlargeststructure.html"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "An animal here makes poop shaped like cubes."
+fact = 1
+[[place.clue]]
+text = "My capital city is Canberra."
+[[place.clue]]
+text = "I lie south of Indonesia and west of New Zealand."
+
+[[place]]
+name = "China"
+map = "China"
+flag = "cn"
+pack = 1
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/China"
+checked = 2026-12-25
+[[place.fact]]
+text = "Wild giant pandas live only here."
+source = "https://en.wikipedia.org/wiki/Giant_panda"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "It is very wide, but it has only one official time."
+source = "https://en.wikipedia.org/wiki/Time_in_China"
+checked = 2026-12-25
+[[place.clue]]
+text = "Wild giant pandas live only here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Beijing."
+[[place.clue]]
+text = "I am in East Asia, just south of Mongolia."
+
+[[place]]
+name = "India"
+map = "India"
+flag = "in"
+pack = 1
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/India"
+checked = 2026-12-25
+[[place.fact]]
+text = "Chess grew out of a very old game from here."
+source = "https://en.wikipedia.org/wiki/Chaturanga"
+checked = 2026-12-25
+[[place.fact]]
+text = "The word \"shampoo\" comes from Hindi, a language spoken here."
+source = "https://www.merriam-webster.com/dictionary/shampoo"
+checked = 2026-12-25
+[[place.clue]]
+text = "Chess grew out of a very old game from here."
+fact = 1
+[[place.clue]]
+text = "My capital city is New Delhi."
+[[place.clue]]
+text = "I am in South Asia, just south of Nepal."
+
+[[place]]
+name = "Mexico"
+map = "Mexico"
+flag = "mx"
+pack = 1
+continent = "North America"
+twin = "it"
+about = "https://en.wikipedia.org/wiki/Mexico"
+checked = 2026-12-25
+[[place.fact]]
+text = "Millions of monarch butterflies fly here for the winter."
+source = "https://en.wikipedia.org/wiki/Monarch_Butterfly_Biosphere_Reserve"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "The axolotl comes from here. It can grow back a lost leg."
+source = "https://en.wikipedia.org/wiki/Axolotl"
+checked = 2026-12-25
+[[place.clue]]
+text = "The axolotl comes from here. It can grow back a lost leg."
+fact = 2
+[[place.clue]]
+text = "My capital stands where an Aztec island city once was."
+source = "https://en.wikipedia.org/wiki/Mexico_City"
+[[place.clue]]
+text = "I am just south of the United States."
+
+[[place]]
+name = "Egypt"
+map = "Egypt"
+flag = "eg"
+pack = 1
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Egypt"
+checked = 2026-12-25
+[[place.fact]]
+text = "For over 3,700 years, nothing built was taller than the Great Pyramid."
+source = "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+checked = 2026-12-25
+[[place.fact]]
+text = "People here played a board game called senet thousands of years ago."
+source = "https://en.wikipedia.org/wiki/Senet"
+checked = 2026-12-25
+[[place.clue]]
+text = "People here played a board game called senet thousands of years ago."
+fact = 2
+[[place.clue]]
+text = "My capital city is Cairo, near the Great Pyramid."
+[[place.clue]]
+text = "I am in North Africa, between Libya and the Red Sea."
+
+[[place]]
+name = "South Africa"
+map = "South Africa"
+flag = "za"
+pack = 1
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/South_Africa"
+checked = 2026-12-25
+[[place.fact]]
+text = "Wild penguins live on Boulders Beach."
+source = "https://en.wikipedia.org/wiki/Boulders_Beach"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has three capital cities, not one."
+source = "https://www.gov.za/about-sa/south-africa-glance"
+checked = 2026-12-25
+[[place.clue]]
+text = "Wild penguins live on one of my sunny beaches."
+fact = 1
+[[place.clue]]
+text = "I have three capital cities. One is Cape Town."
+source = "https://www.gov.za/about-sa/south-africa-glance"
+[[place.clue]]
+text = "I am at the very bottom of Africa."
+
+[[place]]
+name = "Argentina"
+map = "Argentina"
+flag = "ar"
+pack = 1
+continent = "South America"
+about = "https://en.wikipedia.org/wiki/Argentina"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its name comes from the Latin word for silver."
+source = "https://en.wikipedia.org/wiki/Name_of_Argentina"
+checked = 2026-12-25
+[[place.fact]]
+text = "One of the biggest dinosaurs ever was found here."
+source = "https://en.wikipedia.org/wiki/Argentinosaurus"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "My name comes from the Latin word for silver."
+fact = 1
+[[place.clue]]
+text = "My capital city is Buenos Aires."
+[[place.clue]]
+text = "I am in South America, just east of Chile."
+
+[[place]]
+name = "Japan"
+map = "Japan"
+flag = "jp"
+pack = 1
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Japan"
+checked = 2026-12-25
+[[place.fact]]
+text = "It recounted its islands in 2023 and found 14,125."
+source = "https://en.wikipedia.org/wiki/List_of_islands_of_Japan"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "In winter, wild monkeys here warm up in hot springs."
+source = "https://en.wikipedia.org/wiki/Jigokudani_Monkey_Park"
+checked = 2026-12-25
+[[place.clue]]
+text = "In winter, wild monkeys here warm up in hot springs."
+fact = 2
+[[place.clue]]
+text = "My capital city is Tokyo."
+[[place.clue]]
+text = "I am a long row of islands, just east of South Korea."
+
+[[place]]
+name = "the United Kingdom"
+map = "United Kingdom"
+flag = "gb"
+pack = 1
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/United_Kingdom"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its postage stamps do not say which country they are from."
+source = "https://en.wikipedia.org/wiki/Postage_stamps_and_postal_history_of_Great_Britain"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "Big Ben is not the clock tower. It is the bell inside."
+source = "https://en.wikipedia.org/wiki/Big_Ben"
+checked = 2026-12-25
+[[place.clue]]
+text = "My stamps do not say which country they are from."
+fact = 1
+[[place.clue]]
+text = "My capital city is London."
+[[place.clue]]
+text = "I am on islands, across a narrow sea from France."
+
+[[place]]
+name = "Italy"
+map = "Italy"
+flag = "it"
+pack = 1
+continent = "Europe"
+twin = "mx"
+about = "https://en.wikipedia.org/wiki/Italy"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Tower of Pisa began to lean while it was being built."
+source = "https://en.wikipedia.org/wiki/Leaning_Tower_of_Pisa"
+checked = 2026-12-25
+[[place.fact]]
+text = "Two tiny countries sit inside it: San Marino and Vatican City."
+source = "https://en.wikipedia.org/wiki/San_Marino"
+checked = 2026-12-25
+[[place.clue]]
+text = "A tower here began to lean while it was being built."
+fact = 1
+[[place.clue]]
+text = "My capital city is Rome."
+[[place.clue]]
+text = "On the map I look like a boot."
+source = "https://en.wikipedia.org/wiki/Geography_of_Italy"
+
+[[place]]
+name = "France"
+map = "France"
+flag = "fr"
+pack = 1
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/France"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has 12 time zones, more than any other country."
+source = "https://en.wikipedia.org/wiki/Time_in_France"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "Over 600 very old paintings cover the walls of Lascaux cave."
+source = "https://en.wikipedia.org/wiki/Lascaux"
+checked = 2026-12-25
+[[place.clue]]
+text = "A cave here has over 600 very old paintings on its walls."
+fact = 2
+[[place.clue]]
+text = "My capital city is Paris, home of the Eiffel Tower."
+[[place.clue]]
+text = "I sit between Spain and Germany."
+
+[[place]]
+name = "Spain"
+map = "Spain"
+flag = "es"
+pack = 1
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Spain"
+checked = 2026-12-25
+[[place.fact]]
+text = "Once a year, a town here has a giant tomato fight."
+source = "https://en.wikipedia.org/wiki/La_Tomatina"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its national anthem has no official words."
+source = "https://en.wikipedia.org/wiki/Marcha_Real"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "Once a year, a town here has a giant tomato fight."
+fact = 1
+[[place.clue]]
+text = "My capital city is Madrid."
+[[place.clue]]
+text = "I sit between Portugal and France."
+
+[[place]]
+name = "Germany"
+map = "Germany"
+flag = "de"
+pack = 1
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Germany"
+checked = 2026-12-25
+[[place.fact]]
+text = "The first gummy bears were made here in 1922."
+source = "https://www.haribo.com/en-us/about-us/history"
+checked = 2026-12-25
+[[place.fact]]
+text = "Carl Benz finished building his first car here in 1885."
+source = "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html"
+checked = 2026-12-25
+[[place.clue]]
+text = "The first gummy bears were made here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Berlin."
+[[place.clue]]
+text = "I am in the middle of Europe, between France and Poland."
+
+[[place]]
+name = "New Zealand"
+map = "New Zealand"
+flag = "nz"
+pack = 1
+continent = "Oceania"
+twin = "au"
+about = "https://en.wikipedia.org/wiki/New_Zealand"
+checked = 2026-12-25
+[[place.fact]]
+text = "A hill here has a name with 85 letters."
+source = "https://en.wikipedia.org/wiki/Taumatawhakatangi%C2%ADhangakoauauotamatea%C2%ADturipukakapikimaunga%C2%ADhoronukupokaiwhen%C2%ADuakitanatahu"
+checked = 2026-12-25
+[[place.fact]]
+text = "The kiwi lives here. It is a bird that cannot fly."
+source = "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kiwi/"
+checked = 2026-12-25
+[[place.clue]]
+text = "A hill here has a name with 85 letters."
+fact = 1
+[[place.clue]]
+text = "My capital city is Wellington."
+[[place.clue]]
+text = "I am two big islands, east of Australia."
+
+[[place]]
+name = "Kenya"
+map = "Kenya"
+flag = "ke"
+pack = 1
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Kenya"
+checked = 2026-12-25
+[[place.fact]]
+text = "Lions live in a park right beside its capital city."
+source = "https://en.wikipedia.org/wiki/Nairobi_National_Park"
+checked = 2026-12-25
+[[place.fact]]
+text = "Every year, huge herds of wildebeest walk here from Tanzania."
+source = "https://en.wikipedia.org/wiki/Maasai_Mara"
+checked = 2026-12-25
+[[place.clue]]
+text = "Lions live in a park right beside my capital city."
+fact = 1
+[[place.clue]]
+text = "My capital city is Nairobi."
+[[place.clue]]
+text = "I am in East Africa, between Ethiopia and Tanzania."
+
+[[place]]
+name = "Iceland"
+map = "Iceland"
+flag = "is"
+pack = 1
+continent = "Europe"
+twin = "no"
+about = "https://en.wikipedia.org/wiki/Iceland"
+checked = 2026-12-25
+[[place.fact]]
+text = "Hot water from under the ground heats most homes here."
+source = "https://www.government.is/topics/business-and-industry/energy/"
+checked = 2026-12-25
+[[place.fact]]
+text = "The word \"geyser\" comes from Geysir, a hot spring here."
+source = "https://en.wikipedia.org/wiki/Geysir"
+checked = 2026-12-25
+[[place.clue]]
+text = "Hot water from under the ground heats most homes here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Reykjavik."
+[[place.clue]]
+text = "I am an island in the North Atlantic, between Greenland and Norway."
+
+[[place]]
+name = "Ukraine"
+map = "Ukraine"
+flag = "ua"
+pack = 1
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Ukraine"
+checked = 2026-12-25
+[[place.fact]]
+text = "Eggs called pysanky are decorated here with wax and dye."
+source = "https://ich.unesco.org/en/RL/pysanka-ukrainian-tradition-and-art-of-decorating-eggs-02134"
+checked = 2026-12-25
+[[place.fact]]
+text = "One of the deepest metro stations in the world is in Kyiv."
+source = "https://en.wikipedia.org/wiki/Arsenalna_(Kyiv_Metro)"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "Eggs called pysanky are decorated here with wax and dye."
+fact = 1
+[[place.clue]]
+text = "My capital city is Kyiv."
+[[place.clue]]
+text = "I am on the Black Sea, just east of Poland."
+
+[[place]]
+name = "Indonesia"
+map = "Indonesia"
+flag = "id"
+pack = 2
+continent = "Asia"
+twin = "pl"
+about = "https://en.wikipedia.org/wiki/Indonesia"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Komodo dragon, the world's biggest lizard, lives here."
+source = "https://en.wikipedia.org/wiki/Komodo_dragon"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "It is made of more than 17,000 islands."
+source = "https://en.wikipedia.org/wiki/Geography_of_Indonesia"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "The biggest lizard in the world lives here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Jakarta."
+yearly = true
+[[place.clue]]
+text = "I am a long line of islands, just north of Australia."
+
+[[place]]
+name = "Saudi Arabia"
+map = "Saudi Arabia"
+flag = "sa"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Saudi_Arabia"
+checked = 2026-12-25
+[[place.fact]]
+text = "It is the biggest country with no river that flows all year."
+source = "https://en.wikipedia.org/wiki/Saudi_Arabia"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "There is a beauty contest for camels here."
+source = "https://en.wikipedia.org/wiki/Mazayen_al-Ibl"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "I am the biggest country with no river that flows all year."
+fact = 1
+[[place.clue]]
+text = "My capital city is Riyadh."
+[[place.clue]]
+text = "I sit between the Red Sea and the Persian Gulf."
+
+[[place]]
+name = "Mongolia"
+map = "Mongolia"
+flag = "mn"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Mongolia"
+checked = 2026-12-25
+[[place.fact]]
+text = "A ger here is a round tent home you can move."
+source = "https://ich.unesco.org/en/RL/traditional-craftsmanship-of-the-mongol-ger-and-its-associated-customs-00872"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its red Flaming Cliffs are famous for dinosaur eggs."
+source = "https://en.wikipedia.org/wiki/Flaming_Cliffs"
+checked = 2026-12-25
+[[place.clue]]
+text = "A ger here is a round tent home you can move."
+fact = 1
+[[place.clue]]
+text = "My capital city is Ulaanbaatar."
+[[place.clue]]
+text = "I am just north of China."
+
+[[place]]
+name = "Madagascar"
+map = "Madagascar"
+flag = "mg"
+pack = 2
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Madagascar"
+checked = 2026-12-25
+[[place.fact]]
+text = "All of the world's lemurs come from here."
+source = "https://en.wikipedia.org/wiki/Lemur"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "Much of the world's vanilla grows here."
+source = "https://en.wikipedia.org/wiki/Vanilla"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "All of the world's lemurs come from here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Antananarivo."
+[[place.clue]]
+text = "I am a big island off the southeast coast of Africa."
+
+[[place]]
+name = "Sweden"
+map = "Sweden"
+flag = "se"
+pack = 2
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Sweden"
+checked = 2026-12-25
+[[place.fact]]
+text = "The world's first ice hotel is here. It is rebuilt every winter."
+source = "https://en.wikipedia.org/wiki/Icehotel_(Jukkasj%C3%A4rvi)"
+checked = 2026-12-25
+[[place.fact]]
+text = "Children here often get their candy on Saturdays."
+source = "https://en.wikipedia.org/wiki/L%C3%B6rdagsgodis"
+checked = 2026-12-25
+[[place.clue]]
+text = "The world's first ice hotel is here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Stockholm."
+[[place.clue]]
+text = "I sit between Norway and Finland."
+
+[[place]]
+name = "Norway"
+map = "Norway"
+flag = "no"
+pack = 2
+continent = "Europe"
+twin = "is"
+about = "https://en.wikipedia.org/wiki/Norway"
+checked = 2026-12-25
+[[place.fact]]
+text = "Nils Olav, a penguin, is a major general in its army."
+source = "https://en.wikipedia.org/wiki/Nils_Olav"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "In the far north, the summer sun does not set for weeks."
+source = "https://en.wikipedia.org/wiki/Midnight_sun"
+checked = 2026-12-25
+[[place.clue]]
+text = "A penguin is a major general in my army."
+fact = 1
+[[place.clue]]
+text = "My capital city is Oslo."
+[[place.clue]]
+text = "I am in northern Europe, just west of Sweden."
+
+[[place]]
+name = "Turkey"
+map = "Turkey"
+flag = "tr"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Turkey"
+checked = 2026-12-25
+[[place.fact]]
+text = "Its city Istanbul is on two continents at once."
+source = "https://en.wikipedia.org/wiki/Istanbul"
+checked = 2026-12-25
+[[place.fact]]
+text = "People carved homes inside tall rocks called fairy chimneys."
+source = "https://en.wikipedia.org/wiki/G%C3%B6reme"
+checked = 2026-12-25
+[[place.clue]]
+text = "People here carved homes inside tall rocks called fairy chimneys."
+fact = 2
+[[place.clue]]
+text = "My capital city is Ankara."
+[[place.clue]]
+text = "I sit between the Black Sea and the Mediterranean Sea."
+
+[[place]]
+name = "Chile"
+map = "Chile"
+flag = "cl"
+pack = 2
+continent = "South America"
+about = "https://en.wikipedia.org/wiki/Chile"
+checked = 2026-12-25
+[[place.fact]]
+text = "The giant stone statues of Easter Island belong to this country."
+source = "https://en.wikipedia.org/wiki/Moai"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Atacama here is one of the driest deserts on Earth."
+source = "https://en.wikipedia.org/wiki/Atacama_Desert"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "The giant stone statues of Easter Island are mine."
+fact = 1
+[[place.clue]]
+text = "My capital city is Santiago."
+[[place.clue]]
+text = "I am a long, thin strip beside Argentina."
+
+[[place]]
+name = "Peru"
+map = "Peru"
+flag = "pe"
+pack = 2
+continent = "South America"
+about = "https://en.wikipedia.org/wiki/Peru"
+checked = 2026-12-25
+[[place.fact]]
+text = "A giant monkey and a giant hummingbird are drawn on its desert."
+source = "https://en.wikipedia.org/wiki/Nazca_lines"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Andes mountains here have thousands of kinds of potato."
+source = "https://cipotato.org/potato/"
+checked = 2026-12-25
+[[place.clue]]
+text = "A giant monkey and a giant hummingbird are drawn on my desert."
+fact = 1
+[[place.clue]]
+text = "My capital city is Lima."
+[[place.clue]]
+text = "I am on South America's west coast, just north of Chile."
+
+[[place]]
+name = "Colombia"
+map = "Colombia"
+flag = "co"
+pack = 2
+continent = "South America"
+about = "https://en.wikipedia.org/wiki/Colombia"
+checked = 2026-12-25
+[[place.fact]]
+text = "A river here shows red, yellow, green, blue and black."
+source = "https://en.wikipedia.org/wiki/Ca%C3%B1o_Cristales"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has more kinds of birds than any other country."
+source = "https://en.wikipedia.org/wiki/Wildlife_of_Colombia"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "I have a river of five colors."
+fact = 1
+[[place.clue]]
+text = "My capital city is Bogota."
+[[place.clue]]
+text = "I am in South America, right next to Panama."
+
+[[place]]
+name = "Nigeria"
+map = "Nigeria"
+flag = "ng"
+pack = 2
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Nigeria"
+checked = 2026-12-25
+[[place.fact]]
+text = "The town of Igbo-Ora is called the Twin Capital of the World."
+source = "https://en.wikipedia.org/wiki/Igbo-Ora"
+checked = 2026-12-25
+[[place.fact]]
+text = "More than 500 languages are spoken here."
+source = "https://en.wikipedia.org/wiki/Languages_of_Nigeria"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "One of my towns is called the Twin Capital of the World."
+fact = 1
+[[place.clue]]
+text = "My capital city is Abuja."
+[[place.clue]]
+text = "I am in West Africa, between Benin and Cameroon."
+
+[[place]]
+name = "Sudan"
+map = "Sudan"
+flag = "sd"
+pack = 2
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Sudan"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has more pyramids than Egypt."
+source = "https://en.wikipedia.org/wiki/Nubian_pyramids"
+checked = 2026-12-25
+[[place.fact]]
+text = "Two big rivers, the White Nile and the Blue Nile, meet here."
+source = "https://en.wikipedia.org/wiki/Khartoum"
+checked = 2026-12-25
+[[place.clue]]
+text = "I have more pyramids than Egypt."
+fact = 1
+[[place.clue]]
+text = "My capital city is Khartoum."
+[[place.clue]]
+text = "I am in Africa, just south of Egypt."
+
+[[place]]
+name = "Morocco"
+map = "Morocco"
+flag = "ma"
+pack = 2
+continent = "Africa"
+about = "https://en.wikipedia.org/wiki/Morocco"
+checked = 2026-12-25
+[[place.fact]]
+text = "Some goats here climb trees to eat the fruit."
+source = "https://en.wikipedia.org/wiki/Argania"
+checked = 2026-12-25
+[[place.fact]]
+text = "In the town of Chefchaouen, many houses are painted blue."
+source = "https://en.wikipedia.org/wiki/Chefchaouen"
+checked = 2026-12-25
+[[place.clue]]
+text = "Some goats here climb trees to eat the fruit."
+fact = 1
+[[place.clue]]
+text = "My capital city is Rabat."
+[[place.clue]]
+text = "I am in Africa, across a narrow sea from Spain."
+
+[[place]]
+name = "Thailand"
+map = "Thailand"
+flag = "th"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Thailand"
+checked = 2026-12-25
+[[place.fact]]
+text = "The full name of its capital, Bangkok, has 168 letters."
+source = "https://en.wikipedia.org/wiki/Bangkok"
+checked = 2026-12-25
+[[place.fact]]
+text = "The bumblebee bat lives here. It is one of the smallest mammals."
+source = "https://en.wikipedia.org/wiki/Kitti%27s_hog-nosed_bat"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "My capital's full name has 168 letters."
+fact = 1
+[[place.clue]]
+text = "Most people call my capital city Bangkok."
+[[place.clue]]
+text = "I am in Southeast Asia, just west of Laos and Cambodia."
+
+[[place]]
+name = "Poland"
+map = "Poland"
+flag = "pl"
+pack = 2
+continent = "Europe"
+twin = "id"
+about = "https://en.wikipedia.org/wiki/Poland"
+checked = 2026-12-25
+[[place.fact]]
+text = "The Wieliczka mine here has statues and chapels carved out of salt."
+source = "https://en.wikipedia.org/wiki/Wieliczka_Salt_Mine"
+checked = 2026-12-25
+[[place.fact]]
+text = "Bison, the heaviest land animals in Europe, live in a forest here."
+source = "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest"
+checked = 2026-12-25
+[[place.clue]]
+text = "My famous Wieliczka mine has statues carved out of salt."
+fact = 1
+[[place.clue]]
+text = "My capital city is Warsaw."
+[[place.clue]]
+text = "I am just east of Germany, on the Baltic Sea."
+
+[[place]]
+name = "Greece"
+map = "Greece"
+flag = "gr"
+pack = 2
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Greece"
+checked = 2026-12-25
+[[place.fact]]
+text = "The first Olympic Games were held here."
+source = "https://en.wikipedia.org/wiki/Ancient_Olympic_Games"
+checked = 2026-12-25
+[[place.fact]]
+text = "It has 6,000 islands, but people live on only 227."
+source = "https://www.visitgreece.gr/islands/"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "The first Olympic Games were held here."
+fact = 1
+[[place.clue]]
+text = "My capital city is Athens."
+[[place.clue]]
+text = "I am across the Aegean Sea from Turkey."
+
+[[place]]
+name = "Portugal"
+map = "Portugal"
+flag = "pt"
+pack = 2
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Portugal"
+checked = 2026-12-25
+[[place.fact]]
+text = "About half of the world's cork comes from trees here."
+source = "https://en.wikipedia.org/wiki/Cork_(material)"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "A bookshop that opened here in 1732 still sells books today."
+source = "https://en.wikipedia.org/wiki/Livraria_Bertrand"
+checked = 2026-12-25
+yearly = true
+[[place.clue]]
+text = "About half of the world's cork comes from my trees."
+fact = 1
+[[place.clue]]
+text = "My capital city is Lisbon."
+[[place.clue]]
+text = "I am on the west edge of Europe, next to Spain."
+
+[[place]]
+name = "South Korea"
+map = "South Korea"
+flag = "kr"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/South_Korea"
+checked = 2026-12-25
+[[place.fact]]
+text = "King Sejong helped make its alphabet, so more people could read."
+source = "https://en.wikipedia.org/wiki/Hangul"
+checked = 2026-12-25
+[[place.fact]]
+text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
+source = "https://en.wikipedia.org/wiki/Kimchi_refrigerator"
+checked = 2026-12-25
+[[place.clue]]
+text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
+fact = 2
+[[place.clue]]
+text = "My capital city is Seoul."
+[[place.clue]]
+text = "I am the south half of a peninsula, west of Japan."
+
+[[place]]
+name = "Nepal"
+map = "Nepal"
+flag = "np"
+pack = 2
+continent = "Asia"
+about = "https://en.wikipedia.org/wiki/Nepal"
+checked = 2026-12-25
+[[place.fact]]
+text = "It is the only country whose flag is not a rectangle."
+source = "https://en.wikipedia.org/wiki/Flag_of_Nepal"
+checked = 2026-12-25
+yearly = true
+[[place.fact]]
+text = "Mount Everest, the highest mountain on Earth, is on its border."
+source = "https://en.wikipedia.org/wiki/Mount_Everest"
+checked = 2026-12-25
+[[place.clue]]
+text = "My flag is the only country flag that is not a rectangle."
+fact = 1
+[[place.clue]]
+text = "My capital city is Kathmandu."
+[[place.clue]]
+text = "I sit between India and China. Mount Everest is on my border."
+
+[[place]]
+name = "Austria"
+map = "Austria"
+flag = "at"
+pack = 2
+continent = "Europe"
+about = "https://en.wikipedia.org/wiki/Austria"
+checked = 2026-12-25
+[[place.fact]]
+text = "The kipferl, a curved roll from here, inspired the croissant."
+source = "https://en.wikipedia.org/wiki/Kipferl"
+checked = 2026-12-25
+[[place.fact]]
+text = "The oldest zoo still open is here. It began in 1752."
+source = "https://en.wikipedia.org/wiki/Tiergarten_Sch%C3%B6nbrunn"
+checked = 2026-12-25
+[[place.clue]]
+text = "A curved roll from here inspired the croissant."
+fact = 1
+[[place.clue]]
+text = "My capital city is Vienna."
+[[place.clue]]
+text = "I am in the middle of Europe, just east of Switzerland."

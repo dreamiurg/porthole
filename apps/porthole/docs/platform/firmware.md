@@ -8,7 +8,12 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
 - A flash write stops the panel's scan-out of PSRAM. Every update therefore switches to a small screen held in
   internal RAM first; `update_gate.h` is the handshake that lets no write begin before that. Keep both.
 - The RGB panel driver is a pinned copy in `firmware/vendor/rgb` with local patches (see its README). A frame buffer is
-  reused only after `on_frame_buf_complete`; VSYNC does not prove that.
+  reused only after its last rows are copied out; VSYNC does not prove that.
+- The panel scans two 10-row buffers in internal RAM, and each must be refilled in 342 us or the picture below it jumps
+  for a refresh. The DMA engine does that copy (`panel_feed.h`): the CPU is too slow at it while both cores draw. The
+  engine reads PSRAM behind the cache, so a frame is written back before it is presented.
+- Serial `M` counts it: `short` is refreshes that jumped, `late` is refills that missed their turn. Both stay at 0 while
+  a game draws.
 - An indexed frame rewrites only the rows that changed. Anything else drawn into the buffer must reset that record.
 
 ## Memory
