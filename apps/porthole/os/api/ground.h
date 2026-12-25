@@ -3,7 +3,7 @@
 #pragma once
 #include <cstdint>
 
-namespace island::ground {
+namespace ground {
 constexpr int TILE = 16, TILES = 30;   // 480 px a side
 void forget();                         // another picture may sit at the same address: a page was loaded
 void show(const uint16_t* picture);    // the whole picture back on gfx565::fb
@@ -11,4 +11,4 @@ void mark(int x, int y, int w, int h);  // whatever is drawn over it between two
 void keep();                            // this page keeps drawing of its own there, unmarked, and mends it itself (the globe)
 int buffer();                          // which of the two buffers gfx565::fb is: 0 or 1
 uint32_t touched(int row);             // the tiles of a row that this frame has copied or drawn over, a bit each
-}  // namespace island::ground
+}  // namespace ground

@@ -16,7 +16,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1]
-LEDGER, OUT, MAP = GAME / "content/places.toml", GAME / "generated/places.h", GAME.parent / "one-more-night/globe_data.h"
+LEDGER, OUT, MAP = GAME / "content/places.toml", GAME / "generated/places.h", GAME.parents[1] / "os/api/earth_data.h"
 CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"]
 PACK, SAVED, WORDS = 20, 64, 12  # places a pack; bits in the save; words a card holds at a glance
 WIDTH, HEIGHT = 1080, 540  # the map's cells, three a degree
