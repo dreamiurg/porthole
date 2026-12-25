@@ -72,6 +72,7 @@ void Game::northChoice(unsigned index) {
     showNorth(C::Count, "solved");
   } else {
     dirty_ = true;
+    guard_ = NEW_PAGE;   // The next step's choice can sit in the same place, and a toggle must not undo itself.
     loadNorth(false);
     if (failed_) stats_.show(ms_, view(), "choose");
   }

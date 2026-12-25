@@ -259,11 +259,11 @@
   dial.addEventListener('pointerdown',()=>{down=page();},true);
   dial.addEventListener('click',e=>{
     if(!e.detail)return;
-    const now=view(),back=nav.contains(e.target);
-    const again=last && last.view!==now && !(back && last.back) && e.timeStamp-last.time<450 &&
+    const now=view(),back=nav.contains(e.target),label=e.target.closest('button')?.ariaLabel;
+    const again=last && (last.view!==now || last.label!==label) && !(back && last.back) && e.timeStamp-last.time<450 &&
       Math.hypot(e.clientX-last.x,e.clientY-last.y)<12;
     if(again || down!==page()) return e.stopPropagation();  // A map can turn the page before its click arrives.
-    last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY,back};
+    last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY,back,label};
   },true);
   addEventListener('keydown',e=>{
     if(e.key!=='Escape')return;

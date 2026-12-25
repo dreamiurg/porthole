@@ -24,9 +24,12 @@ Both played beta 0.49.38 again with the released files. The listed bugs were gon
 except that two messages in the harbour log hide its heading for a moment. That
 waits for the next picture update. Saves made in 0.49.37 opened on the same page.
 Mira found that a relaxed double tap (about 250 ms) still turned two pages in
-Iceland, and once left the game from The End. Both games now ignore a second tap
-in the same place for 450 ms after a page turns or a picture closes, and 600 ms
-after a photo. Pressing Back twice still goes back twice.
+Iceland, and once left the game from The End. Oki, a seven-year-old who taps
+twice at everything, then doubled each tap of both routes on the simulator. A
+second tap could also undo a choice, such as the binoculars or the camera's clock,
+which was fixed and checked in the same frames. Both games now ignore a second tap
+in the same place for 450 ms after a page or a choice changes or a picture closes,
+and 600 ms after a photo. Pressing Back twice still goes back twice.
 
 ## Compact pack and prediction
 

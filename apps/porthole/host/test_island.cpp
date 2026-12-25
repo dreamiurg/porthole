@@ -907,8 +907,7 @@ void northCrossing() {
   Console c;
   c.open(&s);
   c.press(Cmd::Choice0);
-  c.step(true, 20 + int(Cmd::Choice0), 80);
-  c.step(false, 0, 0);
+  again(c, Cmd::Choice0);   // The next choice has the same place.
   auto saved = c.save();
   CHECK(saved.north.card(false) == C::N_envelope_1);
   c.game.leave();
