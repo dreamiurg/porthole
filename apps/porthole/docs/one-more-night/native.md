@@ -23,8 +23,9 @@ browser moves the family at once and keeps the rest in the nest.
 
 ![On the way to the nest, almost there, and everyone home](swipe/swim.png)
 
-A burst of taps in one spot counts as one. Home sits under the book button, so
-it answers only after an 800 ms pause there.
+A burst of taps in one spot counts as one. Home sits under the book button, and a
+tap on a picture takes the words off it, so these answer only after an 800 ms pause
+there. Bringing the words back needs no such pause.
 
 ## Playtest fixes
 

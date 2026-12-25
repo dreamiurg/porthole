@@ -196,7 +196,7 @@
     hint?.classList.add('picture-hint');
     const view=button('View full picture',240,talk.offsetTop/2,480,talk.offsetTop,()=>{
       // While the picture is already unobstructed, a tap should bring the words back.
-      const preview=getComputedStyle(talk).visibility==='hidden';
+      const preview=wordless();
       root.classList.remove('arriving');
       if(preview)return;
       const hidden=root.classList.toggle('viewing');
@@ -261,10 +261,11 @@
   }
   root.addEventListener('click',e=>{if(e.target===root)glow();});
   // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
-  // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping never stops working.
+  // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
   let last,down,skipped;
   const soon=(e,ms)=>last && e.timeStamp-last.time<ms && Math.hypot(e.clientX-last.x,e.clientY-last.y)<12;
   const page=()=>book.at+overlay;
+  const wordless=()=>getComputedStyle(root.querySelector('.talk')).visibility==='hidden';
   const view=()=>[page(),!!replay,root.matches('.viewing'),root.matches('.arriving')].join();
   dial.addEventListener('pointerdown',e=>{
     down=page();
@@ -281,8 +282,10 @@
       last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY};
       return e.stopPropagation();
     }
-    const again=soon(e,450) && (last.view!==now || last.label!==label) && !(back && last.back);
-    if(again && !last.echoed) Object.assign(last,{time:e.timeStamp,echoed:true});
+    // Only a pause ends the burst where a tap takes the words off the picture.
+    const calm=label==='View full picture' && !wordless();
+    const again=soon(e,calm?800:450) && (last.view!==now || last.label!==label) && !(back && last.back);
+    if(again && (calm || !last.echoed)) Object.assign(last,{time:e.timeStamp,echoed:true});
     if(again || down!==page()) return e.stopPropagation();  // A map can turn the page before its click arrives.
     last={view:now,time:e.timeStamp,x:e.clientX,y:e.clientY,back,label};
   },true);
