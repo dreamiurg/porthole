@@ -2,6 +2,7 @@
 
 namespace dawn {
 Point Game::camera() const {
+  if (state_.phase >= HONEY && state_.phase <= REWARD) return {};
   const auto* p = state_.hero;
   if (state_.phase != FIELD) return {0, p[0].done && p[1].done ? 0.f : (float)scroll(p[0].y, p[1].y)};
   return {(float)((p[0].x + p[1].x + 1) / 2 - 80), (float)((p[0].y + p[1].y + 1) / 2 - 80)};
@@ -15,12 +16,13 @@ void Game::publish() {
 }
 
 void Game::change(Phase phase) {
+  // A new obstacle in the same encounter is still the same steering surface.
+  if (phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
   state_.phase = phase;
   if (!++state_.epoch) ++state_.epoch;
   input_ = {};
   used_[0] = used_[1] = 0;
-  map_ = false;
-  fresh_.shown(ms_);
+  trips_ = map_ = false;
   party_.sendNow();
 }
 
@@ -49,11 +51,12 @@ void Game::arrive(Zone z, int from) {
 }
 
 void Game::motion(int seat, Command cmd, uint32_t dt) {
+  if (chasing()) return moveRunner(seat, cmd, dt);
   Walker& w = player_[seat];
   const Walker& other = player_[1 - seat];
   const Point p = {(float)cmd.x, (float)cmd.y};
   if (state_.phase == FIELD) {
-    if (cmd.motion != STOP) w.roam(world(state_.book.zone), other.pos, p, cmd.motion == TIP, dt);
+    if (cmd.motion == TIP || cmd.motion == AIM) w.roam(world(state_.book.zone), other.pos, p, cmd.motion == TIP, dt);
     return;
   }
   const bool caught = w.parked;
@@ -70,14 +73,18 @@ void Game::simulate(uint32_t dt) {
   if (peer_.cmd.motion == WAIT) return;
   state_.beat += std::min<uint32_t>(dt, 66);
   if (ms_ - noticeMs_ > 1600) state_.notice = 0;
-  if (state_.request != peer_.request) {
+  if (state_.phase == TRIAL || state_.phase == REWARD)
+    return advanceTrial(std::min<uint32_t>(dt, 66));
+  if (agreed()) return beginBell(BELLS[input_.x - 1]);
+  if (state_.phase == FIELD && state_.request != peer_.request) {
     state_.request = peer_.request;
     state_.book.quest = (Quest)((state_.book.quest + 1) % QUESTS);
   }
   motion(0, input_, dt);
   if (peer_.epoch == state_.epoch) motion(1, peer_.cmd, dt);
   publish();
-  if (state_.phase == FIELD) field(dt);
+  if (chasing()) chase(std::min<uint32_t>(dt, 66));
+  else if (state_.phase == FIELD) field(dt);
   else {
     state_.flies |= sweep(player_[0].pos, player_[1].pos);
     if (player_[0].done == STAGES && player_[1].done == STAGES) {
@@ -141,7 +148,7 @@ static bool available(const Book& b, int i) {
   if (!i) return has(b, z, FAMILY);
   if (i == 15) return has(b, z, COINS);
   if (i != 1) return true;
-  return has(b, z, FOOD) && (z != HOLLOW || bells(b) == 6);
+  return bellIndex(z) >= 0 || (has(b, z, FOOD) && (z != HOLLOW || bells(b) == 6));
 }
 
 Point Game::item(int i) const {
@@ -162,6 +169,7 @@ void Game::discover() {
     if (!closeEnough(z, i, item(i), a, c)) continue;
     if (!i && deliver(b)) { flash(SPOTS + 1); continue; }
     if (!available(b, i)) continue;
+    if (i == 1 && bellIndex(z) >= 0) return beginBell(z);
     if (i != 1 || z != HOLLOW) b.found[z] |= 1 << i;
     flash(i);
     if (i == 1 && z == HOLLOW) {

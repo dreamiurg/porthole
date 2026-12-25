@@ -1,0 +1,466 @@
+t 22
+p do tap 97 136
+t 25
+p do tap 97 136
+t 25
+p do tap 97 136
+t 25
+s home
+p do tap 56 71
+t 29
+s title
+p do tap 46 110
+t 54
+s pair
+t 173
+s village
+p do tap 80 47
+t 65
+s bakery
+p do tap 80 33
+t 39
+s pass1
+p do tap 80 33
+t 39
+s pass2
+p do tap 80 33
+t 39
+s pass3
+p do tap 80 36
+t 43
+s jar
+t 17
+a do tap 80 86
+t 46
+s lure
+b do tap 32 81
+t 50
+s post
+a do tap 106 49
+t 42
+s missed
+a do tap 55 48
+t 20
+s halfway
+t 53
+s woods
+t 27
+s roll
+a do tap 115 82
+t 32
+s wrong
+b do tap 45 80
+t 38
+s spread
+t 126
+s pull
+t 18
+b do tap 36 119
+t 61
+s lean
+a do tap 122 52
+t 39
+s gap
+t 55
+s gapend
+t 71
+s turn
+b do tap 38 50
+a do tap 122 118
+t 84
+s run2
+t 96
+s turn2
+a do tap 122 50
+b do tap 38 118
+t 82
+s run3
+t 42
+s split
+t 22
+a do tap 128 80
+t 36
+s solo
+b do tap 36 82
+t 26
+s deer
+t 47
+s bell
+t 52
+s door
+t 42
+s end
+p do tap 36 35
+t 22
+s choice
+a do tap 108 55
+t 18
+s vote
+b do tap 50 84
+t 20
+s disagree
+b do tap 108 55
+t 26
+s house
+a do tap 51 80
+t 94
+s halone
+b do tap 126 110
+t 38
+s hwrong
+b do tap 126 54
+t 40
+s hmove
+t 48
+s htwo
+a do tap 109 80
+b do tap 125 111
+t 88
+s hthree
+a do tap 33 55
+b do tap 110 80
+t 75
+s hfour
+a do tap 33 110
+b do tap 51 80
+t 88
+s hwin
+t 102
+s hout
+p do tap 36 35
+t 19
+s m3
+p do tap 51 83
+t 22
+s shade
+b do tap 124 54
+t 60
+s salone
+a do tap 30 54
+t 45
+s swrong
+a do tap 30 110
+t 62
+s stwo
+a do tap 30 54
+b do tap 124 110
+t 67
+s sthree
+a do tap 36 54
+b do tap 130 54
+t 65
+s sfour
+a do tap 36 110
+b do tap 130 110
+t 61
+s swin
+t 105
+s sout
+p do tap 36 35
+t 19
+s m4
+p do tap 109 83
+t 22
+s mine
+b do tap 120 104
+t 53
+s mpick
+a do tap 120 52
+t 42
+s mwrong
+a do tap 40 52
+t 61
+s mtwo
+a do tap 120 52
+b do tap 80 104
+t 56
+s mlift
+t 41
+s mthree
+a do tap 40 104
+b do tap 40 52
+t 58
+s mfour
+a do tap 120 104
+b do tap 80 52
+t 74
+s mwin
+t 111
+s mout
+p do tap 36 35
+t 19
+s m5
+p do tap 51 111
+t 22
+s echo
+a do tap 32 80
+t 23
+s e1
+a do tap 64 80
+t 24
+s e2
+a do tap 48 49
+t 36
+s e3
+b do tap 128 110
+t 40
+s emiss
+b do tap 96 110
+t 92
+s e4
+b do tap 96 80
+t 25
+b do tap 128 80
+t 23
+b do tap 112 49
+t 35
+s e5
+a do tap 32 49
+t 25
+s ewrong
+a do tap 64 49
+t 96
+s e6
+b do tap 112 110
+t 38
+s ealone
+a do tap 48 110
+t 50
+s ewin
+t 105
+s eout
+p do tap 36 35
+t 19
+s m6
+p do tap 109 111
+t 22
+s giant
+a do tap 124 110
+b do tap 36 82
+t 51
+s gmiss
+b do tap 36 50
+t 49
+s ghalf
+a do tap 36 110
+t 62
+s g2
+a do tap 124 110
+b do tap 36 82
+t 60
+s tug
+a do tap 36 110
+t 59
+s g3
+a do tap 124 82
+b do tap 124 110
+t 62
+s g4
+a do tap 124 50
+b do tap 36 110
+t 68
+s tug2
+b do tap 124 110
+t 59
+s g5
+a do tap 124 68
+t 54
+s galone
+b do tap 36 68
+t 40
+s gwin
+t 123
+s gout
+p do tap 124 35
+t 23
+s gmap
+p do tap 80 12
+t 26
+p do tap 36 35
+t 19
+s r_m2
+p do tap 109 55
+t 22
+s r_house
+b do tap 51 80
+t 94
+s r_halone
+a do tap 126 110
+t 38
+s r_hwrong
+a do tap 126 54
+t 40
+s r_hmove
+t 48
+s r_htwo
+b do tap 109 80
+a do tap 125 111
+t 88
+s r_hthree
+b do tap 33 55
+a do tap 110 80
+t 75
+s r_hfour
+b do tap 33 110
+a do tap 51 80
+t 88
+s r_hwin
+t 102
+s r_hout
+p do tap 36 35
+t 19
+s r_m3
+p do tap 51 83
+t 22
+s r_shade
+a do tap 124 54
+t 60
+s r_salone
+b do tap 30 54
+t 45
+s r_swrong
+b do tap 30 110
+t 62
+s r_stwo
+b do tap 30 54
+a do tap 124 110
+t 67
+s r_sthree
+b do tap 36 54
+a do tap 130 54
+t 65
+s r_sfour
+b do tap 36 110
+a do tap 130 110
+t 61
+s r_swin
+t 105
+s r_sout
+p do tap 36 35
+t 19
+s r_m4
+p do tap 109 83
+t 22
+s r_mine
+a do tap 40 104
+t 53
+s r_mpick
+b do tap 40 52
+t 42
+s r_mwrong
+b do tap 120 52
+t 61
+s r_mtwo
+b do tap 40 52
+a do tap 80 104
+t 56
+s r_mlift
+t 41
+s r_mthree
+b do tap 120 104
+a do tap 120 52
+t 58
+s r_mfour
+b do tap 40 104
+a do tap 80 52
+t 74
+s r_mwin
+t 111
+s r_mout
+p do tap 36 35
+t 19
+s r_m5
+p do tap 51 111
+t 22
+s r_echo
+b do tap 64 80
+t 23
+s r_e1
+b do tap 32 80
+t 24
+s r_e2
+b do tap 48 49
+t 36
+s r_e3
+a do tap 96 110
+t 40
+s r_emiss
+a do tap 128 110
+t 92
+s r_e4
+a do tap 128 80
+t 25
+a do tap 96 80
+t 23
+a do tap 112 49
+t 35
+s r_e5
+b do tap 64 49
+t 25
+s r_ewrong
+b do tap 32 49
+t 96
+s r_e6
+a do tap 112 110
+t 38
+s r_ealone
+b do tap 48 110
+t 50
+s r_ewin
+t 105
+s r_eout
+p do tap 36 35
+t 19
+s r_m6
+p do tap 109 111
+t 22
+s r_giant
+b do tap 124 110
+a do tap 36 82
+t 51
+s r_gmiss
+a do tap 36 50
+t 49
+s r_ghalf
+b do tap 36 110
+t 62
+s r_g2
+b do tap 124 110
+a do tap 36 82
+t 60
+s r_tug
+b do tap 36 110
+t 59
+s r_g3
+b do tap 124 82
+a do tap 124 110
+t 62
+s r_g4
+b do tap 124 50
+a do tap 36 110
+t 68
+s r_tug2
+a do tap 124 110
+t 59
+s r_g5
+b do tap 124 68
+t 54
+s r_galone
+a do tap 36 68
+t 40
+s r_gwin
+t 123
+s r_gout
+p do tap 124 35
+t 23
+s r_gmap
+p do tap 80 12
+t 18
+a down 80 12
+t 60
+a up
+t 28
+s left
+p do tap 80 12
+t 39
+s stop

@@ -64,13 +64,13 @@ bool Game::stalled(uint32_t dt) {
 
 void Game::sample(uint32_t dt) {
   if (!recording()) return;
-  const int area = state_.phase == FIELD ? (int)state_.book.zone : ZONES;
+  const int area = state_.phase == GROVE ? ZONES : (int)state_.book.zone;
   Controls& a = walk_.area[area];
   dt = std::min<uint32_t>(dt, 66);
   if (input_.motion == WAIT || peer_.cmd.motion == WAIT) {
     a.link += dt;
     walk_.still = 0;
-  } else if (map_ || !grip_.go()) {
+  } else if (map_ || trips_ || !grip_.go()) {
     walk_.still = 0;
     return;
   } else {

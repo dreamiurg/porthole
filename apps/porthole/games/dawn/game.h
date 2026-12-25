@@ -5,7 +5,7 @@
 #include "party.h"
 #include "svc.h"
 #include "ui.h"
-#include "walk.h"
+#include "trial.h"
 
 namespace dawn {
 constexpr uint8_t ID = 20;
@@ -49,7 +49,7 @@ class Game final : public App {
   static constexpr ui::Box NEXT = {32, 118, 54, 24}, TALE = {91, 118, 37, 24};
   Save save_{};
   bool dirty_ = false, urgent_ = false, map_ = false;
-  bool tale_ = false;
+  bool tale_ = false, trips_ = false;
   uint16_t request_ = 0;
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
@@ -57,8 +57,9 @@ class Game final : public App {
   Cell waypoint() const;
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
-  enum Phase : uint8_t { FIELD, GROVE, DAWN };
-  enum Motion : uint8_t { STOP, AIM, TIP, WAIT };
+  enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, GROVE, DAWN };
+  bool chasing() const { return state_.phase >= HONEY && state_.phase <= FREE; }
+  enum Motion : uint8_t { STOP, AIM, TIP, WAIT, VOTE };
   struct Command {
     int16_t x, y;
     Motion motion;
@@ -78,9 +79,18 @@ class Game final : public App {
     Phase phase;
     uint8_t flies, notice;
     uint16_t beat, request;
+    struct {
+      uint16_t ms;
+      uint8_t x, y, lure, gate;
+    } bun;
+    Trial trial;
+    bool validBun() const;
+    bool validTrial() const;
+    bool validPoses() const;
   };
-  static_assert(sizeof(Frame) == 62 && sizeof(Frame) <= party::PAYLOAD);
+  static_assert(sizeof(Frame) == 78 && sizeof(Frame) <= party::PAYLOAD);
   Frame state_{}, peer_{};
+  Point roll_{};
   Command input_{};
   uint8_t used_[2]{};
   int door_ = -1;
@@ -108,10 +118,30 @@ class Game final : public App {
   void calibrate(const Input& in);
   void start();
   bool atlas(const Input& in);
+  void trips(const Input& in);
+  void drawTrips() const;
+  int friendVote() const;
+  bool agreed() const;
+  void beginBell(Zone z);
+  void advanceTrial(uint32_t dt);
+  const char* drawTrial() const;
+  void showTrial() const;
+  const char* tripName() const;
   bool buttonTouch(const Input& in) const;
   void control(const Input& in, uint32_t dt);
   void simulate(uint32_t dt);
   void motion(int seat, Command cmd, uint32_t dt);
+  void beginBun();
+  void moveRunner(int seat, Command cmd, uint32_t dt);
+  void chase(uint32_t dt);
+  void lure(uint32_t dt);
+  void snare();
+  void carry(uint32_t dt);
+  void drawRiver() const;
+  void drawChase() const;
+  bool leftEnd() const;
+  const char* chaseHint() const;
+  const char* riverHint() const;
   void field(uint32_t dt);
   void discover();
   void arrive(Zone z, int from);

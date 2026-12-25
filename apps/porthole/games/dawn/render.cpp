@@ -1,6 +1,7 @@
 #include "game.h"
 #include <stdio.h>
 #include "art.h"
+#include "bun_art.h"
 #include "gfx565.h"
 
 namespace dawn {
@@ -81,13 +82,15 @@ void sign(bool home, bool down, float progress) {
 }  // namespace
 
 void Game::drawPick() const {
+  const bool caught = has(save_.book, BAKERY, 2);
   label(33, lost_ ? "Pair again" : "Dawn", SUN);
   cord({46, 62}, {114, 62});
-  deer(80, 62, false);
+  if (caught) deer(80, 62, false);
+  else bun(80, 62, ms_, 0);
   hero(0, 46, 62, false);
   hero(1, 114, 62, false);
   if (!radio_) { label(87, "Use two boards"); return; }
-  label(82, save_.book.awake ? "Explore together" : "Wake the deer");
+  label(82, !caught ? "Catch the bun!" : save_.book.awake ? "Explore together" : "Wake the stag");
   button(TAP, "Tap");
   button(TILT, "Tilt");
   label(134, "2 players");
@@ -95,7 +98,9 @@ void Game::drawPick() const {
 
 void Game::drawPair() const {
   const bool hold = !grip_.go();
-  label(36, tilted_ ? "Tilt to run" : "Tap to run", SUN);
+  label(27, tilted_ ? "Tilt to run" : "Tap to run", SUN);
+  label(43, "Pick a quest");
+  token(7, 32, 46);
   hero(0, 52, 65, false);
   hero(1, 108, 65, false);
   if (party_.state() == lan::S_NO_WIFI) { label(87, "Radio busy"); return; }
@@ -107,7 +112,7 @@ void Game::drawPair() const {
   }
   label(84, "Follow the star");
   const bool lesson = !save_.book.awake && (!teach_ || teach_->due());
-  label(102, tilted_ ? "Tap to set level" : lesson ? "6 bells wake deer" : "Map for goals");
+  label(102, tilted_ ? "Tap to set level" : lesson ? "6 bells wake stag" : "Map for goals");
   if (party_.gathering()) {
     const int sec = (party_.msLeft(ms_) + 999) / 1000;
     const char s[] = {'G', 'o', ' ', 'i', 'n', ' ', (char)('0' + sec), 0};
@@ -157,8 +162,9 @@ void Game::drawHeroes(Point view) const {
   hero(1 - seat, lroundf(other.x), lroundf(other.y), false);
   hero(seat, lroundf(mine.x), lroundf(mine.y), (ms_ / 210) % 2);
   const int x = lroundf(mine.x), y = lroundf(mine.y);
-  // Point up from below when the back button or Map would cover the arrow.
-  const int dir = y < 40 || (state_.phase == FIELD && hypotf(x - MAP_X, y - 15 - MAP_Y) < 19) ? -1 : 1;
+  // Mirror the two field buttons to test both sides of the shared camera.
+  const int dx = abs(x - 80) - (MAP_X - 80);
+  const int dir = y < 40 || (state_.phase == FIELD && hypotf(dx, y - 15 - MAP_Y) < 19) ? -1 : 1;
   for (int i = 0; i < 5; i++) hline(x - 4 + i, y - (15 - i) * dir, 9 - i * 2, INK);
   hline(x - 2, y - 14 * dir, 5, SUN);
   hline(x - 1, y - 13 * dir, 3, SUN);
@@ -216,6 +222,7 @@ void beacon(Cell aim, Point view, float reach) {
   int sx = 80 + lroundf(x * k), sy = 80 + lroundf(y * k);
   if (d < 43) sy += y > 0 ? 10 : -10;  // Leave room for the walker's feet and rounding beside a wall.
   if (hypotf(sx - 124, sy - 35) < 21) { sx -= 10; sy += 10; }
+  if (hypotf(sx - 36, sy - 35) < 21) { sx += 10; sy += 10; }
   if (sy > 121) sy = 121;
   if (sy < 32) sy = 32;
   star(sx, sy);
@@ -229,6 +236,12 @@ void badge(int x, int y, uint8_t color) {
 
 static void drawItem(int i, int x, int y, const Book& b, int beat) {
   const Zone z = b.zone;
+  if (i == 1 && z == BAKERY && !has(b, BAKERY, 2)) {
+    // Hop out from under Back. Keep the landing within the 17 px encounter radius.
+    if (abs(x - 80) >= 26) bun(x, y, beat, 0);
+    else if (y >= 26) bun(x, std::max(y, 39), beat, 0);
+    return;
+  }
   if (i == 1 && z == HOLLOW) deer(x, y, b.awake);
   else if (note(z, i)) musicNote(x, y, beat / 140 % 4);
   else token(kind(z, i), x, y + (beat / 310 + i) % 2);
@@ -238,7 +251,7 @@ static void drawItem(int i, int x, int y, const Book& b, int beat) {
 void Game::drawField() const {
   const Point view = camera();
   const Book& b = state_.book;
-  landscape(world(b.zone), view.x, view.y);
+  landscape(world(b.zone), view.x, view.y, has(b, BAKERY, 2));
   for (int i = 0; i < SPOTS; ++i) {
     const Point p = item(i);
     const int x = p.x - view.x, y = p.y - view.y;
@@ -321,8 +334,9 @@ void Game::drawMap() const {
   const int ox = 80 - k * w.width / 2, oy = 70 - k * w.height / 2;
   gfx::clear(INK);
   char text[32];
-  snprintf(text, sizeof text, "%s %d/16", w.name, count(b.found[b.zone]));
-  label(27, text, SUN);
+  const int found = count(b.found[b.zone]);
+  snprintf(text, sizeof text, "%s %d/16", w.name, found);
+  label(27, found ? text : w.name, SUN);
   for (int y = 0; y < w.height; y++) for (int x = 0; x < w.width; x++) {
     const char c = w.at(x, y);
     if (!solid(c)) rect(ox + x*k, oy + y*k, k, k, exitTo(c) >= 0 ? SUN : c == ':' ? GOLD : GRASS);
@@ -352,7 +366,7 @@ void Game::questLine() const {
   const Book& b = state_.book;
   char text[32];
   const char* const quests[] = {"Bells", "Family", "Lights", "Gold", "Mail"};
-  if (b.quest == MORNING && !b.awake) snprintf(text, sizeof text, "Wake deer %d/6", bells(b));
+  if (b.quest == MORNING && !b.awake) snprintf(text, sizeof text, "Bells %d/6", bells(b));
   else {
     constexpr unsigned masks[] = {2, 1, FIREFLIES, COINS | 0x8000, 0};
     const unsigned mask = masks[b.quest];
@@ -366,15 +380,15 @@ void Game::questLine() const {
 
 void Game::drawTale() const {
   static constexpr const char* lines[ZONES][3] = {
-    {"Our sun slept in.", "Six bells can wake", "the little deer."},
-    {"A tiny oak asks", "for a hat. Can", "you spare a nut?"},
+    {"Our sun slept in.", "Six bells can wake", "the great stag."},
+    {"Our house grew", "feet. It needs", "two drivers!"},
     {"Fish in the sky?", "Look again. You", "are on a bridge!"},
-    {"A bird wrote here", "with its feet.", "I need a pen."},
+    {"A bunny is stuck", "in a shadow.", "Bend the light!"},
     {"The clouds are", "so low I can put", "one in my tea."},
-    {"Hear the rocks?", "Three gems make", "a very good drum."},
-    {"I saw two moons.", "One went SPLASH", "and swam away."},
-    {"Three notes hum.", "Catch them with", "your thread!"},
-    {"I bake the sun", "a bun each day.", "It likes honey."},
+    {"A badger needs", "to sneeze. Hold", "up the roof!"},
+    {"Four knots on", "two big antlers.", "Give a tug!"},
+    {"My steps came", "back as a ghost!", "Did yours?"},
+    {"A bun ran off", "with our bell!", "It likes honey."},
     {"I found a quill", "in my bed. It", "was still on me!"},
     {"My soup is warm.", "The red caps in", "it are hats."},
     {"You brought day", "all this way on", "a bit of string."}
@@ -384,7 +398,9 @@ void Game::drawTale() const {
   label(29, world(b.zone).name, SUN);
   if (b.zone == HOLLOW) deer(80, 54, b.awake);
   else token(kind(b.zone, 0), 80, 51);
-  for (int i = 0; i < 3; ++i) textCentered(80, 65 + i * 12, lines[b.zone][i], MILK);
+  constexpr const char* saved[] = {"The bun had ears!", "Our little guest", "likes honey too."};
+  const auto* story = b.zone == BAKERY && has(b, BAKERY, 2) ? saved : lines[b.zone];
+  for (int i = 0; i < 3; ++i) textCentered(80, 65 + i * 12, story[i], MILK);
   questLine();
 }
 
@@ -404,6 +420,11 @@ static const char* picked(const Book& b, int spot, char* text, int len) {
 const char* Game::hint(char* text, int len) const {
   if (back_.ring() > 0) return "Hold to exit";
   if (!grip_.go()) return "Hold still";
+  if (state_.phase == FREE && state_.bun.ms >= 1700) {
+    snprintf(text, len, "Bells %d/6", bells(state_.book));
+    return text;
+  }
+  if (chasing()) return chaseHint();
   const int seat = party_.selfIndex();
   const Pose& me = state_.hero[seat];
   const Pose& other = state_.hero[1 - seat];
@@ -423,7 +444,7 @@ const char* Game::nearby(Zone goal) const {
     if (b.quest == MORNING && !has(b, b.zone, 2) && distance(p.point(), item(1)) < 20) {
       if (b.zone == HOLLOW && bells(b) < 6) return "Need 6 bells";
       if (goal != b.zone) continue;
-      return has(b, b.zone, FOOD) ? clue(b, 1) : clue(b, 2);
+      return clue(b, bellIndex(b.zone) >= 0 || has(b, b.zone, FOOD) ? 1 : 2);
     }
     if (b.quest == TREASURE && !has(b, b.zone, 0x8000) && distance(p.point(), item(15)) < 20)
       return has(b, b.zone, COINS) ? "Both at chest" : "Find 3 boxes";
@@ -431,11 +452,21 @@ const char* Game::nearby(Zone goal) const {
   return nullptr;
 }
 
+static const char* arrival(const Book& b, int seat) {
+  if (b.zone == VILLAGE && b.quest == MORNING && !b.awake) {
+    if (!bells(b)) return seat ? "You are Mole" : "You are Fox";
+    return "Follow the star";
+  }
+  if (b.zone == BAKERY && !has(b, BAKERY, 2)) return "Bun took bell!";
+  return world(b.zone).name;
+}
+
 const char* Game::direction(char* text, int len) const {
+  if (friendVote()) return "Tap the bell!";
   const Book& b = state_.book;
   const int to = nearDoor();
   const int spot = state_.notice - 1;
-  if (spot == SPOTS) return world(b.zone).name;
+  if (spot == SPOTS) return arrival(b, party_.selfIndex());
   if (to >= 0) { snprintf(text, len, "Both: %s", world((Zone)to).name); return text; }
   if (spot >= 0) return picked(b, spot, text, len);
   const Target t = target(b, b.quest);
@@ -450,18 +481,32 @@ const char* Game::direction(char* text, int len) const {
   return text;
 }
 
+void Game::showTrial() const {
+  const char* line = drawTrial();
+  label(134, back_.ring() > 0 ? "Hold to exit" : !grip_.go() ? "Hold still" : line);
+}
+
 void Game::drawPlay() const {
+  if (trips_) return drawTrips();
   if (map_) { tale_ ? drawTale() : drawMap(); return; }
+  if (state_.phase == TRIAL || state_.phase == REWARD) return showTrial();
   const Point view = camera();
   if (state_.phase == FIELD) {
     drawField();
     const float gap = distance(state_.hero[0].point(), state_.hero[1].point());
-    beacon(waypoint(), view, std::max(52.f, gap / 2 + 17));
-  } else drawGrove();
-  drawHeroes(view);
+    const auto& b = state_.book;
+    const bool foundBun = b.zone == BAKERY && b.quest == MORNING && !has(b, BAKERY, 2)
+                          && distance(item(1), {view.x + 80, view.y + 80}) < 53;
+    if (!foundBun) beacon(waypoint(), view, std::max(52.f, gap / 2 + 17));
+  } else if (chasing()) drawChase();
+  else drawGrove();
+  if (!chasing()) drawHeroes(view);
   if (state_.phase == FIELD) {
     circle(MAP_X, MAP_Y, MAP_R, INK);
     textCentered(MAP_X, MAP_Y - 4, "Map", SUN);
+    circle(160 - MAP_X, MAP_Y, MAP_R, INK);
+    token(7, 160 - MAP_X, MAP_Y + state_.beat / 180 % 2);
+    if (friendVote()) targetRing(160 - MAP_X, MAP_Y, state_.beat);
   }
   char text[32];
   label(134, hint(text, sizeof text));

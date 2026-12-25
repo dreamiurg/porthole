@@ -405,11 +405,11 @@ void terrain(const Square& s) {
   }
 }
 
-void window(int x, int y) {
+void window(int x, int y, bool lit) {
   roundRect(x - 2, y - 2, 18, 16, BARK);
   for (int i : {0, 8}) {
-    rect(x + i, y, 6, 5, FOAM);
-    rect(x + i, y + 7, 6, 5, WATER);
+    rect(x + i, y, 6, 5, lit ? SUN : FOAM);
+    rect(x + i, y + 7, 6, 5, lit ? GOLD : WATER);
     line(x + i + 2, y + 3, x + i + 4, y + 1, MILK);
   }
   roundRect(x - 3, y + 13, 20, 4, WOOD);
@@ -438,15 +438,15 @@ void roof(int x, int y, int to) {
   roundRect(x + 11, y + 5, 74, 3, edge);
 }
 
-void house(int x, int y, int to) {
+void house(int x, int y, int to, bool lit) {
   const bool lodge = to == LODGE;
   roundRect(x + 4, y + 20, 88, 42, BARK);
   rect(x + 6, y + 30, 84, 26, lodge ? OAK : PATH);
   for (int i : {7, 33, 59, 85}) rect(x + i, y + 32, 4, 25, WOOD);
   for (int i = 0; i < 7; ++i) roundRect(x + 6 + 12 * i, y + 57, 12, 4, ASH);
   roof(x, y, to);
-  window(x + 15, y + 40);
-  window(x + 67, y + 40);
+  window(x + 15, y + 40, lit);
+  window(x + 67, y + 40, lit);
   if (to == BAKERY) {
     for (int i = 0; i < 9; ++i)
       roundRect(x + 3 + i * 10, y + 33, 10, 6, i % 2 ? POPPY : MILK);
@@ -455,7 +455,7 @@ void house(int x, int y, int to) {
     for (int i : {43, 48, 53}) line(x + i, y + 19, x + i - 2, y + 22, OAK);
   } else if (to == LOFT) {
     roundRect(x + 36, y + 13, 24, 19, WOOD);
-    window(x + 41, y + 16);
+    window(x + 41, y + 16, lit);
     for (int i = 0; i <= 12; ++i) hline(x + 48 - i, y + 2 + i, i * 2 + 1, MILK);
   } else {
     blit(hedge.sprite(), x + 2, y + 25);
@@ -484,14 +484,14 @@ void threshold(int x, int y) {
   roundRect(x - 12, y + 12, 25, 3, PATH);
 }
 
-void entrance(int x, int y, int to) {
+void entrance(int x, int y, int to, bool lit) {
   if (to == HOLLOW) {
     blit(tree.sprite(), x - 30, y - 14);
     blit(tree.sprite(), x, y - 14, true);
     blit(hedge.sprite(), x - 20, y - 24);
     blit(hedge.sprite(), x, y - 25, true);
   } else if (to >= BAKERY) {
-    house(x - 48, y - 48, to);
+    house(x - 48, y - 48, to, lit);
   } else if (to >= MINE) {
     for (int i : {-15, 10}) {
       rect(x + i, y - 16, 6, 29, BARK);
@@ -515,7 +515,7 @@ void entrance(int x, int y, int to) {
 int firstTile(int p) { return p / TILE - (p % TILE < 0); }
 }  // namespace
 
-void landscape(const World& world, int left, int top) {
+void landscape(const World& world, int left, int top, bool lit) {
   const int u = firstTile(left), v = firstTile(top);
   for (int j = v; j * TILE - top < gfx::H; ++j)
     for (int i = u; i * TILE - left < gfx::W; ++i)
@@ -525,7 +525,7 @@ void landscape(const World& world, int left, int top) {
   for (int j = v; j * TILE - top < gfx::H + TILE; ++j)
     for (int i = u - 1; i * TILE - left < gfx::W + TILE; ++i) {
       const int to = exitTo(world.at(i, j));
-      if (to >= 0) entrance(i * TILE - left + 16, j * TILE - top + 16, to);
+      if (to >= 0) entrance(i * TILE - left + 16, j * TILE - top + 16, to, lit);
     }
 }
 

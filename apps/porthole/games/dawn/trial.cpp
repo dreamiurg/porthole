@@ -1,0 +1,175 @@
+#include "game.h"
+#include "art.h"
+#include <stdio.h>
+
+namespace dawn {
+namespace {
+using namespace art;
+using namespace gfx;
+
+struct Trip {
+  const char* name;
+  const char* screen;
+  const char* ending;
+  bool (*advance)(Run&);
+  const char* (*draw)(const View&);
+  int stages;
+};
+
+// Same order as the saved bells. The bun also visits a separate village scene.
+constexpr Trip TRIPS[] = {
+  {"Bun", "dawn_bun", "A baby deer!", nullptr, nullptr, 0},
+  {"House", "dawn_house", "Home at last!", house, drawHouse, 4},
+  {"Shadow", "dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
+  {"Mine", "dawn_mine", "A big sneeze!", burrow, drawBurrow, 6},
+  {"Echo", "dawn_echo", "Four of us!", twins, drawTwins, 5},
+  {"Giant", "dawn_giant", "Giant is free!", giant, drawGiant, 5},
+};
+static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS);
+
+ui::Box card(int i) { return {24 + 58 * (i % 2), 43 + 28 * (i / 2), 54, 24}; }
+}  // namespace
+
+float Run::slide(int seat, bool vertical, float lo, float hi) const {
+  const Stick& c = input[seat];
+  const float pos = vertical ? p[seat].y : p[seat].x;
+  const float aim = vertical ? c.aim.y : c.aim.x;
+  if (!c.active) return pos;
+  const float speed = dt * 0.063f;
+  const float lean = std::clamp((fabsf(aim) - DEAD_ZONE) / 255, 0.f, 1.f);
+  const float delta = c.tilt ? copysignf(speed * lean, aim) : std::clamp(aim - pos, -speed, speed);
+  return std::clamp(pos + delta, lo, hi);
+}
+
+void targetRing(int x, int y, int beat) {
+  const int r = 12 + (beat / 240) % 3;
+  ring(x, y, r + 1, INK);
+  ring(x, y, r, SUN);
+}
+
+void traveler(const View& v, int seat) {
+  const int x = v.p[seat].x, y = v.p[seat].y;
+  hero(seat ^ v.t.reversed, x, y, v.me == seat && v.beat / 210 % 2);
+  if (seat != v.me) return;
+  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y - 15 + i, 9 - i * 2, INK);
+  hline(x - 2, y - 14, 5, SUN);
+  hline(x - 1, y - 13, 3, SUN);
+}
+
+void steps(int done, int total) {
+  for (int i = 0; i < total; ++i) {
+    int x = 80 + (i * 2 + 1 - total) * 6;
+    circle(x, 30, 5, INK);
+    circle(x, 30, 3, i < done ? SUN : SLATE);
+  }
+}
+
+bool Game::Frame::validTrial() const {
+  if (cmd.motion == VOTE && (phase != FIELD || cmd.x < 1 || cmd.x > 6)) return false;
+  if (phase != TRIAL && phase != REWARD) return true;
+  const int i = bellIndex(book.zone);
+  if (i <= 0 || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
+  return trial.reversed <= 1 && trial.step <= 2 && trial.choice <= 2 && trial.flags <= 3;
+}
+
+int Game::friendVote() const {
+  return peer_.epoch == state_.epoch && peer_.cmd.motion == VOTE ? peer_.cmd.x : 0;
+}
+
+bool Game::agreed() const {
+  return state_.phase == FIELD && input_.motion == VOTE && friendVote() == input_.x;
+}
+
+void Game::trips(const Input& in) {
+  if (ui::onSign(in)) {
+    trips_ = false;
+    input_ = {};
+    back_ = {};
+    fresh_.shown(ms_);
+    party_.sendNow();
+    return;
+  }
+  for (int i = 0; i < 6; ++i) if (ui::clicked(in, card(i))) {
+    input_ = {(int16_t)(i + 1), 0, VOTE, 0};
+    party_.sendNow();
+  }
+}
+
+void Game::drawTrips() const {
+  gfx::clear(SHADE);
+  textCentered(80, 29, "Pick together", SUN);
+  int pal = friendVote();
+  for (int i = 0; i < 6; ++i) {
+    const auto box = card(i);
+    const bool mine = input_.motion == VOTE && input_.x == i + 1;
+    roundRect(box.x, box.y, box.w, box.h, pal == i + 1 ? WATER : INK);
+    roundRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4, mine ? SUN : MILK);
+    textCentered(box.x + 27, box.y + 8, TRIPS[i].name, INK);
+    if (has(state_.book, BELLS[i], 2)) token(7, box.x + 46, box.y + 3);
+  }
+  char msg[24];
+  if (pal) snprintf(msg, sizeof msg, "Pal: %s", TRIPS[pal - 1].name);
+  textCentered(80, 132, pal ? msg : input_.motion == VOTE ? "Ask your pal!" : "Pick the same", MILK);
+}
+
+void Game::beginBell(Zone z) {
+  state_.book.zone = z;
+  state_.book.visited |= 1 << z;
+  state_.notice = 0;
+  state_.trial = {};
+  if (z == BAKERY) return beginBun();
+  // On a replay, keep each child's animal and trade their opening jobs.
+  state_.trial.reversed = has(state_.book, z, 2);
+  change(TRIAL);
+  advanceTrial(0);
+}
+
+void Game::advanceTrial(uint32_t dt) {
+  auto& t = state_.trial;
+  t.ms = std::min<uint32_t>(65535, t.ms + dt);
+  const Zone z = state_.book.zone;
+  if (state_.phase == REWARD) {
+    if (t.ms >= 3000) arrive(z, -1);
+    return;
+  }
+  const auto stage = t.stage;
+  Run r{t, {}, {}, dt};
+  for (int i : {0, 1}) {
+    const int role = i ^ t.reversed;
+    r.p[role] = player_[i].pos;
+    const Command c = i ? peer_.cmd : input_;
+    if (i && peer_.epoch != state_.epoch) continue;
+    r.input[role] = {{(float)c.x, (float)c.y}, c.motion == AIM || c.motion == TIP, c.motion == TIP};
+  }
+  const bool won = TRIPS[bellIndex(z)].advance(r);
+  for (int i : {0, 1}) player_[i].pos = r.p[i ^ t.reversed];
+  publish();
+  if (won) {
+    state_.book.found[z] |= 2;
+    t.ms = 0;
+    change(REWARD);
+  } else if (stage != t.stage) {
+    t.ms = t.hold = 0;
+    if (stage) change(TRIAL);
+  }
+}
+
+const char* Game::tripName() const {
+  if (state_.phase == REWARD || state_.phase == FREE) return "dawn_bell";
+  return TRIPS[bellIndex(state_.book.zone)].screen;
+}
+
+const char* Game::drawTrial() const {
+  const auto& trip = TRIPS[bellIndex(state_.book.zone)];
+  const int first = state_.trial.reversed;
+  const View v{state_.trial, {state_.hero[first].point(), state_.hero[1 - first].point()},
+               party_.selfIndex() ^ first, state_.beat};
+  const char* hint = trip.draw(v);
+  if (state_.phase != REWARD) return hint;
+  if (state_.book.zone == MINE) return trip.ending;
+  circle(80, 53, 17, INK);
+  targetRing(80, 53, v.beat);
+  token(7, 80, 53 + v.beat / 240 % 2);
+  return trip.ending;
+}
+}  // namespace dawn

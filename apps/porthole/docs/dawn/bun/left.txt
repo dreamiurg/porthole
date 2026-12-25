@@ -1,0 +1,92 @@
+t 22
+p do tap 97 136
+t 25
+p do tap 97 136
+t 25
+p do tap 97 136
+t 25
+s home
+p do tap 56 71
+t 29
+s title
+p do tap 46 110
+t 54
+s pair
+t 173
+s village
+p do tap 80 47
+t 65
+s bakery
+p do tap 80 33
+t 39
+s pass1
+p do tap 80 33
+t 39
+s pass2
+p do tap 80 33
+t 39
+s pass3
+p do tap 80 36
+t 43
+s jar
+a do tap 80 86
+t 46
+s lure
+b do tap 32 81
+t 50
+s post
+a do tap 106 49
+t 42
+s missed
+a do tap 55 48
+t 20
+s halfway
+t 53
+s woods
+t 27
+s roll
+a do tap 115 82
+t 32
+s wrong
+b do tap 45 80
+t 38
+s spread
+t 126
+s pull
+b do tap 36 119
+t 61
+s lean
+a do tap 122 52
+t 39
+s gap
+t 55
+s gapend
+t 71
+s turn
+b do tap 38 50
+a do tap 122 118
+t 84
+s run2
+t 96
+s turn2
+a do tap 122 50
+b do tap 38 118
+t 82
+s run3
+t 42
+s split
+a do tap 128 80
+t 36
+s solo
+b do tap 36 82
+t 26
+s deer
+t 47
+s bell
+t 52
+s door
+t 42
+s end
+p do tap 124 35
+t 20
+s book
