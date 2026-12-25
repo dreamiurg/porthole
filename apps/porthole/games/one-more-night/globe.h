@@ -17,6 +17,7 @@ class Globe {
   bool reset(const pt_services* svc, bool iceland = false);
   void close();
   Result update(const Input& in, uint32_t ms);
+  bool isOpen() const { return earth_.isOpen(); }
   void draw(uint32_t ms) const;
   const char* country() const;
   bool gliding() const { return glide_.moving(); }   // by itself, after a flick

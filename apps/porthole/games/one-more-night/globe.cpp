@@ -38,14 +38,14 @@ constexpr uint16_t PALETTE[] = {
 
 int square(int x) { return x * x; }
 constexpr ui::Box GOAL = {47, 6, 66, 21};   // logical px: what a finger may tap for it
-constexpr int NAME = 72;   // from a place to the middle of its name, beside it
+int beside(int x) { return x < 240 ? 72 : -72; }   // from a place at x to the middle of its name
 constexpr int KEY_X = 88, KEY_Y = 123, KEY_R = 36;   // Back, and Notes across from it
 int fromKey(int x, int y) { return square(std::min(x, 480 - x) - KEY_X) + square(y - KEY_Y); }
 
 // How far from the middle of the glass a label goes, up or down, with 12 px of map between it and the edge.
 int reach(int width, int corner) {
   const int r = 228 - corner;
-  return std::min(226, corner + int(sqrtf(square(r) - square(width / 2 - corner))));
+  return std::min(226, corner + canvas::isqrt(square(r) - square(width / 2 - corner)));
 }
 
 // The goal, at the top edge.
@@ -208,7 +208,6 @@ void Globe::remind(const Input& in) {
 
 // What sinks under the finger.
 Globe::Held Globe::under(const Input& in) const {
-  if (turning_) return Held::NONE;
   if (ui::pressing(in, GOAL)) return Held::GOAL;
   if (ui::pressing(in, KEY_X / 3, KEY_Y / 3, KEY_R / 3)) return Held::BACK;
   return ui::pressing(in, 160 - KEY_X / 3, KEY_Y / 3, KEY_R / 3) ? Held::NOTES : Held::NONE;
@@ -216,10 +215,10 @@ Globe::Held Globe::under(const Input& in) const {
 
 Globe::Result Globe::pickIceland(int x, int y) {
   if (picked_ == ICELAND_ID) return ICELAND;
-  if (visible_ && abs(y - pin_.y) < 23 && abs(x - pin_.x - (pin_.x < 240 ? NAME : -NAME)) < 60)
+  if (visible_ && abs(y - pin_.y) < 23 && abs(x - pin_.x - beside(pin_.x)) < 60)
     picked_ = PORTUGAL_ID;
   const int dx = x - island_.x, dy = y - island_.y;
-  const bool tag = abs(dx - (island_.x < 240 ? NAME : -NAME)) <= 54 && abs(dy) <= 23;
+  const bool tag = abs(dx - beside(island_.x)) <= 54 && abs(dy) <= 23;
   if (islandVisible_ && (square(dx) + square(dy) <= square(34) || tag)) return ICELAND;
   return picked_ ? INSPECT : MISS;
 }
@@ -249,7 +248,6 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
   const uint32_t dt = ms - ms_;
   ms_ = ms;
   remind(in);
-  const bool goalTap = in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h);
   if (in.pressed) {
     startLon_ = earth_.lon(); startLat_ = earth_.lat();
     caught_ = glide_.fast();
@@ -271,7 +269,7 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
     turn(earth_.lon() + by.lon, earth_.lat() + by.lat);
   }
   if (!in.tap || turning_) return NONE;
-  if (goalTap) return goal();
+  if (in.tapIn(GOAL.x, GOAL.y, GOAL.w, GOAL.h)) return goal();
   if (caught_) return NONE;   // it stopped the globe
   const Result result = pick(in.x * 3 + 1, in.y * 3 + 1);
   if (result == INSPECT) tapped_ = true;
@@ -279,10 +277,14 @@ Globe::Result Globe::update(const Input& in, uint32_t ms) {
 }
 
 void Globe::drawIceland() const {
-  if (!islandVisible_ && !visible_) return;
-  const auto& [x, y, front] = islandVisible_ ? island_ : pin_;
-  tag(islandVisible_ ? "Iceland" : "Portugal", x + (x < 240 ? NAME : -NAME), y, islandVisible_ ? GOLD : CREAM);
-  if (islandVisible_) islandRing(x, y); else pin(x, y, PICKED);
+  if (islandVisible_) {
+    tag("Iceland", island_.x + beside(island_.x), island_.y, GOLD);
+    islandRing(island_.x, island_.y);
+  } else if (visible_) {
+    tag("Portugal", pin_.x + beside(pin_.x), pin_.y, CREAM);
+    pin(pin_.x, pin_.y, PICKED);
+  }
+  topButton(islandVisible_ ? "Iceland" : "Find Iceland", held_ == Held::GOAL);
 }
 
 void Globe::draw(uint32_t) const {
@@ -291,9 +293,10 @@ void Globe::draw(uint32_t) const {
   lit[picked_] = CHOSEN;
   earth_.draw(picked_ ? lit : nullptr);
   if (paint_->iceland) drawIceland();
-  else if (visible_) pin(pin_.x, pin_.y, rgb888_to_565(0xf54432));
-  if (paint_->iceland) topButton(islandVisible_ ? "Iceland" : "Find Iceland", held_ == Held::GOAL);
-  else topButton(visible_ ? "Portugal" : "Find Portugal", held_ == Held::GOAL);
+  else {
+    if (visible_) pin(pin_.x, pin_.y, rgb888_to_565(0xf54432));
+    topButton(visible_ ? "Portugal" : "Find Portugal", held_ == Held::GOAL);
+  }
   key(KEY_X, ARROW, held_ == Held::BACK);
   key(480 - KEY_X, BOOK, held_ == Held::NOTES);
   if (const char* words = country() ? country() : hint()) edgeTag(words);

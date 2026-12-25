@@ -439,12 +439,15 @@ void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
   if (save_.north.active) return drawNorth();
+  if (!preview_ && card_ == C::Globe && globe_.isOpen()) {   // it covers the picture, and its buttons sink
+    ground::show(nullptr);
+    return globe_.draw(ms_);
+  }
   ground::show(preview_ ? album_.extra() : album_.base());
   if (preview_) return;
   album_.animate(ms_ - opened_);
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
-  if (card_ == C::Globe) globe_.draw(ms_);
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
 }

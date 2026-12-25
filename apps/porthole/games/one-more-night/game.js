@@ -184,6 +184,7 @@
       choices([['See map','back'],[label,()=>{s.pages[s.scene]=0;visit(to);}]]);
       corners();
     } else {
+      screen.classList.add('map');
       drawAtlas(lens,s.scene,s.visited,(id,source)=>visit(Object.hasOwn(chapter.places,id)?'@'+id:id,source));
       corners(false,'notes');
     }

@@ -235,7 +235,8 @@ void Game::drawNorthPlay(uint32_t elapsed) const {
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
-  ground::show(clean ? album_.extra() : album_.base());
+  const bool globe = card_ == C::N_globe && globe_.isOpen();   // it covers the picture
+  ground::show(clean ? album_.extra() : globe ? nullptr : album_.base());
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);

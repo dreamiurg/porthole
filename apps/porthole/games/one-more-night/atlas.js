@@ -65,7 +65,7 @@ function atlasScreen(root) {
     el.hidden = !text;
     if (!text) return;
     const label = el.firstChild, corner = 11;
-    label.textContent = text;
+    if (label.textContent !== text) label.textContent = text;
     const reach = Math.min(226, corner + Math.sqrt((228 - corner) ** 2 - (label.offsetWidth / 2 - corner) ** 2));
     const middle = reach - label.offsetHeight / 2;
     el.style.top = (top ? 240 - middle : 240 + middle) / 4.8 + "%";
