@@ -259,7 +259,7 @@ bool Album::unpack(Plan& p, unsigned to) {
 }
 
 void Album::anticipate(Card card) {
-  if (!current_) return;
+  if (!current_ || (ahead_.entry && ahead_.entry->card == card)) return;
   ahead_ = {};
   if (card >= Card::Count) return;
   const Entry& e = entry(card);

@@ -98,6 +98,7 @@ class Game final : public App {
   const north::Hint* message_ = nullptr;
   void loadNorth(bool forward);
   Card northPrediction() const;
+  Card northOpens(Command) const;
   void showNorth(Card overlay, const char* via);
   // How long a second tap in the same place is ignored. Photo is longest: its Continue replaces the shutter.
   static constexpr uint32_t SAME_PAGE = 260, NEW_PAGE = 450, PHOTO = 600, CALM = 800;
@@ -116,7 +117,7 @@ class Game final : public App {
   void turnPage(const Input&);
   void drawNorthPlay(uint32_t elapsed) const;
   void drawNorth() const;
-  Command pressed_ = Command::None, lastKey_ = Command::None;
+  Command pressed_ = Command::None, lastKey_ = Command::None, aim_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
   bool forward_ = false, echoed_ = false;
@@ -135,6 +136,8 @@ class Game final : public App {
   bool fill();
   bool blank() const { return album_.late() && ms_ - asked_ < 350; }
   void anticipate();
+  Card opens(Command) const;
+  void aim(const Input&);
   void transition(const char* via);
   void perform(Command cmd);
   void controls(const Input&);

@@ -1148,6 +1148,64 @@ void detour() {
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
 }
 
+// The street's guess is the shop. A press on the tram reads the tram while the finger is still down.
+void pressAims() {
+  Pack pack;
+  for (auto [card, color] : {std::pair{C::Tram, 0x1111}, {C::Studio, 0x3333}, {C::Street, 0x5555}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  std::vector<uint16_t> taps(12800);
+  auto* cells = reinterpret_cast<uint8_t*>(taps.data()) + 160 * 80 + 20;
+  cells[int(Cmd::Studio)] = int(Cmd::Studio);
+  cells[int(Cmd::Next)] = cells[int(Cmd::Next) + 1] = int(Cmd::Next);
+  pack.index[int(C::StreetGuide)].taps = pack.compress(taps);
+  cells[int(Cmd::Next)] = cells[int(Cmd::Tram)] = int(Cmd::Tram);   // on the street the tram is where Explore was
+  cells[int(Cmd::Back)] = int(Cmd::Back);
+  pack.index[int(C::Street)].taps = pack.compress(taps);
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Save s;
+  s.trip.clues = Trip::LETTER;
+  s.trip.at = {S::Lisbon, S::Lisbon, 0};
+  seal(s);
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  const int tram = 20 + int(Cmd::Tram);
+  idle();
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "lisbon.1") && !reads);   // Explore, not the shop behind it
+  for (bool down : {true, true, false}) c.step(down, 20 + int(Cmd::Next), 80);
+  CHECK(!strcmp(c.game.screenName(), "lisbon.1"));
+  idle();   // the second tap of a double tap opens nothing: the guess is the shop
+  c.press(Cmd::Studio);
+  CHECK(!strcmp(c.game.screenName(), "studio.0") && !reads);
+  c.press(Cmd::Back);
+  idle();
+  c.step(true, tram, 80, 450);
+  CHECK(!reads);   // the button lights first
+  for (int i = 0; i < 4; ++i) c.step(true, tram, 80);
+  CHECK(reads);
+  c.step(true, 90, 150);
+  c.step(false, 90, 150);
+  idle();   // slid off: the shop again
+  c.press(Cmd::Studio);
+  CHECK(!strcmp(c.game.screenName(), "studio.0") && !reads);
+  c.press(Cmd::Back);
+  idle();
+  c.step(true, tram, 80, 450);
+  for (int i = 0; i < 12; ++i) c.step(true, tram, 80);
+  reads = 0;
+  c.step(false, tram, 80);
+  CHECK(!strcmp(c.game.screenName(), "tram.0") && !reads);
+  c.game.leave();
+}
+
 // Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.
 void migration() {
   Console c;
@@ -1191,6 +1249,46 @@ Save northAt(Card target) {
   CHECK(s.north.card(false) == target);
   seal(s);
   return s;
+}
+
+// The same in Iceland, where a button can also be left for the picture that a tap uncovers.
+void northPressAims() {
+  auto s = northAt(C::N_country);
+  const C next = s.north.upcoming(false);
+  Pack pack;
+  for (auto [card, color] : {std::pair{next, 0x1111}, {C::N_menu0, 0x3333}, {s.north.photos(), 0x5555}, {C::N_country, 0x6666}})
+    pack.index[int(card)].base[0] = pack.compress(std::vector<uint16_t>(480 * 48, color));
+  pack.write();
+  static unsigned reads;
+  pt_services svc = *pt_services_table();
+  svc.island_read = [](void* f, uint32_t off, void* dst, uint32_t n) {
+    ++reads;
+    return pt_services_table()->island_read(f, off, dst, n);
+  };
+  Console c;
+  c.svc = &svc;
+  c.open(&s);
+  auto idle = [&] { c.step(false, 0, 0, 1600); for (int i = 0; i < 30; ++i) c.step(false, 0, 0); reads = 0; };
+  auto hold = [&](Cmd cmd) { for (int i = 0; i < 14; ++i) c.step(true, 20 + int(cmd), 80); };
+  idle();
+  hold(Cmd::Menu);
+  CHECK(reads);
+  c.step(true, 20 + int(Cmd::Reveal), 80);
+  c.step(false, 0, 0);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
+  idle();
+  c.press(Cmd::Next);
+  CHECK(strcmp(c.game.screenName(), "ncountry.0") && !reads);
+  c.press(Cmd::Back);
+  for (auto cmd : {Cmd::Menu, Cmd::Album}) {   // each opens with nothing left to read
+    const std::string from = c.game.screenName();
+    idle();
+    hold(cmd);
+    reads = 0;
+    c.step(false, 0, 0);
+    CHECK(from != c.game.screenName() && !reads);
+  }
+  c.game.leave();
 }
 
 void northCardSwap(Pack& pack) {
@@ -1616,6 +1714,8 @@ int main() {
   compactPages();
   badCompact();
   readAhead();
+  pressAims();
+  northPressAims();
   prefetchControls();
   streamReads();
   streamOrder();
