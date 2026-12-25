@@ -493,6 +493,31 @@ void openingTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 2);
 }
 
+// Lisbon leads back to the letter's second page until its own button has been pressed.
+Trip letterKept(Trip t) {
+  t.go(S::Favor);
+  t.travel(S::Horta);
+  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
+  t.travel(S::Madalena);
+  CHECK(t.card() == C::PicoLetter);
+  t.back();
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);   // the page the player left, not the street past it
+  for (Scene s : {S::Menu, S::Globe, S::Atlantic}) t.go(s);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::Favor);
+  Trip late = t;
+  late.clues |= Trip::TILE;
+  late.travel(S::Horta);
+  late.travel(S::Lisbon);
+  CHECK(late.at.scene == S::Lisbon);   // read again after the tiles, it no longer holds the way home
+  t.travel(S::Horta);
+  for (Scene s : {S::Journal, S::Letter, S::Favor}) t.go(s);
+  t.travel(S::Lisbon);   // its own button goes on, on an island too
+  CHECK(t.card() == C::StreetGuide);
+  return t;
+}
+
 void earlyTravel() {
   Trip t;
   CHECK(t.valid() && t.goal() == 0);
@@ -518,14 +543,7 @@ void earlyTravel() {
   CHECK(t.at.scene == S::Arrival && t.at.page == 1 && !t.contains(S::Harbour));   // the story begins
   t.back();
   CHECK(t.card() == C::Cover);
-  t.go(S::Favor);
-  t.travel(S::Horta);
-  CHECK(t.goal() == 5 && t.card() == C::HortaLetter);
-  t.travel(S::Madalena);
-  CHECK(t.card() == C::PicoLetter);
-  t.back();
-  t.travel(S::Lisbon);
-  CHECK(t.card() == C::StreetGuide);
+  t = letterKept(t);
   t.next();
   t.travel(S::Lisbon);
   CHECK(t.card() == C::Street);
@@ -598,6 +616,10 @@ void optionalStops() {
   t.progress = {{0, 1, 2, 3}, {}, 0};
   t.solved();
   CHECK(t.valid() && t.card() == C::Solved);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
+  t.next();
+  CHECK(t.card() == C::Stroll);   // the shop is done, so the street no longer sends the kid there
   t.go(S::Tram);
   CHECK(t.card() == C::TramMap);
   t.go(S::Studio);
@@ -638,6 +660,8 @@ void optionalStops() {
   CHECK(t.card() == C::ReturnGuide && t.goal() == 14);
   t.go(S::Ending);
   journal(t, C::Book15_3, C::Collection6);
+  t.travel(S::Lisbon);
+  CHECK(t.card() == C::StrollGuide);
   CHECK(t.valid() && t.marks() == 5);
 }
 
@@ -1103,8 +1127,9 @@ void returnHome(Console& c) {
   CHECK(c.save().trip.card() == bookmark.card());
   c.path({Cmd::Menu, Cmd::Replay, Cmd::Iceland});
   CHECK(c.save().north.active);
-  c.press(Cmd::Portugal);
-  CHECK(c.save().trip.card() == bookmark.card());
+  c.press(Cmd::Portugal);   // Lisbon, not the journal that lay over the mail from Iceland
+  CHECK(bookmark.at.scene == S::Journal && c.save().trip.card() == C::Stroll);
+  c.press(Cmd::Journal);
   c.path({Cmd::Compare, Cmd::Report});
   CHECK(c.save().trip.card() == C::Report);
   c.path({Cmd::TravelLisbon, Cmd::Next, Cmd::Cafe, Cmd::Report});
@@ -1146,6 +1171,24 @@ void detour() {
   const auto* body = events();
   CHECK(strstr(body, R"("spins":3)") && strstr(body, R"("inspect":1)"));
   CHECK(strstr(body, R"("miss":1)") && strstr(body, R"("via":"pin")"));
+}
+
+// The two streets with the photos in hand share one shop door: first to show them, then to see Inês again.
+void shopDoor() {
+  Pack pack;
+  pack.write();
+  for (auto [clues, door, shown] : {std::tuple{127, Cmd::Report, "report.0"}, {255, Cmd::Studio, "ending.0"}}) {
+    Save s;
+    s.trip.clues = clues;
+    s.trip.at = {S::Lisbon, S::Lisbon, 1};
+    s.trip.progress = {{0, 1, 2, 3}, {0, 0, 0, 0}, 511};
+    seal(s);
+    Console c;
+    c.open(&s);
+    c.press(door);
+    CHECK(!strcmp(c.game.screenName(), shown));
+    c.game.leave();
+  }
 }
 
 // The street's guess is the shop. A press on the tram reads the tram while the finger is still down.
@@ -1204,6 +1247,7 @@ void pressAims() {
   c.step(false, tram, 80);
   CHECK(!strcmp(c.game.screenName(), "tram.0") && !reads);
   c.game.leave();
+  shopDoor();
 }
 
 // Use a real v1 envelope: its final four bytes now overlap Iceland's solved bits.
@@ -1405,6 +1449,9 @@ void northOpening() {
   c.tap(80, 52);
   c.path({Cmd::Menu, Cmd::Title, Cmd::Portugal});
   CHECK(!strcmp(c.game.screenName(), "arrival.0"));
+  c.path({Cmd::Next, Cmd::Menu, Cmd::Journal, Cmd::Menu, Cmd::Iceland, Cmd::Menu, Cmd::Title, Cmd::Portugal});
+  CHECK(!strcmp(c.game.screenName(), "arrival.1"));   // the page under the journal
+  c.press(Cmd::Back);
   c.path({Cmd::Iceland, Cmd::Resume});
   CHECK(!strcmp(c.game.screenName(), "ncountry.0"));
   c.path({Cmd::Menu, Cmd::Reset, Cmd::Back, Cmd::Back});

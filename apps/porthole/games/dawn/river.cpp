@@ -1,102 +1,175 @@
 #include "game.h"
-#include "art.h"
-#include "bun_art.h"
-#include <stdio.h>
 
 namespace dawn {
 namespace {
-using namespace gfx;
-using namespace art;
-
-enum Work { PILOT, GATES, CARGO, CHOOSE };
+constexpr int MOVE_MS = 1500, BUMP_MS = 1500, KNOCK_MS = 700, LOOK_MS = 2600, HOME_MS = 3000, TIDE_MS = 7;
+constexpr int REACH_X = 17;  // half the house and half an obstacle: closer than this they touch
 constexpr uint8_t LENGTH[] = {12, 10, 5};
-struct Stop { const char* title; Work work; const char* result; };
-constexpr Stop LANDINGS[] = {
-  {"Shoals", PILOT, "We float!"}, {"Low bridge", PILOT, "Kits safe!"},
-  {"Dam burst", GATES, "Dam fixed!"}, {"Apple", CARGO, "Crunch!"},
-  {"To dock", PILOT, "At the dock!"}, {"Tow wheel", CARGO, "A wheel!"},
-  {"Try ferry", PILOT, "We can sail!"}, {"Try mill", GATES, "Dry steps!"},
-  {"Wheel", CARGO, "Where to?"}, {"Pick a job", CHOOSE, ""},
-};
-constexpr Stop ROUTES[2][5] = {
-  {{"Upstream", PILOT, "An island!"}, {"Gangway", GATES, "Walk across!"},
-   {"Parents", CARGO, "Hop on!"}, {"Reeds", PILOT, "I see home!"}, {"Last ride", PILOT, "A bell!"}},
-  {{"Mill race", GATES, "It turns!"}, {"Save den", GATES, "Dry beds!"},
-   {"Grain", CARGO, "Up we go!"}, {"Flour", GATES, "Secret steps!"}, {"Chimney", CARGO, "A bell!"}}
+
+constexpr Reach RIVER[BOARDS] = {
+  {{{-14, 98}, {38, 98}, {82, 98}, {126, 98}},
+   {{0, 1}, {1, 2, SAND, 60}, {2, 3}}, 3, 3, false},
+  {{{-14, 98}, {38, 98}, {82, 98}, {126, 98}},
+   {{0, 1}, {1, 2, BRIDGE, 60}, {2, 3}}, 3, 3, true},
+  // The short way has sand right under its bridge. No water is right for it.
+  {{{-14, 58}, {31, 58}, {66, 58}, {134, 58}, {36, 104}, {70, 104}, {107, 104}, {143, 104}},
+   {{0, 1}, {1, 2}, {2, 3, BOTH, 100}, {1, 4}, {4, 5, SAND, 53}, {5, 6, BRIDGE, 87}, {6, 7, SAND, 125}}, 7, 6, false},
+  {{{-14, 98}, {40, 98}, {96, 98}},
+   {{0, 1}, {1, 2}}, 2, 0, true},
 };
 
-Stop stop(const River& r) {
-  if (r.stage <= 10) return LANDINGS[r.stage - 1];
-  if (r.stage <= 15) return ROUTES[r.route - 1][r.stage - 11];
-  return {r.route == FERRY ? "All aboard!" : "Dry steps!", CHOOSE, ""};
+const Link* between(const River& r, int a, int b) {
+  for (const Link& k : reach(r).links)
+    if (k.a != k.b && ((k.a == a && k.b == b) || (k.a == b && k.b == a))) return &k;
+  return nullptr;
 }
 
-void wheel(int x, int y, int beat) {
-  circle(x, y, 12, BARK);
-  circle(x, y, 10, OAK);
-  circle(x, y, 8, WOOD);
-  constexpr Cell rim[] = {{0,-10},{7,-7},{10,0},{7,7},{0,10},{-7,7},{-10,0},{-7,-7}};
-  for (int i = 0; i < 8; ++i) {
-    const int a = x + rim[i].x, b = y + rim[i].y;
-    line(x, y, a, b, OAK);
-    roundRect(a - 2, b - 2, 5, 5, BARK);
-    rect(a - 1, b - 1, 3, 3, (i + beat / 150) % 4 ? PATH : SUN);
-  }
-  circle(x, y, 3, INK);
-  circle(x, y, 2, GOLD);
+float along(const River& r) {
+  const auto& p = reach(r).pools;
+  return p[r.at].x + float(p[r.to].x - p[r.at].x) * r.ms / MOVE_MS;
 }
 
-void landing(int x, int job, int beat, bool lit) {
-  const int y = 44 + (lit && job == FERRY ? beat / 320 % 2 : 0);
-  if (job == MILL) {
-    for (int k = 0; k < 4; ++k) {
-      roundRect(x - 20 + 6 * k, 87 - 4 * k, 33, 6, SLATE);
-      hline(x - 19 + 6 * k, 88 - 4 * k, 31, QUARTZ);
+// While the house is over an obstacle the water waits for it.
+bool touching(const River& r) {
+  const Link* k = r.at == r.to ? nullptr : between(r, r.at, r.to);
+  return k && k->block && fabsf(along(r) - k->x) < REACH_X;
+}
+
+void sail(River& r, uint32_t dt) {
+  const bool before = touching(r);
+  r.ms = std::min<uint32_t>(MOVE_MS, r.ms + dt);
+  if (!before && touching(r)) {
+    if (r.tide != (r.high ? 100 : 0)) { r.ms -= dt; return; }  // still rising or falling: hold short of it
+    const Block block = between(r, r.at, r.to)->block;
+    if ((r.bump = stops(r, block))) {
+      r.tries += r.tries < 255;
+      if (block == BOTH) r.shut |= r.bump;
+      r.ms = 0;
+      return;
     }
-    if (!lit) {
-      roundRect(x - 21, 81, 54, 13, WATER);
-      hline(x - 19, 83, 10, FOAM);
-      hline(x + 11, 87, 16, FOAM);
-    }
-  } else {
-    roundRect(x - 22, y + 32, 47, 6, BARK);
-    hline(x - 21, y + 33, 45, PATH);
-    kit(x - 8, lit ? 45 : 86);
-    kit(x + 8, lit ? 45 : 86);
   }
-  cabin(x, y, beat, lit);
-  wheel(x + 16, y + 25, lit ? beat : 0);
+  if (r.ms < MOVE_MS) return;
+  r.at = r.to;
+  r.ms = 0;
 }
-
-void placard(int i, const River& r, int me, const Logbook& log, int beat) {
-  const int x = i == 1 ? 50 : 110;
-  const bool mine = r.data[me] == i, pal = r.data[1 - me] == i;
-  const bool end = r.stage == 16;
-  if (!end) {
-    landing(x, i, beat, mine || pal);
-    if (log.clear[i] == LENGTH[i]) token(7, x - 20, 52);
-  }
-  roundRect(x - 28, 96, 56, 30, pal ? FOAM : INK);
-  roundRect(x - 25, 99, 50, 24, mine ? SUN : MILK);
-  const char* title = end ? (i == 1 ? "Fork" : "Home") : (i == 1 ? "Ferry" : "Mill");
-  textCentered(x, 107, title, INK);
-  if (mine || pal) hero(mine ? me : 1 - me, x, 96, false);
-}
-
-const char* choose(const River& r, int me, int beat, const Logbook& log) {
-  stream(beat / 130);
-  const bool end = r.stage == 16;
-  if (end) {
-    landing(80, r.route, beat, true);
-    targetRing(51, 62, beat);
-    token(7, 51, 61 + beat / 180 % 2);
-  }
-  for (int i : {1, 2}) placard(i, r, me, log, beat);
-  if (r.data[me] && r.data[1 - me]) return "Talk it over";
-  return r.data[me] ? "Ask your pal!" : "Pick together";
-}
-
 }  // namespace
+
+const Reach& reach(const River& r) { return RIVER[r.board - 1]; }
+Block stops(const River& r, Block b) { return Block(b & (r.high ? BRIDGE : SAND)); }
+bool River::knocked() const { return bump && at != to; }
+bool River::gateAt(int x, int y) const { return board && !arrived() && x >= GATE.x && x < GATE.x + GATE.w && y >= GATE.y && y < GATE.y + GATE.h; }
+int waterline(const River& r, int bed) { return bed - 8 - r.tide * 9 / 100; }
+bool River::arrived() const { return board && at == to && at == reach(*this).last; }
+int River::kits() const { return board ? board - 1 + (board < BOARDS && at >= reach(*this).baby) : 0; }
+
+// After that the river shows the way back instead.
+bool turnedBack(const River& r) { return r.shut == BOTH && r.at < 3; }
+bool ahead(const River& r, int pool) {
+  if (turnedBack(r)) return pool == (r.at == 2 ? 1 : 4);
+  return pool > r.at && between(r, r.at, pool);
+}
+
+float hop(const River& r) {
+  const int start = MOVE_MS - 500;
+  if (r.bump || r.at == r.to || r.to != reach(r).baby || r.at > r.to || r.ms < start) return 0;
+  return (r.ms - start) / 500.f;
+}
+
+Pool house(const River& r) {
+  const auto& p = reach(r).pools;
+  float k = (float)r.ms / MOVE_MS;
+  if (r.knocked()) {
+    // Knock on it, rest there, then slide back to the pool.
+    const float stop = fabsf(float(between(r, r.at, r.to)->x - p[r.at].x)) - REACH_X + 2;
+    k = stop / abs(p[r.to].x - p[r.at].x);
+    if (r.ms > KNOCK_MS) k *= float(BUMP_MS - r.ms) / (BUMP_MS - KNOCK_MS);
+  }
+  if (r.at == r.to) k = 0;
+  const auto mix = [k](int a, int b) { return (int16_t)lroundf(a + (b - a) * k); };
+  return {mix(p[r.at].x, p[r.to].x), (int16_t)waterline(r, mix(p[r.at].bed, p[r.to].bed))};
+}
+
+void launch(River& r, int board) {
+  r.board = board;
+  r.at = r.tries = r.shut = 0;
+  r.to = 1;
+  r.bump = OPEN;
+  r.high = reach(r).high;
+  r.tide = r.high ? 100 : 0;
+  r.ms = MOVE_MS / 3;  // already coming into view
+}
+
+static void turnGate(River& r, Touch tap) {
+  if (!r.gateAt(tap.x, tap.y)) return;
+  r.high = !r.high;
+  if (r.at == r.to) r.bump = OPEN;
+}
+
+// Never back up a fall, nor back to where a baby beaver already aboard was still waiting.
+static bool sails(const River& r, int pool) {
+  const Reach& map = reach(r);
+  return between(r, r.at, pool) && map.pools[pool].bed >= map.pools[r.at].bed && (r.at < map.baby || pool > r.at);
+}
+
+// The nearest pool on that side, so a tap on what is in the way goes for it. On the house itself means stay.
+static void steerTo(River& r, Touch tap) {
+  if (r.at != r.to || tap.y < 28 || tap.y > 112) return;
+  const auto& p = reach(r).pools;
+  // The baby beaver on the bank means the water below it.
+  const Pool kit = p[reach(r).baby];
+  if (abs(tap.x - kit.x - 8) < 14 && abs(tap.y - kit.bed + 39) < 14) tap = {tap.seat, kit.x, kit.bed - 14};
+  const auto far = [&](int i) { return abs(tap.x - p[i].x) + abs(tap.y - (p[i].bed - 14)); };
+  const Pool here = p[r.at];
+  const auto toward = [&](Pool a) { return (tap.x - here.x) * (a.x - here.x) + (tap.y + 14 - here.bed) * (a.bed - here.bed) > 0; };
+  if (far(r.at) < 12) return;
+  int best = 0;
+  for (int i = 1; i <= reach(r).last; ++i)
+    if (sails(r, i) && toward(p[i]) && (!best || far(i) < far(best))) best = i;
+  if (!best) return;
+  r.to = best;
+  r.bump = OPEN;
+  r.ms = 0;
+}
+
+bool River::home() const { return board == BOARDS && arrived() && ms >= HOME_MS; }
+
+void riverTap(River& r, Touch tap) {
+  if (!r.board || r.arrived()) return;
+  if (r.job[tap.seat] == SLUICE) turnGate(r, tap);
+  else steerTo(r, tap);
+}
+
+bool drift(River& r, uint32_t dt) {
+  if (!touching(r) || r.bump) {
+    const int step = std::max<uint32_t>(1, dt / TIDE_MS);
+    r.tide = r.high ? std::min(100, r.tide + step) : std::max(0, r.tide - step);
+  }
+  if (r.arrived()) {
+    r.ms = std::min<uint32_t>(HOME_MS, r.ms + dt);
+    return r.board < BOARDS && r.ms >= LOOK_MS;
+  }
+  if (r.at == r.to) { r.ms = std::min<uint32_t>(LOOK_MS, r.ms + dt); return false; }
+  if (!r.bump) { sail(r, dt); return false; }
+  r.ms += dt;
+  if (r.ms < BUMP_MS) return false;
+  r.to = r.at;
+  r.ms = 0;
+  return false;
+}
+
+static bool crewed(const River& r) { return r.job[0] && r.job[1] && r.job[0] != r.job[1]; }
+static bool afloat(const River& r) {
+  const int last = reach(r).last;
+  if (r.at > last || r.to > last) return false;
+  if (r.at == r.to) return true;
+  const Link* k = between(r, r.at, r.to);
+  return k && r.ms <= MOVE_MS && (!r.bump || k->block);
+}
+bool River::valid() const {
+  if (board > BOARDS || read > 3 || job[0] > SLUICE || job[1] > SLUICE) return false;
+  if (!board) return true;
+  return crewed(*this) && bump <= BRIDGE && shut <= BOTH && high <= 1 && tide <= 100 && ms <= HOME_MS && afloat(*this);
+}
 
 bool Logbook::valid() const {
   for (int i = 0; i < 3; ++i) if (clear[i] > LENGTH[i]) return false;
@@ -111,126 +184,83 @@ void Logbook::merge(const Logbook& other) {
 }
 
 bool Game::Frame::validRiver() const {
-  if (!log.valid()) return false;
-  if (phase != VOYAGE) return true;
-  if (!river.stage || river.stage > 16 || river.route > MILL) return false;
-  if ((river.stage <= 10) != (river.route == FORK)) return false;
-  switch (stop(river).work) {
-    case PILOT: return validRapids(river);
-    case GATES: return validLocks(river);
-    case CARGO: return validCargo(river);
-    case CHOOSE: return river.data[0] <= 2 && river.data[1] <= 2;
-  }
-  return false;
+  return log.valid() && marks.valid() && (phase != VOYAGE || river.valid()) && (phase != MINING || mine.valid());
 }
 
-void Game::embark(Route route, int completed) {
+void Game::embark() {
   change(VOYAGE);
   state_.trial = {};
-  state_.trial.stage = completed;
   state_.hero[0] = state_.hero[1] = {};
-  auto& r = state_.river;
-  r = {(uint8_t)(route == FORK ? 1 : 11), route, {}, 0};
-  while (completed > 0 && stop(r).work != CHOOSE) {
-    const int count = stop(r).work == PILOT ? bends(r) : 1;
-    if (completed < count) break;
-    completed -= count;
-    ++r.stage;
-  }
-  r.bend = completed;
-  switch (stop(r).work) {
-    case PILOT: castOff(r); break;
-    case GATES: openLocks(r); break;
-    case CARGO: loadCargo(r); break;
-    case CHOOSE: break;
+  state_.river = {};
+}
+
+void Game::questTouch(const Input& in) {
+  const River& r = state_.river;
+  const int me = party_.selfIndex();
+  const bool river = state_.phase == VOYAGE, picking = river && !r.board && (r.read & (1 << me));
+  const Job job = picking ? jobTouch(in, save_.job) : NO_JOB;  // these two also count a tap that wobbles
+  const bool gate = river && r.board && !r.arrived() && r.job[me] == SLUICE && ui::clicked(in, GATE);
+  if (picking ? !job : !in.tap && !gate) return;
+  if (buttonTouch(in)) return;
+  const uint8_t tap = input_.tap + 1;
+  if (job) input_ = {job, 0, VOTE, tap};
+  else input_ = {(int16_t)in.x, (int16_t)in.y, AIM, tap};
+  party_.sendNow();
+}
+
+// Whether this seat has tapped the screen the pair is on since it was last asked.
+bool Game::tapped(int seat) {
+  if (seat && peer_.epoch != state_.epoch) return false;
+  const Command& c = seat ? peer_.cmd : input_;
+  if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) return false;
+  used_[seat] = c.tap;
+  return true;
+}
+
+void Game::obeyCrew() {
+  River& r = state_.river;
+  for (int seat : {0, 1}) {
+    if (!tapped(seat)) continue;
+    const Command& c = seat ? peer_.cmd : input_;
+    if (r.home()) return arrive(state_.book.zone, -1);
+    if (r.board) riverTap(r, {seat, c.x, c.y});
+    else if (c.motion == VOTE) r.job[seat] = (Job)c.x;
+    else r.read |= 1 << seat;
+    party_.sendNow();
   }
 }
 
-void Game::voteAtDock(Touch tap) {
-  auto& r = state_.river;
-  if (tap.y < (r.stage == 16 ? 96 : 40) || tap.y > 126 || abs(tap.x - 80) > 58) return;
-  const Route vote = tap.x < 80 ? FERRY : MILL;
-  r.data[tap.seat] = vote;
-  if (r.data[1 - tap.seat] != vote) return;
-  if (r.stage == 16) {
-    if (vote == FERRY) return embark(FORK, LENGTH[FORK]);
-    return arrive(state_.book.zone, -1);
-  }
-  return embark(vote, state_.log.clear[vote] % LENGTH[vote]);
-}
-
-void Game::riverTap(Touch tap) {
-  auto& r = state_.river;
-  auto& log = state_.log;
-  const int before = r.bend;
-  bool done = false;
-  switch (stop(r).work) {
-    case PILOT: done = steerHouse(r, tap); break;
-    case GATES: done = turnLock(r, tap); break;
-    case CARGO: done = moveCargo(r, tap); break;
-    case CHOOSE: return voteAtDock(tap);
-  }
-  if (!done && before == r.bend) return;
-  auto& clear = log.clear[r.route];
-  clear = std::max(clear, ++state_.trial.stage);
-  if (!done) {
-    change(VOYAGE);
-    return;
-  }
-  if (r.stage == 15) {
-    if (!log.ending) log.ending = r.route;
+// Credit it on arrival: a pair that leaves during the party has still brought the house home.
+void Game::creditBoard() {
+  const int board = state_.river.board;
+  state_.marks.river = board % BOARDS;
+  if (board == BOARDS) {
+    state_.marks.rims |= RIVER_RIM;
     state_.book.found[WOODS] |= 2;
     state_.book.visited |= 1 << WOODS;
   }
-  state_.trial.ms = 1350;  // Show the solved crossing before trading jobs.
-}
-
-void Game::riverTouch(const Input& in) {
-  if (in.tap && !buttonTouch(in) && !state_.trial.ms) {
-    input_ = {(int16_t)in.x, (int16_t)in.y, AIM, (uint8_t)(input_.tap + 1)};
-    party_.sendNow();
-  }
+  party_.sendNow();
 }
 
 void Game::paddle(uint32_t dt) {
-  auto& remaining = state_.trial.ms;
-  if (remaining) {
-    if (dt >= remaining) return embark(state_.river.route, state_.trial.stage);
-    remaining -= dt;
-    return;
+  River& r = state_.river;
+  obeyCrew();
+  if (!r.board) {
+    if (!crewed(r)) return;
+    change(VOYAGE);
+    return launch(r, state_.marks.river + 1);
   }
-  for (int seat : {0, 1}) {
-    if (seat && peer_.epoch != state_.epoch) continue;
-    const Command& c = seat ? peer_.cmd : input_;
-    if (c.motion != AIM || used_[seat] == c.tap) continue;
-    used_[seat] = c.tap;
-    riverTap({seat, c.x, c.y});
-    party_.sendNow();
-    if (remaining) break;
-  }
+  const bool sailing = !r.arrived();
+  const bool done = drift(r, dt);
+  if (sailing && r.arrived()) creditBoard();
+  if (!done) return;
+  change(VOYAGE);
+  launch(r, r.board + 1);
 }
 
 const char* Game::drawVoyage() const {
-  const auto& r = state_.river;
+  const River& r = state_.river;
   const int me = party_.selfIndex();
-  const Stop here = stop(r);
-  const char* hint = nullptr;
-  switch (here.work) {
-    case PILOT: hint = drawRapids(r, me, state_.beat); break;
-    case GATES: hint = drawLocks(r, me, state_.beat); break;
-    case CARGO: hint = drawCargo(r, me, state_.beat); break;
-    case CHOOSE: hint = choose(r, me, state_.beat, state_.log); break;
-  }
-  char title[24];
-  snprintf(title, sizeof title, "%d %s", std::min<int>(15, r.stage), here.title);
-  const int w = textWidth(title) + 8;
-  roundRect(80 - w / 2, 23, w, 12, INK);
-  textCentered(80, 25, title, SUN);
-  if (!state_.trial.ms) return hint;
-  for (int x : {20, 140}) {
-    circle(x, 81, 11, INK);
-    kit(x, 82 - state_.trial.ms / 150 % 3);
-  }
-  return here.result;
+  return r.board ? riverView(r, me, state_.beat) : riverStory(r, me, save_.job, state_.beat);
 }
 }  // namespace dawn

@@ -121,7 +121,33 @@ void Game::report() {
   maps_ = resets_ = stretched_ = 0;
 }
 
+void Game::stepDone() {
+  if (step_.number && recording())
+    telemetry::emit(svc_, "dawn_step", {P("game", name()), P("mode", tilted_ ? "tilt" : "tap"), P("quest", step_.quest),
+      P("step", step_.number), P("secs", step_.ms / 1000), P("tries", step_.tries), P("job", step_.job)});
+  step_ = {};
+}
+
+// The board or the pile being played. A step ends when its last action lands, not when the party after it is over.
+Game::Step Game::stepNow() const {
+  const River& r = state_.river;
+  const Mine& m = state_.mine;
+  const int me = party_.selfIndex();
+  if (state_.phase == VOYAGE && r.board && !r.arrived()) return {"river", r.job[me] == STEER ? "steer" : "water", r.board, r.tries};
+  if (state_.phase == MINING && !m.card() && m.act != Mine::FREE) return {"mine", me == m.digger() ? "dig" : "prop", m.pile, m.tries};
+  return {};
+}
+
+void Game::stepStats(uint32_t dt) {
+  Step now = stepNow();
+  if (now.number != step_.number) stepDone();
+  if (!now.number) return;
+  now.ms = step_.ms + std::min<uint32_t>(dt, 66);
+  step_ = now;
+}
+
 void Game::finish(const char* result) {
+  stepDone();
   if (!recording()) return;
   report();
   for (int i = 0; i <= ZONES; ++i) controls(i);

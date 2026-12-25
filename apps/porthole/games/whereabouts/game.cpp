@@ -25,6 +25,7 @@ constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks no
 constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a question up is no guess
 constexpr uint32_t SLIDE_MS = 1000;       // of the fingertip along the pull arrow, twice
 constexpr uint32_t IDLE_MS = 15000;       // without a touch: how the globe turns, once more
+constexpr uint32_t SWAY_MS = 60000;       // behind the how-to card, then it rests: the screen may be dark by now
 uint32_t today(uint32_t nowSec) { return nowSec >= CLOCK_SET ? os::dayOf(nowSec) : 0; }   // 0: nobody knows
 constexpr int UP = 100;                   // a found place stands this far above the middle, clear of its card
 
@@ -221,8 +222,8 @@ void Game::spin(uint32_t ms) {   // the globe, by a finger or by itself
   if (moving || globe_.moving() || in_.pressed || in_.released || (in_.down && (in_.x != in_.px || in_.y != in_.py))) stale_ = 2;
 }
 
-void Game::howTo() {   // the globe sways behind the card: it turns
-  if (!globe_.moving()) globe_.go({{globe_.earth().lon() > 10 ? -8.f : 28.f, 20}, 1}, 1600);
+void Game::howTo() {   // the globe sways behind the card: it turns, for a minute
+  if (!globe_.moving() && ms_ - since_ < SWAY_MS) globe_.go({{globe_.earth().lon() > 10 ? -8.f : 28.f, 20}, 1}, 1600);
   if (in_.tap) show(Screen::HUNT);
 }
 

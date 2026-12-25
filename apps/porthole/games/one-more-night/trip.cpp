@@ -74,10 +74,13 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
+Card Trip::street() const {
+  const bool strolling = has(GIFT) || (has(TILE) && !has(WALL));
+  return plus(C::StreetGuide, 3 * at.page + (strolling ? 2 : has(WALL)));
+}
 Card Trip::town() const {
   switch (at.scene) {
-    case S::Lisbon:
-      return plus(C::StreetGuide, 2 * at.page + has(WALL));
+    case S::Lisbon: return street();
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:
@@ -161,6 +164,13 @@ void Trip::resume() {
   do at = depth ? trail[--depth] : Position{at.place, at.place, 0};
   while (overStory(at.scene));
 }
+// The second page of the letter hands over the favour, so a map must not lead past it to the street.
+// Its own button goes on, and once the tiles are done the letter is only read again.
+bool Trip::midLetter() const {
+  if (has(TILE) || at.scene == S::Favor || opened(at)) return false;
+  for (int i = depth - 1; i >= 0; --i) if (opened(trail[i])) return trail[i].scene == S::Favor;
+  return false;
+}
 // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
 void Trip::returnToLisbon() {
   detail = 0;
@@ -186,7 +196,7 @@ void Trip::back() {
 void Trip::travel(Scene place) {
   if (place == S::Madalena) visited |= 1;
   if (place == S::Horta) visited |= 2;
-  if (place == S::Lisbon && !has(LETTER)) return returnToLisbon();
+  if (place == S::Lisbon && (!has(LETTER) || midLetter())) return returnToLisbon();
   Position last = at;
   for (int i = depth - 1; i >= 0 && last.place == place && last.scene != place; --i) last = trail[i];
   const bool street = last.place == place && last.scene == place && last.page;

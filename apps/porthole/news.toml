@@ -272,6 +272,12 @@ text = "Find it on the globe!"
 
 [[news]]
 date = "2026-12-25"
+game = "dawn"
+size = "big"
+text = "Dig out the badger!"
+
+[[news]]
+date = "2026-12-25"
 game = "fifty"
 size = "game"
 text = "Drive the USA!"

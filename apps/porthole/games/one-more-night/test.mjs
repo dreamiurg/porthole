@@ -281,6 +281,21 @@ test('Lisbon on the title globe begins the story, and later returns to the page 
   for (const page of ['menu','globe','atlantic']) follow(next,page);
   travel(next,'lisbon');
   assert.equal(next.scene,'letter');
+  const favor=restore(JSON.stringify(next));
+  follow(favor,'favor');
+  for (const page of ['menu','globe','atlantic','islands']) follow(favor,page);
+  travel(favor,'horta');
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'favor');   // the page the player left, not the street past it
+  const late=restore(JSON.stringify(favor));
+  record(late,'tile');
+  travel(late,'horta');
+  travel(late,'lisbon');
+  assert.equal(late.scene,'lisbon');   // read again after the tiles, it no longer holds the way home
+  travel(favor,'horta');
+  for (const page of ['journal','letter','favor']) follow(favor,page);
+  travel(favor,'lisbon');
+  assert.equal(favor.scene,'lisbon');   // its own button goes on, on an island too
   back(next);
   assert.equal(next.pages.arrival,2);
   back(next);
@@ -390,6 +405,22 @@ test('the tram gives a local lead until the islands matter', () => {
   assert.equal(scenes(trip).tram.options[0][1],'studio');
   record(trip,'tile');
   assert.equal(scenes(trip).tram.options[0][1],'atlantic');
+});
+
+test('the street and the wall say what their buttons do at every step', () => {
+  const trip=start();
+  follow(trip,'favor');
+  travel(trip,'lisbon');
+  const street=()=>{const {hint,options}=scenes(trip).lisbon; return [hint,options[0][1]].join()};
+  assert.equal(street(),'Find the shop,studio');
+  record(trip,'tile');
+  assert.equal(street(),'Where next?,studio');
+  record(trip,'balcony');
+  assert.ok(scenes(trip).harbour.options.some(([label,to])=>label==='Back to town' && to==='@horta'));
+  record(trip,'mural');
+  assert.equal(street(),'Find the shop,report');
+  record(trip,'solved');
+  assert.equal(street(),'Where next?,ending');
 });
 
 test('Back from the town selected on its own map goes straight back to that map', () => {

@@ -122,7 +122,7 @@ function duckSwim({from, to, cells, joins}, tools) {
 // Everyone rests in the nest for a moment before the page turns.
 function duckNest(art, tools) {
   const {at, x, y, duckling} = duckArt;
-  const seats = [[50,304],[84,294],[116,304],[62,366],[92,372],[122,366]].map(([sx,sy],i)=>
+  const seats = [[50,304],[84,294],[116,304],[62,366],[92,372],[118,354]].map(([sx,sy],i)=>
     at(sx,sy,i%3 ? duckling : duckFlip(duckling)));
   tools.svg(art+seats.slice(0,3).join("")+at(x(15),y(15),duckFamily(0,false))+seats.slice(3).join(""));
   tools.caption("Ducklings 6/6","Everyone is home!");
@@ -180,7 +180,7 @@ function duckPuzzle(id, tools) {
   art += `<g class="mother">${at(x(cell),y(cell),duckFamily(found,right))}</g>
     <g class="arrows">${duckArrows(cell, water, button, swim)}</g>`;
   svg(art);
-  caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe or tap. Glide to the end!");
+  caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe Mom to get them!");
   button("Undo",240,410,100,66,()=>{
     if (!route.length) return say("Find the six little ducks.");
     route.pop();

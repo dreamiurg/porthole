@@ -90,6 +90,10 @@ const chapter = {};
   const opened = (id,pages) => !['menu','journal','globe','atlantic','islands'].includes(id) &&
     (id!=='arrival' || pages.arrival>0);
   const inOpening = ({place,scene,trail,pages}) => place==='lisbon' && [...trail,scene].some(id=>opened(id,pages));
+  // The second page of the letter hands over the favour, so a map must not lead past it to the street.
+  // Its own button goes on, and once the tiles are done the letter is only read again.
+  const midLetter = s => !s.clues.includes('tile') && s.scene!=='favor' && [...s.stops,s].filter(p=>p.place==='lisbon')
+    .flatMap(p=>[...p.trail,p.scene].filter(id=>opened(id,p.pages))).at(-1)==='favor';
   // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
   function returnToLisbon(s) {
     while (s.place!=='lisbon' || !opened(s.scene,s.pages)) {
@@ -102,7 +106,7 @@ const chapter = {};
   }
   function travel(s,id) {
     if (!s.visited.includes(id)) s.visited.push(id);
-    if (id==='lisbon' && !s.clues.includes('letter')) return returnToLisbon(s);
+    if (id==='lisbon' && (!s.clues.includes('letter') || midLetter(s))) return returnToLisbon(s);
     const street = s.place === id && s.pages[id];
     // Keep the route back, never a second copy of discoveries or puzzle state.
     const {place,scene,trail,pages}=s;
@@ -229,6 +233,7 @@ const chapter = {};
   // A street option can name an object in the scene and a short label for it.
   function lisbonScenes(s) {
     const has = id => s.clues.includes(id);
+    const strolling = has('solved') || (has('tile') && !has('mural'));
     const conclude = has('solved') ? 'ending' : has('mural') ? 'report' : 'studio';
     return {
       photo: {
@@ -241,8 +246,9 @@ const chapter = {};
         options:has('tile') ? [['Open the map','atlantic'],['Dad’s diary','diary']] : [['Read Dad’s diary','diary']],
       },
       lisbon: {
-        art:'alfama:0', portrait:'map', title:'Lisbon · Alfama', hint:'Find the shop',
-        body:has('mural') ? '“Let’s show Inês our photos. Remember the whale sign?”'
+        art:'alfama:0', portrait:'map', title:'Lisbon · Alfama', hint:strolling ? 'Where next?' : 'Find the shop',
+        body:strolling ? '“We know this street now! The shop, the café or the tram?”'
+          : has('mural') ? '“Let’s show Inês our photos. Remember the whale sign?”'
           : '“See the whale sign beside the open blue doors? That’s Inês’s tile shop.”',
         options:[['Tile workshop',conclude,'door','Tile shop'],['Café','cafe','cafe'],['Tram to the river','tram','tram','Ride tram']],
       },
@@ -357,7 +363,7 @@ const chapter = {};
         body:has('mural') ? '“It took all day! I’ll send Inês a picture of our wall. Tomorrow’s the party!”'
           : has('balcony') ? '“Sailors paint this wall for luck. Let’s paint Dad’s whale so they can find her here.”' : early,
         options:has('mural') ? [['Fly back to Lisbon','@lisbon'],['Stay in Horta','@horta']] :
-          has('balcony') ? [['Paint the whale','paint'],['Go up the hill','@horta']] : [['Go up the hill','@horta']],
+          has('balcony') ? [['Paint the whale','paint'],['Back to town','@horta']] : [['Back to town','@horta']],
       },
       paint: {
         art:'marina:0', title:'Paint the whale', options:[['Paint a section','+paint']],
@@ -405,8 +411,8 @@ const chapter = {};
       },
       islands: {
         title:'Two islands',
-        body:s.clues.includes('tile') ? 'Try either port. The ferry goes from Madalena to Horta.' :
-          'Faial and Pico face each other across the water. Tap a port to visit.',
+        body:s.clues.includes('tile') ? 'Try either place. The ferry goes from Madalena to Horta.' :
+          'Faial and Pico face each other across the water. Tap a place to visit.',
         options:[['Travel to Horta','@horta'],['Travel to Madalena','@madalena'],['Atlantic route','atlantic']],
       },
     };
