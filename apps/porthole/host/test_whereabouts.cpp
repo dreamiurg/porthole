@@ -51,8 +51,10 @@ static void taps() {
   const int austria = id("Austria");
   const uint8_t at = mapOf(austria), de = mapOf(id("Germany")), it = mapOf(id("Italy"));
   Round r = asking(austria);
-  const Near crowd[] = {{at, 0}, {de, 9}, {it, 26}};
-  CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.zoomed() && r.misses() == 0);   // right on it, and still not judged
+  const Near on[] = {{at, 0}, {de, 9}, {it, 26}}, crowd[] = {{at, 9}, {de, 0}, {it, 26}};   // right on it, and beside it
+  Round lucky = r;
+  CHECK(lucky.tap(on, 3) == Verdict::FOUND && !lucky.zoomed());   // however crowded it is
+  CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.zoomed() && r.misses() == 0);   // not judged yet
   r.zoomOut();
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::ZOOM);
   const Near far[] = {{de, 0}, {at, 13}, {it, 20}}, close[] = {{de, 0}, {at, 12}, {it, 20}};

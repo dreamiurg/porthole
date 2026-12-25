@@ -300,6 +300,7 @@ static void away(Kid& k) {   // the countries of a flag question turned out of s
   k.have = false;
   k.enter();
   k.tap(view::MENU[1]); k.wait(1500);
+  for (int n = 0; n < 20 && k.r().now().way != Way::FLAG_ON_MAP; n++) { k.back(); k.tap(view::MENU[1]); k.wait(1500); }
   const Question q = k.r().now();
   CHECK(q.way == Way::FLAG_ON_MAP);
   auto all = [&] { bool in = true; for (int p : q.choice) in = in && k.g.globe().earth().spot(PLACES[p].lon, PLACES[p].lat).front; return in; };

@@ -183,7 +183,7 @@ Verdict Round::tap(const Near* near, int n, float off) {
   const int crowd = (int)std::count_if(near, near + n, [](const Near& c) { return c.px <= CROWD_PX; });
   int px = 255;
   for (int i = 0; i < n; i++) if (near[i].country == PLACES[now().place].map) px = std::min<int>(px, near[i].px);
-  if (crowd >= CROWD && !zoomed_ && misses_ < 2 && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
+  if (px && crowd >= CROWD && !zoomed_ && misses_ < 2 && off <= REGION) { zoomed_ = true; return Verdict::ZOOM; }
   if (px <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX)) return Verdict::FOUND;
   if (misses_ < 255) misses_++;
   if (misses_ == 1) return Verdict::NUDGE;

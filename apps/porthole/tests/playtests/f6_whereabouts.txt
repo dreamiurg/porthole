@@ -206,8 +206,6 @@ dbg show
 wait 1000
 tap 80 80
 wait 700
-tap 80 80
-wait 700
 wait 1300
 expect-screen where_fact
 tap 80 147
@@ -265,8 +263,6 @@ dbg show
 wait 1000
 tap 80 80
 wait 700
-tap 80 80
-wait 700
 wait 1300
 expect-screen where_fact
 tap 80 147
@@ -277,15 +273,46 @@ snap where_trip_done
 tap 80 12
 wait 600
 expect-screen where_menu
+tap 48 64
+wait 1500
+dbg show
+wait 1200
+tap 80 12
+wait 600
+expect-screen where_menu
+tap 48 64
+wait 1500
+dbg show
+wait 1200
+tap 80 12
+wait 600
+expect-screen where_menu
+tap 48 64
+wait 1500
+dbg show
+wait 1200
+tap 90 86
+wait 1000
+expect zoomed=1
+ui-check where_zoom
+snap where_zoom
+tap 80 146
+wait 900
+expect zoomed=0
+expect misses=0
+ui-check where_zoomed_out
+tap 80 12
+wait 600
+expect-screen where_menu
 # a wrong flag dims, says whose it was and leaves the rest to pick from
 tap 112 64
 wait 1300
-tap 41 36
+tap 21 55
 wait 1600
 tap 80 147
 wait 1300
 expect way=2
-tap 42 126
+tap 118 126
 wait 300
 expect misses=1
 expect-screen where_hunt

@@ -53,10 +53,12 @@ the only difference between a first-try find and any other.
 
 ## Small fingers, small countries
 
-- **Crowded places zoom.** If three or more named places lie within 26 px of a tap, the tap is not judged: the globe
-  zooms four times around it and the kid picks there. A ZOOM OUT button at the bottom goes back.
-  Only near the answer, within 12 degrees, so the place stays on the glass: further off the tap is wrong whichever
-  country it hit, so it is a plain miss.
+- **A tap right on the asked place always counts**, at once, however crowded the spot and whatever the size of the
+  place. A zoom is for telling neighbours apart, never for confirming a right answer.
+- **Crowded places zoom, near the answer.** Otherwise, if three or more named places lie within 26 px of a tap, and the
+  tap is within 12 degrees of the asked place, the tap is not judged: the globe zooms four times around it and the kid
+  picks there. A ZOOM OUT button at the bottom goes back. 12 degrees keeps the place on the glass after the zoom.
+  Further off, the tap is an ordinary miss (playtest feedback).
   A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
   tap (12 px when zoomed). The kid has to know where Austria is, not hit it exactly.
