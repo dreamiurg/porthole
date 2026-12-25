@@ -172,26 +172,40 @@ void swims() {
   CHECK(duckSwimMs(s) == 520);
 }
 
-// The ducklings she has found stay close around her, in every place she can rest and on the round glass.
+// Each duckling she has found swims in its own place around her, also on the way, inside the round glass.
 void family() {
-  bool near = true;
-  for (int cell : {2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19}) for (int right : {0, 32}) {
-    island::NorthMapSave s;
-    s.flock[0] = cell | right | 62 << 6;   // all but the one at 19
+  constexpr int seats[][2] = {{32, 22}, {2, 26}, {-30, 23}, {32, -20}, {6, -21}, {-28, -27}};
+  auto together = [&](int cx, int cy, bool right) {
+    bool seen = true;
+    for (auto [dx, dy] : seats) {
+      int gold = 0;
+      for (int y = -8; y < 8; ++y) for (int x = -8; x < 8; ++x)
+        gold += pixels[(cy + dy + y) * 480 + cx + (right ? -dx : dx) + x] == rgb888_to_565(0xffcf45);
+      seen &= gold > 12;
+    }
+    for (int y = 0; y < 480; ++y) for (int x = 0; x < 480; ++x)
+      seen &= pixels[y * 480 + x] == 0x1234 || gfx565::inCircle(x, y);
+    return seen;
+  };
+  island::NorthMapSave s;
+  for (int cell : {2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19}) for (int right : {0, 32}) {
+    s.flock[0] = cell | right | 63 << 6;
     gfx565::clear(0x1234);
     drawNorthMap(s, true, 0, false);
-    const int cx = 84 + cell % 5 * 78, cy = 132 + cell / 5 * 68;
-    int gold = 0;
-    for (int y = 90; y < 480; ++y) for (int x = 0; x < 480; ++x) {
-      if (pixels[y * 480 + x] == 0x1234) continue;
-      near &= gfx565::inCircle(x, y);
-      if (abs(x - 396) < 20 && abs(y - 336) < 20) continue;
-      near &= abs(x - cx) < 60 && abs(y - cy) < 56;
-      gold += pixels[y * 480 + x] == rgb888_to_565(0xffcf45);
-    }
-    CHECK(gold > 400);
+    CHECK(together(84 + cell % 5 * 78, 132 + cell / 5 * 68, right));
   }
-  CHECK(near);
+  s.flock[1] = 17 | 63 << 6;
+  s.flock[0] = 19 | 32 | 63 << 6;
+  gfx565::clear(0x1234);
+  drawNorthMap(s, true, 0, false, duckSwimMs(s) / 2);
+  CHECK(together(318, 336, true));
+  for (int right : {0, 32}) {   // The first one trails behind her, whichever way she faces.
+    island::NorthMapSave one;
+    one.flock[0] = 12 | right | 1 << 6;
+    gfx565::clear(0x1234);
+    drawNorthMap(one, true, 0, false);
+    CHECK((pixels[290 * 480 + 240 + (right ? -32 : 32)] != 0x1234) && pixels[290 * 480 + 240 + (right ? 32 : -32)] == 0x1234);
+  }
 }
 
 void road() {

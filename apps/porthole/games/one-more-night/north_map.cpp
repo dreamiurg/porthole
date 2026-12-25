@@ -1,5 +1,6 @@
 // Native moving parts for the Iceland postcards. Positions match north/maps.js and north/ducks.js.
 #include "north_map.h"
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include "gfx565.h"
@@ -210,7 +211,7 @@ void drawNest() {
 
 // The mother with the ducklings she has found close around her, on their way or at rest between the arrows.
 void drawMother(const NorthMapSave& s, int found, bool lit, int left) {
-  constexpr int seats[][2] = {{32, 22}, {2, 26}, {-30, 23}, {32, -20}, {4, -27}, {-28, -27}};
+  constexpr int seats[][2] = {{32, 22}, {2, 26}, {-30, 23}, {32, -20}, {6, -21}, {-28, -27}};
   const int cell = s.flock[0] & 31, from = s.flock[1] & 31, total = left ? duckSwimMs(s) : 1;
   const int cx = x(cell) + (x(from) - x(cell)) * left / total, cy = y(cell) + (y(from) - y(cell)) * left / total;
   const bool right = s.flock[0] & 32;

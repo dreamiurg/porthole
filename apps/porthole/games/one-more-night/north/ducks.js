@@ -84,7 +84,7 @@ function duckArrows(cell, water, button, swim) {
 const duckFlip = art => `<g transform="scale(-1 1)">${art}</g>`;
 // The mother with the ducklings she has found close around her.
 function duckFamily(found, right) {
-  const seats = [[32,22],[2,26],[-30,23],[32,-20],[4,-27],[-28,-27]].slice(0,found)
+  const seats = [[32,22],[2,26],[-30,23],[32,-20],[6,-21],[-28,-27]].slice(0,found)
     .map(([sx,sy])=>duckArt.at(sx,sy,duckArt.duckling));
   const art = seats.slice(3).join("")+duckArt.mother+seats.slice(0,3).join("");
   return duckArt.ripple+(right ? duckFlip(art) : art);
@@ -177,8 +177,8 @@ function duckPuzzle(id, tools) {
     duckSwim({from, to:last(), cells, joins}, tools);
   }
 
-  art += `<g class="arrows">${duckArrows(cell, water, button, swim)}</g>
-    <g class="mother">${at(x(cell),y(cell),duckFamily(found,right))}</g>`;
+  art += `<g class="mother">${at(x(cell),y(cell),duckFamily(found,right))}</g>
+    <g class="arrows">${duckArrows(cell, water, button, swim)}</g>`;
   svg(art);
   caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe or tap. Glide to the end!");
   button("Undo",240,410,100,66,()=>{
