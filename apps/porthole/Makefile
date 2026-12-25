@@ -101,6 +101,7 @@ test_invisible_life_SRC := $(OS_SRC) $(wildcard games/invisible-life/*.cpp)
 test_times_cards_SRC := $(OS_SRC) $(wildcard games/times-cards/*.cpp)
 test_kiwi_SRC := $(OS_SRC) $(wildcard games/kiwi/*.cpp)
 test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
+test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
 test_island_install_SRC := os/island_install.cpp os/asset_pack.cpp os/asset_reader.cpp
@@ -330,6 +331,8 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) tools/launcher_icons.py --check
 	$(PY) tools/pumpkin_goldens.py
 	$(PY) games/pumpkin-hide-seek/tools/gpt_art.py --check
+	$(PY) games/whereabouts/tools/content.py --check
+	$(PY) games/whereabouts/tools/flags.py --check
 	$(PY) games/pets-club/tools/check_content.py
 	$(PY) games/pets-club/tools/check_books_uk.py
 	$(PY) games/pets-club/tools/check_learn.py
