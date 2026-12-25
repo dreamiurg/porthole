@@ -169,6 +169,10 @@ quick pulls at most bring the place into the ring.
 On a third build the same player copied the arrow with quick pulls in 20 questions: each reached the ring in 1 to 4
 pulls, mostly 2. Nothing was worse, and nothing above minor was left.
 
+A code review then found that a tap on the right place was ignored where the hint's words covered it. On the final build
+(`b5a3bd5a0555`) the player tapped five right places through the words, and all five counted; three wrong ones under
+words cost nothing. Whose flag?, a trip and the passport after a restart worked. No blocker, major or new minor.
+
 ## Left as it is
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
