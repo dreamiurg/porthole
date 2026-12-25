@@ -79,6 +79,7 @@ constexpr Tile<13, 16> BABY(
 // Standing at (x, foot), waving at the house.
 void baby(int x, int foot, int beat) {
   const int up = beat / 220 % 2;
+  roundRect(x - 9, foot - 6, 6, 4, BARK);  // a flat tail
   blit(BABY.sprite(), x - 6, foot - 16);
   for (int i = 0; i < 4; ++i) {
     rect(x + 4 + i, foot - 7 - i - up * i / 2, 3, 3, BARK);
@@ -96,10 +97,10 @@ void ripples(int x, int y, int beat) {
 }
 
 void face(int x, int y, bool here = true) {
-  const int line = here ? BARK : MOLE;
+  const int line = here ? BARK : WOOD;
   for (int d : {-3, 1}) rect(x + d, y - 4, 3, 3, line);
   roundRect(x - 4, y - 3, 9, 8, line);
-  rect(x - 3, y - 2, 7, 6, here ? OAK : WATER);
+  rect(x - 3, y - 2, 7, 6, here ? RUSSET : OAK);
   if (!here) return;
   rect(x - 2, y + 1, 5, 2, PATH);
   for (int d : {-2, 2}) pixel(x + d, y - 1, INK);
@@ -108,7 +109,7 @@ void face(int x, int y, bool here = true) {
 
 // Three places, one for each baby. The empty ones wait.
 void count(int kits) {
-  for (int i = 0; i < 3; ++i) face(37 + i * 12, 24, i < kits);
+  for (int i = 0; i < 3; ++i) face(68 + i * 12, 152, i < kits);
 }
 
 void boat(int x, int water, int kits, int beat) {
@@ -194,6 +195,7 @@ void fall(int x, int top, int foot, int beat) {
   rect(x, top, 24, foot - top, WATER);
   for (int i = 0; i < 6; ++i)
     for (int y = top + (beat / 40 + i * 7) % 14; y < foot - 6; y += 14) rect(x + 1 + i * 4, y, 1, 6, FOAM);
+  for (int i = 0; i < 4; ++i) circle(x + 4 + i * 5, top, 1 + (beat / 170 + i) % 2, MILK);
   for (int i = 0; i < 5; ++i) circle(x + 2 + i * 5, foot, 2 + (beat / 150 + i) % 2, MILK);
 }
 
@@ -222,8 +224,8 @@ void scenery(const River& r, int beat) {
 }
 
 // A board that holds the river back: slide it up and the water behind it rises. (x, y) is the corner of a 47x21 view.
-void sluice(int x, int y, int lift) {
-  rect(x, y, 47, 21, FOAM);
+void sluice(int x, int y, int lift, bool lit = true) {
+  rect(x, y, 47, 21, lit ? FOAM : ASH);
   rect(x, y + 16 - lift, 24, 5 + lift, WATER);
   hline(x, y + 16 - lift, 24, MILK);
   rect(x + 24, y + 18, 23, 3, WATER);
@@ -245,8 +247,8 @@ void gate(const River& r, bool mine, int beat) {
   const bool glow = mine && r.board == 1 && !r.high && !r.tries && r.at == r.to;
   if (glow) roundRect(52 - beat / 260 % 2, 103 - beat / 260 % 2, 57 + 2 * (beat / 260 % 2), 30, SUN);
   roundRect(54, 105, 53, 27, INK);
-  roundRect(56, 107, 49, 23, mine ? MILK : ASH);
-  sluice(57, 108, r.tide / 10);
+  if (mine) roundRect(56, 107, 49, 23, MILK);
+  sluice(57, 108, r.tide / 10, mine);
   if (mine) handle(57, 108, r.high);
 }
 
@@ -261,16 +263,27 @@ void crew(const River& r, int me, int beat) {
   }
 }
 
+// The new home's landing stage, beside the ring and just above the water.
+void jetty(int x, int bed, int water) {
+  for (int d : {19, 38}) rect(x + d, water - 4, 3, bed - water + 2, BARK);
+  roundRect(x + 16, water - 6, 29, 5, BARK);
+  rect(x + 17, water - 5, 27, 3, OAK);
+  hline(x + 17, water - 5, 27, PATH);
+  for (int step = 0; step < 4; ++step) rect(x + 34 + step * 2, water - 9 - step * 4, 8, 2, OAK);
+}
+
 void waiting(const River& r, int beat) {
   if (r.board == BOARDS) {
     const auto p = reach(r).pools[2];
     const int y = waterline(r, p.bed);
     for (int x : {121, 137}) blit(PARENT.sprite(), x - 10, p.bed - 54 - (beat / 420 + x / 16) % 2, x > 130);
     if (r.arrived()) {
+      jetty(p.x, p.bed, y);
       for (int i = 0; i < 3; ++i) baby(66 + 16 * i, p.bed - 31 - (beat / 260 + i) % 3, beat + i * 90);
       token(7, 82, 34 + beat / 240 % 2);
       return;
     }
+    jetty(p.x, p.bed, y);
     const int grow = beat / 300 % 2;
     for (int d : {-1, 1}) {
       rect(p.x + d * (15 + grow) - 1, y - 4, 3, 9, POPPY);
@@ -287,32 +300,38 @@ void waiting(const River& r, int beat) {
 
 const char* bumped(const River& r) {
   if (r.shut == BOTH && r.at == 2) return "No way through!";
-  return r.bump == SAND ? "Stuck on sand!" : "Roof hit bridge!";
+  return r.bump == SAND ? "Stuck on sand!" : "Roof too high!";
+}
+
+// What the house meets next: nothing once the water is right for it.
+Block next(const River& r) {
+  for (const Link& k : reach(r).links)
+    if (k.a == r.at && k.b > k.a) return k.block == (r.high ? SAND : BRIDGE) ? OPEN : k.block;
+  return OPEN;
 }
 
 const char* steerWords(const River& r) {
   if (r.shut == BOTH && r.at < 3) return r.at == 1 ? "Another way?" : "No way through!";
   if (r.board == BOARDS) return "Park the house!";
-  return r.board == 3 && r.at == 1 ? "Which way?" : "Tap the river";
+  if (r.board == 3 && r.at == 1) return "Which way?";
+  return r.bump && next(r) ? "Watch the water" : "Tap the river";
 }
 
+// Name what is in the way, never what to do about it.
 const char* waterWords(const River& r) {
   if (r.board == BOARDS) return "Nearly home!";
   if (r.board == 1 && !r.high) return "Tap the gate";
-  if (r.board == 3 && r.at == 1) return "Which way?";
-  // Name what is in the way, never what to do about it.
-  constexpr const char* what[] = {"All clear!", "Sand ahead!", "Bridge ahead!", "Sand and bridge!"};
-  for (const Link& k : reach(r).links) if (k.a == r.at && k.b > k.a) return what[k.block];
-  return what[OPEN];
+  if (r.board == 3 && r.at == 1) return "Pal picks a way";
+  constexpr const char* what[] = {"All clear!", "Sand ahead!", "Bridge ahead!", "Sand + bridge!"};
+  return what[next(r)];
 }
 
 const char* words(const River& r, bool steering, int beat) {
   constexpr const char* got[] = {"1 baby beaver!", "2 baby beavers!", "3 baby beavers!", "Home at last!"};
-  if (r.home() && beat / 1200 % 2) return "Tap to go";
+  if (r.home() && beat / 1200 % 2) return "Tap to go back";
   if (r.arrived()) return got[r.board - 1];
-  if (r.bump) return bumped(r);
-  if (r.at != r.to) return "Here we go!";
-  if (r.board == 3 && r.kits() == 3) return got[2];
+  if (r.at != r.to) return r.bump ? bumped(r) : "Here we go!";
+  if (r.at == reach(r).baby && r.ms < 2000) return got[r.board - 1];
   return steering ? steerWords(r) : waterWords(r);
 }
 
@@ -375,12 +394,12 @@ const char* riverStory(const River& r, int me, Job last, int beat) {
     hline(p.x - 12, p.y - 1, 21, RUSSET);
     circle(p.x + 9, p.y, 2, PATH);
   }
-  blit(PARENT.sprite(), 22, 36 - beat / 420 % 2);
-  for (int i = 0; i < 3; ++i) baby(58 + i * 17, 59, beat + i * 130);
+  for (int x : {18, 34}) blit(PARENT.sprite(), x, 36 - (beat / 420 + x / 16) % 2, x > 20);
+  for (int x : {76, 107, 140}) baby(x, 59, beat + x * 9);
   boat(116 + beat / 300 % 4, 74, 0, beat);
   for (int i = 0; i < 3; ++i) hline(88 + (i * 7 + beat / 40) % 14, 77 + i * 3, 7, MILK);
   rect(0, 90, W, H - 90, SHADE);
-  constexpr const char* story[] = {"The beavers' house", "is floating away!", "Bring them all home."};
+  constexpr const char* story[] = {"The beavers' house", "is floating away!", "Pick up the 3 babies."};
   for (int i = 0; i < 3; ++i) textCentered(80, 95 + 11 * i, story[i], MILK);
   return "Tap to go";
 }
@@ -423,8 +442,10 @@ const char* riverView(const River& r, int me, int beat) {
   }
   for (const Link& k : reach(r).links) if (k.block & BRIDGE) bridgeFront(k.x, reach(r).pools[k.a].bed);
   if (knock) bits(r, h);
-  if (!r.arrived() || r.board < BOARDS) count(r.kits());
-  gate(r, !steering, beat);
+  if (!r.arrived() || r.board < BOARDS) {
+    count(r.kits());
+    gate(r, !steering, beat);
+  }
   crew(r, me, beat);
   return words(r, steering, beat);
 }

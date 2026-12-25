@@ -673,6 +673,7 @@ static void riverRules() {
   assert(voyage(3, "4").at == 4 && voyage(3, "41").at == 4);  // nothing floats back up a fall
   assert(voyage(3, "23W3145W6").kits() == 3);
   assert(voyage(3, "4W5W6W7").arrived());
+  assert(voyage(3, "4W5W65").at == 6 && voyage(3, "4W5W65").kits() == 3);  // nobody aboard is put back
   assert(voyage(4, "2").arrived() && voyage(4, "2").kits() == 3);
 
 }

@@ -97,7 +97,7 @@ void launch(River& r, int board) {
   r.bump = OPEN;
   r.high = reach(r).high;
   r.tide = r.high ? 100 : 0;
-  r.ms = 0;
+  r.ms = MOVE_MS / 3;  // already coming into view
 }
 
 static void turnGate(River& r, Touch tap) {
@@ -106,14 +106,20 @@ static void turnGate(River& r, Touch tap) {
   if (r.at == r.to) r.bump = OPEN;
 }
 
-// The nearest pool that touches this one, and never back up a fall. Around the house itself means stay.
+// Never back up a fall, nor back to where a baby beaver already aboard was still waiting.
+static bool sails(const River& r, int pool) {
+  const Reach& map = reach(r);
+  return between(r, r.at, pool) && map.pools[pool].bed >= map.pools[r.at].bed && (r.at < map.baby || pool > r.at);
+}
+
+// The nearest pool that touches this one. Around the house itself means stay.
 static void steerTo(River& r, Touch tap) {
   if (r.at != r.to || tap.y < 28 || tap.y > 112) return;
   const auto& p = reach(r).pools;
   const auto far = [&](int i) { return abs(tap.x - p[i].x) + abs(tap.y - (p[i].bed - 14)); };
   int best = r.at;
   for (int i = 1; i <= reach(r).last; ++i)
-    if (between(r, r.at, i) && p[i].bed >= p[r.at].bed && far(i) < far(best)) best = i;
+    if (sails(r, i) && far(i) < far(best)) best = i;
   if (best == r.at) return;
   r.to = best;
   r.bump = OPEN;
@@ -130,14 +136,14 @@ void riverTap(River& r, Touch tap) {
 
 bool drift(River& r, uint32_t dt) {
   if (!touching(r) || r.bump) {
-    const int step = std::max(1u, dt / TIDE_MS);
+    const int step = std::max<uint32_t>(1, dt / TIDE_MS);
     r.tide = r.high ? std::min(100, r.tide + step) : std::max(0, r.tide - step);
   }
   if (r.arrived()) {
     r.ms = std::min<uint32_t>(HOME_MS, r.ms + dt);
     return r.board < BOARDS && r.ms >= LOOK_MS;
   }
-  if (r.at == r.to) return false;
+  if (r.at == r.to) { r.ms = std::min<uint32_t>(LOOK_MS, r.ms + dt); return false; }
   if (!r.bump) { sail(r, dt); return false; }
   r.ms += dt;
   if (r.ms < BUMP_MS) return false;

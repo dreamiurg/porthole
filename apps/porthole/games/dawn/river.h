@@ -33,7 +33,7 @@ struct River {
 };
 
 struct Pool { int16_t x, bed; };
-struct Link { uint8_t a, b; Block block; int16_t x; };
+struct Link { uint8_t a, b; Block block = OPEN; int16_t x = 0; };
 struct Reach {
   Pool pools[8];
   Link links[8];
