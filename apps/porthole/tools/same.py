@@ -62,7 +62,8 @@ def base_app(rev):
 
 def monkeys(app):
     """A fixed-seed monkey per game: three visits, held three ways, the last after a day away."""
-    folders = [*app.glob("games/*/"), *app.glob("addons/*/")]
+    playable = (app / "games/apps.h").read_text()  # a folder outside it has rules or art, but no game yet
+    folders = [f for f in (*app.glob("games/*/"), *app.glob("addons/*/")) if f'"{f.relative_to(app).as_posix()}/' in playable]
     names = {}
     for folder in folders:
         found = {n for f in folder.glob("*.h") for n in re.findall(r'\bname\(\) const override \{ return "([^"]+)"', f.read_text())}

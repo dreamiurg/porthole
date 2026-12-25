@@ -19,7 +19,7 @@ constexpr int numberOf(std::string_view name) {
   return 0;
 }
 constexpr int PORTUGAL_ID = numberOf("Portugal"), ICELAND_ID = numberOf("Iceland");
-static_assert(PORTUGAL_ID && ICELAND_ID);
+static_assert(PORTUGAL_ID != 0 && ICELAND_ID != 0);
 constexpr uint16_t INK = rgb888_to_565(0x0b1926), CREAM = rgb888_to_565(0xfff3cf);
 constexpr uint16_t GOLD = rgb888_to_565(0xffd06b), MINT = rgb888_to_565(0x81ebd2);
 constexpr uint16_t PICKED = rgb888_to_565(0xf68455);
