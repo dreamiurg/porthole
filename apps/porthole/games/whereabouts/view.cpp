@@ -32,6 +32,10 @@ const uint16_t* unpacked(int place) {   // three stay, so a band of flags over a
   flags->place[i] = (int8_t)place;
   return flags->px[i];
 }
+int foot(int w, int r) {   // how low a box so wide may reach: its corners stay 12 px inside the glass
+  const float side = (float)std::max(0, w / 2 - r), in = 228.f - r;
+  return 240 + std::min(226, r + (int)sqrtf(in * in - side * side));
+}
 void lay(const Box& b) { ground::mark(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }   // the globe comes back under it next frame
 void sheet(int top) {   // a cream card that fills the bottom of the glass
   lay({0, top - 5, 480, 480});
@@ -50,20 +54,26 @@ void keepFlags(Flags& f) { flags = &f; }
 
 Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
-  const int w = std::min(font::textWidth(*f, text), maxW), h = font::textHeight(*f, text, w + 1, 0);
-  cy -= std::max(0, h - 48) / 2;   // more than two lines grow upward
-  const Box b = {240 - w / 2 - 20, cy - h / 2 - 7, 240 + w / 2 + 20, cy + h / 2 + 7};
+  int w = std::min(font::textWidth(*f, text), maxW);
+  const int h = font::textHeight(*f, text, w + 1, 0), tall = h / 2 + 5, r = std::min(21, tall);
+  while (h > f->lineHeight && font::textHeight(*f, text, w - 9, 0) == h) w -= 10;   // as narrow as its lines allow: it reaches lower
+  if (cy == FOOT) cy = foot(w + 28, r) - tall;
+  const Box b = {240 - w / 2 - 14, cy - tall, 240 + w / 2 + 14, cy + tall};
   lay(b);
-  canvas::roundBox(b, 21, NAVY);
+  canvas::roundBox(b, r, NAVY);
   font::textBox({f, (int16_t)(w + 1), 0, 0, Align::CENTER}, text, 240 - w / 2, cy - h / 2 + 2, ink);
   return b;
 }
 
 void button(const Label& l, const Box& b, bool down) {
+  const int sink = down ? 3 : 0;   // as ui::drawButton: an outline, a line of light, and a ledge it sinks onto
+  const Box face = {b.x0 + 3, b.y0 + 3 + sink, b.x1 - 3, b.y1 - 9 + sink};
   lay(b);
-  const int sink = canvas::raised(b, 22, {NAVY, WHITE, l.fill}, down);
+  canvas::roundBox({b.x0, b.y0 + sink, b.x1, b.y1 - sink}, 22, NAVY);
+  canvas::roundBox(face, 19, WHITE);
+  canvas::roundBox({face.x0, face.y0 + 3, face.x1, face.y1}, 19, l.fill);
   const font::Font& f = font::textWidth(FONT34, l.text) <= wide(b) - 24 ? FONT34 : FONT24;
-  line(f, l.text, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 1 + sink, NAVY);
+  line(f, l.text, (b.x0 + b.x1) / 2, (face.y0 + face.y1) / 2 + 1, NAVY);
 }
 
 void flag(int place, int cx, int cy, int w, bool dim) {
@@ -121,15 +131,16 @@ void dots(int done) {
   canvas::roundBox(DOTS, 11, NAVY);
   for (int i = 0; i < STOPS; i++) {
     const int x = 240 + (i - STOPS / 2) * 18;
-    gfx565::circle(x, 460, 5, i < done ? SUN : SLATE);
+    gfx565::circle(x, 452, 5, i < done ? SUN : SLATE);
   }
 }
 
 void whoseFlag(int place) {
   lay(WHOSE);
   canvas::roundBox(WHOSE, 16, NAVY);
-  flag(place, 240, 118, 96);
-  line(FONT24, "Whose flag?", 240, 170, SUN);
+  flag(place, 196, 111, 80);
+  line(FONT24, "Whose", 286, 99, SUN);
+  line(FONT24, "flag?", 286, 123, SUN);
 }
 
 void band(const Question& q, const Round& r, int down, const char* title) {
@@ -154,7 +165,7 @@ void factCard(const Stamp& s, const Label& next, bool down) {
 }
 
 void clueCard(const Question& q, int clue, int down) {
-  pill("Mystery place", MINT, 100);
+  pill("Mystery place", MINT, ASK);
   lay({52, 142, 428, 296});
   canvas::roundBox({52, 142, 428, 296}, 22, NAVY);
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
@@ -171,7 +182,7 @@ void cover(const Save& s) {
   lay({60, 130, 450, 400});
   char text[24];
   snprintf(text, sizeof text, "%d of %d places", count(s.found), N_PLACES);
-  pill("My passport", SUN, 100);
+  pill("My passport", SUN, ASK);
   line(FONT34, text, 240, 150, WHITE);
   int y = 186;
   for (int c = 0; c < (int)(sizeof CONTINENTS / sizeof *CONTINENTS); c++, y += 34) {
@@ -248,7 +259,7 @@ void dot(const Spot& at, int radius) {
 }
 
 void done(const char* title, bool trip, const Stamp* stamps, int down) {
-  pill(title, SUN, 104);
+  pill(title, SUN, ASK);
   for (int i = 0; i < STOPS && !trip; i++) {   // 3 over 2; a trip shows its line instead
     const int row = i / 3, n = row ? STOPS - 3 : 3;
     stamp(stamps[i].place, 240 + (2 * (i % 3) - n + 1) * 56, 186 + row * 92, 66, stamps[i].gold);
@@ -260,7 +271,7 @@ void done(const char* title, bool trip, const Stamp* stamps, int down) {
 void pages(bool onward, int down) {
   auto turn = [](const Box& b, int way, bool sunk) {
     button({"", CREAM}, b, sunk);
-    const int x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2 - 1 + (sunk ? 4 : 0);
+    const int x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2 - 2 + (sunk ? 3 : 0);
     const int tip[] = {x - way * 10, y - 16, x + way * 14, y, x - way * 10, y + 16};
     canvas::poly(tip, 3, NAVY);
   };

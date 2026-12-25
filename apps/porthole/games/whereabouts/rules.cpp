@@ -75,7 +75,7 @@ uint32_t roll(uint32_t& seed) {
 
 // Their middle first, then a little off it, until each stands clear of the flag above, the words below and the edge.
 View lookAtAll(const uint8_t (&three)[3], bool* fits) {
-  constexpr int INSIDE = 205, FLAG_HALF = 72, FLAG_FOOT = 186, GAP = 28, WORDS_HALF = 150, WORDS_TOP = 378;   // px
+  constexpr int INSIDE = 205, FLAG_HALF = 96, FLAG_FOOT = 147, GAP = 28, WORDS_HALF = 130, WORDS_TOP = 392;   // px
   Vec sum = {};
   for (int i : three) { const Vec v = vec(i); sum.x += v.x; sum.y += v.y; sum.z += v.z; }
   const auto [lon, lat] = middleOf(sum);
@@ -188,7 +188,9 @@ int Round::gap(const Near* near, int n) const {
   return px;
 }
 
-bool Round::on(const Near* near, int n) const { return gap(near, n) <= (zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX); }
+bool Round::on(const Near* near, int n) const {   // well inside another place is that place, not one near by
+  return gap(near, n) <= (zoomed_ || (under(near, n) && !glowing()) ? NEAR_ZOOMED_PX : NEAR_PX);
+}
 
 Verdict Round::tap(const Near* near, int n, float off) {
   if (over() || !hunting_) return Verdict::NOTHING;
