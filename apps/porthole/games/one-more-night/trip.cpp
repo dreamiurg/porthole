@@ -158,6 +158,10 @@ void Trip::returnToLisbon() {
   at = {S::Arrival, S::Lisbon, 1};
   depth = 0;
 }
+void Trip::oneMadalena() {
+  if (at.scene == S::Madalena) at.page = 0;
+  for (int i = 0; i < depth; ++i) if (trail[i].scene == S::Madalena) trail[i].page = 0;
+}
 void Trip::back() {
   detail = 0;
   const auto prior = depth ? trail[depth - 1] : Position{};

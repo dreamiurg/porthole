@@ -126,7 +126,7 @@ void Game::enter(const AppEnter& e) {
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
     // Older saves could rest on a second page here that a new player no longer has.
-    if (save_.trip.at.scene == Scene::Madalena && !save_.trip.has(Trip::TILE)) save_.trip.at.page = 0;
+    if (!save_.trip.has(Trip::TILE)) save_.trip.oneMadalena();
     break;
   }
   overlay_ = Card::Count;
@@ -299,11 +299,16 @@ void Game::miss() {
   stats_.note(Action::Miss);
   if (album_.hasHints()) { stats_.note(Action::Hint); hint_ = ms_; }
 }
+// The goal button turned the globe and now names the place: a double tap must not press that too.
+void Game::globeSpun(const Input& in) {
+  stats_.note(Action::Spin);
+  if (in.tap) remember(in, K::None, NEW_PAGE);
+}
 void Game::spin(const Input& in) {
   switch (globe_.update(in, ms_)) {
     case Globe::PORTUGAL: t().go(S::Atlantic); transition("choose"); break;
     case Globe::INSPECT: stats_.note(Action::Inspect); break;
-    case Globe::SPIN: stats_.note(Action::Spin); break;
+    case Globe::SPIN: globeSpun(in); break;
     case Globe::MISS: miss(); break;
     default: break;
   }

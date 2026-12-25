@@ -45,7 +45,10 @@ function northGlobe(ui) {
   const iceland = omnLand.names.indexOf("Iceland");
   const {destination, start, marker} = northGlobeMarkers(view);
   const {goal, name} = globeWords(view, () => {
-    if (!destination.hidden) return win();
+    const here = !destination.hidden;
+    if (here) win();
+    return here;
+  }, () => {
     halt();
     touched = true;
     turn(-16,59);

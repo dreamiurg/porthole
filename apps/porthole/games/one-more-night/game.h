@@ -35,6 +35,7 @@ struct Trip {
   void travel(Scene town);
   void resume();
   void back();
+  void oneMadalena();   // its second page is gone until the tile
   void solved();
   bool contains(Scene scene) const;
  private:
@@ -138,6 +139,7 @@ class Game final : public App {
   void switchTrip(Command cmd);
   void miss();
   void play(const Input&);
+  void globeSpun(const Input&);
   void spin(const Input&);
   void retry(const Input&);
   void hold(const Input& in);

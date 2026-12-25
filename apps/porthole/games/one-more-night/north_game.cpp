@@ -162,7 +162,7 @@ bool Game::northMap(const Input& in) {
 void Game::northPlay(const Input& in) {
   if (card_ == C::N_globe) {
     const auto event = globe_.update(in, ms_);
-    if (event == Globe::SPIN) stats_.note(Action::Spin);
+    if (event == Globe::SPIN) globeSpun(in);
     if (event == Globe::INSPECT) stats_.note(Action::Inspect);
     if (event == Globe::MISS) miss();
     if (event != Globe::ICELAND) return;

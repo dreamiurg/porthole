@@ -1248,6 +1248,30 @@ void oldMadalena() {
   c.open(&s);
   CHECK(!strcmp(c.game.screenName(), "madalena.0"));
   c.game.leave();
+
+  s.trip.go(S::Harbour);
+  CHECK(s.trip.trail[s.trip.depth - 1].page == 1);
+  seal(s);
+  c.open(&s);
+  c.press(Cmd::Back);   // from the ferry
+  CHECK(!strcmp(c.game.screenName(), "madalena.0"));
+  c.game.leave();
+}
+
+// The goal turns the globe to the place and then names it: a double tap does only the first.
+void globeDoubleTap() {
+  auto s = northAt(C::N_globe);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.tap(80, 14);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14, 150);
+  c.tap(80, 14, 150);
+  CHECK(!strcmp(c.game.screenName(), "nglobe.0"));
+  c.tap(80, 14);
+  CHECK(strcmp(c.game.screenName(), "nglobe.0"));
+  c.game.leave();
 }
 
 void northDoubleTap() {
@@ -1587,6 +1611,7 @@ int main() {
   returnHome(console);
   detour();
   oldMadalena();
+  globeDoubleTap();
   northDoubleTap();
   northCrossing();
   northRoad();

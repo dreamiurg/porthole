@@ -169,13 +169,12 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   turning_ = caught_ = touched_ = dragged_ = tapped_ = false;
   held_ = Held::NONE;
   ms_ = touchAt_ = 0;
-  glide_.stop();
   turn(-11, 21);
   startLon_ = earth_.lon();
   startLat_ = earth_.lat();
   return true;
 }
-void Globe::close() { earth_.close(); paint_.reset(); }
+void Globe::close() { earth_.close(); paint_.reset(); glide_.stop(); }
 
 void Globe::turn(float lon, float lat) {
   earth_.turn(lon, lat);
