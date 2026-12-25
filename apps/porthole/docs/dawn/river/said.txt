@@ -1,0 +1,67 @@
+What each pair said aloud, with the console clock in seconds. Every name is an invented persona.
+The clock moves only while a player acts, so the gaps are not real waiting times.
+
+
+First pair: Pim, 7, steers; Oki, 9, has the water
+14.6  Pim: I found Dawn! It is fox and mole!
+22.1  Pim: Come on, it needs a friend!
+27.4  Oki: Press Tap! Not Tilt!
+34.0  Oki: I am Mole! I press the bell!
+39.3  Oki: Press bell, then River trip!
+46.2  Pim: I want to drive the house!
+55.1  Oki: Fine, you drive. I am the water boss!
+57.4  Oki: Water is up! Drive over the bump!
+69.0  Pim: I got a baby beaver!
+76.3  Pim: Bonk! Make the water go down!
+78.6  Oki: Water down! Go under the bridge!
+92.2  Pim: The baby is down there! Slide down!
+98.0  Pim: Wee! Water up now! There's a bump!
+100.3  Oki: Water up! Stop before the bridge!
+108.1  Pim: Down now! Bridge!
+110.4  Oki: Down! Go go go!
+120.2  Pim: Got the baby! Water up again!
+122.5  Oki: Up again! Over the bump!
+131.3  Pim: All three babies!
+140.1  Pim: Yay, they are home!
+144.1  Oki: We saved them! I did the water!
+
+Second pair: Tam, 8, steers; Nia, 6, has the water
+27.7  Nia: Press the river one
+56.4  Nia: Water up! Go!
+80.1  Nia: Go under!
+98.0  Tam: Water up please
+99.0  Nia: Go straight! There's the baby!
+108.1  Tam: Now water down
+119.7  Tam: Up again
+124.0  Nia: Yay! All the babies!
+
+Third pair: Juno, 6, steers; Kai, 9, has the water
+15.9  Juno: I found Dawn! Tap the fox and mole!
+26.4  Juno: The bell is broken! Are you there?
+36.0  Kai: I'm the mole! Press the bell up top!
+41.3  Kai: Pick River trip!
+53.3  Juno: Yay, I am the fox! Ding ding!
+58.9  Juno: Oh no, the baby bears' little house!
+63.8  Juno: I want the little house!
+66.1  Kai: I'm doing the water thing!
+70.4  Kai: Whoa, I made the water go up! Go!
+78.7  Juno: It's going! Hi baby!
+85.0  Juno: I got a baby! He's in the house!
+92.8  Juno: Bonk! The bridge is in my way!
+101.7  Kai: Water's down, go under!
+102.7  Juno: Whee! It fits now!
+111.3  Juno: Two babies! One more!
+115.3  Juno: Whoa, waterfalls!
+122.4  Kai: Go down the waterfall! Top's blocked!
+123.4  Juno: Stuck on the sand! More water!
+131.7  Kai: Now the bridge bonks. Go back, waterfall!
+134.7  Juno: Okay! Splash down the waterfall!
+142.3  Juno: Wheee! Down we go!
+146.6  Juno: Bridge! Make the water go down!
+158.9  Kai: Go go, under it!
+159.9  Juno: Yes! Under the bridge!
+164.2  Juno: All three babies! Now water up, sand!
+172.0  Kai: Water's up! Go!
+178.3  Juno: We did it! Babies, go home!
+182.8  Juno: It's mommy and daddy!
+187.1  Juno: They're hugging! We got a bell!

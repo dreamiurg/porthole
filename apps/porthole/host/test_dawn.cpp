@@ -670,6 +670,9 @@ static void riverRules() {
   assert(voyage(3, "4W5W6W7").arrived());
   assert(voyage(3, "4W5W65").at == 6 && voyage(3, "4W5W65").kits() == 3);  // nobody aboard is put back
   assert(voyage(4, "2").arrived() && voyage(4, "2").kits() == 3);
+}
+
+static void riverTaps() {
   // A tap on the sand or the bridge itself is a try too.
   for (int board = 1; board <= 3; ++board) {
     const River start = voyage(board, board == 3 ? "2" : "");
@@ -679,6 +682,12 @@ static void riverRules() {
       riverTap(r, {0, k.x, reach(r).pools[k.a].bed - 10});
       assert(r.to == k.b);
     }
+  }
+  // At the fork the baby beaver is down the fall, on the bank of the lower channel.
+  for (int y : {58, 65, 73}) {
+    River fork = voyage(3, "");
+    riverTap(fork, {0, 115, y});
+    assert(fork.to == 4);
   }
 }
 
@@ -782,6 +791,7 @@ static void riverSteps() {
 
 int main() {
   riverRules();
+  riverTaps();
   riverTurns();
   riverMarks();
   Pair(false).oldBooks();

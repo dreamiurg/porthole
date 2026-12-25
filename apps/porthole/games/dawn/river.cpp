@@ -115,6 +115,9 @@ static bool sails(const River& r, int pool) {
 static void steerTo(River& r, Touch tap) {
   if (r.at != r.to || tap.y < 28 || tap.y > 112) return;
   const auto& p = reach(r).pools;
+  // The baby beaver on the bank means the water below it.
+  const Pool kit = p[reach(r).baby];
+  if (abs(tap.x - kit.x - 8) < 14 && abs(tap.y - kit.bed + 39) < 14) tap = {tap.seat, kit.x, kit.bed - 14};
   const auto far = [&](int i) { return abs(tap.x - p[i].x) + abs(tap.y - (p[i].bed - 14)); };
   const Pool here = p[r.at];
   const auto toward = [&](Pool a) { return (tap.x - here.x) * (a.x - here.x) + (tap.y + 14 - here.bed) * (a.bed - here.bed) > 0; };

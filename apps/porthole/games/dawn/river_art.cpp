@@ -390,7 +390,7 @@ const char* riverStory(const River& r, int me, Job last, int beat) {
   boat(116 + beat / 300 % 4, 74, 0, beat);
   for (int i = 0; i < 3; ++i) hline(88 + (i * 7 + beat / 40) % 14, 77 + i * 3, 7, MILK);
   rect(0, 90, W, H - 90, SHADE);
-  constexpr const char* story[] = {"The beavers' house", "is floating away!", "Pick up the 3 babies."};
+  constexpr const char* story[] = {"The beavers' house", "is floating away!", "Pick up 3 babies."};
   for (int i = 0; i < 3; ++i) textCentered(80, 95 + 11 * i, story[i], MILK);
   return "Tap to go";
 }
