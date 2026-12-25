@@ -162,7 +162,7 @@ int edgeWidth(const char* text) {
 Globe::Globe() = default;
 Globe::~Globe() = default;
 
-bool Globe::reset(const pt_services* svc, bool iceland) {
+bool Globe::reset(const pt_services* svc, bool iceland, bool found) {
   close();
   paint_.reset(new (std::nothrow) Paint(iceland));
   if (!paint_ || !earth_.open(svc, *paint_)) return false;
@@ -171,7 +171,7 @@ bool Globe::reset(const pt_services* svc, bool iceland) {
   held_ = Held::NONE;
   slid_ = 0;
   ms_ = touchAt_ = 0;
-  turn(-11, 21);
+  found ? turn(-16, 59) : turn(-11, 21);
   startLon_ = earth_.lon();
   startLat_ = earth_.lat();
   return true;

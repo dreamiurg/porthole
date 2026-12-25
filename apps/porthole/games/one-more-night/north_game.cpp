@@ -35,7 +35,7 @@ void Game::loadNorth(bool forward) {
   skips_ = false;
   hint_ = ms_ - 1000;
   globe_.close();
-  failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(svc_, true));
+  failed_ = !album_.load(card_) || (card_ == C::N_globe && !globe_.reset(svc_, true, n.far > n.at));
   if (failed_) { media_ = album_.status(); return; }
   full_ = false;
   preview_ = forward && !album_.late() && album_.extra();

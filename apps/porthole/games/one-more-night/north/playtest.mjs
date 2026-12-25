@@ -218,6 +218,13 @@ try {
       }
     }
     if(id==='ducks')await duckNest();
+    if(id==='towns'){  // Before Akureyri, Back opens the finished page, not "You've done this part".
+      await tap('Back');
+      await page.getByText('Where do we meet Jón?').waitFor();
+      await tap('Back');
+      await tap('Iceland');
+      await tap('Akureyri');
+    }
     if(id==='group'){
       await tap('Back');
       await tap('Try again');
