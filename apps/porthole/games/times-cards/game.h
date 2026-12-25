@@ -36,6 +36,7 @@ class Game final : public App {
   // "slow": the known facts of 6x, 8x and 9x answered slowly last half (a fast round on offer)
   void debugCmd(const char* cmd) override;
   const Save& save() const { return save_; }
+  const Round& round() const { return round_; }
 
   enum Page : uint8_t { P_HOME, P_ASK, P_ANSWER, P_DONE, P_STATS, P_COUNT };   // P_STATS: the grown-ups' page
 
@@ -59,7 +60,8 @@ class Game final : public App {
   int paid_ = 0;          // the stars the last finished round paid, bonuses included
   bool home_ = false, dirty_ = false;
   uint8_t warmup_ = 0;   // AppEnter::warmup: a round of this many cards, then QUIZ_OVER (the shell goes back to its game)
-  uint8_t recent_[WARMUP_APART] = {};   // the last warm-ups' cards (deck.h, noteShort), kept from one to the next
+  Sitting sittings_[MAX_PROFILES];   // by profile: kids who take turns between rounds each keep theirs
+  Sitting* sitting_ = sittings_;     // the one playing
   bool keep_ = false;   // a deck is stored that this build cannot read: it is left as it is until the kid answers a card
   // The answer page: its card (the round moves on as soon as the kid picks), its "k of 8", the four answers, the right
   // one's place, the kid's pick (-1 none yet) and when the page gives way to the next card.

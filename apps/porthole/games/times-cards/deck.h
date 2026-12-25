@@ -19,16 +19,17 @@
 // to midnight), as a kid plays once or twice a day: box 1 waits a half, box 2 a day, then 4, 7, 14, 30 and 60 days. A
 // card still being learned also moves up on Easy any time it is met again after enough of a gap: box 1 in a later
 // half, box 2 on a later day (after a night's sleep). So a fact is known after Easy on two separate days. Hard keeps
-// its box and brings it back the next half; Wrong puts it back in box 1. Both come back later in the same round too.
+// its box and brings it back the next half; Wrong puts it back in box 1, and the card comes back later in the round.
 // A known card answered before it was due never moves up: only a remembered card earns a longer wait.
 //
 // The step (a staircase, -2..+2) sets what the round deals, card by card: two fast right answers in a row move it up,
-// a wrong one moves it down, a slow right one starts the count again. That aims at about 85% right. -2 deals known
+// a wrong one moves it down, a slow right one starts the count again (but counts like a fast one below 0). That aims at about 85% right. -2 deals known
 // facts (easy wins), -1 due and still-learning facts only, 0 a new fact about one card in three, +1 every other card,
 // and +2 probes the next unseen table: its hardest facts (x6, x7, x8) first, and three fast right answers on them in
 // a row mark the whole table known (a jump; due again over the next few days, so a lucky guess is soon found). The step
 // carries to the kid's next session, at most +1. Due cards take at most half a round, so a long break never makes a
-// round all review. At most WORKING_SET facts are being learned at once.
+// round all review. At most WORKING_SET facts are being learned at once; one right RESTS_AFTER times this sitting, at any
+// speed, makes room for a new one until it is due.
 //
 // The deck's level is the first table from the last level up not fully known: it is what the home page shows, and
 // reaching a new one is the "Next up" moment. It only moves up: a known fact missed again is learned again, the level stays.
@@ -72,15 +73,15 @@ constexpr int DIVS = (TABLES - 1) * FACTS;   // n / d for divisors 2..10 and quo
 constexpr int ALL = CARDS + DIVS;
 constexpr int LOWEST_TABLE = 2;          // where the youngest start: every card of 1x has a 1 in it
 constexpr int DIV_FROM_LEVEL = 4;        // division joins once 2x and 3x are known (a third-grade standard)
-constexpr int ROUND = 8;                 // cards in a round (before missed and slow ones come back)
+constexpr int ROUND = 8;                 // cards in a round (before missed ones come back)
 constexpr int NEW_PER_ROUND = 4;         // at most this many never-seen cards in one round (a jump's probe aside)
 constexpr int WORKING_SET = 6;           // at most this many facts being learned (shown, below MASTER_BOX) at once
 constexpr int DUE_MOST = ROUND / 2;      // due cards take at most this many of a round's places
 constexpr int AGAIN_AFTER = 3;           // a Wrong card comes back after this many others...
-constexpr int SLOW_AFTER = 5;            // ...a Hard one (right, but slow) after this many...
-constexpr int WARMUP_APART = WORKING_SET - 1;   // a warm-up's card comes back after this many others: every fact being learned gets its turn
 constexpr int AGAIN_MAX = 1;             // ...at most this many times a round
 constexpr int AGAIN_ROOM = 5;            // and a round grows by at most this many put-back cards
+constexpr int WARMUP_APART = WORKING_SET - 1;   // a warm-up's card comes back after this many others: every fact being learned gets its turn
+constexpr int RESTS_AFTER = 3;           // right answers to a fact in one sitting before it makes room for a new one
 constexpr int OPTIONS = 4;               // answers offered for each card
 constexpr int STEP_MIN = -2, STEP_MAX = 2, STEP_CARRY = 1;   // the staircase; a session starts at most at STEP_CARRY
 constexpr int STEP_UP = 2;               // fast right answers in a row that move the step up (2 up, 1 down: ~85% right)
@@ -310,11 +311,13 @@ inline int known(const Save& s, int table) {   // facts of `table` known
 inline int levelOf(const Save& s) { int t = 1; while (t < TABLES && known(s, t) == FACTS) t++; return t; }
 inline bool allKnown(const Save& s) { return s.level == TABLES && known(s, TABLES) == FACTS; }
 enum Grade : uint8_t { EASY, HARD, WRONG };
-inline int learningOf(const Save& s, bool division) {   // facts of one kind shown and not yet known
+template <class Skip>
+inline int learningOf(const Save& s, bool division, Skip skip) {   // facts of one kind shown, not yet known, not skip(card)
   int k = 0;
-  for (int c = division ? CARDS : 0; c < (division ? ALL : CARDS); c++) k += s.boxOf(c) && !isKnown(s, c);
+  for (int c = division ? CARDS : 0; c < (division ? ALL : CARDS); c++) k += s.boxOf(c) && !isKnown(s, c) && !skip(c);
   return k;
 }
+inline int learningOf(const Save& s, bool division) { return learningOf(s, division, [](int) { return false; }); }
 inline int learning(const Save& s) { return learningOf(s, false) + learningOf(s, true); }
 
 // ---- the kid's usual time, and the grade it gives a right answer
@@ -352,8 +355,8 @@ inline void noteTime(Save& s, int card, uint32_t ms) {
 }
 
 // ---- the step
-inline void noteStep(Save& s, Grade g) {
-  if (g == HARD) { s.streak = 0; return; }
+inline void noteStep(Save& s, Grade g) {   // a slow right answer lifts a kid only back to 0: a new fact now and then
+  if (g == HARD && s.step >= 0) { s.streak = 0; return; }
   if (g == WRONG) { s.streak = 0; if (s.step > STEP_MIN) s.step--; return; }
   if (++s.streak < STEP_UP) return;
   s.streak = 0;
@@ -460,9 +463,14 @@ inline bool jump(Save& s, int card, int32_t now) {
 }
 
 // ---- a round, dealt a card at a time
+// What this sitting has asked, kept outside the save: a restart only asks a little more of the same facts.
+struct Sitting {
+  uint8_t recent[WARMUP_APART] = {};   // the last warm-ups' cards; zeros are none: card 0 is 1 x 1, never dealt
+  uint8_t right[ALL] = {};             // by card: right answers in the half-day it was last seen, since its last miss
+};
 struct Round {
   uint8_t card[MAX_QUEUE] = {};   // the cards dealt so far, in order; card[at] is the one up now
-  bool redo[MAX_QUEUE] = {};    // by place: a missed or slow card come back, not counted in "k of base"
+  bool redo[MAX_QUEUE] = {};    // by place: a missed card come back, not counted in "k of base"
   uint8_t again[ALL] = {};      // times each card was put back this round
   bool used[ALL] = {};          // dealt this round
   uint8_t back[AGAIN_ROOM] = {}, backAt[AGAIN_ROOM] = {};   // cards put back, and the place each comes back at
@@ -479,10 +487,15 @@ struct Round {
   uint16_t was = 0;            // the best before it, in tenths of a second (0: none)
   uint32_t took = 0;           // the round's time: each card's, from showing to the pick
   bool done() const { return at >= n; }
+  Sitting* sitting = nullptr;   // what this sitting has asked before the round, if anyone keeps it
   int current() const { return card[at]; }
   int number() const { int k = 0; for (int i = 0; i <= at && i < n; i++) k += !redo[i]; return k; }   // k of base
 };
 
+// Right RESTS_AFTER times this sitting, at any speed: enough of it until it is due, so it leaves its place to another.
+inline bool rests(const Round& r, const Save& s, int card, int32_t now) {
+  return r.sitting && r.sitting->right[card] >= RESTS_AFTER && !isDue(s, card, now);
+}
 // The best card that may be dealt and was not yet this round, by `better` (better(c, -1): c qualifies), or -1.
 template <class Better>
 inline int best(const Round& r, Better better) {
@@ -509,9 +522,11 @@ inline int nextDivision(const Save& s, const bool* taken) {
 // A never-shown fact, if the round and the working set have room: a division whenever the divisions being learned are
 // fewer than half the multiplications (about a third of the set), else the next multiplication; either, when the
 // other kind has none left. A half share slowed the tables by half in simulation; a third keeps most of their pace.
-inline int newCard(const Round& r, const Save& s) {
-  if (r.news >= NEW_PER_ROUND || learning(s) >= WORKING_SET) return -1;
-  int c = learningOf(s, true) * 2 < learningOf(s, false) ? nextDivision(s, r.used) : -1;
+inline int newCard(const Round& r, const Save& s, int32_t now) {
+  auto skip = [&](int c) { return rests(r, s, c, now); };
+  const int times = learningOf(s, false, skip), divisions = learningOf(s, true, skip);
+  if (r.news >= NEW_PER_ROUND || times + divisions >= WORKING_SET) return -1;
+  int c = divisions * 2 < times ? nextDivision(s, r.used) : -1;
   if (c < 0) c = nextTimes(s, r.used);
   return c < 0 ? nextDivision(s, r.used) : c;
 }
@@ -520,8 +535,8 @@ inline int dueCard(const Round& r, const Save& s, int32_t now) {   // oldest due
     return isDue(s, a, now) && (b < 0 || s.dueOf(a) < s.dueOf(b) || (s.dueOf(a) == s.dueOf(b) && s.boxOf(a) < s.boxOf(b)));
   });
 }
-inline int learningCard(const Round& r, const Save& s, int32_t now) {   // least known first, then the longest unseen
-  auto key = [&](int c) { return s.boxOf(c) * 2 + (s.seenOf(c) == (uint16_t)now); };
+inline int learningCard(const Round& r, const Save& s, int32_t now) {   // resting last; least known first, then the longest unseen
+  auto key = [&](int c) { return (rests(r, s, c, now) ? 2 * MAX_BOX : 0) + s.boxOf(c) * 2 + (s.seenOf(c) == (uint16_t)now); };
   return best(r, [&](int a, int b) {
     return s.boxOf(a) && s.boxOf(a) < MASTER_BOX && (b < 0 || key(a) < key(b) || (key(a) == key(b) && s.dueOf(a) < s.dueOf(b)));
   });
@@ -538,19 +553,19 @@ inline bool wantsNew(const Round& r, int step) {   // +2 every card, +1 every ot
   const uint32_t at = r.before + (uint32_t)r.dealt;
   return step >= 2 || (step == 1 && at % 2 == 1) || (step == 0 && at % 3 == 2);
 }
-inline int freshCard(Round& r, const Save& s) {   // at +2 a probe, else a new fact; counted as new
+inline int freshCard(Round& r, const Save& s, int32_t now) {   // at +2 a probe, else a new fact; counted as new
   int c = s.step >= 2 ? probeCard(s) : -1;
-  if (c < 0 || r.used[c]) c = newCard(r, s);
+  if (c < 0 || r.used[c]) c = newCard(r, s, now);
   if (c >= 0) r.news++;
   return c;
 }
 inline int choose(Round& r, const Save& s, int32_t now) {
   int c = s.step <= -2 ? easyWin(r, s, now) : -1;
-  if (c < 0 && wantsNew(r, s.step)) c = freshCard(r, s);
+  if (c < 0 && wantsNew(r, s.step)) c = freshCard(r, s, now);
   if (c < 0 && r.dues < DUE_MOST && (c = dueCard(r, s, now)) >= 0) r.dues++;
   if (c < 0) c = learningCard(r, s, now);
   if (c < 0) c = easyWin(r, s, now);
-  if (c < 0 && (s.step >= 0 || !r.dealt) && (c = newCard(r, s)) >= 0) r.news++;   // below 0, the same facts again first
+  if (c < 0 && (s.step >= 0 || !r.dealt) && (c = newCard(r, s, now)) >= 0) r.news++;   // below 0, the same facts again first
   return c;
 }
 // Nothing left to deal: the round's facts go round again, but those put back, which have their second look, and not the
@@ -581,26 +596,24 @@ inline void next(Round& r, const Save& s, int32_t now) {
   r.card[r.n] = r.back[k]; r.redo[r.n++] = true;
   r.back[k] = r.back[--r.backs]; r.backAt[k] = r.backAt[r.backs];
 }
-inline void build(Round& r, const Save& s, int32_t now) {
+inline void build(Round& r, const Save& s, int32_t now, Sitting* sitting = nullptr) {
   r = Round{};
+  r.sitting = sitting;
   next(r, s, now);
 }
 // The warm-up between another game's rounds (AppEnter::warmup): n cards dealt as a round's are, none put back; a
 // missed one stays up until it is right, so it is over after n right answers. The rhythm of new facts runs on from one
 // warm-up to the next, over all the kid's cards: counted inside a round of one card, no warm-up would ever bring one
-// but at +2. `recent`: the last warm-ups' cards (noteShort), not dealt again yet while there is any other; without it
-// the least known fact would come up every time until the next half-day.
-inline void noteShort(uint8_t (&recent)[WARMUP_APART], int card) {   // zeros are none: card 0 is 1 x 1, never dealt
-  memmove(recent + 1, recent, WARMUP_APART - 1);
-  recent[0] = (uint8_t)card;
-}
-inline void buildShort(Round& r, const Save& s, int32_t now, int n, const uint8_t (&recent)[WARMUP_APART]) {
+// but at +2. The sitting's last warm-ups' cards are not dealt again yet while there is any other; without it the least
+// known fact would come up every time until the next half-day.
+inline void buildShort(Round& r, const Save& s, int32_t now, int n, Sitting& sitting) {
   r = Round{};
+  r.sitting = &sitting;
   r.base = n < ROUND ? n : ROUND;
   r.strict = true;
   r.before = s.answers;
   const int base = r.base;
-  for (uint8_t c : recent) r.used[c] = s.seenOf(c) == (uint16_t)now;   // by the next half-day it may be due
+  for (uint8_t c : sitting.recent) r.used[c] = s.seenOf(c) == (uint16_t)now;   // by the next half-day it may be due
   next(r, s, now);
   if (!r.done()) return;
   memset(r.used, 0, sizeof r.used);   // nothing else to deal
@@ -624,8 +637,9 @@ inline bool offersFast(const Save& s) {
   return slow >= FAST_FROM && pool >= FAST_ROUND;
 }
 // FAST_ROUND cards: the slow facts first, then other known ones, each kind in an order drawn from seed.
-inline void buildFast(Round& r, const Save& s, uint32_t seed) {
+inline void buildFast(Round& r, const Save& s, uint32_t seed, Sitting* sitting = nullptr) {
   r = Round{};
+  r.sitting = sitting;
   r.fast = true; r.was = s.bestFast;
   uint32_t key[CARDS], x = seed | 1;
   for (int c = 0; c < CARDS; c++) key[c] = (slowFact(s, c) ? 0 : 1u << 31) | nextRand(x) >> 1;
@@ -644,15 +658,15 @@ inline bool noteFast(Save& s, uint32_t ms) {
   s.bestFast = tenths;
   return true;
 }
-// Counts the grade, and puts a missed or slow card back a few cards on (once, while the round has room).
+// Counts the grade, and puts a missed card back a few cards on (once, while the round has room).
 inline void putBack(Round& r, int c, Grade g) {
   (g == EASY ? r.easy : g == HARD ? r.hard : r.wrong)++;
-  if (g == EASY || r.fast || r.strict || r.again[c] >= AGAIN_MAX || r.puts >= AGAIN_ROOM) return;
+  if (g != WRONG || r.fast || r.strict || r.again[c] >= AGAIN_MAX || r.puts >= AGAIN_ROOM) return;
   r.again[c]++; r.puts++;
-  r.back[r.backs] = (uint8_t)c; r.backAt[r.backs++] = (uint8_t)(r.at + 1 + (g == WRONG ? AGAIN_AFTER : SLOW_AFTER));
+  r.back[r.backs] = (uint8_t)c; r.backAt[r.backs++] = (uint8_t)(r.at + 1 + AGAIN_AFTER);
 }
 // The kid's answer to the round's current card, picked `ms` after it showed: graded by the deck (gradeOf), counted,
-// put back if missed or slow, and the next card dealt; a fast round's last answer keeps its time. Returns the grade.
+// put back if missed, and the next card dealt; a fast round's last answer keeps its time. Returns the grade.
 // What an answer to card c tells the deck before it is graded: a probe's miss, the kid's step, right share and time.
 // Returns whether c was the probe.
 inline bool noteAnswer(Save& s, int c, Grade g, bool redo, uint32_t ms) {
@@ -662,10 +676,23 @@ inline bool noteAnswer(Save& s, int c, Grade g, bool redo, uint32_t ms) {
   if (!redo && g != WRONG && s.boxOf(c) >= MASTER_BOX) noteTime(s, c, ms);
   return probe;
 }
+// Before the grade, which stamps the half-day. A warm-up's card asked again at once shows its answer was just read.
+inline void noteSitting(const Round& r, const Save& s, bool right, int32_t now) {
+  if (!r.sitting) return;
+  const int c = r.current();
+  uint8_t& n = r.sitting->right[c];
+  if (!right || s.seenOf(c) != (uint16_t)now) n = 0;
+  if (right && n < RESTS_AFTER && !(r.strict && r.redo[r.at])) n++;
+  if (!right || !r.strict) return;
+  uint8_t* recent = r.sitting->recent;
+  memmove(recent + 1, recent, WARMUP_APART - 1);
+  recent[0] = (uint8_t)c;
+}
 inline Grade answer(Round& r, Save& s, bool right, uint32_t ms, int32_t now) {
   const int c = r.current();
   const Grade g = gradeOf(s, c, right, ms);
   const bool probe = noteAnswer(s, c, g, r.redo[r.at] || (r.second && s.boxOf(c)), ms);
+  noteSitting(r, s, right, now);
   if (grade(s, c, g, now)) r.leveledUp = true;
   if (r.strict && r.redo[r.at]) s.answers--;   // asked again, but one card: the rhythm of new facts counts cards
   if (probe && g == EASY && jump(s, c, now)) { r.jumped = true; r.leveledUp |= newLevel(s); }

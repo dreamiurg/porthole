@@ -73,6 +73,7 @@ void Game::enter(const AppEnter& e) {
   book_ = e.book ? e.book : &own_;
   news_ = e.news;
   save_ = Save{};
+  sitting_ = &sittings_[e.who->id % MAX_PROFILES];
   bool loaded = false;
   // Only this kid's deck. One this build cannot read (a newer build's after a rollback, or damaged) starts a fresh
   // deck on screen, but opening the game must not be what wipes it from storage: nothing is written until the kid
@@ -93,7 +94,7 @@ void Game::enter(const AppEnter& e) {
   picked_ = -1;
   warmup_ = e.warmup;
   if (!warmup_) { if (e.demo) deal(false); else go(P_HOME); return; }   // demo mode: the first card, no deck page
-  buildShort(round_, save_, half(), warmup_, recent_);
+  buildShort(round_, save_, half(), warmup_, *sitting_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_HOME : P_ASK);   // nothing to deal: over at once (quizState)
 }
@@ -111,8 +112,8 @@ void Game::go(Page p) {
 }
 
 void Game::deal(bool fast) {
-  if (fast) buildFast(round_, save_, ms_ * 2654435761u ^ save_.answers);
-  else build(round_, save_, half());
+  if (fast) buildFast(round_, save_, ms_ * 2654435761u ^ save_.answers, sitting_);
+  else build(round_, save_, half(), sitting_);
   pay_ = skills::start(*book_, now_);
   go(round_.done() ? P_DONE : P_ASK);
 }
@@ -148,7 +149,6 @@ void Game::pick(int i) {
   const uint32_t ms = ms_ - askedMs_;
   const Grade g = answer(round_, save_, i == right_, ms, half());
   tell(face_, g, faceRedo_, ms);
-  if (warmup_ && i == right_) noteShort(recent_, face_);
   // The engine's rating and pay: a fact's difficulty is its table, give or take its size (x2, x5, squares are easier,
   // 6..9 pairs and divisions harder). The deck's own Easy and Hard say quick or slow.
   const int beta = (isDiv(face_) ? divisorOf(face_) - 1 : tableOf(face_) - 1) * skills::LEVEL + (int)lroundf((sizeOf(face_) - 1) * 200);

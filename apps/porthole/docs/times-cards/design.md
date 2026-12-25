@@ -18,6 +18,9 @@ Times tables a few minutes a day. The learning research and the choice of mechan
 
 ## What comes next
 
+- **A slow right answer is right.** It never comes back as "One more try". Two in a row end the easy spell after a
+  miss, and three to the same fact in one sitting make room for a new one. Before this, a kid who took their time saw
+  the same six facts for as long as they played.
 - **A missed card comes back in a few cards, then the next half-day.** Half-days, because kids play twice a day and a
   whole day was too long for a new fact.
 - **Known takes fast answers on two separate days.** Cramming in one sitting does not count.
