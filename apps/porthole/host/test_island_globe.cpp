@@ -101,12 +101,6 @@ void ducks() {
   CHECK(!swim(396, 200) && !swim(162, 200) && !swim(162, 268) && !swim(84, 268));
   drawNorthMap(s, true, 1200, false);
   CHECK(swim(84, 336) && s.valid() && ducksHome(s));
-  gfx565::clear(0x1234);
-  drawNorthMap(s, true, 0, false);
-  bool inside = true;
-  for (int y = 0; y < 480; ++y) for (int x = 0; x < 480; ++x)
-    inside &= pixels[y * 480 + x] == 0x1234 || gfx565::inCircle(x, y);
-  CHECK(inside);   // The nest fits on the round glass.
   s.reset(true);
   CHECK(s.flock[0] == 9 && !s.flock[1]);
   s.flock[0] = 4;
@@ -144,6 +138,17 @@ void duckSwipes() {
     last = swipe(*p == 'R' ? 20 : *p == 'L' ? -20 : 0, *p == 'D' ? 20 : *p == 'U' ? -20 : 0);
   }
   CHECK(last == MapMove::Won && s.valid());
+}
+
+void nest() {
+  island::NorthMapSave s;
+  s.flock[0] = 15 | 63 << 6;
+  gfx565::clear(0x1234);
+  drawNorthMap(s, true, 0, false);
+  bool inside = true;
+  for (int y = 0; y < 480; ++y) for (int x = 0; x < 480; ++x)
+    inside &= pixels[y * 480 + x] == 0x1234 || gfx565::inCircle(x, y);
+  CHECK(inside);   // The nest fits on the round glass.
 }
 
 // She passes the ducklings one by one, about half a second for the longest lane.
@@ -220,6 +225,7 @@ int main() {
   iceland();
   ducks();
   duckSwipes();
+  nest();
   swims();
   road();
   labels();

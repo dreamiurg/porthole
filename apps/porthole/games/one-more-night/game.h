@@ -110,6 +110,7 @@ class Game final : public App {
   bool northMap(const Input&);
   bool duckShow(const Input&);
   void turnPage(const Input&);
+  void drawNorthPlay(uint32_t elapsed) const;
   void drawNorth() const;
   Command pressed_ = Command::None, lastKey_ = Command::None;
   bool replay_ = false, home_ = false, dirty_ = false, urgent_ = false;

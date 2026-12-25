@@ -199,9 +199,19 @@ void drawNest() {
   centered("Everyone is home!", 50, PAPER);
 }
 
+// The mother on her way, or at rest between the arrows.
+void drawMother(const NorthMapSave& s, bool lit, uint32_t swum) {
+  const int cell = s.flock[0] & 31, from = s.flock[1] & 31;
+  const int total = duckSwimMs(s), left = swum < uint32_t(total) ? total - int(swum) : 0;
+  duck(x(cell) + (left ? (x(from) - x(cell)) * left / total : 0),
+       y(cell) + (left ? (y(from) - y(cell)) * left / total : 0), true, s.flock[0] & 32);
+  if (left) return;
+  for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
+}
+
 void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t swum) {
-  const int cell = s.flock[0] & 31, total = duckSwimMs(s);
-  const bool swims = swum < uint32_t(total);
+  const int cell = s.flock[0] & 31;
+  const bool swims = swum < duckSwimMs(s);
   if (!swims && ducksHome(s)) return drawNest();
   const int here = swims ? joined(s, swum) : s.flock[0] >> 6;
   int found = 0;
@@ -211,10 +221,7 @@ void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t swum
   }
   constexpr int row[] = {164, 124, 84, 316, 356, 396};
   for (int i = 0; i < found; ++i) duck(row[i], i % 3 == 2 ? 388 : 406, false, false);
-  const int left = swims ? total - int(swum) : 0, from = s.flock[1] & 31;
-  duck(x(cell) + (left ? (x(from) - x(cell)) * left / total : 0),
-       y(cell) + (left ? (y(from) - y(cell)) * left / total : 0), true, s.flock[0] & 32);
-  if (!swims) for (int step : STEPS) if (open(cell, step)) arrow(cell, step, lit);
+  drawMother(s, lit, swum);
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);

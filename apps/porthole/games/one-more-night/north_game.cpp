@@ -223,15 +223,19 @@ static void dissolve(const uint16_t* from, unsigned elapsed) {
   }
 }
 
+void Game::drawNorthPlay(uint32_t elapsed) const {
+  if (card_ == C::N_globe) globe_.draw(ms_);
+  if (card_ == C::N_ducks || card_ == C::N_road)
+    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940,
+                 swims_ ? ms_ - swam_ : SWUM);
+}
+
 void Game::drawNorth() const {
   uint32_t elapsed = ms_ - opened_;
   const bool clean = full_ || (preview_ && elapsed < 750);
   memcpy(gfx565::fb, clean ? album_.extra() : album_.base(), 480*480*2);
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
-  if (card_ == C::N_globe) globe_.draw(ms_);
-  if (card_ == C::N_ducks || card_ == C::N_road)
-    drawNorthMap(save_.north.maps, card_ == C::N_ducks, elapsed, ms_ - hint_ < 940,
-                 swims_ ? ms_ - swam_ : SWUM);
+  drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
   if (card_ == C::N_quiet) northWeather("quiet", elapsed, 480);
   if (card_ == C::N_title || card_ == C::N_resume) northWeather("title", elapsed, 480);
