@@ -165,7 +165,7 @@ void clueCard(const Question& q, int clue, int down) {
   line(FONT24, count, 240, 168, SLATE);
   const char* text = PLACES[q.place].clues[clue - 1];
   paragraph(text, 240, 234 - font::textHeight(FONT24, text, 330, 2) / 2, 330, NAVY);
-  button({"Next clue", CREAM}, LEFT, down == 0);
+  button({clue < CLUES ? "Next clue" : "First clue", CREAM}, LEFT, down == 0);
   button({clue < CLUES ? "I know!" : "Let's look!", SUN}, RIGHT, down == 1);
 }
 
