@@ -733,7 +733,7 @@ void Shell::drawSysZone() {
     fit(label, sizeof label, zone ? zone->label : "Unknown", 92);
     sbutton(zoneRow(i), label, C_SKY, down(in_, zoneRow(i)));
   }
-  if (!count) { stextC(80, 65, "No matching zones", C_WHITE); stextC(80, 79, "Try a city or IANA name", C_LTGRAY); }
+  if (!count) { stextC(80, 65, "No matching zones", C_WHITE); stextC(80, 79, "Try a big city nearby", C_LTGRAY); }
   if (zonePage_ > 0) sbutton(ZONE_PREV, "<", C_SKY, down(in_, ZONE_PREV));
   if (zonePage_ + 1 < pages) sbutton(ZONE_NEXT, ">", C_SKY, down(in_, ZONE_NEXT));
   char page[32]; snprintf(page, sizeof page, "%d / %d", count ? zonePage_ + 1 : 0, pages); stextC(80, 115, page, C_LTGRAY);
