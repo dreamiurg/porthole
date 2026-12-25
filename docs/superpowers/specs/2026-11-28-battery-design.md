@@ -153,6 +153,9 @@ Non-goals:
   reaches. While charging the percent stops at 99; it goes to 100 when the charger finishes (its voltage reads high
   under charge). A full learned with the screen lit is ~40 mV under the same cell in the dark, so a dark or idle-dimmed
   reading must also be 25 mV over 4100: a full cell off the charger kept the bolt through hours of sleep before.
+  Once "no charger" was decided, ten minutes with every point at 4165 mV or more bring the bolt back: a taper has no
+  rise to show it. Lower would not do: one board's full cell rests at 4150 mV in the dark, held at 4185-4193 mV on its
+  charger (battery events, 2026-11-30 to 12-17). A charger that holds lower keeps the bolt off until its next charge.
 - **The scale** (`Calibration::scale`, `mv = raw * scale / 10000`, +-3 %) now comes only from a meter: serial `B<mV>`
   with the cell's voltage measured now. `B0` drops the meter's scale and the learned full. An older build learned a
   scale from a 4.20 V plateau the charger never reaches; a scale not from a meter resets to 10000 on boot.
