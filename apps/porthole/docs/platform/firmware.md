@@ -50,6 +50,10 @@ who a frame is for and checks every field.
 - It shares two wires with touch and can be pulled off mid-byte. So its reads wait 5 ms at most, a failed one clocks the
   bus free, three in a row drop it, and a missing one costs a probe every 3 s. While something shorts the bus, touch
   is dead whatever we do; it must come back once the short is gone.
+- It sleeps by itself when the bus goes quiet, and any traffic wakes it. So nothing may start polling I2C while the
+  board sleeps, or the controller drains the battery.
+- After a game opens the stick waits until it has been at rest once (`handheld::Rest`): a held one would become the
+  game's neutral.
 
 ## Battery and clock
 

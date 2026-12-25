@@ -10,8 +10,11 @@ computer and the program builds. There is no case for it here yet either.
 
 Two things to know:
 
-- Let go of the stick while a game says "Hold it like this". The game takes that moment for the middle.
-- Unplug the controller when you put the puck away. It does not sleep, so it goes on using the puck's battery.
+- Leave the stick alone while a game says "Hold it like this". The game takes that moment for the middle. A stick already
+  held when the game opens does nothing until you let go once.
+- The controller sleeps when the puck does: five seconds after the last traffic on the wires. It wakes with the puck. A
+  Super Mini's red power light and the stick still use a little, so unplug it if the puck will lie unused for days. It
+  stays awake while a computer is on its USB.
 
 ## Parts
 
@@ -85,6 +88,8 @@ bus at 3.3 V. The puck writes no register number. It reads five bytes, once a fr
 - The controller does the centring and the dead zone. At rest it must send exactly 0.
 - Have the answer ready before it is asked for, and **do not stretch the clock**: the puck's touch screen is on the
   same wires.
+- The socket keeps its 3.3 V while the puck sleeps. Sleep when SDA has been high for a few seconds, and wake when it goes
+  low: an awake puck talks to its touch screen many times a second. Missing the first read or two after that is fine.
 - The puck probes the address every 3 seconds until something answers. Three failed or wrong reads in a row and it goes
   back to probing.
 

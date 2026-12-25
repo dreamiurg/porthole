@@ -47,6 +47,22 @@ class Link {
   bool here_ = false;
 };
 
+// Games take their middle from gravity as they open, and the stick is part of it by then: one held through the opening
+// would become the middle. So after `game` changes (null: none is up) the stick counts only once it has been at rest.
+class Rest {
+ public:
+  Sample pass(Sample s, const void* game) {
+    if (game != game_) { game_ = game; wait_ = true; }
+    if (!s.x && !s.y) wait_ = false;
+    if (wait_) s.x = s.y = 0;
+    return s;
+  }
+
+ private:
+  const void* game_ = nullptr;
+  bool wait_ = true;
+};
+
 // The stick all the way over, in degrees of tilt: past full lock in Rally (20) and Tangle (22), far past Tilt FC's dead
 // zone (5), and not so far that pushing it up lays a leaned-back board flat, which stops a race. Rimshot's paddle goes
 // where the tilt is, so there the stick alone reaches only part of the rim and the board must be tipped too.

@@ -782,7 +782,9 @@ void loop() {
   if (!g_gravFake) board::readAccel(g_grav[0], g_grav[1], g_grav[2]);   // keeps the last good value on a failed read
   tilt::Grav grav = {g_grav[0], g_grav[1], g_grav[2]};
   const handheld::Link& pad = board::readHandheld(ms);
-  if (!g_gravFake) grav = handheld::tipped(grav, pad.now());
+  static handheld::Rest rest;
+  const handheld::Sample stick = rest.pass(pad.now(), g_shell.onGlass());
+  if (!g_gravFake) grav = handheld::tipped(grav, stick);
   in.gx = (int16_t)grav.x; in.gy = (int16_t)grav.y; in.gz = (int16_t)grav.z;
   // Picking up a dark board lights it, but not once sleep was asked: the radio may hold the sleep off for seconds (the
   // daily check starts in the dark, telemetry sends every 2 min), and a board held in the hand moved and lit again
