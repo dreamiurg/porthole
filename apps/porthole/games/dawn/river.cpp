@@ -130,7 +130,7 @@ void Game::embark(Route route, int completed) {
   state_.trial.stage = completed;
   state_.hero[0] = state_.hero[1] = {};
   auto& r = state_.river;
-  r = {(uint8_t)(route == FORK ? 1 : 11), route, {}};
+  r = {(uint8_t)(route == FORK ? 1 : 11), route, {}, 0};
   while (completed > 0 && stop(r).work != CHOOSE) {
     const int count = stop(r).work == PILOT ? bends(r) : 1;
     if (completed < count) break;

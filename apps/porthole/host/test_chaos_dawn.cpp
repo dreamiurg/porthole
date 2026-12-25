@@ -339,6 +339,13 @@ bool settle(Room& r) {
   return false;
 }
 
+// Each write preserves local checkpoints. After pairing, both sides must have the union.
+// The first ending belongs to the profile and can differ.
+bool sharedProgress(const Save& a, const Save& b) {
+  return !memcmp(&a.book, &b.book, sizeof a.book) &&
+         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear);
+}
+
 void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {
   Room r(seed, f, fig);
   Book before{}, all{};
@@ -348,19 +355,14 @@ void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {
   const bool settled = settle(r);
   if (!f.agree) return;   // hostile air: surviving it with every save whole is the test
   for (auto& p : r.b) if (!p->off) p->write(r.t);
-  const Book &a = r.b[0]->flash.book, &c = r.b[1]->flash.book;
-  // Each write preserves local checkpoints. After pairing, both sides must have the union.
-  // The first ending belongs to the profile and can differ.
-  const auto& left = r.b[0]->flash.river;
-  const auto& right = r.b[1]->flash.river;
-  const bool same = settled && !memcmp(&a, &c, sizeof a) && holds(a, all) &&
-                    !memcmp(left.clear, right.clear, sizeof left.clear);
+  const Save &a = r.b[0]->flash, &c = r.b[1]->flash;
+  const bool same = settled && sharedProgress(a, c) && holds(a.book, all);
   if (chaos::trace() || !same) {
-    say("either had", all); say("board 0", a); say("board 1", c);
+    say("either had", all); say("board 0", a.book); say("board 1", c.book);
     for (auto& p : r.b) fprintf(stderr, "  board %d ends on %s\n", p->who.id, p->off ? "no power" : p->g->screenName());
   }
   assert(same && "in calm air both boards play on with one save, and it holds what either had");
-  fig.finds += (uint64_t)(total(a) - total(before));
+  fig.finds += (uint64_t)(total(a.book) - total(before));
   for (auto& p : r.b) { fig.views += p->at; fig.dawns += p->dawns; }
 }
 void print(const Figures& fig) {
