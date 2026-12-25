@@ -318,6 +318,8 @@ can be tapped yet, a loading card with the way home shows instead. A failed
 piece is asked for again every two seconds. On a board every read finishes
 before it returns, so none of this happens there.
 
+![The game opening on a 1 Mbit/s line: loading, text and buttons, the whole picture](web-stream.png)
+
 Before copying the guest's game save from memory, send `checkpoint` to flush
 the last input. Only a browser with Island's pictures starts without the
 default guest's break. No device settings or save formats change.
