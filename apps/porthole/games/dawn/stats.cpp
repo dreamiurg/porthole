@@ -128,14 +128,22 @@ void Game::stepDone() {
   step_ = {};
 }
 
-// A step ends when its last action lands, not when the party after it is over.
-void Game::stepStats(uint32_t dt) {
+// The board or the pile being played. A step ends when its last action lands, not when the party after it is over.
+Game::Step Game::stepNow() const {
   const River& r = state_.river;
-  const int number = state_.phase == VOYAGE && !r.arrived() ? r.board : 0;
-  if (number != step_.number) stepDone();
-  if (!number) return;
-  step_ = {"river", r.job[party_.selfIndex()] == STEER ? "steer" : "water", number, r.tries,
-           step_.ms + std::min<uint32_t>(dt, 66)};
+  const Mine& m = state_.mine;
+  const int me = party_.selfIndex();
+  if (state_.phase == VOYAGE && r.board && !r.arrived()) return {"river", r.job[me] == STEER ? "steer" : "water", r.board, r.tries};
+  if (state_.phase == MINING && !m.card() && m.act != Mine::FREE) return {"mine", me == m.digger() ? "dig" : "prop", m.pile, m.tries};
+  return {};
+}
+
+void Game::stepStats(uint32_t dt) {
+  Step now = stepNow();
+  if (now.number != step_.number) stepDone();
+  if (!now.number) return;
+  now.ms = step_.ms + std::min<uint32_t>(dt, 66);
+  step_ = now;
 }
 
 void Game::finish(const char* result) {

@@ -15,7 +15,7 @@ struct Book {
   Quest quest = MORNING;
 };
 // Quests that explain themselves. A gold rim is for good; the river's boards start over once the house is home.
-enum Rim : uint8_t { RIVER_RIM = 1 };
+enum Rim : uint8_t { RIVER_RIM = 1, MINE_RIM = 2 };
 struct Marks {
   uint8_t rims, river;
   bool valid() const { return river < BOARDS; }

@@ -8,7 +8,7 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 7;
+constexpr uint8_t VERSION = 8;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 
 // Every release's save, with what it did not know yet left at none.
@@ -263,7 +263,7 @@ bool Game::buttonTouch(const Input& in) const {
 
 void Game::control(const Input& in, uint32_t dt) {
   if (atlas(in)) return;
-  if (state_.phase == VOYAGE) return riverTouch(in);
+  if (ownTaps()) return questTouch(in);
   if (tilted_) input_.motion = STOP;
   if (buttonTouch(in)) return;
   if (!tilted_) {
@@ -355,6 +355,7 @@ const char* Game::screenName() const {
   static const char* const N[] = {"dawn_pick", "dawn_pair", "dawn_play", "dawn_won"};
   if (page_ == PLAY && trips_) return "dawn_trips";
   if (page_ == PLAY && state_.phase == VOYAGE) return "dawn_river";
+  if (page_ == PLAY && state_.phase == MINING) return "dawn_mine";
   if (page_ == PLAY && state_.phase >= HONEY && state_.phase <= REWARD) return tripName();
   if (page_ == PLAY && map_) {
     if (tale_) return "dawn_tale";

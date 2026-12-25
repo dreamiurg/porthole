@@ -221,10 +221,10 @@ action lands, or when the quest is left in the middle of a step. Story cards and
 | Fields | Meaning |
 | --- | --- |
 | `game`, `mode` | Dawn and this board's tap or tilt choice |
-| `quest` | `river` |
-| `step` | The board of the trip, from 1. The last one sent before `dawn_walk` ends is where the pair stopped. |
+| `quest` | `river` or `mine` |
+| `step` | The board of the trip or the pile of rocks, from 1. The last one sent before `dawn_walk` ends is where the pair stopped. |
 | `secs`, `tries` | Time in that step and the wrong tries in it, from either player |
-| `job` | This player's: `steer` or `water` |
+| `job` | This player's: `steer` or `water` on the river, `dig` or `prop` in the mine |
 
 Compare visits per area and mode. A large share of time at the limit could
 mean players are testing the thread or stuck. Confirm it in play before changing

@@ -87,7 +87,7 @@ struct Sight {
   uint8_t stage, step, choice, flags;
   uint16_t roll;
   uint8_t xBun, yBun, lure, gate;
-  uint32_t river;
+  uint32_t quest;  // a crc of the river or the mine
   bool operator==(const Sight&) const = default;
 };
 
@@ -185,6 +185,12 @@ struct Board {
     }
   }
 
+  void quest() {
+    if (on("dawn_mine")) tap(rng.range(16, 144), rng.pct(50) ? 100 : 45);  // the rocks, a post or the hole
+    else if (rng.pct(30)) tap(80, 118);  // the gate
+    else tap(rng.range(16, 144), rng.range(40, 125));
+  }
+
   // In the valley: mostly after the guide's star, sometimes anywhere, now and then the map or a brush on Back.
   void walk() {
     const auto& s = (*g).*member(Shown{});
@@ -192,16 +198,13 @@ struct Board {
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
     if (on("dawn_trips")) {
       if (rng.pct(30)) {
-        if (rng.pct(50)) tap(109, 54);
+        if (rng.pct(33)) tap(109, 54);
+        else if (rng.pct(50)) tap(109, 76);
         else tap(80, 125);
       } else { press = 3; px = 80; py = 12; }
       return;
     }
-    if (on("dawn_river")) {
-      if (rng.pct(30)) tap(80, 118);  // the gate
-      else tap(rng.range(16, 144), rng.range(40, 125));
-      return;
-    }
+    if (on("dawn_river") || on("dawn_mine")) return quest();
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
       if (rng.pct(30)) tap(59, 130); else tap(80, 60);
       return;
@@ -242,7 +245,7 @@ struct Board {
             {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y},
             s.trial.ms, s.trial.hold, s.trial.reversed, s.trial.stage, s.trial.step, s.trial.choice, s.trial.flags,
             s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate,
-            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : 0};
+            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : on("dawn_mine") ? os::crc32(&s.mine, sizeof s.mine) : 0};
   }
 };
 

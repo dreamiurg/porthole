@@ -3,7 +3,8 @@
 ![Two travelers exploring the valley](pr.png)
 
 [Quests that explain themselves](quests.md) is the spec for the two-player
-quests, and [River trip](river/README.md) the first one built to it.
+quests. [River trip](river/README.md) and [Mine](mine/README.md) are built
+to it.
 
 [Six bell quests](trips/README.md) covers choosing together, the five
 encounters beyond the Bakery, and returning with the jobs reversed.

@@ -184,7 +184,7 @@ void Logbook::merge(const Logbook& other) {
 }
 
 bool Game::Frame::validRiver() const {
-  return log.valid() && marks.valid() && (phase != VOYAGE || river.valid());
+  return log.valid() && marks.valid() && (phase != VOYAGE || river.valid()) && (phase != MINING || mine.valid());
 }
 
 void Game::embark() {
@@ -194,12 +194,12 @@ void Game::embark() {
   state_.river = {};
 }
 
-void Game::riverTouch(const Input& in) {
+void Game::questTouch(const Input& in) {
   const River& r = state_.river;
   const int me = party_.selfIndex();
-  const bool picking = !r.board && (r.read & (1 << me));
+  const bool river = state_.phase == VOYAGE, picking = river && !r.board && (r.read & (1 << me));
   const Job job = picking ? jobTouch(in, save_.job) : NO_JOB;  // these two also count a tap that wobbles
-  const bool gate = r.board && !r.arrived() && r.job[me] == SLUICE && ui::clicked(in, GATE);
+  const bool gate = river && r.board && !r.arrived() && r.job[me] == SLUICE && ui::clicked(in, GATE);
   if (picking ? !job : !in.tap && !gate) return;
   if (buttonTouch(in)) return;
   const uint8_t tap = input_.tap + 1;
@@ -208,13 +208,20 @@ void Game::riverTouch(const Input& in) {
   party_.sendNow();
 }
 
+// Whether this seat has tapped the screen the pair is on since it was last asked.
+bool Game::tapped(int seat) {
+  if (seat && peer_.epoch != state_.epoch) return false;
+  const Command& c = seat ? peer_.cmd : input_;
+  if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) return false;
+  used_[seat] = c.tap;
+  return true;
+}
+
 void Game::obeyCrew() {
   River& r = state_.river;
   for (int seat : {0, 1}) {
-    if (seat && peer_.epoch != state_.epoch) continue;
+    if (!tapped(seat)) continue;
     const Command& c = seat ? peer_.cmd : input_;
-    if ((c.motion != AIM && c.motion != VOTE) || used_[seat] == c.tap) continue;
-    used_[seat] = c.tap;
     if (r.home()) return arrive(state_.book.zone, -1);
     if (r.board) riverTap(r, {seat, c.x, c.y});
     else if (c.motion == VOTE) r.job[seat] = (Job)c.x;
