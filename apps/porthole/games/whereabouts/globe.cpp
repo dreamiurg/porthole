@@ -42,7 +42,7 @@ View lookAt(int place, int up) {
 bool Globe::open(const pt_services* svc) {
   if (!earth_.open(svc, paint)) return false;
   goMs_ = 0; spinX_ = spinY_ = 0; dragged_ = false;
-  turn(from_);
+  turn({{10, 20}, 1});
   return true;
 }
 
@@ -72,18 +72,28 @@ void Globe::step(uint32_t ms) {
   }
 }
 
+void Globe::grab(int x, int y) {
+  down_ = {{earth_.lon(), earth_.lat()}, earth_.zoom()};
+  grabX_ = x; grabY_ = y;
+}
+
 void Globe::hand(const Input& in, uint32_t ms) {
   if (in.pressed) {
-    going_ = ms_ - goAt_ < goMs_;   // on its way: it gets there, whatever the finger does
-    caught_ = going_ || hypotf(spinX_, spinY_) > FAST;
+    caught_ = ms_ - goAt_ < goMs_ || hypotf(spinX_, spinY_) > FAST;
     spinX_ = spinY_ = 0; dragged_ = false;
-    down_ = {{earth_.lon(), earth_.lat()}, earth_.zoom()};
+    grab(in.x, in.y);
   }
-  if (going_) return;
+  int dx = in.x - in.downX, dy = in.y - in.downY;
+  const bool pulls = in.down && dx * dx + dy * dy >= DRAG * DRAG;
+  if (ms_ - goAt_ < goMs_) {   // on its way: a drag takes over, but a zoom gets there first
+    grab(in.x, in.y);
+    if (!pulls || from_.zoom != to_.zoom) return;
+    goMs_ = 0;
+  }
   held_ = in.down;
+  if (pulls) dragged_ = true;
   const float deg = DEGREES_PX / down_.zoom;
-  const int dx = in.x - in.downX, dy = in.y - in.downY;
-  if (in.down && !dragged_ && dx * dx + dy * dy >= DRAG * DRAG) dragged_ = true;
+  dx = in.x - grabX_; dy = in.y - grabY_;
   if (!dragged_) return;
   if (in.down && (in.x != in.px || in.y != in.py)) {
     turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
@@ -93,8 +103,8 @@ void Globe::hand(const Input& in, uint32_t ms) {
     spinY_ += ((in.y - in.py) * deg * rate - spinY_) * 0.5f;
   } else if (in.down) { spinX_ *= 0.7f; spinY_ *= 0.7f; }   // held still before it is let go: no flick
   if (in.released) {
-    const float v = hypotf(spinX_, spinY_), share = v > FLICK_MAX ? FLICK_MAX / v : 1;
-    spinX_ *= share; spinY_ *= share;
+    const float slower = std::min(1.f, FLICK_MAX / std::max(1.f, hypotf(spinX_, spinY_)));
+    spinX_ *= slower; spinY_ *= slower;
   }
 }
 }  // namespace whereabouts

@@ -33,6 +33,8 @@ void done(const char* title, bool trip, const Stamp* stamps, int down);    // a 
 constexpr canvas::Box CLUE_AGAIN = {150, 78, 330, 144}, ZOOM_OUT = {156, 404, 324, 470};
 constexpr canvas::Box AGAIN = {84, 330, 234, 396}, PASSPORT = {246, 330, 396, 396};
 constexpr canvas::Box BEFORE = {150, 390, 234, 456}, ONWARD = {246, 390, 330, 456};
+constexpr canvas::Box DOTS = {190, 449, 291, 472};        // the round so far
+constexpr int WORDS_W = 290;                             // of the words at the bottom
 constexpr canvas::Box WHOSE = {164, 76, 316, 186};   // the card with the question's flag
 constexpr int FACT_LINES = 2;                           // on a card this high; a third pushes it up
 constexpr int CARD_TOP = 262;

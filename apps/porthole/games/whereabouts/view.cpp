@@ -41,6 +41,7 @@ void heading(int place, int cy) {   // "the United States" with a capital
 Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
   const int w = std::min(font::textWidth(*f, text), maxW), h = font::textHeight(*f, text, w + 1, 0);
+  cy -= std::max(0, h - 48) / 2;   // more than two lines grow upward
   const Box b = {240 - w / 2 - 20, cy - h / 2 - 7, 240 + w / 2 + 20, cy + h / 2 + 7};
   lay(b);
   canvas::roundBox(b, 21, NAVY);
@@ -102,9 +103,8 @@ void arrow(int x, int y, float dx, float dy, int length) {
 }
 
 void dots(int done) {
-  constexpr Box PLATE = {190, 449, 291, 472};
-  lay(PLATE);
-  canvas::roundBox(PLATE, 11, NAVY);
+  lay(DOTS);
+  canvas::roundBox(DOTS, 11, NAVY);
   for (int i = 0; i < STOPS; i++) {
     const int x = 240 + (i - STOPS / 2) * 18;
     gfx565::circle(x, 460, 5, i < done ? SUN : SLATE);

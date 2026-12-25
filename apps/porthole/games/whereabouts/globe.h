@@ -40,10 +40,12 @@ class Globe {
 
  private:
   void turn(const View& to);
+  void grab(int x, int y);                         // the drag starts here
   earth::Earth earth_;
   View from_ = {{10, 20}, 1}, to_ = from_, down_ = from_;
   uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
   float spinX_ = 0, spinY_ = 0;                    // degrees a second
-  bool dragged_ = false, held_ = false, caught_ = false, going_ = false;
+  bool dragged_ = false, held_ = false, caught_ = false;
+  int grabX_ = 0, grabY_ = 0;
 };
 }  // namespace whereabouts

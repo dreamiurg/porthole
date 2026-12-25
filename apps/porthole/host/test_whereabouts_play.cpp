@@ -150,8 +150,51 @@ static void firstVisit(Kid& k) {
   k.whole();
   k.tap(80, 112);
   CHECK(k.at("where_hunt") && k.teach.is);
-  k.wait(600); k.play();
+  k.wait(480);   // the globe still sways: a drag takes it over
+  const float lon = k.g.globe().earth().lon();
+  for (int x = 40; x <= 110; x += 10) k.touch(x, 90);
+  k.lift(110, 90);
+  CHECK(k.g.globe().earth().lon() < lon - 25);
+  k.wait(2500); k.play();
   CHECK(!k.teach.is);
+  k.g.leave();
+}
+
+static uint32_t words(const Kid& k) {   // what stands where the game speaks, in both of the panel's buffers
+  uint32_t sum = 0;
+  for (const auto& b : k.buffers) for (int x = 180; x < 300; x++) sum = sum * 31 + b[398 * gfx565::W + x];
+  return sum;
+}
+
+static void quiet(Kid& k) {   // words come by themselves and go again; what is left of a round does not follow into the menu
+  k.have = false;
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(2000);
+  const uint32_t none = words(k);
+  k.wait(15000); CHECK(words(k) != none);   // how the globe turns, for one who does nothing
+  k.wait(3000); CHECK(words(k) == none);
+  k.tap(80, 153); CHECK(!k.r().misses() && !k.r().zoomed());   // on the dots
+  for (int x = 84; x < 110 && !k.r().zoomed(); x += 3) { k.tap(x, 60); k.wait(400); }
+  CHECK(k.r().zoomed());
+  k.back(); CHECK(k.g.globe().earth().zoom() == 1);
+  k.g.leave();
+}
+
+static void golden(Kid& k) {   // gold stays gold on the card of a later find that took two taps
+  k.have = true; k.kept = Save{}; k.kept.found = k.kept.gold = packBits(0) | packBits(1); seal(k.kept);
+  k.enter();
+  k.tap(view::MENU[1]); k.wait(1600);
+  const Question q = k.r().now();
+  int wrong = 0;
+  while (q.choice[wrong] == q.place) wrong++;
+  const auto s = k.g.globe().earth().spot(PLACES[q.choice[wrong]].lon, PLACES[q.choice[wrong]].lat);
+  if (q.way == Way::FLAG_IN_BAND) k.tap(view::BAND[wrong]); else k.tap(s.x / 3, s.y / 3);
+  CHECK(k.r().misses() == 1);
+  k.answer(); k.wait(1400);
+  CHECK(k.at("where_fact"));
+  int sun = 0;
+  for (int y = 180; y < 300; y++) for (int x = 180; x < 300; x++) sun += gfx565::fb[y * gfx565::W + x] == view::GOLD;
+  CHECK(sun > 100);
   k.g.leave();
 }
 
@@ -178,7 +221,7 @@ static void facts() {   // the longest of them ends above the button
   for (const Place& p : PLACES) for (const char* f : p.facts) CHECK(font::textHeight(FONT24, f, 350, 2) <= 3 * 30);
 }
 
-static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, of the sign and of the dots
+static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, the sign and the words
   int tight = 0;
   for (uint32_t seed = 1; seed < 1500; seed++) {
     Save s{}; s.found = packBits(0) | packBits(1);
@@ -188,7 +231,7 @@ static void inView() {   // the three countries of a flag question: on the glass
       const View v = lookAtAll(q.choice);
       for (int i : q.choice) {
         const auto p = earth::Earth::spot(v.middle, v.zoom, {(float)PLACES[i].lon, (float)PLACES[i].lat});
-        const bool clear = p.front && hypotf(p.x - 240.f, p.y - 240.f) < 215 && !(abs(p.x - 240) < 80 && p.y < 200);
+        const bool clear = p.front && hypotf(p.x - 240.f, p.y - 240.f) < 215 && !(abs(p.x - 240) < 80 && p.y < 200) && !(abs(p.x - 240) < 150 && p.y > 378);
         if (!clear) { if (!tight++) printf("seed %u: %s, %s, %s: %s at %d,%d\n", seed, PLACES[q.choice[0]].name, PLACES[q.choice[1]].name, PLACES[q.choice[2]].name, PLACES[i].name, p.x, p.y); }
       }
     }
@@ -200,7 +243,7 @@ static void inView() {   // the three countries of a flag question: on the glass
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k);
+  everyWay(k); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

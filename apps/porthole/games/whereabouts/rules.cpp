@@ -72,9 +72,9 @@ uint32_t roll(uint32_t& seed) {
   return seed;
 }
 
-// Their middle first, then a little off it, until each stands clear of the flag above and of the edge.
+// Their middle first, then a little off it, until each stands clear of the flag above, the words below and the edge.
 View lookAtAll(const uint8_t (&three)[3], bool* fits) {
-  constexpr int INSIDE = 205, FLAG_HALF = 72, FLAG_FOOT = 186, GAP = 28;   // px
+  constexpr int INSIDE = 205, FLAG_HALF = 72, FLAG_FOOT = 186, GAP = 28, WORDS_HALF = 150, WORDS_TOP = 378;   // px
   Vec sum = {};
   for (int i : three) { const Vec v = vec(i); sum.x += v.x; sum.y += v.y; sum.z += v.z; }
   const auto [lon, lat] = middleOf(sum);
@@ -87,7 +87,8 @@ View lookAtAll(const uint8_t (&three)[3], bool* fits) {
     for (int i : three) {
       const auto s = earth::Earth::spot(v.middle, 1, {(float)PLACES[i].lon, (float)PLACES[i].lat});
       const int edge = INSIDE - (int)hypotf(s.x - 240.f, s.y - 240.f), flag = std::max(abs(s.x - 240) - FLAG_HALF, s.y - FLAG_FOOT) - GAP;
-      room = std::min({room, edge, flag, s.front ? 0 : -500});
+      const int words = std::max(abs(s.x - 240) - WORDS_HALF, WORDS_TOP - s.y);
+      room = std::min({room, edge, flag, words, s.front ? 0 : -500});
     }
     const int score = room * 100 - abs(north) - abs(east);
     if (score > most) { most = score; best = v; if (fits) *fits = !room; }

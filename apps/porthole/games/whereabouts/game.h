@@ -42,7 +42,7 @@ class Game final : public App {
   bool back();                       // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
-  void say(const char* text) { snprintf(said_, sizeof said_, "%s", text); }
+  void say(const char* text);
   void hunt();
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
@@ -51,6 +51,8 @@ class Game final : public App {
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe
   void missed(Verdict v, int country, const earth::Earth::Geo& at);
+  int heading() const;
+  Stamp kept(int stop) const;
   void pickFlag();
   void clues();
   void found();
@@ -85,7 +87,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0;
+  uint32_t touched_ = 0, saidAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   int soon_ = 0;                     // of this round's places, found with the first or second tap
   int page_ = 0, place_ = 0, stop_ = 0, clue_ = 1;
