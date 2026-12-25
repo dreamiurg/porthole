@@ -146,6 +146,20 @@ try {
     await page.touchscreen.tap(240,410);
     assert.equal(await page.locator('#scene').innerText(),shown,'three fast taps turn one page');
     await page.waitForTimeout(500);
+    // A burst on the picture never takes the words away. One calm tap does.
+    const words=page.getByText('She waited until all seven');
+    const picture=()=>page.touchscreen.tap(240,200);
+    await tap('View full picture');
+    assert.ok(!await words.isVisible());
+    for(let i=0;i<9;i++){await page.waitForTimeout(120);await picture();}
+    assert.ok(await words.isVisible());
+    await page.waitForTimeout(900);
+    await picture();
+    await words.waitFor({state:'hidden',timeout:500});
+    await page.waitForTimeout(500);
+    await picture();
+    await words.waitFor({timeout:500});
+    await page.waitForTimeout(900);
   }
   await page.goto(new URL('build/The-Captains-First-Trip.html',import.meta.url).href);
   const frame=()=>page.locator('#scene > .pic').evaluateAll(layers=>

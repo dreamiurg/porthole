@@ -897,7 +897,7 @@ void lateIceland() {
   c.press(Cmd::Reveal);
   CHECK(panel[480 * 240] == 0x1000);   // no full picture yet
   slow.come();
-  c.step(false, 0, 0);
+  c.step(false, 0, 0, 800);   // a tap in the same place needs a pause
   CHECK(panel[480 * 240] == 0x1000);
   c.press(Cmd::Reveal);
   CHECK(panel[480 * 240] == 0x2345 && !slow.repair);
@@ -1366,6 +1366,26 @@ void northDoubleTap() {
   c.game.leave();
 }
 
+// Taps that run on into a new page end its first look at the picture and leave the words up.
+void northWordsStay() {
+  auto s = northAt(C::N_tart);
+  Console c;
+  c.open(&s);
+  c.step(false, 0, 0, 1200);
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "ncountry.0") && panel[0] == 0x2345);
+  for (int i = 0; i < 12; ++i) {
+    c.tap(20 + int(Cmd::Reveal), 80, i % 3 * 250 + 100);
+    CHECK(panel[0] == 0x1000);
+  }
+  c.step(false, 0, 0, 500);
+  c.press(Cmd::Reveal);   // After a pause the picture is one tap away, and so are the words.
+  CHECK(panel[0] == 0x2345);
+  c.press(Cmd::Reveal);
+  CHECK(panel[0] == 0x1000);
+  c.game.leave();
+}
+
 void northCrossing() {
   auto s = northAt(C::N_envelope);
   Console c;
@@ -1668,6 +1688,7 @@ int main() {
   returnHome(console);
   detour();
   northDoubleTap();
+  northWordsStay();
   northCrossing();
   northRoad();
   northDucks();
