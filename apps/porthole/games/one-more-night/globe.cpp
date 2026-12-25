@@ -20,7 +20,37 @@ namespace {
 using namespace earth;
 constexpr float RAD = 0.01745329252f;
 constexpr int SIDE = 240, STRIDE = SIDE + 8;   // ocean around the edge for shallow water, a whole word each side
-constexpr int WIDTH = 1080, HEIGHT = 540;
+constexpr int WIDTH = 1080, HEIGHT = 540, QUARTER = 270;   // world columns in 90 degrees
+// The world is stored in tiles of 8x4, a cache line each: a row on the screen crosses many of its rows.
+int rowCell(int row) { return (row >> 2) * (WIDTH * 4) + (row & 3) * 8; }
+int columnCell(int col) { return col + (col >> 3) * 24; }
+
+// A step function of 0..n - 1 that never falls, as the first input of each step: 1 KB of stack in place of a 16 KB
+// table in PSRAM, where every read of a scattered table is a cache miss. A row on the screen moves through it slowly.
+template <int STEPS> struct Steps {
+  int base = 0;
+  uint16_t first[STEPS + 2];   // first[k]: the smallest input whose value is at least base + k; never past the last
+  template <class F> void fill(int n, F value) {
+    base = value(0);
+    int k = 0;
+    for (int i = 0; i < n; ++i)
+      for (const int v = value(i) - base; k <= v; ++k) first[k] = i;
+    for (; k < STEPS + 2; ++k) first[k] = 0xffff;
+  }
+  int at(int& k, int input) const {
+    while (input >= first[k + 1]) ++k;
+    while (input < first[k]) --k;
+    return base + k;
+  }
+  // The same for the input part / whole, as steps above base. Too near a step to call by multiplying: divide() decides.
+  template <class F> int walk(int& k, float part, float whole, F divide) const {
+    while (part >= first[k + 1] * whole) ++k;
+    while (part < first[k] * whole) --k;
+    const float near = whole * (1 / 128.f);
+    if (part - first[k] * whole < near || first[k + 1] * whole - part < near) at(k, divide());
+    return k;
+  }
+};
 constexpr int ICELAND_ID = [] {
   for (int i = 1; i < int(std::size(NAMES)); ++i)
     if (NAMES[i] && std::string_view(NAMES[i]) == "Iceland") return i;
@@ -108,24 +138,39 @@ void marker(int x, int y) {
 struct Globe::Map {
   const pt_services* svc;
   bool iceland;
-  float s, c, center;                 // the turn being projected
+  // One turn: the view, and the columns east and west of its center by the angle between them, in front and behind.
+  struct Turn {
+    Map* map;
+    float s, c;
+    Steps<HEIGHT> row;                // by -sin(latitude), north first
+    Steps<QUARTER> column[4];         // east, west, east behind, west behind
+    int first[4];                     // their columns at step 0
+  };
+  struct Sea { uint32_t tile[(WIDTH / 8 * HEIGHT / 4 + 31) / 32] = {}; };
+  // Small blocks, which the board's heap keeps in internal RAM: these are read for every cell.
+  std::unique_ptr<Turn> turn{new (std::nothrow) Turn};
+  std::unique_ptr<Sea> open{new (std::nothrow) Sea};   // a bit for each tile of the world with no land in it
   alignas(4) uint8_t ids[STRIDE * (SIDE + 4)] = {};
   alignas(4) Shade paint[SIDE][SIDE];
   alignas(4) Shade glass[2][SIDE][SIDE];   // what each of the panel's buffers shows (ground.h)
   alignas(4) Shade sea[SIDE][SIDE];              // a cell with no land near: it never changes with the turn
-  uint16_t world[WIDTH * HEIGHT];     // the country, and above it the land's shade once a turn has asked for it
+  alignas(32) uint8_t country[WIDTH * HEIGHT];
+  uint8_t soil[WIDTH * HEIGHT] = {};   // the land's shade, once a turn has asked for it
   float depth[SIDE / 2][SIDE / 2];
   float sine[512], angle[4097];
-  uint16_t latitude[8193];
 
   Map(const pt_services* services, bool north) : svc(services), iceland(north) {
     for (unsigned i = 0, n = 0; i < sizeof RUNS; i += 2)
-      for (const unsigned end = n + RUNS[i]; n < end;) world[n++] = RUNS[i + 1];
+      for (const unsigned end = n + RUNS[i]; n < end; ++n) country[columnCell(n % WIDTH) + rowCell(n / WIDTH)] = RUNS[i + 1];
     // No transcendental functions per cell on the board's hot path.
     for (int i = 0; i < 512; ++i) sine[i] = sinf(i * (360 * RAD / 512));
     for (int i = 0; i <= 4096; ++i) angle[i] = atan2f(i, 4096 - i) * (3 / RAD);
-    for (int i = 0; i <= 8192; ++i)
-      latitude[i] = std::min(HEIGHT - 1, int(acosf((i - 4096) / 4096.f) * (3 / RAD)));
+    if (!turn || !open) return;
+    for (int tile = 0; tile < WIDTH * HEIGHT / 32; ++tile) {
+      const uint8_t* id = country + tile * 32;
+      if (std::all_of(id, id + 32, [](uint8_t c) { return !c; })) open->tile[tile >> 5] |= 1u << (tile & 31);
+    }
+    turn->row.fill(8193, [](int i) { return std::min(HEIGHT - 1, int(acosf((4096 - i) / 4096.f) * (3 / RAD))); });
     for (int y = 0; y < SIDE / 2; ++y) for (int x = 0; x < SIDE / 2; ++x) {
       const float dx = x + .5f, dy = y + .5f, z2 = 120 * 120 - dx * dx - dy * dy;
       depth[y][x] = z2 > 0 ? sqrtf(z2) : 0;
@@ -170,24 +215,44 @@ struct Globe::Map {
     return paint[y][x];
   }
 
-  void cell(int x, int y, int col, int row) {
-    uint16_t& land = world[row * WIDTH + col];
-    if (land && land < 256) land |= terrain(col, row) << 8;
-    ids[offset(x, y)] = uint8_t(land);
-    paint[y][x] = Shade(land >> 8);
+  void land(int x, int y, int at, int col, int row) {
+    const uint8_t id = country[at];
+    if (!id) return;
+    ids[offset(x, y)] = id;
+    if (!soil[at]) soil[at] = terrain(col, row);
+    paint[y][x] = Shade(soil[at]);
+  }
+  void cell(int x, int y, int col, int row, int rowAt) {
+    const int at = columnCell(col) + rowAt;
+    if (!(open->tile[at >> 10] >> (at >> 5 & 31) & 1)) land(x, y, at, col, row);
   }
 
-  // Orthographic inverse. East and west at equal distances share depth and latitude.
-  void projectRow(int y) {
+  // Orthographic inverse. East and west at equal distances share depth and latitude. A row starts in front of the
+  // poles and may end behind them. The board has no divide instruction, so a column's step is found by multiplying.
+  void projectRow(const Turn& t, int y) {
+    memset(ids + offset(0, y), 0, SIDE);
     const float dy = 119.5f - y;
     const float* z = depth[y < 120 ? 119 - y : y - 120];
+    const float along = t.c * dy, away = t.s * dy;
+    int row = HEIGHT / 2, k[4] = {};
     for (int x = 120; x < SIDE && z[x - 120] > 0; ++x) {
-      const float dx = x - 119.5f, deep = z[x - 120], forward = c * deep - s * dy;
-      const int row = latitude[std::clamp(int((s * deep + c * dy) * (4096 / 120.f) + 4096.5f), 0, 8192)];
-      float d = angle[int(dx * 4096.f / (dx + fabsf(forward)) + .5f)];
-      if (forward < 0) d = 540 - d;
-      cell(x, y, int(center + d) % WIDTH, row);
-      cell(239 - x, y, int(center - d) % WIDTH, row);
+      const float dx = x - 119.5f, deep = z[x - 120], forward = t.c * deep - away;
+      const int lat = t.row.at(row, 8192 - std::clamp(int((t.s * deep + along) * (4096 / 120.f) + 4096.5f), 0, 8192));
+      const bool behind = forward < 0;
+      const float far = fabsf(forward), whole = dx + far, part = (behind ? far : dx) * 4096.f + whole * .5f;
+      const auto divide = [&] {
+        const int i = int(dx * 4096.f / whole + .5f);
+        return behind ? 4096 - i : i;
+      };
+      const auto& east = t.column[behind * 2];
+      const auto& west = t.column[behind * 2 + 1];
+      int e = t.first[behind * 2] + east.walk(k[behind * 2], part, whole, divide);
+      int w = t.first[behind * 2 + 1] - west.walk(k[behind * 2 + 1], part, whole, divide);
+      if (e >= WIDTH) e -= WIDTH;
+      if (w < 0) w += WIDTH;
+      const int rowAt = rowCell(lat);
+      cell(x, y, e, lat, rowAt);
+      cell(239 - x, y, w, lat, rowAt);
     }
   }
 
@@ -204,8 +269,19 @@ struct Globe::Map {
 
   // Each core takes every other row. A row's color needs the rows beside it, so all are projected first.
   void project(float lon, float sinLat, float cosLat) {
-    center = (lon + 540) * 3; s = sinLat; c = cosLat;
-    both::run(svc, [](void* map, int part) { for (int y = part; y < SIDE; y += 2) static_cast<Map*>(map)->projectRow(y); }, this);
+    const float center = (lon + 540) * 3;
+    Turn& t = *turn;
+    t.map = this; t.s = sinLat; t.c = cosLat;
+    // Steps never fall: a falling one is held negated, and behind the poles the angle is the rest of 180 degrees.
+    t.column[0].fill(4097, [&](int i) { return int(center + angle[i]); });
+    t.column[1].fill(4097, [&](int i) { return -int(center - angle[i]); });
+    t.column[2].fill(4097, [&](int i) { return int(center + (540 - angle[4096 - i])); });
+    t.column[3].fill(4097, [&](int i) { return -int(center - (540 - angle[4096 - i])); });
+    for (int i = 0; i < 4; ++i) t.first[i] = abs(t.column[i].base) % WIDTH;
+    both::run(svc, [](void* ctx, int part) {
+      const Turn& t = *static_cast<Turn*>(ctx);
+      for (int y = part; y < SIDE; y += 2) t.map->projectRow(t, y);
+    }, &t);
     both::run(svc, [](void* map, int part) { for (int y = part; y < SIDE; y += 2) static_cast<Map*>(map)->colorRow(y); }, this);
   }
 
@@ -253,7 +329,7 @@ Globe::~Globe() = default;
 
 bool Globe::reset(const pt_services* svc, bool iceland) {
   map_.reset(new (std::nothrow) Map(svc, iceland));
-  if (!map_) return false;
+  if (!map_ || !map_->turn || !map_->open) { map_.reset(); return false; }
   turning_ = false;
   turn(-11, iceland ? 16 : 21);
   startLon_ = lon_;
