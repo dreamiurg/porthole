@@ -31,6 +31,7 @@ Changes within `PT_API` 1:
 
 - `earth.h`, `earth_data.h` and `ground.h` came from The Wrong Island, so another game can turn the same globe in its own
   colors. The country data is still generated from that game's `land.js`, which its browser version reads too.
+- `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
 - Island reads the installed pack through `island_*` services. File paths, card mounts and downloads stay on the device
   side. A reader closes on `App::suspend()`. The shell passes exit time and reason to `App::leaveAt()`, which calls
   `leave()` by default.

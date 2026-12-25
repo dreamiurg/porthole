@@ -4,23 +4,29 @@
 python3 games/fifty/tools/map.py  fetch the outlines (kept in build/) and write both headers
 
 The outlines are cartographic boundaries, 1:5,000,000, cut at the shore, so a lake or a bay between two states is water.
-A work of the US government: public domain. Needed again only when the source, the scale or the order of states changes.
+A work of the US government: public domain. What lies around the states comes from Natural Earth, public domain too.
+Needed again only when the source, the scale or the order of states changes.
 """
 
 import hashlib
 import struct
 import tomllib
-import urllib.request
 import zipfile
 from collections import defaultdict
 from math import ceil, cos, hypot, radians, sin
 from pathlib import Path
+from urllib.request import urlopen
 
 GAME = Path(__file__).resolve().parents[1]
 READ = "2026-12-25"
-NAME = "cb_2025_us_state_5m"
-SHA256 = "8a45692bc532dbd38938a1924f445850cef2682ea67d750d7fd2f19cfe836903"
-KEPT = GAME.parents[1] / "build" / f"{NAME}.zip"
+STATES, COUNTRIES, LAKES = "cb_2025_us_state_5m", "ne_10m_admin_0_countries", "ne_10m_lakes"
+SHA256 = {
+    STATES: "8a45692bc532dbd38938a1924f445850cef2682ea67d750d7fd2f19cfe836903",
+    COUNTRIES: "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+    LAKES: "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+}
+BUILD = GAME.parents[1] / "build"
+AROUND = ["CAN", "MEX", "other"]  # numbered after the states and DC; `other` is every other land
 
 # West, north, east, south, cells a degree. Three times closer than the play scale a thirtieth of a degree is one cell of
 # the globe, 2 px. Alaska never needs the closer look, so its cells are twice as big. Its islands run on past 180 W.
@@ -32,18 +38,24 @@ SMALL_PX = 30  # no circle this wide fits inside: too small for a fingertip
 SHAPE = 96  # px, the longer side
 
 
-def outlines():
-    """The rings of every state, by its postal code."""
-    if not KEPT.exists():
-        KEPT.parent.mkdir(exist_ok=True)
-        with urllib.request.urlopen("https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_5m.zip") as page:
-            KEPT.write_bytes(page.read())
-    if hashlib.sha256(KEPT.read_bytes()).hexdigest() != SHA256:
-        raise SystemExit(f"{KEPT} is not the file this was made from")
-    with zipfile.ZipFile(KEPT) as z:
-        shp, dbf = z.read(f"{NAME}.shp"), z.read(f"{NAME}.dbf")
-    codes = postal_codes(dbf)
-    at, states = 100, {}
+def fetched(name, page):
+    """A source's shapes and their table. `page` opens it on the web, for the first time."""
+    kept = BUILD / f"{name}.zip"
+    if not kept.exists():
+        BUILD.mkdir(exist_ok=True)
+        with page() as web:
+            kept.write_bytes(web.read())
+    if hashlib.sha256(kept.read_bytes()).hexdigest() != SHA256[name]:
+        raise SystemExit(f"{kept} is not the file this was made from")
+    with zipfile.ZipFile(kept) as z:
+        return z.read(f"{name}.shp"), z.read(f"{name}.dbf")
+
+
+def outlines(source, field):
+    """The rings of every record, by what it has in a field of the table."""
+    shp, dbf = source
+    names = column(dbf, field)
+    at, out = 100, defaultdict(list)
     while at < len(shp):
         size = struct.unpack(">I", shp[at + 4 : at + 8])[0] * 2
         body = shp[at + 8 : at + 8 + size]
@@ -52,18 +64,19 @@ def outlines():
         starts = (*struct.unpack(f"<{parts}I", body[44 : 44 + 4 * parts]), points)
         numbers = struct.unpack(f"<{2 * points}d", body[44 + 4 * parts :])
         ring = list(zip(numbers[::2], numbers[1::2], strict=True))
-        states[next(codes)] = [ring[a:b] for a, b in zip(starts, starts[1:], strict=False)]
-    return states
+        out[next(names)] += [ring[a:b] for a, b in zip(starts, starts[1:], strict=False)]
+    return out
 
 
-def postal_codes(dbf):
+def column(dbf, name):
     count, head, row = struct.unpack("<IHH", dbf[4:12])
     left = 1
     for field in range(32, head - 1, 32):
-        if dbf[field : field + 11].rstrip(b"\0") == b"STUSPS":
+        width = dbf[field + 16]
+        if dbf[field : field + 11].split(b"\0")[0] == name:
             break
-        left += dbf[field + 16]
-    return (dbf[head + i * row + left :][:2].decode() for i in range(count))
+        left += width
+    return (dbf[head + i * row + left :][:width].decode().strip() for i in range(count))
 
 
 def touching(states):
@@ -111,9 +124,34 @@ def raster(window, states, order):
         rings = in_cells(states[code], window)
         for row in range(height) if rings else ():
             for a, b in spans(rings, row):
-                a, b = max(a, 0), min(b, width)
-                cells[row * width + a : row * width + b] = bytes([number]) * max(0, b - a)
+                a, b = (min(max(x, 0), width) for x in (a, b))
+                cells[row * width + a : row * width + b] = bytes([number]) * (b - a)
     return cells
+
+
+def surround(cells, window, countries, lakes, first):
+    """What the states leave free: their neighbors' land, numbered from `first`, up to the states' own outline."""
+    width = (window[2] - window[0]) * window[4]
+    land = {"USA": countries["USA"], "CAN": countries["CAN"], "MEX": countries["MEX"]}
+    land["other"] = [r for code, rings in countries.items() if code not in land for r in rings]
+    around = raster(window, {**land, "lakes": lakes}, ["USA", *AROUND, "lakes"])
+    gaps = set()  # by this source the states', by the other nobody's: the two draw a border a little apart
+    for i, number in enumerate(around):
+        if cells[i]:
+            continue
+        if number == 1:
+            gaps.add(i)
+        elif 2 <= number <= 1 + len(AROUND):
+            cells[i] = first + number - 2
+    for _ in range(4):
+        filled = {}
+        for i in gaps:
+            beside = [cells[j] for j in (i - 1, i + 1, i - width, i + width) if 0 <= j < len(cells) and first <= cells[j] < first + 2]
+            if beside:
+                filled[i] = beside[0]
+        for i, number in filled.items():
+            cells[i] = number
+        gaps -= filled.keys()
 
 
 def packed(cells):
@@ -179,7 +217,7 @@ def rows(data):
 
 
 HEAD = f"""// Generated by games/fifty/tools/map.py from the US Census Bureau's cartographic boundaries of 2025
-// ({NAME}, public domain), read on {READ}.
+// ({STATES}); what lies around them from Natural Earth 5 (10m). Both public domain, read on {READ}.
 #pragma once
 #include <stdint.h>
 
@@ -195,14 +233,8 @@ def write_map(maps, lands):
         windows.append(f"  {{{west}, {north}, {scale}, {size}, {len(runs)}, {len(part)}}},")
         runs += part
     (GAME / "generated/map.h").write_text(
-        HEAD
-        + """struct Window {            // a piece of the map, in cells row by row from its north-west corner
-  int16_t west, north;     // degrees
-  uint8_t scale;           // cells a degree
-  uint16_t width, height;
-  uint32_t first, bytes;   // its part of RUNS
-};
-inline constexpr Window WINDOWS[] = {   // the lower 48, Alaska (from 188 W: its last islands are past 180), Hawaii
+        HEAD.replace("<stdint.h>", '<stdint.h>\n#include "earth.h"')
+        + """inline constexpr earth::Window WINDOWS[] = {   // the lower 48, Alaska (from 188 W: its last islands are past 180), Hawaii
 """
         + "\n".join(windows)
         + """
@@ -219,8 +251,8 @@ inline constexpr Land LANDS[] = {
         + f"""
 }};
 constexpr float PLAY = {PLAY}f;   // the globe's scale while playing, by which `small` was decided; 1: as wide as the glass
-constexpr uint8_t DC = {len(lands) + 1};   // Washington, D.C. on the map
-// How many cells, then whose: 0 none of ours, 1 the first of STATES, and so on.
+enum : uint8_t {{ DC = {len(lands) + 1}, CANADA, MEXICO, ELSEWHERE }};   // on the map after the states; DC: Washington, D.C.
+// How many cells, then whose: 0 water, 1 the first of STATES, and so on.
 inline constexpr uint8_t RUNS[] = {{
 {rows(runs)}
 }};
@@ -252,7 +284,9 @@ inline constexpr uint8_t SHAPE_RUNS[] = {{
 
 
 def main():
-    states = outlines()
+    states = outlines(fetched(STATES, lambda: urlopen("https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_5m.zip")), b"STUSPS")
+    countries = outlines(fetched(COUNTRIES, lambda: urlopen("https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip")), b"ADM0_A3")
+    lakes = outlines(fetched(LAKES, lambda: urlopen("https://naciscdn.org/naturalearth/10m/physical/ne_10m_lakes.zip")), b"scalerank")["0"]
     order = [s["code"] for s in tomllib.loads((GAME / "content/states.toml").read_text())["state"]]
     touch, bit = touching(states), {code: 1 << i for i, code in enumerate(order)}
     maps = [raster(w, states, [*order, "DC"]) for w in WINDOWS]
@@ -268,6 +302,8 @@ def main():
         width, height, runs = shape(near, lon, lat)
         shapes.append(f"  {{{width}, {height}, {len(strip)}, {len(runs)}}},")
         strip += runs
+    for window, cells in zip(WINDOWS, maps, strict=True):
+        surround(cells, window, countries, lakes, len(order) + 2)
     write_shapes(shapes, strip)
     print(f"map {write_map(maps, lands)} bytes, shapes {len(strip)} bytes")
 

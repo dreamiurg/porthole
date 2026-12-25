@@ -104,6 +104,7 @@ test_windup_SRC := $(OS_SRC) $(wildcard games/windup/*.cpp)
 test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
 test_whereabouts_play_SRC := $(test_whereabouts_SRC)
 test_fifty_SRC := games/fifty/rules.cpp
+test_earth_fine_SRC := os/api/earth.cpp os/api/ground.cpp os/api/gfx565.cpp
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
 test_island_install_SRC := os/island_install.cpp os/asset_pack.cpp os/asset_reader.cpp

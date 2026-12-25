@@ -46,9 +46,78 @@ int offset(int x, int y) { return (y + 2) * STRIDE + x + 4; }
 int square(int x) { return x * x; }
 }  // namespace
 
+// A finer map, unpacked, and where on it the glass looks. So close to the globe a line on the glass is nearly straight
+// on the map: the place is worked out every STEP cells, and in between it moves evenly.
+struct Closer {
+  static constexpr int STEP = 8, POINTS = SIDE / STEP + 1, MAX = 3;
+  static constexpr float ONE = 65536;
+  struct Sheet { float west, north, scale; int width, height; const uint8_t* cells; };
+  struct Place {
+    float lon, lat;
+    Place on(const Place& step, int k) const { return {lon + step.lon * k, lat + step.lat * k}; }
+  };
+  const Fine& fine;
+  Sheet sheet[MAX] = {};
+  std::unique_ptr<uint8_t[]> cells;
+  uint8_t shade[256] = {};   // of the lands that can be picked: flat
+  Place net[POINTS][POINTS];
+
+  Closer(const Fine& its, const Look& look) : fine(its) {
+    int size = 0;
+    for (int i = 0; i < fine.n; ++i) size += tiled(fine.windows[i].width, fine.windows[i].height);
+    cells.reset(new (std::nothrow) uint8_t[size]());
+    if (!cells) return;
+    uint8_t* to = cells.get();
+    for (int i = 0; i < fine.n; ++i) {
+      const Window& w = fine.windows[i];
+      sheet[i] = {float(w.west), float(w.north), float(w.scale), w.width, w.height, to};
+      unpack(w, to);
+      to += tiled(w.width, w.height);
+    }
+    for (int i = 1; i <= fine.named; ++i) shade[i] = look.land(uint8_t(i), 0, 0);
+  }
+  static int across(int width) { return (width + 7) / 8 * 32; }   // tiles of 8x4, as the world's
+  static int tiled(int width, int height) { return (height + 3) / 4 * across(width); }
+  static int at(int col, int row, int width) { return (row >> 2) * across(width) + (row & 3) * 8 + columnCell(col); }
+  void unpack(const Window& w, uint8_t* to) const {
+    int col = 0, row = 0;
+    const uint8_t* run = fine.runs + w.first;
+    for (const uint8_t* end = run + w.bytes; run < end; run += 2)
+      for (int n = run[0]; n; --n) {
+        to[at(col, row, w.width)] = run[1];
+        if (++col == w.width) { col = 0; ++row; }
+      }
+  }
+
+  void turn(float lon, float sine, float cosine, float radius) {
+    for (int j = 0; j < POINTS; ++j) for (int i = 0; i < POINTS; ++i) {
+      const float dx = i * STEP - 119.5f, dy = 119.5f - j * STEP, dz = sqrtf(radius * radius - dx * dx - dy * dy);
+      net[j][i] = {lon + atan2f(dx, cosine * dz - sine * dy) / RAD, asinf((sine * dz + cosine * dy) / radius) / RAD};
+    }
+  }
+  void places(int y, Place* out) const {   // along a row
+    const Place *above = net[y / STEP], *below = net[y / STEP + 1];
+    const float k = float(y % STEP) / STEP;
+    for (int i = 0; i < POINTS; ++i)
+      out[i] = {above[i].lon + (below[i].lon - above[i].lon) * k, above[i].lat + (below[i].lat - above[i].lat) * k};
+  }
+  // The sheet a place is on, -1: the world's own map.
+  int on(Place p) const {
+    for (int i = 0; i < fine.n; ++i) {
+      const float x = (p.lon - sheet[i].west) * sheet[i].scale, y = (sheet[i].north - p.lat) * sheet[i].scale;
+      if (x >= 0 && y >= 0 && x < sheet[i].width && y < sheet[i].height) return i;
+    }
+    return -1;
+  }
+  static Place wrapped(Place p) {   // -190 to 170: the sheets of the far west run on past 180
+    return {p.lon < -190 ? p.lon + 360 : p.lon >= 170 ? p.lon - 360 : p.lon, p.lat};
+  }
+};
+
 struct Earth::Map {
   const pt_services* svc;
   const Look& look;
+  std::unique_ptr<Closer> closer;
   struct Turn {
     float s, c;
     Steps<HEIGHT> row;                // by -sin(latitude), north first
@@ -74,8 +143,9 @@ struct Earth::Map {
   float radius = 0;   // of the globe, in cells
   float angle[4097];
 
-  Map(const pt_services* services, const Look& its) : svc(services), look(its) {
+  Map(const pt_services* services, const Look& its, const Fine* fine) : svc(services), look(its) {
     if (!turn || !open) return;
+    if (fine) closer.reset(new (std::nothrow) Closer(*fine, look));
     both::run(svc, [](void* map, int part) {
       if (part) static_cast<Map*>(map)->unpackWorld(); else static_cast<Map*>(map)->tabulate();
     }, this);
@@ -132,9 +202,10 @@ struct Earth::Map {
   uint8_t coast(const uint8_t* p, uint8_t inland) const {
     if (!p[-1] || !p[-STRIDE]) return *p == look.bright ? SHINE : SURF;
     if (!p[1] || !p[STRIDE]) return RIM;
-    if (NAMES[*p] && (p[1] != *p || p[STRIDE] != *p)) return BORDER;
+    if ((p[1] != *p || p[STRIDE] != *p) && named(*p)) return BORDER;
     return inland;
   }
+  bool named(uint8_t id) const { return closer ? id && id <= closer->fine.named : !!NAMES[id]; }
 
   void land(int x, int y, int at, int col, int row) {
     const uint8_t id = country[at];
@@ -189,6 +260,43 @@ struct Earth::Map {
     }
   }
 
+  void put(int x, int y, uint8_t id, const Closer::Place& p) {
+    if (!id) return;
+    ids[offset(x, y)] = id;
+    paint[y][x] = id <= closer->fine.named ? closer->shade[id] : look.land(id, int((p.lon + 190) * 10), int((90 - p.lat) * 10));
+  }
+  uint8_t find(const Closer::Place& p) const {
+    const int s = closer->on(p);
+    if (s < 0) {
+      const int at = columnCell(wrap(int((p.lon + 540) * 3))) + rowCell(std::min(HEIGHT - 1, int((90 - p.lat) * 3)));
+      return closer->fine.around[country[at]];
+    }
+    const Closer::Sheet& to = closer->sheet[s];
+    return to.cells[Closer::at(int((p.lon - to.west) * to.scale), int((to.north - p.lat) * to.scale), to.width)];
+  }
+  void closeRow(int y) {
+    constexpr int STEP = Closer::STEP;
+    Closer::Place place[Closer::POINTS];
+    memset(ids + offset(0, y), 0, SIDE);
+    closer->places(y, place);
+    for (int i = 0; i + 1 < Closer::POINTS; ++i) {
+      const Closer::Place &a = place[i], &b = place[i + 1];
+      const Closer::Place step = {(b.lon - a.lon) / STEP, (b.lat - a.lat) / STEP};
+      const int s = closer->on(Closer::wrapped(a));
+      if (s >= 0 && s == closer->on(Closer::wrapped(b))) alongSheet(i * STEP, y, closer->sheet[s], Closer::wrapped(a), step);
+      else for (int k = 0; k < STEP; ++k) {
+        const Closer::Place p = Closer::wrapped(a.on(step, k));
+        put(i * STEP + k, y, find(p), p);
+      }
+    }
+  }
+  void alongSheet(int x, int y, const Closer::Sheet& s, const Closer::Place& from, const Closer::Place& step) {
+    int col = int((from.lon - s.west) * s.scale * Closer::ONE), row = int((s.north - from.lat) * s.scale * Closer::ONE);
+    const int right = int(step.lon * s.scale * Closer::ONE), down = int(-step.lat * s.scale * Closer::ONE);
+    for (int k = 0; k < Closer::STEP; ++k, col += right, row += down)
+      put(x + k, y, s.cells[Closer::at(col >> 16, row >> 16, s.width)], from.on(step, k));
+  }
+
   void colorRow(int y) {
     constexpr int NEXT = STRIDE / 4;
     const Word* p = reinterpret_cast<const Word*>(ids + offset(0, y));
@@ -209,7 +317,10 @@ struct Earth::Map {
   void project(float lon, float sinLat, float cosLat) {
     Turn& t = *turn;
     t.s = sinLat; t.c = cosLat; t.center = (lon + 540) * 3;
-    eachRow([this](int y) { projectRow(y); });
+    if (closer) {
+      closer->turn(lon, sinLat, cosLat, radius);
+      eachRow([this](int y) { closeRow(y); });
+    } else eachRow([this](int y) { projectRow(y); });
     eachRow([this](int y) { colorRow(y); });
   }
 
@@ -223,7 +334,7 @@ struct Earth::Map {
         id = p[delta];
       }
     }
-    return NAMES[id] ? id : 0;
+    return named(id) ? id : 0;
   }
 
   int near(int x, int y, int px, Near* out, int max) const {
@@ -233,7 +344,7 @@ struct Earth::Map {
       const int cx = x / 2 + dx, cy = y / 2 + dy, d2 = 4 * (dx * dx + dy * dy);
       if (d2 > px * px || cx < 0 || cy < 0 || cx >= SIDE || cy >= SIDE || paint[cy][cx] == NONE) continue;
       const uint8_t id = ids[offset(cx, cy)], off = uint8_t(sqrtf(d2));
-      if (!id || !NAMES[id]) continue;
+      if (!id || !named(id)) continue;
       Near* found = std::find_if(out, out + n, [id](const Near& o) { return o.country == id; });
       if (found < out + n) found->px = std::min(found->px, off);
       else if (n < max) out[n++] = {id, off};
@@ -275,17 +386,22 @@ struct Earth::Map {
 Earth::Earth() = default;
 Earth::~Earth() = default;
 
-bool Earth::open(const pt_services* svc, const Look& look) {
-  map_.reset(new (std::nothrow) Map(svc, look));
+bool Earth::open(const pt_services* svc, const Look& look, const Fine* fine) {
+  map_.reset(new (std::nothrow) Map(svc, look, fine));
   zoom_ = 1;
-  if (map_ && (!map_->turn || !map_->open)) map_.reset();
+  if (map_ && (!map_->turn || !map_->open || (fine && !(map_->closer && map_->closer->cells)))) map_.reset();
   return isOpen();
 }
 void Earth::close() { map_.reset(); }
 
 void Earth::turn(float lon, float lat, float zoom) {
   lon_ = lon < -180 ? lon + 360 : lon > 180 ? lon - 360 : lon;
-  lat_ = std::clamp(lat, -90.f, 90.f);
+  float most = 90;
+  if (map_->closer) {
+    zoom = std::max(zoom, FINE_ZOOM);
+    most = 84 - asinf(1 / zoom) / RAD;
+  }
+  lat_ = std::clamp(lat, -most, most);
   if (zoom != zoom_) map_->scale(zoom_ = zoom);
   map_->project(lon_, sinf(lat_ * RAD), cosf(lat_ * RAD));
 }

@@ -47,18 +47,18 @@ static void neighbors() {
   }
 }
 
-static std::vector<uint8_t> cellsOf(const Window& w) {
+static std::vector<uint8_t> cellsOf(const earth::Window& w) {
   std::vector<uint8_t> cells;
   for (uint32_t i = w.first; i < w.first + w.bytes; i += 2) cells.insert(cells.end(), RUNS[i], RUNS[i + 1]);
   CHECK(cells.size() == (size_t)w.width * w.height);
   return cells;
 }
-static int cellAt(const Window& w, const std::vector<uint8_t>& cells, const Land& at) {   // -1: not in this window
+static int cellAt(const earth::Window& w, const std::vector<uint8_t>& cells, const Land& at) {   // -1: not in this window
   const int x = (int)((at.lon - w.west) * w.scale), y = (int)((w.north - at.lat) * w.scale);
   return at.lon < w.west || x >= w.width || y < 0 || y >= w.height ? -1 : cells[y * w.width + x];
 }
 using Sides = std::map<std::pair<int, int>, int>;   // how many cells of one land lie beside another's
-static void countSides(const Window& w, const std::vector<uint8_t>& c, Sides& sides) {
+static void countSides(const earth::Window& w, const std::vector<uint8_t>& c, Sides& sides) {
   auto beside = [&](int i, int j) { if (c[i] && c[j] && c[i] != c[j]) sides[std::minmax(c[i], c[j])]++; };
   for (int i = 0; i < (int)c.size(); i++) {
     if ((i + 1) % w.width) beside(i, i + 1);
@@ -68,13 +68,13 @@ static void countSides(const Window& w, const std::vector<uint8_t>& c, Sides& si
 static void cells() {   // the map the board draws and the table say the same
   Sides sides;
   std::set<int> drawn, middles;
-  for (const Window& w : WINDOWS) {
+  for (const earth::Window& w : WINDOWS) {
     const std::vector<uint8_t> c = cellsOf(w);
     drawn.insert(c.begin(), c.end());
     countSides(w, c, sides);
     for (int s = 0; s < N_STATES; s++) if (cellAt(w, c, LANDS[s]) == landOf(s)) middles.insert(s);
   }
-  CHECK(drawn.size() == N_STATES + 2 && *drawn.rbegin() == DC);   // and the sea and D.C.
+  CHECK(drawn.size() == N_STATES + 5 && *drawn.rbegin() == ELSEWHERE);   // and the sea, D.C. and what lies around
   CHECK(middles.size() == N_STATES);   // each on its own land
   for (int a = 0; a < N_STATES; a++) for (int b = a + 1; b < N_STATES; b++) {
     const int n = sides[{landOf(a), landOf(b)}];
