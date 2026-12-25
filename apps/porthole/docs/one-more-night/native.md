@@ -312,10 +312,12 @@ Either way the shell loads the same chapters and touch maps as the board.
 After the guest starts, a page can send `do app island` through `web_cmd`.
 Without either variable, boot still shows the regular games.
 
-A picture that has not arrived never holds the story. After 350 ms the scene
+A picture that has not arrived never holds the story
+([playtest](web-stream-playtest.md)). After 350 ms the scene
 shows its text and buttons and the picture fills in. If nothing on the scene
 can be tapped yet, a loading card with the way home shows instead. A failed
-piece is asked for again every two seconds. On a board every read finishes
+piece is asked for again every two seconds. After ten seconds the card says
+"No internet yet", and the story goes on by itself once the piece is here. On a board every read finishes
 before it returns, so none of this happens there.
 
 ![The game opening on a 1 Mbit/s line: loading, text and buttons, the whole picture](web-stream.png)

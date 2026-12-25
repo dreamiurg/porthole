@@ -389,7 +389,7 @@ void Game::drawCard() const {
   if (media_.busy() || album_.late()) {
     const unsigned pct = media_.percent;
     const bool checking = media_.state == Media::Verify;
-    const char* title = album_.late() ? "Loading pictures" : checking ? "Checking pictures" :
+    const char* title = album_.late() ? ms_ - asked_ < 10000 ? "Loading pictures" : "No internet yet" : checking ? "Checking pictures" :
                         pct ? "Saving pictures" : "Connecting to Wi-Fi";
     gfx::textCentered(80, 80, title, C_CREAM);
     gfx::roundRect(23, 96, 114, 10, C_SKY);
