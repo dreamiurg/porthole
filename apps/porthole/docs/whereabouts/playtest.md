@@ -189,10 +189,17 @@ simulated glass (the place in the middle, no zoom, a finger about 2 mm off), the
 Most first taps that fail zoom in, at no cost. The 2 mm are a guess, to be checked with real fingers. The game now holds
 32 places in two packs of 16, and a passport page holds 8.
 
+A fresh player, 8, then played that build (`3ddefb647f4a`) with every tap 2 mm off in a random direction: four rounds of
+Find it, each other way once and the whole passport. Of 28 first taps on a country they meant, 24 were taken, 4 zoomed
+in (Spain twice, Norway, Iceland) and none was counted as wrong; the tap after each zoom was taken. No blocker, no major.
+
 ## Left as it is
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.
+- With 16 places found, a round still brings at most two new ones, so places met before keep coming back.
+- "See the clue" can lie over the place asked. A small turn of the globe frees it.
+- Empty passport pages do not say what will fill them, and nothing there explains gold and white stamps.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.
 - Some facts use hard words (coastline, canal). They are the words of the sources.
