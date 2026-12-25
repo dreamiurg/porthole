@@ -16,9 +16,13 @@ struct NorthMapSave {
 };
 static_assert(sizeof(NorthMapSave) == 24);
 
+// Swam and Won start the swim that drawNorthMap can show. The save already holds where it ends.
 // Stuck is a duck tap or swipe that leads nowhere. It changes nothing and asks for the arrows to light up.
-enum class MapMove : uint8_t { None, Stuck, Won };
+enum class MapMove : uint8_t { None, Stuck, Swam, Won };
 MapMove northMapTap(NorthMapSave&, bool ducks, int x, int y, TripStats&);
 MapMove duckSwipe(NorthMapSave&, const Input&, TripStats&);
-void drawNorthMap(const NorthMapSave&, bool ducks, uint32_t elapsed, bool lit);
+constexpr uint32_t SWUM = UINT32_MAX;
+uint32_t duckSwimMs(const NorthMapSave&);
+bool ducksHome(const NorthMapSave&);
+void drawNorthMap(const NorthMapSave&, bool ducks, uint32_t elapsed, bool lit, uint32_t swum = SWUM);
 }  // namespace island

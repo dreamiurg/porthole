@@ -1235,6 +1235,7 @@ void northDoubleTap() {
     c.step(false, 0, 0, 1200);
     c.press(Cmd::Next);
     again(c, Cmd::Next);
+    again(c, Cmd::Next);   // Nor does a third tap.
     turned++;
     c.game.leave();
   }
@@ -1344,6 +1345,91 @@ void northDucks() {
   const void* data;
   size_t len;
   CHECK(!c.game.takeSave(&data, &len, true));   // Roads answer taps alone.
+  c.game.leave();
+}
+
+// The swim and the rest in the nest only show what the save already holds.
+void northSwim() {
+  Console c;
+  auto s = northAt(C::N_ducks);
+  const void* data;
+  size_t len;
+  auto cell = [&] { return c.game.takeSave(&data, &len, true) ? static_cast<const Save*>(data)->north.maps.flock[0] & 31 : 0; };
+  auto shown = [&] { c.game.render(); return std::vector<uint16_t>(panel, panel + 480 * 480); };
+  auto quick = [&](int x, int y, unsigned pause) { c.step(true, x, y, pause); c.step(false, x, y, 30); };
+  c.open(&s);
+  c.step(false, 0, 0, 1000);
+  const auto start = shown();
+  c.drag(80, 60, 80, 90);
+  CHECK(cell() == 19);          // Counted before she gets there.
+  const auto first = shown();
+  c.step(false, 0, 0, 150);
+  const auto middle = shown();
+  CHECK(first != start && middle != first);
+  c.step(false, 0, 0, 200);
+  CHECK(shown() != middle);
+  CHECK(cell() == 0);           // Arriving saves nothing.
+
+  // A tap on Undo during a swim only ends it. So does a double tap.
+  c.drag(120, 80, 80, 80);
+  CHECK(cell() == 17);
+  quick(80, 136, 60);
+  quick(80, 136, 60);
+  CHECK(cell() == 0);
+  quick(80, 136, 500);
+  CHECK(cell() == 19);
+  // Two quick swipes are two moves.
+  c.drag(120, 80, 80, 80);
+  c.step(true, 80, 100, 60);
+  c.step(true, 80, 70, 30);
+  c.step(false, 80, 70, 30);
+  CHECK(cell() == 2);
+  // The second tap of a double tap on an arrow does not hurry the swim it began.
+  c.step(false, 0, 0, 1000);
+  quick(106, 44, 500);
+  const auto off = shown();
+  quick(106, 44, 60);
+  c.step(false, 0, 0, 30);
+  CHECK(cell() == 3 && shown() != off);
+  c.game.leave();
+}
+
+// The page turns once the family has been seen in the nest, or on a tap.
+void northNest() {
+  auto s = northAt(C::N_ducks);
+  s.north.maps.flock[1] = s.north.maps.flock[0];
+  s.north.maps.flock[0] = 10 | 63 << 6;
+  seal(s);
+  auto page = [](Console& c) { return std::string(c.game.screenName()); };
+  auto quick = [](Console& c, unsigned pause) { c.step(true, 80, 136, pause); c.step(false, 80, 136, 30); };
+  Console c;
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  CHECK(page(c) == "nducks.0");
+  auto resting = c.save();
+  CHECK(resting.north.card(false) == C::N_ducks);
+  c.step(false, 0, 0, 250);
+  c.step(false, 0, 0, 950);
+  CHECK(page(c) == "nducks.0");
+  c.step(false, 0, 0, 60);
+  CHECK(page(c) == "ncaptain.0" && c.game.saveUrgent());
+  c.game.leave();
+
+  c.open(&resting);   // Left in the nest: it is still there, then the page turns.
+  CHECK(page(c) == "nducks.0");
+  c.step(false, 0, 0, 1050);
+  CHECK(page(c) == "ncaptain.0");
+  c.game.leave();
+
+  c.open(&s);
+  c.drag(80, 60, 80, 90);
+  quick(c, 60);       // to the nest
+  CHECK(page(c) == "nducks.0");
+  quick(c, 300);      // to the next page
+  CHECK(page(c) == "ncaptain.0");
+  quick(c, 100);
+  quick(c, 100);
+  CHECK(page(c) == "ncaptain.0" && c.save().north.at == s.north.at + 1);
   c.game.leave();
 }
 
@@ -1468,6 +1554,8 @@ int main() {
   northCrossing();
   northRoad();
   northDucks();
+  northSwim();
+  northNest();
   northAlbum();
   northOpening();
   telemetryModes();

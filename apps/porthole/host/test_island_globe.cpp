@@ -100,7 +100,13 @@ void ducks() {
   drawNorthMap(s, true, 600, false);
   CHECK(!swim(396, 200) && !swim(162, 200) && !swim(162, 268) && !swim(84, 268));
   drawNorthMap(s, true, 1200, false);
-  CHECK(swim(84, 336) && s.valid());
+  CHECK(swim(84, 336) && s.valid() && ducksHome(s));
+  gfx565::clear(0x1234);
+  drawNorthMap(s, true, 0, false);
+  bool inside = true;
+  for (int y = 0; y < 480; ++y) for (int x = 0; x < 480; ++x)
+    inside &= pixels[y * 480 + x] == 0x1234 || gfx565::inCircle(x, y);
+  CHECK(inside);   // The nest fits on the round glass.
   s.reset(true);
   CHECK(s.flock[0] == 9 && !s.flock[1]);
   s.flock[0] = 4;
@@ -118,7 +124,7 @@ void duckSwipes() {
     return duckSwipe(s, in, stats);
   };
   northMapTap(tapped, true, 396, 245, stats);
-  CHECK(swipe(7, 30) == MapMove::None && !memcmp(&s, &tapped, sizeof s));   // down, a little to the right
+  CHECK(swipe(7, 30) == MapMove::Swam && !memcmp(&s, &tapped, sizeof s));   // down, a little to the right
   CHECK(northMapTap(s, true, 240, 410, stats) == MapMove::None && s.flock[0] == 9 && !s.flock[1]);
   const auto before = s;
   CHECK(swipe(33, 0) == MapMove::Stuck);                            // the bank
@@ -132,12 +138,33 @@ void duckSwipes() {
   CHECK(pixels[beside] == 0x1234);
   drawNorthMap(s, true, 0, true);
   CHECK(pixels[beside] == rgb888_to_565(0xfff495));
-  MapMove last = MapMove::None;
+  MapMove last = MapMove::Swam;
   for (const char* p = "DLURDRULDLD"; *p; ++p) {
-    CHECK(last == MapMove::None);
+    CHECK(last == MapMove::Swam);
     last = swipe(*p == 'R' ? 20 : *p == 'L' ? -20 : 0, *p == 'D' ? 20 : *p == 'U' ? -20 : 0);
   }
   CHECK(last == MapMove::Won && s.valid());
+}
+
+// She passes the ducklings one by one, about half a second for the longest lane.
+void swims() {
+  island::NorthMapSave s;
+  island::TripStats stats;
+  CHECK(!duckSwimMs(s));
+  northMapTap(s, true, 396, 245, stats);
+  northMapTap(s, true, 240, 336, stats);   // left from 19, past 18
+  CHECK((s.flock[0] & 31) == 17 && duckSwimMs(s) == 310);
+  auto at = [&](uint32_t swum) {
+    gfx565::clear(0x1234);
+    drawNorthMap(s, true, 0, false, swum);
+    return pixels[336 * 480 + 306];        // the duckling at 18
+  };
+  const auto waiting = at(0);
+  CHECK(waiting != 0x1234 && at(309) == 0x1234 && at(island::SWUM) == at(310));
+  s.reset(true);
+  s.flock[1] = 15 | 1 << 6;
+  s.flock[0] = 15 + 4;
+  CHECK(duckSwimMs(s) == 520);
 }
 
 void road() {
@@ -193,6 +220,7 @@ int main() {
   iceland();
   ducks();
   duckSwipes();
+  swims();
   road();
   labels();
   hints();

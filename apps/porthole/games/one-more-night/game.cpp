@@ -157,12 +157,16 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 }
 
 // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
-bool Game::repeated(const Input& in, K k) const {
-  const uint32_t wait = k == K::Back && lastKey_ == K::Back ? SAME_PAGE : guard_;
-  return in.tap && ms_ - lastTap_ < wait && abs(in.x - tapX_) + abs(in.y - tapY_) < (guard_ == PHOTO ? 40 : 10);
+// A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping never stops working.
+bool Game::repeated(const Input& in, K k) {
+  const bool back = k == K::Back && lastKey_ == K::Back;
+  if (ms_ - lastTap_ >= (back ? SAME_PAGE : guard_) ||
+      abs(in.x - tapX_) + abs(in.y - tapY_) >= (guard_ == PHOTO ? 40 : 10)) return false;
+  if (in.tap && !back && !echoed_) { lastTap_ = ms_; echoed_ = true; }
+  return true;
 }
 void Game::remember(const Input& in, K k, uint32_t wait) {
-  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k;
+  tapX_ = in.x; tapY_ = in.y; lastTap_ = ms_; guard_ = wait; lastKey_ = k; echoed_ = false;
 }
 void Game::transition(const char* via) {
   guard_ = NEW_PAGE;
@@ -367,7 +371,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
 void Game::controls(const Input& in) {
   const K key = in.down || in.tap ? album_.command(in.x, in.y) : K::None;
   if (in.down && key == album_.command(in.downX, in.downY)) pressed_ = key;
-  if (repeated(in, key)) return;
+  if (in.tap && repeated(in, key)) return;
   if (in.tap && key != K::None) {
     remember(in, key);
     perform(key);

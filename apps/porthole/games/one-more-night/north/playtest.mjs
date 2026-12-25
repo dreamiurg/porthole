@@ -44,7 +44,6 @@ try {
     await touch('touchStart',[x,y]);
     for(const i of [1,2,3])await touch('touchMove',[x+dx*i/3,y+dy*i/3]);
     await touch('touchEnd');
-    await page.waitForTimeout(400);   // Chromium drops a tap that lands within milliseconds of a swipe.
   }
   async function drag([x,y],dx,dy){
     await page.mouse.move(x,y);
@@ -71,16 +70,64 @@ try {
       await go([240,410],0,-90);
       assert.equal((await family()).length,0,'a swipe from Undo');
       await go([396,245],10,60);
+      await page.waitForTimeout(400);   // Chromium drops a tap that lands within milliseconds of a swipe or a drag.
       assert.deepEqual((await family()).map(s=>s.cell),[19]);
       assert.ok(!await page.locator('#scene.pulse').count());
       await tap([396,336]);
       await lit();  // a tap on the mother duck lights the arrows
       await go([300,300],-60,9);
+      await page.waitForTimeout(400);
       assert.deepEqual((await family()).map(s=>s.cell),[19,17]);
       await tap('Undo');
       await tap('Undo');
       assert.equal((await family()).length,0);
     }
+  }
+  // The swim and the rest in the nest are only a show. A tap skips either one and presses nothing.
+  async function duckShow(){
+    const cells=async()=>(await family()).map(s=>s.cell);
+    const place=()=>page.locator('.mother').evaluate(e=>{const {x,y}=e.getBoundingClientRect();return [Math.round(x),Math.round(y)];});
+    const swims=()=>page.locator('.arrows').count().then(n=>!n);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const start=await place();
+    await touch('touchStart',[396,245]);
+    await touch('touchEnd');
+    await page.waitForFunction(()=>!document.querySelector('.arrows'));
+    assert.deepEqual(await cells(),[19],'the move counts at once');
+    await page.locator('.arrows').waitFor({state:'attached'});
+    const end=await place();
+    assert.ok(end[1]-start[1]>=130 && end[0]===start[0],'she stops at the end of the lane');
+    assert.ok(await page.getByText('Ducklings 1/6').isVisible() || await page.getByText('Ducklings 2/6').isVisible());
+
+    await tap('Swim left');
+    await page.waitForFunction(()=>!document.querySelector('.arrows'));
+    await page.waitForTimeout(100);
+    if(await swims())await tap('Undo');   // Skips the swim, and does not undo it.
+    assert.ok(!await swims());
+    assert.deepEqual(await cells(),[19,17]);
+    await page.waitForTimeout(500);
+
+    await tap('Swim up');
+    await page.reload();   // Leaving in the middle of the swim.
+    await tap('Continue');
+    assert.deepEqual(await cells(),[19,17,2]);
+    assert.ok(!await swims());
+    for(let i=0;i<3;i++){await tap('Undo');}
+    assert.equal((await family()).length,0);
+    await page.emulateMedia({reducedMotion:'reduce'});
+  }
+  async function duckNest(){
+    assert.ok(await page.getByText('Everyone is home!').isVisible());
+    await page.reload();
+    await tap('Continue');
+    assert.ok(await page.getByText('Everyone is home!').isVisible(),'the nest is still there after a break');
+    await page.touchscreen.tap(240,410);
+    await control('Read Sól’s message').waitFor({timeout:500});
+    const shown=await page.locator('#scene').innerText();
+    await page.touchscreen.tap(240,410);
+    await page.touchscreen.tap(240,410);
+    assert.equal(await page.locator('#scene').innerText(),shown,'three fast taps turn one page');
+    await page.waitForTimeout(500);
   }
   await page.goto(new URL('build/The-Captains-First-Trip.html',import.meta.url).href);
   const frame=()=>page.locator('#scene > .pic').evaluateAll(layers=>
@@ -117,7 +164,7 @@ try {
       }
       continue;
     }
-    if(id==='ducks')await duckGestures();
+    if(id==='ducks'){await duckGestures();await duckShow();}
     for(const [i,action] of actions[id].entries()){
       if(id==='timer' || id==='group'){
         for(const name of ['Eugene','Jón','Sól']){
@@ -138,6 +185,7 @@ try {
         await tap('Continue');
       }
     }
+    if(id==='ducks')await duckNest();
     if(id==='group'){
       await tap('Back');
       await tap('Try again');
