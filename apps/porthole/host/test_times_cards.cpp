@@ -48,8 +48,8 @@ static void grades() {
   CHECK(s.boxOf(c) == MASTER_BOX && s.dueOf(c) == H + 2 + INTERVAL[MASTER_BOX] && INTERVAL[MASTER_BOX] == 8);
   grade(s, c, EASY, H + 3);   // known and not due: no move
   CHECK(s.boxOf(c) == MASTER_BOX && s.dueOf(c) == H + 10);
-  grade(s, c, HARD, H + 10);   // due and slow: kept, the next half
-  CHECK(s.boxOf(c) == MASTER_BOX && s.dueOf(c) == H + 11);
+  grade(s, c, HARD, H + 10);   // due and slow: up all the same, back a half sooner
+  CHECK(s.boxOf(c) == MASTER_BOX + 1 && s.dueOf(c) == H + 10 + INTERVAL[MASTER_BOX + 1] - 1);
   grade(s, c, WRONG, H + 10);   // missed: back to learning, the next half
   CHECK(s.boxOf(c) == 1 && s.dueOf(c) == H + 11);
   const int d = cardOf(2, 4);
@@ -840,6 +840,57 @@ static void slowKidGoesOn() {
   printf("times cards: %d of 400 slow kids meet 9 facts or more in 36 cards between rounds\n", enough);
   CHECK(enough > 340);
 }
+// A kid who is never fast, right 85% of the time at 9 to 11 s, 16 cards a day between rounds: the day they leave 2x.
+static int slowKidLeaves(uint32_t rand) {
+  Save s; Sitting sitting;
+  setUp(s, 2, H);
+  for (int day = 0; day < 40; day++)
+    for (int n = 0; n < 16; n++) {
+      Round r;
+      const uint32_t ms = 9000 + nextRand(rand) % 2000;
+      buildShort(r, s, H + 2 * day, 1, sitting);
+      answer(r, s, nextRand(rand) % 100 < 85, ms, H + 2 * day);
+      while (!r.done()) answer(r, s, true, ms, H + 2 * day);
+      if (s.level > 2) return day + 1;
+    }
+  return 99;
+}
+static void slowKidMovesUp() {
+  int days[400], n = 0;
+  for (int& d : days) d = slowKidLeaves((uint32_t)++n * 7919);
+  std::sort(days, days + n);
+  printf("times cards: a kid who is never fast leaves 2x on day %d (half of them), %d (nine in ten)\n", days[n / 2], days[n * 9 / 10]);
+  CHECK(days[n / 2] <= 10 && days[n * 9 / 10] <= 14);
+}
+// Slow and right, on the day a card is due and not the day it was last met: a box up, back a half sooner than if fast,
+// and still a slow fact. Any sooner, the box stays.
+static void slowMovesUp() {
+  Save s;
+  setUp(s, 7, H);
+  const int c = cardOf(7, 8);
+  grade(s, c, HARD, H);   // H is a morning
+  CHECK(H % 2 == 0 && s.boxOf(c) == 1);
+  grade(s, c, HARD, H + 1);   // due, but the same day
+  CHECK(s.boxOf(c) == 1 && s.dueOf(c) == H + 2);
+  grade(s, c, HARD, H + 2);
+  CHECK(s.boxOf(c) == 2 && s.dueOf(c) == H + 4);   // tomorrow
+  Save t = s;
+  grade(t, c, EASY, H + 3);   // that evening, fast: a night comes first
+  CHECK(t.boxOf(c) == 2);
+  grade(s, c, HARD, H + 4);
+  CHECK(isKnown(s, c) && s.dueOf(c) == H + 4 + INTERVAL[3] - 1 && slowFact(s, c));
+  grade(s, c, HARD, H + 6);   // before it is due: sooner, no box
+  CHECK(s.boxOf(c) == MASTER_BOX && s.dueOf(c) == H + 7 && slowFact(s, c));
+  grade(s, c, EASY, H + 8);
+  CHECK(s.boxOf(c) == MASTER_BOX + 1 && !slowFact(s, c));
+  grade(s, c, WRONG, H + 9);
+  CHECK(s.boxOf(c) == 1);
+  for (uint8_t b = MASTER_BOX; b <= MAX_BOX; b++) CHECK(slowWait(b, H) < 64);   // packCard's short form
+  setUp(s, 3, H);   // a probe missed, then right but slow: that table is learned, not jumped
+  grade(s, cardOf(3, 6), WRONG, H);
+  grade(s, cardOf(3, 6), HARD, H + 2);
+  CHECK(s.boxOf(cardOf(3, 6)) == 2 && probeCard(s) < 0);
+}
 // A fact right three times this sitting, however slowly, leaves its place among the six until it is due; a miss takes
 // it back, and a card asked again at once does not count.
 static void factRests() {
@@ -867,6 +918,26 @@ static void factRests() {
   answer(r, s, false, FAST, H);
   answer(r, s, true, SLOW, H);
   CHECK(r.done() && sitting.right[w] == 0 && sitting.recent[0] == w);
+}
+// Facts equally due or equally learned do not come in table order, where each answer is the last one plus two.
+static void notInOrder() {
+  int next = 0, before = 0, all = 0;
+  for (int start = 0; start < 50; start++) {
+    Save s; Sitting sitting; Round r;
+    setUp(s, 2, H);
+    for (int n = 2; n <= FACTS; n++) grade(s, cardOf(2, n), HARD, H);
+    s.answers += (uint32_t)start;
+    for (int round = 0; round < 2; round++) {
+      build(r, s, H + 2, &sitting);
+      int last = r.current();
+      for (answer(r, s, true, SLOW, H + 2); !r.done(); answer(r, s, true, SLOW, H + 2)) {
+        next += r.current() == last + 1; before += r.current() == last - 1; all++;
+        last = r.current();
+      }
+    }
+  }
+  printf("times cards: of %d cards, %d came one up the table from the last and %d one down\n", all, next, before);
+  CHECK(next * 6 < all && before * 6 < all);   // chance is about one in nine
 }
 // Two kids who take turns, a card each: neither's last cards nor right answers are lost to the other's.
 static void kidsTakeTurns() {
@@ -1054,7 +1125,7 @@ int main() {
   warmup();
   warmupRhythm();
   warmupVaries();
-  warmupMovesUp(); factRests(); kidsTakeTurns(); slowKidGoesOn();
+  warmupMovesUp(); factRests(); kidsTakeTurns(); notInOrder(); slowMovesUp(); slowKidMovesUp(); slowKidGoesOn();
   warmupWaitsForCalm();
   pages();
   fastPages();
