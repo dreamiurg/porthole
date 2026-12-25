@@ -1,0 +1,110 @@
+#include "panel_feed.h"
+#include "board.h"
+#include "update_scanout.h"
+#include <Arduino.h>
+#include "esp_cpu.h"
+#include "esp_private/gdma.h"
+#include "hal/dma_types.h"
+#include "hal/gdma_ll.h"
+
+extern "C" esp_err_t __real_gdma_register_tx_event_callbacks(gdma_channel_handle_t channel, gdma_tx_event_callbacks_t* cbs, void* ctx);
+
+namespace panel_feed {
+constexpr uint32_t BYTES = board::BOUNCE_ROWS * board::LCD_W * 2, PARTS = 3, PART = BYTES / PARTS;
+static_assert(PART % 64 == 0 && PART < DMA_DESCRIPTOR_BUFFER_MAX_SIZE);   // 64: a PSRAM burst
+static dma_descriptor_t g_out[PARTS], g_in[PARTS];   // internal RAM, as the engine needs
+static int g_pair = 0;            // the engine's channel pair for these copies
+static bool g_copying = false;
+static bool g_hung = false;       // the engine never finished a refill: the CPU copies from then on, as a stuck interrupt restarts the board
+static bool g_scanning = false;   // called for a buffer the scan has just left; else the driver starts the scan at once and needs it full
+
+// late: a refill still running when the next was due (old rows on the glass). shorts: refreshes with a refill missing
+// (every row below it moved until the next refresh). gapMax: the longest wait between two refills inside a refresh.
+struct Counts { uint32_t refreshes, shorts, late, gapMax; uint8_t shortStage, lateStage; };   // the loop's phase at the last one
+static Counts g_now = {};
+static uint32_t g_refills = 0, g_lastAt = 0;
+static gdma_event_callback_t g_refilled = nullptr;
+
+void init() {
+  gdma_channel_handle_t out, in;
+  gdma_channel_alloc_config_t c = {};
+  c.direction = GDMA_CHANNEL_DIRECTION_TX; c.flags.reserve_sibling = 1;
+  ESP_ERROR_CHECK(gdma_new_ahb_channel(&c, &out));
+  c = {}; c.direction = GDMA_CHANNEL_DIRECTION_RX; c.sibling_chan = out;
+  ESP_ERROR_CHECK(gdma_new_ahb_channel(&c, &in));
+  // Memory to memory never moves a byte unless it borrows a real peripheral's number. Nothing here uses UHCI0.
+  gdma_trigger_t memory = GDMA_MAKE_TRIGGER(GDMA_TRIG_PERIPH_M2M, 0);
+  memory.instance_id = SOC_GDMA_TRIG_PERIPH_UHCI0;
+  ESP_ERROR_CHECK(gdma_connect(in, memory));
+  ESP_ERROR_CHECK(gdma_connect(out, memory));
+  const gdma_transfer_config_t burst = {.max_data_burst_size = 64, .access_ext_mem = true};
+  ESP_ERROR_CHECK(gdma_config_transfer(out, &burst));
+  ESP_ERROR_CHECK(gdma_config_transfer(in, &burst));
+  ESP_ERROR_CHECK(gdma_get_channel_id(out, &g_pair));
+}
+
+static IRAM_ATTR bool copyDone() { return !g_copying || (gdma_ll_rx_get_interrupt_status(&GDMA, g_pair, true) & GDMA_LL_EVENT_RX_SUC_EOF); }
+bool IRAM_ATTR finish() {
+  const uint32_t t0 = esp_cpu_get_cycle_count(), limit = 2000 * esp_rom_get_cpu_ticks_per_us();
+  while (!copyDone())
+    if (esp_cpu_get_cycle_count() - t0 > limit) {
+      gdma_ll_rx_reset_channel(&GDMA, g_pair); gdma_ll_tx_reset_channel(&GDMA, g_pair);
+      g_copying = false; g_hung = true;
+      return false;
+    }
+  g_copying = false;
+  return true;
+}
+static IRAM_ATTR void link(dma_descriptor_t* d, uint8_t* at) {
+  for (uint32_t i = 0; i < PARTS; i++) {
+    const bool last = i == PARTS - 1;
+    d[i].dw0 = {.size = PART, .length = PART, .reversed24_27 = 0, .err_eof = 0, .reserved29 = 0, .suc_eof = last,
+                .owner = DMA_DESCRIPTOR_BUFFER_OWNER_DMA};
+    d[i].buffer = at + i * PART;
+    d[i].next = last ? nullptr : &d[i + 1];
+  }
+}
+void IRAM_ATTR refill(void* to, const void* from) {
+  if (g_scanning && !copyDone()) { g_now.late++; g_now.lateStage = board::stageNow(); }
+  finish();
+  if (!g_scanning || g_hung) { memcpy(to, from, BYTES); return; }
+  link(g_out, (uint8_t*)from); link(g_in, (uint8_t*)to);
+  gdma_ll_rx_clear_interrupt_status(&GDMA, g_pair, UINT32_MAX);
+  gdma_ll_rx_set_desc_addr(&GDMA, g_pair, (uint32_t)g_in); gdma_ll_tx_set_desc_addr(&GDMA, g_pair, (uint32_t)g_out);
+  g_copying = true;
+  gdma_ll_rx_start(&GDMA, g_pair); gdma_ll_tx_start(&GDMA, g_pair);
+}
+
+static IRAM_ATTR bool scanned(gdma_channel_handle_t channel, gdma_event_data_t* event, void* ctx) {
+  const uint32_t now = esp_cpu_get_cycle_count();
+  if (g_refills && now - g_lastAt > g_now.gapMax) g_now.gapMax = now - g_lastAt;   // not over the blank rows
+  g_refills++; g_lastAt = now;
+  g_scanning = true;
+  const bool yield = g_refilled(channel, event, ctx);
+  g_scanning = false;
+  return yield;
+}
+void IRAM_ATTR vsync() {
+  g_now.refreshes++;
+  if (g_refills < board::LCD_H / board::BOUNCE_ROWS) { g_now.shorts++; g_now.shortStage = board::stageNow(); }
+  g_refills = 0;
+}
+void print() {
+  static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+  portENTER_CRITICAL(&mux);   // the interrupts run on this core
+  const Counts c = g_now;
+  g_now = {};
+  portEXIT_CRITICAL(&mux);
+  Serial.printf("[panel] refreshes=%lu short=%lu (%s) late=%lu (%s) gap_max=%luus copy=%s\n", (unsigned long)c.refreshes,
+                (unsigned long)c.shorts, crumb::stageName(c.shortStage), (unsigned long)c.late, crumb::stageName(c.lateStage),
+                (unsigned long)(c.gapMax / getCpuFrequencyMhz()), g_hung ? "cpu" : "dma");
+}
+}  // namespace panel_feed
+
+extern "C" esp_err_t __wrap_gdma_register_tx_event_callbacks(gdma_channel_handle_t channel, gdma_tx_event_callbacks_t* cbs, void* ctx) {
+  if (channel != update_scanout::lcdDma() || !cbs->on_trans_eof) return __real_gdma_register_tx_event_callbacks(channel, cbs, ctx);
+  panel_feed::g_refilled = cbs->on_trans_eof;
+  gdma_tx_event_callbacks_t watched = *cbs;
+  watched.on_trans_eof = panel_feed::scanned;
+  return __real_gdma_register_tx_event_callbacks(channel, &watched, ctx);
+}
