@@ -576,20 +576,6 @@
   },
   {
    "lang": "uk",
-   "title": "Футбол під дощем",
-   "file": "uk/futbol-pid-doshchem.png",
-   "scene": "a determined girl in a blue jersey kicking a soccer ball on a wet green field in the rain",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Дві мови Марічки",
-   "file": "uk/dvi-movy-marichky.png",
-   "scene": "a proud smiling girl with braids and a blue and yellow ribbon waving in a sunny school yard",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
    "title": "Бублик загубився",
    "file": "uk/bublyk-zahubyvsya.png",
    "scene": "close-up of a big happy brown dog with a red leash running in a sunny green forest, filling the frame",
@@ -769,6 +755,20 @@
    "file": "uk/de-shapka.png",
    "scene": "close-up of a cute small boy with messy short brown hair in a bright blue winter coat, bareheaded, puzzled, scratching his head, snowflakes falling, white snow",
    "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Дві мови Марічки",
+   "file": "uk/dvi-movy-marichky.png",
+   "scene": "a cute small girl with two black braids tied with blue and yellow bows in a bright yellow t-shirt, waving hello, light blue sky with white clouds, then touched up by hand",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Футбол під дощем",
+   "file": "uk/futbol-pid-doshchem.png",
+   "scene": "a cute small girl with two black braids in a light blue soccer shirt and dark shorts, kicking a soccer ball in the rain, puddle splash, gray sky, then touched up by hand",
+   "seed": 11
   }
  ]
 }

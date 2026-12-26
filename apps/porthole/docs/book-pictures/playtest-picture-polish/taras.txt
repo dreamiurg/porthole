@@ -1,0 +1,460 @@
+reset
+profile Taras 7
+wait 1000
+tap 42 36
+wait 3000
+snap t_01
+tap 79 93
+wait 1500
+tap 79 93
+wait 1500
+tap 123 29
+wait 700
+tap 119 125
+wait 2500
+snap t_02
+tap 32 90
+wait 2500
+tap 80 100
+wait 3000
+snap t_03
+tap 92 130
+wait 2000
+snap t_04
+tap 80 118
+wait 1500
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+snap t10
+tap 80 132
+wait 14000
+snap t11
+tap 120 129
+wait 14000
+snap t12
+tap 120 129
+wait 14000
+snap t13
+tap 120 129
+wait 14000
+snap t14
+tap 120 129
+wait 14000
+snap t15
+tap 120 129
+wait 14000
+snap t16
+tap 120 129
+wait 14000
+snap t17
+tap 120 129
+wait 14000
+snap t18
+tap 120 129
+wait 14000
+snap t19
+tap 120 129
+wait 14000
+snap t20
+tap 120 129
+wait 14000
+snap t21
+tap 80 75
+wait 1500
+snap t22
+hold 70 80
+wait 1500
+snap t23
+tap 120 129
+wait 14000
+snap t24
+tap 120 129
+wait 14000
+snap t25
+tap 120 129
+wait 14000
+snap t26
+tap 120 129
+wait 14000
+snap t27
+tap 120 129
+wait 14000
+snap t28
+tap 40 129
+wait 1500
+snap t29
+tap 40 129
+wait 1500
+tap 40 129
+wait 1500
+snap t30
+tap 120 129
+wait 1500
+tap 120 129
+wait 1500
+tap 120 129
+wait 1500
+snap t31
+tap 80 12
+wait 1500
+snap t32
+tap 80 132
+wait 1500
+snap t33
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+tap 120 129
+wait 14000
+snap t34
+tap 120 129
+wait 4000
+snap t35
+tap 66 114
+wait 700
+snap t36
+wait 2500
+tap 80 110
+wait 2500
+snap t37
+tap 80 110
+wait 2000
+snap t38
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+tap 134 60
+wait 600
+snap t40
+tap 80 132
+wait 16000
+snap t41
+tap 120 129
+wait 18000
+snap t42
+tap 120 129
+wait 18000
+snap t43
+tap 120 129
+wait 18000
+snap t44
+tap 120 129
+wait 18000
+snap t45
+tap 120 129
+wait 18000
+snap t46
+tap 120 129
+wait 18000
+snap t47
+tap 120 129
+wait 18000
+snap t48
+tap 120 129
+wait 18000
+snap t49
+tap 120 129
+wait 18000
+snap t50
+tap 120 129
+wait 18000
+snap t51
+tap 120 129
+wait 18000
+snap t52
+tap 120 129
+wait 18000
+snap t53
+tap 66 80
+wait 3500
+tap 80 110
+wait 2500
+snap t60
+tap 134 60
+wait 700
+snap t61
+tap 134 60
+wait 700
+snap t62
+tap 134 60
+wait 700
+snap t63
+tap 134 60
+wait 700
+snap t64
+tap 134 60
+wait 700
+snap t65
+tap 134 60
+wait 700
+snap t66
+tap 134 60
+wait 700
+snap t67
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+snap t70
+tap 80 132
+wait 18000
+snap t71
+tap 120 129
+wait 18000
+snap t72
+tap 120 129
+wait 18000
+snap t73
+tap 120 129
+wait 18000
+snap t74
+tap 120 129
+wait 18000
+snap t75
+tap 120 129
+wait 18000
+snap t76
+tap 120 129
+wait 18000
+snap t77
+tap 120 129
+wait 18000
+snap t78
+tap 120 129
+wait 18000
+snap t79
+tap 120 129
+wait 18000
+snap t80
+tap 120 129
+wait 18000
+snap t81
+wait 560000
+snap t82
+tap 80 132
+wait 2000
+snap t83
+tap 63 109
+wait 2000
+snap t84
+tap 42 36
+wait 3000
+snap t85
+tap 92 130
+wait 2000
+snap t86
+tap 80 118
+wait 1500
+snap t87
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+snap t88
+tap 80 132
+wait 2000
+snap t89
+wait 16000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+tap 120 129
+wait 18000
+snap t90
+tap 120 129
+wait 18000
+snap t91
+tap 120 129
+wait 18000
+snap t92
+tap 120 129
+wait 18000
+snap t93
+tap 120 129
+wait 18000
+snap t94
+tap 120 129
+wait 18000
+snap t95
+tap 120 129
+wait 18000
+snap t96
+tap 66 80
+wait 3500
+snap t97
+tap 80 110
+wait 2500
+snap t98
