@@ -22,7 +22,7 @@ constexpr uint32_t BLINK_MS = 350;        // of a place that glows
 constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave the globe again
 constexpr uint32_t BACK_MS = 5000;        // a flag's countries turned away come back
 constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks nothing; a slow press of 1 to 3 s does
-constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a question up is no guess
+constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a page up is for the page before
 constexpr uint32_t SLIDE_MS = 1000;       // of the fingertip along the pull arrow, twice
 constexpr uint32_t IDLE_MS = 15000;       // without a touch: how the globe turns, once more
 constexpr uint32_t SWAY_MS = 60000;       // behind the how-to card, then it rests: the screen may be dark by now
@@ -186,6 +186,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   in_ = in;
   if (day_ != today(nowSec)) { day_ = today(nowSec); stale_ = 2; }
   gate_.filter(in_, ms);
+  if (in_.pressed) pressedAt_ = ms;
   const bool sign = back();
   spin(ms);
   if (sign) { goBack(); return; }
@@ -241,7 +242,6 @@ void Game::menu() {
 void Game::hunt() {
   const Question& q = round_->now();
   if (in_.pressed) {
-    pressedAt_ = ms_;
     fetches_ = lead_ == Lead::PULL;
     nearest_ = farOff_ = apart({globe_.earth().lon(), globe_.earth().lat()}, PLACES[q.place]);
   }
@@ -277,8 +277,18 @@ bool Game::onButton() const {   // the finger went down on one: no answer about 
   return began(in_, view::KEY) || (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN));
 }
 
+bool Game::hurried() const { return pressedAt_ - since_ < SETTLE_MS; }   // a slow second press on what brought this page up
+
+bool Game::besideKey() const {   // a tap meant for a round key that just missed it
+  constexpr float NEAR = 36 + 15;
+  if (isFlag(round_->now().way)) return false;
+  auto near = [this](const canvas::Box& b) { return hypotf(in_.downX * 3 + 1 - (b.x0 + b.x1) / 2.f, in_.downY * 3 + 1 - (b.y0 + b.y1) / 2.f) < NEAR; };
+  if (!near(view::KEY) && !(round_->now().way == Way::MYSTERY && near(view::CLUE_AGAIN))) return false;
+  return !round_->on(globe_.pressed().near, globe_.pressed().n);   // the place itself counts there too
+}
+
 bool Game::meant() const {   // a tap that may be an answer
-  return in_.tap && !signTouch_ && !onButton() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
+  return in_.tap && !signTouch_ && !onButton() && !besideKey() && !globe_.caught() && !hurried() && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 bool Game::onWords() const {
@@ -424,7 +434,7 @@ void Game::passing(const view::Spot& s) {   // the globe still turns: only what 
 
 void Game::pickFlag() {
   const int i = which(view::BAND, tapped, in_);
-  if (i < 0) return;
+  if (i < 0 || hurried()) return;
   const Verdict v = round_->choose(i);
   if (v == Verdict::FOUND) found();
   else if (v == Verdict::WRONG) {
@@ -483,6 +493,7 @@ void Game::fact() {
 
 void Game::done() {
   if (mode_ == Mode::TRIP) tour();
+  if (hurried()) return;
   if (tapped(in_, view::AGAIN)) begin(mode_ == Mode::TRIP ? Mode::FIND : mode_);
   else if (tapped(in_, view::PASSPORT)) { page_ = 0; show(Screen::COVER); }
 }

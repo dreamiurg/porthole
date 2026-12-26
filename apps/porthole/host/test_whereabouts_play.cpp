@@ -326,6 +326,35 @@ static void crowded() {   // where small countries crowd, a wobbly tap still mea
   CHECK(asked > 800 && !other);
 }
 
+static void besideKeys(Kid& k) {   // a tap that just misses a round key is no guess
+  const int before = k.r().misses();
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const earth::Earth::Geo was = {e.lon(), e.lat()};
+  const View v = lookAt(k.r().now().place);
+  e.turn(v.middle.lon + 180, -v.middle.lat, 1);   // the place itself is behind the globe
+  constexpr struct { int x, y; } BESIDE[] = {{21 + 16, 57}, {21, 57 - 16}, {21, 57 + 16}, {140 - 16, 100}, {140, 100 - 16}, {140, 100 + 16}};
+  for (auto [x, y] : BESIDE) {
+    k.tap(x, y); k.wait(1200);
+    CHECK(k.r().misses() == before && !k.r().zoomed() && k.at("where_hunt"));
+  }
+  e.turn(was.lon, was.lat, 1);
+}
+
+static void placeBesideKey(Kid& k) {   // but the place asked for counts there too
+  k.enter(); k.tap(view::MENU[0]); k.wait(1500);
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const View v = lookAt(k.r().now().place);
+  for (int i = 0; i < 80 * 40; i++) {   // turned until it stands left of the magnifier
+    e.turn(v.middle.lon - i % 80, std::min(80.f, v.middle.lat + i / 80), 1);
+    const auto s = e.spot(PLACES[k.r().now().place].lon, PLACES[k.r().now().place].lat);
+    if (hypotf(s.x - 376.f, s.y - 288.f) > 9) continue;
+    k.tap(125, 96); CHECK(k.at("where_found"));
+    k.g.leave();
+    return;
+  }
+  printf("never beside the key\n"); CHECK(false);
+}
+
 static void offButtons(Kid& k) {   // a drag along a button of the menu starts nothing, and a slip off one over the globe answers nothing
   k.have = false;
   k.enter();
@@ -352,6 +381,7 @@ static void offButtons(Kid& k) {   // a drag along a button of the menu starts n
     CHECK(k.at("where_clues"));
     k.tap(view::RIGHT); k.wait(1500);
   }
+  besideKeys(k);
   k.tap(80, 36); k.wait(1200);   // near the top is the globe, not the clues
   CHECK(k.at("where_hunt") && (k.r().misses() == before + 1 || k.r().zoomed()));
   k.g.leave();
@@ -572,6 +602,26 @@ static void away(Kid& k) {   // the countries of a flag question turned out of s
   k.g.leave();
 }
 
+static void slowTwice(Kid& k) {   // a slow second press on Next is no answer to the question behind it
+  constexpr int X = 92, TOP = 136;   // of Next, where a flag or the way to the passport comes up under it
+  int flags = 0;
+  for (int day = 0; day < 16; day++) for (uint32_t pause : {500, 640}) {
+    k.now++;
+    k.have = true; k.kept = Save{}; k.kept.found = packBits(0) | packBits(1); seal(k.kept);
+    k.enter(); k.tap(view::MENU[day % 2]); k.wait(1500);
+    k.answer(); k.wait(1500); CHECK(k.at("where_fact"));
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(pause);
+    flags += k.r().now().way == Way::FLAG_IN_BAND;
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(1200);
+    CHECK(k.at("where_hunt") && k.r().at() == 1 && !k.r().misses() && !k.r().zoomed());
+    while (!k.at("where_done")) { k.answer(); k.wait(1500); CHECK(k.at("where_fact")); k.touch(X, TOP); k.lift(X, TOP); k.wait(pause); }
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(900); CHECK(k.at("where_done"));
+    k.tap(view::PASSPORT); k.wait(400); CHECK(k.at("where_cover"));
+    k.g.leave();
+  }
+  CHECK(flags > 4);
+}
+
 static void halfway(Kid& k) {   // a trip left after a stop goes on from the next, after a restart too; the next day has its own
   k.have = false;
   k.enter();
@@ -777,7 +827,7 @@ static void clearOfClue(Kid& k) {   // the place asked, in the middle: none of i
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k); clearOfClue(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }
