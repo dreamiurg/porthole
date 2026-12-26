@@ -60,7 +60,8 @@
 #define LCD_RGB_MEM_ALLOC_CAPS       (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
 #else
 #define LCD_RGB_INTR_ALLOC_FLAGS     ESP_INTR_FLAG_INTRDISABLED
-#define LCD_RGB_MEM_ALLOC_CAPS       MALLOC_CAP_DEFAULT
+// Porthole: the EOF interrupt reads the panel's state while flash is busy, when PSRAM can't be read.
+#define LCD_RGB_MEM_ALLOC_CAPS       (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
 #endif
 
 #if defined(SOC_GDMA_TRIG_PERIPH_LCD0_BUS) && (SOC_GDMA_TRIG_PERIPH_LCD0_BUS == SOC_GDMA_BUS_AHB)
@@ -1046,7 +1047,8 @@ static IRAM_ATTR void lcd_rgb_panel_try_restart_transmission(esp_rgb_panel_t *pa
     if (panel->bb_eof_count < panel->expect_eof_count) {
         do_restart = true;
     }
-    panel->bb_eof_count = 0;
+    // Porthole: a flash erase holds this interrupt back into the next frame; keep that frame's EOFs.
+    panel->bb_eof_count = do_restart ? 0 : panel->bb_eof_count % panel->expect_eof_count;
     portEXIT_CRITICAL_ISR(&panel->spinlock);
 #endif // CONFIG_LCD_RGB_RESTART_IN_VSYNC
 

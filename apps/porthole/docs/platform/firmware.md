@@ -13,7 +13,8 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
   for a refresh. The DMA engine does that copy (`panel_feed.h`): the CPU is too slow at it while both cores draw. The
   engine reads PSRAM behind the cache, so a frame is written back before it is presented.
 - Serial `M` counts it: `short` is refreshes that jumped, `late` is refills that missed their turn. Both stay at 0 while
-  a game draws.
+  a game draws, a save or the usage log erasing flash included: the refill interrupt runs while flash is busy, so
+  nothing it calls or reads may be in flash or PSRAM. The code around it crashes on the first save if it is.
 - An indexed frame rewrites only the rows that changed. Anything else drawn into the buffer must reset that record.
 
 ## Memory
