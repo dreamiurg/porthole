@@ -529,7 +529,7 @@ void Game::openStamp() {
 
 void Game::again() {
   if (screen_ == Screen::MORE) { if (tapped(in_, view::NEXT)) show(card_); return; }
-  if (tapped(in_, view::BEFORE)) { more({(uint8_t)place_, fact_}); return; }
+  if (tapped(in_, view::BEFORE)) { more({(uint8_t)place_, fact_, false, false, false}); return; }
   if (!tapped(in_, view::ONWARD)) return;
   fact_ = !fact_;
   show(Screen::PLACE);   // afresh, or a hurried second tap turns it back

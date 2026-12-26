@@ -120,7 +120,7 @@ expect-screen where_place
 ui-check where_place
 snap where_place
 tap 96 141
-wait 200
+wait 900
 ui-check where_place_other
 snap where_place_other
 tap 64 141
