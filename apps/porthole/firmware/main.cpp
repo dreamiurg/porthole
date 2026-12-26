@@ -400,14 +400,17 @@ static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double ta
 // g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
 static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
 // A computer on the S3's own USB port, or one that sent a byte through the CH343 in the last 10 minutes (that port
-// can't be seen). Light sleep stops the chip's USB and leaves the port listed but dead, so the board only stays dark.
+// can't be seen), or that asked for longer ("E"). Light sleep stops the chip's USB and leaves the port listed but dead,
+// so the board only stays dark.
 static const uint32_t HEARD_MS = 600000;
-static bool g_heard = false;
-static uint32_t g_heardMs = 0;
-static void heard() { g_heard = true; g_heardMs = millis(); }
+static bool g_awake = false;
+static uint32_t g_awakeUntil = 0;   // RAM only: a restart forgets it
+static void awakeFor(uint32_t ms) { g_awake = true; g_awakeUntil = millis() + ms; }
+static bool awakeLeft(uint32_t ms) { return g_awake && (int32_t)(g_awakeUntil - millis()) > (int32_t)ms; }
+static void heard() { if (!awakeLeft(HEARD_MS)) awakeFor(HEARD_MS); }
 static bool computerHere() {
-  if (g_heard && millis() - g_heardMs >= HEARD_MS) g_heard = false;
-  return g_heard || board::usbHost();
+  g_awake = awakeLeft(0);
+  return g_awake || board::usbHost();
 }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
@@ -509,6 +512,7 @@ static void dumpFrame() {
 // "G<x>,<y>,<z>" holds gravity at that vector (milli-g, screen frame) until a bare "G", "M" prints frame metrics,
 // "V" turns the trace on, and off again with a line for every frame since (tools/devctl.py profile),
 // "W<ssid>\t<password>" saves the wifi network, "U" checks for an update now (and downloads it, in the background),
+// "E<minutes>" keeps the board from sleeping for that long (tools/devctl.py awake),
 // "L<lat>,<lon>" sets Radar's home without the menu, "pad" prints the handheld controller's stick and buttons.
 static void printMetrics() {
   uint32_t sum[MT_COUNT] = {}, worst = 0;
@@ -610,10 +614,19 @@ static void traceCommand() {   // V: a game's trace lines and the frame log
   heap_caps_free(g_log); g_log = nullptr;
   Serial.println("FT end");
 }
+// E<minutes>: no sleep for that long, up to a day, whatever port asks; E0 ends it. The byte itself still counts for 10.
+static void awakeCommand() {
+  String arg = Serial.readStringUntil('\n'); arg.trim();
+  if (!arg.length() || !isDigit(arg[0]) || arg.toInt() > 1440) { Serial.println("[porthole] usage: E<minutes, up to 1440>"); return; }
+  awakeFor((uint32_t)arg.toInt() * 60000u);
+  heard();
+  Serial.printf("[porthole] awake for %lu min\n", (unsigned long)((g_awakeUntil - millis() + 59999) / 60000));
+}
 static void meterCommand();
 static void nvs2Command();
-static void motionCommand(int c) {   // A, p, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
+static void motionCommand(int c) {   // A, E, p, G, M, W, U, L, Y, B, Z, V: split out of serialCommand for the complexity gate
   if (c == 'A') accelCommand();
+  else if (c == 'E') awakeCommand();
   else if (c == 'p') padCommand();
   else if (c == 'G') gravityCommand();
   else if (c == 'M') printMetrics();

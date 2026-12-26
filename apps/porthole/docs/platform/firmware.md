@@ -50,7 +50,8 @@ who a frame is for and checks every field.
 
 - Light sleep stops the chip's own USB but leaves the port listed on the computer, silent. So the board never sleeps
   while a computer is there, even when asked (top strip, face down): it stays dark, and sleeps once the cable is out.
-- The CH343 port can't be seen, so a serial byte there counts as a computer for 10 minutes.
+- The CH343 port can't be seen, so a serial byte there counts as a computer for 10 minutes, or for as long as
+  serial `E<minutes>` asks (`devctl.py awake`). A restart ends that. A charger is not a computer.
 - Three things end a sleep: a finger, a computer on the USB line, and a line typed on UART0. Only the finger lights
   the glass. Anything else goes back to sleep.
 

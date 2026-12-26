@@ -11,6 +11,8 @@
     python3 tools/devctl.py profile SCRIPT        # run a script with every frame logged, then print the timings per screen
     python3 tools/devctl.py tilt 0 1000 0         # hold gravity (milli-g, screen frame: +x right, +y down, +z out)
     python3 tools/devctl.py untilt                # back to the motion sensor
+    python3 tools/devctl.py awake [HOURS]         # no sleep for that long (8; up to 24; 0 ends it), so a computer never
+                                                  # loses the board; a restart ends it too
     python3 tools/devctl.py run tests/device/smoke.txt
 
 Script commands (a subset of the sim's): tap X Y | hold X Y | down X Y | move X Y | up | wait MS | snap NAME | screen | echo TEXT
@@ -157,6 +159,11 @@ def stats(p: serial.Serial) -> str:
     return ask(p, "S")
 
 
+def awake(p: serial.Serial, hours: float) -> str:
+    said = next((ln for ln in ask(p, f"E{round(hours * 60)}").splitlines() if ln.startswith("[porthole] awake")), None)
+    return said or sys.exit("not done: HOURS is 0 to 24, and the firmware must know the E command")
+
+
 def screen(text: str) -> str:
     """The "screen=NAME" word of an "S" answer. Every game opened since boot prints one, the one on the glass last."""
     return next((ln.split()[0] for ln in reversed(text.splitlines()) if ln.startswith("screen=")), "screen=?")
@@ -279,6 +286,8 @@ def main() -> None:
         print(ask(p, tilt(args) if cmd == "tilt" else "G").strip())
     elif cmd == "metrics":
         print(ask(p, "M").strip())
+    elif cmd == "awake":
+        print(awake(p, float(args[0]) if args else 8))
     elif cmd == "fps":
         fps(p, float(args[0]) if args else 4)
     elif cmd == "profile":
