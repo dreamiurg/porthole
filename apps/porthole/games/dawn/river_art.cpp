@@ -311,7 +311,9 @@ const char* steerWords(const River& r) {
   if (turnedBack(r)) return r.at == 1 ? "Another way?" : "No way through!";
   if (r.board == BOARDS) return "Park the house!";
   if (r.board == 3 && r.at == 1) return "Which way?";
-  return r.bump && next(r) ? "Watch the water" : "Tap the river";
+  // The first sand and the closed way have to be tried once. Elsewhere it is the other player's turn.
+  const bool lesson = r.board == 1 || (r.board == 3 && r.at == 2);
+  return next(r) && (r.bump || !lesson) ? "Watch the water" : "Tap the river";
 }
 
 // Name what is in the way, never what to do about it.
