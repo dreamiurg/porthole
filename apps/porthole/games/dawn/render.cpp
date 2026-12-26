@@ -360,13 +360,14 @@ void Game::follow() {
   const Point here = state_.hero[seat].point(), pal = state_.hero[1 - seat].point();
   const float apart = distance(here, pal);
   // Two ways around a wall would pull the rope tight. So the one behind keeps to the way of the one in front, who waits
-  // while there is still rope for a corner. Two steps change who is in front, or they would swap at every tile's edge.
-  const int more = stepsLeft(here) - stepsLeft(pal);
-  if (abs(more) > 1) behind_ = more > 0;
-  const bool toPal = apart > (behind_ ? 40 : REACH - 4);  // on a tight rope the one in front gives some back
-  Point to = here;
-  if (toPal && openLine(w, here, pal)) to = pal;
-  else if (toPal || behind_ || apart <= SLACK) {
+  // while there is still rope for a corner. Side by side, seat one follows: both boards have to name the same leader.
+  const bool behind = stepsLeft(here) - stepsLeft(pal) > (seat ? -2 : 1);
+  const float near = !stepsLeft(pal) ? 0 : behind ? 40 : SLACK;  // a friend who has arrived is where to go
+  const bool toPal = apart > (behind ? 52 : REACH - 4);  // on a tight rope the one in front gives some back
+  input_.motion = STOP;
+  if (!toPal && near && apart > near) return;  // near enough, or far enough: standing still never shakes
+  Point to = pal;
+  if (!toPal || !openLine(w, here, pal)) {
     const Cell aim = toPal ? stepTo(here, pal) : waypoint(here);
     if (aim.x < 0) return;
     // Beside a corner, step to the middle of the path first.

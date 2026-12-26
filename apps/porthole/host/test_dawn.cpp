@@ -149,7 +149,6 @@ struct Hang { friend auto member(Hang); };
 struct Walkers { friend auto member(Walkers); };
 struct Reroute { friend auto member(Reroute); };
 struct Follow { friend auto member(Follow); };
-struct Behind { friend auto member(Behind); };
 struct Live { friend auto member(Live); };
 template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
 
@@ -654,7 +653,6 @@ template struct Open<Hang, &Game::hang>;
 template struct Open<Walkers, &Game::player_>;
 template struct Open<Reroute, &Game::route>;
 template struct Open<Follow, &Game::follow_>;
-template struct Open<Behind, &Game::behind_>;
 template struct Open<Live, &Game::state_>;
 
 // From anywhere in a room, with one tap each, both reach the goal: out of a wrong door, around a wall, past a corner.
@@ -697,16 +695,35 @@ void Pair::walkFrom(int quest, int starts, int& runs) {
     const int scene = live.epoch;
     if (was.spot < 0 || strcmp(a.screenName(), "dawn_play")) return;
     if (was.spot == 1 && live.book.zone == BAKERY) return;  // no star over the bun
-    for (int i : {0, 1}) {
-      Game& g = i ? b : a;
-      g.*member(Follow{}) = scene;
-      g.*member(Behind{}) = i;
-    }
+    // Every third pair taps one after the other.
+    a.*member(Follow{}) = scene;
+    if (n % 3 == 2) tick(60);
+    if (live.epoch == scene) b.*member(Follow{}) = scene;
     int left = 50;
     while (live.epoch == scene && goal().zone == was.zone && goal().spot == was.spot && --left) tick(30);
     if (!left) a.debugPrint();
     assert(left);
     ++runs;
+  }
+}
+
+// One player taps the star and the other stands still. The first walks as far as the rope is loose, and then stands.
+static void calmAlone() {
+  srand(9);
+  for (int n = 0; n < 60; ++n) {
+    Pair p(false, (Zone)(n % ZONES));
+    p.begin(50, 50);
+    p.drop(MORNING);
+    const auto& live = p.a.*member(Live{});
+    const int scene = live.epoch, seat = n / ZONES % 2;
+    (seat ? p.b : p.a).*member(Follow{}) = scene;
+    p.tick(150);
+    if (live.epoch != scene) continue;  // it reached a find or a door
+    const Point was = live.hero[seat].point();
+    for (int i = 0; i < 90; ++i) {
+      p.tick(1);
+      assert(live.epoch != scene || distance(was, live.hero[seat].point()) < 3);
+    }
   }
 }
 
@@ -1071,6 +1088,7 @@ int main() {
   rebuiltFirst();
   trueStar();
   byStar();
+  calmAlone();
   storyFirst();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();

@@ -280,7 +280,6 @@ void Game::head(const Input& in) {
     const int dx = abs(in.downX - star.x), dy = abs(in.downY - star.y - (star.over ? 14 : 0));
     const bool onStar = star.aim.x >= 0 && std::max(dx, dy) < (star.over ? 24 : 16);
     follow_ = onStar ? state_.epoch : 0;
-    behind_ = party_.selfIndex();
   }
   pressed_ = !in.tap;
   if (following()) follow();

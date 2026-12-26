@@ -109,7 +109,6 @@ class Game final : public App {
   Point roll_{};
   Command input_{};
   bool pressed_ = false;  // this press has already chosen between the star and the ground
-  bool behind_ = false;
   uint16_t follow_ = 0;  // the scene in which this player tapped the star and walks along the path
   uint8_t used_[2]{};
   int door_ = -1;

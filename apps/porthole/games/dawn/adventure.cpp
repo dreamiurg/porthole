@@ -20,7 +20,7 @@ void Game::settle(Phase next) {
   // A new obstacle in the same encounter is still the same steering surface.
   if (next == TRIAL && state_.phase == TRIAL) return;
   // Whoever is still tapping along the path has to look up first, or the story is gone before they see it.
-  if (state_.phase == FIELD && (next == VOYAGE || next == MINING)) fresh_.shownAlone(ms_, {0, 0, 160, 160}, 700);
+  if (state_.phase == FIELD && (next == VOYAGE || next == MINING)) fresh_.shownAlone(ms_, {0, 24, 160, 136}, 700);
   else fresh_.shown(ms_);
 }
 
