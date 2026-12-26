@@ -41,7 +41,7 @@ void stop(const Spot& at, int number);                  // of the trip, where it
 void dot(const Spot& at, int radius);                               // of the line between two
 void done(const char* title, bool trip, const Stamp* stamps, int down);    // a round is over. down: 0 again, 1 the passport
 
-constexpr canvas::Box CLUE_AGAIN = {26, 136, 98, 208};     // the clue card again; across the glass from the magnifier
+constexpr canvas::Box CLUE_AGAIN = {27, 135, 99, 207};     // the clue card again; across the glass from the magnifier
 constexpr canvas::Box KEY = {384, 264, 456, 336};         // flies in and out: clear of the question, the pull arrows and the words
 constexpr canvas::Box AGAIN = {84, 351, 234, 417}, PASSPORT = {246, 351, 396, 417};
 constexpr canvas::Box BEFORE = {150, 390, 234, 456}, ONWARD = {246, 390, 330, 456};

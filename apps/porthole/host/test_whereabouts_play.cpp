@@ -343,9 +343,14 @@ static void offButtons(Kid& k) {   // a drag along a button of the menu starts n
   const auto& e = k.g.globe().earth();
   const float lon = e.lon(), lat = e.lat();
   for (int y = view::CLUE_AGAIN.y0 / 3 + 3; y < view::CLUE_AGAIN.y1 / 3; y += 4) {   // nor does a slide on it turn the globe
-    for (int x = 20; x <= 44; x += 4) k.touch(x, y);
+    for (int x = 20; x <= 44; x += 4) k.touch(x, y);   // from its middle
     k.lift(44, y); k.wait(1200);
     CHECK(k.r().misses() == before && k.at("where_hunt") && e.lon() == lon && e.lat() == lat);
+  }
+  for (int x : {view::CLUE_AGAIN.x0 / 3, view::CLUE_AGAIN.x1 / 3 - 1}) {   // from its very rim it is the key too
+    k.touch(x, 57); k.lift(x, 57); k.wait(400);
+    CHECK(k.at("where_clues"));
+    k.tap(view::RIGHT); k.wait(1500);
   }
   k.tap(80, 36); k.wait(1200);   // near the top is the globe, not the clues
   CHECK(k.at("where_hunt") && (k.r().misses() == before + 1 || k.r().zoomed()));

@@ -298,7 +298,7 @@ bool Game::stands() const { return !in_.down && !globe_.moving(); }
 // Turned after a miss, a pull arrow and its words stay until the place comes into view. Both change once the globe
 // stands: what turns over within a flick tells nothing.
 void Game::guide() {
-  if (in_.down && globe_.dragged()) turned_ = true;
+  if (pulling()) turned_ = true;
   if (!turned_) return;
   const bool told = settled_;
   settled_ = stands();
@@ -345,7 +345,7 @@ bool Game::led() const {   // the words lead to the place
 
 void Game::help() {
   if (round_->glowing()) blink();
-  if (led() && (lead_ != Lead::NONE || turned_ || (in_.down && globe_.dragged()))) guide();
+  if (led() && (lead_ != Lead::NONE || turned_ || pulling())) guide();
   if (lead_ == Lead::PULL && ms_ - slideAt_ < 2 * SLIDE_MS + 100) stale_ = 2;
   if (in_.down || globe_.moving()) touched_ = ms_;
   if (round_->now().way != Way::FLAG_ON_MAP && ms_ - touched_ > IDLE_MS) alone();
@@ -582,7 +582,7 @@ void Game::point(int place) {   // a ring round a country with less land than th
 }
 
 void Game::drawArrow() {
-  if (globe_.moving() || (in_.down && globe_.dragged())) return;
+  if (globe_.moving() || pulling()) return;
   // From the place's side of the glass inward, the way a finger brings it in.
   constexpr int FROM[4][2] = {{240, 166}, {452, 236}, {240, 318}, {28, 236}};
   const int x = FROM[(int)to_][0], y = FROM[(int)to_][1], length = to_ == Compass::EAST || to_ == Compass::WEST ? 130 : 96;

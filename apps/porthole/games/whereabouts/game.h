@@ -62,6 +62,7 @@ class Game final : public App {
   void pull(Compass to);             // the place is off the middle that way
   void guide();                      // after a first miss, while the globe is turned
   bool onButton() const;
+  bool pulling() const { return in_.down && !onButton() && globe_.dragged(); }   // a finger turns the globe right now
   bool meant() const;
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe
