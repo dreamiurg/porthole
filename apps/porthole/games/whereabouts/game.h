@@ -44,7 +44,7 @@ class Game final : public App {
   bool inRound() const { return screen_ == Screen::HUNT || screen_ == Screen::CLUES || screen_ == Screen::FOUND || screen_ == Screen::FACT; }   // a step back from here leaves it
   bool holds(bool on, uint32_t ms);
   void tellHow(uint32_t at);
-  const char* words() const;         // at the foot of the glass
+  void told(const Input& raw, uint32_t ms);
   bool back(uint32_t ms, const Input& raw);   // the sign at the top: true when it takes a step back
   void begin(Mode mode);
   void ask();                        // the next question comes up

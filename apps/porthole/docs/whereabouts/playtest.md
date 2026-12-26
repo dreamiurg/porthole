@@ -250,7 +250,9 @@ wanted out in the middle of a question got out in at most three presses in Find 
 presses at that age are often long, and the ring that starts to fill showed the rest. A child who only ever taps quickly
 and does not read stays in. A player of 9 who tapped just under the arrow kept every round. In a first version the words
 took the place of the hint after a miss for good, and a tap while the found place lights up still left. Fact and clue
-cards still left on a tap, and every player tripped on that, so they take the hold too.
+cards still left on a tap, and every player tripped on that, so they take the hold too. At the foot of the glass "Hold
+to leave" was far from the finger and looked like a button: a player of 6 in a sister game held the words themselves.
+Now it stands right under the arrow, in the place of the question, for 2 s or until a finger comes down elsewhere.
 
 A slow second press on "Next" could answer the flag question behind it. Now a page takes no answer in its first 0.7 s. A
 first version guarded only the place where "Next" had been and started its wait again with each tap: a player of 7, who
