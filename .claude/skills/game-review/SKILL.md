@@ -24,7 +24,9 @@ or rough storyboard and the audience alone. Ask for an independent design read:
 Compare the read with the intended experience. Resolve differences in the
 prototype. For a toy, check freedom to experiment and visible cause and effect.
 For a skill game, check mastery, fair failure and recovery. For a puzzle, give
-the player evidence before requiring an inference. Respect the requested
+the player evidence before requiring an inference. Try the opening without
+optional help. If the player stalls, simplify the choice of controls or put
+the clue where it is used before making the puzzle easier. Respect the requested
 approval point. A critic's recommendation cannot grant approval.
 
 ## 2. Review the first playable sequence early
@@ -45,14 +47,14 @@ the shortest path, including skipped optional content. For generated worlds
 keep a reproducible seed and try a contrasting layout or boundary case.
 For ongoing play cover one loop, a change of strategy and a return visit.
 
-For each tested route, collect chronological, native-size, player-visible
-frames, including the moment before and after important actions. Keep the
-input trace separately. Capture the real crop with controls and text. If a
-picture is briefly unobscured, include that beat and its duration too. Check
-transient effects in motion. Still images alone cannot show pacing or control
-response. Use the game's actual entry point and build artifact. Examples include
-the host simulator and a self-contained browser build. Include asset versions
-separately when the executable loads loose files.
+Capture the risky moment on each route at native size, in order. Include
+the decision, the response **while it is happening** and the settled result.
+For example, capture a hint over the wrong choice and the final move before
+the victory panel. For a picture reveal include the playable crop and the
+uncovered view. Record preview duration and inputs separately. Watch the transition
+in motion too. Use the real entry point, build and external asset versions.
+When a port has its own controls or renderer, repeat the same short sequence
+there. Compare what players can see and do at each step.
 
 ### Prepare one blind sequence
 
