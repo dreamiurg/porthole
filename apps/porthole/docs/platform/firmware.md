@@ -14,7 +14,7 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
   engine reads PSRAM behind the cache, so a frame is written back before it is presented.
 - Serial `M` counts it: `short` is refreshes that jumped, `late` is refills that missed their turn. Both stay at 0 while
   a game draws, a save or the usage log erasing flash included: the refill interrupt runs while flash is busy, so
-  nothing it calls or reads may be in flash or PSRAM. The code around it crashes on the first save if it is.
+  nothing it calls or reads may be in flash or PSRAM. `tools/isr_ram.py` checks that after each firmware build.
 - An indexed frame rewrites only the rows that changed. Anything else drawn into the buffer must reset that record.
 
 ## Memory

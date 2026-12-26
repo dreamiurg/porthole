@@ -316,6 +316,7 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	echo '#include "api/services.h"' | $(CC) -x c -std=c11 -Wall -Wextra -Wpedantic -Werror -Ios -fsyntax-only -   # the services table stays plain C
 	$(PY) tools/test_flash_report.py
 	$(PY) tools/test_fontpack.py
+	$(PY) tools/test_isr_ram.py
 	$(PY) tools/compression_oracle.py
 	$(PY) games/toy-town-life/tools/toytown_art.py --check
 	$(PY) tools/test_playtest_runner.py
