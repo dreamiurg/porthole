@@ -229,6 +229,15 @@ key on the rim now flies in and out. In the close view, aimed at the widest part
 
 A miss there costs nothing and brings a hint. The three still need a check with real fingers.
 
+Two fresh players, 8 and 7, then played it with every tap off by a random 2 mm or so. Both were asked for France, Spain,
+Ukraine and Sweden and found each in one or two taps on the globe. Both pressed the magnifier without being told what
+it was: one to reach Ukraine, one out of curiosity. Both guessed right from the picture. Mostly they tapped beside a
+small country instead, since that zooms in there by itself. No blocker. The one major is older than the key: in Mystery
+place, "See the clue" covers the top of the map. Fixed next.
+
+Left for later: a hurried second tap on "Next" can answer the flag question behind it, or skip a clue; dragging along
+the arrow is slow close up, and nothing says that the minus key helps.
+
 ## Left as it is
 
 - Once the place asked is in the middle, a tap in a small country beside it, within 12 px, still counts as right.
