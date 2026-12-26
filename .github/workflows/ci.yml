@@ -37,6 +37,10 @@ env:
   # PlatformIO keeps downloaded archives in ~/.platformio/.cache; keep them out of the cached dir.
   PLATFORMIO_CACHE_DIR: /tmp/pio-downloads
   CCACHE_NOHASHDIR: "1"  # the same source in another checkout is a hit (porthole-same builds two trees)
+  # A checkout that stalls gives up after 30 seconds under 1 KB/s, and actions/checkout tries again. Without this a
+  # stalled fetch once used up the job's 15 minutes, twice in a row.
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "30"
 
 jobs:
   changes:

@@ -147,7 +147,7 @@ try {
     assert.equal(await page.locator('#scene').innerText(),shown,'three fast taps turn one page');
     await page.waitForTimeout(500);
     // A burst on the picture never takes the words away. One calm tap does.
-    const words=page.getByText('She waited until all seven');
+    const words=page.getByText('She waited until all six ducklings');
     const picture=()=>page.touchscreen.tap(240,200);
     await tap('View full picture');
     assert.ok(!await words.isVisible());
