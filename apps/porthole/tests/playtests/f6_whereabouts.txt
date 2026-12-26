@@ -60,12 +60,12 @@ expect gold=0
 ui-check where_fact
 snap where_fact
 tap 64 141
-wait 600
+wait 900
 expect-screen where_more
 ui-check where_more
 snap where_more
 tap 80 141
-wait 600
+wait 900
 expect-screen where_fact
 tap 96 141
 wait 900
@@ -124,12 +124,12 @@ wait 900
 ui-check where_place_other
 snap where_place_other
 tap 64 141
-wait 600
+wait 900
 expect-screen where_more
 ui-check where_place_more
 snap where_place_more
 tap 80 12
-wait 600
+wait 900
 expect-screen where_place
 tap 80 12
 wait 500

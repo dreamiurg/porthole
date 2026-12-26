@@ -774,6 +774,30 @@ static void readOn(Kid& k) {   // the page behind a fact: there and back, by the
   k.g.leave();
 }
 
+static void pressTwice(Kid& k) {   // a slow second press on what opened or closed a page is not one on the next, in a round and in the passport
+  constexpr struct { int x, y; } SHUT[] = {{80, 12}, {92, 141}, {68, 141}};   // the sign, and both ends of Back
+  k.have = true; k.kept = Save{}; k.kept.found = packBits(0); seal(k.kept);
+  auto hold = [&k](int x, int y) { for (int i = 0; i < 4; i++) k.touch(x, y); k.lift(x, y); };
+  for (int book = 0; book < 2; book++) {
+    k.enter(); k.wait(600);
+    k.tap(view::MENU[book ? 4 : 0]); k.wait(1500);
+    if (book) { k.tap(view::STAMPS); k.wait(600); k.tap(view::slot(0)); k.wait(900); }
+    else { k.answer(); k.wait(1500); }
+    const char* card = book ? "where_place" : "where_fact";
+    for (const auto& at : SHUT) {
+      CHECK(k.at(card));
+      hold(75, 141); k.wait(520); hold(75, 141); k.wait(900); CHECK(k.at("where_more"));   // More, over an end of Back
+      k.whole();   // nothing on it still looks pressed
+      hold(at.x, at.y); k.wait(520); hold(at.x, at.y); k.wait(900); CHECK(k.at(card));
+      k.whole();
+    }
+    k.tap(view::BEFORE); k.wait(900);
+    for (int i = 0; i < 5; i++) { hold(80, 12); k.wait(520); CHECK(k.at(card)); }   // however often
+    k.wait(300); hold(80, 12); k.wait(520); CHECK(k.at(book ? "where_page" : "where_menu"));   // later it is a way out again
+    k.g.leave();
+  }
+}
+
 static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, the sign and the words
   int tight = 0;
   for (uint32_t seed = 1; seed < 1500; seed++) {
@@ -827,7 +851,7 @@ static void clearOfClue(Kid& k) {   // the place asked, in the middle: none of i
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k); pressTwice(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

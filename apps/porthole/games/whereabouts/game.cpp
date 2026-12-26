@@ -105,7 +105,10 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
   return true;
 }
 
+bool Game::onCard() const { return screen_ == Screen::FACT || screen_ == Screen::PLACE || screen_ == Screen::MORE; }
+
 void Game::show(Screen s) {
+  if (onCard()) turnedAt_ = ms_;   // by a press: a card that comes up by itself takes one at once
   screen_ = s;
   since_ = touched_ = ms_;   // reading a page is not idling
   stale_ = 2;
@@ -117,6 +120,11 @@ void Game::show(Screen s) {
 bool Game::back(uint32_t ms) {
   const bool onSign = ui::pressingSign(in_);
   if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
+  if (in_.released && onCard() && pressedAt_ - turnedAt_ < SETTLE_MS) {
+    in_.tap = in_.released = false;
+    stale_ = 2;
+    if (signTouch_) turnedAt_ = ms;   // however often it is pressed, the card stays
+  }
   return signTouch_ && ui::onSign(in_);
 }
 
