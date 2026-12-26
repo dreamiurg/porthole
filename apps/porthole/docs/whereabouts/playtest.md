@@ -235,6 +235,16 @@ it was: one to reach Ukraine, one out of curiosity. Both guessed right from the 
 small country instead, since that zooms in there by itself. No blocker. The one major is older than the key: in Mystery
 place, "See the clue" covers the top of the map. Fixed next.
 
+## The clue key in Mystery place
+
+"See the clue" lay across the top of the map, over Canada or Scandinavia, and a tap meant for them opened the clue. It is
+now a round key at the left rim, across from the magnifier. With the whole globe on the glass and the place in the
+middle, none of the 32 places has land under it. Close up, a country bigger than the glass keeps a sliver there, under 5%.
+
+A fresh player of 9, with every tap about 2 mm off, played ten riddles and found all ten. The key was never hit by
+accident. Halfway through one riddle the player forgot it, guessed that "Clue" would bring it back, and it did.
+Left for later: a tap up to 15 px below the back arrow leaves the round, and a tap that just misses a key counts as a guess.
+
 Left for later: a hurried second tap on "Next" can answer the flag question behind it, or skip a clue; dragging along
 the arrow is slow close up, and nothing says that the minus key helps.
 
@@ -247,7 +257,7 @@ the arrow is slow close up, and nothing says that the minus key helps.
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.
 - With 16 places found, a round still brings at most two new ones, so places met before keep coming back.
-- "See the clue" or the magnifier can lie over the place asked. A small turn of the globe frees it.
+- The magnifier or the clue key can lie over the place asked until it is near the middle. A small turn frees it.
 - Empty passport pages do not say what will fill them, and nothing there explains gold and white stamps.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.

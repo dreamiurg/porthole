@@ -168,6 +168,13 @@ expect way=3
 ui-check where_mystery0
 snap where_mystery0
 tap 107 115
+wait 1200
+ui-check where_mystery_hunt
+snap where_mystery_hunt
+tap 21 57
+wait 1000
+expect-screen where_clues
+tap 107 115
 wait 500
 dbg show
 wait 1000
