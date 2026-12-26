@@ -48,8 +48,8 @@ export async function northStage(page,root) {
 export function northTargets({c,commands}){
   window.printNorth(c);
   const codes=new Map();
-  const labels={Back:'back',Journal:'menu',Home:'home',Portugal:'portugal',Begin:'resume',
-    'View full picture':'reveal','Return to photos':'album','Our photos':'album','Photo album':'album',
+  const labels={Back:'back',Journal:'menu',Home:'home',Portugal:'portugal','Start Iceland':'resume',
+    'View full picture':'reveal','Return to photos':'album','Trip memories':'album',
     'Title screen':'title','Start over':c.overlay==='reset'?'erase':'reset','Keep my trip':'menu',
     'Try again':'again',Continue:c.name==='N_retry'?'next':'resume','Look back at Jón':'next',
     'View pair':'choice0','View port':'choice1','View window':'choice2','View trio':'choice3'};

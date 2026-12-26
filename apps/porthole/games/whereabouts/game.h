@@ -12,7 +12,7 @@
 #include "view.h"
 
 namespace whereabouts {
-enum class Screen : uint8_t { MENU, HOWTO, HUNT, CLUES, FOUND, FACT, DONE, COVER, PAGE, PLACE };
+enum class Screen : uint8_t { MENU, HOWTO, HUNT, CLUES, FOUND, FACT, DONE, COVER, PAGE, PLACE, MORE };
 
 class Game final : public App {
  public:
@@ -40,7 +40,7 @@ class Game final : public App {
   void show(Screen s);
   void spin(uint32_t ms);
   void goBack();
-  bool back();                       // the sign at the top: true when it was tapped
+  bool back(uint32_t ms);            // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
   void say(const char* text);
@@ -48,7 +48,6 @@ class Game final : public App {
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void hush();
-  bool onKey() const;
   bool keyed();
   void alone();
   bool led() const;
@@ -63,9 +62,12 @@ class Game final : public App {
   void pull(Compass to);             // the place is off the middle that way
   void guide();                      // after a first miss, while the globe is turned
   bool onButton() const;
+  bool pulling() const { return in_.down && !onButton() && globe_.dragged(); }   // a finger turns the globe right now
+  bool besideKey() const;
+  bool hurried() const;
   bool meant() const;
   bool onWords() const;
-  void again();                      // a stamp in the passport, its place on the globe
+  void again();                      // a stamp in the passport, its place on the globe; and the page behind a fact
   void missed(Verdict v, int country, const earth::Earth::Geo& at);
   bool wrongWay(const Place& p) const;
   void face();
@@ -75,6 +77,7 @@ class Game final : public App {
   void clues();
   void found();
   void fact();
+  void more(const Stamp& s);         // the page behind its fact
   void done();
   void tour();                       // a finished trip, once more from stop to stop
   void howTo();
@@ -103,7 +106,7 @@ class Game final : public App {
   view::Flags flags_;
   const pt_services* svc_ = nullptr;
   Teach* teach_ = nullptr;
-  Screen screen_ = Screen::MENU;
+  Screen screen_ = Screen::MENU, card_ = Screen::FACT;   // card_: the fact a page was opened from
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
   uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0, keyAt_ = 0;

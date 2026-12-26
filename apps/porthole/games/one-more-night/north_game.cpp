@@ -13,6 +13,9 @@ namespace island {
 using C = Card;
 using K = Command;
 
+// Both backs have disappeared by frame 110. Leave a glimpse of open water before cutting away.
+constexpr uint32_t DIVE_MS = 116 * 55, DIVE_SPEED = 10;
+
 void Game::loadNorth(bool forward) {
   auto& n = save_.north;
   const bool fromStory = card_ >= C::N_tart && card_ < C::N_end && album_.extra();
@@ -99,26 +102,28 @@ void Game::northTap(Command k) {
   auto& n = save_.north;
   if (k >= K::Choice0) return northChoice(unsigned(k) - unsigned(K::Choice0));
   if (k == K::Home) { home_ = true; return; }
-  if (k == K::Portugal) {
-    n.active = 0;
-    retrying_ = false;
-    auto& trip = save_.trip;
-    if (trip.at.scene == Scene::Journal) trip.resume();   // Portugal is the story, not the bag left open over it
-    if (trip.at.scene == Scene::North) trip.travel(Scene::Lisbon);   // and not the mail from Iceland
-    return showNorth(C::Count, "restore");
-  }
   if (k == K::Menu) return showNorth(C(unsigned(C::N_menu0) + n.act()), "choose");
-  if (k == K::Album) return showNorth(n.photos(), "choose");
+  if (k == K::Album) {
+    if (overlay_ == C::Count || overlay_ <= C::N_menu2) albumFromEnd_ = card_ == C::N_end;
+    return showNorth(n.photos(), "choose");
+  }
   if (k == K::Reset) return showNorth(C::N_reset, "choose");
   if (k == K::Resume) return showNorth(C::Count, overlay_ == C::N_title ? "page" : "restore");
   if (k == K::Back && overlay_ != C::Count)
-    return northTap(overlay_ <= C::N_menu2 ? K::Resume : K::Menu);
+    return northTap(overlay_ <= C::N_menu2 || (overlay_ == n.photos() && albumFromEnd_) ? K::Resume : K::Menu);
   northNavigate(k);
 }
 
 void Game::northNavigate(Command k) {
   auto& n = save_.north;
   retrying_ = false;
+  if (k == K::Portugal) {
+    n.active = 0;
+    auto& trip = save_.trip;
+    if (trip.at.scene == Scene::Journal) trip.resume();   // Portugal is the story, not the bag left open over it
+    if (trip.at.scene == Scene::North) trip.travel(Scene::Lisbon);   // and not the mail from Iceland
+    return showNorth(C::Count, "restore");
+  }
   if (k == K::Title || (k == K::Back && !n.at))
     return showNorth(n.far ? C::N_resume : C::N_title, "back");
   if (k == K::Back) { --n.at; return showNorth(C::Count, "back"); }
@@ -140,12 +145,19 @@ void Game::northNavigate(Command k) {
   }
 }
 
+// A finger on Back or Journal owns the tap even if the nest timer expires.
+static bool holdsNavigation(const Input& in, const Album& album) {
+  if (!in.down && !in.released) return false;
+  const auto button = album.command(in.downX, in.downY);
+  return button == K::Back || button == K::Menu;
+}
+
 // The save already holds the end of the lane, so the swim and the rest in the nest are only a show.
 // A touch skips either one and does nothing else. A quick swipe also makes its move.
 bool Game::duckShow(const Input& in) {
   constexpr uint32_t REST = 2500, SEEN = 400;   // a tap meant for the swim can land just after it
   const auto& maps = save_.north.maps;
-  if (card_ != C::N_ducks) return false;
+  if (card_ != C::N_ducks || holdsNavigation(in, album_)) return false;
   const bool hurry = in.pressed && !repeated(in, K::None);
   if (in.pressed) skips_ = swimLeft();
   if (swimLeft()) {
@@ -219,7 +231,25 @@ void Game::northInput(const Input& in) {
   northPress(in, k);
 }
 
+// Finish the first dive on an early tap. Back and the journal can still interrupt it.
+bool Game::diveShow(const Input& in, Command k) {
+  if (card_ != C::N_quiet) return false;
+  const bool hurry = in.tap && k == K::Next;
+  if (arrives_ != opened_) {
+    if (in.down || in.released || swimLeft()) return hurry;
+    lastTap_ = ms_;   // Guard the next page from a second tap in the same spot.
+    northNavigate(K::Next);
+    return true;
+  }
+  const auto elapsed = ms_ - opened_;
+  if (!hurry || elapsed >= DIVE_MS) return false;
+  remember(in, k);
+  arrives_ = ms_ + (DIVE_MS - elapsed) / DIVE_SPEED;
+  return true;
+}
+
 void Game::northPress(const Input& in, Command k) {
+  if (diveShow(in, k)) return;
   light(in, k);
   aim(in);
   if (!in.tap || k == K::None) return northPlay(in);
@@ -263,7 +293,8 @@ void Game::drawNorth() const {
   if (preview_ && !clean) dissolve(album_.extra(), elapsed);
   drawNorthPlay(elapsed);
   if (album_.extra()) northWeather(save_.north.art(), elapsed, clean ? 480 : 281);
-  if (card_ == C::N_quiet) northWeather("quiet", elapsed, 480);
+  if (card_ == C::N_quiet)
+    northWeather("quiet", arrives_ == opened_ ? elapsed : DIVE_MS - swimLeft() * DIVE_SPEED, 480);
   if (card_ == C::N_title || card_ == C::N_resume) northWeather("title", elapsed, 480);
   if (!clean) drawNorthHints();
 }

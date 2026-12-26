@@ -48,7 +48,7 @@ function northHeart(ui) {
   if(s.look==='bench'||s.look==='bread'){
     const bench=s.look==='bench';
     if(bench)pic('cup',194,178,226,226);
-    const d=label(bench?'Excellent bench. No Jón.':'A warm roll! Look up by the pole.',240,310);
+    const d=label(bench?'Excellent bench. No Jón.':'Look up by the pole.',240,310);
     d.style.fontSize='20px';
     button('Keep looking',240,390,190,67,()=>{s.look='';redraw();});
     return;
@@ -86,15 +86,15 @@ function northSightings(ui) {
 function northGuess(ui) {
   const {state:s,backdrop,button,label,redraw,win} = ui;
   backdrop('whales');
-  label('Is it Star?',240,267);
+  label('Is it Star?',240,73);
   const check=()=>{
     s.tried=true;
     redraw();
   };
-  if(s.tried)label('Can we see the tail?',240,207);
+  if(s.tried)label('Can we see the tail?',240,141);
   button('Yes',151,335,124,67,check,'navy');
   button('No',329,335,124,67,check,'navy');
-  button('Can’t tell yet',240,412,185,66,win);
+  button('Can’t tell yet',240,412,185,66,win,'navy');
 }
 
 function northSend(ui) {

@@ -63,7 +63,7 @@ struct Pack {
     extra.fill(compress(std::vector<uint16_t>(480 * 48, 0x2345)));
     index.fill({base, compress(taps), {}, {}});
     index[int(C::Hello)].extra = index[int(C::Compare)].extra = extra;
-    for (auto c : {C::N_tart, C::N_country, C::N_other, C::N_clock}) index[int(c)].extra = extra;
+    for (auto c : {C::N_tart, C::N_country, C::N_other, C::N_clock, C::N_dad}) index[int(c)].extra = extra;
     index[int(C::Paint)].extra[0] = compress(std::vector<uint16_t>(276 * 113, 0x7777));
     std::vector<uint16_t> animation{2, 100, 1, 0, 0x1111, 1, 0, 0x2222};
     animation.resize(480);
@@ -1667,7 +1667,10 @@ void northRoad() {
   s = northAt(C::N_other);
   c.open(&s);
   c.press(Cmd::Next);
-  CHECK(!strcmp(c.game.screenName(), "nclock.0") && panel[0] == 0x1000);  // Same background.
+  CHECK(!strcmp(c.game.screenName(), "nclock.0") && panel[0] == 0x2345);  // Preview the new camera.
+  c.step(false, 0, 0, 1200);
+  c.press(Cmd::Next);
+  CHECK(!strcmp(c.game.screenName(), "ndad.0") && panel[0] == 0x1000);  // Same camera, no second preview.
   c.game.leave();
   CHECK(strstr(events(), R"("goal":"falls")"));
 }
@@ -1768,6 +1771,11 @@ void northNest() {
   CHECK(page(c) == "ncaptain.0" && c.game.saveUrgent());
   c.game.leave();
 
+  c.open(&resting);
+  c.press(Cmd::Back);
+  CHECK(c.save().north.at + 1 == s.north.at);
+  c.game.leave();
+
   c.open(&resting);   // Left in the nest: it is still there, then the page turns.
   CHECK(page(c) == "nducks.0");
   c.step(false, 0, 0, 2550);
@@ -1798,6 +1806,20 @@ void northAlbum() {
   auto s = northAt(C::N_quiet);
   Console c;
   c.open(&s);
+  c.press(Cmd::Next);   // A quick tap speeds the dive up, never skipping straight to Jón.
+  c.tap(20 + int(Cmd::Next), 80, 80);
+  CHECK(!strcmp(c.game.screenName(), "nquiet.0"));
+  c.step(false, 0, 0, 550);
+  CHECK(c.save().north.card(false) == C::N_dive);
+  c.game.leave();
+  c.open(&s);
+  c.press(Cmd::Next);
+  c.press(Cmd::Back);
+  c.step(false, 0, 0, 900);
+  CHECK(c.save().north.card(false) == C::N_watch);
+  c.game.leave();
+  c.open(&s);
+  c.step(false, 0, 0, 7000);
   c.press(Cmd::Next);
   CHECK(c.save().north.card(false) == C::N_dive);
   c.game.leave();
@@ -1812,6 +1834,10 @@ void northAlbum() {
   CHECK(!strcmp(c.game.screenName(), "nprint.0"));
   c.press(Cmd::Album);
   CHECK(!strcmp(c.game.screenName(), "nalbum.0"));
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(), "nend.0"));
+  c.path({Cmd::Menu, Cmd::Album, Cmd::Back});
+  CHECK(!strcmp(c.game.screenName(), "nmenu.0"));
   c.game.leave();
   auto body = events();
   CHECK(strstr(body, R"("goal":"passengers")") && strstr(body, R"("to":"nend.0","via":"page","marks":5)"));
@@ -1845,6 +1871,10 @@ void northProgress() {
   n = northAt(C::N_group).north;
   n.win(2);
   CHECK(n.photos() == C::N_reverse);
+  CHECK(n.card(false) == C::N_party_port && !strcmp(n.name(n.card(false)), "party"));
+  n = northAt(C::N_group).north;
+  n.win(1);
+  CHECK(n.card(false) == C::N_party && n.photos() == C::N_album4);
   n = northAt(C::N_send).north;
   n.choose(2);
   n.choose(3);

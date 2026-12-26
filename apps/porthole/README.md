@@ -81,7 +81,7 @@ Design and state contract: [game brief](games/sand-jar/AGENTS.md)
 
 ## Invisible Life: sort the trash
 
-Open **Invisible Life** on the launcher's last page and pick your city: Seattle, Kirkland, Bellevue or Tacoma.
+Open **Invisible Life** on the launcher's third page and pick your city: Seattle, Kirkland, Bellevue or Tacoma.
 Ten things fall one at a time, a banana peel, a milk carton, a pizza box, toward the Compost, Recycling and
 Garbage bins. Tilt the board to steer the falling item, or drag it, or tap a bin. A right bin hops and
 sparkles; a wrong one says "Oops!" and spits it into the right one, so play never stops for a lesson. Each
@@ -134,12 +134,13 @@ Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 
 ## The Wrong Island
 
-Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe and follow
-the clues to the right island. Choose **II · Iceland** on the title or in the menu
+Open **Island** on the launcher and choose **I · Portugal**. Explore Lisbon,
+find the Azores on the globe and follow the clues to the right island.
+Choose **II · Iceland** on the title or in the menu
 to start [The Captain’s First Trip](docs/one-more-night/captain.md). Return via the
 journal, **Title screen**, then **Portugal**. Each chapter keeps its place on the
-board for each player. Only the art,
-animation and touch maps need the microSD card.
+board for each player. Only the art, animation and touch maps need the
+microSD card.
 
 Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
@@ -147,8 +148,8 @@ from GitHub, checks the copy on the card and opens the chapter automatically.
 Later visits work offline. Both chapters install together. Updates reuse matching
 chapters on the card and can copy unchanged picture data from earlier releases.
 After a firmware update that changes the pictures, open **Island** once with Wi-Fi.
-A card with the previous pictures downloads about **36 KB**. A card with the original
-Portugal download needs about **18.6 MB of Wi-Fi data** and **31 MB free** to
+A card with the previous two chapters downloads about **4.46 MB**. A card with the
+original Portugal download needs about **19.2 MB of Wi-Fi data** and **31 MB free** to
 install both chapters. Keep the old files for earlier firmware.
 
 If the transfer stops, check Wi-Fi and tap **Retry**. Completed files are checked

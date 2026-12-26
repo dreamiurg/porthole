@@ -31,6 +31,7 @@ Changes within `PT_API` 1:
 
 - `earth.h`, `earth_data.h` and `ground.h` came from The Wrong Island, so another game can turn the same globe in its own
   colors. The country data is still generated from that game's `land.js`, which its browser version reads too.
+- `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
   `earth::Glide` turns it on a very little after a flick.
 - `canvas::raised` draws a button built like `ui::drawButton` in a game's own colors.
 - `spin.h` is a globe under a finger: `earth::Spin` drags it and brings it to a place, `earth::Lead` helps after a miss

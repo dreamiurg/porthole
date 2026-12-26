@@ -25,6 +25,7 @@ void flag(int place, int cx, int cy, int w, bool dim = false);          // 4:3, 
 void stamp(int place, int cx, int cy, int w, bool gold);                // a flag on a postage stamp; a gold rim for a first tap
 void arrow(int x, int y, float dx, float dy, int length);   // dx, dy: one long
 void fingertip(int x, int y);                             // on an arrow: drag like this
+int evenWidth(const char* s, int most);                   // of a paragraph: no word alone on its last line, no number over two
 void dots(int done);                                      // the round so far
 
 // The boxes a finger may hit, x1 and y1 exclusive. The lowest keep 12 px to the edge of the glass, corners included.
@@ -41,7 +42,7 @@ void stop(const Spot& at, int number);                  // of the trip, where it
 void dot(const Spot& at, int radius);                               // of the line between two
 void done(const char* title, bool trip, const Stamp* stamps, int down);    // a round is over. down: 0 again, 1 the passport
 
-constexpr canvas::Box CLUE_AGAIN = {150, 75, 330, 141};
+constexpr canvas::Box CLUE_AGAIN = {27, 135, 99, 207};     // the clue card again; across the glass from the magnifier
 constexpr canvas::Box KEY = {384, 264, 456, 336};         // flies in and out: clear of the question, the pull arrows and the words
 constexpr canvas::Box AGAIN = {84, 351, 234, 417}, PASSPORT = {246, 351, 396, 417};
 constexpr canvas::Box BEFORE = {150, 390, 234, 456}, ONWARD = {246, 390, 330, 456};
@@ -51,10 +52,13 @@ constexpr int WORDS_W = 270;                             // of the words at the 
 constexpr canvas::Box WHOSE = {144, 75, 336, 147};   // the card with the question's flag
 constexpr int FACT_LINES = 2;                           // on a card this high; a third pushes it up
 constexpr int CARD_TOP = 248;
+constexpr int MORE_W = 376, MORE_Y = 244;               // of the page behind a fact: its lines, and their middle
 void key(bool out, bool down);                            // a magnifier, + or -
+void clueKey(bool down);
 void whoseFlag(int place);                                // the question's flag under the sign
 void band(const Question& q, const Round& r, int down, const char* title);   // three flags at the bottom
-void factCard(const Stamp& s, const Label& next, bool down);
+void factCard(const Stamp& s, const char* next, int down);   // down: 0 more, 1 next, -1 none
+void morePage(int place, int fact, bool down);              // the whole glass is the page
 void clueCard(const Question& q, int clue, int down);    // down: 0 next clue, 1 I know, -1 none
 
 constexpr int BOOK_PAGE = 8, BOOK_PAGES = (N_PLACES + BOOK_PAGE - 1) / BOOK_PAGE;

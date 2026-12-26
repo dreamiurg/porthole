@@ -26,8 +26,9 @@ unsigned NorthSave::marks() const {
 Card NorthSave::card(bool retry) const {
   const auto& s = steps[at];
   if (s.first == C::N_last && post) return post == 1 ? C::N_last_pair : C::N_last_whales;
+  if (s.first == C::N_party && harbour) return C::N_party_port;
   if (s.slot == 255) return s.first;
-  // Before Akureyri a finished page opens as it was left: "You've done this part" stands in a street still to come.
+  // Keep the early map pages directly available on the way back.
   if (!retry && s.first >= C::N_flight && (solved & (1u << s.slot))) return C::N_retry;
   return C(unsigned(s.first) + page[s.slot]);
 }
@@ -65,7 +66,7 @@ const char* NorthSave::art() const {
   return steps[at].art;
 }
 const char* NorthSave::name(Card c) const {
-  if (c < C::N_title || c == C::N_last_pair || c == C::N_last_whales) return steps[at].id;
+  if (c < C::N_title || c == C::N_last_pair || c == C::N_last_whales || c == C::N_party_port) return steps[at].id;
   if (c <= C::N_resume) return "title";
   if (c <= C::N_menu2) return "menu";
   if (c == C::N_reset) return "reset";

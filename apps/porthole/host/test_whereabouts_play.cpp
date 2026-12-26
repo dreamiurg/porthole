@@ -81,7 +81,7 @@ struct Kid {
       CHECK(at("where_found") || at("where_fact"));
       wait(1300); whole();
       CHECK(at("where_fact") && has(kept.found, r().now().place));
-      tap(view::NEXT);
+      tap(view::ONWARD);
       wait(600);
     }
     CHECK(at("where_done"));
@@ -222,7 +222,7 @@ static void key(Kid& k) {   // in and out whenever the kid likes, round the midd
   }
   k.tap(80, 80); k.wait(1400);
   CHECK(k.at("where_fact") && k.kept.gold);
-  k.tap(view::NEXT); k.wait(1000);
+  k.tap(view::ONWARD); k.wait(1000);
   CHECK(e.zoom() == 1 && !k.r().zoomed());   // the next question starts with the whole globe
   k.touch(30, 80); for (int i = 1; i < 6; i++) k.touch(30 + i * 12, 80);
   k.lift(90, 80); k.wait(80);
@@ -295,7 +295,7 @@ static void keySlips(Kid& k) {   // what must not work the key, or work it wrong
 static void miss(Kid& k) {   // a tap on open water
   const int before = k.r().misses();
   for (int i = 0; i < 180 && k.r().misses() == before; i++) {
-    const int x = 30 + i % 18 * 6, y = 50 + i / 18 * 6;
+    const int x = 36 + i % 17 * 6, y = 50 + i / 17 * 6;   // clear of the keys
     Near near[40];
     if (!k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40)) { k.tap(x, y); k.wait(1200); }
   }
@@ -326,6 +326,35 @@ static void crowded() {   // where small countries crowd, a wobbly tap still mea
   CHECK(asked > 800 && !other);
 }
 
+static void besideKeys(Kid& k) {   // a tap that just misses a round key is no guess
+  const int before = k.r().misses();
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const earth::Earth::Geo was = {e.lon(), e.lat()};
+  const View v = lookAt(k.r().now().place);
+  e.turn(v.middle.lon + 180, -v.middle.lat, 1);   // the place itself is behind the globe
+  constexpr struct { int x, y; } BESIDE[] = {{21 + 16, 57}, {21, 57 - 16}, {21, 57 + 16}, {140 - 16, 100}, {140, 100 - 16}, {140, 100 + 16}};
+  for (auto [x, y] : BESIDE) {
+    k.tap(x, y); k.wait(1200);
+    CHECK(k.r().misses() == before && !k.r().zoomed() && k.at("where_hunt"));
+  }
+  e.turn(was.lon, was.lat, 1);
+}
+
+static void placeBesideKey(Kid& k) {   // but the place asked for counts there too
+  k.enter(); k.tap(view::MENU[0]); k.wait(1500);
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const View v = lookAt(k.r().now().place);
+  for (int i = 0; i < 80 * 40; i++) {   // turned until it stands left of the magnifier
+    e.turn(v.middle.lon - i % 80, std::min(80.f, v.middle.lat + i / 80), 1);
+    const auto s = e.spot(PLACES[k.r().now().place].lon, PLACES[k.r().now().place].lat);
+    if (hypotf(s.x - 376.f, s.y - 288.f) > 9) continue;
+    k.tap(125, 96); CHECK(k.at("where_found"));
+    k.g.leave();
+    return;
+  }
+  printf("never beside the key\n"); CHECK(false);
+}
+
 static void offButtons(Kid& k) {   // a drag along a button of the menu starts nothing, and a slip off one over the globe answers nothing
   k.have = false;
   k.enter();
@@ -340,11 +369,21 @@ static void offButtons(Kid& k) {   // a drag along a button of the menu starts n
   k.tap(view::MENU[2]); k.wait(1500); k.tap(view::RIGHT); k.wait(1500);
   if (k.r().now().way != Way::MYSTERY || !k.at("where_hunt")) { printf("no mystery: %s\n", k.g.screenName()); CHECK(false); }
   const int before = k.r().misses();
-  for (int x = view::CLUE_AGAIN.x0 / 3 + 3; x < view::CLUE_AGAIN.x1 / 3; x += 4) {
-    k.touch(x, 44); k.touch(x, 47); k.touch(x, 50);
-    k.lift(x, 50); k.wait(1200);
-    CHECK(k.r().misses() == before && k.at("where_hunt"));
+  const auto& e = k.g.globe().earth();
+  const float lon = e.lon(), lat = e.lat();
+  for (int y = view::CLUE_AGAIN.y0 / 3 + 3; y < view::CLUE_AGAIN.y1 / 3; y += 4) {   // nor does a slide on it turn the globe
+    for (int x = 20; x <= 44; x += 4) k.touch(x, y);   // from its middle
+    k.lift(44, y); k.wait(1200);
+    CHECK(k.r().misses() == before && k.at("where_hunt") && e.lon() == lon && e.lat() == lat);
   }
+  for (int x : {view::CLUE_AGAIN.x0 / 3, view::CLUE_AGAIN.x1 / 3 - 1}) {   // from its very rim it is the key too
+    k.touch(x, 57); k.lift(x, 57); k.wait(400);
+    CHECK(k.at("where_clues"));
+    k.tap(view::RIGHT); k.wait(1500);
+  }
+  besideKeys(k);
+  k.tap(80, 36); k.wait(1200);   // near the top is the globe, not the clues
+  CHECK(k.at("where_hunt") && (k.r().misses() == before + 1 || k.r().zoomed()));
   k.g.leave();
 }
 
@@ -563,17 +602,37 @@ static void away(Kid& k) {   // the countries of a flag question turned out of s
   k.g.leave();
 }
 
+static void slowTwice(Kid& k) {   // a slow second press on Next is no answer to the question behind it
+  constexpr int X = 92, TOP = 136;   // of Next, where a flag or the way to the passport comes up under it
+  int flags = 0;
+  for (int day = 0; day < 16; day++) for (uint32_t pause : {500, 640}) {
+    k.now++;
+    k.have = true; k.kept = Save{}; k.kept.found = packBits(0) | packBits(1); seal(k.kept);
+    k.enter(); k.tap(view::MENU[day % 2]); k.wait(1500);
+    k.answer(); k.wait(1500); CHECK(k.at("where_fact"));
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(pause);
+    flags += k.r().now().way == Way::FLAG_IN_BAND;
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(1200);
+    CHECK(k.at("where_hunt") && k.r().at() == 1 && !k.r().misses() && !k.r().zoomed());
+    while (!k.at("where_done")) { k.answer(); k.wait(1500); CHECK(k.at("where_fact")); k.touch(X, TOP); k.lift(X, TOP); k.wait(pause); }
+    k.touch(X, TOP); k.lift(X, TOP); k.wait(900); CHECK(k.at("where_done"));
+    k.tap(view::PASSPORT); k.wait(400); CHECK(k.at("where_cover"));
+    k.g.leave();
+  }
+  CHECK(flags > 4);
+}
+
 static void halfway(Kid& k) {   // a trip left after a stop goes on from the next, after a restart too; the next day has its own
   k.have = false;
   k.enter();
   k.tap(view::MENU[3]); k.wait(1500);
   const uint64_t places = k.r().places();
-  k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900);
+  k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900);
   CHECK(k.r().at() == 1);
   k.back(); k.g.leave(); k.enter();
   k.tap(view::MENU[3]); k.wait(1500); k.whole();
   CHECK(k.r().at() == 1 && k.r().places() == places);
-  while (!k.at("where_done")) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  while (!k.at("where_done")) { k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900); }
   k.wait(12000);
   const uint32_t over = words(k, 97);   // "What a trip!", also over a globe the kid turns
   for (int i = 0; i < 4; i++) k.touch(60 + i * 12, 80);
@@ -608,7 +667,7 @@ static void reading(Kid& k) {   // a long read of a clue is no idling, a trip go
   CHECK(!k.r().zoomed());
   k.back();
   k.tap(view::MENU[3]); k.wait(1500);
-  for (int i = 0; i < 3; i++) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  for (int i = 0; i < 3; i++) { k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900); }
   CHECK(k.r().now().way == Way::FLAG_IN_BAND);
   k.wait(5000);
   const uint32_t asks = words(k, 322);
@@ -643,6 +702,21 @@ static void golden(Kid& k) {   // gold stays gold on the card of a later find th
   k.g.leave();
 }
 
+static int told(int place, int top, void (*draw)(int place, int fact)) {   // which of the two facts the glass holds, -1: neither
+  constexpr int ROWS = 50;   // of the words, from `top`: away from the sign, the stamp and the buttons
+  static uint16_t seen[gfx565::W * ROWS];
+  memcpy(seen, gfx565::fb + top * gfx565::W, sizeof seen);
+  int is = -1;
+  for (int fact = 0; fact < 2; fact++) {
+    draw(place, fact);
+    if (!memcmp(seen, gfx565::fb + top * gfx565::W, sizeof seen)) is = is < 0 ? fact : -1;
+  }
+  canvas::overdrawn()++;
+  return is;
+}
+static int onCard(int place) { return told(place, 335, [](int p, int f) { view::factCard({(uint8_t)p, (uint8_t)f}, "", -1); }); }
+static int onPage(int place) { return told(place, 220, [](int p, int f) { view::morePage(p, f, false); }); }
+
 static void book(Kid& k) {
   k.have = true; k.kept = Save{}; k.kept.found = packBits(0) | packBits(1); k.kept.gold = 0x5555; seal(k.kept);
   k.enter();
@@ -653,6 +727,13 @@ static void book(Kid& k) {
     for (int i = 0; i < view::BOOK_PAGE; i++) {
       k.tap(view::slot(i)); k.wait(600);
       CHECK(k.at("where_place"));
+      k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
+      k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place"));
+      const int place = page * view::BOOK_PAGE + i;
+      CHECK(onCard(place) == 0);
+      k.tap(view::ONWARD); k.tap(view::ONWARD); k.wait(600); CHECK(onCard(place) == 1);   // hurried: not there and back
+      k.tap(view::BEFORE); k.wait(600); CHECK(onPage(place) == 1);
+      k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place") && onCard(place) == 1);
       k.back(); CHECK(k.at("where_page"));
     }
   }
@@ -664,6 +745,33 @@ static void book(Kid& k) {
 
 static void facts() {   // the longest of them ends above the button
   for (const Place& p : PLACES) for (const char* f : p.facts) CHECK(font::textHeight(FONT24, f, 350, 2) <= 3 * 30);
+  // a page: clear of the name and the button, its corners 12 px inside the glass
+  const int most = 2 * std::min(view::MORE_Y - 118, view::NEXT.y0 - 8 - view::MORE_Y);
+  for (const Place& p : PLACES) for (const char* m : p.more) {
+    const int h = font::textHeight(FONT24, m, view::MORE_W, 2);
+    CHECK(h <= most && hypotf(view::MORE_W / 2.f, h / 2.f + 240 - view::MORE_Y) <= 228 && hypotf(view::MORE_W / 2.f, h / 2.f + view::MORE_Y - 240) <= 228);
+    uint16_t starts[16];
+    const int n = font::wrap(FONT24, m, view::evenWidth(m, view::MORE_W), starts, 16);
+    for (int i = 1; i < n; i++) CHECK(m[starts[i] - 1] == ' ' || !isdigit(m[starts[i]]));   // no number over two lines
+  }
+}
+
+static void readOn(Kid& k) {   // the page behind a fact: there and back, by the button and by the sign, and the round goes on
+  k.enter(); k.tap(view::MENU[0]); k.wait(1500); k.answer(); k.wait(1500);
+  const int at = k.r().at();
+  const Save before = k.kept;
+  for (int way = 0; way < 2; way++) {
+    CHECK(k.at("where_fact"));
+    const int place = k.r().now().place, fact = onCard(place);
+    k.tap(view::BEFORE); k.wait(600);
+    CHECK(k.at("where_more") && fact >= 0 && onPage(place) == fact);
+    if (way) k.back(); else k.tap(view::NEXT);
+    k.wait(600);
+  }
+  CHECK(k.at("where_fact") && k.r().at() == at && !memcmp(&before, &k.kept, sizeof before));
+  k.tap(view::ONWARD); k.wait(900); CHECK(k.r().at() == at + 1 && !k.at("where_fact"));
+  k.back(); CHECK(k.at("where_menu"));
+  k.g.leave();
 }
 
 static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, the sign and the words
@@ -689,6 +797,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
   auto far = [](const canvas::Box& b, int r) { return hypotf(std::max(240 - b.x0, b.x1 - 240) - (float)r, b.y1 - 240.f - r) + r; };
   for (const auto& b : {view::NEXT, view::STAMPS, view::BEFORE, view::ONWARD, view::AGAIN, view::PASSPORT}) CHECK(far(b, 22) <= 229);
   CHECK(far(view::DOTS, 11) <= 229 && far(view::KEY, 36) <= 229);
+  CHECK(hypotf(240 - (view::CLUE_AGAIN.x0 + view::CLUE_AGAIN.x1) / 2.f, 240 - (view::CLUE_AGAIN.y0 + view::CLUE_AGAIN.y1) / 2.f) + 36 <= 229);
   for (const char* s : {"You found it!", "Tap the glowing one!", "That is Iran.\nLook closer!", "That is the Central African Republic.\nPull it in from the south!"}) {
     const canvas::Box b = view::pill(s, view::CREAM, view::FOOT, view::WORDS_W);
     const float reach = far(b, std::min(21, (b.y1 - b.y0) / 2));
@@ -696,10 +805,29 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
   }
 }
 
+static void clearOfClue(Kid& k) {   // the place asked, in the middle: none of it under the clue key, and close up, where a big one runs past the glass, a sliver
+  k.enter();
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const auto& b = view::CLUE_AGAIN;
+  for (int i = 0; i < N_PLACES; i++) for (float zoom : {1.f, CLOSE}) {
+    const View v = lookAt(i);
+    e.turn(v.middle.lon, v.middle.lat, zoom);
+    int under = 0, all = 0;
+    for (int y = 1; y < 480; y += 3) for (int x = 1; x < 480; x += 3) if (gfx565::inCircle(x, y)) {
+      Near on;
+      if (e.near(x, y, 0, &on, 1) != 1 || on.country != PLACES[i].map) continue;
+      all++;
+      under += x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1 && hypotf(x - (b.x0 + b.x1) / 2.f, y - (b.y0 + b.y1) / 2.f) < 36;
+    }
+    CHECK(all && (zoom == 1 ? !under : under * 20 < all));
+  }
+  k.g.leave();
+}
+
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

@@ -23,6 +23,7 @@ LEDGER, LATER = GAME / "content/places.toml", GAME / "content/later.toml"
 OUT, MAP = GAME / "generated/places.h", GAME.parents[1] / "os/api/earth_data.h"
 CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"]
 PACK, SAVED = 16, 64  # places a pack; bits in the save
+PAGE = 30, 45  # words of the page behind a fact: worth opening, and it fits the round glass at reading size
 WIDTH, HEIGHT = 1080, 540  # the map's cells, three a degree
 TINTS = 5
 
@@ -34,7 +35,7 @@ def problems(places, later):
         yield "every place needs its own flag, and a bit in the save"
     if [p["pack"] for p in places] != [i // PACK + 1 for i in range(len(places))]:
         yield f"packs hold {PACK} places each, in order"
-    texts = [t["text"] for p in known for t in p["fact"]]
+    texts = [t.get(k, "") for p in known for t in p["fact"] for k in ("text", "more")]
     yield from (f"told twice: {t}" for t in set(texts) if texts.count(t) > 1)
     for p in known:
         for line in place_problems(p, known):
@@ -55,8 +56,18 @@ def place_problems(p, places):
     yield from source_problems(p)
     for entry in (*p["fact"], *p["clue"]):
         yield from text_problems(entry["text"])
+    yield from page_problems(p["fact"])
     own = p["name"].removeprefix("the ").lower()
     yield from (f"a clue names it: {c['text']}" for c in p["clue"] if own in c["text"].lower())
+
+
+def page_problems(facts):
+    for f in facts:
+        yield from text_problems(f.get("more", ""), *PAGE)
+        if not isinstance(f.get("more_checked"), datetime.date):
+            yield f"a page with no day it was read: {f['text']}"
+        if not str(f.get("more_source", f.get("source"))).startswith("https://"):
+            yield f"a page with no source: {f['text']}"
 
 
 def world():
@@ -134,7 +145,8 @@ def header(places):
         twin = flags.index(p["twin"]) if p.get("twin") in flags else -1
         numbers = f"{country}, {CONTINENTS.index(p['continent'])}, {twin}, {p['clue'][0]['fact'] - 1}, {lon}, {lat}"
         rows.append(f"  {{{json.dumps(p['name'])}, {numbers},")
-        rows.append("   {" + ",\n    ".join(json.dumps(f["text"]) for f in p["fact"]) + "},")
+        for kind in ("text", "more"):
+            rows.append("   {" + ",\n    ".join(json.dumps(f[kind]) for f in p["fact"]) + "},")
         rows.append("   {" + ",\n    ".join(json.dumps(c["text"]) for c in p["clue"]) + "}},")
     continents = ", ".join(json.dumps(c) for c in CONTINENTS)
     tint = tints(names, cells)
@@ -153,6 +165,7 @@ struct Place {{
   uint8_t riddle;              // the fact its first clue is about, 0 or 1
   int16_t lon, lat;            // the middle of its largest land, degrees east and north
   const char* facts[2];
+  const char* more[2];         // the page behind each fact
   const char* clues[3];        // from hard to easy
 }};
 inline constexpr const char* CONTINENTS[] = {{{continents}}};
@@ -174,6 +187,8 @@ def main():
             for entry in (*p["fact"], *p["clue"]):  # a clue was read on the day its place was
                 if entry.get("yearly") and entry.get("checked", p["checked"]) < old:
                     print(f"{p['name']}: {entry['text']} {entry.get('source', p['about'])}")
+                if entry.get("more_yearly") and entry["more_checked"] < old:
+                    print(f"{p['name']}: {entry['more']} {entry.get('more_source', entry['source'])}")
         return
     wrong = list(problems(places, later))
     if wrong:

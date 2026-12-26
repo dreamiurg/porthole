@@ -95,7 +95,7 @@ class Game final : public App {
   Trip replayTrip_;
   Teach* teach_ = nullptr;
   Card card_ = Card::Cover, overlay_ = Card::Count;
-  bool full_ = false, retrying_ = false;
+  bool full_ = false, retrying_ = false, albumFromEnd_ = false;
   uint32_t messageAt_ = 0;
   const north::Hint* message_ = nullptr;
   void loadNorth(bool forward);
@@ -117,6 +117,7 @@ class Game final : public App {
   void northPlay(const Input&);
   bool northMap(const Input&);
   bool duckShow(const Input&);
+  bool diveShow(const Input&, Command);
   void turnPage(const Input&);
   void drawNorthPlay(uint32_t elapsed) const;
   void drawNorth() const;
@@ -125,7 +126,7 @@ class Game final : public App {
   bool failed_ = true, preview_ = false, block_ = false, active_ = false;
   bool forward_ = false, echoed_ = false, dragged_ = false;
   bool skips_ = false;       // this touch only hurried the ducks
-  uint32_t arrives_ = 0;     // when their swim ends
+  uint32_t arrives_ = 0;     // end of the duck swim or the shortened whale dive
   uint32_t swimLeft() const { return os::before(ms_, arrives_) ? arrives_ - ms_ : 0; }
   uint32_t asked_ = 0;   // when the page that is still on its way was asked for
   uint32_t ms_ = 0, opened_ = 0, hint_ = 0, lastTap_ = 0, guard_ = 0;
