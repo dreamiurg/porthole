@@ -58,7 +58,7 @@ The old two-chapter build saved a partly turned road puzzle. The new
 simulator loaded that profile after a process restart and reproduced the
 puzzle pixel for pixel. All 219 stored puzzle positions retain their meaning.
 
-The final pack is `d40eee5d06a90e89` on simulator `01ecd14657a5b197`.
+The final pack is `d40eee5d06a90e89` on simulator `e24cc96264168c7d`.
 Ash's replay reached the Iceland tickets, with the breakfast handoff clear.
 Wren replayed through 0078 and tapped (147,402) instead of Next. Back
 returned to Jón. Reopening the rescue showed all six ducklings at home.

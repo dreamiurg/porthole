@@ -102,14 +102,6 @@ void Game::northTap(Command k) {
   auto& n = save_.north;
   if (k >= K::Choice0) return northChoice(unsigned(k) - unsigned(K::Choice0));
   if (k == K::Home) { home_ = true; return; }
-  if (k == K::Portugal) {
-    n.active = 0;
-    retrying_ = false;
-    auto& trip = save_.trip;
-    if (trip.at.scene == Scene::Journal) trip.resume();   // Portugal is the story, not the bag left open over it
-    if (trip.at.scene == Scene::North) trip.travel(Scene::Lisbon);   // and not the mail from Iceland
-    return showNorth(C::Count, "restore");
-  }
   if (k == K::Menu) return showNorth(C(unsigned(C::N_menu0) + n.act()), "choose");
   if (k == K::Album) {
     if (overlay_ == C::Count || overlay_ <= C::N_menu2) albumFromEnd_ = card_ == C::N_end;
@@ -125,6 +117,13 @@ void Game::northTap(Command k) {
 void Game::northNavigate(Command k) {
   auto& n = save_.north;
   retrying_ = false;
+  if (k == K::Portugal) {
+    n.active = 0;
+    auto& trip = save_.trip;
+    if (trip.at.scene == Scene::Journal) trip.resume();   // Portugal is the story, not the bag left open over it
+    if (trip.at.scene == Scene::North) trip.travel(Scene::Lisbon);   // and not the mail from Iceland
+    return showNorth(C::Count, "restore");
+  }
   if (k == K::Title || (k == K::Back && !n.at))
     return showNorth(n.far ? C::N_resume : C::N_title, "back");
   if (k == K::Back) { --n.at; return showNorth(C::Count, "back"); }
@@ -146,17 +145,19 @@ void Game::northNavigate(Command k) {
   }
 }
 
+// A finger on Back or Journal owns the tap even if the nest timer expires.
+static bool holdsNavigation(const Input& in, const Album& album) {
+  if (!in.down && !in.released) return false;
+  const auto button = album.command(in.downX, in.downY);
+  return button == K::Back || button == K::Menu;
+}
+
 // The save already holds the end of the lane, so the swim and the rest in the nest are only a show.
 // A touch skips either one and does nothing else. A quick swipe also makes its move.
 bool Game::duckShow(const Input& in) {
   constexpr uint32_t REST = 2500, SEEN = 400;   // a tap meant for the swim can land just after it
   const auto& maps = save_.north.maps;
-  if (card_ != C::N_ducks) return false;
-  // A finger on Back or Journal owns the tap even if the nest timer expires.
-  if (in.down || in.released) {
-    const auto button = album_.command(in.downX, in.downY);
-    if (button == K::Back || button == K::Menu) return false;
-  }
+  if (card_ != C::N_ducks || holdsNavigation(in, album_)) return false;
   const bool hurry = in.pressed && !repeated(in, K::None);
   if (in.pressed) skips_ = swimLeft();
   if (swimLeft()) {
