@@ -18,7 +18,8 @@ constexpr uint16_t SEA = rgb888_to_565(0x071a3d), DEEP = rgb888_to_565(0x020a21)
 constexpr uint16_t CREAM = rgb888_to_565(0xfff3d7), GOLD = rgb888_to_565(0xffcb46), BRASS = rgb888_to_565(0xd97c22);
 constexpr uint32_t SCARF[] = {0xff1838, 0xffbd14, 0x10d6e4, 0xbb50ff};
 
-template<int S> struct Picture { uint16_t ink[256]; uint8_t px[S * S]; };
+template<int Bytes, int Colors> struct Picture { uint16_t ink[Colors]; uint8_t px[Bytes]; };
+struct Band { uint8_t scale, edge, count; };
 struct Block { uint16_t ink[16]; uint8_t px[128]; };
 #include "generated/harbor_edges.inc"
 constexpr Block SCENES[][BLOCKS] = {
@@ -27,33 +28,34 @@ constexpr Block SCENES[][BLOCKS] = {
 #include "generated/harbor_scene2.inc"
 #include "generated/harbor_scene3.inc"
 };
-constexpr Picture<42> GAMES[] = {
+constexpr Picture<GAME_BYTES, 96> GAMES[] = {
 #include "generated/harbor_games.inc"
 };
-constexpr Picture<72> FACES[] = {
+constexpr Picture<FACE_BYTES, 112> FACES[] = {
 #include "generated/harbor_faces.inc"
 };
 static_assert(sizeof FACES / sizeof *FACES == launcher::FACES, "one portrait per species");
 
-// Expand a row into pairs in internal RAM. Both PSRAM writes are sequential and skip whole blocks off the glass.
+// Build each row in internal RAM and copy contiguous scanlines to PSRAM.
 void backdrop(int scene) {
   const Block* block = SCENES[scene];
-  uint32_t row[240];
-  for (int by = 0; by < 15; by++) {
-    const int edge = EDGES[by], count = 15 - 2 * edge;
+  uint16_t row[480];
+  auto* dst = gfx565::fb;
+  for (auto [scale, edge, count] : BANDS) {
     for (int j = 0; j < 16; j++) {
-      uint32_t* out = row;
+      uint16_t* out = row;
       for (int i = 0; i < count; i++) {
         const auto& tile = block[i];
         for (int k = 0; k < 8; k++) {
           const auto pair = tile.px[j * 8 + k];
-          *out++ = tile.ink[pair >> 4] * 0x10001u;
-          *out++ = tile.ink[pair & 15] * 0x10001u;
+          const uint16_t a = tile.ink[pair >> 4], b = tile.ink[pair & 15];
+          out[0] = out[1] = a;
+          out[scale] = out[scale + 1] = b;
+          if (scale == 3) { out[2] = a; out[5] = b; }
+          out += scale * 2;
         }
       }
-      auto* dst = gfx565::fb + (by * 16 + j) * 960 + edge * 32;
-      memcpy(dst, row, count * 64);
-      memcpy(dst + 480, row, count * 64);
+      for (int k = 0; k < scale; k++, dst += 480) memcpy(dst + edge * 16 * scale, row, count * 32 * scale);
     }
     block += count;
   }
@@ -71,15 +73,15 @@ uint16_t shade(uint32_t hue, int v) {
 void portrait(int x, int y, int r, uint8_t id, bool lit) {
   const auto& im = FACES[launcher::portrait(id)];
   disc(x, y, r + 4, BRASS, lit ? GOLD : CREAM);
-  uint16_t ink[256];
-  memcpy(ink, im.ink, 240 * sizeof(uint16_t));
-  for (int i = 0; i < 16; i++) ink[240 + i] = shade(SCARF[id / launcher::FACES % launcher::COLORS], i);
-  const int step = (72 << 16) / (2 * r);
+  uint16_t ink[128];
+  memcpy(ink, im.ink, sizeof im.ink);
+  for (int i = 0; i < 16; i++) ink[112 + i] = shade(SCARF[id / launcher::FACES % launcher::COLORS], i);
+  const int step = (56 << 16) / (2 * r);
   for (int j = -r; j < r; j++) {
     int span = canvas::isqrt(r * r - j * j);
-    const uint8_t* src = im.px + ((j + r) * step >> 16) * 72;
+    const uint8_t* src = im.px + FACE_X[(j + r) * step >> 16];
     auto* dst = gfx565::fb + (y + j) * 480 + x - span;
-    for (int u = (r - span) * step, k = 0; k < 2 * span; k++, u += step) *dst++ = ink[src[u >> 16]];
+    for (int u = (r - span) * step, k = 0; k < 2 * span; k++, u += step) *dst++ = ink[src[(u >> 16) - 28]];
   }
 }
 void glyph(const gfx::Sprite& s, int x, int y, int scale, uint16_t ink) {
@@ -193,6 +195,11 @@ void Shell::drawPick() {
   });
   // Only the progress indicator moves during a stationary hold.
   if (titleMs_) drawSleepRing(34);
+  if (sys_ && in_.heldMs >= 500 && ui::pressing(in_, shell::GEAR) && !adminPin_ && kidsHere()) {
+    const int progress = 60 * in_.heldMs / shell::SYS_HOLD_MS;
+    rect(149, 433, 62, 7, DEEP); rect(269, 433, 62, 7, DEEP);
+    rect(210 - progress, 434, progress, 5, GOLD); rect(270, 434, progress, 5, GOLD);
+  }
   deleteHint(in_, n, rows);
 }
 
@@ -247,8 +254,8 @@ void gameBadge(const Input& in, ui::Box b, const App& app, uint8_t id) {
     for (int j = -R; j < R; j++) {
       const int span = canvas::isqrt(R * R - j * j);
       auto* dst = gfx565::fb + (y + j) * 480 + x;
-      const uint8_t* row = im.px + (j + R) / 2 * R;
-      for (int i = -span; i < span; i++) dst[i] = im.ink[row[(i + R) / 2]];
+      const uint8_t* row = im.px + GAME_X[(j + R) / 2];
+      for (int i = -span; i < span; i++) dst[i] = im.ink[row[(i + R) / 2 - R / 2]];
     }
   } else {   // An add-on without a round illustration still supplies its original launcher sprite.
     const auto& icon = app.icon();

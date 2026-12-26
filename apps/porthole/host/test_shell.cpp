@@ -2804,7 +2804,7 @@ static void limitsByAge() {
   tapAt(sh, ms, {82, 38, 58, 18}); assert(shell::loadSetup(st, s) && !s.teens);
 }
 // The picker's gear: no kid on the board, a tap opens Settings; a grown-up code, a tap asks it; kids and no code, a
-// tap only says to hold, and a 5 s hold opens Settings. No System, no gear.
+// tap shows the grown-up hint, and a 5 s hold opens Settings. No System, no gear.
 static void pickerGear() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Dad", shell::AGE_ADULT, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);

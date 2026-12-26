@@ -23,7 +23,7 @@ using namespace shell;
 // short tap of 2026-11-28, which kids missed): the board sleeps (takeSleep()), while a ring filling around the battery
 // shows it coming; let go sooner, or slide off, and nothing happens. It sleeps only once the finger is up, so the finger
 // that asked can never wake it, and a grown-up holding on for Admin passes through it. Device only (a System).
-static const uint32_t SYS_HOLD_MS = 5000, SLEEP_HOLD_MS = 1000;
+static const uint32_t SLEEP_HOLD_MS = 1000;
 static const ui::Box TITLE = {44, 5, 72, 22};   // the battery and the ring shown while holding it
 bool Shell::titleHeld() {
   if (!sys_) return false;
@@ -175,7 +175,7 @@ void Shell::adminPassed() {
   else go(SH_SYS_INFO);
 }
 // The picker's gear: with no kid on the board, or behind a grown-up code, a tap opens Settings (through the code);
-// where kids play and no code is set, only a 5 s hold does, and a tap says so.
+// where kids play and no code is set, only a 5 s hold does.
 bool Shell::gearUsed() {
   if (!sys_) return false;
   if (ui::pressing(in_, GEAR) && in_.heldMs >= SYS_HOLD_MS) { enterSystem(); return true; }

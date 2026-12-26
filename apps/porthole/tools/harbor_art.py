@@ -1,4 +1,4 @@
-"""Compile backgrounds at half resolution and portraits with swappable scarf inks.
+"""Compile backgrounds at logical resolution and portraits with swappable scarf inks.
 The board draws straight from flash into the panel, with no asset cache or decoder.
 """
 
@@ -48,33 +48,59 @@ def cloth(i, hsv, x, y):
     return y >= start and s > 100 and v > 22 and lo <= (h - 256 if h > 235 else h) <= hi
 
 
+def spans(size):
+    # A source row covers its entire height when scaled. Keep one extra pixel for fixed-point rounding.
+    r = size // 2
+    for y in range(-r, r):
+        near = min(abs(y), abs(y + 1))
+        yield min(r, math.ceil(math.sqrt(r * r - near * near)) + 1)
+
+
+def row_centers(size, name):
+    centers, start = [], 0
+    for half in spans(size):
+        centers.append(start + half)
+        start += half * 2
+    return [f"constexpr int16_t {name}_X[] = " + numbers(centers) + ";", f"constexpr int {name}_BYTES = {start};"]
+
+
 def badge(im, size, i=None):
     rgb = im.resize((size, size), Image.Resampling.LANCZOS)
-    indexed = rgb.quantize(240 if i is not None else 256)
+    colors = 112 if i is not None else 96
+    indexed = rgb.quantize(colors)
     px = bytearray(indexed.tobytes())
     if i is not None:
         for k, hsv in enumerate(rgb.convert("HSV").get_flattened_data()):
             if cloth(i, hsv, k % size * 100 // size, k // size * 100 // size):
-                px[k] = 240 + hsv[2] // 16
-        assert sum(1 for color in px if color >= 240) > size * size // 30
-    rows = [",".join(map(str, px[j : j + size])) + "," for j in range(0, len(px), size)]
-    return ["{" + numbers(palette(indexed, 256)) + ",{", *rows, "}},"]
+                px[k] = 112 + hsv[2] // 16
+        assert sum(1 for color in px if color >= 112) > size * size // 30
+    rows = []
+    for y, half in enumerate(spans(size)):
+        mid = y * size + size // 2
+        rows.append(",".join(map(str, px[mid - half : mid + half])) + ",")
+    return ["{" + numbers(palette(indexed, colors)) + ",{", *rows, "}},"]
 
 
 def scene(src):
     # Each visible 16px block has a local RGB565 palette and two pixels per byte.
-    im = src.resize((240, 240), Image.Resampling.LANCZOS)
-    blocks, edges = [], []
-    for y in range(0, 240, 16):
-        dy = max(0, 120 - (y + 16), y - 120)
-        edge = (120 - math.ceil(math.sqrt(120**2 - dy**2))) // 16
-        edges.append(edge)
-        for x in range(edge * 16, 240 - edge * 16, 16):
+    images = {s: src.resize((480 // s, 480 // s), Image.Resampling.LANCZOS) for s in (2, 3)}
+    blocks, bands = [], []
+    top = 0
+    while top < 480:
+        scale = 2 if 48 <= top < 144 else 3  # keep the curved lettering sharp
+        im = images[scale]
+        r, y = im.width // 2, top // scale
+        dy = max(0, r - (y + 16), y - r)
+        edge = (r - math.ceil(math.sqrt(r * r - dy * dy))) // 16
+        bands.append(numbers((scale, edge, im.width // 16 - edge * 2)))
+        top += 16 * scale
+        for x in range(edge * 16, im.width - edge * 16, 16):
             tile = im.crop((x, y, x + 16, y + 16)).quantize(16)
             px = tile.tobytes()
             packed = numbers(a * 16 + b for a, b in zip(px[::2], px[1::2], strict=True))
             blocks.append("{" + numbers(palette(tile, 16)) + "," + packed + "},")
-    return ["{", *blocks, "},"], edges
+    assert top == 480
+    return ["{", *blocks, "},"], bands
 
 
 def games():
@@ -93,13 +119,21 @@ def build():
     sources = [sky.crop((x + 5, 5, x + 715, 715)) for x in (0, 724, 1448)]
     sources.append(Image.open(ART / "deck.png").convert("RGB"))
     for i, src in enumerate(sources):
-        lines, edges = scene(src)
+        lines, bands = scene(src)
         yield f"scene{i}", lines
         if not i:
-            yield "edges", ["constexpr int EDGES[] = " + numbers(edges) + ";", f"constexpr int BLOCKS = {len(lines) - 2};"]
+            yield (
+                "edges",
+                [
+                    "constexpr Band BANDS[] = " + numbers(bands) + ";",
+                    f"constexpr int BLOCKS = {len(lines) - 2};",
+                    *row_centers(56, "FACE"),
+                    *row_centers(42, "GAME"),
+                ],
+            )
     yield "games", games()
     crew = Image.open(ART / "crew.png").convert("RGB")
-    faces = [badge(crew.crop((x - r, y - r, x + r, y + r)), 72, i) for i, (x, y, r) in enumerate(CREW)]
+    faces = [badge(crew.crop((x - r, y - r, x + r, y + r)), 56, i) for i, (x, y, r) in enumerate(CREW)]
     yield "faces", [line for face in faces for line in face]
 
 

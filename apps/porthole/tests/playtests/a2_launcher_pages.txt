@@ -48,9 +48,11 @@ expect workshop=0
 ui-check launcher_page4
 snap lp4_dawn
 tap 58 138
-wait 600
+wait 320
+expect home_page=2
 tap 58 138
-wait 600
+wait 360
+expect home_page=1
 tap 58 138
 wait 600
 expect home_page=0

@@ -690,9 +690,15 @@ void Shell::updateLauncher() {
   const launcher::Pages pg = pages(on, n);
   if (page_ >= pg.total()) page_ = 0;
   const ui::Box l = launcher::pageArrow(false, demo_), r = launcher::pageArrow(true, demo_);   // only where there is a page that way
-  // A page turned is a new screen: a quick second tap must not turn another (or open the tile now under the finger).
-  if (page_ > 0 && ui::clicked(in_, l)) { page_--; harborFrames_.reset(); gate_.shown(ms_); return; }
-  if (page_ + 1 < pg.total() && ui::clicked(in_, r)) { page_++; harborFrames_.reset(); gate_.shown(ms_); return; }
+  const bool prev = page_ > 0 && ui::clicked(in_, l);
+  const bool next = page_ + 1 < pg.total() && ui::clicked(in_, r);
+  if (prev || next) {
+    page_ += prev ? -1 : 1;
+    harborFrames_.reset();
+    // The arrows stay put. Let a new press page again sooner, keeping the full guard over the new games.
+    gate_.shownAlone(ms_, {l.x, l.y, r.x + r.w - l.x, l.h}, 200);
+    return;
+  }
   const int k0 = pg.first(page_), m = pg.count(page_);
   for (int i = 0; i < m; i++) {
     const ui::Box b = demo_ ? pg.tile(page_, i) : launcher::wheel(i, m);

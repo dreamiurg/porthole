@@ -192,8 +192,9 @@ void Shell::drawSetupDone() {
   sclear(C_NAVY); shead(80, 27, "You're all set!", C_WHITE); sback();
   bigGear(240, 186, 39, C_SKY);
   const bool me = setup_.who == shell::WHO_ME, kids = kidsHere();
-  stextC(80, 84, "The gear opens Settings.", C_WHITE);
-  stextC(80, 94, adminPin_ ? "Tap and enter your code." : !me || kids ? "Hold it for 5 seconds." : "Tap to open.", C_WHITE);
+  const bool firstKid = !adminPin_ && !me && !kids;
+  stextC(80, 84, firstKid ? "Tap the gear for Settings." : "The gear opens Settings.", C_WHITE);
+  stextC(80, 94, adminPin_ ? "Tap and enter your code." : firstKid ? "With kids, hold 5 seconds." : kids ? "Hold it for 5 seconds." : "Tap to open.", C_WHITE);
   sbutton(DONE_GO, me || kids ? "Start playing" : prof_.count() ? "Add a kid" : "Choose crew", C_GREEN, down(in_, DONE_GO));
 }
 

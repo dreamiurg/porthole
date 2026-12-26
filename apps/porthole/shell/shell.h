@@ -52,6 +52,7 @@ inline bool sleepFor(bool asleep, uint32_t idleMs) { return idleMs > (asleep ? A
 inline bool clockJumped(int32_t by) { return by > 1 || by < -1; }
 // The picker's Settings gear under the crew, a kids' size button inside the glass.
 constexpr ui::Box GEAR = {68, 134, 24, 22};
+constexpr uint32_t SYS_HOLD_MS = 5000;
 }
 
 class Shell {
