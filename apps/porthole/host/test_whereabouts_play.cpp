@@ -232,6 +232,13 @@ static void key(Kid& k) {   // in and out whenever the kid likes, round the midd
   for (int i = 0; i < 2; i++) { k.touch(KEY_X, KEY_Y); k.lift(KEY_X, KEY_Y); }   // twice in a hurry is once
   k.wait(1000);
   CHECK(!k.r().zoomed() && !k.r().misses());
+  k.g.leave();
+}
+
+static void wrongCloseUp(Kid& k) {   // a wrong country tapped in the close view the key gave: one miss, and the key still works
+  k.enter();
+  k.tap(view::MENU[0]); k.wait(1500);
+  const auto& e = k.g.globe().earth();
   k.look(); k.tap(view::KEY); k.wait(1000);
   for (int i = 0; i < 900 && !k.r().misses(); i++) {   // a wrong one close up, turned to when the place fills the glass
     if (i % 90 == 89) { for (int at = 0; at <= 60; at += 10) k.touch(110 - at, 80); k.lift(50, 80); k.wait(2500); }
@@ -692,7 +699,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

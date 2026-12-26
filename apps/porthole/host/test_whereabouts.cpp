@@ -65,12 +65,6 @@ static void taps() {
   CHECK(r.tap(crowd, 3) == Verdict::FOUND);   // in the middle by now: right is right
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: beside it is right too
   CHECK(under(far, 3) == ua && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
-  Round again = asking(france);   // the key costs nothing, and a crowd beside the place zooms after two misses too
-  again.zoom(true);
-  CHECK(again.tap(on, 3) == Verdict::FOUND && !again.misses());
-  miss(again); miss(again);
-  const Near beside[] = {{at, 21}, {ua, 9}, {es, 26}};
-  CHECK(again.centred() && !again.zoomed() && again.tap(beside, 3) == Verdict::ZOOM && again.misses() == 2);
   Round away = asking(france);   // crowded, but nowhere near: a miss, no closer look
   const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {ua, 20}};
   CHECK(away.tap(there, 3, REGION + 1) == Verdict::NUDGE && !away.zoomed());
@@ -81,6 +75,16 @@ static void taps() {
   CHECK(two.tap(over, 2) == Verdict::NUDGE);   // well inside another place is that place
   miss(two); miss(two);
   CHECK(two.glowing() && two.tap(over, 2) == Verdict::FOUND);
+}
+
+static void keyed() {   // the key costs nothing, and a crowd beside the place zooms after two misses too
+  const int france = id("France");
+  const Near on[] = {{mapOf(france), 0}, {mapOf(id("Ukraine")), 9}}, beside[] = {{mapOf(france), 21}, {mapOf(id("Ukraine")), 9}, {mapOf(id("Spain")), 26}};
+  Round again = asking(france);
+  again.zoom(true);
+  CHECK(again.tap(on, 2) == Verdict::FOUND && !again.misses());
+  miss(again); miss(again);
+  CHECK(again.centred() && !again.zoomed() && again.tap(beside, 3) == Verdict::ZOOM && again.misses() == 2);
 }
 
 static void compass() {
@@ -266,7 +270,7 @@ static void pictures() {
 }
 
 int main() {
-  ladder(); taps(); compass(); mystery(); flags(); rounds(); leaving(); variety(); trips(); book(); pictures();
+  ladder(); taps(); keyed(); compass(); mystery(); flags(); rounds(); leaving(); variety(); trips(); book(); pictures();
   printf("test_whereabouts: %d checks passed\n", checks);
   return 0;
 }
