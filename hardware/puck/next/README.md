@@ -1,6 +1,6 @@
 # Puck case v4 (beta)
 
-**This is a beta. It is being tested and is not proven yet.** It fits together on the computer and slices without supports, but no printed copy has been checked. For a case that is known to work, print [v3](../).
+**This is a beta. It is being tested and is not proven yet.** The power lever has been printed and tried on a real board. The whole case fits together on the computer and slices without supports, but no printed copy has been checked. For a case that is known to work, print [v3](../).
 
 [Download the H2D print plate](puck-H2D.3mf) or [see it on the build page](https://porthole.games/hardware/#v4).
 
