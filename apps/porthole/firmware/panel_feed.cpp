@@ -3,6 +3,7 @@
 #include "update_scanout.h"
 #include <Arduino.h>
 #include "esp_cpu.h"
+#include "esp_private/cache_utils.h"
 #include "esp_private/gdma.h"
 #include "hal/dma_types.h"
 #include "esp_intr_alloc.h"
@@ -30,6 +31,7 @@ static gdma_event_callback_t g_refilled = nullptr;
 static gdma_channel_handle_t g_scan = nullptr;   // the panel's own DMA channel, its number and the driver's context
 static int g_scanPair = 0;
 static void* g_scanCtx = nullptr;
+static intr_handle_t g_onScan = nullptr;   // null once it waits for flash (yieldToFlash)
 
 void init() {
   gdma_channel_handle_t out, in;
@@ -74,7 +76,10 @@ void IRAM_ATTR refill(void* to, const void* from) {
   if (g_scanning && !copyDone()) { g_now.late++; g_now.lateStage = board::stageNow(); }
   finish();
   if (!g_scanning) g_refills = 0;   // a new scan: after a sleep, an update or a missed refill
-  if (!g_scanning || g_hung) { memcpy(to, from, BYTES); return; }
+  if (!g_scanning || g_hung) {
+    if (spi_flash_cache_enabled()) memcpy(to, from, BYTES);   // else the CPU can't read PSRAM (hung, and not yet noticed below)
+    return;
+  }
   link(g_out, (uint8_t*)from); link(g_in, (uint8_t*)to);
   gdma_ll_rx_clear_interrupt_status(&GDMA, g_pair, UINT32_MAX);
   gdma_ll_rx_set_desc_addr(&GDMA, g_pair, (uint32_t)g_in); gdma_ll_tx_set_desc_addr(&GDMA, g_pair, (uint32_t)g_out);
@@ -102,7 +107,12 @@ static esp_err_t watch(gdma_channel_handle_t channel, gdma_event_callback_t refi
   ESP_ERROR_CHECK(gdma_get_channel_id(channel, &g_scanPair));
   gdma_ll_tx_clear_interrupt_status(&GDMA, g_scanPair, UINT32_MAX);
   gdma_ll_tx_enable_interrupt(&GDMA, g_scanPair, GDMA_LL_EVENT_TX_EOF, true);
-  return esp_intr_alloc(gdma_periph_signals.groups[0].pairs[g_scanPair].tx_irq_id, ESP_INTR_FLAG_IRAM, onScan, nullptr, nullptr);
+  return esp_intr_alloc(gdma_periph_signals.groups[0].pairs[g_scanPair].tx_irq_id, ESP_INTR_FLAG_IRAM, onScan, nullptr, &g_onScan);
+}
+void yieldToFlash() {
+  if (!g_hung || !g_onScan) return;
+  ESP_ERROR_CHECK(esp_intr_set_in_iram(g_onScan, false));
+  g_onScan = nullptr;
 }
 void IRAM_ATTR vsync() {
   g_now.refreshes++;

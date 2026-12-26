@@ -108,7 +108,7 @@ static void writeBack(const uint16_t* fb) {
   for (int y = 0; y < LCD_H; y += BOUNCE_ROWS)
     ESP_ERROR_CHECK(esp_cache_msync((void*)(fb + y * LCD_W), BOUNCE_ROWS * LCD_W * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M));
 }
-// The driver wants the next rows. Runs while flash is busy too (panel_feed.h): nothing here may be in flash or PSRAM.
+// The driver wants the next rows. Runs while flash is busy too (panel_feed.h): no code in flash, no CPU read of PSRAM.
 static IRAM_ATTR bool nextRows(esp_lcd_panel_handle_t, void* buf, int pos, int, void*) {
   BaseType_t hp = pdFALSE;
   if (!pos) {   // the top of a frame: the last rows of the one before are copied, so its buffer is free
@@ -190,6 +190,7 @@ void endUpdateDisplay() {
 }
 const uint16_t* frontBuffer() { return g_fbs[g_frames.front()]; }
 void presentHires() {
+  panel_feed::yieldToFlash();
   writeBack(g_fbs[g_frames.back()]);
   // Submission and arming are atomic with the same-core DMA ISR. An earlier frame completion cannot acknowledge it.
   portENTER_CRITICAL(&g_frameMux);
