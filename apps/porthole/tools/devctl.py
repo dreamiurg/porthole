@@ -11,6 +11,8 @@
     python3 tools/devctl.py profile SCRIPT        # run a script with every frame logged, then print the timings per screen
     python3 tools/devctl.py tilt 0 1000 0         # hold gravity (milli-g, screen frame: +x right, +y down, +z out)
     python3 tools/devctl.py untilt                # back to the motion sensor
+    python3 tools/devctl.py awake [HOURS]         # no sleep for that long (8; up to 24; 0 ends it), so a computer never
+                                                  # loses the board; a restart ends it too
     python3 tools/devctl.py run tests/device/smoke.txt
 
 Script commands (a subset of the sim's): tap X Y | hold X Y | down X Y | move X Y | up | wait MS | snap NAME | screen | echo TEXT
@@ -43,9 +45,33 @@ def open_port() -> serial.Serial:
     # one at a time passes through DTR=0/RTS=1, which pulls EN low and reboots the board, or strands it in
     # download mode (blank, unresponsive screen) if IO0 is caught low.
     p = serial.Serial(port, 115200, timeout=3)
-    time.sleep(0.05)
-    p.reset_input_buffer()
+    wake(p)
     return p
+
+
+def wake(p: serial.Serial) -> None:
+    """Light sleep loses the bytes that end it, so a run of newlines goes first; an awake board ignores them.
+    A woken board stays dark, and the touch that lights it is swallowed: one press here, so the next one counts."""
+    timeout, p.timeout = p.timeout, 0.2
+    slept = False
+    for _ in range(3):
+        p.write(b"\n" * 64)
+        time.sleep(0.05)
+        p.write(b"A\n")
+        end = time.time() + 1.5  # a woken board starts its panel before it reads
+        while time.time() < end and not (line := p.readline()).startswith(b"[accel]"):
+            slept = slept or b"woke after" in line
+        if line.startswith(b"[accel]"):
+            break
+        slept = True
+    else:
+        sys.exit("the board does not answer: touch its screen, or unplug the cable and plug it back in")
+    if slept:
+        press(p, 0, 0, 80)  # outside the round glass
+        time.sleep(0.6)  # WakeGate's quiet window
+    while p.read(4096):  # answers to the rounds before
+        pass
+    p.timeout = timeout
 
 
 def press(p: serial.Serial, x: int, y: int, ms: int) -> None:
@@ -131,6 +157,11 @@ def ask(p: serial.Serial, cmd: str) -> str:
 
 def stats(p: serial.Serial) -> str:
     return ask(p, "S")
+
+
+def awake(p: serial.Serial, hours: float) -> str:
+    said = next((ln for ln in ask(p, f"E{round(hours * 60)}").splitlines() if ln.startswith("[porthole] awake")), None)
+    return said or sys.exit("not done: HOURS is 0 to 24, and the firmware must know the E command")
 
 
 def screen(text: str) -> str:
@@ -240,21 +271,30 @@ def run_lines(p: serial.Serial, script: Path) -> None:
             print(f"{script}:{n}: '{cmd}' has no device equivalent, skipped")
 
 
+def answer(p: serial.Serial, cmd: str, args: list[str]) -> str | None:
+    """What the board says to a command that only prints; None for any other command."""
+    if cmd == "stats":
+        return stats(p)
+    if cmd == "metrics":
+        return ask(p, "M").strip()
+    if cmd == "awake":
+        return awake(p, float(args[0]) if args else 8)
+    if cmd in ("tilt", "untilt"):
+        return ask(p, tilt(args) if cmd == "tilt" else "G").strip()
+    return None
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
     p = open_port()
-    if cmd == "shot":
+    if (said := answer(p, cmd, args)) is not None:
+        print(said)
+    elif cmd == "shot":
         shot(p, Path(args[0]) if args else OUT / "now.png")
     elif cmd in ("tap", "hold"):
         press(p, int(args[0]), int(args[1]), 80 if cmd == "tap" else 1000)
-    elif cmd == "stats":
-        print(stats(p))
-    elif cmd in ("tilt", "untilt"):
-        print(ask(p, tilt(args) if cmd == "tilt" else "G").strip())
-    elif cmd == "metrics":
-        print(ask(p, "M").strip())
     elif cmd == "fps":
         fps(p, float(args[0]) if args else 4)
     elif cmd == "profile":

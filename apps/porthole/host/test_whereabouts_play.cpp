@@ -864,7 +864,7 @@ static void pokeTheWords(Kid& k) {   // "Hold to leave" itself: a slow finger on
   const Place& p = PLACES[k.r().now().place];
   for (float lat = p.lat; lat > p.lat - 90; lat -= 1) {
     e.turn(p.lon, lat, 1);
-    if (fabsf(e.spot(p.lon, p.lat).y - 109) > 3) continue;
+    if (abs(e.spot(p.lon, p.lat).y - 109) > 3) continue;
     k.tap(ui::SIGN_CX, ui::SIGN_CY); k.tap(80, 36); k.wait(400); CHECK(k.at("where_hunt") && !k.r().misses());
     k.tap(80, 36); CHECK(k.at("where_found"));   // without the words it counts
     k.g.leave();

@@ -54,7 +54,8 @@ This page records what was decided and why. The code and `host/test_shell.cpp` h
 - `Light` values are saved: append before `LIGHT_COUNT`.
 - **Every dimming path must still end fully dark.** Wireless updates run only in the dark, so a board that never goes
   dark never updates itself.
-- Laid face down and still for 2 s the board sleeps; only a touch wakes it. It is on by default.
+- Laid face down and still for 2 s the board sleeps; only a touch, or a computer on its USB, wakes it. It is on by
+  default.
 
 ## Grown-ups' menu
 

@@ -9,7 +9,7 @@
 //   - the percent shown moves by the Gauge's documented rules: a step a minute awake (but once to the reading's own as
 //     the cable comes out after a boot on the charger), never up across a sleep without a charger, up by no more than a
 //     charge could add with one, no bolt without a charger, and no bolt missing while one charges.
-// The board's own sleep (board::sleepUntilTouch, the RC clock's drift, NVS) is not here: this models its effect.
+// The board's own sleep (board::sleepUntilWoken, the RC clock's drift, NVS) is not here: this models its effect.
 // Run: make test (the fast set), make chaos (the sweep); replay: build/host/test_chaos_sleep --seed N --profile ROOM
 #include "host/check.h"
 #include "host/chaos.h"
@@ -337,7 +337,7 @@ void cable(Board& b, uint32_t utc) {
   if (!b.cell.plugged) b.unplugUtc = utc;
   b.charged = b.charged || b.cell.plugged; b.plugSince = b.plugSince || b.cell.plugged;
 }
-// board::sleepUntilTouch: the loop stops; the clocks run on for `gap` seconds; the cell rests (and charges if plugged).
+// board::sleepUntilWoken: the loop stops; the clocks run on for `gap` seconds; the cell rests (and charges if plugged).
 void lightSleep(Board& b, uint32_t gap) {
   b.sleepAsked = false;
   readBattery(b);   // "sleep", at the dark load

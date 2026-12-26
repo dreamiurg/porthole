@@ -854,8 +854,31 @@ static void taperNotLearned() {
   napKeeps(4150, 5700, 4140, 4090);
 }
 
+// Charged overnight by a computer, dark but awake (the firmware does not sleep on one), full by the morning, then the
+// cable out and the glass lit. No long sleep ends the charge here: the bolt still goes, and the percent is a full cell's.
+static void awakeOnComputer() {
+  struct Cell { uint16_t held, rest, full; };
+  for (const Cell c : {Cell{4180, 4100, 4100}, Cell{4180, 4100, 4065}, Cell{4185, 4150, 4150}, Cell{4185, 4150, 4100}}) {
+    Gauge g; g.full(c.full); g.load(1000000, 100);
+    uint32_t t = run(g, 1000000, 900, 3860, 0);
+    g.powered(true);
+    t = run(g, t, 120, 3950, 0);
+    g.load(t, 0);
+    t = run(g, t, 3 * 3600, 4015, (c.held - 4015) / 180.0);   // climbing
+    t = run(g, t, 1800, c.held, -0.7);                        // the taper
+    t = run(g, t, 6 * 3600, c.rest, -0.05);                   // done, attached
+    CHECK(g.now().charging && g.now().pct >= 99);
+    g.powered(false);
+    t = run(g, t, 20, c.rest - 18, 0);
+    g.load(t, 100);
+    run(g, t, 20 * 60, c.rest - 78, 0);
+    CHECK(!g.now().charging && g.now().pct >= 94);
+  }
+}
+
 int main() {
   taperNotLearned();
+  awakeOnComputer();
   restsHigh();
   swapped();
   topUpsNotLearned();
