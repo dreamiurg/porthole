@@ -8,7 +8,7 @@ Bambu Studio estimates **1 h 47 min and 50.5 g of PLA** on the H2D, with 28.9 g 
 
 ![The puck taken apart: bezel, board, middle plate, battery and lid](preview/exploded-wide.webp)
 
-In the pictures the middle plate is teal, so that it stands out. It prints in the same blue as the bezel.
+In the pictures the middle plate is orange, so that it stands out from the bezel. The print project has it in blue.
 
 ![The engraved domain viewed from across the table](preview/far-side.webp)
 
