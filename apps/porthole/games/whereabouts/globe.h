@@ -42,7 +42,7 @@ class Globe {
   void go(const View& to, uint32_t over = TURN_MS);
   void halt() { glide_.stop(); }
   void zoom(const earth::Earth::Geo& at, float zoom) { go({at, zoom}, ZOOM_MS); }
-  void zoomOut() { zoom({earth_.lon(), earth_.lat()}, 1); }
+  void zoom(float zoom);                           // round the middle of the glass, or what is on its way there
   const earth::Earth& earth() const { return earth_; }
   Paint paint;                                     // before earth_, which reads it
 

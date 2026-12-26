@@ -8,6 +8,7 @@ The globe itself is `os/api/earth.h`, shared with The Wrong Island: this game br
   from it word for word, write the day. `python3 games/whereabouts/tools/content.py --due` lists the records to re-read.
 - **Big enough for a finger.** `content/later.toml` holds checked places that a first tap would mostly miss. They are not in
   the game until play on a board shows how small is too small.
+- **Aiming is the kid's to make easy**: the magnifier key goes close at no cost. It is the one control for zoom.
 - **Places are saved by position**: append only. They go from easy to hard inside a pack, which is the order they are met.
 - **The shared map's nameless land stays nameless**: never a question, a flag, a name, or a mention in a clue or a fact.
   A tap there is a tap on the sea.

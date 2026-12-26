@@ -78,8 +78,8 @@ class Round {
   int misses() const { return misses_; }
   bool glowing() const { return misses_ >= 3; }
   bool zoomed() const { return zoomed_; }
-  void zoomOut() { zoomed_ = false; }
-  void centre() { zoomed_ = false; centred_ = true; }     // the globe brought the place to the middle: no more zooming
+  void zoom(bool in) { zoomed_ = in; }                    // the key on the rim, at no cost
+  void centre() { zoomed_ = false; centred_ = true; }     // the globe brought the place to the middle: near it is right at once
   bool centred() const { return centred_; }
 
   Stamp stamp(Save& s) const;                             // once, when FOUND

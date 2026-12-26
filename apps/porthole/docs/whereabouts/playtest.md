@@ -215,17 +215,39 @@ of the card, taps well inside China named as China, Zoom out and a slow press on
 major, nothing worse. After it only two small things changed: turning the globe after a trip no longer brings back a
 stop's name, and "the United Kingdom" has its "the".
 
+## Going close on purpose
+
+Playtest feedback from a board: countries the size of France or smaller are hard to hit on the whole globe. A magnifier
+key on the rim now flies in and out. In the close view, aimed at the widest part of a place, a simulated finger exactly
+4 mm off in every direction finds 29 of the 32 places at least nine times in ten. The other three are thin:
+
+| Place | 4 mm off, any direction | Scattered about 2 mm |
+| --- | --- | --- |
+| New Zealand | 84% | 92% |
+| Chile | 78% | 94% |
+| Portugal | 57% | 89% |
+
+A miss there costs nothing and brings a hint. The three still need a check with real fingers.
+
+Two fresh players, 8 and 7, then played it with every tap off by a random 2 mm or so. Both were asked for France, Spain,
+Ukraine and Sweden and found each in one or two taps on the globe. Both pressed the magnifier without being told what
+it was: one to reach Ukraine, one out of curiosity. Both guessed right from the picture. Mostly they tapped beside a
+small country instead, since that zooms in there by itself. No blocker. The one major is older than the key: in Mystery
+place, "See the clue" covers the top of the map. Fixed next.
+
+Left for later: a hurried second tap on "Next" can answer the flag question behind it, or skip a clue; dragging along
+the arrow is slow close up, and nothing says that the minus key helps.
+
 ## Left as it is
 
-- After a miss in a close look the globe shows itself whole again, and that question brings no second close look.
 - Once the place asked is in the middle, a tap in a small country beside it, within 12 px, still counts as right.
 - "Tap to start" on the how-to card is flat. The card is shared by all games.
-- The dots are away while a hint or a button stands in their place.
+- The dots are away while a hint stands in their place.
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.
 - With 16 places found, a round still brings at most two new ones, so places met before keep coming back.
-- "See the clue" can lie over the place asked. A small turn of the globe frees it.
+- "See the clue" or the magnifier can lie over the place asked. A small turn of the globe frees it.
 - Empty passport pages do not say what will fill them, and nothing there explains gold and white stamps.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.
