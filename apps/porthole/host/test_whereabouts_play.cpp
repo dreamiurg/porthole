@@ -652,6 +652,21 @@ static void golden(Kid& k) {   // gold stays gold on the card of a later find th
   k.g.leave();
 }
 
+static int told(int place, int top, void (*draw)(int place, int fact)) {   // which of the two facts the glass holds, -1: neither
+  constexpr int ROWS = 50;   // of the words, from `top`: away from the sign, the stamp and the buttons
+  static uint16_t seen[gfx565::W * ROWS];
+  memcpy(seen, gfx565::fb + top * gfx565::W, sizeof seen);
+  int is = -1;
+  for (int fact = 0; fact < 2; fact++) {
+    draw(place, fact);
+    if (!memcmp(seen, gfx565::fb + top * gfx565::W, sizeof seen)) is = is < 0 ? fact : -1;
+  }
+  canvas::overdrawn()++;
+  return is;
+}
+static int onCard(int place) { return told(place, 335, [](int p, int f) { view::factCard({(uint8_t)p, (uint8_t)f}, "", -1); }); }
+static int onPage(int place) { return told(place, 220, [](int p, int f) { view::morePage(p, f, false); }); }
+
 static void book(Kid& k) {
   k.have = true; k.kept = Save{}; k.kept.found = packBits(0) | packBits(1); k.kept.gold = 0x5555; seal(k.kept);
   k.enter();
@@ -664,10 +679,11 @@ static void book(Kid& k) {
       CHECK(k.at("where_place"));
       k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
       k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place"));
-      static uint16_t one[gfx565::W * gfx565::H];
-      memcpy(one, gfx565::fb, sizeof one);
-      k.tap(view::ONWARD); k.tap(view::ONWARD); k.wait(600);   // hurried: the other fact, not there and back
-      CHECK(memcmp(one, gfx565::fb, sizeof one));
+      const int place = page * view::BOOK_PAGE + i;
+      CHECK(onCard(place) == 0);
+      k.tap(view::ONWARD); k.tap(view::ONWARD); k.wait(600); CHECK(onCard(place) == 1);   // hurried: not there and back
+      k.tap(view::BEFORE); k.wait(600); CHECK(onPage(place) == 1);
+      k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place") && onCard(place) == 1);
       k.back(); CHECK(k.at("where_page"));
     }
   }
@@ -684,6 +700,9 @@ static void facts() {   // the longest of them ends above the button
   for (const Place& p : PLACES) for (const char* m : p.more) {
     const int h = font::textHeight(FONT24, m, view::MORE_W, 2);
     CHECK(h <= most && hypotf(view::MORE_W / 2.f, h / 2.f + 240 - view::MORE_Y) <= 228 && hypotf(view::MORE_W / 2.f, h / 2.f + view::MORE_Y - 240) <= 228);
+    uint16_t starts[16];
+    const int n = font::wrap(FONT24, m, view::evenWidth(m, view::MORE_W), starts, 16);
+    for (int i = 1; i < n; i++) CHECK(m[starts[i] - 1] == ' ' || !isdigit(m[starts[i]]));   // no number over two lines
   }
 }
 
@@ -693,7 +712,9 @@ static void readOn(Kid& k) {   // the page behind a fact: there and back, by the
   const Save before = k.kept;
   for (int way = 0; way < 2; way++) {
     CHECK(k.at("where_fact"));
-    k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
+    const int place = k.r().now().place, fact = onCard(place);
+    k.tap(view::BEFORE); k.wait(600);
+    CHECK(k.at("where_more") && fact >= 0 && onPage(place) == fact);
     if (way) k.back(); else k.tap(view::NEXT);
     k.wait(600);
   }

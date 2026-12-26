@@ -25,6 +25,7 @@ void flag(int place, int cx, int cy, int w, bool dim = false);          // 4:3, 
 void stamp(int place, int cx, int cy, int w, bool gold);                // a flag on a postage stamp; a gold rim for a first tap
 void arrow(int x, int y, float dx, float dy, int length);   // dx, dy: one long
 void fingertip(int x, int y);                             // on an arrow: drag like this
+int evenWidth(const char* s, int most);                   // of a paragraph: no word alone on its last line, no number over two
 void dots(int done);                                      // the round so far
 
 // The boxes a finger may hit, x1 and y1 exclusive. The lowest keep 12 px to the edge of the glass, corners included.

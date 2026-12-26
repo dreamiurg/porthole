@@ -35,7 +35,7 @@ def problems(places, later):
         yield "every place needs its own flag, and a bit in the save"
     if [p["pack"] for p in places] != [i // PACK + 1 for i in range(len(places))]:
         yield f"packs hold {PACK} places each, in order"
-    texts = [t["text"] for p in known for t in p["fact"]]
+    texts = [t.get(k, "") for p in known for t in p["fact"] for k in ("text", "more")]
     yield from (f"told twice: {t}" for t in set(texts) if texts.count(t) > 1)
     for p in known:
         for line in place_problems(p, known):

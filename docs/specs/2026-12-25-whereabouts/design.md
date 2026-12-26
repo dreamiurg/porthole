@@ -52,8 +52,8 @@ leaves and the kid finds the place on the globe as in Find it, without its name.
 Then the fact card: flag, name, one fact, and the stamp. Found on the first tap: the stamp gets a gold rim. That is
 the only difference between a first-try find and any other.
 
-**More.** Playtest feedback: a fact made players want to know the next thing. So every fact card, in a round and in the
-passport, has a "More" button beside Next. It opens one page about that same fact on the whole glass, 30 to 45 words,
+**More.** Playtest feedback: a fact made players want to know the next thing. So every fact card has a "More" button: beside Next in
+a round, and in the passport beside the button to the other fact. It opens one page about that same fact on the whole glass, 30 to 45 words,
 with no scrolling, for a kid who reads with ease. Back returns to the same card. Nothing asks for it and nothing is
 earned by it, so a round without it is as short as before.
 

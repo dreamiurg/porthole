@@ -53,7 +53,7 @@ text = "It has the longest coastline of any country."
 source = "https://en.wikipedia.org/wiki/Canada"
 checked = 2026-12-25
 yearly = true
-more = "Canada touches three oceans: the Atlantic, the Pacific and the Arctic. Add up all its shores, islands too, and you get about 243,000 kilometers of coast. Its border with the United States is very long too. No other two countries share a longer one."
+more = "Canada touches three oceans: the Atlantic, the Pacific and the Arctic. Add up all its shores, islands too, and you get about 243,000 kilometers of coast. Its border with the United States is very long too. No other two countries share one as long."
 more_checked = 2026-12-26
 more_yearly = true
 [[place.fact]]
@@ -294,7 +294,7 @@ text = "One of the biggest dinosaurs ever was found here."
 source = "https://en.wikipedia.org/wiki/Argentinosaurus"
 checked = 2026-12-25
 yearly = true
-more = "One of the biggest dinosaurs ever is called Argentinosaurus. In 1987, a farmer found the first bone on his land. He thought it was a log that had turned to stone. It was about 30 to 35 meters long and weighed 65 to 80 tonnes."
+more = "One of the biggest dinosaurs ever is called Argentinosaurus. In 1987, a farmer found the first bone on his land. He thought it was a log turned to stone. The dinosaur was about 30 to 35 meters long and weighed 65 to 80 tonnes."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "My name comes from the Latin word for silver."
@@ -317,7 +317,7 @@ text = "It recounted its islands in 2023 and found 14,125."
 source = "https://en.wikipedia.org/wiki/List_of_islands_of_Japan"
 checked = 2026-12-25
 yearly = true
-more = "In 1987, Japan counted 6,852 islands. In 2023, it counted 14,125. No new ones had popped up. The mapmakers now had better maps, made by computer. An island counts if its shore is at least 100 meters long. People live on only about 260."
+more = "In 1987, Japan counted 6,852 islands. In 2023, it counted 14,125. Most had been there all along. The mapmakers now had better maps, made by computer. An island counts if its shore is at least 100 meters long. People live on only about 260."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "In winter, wild monkeys here warm up in hot springs."
@@ -352,7 +352,7 @@ more_checked = 2026-12-26
 text = "Over 600 very old paintings cover the walls of Lascaux cave."
 source = "https://en.wikipedia.org/wiki/Lascaux"
 checked = 2026-12-25
-more = "Four teenagers found the Lascaux cave in 1940, after a dog named Robot sniffed at a hole in the ground. The paintings are at least 17,000 years old. Most show big animals. So many visitors harmed them, so now people visit copies."
+more = "Four teenagers found the Lascaux cave in 1940, after a dog named Robot sniffed at a hole in the ground. The paintings are at least 17,000 years old. Most show big animals. Too many visitors harmed them, so now people visit copies."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "A cave here has over 600 very old paintings on its walls."
@@ -532,7 +532,7 @@ text = "There is a beauty contest for camels here."
 source = "https://en.wikipedia.org/wiki/Mazayen_al-Ibl"
 checked = 2026-12-25
 yearly = true
-more = "At camel beauty contests, judges want a big head, long lashes, a long neck and a round hump. A nice nose is long and droops down. In 2007, more than 1,500 camels came. The winners get prizes. Some are sold for a lot of money."
+more = "At camel beauty contests, judges want a big head, long lashes, a long neck and a round hump. A nice nose is long and droops down. In 2007, over 1,500 camels came. The winners get prizes. Some camels are sold for a lot of money."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "I am the biggest country with no river that flows all year."
@@ -700,13 +700,13 @@ checked = 2026-12-25
 text = "Its city Istanbul is on two continents at once."
 source = "https://en.wikipedia.org/wiki/Istanbul"
 checked = 2026-12-25
-more = "A narrow strip of sea, the Bosphorus, runs through the middle of Istanbul. One side is in Europe, the other in Asia. People cross by bridge or by boat. Since 2013, trains go through a tunnel under the sea."
+more = "A narrow strip of sea, the Bosphorus, runs through the middle of Istanbul. One side is in Europe, the other in Asia. People cross by bridge or by boat. Since 2013, trains have gone through a tunnel under the sea."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "People carved homes inside tall rocks called fairy chimneys."
 source = "https://en.wikipedia.org/wiki/G%C3%B6reme"
 checked = 2026-12-25
-more = "In the town of Goreme the rock is soft, so people could dig out homes. They have lived in caves here since at least the third century. Now many of them are hotels, and hot-air balloons fly above."
+more = "In the town of Goreme the rock is soft, so people could dig out homes. They have lived in caves here since at least the third century. Now many of the caves are hotels, and hot-air balloons fly above."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "People here carved homes inside tall rocks called fairy chimneys."
@@ -792,7 +792,7 @@ text = "It has more kinds of birds than any other country."
 source = "https://en.wikipedia.org/wiki/Wildlife_of_Colombia"
 checked = 2026-12-25
 yearly = true
-more = "Colombia has more kinds of birds and orchids than any other country. That is because it has so many places to live, from the high Andes to the Amazon and the sea. Scientists have listed about 63,000 kinds of living things so far."
+more = "Colombia has more kinds of birds and orchids than any other country. That is because it has so many places for them to live, from the high Andes to the Amazon and the sea. Scientists have listed about 63,000 kinds of living things so far."
 more_checked = 2026-12-26
 more_yearly = true
 [[place.clue]]
