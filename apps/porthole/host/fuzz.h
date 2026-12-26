@@ -22,14 +22,16 @@
 //   tz, rtc_clock     "sys"/"tz" and "sys"/"rtc_clock" as the firmware loads them (timezones::validSettings, recoverRtc),
 //                     a byte after the blob whose low bit reseals it, and (rtc_clock) the RTC's raw reading
 //   batcal            "sys"/"batcal" and "sys"/"batpct", then raw battery readings (battery::Calibration, Gauge)
-// Board-only parsers the host cannot build: firmware/net.cpp's ArduinoJson reads of Nominatim, adsb.fi and adsbdb.com,
-// and its wifi.txt read (Arduino String).
+//   radar             adsb.fi's and adsbdb.com's answers (firmware/radar_planes.h), the same bytes as both
+// Board-only parsers the host cannot build: firmware/net.cpp's ArduinoJson read of Nominatim and its wifi.txt read
+// (Arduino String).
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
+#include <cmath>
 #include <filesystem>
 #include <iterator>
 #include <memory>
@@ -38,6 +40,7 @@
 #include "games/apps.h"
 #include "battery.h"
 #include "crc32.h"
+#include "firmware/radar_planes.h"
 #include "gfx565.h"
 #include "host/board_svc.h"
 #include "host/chaos.h"
@@ -583,6 +586,21 @@ inline void ipapi(const uint8_t* d, size_t n) {
   if (n >= 64 || !timezones::detectedZone((const char*)d, n, out)) return;   // the firmware reads at most 63 bytes
   assert(memchr(out, 0, sizeof out) && timezones::find(out));
 }
+inline void radar(const uint8_t* d, size_t n) {
+  const std::string body((const char*)d, n);
+  ArduinoJson::Allocator* mem = ArduinoJson::detail::DefaultAllocator::instance();
+  net::planes::Nearest near{};
+  DeserializationError e;
+  net::planes::readPlanes(body, mem, {47.5, -122.25}, near, e);
+  assert(near.n >= 0 && near.n <= air::MAX_PLANES);
+  for (int i = 0; i < near.n; i++) {
+    const net::planes::Seen& s = near.at[i];
+    assert(std::isfinite(s.d2) && (!i || near.at[i - 1].d2 <= s.d2) && memchr(s.p.call, 0, sizeof s.p.call));
+  }
+  char route[8];
+  net::planes::readRoute(body, mem, net::planes::Seen{}, route);
+  assert(!route[0] || (strlen(route) == 7 && route[3] == '-'));
+}
 template <typename T> inline bool blob(const uint8_t* d, size_t n, T& out) {
   if (n < sizeof out) return false;   // the firmware's loadBlob: a key of another size is no key
   memcpy(&out, d, sizeof out);
@@ -629,7 +647,7 @@ constexpr Target TARGETS[] = {
     {"party", party}, {"rally", rally}, {"tangle", tangleTogether}, {"dawn", dawnTogether},
     {"saves", saves}, {"island_pack", islandPack}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
     {"telemetry_txt", telemetryTxt}, {"version", version}, {"ipapi", ipapi}, {"tz", tz}, {"rtc_clock", rtcClock},
-    {"batcal", batcal}};
+    {"batcal", batcal}, {"radar", radar}};
 constexpr int N_TARGETS = (int)std::size(TARGETS);
 inline const Target* target(const char* name) {
   for (const Target& t : TARGETS) if (name && !strcmp(t.name, name)) return &t;

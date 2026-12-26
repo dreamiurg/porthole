@@ -79,7 +79,7 @@ class Updater final : public shell::System {
 
 // Radar's planes from adsb.fi over the saved wifi, as one more radio job: while started (and the screen is not dark)
 // a core-0 task holds the radio, polls every 5 s and drops it on stop(), on the dark (so the daily update runs) or when
-// it can't join. Lives here because it shares the radio's one-job machinery with the updater.
+// it can't join. In radar.cpp.
 class Radar final : public air::Feed {
  public:
   void start(float radiusKm) override;

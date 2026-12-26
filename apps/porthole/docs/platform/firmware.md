@@ -27,6 +27,8 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
 
 ## Radio
 
+`net.cpp` owns the radio, and a job in its own file (`radar.cpp`) gets what it needs from `net_job.h`.
+
 Never reset the chip under a radio job: it hung in the reset, for the seconds the RTC watchdog takes, when Restart now
 met a telemetry upload. `RestartGate` (`update_gate.h`) waits for the job to end and lets no other start.
 
@@ -68,5 +70,6 @@ who a frame is for and checks every field.
 
 ## Host tests cannot see
 
-The touch controller's own filtering, I2C timing, real sleep current, frame rate and anything in `net.cpp`'s JSON
-reads. Say so instead of claiming them.
+The touch controller's own filtering, I2C timing, real sleep current, frame rate, the radio jobs themselves and
+`net.cpp`'s JSON reads. Say so instead of claiming them. What Radar makes of its answers is tested: `radar_planes.h`,
+`host/test_radar_feed.cpp`.
