@@ -28,6 +28,7 @@ void startFeed(Job job, const std::atomic<bool>& wanted, std::atomic<bool>& runn
 
 using Stop = bool (*)();   // true: the job should end
 bool dark();               // idle dimming wants the screen off: a job that holds the radio lets it go
+bool restarting();         // a restart waits for the job to end: a Stop
 bool loadWifi(Wifi& w);    // the saved network; false: none
 bool joinWifi(const Wifi& w, Stop stopped = nullptr);
 void wifiOff();
@@ -60,4 +61,11 @@ struct Https {
 // The jobs' entry points, called by net.cpp's task().
 void radarJob();    // radar.cpp
 void spoolsJob();   // spools_export.cpp
+void lookupJob();   // lookups.cpp, with zoneJob()
+void zoneJob();
+
+// The time zone lookup, for net.cpp's main loop, which keeps the zone and decides if a guess still counts.
+struct ZoneGuess { char zone[64] = {}; bool ok = false; uint32_t token = 0; };
+bool startZone(uint32_t token);   // with the radio taken, like spawn(); the token comes back with the guess
+bool takeZone(ZoneGuess& out);    // true once for each lookup that ended
 }  // namespace net

@@ -2,12 +2,12 @@
 // GitHub for the newest release on the channel and, if it is newer, streams it into the spare OTA slot and sets that
 // slot to start on the next power-on. The game keeps running on core 1 throughout. Wifi is off again afterwards.
 // The system menu's wifi setup (a scan, a test join), its Home lookup (Nominatim) and Radar's plane feed (adsb.fi, routes
-// from adsbdb.com) run the same way, one job on the radio at a time. Radar's is in radar.cpp and Spools'
-// export in spools_export.cpp; what a job needs from here is in net_job.h.
+// from adsbdb.com) run the same way, one job on the radio at a time. Radar's is in radar.cpp, Spools'
+// export in spools_export.cpp, the Home and time zone lookups in lookups.cpp; what a job needs from here is in net_job.h.
 #include "net.h"
 #include "net_job.h"
+#include "lookup_answers.h"
 #include <Arduino.h>
-#include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <SD_MMC.h>
@@ -77,7 +77,6 @@ std::atomic<bool> g_dark{false};   // idle dimming wants the screen off (daily-c
 std::atomic<bool> g_forced{false}; // Check now continues even when touch or motion requests a lit screen
 UpdateGate g_screen;
 RestartGate g_restart;
-bool restarting() { return g_restart.pending(); }   // a Stop for the jobs
 std::atomic<bool> g_woke{false};   // the screen came on mid-download: stopped, to resume in the next dark spell
 portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 shell::ClockStatus g_clock;
@@ -85,18 +84,16 @@ bool g_clockPending = false;
 uint32_t g_clockUtc = 0, g_clockAt = 0;
 std::atomic<uint32_t> g_nextClock{3000};
 timezones::Settings g_zoneSettings = timezones::settings(timezones::DEFAULT_ZONE, true);
-uint32_t g_zoneGeneration = 0, g_zoneJobToken = 0;
+uint32_t g_zoneGeneration = 0, g_zoneJobToken = 0;   // a guess counts only if nothing about the zone or the wifi changed since
 std::atomic<uint32_t> g_clockSequence{0};
 timezones::DetectionRetry g_zoneRetry;
-bool g_zoneNeeded = true, g_zonePending = false, g_zoneResultOk = false;
-char g_zoneResult[64] = {};
-uint32_t g_zoneResultToken = 0;
+bool g_zoneNeeded = true;
 uint32_t g_checkNow = 0;   // main-loop snapshot; workers never read the main-loop clock variables
 shell::UpdStatus g_st;             // written by the task, read by the main loop: only under g_mux
 // The radio's jobs, one task at a time (g_busy): the update check (on g_checkChan, set before it starts), a scan or a
 // test join from the menu's Wifi screens. g_scanCount and g_tested are -1 while theirs runs; g_found belongs to the scan
-// task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home lookup
-// is below; Radar's feed is in radar.cpp.
+// task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home and
+// time zone lookups are in lookups.cpp, Radar's feed in radar.cpp.
 shell::Channel g_checkChan = shell::CH_STABLE;
 shell::Network g_found[shell::MAX_NETWORKS];
 std::atomic<int> g_scanCount{0}, g_tested{0};
@@ -141,7 +138,6 @@ bool storeWifi(const char* ssid, const char* pass) {
 static_assert(sizeof(shell::Home) == 112, "the \"sys\"/home blob's layout");
 shell::Home g_home;     // RAM copy of "sys"/home, for the menu (every frame) and Radar's spot(); main loop only
 bool g_homeSet = false;
-bool validSpot(double lat, double lon) { return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180; }   // NaN: false
 
 bool hasReleaseBase() { int v[3]; return shell::parseVersion(shell::releaseBase(PORTHOLE_VERSION), v); }
 
@@ -337,30 +333,6 @@ void test() {
   g_tested = ok ? 1 : 0;
 }
 
-// The only request is for the public-IP timezone, with no location/SSID/profile fields in its URL or body.
-// ipapi.co/timezone/ returns one plain IANA identifier. No live development probe is required or performed.
-bool fetchZone(char (&out)[64]) {
-  Https c; c.http10 = true;
-  if (c.get("https://ipapi.co/timezone/", restarting) != 200) return false;
-  const int length = c.http.getSize();
-  if (length <= 0 || length >= 64) return false;
-  char body[64] = {};
-  if (c.http.getStream().readBytes(body, (size_t)length) != (size_t)length) return false;
-  return timezones::detectedZone(body, (size_t)length, out);
-}
-void zoneJob() {
-  Wifi w; char zone[64] = {};
-  const bool joined = loadWifi(w) && joinWifi(w, restarting);
-  if (joined) syncConnected(restarting);   // establish UTC before the first HTTPS certificate validation after boot
-  const bool ok = joined && fetchZone(zone);
-  wifiOff();
-  portENTER_CRITICAL(&g_mux);
-  memcpy(g_zoneResult, zone, sizeof zone); g_zoneResultOk = ok;
-  g_zoneResultToken = g_zoneJobToken; g_zonePending = true;
-  portEXIT_CRITICAL(&g_mux);
-}
-
-void lookup();
 void nearbyJob();
 void telemJob();
 void islandJob();
@@ -380,10 +352,8 @@ static_assert(J_ISLAND + 1 == crumb::JOB_COUNT, "crumb::jobName follows Job");
 [[gnu::noinline]] void runHere(Job job) {
   if (job == J_SCAN) scan();
   else if (job == J_TEST) test();
-  else if (job == J_LOOK) lookup();
   else if (job == J_NEARBY) nearbyJob();
   else if (job == J_CLOCK) clockJob();
-  else if (job == J_ZONE) zoneJob();
   else if (job == J_TELEM) telemJob();
   else if (job == J_ISLAND) islandJob();
   else if (waitForProgress()) run(g_checkChan);
@@ -393,79 +363,14 @@ void task(void* arg) {
   board::job((uint8_t)job);
   if (job == J_RADAR) radarJob();
   else if (job == J_SPOOLS) spoolsJob();
+  else if (job == J_LOOK) lookupJob();
+  else if (job == J_ZONE) zoneJob();
   else runHere(job);
   g_screen.release();
   g_forced = false;
   board::job(crumb::NO_JOB);
   g_busy = false;
   vTaskDelete(nullptr);
-}
-
-// Home from a street address: one GET to OpenStreetMap's Nominatim (its policy: at most a request a second, a
-// User-Agent naming the app; a grown-up's single tap is far under). The address is held only until the lookup ends
-// and is never logged; what comes back is the place's coordinates and name.
-char g_addr[128];          // the address, the lookup task's while it runs; wiped after
-shell::Home g_looked;      // what it found; the main loop's once g_lookState is 1
-std::atomic<int> g_lookState{0};
-
-void urlEncode(const char* s, String& out) {   // RFC 3986: only the unreserved characters stay as they are
-  static const char DIGITS[] = "0123456789ABCDEF";
-  for (; *s; s++) {
-    const unsigned char c = (unsigned char)*s;
-    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') { out += (char)c; continue; }
-    out += '%'; out += DIGITS[c >> 4]; out += DIGITS[c & 15];
-  }
-}
-
-// The geocoder's UTF-8 name as printable ASCII, cut to max-1: Latin-1 letters (U+00C0..U+00FF, lead byte 0xC3) lose
-// their accents, any other non-ASCII character becomes '?', control bytes go.
-void foldAscii(const char* s, char* out, size_t max) {
-  static const char LATIN1[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
-  size_t n = 0;
-  for (const unsigned char* p = (const unsigned char*)s; *p && n + 1 < max; p++) {
-    if (*p >= 0x20 && *p < 0x7F) out[n++] = (char)*p;
-    else if (*p == 0xC3 && (p[1] & 0xC0) == 0x80) out[n++] = LATIN1[*++p & 0x3F];
-    else if (*p >= 0xC0) out[n++] = '?';   // the lead byte of another character; its continuation bytes are dropped
-  }
-  out[n] = 0;
-}
-
-// Only the town, the region and the country: the street address is never kept, not even as the place's name.
-void placeName(JsonObjectConst a, char* out, size_t max) {
-  const char* town = a["city"] | a["town"] | a["village"] | a["hamlet"] | a["suburb"] | "";
-  char utf8[160];
-  snprintf(utf8, sizeof utf8, "%s%s%s%s%s", town, *town ? ", " : "", a["state"] | "", a["state"].is<const char*>() ? ", " : "",
-           a["country"] | "");
-  foldAscii(utf8, out, max);
-}
-
-bool geocode(const char* address, shell::Home& out) {
-  String url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=";
-  urlEncode(address, url);
-  Https c;
-  c.http10 = true;
-  if (c.get(url.c_str(), restarting) != 200) return false;
-  JsonDocument filter(&g_psram), doc(&g_psram);
-  filter[0]["lat"] = filter[0]["lon"] = true;
-  for (const char* k : {"city", "town", "village", "hamlet", "suburb", "state", "country"}) filter[0]["address"][k] = true;
-  if (deserializeJson(doc, c.http.getStream(), DeserializationOption::Filter(filter))) return false;
-  const char* lat = doc[0]["lat"].as<const char*>();   // strings in Nominatim's answer; [] when nothing matched
-  const char* lon = doc[0]["lon"].as<const char*>();
-  if (!lat || !lon) return false;
-  out.lat = strtod(lat, nullptr);
-  out.lon = strtod(lon, nullptr);
-  placeName(doc[0]["address"], out.name, sizeof out.name);
-  return validSpot(out.lat, out.lon);
-}
-void lookup() {
-  Wifi w;
-  const bool joined = loadWifi(w) && joinWifi(w, restarting);
-  if (joined) syncConnected(restarting);
-  const bool ok = joined && geocode(g_addr, g_looked);
-  wifiOff();
-  memset(g_addr, 0, sizeof g_addr);
-  Serial.printf("[net] home lookup: %s\n", ok ? "found" : "nothing");
-  g_lookState = ok ? 1 : 0;   // last: it hands g_looked to the main loop
 }
 
 // Island uses the same radio and authenticated HTTPS transport, but writes only to the SD card.
@@ -828,6 +733,7 @@ const char* resetName(esp_reset_reason_t r) {
 Psram g_psram;
 bool takeRadio() { return !restarting() && !g_busy.exchange(true); }
 bool dark() { return g_dark; }
+bool restarting() { return g_restart.pending(); }
 bool loadWifi(Wifi& w) { loadStr("pass", w.pass, sizeof w.pass); return loadStr("ssid", w.ssid, sizeof w.ssid) > 0; }
 // The handshake holds core 0 for half a second: no frame hands it work meanwhile (os/api/both.h).
 struct Alone { Alone() { both::alone = true; } ~Alone() { both::alone = false; } };
@@ -1088,25 +994,21 @@ bool Updater::detectTimeZone() {
   }
   g_zoneJobToken = g_zoneGeneration;
   portENTER_CRITICAL(&g_mux); g_clock.zoneState = shell::ZONE_LOOKING; portEXIT_CRITICAL(&g_mux);
-  if (!spawn(J_ZONE)) {
+  if (!startZone(g_zoneJobToken)) {
     portENTER_CRITICAL(&g_mux); g_clock.zoneState = shell::ZONE_FAILED; portEXIT_CRITICAL(&g_mux);
   }
   return true;
 }
 
 void Updater::applyZoneResult() {
-  char zone[64]; bool ok = false; uint32_t token = 0;
-  portENTER_CRITICAL(&g_mux);
-  const bool pending = g_zonePending;
-  if (pending) { memcpy(zone, g_zoneResult, sizeof zone); ok = g_zoneResultOk; token = g_zoneResultToken; g_zonePending = false; }
-  portEXIT_CRITICAL(&g_mux);
-  if (!pending) return;
-  if (token != g_zoneGeneration || !g_clock.automaticZone) {
+  ZoneGuess guess;
+  if (!takeZone(guess)) return;
+  if (guess.token != g_zoneGeneration || !g_clock.automaticZone) {
     portENTER_CRITICAL(&g_mux);
     if (g_zoneJobToken != g_zoneGeneration || !g_busy) g_clock.zoneState = shell::ZONE_IDLE;
     portEXIT_CRITICAL(&g_mux); return;
   }
-  const bool applied = ok && storeTimeZone(zone, true, true);
+  const bool applied = guess.ok && storeTimeZone(guess.zone, true, true);
   g_zoneRetry.completed(g_clockSequence.load());   // a lookup cannot retry itself using its own earlier NTP sample
   g_zoneNeeded = false;   // success is cached; failures retry on later NTP connections with a six-hour cooldown
   portENTER_CRITICAL(&g_mux); g_clock.zoneState = applied ? shell::ZONE_OK : shell::ZONE_FAILED; portEXIT_CRITICAL(&g_mux);
@@ -1218,18 +1120,6 @@ bool Updater::saveHome(const shell::Home& h) {
   g_home = c;
   g_homeSet = true;
   return true;
-}
-bool Updater::startLookup(const char* address) {
-  if (!takeRadio()) return false;
-  snprintf(g_addr, sizeof g_addr, "%s", address);
-  g_lookState = -1;
-  if (!spawn(J_LOOK)) { memset(g_addr, 0, sizeof g_addr); g_lookState = 0; }
-  return true;
-}
-int Updater::lookupResult(shell::Home& out) {
-  const int r = g_lookState;
-  if (r == 1) out = g_looked;
-  return r;
 }
 
 void Nearby::start() {
