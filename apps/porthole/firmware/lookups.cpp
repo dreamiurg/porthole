@@ -26,14 +26,18 @@ bool geocode(const char* address, shell::Home& out) {
   placeUrl(address, url);
   Https c;
   c.http10 = true;
-  return c.get(url.c_str(), restarting) == 200 && readPlace(c.http.getStream(), &g_psram, out);
+  if (c.get(url.c_str(), restarting) != 200) return false;
+  auto in = c.body(restarting);
+  return readPlace(in, &g_psram, out);
 }
 
 // The only request is for the public-IP timezone, with no location/SSID/profile fields in its URL or body.
 // ipapi.co/timezone/ returns one plain IANA identifier. No live development probe is required or performed.
 bool fetchZone(char (&out)[64]) {
   Https c; c.http10 = true;
-  return c.get("https://ipapi.co/timezone/", restarting) == 200 && readZone(c.http.getStream(), c.http.getSize(), out);
+  if (c.get("https://ipapi.co/timezone/", restarting) != 200) return false;
+  auto in = c.body(restarting);
+  return readZone(in, c.http.getSize(), out);
 }
 }  // namespace
 

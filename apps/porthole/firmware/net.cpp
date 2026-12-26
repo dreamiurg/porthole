@@ -62,7 +62,6 @@ const char* const BETA_VERSION = RELEASES "download/porthole-beta/porthole-versi
 const uint32_t FIRST_MS = 60000, POLL_MS = 60000;   // first check a minute after boot, then a look once a minute
 const uint32_t CLOCK_MS = 5000, CLOCK_POLL_MS = 6 * 3600000u, CLOCK_RETRY_MS = 15 * 60000u;
 const uint32_t WIFI_MS = 20000;                    // to join the network
-const uint16_t HTTP_MS = 15000;                    // TCP connect, and the longest wait for the next bytes
 const unsigned long TLS_S = 15;                    // TLS handshake, seconds
 const size_t CHUNK = 4096;                         // one flash sector per write
 

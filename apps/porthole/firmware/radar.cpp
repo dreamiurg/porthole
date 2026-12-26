@@ -34,6 +34,8 @@ int g_front = 0;
 planes::Nearest& g_seen = psram::make<planes::Nearest>();
 planes::Routes& g_routes = psram::make<planes::Routes>();
 
+bool leaving() { return !g_want || dark(); }
+
 // One callsign's route from adsbdb: "SEA-SFO", cached; a 404 or any other failure is cached as none.
 void lookupRoute(const planes::Seen& s) {
   const char* call = s.p.call;
@@ -43,8 +45,12 @@ void lookupRoute(const planes::Seen& s) {
     c.http10 = true;
     // ponytail: any failure counts as no route until the cache rolls over (a 404 for good): a struggling adsbdb is not
     // asked again every poll, at the cost of a route that stays missing for a while.
-    if (c.get((String(ROUTES) + call).c_str()) == 200) planes::readRoute(c.http.getStream(), &g_psram, s, route);
+    if (c.get((String(ROUTES) + call).c_str()) == 200) {
+      auto in = c.body(leaving);
+      planes::readRoute(in, &g_psram, s, route);
+    }
   }
+  if (!route[0] && leaving()) return;   // perhaps cut short: asked again next time
   g_routes.remember(call, route);
 }
 
@@ -55,8 +61,11 @@ bool fetchPlanes() {
   c.http10 = true;
   if (c.get(url) != 200) return false;
   DeserializationError e;
-  if (planes::readPlanes(c.http.getStream(), &g_psram, g_airHome, g_seen, e)) return true;
-  Serial.printf("[radar] bad answer: %s\n", e.c_str());
+  auto in = c.body(leaving);
+  if (planes::readPlanes(in, &g_psram, g_airHome, g_seen, e)) return true;
+  if (leaving()) return false;   // cut short on purpose
+  Serial.printf("[radar] bad answer: %s after %u bytes in %lu ms, connection %s\n", e.c_str(), (unsigned)in.got,
+                (unsigned long)in.took(), in.client.connected() ? "open" : "closed");
   return false;
 }
 

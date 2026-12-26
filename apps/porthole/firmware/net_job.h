@@ -9,6 +9,7 @@
 #include <NetworkClientSecure.h>
 #include <stdint.h>
 #include <atomic>
+#include "body.h"
 #include "esp_heap_caps.h"
 
 namespace net {
@@ -45,6 +46,9 @@ struct Psram : ArduinoJson::Allocator {
 };
 extern Psram g_psram;
 
+const uint16_t HTTP_MS = 15000;   // TCP connect, and the longest wait for the next bytes
+const uint32_t BODY_MS = 8000;    // for a small answer; leaves Radar room to ask again before air::STALE_MS
+
 // One HTTPS client set up the same way for every request: the CA bundle, timeouts, redirects and a User-Agent that
 // names the firmware version. Redirects are followed here, not by HTTPClient: GitHub sends a release asset from github.com to
 // another host, and on that reconnect Arduino-ESP32 3.2.1's NetworkClientSecure has lost its CA bundle
@@ -53,8 +57,12 @@ extern Psram g_psram;
 struct Https {
   NetworkClientSecure tls;
   HTTPClient http;
-  bool http10 = false;   // an HTTP/1.0 request: never a chunked body, so deserializeJson can read the raw stream
+  bool http10 = false;   // an HTTP/1.0 request: never a chunked body, so body() is the answer as it comes
   int get(const char* url, Stop stopped = nullptr);
+  // The answer after a get() of 200. Never parse http.getStream() itself or call its readBytes(): they end early (body.h).
+  Body<NetworkClient> body(Stop stopped) {
+    return {http.getStream(), [] { return (uint32_t)millis(); }, [] { vTaskDelay(1); }, stopped, BODY_MS};
+  }
   ~Https() { http.end(); }
 };
 
