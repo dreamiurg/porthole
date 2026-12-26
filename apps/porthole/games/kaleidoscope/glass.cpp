@@ -337,13 +337,14 @@ struct Dither {   // BAYER in every channel's room at once
 };
 constexpr Dither DITHER;
 
-struct Walk { uint32_t u, v, du, dv; int from, to; };   // 16.16 texels: a stretch's start and its step a pixel, over these pixels of the row
+struct Walk { uint32_t u, v, du, dv; const uint32_t* dither; };   // 16.16 texels: where a stretch starts, and its step a pixel
 // The four texels are mixed across by eighths, then down by quarters. A difference may borrow from the channel above it:
-// the sum puts that back. Its own function, so that the whole loop fits the board's registers.
-[[gnu::noinline]] void walk(uint16_t* const* line, const uint32_t* dither, uint16_t* out, const Walk& k) {
+// the sum puts that back. Its own function, so that the whole loop fits the board's registers
+// and its zero-cost loop instruction: another order of arguments has lost that, so look at the disassembly after a change.
+[[gnu::noinline]] void walk(uint16_t* const* line, uint16_t* out, int x, int to, const Walk& k) {
   uint32_t u = k.u + (1u << 12), v = k.v + (1u << 13);   // to the nearest eighth and quarter
-  const uint32_t du = k.du, dv = k.dv;
-  for (int x = k.from, to = k.to; x < to; x++, u += du, v += dv) {
+  const uint32_t du = k.du, dv = k.dv; const uint32_t* const dither = k.dither;
+  for (; x < to; x++, u += du, v += dv) {
     uint16_t* const* row = line + ((int32_t)v >> 16);
     const uint16_t* a = row[0] + ((int32_t)u >> 16); const uint16_t* b = row[1] + ((int32_t)u >> 16);
     const uint32_t across = u >> 13 & 7, down = v >> 14 & 3, a0 = apart(a[0]), b0 = apart(b[0]);
@@ -386,8 +387,8 @@ void fold(const Wedge& w, const Fan& f, int y, uint16_t* row) {
       const int m = odd ? k + 1 : k;
       const float px = (float)x - (R - 0.5f), flip = odd ? -1 : 1;
       const float v = flip * (py * f.c[m] - px * f.s[m]);
-      const Walk start = {(uint32_t)fixed(px * f.c[m] + py * f.s[m]), (uint32_t)fixed(v), (uint32_t)f.du[m], (uint32_t)(odd ? f.dv[m] : -f.dv[m]), x, to};
-      walk(w.line + 1, DITHER.d[y & 7], row, start);   // v is one row on
+      const Walk start = {(uint32_t)fixed(px * f.c[m] + py * f.s[m]), (uint32_t)fixed(v), (uint32_t)f.du[m], (uint32_t)(odd ? f.dv[m] : -f.dv[m]), DITHER.d[y & 7]};
+      walk(w.line + 1, row, x, to, start);   // v is one row on
       x = to;
     }
     if (below) k = (k ? k : f.n) - 1; else if (++k == f.n) k = 0;
