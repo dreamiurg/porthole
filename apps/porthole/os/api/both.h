@@ -2,10 +2,12 @@
 // are done. For a game whose picture is too much for one core and splits into two halves that never write the same
 // bytes (Kaleidoscope: odd and even rows). The worker sleeps between frames; it takes 6 KB of internal RAM from the first
 // run() to stop(), which the game calls in leave(). No worker (no room for it beside a wireless update's share, `mem_spare`), the host and the browser: one after the
-// other, the same picture.
+// other, the same picture. The same while the board joins a wifi network (`alone`): a frame that waited for the worker
+// then froze for up to half a second.
 #pragma once
 #include "services.h"
 #ifdef ESP_PLATFORM
+#include <atomic>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
@@ -17,6 +19,7 @@ using Part = void (*)(void* ctx, int part);
 constexpr uint32_t STACK = 6144;
 struct Worker { TaskHandle_t task; SemaphoreHandle_t done; Part fn; void* ctx; int wait; };
 inline Worker worker = {};
+inline std::atomic<bool> alone{false};   // the runtime's (firmware/net.cpp), not a game's
 inline void work(void*) {
   for (;;) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -40,7 +43,7 @@ inline bool ready(const pt_services* svc) {
 }
 inline void hand(Part fn, void* ctx) { worker.fn = fn; worker.ctx = ctx; xTaskNotifyGive(worker.task); }
 inline void run(const pt_services* svc, Part fn, void* ctx) {
-  const bool two = ready(svc);
+  const bool two = !alone && ready(svc);
   if (two) hand(fn, ctx);
   fn(ctx, 0);
   if (two) xSemaphoreTake(worker.done, portMAX_DELAY); else fn(ctx, 1);

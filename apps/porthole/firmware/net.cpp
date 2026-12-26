@@ -36,6 +36,7 @@
 #include <atomic>
 #include <memory>
 #include "board.h"
+#include "both.h"
 #include "fastmem.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
@@ -927,7 +928,10 @@ Psram g_psram;
 bool takeRadio() { return !restarting() && !g_busy.exchange(true); }
 bool dark() { return g_dark; }
 bool loadWifi(Wifi& w) { loadStr("pass", w.pass, sizeof w.pass); return loadStr("ssid", w.ssid, sizeof w.ssid) > 0; }
+// The handshake holds core 0 for half a second: no frame hands it work meanwhile (os/api/both.h).
+struct Alone { Alone() { both::alone = true; } ~Alone() { both::alone = false; } };
 bool joinWifi(const Wifi& w, Stop stopped) {
+  const Alone drawing;
   WiFi.mode(WIFI_STA);
   // Arduino-ESP32 3.2.1: begin() says WL_CONNECT_FAILED when the station would not start or take the network; after it,
   // the disconnect reason sets WL_NO_SSID_AVAIL (no such network heard) or WL_CONNECT_FAILED (a wrong password, after
