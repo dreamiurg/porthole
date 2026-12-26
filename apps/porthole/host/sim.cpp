@@ -17,6 +17,7 @@
 // ends so) | savefail (the next saveWifi fails) | timeok [UTCepoch] | timefail (complete a clock sync). `debug` adds its sys_ver/sys_chan/sys_state/sys_checks/sys_restarts/
 // sys_last and sys_ssid/sys_pass/sys_scans/sys_nets/sys_tests/sys_tried/sys_tested. A reboot keeps lastCheck and the saved network (both in NVS).
 // `sys telemetry` sets telemetry up as an owner's SD file would (personal, PostHog); the sim keeps the events, sends none.
+// `sys radio held|free`: Restart now waits while it is held, as for an upload.
 // After that fixture, 'batches' drains synthetic request bodies to stdout for local review.
 // feed sets Plane Radar's stub feed (SimFeed below): live (canned planes, the default) | empty (live, none in range) |
 // nospot | nowifi | joining | lost | off. Home comes from the stub system (`sys nohome|found|notfound|homefail`).
@@ -113,7 +114,7 @@ struct SimSystem : shell::System {
   timezones::DetectionRetry zoneRetryPolicy;
   bool zoneBusy = false, zoneRetry = false, unresolvedZoneCache = false, failZoneSave = false; int detections = 0;
   char version[16] = "dev"; shell::UpdStatus st; shell::Channel ch = shell::CH_STABLE;
-  bool rebootDue = false; int slot = 0, checks = 0, restarts = 0;
+  bool rebootDue = false, radioHeld = false; int slot = 0, checks = 0, restarts = 0;
   // Wifi setup: the saved network, the last scan (-1 until `sys scan` or `sys scanempty` ends it) and the last test
   // join (-1 until `sys joinok` or `sys joinfail`). `debug` prints the saved password: host only, never on a board.
   char ssid[33] = "Home-Network-5G-Upstairs", pass[65] = "", tried[33] = "";
@@ -276,7 +277,8 @@ struct SimSystem : shell::System {
     else return false;
     return true;
   }
-  void restart() override { restarts++; rebootDue = true; }   // after this frame: not from inside Shell::update
+  void restart() override { restarts++; rebootDue = st.restarting = true; }   // after this frame, once the radio is free
+  void cancelRestart() override { rebootDue = st.restarting = false; }
   shell::Channel channel() override { return ch; }
   void setChannel(shell::Channel c) override {   // the contract in shell/system.h
     ch = c;
@@ -300,7 +302,7 @@ struct SimSystem : shell::System {
 #endif
     if (st.state == shell::UP_READY) { snprintf(version, sizeof version, "%s", st.available); slot ^= 1; }
     const uint32_t last = st.lastCheck;
-    st = {}; st.lastCheck = last; nNets = tested = looked = 0;
+    st = {}; rebootDue = false; st.lastCheck = last; nNets = tested = looked = 0;
     FileStore store; timezones::Settings saved{};
     zoneSettings = timezones::settings(timezones::DEFAULT_ZONE, true);
     const bool loaded = store.load("sys", "tz", &saved, sizeof saved) == sizeof saved && timezones::validSettings(saved);
@@ -313,6 +315,7 @@ struct SimSystem : shell::System {
     clock.automaticZone = zoneSettings.automatic != 0;
   }
   bool setFixture(const char* what, const char* arg) {
+    if (!strcmp(what, "radio")) { radioHeld = !strcmp(arg, "held"); return true; }   // held: restart() waits, as for an upload
     if (!strcmp(what, "wifi")) { saveWifi(arg, ""); return true; }   // host-only saved-network race fixture
     if (strcmp(what, "telemetry")) return false;
     telemetry::Config c; telemetry::parseConfig("posthog https://us.i.posthog.com phc_sim", c); c.device[0] = c.salt[0] = 1; telem().configure(c);
@@ -706,7 +709,7 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
   if (!g_hires) upscale(g_fb565[g_shown], g_pal565[g_shell.tint()]);
   const bool sound = g_shell.soundOn(g_ms);   // the firmware asks every frame (board::buzzer): the playtests and the monkey run that path too
   if (record::out) record::frame(g_ms, g_shell.screenName(), frameHash(), sound);
-  if (g_sys.rebootDue) { g_sys.rebootDue = false; boot(); }   // restart(): the board reboots between frames
+  if (g_sys.rebootDue && !g_sys.radioHeld) { g_sys.rebootDue = false; boot(); }   // restart(): the board reboots between frames
 }
 // Clamped to the sensor's +-4 g full scale: nothing past it ever reaches Input on the device.
 static int16_t mg(const char* s) { int v = atoi(s); return (int16_t)(v < -4000 ? -4000 : v > 4000 ? 4000 : v); }

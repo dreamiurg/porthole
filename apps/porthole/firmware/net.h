@@ -52,6 +52,8 @@ class Updater final : public shell::System {
   void checkNow() override;
   bool tryCheckNow();   // checkNow, false when it was dropped (a run or a wifi job holds the radio, or an update is ready)
   void restart() override;
+  void cancelRestart() override;
+  bool restartDue(uint32_t ms);   // call every loop: true once a restart was asked for and no job holds the radio
   shell::Channel channel() override;
   void setChannel(shell::Channel c) override;
   bool startScan() override;

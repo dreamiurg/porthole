@@ -27,6 +27,9 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
 
 ## Radio
 
+Never reset the chip under a radio job: it hung in the reset, for the seconds the RTC watchdog takes, when Restart now
+met a telemetry upload. `RestartGate` (`update_gate.h`) waits for the job to end and lets no other start.
+
 One job at a time: update check, clock sync, telemetry, wifi scan, home lookup, Radar, games together, the Spools
 server. A long job holds the radio while its game is open and must let go when the game closes **and** when the screen
 goes dark, or the nightly update never runs. Games together use ESP-NOW broadcasts on channel 1; the receiver decides
