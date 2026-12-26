@@ -115,6 +115,13 @@ Non-goals:
     this reading is the full until the next charge starts; it is learned for good (NVS) only when over the learned one,
     never lower (4030 to 4200 mV; 4050 before). Over the full by 25 mV or more, the charger still holds it: 99 %.
     What counts as over a full learned with the screen lit is under Calibration; such a full stays as learned.
+    Unless the board was charging before the sleep and slept 4 hours past the fill time, waking under 4165 mV (or
+    30 mV down): then the charge is over, 100 % and no bolt. A cell that rests high needs this: one full cell reads
+    4150 mV in the dark. A shorter sleep proves nothing, since a taper lasts up to ~2 h and can read flat, or fall 30 mV.
+  - After such a sleep with no 10 mV rise, charging or not, a reading of 4125 to 4165 mV in the dark may be where the
+    cell rests, or a charger topping it up. The next such wake must agree within 12 mV for it to be learned as the
+    full; an ordinary one between them starts over. With the bolt on before the sleep it must also have fallen 30 mV: a
+    top-up reads as the taper did.
   - Charging otherwise: up toward the voltage less the lift, no faster than the charger could fill it.
   - Not charging: the lower of the percent before and the resting reading's; the resting reading starts the 20 minutes.
   - For 2 minutes the screen lights up and the radio rejoins: no jumps and no points. A reading 30 mV over the wake's
@@ -156,13 +163,17 @@ Non-goals:
   Once "no charger" was decided, ten minutes with every point at 4165 mV or more bring the bolt back: a taper has no
   rise to show it. Lower would not do: one board's full cell rests at 4150 mV in the dark, held at 4185-4193 mV on its
   charger (battery events, 2026-11-30 to 12-17). A charger that holds lower keeps the bolt off until its next charge.
+  Until the full of a cell that rests high is learned (two long sleeps that qualify, above), its bolt can come on in the dark or outlast an
+  unplug. One that rests at 4165 mV or over is never learned this way.
 - **The scale** (`Calibration::scale`, `mv = raw * scale / 10000`, +-3 %) now comes only from a meter: serial `B<mV>`
   with the cell's voltage measured now. `B0` drops the meter's scale and the learned full. An older build learned a
   scale from a 4.20 V plateau the charger never reaches; a scale not from a meter resets to 10000 on boot.
 - **Limit.** The learner needs the board awake through the charger's stop and the 15 minutes after it. A board asleep
-  on the charger keeps the default, which on these boards is within a few mV.
+  on the charger keeps the default, within a few mV on most boards; two wakes after hours of rest can teach a higher one.
 - **Not fixed:** on the left (CH343) port after the charger stops, the board cannot see the cable, and the voltage's
   settling after the stop reads as a slow discharge: Admin can show "~4 h left" on the cable.
+- **Not fixed:** a taper that falls 3 mV a minute in its last minutes, or about 2 with the readings' noise, reads as the
+  charger's stop step (30 mV in 10 minutes), so the bolt can go about 10 minutes early.
 - **Seen in PostHog**: the `battery` event carries `raw`, `scale` and `full`.
 - Approaches considered: learning the ADC scale from a 4.20 V plateau (built first, removed: the premise is false on
   this board and it would have read 55 mV high); a fixed offset (rejected: divider errors scale with the voltage); the
