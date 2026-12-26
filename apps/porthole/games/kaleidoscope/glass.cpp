@@ -277,8 +277,9 @@ void layRow(const Cut& q, float v, int u0, int u1, Rgb16* line) {
   if (rim > 0) {
     const int e = within(-dx - rim), f = within(-dx + rim + 1);
     layFull(r, b, std::max(b, e));
-    layEdge(r, std::max(b, e), std::min(c, hole > 0 ? within(-dx - hole + 1) : within(-dx)));
-    layEdge(r, std::max(b, hole > 0 ? within(-dx + hole) : within(-dx)), std::min(c, f));
+    const int g = std::min(c, hole > 0 ? within(-dx - hole + 1) : within(-dx));   // a hole under a pixel wide: none is laid twice
+    layEdge(r, std::max(b, e), g);
+    layEdge(r, std::max({b, g, within(-dx + hole)}), std::min(c, f));
     layFull(r, std::min(c, f), c);
   } else layFull(r, b, c);
   layEdge(r, c, d);
