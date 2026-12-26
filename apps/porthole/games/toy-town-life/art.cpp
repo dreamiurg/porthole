@@ -1,15 +1,15 @@
 #include "launcher_icon.h"
 #include "art.h"
 #include <algorithm>
+#include <iterator>
 #include "gfx565.h"
 #include "packed_image.h"
 
 namespace toytown { namespace art {
 #include "generated/art_data.inc"
 namespace {
-template <class T, size_t N> constexpr size_t countOf(const T (&)[N]) { return N; }
 // The pictures drawn since the game opened, a byte a pixel: at most 0.75 MB of PSRAM, all of it back in drop().
-packed565::Kept scenes[countOf(SCENES)], dolls[countOf(DOLLS)], materials[countOf(MATERIALS)], sprites[countOf(WORLD_SPRITES)];
+packed565::Kept scenes[std::size(SCENES)], dolls[std::size(DOLLS)], materials[std::size(MATERIALS)], sprites[std::size(WORLD_SPRITES)];
 struct Doll {
   const uint8_t *pixels, *materials; const uint16_t* palette;
   explicit Doll(int id) : pixels(dolls[id].get(DOLLS[id])), materials(art::materials[id].get(MATERIALS[id])), palette(DOLL_PALETTES[id]) {
