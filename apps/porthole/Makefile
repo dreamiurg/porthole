@@ -84,6 +84,7 @@ test_crc32_SRC :=
 test_skills_SRC :=
 test_pumpkin_SRC := $(OS_SRC) $(wildcard games/pumpkin-hide-seek/*.cpp)
 test_radar_feed_SRC :=
+test_lookups_SRC := os/timezone.cpp
 test_radar_SRC := $(OS_SRC) $(wildcard games/plane-radar/*.cpp)
 test_spools_SRC := $(OS_SRC)
 test_starfighter_SRC := $(OS_SRC) $(wildcard games/starfighter/*.cpp)
