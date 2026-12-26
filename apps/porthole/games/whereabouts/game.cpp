@@ -77,6 +77,7 @@ void Game::enter(const AppEnter& e) {
   teach_ = e.teach;
   view::keepFlags(flags_);
   ms_ = e.ms;
+  turnedAt_ = ms_ - SETTLE_MS;
   save_ = Save{};
   for (int i = 0; i < e.n; i++)   // only this player's; a bad one starts a new passport
     if (e.who && e.all[i].id == e.who->id && e.saves[i].len) loadBlob(e.saves[i].data, e.saves[i].len, save_);
@@ -111,6 +112,7 @@ void Game::show(Screen s) {
   if (onCard()) turnedAt_ = ms_;   // by a press: a card that comes up by itself takes one at once
   screen_ = s;
   since_ = touched_ = ms_;   // reading a page is not idling
+  leaveAt_ = 0;
   stale_ = 3;   // the first frame still has the finger of the last screen: each buffer once more without it
   gate_.shown(ms_);
   const bool page = s == Screen::CLUES || s == Screen::COVER || s == Screen::PAGE;
@@ -118,15 +120,31 @@ void Game::show(Screen s) {
 }
 
 bool Game::back(uint32_t ms, const Input& raw) {
-  if (raw.pressed && ui::pressingSign(raw) && onCard() && ms - turnedAt_ < SETTLE_MS) turnedAt_ = ms;   // however often it is pressed, the card stays; the gate would hide the early ones
+  const bool settling = onCard() && ms - turnedAt_ < SETTLE_MS;
+  if (ui::pressingSign(raw) && settling) turnedAt_ = ms;   // however often it is pressed, the card stays; the gate would hide the early ones
   const bool onSign = ui::pressingSign(in_);
   if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
-  if (in_.released && onCard() && pressedAt_ - turnedAt_ < SETTLE_MS) {
+  if (in_.released && onCard() && (int32_t)(pressedAt_ - turnedAt_) < (int32_t)SETTLE_MS) {
     in_.tap = in_.released = false;
     stale_ = 2;
     if (signTouch_) turnedAt_ = ms;
   }
-  return signTouch_ && ui::onSign(in_);
+  const bool tap = signTouch_ && ui::onSign(in_);
+  const bool held = holds(ui::pressingSign(raw) && !settling, ms);   // the finger itself: a screen that comes up under it does not start the wait again
+  if (!inRound()) return tap;
+  if (ui::onSign(raw) && !settling && screen_ != Screen::FOUND) tellHow(ms);
+  return held;
+}
+
+void Game::tellHow(uint32_t at) { leaveAt_ = at; stale_ = 2; }   // over the game's own words, which come back; 0: no more
+
+const char* Game::words() const { return leaveAt_ ? "Hold to leave" : said_; }
+
+bool Game::holds(bool on, uint32_t ms) {   // what leaves a round takes a hold
+  hold_.step(inRound() && on, ms);
+  if (leaveAt_ && ms - leaveAt_ > WORDS_MS) tellHow(0);
+  if (hold_.ring() > 0) stale_ = 3;   // the frame without it goes to both buffers too
+  return hold_.progress() >= 1;
 }
 
 void Game::begin(Mode mode) {
@@ -263,7 +281,9 @@ void Game::hunt() {
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (keyed()) return;
   if (!meant()) return;
-  if (!onWords()) pickOnGlobe();
+  const bool onThem = onWords();
+  tellHow(0);
+  if (!onThem) pickOnGlobe();
   else if (lead_ == Lead::NONE) say("");   // out of the way of what they hide
 }
 
@@ -301,7 +321,7 @@ bool Game::meant() const {   // a tap that may be an answer
 
 bool Game::onWords() const {
   auto in = [this](const canvas::Box& b) { return began(in_, b); };
-  if (!in(asked_) && !(*said_ && in(told_)) && (*said_ || !in(view::DOTS))) return false;
+  if (!in(asked_) && !(*words() && in(told_)) && (*words() || !in(view::DOTS))) return false;
   return !round_->on(globe_.pressed().near, globe_.pressed().n);   // what lies under words hides nothing: a tap on the place itself counts
 }
 
@@ -443,6 +463,7 @@ void Game::passing(const view::Spot& s) {   // the globe still turns: only what 
 void Game::pickFlag() {
   const int i = which(view::BAND, tapped, in_);
   if (i < 0 || hurried()) return;
+  tellHow(0);
   const Verdict v = round_->choose(i);
   if (v == Verdict::FOUND) found();
   else if (v == Verdict::WRONG) {
@@ -455,7 +476,8 @@ void Game::pickFlag() {
 }
 
 void Game::clues() {
-  if (tapped(in_, view::LEFT)) {   // round and round, so an earlier one can be read again
+  if (tapped(in_, view::LEFT) && pressedAt_ - turnedAt_ >= SETTLE_MS) {   // round and round, so an earlier one can be read again
+    turnedAt_ = ms_;
     clue_ = clue_ % CLUES + 1;
     while (round_->clues() < clue_) round_->nextClue();
     stale_ = 2;
@@ -627,7 +649,7 @@ void Game::drawHunt() {
   char text[64];
   if (q.way == Way::FLAG_IN_BAND) {
     point(q.place);
-    view::band(q, *round_, which(view::BAND, pressed, in_), *said_ ? said_ : "Which flag is mine?");
+    view::band(q, *round_, which(view::BAND, pressed, in_), *words() ? words() : "Which flag is mine?");
     view::dots(round_->at());
     return;
   }
@@ -644,7 +666,7 @@ void Game::drawHunt() {
     asked_ = view::pill(text, view::SUN, view::ASK);
   }
   if (lead_ == Lead::PULL) drawArrow(); else if (lead_ == Lead::RING) view::middle();
-  if (*said_) told_ = view::pill(said_, view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
+  if (*words()) told_ = view::pill(words(), view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
   else view::dots(round_->at());
   if (q.way != Way::FLAG_ON_MAP) view::key(round_->zoomed(), pressed(in_, view::KEY));
 }
@@ -654,7 +676,7 @@ void Game::draw() {
   const bool round = screen_ == Screen::HUNT || screen_ == Screen::FOUND || screen_ == Screen::FACT || screen_ == Screen::DONE;
   if (round && mode_ == Mode::TRIP) drawTrip();
   if (screen_ >= Screen::COVER) drawBook(); else drawPlay();
-  ui::sign565(screen_ != Screen::MENU && screen_ != Screen::HOWTO, ui::pressingSign(in_));
+  ui::sign565(screen_ != Screen::MENU && screen_ != Screen::HOWTO, ui::pressingSign(in_), inRound() ? hold_.ring() : 0);
   ground::mark(240 - 48, 0, 96, 90);
 }
 
@@ -679,9 +701,15 @@ void Game::drawPlay() {
       break;
     }
     case Screen::HUNT: drawHunt(); break;
-    case Screen::CLUES: view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT)); break;
+    case Screen::CLUES:
+      view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT));
+      if (leaveAt_) view::pill(words(), view::CREAM, view::FOOT, view::WORDS_W);
+      break;
     case Screen::FOUND: view::pill(said_, view::SUN, view::FOOT, view::WORDS_W); break;
-    case Screen::FACT: view::factCard(kept(round_->at()), "Next", two(view::BEFORE, view::ONWARD)); break;
+    case Screen::FACT:
+      view::factCard(kept(round_->at()), "Next", two(view::BEFORE, view::ONWARD));
+      if (leaveAt_) view::pill(words(), view::CREAM, view::ASK);   // over the globe: the fact and the buttons stay in view
+      break;
     default: {
       Stamp stamps[STOPS];
       for (int i = 0; i < STOPS; i++) stamps[i] = kept(i);
