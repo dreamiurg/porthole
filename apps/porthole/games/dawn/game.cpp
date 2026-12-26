@@ -8,7 +8,7 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 8;
+constexpr uint8_t VERSION = 9;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
 
 // Every release's save, with what it did not know yet left at none.
@@ -135,7 +135,7 @@ void Game::receive(const party::Member& other) {
   if (p.epoch != state_.epoch) {
     input_ = {};
     trips_ = map_ = false;
-    if (p.phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
+    settle((Phase)p.phase);
   }
   const uint16_t seq = state_.seq;
   state_ = p;
@@ -157,6 +157,7 @@ void Game::start() {
     combine(state_.book, peer_.book);
     state_.log.merge(peer_.log);
     state_.marks.merge(peer_.marks);
+    state_.book.quest = MORNING;  // what the opening card has just promised
     arrive(state_.book.zone, -1);
   }
   if (!state_.epoch) return;
@@ -183,32 +184,41 @@ void Game::disconnect() {
   leave();
 }
 
+// A new pal. Start from this board's own save.
+void Game::meet() {
+  session_ = party_.session();
+  read_ = false;
+  fresh_.shown(ms_);  // a tap from the waiting screen doesn't count as reading the card
+  state_ = peer_ = {};
+  state_.book = save_.book;
+  state_.log = save_.river;
+  state_.marks = save_.marks;
+  input_ = {};
+  trips_ = map_ = false;
+  request_ = follow_ = 0;
+}
+
 void Game::pair(const Input& in, uint32_t dt) {
+  if (page_ == PAIR && session_ && session_ == party_.session() && in.tap) read_ = true;
   calibrate(in);
-  party_.setReady(grip_.go());
+  party_.setReady(read_ && grip_.go());
   party_.tick(ms_);
   if (!party_.locked()) return;
   if (party_.count() != 2 || party_.left() != 2) {
     disconnect();
     return;
   }
-  if (session_ != party_.session()) {
-    session_ = party_.session();
-    state_ = peer_ = {};
-    state_.book = save_.book;
-    state_.log = save_.river;
-    state_.marks = save_.marks;
-    input_ = {};
-    trips_ = map_ = false;
-    request_ = 0;
-  }
-  const auto& other = party_.member(1 - party_.selfIndex());
+  if (session_ != party_.session()) meet();
+  together(in, dt, party_.member(1 - party_.selfIndex()));
+}
+
+void Game::together(const Input& in, uint32_t dt, const party::Member& other) {
   const bool playing = page_ == PLAY;
   const Book before = state_.book;
   const uint16_t epoch = state_.epoch;
   receive(other);
   if (page_ == PAIR) {
-    if (grip_.go() && other.ready && peer_.version) start();
+    if (read_ && grip_.go() && other.ready && peer_.version) start();
   } else step(in, dt, epoch, ms_ - other.heardMs);
   if (page_ == PLAY) progress(playing ? before : state_.book, dt);
   if (playing && page_ == PLAY && epoch == state_.epoch) sample(dt);
@@ -245,6 +255,7 @@ bool Game::atlas(const Input& in) {
     ++maps_;
   } else return false;
   tale_ = false;
+  follow_ = 0;
   input_.motion = STOP;
   fresh_.shownAt(ms_, in.x, in.y);
   return true;
@@ -261,21 +272,37 @@ bool Game::buttonTouch(const Input& in) const {
          (state_.phase == FIELD && (beganOn(MAP_X, MAP_Y, MAP_R) || beganOn(160 - MAP_X, MAP_Y, MAP_R)));
 }
 
+void Game::head(const Input& in) {
+  if (!pressed_) {
+    // The star may hang beside the way it means. A tap on it goes that way, and it may drift from under a long press.
+    const Star star = state_.phase == FIELD ? beacon() : Star{};
+    // Over whoever waits, they count as well: tapping on the beavers has to bring you to the beavers.
+    const int dx = abs(in.downX - star.x), dy = abs(in.downY - star.y - (star.over ? 14 : 0));
+    const bool onStar = star.aim.x >= 0 && std::max(dx, dy) < (star.over ? 24 : 16);
+    follow_ = onStar ? state_.epoch : 0;
+  }
+  pressed_ = !in.tap;
+  if (following()) follow();
+  else {
+    const Point view = camera();
+    input_.x = in.x + view.x;
+    input_.y = in.y + view.y;
+    input_.motion = AIM;
+  }
+  aimStats(in.tap);
+  ++input_.tap;
+  if (in.tap) party_.sendNow();
+}
+
 void Game::control(const Input& in, uint32_t dt) {
+  pressed_ &= in.down || in.tap;
+  follow();
   if (atlas(in)) return;
   if (ownTaps()) return questTouch(in);
   if (tilted_) input_.motion = STOP;
   if (buttonTouch(in)) return;
   if (!tilted_) {
-    if (in.tap || (in.down && in.heldMs > 260)) {
-      const Point view = camera();
-      input_.x = in.x + view.x;
-      input_.y = in.y + view.y;
-      input_.motion = AIM;
-      aimStats(in.tap);
-      ++input_.tap;
-      if (in.tap) party_.sendNow();
-    }
+    if (in.tap || (in.down && in.heldMs > 260)) head(in);
     return;
   }
   if (in.tap && grip_.go()) {
@@ -297,6 +324,7 @@ void Game::keepMarks() {
   if (!memcmp(&now, &save_.marks, sizeof now) && job == save_.job) return;
   save_.marks = now;
   save_.job = job;
+  route();  // a new gold rim sends the star somewhere else
   dirty_ = urgent_ = true;
 }
 

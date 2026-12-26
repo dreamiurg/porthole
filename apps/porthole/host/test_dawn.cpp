@@ -113,11 +113,18 @@ static void valley() {
   b.zone = WOODS;
   combine(a, b);
   assert(a.zone == WOODS && a.found[WOODS] == 12);
-  assert(target(a, MORNING).zone == BAKERY);
+  assert(target(a, MORNING, 0).spot == BEAVERS && target(a, MORNING, 0).zone == CREEK);
+  assert(target(a, MORNING, RIVER_RIM).zone == MINE);
+  constexpr uint8_t RIMS = RIVER_RIM | MINE_RIM;
+  assert(target(a, MORNING, RIMS).zone == BAKERY);
   for (auto z : BELLS) a.found[z] = FOOD | 2;
-  assert(target(a, MORNING).zone == HOLLOW && target(a, MORNING).spot == 2);
+  assert(target(a, MORNING, RIMS).zone == HOLLOW && target(a, MORNING, RIMS).spot == 2);
   a.found[WOODS] |= FAMILY | 1;
-  assert(target(a, POST).zone == address(WOODS));
+  assert(target(a, POST, 0).zone == address(WOODS));
+  // An awake stag still leaves a rebuilt quest to do, and only then is everything done.
+  a.awake = 1;
+  assert(target(a, MORNING, RIVER_RIM).zone == MINE && target(a, MORNING, RIMS).spot < 0);
+  a.awake = 0;
   a.zone = ECHO;
   assert(!strcmp(clue(a, 3), "Catch notes") && floats(ECHO, 3) && !floats(MINE, 3));
   a.found[ECHO] |= (3 << 8) | (1 << 12);
@@ -136,6 +143,14 @@ static Save checkpoint(Game& game) {
 }
 
 static Book saved(Game& game) { return checkpoint(game).book; }
+
+// The game keeps these to itself; naming a member in an explicit instantiation may read it.
+struct Hang { friend auto member(Hang); };
+struct Walkers { friend auto member(Walkers); };
+struct Reroute { friend auto member(Reroute); };
+struct Follow { friend auto member(Follow); };
+struct Live { friend auto member(Live); };
+template <class Tag, auto M> struct Open { friend auto member(Tag) { return M; } };
 
 struct Pair {
   chaos::Bus air;
@@ -197,8 +212,16 @@ struct Pair {
     tick(3, seat, x, y);
     tick(frames);
   }
+  // Each picks touch (50) or tilt (110), and reads the opening card. It waits for the slower reader.
+  void begin(int left, int right) {
+    tick(18); tap(0, left, 110); tap(1, right, 110, 200);
+    both("dawn_pair");
+    tap(1, 80, 100, 300);
+    both("dawn_pair");
+    tap(0, 80, 100, 60);
+  }
   void rescue(int carrier) {
-    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    begin(50, 50);
     both("dawn_play");
     tap(2, 80, 48, 60);
     for (int i = 0; i < 4; ++i) tap(2, 80, 33);
@@ -224,7 +247,7 @@ struct Pair {
       assert(book.zone == VILLAGE && bells(book) == 1 && has(book, BAKERY, 2));
   }
   void mixedRescue() {
-    tick(18); tap(0, 50, 110); tap(1, 110, 110, 200);
+    begin(50, 110);
     both("dawn_play");
     auto tilt = [&](int x, int y, int frames) {
       input[1].gx = x; input[1].gy = y; input[1].gz = -940;
@@ -305,38 +328,51 @@ struct Pair {
     both("dawn_play");
     for (auto book : {saved(a), saved(b)}) assert(has(book, z, 2));
   }
-  // After the rescue, follow only the star. A shortcut through the wrong door loops forever.
+  void drop(int quest);
+  void walkFrom(int quest, int starts, int& runs);
+  // Finds the guide in the picture, as a player does.
+  static Cell star() {
+    Cell at = {-1, -1};
+    for (int y = 30; y < 125; ++y) for (int x = 20; x < 140; ++x) {
+      if (hypot(abs(x - 80) - 44, y - 35) < 20) continue;  // the word Map and the bell are the same yellow
+      auto* p = gfx::fb + y * gfx::W + x;
+      const auto lit = [p](int r) {
+        return p[r] == art::SUN && p[-r] == art::SUN && p[-r * gfx::W] == art::SUN;  // a hero may hide the foot
+      };
+      if (lit(11)) at = {x, y};  // the ring around whoever is waiting
+      else if (*p == art::SUN && lit(5) && at.x < 0) at = {x, y};  // or the small star over their head
+    }
+    return at;
+  }
+  // After the rescue, follow only the star, with one tap each for a whole room. A shortcut through the wrong door loops
+  // forever.
   void followStar() {
-    for (int step = 0; step < 450; ++step) {
-      if (strcmp(a.screenName(), "dawn_play")) clearTrip(saved(a).zone);
-      Cell tap = {-1, -1};
-      for (int y = 30; y < 125; ++y) for (int x = 24; x < 136; ++x) {
-        auto* p = gfx::fb + y * gfx::W + x;
-        if (*p == art::SUN && p[5] == art::SUN && p[-5] == art::SUN &&
-            p[5 * gfx::W] == art::SUN && p[-5 * gfx::W] == art::SUN) tap = {x, y};
-      }
+    for (int step = 0; step < 45; ++step) {
+      if (!strcmp(a.screenName(), "dawn_river")) { tick(16); jobs(); bringHome(2); }
+      else if (strcmp(a.screenName(), "dawn_play")) clearTrip(saved(a).zone);
+      const Cell tap = star();
       if (tap.x < 0) break;
       tick(3, 2, tap.x, tap.y);
-      tick(33);
+      tick(1000);
     }
     for (auto book : {saved(a), saved(b)})
       assert(bells(book) == 6 && book.zone == HOLLOW && has(book, HOLLOW, FOOD));
   }
   void vote() {
-    tick(18); tap(0, 50, 110); tap(1, 50, 110, 200);
+    begin(50, 50);
     tap(2, 124, 35, 2); tap(2, 124, 35);
     both("dawn_map");
     tap(2, 80, 12);
     tap(2, 36, 44, 2); tap(2, 36, 44);
     both("dawn_trips");
-    duo(110, 55, 50, 84);
+    duo(80, 85, 36, 85);
     both("dawn_trips");
-    tap(1, 110, 55);
+    tap(1, 80, 85);
     both("dawn_house");
     tap(0, 51, 80, 120);
     assert(!bells(saved(a)) && !bells(saved(b)));
     clearTrip(WOODS);
-    tap(2, 36, 35); tap(2, 110, 55);
+    tap(2, 36, 35); tap(2, 80, 85);
     // Replay keeps each animal and trades jobs. A second win cannot mint a bell.
     duo(126, 54, 51, 80); duo(125, 111, 109, 80);
     duo(110, 80, 33, 55); duo(51, 80, 33, 110);
@@ -345,11 +381,11 @@ struct Pair {
     tick(25, 0, 80, 12); tick(25);
   }
   void goTrip(int x, int y, const char* screen) {  // where it stands in the list of quests
-    tick(18); tap(0, 50, 110); tap(1, 50, 110, 200);
+    begin(50, 50);
     tap(2, 36, 35); tap(2, x, y);
     both(screen);
   }
-  void goRiver() { goTrip(80, 125, "dawn_river"); }
+  void goRiver() { goTrip(58, 51, "dawn_river"); }
   // Puts a save on one board, as its own release wrote it.
   void load(int seat, const void* data, size_t n) {
     const Profile kid{};
@@ -374,7 +410,7 @@ struct Pair {
   void gate(int seat) { tap(seat, 80, 118, 30); }
   void sail(int seat, int x, int y) { tap(seat, x, y, 80); }
   // The whole trip through the visible controls, wrong tries and all.
-  void bringHome() {
+  void bringHome(int rung = 1) {
     const int steer = 0, water = 1;
     sail(steer, 82, 80);  // aground at low water, then back where it was
     gate(water);
@@ -392,7 +428,7 @@ struct Pair {
     sail(steer, 96, 80);
     for (Game* game : {&a, &b}) {
       const auto s = checkpoint(*game);
-      assert(s.marks.rims == RIVER_RIM && !s.marks.river && has(s.book, WOODS, 2) && bells(s.book) == 1);
+      assert(s.marks.rims == RIVER_RIM && !s.marks.river && has(s.book, WOODS, 2) && bells(s.book) == rung);
     }
     tick(240);
     both("dawn_river");  // the party has no clock
@@ -422,7 +458,7 @@ struct Pair {
     jobs();
     bringHome();
     // The next trip starts over, and each player's first card is the job they did not have.
-    tap(2, 36, 35); tap(2, 80, 125);
+    tap(2, 36, 35); tap(2, 58, 51);
     swapJobs();
     assert(checkpoint(a).job == SLUICE && checkpoint(b).job == STEER);
     gate(0); sail(1, 82, 80); sail(1, 126, 80); tick(100);
@@ -443,7 +479,7 @@ struct Pair {
     return view;
   }
   void cancelControls() {
-    tick(18); tick(3, 0, 50, 110); tick(17); tick(3, 1, 50, 110); tick(190);
+    begin(50, 50);
     const unsigned before = mapView();  // Map shows both positions without animation.
     for (bool back : {true, false}) {
       tick(9, 0, back ? 80 : 124, back ? 12 : 35);
@@ -455,7 +491,7 @@ struct Pair {
     assert(mapView() != before);  // a fresh tap still walks
   }
   void doors() {
-    tick(18); tick(3, 0, 110, 110); tick(17); tick(3, 1, 110, 110); tick(190);
+    begin(110, 110);
     both("dawn_play");
     for (auto& in : input) { in.gx = 345; in.gz = -940; }
     tick(357);  // east across the bridge to Echo
@@ -503,9 +539,8 @@ struct Pair {
   void play(bool ending) {
     for (int run = 0; run < 2; run++) {
       tick(18); both("dawn_pick");
-      tick(3, 0, 50, 110); tick(17);
-      tick(3, 1, 110, 110); tick(12); both("dawn_pair");
-      tick(65); tick(115); both("dawn_play");
+      begin(50, 110);
+      both("dawn_play");
       if (run) break;
       if (!ending) {
         tick(3, 0, 80, 48); tick(28);
@@ -582,7 +617,7 @@ static void steering(telemetry::Queue& q) {
   Pair p(false);
   p.tick(18); p.tick(3, 0, 50, 110); p.tick(25); p.tick(3, 0, 80, 12); p.tick(20);
   assert(q.size() == 1 && strstr(drain(q), "\"result\":\"leave\""));
-  p.tick(3, 0, 50, 110); p.tick(17); p.tick(3, 1, 110, 110); p.tick(190);
+  p.begin(50, 110);
   p.both("dawn_play");
   const char* starts = drain(q);
   assert(strstr(starts, "\"result\":\"ready\"") && strstr(starts, "\"shared\":7"));
@@ -601,7 +636,7 @@ static void levelChange(telemetry::Queue& q) {
   for (auto level : {telemetry::OFF, telemetry::ANONYMOUS, telemetry::PERSONAL}) {
     Pair p(false);
     q.configure(telemetry::withLevel({}, level));
-    p.tick(18); p.tick(3, 0, 50, 110); p.tick(17); p.tick(3, 1, 50, 110); p.tick(190);
+    p.begin(50, 50);
     p.both("dawn_play");
     p.tick(3, 0, 53, 46); p.tick(40);
     // Two serial settings commands can arrive between frames.
@@ -610,6 +645,113 @@ static void levelChange(telemetry::Queue& q) {
     p.tick(25, 0, 80, 12); p.tick(25);
     p.both("dawn_pick");
     assert(!q.size());
+  }
+}
+
+// The star stands clear of the buttons and both travelers, and never points far from the way to go.
+template struct Open<Hang, &Game::hang>;
+template struct Open<Walkers, &Game::player_>;
+template struct Open<Reroute, &Game::route>;
+template struct Open<Follow, &Game::follow_>;
+template struct Open<Live, &Game::state_>;
+
+// From anywhere in a room, with one tap each, both reach the goal: out of a wrong door, around a wall, past a corner.
+static void byStar() {
+  srand(7);
+  int runs = 0;
+  for (int z = 0; z < ZONES; ++z) for (int quest = 0; quest < QUESTS; ++quest) {
+    Pair p(false, (Zone)z);
+    p.begin(50, 50);
+    p.walkFrom(quest, 12, runs);
+  }
+  assert(runs > 300);
+}
+
+// Puts the pair down somewhere in the room.
+void Pair::drop(int quest) {
+  auto& live = a.*member(Live{});
+  auto& walkers = a.*member(Walkers{});
+  for (Game* g : {&a, &b}) g->*member(Follow{}) = 0;
+  live.book.quest = (Quest)quest;
+  (a.*member(Reroute{}))();
+  const World& w = world(live.book.zone);
+  do {
+    const Point p = {(float)(rand() % (w.width * TILE)), (float)(rand() % (w.height * TILE))};
+    walkers[0].pos = p;
+    walkers[1].pos = {p.x + rand() % 57 - 28, p.y + rand() % 57 - 28};
+  } while (!clear(w, walkers[0].pos) || !clear(w, walkers[1].pos));
+  tick(30);
+  while ((b.*member(Live{})).epoch != live.epoch) tick(1);
+  tick(5);
+}
+
+// Both have tapped the star. They reach a door, a quest or a find.
+void Pair::walkFrom(int quest, int starts, int& runs) {
+  const auto& live = a.*member(Live{});
+  for (int n = 0; n < starts && !strcmp(a.screenName(), "dawn_play"); ++n) {
+    drop(quest);
+    const auto goal = [&] { return target(live.book, live.book.quest, live.marks.rims); };
+    const Target was = goal();
+    const int scene = live.epoch;
+    if (was.spot < 0 || strcmp(a.screenName(), "dawn_play")) return;
+    if (was.spot == 1 && live.book.zone == BAKERY) return;  // no star over the bun
+    // Every third pair taps one after the other.
+    a.*member(Follow{}) = scene;
+    if (n % 3 == 2) tick(60);
+    if (live.epoch == scene) b.*member(Follow{}) = scene;
+    int left = 50;
+    while (live.epoch == scene && goal().zone == was.zone && goal().spot == was.spot && --left) tick(30);
+    if (!left) a.debugPrint();
+    assert(left);
+    ++runs;
+  }
+}
+
+// One player taps the star and the other stands still. The first walks as far as the rope is loose, and then stands.
+static void calmAlone() {
+  srand(9);
+  for (int n = 0; n < 60; ++n) {
+    Pair p(false, (Zone)(n % ZONES));
+    p.begin(50, 50);
+    p.drop(MORNING);
+    const auto& live = p.a.*member(Live{});
+    const int scene = live.epoch, seat = n / ZONES % 2;
+    (seat ? p.b : p.a).*member(Follow{}) = scene;
+    p.tick(150);
+    if (live.epoch != scene) continue;  // it reached a find or a door
+    const Point was = live.hero[seat].point();
+    for (int i = 0; i < 90; ++i) {
+      p.tick(1);
+      assert(live.epoch != scene || distance(was, live.hero[seat].point()) < 3);
+    }
+  }
+}
+
+// Two players who keep tapping along the path still get to see who is in trouble.
+static void storyFirst() {
+  Pair p(false, CREEK);
+  p.begin(50, 50);
+  const auto& live = p.a.*member(Live{});
+  for (int i = 0; i < 99 && !strcmp(p.a.screenName(), "dawn_play"); ++i) {
+    const Cell at = Pair::star();
+    p.tap(2, at.x, at.y, 8);
+  }
+  for (int i = 0; i < 6; ++i) p.tap(2, 80, 90, 8);
+  p.both("dawn_river");
+  assert(!live.river.read);
+  p.tick(30);
+  p.tap(2, 80, 90);
+  assert(live.river.read == 3);
+}
+
+static void trueStar() {
+  for (int rope = 8; rope <= 44; rope += 9) for (int turn = 0; turn < 180; turn += 10) for (int go = 0; go < 360; go += 3) {
+    const float t = turn * M_PI / 180, way = go * M_PI / 180;
+    const Point fox = {80 - rope * cosf(t), 80 - rope * sinf(t)}, mole = {160 - fox.x, 160 - fox.y};
+    const Cell at = member(Hang{})(96 * cosf(way), 96 * sinf(way), fox, mole);
+    const float off = remainderf(atan2f(at.y - 80, at.x - 80) - way, 2 * M_PI);
+    assert(fabsf(off) < 0.65f && at.y >= 40 && at.y <= 114);
+    for (Point p : {fox, mole, Point{124, 35}, Point{36, 35}}) assert(hypotf(at.x - p.x, at.y - p.y) > 14);
   }
 }
 
@@ -741,9 +883,31 @@ static void riverMarks() {
   assert(right.valid() && right.ending == MILL && right.clear[FERRY] == 10);
 }
 
+// A stag awake, the Mine bell rung long ago, no gold rims, and the pair last looked for lights.
+static void rebuiltFirst() {
+  Pair p(false);
+  Save old;
+  old.book.zone = MINE;
+  old.book.visited = ALL;
+  old.book.awake = 1;
+  old.book.quest = SPARKS;
+  for (Zone z : BELLS) old.book.found[z] = FOOD | 2;
+  old.book.found[HOLLOW] = FOOD | 2;
+  old.marks.rims = RIVER_RIM;
+  seal(old);
+  p.load(0, &old, sizeof old);
+  old.book.quest = POST;
+  seal(old);
+  p.load(1, &old, sizeof old);
+  p.begin(50, 50);
+  p.both("dawn_play");
+  for (Game* g : {&p.a, &p.b}) assert(checkpoint(*g).book.quest == MORNING);  // what the card promised
+  assert(Pair::star().x > 0);
+}
+
 // A board on the last release: its lobby id is one version behind, both ways.
 struct LastRelease final : lan::Radio {
-  static constexpr uint8_t NOW = party::game<party::Id::Dawn, 8>(), THEN = party::game<party::Id::Dawn, 7>();
+  static constexpr uint8_t NOW = party::game<party::Id::Dawn, 9>(), THEN = party::game<party::Id::Dawn, 8>();
   lan::Radio* in;
   int swapped = 0;
   explicit LastRelease(lan::Radio* r) : in(r) {}
@@ -771,7 +935,7 @@ static void apartUntilUpdated() {
   Pair p(false);
   LastRelease old(&p.right);
   p.ownRight.use(&old);
-  p.tick(18); p.tap(0, 50, 110); p.tap(1, 50, 110, 300);
+  p.begin(50, 50);
   p.both("dawn_pair");
   assert(old.swapped);
 }
@@ -803,7 +967,7 @@ static void riverSteps() {
   assert(strstr(body, "\"quest\":\"river\"") && strstr(body, "\"job\":\"steer\"") && strstr(body, "\"job\":\"water\""));
   assert(peak(body, "\"step\":") == BOARDS && peak(body, "\"tries\":") == 2 && peak(body, "\"secs\":") > 3);
   // Leaving half way through a board still says where.
-  p.tap(2, 36, 35); p.tap(2, 80, 125);
+  p.tap(2, 36, 35); p.tap(2, 58, 51);
   p.swapJobs();
   p.tick(25, 0, 80, 12); p.tick(25);
   assert(stepsIn(drain(q)));
@@ -813,7 +977,7 @@ static void riverSteps() {
 static void mineSteps() {
   telemetry::Queue& q = listening();
   Pair p(false);
-  p.goTrip(109, 76, "dawn_mine");
+  p.goTrip(102, 51, "dawn_mine");
   p.tap(2, 80, 100);
   p.prop(1, 56, 100, 36);
   drain(q);
@@ -921,6 +1085,11 @@ int main() {
   grove();
   scrolling();
   valley();
+  rebuiltFirst();
+  trueStar();
+  byStar();
+  calmAlone();
+  storyFirst();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();
   Pair story(false);

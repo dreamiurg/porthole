@@ -1,6 +1,6 @@
 # Dawn: two-player quests that explain themselves
 
-The spec for Dawn's quests. River trip and Mine are built to it. The map comes next, then the other quests once a
+The spec for Dawn's quests. River trip, Mine and the map are built to it. The other quests come next, once a
 pair has played these on two boards.
 
 ## Why
@@ -80,7 +80,7 @@ on the fox's the grass is lit and the tunnel is dark except for the mole's lamp.
    and comes back up onto the grass. Both players see it come back.
 
 So the mole's player knows how high and the fox's player knows where and has the boxes. The game gives neither of
-them words. "How big a gap?" and "Which box fits?" say what to look at, and the boxes give the pair something to
+them words. "How big a gap?", "Pal has boxes" and "Which box fits?" say what to look at, and the boxes give the pair something to
 count in whatever words they like.
 
 - Pile 1: one box lies on the grass. One action each.
@@ -92,15 +92,19 @@ Five repeats become three piles. The reward is the Mine bell, as today.
 
 ## The map
 
-- **The star gets a face.** It carries a small picture of who is waiting at the place it points to (the badger, the
-  beavers, the baker ...). The first time it shows, one line: "Someone needs you. Follow the star." When the pair
-  arrives, that character is standing there.
+- **The star has a face.** It carries a small picture of who is waiting at the place it points to. One tap on it
+  walks along the path to the next door or to that character; any other tap takes over.
+  The star holds still over the goal and does not turn with the path, except for whoever tilts. When the pair arrives, the
+  character is standing there under a small star.
+- **It has an order:** River trip until it has its gold rim, then Mine until it has one, then the bells, then the stag.
+  The beavers of River trip wait in Creek, so that the star has somewhere to lead.
 - **The quest list is pictures**, one per quest, with its name small underneath. A rung bell shows on its picture.
 - **A goal after six bells.** A rebuilt quest that the pair finishes earns a gold rim on its picture, once per save,
   merged at pairing like the bells. While a rebuilt quest has no gold rim, the star points to it, also when all six
   bells are rung and the stag is awake. When none is missing there is no star and the line reads "All done! Play any
   again."
-- The opening card after pairing has no countdown: it stays until tapped.
+- **The opening card says why the pair walks:** "Someone needs you. Follow the star." It has no countdown and stays
+  until both players have tapped it.
 
 ## What the game records
 

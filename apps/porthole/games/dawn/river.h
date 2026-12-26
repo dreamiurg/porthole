@@ -60,5 +60,7 @@ float hop(const River& r);          // a baby beaver jumping from the bank to th
 
 const char* riverView(const River& r, int me, int beat);
 const char* riverStory(const River& r, int me, Job last, int beat);
+void baby(int x, int foot, int beat);  // waving
+void beaverHome(int x, int foot, int beat);
 Job jobTouch(const Input& in, Job last);  // the card tapped just now
 }  // namespace dawn

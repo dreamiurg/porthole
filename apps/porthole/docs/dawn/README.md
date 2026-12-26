@@ -3,7 +3,8 @@
 ![Two travelers exploring the valley](pr.png)
 
 [Quests that explain themselves](quests.md) is the spec for the two-player
-quests. [River trip](river/README.md) and [Mine](mine/README.md) are built
+quests. [River trip](river/README.md), [Mine](mine/README.md) and
+[the map](map/README.md) are built
 to it.
 
 [Six bell quests](trips/README.md) covers choosing together, the five

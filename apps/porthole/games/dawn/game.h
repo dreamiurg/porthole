@@ -51,11 +51,21 @@ class Game final : public App {
   Save save_{};
   bool dirty_ = false, urgent_ = false, map_ = false;
   bool tale_ = false, trips_ = false;
+  bool read_ = false;  // has tapped the opening card
   uint16_t request_ = 0;
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
-  Cell waypoint() const;
+  bool following() const { return follow_ && follow_ == state_.epoch; }
+  void follow();
+  Cell stepTo(Point from, Point pal);
+  Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
+  bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
+  Cell waypoint(Point from) const;
+  struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
+  Star beacon() const;
+  static bool onButton(float x, float y, int room);
+  static Cell hang(float x, float y, Point fox, Point mole);
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
   enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, VOYAGE, MINING, GROVE, DAWN };
@@ -98,6 +108,8 @@ class Game final : public App {
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
+  bool pressed_ = false;  // this press has already chosen between the star and the ground
+  uint16_t follow_ = 0;  // the scene in which this player tapped the star and walks along the path
   uint8_t used_[2]{};
   int door_ = -1;
   uint32_t doorMs_ = 0, noticeMs_ = 0, started_ = 0, visit_ = 0, stretched_ = 0;
@@ -125,7 +137,9 @@ class Game final : public App {
   void show(Page page);
   void join(bool tilted);
   void disconnect();
+  void meet();
   void pair(const Input& in, uint32_t dt);
+  void together(const Input& in, uint32_t dt, const party::Member& other);
   void step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age);
   void receive(const party::Member& other);
   void calibrate(const Input& in);
@@ -152,6 +166,7 @@ class Game final : public App {
   void showTrial() const;
   const char* tripName() const;
   bool buttonTouch(const Input& in) const;
+  void head(const Input& in);
   void control(const Input& in, uint32_t dt);
   bool quest(uint32_t dt);
   void simulate(uint32_t dt);
@@ -171,6 +186,7 @@ class Game final : public App {
   void discover();
   void arrive(Zone z, int from);
   void change(Phase phase);
+  void settle(Phase next);
   void publish();
   void progress(const Book& before, uint32_t dt);
   void keepMarks();
@@ -193,15 +209,21 @@ class Game final : public App {
   void send();
   void drawPick() const;
   void drawPair() const;
+  void drawOpening() const;
   void drawPlay() const;
   void drawMap() const;
   void drawTale() const;
   void questLine() const;
   Point item(int i) const;
   const char* direction(char* text, int len) const;
+  void drawItem(int i, int x, int y) const;
+  void drawSpot(int i, int x, int y) const;
   void drawField() const;
   void drawGrove() const;
   void drawHeroes(Point view) const;
-  const char* nearby(Zone goal) const;
+  const char* waiting(Point p) const;
+  const char* nearby() const;
+  int stepsLeft(Point from) const;
+  const char* astray() const;
 };
 }  // namespace dawn

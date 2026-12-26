@@ -1,0 +1,317 @@
+What each pair said aloud, with the console clock in seconds. Every name is an invented persona.
+The clock moves only while a player acts, so the gaps are not real waiting times.
+
+
+First pair: Tess, 8, and Jun, 6
+13.3  Tess: I'm in Dawn! Press Tap!
+23.2  Jun: I pressed it! You press too!
+39.4  Tess: Come on, follow the beaver star!
+47.0  Jun: Come here fox! I'm up here!
+54.6  Tess: Star goes this way! Come to me!
+78.0  Jun: No, down here! The star is here!
+81.3  Tess: Come in the cave with me!
+95.5  Jun: I see a beaver! Over here!
+102.4 Tess: I do water! You drive the house!
+106.7 Jun: Okay! I drive the house!
+116.3 Jun: I'm stuck on sand! More water!
+117.3 Tess: Go go, the water is high!
+130.9 Jun: I got a baby one!
+137.7 Jun: Too high now! Make it go down!
+142.0 Tess: Down it goes! Drive under!
+162.9 Jun: Whee! Sand again! Water up!
+175.0 Jun: Now down! I bump the bridge!
+188.1 Jun: Three babies! Water up again!
+190.3 Tess: We got all three beavers!
+208.4 Jun: We did it! We got a bell!
+225.5 Jun: Badger star! Go up!
+234.1 Jun: The star keeps moving! Come up here!
+243.8 Tess: Come up, badger is this way!
+256.6 Tess: Look, a flying fish!
+260.4 Jun: Come on, I'm at the star!
+280.1 Tess: Up the bridge!
+291.9 Tess: Left now! Come on!
+298.2 Jun: I'm winning! Hurry up fox!
+308.7 Tess: Huh? The star jumped!
+314.1 Tess: Cave! Come in!
+330.5 Tess: Are we there yet?
+333.5 Jun: This is so far!
+348.1 Jun: The map has a star at the top!
+365.5 Jun: The star put me in a bush!
+376.3 Jun: Fox, this way! Come on!
+379.6 Tess: I'm ahead! Your turn, mole!
+398.8 Tess: The door! In here!
+399.8 Jun: A door! Behind the bell!
+409.0 Jun: Ooh, orange crystals!
+416.5 Tess: Up here, mole!
+442.7 Tess: Come up mole, it's still far.
+449.5 Jun: I'm up! Your turn, fox!
+467.0 Tess: I'm on the badger! Come here!
+481.4 Jun: I smash the rocks!
+490.7 Jun: The roof fell! It's a little gap!
+491.7 Tess: I dropped you a box!
+500.3 Tess: Two boxes or three? How big?
+501.3 Jun: Big one! Three boxes!
+514.3 Jun: Yay, it fits!
+520.4 Jun: We swapped! Now I got the boxes!
+532.6 Tess: Two boxes! It's a two gap!
+537.4 Jun: Two boxes coming down!
+549.8 Tess: Badger is free! Another bell!
+559.1 Jun: Bye badger! Two bells!
+
+
+Second pair: Nia, 7, and Theo, 6
+32.6  Theo: Come on! Go to the star!
+41.0  Nia: Wait for me! I want to be first!
+50.2  Nia: I'm first! Come here!
+55.8  Theo: Beaver is this way!
+69.1  Nia: Get in the door with me!
+73.4  Theo: Whoa, a tunnel! A chick!
+83.9  Theo: I found the beavers! Come here!
+92.8  Nia: I steer! You do water!
+97.1  Theo: I'm the house!
+104.4 Theo: Fine. But I'm the house next time!
+105.4 Nia: I picked it first! You do water.
+115.0 Theo: I made water! Go go go!
+125.3 Nia: I got a baby!
+133.9 Theo: Go under the bridge!
+152.5 Theo: Waterfall! Go down, get the baby!
+156.5 Nia: Make the water go up!
+176.3 Theo: It's up! Drive!
+180.3 Nia: Water down now! Bridge!
+201.9 Theo: It's down! Go under!
+208.9 Nia: All three babies! Yay!
+213.2 Theo: All three babies! Go!
+227.5 Nia: Up again! There's more sand!
+232.5 Theo: Keep going! Over the sand!
+252.3 Theo: Yay! Look, a bell!
+263.7 Nia: A badger! Follow me!
+270.8 Theo: Hurry up! Come to the badger!
+271.8 Nia: Fish? Where's the fish?
+276.9 Theo: No fish! Tap the star!
+283.4 Theo: Oh! There's a fish!
+285.7 Nia: I got fish two! One more!
+296.9 Theo: Fish two? How did you?
+301.2 Nia: I walked on it!
+312.4 Theo: Come round the tree!
+316.2 Theo: Door! Come in the door!
+319.8 Nia: Wait! The last fish!
+323.3 Theo: Fish! Get it! Then the door!
+344.3 Theo: Now it's over here? Silly star!
+366.0 Theo: What path? There's no path!
+367.0 Nia: The star keeps moving! Look at the map.
+376.5 Theo: It's up and that way!
+389.8 Nia: Come this way! You're pulling me!
+407.6 Nia: I see a door! Come here!
+412.9 Theo: There! That's his house!
+419.7 Theo: I'm in the door! You too!
+428.8 Theo: Ooh, a cave! Gold!
+429.8 Nia: The badger's this way!
+443.3 Theo: Up here! Follow me!
+458.1 Theo: Where IS he? The star keeps jumping!
+460.4 Nia: Ha, I'm in front! Come on!
+469.8 Theo: It's close! That way!
+496.6 Nia: The roof is falling! It's a little gap!
+501.9 Theo: I dropped a box! It held!
+505.9 Nia: No, go back! The hole's by me!
+518.5 Theo: Two boxes or three boxes?
+523.5 Nia: Three boxes! Next to the first one!
+532.8 Nia: THREE!
+542.1 Nia: Too far! Come back a bit!
+547.1 Theo: Yes! Keep digging!
+569.6 Nia: I have the boxes now! How many?
+574.6 Theo: Two boxes! Two! Next to me!
+579.6 Nia: One, two or three? I can't see!
+595.1 Theo: TWO! I said two!
+608.9 Nia: It holds! Get the badger!
+615.9 Theo: We saved him! Another bell!
+626.2 Nia: We did it! Another bell!
+631.5 Theo: Tap it! Let's go back!
+641.1 Theo: What's in the bell?
+
+
+Third pair: Ravi, 8, and Elsie, 5
+10.7  Ravi: Fox and mole! It's on the last page!
+14.3  Ravi: Press Tap! It's a bun with legs!
+16.6  Elsie: I'm in! I want the fox!
+24.9  Ravi: A beaver needs us! Follow the star!
+29.2  Elsie: A teddy in a star!
+34.2  Ravi: I'm the mole! Go right, to the star!
+41.8  Ravi: We're roped! Come this way, by me!
+45.3  Elsie: Wait for me, mole!
+49.6  Ravi: The star keeps moving! Where is it going?
+57.2  Ravi: You found a door! I'm coming!
+61.5  Elsie: I found a hole! Come here!
+66.8  Ravi: New place! There's a baby duck!
+71.1  Elsie: Beavers! Lots of beavers! Come mole!
+76.4  Ravi: Their house is floating away! Get the babies!
+80.7  Ravi: I'll steer the house! You do water!
+86.3  Elsie: I want the little house!
+90.3  Ravi: We can't both steer. Okay, I'll do water.
+94.6  Elsie: Okay. I do water.
+105.7 Ravi: Water's up! Go go go, steer the house!
+115.5 Elsie: My house is swimming!
+120.3 Ravi: You're over! Now get the baby!
+124.3 Elsie: Baby got in! Two more!
+127.8 Ravi: A bridge! I make the water go down!
+135.9 Ravi: Now you fit under! Go!
+144.2 Elsie: Under the bridge! Wheee!
+153.5 Ravi: Go down the waterfall! The top is blocked!
+161.0 Elsie: Wheee! I'm stuck on sand! More water!
+162.0 Ravi: Sand! Water up! Go!
+179.9 Elsie: Bonk! Bridge! Make water go down!
+185.7 Ravi: Water down! Go under, then I'll lift you!
+204.5 Ravi: It's low now! Steer!
+209.5 Elsie: All the babies! Sand again! Water up!
+215.3 Ravi: All three babies! Water up, go!
+241.6 Elsie: Mommy and daddy beaver!
+247.9 Ravi: Mum and Dad! Park it in the stripes!
+252.9 Elsie: Yay! Babies are home! A bell!
+263.7 Ravi: We got a bell! What's next?
+269.3 Elsie: Hello ducky! Star has a stripy face now.
+272.3 Ravi: Now a badger's on the star! Come on!
+276.6 Elsie: Mole, star is up here with me!
+288.2 Ravi: Come up here fox! The duck's on our rope!
+303.8 Ravi: Other way fox! Star's over here, left!
+312.8 Ravi: The star jumped again! I'm looking at the map.
+315.1 Elsie: I'm in a door again! Come mole!
+325.4 Ravi: Another door! Stay there, I'm coming!
+333.7 Ravi: The woods! Up and left now!
+344.8 Ravi: Come on fox, up by me!
+349.8 Elsie: Ooh, a bee!
+355.9 Ravi: Star says left! Look, a bee!
+363.2 Ravi: Huh? How did I get over here?
+371.8 Ravi: It said tap the star! Tap it too!
+378.4 Elsie: Silly star! It went that way now!
+385.4 Ravi: It's up now! Tap the star, fox!
+400.3 Elsie: It's a cave! Shiny rocks!
+403.3 Ravi: Whoa, a cave with crystals! Moles love caves!
+408.6 Elsie: Come to me, mole!
+422.2 Ravi: I'm right behind you!
+440.4 Ravi: Come up fox, then go right!
+455.0 Elsie: Oh no, stripy is stuck behind rocks!
+460.3 Ravi: Badger's stuck! We dig him out!
+469.6 Ravi: I dig! What do you do up there?
+473.2 Elsie: My box does nothing. Dig, mole!
+478.2 Ravi: The roof's cracking! You have boxes! Drop them!
+486.0 Ravi: Now try! There's a hole for a box!
+492.3 Elsie: Box coming down the hole!
+495.3 Ravi: It's a little gap! One box! On left!
+503.8 Ravi: Perfect! The box holds the roof! More digging!
+507.6 Elsie: Now I have two boxes and three boxes!
+512.6 Ravi: Big one! Three boxes tall, in the middle!
+517.6 Ravi: Three! The three boxes one!
+522.6 Elsie: Two boxes or three boxes?
+541.2 Ravi: It holds! One more pile, then badger!
+545.5 Elsie: Whee, I go down! My turn digging!
+550.8 Ravi: We swapped! I've got the boxes, you dig!
+561.7 Ravi: It's dark, I can't see! How many boxes?
+566.7 Elsie: Two! I need two boxes!
+571.7 Ravi: Count the gap for me!
+584.5 Ravi: Two boxes, coming down!
+588.0 Elsie: One, two! Two boxes!
+602.1 Ravi: It fits! Is badger out?
+607.1 Elsie: He's waving! Hi badger!
+612.1 Ravi: Badger's free! He's waving! Two bells!
+623.2 Elsie: Tap the bell, mole!
+628.2 Ravi: The bun's next! I'm looking at the bell.
+
+
+Fourth pair: Oscar, 8, and Mabel, 6
+14.6  Mabel: I'm in! Are you the fox?
+22.7  Mabel: It's a beaver! Tap it, tap it!
+26.7  Oscar: No, I'm the mole! Go to the star!
+32.3  Mabel: I'm the fox then! Come on!
+42.2  Oscar: Come on fox, tap the star!
+47.5  Mabel: Ooh, a baby chick!
+58.9  Mabel: Aww, a baby beaver! Come here!
+72.1  Mabel: Mole, come up here by the beavers!
+76.1  Oscar: Their house is floating away! Go!
+80.2  Mabel: Oh no, their little house!
+84.5  Oscar: I'm steering!
+87.0  Mabel: I want to drive the house!
+95.3  Mabel: Fine, I'll do water. Me next time!
+99.6  Oscar: I picked it first! You do water!
+112.2 Mabel: I made water! Go go go!
+124.0 Mabel: Get the baby! He's waving!
+129.0 Oscar: Got one!
+132.0 Mabel: We got a baby! Uh oh, bridge!
+155.9 Mabel: You did it! Next baby!
+167.7 Mabel: Whoa, waterfalls! Baby's down there!
+172.7 Oscar: Water up! I'm stuck on sand!
+178.8 Mabel: Water up! Go over the sand!
+195.8 Mabel: It's up! Go now!
+204.1 Oscar: Now down! There's a bridge!
+223.4 Oscar: Water down please!
+236.7 Mabel: Down down down! Duck, house!
+249.0 Oscar: Got all three! Water up again!
+254.3 Mabel: Three babies! Yay! Up up!
+271.9 Mabel: Mummy and daddy! Park it there!
+272.9 Oscar: Yes! Perfect parking!
+276.7 Oscar: Badger next! Up!
+288.3 Oscar: Come on fox!
+289.3 Mabel: A badger! He's stripy!
+295.8 Mabel: Fish? I got a fish?
+311.5 Mabel: Hurry up slowpoke mole!
+318.3 Oscar: You're the slowpoke!
+329.7 Mabel: Ooh, a cave! Sparkly!
+349.5 Mabel: Oh no, badger's behind the rocks!
+356.4 Oscar: Roof's cracking! You've got the boxes!
+360.2 Mabel: Box coming down the hole!
+365.0 Mabel: It holds! Dig, mole, dig!
+374.9 Oscar: Three boxes this time!
+375.9 Mabel: Two boxes or three? Can you see?
+384.2 Oscar: Three!
+389.0 Mabel: It fits! You're clever, mole!
+400.7 Mabel: Swap! My turn to dig!
+401.7 Oscar: We swapped! I've got boxes now!
+406.7 Mabel: Hi badger! I'm coming!
+410.0 Mabel: Two boxes! I need two!
+419.8 Mabel: One, two! Two boxes, mole!
+424.6 Oscar: It fits! Dig, dig!
+428.6 Mabel: Badger's free! We did it!
+441.4 Mabel: Come on, tap it! What's next?
+451.8 Mabel: Ooh, what's the bell do?
+
+
+Fifth pair: Lena, 9, and Kofi, 6
+14.6  Lena: I'm in! I pressed Tap.
+30.5  Kofi: Go to the beaver!
+38.7  Kofi: Come on! You're stuck to me!
+47.3  Kofi: I found a door! Come here!
+65.0  Lena: The beavers are here! Come over!
+74.4  Lena: I'll steer the house. You do water!
+79.2  Kofi: I'm the house!
+84.7  Kofi: Fine. Me house next time!
+89.0  Lena: Okay, you be the house. I'll do water.
+98.6  Kofi: Water's up! Go go go!
+112.5 Kofi: It's going! Get the baby!
+126.6 Kofi: Go under! Go!
+147.2 Kofi: Whoa, waterfall! Go down it!
+153.5 Lena: Down the waterfall! Then I need high water.
+164.3 Kofi: It's high! Go!
+176.6 Lena: Now make it low, for the bridge!
+183.4 Kofi: Water down! Go under!
+202.7 Lena: Under! Now high again, please!
+206.7 Kofi: Go! It's low now!
+212.7 Lena: There's sand! Make the water high!
+243.3 Kofi: All three! Go go!
+264.9 Lena: We did it! They're all home!
+279.0 Lena: Now a badger! It's up there.
+285.1 Kofi: Ooh, a stripy face! Come on!
+288.1 Lena: Up! Follow the badger star. Wrong way!
+307.7 Kofi: We got a fish?!
+321.6 Kofi: Hurry up, slowpoke!
+337.3 Lena: Your turn, I'm waiting for you!
+352.2 Kofi: A cave! Shiny!
+391.7 Kofi: The roof's falling! There's a little hole!
+397.0 Lena: I hold the roof up with boxes!
+401.0 Kofi: Yay! One box!
+411.1 Kofi: Three! Three boxes! It's big!
+412.1 Lena: How many boxes do you need? Two, three?
+424.4 Kofi: THREE!
+429.2 Lena: Yes! It fits!
+454.1 Kofi: I've got boxes! How many?
+457.9 Lena: Two! It's two boxes tall.
+475.2 Kofi: Two! Here it comes!
+504.8 Kofi: Yes! It fits!
+510.1 Lena: Badger's out! Two bells now!

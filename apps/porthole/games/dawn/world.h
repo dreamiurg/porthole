@@ -7,6 +7,7 @@ enum Zone : uint8_t {
   VILLAGE, WOODS, CREEK, RUINS, HEIGHTS, MINE, LAKE, ECHO, BAKERY, LOFT, LODGE, HOLLOW, ZONES
 };
 constexpr int SPOTS = 16;
+constexpr int BEAVERS = SPOTS;  // where the beavers wait, in Creek. Not a discovery, so no save bit.
 struct Cell {
   int x, y;
   constexpr int cx() const { return x * TILE + TILE / 2; }
@@ -24,6 +25,7 @@ struct World {
     return x < 0 || y < 0 || x >= width || y >= height ? '#' : map[y][x];
   }
   Cell door(Zone to) const;
+  Cell place(int spot) const { return spot == BEAVERS ? Cell{5, 20} : spots[spot]; }
 };
 const World& world(Zone zone);
 int nextHop(Zone from, Zone target);
