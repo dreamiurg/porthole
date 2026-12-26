@@ -185,7 +185,7 @@ const chapter = {};
     islands:['Find the whale and the colors of Dad’s sunrise.','Open map','atlantic'],
     ferry:['Try the view across the water in Horta.','Take ferry','ferry'],
     ashore:['You’re on the ferry to Horta.','Step ashore','@horta'],
-    camera:['Look for a white star on a whale’s tail.','Find a whale','@horta'],
+    camera:['Catch the sunrise from the striped balcony.','To Horta','@horta'],
     mural:['Paint your whale on the harbour wall.','To the wall','harbour'],
     window:['Take a sunrise photo under the striped awning.','Hotel balcony','balcony'],
     horta:['The hotel and the wall are in Horta, on Faial.','Find Horta','islands'],
@@ -277,7 +277,7 @@ const chapter = {};
       },
       tiles: {
         art:'alfama:1', portrait:'map', title:'Eugene',
-        body:has('tile') ? '“A white star! Dad wrote Pico. Let’s try Pico Island in the Azores. For Inês.”' : '',
+        body:has('tile') ? '“That white star marks her tail! Let’s look for her near Pico in the Azores.”' : '',
         options:has('tile') ? [['Fly to the Azores','atlantic'],['Dad’s diary','diary']] : [],
       },
       diary: {
@@ -329,7 +329,7 @@ const chapter = {};
     const [early,start] = detour(s);
     return {
       horta: {
-        art:'coast:0', title:'Horta · Faial', hint:has('mural')?'See our whale':has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Find the whale',
+        art:'coast:0', title:'Horta · Faial', hint:has('mural')?'See our whale':has('balcony')?'Visit the wall':needsWindow?'Find the balcony':'Catch the sunrise',
         body:!has('tile') ? early : has('mural') ? '“Our whale is still on the wall. Let’s have a look!”'
           : has('balcony') ? '“We’ve got the sunrise. Let’s paint our whale on the harbour wall.”'
           : needsWindow ? '“We still need the sunrise. Which balcony has stripes?”'
@@ -351,7 +351,7 @@ const chapter = {};
         art:s.lastShot==='boat' ? 'water:0' : 'water:1', portrait:'camera', title:'Eugene',
         body:needsWindow ? '“That’s our whale! Now we need the sunrise from the hotel. Remember the stripes?”'
           : has('mural') ? '“Another photo! Does her tail match the one we painted?”'
-          : '“We’ve got the sunrise! Let’s leave a little surprise for Inês and Dad on the harbour wall.”',
+          : '“One last gift for Dad. Let’s paint his whale on the harbour wall before we fly home!”',
         options:[needsWindow ? ['Hotel balcony','balcony'] : ['Visit the wall','harbour'],['Another view','@horta']],
       },
     };
@@ -398,7 +398,7 @@ const chapter = {};
       },
       north: {
         art:'travel:1', title:'Eugene · Back at the café',
-        body:'“A sailor saw our whale off Iceland last summer! Tonight I’m staying in Lisbon for one more tart.”',
+        body:'“Inês sent our mural photo to a sailor in Iceland. He wrote back! I’ll read it at breakfast.”',
         options:[['Visit the journal','journal'],['Explore Lisbon','@lisbon']],
       },
     };

@@ -16,10 +16,10 @@ const actions={
   falls:['Right bank','Set tripod','Left bank','Set tripod'],
   timer:['Timer','Eugene','Snap'],
   prints:['Lift photo 1','Log 15 July','Log 8 July','Lift photo 2','Log 15 July'],
-  flukes:['8 July','Stars match','15 July left tip','8 July'],
+  flukes:['8 July','Check match','15 July left tip','8 July'],
   pins:['Azores','Iceland','Save map'],
-  boat:['Two masts','High front','Find the boat','Middle boat','Board'],
-  tickets:['Duck punch','JÓN ticket','Star punch','GUEST ticket'],seats:['Seat 4','Seat 5','Jón'],
+  boat:['Two masts','High front','Find the boat','Middle boat','Our boat'],
+  tickets:['Duck punch','JÓN ticket','Star punch','GUEST ticket'],seats:['Seat 4','Seat 5','Window for Jón'],
   blows:['Left view','Watch','Wake','Right view','Watch','Wave','Middle view','Watch','Blow','Pass to Jón'],
   unknown:['Yes','Can’t tell yet'],group:['Tripod','Timer','Sól','Sól','Snap','Harbour'],send:['Friends','Send the card']
 };
@@ -138,6 +138,14 @@ try {
     await page.reload();
     await tap('Continue');
     assert.ok(await page.getByText('Everyone is home!').isVisible(),'the nest is still there after a break');
+    await page.waitForTimeout(2150);
+    await touch('touchStart',[146,406]);
+    await page.waitForTimeout(450);
+    assert.ok(await page.getByText('Everyone is home!').isVisible(),'a held Back postpones the turn');
+    await touch('touchEnd');
+    await control('Help the mother duck').waitFor({timeout:600});
+    await tap('Help the mother duck');
+    assert.ok(await page.getByText('Everyone is home!').isVisible());
     await page.waitForTimeout(450);
     await page.touchscreen.tap(240,410);
     await control('Read Sól’s message').waitFor({timeout:500});
@@ -166,7 +174,7 @@ try {
     layers.map(layer=>layer.getBoundingClientRect().toJSON()));
   const hint=page.getByText('Tap for full picture',{exact:true});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await tap('Begin');
+  await tap('Start Iceland');
   assert.ok(!await control('Look at the mail').isVisible());
   await hint.waitFor({state:'visible',timeout:3000});
   for(const [id,,,,next] of beats) {
@@ -183,10 +191,11 @@ try {
       assert.deepEqual(await frame(),before,id+' moves on reveal');
       await tap([240,340]);
       assert.ok(!await hint.isVisible());
+      if(id==='watch')await page.emulateMedia({reducedMotion:'no-preference'});
       await tap(next);
       if(id==='tart'){
         await tap([215,137]);
-        assert.ok(await control('Turn the card over').isVisible());
+        assert.ok(await control('Read Inês’s note').isVisible());
         await page.emulateMedia({reducedMotion:'reduce'});
       }
       if(id==='guess' || id==='retire' || id==='last'){  // A double tap turns one page.
@@ -227,6 +236,11 @@ try {
         await tap('Continue');
       }
     }
+    if(id==='quiet'){
+      assert.ok(await control('Look back at Jón').isVisible(),'a quick tap finishes the dive on screen');
+      await control('Sail home').waitFor({timeout:3000});
+      await page.emulateMedia({reducedMotion:'reduce'});
+    }
     if(id==='ducks')await duckNest();
     if(id==='towns'){  // Before Akureyri, Back opens the finished page, not "You've done this part".
       await tap('Back');
@@ -245,10 +259,12 @@ try {
       await tap('Continue');
     }
   }
-  await tap('Our photos');
+  await tap('Trip memories');
   await tap('View trio');
   await tap('Return to photos');
   await tap('Back');
+  assert.ok(await page.getByText('The End',{exact:true}).isVisible());
+  for(const key of ['Journal','Trip memories','Back'])await tap(key);
   await tap('Start over');
   await tap('Keep my trip');
   await tap('Continue');

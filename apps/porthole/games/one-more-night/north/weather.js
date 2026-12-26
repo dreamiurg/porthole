@@ -136,19 +136,24 @@ function watchBay({root,backdrop,button,win,cleanup}) {
       pixel(head+k*(23+u*height*.45-18*p),y-k*(height+7),1,2,'#ffefd294');
     }
   }
-  let frame=0;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame=still?45:0, finishing=false;
   function draw(){
     c.clearRect(0,0,240,240);
     const phase=(frame%158)/110;
     whale(phase+0.16,70,134,1);
     whale(phase,148,149,.69);
-    frame++;
+    if(finishing && frame>=116)return win();
+    frame+=finishing?10:1;
   }
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)frame=45;
-  else {
+  if(!still){
     const timer=setInterval(draw,55);
     cleanup(()=>clearInterval(timer));
   }
   draw();
-  button('Look back at Jón',240,398,222,68,win);
+  button('Look back at Jón',240,398,222,68,()=>{
+    if(finishing)return;
+    if(still || frame>=116)return win();
+    finishing=true;
+  });
 }

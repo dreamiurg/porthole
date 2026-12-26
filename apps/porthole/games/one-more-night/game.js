@@ -194,7 +194,7 @@
     title.setAttribute('aria-label','One More Night. The Wrong Island');
     node(title,'span','',pausedTrip?'Replay':'One More Night');
     title.append(titleLine('THE WRONG',false),titleLine('ISLAND',true));
-    action(hud,'Begin',()=>show(1),'center-action begin gold');
+    action(hud,pausedTrip?'Replay Portugal':'I · Portugal',()=>show(1),'center-action begin gold');
   }
   function choices(options) {
     const row=node(hud,'div','choices'+(options.length===1?' single':''));

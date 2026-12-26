@@ -63,10 +63,10 @@ const cameraScenes = {};
         path("M110 290h16v44h-16ZM78 306h12v8h12v8h10v12H98v-8H88v-8H78Z",brass) :
         page === 1 ? at(182,312,duck) + at(308,304,duck) : "") +
       rect(110,356,260,50,ink) + at(138,380,last ? duck : anchor) +
-      text(258,387,last ? "Duck patch" : "Red cap",cream));
+      text(258,387,last ? "Duck patch" : "Anchor cap",cream));
     crew.forEach((name,i) => button(["Left","Middle","Right"][i]+" sailor",118+122*i,254,116,152,()=>{
       if (name !== (last ? "Sól" : "Jón")) {
-        return say({Finn:"Finn baked bread at sea.",Jón:"Jón wore the red cap.",Sól:"She once made us wait for ducks."}[name],174);
+        return say({Finn:"Finn baked bread at sea.",Jón:"Jón wore the anchor cap.",Sól:"She once made us wait for ducks."}[name],174);
       }
       if (last) return win();
       state.page = page+1;
@@ -113,15 +113,15 @@ const cameraScenes = {};
         }
       },"clear");
     }
-    if (!cover) {
+    if (!cover && state.bank != null) {
       button("Set tripod",240,396,184,68,()=>{
         if (state.bank === 0) win();
-        else say(state.bank ? "Spray! Try the other bank." : "Pick a view first.",236);
+        else say("Spray! Try the other bank.",236);
       });
     }
     function instructions() {
       caption(cover ? "Album cover" : "The dry side",cover ? "Pick a photo for the front." :
-        ["A clear view! Set the tripod.","The spray clouds the lens."][state.bank] || "Where will the lens stay dry?");
+        ["A clear view! Set the tripod.","The spray clouds the lens."][state.bank] || "Tap the dry bank.");
     }
     instructions();
   };
@@ -139,7 +139,7 @@ const cameraScenes = {};
 
   function arrange(ui, shot) {
     const {state,svg,button,pic,say,redraw} = ui;
-    const {people,names,spots,photographer,ready} = shot;
+    const {people,names,spots,photographer,ready,spare} = shot;
     const order = [];
     function move(person) {
       if (!state.timer && person === photographer) return say(`${names[person]} has the camera.`,120);
@@ -169,8 +169,7 @@ const cameraScenes = {};
         button("Move "+names[front],x(i),198,100,108,()=>move(front),"clear");
       } else {
         button("Open spot "+(i+1),x(i),198,100,108,()=>{
-          if (!state.timer) return say(ready ? "Try the little clock." : "Set up the tripod first.",120);
-          const spare = spots.findIndex((spot,j)=>spots.indexOf(spot)!==j);
+          if (!state.timer) return say(ready ? "Tap the timer." : "Set up the tripod first.",120);
           spots[spare] = i;
           state.spots = spots;
           redraw();
@@ -180,18 +179,39 @@ const cameraScenes = {};
     const hidden = people.filter(person=>!order.includes(person));
     for (let i=0; i<people.length; i++) {
       const person = order[i] || hidden.shift();
-      button(names[person],x(i),310,108,66,()=>move(person),"navy");
+      const key = button(names[person],x(i),310,108,66,()=>move(person),"navy");
+      if (!order[i]) key.textContent = names[person] + (person===photographer && !state.timer ? "\ncamera" : "\nhidden");
     }
   }
 
-  function photoHint(group, ready, timer, spots, overlap) {
-    if (!ready) return "Set up the tripod.";
-    if (!timer) return "Try the little clock.";
-    if (overlap) return "Tap a name to move a face.";
+  function photoHint(group, ready, timer, spots, mover) {
+    if (!ready) return "Tap the tripod.";
+    if (!timer) return "Tap the timer.";
+    if (mover) return `Tap ? to move ${mover}.`;
     if (spots[group ? 0 : 1] !== 0) return "Put Eugene on the left.";
     if (group && spots[2] !== 1) return "Put Sól in the middle.";
     return "";
   }
+
+  const clock = `<circle r="23" fill="${cream}" stroke="${brass}" stroke-width="4"/>` +
+    path("M-2 -16h4v14h12v6h-16Z",ink) + rect(-8,-30,16,6,gold);
+
+  // The same little dial the player will use on the next screen.
+  const leg = rect(-11,0,22,260,ink) + rect(-6,0,12,260,brass) + rect(-6,0,4,260,gold) +
+    rect(-14,88,28,24,ink) + rect(-10,92,20,8,sea) + rect(-10,92,6,8,mint);
+  const lens = (r,c) => `<circle cx="236" cy="190" r="${r}" fill="${c}"/>`;
+  cameraScenes.timer = [-26,0,26].map(angle=>`<g transform="translate(240 264) rotate(${angle})">${leg}</g>`).join("") +
+    rect(208,232,64,46,ink) + rect(214,249,52,14,sea) + rect(214,249,8,14,mint) +
+    rect(144,106,44,16,ink) + rect(150,110,32,10,red) +
+    rect(120,118,240,128,ink) + rect(126,124,228,34,cream) + rect(126,151,228,7,brass) +
+    rect(126,164,228,69,sea) + rect(126,233,228,7,cream) +
+    rect(136,130,44,16,ink) + rect(140,134,36,8,mint) + rect(140,134,10,8,"#fff") +
+    rect(140,174,32,46,ink) + rect(146,178,6,36,sea) + rect(158,178,6,36,sea) +
+    rect(319,181,16,16,ink) + rect(323,185,8,8,red) +
+    lens(54,ink) + lens(48,brass) + lens(43,cream) + lens(38,ink) + lens(30,sea) + lens(21,ink) +
+    rect(216,168,14,14,mint) + rect(219,168,11,8,"#fff") + rect(232,182,6,6,cream) +
+    rect(244,204,10,6,mint) + rect(254,196,6,8,mint) +
+    at(322,136,'<circle r="34" fill="#102139"/>'+clock);
 
   cameraScenes.camera = function(ui, group) {
     const {state, svg, button, caption, redraw, win, pic} = ui;
@@ -201,8 +221,8 @@ const cameraScenes = {};
     const photographer = people.at(-1);
     const spots = state.spots || (group ? [0,2,2] : [1,1]);
     const ready = !group || state.tripod;
-    const overlap = new Set(spots).size < spots.length;
-    const hint = photoHint(group, ready, state.timer, spots, overlap);
+    const spare = spots.findIndex((spot,j)=>spots.indexOf(spot)!==j);
+    const hint = photoHint(group, ready, state.timer, spots, names[people[spare]]);
 
     svg(rect(0,0,480,480,ink) + rect(0,112,480,340,brass) + rect(0,118,480,324,gold) +
       rect(0,122,480,312,sea) + rect(0,130,480,296,ink) + rect(0,354,480,6,brass));
@@ -214,9 +234,7 @@ const cameraScenes = {};
     pic(group ? "port" : "falls",240,198,380,136);
     svg(path("M110 142h28v6h-22v22h-6ZM370 142h-28v6h22v22h6ZM110 252h28v-6h-22v-22h-6ZM370 252h-28v-6h22v-22h6Z",cream));
 
-    arrange(ui, {people, names, spots, photographer, ready});
-    const clock = `<circle r="23" fill="${cream}" stroke="${brass}" stroke-width="4"/>` +
-      path("M-2 -16h4v14h12v6h-16Z",ink) + rect(-8,-30,16,6,gold);
+    arrange(ui, {people, names, spots, photographer, ready, spare});
     function dial(label,cx,icon,on,action) {
       svg(at(cx,398,rect(-38,-34,76,68,on ? mint : brass) + rect(-34,-30,68,60,sea) + icon +
         (on ? path("M16 12h6v6h4v-6h4v-6h6v10h-4v6h-4v4h-8v-4h-4Z",mint) : "")));
@@ -234,12 +252,12 @@ const cameraScenes = {};
     });
     button("Snap",240,398,102,68,()=>{
       if (!ready || !state.timer) return say(`${names[photographer]} is missing! ${!ready ? "Try the tripod." : "Try the clock."}`);
-      if (hint) return say(hint);
+      if (hint) return say(spare>=0 ? "Fill the empty spot." : "Tap a name to swap right.");
       if (!group) return win();
       state.printed = true;
       redraw();
     });
-    caption(group ? "One for Jón" : "A photo for two",hint || "Everyone fits! Take the photo.");
+    caption(group ? "Eugene, Sól, Jón" : "Eugene, Jón",hint || "Everyone fits! Take the photo.");
   };
 
 }

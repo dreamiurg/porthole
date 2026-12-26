@@ -521,6 +521,7 @@ enum class Card : uint16_t {
   N_last_pair,
   N_last_whales,
   N_retry,
+  N_party_port,
   Count
 };
 enum class Command : uint8_t {
@@ -600,7 +601,7 @@ enum class Command : uint8_t {
   Choice9,
   Count
 };
-constexpr uint32_t LAYOUT = 2534169352u;
+constexpr uint32_t LAYOUT = 529488638u;
 inline constexpr const char* LEADS[] = {"intro","letter","favor","home","workshop","lisbon","islands","ferry","ashore","camera","window","mural","horta","return","report","finished","ashore","finished"};
 inline constexpr const char* SCENES[] = {"arrival","letter","favor","lisbon","cafe","tram","studio","photo","diary","pieces","tiles","globe","atlantic","islands","madalena","deckhand","ferry","horta","boat","balcony","caught","harbour","paint","report","rethink","compare","ending","gift","north","menu","journal","pattern","keepsake","postcard","reset"};
 }

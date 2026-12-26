@@ -8,6 +8,8 @@ keeps its Portugal bookmark. The new save appends a separate bookmark, puzzle
 progress and album choices for Iceland. Starting over affects one chapter.
 In Iceland open the journal and choose Title screen to go back to Portugal.
 
+See the [two-chapter playtest](first-play/review.md) for the routes, screenshots and save check.
+
 ## Standalone browser playtest
 
 From
