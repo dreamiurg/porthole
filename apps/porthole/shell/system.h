@@ -28,6 +28,7 @@ struct UpdStatus {
   uint8_t pct = 0;              // UP_DOWNLOADING only, 0..100
   char available[16] = {0};     // newest version seen on the channel, "" if never checked
   uint32_t lastCheck = 0;       // local epoch seconds of the last attempt, 0 = never
+  bool restarting = false;      // restart() was asked for and waits for the radio
 };
 
 struct Home { double lat = 0, lon = 0; char name[96] = {0}; };   // name: the place as the geocoder calls it, ASCII
@@ -99,7 +100,8 @@ class System {
   virtual void info(SysInfo& out) = 0;
   virtual UpdStatus status() = 0;
   virtual void checkNow() = 0;              // forced check + download in the background, ignoring once-a-day; returns at once
-  virtual void restart() = 0;               // reboot; starts a READY update
+  virtual void restart() = 0;               // reboot once the radio is free (seconds); starts a READY update
+  virtual void cancelRestart() {}           // a restart() still waiting is off; the update stays READY
   virtual Channel channel() = 0;
   // Persisted; takes effect at the next check. Implementations clear `available` and return to UP_IDLE (unless busy
   // or READY): the old channel's result says nothing about the new one.

@@ -79,6 +79,9 @@ std::atomic<bool> g_busy{false};   // a check task exists
 std::atomic<bool> g_dark{false};   // idle dimming wants the screen off (daily-check gate)
 std::atomic<bool> g_forced{false}; // Check now continues even when touch or motion requests a lit screen
 UpdateGate g_screen;
+RestartGate g_restart;
+bool restarting() { return g_restart.pending(); }   // a Stop for the jobs
+bool takeRadio() { return !restarting() && !g_busy.exchange(true); }   // main loop: true and the caller's job may start
 std::atomic<bool> g_woke{false};   // the screen came on mid-download: stopped, to resume in the next dark spell
 portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 shell::ClockStatus g_clock;
@@ -351,8 +354,8 @@ void syncConnected(Stop stopped = nullptr) {
 
 void clockJob() {
   Wifi w;
-  if (!loadWifi(w) || !joinWifi(w)) clockState(shell::TIME_NO_WIFI);
-  else syncConnected();
+  if (!loadWifi(w) || !joinWifi(w, restarting)) clockState(shell::TIME_NO_WIFI);
+  else syncConnected(restarting);
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
 }
@@ -425,8 +428,8 @@ void scan() {
   g_scanCount = count;   // last: it hands g_found to the main loop
 }
 void test() {
-  const bool ok = joinWifi(g_try);   // logs the network, never the password
-  if (ok) syncConnected();
+  const bool ok = joinWifi(g_try, restarting);   // logs the network, never the password
+  if (ok) syncConnected(restarting);
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
   memset(g_try.pass, 0, sizeof g_try.pass);
@@ -437,7 +440,7 @@ void test() {
 // ipapi.co/timezone/ returns one plain IANA identifier. No live development probe is required or performed.
 bool fetchZone(char (&out)[64]) {
   Https c; c.http10 = true;
-  if (c.get("https://ipapi.co/timezone/") != 200) return false;
+  if (c.get("https://ipapi.co/timezone/", restarting) != 200) return false;
   const int length = c.http.getSize();
   if (length <= 0 || length >= 64) return false;
   char body[64] = {};
@@ -446,8 +449,8 @@ bool fetchZone(char (&out)[64]) {
 }
 void zoneJob() {
   Wifi w; char zone[64] = {};
-  const bool joined = loadWifi(w) && joinWifi(w);
-  if (joined) syncConnected();   // establish UTC before the first HTTPS certificate validation after boot
+  const bool joined = loadWifi(w) && joinWifi(w, restarting);
+  if (joined) syncConnected(restarting);   // establish UTC before the first HTTPS certificate validation after boot
   const bool ok = joined && fetchZone(zone);
   wifiOff();
   portENTER_CRITICAL(&g_mux);
@@ -551,7 +554,7 @@ bool geocode(const char* address, shell::Home& out) {
   urlEncode(address, url);
   Https c;
   c.http10 = true;
-  if (c.get(url.c_str()) != 200) return false;
+  if (c.get(url.c_str(), restarting) != 200) return false;
   JsonDocument filter(&g_psram), doc(&g_psram);
   filter[0]["lat"] = filter[0]["lon"] = true;
   for (const char* k : {"city", "town", "village", "hamlet", "suburb", "state", "country"}) filter[0]["address"][k] = true;
@@ -566,8 +569,8 @@ bool geocode(const char* address, shell::Home& out) {
 }
 void lookup() {
   Wifi w;
-  const bool joined = loadWifi(w) && joinWifi(w);
-  if (joined) syncConnected();
+  const bool joined = loadWifi(w) && joinWifi(w, restarting);
+  if (joined) syncConnected(restarting);
   const bool ok = joined && geocode(g_addr, g_looked);
   wifiOff();
   memset(g_addr, 0, sizeof g_addr);
@@ -943,7 +946,7 @@ void pokeNearby() {
   const uint32_t ms = millis();
   if (ms - g_nearTry < 1000) return;
   g_nearTry = ms;
-  if (g_busy.exchange(true)) return;
+  if (!takeRadio()) return;
   g_nearRun = true;
   if (!spawn(J_NEARBY)) g_nearRun = false;
 }
@@ -954,7 +957,7 @@ void pokeRadar() {
   const uint32_t ms = millis();
   if (ms - g_airTry < 1000) return;
   g_airTry = ms;
-  if (g_busy.exchange(true)) return;
+  if (!takeRadio()) return;
   g_airLat = g_home.lat;
   g_airLon = g_home.lon;
   g_airRun = true;
@@ -962,7 +965,7 @@ void pokeRadar() {
 }
 
 bool startCheck(shell::Channel ch, bool forced) {   // false: dropped
-  if (g_busy.exchange(true)) return false;   // a check, a scan or a test is running
+  if (!takeRadio()) return false;   // a check, a scan or a test is running
   // Downloaded already: a second run would rewrite the slot that is set to boot, and a failure would leave it broken.
   portENTER_CRITICAL(&g_mux); bool ready = g_st.state == shell::UP_READY; portEXIT_CRITICAL(&g_mux);
   if (ready) { g_busy = false; return false; }
@@ -1099,7 +1102,7 @@ int telemPost() {
 }
 void telemJob() {
   Wifi w; int code = -1;
-  if (loadWifi(w) && joinWifi(w)) { syncConnected(); code = telemPost(); }
+  if (loadWifi(w) && joinWifi(w, restarting)) { syncConnected(restarting); if (!restarting()) code = telemPost(); }
   wifiOff();
   if (code < 200 || code > 299) Serial.printf("[net] telemetry send -> %d\n", code);
   // 400, 413, 422: this body will never be taken; anything else (no wifi, a 5xx, a bad key) is tried again later.
@@ -1136,7 +1139,7 @@ void telemetryTick(uint32_t ms) {
   if (!g_toldBoot) tellBoot();
   takeTelemetryResult(ms);
   if ((int32_t)(ms - g_nextSave) >= 0) { g_nextSave = ms + TELEM_SAVE_MS; g_tq.save(); }
-  if (!telemetryDue(ms) || g_busy.exchange(true)) return;
+  if (!telemetryDue(ms) || !takeRadio()) return;
   g_nextTelem = ms + TELEM_MS;
   g_tlen = g_tq.batch(g_tbody, TELEM_BODY, &g_ttaken);
   if (!g_tlen) { g_tq.drop(1); g_busy = false; return; }   // an event too big for any body: never sendable
@@ -1241,7 +1244,7 @@ void pokeSpools() {
   const uint32_t ms = millis();
   if (ms - g_spTry < 1000) return;
   g_spTry = ms;
-  if (g_busy.exchange(true)) return;
+  if (!takeRadio()) return;
   g_spRun = true;
   if (!spawn(J_SPOOLS)) g_spRun = false;
 }
@@ -1249,7 +1252,7 @@ void pokeSpools() {
 }  // namespace
 
 bool startIsland() {
-  if (g_dark || g_busy.exchange(true)) return false;
+  if (g_dark || !takeRadio()) return false;
   if (!spawn(J_ISLAND)) island::download::state = island::Media::Wifi;
   return true;
 }
@@ -1316,7 +1319,7 @@ void Updater::tick(uint32_t ms) {
 }
 // Until today's check has been tried: a refused start (an update already waiting, no RAM) must not keep the board up.
 void Updater::saveTelemetry() { g_tq.save(); }
-bool Updater::busy() { return g_busy || (checkDue() && g_triedDay != today()); }
+bool Updater::busy() { return g_busy || restarting() || (checkDue() && g_triedDay != today()); }
 
 // "No wifi" or "Check failed" was about the network before: idle again, as setChannel does. Only those resting states:
 // never a run going (CHECKING, DOWNLOADING) or an update waiting (READY).
@@ -1337,7 +1340,7 @@ shell::ClockStatus Updater::clockStatus() {
 }
 
 bool Updater::syncClock() {
-  if (g_busy.exchange(true)) return false;
+  if (!takeRadio()) return false;
   if (!g_ssid[0]) { clockState(shell::TIME_NO_WIFI); g_busy = false; return true; }
   clockState(shell::TIME_SYNCING);
   if (!spawn(J_CLOCK)) clockState(shell::TIME_FAILED);
@@ -1379,7 +1382,7 @@ bool Updater::storeTimeZone(const char* iana, bool automatic, bool detected) {
 }
 
 bool Updater::detectTimeZone() {
-  if (!g_clock.automaticZone || g_busy.exchange(true)) return false;
+  if (!g_clock.automaticZone || !takeRadio()) return false;
   if (!invalidateDetectedZone()) {
     g_zoneNeeded = false;   // failed storage must wait for a later NTP event or explicit Detect, never retry each frame
     g_zoneRetry.completed(g_clockSequence.load());
@@ -1449,6 +1452,7 @@ shell::UpdStatus Updater::status() {
   portENTER_CRITICAL(&g_mux);
   shell::UpdStatus s = g_st;
   portEXIT_CRITICAL(&g_mux);
+  s.restarting = g_restart.pending();
   return s;
 }
 
@@ -1457,7 +1461,7 @@ bool Updater::tryCheckNow() { return startCheck(channel(), true); }
 
 // Without memory for the task a scan finds nothing and a test fails: the menu says so instead of waiting on it.
 bool Updater::startScan() {
-  if (g_busy.exchange(true)) return false;
+  if (!takeRadio()) return false;
   g_scanCount = -1;
   if (!spawn(J_SCAN)) g_scanCount = 0;
   return true;
@@ -1470,7 +1474,7 @@ int Updater::scanResult(shell::Network* out, int max) {
   return k;
 }
 bool Updater::startTest(const char* ssid, const char* pass) {
-  if (g_busy.exchange(true)) return false;
+  if (!takeRadio()) return false;
   snprintf(g_try.ssid, sizeof g_try.ssid, "%s", ssid);
   snprintf(g_try.pass, sizeof g_try.pass, "%s", pass);
   g_tested = -1;
@@ -1488,7 +1492,13 @@ void Updater::progressReady(bool ok) { g_screen.acknowledge(ok); }
 void Updater::cancelCheck() { g_screen.cancel(); }
 bool Updater::cancelling() { return g_screen.cancelled(); }
 bool Updater::committing() { return g_screen.committing(); }
-void Updater::restart() { Serial.flush(); ESP.restart(); }   // the console's TX ring drained first
+void Updater::restart() { g_restart.ask(millis()); }   // main.cpp does it, once restartDue()
+void Updater::cancelRestart() { g_restart.cancel(); }
+bool Updater::restartDue(uint32_t ms) {
+  if (!g_restart.due(g_busy, ms)) return false;
+  takeTelemetryResult(ms);   // a send that just ended: its events are not sent again after the boot
+  return true;
+}
 
 shell::Channel Updater::channel() { return g_chan; }
 // The last result was for the old channel: forget it, unless a run is going or an update is already waiting.
@@ -1519,7 +1529,7 @@ bool Updater::saveHome(const shell::Home& h) {
   return true;
 }
 bool Updater::startLookup(const char* address) {
-  if (g_busy.exchange(true)) return false;
+  if (!takeRadio()) return false;
   snprintf(g_addr, sizeof g_addr, "%s", address);
   g_lookState = -1;
   if (!spawn(J_LOOK)) { memset(g_addr, 0, sizeof g_addr); g_lookState = 0; }

@@ -770,11 +770,14 @@ static bool radioBusy(System& s) {
 }
 void Shell::updateSysUpd() {
   upd_ = sys_->status();
-  if (ui::back(in_)) { go(SH_SYS_INFO); return; }
+  if (ui::back(in_)) {   // not now: a restart that still waits must not cut a game opened next
+    sys_->cancelRestart();
+    go(SH_SYS_INFO); return;
+  }
   for (int c = 0; c < 2 && !chanLocked(upd_.state); c++)
     if (tapped(in_, chanSeg(c)) && c != sys_->channel()) sys_->setChannel((Channel)c);
   const bool ready = upd_.state == UP_READY;   // Restart now needs no radio; Check now waits for a scan or test to end
-  if (busy(upd_.state) || (!ready && radioBusy(*sys_)) || !tapped(in_, SYS_BTN)) return;
+  if (upd_.restarting || busy(upd_.state) || (!ready && radioBusy(*sys_)) || !tapped(in_, SYS_BTN)) return;
   if (ready) sys_->restart(); else sys_->checkNow();
   upd_ = sys_->status();
 }
@@ -784,7 +787,8 @@ static void statusLine(char* out, size_t n, const UpdStatus& u, const char* runn
   static const char* const STATE[] = {"Not checked yet", "No wifi", "Checking...", "Up to date", "", "New version ready", "Check failed"};
   static_assert(sizeof STATE / sizeof STATE[0] == UP_COUNT, "one label per UpdState");
   int v[3];
-  if (u.state == UP_DOWNLOADING) snprintf(out, n, "Downloading %u%%", (unsigned)u.pct);
+  if (u.restarting) snprintf(out, n, "Restarting in a moment");
+  else if (u.state == UP_DOWNLOADING) snprintf(out, n, "Downloading %u%%", (unsigned)u.pct);
   else if ((u.state == UP_IDLE || u.state == UP_CURRENT) && !parseVersion(releaseBase(running), v)) snprintf(out, n, "Dev build: no updates");
   else if (u.state == UP_IDLE && u.lastCheck) snprintf(out, n, "Checks once a day");   // a dev build never does
   else snprintf(out, n, "%s", (size_t)u.state < sizeof STATE / sizeof STATE[0] ? STATE[u.state] : "");
@@ -805,7 +809,7 @@ void Shell::drawSysUpd() {
   char st[24]; statusLine(st, sizeof st, upd_, info_.version);
   const bool radio = !busy(upd_.state) && upd_.state != UP_READY && radioBusy(*sys_);
   stextC(80, 87, radio ? "Wifi setup busy" : st, C_YELLOW);
-  if (!radio) drawSysAction();
+  if (!radio && !upd_.restarting) drawSysAction();
   sback();
 }
 void Shell::drawSysAction() {   // the bar while downloading, else the button that fits the state

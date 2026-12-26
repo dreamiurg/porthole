@@ -424,6 +424,15 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery(line, w);
 }
 
+// The radio's jobs, or Restart now once none runs.
+static void radioTick(uint32_t ms) {
+  if (!g_sys.restartDue(ms)) { g_sys.tick(ms); return; }
+  g_shell.suspend();
+  g_sys.saveTelemetry();
+  Serial.flush();   // the console's TX ring drained first
+  ESP.restart();
+}
+
 // The top strip's sleep hold, let go: dark at once, and asleep this pass when sleepWhenIdle may (not while the radio is
 // busy). The finger is already up.
 static void sleepWhenAsked(uint32_t ms) {
@@ -818,7 +827,7 @@ void loop() {
   board::buzzer(g_shell.soundOn(ms));
   dimWhenIdle(light, progress);
   board::stage(crumb::ST_RADIO);
-  g_sys.tick(ms);
+  radioTick(ms);
   board::stage(crumb::ST_SERIAL);
   serialCommands();
   kiwiTick();
