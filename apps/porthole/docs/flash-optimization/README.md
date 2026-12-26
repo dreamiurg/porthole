@@ -8,6 +8,7 @@ keeps every pixel: the strict simulator comparison (`make same`) found every fra
 | Step | Image before | Image after | Won |
 | --- | ---: | ---: | ---: |
 | Toy Town's rooms, people, things and dolls | 7,717,504 | 7,434,976 | 282,528 |
+| Pets Club's book covers | 7,434,976 | 7,260,624 | 174,352 |
 
 **How.** The pictures were palette indices, six bits each, straight in flash. Now each is a zlib stream of one byte a
 pixel (`packed565::Packed`), which packs smaller than the six-bit form did. `packed565::Kept` unpacks a picture at its
@@ -17,6 +18,10 @@ shift bits out of flash.
 **What it costs.** The first draw of each picture pays for unpacking it once per visit. Toy Town holds at most 0.75 MB
 of PSRAM, after a visit that shows everything, and gives it back on the way out. Internal RAM grows by the 328 bytes
 that remember what is unpacked.
+
+Pets Club shows one book picture at a time, so its covers and its story pictures share one `Kept`: a cover is unpacked
+when the shelf stops at it (2 KB). The story pictures used to sit in a static 6 KB buffer of internal RAM; that memory
+is now free for a wireless update.
 
 **How to find the next one.** Build the firmware, then compare each symbol's size with its zlib size: `nm -S` on the
 ELF gives the addresses. A game with hundreds of small sprites hides from that list, so also try all its sprites as

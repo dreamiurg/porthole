@@ -39,7 +39,7 @@ class Game final : public App {
   const char* sideStore() const override { return parrot::STORE; }   // the parrot, in the second store (parrot.h)
   bool takeSide(const void** data, size_t* len, bool allowed) override;   // the parrot's record, in nvs2
   bool wantsHome() override { bool w = wantsHome_; wantsHome_ = false; return w; }
-  void leave() override { if (haveSave_) markDirty(); sound_ = SND_NONE; }
+  void leave() override;
   const char* screenName() const override;
   Surface surface() const override { return screen_ == SC_UK || ukBook() ? SURFACE_RGB565 : SURFACE_INDEXED; }   // Andika over the frame
   void debugBookPrint();   // the shelf and the open book, for debugPrint
