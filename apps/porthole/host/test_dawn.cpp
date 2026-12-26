@@ -826,6 +826,15 @@ static void riverRules() {
   assert(voyage(4, "2").arrived() && voyage(4, "2").kits() == 3);
 }
 
+// The player who steers is asked for a tap only when it is their turn.
+static void riverWords() {
+  const auto asked = [](int board, const char* route) { return !strcmp(riverView(voyage(board, route), 0, 300), "Tap the river"); };
+  assert(asked(1, "") && !asked(1, "2") && asked(1, "W"));
+  assert(!asked(2, "") && asked(2, "W"));
+  assert(!asked(3, "4") && asked(3, "4W") && !asked(3, "4W5") && asked(3, "4W5W"));
+  assert(asked(3, "2") && !asked(3, "23") && asked(3, "23W"));  // the closed way needs a try at either water
+}
+
 static void riverTaps() {
   // A tap on the sand or the bridge itself is a try too.
   for (int board = 1; board <= 3; ++board) {
@@ -1072,6 +1081,7 @@ int main() {
   mineRules();
   mineJobs();
   riverRules();
+  riverWords();
   riverTaps();
   riverTurns();
   riverMarks();
