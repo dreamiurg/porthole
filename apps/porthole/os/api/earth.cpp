@@ -362,6 +362,11 @@ struct Earth::Map {
     return edge && rim ? edge : lit[*p];
   }
 
+  bool litIn(int x, int y, const uint8_t* lit) const {   // any of four cells
+    const uint8_t* p = ids + offset(x, y);
+    return lit && (lit[p[0]] | lit[p[1]] | lit[p[2]] | lit[p[3]]);
+  }
+
   // Only the cells that differ from this buffer's, and those in a tile this frame has already touched.
   void drawRow(int y, const uint8_t* lit, uint8_t edge) {
     const uint32_t touched = ground::touched(y * 2 / ground::TILE);
@@ -369,7 +374,7 @@ struct Earth::Map {
     Word* dst = reinterpret_cast<Word*>(gfx565::fb + y * 2 * gfx565::W);
     for (int x = 0; x < SIDE; x += 4) {
       const bool all = touched >> (x * 2 / ground::TILE) & 1;
-      if (!all && !lit && *reinterpret_cast<const Word*>(&paint[y][x]) == *reinterpret_cast<const Word*>(was + x)) continue;
+      if (!all && !litIn(x, y, lit) && *reinterpret_cast<const Word*>(&paint[y][x]) == *reinterpret_cast<const Word*>(was + x)) continue;
       for (int i = x; i < x + 4; ++i) {
         const uint8_t shade = shadeOf(i, y, lit, edge);
         if (shade == NONE || (!all && shade == was[i])) continue;
