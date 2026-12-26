@@ -41,7 +41,7 @@ class Game final : public App {
   void spin(uint32_t ms);
   void goBack();
   bool onCard() const;               // of a fact, or the page behind it
-  bool back(uint32_t ms);            // the sign at the top: true when it was tapped
+  bool back(uint32_t ms, const Input& raw);   // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
   void say(const char* text);

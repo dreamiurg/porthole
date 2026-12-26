@@ -791,9 +791,12 @@ static void pressTwice(Kid& k) {   // a slow second press on what opened or clos
       hold(at.x, at.y); k.wait(520); hold(at.x, at.y); k.wait(900); CHECK(k.at(card));
       k.whole();
     }
-    k.tap(view::BEFORE); k.wait(900);
-    for (int i = 0; i < 5; i++) { hold(80, 12); k.wait(520); CHECK(k.at(card)); }   // however often
-    k.wait(300); hold(80, 12); k.wait(520); CHECK(k.at(book ? "where_page" : "where_menu"));   // later it is a way out again
+    for (uint32_t pause : {240, 320, 400, 520}) {   // however often
+      k.tap(view::BEFORE); k.wait(900); CHECK(k.at("where_more"));
+      for (int i = 0; i < 5; i++) { hold(80, 12); k.wait(pause); CHECK(k.at(card)); }
+      k.wait(900); k.whole();
+    }
+    hold(80, 12); k.wait(520); CHECK(k.at(book ? "where_page" : "where_menu"));   // later it is a way out again
     k.g.leave();
   }
 }

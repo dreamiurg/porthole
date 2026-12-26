@@ -273,7 +273,8 @@ Then the same player raced through a round as a child who opens nothing extra: M
 A slow second press on the page's arrow landed on the card's own arrow and left the round. A first version guarded only
 the card that comes back. A player of 8, who presses everything twice, then opened More and shut it unread, and left the
 round with a third press. Now a card or page that a press brought up takes no other press for 0.7 s, and on its arrow
-each hurried press starts that wait again. A card that comes up by itself takes a press at once.
+each hurried press starts that wait again. The same player's next go found that presses in the first 0.45 s, which every
+game drops, did not start it again, so a third press still left. Now they do.
 
 Left for later: two hurried presses on the arrow of the card itself leave the game, not only the round. Making every arrow
 wait was tried and dropped: a player who steps back at a steady pace got stuck.

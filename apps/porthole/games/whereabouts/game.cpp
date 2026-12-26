@@ -111,19 +111,20 @@ void Game::show(Screen s) {
   if (onCard()) turnedAt_ = ms_;   // by a press: a card that comes up by itself takes one at once
   screen_ = s;
   since_ = touched_ = ms_;   // reading a page is not idling
-  stale_ = 2;
+  stale_ = 3;   // the first frame still has the finger of the last screen: each buffer once more without it
   gate_.shown(ms_);
   const bool page = s == Screen::CLUES || s == Screen::COVER || s == Screen::PAGE;
   if (globe_.paint.dim(page)) ground::forget();
 }
 
-bool Game::back(uint32_t ms) {
+bool Game::back(uint32_t ms, const Input& raw) {
+  if (raw.pressed && ui::pressingSign(raw) && onCard() && ms - turnedAt_ < SETTLE_MS) turnedAt_ = ms;   // however often it is pressed, the card stays; the gate would hide the early ones
   const bool onSign = ui::pressingSign(in_);
   if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
   if (in_.released && onCard() && pressedAt_ - turnedAt_ < SETTLE_MS) {
     in_.tap = in_.released = false;
     stale_ = 2;
-    if (signTouch_) turnedAt_ = ms;   // however often it is pressed, the card stays
+    if (signTouch_) turnedAt_ = ms;
   }
   return signTouch_ && ui::onSign(in_);
 }
@@ -194,7 +195,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   in_ = in;
   if (day_ != today(nowSec)) { day_ = today(nowSec); stale_ = 2; }
   gate_.filter(in_, ms);
-  const bool sign = back(ms);
+  const bool sign = back(ms, in);
   spin(ms);
   if (sign) { goBack(); return; }
   switch (screen_) {
