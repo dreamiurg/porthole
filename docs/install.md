@@ -35,6 +35,37 @@ esptool 4 spells the command `write_flash`. Do not give `--flash-mode` or `--fla
 bootloader header, and a mode the board cannot run (`qio`) puts it in a watchdog reset loop. To recover,
 write the parts again without those options.
 
+## Put a backup back
+
+The installer at [porthole.games](https://porthole.games/#install) offers a backup of the saves before it writes
+anything: a file named `porthole-saves-<time>.bin`. Putting it back replaces every player, setting and save on the
+board with the ones in the file.
+
+You need [Python](https://www.python.org/downloads/) and a USB cable. Rename the backup to `backup.bin` and open a
+terminal in its folder. On Windows, type `python` instead of `python3`.
+
+1. Install Espressif's flashing tool:
+
+   ```sh
+   python3 -m pip install "esptool>=5"
+   ```
+
+2. Split the backup into the board's two save areas. They are not next to each other, so never write the whole file
+   as one: it would overwrite the firmware.
+
+   ```sh
+   python3 -c "d=open('backup.bin','rb').read(); assert len(d)==53248, 'not a Porthole backup'; open('nvs.bin','wb').write(d[:20480]); open('nvs2.bin','wb').write(d[20480:])"
+   ```
+
+3. Connect the board, close any browser tab that uses it, and write the two parts:
+
+   ```sh
+   python3 -m esptool --chip esp32s3 write-flash 0x9000 nvs.bin 0xff8000 nvs2.bin
+   ```
+
+The board restarts with the players from the backup. Keep the files private: they can hold names, saved games and your
+Wi-Fi password.
+
 ## Updates over Wi-Fi
 
 You need the USB cable only once. After that, the board updates itself over Wi-Fi.
