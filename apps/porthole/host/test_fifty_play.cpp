@@ -340,12 +340,12 @@ static void firstTap(Kid& k) {
     uint32_t seed = 1;
     while (Round(Mode::FIND, s, seed).now().state != state) seed++;
     const Round fresh(Mode::FIND, s, seed);
-    int took = 0, zoomed = 0, second = 0;
+    int took = 0, second = 0;
     for (int w = 0; w < WAYS; w++) {
       earth::View closer;
       Round r = fresh;
       const int got = tapped(r, lookAt(state), w, &closer);
-      took += got == 2; zoomed += got == 1;
+      took += got == 2;
       if (got == 1) second += tapped(r, closer, (w * 47 + 13) % WAYS, nullptr) == 2;
     }
     CHECK(took + second >= WAYS * 85 / 100);
