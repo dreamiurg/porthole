@@ -408,7 +408,7 @@ const chapter = {};
     return {
       globe: {
         title:'Where next?',
-        body:'Spin the globe. Tap a country for its name. Our journey starts in Portugal.',
+        body:'Spin the globe. Tap a country for its name. Can you find Portugal?',
         options:[['Zoom to Portugal','atlantic'],[title?'Back to title':'Resume the journey','resume']],
       },
       atlantic: {
