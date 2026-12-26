@@ -271,23 +271,30 @@ def run_lines(p: serial.Serial, script: Path) -> None:
             print(f"{script}:{n}: '{cmd}' has no device equivalent, skipped")
 
 
+def answer(p: serial.Serial, cmd: str, args: list[str]) -> str | None:
+    """What the board says to a command that only prints; None for any other command."""
+    if cmd == "stats":
+        return stats(p)
+    if cmd == "metrics":
+        return ask(p, "M").strip()
+    if cmd == "awake":
+        return awake(p, float(args[0]) if args else 8)
+    if cmd in ("tilt", "untilt"):
+        return ask(p, tilt(args) if cmd == "tilt" else "G").strip()
+    return None
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
     p = open_port()
-    if cmd == "shot":
+    if (said := answer(p, cmd, args)) is not None:
+        print(said)
+    elif cmd == "shot":
         shot(p, Path(args[0]) if args else OUT / "now.png")
     elif cmd in ("tap", "hold"):
         press(p, int(args[0]), int(args[1]), 80 if cmd == "tap" else 1000)
-    elif cmd == "stats":
-        print(stats(p))
-    elif cmd in ("tilt", "untilt"):
-        print(ask(p, tilt(args) if cmd == "tilt" else "G").strip())
-    elif cmd == "metrics":
-        print(ask(p, "M").strip())
-    elif cmd == "awake":
-        print(awake(p, float(args[0]) if args else 8))
     elif cmd == "fps":
         fps(p, float(args[0]) if args else 4)
     elif cmd == "profile":
