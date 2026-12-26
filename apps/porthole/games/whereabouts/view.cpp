@@ -18,9 +18,14 @@ int wide(const Box& b) { return b.x1 - b.x0; }
 void line(const font::Font& f, const char* s, int cx, int cy, uint16_t ink) {
   font::text(f, s, cx - font::textWidth(f, s) / 2, cy - f.lineHeight / 2 + 1, ink);
 }
-void paragraph(const char* s, int cx, int y, int w, uint16_t ink) {
-  const int h = font::textHeight(FONT24, s, w, 2);
-  while (w > 200 && font::textHeight(FONT24, s, w - 10, 2) == h) w -= 10;   // even lines: no word alone on the last
+bool splitsNumber(const char* s, int w) {   // "1," at the end of a line and "400" on the next: a font line may end at any comma
+  uint16_t starts[16];
+  const int n = std::min(font::wrap(FONT24, s, w, starts, 16), 16);
+  for (int i = 1; i < n; i++) if (isdigit(s[starts[i]]) && s[starts[i] - 1] != ' ') return true;
+  return false;
+}
+void paragraph(const char* s, int cx, int y, int most, uint16_t ink) {
+  const int w = evenWidth(s, most);
   font::textBox({&FONT24, (int16_t)w, 0, 2, Align::CENTER}, s, cx - w / 2, y, ink);
 }
 Flags* flags = nullptr;
@@ -51,6 +56,13 @@ void heading(int place, int cy) {   // "the United States" with a capital
 }  // namespace
 
 void keepFlags(Flags& f) { flags = &f; }
+
+int evenWidth(const char* s, int most) {
+  const int h = font::textHeight(FONT24, s, most, 2);
+  int w = most;
+  for (int narrow = most - 10; narrow >= 200 && font::textHeight(FONT24, s, narrow, 2) == h; narrow -= 10) if (!splitsNumber(s, narrow)) w = narrow;
+  return w;
+}
 
 Box pill(const char* text, uint16_t ink, int cy, int maxW) {
   const font::Font* f = font::textWidth(FONT34, text) <= maxW ? &FONT34 : &FONT24;
@@ -173,14 +185,24 @@ void band(const Question& q, const Round& r, int down, const char* title) {
   }
 }
 
-void factCard(const Stamp& s, const Label& next, bool down) {
+void factCard(const Stamp& s, const char* next, int down) {
   const char* text = PLACES[s.place].facts[s.fact];
   const int top = CARD_TOP + FACT_LINES * 24 - font::textHeight(FONT24, text, 350, 2);   // a long fact pushes the card up
   sheet(top);
   stamp(s.place, 240, top - 14, FLAG_W, s.gold);
   heading(s.place, top + 66);
   paragraph(text, 240, top + 84, 350, NAVY);
-  button(next, NEXT, down);
+  button({"More", CREAM}, BEFORE, down == 0);
+  button({next, SUN}, ONWARD, down == 1);
+}
+
+void morePage(int place, int fact, bool down) {
+  const char* text = PLACES[place].more[fact];
+  lay({0, 0, 480, 480});
+  gfx565::rect(0, 0, 480, 480, CREAM);
+  heading(place, 96);
+  paragraph(text, 240, MORE_Y - font::textHeight(FONT24, text, MORE_W, 2) / 2, MORE_W, NAVY);
+  button({"Back", SUN}, NEXT, down);
 }
 
 void clueCard(const Question& q, int clue, int down) {

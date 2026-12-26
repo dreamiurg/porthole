@@ -59,7 +59,15 @@ expect found=1
 expect gold=0
 ui-check where_fact
 snap where_fact
-tap 80 147
+tap 64 141
+wait 600
+expect-screen where_more
+ui-check where_more
+snap where_more
+tap 80 141
+wait 600
+expect-screen where_fact
+tap 96 141
 wait 900
 dbg show
 wait 1000
@@ -67,7 +75,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 dbg show
 wait 1000
@@ -75,7 +83,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 dbg show
 wait 1000
@@ -83,7 +91,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 dbg show
 wait 1000
@@ -91,7 +99,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect-screen where_done
 ui-check where_find_done
@@ -111,10 +119,18 @@ wait 500
 expect-screen where_place
 ui-check where_place
 snap where_place
-tap 80 147
-wait 200
+tap 96 141
+wait 900
+ui-check where_place_other
+snap where_place_other
+tap 64 141
+wait 600
+expect-screen where_more
 ui-check where_place_more
 snap where_place_more
+tap 80 12
+wait 600
+expect-screen where_place
 tap 80 12
 wait 500
 expect-screen where_page
@@ -131,7 +147,7 @@ snap where_flag0
 tap 21 49
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect way=2
 ui-check where_flag1
@@ -139,22 +155,22 @@ snap where_flag1
 tap 80 126
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 65 129
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 80 126
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 26 79
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect-screen where_done
 ui-check where_flag_done
@@ -182,7 +198,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect way=3
 ui-check where_mystery1
@@ -195,7 +211,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 107 115
 wait 500
@@ -205,7 +221,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 107 115
 wait 500
@@ -215,7 +231,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 107 115
 wait 500
@@ -225,7 +241,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect-screen where_done
 ui-check where_mystery_done
@@ -241,7 +257,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect way=1
 ui-check where_trip1
@@ -249,7 +265,7 @@ snap where_trip1
 tap 53 62
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 107 115
 wait 500
@@ -259,12 +275,12 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 tap 42 126
 wait 1600
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 dbg show
 wait 1000
@@ -272,7 +288,7 @@ tap 80 80
 wait 700
 wait 1300
 expect-screen where_fact
-tap 80 147
+tap 96 141
 wait 1200
 expect-screen where_done
 ui-check where_trip_done
@@ -314,7 +330,7 @@ tap 112 64
 wait 1300
 tap 142 60
 wait 1600
-tap 80 147
+tap 96 141
 wait 1300
 expect way=2
 tap 118 126

@@ -52,6 +52,11 @@ leaves and the kid finds the place on the globe as in Find it, without its name.
 Then the fact card: flag, name, one fact, and the stamp. Found on the first tap: the stamp gets a gold rim. That is
 the only difference between a first-try find and any other.
 
+**More.** Playtest feedback: a fact made players want to know the next thing. So every fact card has a "More" button: beside Next in
+a round, and in the passport beside the button to the other fact. It opens one page about that same fact on the whole glass, 30 to 45 words,
+with no scrolling, for a kid who reads with ease. Back returns to the same card. Nothing asks for it and nothing is
+earned by it, so a round without it is as short as before.
+
 ## Small fingers, small countries
 
 - **The kid goes close whenever they like.** A round key with a magnifier stands on the right rim of every question
@@ -114,6 +119,8 @@ Each country has its flag, two facts and three clues.
    Prefer "one of the deepest" to a record that newer lists dispute.
 5. **People write them**, never the model on the board. Nothing about wars or politics, nothing that sums up a people
    in one line.
+
+A page behind a fact follows the same rules, and every sentence in it is on the page named beside it.
 
 A fact or clue is twelve words or fewer on the card where it can be, one idea.
 

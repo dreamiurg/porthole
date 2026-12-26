@@ -248,6 +248,21 @@ Left for later: a tap up to 15 px below the back arrow leaves the round, and a t
 Left for later: a hurried second tap on "Next" can answer the flag question behind it, or skip a clue; dragging along
 the arrow is slow close up, and nothing says that the minus key helps.
 
+## A page behind every fact
+
+Playtest feedback: a fact made players want to know the next thing. A fresh player, 9, who reads with ease, opened the page
+behind all five facts of a round, and said in their own words what each was about without looking at the card again.
+Then the same player raced through a round as a child who opens nothing extra: More was never pressed by mistake.
+
+| Found by | Finding | Now |
+| --- | --- | --- |
+| Review, major | "1," ended a line and "400 years" began the next: a wrong number to a child | A line never breaks inside a number |
+| Review, major | No test noticed the wrong page opening | Tests compare the page with the card it came from |
+| Play, minor | Two hurried taps on "Fact 2" cancelled each other | The second is ignored |
+| Both, minor | Sentences that needed the card to make sense, or could be read two ways | Reworded |
+
+Left for later: a slow second press on the arrow leaves the round, and so does one on the card itself.
+
 ## Left as it is
 
 - Once the place asked is in the middle, a tap in a small country beside it, within 12 px, still counts as right.

@@ -5,7 +5,8 @@ approved design and what was settled while building: `docs/specs/2026-12-25-wher
 The globe itself is `os/api/earth.h`, shared with The Wrong Island: this game brings only its colors and how it turns.
 
 - **No source, no fact.** `content/places.toml` is the ledger as well as the text. Read the page itself, take a number
-  from it word for word, write the day. `python3 games/whereabouts/tools/content.py --due` lists the records to re-read.
+  from it word for word, write the day. A `more` page keeps
+  to its fact and follows the same rule. `python3 games/whereabouts/tools/content.py --due` lists the records to re-read.
 - **Big enough for a finger.** `content/later.toml` holds checked places that a first tap would mostly miss. They are not in
   the game until play on a board shows how small is too small.
 - **Aiming is the kid's to make easy**: the magnifier key goes close at no cost. It is the one control for zoom.

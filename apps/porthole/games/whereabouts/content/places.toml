@@ -5,6 +5,8 @@
 #
 # A fact: `text` is the claim as the kid reads it, `source` the page it was read on, `checked` the day it was read.
 # `yearly = true` marks a record or a count that can go stale: read its source again once `checked` is a year old.
+# `more` is the page behind it for a kid who wants to read on, 30 to 45 words about that same fact. It was read on
+# `more_checked`, on the fact's own page or on `more_source`; `more_yearly` is its `yearly`.
 # Clues get easier: a fact as a riddle (`fact` says which one, and its source is that fact's), the capital or a landmark,
 # where it sits. The last two were read on `about`, or on their own `source`.
 # `twin` is the place whose flag is easy to mix up with this one: the two are never offered in one question.
@@ -21,10 +23,15 @@ checked = 2026-12-25
 text = "Yellowstone, the world's first national park, is here."
 source = "https://www.nps.gov/yell/learn/historyculture/index.htm"
 checked = 2026-12-25
+more = "Yellowstone's geysers helped make it a park, in 1872. A geyser is a hot spring that shoots water into the air. Yellowstone has nearly 500 of them. The most famous is called Old Faithful, because it goes off so regularly that rangers can say when."
+more_source = "https://www.nps.gov/yell/planyourvisit/exploreoldfaithful.htm"
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Its flag has 50 stars, one for each state."
 source = "https://en.wikipedia.org/wiki/Flag_of_the_United_States"
 checked = 2026-12-25
+more = "The American flag has 13 stripes, one for each of the 13 colonies the country began with. When a new state joins, a star is added, so the flag has changed many times. The last star came in 1960, for Hawaii."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The world's first national park is here. It is called Yellowstone."
 fact = 1
@@ -46,10 +53,15 @@ text = "It has the longest coastline of any country."
 source = "https://en.wikipedia.org/wiki/Canada"
 checked = 2026-12-25
 yearly = true
+more = "Canada touches three oceans: the Atlantic, the Pacific and the Arctic. Add up all its shores, islands too, and you get about 243,000 kilometers of coast. Its border with the United States is very long too. No other two countries share one as long."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "Most winters, a canal in Ottawa becomes a giant ice rink."
 source = "https://en.wikipedia.org/wiki/Rideau_Canal"
 checked = 2026-12-25
+more = "The ice rink in Ottawa is called the Rideau Canal. Workers clear away the snow and flood the ice to make it smooth. Then people can skate 7.8 kilometers through the city. On its first weekend, in 1971, 50,000 skaters came."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Most winters, a canal in my capital becomes a giant ice rink."
 fact = 2
@@ -70,10 +82,14 @@ checked = 2026-12-25
 text = "It is named after a tree: brazilwood."
 source = "https://en.wikipedia.org/wiki/Name_of_Brazil"
 checked = 2026-12-25
+more = "Brazilwood gives a bright red dye. Long ago, traders shipped the wood to Europe to color cloth. Brazil is named after this tree. The tree's name comes from brasa, a glowing ember in Portuguese, because the dye is just as red."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "More than half of the Amazon rainforest is here."
 source = "https://en.wikipedia.org/wiki/Amazon_rainforest"
 checked = 2026-12-25
+more = "The Amazon is the biggest tropical rainforest in the world. About 390 billion trees grow there, of around 16,000 kinds. It spreads over nine countries and lands. One in ten of all known kinds of living things has its home there."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "I am named after a tree."
 fact = 1
@@ -96,11 +112,15 @@ checked = 2026-12-25
 text = "Wombats live here, and their poop is shaped like cubes."
 source = "https://en.wikipedia.org/wiki/Wombat"
 checked = 2026-12-25
+more = "A wombat can leave up to 100 cubes of poop in one night. They mark its home, and cubes are less likely to roll away. A mother's pouch is clever too. It opens at the back, so no dirt gets in when she digs."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The Great Barrier Reef here is the biggest coral reef on Earth."
 source = "https://oceanservice.noaa.gov/facts/gbrlargeststructure.html"
 checked = 2026-12-25
 yearly = true
+more = "The Great Barrier Reef is not one reef. It is nearly 3,000 reefs close together, off the coast of Queensland. From end to end they stretch for about 2,300 kilometers. The whole thing is so big that you can see it from space."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "An animal here makes poop shaped like cubes."
 fact = 1
@@ -122,10 +142,14 @@ text = "Wild giant pandas live only here."
 source = "https://en.wikipedia.org/wiki/Giant_panda"
 checked = 2026-12-25
 yearly = true
+more = "A panda eats 9 to 14 kilograms of bamboo a day. Each front paw has five fingers and something like a thumb. It is not a real thumb but a wrist bone that grew big. It helps the panda hold on to the bamboo."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "It is very wide, but it has only one official time."
 source = "https://en.wikipedia.org/wiki/Time_in_China"
 checked = 2026-12-25
+more = "China is so wide that it could have five time zones. Instead, all of it uses one, called Beijing Time. So people in the far west see the sun late. In winter, it can come up after ten in the morning."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Wild giant pandas live only here."
 fact = 1
@@ -146,10 +170,14 @@ checked = 2026-12-25
 text = "Chess grew out of a very old game from here."
 source = "https://en.wikipedia.org/wiki/Chaturanga"
 checked = 2026-12-25
+more = "Chess grew out of a game called chaturanga. People in India already played it about 1,400 years ago. Its name means the four parts of an army: elephants, chariots, horses and foot soldiers. Horses still jump across a chessboard today. We call them knights."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The word \"shampoo\" comes from Hindi, a language spoken here."
 source = "https://www.merriam-webster.com/dictionary/shampoo"
 checked = 2026-12-25
+more = "The word \"shampoo\" comes from a Hindi word that means \"press!\" or \"massage!\" In 1762, when it was first written in English, a shampoo was a massage. Only later did it come to mean washing your hair, and then the soap you do it with."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Chess grew out of a very old game from here."
 fact = 1
@@ -172,10 +200,14 @@ text = "Millions of monarch butterflies fly here for the winter."
 source = "https://en.wikipedia.org/wiki/Monarch_Butterfly_Biosphere_Reserve"
 checked = 2026-12-25
 yearly = true
+more = "Monarch butterflies rest in fir forests high in the mountains. So many sit on one tree that its branches bend down. In spring they fly north again, but no butterfly goes all the way. It takes four generations to reach Canada."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The axolotl comes from here. It can grow back a lost leg."
 source = "https://en.wikipedia.org/wiki/Axolotl"
 checked = 2026-12-25
+more = "Most salamanders lose their gills when they grow up and climb out of the water. The axolotl never does. It keeps its feathery gills and stays in the water for life. It can also grow back gills and parts of its eyes."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The axolotl comes from here. It can grow back a lost leg."
 fact = 2
@@ -197,10 +229,14 @@ checked = 2026-12-25
 text = "For over 3,700 years, nothing built was taller than the Great Pyramid."
 source = "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
 checked = 2026-12-25
+more = "The Great Pyramid was built for King Khufu about 4,600 years ago. The work took around 26 years and 2.3 million big blocks of stone. When it was new, it stood almost 147 meters high. In 1311, a church tower in England passed it."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "People here played a board game called senet thousands of years ago."
 source = "https://en.wikipedia.org/wiki/Senet"
 checked = 2026-12-25
+more = "Senet has a board with 30 squares, in three rows of ten. Players threw sticks to see how far to move. A senet game was even found in the tomb of King Tutankhamun. Nobody wrote all the rules down, so today's are a clever guess."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "People here played a board game called senet thousands of years ago."
 fact = 2
@@ -221,10 +257,15 @@ checked = 2026-12-25
 text = "Wild penguins live on Boulders Beach."
 source = "https://en.wikipedia.org/wiki/Boulders_Beach"
 checked = 2026-12-25
+more = "The penguins on Boulders Beach are African penguins. In 1982, only two pairs had nests here. Now there are about 3,000 birds. People can walk on wooden paths to within a few meters of them. You can swim at the beach next door."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "It has three capital cities, not one."
 source = "https://www.gov.za/about-sa/south-africa-glance"
 checked = 2026-12-25
+more = "Each of the three capitals has its own job. The government has its offices in Pretoria. Laws are made in Cape Town. Judges work in Bloemfontein. But the Constitutional Court, a very important one, is not in any of the three. It is in Johannesburg."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Wild penguins live on one of my sunny beaches."
 fact = 1
@@ -246,11 +287,15 @@ checked = 2026-12-25
 text = "Its name comes from the Latin word for silver."
 source = "https://en.wikipedia.org/wiki/Name_of_Argentina"
 checked = 2026-12-25
+more = "Argentina is named after argentum, the Latin word for silver. About 500 years ago, sailors from Europe heard stories of a mountain full of silver. They called a wide river Rio de la Plata, which is Spanish for river of silver."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "One of the biggest dinosaurs ever was found here."
 source = "https://en.wikipedia.org/wiki/Argentinosaurus"
 checked = 2026-12-25
 yearly = true
+more = "One of the biggest dinosaurs ever is called Argentinosaurus. In 1987, a farmer found the first bone on his land. He thought it was a log turned to stone. The dinosaur was about 30 to 35 meters long and weighed 65 to 80 tonnes."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "My name comes from the Latin word for silver."
 fact = 1
@@ -272,10 +317,14 @@ text = "It recounted its islands in 2023 and found 14,125."
 source = "https://en.wikipedia.org/wiki/List_of_islands_of_Japan"
 checked = 2026-12-25
 yearly = true
+more = "In 1987, Japan counted 6,852 islands. In 2023, it counted 14,125. Most had been there all along. The mapmakers now had better maps, made by computer. An island counts if its shore is at least 100 meters long. People live on only about 260."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "In winter, wild monkeys here warm up in hot springs."
 source = "https://en.wikipedia.org/wiki/Jigokudani_Monkey_Park"
 checked = 2026-12-25
+more = "Wild monkeys bathe at a place called Jigokudani. Snow lies there for four months a year. The monkeys climb down from steep cliffs and the forest to sit in the hot springs. In the evening they go back to the forest, where it is safe."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "In winter, wild monkeys here warm up in hot springs."
 fact = 2
@@ -297,10 +346,14 @@ text = "It has 12 time zones, more than any other country."
 source = "https://en.wikipedia.org/wiki/Time_in_France"
 checked = 2026-12-25
 yearly = true
+more = "In Europe, all of France has the same time. But islands and lands far across the oceans belong to France too. French Polynesia is in the Pacific, and Reunion is near Africa. Each has a time of its own."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Over 600 very old paintings cover the walls of Lascaux cave."
 source = "https://en.wikipedia.org/wiki/Lascaux"
 checked = 2026-12-25
+more = "Four teenagers found the Lascaux cave in 1940, after a dog named Robot sniffed at a hole in the ground. The paintings are at least 17,000 years old. Most show big animals. Too many visitors harmed them, so now people visit copies."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "A cave here has over 600 very old paintings on its walls."
 fact = 2
@@ -321,11 +374,15 @@ checked = 2026-12-25
 text = "Once a year, a town here has a giant tomato fight."
 source = "https://en.wikipedia.org/wiki/La_Tomatina"
 checked = 2026-12-25
+more = "Bunol is the town of the tomato fight. On the last Wednesday of August, thousands throw tomatoes at each other for one hour. Then fire trucks wash the streets clean with hoses. It all started in 1945, when some young people had a food fight."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Its national anthem has no official words."
 source = "https://en.wikipedia.org/wiki/Marcha_Real"
 checked = 2026-12-25
 yearly = true
+more = "Spain's anthem is one of the oldest in the world. Its tune was first printed in 1761. People have written words for it, but none are official now. In 2007 there was even a contest to find some. The anthem still has no words."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Once a year, a town here has a giant tomato fight."
 fact = 1
@@ -347,10 +404,15 @@ checked = 2026-12-25
 text = "A hill here has a name with 85 letters."
 source = "https://en.wikipedia.org/wiki/Taumatawhakatangi%C2%ADhangakoauauotamatea%C2%ADturipukakapikimaunga%C2%ADhoronukupokaiwhen%C2%ADuakitanatahu"
 checked = 2026-12-25
+more = "One hill, 305 meters high, has a very long Maori name. It tells a story about Tamatea, a traveler with big knees who climbed mountains. On this hill he played his flute to the one he loved. People nearby just call it Taumata."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The kiwi lives here. It is a bird that cannot fly."
 source = "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kiwi/"
 checked = 2026-12-25
+more = "A kiwi has strong legs, no tail and loose feathers that look like hair. Its chicks hatch with all their feathers on. At about five days old they leave the nest to look for food. Their parents never feed them."
+more_source = "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kiwi/facts/"
+more_checked = 2026-12-26
 [[place.clue]]
 text = "A hill here has a name with 85 letters."
 fact = 1
@@ -372,10 +434,15 @@ checked = 2026-12-25
 text = "Hot water from under the ground heats most homes here."
 source = "https://www.government.is/topics/business-and-industry/energy/"
 checked = 2026-12-25
+more = "Hot water from the ground heats about 85 of every 100 houses in Iceland. Pipes bring it to whole towns. The heat also makes some of the electricity. Rivers make the rest, so Iceland needs almost no coal or oil for it."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "The word \"geyser\" comes from Geysir, a hot spring here."
 source = "https://en.wikipedia.org/wiki/Geysir"
 checked = 2026-12-25
+more = "The name Geysir comes from geysa, an Icelandic word that means to gush. Geysir has shot water more than 70 meters up, but for years at a time it rests. Its neighbor Strokkur, only 50 meters away, goes off every few minutes."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Hot water from under the ground heats most homes here."
 fact = 1
@@ -396,11 +463,15 @@ checked = 2026-12-25
 text = "Eggs called pysanky are decorated here with wax and dye."
 source = "https://ich.unesco.org/en/RL/pysanka-ukrainian-tradition-and-art-of-decorating-eggs-02134"
 checked = 2026-12-25
+more = "To make a pysanka, first you draw on an egg with wax. Then you dip it in dye, and the wax keeps the color under it safe. You do this many times. The signs on the egg hold wishes. People give the eggs as gifts."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "One of the deepest metro stations in the world is in Kyiv."
 source = "https://en.wikipedia.org/wiki/Arsenalna_(Kyiv_Metro)"
 checked = 2026-12-25
 yearly = true
+more = "The deep metro station in Kyiv is called Arsenalna. It lies 105.5 meters down, because the river bank above it is so high. Two long escalators take you there. The ride can last up to five minutes. The station opened in 1960."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Eggs called pysanky are decorated here with wax and dye."
 fact = 1
@@ -423,11 +494,15 @@ text = "The Komodo dragon, the world's biggest lizard, lives here."
 source = "https://en.wikipedia.org/wiki/Komodo_dragon"
 checked = 2026-12-25
 yearly = true
+more = "A Komodo dragon can be 3 meters long, and its tail is as long as its body. It smells with its yellow, forked tongue. Young dragons live up in the trees, where the big ones cannot get them."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "It is made of more than 17,000 islands."
 source = "https://en.wikipedia.org/wiki/Geography_of_Indonesia"
 checked = 2026-12-25
 yearly = true
+more = "Nobody can say exactly how many islands Indonesia has. Some are tiny heaps of sand that vanish at high tide, so each count is different. Only about half of them have names. From the first to the last it is over 5,000 kilometers."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The biggest lizard in the world lives here."
 fact = 1
@@ -450,11 +525,15 @@ text = "It is the biggest country with no river that flows all year."
 source = "https://en.wikipedia.org/wiki/Saudi_Arabia"
 checked = 2026-12-25
 yearly = true
+more = "After rain, water does run in Saudi Arabia. It flows in valleys called wadis, which are dry the rest of the time. In the south lies the Empty Quarter. It is the biggest desert of pure sand in the world."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "There is a beauty contest for camels here."
 source = "https://en.wikipedia.org/wiki/Mazayen_al-Ibl"
 checked = 2026-12-25
 yearly = true
+more = "At camel beauty contests, judges want a big head, long lashes, a long neck and a round hump. A nice nose is long and droops down. In 2007, over 1,500 camels came. The winners get prizes. Some camels are sold for a lot of money."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "I am the biggest country with no river that flows all year."
 fact = 1
@@ -475,10 +554,14 @@ checked = 2026-12-25
 text = "A ger here is a round tent home you can move."
 source = "https://ich.unesco.org/en/RL/traditional-craftsmanship-of-the-mongol-ger-and-its-associated-customs-00872"
 checked = 2026-12-25
+more = "A ger is a round tent with a wooden frame. Over it go covers of white felt, tied with animal hair ropes. It is light enough to carry and strong enough for wild spring winds. The whole family builds it, and children learn by watching."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Its red Flaming Cliffs are famous for dinosaur eggs."
 source = "https://en.wikipedia.org/wiki/Flaming_Cliffs"
 checked = 2026-12-25
+more = "The first dinosaur eggs known to science were found at the Flaming Cliffs, about 100 years ago. So were bones of Velociraptor. The explorer Roy Chapman Andrews gave the cliffs their name. At sunset the sandstone glows red and orange, like fire."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "A ger here is a round tent home you can move."
 fact = 1
@@ -500,11 +583,15 @@ text = "All of the world's lemurs come from here."
 source = "https://en.wikipedia.org/wiki/Lemur"
 checked = 2026-12-25
 yearly = true
+more = "There are about 100 kinds of lemur. The smallest, a mouse lemur, weighs only 30 grams. The biggest, the indri, weighs up to 9 kilograms. Lemurs live in groups called troops. Their name comes from a Latin word for ghosts."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Much of the world's vanilla grows here."
 source = "https://en.wikipedia.org/wiki/Vanilla"
 checked = 2026-12-25
 yearly = true
+more = "Vanilla comes from the pods of an orchid. The plant first grew in Mexico and lands nearby. On Madagascar each flower is helped by hand to make a pod. Edmond Albius, a boy of twelve, found out how in 1841."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "All of the world's lemurs come from here."
 fact = 1
@@ -525,10 +612,15 @@ checked = 2026-12-25
 text = "Lions live in a park right beside its capital city."
 source = "https://en.wikipedia.org/wiki/Nairobi_National_Park"
 checked = 2026-12-25
+more = "Nairobi National Park begins just 7 kilometers from the middle of the city. A fence stands on three sides of it. The fourth side is open, so animals can come and go. Rhinos live there too, and they are doing well."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "Every year, huge herds of wildebeest walk here from Tanzania."
 source = "https://en.wikipedia.org/wiki/Maasai_Mara"
 checked = 2026-12-25
+more = "Huge herds of wildebeest come here around July, looking for fresh grass. On the way they have to cross the Mara River. Around October they walk back south. Many people call it one of the greatest sights in nature."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Lions live in a park right beside my capital city."
 fact = 1
@@ -549,10 +641,14 @@ checked = 2026-12-25
 text = "The world's first ice hotel is here. It is rebuilt every winter."
 source = "https://en.wikipedia.org/wiki/Icehotel_(Jukkasj%C3%A4rvi)"
 checked = 2026-12-25
+more = "In the ice hotel, the beds, chairs and even the glasses are ice. It comes from the river next door. The first guests slept in an igloo on reindeer skins. In spring, the hotel melts."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Children here often get their candy on Saturdays."
 source = "https://en.wikipedia.org/wiki/L%C3%B6rdagsgodis"
 checked = 2026-12-25
+more = "Candy on Saturdays has a name here: lordagsgodis, Saturday candy. It began in 1959 as a health tip, to keep teeth from going bad. Many shops have a whole wall of candy. You fill a bag and pay by weight. Now grown-ups do it too."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The world's first ice hotel is here."
 fact = 1
@@ -575,10 +671,15 @@ text = "Nils Olav, a penguin, is a major general in its army."
 source = "https://en.wikipedia.org/wiki/Nils_Olav"
 checked = 2026-12-25
 yearly = true
+more = "Nils Olav is a king penguin, and he lives in Edinburgh Zoo in Scotland. Norway's royal guards adopted the first Nils Olav in 1972. The one today is the third. When the guards visit, he walks past them to check how they look."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "In the far north, the summer sun does not set for weeks."
 source = "https://en.wikipedia.org/wiki/Midnight_sun"
 checked = 2026-12-25
+more = "On the islands of Svalbard the sun stays up from April to August. In the middle of the night you can still see it. That happens only near the top and the bottom of the Earth. In winter there is no sun all day."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "A penguin is a major general in my army."
 fact = 1
@@ -599,10 +700,14 @@ checked = 2026-12-25
 text = "Its city Istanbul is on two continents at once."
 source = "https://en.wikipedia.org/wiki/Istanbul"
 checked = 2026-12-25
+more = "A narrow strip of sea, the Bosphorus, runs through the middle of Istanbul. One side is in Europe, the other in Asia. People cross by bridge or by boat. Since 2013, trains have gone through a tunnel under the sea."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "People carved homes inside tall rocks called fairy chimneys."
 source = "https://en.wikipedia.org/wiki/G%C3%B6reme"
 checked = 2026-12-25
+more = "In the town of Goreme the rock is soft, so people could dig out homes. They have lived in caves here since at least the third century. Now many of the caves are hotels, and hot-air balloons fly above."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "People here carved homes inside tall rocks called fairy chimneys."
 fact = 2
@@ -623,11 +728,15 @@ checked = 2026-12-25
 text = "The giant stone statues of Easter Island belong to this country."
 source = "https://en.wikipedia.org/wiki/Moai"
 checked = 2026-12-25
+more = "The stone statues of Easter Island are called moai, and there are more than 900. Most are about 4 meters tall and weigh more than 12 tonnes. Their heads are very big, but you see no legs. Nearly half are still where they were carved."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The Atacama here is one of the driest deserts on Earth."
 source = "https://en.wikipedia.org/wiki/Atacama_Desert"
 checked = 2026-12-25
 yearly = true
+more = "Some weather stations in the Atacama Desert have never seen rain. The ground is so much like Mars that NASA tests Mars tools on it. In some places fog drifts in from the sea. It gives some plants and animals the water they need."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The giant stone statues of Easter Island are mine."
 fact = 1
@@ -648,10 +757,14 @@ checked = 2026-12-25
 text = "A giant monkey and a giant hummingbird are drawn on its desert."
 source = "https://en.wikipedia.org/wiki/Nazca_lines"
 checked = 2026-12-25
+more = "Long ago, people drew giant animals on Peru's desert. They took away the brown stones on top, so the lighter ground showed. The hummingbird is 93 meters long. There are more than 70 animals. Hardly any wind or rain comes to rub them out."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The Andes mountains here have thousands of kinds of potato."
 source = "https://cipotato.org/potato/"
 checked = 2026-12-25
+more = "The Andes have more than 4,000 kinds of potato, in many shapes, sizes and colors. Farmers grow them as high as 4,200 meters. Most of these potatoes never go to a shop. People swap them with other villages and give them as gifts at weddings."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "A giant monkey and a giant hummingbird are drawn on my desert."
 fact = 1
@@ -672,11 +785,16 @@ checked = 2026-12-25
 text = "A river here shows red, yellow, green, blue and black."
 source = "https://en.wikipedia.org/wiki/Ca%C3%B1o_Cristales"
 checked = 2026-12-25
+more = "Cano Cristales is a river of five colors. The red comes from a plant that grows on its bed. The plant is green when young, then yellow and at last red. The colors are best from July to November. Some call it the liquid rainbow."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "It has more kinds of birds than any other country."
 source = "https://en.wikipedia.org/wiki/Wildlife_of_Colombia"
 checked = 2026-12-25
 yearly = true
+more = "Colombia has more kinds of birds and orchids than any other country. That is because it has so many places for them to live, from the high Andes to the Amazon and the sea. Scientists have listed about 63,000 kinds of living things so far."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "I have a river of five colors."
 fact = 1
@@ -697,11 +815,16 @@ checked = 2026-12-25
 text = "The town of Igbo-Ora is called the Twin Capital of the World."
 source = "https://en.wikipedia.org/wiki/Igbo-Ora"
 checked = 2026-12-25
+more = "Nobody knows for sure why so many twins are born in Igbo-Ora. Some people think it is the yams that everyone eats. Others think it runs in the family. Two other towns, one in India and one in Brazil, are known for their twins too."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "More than 500 languages are spoken here."
 source = "https://en.wikipedia.org/wiki/Languages_of_Nigeria"
 checked = 2026-12-25
 yearly = true
+more = "The three biggest languages here are Hausa, Yoruba and Igbo. Each has more than 30 million speakers. With so many languages, people need one to share. Many use English, or Nigerian Pidgin, a language that grew out of it."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "One of my towns is called the Twin Capital of the World."
 fact = 1
@@ -722,10 +845,14 @@ checked = 2026-12-25
 text = "It has more pyramids than Egypt."
 source = "https://en.wikipedia.org/wiki/Nubian_pyramids"
 checked = 2026-12-25
+more = "The pyramids of Sudan are the tombs of kings and queens of Kush. They are smaller and steeper than the ones in Egypt. The tallest at Meroe is 30 meters high. In all, about 255 were built, more than twice as many as in Egypt."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Two big rivers, the White Nile and the Blue Nile, meet here."
 source = "https://en.wikipedia.org/wiki/Khartoum"
 checked = 2026-12-25
+more = "Two big rivers meet in Khartoum, the capital. The White Nile comes from the south, from Lake Victoria. The Blue Nile comes from Ethiopia. From here on they are one river, the Nile. It flows north, all the way to Egypt."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "I have more pyramids than Egypt."
 fact = 1
@@ -746,10 +873,15 @@ checked = 2026-12-25
 text = "Some goats here climb trees to eat the fruit."
 source = "https://en.wikipedia.org/wiki/Argania"
 checked = 2026-12-25
+more = "Goats climb the argan tree, which can be 10 meters tall. Ten or twenty goats may stand in one tree. They eat the fruit and spit out the nuts later, when they chew again. Many of those nuts can still grow into trees."
+more_source = "https://www.livescience.com/59256-spitting-tree-climbing-goats-spread-seeds.html"
+more_checked = 2026-12-26
 [[place.fact]]
 text = "In the town of Chefchaouen, many houses are painted blue."
 source = "https://en.wikipedia.org/wiki/Chefchaouen"
 checked = 2026-12-25
+more = "People tell different stories about why Chefchaouen is blue. Some say that blue keeps mosquitoes away. Others say it is the color of the sky. The town is more than 500 years old. It is often called the Blue Pearl."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Some goats here climb trees to eat the fruit."
 fact = 1
@@ -770,11 +902,15 @@ checked = 2026-12-25
 text = "The full name of its capital, Bangkok, has 168 letters."
 source = "https://en.wikipedia.org/wiki/Bangkok"
 checked = 2026-12-25
+more = "In Thai, people just say Krung Thep for Bangkok. That is how the long name begins, and it means city of angels. The rest tells of royal palaces and nine gems. A Thai band made a song with nothing in it but the name."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The bumblebee bat lives here. It is one of the smallest mammals."
 source = "https://en.wikipedia.org/wiki/Kitti%27s_hog-nosed_bat"
 checked = 2026-12-25
 yearly = true
+more = "The bumblebee bat is about 3 centimeters long and weighs about 2 grams. Its nose looks like a little pig's. About 100 of these bats may share one cave. They come out in the evening and again at dawn to catch insects."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "My capital's full name has 168 letters."
 fact = 1
@@ -796,11 +932,16 @@ text = "About half of the world's cork comes from trees here."
 source = "https://en.wikipedia.org/wiki/Cork_(material)"
 checked = 2026-12-25
 yearly = true
+more = "Cork is the bark of the cork oak. Workers peel it off with care, and the tree lives on and grows new bark. Nine years later they can peel it again. A cork oak can live for about 300 years."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "A bookshop that opened here in 1732 still sells books today."
 source = "https://en.wikipedia.org/wiki/Livraria_Bertrand"
 checked = 2026-12-25
 yearly = true
+more = "The old bookshop is called Bertrand, and it is in Lisbon. It holds the world record for the oldest bookshop still open. A bookseller named Pedro Faure opened it. The Bertrand brothers joined him later, and the shop still has their name."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "About half of the world's cork comes from my trees."
 fact = 1

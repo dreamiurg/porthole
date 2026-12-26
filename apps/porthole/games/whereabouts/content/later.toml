@@ -14,10 +14,15 @@ text = "Its postage stamps do not say which country they are from."
 source = "https://en.wikipedia.org/wiki/Postage_stamps_and_postal_history_of_Great_Britain"
 checked = 2026-12-25
 yearly = true
+more = "The world's first postage stamp was made here in 1840. It was black, cost one penny and showed Queen Victoria. No other country had stamps, so there was no need for a name. Today a picture of the king or queen says enough."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.fact]]
 text = "Big Ben is not the clock tower. It is the bell inside."
 source = "https://en.wikipedia.org/wiki/Big_Ben"
 checked = 2026-12-25
+more = "The bell called Big Ben weighs almost 14 tonnes. Its name comes from Sir Benjamin Hall, a tall man who was in charge when it was put up. The tower has a name too: Elizabeth Tower. Four smaller bells ring every quarter of an hour."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "My stamps do not say which country they are from."
 fact = 1
@@ -38,10 +43,15 @@ checked = 2026-12-25
 text = "The Tower of Pisa began to lean while it was being built."
 source = "https://en.wikipedia.org/wiki/Leaning_Tower_of_Pisa"
 checked = 2026-12-25
+more = "The ground under the Tower of Pisa was too soft. When the builders reached the second floor, it began to sink. They stopped for almost 100 years. Later it leaned more. In the 1990s, engineers pulled it a little straighter, but not all the way."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Two tiny countries sit inside it: San Marino and Vatican City."
 source = "https://en.wikipedia.org/wiki/San_Marino"
 checked = 2026-12-25
+more = "The capital of San Marino sits on top of a mountain, Monte Titano. The country says that it began in the year 301, which would make it the oldest republic in the world. Only about 34,000 people live there. Vatican City is even smaller."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "A tower here began to lean while it was being built."
 fact = 1
@@ -62,10 +72,14 @@ checked = 2026-12-25
 text = "The first gummy bears were made here in 1922."
 source = "https://www.haribo.com/en-us/about-us/history"
 checked = 2026-12-25
+more = "Hans Riegel thought of gummy bears. The first were called Dancing Bears. They were bigger than today's bears, but slimmer. In 1978 the bears got the round shape they have now. His company, Haribo, still makes them."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Carl Benz finished building his first car here in 1885."
 source = "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html"
 checked = 2026-12-25
+more = "Carl Benz's first car had only three wheels, and its engine was weaker than one horse. In 1888 his wife Bertha took a car without telling him. With two sons she drove to her home town and back, 180 kilometers. Nobody had driven so far."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The first gummy bears were made here."
 fact = 1
@@ -86,10 +100,15 @@ checked = 2026-12-25
 text = "The Wieliczka mine here has statues and chapels carved out of salt."
 source = "https://en.wikipedia.org/wiki/Wieliczka_Salt_Mine"
 checked = 2026-12-25
+more = "Miners carved the salt statues, and artists of today have added more. The mine goes down 327 meters and even has a lake. Its tunnels are 287 kilometers long, but visitors see only a small part. The salt in the rock is gray, not white."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Bison, the heaviest land animals in Europe, live in a forest here."
 source = "https://en.wikipedia.org/wiki/Bia%C5%82owie%C5%BCa_Forest"
 checked = 2026-12-25
+more = "The forest where the bison live is called Bialowieza, and more than 800 bison live in it. It is one of the last pieces of a huge old forest that once covered much of Europe. Kings began to protect the bison there 500 years ago."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "My famous Wieliczka mine has statues carved out of salt."
 fact = 1
@@ -109,11 +128,15 @@ checked = 2026-12-25
 text = "The first Olympic Games were held here."
 source = "https://en.wikipedia.org/wiki/Ancient_Olympic_Games"
 checked = 2026-12-25
+more = "The first Olympic Games took place at Olympia, and people say they began in 776 BC. They came back every four years. Winners got a wreath of olive leaves, not a medal. During the games everyone had to let the athletes travel there safely."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "It has 6,000 islands, but people live on only 227."
 source = "https://www.visitgreece.gr/islands/"
 checked = 2026-12-25
 yearly = true
+more = "Many of the islands of Greece are tiny. They lie in groups with names of their own, such as the Cyclades and the Ionian Islands. Some of their beaches are made of pebbles. Others have dark sand, because there are volcanoes nearby."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "The first Olympic Games were held here."
 fact = 1
@@ -133,10 +156,15 @@ checked = 2026-12-25
 text = "King Sejong helped make its alphabet, so more people could read."
 source = "https://en.wikipedia.org/wiki/Hangul"
 checked = 2026-12-25
+more = "Long ago, Koreans wrote with Chinese signs. There were so many that most people never learned to read. The new alphabet, Hangul, was ready about 580 years ago. It has only 24 basic letters. Some show the shape your mouth makes."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
 source = "https://en.wikipedia.org/wiki/Kimchi_refrigerator"
 checked = 2026-12-25
+more = "Kimchi has a strong smell that other food can pick up. So many families keep it in a fridge of its own. Before there were fridges, people put kimchi in big clay jars and buried them up to the neck, so it would not freeze."
+more_source = "https://en.wikipedia.org/wiki/Gimjang"
+more_checked = 2026-12-26
 [[place.clue]]
 text = "Shops here sell a special fridge just for kimchi, a spicy cabbage."
 fact = 2
@@ -157,10 +185,14 @@ text = "It is the only country whose flag is not a rectangle."
 source = "https://en.wikipedia.org/wiki/Flag_of_Nepal"
 checked = 2026-12-25
 yearly = true
+more = "Nepal's flag is two triangles, one above the other. It is red with a blue border, a white moon and a white sun. Until 1962, the moon and sun had faces. The law tells exactly how to draw it, because people kept getting it wrong."
+more_checked = 2026-12-26
 [[place.fact]]
 text = "Mount Everest, the highest mountain on Earth, is on its border."
 source = "https://en.wikipedia.org/wiki/Mount_Everest"
 checked = 2026-12-25
+more = "The other side of Mount Everest is in China. The top is almost 8,849 meters above the sea. In Nepal it is called Sagarmatha. In 1953, Tenzing Norgay and Edmund Hillary were the first people known to reach the top."
+more_checked = 2026-12-26
 [[place.clue]]
 text = "My flag is the only country flag that is not a rectangle."
 fact = 1
@@ -180,10 +212,16 @@ checked = 2026-12-25
 text = "The kipferl, a curved roll from here, inspired the croissant."
 source = "https://en.wikipedia.org/wiki/Kipferl"
 checked = 2026-12-25
+more = "Bakers in Vienna have made kipferl for about 800 years. In 1838, an Austrian named August Zang opened a bakery in Paris and sold them there. Many people came. When French bakers used puff pastry instead, it became the croissant."
+more_source = "https://www.smithsonianmag.com/arts-culture/croissant-really-french-180955130/"
+more_checked = 2026-12-26
 [[place.fact]]
 text = "The oldest zoo still open is here. It began in 1752."
 source = "https://en.wikipedia.org/wiki/Tiergarten_Sch%C3%B6nbrunn"
 checked = 2026-12-25
+more = "The oldest zoo still open is in the garden of a palace in Vienna. The husband of the empress had it built for his family. Later other people could visit too. Giant pandas live there now. In 1906, a baby elephant was born there."
+more_checked = 2026-12-26
+more_yearly = true
 [[place.clue]]
 text = "A curved roll from here inspired the croissant."
 fact = 1
