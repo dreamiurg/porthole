@@ -108,6 +108,20 @@ static void writeBack(const uint16_t* fb) {
   for (int y = 0; y < LCD_H; y += BOUNCE_ROWS)
     ESP_ERROR_CHECK(esp_cache_msync((void*)(fb + y * LCD_W), BOUNCE_ROWS * LCD_W * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M));
 }
+// The driver wants the next rows. Runs while flash is busy too (panel_feed.h): nothing here may be in flash or PSRAM.
+static IRAM_ATTR bool nextRows(esp_lcd_panel_handle_t, void* buf, int pos, int, void*) {
+  BaseType_t hp = pdFALSE;
+  if (!pos) {   // the top of a frame: the last rows of the one before are copied, so its buffer is free
+    panel_feed::finish();
+    portENTER_CRITICAL_ISR(&g_frameMux);
+    const bool next = g_frames.frameCopied();
+    if (next) g_shown = g_fbs[g_frames.back()];
+    portEXIT_CRITICAL_ISR(&g_frameMux);
+    if (next) xSemaphoreGiveFromISR(g_frameCopied, &hp);
+  }
+  panel_feed::refill(buf, g_shown + pos);
+  return hp == pdTRUE;
+}
 static void lcdInitPanel() {
   expSet(EX_LCD_RST, false); delay(10); expSet(EX_LCD_RST, true); delay(50);
   if (lcdSpiOpen()) {
@@ -150,19 +164,7 @@ static void lcdInitPanel() {
     panel_feed::vsync();
     BaseType_t hp = pdFALSE; xSemaphoreGiveFromISR(g_vsync, &hp); return hp == pdTRUE;
   };
-  cbs.on_bounce_empty = [](esp_lcd_panel_handle_t, void* buf, int pos, int, void*) -> bool {
-    BaseType_t hp = pdFALSE;
-    if (!pos) {   // the top of a frame: the last rows of the one before are copied, so its buffer is free
-      panel_feed::finish();
-      portENTER_CRITICAL_ISR(&g_frameMux);
-      const bool next = g_frames.frameCopied();
-      if (next) g_shown = g_fbs[g_frames.back()];
-      portEXIT_CRITICAL_ISR(&g_frameMux);
-      if (next) xSemaphoreGiveFromISR(g_frameCopied, &hp);
-    }
-    panel_feed::refill(buf, g_shown + pos);
-    return hp == pdTRUE;
-  };
+  cbs.on_bounce_empty = nextRows;
   g_shown = g_fbs[0];
   esp_lcd_rgb_panel_register_event_callbacks(g_panel, &cbs, nullptr);
   ESP_ERROR_CHECK(esp_lcd_panel_init(g_panel));
@@ -194,8 +196,7 @@ void presentHires() {
   xSemaphoreTake(g_frameCopied, 0);
   ESP_ERROR_CHECK(g_frames.submit() ? ESP_OK : ESP_ERR_INVALID_STATE);
   portEXIT_CRITICAL(&g_frameMux);
-  // A late ack is not a dead panel: the LCD interrupts are not IRAM-safe, so a flash sector erase (a save's garbage
-  // collection, the radio's own NVS writes on core 0) masks them for its whole length, up to 400 ms on a slow part.
+  // A late ack is not a dead panel: an interrupt can be held back, and a flash erase takes up to 400 ms on a slow part.
   // Ask the driver to restart the scan and wait once more.
   if (xSemaphoreTake(g_frameCopied, pdMS_TO_TICKS(250)) != pdTRUE) {
     Serial.println("[board] frame ack late: panel restarted");

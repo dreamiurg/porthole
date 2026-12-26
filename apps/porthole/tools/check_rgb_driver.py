@@ -1,4 +1,4 @@
-"""Keep the locally compiled RGB driver pinned to its reviewed upstream source and two patches."""
+"""Keep the locally compiled RGB driver pinned to its reviewed upstream source and four patches."""
 
 import hashlib
 from pathlib import Path
@@ -20,6 +20,16 @@ PATCHES = (
         b"        // Upstream c0fb05b37e: a new DMA transaction starts with bounce buffer 0.\n        rgb_panel->bb_eof_count = 0;\n",
         b"",
     ),
+    (
+        b"// Porthole: the EOF interrupt reads the panel's state while flash is busy, when PSRAM can't be read.\n"
+        b"#define LCD_RGB_MEM_ALLOC_CAPS       (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)\n",
+        b"#define LCD_RGB_MEM_ALLOC_CAPS       MALLOC_CAP_DEFAULT\n",
+    ),
+    (
+        b"    // Porthole: a flash erase holds this interrupt back into the next frame; keep that frame's EOFs.\n"
+        b"    panel->bb_eof_count = do_restart ? 0 : panel->bb_eof_count % panel->expect_eof_count;\n",
+        b"    panel->bb_eof_count = 0;\n",
+    ),
 )
 
 
@@ -37,7 +47,7 @@ def main() -> None:
     pin = "https://github.com/pioarduino/platform-espressif32/releases/download/54.03.21/platform-espressif32.zip"
     if f"platform = {pin}\n" not in platform:
         raise SystemExit("Framework pin changed: revalidate the local RGB driver before updating the pin")
-    print("RGB driver: upstream pin, companion headers and both recovery patches verified")
+    print("RGB driver: upstream pin, companion headers and the recovery patches verified")
 
 
 if __name__ == "__main__":
