@@ -140,27 +140,28 @@ bool g_homeSet = false;
 
 bool hasReleaseBase() { int v[3]; return shell::parseVersion(shell::releaseBase(PORTHOLE_VERSION), v); }
 
-enum Found { F_ERROR, F_NONE, F_VERSION };
-
-// The newest version on the channel into out ("X.Y.Z"). A 404 (no promoted release with the file yet, or no beta pointer
-// yet) is nothing to offer, not a failure.
-Found fetchAvailable(shell::Channel ch, char out[16]) {
-  Https c;
-  int code = c.get(ch == shell::CH_BETA ? BETA_VERSION : STABLE_VERSION);
-  if (code == 404) return F_NONE;
-  if (code != 200) return F_ERROR;
-  String body = c.http.getString();
-  body.trim();
-  int v[3];
-  if (body.length() >= 16 || !shell::parseVersion(body.c_str(), v)) { Serial.println("[net] bad version text"); return F_ERROR; }
-  strcpy(out, body.c_str());
-  return F_VERSION;
-}
-
 bool checkStopped() {
   if (!g_screen.cancelled() && (g_forced || g_dark)) return false;
   g_woke = true;
   return true;
+}
+
+enum Found { F_ERROR, F_NONE, F_VERSION };
+
+// The newest version on the channel into out ("X.Y.Z"). A 404 (no promoted release with the file yet, or no beta pointer
+// yet) is nothing to offer, not a failure.
+Found fetchAvailable(shell::Channel ch, char (&out)[16]) {
+  Https c;
+  c.http10 = true;
+  int code = c.get(ch == shell::CH_BETA ? BETA_VERSION : STABLE_VERSION, checkStopped);
+  if (code == 404) return F_NONE;
+  if (code != 200) return F_ERROR;
+  // Not getString(): over TLS it waits without limit for a server that goes silent.
+  auto in = c.body(checkStopped);
+  int v[3];
+  if (readText(in, c.http.getSize(), out) && shell::parseVersion(out, v)) return F_VERSION;
+  if (!g_woke) Serial.printf("[net] bad version text: %u bytes in %lu ms\n", (unsigned)in.got, (unsigned long)in.took());
+  return F_ERROR;
 }
 
 // Check now keeps its SRAM display through abort, final verification and wifi cleanup.
@@ -203,7 +204,7 @@ bool download(const char* ver) {
   char url[128];
   snprintf(url, sizeof url, "%sdownload/porthole-v%s/porthole-%s-ota.bin", RELEASES, ver, ver);
   Https c;
-  int code = c.get(url), size = c.http.getSize();
+  int code = c.get(url, checkStopped), size = c.http.getSize();
   if (checkStopped()) return false;
   const auto* slot = esp_ota_get_next_update_partition(nullptr);
   if (!slot || slot == esp_ota_get_running_partition() || !fitsUpdate(code, size, slot->size)) {

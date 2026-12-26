@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "body.h"
 #include "system.h"
 #include "timezone.h"
 
@@ -69,9 +70,7 @@ bool readPlace(In& in, ArduinoJson::Allocator* mem, shell::Home& out) {
 // ipapi.co's answer: one plain IANA name of `length` bytes, as its header said (-1: it did not say).
 template <class In>
 bool readZone(In& in, int length, char (&out)[64]) {
-  if (length <= 0 || length >= 64) return false;
-  char body[64] = {};
-  if (in.readBytes(body, (size_t)length) != (size_t)length) return false;
-  return timezones::detectedZone(body, (size_t)length, out);
+  char body[64];
+  return readText(in, length, body) && timezones::detectedZone(body, (size_t)length, out);
 }
 }  // namespace net
