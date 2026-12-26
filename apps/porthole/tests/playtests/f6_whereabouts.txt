@@ -309,9 +309,17 @@ ui-check where_wrong_flag
 snap where_wrong_flag
 reboot
 wait 600
-tap 80 68
+tap 63 109
 wait 600
-app whereabouts
+expect-screen launcher
+tap 102 138
+wait 500
+tap 102 138
+wait 500
+tap 102 138
+wait 500
+expect home_page=3
+tap 138 70
 wait 1000
 expect-screen where_menu
 expect found=11

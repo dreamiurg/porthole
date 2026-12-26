@@ -100,6 +100,7 @@ bool loadRecord(const void* data, size_t n, Record& out) {   // this version's s
 }
 
 constexpr uint32_t LOG_MAGIC = 0x504C4F47;   // PLOG
+constexpr uint16_t LOG_VERSION = 2;
 void PlayLog::add(uint32_t day, uint32_t seconds) {
   if (!seconds) return;
   const int i = day % 7;
@@ -119,16 +120,35 @@ uint32_t PlayLog::week(uint32_t now) const {
     if (day - data.day[i] < 7) sum += data.played[i];
   return sum;
 }
+static void saveLog(Store& st, Profiles& p, int id) {
+  PlayLog& log = p.log[id];
+  const Record& r = p.rec[id];
+  // A reset changes the budget checkpoint even though it never changes the kid's totals.
+  const bool reset = r.dayPlaySec < log.data.budgetSeconds;
+  if (log.blocked || (!log.dirty && !reset)) return;
+  log.data.budgetDay = r.playDay;
+  log.data.budgetSeconds = r.dayPlaySec;
+  os::save::seal(&log.data, sizeof log.data, LOG_MAGIC, LOG_VERSION);
+  log.dirty = !st.save(LOG_NS, key('p', id), &log.data, sizeof log.data);
+}
 static void loadLog(Store& st, Profiles& p, int id, uint8_t* blob) {
   PlayLog& log = p.log[id];
+  const Record& r = p.rec[id];
   const size_t n = loadRetry(st, LOG_NS, key('p', id), blob, BLOB_MAX);
   os::save::Head head{};
-  if (n == sizeof log.data && os::save::mine(blob, n, LOG_MAGIC, 1)) memcpy(&log.data, blob, n);
-  else log.blocked = st.failed() || (os::save::sealed(blob, n, &head) && head.version > 1);
-  // The budget knows one day before the first log, and may be ahead after a cut between the two writes.
-  const Record& r = p.rec[id];
-  const uint32_t known = log.today(r.playDay * DAY_SEC);
+  if (os::save::mine(blob, n, LOG_MAGIC, LOG_VERSION, &head)) {
+    if (head.version == LOG_VERSION && n == sizeof log.data) memcpy(&log.data, blob, n);
+    else if (head.version == 1 && n == LOG_V1_SIZE) {
+      memcpy(&log.data, blob, n - sizeof log.data.crc);
+      log.data.budgetDay = r.playDay;
+      log.data.budgetSeconds = log.today(r.playDay * DAY_SEC);
+      log.dirty = true;
+    }
+  } else log.blocked = st.failed() || (os::save::sealed(blob, n, &head) && head.version > LOG_VERSION);
+  // The record lands first. Recover any play since the log checkpoint, even after a budget reset.
+  const uint32_t known = os::newDay(r.playDay, log.data.budgetDay) ? 0 : log.data.budgetSeconds;
   if (r.dayPlaySec > known) log.add(r.playDay, r.dayPlaySec - known);
+  saveLog(st, p, id);   // keep this day before a later day's first star replaces the sole record carrying it
 }
 
 // Its own frame, never inlined: this 2 KB buffer is off the stack again before the migrations put theirs on. Stacked, they
@@ -165,12 +185,8 @@ void loadAll(Store& st, Profiles& p) {
 bool saveRecord(Store& st, Profiles& p, int id, bool flushLog) {
   seal(p.rec[id]);
   if (!st.save(NS, key('p', id), &p.rec[id], sizeof(Record))) return false;
-  PlayLog& log = p.log[id];
   // A star can land every second. Keep the log in RAM until a minute of play or game exit.
-  if (flushLog && log.dirty && !log.blocked) {
-    os::save::seal(&log.data, sizeof log.data, LOG_MAGIC, 1);
-    log.dirty = !st.save(LOG_NS, key('p', id), &log.data, sizeof log.data);
-  }
+  if (flushLog) saveLog(st, p, id);
   return true;   // retry the log at the next checkpoint without rolling back the profile
 }
 bool saveChecked(Store& st, Profiles& p, int id, const Record& want) {

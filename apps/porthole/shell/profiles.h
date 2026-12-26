@@ -120,11 +120,15 @@ static_assert(offsetof(Record, stars) == REC_V2_SIZE - sizeof(uint32_t), "v3's s
 
 // Local play history is independent of the grown-up's resettable screen-time budgets.
 constexpr const char* LOG_NS = "playlog";   // nvs2/p<id>
+constexpr size_t LOG_V1_SIZE = 72;
 struct PlayLogSave {
   os::save::Head head;
-  uint32_t seconds, day[7], played[7], crc;
+  uint32_t seconds, day[7], played[7];
+  uint32_t budgetDay, budgetSeconds;   // v2: Record's daily budget at this checkpoint, including resets
+  uint32_t crc;
 };
-static_assert(sizeof(PlayLogSave) == 72, "playlog/p<id> is append-only");
+static_assert(offsetof(PlayLogSave, budgetDay) == LOG_V1_SIZE - sizeof(uint32_t), "v2 starts where v1's crc was");
+static_assert(sizeof(PlayLogSave) == 80, "playlog/p<id> is append-only");
 struct PlayLog {
   PlayLogSave data;
   bool dirty, blocked;

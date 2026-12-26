@@ -2965,6 +2965,52 @@ static void playHistory() {
   assert(shell::create(st, p, draft("Sam", 7, 0), STORES, 2) == id && !log.total());
   shell::loadAll(st, p); assert(!log.total());
 }
+static void playHistoryCuts() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
+  auto& log = p.log[0];
+  auto& r = p.rec[0];
+  // An older board knows only yesterday's play. Today's first star replaces that record.
+  r.playDay = os::dayOf(NOW) - 1; r.dayPlaySec = 1800;
+  assert(shell::saveRecord(st, p, 0)); shell::loadAll(st, p);
+  const int before = st.writes;
+  for (int i = 0; i < 4; i++) {
+    p.play(0, NOW + i, 1, false, nullptr);
+    assert(shell::saveRecord(st, p, 0, false));
+  }
+  assert(st.writes == before + 4);   // no extra writes per star
+  shell::loadAll(st, p);
+  assert(log.today(NOW) == 4 && log.week(NOW) == 1804 && log.total() == 1804);
+  const int recovered = st.writes;
+  shell::loadAll(st, p);
+  assert(st.writes == recovered && log.total() == 1804);   // no second repair
+  // Cut either during the reset itself or between the next checkpoint's two writes.
+  for (int i = 0; i < 2; i++) {
+    if (i) st.budget = st.writes + 1;
+    assert(shell::resetLimits(st, p));
+    st.budget = -1; shell::loadAll(st, p);
+    assert(!r.dayPlaySec);
+    p.play(0, NOW + 8, 4, false, nullptr);
+    st.budget = st.writes + 1;
+    assert(shell::saveRecord(st, p, 0));
+    st.budget = -1; shell::loadAll(st, p);
+    assert(log.today(NOW) == 8u + 4u * i && log.total() == 1808u + 4u * i);
+  }
+}
+static void playHistoryV1() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
+  const uint32_t day = os::dayOf(NOW);
+  p.rec[0].playDay = day; p.rec[0].dayPlaySec = 4;
+  assert(shell::saveRecord(st, p, 0));
+  uint32_t v1[18] = {};   // old head, total, days, play times and crc
+  v1[2] = 302; v1[3 + day % 7] = day; v1[10 + day % 7] = 2;
+  os::save::seal(v1, sizeof v1, 0x504C4F47, 1);
+  assert(st.save(shell::LOG_NS, "p0", v1, sizeof v1));
+  shell::loadAll(st, p);
+  assert(p.log[0].total() == 304 && p.log[0].today(NOW) == 4);
+  assert(st.find(shell::LOG_NS, "p0")->len == sizeof(shell::PlayLogSave));
+}
 static void playHistoryFailures() {
   MemStore st; shell::Profiles p; shell::loadAll(st, p);
   assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
@@ -2981,12 +3027,11 @@ static void playHistoryFailures() {
   blob->data[0] ^= 1;
   shell::loadAll(st, p); assert(log.total() == p.rec[0].dayPlaySec);
   os::save::Head old{};
-  blob->data[0] ^= 1;
   assert(os::save::sealed(blob->data, blob->len, &old));
   os::save::seal(blob->data, blob->len, old.magic, old.version + 1);
   shell::loadAll(st, p); p.play(0, NOW, 1, false, nullptr);
   assert(shell::saveRecord(st, p, 0));
-  assert(os::save::sealed(blob->data, blob->len, &old) && old.version == 2);
+  assert(os::save::sealed(blob->data, blob->len, &old) && old.version == 3);
   st.erase(shell::NS, "p0"); shell::loadAll(st, p);   // stale history in an otherwise free slot
   st.budget = st.writes;
   assert(shell::create(st, p, draft("Sam", 7, 0), STORES, 2) < 0);
@@ -3018,7 +3063,7 @@ int main() {
   newsLinesOrder(); newsWindow(); kidNewsRecord(); newsFlow();
   scanList();
   textEntry();
-  records(); playHistory(); playHistoryFailures();
+  records(); playHistory(); playHistoryCuts(); playHistoryV1(); playHistoryFailures();
   pinCodes();
   createAndLimit();
   removal();
