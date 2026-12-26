@@ -48,6 +48,7 @@ void Game::leave() {
   party_.open(false);
   if (airOn_) radio_->stop();
   airOn_ = false;
+  paint::release();
 }
 
 void Game::loadKids(const AppEnter& e) {

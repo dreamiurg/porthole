@@ -181,14 +181,18 @@ void clouds(int track, int offset) {
   const pic::Pic& c = pic::CLOUDS;
   for (int x = -((offset / 2) % 360 + 360) % 360 - 60; x < 480; x += 360) pic(c, x, 34, 2);
 }
+// The skylines shown since the game opened, a byte a pixel: 29 KB of PSRAM a track, all of it back in release().
+packed565::Kept skylines[4];
 // The skyline at 2x, mirrored every other tile so it repeats without a seam, its bottom row on the horizon.
 void skyline(int track, int bottom, int offset) {
-  const pic::Pic& b = *pic::BACKDROP[track];
+  const pic::Skyline& b = *pic::BACKDROP[track];
+  const uint8_t* px = skylines[track].get(b.px);
+  if (!px) return;   // no memory: a plain sky
   const int top = bottom - b.h * 2, start = (offset % (2 * b.w) + 2 * b.w) % (2 * b.w);
   for (int y = 0; y < b.h; y++) {
     const int py = top + y * 2;
     if (py < 0 || py + 1 >= 480) continue;
-    const uint8_t* row = b.px + y * b.w;
+    const uint8_t* row = px + y * b.w;
     uint16_t* out = gfx565::fb + py * 480;
     for (int x = 0, u = start; x < 240; x++, u = u + 1 == 2 * b.w ? 0 : u + 1) {
       const uint8_t c = row[u < b.w ? u : 2 * b.w - 1 - u];
@@ -598,11 +602,13 @@ void callouts(const View& v) {
 void track(int i, int x, int y, int w, int h) {   // a track's own sky and skyline in a box
   const art::Theme& t = art::THEME[i];
   fill(x, y, w, h, t.skyLow);
-  const pic::Pic& b = *pic::BACKDROP[i];
+  const pic::Skyline& b = *pic::BACKDROP[i];
+  const uint8_t* px = skylines[i].get(b.px);
+  if (!px) return;
   const int top = y + h - b.h;
   for (int sy = top < y ? y - top : 0; sy < b.h; sy++)
     for (int sx = 0; sx < w; sx++) {
-      const uint8_t c = b.px[sy * b.w + (sx + (b.w - w) / 2)];
+      const uint8_t c = px[sy * b.w + (sx + (b.w - w) / 2)];
       if (c != pic::CLEAR) gfx565::pixel(x + sx, top + sy, b.pal[c]);
     }
 }
@@ -1087,6 +1093,7 @@ void draw(const View& v) {
   ui::sign565(!house, v.signDown, v.page == Page::Race ? v.hold / 1000.0f : 0);
 }
 
+void release() { for (auto& s : skylines) s.drop(); }
 const gfx::Sprite& icon() { return LAUNCHER_ICON; }
 float carReach() { return DEPTH_K / (float)(CAR_DEPTH - PIC_SCALE * pic::CAR[STRAIGHT][0]->h) - DEPTH_K / CAR_DEPTH; }
 float pxPerHalfWidth() { return ROAD_SLOPE * CAR_DEPTH; }

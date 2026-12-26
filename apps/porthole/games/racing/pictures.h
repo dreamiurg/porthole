@@ -123,5 +123,5 @@ inline constexpr const Pic* CAR[3][4] = {{&CAR0, &CAR1, &CAR2, &CAR3}, {&CAR0_L,
 inline constexpr const Pic* PICKUP[2] = {&BOOST, &ROCKET};
 inline constexpr const Pic* OBSTACLE[4] = {&ROCK, &CRATES, &SNOWBLOCK, &BARRIER};
 inline constexpr const Pic* PROP[4][2] = {{&CACTUS, &SPIRE}, {&PYLON, &DRUMS}, {&PINE, &CHEVRON}, {&LAMP, &NEON}};
-inline constexpr const Pic* BACKDROP[4] = {&BG0, &BG1, &BG2, &BG3};
+inline constexpr const Skyline* BACKDROP[4] = {&BG0, &BG1, &BG2, &BG3};
 }  // namespace racing::pic

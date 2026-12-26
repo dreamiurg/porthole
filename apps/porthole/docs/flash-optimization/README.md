@@ -9,6 +9,7 @@ keeps every pixel: the strict simulator comparison (`make same`) found every fra
 | --- | ---: | ---: | ---: |
 | Toy Town's rooms, people, things and dolls | 7,717,504 | 7,434,976 | 282,528 |
 | Pets Club's book covers | 7,434,976 | 7,260,624 | 174,352 |
+| Rally's four skylines | 7,260,624 | 7,191,808 | 68,816 |
 
 **How.** The pictures were palette indices, six bits each, straight in flash. Now each is a zlib stream of one byte a
 pixel (`packed565::Packed`), which packs smaller than the six-bit form did. `packed565::Kept` unpacks a picture at its
@@ -22,6 +23,21 @@ that remember what is unpacked.
 Pets Club shows one book picture at a time, so its covers and its story pictures share one `Kept`: a cover is unpacked
 when the shelf stops at it (2 KB). The story pictures used to sit in a static 6 KB buffer of internal RAM; that memory
 is now free for a wireless update.
+
+Rally unpacks a track's skyline when the track is first shown, 29 KB of PSRAM each, and keeps it until the game is left.
+
+**What is left.** Sizes from the same build, none of it tried:
+
+| Data | In flash | As zlib |
+| --- | ---: | ---: |
+| Pets Club's 501 small sprites, as one stream | 315 KB | 24 KB |
+| Letters: the shared Andika font | 138 KB | 71 KB |
+| Letters: Tilt FC (its banner size stays plain, it is drawn clipped every frame) | 52 KB | 12 KB |
+| Letters: every other font | 460 KB | 200 KB |
+| Fifty's state shapes | 49 KB | 27 KB |
+
+The sprites are drawn every frame, so they would have to be unpacked when the game opens. The letters would need
+`font.h` to unpack a font at its first use.
 
 **How to find the next one.** Build the firmware, then compare each symbol's size with its zlib size: `nm -S` on the
 ELF gives the addresses. A game with hundreds of small sprites hides from that list, so also try all its sprites as

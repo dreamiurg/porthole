@@ -126,6 +126,7 @@ struct View {
   Shop shop;
 };
 void draw(const View& v);
+void release();   // gives back the unpacked skylines (leave())
 const gfx::Sprite& icon();
 // What is drawn, for the host tests to hold the race to: a car's picture covers its dist up to carReach() m ahead and
 // carHalf() road half-widths either side; an obstacle's, obstacleHalf() either side of its x.
