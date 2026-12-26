@@ -55,7 +55,7 @@ static void taps() {
   Round lucky = r;
   CHECK(lucky.tap(on, 3) == Verdict::FOUND && !lucky.zoomed());   // however crowded it is
   CHECK(r.tap(crowd, 3) == Verdict::ZOOM && r.zoomed() && r.misses() == 0);   // not judged yet
-  r.zoomOut();
+  r.zoom(false);
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::ZOOM);
   const Near far[] = {{ua, 0}, {at, 13}, {es, 20}}, close[] = {{ua, 0}, {at, 12}, {es, 20}};
   CHECK(r.tap(far, 3) == Verdict::NUDGE && r.zoomed());   // zoomed in, a miss stays there
@@ -65,6 +65,12 @@ static void taps() {
   CHECK(r.tap(crowd, 3) == Verdict::FOUND);   // in the middle by now: right is right
   CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: no more zooming
   CHECK(under(far, 3) == ua && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
+  Round again = asking(france);   // the key costs nothing, and a crowd beside the place zooms after two misses too
+  again.zoom(true);
+  CHECK(again.tap(on, 3) == Verdict::FOUND && !again.misses());
+  miss(again); miss(again);
+  const Near beside[] = {{at, 21}, {ua, 9}, {es, 26}};
+  CHECK(again.centred() && !again.zoomed() && again.tap(beside, 3) == Verdict::ZOOM && again.misses() == 2);
   Round away = asking(france);   // crowded, but nowhere near: a miss, no closer look
   const Near there[] = {{mapOf(id("Kenya")), 0}, {mapOf(id("Egypt")), 9}, {ua, 20}};
   CHECK(away.tap(there, 3, REGION + 1) == Verdict::NUDGE && !away.zoomed());

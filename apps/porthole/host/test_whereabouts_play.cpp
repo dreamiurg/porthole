@@ -195,41 +195,55 @@ static void quiet(Kid& k) {   // words come by themselves and go again; what is 
   k.g.leave();
 }
 
-static void held(Kid& k) {   // a finger that comes down while the globe zooms or shows a trip
+static void held(Kid& k) {   // a finger that comes down while the globe zooms
   k.have = false;
   k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
-  closer(k);
+  const int x = (view::KEY.x0 + view::KEY.x1) / 6, y = (view::KEY.y0 + view::KEY.y1) / 6;
+  k.tap(view::KEY); k.wait(1000);
   CHECK(k.r().zoomed());
-  k.wait(4000);   // the words go and the way out stands in their place
-  const canvas::Box& out = view::ZOOM_OUT;
-  k.touch((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6); k.lift((out.x0 + out.x1) / 6, (out.y0 + out.y1) / 6);
+  k.touch(x, y); k.lift(x, y);
   for (int i = 0; i < 24; i++) k.touch(40 + i * 3, 90);
   k.lift(109, 90); k.wait(2000);
   CHECK(k.g.globe().earth().zoom() == 1);
   k.g.leave();
 }
 
-static void wayOut(Kid& k) {   // of a close look: also with a lead on the glass, and never from under a slow finger
-  const canvas::Box& out = view::ZOOM_OUT;
-  const int x = (out.x0 + out.x1) / 6, y = (out.y0 + out.y1) / 6;
+static void key(Kid& k) {   // in and out whenever the kid likes, round the middle, at no cost; a find after it is still a first tap
   k.have = false; k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
-  closer(k);
+  k.look();
+  const auto& e = k.g.globe().earth();
+  const float lon = e.lon(), lat = e.lat();
+  for (bool in : {true, false, true}) {
+    k.tap(view::KEY); k.wait(1000); k.whole();
+    CHECK(e.zoom() == (in ? CLOSE : 1) && k.r().zoomed() == in && !k.r().misses());
+    CHECK(fabsf(e.lon() - lon) < 0.01f && fabsf(e.lat() - lat) < 0.01f);
+  }
+  k.tap(80, 80); k.wait(1400);
+  CHECK(k.at("where_fact") && k.kept.gold);
+  k.tap(view::NEXT); k.wait(1000);
+  CHECK(e.zoom() == 1 && !k.r().zoomed());   // the next question starts with the whole globe
+  k.touch(30, 80); for (int i = 1; i < 6; i++) k.touch(30 + i * 12, 80);
+  k.lift(90, 80); k.wait(80);
+  CHECK(k.g.globe().moving());
+  k.tap(view::KEY); k.wait(1000);   // also from a globe that still glides
+  CHECK(k.r().zoomed() && e.zoom() == CLOSE);
+  const int x = (view::KEY.x0 + view::KEY.x1) / 6, y = (view::KEY.y0 + view::KEY.y1) / 6;
+  for (int i = 0; i < 2; i++) { k.touch(x, y); k.lift(x, y); }   // twice in a hurry is once
   k.wait(1000);
-  k.touch(x, y); for (int i = 0; i < 90; i++) k.touch(x, y);
-  k.lift(x, y); k.wait(600);
-  CHECK(k.r().zoomed() && !k.r().misses());   // it was on the words
-  for (int i = 0; i < 90 && !k.r().misses(); i++) {   // a wrong one, still close up
-    const int x = 40 + i % 9 * 10, y = 50 + i / 9 * 8;
+  CHECK(!k.r().zoomed() && !k.r().misses());
+  k.look(); k.tap(view::KEY); k.wait(1000);
+  for (int i = 0; i < 900 && !k.r().misses(); i++) {   // a wrong one close up, turned to when the place fills the glass
+    if (i % 90 == 89) { for (int at = 0; at <= 60; at += 10) k.touch(110 - at, 80); k.lift(50, 80); k.wait(2500); }
+    const int px = 40 + i % 9 * 9, py = 50 + i / 9 % 10 * 7;
     Near near[40];
-    const int n = k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40);
-    if (under(near, n) && !k.r().on(near, n)) { k.tap(x, y); k.wait(800); }
+    const int n = e.near(px * 3 + 1, py * 3 + 1, CROWD_PX, near, 40);
+    if (under(near, n) && !k.r().on(near, n)) { k.tap(px, py); k.wait(800); }
   }
   CHECK(k.r().misses() == 1 && k.r().zoomed());
-  k.touch(70, 90); for (int i = 0; i < 6; i++) k.touch(70 + i * 3, 90);
-  k.lift(85, 90); k.wait(5000);
-  k.tap(x, y); CHECK(!k.r().zoomed() && k.r().misses() == 1);
+  k.tap(view::KEY); k.wait(1000); k.whole();   // also with a lead on the glass
+  CHECK(!k.r().zoomed() && k.r().misses() == 1);
   k.g.leave();
 }
 
@@ -627,8 +641,8 @@ static void inView() {   // the three countries of a flag question: on the glass
 
 static void gap() {   // what stands at the foot of the glass keeps 12 px to its edge
   auto far = [](const canvas::Box& b, int r) { return hypotf(std::max(240 - b.x0, b.x1 - 240) - (float)r, b.y1 - 240.f - r) + r; };
-  for (const auto& b : {view::NEXT, view::STAMPS, view::ZOOM_OUT, view::BEFORE, view::ONWARD, view::AGAIN, view::PASSPORT}) CHECK(far(b, 22) <= 229);
-  CHECK(far(view::DOTS, 11) <= 229);
+  for (const auto& b : {view::NEXT, view::STAMPS, view::BEFORE, view::ONWARD, view::AGAIN, view::PASSPORT}) CHECK(far(b, 22) <= 229);
+  CHECK(far(view::DOTS, 11) <= 229 && far(view::KEY, 36) <= 229);
   for (const char* s : {"You found it!", "Tap the glowing one!", "That is Iran.\nLook closer!", "That is the Central African Republic.\nPull it in from the south!"}) {
     const canvas::Box b = view::pill(s, view::CREAM, view::FOOT, view::WORDS_W);
     const float reach = far(b, std::min(21, (b.y1 - b.y0) / 2));
@@ -639,7 +653,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; wayOut(k); } led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); } led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

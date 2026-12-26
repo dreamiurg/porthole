@@ -215,12 +215,25 @@ of the card, taps well inside China named as China, Zoom out and a slow press on
 major, nothing worse. After it only two small things changed: turning the globe after a trip no longer brings back a
 stop's name, and "the United Kingdom" has its "the".
 
+## Going close on purpose
+
+Playtest feedback from a board: countries the size of France or smaller are hard to hit on the whole globe. A magnifier
+key on the rim now flies in and out. In the close view, aimed at the widest part of a place, a simulated finger exactly
+4 mm off in every direction finds 29 of the 32 places at least nine times in ten. The other three are thin:
+
+| Place | 4 mm off, any direction | Scattered about 2 mm |
+| --- | --- | --- |
+| New Zealand | 84% | 92% |
+| Chile | 78% | 94% |
+| Portugal | 57% | 89% |
+
+A miss there costs nothing and brings a hint. The three are on the list for the check with real fingers.
+
 ## Left as it is
 
-- After a miss in a close look the globe shows itself whole again, and that question brings no second close look.
 - Once the place asked is in the middle, a tap in a small country beside it, within 12 px, still counts as right.
 - "Tap to start" on the how-to card is flat. The card is shared by all games.
-- The dots are away while a hint or a button stands in their place.
+- The dots are away while a hint stands in their place.
 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.

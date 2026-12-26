@@ -76,6 +76,18 @@ void button(const Label& l, const Box& b, bool down) {
   line(f, l.text, (b.x0 + b.x1) / 2, (face.y0 + face.y1) / 2 + 1, NAVY);
 }
 
+void key(bool out, bool down) {
+  lay(KEY);
+  const int sink = canvas::raised(KEY, wide(KEY) / 2, {NAVY, WHITE, MINT}, down);
+  const int x = (KEY.x0 + KEY.x1) / 2 - 4, y = (KEY.y0 + KEY.y1) / 2 - 6 + sink;   // the middle of the lens
+  const int handle[] = {x + 9, y + 14, x + 14, y + 9, x + 24, y + 19, x + 19, y + 24};
+  canvas::poly(handle, 4, NAVY);
+  gfx565::circle(x, y, 17, NAVY);
+  gfx565::circle(x, y, 13, WHITE);
+  gfx565::rect(x - 8, y - 2, 17, 5, NAVY);
+  if (!out) gfx565::rect(x - 2, y - 8, 5, 17, NAVY);
+}
+
 void flag(int place, int cx, int cy, int w, bool dim) {
   const uint16_t* px = unpacked(place);
   if (!px) return;
