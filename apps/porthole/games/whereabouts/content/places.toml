@@ -82,7 +82,7 @@ checked = 2026-12-25
 text = "It is named after a tree: brazilwood."
 source = "https://en.wikipedia.org/wiki/Name_of_Brazil"
 checked = 2026-12-25
-more = "Brazilwood gives a bright red dye. Long ago, traders shipped the wood to Europe to color cloth. In Portuguese the tree is called pau-brasil. Its name comes from brasa, a glowing ember, because the dye is just as red."
+more = "Brazilwood gives a bright red dye. Long ago, traders shipped the wood to Europe to color cloth. Brazil is named after this tree. The tree's name comes from brasa, a glowing ember in Portuguese, because the dye is just as red."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "More than half of the Amazon rainforest is here."
@@ -148,7 +148,7 @@ more_checked = 2026-12-26
 text = "It is very wide, but it has only one official time."
 source = "https://en.wikipedia.org/wiki/Time_in_China"
 checked = 2026-12-25
-more = "China is so wide that it could have five time zones. Instead, all of it uses one, called Beijing Time. So people in the far west see the sun late. In winter, their clocks can say after ten when it comes up."
+more = "China is so wide that it could have five time zones. Instead, all of it uses one, called Beijing Time. So people in the far west see the sun late. In winter, it can come up after ten in the morning."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "Wild giant pandas live only here."
@@ -176,7 +176,7 @@ more_checked = 2026-12-26
 text = "The word \"shampoo\" comes from Hindi, a language spoken here."
 source = "https://www.merriam-webster.com/dictionary/shampoo"
 checked = 2026-12-25
-more = "The word \"shampoo\" comes from a word that means \"press!\" or \"massage!\" In 1762, when it was first written down in English, a shampoo was a massage. Only later did it come to mean washing your hair, and then the soap you do it with."
+more = "The word \"shampoo\" comes from a Hindi word that means \"press!\" or \"massage!\" In 1762, when it was first written in English, a shampoo was a massage. Only later did it come to mean washing your hair, and then the soap you do it with."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "Chess grew out of a very old game from here."
@@ -323,7 +323,7 @@ more_checked = 2026-12-26
 text = "In winter, wild monkeys here warm up in hot springs."
 source = "https://en.wikipedia.org/wiki/Jigokudani_Monkey_Park"
 checked = 2026-12-25
-more = "Wild monkeys bathe at a place called Jigokudani. Snow lies there for four months a year. They climb down from steep cliffs and the forest to sit in the warm water. In the evening they go back to the forest, where it is safe."
+more = "Wild monkeys bathe at a place called Jigokudani. Snow lies there for four months a year. The monkeys climb down from steep cliffs and the forest to sit in the hot springs. In the evening they go back to the forest, where it is safe."
 more_checked = 2026-12-26
 [[place.clue]]
 text = "In winter, wild monkeys here warm up in hot springs."
@@ -463,7 +463,7 @@ checked = 2026-12-25
 text = "Eggs called pysanky are decorated here with wax and dye."
 source = "https://ich.unesco.org/en/RL/pysanka-ukrainian-tradition-and-art-of-decorating-eggs-02134"
 checked = 2026-12-25
-more = "To make a pysanka, first you draw on an egg with wax. Then you dip it in dye, and the wax keeps the color under it safe. You do this many times. The signs on the egg hold wishes, and people give them as gifts."
+more = "To make a pysanka, first you draw on an egg with wax. Then you dip it in dye, and the wax keeps the color under it safe. You do this many times. The signs on the egg hold wishes. People give the eggs as gifts."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "One of the deepest metro stations in the world is in Kyiv."
