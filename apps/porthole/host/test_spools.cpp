@@ -2,10 +2,12 @@
 // HKDF (Python's hmac, test salt), tag decoding, the station's read flow through a reader that answers a step at a
 // time, the log (rescans, the cap, a power cycle) and its JSON and CSV. host/spool_tags.h has the synthetic tags.
 #include "host/check.h"
+#include "firmware/packets.h"
 #include <stdio.h>
 #include <string.h>
 #include <map>
 #include <string>
+#include <vector>
 #include "bambu.h"
 #include "host/spool_tags.h"
 #include "spool_scanner.h"
@@ -273,6 +275,49 @@ static void exports() {
   CHECK(copy.count() == 2 && copy.newest() == b.st.log().newest());
 }
 
+static std::vector<std::string> sent;
+static std::string joined() { std::string all; for (const std::string& p : sent) all += p; return all; }
+// The export reaches the network in packets: nothing lost or doubled where a packet fills, and no empty one, which
+// would end the answer early.
+static void packets() {
+  static net::Packets p;
+  p.send = [](const char* data, size_t len) { sent.emplace_back(data, len); };
+  const size_t full = sizeof p.buf;
+  p.flush();
+  net::Packets::put(&p, "");
+  p.flush();
+  CHECK(sent.empty());
+  const std::string almost(full - 1, 'a');
+  net::Packets::put(&p, almost.c_str());
+  CHECK(sent.empty());
+  net::Packets::put(&p, "b");   // full to the byte: out at once
+  CHECK(sent.size() == 1 && sent[0] == almost + "b");
+  p.flush();
+  CHECK(sent.size() == 1);
+  std::string text = "x";
+  for (size_t i = 0; i < 2 * full + 10; i++) text += (char)('0' + i % 10);   // one piece over three packets
+  sent.clear();
+  net::Packets::put(&p, "x");
+  net::Packets::put(&p, text.c_str() + 1);
+  CHECK(sent.size() == 2 && sent[0].size() == full && sent[1].size() == full);
+  p.flush();
+  CHECK(sent.size() == 3 && sent[2].size() == 11 && joined() == text);
+
+  spool::Log log;
+  spool::Spool s{};
+  s.state = spool::OK;
+  s.uidLen = 4;
+  for (int i = 0; i < 40; i++) { memset(s.tray, i + 1, 16); memcpy(s.uid, &i, 4); log.add(s); }
+  for (auto write : {spool::json, spool::csv}) {
+    std::string whole;
+    sent.clear();
+    write(log, put, &whole);
+    write(log, net::Packets::put, &p);
+    p.flush();
+    CHECK(sent.size() == (whole.size() + full - 1) / full && joined() == whole);
+  }
+}
+
 int main() {
   vectors();
   decoding();
@@ -281,6 +326,7 @@ int main() {
   merge();
   cap();
   exports();
+  packets();
   printf("test_spools: %d checks\n", checks);
   return 0;
 }

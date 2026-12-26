@@ -2,12 +2,13 @@
 // net.cpp owns all of it, and the jobs that have no file of their own yet.
 //
 // A job in its own file: its J_ entry below, its entry point at the end of this header and a line in net.cpp's task().
-// Its main-loop side calls takeRadio(), then spawn(); the job itself ends with wifiOff().
+// Its main-loop side calls takeRadio(), then spawn(), or startFeed() for both; the job itself ends with wifiOff().
 #pragma once
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <stdint.h>
+#include <atomic>
 #include "esp_heap_caps.h"
 
 namespace net {
@@ -20,6 +21,10 @@ enum Job : uintptr_t { J_CHECK, J_SCAN, J_TEST, J_LOOK, J_RADAR, J_CLOCK, J_ZONE
 bool takeRadio();
 // Main loop, with the radio taken. False: no memory for the task, and the radio is free again.
 bool spawn(Job job);
+// Main loop, as often as it likes: starts the task of a feed an open app keeps going, once the screen is lit and the
+// radio is free: it may be busy at first, or the dark may have sent the task away. At most a try a second (`tried`).
+// The job clears `running` last. Read `running` before the feed's state: what the job left there is then final.
+void startFeed(Job job, const std::atomic<bool>& wanted, std::atomic<bool>& running, uint32_t& tried);
 
 using Stop = bool (*)();   // true: the job should end
 bool dark();               // idle dimming wants the screen off: a job that holds the radio lets it go
@@ -53,5 +58,6 @@ struct Https {
 };
 
 // The jobs' entry points, called by net.cpp's task().
-void radarJob();   // radar.cpp
+void radarJob();    // radar.cpp
+void spoolsJob();   // spools_export.cpp
 }  // namespace net

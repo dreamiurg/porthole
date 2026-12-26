@@ -1,6 +1,6 @@
 // The spool scanner (addons/spools/): an NFC reader under the board reads a Bambu Lab spool's tag, the scan log on the
 // board keeps what it said, and the log goes to a computer as JSON or CSV (docs: addons/spools/export.md). The board
-// (firmware/pn532.cpp, firmware/net.cpp) or the sim (host/sim.cpp) gives the Scanner a Reader, a Flash and a Server
+// (firmware/pn532.cpp, firmware/spools_export.cpp) or the sim (host/sim.cpp) gives the Scanner a Reader, a Flash and a Server
 // and sets it with setScanner() before the shell starts; with no reader there is no scanner and no Spools app.
 // Everything here runs on the main loop, but copyLog(), which the board's LAN server calls from core 0.
 #pragma once
