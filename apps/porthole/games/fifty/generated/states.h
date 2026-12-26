@@ -286,7 +286,7 @@ inline constexpr State STATES[] = {   // a state's position is its bit in the sa
     "The Chesapeake Bay cuts me almost in two.",
     "I sit between Pennsylvania and Virginia."}},
   {"Vermont", 4, 3, 3, 0,
-   {"A farmer here took over 5,000 photos of snowflakes.",
+   {"A farmer took over 5,000 photos of snowflakes here.",
     "About half of America's maple syrup is made here."},
    {"A man called Snowflake Bentley photographed snowflakes here.",
     "About half of America's maple syrup is made here.",

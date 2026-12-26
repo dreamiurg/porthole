@@ -351,7 +351,7 @@ wait 500
 tap 102 138
 wait 500
 expect home_page=3
-tap 138 70
+tap 117 35
 wait 1000
 expect-screen where_menu
 expect found=11

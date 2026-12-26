@@ -58,6 +58,15 @@ A round is five questions and takes two to three minutes. Nothing is timed and a
 - These numbers are starting values. The build measures how often a first tap finds each state, as Whereabouts did,
   and tunes them in playtests.
 
+- **The map gets the glass; words go to the rim.** (The maintainer, 2026-12-25, after playing the globe in
+  The Wrong Island.) The map is the most important thing on the screen. The ask sits as high as the home sign allows,
+  a hint or help line sits as low as the round edge allows, and both are as small as they can be and still read.
+  Nothing with words rests on the middle of the map. A help line that teaches a move ("drag to turn") goes away once
+  the kid has made that move. One layout for these lines is shared by every globe screen in every game; a game brings
+  its own colours and type, not its own positions. A button near the rim never touches it: it keeps a small, even gap from the edge of the glass, and
+  its shape and finish follow the console's own button style, so the globe screens look like the rest of the console
+  (the maintainer, 2026-12-25).
+
 ## Packs
 
 The country opens in steps. A pack opens when about two thirds of the one before is found.
@@ -72,8 +81,12 @@ The country opens in steps. A pack opens when about two thirds of the one before
 5. The Northeast and the small ones (10): Maine, Pennsylvania, New Hampshire, Vermont, Massachusetts, Connecticut,
    New Jersey, Maryland, Delaware, Rhode Island.
 
-All 50 are written and checked from the start. Whether pack 5 is open in the first release is decided when the
-screens are built, from the first-tap measure and from feedback on Whereabouts on a real board.
+All 50 are written and checked from the start, and all five packs are open in the first release. Decided
+2026-12-25 from the build's first-tap measure (simulated glass at real size, a finger about 2 mm off): 42 states are
+found by the first tap, West Virginia nine times in ten; for the eight small ones the first tap usually brings the
+closer look and the next tap finds the state (found by the first tap: Vermont and New Hampshire about one in three,
+New Jersey, Maryland and Massachusetts one in four or five, Connecticut, Delaware and Rhode Island almost never). A
+closer look costs nothing, the gold frame included. Real fingers are for the board check.
 
 ## Facts
 
@@ -92,8 +105,11 @@ Neighbour facts come from the map: Tennessee and Missouri each touch eight state
 - **The plate wall.** Every state found puts its licence plate on the wall, with its fact to read again. A state found
   on the first tap gets a gold frame. The first page shows how many of the 50 are found and how the West, Midwest,
   South and Northeast are filling up.
-- **Road trip of the day.** One trip picked from the date, from the open packs, so two kids on two boards get the same
-  one and can compare routes. Missing a day loses nothing: no streaks.
+- **Road trip of the day.** One trip picked from the date, the same on every board whatever a kid has open, so two
+  kids can compare routes. Start and goal come from packs 1 to 4 without Alaska and Hawaii; the way may cross any
+  state. A road trip needs no knowledge of where a state is, because only neighbours light up and a sign points to
+  the goal, so it is also how a kid first meets states from packs that are not open yet. Missing a day loses nothing:
+  no streaks.
 - **States come back.** A state that needed the glow or all three clues returns sooner than one found at once. Each
   profile has its own wall and its own pace. The Whereabouts rule for new places a round applies.
 
@@ -135,10 +151,32 @@ From the usage numbers already collected, as totals only:
 - **Packs open** at 7, 5, 8 and 8 finds in the pack before.
 - **Whose shape? on the map** needs two more open states around the asked one. Alaska, Hawaii and any state that has
   none yet (Florida and New York in the first pack) get the other way round: pick the shape out of three.
+- **A wobbly tap** (up to 8 of the 160 units across the glass, as on every button) means the place the finger went down
+  on, and the map stays where it was. A short pull that starts at the sea is no answer.
 - **Small states.** A tap within 26 px of one of the eight looks closer first, unless it is right on the asked state or
   more than 5 degrees from it. On a road trip only lit states count, and a tap right on a small one is taken as meant.
 - **Road trips** are 3 to 7 borders long on the shortest way and may cross states that are not open yet. Arriving puts
   the goal's plate on the wall without a gold frame, since the map lit the way.
-- **Road trip of the day** depends on the date and the open packs: two kids get the same one when the same packs are
-  open for both.
 - **The save** is 56 bytes a profile, with room for more places than fifty.
+
+## Settled while building the screens
+
+- **The lower lines.** The ask is one green sign under the home sign, a hint is one yellow sign near the bottom, and the
+  two never stand on the middle of the map. A new hint leaves after 3.5 seconds unless it still leads somewhere.
+- **A trip's sign** names the goal only ("DRIVE TO TEXAS"): with both names it does not fit the round glass in a size a
+  child reads. The start is in the first hint, where the car stands. The sign on the rim is a star with a point.
+- **After a miss** the map helps the way Whereabouts settled it in nine plays: one arrow, then a ring once the state is
+  near the middle; the second miss brings the state to the middle; the third makes it glow. The words say which way the
+  hand goes ("Pull the map left!"). With "It is east" beside an arrow to the left, a first player and a reader of the
+  screens both saw a contradiction. A state in plain view already gets words only: "Look to the left!".
+- **A tap well inside another state** is that state, never the one asked: a few pixels over the border still count.
+- **The plate wall** is five pages of ten plates round the rim, in the order the states are met, with the counts in the
+  middle. An empty place shows its two letters, and its name at a tap, so a collector knows what is still missing.
+- **The fiftieth state** ends its round with "All fifty states!".
+- **The first trip of a day** is the trip of the day. Later ones that day are surprises.
+- **A trip's end** draws the kid's own way in white and, when it was longer, the shortest one in yellow.
+- **The first-tap measure** is a test: `host/test_fifty_play.cpp` fails when a state falls under 85 in 100, the closer
+  look counted.
+- **The menu** has a picture on every way to play, for a child who does not read yet. "Shapes" is the short name of
+  Whose shape? there.
+- **Washington, D.C.** has its star while a found state is shown, not while one is asked: it was tapped as a hint.

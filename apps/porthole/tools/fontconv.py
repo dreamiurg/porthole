@@ -63,6 +63,16 @@ variable font, cut with fontTools.varLib.instancer), all of ASCII.
         --lv-font-name whereabouts_font_$n --output build/whereabouts$n.c; done
     python3 tools/fontconv.py --game whereabouts build/whereabouts{24,34}.c
 
+Fifty: Overpass ExtraBold (games/fifty/art/fonts/, the wght=800 instance of github.com/google/fonts ofl/overpass's
+variable font, cut with fontTools.varLib.instancer), after the lettering of road signs. Text at 24 and 32 px; the plate
+wall's count at 72, with --no-kerning in place of --force-fast-kern-format, since figures have no pairs.
+
+    for n in 24 32 72; do npx lv_font_conv@1.5.3 --font games/fifty/art/fonts/Overpass-ExtraBold.ttf --range 0x20-0x7e
+        --size $n --bpp 4 --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h
+        --lv-font-name fifty_font_$n --output build/fifty$n.c; done
+    python3 tools/fontconv.py --game fifty build/fifty{24,32}.c
+    python3 tools/fontconv.py --game fiftybig build/fifty72.c
+
 Spools: IBM Plex Mono SemiBold (addons/spools/fonts/, from github.com/google/fonts ofl/ibmplexmono), all of ASCII.
 
     for n in 24 32; do npx lv_font_conv@1.5.3 --font addons/spools/fonts/IBMPlexMono-SemiBold.ttf --range 0x20-0x7e
@@ -170,6 +180,22 @@ GAMES = {
         "Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2).",
         "see games/whereabouts/art/fonts/OFL.txt",
         None,  # country names, facts and clues: every ASCII glyph
+    ),
+    "fifty": Game(
+        "games/fifty/generated/fonts.h",
+        "fifty",
+        "Overpass ExtraBold",
+        "Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass).",
+        "see games/fifty/art/fonts/OFL.txt",
+        None,  # state names, facts and clues: every ASCII glyph
+    ),
+    "fiftybig": Game(
+        "games/fifty/generated/big.h",
+        "fifty",
+        "Overpass ExtraBold",
+        "Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass).",
+        "see games/fifty/art/fonts/OFL.txt",
+        "0123456789",  # how many plates are on the wall
     ),
     "spools": Game(
         "addons/spools/generated/fonts.h",

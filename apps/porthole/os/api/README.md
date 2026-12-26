@@ -34,6 +34,9 @@ Changes within `PT_API` 1:
 - `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
   `earth::Glide` turns it on a very little after a flick.
 - `canvas::raised` draws a button built like `ui::drawButton` in a game's own colors.
+- `spin.h` is a globe under a finger: `earth::Spin` drags it and brings it to a place, `earth::Lead` helps after a miss
+  with one arrow and then a ring. A game brings the words.
+- `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
 - Island reads the installed pack through `island_*` services. File paths, card mounts and downloads stay on the device
   side. A reader closes on `App::suspend()`. The shell passes exit time and reason to `App::leaveAt()`, which calls
   `leave()` by default.

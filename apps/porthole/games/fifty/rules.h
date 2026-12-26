@@ -11,8 +11,8 @@ constexpr int NEW_STATES = 2;   // states not on the wall yet a round, while oth
 constexpr int CLUES = 3;
 constexpr int MIN_HOPS = 3, MAX_HOPS = 7;   // borders crossed on a road trip's shortest way
 // Physical px on the glass; starting values, to be tuned in playtests.
-constexpr int CROWD_PX = 26, NEAR_PX = 20, NEAR_ZOOMED_PX = 12;
-constexpr int RIM = 190, CARD_HALF = 85, CARD_FOOT = 84;   // from the middle of the glass: where a lit state's middle may be, the shape card above
+constexpr int CROWD_PX = 26, NEAR_PX = 20, NEAR_ZOOMED_PX = 12, EDGE_PX = 7;
+constexpr int RIM = 190, CARD_HALF = 85, CARD_FOOT = 58;   // from the middle of the glass: where a lit state's middle may be, the shape card above
 constexpr float REGION = 5;     // degrees: a tap further off than this is wrong, whatever small states are there
 
 enum class Mode : uint8_t { FIND, SHAPE, MYSTERY };
@@ -65,6 +65,7 @@ class Round {
 
   // FIND and MYSTERY. `off`: how far from the state the tap was, degrees.
   Verdict tap(const Near* near, int n, float off = 0);
+  bool near(const Near* near, int n, float off) const;    // on land, right beside the state asked for, or among small ones
   int lit(const Near* near, int n) const;                 // SHAPE_ON_MAP: the choice under the tap, -1: none
   Verdict choose(int i);                                  // the shape ways
   bool dimmed(int i) const { return dimmed_ >> i & 1; }
@@ -81,6 +82,8 @@ class Round {
   Question q_[STOPS] = {};
   uint8_t at_ = 0, clues_ = 1, misses_ = 0, dimmed_ = 0;
   bool centred() const { return misses_ >= 2; }           // the map turned to the state: no more zooming
+  bool looksCloser(const Near* near, int n, float off) const;
+  int reach() const { return zoomed_ ? NEAR_ZOOMED_PX : NEAR_PX; }
   bool hunting_ = true, zoomed_ = false;
 };
 
@@ -90,8 +93,9 @@ int hops(int from, int to);
 // A car drives from state to state. Every state it can reach is lit, so no tap is wrong; ways are only longer or shorter.
 class Trip {
  public:
-  // Both ends come from the open packs. `day`: every board with the same packs open gets the same trip; 0: a surprise.
-  Trip(const Save& s, uint32_t day, uint32_t seed);
+  // `day`: every board gets the same trip, whatever is open on it, since only neighbours light up and a sign points to
+  // the goal; 0: a surprise. Neither starts or ends in the last pack, the small states.
+  Trip(uint32_t day, uint32_t seed);
 
   int start() const { return start_; }
   int goal() const { return goal_; }

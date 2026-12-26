@@ -25,7 +25,7 @@ static_assert(sizeof(Save) == 56, "Save is persisted: append before crc, never r
 static_assert(N_STATES == 50, "a bit a state");
 
 constexpr uint64_t bitOf(int state) { return 1ull << state; }
-inline bool has(uint64_t set, int state) { return set >> state & 1; }
+constexpr bool has(uint64_t set, int state) { return set >> state & 1; }
 constexpr int count(uint64_t set) { return __builtin_popcountll(set); }
 constexpr uint64_t packBits(int pack) {   // from 0
   uint64_t set = 0;

@@ -24,7 +24,7 @@ static void forget() {   // what enter() and an indexed present leave: both pane
 
 // One way home, every game (os/api/ui.h, ui::sign565): a dark disc with a gold rim at noon, with the house or
 // the back arrow in cream. Dawn uses the nearest inks in its own 32-color palette.
-static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing", "kaleido", "windup", dawn::STORE, whereabouts::STORE};
+static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing", "kaleido", "windup", dawn::STORE, whereabouts::STORE, fifty::STORE};
 static bool signed565(const App& app) {
   for (const char* s : ONE_WAY_HOME) if (!strcmp(s, app.store())) return true;
   return false;

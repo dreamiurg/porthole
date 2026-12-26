@@ -118,9 +118,11 @@ static void taps() {
   CHECK(lucky.tap(on, 3) == Verdict::FOUND && !lucky.zoomed());   // however crowded it is
   CHECK(r.tap(beside, 3) == Verdict::ZOOM && r.zoomed() && !r.misses());   // not judged yet
   r.zoomOut();
+  const Near offshore[] = {{ct, 24}, {ri, 25}};
+  CHECK(r.near(offshore, 2, 0) && !r.near(offshore, 2, 90) && !r.near(offshore, 0, 0));   // a slid tap on the water: only among small ones it is meant
   CHECK(r.tap(beside, 3) == Verdict::ZOOM);
-  const Near far[] = {{ct, 0}, {ri, 13}}, close[] = {{ct, 0}, {ri, 12}};
-  CHECK(r.tap(far, 2) == Verdict::NUDGE && r.zoomed());   // zoomed in, a miss stays there
+  const Near far[] = {{ct, 0}, {ri, 12}}, close[] = {{ct, 3}, {ri, 12}};
+  CHECK(r.tap(far, 2) == Verdict::NUDGE && r.zoomed());   // right on another; zoomed in, a miss stays there
   Round near = r;
   CHECK(near.tap(close, 2) == Verdict::FOUND);
   CHECK(r.tap(far, 2) == Verdict::TURN && !r.zoomed());
@@ -252,13 +254,19 @@ static void driveTo(Trip& t, int state) {
   const Near there = {landOf(state), 0};
   CHECK(t.tap(&there, 1) == (state == t.goal() ? Trip::Tap::ARRIVED : Trip::Tap::DROVE));
 }
+static void roads() {
+  CHECK(hops(id("WA"), id("ME")) == 11 && hops(id("AZ"), id("CO")) == 2 && !hops(id("AK"), id("WA")) && !hops(id("TX"), id("HI")));
+}
+static void ends(const Trip& t) {
+  CHECK(!has(packBits(N_PACKS - 1), t.start()) && !has(packBits(N_PACKS - 1), t.goal()));
+  CHECK(t.shortest() >= MIN_HOPS && t.shortest() <= MAX_HOPS && t.at() == t.start() && !t.over() && LANDS[t.start()].touches && LANDS[t.goal()].touches);
+}
 static void trips() {
-  Save s = wall(ALL);
   uint32_t seed = 5;
   for (int n = 0; n < 300; n++) {
-    Trip t(s, 0, roll(seed));
+    Trip t(0, roll(seed));
     const int far = t.shortest(), detour = n % 3;
-    CHECK(far >= MIN_HOPS && far <= MAX_HOPS && t.at() == t.start() && !t.over() && LANDS[t.start()].touches && LANDS[t.goal()].touches);
+    ends(t);
     for (int state = 0; state < N_STATES; state++) CHECK(t.lit(state) == has(LANDS[t.at()].touches, state));
     const Near away = {landOf(id("HI")), 0}, here = {landOf(t.at()), 0};
     CHECK(t.tap(&away, 1) == Trip::Tap::NOTHING && t.tap(&here, 1) == Trip::Tap::NOTHING && !t.crossed());
@@ -271,18 +279,17 @@ static void trips() {
     const Near more = {landOf(t.start()), 0};
     CHECK(t.tap(&more, 1) == Trip::Tap::NOTHING);
   }
-  CHECK(hops(id("WA"), id("ME")) == 11 && hops(id("AZ"), id("CO")) == 2 && !hops(id("AK"), id("WA")) && !hops(id("TX"), id("HI")));
 }
 static void smallRoads() {   // Massachusetts, among the small ones
-  Save s = wall(ALL);
-  Trip t(s, 0, 1);
-  for (uint32_t seed = 2; t.at() != id("MA") || t.goal() == id("CT"); seed++) t = Trip(s, 0, seed);
+  Trip t(0, 1);
+  for (uint32_t seed = 2; t.at() != id("NY"); seed++) t = Trip(0, seed);
+  driveTo(t, id("MA"));
   const uint8_t ri = landOf(id("RI")), ct = landOf(id("CT"));
   const Near crowd[] = {{ct, 0}, {ri, 8}, {ct, 4}}, right[] = {{ri, 0}, {ct, 3}};
   Trip sure = t;
   CHECK(t.lit(id("RI")) && sure.tap(right, 2) == Trip::Tap::DROVE && sure.at() == id("RI"));
   const Near between[] = {{ct, 6}, {ri, 8}};
-  CHECK(t.tap(between, 2) == Trip::Tap::ZOOM && t.zoomed() && !t.crossed());
+  CHECK(t.tap(between, 2) == Trip::Tap::ZOOM && t.zoomed() && t.at() == id("MA"));
   t.zoomOut();
   CHECK(t.tap(between, 2) == Trip::Tap::ZOOM && t.tap(between, 2) == Trip::Tap::DROVE && t.at() == id("CT") && !t.zoomed());
   CHECK(sure.tap(crowd, 3) == Trip::Tap::DROVE);   // right on Connecticut
@@ -290,23 +297,21 @@ static void smallRoads() {   // Massachusetts, among the small ones
 static void tripOfTheDay() {
   std::set<std::pair<int, int>> seen;
   for (uint32_t day = 20000; day < 20200; day++) {
-    Save fresh = wall(), more = wall(bitOf(0) | bitOf(5));   // two walls with the same packs open
-    const Trip a(fresh, day, 1), b(more, day, 2);
+    const Trip a(day, 1), b(day, 2);   // two boards
     CHECK(a.start() == b.start() && a.goal() == b.goal());
-    CHECK(has(packBits(0), a.start()) && has(packBits(0), a.goal()));
     seen.insert({a.start(), a.goal()});
   }
-  printf("200 days have %zu different trips in the first pack\n", seen.size());
-  CHECK(seen.size() >= 25);
+  printf("200 days have %zu different trips\n", seen.size());
+  CHECK(seen.size() >= 150);
   Save s = wall(packBits(0) >> 4);
   s.second = 0;
-  Trip t(s, 20000, 1);
+  Trip t(20000, 1);
   const bool had = has(s.found, t.goal());
   while (!t.over()) driveTo(t, t.onward(t.at()));
   const Plate p = t.stamp(s);
   CHECK(p.state == t.goal() && p.first == !had && !p.gold && !s.gold && has(s.found, t.goal()) && s.trip == 20000);
   Save surprise = wall();
-  Trip(surprise, 0, 3).stamp(surprise);
+  Trip(0, 3).stamp(surprise);
   CHECK(!surprise.trip);
 }
 
@@ -321,7 +326,7 @@ static void saved() {
 
 int main() {
   neighbors(); cells(); shapes(); ladder(); taps(); mystery(); whoseShape(); shapeAnswers(); rounds(); openPacks();
-  trips(); smallRoads(); tripOfTheDay(); saved();
+  trips(); roads(); smallRoads(); tripOfTheDay(); saved();
   printf("test_fifty: %d checks passed\n", checks);
   return 0;
 }

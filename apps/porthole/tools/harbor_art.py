@@ -111,6 +111,9 @@ def games():
     icons = {k: sheet.crop((x - 130, y - 130, x + 130, y + 130)) for k, (x, y) in zip(ids, centers, strict=True)}
     icons[17] = Image.open(ROOT.parent / "addons/spools/art/launcher.png").convert("RGB").crop((4, 14, 256, 266))
     icons[22] = Image.open(ROOT.parent / "games/whereabouts/art/launcher.png").convert("RGB").crop((50, 0, 330, 280))
+    states = Image.open(ROOT.parent / "games/fifty/art/launcher.png").convert("RGB")
+    icons[23] = Image.new("RGB", (380, 380), states.getpixel((0, 0)))  # from sea to sea, so the whole country shows
+    icons[23].paste(states, (0, 60))
     return [line for k in range(1, len(icons) + 1) for line in badge(icons[k], 42)]
 
 

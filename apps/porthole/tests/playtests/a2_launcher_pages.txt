@@ -1,4 +1,4 @@
-# The wheel shows twenty-one games on four pages. Pressing a game highlights it. Sliding off cancels the press.
+# The wheel shows twenty-two games on four pages. Pressing a game highlights it. Sliding off cancels the press.
 # A tap opens the game and the launcher comes back to the same page.
 reset
 tilt 0 1000 0
@@ -46,7 +46,7 @@ snap lp3a_page3
 tap 102 138
 wait 600
 expect home_page=3
-expect home_tiles=3
+expect home_tiles=4
 expect home_first=dawn
 expect workshop=0
 ui-check launcher_page4
