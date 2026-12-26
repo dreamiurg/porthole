@@ -113,7 +113,7 @@ Non-goals:
     2000 mAh, plus 30 minutes of taper) and within 60 mV of the learned full: 100 %, as a phone reads after a night on
     the charger. A full cell left asleep on it sags tens of mV before the wake (4047 mV after 10 h on 2026-12-01), so
     this reading is the full until the next charge starts; it is learned for good (NVS) only when over the learned one,
-    never lower (4030 to 4200 mV; 4050 before). Over the full by 25 mV or more, the charger still holds it: 99 %.
+    never lower by one reading (4030 to 4200 mV; 4050 before). Over the full by 25 mV or more, the charger still holds it: 99 %.
     What counts as over a full learned with the screen lit is under Calibration; such a full stays as learned.
     Unless the board was charging before the sleep and slept 4 hours past the fill time, waking under 4165 mV (or
     30 mV down): then the charge is over, 100 % and no bolt. A cell that rests high needs this: one full cell reads
@@ -122,6 +122,11 @@ Non-goals:
     cell rests, or a charger topping it up. The next such wake must agree within 12 mV for it to be learned as the
     full; an ordinary one between them starts over. With the bolt on before the sleep it must also have fallen 30 mV: a
     top-up reads as the taper did.
+  - A swapped battery moves the full back the same way: two such sleeps in a row, begun with the bolt on, that end at 4040
+    to 4112 mV, 25 mV or more under the full, and agree within 12 mV, put it down to that reading, 4100 at the lowest (a
+    cell left on the charger floats under its rest). With the bolt off before the sleep a lower reading is only use. A
+    cell that rests high but floats tens of mV on its charger can lose its full this way; two wakes near its rest teach
+    it again.
   - Charging otherwise: up toward the voltage less the lift, no faster than the charger could fill it.
   - Not charging: the lower of the percent before and the resting reading's; the resting reading starts the 20 minutes.
   - For 2 minutes the screen lights up and the radio rejoins: no jumps and no points. A reading 30 mV over the wake's

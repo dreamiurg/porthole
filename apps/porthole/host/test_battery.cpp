@@ -782,18 +782,49 @@ static void restsHigh() {
   CHECK(!other.now().charging && other.now().pct == 100 && !other.learned() && other.full() == 4100);
 }
 
+// One night: charged awake up to `dark`, asleep on the charger for 11 h, awake at `wake`.
+static uint32_t night(Gauge& g, uint32_t t, uint16_t dark, uint16_t wake) {
+  g.load(t, 100);
+  t = run(g, t, 1800, 4000, 0);
+  t = run(g, t, 1200, (uint16_t)(dark - 65), 1);
+  g.load(t, 0);
+  t = run(g, t, 20, dark, 0) + 11 * 3600;
+  g.sample(t, wake);
+  return t;
+}
+// A battery swapped, both ways: two nights that agree move the full, one never does.
+static void swapped() {
+  Gauge g;
+  g.full(4150);
+  uint32_t t = night(g, 1000000, 4185, 4098);   // now an ordinary cell
+  CHECK(!g.now().charging && !g.learned());
+  t = night(g, t, 4185, 4149);                  // one odd night starts it over
+  t = night(g, t, 4185, 4097);
+  CHECK(!g.learned());
+  t = night(g, t, 4185, 4099);
+  CHECK(!g.now().charging && g.now().pct >= 99 && g.learned() == 4100);
+  t = night(g, t, 4185, 4150);                  // and back to one that rests high
+  CHECK(!g.now().charging && !g.learned());
+  t = night(g, t, 4185, 4148);
+  CHECK(!g.now().charging && g.now().pct == 100 && g.learned() == 4148);
+  t = night(g, t, 4185, 3900);                  // unplugged early and drained: not where a full cell rests
+  night(g, t, 4185, 3900);
+  CHECK(!g.learned());
+  Gauge off;                                    // off the charger a lower reading is only use
+  off.full(4150);
+  off.load(1000000, 0);
+  t = run(off, 1000000, 600, 4120, 0);
+  for (int i = 0; i < 3; i++) { t += 11 * 3600; off.sample(t, 4110); }
+  CHECK(!off.learned() && off.full() == 4150);
+}
+
 // An ordinary cell charged every night: two wakes land in a top-up at the same voltage, days apart. Never its full.
 static void topUpsNotLearned() {
   Gauge g;
   g.load(1000000, 100);
   uint32_t t = 1000000;
   for (const uint16_t wake : {4146, 4099, 4099, 4099, 4099, 4099, 4143, 4141}) {
-    g.load(t, 100);
-    t = run(g, t, 1800, 4000, 0);
-    t = run(g, t, 1200, 4085, 1);
-    g.load(t, 0);
-    t = run(g, t, 20, 4150, 0) + 11 * 3600;
-    g.sample(t, wake);
+    t = night(g, t, 4150, wake);
     CHECK(!g.now().charging && g.now().pct >= 99 && !g.learned());
   }
 }
@@ -826,6 +857,7 @@ static void taperNotLearned() {
 int main() {
   taperNotLearned();
   restsHigh();
+  swapped();
   topUpsNotLearned();
   unplugUnderTheStep();
   boltComesBack();
