@@ -97,6 +97,39 @@ static void folds() {
   }
 }
 
+// One round piece alone: every texel a pixel inside its edge is tinted, every one a pixel outside, a ring's hole too, is
+// the bare ground, at any size and place, half out of the wedge as well. A ring's edge is as strong as the share of the
+// texel it covers: laid once, however small its hole.
+static void rounds() {
+  static uint16_t bare[TEXELS], tex[TEXELS];
+  static Paint paint; static Wedge w; static Cuts cuts; static Chamber c;
+  paint.mix(SET[2]); w.tex = tex; w.shape(SET[2].mirrors);
+  const auto draw = [] { cuts.cut(c, paint, w); drawWedge(cuts, paint, w, 0); drawWedge(cuts, paint, w, 1); };
+  c.n = 0; draw(); memcpy(bare, tex, sizeof bare);
+  const float half = 6.2831853f / 4 / (float)w.mirrors, mx = cosf(half) * R * VIEW, my = sinf(half) * R * VIEW;
+  c.n = 1;
+  for (int t = 0; t < 2000; t++) {
+    const bool ring = t & 1;
+    Piece& q = c.p[0];
+    const float a = (float)t * 2.4f, r = (float)(t % 14) * 9.7f;   // short of the rim, where pieces shrink
+    q = {cosf(a) * r, sinf(a) * r, 0, 0, (float)t, 0, t % 4 < 2 ? 1 + (float)(t % 37) * 0.1f : 5 + (float)(t % 46), 1, ring ? RING : DISC, (uint8_t)(t % COLS)};
+    draw();
+    const float in = ring ? 0.59f * q.s : -9, out = (ring ? 0.81f : 0.6f) * q.s;
+    for (int k = 0; k < w.rows; k++)
+      for (int u = w.u0[k]; u < w.u1[k]; u++) {
+        const float d = hypotf((float)u - mx - q.x, (float)(k - 1) - my - q.y);
+        const bool same = w.line[k][u] == bare[&w.line[k][u] - tex];
+        if (d > out + 1 || d < in - 1) CHECK(same);
+        else if (d < out - 1 && d > in + 1 && hypotf((float)u, (float)k) < R * 0.9f) CHECK(!same);
+        if (!ring || hypotf((float)u, (float)k) > R * 0.75f) continue;
+        const float share = fminf(1, fmaxf(0, 0.11f * q.s - fabsf(d - 0.7f * q.s) + 0.5f));
+        const uint16_t* lay = paint.lay[q.col][DEPTHS + 1];
+        const float under = paint.ground[1], once = under + (under * (float)lay[1] / 65536 + (float)lay[4] - under) * share;
+        CHECK(fabsf((float)(w.line[k][u] >> 5 & 63) - (65535 - once) / 1040) < 1.5f);   // green, the finest channel
+      }
+  }
+}
+
 static int apartness(uint16_t a, uint16_t b) {   // the most any channel differs, in 5-bit steps
   const int r = abs((a >> 11) - (b >> 11)), g = abs((a >> 6 & 31) - (b >> 6 & 31)), l = abs((a & 31) - (b & 31));
   return r > g ? (r > l ? r : l) : g > l ? g : l;
@@ -349,6 +382,6 @@ static void bench() {
 
 int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "--bench")) { bench(); return 0; }
-  chamber(); folds(); symmetry(); card(); touches(); follows(); flicks(); drags(); motion(); home(); memory();
+  chamber(); folds(); rounds(); symmetry(); card(); touches(); follows(); flicks(); drags(); motion(); home(); memory();
   printf("kaleidoscope: %d checks ok\n", checks);
 }
