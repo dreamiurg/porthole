@@ -15,6 +15,9 @@ states found (`dbg most` in the game's menu), because the small states come last
 | 5 | Lumi, 7, reads short words slowly, knows a handful of states | `9d7aebcec976` | 1 major |
 | 6 | Kai, 8, likes cars, knows about ten states, skips long text | `3b0b73f7b75a` | no major |
 | 7 | Mira, 7, reads short words slowly, a finger that slides 1 to 8 units on nearly every tap | `b547dafa115e` | no major |
+| 8 | Benno, 6, reads a few words, wants out halfway | `b394f474d470` | 1 major |
+| 9 | Suri, 7, very hasty: presses nearly everything twice, brushes the arrow | `b394f474d470` | 1 major |
+| 10 | Otis, 6, a slow reader who wants out untold | `8ab5ba77c744` | no major |
 
 The brief to each: the size of the glass, how to write touches in a script, the persona, fingers that land 2 mm off, and
 an ordinary goal ("There's a new game on it called Fifty. Have a go", or "You have ten states left. Get them"). After
@@ -119,6 +122,27 @@ lifted over another state.
 Changed after it: a slid tap on the water among the small states looks closer, as a still one does. Kept: a slid tap on
 open water says nothing, since it may be a short pull; a ring sometimes holds a bigger neighbour, and the next hint
 settles it.
+
+## Plays 8 and 9
+
+After leaving a round or a trip came to take a hold. Benno wanted out four times and got out each time, untold, in two or
+three presses. Suri brushed the arrow 26 times and kept the round each time, and pressed 69 things twice.
+
+| Major | Now |
+| --- | --- |
+| "Hold to leave" at the foot of the glass looked like a button, far from the arrow it is about | Flat words right under the arrow, in the question's place, for two seconds or until the next touch |
+| A small state pressed twice: the first press looked closer, the second counted as a wrong answer and cost the gold plate | A press within 0.7 seconds of an answer or a closer look is no other answer |
+
+Also changed: the second press no longer wipes "That is Arizona." from the glass, turns a page of the plate wall, or
+leaves the game from the page after a round. Kept: a round left halfway is not kept, and nothing says so; its plates
+stay.
+
+## Play 10
+
+The words in their new place. A tap on the arrow by mistake in the middle of a question cost nothing, and he went on. He
+got out of a round in six touches and eight seconds, and out of a road trip in two. At first he took the words for
+something to press, then for what to do. Kept: two seconds is short for a slow reader, but every tap on the arrow brings
+the words back, and they stand where the question does.
 
 ## The code, read cold
 

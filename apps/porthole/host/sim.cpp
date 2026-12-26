@@ -947,7 +947,7 @@ static void runScript(const char* path) {
 //   - a code typed while a kid taps through the end of a wait (PIN_CALM_MS: the keys stay away until the glass rests).
 static const char* const HELD_PLAY[] = {"invisible_play", "pumpkin_play", "mk_play", "fc_match", "race_play", "sf_squadron",
                                         "sf_entry", "sf_trench", "sf_target", "sf_torpedo", "tangle_count", "tangle_play", "tangle_over",
-                                        "tangle_lab_play"};   // a held way out
+                                        "tangle_lab_play", "fifty_hunt", "fifty_clues", "fifty_found", "fifty_fact", "fifty_road"};   // a held way out
 static bool heldPlay(const char* s) {
   for (const char* p : HELD_PLAY) if (!strcmp(p, s)) return true;
   return false;

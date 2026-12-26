@@ -12,7 +12,9 @@ app fifty
 wait 1000
 tap 80 134
 wait 600
-tap 80 12
+down 80 12
+wait 800
+up
 wait 600
 monkey 400 66
 expect-screen *

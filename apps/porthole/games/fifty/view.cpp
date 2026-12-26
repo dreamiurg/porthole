@@ -86,6 +86,16 @@ Box hint(const char* text) {
   return b;
 }
 
+Box leave() {   // plain words on a plate, dark as the arrow: no road sign, no button
+  constexpr const char* TEXT = "Hold to leave";
+  const int half = font::textWidth(FONT24, TEXT) / 2 + 18;
+  const Box b = {240 - half, 76, 240 + half, 116};
+  lay(b);
+  canvas::roundBox(b, R, INK);
+  line(FONT24, TEXT, 240, midY(b), WHITE);
+  return b;
+}
+
 namespace {
 int raise(const Box& b, Kind kind, bool down) {   // how far it sinks
   constexpr canvas::Raised BUILT[] = {{MOSS, LEAF, GREEN}, {INK, PAPER, YELLOW}, {INK, WHITE, rgb888_to_565(0xe6ebee)}};
@@ -318,8 +328,6 @@ void factCard(const Plate& p, const Label& next, bool down) {
 }
 
 void clueCard(const Question& q, int clue, int down) {
-  page();
-  ask("Mystery state");
   const Box b = {66, 136, 414, 300};
   board(b, TELLS);
   char count[16];

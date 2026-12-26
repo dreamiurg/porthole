@@ -1,0 +1,186 @@
+reset
+profile Benno 6
+wait 1000
+app fifty
+wait 1000
+snap a1
+tap 85 129
+wait 1200
+snap a2
+wait 2000
+snap a3
+tap 73 88
+wait 700
+snap a4
+wait 2500
+snap a5
+wait 3000
+snap a6
+down 30 85
+move 50 85
+move 70 86
+move 90 87
+move 110 88
+move 128 88
+wait 80
+up
+wait 1500
+snap a7
+down 30 85
+move 50 88
+move 70 92
+move 90 96
+move 110 100
+move 125 104
+wait 80
+up
+wait 1500
+snap a8
+down 90 60
+move 90 75
+move 89 90
+move 88 105
+wait 80
+up
+wait 1500
+snap a9
+tap 105 74
+wait 800
+snap a10
+wait 2500
+snap a11
+tap 86 82
+wait 800
+snap a12
+wait 3000
+snap a13
+wait 4000
+snap a14
+tap 84 144
+wait 3000
+snap a15
+tap 75 90
+wait 2500
+snap a16
+down 120 85
+move 105 85
+move 90 84
+move 75 83
+move 60 82
+wait 80
+up
+wait 1500
+snap a17
+tap 108 104
+wait 3800
+snap a18
+tap 77 145
+wait 3000
+snap a19
+down 84 15
+wait 80
+up
+wait 300
+snap b1
+wait 1500
+snap b2
+down 76 14
+wait 150
+snap b3
+up
+wait 200
+snap b4
+wait 1500
+snap b5
+wait 1000
+down 84 14
+wait 400
+snap b6
+wait 300
+snap b7
+wait 300
+snap b8
+wait 300
+snap b9
+up
+wait 1000
+snap b10
+tap 52 115
+wait 800
+snap c1
+wait 3000
+snap c2
+tap 53 120
+wait 2500
+snap c3
+down 85 13
+wait 120
+up
+wait 200
+snap c4
+wait 1500
+snap c5
+down 84 146
+wait 400
+snap c6
+wait 500
+up
+wait 300
+snap c7
+wait 2000
+snap c8
+down 78 15
+wait 750
+up
+wait 1300
+snap c9
+tap 109 106
+wait 800
+snap d1
+wait 3000
+snap d2
+tap 98 66
+wait 3500
+snap d3
+tap 104 80
+wait 2200
+snap d4
+down 75 16
+wait 120
+up
+wait 200
+snap d5
+wait 1500
+snap d6
+down 83 14
+wait 750
+up
+wait 1300
+snap d7
+tap 51 60
+wait 3500
+snap e1
+down 120 120
+move 105 108
+move 90 96
+move 75 85
+move 62 75
+wait 80
+up
+wait 1500
+snap e2
+tap 114 107
+wait 3800
+snap e3
+down 84 15
+wait 120
+up
+wait 200
+snap e4
+wait 1500
+snap e5
+down 78 14
+wait 750
+up
+wait 1300
+snap e6
