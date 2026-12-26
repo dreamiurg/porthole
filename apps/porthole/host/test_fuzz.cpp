@@ -330,6 +330,11 @@ void smallSeeds(const char* root) {
   for (const char* t : {"0.45.9", "v1.2.3", "dev", "99999.0.1", "1.2"}) ver.add(t);
   Seeds ip(root, "ipapi");
   for (const char* t : {"America/Los_Angeles", "Europe/Kyiv\n", "Asia/Kolkata", "US/Pacific", "Undefined"}) ip.add(t);
+  Seeds radar(root, "radar");
+  radar.add(R"({"ac":[{"flight":"ASA123  ","lat":48.5,"lon":-122.25,"alt_baro":12000,"gs":431.7,"track":271.5,"category":"A3"},)"
+            R"({"lat":47,"lon":-122,"alt_baro":"ground"},{"lat":47.1,"lon":-122,"alt_geom":900,"true_heading":45,"dbFlags":1}],"now":1})");
+  radar.add(R"({"response":{"flightroute":{"origin":{"iata_code":"SEA","latitude":0.5,"longitude":-1.25},)"
+            R"("destination":{"iata_code":"SFO","latitude":-3,"longitude":2}}}})");
   Seeds tz(root, "tz");
   tz.add(timezones::settings("America/Los_Angeles", true), 0);
   tz.add(timezones::settings("Europe/Kyiv", false, true), 1);

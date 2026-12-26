@@ -7,7 +7,7 @@
 # launcher; games/<name>/ compile against os/api/ only. Every directory under games/ is built in: a game includes its own
 # headers by bare name (same directory), hosts and tests by path (games/pets-club/game.h), hence -I. and, for the
 # public headers a game's own header names, -Ios/api.
-INCLUDES := -Ios -Ios/api -Ishell -I.
+INCLUDES := -Ios -Ios/api -Ishell -I. -isystem host/vendor
 # The games and add-ons. Each reaches the runtime only through os/api/ and AppEnter::svc: it compiles in every host build
 # with nothing but os/api/ and its own folder on the include path (GAME_INCLUDES below), and `make lint` holds it to that
 # (tools/boundary.py --strict).
@@ -83,6 +83,7 @@ test_nvs_budget_SRC := games/living-kingdom/engine.cpp games/living-kingdom/cont
 test_crc32_SRC :=
 test_skills_SRC :=
 test_pumpkin_SRC := $(OS_SRC) $(wildcard games/pumpkin-hide-seek/*.cpp)
+test_radar_feed_SRC :=
 test_radar_SRC := $(OS_SRC) $(wildcard games/plane-radar/*.cpp)
 test_spools_SRC := $(OS_SRC)
 test_starfighter_SRC := $(OS_SRC) $(wildcard games/starfighter/*.cpp)
