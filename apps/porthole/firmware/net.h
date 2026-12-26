@@ -105,6 +105,7 @@ class Nearby final : public lan::Radio {
 
 // The Spools app's export (os/spool_scanner.h): while the app is open and the screen lit, one more radio job joins the saved
 // wifi and serves the scan log on port 80 as /spools.json and /spools.csv, named porthole-<4 hex>.local over mDNS.
+// In spools_export.cpp.
 class SpoolServer final : public spool::Server {
  public:
   void start() override;
