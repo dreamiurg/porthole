@@ -247,7 +247,7 @@ the arrow is slow close up, and nothing says that the minus key helps.
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.
 - With 16 places found, a round still brings at most two new ones, so places met before keep coming back.
-- "See the clue" or the magnifier can lie over the place asked. A small turn of the globe frees it.
+- The magnifier or the clue key can lie over the place asked until it is near the middle. A small turn frees it.
 - Empty passport pages do not say what will fill them, and nothing there explains gold and white stamps.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.

@@ -41,7 +41,7 @@ void stop(const Spot& at, int number);                  // of the trip, where it
 void dot(const Spot& at, int radius);                               // of the line between two
 void done(const char* title, bool trip, const Stamp* stamps, int down);    // a round is over. down: 0 again, 1 the passport
 
-constexpr canvas::Box CLUE_AGAIN = {150, 75, 330, 141};
+constexpr canvas::Box CLUE_AGAIN = {26, 136, 98, 208};     // the clue card again; across the glass from the magnifier
 constexpr canvas::Box KEY = {384, 264, 456, 336};         // flies in and out: clear of the question, the pull arrows and the words
 constexpr canvas::Box AGAIN = {84, 351, 234, 417}, PASSPORT = {246, 351, 396, 417};
 constexpr canvas::Box BEFORE = {150, 390, 234, 456}, ONWARD = {246, 390, 330, 456};
@@ -52,6 +52,7 @@ constexpr canvas::Box WHOSE = {144, 75, 336, 147};   // the card with the questi
 constexpr int FACT_LINES = 2;                           // on a card this high; a third pushes it up
 constexpr int CARD_TOP = 248;
 void key(bool out, bool down);                            // a magnifier, + or -
+void clueKey(bool down);
 void whoseFlag(int place);                                // the question's flag under the sign
 void band(const Question& q, const Round& r, int down, const char* title);   // three flags at the bottom
 void factCard(const Stamp& s, const Label& next, bool down);

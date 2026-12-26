@@ -214,7 +214,7 @@ void Game::goBack() {   // a round left halfway keeps the stamps it gave
 void Game::spin(uint32_t ms) {   // the globe, by a finger or by itself
   const bool turns = screen_ == Screen::HUNT || screen_ == Screen::MENU || (screen_ == Screen::DONE && mode_ == Mode::TRIP);
   Input finger = in_;
-  if (!turns || signTouch_ || onKey()) finger.down = finger.pressed = finger.released = false;
+  if (!turns || signTouch_ || onButton()) finger.down = finger.pressed = finger.released = false;
   const bool moving = globe_.moving();
   globe_.hand(finger, ms);
   globe_.step(ms);
@@ -258,11 +258,7 @@ void Game::hunt() {
   else if (lead_ == Lead::NONE) say("");   // out of the way of what they hide
 }
 
-bool Game::onKey() const {   // the finger came down on it; a flag's three countries stay in view, so those questions have none
-  return screen_ == Screen::HUNT && !isFlag(round_->now().way) && began(in_, view::KEY);
-}
-
-bool Game::keyed() {
+bool Game::keyed() {   // a flag's three countries stay in view, so those questions have no key
   if (isFlag(round_->now().way) || !tapped(in_, view::KEY)) return false;
   if (ms_ - keyAt_ < SETTLE_MS || ms_ - since_ < SETTLE_MS) return true;   // twice in a hurry, here or on the button before
   keyAt_ = ms_;
@@ -275,8 +271,9 @@ bool Game::keyed() {
   return true;
 }
 
-bool Game::onButton() const {   // the finger went down on one and slipped off: no answer about the land behind it
-  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || onKey();
+bool Game::onButton() const {   // the finger went down on one: no answer about the land behind it, and no pull at the globe
+  if (screen_ != Screen::HUNT || isFlag(round_->now().way)) return false;
+  return began(in_, view::KEY) || (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN));
 }
 
 bool Game::meant() const {   // a tap that may be an answer
@@ -612,7 +609,7 @@ void Game::drawHunt() {
     }
     view::whoseFlag(q.place);
     asked_ = view::WHOSE;
-  } else if (q.way == Way::MYSTERY) view::button({"See the clue", view::MINT}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
+  } else if (q.way == Way::MYSTERY) view::clueKey(pressed(in_, view::CLUE_AGAIN));
   else {
     snprintf(text, sizeof text, "Find %s", PLACES[q.place].name);
     asked_ = view::pill(text, view::SUN, view::ASK);

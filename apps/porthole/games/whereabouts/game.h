@@ -48,7 +48,6 @@ class Game final : public App {
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void hush();
-  bool onKey() const;
   bool keyed();
   void alone();
   bool led() const;

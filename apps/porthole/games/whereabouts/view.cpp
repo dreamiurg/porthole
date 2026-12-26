@@ -88,6 +88,13 @@ void key(bool out, bool down) {
   if (!out) gfx565::rect(x - 2, y - 8, 5, 17, NAVY);
 }
 
+void clueKey(bool down) {
+  const Box& b = CLUE_AGAIN;
+  lay(b);
+  const int sink = canvas::raised(b, wide(b) / 2, {NAVY, WHITE, MINT}, down);
+  line(FONT24, "Clue", (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 2 + sink, NAVY);
+}
+
 void flag(int place, int cx, int cy, int w, bool dim) {
   const uint16_t* px = unpacked(place);
   if (!px) return;
