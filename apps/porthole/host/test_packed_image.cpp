@@ -128,11 +128,39 @@ void corruption() {
   }
   render(image, 3, 4, 3); // A failed decode must leave no state that poisons the next image.
 }
+
+// Plain bytes: exact size both ways, and a Kept picture is unpacked once, replaced by another and gone after drop().
+void bytes() {
+  packed565::Image image = fixture(33, 21);
+  const uint32_t size = 33 * 21 * 2;
+  static uint8_t out[size + 1];
+  const packed565::Packed good = {image.data, image.byteCount, size};
+  out[size] = 0xA5;
+  assert(packed565::unpack(good, out) && !memcmp(out, raw, size) && out[size] == 0xA5);
+  assert(!packed565::unpack(good, nullptr) && !packed565::unpack({nullptr, 9, 9}, out) && !packed565::unpack({good.data, 0, size}, out));
+  assert(!packed565::unpack({good.data, good.byteCount, size - 1}, out) && !packed565::unpack({good.data, good.byteCount, 0}, out));
+  assert(!packed565::unpack({good.data, good.byteCount - 1, size}, out) && !packed565::unpack({good.data, good.byteCount + 1, size}, out));
+  packed565::Kept kept;
+  const uint8_t* first = kept.get(good);
+  assert(first && !memcmp(first, raw, size));
+  compressed[good.byteCount / 2] ^= 0xFF;   // a second unpack would fail
+  assert(kept.get(good) == first);
+  static uint8_t other[sizeof compressed];
+  memcpy(other, compressed, good.byteCount);
+  assert(!kept.get({other, good.byteCount, size}) && !kept.get({other, good.byteCount, size}));
+  compressed[good.byteCount / 2] ^= 0xFF;
+  assert(kept.get(good) && !memcmp(kept.get(good), raw, size));
+  kept.drop();
+  compressed[good.byteCount / 2] ^= 0xFF;
+  assert(!kept.get(good));
+  compressed[good.byteCount / 2] ^= 0xFF;
+}
 } // namespace
 
 int main() {
   pixels();
   metadata();
   corruption();
+  bytes();
   puts("packed images: all checks passed");
 }

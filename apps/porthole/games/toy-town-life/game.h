@@ -18,7 +18,7 @@ class Game final : public App {
   bool takeSave(const void** data, size_t* len, bool allowed) override;
   bool saveUrgent() const override { return dirty_ && !keep_; }
   bool wantsHome() override { bool h = home_; home_ = false; return h; }
-  void leave() override { stopWalk(); dirty_ = true; }
+  void leave() override;
   const char* screenName() const override;
   void debugPrint() override;
   void debugCmd(const char*) override {}

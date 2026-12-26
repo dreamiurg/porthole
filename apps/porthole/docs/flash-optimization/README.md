@@ -1,5 +1,29 @@
 # Flash headroom for future games
 
+## December 2026: pictures packed as bytes
+
+The app slot holds 8,323,072 bytes, and an image that does not fit cannot be installed over the air. Each step below
+keeps every pixel: the strict simulator comparison (`make same`) found every frame, event and saved byte identical.
+
+| Step | Image before | Image after | Won |
+| --- | ---: | ---: | ---: |
+| Toy Town's rooms, people, things and dolls | 7,717,504 | 7,434,976 | 282,528 |
+
+**How.** The pictures were palette indices, six bits each, straight in flash. Now each is a zlib stream of one byte a
+pixel (`packed565::Packed`), which packs smaller than the six-bit form did. `packed565::Kept` unpacks a picture at its
+first draw and keeps it on the heap (PSRAM) until the game's `leave()`. A frame then reads a byte where it used to
+shift bits out of flash.
+
+**What it costs.** The first draw of each picture pays for unpacking it once per visit. Toy Town holds at most 0.75 MB
+of PSRAM, after a visit that shows everything, and gives it back on the way out. Internal RAM grows by the 328 bytes
+that remember what is unpacked.
+
+**How to find the next one.** Build the firmware, then compare each symbol's size with its zlib size: `nm -S` on the
+ELF gives the addresses. A game with hundreds of small sprites hides from that list, so also try all its sprites as
+one stream.
+
+## The first round: nine games
+
 This optimization keeps all nine games, art pixels, content and save layouts.
 It is based on Toy Town implementation commit `5653dfd` (PR #91), with a separate
 optimization PR so it can be reviewed independently.
@@ -20,7 +44,7 @@ Machine-readable ELF reports: [before.json](before.json), [after.json](after.jso
 These use the same section accounting as PlatformIO's app-size check. Named
 symbol breakdowns are estimates; padding and unnamed data are not attributed.
 
-## Changes and measured opportunities
+### Changes and measured opportunities
 
 - **Biscuit art:** replace full-frame RGB565 RLE with lossless zlib streams.
   369 unique scene frames and 96 discovery pictures shrink from 4,416,984 to
@@ -44,7 +68,7 @@ symbol breakdowns are estimates; padding and unnamed data are not attributed.
   It supports default PlatformIO installations, `PLATFORMIO_CORE_DIR`, PATH and
   an explicit `--toolchain-bin`.
 
-## Performance and verification
+### Performance and verification
 
 The [benchmark source](benchmark.cpp) draws every Biscuit scene at native 3x,
 12 rounds / 6,048 frames. It was compiled against baseline `5653dfd` with `-O2`
@@ -80,7 +104,7 @@ reduced in resolution.
 Biscuit/Kingdom input, screenshots and before/after frame comparison. No physical
 hardware testing was performed.
 
-## What remains worth investigating
+### What remained worth investigating
 
 Fonts could save roughly 75 KB with bitmap compression, but the current inline
 font tables already deduplicate correctly. Adding font caches/decoders would
