@@ -270,19 +270,32 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 #   test_marble_bot (Marble Kick solved by a closed-loop bot) always sweeps its fixed gate set, MARBLE_SEEDS
 # test_fuzz (host/fuzz.h) joins it: its seeded mutator over the parsers' corpus, any compiler. `make fuzz` is the
 # coverage-guided half, below. test_chaos_sleep (sleep, wake and brown-out; host/test_chaos_sleep.cpp) sweeps SEEDS too.
-CHAOS := test_chaos_party test_chaos_rally test_chaos_tangle test_chaos_dawn test_chaos_imu test_chaos_power test_marble_bot test_fuzz test_chaos_sleep test_chaos_time
+# Each sweep is a target of its own, the long ones first. CI adds -k -O, so one that fails or runs long hides none of the
+# others and each prints whole as it ends, and CHAOS_LIMIT="timeout --verbose 30m", which stops one that hangs.
+CHAOS := test_chaos_power test_chaos_tangle test_chaos_time touch test_chaos_rally test_chaos_dawn test_chaos_party test_chaos_sleep test_chaos_imu test_fuzz test_marble_bot
 SEEDS ?= 1-2000
 POWER_SEEDS ?= 1-200
 TIME_SEEDS ?= 1-200
 IMU_SEEDS ?= 1-200
 MARBLE_SEEDS ?= 1-150
 TOUCH_SEEDS ?= 1-500
-TOUCH_SIM := $(BUILD)/$(if $(CHAOS_ASAN),snap-asan,snap)
-chaos: $(CHAOS:%=$(BUILD)/$(if $(CHAOS_ASAN),asan/,)%) $(TOUCH_SIM)
-	@rc=0; export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; \
-	  for t in $(filter-out $(TOUCH_SIM),$^); do s=$(SEEDS); case $$t in *imu) s=$(IMU_SEEDS);; *power) s=$(POWER_SEEDS);; *marble_bot) s=$(MARBLE_SEEDS);; *chaos_time) s=$(TIME_SEEDS);; esac; \
-	    $$t --seeds $$s --keep-going $(CHAOS_FLAGS) || rc=1; done; \
-	  $(TOUCH_SIM) --touch-sweep --seeds $(TOUCH_SEEDS) --keep-going $(CHAOS_FLAGS) || rc=1; exit $$rc
+CHAOS_LIMIT ?=
+chaos: $(CHAOS:%=chaos-run-%)
+WINDOW = $(SEEDS)
+chaos-run-test_chaos_power: WINDOW = $(POWER_SEEDS)
+chaos-run-test_chaos_time: WINDOW = $(TIME_SEEDS)
+chaos-run-test_chaos_imu: WINDOW = $(IMU_SEEDS)
+chaos-run-test_marble_bot: WINDOW = $(MARBLE_SEEDS)
+chaos-run-touch: WINDOW = $(TOUCH_SEEDS)
+define CHAOS_RUN
+@from=$$(date +%s); rc=0; UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  $(CHAOS_LIMIT) $< $(1) --seeds $(WINDOW) --keep-going $(CHAOS_FLAGS) || rc=$$?; \
+  s=$$(($$(date +%s) - from)); echo "chaos: $(@:chaos-run-%=%) took $$((s / 60)) min $$((s % 60)) s, exit $$rc"; exit $$rc
+endef
+chaos-run-touch: $(BUILD)/$(if $(CHAOS_ASAN),snap-asan,snap)
+	$(call CHAOS_RUN,--touch-sweep)
+chaos-run-%: $(BUILD)/$(if $(CHAOS_ASAN),asan/,)%
+	$(call CHAOS_RUN)
 
 # libFuzzer on every parser (host/fuzz.h, host/fuzz_main.cpp): clang only, under ASan + UBSan, coverage-guided from the
 # committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash

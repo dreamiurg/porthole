@@ -15,9 +15,12 @@ Each is described in the header it names. Every failure prints a line that repla
 
 `make chaos` takes a seed window per kind (`SEEDS`, `POWER_SEEDS`, `TIME_SEEDS`, `IMU_SEEDS`, `TOUCH_SEEDS`,
 `MARBLE_SEEDS`). `SEEDS` covers the games played together (Rally, Tangle, Dawn), their party and sleep. A nightly
-workflow sweeps new seeds. `CHAOS_TRACE=1` on a replay shows the end state.
+workflow sweeps new seeds. `CHAOS_TRACE=1` on a replay shows the end state. The sweeps run side by side, and each
+prints how long it took: one that doubles is a finding, not a reason for a longer limit.
 
 - Two boards together: `python3 tools/together.py OUT --game racing|tangle --players N [--chaos ROOM]`.
+- A way out that takes a hold is a `ui::Hold`, stepped only on the screens where a hold leaves. The touch sweep learns
+  from it which signs to hold; there is no list to add a new game to.
 - A new saving game gets a line in `base()` of `host/test_saves.cpp`; a new network frame gets a fuzz target.
 - Host builds use `-ffp-contract=off` so seeded replays give the same numbers on every compiler.
 - `make check` skips Biscuit's art check when `node` is missing. CI does not.

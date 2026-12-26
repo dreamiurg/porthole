@@ -942,16 +942,9 @@ static void runScript(const char* path) {
 // code pad in a wait) and lets one of host/touch_noise.h's rooms at the glass, then checks what noise must never do:
 //   - crash, or leave a screen with no way out: once the room calms, a kid pressing the top button gets home;
 //   - with nobody touching (`ghosts`), anything that takes a hold: sleep, Admin, delete, a game's held way out during
-//     play, Rally's home sign (`palms` counts those instead: a resting palm is a hand on the glass);
+//     play (`palms` counts those instead: a resting palm is a hand on the glass);
 //   - a profile gone without its "Hold to delete" screen first;
 //   - a code typed while a kid taps through the end of a wait (PIN_CALM_MS: the keys stay away until the glass rests).
-static const char* const HELD_PLAY[] = {"invisible_play", "pumpkin_play", "mk_play", "fc_match", "race_play", "sf_squadron",
-                                        "sf_entry", "sf_trench", "sf_target", "sf_torpedo", "tangle_count", "tangle_play", "tangle_over",
-                                        "tangle_lab_play", "fifty_hunt", "fifty_clues", "fifty_found", "fifty_fact", "fifty_road"};   // a held way out
-static bool heldPlay(const char* s) {
-  for (const char* p : HELD_PLAY) if (!strcmp(p, s)) return true;
-  return false;
-}
 static bool is(const char* a, const char* b) { return !strcmp(a, b); }
 static bool home() { return is(g_shell.screenName(), "launcher") || is(g_shell.screenName(), "picker"); }
 static uint8_t strikes() { return shell::loadPinLocks(g_store).lock[0].strikes; }
@@ -966,7 +959,7 @@ static void family(bool codes) {
   g_shell.createProfile("Oki", 7, "");
   step(false, 0, 0);
 }
-static void tapAt(int x, int y) { press(x, y, 80); for (int i = 0; i < 15; i++) step(false, x, y); }
+static void tapAt(int x, int y, int ms = 80) { press(x, y, ms); for (int i = 0; i < 15; i++) step(false, x, y); }
 // Sam's pad, its keys away for a 5 s wait (four wrong tries) that started this second.
 static void padInAWait() {
   family(true);
@@ -1021,15 +1014,15 @@ static void kidFrame(Hand& h, chaos::Rng& rng, const chaos::Fingers& f, bool pad
   step(false, h.ex, h.ey);
 }
 
-struct Seen { char was[32]; int kids; bool dark; };
+struct Seen { char was[32]; int kids; bool dark; int heldMs; };   // heldMs: UiAudit's, a frame ago
 // Something only a hold does, seen since the last frame (`ghosts`: nothing else touched the glass).
 static const char* heldBy(const Seen& w) {
   const char* now = g_shell.screenName();
   if (!w.dark && g_dark) return "the board went to sleep";
   if (!strncmp(now, "sys_", 4) && strncmp(w.was, "sys_", 4)) return "Admin opened";
   if ((is(now, "delete") || is(now, "no_delete")) && !is(w.was, now)) return "a delete hold";
-  if (heldPlay(w.was) && is(now, "launcher")) return "a game's held way out";
-  if (is(w.was, "race_play") && is(now, "race_pause")) return "Rally's home sign";
+  constexpr int FULL = ui::HOLD_MS;
+  if (UiAudit::heldMs >= FULL && w.heldMs < FULL) return "a sign held its whole time";
   return nullptr;
 }
 static void checkFrame(Seen& w, const chaos::Fingers& f, chaos::TouchStats& st) {
@@ -1050,6 +1043,7 @@ static void checkFrame(Seen& w, const chaos::Fingers& f, chaos::TouchStats& st) 
   snprintf(w.was, sizeof w.was, "%s", now);
   w.kids = g_shell.profileCount();
   w.dark = g_dark;
+  w.heldMs = UiAudit::heldMs;
 }
 // One frame with the UI audit on: the screen's targets land in UiAudit::regions.
 template <class F> static void audited(F frame) {
@@ -1058,9 +1052,9 @@ template <class F> static void audited(F frame) {
   UiAudit::enabled = false;
 }
 // Once the room calms, a kid looking for home: wakes the glass, then presses the screen's targets one after another
-// (held 760 ms on a page whose way out is held, tapped elsewhere), the one nearest the top's middle first (the back
-// or home button), then the biggest, each once a screen, until the launcher or the picker shows. A screen none of
-// them leaves is stuck.
+// (held 760 ms where the game starts a ui::Hold under the finger, tapped elsewhere), the one nearest the top's middle
+// first (the back or home button), then the biggest, each once a screen, until the launcher or the picker shows. A
+// screen none of them leaves is stuck.
 struct Tried { char screen[32]; int x, y; };
 static bool tried(const std::vector<Tried>& t, int x, int y) {
   for (const Tried& a : t) if (is(a.screen, g_shell.screenName()) && a.x == x && a.y == y) return true;
@@ -1080,10 +1074,18 @@ static bool target(int& x, int& y, const std::vector<Tried>& done) {
   }
   return best < (1L << 30);
 }
+// A finger comes down on (x, y): is it on something that takes a hold?
+static bool takesHold(int x, int y) { audited([&] { step(true, x, y); }); return UiAudit::heldMs >= 0; }
 // Before the room: a kid starting the game, tapping its biggest target (Play, Go, OK) until a page with a held way out
 // shows, so the noise meets the pages where holds matter. Gives up after a few: the room plays wherever it is.
 static void intoPlay() {
-  for (int tries = 0; tries < 8 && !heldPlay(g_shell.screenName()) && !home(); tries++) {
+  for (int tries = 0; tries < 8 && !home(); tries++) {
+    int sx = 80, sy = 12;
+    if (target(sx, sy, {}) && sy <= 30) {
+      const bool held = takesHold(sx, sy);
+      step(true, 80, 60); step(false, 80, 60);   // slides off: no tap
+      if (held) return;
+    }
     audited([] { step(false, 0, 0); });
     int x = -1, y = -1, area = 0;
     for (int i = 0; i < UiAudit::count; i++) {
@@ -1110,8 +1112,7 @@ static void wayOut() {
     snprintf(t.screen, sizeof t.screen, "%s", g_shell.screenName());
     done.push_back(t);
     if (getenv("CHAOS_TRACE")) fprintf(stderr, "way out: %s, press %d %d\n", t.screen, x, y);
-    if (heldPlay(t.screen)) { press(x, y, 760); for (int i = 0; i < 15; i++) step(false, x, y); }
-    else tapAt(x, y);
+    tapAt(x, y, takesHold(x, y) ? 720 : 40);   // after takesHold's own 40 ms
   }
   if (!home()) { fprintf(stderr, "touch: no way out of %s\n", g_shell.screenName()); abort(); }
 }
@@ -1133,7 +1134,7 @@ static void touchRoom(uint32_t seed, const chaos::Fingers& f, chaos::TouchStats&
   g_touch = new chaos::Touch(f, seed, &st);
   Seen w = {};
   snprintf(w.was, sizeof w.was, "%s", g_shell.screenName());
-  w.kids = g_shell.profileCount(); w.dark = g_dark;
+  w.kids = g_shell.profileCount(); w.dark = g_dark; w.heldMs = -1;
   const bool pad = scene == SC_PAD && is(w.was, "pin");
   char at[32];
   snprintf(at, sizeof at, "%s", w.was);

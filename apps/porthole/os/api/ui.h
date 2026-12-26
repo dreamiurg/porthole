@@ -68,6 +68,7 @@ class Hold {
     if (on && !on_) fromMs_ = ms;
     if (!on && on_) { offMs_ = ms; fading_ = true; }
     on_ = on; ms_ = ms;
+    if (on) UiAudit::hold(ms - fromMs_);
   }
   bool on() const { return on_; }   // a finger on it now
   float progress(uint32_t holdMs = HOLD_MS) const {   // 0..1 over holdMs while held, else 0: a weighty choice may ask longer
