@@ -14,5 +14,7 @@ A toy to look at. Nothing to win, nothing to read. Approved design and the brows
 - **The home sign fades** after a few seconds. It still works.
 - **Nothing flashes.**
 
-The aim is 30 frames a second. If a set is too slow, remove pieces of glass before giving up smooth motion. The speed on
-a board has not been measured.
+A board shows every set at 19.5 frames a second: a frame lasts three refreshes of the panel, 51 ms, and drawing must fit
+in about 48 of them. The next step up is 29. Lagoon has the least room: its five mirrors cannot reuse half the picture,
+and it takes 42 to 47 ms. If a set is too slow, make the drawing cheaper first, then remove pieces of glass, before
+giving up smooth motion.
