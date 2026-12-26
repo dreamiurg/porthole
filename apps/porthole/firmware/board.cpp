@@ -11,6 +11,7 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
+#include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_sleep.h"
 #include "nvs.h"
@@ -36,6 +37,7 @@ static const int PIN_BL = 6;
 static const int PIN_HSYNC = 38, PIN_VSYNC = 39, PIN_DE = 40, PIN_PCLK = 41;
 static const int PIN_DATA[16] = {5, 45, 48, 47, 21, 14, 13, 12, 11, 10, 9, 46, 3, 8, 18, 17};
 static const int PIN_TP_INT = 16;
+static const int PIN_USB_DP = 20, PIN_UART_RX = 44;   // the S3's own USB, and the CH343's side of UART0
 // TCA9554 expander (P0..P7 == EXIO1..EXIO8)
 static const uint8_t EXP_ADDR = 0x20, EXP_OUT = 0x01, EXP_CFG = 0x03;
 static const uint8_t EX_LCD_RST = 0, EX_TP_RST = 1, EX_LCD_CS = 2, EX_SD_CS = 3, EX_BUZZER = 7;
@@ -354,23 +356,43 @@ static void lcdSleep(bool in) {
   lcdSpiClose();
 }
 // The CST820 pulses INT low with its reports while touched, so the pin may be high again by now: ask the chip instead.
-// A wake with no finger on the glass is noise, and the board sleeps again.
-static bool touchedAfterWake() {
-  for (int i = 0; i < 15; i++) { if (readTouch().down) return true; delay(10); }   // 150 ms: a kid's quick tap
+// A wake with no finger on the glass and no computer on either USB port is noise, and the board sleeps again.
+// Bytes that arrive around the wake may be cut, so none of them is kept to be read as a command.
+static bool typedAfterWake() {
+  const bool typed = Serial0.available();
+  for (int i = 0; i < 100 && Serial0.available(); i++) { while (Serial0.available()) Serial0.read(); delay(5); }
+  return typed;
+}
+static bool wokenForReal() {
+  for (int i = 0; i < 15; i++) {   // 150 ms: a kid's quick tap
+    if (readTouch().down || usbHost() || typedAfterWake()) return true;
+    delay(10);
+  }
   return false;
 }
-void sleepUntilTouch() {
+// The pins keep their awake config (pull-ups) through the sleep. The USB line rests high and a computer that comes
+// back pulls it low; the UART wakes on edges, whose bytes are lost (tools/devctl.py sends a run of newlines first).
+static void wakeSources(bool on) {
+  for (int pin : {PIN_TP_INT, PIN_USB_DP}) {
+    if (on) { gpio_sleep_sel_dis((gpio_num_t)pin); gpio_wakeup_enable((gpio_num_t)pin, GPIO_INTR_LOW_LEVEL); }
+    else gpio_wakeup_disable((gpio_num_t)pin);
+  }
+  if (!on) { esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO); esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_UART); return; }
+  gpio_input_enable((gpio_num_t)PIN_USB_DP);
+  gpio_sleep_sel_dis((gpio_num_t)PIN_UART_RX);
+  esp_sleep_enable_gpio_wakeup();
+  ESP_ERROR_CHECK(uart_set_wakeup_threshold(UART_NUM_0, 3));
+  ESP_ERROR_CHECK(esp_sleep_enable_uart_wakeup(UART_NUM_0));
+}
+void sleepUntilWoken() {
   buzzer(false);
   lcdSleep(true);   // the scan still runs: the panel discharges over its last frames
   lcd_ll_enable_interrupt(&LCD_CAM, LCD_LL_EVENT_VSYNC_END, false);   // the driver's ISR, same core: no restart behind us
   update_scanout::stop();
   panel_feed::finish();   // no copy may be cut by the sleep
-  gpio_sleep_sel_dis((gpio_num_t)PIN_TP_INT);   // keep the pin's awake config (its pull-up) through the sleep
-  gpio_wakeup_enable((gpio_num_t)PIN_TP_INT, GPIO_INTR_LOW_LEVEL);
-  esp_sleep_enable_gpio_wakeup();
-  do { feedLoopWDT(); esp_light_sleep_start(); } while (!touchedAfterWake());
-  esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
-  gpio_wakeup_disable((gpio_num_t)PIN_TP_INT);
+  wakeSources(true);
+  do { feedLoopWDT(); esp_light_sleep_start(); } while (!wokenForReal());
+  wakeSources(false);
   ESP_ERROR_CHECK(esp_lcd_panel_init(g_panel));   // the scan again, vsync ISR included, as endUpdateDisplay() restores it
   xSemaphoreTake(g_vsync, 0);
   lcdSleep(false);

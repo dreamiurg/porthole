@@ -43,9 +43,25 @@ def open_port() -> serial.Serial:
     # one at a time passes through DTR=0/RTS=1, which pulls EN low and reboots the board, or strands it in
     # download mode (blank, unresponsive screen) if IO0 is caught low.
     p = serial.Serial(port, 115200, timeout=3)
-    time.sleep(0.05)
-    p.reset_input_buffer()
+    wake(p)
     return p
+
+
+def wake(p: serial.Serial) -> None:
+    """Light sleep loses the bytes that end it, so a run of newlines goes first; an awake board ignores them."""
+    timeout, p.timeout = p.timeout, 0.5
+    for _ in range(6):  # 3 s: a woken board starts its panel before it reads
+        p.write(b"\n" * 64)
+        time.sleep(0.05)
+        p.reset_input_buffer()
+        p.write(b"A\n")
+        if p.readline():
+            break
+    else:
+        sys.exit("the board does not answer: touch its screen, or unplug the cable and plug it back in")
+    time.sleep(0.05)
+    p.timeout = timeout
+    p.reset_input_buffer()
 
 
 def press(p: serial.Serial, x: int, y: int, ms: int) -> None:
