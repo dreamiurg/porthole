@@ -1174,13 +1174,16 @@ bool Game::pageWaits() const {
 void Game::drawPaws(int cx, int y, int n) {
   for (int i = 0; i < 3; i++) blitTint(SPR_PAW, cx - 14 + i * 10, y, i < n ? C_YELLOW : C_DKBROWN);
 }
+// The picture on screen, a book's cover or a page of its own, unpacked once.
+static packed565::Kept pictureKept;
+void Game::leave() { if (haveSave_) markDirty(); sound_ = SND_NONE; pictureKept.drop(); }
 void Game::drawCover(int x, int y, int w, int h, const Book& bk) {
   const bool ribbon = &bk >= UK_BOOKS && &bk < UK_BOOKS + NUM_UK_BOOKS;
   rect(x + 2, y + 2, w, h, C_DKBROWN);
   rect(x, y, w, h, bk.cover); frame(x, y, w, h, C_DKBROWN);
   const covers::Cover* art = books::coverOf(ribbon ? books::UK : books::EN, bk);
   if (art) {   // the generated picture right of a spine in its color
-    blit(Sprite{covers::W, covers::H, art->px}, x + 5, y + 1);
+    if (const uint8_t* px = pictureKept.get(art->px)) blit(Sprite{covers::W, covers::H, px}, x + 5, y + 1);
     rect(x + 1, y + 1, 4, h - 2, art->spine[0]); rect(x + 3, y + 1, 1, h - 2, C_CREAM);
   } else { rect(x + 3, y, 2, h, C_CREAM); rect(x + 8, y + 5, w - 12, h - 10, C_CREAM); frame(x + 8, y + 5, w - 12, h - 10, C_DKBROWN); }
   if (ribbon) { rect(x + w - 8, y, 4, 7, C_BLUE); rect(x + w - 8, y + 7, 4, 6, C_YELLOW); }   // a Ukrainian book's bookmark
@@ -1406,16 +1409,13 @@ void Game::drawReadPage(int top, int npages) {
 }
 // The picture after page_, framed on a white mat (96x64 under the title; generated/pictures.h, inflated once a page).
 void Game::drawPicture(int top) {
-  static uint16_t px[pictures::W * pictures::H / 2];   // palette bytes, two to a word
-  static const pictures::Picture* tried = nullptr; static bool ok = false;   // inflated once, not every frame
   const pictures::Picture* p = books::pictureAfter(L(lang_), curBook(), page_ + 1);
-  // shortcut: the bytes ride packed565's RGB565 inflater as an image half as wide (both targets are little-endian)
-  if (p != tried) { tried = p; ok = packed565::decode({pictures::W / 2, pictures::H, p->data, p->size}, px); }
+  const uint8_t* px = p ? pictureKept.get({p->data, p->size, pictures::W * pictures::H}) : nullptr;
   const int x = 32, y = top + 5;
   rect(x - 1, y - 1, pictures::W + 6, pictures::H + 6, C_PEACH);   // its shadow
   rect(x - 3, y - 3, pictures::W + 6, pictures::H + 6, C_DKBROWN);
   rect(x - 2, y - 2, pictures::W + 4, pictures::H + 4, C_WHITE);
-  if (ok) blit(Sprite{pictures::W, pictures::H, (const uint8_t*)px}, x, y);
+  if (px) blit(Sprite{pictures::W, pictures::H, px}, x, y);
 }
 // The row of marks under a page: a dot a text page, a little framed picture for each picture page, the heart for the
 // question; the one open is plum. Long books squeeze the row to stay between the arrows (11 pages, 5 pictures).
