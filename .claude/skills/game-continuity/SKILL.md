@@ -23,13 +23,12 @@ missing evidence. An omitted capture is a question for the coordinator.
 Review the opening, each real decision, the result and any recovery. Test
 the following where relevant.
 
-- **Composition.** Compare the full illustration to the playable crop at the
-  actual display size. Account for masks, safe edges, hands, controls and
-  text. Can the player still see the relevant expression, object and action
-  when they need them? If a clear view is fleeting, check the timing in play.
-  An essential cue must remain available or be recoverable. First judge
-  the scene with the panel in place. Only then compare the unobstructed
-  view. Flag clues you recognized only because you saw the source art.
+- **Composition.** Judge the playable crop at display size before comparing
+  the clear view. Point to the face, clue, obstacle or target needed right
+  now. Trace the playfield under each fixed control. Could a hidden obstacle
+  stop a move? Recheck with a finger down, a wrong-answer hint up and the
+  last piece in place. Can you compare the choices and use the hint while
+  it is visible? Flag clues that depend on a fleeting glimpse or source art.
 - **Physical logic.** Read posture, weight, gaze, hands and props. Does the
   character look like they are doing the stated action? Follow objects,
   wardrobe, light, direction, relative position, scale and time across cuts.
@@ -41,13 +40,17 @@ the following where relevant.
   For entrances, trace a person-sized path from the pavement through
   the doorway to the destination. Check it from every angle in the game.
   Fix an obstructed path in the art before adjusting the caption.
-  Check that a reused pose or background still fits. Respect the game's own
-  rules for fantasy, abstraction and deliberate surprise.
+  Respect the game's own rules for fantasy, abstraction and deliberate surprise.
+- **Identity.** Match a small portrait, map marker or keepsake to its source
+  scene by eye. Do the place, pose, clothing and distinctive details still
+  fit? After a swap, follow one subject through its label, the visible
+  answer and the result shown on reopening.
 - **Action and feedback.** Predict what tapping, dragging, tilting, waiting or
   doing nothing will change. Compare the actual consequence. Check visual
-  promises against usable targets, teasing scenery, repeated presses,
-  alternate strategies and recoverability. A score, rule, physical reaction
-  or change in a toy can carry the whole story.
+  promises against usable targets. Try the instruction literally. Which
+  object moves, by what gesture, and where can it legally go from here?
+  Can you tell partial progress from success? Does the last move visibly
+  achieve the goal before the screen changes?
 - **Pacing.** Identify the first moment of agency and the first place attention
   slips. Count passive advances between decisions. Distinguish the challenge
   of playing from the work of deciphering instructions. Give the strongest
@@ -61,6 +64,8 @@ and what you would do next. Point to the first cue for each answer.
 Distinguish an invitation, recollection, diagram or picture from someone
 physically present. At every cut complete “Because I saw or did ___, I now
 expect ___.” Flag explanations that depend on knowledge outside the game.
+For a recurring lead, cover the name. Which reaction, choice or line gives
+away who this is? Where did they last do something besides give directions?
 
 For a change of location or a handoff, account for who went where, what
 went with them and how they know the next fact. Does the picture show
