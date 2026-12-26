@@ -315,3 +315,59 @@ Fifth pair: Lena, 9, and Kofi, 6
 475.2 Kofi: Two! Here it comes!
 504.8 Kofi: Yes! It fits!
 510.1 Lena: Badger's out! Two bells now!
+
+
+Sixth pair, on the released code: Ines, 7, and Hugo, 8
+14.6  Hugo: Press Tap, come on!
+21.9  Ines: I did! There's a beaver in a star!
+30.8  Ines: Come to the beaver with me!
+39.2  Hugo: Come on mole, hurry up!
+46.3  Ines: I'm coming! We went through the door!
+50.9  Ines: I'm at the beavers! Come here, fox!
+59.8  Hugo: I'm driving the house! You do water
+60.8  Ines: I want to steer the house!
+65.6  Ines: Okay, but I steer next time!
+67.9  Hugo: I picked first! You steer next time
+77.0  Ines: Water's up! Go, go, go!
+90.6  Hugo: Water down! The bridge is in the way
+95.4  Ines: I made it low! Go under!
+109.2 Ines: Drive now! It fits!
+123.8 Ines: Whoa, waterfalls! Go down to the baby!
+124.8 Hugo: Down the waterfall! Wheee!
+135.6 Hugo: Water up! There's a sand lump
+140.4 Ines: Over the sand! Then stop at the bridge!
+144.9 Hugo: Now water down again!
+159.5 Ines: Low now! Go under!
+164.5 Hugo: Got them all! Water up!
+169.3 Ines: Three babies! Water's up, go!
+188.9 Ines: Mummy and daddy! Park in the stripes!
+193.9 Hugo: Yes! We did it!
+197.9 Ines: Yay! We got a golden bell!
+203.5 Ines: Now it's a stripy badger! Up there!
+211.4 Hugo: Mole! Come up, I'm stuck on you
+221.5 Ines: I'm coming! Did we get a fish?
+231.0 Hugo: This way, mole! Badger's here!
+240.3 Ines: Fox, come up! The rope's tight!
+262.1 Hugo: Where IS this badger?
+271.7 Ines: Another door! It's a long way!
+275.5 Hugo: Found a mine! Get in here!
+285.6 Ines: Huh, why did I go this way? Come!
+305.8 Ines: Badger's behind the rocks! I'll dig!
+309.1 Hugo: Tap it! I want to dig
+316.2 Ines: The roof is falling! Fox, help me!
+324.8 Ines: You have boxes! Send more!
+328.8 Hugo: Dropped a box on it! Saved you!
+332.3 Ines: The box is holding it! Digging again!
+338.1 Ines: Now three boxes, one two three!
+351.2 Hugo: Three! There you go!
+354.7 Ines: Three! It needs three boxes!
+361.7 Ines: We swapped! Now you dig!
+366.8 Hugo: My turn to dig! You throw boxes!
+374.2 Ines: I've got boxes! How many do you need?
+378.7 Hugo: Two boxes! Quick, two!
+382.7 Ines: It's dark! How many? One, two, three?
+394.0 Hugo: TWO! I said two!
+399.3 Ines: Two boxes coming down!
+405.8 Ines: It holds! Get the badger!
+409.8 Hugo: Yes! Badger's out!
+415.1 Ines: He's waving! Another bell!
