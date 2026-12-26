@@ -143,6 +143,12 @@ void player(const Input& in, ui::Box b, const shell::Record& p) {
   if (p.pin) { disc(x + 29, y + 25, 14, SEA); glyph(SPR_LOCK, x + 28, y + 24, 2, CREAM); }
   tag(p.name, x, y + 58, x < 120 || x > 360 ? 73 : 84);
 }
+void gearProgress(const Input& in) {
+  if (in.heldMs < 500 || !ui::pressing(in, shell::GEAR)) return;
+  const int progress = 60 * in.heldMs / shell::SYS_HOLD_MS;
+  rect(149, 433, 62, 7, DEEP); rect(269, 433, 62, 7, DEEP);
+  rect(210 - progress, 434, progress, 5, GOLD); rect(270, 434, progress, 5, GOLD);
+}
 void deleteHint(const Input& in, int n, int rows) {
   if (in.down && in.heldMs >= launcher::DELETE_HINT_MS) {
     for (int i = 0; i < n; i++) {
@@ -195,11 +201,7 @@ void Shell::drawPick() {
   });
   // Only the progress indicator moves during a stationary hold.
   if (titleMs_) drawSleepRing(34);
-  if (sys_ && in_.heldMs >= 500 && ui::pressing(in_, shell::GEAR) && !adminPin_ && kidsHere()) {
-    const int progress = 60 * in_.heldMs / shell::SYS_HOLD_MS;
-    rect(149, 433, 62, 7, DEEP); rect(269, 433, 62, 7, DEEP);
-    rect(210 - progress, 434, progress, 5, GOLD); rect(270, 434, progress, 5, GOLD);
-  }
+  if (sys_ && !adminPin_ && kidsHere()) gearProgress(in_);
   deleteHint(in_, n, rows);
 }
 

@@ -695,8 +695,9 @@ void Shell::updateLauncher() {
   if (prev || next) {
     page_ += prev ? -1 : 1;
     harborFrames_.reset();
-    // The arrows stay put. Let a new press page again sooner, keeping the full guard over the new games.
-    gate_.shownAlone(ms_, {l.x, l.y, r.x + r.w - l.x, l.h}, 200);
+    // Only the repeat arrow gets a shorter guard. At either end the way back is the sole arrow.
+    const bool repeatLeft = page_ + 1 == pg.total() || (prev && page_ > 0);
+    gate_.shownAlone(ms_, repeatLeft ? l : r, 200);
     return;
   }
   const int k0 = pg.first(page_), m = pg.count(page_);

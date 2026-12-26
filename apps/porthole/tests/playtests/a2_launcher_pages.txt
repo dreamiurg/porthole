@@ -18,6 +18,10 @@ up
 wait 600
 expect-screen launcher
 tap 102 138
+# A stray tap on the page count must not unlock newly appeared games.
+wait 220
+tap 80 138
+tap 40 36
 wait 600
 expect-screen launcher
 expect home_page=1
