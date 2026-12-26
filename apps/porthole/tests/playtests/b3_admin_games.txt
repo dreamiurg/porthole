@@ -98,7 +98,7 @@ expect-screen sys_info
 tap 80 12
 wait 450
 expect-screen picker
-tap 80 68
+tap 64 106
 wait 600
 expect-screen launcher
 expect home_tiles=6
@@ -142,7 +142,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 68
+tap 64 106
 wait 600
 expect-screen launcher
 expect home_tiles=1

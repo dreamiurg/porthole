@@ -4,8 +4,7 @@
 Demo mode (shell/demo.cpp) shows three kinds of 480x480 pictures. The attract loop: the brand card, then a poster a
 demo game (a host-sim snapshot kept in shell/showcase/<game>.png, darkened at the bottom under its name and what the
 hands do). The cards behind "What is this?": three on navy, one idea each, the last the QR code. Every picture but the
-QR card carries the QR key at the bottom, and every card the orange back button; shell/demo.cpp hit-tests both.
-Everything is baked in at build time, so the board only inflates a picture.
+QR card carries the QR key at the bottom. The board paints the shared back button over the cards.
   python3 tools/showcase_art.py           regenerate
   python3 tools/showcase_art.py --check   fail if the generated files are stale
   python3 tools/showcase_art.py --preview DIR   write every picture as a PNG
@@ -28,7 +27,7 @@ W, C = 480, 240
 
 NAVY, NAVY2, MUTED = (24, 40, 82), (36, 58, 112), (170, 185, 215)
 WHITE, SKY = (255, 255, 255), (173, 227, 255)
-YELLOW, ORANGE = (255, 214, 80), (255, 160, 40)
+YELLOW = (255, 214, 80)
 
 # The demo games, in demo-launcher order (shell/demo.cpp DEMO_GAMES): source, title, what the hands do (3 words at
 # most), and how many px the screen moves up so its subject (the ship, the pup, the bins) clears the caption.
@@ -45,10 +44,9 @@ POSTERS = [
 # The budget (read from two steps away): 10 words a picture at most, no text under
 # SMALL px (3.3 mm on the 53 mm glass), a headline of 46 px or more.
 SMALL = 30
-# Baked-in buttons; shell/demo.cpp hit-tests the same places (QR_BTN from the generated file, ui::back's circle).
+# The baked-in QR button shares its coordinates with shell/demo.cpp.
 QR_BTN = (68, 134, 24, 22)  # logical x, y, w, h; written into showcase.inc for the hit test
 QR_BOX = (3 * QR_BTN[0], 3 * QR_BTN[1], 3 * (QR_BTN[0] + QR_BTN[2]), 3 * (QR_BTN[1] + QR_BTN[3]))
-BACK_C, BACK_R = (C, 36), 33  # the shell's orange top button (os/api/ui.cpp)
 
 
 def font(size, bold=False):
@@ -87,13 +85,6 @@ def qr_button(d):
                 d.rectangle((gx + c * u, gy + r * u, gx + c * u + u - 1, gy + r * u + u - 1), fill=NAVY)
 
 
-def back_button(d):
-    (cx, cy), r = BACK_C, BACK_R
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ORANGE, outline=(120, 60, 10), width=3)
-    d.polygon([(cx - 16, cy), (cx + 2, cy - 15), (cx + 2, cy + 15)], fill=WHITE)
-    d.rectangle((cx + 2, cy - 5, cx + 16, cy + 5), fill=WHITE)
-
-
 def poster(name, title, action, up):
     im = Image.new("RGBA", (W, W), (10, 14, 30, 255))
     im.paste(Image.open(SRC / f"{name}.png").convert("RGBA"), (0, -up))
@@ -120,7 +111,6 @@ def card(lines, sub):
     """One idea: a headline of two lines (white, then yellow), and one line under it."""
     im = Image.new("RGB", (W, W), NAVY)
     d = ImageDraw.Draw(im)
-    back_button(d)
     ctext(d, 112, lines[0], (52, WHITE, True))
     ctext(d, 176, lines[1], (52, YELLOW, True))
     ctext(d, 268, sub, (34, MUTED, False))
@@ -131,7 +121,6 @@ def card(lines, sub):
 def make_your_own():
     im = Image.new("RGB", (W, W), NAVY)
     d = ImageDraw.Draw(im)
-    back_button(d)
     ctext(d, 72, "Make your own", (40, WHITE, True))
     qr = Image.open(SRC / "qr.png").convert("RGB")
     cell, quiet = 7, 3  # whole pixels a module, so a phone reads it at arm's length

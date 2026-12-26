@@ -34,7 +34,11 @@ constexpr Tile<15, 14> beaver(
   ".tbccbbbbcccbt."
   "..ttttttttttt..");
 
+}  // namespace
+
 void kit(int x, int y) { gfx::blit(beaver.sprite(), x - 7, y - 7); }
+
+namespace {
 
 void cabin(int x, int y, int beat, bool awake) {
   roundRect(x - 16, y + 30, 34, 6, MOLE);

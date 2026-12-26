@@ -824,15 +824,7 @@ static bool target(const ui::Box& b) { return b.w >= 24 && b.h >= 22 && within(b
 static bool apart(const ui::Box& a, const ui::Box& b, int gap = 2) {   // targets: 2 px between them, the UI audit's spacing
   return a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y;
 }
-static void headerName() {   // the widest name the keyboard types (its widest capital, then small letters) fits the header
-  int cap = 0, low = 0;
-  for (char c = 'A'; c <= 'Z'; c++) {
-    const char s[2] = {c, 0}, l[2] = {(char)(c + 32), 0};
-    if (gfx::textWidth(s) > cap) cap = gfx::textWidth(s);
-    if (gfx::textWidth(l) > low) low = gfx::textWidth(l);
-  }
-  assert(26 + cap + (ui::NAME_LEN - 1) * (low + 1) <= launcher::HEADER.w - 2);   // drawn at x + 26, inside the border
-}
+static constexpr ui::Box BACK = {64, -4, 32, 32};
 static void launcherPages() {   // six a page; each game on exactly one page, in order
   assert(launcher::pages(0) == 1 && launcher::count(0, 0) == 0);
   assert(launcher::pages(6) == 1 && launcher::pages(7) == 2 && launcher::pages(10) == 2 && launcher::pages(12) == 2);
@@ -867,31 +859,45 @@ static void workshopPages() {
 }
 // Demo mode's launcher: "What is this?" in the header row, and the QR key between arrows that stand further apart.
 static void demoLauncherLayout() {
-  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::arrow(false, true), launcher::arrow(true, true)};
+  const ui::Box demo[] = {launcher::DEMO_WHAT, launcher::DEMO_QR, launcher::pageArrow(false, true), launcher::pageArrow(true, true)};
   for (int a = 0; a < 4; a++) {
     assert(target(demo[a]));
     for (int b = 0; b < a; b++) assert(apart(demo[a], demo[b]));
-    for (int i = 0; i < launcher::PER_PAGE; i++) assert(apart(demo[a], launcher::tile(i, launcher::PER_PAGE)));
-  }
-}
-static void launcherLayout() {
-  headerName();
-  launcherPages();
-  const ui::Box fixed[] = {{64, -4, 32, 32}, launcher::HEADER, launcher::LIGHT, launcher::arrow(false), launcher::arrow(true)};
-  for (int a = 1; a < 5; a++) {
-    assert(target(fixed[a]));
-    for (int b = 0; b < a; b++) assert(apart(fixed[a], fixed[b]));
   }
   assert(within(launcher::CAPTION, 2));
-  demoLauncherLayout();
   for (int m = 1; m <= launcher::PER_PAGE; m++)
     for (int i = 0; i < m; i++) {
       const int rowStart = i / 3 * 3, rowEnd = rowStart + 3 < m ? rowStart + 3 : m;   // this tile's row: [rowStart, rowEnd)
       const ui::Box t = launcher::tile(i, m), first = launcher::tile(rowStart, m), last = launcher::tile(rowEnd - 1, m);
       assert(target(t) && first.x == 160 - last.x - last.w);   // whole, and each row centered
-      for (const ui::Box& f : fixed) assert(apart(t, f));
+      for (const ui::Box& f : demo) assert(apart(t, f));
       for (int j = 0; j < i; j++) assert(apart(t, launcher::tile(j, m)));
     }
+}
+static void controls(const ui::Box* boxes, int n) {
+  for (int i = 0; i < n; i++) {
+    assert(target(boxes[i]) && apart(boxes[i], BACK));
+    for (int j = 0; j < i; j++) assert(apart(boxes[i], boxes[j]));
+  }
+}
+static void launcherLayout() {
+  launcherPages();
+  demoLauncherLayout();
+  ui::Box picker[MAX_PROFILES + 1] = {shell::GEAR};
+  for (int count = 1; count <= MAX_PROFILES; count++) {
+    for (int i = 0; i < count; i++) picker[i + 1] = launcher::picker(i, count);
+    controls(picker, count + 1);
+  }
+  ui::Box wheel[launcher::PER_PAGE + 3] = {launcher::PROFILE, launcher::pageArrow(false), launcher::pageArrow(true)};
+  for (int m = 1; m <= launcher::PER_PAGE; m++) {
+    for (int i = 0; i < m; i++) wheel[i + 3] = launcher::wheel(i, m);
+    controls(wheel, m + 3);
+  }
+  const ui::Box log[] = {launcher::CHANGE_AVATAR, launcher::LIGHT};
+  controls(log, 2);
+  ui::Box edit[launcher::COLORS + 4] = {launcher::faceArrow(false), launcher::faceArrow(true), launcher::ROLL, launcher::SAVE};
+  for (int i = 0; i < launcher::COLORS; i++) edit[i + 4] = launcher::scarf(i);
+  controls(edit, launcher::COLORS + 4);
   for (int i = 0; i < 3; i++) assert(target(launcher::sun(i)) && apart(launcher::sun(i), launcher::LIGHT_AUTO));
   assert(launcher::nameFits("Star Fighter") && launcher::nameFits("Pets Club") && !launcher::nameFits("A very long game name"));
 }
@@ -934,7 +940,7 @@ struct StubApp : App {
   void debugCmd(const char*) override {}
 };
 // These pre-existing tests isolate profiles, brightness, PIN recovery and cap behavior from the new schedule, and from
-// the first-run wizard: their board was set up already (a fresh one makes its first profile on the name keyboard).
+// the first-run wizard: their board was set up already (a fresh one asks the grown-up first).
 static void bootWithoutHours(Shell& sh, shell::Store& st, App* const* apps, int n, shell::System* sys = nullptr) {
   auto window = shell::loadPlayWindow(st); window.enabled = 0;
   shell::Setup setup;
@@ -949,8 +955,7 @@ static void tapAt(Shell& sh, uint32_t& ms, const ui::Box& b) {   // the middle o
 }
 static bool on(const Shell& sh, const char* screen) { return !strcmp(sh.screenName(), screen); }
 static void home(Shell& sh, uint32_t& ms, StubApp& a) { a.home = true; frame(sh, ms, Input{}); assert(on(sh, "launcher")); }
-// Paging through a Shell with eight stub games (6 + 2): the arrows, a game's page kept after it, page 0 for a new pick.
-static const ui::Box FIRST_ROW = {24, 55, 112, 24};   // the picker's first row
+static constexpr ui::Box FIRST_PLAYER = launcher::picker(0, 2);   // one profile and the +
 // A break with the game left open refills the session: idle frames keep moving lastPlayed, so the picker's recharge
 // never sees it; the first touch after REST_SEC without one does (clock chaos finding 1, 2026-12-11). A shorter
 // pause keeps the session.
@@ -1020,12 +1025,12 @@ static void clockForwardKeepsSession() {
   auto fiveMin = [&] { assert(sh.openApp("One") && play(300) == 300); home(sh, ms, app); };
   auto jump = [&](int64_t by) { const uint32_t from = testNow; testNow = (uint32_t)(testNow + by); sh.clockMoved(from, testNow); };
   auto repick = [&] {   // out to the picker and back in: the picker's recharge is where a hidden break would show
-    tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
-    tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+    tapAt(sh, ms, BACK); assert(on(sh, "picker"));
+    tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));
   };
   shell::Profiles p;
   auto reboot = [&] {   // limits cleared, back in from the picker
-    shell::loadAll(st, p); shell::resetLimits(st, p); sh.begin(st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, FIRST_ROW);
+    shell::loadAll(st, p); shell::resetLimits(st, p); sh.begin(st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, FIRST_PLAYER);
   };
   fiveMin(); jump(23 * 3600);
   repick(); assert(sh.openApp("One"));
@@ -1041,7 +1046,7 @@ static void clockForwardKeepsSession() {
   reboot(); fiveMin();
   ms += 3600 * 1000u; testNow += 3600; sh.begin(st, apps, 1); frame(sh, ms, Input{});   // a reboot an hour on
   shell::loadAll(st, p); jump((int64_t)p.rec[0].lastPlayed - testNow); jump(10 * 3600);   // back to it, then on
-  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher") && sh.openApp("One") && play(900) >= 900 - 5);
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher") && sh.openApp("One") && play(900) >= 900 - 5);
   testNow = NOW;
 }
 // Telemetry from the shell: a kid's player id comes from their name and the device's secret, so it is the same on
@@ -1056,7 +1061,7 @@ static void telemetryEvents() {
   telemetry::Config c; assert(telemetry::parseConfig("posthog https://h.example phc_k", c));
   c.salt[0] = 9;
   q.configure(c); telemetry::install(&q);
-  tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+  tapAt(sh, ms, BACK); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));
   assert(q.size() == 1);   // player_selected
   sh.suspend(); assert(!app.suspends);   // launcher
   assert(sh.openApp("One")); stars::award(app.stars, 3); frame(sh, ms, Input{});
@@ -1089,18 +1094,18 @@ static void telemetryEvents() {
   assert(strcmp(sam, again));     // turned off and on: a new secret, new ids
   telemetry::install(nullptr);
 }
-// A tap on a face right after the name's OK picks it; a slow double tap on OK does not pick what lies under it.
+// A tap on Save right after the name's OK picks the displayed face; a slow double tap on OK does not pick what lies under it.
 static bool faceAfterName(int x, int y, uint32_t after) {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StubApp app("One"); App* const apps[1] = {&app};
-  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); assert(on(sh, "new_name"));
+  bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, launcher::picker(0, 1)); assert(on(sh, "new_name"));
   tapAt(sh, ms, {65, 52, 1, 1}); tapAt(sh, ms, {119, 127, 1, 1}); assert(on(sh, "new_avatar"));   // a letter, then OK
   Input in{}; in.pressed = in.tap = in.released = true; in.x = in.downX = x; in.y = in.downY = y;
   ms += after; sh.update(testNow, ms, in);
   return on(sh, "age");
 }
 static void quickTapAfterName() {
-  assert(faceAfterName(34, 57, 300));   // the first face
+  assert(faceAfterName(94, 135, 300));   // the first portrait
   ui::FreshGate g; g.shownAt(1000, 119, 127);   // where OK lifted: a slow double tap's second press waits
   Input again{}; again.pressed = again.tap = true; again.x = 121; again.y = 125;
   g.filter(again, 1300); assert(!again.tap && g.closed);
@@ -1118,6 +1123,7 @@ static void tapsOnAPageThatCame() {
   for (uint32_t ms = 1300; ms < 20000; ms += 800) assert(!tap(ms) && tap(ms + 400, 12));
   assert(tap(21300) && tap(21500));
 }
+// The arrows and the page kept after a game. A new player starts on the first page.
 static void launcherPaging() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -1125,20 +1131,22 @@ static void launcherPaging() {
   App* const list[8] = {&a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6], &a[7]};
   bootWithoutHours(sh, st, list, 8); frame(sh, ms, Input{});
   sh.createProfile("Sam", 8, "");
-  const ui::Box l = launcher::arrow(false), r = launcher::arrow(true), first = launcher::tile(0, 6), sixth = launcher::tile(5, 6);
-  const ui::Box p1 = launcher::tile(1, 2);
+  const ui::Box l = launcher::pageArrow(false), r = launcher::pageArrow(true), first = launcher::wheel(0, 6);
+  const ui::Box p1 = launcher::wheel(1, 2);
   assert(on(sh, "launcher"));
   tapAt(sh, ms, l);                                   // page 0: no page to the left, nothing there
-  tapAt(sh, ms, first); assert(a[0].entered == 1); home(sh, ms, a[0]);
-  tapAt(sh, ms, sixth); assert(a[5].entered == 1); home(sh, ms, a[5]);
+  // Just inside the top of each painted disc, including both badges below the middle row.
+  tapAt(sh, ms, {40, 22, 1, 1}); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  tapAt(sh, ms, {36, 92, 1, 1}); assert(a[2].entered == 1); home(sh, ms, a[2]);
+  tapAt(sh, ms, {123, 92, 1, 1}); assert(a[5].entered == 1); home(sh, ms, a[5]);
   tapAt(sh, ms, r);                                   // page 1: games 6 and 7
   tapAt(sh, ms, r);                                   // the last page: no right arrow
   tapAt(sh, ms, p1); assert(a[7].entered == 1 && on(sh, "stub")); home(sh, ms, a[7]);
   tapAt(sh, ms, p1); assert(a[7].entered == 2); home(sh, ms, a[7]);   // back from a game: still its page
   tapAt(sh, ms, l); tapAt(sh, ms, first); assert(a[0].entered == 2); home(sh, ms, a[0]);
   tapAt(sh, ms, r);                                   // page 1, then a new pick from the picker lands on page 0
-  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
-  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
+  tapAt(sh, ms, BACK); assert(on(sh, "picker"));
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));
   tapAt(sh, ms, first); assert(a[0].entered == 3 && a[7].entered == 2);
   // A page turned is a new screen: a second tap 100 ms later (a kid's double tap, here on the other arrow) is not taken.
   home(sh, ms, a[0]); tapAt(sh, ms, r);
@@ -1175,8 +1183,8 @@ static void oldFavoritesIgnored() {
   bootWithoutHours(sh, st, list, 8); sh.createProfile("Sam", 8, "");
   const uint8_t old[24] = {0x50, 0x46, 0x41, 0x56, 1, 0, 24, 0, 1, 1, 8};   // "PFAV" v1, Eight starred
   assert(st.save(shell::NS, "f0", old, sizeof old));
-  bootWithoutHours(sh, st, list, 8); frame(sh, ms, Input{}); tapAt(sh, ms, FIRST_ROW);
-  tapAt(sh, ms, launcher::tile(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  bootWithoutHours(sh, st, list, 8); frame(sh, ms, Input{}); tapAt(sh, ms, FIRST_PLAYER);
+  tapAt(sh, ms, launcher::wheel(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);
   MemStore::Entry* e = st.find(shell::NS, "f0"); assert(e && e->len == sizeof old && !memcmp(e->data, old, sizeof old));
 }
 // Every game is on every profile's launcher, a kid's, a teen's and a grown-up's alike.
@@ -1190,12 +1198,12 @@ static void everyGameEveryAge() {
   for (int i = 0; i < 3; i++) {
     sh.createProfile(names[i], ages[i], ""); frame(sh, ms, Input{});
     assert(on(sh, "launcher"));
-    tapAt(sh, ms, launcher::tile(1, 2));   // the second tile of two, whatever the age
+    tapAt(sh, ms, launcher::wheel(1, 2));   // the second tile of two, whatever the age
     assert(a[1].entered == i + 1);
     home(sh, ms, a[1]);
   }
 }
-// The launcher's sun at 22:00. Auto keeps the clock's night at a full backlight; a picked level is daylight on the
+// The captain's sun at 22:00. Auto keeps the clock's night at a full backlight; a picked level is daylight on the
 // shell's screens and in the games (AppEnter::daylight) at its own backlight, kept in "sys"/"lite" across a reboot;
 // picking the level already on writes nothing, and a stray byte is Auto.
 static void brightness() {
@@ -1203,18 +1211,21 @@ static void brightness() {
   const uint32_t night = NOW + 12 * 3600;
   auto step = [&](const Input& in) { ms += 700; sh.update(night, ms, in); sh.render(); };
   auto tap = [&](const ui::Box& b) { Input in{}; in.pressed = in.tap = in.released = true; in.x = in.downX = b.x + b.w / 2; in.y = in.downY = b.y + b.h / 2; step(in); };
-  auto pick = [&](const ui::Box& b) { tap(launcher::LIGHT); assert(on(sh, "light")); tap(b); assert(on(sh, "launcher")); };
+  auto pick = [&](const ui::Box& b) {
+    tap(launcher::PROFILE); assert(on(sh, "log")); tap(launcher::LIGHT); assert(on(sh, "light"));
+    tap(b); assert(on(sh, "log")); tap(BACK); assert(on(sh, "launcher"));
+  };
   bootWithoutHours(sh, st, list, 1); sh.createProfile("Sam", 8, ""); step(Input{});
   assert(on(sh, "launcher") && sh.tint() == TINT_NIGHT && sh.backlight() == 100);   // Auto, as before
-  tap(launcher::tile(0, 1)); assert(a.entered == 1 && !a.daylight); home(sh, ms, a);
+  tap(launcher::wheel(0, 1)); assert(a.entered == 1 && !a.daylight); home(sh, ms, a);
   static const uint8_t PCT[3] = {100, 65, 40};   // Bright, Medium, Soft: the suns left to right
   for (int i = 0; i < 3; i++) { pick(launcher::sun(i)); assert(sh.tint() == TINT_DAY && sh.backlight() == PCT[i]); }
-  tap(launcher::tile(0, 1)); assert(a.entered == 2 && a.daylight); home(sh, ms, a);
+  tap(launcher::wheel(0, 1)); assert(a.entered == 2 && a.daylight); home(sh, ms, a);
   int w = st.writes;
   pick(launcher::sun(2)); assert(st.writes == w);   // Soft again: no flash write
-  tap(launcher::LIGHT); tap({64, -4, 32, 32}); assert(on(sh, "launcher") && sh.backlight() == 40);   // the home button keeps it
+  pick(BACK); assert(sh.backlight() == 40);   // Back keeps it
   bootWithoutHours(sh, st, list, 1); step(Input{}); assert(on(sh, "picker") && sh.tint() == TINT_DAY && sh.backlight() == 40);   // reboot
-  tap({24, 55, 112, 24}); pick(launcher::LIGHT_AUTO); assert(sh.tint() == TINT_NIGHT && sh.backlight() == 100);
+  tap(FIRST_PLAYER); pick(launcher::LIGHT_AUTO); assert(sh.tint() == TINT_NIGHT && sh.backlight() == 100);
   const uint8_t bad = shell::LIGHT_COUNT; st.save("sys", "lite", &bad, 1);
   bootWithoutHours(sh, st, list, 1); step(Input{}); assert(sh.tint() == TINT_NIGHT && sh.backlight() == 100);
 }
@@ -1338,7 +1349,7 @@ static void systemDefaults() {
 static void holdTitle(Shell& sh, uint32_t& ms, uint32_t heldMs) {
   Input in{}; in.pressed = in.down = true; in.x = in.downX = 80; in.y = in.downY = 16; in.heldMs = heldMs; frame(sh, ms, in);
 }
-static const ui::Box ADMIN_HOME = {64, -4, 32, 32}, ADMIN_OPEN = {82, 122, 48, 20};
+static const ui::Box ADMIN_HOME = BACK, ADMIN_OPEN = {82, 122, 48, 20};
 // Settings: Screen time; Device 2/3 (past Device 1/3's arrow): the grown-up code and its removal. The confirm screens'
 // Cancel and Yes keep the old Admin boxes: LIMIT_RESET and CODE_REMOVE.
 static const ui::Box DEV_NEXT = {114, 26, 20, 18}, SCREEN_TIME = {30, 64, 100, 20}, DEV_REMOVE = {42, 81, 76, 18};
@@ -1362,16 +1373,19 @@ static void typeKidCode(Shell& sh, uint32_t& ms, const char* code) {   // the ki
   for (; *code; code++) { const int k = *code - '1'; keyAt(sh, ms, {23 + (k % 3) * 39, 50 + (k / 3) * 28, 36, 25}); }
   frame(sh, ms, Input{});   // automatic submit after 400 ms
 }
-// Info -> Games: a switch per game, three a page; off hides a game from the launcher and `open`; the last game
-// on stays on; a failed write changes nothing.
 // The strip's ring under a finger, on whatever screen shows it: white filling navy to 1 s (sleep), then green with orange
 // filling over it to 5 s (Admin). Read clockwise: top right of the middle, bottom right, bottom left, top left.
+static uint16_t pixel(const Shell& sh, int x, int y) {
+  if (sh.surface() == SURFACE_RGB565) return gfx565::fb[(y * 3 + 1) * gfx565::W + x * 3 + 1];
+  return rgb888_to_565(PALETTE_RGB[gfx::fb[y * gfx::W + x]]);
+}
 static void holdRing(Shell& sh, uint32_t& ms, uint32_t heldMs, const char* want) {
   holdTitle(sh, ms, heldMs);
-  const int at[4][2] = {{84, 8}, {90, 22}, {70, 22}, {76, 8}};
+  const int top = on(sh, "picker") ? 6 : 8, bottom = on(sh, "picker") ? 18 : 22;
+  const int at[4][2] = {{84, top}, {90, bottom}, {70, bottom}, {76, top}};
   for (int i = 0; i < 4; i++) {
-    const uint8_t c = gfx::fb[at[i][1] * gfx::W + at[i][0]];
-    assert(c == (want[i] == 'w' ? C_WHITE : want[i] == 'n' ? C_NAVY : want[i] == 'g' ? C_DKGREEN : C_ORANGE));
+    const uint8_t c = want[i] == 'w' ? C_WHITE : want[i] == 'n' ? C_NAVY : want[i] == 'g' ? C_DKGREEN : C_ORANGE;
+    assert(pixel(sh, at[i][0], at[i][1]) == rgb888_to_565(PALETTE_RGB[c]));
   }
 }
 static void holdRingToAdmin(Shell& sh, uint32_t& ms) {
@@ -1400,8 +1414,9 @@ static void sleepHold() {
   assert(!hold(900, 80, 16));                                  // let go before the ring is full
   assert(!hold(1500, 80, 60));                                 // slid off the strip
   assert(!sh.takeSleep() && on(sh, "picker"));
+  const uint16_t sky = pixel(sh, 80, 6);
   holdRingToAdmin(sh, ms);
-  frame(sh, ms, Input{}); assert(gfx::fb[8 * gfx::W + 80] == C_SKY);   // no ring without a finger
+  frame(sh, ms, Input{}); assert(pixel(sh, 80, 6) == sky);   // no ring without a finger
   holdTitle(sh, ms, 5000); assert(!sh.takeSleep() && on(sh, "sys_info"));   // held on: Admin
   sh.debugCmd("demo"); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
   holdRingToAdmin(sh, ms);
@@ -1433,7 +1448,7 @@ static void faceDownSleep() {
   Input touched = down; touched.down = true;
   assert(!lie(1000, down) && !lie(300, touched) && !lie(1800, down) && lie(400, down));   // a finger starts it over
   // In a game: the save goes before the sleep.
-  sh.woke(ms); lie(1000, Input{}); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "launcher") && sh.openApp("One"));
+  sh.woke(ms); lie(1000, Input{}); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher") && sh.openApp("One"));
   a.saving = true; a.payload = 99; st.writes = 0;
   assert(lie(2200, down) && on(sh, "stub") && st.find("stub", "s0") && st.writes > 0);
   uint32_t saved = 0; assert(st.load("stub", "s0", &saved, sizeof saved) == sizeof saved && saved == 99);
@@ -1441,7 +1456,7 @@ static void faceDownSleep() {
   // Device 3/3: the switch, read back; off never sleeps; a failed write leaves it on.
   uint8_t v = 2; assert(!st.load("device", "facedown", &v, 1));   // never written: on
   const ui::Box face = {30, 118, 100, 19};
-  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker")); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info"));
+  tapAt(sh, ms, BACK); assert(on(sh, "picker")); holdTitle(sh, ms, 5000); assert(on(sh, "sys_info"));
   tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, DEV_NEXT); assert(on(sh, "sys_admin"));
   st.budget = st.writes; tapAt(sh, ms, face); st.budget = -1; assert(!st.load("device", "facedown", &v, 1));
   assert(!lie(1000, Input{}) && lie(2200, down));   // still on
@@ -1453,6 +1468,8 @@ static void faceDownSleep() {
   tapAt(sh, ms, face); assert(st.load("device", "facedown", &v, 1) == 1 && v == 1);
   sh.woke(ms); lie(1000, Input{}); assert(lie(2200, down));
 }
+// Info -> Games: a switch per game, three a page; off hides a game from the launcher and `open`; the last game
+// on stays on; a failed write changes nothing.
 static void adminGames() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   StubApp a[8] = {StubApp("One"), StubApp("Two"), StubApp("Three"), StubApp("Four"), StubApp("Five"), StubApp("Six"),
@@ -1468,18 +1485,18 @@ static void adminGames() {
   assert(shell::loadGamesOff(st) == (shell::gameBit(1) | shell::gameBit(6)));
   tapAt(sh, ms, prev); tapAt(sh, ms, prev); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "sys_info"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
-  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher") && !sh.openApp("One") && !sh.openApp("Six"));
-  tapAt(sh, ms, launcher::tile(0, 6)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // six on: Home shows them all
-  tapAt(sh, ms, launcher::tile(5, 6)); assert(a[7].entered == 1); home(sh, ms, a[7]);
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher") && !sh.openApp("One") && !sh.openApp("Six"));
+  tapAt(sh, ms, launcher::wheel(0, 6)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // six on: Home shows them all
+  tapAt(sh, ms, launcher::wheel(5, 6)); assert(a[7].entered == 1); home(sh, ms, a[7]);
   assert(shell::saveGamesOff(st, 0xfe));   // all but One off
   bootWithoutHours(sh, st, list, 8, &sys); holdTitle(sh, ms, 5000);
   tapAt(sh, ms, games); tapAt(sh, ms, row(0)); assert(shell::loadGamesOff(st) == 0xfe);   // the last one on stays on
   tapAt(sh, ms, row(1)); tapAt(sh, ms, row(2)); tapAt(sh, ms, next);
   tapAt(sh, ms, row(0)); tapAt(sh, ms, row(1)); tapAt(sh, ms, row(2)); tapAt(sh, ms, next);
   tapAt(sh, ms, row(0)); assert(shell::loadGamesOff(st) == 0x80);   // seven on
-  tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, FIRST_ROW);
-  tapAt(sh, ms, launcher::tile(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);   // seven on: six, then a page
-  tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, launcher::tile(0, 1)); assert(a[6].entered == 1);
+  tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, FIRST_PLAYER);
+  tapAt(sh, ms, launcher::wheel(0, 6)); assert(a[0].entered == 1); home(sh, ms, a[0]);   // seven on: six, then a page
+  tapAt(sh, ms, launcher::pageArrow(true)); tapAt(sh, ms, launcher::wheel(0, 1)); assert(a[6].entered == 1);
 }
 // The Workshop: an add-on, wherever it is in the app table, comes after the games on a page of its own, under its
 // title, and back from it the launcher is on that page. It is no game: with it on, the last game still stays on.
@@ -1488,12 +1505,11 @@ static void workshop() {
   StubApp a[3] = {StubApp("Tool"), StubApp("One"), StubApp("Two")}; a[0].maker = true;
   App* const list[3] = {&a[0], &a[1], &a[2]};
   bootWithoutHours(sh, st, list, 3, &sys); sh.createProfile("Sam", 8, ""); bootWithoutHours(sh, st, list, 3, &sys);
-  tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));
-  tapAt(sh, ms, launcher::tile(0, 2)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // the games' page: One, Two
-  const launcher::Pages pg = {2, 1};
-  tapAt(sh, ms, launcher::arrow(true)); tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 1); home(sh, ms, a[0]);
-  tapAt(sh, ms, pg.tile(1, 0)); assert(a[0].entered == 2); home(sh, ms, a[0]);   // still the Workshop
-  tapAt(sh, ms, launcher::HEADER); assert(on(sh, "picker"));
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));
+  tapAt(sh, ms, launcher::wheel(0, 2)); assert(a[1].entered == 1); home(sh, ms, a[1]);   // the games' page: One, Two
+  tapAt(sh, ms, launcher::pageArrow(true)); tapAt(sh, ms, launcher::wheel(0, 1)); assert(a[0].entered == 1); home(sh, ms, a[0]);
+  tapAt(sh, ms, launcher::wheel(0, 1)); assert(a[0].entered == 2); home(sh, ms, a[0]);   // still the Workshop
+  tapAt(sh, ms, BACK); assert(on(sh, "picker"));
   const ui::Box games = {59, 98, 42, 20};
   auto row = [](int i) { return ui::Box{22, 30 + i * 23, 116, 21}; };
   holdTitle(sh, ms, 5000); tapAt(sh, ms, games); assert(on(sh, "sys_games"));
@@ -1537,12 +1553,12 @@ static void kidCodeLockout() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "1111"); sh.createProfile("Kai", 6, "");
   const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
-  const ui::Box SAM = {24, 42, 112, 24};
+  const ui::Box SAM = launcher::picker(0, 3);
   bootWithoutHours(sh, st, nullptr, 0, &sys); tapAt(sh, ms, SAM); assert(on(sh, "pin"));
   for (int i = 0; i < 3; i++) { typeKidCode(sh, ms, "2222"); frame(sh, ms, Input{}); }
   assert(on(sh, "pin") && storedStrikes(st, 0) == 3);
   typeKidCode(sh, ms, "1111"); assert(on(sh, "launcher") && !storedStrikes(st, 0));   // three slips are free
-  tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, SAM);
+  tapAt(sh, ms, BACK); tapAt(sh, ms, SAM);
   for (int i = 0; i < 4; i++) { typeKidCode(sh, ms, "2222"); frame(sh, ms, Input{}); }
   assert(storedStrikes(st, 0) == 4);
   typeKidCode(sh, ms, "1111"); assert(on(sh, "pin"));   // keys hidden: nothing typed
@@ -1559,7 +1575,7 @@ static void kidCodeLockout() {
 static void padQuickAndSlowKeys() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "1234"); sh.createProfile("Kai", 6, "");
-  const ui::Box SAM = {24, 42, 112, 24};   // tapped at its middle, (80, 54)
+  const ui::Box SAM = launcher::picker(0, 3);   // tapped at its middle, (48, 106)
   auto key = [&](int d) { const int k = d - 1; return ui::Box{23 + (k % 3) * 39, 50 + (k / 3) * 28, 36, 25}; };
   auto at = [&](const ui::Box& b, uint32_t dt, bool down, bool pressed, bool released) {
     Input in{}; in.down = down; in.pressed = pressed; in.released = released; in.tap = pressed && released;
@@ -1567,11 +1583,11 @@ static void padQuickAndSlowKeys() {
     ms += dt; sh.update(NOW, ms, in); sh.render();
   };
   bootWithoutHours(sh, st, nullptr, 0, &sys); tapAt(sh, ms, SAM); assert(on(sh, "pin"));
-  at(key(2), 100, false, true, true);    // 100 ms later at (80, 62), 8 px from the opening tap: a double tap, ignored
+  at(SAM, 100, false, true, true);       // 100 ms later over key 7: a double tap, ignored
   at(key(1), 100, false, true, true);    // 200 ms in, far from it: a quick first key, typed
   at(key(2), 300, false, true, true); at(key(3), 300, false, true, true); at(key(4), 300, false, true, true);
-  frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // 1234, not 2123
-  tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, SAM); assert(on(sh, "pin"));
+  frame(sh, ms, Input{}); assert(on(sh, "launcher"));   // 1234, not 7123
+  tapAt(sh, ms, BACK); tapAt(sh, ms, SAM); assert(on(sh, "pin"));
   at(key(1), 700, true, true, false);    // a slow press: down 1.4 s, past the long press
   at(key(1), 700, true, false, false); at(key(1), 40, false, false, true);
   at(key(2), 300, false, true, true); at(key(3), 300, false, true, true); at(key(4), 300, false, true, true);
@@ -1590,7 +1606,7 @@ static void uptimeWraps() {
   for (uint32_t up : {0x80000000u + 5000u, 0xFFFFFFFFu - 9000u}) {   // 24.8 days up, and a session over the wrap
     MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
     bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "1234"); sh.createProfile("Kai", 6, "");
-    const ui::Box SAM = {24, 42, 112, 24};
+    const ui::Box SAM = launcher::picker(0, 3);
     bootWithoutHours(sh, st, nullptr, 0, &sys); frame(sh, ms, Input{});
     ms = up; frame(sh, ms, Input{});   // the picker, left alone all that time
     tapAt(sh, ms, SAM); assert(on(sh, "pin"));
@@ -1670,15 +1686,15 @@ static void adminAccess() {
 static void adminGatesProfiles() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   sh.begin(st, nullptr, 0, &sys); sh.createProfile("Sam", 8, ""); sh.createProfile("Kai", 6, "");
-  const ui::Box NEW_ROW = {24, 94, 112, 24};   // rows of three: Sam (y 42), Kai, New
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, NEW_ROW); assert(on(sh, "new_name"));
+  const ui::Box NEW_PLAYER = launcher::picker(2, 3);   // Sam, Kai, New
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, NEW_PLAYER); assert(on(sh, "new_name"));
   const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, NEW_ROW); assert(on(sh, "sys_pin"));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, NEW_PLAYER); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "1111"); assert(on(sh, "sys_pin")); frame(sh, ms, Input{});
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
-  tapAt(sh, ms, NEW_ROW); typeAdminCode(sh, ms, "1234"); assert(on(sh, "new_name"));
+  tapAt(sh, ms, NEW_PLAYER); typeAdminCode(sh, ms, "1234"); assert(on(sh, "new_name"));
   sh.begin(st, nullptr, 0, &sys);
-  Input hold{}; hold.down = true; hold.heldMs = 3000; hold.x = hold.downX = 80; hold.y = hold.downY = 54; frame(sh, ms, hold);
+  Input hold{}; hold.down = true; hold.heldMs = 3000; hold.x = hold.downX = 48; hold.y = hold.downY = 106; frame(sh, ms, hold);
   assert(on(sh, "sys_pin")); typeAdminCode(sh, ms, "1234"); assert(on(sh, "delete"));
 }
 // Deleting a profile always takes a code (parent, 2026-11-09): the kid's own on their pad or, from its "Admin" key,
@@ -1687,12 +1703,12 @@ static void adminGatesProfiles() {
 static void deleteNeedsACode() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "1111"); sh.createProfile("Kai", 6, "");
-  const ui::Box SAM = {24, 42, 112, 24}, KAI = {24, 68, 112, 24}, PAD_ADMIN = {60, 134, 40, 22}, NO = {30, 66, 100, 28};
+  const ui::Box SAM = launcher::picker(0, 3), KAI = launcher::picker(1, 3), PAD_ADMIN = {60, 134, 40, 22}, NO = {30, 66, 100, 28};
   auto longPress = [&](const ui::Box& b) {
     Input in{}; in.down = in.pressed = true; in.heldMs = 3000; in.x = in.downX = b.x + b.w / 2; in.y = in.downY = b.y + b.h / 2; frame(sh, ms, in);   // pressed: past the fresh gate
   };
   bootWithoutHours(sh, st, nullptr, 0, &sys);
-  Input held{}; held.pressed = held.tap = held.longTap = true; held.x = held.downX = 80; held.y = held.downY = 54;
+  Input held{}; held.pressed = held.tap = held.released = held.longTap = true; held.x = held.downX = 48; held.y = held.downY = 106;
   frame(sh, ms, held); assert(on(sh, "pin"));   // a press lifted before 3 s signs in: Sam's code opens his games
   typeKidCode(sh, ms, "1111"); assert(on(sh, "launcher")); tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
   longPress(KAI); assert(on(sh, "no_delete"));   // no code anywhere: nobody may delete Kai
@@ -1744,7 +1760,7 @@ static void longPressStillTaps() {
   f.x = 25; assert(ui::pressing(f, a));
 }
 // Through a Shell with the real tracker: a 1.5 s press on the name keyboard's keys and OK, a launcher tile and
-// "No, keep!", and a 2.5 s press on a picker row, all act on the lift (only a 3 s hold there asks to delete), and the admin limit's hold adds its 10 alone (no extra 1 on the lift).
+// "No, keep!", and a 2.5 s press on a picker portrait, all act on the lift (only a 3 s hold there asks to delete), and the admin limit's hold adds its 10 alone (no extra 1 on the lift).
 static void slowPresses() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   StubApp a("One"); App* const list[1] = {&a};
@@ -1755,18 +1771,18 @@ static void slowPresses() {
     for (uint32_t e = 0; e <= holdMs; e += 40) { ms += 40; sh.update(testNow, ms, tr.step(true, x, y, ms)); sh.render(); }
     ms += 40; sh.update(testNow, ms, tr.step(false, x, y, ms)); sh.render();
   };
-  bootWithoutHours(sh, st, list, 1, &sys); assert(on(sh, "new_name"));
+  bootWithoutHours(sh, st, list, 1, &sys); slow(launcher::picker(0, 1), 1500); assert(on(sh, "new_name"));
   slow({29, 42, 24, 22}, 1500); slow({107, 114, 24, 22}, 1500);   // A, then OK
   assert(on(sh, "new_avatar"));
   sh.createProfile("Sam", 8, ""); assert(on(sh, "launcher"));
-  slow(launcher::tile(0, 1), 1500); assert(on(sh, "stub") && a.entered == 1); home(sh, ms, a);
+  slow(launcher::wheel(0, 1), 1500); assert(on(sh, "stub") && a.entered == 1); home(sh, ms, a);
   const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
   bootWithoutHours(sh, st, list, 1, &sys);
-  slow({24, 55, 112, 24}, 2500); assert(on(sh, "launcher"));   // a 6-year-old's 2.5 s press on his name: his games
+  slow(FIRST_PLAYER, 2500); assert(on(sh, "launcher"));   // a 6-year-old's 2.5 s press on his name: his games
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
   ms += 500;   // past the fresh gate; a delete asks once the hold reaches 3 s, the finger still down
-  for (uint32_t e = 0; e <= 3000 && on(sh, "picker"); e += 40) { ms += 40; sh.update(testNow, ms, tr.step(true, 80, 67, ms)); sh.render(); }
-  assert(on(sh, "sys_pin")); ms += 40; sh.update(testNow, ms, tr.step(false, 80, 67, ms)); assert(on(sh, "sys_pin"));
+  for (uint32_t e = 0; e <= 3000 && on(sh, "picker"); e += 40) { ms += 40; sh.update(testNow, ms, tr.step(true, 64, 106, ms)); sh.render(); }
+  assert(on(sh, "sys_pin")); ms += 40; sh.update(testNow, ms, tr.step(false, 64, 106, ms)); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "1234"); assert(on(sh, "delete"));
   slow({30, 66, 100, 28}, 1500); assert(on(sh, "picker") && sh.profileCount() == 1);   // No, keep!
   holdTitle(sh, ms, 5000); typeAdminCode(sh, ms, "1234"); tapAt(sh, ms, SCREEN_TIME);
@@ -1805,6 +1821,31 @@ static const ui::Box P_NAME = {22, 48, 38, 20}, P_FACE = {62, 48, 36, 20}, P_AGE
 static const ui::Box P_PIN_SET = {30, 86, 48, 20}, P_PIN_REMOVE = {82, 86, 48, 20}, P_DELETE = {44, 116, 72, 20};
 static const ui::Box KEY_DEL = {81, 114, 24, 22}, KEY_OK = {107, 114, 24, 22}, KEY_B = {55, 42, 24, 22};
 static shell::Record storedRec(MemStore& st, int id) { shell::Profiles q; shell::loadAll(st, q); return q.rec[id]; }
+// A child can change their own face and scarf without touching a sibling's profile, PINs or earned progress.
+static void captainLog() {
+  MemStore st; static Shell sh; uint32_t ms = 0;
+  bootWithoutHours(sh, st, nullptr, 0);
+  sh.createProfile("Sam", 8, "1234"); sh.createProfile("Kai", 6, "5678");
+  const auto sam = storedRec(st, 0); auto kai = storedRec(st, 1);
+  auto tap = [&](ui::Box b) { tapAt(sh, ms, b); };
+  const int writes = st.writes;
+  tap(launcher::PROFILE); assert(on(sh, "log") && sh.surface() == SURFACE_RGB565);
+  tap(launcher::CHANGE_AVATAR); assert(on(sh, "new_avatar"));
+  tap(launcher::ROLL); tap(BACK); assert(on(sh, "log"));
+  tap(launcher::CHANGE_AVATAR); tap(launcher::SAVE); assert(on(sh, "log") && st.writes == writes);
+  tap(launcher::CHANGE_AVATAR); tap(launcher::scarf(3)); tap(launcher::faceArrow(true));
+  assert(on(sh, "new_avatar") && st.writes == writes);
+  st.budget = st.writes; tap(launcher::SAVE); assert(on(sh, "new_avatar") && storedRec(st, 1).avatar == kai.avatar);
+  st.budget = -1; tap(launcher::SAVE); assert(on(sh, "log"));
+  kai.avatar = launcher::FACES * 3 + 9; shell::seal(kai);   // next after the original kitten
+  auto saved = storedRec(st, 1); assert(!memcmp(&saved, &kai, sizeof kai));
+  saved = storedRec(st, 0); assert(!memcmp(&saved, &sam, sizeof sam));
+  tap(launcher::CHANGE_AVATAR); tap(launcher::ROLL); tap(launcher::SAVE);
+  const int rolled = storedRec(st, 1).avatar;
+  assert(rolled != kai.avatar && rolled < launcher::FACES * launcher::COLORS);
+  tap(BACK); assert(on(sh, "launcher")); tap(BACK); assert(on(sh, "picker"));
+  tap(launcher::picker(1, 3)); assert(on(sh, "pin")); typeKidCode(sh, ms, "5678"); assert(on(sh, "launcher"));
+}
 static void editPin(Shell& sh, MemStore& st, uint32_t& ms);
 static void editDelete(Shell& sh, MemStore& st, uint32_t& ms);
 static void editPlayerPage() {
@@ -1826,13 +1867,13 @@ static void editPlayerPage() {
   tapAt(sh, ms, P_NAME); tapAt(sh, ms, KEY_OK); assert(on(sh, "sys_player") && st.writes == w);   // the same name: no write
   tapAt(sh, ms, P_NAME); tapAt(sh, ms, KEY_DEL); tapAt(sh, ms, KEY_B); tapAt(sh, ms, KEY_OK);   // "Av" + "b"
   assert(on(sh, "sys_player") && !strcmp(stored().name, "Avb"));
-  tapAt(sh, ms, P_FACE); assert(on(sh, "new_avatar")); tapAt(sh, ms, {50, 74, 28, 30});   // the sixth face
+  tapAt(sh, ms, P_FACE); assert(on(sh, "new_avatar")); tapAt(sh, ms, launcher::faceArrow(false)); tapAt(sh, ms, launcher::SAVE);
   assert(on(sh, "sys_player") && stored().avatar == 5);
   tapAt(sh, ms, P_AGE); assert(on(sh, "age")); tapAt(sh, ms, {81, 119, 44, 22});   // Adult, offered to a grown-up
   assert(on(sh, "sys_player") && stored().age == shell::AGE_ADULT);
 
   st.budget = st.writes;   // a failed write: nothing changes, on flash or in RAM
-  tapAt(sh, ms, P_FACE); tapAt(sh, ms, {20, 42, 28, 30}); assert(on(sh, "sys_player") && stored().avatar == 5);
+  tapAt(sh, ms, P_FACE); tapAt(sh, ms, launcher::faceArrow(true)); tapAt(sh, ms, launcher::SAVE); assert(on(sh, "sys_player") && stored().avatar == 5);
   st.budget = -1; tapAt(sh, ms, P_AGE); tapAt(sh, ms, {17, 56, 40, 26});   // age 5 lands; the face in RAM is still 5
   assert(stored().avatar == 5 && stored().age == 5);
   editPin(sh, st, ms);
@@ -1908,14 +1949,14 @@ static void limitsSwitch() {
   sh.begin(st, nullptr, 0, &sys); sh.createProfile("Sam", 8, "");
   shell::Profiles p; shell::loadAll(st, p);
   p.rec[0].playDay = NOW / shell::DAY_SEC; p.rec[0].dayPlaySec = shell::DAILY_SEC; shell::saveRecord(st, p, 0);
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest"));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest"));
   sh.begin(st, nullptr, 0, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   st.budget = st.writes; tapAt(sh, ms, LIMITS_SWITCH); assert(shell::loadLimitsOn(st));   // a failed write: still on
   st.budget = -1; tapAt(sh, ms, LIMITS_SWITCH); assert(!shell::loadLimitsOn(st) && on(sh, "sys_time"));
   const int w = st.writes; tapAt(sh, ms, SESSION_PLUS); assert(st.writes == w);   // no steppers while off
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "launcher"));   // capped, window shut
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));   // capped, window shut
   assert(shell::loadLimits(st).dailyMinutes == 30);
-  assert(shell::saveLimitsOn(st, true)); sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest"));
+  assert(shell::saveLimitsOn(st, true)); sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest"));
 }
 // A board set up after the play window closed plays on its first day (the 2026-12-09 fix), and the next day the window
 // holds; hours a grown-up saved hold on day one too, and a profile from before (madeDay 0) never gets the pass.
@@ -1924,21 +1965,21 @@ static void firstDayPlays() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   testNow = evening; sh.begin(st, nullptr, 0, &sys); frame(sh, ms, Input{});
   sh.createProfile("Sam", 8, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher"));
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // a reboot keeps the day
-  testNow = evening + shell::DAY_SEC; sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));   // a reboot keeps the day
+  testNow = evening + shell::DAY_SEC; sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest"));
   sh.clockMoved(evening + shell::DAY_SEC, evening + 9 * shell::DAY_SEC); testNow = evening + 9 * shell::DAY_SEC;
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));   // not the first day: nothing moves
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest"));   // not the first day: nothing moves
   MemStore fresh; static Shell sf; testNow = evening - 5 * shell::DAY_SEC;   // set up on the build date's clock
   sf.begin(fresh, nullptr, 0, &sys); frame(sf, ms, Input{}); sf.createProfile("Bo", 6, "");
   sf.clockMoved(testNow, evening); testNow = evening;   // wifi puts it right: still the first day
-  sf.begin(fresh, nullptr, 0, &sys); tapAt(sf, ms, FIRST_ROW); assert(on(sf, "launcher"));
+  sf.begin(fresh, nullptr, 0, &sys); tapAt(sf, ms, FIRST_PLAYER); assert(on(sf, "launcher"));
   MemStore adult; static Shell sa; testNow = evening;
   shell::PlayWindow hours{}; assert(shell::savePlayWindow(adult, hours));
   sa.begin(adult, nullptr, 0, &sys); frame(sa, ms, Input{}); sa.createProfile("Ada", 9, ""); frame(sa, ms, Input{});
   assert(on(sa, "rest"));
   shell::Profiles p; shell::loadAll(st, p); p.rec[0].madeDay = 0; shell::saveRecord(st, p, 0);
   assert(!shell::firstDay(p, evening));
-  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "rest"));
+  sh.begin(st, nullptr, 0, &sys); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest"));
   testNow = NOW;
 }
 static void windowSettingsFlow() {
@@ -2106,11 +2147,11 @@ static void familyAllowanceFlow() {
   sh.begin(st, apps, 1, &sys); holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   tapAt(sh, ms, {81, 122, 52, 18}); tapAt(sh, ms, LIMIT_RESET);   // cancel does not grant an allowance
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME);
-  tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "rest")); tapAt(sh, ms, {50, 120, 60, 24});
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "rest")); tapAt(sh, ms, {50, 120, 60, 24});
   holdTitle(sh, ms, 5000); tapAt(sh, ms, SCREEN_TIME);
   tapAt(sh, ms, {81, 122, 52, 18}); tapAt(sh, ms, CODE_REMOVE); const uint32_t started = ms;
   tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME); tapAt(sh, ms, ADMIN_HOME);
-  tapAt(sh, ms, {24, 55, 112, 24}); assert(on(sh, "launcher") && sh.openApp("One")); app.saving = true;
+  tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher") && sh.openApp("One")); app.saving = true;
   Input active{}; active.down = true;
   sh.update(NOW, ms += 1000, active); app.home = true; sh.update(NOW, ms += 10, Input{});
   shell::loadAll(st, p); assert(p.rec[0].dayPlaySec > shell::DAILY_SEC && p.rec[0].playSec >= shell::SESSION_SEC);
@@ -2324,34 +2365,37 @@ struct NewsApp : StubApp {   // a stub with a real game's store, so its news.tom
   const char* store() const override { return ns; }
   void enter(const AppEnter& e) override { StubApp::enter(e); spots = e.news; }
 };
-static bool dotAt(const ui::Box& b) { return gfx::fb[(b.y + 4) * 160 + b.x + b.w - 4] == C_RED; }
+static bool dotAt(const ui::Box& b) {
+  const int x = (b.x + b.w - 4) * 3 + 1, y = (b.y + 4) * 3 + 1;
+  return gfx565::fb[y * gfx565::W + x] == rgb888_to_565(PALETTE_RGB[C_RED]);
+}
 // The flow: a kid from before Kid news picks themselves and sees "New for" (Pets Club's big news, Invisible Life's, the launcher's own) once;
 // the tiles keep their dots until opened; Pets Club gets its spot through AppEnter; a new kid sees none of it.
 static void newsFlow() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   NewsApp pets("Pets Club", "crago"), sand("Invisible Life", "invlife"); App* const list[2] = {&pets, &sand};
   bootWithoutHours(sh, st, list, 2); sh.createProfile("Sam", 8, "");
-  frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(0, 2)));   // new: nothing is news to Sam
+  frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::wheel(0, 2)));   // new: nothing is news to Sam
   sh.debugCmd("news");
-  tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "news"));
+  tapAt(sh, ms, BACK); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "news"));
   tapAt(sh, ms, {68, 117, 24, 22}); assert(on(sh, "news"));   // the launcher's own news too: a second screen
-  tapAt(sh, ms, {45, 116, 70, 26}); assert(on(sh, "launcher") && dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
-  tapAt(sh, ms, launcher::HEADER); tapAt(sh, ms, FIRST_ROW); assert(on(sh, "launcher"));   // seen: not again
-  tapAt(sh, ms, launcher::tile(0, 2)); assert(on(sh, "stub") || pets.entered == 1);
+  tapAt(sh, ms, {45, 116, 70, 26}); assert(on(sh, "launcher") && dotAt(launcher::wheel(0, 2)) && dotAt(launcher::wheel(1, 2)));
+  tapAt(sh, ms, BACK); tapAt(sh, ms, FIRST_PLAYER); assert(on(sh, "launcher"));   // seen: not again
+  tapAt(sh, ms, launcher::wheel(0, 2)); assert(on(sh, "stub") || pets.entered == 1);
   assert(pets.spots && pets.spots->isNew("books"));
   pets.spots->seen("books"); assert(!pets.spots->isNew("books"));
-  home(sh, ms, pets); assert(!dotAt(launcher::tile(0, 2)) && dotAt(launcher::tile(1, 2)));
-  sh.createProfile("Ava", 7, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::tile(1, 2)));
+  home(sh, ms, pets); assert(!dotAt(launcher::wheel(0, 2)) && dotAt(launcher::wheel(1, 2)));
+  sh.createProfile("Ava", 7, ""); frame(sh, ms, Input{}); assert(on(sh, "launcher") && !dotAt(launcher::wheel(1, 2)));
 }
 // The menu is a 5 s hold on the picker's title, and only on a device with a System.
 static void systemMenuWayIn() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; StubApp a("One"); App* const list[1] = {&a};
-  bootWithoutHours(sh, st, list, 1, &sys); assert(on(sh, "new_name"));   // an update shows no card: news is each kid's
+  bootWithoutHours(sh, st, list, 1, &sys); assert(on(sh, "picker"));   // an update shows no card: news is each kid's
   sh.createProfile("Sam", 8, "");
   bootWithoutHours(sh, st, list, 1, &sys); assert(on(sh, "picker"));
   holdTitle(sh, ms, 4900); assert(on(sh, "picker"));
   holdTitle(sh, ms, 5000); assert(on(sh, "sys_info") && sh.surface() == SURFACE_RGB565);
-  tapAt(sh, ms, {69, 1, 22, 22}); assert(on(sh, "picker") && sh.surface() == SURFACE_INDEXED);
+  tapAt(sh, ms, {69, 1, 22, 22}); assert(on(sh, "picker") && sh.surface() == SURFACE_RGB565);
   bootWithoutHours(sh, st, list, 1); assert(on(sh, "picker"));
   holdTitle(sh, ms, 6000); assert(on(sh, "picker"));
 }
@@ -2370,6 +2414,42 @@ static void codesAndPresses() {   // the code pads, their waits, what they gate,
 }
 
 static uint16_t nativePixels[gfx565::W * gfx565::H];
+// A panel alternates two buffers. The harbor can reuse a frame only while it still matches a full repaint.
+static void harborFrames() {
+  struct Power : StubSys {
+    battery::Reading reading{};
+    battery::Reading battery() override { return reading; }
+  } sys;
+  static uint16_t other[gfx565::W * gfx565::H], whole[gfx565::W * gfx565::H];
+  memset(nativePixels, 0, sizeof nativePixels);   // start all three buffers alike, including outside the glass
+  MemStore st; static Shell sh; uint32_t ms = 0, clock = NOW;
+  bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Wwwwwwww", 8, "1234");
+  bootWithoutHours(sh, st, nullptr, 0, &sys);
+  auto paint = [&](Input in = {}) {
+    for (int i = 0; i < 2; i++) {
+      sh.update(clock, ms += 500, i ? Input{} : in);
+      assert(sh.surface() == SURFACE_RGB565);
+      auto* panel = i ? other : nativePixels;
+      gfx565::target(panel); sh.render();
+      Shell copy = sh;   // the copy has never seen the third buffer
+      gfx565::target(whole); copy.render();
+      assert(!memcmp(panel, whole, sizeof whole));
+    }
+  };
+  auto tap = [&](ui::Box b) {
+    Input in{}; in.pressed = in.tap = in.released = true;
+    in.x = in.downX = b.x + b.w / 2; in.y = in.downY = b.y + b.h / 2;
+    paint(in);
+  };
+  paint(); assert(sh.clearPin(0)); paint();
+  sys.reading = {3990, 80, false}; paint(); sys.reading = {4200, 100, true}; paint();
+  clock += 9 * 3600; paint(); clock += 3 * 3600; paint();
+  tap(shell::GEAR); paint(); paint();   // hold hint appears and clears
+  tap(FIRST_PLAYER); tap(launcher::PROFILE); tap(launcher::CHANGE_AVATAR);
+  tap(launcher::faceArrow(true)); tap(launcher::scarf(3)); tap(launcher::ROLL); tap(launcher::SAVE);
+  tap(BACK); tap(BACK); assert(on(sh, "picker"));
+  gfx565::target(nativePixels);
+}
 // A game save that will not land (storage full, or worn out): the shell tries ever less often, still once on leaving,
 // and Info tells the grown-up in one line, which the next save that lands takes away. The game plays on; a kid sees
 // nothing of it.
@@ -2636,7 +2716,7 @@ static void setupBlob() {
   old.erase("sys", "setup"); sh.begin(old, nullptr, 0); frame(sh, ms, Input{});
   assert(on(sh, "picker") && shell::loadSetup(old, back) && back.who == shell::WHO_KIDS);
   shell::Profiles p; shell::loadAll(old, p); shell::removeProfile(old, p, 0, STORES, 2);
-  sh.begin(old, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "new_name"));   // an old board's last profile gone: as before
+  sh.begin(old, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));   // the last profile gone: the + and gear remain
 }
 // Just me, with no System (no Wi-Fi step): who, the grown-up's name, done; Start playing opens their launcher.
 static void wizardJustMe() {
@@ -2687,7 +2767,11 @@ static void wizardKids() {
   tapAt(sh, ms, CODE_YES); typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "1357"); assert(on(sh, "sys_pin_set"));
   typeAdminCode(sh, ms, "2468"); typeAdminCode(sh, ms, "2468");   // straight after the mismatch: no shake there
   assert(on(sh, "setup_done") && storedAdmin(st) == 2469);
-  tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name"));   // not behind the code just set
+  tapAt(sh, ms, SET_NEXT); assert(on(sh, "picker"));
+  tapAt(sh, ms, shell::GEAR); assert(on(sh, "sys_pin"));
+  tapAt(sh, ms, BACK); assert(on(sh, "picker"));
+  tapAt(sh, ms, launcher::picker(0, 1)); assert(on(sh, "sys_pin"));
+  typeAdminCode(sh, ms, "2468"); assert(on(sh, "new_name"));
   sh.createProfile("Kai", 7, "");
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 1);
   // Set up again (Device 2/3): every profile and the code stay; this time No limit, so no code step.
@@ -2720,7 +2804,7 @@ static void limitsByAge() {
   tapAt(sh, ms, {82, 38, 58, 18}); assert(shell::loadSetup(st, s) && !s.teens);
 }
 // The picker's gear: no kid on the board, a tap opens Settings; a grown-up code, a tap asks it; kids and no code, a
-// tap only says to hold, and a 5 s hold opens Settings. No System, no gear.
+// tap shows the grown-up hint, and a 5 s hold opens Settings. No System, no gear.
 static void pickerGear() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubSys sys; sys.version = "dev";
   bootWithoutHours(sh, st, nullptr, 0, &sys); sh.createProfile("Dad", shell::AGE_ADULT, ""); bootWithoutHours(sh, st, nullptr, 0, &sys);
@@ -2734,7 +2818,6 @@ static void pickerGear() {
   bootWithoutHours(sh, st, nullptr, 0, &sys); frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "sys_pin"));
   typeAdminCode(sh, ms, "1234"); assert(on(sh, "sys_info"));
   bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{}); tapAt(sh, ms, shell::GEAR); assert(on(sh, "picker"));
-  assert(shell::GEAR.y >= 132 && target(shell::GEAR));   // under four rows (they end at 131), inside the glass
 }
 // A grown-up's profile is behind the grown-up code where kids play: a kid out of time cannot open it instead. With no
 // code set the grown-up chose no lock, and it opens as before.
@@ -2742,7 +2825,7 @@ static void adultBehindCode() {
   MemStore st; static Shell sh; uint32_t ms = 0; StubApp app("One"); App* const apps[1] = {&app};
   bootWithoutHours(sh, st, apps, 1); sh.createProfile("Dad", shell::AGE_ADULT, ""); sh.createProfile("Kai", 7, "");
   sh.debugCmd("tired"); frame(sh, ms, Input{}); assert(on(sh, "rest"));
-  const ui::Box dad = {24, 42, 112, 24};   // three rows: Dad, Kai, New
+  const ui::Box dad = launcher::picker(0, 3);   // Dad, Kai, New
   bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, dad); assert(on(sh, "launcher"));
   const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
   bootWithoutHours(sh, st, apps, 1); frame(sh, ms, Input{}); tapAt(sh, ms, dad); assert(on(sh, "sys_pin"));
@@ -2755,22 +2838,22 @@ static void adultBehindCode() {
 // Teen and Adult are offered only where no kid got alone: no kid on the board, behind the grown-up code, or the
 // wizard. The age asked once of an old profile (age 0) is always 5 to 10.
 static void agesOffered() {
-  const ui::Box teen = {35, 119, 44, 22}, ten = {101, 88, 40, 26}, face = {20, 42, 28, 30};
-  auto toAge = [](Shell& sh, uint32_t& ms, const ui::Box& add) { tapAt(sh, ms, add); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); };
+  const ui::Box teen = {35, 119, 44, 22}, ten = {101, 88, 40, 26};
+  auto toAge = [](Shell& sh, uint32_t& ms, const ui::Box& add) { tapAt(sh, ms, add); typeName(sh, ms); tapAt(sh, ms, launcher::SAVE); };
   MemStore st; static Shell sh; uint32_t ms = 0;
   bootWithoutHours(sh, st, nullptr, 0); sh.createProfile("Dad", shell::AGE_ADULT, ""); bootWithoutHours(sh, st, nullptr, 0);
-  frame(sh, ms, Input{}); toAge(sh, ms, {24, 81, 112, 24}); assert(on(sh, "age"));
+  frame(sh, ms, Input{}); toAge(sh, ms, launcher::picker(1, 2)); assert(on(sh, "age"));
   tapAt(sh, ms, teen); assert(on(sh, "pin_set"));   // no kid here yet
   sh.createProfile("Kai", 7, ""); bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{});
-  toAge(sh, ms, {24, 94, 112, 24}); tapAt(sh, ms, teen); assert(on(sh, "age"));   // a kid could have walked in: 5 to 10
+  toAge(sh, ms, launcher::picker(2, 3)); tapAt(sh, ms, teen); assert(on(sh, "age"));   // a kid could have walked in: 5 to 10
   const uint16_t admin = 1235; st.save("sys", "admin", &admin, sizeof admin);
   bootWithoutHours(sh, st, nullptr, 0); frame(sh, ms, Input{});
-  tapAt(sh, ms, {24, 94, 112, 24}); typeAdminCode(sh, ms, "1234"); assert(on(sh, "new_name"));
-  typeName(sh, ms); tapAt(sh, ms, face); tapAt(sh, ms, teen); assert(on(sh, "pin_set"));
+  tapAt(sh, ms, launcher::picker(2, 3)); typeAdminCode(sh, ms, "1234"); assert(on(sh, "new_name"));
+  typeName(sh, ms); tapAt(sh, ms, launcher::SAVE); tapAt(sh, ms, teen); assert(on(sh, "pin_set"));
   MemStore old; static Shell sh2;   // an old profile asked its age once
   bootWithoutHours(sh2, old, nullptr, 0); sh2.createProfile("Old", 8, "");
   shell::Profiles p; shell::loadAll(old, p); p.rec[0].age = 0; assert(shell::saveRecord(old, p, 0));
-  bootWithoutHours(sh2, old, nullptr, 0); frame(sh2, ms, Input{}); tapAt(sh2, ms, FIRST_ROW); assert(on(sh2, "age"));
+  bootWithoutHours(sh2, old, nullptr, 0); frame(sh2, ms, Input{}); tapAt(sh2, ms, FIRST_PLAYER); assert(on(sh2, "age"));
   tapAt(sh2, ms, teen); assert(on(sh2, "age"));
   tapAt(sh2, ms, ten); shell::loadAll(old, p); assert(p.rec[0].age == 10);
 }
@@ -2794,7 +2877,7 @@ static void setupKept() {
   tapAt(sh, ms, whoBox(2)); fresh.refuse = "sys/setup"; tapAt(sh, ms, timeBox(2));
   assert(on(sh, "setup_done") && !fresh.has("sys", "setup"));
   tapAt(sh, ms, SET_NEXT); assert(on(sh, "setup_done") && !fresh.has("sys", "setup"));
-  fresh.refuse = nullptr; tapAt(sh, ms, SET_NEXT); assert(on(sh, "new_name") && fresh.has("sys", "setup"));
+  fresh.refuse = nullptr; tapAt(sh, ms, SET_NEXT); assert(on(sh, "picker") && fresh.has("sys", "setup"));
   sh.createProfile("Kai", 7, ""); sh.begin(fresh, nullptr, 0, &sys); holdTitle(sh, ms, 5000);
   tapAt(sh, ms, ADMIN_OPEN); tapAt(sh, ms, DEV_NEXT); tapAt(sh, ms, {30, 102, 100, 19}); tapAt(sh, ms, CODE_REMOVE);
   assert(on(sh, "setup_who"));
@@ -2808,16 +2891,16 @@ static void setupKept() {
 }
 // Just me, then a kid from the picker's New: the wizard asks screen time and the code now that kids play, with no back
 // at its first step (the kid is made), and the board becomes Me and my kids.
-// The picker's New (at row) to a kid of 6: name, the first face, age 6; the code screen next.
+// The picker's New (at row) to a kid of 6: name, the first portrait, age 6; the code screen next.
 static void newKid(Shell& sh, uint32_t& ms, ui::Box row) {
-  tapAt(sh, ms, row); typeName(sh, ms); tapAt(sh, ms, {20, 42, 28, 30}); tapAt(sh, ms, {59, 56, 40, 26});
+  tapAt(sh, ms, row); typeName(sh, ms); tapAt(sh, ms, launcher::SAVE); tapAt(sh, ms, {59, 56, 40, 26});
 }
 static void justMeFirstKid() {
   MemStore st; static Shell sh; uint32_t ms = 0;
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
   tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT); assert(on(sh, "launcher"));
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{}); assert(on(sh, "picker"));
-  newKid(sh, ms, {24, 81, 112, 24});
+  newKid(sh, ms, launcher::picker(1, 2));
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));   // 6, no code of their own
   tapAt(sh, ms, timeBox(1)); assert(on(sh, "setup_code"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "setup_time"));
@@ -2826,7 +2909,7 @@ static void justMeFirstKid() {
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_FAMILY);
   assert(shell::loadLimitsOn(st) && shell::loadLimits(st).dailyMinutes == 30);
   shell::Profiles p; shell::loadAll(st, p); assert(p.count() == 2);
-  newKid(sh, ms, {24, 94, 112, 24});
+  newKid(sh, ms, launcher::picker(2, 3));
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "launcher"));   // the second kid: asked once already
 }
 // Back on a first kid's screen time: the picker, the kid kept, the board still Just me and its limits untouched.
@@ -2835,7 +2918,7 @@ static void justMeKidBack() {
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
   tapAt(sh, ms, whoBox(0)); typeName(sh, ms); tapAt(sh, ms, SET_NEXT);
   sh.begin(st, nullptr, 0); frame(sh, ms, Input{});
-  newKid(sh, ms, {24, 81, 112, 24});
+  newKid(sh, ms, launcher::picker(1, 2));
   tapAt(sh, ms, {60, 134, 40, 22}); assert(on(sh, "setup_time"));
   tapAt(sh, ms, ADMIN_HOME); assert(on(sh, "picker"));
   shell::Setup s; assert(shell::loadSetup(st, s) && s.who == shell::WHO_ME);
@@ -2853,6 +2936,108 @@ static void firstRun() {
   setupBlob(); wizardJustMe(); wizardFamily(); wizardKids(); limitsByAge(); pickerGear();
   adultBehindCode(); agesOffered(); setupKept(); justMeFirstKid(); justMeKidBack(); wizardCutShort();
 }
+static void playHistory() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  const int id = shell::create(st, p, draft("Kai", 8, 0), STORES, 2);
+  auto& log = p.log[id];
+  auto& r = p.rec[id];
+  // A board from before the log has only one day's usage to bring forward.
+  shell::playUnrestricted(r, NOW, 4, false);
+  assert(shell::saveRecord(st, p, id)); shell::loadAll(st, p);
+  assert(log.today(NOW) == 4 && log.week(NOW) == 4 && log.total() == 4);
+  assert(shell::resetLimits(st, p)); shell::loadAll(st, p);
+  assert(!r.dayPlaySec && log.today(NOW) == 4);
+  const shell::Limits limits{};
+  for (int i = 1; i <= 7; i++) {
+    const uint32_t t = NOW + i * shell::DAY_SEC;
+    p.play(id, t, 1, true, nullptr);
+    assert(!p.play(id, t, 60, false, &limits));   // same five-second cap as screen time
+  }
+  const uint32_t end = NOW + 7 * shell::DAY_SEC;
+  assert(log.today(end) == 5 && log.week(end) == 35 && log.total() == 39);
+  assert(log.week(end - shell::DAY_SEC) == 30 && !log.week(end + 7 * shell::DAY_SEC));
+  p.play(id, end - shell::DAY_SEC, 2, false, nullptr);
+  assert(shell::saveRecord(st, p, id)); shell::loadAll(st, p);
+  assert(log.today(end - shell::DAY_SEC) == 7 && log.week(end) == 37 && log.total() == 41);
+  const int writes = st.writes;
+  assert(shell::saveRecord(st, p, id) && st.writes == writes + 1);   // no extra write for a clean log
+  shell::removeProfile(st, p, id, STORES, 2);
+  assert(shell::create(st, p, draft("Sam", 7, 0), STORES, 2) == id && !log.total());
+  shell::loadAll(st, p); assert(!log.total());
+}
+static void playHistoryCuts() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
+  auto& log = p.log[0];
+  auto& r = p.rec[0];
+  // An older board knows only yesterday's play. Today's first star replaces that record.
+  r.playDay = os::dayOf(NOW) - 1; r.dayPlaySec = 1800;
+  assert(shell::saveRecord(st, p, 0)); shell::loadAll(st, p);
+  const int before = st.writes;
+  for (int i = 0; i < 4; i++) {
+    p.play(0, NOW + i, 1, false, nullptr);
+    assert(shell::saveRecord(st, p, 0, false));
+  }
+  assert(st.writes == before + 4);   // no extra writes per star
+  shell::loadAll(st, p);
+  assert(log.today(NOW) == 4 && log.week(NOW) == 1804 && log.total() == 1804);
+  const int recovered = st.writes;
+  shell::loadAll(st, p);
+  assert(st.writes == recovered && log.total() == 1804);   // no second repair
+  // Cut either during the reset itself or between the next checkpoint's two writes.
+  for (int i = 0; i < 2; i++) {
+    if (i) st.budget = st.writes + 1;
+    assert(shell::resetLimits(st, p));
+    st.budget = -1; shell::loadAll(st, p);
+    assert(!r.dayPlaySec);
+    p.play(0, NOW + 8, 4, false, nullptr);
+    st.budget = st.writes + 1;
+    assert(shell::saveRecord(st, p, 0));
+    st.budget = -1; shell::loadAll(st, p);
+    assert(log.today(NOW) == 8u + 4u * i && log.total() == 1808u + 4u * i);
+  }
+}
+static void playHistoryV1() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
+  const uint32_t day = os::dayOf(NOW);
+  p.rec[0].playDay = day; p.rec[0].dayPlaySec = 4;
+  assert(shell::saveRecord(st, p, 0));
+  uint32_t v1[18] = {};   // old head, total, days, play times and crc
+  v1[2] = 302; v1[3 + day % 7] = day; v1[10 + day % 7] = 2;
+  os::save::seal(v1, sizeof v1, 0x504C4F47, 1);
+  assert(st.save(shell::LOG_NS, "p0", v1, sizeof v1));
+  shell::loadAll(st, p);
+  assert(p.log[0].total() == 304 && p.log[0].today(NOW) == 4);
+  assert(st.find(shell::LOG_NS, "p0")->len == sizeof(shell::PlayLogSave));
+}
+static void playHistoryFailures() {
+  MemStore st; shell::Profiles p; shell::loadAll(st, p);
+  assert(shell::create(st, p, draft("Kai", 8, 0), STORES, 2) == 0);
+  auto& log = p.log[0];
+  p.play(0, NOW, 3, false, nullptr);
+  st.refuse = "playlog/p0"; assert(shell::saveRecord(st, p, 0) && st.refused == 1);
+  st.refuse = nullptr; assert(shell::saveRecord(st, p, 0));
+  auto* blob = st.find(shell::LOG_NS, "p0"); assert(blob);
+  st.unreadable = "playlog/p0"; st.failLoads = 2;
+  shell::loadAll(st, p); p.play(0, NOW, 2, false, nullptr);
+  const int before = st.writes;
+  assert(shell::saveRecord(st, p, 0) && st.writes == before + 1);   // never overwrite an unreadable log
+  shell::loadAll(st, p); assert(log.total() == 5);   // recover the missing seconds from today's budget
+  blob->data[0] ^= 1;
+  shell::loadAll(st, p); assert(log.total() == p.rec[0].dayPlaySec);
+  os::save::Head old{};
+  assert(os::save::sealed(blob->data, blob->len, &old));
+  os::save::seal(blob->data, blob->len, old.magic, old.version + 1);
+  shell::loadAll(st, p); p.play(0, NOW, 1, false, nullptr);
+  assert(shell::saveRecord(st, p, 0));
+  assert(os::save::sealed(blob->data, blob->len, &old) && old.version == 3);
+  st.erase(shell::NS, "p0"); shell::loadAll(st, p);   // stale history in an otherwise free slot
+  st.budget = st.writes;
+  assert(shell::create(st, p, draft("Sam", 7, 0), STORES, 2) < 0);
+  st.budget = -1;
+  assert(shell::create(st, p, draft("Sam", 7, 0), STORES, 2) == 0 && !st.has(shell::LOG_NS, "p0"));
+}
 int main() {
   gfx565::target(nativePixels); telemetryEvents(); quickTapAfterName(); tapsOnAPageThatCame();
   systemDefaults();
@@ -2867,7 +3052,7 @@ int main() {
   limitSettingsFlow(); limitsSwitch();
   monotonicPlayDuration();
   configurableLimits();
-  editPlayerPage(); editPlayerNoCode();
+  captainLog(); harborFrames(); editPlayerPage(); editPlayerNoCode();
   resetLimitsRetry();
   adminAccess();
   codesAndPresses();
@@ -2878,7 +3063,7 @@ int main() {
   newsLinesOrder(); newsWindow(); kidNewsRecord(); newsFlow();
   scanList();
   textEntry();
-  records();
+  records(); playHistory(); playHistoryCuts(); playHistoryV1(); playHistoryFailures();
   pinCodes();
   createAndLimit();
   removal();

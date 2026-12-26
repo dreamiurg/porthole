@@ -350,7 +350,7 @@ void countPlay(Board& b, const Rules& r, uint32_t stepMs, bool present, bool in)
   // Still signed in (the launcher, its light page): only select()'s recharge reads the board's clock, so a jump of it
   // is no break here.
   const char* const s = b.sh->screenName();
-  const bool held = !strcmp(s, "launcher") || !strcmp(s, "light");
+  const bool held = !strcmp(s, "launcher") || !strcmp(s, "light") || !strcmp(s, "log") || !strcmp(s, "new_avatar");
   for (int id = 0; id < MAX_PROFILES; id++) {
     if (!r.p.used[id]) continue;
     watchRest(b, id, r.p.rec[id], r.limits, now);
@@ -411,16 +411,31 @@ Input anyButton(Board& b, bool home) {
   const UiAudit::Rect& r = *pick[b.rng.below((uint32_t)n)];
   return tapAt(b, r.x + (int)b.rng.below((uint32_t)(r.w > 2 ? r.w - 2 : 1)) + 1, r.y + (int)b.rng.below((uint32_t)(r.h > 2 ? r.h - 2 : 1)) + 1);
 }
-// Recognise the page by its first picture. The middle pages have the same arrows, and the news dot can
-// cover an icon's corner, so read its middle row. All games are on, in APPS order.
+// Learn the printed page numbers once, before the clock run. A badge can cover a game's picture and the
+// middle pages share both arrows. The counter stays put, including when the next page holds only two games.
+constexpr int PAGES = (GAMES + launcher::PER_PAGE - 1) / launcher::PER_PAGE;
+using Number = uint16_t[20][20];
+Number pages[PAGES];
+void readNumber(Number& number) {
+  for (int y = 0; y < 20; y++) memcpy(number[y], gfx565::fb + (407 + y) * gfx565::W + 214, sizeof number[y]);
+}
+void learnPages() {
+  Store store; Shell sh;
+  sh.begin(store, APPS, GAMES, nullptr, APP_IDS);
+  sh.createProfile("Sam", shell::AGE_ADULT, "");
+  const ui::Box next = launcher::pageArrow(true);
+  Input tap{}; tap.tap = tap.pressed = tap.released = true;
+  tap.x = tap.downX = next.x + next.w / 2; tap.y = tap.downY = next.y + next.h / 2;
+  for (int p = 0; p < PAGES; p++) {
+    sh.update(1790000000, (p + 1) * 600, p ? tap : Input{});
+    sh.render(); readNumber(pages[p]);
+    for (int i = 0; i < p; i++) assert(memcmp(pages[i], pages[p], sizeof(Number)));
+  }
+}
 int launcherPage(Board& b) {
   if (!b.drawn) { b.sh->render(); b.drawn = true; }   // what is on the glass now
-  for (int p = 0; p < launcher::pages(GAMES); p++) {
-    const ui::Box tile = launcher::tile(0, launcher::count(GAMES, p));
-    const gfx::Sprite& icon = APPS[launcher::first(GAMES, p)]->icon();
-    const int x = tile.x + (tile.w - icon.w) / 2, y = tile.y + tile.h / 2;
-    if (!memcmp(gfx::fb + y * gfx::W + x, icon.px + icon.h / 2 * icon.w, icon.w)) return p;
-  }
+  Number number; readNumber(number);
+  for (int p = 0; p < PAGES; p++) if (!memcmp(number, pages[p], sizeof number)) return p;
   assert(false && "unrecognised launcher page");
   return 0;
 }
@@ -428,16 +443,16 @@ Input onLauncher(Board& b, Kid& k) {
   const int n = GAMES, at = k.game;   // every game, in APPS order
   const int want = launcher::pageOf(n, at);
   const int page = launcherPage(b);
-  if (page != want) return tapBox(b, launcher::arrow(page < want));
+  if (page != want) return tapBox(b, launcher::pageArrow(page < want));
   const int m = launcher::count(n, page), i = at - launcher::first(n, page);
-  return tapBox(b, launcher::tile(i < m ? i : 0, m));
+  return tapBox(b, launcher::wheel(i < m ? i : 0, m));
 }
 Input onPicker(Board& b, Kid& k) {   // the kid's own name
   shell::Profiles p; shell::loadAll(b.store, p);
   const int rows = p.count() + (p.firstFree() >= 0 ? 1 : 0);
   int row = 0; for (int i = 0; i < p.count(); i++) if (p.nth(i) == k.id) row = i;
   k.picked = true;
-  return tapBox(b, {24, 80 - (rows * 26 - 2) / 2 + row * 26, 112, 24});   // shell.cpp pickRow
+  return tapBox(b, launcher::picker(row, rows));
 }
 Input inAGame(Board& b, Kid& k) {
   if (!k.picked) k.leave = true;   // a sibling's game: out, to pick their own name
@@ -452,7 +467,7 @@ Input kidInput(Board& b, Kid& k) {
   const char* screen = b.sh->screenName();
   if (b.rng.pct(25)) { Input in; in.gx = k.gx; in.gy = k.gy; in.gz = k.gz; return in; }   // looking, held still
   if (!strcmp(screen, "picker")) return onPicker(b, k);
-  if (!strcmp(screen, "launcher") && !k.picked) return tapBox(b, launcher::HEADER);   // the name: back to the picker
+  if (!strcmp(screen, "launcher") && !k.picked) return tapAt(b, 80, 12);   // back to the picker
   if (!strcmp(screen, "launcher")) { k.leave = false; return onLauncher(b, k); }
   if (!strcmp(screen, "rest")) return b.rng.pct(k.picked ? 20 : 100) ? tapBox(b, {50, 120, 60, 24}) : Input{};   // its OK
   if (inGame(screen)) return inAGame(b, k);
@@ -680,6 +695,7 @@ uint16_t g_native[gfx565::W * gfx565::H];   // the panel an RGB565 game draws in
 int main(int argc, char** argv) {
   setvbuf(stdout, nullptr, _IOLBF, 0);   // a failed check aborts: what was printed must be out first
   gfx565::target(g_native);
+  learnPages();
   UiAudit::enabled = true;   // the kid taps what the screen hit-tests
   // Every seed in a process of its own, even in make test: the games and the shell keep globals (Rally's scratch,
   // telemetry's counts, the internal-RAM loan) that would otherwise carry from one seed into the next replay.

@@ -165,7 +165,7 @@ expect page=2
 wait 5200
 reboot
 wait 500
-tap 80 67
+tap 64 106
 wait 500
 app kingdom
 wait 500

@@ -110,6 +110,8 @@ constexpr Tile<15, 13> wisp(
   "..IwwI.II.IwwI."
   "..II.......II..");
 
+}  // namespace
+
 void ghost(int seat, int x, int y, int beat) {
   y -= (beat / 260 + seat) % 2;
   gfx::blit(wisp.sprite(), x - 7, y - 5);
@@ -123,6 +125,7 @@ void ghost(int seat, int x, int y, int beat) {
   }
 }
 
+namespace {
 void footprints(const Trial& t, int seat) {
   if (!t.step) return;
   const int x = lane(seat), dx = t.choice ? 1 : -1;

@@ -141,9 +141,10 @@ const chapter = {};
     if (clue) record(s,clue);
     if (to==='journal') delete s.pages.journal;
     // Each shutter press produces a new picture. A bookmark returns to its journal.
-    const fresh = to==='caught' || (s.scene==='journal' && to!=='menu');
+    // Each visit to Inês keeps its own route back too, never to the words she said the first time.
+    const fresh = to==='caught' || s.scene==='ending' || (s.scene==='journal' && to!=='menu');
     const earlier = fresh ? -1 : s.trail.lastIndexOf(to);
-    if (earlier>=0) s.trail.length=earlier;
+    if (earlier>s.trail.lastIndexOf('ending')) s.trail.length=earlier;
     else if (s.scene!==to) {
       s.trail.push(s.scene);
       delete s.pages[to];
@@ -178,7 +179,7 @@ const chapter = {};
     intro:['Join Eugene on his trip.','Continue','resume'],
     favor:['Inês wrote more on the back.','Turn the page','favor'],
     letter:['A letter is waiting at the café.','Open letter','letter'],
-    home:['The story begins in Lisbon.','To Lisbon','@lisbon'],
+    home:['Our story is waiting for us.','To the story','@lisbon'],
     workshop:['Meet Inês at her tile shop. Look for a whale sign.','Tile shop','studio'],
     lisbon:['Inês has a tile shop in Lisbon.','To Lisbon','@lisbon'],
     islands:['Find the whale and the colors of Dad’s sunrise.','Open map','atlantic'],
@@ -225,7 +226,7 @@ const chapter = {};
         art:'visit:0', title:'A little favor', layout:'paper',
         body:'I want to paint that sunrise on tiles for his birthday. Our photo has no color.',
         post:'I can’t leave the shop. Will you find our window and photograph the sunrise?',
-        options:[['Visit Inês’s tile shop','@lisbon']],
+        options:[['Find Inês’s tile shop','@lisbon']],
       },
     };
   }
@@ -290,7 +291,7 @@ const chapter = {};
   // Before the tile the islands are a detour. They say where the story is and lead back to that page.
   function detour(s) {
     if (s.clues.includes('letter')) return ['“We forgot to visit the tile shop in Lisbon.”','Return to Lisbon'];
-    if (s.stops.some(inOpening)) return ['“We were in the middle of our story in Lisbon.”','Back to the story'];
+    if (s.stops.some(inOpening)) return ['“We were in the middle of our story.”','Back to the story'];
     const [place,trip]=s.place==='horta' ? ['Horta','visit the harbour'] : ['Pico','take the ferry'];
     return [`“Welcome to ${place}! Our story starts in Lisbon, but we can ${trip} first.”`,'Start the story'];
   }
@@ -302,14 +303,16 @@ const chapter = {};
     return {
       madalena: {
         art:'port:0', portrait:'map', title:'Madalena · Pico', hint:'Ferry to Horta',
-        body:has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
+        body:has('solved') ? '“Hello, Pico! This time I know where the mountain is: right behind us. Ferry to Horta?”'
+          : has('tile') ? '“Low hills. No mountain. I think we’re on the wrong island! Ferry to Horta?”'
           : early,
         options:has('tile') ? [...crossing,['Ask the deckhand','deckhand','deckhand','Ask crew']]
           : [[start,'@lisbon'],['Board the ferry','ferry']],
       },
       deckhand: {
         art:'clues:1', title:'The deckhand', crop:34,
-        body:'“My sister runs the little boat in Horta. Show her this flag for a tip.”',
+        body:has('solved') ? '“Hello, sailors! The flag is ready if you want to sail to Horta.”'
+          : '“My sister runs the little boat in Horta. Show her this flag for a tip.”',
         options:[['Take flag & sail','ferry'],['Stay in town','@madalena']],
       },
       ferry: {
@@ -336,7 +339,8 @@ const chapter = {};
       },
       boat: {
         art:'coast:1', playArt:'water:0', title:'The skipper · Horta',
-        body:has('pennant') ? '“My brother sent you! Look left through the camera. Find the white star.”'
+        body:has('boat') ? '“Welcome back! Your star whale is still out there. Want another photo?”'
+          : has('pennant') ? '“My brother sent you! Look left through the camera. Find the white star.”'
           : '“Welcome aboard! Three whales are nearby. Can you photograph the one with a white star?”', options:[],
       },
       balcony: {
@@ -360,7 +364,8 @@ const chapter = {};
     return {
       harbour: {
         art:has('mural') ? 'marina:1' : 'marina:0', title:'Horta · Wall', crop:154,
-        body:has('mural') ? '“It took all day! I’ll send Inês a picture of our wall. Tomorrow’s the party!”'
+        body:has('solved') ? '“Here she is! Every sailor who comes to Horta gets to see our whale.”'
+          : has('mural') ? '“It took all day! I’ll send Inês a picture of our wall. Tomorrow’s the party!”'
           : has('balcony') ? '“Sailors paint this wall for luck. Let’s paint Dad’s whale so they can find her here.”' : early,
         options:has('mural') ? [['Fly back to Lisbon','@lisbon'],['Stay in Horta','@horta']] :
           has('balcony') ? [['Paint the whale','paint'],['Back to town','@horta']] : [['Back to town','@horta']],
@@ -372,6 +377,7 @@ const chapter = {};
   }
 
   function conclusion(s) {
+    const first = !s.clues.includes('solved') || ['report','rethink','compare'].includes(s.trail.at(-1));
     const views = [['Madalena','rethink'],['Horta','ending'],['Compare photos','compare']];
     return {
       report: {art:'photo:0',title:'Which view matches?',options:views},
@@ -381,7 +387,8 @@ const chapter = {};
       },
       ending: {
         art:'visit:1', title:'Inês · Back in Lisbon',
-        body:'“Horta! We saw Pico across the water. Pink clouds, purple hills. Now I can paint Dad’s sunrise!”',
+        body:first ? '“Horta! We saw Pico across the water. Pink clouds, purple hills. Now I can paint Dad’s sunrise!”'
+          : '“You came back! Dad’s sunrise is still my favorite. Want to see it again?”',
         options:[['See Dad’s gift','gift'],['Keep exploring','@lisbon']],
       },
       gift: {
@@ -401,7 +408,7 @@ const chapter = {};
     return {
       globe: {
         title:'Where next?',
-        body:'Spin the globe. Tap a country for its name. Our journey starts in Portugal.',
+        body:'Spin the globe. Tap a country for its name. Can you find Portugal?',
         options:[['Zoom to Portugal','atlantic'],[title?'Back to title':'Resume the journey','resume']],
       },
       atlantic: {

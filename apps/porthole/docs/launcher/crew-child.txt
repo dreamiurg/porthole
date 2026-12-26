@@ -1,0 +1,291 @@
+do profile Rowan 8
+do profile Tess 6
+do reboot
+tick 600
+frame
+down 84 76
+tick 40
+up
+frame
+tick 360
+down 79 144
+tick 40
+up
+frame
+tick 1600
+down 83 145
+tick 1040
+frame
+tick 2200
+frame
+move 77 119
+tick 2000
+up
+frame
+tick 600
+down 81 146
+tick 5000
+frame
+tick 720
+up
+frame
+tick 520
+down 80 13
+tick 40
+up
+frame
+tick 560
+down 48 123
+tick 40
+up
+frame
+tick 600
+down 76 102
+tick 40
+up
+frame
+tick 680
+down 45 44
+tick 40
+up
+frame
+tick 400
+down 116 44
+tick 40
+up
+frame
+tick 720
+down 80 10
+tick 40
+up
+frame
+down 80 10
+tick 40
+up
+frame
+tick 600
+down 93 130
+tick 40
+up
+frame
+tick 680
+down 55 136
+tick 40
+up
+frame
+tick 440
+down 104 112
+tick 40
+up
+frame
+tick 400
+down 107 113
+tick 40
+up
+frame
+tick 480
+down 90 135
+tick 820
+frame
+move 82 82
+tick 400
+up
+frame
+tick 480
+down 81 13
+tick 40
+up
+frame
+tick 640
+down 82 132
+tick 40
+up
+frame
+tick 640
+down 24 73
+tick 40
+up
+frame
+tick 280
+down 20 72
+tick 40
+up
+frame
+tick 280
+down 22 72
+tick 40
+up
+frame
+tick 320
+down 94 110
+tick 40
+up
+frame
+tick 520
+down 92 133
+tick 40
+up
+frame
+down 93 133
+tick 860
+up
+frame
+tick 520
+down 79 13
+tick 40
+up
+frame
+tick 640
+down 104 137
+tick 40
+up
+frame
+tick 320
+down 100 139
+tick 40
+up
+frame
+tick 320
+down 103 138
+tick 40
+up
+frame
+tick 440
+down 108 137
+tick 40
+up
+frame
+tick 320
+down 60 140
+tick 40
+up
+frame
+tick 360
+down 55 138
+tick 40
+up
+frame
+tick 600
+down 118 103
+tick 200
+up
+frame
+tick 2200
+frame
+down 68 129
+tick 40
+up
+frame
+tick 440
+down 38 105
+move 48 92
+move 60 73
+move 84 84
+move 113 109
+up
+tick 440
+frame
+tick 1920
+down 78 11
+tick 40
+up
+frame
+down 79 11
+tick 920
+up
+frame
+tick 560
+down 81 11
+tick 40
+up
+frame
+tick 48000
+down 80 108
+tick 680
+move 43 112
+up
+frame
+tick 640
+down 78 112
+tick 40
+up
+frame
+tick 640
+down 81 73
+tick 40
+up
+frame
+tick 520
+down 79 12
+tick 40
+up
+frame
+tick 560
+down 80 11
+tick 40
+up
+frame
+tick 600
+down 49 110
+tick 40
+up
+frame
+tick 520
+down 82 74
+tick 40
+up
+frame
+tick 640
+down 79 12
+tick 40
+up
+frame
+tick 560
+down 103 138
+tick 40
+up
+frame
+down 103 138
+tick 40
+up
+frame
+tick 480
+down 101 138
+tick 40
+up
+frame
+tick 640
+down 22 72
+tick 800
+move 71 70
+up
+frame
+tick 440
+down 23 87
+tick 40
+up
+frame
+tick 1000
+frame
+tick 1400
+frame
+down 81 131
+tick 40
+up
+frame
+tick 1200
+frame
+down 79 11
+frame
+tick 1180
+frame
+tick 880
+frame
+up
+frame
+tick 640
+frame
+down 80 11
+tick 40
+up
+frame

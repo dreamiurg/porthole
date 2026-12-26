@@ -51,11 +51,21 @@ class Game final : public App {
   Save save_{};
   bool dirty_ = false, urgent_ = false, map_ = false;
   bool tale_ = false, trips_ = false;
+  bool read_ = false;  // has tapped the opening card
   uint16_t request_ = 0;
   static constexpr int MAX_CELLS = 33 * 31;
   uint16_t path_[MAX_CELLS]{}, queue_[MAX_CELLS]{};
   void route();
-  Cell waypoint() const;
+  bool following() const { return follow_ && follow_ == state_.epoch; }
+  void follow();
+  Cell stepTo(Point from, Point pal);
+  Target goal() const { return target(state_.book, state_.book.quest, state_.marks.rims); }
+  bool needs(int spot) const { return dawn::needs(state_.book, state_.marks.rims, spot); }
+  Cell waypoint(Point from) const;
+  struct Star { Cell aim{-1, -1}; int x = 0, y = 0; bool over = false; };
+  Star beacon() const;
+  static bool onButton(float x, float y, int room);
+  static Cell hang(float x, float y, Point fox, Point mole);
   Teach* teach_ = nullptr;
   Walker player_[2] = {Walker(0), Walker(1)};
   enum Phase : uint8_t { FIELD, HONEY, CHASE, NET, RIVER, PULL, FREE, TRIAL, REWARD, VOYAGE, MINING, GROVE, DAWN };
@@ -98,6 +108,8 @@ class Game final : public App {
   Frame state_{}, peer_{};
   Point roll_{};
   Command input_{};
+  bool pressed_ = false;  // this press has already chosen between the star and the ground
+  uint16_t follow_ = 0;  // the scene in which this player tapped the star and walks along the path
   uint8_t used_[2]{};
   int door_ = -1;
   uint32_t doorMs_ = 0, noticeMs_ = 0, started_ = 0, visit_ = 0, stretched_ = 0;
@@ -109,6 +121,7 @@ class Game final : public App {
   };
   struct Walk {
     Controls area[ZONES + 1]{};  // the final crossing has different controls from Hollow
+    int trips = 0;
     int finds = 0, bells = 0, mail = 0, first = -1, changes = 0, visits = 1;
     Point anchor{};
     uint32_t still = 0, aimMs = 0;
@@ -120,12 +133,26 @@ class Game final : public App {
     int number = 0, tries = 0;
     uint32_t ms = 0;
   } step_{};
+  // Only the simulation host sees both accepted commands. Never sent to the peer or saved.
+  struct RiverStats {
+    int start = 0;  // first board, zero outside a recorded trip
+    bool replay = false, conflict = false;
+    Job first[2]{};
+    uint32_t began = 0, vote = 0;
+    enum Way { NONE, UPPER, LOWER } way = NONE;
+    struct Stage {
+      uint32_t began = 0, link = 0, last = 0, gap = 0;
+      int furthest = 0, steer = 0, water = 0, misses = 0;
+    } stage;
+  } voyage_;
   Point camera() const;
   static bool valid(const void* payload, uint16_t len);
   void show(Page page);
   void join(bool tilted);
-  void disconnect();
+  void disconnect(uint32_t dt);
+  void meet();
   void pair(const Input& in, uint32_t dt);
+  void together(const Input& in, uint32_t dt, const party::Member& other);
   void step(const Input& in, uint32_t dt, uint16_t epoch, uint32_t age);
   void receive(const party::Member& other);
   void calibrate(const Input& in);
@@ -152,6 +179,7 @@ class Game final : public App {
   void showTrial() const;
   const char* tripName() const;
   bool buttonTouch(const Input& in) const;
+  void head(const Input& in);
   void control(const Input& in, uint32_t dt);
   bool quest(uint32_t dt);
   void simulate(uint32_t dt);
@@ -171,6 +199,7 @@ class Game final : public App {
   void discover();
   void arrive(Zone z, int from);
   void change(Phase phase);
+  void settle(Phase next);
   void publish();
   void progress(const Book& before, uint32_t dt);
   void keepMarks();
@@ -186,6 +215,14 @@ class Game final : public App {
   Step stepNow() const;
   void stepStats(uint32_t dt);
   void stepDone();
+  void startRiverStats();
+  void riverAction(int seat, const River& before);
+  void riverChannel();
+  void riverJobs(bool agreed);
+  void riverLaunch(int board);
+  void riverProgress();
+  void riverStage(const char* result);
+  void riverEnd(const char* result);
   void finish(const char* result);
   void flash(int spot);
   int nearDoor() const;
@@ -193,15 +230,21 @@ class Game final : public App {
   void send();
   void drawPick() const;
   void drawPair() const;
+  void drawOpening() const;
   void drawPlay() const;
   void drawMap() const;
   void drawTale() const;
   void questLine() const;
   Point item(int i) const;
   const char* direction(char* text, int len) const;
+  void drawItem(int i, int x, int y) const;
+  void drawSpot(int i, int x, int y) const;
   void drawField() const;
   void drawGrove() const;
   void drawHeroes(Point view) const;
-  const char* nearby(Zone goal) const;
+  const char* waiting(Point p) const;
+  const char* nearby() const;
+  int stepsLeft(Point from) const;
+  const char* astray() const;
 };
 }  // namespace dawn

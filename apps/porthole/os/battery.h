@@ -109,8 +109,8 @@ class Gauge {
   void full(uint16_t mv) { base_ = full_ = mv >= FULL_MIN_MV && mv <= FULL_MAX_MV ? mv : FULL_DEFAULT_MV; }
   uint16_t full() const { return full_; }
   // A new resting full, once, already in use: the charger ended a charge (the stop step after a taper, not a jump) and
-  // the cell then stayed within FLAT_MV for FLAT_MIN, or the board woke from a charge done asleep resting over the one
-  // before (finished()). 0 otherwise. For the caller to keep (NVS).
+  // the cell then stayed within FLAT_MV for FLAT_MIN, or the board woke from hours asleep resting over the one before
+  // (finished(), restsAt()). 0 otherwise. For the caller to keep (NVS).
   uint16_t learned() { const uint16_t v = learned_; learned_ = 0; return v; }
   uint16_t lift() const { return lift_; }   // the charger's lift in use
 
@@ -199,9 +199,9 @@ class Gauge {
   void wake(uint32_t utc, uint16_t mv, uint32_t gap) {
     if (charging_ && pulledLit()) setCharging(false, utc);
     const int dv = (int)mv - (int)last_;
-    if (dv >= RISE_MV / 2) riseAt_ = utc;   // risen across the sleep, read dark both sides
-    const uint32_t room = utc + QUIET_S + SHOW_S - TREND_MIN * 60;
-    if (riseAt_ < room) riseAt_ = room;
+    const bool slept = rested(gap, dv, mv), done = charging_ && slept;   // done: a charge from before the sleep, not found at the wake
+    if (slept) restsAt(dv, mv);
+    risen(utc, dv);
     restart(utc);
     onlyRose_ = false; settleUntil_ = 0; quietUntil_ = utc + QUIET_S; wakeMv_ = mv;
     if (!charging_ && dv >= PLUG_MV) {   // a short sleep measures the lift; after a long one the cable may be out again
@@ -214,7 +214,7 @@ class Gauge {
       setCharging(false, utc);
       shown_ = lower(pct(mv), (uint32_t)shown_ + gain);
     } else if (charging_ && filled(gap, dv, mv)) {
-      finished(utc, mv);
+      finished(utc, mv, done);
       onlyRose_ = mv + NEAR_MV < base_;
     } else if (charging_) {
       shown_ = higher(shown_, lower(target(mv), (uint32_t)shown_ + gain));
@@ -241,10 +241,10 @@ class Gauge {
   static constexpr uint32_t FILL_S_PER_PCT = 72, TAPER_S = 1800;
   static constexpr uint32_t FLOAT_S = 4 * 3600;
   static constexpr int NEAR_MV = 60;
+  uint32_t fillTime() const { return (100u - shown_) * FILL_S_PER_PCT + TAPER_S; }
   bool filled(uint32_t gap, int dv, uint16_t mv) const {
-    const uint32_t fill = (100u - shown_) * FILL_S_PER_PCT + TAPER_S;
-    const bool floated = dv >= PLUG_MV && gap >= fill + FLOAT_S;
-    return gap >= fill && mv + (floated ? FLOAT_MV : NEAR_MV) >= base_;
+    const bool floated = dv >= PLUG_MV && gap >= fillTime() + FLOAT_S;
+    return gap >= fillTime() && mv + (floated ? FLOAT_MV : NEAR_MV) >= base_;
   }
   // A charge taken as done under NEAR_MV (onlyRose_), and then the charger's lift dropped: it was still charging,
   // plugged in late in the sleep, so the percent is the resting cell's.
@@ -262,16 +262,41 @@ class Gauge {
   // The charge done in a sleep: 100 %, like a phone that charged overnight. A board charged asleep never sees the
   // charger's stop step, and a full cell left on the charger with the board asleep sags tens of mV before the wake
   // (4047 mV on 2026-12-01 after 10 h, against a resting full of ~4100 seen at a stop): so this reading is the full
-  // until the next charge starts, and is kept (NVS) only when it is over the one learned before, never lower. Still over
+  // until the next charge starts, and is kept (NVS) only when it is over the one learned before (lower only by restsAt()). Still over
   // the full: the charger holds it.
-  void finished(uint32_t utc, uint16_t mv) {
+  void finished(uint32_t utc, uint16_t mv, bool stopped) {
     fromBoot_ = false;
-    if (overFull(mv)) { shown_ = higher(shown_, 99); return; }
+    if (overFull(mv) && !stopped) { shown_ = higher(shown_, 99); return; }
     setCharging(false, utc); shown_ = 100;
     if (mv >= base_ + ABOVE_MV) full_ = base_;   // learned lit (overFull()): it stays the full for the lit readings
     else if (mv > base_ && mv <= FULL_MAX_MV) base_ = full_ = learned_ = mv;
     else if (mv < base_) full_ = mv;
   }
+  void risen(uint32_t utc, int dv) {
+    if (dv >= RISE_MV / 2) riseAt_ = utc;   // risen across the sleep, read dark both sides
+    const uint32_t room = utc + QUIET_S + SHOW_S - TREND_MIN * 60;
+    if (riseAt_ < room) riseAt_ = room;
+  }
+  // Asleep for hours past a taper (~2 h at 1 A; a fall or a flat reading over less is a taper's too): the charge is over.
+  bool rested(uint32_t gap, int dv, uint16_t mv) const {
+    return gap >= fillTime() + FLOAT_S && (mv < HELD_MV || dv <= -STOP_MV);
+  }
+  // A dark wake after hours of rest, over the usual full: a cell that rests high, or a charger topping one up. So it is
+  // learned only when the next such wake agrees; one at the usual full between them clears it. With the bolt on before
+  // the sleep it must also have fallen: a top-up reads as the taper did, and at the same voltage every time.
+  // The way back, for a battery swapped or a full learned wrong: two long sleeps begun with the bolt on that end near the
+  // default, well under the full. Down to the default at most: a full cell floats tens of mV under its rest on the charger (FLOAT_MV).
+  void restsAt(int dv, uint16_t mv) {
+    if (level_) return;
+    const bool over = overFull(mv);
+    const bool under = charging_ && mv + ABOVE_MV <= base_ && base_ > FULL_DEFAULT_MV && mv + NEAR_MV >= FULL_DEFAULT_MV &&
+                       mv <= FULL_DEFAULT_MV + FLAT_MV;
+    if (!over && !under) { rest_ = 0; return; }
+    if (over && !restsOver(dv, mv)) return;
+    if (rest_ && mv <= rest_ + FLAT_MV && rest_ <= mv + FLAT_MV) base_ = full_ = learned_ = mv > FULL_DEFAULT_MV ? mv : FULL_DEFAULT_MV;
+    rest_ = mv;
+  }
+  bool restsOver(int dv, uint16_t mv) const { return mv < HELD_MV && dv < RISE_MV / 2 && (!charging_ || dv <= -STOP_MV); }
   void plug(uint32_t utc, int lift) {
     setCharging(true, utc); full_ = base_; riseAt_ = utc; onlyRose_ = false;
     lift_ = (uint16_t)(lift < LIFT_MIN_MV ? LIFT_MIN_MV : lift > LIFT_MAX_MV ? LIFT_MAX_MV : lift);
@@ -415,7 +440,7 @@ class Gauge {
   uint32_t shownAt_ = 0, skew_ = 0;   // skew_: the clock's corrections since boot (clockMoved), taken off every utc
   uint32_t lastUtc_ = 0, since_ = 0, loadAt_ = 0, riseAt_ = 0, restFrom_ = 0, settleUntil_ = 0, quietUntil_ = 0;
   uint16_t full_ = FULL_DEFAULT_MV, base_ = FULL_DEFAULT_MV;   // the full in use, and the learned one (NVS) under it
-  uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
+  uint16_t learned_ = 0, wakeMv_ = 0, darkMv_ = 0, rest_ = 0, lift_ = LIFT_MV;   // darkMv_: the last reading before it lit
   uint8_t level_ = 0;   // the backlight, as load() last had it
   bool brighter_ = false, stepPending_ = false;   // stepPending_: load() since the last reading
   bool charging_ = false, decided_ = false, powered_ = false, unsure_ = false, onlyRose_ = false;

@@ -235,7 +235,7 @@ void drawFamily(const NorthMapSave& s, uint32_t elapsed, bool lit, uint32_t left
   char title[] = "Ducklings 0/6";
   title[10] += found;
   centered(title, 19, GOLD);
-  centered(found == 6 ? "Bring them to the nest!" : cell == NEST && !left ? "Some are still out there!" :
+  centered(found == 6 ? "Nest: go in from the top!" : cell == NEST && !left ? "Some are still out there!" :
            "Swipe Mom to get them!", 50, PAPER);
 }
 }  // namespace

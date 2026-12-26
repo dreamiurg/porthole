@@ -3,7 +3,7 @@
 reset
 profile Sam 8
 profile Kai 6
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000
@@ -85,7 +85,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 54
+tap 48 106
 wait 450
 expect-screen launcher
 skip 12600
@@ -112,7 +112,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 54
+tap 48 106
 wait 450
 expect-screen rest
 expect today=0
@@ -147,12 +147,12 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 54
+tap 48 106
 wait 450
 expect-screen launcher
-tap 80 32
+tap 80 12
 wait 450
-tap 80 80
+tap 80 106
 wait 450
 expect-screen launcher
 app pets-club
@@ -195,7 +195,7 @@ wait 450
 reboot
 expect-screen picker
 expect allow_min=0
-tap 80 80
+tap 80 106
 wait 450
 expect-screen rest
 ui-check rest-reboot-cleared

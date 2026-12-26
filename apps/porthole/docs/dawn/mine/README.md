@@ -41,8 +41,10 @@ The simulator's clock moves only while a player acts, so these times are not rea
 | The first pair said "box" and the screen said "post". | The screen says "box". |
 | Three of four tapped a box before there was a hole for it, and nothing happened. | Boxes are dull until they can be taken. |
 | The lit gap looked like a button. | It counts itself out in white. Yellow is only for what can be tapped. |
+| Both diggers of the third pair tapped the gap and nothing happened. | The line also says "Pal has boxes". |
 
-The last two changed after the second pair's play.
+The last three changed after the play that found them. A third pair played the released code: Noor, 7, and Sami, 5. They
+freed the badger in about 90 s without a wrong stack.
 
 ## Known and left as it is
 

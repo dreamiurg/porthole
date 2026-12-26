@@ -20,7 +20,7 @@ const northStory = [
   ['crew','camera'],
   ['wait','jon','Jón','Sól stopped the engine. Six little ducklings were lost among the rocks.','Help the mother duck'],
   ['ducks','wild'],
-  ['captain','sol','Jón','That’s Sól. She waited until all seven were safe. Now she’s the captain.','Read Sól’s message'],
+  ['captain','sol','Jón','That’s Sól. She waited until all six ducklings and their mother were safe. Now she’s the captain.','Read Sól’s message'],
   ['note','falls','Sól','I’ll meet you in Húsavík. Send me a picture of you two at Goðafoss!','Board the bus'],
   ['coach','drive','Eugene','The roads on this map are all in pieces. Let’s join them up.','Plan our route','mapman'],
   ['road','map'],

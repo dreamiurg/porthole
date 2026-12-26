@@ -4,11 +4,11 @@ Print files for the handheld case and the steering wheels. [porthole-H2D.3mf](po
 
 | Plate | What it prints | Filament 1, dark | Filament 2, accent |
 | --- | --- | --- | --- |
-| 1 | The puck: bezel, middle plate, lower lid and power slider | Bezel, plate, slider, lid lettering | Bezel pinstripe, lower lid |
+| 1 | The puck, v3: bezel, middle plate and lower lid | Bezel, plate, lid lettering | Bezel pinstripe, lower lid |
 | 2 | The kids’ wheel, upright | Wheel | Grips, socket-floor mark |
 | 3 | The adult wheel, upright | Wheel | Grips, socket-floor mark |
 
-Each plate keeps the settings of its own project below: the puck plate prints with no supports or brim, the wheels with tree supports and an automatic brim. Load dark PLA in slot 1 and the accent in slot 2. Bambu Studio estimates the whole kit at **16 h 14 min and 360 g of PLA** (251 g dark, 109 g accent): plate 1 1 h 51 min, plate 2 6 h 4 min, plate 3 8 h 19 min. The kit uses the wheels’ filament profile (PLA Matte) on every plate; the puck’s own project keeps its PLA Basic profile and blue and orange colours.
+Each plate keeps the settings of its own project below: the puck plate prints with no supports or brim, the wheels with tree supports and an automatic brim. Load dark PLA in slot 1 and the accent in slot 2. Bambu Studio 2.9.2 estimates the whole kit at **15 h 11 min and 335 g of PLA** (237 g dark, 98 g accent): plate 1 1 h 47 min, plate 2 5 h 37 min, plate 3 7 h 48 min. The kit uses the wheels’ filament profile (PLA Matte) on every plate; the puck’s own project keeps its PLA Basic profile and blue and orange colours.
 
 - [puck/](puck/): the case, its replacement parts and the assembly guide
 - [steering-wheel/](steering-wheel/): the kids' and adult wheels
@@ -25,7 +25,8 @@ Only the latest version of each piece is kept. Each part folder has the same sha
 
 | Part | Variant | Current | Project |
 | --- | --- | --- | --- |
-| [Puck](puck/) | | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf); kit plate 1 |
+| [Puck](puck/) | v3 | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf); kit plate 1 |
+| [Puck](puck/next/) | v4 (beta) | Being tested, not proven yet | [puck-H2D.3mf](puck/next/puck-H2D.3mf) |
 | [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1; kit plate 2 |
 | [Steering wheel](steering-wheel/) | Adult | P030 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2; kit plate 3 |
 

@@ -5,12 +5,12 @@ reset
 tilt 0 0 1000
 profile Sam 8
 wait 600
-tap 96 135
+tap 102 138
 wait 600
 expect-screen launcher
 ui-check
 snap sf00_launcher
-tap 80 80
+tap 22 73
 wait 600
 expect-screen sf_calibrate
 expect card=0

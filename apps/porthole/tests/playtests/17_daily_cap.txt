@@ -19,20 +19,20 @@ snap c01_bedtime
 tap 80 132
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen rest
 # 16:00 + 8 h: midnight, a new day, the rest screen gives way to the picker
 skip 28800
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect rest=0
 expect today=0
 # play, then two minutes without a touch: only the first minute counts
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 wait 120000

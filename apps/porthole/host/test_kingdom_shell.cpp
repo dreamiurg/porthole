@@ -8,11 +8,17 @@
 #include "games/living-kingdom/game.h"
 #include "games/living-kingdom/layout.h"
 #include "host/fixtures/kingdom_save_v1.h"
+#include "launcher.h"
 #include "shell.h"
 
 namespace {
 using kingdom::Save;
 constexpr uint32_t NOW = 1790000000;
+Input selectPlayer(int index, int count) {
+  const ui::Box b = launcher::picker(index, count);
+  Input pick{}; pick.x = pick.downX = b.x + b.w / 2; pick.y = pick.downY = b.y + b.h / 2; pick.tap = pick.released = true;
+  return pick;
+}
 struct Memory : shell::Store {
   std::map<std::string, std::vector<uint8_t>> entries;
   int gameWrites = 0; bool fail = false;   // fail: every write is refused, like a worn-out flash
@@ -91,7 +97,7 @@ void pageCheckpoint() {
   // A new shell represents an abrupt restart: leave() is deliberately never called on the old shell.
   Shell rebooted; kingdom::Game resumed; App* apps[] = {&resumed};
   rebooted.begin(s.store, apps, 1); rebooted.update(NOW, 10, {});
-  Input pick{}; pick.x = pick.downX = 80; pick.y = pick.downY = 67; pick.tap = true;
+  const Input pick = selectPlayer(0, 2);
   rebooted.update(NOW, 600, pick); assert(rebooted.openApp("Kingdom"));
   InputTracker fingers; resumed.update(NOW, 1200, fingers.step(true, 80, 126, 1200));
   resumed.update(NOW, 1250, fingers.step(false, 80, 126, 1250));
@@ -189,7 +195,7 @@ void versionOneMigrates() {
   // After a restart it loads from version 2, the same campaign.
   Shell rebooted; kingdom::Game resumed; App* apps[] = {&resumed};
   rebooted.begin(s.store, apps, 1); rebooted.update(NOW, 10, {});
-  Input pick{}; pick.x = pick.downX = 80; pick.y = pick.downY = 93; pick.tap = true;   // the third name on the picker
+  const Input pick = selectPlayer(2, 4);   // the third name on the picker
   rebooted.update(NOW, 600, pick); assert(rebooted.openApp("Kingdom"));
   assert(!memcmp(&resumed.save(), KINGDOM_SAVE_V1, sizeof(Save)));
 }

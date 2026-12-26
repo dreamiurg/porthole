@@ -36,7 +36,7 @@ time thinking that the clock did not count.
 
 | Finding | Change |
 | --- | --- |
-| "Stuck on sand!" stayed on the screen after the water had covered the sand, so a right tap looked wrong. | The hint follows the water: "Tap the river" for one, "All clear!" for the other. |
+| "Stuck on sand!" stayed on the screen after the water had covered the sand, so a right tap looked wrong. | The hint follows the water: "Tap the river" for one, "All clear!" for the other. Later it says ["Watch the water"](turns.png) as long as the water is in the way. A fresh pair, Wren, 6, and Milo, 9, played that line and finished with one wrong try. |
 | Three empty blue boxes looked like water tanks. | They are the colour of the bank, and a face fills each one. |
 | The fork opened with no house on the screen. | The house is already coming into view. |
 | "Which way?" was shown to the player who cannot choose. | That player reads "Pal picks a way". |

@@ -7,8 +7,8 @@
 //          code), so no face, age or code screens. Skipped while a grown-up's profile is there (Set up again)
 //   time   Me and my kids, My kids: 30 minutes, 1 hour or No limit, with the play window off
 //   code   only after a limit and while no code is set: the grown-up code (sysmenu.cpp's pad), or Not now
-//   done   "sys"/"setup" is saved here (its button tries again if it did not land); Start playing, or Add a kid (the
-//          kids' own New, not behind the code, Teen and Adult offered)
+//   done   "sys"/"setup" is saved here (its button retries a failed write). With no profiles, Choose crew opens
+//          the picker with Settings and New. After making an adult, Add a kid starts New with the grown-up present.
 // Set up again (Device 2/3) runs it from who, keeping every profile and save. Drawn in the grown-ups' look (sysui.h).
 #include <math.h>
 #include "shell.h"
@@ -173,7 +173,7 @@ void Shell::updateSetupDone() {
   if (!setupStored()) { toast("Could not save"); return; }
   wizard_ = false;
   if (setup_.who == shell::WHO_ME) { const int id = adultId(); if (id >= 0) select(id); else go(SH_PICK); return; }   // the grown-up's own launcher
-  if (kidsHere() || prof_.firstFree() < 0) { go(SH_PICK); return; }   // the kids are here: they pick themselves
+  if (!prof_.count() || kidsHere() || prof_.firstFree() < 0) { go(SH_PICK); return; }
   startNew();   // the kids' own New, the grown-up still here: name, face, age, code (no kid yet, so Teen and Adult show)
 }
 // A gear like the picker's: eight square teeth around a ring, a hole in the middle (native px).
@@ -191,10 +191,11 @@ static void bigGear(int cx, int cy, int r, uint8_t col) {
 void Shell::drawSetupDone() {
   sclear(C_NAVY); shead(80, 27, "You're all set!", C_WHITE); sback();
   bigGear(240, 186, 39, C_SKY);
-  const bool me = setup_.who == shell::WHO_ME, kids = !me || kidsHere();   // how the gear opens (sysmenu.cpp gearUsed)
-  stextC(80, 84, "Settings: the gear under the", C_WHITE);
-  stextC(80, 94, adminPin_ ? "names. Your code opens it." : kids ? "names. Hold it 5 s to open." : "names. Tap it to open.", C_WHITE);
-  sbutton(DONE_GO, me || kidsHere() ? "Start playing" : "Add a kid", C_GREEN, down(in_, DONE_GO));
+  const bool me = setup_.who == shell::WHO_ME, kids = kidsHere();
+  const bool firstKid = !adminPin_ && !me && !kids;
+  stextC(80, 84, firstKid ? "Tap the gear for Settings." : "The gear opens Settings.", C_WHITE);
+  stextC(80, 94, adminPin_ ? "Tap and enter your code." : firstKid ? "With kids, hold 5 seconds." : kids ? "Hold it for 5 seconds." : "Tap to open.", C_WHITE);
+  sbutton(DONE_GO, me || kids ? "Start playing" : prof_.count() ? "Add a kid" : "Choose crew", C_GREEN, down(in_, DONE_GO));
 }
 
 // ---------------------------------------------------------------- Set up again? (Device 2/3)

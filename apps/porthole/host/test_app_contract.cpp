@@ -2,12 +2,14 @@
 // a test: a store name the device's key store takes, an RGB565 render() that paints the whole round screen when it
 // cannot know what the buffers hold, and a save the shell can keep and hand back. Run: make test
 #include "host/check.h"
+#include <initializer_list>
 #include <stdio.h>
 #include <string.h>
 #include "games/apps.h"
 #include "gfx565.h"
 #include "news_entries.h"
 #include "profiles.h"
+#include "ui.h"
 
 static const uint16_t UNKNOWN = 0xF81F;   // the sim's magenta: a pixel no render() has written
 static uint16_t g_bufs[2][gfx565::W * gfx565::H];
@@ -20,20 +22,30 @@ static void forget() {   // what enter() and an indexed present leave: both pane
   g_unknown[0] = g_unknown[1] = true;
 }
 
-// One way home, every game (os/api/ui.h, ui::sign565): the shell's orange circle at 12 o'clock on every screen, with the
-// house or the back arrow in white on it. The games moved to it so far, by store; every game, once all have moved.
+// One way home, every game (os/api/ui.h, ui::sign565): a dark disc with a gold rim at noon, with the house or
+// the back arrow in cream. Dawn uses the nearest inks in its own 32-color palette.
 static const char* const ONE_WAY_HOME[] = {"sandjar", "invlife", "tiltfc", "starfighter", "rimshot", "marblekick", "pumpkin", "radar", "tangle", "timescards", "kingdom", "toytown", "kiwi", "spools", "biscuit", "racing", "kaleido", "windup", dawn::STORE, whereabouts::STORE, fifty::STORE};
 static bool signed565(const App& app) {
   for (const char* s : ONE_WAY_HOME) if (!strcmp(s, app.store())) return true;
   return false;
 }
-static bool orange(uint16_t c) { return c == rgb888_to_565(PALETTE_RGB[C_ORANGE]) || c == rgb888_to_565(0xdf8e00); }
+static void indexedSigns() {
+  for (bool back : {false, true}) {
+    gfx::clear(C_BLACK);
+    if (back) ui::drawBack(); else ui::drawHome();
+    assert(gfx::fb[gfx::W + 80] == C_GOLD && gfx::fb[3 * gfx::W + 80] == C_NAVY);
+    assert(gfx::fb[11 * gfx::W + 80] == C_CREAM);
+    assert(gfx::fb[14 * gfx::W + 84] == (back ? C_NAVY : C_CREAM));   // wall on the right of the door
+  }
+}
 static void checkSign(const App& app, const uint16_t* px, int f) {
   // The disc's top (clear of the glyph and the hold ring) and the glyph's full row, sunk or not.
-  const uint16_t white = rgb888_to_565(PALETTE_RGB[C_WHITE]);
-  const bool disc = orange(px[12 * gfx565::W + 241]);
-  const bool glyph = px[34 * gfx565::W + 229] == white || px[37 * gfx565::W + 229] == white;
-  if (disc && glyph) return;
+  const bool grove = !strcmp(app.store(), dawn::STORE);
+  const uint16_t cream = rgb888_to_565(grove ? 0xfff1e8 : 0xfff3d7), gold = rgb888_to_565(grove ? 0xf6d481 : 0xffcb46);
+  const uint16_t top = px[12 * gfx565::W + 241];
+  const bool disc = grove ? top == rgb888_to_565(0x241930) : top == rgb888_to_565(0x071a3d) || top == rgb888_to_565(0x020a21);
+  const bool glyph = px[34 * gfx565::W + 229] == cream || px[37 * gfx565::W + 229] == cream;
+  if (disc && glyph && (f || px[34 * gfx565::W + 272] == gold)) return;   // the hold ring can cover the rim after entry
   printf("%s, screen %s, frame %d: no home sign at 12 o'clock\n", app.name(), app.screenName(), f);
   assert(false);
 }
@@ -76,6 +88,7 @@ static void play(App& app, const AppEnter& e, int frames) {
 }
 
 int main() {
+  indexedSigns();
   const Profile kid = {0, "Sam", 0, 7, 0};
   const AppEnter any{};   // svc comes with every enter(): the firmware's, the sim's, a test's
   assert(any.svc && any.svc->abi == PT_API && any.svc->size == sizeof(pt_services));

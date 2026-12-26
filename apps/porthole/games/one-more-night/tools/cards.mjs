@@ -47,8 +47,10 @@ card('PicoEarly','madalena');
 card('PicoOpening','madalena',0,0,{opening:true});
 card('PicoLetter','madalena',0,1);
 card('Pico','madalena',0,2);
+card('PicoAgain','madalena',0,6);
 card('Port','madalena',1,2);
 card('Crew','deckhand');
+card('CrewAgain','deckhand',0,6);
 card('Ferry','ferry');
 card('HortaEarly','horta');
 card('HortaOpening','horta',0,0,{opening:true});
@@ -59,6 +61,7 @@ for(const [suffix,n] of [['',2],['Window',3],['Wall',4],['Done',5]]){
 }
 card('Boat','boat');
 card('BoatFlag','boat',0,2,{flag:true});
+card('BoatAgain','boat',0,3);
 card('Sea','boat',1);
 card('Balcony','balcony');
 card('Dawn','balcony',1);
@@ -76,7 +79,9 @@ card('Wall','harbour',0,4);
 card('Paint','paint');
 card('Mural','harbour',0,5);
 card('Send','harbour',1,5);
+card('SendAgain','harbour',1,6);
 for(const id of ['report','rethink','compare','ending','reset'])card(id[0].toUpperCase()+id.slice(1),id);
+card('EndingAgain','ending',0,6);
 card('MenuEarly','menu');
 card('Menu','menu',0,1);
 card('ReplayMenu','menu',0,0,{replay:true});

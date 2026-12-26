@@ -31,3 +31,4 @@ build/
 !games/invisible-life/art/items/*.png
 !docs/invisible-life/*.png
 !shell/showcase/*.png
+!shell/harbor/*.png

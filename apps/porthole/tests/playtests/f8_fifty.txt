@@ -162,9 +162,17 @@ ui-check fifty_trip_done
 snap fifty_trip_done
 reboot
 wait 600
-tap 80 68
+tap 63 109
 wait 600
-app fifty
+expect-screen launcher
+tap 102 138
+wait 500
+tap 102 138
+wait 500
+tap 102 138
+wait 500
+expect home_page=3
+tap 119 104
 wait 1000
 expect-screen fifty_menu
 expect found=6

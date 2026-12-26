@@ -10,7 +10,7 @@ expect today>40
 expect today<50
 tap 80 12
 wait 450
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000
@@ -81,13 +81,13 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect today>40
 expect today<50
 expect play>40
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000
@@ -108,7 +108,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect today=0
@@ -144,7 +144,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen rest
 expect rest>28000
@@ -168,7 +168,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen rest
 expect rest<600
@@ -179,7 +179,7 @@ sheet settings_and_caps
 skip 600
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect play=0
@@ -214,13 +214,13 @@ tap 80 12
 wait 450
 reboot
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect today=0
 expect play=0
 expect rest=0
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000
@@ -278,7 +278,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 app pets-club
@@ -292,7 +292,7 @@ expect today>=80
 expect-screen pets_home|home|tricks
 tap 80 12
 wait 450
-tap 80 32
+tap 80 12
 wait 450
 down 80 16
 wait 5000

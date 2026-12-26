@@ -153,7 +153,8 @@ A shop sends `bought` {game, item, cost} (Pets Club's hats and collars, Rally's 
 Only the personal level records these Dawn events. The usual usage switch and queue
 apply. A level change discards pending Dawn summaries until a fresh pairing
 attempt. Nearby play can keep Wi-Fi busy until the pair stops. Each board reports
-its own view. All five events include `game` and `mode` (tap or tilt).
+its own view in the five events below, including `game` and `mode` (tap or tilt).
+The three river summaries at the end come from the host alone.
 There is no partner ID, pairing key, touch trace or sensor reading.
 
 The existing screen events distinguish the picker (`dawn_trips`), the six
@@ -231,6 +232,44 @@ Compare visits per area and mode. A large share of time at the limit could
 mean players are testing the thread or stuck. Confirm it in play before changing
 reach. The finale is part of Hollow. Its round time runs from the latest pairing.
 A replayed area can have a higher starting count after the pair shares progress.
+
+### River trip
+
+The host applies both players' commands. Only it records these events, once for the pair.
+All include `game=Dawn`, `lead=1`, `trip` (from 1 within a paired walk) and `stage`.
+Read them in queue order between a ready `dawn_pair` and `dawn_walk` on the same board.
+Trip numbers restart at pairing. A missing host upload can leave only the other side's
+`dawn_step` reports. Do not add those times to the host's. A missing end is inconclusive.
+
+**dawn_river_choice** records two kinds of decision.
+
+- `choice=jobs`, stage 0. `first_host` and `first_peer` are the first choices
+  (`steer`, `water` or `none`). `conflict=1` means both picked the same job at some point.
+  When they have different jobs, `result=agreed` and `host_job` gives the host's final job.
+  A departure before agreement gives `result=left` and `host_job=none`.
+  `ms` runs from story entry and `vote_ms` from the first vote (−1 without a vote).
+- `choice=channel`, stage 3. `result=upper` is the blocked channel and `lower` is the way home.
+  The first steering command into a channel has `changed=0`. Switching to the lower channel
+  has `changed=1`. Repeating the upper route adds no choice. `ms` runs from stage entry.
+  Only the player steering chooses a channel.
+
+**dawn_river_stage** closes each playable stage on arrival or interruption, before celebration.
+Stages 1–4 are sand, bridge, fork and pond. `result` is `done` or a walk exit reason.
+
+| Fields | Meaning |
+| --- | --- |
+| `ms`, `link_ms` | Elapsed milliseconds from launch including drift and radio pauses, and the part spent paused for the link |
+| `steer`, `water` | Moves started by the pilot and gate changes made by the other player. A move that bumps still counts. |
+| `tries`, `misses` | Sand or bridge collisions (capped at 255), and commands that changed neither course nor gate. These can include taps during motion. |
+| `gap_ms` | Longest stretch without reaching a further pool, including the tail, excluding radio waits. Includes thinking and animation. |
+
+**dawn_river_end** is sent at the final landing, or when leaving an unfinished trip.
+`result` is `done`, `leave`, `peer_left`, `timeout` or `split`. `stage` is the last board
+(0 on the story card). `arrived` distinguishes leaving during a celebration from stopping
+mid-board. `start_stage` above 1 means a checkpoint was available after pairing.
+`replay=1` means the merged book already had the river rim at entry, even on a resumed replay.
+`ms` includes the story, job selection and intermissions up to the result. `mode` is the
+walk control setting. A long gap alone cannot explain why a pair waited.
 
 ## Learning games
 

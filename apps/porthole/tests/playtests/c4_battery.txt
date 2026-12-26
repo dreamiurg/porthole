@@ -34,7 +34,7 @@ up
 wait 600
 expect dark=1
 snap 09_asleep
-tap 60 80
+tap 96 106
 wait 450
 expect-screen picker
 expect dark=0

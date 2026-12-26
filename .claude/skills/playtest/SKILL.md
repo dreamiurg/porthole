@@ -31,10 +31,22 @@ simulator commands below apply to the shared runtime.
 
 ### After free play
 
-- **Touch.** Check that moving a mouse alone reveals no touch hints. Try the most inviting object, its edge and
-  nearby empty space. Record expectations and what the player tries after a miss. Does the cue identify a
-  usable target? Can they recover once it fades? Drag off, release over a neighbor and tap again during a
-  transition. Watch for stale hints, accidental advances and a release that activates the next screen.
+Give the player only the probes relevant to the changed flow, after recording unaided attempts.
+
+- **Discovery.** On a touch screen, try the inviting object itself, its edge and empty space. Can a miss
+  suggest a real target without spending a turn or advancing the story? Try again after the cue fades.
+  In the emulator keep the pointer visible. Moving it alone must give no clues.
+- **Press and release.** Compare a still tap with a small wobble toward a neighbor, then a deliberate drag.
+  Slide along a button, off it and onto another. Does the highlight just before lift predict what fires?
+  Check that lifting cannot also activate the next screen. After a swap, tap the moved item and check
+  which one responds.
+- **Transitions.** Where controls reuse a spot, compare one tap with a relaxed double tap and a burst.
+  Look for a skipped result, hidden words or an unintended exit. Check that deliberate repeats in play
+  still work. Tap early during a preview. Dismissing it must not skip the page. If controls can hide,
+  could the player discover how? Hide them and tap where Next was. Check the same line and controls return.
+- **Detours.** Open a map or menu mid-task, then Back. Did you return to the exact line or partially
+  solved puzzle? Revisit a location after finishing via a different route. Do greetings,
+  destinations and rewards fit what happened, including a place skipped on the first trip?
 - **Saved progress.** Leave after a meaningful change. Start a fresh process with the same profile and reopen
   through the launcher. Can the player infer the goal? Back out midway through a replay and reload. Compare
   the active task, progress and rewards with the original checkpoint. Finish a replay too. Check that the
@@ -50,7 +62,10 @@ python3 apps/porthole/tools/playtest.py 05_read     # scenarios whose file name 
 Read the report to the end, contact sheets included. A FAIL and a WARN both fail the run: a target a little too small is
 still too small for a child. Check the 24x22 logical pixel minimum in `apps/porthole/AGENTS.md`. The limits are in `audit()` in `tools/playtest.py`.
 
-A new flow gets its own scenario in `apps/porthole/tests/playtests/`, so it keeps being checked. Copy a similar file;
-the syntax is in `playtesting.md`. For one quick look, use the `tour` skill.
+A new flow gets a scenario in `apps/porthole/tests/playtests/`. Turn a repeatable miss into the shortest
+failing input sequence. Keep the real gap between presses, then assert the page or choice as well as
+the screen. See [slow double taps](../../../apps/porthole/tests/playtests/15_shell_taps.txt) and the
+[scenario syntax](../../../apps/porthole/docs/playtesting.md#scenario-syntax). Use `snap NAME` before a
+hint fades and `sheet NAME` to keep the evidence. A box audit cannot see paint hiding a button.
 
 `make test` alone proves nothing about a screen: most of those tests never draw a frame.

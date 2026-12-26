@@ -16,6 +16,9 @@ tap 80 112
 wait 450
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 expect-screen new_name
 # A, held 1.2 s
 down 41 53
@@ -38,7 +41,9 @@ wait 1200
 up
 wait 450
 expect-screen new_avatar
-tap 124 57
+tap 22 72
+wait 450
+tap 94 135
 wait 450
 tap 79 69
 wait 450
@@ -46,7 +51,7 @@ tap 80 145
 wait 450
 expect-screen launcher
 # a game's tile, held 1.2 s, opens it
-down 48 79
+down 40 36
 wait 1200
 up
 wait 450
@@ -57,12 +62,12 @@ wait 450
 reset
 profile Sam 8
 profile Kai 6 1234
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 # a name held 2.5 s (kid playtest 8: a 6-year-old always holds 1-3 s) opens that kid's games; a bar fills under the
 # name from 1 s on, and only a 3 s hold asks to delete
-down 80 54
+down 48 106
 wait 2000
 snap 00_name_held
 wait 500
@@ -73,7 +78,7 @@ tap 80 12
 wait 450
 expect-screen picker
 # with a code, the same press asks it to sign in, and the code opens the games
-down 80 80
+down 80 106
 wait 2500
 up
 wait 450
@@ -87,7 +92,7 @@ expect-screen launcher
 tap 80 12
 wait 450
 expect-screen picker
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450

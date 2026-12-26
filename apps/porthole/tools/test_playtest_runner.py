@@ -26,6 +26,13 @@ class RunnerChecks(unittest.TestCase):
         runner.check_result(result, "expect-screen", "rest", "cutoff", ["screen=launcher"])
         self.assertEqual(len(result["fails"]), 3)
 
+    def test_wildcard_requires_a_declared_dotted_screen(self):
+        result = {"fails": []}
+        runner.check_result(result, "expect-screen", "*", "Island without media", ["screen=card.0"])
+        self.assertEqual(result["fails"], [])
+        runner.check_result(result, "expect-screen", "*", "unknown screen", ["screen=card.999"])
+        self.assertEqual(len(result["fails"]), 1)
+
     def test_missing_output_is_not_a_pass(self):
         result = {"fails": [], "checks": 0}
         runner.collect_results(Path("case.txt"), Path("."), result, "", [("0", "cap", "expect", ("today", "=", "60"))])

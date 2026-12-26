@@ -586,7 +586,7 @@ static void pace() {
     drive(r, 1, 25);
     CHECK(fabsf(r.p[0].a - tn / 2) < 0.001f);
   }
-  for (float hole : {12.0f, 32.0f, 60.0f})   // a straight trail's holes are the length set, and at most a step more
+  for (float hole : {12.0f, HOLE_PX, 60.0f})   // a straight trail's holes are the length set, and at most a step more
     for (float sp : {30.0f, 80.0f}) {
       two(r, {CX - 200, CY, 0}, {CX, CY + 150, 3.1416f});
       setPace(r, {sp, hole, TURN});
@@ -631,7 +631,7 @@ static void puppetHoles() {
 // The practice arena: four chords each way with holes of the set length, which collide like trails; the hole lets a
 // head through and counts it; nobody else plays without bots, the wall never closes and it runs on alone.
 static void labArena() {
-  for (float hole : {12.0f, 32.0f, 60.0f}) {
+  for (float hole : {12.0f, HOLE_PX, 60.0f}) {
     Round r;
     practice(r, 4, 0, {SPEED, hole, TURN});
     CHECK(r.practice && r.walls == LAB_WALLS && r.fixed == 24 && alive(r) == 1 && !over(r));
@@ -793,12 +793,12 @@ static void labPlayAndTelemetry() {
   s.game.debugCmd("lab");
   CHECK(s.on("tangle_lab"));
   s.wait(500);
-  tapBox(s, paint::labStep(5));   // holes 34 px
+  tapBox(s, paint::labStep(5));   // holes 2 px longer
   tapBox(s, paint::LAB_PLAY);
   CHECK(s.on("tangle_lab_count"));
   s.toPlay();
   CHECK(s.on("tangle_lab_play") && s.game.inLab() && s.game.round().practice && s.game.round().fixed == 24);
-  CHECK(fabsf(s.game.round().hole[0].y1 - s.game.round().hole[0].y0) == 34);
+  CHECK(fabsf(s.game.round().hole[0].y1 - s.game.round().hole[0].y0) == HOLE_PX + 2);
   uint32_t no = s.game.roundsPlayed();
   for (int i = 0; i < 1000 && s.game.roundsPlayed() == no; i++) s.frame();   // straight on into a wall, then again
   CHECK(s.on("tangle_lab_play") && s.game.roundsPlayed() == no + 1 && s.you().alive);
@@ -818,7 +818,7 @@ static void labPlayAndTelemetry() {
   int left = 0;
   for (const char* p = body; (p = strstr(p, "\"end\":\"alive\"")); p++) left++;
   CHECK(left == 1);
-  for (const char* k : {"\"control\":\"grip\"", "\"grip\":\"wheel\"", "\"knobs\":\"50/34/2.1/22/2.5/35/1.5\"", "\"end\":\"other\"",
+  for (const char* k : {"\"control\":\"grip\"", "\"grip\":\"wheel\"", "\"knobs\":\"50/38/2.1/22/2.5/35/1.5\"", "\"end\":\"other\"",
                         "\"lab\":1", "\"bots\":0", "\"reversals\":0", "\"full_pct\":0", "\"tried\":", "\"passed\":", "\"fps\":62",
                         "\"secs\":", "\"end\":\"alive\""})
     CHECK(strstr(body, k) != nullptr);

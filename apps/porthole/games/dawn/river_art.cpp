@@ -76,6 +76,8 @@ constexpr Tile<13, 16> BABY(
   "..tbbtttbbt.."
   "..ttt...ttt..");
 
+}  // namespace
+
 // Standing at (x, foot), waving at the house.
 void baby(int x, int foot, int beat) {
   const int up = beat / 220 % 2;
@@ -87,6 +89,12 @@ void baby(int x, int foot, int beat) {
   }
 }
 
+// Two grown-ups, for the little one to stand in front of.
+void beaverHome(int x, int foot, int beat) {
+  for (int side : {-1, 1}) blit(PARENT.sprite(), x + side * 13 - 10, foot - 24 - (beat / 420 + side) % 2, side > 0);
+}
+
+namespace {
 void ripples(int x, int y, int beat) {
   const int grow = beat / 130 % 6;
   for (int d : {-1, 1}) {
@@ -303,7 +311,9 @@ const char* steerWords(const River& r) {
   if (turnedBack(r)) return r.at == 1 ? "Another way?" : "No way through!";
   if (r.board == BOARDS) return "Park the house!";
   if (r.board == 3 && r.at == 1) return "Which way?";
-  return r.bump && next(r) ? "Watch the water" : "Tap the river";
+  // The first sand and the closed way have to be tried once. Elsewhere it is the other player's turn.
+  const bool lesson = r.board == 1 || (r.board == 3 && r.at == 2);
+  return next(r) && (r.bump || !lesson) ? "Watch the water" : "Tap the river";
 }
 
 // Name what is in the way, never what to do about it.
@@ -317,7 +327,7 @@ const char* waterWords(const River& r) {
 
 const char* words(const River& r, bool steering, int beat) {
   constexpr const char* got[] = {"1 baby beaver!", "2 baby beavers!", "3 baby beavers!", "Home at last!"};
-  if (r.home() && beat / 1200 % 2) return "Tap to go back";
+  if (r.home()) return "Tap to go back";
   if (r.arrived()) return got[r.board - 1];
   if (r.at != r.to) return r.knocked() ? bumped(r) : "Here we go!";
   if (r.at == reach(r).baby && r.ms < 2000) return got[r.board - 1];

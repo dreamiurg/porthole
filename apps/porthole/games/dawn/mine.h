@@ -38,4 +38,5 @@ void mineTap(Mine& m, int seat, int x, int y);
 bool work(Mine& m, uint32_t dt);  // true when the badger comes free
 const char* mineView(const Mine& m, int me, int beat);
 const char* mineCard(const Mine& m, int me, int beat);
+void badger(int x, int foot, bool whole);
 }  // namespace dawn

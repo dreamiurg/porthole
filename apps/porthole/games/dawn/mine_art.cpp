@@ -33,7 +33,15 @@ constexpr Tile<25, 19> BADGER(
   "..#uuuuuuuuuuuuuuuuuuu#.."
   "..#WvuuuuuuuuuuuuuuuvW#.."
   "...###################...");
+}  // namespace
 
+// The head alone, or all of him.
+void badger(int x, int foot, bool whole) {
+  const auto all = BADGER.sprite();
+  blit({all.w, uint8_t(whole ? all.h : 13), all.px}, x - 12, foot - (whole ? all.h : 13));
+}
+
+namespace {
 void hillside(bool lit) {
   gfx::clear(lit ? FOAM : SHADE);
   for (int i = 0; i < 9; ++i) {
@@ -224,9 +232,10 @@ const char* result(const Mine& m) {
   return m.post == needed(m) ? "It holds!" : m.post < needed(m) ? "Too short!" : "Too tall!";
 }
 
-const char* digWords(const Mine& m) {
+const char* digWords(const Mine& m, int beat) {
   if (m.act == Mine::DIG) return "Tap the rocks";
-  return m.act == Mine::HOLE ? "How big a gap?" : "Dig, dig!";
+  if (m.act != Mine::HOLE) return "Dig, dig!";
+  return beat / 2500 % 2 ? "Pal has boxes" : "How big a gap?";  // nothing to tap here: the other one can help
 }
 
 const char* postWords(const Mine& m) {
@@ -236,11 +245,11 @@ const char* postWords(const Mine& m) {
   return m.pile == 1 ? "Take the box" : "Which box fits?";
 }
 
-const char* words(const Mine& m, bool digs) {
+const char* words(const Mine& m, bool digs, int beat) {
   if (m.act == Mine::HELD) return "It holds!";
   if (m.act == Mine::DROP) return result(m);
   if (m.act == Mine::SAGGING && m.ms > SAG_MS) return digs ? "Uh-oh, the roof!" : "Rumble!";
-  return digs ? digWords(m) : postWords(m);
+  return digs ? digWords(m, beat) : postWords(m);
 }
 
 const char* party(const Mine& m, int me, int beat) {
@@ -259,7 +268,7 @@ const char* party(const Mine& m, int me, int beat) {
   hero(0, 82, FLOOR - 9, beat / 220 % 2);
   token(7, 56, 34 + beat / 240 % 2);
   if (m.read & 1 << me) return "Pal is looking";
-  return m.ms >= FREE_MS && beat / 1200 % 2 ? "Tap to go back" : "Badger is free!";
+  return m.ms >= FREE_MS ? "Tap to go back" : "Badger is free!";
 }
 
 const char* lift(int me, int beat) {
@@ -300,7 +309,7 @@ const char* mineView(const Mine& m, int me, int beat) {
     ring(SPAN[1].rocks, FLOOR - 18, 22 + beat / 240 % 3, SUN);
   }
   rumble(m);
-  return words(m, digs);
+  return words(m, digs, beat);
 }
 
 const char* mineCard(const Mine& m, int me, int beat) {

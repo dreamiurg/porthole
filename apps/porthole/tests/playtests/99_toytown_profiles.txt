@@ -106,7 +106,7 @@ expect-screen launcher
 tap 80 12
 wait 600
 expect-screen picker
-tap 80 54
+tap 48 106
 wait 600
 expect-screen rest
 expect profile=0/2
@@ -115,7 +115,7 @@ expect rest>500
 skip 600
 wait 600
 expect-screen picker
-tap 80 54
+tap 48 106
 wait 600
 expect-screen launcher
 app toy-town
@@ -140,7 +140,7 @@ snap tt99_after_rest
 # Reboot keeps the same pending clue. Neither a fortnight away nor clock rollback changes it.
 reboot
 wait 600
-tap 80 54
+tap 48 106
 wait 600
 expect-screen launcher
 app toy-town
@@ -193,7 +193,7 @@ wait 600
 tap 80 12
 wait 600
 expect-screen picker
-tap 80 80
+tap 80 106
 wait 600
 expect-screen launcher
 app toy-town
