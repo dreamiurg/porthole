@@ -82,7 +82,7 @@ const seaScenes = {};
     const filed = s.filed ??= [false, false];
     const i = s.pick;
     function instruction() {
-      return i == null ? (open.includes(false) ? "Lift a paper cover." : "Pick the loose photo.") :
+      return i == null ? (open.includes(false) ? "Tap a cover to lift it." : "Pick the loose photo.") :
       s.hint ? "Find its stamp in the log." : "Tap its day in the log.";
     }
     const prompt = instruction();
@@ -96,7 +96,7 @@ const seaScenes = {};
       if (!open[n]) {
         art += path(`M${x - 86} 163h174v130h-174ZM${x + 10} 177v36h48v-36Z`, "#e4ba80") +
           rect(x - 72, 181, 68, 6, "#be8656") + rect(x - 72, 195, 46, 5, "#be8656") +
-          text(x, 258, "Lift") + path(`M${x + 52} 293v-36h36Z`, "#fff5ce");
+          text(x, 258, "Tap") + path(`M${x + 52} 293v-36h36Z`, "#fff5ce");
       }
       if (filed[n]) art += rect(x - 83, 245, 166, 43, teal) + text(x, 274, dates[n] + "  ✓", paper);
       else tap(open[n] ? dates[n] : "Lift photo " + (n + 1), x, 228, 170, 126, () => {
@@ -147,7 +147,7 @@ const seaScenes = {};
         s.date = n;
         redraw();
       }, i === n ? "gold" : "navy"));
-      button("Stars match", 240, 399, 194, 66, () => {
+      button("Check match", 240, 399, 194, 66, () => {
         if (i) return say("Just spray round a spot!",266);
         s.edge = true;
         redraw();
@@ -155,7 +155,7 @@ const seaScenes = {};
       return;
     }
 
-    caption("The whole tail", s.found ? "Which day matches Horta?" : "Tap the tip that bends down.");
+    caption("The whole tail", s.found ? "Which day has both tips up?" : "Tap the tip that bends down.");
     for (const [n, label] of ["Horta", ...dates].entries()) {
       const y = 112 + n * 82;
       art += frame(152, y, 176, 70, paper) + rect(156, y + 3, 168, 64, "#87cbd3") +
@@ -172,24 +172,25 @@ const seaScenes = {};
         }
       }
     }
-    if (s.found) art += path("M155 292h24v4h-20v32h20v4h-24M198 292h-10v4h6v32h-6v4h10", gold);
     svg(art);
     if (s.found) {
       dates.forEach((date, n) => button(date, 180 + 120 * n, 388, 114, 66, () => {
-        if (n) return say("That tip bends down.",420);
+        if (n) return say("One tip is down.",105);
         win();
       }));
     }
   };
 
-  function cabin() {
-    let art = rect(0, 6, 160, 54, "#9b3437") + rect(0, 8, 160, 42, paper) +
-      rect(0, 0, 160, 6, ink) + rect(4, 0, 150, 3, "#cb5544");
-    for (let x = 8; x < 152; x += 50) {
-      art += rect(x, 12, 44, 34, ink) + rect(x + 3, 15, 38, 28, "#326586") +
-        at(x + 3, 15, path("M0 0h22L0 22ZM0 26L26 0h6L4 28H0", "#66adbb"));
+  // The bulkhead hides the bay above 2 and 3. The other seats face open water.
+  function bulkhead() {
+    let art = rect(114, 93, 170, 158, ink) + rect(119, 99, 160, 146, "#c88450");
+    for (let y = 101; y < 245; y += 24) {
+      art += rect(119, y, 160, 4, "#844433") + rect(119, y+4, 160, 4, "#ebb877");
     }
-    return art;
+    const ring = path("M-24 -44h48v8h12v12h8v48h-8v12h-12v8h-48v-8h-12v-12h-8v-48h8v-12h12Z", "#d54035") +
+      rect(-12,-44,24,88,paper) + rect(-44,-12,88,24,paper) +
+      path("M-14 -24h28v10h10v28h-10v10h-28v-10h-10v-28h10Z", "#87412f");
+    return art + at(199, 171, ring);
   }
 
   seaScenes.seats = function(ui) {
@@ -197,17 +198,14 @@ const seaScenes = {};
     const tap = (...args) => button(...args,"clear");
     const pair = s.pair ||= [];
     const blocked = s.look === 1 || s.look === 2;
-    const note = pair.length === 2 ? "Who gets the window?" : blocked ? "The cabin blocks the view." :
+    const note = pair.length === 2 ? "Two seats with a view!" : blocked ? "The wall blocks the view." :
       !pair.length ? "Find two clear seats together." : "Pick a seat next to this one.";
     caption("Window seats", note);
-    let art = at(0, 0, bay(), 3) + rect(0, 178, 480, 302, "#965545") +
-      rect(0, 178, 480, 8, ink) + rect(0, 182, 480, 4, paper);
-    for (let y = 190; y < 480; y += 32) {
+    let art = at(0, 65, bay(), 3) + bulkhead() + rect(0, 247, 480, 233, "#965545") +
+      rect(0, 239, 480, 12, ink) + rect(0, 243, 480, 4, paper);
+    for (let y = 258; y < 480; y += 32) {
       art += rect(0, y, 480, 3, "#6e3e3a") + rect(0, y + 3, 480, 3, "#ca8058");
     }
-    art += frame(120, 110, 240, 90, gold) + at(120, 110, blocked ? cabin() : bay(), 1.5);
-    if (s.look != null) art += rect(196, 170, 88, 30, ink) + text(240, 192, "Seat " + (s.look + 1), paper);
-    art += at(118, 207, cabin());
     for (let n = 0; n < 5; n++) {
       const x = 76 + 82 * n;
       const chosen = pair.includes(n);
@@ -232,8 +230,7 @@ const seaScenes = {};
     }
     svg(art);
     if (pair.length === 2) {
-      button("Jón", 180, 388, 112, 66, win);
-      button("Me", 300, 388, 112, 66, () => say("Jón’s first trip. His turn?",243), "navy");
+      button("Window for Jón", 240, 388, 212, 66, win);
     }
   };
 

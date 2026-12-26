@@ -207,6 +207,11 @@ void drawNest() {
   row(3);
   centered("Ducklings 6/6", 19, GOLD);
   centered("Everyone is home!", 50, PAPER);
+  // Cover the packed Undo button once the family is home.
+  ground::mark(181, 373, 118, 76);
+  gfx565::roundRect({181, 373, 118, 76}, 12, INK);
+  gfx565::roundRect({185, 377, 110, 66}, 10, GOLD);
+  centered("Next", 395, INK);
 }
 
 // The mother with the ducklings she has found close around her, on their way or at rest between the arrows.

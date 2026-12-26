@@ -17,7 +17,7 @@ const dockScenes = {};
     const tap = (...args) => button(...args,"clear");
     const seen = s.seen ??= [false,false];
     const ready = seen.every(Boolean);
-    caption("Jón’s postcard", ready ? "High front and two masts." : "Tap both marks for clues.");
+    caption("Sól’s boat photo", ready ? "High front and two masts." : "Tap both marks for clues.");
     pic("port",240,232,246,246).classList.add("framed");
     let art = "";
     for (const [n,x,y,label] of [[0,213,172,"Two masts"],[1,282,266,"High front"]]) {
@@ -43,6 +43,8 @@ const dockScenes = {};
     return rect(-18,-14,36,28,"#143a67") + path(symbols[n],gold) +
       (n === 2 ? "" : rect(-8,-6 + (n ? 0 : 4),2,2,ink));
   }
+
+  dockScenes.duckFlag = () => flag(1);
 
   function ship(n) {
     const hull = n ? "M4 61h28v-3h12v-4h14v-4h12v-3h28v8h-2v9h-2v7h-2v7H11v-4H7v-6H4" :
@@ -84,12 +86,12 @@ const dockScenes = {};
     }
     svg(art);
     if (i != null) {
-      button("Card",181,403,108,66,() => {
+      button("Photo",181,403,108,66,() => {
         s.quay = false;
         s.boat = null;
         redraw();
       },"navy");
-      button("Board",299,403,108,66,() => {
+      button("Our boat",299,403,108,66,() => {
         if (i === 1) return win();
         say(i ? "One mast. That’s the ferry!" : "Low front. The mail boat!",365);
       });
@@ -104,7 +106,7 @@ const dockScenes = {};
     const names = ["Star","Heart","Duck"];
     const marks = [2,0];
     const tools = [];
-    const prompt = s.ticket != null ? "Tap its matching punch." : s.punch != null ? "Tap the matching ticket." : "Match a punch to a ticket.";
+    const prompt = s.ticket != null ? "Tap its matching punch." : s.punch != null ? "Tap the matching ticket." : "Tap a punch or a ticket.";
     caption("Sól’s tickets",prompt);
     let art = rect(0,104,480,376,"#194564");
     function choose(ticket,punch) {

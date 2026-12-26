@@ -39,7 +39,7 @@
   const sheets={
     places:['town','falls','port','night'],sea:['drive','cabin','whales','fluke'],
     past:['wheelman','jonsnap','passenger','sunset'],friends:['jon','sol','museum','cafe'],album:['pair','trio','window','laugh'],
-    actor:['cup','mapman','rain','camera'],visit:['table','ines'],travel:['tram','mail'],family:['eugene','gift']
+    actor:['cup','mapman','rain','camera'],marina:['wall','mural'],visit:['table','ines'],travel:['tram','mail'],family:['eugene','gift']
   };
   function pic(name,x=240,y=240,w=480,h=480) {
     const [sheet,frames]=Object.entries(sheets).find(([,names])=>names.includes(name));
@@ -47,6 +47,8 @@
     const e=box(node('div','pic '+sheet+' '+(frames.length===2?'wide':'sheet')),x,y,w,h);
     e.style.setProperty('--x',i%2?'99.5%':'.5%');
     e.style.setProperty('--y',i>=2?'99.5%':'.5%');
+    if(name==='window'||name==='passenger')e.classList.add(name);
+    if(name==='port')e.innerHTML='<svg viewBox="0 0 480 480" class="flag"><g transform="translate(272 110)">'+dockScenes.duckFlag()+'</g></svg>';
     return e;
   }
   function cleanup(fn){cleanupList.push(fn);}
@@ -104,8 +106,11 @@
       root.classList.add('arriving');
   }
   function open(key){overlay=key;render();}
+  let albumReturn;
+  function memories(){albumReturn=overlay;open('album');}
   function back(){
-    if(overlay) return open(overlay==='reset'?'menu':overlay==='menu'?'':'menu');
+    if(overlay==='album') return open(albumReturn);
+    if(overlay) return open(overlay==='menu'?'':'menu');
     if(book.at===0) return open('title');
     jump(book.at-1);
   }
@@ -143,7 +148,7 @@
     }
     label('I C E L A N D',240,305);
     const started=book.far>0;
-    button(started?'Continue':'Begin',240,391,194,68,()=>jump(book.at));
+    button(started?'Continue':'Start Iceland',240,391,202,68,()=>jump(book.at));
     if(started) controls();
     if(!writing) node('div','no-store','Saving is unavailable');
   }
@@ -156,7 +161,7 @@
       button('Start over',240,318,209,68,()=>{book.pages={};book.pictureSeen=false;book.far=0;jump(0);},'navy');
     } else if(overlay==='album'){
       const page=book.pages.group;
-      caption('My album','Tap a photo to look closer.');
+      caption('Trip memories','Tap a photo to look closer.');
       const prints=[['portrait','pair'],['harbour','port'],['watch','window'],['party','trio']];
       if(page?.cover==='port')prints.reverse();
       prints.forEach(([id,name],i)=>{
@@ -173,16 +178,38 @@
       const [,act]=northActs.filter(([id])=>number(id)<=book.at).pop();
       caption('My trip',act);
       button('Continue',240,164,220,67,()=>open(''));
-      button('Photo album',240,244,220,67,()=>open('album'),'navy');
+      button('Trip memories',240,244,220,67,memories,'navy');
       button('Title screen',240,324,210,67,()=>open('title'),'navy');
       button('Start over',240,401,162,66,()=>open('reset'),'navy').classList.add('small');
     }
   }
+  function storyArt(art) {
+    if(art==='cover') {
+      root.dataset.art=art;
+      pic('night');
+      node('div','scrim');
+      node('div','book-cover','JÓN  ·  HÚSAVÍK');
+      pic(book.pages.group?.cover==='port'?'trio':'pair',245,166,194,194).classList.add('framed');
+    } else if(art==='wheelman' || art==='snapshot') {
+      root.dataset.art=art;
+      pic(art==='wheelman'?'town':'falls');
+      const print=pic(art==='wheelman'?'wheelman':'pair',240,163,art==='snapshot'?212:235,235);
+      print.classList.add('framed');
+      if(art==='snapshot')print.classList.add('solo');
+    } else if(art==='timerDial') {
+      root.dataset.art=art;
+      pic('falls');
+      svg(cameraScenes.timer);
+    } else if(art==='dusk') {
+      root.dataset.art=art;
+      pic('port').classList.add('dusk');
+    } else backdrop(art);
+  }
   function story([id,art,who,words,next,actor]){
     if(id==='last' && ['pair','trio','whales'].includes(book.pages.send?.card)) art=book.pages.send.card;
-    backdrop(art);
+    storyArt(art);
     // Anchor the frame at the bottom so revealing it never moves the scene.
-    const zoom={whales:1.34,cafe:1.36,port:1.16,pair:1.06,trio:1.12}[art];
+    const zoom={whales:1.34,cafe:1.36,port:1.16,dusk:1.16,pair:1.06,trio:1.12}[art];
     if(zoom){
       const origin=art==='whales'?'65% bottom':'center bottom';
       for(const layer of root.children) Object.assign(layer.style,{transformOrigin:origin,transform:'scale('+zoom+')'});
@@ -215,9 +242,9 @@
   function puzzle(beat){
     const [id,kind]=beat;
     const state=replay || (book.pages[id]||={});
-    // Before Akureyri a finished page opens as it was left: the street behind these words is still to come.
+    // Early pages reopen in place. Later chapters share a neutral journal card.
     if(state.done && book.at>number('flight')) {
-      backdrop(number('stop') > book.at?'town':number('harbour') > book.at?'falls':'port');
+      backdrop('night');
       node('div','scrim');
       caption('In the journal','You’ve done this part.');
       button('Continue',240,223,206,68,()=>jump(book.at+1));
@@ -233,7 +260,12 @@
   function show(ms,done,wait=0) {
     const from=performance.now()+wait;
     const end=()=>{clearTimeout(timer);skip=null;done();};
-    const timer=setTimeout(end,ms);
+    // Keep a pressed navigation button alive through the nest timeout.
+    const finish=()=>{
+      if(navHeld)timer=setTimeout(finish,80);
+      else end();
+    };
+    let timer=setTimeout(finish,ms);
     skip=e=>e.timeStamp>=from && end();
     cleanup(()=>{clearTimeout(timer);skip=null;});
   }
@@ -251,7 +283,7 @@
     else if(beat[0]==='end') {
       backdrop('night');
       caption('The End','The Captain’s First Trip');
-      button('Our photos',240,307,190,67,()=>open('album'));
+      button('Trip memories',240,307,207,67,memories);
       button('Home',240,393,156,67,()=>open('title'),'navy');
     } else if(beat.length>=5) story(beat);
     else puzzle(beat);
@@ -267,15 +299,17 @@
   root.addEventListener('click',e=>{if(e.target===root)glow();});
   // The second tap of a double tap must not press what has just appeared under it. Back, Back is deliberate.
   // A third tap in the same burst belongs to it too. A fourth gets through, so steady tapping turns pages.
-  let last,down,skipped;
+  let last,down,skipped,navHeld=false;
+  for(const type of ['pointerup','pointercancel','blur'])addEventListener(type,()=>{navHeld=false;},true);
   const soon=(e,ms)=>last && e.timeStamp-last.time<ms && Math.hypot(e.clientX-last.x,e.clientY-last.y)<12;
   const page=()=>book.at+overlay;
   const wordless=()=>getComputedStyle(root.querySelector('.talk')).visibility==='hidden';
   const view=()=>[page(),!!replay,root.matches('.viewing'),root.matches('.arriving')].join();
   dial.addEventListener('pointerdown',e=>{
     down=page();
-    skipped=!!skip;
-    if(skip && !soon(e,260)) {
+    navHeld=nav.contains(e.target);
+    skipped=!!skip && !navHeld;
+    if(skipped && !soon(e,260)) {
       skip(e);
       last={view:view(),time:e.timeStamp,x:e.clientX,y:e.clientY};  // Its click can go missing right after a swipe.
     }

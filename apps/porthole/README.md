@@ -134,12 +134,13 @@ Game brief: [games/kiwi/AGENTS.md](games/kiwi/AGENTS.md)
 
 ## The Wrong Island
 
-Open **Island** on the launcher. Explore Lisbon, find the Azores on the globe and follow
-the clues to the right island. Choose **II · Iceland** on the title or in the menu
+Open **Island** on the launcher and choose **I · Portugal**. Explore Lisbon,
+find the Azores on the globe and follow the clues to the right island.
+Choose **II · Iceland** on the title or in the menu
 to start [The Captain’s First Trip](docs/one-more-night/captain.md). Return via the
 journal, **Title screen**, then **Portugal**. Each chapter keeps its place on the
-board for each player. Only the art,
-animation and touch maps need the microSD card.
+board for each player. Only the art, animation and touch maps need the
+microSD card.
 
 Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
@@ -147,8 +148,8 @@ from GitHub, checks the copy on the card and opens the chapter automatically.
 Later visits work offline. Both chapters install together. Updates reuse matching
 chapters on the card and can copy unchanged picture data from earlier releases.
 After a firmware update that changes the pictures, open **Island** once with Wi-Fi.
-A card with the previous pictures downloads about **36 KB**. A card with the original
-Portugal download needs about **18.6 MB of Wi-Fi data** and **31 MB free** to
+A card with the previous two chapters downloads about **4.46 MB**. A card with the
+original Portugal download needs about **19.2 MB of Wi-Fi data** and **31 MB free** to
 install both chapters. Keep the old files for earlier firmware.
 
 If the transfer stops, check Wi-Fi and tap **Retry**. Completed files are checked
