@@ -2,7 +2,7 @@
 # and player ids, and shows the board's id under the switch. A tap turns it off, one more turns it back on.
 profile Sam 8
 expect-screen launcher
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 down 80 16

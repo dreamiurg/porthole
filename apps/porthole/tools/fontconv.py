@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert lv_font_conv 1.5.3 C output into a game's generated/fonts.h (os/api/font.h tables, no LVGL).
 
-    python3 tools/fontconv.py [--game biscuit|tiltfc|radar|adult|cards|cardsbig|spools|uk] fontN.c ...
+    python3 tools/fontconv.py [--game biscuit|tiltfc|radar|adult|cards|cardsbig|spools|uk|harbor] fontN.c ...
 
 Run from apps/porthole. Each game's font, its output and its inputs (GAMES below):
 
@@ -78,6 +78,8 @@ apostrophes, and the ê and ó of The Wrong Island's names.
         --format lvgl --no-compress --force-fast-kern-format --lv-include lvgl.h --lv-font-name uk_font_$n
         --output build/uk$n.c; done
     python3 tools/fontconv.py --game uk build/uk{24,36,48,88}.c
+
+    For the launcher labels, use the same command with n=18, then python3 tools/fontconv.py --game harbor build/uk18.c
 
 The converter's layout is checked, not assumed: 4 bpp plain bitmaps, class kerning at kern_scale 16 (or none, for a
 monospace font), ASCII 32..126 as glyphs 1..95 and, if any, runs or sparse lists of extra code points after it, in order. Anything
@@ -187,6 +189,9 @@ GAMES = {
         runs_from=48,
     ),
 }
+
+
+GAMES["harbor"] = GAMES["uk"]._replace(out="shell/harbor_font.h", ns="harbor")
 
 
 def array(src: str, name: str) -> list[int]:

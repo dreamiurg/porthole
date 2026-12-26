@@ -14,6 +14,9 @@ tap 80 112
 wait 450
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 ui-check new_name
 snap a01_new_name
 tap 67 125
@@ -27,7 +30,7 @@ tap 119 125
 wait 450
 ui-check new_avatar
 snap a03_avatar
-tap 34 57
+tap 94 135
 wait 450
 ui-check age
 snap a04_age
@@ -52,7 +55,7 @@ wait 900
 expect-screen launcher
 ui-check launcher
 snap a07_launcher
-tap 48 79
+tap 40 36
 wait 450
 ui-check splash
 snap a08_splash
@@ -288,12 +291,12 @@ expect-screen home
 tap 80 12
 wait 450
 profile Kai 6 1234
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 ui-check picker
 snap e04_picker
-tap 80 80
+tap 80 106
 wait 450
 expect-screen pin
 ui-check pin
@@ -304,7 +307,7 @@ tap 119 62
 tap 41 90
 wait 900
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 tap 80 80
 wait 1000
@@ -338,7 +341,7 @@ snap e08_rest
 tap 80 132
 wait 450
 # a 3 s hold on Sam: Sam's code, then the delete question (answered No)
-down 80 54
+down 48 106
 wait 3000
 up
 wait 450
@@ -355,14 +358,14 @@ wait 450
 expect-screen picker
 sheet days_street
 # the grown dog: bigger sprite, bigger hotspots
-tap 80 54
+tap 48 106
 wait 450
 tap 41 62
 tap 80 62
 tap 119 62
 tap 41 90
 wait 900
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 expect profile=0/2

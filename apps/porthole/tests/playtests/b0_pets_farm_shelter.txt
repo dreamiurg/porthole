@@ -260,7 +260,7 @@ expect hasDog=0
 tap 80 12
 wait 450
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 expect hasDog=0
@@ -369,10 +369,10 @@ wait 1100
 reboot
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 expect hasDog=0
@@ -531,7 +531,7 @@ expect-screen home
 tap 80 12
 wait 450
 profile Ann 7
-tap 48 79
+tap 40 36
 wait 2400
 tap 80 80
 wait 1000
@@ -618,10 +618,10 @@ expect-screen farm
 reboot
 wait 450
 expect-screen picker
-tap 80 80
+tap 80 106
 wait 450
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 expect hasDog=0
@@ -635,9 +635,9 @@ wait 1100
 expect-screen celebrate
 reboot
 wait 450
-tap 80 80
+tap 80 106
 wait 450
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 expect hasDog=1

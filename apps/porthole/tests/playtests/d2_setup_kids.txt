@@ -1,5 +1,5 @@
 # First-run setup, My kids (shell/setup.cpp): who, wifi (Not now), No limit (so no code step), Add a kid. On the
-# picker the gear only says to hold it; a 5 s hold opens Settings. Device 2/3's Set up again runs the wizard once
+# picker after adding a kid a tap on the gear shows the grown-up hint; a 5 s hold opens Settings. Device 2/3's Set up again runs the wizard once
 # more and keeps the kid. Visible taps only.
 wait 450
 expect-screen setup_who
@@ -17,11 +17,14 @@ ui-check setup_done-hold
 snap k01_done_hold
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 expect-screen new_name
 tap 41 53
 tap 119 125
 wait 450
-tap 34 57
+tap 94 135
 wait 450
 tap 37 101
 wait 450

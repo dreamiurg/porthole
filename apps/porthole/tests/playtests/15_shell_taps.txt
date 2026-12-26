@@ -1,20 +1,20 @@
 # Shell taps a kid gets wrong (playtester, 2026-09-24), written as the right behavior:
 # 1. A slow double tap (300-400 ms) must not act on the next screen: every screen ignores touches until a press
 #    begins 450 ms after it appeared (ui::FreshGate).
-# 2. A 3 s hold on a picker row asks the kid's code, then opens "Delete?" with "No" under the finger; deleting takes
+# 2. A 3 s hold on a portrait asks the kid's code, then opens "Delete?" with "No" under the finger; deleting takes
 #    a held press elsewhere.
 # 3. Session rests still apply with one profile left; only an explicit adult reset clears the existing rest.
 reset
 profile Sam 8
 profile Kai 6 1234
 profile Ava 7
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
-# 1a: Kai's code row, slow double tap (second press 220 ms after the first lifts), then 1234 opens Kai
-tap 80 67
+# 1a: Kai's portrait, slow double tap (second press 220 ms after the first lifts), then 1234 opens Kai
+tap 64 106
 wait 220
-tap 80 67
+tap 64 106
 wait 450
 expect-screen pin
 tap 41 62
@@ -24,26 +24,26 @@ tap 41 90
 wait 900
 expect-screen launcher
 expect profile=1/3
-# 1b: Kai double-taps his own header slowly: the picker, not Sam's launcher
+# 1b: Kai double-taps Back slowly and stays at the picker
 reset
 profile Sam 8
 profile Kai 6
 expect profile=1/2
-tap 80 42
+tap 80 12
 wait 220
-tap 80 42
+tap 80 12
 wait 450
 expect-screen picker
 expect profile=-1/2
-# 2: a 3 s hold on Mia (bottom row) asks her code; a second tap where its last digit was keeps Mia
+# 2: a 3 s hold on Mia (rightmost) asks her code; a second tap where its last digit was keeps Mia
 reset
 profile Sam 8
 profile Kai 6
 profile Ava 7
 profile Mia 9 1234
-tap 80 32
+tap 80 12
 wait 450
-down 110 119
+down 128 106
 wait 3000
 up
 wait 450
@@ -65,17 +65,17 @@ wait 2400
 tap 80 12
 wait 450
 profile Kai 6 1234
-tap 80 42
+tap 80 12
 wait 450
-tap 80 54
+tap 48 106
 wait 450
 dbg tired
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen rest
 tap 80 132
 wait 450
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450
@@ -87,7 +87,7 @@ wait 900
 hold 80 42
 wait 450
 expect profile=-1/1
-tap 80 67
+tap 64 106
 wait 450
 expect-screen rest
 expect rest>500
@@ -116,7 +116,7 @@ tap 80 12
 wait 450
 tap 80 12
 wait 450
-tap 80 67
+tap 64 106
 wait 450
 expect-screen launcher
 expect profile=0/1

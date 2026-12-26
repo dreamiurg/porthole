@@ -1,4 +1,4 @@
-# Deleting a profile and the four-profile limit: four profiles hide the "+" row; a 3 s hold on a name asks for the code,
+# Deleting a profile and the four-profile limit: four profiles hide the "+"; a 3 s hold on a name asks for the code,
 # then "Delete Kai?"; No keeps Kai, Yes removes Kai and Kai's pups (both games'), and the freed slot starts fresh.
 profile Sam 8
 profile Kai 6 1234
@@ -6,21 +6,21 @@ profile Ava 7
 profile Mia 9
 expect-screen launcher
 expect profile=3/4
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 expect profile=-1/4
 ui-check picker-full
 snap 01_four
-# no "+" row: the bottom row is Mia
-tap 80 119
+# no "+": Mia is on the right
+tap 128 106
 wait 450
 expect-screen launcher
 expect profile=3/4
-tap 80 32
+tap 80 12
 wait 450
 # Kai adopts a pup, so there is something to lose
-tap 80 67
+tap 64 106
 wait 450
 tap 41 62
 tap 80 62
@@ -28,7 +28,7 @@ tap 119 62
 tap 41 90
 wait 900
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 tap 80 80
 wait 1000
@@ -53,12 +53,12 @@ expect-screen biscuit_home
 expect named=1
 tap 80 12
 wait 450
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 # a 3 s hold on Kai: the code first, on a navy pad asking "Delete Kai?" (not the sign-in pad), then the
 # question; No keeps Kai
-down 80 67
+down 64 106
 wait 3000
 up
 wait 450
@@ -78,7 +78,7 @@ wait 450
 expect-screen picker
 expect profile=-1/4
 # Yes: Kai is gone
-down 80 67
+down 64 106
 wait 3000
 up
 wait 450
@@ -94,8 +94,8 @@ expect-screen picker
 expect profile=-1/3
 ui-check picker-after-delete
 snap 03_after_delete
-# the "+" row is back; the new profile reuses Kai's slot and finds no pup waiting
-tap 80 119
+# the "+" is back; the new profile reuses Kai's slot and finds no pup waiting
+tap 128 106
 wait 450
 expect-screen new_name
 tap 67 53
@@ -103,7 +103,9 @@ tap 67 125
 tap 67 53
 tap 119 125
 wait 450
-tap 124 57
+tap 22 72
+wait 450
+tap 94 135
 wait 450
 tap 79 69
 wait 450
@@ -118,17 +120,17 @@ expect named=0
 tap 80 12
 wait 450
 expect-screen launcher
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen intro
 # a code that ends on the top row leaves the finger up there: "Hold to delete" goes to the bottom half
 reset
 profile Sam 8
 profile Zed 7 4563
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450
@@ -154,10 +156,10 @@ expect profile=-1/1
 reset
 profile Sam 8
 profile Ava 7
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450
@@ -168,7 +170,7 @@ tap 80 132
 wait 450
 expect-screen picker
 expect profile=-1/2
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450

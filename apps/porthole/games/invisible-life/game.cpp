@@ -478,7 +478,7 @@ canvas::Box Game::sparkBox() const {
 void Game::render() {
   const uint32_t look = (uint32_t)screen_ | (uint32_t)city_ << 4;
   const int hx = HOME_CX * 3 + 1, hy = HOME_CY * 3;
-  const canvas::Mover sign = {{hx - 38, 0, hx + 39, hy + 39}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.ring() * 40) << 1)};
+  const canvas::Mover sign = {{hx - 39, 0, hx + 40, hy + 40}, (int)((uint32_t)homeDown_ | (uint32_t)(hold_.ring() * 40) << 1)};
   if (screen_ == SC_CARD) {   // the ring as it fills; its words change with the look
     const canvas::Mover m[2] = {{howto::RING_BOX, card_.key()}, sign};
     frames_.render(m, 2, look | (uint32_t)card_.phase() << 8 | (uint32_t)card_.elbows() << 10, [&] { draw(); });
@@ -497,7 +497,7 @@ void Game::render() {
   }
   m[4] = {popupBox(), (int)(popAt_ | 1)};   // its box moves as it rises
   m[5] = {sparkBox(), (int)(sparking_ ? since(sparkAt_) / 16 + 1 : 0)};
-  m[6] = {{130, STRIP_Y - 4, 350, DOTS_Y + 12}, (int)((uint32_t)turn_ | (uint32_t)(result_[turn_ < ROUND ? turn_ : 0] + 1) << 8)};
+  m[6] = {{120, STRIP_Y - 4, 360, DOTS_Y + 12}, (int)((uint32_t)turn_ | (uint32_t)(result_[turn_ < ROUND ? turn_ : 0] + 1) << 8)};
   m[7] = sign;
   frames_.render(m, 8, look, [&] { draw(); });
 }
@@ -627,7 +627,9 @@ void Game::drawItem() {
 
 // Under the bins: the item's name, and a dot for each item of the round (green right, red missed).
 void Game::drawStrip() {
-  outlined(ukfont::FONT24, current().name, (gfx565::W - font::textWidth(ukfont::FONT24, current().name)) / 2, STRIP_Y, CREAM);
+  const int x = (gfx565::W - font::textWidth(ukfont::FONT24, current().name)) / 2;
+  canvas::roundBox({x - 9, STRIP_Y - 3, gfx565::W - x + 9, STRIP_Y + 32}, 10, INK);
+  centered(ukfont::FONT24, current().name, STRIP_Y, CREAM);
   const int x0 = gfx565::CX - (ROUND - 1) * DOT_GAP / 2;
   for (int i = 0; i < ROUND; i++) {
     const int x = x0 + i * DOT_GAP;

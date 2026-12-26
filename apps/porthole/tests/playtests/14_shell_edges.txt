@@ -1,6 +1,6 @@
 # Shell edge cases a kid hits: an empty name, backspace on nothing, typing past eight letters, the longest names
 # (on the face step, the launcher, the picker, the code pad and the delete question), back from the face step, the
-# "10+" age, a second code that does not match followed by skip, faces 5-8, the four-profile limit, deleting down to
+# "10+" age, a second code that does not match followed by skip, four face and scarf combinations, the four-profile limit, deleting down to
 # zero, and one profile playing past the session budget without a rest.
 reset
 wait 450
@@ -15,6 +15,9 @@ wait 450
 tap 80 112
 wait 450
 tap 80 123
+wait 450
+expect-screen picker
+tap 80 106
 wait 450
 expect-screen new_name
 expect profile=-1/0
@@ -46,8 +49,10 @@ expect-screen new_name
 tap 119 125
 wait 450
 expect-screen new_avatar
-# face 5 (bear), age 10+
-tap 34 89
+# fox, fourth scarf, age 10+
+tap 119 113
+wait 450
+tap 94 135
 wait 450
 expect-screen age
 ui-check age
@@ -77,11 +82,19 @@ expect profile=0/1
 expect age=10
 ui-check launcher-long-name
 snap 03_launcher_long
-# second kid: "Mmmmmmmm", face 6 (owl), age 5, code 5555
-tap 80 42
+tap 80 77
+wait 450
+expect-screen log
+ui-check log-long-name
+snap 03b_log_long
+tap 80 12
+wait 450
+expect-screen launcher
+# second kid: "Mmmmmmmm", otter, third scarf, age 5, code 5555
+tap 80 12
 wait 450
 expect-screen picker
-tap 80 93
+tap 96 106
 wait 450
 expect-screen new_name
 repeat 8
@@ -89,7 +102,10 @@ tap 41 125
 end
 tap 119 125
 wait 450
-tap 64 89
+tap 138 72
+tap 93 113
+wait 450
+tap 94 135
 wait 450
 tap 37 69
 wait 450
@@ -104,20 +120,20 @@ wait 900
 expect-screen launcher
 expect profile=1/2
 expect age=5
-tap 80 42
+tap 80 12
 wait 450
 expect-screen picker
 ui-check picker-long-names
 snap 04_picker_long
 # the code pad and the delete question with the longest name
-tap 80 80
+tap 80 106
 wait 450
 expect-screen pin
 ui-check pin-long-name
 snap 05_pin_long
 tap 80 12
 wait 450
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450
@@ -133,51 +149,58 @@ tap 80 80
 wait 450
 expect-screen picker
 expect profile=-1/2
-# third and fourth kids: faces 7 (frog) and 8 (panda); four profiles hide the "+" row
-tap 80 106
+# third and fourth kids: panda and puffin. Four profiles hide the "+"
+tap 112 106
 wait 450
 tap 41 53
 tap 119 125
 wait 450
-tap 94 89
+tap 22 72
+tap 67 113
+wait 450
+tap 94 135
 wait 450
 tap 121 69
 wait 450
 tap 80 145
 wait 450
 expect profile=2/3
-tap 80 42
+tap 80 12
 wait 450
-tap 80 119
+tap 128 106
 wait 450
 tap 67 125
 tap 41 125
 tap 119 125
 wait 450
-tap 124 89
+tap 138 72
+tap 138 72
+tap 41 113
+wait 450
+tap 94 135
 wait 450
 tap 79 101
 wait 450
 tap 80 145
 wait 450
 expect profile=3/4
-tap 80 42
+tap 80 12
 wait 450
 expect-screen picker
 ui-check picker-full
 snap 07_picker_full
-tap 80 119
+tap 128 106
 wait 450
 expect-screen launcher
 expect profile=3/4
 sheet create
-# deleting the only profile (with its code) opens "new profile"; its home button shows an empty picker with just "+"
+# deleting the only profile (with its code) leaves the picker and its New player button
 reset
 profile Solo 8 1111
-tap 80 42
+tap 80 12
 wait 450
 expect-screen picker
-down 80 67
+down 64 106
 wait 3000
 up
 wait 450
@@ -189,14 +212,11 @@ wait 900
 expect-screen delete
 hold 80 116
 wait 450
-expect-screen new_name
 expect profile=-1/0
-tap 80 12
-wait 450
 expect-screen picker
 ui-check picker-empty
 snap 08_picker_empty
-tap 80 80
+tap 80 106
 wait 450
 expect-screen new_name
 # one profile: seven minutes of play and no rest

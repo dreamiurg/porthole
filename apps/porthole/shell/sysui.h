@@ -39,11 +39,7 @@ inline void stextC(int cx, int y, const char* s, uint8_t c) {
 inline void shead(int cx, int y, const char* s, uint8_t c) {
   font::text(adult::FONT28, s, cx * 3 - font::textWidth(adult::FONT28, s) / 2, y * 3, scol(c));
 }
-inline void sback() {   // ui::drawBack at native size: every grown-up screen goes back to an earlier one
-  scircle(80, 12, 11, C_DKBROWN); scircle(80, 11, 10, C_ORANGE);
-  const int head[] = {226, 33, 240, 19, 240, 47}; canvas::poly(head, 3, scol(C_WHITE));
-  gfx565::rect(238, 29, 17, 9, scol(C_WHITE));
-}
+inline void sback() { ui::sign565(true, false); }
 // s cut to room px, its last two letters ".." when cut: "HomeNe..".
 inline void fit(char* out, size_t n, const char* s, int room) {
   snprintf(out, n, "%s", s);

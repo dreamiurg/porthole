@@ -21,7 +21,7 @@ SHEET = "build/art/shell_sheet.png"
 AV = 20  # avatar size
 
 # Left half (10 columns) of each 20x20 face; mirrored to the right. Legend is art.py's LEGEND.
-# Order is the persisted Profile.avatar index: append only, never reorder.
+# Profile.avatar modulo the size of this table. Each scarf color uses a bank of the same twelve species.
 AVATARS = {
     "dog": """
 ..........
@@ -133,48 +133,48 @@ XXXXXttttk
 .....XXXXX
 ..........
 """,
-    "owl": """
-..........
-.B........
-.BB.......
-.BBBBBBBBB
-.BBBBBBBBB
-.BBBwwwBBB
-.BBwwwwwBB
-.BwwkkwwBB
-.BwwkkwwBB
-.BBwwwwwoo
-.nBBwwwBBo
-.nnBBBBBBo
-.nnBssssss
-.nnBssssBs
-.nnBsssssB
-.nnBsBsBss
-.nnBssBsss
-..nBssssss
-...BBBBBBB
+    "puffin": """
+.......nnn
+.....nnnnn
+...nnnnnnn
+..nnnnnnnn
+..nnwwwwnn
+.nnwwwwwwn
+.nwwwkkwww
+nnwwwkwkww
+nnwwwkkkww
+nnwwwwwwOO
+nnwwwwooyy
+nnwwwrrooy
+.nnwwwkroo
+.nnwwwwkkk
+..nnwwwwww
+...nnswwww
+...GGGssss
+....GMMMMM
+......GGGG
 ..........
 """,
-    "frog": """
-..........
-..........
-..ggggg...
-.ggwwwgg..
-.gwwwwwg..
-.gwwkkwg..
-.gwwkkwggg
-.ggwwwgggg
-gggggggggg
-ggggggggkg
-gggggggggg
-gggggggggg
-ggkggggggg
-gppkgggggg
-.ggpkkkkkk
-.ggggMMMMM
-..gggMMMMM
-....gggggg
-..........
+    "turtle": """
+........ww
+.....wwwww
+....wwwwww
+...wwwwwww
+...lllllll
+...nnnnnnn
+..LLLLLLLL
+.LLgggLLLL
+.LggkkkLLL
+LLggkwkLLL
+LLLgkkkLLG
+LLLggggggg
+LLMggggggg
+.Lcckggggg
+.Lccckkccc
+..Lcccckkk
+...Lcccccc
+....mmmmmm
+.....vvvvv
 ..........
 """,
     "panda": """
@@ -198,6 +198,94 @@ wppwwwwkwk
 ..wwwwwwww
 ....wwwwww
 ..........
+""",
+    "otter": """
+........OO
+.......OyO
+.....OOOOO
+....OyyOyy
+...OOyyOyy
+...ooooooo
+.XXOyyOyyO
+XttXoooooo
+XttWWWWWWW
+XXXWWwkWWt
+.XWWWkkWtt
+.XWWWWtttt
+.XWttttckk
+.XttcWccck
+.Xttcckcck
+..Xttcckkc
+...Xttcccc
+....XXtttt
+.....oOyyy
+..........
+""",
+    "macaw": """
+.......BBB
+....BBBBBB
+...BBqqqqq
+..BBqqLLLL
+.BBqqLLLLL
+.BBqwwwwLL
+.BBwwOOwwL
+BBwwwkwkww
+BBwwwkkkwn
+BBwnwwwwnd
+BBwwnnwndS
+.BBwwwnndS
+.BBqqqnnnS
+..Boooonnn
+..BoOOOOnn
+...oOyOOOn
+....oOyyOO
+.....oOyyy
+.......ooo
+..........
+""",
+    "seal": """
+........SS
+.......nSS
+.....nnnnn
+....nSnSnS
+...nnSnSnS
+...SSSSSSS
+..nnnnnnnn
+..lsllslll
+.lslllllll
+.slldlldll
+llllwkklll
+llllkkkllw
+lllllllwwk
+lwwwwwdwww
+lllldwwkwk
+.lwwwwwwkw
+..llwwwwww
+...lllllll
+.....rrrrr
+..........
+""",
+    "octopus": """
+........nn
+......nnnn
+.....nSSnn
+....nnSSnn
+....nnnnOO
+...RRnnnnn
+..Rppppppp
+..Rppppppp
+..Rppkwkpp
+..Rppkkkpp
+..RPRppkpp
+..RPRpppkk
+..Rppppppp
+RR.RRppppp
+RpR.ROOOOO
+RppRRppppp
+.RpppRppRp
+..RR.RppRp
+....RppR.R
+....RRR...
 """,
 }
 

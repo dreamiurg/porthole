@@ -1,6 +1,6 @@
 # The picker's sleep hold and the touch that wakes it, with a 6-year-old's fingers (playtest-sleep.md, 2026-11-28;
-# the hold of 2026-12-09). The waking touch does nothing else: a 3.5 s hold on a row starts no delete, a drag ends on
-# the picker. A double tap on black glass wakes it and nothing more (the second tap fell on a row and opened that
+# the hold of 2026-12-09). The waking touch does nothing else: a 3.5 s hold on a portrait starts no delete, a drag ends on
+# the picker. A double tap on black glass wakes it and nothing more (the second tap fell on a portrait and opened that
 # kid). Ten holds in a row sleep every time and ten short taps never do; a tap on back lands on the strip in the
 # picker's first second and does nothing.
 reset
@@ -19,7 +19,7 @@ wait 1100
 up
 wait 600
 expect dark=1
-down 40 78
+down 80 106
 wait 3500
 up
 wait 450
@@ -30,9 +30,9 @@ down 80 16
 wait 1100
 up
 wait 600
-down 40 78
-move 60 90
-move 80 110
+down 80 106
+move 62 106
+move 48 106
 up
 wait 450
 expect-screen picker
@@ -41,9 +41,9 @@ down 80 16
 wait 1100
 up
 wait 600
-tap 40 78
+tap 80 106
 wait 100
-tap 40 78
+tap 80 106
 wait 450
 expect-screen picker
 expect dark=0
@@ -66,10 +66,10 @@ down 80 16
 wait 1100
 up
 wait 600
-tap 40 78
+tap 80 106
 wait 600
 expect dark=0
-tap 40 78
+tap 80 106
 wait 600
 expect-screen launcher
 expect profile=1

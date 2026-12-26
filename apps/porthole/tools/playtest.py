@@ -69,21 +69,22 @@ def _screens() -> set:
     game's .cpp files: a game split into screen files keeps its table wherever screenName() lives).
 
     expect-screen matches by name alone, so a name two sources share is ambiguous: fail and ask for a game prefix."""
+    literal = r'"(\w+(?:\.\w+)*)"'  # Island's media screens include "card.0"
     table = r"static const char\* (?:const )?N\[\w*\] = \{(.*?)\};"
     tables = [("shell/shell.cpp", _block(table, (ROOT / "shell/shell.cpp").read_text()))]
     for path in sorted([*ROOT.glob("games/*/*.cpp"), *ROOT.glob("addons/*/*.cpp")]):
         text = path.read_text()
         tables += [(path.relative_to(ROOT).as_posix(), t) for t in re.findall(table, text, re.S)]
         for body in _bodies(text, "screenName() const {"):  # names returned as plain literals
-            tables.append((path.relative_to(ROOT).as_posix(), " ".join(f'"{n}"' for n in re.findall(r'return "(\w+)"', body))))
+            tables.append((path.relative_to(ROOT).as_posix(), " ".join(f'"{n}"' for n in re.findall("return " + literal, body))))
         # A name built at run time from a prefix and a table (Toy Town: "toytown_%s" over PAGES): every prefixed entry.
         for prefix, name in re.findall(r'"(\w+_)%s",\s*(\w+)\[', text):
             sources = [text] + [h.read_text() for h in path.parent.glob("*.h")]
             entries = next((m[1] for m in (re.search(name + r"\[\w*\] = \{(.*?)\};", t, re.S) for t in sources) if m), "")
-            tables.append((path.relative_to(ROOT).as_posix(), " ".join(f'"{prefix}{e}"' for e in re.findall(r'"(\w+)"', entries))))
+            tables.append((path.relative_to(ROOT).as_posix(), " ".join(f'"{prefix}{e}"' for e in re.findall(literal, entries))))
     owner: dict = {}
     for src, names in tables:
-        for name in re.findall(r'"(\w+)"', names):
+        for name in re.findall(literal, names):
             if owner.setdefault(name, src) != src:
                 raise SystemExit(f"playtest: screen name {name!r} is in {owner[name]} and {src}; prefix the game's")
     return set(owner)

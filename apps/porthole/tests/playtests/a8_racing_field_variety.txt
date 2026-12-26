@@ -7,9 +7,9 @@ reset
 tilt 0 1000 0
 profile Sam 8
 wait 600
-tap 96 135
+tap 102 138
 wait 700
-tap 80 104
+tap 138 73
 wait 2000
 tilt 342 940 0
 wait 300
@@ -57,7 +57,7 @@ wait 700
 tap 53 103
 wait 1500
 expect-screen launcher
-tap 80 104
+tap 138 73
 wait 2000
 tilt 342 940 0
 wait 300
@@ -74,11 +74,11 @@ tap 53 103
 wait 1500
 reboot
 wait 2000
-tap 80 68
+tap 64 106
 wait 1000
-tap 96 135
+tap 102 138
 wait 900
-tap 80 104
+tap 138 73
 wait 2000
 tilt 342 940 0
 wait 300

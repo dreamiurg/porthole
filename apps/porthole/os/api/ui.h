@@ -21,7 +21,7 @@ bool button(const Input& in, const Button& b);   // draws it (sunk while a press
 // Round button of radius 11 with a one-color icon mask drawn in white; the hit circle is 4 px wider.
 bool iconButton(const Input& in, int cx, int cy, const gfx::Sprite& icon, uint8_t col);
 void toast(const char* text);   // a one-line note in a white panel across the middle of the glass
-// The orange button at the top of the glass: every screen's way back. It shows a back arrow (drawBack/back) when it goes
+// The gold-rimmed button at the top of the glass: every screen's way back. It shows a back arrow (drawBack/back) when it goes
 // to an earlier screen and a house (drawHome/home) only when it leaves for the launcher, so a kid can tell the two
 // apart. The glyphs are masks, for a game that draws the same button on another surface.
 extern const gfx::Sprite HOME_GLYPH, BACK_GLYPH;
@@ -29,7 +29,7 @@ void drawBack();
 bool back(const Input& in);
 void drawHome();
 bool home(const Input& in);
-// The same sign on an RGB565 game (one way home, every game): the shell's orange circle at 12 o'clock, the same size
+// The same sign on an RGB565 game (one way home, every game): the shell's navy circle at 12 o'clock, the same size
 // everywhere, a house when it leaves for the launcher, an arrow when it goes back one screen (never both on one screen).
 // Sunk while `down`; `hold` 0..1 fills a light ring round it (during play it takes a ui::Hold, on menus a tap).
 // Painted with os/api/canvas.h, so a game repainting a clip box gets it right. SIGN_* are logical px, like ui::back's.

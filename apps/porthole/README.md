@@ -277,9 +277,12 @@ unofficial private fan prototype with original prose.
 ## Profiles and the launcher
 
 Power on, pick who's playing, pick a game. Up to four kids share one board, each with a profile: a
-name, one of eight animal faces, an age (it picks the reading level) and an optional 4-digit code.
+name, one of twelve crew portraits with a choice of four scarf colors, an age (it picks the reading level)
+and an optional 4-digit code. Pick a portrait to see six games around it. Tap the middle to see the star
+balance and active play today, over the last seven days and in total. Older boards start with the one day
+they already saved. Change avatar opens the crew again. The die tries a different look and Save keeps it.
 Every game keeps its progress per profile. Grown-ups switch the buzzer on or off for the whole board in the
-Admin menu, and the sun button beside their name sets how bright the board is for everyone: a big, middle or
+Admin menu, and the sun button in the log sets how bright the board is for everyone: a big, middle or
 small sun (full, 65% or 40% backlight, always daylight colors and day scenes), or Auto (a sun and a moon: full
 backlight, and the light follows the clock into evening and night, as before). Each kid plays up to 30 minutes a day across every game by default, then the board says "Back
 tomorrow" until local midnight. Each player rests for 10 minutes after their session allowance (15 minutes by default),
@@ -290,8 +293,8 @@ around it) and letting go turns the screen off and puts the board to sleep; a ta
 down and leaving it still for two seconds does the same, on any screen, in a game too (Settings > Device 3/3,
 "Sleep face down", on by default, turns it off). Only a tap wakes it: picking it up and turning it over does not.
 
-For grown-ups, hold the top of the profile picker (where the battery shows) for five seconds to open the system menu,
-then tap **Admin**. The adult menus use smooth, native-resolution Atkinson Hyperlegible text
+The gear on the profile picker opens Settings, even before the first profile. With child profiles and no
+admin code, hold it for five seconds. Holding the battery for five seconds also opens Settings. Tap **Admin** there. The adult menus use smooth, native-resolution Atkinson Hyperlegible text
 for readability, with larger headings and code digits. Set an optional four-digit admin code
 (digits 0–9), change it, or remove it there. Setting a code asks you to enter it twice;
 once enabled, it is required each time you open the system menu, including after a restart.
@@ -516,7 +519,7 @@ Pillow is installed.
 | IO expander | TCA9554 @ 0x20: P0 LCD reset, P1 touch reset, P2 LCD CS, P7 buzzer |
 | RTC | PCF85063 @ 0x51, set from build time on first boot, restored from the save if it stops |
 | Motion | QMI8658 accelerometer, I²C 0x6B (0x6A also probed), +-4 g, read every frame as screen-frame gravity |
-| Backlight | GPIO6 PWM; the launcher's sun sets the level while in use (100/65/40%); dims to 30% after 1 min idle (no touch, no move), off after 5 min (a tap or picking it up wakes it), off 20 s after bedtime |
+| Backlight | GPIO6 PWM; the log's sun sets the level while in use (100/65/40%); dims to 30% after 1 min idle (no touch, no move), off after 5 min (a tap or picking it up wakes it), off 20 s after bedtime |
 | Storage | NVS (`Preferences`): a record per profile and one blob per profile per game, all with a checksum. How they may change: [saves.md](docs/platform/saves.md) |
 | Serial | UART0 through the on-board CH343 USB bridge, 115200 baud |
 

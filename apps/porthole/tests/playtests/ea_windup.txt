@@ -502,7 +502,7 @@ expect level=13
 expect tiles=0
 reboot
 wait 600
-tap 80 68
+tap 64 106
 wait 600
 app windup
 wait 1000

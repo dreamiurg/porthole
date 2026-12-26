@@ -48,7 +48,7 @@ wait 600
 expect total=5
 reboot
 wait 600
-tap 80 67
+tap 64 106
 wait 600
 app toy-town
 wait 600
