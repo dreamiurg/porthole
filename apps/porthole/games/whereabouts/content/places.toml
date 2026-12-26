@@ -53,7 +53,7 @@ text = "It has the longest coastline of any country."
 source = "https://en.wikipedia.org/wiki/Canada"
 checked = 2026-12-25
 yearly = true
-more = "Canada touches three oceans: the Atlantic, the Pacific and the Arctic. Add up all its shores, islands too, and you get about 243,000 kilometers of coast. Its border with the United States is a record too. No other two countries share a longer one."
+more = "Canada touches three oceans: the Atlantic, the Pacific and the Arctic. Add up all its shores, islands too, and you get about 243,000 kilometers of coast. Its border with the United States is very long too. No other two countries share a longer one."
 more_checked = 2026-12-26
 more_yearly = true
 [[place.fact]]
@@ -463,7 +463,7 @@ checked = 2026-12-25
 text = "Eggs called pysanky are decorated here with wax and dye."
 source = "https://ich.unesco.org/en/RL/pysanka-ukrainian-tradition-and-art-of-decorating-eggs-02134"
 checked = 2026-12-25
-more = "To make a pysanka, first you draw on an egg with wax. Then you dip it in dye, and the wax keeps the color under it safe. You do this many times. The signs on the egg hold wishes, and people give pysanky as gifts."
+more = "To make a pysanka, first you draw on an egg with wax. Then you dip it in dye, and the wax keeps the color under it safe. You do this many times. The signs on the egg hold wishes, and people give them as gifts."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "One of the deepest metro stations in the world is in Kyiv."
@@ -641,7 +641,7 @@ checked = 2026-12-25
 text = "The world's first ice hotel is here. It is rebuilt every winter."
 source = "https://en.wikipedia.org/wiki/Icehotel_(Jukkasj%C3%A4rvi)"
 checked = 2026-12-25
-more = "In the ice hotel, the beds, chairs and even the glasses are ice. It comes from the river next door. The first guests had no room for the night, so they slept in an igloo on reindeer skins. In spring, the hotel melts."
+more = "In the ice hotel, the beds, chairs and even the glasses are ice. It comes from the river next door. The first guests slept in an igloo on reindeer skins. In spring, the hotel melts."
 more_checked = 2026-12-26
 [[place.fact]]
 text = "Children here often get their candy on Saturdays."

@@ -532,7 +532,7 @@ void Game::again() {
   if (tapped(in_, view::BEFORE)) { more({(uint8_t)place_, fact_}); return; }
   if (!tapped(in_, view::ONWARD)) return;
   fact_ = !fact_;
-  stale_ = 2;
+  show(Screen::PLACE);   // afresh, or a hurried second tap turns it back
 }
 
 // ---- drawing

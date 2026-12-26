@@ -664,6 +664,10 @@ static void book(Kid& k) {
       CHECK(k.at("where_place"));
       k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
       k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place"));
+      static uint16_t one[gfx565::W * gfx565::H];
+      memcpy(one, gfx565::fb, sizeof one);
+      k.tap(view::ONWARD); k.tap(view::ONWARD); k.wait(600);   // hurried: the other fact, not there and back
+      CHECK(memcmp(one, gfx565::fb, sizeof one));
       k.back(); CHECK(k.at("where_page"));
     }
   }
