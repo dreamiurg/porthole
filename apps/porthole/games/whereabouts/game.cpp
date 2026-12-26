@@ -20,6 +20,7 @@ constexpr uint32_t STOP_MS = 1900, HOP_MS = 700;   // of a trip looked back on, 
 constexpr uint32_t CLOCK_SET = 1735689600;   // 2025: an earlier date is a clock nobody has set
 constexpr uint32_t BLINK_MS = 350;        // of a place that glows
 constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave the globe again
+constexpr uint32_t LEAVE_MS = 2000;       // how to leave, in the place of the question
 constexpr uint32_t BACK_MS = 5000;        // a flag's countries turned away come back
 constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks nothing; a slow press of 1 to 3 s does
 constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a page up is for the page before
@@ -132,17 +133,22 @@ bool Game::back(uint32_t ms, const Input& raw) {
   const bool tap = signTouch_ && ui::onSign(in_);
   const bool held = holds(ui::pressingSign(raw) && !settling, ms);   // the finger itself: a screen that comes up under it does not start the wait again
   if (!inRound()) return tap;
+  told(raw, ms);
   if (ui::onSign(raw) && !settling && screen_ != Screen::FOUND) tellHow(ms);
   return held;
 }
 
-void Game::tellHow(uint32_t at) { leaveAt_ = at; stale_ = 2; }   // over the game's own words, which come back; 0: no more
+void Game::tellHow(uint32_t at) { leaveAt_ = at; stale_ = 2; }   // in the place of the question, which comes back; 0: no more
 
-const char* Game::words() const { return leaveAt_ ? "Hold to leave" : said_; }
+void Game::told(const Input& raw, uint32_t ms) {   // long enough, or a finger is on with the game: that touch counts
+  if (!leaveAt_) return;
+  const bool on = raw.pressed && !ui::pressingSign(raw);
+  if (on && began(raw, asked_)) signTouch_ = true;   // but on these words it is no answer, whatever lies under them
+  if (on || ms - leaveAt_ > LEAVE_MS) tellHow(0);
+}
 
 bool Game::holds(bool on, uint32_t ms) {   // what leaves a round takes a hold
   hold_.step(inRound() && on, ms);
-  if (leaveAt_ && ms - leaveAt_ > WORDS_MS) tellHow(0);
   if (hold_.ring() > 0) stale_ = 3;   // the frame without it goes to both buffers too
   return hold_.progress() >= 1;
 }
@@ -281,9 +287,7 @@ void Game::hunt() {
   if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (keyed()) return;
   if (!meant()) return;
-  const bool onThem = onWords();
-  tellHow(0);
-  if (!onThem) pickOnGlobe();
+  if (!onWords()) pickOnGlobe();
   else if (lead_ == Lead::NONE) say("");   // out of the way of what they hide
 }
 
@@ -321,7 +325,7 @@ bool Game::meant() const {   // a tap that may be an answer
 
 bool Game::onWords() const {
   auto in = [this](const canvas::Box& b) { return began(in_, b); };
-  if (!in(asked_) && !(*words() && in(told_)) && (*words() || !in(view::DOTS))) return false;
+  if (!in(asked_) && !(*said_ && in(told_)) && (*said_ || !in(view::DOTS))) return false;
   return !round_->on(globe_.pressed().near, globe_.pressed().n);   // what lies under words hides nothing: a tap on the place itself counts
 }
 
@@ -463,7 +467,6 @@ void Game::passing(const view::Spot& s) {   // the globe still turns: only what 
 void Game::pickFlag() {
   const int i = which(view::BAND, tapped, in_);
   if (i < 0 || hurried()) return;
-  tellHow(0);
   const Verdict v = round_->choose(i);
   if (v == Verdict::FOUND) found();
   else if (v == Verdict::WRONG) {
@@ -647,9 +650,10 @@ void Game::drawArrow() {
 void Game::drawHunt() {
   const Question& q = round_->now();
   char text[64];
+  asked_ = {};
   if (q.way == Way::FLAG_IN_BAND) {
     point(q.place);
-    view::band(q, *round_, which(view::BAND, pressed, in_), *words() ? words() : "Which flag is mine?");
+    view::band(q, *round_, which(view::BAND, pressed, in_), *said_ ? said_ : "Which flag is mine?");
     view::dots(round_->at());
     return;
   }
@@ -658,15 +662,14 @@ void Game::drawHunt() {
       const auto s = globe_.earth().spot(PLACES[q.choice[i]].lon, PLACES[q.choice[i]].lat);
       if (s.front) view::ring(s);   // all alike: the one without would seem no choice
     }
-    view::whoseFlag(q.place);
-    asked_ = view::WHOSE;
+    if (!leaveAt_) { view::whoseFlag(q.place); asked_ = view::WHOSE; }
   } else if (q.way == Way::MYSTERY) view::clueKey(pressed(in_, view::CLUE_AGAIN));
-  else {
+  else if (!leaveAt_) {
     snprintf(text, sizeof text, "Find %s", PLACES[q.place].name);
     asked_ = view::pill(text, view::SUN, view::ASK);
   }
   if (lead_ == Lead::PULL) drawArrow(); else if (lead_ == Lead::RING) view::middle();
-  if (*words()) told_ = view::pill(words(), view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
+  if (*said_) told_ = view::pill(said_, view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
   else view::dots(round_->at());
   if (q.way != Way::FLAG_ON_MAP) view::key(round_->zoomed(), pressed(in_, view::KEY));
 }
@@ -676,6 +679,7 @@ void Game::draw() {
   const bool round = screen_ == Screen::HUNT || screen_ == Screen::FOUND || screen_ == Screen::FACT || screen_ == Screen::DONE;
   if (round && mode_ == Mode::TRIP) drawTrip();
   if (screen_ >= Screen::COVER) drawBook(); else drawPlay();
+  if (leaveAt_) asked_ = view::pill("Hold to leave", view::CREAM, view::ASK);   // right under the finger; at the foot it looked like a button
   ui::sign565(screen_ != Screen::MENU && screen_ != Screen::HOWTO, ui::pressingSign(in_), inRound() ? hold_.ring() : 0);
   ground::mark(240 - 48, 0, 96, 90);
 }
@@ -703,13 +707,10 @@ void Game::drawPlay() {
     case Screen::HUNT: drawHunt(); break;
     case Screen::CLUES:
       view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT));
-      if (leaveAt_) view::pill(words(), view::CREAM, view::FOOT, view::WORDS_W);
+      if (!leaveAt_) view::pill("Mystery place", view::MINT, view::ASK);
       break;
     case Screen::FOUND: view::pill(said_, view::SUN, view::FOOT, view::WORDS_W); break;
-    case Screen::FACT:
-      view::factCard(kept(round_->at()), "Next", two(view::BEFORE, view::ONWARD));
-      if (leaveAt_) view::pill(words(), view::CREAM, view::ASK);   // over the globe: the fact and the buttons stay in view
-      break;
+    case Screen::FACT: view::factCard(kept(round_->at()), "Next", two(view::BEFORE, view::ONWARD)); break;
     default: {
       Stamp stamps[STOPS];
       for (int i = 0; i < STOPS; i++) stamps[i] = kept(i);

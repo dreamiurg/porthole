@@ -128,13 +128,10 @@ static void ladder(Kid& k) {
     CHECK(k.r().misses() == miss && k.at("where_hunt"));
     k.wait(4600);
     const uint32_t lead = words(k);
-    k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(words(k) != lead);
-    k.wait(4000); if (miss < 3) CHECK(words(k) == lead);   // "Hold to leave", then what the game said is back
+    k.tap(ui::SIGN_CX, ui::SIGN_CY); if (miss < 3) CHECK(words(k) == lead);   // "Hold to leave" stands elsewhere
     if (miss == 1) {
       for (int x = 60; x <= 90; x += 5) k.touch(x, 90);
       k.lift(90, 90); k.wait(900);
-      const uint32_t after = words(k);
-      k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(words(k) != after);
     }
   }
   CHECK(k.r().glowing());
@@ -824,21 +821,56 @@ static void pressTwice(Kid& k) {   // a slow second press on what opened or clos
   }
 }
 
+static uint32_t name(const Kid& k) {   // of the question; "Hold to leave" stands there for a while
+  uint32_t sum = 0;
+  for (int y = 76; y < 146; y++) sum = sum * 31 + words(k, y);
+  return sum;
+}
+
+static void tapOnSign(Kid& k, int y, bool riddle) {
+  k.whole();
+  const uint32_t asked = name(k);
+  k.tap(ui::SIGN_CX, y); k.whole(); CHECK(name(k) != asked);
+  k.wait(1200); CHECK(name(k) != asked);
+  k.wait(1000); k.whole(); CHECK(name(k) == asked);
+  k.tap(ui::SIGN_CX, y); k.tap(80, 36); k.wait(200); CHECK(k.at("where_hunt") && !k.r().misses());   // the words themselves are no button, and no place
+  k.wait(2200); k.tap(ui::SIGN_CX, y);
+  const uint32_t told = name(k);
+  k.touch(8, 80); k.touch(8, 80); k.whole(); CHECK(name(k) != told && (riddle || name(k) == asked));   // a finger anywhere else, and it is gone; a riddle's arrow may show by now
+  k.lift(8, 80); k.wait(900);
+}
+
 static void holdToLeave(Kid& k) {   // a tap on the sign or just under it, while a question waits, leaves the round where it is
-  auto foot = [&k] { uint32_t sum = 0; for (int y = 300; y < 460; y++) sum = sum * 31 + words(k, y); return sum; };
-  for (int mode = 0; mode < 3; mode++) for (int day = 0; day < 4; day++) {
+  for (int mode = 0; mode < 3; mode++) for (int day = 0; day < 4; day++) for (int y : {ui::SIGN_CY, ui::SIGN_CY + ui::SIGN_HIT_R}) {
     k.now++; k.enter(); k.wait(600); k.tap(view::MENU[mode]); k.wait(1500);
     if (k.at("where_clues")) { k.tap(view::RIGHT); k.wait(900); }
     const auto geo = k.g.globe().earth().lon();
-    for (int y : {ui::SIGN_CY, ui::SIGN_CY + ui::SIGN_HIT_R}) {
-      k.tap(ui::SIGN_CX, y); k.whole();
-      CHECK(k.at("where_hunt") && !k.r().misses() && !k.r().at() && k.g.globe().earth().lon() == geo);
-      const uint32_t told = foot();
-      k.wait(4600); k.whole(); CHECK(foot() != told);   // "Hold to leave" goes again
-    }
-    k.back(); CHECK(k.at("where_menu") && !k.g.wantsHome()); k.whole();   // and the lifted finger is no tap on the house
+    k.tap(ui::SIGN_CX, y); CHECK(k.at("where_hunt") && !k.r().misses() && !k.r().at() && k.g.globe().earth().lon() == geo);
+    k.wait(2200);
+    tapOnSign(k, y, mode == 2);
+    if (k.at("where_hunt")) { k.back(); CHECK(k.at("where_menu") && !k.g.wantsHome()); k.whole(); }   // unless the last touch was an answer; and the lifted finger is no tap on the house
     k.g.leave();
   }
+}
+
+static void pokeTheWords(Kid& k) {   // "Hold to leave" itself: a slow finger on it, or one with the place asked for under it, answers nothing
+  k.enter(); k.wait(600); k.tap(view::MENU[2]); k.wait(1500); k.tap(view::RIGHT); k.wait(900);
+  const uint32_t foot = words(k);
+  k.tap(ui::SIGN_CX, ui::SIGN_CY); k.tap(80, 36); CHECK(words(k) == foot);   // what the game said stays
+  k.wait(900); k.tap(ui::SIGN_CX, ui::SIGN_CY); k.wait(1500);
+  for (int i = 0; i < 15; i++) k.touch(80, 36);
+  k.lift(80, 36); k.wait(400); CHECK(k.at("where_hunt") && !k.r().misses());
+  auto& e = const_cast<earth::Earth&>(k.g.globe().earth());
+  const Place& p = PLACES[k.r().now().place];
+  for (float lat = p.lat; lat > p.lat - 90; lat -= 1) {
+    e.turn(p.lon, lat, 1);
+    if (fabsf(e.spot(p.lon, p.lat).y - 109) > 3) continue;
+    k.tap(ui::SIGN_CX, ui::SIGN_CY); k.tap(80, 36); k.wait(400); CHECK(k.at("where_hunt") && !k.r().misses());
+    k.tap(80, 36); CHECK(k.at("where_found"));   // without the words it counts
+    k.g.leave();
+    return;
+  }
+  CHECK(false);
 }
 
 static void holdOnCards(Kid& k) {   // on a card of the round too: a tap says how to leave, over neither the text nor the buttons, and goes away
@@ -940,7 +972,7 @@ static void clearOfClue(Kid& k) {   // the place asked, in the middle: none of i
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k); pressTwice(k); holdToLeave(k); holdOnCards(k); holdAnyTime(k); clueTwice(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); placeBesideKey(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); slowTwice(k); reading(k); golden(k); clearOfClue(k); pressTwice(k); holdToLeave(k); pokeTheWords(k); holdOnCards(k); holdAnyTime(k); clueTwice(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

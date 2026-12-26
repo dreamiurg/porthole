@@ -206,7 +206,6 @@ void morePage(int place, int fact, bool down) {
 }
 
 void clueCard(const Question& q, int clue, int down) {
-  pill("Mystery place", MINT, ASK);
   lay({52, 142, 428, 296});
   canvas::roundBox({52, 142, 428, 296}, 22, NAVY);
   canvas::roundBox({56, 146, 424, 292}, 19, CREAM);
