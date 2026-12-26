@@ -23,6 +23,7 @@ constexpr uint32_t FOUND_MS = 1100;       // the state lights up before its card
 constexpr uint32_t CLOCK_SET = 1735689600;   // 2025: an earlier date is a clock nobody has set
 constexpr uint32_t BLINK_MS = 350;        // of a state that glows
 constexpr uint32_t WORDS_MS = 3500;       // words that ask for nothing leave the map again
+constexpr uint32_t LEAVE_MS = 2000;       // how to leave, said where the question stands
 constexpr uint32_t BACK_MS = 5000;        // a question's states dragged away come back
 constexpr uint32_t REST_MS = 4000;        // a finger at rest that long picks nothing; a slow press of 1 to 3 s does
 constexpr uint32_t SETTLE_MS = 700;       // a second tap on the button that brought a question up is no guess
@@ -113,20 +114,19 @@ void Game::show(Screen s) {
 bool Game::back(uint32_t ms, const Input& raw) {
   const bool onSign = ui::pressingSign(in_);
   if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
-  const bool tap = signTouch_ && ui::onSign(in_);
+  const bool tap = signTouch_ && ui::onSign(in_) && !hurried();
   const bool held = holds(ui::pressingSign(raw), ms);   // the finger itself: a screen that comes up under it does not start the wait again
   if (!inRound()) return tap;
+  if (leaveAt_ && raw.pressed && !ui::pressingSign(raw)) tellHow(0);   // the game goes on
   if (ui::onSign(raw) && screen_ != Screen::FOUND) tellHow(ms);
   return held;
 }
 
-void Game::tellHow(uint32_t at) { leaveAt_ = at; stale_ = 2; }   // over the game's own words, which come back; 0: no more
-
-const char* Game::words() const { return leaveAt_ ? "Hold to leave" : said_; }
+void Game::tellHow(uint32_t at) { leaveAt_ = at; stale_ = 2; }   // in place of the question, which comes back; 0: no more
 
 bool Game::holds(bool on, uint32_t ms) {   // what leaves a round or a trip takes a hold
   hold_.step(inRound() && on, ms);
-  if (leaveAt_ && ms - leaveAt_ > WORDS_MS) tellHow(0);
+  if (leaveAt_ && ms - leaveAt_ > LEAVE_MS) tellHow(0);
   if (hold_.ring() > 0) stale_ = 3;   // the frame without it goes to both buffers too
   return hold_.progress() >= 1;
 }
@@ -294,14 +294,12 @@ void Game::hunt() {
     return;
   }
   if (!meant()) return;
-  const bool onThem = onWords();
-  tellHow(0);
-  if (!onThem) pickOnMap();
+  if (!onWords()) pickOnMap();
   else if (lead_.sign() == Lead::Sign::NONE) say("");   // out of the way of what they hide
 }
 
 bool Game::zoomsOut(bool close) const {   // not a tap meant for what was there before
-  return close && !*words() && tapped(in_, view::ZOOM_OUT) && !globe_.caught();
+  return close && !*said_ && tapped(in_, view::ZOOM_OUT) && !globe_.caught();
 }
 
 void Game::zoomOut() {
@@ -310,14 +308,14 @@ void Game::zoomOut() {
 }
 
 bool Game::onButton() const {   // the finger went down on one and slipped off: no answer about the land behind it
-  if (onTrip()) return trip_->zoomed() && !*words() && began(in_, view::ZOOM_OUT);
-  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || (round_->zoomed() && !*words() && began(in_, view::ZOOM_OUT));
+  if (onTrip()) return trip_->zoomed() && !*said_ && began(in_, view::ZOOM_OUT);
+  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || (round_->zoomed() && !*said_ && began(in_, view::ZOOM_OUT));
 }
 
 bool Game::hurried() const { return pressedAt_ - since_ < SETTLE_MS; }   // a slow second press on the button that brought this up
 
 bool Game::meant() const {   // a tap that may be an answer: about the place the finger went down on, however it wobbled
-  return in_.tap && !signTouch_ && !onButton() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - missedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
+  return in_.tap && !signTouch_ && !onButton() && !globe_.caught() && ms_ - since_ >= SETTLE_MS && ms_ - judgedAt_ >= SETTLE_MS && ms_ - pressedAt_ <= REST_MS;
 }
 
 int Game::nearTap(Near* near) const {
@@ -329,7 +327,7 @@ int Game::nearTap(Near* near) const {
 
 bool Game::onWords() const {
   auto in = [this](const canvas::Box& b) { return b.x1 && began(in_, b, 12); };   // a finger meant for them that lands a little off
-  if (!in(asked_) && !(*words() && in(told_)) && !(lead_.sign() == Lead::Sign::PULL && in(arrow_))) return false;
+  if (!in(asked_) && !(*said_ && in(told_)) && !(lead_.sign() == Lead::Sign::PULL && in(arrow_))) return false;
   Near near[NEARBY];   // what lies under words hides nothing: a tap on the state itself counts
   const int n = nearTap(near), land = under(near, n);
   return onTrip() ? !trip_->lit(land - 1) : land != landOf(asked());
@@ -387,7 +385,7 @@ void Game::pickOnMap() {
     const int i = round_->lit(near, n);
     const Verdict v = round_->choose(i);
     if (v == Verdict::FOUND) found();
-    else if (v == Verdict::WRONG) missed(v, landOf(q.choice[i]));
+    else if (v == Verdict::WRONG) { judgedAt_ = ms_; missed(v, landOf(q.choice[i])); }
     else say("Tap a white state!");
     return;
   }
@@ -397,13 +395,13 @@ void Game::pickOnMap() {
   const Verdict v = round_->tap(near, n, off);
   if (v == Verdict::FOUND) { found(); return; }
   if (v == Verdict::NOTHING) return;
+  judgedAt_ = ms_;   // a second press of the same tap is no other answer
   if (v == Verdict::ZOOM) {
     globe_.go({at, CLOSE}, earth::Spin::ZOOM_MS);
     lead_.off();
     say("Look closer!\nTap again.");
     return;
   }
-  missedAt_ = ms_;
   missed(v, under(near, n));
   if (v != Verdict::NUDGE) go(closeUp(q.state, 0));
 }
@@ -435,7 +433,6 @@ void Game::pickShape() {
   if (!round_->misses() && ms_ - saidAt_ > WORDS_MS) say("");
   const int i = which(view::BAND, tapped, in_);
   if (i < 0 || hurried()) return;
-  tellHow(0);
   const Verdict v = round_->choose(i);
   if (v == Verdict::FOUND) found();
   else if (v == Verdict::WRONG) {
@@ -544,10 +541,7 @@ void Game::drive() {
   if (in_.down || globe_.moving()) touched_ = ms_;
   if (zoomsOut(trip_->zoomed())) { trip_->zoomOut(); zoomOut(); return; }
   waitForDriver();
-  if (!meant()) return;
-  const bool onThem = onWords();
-  tellHow(0);
-  if (onThem) return;
+  if (!meant() || onWords()) return;
   Near near[NEARBY];
   const int n = nearTap(near);
   const Trip::Tap t = onCar(under(near, n)) ? Trip::Tap::NOTHING : trip_->tap(near, n);
@@ -585,6 +579,7 @@ void Game::steer(int state) {
 // ---- the plate wall
 
 void Game::turnPage() {
+  if (hurried()) return;
   const int turn = tapped(in_, view::ONWARD) ? 1 : tapped(in_, view::BEFORE) ? view::PAGES - 1 : 0;
   if (turn) { page_ = (page_ + turn) % view::PAGES; missing_ = -1; stale_ = 2; return; }
   for (int i = 0; i < view::SLOTS; i++) {
@@ -650,15 +645,15 @@ void Game::drawArrow() {
 void Game::drawShapes() {
   const Question& q = round_->now();
   if (q.way == Way::SHAPE_ON_MAP) {
-    view::whoseShape(q.state);
+    if (!leaveAt_) view::whoseShape(q.state);
     asked_ = view::WHOSE;
-    if (*words()) told_ = view::hint(words());
-  } else if (!opening_) view::band(q, *round_, which(view::BAND, pressed, in_), *words() ? words() : "Which shape is mine?");
+    if (*said_) told_ = view::hint(said_);
+  } else if (!opening_) view::band(q, *round_, which(view::BAND, pressed, in_), *said_ ? said_ : "Which shape is mine?");
 }
 
 void Game::drawLow(bool close) {
   told_ = {};
-  if (*words()) told_ = view::hint(words());
+  if (*said_) told_ = view::hint(said_);
   else if (close) view::button({"Zoom out", view::Kind::PLAIN}, view::ZOOM_OUT, pressed(in_, view::ZOOM_OUT));
 }
 
@@ -668,10 +663,10 @@ void Game::drawHunt() {
   char text[64];
   if (q.way == Way::MYSTERY) {
     asked_ = {};
-    view::button({"See the clue", view::Kind::PLAIN}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
+    if (!leaveAt_) view::button({"See the clue", view::Kind::PLAIN}, view::CLUE_AGAIN, pressed(in_, view::CLUE_AGAIN));
   } else {
     snprintf(text, sizeof text, "Find %s", STATES[q.state].name);
-    asked_ = view::ask(text);
+    if (!leaveAt_) asked_ = view::ask(text);
   }
   if (lead_.sign() == Lead::Sign::PULL) drawArrow();
   else if (lead_.sign() == Lead::Sign::RING) view::ring({240, 240, true}, Lead::RING);
@@ -699,9 +694,9 @@ void Game::drawRoad() {
   const view::Spot goal = spot(trip_->goal());
   drawWay();
   view::car(spot(trip_->at()));
-  asked_ = view::ask(text);
+  if (!leaveAt_) asked_ = view::ask(text);
   drawLow(trip_->zoomed());
-  const canvas::Box low = *words() ? told_ : trip_->zoomed() ? view::ZOOM_OUT : canvas::Box{0, 480, 0, 480};
+  const canvas::Box low = *said_ ? told_ : trip_->zoomed() ? view::ZOOM_OUT : canvas::Box{0, 480, 0, 480};
   auto under = [&](const canvas::Box& b) { return goal.x > b.x0 - 16 && goal.x < b.x1 + 16 && goal.y > b.y0 - 16 && goal.y < b.y1 + 16; };
   if (gfx565::inCircle(goal.x, goal.y, 24) && !under(asked_) && !under(low)) view::star(goal, 17);
   else view::goalSign(goal, low.y0);
@@ -711,6 +706,7 @@ void Game::draw() {
   ground::show(nullptr);
   if (mapped()) drawMap();
   drawScreen();
+  if (leaveAt_) view::leave();
   ui::sign565(screen_ != Screen::MENU && screen_ != Screen::HOWTO, ui::pressingSign(in_), inRound() ? hold_.ring() : 0);
   ground::mark(240 - 48, 0, 96, 90);
 }
@@ -763,15 +759,15 @@ void Game::drawScreen() {
     case Screen::HUNT: drawHunt(); break;
     case Screen::ROAD: drawRoad(); break;
     case Screen::CLUES:
+      view::page();
+      if (!leaveAt_) view::ask("Mystery state");
       view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT, pressed));
-      if (leaveAt_) view::hint(words());
       view::dots(round_->at());
       break;
     case Screen::FOUND: view::hint(said_); if (!onTrip()) view::dots(round_->at() + 1); break;
     case Screen::FACT:
       drawCapital();
       view::factCard(kept(plates_[onTrip() ? 0 : round_->at()]), {"Next", view::Kind::MAIN}, pressed(in_, view::NEXT));
-      if (leaveAt_) view::hint(words(), 120);   // over the map: the fact and the button stay in view
       break;
     case Screen::DONE: drawDone(); break;
     case Screen::WALL: view::wall(save_, page_, missing_, two(view::BEFORE, view::ONWARD, pressed), bench_); break;

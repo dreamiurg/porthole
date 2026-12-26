@@ -48,7 +48,6 @@ class Game final : public App {
   bool back(uint32_t ms, const Input& raw);   // the sign at the top: true when it takes a step back
   bool holds(bool on, uint32_t ms);
   void tellHow(uint32_t at);
-  const char* words() const;         // at the foot of the glass
   void go(const earth::View& to);    // a long way by a look at the whole country
   void begin(Mode mode);
   void open();                       // on the whole country, for a moment
@@ -128,7 +127,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the states of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, saidAt_ = 0, leaveAt_ = 0, turnedAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, judgedAt_ = 0, saidAt_ = 0, leaveAt_ = 0, turnedAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   int soon_ = 0;                     // of this round's states, found with the first or second tap
   int page_ = 0, state_ = 0, missing_ = -1, clue_ = 1;

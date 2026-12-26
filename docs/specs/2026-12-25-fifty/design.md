@@ -165,9 +165,11 @@ From the usage numbers already collected, as totals only:
   two never stand on the middle of the map. A new hint leaves after 3.5 seconds unless it still leads somewhere.
 - **A trip's sign** names the goal only ("DRIVE TO TEXAS"): with both names it does not fit the round glass in a size a
   child reads. The start is in the first hint, where the car stands. The sign on the rim is a star with a point.
-- **Leaving** a round or a trip takes a hold of 0.6 seconds on the home sign, on the map and on cards; a tap says "Hold to
-  leave". In Whereabouts a tap meant for the top of the map ended rounds, and players who had learned the hold on the map
-  lost the round on a card. The menu, the page after a round and the plate wall take a tap.
+- **Leaving** a round or a trip takes a hold of 0.6 seconds on the home sign, on the map and on cards. A tap says "Hold to
+  leave" right under the sign, where the question stands, for 2 seconds or until the next touch. At the foot of the glass
+  a player took those words for a button and held them. In Whereabouts a tap meant for the top of the map ended rounds,
+  and players who had learned the hold on the map lost the round on a card. The menu, the page after a round and the
+  plate wall take a tap.
 - **After a miss** the map helps the way Whereabouts settled it in nine plays: one arrow, then a ring once the state is
   near the middle; the second miss brings the state to the middle; the third makes it glow. The words say which way the
   hand goes ("Pull the map left!"). With "It is east" beside an arrow to the left, a first player and a reader of the

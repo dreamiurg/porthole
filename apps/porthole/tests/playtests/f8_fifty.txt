@@ -92,6 +92,7 @@ wait 600
 expect-screen fifty_wall
 ui-check fifty_wall
 snap fifty_wall
+wait 300
 tap 80 12
 wait 600
 expect-screen fifty_menu
@@ -199,7 +200,7 @@ wait 400
 ui-check fifty_wall2
 snap fifty_wall2
 tap 80 12
-wait 600
+wait 900
 tap 80 12
 wait 600
 expect-screen launcher

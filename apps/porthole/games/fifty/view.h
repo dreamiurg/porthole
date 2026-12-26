@@ -20,7 +20,8 @@ struct Bench { uint16_t px[PLATE_W * PLATE_H]; };        // where a plate is tur
 
 // Flat: words. A green sign asks, at the top; a yellow one tells, as low as the round glass lets it.
 Box ask(const char* text);
-Box hint(const char* text, int bottom = 0);              // 0: that low
+Box hint(const char* text);
+void leave();                          // how to, right under the arrow it is about
 void button(const Label& l, const Box& b, bool down);     // raised: it can be pressed
 void plate(int state, int cx, int cy, bool gold);
 void shape(int state, const Box& b, uint16_t ink, uint16_t paper);   // as large as fits

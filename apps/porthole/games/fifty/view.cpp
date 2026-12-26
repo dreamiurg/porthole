@@ -76,15 +76,23 @@ Box ask(const char* text) {
   return b;
 }
 
-Box hint(const char* text, int bottom) {
+Box hint(const char* text) {
   constexpr int MOST = 268;   // "That is New Hampshire." on one line
   const int w = std::min(MOST, font::textWidth(FONT24, text)), h = font::textHeight(FONT24, text, w + 1, TIGHT);
-  const int half = w / 2 + 18;
-  if (!bottom) bottom = 240 + reach(2 * half);
+  const int half = w / 2 + 18, bottom = 240 + reach(2 * half);
   const Box b = {240 - half, bottom - h - 6, 240 + half, bottom};
   board(b, TELLS);
   words(text, 240, midY(b), w + 1, INK);
   return b;
+}
+
+void leave() {   // plain words on a plate, dark as the arrow: no road sign, no button
+  constexpr const char* TEXT = "Hold to leave";
+  const int half = font::textWidth(FONT24, TEXT) / 2 + 18;
+  const Box b = {240 - half, 76, 240 + half, 116};
+  lay(b);
+  canvas::roundBox(b, R, INK);
+  line(FONT24, TEXT, 240, midY(b), WHITE);
 }
 
 namespace {
@@ -319,8 +327,6 @@ void factCard(const Plate& p, const Label& next, bool down) {
 }
 
 void clueCard(const Question& q, int clue, int down) {
-  page();
-  ask("Mystery state");
   const Box b = {66, 136, 414, 300};
   board(b, TELLS);
   char count[16];

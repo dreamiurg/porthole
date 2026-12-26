@@ -137,6 +137,12 @@ static void everyWay(Kid& k) {
   }
 }
 
+static uint32_t rows(const Kid& k, int y0, int y1) {   // what stands there, in both of the panel's buffers
+  uint32_t sum = 0;
+  for (const auto& b : k.buffers) for (int y = y0; y < y1; y++) for (int x = 150; x < 330; x++) sum = sum * 31 + b[y * gfx565::W + x];
+  return sum;
+}
+
 static void miss(Kid& k) {   // a tap on open water, or wherever nothing small and not the answer is
   const int before = k.r().misses();
   for (int i = 0; i < 180 && k.r().misses() == before && k.at("fifty_hunt"); i++) {
@@ -231,7 +237,7 @@ static void small(Kid& k) {   // a tap among the small ones looks closer, and ou
     if (!LANDS[state].small) { k.g.leave(); continue; }
     k.look();
     const auto s = k.spot(state);
-    for (int d = 5; d < 9 && !k.r().zoomed() && k.at("fifty_hunt"); d++) { k.tap(s.x / 3 + d, s.y / 3); k.wait(600); }
+    for (int d = 5; d < 9 && !k.r().zoomed() && k.at("fifty_hunt"); d++) { k.tap(s.x / 3 + d, s.y / 3); k.wait(240); k.tap(s.x / 3 + d, s.y / 3); k.wait(900); }   // pressed twice
     if (!k.r().zoomed()) { k.g.leave(); continue; }
     looked++;
     CHECK(!k.r().misses() && fabsf(k.g.globe().earth().zoom() - CLOSE) < 0.01f);
@@ -314,6 +320,12 @@ static void shapesInView(Kid& k) {   // a shape's three states dragged away come
   for (int i = 0; i < 4; i++) k.drag(0, -40);
   k.wait(7500); k.whole();
   for (int s : k.r().now().choice) CHECK(k.spot(s).front && gfx565::inCircle(k.spot(s).x, k.spot(s).y, 38));
+  for (int s : k.r().now().choice) if (s != k.r().now().state && !k.r().misses()) {
+    const auto at = k.spot(s);
+    k.tap(at.x / 3, at.y / 3); CHECK(k.r().misses() == 1);
+    const uint32_t whose = rows(k, 340, 480);
+    k.tap(at.x / 3, at.y / 3); CHECK(rows(k, 340, 480) == whose);   // a second press leaves "That is ..." to read
+  }
   k.g.leave();
 }
 
@@ -464,12 +476,6 @@ static void offButtons(Kid& k) {   // a drag along a button of the menu starts n
   k.g.leave();
 }
 
-static uint32_t rows(const Kid& k, int y0, int y1) {   // what stands there, in both of the panel's buffers
-  uint32_t sum = 0;
-  for (const auto& b : k.buffers) for (int y = y0; y < y1; y++) for (int x = 150; x < 330; x++) sum = sum * 31 + b[y * gfx565::W + x];
-  return sum;
-}
-
 static void toScreen(Kid& k, int which) {   // a question of each way, a clue card, a trip, and both kinds of fact card
   k.with(packBits(0) | packBits(1));
   k.start(which == 5 ? 0 : which);
@@ -483,14 +489,14 @@ static void holdToLeave(Kid& k) {   // a tap on the sign or just under it keeps 
     k.wait(5000); k.whole();
     const char* on = k.g.screenName();
     const float lon = k.g.globe().earth().lon();
-    const uint32_t all = rows(k, 72, 460), text = rows(k, 130, which == 2 ? 384 : 460);
+    const int below = which == 1 ? 210 : 130;   // the shape asked is a card
+    const uint32_t all = rows(k, 72, 460), rest = rows(k, below, 460);
     for (int n = 0; n < 2; n++) {
       k.tap(ui::SIGN_CX, y);
-      CHECK(k.at(on) && k.g.globe().earth().lon() == lon && rows(k, 72, 460) != all);
-      if (which == 2 || which == 5) CHECK(rows(k, 130, which == 2 ? 384 : 460) == text);   // clear of the words and the buttons
+      CHECK(k.at(on) && k.g.globe().earth().lon() == lon && rows(k, 72, 460) != all && rows(k, below, 460) == rest);   // clear of the fact, the hint and the buttons
       if (!n) k.shot((std::string("leave_") + char('0' + which)).c_str());
-      k.wait(4000); k.whole();
-      CHECK(rows(k, 72, 460) == all);   // and the game's own words are back
+      k.wait(2100); k.whole();
+      CHECK(rows(k, 72, 460) == all);   // and the question is back
     }
     if (k.g.round()) CHECK(!k.r().misses());
     k.back(); CHECK(k.at("fifty_menu") && !k.g.wantsHome());
@@ -498,17 +504,17 @@ static void holdToLeave(Kid& k) {   // a tap on the sign or just under it keeps 
   }
 }
 
-static void hintComesBack(Kid& k) {   // the advice after a miss is not lost under "Hold to leave"
+static void questionComesBack(Kid& k) {   // a touch anywhere else brings the question back at once, and counts
   k.with(0); k.start(0);
   miss(k); miss(k);
   k.wait(1000); k.whole();
-  const uint32_t said = rows(k, 330, 440);
-  k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(rows(k, 330, 440) != said);
-  k.wait(3700); k.whole(); CHECK(rows(k, 330, 440) == said && k.r().misses() == 2);
-  k.tap(ui::SIGN_CX, ui::SIGN_CY);
+  const uint32_t asks = rows(k, 72, 130);
+  k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(rows(k, 72, 130) != asks);
   const auto s = k.spot(k.r().now().state);
-  k.tap(s.x / 3, s.y / 3); k.wait(900);
-  CHECK(!k.at("fifty_hunt"));   // the next answer counts at once
+  k.touch(s.x / 3, s.y / 3); k.touch(s.x / 3, s.y / 3);
+  k.whole(); CHECK(rows(k, 72, 130) == asks && k.at("fifty_hunt"));
+  k.touch(s.x / 3, s.y / 3); k.lift(s.x / 3, s.y / 3); k.wait(900);
+  CHECK(!k.at("fifty_hunt"));
   k.g.leave();
 }
 
@@ -545,6 +551,22 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
     CHECK(k.at(mode == 2 ? "fifty_clues" : "fifty_hunt") && k.r().clues() == 1);
     k.g.leave();
   }
+  auto off = [](const canvas::Box& b, int side) { return canvas::Box{b.x0 + side, b.y0, b.x1 + side, b.y1}; };   // where something of the wall lies under it
+  for (int pause : {440, 600}) for (int side : {-30, 30}) {
+    k.with(packBits(0)); twice(off(view::MENU[4], side), pause);
+    CHECK(k.at("fifty_wall")); k.whole();
+    const uint32_t first = rows(k, 60, 380);
+    k.g.leave(); k.with(packBits(0)); k.tap(view::MENU[4]); k.wait(900); k.whole(); CHECK(rows(k, 60, 380) == first);   // still its first page
+    k.tap(view::slot(0)); k.wait(900); CHECK(k.at("fifty_plate"));
+    twice({216, 12, 264, 60}, pause); CHECK(k.at("fifty_wall"));
+    k.g.leave();
+  }
+  k.with(0); k.start(0);
+  for (int i = 0; i < 20; i++) k.touch(ui::SIGN_CX, ui::SIGN_CY);
+  k.lift(ui::SIGN_CX, ui::SIGN_CY); k.wait(100); k.tap(ui::SIGN_CX, ui::SIGN_CY);
+  CHECK(k.at("fifty_menu") && !k.g.wantsHome());   // out of the round, not out of the game
+  k.wait(900); k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(k.g.wantsHome());
+  k.g.leave();
   k.with(0); k.tap(view::MENU[2]); k.wait(900);
   for (int n : {2, 3}) { twice(view::LEFT, 560); k.wait(900); CHECK(k.r().clues() == n); }
   k.g.leave();
@@ -552,7 +574,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); hintComesBack(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }
