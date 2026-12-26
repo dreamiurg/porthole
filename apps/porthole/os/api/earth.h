@@ -28,6 +28,24 @@ struct Look {
   virtual bool keep(int x, int y) const = 0;                           // a cell of the glass that never turns
 };
 
+// A finer map of a part of the world, for a globe seen close. Its lands have the game's own numbers, and so do pick(),
+// near(), draw()'s lit and Look::land(), whose cells are 10 a degree here. The world's own lands show around it. It
+// lives as long as its globe is open.
+struct Window {            // a piece of it, in cells row by row from its north-west corner
+  int16_t west, north;     // degrees; west from -190
+  uint8_t scale;           // cells a degree
+  uint16_t width, height;
+  uint32_t first, bytes;   // its part of the runs: how many cells, then whose, 0 for water
+};
+struct Fine {
+  const Window* windows;
+  int n;                   // up to 3
+  const uint8_t* runs;
+  uint8_t named;           // lands 1 to this can be picked and have borders; the ones after only show
+  const uint8_t* around;   // for each country's number: its land's here, 0 for one that the windows hold
+};
+constexpr float FINE_ZOOM = 2;   // turn() with a finer map goes no further out, and never as far as a pole
+
 class Earth {
  public:
   struct Spot { int x, y; bool front; };   // px on the glass; front: on the side we see
@@ -35,7 +53,7 @@ class Earth {
   struct Near { uint8_t country, px; };    // how far off its nearest cell is, 0: right there
   Earth();
   ~Earth();
-  bool open(const pt_services* svc, const Look& look);   // false: no memory. turn() comes next
+  bool open(const pt_services* svc, const Look& look, const Fine* fine = nullptr);   // false: no memory. turn() comes next
   void close();
   bool isOpen() const { return !!map_; }
   // The rest only while open.
