@@ -65,12 +65,32 @@ void counted() {   // readBytes(): all it was asked for, or what there was
   assert(in.readBytes(out, 11) == 11 && !strcmp(out, "Europe/Kyiv") && in.got == 11);
   assert(in.read() == '!' && in.read() == -1 && in.readBytes(out, 4) == 0 && in.got == 12);
 }
+
+void text() {   // the newest version, as the update check reads it
+  char out[16];
+  Line slow{{{0, "0."}, {2000, "49"}, {5000, ".7"}, {7000, "9"}}, 30000};
+  auto a = body(slow);
+  assert(net::readText(a, 7, out) && !strcmp(out, "0.49.79") && a.took() == 7000);
+  Line silent{{{0, "0.49.7"}}, UINT32_MAX};   // "0.49.7" is a version too: never take a part for the whole
+  auto b = body(silent);
+  assert(!net::readText(b, 7, out) && b.took() == 8000);
+  leaves = 300;   // Back
+  auto c = body(silent);
+  assert(!net::readText(c, 7, out) && c.took() == 300);
+  leaves = UINT32_MAX;
+  for (int size : {-1, 0, 16}) {   // no length, empty, too long
+    Line l{{{0, "0123456789012345"}}, 50};
+    auto d = body(l);
+    assert(!net::readText(d, size, out) && !d.got);
+  }
+}
 }  // namespace
 
 int main() {
   bursts();
   cutShort();
   counted();
+  text();
   printf("test_body: ok\n");
   return 0;
 }

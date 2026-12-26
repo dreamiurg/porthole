@@ -30,4 +30,12 @@ struct Body {
   int read() { char c; return readBytes(&c, 1) ? (unsigned char)c : -1; }
   uint32_t took() const { return now() - began; }
 };
+
+// A short text answer of `size` bytes, as its Content-Length said (-1: it did not say). False: too long for out, or cut short.
+template <class In, size_t MAX>
+bool readText(In& in, int size, char (&out)[MAX]) {
+  if (size <= 0 || (size_t)size >= MAX || in.readBytes(out, (size_t)size) != (size_t)size) return false;
+  out[size] = 0;
+  return true;
+}
 }  // namespace net

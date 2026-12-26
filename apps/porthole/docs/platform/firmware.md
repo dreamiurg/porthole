@@ -28,8 +28,8 @@ callers before changing a function in it. Pins, panel and power: `docs/hardware.
 ## Radio
 
 `net.cpp` owns the radio, and a job in its own file (`radar.cpp`, `spools_export.cpp`, `lookups.cpp`) gets what it needs
-from `net_job.h`. It parses an answer through `Https::body()`: the client's own `readBytes()` ends early on a TLS
-connection (`body.h`).
+from `net_job.h`. It reads an answer through `Https::body()`: on a TLS connection the client's own `readBytes()` ends
+early (`body.h`), and `getString()` waits without limit for a server that goes silent.
 
 Never reset the chip under a radio job: it hung in the reset, for the seconds the RTC watchdog takes, when Restart now
 met a telemetry upload. `RestartGate` (`update_gate.h`) waits for the job to end and lets no other start.
