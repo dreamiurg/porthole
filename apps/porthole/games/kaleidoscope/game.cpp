@@ -14,6 +14,10 @@
 #pragma GCC optimize("O2")   // the board builds -Os; every pixel, every frame
 #endif
 namespace kaleido {
+void drawWedgeWas(const Cuts& cuts, const Paint& paint, const Wedge& to, int part);
+void foldWas(const Wedge& w, const Fan& f, int y, uint16_t* row);
+static int g_try = 0;   // Lagoon's variant: 0 the old drawing with 64 pieces, then the new one with 64, 56, 48
+static bool g_was = false;
 namespace {
 constexpr uint16_t rgb(uint32_t c) { return rgb888_to_565(c); }
 // The how-to card in the glass's own colours (Jewels): warm white words, gold and violet.
@@ -34,7 +38,7 @@ void foldRows(void* ctx, int part) {
   const bool turned = !(f.now->mirrors & 1) && !(f.before && f.before->mirrors & 1);
   uint16_t row[480], over[480];
   for (int y = part; y < (turned ? 240 : 480); y += 2) {
-    fold(*f.now, *f.fan, y, row);
+    if (g_was) foldWas(*f.now, *f.fan, y, row); else fold(*f.now, *f.fan, y, row);
     if (f.before) { fold(*f.before, *f.fanBefore, y, over); crossFade(row, over, f.share); }
     memcpy(gfx565::fb + y * 480, row, sizeof row);
     if (!turned) continue;
@@ -110,7 +114,16 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
   sense(in, dt);
   touch();
   finger(dt);
-  if (next_ && !fading()) { next_ = false; pour((glass_.set + 1) % SETS, true); }
+  if (next_ && !fading()) {
+    next_ = false;
+    static constexpr int N[] = {64, 64, 56, 48};
+    int to = (glass_.set + 1) % SETS;
+    if (glass_.set == 2 && g_try < 3) { to = 2; g_try++; } else g_try = 0;
+    if (to == 2) glass_.seed = 7;   // the same glass every time
+    pour(to, true);
+    if (to == 2) glass_.n = N[g_try];
+    g_was = to == 2 && g_try == 0;
+  }
   if (carding_) cardStep();
   if (frozen()) return;   // a held finger: a picture to look at
   coast(dt);
@@ -219,7 +232,7 @@ void Game::drawSign() {
 void Game::render() {
   if (!r_) return;
   r_->cuts.cut(glass_, r_->paint, r_->now);
-  both::run(svc_, [](void* r, int part) { const Render& d = *(const Render*)r; drawWedge(d.cuts, d.paint, d.now, part); }, r_);
+  both::run(svc_, [](void* r, int part) { const Render& d = *(const Render*)r; if (g_was) drawWedgeWas(d.cuts, d.paint, d.now, part); else drawWedge(d.cuts, d.paint, d.now, part); }, r_);
   Fan fan, fanBefore;
   fan.open(r_->now.mirrors, glass_.rot);
   const bool fade = fading();
@@ -235,7 +248,7 @@ const char* Game::screenName() const {   // in a table: tools/playtest.py learns
   return N[carding_];
 }
 void Game::debugPrint() {
-  printf("[kaleido set=%s pieces=%d current=%d,%d frozen=%d idle=%d sign=%d drag=%d fast=%d]\n", SET[glass_.set].name, glass_.n,
+  printf("[kaleido drawing=%s set=%s pieces=%d current=%d,%d frozen=%d idle=%d sign=%d drag=%d fast=%d]\n", g_was ? "old" : "new", SET[glass_.set].name, glass_.n,
          (int)lroundf(gx_ * 1000), (int)lroundf(gy_ * 1000), frozen(), stillFor_ > IDLE_AFTER, signShare(), in_.down && dragged_, fast_ != nullptr);
   printf("screen=%s\n", screenName());
 }

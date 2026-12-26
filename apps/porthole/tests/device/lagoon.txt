@@ -1,0 +1,905 @@
+# Kaleidoscope's Lagoon, before and after, in one image. Starts on Jewels, past the how-to card.
+# Each block: still, tilted, dragged round. "M" covers the last 64 frames, so each waits 5 s first.
+echo === jewels, new drawing
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === sunrise, new drawing
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === lagoon A: OLD drawing, 64 pieces
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === lagoon B: new drawing, 64 pieces
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === lagoon C: new drawing, 56 pieces
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === lagoon D: new drawing, 48 pieces
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === sweets, new drawing
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+tap 80 100
+wait 1500
+echo === aurora, new drawing
+tilt 0 0 -1000
+wait 5000
+echo still
+metrics
+tilt 300 200 -930
+wait 5000
+echo tilted
+metrics
+tilt 0 0 -1000
+echo dragged
+down 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 102 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 57 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+wait 90
+move 123 92
+wait 90
+move 119 102
+wait 90
+move 112 112
+wait 90
+move 103 119
+wait 90
+move 92 123
+wait 90
+move 80 125
+wait 90
+move 68 123
+wait 90
+move 58 119
+wait 90
+move 48 112
+wait 90
+move 41 102
+wait 90
+move 37 92
+wait 90
+move 35 80
+wait 90
+move 37 68
+wait 90
+move 41 58
+wait 90
+move 48 48
+wait 90
+move 58 41
+wait 90
+move 68 37
+wait 90
+move 80 35
+wait 90
+move 92 37
+wait 90
+move 102 41
+wait 90
+move 112 48
+wait 90
+move 119 57
+wait 90
+move 123 68
+wait 90
+move 125 80
+metrics
+up
+wait 800
+untilt
