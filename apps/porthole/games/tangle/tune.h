@@ -19,8 +19,8 @@ constexpr float TURN = 2.1f;                    // rad a second at full steer: a
 constexpr float TRAIL_HALF = 2;                 // a trail's core is 4 px wide, one cell
 constexpr uint32_t SELF_GRACE_MS = 350;         // your own newest trail behind your head does not stop you
 constexpr uint32_t HOP_MS = 500;                // one hop a round: over any line, leaving no trail
-constexpr uint32_t GAP_MS = 640, GAP_EVERY_MS = 2400, GAP_SPREAD_MS = 1200;   // holes in every trail, now and then: 32 px long
-constexpr float HOLE_PX = 32;                   // GAP_MS at SPEED: the Lab sets the length, the hole's time follows
+constexpr uint32_t GAP_MS = 720, GAP_EVERY_MS = 2400, GAP_SPREAD_MS = 1200;   // holes in every trail, now and then: 36 px long
+constexpr float HOLE_PX = 36;                   // GAP_MS at SPEED: the Lab sets the length, the hole's time follows
 static_assert(HOLE_PX * 1000 / SPEED == GAP_MS, "the hole's time is its length at the speed");
 constexpr float HOLE_NEAR = 20;                 // a head this close to a hole's line has tried it (telemetry, the Lab)
 constexpr float SPAWN_R = 150;                  // where the players start, a quarter turn apart

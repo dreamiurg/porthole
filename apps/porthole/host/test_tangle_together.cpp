@@ -649,9 +649,9 @@ int main() {
   othersInAMatch();
   leavesFromWin();
   signBetweenRounds();
-  match(2, 6);   // a seed whose two players meet each other's trail (which seeds do moves with the steering)
+  match(2, 2);   // seeds whose players meet each other's trail (which seeds do moves with the steering)
   match(3, 2);
-  match(4, 3);
+  match(4, 1);
   silentMidRound();
   splitHeals();
   healKeepsFriend();

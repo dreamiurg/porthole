@@ -1,0 +1,1388 @@
+tilt 0 0 -1000
+tick 3000
+do profile Oki 9
+tick 1500
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 120 80
+move 110 80
+tick 33
+move 95 80
+tick 33
+move 75 80
+tick 33
+move 55 80
+tick 33
+move 40 80
+tick 33
+up
+tick 900
+down 102 138
+tick 100
+up
+tick 900
+down 102 138
+tick 100
+up
+tick 900
+down 102 138
+tick 100
+up
+tick 900
+down 58 138
+tick 100
+up
+tick 900
+down 118 35
+tick 100
+up
+tick 300
+tick 900
+tick 1500
+tick 2500
+down 80 118
+tick 100
+up
+tick 400
+tilt 120 0 -990
+tick 500
+tilt 300 0 -950
+tick 300
+tick 500
+tick 500
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tilt 0 0 -1000
+tick 300
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tick 700
+tilt 81 -40 -996
+tick 99
+tilt 162 -79 -984
+tick 99
+tilt 243 -119 -963
+tick 99
+tilt 252 -123 -960
+tick 99
+tilt 257 -112 -960
+tick 99
+tilt 262 -99 -960
+tick 99
+tilt 267 -85 -960
+tick 99
+tilt 270 -72 -960
+tick 99
+tilt 274 -59 -960
+tick 99
+tilt 276 -46 -960
+tick 99
+tilt 278 -32 -960
+tick 99
+tilt 279 -21 -960
+tick 99
+tilt 280 -6 -960
+tick 99
+tilt 280 6 -960
+tick 99
+tilt 279 19 -960
+tick 99
+tilt 278 31 -960
+tick 99
+tilt 277 39 -960
+tick 99
+tilt 275 51 -960
+tick 99
+tilt 273 62 -960
+tick 99
+tilt 271 71 -960
+tick 99
+tilt 268 80 -960
+tick 99
+tilt 223 158 -962
+tick 99
+tilt 201 195 -960
+tick 99
+tilt 201 195 -960
+tick 99
+tilt 201 195 -960
+tick 99
+tilt 188 207 -960
+tick 99
+tilt 180 215 -960
+tick 99
+tilt 161 229 -960
+tick 99
+tilt 76 260 -963
+tick 99
+tilt 23 279 -960
+tick 99
+tilt 23 279 -960
+tick 99
+tilt 23 279 -960
+tick 99
+tilt 6 280 -960
+tick 99
+tilt -20 279 -960
+tick 99
+tilt -37 277 -960
+tick 99
+tilt -58 274 -960
+tick 99
+tilt -83 267 -960
+tick 99
+tilt -108 258 -960
+tick 99
+tilt -53 275 -960
+tick 99
+tilt -58 274 -960
+tick 99
+tilt -62 273 -960
+tick 99
+tilt -65 272 -960
+tick 99
+tilt -66 272 -960
+tick 99
+tilt -67 272 -960
+tick 99
+tilt -71 271 -960
+tick 99
+tilt -72 271 -960
+tick 99
+tilt -74 270 -960
+tick 99
+tilt -75 270 -960
+tick 99
+tilt 14 275 -961
+tick 99
+tilt 40 277 -960
+tick 99
+tilt 40 277 -960
+tick 99
+tilt 40 277 -960
+tick 99
+tilt 50 276 -960
+tick 99
+tilt 61 273 -960
+tick 99
+tilt 66 272 -960
+tick 99
+tilt 75 270 -960
+tick 99
+tilt 86 266 -960
+tick 99
+tilt 101 261 -960
+tick 99
+tilt 178 215 -960
+tick 99
+tilt 193 203 -960
+tick 99
+tilt 203 193 -960
+tick 99
+tilt 213 181 -960
+tick 99
+tilt 225 167 -960
+tick 99
+tilt 235 152 -960
+tick 99
+tilt 243 139 -960
+tick 99
+tilt 255 50 -966
+tick 99
+tilt 267 -40 -963
+tick 99
+tilt 271 -71 -960
+tick 99
+tilt 271 -71 -960
+tick 99
+tilt 264 -94 -960
+tick 99
+tilt 257 -110 -960
+tick 99
+tilt 246 -134 -960
+tick 99
+tilt 235 -153 -960
+tick 99
+tilt 222 -171 -960
+tick 99
+tilt 205 -191 -960
+tick 99
+tilt 186 -209 -960
+tick 99
+tilt 172 -221 -960
+tick 99
+tilt 147 -238 -960
+tick 99
+tilt 60 -262 -963
+tick 99
+tilt -6 -280 -960
+tick 99
+tilt -6 -280 -960
+tick 99
+tilt -6 -280 -960
+tick 99
+tilt -33 -278 -960
+tick 99
+tilt -58 -274 -960
+tick 99
+tilt -91 -265 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -29 -247 -969
+tick 99
+tilt 61 -240 -969
+tick 99
+tilt 151 -233 -961
+tick 99
+tilt 155 -233 -960
+tick 99
+tilt 178 -216 -960
+tick 99
+tilt 198 -198 -960
+tick 99
+tilt 221 -173 -960
+tick 99
+tilt 236 -150 -960
+tick 99
+tilt 267 -66 -961
+tick 99
+tilt 278 -36 -960
+tick 99
+tilt 278 -36 -960
+tick 99
+tilt 278 -36 -960
+tick 99
+tilt 280 0 -960
+tick 99
+tilt 278 35 -960
+tick 99
+tilt 268 80 -960
+tick 99
+tilt 244 137 -960
+tick 99
+tilt 214 52 -975
+tick 99
+tilt 184 -32 -982
+tick 99
+tilt 154 -117 -981
+tick 99
+tilt 124 -202 -971
+tick 99
+tilt 70 -271 -960
+tick 99
+tilt 40 -277 -960
+tick 99
+tilt 0 -280 -960
+tick 99
+tilt -40 -277 -960
+tick 99
+tilt -79 -269 -960
+tick 99
+tilt -116 -255 -960
+tick 99
+tilt -48 -196 -979
+tick 99
+tilt 20 -137 -990
+tick 99
+tilt 88 -78 -993
+tick 99
+tilt 156 -19 -988
+tick 99
+tilt 217 47 -975
+tick 99
+tilt 253 121 -960
+tick 99
+tilt 240 144 -960
+tick 99
+tilt 225 166 -960
+tick 99
+tilt 157 225 -962
+tick 99
+tilt 130 248 -960
+tick 99
+tilt 130 248 -960
+tick 99
+tilt 130 248 -960
+tick 99
+tilt 103 260 -960
+tick 99
+tilt 77 269 -960
+tick 99
+tilt 55 275 -960
+tick 99
+tilt 27 279 -960
+tick 99
+down 120 125
+tick 66
+up
+tilt 66 272 -960
+tick 99
+tilt 66 272 -960
+tick 99
+tilt 66 272 -960
+tick 99
+tilt 66 272 -960
+tick 99
+tilt 57 274 -960
+tick 99
+tilt 33 278 -960
+tick 99
+tilt 118 249 -961
+tick 99
+tilt 144 240 -960
+tick 99
+tilt 144 240 -960
+tick 99
+tilt 144 240 -960
+tick 99
+tilt 0 0 -1000
+tick 500
+tick 500
+tick 500
+tick 500
+tick 500
+tick 500
+tick 500
+tick 500
+tilt -78 -146 -986
+tick 99
+tilt -132 -247 -960
+tick 99
+tilt -132 -247 -960
+tick 99
+tilt -132 -247 -960
+tick 99
+tilt -133 -246 -960
+tick 99
+tilt -137 -244 -960
+tick 99
+tilt -139 -243 -960
+tick 99
+tilt -142 -242 -960
+tick 99
+tilt -143 -241 -960
+tick 99
+tilt -146 -239 -960
+tick 99
+tilt -148 -238 -960
+tick 99
+tilt -148 -237 -960
+tick 99
+tilt -151 -236 -960
+tick 99
+tilt -157 -232 -960
+tick 99
+tilt -155 -233 -960
+tick 99
+tilt -53 -275 -960
+tick 99
+tilt -45 -276 -960
+tick 99
+tilt -41 -277 -960
+tick 99
+tilt -32 -278 -960
+tick 99
+tilt -26 -279 -960
+tick 99
+tilt -14 -280 -960
+tick 99
+tilt -10 -280 -960
+tick 99
+tilt 0 -280 -960
+tick 99
+tilt 6 -280 -960
+tick 99
+tilt 150 -199 -969
+tick 99
+tilt 236 -150 -960
+tick 99
+tilt 236 -150 -960
+tick 99
+tilt 236 -150 -960
+tick 99
+tilt 249 -127 -960
+tick 99
+tilt 260 -104 -960
+tick 99
+tilt 269 -79 -960
+tick 99
+tilt 275 -52 -960
+tick 99
+tilt 279 -27 -960
+tick 99
+tilt 280 7 -960
+tick 99
+tilt 277 40 -960
+tick 99
+tilt 272 68 -960
+tick 99
+tilt 261 102 -960
+tick 99
+tilt 242 141 -960
+tick 99
+tilt 214 180 -960
+tick 99
+tilt 263 97 -960
+tick 99
+tilt 263 97 -960
+tick 99
+tilt 263 97 -960
+tick 99
+tilt 263 97 -960
+tick 99
+tilt 259 107 -960
+tick 99
+tilt 256 114 -960
+tick 99
+tilt 252 122 -960
+tick 99
+tilt 250 125 -960
+tick 99
+tilt 278 31 -960
+tick 99
+tilt 279 28 -960
+tick 99
+tilt 279 19 -960
+tick 99
+tilt 280 7 -960
+tick 99
+tilt 280 -8 -960
+tick 99
+tilt 279 -19 -960
+tick 99
+tilt 210 -168 -963
+tick 99
+tilt 195 -201 -960
+tick 99
+tilt 195 -201 -960
+tick 99
+tilt 195 -201 -960
+tick 99
+tilt 179 -215 -960
+tick 99
+tilt 160 -230 -960
+tick 99
+tilt 139 -243 -960
+tick 99
+tilt 119 -253 -960
+tick 99
+tilt 94 -264 -960
+tick 99
+tilt 74 -270 -960
+tick 99
+tilt 32 -278 -960
+tick 99
+tilt 0 -280 -960
+tick 99
+tilt 105 -259 -960
+tick 99
+tilt 102 -261 -960
+tick 99
+tilt 100 -262 -960
+tick 99
+tilt 98 -262 -960
+tick 99
+tilt 210 -185 -960
+tick 99
+tilt 210 -185 -960
+tick 99
+tilt 210 -185 -960
+tick 99
+tilt 210 -185 -960
+tick 99
+tilt 225 -166 -960
+tick 99
+tilt 272 -8 -962
+tick 99
+tilt 278 35 -960
+tick 99
+tilt 275 55 -960
+tick 99
+tilt 270 76 -960
+tick 99
+tilt 262 99 -960
+tick 99
+tilt 253 119 -960
+tick 99
+tilt 242 140 -960
+tick 99
+tilt 234 154 -960
+tick 99
+tilt 220 173 -960
+tick 99
+tilt 204 192 -960
+tick 99
+tilt 187 208 -960
+tick 99
+tilt 166 226 -960
+tick 99
+tilt 138 244 -960
+tick 99
+tilt 5 280 -960
+tick 99
+tilt 5 280 -960
+tick 99
+tilt 5 280 -960
+tick 99
+tilt 5 280 -960
+tick 99
+tilt -17 279 -960
+tick 99
+tilt -38 277 -960
+tick 99
+tilt -61 273 -960
+tick 99
+tilt -82 268 -960
+tick 99
+tilt -108 258 -960
+tick 99
+tilt -140 243 -960
+tick 99
+tilt -163 228 -960
+tick 99
+tilt -1 262 -965
+tick 99
+tilt 56 274 -960
+tick 99
+tilt 56 274 -960
+tick 99
+tilt 56 274 -960
+tick 99
+tilt 72 271 -960
+tick 99
+tilt 101 261 -960
+tick 99
+tilt 94 264 -960
+tick 99
+tilt 102 261 -960
+tick 99
+tilt 112 257 -960
+tick 99
+tilt 123 252 -960
+tick 99
+tilt 131 248 -960
+tick 99
+tilt 141 242 -960
+tick 99
+tilt 153 234 -960
+tick 99
+tilt 164 227 -960
+tick 99
+tilt 171 221 -960
+tick 99
+tilt 174 219 -960
+tick 99
+tilt 180 214 -960
+tick 99
+tilt 184 211 -960
+tick 99
+tilt 262 65 -963
+tick 99
+tilt 278 35 -960
+tick 99
+tilt 278 35 -960
+tick 99
+tilt 278 35 -960
+tick 99
+tilt 280 8 -960
+tick 99
+tilt 279 -25 -960
+tick 99
+tilt 275 -55 -960
+tick 99
+tilt 265 -92 -960
+tick 99
+tilt 250 -125 -960
+tick 99
+tilt 222 -170 -960
+tick 99
+tilt 182 -213 -960
+tick 99
+tilt 125 -250 -960
+tick 99
+tilt 37 -278 -960
+tick 99
+tilt -59 -274 -960
+tick 99
+tilt -147 -238 -960
+tick 99
+tilt -214 -181 -960
+tick 99
+tilt -247 -131 -960
+tick 99
+tilt -269 -77 -960
+tick 99
+tilt -278 -33 -960
+tick 99
+tilt -280 0 -960
+tick 99
+tilt -278 36 -960
+tick 99
+tilt -271 72 -960
+tick 99
+tilt -261 101 -960
+tick 99
+tilt -252 122 -960
+tick 99
+tilt -195 -32 -980
+tick 99
+tilt -137 -187 -973
+tick 99
+tilt -111 -257 -960
+tick 99
+tilt -111 -257 -960
+tick 99
+tilt -116 -255 -960
+tick 99
+tilt -117 -254 -960
+tick 99
+tilt -116 -255 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -117 -254 -960
+tick 99
+tilt -119 -254 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -138 -244 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -118 -254 -960
+tick 99
+tilt -120 -253 -960
+tick 99
+tilt -115 -255 -960
+tick 99
+tilt -116 -255 -960
+tick 99
+tilt -139 -243 -960
+tick 99
+tilt -139 -243 -960
+tick 99
+tilt -139 -243 -960
+tick 99
+tilt -139 -243 -960
+tick 99
+tilt -141 -242 -960
+tick 99
+tilt -145 -240 -960
+tick 99
+tilt -251 -113 -961
+tick 99
+tilt -261 -101 -960
+tick 99
+tilt -261 -101 -960
+tick 99
+tilt -261 -101 -960
+tick 99
+tilt -267 -83 -960
+tick 99
+tilt -273 -63 -960
+tick 99
+down 118 125
+tick 66
+up
+tilt -223 -169 -960
+tick 99
+tilt -223 -169 -960
+tick 99
+tilt -223 -169 -960
+tick 99
+tilt -223 -169 -960
+tick 99
+tilt -271 -11 -962
+tick 99
+tilt -267 -84 -960
+tick 99
+tilt -236 -151 -960
+tick 99
+tilt -236 -151 -960
+tick 99
+tilt -236 -151 -960
+tick 99
+tilt -236 -151 -960
+tick 99
+tilt -234 -154 -960
+tick 99
+tilt -234 -154 -960
+tick 99
+tilt -236 -151 -960
+tick 99
+tilt -234 -154 -960
+tick 99
+tilt -271 -70 -960
+tick 99
+tilt -271 -70 -960
+tick 99
+tilt -271 -70 -960
+tick 99
+tilt -271 -70 -960
+tick 99
+tilt -274 -56 -960
+tick 99
+tilt -274 -56 -960
+tick 99
+tilt 0 0 -1000
+tick 700
+down 97 20
+tick 900
+up
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tilt 67 -151 -986
+tick 99
+tilt 114 -256 -960
+tick 99
+tilt 114 -256 -960
+tick 99
+tilt 114 -256 -960
+tick 99
+tilt 127 -249 -960
+tick 99
+tilt 140 -242 -960
+tick 99
+tilt 153 -235 -960
+tick 99
+tilt 167 -225 -960
+tick 99
+tilt 179 -215 -960
+tick 99
+tilt 194 -202 -960
+tick 99
+tilt 211 -184 -960
+tick 99
+tilt 223 -170 -960
+tick 99
+tilt 278 -36 -960
+tick 99
+tilt 279 -24 -960
+tick 99
+tilt 280 -11 -960
+tick 99
+tilt 280 7 -960
+tick 99
+tilt 279 19 -960
+tick 99
+tilt 278 36 -960
+tick 99
+tilt 275 51 -960
+tick 99
+tilt 273 63 -960
+tick 99
+tilt 269 77 -960
+tick 99
+tilt 266 89 -960
+tick 99
+tilt 261 102 -960
+tick 99
+tilt 257 110 -960
+tick 99
+tilt 146 232 -962
+tick 99
+tilt 134 246 -960
+tick 99
+tilt 134 246 -960
+tick 99
+tilt 134 246 -960
+tick 99
+tilt 115 255 -960
+tick 99
+tilt 89 266 -960
+tick 99
+tilt 68 272 -960
+tick 99
+tilt 41 277 -960
+tick 99
+tilt 9 280 -960
+tick 99
+tilt -31 278 -960
+tick 99
+tilt -71 271 -960
+tick 99
+tilt -4 280 -960
+tick 99
+tilt -12 280 -960
+tick 99
+tilt -22 279 -960
+tick 99
+tilt -28 279 -960
+tick 99
+tilt -36 278 -960
+tick 99
+tilt -40 277 -960
+tick 99
+tilt -44 277 -960
+tick 99
+tilt -49 276 -960
+tick 99
+tilt 77 269 -960
+tick 99
+tilt 77 269 -960
+tick 99
+tilt 77 269 -960
+tick 99
+tilt 77 269 -960
+tick 99
+tilt 89 266 -960
+tick 99
+tilt 118 254 -960
+tick 99
+tilt 127 249 -960
+tick 99
+tilt 134 246 -960
+tick 99
+tilt 142 241 -960
+tick 99
+tilt 152 235 -960
+tick 99
+tilt 161 229 -960
+tick 99
+tilt 169 223 -960
+tick 99
+tilt 227 164 -960
+tick 99
+tilt 233 155 -960
+tick 99
+tilt 241 142 -960
+tick 99
+tilt 247 132 -960
+tick 99
+tilt 89 178 -980
+tick 99
+tilt -70 225 -972
+tick 99
+tilt -137 244 -960
+tick 99
+tilt -137 244 -960
+tick 99
+tilt -167 225 -960
+tick 99
+tilt -194 202 -960
+tick 99
+tilt -216 179 -960
+tick 99
+tilt -235 152 -960
+tick 99
+tilt -253 119 -960
+tick 99
+tilt -267 84 -960
+tick 99
+tilt -276 45 -960
+tick 99
+tilt -280 8 -960
+tick 99
+tilt -278 -30 -960
+tick 99
+tilt -272 -68 -960
+tick 99
+tilt -254 -117 -960
+tick 99
+tilt -254 -117 -960
+tick 99
+tilt -254 -117 -960
+tick 99
+tilt -254 -117 -960
+tick 99
+tilt 0 0 -1000
+down 110 108
+tick 100
+up
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tick 400
+tilt -39 -160 -986
+tick 99
+tilt -66 -272 -960
+tick 99
+tilt -66 -272 -960
+tick 99
+tilt -66 -272 -960
+tick 99
+tilt -67 -272 -960
+tick 99
+tilt -68 -272 -960
+tick 99
+tilt -68 -272 -960
+tick 99
+tilt -68 -272 -960
+tick 99
+tilt -69 -271 -960
+tick 99
+tilt -70 -271 -960
+tick 99
+tilt -66 -272 -960
+tick 99
+tilt -68 -272 -960
+tick 99
+tilt -70 -271 -960
+tick 99
+tilt -70 -271 -960
+tick 99
+tilt 65 -272 -960
+tick 99
+tilt 72 -270 -960
+tick 99
+tilt 85 -267 -960
+tick 99
+tilt 95 -263 -960
+tick 99
+tilt 106 -259 -960
+tick 99
+tilt 115 -255 -960
+tick 99
+tilt 130 -248 -960
+tick 99
+tilt 137 -244 -960
+tick 99
+tilt 243 -118 -963
+tick 99
+tilt 265 -92 -960
+tick 99
+tilt 265 -92 -960
+tick 99
+tilt 265 -92 -960
+tick 99
+tilt 271 -69 -960
+tick 99
+tilt 275 -55 -960
+tick 99
+tilt 278 -33 -960
+tick 99
+tilt 280 -7 -960
+tick 99
+tilt 279 24 -960
+tick 99
+tilt 275 53 -960
+tick 99
+tilt 268 80 -960
+tick 99
+tilt 257 112 -960
+tick 99
+tilt 268 -53 -962
+tick 99
+tilt 255 -115 -960
+tick 99
+tilt 255 -115 -960
+tick 99
+tilt 255 -115 -960
+tick 99
+tilt 255 -115 -960
+tick 99
+tilt 250 -125 -960
+tick 99
+tilt 247 -133 -960
+tick 99
+tilt 241 -142 -960
+tick 99
+tilt 234 -153 -960
+tick 99
+tilt 224 -168 -960
+tick 99
+tilt 248 -130 -960
+tick 99
+tilt 246 -134 -960
+tick 99
+tilt 244 -137 -960
+tick 99
+tilt 245 -136 -960
+tick 99
+tilt 243 -138 -960
+tick 99
+tilt 245 -136 -960
+tick 99
+tilt 244 -136 -960
+tick 99
+tilt 276 25 -961
+tick 99
+tilt 278 33 -960
+tick 99
+tilt 278 33 -960
+tick 99
+tilt 278 33 -960
+tick 99
+tilt 276 49 -960
+tick 99
+tilt 272 66 -960
+tick 99
+tilt 268 82 -960
+tick 99
+tilt 261 101 -960
+tick 99
+tilt 254 117 -960
+tick 99
+tilt 174 220 -960
+tick 99
+tilt 162 228 -960
+tick 99
+tilt 149 237 -960
+tick 99
+tilt 136 245 -960
+tick 99
+tilt 124 251 -960
+tick 99
+tilt 111 257 -960
+tick 99
+tilt 96 263 -960
+tick 99
+tilt 67 272 -960
+tick 99
+tilt 67 272 -960
+tick 99
+tilt 67 272 -960
+tick 99
+tilt 67 272 -960
+tick 99
+tilt 57 274 -960
+tick 99
+tilt 45 276 -960
+tick 99
+tilt 38 277 -960
+tick 99
+tilt 28 279 -960
+tick 99
+tilt 24 279 -960
+tick 99
+tilt 9 280 -960
+tick 99
+tilt -4 280 -960
+tick 99
+tilt -13 280 -960
+tick 99
+tilt -18 279 -960
+tick 99
+tilt -20 279 -960
+tick 99
+tilt -27 279 -960
+tick 99
+tilt -36 278 -960
+tick 99
+tilt -41 277 -960
+tick 99
+tilt -46 276 -960
+tick 99
+tilt -128 249 -960
+tick 99
+tilt -128 249 -960
+tick 99
+tilt -128 249 -960
+tick 99
+tilt -128 249 -960
+tick 99
+tilt -138 244 -960
+tick 99
+tilt -151 236 -960
+tick 99
+tilt -217 177 -960
+tick 99
+tilt -225 167 -960
+tick 99
+tilt -232 156 -960
+tick 99
+tilt -241 142 -960
+tick 99
+tilt -250 125 -960
+tick 99
+tilt -257 112 -960
+tick 99
+tilt -263 95 -960
+tick 99
+tilt -268 81 -960
+tick 99
+tilt -274 57 -960
+tick 99
+tilt -279 25 -960
+tick 99
+tilt -280 15 -960
+tick 99
+tilt -280 4 -960
+tick 99
+tilt -279 -20 -960
+tick 99
+tilt -279 -20 -960
+tick 99
+tilt -279 -20 -960
+tick 99
+tilt -279 -20 -960
+tick 99
+tilt -278 -30 -960
+tick 99
+tilt -277 -42 -960
+tick 99
+tilt -279 18 -960
+tick 99
+tilt -279 19 -960
+tick 99
+tilt -279 21 -960
+tick 99
+tilt -279 22 -960
+tick 99
+tilt -279 24 -960
+tick 99
+tilt -279 26 -960
+tick 99
+tilt -278 29 -960
+tick 99
+tilt -278 32 -960
+tick 99
+tilt -265 -91 -960
+tick 99
+tilt -265 -91 -960
+tick 99
+tilt -265 -91 -960
+tick 99
+tilt -265 -91 -960
+tick 99
+tilt -261 -103 -960
+tick 99
+tilt -254 -118 -960
+tick 99
+tilt -155 -233 -960
+tick 99
+tilt -141 -242 -960
+tick 99
+tilt -127 -250 -960
+tick 99
+tilt -112 -256 -960
+tick 99
+tilt -98 -262 -960
+tick 99
+tilt -84 -267 -960
+tick 99
+tilt -69 -271 -960
+tick 99
+tilt -46 -276 -960
+tick 99
+tilt -31 -278 -960
+tick 99
+tilt -14 -280 -960
+tick 99
+tilt 8 -280 -960
+tick 99
+tilt 35 -278 -960
+tick 99
+tilt 59 -274 -960
+tick 99
+tilt 49 -276 -960
+tick 99
+tilt 61 -273 -960
+tick 99
+tilt 70 -271 -960
+tick 99
+tilt 75 -270 -960
+tick 99
+tilt 82 -268 -960
+tick 99
+tilt 90 -265 -960
+tick 99
+tilt 116 -255 -960
+tick 99
+tilt 116 -255 -960
+tick 99
+tilt 116 -255 -960
+tick 99
+tilt 116 -255 -960
+tick 99
+tilt 118 -254 -960
+tick 99
+tilt 240 -143 -960
+tick 99
+tilt 252 -123 -960
+tick 99
+tilt 259 -106 -960
+tick 99
+tilt 269 -78 -960
+tick 99
+tilt 276 -46 -960
+tick 99
+tilt 279 -17 -960
+tick 99
+tilt 279 19 -960
+tick 99
+tilt 273 61 -960
+tick 99
+tilt 261 102 -960
+tick 99
+tilt 237 150 -960
+tick 99
+tilt 205 191 -960
+tick 99
+tilt 155 233 -960
+tick 99
+tilt 84 267 -960
+tick 99
+tilt 0 280 -960
+tick 99
+tilt -79 269 -960
+tick 99
+tilt -148 237 -960
+tick 99
+tilt -198 198 -960
+tick 99
+tilt -235 153 -960
+tick 99
+down 118 125
+tick 66
+up
+tilt -74 188 -979
+tick 99
+tilt 88 223 -971
+tick 99
+tilt 150 236 -960
+tick 99
+tilt 150 236 -960
+tick 99
+tilt 165 226 -960
+tick 99
+tilt 165 226 -960
+tick 99
+tilt 165 226 -960
+tick 99
+tilt 165 226 -960
+tick 99
+tilt 0 0 -1000
+tick 600
+down 80 12
+tick 100
+up
+tick 700
+tick 800
+down 118 35
+tick 100
+up
+tick 400
+tick 2000
+tick 1500
+tilt 200 0 -980
+tick 400
+tick 400
+tick 400
+tick 600
+tick 600
+down 80 12
+tick 500
+tick 700
+up
+tick 800
+tilt 0 0 -1000
+down 118 35
+tick 100
+up
+tick 400
+tick 1500
+tick 1200
+down 80 118
+tick 100
+up
+tick 400
+tick 800
+tick 800
