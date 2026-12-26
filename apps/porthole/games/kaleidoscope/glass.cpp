@@ -250,8 +250,8 @@ void layFull(const Run& r, int lo, int hi) {
   float b = 0.25f * (hx + hy) + 0.0525f, sq = b * b + 0.9775f * (hx * hx + hy * hy - 0.0025f);
   float dsq = 2 * (b * db + 0.9775f * (hx * q.c - hy * q.s)) + bend;
   for (; to < end; to++, b += db, sq += dsq, dsq += 2 * bend) {
-    const int d = (int)((nearRoot(sq) - b) * (DEPTHS / 0.9775f)) + q.soft;
-    lay(*to, q.lay[d < 0 ? 0 : d > DEPTHS ? DEPTHS : d]);
+    const int d = (int)((nearRoot(sq) - b) * (DEPTHS / 0.9775f));
+    lay(*to, q.lay[std::min((d < 0 ? 0 : d) + q.soft, DEPTHS)]);
   }
 }
 // How far along a row a circle reaches either side of its middle: r2 its radius squared, in sizes.
