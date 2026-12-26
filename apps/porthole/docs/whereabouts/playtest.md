@@ -243,9 +243,18 @@ middle, none of the 32 places has land under it. Close up, a country bigger than
 
 A fresh player of 9, with every tap about 2 mm off, played ten riddles and found all ten. The key was never hit by
 accident. Halfway through one riddle the player forgot it, guessed that "Clue" would bring it back, and it did.
-Left for later: a tap up to 15 px below the back arrow leaves the round, and a tap that just misses a key counts as a guess.
+A tap that just missed a key counted as a guess. Now it does nothing within 15 px of a round key, unless the place asked
+for is right there. A tap up to 15 px below the back arrow leaves the round, as it does in every game.
 
-Left for later: a hurried second tap on "Next" can answer the flag question behind it, or skip a clue; dragging along
+A slow second press on "Next" could answer the flag question behind it. Now a page takes no answer in its first 0.7 s. A
+first version guarded only the place where "Next" had been and started its wait again with each tap: a player of 7, who
+presses everything twice, could tap the right flag for seconds and get nothing.
+
+The same player played the second version: ten double presses on "Next", 510 to 650 ms apart, over two rounds, and none
+picked a flag or a place. Just beside the straight sides of a key nothing happened, or the place asked for there counted.
+
+Left for later: a key takes a tap in the corners of its square, just outside its round edge; a double press on "Next
+clue" skips a clue; dragging along
 the arrow is slow close up, and nothing says that the minus key helps.
 
 ## A page behind every fact

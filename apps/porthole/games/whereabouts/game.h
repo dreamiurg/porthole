@@ -40,7 +40,7 @@ class Game final : public App {
   void show(Screen s);
   void spin(uint32_t ms);
   void goBack();
-  bool back();                       // the sign at the top: true when it was tapped
+  bool back(uint32_t ms);            // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
   void say(const char* text);
@@ -63,6 +63,8 @@ class Game final : public App {
   void guide();                      // after a first miss, while the globe is turned
   bool onButton() const;
   bool pulling() const { return in_.down && !onButton() && globe_.dragged(); }   // a finger turns the globe right now
+  bool besideKey() const;
+  bool hurried() const;
   bool meant() const;
   bool onWords() const;
   void again();                      // a stamp in the passport, its place on the globe; and the page behind a fact
