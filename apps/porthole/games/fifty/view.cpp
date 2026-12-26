@@ -76,10 +76,11 @@ Box ask(const char* text) {
   return b;
 }
 
-Box hint(const char* text) {
+Box hint(const char* text, int bottom) {
   constexpr int MOST = 268;   // "That is New Hampshire." on one line
   const int w = std::min(MOST, font::textWidth(FONT24, text)), h = font::textHeight(FONT24, text, w + 1, TIGHT);
-  const int half = w / 2 + 18, bottom = 240 + reach(2 * half);
+  const int half = w / 2 + 18;
+  if (!bottom) bottom = 240 + reach(2 * half);
   const Box b = {240 - half, bottom - h - 6, 240 + half, bottom};
   board(b, TELLS);
   words(text, 240, midY(b), w + 1, INK);

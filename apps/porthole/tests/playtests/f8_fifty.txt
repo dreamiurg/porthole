@@ -117,7 +117,15 @@ tap 80 80
 wait 700
 wait 2300
 expect-screen fifty_fact
-tap 80 12
+# leaving a round takes a hold; a tap on the arrow, or just under it, only says so
+tap 80 22
+wait 300
+expect-screen fifty_fact
+ui-check fifty_leave_fact
+snap fifty_leave_fact
+down 80 12
+wait 800
+up
 wait 1600
 expect-screen fifty_menu
 tap 111 58
@@ -128,7 +136,14 @@ tap 80 122
 wait 1200
 ui-check fifty_shape2
 snap fifty_shape2
-tap 80 12
+tap 80 22
+wait 300
+expect-screen fifty_hunt
+ui-check fifty_leave_shape
+snap fifty_leave_shape
+down 80 12
+wait 800
+up
 wait 1600
 tap 111 111
 wait 800

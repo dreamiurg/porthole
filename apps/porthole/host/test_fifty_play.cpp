@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <memory>
+#include <string>
 #include <vector>
 #include "font.h"
 #include "games/fifty/game.h"
@@ -57,7 +58,12 @@ struct Kid {
     for (int i = 0; i < 10; i++) touch(80 + dx, 85 + dy);
     lift(80 + dx, 85 + dy); wait(400); whole();
   }
-  void back() { tap(ui::SIGN_CX, ui::SIGN_CY); wait(1600); }
+  bool inRound() const { return at("fifty_hunt") || at("fifty_found") || at("fifty_clues") || at("fifty_fact") || at("fifty_road"); }
+  void back() {
+    if (inRound()) { for (int i = 0; i < 20; i++) touch(ui::SIGN_CX, ui::SIGN_CY); lift(ui::SIGN_CX, ui::SIGN_CY); wait(200); }
+    else tap(ui::SIGN_CX, ui::SIGN_CY);
+    wait(1600);
+  }
   bool at(const char* s) const { return !strcmp(g.screenName(), s); }
   void whole() {
     frame();
@@ -383,7 +389,8 @@ static void opening(Kid& k) {   // a touch while the whole country shows
     k.back(); k.wait(1000);
     k.tap(view::MENU[0]); k.wait(after);
     k.touch(ui::SIGN_CX, ui::SIGN_CY); k.lift(ui::SIGN_CX, ui::SIGN_CY); k.wait(2500);
-    CHECK(k.at("fifty_menu") && k.g.globe().now().zoom < 3);   // home, on the whole country again
+    CHECK(k.at("fifty_hunt") && !k.r().misses());   // a tap on the sign leaves nothing
+    k.back(); CHECK(k.at("fifty_menu") && k.g.globe().now().zoom < 3);   // a hold does, to the whole country again
     k.start(0);
   }
   k.g.leave();
@@ -457,9 +464,95 @@ static void offButtons(Kid& k) {   // a drag along a button of the menu starts n
   k.g.leave();
 }
 
+static uint32_t rows(const Kid& k, int y0, int y1) {   // what stands there, in both of the panel's buffers
+  uint32_t sum = 0;
+  for (const auto& b : k.buffers) for (int y = y0; y < y1; y++) for (int x = 150; x < 330; x++) sum = sum * 31 + b[y * gfx565::W + x];
+  return sum;
+}
+
+static void toScreen(Kid& k, int which) {   // a question of each way, a clue card, a trip, and both kinds of fact card
+  k.with(packBits(0) | packBits(1));
+  k.start(which == 5 ? 0 : which);
+  if (which == 2) CHECK(k.at("fifty_clues"));
+  if (which == 5) { k.answer(); k.wait(2800); CHECK(k.at("fifty_fact")); }
+}
+
+static void holdToLeave(Kid& k) {   // a tap on the sign or just under it keeps the round or the trip, and says how to leave
+  for (int which : {0, 1, 2, 3, 5}) for (int y : {ui::SIGN_CY, ui::SIGN_CY + ui::SIGN_HIT_R}) {
+    toScreen(k, which);
+    k.wait(5000); k.whole();
+    const char* on = k.g.screenName();
+    const float lon = k.g.globe().earth().lon();
+    const uint32_t all = rows(k, 72, 460), text = rows(k, 130, which == 2 ? 384 : 460);
+    for (int n = 0; n < 2; n++) {
+      k.tap(ui::SIGN_CX, y);
+      CHECK(k.at(on) && k.g.globe().earth().lon() == lon && rows(k, 72, 460) != all);
+      if (which == 2 || which == 5) CHECK(rows(k, 130, which == 2 ? 384 : 460) == text);   // clear of the words and the buttons
+      if (!n) k.shot((std::string("leave_") + char('0' + which)).c_str());
+      k.wait(4000); k.whole();
+      CHECK(rows(k, 72, 460) == all);   // and the game's own words are back
+    }
+    if (k.g.round()) CHECK(!k.r().misses());
+    k.back(); CHECK(k.at("fifty_menu") && !k.g.wantsHome());
+    k.g.leave();
+  }
+}
+
+static void hintComesBack(Kid& k) {   // the advice after a miss is not lost under "Hold to leave"
+  k.with(0); k.start(0);
+  miss(k); miss(k);
+  k.wait(1000); k.whole();
+  const uint32_t said = rows(k, 330, 440);
+  k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(rows(k, 330, 440) != said);
+  k.wait(3700); k.whole(); CHECK(rows(k, 330, 440) == said && k.r().misses() == 2);
+  k.tap(ui::SIGN_CX, ui::SIGN_CY);
+  const auto s = k.spot(k.r().now().state);
+  k.tap(s.x / 3, s.y / 3); k.wait(900);
+  CHECK(!k.at("fifty_hunt"));   // the next answer counts at once
+  k.g.leave();
+}
+
+static void holdAnyTime(Kid& k) {   // from the found state on, whenever it begins, one hold is enough
+  for (int start = 0; start <= 2000; start += 160) {
+    k.with(0); k.start(0); k.look();
+    const auto s = k.spot(k.r().now().state);
+    k.tap(s.x / 3, s.y / 3);
+    CHECK(k.at("fifty_found"));
+    k.tap(ui::SIGN_CX, ui::SIGN_CY); CHECK(k.inRound());
+    k.wait(start);
+    for (int i = 0; i < 18; i++) k.touch(ui::SIGN_CX, ui::SIGN_CY);
+    CHECK(k.at("fifty_menu"));
+    k.lift(ui::SIGN_CX, ui::SIGN_CY); k.wait(600); CHECK(k.at("fifty_menu") && !k.g.wantsHome());
+    k.g.leave();
+  }
+}
+
+static void pressTwice(Kid& k) {   // a slow second press on the button that brought a page up does nothing there
+  auto twice = [&k](const canvas::Box& b, int pause) {
+    const int x = (b.x0 + b.x1) / 6, y = (b.y0 + b.y1) / 6;
+    k.touch(x, y); k.lift(x, y); k.wait(pause); k.touch(x, y); k.lift(x, y); k.wait(200);
+  };
+  for (int pause : {200, 440, 520, 600}) for (int mode = 0; mode < 3; mode++) {
+    k.with(packBits(0) | packBits(1)); k.now++; k.tap(view::MENU[mode]); k.wait(3500);
+    for (int i = 0; i < STOPS; i++) {
+      k.answer(); k.wait(2800); CHECK(k.at("fifty_fact"));
+      twice(view::NEXT, pause);
+      if (i + 1 < STOPS) { CHECK(k.r().at() == i + 1 && !k.r().misses() && k.r().clues() == 1); k.wait(1500); CHECK(!k.r().misses()); }
+    }
+    CHECK(k.at("fifty_done"));
+    k.wait(900);
+    twice(view::AGAIN, pause);
+    CHECK(k.at(mode == 2 ? "fifty_clues" : "fifty_hunt") && k.r().clues() == 1);
+    k.g.leave();
+  }
+  k.with(0); k.tap(view::MENU[2]); k.wait(900);
+  for (int n : {2, 3}) { twice(view::LEFT, 560); k.wait(900); CHECK(k.r().clues() == n); }
+  k.g.leave();
+}
+
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k);
+  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); hintComesBack(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }

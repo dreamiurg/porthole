@@ -44,7 +44,11 @@ class Game final : public App {
   bool turns() const;
   void cheer();
   void goBack();
-  bool back();                       // the sign at the top: true when it was tapped
+  bool inRound() const { return screen_ == Screen::HUNT || screen_ == Screen::CLUES || screen_ == Screen::FOUND || screen_ == Screen::FACT || screen_ == Screen::ROAD; }   // or on a trip: a step back from here leaves it
+  bool back(uint32_t ms, const Input& raw);   // the sign at the top: true when it takes a step back
+  bool holds(bool on, uint32_t ms);
+  void tellHow(uint32_t at);
+  const char* words() const;         // at the foot of the glass
   void go(const earth::View& to);    // a long way by a look at the whole country
   void begin(Mode mode);
   void open();                       // on the whole country, for a moment
@@ -62,6 +66,7 @@ class Game final : public App {
   void alone();
   bool led() const;
   bool onButton() const;
+  bool hurried() const;
   bool meant() const;
   bool onWords() const;
   int nearTap(Near* near) const;
@@ -101,7 +106,7 @@ class Game final : public App {
   void drawCapital();                // Washington, D.C.
   void light(uint8_t* lit) const;
   void lightQuestion(uint8_t* lit) const;
-  int two(const canvas::Box& a, const canvas::Box& b) const;
+  int two(const canvas::Box& a, const canvas::Box& b, bool (*test)(const Input&, const canvas::Box&)) const;
   Plate kept(Plate p) const;
   view::Spot spot(int state) const { return globe_.earth().spot(LANDS[state].lon, LANDS[state].lat); }
 
@@ -113,6 +118,7 @@ class Game final : public App {
   Save save_ = {};
   Input in_;
   ui::FreshGate gate_;
+  ui::Hold hold_;                    // of the sign, in a round or on a trip
   Plate plates_[STOPS] = {};
   view::Bench bench_;
   uint8_t way_[64] = {};             // the last states driven through, the car's at the end
@@ -122,7 +128,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the states of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, saidAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, saidAt_ = 0, leaveAt_ = 0, turnedAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   int soon_ = 0;                     // of this round's states, found with the first or second tap
   int page_ = 0, state_ = 0, missing_ = -1, clue_ = 1;
