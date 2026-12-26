@@ -1,0 +1,149 @@
+reset
+profile Mila 7
+wait 1000
+snap m01
+tap 42 36
+wait 3000
+snap m02
+tap 79 93
+wait 1500
+snap m03
+tap 79 93
+wait 1500
+snap m04
+tap 79 93
+wait 1500
+snap m05
+wait 2000
+snap m06
+tap 123 29
+wait 700
+snap m07
+tap 119 125
+wait 2500
+snap m08
+wait 3000
+snap m09
+wait 4000
+snap m10
+tap 32 90
+wait 2500
+snap m11
+wait 3000
+snap m12
+tap 80 100
+wait 2500
+snap m13
+wait 3000
+snap m14
+tap 92 130
+wait 1500
+snap m15
+wait 1500
+snap m16
+tap 80 62
+wait 1500
+snap m17
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+snap m18
+tap 80 132
+wait 1500
+snap m19
+wait 8000
+snap m20
+tap 120 129
+wait 9000
+snap m21
+tap 120 129
+wait 9000
+snap m22
+tap 120 129
+wait 9000
+snap m23
+tap 120 129
+wait 9000
+snap m24
+tap 120 129
+wait 9000
+snap m25
+tap 120 129
+wait 9000
+snap m26
+tap 120 129
+wait 3000
+snap m27
+wait 6000
+snap m28
+tap 66 93
+wait 600
+snap m29
+wait 2500
+snap m30
+wait 4000
+snap m31
+tap 80 110
+wait 1500
+snap m32
+wait 1500
+tap 80 110
+wait 1000
+snap m33
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+tap 134 60
+wait 700
+snap m40
+tap 80 132
+wait 9000
+snap m41
+tap 120 129
+wait 9000
+snap m42
+tap 120 129
+wait 9000
+snap m43
+tap 120 129
+wait 9000
+snap m44
+tap 120 129
+wait 9000
+snap m45
+tap 120 129
+wait 9000
+snap m46
+tap 120 129
+wait 9000
+snap m47
+tap 120 129
+wait 9000
+snap m48
+tap 120 129
+wait 9000
+snap m49
+tap 120 129
+wait 9000
+snap m50
+tap 66 80
+wait 2500
+snap m51
+tap 80 110
+wait 2000
+snap m52
+tap 80 110
+wait 1500
+snap m53
