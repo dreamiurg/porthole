@@ -173,14 +173,24 @@ void band(const Question& q, const Round& r, int down, const char* title) {
   }
 }
 
-void factCard(const Stamp& s, const Label& next, bool down) {
+void factCard(const Stamp& s, const char* next, int down) {
   const char* text = PLACES[s.place].facts[s.fact];
   const int top = CARD_TOP + FACT_LINES * 24 - font::textHeight(FONT24, text, 350, 2);   // a long fact pushes the card up
   sheet(top);
   stamp(s.place, 240, top - 14, FLAG_W, s.gold);
   heading(s.place, top + 66);
   paragraph(text, 240, top + 84, 350, NAVY);
-  button(next, NEXT, down);
+  button({"More", CREAM}, BEFORE, down == 0);
+  button({next, SUN}, ONWARD, down == 1);
+}
+
+void morePage(int place, int fact, bool down) {
+  const char* text = PLACES[place].more[fact];
+  lay({0, 0, 480, 480});
+  gfx565::rect(0, 0, 480, 480, CREAM);
+  heading(place, 96);
+  paragraph(text, 240, MORE_Y - font::textHeight(FONT24, text, MORE_W, 2) / 2, MORE_W, NAVY);
+  button({"Back", SUN}, NEXT, down);
 }
 
 void clueCard(const Question& q, int clue, int down) {

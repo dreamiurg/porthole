@@ -192,7 +192,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   switch (screen_) {
     case Screen::MENU: menu(); return;
     case Screen::COVER: case Screen::PAGE: turnPage(); return;
-    case Screen::PLACE: again(); return;
+    case Screen::PLACE: case Screen::MORE: again(); return;
     case Screen::HOWTO: howTo(); return;
     case Screen::HUNT: hunt(); return;
     case Screen::CLUES: clues(); return;
@@ -205,6 +205,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
 void Game::goBack() {   // a round left halfway keeps the stamps it gave
   if (screen_ == Screen::MENU || screen_ == Screen::HOWTO) home_ = true;
   else if (screen_ == Screen::PLACE) show(Screen::PAGE);
+  else if (screen_ == Screen::MORE) show(card_);
   else {
     if (globe_.earth().zoom() > 1) globe_.zoom(1);
     show(Screen::MENU);
@@ -461,8 +462,15 @@ void Game::found() {
   show(Screen::FOUND);
 }
 
+void Game::more(const Stamp& s) {
+  card_ = screen_;
+  place_ = s.place; fact_ = s.fact;
+  show(Screen::MORE);
+}
+
 void Game::fact() {
-  if (!tapped(in_, view::NEXT)) return;
+  if (tapped(in_, view::BEFORE)) { more(kept(round_->at())); return; }
+  if (!tapped(in_, view::ONWARD)) return;
   round_->next();
   if (!round_->over()) { ask(); return; }
   round_->finish(save_);
@@ -520,7 +528,9 @@ void Game::openStamp() {
 }
 
 void Game::again() {
-  if (!tapped(in_, view::NEXT)) return;
+  if (screen_ == Screen::MORE) { if (tapped(in_, view::NEXT)) show(card_); return; }
+  if (tapped(in_, view::BEFORE)) { more({(uint8_t)place_, fact_}); return; }
+  if (!tapped(in_, view::ONWARD)) return;
   fact_ = !fact_;
   stale_ = 2;
 }
@@ -652,7 +662,7 @@ void Game::drawPlay() {
     case Screen::HUNT: drawHunt(); break;
     case Screen::CLUES: view::clueCard(round_->now(), clue_, two(view::LEFT, view::RIGHT)); break;
     case Screen::FOUND: view::pill(said_, view::SUN, view::FOOT, view::WORDS_W); break;
-    case Screen::FACT: view::factCard(kept(round_->at()), {"Next", view::SUN}, pressed(in_, view::NEXT)); break;
+    case Screen::FACT: view::factCard(kept(round_->at()), "Next", two(view::BEFORE, view::ONWARD)); break;
     default: {
       Stamp stamps[STOPS];
       for (int i = 0; i < STOPS; i++) stamps[i] = kept(i);
@@ -669,7 +679,8 @@ void Game::drawBook() {
       view::bookPage(save_, page_);
       view::pages(page_ + 1 < view::BOOK_PAGES, two(view::BEFORE, view::ONWARD));
       break;
-    default: view::factCard({(uint8_t)place_, fact_, false, has(save_.gold, place_), false}, {"More", view::SUN}, pressed(in_, view::NEXT)); break;
+    case Screen::MORE: view::morePage(place_, fact_, pressed(in_, view::NEXT)); break;
+    default: view::factCard({(uint8_t)place_, fact_, false, has(save_.gold, place_), false}, fact_ ? "Fact 1" : "Fact 2", two(view::BEFORE, view::ONWARD)); break;
   }
 }
 
@@ -682,7 +693,7 @@ void Game::render() {
 }
 
 const char* Game::screenName() const {
-  static const char* const N[] = {"where_menu", "where_howto", "where_hunt", "where_clues", "where_found", "where_fact", "where_done", "where_cover", "where_page", "where_place"};
+  static const char* const N[] = {"where_menu", "where_howto", "where_hunt", "where_clues", "where_found", "where_fact", "where_done", "where_cover", "where_page", "where_place", "where_more"};
   return N[(int)screen_];
 }
 void Game::debugPrint() {

@@ -81,7 +81,7 @@ struct Kid {
       CHECK(at("where_found") || at("where_fact"));
       wait(1300); whole();
       CHECK(at("where_fact") && has(kept.found, r().now().place));
-      tap(view::NEXT);
+      tap(view::ONWARD);
       wait(600);
     }
     CHECK(at("where_done"));
@@ -222,7 +222,7 @@ static void key(Kid& k) {   // in and out whenever the kid likes, round the midd
   }
   k.tap(80, 80); k.wait(1400);
   CHECK(k.at("where_fact") && k.kept.gold);
-  k.tap(view::NEXT); k.wait(1000);
+  k.tap(view::ONWARD); k.wait(1000);
   CHECK(e.zoom() == 1 && !k.r().zoomed());   // the next question starts with the whole globe
   k.touch(30, 80); for (int i = 1; i < 6; i++) k.touch(30 + i * 12, 80);
   k.lift(90, 80); k.wait(80);
@@ -577,12 +577,12 @@ static void halfway(Kid& k) {   // a trip left after a stop goes on from the nex
   k.enter();
   k.tap(view::MENU[3]); k.wait(1500);
   const uint64_t places = k.r().places();
-  k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900);
+  k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900);
   CHECK(k.r().at() == 1);
   k.back(); k.g.leave(); k.enter();
   k.tap(view::MENU[3]); k.wait(1500); k.whole();
   CHECK(k.r().at() == 1 && k.r().places() == places);
-  while (!k.at("where_done")) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  while (!k.at("where_done")) { k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900); }
   k.wait(12000);
   const uint32_t over = words(k, 97);   // "What a trip!", also over a globe the kid turns
   for (int i = 0; i < 4; i++) k.touch(60 + i * 12, 80);
@@ -617,7 +617,7 @@ static void reading(Kid& k) {   // a long read of a clue is no idling, a trip go
   CHECK(!k.r().zoomed());
   k.back();
   k.tap(view::MENU[3]); k.wait(1500);
-  for (int i = 0; i < 3; i++) { k.answer(); k.wait(1500); k.tap(view::NEXT); k.wait(900); }
+  for (int i = 0; i < 3; i++) { k.answer(); k.wait(1500); k.tap(view::ONWARD); k.wait(900); }
   CHECK(k.r().now().way == Way::FLAG_IN_BAND);
   k.wait(5000);
   const uint32_t asks = words(k, 322);
@@ -662,6 +662,8 @@ static void book(Kid& k) {
     for (int i = 0; i < view::BOOK_PAGE; i++) {
       k.tap(view::slot(i)); k.wait(600);
       CHECK(k.at("where_place"));
+      k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
+      k.tap(view::NEXT); k.wait(600); CHECK(k.at("where_place"));
       k.back(); CHECK(k.at("where_page"));
     }
   }
@@ -673,6 +675,28 @@ static void book(Kid& k) {
 
 static void facts() {   // the longest of them ends above the button
   for (const Place& p : PLACES) for (const char* f : p.facts) CHECK(font::textHeight(FONT24, f, 350, 2) <= 3 * 30);
+  // a page: clear of the name and the button, its corners 12 px inside the glass
+  const int most = 2 * std::min(view::MORE_Y - 118, view::NEXT.y0 - 8 - view::MORE_Y);
+  for (const Place& p : PLACES) for (const char* m : p.more) {
+    const int h = font::textHeight(FONT24, m, view::MORE_W, 2);
+    CHECK(h <= most && hypotf(view::MORE_W / 2.f, h / 2.f + 240 - view::MORE_Y) <= 228 && hypotf(view::MORE_W / 2.f, h / 2.f + view::MORE_Y - 240) <= 228);
+  }
+}
+
+static void readOn(Kid& k) {   // the page behind a fact: there and back, by the button and by the sign, and the round goes on
+  k.enter(); k.tap(view::MENU[0]); k.wait(1500); k.answer(); k.wait(1500);
+  const int at = k.r().at();
+  const Save before = k.kept;
+  for (int way = 0; way < 2; way++) {
+    CHECK(k.at("where_fact"));
+    k.tap(view::BEFORE); k.wait(600); CHECK(k.at("where_more"));
+    if (way) k.back(); else k.tap(view::NEXT);
+    k.wait(600);
+  }
+  CHECK(k.at("where_fact") && k.r().at() == at && !memcmp(&before, &k.kept, sizeof before));
+  k.tap(view::ONWARD); k.wait(900); CHECK(k.r().at() == at + 1 && !k.at("where_fact"));
+  k.back(); CHECK(k.at("where_menu"));
+  k.g.leave();
 }
 
 static void inView() {   // the three countries of a flag question: on the glass, clear of the flag, the sign and the words
@@ -728,7 +752,7 @@ static void clearOfClue(Kid& k) {   // the place asked, in the middle: none of i
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k); clearOfClue(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); readOn(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); wrongCloseUp(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k); clearOfClue(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

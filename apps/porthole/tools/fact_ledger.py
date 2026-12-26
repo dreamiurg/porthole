@@ -15,8 +15,8 @@ def source_problems(p):
             yield f"not a source: {url}"
 
 
-def text_problems(text):
-    if len(text.split()) > WORDS:
-        yield f"over {WORDS} words: {text}"
+def text_problems(text, least=1, most=WORDS):
+    if not least <= len(text.split()) <= most:
+        yield f"not {least} to {most} words: {text}"
     if not text.isascii() or not re.fullmatch(r"[A-Z].*[.!]", text):
         yield f"plain letters and whole sentences only: {text}"

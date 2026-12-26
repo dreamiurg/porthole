@@ -51,11 +51,13 @@ constexpr int WORDS_W = 270;                             // of the words at the 
 constexpr canvas::Box WHOSE = {144, 75, 336, 147};   // the card with the question's flag
 constexpr int FACT_LINES = 2;                           // on a card this high; a third pushes it up
 constexpr int CARD_TOP = 248;
+constexpr int MORE_W = 376, MORE_Y = 244;               // of the page behind a fact: its lines, and their middle
 void key(bool out, bool down);                            // a magnifier, + or -
 void clueKey(bool down);
 void whoseFlag(int place);                                // the question's flag under the sign
 void band(const Question& q, const Round& r, int down, const char* title);   // three flags at the bottom
-void factCard(const Stamp& s, const Label& next, bool down);
+void factCard(const Stamp& s, const char* next, int down);   // down: 0 more, 1 next, -1 none
+void morePage(int place, int fact, bool down);              // the whole glass is the page
 void clueCard(const Question& q, int clue, int down);    // down: 0 next clue, 1 I know, -1 none
 
 constexpr int BOOK_PAGE = 8, BOOK_PAGES = (N_PLACES + BOOK_PAGE - 1) / BOOK_PAGE;

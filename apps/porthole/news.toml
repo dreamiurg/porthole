@@ -281,3 +281,9 @@ date = "2026-12-26"
 game = "whereabouts"
 size = "big"
 text = "Zoom in on the globe!"
+
+[[news]]
+date = "2026-12-26"
+game = "whereabouts"
+size = "big"
+text = "Tap More to read on!"
