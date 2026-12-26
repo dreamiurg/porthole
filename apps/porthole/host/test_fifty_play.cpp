@@ -518,6 +518,25 @@ static void questionComesBack(Kid& k) {   // a touch anywhere else brings the qu
   k.g.leave();
 }
 
+static void pokeTheWords(Kid& k) {   // a tap on "Hold to leave" is no answer and no button, even if they run out under the finger
+  for (int mode : {0, 1, 2, 3}) for (int x : {52, 80, 108}) for (int late : {80, 1640}) {
+    k.with(packBits(0) | packBits(1)); k.tap(view::MENU[mode]); k.wait(3500);
+    if (mode == 2) { k.tap(view::RIGHT); k.wait(3500); }
+    if (mode == 0) {   // the state asked right under them
+      const auto s = k.spot(k.r().now().state);
+      for (int i = 0; i < 6; i++) k.drag((x * 3 - s.x) / 18, (96 - s.y) / 18);
+    }
+    const std::string page = k.g.screenName();
+    const int misses = mode == 3 ? k.t().crossed() : k.r().misses();
+    k.tap(ui::SIGN_CX, ui::SIGN_CY); k.wait(late);
+    for (int i = 0; i < 6; i++) k.touch(x, 32);
+    k.lift(x, 32); k.wait(900);
+    CHECK(k.at(page.c_str()) && (mode == 3 ? k.t().crossed() : k.r().misses()) == misses);
+    if (mode < 3) CHECK(!k.r().zoomed());
+    k.g.leave();
+  }
+}
+
 static void holdAnyTime(Kid& k) {   // from the found state on, whenever it begins, one hold is enough
   for (int start = 0; start <= 2000; start += 160) {
     k.with(0); k.start(0); k.look();
@@ -574,7 +593,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }

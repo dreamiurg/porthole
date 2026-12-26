@@ -113,7 +113,7 @@ void Game::show(Screen s) {
 
 bool Game::back(uint32_t ms, const Input& raw) {
   const bool onSign = ui::pressingSign(in_);
-  if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
+  if (in_.pressed) { signTouch_ = onSign || (leaveAt_ && began(in_, how_, 12)); pressedAt_ = ms; }   // nor is a finger on how to leave for what it hides
   const bool tap = signTouch_ && ui::onSign(in_) && !hurried();
   const bool held = holds(ui::pressingSign(raw), ms);   // the finger itself: a screen that comes up under it does not start the wait again
   if (!inRound()) return tap;
@@ -286,7 +286,7 @@ void Game::hunt() {
   if (isShape(q.way)) comeBack();
   if (q.way == Way::SHAPE_IN_BAND) { pickShape(); return; }
   help();
-  if (q.way == Way::MYSTERY && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
+  if (q.way == Way::MYSTERY && !signTouch_ && tapped(in_, view::CLUE_AGAIN)) { show(Screen::CLUES); return; }
   if (zoomsOut(round_->zoomed())) {
     round_->zoomOut();
     zoomOut();
@@ -706,7 +706,7 @@ void Game::draw() {
   ground::show(nullptr);
   if (mapped()) drawMap();
   drawScreen();
-  if (leaveAt_) view::leave();
+  if (leaveAt_) how_ = view::leave();
   ui::sign565(screen_ != Screen::MENU && screen_ != Screen::HOWTO, ui::pressingSign(in_), inRound() ? hold_.ring() : 0);
   ground::mark(240 - 48, 0, 96, 90);
 }

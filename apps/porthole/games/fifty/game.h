@@ -132,7 +132,7 @@ class Game final : public App {
   int soon_ = 0;                     // of this round's states, found with the first or second tap
   int page_ = 0, state_ = 0, missing_ = -1, clue_ = 1;
   uint8_t fact_ = 0;
-  canvas::Box asked_ = {}, told_ = {}, arrow_ = {};   // what lies on the map: a tap on it is no pick
+  canvas::Box asked_ = {}, told_ = {}, arrow_ = {}, how_ = {};   // what lies on the map: a tap on it is no pick
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
   bool dirty_ = false, home_ = false, opening_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
