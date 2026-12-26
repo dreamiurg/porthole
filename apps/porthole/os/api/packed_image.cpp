@@ -102,12 +102,11 @@ bool inflateImage(const Image& image, ImageSink& sink, bool* outOfMemory) {
   inflateEnd(&stream);
   return status == Z_MEM_ERROR ? noMemory(outOfMemory) : complete;
 }
-bool inflateWhole(const Image& image, uint8_t* out, bool* outOfMemory) {
-  const uLong bytes = image.width * image.height * 2;
-  uLong input = image.byteCount, output = bytes;
-  const int status = uncompress2(out, &output, image.data, &input);
+bool inflateWhole(const Packed& packed, uint8_t* out, bool* outOfMemory) {
+  uLong input = packed.byteCount, output = packed.size;
+  const int status = uncompress2(out, &output, packed.data, &input);
   if (status == Z_MEM_ERROR) return noMemory(outOfMemory);
-  return status == Z_OK && input == image.byteCount && output == bytes;
+  return status == Z_OK && input == packed.byteCount && output == packed.size;
 }
 #else
 static std::unique_ptr<tinfl_decompressor> decoder;
@@ -130,17 +129,15 @@ bool inflateImage(const Image& image, ImageSink& sink, bool* outOfMemory) {
     if (status == TINFL_STATUS_NEEDS_MORE_INPUT && input == image.byteCount) return false;
   }
 }
-// Straight into the image, which is its own dictionary. Nothing shared, so each core can unpack one.
-bool inflateWhole(const Image& image, uint8_t* out, bool* outOfMemory) {
-  static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the stream is little-endian RGB565");
+// Straight into the output, which is its own dictionary. Nothing shared, so each core can unpack one.
+bool inflateWhole(const Packed& packed, uint8_t* out, bool* outOfMemory) {
   std::unique_ptr<tinfl_decompressor> state(new (std::nothrow) tinfl_decompressor);
   if (!state) return noMemory(outOfMemory);
   tinfl_init(state.get());
-  const size_t bytes = image.width * image.height * 2;
-  size_t input = image.byteCount, output = bytes;
-  const tinfl_status status = tinfl_decompress(state.get(), image.data, &input, out, out, &output,
+  size_t input = packed.byteCount, output = packed.size;
+  const tinfl_status status = tinfl_decompress(state.get(), packed.data, &input, out, out, &output,
     TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
-  return status == TINFL_STATUS_DONE && input == image.byteCount && output == bytes;
+  return status == TINFL_STATUS_DONE && input == packed.byteCount && output == packed.size;
 }
 #endif
 }  // namespace
@@ -163,6 +160,19 @@ bool decode(const Image& image, uint16_t* out, bool* outOfMemory) {
   if (outOfMemory) *outOfMemory = false;
   if (!out || !image.data || !image.byteCount || image.byteCount > 2000000) return false;
   if (!image.width || !image.height || image.width > gfx565::W || image.height > gfx565::H) return false;
-  return inflateWhole(image, reinterpret_cast<uint8_t*>(out), outOfMemory);
+  static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the stream is little-endian RGB565");
+  return inflateWhole({image.data, image.byteCount, (uint32_t)image.width * image.height * 2}, reinterpret_cast<uint8_t*>(out), outOfMemory);
+}
+
+bool unpack(const Packed& packed, uint8_t* out) {
+  return out && packed.data && packed.byteCount && packed.size && inflateWhole(packed, out, nullptr);
+}
+
+const uint8_t* Kept::get(const Packed& packed) {
+  if (packed.data == of_) return bytes_.get();
+  of_ = packed.data;
+  bytes_.reset(new (std::nothrow) uint8_t[packed.size]);
+  if (!unpack(packed, bytes_.get())) bytes_.reset();
+  return bytes_.get();
 }
 }  // namespace packed565

@@ -3,8 +3,8 @@
 
 Pillow quantizes each 240px scene independently to 64 colors. Six-bit pixels
 retain anime environmental detail without consuming an OTA slot. Dolls have
-transparent index 63 and a separately packed 3-bit semantic material layer.
-No runtime allocation, filesystem, decompressor or external service is needed.
+transparent index 63 and a separate semantic material layer. Each picture is
+zlib-packed, one byte a pixel; art.cpp unpacks it at its first draw.
 Normal generation reads the source-verified conversion cache and is independent
 of Pillow/FreeType changes. --convert-source rebuilds it using Pillow==12.3.0.
 """
@@ -57,6 +57,12 @@ def pack(values, bits):
     if held:
         result.append((accumulator << (8 - held)) & 255)
     return result
+
+
+def packed(name, values):
+    """A picture as a zlib stream, and the packed565::Packed that names it."""
+    data = zlib.compress(bytes(values), 9)
+    return array("uint8_t", name, data), f"{{{name},{len(data)},{len(values)}}}", len(data)
 
 
 def rgb565(color):
@@ -137,14 +143,14 @@ def scene_sprites():
 
 
 def sprite_output(records):
-    lines, size = [], 0
+    lines, rows, size = [], [], 0
     for i, record in enumerate(records):
-        pixels = pack(record["pixels"], 6)
-        lines += [array("uint8_t", f"WORLD_PIX_{i}", pixels), array("uint16_t", f"WORLD_PAL_{i}", [rgb565(c) for c in record["palette"]])]
-        size += len(pixels) + 128
-    lines += ["struct WorldSprite { const uint8_t* pixels; const uint16_t* palette; int w; int h; };", "static const WorldSprite WORLD_SPRITES[] = {"]
-    lines += [f"  {{WORLD_PIX_{i},WORLD_PAL_{i},{r['w']},{r['h']}}}," for i, r in enumerate(records)]
-    return "\n".join([*lines, "};"]), size
+        text, row, count = packed(f"WORLD_PIX_{i}", record["pixels"])
+        rows.append(f"  {{{row},WORLD_PAL_{i},{record['w']},{record['h']}}},")
+        lines += [text, array("uint16_t", f"WORLD_PAL_{i}", [rgb565(c) for c in record["palette"]])]
+        size += count + 128
+    lines += ["struct WorldSprite { packed565::Packed pixels; const uint16_t* palette; int w; int h; };", "static const WorldSprite WORLD_SPRITES[] = {"]
+    return "\n".join([*lines, *rows, "};"]), size
 
 
 def rgba_pixels(image):
@@ -224,25 +230,27 @@ def doll_data(image, index):
 
 
 def image_output(scene_images, doll_images):
-    sections, size = [], 0
+    sections, size, tables = [], 0, {"SCENES": [], "DOLLS": [], "MATERIALS": []}
+
+    def picture(table, name, values):
+        nonlocal size
+        text, row, count = packed(name, values)
+        sections.append(text)
+        tables[table].append(row)
+        size += count
+
     for index, image in enumerate(scene_images):
-        pixels, palette = image["pixels"], image["palette"]
-        data = pack(pixels, 6)
-        sections += [array("uint8_t", f"SCENE_{index}", data), array("uint16_t", f"SCENE_PAL_{index}", [rgb565(p) for p in palette])]
-        size += len(data) + 128
+        picture("SCENES", f"SCENE_{index}", image["pixels"])
+        sections.append(array("uint16_t", f"SCENE_PAL_{index}", [rgb565(p) for p in image["palette"]]))
+        size += 128
     for index, image in enumerate(doll_images):
-        pixels, palette, materials = image["pixels"], image["palette"], image["materials"]
-        data, masks = pack(pixels, 6), pack(materials, 3)
-        sections += [
-            array("uint8_t", f"DOLL_{index}", data),
-            array("uint16_t", f"DOLL_PAL_{index}", [rgb565(p) for p in palette]),
-            array("uint8_t", f"MATERIAL_{index}", masks),
-        ]
-        size += len(data) + len(masks) + 128
-    groups = (("SCENES", "SCENE", 5), ("SCENE_PALETTES", "SCENE_PAL", 5), ("DOLLS", "DOLL", 4), ("DOLL_PALETTES", "DOLL_PAL", 4), ("MATERIALS", "MATERIAL", 4))
-    for name, prefix, count in groups:
-        kind = "uint16_t" if "PALETTES" in name else "uint8_t"
-        sections.append(f"static const {kind}* const {name}[] = {{" + ",".join(f"{prefix}_{i}" for i in range(count)) + "};")
+        picture("DOLLS", f"DOLL_{index}", image["pixels"])
+        picture("MATERIALS", f"MATERIAL_{index}", image["materials"])
+        sections.append(array("uint16_t", f"DOLL_PAL_{index}", [rgb565(p) for p in image["palette"]]))
+        size += 128
+    sections += [f"static const packed565::Packed {name}[] = {{{','.join(rows)}}};" for name, rows in tables.items()]
+    for name, prefix, count in (("SCENE_PALETTES", "SCENE_PAL", len(scene_images)), ("DOLL_PALETTES", "DOLL_PAL", len(doll_images))):
+        sections.append(f"static const uint16_t* const {name}[] = {{" + ",".join(f"{prefix}_{i}" for i in range(count)) + "};")
     return "\n".join(sections), size
 
 

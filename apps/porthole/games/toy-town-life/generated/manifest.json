@@ -17,7 +17,7 @@
   },
   "conversion_pillow": "12.3.0",
   "conversion_cache_sha256": "a700443e978d0e557bff8d48a438158a2dfbcd6b4ec385020fa1074a4aeaa328",
-  "runtime_bytes": 569682,
+  "runtime_bytes": 285934,
   "scene_resolution": [
     240,
     240
@@ -27,13 +27,10 @@
     160
   ],
   "palette_colors": 64,
-  "runtime_source_sha256": "2f23fc87b146de3b331dbfb79162c68372e7878201af9f6467fcbef614bc7ff5",
+  "runtime_source_sha256": "c603d4af01099195f1018a7fa62a5f1360adfd93c9529c80df60eec3bfa979ba",
   "parts": {
-    "art_part_0.inc": "df26921b9c527e7f080ee3bfb2b6d2fedc1253d4f44a2efb995e66777bea6c8d",
-    "art_part_1.inc": "2106e067c37b017f0dd1f4b90965bab63076a2bfa404a9844557751c95106354",
-    "art_part_2.inc": "0fa70e912db7202baebd392841b19139700b581e6d7e8b235f11a98df8333a3d",
-    "art_part_3.inc": "c3f060166bc4cde90868772909e189e661a0fd50dd5f3b6ef02ab32efa55d0e3",
-    "art_part_4.inc": "67ae4abec15aba285b793b3a9e648ed45d685bf9dcffd5d7de8c0c2f6720bf4d",
-    "art_part_5.inc": "04116ddce3c04eabf578eda08960941d4837a4fa2948408037ce530eb077c26f"
+    "art_part_0.inc": "cd52d4a20f71f005df0ae8f79b22f22eb6cd638097fb8e2fd70a1e38dddd3567",
+    "art_part_1.inc": "30669aff4424587a2ab7ca1d61ad2db94c21d9e454f627fbcee30d238f43ef6b",
+    "art_part_2.inc": "4f9ac2878197546fa9b3aab0bc51a439f013934f893fafaf9d554889b688dbdb"
   }
 }

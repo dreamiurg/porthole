@@ -23,6 +23,8 @@ void npcPortrait(int id, const gfx565::Rect& box, int pose = 0);
 void prop(int id, const gfx565::Rect& box);
 // phase in milliseconds: subtle alternating footfall, same saved cosmetics.
 void walkingDoll(const State& state, const gfx565::Rect& box, int phase);
+// Gives back the pictures unpacked so far (leave()); the next draw unpacks its own again.
+void drop();
 uint16_t swatch(const State& state, int category);
 const gfx::Sprite& icon();
 }}  // namespace toytown::art

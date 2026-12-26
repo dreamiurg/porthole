@@ -16,6 +16,7 @@ const char* const PAGES[] = {"hub","doll","style","map","pack","school_intro","s
 
 }
 const gfx::Sprite& Game::icon() const { return art::icon(); }
+void Game::leave() { stopWalk(); dirty_ = true; art::drop(); }
 void Game::enter(const AppEnter& e) {
  s_ = fresh(); const uint8_t id = e.who ? e.who->id : 0;
  keep_=false;
