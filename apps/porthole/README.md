@@ -81,7 +81,7 @@ Design and state contract: [game brief](games/sand-jar/AGENTS.md)
 
 ## Invisible Life: sort the trash
 
-Open **Invisible Life** on the launcher's last page and pick your city: Seattle, Kirkland, Bellevue or Tacoma.
+Open **Invisible Life** on the launcher's third page and pick your city: Seattle, Kirkland, Bellevue or Tacoma.
 Ten things fall one at a time, a banana peel, a milk carton, a pizza box, toward the Compost, Recycling and
 Garbage bins. Tilt the board to steer the falling item, or drag it, or tap a bin. A right bin hops and
 sparkles; a wrong one says "Oops!" and spits it into the right one, so play never stops for a lesson. Each
