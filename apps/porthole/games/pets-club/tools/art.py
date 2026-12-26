@@ -11,59 +11,14 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+from pixel_img import BLUE, BROWN, CREAM, DKBROWN, DKGRAY, DKWOOD, FLOOR, GOLD, Img, K, LAV, LTGRAY, ORANGE, PEACH, PINK, RED, SLATE, T, TAN, WHITE, WOOD, ascii_img  # noqa: E402
+
 SPRITES = "games/pets-club/sprites.h"
-T = 255
-# palette indices (see palette.h)
-K, NAVY, PLUM, DKGREEN, BROWN, DKGRAY, LTGRAY, WHITE, RED, ORANGE, YELLOW, GREEN, BLUE, LAV, PINK, PEACH = range(16)
-TAN, DKBROWN, CREAM, SKY, NIGHT, WOOD, DKWOOD, WALL, FLOOR, MINT, LEAF, GOLD, MUD, WATER, ROSE, SLATE = range(16, 32)
-LEGEND = {
-    ".": T,
-    "k": K,
-    "n": NAVY,
-    "m": PLUM,
-    "G": DKGREEN,
-    "b": BROWN,
-    "d": DKGRAY,
-    "l": LTGRAY,
-    "w": WHITE,
-    "r": RED,
-    "o": ORANGE,
-    "y": YELLOW,
-    "g": GREEN,
-    "B": BLUE,
-    "v": LAV,
-    "p": PINK,
-    "P": PEACH,
-    "t": TAN,
-    "D": DKBROWN,
-    "c": CREAM,
-    "s": SKY,
-    "N": NIGHT,
-    "W": WOOD,
-    "X": DKWOOD,
-    "a": WALL,
-    "f": FLOOR,
-    "M": MINT,
-    "L": LEAF,
-    "O": GOLD,
-    "u": MUD,
-    "q": WATER,
-    "R": ROSE,
-    "S": SLATE,
-}
 
 
-class Img:
-    def __init__(self, w, h):
-        self.w, self.h, self.px = w, h, [[T] * w for _ in range(h)]
-
-    def set(self, x, y, c):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < self.w and 0 <= y < self.h:
-            self.px[y][x] = c
-
-    def get(self, x, y):
-        return self.px[y][x] if 0 <= x < self.w and 0 <= y < self.h else T
+class Drawing(Img):
+    """An image the rig paints shapes on."""
 
     def ellipse(self, cx, cy, rx, ry, c):
         for y in range(self.h):
@@ -87,26 +42,6 @@ class Img:
                 for dy in range(thick):
                     self.set(x + dx, y + dy, c)
 
-    def outline(self, col=DKBROWN, skip=()):
-        """Inner outline: filled pixels touching transparency (or the edge) become col."""
-        mark = []
-        for y in range(self.h):
-            for x in range(self.w):
-                c = self.px[y][x]
-                if c == T or c in skip:
-                    continue
-                if any(self.get(x + dx, y + dy) == T for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    mark.append((x, y))
-        for x, y in mark:
-            self.px[y][x] = col
-
-    def paste(self, other, x, y):
-        for yy in range(other.h):
-            for xx in range(other.w):
-                c = other.px[yy][xx]
-                if c != T:
-                    self.set(x + xx, y + yy, c)
-
     def tint(self, ell, c, only, mask=None):
         """Recolor the `only`-colored pixels inside ell=(cx, cy, rx, ry) where mask(x, y) holds: markings that follow the silhouette."""
         cx, cy, rx, ry = ell
@@ -124,16 +59,6 @@ class Img:
                 d = ((bx - ax) * (py - ay) - (by - ay) * (px - ax), (qx - bx) * (py - by) - (qy - by) * (px - bx), (ax - qx) * (py - qy) - (ay - qy) * (px - qx))
                 if min(d) >= 0 or max(d) <= 0:
                     self.px[y][x] = c
-
-
-def ascii_img(rows):
-    rows = [r for r in rows.strip("\n").split("\n")]
-    w = max(len(r) for r in rows)
-    im = Img(w, len(rows))
-    for y, r in enumerate(rows):
-        for x, ch in enumerate(r.ljust(w, ".")):
-            im.px[y][x] = LEGEND[ch]
-    return im
 
 
 # ---------------------------------------------------------------- dog rig
@@ -515,7 +440,7 @@ def draw_dog(size, pose, breed="GOLDEN"):
     b = BREEDS[breed]
     p = rig(size, b)
     s = pose_state(p, pose, size)
-    im = Img(p["W"], p["H"])
+    im = Drawing(p["W"], p["H"])
     paint_silhouette(im, p, s, b)
     ground = p["legY"] + p["legH"]
     for lx, ly, lh in s["legs"]:  # paws (toes) at leg bottoms
@@ -1325,7 +1250,7 @@ PORTRAITS = (("DOG_PORTRAIT_SMALL", None), ("DOG_PORTRAIT", (1, 0, 22, 14)))
 
 def crop(im, x, y, w, h):
     x, y = max(0, min(x, im.w - w)), max(0, min(y, im.h - h))
-    out = Img(w, h)
+    out = Drawing(w, h)
     out.px = [row[x : x + w] for row in im.px[y : y + h]]
     return out
 

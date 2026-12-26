@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pixel-art generator for the Porthole shell (profile avatars + shell icons).
 
-Reuses the ASCII helpers of games/pets-club/tools/art.py. Avatars are drawn as the left half of a 20x20
+The ASCII helpers are pixel_img.py's. Avatars are drawn as the left half of a 20x20
 face, mirrored, then given the same 1-px inner outline as the dog rig. Icons are single-color masks meant
 for gfx::blitTint, like Pets Club's CHECK/ARROW.
 Emits shell/shell_sprites.h and a preview sheet at build/art/shell_sheet.png (needs Pillow for the preview).
@@ -13,14 +13,13 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "games", "pets-club", "tools"))
-from art import K, T, ascii_img  # noqa: E402
+from pixel_img import K, T, ascii_img
 
 HEADER = "shell/shell_sprites.h"
 SHEET = "build/art/shell_sheet.png"
 AV = 20  # avatar size
 
-# Left half (10 columns) of each 20x20 face; mirrored to the right. Legend is art.py's LEGEND.
+# Left half (10 columns) of each 20x20 face; mirrored to the right. Legend is pixel_img.py's LEGEND.
 # Profile.avatar modulo the size of this table. Each scarf color uses a bank of the same twelve species.
 AVATARS = {
     "dog": """

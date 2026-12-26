@@ -16,8 +16,8 @@ import tomllib
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(GAME.parent))
-from whereabouts.tools.content import source_problems, text_problems  # noqa: E402
+sys.path.insert(0, str(GAME.parents[1] / "tools"))
+from fact_ledger import source_problems, text_problems  # noqa: E402
 
 LEDGER, OUT, MAP = GAME / "content/states.toml", GAME / "generated/states.h", GAME / "generated/map.h"
 REGIONS = ["West", "Midwest", "South", "Northeast"]

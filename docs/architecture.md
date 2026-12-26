@@ -26,6 +26,8 @@ Everything is under `apps/porthole/`. `platform/` is the build base below it.
 
 - **A game or add-on includes only `os/api/` and its own folder**, and links to nothing else of ours. One game can
   change without reading another, and the runtime can change behind `os/api/`.
+- **Its Python tools import only their own folder and `apps/porthole/tools/`**, for the same reason. What two games share
+  moves to `tools/`.
 - **`os/api/` includes only itself, and `os/` only that and the language model in `llm/`.** The
   runtime then builds and tests without a game.
 - **`shell/` includes no game.** It knows each one as an `App`. The exception is `migrate.cpp`, which moves saves from

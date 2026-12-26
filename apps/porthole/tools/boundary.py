@@ -16,9 +16,12 @@ device's services have no global in os/api/, so a game that keeps to it has only
 
 os/api/ includes only itself, os/ only os/ and llm/, and shell/ only os/ and shell/, beside the headers in LAYER_SYSTEM and the
 standard library: Arduino's and the board libraries' stay in firmware/. LAYER_EXCEPTIONS names the rest.
+
+The Python tools follow the same line: a game's import its own and those in tools/, and tools/ imports no game's.
 """
 
 import argparse
+import ast
 import functools
 import re
 import subprocess
@@ -138,6 +141,37 @@ def layer_report():
     return [f"{where}: includes {n}, which its layer may not" for where, text in named for n in layer_strays(where, text)]
 
 
+def imported(trees):
+    """The modules a parsed Python file imports, by their full names."""
+    names = [a.name for n in trees if isinstance(n, ast.Import) for a in n.names]
+    return names + [n.module for n in trees if isinstance(n, ast.ImportFrom) and n.module]
+
+
+def tool_strays(text, own, shared, games):
+    """What one Python tool takes from a game that is not its own; each set holds module and folder names."""
+    trees = list(ast.walk(ast.parse(text)))
+    foreign = games - own - shared - sys.stdlib_module_names
+    found = [n for n in imported(trees) if re.sub(r"^(games|addons)\.", "", n).split(".")[0] in foreign]
+    # A module name two games both use says nothing, so another game's folder may not be on the path either.
+    paths = [ast.unparse(n) for n in trees if isinstance(n, ast.Call) and ast.unparse(n.func).startswith("sys.path.")]
+    return found + [g for g in sorted(foreign) for p in paths if re.search(rf"['\"/]{re.escape(g)}['\"/]", p)]
+
+
+def tool_report():
+    def modules(folder):
+        return {p.stem for p in folder.rglob("*.py")}
+
+    shared, homes = modules(ROOT / "tools"), games()
+    others = set().union(*(modules(g) | {g.name} for g in homes))
+    found = []
+    for home in (ROOT / "tools", *homes):
+        own = set() if home == ROOT / "tools" else modules(home) | {home.name}
+        for file in sorted(home.rglob("*.py")):
+            where = file.relative_to(ROOT).as_posix()
+            found += [f"{where}: takes {n} from another game; share it from tools/" for n in tool_strays(file.read_text(), own, shared, others)]
+    return found
+
+
 def selftest():
     assert layer_strays("shell/shell.cpp", '#include "shell.h"\n#include "battery.h"\n#include <save.h>\n#include <math.h>\n') == []
     assert layer_strays("shell/shell.cpp", '#include "games/biscuit/pet.h"\n') == ["games/biscuit/pet.h"]
@@ -152,6 +186,10 @@ def selftest():
     assert extern_names("extern const font::Font BODY, TITLE") == ["BODY", "TITLE"]
     assert extern_names("extern const char* const NAMES[COUNT]") == ["NAMES"]
     assert extern_names("extern void poke(int a, int b)") == ["poke"]
+    tool = "import json\nfrom art import rig\nfrom covers import slug\nfrom fontpack import pack\nfrom PIL import Image\nimport biscuit.tools.art\n"
+    assert tool_strays(tool, {"covers"}, {"fontpack"}, {"art", "covers", "biscuit"}) == ["biscuit.tools.art", "art"]
+    tool = "sys.path.insert(0, str(ROOT / 'games/pets-club/tools'))\nfrom art import rig\nfrom games.biscuit.tools import art\n"
+    assert tool_strays(tool, {"art", "racing"}, set(), {"art", "biscuit", "pets-club"}) == ["games.biscuit.tools", "pets-club"]
     assert uncommented('f("a"); // extern int x;\n') == 'f("");  \n'
     print("boundary: self-test passed")
 
@@ -182,7 +220,7 @@ def main():
     if not args.strict:
         return
     found = [line for game in games() for line in strays(game.relative_to(ROOT).as_posix())]
-    found += layer_report()
+    found += layer_report() + tool_report()
     if found:
         sys.exit("\n".join(["boundary: code reaches past its layer (docs/architecture.md, os/api/README.md):", *found]))
     print(f"boundary: {len(games())} games and add-ons, nothing outside os/api/; os/ and shell/ include nothing above them")
