@@ -55,6 +55,8 @@ void Globe::go(const View& to, uint32_t over) {
   glide_.stop();
 }
 
+void Globe::zoom(float zoom) { this->zoom(ms_ - goAt_ < goMs_ ? to_.middle : earth::Earth::Geo{earth_.lon(), earth_.lat()}, zoom); }
+
 void Globe::step(uint32_t ms) {
   const uint32_t dt = ms - ms_;
   const bool going = ms_ - goAt_ < goMs_;

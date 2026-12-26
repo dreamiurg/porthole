@@ -227,7 +227,7 @@ key on the rim now flies in and out. In the close view, aimed at the widest part
 | Chile | 78% | 94% |
 | Portugal | 57% | 89% |
 
-A miss there costs nothing and brings a hint. The three are on the list for the check with real fingers.
+A miss there costs nothing and brings a hint. The three still need a check with real fingers.
 
 ## Left as it is
 
@@ -238,7 +238,7 @@ A miss there costs nothing and brings a hint. The three are on the list for the 
 - In a crowded ring, such as Europe, the first tap is a guess. "Look in the middle!" put every miss right.
 - The ring's line can cross a big country. Small ones were always whole.
 - With 16 places found, a round still brings at most two new ones, so places met before keep coming back.
-- "See the clue" can lie over the place asked. A small turn of the globe frees it.
+- "See the clue" or the magnifier can lie over the place asked. A small turn of the globe frees it.
 - Empty passport pages do not say what will fill them, and nothing there explains gold and white stamps.
 - A surprise trip, on a board that does not know the date, starts again when left halfway.
 - The menu has words and no pictures. The stamps at the end of a round cannot be tapped.

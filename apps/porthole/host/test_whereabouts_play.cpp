@@ -195,14 +195,14 @@ static void quiet(Kid& k) {   // words come by themselves and go again; what is 
   k.g.leave();
 }
 
+static constexpr int KEY_X = (view::KEY.x0 + view::KEY.x1) / 6, KEY_Y = (view::KEY.y0 + view::KEY.y1) / 6;
 static void held(Kid& k) {   // a finger that comes down while the globe zooms
   k.have = false;
   k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
-  const int x = (view::KEY.x0 + view::KEY.x1) / 6, y = (view::KEY.y0 + view::KEY.y1) / 6;
   k.tap(view::KEY); k.wait(1000);
   CHECK(k.r().zoomed());
-  k.touch(x, y); k.lift(x, y);
+  k.touch(KEY_X, KEY_Y); k.lift(KEY_X, KEY_Y);
   for (int i = 0; i < 24; i++) k.touch(40 + i * 3, 90);
   k.lift(109, 90); k.wait(2000);
   CHECK(k.g.globe().earth().zoom() == 1);
@@ -229,8 +229,7 @@ static void key(Kid& k) {   // in and out whenever the kid likes, round the midd
   CHECK(k.g.globe().moving());
   k.tap(view::KEY); k.wait(1000);   // also from a globe that still glides
   CHECK(k.r().zoomed() && e.zoom() == CLOSE);
-  const int x = (view::KEY.x0 + view::KEY.x1) / 6, y = (view::KEY.y0 + view::KEY.y1) / 6;
-  for (int i = 0; i < 2; i++) { k.touch(x, y); k.lift(x, y); }   // twice in a hurry is once
+  for (int i = 0; i < 2; i++) { k.touch(KEY_X, KEY_Y); k.lift(KEY_X, KEY_Y); }   // twice in a hurry is once
   k.wait(1000);
   CHECK(!k.r().zoomed() && !k.r().misses());
   k.look(); k.tap(view::KEY); k.wait(1000);
@@ -244,6 +243,45 @@ static void key(Kid& k) {   // in and out whenever the kid likes, round the midd
   CHECK(k.r().misses() == 1 && k.r().zoomed());
   k.tap(view::KEY); k.wait(1000); k.whole();   // also with a lead on the glass
   CHECK(!k.r().zoomed() && k.r().misses() == 1);
+  k.g.leave();
+}
+
+static void miss(Kid& k);
+static void keySlips(Kid& k) {   // what must not work the key, or work it wrongly
+  auto twice = [&](int x, int y, uint32_t gap) { k.touch(x, y); k.lift(x, y); k.wait(gap); k.touch(x, y); k.lift(x, y); k.wait(1500); };
+  k.have = false; k.enter();
+  for (uint32_t gap : {320, 400, 480, 560}) {   // a second tap meant for the button before it
+    twice(view::KEY.x0 / 3 + 4, view::MENU[3].y1 / 3 - 4, gap);
+    CHECK(k.at("where_hunt") && !k.r().zoomed());
+    k.back(); k.tap(view::MENU[2]); k.wait(1500);
+    CHECK(k.at("where_clues"));
+    twice(view::KEY.x0 / 3 + 2, view::RIGHT.y0 / 3 + 3, gap);
+    CHECK(k.at("where_hunt") && !k.r().zoomed());
+    k.back();
+  }
+  k.tap(view::MENU[2]); k.wait(1500); k.tap(view::RIGHT); k.wait(1500);
+  k.tap(view::KEY); k.wait(600); CHECK(k.r().zoomed());   // a mystery has it too
+  k.back(); k.tap(view::MENU[0]); k.wait(1500); k.look();
+  const auto& e = k.g.globe().earth();
+  const float lon = e.lon();
+  for (int i = 0; i <= 10; i++) k.touch(KEY_X - 5 + i, KEY_Y);   // a finger that slides on it turns nothing
+  k.lift(KEY_X + 5, KEY_Y); k.wait(1000);
+  CHECK(e.zoom() == CLOSE && fabsf(e.lon() - lon) < 0.01f);
+  k.tap(view::KEY); k.wait(1000);
+  k.back(); k.tap(view::MENU[0]); k.wait(1500);
+  miss(k);
+  for (int i = 0; i < 180 && k.r().misses() == 1; i++) {   // on the way to the place it zooms in there
+    const int x = 30 + i % 18 * 6, y = 50 + i / 18 * 6;
+    Near near[40];
+    if (!e.near(x * 3 + 1, y * 3 + 1, CROWD_PX, near, 40)) { k.touch(x, y); k.lift(x, y); k.wait(200); }
+  }
+  CHECK(k.r().centred() && k.g.globe().moving());
+  k.tap(view::KEY); k.wait(1000);
+  const Place& p = PLACES[k.r().now().place];
+  CHECK(e.zoom() == CLOSE && apart({e.lon(), e.lat()}, p) < 1);
+  for (int i = 0; i < 3; i++) { for (int at = 0; at <= 60; at += 10) k.touch(110 - at, 80); k.lift(50, 80); k.wait(400); }
+  k.wait(20000);   // left alone close up, the globe goes to the place
+  CHECK(e.zoom() == 1 && apart({e.lon(), e.lat()}, p) < 1);
   k.g.leave();
 }
 
@@ -508,6 +546,7 @@ static void away(Kid& k) {   // the countries of a flag question turned out of s
   for (int n = 0; n < 3; n++) { for (int y = 130; y >= 40; y -= 10) k.touch(80 - n, y); k.lift(80 - n, 40); k.wait(200); }   // to the South Pole
   CHECK(!all());
   k.wait(9000); CHECK(all());
+  k.tap(view::KEY); CHECK(!k.r().zoomed() && k.g.globe().earth().zoom() == 1);   // no key there
   k.g.leave();
   k.enter();
   k.tap(view::MENU[0]); k.wait(1500);
@@ -653,7 +692,7 @@ static void gap() {   // what stands at the foot of the glass keeps 12 px to its
 int main() {
   inView(); facts();
   static Kid k;
-  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); } led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
+  everyWay(k); gap(); ladder(k); hands(k); firstVisit(k); book(k); quiet(k); held(k); for (int i = 0; i < 8; i++) { k.now++; key(k); } keySlips(k); led(k); wobbles(k); crowded(); shortPull(k); offButtons(k); pulls(k); for (int i = 0; i < 6; i++) farSide(k); quickPull(k); under(k); hidden(k); alone(k); away(k); halfway(k); reading(k); golden(k);
   printf("test_whereabouts_play: %d checks passed\n", checks);
   return 0;
 }

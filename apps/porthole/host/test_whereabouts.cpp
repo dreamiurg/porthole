@@ -63,7 +63,7 @@ static void taps() {
   CHECK(near.tap(close, 3) == Verdict::FOUND);
   CHECK(r.tap(far, 3) == Verdict::TURN && !r.zoomed());
   CHECK(r.tap(crowd, 3) == Verdict::FOUND);   // in the middle by now: right is right
-  CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: no more zooming
+  CHECK(!r.zoomed() && r.tap(crowd, 3) == Verdict::FOUND);   // it glows: beside it is right too
   CHECK(under(far, 3) == ua && under(far + 1, 2) == 0 && under(nullptr, 0) == 0);   // beside a coast is the sea: no name
   Round again = asking(france);   // the key costs nothing, and a crowd beside the place zooms after two misses too
   again.zoom(true);

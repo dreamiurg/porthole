@@ -214,7 +214,7 @@ void Game::goBack() {   // a round left halfway keeps the stamps it gave
 void Game::spin(uint32_t ms) {   // the globe, by a finger or by itself
   const bool turns = screen_ == Screen::HUNT || screen_ == Screen::MENU || (screen_ == Screen::DONE && mode_ == Mode::TRIP);
   Input finger = in_;
-  if (!turns || signTouch_) finger.down = finger.pressed = finger.released = false;
+  if (!turns || signTouch_ || onKey()) finger.down = finger.pressed = finger.released = false;
   const bool moving = globe_.moving();
   globe_.hand(finger, ms);
   globe_.step(ms);
@@ -258,14 +258,13 @@ void Game::hunt() {
   else if (lead_ == Lead::NONE) say("");   // out of the way of what they hide
 }
 
-bool Game::searches() const {
-  const Way w = round_->now().way;
-  return w == Way::FIND || w == Way::MYSTERY;
+bool Game::onKey() const {   // the finger came down on it; a flag's three countries stay in view, so those questions have none
+  return screen_ == Screen::HUNT && !isFlag(round_->now().way) && began(in_, view::KEY);
 }
 
 bool Game::keyed() {
-  if (!searches() || !tapped(in_, view::KEY)) return false;
-  if (ms_ - keyAt_ < SETTLE_MS) return true;   // tapped twice in a hurry: not in and out again
+  if (isFlag(round_->now().way) || !tapped(in_, view::KEY)) return false;
+  if (ms_ - keyAt_ < SETTLE_MS || ms_ - since_ < SETTLE_MS) return true;   // twice in a hurry, here or on the button before
   keyAt_ = ms_;
   const bool in = !round_->zoomed();
   round_->zoom(in);
@@ -277,7 +276,7 @@ bool Game::keyed() {
 }
 
 bool Game::onButton() const {   // the finger went down on one and slipped off: no answer about the land behind it
-  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || (searches() && began(in_, view::KEY));
+  return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || onKey();
 }
 
 bool Game::meant() const {   // a tap that may be an answer
@@ -363,7 +362,7 @@ void Game::hush() {   // words that lead stay, but those of a close look have le
 
 void Game::alone() {   // nobody touched the glass for a while
   if (!led()) { say("Drag to turn the globe"); return; }   // and it stays until a touch
-  if (lead_ == Lead::NONE) return;
+  if (lead_ == Lead::NONE && !round_->zoomed()) return;
   lead_ = Lead::NONE;   // no luck with it: the globe goes there by itself, once, at no cost
   turned_ = false;
   round_->centre();
@@ -621,7 +620,7 @@ void Game::drawHunt() {
   if (lead_ == Lead::PULL) drawArrow(); else if (lead_ == Lead::RING) view::middle();
   if (*said_) told_ = view::pill(said_, view::CREAM, view::FOOT, view::WORDS_W);   // one thing at a time at the foot of the glass
   else view::dots(round_->at());
-  if (searches()) view::key(round_->zoomed(), pressed(in_, view::KEY));
+  if (q.way != Way::FLAG_ON_MAP) view::key(round_->zoomed(), pressed(in_, view::KEY));
 }
 
 void Game::draw() {

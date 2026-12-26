@@ -130,7 +130,7 @@ questions in ten are found on the first or second tap; kids open it again on ano
 ## Settled while building
 
 - **The map gets the middle of the glass** (playtest feedback). The question stands right under the home sign, and at the
-  bottom one thing at a time: a hint, a button or the round's dots. It keeps 12 px to the edge of the glass, corners
+  bottom one thing at a time: a hint or the round's dots. It keeps 12 px to the edge of the glass, corners
   included, so a narrow hint sits lower than a wide one. Buttons have the console's outline, light line and ledge;
   words are flat.
 - **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds once
