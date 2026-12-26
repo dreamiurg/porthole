@@ -48,7 +48,8 @@ class Game final : public App {
   void blink();                      // the glow, a frame only when it changes
   void help();                       // what comes without a tap: the glow, the arrow, how to turn
   void hush();
-  bool zoomedOut();
+  bool onKey() const;
+  bool keyed();
   void alone();
   bool led() const;
   void pickOnGlobe();
@@ -105,7 +106,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU;
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0, keyAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   float farOff_ = 0, nearest_ = 0;   // from the middle to the place, when the finger came down and a frame ago
   int soon_ = 0;                     // of this round's places, found with the first or second tap
@@ -116,7 +117,7 @@ class Game final : public App {
   Lead lead_ = Lead::NONE;           // after a first miss: the pull arrow, or the ring round the middle once the place is in it
   Compass to_ = Compass::NORTH;
   uint8_t stale_ = 0;                // the panel's buffers that do not show the latest yet
-  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, fetches_ = false, bright_ = false, signTouch_ = false, onOut_ = false;
+  bool dirty_ = false, home_ = false, turned_ = false, settled_ = false, fetches_ = false, bright_ = false, signTouch_ = false;
   char said_[96] = "";
 };
 }  // namespace whereabouts

@@ -54,9 +54,34 @@ tap 53 40
 wait 450
 expect sys_chan=beta
 expect sys_state=ready
+# an upload holds the radio: the restart waits for it, says so, and a second tap asks nothing more
+sys radio held
 tap 80 108
 wait 450
 expect sys_restarts=1
+ui-check sys_updates-restarting
+snap 07_restarting
+tap 80 108
+wait 450
+expect sys_restarts=1
+expect-screen sys_updates
+# Back means not now: no restart once the radio is free, and the button is back
+tap 80 12
+wait 450
+expect-screen sys_info
+sys radio free
+wait 450
+expect-screen sys_info
+tap 110 108
+wait 450
+expect sys_state=ready
+ui-check sys_updates-ready-again
+sys radio held
+tap 80 108
+wait 450
+expect sys_restarts=2
+sys radio free
+wait 450
 expect sys_ver=0.16.0
 expect sys_chan=beta
 expect-screen picker

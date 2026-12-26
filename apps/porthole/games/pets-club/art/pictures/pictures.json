@@ -52,16 +52,6 @@
   },
   {
    "lang": "en",
-   "title": "Frog in the Shed",
-   "part": 0,
-   "after": 3,
-   "file": "en/frog-in-the-shed-3.png",
-   "character": "a cute small girl with two brown pigtails in a yellow dress, and a cute chubby gray puppy with floppy ears and a blue collar",
-   "scene": "inside a wooden shed the puppy barks at a lumpy brown sack on the floor while the girl jumps back surprised, warm cream wooden wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Snack on the Step",
    "part": 0,
    "after": 2,
@@ -602,36 +592,6 @@
   },
   {
    "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 1,
-   "file": "en/the-thunder-storm-1.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "a red farmhouse with a lit window in the rain at night, a bright lightning bolt in the sky, dark blue night sky, light enough to see",
-   "seed": 23
-  },
-  {
-   "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 3,
-   "file": "en/the-thunder-storm-3.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "the small girl peeking out from under a blanket on her bed, hugging a brown teddy bear, soft blue bedroom wall",
-   "seed": 41
-  },
-  {
-   "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 5,
-   "file": "en/the-thunder-storm-5.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and an older girl with a long brown ponytail in green pajamas",
-   "scene": "the older girl sitting on the floor by a lamp, the golden puppy resting its head on her leg, warm orange lamp-lit wall",
-   "seed": 41
-  },
-  {
-   "lang": "en",
    "title": "The Mitten Mystery",
    "part": 0,
    "after": 2,
@@ -659,56 +619,6 @@
    "character": "a cute small boy with short brown hair in a blue sweater, and a cute chubby fluffy white puppy with floppy ears, and red mittens",
    "scene": "the boy smiling and putting his red mittens on a shelf in a closet, warm cream wall",
    "seed": 53
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 2,
-   "file": "uk/de-shapka-2.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy in a hallway patting his bare head with both hands, mouth open in surprise, pale blue hallway wall",
-   "seed": 41
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 4,
-   "file": "uk/de-shapka-4.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy with his head and shoulders inside an open wooden wardrobe full of coats, only his back and legs showing, warm cream wall",
-   "seed": 41
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 6,
-   "file": "uk/de-shapka-6.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy on tiptoe with a finger on his lips, smiling softly and peeking down at something just outside the picture, warm cream wall",
-   "seed": 41
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 9,
-   "file": "uk/de-shapka-9.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy holding up a big brown fur hat with both hands, eyes wide, pale blue hallway wall",
-   "seed": 41
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 11,
-   "file": "uk/de-shapka-11.png",
-   "character": "a cute small boy with short brown hair in a blue winter coat, and a big brown fur hat",
-   "scene": "the boy wearing the big brown fur hat slipped down over his eyes to his nose, grinning, pale blue hallway wall",
-   "seed": 41
   },
   {
    "lang": "uk",
@@ -1532,26 +1442,6 @@
   },
   {
    "lang": "en",
-   "title": "Four Musicians",
-   "part": 0,
-   "after": 4,
-   "file": "en/four-musicians-4.png",
-   "character": "a cute chubby old gray donkey with long ears, a cute chubby brown dog with floppy ears, a cute chubby orange cat, and a proud red rooster",
-   "scene": "the red rooster crowing with all his might on a farm fence while the gray donkey looks up at him from the road, light blue sky, green farm",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Four Musicians",
-   "part": 0,
-   "after": 8,
-   "file": "en/four-musicians-8.png",
-   "character": "a cute chubby old gray donkey with long ears, a cute chubby brown dog with floppy ears, a cute chubby orange cat, and a proud red rooster",
-   "scene": "the brown dog and the orange cat happily eating from plates on a wooden table full of food in a little cottage, a broken window behind them, warm cream cottage wall",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Rikki-tikki-tavi",
    "part": 0,
    "after": 3,
@@ -1629,26 +1519,6 @@
    "character": "a cheerful chubby green toad in a brown tweed coat with goggles pushed up on his head, an old gray horse, and a small brown water rat in a blue jacket",
    "scene": "the water rat hopping up and down shaking his fist on a dusty road beside a yellow caravan tipped into a ditch with broken wheels, light blue sky",
    "seed": 53
-  },
-  {
-   "lang": "en",
-   "title": "Black Beauty",
-   "part": 0,
-   "after": 4,
-   "file": "en/black-beauty-4.png",
-   "character": "a shiny black horse with a white star on its forehead and a brown leather harness, and a kind groom with a flat cap and a long brown coat",
-   "scene": "the black horse with a small cart stopping in front of a big oak tree fallen across a woodland road, the groom holding the reins, leaves blowing, windy pale gray sky",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Black Beauty",
-   "part": 0,
-   "after": 7,
-   "file": "en/black-beauty-7.png",
-   "character": "a shiny black horse with a white star on its forehead and a brown leather harness, and a kind groom with a flat cap and a long brown coat",
-   "scene": "the black horse pulling the cart along a wet road toward a long wooden bridge over a high brown river, rain falling, dusky blue sky, light enough to see",
-   "seed": 11
   },
   {
    "lang": "en",
@@ -2192,26 +2062,6 @@
   },
   {
    "lang": "uk",
-   "title": "Старий Сірко",
-   "part": 0,
-   "after": 3,
-   "file": "uk/staryi-sirko-3.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt, and a cute chubby old brown dog with a white muzzle, floppy ears and a red collar",
-   "scene": "front view, the boy kneeling and holding up a red ball to the old dog, who lies on his red rug with his chin on his paws, wagging his tail, plain light green wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Старий Сірко",
-   "part": 0,
-   "after": 8,
-   "file": "uk/staryi-sirko-8.png",
-   "character": "a cute small boy with short blond hair in a blue t-shirt, and a cute chubby old brown dog with a white muzzle, floppy ears and a red collar",
-   "scene": "the old dog nosing under a crumpled old blanket on the floor to sniff out a hidden treat, the boy kneeling beside him cheering, warm cream wall",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
    "title": "Шурхіт над стелею",
    "part": 0,
    "after": 4,
@@ -2433,42 +2283,12 @@
   {
    "lang": "en",
    "title": "Sand Fairy",
-   "part": 1,
-   "after": 5,
-   "file": "en/sand-fairy-part1-5.png",
-   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
-   "scene": "the furry brown sand fairy puffing itself up big and round on the sand, the girl holding a spade and staring, light blue sky, golden sand",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
-   "part": 1,
-   "after": 8,
-   "file": "en/sand-fairy-part1-8.png",
-   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
-   "scene": "seen from behind, the girl and the boy sitting close together in the grass outside a white garden wall, chins in their hands, tired and dusty, only the two children, warm afternoon sky",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
    "part": 2,
    "after": 3,
    "file": "en/sand-fairy-part2-3.png",
    "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
    "scene": "close-up of the boy with bulging pockets scooping shiny gold coins from a big glittering heap in a sandy pit, only the boy, light blue sky",
    "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
-   "part": 2,
-   "after": 8,
-   "file": "en/sand-fairy-part2-8.png",
-   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
-   "scene": "close-up of the girl and the boy side by side at a big wooden table, both staring in amazement at an empty flat cloth bag lying open on the table, orange sunset light from a window, warm cream wall",
-   "seed": 37
   },
   {
    "lang": "en",
@@ -2483,32 +2303,12 @@
   {
    "lang": "en",
    "title": "Sand Fairy",
-   "part": 3,
-   "after": 7,
-   "file": "en/sand-fairy-part3-7.png",
-   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
-   "scene": "close-up of the ordinary girl and boy sitting on a flat stone tower roof, puzzled, scratching their heads, warm orange evening sky",
-   "seed": 23
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
    "part": 4,
    "after": 3,
    "file": "en/sand-fairy-part4-3.png",
    "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
    "scene": "the tall young man in a gray suit with no hat pedaling away on a bicycle down a country lane, the boy in front waving his arms after him, only these two people, light blue sky, green fields",
    "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
-   "part": 4,
-   "after": 7,
-   "file": "en/sand-fairy-part4-7.png",
-   "character": "a cute chubby furry brown sand fairy with snail eyes on stalks and bat ears, a cute small girl with brown braids in a blue dress, a cute small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, a tall young man in a gray suit, and a big kind policeman with a mustache in a dark blue uniform",
-   "scene": "close-up at sunset of the girl in a bright blue dress kneeling on a dusty roadside lifting the chubby baby, who holds out his arms to her, only the girl and the baby, warm orange sunset sky",
-   "seed": 23
   },
   {
    "lang": "en",
@@ -2699,6 +2499,206 @@
    "character": "a cute small wooden puppet boy with a long pointed nose and a red cap, a cute plump old woodcarver with a white mustache, a yellow wig and a brown apron, a small puppet girl in a pink dress, a green parrot, and a kind fairy with long blue hair in a white dress",
    "scene": "close-up of the wooden puppet boy with jointed wooden arms and legs dashing happily down a sunny cobbled street, light blue sky",
    "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 1,
+   "after": 5,
+   "file": "en/sand-fairy-part1-5.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "the furry brown creature puffing out its cheeks and belly, the girl staring at it, golden sand pit, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 1,
+   "after": 8,
+   "file": "en/sand-fairy-part1-8.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "seen from behind, the girl and the boy sitting close together in the grass in front of a white garden fence, only the two children, pale cream sky",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 3,
+   "after": 7,
+   "file": "en/sand-fairy-part3-7.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "the girl and the boy sitting side by side on the flat top of a gray stone tower, puzzled, no wings, pale cream sky with a setting sun",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 4,
+   "after": 7,
+   "file": "en/sand-fairy-part4-7.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "the girl kneeling on a sandy roadside, lifting the chubby baby, who holds out his arms to her, only the girl and the baby, pale cream sky with a big setting sun",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 2,
+   "file": "uk/de-shapka-2.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "the boy patting the top of his bare head with both hands, mouth open in surprise, in a hallway, pale cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 4,
+   "file": "uk/de-shapka-4.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "seen from behind, the boy searching inside a big open wooden wardrobe with gray and brown coats on hangers, pale cream wall",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "part": 0,
+   "after": 1,
+   "file": "en/the-thunder-storm-1.png",
+   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
+   "scene": "a farmhouse with a glowing yellow window in heavy rain at night, one big bright yellow lightning bolt in the dark blue sky, green grass",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Black Beauty",
+   "part": 0,
+   "after": 4,
+   "file": "en/black-beauty-4.png",
+   "character": "a shiny black horse with a white star on its forehead and a brown leather harness, and a groom with a flat cap and a long brown coat",
+   "scene": "the black horse stopping in front of a huge fallen tree trunk lying across the road, windy pale cream sky",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Black Beauty",
+   "part": 0,
+   "after": 7,
+   "file": "en/black-beauty-7.png",
+   "character": "a shiny black horse with a white star on its forehead and a brown leather harness, and a groom with a flat cap and a long brown coat",
+   "scene": "side view, the black horse standing stubbornly at the start of an old wooden bridge over a high river, the groom pulling its reins, rain falling, pale gray sky",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Старий Сірко",
+   "part": 0,
+   "after": 3,
+   "file": "uk/staryi-sirko-3.png",
+   "character": "a cute small boy with short blond hair in a blue t-shirt, and a tired old brown dog with a white gray muzzle, floppy ears and a red collar",
+   "scene": "the boy holding out a red ball to the old dog, who lies flat on a red rug with its chin on its paws and sleepy eyes, plain light green wall",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Старий Сірко",
+   "part": 0,
+   "after": 8,
+   "file": "uk/staryi-sirko-8.png",
+   "character": "a cute small boy with short blond hair in a blue t-shirt, and a tired old brown dog with a white gray muzzle, floppy ears and a red collar",
+   "scene": "close-up, the old dog sniffing at a crumpled green blanket on the floor with its big nose, the boy kneeling behind the blanket and smiling, plain pale cream wall, then touched up by hand",
+   "seed": 37
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 8,
+   "file": "uk/de-shapka-8.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "the boy giggling with a big happy smile, eyes closed with laughter, one finger on his lips, in a hallway, pale cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "part": 0,
+   "after": 3,
+   "file": "en/the-thunder-storm-3.png",
+   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
+   "scene": "the small girl sitting up in bed with a light blue blanket over her head, hugging a big white teddy bear, a small dark window with a yellow lightning bolt, night bedroom, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 10,
+   "file": "uk/de-shapka-10.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "the boy laughing with both arms up, a huge fluffy brown fur hat much too big for him pulled down over his eyes to his nose, in a hallway, pale cream wall, then touched up by hand",
+   "seed": 41
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "part": 0,
+   "after": 5,
+   "file": "en/the-thunder-storm-5.png",
+   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
+   "scene": "the big sister sitting on the floor, the small girl sitting in her lap, the puppy resting its head on her leg, a glowing lamp, pale cream wall, drawn over a rough sketch (image to image)",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Four Musicians",
+   "part": 0,
+   "after": 4,
+   "file": "en/four-musicians-4.png",
+   "character": "a gray donkey with long ears, a brown dog with floppy ears, an orange cat and a red rooster",
+   "scene": "the donkey, the dog and the cat in a row on a country road, all three looking up at the rooster crowing on a wooden farm fence, light blue sky, green farm, then touched up by hand",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "Four Musicians",
+   "part": 0,
+   "after": 8,
+   "file": "en/four-musicians-8.png",
+   "character": "a gray donkey with long ears, a brown dog with floppy ears, an orange cat and a red rooster",
+   "scene": "all four friends at a wooden table with bread, cheese and an apple in a small wooden cottage, a broken window with the dark night behind it, pale cream wall, drawn over a rough sketch (image to image)",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Frog in the Shed",
+   "part": 0,
+   "after": 3,
+   "file": "en/frog-in-the-shed-3.png",
+   "character": "a cute small girl with two brown pigtails in a yellow dress, and a cute chubby gray puppy with floppy ears and a blue collar",
+   "scene": "a tied brown cloth sack jumping high in the air out of the open door of a small wooden garden shed, the girl jumping back with her arms up in surprise, the puppy looking up at the sack, light blue sky, then touched up by hand",
+   "seed": 41
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 2,
+   "after": 8,
+   "file": "en/sand-fairy-part2-8.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "a kind old policeman with a white mustache in a dark blue uniform behind a wooden desk holding up an empty cloth sack, the girl looking up surprised, pale cream wall, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 6,
+   "file": "uk/de-shapka-6.png",
+   "character": "a cute fluffy white cat",
+   "scene": "the cat fast asleep curled up inside a red knitted hat with a pompom that lies on the floor, pale cream wall, then touched up by hand",
+   "seed": 23
   }
  ]
 }

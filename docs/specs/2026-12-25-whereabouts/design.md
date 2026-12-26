@@ -54,12 +54,16 @@ the only difference between a first-try find and any other.
 
 ## Small fingers, small countries
 
+- **The kid goes close whenever they like.** A round key with a magnifier stands on the right rim of every question
+  asked of the whole globe. It flies in to four times around the middle of the glass, and back out. It costs nothing: a
+  place found after it is still found on the first tap. Playtest feedback from a board: places the size of France or
+  smaller are found, but hard to aim at. A flag question on the map has no key: its three countries stay in view.
 - **A tap right on the asked place always counts**, at once, however crowded the spot and whatever the size of the
   place. A zoom is for telling neighbours apart, never for confirming a right answer.
 - **Crowded places zoom, near the answer.** Otherwise, if three or more named places lie within 26 px of a tap, and the
   tap is within 12 degrees of the asked place, the tap is not judged: the globe zooms four times around it and the kid
-  picks there. The words name what was tapped: "That is Austria. Look closer!" After a few seconds a
-  ZOOM OUT button takes their place at the bottom. 12 degrees keeps the place on the glass after the zoom.
+  picks there, as often as it happens in one question. The words name what was tapped: "That is Austria. Look
+  closer!" The key goes back out. 12 degrees keeps the place on the glass after the zoom.
   Further off, the tap is an ordinary miss (playtest feedback).
   A zoom tells the kid that they are close, which is fine: the game is meant to help.
 - **Near is good enough.** Otherwise the tap counts for the asked place when any of its land is within 20 px of the
@@ -126,7 +130,7 @@ questions in ten are found on the first or second tap; kids open it again on ano
 ## Settled while building
 
 - **The map gets the middle of the glass** (playtest feedback). The question stands right under the home sign, and at the
-  bottom one thing at a time: a hint, a button or the round's dots. It keeps 12 px to the edge of the glass, corners
+  bottom one thing at a time: a hint or the round's dots. It keeps 12 px to the edge of the glass, corners
   included, so a narrow hint sits lower than a wide one. Buttons have the console's outline, light line and ledge;
   words are flat.
 - **A first passport has nothing to repeat**, so its first round is five new places. The limit of two holds once
@@ -141,7 +145,7 @@ questions in ten are found on the first or second tap; kids open it again on ano
 - **A round starts with the places that come back**, so a kid who leaves halfway has met them.
   A hard trip on top of hard rounds can owe more places than two rounds hold: the rest come in the round after.
 - **A mystery's fact card tells the riddle's own fact**, so the riddle ends in its answer. Any other find takes turns.
-- **Once the place is in the middle, taps no longer zoom**: a tap on it counts at once.
+- **Once the place is in the middle, a tap on it or close beside it counts at once**, however crowded it is there.
 - **After the first miss the arrow is followed or not, at no cost**: a drag against it that takes the place further off
   is told "Turn it the other way!", and after 15 seconds without a touch the globe goes to the place by itself.
 - **Words never keep a place from being tapped.** Those that ask for nothing leave after 3.5 seconds or at a tap; the

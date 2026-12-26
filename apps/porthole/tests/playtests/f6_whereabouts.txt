@@ -1,6 +1,6 @@
 # Whereabouts, find the place on a globe. First play opens on the how-to card over a round of Find it; a drag turns the
 # globe and is no tap; a miss at sea says which way, the second turns the globe, the third makes the place glow; a crowded
-# tap zooms and ZOOM OUT goes back; a find gives a stamp and a fact; the round's end leads to the passport; a round of
+# tap zooms, and the magnifier on the rim goes out and in again; a find gives a stamp and a fact; the round's end leads to the passport; a round of
 # flags, of mystery places and the trip of the day play to the end; stamps are there after a restart.
 reset
 profile Pim 7
@@ -285,11 +285,20 @@ snap where_zoom
 wait 3500
 ui-check where_zoom_out
 snap where_zoom_out
-tap 80 141
+tap 140 100
 wait 900
 expect zoomed=0
 expect misses=0
 ui-check where_zoomed_out
+tap 140 100
+wait 900
+expect zoomed=1
+expect misses=0
+ui-check where_key_in
+snap where_key_in
+tap 140 100
+wait 900
+expect zoomed=0
 tap 80 12
 wait 600
 expect-screen where_menu

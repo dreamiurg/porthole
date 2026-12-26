@@ -296,13 +296,6 @@
   },
   {
    "lang": "en",
-   "title": "The Thunder Storm",
-   "file": "en/the-thunder-storm.png",
-   "scene": "shy golden dog peeking out from under a bed with a cozy patchwork quilt, warm lamp-lit bedroom",
-   "seed": 11
-  },
-  {
-   "lang": "en",
    "title": "Waiting for Ellie",
    "file": "en/waiting-for-ellie.png",
    "scene": "fluffy puppy sitting by an open front door watching a yellow school bus drive away, sunny street",
@@ -450,13 +443,6 @@
   },
   {
    "lang": "en",
-   "title": "Heidi",
-   "file": "en/heidi.png",
-   "scene": "big smiling little girl with rosy cheeks and a bright red scarf hugging a white baby goat, green alpine meadow, light blue sky",
-   "seed": 23
-  },
-  {
-   "lang": "en",
    "title": "Sand Fairy",
    "file": "en/sand-fairy.png",
    "scene": "cute furry brown sand fairy with snail-like eyes on stalks and bat ears peeking out of golden sand, toy spade, blue sky",
@@ -509,13 +495,6 @@
    "title": "Бабусині вареники",
    "file": "uk/babusyni-varenyky.png",
    "scene": "a smiling grandmother in a headscarf with a big plate of dumplings in a cozy Ukrainian village kitchen",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "file": "uk/de-shapka.png",
-   "scene": "a puzzled boy in a blue winter coat looking around for his red knitted hat in falling snow",
    "seed": 11
   },
   {
@@ -576,13 +555,6 @@
   },
   {
    "lang": "uk",
-   "title": "Новенька",
-   "file": "uk/novenka.png",
-   "scene": "two smiling little girls holding hands in a sunny school yard, new friends",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
    "title": "Робот для квітки",
    "file": "uk/robot-dlya-kvitky.png",
    "scene": "a small cute robot with a tube watering a red flower in a pot",
@@ -600,20 +572,6 @@
    "title": "Лосось повертається",
    "file": "uk/losos-povertayetsya.png",
    "scene": "a big bright red salmon leaping out of a clear blue stream, orange autumn leaves",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Футбол під дощем",
-   "file": "uk/futbol-pid-doshchem.png",
-   "scene": "a determined girl in a blue jersey kicking a soccer ball on a wet green field in the rain",
-   "seed": 11
-  },
-  {
-   "lang": "uk",
-   "title": "Дві мови Марічки",
-   "file": "uk/dvi-movy-marichky.png",
-   "scene": "a proud smiling girl with braids and a blue and yellow ribbon waving in a sunny school yard",
    "seed": 11
   },
   {
@@ -769,6 +727,48 @@
    "file": "en/the-lost-locket.png",
    "scene": "a big shiny silver heart-shaped locket on a chain lying on green grass, a small scruffy black and white dog sniffing it, sunny park",
    "seed": 37
+  },
+  {
+   "lang": "en",
+   "title": "Heidi",
+   "file": "en/heidi.png",
+   "scene": "a cute small girl with rosy cheeks, a round mop of short black curly hair, a bright green dress and a bright red scarf, hugging a little white baby goat, green alpine meadow, light blue sky",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Новенька",
+   "file": "uk/novenka.png",
+   "scene": "a cute small girl with two dark brown braids tied with blue and yellow ribbons in a yellow t-shirt, and a cute small girl with black curly hair in an orange sweater, smiling, sunny school yard",
+   "seed": 11
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "file": "en/the-thunder-storm.png",
+   "scene": "a cute chubby bright yellow golden puppy with floppy ears peeking out from under a wooden bed with a blue blanket, scared, warm lamp-lit bedroom",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "file": "uk/de-shapka.png",
+   "scene": "close-up of a cute small boy with messy short brown hair in a bright blue winter coat, bareheaded, puzzled, scratching his head, snowflakes falling, white snow",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Дві мови Марічки",
+   "file": "uk/dvi-movy-marichky.png",
+   "scene": "a cute small girl with two black braids tied with blue and yellow bows in a bright yellow t-shirt, waving hello, light blue sky with white clouds, then touched up by hand",
+   "seed": 11
+  },
+  {
+   "lang": "uk",
+   "title": "Футбол під дощем",
+   "file": "uk/futbol-pid-doshchem.png",
+   "scene": "a cute small girl with two black braids in a light blue soccer shirt and dark shorts, kicking a soccer ball in the rain, puddle splash, gray sky, then touched up by hand",
+   "seed": 11
   }
  ]
 }
