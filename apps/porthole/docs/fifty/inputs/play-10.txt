@@ -1,0 +1,185 @@
+reset
+profile Otis 6
+wait 1000
+app fifty
+wait 1000
+snap a1
+snap a2
+wait 2500
+tap 76 137
+wait 300
+snap b1
+wait 1500
+snap b2
+wait 2500
+tap 84 14
+wait 80
+snap c1
+wait 600
+snap c2
+wait 1300
+snap c3
+wait 1500
+snap c4
+wait 2500
+snap c5
+tap 62 122
+wait 500
+snap d1
+wait 1500
+snap d2
+wait 2000
+snap d3
+wait 3000
+snap d4
+tap 70 82
+wait 600
+snap e1
+wait 2500
+snap e2
+down 30 80
+down 38 80
+down 48 81
+down 60 81
+down 74 82
+down 90 82
+down 105 82
+up
+wait 300
+snap e3
+wait 1500
+snap e4
+wait 1500
+down 120 85
+down 110 85
+down 98 84
+down 86 84
+down 78 84
+up
+wait 900
+snap f1
+wait 1500
+snap f2
+tap 104 80
+wait 500
+snap g1
+wait 1500
+snap g2
+wait 2500
+snap g3
+wait 2500
+snap g4
+tap 84 136
+wait 2500
+snap h1
+wait 1500
+tap 76 16
+wait 400
+snap h2
+wait 800
+snap h3
+tap 84 35
+wait 300
+snap i1
+wait 700
+snap i2
+wait 1000
+snap i3
+wait 1000
+down 77 10
+wait 160
+snap j0
+up
+wait 300
+tap 82 14
+wait 300
+snap j1
+tap 80 8
+wait 200
+snap j2
+wait 1200
+snap j3
+wait 400
+down 85 13
+wait 200
+snap k1
+wait 200
+snap k2
+wait 200
+snap k3
+wait 200
+snap k4
+wait 200
+snap k5
+wait 300
+snap k6
+up
+wait 1000
+snap k7
+wait 1500
+tap 112 105
+wait 500
+snap l1
+wait 1500
+snap l2
+wait 2500
+snap l3
+tap 88 66
+wait 800
+snap m1
+wait 2000
+snap m2
+tap 83 15
+wait 200
+snap m3
+wait 1200
+snap m4
+down 78 14
+wait 400
+snap m5
+wait 300
+snap m6
+up
+wait 1000
+snap m7
+wait 1000
+tap 108 112
+wait 500
+snap n1
+wait 4500
+snap n2
+tap 88 66
+wait 2500
+snap o1
+tap 106 82
+wait 2500
+snap o2
+tap 134 54
+wait 1500
+snap p1
+tap 100 56
+wait 2500
+snap p2
+tap 114 68
+wait 2500
+snap q1
+tap 107 68
+wait 2500
+snap r1
+tap 102 94
+wait 900
+snap s1
+wait 2500
+snap s2
+wait 3000
+snap s3
+tap 76 141
+wait 1500
+snap t1
+wait 2500
+snap t2
+tap 83 15
+wait 400
+snap t3
+wait 1500
+snap t4
