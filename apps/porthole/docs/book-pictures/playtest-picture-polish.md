@@ -216,3 +216,124 @@ None.
 
 Traces: [mila.txt](playtest-picture-polish/mila.txt), [taras.txt](playtest-picture-polish/taras.txt),
 [oki.txt](playtest-picture-polish/oki.txt). Each runs with `snap --script FILE`; frame names above are the `snap` lines.
+
+## Final build
+
+A fresh independent playtester acted three invented children on the headless simulator, without reading this report,
+the source or the history until play was over. This is not a study with children and not a test on a board.
+
+Simulator SHA-256: `5464bc1905ffc7cd78157da0fa40524b1424604f2c5ec550fe9b685bf512848a`.
+
+**Verdict: needs another pass**, for one picture: the cat in "Де шапка?" is not in the hat. All other books read are
+ready. Nothing was stuck or clipped, and no picture was frightening.
+
+Fixture: `reset`, `profile NAME AGE`, then visible taps and ordinary waiting only (16 or 40 seconds a page, which is
+not a measured reading speed). Pim, 7, is a new English reader. Nadia, 7, reads Ukrainian slowly and loves cats.
+Oki, 10, is a strong reader. The brief named the books and said that the pictures had changed.
+
+### What each picture showed
+
+| Book, picture | Seen, then fit |
+| --- | --- |
+| Frog in the Shed, cover | A smiling fat frog in a sack in a dark doorway. Right story; also the answer to "What was in the bag?" |
+| Frog, 1 | A grey dog with its nose at a shed, a girl with a ponytail in yellow. Fits exactly |
+| Frog, 2 | A big tied sack in the air, the same girl jumping back, the grey dog at the edge. Fits, funny |
+| The Thunder Storm, cover | A golden dog peeping from under a blue blanket. Right dog; the bright yellow room says day, not storm |
+| Storm, 1 | A dark house with lit windows, rain, lightning. Fits, not scary |
+| Storm, 2 | A worried black-haired girl in a mustard top under a blanket with a white bear. Fits |
+| Storm, 3 | A big girl in green holding a small black-haired child in mustard, a golden dog, a lamp. Fits; Lena looks smaller and shorter-haired |
+| Де шапка?, cover | A sad bare-headed boy in a blue coat in snow. Fits |
+| Шапка, 1 | The boy in blue with both hands on his bare head. Fits without words |
+| Шапка, 2 | The boy from behind at an open wardrobe. Fits |
+| Шапка, 3 | A white cat asleep on a flat brown surface. The page says it sleeps in the hat: no hat, no basket |
+| Шапка, 4 | The boy laughing behind his hand. Fits |
+| Шапка, 5 | A huge fur hat down over his eyes, arms out. Fits, the best joke in the book |
+| Дві мови Марічки, cover | A girl with black braids, blue and yellow bows, yellow top, waving. The girl from inside |
+| Марічка, 1 | The same girl, sad on a sofa, her mother reaching out. Fits |
+| Марічка, 2 | The same girl laughing with a red-haired boy. Fits |
+| Футбол під дощем, cover | A girl with black braids in a blue kit kicking a ball in a puddle. Fits; the grey sky has no visible rain |
+| Футбол, 1 | The girl in blue looking down, a rival in red cheering at the goal. Fits; almost no rain |
+| Футбол, 2 | The girl lying in the grass laughing, mud on her shirt. Fits "nobody cried", though the page just said they lost |
+| Four Musicians, cover | A donkey with a brown, an orange and a red animal on its back. Right story; the top is a tangle |
+| Musicians, 1 | A donkey, a brown dog, an orange striped cat, a rooster on a fence. Fits, all four clear |
+| Musicians, 2 | The four at a table with food, a moon in the window. Fits; the dog is hard to make out |
+| Sand Fairy, cover | A small brown creature with bat ears and feelers on sand. Fits, odd and appealing |
+| Sand Fairy part 1, 1 | The creature blown up like a balloon beside a small girl in blue. Fits, comic |
+| Part 1, 2 | The girl in blue and a boy in white from behind, at a fence. Fits |
+| Part 2, 1 | A boy in white beside a heap of gold in a sandy pit. Fits, one page after the gold is described |
+| Part 2, 2 | A policeman at a desk with something pale and ribbed, the girl in blue facing him. Place clear, bag not |
+
+### Findings
+
+**Blocker:** none.
+
+**Major**
+
+1. **"Де шапка?", picture 3: the hat is missing from the page that finds it.** The page before says "Пушинка спить у
+   шапці!". The [picture](playtest-picture-polish/final-hat-cat-before.png) shows the cat on what looks like a table. Nadia
+   turns the page for exactly this and asks the title's question again: where is the hat? The next picture has Ostap
+   laughing, and the joke is in the words only. Showing the hat under the cat would not mark the answer, which is
+   "У кошику Пушинки". Steps: Ukrainian shelf, right arrow seven times, open, forward to the ninth page.
+
+**Minor**
+
+1. **"Frog in the Shed": the cover answers the question.** The title hints at it too, so little is lost.
+2. **"Four Musicians", picture 2: the dog is a dark, hunched shape** with an unclear face, and dark shapes fill most of
+   the window. [Picture](playtest-picture-polish/final-musicians-feast.png).
+3. **"Sand Fairy" part 2, picture 2: the empty bag looks like a basket.**
+   [Picture](playtest-picture-polish/final-sand-fairy-police.png).
+4. **"The Thunder Storm": the cover is bright and sunny,** and Lena looks younger in
+   [picture 3](playtest-picture-polish/final-storm-lena-lap.png) than in picture 2. Her hair colour and top match.
+5. **"Футбол під дощем": the rain is almost invisible** in a book named after it.
+
+The earlier Major is fixed: the [cover girl](playtest-picture-polish/final-marichka-cover.png) is now the girl inside,
+and the [football cover](playtest-picture-polish/final-football-cover.png) shows her too. Also fixed: Gus and Beth
+match, the unclear hat in Ostap's hands is gone, the big-hat picture follows its own page, and the cat on the road
+looks like a cat.
+
+Apart from the frog cover, no picture gives away a question's answer.
+
+### Verdict per book
+
+| Book | Verdict |
+| --- | --- |
+| Frog in the Shed | Ready |
+| The Thunder Storm | Ready |
+| Де шапка? | Needs another pass: picture 3 |
+| Дві мови Марічки | Ready |
+| Футбол під дощем | Ready |
+| Four Musicians | Ready |
+| Sand Fairy, parts 1 and 2 | Ready |
+
+### The experience and the checks
+
+- Pim would stop after two books, content. Nadia would leave "Де шапка?" amused by the big hat but puzzled by the cat.
+  Oki would go on to part 3. "Two languages" is long for Nadia: ten pages of dense text and two pictures.
+- Each story was read to its question and answered. A wrong answer in "Sand Fairy" part 1 showed the right one and
+  still led on. In "Frog in the Shed", an over-long press on the arrow turned one page, a tap on the text did nothing,
+  the back arrow returned to the same picture, and leaving and reopening started at page 1.
+- At 40 seconds a page the break screen came in the middle of "Sand Fairy" part 2. It was replayed at 16 seconds a page.
+- Not covered: pages of other books, "Sand Fairy" part 3, resuming after a break, a real board, the automated suite.
+
+### Recheck
+
+One picture changed in "Де шапка?", so Nadia read that book again on the rebuilt simulator, with visible taps only,
+from the shelf through the question to the sticker. The player had read the book before, so this is not a first look.
+
+Simulator SHA-256: `bc4c20ae7f9cf5b4beaf0db92473bde02ee1d5010a068f47502bea1719949343`.
+
+| Picture | Seen, then fit |
+| --- | --- |
+| 1 | The boy in blue, hands on his bare head. Fits "Остап шукає свою шапку" |
+| 2 | The boy from behind at a wardrobe. Fits "Шапки немає в шафі" |
+| 3, [new](playtest-picture-polish/final-hat-cat.png) | A white cat asleep inside a brown bobble hat. Fits "Пушинка спить у шапці!" without the words |
+| 4 | The boy laughing behind his hand. Now it is clear what he laughs at |
+| 5 | A furry hat down over his eyes. Fits "Вона велика, аж до носа!", and is clearly a different hat |
+
+No picture gives away the answer, "У кошику Пушинки": the basket is never drawn. The new picture shows the hat on a
+flat surface, so the basket comes from the words only.
+
+**Major 1 is fixed. Nit:** the hat is big enough to pass for a cat bed at first glance; the bobble settles it.
+
+**Verdict: "Де шапка?" is ready**, and with it every book in this section. The Minor findings above stay open. The other
+books were not replayed on this build.

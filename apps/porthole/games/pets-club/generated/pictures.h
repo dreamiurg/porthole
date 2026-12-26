@@ -8,7 +8,7 @@ namespace pictures {   // inline: one copy in flash however many files include i
 #include "pictures_part_1.inc"
 #include "pictures_part_2.inc"
 constexpr int W = 96, H = 64;
-constexpr uint32_t BYTES = 284565;   // every picture together, under the budget of 409600
+constexpr uint32_t BYTES = 284662;   // every picture together, under the budget of 409600
 struct Picture { uint8_t lang; const char* title; uint8_t part, after; uint32_t size; const uint8_t* data; };
 inline constexpr Picture ALL[] = {
   {0, "Ballpark Pup", 0, 4, 1056, PIC0},
@@ -212,7 +212,7 @@ inline constexpr Picture ALL[] = {
   {1, "Де ніс?", 0, 6, 917, PIC198},
   {1, "Де шапка?", 0, 2, 1171, PIC199},
   {1, "Де шапка?", 0, 4, 1195, PIC200},
-  {1, "Де шапка?", 0, 6, 466, PIC201},
+  {1, "Де шапка?", 0, 6, 563, PIC201},
   {1, "Де шапка?", 0, 8, 817, PIC202},
   {1, "Де шапка?", 0, 10, 1035, PIC203},
   {1, "Дощовик для Бублика", 0, 2, 925, PIC204},

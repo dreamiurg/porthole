@@ -2634,16 +2634,6 @@
    "lang": "uk",
    "title": "Де шапка?",
    "part": 0,
-   "after": 6,
-   "file": "uk/de-shapka-6.png",
-   "character": "a cute fluffy white cat",
-   "scene": "close-up of the cat fast asleep with a happy little smile, paws under its chin, warm peach wall, then touched up by hand",
-   "seed": 23
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
    "after": 10,
    "file": "uk/de-shapka-10.png",
    "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
@@ -2698,6 +2688,16 @@
    "file": "en/sand-fairy-part2-8.png",
    "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
    "scene": "a kind old policeman with a white mustache in a dark blue uniform behind a wooden desk holding up an empty cloth sack, the girl looking up surprised, pale cream wall, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 6,
+   "file": "uk/de-shapka-6.png",
+   "character": "a cute fluffy white cat",
+   "scene": "the cat fast asleep curled up inside a red knitted hat with a pompom that lies on the floor, pale cream wall, then touched up by hand",
    "seed": 23
   }
  ]
