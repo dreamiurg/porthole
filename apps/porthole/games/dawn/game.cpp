@@ -361,7 +361,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   Input in = raw;
   fresh_.filter(in, ms);
   down_ = ui::pressingSign(in);
-  back_.step(down_, ms);
+  back_.step(page_ == PLAY && down_, ms);   // elsewhere a tap leaves
   const bool signTap = ui::onSign(in);
   if (page_ == PLAY ? back_.progress() >= 1 : signTap) {
     if (page_ == PICK) home_ = true;

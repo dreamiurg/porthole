@@ -10,6 +10,7 @@ struct UiAudit {
 #ifdef ESP_PLATFORM   // only the host audits: on the board the table would sit unused in static internal RAM
   static constexpr bool enabled = false;
   static void add(int, int, int, int) {}
+  static void hold(uint32_t) {}
 #else
   static constexpr int MAX = 96;
   static inline Rect regions[MAX]; static inline int count = 0; static inline bool enabled = false;
@@ -18,7 +19,10 @@ struct UiAudit {
     for (int i = 0; i < count; i++) if (regions[i].x == x && regions[i].y == y && regions[i].w == w && regions[i].h == h) return;
     regions[count++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h};
   }
-  static void reset() { count = 0; }
+  // How long a finger has been on a ui::Hold this frame, -1: on none. So the touch sweep knows a held way out by itself.
+  static inline int heldMs = -1;
+  static void hold(uint32_t ms) { if (enabled && (int)ms > heldMs) heldMs = (int)ms; }
+  static void reset() { count = 0; heldMs = -1; }
 #endif
 };
 

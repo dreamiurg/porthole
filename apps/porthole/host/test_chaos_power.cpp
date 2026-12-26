@@ -107,6 +107,8 @@ struct World {
   InputTracker touch;
   uint32_t now = START, ms = 1000;
   bool down = false; int fx = 80, fy = 80;
+  int16_t gx = 0, gy = 0;                 // how the board is tilted
+  uint32_t holdTo = 0;                    // the finger stays on the home sign until then
   bool known[MAX_PROFILES] = {};          // a kid whose record landed (we never delete one)
   std::string open;                       // the open game's save key, while one is open
   int openK = -1;                         // and its spy
@@ -168,12 +170,14 @@ void tick(World& w, uint32_t dt, const Input& in) {
   w.sh.update(w.now, w.ms, in);
 }
 void frame(World& w, uint32_t dt = 33) {
-  if (w.rng.below(3) == 0) {
+  if (w.ms >= w.holdTo && w.rng.below(3) == 0) {
     w.down = !w.down;
     w.fx = w.rng.below(8) ? (int)w.rng.below(160) : 80; w.fy = w.fx == 80 ? 12 : (int)w.rng.below(160);
+    if (w.down && w.fx == 80 && w.rng.pct(50)) w.holdTo = w.ms + ui::HOLD_MS + 100;   // a round's way out takes a hold
   }
   Input in = w.touch.step(w.down, w.fx, w.fy, w.ms + dt);
-  in.gx = (int16_t)w.rng.range(0, 2000) - 1000; in.gy = (int16_t)w.rng.range(0, 2000) - 1000; in.gz = -500;
+  if (w.rng.below(30) == 0) { w.gx = (int16_t)(w.rng.range(0, 2000) - 1000); w.gy = (int16_t)(w.rng.range(0, 2000) - 1000); }   // a hand tilts it about once a second: a new tilt every frame is a shake
+  in.gx = w.gx; in.gy = w.gy; in.gz = -500;
   tick(w, dt, in);
   gfx565::target(g_fb);
   if (w.rng.pct(10)) w.sh.render();

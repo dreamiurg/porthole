@@ -178,7 +178,7 @@ void frame(Board& b, const Input& in, uint32_t stepMs) {
   b.lastMs = ms; b.lastNow = now;
   b.act.step(in, in.down, (uint32_t)b.trueMs);   // the shell's idle rule: a touch, or the board moved
   if ((int32_t)(ms - b.nextCheckpoint) >= 0) { b.checkpoint = b.utc(); b.nextCheckpoint = ms + 3600000u; }   // checkpointClock
-  UiAudit::count = 0;
+  UiAudit::reset();
   const char* before = b.sh->screenName();
   b.sh->update(now, ms, in);
   // shortcut: drawing is most of the run's time and none of its clock, so a screen is drawn when it changes and on
@@ -553,7 +553,9 @@ void touch(Board& b, Kid& k) {
   if (in.tap) {
     Input down = in; down.down = true; down.released = down.tap = false;
     frame(b, down, 100); check(b, k.id, 100, true, k.picked);
-    in.pressed = false;
+    in.pressed = down.pressed = false;
+    // Out of a round takes a hold: a kid who wants out keeps the finger there.
+    for (uint32_t ms = 0; k.leave && UiAudit::heldMs >= 0 && ms < ui::HOLD_MS; ms += 100) { frame(b, down, 100); check(b, k.id, 100, true, k.picked); }
   }
   frame(b, in, STEP - (in.tap ? 100 : 0));
   check(b, k.id, STEP - (in.tap ? 100 : 0), true, k.picked);
