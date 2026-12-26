@@ -69,8 +69,8 @@ def wake(p: serial.Serial) -> None:
     if slept:
         press(p, 0, 0, 80)  # outside the round glass
         time.sleep(0.6)  # WakeGate's quiet window
-    while p.read(4096):  # answers to the rounds before
-        pass
+    time.sleep(0.2)
+    p.reset_input_buffer()  # answers to the rounds before; not "until quiet", which a log that never stops never is
     p.timeout = timeout
 
 
