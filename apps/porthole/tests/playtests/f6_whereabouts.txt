@@ -322,7 +322,15 @@ snap where_key_in
 tap 140 100
 wait 900
 expect zoomed=0
-tap 80 12
+# leaving a question takes a hold; a tap on the arrow, or just under it, only says so
+tap 80 22
+wait 300
+expect-screen where_hunt
+ui-check where_leave
+snap where_leave
+down 80 12
+wait 800
+up
 wait 600
 expect-screen where_menu
 # a wrong flag dims, says whose it was and leaves the rest to pick from
@@ -356,6 +364,32 @@ wait 1000
 expect-screen where_menu
 expect found=11
 expect gold=11
+# on a clue card and a fact card leaving takes a hold too
+tap 48 92
+wait 1500
+expect-screen where_clues
+tap 80 12
+wait 300
+expect-screen where_clues
+ui-check where_leave_clue
+snap where_leave_clue
+tap 107 114
+wait 1000
+dbg show
+wait 1500
+tap 80 80
+wait 3200
+expect-screen where_fact
+tap 80 12
+wait 300
+expect-screen where_fact
+ui-check where_leave_fact
+snap where_leave_fact
+down 80 12
+wait 800
+up
+wait 600
+expect-screen where_menu
 tap 80 12
 wait 600
 expect-screen launcher
