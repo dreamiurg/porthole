@@ -129,6 +129,37 @@ void picks(earth::Earth& e) {
   CHECK(pixels[240 * gfx565::W + 240] == 1000 + LAND + texas);
 }
 
+// Places lit and put out over a globe that stands: only the groups of four cells that need it are drawn again, and what
+// that leaves is the globe drawn whole.
+void lights(earth::Earth& e) {
+  static uint16_t left[gfx565::W * gfx565::H];
+  const int texas = landAt(-99.35, 31.48), oklahoma = landAt(-97.5, 35.5);
+  int alone[4] = {};   // groups with one lit cell, by which
+  auto light = [&](std::initializer_list<int> lands, uint8_t edge) {
+    uint8_t lit[256] = {};
+    for (int l : lands) lit[l] = earth::CHOSEN;
+    const uint8_t* on = lands.size() ? lit : nullptr;
+    ground::show(nullptr); e.draw(on, edge);
+    memcpy(left, pixels, sizeof left);
+    ground::forget();
+    ground::show(nullptr); e.draw(on, edge);
+    CHECK(!memcmp(left, pixels, sizeof left));
+    for (int y = 0; y < 240; y++) for (int x = 0; x < 240; x += 4) {
+      int n = 0, last = 0;
+      for (int k = 0; k < 4; k++) if (pixels[(y * gfx565::W + x + k) * 2] == 1000 + earth::CHOSEN) { n++; last = k; }
+      if (n == 1) alone[last]++;
+    }
+  };
+  for (uint8_t edge : {(uint8_t)0, (uint8_t)earth::BORDER}) for (int turned = 0; turned < 4; turned++) {
+    e.turn(-98 + turned * 0.1f, 33.8f, PLAY);
+    light({}, edge); light({texas}, edge); light({texas, oklahoma}, edge); light({oklahoma}, edge);   // both sides of their border
+    light({}, edge); light({texas}, edge);
+    e.turn(-98.7f, 34.2f, PLAY); light({texas}, edge);   // it moves with its light on
+    e.turn(-98, 33.8f, PLAY); light({}, edge);           // and as it goes out
+  }
+  for (int n : alone) CHECK(n > 0);
+}
+
 struct World final : earth::Look {
   using Look::Look;
   uint8_t land(uint8_t, int, int) const override { return earth::OWN; }
@@ -144,6 +175,7 @@ int main() {
   CHECK(e.open(nullptr, look, &FINE));
   views(e);
   picks(e);
+  lights(e);
   const World plain(look.ink, 0);    // closed and opened without it: the world as it was
   e.close();
   CHECK(e.open(nullptr, plain));
