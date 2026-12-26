@@ -325,7 +325,7 @@ const char* waterWords(const River& r) {
 
 const char* words(const River& r, bool steering, int beat) {
   constexpr const char* got[] = {"1 baby beaver!", "2 baby beavers!", "3 baby beavers!", "Home at last!"};
-  if (r.home() && beat / 1200 % 2) return "Tap to go back";
+  if (r.home()) return "Tap to go back";
   if (r.arrived()) return got[r.board - 1];
   if (r.at != r.to) return r.knocked() ? bumped(r) : "Here we go!";
   if (r.at == reach(r).baby && r.ms < 2000) return got[r.board - 1];

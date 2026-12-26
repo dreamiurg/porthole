@@ -268,7 +268,7 @@ const char* party(const Mine& m, int me, int beat) {
   hero(0, 82, FLOOR - 9, beat / 220 % 2);
   token(7, 56, 34 + beat / 240 % 2);
   if (m.read & 1 << me) return "Pal is looking";
-  return m.ms >= FREE_MS && beat / 1200 % 2 ? "Tap to go back" : "Badger is free!";
+  return m.ms >= FREE_MS ? "Tap to go back" : "Badger is free!";
 }
 
 const char* lift(int me, int beat) {

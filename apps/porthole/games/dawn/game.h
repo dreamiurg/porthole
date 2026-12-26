@@ -187,6 +187,7 @@ class Game final : public App {
   void discover();
   void arrive(Zone z, int from);
   void change(Phase phase);
+  void settle(Phase next);
   void publish();
   void progress(const Book& before, uint32_t dt);
   void keepMarks();

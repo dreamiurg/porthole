@@ -135,7 +135,7 @@ void Game::receive(const party::Member& other) {
   if (p.epoch != state_.epoch) {
     input_ = {};
     trips_ = map_ = false;
-    if (p.phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
+    settle((Phase)p.phase);
   }
   const uint16_t seq = state_.seq;
   state_ = p;
@@ -276,7 +276,9 @@ void Game::head(const Input& in) {
   if (!pressed_) {
     // The star may hang beside the way it means. A tap on it goes that way, and it may drift from under a long press.
     const Star star = state_.phase == FIELD ? beacon() : Star{};
-    const bool onStar = star.aim.x >= 0 && std::max(abs(in.downX - star.x), abs(in.downY - star.y)) < 16;
+    // Over whoever waits, they count as well: tapping on the beavers has to bring you to the beavers.
+    const int dx = abs(in.downX - star.x), dy = abs(in.downY - star.y - (star.over ? 14 : 0));
+    const bool onStar = star.aim.x >= 0 && std::max(dx, dy) < (star.over ? 24 : 16);
     follow_ = onStar ? state_.epoch : 0;
     behind_ = party_.selfIndex();
   }

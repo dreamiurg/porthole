@@ -710,6 +710,23 @@ void Pair::walkFrom(int quest, int starts, int& runs) {
   }
 }
 
+// Two players who keep tapping along the path still get to see who is in trouble.
+static void storyFirst() {
+  Pair p(false, CREEK);
+  p.begin(50, 50);
+  const auto& live = p.a.*member(Live{});
+  for (int i = 0; i < 99 && !strcmp(p.a.screenName(), "dawn_play"); ++i) {
+    const Cell at = Pair::star();
+    p.tap(2, at.x, at.y, 8);
+  }
+  for (int i = 0; i < 6; ++i) p.tap(2, 80, 90, 8);
+  p.both("dawn_river");
+  assert(!live.river.read);
+  p.tick(30);
+  p.tap(2, 80, 90);
+  assert(live.river.read == 3);
+}
+
 static void trueStar() {
   for (int rope = 8; rope <= 44; rope += 9) for (int turn = 0; turn < 180; turn += 10) for (int go = 0; go < 360; go += 3) {
     const float t = turn * M_PI / 180, way = go * M_PI / 180;
@@ -1054,6 +1071,7 @@ int main() {
   rebuiltFirst();
   trueStar();
   byStar();
+  storyFirst();
   Pair(false).rescue(1);
   Pair(false, BAKERY).mixedRescue();
   Pair story(false);

@@ -15,9 +15,17 @@ void Game::publish() {
   }
 }
 
-void Game::change(Phase phase) {
+// Before a new scene takes touches.
+void Game::settle(Phase next) {
   // A new obstacle in the same encounter is still the same steering surface.
-  if (phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
+  if (next == TRIAL && state_.phase == TRIAL) return;
+  // Whoever is still tapping along the path has to look up first, or the story is gone before they see it.
+  if (state_.phase == FIELD && (next == VOYAGE || next == MINING)) fresh_.shownAlone(ms_, {0, 0, 160, 160}, 700);
+  else fresh_.shown(ms_);
+}
+
+void Game::change(Phase phase) {
+  settle(phase);
   state_.phase = phase;
   if (!++state_.epoch) ++state_.epoch;
   input_ = {};
