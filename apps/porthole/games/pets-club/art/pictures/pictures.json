@@ -2523,16 +2523,6 @@
   {
    "lang": "en",
    "title": "Sand Fairy",
-   "part": 2,
-   "after": 8,
-   "file": "en/sand-fairy-part2-8.png",
-   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
-   "scene": "the girl and the boy side by side behind a big wooden table, both staring at an empty flat brown cloth bag lying open on it, pale cream wall with a window",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "Sand Fairy",
    "part": 3,
    "after": 7,
    "file": "en/sand-fairy-part3-7.png",
@@ -2571,26 +2561,6 @@
    "seed": 11
   },
   {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 6,
-   "file": "uk/de-shapka-6.png",
-   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
-   "scene": "the boy giggling with a big happy smile, eyes closed with laughter, one finger on his lips, in a hallway, pale cream wall",
-   "seed": 23
-  },
-  {
-   "lang": "uk",
-   "title": "Де шапка?",
-   "part": 0,
-   "after": 9,
-   "file": "uk/de-shapka-9.png",
-   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
-   "scene": "the boy holding up the big brown fur hat with both hands, eyes wide, in a hallway, pale cream wall",
-   "seed": 23
-  },
-  {
    "lang": "en",
    "title": "The Thunder Storm",
    "part": 0,
@@ -2598,16 +2568,6 @@
    "file": "en/the-thunder-storm-1.png",
    "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
    "scene": "a farmhouse with a glowing yellow window in heavy rain at night, one big bright yellow lightning bolt in the dark blue sky, green grass",
-   "seed": 11
-  },
-  {
-   "lang": "en",
-   "title": "The Thunder Storm",
-   "part": 0,
-   "after": 3,
-   "file": "en/the-thunder-storm-3.png",
-   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
-   "scene": "the small girl sitting up in bed under a blue blanket pulled over her head, hugging a brown teddy bear tight, rainy window behind her, only the girl and the teddy bear",
    "seed": 11
   },
   {
@@ -2661,16 +2621,6 @@
    "seed": 11
   },
   {
-   "lang": "en",
-   "title": "Four Musicians",
-   "part": 0,
-   "after": 8,
-   "file": "en/four-musicians-8.png",
-   "character": "a gray donkey with long ears, a brown dog with floppy ears, an orange cat and a red rooster",
-   "scene": "all four friends at a wooden table full of food in a small wooden cottage, a broken window behind them, pale cream wall, drawn over a rough sketch (image to image)",
-   "seed": 23
-  },
-  {
    "lang": "uk",
    "title": "Де шапка?",
    "part": 0,
@@ -2699,6 +2649,56 @@
    "character": "a cute small girl with two brown pigtails in a yellow dress, and a cute chubby gray puppy with floppy ears and a blue collar",
    "scene": "a tied brown cloth sack jumping high in the air out of the open door of a small wooden garden shed, the girl jumping back with her arms up in surprise, the puppy looking up at the sack, light blue sky",
    "seed": 41
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 8,
+   "file": "uk/de-shapka-8.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "the boy giggling with a big happy smile, eyes closed with laughter, one finger on his lips, in a hallway, pale cream wall",
+   "seed": 23
+  },
+  {
+   "lang": "uk",
+   "title": "Де шапка?",
+   "part": 0,
+   "after": 9,
+   "file": "uk/de-shapka-9.png",
+   "character": "a cute small boy with messy short brown hair in a bright blue winter coat, and a big brown fur hat",
+   "scene": "close-up, the bareheaded boy holding a huge round fluffy brown fur hat in front of his chest with both hands, plain pale cream wall, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "The Thunder Storm",
+   "part": 0,
+   "after": 3,
+   "file": "en/the-thunder-storm-3.png",
+   "character": "a cute chubby golden puppy with floppy ears, a cute small girl with short black hair in yellow pajamas, and a big sister with a long brown ponytail in green pajamas",
+   "scene": "the small girl sitting up in bed with a light blue blanket over her head, hugging a big white teddy bear, a small dark window with a yellow lightning bolt, night bedroom, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Sand Fairy",
+   "part": 2,
+   "after": 8,
+   "file": "en/sand-fairy-part2-8.png",
+   "character": "a big round chubby furry brown creature with big pink bat ears, two snail eye stalks and big green eyes, a small girl with two brown braids in a bright blue dress, a small boy with brown hair in a white shirt and gray shorts, a chubby baby in a white smock, and a tall young man in a gray suit",
+   "scene": "a kind old policeman with a white mustache in a dark blue uniform behind a wooden desk holding up an empty cloth sack, the girl looking up surprised, pale cream wall, then touched up by hand",
+   "seed": 23
+  },
+  {
+   "lang": "en",
+   "title": "Four Musicians",
+   "part": 0,
+   "after": 8,
+   "file": "en/four-musicians-8.png",
+   "character": "a gray donkey with long ears, a brown dog with floppy ears, an orange cat and a red rooster",
+   "scene": "all four friends at a wooden table with bread, cheese and an apple in a small wooden cottage, a broken window with the dark night behind it, pale cream wall, drawn over a rough sketch (image to image)",
+   "seed": 23
   }
  ]
 }

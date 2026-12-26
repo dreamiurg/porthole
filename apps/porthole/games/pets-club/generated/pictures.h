@@ -8,7 +8,7 @@ namespace pictures {   // inline: one copy in flash however many files include i
 #include "pictures_part_1.inc"
 #include "pictures_part_2.inc"
 constexpr int W = 96, H = 64;
-constexpr uint32_t BYTES = 285125;   // every picture together, under the budget of 409600
+constexpr uint32_t BYTES = 284942;   // every picture together, under the budget of 409600
 struct Picture { uint8_t lang; const char* title; uint8_t part, after; uint32_t size; const uint8_t* data; };
 inline constexpr Picture ALL[] = {
   {0, "Ballpark Pup", 0, 4, 1056, PIC0},
@@ -28,7 +28,7 @@ inline constexpr Picture ALL[] = {
   {0, "Fife and Sage", 0, 1, 1236, PIC14},
   {0, "Fife and Sage", 0, 3, 1343, PIC15},
   {0, "Four Musicians", 0, 4, 1184, PIC16},
-  {0, "Four Musicians", 0, 8, 1420, PIC17},
+  {0, "Four Musicians", 0, 8, 1477, PIC17},
   {0, "Frog in the Shed", 0, 1, 1360, PIC18},
   {0, "Frog in the Shed", 0, 3, 1081, PIC19},
   {0, "Gran's Lost Ring", 0, 2, 884, PIC20},
@@ -86,7 +86,7 @@ inline constexpr Picture ALL[] = {
   {0, "Sand Fairy", 1, 5, 760, PIC72},
   {0, "Sand Fairy", 1, 8, 945, PIC73},
   {0, "Sand Fairy", 2, 3, 1143, PIC74},
-  {0, "Sand Fairy", 2, 8, 1001, PIC75},
+  {0, "Sand Fairy", 2, 8, 820, PIC75},
   {0, "Sand Fairy", 3, 3, 1767, PIC76},
   {0, "Sand Fairy", 3, 7, 661, PIC77},
   {0, "Sand Fairy", 4, 3, 1231, PIC78},
@@ -159,7 +159,7 @@ inline constexpr Picture ALL[] = {
   {0, "The Sock Thief", 0, 2, 949, PIC145},
   {0, "The Sock Thief", 0, 4, 773, PIC146},
   {0, "The Thunder Storm", 0, 1, 1106, PIC147},
-  {0, "The Thunder Storm", 0, 3, 1210, PIC148},
+  {0, "The Thunder Storm", 0, 3, 1481, PIC148},
   {0, "The Thunder Storm", 0, 5, 954, PIC149},
   {0, "The Very Long Nap", 0, 2, 851, PIC150},
   {0, "The Very Long Nap", 0, 4, 1184, PIC151},
@@ -212,8 +212,8 @@ inline constexpr Picture ALL[] = {
   {1, "Де ніс?", 0, 6, 917, PIC198},
   {1, "Де шапка?", 0, 2, 1171, PIC199},
   {1, "Де шапка?", 0, 4, 1195, PIC200},
-  {1, "Де шапка?", 0, 6, 817, PIC201},
-  {1, "Де шапка?", 0, 9, 1275, PIC202},
+  {1, "Де шапка?", 0, 8, 817, PIC201},
+  {1, "Де шапка?", 0, 9, 945, PIC202},
   {1, "Де шапка?", 0, 11, 1035, PIC203},
   {1, "Дощовик для Бублика", 0, 2, 925, PIC204},
   {1, "Дощовик для Бублика", 0, 6, 1073, PIC205},
