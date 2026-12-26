@@ -41,8 +41,10 @@ struct Trip {
  private:
   void push();
   void returnToLisbon();
+  bool midLetter() const;
   Card detour(Card early) const;
   bool revisit(Scene scene);
+  Card street() const;
   Card town() const;
   Card menu(bool replay) const;
   Card album(bool replay) const;

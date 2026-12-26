@@ -217,7 +217,7 @@ static const char* navigate(Trip& t, K k) {
 }
 static K destination(const Trip& t, K k) {
   // The shop in the street, cafe and tram artwork is one destination throughout the trip.
-  if (k == K::Studio && t.at.scene == S::Tram && t.has(Trip::WALL)) k = K::Report;
+  if (k == K::Studio && (t.at.scene == S::Tram || t.at.scene == S::Lisbon) && t.has(Trip::WALL)) k = K::Report;
   if (k == K::Report && t.at.scene != S::Compare && t.has(Trip::GIFT)) k = K::Ending;
   return k;
 }
@@ -228,6 +228,7 @@ static K likelyChoice(C card, K largest) {
     case C::Street: return K::Studio;
     case C::Report: return K::Ending;
     case C::ReturnStreet: return K::Report;
+    case C::Stroll: return K::Tram;
     case C::Port: return K::Ferry;
     case C::Quay: return K::Boat;
     case C::Star: return K::Atlantic;

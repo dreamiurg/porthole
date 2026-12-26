@@ -44,8 +44,13 @@ This page records what was decided and why. The code and `host/test_shell.cpp` h
 - Every game is on every profile's launcher. Nothing is gated or hidden by age. A grown-up can switch a game off for
   the whole device; its saves stay, and the last game on cannot go off.
 - No favorites, no per-kid lists. They were built once and removed.
-- Names are not drawn under tiles: a finger on a tile shows its name in the caption. The simulator fails at boot on a
-  name or picture that does not fit.
+- Six games surround the player's portrait. The center opens the log, where the sun controls brightness.
+  Demo mode keeps the original tile grid and press captions. Round illustrations use permanent game IDs.
+- The picker follows the local clock. Pictures and scarf colors are packed into flash at build time. The two
+  panel buffers keep their last frame. Changing screens, pages and toasts invalidates both.
+- The avatar byte holds a species plus twelve times the scarf color. Earlier IDs keep their slots. The puffin and
+  turtle take the owl and frog slots. The local play log in `nvs2` stores active seconds and seven dated buckets.
+  Upgrades carry forward the one saved day. Resetting limits leaves history intact. Deleting a player clears it.
 - `Light` values are saved: append before `LIGHT_COUNT`.
 - **Every dimming path must still end fully dark.** Wireless updates run only in the dark, so a board that never goes
   dark never updates itself.

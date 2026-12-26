@@ -7,7 +7,7 @@ wait 600
 expect-screen launcher
 expect warmup_on=0
 # the switch, on Device 1/3 (off by default: tests/test_shell.cpp checks that a round's end then starts nothing)
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 down 80 16
@@ -29,7 +29,7 @@ snap w2_admin_on
 reboot
 wait 600
 expect warmup_on=1
-tap 80 67
+tap 64 106
 wait 600
 expect-screen launcher
 app marble-kick

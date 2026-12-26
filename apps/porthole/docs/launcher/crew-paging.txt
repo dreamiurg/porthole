@@ -1,0 +1,152 @@
+do profile Rowan 8
+do profile Tess 6
+do reboot
+tick 600
+frame
+down 81 145
+tick 40
+up
+frame
+tick 1680
+down 82 146
+tick 760
+frame
+tick 2120
+frame
+tick 1600
+frame
+move 81 115
+tick 1000
+frame
+up
+frame
+tick 320
+down 79 145
+tick 920
+frame
+tick 3960
+frame
+tick 240
+frame
+tick 920
+up
+frame
+tick 640
+down 81 12
+tick 40
+up
+frame
+tick 680
+down 47 104
+tick 40
+up
+frame
+tick 640
+down 103 138
+tick 40
+up
+frame
+down 80 139
+tick 40
+up
+frame
+tick 200
+down 103 138
+tick 40
+up
+frame
+tick 320
+down 103 138
+tick 40
+up
+frame
+down 79 138
+tick 40
+up
+frame
+tick 320
+down 60 140
+tick 40
+up
+frame
+down 60 140
+tick 40
+up
+frame
+tick 360
+down 55 138
+tick 40
+up
+frame
+tick 280
+down 60 141
+move 79 139
+tick 360
+up
+frame
+tick 320
+down 80 139
+tick 40
+up
+frame
+tick 240
+down 59 140
+tick 40
+up
+frame
+tick 440
+down 103 137
+tick 40
+up
+frame
+tick 280
+down 102 138
+tick 40
+up
+frame
+tick 320
+down 103 137
+tick 40
+up
+frame
+tick 320
+down 60 140
+tick 40
+up
+frame
+tick 360
+down 55 138
+tick 40
+up
+frame
+down 118 103
+tick 700
+up
+frame
+tick 520
+down 118 103
+tick 40
+up
+frame
+tick 2200
+down 68 129
+tick 40
+up
+frame
+tick 1280
+down 79 11
+tick 40
+up
+frame
+tick 560
+down 80 13
+tick 40
+up
+frame
+tick 640
+down 80 145
+tick 4560
+up
+frame
+tick 2200
+frame

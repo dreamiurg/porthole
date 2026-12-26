@@ -25,7 +25,7 @@ wait 1200
 expect dark=0
 tilt 0 0 -1000
 wait 600
-tap 40 78
+tap 64 106
 wait 600
 expect-screen launcher
 tilt 0 0 1000
@@ -33,7 +33,7 @@ wait 2400
 expect dark=1
 wait 600
 tilt 0 0 -1000
-tap 40 120
+tap 120 36
 wait 600
 expect dark=0
 expect-screen launcher
@@ -75,10 +75,10 @@ wait 600
 expect dark=0
 reboot
 expect-screen picker
-tap 40 78
+tap 64 106
 wait 600
 expect-screen launcher
-tap 36 72
+tap 40 36
 wait 1500
 snap e9_game
 tilt 0 0 1000

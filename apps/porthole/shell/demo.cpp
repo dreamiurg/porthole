@@ -7,7 +7,7 @@
 //   the ones slower to pick up at a demo table (Radar, Sand Jar, Times Cards, Kingdom, Toy Town), a page at a time
 //   behind the usual arrows; no back arrow or sun;
 // - "What is this?" in the header row, in place of the profile, opens three cards, one idea each (what it is, why it
-//   is different, the QR code to make one): a tap for the next, the orange button back to the games, and a card left
+//   is different, the QR code to make one): a tap for the next, the arrow back to the games, and a card left
 //   alone goes back by itself;
 // - a QR key sits at the bottom of the launcher, every poster and the first two cards: one tap from anywhere but a
 //   game to the code a phone can read. The code closes by its back button or by
@@ -134,7 +134,7 @@ void Shell::updateShow() {
   const bool code = !showAuto_ && show_ == QR_CARD;
   if (!code && in_.tapIn(QR_BTN.x, QR_BTN.y, QR_BTN.w, QR_BTN.h)) { startShow(false, true); return; }
   if (showAuto_) { updateAttract(); return; }
-  if (ui::back(in_)) { go(SH_LAUNCHER); return; }   // baked into the card where the shell draws it
+  if (ui::onSign(in_)) { go(SH_LAUNCHER); return; }
   // The code stays under a finger that steadies the board for a phone: only the back button or time closes it.
   if (in_.tap && !code) { show_++; showMs_ = ms_; gate_.shown(ms_); return; }
   if (in_.down) showMs_ = ms_;   // a card being touched is not a card left alone
@@ -157,13 +157,12 @@ void Shell::updateAttract() {
   showMs_ = ms_;
   do show_ = (uint8_t)((show_ + 1) % (1 + GAMES)); while (show_ && demoPick(show_ - 1) < 0);   // no poster for a game that is off
 }
-// TODO: draw the back button and the QR key over the picture with sysmenu.cpp's native helpers (sback, sround; file-
-// static today) instead of baking them in tools/showcase_art.py: press feedback, and one glyph instead of two.
 void Shell::drawShow() {
   const PackedImage& pic = !showAuto_ ? *CARDS[show_ < CARD_COUNT ? show_ : 0] : show_ ? *POSTERS[(show_ - 1) % GAMES] : BRAND;
   canvas::clip(canvas::FULL);
   if (!packed565::draw(pic, 0, 0, 1)) gfx565::clear(0);   // a broken picture: black, the loop goes on
-  if (!showAuto_ || !titleMs_) return;
+  if (!showAuto_) { ui::sign565(true, ui::pressingSign(in_)); return; }
+  if (!titleMs_) return;
   // A grown-up holding the strip over a poster sees the launcher's battery and ring, so the hold shows it is working.
   constexpr int X = 40, Y = 4, W = 80, H = 24;
   gfx::rect(X, Y, W, H, C_SKY); drawBattery();

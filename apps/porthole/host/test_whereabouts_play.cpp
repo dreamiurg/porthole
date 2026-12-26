@@ -147,8 +147,11 @@ static void hands(Kid& k) {
 static void firstVisit(Kid& k) {
   k.have = false; k.teach.is = true;
   k.enter();
-  CHECK(k.at("where_howto"));
+  CHECK(k.at("where_howto") && k.g.globe().moving());
+  k.wait(62000);   // nobody there and the glass dim: the globe behind the card stands
+  CHECK(!k.g.globe().moving());
   k.whole();
+  k.g.leave(); k.enter();
   k.tap(80, 112);
   CHECK(k.at("where_hunt") && k.teach.is);
   k.wait(480);   // the globe still sways: a drag takes it over

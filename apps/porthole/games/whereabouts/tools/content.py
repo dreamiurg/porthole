@@ -16,10 +16,13 @@ from math import atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GAME.parents[1] / "tools"))
+from fact_ledger import source_problems, text_problems  # noqa: E402
+
 LEDGER, LATER = GAME / "content/places.toml", GAME / "content/later.toml"
 OUT, MAP = GAME / "generated/places.h", GAME.parents[1] / "os/api/earth_data.h"
 CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"]
-PACK, SAVED, WORDS = 16, 64, 12  # places a pack; bits in the save; words a card holds at a glance
+PACK, SAVED = 16, 64  # places a pack; bits in the save
 WIDTH, HEIGHT = 1080, 540  # the map's cells, three a degree
 TINTS = 5
 
@@ -54,22 +57,6 @@ def place_problems(p, places):
         yield from text_problems(entry["text"])
     own = p["name"].removeprefix("the ").lower()
     yield from (f"a clue names it: {c['text']}" for c in p["clue"] if own in c["text"].lower())
-
-
-def source_problems(p):
-    for entry in (p, *p["fact"]):
-        if not isinstance(entry.get("checked"), datetime.date):
-            yield "a source with no day it was read"
-    for url in [p.get("about")] + [f.get("source") for f in p["fact"]] + [c["source"] for c in p["clue"] if "source" in c]:
-        if not str(url).startswith("https://"):
-            yield f"not a source: {url}"
-
-
-def text_problems(text):
-    if len(text.split()) > WORDS:
-        yield f"over {WORDS} words: {text}"
-    if not text.isascii() or not re.fullmatch(r"[A-Z].*[.!]", text):
-        yield f"plain letters and whole sentences only: {text}"
 
 
 def world():

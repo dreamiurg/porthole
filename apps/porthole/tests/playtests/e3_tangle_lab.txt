@@ -33,7 +33,7 @@ tap 117 71
 wait 200
 tap 117 95
 wait 200
-expect knobs=54/34/2.1/22/2.5/35/1.5
+expect knobs=54/38/2.1/22/2.5/35/1.5
 tap 145 74
 wait 300
 ui-check tangle_lab
@@ -41,13 +41,13 @@ tap 43 47
 wait 200
 tap 117 95
 wait 200
-expect knobs=54/34/2.0/22/3.0/35/1.5
+expect knobs=54/38/2.0/22/3.0/35/1.5
 tap 145 74
 wait 300
 ui-check tangle_lab
 tap 117 71
 wait 200
-expect knobs=54/34/2.0/22/3.0/35/2.0
+expect knobs=54/38/2.0/22/3.0/35/2.0
 # Practice by tilt, held like a wheel: walls with holes, a counter, and a crash starts over.
 tap 49 121
 wait 400
@@ -55,7 +55,7 @@ expect-screen tangle_lab_count
 wait 1600
 expect-screen tangle_lab_play
 expect grip=wheel
-expect gap_ms=620
+expect gap_ms=700
 tilt 260 966 0
 wait 500
 ui-check tangle_lab_play
@@ -137,10 +137,10 @@ dbg lab
 wait 500
 tap 80 144
 wait 300
-expect knobs=54/34/2.0/22/3.0/35/2.0
+expect knobs=54/38/2.0/22/3.0/35/2.0
 down 80 144
 wait 700
 up
 wait 300
-expect knobs=50/32/2.1/22/2.5/35/1.5
+expect knobs=50/36/2.1/22/2.5/35/1.5
 expect board_control=grip

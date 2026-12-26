@@ -15,6 +15,9 @@ tap 80 112
 wait 450
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 tap 80 12
 wait 450
 expect-screen picker
@@ -36,7 +39,7 @@ reset
 profile Sam 8 1234
 profile Kai 6 5678
 profile Ava 7
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 down 80 16
@@ -70,13 +73,15 @@ wait 300
 tap 119 125
 wait 450
 expect-screen sys_player
-# Face: the fourth face
+# Go back one face and save
 tap 80 58
 wait 450
 expect-screen new_avatar
 ui-check new_avatar-edit
 snap 05_face
-tap 124 57
+tap 22 72
+wait 450
+tap 94 135
 wait 450
 expect-screen sys_player
 # Age: a grown-up sees Teen and Adult
@@ -212,7 +217,7 @@ sheet edits
 reboot
 expect-screen picker
 snap 13_picker
-tap 80 80
+tap 80 106
 wait 450
 expect-screen pin
 tap 80 62

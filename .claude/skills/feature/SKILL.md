@@ -41,8 +41,11 @@ For a port or large assets, measure one demanding scene early and the whole buil
 
 - Run `make -C apps/porthole flash-report`. Compare firmware bytes and remaining space in **one OTA slot**
   before and after packing. Keep the static DRAM limit. Account separately for peak live buffers, decoder
-  scratch space, framebuffers and PSRAM. Measure first load, scene changes and repeated entry on hardware
-  when available. Mark estimates and untested hardware paths.
+  scratch space, framebuffers and PSRAM. Mark estimates and untested hardware paths.
+- When hardware is available, time touch to first visible response and touch to next usable action.
+  Compare cold and repeat visits. If preloading, take the predicted route, then try a detour mid-load.
+  Do picture, text and targets agree? For downloads, slow down verification. A full progress bar while
+  work continues looks like a freeze.
 - For removable media try a matching pack, a missing or damaged file and an incompatible version. Preserve the
   save and offer a visible exit or retry. Check shared pins and release readers on exit and before sleep.
   Wake, request an uncached scene, then exit and reopen. A cached image can hide a broken remount.

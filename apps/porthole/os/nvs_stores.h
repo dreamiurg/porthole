@@ -22,8 +22,9 @@ static_assert(LOG_BYTES + NVS2_BYTES == 0x10000, "partitions.csv's coredump size
 // "dawn": Dawn's chapter progress per player.
 // "island": The Wrong Island chapter and puzzles per player.
 // "whereabouts": Whereabouts' passport per player.
+// "playlog": active play time per player.
 // "fifty": Fifty's plate wall per player.
-constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup", "dawn", "island", "whereabouts", "fifty"};
+constexpr const char* NVS2[] = {"nvs2probe", "rimshot", "parrot", "spools", "spoolkey", "howto", "device", "windup", "dawn", "island", "whereabouts", "fifty", "playlog"};
 inline bool second(const char* ns) {
   for (const char* n : NVS2)
     if (!strcmp(n, ns)) return true;

@@ -53,8 +53,7 @@ function atlasScreen(root) {
     label.textContent = name;
     el.append(label);
     if (go) {
-      if (color === gold) label.style.boxShadow = "inset 0 0 0 .45cqw " + gold;
-      else label.className = "raised";
+      if (color !== gold) label.className = "raised";
       el.type = "button";
       el.onclick = go;
     }
@@ -201,7 +200,7 @@ function atlasChart(view, visited, onPick) {
     tag(135, 61, "Portugal", gold);
     tag(207, 96, "Spain", cream);
     tag(120, 188, "Atlantic", mint);
-    edge(tag(120, 209, "", cream), "Tap a destination");
+    edge(tag(120, 209, "", cream), "Tap a place");
     map.setAttribute("aria-label", "Portugal and the route west from Lisbon to the Azores.");
   } else {
     ctx.beginPath();
@@ -209,7 +208,7 @@ function atlasChart(view, visited, onPick) {
     tag(67, 95, "Faial", gold, () => onPick(west, "island"));
     tag(171, 105, "Pico", gold, () => onPick(east, "island"));
     tag(120, 55, "Azores", mint);
-    edge(tag(120, 205, "", cream), "Tap a port");
+    edge(tag(120, 205, "", cream), "Tap a place");
     map.setAttribute("aria-label", "Horta on Faial lies west of Madalena on Pico.");
   }
   pin(left, visited.includes("horta") || (ocean && visited.includes("madalena")));

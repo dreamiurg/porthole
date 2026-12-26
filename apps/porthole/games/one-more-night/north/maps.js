@@ -138,20 +138,22 @@ function northTowns(ui) {
   northWeather(ui.root,"strait",ui.cleanup);
   const ready=s.heart && s.boat;
   let art='';
+  // Only the town the caption asks for is gold.
+  const asked=s.heart?"boat":"heart";
   function pin(key, icon, name, x, [px,py]) {
     const show=s[key];
     const d=`M${x} 174L${px} ${py}`;
     art+=line(d,ink,8)+line(d,cream,4)+
-      `<circle cx="${px}" cy="${py}" r="10" fill="${ink}"/><circle cx="${px}" cy="${py}" r="7" fill="${show?red:gold}" stroke="${cream}" stroke-width="2"/>`;
+      `<circle cx="${px}" cy="${py}" r="10" fill="${ink}"/><circle cx="${px}" cy="${py}" r="7" fill="${show?red:key===asked?gold:cream}" stroke="${cream}" stroke-width="2"/>`;
     const hit=key==="heart"?[251,263,68,78]:[304,238,58,64];
     const choose=() => {
       if (ready) return key === "heart" ? win() : say("The boat waits. Find Jón first.");
-      if (show) return say(key === "heart" ? "Now find the boat." : "Now find Jón.");
+      if (show) return say(key === "heart" ? "Now find the boat." : "Now find the heart.");
       s[key] = true;
       redraw();
     };
     button("Pin "+name,...hit,choose,"clear");
-    const town=button(name,x,183,146,56,choose,show?"navy":"gold");
+    const town=button(name,x,183,146,56,choose,key===asked && !show?"gold":"navy");
     town.classList.add("town");
     if(show)town.innerHTML='<svg viewBox="-24 -24 48 48" aria-hidden="true">'+icon+'</svg>'+name;
   }

@@ -840,7 +840,7 @@ static void monkey(int n, uint32_t seed) {
   puts("monkey done");
 }
 // Steps frames like `wait` and reports each trick-lesson glow: the orange (C_ORANGE) ring at the lit zone. Rows above
-// y=26 are skipped (the orange home button); a dozen pixels minimum so stray confetti does not count.
+// y=26 are skipped (the home button); a dozen pixels minimum so stray confetti does not count.
 static void watch(int ms, const Finger& f) {
   bool was = false;
   for (int t = 0; t < ms; t += 40) {
@@ -972,7 +972,8 @@ static void padInAWait() {
   shell::savePinLocks(g_store, l);
   boot();
   step(false, 0, 0);
-  tapAt(80, 80 - (3 * 26 - 2) / 2 + 12);   // pickRow(0, 3)'s middle: Sam
+  const ui::Box sam = launcher::picker(0, 3);
+  tapAt(sam.x + sam.w / 2, sam.y + sam.h / 2);
 }
 enum Scene { SC_PICKER, SC_LAUNCHER, SC_PAD, SC_GAME };
 static Scene setScene(chaos::Rng& rng, const chaos::Fingers& f) {

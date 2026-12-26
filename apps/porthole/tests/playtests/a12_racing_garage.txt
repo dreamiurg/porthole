@@ -6,9 +6,9 @@ reset
 tilt 0 0 -1000
 profile Mia 8
 wait 600
-tap 96 135
+tap 102 138
 wait 600
-tap 80 104
+tap 138 73
 wait 600
 # Mia has never raced: the ring page, the puck flat; the sign's arrow to the cards
 expect-screen race_calibrate

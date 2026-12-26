@@ -99,6 +99,58 @@ bool loadRecord(const void* data, size_t n, Record& out) {   // this version's s
   return ok;
 }
 
+constexpr uint32_t LOG_MAGIC = 0x504C4F47;   // PLOG
+constexpr uint16_t LOG_VERSION = 2;
+void PlayLog::add(uint32_t day, uint32_t seconds) {
+  if (!seconds) return;
+  const int i = day % 7;
+  if (os::newDay(day, data.day[i])) { data.day[i] = day; data.played[i] = 0; }
+  data.played[i] += seconds;
+  data.seconds += seconds;
+  dirty = true;
+}
+uint32_t PlayLog::today(uint32_t now) const {
+  const uint32_t day = os::dayOf(now), i = day % 7;
+  return data.day[i] == day ? data.played[i] : 0;
+}
+uint32_t PlayLog::week(uint32_t now) const {
+  const uint32_t day = os::dayOf(now);
+  uint32_t sum = 0;
+  for (int i = 0; i < 7; i++)   // unsigned subtraction excludes future dates after a clock correction
+    if (day - data.day[i] < 7) sum += data.played[i];
+  return sum;
+}
+static void saveLog(Store& st, Profiles& p, int id) {
+  PlayLog& log = p.log[id];
+  const Record& r = p.rec[id];
+  // A reset changes the budget checkpoint even though it never changes the kid's totals.
+  const bool reset = r.dayPlaySec < log.data.budgetSeconds;
+  if (log.blocked || (!log.dirty && !reset)) return;
+  log.data.budgetDay = r.playDay;
+  log.data.budgetSeconds = r.dayPlaySec;
+  os::save::seal(&log.data, sizeof log.data, LOG_MAGIC, LOG_VERSION);
+  log.dirty = !st.save(LOG_NS, key('p', id), &log.data, sizeof log.data);
+}
+static void loadLog(Store& st, Profiles& p, int id, uint8_t* blob) {
+  PlayLog& log = p.log[id];
+  const Record& r = p.rec[id];
+  const size_t n = loadRetry(st, LOG_NS, key('p', id), blob, BLOB_MAX);
+  os::save::Head head{};
+  if (os::save::mine(blob, n, LOG_MAGIC, LOG_VERSION, &head)) {
+    if (head.version == LOG_VERSION && n == sizeof log.data) memcpy(&log.data, blob, n);
+    else if (head.version == 1 && n == LOG_V1_SIZE) {
+      memcpy(&log.data, blob, n - sizeof log.data.crc);
+      log.data.budgetDay = r.playDay;
+      log.data.budgetSeconds = log.today(r.playDay * DAY_SEC);
+      log.dirty = true;
+    }
+  } else log.blocked = st.failed() || (os::save::sealed(blob, n, &head) && head.version > LOG_VERSION);
+  // The record lands first. Recover any play since the log checkpoint, even after a budget reset.
+  const uint32_t known = os::newDay(r.playDay, log.data.budgetDay) ? 0 : log.data.budgetSeconds;
+  if (r.dayPlaySec > known) log.add(r.playDay, r.dayPlaySec - known);
+  saveLog(st, p, id);   // keep this day before a later day's first star replaces the sole record carrying it
+}
+
 // Its own frame, never inlined: this 2 KB buffer is off the stack again before the migrations put theirs on. Stacked, they
 // took 5 KB of the board's 8 KB loop stack at boot. True when a record could not be read: its slot is blocked this boot
 // (maybe a kid with saves, never a new kid's).
@@ -113,6 +165,7 @@ __attribute__((noinline)) static bool loadRecords(Store& st, Profiles& p) {
     p.blocked[id] = (n && !p.used[id]) || failed;
     unread |= failed;
     if (n && n < sizeof(Record)) st.erase(NS, key('f', id));   // an older record's favorites (porthole/f<id>) are dead: free their NVS entries
+    if (p.used[id]) loadLog(st, p, id, blob);
   }
   return unread;
 }
@@ -129,7 +182,13 @@ void loadAll(Store& st, Profiles& p) {
   if (!migrated) migrate(st, p);
   migrateBiscuit(st, p);   // after migrate: it matches the migrated names; a no-op once porthole/mb exists
 }
-bool saveRecord(Store& st, Profiles& p, int id) { seal(p.rec[id]); return st.save(NS, key('p', id), &p.rec[id], sizeof(Record)); }
+bool saveRecord(Store& st, Profiles& p, int id, bool flushLog) {
+  seal(p.rec[id]);
+  if (!st.save(NS, key('p', id), &p.rec[id], sizeof(Record))) return false;
+  // A star can land every second. Keep the log in RAM until a minute of play or game exit.
+  if (flushLog) saveLog(st, p, id);
+  return true;   // retry the log at the next checkpoint without rolling back the profile
+}
 bool saveChecked(Store& st, Profiles& p, int id, const Record& want) {
   Record& r = p.rec[id];
   const Record before = r;
@@ -141,9 +200,18 @@ bool saveChecked(Store& st, Profiles& p, int id, const Record& want) {
   return false;
 }
 
+// A refused erase in nvs2 must not hand another kid's history to a slot being reused in nvs.
+__attribute__((noinline)) static bool clearLog(Store& st, int id) {
+  uint8_t blob[BLOB_MAX];
+  const char* k = key('p', id);
+  if (!loadRetry(st, LOG_NS, k, blob, sizeof blob)) return !st.failed();
+  st.erase(LOG_NS, k);
+  return !loadRetry(st, LOG_NS, k, blob, sizeof blob) && !st.failed();
+}
 int create(Store& st, Profiles& p, const Record& draft, const char* const* stores, int nStores) {
   const int id = p.firstFree();
-  if (id < 0) return -1;
+  if (id < 0 || !clearLog(st, id)) return -1;
+  p.log[id] = {};
   for (int i = 0; i < nStores; i++) st.erase(stores[i], key('s', id));
   st.erase(NS, key('f', id));
   Record& r = p.rec[id];
@@ -155,6 +223,8 @@ int create(Store& st, Profiles& p, const Record& draft, const char* const* store
   return id;
 }
 void removeProfile(Store& st, Profiles& p, int id, const char* const* stores, int nStores) {
+  st.erase(LOG_NS, key('p', id));
+  p.log[id] = {};
   for (int i = 0; i < nStores; i++) st.erase(stores[i], key('s', id));
   st.erase(NS, key('f', id));
   st.erase(NS, key('p', id));
@@ -228,5 +298,14 @@ bool play(Record& r, uint32_t now, uint32_t dt, bool idle, const Limits& limits)
   playUnrestricted(r, now, dt, idle || wasResting);
   if (playedToday(r, now, limits)) { r.playSec = 0; return true; }
   return !wasResting && enforceBudget(r, now, limits);
+}
+bool Profiles::play(int id, uint32_t now, uint32_t dt, bool idle, const Limits* limits) {
+  Record& r = rec[id];
+  const uint32_t before = os::newDay(os::dayOf(now), r.playDay) ? 0 : r.dayPlaySec;
+  bool stop = false;
+  if (limits) stop = shell::play(r, now, dt, idle, *limits);
+  else playUnrestricted(r, now, dt, idle);
+  log[id].add(r.playDay, r.dayPlaySec - before);
+  return stop;
 }
 }  // namespace shell

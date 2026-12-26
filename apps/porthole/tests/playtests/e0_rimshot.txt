@@ -72,7 +72,7 @@ expect-screen launcher
 reboot
 wait 450
 expect-screen picker
-tap 80 67
+tap 64 106
 wait 600
 app rimshot
 wait 600

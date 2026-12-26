@@ -1,0 +1,115 @@
+tick 600
+frame
+down 76 111
+tick 40
+up
+frame
+tick 680
+down 81 128
+tick 40
+up
+frame
+tick 680
+down 79 67
+tick 40
+up
+frame
+tick 720
+down 74 113
+tick 40
+up
+frame
+tick 760
+down 79 124
+tick 40
+up
+frame
+tick 640
+down 83 144
+tick 40
+up
+frame
+tick 640
+down 80 13
+tick 40
+up
+frame
+tick 640
+down 79 105
+tick 40
+up
+frame
+tick 620
+down 43 125
+tick 40
+up
+frame
+tick 400
+down 41 99
+tick 40
+up
+frame
+tick 400
+down 120 101
+tick 40
+up
+frame
+tick 360
+down 41 52
+tick 40
+up
+frame
+tick 480
+down 119 125
+tick 40
+up
+frame
+tick 600
+down 120 110
+tick 40
+up
+frame
+tick 400
+down 99 132
+tick 40
+up
+frame
+tick 640
+down 122 69
+tick 40
+up
+frame
+tick 700
+down 80 146
+tick 40
+up
+frame
+tick 600
+down 80 13
+tick 40
+up
+frame
+tick 640
+down 83 144
+tick 40
+up
+frame
+tick 1600
+down 80 144
+tick 3200
+frame
+move 78 109
+tick 1960
+up
+frame
+tick 680
+down 80 145
+tick 5000
+frame
+tick 920
+up
+tick 520
+down 79 13
+tick 40
+up
+frame

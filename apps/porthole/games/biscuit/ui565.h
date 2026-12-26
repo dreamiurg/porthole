@@ -28,7 +28,7 @@ struct Tile { Box box; const char* title; const char* detail; Icon glyph; uint16
 void tile(const Input& in, const Tile& t);
 void hotspot(const Input& in, const Box& b);     // an invisible room target: lights up while pressed
 void roundButton(const Input& in, const Box& b, const char* label);   // a disc in the box, FONT28 label
-bool homeTapped(const Input& in);                // the shell's orange home button, top center
+bool homeTapped(const Input& in);                // the shell's home button, top center
 void home(const Input& in);
 
 constexpr Button BACK_BUTTON = {BACK, "Back", &FONT20, PURPLE, true};

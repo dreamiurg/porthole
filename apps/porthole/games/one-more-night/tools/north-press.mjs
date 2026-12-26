@@ -37,7 +37,7 @@ export async function northStage(page,root) {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(()=>window.paintFrame=requestAnimationFrame.bind(window));
   await page.goto('http://island.invalid/north/index.html');
-  await page.addStyleTag({content:'canvas.weather:not(:first-child){visibility:hidden} *{animation:none!important}'});
+  await page.addStyleTag({content:'#scene *{-webkit-text-stroke:.4px currentColor} canvas.weather:not(:first-child){visibility:hidden} *{animation:none!important}'});
   await page.evaluate(async()=>{
     const urls=[...document.styleSheets[0].cssRules].map(r=>r.style?.backgroundImage).filter(s=>s?.startsWith('url'));
     await Promise.all(urls.map(url=>{const img=new Image();img.src=url.split('"')[1];return img.decode()}));

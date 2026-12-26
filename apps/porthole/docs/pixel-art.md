@@ -15,7 +15,7 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 
 | Game | Art grid | Scale | Palette | Known differences |
 | --- | --- | --- | --- | --- |
-| Shell (picker, launcher, rest) | 160x160 | 3x | 32, shared (`os/api/palette.h`) | The grown-ups' menu is native type, on its own screens |
+| Shell (demo grid, profile keyboard, rest) | 160x160 | 3x | 32, shared (`os/api/palette.h`) | The harbor and grown-ups' menu use RGB565 and native type |
 | Pets Club | 160x160 | 3x | 32, shared with the shell | Ukrainian words are native anti-aliased text over the grid (the 8x8 font has no Cyrillic) |
 | Spooky (Pumpkin Hide & Seek) | 160x160 | 3x | 19, its own | |
 | Dawn | 160x160 | 3x | 32, its own | |

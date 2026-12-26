@@ -70,6 +70,12 @@ older ISL2 release, omit `--compact` and use `island.bin` and `island-parts/`.
 Both commands replace the local firmware pins. To repack published pictures
 without changing any content, start with the exact published ISL2 capture.
 
+Letters depend on the fonts of the machine that captures. Install Trebuchet MS,
+capture once before and once after the change on the same machine, and take
+only the pages that differ. Every other page keeps its published bytes, or
+players download almost everything again and the lettering changes. No page
+in Georgia (the letters) should be recaptured without that font.
+
 When only the wording or position of a message changes, `LAYOUT` changes
 but no picture does. Skip the capture. Join the published index and chapters
 in order as `build/host/island.bin` and pass `--restamp` in place of

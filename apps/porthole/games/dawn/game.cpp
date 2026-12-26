@@ -8,8 +8,23 @@
 namespace dawn {
 namespace {
 // Both players must see the same moving targets and follow the same route.
-constexpr uint8_t VERSION = 6;
+constexpr uint8_t VERSION = 9;
 constexpr uint8_t LOBBY = party::game<party::Id::Dawn, VERSION>();
+
+// Every release's save, with what it did not know yet left at none.
+Save opened(const void* data, size_t len) {
+  os::save::Head head;
+  if (!os::save::mine(data, len, MAGIC, SAVE_VERSION, &head)) return {};
+  constexpr size_t SIZES[] = {0, SAVE_V1_SIZE, SAVE_V2_SIZE, sizeof(Save)};
+  if (head.version > SAVE_VERSION || len != SIZES[head.version]) return {};
+  Save s;
+  memcpy(&s, data, len - sizeof(uint32_t));  // fields are only ever added in front of the crc
+  if (!good(s.book)) return {};
+  if (!s.river.valid()) s.river = {};
+  if (!s.marks.valid()) s.marks.river = 0;
+  if (s.job > SLUICE) s.job = NO_JOB;
+  return s;
+}
 }  // namespace
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
@@ -33,14 +48,7 @@ void Game::enter(const AppEnter& e) {
   for (int i = 0; e.saves && e.who && e.all && i < e.n; ++i) {
     if (e.all[i].id != e.who->id) continue;
     const SaveSlot& slot = e.saves[i];
-    os::save::Head head;
-    if (!os::save::mine(slot.data, slot.len, MAGIC, 2, &head)) break;
-    if (head.version == 1 && slot.len == SAVE_V1_SIZE)
-      memcpy(&save_.book, (const uint8_t*)slot.data + offsetof(Save, book), sizeof save_.book);
-    else if (head.version == 2 && slot.len == sizeof(Save))
-      memcpy(&save_, slot.data, sizeof save_);
-    if (!good(save_.book)) save_ = {};
-    if (!save_.river.valid()) save_.river = {};
+    save_ = opened(slot.data, slot.len);
   }
   show(PICK);
 }
@@ -127,7 +135,7 @@ void Game::receive(const party::Member& other) {
   if (p.epoch != state_.epoch) {
     input_ = {};
     trips_ = map_ = false;
-    if (p.phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
+    settle((Phase)p.phase);
   }
   const uint16_t seq = state_.seq;
   state_ = p;
@@ -148,6 +156,8 @@ void Game::start() {
   if (!party_.selfIndex()) {
     combine(state_.book, peer_.book);
     state_.log.merge(peer_.log);
+    state_.marks.merge(peer_.marks);
+    state_.book.quest = MORNING;  // what the opening card has just promised
     arrive(state_.book.zone, -1);
   }
   if (!state_.epoch) return;
@@ -158,7 +168,7 @@ void Game::start() {
   show(PLAY);
 }
 
-void Game::disconnect() {
+void Game::disconnect(uint32_t dt) {
   if (page_ == PLAY && party_.session() == session_ && party_.selfIndex() == 1) {
     // Party retains the last snapshot even when a goodbye arrives in the same radio drain.
     const Book before = state_.book;
@@ -171,37 +181,50 @@ void Game::disconnect() {
     return;
   }
   lost_ = true;
+  // A timeout skips sample(), even when one late frame spans the entire wait.
+  if (voyage_.start && !strcmp(stopReason(), "timeout")) voyage_.stage.link += dt;
   leave();
 }
 
+// A new pal. Start from this board's own save.
+void Game::meet() {
+  session_ = party_.session();
+  read_ = false;
+  fresh_.shown(ms_);  // a tap from the waiting screen doesn't count as reading the card
+  state_ = peer_ = {};
+  state_.book = save_.book;
+  state_.log = save_.river;
+  state_.marks = save_.marks;
+  input_ = {};
+  trips_ = map_ = false;
+  request_ = follow_ = 0;
+}
+
 void Game::pair(const Input& in, uint32_t dt) {
+  if (page_ == PAIR && session_ && session_ == party_.session() && in.tap) read_ = true;
   calibrate(in);
-  party_.setReady(grip_.go());
+  party_.setReady(read_ && grip_.go());
   party_.tick(ms_);
   if (!party_.locked()) return;
   if (party_.count() != 2 || party_.left() != 2) {
-    disconnect();
+    disconnect(dt);
     return;
   }
-  if (session_ != party_.session()) {
-    session_ = party_.session();
-    state_ = peer_ = {};
-    state_.book = save_.book;
-    state_.log = save_.river;
-    input_ = {};
-    trips_ = map_ = false;
-    request_ = 0;
-  }
-  const auto& other = party_.member(1 - party_.selfIndex());
+  if (session_ != party_.session()) meet();
+  together(in, dt, party_.member(1 - party_.selfIndex()));
+}
+
+void Game::together(const Input& in, uint32_t dt, const party::Member& other) {
   const bool playing = page_ == PLAY;
   const Book before = state_.book;
   const uint16_t epoch = state_.epoch;
   receive(other);
   if (page_ == PAIR) {
-    if (grip_.go() && other.ready && peer_.version) start();
+    if (read_ && grip_.go() && other.ready && peer_.version) start();
   } else step(in, dt, epoch, ms_ - other.heardMs);
   if (page_ == PLAY) progress(playing ? before : state_.book, dt);
   if (playing && page_ == PLAY && epoch == state_.epoch) sample(dt);
+  if (page_ == PLAY) stepStats(dt);
   send();
 }
 
@@ -234,6 +257,7 @@ bool Game::atlas(const Input& in) {
     ++maps_;
   } else return false;
   tale_ = false;
+  follow_ = 0;
   input_.motion = STOP;
   fresh_.shownAt(ms_, in.x, in.y);
   return true;
@@ -250,21 +274,37 @@ bool Game::buttonTouch(const Input& in) const {
          (state_.phase == FIELD && (beganOn(MAP_X, MAP_Y, MAP_R) || beganOn(160 - MAP_X, MAP_Y, MAP_R)));
 }
 
+void Game::head(const Input& in) {
+  if (!pressed_) {
+    // The star may hang beside the way it means. A tap on it goes that way, and it may drift from under a long press.
+    const Star star = state_.phase == FIELD ? beacon() : Star{};
+    // Over whoever waits, they count as well: tapping on the beavers has to bring you to the beavers.
+    const int dx = abs(in.downX - star.x), dy = abs(in.downY - star.y - (star.over ? 14 : 0));
+    const bool onStar = star.aim.x >= 0 && std::max(dx, dy) < (star.over ? 24 : 16);
+    follow_ = onStar ? state_.epoch : 0;
+  }
+  pressed_ = !in.tap;
+  if (following()) follow();
+  else {
+    const Point view = camera();
+    input_.x = in.x + view.x;
+    input_.y = in.y + view.y;
+    input_.motion = AIM;
+  }
+  aimStats(in.tap);
+  ++input_.tap;
+  if (in.tap) party_.sendNow();
+}
+
 void Game::control(const Input& in, uint32_t dt) {
+  pressed_ &= in.down || in.tap;
+  follow();
   if (atlas(in)) return;
-  if (state_.phase == VOYAGE) return riverTouch(in);
+  if (ownTaps()) return questTouch(in);
   if (tilted_) input_.motion = STOP;
   if (buttonTouch(in)) return;
   if (!tilted_) {
-    if (in.tap || (in.down && in.heldMs > 260)) {
-      const Point view = camera();
-      input_.x = in.x + view.x;
-      input_.y = in.y + view.y;
-      input_.motion = AIM;
-      aimStats(in.tap);
-      ++input_.tap;
-      if (in.tap) party_.sendNow();
-    }
+    if (in.tap || (in.down && in.heldMs > 260)) head(in);
     return;
   }
   if (in.tap && grip_.go()) {
@@ -278,11 +318,24 @@ void Game::control(const Input& in, uint32_t dt) {
   }
 }
 
+// The host's board count goes back to zero when the house is home. The rims never go.
+void Game::keepMarks() {
+  Marks now = state_.marks;
+  now.rims |= save_.marks.rims;
+  const Job job = state_.phase == VOYAGE && state_.river.board ? state_.river.job[party_.selfIndex()] : save_.job;
+  if (!memcmp(&now, &save_.marks, sizeof now) && job == save_.job) return;
+  save_.marks = now;
+  save_.job = job;
+  route();  // a new gold rim sends the star somewhere else
+  dirty_ = urgent_ = true;
+}
+
 void Game::progress(const Book& before, uint32_t dt) {
   const Book& b = state_.book;
   const auto previous = save_.river;
   save_.river.merge(state_.log);
   if (memcmp(&previous, &save_.river, sizeof previous)) dirty_ = urgent_ = true;
+  keepMarks();
   if ((state_.phase == FIELD || state_.phase >= GROVE) &&
       distance(state_.hero[0].point(), state_.hero[1].point()) >= REACH - 2)
     stretched_ += std::min<uint32_t>(dt, 66);
@@ -322,7 +375,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   } else if (page_ == WON) {
     if (party_.locked()) {
       party_.tick(ms);
-      if (party_.left() < 2) disconnect();
+      if (party_.left() < 2) disconnect(dt);
     }
     if (ui::clicked(in, AGAIN)) leave();
   } else pair(in, dt);
@@ -332,6 +385,7 @@ const char* Game::screenName() const {
   static const char* const N[] = {"dawn_pick", "dawn_pair", "dawn_play", "dawn_won"};
   if (page_ == PLAY && trips_) return "dawn_trips";
   if (page_ == PLAY && state_.phase == VOYAGE) return "dawn_river";
+  if (page_ == PLAY && state_.phase == MINING) return "dawn_mine";
   if (page_ == PLAY && state_.phase >= HONEY && state_.phase <= REWARD) return tripName();
   if (page_ == PLAY && map_) {
     if (tale_) return "dawn_tale";

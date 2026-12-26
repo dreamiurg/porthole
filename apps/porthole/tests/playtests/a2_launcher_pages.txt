@@ -1,5 +1,5 @@
-# The launcher's picture grid: every game switched on, six a page, twenty-one on four pages; a finger on a tile names its
-# game; sliding off opens nothing; a tap opens the game and the launcher comes back to the same page.
+# The wheel shows twenty-one games on four pages. Pressing a game highlights it. Sliding off cancels the press.
+# A tap opens the game and the launcher comes back to the same page.
 reset
 tilt 0 1000 0
 profile Sam 8
@@ -10,20 +10,24 @@ expect home_first=crago
 expect home_pages=4
 ui-check launcher_page1
 snap lp0_page1
-down 124 104
+down 120 110
 wait 200
-snap lp1_caption_pumpkin
+snap lp1_pressed_spooky
 move 80 150
 up
 wait 600
 expect-screen launcher
-tap 96 135
+tap 102 138
+# A stray tap on the page count must not unlock newly appeared games.
+wait 220
+tap 80 138
+tap 40 36
 wait 600
 expect-screen launcher
 expect home_page=1
 ui-check launcher_page2
 snap lp2_page2
-tap 80 104
+tap 138 73
 wait 600
 expect-screen race_calibrate
 tap 80 12
@@ -34,11 +38,12 @@ wait 600
 expect-screen launcher
 expect home_page=1
 snap lp3_back_on_page2
-tap 96 135
+tap 102 138
 wait 600
 expect home_page=2
 ui-check launcher_page3
-tap 96 135
+snap lp3a_page3
+tap 102 138
 wait 600
 expect home_page=3
 expect home_tiles=3
@@ -46,14 +51,16 @@ expect home_first=dawn
 expect workshop=0
 ui-check launcher_page4
 snap lp4_dawn
-tap 64 135
-wait 600
-tap 64 135
-wait 600
-tap 64 135
+tap 58 138
+wait 320
+expect home_page=2
+tap 58 138
+wait 360
+expect home_page=1
+tap 58 138
 wait 600
 expect home_page=0
-tap 36 72
+tap 40 36
 wait 600
 expect-screen *
 sheet launcher

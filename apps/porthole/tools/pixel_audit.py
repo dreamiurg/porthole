@@ -19,7 +19,7 @@ from PIL import Image, ImageChops, ImageDraw
 # By App::name() ("shell" for the shell's own screens): (grid, cap). grid: panel px per art px, 0 = drawn at native
 # resolution, not pixel art. cap: colours a screen may show, 0 = not checked. docs/pixel-art.md gives the reasons.
 LOOKS = {
-    "shell": (0, 0),  # its pixel art is indexed (checked by construction); its rgb565 screens are the grown-ups' menu
+    "shell": (0, 0),  # native harbor, wheel, log, avatar editor and grown-ups' menu
     "Pets Club": (3, 32),  # indexed screens pass by construction; its rgb565 ones carry native Ukrainian words
     "Spooky": (3, 19),  # its own table (render.cpp)
     "Dawn": (3, 32),  # includes the shell's home sign

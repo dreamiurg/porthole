@@ -16,7 +16,7 @@
 namespace island {
 namespace {
 constexpr unsigned PIXELS = 480 * 480, STRIP = 480 * 48;
-static_assert(LAYOUT == 2644981455u, "Publish and pin matching Island art before changing the layout");
+static_assert(LAYOUT == 2534169352u, "Publish and pin matching Island art before changing the layout");
 constexpr unsigned SCRATCH = 49 * 960;   // a strip's own or common spans, and the mask, unpacked
 }  // namespace
 

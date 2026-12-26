@@ -21,6 +21,11 @@ a board id (a one-way hash of the chip's factory id, not the MAC) and a player i
 stays on the board, the slot and the name. Never a name, and never what a kid typed, read or was told. Events:
 `apps/porthole/docs/telemetry-events.md`. The ingest key in the firmware is public by design.
 
+With personal usage stats, Dawn's host summarizes the pair's river trip in
+`dawn_river_choice`, `dawn_river_stage` and `dawn_river_end`. These cover job and channel
+choices, action counts by role, timing, checkpoints and outcomes. No partner ID,
+touch coordinates or sensor readings are included.
+
 A failed request logs its address without the query, because the query can hold where home is.
 
 ## Over the home network
@@ -38,6 +43,6 @@ radio in the room could read them.
 | Rally | for a second on the first race's how-to card, and while its track cards, their menus or a race together are open | profile name, avatar, the race, the kid's hidden difficulty level per track |
 | Tangle | in its lobby and a match together | profile name, avatar, the match |
 | Tangle | on the how-to card, through the first match after it, and on the title once another board was heard | that a board is here, with no name |
-| Dawn | from choosing Tap or Tilt until leaving the pair | the area, both animals' places, steering and bell choices, shared quest progress (stage, timers, bun position, carrier, gate, path, switches, river board, route votes and checkpoints) and the pair's merged finds, with no name or avatar |
+| Dawn | from choosing Tap or Tilt until leaving the pair | the area, both animals' places, steering and bell choices, shared quest progress (stage, timers, bun position, carrier, gate, path, switches, river trip board, house place, water, jobs, wrong tries, boards done before and gold rims, the mine's pile, posts, places and wrong tries) and the pair's merged finds, with no name or avatar |
 
 There is no switch for playing together: the radio is on only in these moments.

@@ -28,17 +28,18 @@ struct View {
 };
 
 void targetRing(int x, int y, int beat);
+void marker(int x, int y);  // the arrow over this player's own animal
 void traveler(const View& v, int seat);
 void steps(int done, int total);
+void kit(int x, int y);
+void ghost(int seat, int x, int y, int beat);
 
 bool house(Run& r);
 bool shadow(Run& r);
-bool burrow(Run& r);
 bool twins(Run& r);
 bool giant(Run& r);
 const char* drawHouse(const View& v);
 const char* drawShadow(const View& v);
-const char* drawBurrow(const View& v);
 const char* drawTwins(const View& v);
 const char* drawGiant(const View& v);
 }  // namespace dawn

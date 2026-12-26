@@ -1,0 +1,71 @@
+# A return visit, from the harbor through the games and the captain's log.
+# The chosen game page survives a trip to the log. Back discards a roll. Save keeps a new face and scarf.
+profile Sam 8
+profile Kai 6
+profile Eve 9
+reboot
+wait 600
+sys battery 3990
+wait 600
+expect-screen picker
+expect tint=day
+ui-check crew-day
+snap h01_day
+skip 10800
+expect tint=evening
+ui-check crew-sunset
+snap h02_sunset
+skip 10800
+expect tint=night
+ui-check crew-night
+snap h03_night
+skip 36000
+expect tint=day
+snap h03b_morning
+# Afternoon on the next day, inside the play window.
+skip 25200
+tap 64 106
+wait 600
+expect-screen launcher
+expect profile=1/3
+tap 102 138
+wait 600
+expect home_page=1
+snap h04_wheel
+tap 80 77
+wait 600
+expect-screen log
+ui-check log
+snap h05_log
+tap 80 130
+wait 600
+expect-screen new_avatar
+tap 52 135
+wait 600
+ui-check roll
+snap h06_roll
+tap 80 12
+wait 600
+expect-screen log
+tap 80 130
+wait 600
+tap 22 72
+tap 119 113
+wait 600
+ui-check change-scarf
+snap h07_scarf
+tap 94 135
+wait 600
+expect-screen log
+snap h08_new_portrait
+tap 80 12
+wait 600
+expect-screen launcher
+expect home_page=1
+expect profile=1/3
+snap h09_back
+reboot
+wait 600
+expect-screen picker
+snap h10_after_reboot
+sheet captains_log

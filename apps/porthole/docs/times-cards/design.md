@@ -23,7 +23,9 @@ Times tables a few minutes a day. The learning research and the choice of mechan
   the same six facts for as long as they played.
 - **A missed card comes back in a few cards, then the next half-day.** Half-days, because kids play twice a day and a
   whole day was too long for a new fact.
-- **Known takes fast answers on two separate days.** Cramming in one sitting does not count.
+- **Known takes right answers on separate days**, two if fast, three if slow. Cramming in one sitting does not count.
+  When only fast answers counted, a careful kid stayed on 2× for weeks. Speed belongs to the fast round.
+- **Facts equally due come in no order.** In table order a kid only adds two to the last answer.
 - **Within a round it gets easier after a miss and harder after a streak**, aiming at about 85 % right.
 - **A kid who is clearly ahead is tested on the next table's hardest facts** and can skip it. The skipped facts come
   back soon, so a lucky guess is found out.
@@ -34,7 +36,8 @@ Times tables a few minutes a day. The learning research and the choice of mechan
 
 ## Rewards and the warm-up
 
-Every finished round pays the same stars, whatever was missed. The warm-up between other games is one card, repeated
+A round pays for its right answers, the hard ones most and repeats the same day less; a miss never takes a star
+back (`os/api/skills.h`). The warm-up between other games is one card, repeated
 until right. New facts come in it as often as in a round, counted from one warm-up to the next, and a card comes back
 only after five others. Dealt as a round of its own, each warm-up began from nothing: it asked the same least known
 fact every time, and brought a new one only after a run of fast answers, so a kid who met the cards only here stayed

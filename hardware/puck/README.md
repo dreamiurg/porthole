@@ -1,8 +1,14 @@
-# Pinstripe puck case
+# Puck case v3
 
-[Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). The same plate is plate 1 of the [whole kit](../porthole-H2D.3mf), with both wheels. One plate makes four pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate and power slider are blue, and the lower lid is orange, with a globe and `porthole.games` in blue on its outer face: the lettering is a separate part on the blue filament that fills the lid’s first three layers flush. The lid fits the V13 wheel with a 40° clockwise turn.
+This is **v3**, the current case, printed and in use. [v4 (beta)](next/) has a power lever, a microSD slot and fewer screws. It is being tested and is not proven yet, so print v3 if you want a case that is known to work.
 
-Bambu Studio estimates **1 h 51 min and 52.2 g of PLA** on the H2D, with 30.0 g of blue (`#164678`) and 22.1 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+[Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). The same plate is plate 1 of the [whole kit](../porthole-H2D.3mf), with both wheels. One plate makes three pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate is blue, and the lower lid is orange, with a globe and `porthole.games` in blue on its outer face: the lettering is a separate part on the blue filament that fills the lid’s first three layers flush. The lid fits the V13 wheel with a 40° clockwise turn.
+
+Bambu Studio estimates **1 h 47 min and 50.5 g of PLA** on the H2D, with 28.9 g of blue (`#164678`) and 21.6 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
+
+![The puck taken apart: bezel, board, middle plate, battery and lid](preview/exploded-wide.webp)
+
+In the pictures the middle plate is orange, so that it stands out from the bezel. The print project has it in blue.
 
 ![The engraved domain viewed from across the table](preview/far-side.webp)
 
@@ -13,9 +19,8 @@ To add the lettering to a P014 puck, replace only the bezel. Earlier pucks, fit 
 | Print | Bambu Studio project | Individual mesh | H2D estimate |
 | --- | --- | --- | --- |
 | P025 middle plate | [Middle plate](parts/plate.3mf) | [Plate STL](parts/plate.stl) | 26 min, 9.2 g |
-| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid](parts/lid.stl) and [lettering](parts/lid-lettering.stl) | 41 min, 20.3 g |
-| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 40 min, 18.6 g |
-| Power slider | Select the slider in the complete project | [Slider STL](parts/slider.stl) | |
+| P024 lower lid | [Lower lid](parts/lid.3mf) | [Lid](parts/lid.stl) and [lettering](parts/lid-lettering.stl) | 41 min, 20.2 g |
+| P026 two-colour bezel | [Pinstripe bezel](parts/bezel.3mf) | [Body](parts/bezel.stl) and [pinstripe](parts/bezel-pinstripe.stl) | 40 min, 18.5 g |
 
 For a puck with the P023 plate and P024 lid, print just **P025**. It adds six short, 2 mm-high stops around the pouch, with a 26.5 mm opening on each long side. The lid and the three M3 screw positions match R8.
 
@@ -30,7 +35,6 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 | P026 | Two-colour bezel with `porthole.games` lettering (its orange ring is the P014 pinstripe) | `parts/bezel.stl`, `parts/bezel-pinstripe.stl`, `parts/bezel.3mf` |
 | P025 | Middle plate with six battery stops | `parts/plate.stl`, `parts/plate.3mf` |
 | P024 | Lower lid with countersunk M3 seats and `porthole.games` on its outer face | `parts/lid.stl`, `parts/lid-lettering.stl`, `parts/lid.3mf` |
-| — | Power slider | `parts/slider.stl` |
 
 ## Parts for one puck
 
@@ -46,16 +50,46 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 
 ## Assembly
 
+The pictures show the puck battery side up, and the dashed lines show where each piece goes. The [guide on the site](https://porthole.games/hardware/) has the same steps with a model you can turn and take apart.
+
 1. With the middle plate out of the device, insert each brass pilot into a post from the battery side. Press it in square with a heated insert tip until flush. Let the plate cool. The nominal pockets are Ø4.10 mm and 4.00 mm deep.
+
+   <img src="preview/step-1-inserts.webp" width="480" alt="Brass inserts over the three posts">
+
 2. If you are using a microSD card, push it into the board’s slot now, contacts toward the board, until it clicks. The slot faces the bezel wall, so a card cannot go in or come out once the board is in the bezel. The fit is close: if the card’s edge catches on the bezel in the next step, press the card further in while you lower the board. The wall then keeps it in.
-3. Place the bezel screen-side down on a clean, soft surface. Fit the slider into the bezel from inside, with the thumb tab outside. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings, engage the slider fork with the power switch and check both positions.
+
+   <img src="preview/step-2-card.webp" width="480" alt="A microSD card beside the board’s slot">
+
+3. Place the bezel screen-side down on a clean, soft surface. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings.
+
+   <img src="preview/step-3-board.webp" width="480" alt="The board over the bezel">
+
 4. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
+
+   <img src="preview/step-4-plate.webp" width="480" alt="The middle plate and its four screws over the board">
+
 5. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
+
+   <img src="preview/step-5-side-screws.webp" width="480" alt="Three screws around the bezel">
+
 6. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
+
+   <img src="preview/step-6-battery.webp" width="480" alt="The battery with its lead plugged into the board">
+
 7. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section](preview/fastener-section.svg) shows the screw and insert fit.
+
+   <img src="preview/step-7-lid.webp" width="480" alt="The lid and its three screws over the battery">
+
+## Power switch
+
+The board has its own small slide switch, behind the rectangular opening in the side of the bezel. The opening is about 6 × 4 mm and the switch sits about 7 mm inside, too deep for a finger. Reach in with a wooden toothpick or another thin tip that is not metal, and push the switch gently sideways. It moves about 2 mm. It cuts the battery only: with a USB cable plugged in, the board stays on.
+
+<img src="preview/switch.webp" width="480" alt="A toothpick in the opening in the side of the bezel">
+
+Earlier versions of this case had a printed power slider here. It did not move the switch reliably, so it is no longer part of the case.
 
 ## Models
 
-[Open the assembled model](preview/assembled.glb). The model sources are kept separately; this folder holds the finished files.
+[Open the assembled model](preview/assembled.glb). Every piece carries its place in the exploded view (`explode`, in metres). The board follows Waveshare’s published 3D model. The model sources are kept separately; this folder holds the finished files.
 
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>

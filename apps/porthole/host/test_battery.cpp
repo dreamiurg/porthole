@@ -4,6 +4,7 @@
 #include "host/check.h"
 #include <stdio.h>
 #include "battery.h"
+#include <initializer_list>
 
 static int checks = 0;
 using battery::Gauge;
@@ -642,7 +643,7 @@ static void bootThenSag() {
 
 // The full learned with the glass lit (4065 mV): a full cell in the dark reads 4100, over it with no charger. It kept the
 // bolt through 9 h asleep (sleep sweep, seed 16242114), short naps, and hours awake in the dark.
-static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv) {   // woken 2 h later, dark; the cable then comes out
+static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv, int secs = 7500) {   // woken dark
   g.full(full);
   g.load(1000000, 100);
   uint32_t t = run(g, 1000000, 600, 3930, 0);
@@ -650,8 +651,8 @@ static uint32_t chargedAsleepTo(Gauge& g, uint16_t full, uint16_t mv) {   // wok
   CHECK(g.now().charging);
   g.load(t, 0);
   t = run(g, t, 10, 4042, 0);
-  g.sample(t + 7500, mv);
-  return t + 7500;
+  g.sample(t + secs, mv);
+  return t + secs;
 }
 static void fullLearnedLit() {
   Gauge night;
@@ -710,7 +711,156 @@ static void chargeOnSoft() {
   CHECK(!g.now().charging && g.now().pct == 100);
 }
 
+// The cable out as the glass lights near full, so its drop is the glass's: 10 mV of noise across the next sleep is no
+// charge (sleep sweep, seeds 126524 and 128012), and a real charge's rise is.
+static void unplugUnderTheStep() {
+  for (int rise = 10; rise <= 40; rise += 30) {
+    Gauge g;
+    uint32_t t = chargedAsleepTo(g, 4100, 4100, 2400);
+    g.load(t, 100);
+    t = run(g, t + 10, 360, 4035, 0);
+    CHECK(g.now().charging);
+    g.load(t, 0);
+    t = run(g, t, 10, 4090, 0);
+    g.sample(t + 1500, (uint16_t)(4090 + rise));
+    CHECK(g.now().charging == (rise == 40));
+  }
+  Gauge slow;   // a slow charge on the flat of the curve, ten minutes asleep: 14 mV is all it gains
+  slow.load(1000000, 100);
+  uint32_t t = run(slow, 1000000, 600, 3790, 0);
+  t = run(slow, t, 600, 3860, 1.4);
+  slow.load(t, 0);
+  t = run(slow, t, 10, 3915, 0);
+  slow.sample(t + 600, 3929);
+  CHECK(slow.now().charging);
+}
+// A charger found after "no charger" was decided, with no jump to see: over any resting cell for ten minutes brings the
+// bolt back (sleep sweep, seed 355), and it stays through the taper's drift.
+static void boltComesBack() {
+  Gauge g;
+  g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 600, 4000, 0);
+  g.load(t, 0);
+  g.sample(t, 4040);
+  g.sample(t + 3600, 4040);
+  t = run(g, t + 3610, 600, 4040, 0);   // decided: no charger
+  g.load(t, 100);
+  t = run(g, t, 300, 4095, 0);   // plugged in with the glass's step: too small to tell
+  CHECK(!g.now().charging);
+  t = run(g, t, 300, 4145, 0);
+  t = run(g, t, 660, 4185, 0);
+  CHECK(g.now().charging);
+  t = run(g, t, 1200, 4185, -1.5);
+  CHECK(g.now().charging);
+  Gauge high;   // a cell that rests at 4150 off the charger (battery events, 2026-11-30), its full never learned: no bolt
+  high.load(1000000, 100);
+  t = run(high, 1000000, 600, 4110, 0);
+  t = run(high, t, 900, 4185, 0);
+  t = run(high, t, 60, 4125, 0);   // unplugged
+  CHECK(!high.now().charging);
+  high.load(t, 0);
+  run(high, t, 3600, 4150, 0);
+  CHECK(!high.now().charging);
+}
+
+// A cell that rests at 4150 mV, over the usual full (battery events, 2026-12-17): asleep on the charger at 4183, awake ten
+// hours later at 4148 with the bolt still on. The charge is done. A second long sleep shows the cell rests there.
+static void restsHigh() {
+  Gauge g;
+  g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 600, 4118, 0);
+  t = run(g, t, 1800, 4187, 0);
+  CHECK(g.now().charging);
+  g.load(t, 0);
+  t = run(g, t, 10, 4183, 0) + 37305;
+  g.sample(t, 4148);
+  CHECK(!g.now().charging && g.now().pct == 100 && !g.learned());   // a charger topping it up would read so too
+  Gauge other = g;
+  g.sample(t + 36000, 4146);
+  CHECK(!g.now().charging && g.now().pct == 100 && g.full() == 4146 && g.learned() == 4146);
+  other.sample(t + 36000, 4100);   // that was the charger: an ordinary cell
+  CHECK(!other.now().charging && other.now().pct == 100 && !other.learned() && other.full() == 4100);
+}
+
+// One night: charged awake up to `dark`, asleep on the charger for 11 h, awake at `wake`.
+static uint32_t night(Gauge& g, uint32_t t, uint16_t dark, uint16_t wake) {
+  g.load(t, 100);
+  t = run(g, t, 1800, 4000, 0);
+  t = run(g, t, 1200, (uint16_t)(dark - 65), 1);
+  g.load(t, 0);
+  t = run(g, t, 20, dark, 0) + 11 * 3600;
+  g.sample(t, wake);
+  return t;
+}
+// A battery swapped, both ways: two nights that agree move the full, one never does.
+static void swapped() {
+  Gauge g;
+  g.full(4150);
+  uint32_t t = night(g, 1000000, 4185, 4098);   // now an ordinary cell
+  CHECK(!g.now().charging && !g.learned());
+  t = night(g, t, 4185, 4149);                  // one odd night starts it over
+  t = night(g, t, 4185, 4097);
+  CHECK(!g.learned());
+  t = night(g, t, 4185, 4099);
+  CHECK(!g.now().charging && g.now().pct >= 99 && g.learned() == 4100);
+  t = night(g, t, 4185, 4150);                  // and back to one that rests high
+  CHECK(!g.now().charging && !g.learned());
+  t = night(g, t, 4185, 4148);
+  CHECK(!g.now().charging && g.now().pct == 100 && g.learned() == 4148);
+  t = night(g, t, 4185, 3900);                  // unplugged early and drained: not where a full cell rests
+  night(g, t, 4185, 3900);
+  CHECK(!g.learned());
+  Gauge off;                                    // off the charger a lower reading is only use
+  off.full(4150);
+  off.load(1000000, 0);
+  t = run(off, 1000000, 600, 4120, 0);
+  for (int i = 0; i < 3; i++) { t += 11 * 3600; off.sample(t, 4110); }
+  CHECK(!off.learned() && off.full() == 4150);
+}
+
+// An ordinary cell charged every night: two wakes land in a top-up at the same voltage, days apart. Never its full.
+static void topUpsNotLearned() {
+  Gauge g;
+  g.load(1000000, 100);
+  uint32_t t = 1000000;
+  for (const uint16_t wake : {4146, 4099, 4099, 4099, 4099, 4099, 4143, 4141}) {
+    t = night(g, t, 4150, wake);
+    CHECK(!g.now().charging && g.now().pct >= 99 && !g.learned());
+  }
+}
+
+// Asleep in a taper: the bolt stays, and the charger's voltage is never learned as where the cell rests. A nap may read
+// flat or down 30 mV, high (4185) or as low as some chargers hold (4140).
+static void napKeeps(uint16_t dark, uint32_t secs, uint16_t wake, uint16_t full) {
+  Gauge g;
+  if (full) g.full(full);
+  g.load(1000000, 100);
+  uint32_t t = run(g, 1000000, 600, (uint16_t)(dark - 110), 0);
+  t = run(g, t, 1800, (uint16_t)(dark - 40), 0);
+  g.load(t, 0);
+  t = run(g, t, 20, dark, 0);
+  const bool bolt = g.now().charging;
+  CHECK(bolt == (dark > 4150));   // 4150 was never seen to rise here: no bolt to keep
+  g.sample(t + secs, wake);
+  CHECK(g.now().charging == bolt);
+  CHECK(!g.learned() && g.full() == (full ? full : 4100));
+}
+static void taperNotLearned() {
+  napKeeps(4189, 7200, 4185, 0);
+  napKeeps(4189, 5700, 4185, 0);
+  napKeeps(4185, 2400, 4150, 0);
+  napKeeps(4185, 2400, 4150, 4065);
+  napKeeps(4185, 2400, 4150, 4090);
+  napKeeps(4150, 5700, 4140, 4090);
+}
+
 int main() {
+  taperNotLearned();
+  restsHigh();
+  swapped();
+  topUpsNotLearned();
+  unplugUnderTheStep();
+  boltComesBack();
   chargeOnSoft();
   fullLearnedLit();
   napInTheTaper();

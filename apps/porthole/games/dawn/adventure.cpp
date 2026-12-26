@@ -2,7 +2,7 @@
 
 namespace dawn {
 Point Game::camera() const {
-  if (state_.phase >= HONEY && state_.phase <= VOYAGE) return {};
+  if (state_.phase >= HONEY && state_.phase <= MINING) return {};
   const auto* p = state_.hero;
   if (state_.phase != FIELD) return {0, p[0].done && p[1].done ? 0.f : (float)scroll(p[0].y, p[1].y)};
   return {(float)((p[0].x + p[1].x + 1) / 2 - 80), (float)((p[0].y + p[1].y + 1) / 2 - 80)};
@@ -15,9 +15,17 @@ void Game::publish() {
   }
 }
 
-void Game::change(Phase phase) {
+// Before a new scene takes touches.
+void Game::settle(Phase next) {
   // A new obstacle in the same encounter is still the same steering surface.
-  if (phase != TRIAL || state_.phase != TRIAL) fresh_.shown(ms_);
+  if (next == TRIAL && state_.phase == TRIAL) return;
+  // Whoever is still tapping along the path has to look up first, or the story is gone before they see it.
+  if (state_.phase == FIELD && (next == VOYAGE || next == MINING)) fresh_.shownAlone(ms_, {0, 24, 160, 136}, 700);
+  else fresh_.shown(ms_);
+}
+
+void Game::change(Phase phase) {
+  settle(phase);
   state_.phase = phase;
   if (!++state_.epoch) ++state_.epoch;
   input_ = {};
@@ -68,16 +76,24 @@ void Game::motion(int seat, Command cmd, uint32_t dt) {
   w.walk(dt);
 }
 
+// The quests with a screen of their own.
+bool Game::quest(uint32_t dt) {
+  switch (state_.phase) {
+    case TRIAL: case REWARD: advanceTrial(dt); return true;
+    case VOYAGE: paddle(dt); return true;
+    case MINING: dig(dt); return true;
+    default: return false;
+  }
+}
+
 // Seat zero alone resolves movement and rewards. A tap from a previous room is never a step in the next.
 void Game::simulate(uint32_t dt) {
   if (peer_.cmd.motion == WAIT) return;
   state_.beat += std::min<uint32_t>(dt, 66);
   if (ms_ - noticeMs_ > 1600) state_.notice = 0;
-  if (state_.phase == TRIAL || state_.phase == REWARD)
-    return advanceTrial(std::min<uint32_t>(dt, 66));
-  if (state_.phase == VOYAGE) return paddle(std::min<uint32_t>(dt, 66));
+  if (quest(std::min<uint32_t>(dt, 66))) return;
   if (agreed()) {
-    if (input_.x == 7) return embark(FORK, state_.log.clear[FORK]);
+    if (input_.x == 7) return embark();
     return beginBell(BELLS[input_.x - 1]);
   }
   if (state_.phase == FIELD && state_.request != peer_.request) {
@@ -130,7 +146,8 @@ void Game::flash(int spot) {
 
 static bool closeEnough(Zone z, int i, Point p, Point a, Point b) {
   const float near = std::min(distance(a, p), distance(b, p));
-  if (i == 1 || i == 15) return near < 17 && std::max(distance(a, p), distance(b, p)) < 28;
+  // Wide enough for a tap on the star over somebody's head. The bun hops about and has no star.
+  if (i == 1 || i == 15 || i == BEAVERS) return near < (z == BAKERY ? 17 : 22) && std::max(distance(a, p), distance(b, p)) < 28;
   if (floats(z, i)) return catches(a, b, p);
   return near < 17;
 }
@@ -152,11 +169,11 @@ static bool available(const Book& b, int i) {
   if (!i) return has(b, z, FAMILY);
   if (i == 15) return has(b, z, COINS);
   if (i != 1) return true;
-  return bellIndex(z) >= 0 || (has(b, z, FOOD) && (z != HOLLOW || bells(b) == 6));
+  return has(b, z, FOOD) && (z != HOLLOW || bells(b) == 6);
 }
 
 Point Game::item(int i) const {
-  Point p = center(world(state_.book.zone).spots[i]);
+  Point p = center(world(state_.book.zone).place(i));
   if (floats(state_.book.zone, i)) {
     const float angle = state_.beat * (6.2831853f / 4096) + i;
     p.x += roundf(9 * cosf(angle));
@@ -169,10 +186,11 @@ void Game::discover() {
   Book& b = state_.book;
   const Zone z = b.zone;
   const Point a = player_[0].pos, c = player_[1].pos;
+  if (needs(BEAVERS) && closeEnough(z, BEAVERS, item(BEAVERS), a, c)) return embark();
   for (int i = 0; i < SPOTS; i++) {
     if (!closeEnough(z, i, item(i), a, c)) continue;
     if (!i && deliver(b)) { flash(SPOTS + 1); continue; }
-    if (!available(b, i)) continue;
+    if (!needs(i) && !available(b, i)) continue;
     if (i == 1 && bellIndex(z) >= 0) return beginBell(z);
     if (i != 1 || z != HOLLOW) b.found[z] |= 1 << i;
     flash(i);

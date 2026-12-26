@@ -57,11 +57,11 @@ expect level=1
 expect reached=0
 tap 80 12
 wait 500
-# back to Sam through the picker (the name bar, then Sam's row)
-tap 80 42
+# back to Sam through the picker (Back, then Sam's portrait)
+tap 80 12
 wait 500
 expect-screen picker
-tap 80 54
+tap 48 106
 wait 500
 expect-screen launcher
 app marble-kick

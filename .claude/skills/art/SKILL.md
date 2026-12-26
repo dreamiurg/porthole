@@ -19,10 +19,15 @@ the next build, without a word.
 
 ## Compose for the visible picture
 
-Block in the display mask, longest dialogue and controls before placing faces, hands and clues. Check the crop
-at native size. Reframe hidden action or show it before the words. Keep essential cues visible or recoverable.
-Use [game-continuity](../game-continuity/SKILL.md) to check poses, contact points and movement. Trace every path
-both ways, including the full width of a moving object and a person-sized route through doors from every angle.
+Block in the round mask, longest dialogue and controls before placing faces, hands and clues. Compose both
+views. The covered frame must carry the action on its own. If the panel can hide, toggle it at native
+size. Use a landmark to spot unwanted shifts or zoom. Check the rim for cut-off figures or unfinished scenery.
+Check [physical continuity](../game-continuity/SKILL.md#predict-before-moving-on) before making more views.
+Trace paths both ways at full width, including through doors. Check where feet and wheels meet the ground.
+
+Watch moving layers cross silhouettes and controls. Do water glints spill onto a coat? After a pan or drag,
+compare the edges around fixed buttons with a clean redraw at the same position. Check maps, portraits
+and puzzle inserts beside the scene they belong to for changes in pixel scale, light and palette.
 
 For a port or compression change, compare a reference and an actual decoded frame at the same state, crop and
 animation phase. Check lettering, faces, gradients and thin edges. Watch a loop and transition at play speed for

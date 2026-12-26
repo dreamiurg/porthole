@@ -74,21 +74,27 @@ Card Trip::album(bool replay) const {
   if (has(TILE)) return C::Collection2;
   return has(PRINT) ? C::WithPrint : C::Collection1;
 }
+Card Trip::street() const {
+  const bool strolling = has(GIFT) || (has(TILE) && !has(WALL));
+  return plus(C::StreetGuide, 3 * at.page + (strolling ? 2 : has(WALL)));
+}
 Card Trip::town() const {
   switch (at.scene) {
-    case S::Lisbon:
-      return plus(C::StreetGuide, 2 * at.page + has(WALL));
+    case S::Lisbon: return street();
     case S::Cafe: return has(WALL) ? C::CafeReturn : C::Cafe;
     case S::Tram: return has(TILE) ? C::TramMap : C::Tram;
     case S::Madalena:
       if (!has(TILE)) return detour(C::PicoEarly);
-      return plus(C::Pico, at.page);
-    case S::Deckhand: return C::Crew;
+      return plus(C::Pico, at.page ? 2 : has(GIFT));
+    case S::Deckhand: return plus(C::Crew, has(GIFT));
     default: break;
   }
   if (!has(TILE)) return detour(C::HortaEarly);
   const auto base = has(WALL) ? C::HortaDone : has(SUN) ? C::HortaWall : has(WHALE) ? C::HortaWindow : C::Horta;
   return plus(base, at.page);
+}
+static Card skipper(const Trip& t) {
+  return t.has(Trip::WHALE) ? C::BoatAgain : t.has(Trip::FLAG) ? C::BoatFlag : C::Boat;
 }
 Card Trip::photos() const {
   switch (at.scene) {
@@ -96,20 +102,24 @@ Card Trip::photos() const {
       return plus(shot == S::Boat ? C::Whale : C::Sunrise, !at.page ? 0 : has(WALL) ? 3 : has(SUN) ? 2 : 1);
     case S::Keepsake:
       return plus(shot == S::Boat ? C::PrintWhale : C::PrintSunrise, !at.page ? 0 : has(WHALE) && has(SUN) ? 2 : 1);
-    case S::Boat: return at.page ? C::Sea : has(FLAG) ? C::BoatFlag : C::Boat;
+    case S::Boat: return at.page ? C::Sea : skipper(*this);
     default: return at.page ? C::Dawn : C::Balcony;
   }
 }
+// The pages that ask which view matches the photo. Only from them does Inês hear the answer for the first time.
+static bool matching(Scene s) { return s == S::Report || s == S::Rethink || s == S::Compare; }
+static Card wall(const Trip& t) {
+  if (!t.has(Trip::WALL)) return t.has(Trip::SUN) ? C::Wall : t.has(Trip::TILE) ? C::WallWait : C::WallEarly;
+  return !t.at.page ? C::Mural : t.has(Trip::GIFT) ? C::SendAgain : C::Send;
+}
 Card Trip::reward() const {
   switch (at.scene) {
-    case S::Harbour:
-      if (has(WALL)) return at.page ? C::Send : C::Mural;
-      return has(SUN) ? C::Wall : has(TILE) ? C::WallWait : C::WallEarly;
+    case S::Harbour: return wall(*this);
     case S::Paint: return C::Paint;
     case S::Report: return C::Report;
     case S::Rethink: return C::Rethink;
     case S::Compare: return C::Compare;
-    case S::Ending: return C::Ending;
+    case S::Ending: return depth && matching(trail[depth - 1].scene) ? C::Ending : C::EndingAgain;
     case S::Gift: return plus(C::Gift, at.page);
     case S::North: return plus(C::North, at.page);
     case S::Pattern: return plus(C::Pattern, at.page);
@@ -161,6 +171,13 @@ void Trip::resume() {
   do at = depth ? trail[--depth] : Position{at.place, at.place, 0};
   while (overStory(at.scene));
 }
+// The second page of the letter hands over the favour, so a map must not lead past it to the street.
+// Its own button goes on, and once the tiles are done the letter is only read again.
+bool Trip::midLetter() const {
+  if (has(TILE) || at.scene == S::Favor || opened(at)) return false;
+  for (int i = depth - 1; i >= 0; --i) if (opened(trail[i])) return trail[i].scene == S::Favor;
+  return false;
+}
 // Until the letter is read, Lisbon is the page the player left there. From the title it is the page after Begin.
 void Trip::returnToLisbon() {
   detail = 0;
@@ -186,7 +203,7 @@ void Trip::back() {
 void Trip::travel(Scene place) {
   if (place == S::Madalena) visited |= 1;
   if (place == S::Horta) visited |= 2;
-  if (place == S::Lisbon && !has(LETTER)) return returnToLisbon();
+  if (place == S::Lisbon && (!has(LETTER) || midLetter())) return returnToLisbon();
   Position last = at;
   for (int i = depth - 1; i >= 0 && last.place == place && last.scene != place; --i) last = trail[i];
   const bool street = last.place == place && last.scene == place && last.page;
@@ -197,7 +214,10 @@ void Trip::travel(Scene place) {
 bool Trip::revisit(Scene to) {
   // A new photo and a collected clue both need their own route back.
   if (to == S::Caught || (at.scene == S::Journal && to != S::Menu)) return false;
-  for (int i = depth - 1; i >= 0 && trail[i].place == at.place; --i) {
+  // A button must not jump into an earlier stay in town, which began at its street, or an earlier visit to Inês.
+  const auto starts = [&](Scene s) { return s == at.place || s == S::Ending; };
+  if (starts(at.scene)) return false;
+  for (int i = depth - 1; i >= 0 && trail[i].place == at.place && !starts(trail[i].scene); --i) {
     if (trail[i].scene != to) continue;
     depth = i; at = trail[i];
     if (to == S::Journal) at.page = 0;

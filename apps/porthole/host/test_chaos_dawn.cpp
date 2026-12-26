@@ -87,7 +87,7 @@ struct Sight {
   uint8_t stage, step, choice, flags;
   uint16_t roll;
   uint8_t xBun, yBun, lure, gate;
-  uint32_t river;
+  uint32_t quest;  // a crc of the river or the mine
   bool operator==(const Sight&) const = default;
 };
 
@@ -121,6 +121,7 @@ struct Board {
     stored = past(rng, flash.book);
     if (stored && has(flash.book, WOODS, 2))
       flash.river = i ? Logbook{{12, 0, 5}, MILL} : Logbook{{12, 10, 0}, FERRY};
+    if (stored) flash.marks = {uint8_t(rng.pct(60) ? RIVER_RIM | MINE_RIM : rng.pct(50) ? RIVER_RIM : 0), (uint8_t)rng.below(BOARDS)};
     seal(flash);
     boot(0);
   }
@@ -150,7 +151,8 @@ struct Board {
     Save s;
     assert(n == sizeof s);
     memcpy(&s, data, sizeof s);
-    assert(os::save::mine(&s, sizeof s, MAGIC, 2) && good(s.book) && s.river.valid());
+    assert(os::save::mine(&s, sizeof s, MAGIC, SAVE_VERSION) && good(s.book) && s.river.valid() && s.marks.valid());
+    assert((s.marks.rims & flash.marks.rims) == flash.marks.rims);
     for (int i = 0; i < 3; ++i) assert(s.river.clear[i] >= flash.river.clear[i]);
     if (flash.river.ending) assert(s.river.ending == flash.river.ending);
     if (stored && !holds(s.book, flash.book)) {
@@ -171,7 +173,7 @@ struct Board {
     using Phase = decltype(s.phase);
     switch (s.phase) {
       case Phase::FIELD: {
-        const Cell way = ((*g).*member(Way{}))();
+        const Cell way = ((*g).*member(Way{}))(self);
         return way.x < 0 ? self : center(way);
       }
       case Phase::HONEY: return {80, 86};
@@ -183,6 +185,12 @@ struct Board {
     }
   }
 
+  void quest() {
+    if (on("dawn_mine")) tap(rng.range(16, 144), rng.pct(50) ? 100 : 45);  // the rocks, a post or the hole
+    else if (rng.pct(30)) tap(80, 118);  // the gate
+    else tap(rng.range(16, 144), rng.range(40, 125));
+  }
+
   // In the valley: mostly after the guide's star, sometimes anywhere, now and then the map or a brush on Back.
   void walk() {
     const auto& s = (*g).*member(Shown{});
@@ -190,15 +198,13 @@ struct Board {
     const Point view = ((*g).*member(View{}))(), self = s.hero[me].point();
     if (on("dawn_trips")) {
       if (rng.pct(30)) {
-        if (rng.pct(50)) tap(109, 54);
-        else tap(80, 125);
+        if (rng.pct(33)) tap(80, 85);
+        else if (rng.pct(50)) tap(102, 51);
+        else tap(58, 51);
       } else { press = 3; px = 80; py = 12; }
       return;
     }
-    if (on("dawn_river")) {
-      tap(rng.range(16, 144), rng.range(40, 125));
-      return;
-    }
+    if (on("dawn_river") || on("dawn_mine")) return quest();
     if (on("dawn_map") || on("dawn_tale")) {   // the map: another quest, or close it
       if (rng.pct(30)) tap(59, 130); else tap(80, 60);
       return;
@@ -218,7 +224,8 @@ struct Board {
     actAt = t + 400 + rng.below(900);
     if (on("dawn_pick")) { tilted = rng.pct(50); lean = {}; tap(tilted ? 110 : 50, 112); }
     else if (on("dawn_won")) { dawns++; tap(80, 114); }
-    else if (on("dawn_pair") || still) lean = {};
+    else if (on("dawn_pair")) { lean = {}; tap(80, 100); }
+    else if (still) lean = {};
     else walk();
   }
   void frame(uint32_t t, bool draw) {
@@ -239,7 +246,7 @@ struct Board {
             {s.hero[0].x, s.hero[0].y, s.hero[1].x, s.hero[1].y},
             s.trial.ms, s.trial.hold, s.trial.reversed, s.trial.stage, s.trial.step, s.trial.choice, s.trial.flags,
             s.bun.ms, s.bun.x, s.bun.y, s.bun.lure, s.bun.gate,
-            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : 0};
+            on("dawn_river") ? os::crc32(&s.river, sizeof s.river) : on("dawn_mine") ? os::crc32(&s.mine, sizeof s.mine) : 0};
   }
 };
 
@@ -343,7 +350,8 @@ bool settle(Room& r) {
 // The first ending belongs to the profile and can differ.
 bool sharedProgress(const Save& a, const Save& b) {
   return !memcmp(&a.book, &b.book, sizeof a.book) &&
-         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear);
+         !memcmp(a.river.clear, b.river.clear, sizeof a.river.clear) &&
+         !memcmp(&a.marks, &b.marks, sizeof a.marks);
 }
 
 void room(uint32_t seed, const chaos::Faults& f, Figures& fig) {

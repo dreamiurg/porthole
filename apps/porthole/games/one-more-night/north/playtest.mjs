@@ -147,7 +147,7 @@ try {
     assert.equal(await page.locator('#scene').innerText(),shown,'three fast taps turn one page');
     await page.waitForTimeout(500);
     // A burst on the picture never takes the words away. One calm tap does.
-    const words=page.getByText('She waited until all seven');
+    const words=page.getByText('She waited until all six ducklings');
     const picture=()=>page.touchscreen.tap(240,200);
     await tap('View full picture');
     assert.ok(!await words.isVisible());
@@ -196,6 +196,16 @@ try {
       }
       continue;
     }
+    if(id==='ducks')await page.evaluate(()=>{  // Every rock that can stop her shows.
+      const keys=[...document.querySelectorAll('#nav button')].map(b=>b.getBoundingClientRect());
+      const {left,top,width}=document.querySelector('#dial').getBoundingClientRect(),scale=width/480;
+      for(const cell of [0,1,4,5,16]){
+        const x=left+(84+78*(cell%5))*scale,y=top+(132+68*Math.floor(cell/5))*scale;
+        if(keys.some(k=>k.left<x+34*scale && k.right>x-34*scale && k.top<y+20*scale && k.bottom>y-26*scale))
+          throw Error('A button hides rock '+cell);
+      }
+    });
+    if(id==='towns')assert.deepEqual(await page.locator('.town.gold').allTextContents(),['Akureyri']);
     if(id==='ducks'){await duckGestures();await duckShow();}
     for(const [i,action] of actions[id].entries()){
       if(id==='timer' || id==='group'){

@@ -15,6 +15,9 @@ tap 80 112
 wait 450
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 expect-screen new_name
 monkey 600 11
 expect-screen *
@@ -33,6 +36,9 @@ tap 80 112
 wait 450
 tap 80 123
 wait 450
+expect-screen picker
+tap 80 106
+wait 450
 expect-screen new_name
 monkey 600 22
 expect-screen *
@@ -41,7 +47,7 @@ reset
 profile Sam 8
 profile Kai 6 1234
 profile Ava 7
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 monkey 600 33
@@ -53,11 +59,11 @@ tap 80 12
 wait 450
 profile Kai 6
 profile Ava 7
-tap 80 32
+tap 80 12
 wait 450
-tap 80 41
+tap 32 106
 wait 450
-tap 48 79
+tap 40 36
 wait 2400
 expect-screen home
 tap 27 52

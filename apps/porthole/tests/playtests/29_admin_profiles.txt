@@ -3,7 +3,7 @@
 # profile or delete one to dodge the limits.
 profile Sam 8
 expect-screen launcher
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
 down 80 16
@@ -38,7 +38,7 @@ tap 80 12
 wait 450
 expect-screen picker
 # New: the admin code first; back keeps the picker
-tap 80 93
+tap 96 106
 wait 450
 expect-screen sys_pin
 ui-check sys_pin-new
@@ -48,7 +48,7 @@ wait 450
 expect-screen picker
 expect profile=-1/1
 # a wrong code stays put
-tap 80 93
+tap 96 106
 wait 450
 tap 49 63
 tap 49 63
@@ -68,7 +68,7 @@ tap 80 12
 wait 450
 expect-screen picker
 # delete: a 3 s hold asks for the admin code, then "Delete Sam?"
-down 80 67
+down 64 106
 wait 3000
 up
 wait 450
@@ -85,10 +85,10 @@ wait 450
 expect-screen picker
 # a kid with a code: their pad, navy and asking "Delete Kai?", takes it, and its Admin key the grown-up's code instead
 profile Kai 6 4567
-tap 80 32
+tap 80 12
 wait 450
 expect-screen picker
-down 80 80
+down 80 106
 wait 3000
 up
 wait 450

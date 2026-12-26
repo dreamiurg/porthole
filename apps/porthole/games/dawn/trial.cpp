@@ -1,5 +1,6 @@
 #include "game.h"
 #include "art.h"
+#include "faces.h"
 #include <stdio.h>
 
 namespace dawn {
@@ -8,7 +9,6 @@ using namespace art;
 using namespace gfx;
 
 struct Trip {
-  const char* name;
   const char* screen;
   const char* ending;
   bool (*advance)(Run&);
@@ -18,21 +18,26 @@ struct Trip {
 
 // Same order as the saved bells. The bun also visits a separate village scene.
 constexpr Trip TRIPS[] = {
-  {"Bun", "dawn_bun", "A baby deer!", nullptr, nullptr, 0},
-  {"House", "dawn_house", "Home at last!", house, drawHouse, 4},
-  {"Shadow", "dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
-  {"Mine", "dawn_mine", "A big sneeze!", burrow, drawBurrow, 6},
-  {"Echo", "dawn_echo", "Four of us!", twins, drawTwins, 5},
-  {"Giant", "dawn_giant", "Giant is free!", giant, drawGiant, 5},
+  {"dawn_bun", "A baby deer!", nullptr, nullptr, 0},
+  {"dawn_house", "Home at last!", house, drawHouse, 4},
+  {"dawn_shadow", "Bunny is free!", shadow, drawShadow, 4},
+  {"dawn_mine", "Badger is free!", nullptr, nullptr, 0},
+  {"dawn_echo", "Four of us!", twins, drawTwins, 5},
+  {"dawn_giant", "Giant is free!", giant, drawGiant, 5},
 };
-static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS);
+static_assert(sizeof TRIPS / sizeof *TRIPS == sizeof BELLS / sizeof *BELLS && sizeof BELLS / sizeof *BELLS == KITS);
 
+// Two, three and two: River comes last in the save and first on the screen.
 ui::Box card(int i) {
-  if (i == 6) return {40, 114, 80, 22};
-  return {24 + 58 * (i % 2), 39 + 25 * (i / 2), 54, 24};
+  constexpr uint8_t at[] = {2, 3, 4, 1, 5, 6, 0};
+  const int n = at[i], row = n < 2 ? 0 : n < 5 ? 1 : 2, col = n - (row ? row * 3 - 1 : 0);
+  return {(row == 1 ? 15 : 37) + 44 * col, 35 + 34 * row, 42, 32};
 }
 
-const char* cardName(int i) { return i == 6 ? "River trip" : TRIPS[i].name; }
+const char* cardName(int i) {
+  static const char* const names[] = {"Bun", "House", "Bunny", "Mine", "Echo", "Giant", "River"};
+  return names[i];
+}
 }  // namespace
 
 float Run::slide(int seat, bool vertical, float lo, float hi) const {
@@ -52,13 +57,16 @@ void targetRing(int x, int y, int beat) {
   ring(x, y, r, SUN);
 }
 
+void marker(int x, int y) {
+  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y + i, 9 - i * 2, INK);
+  hline(x - 2, y + 1, 5, SUN);
+  hline(x - 1, y + 2, 3, SUN);
+}
+
 void traveler(const View& v, int seat) {
   const int x = v.p[seat].x, y = v.p[seat].y;
   hero(seat ^ v.t.reversed, x, y, v.me == seat && v.beat / 210 % 2);
-  if (seat != v.me) return;
-  for (int i = 0; i < 5; ++i) hline(x - 4 + i, y - 15 + i, 9 - i * 2, INK);
-  hline(x - 2, y - 14, 5, SUN);
-  hline(x - 1, y - 13, 3, SUN);
+  if (seat == v.me) marker(x, y - 15);
 }
 
 void steps(int done, int total) {
@@ -70,10 +78,12 @@ void steps(int done, int total) {
 }
 
 bool Game::Frame::validTrial() const {
-  if (cmd.motion == VOTE && (phase != FIELD || cmd.x < 1 || cmd.x > 7)) return false;
+  // A vote names a quest on the map, or a job on the river.
+  const int choices = phase == FIELD ? 7 : phase == VOYAGE ? SLUICE : 0;
+  if (cmd.motion == VOTE && (cmd.x < 1 || cmd.x > choices)) return false;
   if (phase != TRIAL && phase != REWARD) return true;
   const int i = bellIndex(book.zone);
-  if (i <= 0 || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
+  if (i <= 0 || !TRIPS[i].advance || trial.stage < 1 || trial.stage > TRIPS[i].stages) return false;
   return trial.reversed <= 1 && trial.step <= 2 && trial.choice <= 2 && trial.flags <= 3;
 }
 
@@ -102,19 +112,22 @@ void Game::trips(const Input& in) {
 
 void Game::drawTrips() const {
   gfx::clear(SHADE);
-  textCentered(80, 27, "Pick together", SUN);
-  int pal = friendVote();
+  textCentered(80, 25, "Pick together", SUN);
+  const int pal = friendVote();
   for (int i = 0; i < 7; ++i) {
-    const auto box = card(i);
+    const auto [x, y, w, h] = card(i);
     const bool mine = input_.motion == VOTE && input_.x == i + 1;
-    roundRect(box.x, box.y, box.w, box.h, pal == i + 1 ? WATER : INK);
-    roundRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4, mine ? SUN : i == 6 ? FOAM : MILK);
-    textCentered(box.x + box.w / 2, box.y + 8, cardName(i), INK);
-    if (i < 6 && has(state_.book, BELLS[i], 2)) token(7, box.x + 46, box.y + 3);
+    const uint8_t rim = i == 6 ? RIVER_RIM : BELLS[i] == MINE ? MINE_RIM : 0;
+    roundRect(x, y, w, h, pal == i + 1 ? WATER : state_.marks.rims & rim ? GOLD : INK);
+    roundRect(x + 2, y + 2, w - 4, h - 4, mine ? SUN : MILK);
+    rect(x + 4, y + 3, w - 8, 18, LEAF);
+    portrait(i, x + w / 2, y + 12, state_.beat);
+    textCentered(x + w / 2, y + h - 11, cardName(i), INK);
+    if (i < 6 ? has(state_.book, BELLS[i], 2) : state_.marks.rims & RIVER_RIM) token(7, x + w - 7, y + 8);
   }
   char msg[24];
-  if (pal) snprintf(msg, sizeof msg, "Pal: %s", pal == 7 ? "River" : cardName(pal - 1));
-  textCentered(80, 138, pal ? msg : input_.motion == VOTE ? "Ask a pal" : "Pick alike", MILK);
+  if (pal) snprintf(msg, sizeof msg, "Pal: %s", cardName(pal - 1));
+  textCentered(80, 139, pal ? msg : input_.motion == VOTE ? "Ask a pal" : "Pick alike", MILK);
 }
 
 void Game::beginBell(Zone z) {
@@ -123,6 +136,7 @@ void Game::beginBell(Zone z) {
   state_.notice = 0;
   state_.trial = {};
   if (z == BAKERY) return beginBun();
+  if (z == MINE) return descend();
   // On a replay, keep each child's animal and trade their opening jobs.
   state_.trial.reversed = has(state_.book, z, 2);
   change(TRIAL);
@@ -171,7 +185,6 @@ const char* Game::drawTrial() const {
                party_.selfIndex() ^ first, state_.beat};
   const char* hint = trip.draw(v);
   if (state_.phase != REWARD) return hint;
-  if (state_.book.zone == MINE) return trip.ending;
   circle(80, 53, 17, INK);
   targetRing(80, 53, v.beat);
   token(7, 80, 53 + v.beat / 240 % 2);
