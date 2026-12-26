@@ -21,6 +21,11 @@ a board id (a one-way hash of the chip's factory id, not the MAC) and a player i
 stays on the board, the slot and the name. Never a name, and never what a kid typed, read or was told. Events:
 `apps/porthole/docs/telemetry-events.md`. The ingest key in the firmware is public by design.
 
+With personal usage stats, Dawn's host summarizes the pair's river trip in
+`dawn_river_choice`, `dawn_river_stage` and `dawn_river_end`. These cover job and channel
+choices, action counts by role, timing, checkpoints and outcomes. No partner ID,
+touch coordinates or sensor readings are included.
+
 A failed request logs its address without the query, because the query can hold where home is.
 
 ## Over the home network

@@ -108,9 +108,9 @@ Five repeats become three piles. The reward is the Mine bell, as today.
 
 ## What the game records
 
-One new event, so the next real play can be read: `dawn_step` {`game`, `mode`, `quest` (river, mine), `step`
-(the board or pile reached), `secs` in that step, `tries` (wrong tries in it), `job`}. Sent when a step ends or the
-quest is left. No ids beyond what every event carries. It joins `docs/telemetry-events.md` and `docs/network.md`.
+Both boards record `dawn_step` for each river board or mine pile. On the river the host also
+summarizes job and channel choices, moves, time between advances and the outcome of each trip.
+See the [event guide](../telemetry-events.md#river-trip) for the limits of these counts.
 
 ## How it is tested
 

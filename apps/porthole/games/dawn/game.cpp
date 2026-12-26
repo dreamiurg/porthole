@@ -168,7 +168,7 @@ void Game::start() {
   show(PLAY);
 }
 
-void Game::disconnect() {
+void Game::disconnect(uint32_t dt) {
   if (page_ == PLAY && party_.session() == session_ && party_.selfIndex() == 1) {
     // Party retains the last snapshot even when a goodbye arrives in the same radio drain.
     const Book before = state_.book;
@@ -181,6 +181,8 @@ void Game::disconnect() {
     return;
   }
   lost_ = true;
+  // A timeout skips sample(), even when one late frame spans the entire wait.
+  if (voyage_.start && !strcmp(stopReason(), "timeout")) voyage_.stage.link += dt;
   leave();
 }
 
@@ -205,7 +207,7 @@ void Game::pair(const Input& in, uint32_t dt) {
   party_.tick(ms_);
   if (!party_.locked()) return;
   if (party_.count() != 2 || party_.left() != 2) {
-    disconnect();
+    disconnect(dt);
     return;
   }
   if (session_ != party_.session()) meet();
@@ -373,7 +375,7 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
   } else if (page_ == WON) {
     if (party_.locked()) {
       party_.tick(ms);
-      if (party_.left() < 2) disconnect();
+      if (party_.left() < 2) disconnect(dt);
     }
     if (ui::clicked(in, AGAIN)) leave();
   } else pair(in, dt);

@@ -7,6 +7,7 @@
 #include "telemetry_queue.h"
 #include <algorithm>
 #include <stdio.h>
+#include <string>
 
 using namespace dawn;
 
@@ -949,11 +950,13 @@ static void apartUntilUpdated() {
   assert(old.swapped);
 }
 
-static int stepsIn(const char* body) {
+static int eventsIn(const char* body, const char* event) {
   int n = 0;
-  while ((body = strstr(body, "\"dawn_step\""))) { ++n; ++body; }
+  while ((body = strstr(body, event))) { ++n; ++body; }
   return n;
 }
+
+static int stepsIn(const char* body) { return eventsIn(body, "\"dawn_step\""); }
 
 static telemetry::Queue& listening() {
   static telemetry::Queue q;
@@ -975,11 +978,63 @@ static void riverSteps() {
   assert(stepsIn(body) == 2 * BOARDS);
   assert(strstr(body, "\"quest\":\"river\"") && strstr(body, "\"job\":\"steer\"") && strstr(body, "\"job\":\"water\""));
   assert(peak(body, "\"step\":") == BOARDS && peak(body, "\"tries\":") == 2 && peak(body, "\"secs\":") > 3);
+  assert(eventsIn(body, "dawn_river_stage") == BOARDS && eventsIn(body, "dawn_river_end") == 1);
+  assert(eventsIn(body, "dawn_river_choice") == 3 && peak(body, "\"conflict\":") == 1);
+  assert(strstr(body, R"("result":"upper","changed":0)") && strstr(body, R"("result":"lower","changed":1)"));
+  assert(strstr(body, R"("steer":8,"water":3,"misses":0,"tries":2)") && peak(body, "\"gap_ms\":") > 0);
+  assert(strstr(body, R"("start_stage":1,"replay":0,"arrived":1)"));
   // Leaving half way through a board still says where.
   p.tap(2, 36, 35); p.tap(2, 58, 51);
   p.swapJobs();
   p.tick(25, 0, 80, 12); p.tick(25);
-  assert(stepsIn(drain(q)));
+  const char* replay = drain(q);
+  assert(stepsIn(replay) && eventsIn(replay, "dawn_river_end") == 1);
+  assert(strstr(replay, R"("trip":2,"stage":1,"result":"leave")") && peak(replay, "\"replay\":") == 1);
+  telemetry::install(nullptr);
+}
+
+static void riverInterruptions() {
+  auto& q = listening();
+  Pair p(false);
+  p.goRiver();
+  p.jobs();
+  p.gate(1);
+  p.sail(0, 82, 80);
+  p.sail(0, 126, 80);
+  p.tick(25, 1, 80, 12); p.tick(25);  // Leave during the solved board, before board two.
+  const char* left = drain(q);
+  assert(eventsIn(left, "dawn_river_stage") == 1 && eventsIn(left, "dawn_river_end") == 1);
+  assert(strstr(left, R"("stage":1,"result":"peer_left")") && peak(left, "\"arrived\":") == 1);
+  p.goRiver();
+  p.swapJobs();
+  p.left.away = 1;
+  p.tick(15);
+  p.ms += 10000;  // The next update goes straight from waiting to disconnected.
+  p.tick(1);
+  const char* lost = drain(q);
+  assert(eventsIn(lost, "dawn_river_end") == 1 && peak(lost, "\"start_stage\":") == 2);
+  assert(eventsIn(lost, "dawn_river_stage") == 1);
+  const char* row = strstr(lost, "dawn_river_stage");
+  const std::string stage(row, strchr(row, '}'));
+  assert(stage.find(R"("stage":2,"result":"timeout")") != std::string::npos);
+  const int link = peak(stage.c_str(), "\"link_ms\":");
+  assert(link >= 10000 && peak(stage.c_str(), "\"gap_ms\":") + link <= peak(stage.c_str(), "\"ms\":"));
+  telemetry::install(nullptr);
+}
+
+static void riverPrivacy() {
+  auto& q = listening();
+  for (auto level : {telemetry::ANONYMOUS, telemetry::OFF, telemetry::PERSONAL}) {
+    q.configure(telemetry::withLevel({}, level));
+    Pair p(false);
+    p.goRiver();
+    p.jobs();
+    if (level != telemetry::PERSONAL) assert(!q.size());
+    q.configure(telemetry::withLevel({}, telemetry::OFF));
+    q.configure(telemetry::withLevel({}, telemetry::PERSONAL));
+    p.bringHome();
+    assert(!q.size());
+  }
   telemetry::install(nullptr);
 }
 
@@ -1089,6 +1144,8 @@ int main() {
   Pair(false).trip();
   apartUntilUpdated();
   riverSteps();
+  riverInterruptions();
+  riverPrivacy();
   mineSteps();
   trail();
   waitingOnMark();

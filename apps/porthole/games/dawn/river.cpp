@@ -192,6 +192,7 @@ void Game::embark() {
   state_.trial = {};
   state_.hero[0] = state_.hero[1] = {};
   state_.river = {};
+  startRiverStats();
 }
 
 void Game::questTouch(const Input& in) {
@@ -223,9 +224,11 @@ void Game::obeyCrew() {
     if (!tapped(seat)) continue;
     const Command& c = seat ? peer_.cmd : input_;
     if (r.home()) return arrive(state_.book.zone, -1);
+    const River before = r;
     if (r.board) riverTap(r, {seat, c.x, c.y});
     else if (c.motion == VOTE) r.job[seat] = (Job)c.x;
     else r.read |= 1 << seat;
+    riverAction(seat, before);
     party_.sendNow();
   }
 }
@@ -242,20 +245,29 @@ void Game::creditBoard() {
   party_.sendNow();
 }
 
+void Game::riverLaunch(int board) {
+  change(VOYAGE);
+  launch(state_.river, board);
+  voyage_.stage = {ms_};
+}
+
 void Game::paddle(uint32_t dt) {
   River& r = state_.river;
   obeyCrew();
   if (!r.board) {
     if (!crewed(r)) return;
-    change(VOYAGE);
-    return launch(r, state_.marks.river + 1);
+    riverJobs(true);
+    return riverLaunch(state_.marks.river + 1);
   }
   const bool sailing = !r.arrived();
   const bool done = drift(r, dt);
-  if (sailing && r.arrived()) creditBoard();
-  if (!done) return;
-  change(VOYAGE);
-  launch(r, r.board + 1);
+  if (sailing) riverProgress();
+  if (sailing && r.arrived()) {
+    creditBoard();
+    riverStage("done");
+    if (r.board == BOARDS) riverEnd("done");
+  }
+  if (done) riverLaunch(r.board + 1);
 }
 
 const char* Game::drawVoyage() const {
