@@ -244,7 +244,13 @@ middle, none of the 32 places has land under it. Close up, a country bigger than
 A fresh player of 9, with every tap about 2 mm off, played ten riddles and found all ten. The key was never hit by
 accident. Halfway through one riddle the player forgot it, guessed that "Clue" would bring it back, and it did.
 A tap that just missed a key counted as a guess. Now it does nothing within 15 px of a round key, unless the place asked
-for is right there. A tap up to 15 px below the back arrow leaves the round, as it does in every game.
+for is right there. A tap up to 15 px below the back arrow left the round. Now, inside a round, leaving takes a hold of
+0.6 s, as in the other games where a tap is a move, and a tap says "Hold to leave". Two fresh players, 6 and 7, who
+wanted out in the middle of a question got out in at most three presses in Find it, Whose flag? and Mystery place:
+presses at that age are often long, and the ring that starts to fill showed the rest. A child who only ever taps quickly
+and does not read stays in. A player of 9 who tapped just under the arrow kept every round. In a first version the words
+took the place of the hint after a miss for good, and a tap while the found place lights up still left. Fact and clue
+cards still left on a tap, and every player tripped on that, so they take the hold too.
 
 A slow second press on "Next" could answer the flag question behind it. Now a page takes no answer in its first 0.7 s. A
 first version guarded only the place where "Next" had been and started its wait again with each tap: a player of 7, who
@@ -253,9 +259,8 @@ presses everything twice, could tap the right flag for seconds and get nothing.
 The same player played the second version: ten double presses on "Next", 510 to 650 ms apart, over two rounds, and none
 picked a flag or a place. Just beside the straight sides of a key nothing happened, or the place asked for there counted.
 
-Left for later: a key takes a tap in the corners of its square, just outside its round edge; a double press on "Next
-clue" skips a clue; dragging along
-the arrow is slow close up, and nothing says that the minus key helps.
+Left for later: a key takes a tap in the corners of its square, just outside its round edge; dragging along the arrow is
+slow close up, and nothing says that the minus key helps.
 
 ## A page behind every fact
 
