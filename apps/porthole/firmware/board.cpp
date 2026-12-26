@@ -6,7 +6,6 @@
 #include "gfx565.h"
 #include <Arduino.h>
 #include <Wire.h>
-#include <Preferences.h>
 #include <SD_MMC.h>
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -455,11 +454,19 @@ bool openNvs2() {
 // The store a namespace is in. Unopened, nvs2's namespaces fail to open: a load says unreadable, a save fails.
 static const char* part(const char* ns) { return stores::second(ns) ? "nvs2" : NVS_DEFAULT_PART_NAME; }
 
-// Each call opens its namespace read-write (creating it, as the old boot-time begin() did) and the
-// Preferences destructor closes it again; saves come at most every few seconds, so the open is cheap.
-bool saveBlob(const char* ns, const char* key, const void* d, size_t n) { Preferences p; return p.begin(ns, false, part(ns)) && p.putBytes(key, d, n) == n; }
-// Straight on NVS, not Preferences: Preferences answers 0 for a key that is not there and for a read that failed alike,
-// and a kid's record that could not be read must not look free (shell::loadRetry).
+// A namespace open for writing (created if missing) until the end of the call; saves come at most every few seconds, so
+// the open is cheap. NVS itself, not Arduino's Preferences: that logs an open's error by a table that ends before
+// NO_FREE_PAGES and NEW_VERSION_FOUND, so with a store that stays shut the first save crashed every boot.
+struct Writer {
+  nvs_handle_t h = 0;
+  const bool ok;
+  explicit Writer(const char* ns) : ok(nvs_open_from_partition(part(ns), ns, NVS_READWRITE, &h) == ESP_OK) {}
+  ~Writer() { if (ok) nvs_close(h); }
+  bool keep(esp_err_t e) { return e == ESP_OK && nvs_commit(h) == ESP_OK; }
+};
+bool saveBlob(const char* ns, const char* key, const void* d, size_t n) { Writer w(ns); return w.ok && w.keep(nvs_set_blob(w.h, key, d, n)); }
+// A key that is not there and a read that failed are told apart (Preferences answers 0 for both):
+// a kid's record that could not be read must not look free (shell::loadRetry).
 size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed) {
   nvs_handle_t h; size_t have = 0;
   esp_err_t e = nvs_open_from_partition(part(ns), ns, NVS_READONLY, &h);   // a namespace never written: not found
@@ -471,8 +478,8 @@ size_t loadBlob(const char* ns, const char* key, void* d, size_t n, bool* failed
   if (failed) *failed = e != ESP_OK && e != ESP_ERR_NVS_NOT_FOUND;
   return e == ESP_OK && have <= n ? have : 0;   // bigger than the buffer: not loaded at all, as before
 }
-void eraseBlob(const char* ns, const char* key) { Preferences p; if (p.begin(ns, false, part(ns))) p.remove(key); }
-void eraseNamespace(const char* ns) { Preferences p; if (p.begin(ns, false, part(ns))) p.clear(); }
+void eraseBlob(const char* ns, const char* key) { Writer w(ns); if (w.ok) w.keep(nvs_erase_key(w.h, key)); }
+void eraseNamespace(const char* ns) { Writer w(ns); if (w.ok) w.keep(nvs_erase_all(w.h)); }
 static esp_err_t g_nvsInit = ESP_OK;
 int nvsInit() { return g_nvsInit; }
 uint32_t freeHeap() { return (uint32_t)ESP.getFreeHeap(); }

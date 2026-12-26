@@ -1,6 +1,6 @@
 // Porthole firmware entry point: the shell (profiles, launcher) hosting the games in APPS.
 #include <Arduino.h>
-#include <Preferences.h>
+#include <nvs.h>
 #include "battest.h"
 #include "battery.h"
 #include "lines_writer.h"
@@ -126,10 +126,10 @@ static bool writeUtcRtc(uint32_t utc) {
   return true;
 }
 static size_t clockJournalSize() {
-  Preferences prefs;
-  if (!prefs.begin("sys", true)) return 0;
-  const size_t size = prefs.isKey("rtc_clock") ? prefs.getBytesLength("rtc_clock") : 0;
-  prefs.end(); return size;
+  nvs_handle_t h; size_t size = 0;   // not Preferences: it crashes on a store that stays shut (board.cpp, Writer)
+  if (nvs_open("sys", NVS_READONLY, &h) != ESP_OK) return 0;
+  if (nvs_get_blob(h, "rtc_clock", nullptr, &size) != ESP_OK) size = 0;
+  nvs_close(h); return size;
 }
 static uint32_t restoreRtc(bool& trusted) {
   trusted = false;
@@ -665,6 +665,7 @@ static void resetCommand() {
   if (board::nvsInit()) { Serial.println("[porthole] nvs did not open at boot (see S): nothing erased"); return; }
   board::eraseNamespace(shell::NS);
   board::eraseNamespace(shell::TEACH_NS);   // the how-to rows (shell/teach.h)
+  board::eraseNamespace(shell::LOG_NS);   // play time per player (shell/profiles.h)
   for (App* a : APPS) { board::eraseNamespace(a->store()); if (a->sideStore()) board::eraseNamespace(a->sideStore()); }
   Serial.println("[porthole] all profiles erased, rebooting"); delay(100); ESP.restart();
 }
