@@ -1140,15 +1140,17 @@ static void touchRoom(uint32_t seed, const chaos::Fingers& f, chaos::TouchStats&
   snprintf(at, sizeof at, "%s", w.was);
   const int frames = pad ? 175 : (int)rng.range(150, 400);   // the pad: 7 s, through the 5 s wait's end
   Hand h;
+  bool stayed = pad;   // on the pad all through: a kid who went back and opened it again starts afresh
   for (int i = 0; i < frames; i++) {
     audited([&] { if (f.kid) kidFrame(h, rng, f, pad); else step(false, 0, 0); });
     if (f.aim) aimGhosts();
     checkFrame(w, f, st);
+    stayed = stayed && is(w.was, "pin");
   }
   st.frames += (uint64_t)frames;
   if (getenv("CHAOS_TRACE")) fprintf(stderr, "seed %u %s: scene %d from %s, after %d frames %s\n", seed, f.name, (int)scene, at,
                                      frames, g_shell.screenName());
-  if (pad && strikes() != 4) { fprintf(stderr, "touch: a code was typed while the kid tapped through the wait (strikes %u)\n", strikes()); abort(); }
+  if (stayed && strikes() != 4) { fprintf(stderr, "touch: a code was typed while the kid tapped through the wait (strikes %u)\n", strikes()); abort(); }
   g_touch->settle(true);
   wayOut();
 }
