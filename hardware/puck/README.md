@@ -4,6 +4,8 @@
 
 Bambu Studio estimates **1 h 51 min and 52.2 g of PLA** on the H2D, with 30.0 g of blue (`#164678`) and 22.1 g of orange (`#FF7900`). The project uses two 0.4 mm nozzles, 0.20 mm nominal layers, a textured PEI plate and no supports. Match the two filament slots to your loaded spools before printing.
 
+![The puck taken apart: bezel, slider, board, middle plate, battery and lid](preview/exploded-wide.webp)
+
 ![The engraved domain viewed from across the table](preview/far-side.webp)
 
 To add the lettering to a P014 puck, replace only the bezel. Earlier pucks, fit rings and print kits are in the [last tree that kept them](https://github.com/dreamiurg/porthole/tree/d47fbd24c4dcc3b658761fa85bf64104faded53a/hardware/puck/archive).
@@ -46,16 +48,38 @@ The pieces carry `porthole.games` and no part number. File names stay the same w
 
 ## Assembly
 
+The pictures show the puck battery side up, and the dashed lines show where each piece goes. The [guide on the site](https://porthole.games/hardware/) has the same steps with a model you can turn and take apart.
+
 1. With the middle plate out of the device, insert each brass pilot into a post from the battery side. Press it in square with a heated insert tip until flush. Let the plate cool. The nominal pockets are Ø4.10 mm and 4.00 mm deep.
+
+   <img src="preview/step-1-inserts.webp" width="480" alt="Brass inserts over the three posts">
+
 2. If you are using a microSD card, push it into the board’s slot now, contacts toward the board, until it clicks. The slot faces the bezel wall, so a card cannot go in or come out once the board is in the bezel. The fit is close: if the card’s edge catches on the bezel in the next step, press the card further in while you lower the board. The wall then keeps it in.
+
+   <img src="preview/step-2-card.webp" width="480" alt="A microSD card beside the board’s slot">
+
 3. Place the bezel screen-side down on a clean, soft surface. Fit the slider into the bezel from inside, with the thumb tab outside. Lower the board glass-first into the bezel so the screen faces down. Align both USB ports with their openings, engage the slider fork with the power switch and check both positions.
+
+   <img src="preview/step-3-board.webp" width="480" alt="The slider and the board over the bezel">
+
 4. Set the smooth side of the middle plate against the board’s four metal standoffs, with the six battery stops facing up. Align the wire opening over the battery connector. Drive the **four M2 × 4 mm countersunk machine screws** from the battery side into the standoffs to attach the plate to the board.
+
+   <img src="preview/step-4-plate.webp" width="480" alt="The middle plate and its four screws over the board">
+
 5. Attach the plate to the bezel with **three M2 × 6 mm self-tapping screws**. Start them straight through the side of the bezel into the plate’s radial pilots and stop when the heads seat.
+
+   <img src="preview/step-5-side-screws.webp" width="480" alt="Three screws around the bezel">
+
 6. Check polarity, then pass the lead through the plate opening and plug the battery into the board. Lay the pouch between the stops and route the lead through the side gap, clear of the pouch face and screw seats.
+
+   <img src="preview/step-6-battery.webp" width="480" alt="The battery with its lead plugged into the board">
+
 7. Lower P024 onto the posts. The lid should seat without pressing the pouch or pinching the wire. Fit the **three M3 × 8 mm countersunk machine screws** from the outside and tighten by hand until the heads are flush. The [fastener section](preview/fastener-section.svg) shows the screw and insert fit.
+
+   <img src="preview/step-7-lid.webp" width="480" alt="The lid and its three screws over the battery">
 
 ## Models
 
-[Open the assembled model](preview/assembled.glb). The model sources are kept separately; this folder holds the finished files.
+[Open the assembled model](preview/assembled.glb). Every piece carries its place in the exploded view (`explode`, in metres). The board follows Waveshare’s published 3D model. The model sources are kept separately; this folder holds the finished files.
 
 <sub>Some links here are Amazon affiliate links: same price for you, a little Claude and filament money for me. I appreciate it if you use them when you pick something up. Thank you!</sub>
