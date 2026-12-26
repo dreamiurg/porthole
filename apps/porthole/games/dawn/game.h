@@ -121,6 +121,7 @@ class Game final : public App {
   };
   struct Walk {
     Controls area[ZONES + 1]{};  // the final crossing has different controls from Hollow
+    int trips = 0;
     int finds = 0, bells = 0, mail = 0, first = -1, changes = 0, visits = 1;
     Point anchor{};
     uint32_t still = 0, aimMs = 0;
@@ -132,11 +133,23 @@ class Game final : public App {
     int number = 0, tries = 0;
     uint32_t ms = 0;
   } step_{};
+  // Only the simulation host sees both accepted commands. Never sent to the peer or saved.
+  struct RiverStats {
+    int start = 0;  // first board, zero outside a recorded trip
+    bool replay = false, conflict = false;
+    Job first[2]{};
+    uint32_t began = 0, vote = 0;
+    enum Way { NONE, UPPER, LOWER } way = NONE;
+    struct Stage {
+      uint32_t began = 0, link = 0, last = 0, gap = 0;
+      int furthest = 0, steer = 0, water = 0, misses = 0;
+    } stage;
+  } voyage_;
   Point camera() const;
   static bool valid(const void* payload, uint16_t len);
   void show(Page page);
   void join(bool tilted);
-  void disconnect();
+  void disconnect(uint32_t dt);
   void meet();
   void pair(const Input& in, uint32_t dt);
   void together(const Input& in, uint32_t dt, const party::Member& other);
@@ -202,6 +215,14 @@ class Game final : public App {
   Step stepNow() const;
   void stepStats(uint32_t dt);
   void stepDone();
+  void startRiverStats();
+  void riverAction(int seat, const River& before);
+  void riverChannel();
+  void riverJobs(bool agreed);
+  void riverLaunch(int board);
+  void riverProgress();
+  void riverStage(const char* result);
+  void riverEnd(const char* result);
   void finish(const char* result);
   void flash(int spot);
   int nearDoor() const;

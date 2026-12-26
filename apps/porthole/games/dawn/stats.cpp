@@ -21,6 +21,7 @@ const char* Game::stopReason() const {
 }
 
 void Game::pairing(bool ready) {
+  voyage_ = {};
   if (!recording()) return;
   const char* mode = tilted_ ? "tilt" : "tap";
   if (!ready) {
@@ -66,8 +67,10 @@ void Game::sample(uint32_t dt) {
   if (!recording()) return;
   const int area = state_.phase == GROVE ? ZONES : (int)state_.book.zone;
   Controls& a = walk_.area[area];
+  const uint32_t elapsed = dt;
   dt = std::min<uint32_t>(dt, 66);
   if (input_.motion == WAIT || peer_.cmd.motion == WAIT) {
+    if (voyage_.start) voyage_.stage.link += elapsed;
     a.link += dt;
     walk_.still = 0;
   } else if (map_ || trips_ || !grip_.go()) {
@@ -147,6 +150,7 @@ void Game::stepStats(uint32_t dt) {
 }
 
 void Game::finish(const char* result) {
+  riverEnd(result);
   stepDone();
   if (!recording()) return;
   report();
