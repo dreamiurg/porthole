@@ -23,8 +23,8 @@
 //                     a byte after the blob whose low bit reseals it, and (rtc_clock) the RTC's raw reading
 //   batcal            "sys"/"batcal" and "sys"/"batpct", then raw battery readings (battery::Calibration, Gauge)
 //   radar             adsb.fi's and adsbdb.com's answers (firmware/radar_planes.h), the same bytes as both
-// Board-only parsers the host cannot build: firmware/net.cpp's ArduinoJson read of Nominatim and its wifi.txt read
-// (Arduino String).
+//   place             Nominatim's answer (firmware/lookup_answers.h)
+// Board-only, so the host cannot build it: firmware/net.cpp's wifi.txt read (Arduino String).
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
@@ -40,6 +40,7 @@
 #include "games/apps.h"
 #include "battery.h"
 #include "crc32.h"
+#include "firmware/lookup_answers.h"
 #include "firmware/radar_planes.h"
 #include "gfx565.h"
 #include "host/board_svc.h"
@@ -601,6 +602,14 @@ inline void radar(const uint8_t* d, size_t n) {
   net::planes::readRoute(body, mem, net::planes::Seen{}, route);
   assert(!route[0] || (strlen(route) == 7 && route[3] == '-'));
 }
+inline void place(const uint8_t* d, size_t n) {
+  const std::string body((const char*)d, n);
+  shell::Home h;
+  const bool ok = net::readPlace(body, ArduinoJson::detail::DefaultAllocator::instance(), h);
+  assert(!ok || (fabs(h.lat) <= 90 && fabs(h.lon) <= 180));
+  assert(memchr(h.name, 0, sizeof h.name));
+  for (const char* p = h.name; *p; p++) assert(*p >= 0x20 && *p < 0x7F);
+}
 template <typename T> inline bool blob(const uint8_t* d, size_t n, T& out) {
   if (n < sizeof out) return false;   // the firmware's loadBlob: a key of another size is no key
   memcpy(&out, d, sizeof out);
@@ -647,7 +656,7 @@ constexpr Target TARGETS[] = {
     {"party", party}, {"rally", rally}, {"tangle", tangleTogether}, {"dawn", dawnTogether},
     {"saves", saves}, {"island_pack", islandPack}, {"shell", shellBoot}, {"telemetry_log", telemetryLog},
     {"telemetry_txt", telemetryTxt}, {"version", version}, {"ipapi", ipapi}, {"tz", tz}, {"rtc_clock", rtcClock},
-    {"batcal", batcal}, {"radar", radar}};
+    {"batcal", batcal}, {"radar", radar}, {"place", place}};
 constexpr int N_TARGETS = (int)std::size(TARGETS);
 inline const Target* target(const char* name) {
   for (const Target& t : TARGETS) if (name && !strcmp(t.name, name)) return &t;

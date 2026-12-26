@@ -335,6 +335,9 @@ void smallSeeds(const char* root) {
             R"({"lat":47,"lon":-122,"alt_baro":"ground"},{"lat":47.1,"lon":-122,"alt_geom":900,"true_heading":45,"dbFlags":1}],"now":1})");
   radar.add(R"({"response":{"flightroute":{"origin":{"iata_code":"SEA","latitude":0.5,"longitude":-1.25},)"
             R"("destination":{"iata_code":"SFO","latitude":-3,"longitude":2}}}})");
+  Seeds place(root, "place");
+  place.add(R"([{"lat":"47.4489","lon":"-122.3094","address":{"city":"Zürich","state":"R","country":"X","road":"r"}}])");
+  place.add(R"([{"lat":"-90","lon":"180","address":{"hamlet":"東京","state":7}},{"lat":"1"}])");
   Seeds tz(root, "tz");
   tz.add(timezones::settings("America/Los_Angeles", true), 0);
   tz.add(timezones::settings("Europe/Kyiv", false, true), 1);

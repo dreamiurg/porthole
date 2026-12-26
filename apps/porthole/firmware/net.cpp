@@ -2,12 +2,12 @@
 // GitHub for the newest release on the channel and, if it is newer, streams it into the spare OTA slot and sets that
 // slot to start on the next power-on. The game keeps running on core 1 throughout. Wifi is off again afterwards.
 // The system menu's wifi setup (a scan, a test join), its Home lookup (Nominatim) and Radar's plane feed (adsb.fi, routes
-// from adsbdb.com) run the same way, one job on the radio at a time. Radar's is in radar.cpp; what a job needs from here
-// is in net_job.h.
+// from adsbdb.com) run the same way, one job on the radio at a time. Radar's is in radar.cpp, Spools'
+// export in spools_export.cpp, the Home and time zone lookups in lookups.cpp; what a job needs from here is in net_job.h.
 #include "net.h"
 #include "net_job.h"
+#include "lookup_answers.h"
 #include <Arduino.h>
-#include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <SD_MMC.h>
@@ -20,8 +20,6 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <WiFiUdp.h>
-#include <WebServer.h>
-#include <ESPmDNS.h>
 #include <sys/time.h>
 #include "esp_random.h"
 #include <esp_efuse.h>
@@ -43,7 +41,6 @@
 #include "esp_rom_sys.h"
 #include "esp_partition.h"
 #include "nvs_stores.h"
-#include "spool_scanner.h"
 
 // ESP-IDF's built-in root CA bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL), linked in from libmbedtls.
 extern const uint8_t CA_BUNDLE[] asm("_binary_x509_crt_bundle_start");
@@ -80,7 +77,6 @@ std::atomic<bool> g_dark{false};   // idle dimming wants the screen off (daily-c
 std::atomic<bool> g_forced{false}; // Check now continues even when touch or motion requests a lit screen
 UpdateGate g_screen;
 RestartGate g_restart;
-bool restarting() { return g_restart.pending(); }   // a Stop for the jobs
 std::atomic<bool> g_woke{false};   // the screen came on mid-download: stopped, to resume in the next dark spell
 portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 shell::ClockStatus g_clock;
@@ -88,18 +84,16 @@ bool g_clockPending = false;
 uint32_t g_clockUtc = 0, g_clockAt = 0;
 std::atomic<uint32_t> g_nextClock{3000};
 timezones::Settings g_zoneSettings = timezones::settings(timezones::DEFAULT_ZONE, true);
-uint32_t g_zoneGeneration = 0, g_zoneJobToken = 0;
+uint32_t g_zoneGeneration = 0, g_zoneJobToken = 0;   // a guess counts only if nothing about the zone or the wifi changed since
 std::atomic<uint32_t> g_clockSequence{0};
 timezones::DetectionRetry g_zoneRetry;
-bool g_zoneNeeded = true, g_zonePending = false, g_zoneResultOk = false;
-char g_zoneResult[64] = {};
-uint32_t g_zoneResultToken = 0;
+bool g_zoneNeeded = true;
 uint32_t g_checkNow = 0;   // main-loop snapshot; workers never read the main-loop clock variables
 shell::UpdStatus g_st;             // written by the task, read by the main loop: only under g_mux
 // The radio's jobs, one task at a time (g_busy): the update check (on g_checkChan, set before it starts), a scan or a
 // test join from the menu's Wifi screens. g_scanCount and g_tested are -1 while theirs runs; g_found belongs to the scan
-// task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home lookup
-// is below; Radar's feed is in radar.cpp.
+// task until it sets g_scanCount, and g_try (the network to test) to the test task while it runs. The Home and
+// time zone lookups are in lookups.cpp, Radar's feed in radar.cpp.
 shell::Channel g_checkChan = shell::CH_STABLE;
 shell::Network g_found[shell::MAX_NETWORKS];
 std::atomic<int> g_scanCount{0}, g_tested{0};
@@ -144,7 +138,6 @@ bool storeWifi(const char* ssid, const char* pass) {
 static_assert(sizeof(shell::Home) == 112, "the \"sys\"/home blob's layout");
 shell::Home g_home;     // RAM copy of "sys"/home, for the menu (every frame) and Radar's spot(); main loop only
 bool g_homeSet = false;
-bool validSpot(double lat, double lon) { return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180; }   // NaN: false
 
 bool hasReleaseBase() { int v[3]; return shell::parseVersion(shell::releaseBase(PORTHOLE_VERSION), v); }
 
@@ -340,33 +333,8 @@ void test() {
   g_tested = ok ? 1 : 0;
 }
 
-// The only request is for the public-IP timezone, with no location/SSID/profile fields in its URL or body.
-// ipapi.co/timezone/ returns one plain IANA identifier. No live development probe is required or performed.
-bool fetchZone(char (&out)[64]) {
-  Https c; c.http10 = true;
-  if (c.get("https://ipapi.co/timezone/", restarting) != 200) return false;
-  const int length = c.http.getSize();
-  if (length <= 0 || length >= 64) return false;
-  char body[64] = {};
-  if (c.http.getStream().readBytes(body, (size_t)length) != (size_t)length) return false;
-  return timezones::detectedZone(body, (size_t)length, out);
-}
-void zoneJob() {
-  Wifi w; char zone[64] = {};
-  const bool joined = loadWifi(w) && joinWifi(w, restarting);
-  if (joined) syncConnected(restarting);   // establish UTC before the first HTTPS certificate validation after boot
-  const bool ok = joined && fetchZone(zone);
-  wifiOff();
-  portENTER_CRITICAL(&g_mux);
-  memcpy(g_zoneResult, zone, sizeof zone); g_zoneResultOk = ok;
-  g_zoneResultToken = g_zoneJobToken; g_zonePending = true;
-  portEXIT_CRITICAL(&g_mux);
-}
-
-void lookup();
 void nearbyJob();
 void telemJob();
-void spoolsJob();
 void islandJob();
 bool waitForProgress() {
   for (uint32_t start = millis(); !g_screen.ready(); vTaskDelay(1)) {
@@ -384,12 +352,9 @@ static_assert(J_ISLAND + 1 == crumb::JOB_COUNT, "crumb::jobName follows Job");
 [[gnu::noinline]] void runHere(Job job) {
   if (job == J_SCAN) scan();
   else if (job == J_TEST) test();
-  else if (job == J_LOOK) lookup();
   else if (job == J_NEARBY) nearbyJob();
   else if (job == J_CLOCK) clockJob();
-  else if (job == J_ZONE) zoneJob();
   else if (job == J_TELEM) telemJob();
-  else if (job == J_SPOOLS) spoolsJob();
   else if (job == J_ISLAND) islandJob();
   else if (waitForProgress()) run(g_checkChan);
 }
@@ -397,79 +362,15 @@ void task(void* arg) {
   const Job job = (Job)(uintptr_t)arg;
   board::job((uint8_t)job);
   if (job == J_RADAR) radarJob();
+  else if (job == J_SPOOLS) spoolsJob();
+  else if (job == J_LOOK) lookupJob();
+  else if (job == J_ZONE) zoneJob();
   else runHere(job);
   g_screen.release();
   g_forced = false;
   board::job(crumb::NO_JOB);
   g_busy = false;
   vTaskDelete(nullptr);
-}
-
-// Home from a street address: one GET to OpenStreetMap's Nominatim (its policy: at most a request a second, a
-// User-Agent naming the app; a grown-up's single tap is far under). The address is held only until the lookup ends
-// and is never logged; what comes back is the place's coordinates and name.
-char g_addr[128];          // the address, the lookup task's while it runs; wiped after
-shell::Home g_looked;      // what it found; the main loop's once g_lookState is 1
-std::atomic<int> g_lookState{0};
-
-void urlEncode(const char* s, String& out) {   // RFC 3986: only the unreserved characters stay as they are
-  static const char DIGITS[] = "0123456789ABCDEF";
-  for (; *s; s++) {
-    const unsigned char c = (unsigned char)*s;
-    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') { out += (char)c; continue; }
-    out += '%'; out += DIGITS[c >> 4]; out += DIGITS[c & 15];
-  }
-}
-
-// The geocoder's UTF-8 name as printable ASCII, cut to max-1: Latin-1 letters (U+00C0..U+00FF, lead byte 0xC3) lose
-// their accents, any other non-ASCII character becomes '?', control bytes go.
-void foldAscii(const char* s, char* out, size_t max) {
-  static const char LATIN1[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
-  size_t n = 0;
-  for (const unsigned char* p = (const unsigned char*)s; *p && n + 1 < max; p++) {
-    if (*p >= 0x20 && *p < 0x7F) out[n++] = (char)*p;
-    else if (*p == 0xC3 && (p[1] & 0xC0) == 0x80) out[n++] = LATIN1[*++p & 0x3F];
-    else if (*p >= 0xC0) out[n++] = '?';   // the lead byte of another character; its continuation bytes are dropped
-  }
-  out[n] = 0;
-}
-
-// Only the town, the region and the country: the street address is never kept, not even as the place's name.
-void placeName(JsonObjectConst a, char* out, size_t max) {
-  const char* town = a["city"] | a["town"] | a["village"] | a["hamlet"] | a["suburb"] | "";
-  char utf8[160];
-  snprintf(utf8, sizeof utf8, "%s%s%s%s%s", town, *town ? ", " : "", a["state"] | "", a["state"].is<const char*>() ? ", " : "",
-           a["country"] | "");
-  foldAscii(utf8, out, max);
-}
-
-bool geocode(const char* address, shell::Home& out) {
-  String url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&q=";
-  urlEncode(address, url);
-  Https c;
-  c.http10 = true;
-  if (c.get(url.c_str(), restarting) != 200) return false;
-  JsonDocument filter(&g_psram), doc(&g_psram);
-  filter[0]["lat"] = filter[0]["lon"] = true;
-  for (const char* k : {"city", "town", "village", "hamlet", "suburb", "state", "country"}) filter[0]["address"][k] = true;
-  if (deserializeJson(doc, c.http.getStream(), DeserializationOption::Filter(filter))) return false;
-  const char* lat = doc[0]["lat"].as<const char*>();   // strings in Nominatim's answer; [] when nothing matched
-  const char* lon = doc[0]["lon"].as<const char*>();
-  if (!lat || !lon) return false;
-  out.lat = strtod(lat, nullptr);
-  out.lon = strtod(lon, nullptr);
-  placeName(doc[0]["address"], out.name, sizeof out.name);
-  return validSpot(out.lat, out.lon);
-}
-void lookup() {
-  Wifi w;
-  const bool joined = loadWifi(w) && joinWifi(w, restarting);
-  if (joined) syncConnected(restarting);
-  const bool ok = joined && geocode(g_addr, g_looked);
-  wifiOff();
-  memset(g_addr, 0, sizeof g_addr);
-  Serial.printf("[net] home lookup: %s\n", ok ? "found" : "nothing");
-  g_lookState = ok ? 1 : 0;   // last: it hands g_looked to the main loop
 }
 
 // Island uses the same radio and authenticated HTTPS transport, but writes only to the SD card.
@@ -826,107 +727,13 @@ const char* resetName(esp_reset_reason_t r) {
                                       "cpu-lockup"};
   return (unsigned)r < sizeof NAMES / sizeof NAMES[0] ? NAMES[r] : "unknown";
 }
-// ---------------------------------------------------------------------------------------------------- Spools' export
-// While the Spools app is open (g_spWant) and the screen is lit, a task holds the radio: joins the saved wifi, takes
-// the name porthole-<4 hex of the MAC>.local and serves the scan log on port 80 as /spools.json and /spools.csv
-// (addons/spools/export.md). Plain HTTP to whoever on the home network asks: the log holds what the spools' tags say,
-// nothing about who scanned them. It lets go on stop() and on the dark, like Radar's feed.
-std::atomic<bool> g_spWant{false}, g_spRun{false};
-std::atomic<uint8_t> g_spState{spool::LAN_OFF};
-uint32_t g_spTry = 0;   // main loop: the last try to start the task
-portMUX_TYPE g_spMux = portMUX_INITIALIZER_UNLOCKED;
-char g_spAddr[48] = {0};   // "porthole-1a2b.local 192.168.1.23" while serving; under g_spMux
-spool::Log& g_spLog = psram::make<spool::Log>();   // the task's copy of the log (14 KB)
-WebServer* g_web = nullptr;
-
-// The text a piece at a time, gathered into packets: one TCP write per field would be thousands of tiny ones.
-struct Sender {
-  char buf[1024];
-  size_t n = 0;
-  void flush() { if (n) g_web->sendContent(buf, n); n = 0; }
-  static void put(void* ctx, const char* text) {
-    Sender& s = *(Sender*)ctx;
-    for (size_t len = strlen(text); len;) {
-      const size_t take = std::min(len, sizeof s.buf - s.n);
-      memcpy(s.buf + s.n, text, take); s.n += take; text += take; len -= take;
-      if (s.n == sizeof s.buf) s.flush();
-    }
-  }
-};
-
-void sendLog(const char* type, void (*write)(const spool::Log&, spool::Put, void*)) {
-  spool::Scanner* st = spool::scanner();
-  if (!st) { g_web->send(503, "text/plain", "no reader\n"); return; }
-  st->copyLog(g_spLog);
-  g_web->sendHeader("Cache-Control", "no-store");
-  g_web->setContentLength(CONTENT_LENGTH_UNKNOWN);   // chunked: the length is known only once written
-  g_web->send(200, type, "");
-  static Sender& s = psram::make<Sender>();   // 1 KB off static internal RAM; the server task only
-  s.n = 0;
-  write(g_spLog, Sender::put, &s);
-  s.flush();
-  g_web->sendContent("");   // the last chunk
-}
-
-void serveSpools() {
-  uint8_t mac[6] = {};
-  esp_read_mac(mac, ESP_MAC_WIFI_STA);
-  char host[20];
-  snprintf(host, sizeof host, "porthole-%02x%02x", mac[4], mac[5]);
-  const bool named = MDNS.begin(host);
-  if (named) MDNS.addService("http", "tcp", 80);
-  WebServer web(80);
-  g_web = &web;
-  web.on("/spools.json", HTTP_GET, [] { sendLog("application/json", spool::json); });
-  web.on("/spools.csv", HTTP_GET, [] { sendLog("text/csv", spool::csv); });
-  web.on("/", HTTP_GET, [] {
-    g_web->send(200, "text/html", "<!doctype html><title>Porthole spools</title>"
-                "<p><a href=\"/spools.json\">spools.json</a> <a href=\"/spools.csv\">spools.csv</a></p>\n");
-  });
-  web.onNotFound([] { g_web->send(404, "text/plain", "not found\n"); });
-  web.begin();
-  portENTER_CRITICAL(&g_spMux);
-  snprintf(g_spAddr, sizeof g_spAddr, "%s%s %s", named ? host : "", named ? ".local" : "",
-           WiFi.localIP().toString().c_str());
-  portEXIT_CRITICAL(&g_spMux);
-  g_spState = spool::LAN_SERVING;
-  Serial.printf("[spools] serving http://%s.local/spools.json (%s)\n", host, WiFi.localIP().toString().c_str());
-  while (g_spWant && !g_dark && WiFi.status() == WL_CONNECTED) { web.handleClient(); vTaskDelay(pdMS_TO_TICKS(10)); }
-  web.stop();
-  g_web = nullptr;
-  if (named) MDNS.end();
-}
-
-void spoolsJob() {
-  Wifi w;
-  if (!loadWifi(w) || !joinWifi(w)) g_spState = spool::LAN_NO_WIFI;   // until the app opens again
-  else {
-    syncConnected();
-    serveSpools();
-    if (g_spWant) g_spState = spool::LAN_JOINING;   // the dark or a lost network: it joins again when lit
-  }
-  wifiOff();
-  Serial.printf("[spools] radio released, stack to spare %u\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr));
-  g_spRun = false;
-}
-
-// Main loop: starts the task when the app wants it, the screen is lit and the radio is free.
-void pokeSpools() {
-  if (!g_spWant || g_spRun || g_dark || g_spState == spool::LAN_NO_WIFI) return;
-  const uint32_t ms = millis();
-  if (ms - g_spTry < 1000) return;
-  g_spTry = ms;
-  if (!takeRadio()) return;
-  g_spRun = true;
-  if (!spawn(J_SPOOLS)) g_spRun = false;
-}
-
 }  // namespace
 
 // ------------------------------------------------------------------------------------------ what the jobs share (net_job.h)
 Psram g_psram;
 bool takeRadio() { return !restarting() && !g_busy.exchange(true); }
 bool dark() { return g_dark; }
+bool restarting() { return g_restart.pending(); }
 bool loadWifi(Wifi& w) { loadStr("pass", w.pass, sizeof w.pass); return loadStr("ssid", w.ssid, sizeof w.ssid) > 0; }
 // The handshake holds core 0 for half a second: no frame hands it work meanwhile (os/api/both.h).
 struct Alone { Alone() { both::alone = true; } ~Alone() { both::alone = false; } };
@@ -1029,6 +836,16 @@ bool spawn(Job job) {
   g_busy = false;
   Serial.println("[net] no memory for the wifi task");
   return false;
+}
+
+void startFeed(Job job, const std::atomic<bool>& wanted, std::atomic<bool>& running, uint32_t& tried) {
+  if (!wanted || running || g_dark) return;
+  const uint32_t ms = millis();
+  if (ms - tried < 1000) return;
+  tried = ms;
+  if (!takeRadio()) return;
+  running = true;
+  if (!spawn(job)) running = false;
 }
 
 bool startIsland() {
@@ -1177,25 +994,21 @@ bool Updater::detectTimeZone() {
   }
   g_zoneJobToken = g_zoneGeneration;
   portENTER_CRITICAL(&g_mux); g_clock.zoneState = shell::ZONE_LOOKING; portEXIT_CRITICAL(&g_mux);
-  if (!spawn(J_ZONE)) {
+  if (!startZone(g_zoneJobToken)) {
     portENTER_CRITICAL(&g_mux); g_clock.zoneState = shell::ZONE_FAILED; portEXIT_CRITICAL(&g_mux);
   }
   return true;
 }
 
 void Updater::applyZoneResult() {
-  char zone[64]; bool ok = false; uint32_t token = 0;
-  portENTER_CRITICAL(&g_mux);
-  const bool pending = g_zonePending;
-  if (pending) { memcpy(zone, g_zoneResult, sizeof zone); ok = g_zoneResultOk; token = g_zoneResultToken; g_zonePending = false; }
-  portEXIT_CRITICAL(&g_mux);
-  if (!pending) return;
-  if (token != g_zoneGeneration || !g_clock.automaticZone) {
+  ZoneGuess guess;
+  if (!takeZone(guess)) return;
+  if (guess.token != g_zoneGeneration || !g_clock.automaticZone) {
     portENTER_CRITICAL(&g_mux);
     if (g_zoneJobToken != g_zoneGeneration || !g_busy) g_clock.zoneState = shell::ZONE_IDLE;
     portEXIT_CRITICAL(&g_mux); return;
   }
-  const bool applied = ok && storeTimeZone(zone, true, true);
+  const bool applied = guess.ok && storeTimeZone(guess.zone, true, true);
   g_zoneRetry.completed(g_clockSequence.load());   // a lookup cannot retry itself using its own earlier NTP sample
   g_zoneNeeded = false;   // success is cached; failures retry on later NTP connections with a six-hour cooldown
   portENTER_CRITICAL(&g_mux); g_clock.zoneState = applied ? shell::ZONE_OK : shell::ZONE_FAILED; portEXIT_CRITICAL(&g_mux);
@@ -1308,18 +1121,6 @@ bool Updater::saveHome(const shell::Home& h) {
   g_homeSet = true;
   return true;
 }
-bool Updater::startLookup(const char* address) {
-  if (!takeRadio()) return false;
-  snprintf(g_addr, sizeof g_addr, "%s", address);
-  g_lookState = -1;
-  if (!spawn(J_LOOK)) { memset(g_addr, 0, sizeof g_addr); g_lookState = 0; }
-  return true;
-}
-int Updater::lookupResult(shell::Home& out) {
-  const int r = g_lookState;
-  if (r == 1) out = g_looked;
-  return r;
-}
 
 void Nearby::start() {
   if (!g_nearRun) g_nearState = lan::S_JOINING;   // a retry after a failed start; a task still running keeps its state
@@ -1354,20 +1155,5 @@ size_t Nearby::recv(void* buf, size_t cap, uint32_t* from) {
   return len;
 }
 int8_t Nearby::rssi() { return g_nearRssi; }
-
-void SpoolServer::start() {
-  if (!g_spRun) g_spState = spool::LAN_JOINING;
-  g_spWant = true;
-  pokeSpools();
-}
-void SpoolServer::stop() { g_spWant = false; }   // the task sees it within 10 ms and lets the radio go
-spool::Lan SpoolServer::state(char* addr, size_t n) {
-  pokeSpools();
-  const spool::Lan s = g_spWant ? (spool::Lan)g_spState.load() : spool::LAN_OFF;
-  portENTER_CRITICAL(&g_spMux);
-  snprintf(addr, n, "%s", s == spool::LAN_SERVING ? g_spAddr : "");
-  portEXIT_CRITICAL(&g_spMux);
-  return s;
-}
 
 }  // namespace net

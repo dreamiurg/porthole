@@ -84,18 +84,10 @@ void poll() {
     if (g_seen.at[i].p.call[0] && !g_routes.find(g_seen.at[i].p.call)) { lookupRoute(g_seen.at[i]); break; }
 }
 
-// Main loop: starts the radar task when the feed is wanted, the screen lit and the radio free. Covers a radio busy at
-// start (an update or a wifi job) and the screen waking after the dark sent the task away. At most a try a second.
 void pokeRadar() {
-  const uint8_t ph = g_phase;
-  if (!g_want || g_airRun || dark() || ph == air::S_NO_WIFI || ph == air::S_NO_SPOT) return;
-  const uint32_t ms = millis();
-  if (ms - g_airTry < 1000) return;
-  g_airTry = ms;
-  if (!takeRadio()) return;
-  homeSpot(&g_airHome.lat, &g_airHome.lon);
-  g_airRun = true;
-  if (!spawn(J_RADAR)) g_airRun = false;
+  if (g_airRun || g_phase == air::S_NO_WIFI || g_phase == air::S_NO_SPOT) return;
+  homeSpot(&g_airHome.lat, &g_airHome.lon);   // no task reads it now
+  startFeed(J_RADAR, g_want, g_airRun, g_airTry);
 }
 }  // namespace
 
