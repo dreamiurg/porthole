@@ -40,7 +40,8 @@ class Game final : public App {
   void show(Screen s);
   void spin(uint32_t ms);
   void goBack();
-  bool back(uint32_t ms);            // the sign at the top: true when it was tapped
+  bool onCard() const;               // of a fact, or the page behind it
+  bool back(uint32_t ms, const Input& raw);   // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
   void say(const char* text);
@@ -109,7 +110,7 @@ class Game final : public App {
   Screen screen_ = Screen::MENU, card_ = Screen::FACT;   // card_: the fact a page was opened from
   Mode mode_ = Mode::FIND;
   uint64_t last_ = 0;                // the places of the round before
-  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0, keyAt_ = 0;
+  uint32_t touched_ = 0, pressedAt_ = 0, missedAt_ = 0, slideAt_ = 0, saidAt_ = 0, keyAt_ = 0, turnedAt_ = 0;
   uint32_t ms_ = 0, seed_ = 0, day_ = 0, since_ = 0, startedAt_ = 0, epoch_ = 0;
   float farOff_ = 0, nearest_ = 0;   // from the middle to the place, when the finger came down and a frame ago
   int soon_ = 0;                     // of this round's places, found with the first or second tap

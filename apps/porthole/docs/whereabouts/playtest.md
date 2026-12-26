@@ -270,7 +270,14 @@ Then the same player raced through a round as a child who opens nothing extra: M
 | Play, minor | Two hurried taps on "Fact 2" cancelled each other | The second is ignored |
 | Both, minor | Sentences that needed the card to make sense, or could be read two ways | Reworded |
 
-Left for later: a slow second press on the arrow leaves the round, and so does one on the card itself.
+A slow second press on the page's arrow landed on the card's own arrow and left the round. A first version guarded only
+the card that comes back. A player of 8, who presses everything twice, then opened More and shut it unread, and left the
+round with a third press. Now a card or page that a press brought up takes no other press for 0.7 s, and on its arrow
+each hurried press starts that wait again. The same player's next go found that presses in the first 0.45 s, which every
+game drops, did not start it again, so a third press still left. Now they do.
+
+Left for later: two hurried presses on the arrow of the card itself leave the game, not only the round. Making every arrow
+wait was tried and dropped: a player who steps back at a steady pace got stuck.
 
 ## Left as it is
 
