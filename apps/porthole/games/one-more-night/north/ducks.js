@@ -180,7 +180,7 @@ function duckPuzzle(id, tools) {
   art += `<g class="mother">${at(x(cell),y(cell),duckFamily(found,right))}</g>
     <g class="arrows">${duckArrows(cell, water, button, swim)}</g>`;
   svg(art);
-  caption("Ducklings "+found+"/6", found===6 ? "Bring them to the nest!" : "Swipe Mom to get them!");
+  caption("Ducklings "+found+"/6", found===6 ? "Nest: go in from the top!" : "Swipe Mom to get them!");
   button("Undo",240,410,100,66,()=>{
     if (!route.length) return say("Find the six little ducks.");
     route.pop();
