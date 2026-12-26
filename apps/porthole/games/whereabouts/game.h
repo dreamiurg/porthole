@@ -40,7 +40,7 @@ class Game final : public App {
   void show(Screen s);
   void spin(uint32_t ms);
   void goBack();
-  bool back();                       // the sign at the top: true when it was tapped
+  bool back(uint32_t ms);            // the sign at the top: true when it was tapped
   void begin(Mode mode);
   void ask();                        // the next question comes up
   void say(const char* text);

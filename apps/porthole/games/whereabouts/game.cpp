@@ -114,9 +114,9 @@ void Game::show(Screen s) {
   if (globe_.paint.dim(page)) ground::forget();
 }
 
-bool Game::back() {
+bool Game::back(uint32_t ms) {
   const bool onSign = ui::pressingSign(in_);
-  if (in_.pressed) signTouch_ = onSign;
+  if (in_.pressed) { signTouch_ = onSign; pressedAt_ = ms; }
   return signTouch_ && ui::onSign(in_);
 }
 
@@ -186,8 +186,7 @@ void Game::update(uint32_t nowSec, uint32_t ms, const Input& in) {
   in_ = in;
   if (day_ != today(nowSec)) { day_ = today(nowSec); stale_ = 2; }
   gate_.filter(in_, ms);
-  if (in_.pressed) pressedAt_ = ms;
-  const bool sign = back();
+  const bool sign = back(ms);
   spin(ms);
   if (sign) { goBack(); return; }
   switch (screen_) {
