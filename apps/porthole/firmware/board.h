@@ -60,7 +60,8 @@ bool settlePanel();
 // Light sleep with the panel asleep and its scan stopped, until a touch or a computer; then the panel scans again, still
 // dark (the caller lights it through settlePanel()). Unmount SD before this call. Its shared pins are free to mount
 // again on return.
-void sleepUntilWoken();
+enum class Woken : uint8_t { NOISE, TOUCH, SERIAL_LINE, USB };   // never returns NOISE: it sleeps on
+Woken sleepUntilWoken();
 // The battery's voltage in mV (GPIO4 behind a 1:3 divider on the cell's side of the power switch), 16 reads averaged.
 // The only battery reading the board has: os/battery.h infers the rest.
 uint16_t batteryMv();

@@ -48,20 +48,28 @@ def open_port() -> serial.Serial:
 
 
 def wake(p: serial.Serial) -> None:
-    """Light sleep loses the bytes that end it, so a run of newlines goes first; an awake board ignores them."""
-    timeout, p.timeout = p.timeout, 0.5
-    for _ in range(6):  # 3 s: a woken board starts its panel before it reads
+    """Light sleep loses the bytes that end it, so a run of newlines goes first; an awake board ignores them.
+    A woken board stays dark, and the touch that lights it is swallowed: one press here, so the next one counts."""
+    timeout, p.timeout = p.timeout, 0.2
+    slept = False
+    for _ in range(3):
         p.write(b"\n" * 64)
         time.sleep(0.05)
-        p.reset_input_buffer()
         p.write(b"A\n")
-        if p.readline():
+        end = time.time() + 1.5  # a woken board starts its panel before it reads
+        while time.time() < end and not (line := p.readline()).startswith(b"[accel]"):
+            slept = slept or b"woke after" in line
+        if line.startswith(b"[accel]"):
             break
+        slept = True
     else:
         sys.exit("the board does not answer: touch its screen, or unplug the cable and plug it back in")
-    time.sleep(0.05)
+    if slept:
+        press(p, 0, 0, 80)  # outside the round glass
+        time.sleep(0.6)  # WakeGate's quiet window
+    while p.read(4096):  # answers to the rounds before
+        pass
     p.timeout = timeout
-    p.reset_input_buffer()
 
 
 def press(p: serial.Serial, x: int, y: int, ms: int) -> None:

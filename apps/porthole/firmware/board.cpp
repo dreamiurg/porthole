@@ -357,18 +357,24 @@ static void lcdSleep(bool in) {
 }
 // The CST820 pulses INT low with its reports while touched, so the pin may be high again by now: ask the chip instead.
 // A wake with no finger on the glass and no computer on either USB port is noise, and the board sleeps again.
-// Bytes that arrive around the wake may be cut, so none of them is kept to be read as a command.
+// Bytes that arrive around the wake may be cut, so none is kept to be read as a command, and only a newline counts as
+// typing: a charger on that port can make the CH343 send junk.
 static bool typedAfterWake() {
-  const bool typed = Serial0.available();
-  for (int i = 0; i < 100 && Serial0.available(); i++) { while (Serial0.available()) Serial0.read(); delay(5); }
+  bool typed = false;
+  for (int i = 0; i < 100 && Serial0.available(); i++) {
+    while (Serial0.available()) typed = Serial0.read() == '\n' || typed;
+    delay(5);
+  }
   return typed;
 }
-static bool wokenForReal() {
+static Woken wokenBy() {
   for (int i = 0; i < 15; i++) {   // 150 ms: a kid's quick tap
-    if (readTouch().down || usbHost() || typedAfterWake()) return true;
+    if (readTouch().down) return Woken::TOUCH;
+    if (typedAfterWake()) return Woken::SERIAL_LINE;
+    if (usbHost()) return Woken::USB;
     delay(10);
   }
-  return false;
+  return Woken::NOISE;
 }
 // The pins keep their awake config (pull-ups) through the sleep. The USB line rests high and a computer that comes
 // back pulls it low; the UART wakes on edges, whose bytes are lost (tools/devctl.py sends a run of newlines first).
@@ -384,19 +390,21 @@ static void wakeSources(bool on) {
   ESP_ERROR_CHECK(uart_set_wakeup_threshold(UART_NUM_0, 3));
   ESP_ERROR_CHECK(esp_sleep_enable_uart_wakeup(UART_NUM_0));
 }
-void sleepUntilWoken() {
+Woken sleepUntilWoken() {
   buzzer(false);
   lcdSleep(true);   // the scan still runs: the panel discharges over its last frames
   lcd_ll_enable_interrupt(&LCD_CAM, LCD_LL_EVENT_VSYNC_END, false);   // the driver's ISR, same core: no restart behind us
   update_scanout::stop();
   panel_feed::finish();   // no copy may be cut by the sleep
   wakeSources(true);
-  do { feedLoopWDT(); esp_light_sleep_start(); } while (!wokenForReal());
+  Woken by;
+  do { feedLoopWDT(); esp_light_sleep_start(); by = wokenBy(); } while (by == Woken::NOISE);
   wakeSources(false);
   ESP_ERROR_CHECK(esp_lcd_panel_init(g_panel));   // the scan again, vsync ISR included, as endUpdateDisplay() restores it
   xSemaphoreTake(g_vsync, 0);
   lcdSleep(false);
   feedLoopWDT();
+  return by;
 }
 uint16_t batteryMv() {
   uint32_t mv = 0;

@@ -399,11 +399,12 @@ static WakeGate g_wakeGate;   // the touch that wakes the glass, and a double ta
 // Just after the sleep hold: a tap of a double tap neither wakes the glass nor counts as activity. After a wake
 // g_sleepAsked is false, so the same window there only swallows the touch (the screen is lit anyway).
 static bool sleepQuiet(uint32_t ms) { return g_sleepAsked && g_wakeGate.quieting(ms); }
-// A computer on the S3's own USB port, or one that sent a byte on either port in the last 10 minutes (the CH343 port
+// A computer on the S3's own USB port, or one that sent a byte through the CH343 in the last 10 minutes (that port
 // can't be seen). Light sleep stops the chip's USB and leaves the port listed but dead, so the board only stays dark.
 static const uint32_t HEARD_MS = 600000;
 static bool g_heard = false;
 static uint32_t g_heardMs = 0;
+static void heard() { g_heard = true; g_heardMs = millis(); }
 static bool computerHere() {
   if (g_heard && millis() - g_heardMs >= HEARD_MS) g_heard = false;
   return g_heard || board::usbHost();
@@ -413,6 +414,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (progress || g_backlight || !shell::sleepFor(g_shell.asleep(), lightIdleMs(ms)) || g_sys.busy()) return;
   if (computerHere()) return;   // asked or not: g_sleepAsked stays, and the board sleeps once the cable is out
   if (sleepQuiet(ms)) return;
+  const bool asked = g_sleepAsked;
   g_sleepAsked = false;
   const uint32_t before = utcNow();
   const battery::Reading r = readBattery();
@@ -421,9 +423,12 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   printBattery("[porthole] sleep", r); Serial.flush();
   g_kiwi.on = false; lines::stop();   // a line being written on core 0 would hold the chip awake; it and the model's RAM go
   g_shell.suspend();   // release the SD card before the display borrows its pins for the sleep commands
-  board::sleepUntilWoken();
+  const board::Woken by = board::sleepUntilWoken();
   Input now{}; now.gx = g_grav[0]; now.gy = g_grav[1]; now.gz = g_grav[2];
-  g_activity.step(now, true, millis());   // lit even if the finger is gone; the touch itself is swallowed (g_backlight 0)
+  // Lit even if the finger is gone; the touch itself is swallowed (g_backlight 0).
+  if (by == board::Woken::TOUCH) g_activity.step(now, true, millis());
+  else g_sleepAsked = asked;   // for a computer it stays dark
+  if (by == board::Woken::SERIAL_LINE) heard();
   g_wakeGate.quiet(millis());   // the finger may be up before the loop sees it: a double tap's second touch still waits
   // millis() counts the sleep on the RC slow clock, which drifts: hours of it are worth the RTC's word.
   if (g_rtcUtcReady && board::rtcValid()) { g_bootUtcEpoch = board::rtcNow(); g_bootMillis = millis(); }
@@ -721,7 +726,7 @@ static void serialCommand(int c) {
 // A few bytes a pass, the watchdog fed after each: a command may wait up to 1 s for its argument, and a host that keeps
 // sending (a terminal echoing the board's own output back) must not hold the loop past the 5 s task watchdog.
 static void serialCommands() {
-  if (Serial.available()) { g_heard = true; g_heardMs = millis(); }
+  if (Serial0.available()) heard();   // the other port shows itself (board::usbHost())
   for (int n = 0; n < 16 && Serial.available(); n++) { serialCommand(Serial.read()); feedLoopWDT(); }
 }
 static void checkpointClock(uint32_t ms) {

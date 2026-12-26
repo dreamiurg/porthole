@@ -36,10 +36,11 @@ the preview and remove unpublished features.
 
 ## A board that does not answer
 
-- With a computer on its own USB port, or within 10 minutes of the last serial byte on either port, the board goes
-  dark but does not sleep.
+- With a computer on its own USB port, or within 10 minutes of the last serial byte on the "USB to UART" port,
+  the board goes dark but does not sleep.
 - On the "USB to UART" port it does sleep once nobody talks to it. The port stays listed. `devctl.py` wakes it; from
-  another tool send 64 newlines, wait 50 ms, then repeat a bare `A` until it answers. The first bytes are lost.
+  another tool send 64 newlines, wait 50 ms, then send `A` until it prints `[accel]`. The first bytes
+  are lost. The glass stays dark, and the first press only lights it.
 - Do not reset the USB device from the computer. Touch the screen first, then replug the cable.
 
 ## Clock
