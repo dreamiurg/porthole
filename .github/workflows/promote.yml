@@ -121,7 +121,7 @@ jobs:
           TITLE: The daily promotion to stable failed
           BODY: "This run did not finish, so stable may be behind: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
-          open=$(gh issue list --state open --author "app/github-actions" --limit 100 --json number,title \
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100" \
             --jq 'map(select(.title == env.TITLE))[0].number // empty')
           if [ -n "$open" ]; then gh issue comment "$open" --body "$BODY"
           else gh issue create --title "$TITLE" --label bug --body "$BODY"; fi
