@@ -38,7 +38,7 @@ constexpr float KP = 30, KD = 9;
 // A kid's hands.
 constexpr uint32_t KID_LAG_MS = 240, KID_EVERY_MS = 200;
 constexpr uint32_t KID_LIMIT_MS = 30000;
-// The kid's gate holds on the fixed set (150 seeds x 3 grips = 450 runs a level: make chaos, nightly); make test's 90
+// The kid's gate holds on the fixed set (150 seeds x 3 grips = 450 runs a level: make chaos, the Chaos workflow); make test's 90
 // runs a level are too few to tell 80 % from 79 % (level 12 is 84 % over 450, 79 % over the first 90).
 constexpr int KID_GATE_PCT = 80, KID_GATE_RUNS = 450;
 // The kid follows the recorded path on its clock, so its share depends on the recording too (level 6 read 72-100 %
@@ -322,7 +322,7 @@ void print(const Stats& s) {
 }
 }  // namespace
 
-// make test: 30 seeds, 10 a calm room (~0.5 s). The gate's fixed set is 1-150, 50 a room: make chaos and the nightly
+// make test: 30 seeds, 10 a calm room (~0.5 s). The gate's fixed set is 1-150, 50 a room: make chaos and the Chaos
 // sweep run it whole (MARBLE_SEEDS). Every seed in every room is hard.
 int main(int argc, char** argv) {
   const int rc = chaos::sweep(argc, argv, 30, CALM, chaos::Job<chaos::Imu, Stats>{run, print});

@@ -4,7 +4,7 @@ Each is described in the header it names. Every failure prints a line that repla
 
 | Target | Use it after changing | Notes |
 | --- | --- | --- |
-| `make ci` | anything a player sees | sanitizers, coverage, playtests; run before pushing |
+| `make ci` | anything a player sees | sanitizers, coverage, playtests; the push hook runs it |
 | `make playtest` | a screen, input or flow | report in `build/playtest/report.md`; any FAIL or WARN fails |
 | `make same [BASE=REV]` | code meant to change nothing | every frame, event and saved byte must match; CI runs it |
 | `make chaos` | radio, saves, clock, sleep, touch, tilt | seeded faults: `host/chaos*.h`, `host/power.h`, `host/touch_noise.h` |
@@ -14,8 +14,9 @@ Each is described in the header it names. Every failure prints a line that repla
 | `make web` | the `--serve` protocol | porthole.games drives released builds with it: keep old commands working |
 
 `make chaos` takes a seed window per kind (`SEEDS`, `POWER_SEEDS`, `TIME_SEEDS`, `IMU_SEEDS`, `TOUCH_SEEDS`,
-`MARBLE_SEEDS`). `SEEDS` covers the games played together (Rally, Tangle, Dawn), their party and sleep. A nightly
-workflow sweeps new seeds. `CHAOS_TRACE=1` on a replay shows the end state. The sweeps run side by side, and each
+`MARBLE_SEEDS`). `SEEDS` covers the games played together (Rally, Tangle, Dawn), their party and sleep. The Chaos
+workflow sweeps new seeds when enough code has changed; start it by hand after a change in the
+table's `make chaos` row. `CHAOS_TRACE=1` on a replay shows the end state. The sweeps run side by side, and each
 prints how long it took: one that doubles is a finding, not a reason for a longer limit.
 
 - Two boards together: `python3 tools/together.py OUT --game racing|tangle --players N [--chaos ROOM]`.

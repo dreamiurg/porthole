@@ -3,7 +3,7 @@ name: Chaos
 # The games played together in seeded bad air (apps/porthole/host/chaos.h), the tilt games on a bad motion sensor
 # (host/chaos_imu.h), power cuts during saves (host/power.h), kids playing through every clock a board sees (test_chaos_time), and the whole device behind fingers that are not clean (host/touch_noise.h, the sim's
 # --touch-sweep, then every playtest through them), many more seeds than the fast sets every PR already runs in
-# `make test`. Each night takes a new window of seeds, so the sweep keeps finding new rooms; every failing seed is
+# `make test`. Each run takes a new window of seeds, so the sweep keeps finding new rooms; every failing seed is
 # printed with the command that replays it on any computer:
 #   make -C apps/porthole build/host/test_chaos_rally && apps/porthole/build/host/test_chaos_rally --seed N --profile ROOM
 #   make -C apps/porthole snap && cd apps/porthole && build/host/snap --touch-sweep --seed N --profile ROOM
@@ -11,37 +11,93 @@ name: Chaos
 # fails the same way every time.
 # The same sweep mutates the parsers' corpus (test_fuzz, apps/porthole/host/fuzz.h), and the fuzz job below runs
 # libFuzzer on them; a parser's finding goes to the test owners with its replay.
+#
+# It follows the rate of change: what it finds is a mistake in new code, so on Tuesdays and Fridays it runs once 10
+# changes to the code have landed since the last scheduled sweep, or two weeks after it if anything has. By hand it always
+# runs; do that after a change to the radio, saves, the clock, sleep, touch or tilt.
 
 on:
   schedule:
-    - cron: "17 9 * * *"  # nightly, ~1-2 AM Pacific
+    - cron: "17 9 * * 2,5"
   workflow_dispatch:
     inputs:
       seeds:
-        description: "Air seeds A-B (empty: tonight's window)"
+        description: "Air seeds A-B (empty: this run's window)"
         required: false
       power_seeds:
-        description: "Power-cut seeds A-B (empty: tonight's window)"
+        description: "Power-cut seeds A-B (empty: this run's window)"
         required: false
       imu_seeds:
-        description: "Seeds A-B for the motion-sensor sweep (empty: tonight's window)"
+        description: "Seeds A-B for the motion-sensor sweep (empty: this run's window)"
       touch_seeds:
-        description: "Seeds A-B for the touch sweep (empty: tonight's window)"
+        description: "Seeds A-B for the touch sweep (empty: this run's window)"
         required: false
       time_seeds:
-        description: "Seeds A-B for the clock sweep (empty: tonight's window)"
+        description: "Seeds A-B for the clock sweep (empty: this run's window)"
         required: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}  # a scheduled check never stops a sweep started by hand
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  due:
+    name: Has enough changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read   # the earlier runs
+      contents: read
+    outputs:
+      run: ${{ github.event_name != 'schedule' || steps.due.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: github.event_name == 'schedule'
+        with:
+          fetch-depth: 0  # the changes since the last sweep; no file contents, only the history
+          filter: blob:none
+          sparse-checkout: .github
+      - name: Count the changes since the last sweep
+        id: due
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          decide() { echo "$2: run=$1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "run=$1" >> "$GITHUB_OUTPUT"; exit 0; }
+          trap 'echo "Could not decide, see the log." >> "$GITHUB_STEP_SUMMARY"' ERR
+          api="repos/$GITHUB_REPOSITORY/actions"
+          runs=$(gh api "$api/workflows/chaos.yml/runs?branch=main&event=schedule&status=completed&per_page=100" --jq '.workflow_runs[] | "\(.id) \(.head_sha) \(.created_at)"')
+          last=""; day=""
+          while read -r id sha made; do
+            [ -n "$id" ] || continue
+            # A run that stopped here, broke before its sweep or was cut short swept nothing. Found by the names below.
+            swept=$(gh api "$api/runs/$id/jobs" --jq '[.jobs[] | select(.name == "Chaos sweep (plain)") | .steps[] | select(.name == "Sweep" and (.conclusion == "success" or .conclusion == "failure"))] | length')
+            if [ "$swept" != 0 ]; then last=$sha; day=$made; break; fi
+          done <<< "$runs"
+          [ -n "$last" ] || decide true "No earlier sweep found"
+          changes=$(git rev-list --count "$last..HEAD" -- apps/porthole platform ':!apps/porthole/docs' ':!*.md')
+          days=$(( $(date -u +%s) / 86400 - $(date -u -d "$day" +%s) / 86400 ))
+          run=false
+          # 13, not 14: GitHub starts these runs hours late, sometimes past midnight.
+          if [ "$changes" -ge 10 ] || { [ "$changes" -ge 1 ] && [ "$days" -ge 13 ]; }; then run=true; fi
+          decide "$run" "$changes changes to the code in $days days since the last sweep"
+      # GitHub drops a cache nobody reads for a week, and sweeps can be further apart than that.
+      - name: Keep what earlier fuzz runs learned from expiring
+        if: github.event_name == 'schedule' && steps.due.outputs.run == 'false'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/porthole/build/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+
   sweep:
     name: Chaos sweep (${{ matrix.build }})
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -80,7 +136,7 @@ jobs:
           TIME_INPUT: ${{ github.event.inputs.time_seeds }}
           TIME_SPAN: ${{ matrix.time_span }}
         run: |
-          day=$(( $(date -u +%s) / 86400 ))   # a fresh window each night, the same all day
+          day=$(( $(date -u +%s) / 86400 ))   # a fresh window each run, the same all day
           window() { local lo=$(( (day % 5000) * $1 + 1 )); echo "$lo-$(( lo + $1 - 1 ))"; }
           seeds=${INPUT:-$(window "$SPAN")}
           imu=${IMU_INPUT:-$(window "$IMU_SPAN")}
@@ -122,17 +178,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # libFuzzer on every parser (apps/porthole/host/fuzz.h): coverage-guided, under ASan + UBSan, a few minutes a target,
-  # from the committed corpus plus what earlier nights learned (cached). A crash fails the run; its input is uploaded
+  # from the committed corpus plus what earlier runs learned (cached). A crash fails the run; its input is uploaded
   # and printed with the command that replays it on any computer. Fixed, it is committed under host/fuzz/<target>/ and
   # every `make test` replays it from then on.
   fuzz:
     name: Fuzz the parsers (libFuzzer)
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: sudo apt-get update && sudo apt-get install --yes zlib1g-dev clang-18 libclang-rt-18-dev
-      - name: Restore what earlier nights learned
+      - name: Restore what earlier runs learned
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/porthole/build/fuzz/corpus
@@ -142,7 +200,7 @@ jobs:
         run: |
           set -o pipefail
           make -C apps/porthole -k -O -j4 fuzz FUZZ_CXX=clang++-18 FUZZ_SECONDS=300 2>&1 | tee fuzz.log
-      - name: Keep what tonight learned
+      - name: Keep what this run learned
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:

@@ -203,7 +203,7 @@ playtest-monkey: snap-asan
 
 # Every scenario once more with fingers that are not clean (host/touch_noise.h): the scripted flows through `shaky`
 # (jitter and failed reads the board must absorb: every check still holds), the monkeys through `slips` (presses cut in
-# two, a second finger, very quick and very long presses). The nightly chaos sweep runs it.
+# two, a second finger, very quick and very long presses). The Chaos workflow runs it.
 playtest-touch: snap snap-asan
 	PLAYTEST_TOUCH=shaky PLAYTEST_TOUCH_MONKEY=slips PLAYTEST_OUT=build/playtest-touch $(PY) tools/playtest.py
 
@@ -261,7 +261,7 @@ test-asan: $(ASAN_TESTS:%=asan-run-%)
 # The chaos sweep (host/chaos.h): the games played together in seeded bad air, power cuts during saves (host/power.h:
 # every save path through the real shell, the sys keys, telemetry's flash log), and the whole device behind fingers
 # that are not clean (host/touch_noise.h, the sim's --touch-sweep), many more seeds than `make test`'s fast sets, every
-# failing seed listed with the command that replays it. CI runs it nightly (.github/workflows/chaos.yml).
+# failing seed listed with the command that replays it. The Chaos workflow runs it (.github/workflows/chaos.yml).
 #   make chaos SEEDS=1-20000            the radio sweeps over these seeds; CHAOS_ASAN=1 under the sanitizers
 #   make chaos POWER_SEEDS=1-2000       test_chaos_power: a seed plays a device's whole life, ~10 air seeds' time
 #   make chaos TIME_SEEDS=1-600         test_chaos_time (kids playing through clock jumps, zones, the uptime wrap) is
@@ -304,7 +304,7 @@ chaos-run-%: $(BUILD)/$(if $(CHAOS_ASAN),asan/,)%
 # committed corpus (host/fuzz/<target>/), FUZZ_SECONDS a target. What it learns stays in build/fuzz/corpus/; a crash
 # is written to build/fuzz/crashes/<target>-crash-* and the run fails. Replay one with any compiler:
 #   build/host/asan/test_fuzz --target rally build/fuzz/crashes/rally-crash-...   (the plain build may miss a sanitizer's find)
-# then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: nightly (chaos.yml).
+# then commit it as host/fuzz/<target>/crash-<name>, so every `make test` holds the fix. CI: the Chaos workflow (chaos.yml).
 FUZZ_CXX ?= clang++
 FUZZ_SAN := $(ASAN) -fno-sanitize-recover=undefined
 FUZZ_SECONDS ?= 60
