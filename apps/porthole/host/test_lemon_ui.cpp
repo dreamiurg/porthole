@@ -8,7 +8,8 @@ namespace {
 using namespace lemon;
 struct Teacher : Teach {
   int finished = 0;
-  bool due() const override { return false; }
+  bool show = false;
+  bool due() const override { return show; }
   void done() override { ++finished; }
 };
 
@@ -96,8 +97,17 @@ void wallets() {
   v.at("lemon_home");
   v.store(0);
   assert(s.cash == 43 && !s.daily.cash && s.gear == Gear::Press);
-  v.now += os::DAY_SEC;
+  // The next day can begin while the teaching card is open.
+  v.teacher.show = true;
   v.enter(0);
+  v.frame(500);
+  v.at("lemon_how");
+  static uint16_t before[480*480];
+  memcpy(before,gfx565::fb,sizeof before);
+  v.now += os::DAY_SEC;
+  v.frame(100);
+  assert(memcmp(before,gfx565::fb,sizeof before));
+  v.tap(80,132);
   v.at("lemon_gift");
   v.tap(41,34);
   v.at("lemon_home");

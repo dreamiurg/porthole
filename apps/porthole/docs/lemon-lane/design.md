@@ -21,9 +21,9 @@ tries another choice with the same stock and visitors, without changing money or
 
 ## Town
 
-Town keeps its own wallet, equipment, map and stories. It is available from the first gift on returning
-profiles and after the first close for new players. The Cart button returns to the daily game. A new
-date opens Cart unless there is unfinished Town business.
+Town keeps its own wallet, equipment, map and stories. Returning players can reach it from the first gift.
+New players can try Town on any closing screen. Once they visit, a shortcut also appears on the open stand.
+Cart returns to the daily game. A new date opens Cart unless there is unfinished Town business.
 
 A beginning reader can count the coins above a guest or tap them to see the pile. Picking a price places an empty
 cup only where someone can pay it. The player can change their mind with Back. The pour fills the cups and splits

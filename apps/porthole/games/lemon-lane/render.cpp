@@ -749,7 +749,8 @@ void Game::draw() {
   ui::sign565(page_ != Page::Home && page_ != Page::How,down_ == -1);
 }
 void Game::render() {
-  const uint32_t phase = page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 : 0;
+  const uint32_t phase = page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 :
+                         (page_ == Page::How && startCart());
   frames_.render(nullptr,0,(phase << 10) | (counts_ << 4) | (down_+1),[this]{ draw(); });
 }
 }  // namespace lemon
