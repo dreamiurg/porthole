@@ -19,18 +19,16 @@ make check                                 # lint + fast tests for every app
   commits made directly on `main`.
 - The pre-commit hook runs formatters, secret scanning, SAST and the changed
   app's `make check`. The pre-push hook runs every
-  pre-commit hook again on every file (CI's static job), the complexity gate,
-  the changed app's `make ci` (playtests and coverage) and its firmware build.
-  Only CI runs `make same`, which compares the PR with its base, and the checks of the PR's own text.
+  static pre-commit hook again on every file (CI's static job) and the complexity gate.
+  CI runs the rest on the PR: the changed app's `make ci` (playtests and coverage), its firmware build,
+  `make same`, which compares the PR with its base, and the checks of the PR's own text.
   If a hook fails, fix the cause rather than skipping the hook.
-- Pushing needs what CI has: PlatformIO (`pip install -r platform/requirements.txt`),
-  Node 22 from `.tool-versions` (for Biscuit's art check; mise picks it up, and a Node built on another
+- The hooks use Node 22 from `.tool-versions` (for Biscuit's art check; mise picks it up, and a Node built on another
   zlib, such as Homebrew's, packs the art to different bytes and fails the check) and `shellcheck` on PATH (actionlint uses it
   for workflow `run:` blocks and silently skips that part without it). The hooks bring their own
   Python packages.
-- CI is a backstop. It runs once per PR, cheapest checks first, and only for the
-  apps the PR touches. One aggregate check, **Required Checks**, must pass
-  before merging. If CI ever catches something your hooks didn't, that's a bug in
+- CI runs on each PR, only for the apps the PR touches. One aggregate check, **Required Checks**, must pass
+  before merging. If CI catches something the hooks also check, that's a bug in
   the hooks: fix them too.
 - PRs are squash-merged, so the PR title becomes the commit message. Use
   [Conventional Commits](https://www.conventionalcommits.org) with the types and

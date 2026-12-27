@@ -1,7 +1,8 @@
 name: CI
 
-# CI is a backstop, not the first line of defense: the pre-commit and pre-push hooks
-# run everything here on the author's machine first (see CONTRIBUTING.md). On a PR it
+# The pre-commit and pre-push hooks run the static checks, the complexity gate and `make check`
+# on the author's machine first (see CONTRIBUTING.md). The sanitizers, playtests, coverage and
+# firmware build run only here, and Required Checks holds the merge until they pass. On a PR it
 # only builds what the PR touched; a few-second `changes` job decides that, so lint
 # (static) and the app suites run in parallel instead of the suites waiting for lint.
 # PRs need not be up to date with main to merge, so every push to main runs the full

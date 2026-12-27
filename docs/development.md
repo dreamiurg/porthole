@@ -51,8 +51,9 @@ What you get:
 - **The same commands for each app:** `make check`, `make ci`, `make firmware APP=...` and
   `make flash APP=...`.
 - **Early checks.** Pre-commit hooks check formatting, secrets, SAST, mypy and the changed app's tests.
-  Pre-push adds the complexity limit, playtests, coverage and the firmware build. CI runs the same checks
-  on each PR, only for the apps it changes, and the full suite on each push to `main`.
+  Pre-push repeats them on every file, without the app's tests, and adds the complexity limit. CI adds playtests,
+  coverage and the firmware build on each PR, only for the apps it changes, and runs the full suite on each push to
+  `main`.
 - **Automatic releases.** Each merged `feat:` or `fix:` ships a beta; see [releases.md](releases.md).
 
 ## Layout

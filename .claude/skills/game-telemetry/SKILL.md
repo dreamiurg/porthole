@@ -106,7 +106,7 @@ Return up to three findings. For each give the observed sequence and scope,
 a competing interpretation, confidence, one concrete change or a reason
 to leave it alone, and what a follow-up should show. If a design change is
 warranted, recreate the behavior on a clean profile through
-[playtest](../playtest/SKILL.md) and check it with
+[playtest](../playtest/SKILL.md); a new mechanic also goes through
 [game-review](../game-review/SKILL.md). Do not replay personal traces.
 Report only conclusions and limits to the owner. Publish no personal rows,
 identifiers, deployment details, private links or live usage numbers.

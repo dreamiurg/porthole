@@ -1,13 +1,13 @@
 ---
 name: game-review
-description: Run creative review for a game pitch, prototype, mechanic, story, artwork or playable update. Coordinate independent design critique, visual and narrative continuity, blind play, corrections and proof on the current build. Applies to all game genres, including toys and browser prototypes.
+description: Run creative review for a new game, a new mechanic or a story, from the pitch to the final build. Coordinate independent design critique, visual and narrative continuity, blind play, corrections and proof on the current build. Applies to all game genres, including toys and browser prototypes.
 ---
 
 # Creative review for games
 
 Run the applicable stages as work progresses. Use the game's brief and audience
-when available. A pitch ends at design review. An art correction can start at
-the affected sequence. Internal refactors have no creative gate.
+when available. A pitch ends at design review. Only a new game, a new mechanic or
+a story needs this; other changes, art corrections included, have no creative gate.
 
 ## 1. Challenge the idea before committing to assets
 

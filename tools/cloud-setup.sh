@@ -21,8 +21,8 @@ python3 -m pip install -q --break-system-packages pillow==13.0.0 fonttools==4.61
   && git init -q "$tmp/hooks" && curl -fsSL "$raw/.pre-commit-config.yaml" -o "$tmp/hooks/.pre-commit-config.yaml" \
   && cd "$tmp/hooks" && pre-commit install-hooks) || echo "pre-commit setup failed" &
 
-# PlatformIO in its own venv (Core 6.1 needs click<8.2), plus the ESP32 platform and toolchains for the
-# pre-push firmware build: install the project's packages from its two config files, no sources needed.
+# PlatformIO in its own venv (Core 6.1 needs click<8.2), plus the ESP32 platform and toolchains for
+# `make firmware`: install the project's packages from its two config files, no sources needed.
 # uv venvs have no pip, and the builder warns without it (a failure under fail-on-warning.sh): add it.
 (curl -fsSL "$raw/platform/requirements.txt" -o "$tmp/pio-req.txt" \
   && uv tool install -q "$(grep -E '^platformio==' "$tmp/pio-req.txt")" --with pip --with-requirements "$tmp/pio-req.txt" \

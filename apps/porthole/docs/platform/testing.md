@@ -4,7 +4,7 @@ Each is described in the header it names. Every failure prints a line that repla
 
 | Target | Use it after changing | Notes |
 | --- | --- | --- |
-| `make ci` | anything a player sees | sanitizers, coverage, playtests; the push hook runs it |
+| `make ci` | anything a player sees | sanitizers, coverage, playtests; the PR runs it, by hand it reproduces a failure |
 | `make playtest` | a screen, input or flow | report in `build/playtest/report.md`; any FAIL or WARN fails |
 | `make same [BASE=REV]` | code meant to change nothing | every frame, event and saved byte must match; CI runs it |
 | `make chaos` | radio, saves, clock, sleep, touch, tilt | seeded faults: `host/chaos*.h`, `host/power.h`, `host/touch_noise.h` |

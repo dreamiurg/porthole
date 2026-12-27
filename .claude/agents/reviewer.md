@@ -33,9 +33,9 @@ does not stand in for it. If you cannot tell whether the checks ran, run `make c
 
 ## Creative evidence
 
-For player-facing game work match the [creative review](../skills/game-review/SKILL.md) to the final build,
-assets, inputs and frames for each critical route and alternate outcome. Flag stale evidence, coached first
-play, missing retests and unresolved major contradictions. Report coverage and gaps separately from code findings.
+For a new game, a new mechanic or a story, match the [creative review](../skills/game-review/SKILL.md) to the final
+build, assets, inputs and frames for each critical route and alternate outcome. Flag stale evidence, coached first play,
+missing retests and unresolved major contradictions. Report coverage and gaps separately from code findings.
 
 ## Report
 
