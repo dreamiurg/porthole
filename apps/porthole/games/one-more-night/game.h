@@ -5,6 +5,7 @@
 #include "puzzles.h"
 #include <save.h>
 #include "album.h"
+#include "explore.h"
 #include "north_trip.h"
 
 namespace island {
@@ -54,14 +55,17 @@ struct Trip {
   unsigned introduction() const;
 };
 constexpr size_t SAVE_V1_SIZE = 152;
+constexpr size_t SAVE_V2_SIZE = 208;
 struct Save {
   os::save::Head head{};
   Trip trip;
   NorthSave north;
+  Passport passport;
   uint32_t crc = 0;
 };
 static_assert(offsetof(Save, north) == SAVE_V1_SIZE - 4);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
+static_assert(offsetof(Save, passport) == SAVE_V2_SIZE - 4);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 3); }
 
 class Game final : public App {
  public:
@@ -89,6 +93,15 @@ class Game final : public App {
   Album album_;
   PackStatus media_;
   Globe globe_;
+  Explore free_;
+  NewSpots* news_ = nullptr;
+  bool entryDown_ = false;
+  bool exploreTap(const Input&);
+  void excursion(const Input&);
+  void drawEntry() const;
+  void drawPortugal() const;
+  void portugalInput(const Input&, const Input&);
+  void loadExplore();
   Puzzles puzzles_;
   TripStats stats_;
   Save save_;
@@ -153,6 +166,7 @@ class Game final : public App {
   void globeSpun(const Input&);
   void spin(const Input&);
   void retry(const Input&);
+  void pollPack(const Input&);
   void hold(const Input& in);
   void drawCard() const;
   View view() const;

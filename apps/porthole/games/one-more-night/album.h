@@ -15,7 +15,7 @@ class Album {
   uint32_t runId() const { return svc_ ? svc_->island_run() : 0; }
   void poll() const { if (svc_) svc_->island_poll(); }
   bool cancel() const { return !svc_ || svc_->island_cancel(); }
-  bool load(Card card, bool preview = true);
+  bool load(Card card, bool preview = true, bool scenic = false);
   // Part of the page asked for last is still on its way (browser only). Ask for the same page again next frame.
   bool late() const { return late_; }
   Command primary() const;
@@ -80,7 +80,7 @@ class Album {
   unsigned count_ = 0, interval_ = 0;
   void release();
   bool damaged() { damaged_ = true; return false; }
-  bool readCard(Card, bool preview);
+  bool readCard(Card, bool preview, bool scenic);
   bool openPack();
   bool fetch(uint32_t offset, void* dst, uint32_t bytes);
   bool begin(Plan&, const Entry&);

@@ -142,6 +142,11 @@ journal, **Title screen**, then **Portugal**. Each chapter keeps its place on th
 board for each player. Only the art, animation and touch maps need the
 microSD card.
 
+Choose **Explore** on the cover or in **My trip** to visit either country.
+Find five details and fix the postcard to earn a stamp at each stop. Tap
+**Passport** to revisit a place, including a half-finished puzzle. After five
+finds, try bonus close-ups. The chapters keep their places while you explore.
+
 Insert a writable **FAT32 microSD** with at least **31 MB free**. With Wi-Fi set up
 on the console, open **Island**. The first visit downloads the matching pictures
 from GitHub, checks the copy on the card and opens the chapter automatically.

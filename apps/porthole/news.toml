@@ -299,3 +299,10 @@ date = "2026-12-26"
 game = "lemon-lane"
 size = "game"
 text = "Sell lemonade!"
+
+[[news]]
+date = "2026-12-26"
+game = "one-more-night"
+size = "big"
+spot = "explore"
+text = "Find hidden details!"

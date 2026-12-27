@@ -6,11 +6,13 @@ import {runInNewContext} from 'node:vm';
 const rules=readFileSync(new URL('../chapter.js',import.meta.url),'utf8');
 const chapter=runInNewContext(rules+'\nchapter');
 const scenes=new Set([...Object.keys(chapter.scenes(chapter.start())),
+  'world','places','passport','hunt','found','repair','peek','fixed',
   'card','menu','journal','pattern','keepsake','postcard','reset']);
 const story=runInNewContext(readFileSync(new URL('../north/story.js',import.meta.url),'utf8')+'\nnorthStory');
 const north=new Set([...story.map(([id])=>id),'title','menu','album','print','reset','retry'].map(id=>'n'+id+'.0'));
-const goals=new Set([...Object.keys(chapter.leads),'iceland','falls','passengers']);
-const modes=['new','resume','replay'];
+const goals=new Set([...Object.keys(chapter.leads),'iceland','falls','passengers',
+  'explore','terrace','alfama','horta','akureyri','husavik']);
+const modes=['new','resume','replay','explore'];
 const routes=['open','page','back','choose','travel','replay','restore','solved','reset','stay',
   'retry','insert','download','home','reload','rest','time_up','idle','island','pin','port'];
 const counts=['turns','swaps','spins','retries','inspect','paint','cancel','reveal'];

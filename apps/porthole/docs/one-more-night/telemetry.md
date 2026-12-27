@@ -12,6 +12,16 @@ resumptions before aggregating. Include short runs. Report evidence, a
 plausible alternative and the smallest test that could settle it. Never
 assign a score to a player.
 
+In `explore` mode, `world.0` leads to `places.0` (Portugal), `places.1`
+(Iceland) or `passport.0`. At a stop the goal identifies the illustration
+(`terrace`, `alfama`, `horta`, `akureyri`, `falls`, `husavik`).
+`hunt.0` to `found.0` is a successful find. `repair.0` to `fixed.0` is a
+completed postcard. `peek.0` is its reference. Marks count photos at the
+destination, capped at five, and read zero on the globe and lists. Compare
+only within the same stop. A sixth find counts as another solved visit.
+A passport visit alone does not prove a return to play. Look for a later
+hunt or puzzle there and separate a glance from a solve.
+
 The shell owns open, close, screen duration and heartbeats. The chapter
 uses two personal-level events through [TripStats](../../games/one-more-night/trip_stats.h).
 They share a per-launch positive 31-bit `run` and a consecutive `step`.

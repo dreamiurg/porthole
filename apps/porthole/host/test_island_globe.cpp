@@ -207,6 +207,30 @@ void iceland() {
   globe.close();
 }
 
+void explore() {
+  CHECK(globe.explore(nullptr));
+  globe.draw(0);
+  CHECK(tap(29, 41) == Globe::BACK && tap(131, 41) == Globe::PASSPORT);
+  touch(true, 87, 98, 60);
+  globe.draw(now);
+  CHECK(pixels[337 * 480 + 156] == INK);   // the Portugal pin sinks its button
+  CHECK(touch(false, 0, 0, 60) == Globe::PORTUGAL && tap(78, 62) == Globe::ICELAND);
+  drag(-64, -10);
+  CHECK(tap(82, 79) == Globe::INSPECT && strcmp(globe.country(), "Ukraine") == 0);
+  globe.draw(now);
+  CHECK(tap(52, 122) == Globe::PORTUGAL && tap(108, 122) == Globe::ICELAND);
+  // Wobbling onto the next button still picks the first. A drag across the row only spins.
+  touch(true, 77, 122, 60);
+  CHECK(touch(true, 85, 122, 60) == Globe::NONE);
+  CHECK(touch(false, 0, 0, 60) == Globe::PORTUGAL && !globe.gliding());
+  touch(true, 52, 122, 60);
+  CHECK(touch(true, 108, 122, 60) == Globe::SPIN);
+  CHECK(touch(false, 0, 0, 60) == Globe::NONE);
+  CHECK(tap(108, 122) == Globe::ICELAND && !globe.gliding());
+  CHECK(globe.reset(nullptr) && tap(80, GOAL) == Globe::PORTUGAL);
+  globe.close();
+}
+
 void ducks() {
   island::NorthMapSave s;
   island::TripStats stats;
@@ -385,6 +409,7 @@ int main() {
   teaching();
   flick();
   iceland();
+  explore();
   ducks();
   duckSwipes();
   nest();

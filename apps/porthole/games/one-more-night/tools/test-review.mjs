@@ -150,3 +150,17 @@ if(process.env.ISLAND_VERIFY) test('the Iceland route reaches the ending, album 
   assert.match(report,/choose → nprint\.0 5\/5/);
   assert.match(report,/home → exit 5\/5$/);
 });
+
+if(process.env.ISLAND_VERIFY) test('an excursion keeps both collections apart from the story',()=>{
+  const route=readFileSync(new URL('../../../docs/one-more-night/free-play/route.txt',import.meta.url),'utf8');
+  const report=review(simulate(route,process.env.ISLAND_VERIFY));
+  assert.match(report,/^Runs 1 · invalid keys 0/);
+  assert.doesNotMatch(report,/GAP|discontinuity|unknown|no observed close/);
+  assert.match(report,/explore hunt\.0 goal=terrace .*miss=1 .*solved → found.0 1\/5/);
+  assert.match(report,/swaps=4 .*solved → fixed.0 1\/5/);
+  assert.match(report,/fixed\.0 .*choose → repair\.0/);
+  assert.match(report,/found\.0 .*choose → hunt\.0/);
+  assert.match(report,/goal=husavik .*solved → found.0 1\/5/);
+  assert.match(report,/passport\.0 .*choose → hunt.0 1\/5/);
+  assert.match(report,/arrival\.0 .*home → exit 0\/5$/);
+});
