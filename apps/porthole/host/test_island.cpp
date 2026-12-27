@@ -1972,6 +1972,7 @@ void freePhotos() {
   }
   auto s = c.save();
   CHECK(s.passport.stops[5].photos == 5 && s.trip.card() == C::Cover);
+  s.passport.stops[0].photos = 255;
   s.passport.stops[5].puzzle.tiles[0] = 99;
   seal(s);
   c.open(&s);
@@ -1981,6 +1982,13 @@ void freePhotos() {
   c.tap(46,37); // Edge of the heart light, outside Back.
   auto next = c.save();
   CHECK(next.passport.stops[3].photos == 1 && next.passport.stops[5].puzzle.valid());
+  c.tap(33,31);
+  c.tap(33,31);
+  c.tap(52,122);
+  c.tap(80,59);
+  c.tap(39,53); // Lisbon's first bonus close-up comes around again when the counter wraps.
+  CHECK(!strcmp(c.game.screenName(),"found.0"));
+  CHECK(c.save().passport.stops[0].photos == 6);
   c.game.leave();
 }
 

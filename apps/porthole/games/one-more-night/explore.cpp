@@ -29,7 +29,7 @@ constexpr Stop stops[] = {
     {176,186,"A shady spot for lunch."},
     {286,236,"Red roofs by the sea."},
     {85,277,"Steps down to the boats.","I take you downhill on foot."},
-    {50,159,"Flowers on the hotel wall.","I climb the wall in pink."}}},
+    {60,172,"Flowers on the hotel wall.","I climb the wall in pink."}}},
   {Card::N_cap, "Akureyri", "akureyri", {
     {165,116,"A heart means stop here!"},
     {359,135,"Two towers on the hill."},
@@ -138,7 +138,8 @@ namespace {
 Detail target(int stop, unsigned n) {
   if (n < 5) return stops[stop].details[n];
   // Bonus close-ups travel around the middle of the picture, clear of the back arrow and buttons.
-  int i = n - 5 + stop * 17;
+  // The next count after 255 is 6. Its reward uses detail 5, so show that clue before the tap too.
+  const int i = (n - 5) % 250 + stop * 17;
   Detail d{119 + (i*97)%245, 160 + (i*61)%145, "Bonus photo!"};
   for (const auto& prior : stops[stop].details)
     if (abs(d.x-prior.x)<32 && abs(d.y-prior.y)<32) d.x += d.x < 240 ? 65 : -65;
@@ -306,7 +307,8 @@ void Explore::drawHunt(const Stamp& s,const uint16_t* picture,uint32_t ms) const
   bool won = page == FOUND;
   auto d = target(stop,s.photos - int(won));
   if (won || (page == HUNT && misses >= 2 && ms-touched < 2100))
-    frame(d.x,d.y,won ? 29 : 32+int(ms/220%2)*4);
+    // The heart light sits 65 px from Back. Keep even the outer stroke clear of its 37 px radius.
+    frame(d.x,d.y,won ? 21 : 23+int(ms/220%2)*3);
   else if (page == HUNT && (!d.riddle || hint)) sample(d,picture);
   if (page != HUNT && ms-touched < 450) return;
   caption(s,ms);

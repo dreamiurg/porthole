@@ -23,9 +23,11 @@ are synthetic.
   passport carried it into Iceland.
 
 [Final touches](inputs.txt) start at the title. Each pair is a tap in physical
-pixels with 60 ms down and 1100 ms between gestures. Replaying them after
-the last code cleanup matched all 33 frames pixel for pixel. The gallery
-shows frames 5, 7, 20, 30, 31 and 32.
+pixels with 60 ms down and 1100 ms between gestures. The gallery shows frames 5, 7, 20, 30, 31 and 32.
+After adjusting the hint brackets to clear Back and the rim, replaying
+the same 32 taps reproduced the gallery byte for byte. Both pulse sizes
+and the reward frame fit the round screen for all 1,536 combinations of
+stop and saved photo count.
 
 [Queue rehearsal](route.txt) uses logical coordinates with the host simulator.
 A reviewer given only the sanitized route identified the Lisbon miss, hint,
