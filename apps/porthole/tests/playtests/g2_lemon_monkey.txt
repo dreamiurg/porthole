@@ -1,0 +1,14 @@
+# Explore the cart and budget choices with noisy gestures, starting on a real price screen.
+reset
+profile Jo 8
+app lemon
+wait 700
+tap 80 126
+wait 700
+tap 103 130
+wait 700
+tap 40 75
+wait 700
+expect-screen lemon_price
+monkey 500 67
+expect-screen *

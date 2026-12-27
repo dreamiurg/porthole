@@ -41,6 +41,7 @@ LOOKS = {
     "Windup": (0, 0),
     "Whereabouts": (0, 0),
     "Fifty": (0, 0),
+    "Lemon Lane": (2, 0),  # 240 px scenes with native controls and text
     "Kiwi": (3, 0),  # 19 colours of its own (render.cpp), but its words are native anti-aliased text on panels  # flat neon vectors, a stated exception (docs/pixel-art.md)
 }
 RIM = 6  # panel px left off at the bezel: the mask's edge is not art

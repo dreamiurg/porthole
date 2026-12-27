@@ -188,7 +188,7 @@ wait 500
 tap 102 138
 wait 500
 expect home_page=3
-tap 119 104
+tap 118 37
 wait 1000
 expect-screen fifty_menu
 expect found=6

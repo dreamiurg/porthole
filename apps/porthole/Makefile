@@ -109,6 +109,9 @@ test_whereabouts_SRC := $(OS_SRC) $(wildcard games/whereabouts/*.cpp)
 test_whereabouts_play_SRC := $(test_whereabouts_SRC)
 test_fifty_SRC := games/fifty/rules.cpp
 test_fifty_play_SRC := $(OS_SRC) $(wildcard games/fifty/*.cpp)
+test_lemon_market_SRC :=
+test_lemon_SRC :=
+test_lemon_ui_SRC := $(OS_SRC) $(wildcard games/lemon-lane/*.cpp)
 test_earth_fine_SRC := os/api/earth.cpp os/api/ground.cpp os/api/gfx565.cpp
 test_telemetry_SRC := os/telemetry.cpp os/telemetry_log.cpp
 test_trip_stats_SRC := $(OS_SRC)
@@ -348,6 +351,7 @@ lint: snap $(BUILD)/island_bench $(GAME_LIBS)
 	$(PY) games/racing/tools/art.py --check
 	$(PY) games/racing/tools/pictures.py --check
 	$(PY) games/racing/tools/font.py --check
+	$(PY) games/lemon-lane/tools/lemon_art.py --check
 	$(PY) tools/launcher_icons.py --check
 	$(PY) tools/pumpkin_goldens.py
 	$(PY) games/pumpkin-hide-seek/tools/gpt_art.py --check
@@ -435,6 +439,7 @@ art:
 	python3 games/starfighter/tools/art.py
 	python3 games/racing/tools/art.py
 	python3 games/racing/tools/pictures.py
+	python3 games/lemon-lane/tools/lemon_art.py
 	python3 tools/launcher_icons.py
 	python3 games/pets-club/tools/art.py
 	python3 tools/shell_art.py

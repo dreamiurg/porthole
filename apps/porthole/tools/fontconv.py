@@ -173,6 +173,14 @@ GAMES = {
         "see games/windup/art/fonts/OFL.txt",
         " /0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZx",  # buttons, the how-to card, levels and counts: all in capitals
     ),
+    "lemon": Game(
+        "games/lemon-lane/generated/fonts.h",
+        "lemon",
+        "Nunito Black",
+        "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)",
+        "see games/lemon-lane/art/fonts/OFL.txt",
+        None,
+    ),
     "whereabouts": Game(
         "games/whereabouts/generated/fonts.h",
         "whereabouts",

@@ -1,0 +1,194 @@
+reset
+profile Sam 7
+app lemon
+wait 850
+screen
+snap y0
+tap 80 132
+wait 580
+screen
+snap y1
+tap 103 130
+wait 580
+screen
+snap y2
+tap 40 74
+wait 580
+screen
+snap y3
+tap 57 130
+wait 580
+screen
+snap y4
+tap 80 132
+wait 1550
+screen
+snap y5
+tap 103 130
+wait 580
+screen
+snap y6
+tap 103 130
+wait 580
+screen
+snap y7
+tap 40 74
+wait 580
+screen
+snap y8
+tap 57 130
+wait 580
+screen
+snap y9
+tap 80 132
+wait 1550
+screen
+snap y10
+tap 103 130
+wait 580
+screen
+snap y11
+tap 103 130
+wait 580
+screen
+snap y12
+tap 40 74
+wait 580
+screen
+snap y13
+tap 57 130
+wait 580
+screen
+snap y14
+tap 80 132
+wait 1550
+screen
+snap y15
+tap 103 130
+wait 580
+screen
+snap y16
+tap 50 81
+wait 580
+screen
+snap y17
+tap 80 132
+wait 580
+screen
+snap y18
+tap 57 130
+wait 580
+screen
+snap y19
+tap 109 105
+wait 580
+screen
+snap y20
+tap 112 43
+wait 580
+screen
+snap y21
+tap 50 82
+wait 580
+screen
+snap y22
+tap 110 82
+wait 580
+screen
+snap y23
+tap 50 82
+wait 580
+screen
+snap y24
+tap 41 76
+wait 580
+screen
+snap y25
+tap 126 78
+wait 580
+screen
+snap y26
+tap 80 132
+wait 580
+screen
+snap y27
+tap 112 43
+wait 580
+screen
+snap y28
+tap 110 82
+wait 580
+screen
+snap y29
+tap 110 82
+wait 580
+screen
+snap y30
+tap 110 82
+wait 580
+screen
+snap y31
+tap 103 130
+wait 580
+screen
+snap y32
+tap 80 125
+wait 580
+screen
+snap y33
+tap 57 130
+wait 580
+screen
+snap y34
+tap 80 130
+wait 1580
+screen
+snap y35
+tap 80 130
+wait 1600
+screen
+snap y36
+tap 103 130
+wait 580
+screen
+snap y37
+tap 57 130
+wait 580
+screen
+snap y38
+tap 109 65
+wait 580
+screen
+snap y39
+tap 80 132
+wait 580
+screen
+snap y40
+tap 107 112
+wait 580
+screen
+snap y41
+tap 103 130
+wait 580
+screen
+snap y42
+tap 40 74
+wait 580
+screen
+snap y43
+tap 103 130
+wait 580
+screen
+snap y44
+tap 80 132
+wait 1520
+screen
+snap y45
+tap 57 130
+wait 580
+screen
+snap y46
+tap 57 130
+wait 580
+screen
+snap y47

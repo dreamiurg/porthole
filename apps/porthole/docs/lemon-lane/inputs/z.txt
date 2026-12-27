@@ -1,0 +1,40 @@
+reset
+profile Sam 7
+app lemon
+wait 850
+screen
+snap z0
+tap 80 132
+wait 580
+screen
+snap z1
+tap 105 130
+wait 580
+screen
+snap z2
+tap 40 74
+wait 580
+screen
+snap z3
+tap 102 130
+wait 580
+screen
+snap z4
+tap 80 130
+wait 180
+screen
+snap z5
+wait 380
+screen
+snap z6
+wait 1000
+screen
+snap z7
+tap 55 131
+wait 580
+screen
+snap z8
+tap 80 130
+wait 580
+screen
+snap z9

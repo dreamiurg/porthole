@@ -20,12 +20,14 @@ build/
 !docs/racing/adaptive-playtest/*.png
 !docs/racing/pro-playtest/*.png
 !games/*/art/launcher.png
+!games/lemon-lane/art/scenes.png
 !docs/launcher/*.png
 !docs/update-settings/*.png
 !docs/dawn/*.png
 !docs/windup/*.png
 !docs/whereabouts/*.png
 !docs/fifty/*.png
+!docs/lemon-lane/*.png
 !docs/one-more-night/**/*.png
 !docs/times-cards/*.png
 !games/invisible-life/art/items/*.png
