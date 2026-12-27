@@ -8,6 +8,9 @@ class Picture {
  public:
   void prepare(Scene);
   void draw() const;
+  // Buyers, with physical x centers and hop bits in mouse, bear, rabbit, fox order.
+  void counter(const int* xs, int hopMask, int lift) const;
+  void mouse() const;  // Close-up on Pair.
   void drop() { image_.drop(); pixels_ = nullptr; }
 
  private:

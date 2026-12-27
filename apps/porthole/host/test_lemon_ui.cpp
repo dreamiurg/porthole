@@ -19,6 +19,15 @@ struct Visit {
   uint32_t ms = 0xfffffe00u, now = 1790035199u;
   Save slots[2]{};
 
+  Visit() {
+    for (Save& s : slots) {
+      s.daily.active = 0;
+      s.daily.town = 1;
+      s.daily.today = os::dayOf(now);
+      seal(s);
+    }
+  }
+
   void enter(int who) {
     Profile kids[2] = {{0,"Bo",0,7,0},{1,"Joy",1,9,0}};
     SaveSlot saves[2] = {{slots,sizeof(Save)},{slots+1,sizeof(Save)}};
@@ -43,6 +52,56 @@ struct Visit {
   void tap(int x, int y) { frame(500); frame(20,true,x,y); frame(65); }
   void at(const char* page) { assert(!strcmp(g.screenName(),page)); }
 };
+
+void cart() {
+  Visit v;
+  Save& s = v.slots[0];
+  s = {};
+  v.enter(0);
+  v.at("lemon_gift");
+  v.tap(66,109);
+  v.frame(230,true,80,132);
+  v.frame(40);
+  v.at("lemon_mix");
+  v.tap(80,132);
+  v.tap(80,124);
+  v.tap(80,132);
+  v.tap(80,108);
+  v.at("lemon_line");
+  v.tap(80,132);
+  v.at("lemon_serve");
+  v.store(0);
+  assert(s.daily.cash == 11 && s.daily.lemons == 1);
+  v.enter(0);
+  v.at("lemon_bill");
+  v.tap(56,131);
+  v.tap(35,89);
+  v.tap(80,12);
+  v.at("lemon_bill");
+  v.tap(104,131);
+  v.store(0);
+  assert(s.daily.cash == 11 && s.daily.lemons == 1 && s.daily.price == 3);
+}
+
+void wallets() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.cash = 43;
+  s.gear = Gear::Press;
+  seal(s);
+  v.enter(0);
+  v.tap(110,103);
+  v.at("lemon_gift");
+  v.tap(41,34);
+  v.at("lemon_home");
+  v.store(0);
+  assert(s.cash == 43 && !s.daily.cash && s.gear == Gear::Press);
+  v.now += os::DAY_SEC;
+  v.enter(0);
+  v.at("lemon_gift");
+  v.tap(41,34);
+  v.at("lemon_home");
+}
 
 void interruptions() {
   Visit v;
@@ -144,6 +203,8 @@ void endings() {
 int main() {
   static uint16_t panel[480*480];
   gfx565::target(panel);
+  cart();
+  wallets();
   interruptions();
   press();
   decorate();

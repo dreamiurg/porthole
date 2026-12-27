@@ -1,13 +1,14 @@
 #pragma once
 #include <algorithm>
 #include <save.h>
+#include "daily.h"
 #include "market.h"
 
 namespace lemon {
 constexpr const char* STORE = "lemon";
 constexpr uint32_t MAGIC = 0x4C454D4E;
 constexpr int SHOP = 12, BOTH = 16, STAMPS = 11;
-constexpr int MAX_CASH = 999999;
+constexpr size_t SAVE_V1_SIZE = 32;
 enum class Step : uint8_t { Home, Price, Pour, Extra, Sign, Till, Story };
 
 // Append only. A receipt keeps the small deltas needed to replay the comparison, never a pending payout.
@@ -21,10 +22,11 @@ struct Save {
   uint8_t price = 2;
   Step step = Step::Home;
   uint8_t branch = 0, posted = 0, used = 0, gain = 0;
+  Daily daily{};
   uint32_t crc = 0;
 };
-static_assert(sizeof(Save) == 32);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 1); }
+static_assert(offsetof(Save, daily) == SAVE_V1_SIZE - 4 && sizeof(Save) == 80);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
 inline Stand stand(const Save& s) {
   return {s.cash, s.turn, s.berries, s.price, s.place, s.gear, s.special != 0};
 }
@@ -52,13 +54,51 @@ inline bool validStep(const Save& s) {
     default: return s.step <= Step::Pour;
   }
 }
+inline bool validOrder(const Order& o, int day) {
+  if (o.cash < 0 || o.cash > MAX_CASH || o.lemons > 5 || o.cubes > 4 || o.price < 1 || o.price > 6) return false;
+  if (std::max({o.sweet, o.gift, o.demo, o.rest, o.lossSeen}) > 1) return false;
+  if (day != 4 && (o.cubes || o.lossSeen || o.rest)) return false;
+  return !o.sweet || o.cubes;
+}
+inline bool validBill(const Daily& d) {
+  if (!hasBill(d)) return d.stage != Stage::Receipt && !d.rest && !closed(d);
+  const Order& o = d.last;
+  if (o.lemons > 4 || !validOrder(o, d.day)) return false;
+  const Quote q = quote(d, o.price, o.sweet, true);
+  return q.sold && d.cash == std::min<int>(MAX_CASH, o.cash + q.got) &&
+         d.lemons == o.lemons - q.sold && d.cubes == o.cubes - (o.sweet ? q.sold : 0) &&
+         d.rest == (q.stop && d.lemons) && d.seed == (d.rest ? o.seed : nextSeed(o.seed));
+}
+inline bool validStage(const Daily& d) {
+  if (d.stage > Stage::Sweet) return false;
+  if (d.stage <= Stage::Thanks)
+    return d.day == 1 && d.lemons == (d.stage <= Stage::Mix ? 5 : 4) && d.cash == (d.stage == Stage::Thanks ? 2 : 0);
+  if (d.lemons > 4) return false;
+  if ((d.stage >= Stage::Sample) != (d.day == 3 && !d.sampled)) return false;
+  if (d.stage == Stage::Shop) return d.qty > 0 && d.qty <= maxBuy(d, d.sugarShop);
+  if (d.stage == Stage::Line) return d.lemons && !closed(d);
+  if (d.stage == Stage::Receipt) return d.price == d.last.price;
+  return true;
+}
+inline bool validDaily(const Daily& d) {
+  if (d.day < 1 || d.day > 4 || d.turns > 4 || d.won > 2 || d.qty > 4) return false;
+  if (std::max({d.active, d.town, d.changed, d.sampled, d.trial, d.sugarShop}) > 1) return false;
+  if (d.rest && (closed(d) || d.demo != d.last.demo)) return false;
+  return validOrder(order(d), d.day) && validStage(d) && validBill(d);
+}
 inline bool load(Save& out, const void* data, size_t n) {
-  if (n != sizeof(Save) || !os::save::mine(data, n, MAGIC, 1)) return false;
+  os::save::Head head;
+  if (!os::save::mine(data, n, MAGIC, 2, &head)) return false;
+  if (n != (head.version == 1 ? SAVE_V1_SIZE : sizeof(Save))) return false;
   Save s;
-  memcpy(&s, data, n);
+  memcpy(&s, data, head.version == 1 ? SAVE_V1_SIZE - sizeof s.crc : n);
+  if (head.version == 1) {
+    s.daily.active = s.step == Step::Home;
+    s.daily.town = 1;
+  }
   if (s.stamp >= STAMPS || !(s.stamps & (1 << s.stamp)) || s.stamps >= (1 << STAMPS) ||
       (s.stamps & 7) != 7 || s.tint > 2 || s.dogs > 1) return false;
-  if (!validStand(s) || !validStep(s)) return false;
+  if (!validStand(s) || !validStep(s) || !validDaily(s.daily)) return false;
   out = s;
   return true;
 }

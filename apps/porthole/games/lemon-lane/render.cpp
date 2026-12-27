@@ -59,13 +59,19 @@ void cup(int x, int y, bool pink, int size, int level = 100) {
   if (pink) berry(x-w+1,y-h+6);
   else canvas::disc(x-w+1, y-h+6, size/5, SUN);
 }
-void wallet(int n) {
-  Number count("%d", n);
-  int w = 56 + font::textWidth(FONT28, count);
-  int x = n < 1000 ? 338 : 288;
-  pill(x, 100, w, 48, INK);
-  coin(x-w/2+21, 99, 15);
-  text(count, x+15, 100, CREAM);
+void purse(int x, int y, int cash) {
+  pill(x,y-5,36,26,INK);
+  coin(x,y-12,13);
+  pill(x,y+4,42,28,INK);
+  pill(x,y+4,36,22,ORANGE);
+  canvas::disc(x+11,y+4,4,CREAM);
+  text(Number("%d",cash),x+66,y,GREEN,FONT22);
+}
+void wallets(const Save& s) {
+  pill(240,106,322,54,INK);
+  gfx565::rect(239,88,2,36,CREAM);
+  text(Number("Cart %d",int(s.daily.cash)),160,106,CREAM,FONT22);
+  text(Number("Town %d",int(s.cash)),320,106,SUN,FONT22);
 }
 void awning() {
   gfx565::clear(SEA);
@@ -82,13 +88,14 @@ void panel(const char* title) {
   for (int i = -8; i <= 8; ++i) canvas::disc(240+i*19, 395, 6, SEA);
   tag(title, 104);
 }
-void how() {
+void how(bool cart) {
   gfx565::clear(rgb(0x1e8796));
   constexpr howto::Look look = {CREAM, SUN, SEA, SUN, INK, rgb(0xf4bc88), INK,
     [](const char* s, int x, int top, uint16_t c, bool) { text(s,x,top+13,c,FONT28); }};
   howto::Card card;
   card.begin(howto::TAP, true);
-  howto::draw(card, {"Tap Open. Pick a spot.", "Choose a price. Pour!", howto::TAP}, look);
+  if (cart) howto::draw(card, {"Make lemonade.", "Change the price. Who stays?", howto::TAP}, look);
+  else howto::draw(card, {"Tap Open. Pick a spot.", "Choose a price. Pour!", howto::TAP}, look);
 }
 }  // namespace
 
@@ -103,13 +110,14 @@ void Game::button(int i, const char* label, bool gold, const char* detail) {
 }
 void Game::drawHome() {
   picture_.draw();
-  wallet(s_.cash);
+  wallets(s_);
   const int x = 228, y = 309 + (down_ == 3 ? 4 : 0);
   canvas::disc(x,y+2,32,INK);
   canvas::disc(x,y,29,PAPER[s_.tint]);
   stamp(s_.stamp,x,y,44);
   button(1,shop() ? "Menu" : "Build",!shop() && s_.cash >= SHOP);
   button(2,"Open",true);
+  button(4,"Cart");
 }
 void Game::drawMap() {
   picture_.draw();
@@ -323,7 +331,7 @@ void Game::drawBerries() {
   berry(121,165);
   text(Number("%d left   Cash %d",s_.berries,s_.cash),250,166,INK,FONT22);
   small("A berry drink sells for 4.",213);
-  small("One friend wants one.",242);
+  small("One guest wants one.",242);
   if (s_.berries) button(2,s_.special ? "On menu. Take off?" : "Add to menu",!s_.special);
   else small("2 berries cost 2 coins.",294,GREEN);
   button(1,canStock() ? "Buy 2 for 2" : s_.cash < 2 ? "Go sell" : "Done",true);
@@ -400,9 +408,336 @@ void Game::drawShop() {
     default: break;
   }
 }
+namespace {
+void lemonIcon(int x, int y) {
+  canvas::disc(x+11,y-12,7,GREEN);
+  canvas::disc(x+18,y-14,5,GREEN);
+  pill(x,y+3,36,26,ORANGE);
+  pill(x,y,36,26,SUN);
+  canvas::disc(x-7,y-5,3,CREAM);
+}
+void cube(int x, int y) {
+  const int edge[] = {x-18,y-10, x,y-20, x+18,y-10, x+18,y+10, x,y+20, x-18,y+10};
+  const int top[] = {x-14,y-9, x,y-17, x+14,y-9, x,y-2};
+  const int left[] = {x-15,y-6, x-1,y+1, x-1,y+16, x-15,y+8};
+  const int right[] = {x+15,y-6, x+2,y+1, x+2,y+16, x+15,y+8};
+  canvas::poly(edge,6,INK);
+  canvas::poly(top,4,rgb(0xffffff));
+  canvas::poly(left,4,rgb(0xe0f4ff));
+  canvas::poly(right,4,rgb(0x90d3ef));
+}
+void glass(int x, int y) {
+  const int edge[] = {x-17,y-18, x+17,y-18, x+13,y+18, x-13,y+18};
+  const int fill[] = {x-14,y-15, x+14,y-15, x+10,y+15, x-10,y+15};
+  canvas::poly(edge,4,INK);
+  canvas::poly(fill,4,rgb(0xe0f4ff));
+  gfx565::rect(x-7,y-12,6,22,rgb(0xffffff));
+}
+void drink(int x, int y, bool sweet, int size = 42, int level = 100) {
+  cup(x,y,false,size,level);
+  if (!sweet) return;
+  canvas::disc(x,y+5,10,ORANGE);
+  const int star[] = {x-9,y+5, x,y+1, x+9,y+5, x,y+9};
+  canvas::poly(star,4,CREAM);
+  const int shine[] = {x,y-4, x+4,y+5, x,y+14, x-4,y+5};
+  canvas::poly(shine,4,CREAM);
+}
+void recipe(int y, bool sweet) {
+  int x = sweet ? 122 : 158;
+  glass(x,y);
+  text("+",x+40,y);
+  lemonIcon(x+80,y);
+  if (sweet) { text("+",x+120,y); cube(x+160,y); x += 80; }
+  text("=",x+120,y);
+  drink(x+165,y,sweet,48);
+}
+void tray(int y, int w, int h) {
+  pill(240,y+2,w+6,h+6,INK);
+  pill(240,y,w,h,CREAM);
+}
+void stock(int fruit, int sugar) {
+  pill(240,97,sugar < 0 ? 136 : 190,46,INK);
+  int x = sugar < 0 ? 222 : 175;
+  lemonIcon(x,97);
+  text(Number("%d",fruit),x+37,97,CREAM);
+  if (sugar < 0) return;
+  gfx565::rect(239,83,2,28,CREAM);
+  cube(269,97);
+  text(Number("%d",sugar),307,97,CREAM);
+}
+void times(int x, int y) {
+  for (int a = -6; a <= 6; ++a)
+    for (int s : {-1,1}) canvas::disc(x+a,y+s*a,2,INK);
+}
+void sum(int y, int n, int value, bool sweet, bool cost = false) {
+  const int x = cost && sweet ? 110 : 132;
+  text(Number("%d",n),x,y);
+  if (cost) {
+    lemonIcon(x+31,y);
+    if (sweet) cube(x+60,y);
+  } else drink(x+32,y,sweet);
+  times(202,y);
+  text(Number("%d",value),231,y);
+  coin(258,y,14);
+  text("=",289,y);
+  text(Number("%d",n*value),325,y);
+  coin(362,y,15);
+}
+int place(int mask, int i) {
+  if (!(mask & (1 << i))) return i < 2 ? -64 : 544;
+  const int before = __builtin_popcount(mask & ((1 << i)-1));
+  return 240 + 48*(2*before+1-__builtin_popcount(mask));
+}
+}  // namespace
+
+void Game::drawMouse() {
+  const Daily& d = s_.daily;
+  picture_.mouse();
+  const bool first = d.stage == Stage::Mouse, sugar = d.stage == Stage::Sweet;
+  tray(103,first ? 280 : 224,46);
+  small(first ? "Lemonade, please!" : sugar ? "I like it sweet!" : "Thank you!",103);
+  if (first) { coin(214,278,21); coin(266,278,21); }
+  else { drink(240,275,sugar,70); tag(sugar ? "Buy sugar on Day 4!" : "You got 2 coins!",337,FONT22); }
+  button(1,first ? "Serve" : sugar ? "My stand" : "Set a price",true);
+  if (first) drink(167,369,false,58);
+}
+void Game::drawIntro() {
+  const Daily& d = s_.daily;
+  if (d.stage == Stage::Mouse || d.stage == Stage::Thanks || d.stage == Stage::Sweet) { drawMouse(); return; }
+  picture_.draw();
+  const bool mix = d.stage == Stage::Mix;
+  if (keys_[2].w) {
+    pill(278,102,205,48,INK);
+    text("A gift from Dad",278,102,CREAM,FONT22);
+    button(3,"Town");
+  } else tag(mix ? "One cup" : "A gift from Dad",103);
+  if (d.stage == Stage::Sample) {
+    tray(286,288,54);
+    cube(144,286);
+    text("One sugar cube!",266,286,INK,FONT22);
+    tag("Try it for free.",337,FONT22);
+    button(1,"Try it",true);
+    return;
+  }
+  const int y = 308 + (down_ == 2 ? 4 : 0);
+  tray(y,282,94);
+  if (mix) recipe(y,false);
+  else for (int x = 144; x <= 336; x += 48) { lemonIcon(x,y-21); glass(x,y+21); }
+  button(1,mix ? "Mix!" : "Take a cup",true);
+}
+
+void Game::drawDay() {
+  const Daily& d = s_.daily;
+  picture_.draw();
+  if (closed(d)) tag("Closed for today",103);
+  else {
+    const int x = d.town ? 280 : 240;
+    if (d.town) button(3,"Town");
+    pill(x,102,208,48,INK);
+    text(Number("Day %d",d.day),x-50,102,CREAM);
+    for (int i = 0; i < 4; ++i) {
+      canvas::disc(x+12+i*23,102,8,CREAM);
+      canvas::disc(x+12+i*23,102,6,i < d.turns ? SUN : INK);
+    }
+  }
+  tray(285,308,50);
+  if (!d.lemons) {
+    pill(143,254,102,104,INK);
+    pill(143,255,96,98,CREAM);
+    lemonIcon(143,237);
+    text("0",143,282,RED,FONT36);
+  } else {
+    lemonIcon(125,285);
+    text(Number("%d",d.lemons),164,285);
+  }
+  if (d.day == 4) { cube(219,285); text(Number("%d",d.cubes),251,285); }
+  purse(285,285,d.cash);
+}
+namespace {
+const char* tomorrow(const Daily& d) {
+  if (d.day == 1) return "Lemon shop tomorrow!";
+  if (d.day == 2 && d.won >= 2) return "Sugar tomorrow!";
+  return d.day == 3 ? "Sugar shop tomorrow!" : "More tomorrow!";
+}
+}  // namespace
+void Game::drawStand() {
+  const Daily& d = s_.daily;
+  drawDay();
+  if (closed(d)) {
+    tag(tomorrow(d),334,FONT22);
+    button(1,"What if?",true);
+    button(2,"Town",false,Number(s_.cash == 1 ? "%d coin" : "%d coins",int(s_.cash)));
+    return;
+  }
+  tag(d.gift ? "A lemon from Dad" : keys_[1].w && !d.cubes ? "Sugar for sale!" : !d.lemons ? "Out of lemons!" :
+      hasRest(d) ? "Still in line!" : d.sweet ? "Sweet lemonade!" : "Lemonade!",334,FONT22);
+  button(1,d.lemons ? "Set price" : d.cash ? "Buy lemons" : "Ask Dad",true);
+  if (keys_[1].w) button(2,"Buy sugar",!d.cubes);
+}
+
+void Game::stepper(int y) {
+  if (keys_[0].w) button(1,"-");
+  else { pill(105,y,76,64,rgb(0xdde1ca)); text("-",105,y); }
+  if (keys_[1].w) button(2,"+");
+  else { pill(375,y,76,64,rgb(0xdde1ca)); text("+",375,y); }
+}
+
+void Game::drawMarket() {
+  const Daily& d = s_.daily;
+  auto ingredient = d.sugarShop ? cube : lemonIcon;
+  panel(d.sugarShop ? "Sugar" : "Lemons");
+  ingredient(195,155);
+  text("=",240,155);
+  coin(280,153,20);
+  stepper(219);
+  text(Number("%d",d.qty),185,219);
+  times(214,219);
+  text(Number("1 = %d",d.qty),263,219);
+  for (int i = 0; i < d.qty; ++i) ingredient(240 + (2*i+1-d.qty)*23,269);
+  button(3,Number("Buy %d",d.qty),true);
+  ingredient(309,324);
+  pill(240,403,276,48,INK);
+  coin(131,403,15);
+  char cash[36];
+  snprintf(cash,sizeof cash,"%d - %d = %d",int(d.cash),d.qty,int(d.cash)-d.qty);
+  text(cash,259,403,CREAM,FONT22);
+}
+
+void Game::drawVisitors(const Quote& q) {
+  int xs[4];
+  const int t = pouring_ ? 10 : int(cartFrame());
+  for (int i = 0; i < 4; ++i)
+    xs[i] = (place(oldMask_,i)*(10-t) + place(q.mask,i)*t)/10;
+  picture_.counter(xs,q.mask & ~oldMask_,2*std::min(t,10-t));
+  if (!pouring_ && s_.daily.stage == Stage::Taste) return;
+  const bool sugar = pouring_ ? s_.daily.last.sweet : sweet();
+  int n = 0;
+  for (int i = 0; i < 4 && n < q.sold; ++i) {
+    if (!(q.mask & (1 << i))) continue;
+    int dt = pourMs() - n++ * 450;
+    drink(xs[i],212,sugar,34,pouring_ ? std::clamp(dt/3,0,100) : 100);
+    if (pouring_ && dt >= 270 && dt < 760)
+      coin(xs[i]+18,199-(dt-270)/6,16);
+  }
+}
+void Game::drawServing(const Quote& q) {
+  const Order& o = s_.daily.last;
+  const int n = std::min((pourMs()+150)/450,q.sold);
+  stock(o.lemons-n,s_.daily.day == 4 ? o.cubes - n*o.sweet : -1);
+  tray(309,306,68);
+  sum(309,n,o.price,o.sweet);
+  tag(Number("+%d",n*o.price),387,FONT36);
+}
+void Game::sugarKey(int i, bool added) {
+  button(i,"",true);
+  const Key& k = keys_[i-1];
+  int y = 3*k.y + (down_ == i ? 3 : -3);
+  text(added ? "-" : "+",3*k.x-23,y);
+  cube(3*k.x+15,y);
+}
+void Game::drawTaste(const Quote& q) {
+  const bool added = s_.daily.trial;
+  tag("Try sugar",98);
+  pill(240,263,323,53,PAPER[0]);
+  drink(120,263,added);
+  text("= 3",165,263);
+  coin(206,262,14);
+  gfx565::rect(235,246,2,34,INK);
+  text(Number("%d want a cup",__builtin_popcount(q.mask)),316,263,INK,FONT22);
+  recipe(323,added);
+  sugarKey(1,added);
+  if (added) button(2,"Taste",true);
+}
+namespace {
+void offer(const Quote& q, int price, bool sweet, bool compare) {
+  pill(240,335,324,51,PAPER[0]);
+  if ((compare && q.cost) || q.net < 0) {
+    char net[28];
+    snprintf(net,sizeof net,"%d - %d = %d",q.got,q.sold*q.cost,q.net);
+    if (q.net < 0) {
+      lemonIcon(110,334);
+      cube(143,334);
+      text(Number("= %d",q.cost),188,335,INK,FONT22);
+      coin(220,334,13);
+      gfx565::rect(244,318,2,34,INK);
+      text(net,316,335,RED,FONT22);
+      coin(380,334,13);
+    } else {
+      text(net,222,335,GREEN);
+      coin(335,334,16);
+    }
+  } else sum(335,q.sold,price,sweet);
+}
+}  // namespace
+void Game::drawChoices(const Quote& q) {
+  const Daily& d = s_.daily;
+  if (comparing_) tag("What if?",98);
+  else stock(d.lemons,d.day == 4 ? d.cubes : -1);
+  stepper(267);
+  pill(240,266,176,66,INK);
+  drink(193,266,sweet());
+  text(Number("= %d",price()),245,266,CREAM,FONT36);
+  coin(297,265,16);
+  if (keys_[2].w) sugarKey(3,sweet());
+  if (!comparing_ && !d.changed) { button(4,"Try +",true); return; }
+  offer(q,price(),sweet(),comparing_);
+  if (comparing_) button(4,d.stage == Stage::Stand ? "Back" : "Receipt",true);
+  else if (q.stop && d.lemons > 1) button(4,"Sell 1",true,"3 wait");
+  else if (keys_[3].w) button(4,"Sell",true);
+  else {
+    int x = keys_[2].w ? 306 : 240;
+    pill(x,393,136,58,rgb(0xdde1ca));
+    text("Too high",x,393,INK,FONT22);
+  }
+}
+void Game::drawLine() {
+  Quote q = orders();
+  drawVisitors(q);
+  if (pouring_) drawServing(q);
+  else if (s_.daily.stage == Stage::Taste) drawTaste(q);
+  else drawChoices(q);
+}
+
+void Game::drawCartBill() {
+  const Daily& d = s_.daily;
+  const Order& o = d.last;
+  Quote q = orders();
+  panel(Number(q.sold == 1 ? "%d cup sold" : "%d cups sold",q.sold));
+  for (int i = 0; i < q.sold; ++i) drink(170+(2*i+1-q.sold)*23,160,o.sweet);
+  purse(281,161,d.cash);
+  sum(213,q.sold,o.price,o.sweet);
+  pill(240,324,306,54,PAPER[0]);
+  char total[40];
+  if (q.cost) {
+    sum(266,q.sold,q.cost,o.sweet,true);
+    snprintf(total,sizeof total,"%s %d - %d = %d",q.net < 0 ? "Lost" : "Kept",q.got,q.sold*q.cost,q.net);
+  } else {
+    lemonIcon(154,266);
+    snprintf(total,sizeof total,"%d - %d = %d",o.lemons,q.sold,d.lemons);
+    text(total,265,266);
+    snprintf(total,sizeof total,"Now %d + %d = %d",int(o.cash),q.got,int(d.cash));
+  }
+  text(total,223,324,q.net < 0 ? RED : GREEN,FONT22);
+  coin(358,323,15);
+  button(1,"What if?");
+  button(2,hasRest(d) ? "Set price" : closed(d) ? "Finish" : "Next",true,hasRest(d) ? "3 waiting" : nullptr);
+}
+void Game::drawCart() {
+  const Stage stage = s_.daily.stage;
+  if (comparing_ || pouring_ || stage == Stage::Line || stage == Stage::Taste) drawLine();
+  else if (stage == Stage::Receipt) drawCartBill();
+  else if (stage == Stage::Shop) drawMarket();
+  else if (stage == Stage::Stand) drawStand();
+  else drawIntro();
+  const bool back = comparing_ || stage == Stage::Mix || stage == Stage::Shop ||
+                    stage == Stage::Line || stage == Stage::Taste || stage == Stage::Receipt;
+  ui::sign565(back,down_ == -1);
+}
+
 void Game::draw() {
   switch (page_) {
-    case Page::How: how(); break;
+    case Page::Cart: drawCart(); return;
+    case Page::How: how(startCart()); break;
     case Page::Home: drawHome(); break;
     case Page::Map: drawMap(); break;
     case Page::Price: case Page::Pour: case Page::Extra: drawCrowd(); break;
@@ -414,7 +749,7 @@ void Game::draw() {
   ui::sign565(page_ != Page::Home && page_ != Page::How,down_ == -1);
 }
 void Game::render() {
-  const uint32_t phase = pouring_ ? pourMs() + 1 : 0;
+  const uint32_t phase = page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 : 0;
   frames_.render(nullptr,0,(phase << 10) | (counts_ << 4) | (down_+1),[this]{ draw(); });
 }
 }  // namespace lemon

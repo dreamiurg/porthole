@@ -8,6 +8,24 @@ ui-check lemon_how
 snap lemon_how
 tap 80 132
 wait 620
+tap 80 132
+wait 620
+tap 80 132
+wait 620
+tap 80 124
+wait 620
+tap 80 132
+wait 620
+tap 125 89
+wait 620
+tap 35 89
+wait 620
+tap 80 132
+wait 3140
+tap 104 131
+wait 620
+tap 104 131
+wait 620
 expect-screen lemon_home
 ui-check lemon_home
 snap lemon_home

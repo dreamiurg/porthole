@@ -9,7 +9,7 @@
 namespace lemon {
 enum class Page : uint8_t {
   Home, Price, Pour, Extra, Sign, Till, Story, How, Map, Why, Build, Menu,
-  Gear, Preview, Berries, Crate, Paint, Square, Move
+  Gear, Preview, Berries, Crate, Paint, Square, Move, Cart
 };
 struct Key { int x, y, w, h = 24; };  // centre, logical pixels
 using Keys = std::array<Key,4>;
@@ -41,6 +41,9 @@ class Game final : public App {
   void backOne();
   void act(int choice);
   void countCoins(const Input& in);
+  void choose(const Input& in);
+  void resumeGame();
+  bool startCart() const;
   bool readers() const { return page_ == Page::Extra && s_.place == Place::Park; }
   int guestX(int i, int n) const;
   void buy(int i);
@@ -75,6 +78,43 @@ class Game final : public App {
   bool shop() const { return s_.gear != Gear::None; }
   bool canStock() const { return s_.cash >= 2 && s_.berries <= 4; }
   Page menu() const { return shop() ? Page::Menu : Page::Build; }
+
+  void openCart();
+  void cartPage(Stage stage);
+  void cartBack();
+  void cartAction(int i);
+  void lesson(int i);
+  void standAction(int i);
+  void priceAction(int i);
+  void orderAction(int i);
+  void compare();
+  void prepareCart();
+  void refreshCart();
+  const char* cartScreen() const;
+  Keys cartKeys() const;
+  Keys standKeys() const;
+  Keys priceKeys() const;
+  Quote orders() const;
+  int price() const { return comparing_ ? tryPrice_ : s_.daily.price; }
+  bool sweet() const { return comparing_ ? trySweet_ : s_.daily.sweet; }
+  void drawCart();
+  void drawStand();
+  void drawMarket();
+  void drawIntro();
+  void drawMouse();
+  void drawDay();
+  void drawLine();
+  void drawCartBill();
+  void drawVisitors(const Quote& q);
+  void drawServing(const Quote& q);
+  void drawTaste(const Quote& q);
+  void stepper(int y);
+  void drawChoices(const Quote& q);
+  void sugarKey(int i, bool added);
+  uint32_t cartFrame() const;
+  uint32_t today_ = 0, movedAt_ = 0;
+  int oldMask_ = 0, tryPrice_ = 0;
+  bool comparing_ = false, trySweet_ = false;
 
   Save s_{};
   Teach* teach_ = nullptr;

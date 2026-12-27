@@ -226,6 +226,8 @@ Bytes fromHeader(const char* ns) {
   if (!strcmp(ns, "racing")) return sealed(racing::Save{}, racing::seal);
   if (!strcmp(ns, lemon::STORE)) {   // a settled receipt with berries and a paid sign
     lemon::Save s{.cash = 6, .gear = lemon::Gear::Press, .berries = 2, .special = 1, .step = lemon::Step::Sign};
+    s.daily.active = 0;
+    s.daily.town = 1;
     assert(lemon::settle(s, true));
     return sealed(s, lemon::seal);
   }
