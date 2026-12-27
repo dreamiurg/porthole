@@ -383,7 +383,7 @@ bool Album::fill(Plan& p, Card card) {
   if (p.late && card != Card::Paint) p.dropExtra();   // text and buttons before the picture alone
   return unpack(p, p.count);
 }
-bool Album::readCard(Card card, bool preview) {
+bool Album::readCard(Card card, bool preview, bool scenic) {
   damaged_ = late_ = false;
   ground::forget();
   if (!openPack()) return false;
@@ -391,7 +391,7 @@ bool Album::readCard(Card card, bool preview) {
   Pixels art = sameArt(e) ? std::move(page_.extra) : nullptr;
   Plan p;
   if (!begin(p, e)) return false;
-  const Layer extra = layer(card, e, preview);
+  const Layer extra = scenic ? Layer{true, nullptr, 0} : layer(card, e, preview);
   if (!extra.shown || art) {
     p.dropExtra();
     if (extra.shown) p.page.extra = std::move(art);
@@ -407,13 +407,13 @@ bool Album::readCard(Card card, bool preview) {
   current_ = &e;
   return true;
 }
-bool Album::load(Card card, bool preview) {
+bool Album::load(Card card, bool preview, bool scenic) {
   if (!svc_ || card >= Card::Count) { close(); return false; }
-  bool ok = readCard(card, preview);
+  bool ok = readCard(card, preview, scenic);
   if (!ok && damaged_ && file_ && !manual_) {
     suspend();
     manual_ = true;
-    ok = readCard(card, preview);
+    ok = readCard(card, preview, scenic);
   }
   if (late_ && !damaged_) return ok;
   if (ok) { requested_ = false; return true; }

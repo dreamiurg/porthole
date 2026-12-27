@@ -5,6 +5,22 @@ Island is game 21 on the launcher. The board and native simulator share the same
 independently. Unless noted, paths and commands here start in
 [the game directory](../../games/one-more-night/).
 
+## Free exploration
+
+The board, host simulator and WebAssembly emulator share Explore. The
+standalone JavaScript story below remains the source of the printed pages.
+The six stops borrow the clean illustration layer without consuming a story
+preview. No pack layout or download changes. The first three clues show a
+detail. The next two start with a riddle. A hint or two misses frame the
+answer. Each location offers a six-piece postcard in any order. A solved
+card changes the next shuffle. Bonus crops advance with the player, even
+offline. No calendar, streak or expiry.
+
+Save v3 adds a passport before the checksum. Each stop keeps the photo
+and puzzle counts and the current permutation. Both previous formats open
+with an empty passport. Back returns to the page that opened the excursion.
+Relaunching resumes the story. See the [playtest](free-play/README.md).
+
 ## The browser game
 
 Open `index.html` or build a single offline file with

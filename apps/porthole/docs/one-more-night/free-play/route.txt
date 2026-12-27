@@ -1,0 +1,66 @@
+sys telemetry
+profile Lark 7
+app island
+wait 1100
+tap 80 68
+wait 550
+tap 52 122
+wait 550
+tap 80 59
+wait 550
+tap 78 67
+wait 550
+tap 55 129
+wait 550
+tap 105 56
+wait 550
+tap 104 129
+wait 550
+tap 44 62
+tap 80 98
+tap 80 133
+wait 550
+tap 80 133
+wait 550
+tap 44 62
+tap 44 98
+tap 44 62
+tap 80 62
+tap 44 62
+tap 116 62
+tap 44 62
+tap 116 98
+wait 550
+tap 104 129
+wait 550
+tap 33 31
+wait 550
+tap 33 31
+wait 550
+tap 33 31
+wait 550
+tap 107 122
+wait 550
+tap 80 122
+wait 550
+tap 39 82
+wait 550
+tap 55 129
+wait 550
+tap 33 31
+wait 550
+tap 33 31
+wait 550
+tap 130 41
+wait 550
+tap 49 58
+wait 550
+tap 33 31
+wait 550
+tap 33 31
+wait 550
+tap 29 41
+wait 550
+tap 130 45
+wait 550
+batches

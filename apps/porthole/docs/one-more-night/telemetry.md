@@ -12,6 +12,16 @@ resumptions before aggregating. Include short runs. Report evidence, a
 plausible alternative and the smallest test that could settle it. Never
 assign a score to a player.
 
+In `explore` mode, `world.0` leads to `places.0` (Portugal), `places.1`
+(Iceland) or `passport.0`. At a stop the goal identifies the illustration
+(`terrace`, `alfama`, `horta`, `akureyri`, `falls`, `husavik`).
+`hunt.0` to `found.0` is a successful find. `repair.0` to `fixed.0` is a
+completed postcard. `peek.0` is its reference. Marks count photos at the
+destination, capped at five, and read zero on the globe and lists. Compare
+only within the same stop. A sixth find counts as another solved visit.
+A passport visit alone does not prove a return to play. Look for a later
+hunt or puzzle there and separate a glance from a solve.
+
 The shell owns open, close, screen duration and heartbeats. The chapter
 uses two personal-level events through [TripStats](../../games/one-more-night/trip_stats.h).
 They share a per-launch positive 31-bit `run` and a consecutive `step`.
@@ -21,10 +31,10 @@ ordinal numbers. A run does not survive a restart. It identifies no person.
 | Record | Meaning |
 | --- | --- |
 | `island_visit` | Revision `rev=1`. Step 0 and `via=open` identify the initial view and existing progress. Later steps summarize the view being left. |
-| `scene`, `goal`, `mode` | Source scene and page, current journal lead and play mode. `new` starts at the cover, `resume` restores a save, `replay` leaves the saved trip untouched. |
-| `to`, `via`, `marks` | Destination and transition, with the **resulting** number of journal stamps (0–5). Earning the boat and balcony photographs gives one shared stamp. Both have distinct goals. |
+| `scene`, `goal`, `mode` | Source scene and page, current journal lead and play mode. `new` starts at the cover, `resume` restores a save, `replay` leaves the saved trip untouched, and `explore` tracks a side trip. |
+| `to`, `via`, `marks` | Destination and transition, with the **resulting** number of journal stamps or Explore photos (0–5). Earning the boat and balcony photographs gives one shared stamp. Both have distinct goals. |
 | `secs`, `miss`, `hints` | Whole elapsed seconds, background or unsupported map touches, and pulses showing available objects. A stroke that colors no new patch also counts as a miss. A touch can count as both a miss and a pulse. Never add the two. Time includes reading, pictures, idle time and automated test delays. |
-| `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early preview dismissals in Portugal and deliberate full-picture opens in Iceland. |
+| `island_actions` | Optional companion to a visit at the same step, emitted only for nonzero activity. `turns`, `swaps`, `cancel` count tile moves and dropped or canceled tile drags. `spins` counts globe drags or arrow steps. `inspect` counts named countries or photo clues inspected. `retries` counts unsuccessful shutters or location answers. `paint` counts newly colored sections. `reveal` counts early preview dismissals in Portugal, deliberate full-picture opens in Iceland and postcard peeks in Explore. |
 
 Iceland uses scene IDs such as `ntart.0` and `nend.0`, with goals `iceland`,
 `falls` and `passengers`. Puzzle moves stay within a visit. Compare marks within

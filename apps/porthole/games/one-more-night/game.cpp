@@ -52,6 +52,7 @@ static bool interactive(Card c) {
 }
 
 const char* Game::screenName() const {
+  if (!failed_ && free_.page) return free_.view(save_.passport).scene;
   if (!failed_) return labels_[label_];
   if (media_.busy() || album_.late()) return "card.1";
   switch (media_.state) {
@@ -63,6 +64,7 @@ const char* Game::screenName() const {
   }
 }
 View Game::view() const {
+  if (!failed_ && free_.page) return free_.view(save_.passport);
   if (save_.north.active) {
     constexpr const char* goals[] = {"iceland", "falls", "passengers"};
     return {screenName(), goals[save_.north.act()], mode_, save_.north.marks()};
@@ -75,6 +77,7 @@ void Game::debugPrint() {
 void Game::load(bool forward) {
   pressed_ = aim_ = K::None;
   if (!album_.late()) asked_ = ms_;
+  if (free_.page) return loadExplore();
   if (save_.north.active) return loadNorth(forward);
   forward_ = forward;
   const Position& p = t().at;
@@ -110,6 +113,9 @@ void Game::enter(const AppEnter& e) {
   album_.bind(e.svc);
   ms_ = e.ms;
   save_ = fresh;
+  free_ = {};
+  news_ = e.news;
+  entryDown_ = false;
   mode_ = "new";
   teach_ = e.teach;
   replay_ = home_ = dirty_ = urgent_ = block_ = false;
@@ -119,9 +125,11 @@ void Game::enter(const AppEnter& e) {
     if (e.all[i].id != e.who->id) continue;
     const auto& slot = e.saves[i];
     os::save::Head head;
-    if (!os::save::mine(slot.data, slot.len, MAGIC, 2, &head)) break;
-    if (slot.len != (head.version == 1 ? SAVE_V1_SIZE : sizeof save_)) break;
+    if (!os::save::mine(slot.data, slot.len, MAGIC, 3, &head)) break;
+    constexpr size_t lengths[] = {0, SAVE_V1_SIZE, SAVE_V2_SIZE, sizeof(Save)};
+    if (slot.len != lengths[head.version]) break;
     memcpy(static_cast<void*>(&save_), slot.data, slot.len - sizeof save_.crc);
+    save_.passport.repair();
     if (!save_.north.valid()) save_.north = {};
     if (save_.trip.valid()) mode_ = "resume";
     else save_ = fresh;
@@ -360,9 +368,68 @@ void Game::play(const Input& in) {
 }
 // A finger from before the page came cannot press what it did not see.
 void Game::hold(const Input& in) { block_ = !failed_ && in.down; }
+void Game::drawEntry() const {
+  if (int y = Explore::entry(card_)) Explore::button(y,entryDown_,news_ && news_->isNew("explore"));
+}
+bool Game::exploreTap(const Input& in) {
+  if (free_.page) { excursion(in); return true; }
+  entryDown_ = false;
+  const int y = Explore::entry(card_);
+  if (!y || (!in.down && !in.released)) return false;
+  auto inside = [y](int x, int row) { return abs(x*3+1-240)<89 && abs(row*3+1-y)<34; };
+  if (!inside(in.downX,in.downY)) return false;
+  if (!inside(in.x,in.y) || repeated(in,K::None)) return true;
+  entryDown_ = in.down;
+  if (in.released) {
+    if (news_) news_->seen("explore");
+    remember(in,K::None,NEW_PAGE);
+    free_.page = Explore::WORLD;
+    load(false);
+    stats_.show(ms_,view(),"choose");
+  }
+  return true;
+}
+void Game::loadExplore() {
+  opened_ = ms_;
+  if (free_.page == Explore::WORLD) {
+    album_.anticipate(C::Count);
+    failed_ = !globe_.explore(svc_);
+  } else {
+    globe_.close();
+    // The clean art is the puzzle. Don't let a browser tap through missing strips.
+    failed_ = !album_.load(free_.art(),false,true) || album_.late() || !album_.extra();
+  }
+  if (failed_) media_ = album_.status();
+}
+void Game::excursion(const Input& in) {
+  const auto from = free_.page;
+  const bool hadArt = free_.scenic();
+  if (in.pressed && repeated(in,K::None)) { block_ = true; return; }
+  bool back;
+  if (from == Explore::WORLD) {
+    auto result = globe_.update(in,ms_);
+    back = result == Globe::BACK;
+    free_.world(result,stats_);
+  } else {
+    auto move = free_.input(in,save_.passport,stats_,ms_);
+    if (move == Explore::WRITE) dirty_ = true;
+    back = move == Explore::RETURN;
+  }
+  if (free_.page == from) return;
+  remember(in,K::None,NEW_PAGE);
+  bool solved = free_.page == Explore::FOUND || free_.page == Explore::FIXED;
+  if (solved) urgent_ = true;
+  if (free_.page <= Explore::WORLD || (free_.scenic() && !hadArt)) load(false);
+  stats_.show(ms_,view(),solved ? "solved" : back ? "back" : "choose");
+}
+
 void Game::retry(const Input& in) {
   if (home_ || ui::home(in)) { home_ = true; return; }
-  if (album_.late()) { load(forward_); return hold(in); }
+  if (album_.late()) {
+    load(forward_);
+    if (free_.page && !failed_) stats_.show(ms_,view(),"download");
+    return hold(in);
+  }
   const auto& r = retryButton.box;
   if (!media_.busy() && in.tapIn(r.x, r.y, r.w, r.h)) {
     stats_.note(Action::Retry);
@@ -378,7 +445,9 @@ void Game::retry(const Input& in) {
     if (!failed_ || media_.state != Media::Card) stats_.show(ms_, view(), "insert");
     return;
   }
-  if (!media_.busy()) return;
+  if (media_.busy()) pollPack(in);
+}
+void Game::pollPack(const Input& in) {
   album_.poll();
   media_ = album_.status();
   if (media_.busy()) return;
@@ -404,9 +473,13 @@ void Game::update(uint32_t, uint32_t ms, const Input& in) {
     const bool unseen = blank();
     if (!fill() || unseen) return hold(in);
   }
+  if (exploreTap(in)) return;
   if (!in.down && !in.released && !globe_.gliding()) album_.prefetch();   // nothing holds up the glide
   const Input touch = lift(in, lit);
   if (save_.north.active) return northInput(touch);
+  portugalInput(in,touch);
+}
+void Game::portugalInput(const Input& in,const Input& touch) {
   if (preview_ && ms_ - opened_ >= 1250) preview_ = false;
   if (preview_) {
     if (in.pressed || in.tap) {
@@ -493,7 +566,15 @@ void Game::drawCard() const {
 void Game::render() {
   if (failed_) return drawCard();
   if (blank()) return gfx565::clear(Album::BLANK);
-  if (save_.north.active) return drawNorth();
+  if (free_.page) {
+    if (free_.page != Explore::WORLD) return free_.draw(save_.passport,album_.extra(),ms_);
+    ground::show(nullptr);
+    return globe_.draw(ms_);
+  }
+  if (save_.north.active) { drawNorth(); return drawEntry(); }
+  drawPortugal();
+}
+void Game::drawPortugal() const {
   if (!preview_ && card_ == C::Globe && globe_.isOpen()) {   // it covers the picture, and its buttons sink
     ground::show(nullptr);
     return globe_.draw(ms_);
@@ -504,6 +585,7 @@ void Game::render() {
   if (pressed_ != K::None) album_.highlight(pressed_);
   else if (ms_ - hint_ < 940) album_.highlight();
   if (card_ >= C::Atlantic0 && card_ <= C::Atlantic3) plane(ms_ - opened_);
+  drawEntry();
   if (interactive(card_)) puzzles_.draw(t().progress, album_.base(), ms_, album_.extra());
 }
 }  // namespace island

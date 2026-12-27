@@ -62,6 +62,7 @@ struct Pack {
     base.fill(compress(std::vector<uint16_t>(480 * 48, 0x1000)));
     extra.fill(compress(std::vector<uint16_t>(480 * 48, 0x2345)));
     index.fill({base, compress(taps), {}, {}});
+    for (auto c : {C::Cafe,C::N_cap,C::N_harbour}) index[int(c)].extra = extra;
     index[int(C::Hello)].extra = index[int(C::Compare)].extra = extra;
     for (auto c : {C::N_tart, C::N_country, C::N_other, C::N_clock, C::N_dad}) index[int(c)].extra = extra;
     index[int(C::Paint)].extra[0] = compress(std::vector<uint16_t>(276 * 113, 0x7777));
@@ -693,7 +694,7 @@ struct Console {
     const void* data;
     size_t len;
     CHECK(game.takeSave(&data, &len, true));
-    CHECK(len == sizeof(Save) && os::save::mine(data, len, MAGIC, 2));
+    CHECK(len == sizeof(Save) && os::save::mine(data, len, MAGIC, 3));
     Save out;
     memcpy(&out, data, len);
     CHECK(out.trip.valid() && out.north.valid());
@@ -1301,7 +1302,7 @@ void migration() {
   c.open(v1, false, sizeof v1);
   c.path({Cmd::Menu, Cmd::Iceland});
   const auto upgraded = c.save();
-  CHECK(upgraded.head.version == 2 && upgraded.trip.card() == C::Favor);
+  CHECK(upgraded.head.version == 3 && upgraded.trip.card() == C::Favor);
   CHECK(upgraded.north.active && !upgraded.north.solved && upgraded.north.card(false) == C::N_tart);
   c.game.leave();
 
@@ -1901,8 +1902,97 @@ void telemetryModes() {
 }
 }  // namespace
 
-int main() {
-  gfx565::target(panel);
+void freeTrip() {
+  Console c;
+  // The last two-chapter format, before the passport. Fixed bytes, including a partly turned road.
+  uint8_t old[208]{};
+  old[8] = old[9] = 3;   // Lisbon
+  old[134] = 1;          // Ines's letter
+  const uint8_t tiles[] = {3, 2, 0, 1, 3, 1, 2, 0};
+  memcpy(old + 136, tiles, sizeof tiles);
+  old[146] = 18;         // Boat
+  old[148] = 63;         // Six Iceland puzzles solved
+  old[152] = 9;          // Duck trail
+  old[174] = 1;          // One road bend left
+  old[176] = 1;          // Iceland active
+  old[177] = old[178] = 23; // At the road
+  os::save::seal(old, sizeof old, 0x49534c31, 2);
+  c.open(old,false,sizeof old);
+  c.press(Cmd::Menu);
+  c.tap(80,27);
+  CHECK(!strcmp(c.game.screenName(),"world.0"));
+  c.tap(52,122);
+  c.tap(80,59);
+  CHECK(!strcmp(c.game.screenName(),"hunt.0"));
+  c.tap(60,65);
+  c.tap(54,129);
+  c.tap(105,56);
+  CHECK(!strcmp(c.game.screenName(),"found.0"));
+  c.tap(104,128);
+  c.drag(44,62,80,98);
+  c.tap(80,133);
+  CHECK(!strcmp(c.game.screenName(),"peek.0"));
+  auto mid = c.save();
+  CHECK(mid.passport.stops[0].photos == 1 && mid.passport.stops[0].puzzle.tiles[0] == 3);
+  CHECK(mid.north.card(false) == C::N_road && mid.trip.at.scene == S::Lisbon);
+  CHECK(mid.north.maps.turns == 1 && mid.north.solved == 63 && mid.trip.has(Trip::LETTER));
+  c.open(&mid);
+  c.press(Cmd::Menu);
+  c.tap(80,27);
+  c.tap(131,41);
+  c.tap(49,58);
+  c.tap(104,128);
+  for (int cell : {3,1,2,5}) {
+    c.tap(44,62);
+    c.tap(44+cell%3*36,62+cell/3*36);
+  }
+  CHECK(!strcmp(c.game.screenName(),"fixed.0"));
+  CHECK(c.save().passport.stops[0].cards == 1);
+  c.tap(33,31);
+  CHECK(!strcmp(c.game.screenName(),"passport.0"));
+  c.tap(33,31);
+  c.tap(29,41);
+  CHECK(!strcmp(c.game.screenName(),"nmenu.0"));
+  c.press(Cmd::Back);
+  CHECK(!strcmp(c.game.screenName(),"nroad.0"));
+  c.game.leave();
+}
+
+void freePhotos() {
+  Console c;
+  c.open();
+  c.tap(80,68);
+  c.tap(108,122);
+  c.tap(80,122);
+  for (auto [x,y] : {std::pair{39,82},{123,56},{60,51},{93,17},{23,59}}) {
+    c.tap(55,129);
+    c.tap(x,y);
+    CHECK(!strcmp(c.game.screenName(),"found.0"));
+    c.tap(55,129);
+  }
+  auto s = c.save();
+  CHECK(s.passport.stops[5].photos == 5 && s.trip.card() == C::Cover);
+  s.passport.stops[0].photos = 255;
+  s.passport.stops[5].puzzle.tiles[0] = 99;
+  seal(s);
+  c.open(&s);
+  c.tap(80,68);
+  c.tap(108,122);
+  c.tap(80,59);
+  c.tap(46,37); // Edge of the heart light, outside Back.
+  auto next = c.save();
+  CHECK(next.passport.stops[3].photos == 1 && next.passport.stops[5].puzzle.valid());
+  c.tap(33,31);
+  c.tap(33,31);
+  c.tap(52,122);
+  c.tap(80,59);
+  c.tap(39,53); // Lisbon's first bonus close-up comes around again when the counter wraps.
+  CHECK(!strcmp(c.game.screenName(),"found.0"));
+  CHECK(c.save().passport.stops[0].photos == 6);
+  c.game.leave();
+}
+
+void mediaTests() {
   blankCard();
   compactPages();
   badCompact();
@@ -1923,6 +2013,11 @@ int main() {
   latePlay();
   wholeFallback();
   lateIceland();
+}
+
+int main() {
+  gfx565::target(panel);
+  mediaTests();
   Pack pack;
   pack.photoButton();
   offlineFallback(pack);
@@ -1931,6 +2026,8 @@ int main() {
   packServices();
   restore();
   migration();
+  freeTrip();
+  freePhotos();
   northProgress();
   northPrediction();
   northCardSwap(pack);
