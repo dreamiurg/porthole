@@ -19,7 +19,7 @@ make check                                 # lint + fast tests for every app
   commits made directly on `main`.
 - The pre-commit hook runs formatters, secret scanning, SAST and the changed
   app's `make check`. The pre-push hook runs every
-  static pre-commit hook again on every file (CI's static job) and the complexity gate.
+  static pre-commit hook except gitleaks again on every file (CI's static job) and the complexity gate.
   CI runs the rest on the PR: the changed app's `make ci` (playtests and coverage), its firmware build,
   `make same`, which compares the PR with its base, and the checks of the PR's own text.
   If a hook fails, fix the cause rather than skipping the hook.

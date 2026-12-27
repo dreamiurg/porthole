@@ -151,8 +151,8 @@ repos:
         pass_filenames: false
         files: ^apps/porthole/
 
-      # Pre-push: the quick checks. The test suite and the firmware build run on the PR (.github/workflows/ci.yml), where
-      # Required Checks holds the merge until they pass.
+      # Pre-push: the quick checks. The full suite (sanitizers, playtests, coverage) and the firmware build run on the PR
+      # (.github/workflows/ci.yml), where Required Checks holds the merge until they pass.
       # CI's static job: every pre-commit hook on every file, not just the files you changed. A file that
       # arrived from another branch is part of the PR too.
       - id: static-all-files

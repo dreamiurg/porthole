@@ -13,7 +13,7 @@ looks at it again on the way, so the checks happen here.
    not. `/simplify` is optional, before the review. Green CI is not a review.
 2. **Play.** If a player can notice the change, use the `playtest` skill on the final build. A later edit to that flow
    means playing it again. Changes to docs or code that no player can notice skip this.
-3. **Check.** `make check`; the commit hook runs it. The full suite and the firmware build run on the PR, so read their
+3. **Check.** `make check`; the commit hook runs it for the app you touched. The full suite and the firmware build run on the PR, so read their
    result there. If CI catches what a hook should have (formatting, lint, `make check`, function size), fix the hook.
 4. **Shoot the screens** that are new or changed, with the `tour` skill:
    ```bash

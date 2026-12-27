@@ -64,7 +64,7 @@ strip mixes pixel art with full-resolution screens. Re-shoot them when the scree
 1. In `.github/workflows/ci.yml`, add the app's two change-detection lines to
    the `changes` job (app and firmware paths), a job for the app copied from an
    existing one, and the job to `needs:` of `Required Checks`.
-2. Add `<app>-check`, `<app>-ci` and `<app>-firmware` hooks to
+2. Add an `<app>-check` hook to
    `.pre-commit-config.yaml`, copied from an existing app.
 3. Releases need no wiring: `tools/release.py` finds every `apps/*/Makefile`.
    The app's first `feat:` or `fix:` after merge releases `<app>-v0.1.0`.
