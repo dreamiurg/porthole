@@ -74,7 +74,7 @@ the earlier failures. Its later route diverges as quick taps start working.
   second pair's budgets in advance. #3 024–028 saw [readers at a real table](park.png). 033–037 predicted
   the ferry pair's budgets correctly. The press and both upgrades worked in #1 069–090.
 - **Minor, controls.** #1 024–025 and 094–098 missed rapid edits. Engineering kept the fresh-press guard for page
-  changes and stopped rearming it for each preview. Four changes at 380 ms worked in #2 068–072. #3 004–006
+  changes and stopped rearming it for each preview. Four successive changes with `wait 380` worked in #2 068–072. #3 004–006
   canceled a preview and 051–052 saved two tint changes. A press too soon after navigation still needs a retry
   (#2 012–014, 058–059 and #3 014–016). Keep this protection against accidental purchases and skipped results.
   A slide, hold, double tap and press carried into the till caused no extra charge or navigation (#2 025–030).
@@ -85,6 +85,24 @@ the earlier failures. Its later route diverges as quick taps start working.
   the explicit question. In #4 039–042 the player explained three cups earning six versus [four earning
   five](why.png), returned with 13 coins and left for the launcher. Table, fruit and coins survived reentry
   in #3 041–045. #2 073–075 also kept the counter decoration.
+
+## Gestures and interruptions
+
+| Starting point | Action | Expected and observed | Evidence |
+| --- | --- | --- | --- |
+| Ready to pour | Hold then slide away | Cancel without charging | #2 025–026 |
+| Ready to pour | Double tap | One sale, stay at till | #2 027 |
+| Mid-pour | Hold through result | No accidental Done | #2 028–030 |
+| Second pair | Back and try a lower price | Can still serve four | #2 047–051 |
+| Sign preview | Off-centre edits, Back | Discard draft | #3 004–006 |
+| Decorated shop | Home and reopen | Keep sign and wallet | #2 073–075 |
+| Stocked shop | Leave and resume | Keep table, cash and stock | #3 041–045 |
+| Mid-sale | Forced rest and profile switch | No duplicate profit | Automated `test_lemon_ui` only |
+| Saved shop | Process restart or power cut | Untested in independent play | Automated save and chaos checks only |
+
+For the final packaging check the art tool was renamed to avoid a Python module collision. Only comments changed in
+its generated includes. The rebuilt host binary in [the manifest](frames.json) reproduced all BMPs from the
+#2–4 final-build replays and the three tours byte for byte.
 
 ## Independent creative checks
 
