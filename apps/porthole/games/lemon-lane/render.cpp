@@ -148,21 +148,24 @@ void priceButton(const Key& k, bool down, int price) {
 
 void Game::drawCrowd() {
   const Crowd c = crowd(stand(s_));
-  const Bill b = sale(stand(s_),false);
-  const bool extra = page_ == Page::Extra, pricing = page_ == Page::Price;
-  const int n = extra ? 2 : c.n, num = extra ? b.more : b.count - b.more;
   picture_.draw();
-  if (pricing) tag("Price? Cup costs 1",101,FONT22);
-  else if (extra) tag(s_.place == Place::Park ? "Table for 2" : "Ferry stop",99);
-  else if (b.used) tag(Number("Plain %d   Berry 4",s_.price),99,FONT22);
-  else tag(Number("%d per cup",s_.price),99);
-  drawOrders(n, extra ? c.extra : c.front, num);
-  if (pricing) {
+  if (page_ == Page::Price) {
+    tag("Price? Cup costs 1",101,FONT22);
+    drawOrders(c.n,c.front,0);
     if (c.more) tag(Number(s_.place == Place::Park ? "Table guests have %d and %d" : "Ferry guests have %d and %d",
                            c.extra[0], c.extra[1]),320,FONT22);
     priceButton(keys_[0],down_ == 1,2);
     priceButton(keys_[1],down_ == 2,3);
-  } else if (pouring_) {
+    return;
+  }
+  const Bill b = sale(stand(s_),false);
+  const bool extra = page_ == Page::Extra;
+  const int num = extra ? b.more : b.count - b.more;
+  if (extra) tag(s_.place == Place::Park ? "Table for 2" : "Ferry stop",99);
+  else if (b.used) tag(Number("Plain %d   Berry 4",s_.price),99,FONT22);
+  else tag(Number("%d per cup",s_.price),99);
+  drawOrders(extra ? 2 : c.n, extra ? c.extra : c.front, num);
+  if (pouring_) {
     const int fruit = extra ? 0 : b.used;
     tag(Number("Costs %d   Keep %d",num+fruit,(num-fruit)*(s_.price-1)+2*fruit),394,FONT22);
   } else {
@@ -178,7 +181,7 @@ void Game::drawOrders(int n, const int* budgets, int num) {
     const int value = budgets[i];
     const int x = 3 * guestX(i,n);
     budget(x,163,value,counts_ & (1 << i));
-    if (page_ == Page::Price || value < s_.price || served >= num) continue;
+    if (served >= num || value < s_.price) continue;
     ++served;
     cup(readers() ? 182+i*111 : x,readers() ? 292 : 324,value == 4,50,progress);
     if (progress == 100) coin(x,290-(pourMs()-400)/6,17);

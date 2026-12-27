@@ -100,8 +100,8 @@ the earlier failures. Its later route diverges as quick taps start working.
 | Mid-sale | Forced rest and profile switch | No duplicate profit | Automated `test_lemon_ui` only |
 | Saved shop | Process restart or power cut | Untested in independent play | Automated save and chaos checks only |
 
-For the final packaging check the art tool was renamed to avoid a Python module collision. Only comments changed in
-its generated includes. The rebuilt host binary in [the manifest](frames.json) reproduced all BMPs from the
+The final checks renamed the art tool to avoid a Python module collision and simplified crowd drawing to
+skip the sale calculation during price selection. The rebuilt host binary in [the manifest](frames.json) reproduced all BMPs from the
 #2–4 final-build replays and the three tours byte for byte.
 
 ## Independent creative checks
