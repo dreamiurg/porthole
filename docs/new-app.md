@@ -16,10 +16,10 @@ Run from the repository root as `make -C apps/<app> <target>`.
 | `test` | Fast unit or host tests, well under a minute. | `check` |
 | `check` | `lint` + `test`. | pre-commit, when the app's files change |
 | `coverage` | Tests with coverage. Fail below the app's threshold. Write `build/coverage/coverage.xml` (Cobertura) or `build/coverage/lcov.info`. | `ci` |
-| `ci` | Everything CI runs for the app except the firmware build. | pre-push, CI |
+| `ci` | Everything CI runs for the app except the firmware build. | CI |
 | `firmware` | `pio run -e firmware`. | by hand |
 | `flash` | Build and upload; honor an optional `PORT=`. | by hand |
-| `factory` | `pio run -e firmware -t factory`: a merged image to write at `0x0`, plus the separate flash parts. It builds the firmware first. | CI, the pre-push hook, the release workflow |
+| `factory` | `pio run -e firmware -t factory`: a merged image to write at `0x0`, plus the separate flash parts. It builds the firmware first. | CI, the release workflow |
 
 ## PlatformIO
 
@@ -64,7 +64,7 @@ strip mixes pixel art with full-resolution screens. Re-shoot them when the scree
 1. In `.github/workflows/ci.yml`, add the app's two change-detection lines to
    the `changes` job (app and firmware paths), a job for the app copied from an
    existing one, and the job to `needs:` of `Required Checks`.
-2. Add `<app>-check`, `<app>-ci` and `<app>-firmware` hooks to
+2. Add an `<app>-check` hook to
    `.pre-commit-config.yaml`, copied from an existing app.
 3. Releases need no wiring: `tools/release.py` finds every `apps/*/Makefile`.
    The app's first `feat:` or `fix:` after merge releases `<app>-v0.1.0`.

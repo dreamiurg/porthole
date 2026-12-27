@@ -70,7 +70,7 @@ say why this person can understand, control and enjoy it.
 
 ### The report
 
-Whoever sent the player sums up the player's report and the critics' verdicts in one short page in `docs/<game>/`
+Whoever sent the player sums up the player's report and any critics' verdicts in one short page in `docs/<game>/`
 (`docs/` for the shell), linked from the PR: why it is good enough, the revision played (and the executable's hash if it
 had uncommitted edits), the persona and the brief, what was played, the answers above, where this person would stop,
 what went wrong and what became of it, what was not covered, and the exact steps for each finding. If it says a saved

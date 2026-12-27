@@ -22,9 +22,9 @@ Read the app's `AGENTS.md`, the game's own, and its `docs/<game>/design.md`. A c
 behind it. If the feature needs to undo one, say so instead of changing it quietly.
 
 For its pictures use `art`, for its words `content`. If the mechanic or the numbers are still open, use `game-design`
-first. Use [game-review](../game-review/SKILL.md) to challenge the design and review one playable sequence
-before repeating it across more levels. Plan [telemetry](../game-telemetry/SKILL.md) for first-session
-questions where the game knows whether an action succeeded.
+first. For a new game, a new mechanic or a story, use [game-review](../game-review/SKILL.md) to challenge the design and
+review one playable sequence before repeating it across more levels. Plan [telemetry](../game-telemetry/SKILL.md) for
+first-session questions where the game knows whether an action succeeded.
 
 ## 2. Test the rule, then build the screen
 
@@ -57,9 +57,10 @@ For a port or large assets, measure one demanding scene early and the whole buil
 | Changed | Proof |
 | --- | --- |
 | Any rule | `make check` |
-| Anything visible | look at it with the `tour` skill, then `make ci` |
+| Anything visible | look at it with the `tour` skill, then `make check`; the PR runs `make ci` |
 | Radio, saves, clock, sleep, touch or tilt | the matching target in `apps/porthole/docs/platform/testing.md` |
 | Something new for kids to find | an entry with the `kid-news` skill |
-| Play or UI | `playtest` and applicable `game-review` stages, with build and asset identities, findings and retests |
+| Play or UI | `playtest`, with build and asset identities, findings and retests |
+| A new game, a new mechanic or a story | the `game-review` stages too |
 
 Update a brief or design doc only when a decision or a reason changed. Record the reason, not the code. Then use `ship`.

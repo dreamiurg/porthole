@@ -8,12 +8,13 @@ description: This skill should be used when work in this repository is ready to 
 A merged `feat` or `fix` reaches kids' boards by itself, first as a beta and days later as a stable release. Nobody
 looks at it again on the way, so the checks happen here.
 
-1. **Review.** Run `/simplify` and apply it, then `/code-review`. Fix each real finding or say why not. For saves, state
-   changes or layout, also send the diff to the `reviewer` agent, which has not seen the work. Green CI is not a review.
+1. **Review.** One code review of the finished change by an agent that did not write it: the `reviewer` agent for saves,
+   screen flow, time, radio, layout or a large change, `/code-review` for the rest. Fix each real finding or say why
+   not. `/simplify` is optional, before the review. Green CI is not a review.
 2. **Play.** If a player can notice the change, use the `playtest` skill on the final build. A later edit to that flow
    means playing it again. Changes to docs or code that no player can notice skip this.
-3. **Check.** `make ci` for anything a player sees, else `make check`. If CI later catches what a hook missed, fix the
-   hook too.
+3. **Check.** `make check`; the commit hook runs it for the app you touched. The full suite and the firmware build run on the PR, so read their
+   result there. If CI catches what a hook should have (formatting, lint, `make check`, function size), fix the hook.
 4. **Shoot the screens** that are new or changed, with the `tour` skill:
    ```bash
    python3 tools/gallery.py --cols 3 apps/porthole/docs/<feature>/pr.png a.bmp b.bmp c.bmp   # --pixel for pixel art

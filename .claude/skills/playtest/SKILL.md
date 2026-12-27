@@ -14,9 +14,9 @@ screens.
 `apps/porthole/docs/playtesting.md` says who plays, what goes in the brief, how much to play and when it is good enough.
 
 Send the `playtester` agent, not yourself, with the brief described there. Act on what it finds, then have the affected
-flow played again on the final build. Run [game-review](../game-review/SKILL.md) alongside, and keep solution frames and
-the critic's findings away from the player. For browser-only games use their documented entry point and tests. The
-simulator commands below apply to the shared runtime.
+flow played again on the final build. A new game, a new mechanic or a story also goes through
+[game-review](../game-review/SKILL.md); keep solution frames and the critic's findings away from the player. For
+browser-only games use their documented entry point and tests. The simulator commands below apply to the shared runtime.
 
 ### After free play
 

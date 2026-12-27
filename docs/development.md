@@ -10,7 +10,7 @@ git clone https://github.com/dreamiurg/porthole.git
 cd porthole
 pip install -r platform/requirements.txt          # PlatformIO Core and pinned builder deps
 pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # art and font checks, coverage
-make hooks                                        # the CI checks, run on commit and push
+make hooks                                        # the quick checks, run on commit and push
 make check                                        # lint and tests for every app
 ```
 
@@ -51,8 +51,9 @@ What you get:
 - **The same commands for each app:** `make check`, `make ci`, `make firmware APP=...` and
   `make flash APP=...`.
 - **Early checks.** Pre-commit hooks check formatting, secrets, SAST, mypy and the changed app's tests.
-  Pre-push adds the complexity limit, playtests, coverage and the firmware build. CI runs the same checks
-  on each PR, only for the apps it changes, and the full suite on each push to `main`.
+  Pre-push repeats them on every file, without the app's tests and gitleaks, and adds the complexity limit. CI adds playtests,
+  coverage and the firmware build on each PR, only for the apps it changes, and runs the full suite on each push to
+  `main`.
 - **Automatic releases.** Each merged `feat:` or `fix:` ships a beta; see [releases.md](releases.md).
 
 ## Layout

@@ -1,6 +1,6 @@
 ---
 name: game-continuity
-description: Critique what a player can actually infer from a sequence of game screens, sketches or visible actions. Check picture composition, readable controls, cause and effect, staging, narrative and branch continuity for any genre. Use for independent sequence review before and after changes.
+description: Critique what a player can actually infer from a sequence of game screens, sketches or visible actions. Check picture composition, readable controls, cause and effect, staging, narrative and branch continuity for any genre. Use for the independent sequence review of a new game, a new mechanic or a story.
 ---
 
 # Read the game from the player's side

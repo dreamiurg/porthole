@@ -29,8 +29,8 @@ interesting words and puzzles while limiting concurrent errands and facts held a
 revisit needed clues. Check each action verb against the visible controls. If a gesture belongs on the next
 screen, name the action that opens it first.
 
-Use [game-review](../game-review/SKILL.md) on the first playable sequence. A fresh reader should reconstruct
-motives and consequences from that route alone. Skip optional explanations on one pass and check the payoff
+For a story use [game-review](../game-review/SKILL.md) on the first playable sequence. A fresh reader should
+reconstruct motives and consequences from that route alone. Skip optional explanations on one pass and check the payoff
 in pictures.
 
 ## Then

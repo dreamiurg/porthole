@@ -44,7 +44,7 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 | Command | Does |
 | --- | --- |
 | `make check` | Lint and tests, as pre-commit runs them. |
-| `make ci` | Everything CI runs except firmware builds. Run it for anything a player sees. |
+| `make ci` | Everything CI runs except firmware builds. The PR runs it for you; use it here to reproduce a failure. |
 | `make firmware APP=porthole` | Build for the board. |
 | `make complexity` | Function size gate. |
 | `make hooks` | Install the hooks. Do this once per clone. |
@@ -54,18 +54,21 @@ what the code cannot tell you. How-to steps go in a skill, design reasons in `do
 - `main` is protected. Branch, open a PR, squash-merge once **Required Checks** is green.
 - Releases are automatic: a `feat`, `fix`, `perf` or `revert` that touches an app or `platform/` cuts a beta, and a
   beta becomes stable after three days. Never tag firmware by hand.
-- If CI catches what a hook missed, fix the hook too.
+- The hooks do the quick checks; the full suite and the firmware build run on the PR. If CI catches what a hook should
+  have (formatting, lint, `make check`, function size), fix the hook too.
 - Do not add to `whitelizard.txt`. When you touch a function listed there, split it and remove its line.
 
 ### Done means reviewed, played and shown
 
 The `ship` skill has the steps. The gates:
 
-- **Done means reviewed.** `/simplify`, then `/code-review`, every real finding fixed. Green CI is not a review.
-- **Game design and visuals.** Follow the `game-review` skill at the idea, the playable sequence and the final build,
-  with separate critics for the idea and for what players see.
+- **Done means reviewed.** One code review of the finished change, by an agent that did not write it, every real finding
+  fixed. The `reviewer` agent takes saves, screen flow, time, radio, layout and large changes; `/code-review` the rest.
+  `/simplify` is optional. Green CI is not a review.
+- **A new game, a new mechanic or a story** also follows the `game-review` skill at the idea, the playable sequence and
+  the final build, with separate critics for the idea and for what players see. Other changes need no critic.
 - **Done means played.** Any change to gameplay or UI is played on the final build by an independent `playtester`, as
-  its audience would, through visible controls only. Keep first play independent of both critiques. New games and
+  its audience would, through visible controls only. Keep first play independent of any critique. New games and
   major changes require a fresh, source-free first play. Bots, scripts and your own run do not count.
 - **Done means shown.** A PR that adds or visibly changes a screen carries screenshots in its description.
 
