@@ -2,14 +2,15 @@
 
 ## Setup
 
-You need Python 3.11+, Node 22, a C++23 compiler (GCC 11 or Clang 12 and newer, for `-std=c++2b`), and PlatformIO for firmware. Host builds also need zlib
+You need macOS or Linux, Python 3.11+, Node 22, a C++23 compiler (GCC 11 or Clang 12 and newer, for `-std=c++2b`), and PlatformIO for firmware. Host builds also need zlib
 (`zlib1g-dev` on Debian/Ubuntu, included in the macOS SDK).
 
 ```sh
 git clone https://github.com/dreamiurg/porthole.git
 cd porthole
+python3 -m venv .venv && . .venv/bin/activate     # again in each new terminal: . .venv/bin/activate
 pip install -r platform/requirements.txt          # PlatformIO Core and pinned builder deps
-pip install pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # art and font checks, coverage
+pip install pre-commit pillow==13.0.0 fonttools==4.61.1 gcovr==8.8  # hooks, art and font checks, coverage
 make hooks                                        # the quick checks, run on commit and push
 make check                                        # lint and tests for every app
 ```
@@ -31,7 +32,17 @@ make flash APP=porthole PORT=/dev/ttyUSB0
 make monitor
 ```
 
+A board flashed from source stops updating over Wi-Fi. `make -C apps/porthole flash-release` puts the newest beta back
+and keeps the saves; after that the board updates itself again.
+
+## Make a game
+
+A game is one folder in [`apps/porthole/games/`](../apps/porthole/games/), built into the same firmware as the others.
+The steps are in [Add a game](../apps/porthole/AGENTS.md#add-a-game). Play it with `make -C apps/porthole webemu`.
+
 ## Make your own app
+
+You need this only for a separate firmware, not for a game.
 
 Copy the shape of an existing app into `apps/<your-app>/`. An app needs:
 

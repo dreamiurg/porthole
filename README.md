@@ -2,16 +2,24 @@
 
 A round handheld game console built around a Waveshare ESP32-S3 touchscreen board.
 
-[![Beta](https://img.shields.io/github/v/release/dreamiurg/porthole?include_prereleases&filter=porthole-v*&label=beta)](https://github.com/dreamiurg/porthole/releases)
-[![Stable](https://img.shields.io/github/v/release/dreamiurg/porthole?filter=porthole-v*&label=stable)](https://github.com/dreamiurg/porthole/releases/latest)
+[![Beta](https://img.shields.io/github/v/tag/dreamiurg/porthole?filter=porthole-v*&label=beta)](https://github.com/dreamiurg/porthole/releases)
+[![Stable](https://img.shields.io/github/v/release/dreamiurg/porthole?label=stable)](https://github.com/dreamiurg/porthole/releases/latest)
 
 I wrote the firmware and designed a 3D-printable case and two steering wheels. My kids have been playing the games, and it’s been fun building this for them. I wanted to share it here.
 
-You can [play the games in your browser](https://porthole.games/#play). If you’d like to build one, the [hardware guide](https://porthole.games/hardware/) has the parts list and assembly instructions. You can [flash the firmware over USB](https://porthole.games/#install).
+<p align="center"><img src="docs/images/puck.webp" width="420" alt="The board in its 3D-printed case, with its orange pinstripe and the Porthole menu"></p>
+
+## Start here
+
+| You want to | Go to |
+| --- | --- |
+| Try the games now | [Play in your browser](https://porthole.games/#play). Nothing to install. |
+| Build your own | [Hardware guide](https://porthole.games/hardware/): the parts list, print files and assembly steps. |
+| Put the games on a board | [Install over USB](https://porthole.games/#install) from Chrome or Edge on a computer. [Details](docs/install.md) |
+| Run it from source | [Three commands](#run-it-on-your-computer), no board needed. |
+| Make a game or fix something | [Development guide](docs/development.md), then [CONTRIBUTING.md](CONTRIBUTING.md). |
 
 I write about this and other projects on my [blog](https://dreamiurg.net/).
-
-<p align="center"><img src="docs/images/puck.webp" width="420" alt="The board in its 3D-printed case, with its orange pinstripe and the Porthole menu"></p>
 
 ## Games
 
@@ -36,16 +44,36 @@ More about each game: [apps/porthole/README.md](apps/porthole/README.md).
 The firmware is C++ on Arduino and PlatformIO. A host simulator and a browser emulator run the same code on a
 computer, so you can build and test a game without the board.
 
-- **Put it on a board:** plug the board into a computer over USB-C, open
-  [porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.
-  You do this once: after that the board updates itself over Wi-Fi. Details and the manual way:
-  [docs/install.md](docs/install.md).
-- **Build from source:** `make check`, then `make flash APP=porthole`. Setup:
-  [docs/development.md](docs/development.md).
-- **Make your own game:** point Claude Code or Codex at the repo and describe what you want.
-  [AGENTS.md](AGENTS.md) holds the rules it follows, and [docs/new-app.md](docs/new-app.md) the app contract.
+### Run it on your computer
 
-Every merge ships a beta, and a beta becomes stable after three quiet days ([docs/releases.md](docs/releases.md)).
+On macOS or Linux, with `make`, Python 3, a C++ compiler (GCC 11 or Clang 12 and newer) and zlib (`zlib1g-dev` on
+Debian and Ubuntu):
+
+```sh
+git clone --depth 1 https://github.com/dreamiurg/porthole.git
+cd porthole
+make -C apps/porthole webemu
+```
+
+The first build takes about a minute. Then open <http://127.0.0.1:8765>. The mouse is your finger, and a pad under the screen tilts the board. Ctrl+C in the terminal stops it.
+
+### Put it on a board
+
+- **From the browser:** plug the board into a computer over USB-C, open
+  [porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.
+  You do this once: after that, a board on your Wi-Fi updates itself. Details and the manual way:
+  [docs/install.md](docs/install.md).
+- **From source:** `make flash APP=porthole`, after the setup in
+  [docs/development.md](docs/development.md). In the folder from the three commands above, run `git fetch --unshallow`
+  first: flashing needs the full history.
+
+### Make your own game
+
+Point Claude Code or Codex at the repo and describe what you want.
+[AGENTS.md](AGENTS.md) holds the rules it follows, [Add a game](apps/porthole/AGENTS.md#add-a-game) the steps, and
+[apps/porthole/games/](apps/porthole/games/) every game made so far.
+
+Every new feature or fix ships as a beta, and a beta becomes stable after three quiet days ([docs/releases.md](docs/releases.md)).
 
 ## Hardware
 
@@ -54,11 +82,11 @@ a 2.1-inch round 480x480 touchscreen with an ESP32-S3, a motion sensor, a clock,
 About $35 from Waveshare or $45 on [Amazon](https://www.amazon.com/dp/B0DDPQSKJD?tag=dreamiurg-20). Get the flat 2.1-inch
 model; the other sizes and the curved 2.1B are not supported. Specs and pins: [docs/hardware.md](docs/hardware.md).
 
-**The puck case** holds the board and a protected 3.7 V LiPo between three printed pieces. Its blue bezel carries a thin orange ring and `porthole.games` engraved above the side screw opposite the player. The orange lid locks into the wheel with a 40° clockwise turn. The P025 middle plate adds six short battery stops and leaves room at the sides for the lead. Choose a pouch that fits the 36.2 × 57.0 × 10.6 mm pocket and check the polarity of its 1.25 mm plug against the board. The reference cell is the [EEMB 103454 2000 mAh](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20).
+**The case**, called the puck in this repository, holds the board and a protected 3.7 V LiPo between three printed pieces. Its blue bezel carries a thin orange ring and `porthole.games` engraved above the side screw opposite the player. The orange lid locks into the wheel with a 40° clockwise turn. The middle plate has six short battery stops and leaves room at the sides for the lead. Choose a pouch that fits the 36.2 × 57.0 × 10.6 mm pocket and check the polarity of its 1.25 mm plug against the board. The reference cell is the [EEMB 103454 2000 mAh](https://www.amazon.com/dp/B08214DJLJ?tag=dreamiurg-20).
 
 **Case fasteners** are four M2 × 4 mm countersunk board screws, three M2 × 6 mm flat-underside self-tappers for the bezel, and three M3 × 8 mm countersunk lid screws with three M3 brass heat-set inserts (3 mm long, Ø4.50 mm knurl, Ø3.90 mm pilot). Amazon: [heat-set inserts](https://www.amazon.com/dp/B0D5V3TZLB?tag=dreamiurg-20), [self-tapping screw kit](https://www.amazon.com/dp/B0H8CK9QVW?tag=dreamiurg-20), [insert pliers](https://www.amazon.com/dp/B08ZCCCV8V?tag=dreamiurg-20).
 
-[Download the complete case on one H2D plate](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/puck-H2D.3mf) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/) · [Individual print files](hardware/puck/parts/)
+[Download the complete case](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/puck/puck-H2D.3mf), one plate for the Bambu Lab H2D · [Separate files for other printers](hardware/puck/parts/) · [Parts, screws and illustrated assembly](https://porthole.games/hardware/)
 
 ## Accessories
 
@@ -71,7 +99,7 @@ Both steering wheels fit the same Porthole and have `porthole.games` engraved in
 | <img src="docs/images/wheel-kid-p027-mounted.webp" width="380" alt="Kids’ steering wheel in midnight blue and orange, with the puck mounted for Rally"> | <img src="docs/images/wheel-adult-mounted.webp" width="380" alt="Wider adult steering wheel in midnight blue with neon lime grip panels, with the puck mounted for Rally"> |
 | **Plate 1.** Print the kids’ wheel upright in one piece. Remove the brim and tree supports from the grips and socket. | **Plate 2.** Print the adult wheel upright in one piece, like the kids’ wheel, with the grips in a second colour. Remove the brim and tree supports from the grips and socket. |
 
-[Download both wheel sizes in one H2D project](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf) and select the plate for your size. [Wheel print guide and individual models](hardware/steering-wheel/)
+[Download both wheel sizes](https://github.com/dreamiurg/porthole/raw/refs/heads/main/hardware/steering-wheel/wheel-H2D.3mf), one project for the Bambu Lab H2D, and select the plate for your size. [Wheel print guide and individual models](hardware/steering-wheel/)
 
 ### Spool scanner
 

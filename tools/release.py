@@ -125,10 +125,10 @@ def notes(app: str, version: str, intro: str, items: list[tuple[str, str]]) -> s
         "",
         "### Install",
         "",
-        f"Flash `{app}-{version}-factory.bin` at address `0x0` with "
-        "[esptool-js](https://espressif.github.io/esptool-js/) (Chrome or Edge). "
-        "A factory image is a fresh install and clears saved progress; to keep saves, "
-        f"build from source and run `make flash APP={app}`.",
+        "A board that runs Porthole and is on your Wi-Fi updates itself. For a new board, connect it over USB, open "
+        "[porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.",
+        "",
+        f"By hand: write `{app}-{version}-factory.bin` at address `0x0` with [esptool-js](https://espressif.github.io/esptool-js/). This erases the saves on the board.",
     ]
     return "\n".join(lines)
 

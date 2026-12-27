@@ -68,7 +68,5 @@ strip mixes pixel art with full-resolution screens. Re-shoot them when the scree
    `.pre-commit-config.yaml`, copied from an existing app.
 3. Releases need no wiring: `tools/release.py` finds every `apps/*/Makefile`.
    The app's first `feat:` or `fix:` after merge releases `<app>-v0.1.0`.
-4. In the root `README.md`, add a row to the app table and a section under
-   **Apps**: a `### Name` heading, the linked `preview.png`, one paragraph on what
-   it is, one on how it is built, and a "Read more" link plus the one command that
-   runs it without a board.
+4. In the root `README.md`, add a short section for the app: the linked `preview.png`, one
+   paragraph on what it is, a "Read more" link and the one command that runs it without a board.

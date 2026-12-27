@@ -9,10 +9,15 @@ This page has the same steps and the details behind them.
 2. Open [porthole.games](https://porthole.games/#install) in Chrome or Edge and press **Install**.
 3. Pick the board in the list Chrome shows and wait about a minute.
 
+A new board then asks who will play and offers to join your Wi-Fi.
+
 The button writes the newest stable release, or the newest beta if you pick **Beta** above it, with [ESP Web Tools](https://esphome.github.io/esp-web-tools/). The
 website build copies each channel’s checksummed factory image next to the installer, and
 again after every release and promotion, so Stable installs what boards on Stable get and Beta what boards on Beta
 get. A board installed from Beta still updates over Wi-Fi by its own Stable or Beta setting (below).
+
+Installing again from the website keeps the players and saves on the board, and the page offers a backup first. Only
+writing the factory file by hand (below) erases them.
 
 If Chrome does not find the board, try another cable (some only charge) or the other USB-C port. If your board
 has a BOOT button, hold it while you plug in the cable, then press **Install** again.
@@ -68,19 +73,19 @@ Wi-Fi password.
 
 ## Updates over Wi-Fi
 
-You need the USB cable only once. After that, the board updates itself over Wi-Fi.
+You need the USB cable only once. After that, a board on your Wi-Fi updates itself.
 
-![The version on "Who's playing?", the Info screen, the wifi list, an update ready to start, and the "something new" card](updates.png)
+![The players' screen with the gear at the bottom, Settings, the Wi-Fi list, an update ready to start, and the card that says what is new](updates.png)
 
 Once a day, when nobody plays and the screen is dark, the board looks for a new version and downloads it.
 The screen dims by itself after a few minutes. If someone wakes the screen, the download stops. It
 continues the next time the screen is dark. The new version starts the next time someone switches the
-board on, and the kids see a "Porthole has something new!" card. Saves and profiles stay. The board sends
-nothing about the kids.
+board on, and each player sees a card with what is new for them. Saves and profiles stay. The update check sends nothing about
+the players. Everything the board sends is listed in [network.md](network.md).
 
 To give the board your Wi-Fi, use one of these:
 
-- **On the board (easiest).** Open the hidden menu (below) and tap **Wifi**. Pick your network and type
+- **On the board (easiest).** A new board asks during setup. Later, open Settings (below) and tap **Wifi**. Pick your network and type
   its password. The board tries it at once and keeps it only if it connects, or if you tap **Save anyway**.
   A network with no password skips the typing.
 - **microSD card.** Make the file `/porthole/wifi.txt`. Put the network name on line 1 and the password on
@@ -88,17 +93,18 @@ To give the board your Wi-Fi, use one of these:
 - **USB cable.** Open a serial monitor at 115200 baud on either USB-C port. Send `W`, the network name, a
   tab, and the password, for example `WHomeWiFi`, a tab, then your password.
 
-## The grown-ups' menu
+## Settings
 
-On "Who's playing?", hold the title for 5 seconds.
+On the players' screen, tap the gear at the bottom. If it says "For grown-ups", hold the gear for 5 seconds. A
+grown-up code, if you set one, is asked for next.
 
-- **Info** shows the version, the Wi-Fi, the SD card and other details.
 - **Wifi** lists the networks near the board.
 - **Updates** shows the running and newest versions and lets you pick Stable or Beta. **Check now**
   downloads at once (about a minute, with a percentage and a Cancel control). **Restart now** appears when
   an update is ready.
+- **Device**, then **About**, shows the version, the Wi-Fi, the SD card and other details.
 
-The running version also shows in small print at the bottom of "Who's playing?".
+The two update channels:
 
 - **Stable** (the default) gets a beta once it has been out for three days and nobody yanked it.
 - **Beta** gets each new version as soon as the release workflow builds it.
