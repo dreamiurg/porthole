@@ -1,24 +1,17 @@
-name: Probe failure alert
-'on':
+name: Probe ref rule
+on:
   push:
-    branches:
-    - claude/promotion-ref-probe
-permissions: {}
+    branches: [claude/promotion-ref-probe]
+permissions:
+  contents: write
 jobs:
-  report:
+  probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      issues: write
     steps:
-    - name: First failure
-      env: &id001
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-        TITLE: Test of the promotion failure alert (closes itself)
-        BODY: Checking that a failed daily promotion is reported. Nothing is wrong.
-      run: "open=$(gh api \"repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100\" \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
-    - run: sleep 20
-    - name: Second failure
-      env: *id001
-      run: "open=$(gh api \"repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100\" \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/probe-keeper -f sha=8ab8053c6839d61d13e9055dbe8b0dcc523caecb --jq '"PROBE created " + .ref'
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/probe-keeper"
+          echo "PROBE deleted"
