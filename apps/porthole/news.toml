@@ -306,3 +306,9 @@ game = "one-more-night"
 size = "big"
 spot = "explore"
 text = "Find hidden details!"
+
+[[news]]
+date = "2026-12-26"
+game = "lemon-lane"
+size = "big"
+text = "Try sweet lemonade!"

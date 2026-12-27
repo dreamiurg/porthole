@@ -5,10 +5,14 @@ app lemon
 wait 700
 tap 80 126
 wait 700
-tap 103 130
-wait 700
-tap 40 75
-wait 700
-expect-screen lemon_price
+tap 80 132
+wait 620
+tap 80 132
+wait 620
+tap 80 124
+wait 620
+tap 80 132
+wait 620
+expect-screen lemon_line
 monkey 500 67
 expect-screen *

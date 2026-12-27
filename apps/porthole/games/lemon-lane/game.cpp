@@ -1,5 +1,6 @@
 #include "game.h"
 #include <stdio.h>
+#include "day.h"
 #include "launcher_icon.h"
 
 namespace lemon {
@@ -14,6 +15,7 @@ ui::Box box(const Key& k) { return {k.x - k.w / 2, k.y - k.h / 2, k.w, k.h}; }
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 const char* Game::screenName() const {
+  if (page_ == Page::Cart) return cartScreen();
   static const char* const N[] = {
     "lemon_home", "lemon_price", "lemon_pour", "lemon_extra", "lemon_sign", "lemon_till",
     "lemon_story", "lemon_how", "lemon_map", "lemon_why", "lemon_build", "lemon_menu",
@@ -22,6 +24,12 @@ const char* Game::screenName() const {
   return N[(int)page_];
 }
 void Game::debugPrint() {
+  if (page_ == Page::Cart) {
+    const Daily& d = s_.daily;
+    printf("[lemon day=%d coins=%d lemons=%d cubes=%d turns=%d price=%d sweet=%d]\n",
+           d.day, int(d.cash), d.lemons, d.cubes, d.turns, price(), sweet());
+    return;
+  }
   printf("[lemon cash=%d turn=%d gear=%d fruit=%d stamps=%d mark=%d branch=%d]\n",
          (int)s_.cash, s_.turn, (int)s_.gear, s_.berries, s_.stamps, s_.stamp, s_.branch);
 }
@@ -30,11 +38,20 @@ void Game::enter(const AppEnter& e) {
   s_ = {};
   for (int i = 0; i < e.n; ++i)
     if (e.who && e.all[i].id == e.who->id) load(s_, e.saves[i].data, e.saves[i].len);
+  today_ = os::dayOf(e.nowSec);
+  if (s_.head.version < 2) s_.daily.seed = e.nowSec ^ (e.ms * 2654435761u);
   teach_ = e.teach;
   ms_ = e.ms;
   exit_ = dirty_ = urgent_ = fromMenu_ = newStamp_ = false;
-  const bool teach = e.demo || !teach_ || teach_->due();
-  show(teach ? Page::How : RETURN[(int)s_.step]);
+  if (e.demo || !teach_ || teach_->due()) show(Page::How);
+  else resumeGame();
+}
+bool Game::startCart() const {
+  return s_.daily.active || (s_.step == Step::Home && os::newDay(today_,s_.daily.today));
+}
+void Game::resumeGame() {
+  if (startCart()) openCart();
+  else show(RETURN[(int)s_.step]);
 }
 void Game::leave() { picture_.drop(); }
 bool Game::takeSave(const void** data, size_t* len, bool allowed) {
@@ -48,7 +65,8 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 Keys Game::layout() const {
   switch (page_) {
-    case Page::Home: return {PAIR[0], PAIR[1], {76, 103, 26, 22}};
+    case Page::Cart: return cartKeys();
+    case Page::Home: return {PAIR[0], PAIR[1], {76, 103, 26, 22}, {110, 103, 36, 22}};
     case Page::Map: return {Key{40, 74, 50, 50}, {120, 74, 50, 50}, {80, 125, 52, 36}};
     case Page::Price: case Page::Till: case Page::Sign: return PAIR;
     case Page::Pour: case Page::Extra: case Page::Why: return {ONE};
@@ -75,6 +93,7 @@ void Game::prepare() {
   using art::Scene;
   static constexpr Scene stores[] = {Scene::Cart, Scene::Cafe, Scene::Press, Scene::Both};
   switch (page_) {
+    case Page::Cart: prepareCart(); break;
     case Page::Home: picture_.prepare(stores[(int)s_.gear]); break;
     case Page::Preview: picture_.prepare(stores[(int)pick_]); break;
     case Page::Map: picture_.prepare(Scene::Map); break;
@@ -94,7 +113,7 @@ void Game::show(Page p) {
   frames_.reset();
   keys_ = layout();
   prepare();
-  if (p == Page::How) return;
+  if (p == Page::How || p == Page::Cart) return;
   const Step step = p == Page::Why ? Step::Till : p <= Page::Story ? Step(p) : Step::Home;
   if (s_.step != step) dirty_ = true;
   s_.step = step;
@@ -112,20 +131,28 @@ void Game::countCoins(const Input& in) {
   }
 }
 
-void Game::update(uint32_t, uint32_t ms, const Input& raw) {
+void Game::update(uint32_t now, uint32_t ms, const Input& raw) {
   ms_ = ms;
+  today_ = os::dayOf(now);
+  if (page_ == Page::Cart && !comparing_ && !pouring_ && dawn(s_.daily, today_))
+    cartPage(s_.daily.stage);
   Input in = raw;
   gate_.filter(in, ms);
   down_ = ui::pressingSign(in) ? -1 : 0;
   if (ui::clicked(in, ui::SIGN_CX, ui::SIGN_CY, ui::SIGN_HIT_R)) { goBack(); return; }
   if (page_ == Page::How) {
-    if (in.tap) show(RETURN[(int)s_.step]);
+    if (in.tap) resumeGame();
     return;
   }
   if (pouring_) {
-    if (ms - pouredAt_ >= FLOW_MS) pour();
+    if (page_ == Page::Cart) {
+      if (pourMs() >= 450 * orders().sold + 480) cartPage(Stage::Receipt);
+    } else if (ms - pouredAt_ >= FLOW_MS) pour();
     return;
   }
+  choose(in);
+}
+void Game::choose(const Input& in) {
   if (page_ == Page::Price || page_ == Page::Pour || page_ == Page::Extra) countCoins(in);
   int chosen = 0;
   for (int i = 0; i < 4; ++i) {
@@ -133,10 +160,13 @@ void Game::update(uint32_t, uint32_t ms, const Input& raw) {
     if (ui::pressing(in, box(keys_[i]))) down_ = i + 1;
     if (ui::clicked(in, box(keys_[i]))) chosen = i + 1;
   }
-  if (chosen) act(chosen);
+  if (!chosen) return;
+  if (page_ == Page::Cart) cartAction(chosen);
+  else act(chosen);
 }
 
 void Game::goBack() {
+  if (page_ == Page::Cart) { cartBack(); return; }
   if (page_ == Page::How || page_ == Page::Home) { exit_ = true; return; }
   if (page_ == Page::Paint) { show(fromMenu_ ? Page::Menu : Page::Home); return; }
   if (page_ == Page::Preview) { show(shop() ? Page::Gear : Page::Build); return; }
@@ -169,6 +199,7 @@ void Game::pour() {
 void Game::act(int i) {
   switch (page_) {
     case Page::Home:
+      if (i == 4) { openCart(); break; }
       if (i == 3) paint(0);
       else show(i == 1 ? menu() : Page::Map);
       break;
