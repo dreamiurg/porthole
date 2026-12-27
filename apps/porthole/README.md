@@ -4,7 +4,7 @@ Porthole is the firmware for the **Waveshare ESP32-S3-Touch-LCD-2.1**: a small s
 (`os/`: a 160×160 indexed framebuffer with a 32-color palette and an 8×8 font, a native 480×480
 RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 motion sensor),
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
-launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Kaleidoscope, Kiwi, Windup, Whereabouts, Fifty, Lemon Lane, Dawn and The Wrong Island.
+launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Caledo, Kiwi, Windup, Whereabouts, Fifty, Lemon Lane, Dawn and The Wrong Island.
 
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
@@ -111,14 +111,14 @@ live (speed, hole length, turn, full tilt, dead zone, expo, smoothing, or steeri
 of walls with holes; USE THESE keeps the values for every profile's solo rounds until RESET or a restart. How the steering
 was tuned and tested, and how to record a session: [steering](docs/tangle/steering.md).
 
-## Kaleidoscope: mirrored glass
+## Caledo: mirrored glass
 
-Open **Kaleidoscope** and drag a finger over it, or tilt the board: glowing glass follows, and mirrors fold it into a rosette that
+Open **Caledo** and drag a finger over it, or tilt the board: glowing glass follows, and mirrors fold it into a rosette that
 is never the same twice. Tap for new glass: **Jewels**, **Sunrise**, **Lagoon**, **Sweets**, **Aurora**, and round again.
 Circle a finger to turn it, flick it and it glides on, hold a finger still to keep a picture, shake it to scatter the glass, or lay the board on a table and it drifts by
 itself. Nothing to win, nothing to lose.
 
-![Kaleidoscope: the five glasses, and Aurora after a shake](docs/kaleidoscope/pr.png)
+![Caledo: the five glasses, and Aurora after a shake](docs/kaleidoscope/pr.png)
 
 Game brief: [games/kaleidoscope/AGENTS.md](games/kaleidoscope/AGENTS.md)
 

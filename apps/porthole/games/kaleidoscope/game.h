@@ -1,4 +1,4 @@
-// Kaleidoscope: a tilt and touch toy. The whole round glass is a rosette of mirrored, glowing glass: tilting or dragging
+// Caledo: a tilt and touch toy. The whole round glass is a rosette of mirrored, glowing glass: tilting or dragging
 // carries the pieces, a finger going round turns it, a shake scatters them, a tap pours the next of five sets, a held finger keeps the picture still. Nothing to win, nothing
 // saved, no sound, no words but the how-to card's. The glass and its picture are glass.h; this is the App plumbing, the
 // motion sensor, the touch and the home sign.
@@ -37,7 +37,7 @@ class Game final : public App {
   Game(const Game&) = delete;
   Game& operator=(const Game&) = delete;
   ~Game() { delete r_; }
-  const char* name() const override { return "Kaleidoscope"; }
+  const char* name() const override { return "Caledo"; }
   const gfx::Sprite& icon() const override;
   const char* store() const override { return "kaleido"; }   // nothing is saved, but the namespace is taken
   void enter(const AppEnter& e) override;

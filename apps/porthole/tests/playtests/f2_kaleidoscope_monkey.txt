@@ -1,7 +1,7 @@
-# Chaos in Kaleidoscope under ASan/UBSan: a visit to each set, some lying flat, some shaken, then 150 random gestures.
+# Chaos in Caledo under ASan/UBSan: a visit to each set, some lying flat, some shaken, then 150 random gestures.
 reset
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 tap 80 80
 wait 500
@@ -12,7 +12,7 @@ monkey 150 61
 expect-screen *
 reset
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 tap 80 80
 wait 500
@@ -23,7 +23,7 @@ monkey 150 62
 expect-screen *
 reset
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 tap 80 80
 wait 500
@@ -34,7 +34,7 @@ monkey 150 63
 expect-screen *
 reset
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 tap 80 80
 wait 500
@@ -45,7 +45,7 @@ monkey 150 64
 expect-screen *
 reset
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 tap 80 80
 wait 500

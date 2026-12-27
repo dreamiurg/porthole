@@ -37,7 +37,7 @@ LOOKS = {
     "Invisible Life": (0, 0),
     "Rimshot": (3, 26),  # its own table (render.cpp): five brick hues in three shades, gold, night and ink
     "Tangle": (0, 0),
-    "Kaleidoscope": (0, 0),  # smooth glass, blended at runtime on purpose
+    "Caledo": (0, 0),  # smooth glass, blended at runtime on purpose
     "Windup": (0, 0),
     "Whereabouts": (0, 0),
     "Fifty": (0, 0),
