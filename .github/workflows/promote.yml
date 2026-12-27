@@ -98,9 +98,11 @@ jobs:
       - name: Delete old workflow-file branches
         run: |
           oldest=$(date -d '14 days ago' +%s)
-          git for-each-ref --format='%(committerdate:unix) %(refname:lstrip=3)' refs/remotes/origin/workflows |
-            while read -r made branch; do
-              if (( made < oldest )); then git push origin --delete "$branch"; fi
+          git for-each-ref --format='%(committerdate:unix) %(objectname) %(refname:lstrip=3)' refs/remotes/origin/workflows |
+            while read -r made sha branch; do
+              (( made < oldest )) || continue
+              # The lease: not if a beta that shipped during this run has just moved it.
+              git push --force-with-lease="$branch:$sha" origin ":$branch" || echo "::warning::$branch was not deleted"
             done
 
   # Nobody watches the daily run, and stable stays behind without a sign: an open issue is the sign.
