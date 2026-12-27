@@ -1,8 +1,8 @@
-# Kaleidoscope: the how-to card over the glass (a tap starts, and pours nothing), then the glass alone: each tap pours the
+# Caledo: the how-to card over the glass (a tap starts, and pours nothing), then the glass alone: each tap pours the
 # next of five sets, a lean is the current, a drag takes the glass along and pours nothing, a held finger stops everything, a jolt scatters it, left lying flat it wanders
 # by itself, the home sign fades but still leads home, and the next visit finds the glass as it was left.
 profile Sam 8
-app kaleidoscope
+app kaleido
 wait 600
 expect-screen kaleido_card
 ui-check kaleido_card
@@ -74,7 +74,7 @@ ui-check kaleido_glass-faint
 tap 80 12
 wait 500
 expect-screen launcher
-app kaleidoscope
+app kaleido
 wait 500
 expect-screen kaleido_glass
 expect set=aurora

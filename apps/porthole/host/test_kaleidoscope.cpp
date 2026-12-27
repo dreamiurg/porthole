@@ -1,4 +1,4 @@
-// Self-check for Kaleidoscope (games/kaleidoscope): the glass stays in its chamber and goes where the board leans; the
+// Self-check for Caledo (games/kaleidoscope): the glass stays in its chamber and goes where the board leans; the
 // picture has the symmetry its mirrors promise, whole and inside its tables at any turn; and a kid's touches: the card,
 // a tap pours the next set, a drag takes the glass along under the finger, a held finger keeps the picture, a shake scatters, the home sign fades but still works.
 // Run: make test (`build/host/test_kaleidoscope --bench` prints each set's drawing time a frame, and the work in it)

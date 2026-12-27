@@ -1,6 +1,6 @@
 // Both cores for one frame's drawing: run(svc, fn, ctx) (svc: the game's AppEnter::svc) does fn(ctx, 0) here and fn(ctx, 1) on core 0, and returns when both
 // are done. For a game whose picture is too much for one core and splits into two halves that never write the same
-// bytes (Kaleidoscope: odd and even rows). The worker sleeps between frames; it takes 6 KB of internal RAM from the first
+// bytes (Caledo: odd and even rows). The worker sleeps between frames; it takes 6 KB of internal RAM from the first
 // run() to stop(), which the game calls in leave(). No worker (no room for it beside a wireless update's share, `mem_spare`), the host and the browser: one after the
 // other, the same picture. The same while the board joins a wifi network (`alone`): a frame that waited for the worker
 // then froze for up to half a second.

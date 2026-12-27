@@ -1,7 +1,8 @@
-# Kaleidoscope: agent brief
+# Caledo: agent brief
 
-A silent toy: glowing glass and mirrors, moved by tilt and finger. Save namespace `kaleido`, nothing saved. What was
-decided and why: `docs/kaleidoscope/design.md`.
+A silent toy: glowing glass and mirrors, moved by tilt and finger. It was first called Kaleidoscope, and the folder, the
+save namespace `kaleido` (nothing saved) and the picture files keep that name. What was decided and why:
+`docs/kaleidoscope/design.md`.
 
 - **The bar is beauty.** Look at every set at full size before calling a change done.
 - **Colours blend at run time here**, an exception to app constraint 2: the light is the toy. Nothing flashes.

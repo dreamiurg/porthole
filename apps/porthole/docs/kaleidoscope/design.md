@@ -1,4 +1,4 @@
-# Kaleidoscope: what it is and why
+# Caledo: what it is and why
 
 A toy to look at. Nothing to win, nothing to read. Approved design and the browser reference it must match in beauty:
 `docs/specs/2026-12-23-kaleidoscope/` at the repo root.
