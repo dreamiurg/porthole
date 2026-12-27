@@ -224,6 +224,11 @@ Bytes fromHeader(const char* ns) {
   if (!strcmp(ns, fc::STORE)) return sealed(fc::Save{}, fc::seal);
   if (!strcmp(ns, "radar")) return sealed(radar::Save{}, radar::seal);
   if (!strcmp(ns, "racing")) return sealed(racing::Save{}, racing::seal);
+  if (!strcmp(ns, lemon::STORE)) {   // a settled receipt with berries and a paid sign
+    lemon::Save s{.cash = 6, .gear = lemon::Gear::Press, .berries = 2, .special = 1, .step = lemon::Step::Sign};
+    assert(lemon::settle(s, true));
+    return sealed(s, lemon::seal);
+  }
   if (!strcmp(ns, dawn::STORE)) {   // a walk begun, one bell rung
     dawn::Save s;
     s.book.zone = dawn::WOODS; s.book.visited = 1 << dawn::VILLAGE | 1 << dawn::WOODS; s.book.found[dawn::WOODS] = dawn::FOOD | 2;

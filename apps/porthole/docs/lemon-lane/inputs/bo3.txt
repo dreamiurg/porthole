@@ -1,0 +1,186 @@
+reset
+profile Bo 7
+wait 900
+snap shot000
+tap 105 140
+wait 610
+tap 98 136
+wait 610
+tap 102 138
+wait 610
+snap shot001
+tap 113 105
+wait 680
+snap shot002
+tap 83 134
+wait 600
+snap shot003
+tap 75 104
+wait 610
+snap shot004
+tap 126 76
+wait 380
+tap 126 76
+wait 380
+tap 53 119
+wait 600
+snap shot005
+tap 79 13
+wait 610
+snap shot006
+tap 102 132
+wait 660
+snap shot007
+tap 116 86
+wait 610
+snap shot008
+tap 106 131
+wait 680
+snap shot009
+tap 84 127
+wait 80
+snap shot010
+wait 175
+snap shot011
+wait 230
+snap shot012
+wait 300
+snap shot013
+wait 400
+snap shot014
+tap 53 128
+wait 610
+snap shot015
+tap 54 128
+wait 610
+snap shot016
+tap 76 132
+wait 610
+tap 103 130
+wait 610
+tap 39 83
+wait 610
+snap shot017
+tap 59 131
+wait 630
+tap 78 129
+wait 1820
+snap shot018
+tap 102 128
+wait 630
+tap 104 130
+wait 620
+tap 40 84
+wait 660
+snap shot019
+tap 100 133
+wait 630
+tap 78 129
+wait 1820
+snap shot020
+tap 105 126
+wait 630
+snap shot021
+tap 45 81
+wait 620
+snap shot022
+tap 77 131
+wait 620
+snap shot023
+tap 102 128
+wait 650
+snap shot024
+tap 78 136
+wait 650
+snap shot025
+tap 55 129
+wait 620
+snap shot026
+tap 75 133
+wait 1770
+snap shot027
+tap 76 129
+wait 1790
+snap shot028
+tap 104 127
+wait 630
+tap 55 132
+wait 670
+snap shot029
+tap 104 67
+wait 630
+snap shot030
+tap 84 130
+wait 640
+snap shot031
+tap 108 112
+wait 660
+snap shot032
+tap 103 129
+wait 670
+snap shot033
+tap 122 91
+wait 620
+snap shot034
+tap 107 131
+wait 630
+snap shot035
+tap 82 129
+wait 590
+snap shot036
+wait 1210
+snap shot037
+tap 79 127
+wait 1850
+snap shot038
+tap 53 131
+wait 650
+snap shot039
+tap 56 128
+wait 680
+snap shot040
+tap 76 130
+wait 620
+snap shot041
+tap 79 14
+wait 630
+snap shot042
+tap 120 103
+wait 655
+snap shot043
+tap 57 132
+wait 650
+snap shot044
+tap 111 69
+wait 620
+snap shot045
+tap 82 11
+wait 610
+tap 109 107
+wait 650
+snap shot046
+tap 109 43
+wait 610
+snap shot047
+tap 106 81
+wait 680
+snap shot048
+tap 58 78
+wait 640
+snap shot049
+tap 110 79
+wait 650
+snap shot050
+tap 78 103
+wait 650
+tap 54 120
+wait 380
+tap 54 120
+wait 620
+snap shot051
+tap 110 121
+wait 660
+snap shot052
+tap 80 11
+wait 610
+snap shot053

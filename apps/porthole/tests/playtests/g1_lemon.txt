@@ -1,0 +1,226 @@
+# A cart becomes a shop. Pay once, read, change the neighbor and return with a stamp.
+reset
+profile Jo 7
+app lemon
+wait 700
+expect-screen lemon_how
+ui-check lemon_how
+snap lemon_how
+tap 80 132
+wait 620
+expect-screen lemon_home
+ui-check lemon_home
+snap lemon_home
+tap 76 103
+wait 620
+expect-screen lemon_paint
+ui-check lemon_paint
+snap lemon_paint
+tap 126 78
+wait 620
+tap 53 121
+wait 620
+tap 107 121
+wait 620
+expect mark=1
+tap 57 130
+wait 620
+expect-screen lemon_build
+ui-check lemon_build
+snap lemon_build
+tap 80 12
+wait 620
+tap 103 130
+wait 620
+expect-screen lemon_map
+ui-check lemon_map
+snap lemon_map
+tap 40 74
+wait 620
+expect-screen lemon_price
+ui-check lemon_price
+snap lemon_price
+tap 28 54
+wait 620
+ui-check lemon_count
+tap 103 130
+wait 620
+tap 80 12
+wait 620
+expect cash=0
+tap 57 130
+wait 620
+expect-screen lemon_pour
+ui-check lemon_pour
+snap lemon_pour
+tap 80 132
+wait 1550
+expect-screen lemon_till
+ui-check lemon_till
+snap lemon_till
+expect cash=4
+tap 103 130
+wait 620
+expect-screen lemon_home
+tap 103 130
+wait 620
+tap 40 74
+wait 620
+tap 57 130
+wait 620
+tap 80 132
+wait 1550
+tap 103 130
+wait 620
+tap 103 130
+wait 620
+tap 40 74
+wait 620
+tap 57 130
+wait 620
+tap 80 132
+wait 1550
+tap 103 130
+wait 620
+expect-screen lemon_build
+expect cash=12
+tap 50 81
+wait 620
+expect-screen lemon_preview
+ui-check lemon_preview
+snap lemon_preview
+tap 80 132
+wait 620
+expect-screen lemon_home
+expect cash=0
+expect gear=1
+tap 57 130
+wait 620
+expect-screen lemon_menu
+ui-check lemon_menu
+snap lemon_menu
+tap 51 65
+wait 620
+expect-screen lemon_gear
+ui-check lemon_gear
+snap lemon_gear
+tap 80 12
+wait 620
+tap 109 105
+wait 620
+expect-screen lemon_square
+ui-check lemon_square
+snap lemon_square
+tap 112 43
+wait 620
+expect-screen lemon_story
+ui-check lemon_story
+snap lemon_story
+tap 50 82
+wait 620
+expect-screen lemon_story
+tap 110 82
+wait 620
+expect-screen lemon_story
+tap 50 82
+wait 620
+expect-screen lemon_square
+tap 41 76
+wait 620
+expect-screen lemon_move
+ui-check lemon_move
+snap lemon_move
+tap 126 78
+wait 620
+expect-screen lemon_move
+tap 80 132
+wait 620
+expect-screen lemon_square
+tap 112 43
+wait 620
+expect-screen lemon_story
+tap 110 82
+wait 620
+expect-screen lemon_story
+tap 110 82
+wait 620
+expect-screen lemon_story
+tap 110 82
+wait 620
+expect-screen lemon_home
+expect mark=10
+expect stamps=1047
+tap 103 130
+wait 620
+expect-screen lemon_map
+tap 80 125
+wait 620
+expect-screen lemon_price
+tap 57 130
+wait 620
+expect-screen lemon_pour
+tap 80 130
+wait 1580
+expect-screen lemon_extra
+ui-check lemon_extra
+snap lemon_extra
+tap 80 130
+wait 1600
+expect-screen lemon_till
+tap 103 130
+wait 620
+expect-screen lemon_home
+tap 57 130
+wait 620
+expect-screen lemon_menu
+tap 109 65
+wait 620
+expect-screen lemon_berries
+ui-check lemon_berries
+snap lemon_berries
+tap 80 132
+wait 620
+expect-screen lemon_crate
+ui-check lemon_crate
+snap lemon_crate
+tap 107 112
+wait 620
+expect-screen lemon_home
+expect fruit=2
+expect cash=2
+tap 103 130
+wait 620
+expect-screen lemon_map
+tap 40 74
+wait 620
+expect-screen lemon_price
+tap 103 130
+wait 620
+expect-screen lemon_pour
+tap 80 132
+wait 1520
+expect-screen lemon_sign
+ui-check lemon_sign
+snap lemon_sign
+tap 103 130
+wait 620
+expect-screen lemon_till
+expect fruit=1
+expect cash=9
+ui-check lemon_after_sign
+tap 57 130
+wait 620
+expect-screen lemon_why
+ui-check lemon_why
+snap lemon_why
+tap 80 132
+wait 650
+tap 80 12
+wait 650
+expect-screen launcher
+app lemon
+wait 800
+expect-screen lemon_home
+expect cash=9
+expect mark=10
+sheet lemon

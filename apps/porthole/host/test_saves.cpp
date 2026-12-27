@@ -57,9 +57,8 @@ static void visit(App* a, const Blob& b, int frames, Blob* saved = nullptr) {
 }
 
 template <typename T, typename Seal> static void put(Blob& out, T s, Seal seal) { seal(s); memcpy(out.d, &s, sizeof s); out.n = sizeof s; }
-// A save the game would accept: built from its header where a few seconds of random play do not write one.
-static void base(App* a, Blob& out) {
-  const char* ns = a->store();
+// A save the game would accept, built from its header.
+static void base(const char* ns, Blob& out) {
   out.n = 0;
   if (!strcmp(ns, "crago")) { Save s; pet::adopt(s, NOW - 86400 * 40, "Sam", "Rex"); put(out, s, pet::seal); }
   if (!strcmp(ns, biscuit::STORE)) put(out, biscuit::create(NOW - 86400), biscuit::seal);
@@ -73,8 +72,8 @@ static void base(App* a, Blob& out) {
   if (!strcmp(ns, dawn::STORE)) put(out, dawn::Save{}, dawn::seal);
   if (!strcmp(ns, whereabouts::STORE)) { whereabouts::Save s{}; s.found = 0xFF; s.gold = 0x5A; s.trip = 20447; put(out, s, whereabouts::seal); }
   if (!strcmp(ns, fifty::STORE)) { fifty::Save s{}; s.found = 0xFF; s.gold = 0x5A; s.trip = 20447; put(out, s, fifty::seal); }
+  if (!strcmp(ns, lemon::STORE)) put(out, lemon::Save{}, lemon::seal);
   if (!strcmp(ns, island::STORE)) put(out, island::Save{}, island::seal);
-  if (!out.n) visit(a, out, 300, &out);
 }
 
 static void junk(App* a) {
@@ -127,7 +126,8 @@ int main() {
   int saving = 0, startedOver = 0;
   for (int k = 0; k < N_APPS; k++) {
     Blob b0;
-    base(APPS[k], b0);
+    base(APPS[k]->store(), b0);
+    if (!b0.n) visit(APPS[k], b0, 300, &b0);   // or let random play write one
     junk(APPS[k]);
     if (b0.n < 12) continue;
     saving++;
@@ -136,7 +136,7 @@ int main() {
     startedOver += fromNewer(APPS[k], b0);
   }
   CHECK(startedOver >= 2);   // Biscuit, Radar and Times Cards write a fresh save within seconds of random play
-  CHECK(saving == 15);   // a game that starts to save gets a base() here, or proof that random play writes one
+  CHECK(saving == 16);   // a game that starts to save gets a base() here, or proof that random play writes one
   printf("test_saves: %d checks passed\n", checks);
   return 0;
 }

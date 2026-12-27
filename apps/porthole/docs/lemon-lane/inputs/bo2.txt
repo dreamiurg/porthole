@@ -1,0 +1,284 @@
+reset
+profile Bo 7
+wait 900
+snap shot000
+tap 104 138
+wait 600
+snap shot001
+tap 99 139
+wait 510
+snap shot002
+tap 105 137
+wait 650
+snap shot003
+tap 125 111
+wait 610
+snap shot004
+tap 86 132
+wait 540
+snap shot005
+tap 77 80
+wait 700
+snap shot006
+tap 61 132
+wait 500
+snap shot007
+tap 45 72
+wait 500
+snap shot008
+tap 74 134
+wait 550
+snap shot009
+tap 123 70
+wait 580
+snap shot010
+tap 60 92
+wait 540
+snap shot011
+tap 54 132
+wait 180
+snap shot012
+tap 82 132
+wait 170
+snap shot013
+wait 800
+snap shot014
+tap 78 129
+wait 160
+snap shot015
+wait 380
+snap shot016
+wait 810
+snap shot017
+tap 52 132
+wait 640
+snap shot018
+tap 85 130
+wait 640
+snap shot019
+tap 103 133
+wait 590
+snap shot020
+tap 114 87
+wait 530
+snap shot021
+tap 110 132
+wait 550
+snap shot022
+tap 82 12
+wait 550
+snap shot023
+tap 80 8
+wait 510
+tap 36 83
+wait 570
+snap shot024
+tap 102 129
+wait 500
+down 85 132
+wait 1450
+snap shot025
+move 18 76
+wait 280
+up
+wait 1000
+snap shot026
+tap 79 128
+wait 120
+tap 79 128
+wait 1090
+snap shot027
+tap 103 126
+wait 500
+tap 101 133
+wait 450
+tap 36 78
+wait 510
+snap shot028
+tap 110 133
+wait 530
+tap 80 132
+wait 200
+down 104 130
+wait 1300
+snap shot029
+up
+wait 660
+snap shot030
+tap 103 129
+wait 510
+snap shot031
+tap 51 67
+wait 510
+snap shot032
+tap 86 134
+wait 250
+snap shot033
+wait 800
+tap 119 108
+wait 500
+snap shot034
+tap 59 128
+wait 510
+snap shot035
+tap 53 107
+wait 590
+snap shot036
+tap 128 80
+wait 500
+snap shot037
+tap 127 74
+wait 540
+snap shot038
+tap 50 121
+wait 480
+snap shot039
+tap 103 120
+wait 650
+snap shot040
+tap 80 13
+wait 540
+snap shot041
+tap 117 103
+wait 560
+snap shot042
+tap 96 129
+wait 480
+snap shot043
+tap 85 122
+wait 500
+snap shot044
+tap 54 130
+wait 600
+snap shot045
+tap 81 130
+wait 1360
+snap shot046
+tap 77 10
+wait 550
+snap shot047
+tap 81 10
+wait 510
+tap 105 126
+wait 650
+snap shot048
+tap 84 130
+wait 1350
+snap shot049
+tap 80 9
+wait 480
+tap 80 9
+wait 500
+tap 57 132
+wait 480
+tap 84 133
+wait 1230
+tap 78 132
+wait 1320
+snap shot050
+tap 80 131
+wait 1240
+snap shot051
+tap 101 130
+wait 490
+tap 60 128
+wait 480
+tap 107 110
+wait 600
+snap shot052
+tap 81 129
+wait 540
+tap 59 131
+wait 490
+tap 108 102
+wait 550
+snap shot053
+tap 106 44
+wait 550
+snap shot054
+tap 45 86
+wait 640
+snap shot055
+tap 48 80
+wait 650
+snap shot056
+tap 115 84
+wait 450
+snap shot057
+tap 77 104
+wait 380
+snap shot058
+tap 127 76
+wait 380
+snap shot059
+tap 126 75
+wait 380
+snap shot060
+tap 52 125
+wait 380
+snap shot061
+tap 108 122
+wait 380
+snap shot062
+tap 76 103
+wait 380
+snap shot063
+tap 126 75
+wait 380
+snap shot064
+tap 126 75
+wait 380
+snap shot065
+tap 126 75
+wait 380
+snap shot066
+tap 126 75
+wait 380
+snap shot067
+tap 76 103
+wait 550
+snap shot068
+tap 126 75
+wait 380
+snap shot069
+tap 126 75
+wait 380
+snap shot070
+tap 126 75
+wait 380
+snap shot071
+tap 126 75
+wait 380
+snap shot072
+tap 33 76
+wait 380
+tap 55 121
+wait 380
+tap 103 118
+wait 600
+snap shot073
+tap 78 11
+wait 520
+snap shot074
+tap 120 110
+wait 550
+snap shot075
+tap 104 129
+wait 530
+snap shot076
+tap 118 86
+wait 530
+snap shot077
+tap 52 127
+wait 510
+tap 79 131
+wait 1800
+snap shot078
+tap 78 133
+wait 620
+snap shot079
+tap 103 129
+wait 570
+tap 82 13
+wait 630
+snap shot080

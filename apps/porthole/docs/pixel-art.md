@@ -23,6 +23,7 @@ it by a whole number with nearest-neighbour, so each art pixel is a square block
 | Kiwi | 160x160 | 3x | 19, its own (not checked on screen) | Words are native anti-aliased Andika Bold (the books' reading font) on solid panels (the bubble, the tiles) |
 | Rimshot | 160x160 | 3x | 26, its own | Bricks rasterised once a wave from their ring data; a 3x5 pixel font |
 | Sand Jar | 160x160 cells | 3x | no cap | Grains are lit and blended at runtime (approved); its buttons are native circles |
+| Lemon Lane | 240x240 scenes | 2x | 128 shared across scenes | Native controls, labels, stamps, cups and coins over the scenes |
 | Toy Town | 240x240 scenes | 2x | 64 per source image (not checked on screen) | Native text and buttons over the scenes |
 | Kingdom | 240x120 scenes | 2x | not reduced, on purpose | Native text panels beside the scenes |
 
