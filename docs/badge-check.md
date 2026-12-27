@@ -1,0 +1,7 @@
+![a](https://img.shields.io/badge/a-b-blue)
+![b](https://img.shields.io/github/stars/dreamiurg/porthole)
+![c](https://img.shields.io/github/v/tag/dreamiurg/porthole?filter=porthole-v*&label=beta)
+![d](https://img.shields.io/github/v/release/dreamiurg/porthole?label=stable)
+![e](https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png)
+![f](https://badgen.net/badge/a/b)
+![g](https://github.com/dreamiurg/porthole/actions/workflows/ci.yml/badge.svg)
