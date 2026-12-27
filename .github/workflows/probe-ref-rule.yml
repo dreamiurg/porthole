@@ -17,16 +17,8 @@ jobs:
         GH_REPO: ${{ github.repository }}
         TITLE: Test of the promotion failure alert (closes itself)
         BODY: Checking that a failed daily promotion is reported. Nothing is wrong.
-      run: "open=$(gh issue list --state open --author \"app/github-actions\" --limit 100 --json number,title \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
+      run: "open=$(gh api \"repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100\" \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
     - run: sleep 20
     - name: Second failure
       env: *id001
-      run: "open=$(gh issue list --state open --author \"app/github-actions\" --limit 100 --json number,title \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
-    - name: Close it
-      if: always()
-      env: *id001
-      run: 'gh issue list --state open --author app/github-actions --json number,title,comments --jq ''.[] | select(.title == env.TITLE) | "PROBE \(.number) comments=\(.comments|length)"''
-
-        for n in $(gh issue list --state open --author app/github-actions --json number,title --jq ''.[] | select(.title == env.TITLE) | .number''); do gh issue close "$n"; done
-
-        '
+      run: "open=$(gh api \"repos/$GH_REPO/issues?state=open&creator=app/github-actions&per_page=100\" \\\n  --jq 'map(select(.title == env.TITLE))[0].number // empty')\nif [ -n \"$open\" ]; then gh issue comment \"$open\" --body \"$BODY\"\nelse gh issue create --title \"$TITLE\" --label bug --body \"$BODY\"; fi\n"
