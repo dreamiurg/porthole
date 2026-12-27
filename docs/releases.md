@@ -13,6 +13,10 @@ is 0.39.1. Beta boards skip 0.39.0: it is code they already run.
   beta that is not yanked, whatever its age.
 - To roll stable back, promote an older tag. The old code goes out as the next minor version, so every
   stable board takes it. Betas after a rollback still carry `main`; yank them until the fix lands.
+- A promotion can only tag a commit whose workflow files some branch still has. Each beta leaves such a
+  branch, `workflows/<hash>`, for about two weeks. To promote an older tag, first run
+  `git push origin <tag>^{commit}:refs/heads/workflows/rollback`, and delete that branch afterwards.
+- If the daily run fails, it opens an issue, "The daily promotion to stable failed".
 
 Each release also has `<app>-<version>-ota.bin` (the app image alone) and `<app>-version.txt` (the bare
 version string) for boards that update themselves. A rolling `<app>-beta` pre-release holds a copy of the

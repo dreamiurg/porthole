@@ -65,6 +65,11 @@ jobs:
         with:
           app: ${{ matrix.app }}
           version: ${{ matrix.version }}
+      # promote.yml tags this commit again days from now, and GitHub lets a workflow's token do that only while some
+      # branch has the same .github/workflows files. main's may have changed by then, so a branch keeps this version
+      # of them; promote.yml deletes old ones. Before publishing: every beta that is out can be promoted.
+      - name: Keep these workflow files on a branch
+        run: git push --force origin "$SHA:refs/heads/workflows/$(git rev-parse "$SHA:.github/workflows")"
       - name: Tag and publish
         id: publish
         env:
