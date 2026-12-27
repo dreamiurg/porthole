@@ -4,7 +4,7 @@
 // (Rally's wheel, Starfighter's bank, Tilt FC's heading, Marble Kick's roll, Pumpkin's and Invisible Life's dead zones),
 // a race held like a wheel pauses only for a fault that excuses it (no pause storm, controls::held), Marble Kick's
 // recorded solutions still solve, a board lying still goes dark and sleeps (ActivityTracker) and a carried one stays
-// lit, and every tilt game plays a seeded stay on the sensor without a crash (the nightly sweep runs it under ASan).
+// lit, and every tilt game plays a seeded stay on the sensor without a crash (the Chaos sweep runs it under ASan).
 // Outcomes a fault can excuse are counted; a calm room (an ordinary board's noise and drift) or --strict fails them.
 // `make test` runs a fast set; `--seeds A-B` sweeps, `--seed N --profile ROOM` replays.
 #include "host/check.h"

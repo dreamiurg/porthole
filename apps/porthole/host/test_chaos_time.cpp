@@ -15,7 +15,7 @@
 //   - daily rewards (Pets Club's gift, Biscuit's visits, Rally's stars): at most once a day as the board sees it, and
 //     not withheld on a day that differs from the last one;
 //   - saves still load, every game's and every profile's, on every visit and after a reboot.
-// `make test` runs a fast set; `--seeds A-B` sweeps (make chaos, nightly), `--seed N --profile ROOM` replays one,
+// `make test` runs a fast set; `--seeds A-B` sweeps (make chaos, the Chaos workflow), `--seed N --profile ROOM` replays one,
 // CHAOS_TRACE=1 prints what the clock and the kid did (2: every screen change too). Not reachable from the host: the board's real light sleep and
 // its RC clock's drift, the RTC chip itself, NVS internals, the real network (NTP, ipapi.co).
 #include "host/check.h"

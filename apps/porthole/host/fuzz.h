@@ -1,7 +1,7 @@
 // Every byte a board takes from the air, its flash, the SD card or the network, fed to the code that reads it: one
 // target per parser, each a function of a byte string. Two drivers run the same targets: host/test_fuzz.cpp (any
 // compiler, `make test`) replays the committed corpus in host/fuzz/<target>/ and mutates it from a seed, and
-// host/fuzz_main.cpp is the libFuzzer entry (clang, `make fuzz`), coverage-guided, for the nightly run. A target fails
+// host/fuzz_main.cpp is the libFuzzer entry (clang, `make fuzz`), coverage-guided, for the Chaos workflow. A target fails
 // by crashing, by a sanitizer's report or by a CHECK; a hang is libFuzzer's -timeout. Test-only, host-only.
 //
 // What the bytes mean, target by target:

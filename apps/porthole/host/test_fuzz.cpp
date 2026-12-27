@@ -4,7 +4,7 @@
 // failing seed fails the same way on any computer. Each input runs in its own process: a crash, a sanitizer report or
 // a hang (20 s) is listed with its replay and the run goes on. `make test` runs the fast set; `make fuzz` is libFuzzer.
 //   test_fuzz                        the corpus, then the fast set of seeds
-//   test_fuzz --seeds A-B            more seeds (the nightly job's plain sweep)
+//   test_fuzz --seeds A-B            more seeds (the Chaos workflow's plain sweep)
 //   test_fuzz --seed N [--dump DIR]  replay one, in this process; --dump writes its input, to commit as a regression
 //   test_fuzz --target NAME FILE...  run these inputs (a libFuzzer crash file) in this process
 //   test_fuzz --corpus               rewrite the seed files (seed-*) from real blobs; crash files stay

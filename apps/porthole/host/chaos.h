@@ -357,7 +357,7 @@ inline void report(const Stats& st) {
 // The sweep: each seed picks its room (rooms[seed % N], or the one --profile names) and runs. A failed check aborts;
 // the handler then prints the seed and the command that replays it. Arguments:
 //   (none)            seeds 1..fast, what `make test` runs on every commit
-//   --seeds A-B       a range (CI's nightly sweep)
+//   --seeds A-B       a range (CI's Chaos sweep)
 //   --seed N          one seed, to replay a failure
 //   --profile NAME    every seed in this room
 //   --strict          the outcomes a test counts (a kid stranded, a party split, ...) fail too
