@@ -1,0 +1,27 @@
+name: Probe ref rule
+on:
+  push:
+    branches: [claude/promotion-ref-probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          tag() { gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/probe-$1" -f sha="$2" --jq .ref; echo "PROBE tag $1 -> $?"; }
+          tag no-branch-holds-it 8ab8053c6839d61d13e9055dbe8b0dcc523caecb
+          tag a-branch-holds-it 4316c0bb1ffdacf686914a2f5c7b8d5f60f8500f
+          git push origin 8ab8053c6839d61d13e9055dbe8b0dcc523caecb:refs/heads/workflows-probe/refused; echo "PROBE push branch, nothing holds it -> $?"
+          git push origin origin/main:refs/heads/workflows-probe/main; echo "PROBE push branch, main holds it -> $?"
+          git push origin --delete workflows-probe/main workflows-probe/held; echo "PROBE delete branches -> $?"
+          git push origin --delete probe-a-branch-holds-it; echo "PROBE delete tag -> $?"
+          git push origin --delete probe-no-branch-holds-it workflows-probe/refused
+          true
