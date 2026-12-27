@@ -11,22 +11,11 @@ screens.
 
 ## 1. Independent play
 
-Follow `apps/porthole/docs/playtesting.md`; it holds the brief and what counts as passing.
+`apps/porthole/docs/playtesting.md` says who plays, what goes in the brief, how much to play and when it is good enough.
 
-1. Send the `playtester` agent, not yourself. Whoever built it already knows where to tap.
-2. Give it a persona (invented name, age, reading, patience, how precise their fingers are), an ordinary goal, and how
-   to start the build. **Never the solution, a winning tap or a design doc.** For a new game or a large change use a
-   fresh agent that has seen nothing.
-3. Fix the game, not the brief. Rewording a hint does not cure a dull mechanic. Improve the brief when it missed a
-   behaviour, never to make a pass easier.
-4. Play again on the final build until no Blocker or Major is left. Keep the brief, build, findings, screenshots and
-   inputs in `apps/porthole/docs/<game>/`.
-
-If nobody independent can play it, the change is not done. Say so. Settings for grown-ups are played by an adult
-persona.
-
-Run [game-review](../game-review/SKILL.md) alongside this workflow. Keep solution frames and the critic's
-findings away from the player. For browser-only games use their documented entry point and tests. The
+Send the `playtester` agent, not yourself, with the brief described there. Act on what it finds, then have the affected
+flow played again on the final build. Run [game-review](../game-review/SKILL.md) alongside, and keep solution frames and
+the critic's findings away from the player. For browser-only games use their documented entry point and tests. The
 simulator commands below apply to the shared runtime.
 
 ### After free play

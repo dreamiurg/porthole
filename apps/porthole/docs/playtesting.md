@@ -2,182 +2,82 @@
 
 Commands run from `apps/porthole/` (or `make -C apps/porthole <target>` from the repo root).
 
-## Creative review and blind play
+## Independent play
 
-Use [game-review](../../../.claude/skills/game-review/SKILL.md) to challenge
-the idea early, then have a separate critic review the visible sequence with
-[game-continuity](../../../.claude/skills/game-continuity/SKILL.md).
-Keep route notes and expected outcomes away from the independent player.
-Collect both verdicts, the critical branch evidence and retests in the same
-game report. For a standalone browser game, begin at its title in a clean
-profile and identify the packed build. Use the relevant game's own checks
-where the shared simulator does not run it.
+Whoever built a screen cannot un-know where to tap, and a script only proves that a flow does not break. So every
+change a player can notice is played on its final build, before it merges, by an independent `playtester` agent acting
+as the person it is for. Documents and changes that no player can notice are exempt. If nobody independent can play it,
+the change is not done: say so and leave it open.
 
-## Required black-box playthrough
+**The player** has not worked on the change. For a new game, or a change to mechanics, controls, progression, difficulty
+or onboarding, it is a fresh agent that has read no source, design, walkthrough or earlier finding. An agent that has
+been coached can check a fix, but not whether someone understands the game at first sight. Games and the kids' part of
+the shell are played as a child; a setting for grown-ups is played as an adult.
 
-Every gameplay or UI change must pass this development gate before it is called
-done, its PR is marked ready, or it is merged. This is required in addition to
-the automated suite below. Documentation-only and non-player-visible changes do
-not require another playthrough.
+**The brief** holds:
 
-Game and kids' shell flows use the representative child persona below. For a
-grown-up-only settings change, use a representative adult instead; the same
-independence, ordinary-input, evidence and iteration requirements apply. This
-exception does not apply to games. Major changes include new mechanics, controls,
-progression, difficulty/economy, onboarding or a substantial interaction redesign.
+- a persona that fits this game: an invented name (the repository is public), age, reading, experience with such games,
+  patience, and how precise their fingers or tilting are;
+- an ordinary goal, how to start the build, how to send input and see frames (`snap --serve` answers each input, so
+  the player can look before the next one), the scope, and any save prepared for them.
 
-1. Build the current emulator and dispatch an independent `playtester` agent to
-   play the affected flow as its representative target user, using the brief
-   and iteration procedure below. Use the SDL
-   simulator, browser emulator, or `snap --serve` with inspected rendered frames
-   and ordinary touch/tilt inputs. Base each decision on what is visible.
-   Independence is required for every game's gameplay/UI changes; new games and
-   major changes require a source-free first-play pass. An implementer can do
-   additional checks but cannot certify this gate alone. If delegation or the
-   emulator is unavailable, report the blocked gate and leave the work incomplete.
-2. Enter through the visible launcher and instructions. For a new finite game or
-   changes to controls, combat or progression, complete a full natural run. For
-   an ongoing game, complete the affected activity and return to its normal
-   resting screen. For a shell-only change, complete the affected task. Narrow
-   presentation changes require traversing the affected screens and their
-   relevant recovery/exit paths, not every level in the game. Also exercise
-   relevant failure/recovery, replay, back/exit, mis-taps, carried touches and
-   canceled holds. Do not substitute a staged ending for a required natural run.
-3. During this pass, do not use `dbg`, hidden-state queries, source-derived
-   solutions, stage jumps, `app` shortcuts or state-aware bots to choose actions
-   or force success. Ordinary elapsed-time stepping (`tick`/`wait`) is allowed;
-   wall-clock jumps and progression cheats are not natural play. A documented
-   profile/save fixture may prepare existing user progress needed to reach the
-   affected activity; disclose it and traverse the changed flow normally.
-   Keep debug tours, clock probes and automated state-aware tests separate.
-4. Inspect native-size frames and the sequence in motion: round-screen layout,
-   HUD footprint, sprite scale, clipping, contrast, text and instructions, input
-   discoverability, response and feedback, collision readability, animation,
-   pacing, difficulty and dead ends. Judge the experience, not just whether the
-   state machine eventually reaches an ending. A blind replay of a known trace
-   without watching the current experience does not replace this pass.
-5. Record prioritized findings with a repro and screenshots. Use the iteration
-   loop below to improve both the game and the playtester's instructions, then
-   play again; any further gameplay/UI edit invalidates the earlier evidence for
-   its affected flow. Verify the final build, including a fresh complete run
-   when controls, combat or progression changed. Add focused regression tests
-   where they can meaningfully catch the observed bug.
-6. Save a concise report under `docs/<game>/` (or `docs/` for shared flows), with
-   the tested revision and executable hash, persona and exact dispatch brief
-   (including revisions), setup/fixtures, paths played, outcomes including
-   losses, findings and resolutions across iterations, remaining limitations,
-   native screenshots, and an input trace or exact reproducible steps.
-   Include the qualitative assessment below. If claiming a trace reproduces
-   an outcome, replay it in a fresh process. Link the evidence in the PR or final
-   handoff. State emulator versus physical-device scope accurately.
-7. Run the required automated checks and obtain code review. The reviewer must
-   verify that the evidence covers the final changed experience. Missing or
-   blocked playthroughs leave gameplay/UI work incomplete; report the gap rather
-   than treating green CI or fixture screenshots as a substitute. Document any
-   accepted limitation explicitly instead of silently dropping a finding.
+It never holds the solution, a winning tap, what the author expects to happen or what a critic found.
 
-The [Starfighter report](starfighter/blackbox/README.md) is an example: ordinary
-input drove the complete game, observed issues led to refinements, and the final
-victory trace reproduced the saved frame. These qualitative checks are a required
-development/review gate; CI alone cannot certify that someone inspected play.
+**Fair play** is what a person at the board could do: start at the launcher (a browser-only game at its title, in a clean
+profile), look at the frame, touch, tilt and wait. No `dbg`, hidden state, `app` shortcut, stage jump, clock jump or bot
+chooses an action or brings about a result. A player who is stuck writes that down as a finding and tries another way
+they can see; they never look up the solution or force the ending. A prepared save may bring the player to the activity;
+the report says so.
 
-## Child-perspective playtester brief
+**How much to play.** The changed flow, with its ways out, its failures and its recovery. A new game that has an end,
+and a change to controls, combat or progression, gets one complete run without help. An ongoing game gets the changed
+activity and the return to its resting screen. Not every unchanged level.
 
-The coordinator must give the independent agent this contract before play. The
-playtester must not have implemented the changed experience. Use the game's own
-brief to choose a representative age and abilities; do not apply one generic
-child to every game. For a new game or major change, use a fresh agent without
-implementation history, walkthroughs, solution traces or expected correct choices.
-Provide only the build/start commands, input/frame protocol, audience, ordinary
-player goal, scope and disclosed setup fixture. Keep implementation review and
-hidden-state QA separate from this first-play session.
+### What the player looks for
 
-Record the following in the dispatch brief and report:
+Play first as the child would. Before each new kind of action say what looks tappable, what you expect it to do and what
+the goal seems to be, and note where this child would stop of their own accord. Then try to break it:
 
-- **Persona:** an invented name (never a real child's; the repository is public, root AGENTS.md rule 8),
-  target age, reading fluency, familiarity with this kind of game,
-  patience for reading/waiting and touch/tilt precision. This is a simulated
-  perspective, not evidence from a real child or a measured attention span.
-- **First play:** enter through the launcher and on-screen instructions without
-  coaching. Say what looks tappable, what you expect a tap to do and what you
-  think the next goal is. Follow curiosity rather than a known solution. If lost,
-  record the confusion and attempted recovery before trying another visible path.
-- **Exploration and mistakes:** try plausible wrong choices and alternative
-  strategies; tap appealing scenery and ambiguous controls; back out, retry and
-  leave/resume. Check whether feedback explains the consequence and recovery.
-  Finish the natural run when possible; inability to finish unaided is a finding,
-  not a reason to consult the solution or force an ending.
-- **Imprecise fingers:** deliberately offset taps around visible targets, try
-  either side of close boundaries, double-tap after uncertain feedback, hold
-  slightly too long, drag off before release, and carry a touch across a screen
-  change. Try input during animations and modest tilt over/under-correction where
-  relevant. Observe actual frames after each action. Judge intentional hits,
-  safe cancellation and accidental activation separately; outside taps should
-  not all activate a button. Random mashing alone does not cover this behavior.
-- **Picture and meaning.** Read what is actually drawn before accepting the
-  caption. Check that the pose, props, location and time fit the action.
-  Compare the clear frame with the view through the HUD. Name the first
-  transition that needs an assumption. Retell the rules or story unaided.
-- **Experience:** assess the qualitative questions below as play unfolds, with
-  screenshots/steps and observed waits or repetition supporting each criticism.
+- plausible wrong choices, appealing scenery, leaving and coming back, playing again;
+- fingers that miss a little, tap twice, hold too long, slide off, touch during an animation, or are still down when the
+  screen changes. A near miss should not do something else, and sliding off a button should cancel;
+- in a tilt game, tilting a little too far and not far enough;
+- what is really drawn, before reading the caption: do pose, objects, place and time fit the action, and is it still
+  clear under the controls?
+- layout on the round glass, size of things, contrast, movement, what counts as a hit, pace, and whether every action
+  gets an answer.
 
-The first-play discovery and deliberate mistake probes can be separate passes.
-Use the required scope above: new finite games and major control/progression
-changes need a complete natural run; narrow presentation changes need the full
-affected activity and recovery/exit paths, not every unchanged level.
+The report answers these with moments, good ones included. "Fun" or "pass" alone says nothing:
 
-## Qualitative assessment and iteration
+- Can this person see the goal and what they can do, and tell what changed after they did it?
+- Is there an interesting decision or skill? Is the challenge fair? Do the pictures carry it, or only the reading?
+- Where does it get repetitive, passive, confusing or frustrating, and where would they put it down? Is that a good
+  place to stop?
+- Can they recover from a wrong guess, a clumsy touch or an interruption without losing anything, being told how or
+  feeling pressed to keep playing?
 
-The report must answer these questions with observations, including a positive
-case and any friction; a bare "fun" or "PASS" is not an assessment:
+### When it is good enough
 
-- Can this persona recognize the goal and available actions from the screen,
-  understand the instructions, and tell what changed after acting?
-- Does play offer interesting decisions or skill, understandable consequences
-  and useful feedback? Do pictures help the child act, or is reading carrying
-  the whole interaction? Is challenge fair and recovery understandable?
-- Where does play become repetitive, passive, confusing or frustrating? Record
-  specific waits, repeated actions and reading burden. At what point would this
-  persona want to stop, and why? Is there a satisfying natural stopping point?
-- Can imprecise input, a wrong guess or an interruption be recovered from without
-  losing progress, adult coaching or pressure to keep playing?
+Fix the game, not its explanation: a new hint does not cure a dull mechanic. Improve the brief when it missed something,
+never to make a pass easier. An edit after the last play makes that play out of date: the flow it touches is played
+again, to check the fix and to look for new problems. When the PR changes controls, combat or progression, its final
+build gets a new complete run.
 
-Keep the ordinary child goal separate from coverage requirements. Record the
-first voluntary stopping point before continuing for coverage; completing the
-checklist does not demonstrate that a child would naturally keep playing. Use an
-explicit gesture/interruption matrix and distinguish ordinary save/leave/resume
-from process restart. Label untested cases as gaps rather than inferring broad
-input robustness from a completed story.
+It is done when, on the final build, the required play is complete, no Blocker or Major is left (defined in
+[game-continuity](../../../.claude/skills/game-continuity/SKILL.md)), and every smaller finding is fixed or put off with
+a reason. Whoever reviews the change checks that the play covers what is merged. They and whoever sent the player each
+say why this person can understand, control and enjoy it.
 
-Iterate until the coordinator and independent reviewer are satisfied by evidence:
+### The report
 
-1. The playtester reports prioritized findings, including mechanics/pacing and
-   boredom concerns as well as layout/input bugs. Preserve unsuccessful attempts.
-2. Whoever owns the change fixes what was found: mechanics, difficulty and pacing
-   with the `game-design` skill, controls and feedback with `feature`, pictures and
-   words with `art` and `content`. Fix the underlying experience;
-   rewriting tutorial text alone cannot excuse a dull or confusing mechanic.
-3. Also revise the playtester's brief when it misses a relevant behavior, models
-   the audience poorly or produces an uninformative assessment. Record what was
-   changed and why. Improve persona, exploration and reporting instructions;
-   never add solution hints, prescribe winning taps, remove hard cases or weaken
-   acceptance merely to obtain a pass. New coverage may be refined even when the
-   first brief was adequate; do not force artificial edits every round.
-   Promote lessons that apply across games into `.claude/agents/playtester.md`
-   or this procedure; keep game-specific personas and probes in that game's
-   brief/report. Preserve the reason for each instruction change.
-4. Rebuild and have the independent agent replay the final affected flow, verify
-   fixes and seek new problems. Repeat as needed. A previously coached or
-   source-exposed agent cannot certify first-time comprehension; use a fresh
-   independent agent for that claim. Keep earlier evidence labeled by build.
-5. Accept only when required paths and mistake/recovery probes are complete on
-   the final build, no Blocker or Major usability/playability finding remains,
-   and each actionable lesser finding is fixed or explicitly deferred with its
-   player impact and rationale. Both coordinator and reviewer must state why
-   the target persona can understand, control and enjoy the affected activity.
-   Check the prompt revisions and remaining boredom/pacing concerns in review.
-   A blocked or unsatisfactory run stays incomplete despite green CI. Do not
-   claim real-child or physical-device validation from emulator roleplay.
+Whoever sent the player sums up the player's report and the critics' verdicts in one short page in `docs/<game>/`
+(`docs/` for the shell), linked from the PR: why it is good enough, the revision played (and the executable's hash if it
+had uncommitted edits), the persona and the brief, what was played, the answers above, where this person would stop,
+what went wrong and what became of it, what was not covered, and the exact steps for each finding. If it says a saved
+input reproduces something, replay that in a fresh process first. Add the few screenshots that show a finding, its fix
+or a moment the verdict rests on, because a reviewer elsewhere sees only what is committed. Raw frames, logs and long
+traces stay out of the repository, in `output/`. It is a simulator and a played part: never call it a test with children
+or on a board.
 
 ## Automated suite
 
