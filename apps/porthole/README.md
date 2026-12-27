@@ -6,6 +6,9 @@ RGB565 surface with smooth text, touch and tilt input from the board's QMI8658 m
 the board layer (`firmware/`), a shell (`shell/`: who's playing, a profile per kid, the game
 launcher) and the games built on it (`games/`): Pets Club, Biscuit, Marble Kick, Tilt FC, Pumpkin Hide & Seek, Radar, Starfighter, Kingdom, Toy Town, Rally, Sand Jar, Times Cards, Invisible Life, Rimshot, Tangle, Caledo, Kiwi, Windup, Whereabouts, Fifty, Lemon Lane, Dawn and The Wrong Island.
 
+Jump to: [play it without the board](#play-it-without-the-board) · [build and flash](#build-and-flash) ·
+[serial commands](#serial-commands-115200-baud) · [checks](#checks) · [hardware notes](#hardware-notes)
+
 ![Pets Club (row 1: home, a story, a trick lesson), Biscuit (row 2: home, a story, a discovery), Marble Kick (row 3: calibrate, a puzzle level, goal) and Tilt FC (row 4: a match, a goal, full time)](docs/screenshots.png)
 
 ## Pumpkin Hide & Seek: a cozy Halloween game
@@ -458,7 +461,7 @@ way, tap anywhere to pass or shoot. First to three goals, or three minutes.
 
 ## Play it without the board
 
-You need a C++23 compiler (GCC 11 or Clang 12 and newer, for `-std=c++2b`) and Python 3. From this directory (`apps/porthole/`):
+You need a C++23 compiler (GCC 11 or Clang 12 and newer, for `-std=c++2b`), Python 3 and zlib (`zlib1g-dev` on Debian and Ubuntu). From this directory (`apps/porthole/`):
 
 ```bash
 make snap && python3 tools/webemu.py   # or: make webemu
@@ -472,7 +475,8 @@ With SDL2 installed, `make sim` opens a native window instead: `h` / `n` / `d` s
 hours, 1 day; `r` resets; `s` saves a screenshot to `build/host/shot.bmp`; `q` quits. The arrow
 keys turn and lay the device flat, for the tilt games.
 
-The easiest way to put it on a board: download `porthole-<version>-factory.bin` from the [releases](https://github.com/dreamiurg/porthole/releases) and write it at address `0x0` with [esptool-js](https://espressif.github.io/esptool-js/) in Chrome or Edge ([step by step](https://porthole.games/)). This erases saved progress.
+The easiest way to put it on a board: connect it over USB, open [porthole.games](https://porthole.games/#install) in
+Chrome or Edge and press **Install**. Players and saves stay. By hand: [install.md](../../docs/install.md#by-hand).
 
 ## Build and flash
 

@@ -4,14 +4,8 @@ Fork it, play with it, send changes back. Here is how the repo expects work to l
 
 ## Setup
 
-You need Python 3.11+, Node 22, a C++ compiler (clang or gcc) and
-[pre-commit](https://pre-commit.com). Then:
-
-```sh
-pip install -r platform/requirements.txt   # PlatformIO, only needed for firmware
-make hooks                                 # install the pre-commit and pre-push hooks
-make check                                 # lint + fast tests for every app
-```
+Follow [Setup](docs/development.md#setup): the tools you need, the commands and the hooks. `make check` should pass
+before you change anything.
 
 ## Workflow
 
