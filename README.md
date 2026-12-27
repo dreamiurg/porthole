@@ -2,8 +2,7 @@
 
 A round handheld game console built around a Waveshare ESP32-S3 touchscreen board.
 
-[![Beta](https://img.shields.io/github/v/tag/dreamiurg/porthole?filter=porthole-v*&label=beta)](https://github.com/dreamiurg/porthole/releases)
-[![Stable](https://img.shields.io/github/v/release/dreamiurg/porthole?label=stable)](https://github.com/dreamiurg/porthole/releases/latest)
+[Latest stable version](https://github.com/dreamiurg/porthole/releases/latest) · [All versions, betas included](https://github.com/dreamiurg/porthole/releases)
 
 I wrote the firmware and designed a 3D-printable case and two steering wheels. My kids have been playing the games, and it’s been fun building this for them. I wanted to share it here.
 
