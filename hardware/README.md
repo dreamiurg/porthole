@@ -26,7 +26,7 @@ Only the latest version of each piece is kept. Each part folder has the same sha
 | Part | Variant | Current | Project |
 | --- | --- | --- | --- |
 | [Puck](puck/) | v3 | P026 bezel, P025 plate, P024 lid | [puck-H2D.3mf](puck/puck-H2D.3mf); kit plate 1 |
-| [Puck](puck/next/) | v4 (beta) | Being tested, not proven yet | [puck-H2D.3mf](puck/next/puck-H2D.3mf) |
+| [Puck](puck/next/) | v4 (beta) | Printed and assembled, but the front half can be pulled off | [puck-H2D.3mf](puck/next/puck-H2D.3mf) |
 | [Steering wheel](steering-wheel/) | Kids’ | P027 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 1; kit plate 2 |
 | [Steering wheel](steering-wheel/) | Adult | P030 | [wheel-H2D.3mf](steering-wheel/wheel-H2D.3mf), plate 2; kit plate 3 |
 
