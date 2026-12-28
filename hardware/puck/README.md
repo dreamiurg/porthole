@@ -1,6 +1,6 @@
 # Puck case v3
 
-This is **v3**, the current case, printed and in use. [v4 (beta)](next/) has a power lever, a microSD slot and fewer screws. It is being tested and is not proven yet, so print v3 if you want a case that is known to work.
+This is **v3**, the current case, printed and in use. [v4 (beta)](next/) has a power lever, a microSD slot and fewer screws. It is being tested: its front half can still be pulled off, so print v3 for a finished case.
 
 [Download the complete H2D print plate](puck-H2D.3mf) or [view the illustrated assembly guide](https://porthole.games/hardware/). The same plate is plate 1 of the [whole kit](../porthole-H2D.3mf), with both wheels. One plate makes three pieces. The P026 blue bezel has an orange face ring and `porthole.games` recessed into its outer wall. The lettering faces the person across from the player. The middle plate is blue, and the lower lid is orange, with a globe and `porthole.games` in blue on its outer face: the lettering is a separate part on the blue filament that fills the lid’s first three layers flush. The lid fits the V13 wheel with a 40° clockwise turn.
 
