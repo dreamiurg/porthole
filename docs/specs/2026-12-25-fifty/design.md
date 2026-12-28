@@ -188,6 +188,7 @@ From the usage numbers already collected, as totals only:
 - **The map stops at the shore.** Playtest feedback from a board: children dragged it far from the states and were lost,
   and Alaska and Hawaii took too many pulls. The middle of the map stays over the 48, Alaska or Hawaii, whichever it
   shows. Past the shore it slows within 2 degrees and rests; turned back, it follows the finger at once.
+  The limit runs round the shores without bays: a pull straight across the Gulf of Mexico has to get there.
 - **Two round keys** fly to Alaska and Hawaii, whose outlines they show; while there, the same key shows the 48 and flies
   back. Both are always up in Find it and Mystery state, so they give no answer away, and a tap on one is no answer. They
   stand at the left rim, north and south, as the two states lie. When the state asked is behind a key, the help after

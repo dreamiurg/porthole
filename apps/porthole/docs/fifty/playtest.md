@@ -156,8 +156,20 @@ once. No press of a key by accident cost anything.
 | The arrow sent big swipes past New York, back, and past it again, with New York in view | No arrow for a state in plain view: the words say where on the glass it is |
 | California, touched while the whole country showed, was zoomed off the glass | The map comes closer where the finger was |
 
-Also changed: a sideways flick no longer slides the map up a slanting shore. Kept: a key covers a bit of the west until the
+Also changed: a sideways flick no longer slides the map far up a slanting shore. Kept: a key covers a bit of the west until the
 map is dragged; a tap while the map still flies picks nothing; the ring can hold a bigger neighbour.
+
+## Play 13
+
+Nell (7), new to the game, touches at once, guesses wrong and then does exactly what the screen says, on build `4977400c`.
+A touch as a round began, the keys and the edge of the map worked.
+
+| Major | Now |
+| --- | --- |
+| Right after Florida, "Pull the map right!" did nothing, six times: the Gulf shore caught the map | The limit has no bays, and along a shore the map slides. A test pulls from every state to every other as the arrow says: 5 big pulls at most, and each one moves it |
+
+Also changed: "Pull it the other way!" only beside an arrow that points back; a state asked never starts out hidden behind
+the sign.
 
 ## The code, read cold
 

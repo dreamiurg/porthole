@@ -69,7 +69,7 @@ bool plainToSee(const view::Spot& s) { return s.front && !underKey(s) && gfx565:
 earth::View clearOf(earth::View v, int state) {   // the state asked is not under it, or a key, as a question starts
   auto at = [&] { return earth::Earth::spot(v.middle, v.zoom, middleOf(state)); };
   if (underKey(at())) v.middle.lon -= 6;
-  if (underSign(at())) v.middle.lat += 5;
+  for (int i = 0; i < 3 && underSign(at()); i++) v.middle.lat += 5;
   if (underKey(at())) v.middle.lon -= 6;   // it may have come down there
   return v;
 }
@@ -383,7 +383,12 @@ void Game::guide() {   // after a first miss, while the map is dragged
     case Lead::Say::GLOWS: say("Tap the glowing one!"); break;
     case Lead::Say::IN_RING: say(IN_RING); break;
     case Lead::Say::PULL_IN: say(pulls() ? PULL[(int)lead_.to()] : look(240, 240)); break;
-    case Lead::Say::OTHER_WAY: say(pulls() ? "Pull it the other way!" : look(240, 240)); break;
+    case Lead::Say::OTHER_WAY: {
+      const auto way = lead_.inward();
+      const int dx = in_.x - in_.downX, dy = in_.y - in_.downY, back = -(dx * way.x + dy * way.y);   // beside an arrow to the side it would name a third way
+      say(!pulls() ? look(240, 240) : back > std::max(abs(dx), abs(dy)) / 2 ? "Pull it the other way!" : PULL[(int)lead_.to()]);
+      break;
+    }
   }
   stale_ = 2;
 }

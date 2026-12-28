@@ -258,8 +258,8 @@ static void shores(Kid& k) {   // wherever a finger or a flick takes the map the
       k.lift(80 + way[0], 85 + way[1]); k.wait(i % 2 ? 1500 : 40);   // flicks, one into the next too
     }
     k.wait(1500); k.whole();
-    if (way[1] == 0) CHECK(fabsf(k.g.globe().now().middle.lat - from.lat) < 0.5f);   // straight to the side, no slide along a slanting shore
-    if (way[0] == 0) CHECK(fabsf(k.g.globe().now().middle.lon - from.lon) < 0.5f);
+    if (way[1] == 0) CHECK(fabsf(k.g.globe().now().middle.lat - from.lat) < 3);   // straight to the side, no long slide up a slanting shore
+    if (way[0] == 0) CHECK(fabsf(k.g.globe().now().middle.lon - from.lon) * cosf(from.lat * 0.01745f) < 3);
     CHECK(sees(k) && !k.g.globe().moving() && (int)partOf(k.g.globe().now().middle) == part && !k.r().misses());
     const auto edge = k.g.globe().now().middle;
     for (int j = 0; j <= 8; j++) k.touch(80 + way[0] * j / 8, 85 + way[1] * j / 8);   // on against it, then back without letting go
@@ -280,6 +280,35 @@ static void panhandle(Kid& k) {   // the long way round, along Alaska's shore to
   for (int i = 0; i < 10; i++) k.drag(28, 28);
   CHECK(k.at("fifty_menu") && partOf(k.g.globe().now().middle) == Part::LOWER && k.g.globe().now().middle.lat < 51.5f);
   k.g.leave();
+}
+
+// From where any state was just found to any other: big pulls the way the arrow says always move the map, until it is in view.
+static void obeying(Kid& k) {
+  constexpr int INWARD[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+  k.with(0);
+  earth::Spin globe(80);
+  Paint paint;
+  uint32_t ms = 0;
+  CHECK(openGlobe(globe, nullptr, paint));
+  InputTracker finger;
+  auto step = [&](bool down, int x, int y) { globe.hand(finger.step(down, x, y, ms), ms); globe.step(ms); ms += 40; };
+  int most = 0;
+  for (int from = 2; from < N_STATES; from++) for (int to = 2; to < N_STATES; to++) {
+    globe.go(lookAt(from, 92), 1); step(false, 0, 0); step(false, 0, 0);
+    auto seen = [&] { const auto s = globe.earth().spot(LANDS[to].lon, LANDS[to].lat); return s.front && gfx565::inCircle(s.x, s.y, 38); };
+    int pulls = 0;
+    for (; !seen() && pulls < 12; pulls++) {
+      const auto was = globe.now().middle;
+      const int* way = INWARD[(int)earth::toward(was, middleOf(to))];
+      for (int i = 0; i <= 5; i++) step(true, 80 - way[0] * 30 + way[0] * 60 * i / 5, 80 - way[1] * 30 + way[1] * 60 * i / 5);
+      for (int i = 0; i < 40; i++) step(false, 80 + way[0] * 30, 80 + way[1] * 30);
+      CHECK(earth::apart(was, globe.now().middle) > 1.5f);
+    }
+    CHECK(seen());
+    most = std::max(most, pulls);
+  }
+  globe.close();
+  printf("from any state to any other within %d pulls\n", most);
 }
 
 static void inTheClear(Kid& k) {   // no question starts with its state under a key
@@ -738,7 +767,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); shores(k); panhandle(k); inTheClear(k); inPlainView(k); touchedEarly(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); shores(k); panhandle(k); obeying(k); inTheClear(k); inPlainView(k); touchedEarly(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }
