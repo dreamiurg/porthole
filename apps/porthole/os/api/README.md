@@ -35,7 +35,7 @@ Changes within `PT_API` 1:
   `earth::Glide` turns it on a very little after a flick.
 - `canvas::raised` draws a button built like `ui::drawButton` in a game's own colors.
 - `spin.h` is a globe under a finger: `earth::Spin` drags it and brings it to a place, `earth::Lead` helps after a miss
-  with one arrow and then a ring. A game brings the words.
+  with one arrow and then a ring. A game brings the words. `Spin::within` takes a limit: how far a finger may turn it.
 - `Earth::open` takes a finer map of a part of the world (`earth::Fine`), for a globe seen close: Fifty's states.
 - `packed_image.h` also unpacks plain bytes (`packed565::unpack`), and `packed565::Kept` holds a picture from its first
   draw until the game drops it, so palette art can be stored packed.

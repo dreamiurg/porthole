@@ -49,8 +49,17 @@ void Spin::step(uint32_t ms) {
     turn({{mix(from_.middle.lon, to_.middle.lon), mix(from_.middle.lat, to_.middle.lat)}, zoom});
   } else if (!held_ && moving()) {
     const Earth::Geo by = glide_.step(dt);
-    turn({{earth_.lon() + by.lon / earth_.zoom(), earth_.lat() + by.lat / earth_.zoom()}, earth_.zoom()});
+    const Earth::Geo from = now().middle, to = {from.lon + by.lon / earth_.zoom(), from.lat + by.lat / earth_.zoom()}, got = limited(to);
+    turn({got, earth_.zoom()});
+    if (stay_ && apart(from, got) < apart(from, to) / 4) glide_.stop();   // at rest there, so the next touch is a tap
   }
+}
+
+Earth::Geo Spin::limited(const Earth::Geo& to) {
+  if (!stay_) return to;
+  const Earth::Geo got = stay_(now(), to);
+  stopped_ = stopped_ || got.lon != to.lon || got.lat != to.lat;
+  return got;
 }
 
 void Spin::grab(int x, int y) {
@@ -61,7 +70,7 @@ void Spin::grab(int x, int y) {
 void Spin::hand(const Input& in, uint32_t ms) {
   if (in.pressed) {
     caught_ = going() || glide_.fast();
-    glide_.stop(); dragged_ = false;
+    glide_.stop(); dragged_ = stopped_ = false;
     grab(in.x, in.y);
   }
   const int dx = in.x - in.downX, dy = in.y - in.downY;
@@ -80,9 +89,15 @@ void Spin::hand(const Input& in, uint32_t ms) {
 }
 
 void Spin::pull(const Input& in, uint32_t ms) {
-  const int dx = in.x - grabX_, dy = in.y - grabY_;
-  const float deg = Glide::PULL / down_.zoom;
-  if (in.x != in.px || in.y != in.py) turn({{down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, down_.zoom});
+  const float dx = in.x - grabX_, dy = in.y - grabY_, deg = Glide::PULL / down_.zoom;
+  if (in.x != in.px || in.y != in.py) {
+    const Earth::Geo to = {down_.middle.lon - dx * deg, down_.middle.lat + dy * deg}, got = limited(to);
+    turn({got, down_.zoom});
+    if (stopped_) {   // the land slipped under the finger: on the way back it follows at once
+      grabX_ += (got.lon - to.lon) / deg;
+      grabY_ -= (got.lat - to.lat) / deg;
+    }
+  }
   glide_.follow(in.x - in.px, in.y - in.py, ms - ms_);
 }
 
@@ -118,10 +133,10 @@ bool Lead::along(const Input& in) const {   // the drag went where the arrow poi
   return dx * way.x + dy * way.y > std::max(abs(dx), abs(dy)) / 2;
 }
 
-// A drag that took the place further off: along the arrow, say. At a pole the globe does not even move.
+// A drag that took the place further off: along the arrow, say. At a pole or a limit the globe does not even move.
 bool Lead::wrongWay(const Spin& s, const Input& in, float off) const {
   const float grown = hypotf(in.x - in.downX, in.y - in.downY);
-  return s.dragged() && grown > 12 && off - farOff_ > (fabsf(s.earth().lat()) > s.pole() - 1 ? -0.5f : 4 / s.earth().zoom());
+  return s.dragged() && grown > 12 && off - farOff_ > (s.stopped() || fabsf(s.earth().lat()) > s.pole() - 1 ? -0.5f : 4 / s.earth().zoom());
 }
 
 Lead::Say Lead::passing(const Spin& s, const Earth::Spot& at) {   // the globe still turns: only what is plain to see

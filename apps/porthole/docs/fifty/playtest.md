@@ -144,7 +144,63 @@ got out of a round in six touches and eight seconds, and out of a road trip in t
 something to press, then for what to do. Kept: two seconds is short for a slow reader, but every tap on the arrow brings
 the words back, and they stand where the question does.
 
+## Plays 11 and 12
+
+After the map came to stop at the shores and the two round keys came. Wren (6, big swipes) and Abel (8, clumsy), both
+new to the game, on build `0b35d02b`. Both reached Alaska, Hawaii and the way back untold, by the picture on the key;
+"dots means Hawaii" was a favourite. Neither lost the map: there was always land in view, and turned back it followed at
+once. No press of a key by accident cost anything.
+
+| Major | Now |
+| --- | --- |
+| The arrow sent big swipes past New York, back, and past it again, with New York in view | No arrow for a state in plain view: the words say where on the glass it is |
+| California, touched while the whole country showed, was zoomed off the glass | The map comes closer where the finger was |
+
+Also changed: a sideways flick no longer slides the map far up a slanting shore. Kept: a key covers a bit of the west until the
+map is dragged; a tap while the map still flies picks nothing; the ring can hold a bigger neighbour.
+
+## Play 13
+
+Nell (7), new to the game, touches at once, guesses wrong and then does exactly what the screen says, on build `4977400c`.
+A touch as a round began, the keys and the edge of the map worked.
+
+| Major | Now |
+| --- | --- |
+| Right after Florida, "Pull the map right!" did nothing, six times: the Gulf shore caught the map | The limit has no bays, and along a shore the map slides. A test pulls from every state to every other as the arrow says: 5 big pulls at most, and each one moves it |
+
+Also changed: "Pull it the other way!" only beside an arrow that points back; a question no longer starts with its state
+behind the sign.
+
+## Play 14
+
+Ivo (7), new to the game, misses once in every question and then obeys, in swipes as long as the glass, on build `e6783068`.
+All 15 questions were found and the map always moved as the words said.
+
+| Major | Now |
+| --- | --- |
+| A long swipe went past the state, so "Pull the map down!" and "Pull the map up!" took turns for good (3 of 15 questions) | Once the arrow has pointed both ways, the map goes there by itself, at no cost |
+| "Look to the left!" was read as a swipe; the state left the glass and no help came | The arrow comes back as soon as the state is out of view |
+
+Kept: the ring can hold a bigger neighbour; the next hint settles it.
+
+## Play 15
+
+Mika (6), new to the game, mixes short and long swipes, waits, and presses the wrong key by accident, on build `65930b5e`.
+All 15 questions were found, no pull went back and forth, and every key pressed by mistake led on.
+
+| Major | Now |
+| --- | --- |
+| After the map had brought the state in by itself, "Look in the middle!" left after 3 s and "Drag to move the map" came | The words stay, and an arrow leads back if the state is pulled away. Tested with long waits |
+
+Kept: a tap on the words clears them, since they may hide a state; "Look to the left!" has no picture; a tap 2 mm beside the
+state asked counts.
+
 ## The code, read cold
 
 A `reviewer` found two majors: the touch that ends the look at the whole country could count as an answer, and a quick
 tap on the way home during it left the menu over the close map. Both are fixed and tested in `host/test_fifty_play.cpp`.
+Of the keys and the shores it found two more: a key could lie on the state asked as a question started, and the map could
+slip from Alaska's south-east into Canada. Fixed and tested there too.
+
+The fixes after Play 13 were read once more. A touch at the start of a round could still lose its place when the state asked
+lay far to the north: the map now moves for the sign only when the state really is behind it.

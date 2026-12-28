@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "canvas.h"
 #include "palette.h"
+#include "parts.h"
 #include "rules.h"
 #include "spin.h"
 
@@ -18,11 +19,16 @@ struct Label { const char* text; Kind kind; };
 constexpr int PLATE_W = 76, PLATE_H = 48;
 struct Bench { uint16_t px[PLATE_W * PLATE_H]; };        // where a plate is turned before it goes on the wall; Game keeps it, in PSRAM
 
+constexpr int PICTURE = 46;
+struct Pictures { uint8_t of4[3][PICTURE][PICTURE]; };   // on the keys, by Part, quarters of a pixel: drawing them anew would slow the map; Game keeps them
+
 // Flat: words. A green sign asks, at the top; a yellow one tells, as low as the round glass lets it.
 Box ask(const char* text);
 Box hint(const char* text);
 Box leave();                           // how to, right under the arrow it is about
 void button(const Label& l, const Box& b, bool down);     // raised: it can be pressed
+void make(Pictures& p);
+void key(const Pictures& p, int i, bool back, bool glows, bool down);        // back: it shows, and leads to, the other 48
 void plate(int state, int cx, int cy, bool gold);
 void shape(int state, const Box& b, uint16_t ink, uint16_t paper);   // as large as fits
 void dots(int done);                   // the round so far, along the rim
@@ -39,6 +45,7 @@ void goalSign(const Spot& goal, int low);                // at the rim, where th
 constexpr Box MENU[5] = {{45, 141, 234, 207}, {246, 141, 435, 207}, {45, 300, 234, 366}, {246, 300, 435, 366}, {156, 384, 324, 450}};
 constexpr Box NEXT = {156, 390, 324, 450}, LEFT = {84, 318, 234, 384}, RIGHT = {246, 318, 396, 384};
 constexpr Box CLUE_AGAIN = {150, 75, 330, 141}, ZOOM_OUT = {150, 390, 330, 450};
+constexpr Box KEYS[2] = {{27, 138, 99, 210}, {27, 270, 99, 342}};   // to Alaska and to Hawaii, round: north and south in the west, as they lie
 constexpr Box AGAIN = {90, 354, 234, 414}, PLATES = {246, 354, 390, 414};
 constexpr Box BAND[3] = {{87, 327, 183, 405}, {192, 327, 288, 405}, {297, 327, 393, 405}};
 constexpr Box BEFORE = {162, 387, 234, 453}, ONWARD = {246, 387, 318, 453};

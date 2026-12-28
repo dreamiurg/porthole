@@ -58,15 +58,22 @@ template <int N> int which(const canvas::Box (&boxes)[N], bool (*test)(const Inp
   return hit;
 }
 constexpr const char* IN_RING = "Look inside the ring!";
+constexpr const char* KEY = "Tap the glowing key!";
 constexpr const char* PULL[] = {"Pull the map down!", "Pull the map left!", "Pull the map up!", "Pull the map right!"};
 bool inTheOpen(const view::Spot& s, bool band) {   // clear of the three shapes below, or of the one above
   return s.front && gfx565::inCircle(s.x, s.y, 38) && (band ? s.y < view::BAND_TOP : !(abs(s.x - 240) < 110 && s.y < 190) && s.y < 440);
 }
-bool underSign(const view::Spot& s) { return s.front && s.y < 150 && abs(s.x - 240) < 150; }   // the green one
-bool plainToSee(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y, 38) && !underSign(s) && s.y < 330; }   // not under the hint either
-earth::View clearOf(earth::View v, int state) {   // the state asked is not under it as a question starts
-  if (underSign(earth::Earth::spot(v.middle, v.zoom, middleOf(state)))) v.middle.lat += 5;
+bool underSign(const view::Spot& s) { return s.front && gfx565::inCircle(s.x, s.y) && s.y < 150 && abs(s.x - 240) < 150; }   // the green one
+bool underKey(const view::Spot& s) { return std::any_of(std::begin(view::KEYS), std::end(view::KEYS), [&](const canvas::Box& b) { return hypotf(s.x - (b.x0 + b.x1) / 2.f, s.y - (b.y0 + b.y1) / 2.f) < 40; }); }
+bool plainToSee(const view::Spot& s) { return s.front && !underKey(s) && gfx565::inCircle(s.x, s.y, 38) && !underSign(s) && s.y < 330; }   // not under the hint either
+earth::View clearOfKeys(earth::View v, int state) {   // the state asked is not under one as a question starts
+  if (underKey(earth::Earth::spot(v.middle, v.zoom, middleOf(state)))) v.middle.lon -= 6;
   return v;
+}
+earth::View clearOf(earth::View v, int state) {   // nor under the sign; one off the glass stays there
+  v = clearOfKeys(v, state);
+  for (int i = 0; i < 3 && underSign(earth::Earth::spot(v.middle, v.zoom, middleOf(state))); i++) v.middle.lat += 5;
+  return clearOfKeys(v, state);   // it may have come down there
 }
 earth::View closeUp(int state, int up) { return lookAt(state, up, LANDS[state].small ? CLOSE * 0.7f : PLAY); }
 }  // namespace
@@ -87,6 +94,7 @@ void Game::enter(const AppEnter& e) {
   day_ = today(e.nowSec);
   seed_ = e.nowSec * 2654435761u ^ e.ms;
   if (!openGlobe(globe_, svc_, paint_)) { home_ = true; return; }
+  view::make(pictures_);
   const bool teach = e.demo || !teach_ || teach_->due();
   if (teach) begin(Mode::FIND);
   show(teach ? Screen::HOWTO : Screen::MENU);
@@ -163,10 +171,12 @@ bool Game::opening() {   // a finger on the glass ends it early
   if (!opening_) return false;
   if (globe_.moving() || (ms_ - since_ < OPEN_MS && !in_.pressed)) return true;
   opening_ = false;
-  if (in_.pressed && !signTouch_) gate_.shown(ms_);   // that touch is no answer
+  const bool touched = in_.pressed && !signTouch_;
+  if (touched) gate_.shown(ms_);   // that touch is no answer
   if (onTrip()) { go(lookAt(trip_->at())); return true; }
   if (isShape(round_->now().way)) { face(); return true; }
-  toStart();
+  if (touched) go(clearOfKeys({stay(globe_.now(), globe_.earth().at(in_.downX * 3 + 1, in_.downY * 3 + 1)), PLAY}, asked()));   // but the map comes closer there, or it would take away what they reached for
+  else toStart();
   return true;
 }
 
@@ -207,6 +217,7 @@ void Game::comeBack() {
 void Game::ask() {
   const Question& q = round_->now();
   lead_.off();
+  brought_ = false;
   clue_ = 1;
   asked_ = told_ = {};
   say("");
@@ -293,13 +304,35 @@ void Game::hunt() {
     if (round_->misses()) lead_.again(); else lead_.off();   // it told of the close view
     return;
   }
-  if (!meant()) return;
+  if (flies() || !meant()) return;
   if (!onWords()) pickOnMap();
-  else if (lead_.sign() == Lead::Sign::NONE) say("");   // out of the way of what they hide
+  else if (lead_.sign() != Lead::Sign::RING && !pulls()) say("");   // out of the way of what they hide
 }
 
 bool Game::zoomsOut(bool close) const {   // not a tap meant for what was there before
   return close && !*said_ && tapped(in_, view::ZOOM_OUT) && !globe_.caught();
+}
+
+int Game::keyTo() const {   // the key that leads to the state asked, from another part
+  const Part to = partOf(middleOf(asked())), at = partOf(globe_.now().middle);
+  return (int)(to == Part::LOWER ? at : to) - 1;
+}
+
+bool Game::flies() {
+  if (isShape(round_->now().way)) return false;   // its states share a view
+  const int hit = which(view::KEYS, tapped, in_);
+  if (hit < 0 || !in_.tap || globe_.moving()) return false;
+  const bool helped = led(), back = (int)partOf(globe_.now().middle) == hit + 1;
+  const Part to = back ? Part::LOWER : (Part)(hit + 1);
+  if (round_->zoomed()) round_->zoomOut();
+  if (back) toStart();
+  else go({to == Part::ALASKA ? middleOf(ALASKA_AT) : earth::Earth::Geo{-157.4f, 20.6f}, PLAY});
+  const bool there = to == partOf(middleOf(asked()));
+  lead_.off();
+  pulled_ = 0;
+  if (helped && there) lead_.again();   // the arrow leads on
+  say(helped && !there ? KEY : "");
+  return true;
 }
 
 void Game::zoomOut() {
@@ -309,6 +342,7 @@ void Game::zoomOut() {
 
 bool Game::onButton() const {   // the finger went down on one and slipped off: no answer about the land behind it
   if (onTrip()) return trip_->zoomed() && !*said_ && began(in_, view::ZOOM_OUT);
+  if (!isShape(round_->now().way) && (began(in_, view::KEYS[0]) || began(in_, view::KEYS[1]))) return true;
   return (round_->now().way == Way::MYSTERY && began(in_, view::CLUE_AGAIN)) || (round_->zoomed() && !*said_ && began(in_, view::ZOOM_OUT));
 }
 
@@ -327,7 +361,7 @@ int Game::nearTap(Near* near) const {
 
 bool Game::onWords() const {
   auto in = [this](const canvas::Box& b) { return b.x1 && began(in_, b, 12); };   // a finger meant for them that lands a little off
-  if (!in(asked_) && !(*said_ && in(told_)) && !(lead_.sign() == Lead::Sign::PULL && in(arrow_))) return false;
+  if (!in(asked_) && !(*said_ && in(told_)) && !(pulls() && in(arrow_))) return false;
   Near near[NEARBY];   // what lies under words hides nothing: a tap on the state itself counts
   const int n = nearTap(near), land = under(near, n);
   return onTrip() ? !trip_->lit(land - 1) : land != landOf(asked());
@@ -339,8 +373,12 @@ void Game::blink() {
 }
 
 bool Game::led() const {   // the words lead to the state
-  return round_->now().way != Way::SHAPE_ON_MAP && (lead_.on() || round_->misses() >= 2);
+  return round_->now().way != Way::SHAPE_ON_MAP && (lead_.on() || brought_ || round_->misses() >= (away() ? 1 : 2));
 }
+
+bool Game::away() const { return partOf(globe_.now().middle) != partOf(middleOf(asked())); }
+
+bool Game::pulls() const { return lead_.sign() == Lead::Sign::PULL && !plainToSee(spot(asked())); }
 
 void Game::guide() {   // after a first miss, while the map is dragged
   switch (lead_.follow(globe_, in_, middleOf(asked()), round_->glowing())) {
@@ -348,30 +386,50 @@ void Game::guide() {   // after a first miss, while the map is dragged
     case Lead::Say::NOTHING: say(""); break;
     case Lead::Say::GLOWS: say("Tap the glowing one!"); break;
     case Lead::Say::IN_RING: say(IN_RING); break;
-    case Lead::Say::PULL_IN: say(PULL[(int)lead_.to()]); break;
-    case Lead::Say::OTHER_WAY: say("Pull it the other way!"); break;
+    case Lead::Say::PULL_IN: say(pulls() ? PULL[(int)lead_.to()] : look(240, 240)); break;
+    case Lead::Say::OTHER_WAY: {
+      const auto way = lead_.inward();
+      const int dx = in_.x - in_.downX, dy = in_.y - in_.downY, back = -(dx * way.x + dy * way.y);   // beside an arrow to the side it would name a third way
+      say(!pulls() ? look(240, 240) : back > std::max(abs(dx), abs(dy)) / 2 ? "Pull it the other way!" : PULL[(int)lead_.to()]);
+      break;
+    }
   }
   stale_ = 2;
 }
 
 void Game::help() {
   if (round_->glowing()) blink();
-  if (led() && (lead_.on() || (in_.down && globe_.dragged()))) guide();
+  if (led() && away()) blink();
+  else if (led() && (lead_.on() || (in_.down && globe_.dragged()))) { guide(); backAndForth(); }
   if (lead_.sign() == Lead::Sign::PULL && ms_ - lead_.since() < 2 * SLIDE_MS + 100) stale_ = 2;
   if (in_.down || globe_.moving()) touched_ = ms_;
   if (round_->now().way != Way::SHAPE_ON_MAP && ms_ - touched_ > IDLE_MS) alone();
   else if (ms_ - saidAt_ > WORDS_MS) shorten();
 }
 
+void Game::backAndForth() {   // pulls as long as the glass go past the state each time
+  if (!pulls() || in_.down || globe_.moving()) return;
+  const int to = (int)lead_.to();
+  pulled_ |= 1 << to;
+  if (pulled_ & 1 << (to + 2) % 4) bringIt();
+}
+
 void Game::shorten() {   // once they have been read: fewer words over the map
   if (!led()) say("");
+  else if (away()) say(KEY);
   else if (lead_.sign() == Lead::Sign::RING) say(IN_RING);
 }
 
 void Game::alone() {   // nobody touched the glass for a while
-  if (!led()) { say("Drag to move the map"); return; }   // and it stays until a touch
-  if (lead_.sign() == Lead::Sign::NONE) return;
-  lead_.off();   // no luck with it: the map goes there by itself, at no cost
+  if (!led()) { say(away() ? "Tap a round key!" : "Drag to move the map"); return; }   // and it stays until a touch
+  if (lead_.sign() == Lead::Sign::NONE && !away()) return;
+  bringIt();
+}
+
+void Game::bringIt() {   // no luck with the arrow: the map goes there by itself, at no cost
+  pulled_ = 0;
+  brought_ = true;
+  lead_.off();
   if (!LANDS[asked()].small) round_->zoomOut();   // it goes there from the closer look
   go(closeUp(asked(), 0));
   say("Look in the middle!");
@@ -410,18 +468,23 @@ const char* Game::advice(Verdict v) const {   // what to do after a miss
   if (v == Verdict::TURN) return "Look in the middle!";
   if (v == Verdict::GLOW) return "Tap the glowing one!";
   if (v != Verdict::NUDGE) return "Try again!";
+  if (away()) return KEY;
   if (lead_.sign() == Lead::Sign::RING) return IN_RING;
-  if (lead_.sign() == Lead::Sign::PULL) return PULL[(int)lead_.to()];
-  const view::Spot s = spot(asked());   // on the glass already
-  const int dx = s.x - in_.downX * 3, dy = s.y - in_.downY * 3;
+  if (pulls()) return PULL[(int)lead_.to()];
+  return look(in_.downX * 3, in_.downY * 3);
+}
+
+const char* Game::look(int x, int y) const {
+  const view::Spot s = spot(asked());
+  const int dx = s.x - x, dy = s.y - y;
   return abs(dx) > abs(dy) ? dx < 0 ? "Look to the left!" : "Look to the right!" : dy < 0 ? "Look higher!" : "Look lower!";
 }
 
 void Game::missed(Verdict v, int land) {
   char text[96];
   lead_.off();
-  if (v == Verdict::NUDGE) lead_.miss(globe_, middleOf(asked()));
-  if (lead_.sign() == Lead::Sign::PULL && plainToSee(spot(asked()))) lead_.off();   // an arrow would say it is further off
+  if (v == Verdict::NUDGE && !away()) lead_.miss(globe_, middleOf(asked()));
+  pulled_ = 0;
   const bool leaves = v == Verdict::TURN || v == Verdict::GLOW;   // the map leaves it, so "that" would be another
   const char* then = advice(v);
   if (!land) { say(then); return; }
@@ -651,6 +714,11 @@ void Game::drawShapes() {
   } else if (!opening_) view::band(q, *round_, which(view::BAND, pressed, in_), *said_ ? said_ : "Which shape is mine?");
 }
 
+void Game::drawKeys() const {
+  const int at = (int)partOf(globe_.now().middle) - 1, down = which(view::KEYS, pressed, in_), glows = led() && away() && bright_ ? keyTo() : -1;
+  for (int i = 0; i < 2; i++) view::key(pictures_, i, i == at, i == glows, i == down);
+}
+
 void Game::drawLow(bool close) {
   told_ = {};
   if (*said_) told_ = view::hint(said_);
@@ -668,7 +736,8 @@ void Game::drawHunt() {
     snprintf(text, sizeof text, "Find %s", STATES[q.state].name);
     if (!leaveAt_) asked_ = view::ask(text);
   }
-  if (lead_.sign() == Lead::Sign::PULL) drawArrow();
+  if (!opening_) drawKeys();
+  if (pulls()) drawArrow();
   else if (lead_.sign() == Lead::Sign::RING) view::ring({240, 240, true}, Lead::RING);
   drawLow(round_->zoomed());
   view::dots(round_->at());

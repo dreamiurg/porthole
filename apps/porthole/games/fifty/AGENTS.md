@@ -14,6 +14,7 @@ place are shared: `os/api/earth.h` and `os/api/spin.h`. This game brings a finer
 - **Shapes marked `alike` are never offered against each other.** The groups were picked by eye.
 - **A miss costs nothing**, and every question ends with the state found. On a road trip no tap is wrong.
 - **The map is close and it pans**; what lies on it never makes it smaller. Alaska and Hawaii stay where they are.
+  The map rests at the shore of the part it shows (`parts.h`); a round key each flies to those two and back.
 - **The rules know pixels and state numbers, not the drawn globe**: the screen lists what is near a tap, `rules.cpp`
   judges. The play scale is set in `tools/map.py`, which also decides by it which states are small.
 - **Two signs at most over the map**: green on top asks, yellow below hints. Never words on the middle.

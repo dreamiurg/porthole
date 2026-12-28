@@ -173,7 +173,8 @@ From the usage numbers already collected, as totals only:
 - **After a miss** the map helps the way Whereabouts settled it in nine plays: one arrow, then a ring once the state is
   near the middle; the second miss brings the state to the middle; the third makes it glow. The words say which way the
   hand goes ("Pull the map left!"). With "It is east" beside an arrow to the left, a first player and a reader of the
-  screens both saw a contradiction. A state in plain view already gets words only: "Look to the left!".
+  screens both saw a contradiction. A state in plain view already gets words only: "Look to the left!", also when a
+  drag brought it there: with big swipes the arrow sent a player past it, back and past it again.
 - **A tap well inside another state** is that state, never the one asked: a few pixels over the border still count.
 - **The plate wall** is five pages of ten plates round the rim, in the order the states are met, with the counts in the
   middle. An empty place shows its two letters, and its name at a tap, so a collector knows what is still missing.
@@ -184,4 +185,14 @@ From the usage numbers already collected, as totals only:
   look counted.
 - **The menu** has a picture on every way to play, for a child who does not read yet. "Shapes" is the short name of
   Whose shape? there.
+- **The map stops at the shore.** Playtest feedback from a board: children dragged it far from the states and were lost,
+  and Alaska and Hawaii took too many pulls. The middle of the map stays over the 48, Alaska or Hawaii, whichever it
+  shows. Past the shore it slows within 2 degrees and rests; turned back, it follows the finger at once.
+  The limit runs round the shores without bays: a pull straight across the Gulf of Mexico has to get there.
+- **Two round keys** fly to Alaska and Hawaii, whose outlines they show; while there, the same key shows the 48 and flies
+  back. Both are always up in Find it and Mystery state, so they give no answer away, and a tap on one is no answer. They
+  stand at the left rim, north and south, as the two states lie. When the state asked is behind a key, the help after
+  a miss makes that key glow where otherwise the arrow shows the way.
+- **A touch at the start of a round**, while the whole country shows, is no answer; the map comes closer where it was. It
+  used to go to the middle, and took away the very state a player had reached for.
 - **Washington, D.C.** has its star while a found state is shown, not while one is asked: it was tapped as a hint.

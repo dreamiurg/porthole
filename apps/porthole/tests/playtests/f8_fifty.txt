@@ -112,6 +112,20 @@ wait 3500
 expect-screen fifty_hunt
 ui-check fifty_mystery
 snap fifty_mystery
+# the round keys: to Alaska, on to Hawaii, back to the other 48; no answer
+tap 21 58
+wait 1800
+ui-check fifty_alaska
+snap fifty_alaska
+tap 21 102
+wait 1800
+ui-check fifty_hawaii
+snap fifty_hawaii
+tap 21 102
+wait 1800
+expect-screen fifty_hunt
+expect misses=0
+snap fifty_back
 dbg show
 wait 1500
 tap 80 80

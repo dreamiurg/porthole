@@ -63,6 +63,8 @@ class Game final : public App {
   void guide();
   void shorten();
   void alone();
+  void backAndForth();
+  void bringIt();
   bool led() const;
   bool onButton() const;
   bool hurried() const;
@@ -71,7 +73,13 @@ class Game final : public App {
   int nearTap(Near* near) const;
   void pickOnMap();
   const char* advice(Verdict v) const;
+  const char* look(int x, int y) const;   // which way from there the state asked is, on the glass already
+  bool pulls() const;                // the arrow shows once the map rests: not for a state in plain view
   void missed(Verdict v, int land);
+  bool away() const;                 // the state asked lies in another part: a key leads there, no pull
+  int keyTo() const;
+  bool flies();                      // a key was pressed
+  void drawKeys() const;
   bool zoomsOut(bool close) const;    // the button, there while no hint is
   void zoomOut();
   void pickShape();
@@ -112,6 +120,8 @@ class Game final : public App {
   Paint paint_;                      // before globe_, which reads it
   earth::Spin globe_{80};
   earth::Lead lead_;
+  bool brought_ = false;             // the map went to the state asked by itself: the words stay, and lead back to it
+  uint8_t pulled_ = 0;               // the ways the arrow has pointed since the miss, a bit each
   std::optional<Round> round_;       // one of the two, or neither
   std::optional<Trip> trip_;
   Save save_ = {};
@@ -120,6 +130,7 @@ class Game final : public App {
   ui::Hold hold_;                    // of the sign, in a round or on a trip
   Plate plates_[STOPS] = {};
   view::Bench bench_;
+  view::Pictures pictures_;
   uint8_t way_[64] = {};             // the last states driven through, the car's at the end
   int driven_ = 0;
   const pt_services* svc_ = nullptr;

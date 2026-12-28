@@ -4,6 +4,7 @@
 #include <iterator>
 #include "earth_data.h"
 #include "palette.h"
+#include "parts.h"
 
 namespace fifty {
 namespace {
@@ -74,6 +75,7 @@ earth::View lookAt(int state, int up, float zoom) {
 bool openGlobe(earth::Spin& globe, const pt_services* svc, const Paint& paint) {
   static const Around AROUND;
   static const earth::Fine FINE = {WINDOWS, std::size(WINDOWS), RUNS, MEXICO, AROUND.of};
+  globe.within(stay);
   return globe.open(svc, paint, COUNTRY, &FINE);
 }
 
