@@ -19,7 +19,8 @@ static void quietMoments() {
       h.step(true, ms += PASS_MS); CHECK(h.here() && !h.unsure());   // the quiet moments never add up
     }
   }
-  h.step(false, ms += 60000); CHECK(h.here());   // one no after a pass that took a minute is still one no
+  h.step(false, ms += 60000); CHECK(h.here());   // after a pass that took a minute, two are still a moment
+  h.step(false, ms += PASS_MS); CHECK(h.here());
 }
 static void cableOut() {
   UsbHost h; uint32_t ms = 1000, t = 0;

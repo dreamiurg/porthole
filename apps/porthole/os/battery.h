@@ -114,7 +114,7 @@ class Gauge {
   uint16_t learned() { const uint16_t v = learned_; learned_ = 0; return v; }
   uint16_t lift() const { return lift_; }   // the charger's lift in use
 
-  // Power known for sure: a computer on the board's own USB port (board::usbHost()). The voltage can only guess at a
+  // Power known for sure: a computer on the board's own USB port (UsbHost). The voltage can only guess at a
   // wall adapter, and a full cell on a computer's USB does not move at all (flat at 4.09 V on 2026-11-28).
   void powered(bool on) { powered_ = on; }
 

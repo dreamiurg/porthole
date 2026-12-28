@@ -360,7 +360,7 @@ static void tellBattery(const battery::Reading& r, const char* at, long sleptS) 
 }
 static void batteryTick(uint32_t ms) {
   static uint32_t next = 0, tell = 0;
-  g_usb.step(board::usbHost(), ms);
+  g_usb.step(board::usbHost(), millis());   // not ms: a slow pass would count as quiet
   if (os::before(ms, next) || g_usb.unsure()) return;
   next = ms + BATTERY_MS;
   const battery::Reading r = readBattery();
