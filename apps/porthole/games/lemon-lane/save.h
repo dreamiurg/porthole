@@ -8,8 +8,14 @@ namespace lemon {
 constexpr const char* STORE = "lemon";
 constexpr uint32_t MAGIC = 0x4C454D4E;
 constexpr int SHOP = 12, BOTH = 16, STAMPS = 11;
-constexpr size_t SAVE_V1_SIZE = 32, SAVE_V2_SIZE = 80;
+constexpr size_t SAVE_V1_SIZE = 32, SAVE_V2_SIZE = 80, SAVE_V3_SIZE = 120;
 enum class Step : uint8_t { Home, Price, Pour, Extra, Sign, Till, Story };
+
+struct Records {
+  int16_t best = 0;
+  uint16_t day = 0;  // No full day yet. A real result can be zero or negative.
+  int32_t firstFive = -1;
+};
 
 // Append only. A receipt keeps the small deltas needed to replay the comparison, never a pending payout.
 struct Save {
@@ -24,11 +30,13 @@ struct Save {
   uint8_t branch = 0, posted = 0, used = 0, gain = 0;
   Daily daily{};
   Live live{};
+  Records records{};
   uint32_t crc = 0;
 };
 static_assert(offsetof(Save, daily) == SAVE_V1_SIZE - 4);
-static_assert(offsetof(Save, live) == SAVE_V2_SIZE - 4 && sizeof(Save) == 120);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 3); }
+static_assert(offsetof(Save, live) == SAVE_V2_SIZE - 4);
+static_assert(offsetof(Save, records) == SAVE_V3_SIZE - 4 && sizeof(Save) == 128);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 4); }
 inline Stand stand(const Save& s) {
   return {s.cash, s.turn, s.berries, s.price, s.place, s.gear, s.special != 0};
 }
@@ -40,6 +48,10 @@ inline bool validStand(const Save& s) {
   if (s.place > Place::Park || s.gear > Gear::Both || s.turn >= 6 || s.price < 2 || s.price > 3) return false;
   if (s.special > 1 || s.berries > 6 || (s.gear == Gear::None && (s.berries || s.special))) return false;
   return s.cash >= 0 && s.cash <= MAX_CASH;
+}
+inline bool validStamps(const Save& s) {
+  return s.stamp < STAMPS && (s.stamps & (1 << s.stamp)) && s.stamps < (1 << STAMPS) &&
+         (s.stamps & 7) == 7 && s.tint <= 2 && s.dogs <= 1;
 }
 inline bool validStep(const Save& s) {
   if (s.posted > 1 || s.used > 1) return false;
@@ -119,20 +131,69 @@ inline bool validLive(const Live& l) {
   if (l.step == Stop::Closed && !finished(l)) return false;
   return validStock(l) && validLiveStop(l);
 }
+inline bool completed(const Live& l) {
+  return l.day && finished(l) && (l.step == Stop::Reply || l.step == Stop::Waste ||
+                                  l.step == Stop::Book || l.step == Stop::Closed);
+}
+inline int daysDone(const Live& l) {
+  // At the counter limit a previous closing and the next morning share a day number.
+  if (!l.day || l.day == UINT16_MAX) return l.day;
+  return completed(l) ? l.day : l.day-1;
+}
+inline bool partialDay(const Save& s) {
+  // An imported group receipt may cover only the final sale of that day.
+  return s.daily.day == s.live.day && (s.live.day > 1 || closed(s.daily));
+}
+
+inline void recordDay(Save& s) {
+  const Live& l = s.live;
+  if (!completed(l) || partialDay(s)) return;
+  Records& r = s.records;
+  const int net = l.cash - l.opening;
+  if (!r.day || net > r.best) {
+    r.best = net;
+    r.day = l.day;
+  }
+  // Cart starts at zero. Each closing balance becomes the next opening balance.
+  if (l.day == 5 && s.daily.day == 1) r.firstFive = l.cash;
+}
+
+inline void importRecords(Save& s) {
+  const Live& l = s.live;
+  if (s.daily.day == 1) {
+    if (l.day == 2 && l.opening <= UINT8_MAX) {
+      s.records.day = 1;
+      s.records.best = l.opening;
+    }
+    if (l.day == 6) s.records.firstFive = l.opening;
+  }
+  recordDay(s);
+}
+
+inline bool validRecords(const Save& s) {
+  const Records& r = s.records;
+  const int days = daysDone(s.live);
+  // A day's receipt has one byte of income and three one-byte expenses.
+  if (r.day > days || (!r.day && r.best) || r.best < -3*UINT8_MAX || r.best > UINT8_MAX) return false;
+  if (r.firstFive == -1) return true;
+  return days >= 5 && r.firstFive >= 0 && r.firstFive <= MAX_CASH;
+}
+
 inline bool load(Save& out, const void* data, size_t n) {
   os::save::Head head;
-  if (!os::save::mine(data, n, MAGIC, 3, &head)) return false;
-  constexpr size_t sizes[] = {0,SAVE_V1_SIZE,SAVE_V2_SIZE,sizeof(Save)};
+  if (!os::save::mine(data, n, MAGIC, 4, &head)) return false;
+  constexpr size_t sizes[] = {0,SAVE_V1_SIZE,SAVE_V2_SIZE,SAVE_V3_SIZE,sizeof(Save)};
   if (n != sizes[head.version]) return false;
   Save s;
-  memcpy(&s, data, head.version < 3 ? n - sizeof s.crc : n);
+  memcpy(&s, data, head.version < 4 ? n - sizeof s.crc : n);
   if (head.version == 1) {
     s.daily.active = s.step == Step::Home;
     s.daily.town = 1;
   }
-  if (s.stamp >= STAMPS || !(s.stamps & (1 << s.stamp)) || s.stamps >= (1 << STAMPS) ||
-      (s.stamps & 7) != 7 || s.tint > 2 || s.dogs > 1) return false;
+  if (!validStamps(s)) return false;
   if (!validStand(s) || !validStep(s) || !validDaily(s.daily) || !validLive(s.live)) return false;
+  if (head.version == 3) importRecords(s);
+  if (!validRecords(s)) return false;
   out = s;
   return true;
 }

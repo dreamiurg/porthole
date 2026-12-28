@@ -136,6 +136,7 @@ void suspendedGroup(bool nextDay) {
   v.tap(55,129);
   v.store(0);
   assert(s.live.cash == 12 && s.live.lemons == 2 && s.live.opening == 8 && s.live.income == 4);
+  assert(!s.records.day);
   if (nextDay) v.now += 5*os::DAY_SEC;
   v.enter(0);
   v.at("lemon_ledger");
@@ -181,6 +182,70 @@ void savedClosing() {
   assert(l.lemons == 2 && l.red == 1 && l.blue == 3);
   v.enter(0);
   v.at("lemon_plans");
+}
+
+void leaderboards() {
+  Profile kids[] = {{3,"Lu"}, {1,"Jo"}, {0,"Max"}, {2,"May"}};
+  Save saved[4];
+  SaveSlot slots[4];
+  for (int i = 0; i < 4; ++i) {
+    Save& s = saved[i];
+    s.live.day = 8;
+    s.live.event = outing(8,0);
+    s.records = {int16_t(i ? 11 : 14),3,i == 1 ? 0 : 32+i};
+    seal(s);
+    slots[i] = {&s,sizeof s};
+  }
+  saved[3].crc ^= 1;
+  Leaderboard board;
+  AppEnter e{kids+2,kids,slots,4};
+  Save mine;
+  board.enter(e,mine);
+  Leaderboard::Row rows[MAX_PROFILES];
+  assert(mine.records.firstFive == 34);
+  mine.records.best = 14;
+  assert(board.rows(rows,mine.records,false) == 3);
+  assert(!strcmp(rows[0].name,"Lu") && rows[0].rank == 1);
+  assert(rows[1].me && rows[1].rank == 1 && rows[2].rank == 3);
+  assert(board.rows(rows,mine.records,true) == 3);
+  assert(rows[0].me && rows[0].coins == 34 && rows[2].coins == 0);
+  e.n = 1;
+  slots[0] = {};
+  e.who = kids;
+  board.enter(e,mine);
+  assert(!board.rows(rows,mine.records,true) && !board.rows(rows,mine.records,false));
+}
+
+void lastGuest() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.live = {.seed=284,.cash=30,.opening=22,.day=5,.event=Rush::Match,.step=Stop::Offer,
+            .lemons=1,.mixed=1,.price=1,.bought=6,.income=14};
+  s.live.index = remaining(s.live)-1;
+  seal(s);
+  v.enter(0);
+  v.tap(105,130);
+  v.at("lemon_reply");
+  v.store(0);
+  assert(s.records.best == 9 && s.records.day == 5 && s.records.firstFive == 31);
+  v.enter(0);
+  v.tap(80,130);
+  v.at("lemon_ledger");
+  v.store(0);
+  v.enter(0);
+  v.tap(118,32);
+  v.at("lemon_best_day");
+  v.tap(80,132);
+  v.at("lemon_first_five");
+  v.tap(80,12);
+  v.at("lemon_ledger");
+  const void* data;
+  size_t size;
+  assert(!v.g.takeSave(&data,&size,true));
+  v.tap(105,129);
+  v.store(0);
+  assert(s.live.day == 6 && s.live.cash == 31 && s.records.firstFive == 31);
 }
 
 void pausedGroup() {
@@ -418,6 +483,8 @@ int main() {
   suspendedGroup(false);
   suspendedGroup(true);
   savedClosing();
+  leaderboards();
+  lastGuest();
   pausedGroup();
   matchRush();
   berryOrders();

@@ -64,12 +64,31 @@ wait 620
 expect-screen lemon_ledger
 ui-check gift
 snap gift
+tap 118 32
+wait 620
+expect-screen lemon_best_day
+ui-check best
+snap best
+tap 80 132
+wait 620
+expect-screen lemon_first_five
+ui-check five
+snap five
+tap 80 12
+wait 620
+expect-screen lemon_ledger
 expect coins=10
 tap 55 129
 wait 620
 expect-screen lemon_closed
 ui-check first_close
 snap first_close
+tap 118 32
+wait 620
+expect-screen lemon_best_day
+tap 80 12
+wait 620
+expect-screen lemon_closed
 tap 105 129
 wait 620
 expect-screen lemon_counter

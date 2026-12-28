@@ -35,6 +35,22 @@ where it is, including across a change of date. Money, uncut fruit and purchases
 An unfinished trade, a reply and the closing account wait for the player. The guest queue is reconstructed
 from the seed, event and sign. The last mix and cost stay with the reply even when the last berry sold.
 
+## Cart records
+
+Tap the trophy at the stand, on a receipt or at the closed cart. Each local profile gets one row per
+board. Equal scores share a place. Back returns to the same step, with the same balance and guests.
+
+- **Best day** compares how much the cart's balance grew in one full day. Subtract opening coins from
+  closing coins, so buying fruit or building something counts on the day it was paid for.
+- **First 5 days** compares total earnings through the soccer match, before the changing events and
+  building choices. Everyone starts at zero, so this is the closing balance on day five. Until then,
+  show progress. Later sales and purchases leave this result alone.
+
+Save both results with the last guest's reply, even if the guest says no. Older profiles can recover
+the last full receipt and, on mornings two and six, the previous balance gives the day-one or day-five
+result. Leave unknown results blank. An older group lesson that repeated a day has no comparable
+five-day total. Town's separate wallet never counts.
+
 ## Town
 
 Town keeps its own wallet, equipment, map and stories. Returning players can reach it from the first gift.
@@ -58,7 +74,7 @@ try the other price next time.
   and remaining capacity before a decision. It can pay, break even or waste coins.
 - The square is an activity with the till closed. A book picnic and a dog walk each have four endings. Opening the
   other neighbor keeps every stamp. There is no destructive reset in the game. Players have separate profiles.
-- The 120-byte v3 profile preserves the v1 Town and v2 group Cart before appending the live counter.
+- The 128-byte v4 profile adds eight bytes of records after v1 Town, v2 group Cart and the v3 live counter.
   Old group sales, partial orders and comparisons keep their original terms until the stand. At handoff
   each unused cube becomes one strawberry. On an already closed day only the last sale is known, so show
   that receipt. A mid-day handoff starts the new account from the transferred balance.
