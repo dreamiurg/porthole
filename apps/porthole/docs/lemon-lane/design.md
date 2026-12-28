@@ -30,7 +30,8 @@ a project stays available. Each morning is a fresh chance to choose how to use i
 - **Day 15.** A bench starts a yard for 30 coins. Add a bookshelf with a picture story or a goal, 30 each.
   Kick past Cat to bring the team to the park. A save by Cat costs nothing. Try the other side.
 
-The next local date opens one more morning after a day is closed. A missed visit never skips a lesson.
+Next day on the receipt or the closed cart starts another morning immediately. Home leaves the day
+where it is, including across a change of date. Money, uncut fruit and purchases carry over.
 An unfinished trade, a reply and the closing account wait for the player. The guest queue is reconstructed
 from the seed, event and sign. The last mix and cost stay with the reply even when the last berry sold.
 

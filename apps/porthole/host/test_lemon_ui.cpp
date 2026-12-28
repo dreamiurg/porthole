@@ -132,24 +132,55 @@ void suspendedGroup(bool nextDay) {
   v.enter(0);
   v.at("lemon_bill");
   v.tap(104,131);
-  if (nextDay) {
-    v.at("lemon_event");
-    v.store(0);
-    assert(s.live.day == 5 && s.live.cash == 12 && s.live.lemons == 2);
-    return;
-  }
   v.at("lemon_closed");
   v.tap(55,129);
   v.store(0);
   assert(s.live.cash == 12 && s.live.lemons == 2 && s.live.opening == 8 && s.live.income == 4);
-  v.now += 5*os::DAY_SEC;
+  if (nextDay) v.now += 5*os::DAY_SEC;
   v.enter(0);
   v.at("lemon_ledger");
-  v.tap(80,130);
-  v.frame(600);
+  v.tap(105,129);
   v.at("lemon_event");
   v.store(0);
   assert(s.live.day == 5 && s.live.cash == 12 && s.live.lemons == 2);
+}
+
+// A cart closed on an older build can keep playing, even without a clock.
+void savedClosing() {
+  Visit v;
+  v.now = 0;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.daily.today = 0;
+  s.live = {.seed=284,.cash=39,.opening=35,.day=7,.step=Stop::Closed,.projects=yard::SIGN,
+            .lemons=2,.red=1,.blue=3,.income=4};
+  s.live.index = remaining(s.live);
+  seal(s);
+  v.enter(0);
+  v.at("lemon_closed");
+  v.now = os::DAY_SEC;
+  v.frame(600);
+  v.at("lemon_closed");
+  v.tap(41,34);
+  v.at("lemon_home");
+  v.store(0);
+  v.enter(0);
+  v.at("lemon_home");
+  v.tap(110,103);
+  v.at("lemon_closed");
+  v.now = 0;
+  v.tap(105,129);
+  v.at("lemon_plans");
+  v.frame(180,true,105,129);
+  v.frame(60);
+  v.at("lemon_plans");
+  v.store(0);
+  const Live& l = s.live;
+  assert(l.day == 8 && l.seed == nextSeed(284) && l.projects == yard::SIGN);
+  assert(l.opening == 39 && l.cash == 39 && !l.income && !l.index);
+  assert(l.lemons == 2 && l.red == 1 && l.blue == 3);
+  v.enter(0);
+  v.at("lemon_plans");
 }
 
 void pausedGroup() {
@@ -386,6 +417,7 @@ int main() {
   fromGroupCart();
   suspendedGroup(false);
   suspendedGroup(true);
+  savedClosing();
   pausedGroup();
   matchRush();
   berryOrders();

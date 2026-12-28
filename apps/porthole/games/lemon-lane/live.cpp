@@ -6,6 +6,11 @@ constexpr Key NEXT = {80,130,68,22};
 constexpr Keys CHOICE = {Key{55,129,46,22},{105,129,46,22}};
 constexpr Key TOWN = {41,34,28,22};
 
+Keys batchKeys(const Live& l) {
+  const int limit = l.step == Stop::Buy ? capacity(l,l.fruit) : mixLimit(l);
+  return {l.qty > 1 ? Key{35,74,26} : Key{},l.qty < limit ? Key{125,74,26} : Key{},NEXT};
+}
+
 void bringCart(Live& l, const Daily& d) {
   l.day = d.day;
   l.seed = d.seed;
@@ -34,19 +39,10 @@ void bringCart(Live& l, const Daily& d) {
 void Game::checkMorning() {
   if (page_ == Page::Cart && s_.daily.stage <= Stage::Thanks && dawn(s_.daily,today_))
     cartPage(s_.daily.stage);
-  if (page_ == Page::Live && s_.live.step == Stop::Closed && os::newDay(today_,s_.daily.today))
-    beginLive();
 }
 void Game::beginLive() {
-  Live& l = s_.live;
-  Daily& d = s_.daily;
-  if (!l.day) {
-    bringCart(l,d);
-    dirty_ = urgent_ = true;
-  }
-  if (l.step == Stop::Closed && os::newDay(today_,d.today)) {
-    startMorning(l);
-    d.today = today_;
+  if (!s_.live.day) {
+    bringCart(s_.live,s_.daily);
     dirty_ = urgent_ = true;
   }
   show(Page::Live);
@@ -60,6 +56,7 @@ void Game::openMarket() { livePage(Stop::Poster); }
 void Game::showTown() {
   s_.daily.active = 0;
   s_.daily.town = 1;
+  s_.daily.today = today_;  // Remember Town on reentry, even if the cart closed on another date.
   dirty_ = urgent_ = true;
   show(Page::Home);
 }
@@ -91,11 +88,9 @@ Keys Game::liveKeys() const {
     if (s_.daily.town) keys[2] = TOWN;
     return keys;
   }
-  if (l.step == Stop::Make || l.step == Stop::Buy) {
-    const int limit = l.step == Stop::Buy ? capacity(l,l.fruit) : mixLimit(l);
-    return {l.qty > 1 ? Key{35,74,26} : Key{},l.qty < limit ? Key{125,74,26} : Key{},NEXT};
-  }
-  if (l.step == Stop::Closed) return CHOICE;
+  if (l.step == Stop::Make || l.step == Stop::Buy) return batchKeys(l);
+  if (l.step == Stop::Book) return CHOICE;
+  if (l.step == Stop::Closed) return {CHOICE[0],CHOICE[1],TOWN};
   return {NEXT};
 }
 
@@ -163,8 +158,14 @@ void Game::liveAction(int i) {
     case Stop::Offer: offerAction(i); break;
     case Stop::Reply: livePage(afterReply(l)); break;
     case Stop::Waste: livePage(Stop::Book); break;
-    case Stop::Book: livePage(Stop::Closed); break;
-    case Stop::Closed: if (i == 1) livePage(Stop::Book); else showTown(); break;
+    case Stop::Book: case Stop::Closed:
+      if (i == 1) livePage(l.step == Stop::Book ? Stop::Closed : Stop::Book);
+      else if (i == 3) showTown();
+      else {
+        startMorning(l);
+        livePage(l.step);
+      }
+      break;
     case Stop::Sample: livePage(Stop::Taste); break;
     case Stop::Taste: case Stop::Poster: livePage(Stop::Stand); break;
     default: projectAction(i); break;
@@ -173,14 +174,14 @@ void Game::liveAction(int i) {
 
 bool Game::liveHome() const {
   const Stop step = s_.live.step;
-  return step == Stop::Stand || step == Stop::Closed || step == Stop::Reply || step == Stop::Offer ||
+  return step == Stop::Stand || step == Stop::Closed || step == Stop::Book ||
+         step == Stop::Reply || step == Stop::Offer ||
          step == Stop::Waste || step == Stop::Sample || step == Stop::Poster || step == Stop::Projects;
 }
 void Game::liveBack() {
   const Live& l = s_.live;
   if (liveHome()) exit_ = true;
   else if (l.step >= Stop::Projects) projectBack();
-  else if (l.step == Stop::Book) livePage(Stop::Closed);
   else if (l.step == Stop::Taste) livePage(Stop::Sample);
   else livePage(l.mixed ? Stop::Offer : Stop::Stand);
 }

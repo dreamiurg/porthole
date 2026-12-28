@@ -23,9 +23,10 @@ tap 80 131
 wait 610
 end
 expect-screen lemon_ledger
-tap 80 130
+tap 55 129
 wait 620
-tap 105 129
+expect-screen lemon_closed
+tap 41 34
 wait 620
 expect-screen lemon_home
 ui-check lemon_home

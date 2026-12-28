@@ -59,16 +59,16 @@ void amount(const char* label, const char* value, int y, uint16_t color) {
   text(value,301,y,color,FONT22);
   coin(370,y,12);
 }
-const char* tomorrow(int day) {
+const char* comingUp(int day) {
   switch (day) {
-    case 1: return "Buy lemons tomorrow!";
-    case 2: return "A free berry tomorrow!";
-    case 3: return "Berry shop tomorrow!";
-    case 4: return "Soccer game tomorrow!";
-    case 6: return "Paint a sign tomorrow!";
-    case 9: return "The pier opens tomorrow!";
-    case 14: return "Build a yard tomorrow!";
-    default: return "More guests tomorrow!";
+    case 1: return "Next up, buy lemons!";
+    case 2: return "A free berry is next!";
+    case 3: return "The berry shop is next!";
+    case 4: return "A soccer game is next!";
+    case 6: return "Next up, paint a sign!";
+    case 9: return "The pier opens next!";
+    case 14: return "Next up, build a yard!";
+    default: return "More guests are coming!";
   }
 }
 }  // namespace
@@ -97,19 +97,22 @@ void Game::drawLedger() {
   const int end = std::min(y+62,323);
   pill(240,end,314,44,PAPER[0]);
   amount("End",Number("= %d",l.cash),end,INK);
-  button(1,"Done",true);
+  button(1,"My cart");
+  button(2,"Next day",true);
 }
 
 void Game::drawClosing() {
   const Live& l = s_.live;
   picture_.draw();
-  tag("Closed for today",104);
+  button(3,"Town");
+  pill(278,102,206,48,INK);
+  text(Number("Day %d done!",l.day),278,102,CREAM,FONT22);
   tray(275,248,52);
   coin(164,274,17);
   text(Number("%d",l.cash),254,275);
-  tag(tomorrow(l.day),331,FONT22);
+  tag(comingUp(l.day),331,FONT22);
   button(1,"My coins");
-  button(2,"Town",true);
+  button(2,"Next day",true);
 }
 
 void Game::drawSpecial() {
