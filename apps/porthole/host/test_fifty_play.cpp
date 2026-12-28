@@ -143,10 +143,16 @@ static uint32_t rows(const Kid& k, int y0, int y1) {   // what stands there, in 
   return sum;
 }
 
+static bool onKey(int x, int y) {
+  for (const auto& b : view::KEYS) if (x * 3 + 1 >= b.x0 && x * 3 + 1 < b.x1 && y * 3 + 1 >= b.y0 && y * 3 + 1 < b.y1) return true;
+  return false;
+}
+
 static void miss(Kid& k) {   // a tap on open water, or wherever nothing small and not the answer is
   const int before = k.r().misses();
   for (int i = 0; i < 180 && k.r().misses() == before && k.at("fifty_hunt"); i++) {
     const int x = 30 + i % 18 * 6, y = 50 + i / 18 * 6;
+    if (onKey(x, y)) continue;
     Near own[64];
     earth::Earth::Near near[64];
     const int n = k.g.globe().earth().near(x * 3 + 1, y * 3 + 1, 40, near, 64);
@@ -198,7 +204,7 @@ static void firstVisit(Kid& k) {
   k.g.leave();
 }
 
-static void led(Kid& k) {   // pulls along the arrow bring any state into the ring, Alaska and Hawaii too
+static void led(Kid& k) {   // pulls along the arrow bring any state into the ring, after a key where it lies in another part
   constexpr int INWARD[4][2] = {{0, 40}, {-40, 0}, {0, -40}, {40, 0}};
   uint64_t asked = 0;
   int most = 0;
@@ -209,6 +215,7 @@ static void led(Kid& k) {   // pulls along the arrow bring any state into the ri
     miss(k); k.wait(2500);
     const int state = k.r().now().state;
     asked |= bitOf(state);
+    if (state < 2) { k.tap(view::KEYS[state]); k.wait(2500); }
     int pulls = 0;
     auto off = [&] { return earth::apart(k.g.globe().now().middle, middleOf(state)); };
     for (; off() * 20.5f > 92 && pulls < 20; pulls++) {
@@ -223,6 +230,73 @@ static void led(Kid& k) {   // pulls along the arrow bring any state into the ri
     k.g.leave();
   }
   printf("any of %d states comes into the ring within %d pulls\n", count(asked), most);
+}
+
+static bool sees(const Kid& k) {   // land of some state on the glass, within a finger's reach of the middle half
+  for (int y = 90; y <= 390; y += 12) for (int x = 90; x <= 390; x += 12) {
+    earth::Earth::Near near[64];
+    const int n = k.g.globe().earth().near(x, y, 3, near, 64);
+    for (int i = 0; i < n; i++) if (near[i].country >= 1 && near[i].country <= N_STATES) return true;
+  }
+  return false;
+}
+
+static void shores(Kid& k) {   // wherever a finger or a flick takes the map there is a state to see, no jump on the way, and it comes back at once
+  constexpr int WAYS[8][2] = {{40, 0}, {28, 28}, {0, 40}, {-28, 28}, {-40, 0}, {-28, -28}, {0, -40}, {28, -28}};
+  for (int part = 0; part < 3; part++) for (const auto& way : WAYS) {
+    k.with(0); k.start(0);
+    if (part) { k.tap(view::KEYS[part - 1]); k.wait(2500); }
+    CHECK((int)partOf(k.g.globe().now().middle) == part);
+    for (int i = 0; i < 12; i++) {
+      for (int j = 0; j <= 5; j++) {
+        const auto was = k.g.globe().now();
+        k.touch(80 + way[0] * j / 5, 85 + way[1] * j / 5);
+        CHECK(earth::apart(was.middle, k.g.globe().now().middle) < 2.5f);
+      }
+      k.lift(80 + way[0], 85 + way[1]); k.wait(i % 2 ? 1500 : 40);   // flicks, one into the next too
+    }
+    k.wait(1500); k.whole();
+    CHECK(sees(k) && !k.g.globe().moving() && (int)partOf(k.g.globe().now().middle) == part && !k.r().misses());
+    const auto edge = k.g.globe().now().middle;
+    for (int j = 0; j <= 8; j++) k.touch(80 + way[0] * j / 8, 85 + way[1] * j / 8);   // on against it, then back without letting go
+    const auto held = k.g.globe().now().middle;
+    CHECK(earth::apart(edge, held) < 8);
+    for (int j = 7; j >= 4; j--) k.touch(80 + way[0] * j / 8, 85 + way[1] * j / 8);
+    CHECK(earth::apart(held, k.g.globe().now().middle) > 1);
+    k.lift(80 + way[0] / 2, 85 + way[1] / 2); k.wait(400);
+    k.g.leave();
+  }
+}
+
+static void keys(Kid& k) {   // there and back, no answer; after a miss the one that leads on is named, and the state is found behind it
+  int behind = 0;
+  for (int n = 0; n < 60 && behind < 4; n++) {
+    k.now += 61;
+    k.with(0); k.start(0);
+    const int state = k.r().now().state;
+    for (int i = 0; i < 2; i++) {
+      k.tap(view::KEYS[i]); k.wait(1700); k.whole();
+      CHECK((int)partOf(k.g.globe().now().middle) == i + 1 && k.g.globe().now().zoom == PLAY);
+      if (i) k.shot("hawaii"); else k.shot("alaska");
+      k.tap(view::KEYS[1 - i]); k.tap(view::KEYS[1 - i]); k.wait(1700);   // from one to the other, tapped twice
+      CHECK((int)partOf(k.g.globe().now().middle) == 2 - i);
+      k.tap(view::KEYS[1 - i]); k.wait(1700); k.whole();
+      CHECK(partOf(k.g.globe().now().middle) == Part::LOWER && !k.r().misses() && k.at("fifty_hunt"));
+    }
+    k.shot("keys");
+    if (state >= 2) { k.g.leave(); continue; }
+    behind++;
+    if (behind % 2) { k.wait(16000); k.shot("round_key"); }
+    miss(k); k.shot("glowing_key");
+    k.tap(view::KEYS[1 - state]); k.wait(1800); k.whole();   // the wrong one
+    k.tap(view::KEYS[state]); k.wait(2500); k.whole();
+    CHECK(partOf(k.g.globe().now().middle) == partOf(middleOf(state)) && k.r().misses() == 1);
+    const auto s = k.spot(state);
+    k.tap(s.x / 3, s.y / 3); k.wait(300);
+    CHECK(k.at("fifty_found"));
+    k.g.leave();
+  }
+  CHECK(behind == 4);
 }
 
 static void small(Kid& k) {   // a tap among the small ones looks closer, and out again; then it is found there
@@ -303,8 +377,8 @@ static void wall(Kid& k) {
 }
 
 static void quiet(Kid& k) {   // left alone it says how the map moves; after a miss it goes there by itself, once, at no cost
-  k.with(0);
-  k.start(0);
+  auto inSight = [&k] { return earth::inSight(k.spot(k.r().now().state)); };
+  do { k.now += 61; k.with(0); k.start(0); } while (inSight() || k.r().now().state < 2);   // out of view, on this part of the map
   k.wait(16000); k.shot("idle");
   miss(k); k.wait(19000);
   CHECK(earth::apart(k.g.globe().now().middle, middleOf(k.r().now().state)) < 1 && k.r().misses() == 1);
@@ -593,7 +667,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); shores(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }

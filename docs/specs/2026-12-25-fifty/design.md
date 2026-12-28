@@ -184,4 +184,11 @@ From the usage numbers already collected, as totals only:
   look counted.
 - **The menu** has a picture on every way to play, for a child who does not read yet. "Shapes" is the short name of
   Whose shape? there.
+- **The map stops at the shore.** Playtest feedback from a board: children dragged it far from the states and were lost,
+  and Alaska and Hawaii took too many pulls. The middle of the map stays over the 48, Alaska or Hawaii, whichever it
+  shows. Past the shore it slows within 2 degrees and rests; turned back, it follows the finger at once.
+- **Two round keys** fly to Alaska and Hawaii, whose outlines they show; while there, the same key shows the 48 and flies
+  back. Both are always up in Find it and Mystery state, so they give no answer away, and a tap on one is no answer. They
+  stand at the left rim, north and south, as the two states lie. When the state asked is behind a key, the help after
+  a miss makes that key glow where otherwise the arrow shows the way.
 - **Washington, D.C.** has its star while a found state is shown, not while one is asked: it was tapped as a hint.

@@ -121,7 +121,8 @@ void plate(int state, int cx, int cy, bool gold) {
   line(FONT24, LANDS[state].code, cx, cy, rim);
 }
 
-void shape(int state, const Box& b, uint16_t ink, uint16_t paper) {
+namespace {
+template <class Put> void eachPixel(int state, const Box& b, Put put) {   // put(x, y, quarters of it)
   std::bitset<96 * 96> bits;
   const Shape& s = SHAPES[state];
   for (int i = s.first, at = 0; i < s.first + s.bytes; i += 2) {
@@ -133,8 +134,30 @@ void shape(int state, const Box& b, uint16_t ink, uint16_t paper) {
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
     int on = 0;
     for (int j = 0; j < 4; j++) on += bits[(int)((2 * y + j / 2) * k) * s.width + (int)((2 * x + j % 2) * k)];
-    if (on) gfx565::pixel(x0 + x, y0 + y, mix(paper, ink, on));
+    if (on) put(x0 + x, y0 + y, on);
   }
+}
+}  // namespace
+
+void shape(int state, const Box& b, uint16_t ink, uint16_t paper) {
+  eachPixel(state, b, [=](int x, int y, int on) { gfx565::pixel(x, y, mix(paper, ink, on)); });
+}
+
+void make(Pictures& p) {
+  memset(&p, 0, sizeof p);
+  constexpr Box ALL = {0, 0, PICTURE, PICTURE};
+  for (Part part : {Part::LOWER, Part::ALASKA}) eachRun(part, PICTURE, [&](int y, int x0, int x1) { memset(p.of4[(int)part][y] + x0, 4, x1 - x0); });
+  eachPixel(HAWAII_AT, ALL, [&](int x, int y, int on) { p.of4[(int)Part::HAWAII][y][x] = (uint8_t)on; });
+}
+
+void key(const Pictures& p, int i, bool back, bool glows, bool down) {
+  const Box& b = KEYS[i];
+  lay(b);
+  constexpr canvas::Raised PLAIN = {INK, WHITE, rgb888_to_565(0xe6ebee)}, LIT = {INK, WHITE, YELLOW};
+  const canvas::Raised& face = glows ? LIT : PLAIN;
+  const int x0 = midX(b) - PICTURE / 2, y0 = midY(b) - PICTURE / 2 - 2 + canvas::raised(b, wide(b) / 2, face, down);
+  const auto& of4 = p.of4[back ? 0 : i + 1];
+  for (int y = 0; y < PICTURE; y++) for (int x = 0; x < PICTURE; x++) if (of4[y][x]) gfx565::pixel(x0 + x, y0 + y, mix(face.face, GREEN, of4[y][x]));
 }
 
 void dots(int done) {

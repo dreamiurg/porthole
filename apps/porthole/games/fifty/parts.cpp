@@ -1,0 +1,76 @@
+#include "parts.h"
+#include <math.h>
+#include <algorithm>
+#include <iterator>
+
+namespace fifty {
+namespace {
+using Geo = earth::Earth::Geo;
+constexpr float RAD = 0.01745329252f;
+// Along the shores and borders, by eye: the middle of the map stays inside. Alaska's ends where its long chain of islands begins.
+constexpr Geo SHORE48[] = {
+  {-124.7f, 48.4f}, {-123, 49}, {-95.2f, 49}, {-89.5f, 48}, {-84.5f, 46.5f}, {-83.4f, 45}, {-82.5f, 43}, {-83.2f, 41.9f}, {-79, 42.8f}, {-76.5f, 43.6f},
+  {-74.8f, 45}, {-71.5f, 45}, {-69.2f, 47.4f}, {-68, 47.3f}, {-67, 44.8f}, {-70.5f, 43.3f}, {-70, 41.7f}, {-74, 40.5f}, {-75.5f, 38}, {-75.6f, 35.3f},
+  {-78, 33.9f}, {-81.2f, 31.7f}, {-81.4f, 30.5f}, {-80.1f, 27}, {-80.5f, 25.2f}, {-81.8f, 26.1f}, {-82.8f, 28}, {-84, 30}, {-85.3f, 29.7f}, {-89.2f, 30.2f},
+  {-89.4f, 29.1f}, {-94, 29.7f}, {-97.2f, 27.7f}, {-97.3f, 25.9f}, {-99.2f, 26.5f}, {-101, 29.5f}, {-103.2f, 29}, {-104.8f, 30.6f}, {-106.5f, 31.8f}, {-111, 31.4f},
+  {-114.8f, 32.6f}, {-117.1f, 32.5f}, {-120.6f, 34.6f}, {-122, 36.8f}, {-124, 39.5f}, {-124.3f, 42.8f}, {-124, 46.2f}};
+constexpr Geo SHORE_ALASKA[] = {
+  {-141, 69.6f}, {-150, 70.5f}, {-156.5f, 71.3f}, {-163, 69.5f}, {-166.5f, 68.3f}, {-162, 66.6f}, {-168, 65.6f}, {-166, 64.5f}, {-161, 64.5f}, {-165, 62},
+  {-162, 59.8f}, {-158, 58.7f}, {-162, 55.8f}, {-168, 53.4f}, {-159, 55.7f}, {-154, 58}, {-151.5f, 60.3f}, {-150, 59.6f}, {-145, 60.4f}, {-140, 59.7f},
+  {-135.5f, 57.2f}, {-131, 54.8f}, {-130, 56}, {-135, 59.6f}, {-141, 60.3f}};
+constexpr Geo SHORE_HAWAII[] = {{-159.8f, 22.1f}, {-156.3f, 21.2f}, {-155, 19.6f}, {-155.8f, 19}, {-157.5f, 20.7f}};
+struct Shore { const Geo* at; int n; float lon, west, north, east, south, tall; };   // lon: near its middle, to count from; tall: a degree north to one east, there
+constexpr Shore SHORES[] = {
+  {SHORE48, std::size(SHORE48), -96, -124.7f, 49, -67, 25.2f, 1.28f},
+  {SHORE_ALASKA, std::size(SHORE_ALASKA), -150, -168, 71.3f, -130, 53.4f, 2.1f},
+  {SHORE_HAWAII, std::size(SHORE_HAWAII), -157, 0, 0, 0, 0, 0}};   // too rough to draw
+
+struct Off { Geo from; float by; };   // the nearest place inside, and how far away it is; degrees
+Off off(const Shore& s, const Geo& at) {
+  const float narrow = cosf(at.lat * RAD);
+  bool inside = false;
+  Off best = {at, 1e9f};
+  for (int i = 0; i < s.n; i++) {
+    const Geo &a = s.at[i], &b = s.at[(i + 1) % s.n];
+    if ((a.lat <= at.lat) != (b.lat <= at.lat) && at.lon < a.lon + (at.lat - a.lat) / (b.lat - a.lat) * (b.lon - a.lon)) inside = !inside;
+    const float ex = (b.lon - a.lon) * narrow, ey = b.lat - a.lat, px = (at.lon - a.lon) * narrow, py = at.lat - a.lat;
+    const float t = std::clamp((px * ex + py * ey) / (ex * ex + ey * ey), 0.f, 1.f), far = hypotf(px - t * ex, py - t * ey);
+    if (far < best.by) best = {{a.lon + t * (b.lon - a.lon), a.lat + t * ey}, far};
+  }
+  return inside ? Off{at, 0} : best;
+}
+}  // namespace
+
+Part partOf(const Geo& at) {
+  const float lon = remainderf(at.lon + 150, 360) - 150;   // Alaska runs on past 180
+  return at.lat > 50.5f && lon < -128 ? Part::ALASKA : at.lat < 35 && lon < -140 ? Part::HAWAII : Part::LOWER;
+}
+
+Geo stay(const earth::View& now, const Geo& to) {
+  const Shore& s = SHORES[(int)partOf(now.middle)];
+  auto near = [&s](const Geo& g) { return Geo{s.lon + remainderf(g.lon - s.lon, 360), g.lat}; };
+  const Geo want = near(to);
+  const Off out = off(s, want);
+  const float was = off(s, near(now.middle)).by, most = 10 / now.zoom;   // 2 degrees at the play scale
+  if (out.by <= was) return to;   // a flight may have ended further out: from there it only gets nearer
+  const float by = std::max(was, std::min(most, was + (out.by - was) * std::max(0.f, 1 - was / most))), k = by / out.by;
+  return {out.from.lon + (want.lon - out.from.lon) * k, out.from.lat + (want.lat - out.from.lat) * k};
+}
+
+void eachRun(Part part, int size, const std::function<void(int, int, int)>& run) {
+  const Shore& s = SHORES[(int)part];
+  const float k = size / std::max(s.east - s.west, (s.north - s.south) * s.tall), left = (size - (s.east - s.west) * k) / 2;
+  const int high = (int)((s.north - s.south) * s.tall * k), top = (size - high) / 2;
+  for (int y = 0; y < high; y++) {
+    const float lat = s.north - (y + 0.5f) / (s.tall * k);
+    float cuts[12];
+    int n = 0;
+    for (int i = 0; i < s.n; i++) {
+      const Geo &p = s.at[i], &q = s.at[(i + 1) % s.n];
+      if ((p.lat <= lat) != (q.lat <= lat) && n < (int)std::size(cuts)) cuts[n++] = left + (p.lon + (lat - p.lat) / (q.lat - p.lat) * (q.lon - p.lon) - s.west) * k;
+    }
+    std::sort(cuts, cuts + n);
+    for (int i = 0; i + 1 < n; i += 2) run(top + y, (int)lroundf(cuts[i]), (int)lroundf(cuts[i + 1]));
+  }
+}
+}  // namespace fifty

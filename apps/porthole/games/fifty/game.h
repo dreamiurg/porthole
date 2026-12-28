@@ -72,6 +72,10 @@ class Game final : public App {
   void pickOnMap();
   const char* advice(Verdict v) const;
   void missed(Verdict v, int land);
+  bool away() const;                 // the state asked lies in another part: a key leads there, no pull
+  int keyTo() const;
+  bool flies();                      // a key was pressed
+  void drawKeys() const;
   bool zoomsOut(bool close) const;    // the button, there while no hint is
   void zoomOut();
   void pickShape();
@@ -120,6 +124,7 @@ class Game final : public App {
   ui::Hold hold_;                    // of the sign, in a round or on a trip
   Plate plates_[STOPS] = {};
   view::Bench bench_;
+  view::Pictures pictures_;
   uint8_t way_[64] = {};             // the last states driven through, the car's at the end
   int driven_ = 0;
   const pt_services* svc_ = nullptr;

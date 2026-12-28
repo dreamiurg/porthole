@@ -16,10 +16,13 @@ class Spin {
   explicit Spin(float pole) : pole_(pole) {}       // no further north or south: past it, east and west turn over
   bool open(const pt_services* svc, const Look& look, const View& at, const Fine* fine = nullptr);
   void close() { earth_.close(); }
+  using Limit = Earth::Geo (*)(const View& now, const Earth::Geo& to);
+  void within(Limit stay) { stay_ = stay; }        // how far a finger or a flick gets on the way to a place; go() goes anywhere
   bool isOpen() const { return earth_.isOpen(); }
   void hand(const Input& in, uint32_t ms);         // a finger on it; then, every frame,
   void step(uint32_t ms);                          // it moves by itself: on its way, or let go in a flick
   bool dragged() const { return dragged_; }        // this press turned it: with Input::tap a wobble, and it is back where it was
+  bool stopped() const { return stopped_; }        // this press met that limit
   bool caught() const { return caught_; }          // this press met it moving, so it is no tap either
   bool moving() const { return going() || glide_.moving(); }
   void go(const View& to, uint32_t over = TURN_MS, float arc = 0);   // arc: the zoom halfway, 0: straight there
@@ -33,6 +36,7 @@ class Spin {
   void turn(const View& to);
   bool going() const { return ms_ - goAt_ < goMs_; }   // on its way
   void pull(const Input& in, uint32_t ms);
+  Earth::Geo limited(const Earth::Geo& to);
   void grab(int x, int y);                         // the drag starts here
   Earth earth_;
   float pole_, arc_ = 0;
@@ -40,7 +44,9 @@ class Spin {
   uint32_t ms_ = 0, goAt_ = 0, goMs_ = 0;
   Glide glide_;
   bool dragged_ = false, held_ = false, caught_ = false, met_ = false;   // met_: a press came while it was on its way
-  int grabX_ = 0, grabY_ = 0;
+  Limit stay_ = nullptr;
+  bool stopped_ = false;
+  float grabX_ = 0, grabY_ = 0;
 };
 
 // After a miss: a pull arrow from the place's side of the glass inward, the way a finger brings it in, then a ring round
