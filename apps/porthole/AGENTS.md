@@ -13,6 +13,7 @@ image. Paths and commands here are relative to `apps/porthole/`.
 | `games/<game>/` | One game: code, content, art, tools and its own brief. |
 | `addons/` | Apps for extra hardware, not games. Rules: `addons/README.md`. |
 | `firmware/` | The board layer, the only code with Arduino headers. |
+| `install_screen/` | The picture on the glass while the website installs over USB: a RAM program, not firmware. |
 | `host/` | The simulator (`sim.cpp`) and all tests (`test_<name>.cpp`). |
 | `tests/playtests/` | Scripted playthroughs. |
 
