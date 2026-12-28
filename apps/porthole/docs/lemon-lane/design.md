@@ -2,27 +2,42 @@
 
 ## Cart
 
-Dad gives the player five lemons. Serve the first drink to Mouse, then change the price to see who stays.
-Everyone in the first group can afford two coins. Three will pay three, one will pay four. After this group,
-each visitor has a budget and a taste for sugar. Those stay fixed until the group leaves. A new group can
-have different preferences. High prices can empty the line. An offer only covers cups the player can make.
+Dad gives the player five lemons. Make a drink for Mouse, then choose a price for each guest. A guest
+waits as long as the player needs. The same guest sees one offer, then the price and reply stay on screen
+until the player taps Next. A refusal leaves the ingredients and cash alone and uses one visit. Price and recipe
+changes never reroll budgets. A short line or a nearly empty purse makes unsold cups matter.
 
-- **Day 1** ends when the free lemons run out. One empty cup and a lemon make a drink.
-- **Day 2** introduces buying lemons for a coin each. Two profitable groups unlock the next lesson.
-- **Day 3** offers a free taste. Try sugar on the same group at the same price, then serve Mouse.
-- **Day 4** adds the sugar shop. A cube costs one extra coin per drink. Sweet can attract more guests but
-  it can also cost more than the player charges. The first loss each day pauses after one cup. The player
-  can change the price or recipe for the rest of that group. This market continues on later days.
+- **Day 1.** Learn from changing the price while the fruit is free. Five lemons, ten chances including Mouse.
+- **Day 2.** Buy lemons for one coin each. Make a batch small enough to sell. Uncut fruit keeps. At closing
+  pour out unsold cups once, then show the day's cash. Dad can give one lemon to a player with no stock or coins.
+- **Days 3 and 4.** Mouse tries a free strawberry drink. The following morning a berry costs one coin. Tap
+  its picture at the counter to buy, add or remove it. The sale shows the price less each fruit's cost.
+- **Day 5.** Blueberries arrive. Three early guests are followed by three to five thirsty soccer players,
+  then three guests on smaller budgets. Headbands and coins give clues. The price that sells on the field
+  can be too high after the match. The same prices and fruit cost the same regardless of earlier taps.
+- **Day 6.** Visitors might have brought juice, be on a school trip or be looking for berry drinks at the beach.
+  Only six more lemons are available at the shop. Both berries can go in a cup. A guest may want only lemon.
 
-Each local date gives up to four groups. Missing a date never skips a lesson. An unfinished purchase or
-receipt can be resumed before changing lessons. Only Buy charges for ingredients and only Sell pays out,
-before the animation. A receipt subtracts the cost of ingredients used to show the margin. What if?
-tries another choice with the same stock and visitors, without changing money or stock.
+## Building at the cart
+
+After day six the player can open as usual or spend part of the morning budget. A purchase leaves at least
+one coin if the player has no lemons. The receipt separates improvements, fruit and sales. Once paid for,
+a project stays available. Each morning is a fresh chance to choose how to use it.
+
+- **Day 7.** A sign costs 24. Choose a drink to bring two extra visitors asking for it. They can still walk away.
+- **Day 10.** A spot at the pier costs 48. Choose a full day at the park or a boat rush with only six to eight
+  visitors. The earliest travelers have the most to spend. Nobody leaves on a timer.
+- **Day 15.** A bench starts a yard for 30 coins. Add a bookshelf with a picture story or a goal, 30 each.
+  Kick past Cat to bring the team to the park. A save by Cat costs nothing. Try the other side.
+
+The next local date opens one more morning after a day is closed. A missed visit never skips a lesson.
+An unfinished trade, a reply and the closing account wait for the player. The guest queue is reconstructed
+from the seed, event and sign. The last mix and cost stay with the reply even when the last berry sold.
 
 ## Town
 
 Town keeps its own wallet, equipment, map and stories. Returning players can reach it from the first gift.
-New players can try Town on any closing screen. Once they visit, a shortcut also appears on the open stand.
+New players can try Town on any closing screen. Once they visit, a shortcut also appears when preparing a batch.
 Cart returns to the daily game. A new date opens Cart unless there is unfinished Town business.
 
 A beginning reader can count the coins above a guest or tap them to see the pile. Picking a price places an empty
@@ -42,9 +57,10 @@ try the other price next time.
   and remaining capacity before a decision. It can pay, break even or waste coins.
 - The square is an activity with the till closed. A book picnic and a dog walk each have four endings. Opening the
   other neighbor keeps every stamp. There is no destructive reset in the game. Players have separate profiles.
-- A v2 profile stores 80 bytes. It keeps all fields from the 32-byte v1 Town save and appends the Cart
-  before the checksum. An interrupted preview can be poured again safely. A completed sale reopens on the
-  receipt. An interrupted story resumes on its current page. The clock never changes earnings or stock.
+- The 120-byte v3 profile preserves the v1 Town and v2 group Cart before appending the live counter.
+  Old group sales, partial orders and comparisons keep their original terms until the stand. At handoff
+  each unused cube becomes one strawberry. On an already closed day only the last sale is known, so show
+  that receipt. A mid-day handoff starts the new account from the transferred balance.
 - The shell's existing open, screen and close events can distinguish visits to the counter and square. They cannot
   say why a player left or whether a price was understood. Compare those choices in visible play.
 

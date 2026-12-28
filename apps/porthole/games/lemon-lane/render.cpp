@@ -70,7 +70,7 @@ void purse(int x, int y, int cash) {
 void wallets(const Save& s) {
   pill(240,106,322,54,INK);
   gfx565::rect(239,88,2,36,CREAM);
-  text(Number("Cart %d",int(s.daily.cash)),160,106,CREAM,FONT22);
+  text(Number("Cart %d",int(s.live.day ? s.live.cash : s.daily.cash)),160,106,CREAM,FONT22);
   text(Number("Town %d",int(s.cash)),320,106,SUN,FONT22);
 }
 void awning() {
@@ -94,7 +94,7 @@ void how(bool cart) {
     [](const char* s, int x, int top, uint16_t c, bool) { text(s,x,top+13,c,FONT28); }};
   howto::Card card;
   card.begin(howto::TAP, true);
-  if (cart) howto::draw(card, {"Make lemonade.", "Change the price. Who stays?", howto::TAP}, look);
+  if (cart) howto::draw(card, {"Make lemonade.", "Pick a price. Will they buy?", howto::TAP}, look);
   else howto::draw(card, {"Tap Open. Pick a spot.", "Choose a price. Pour!", howto::TAP}, look);
 }
 }  // namespace
@@ -522,8 +522,8 @@ void Game::drawIntro() {
   const int y = 308 + (down_ == 2 ? 4 : 0);
   tray(y,282,94);
   if (mix) recipe(y,false);
-  else for (int x = 144; x <= 336; x += 48) { lemonIcon(x,y-21); glass(x,y+21); }
-  button(1,mix ? "Mix!" : "Take a cup",true);
+  else for (int x = 144; x <= 336; x += 48) lemonIcon(x,y);
+  button(1,mix ? "Mix!" : "Take lemons",true);
 }
 
 void Game::drawDay() {
@@ -734,8 +734,13 @@ void Game::drawCart() {
   ui::sign565(back,down_ == -1);
 }
 
+#include "offer.h"
+#include "projects_ui.h"
+#include "counter.h"
+
 void Game::draw() {
   switch (page_) {
+    case Page::Live: drawLive(); return;
     case Page::Cart: drawCart(); return;
     case Page::How: how(startCart()); break;
     case Page::Home: drawHome(); break;
@@ -749,7 +754,8 @@ void Game::draw() {
   ui::sign565(page_ != Page::Home && page_ != Page::How,down_ == -1);
 }
 void Game::render() {
-  const uint32_t phase = page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 :
+  const bool serving = page_ == Page::Live && (s_.live.step == Stop::Offer || s_.live.step == Stop::Reply);
+  const uint32_t phase = serving ? std::min<uint32_t>(12,(ms_-movedAt_)/40) : page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 :
                          (page_ == Page::How && startCart());
   frames_.render(nullptr,0,(phase << 10) | (counts_ << 4) | (down_+1),[this]{ draw(); });
 }

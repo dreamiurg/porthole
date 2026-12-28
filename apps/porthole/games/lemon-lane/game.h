@@ -9,10 +9,10 @@
 namespace lemon {
 enum class Page : uint8_t {
   Home, Price, Pour, Extra, Sign, Till, Story, How, Map, Why, Build, Menu,
-  Gear, Preview, Berries, Crate, Paint, Square, Move, Cart
+  Gear, Preview, Berries, Crate, Paint, Square, Move, Cart, Live
 };
 struct Key { int x, y, w, h = 24; };  // centre, logical pixels
-using Keys = std::array<Key,4>;
+using Keys = std::array<Key,5>;
 
 class Game final : public App {
  public:
@@ -37,6 +37,7 @@ class Game final : public App {
  private:
   void show(Page p);
   void prepare();
+  art::Scene crowdScene() const { return s_.place == Place::Park ? art::Scene::Pair : art::Scene::Buyers; }
   void goBack();
   void backOne();
   void act(int choice);
@@ -115,6 +116,39 @@ class Game final : public App {
   uint32_t today_ = 0, movedAt_ = 0;
   int oldMask_ = 0, tryPrice_ = 0;
   bool comparing_ = false, trySweet_ = false;
+
+  void checkMorning();
+  void beginLive();
+  void livePage(Stop step);
+  void prepareLive();
+  void openMarket();
+  void liveAction(int i);
+  void liveBack();
+  void showTown();
+  void buyFruit(int fruit);
+  void setQuantity(int i);
+  void offerAction(int i);
+  void standChoice(int i);
+  const char* liveScreen() const;
+  Keys liveKeys() const;
+  Keys offerKeys() const;
+  void drawLive();
+  void drawOffer();
+  void drawOfferKeys();
+  void drawBatch();
+  void drawRestock();
+  void drawLedger();
+  void drawSpecial();
+  void drawClosing();
+  bool liveHome() const;
+
+  Keys projectKeys() const;
+  void drawProject();
+  void drawProjectMenu();
+  void projectAction(int i);
+  void projectBack();
+  const char* projectScreen() const;
+  art::Scene projectScene() const;
 
   Save s_{};
   Teach* teach_ = nullptr;

@@ -118,7 +118,7 @@ static void migrate() {
   os::save::seal(bytes, sizeof bytes, 0x4C454D4E, 1);
   assert(load(s, bytes, sizeof bytes));
   s = reload(s);
-  assert(s.head.version == 2 && !s.daily.active && s.daily.town && s.step == Step::Story && award(s) == 10);
+  assert(s.head.version == 3 && !s.daily.active && s.daily.town && s.step == Step::Story && award(s) == 10);
   os::save::seal(bytes, sizeof bytes, MAGIC, 2);
   assert(!load(s, bytes, sizeof bytes));
 }

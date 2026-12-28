@@ -13,6 +13,6 @@ tap 80 124
 wait 620
 tap 80 132
 wait 620
-expect-screen lemon_line
+expect-screen lemon_offer
 monkey 500 67
 expect-screen *

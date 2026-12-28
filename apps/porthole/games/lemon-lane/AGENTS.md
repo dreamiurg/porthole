@@ -1,9 +1,10 @@
 # Lemon Lane
 
-The Cart opens with a gift, then teaches pricing, restocking, taste and recipe cost on separate local days.
-The same visitors move when a price or recipe changes. Keep the demand seed until the group is done.
-Sell commits stock and cash together before pouring. What if? uses the original order and never pays.
-Calendar changes replenish turns. They do not skip unfinished lessons or spoil ingredients.
+Cart serves one guest at a time. The day seed, venue and sign fix the entire line before pricing.
+A drink changes hands only on acceptance. Save the visitor index, stock, purse and reply together.
+A mistake costs a chance, never a second payment. Discard only prepared leftovers on closing.
+A different local date advances one closed day. Keep unfinished offers and receipts intact.
+Each project is paid once. Only a sign's picture, venue and visitors change with the day.
 
 Town keeps the original game, wallet and stamps. Players choose a location and one price for a whole crowd,
 see which guests can buy, and can reconsider before pouring. The table attracts readers at the park. The press
@@ -12,7 +13,9 @@ can serve the ferry crowd. Neither is a permanent fork.
 - In Town a complete sale is one decision. Back before the receipt can change it. After settlement the receipt is read-only.
   Keep inventory and cash together. Supplies come from each sale, fruit is prepaid and a sign costs two even if
   nobody buys. The `Why?` comparison uses the same visitors, with no second sale.
-- Store `lemon` in nvs2. The v2 Cart follows the v1 Town fields before the checksum.
+- Store `lemon` in nvs2. The v3 live counter follows the v2 Cart and v1 Town before the checksum.
+  Keep pending v2 groups including a paused loss and the last receipt until they reach the stand.
+  New stock, prices and sales belong to Live. Daily still owns the date and the Cart and Town switches.
   The order of saved steps, places, gear, stamp bits, tints and story choices is permanent.
   A branch is a binary tree index. Page labels and menu navigation may change independently.
 - No calendar rewards or spoilage. A story outcome adds one stamp to a collection. Rereading and changing

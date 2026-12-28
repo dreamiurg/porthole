@@ -15,6 +15,7 @@ ui::Box box(const Key& k) { return {k.x - k.w / 2, k.y - k.h / 2, k.w, k.h}; }
 
 const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 const char* Game::screenName() const {
+  if (page_ == Page::Live) return liveScreen();
   if (page_ == Page::Cart) return cartScreen();
   static const char* const N[] = {
     "lemon_home", "lemon_price", "lemon_pour", "lemon_extra", "lemon_sign", "lemon_till",
@@ -24,6 +25,12 @@ const char* Game::screenName() const {
   return N[(int)page_];
 }
 void Game::debugPrint() {
+  if (page_ == Page::Live) {
+    const Live& l = s_.live;
+    printf("[lemon day=%d coins=%d lemons=%d cups=%d red=%d blue=%d price=%d guests=%d projects=%d]\n",
+           l.day, int(l.cash), l.lemons, l.mixed, l.red, l.blue, l.price, remaining(l), l.projects);
+    return;
+  }
   if (page_ == Page::Cart) {
     const Daily& d = s_.daily;
     printf("[lemon day=%d coins=%d lemons=%d cubes=%d turns=%d price=%d sweet=%d]\n",
@@ -65,6 +72,7 @@ bool Game::takeSave(const void** data, size_t* len, bool allowed) {
 
 Keys Game::layout() const {
   switch (page_) {
+    case Page::Live: return liveKeys();
     case Page::Cart: return cartKeys();
     case Page::Home: return {PAIR[0], PAIR[1], {76, 103, 26, 22}, {110, 103, 36, 22}};
     case Page::Map: return {Key{40, 74, 50, 50}, {120, 74, 50, 50}, {80, 125, 52, 36}};
@@ -91,13 +99,14 @@ Keys Game::shopKeys() const {
 // Keep allocation and decompression off the paint path, including the two-buffer redraw on press.
 void Game::prepare() {
   using art::Scene;
+  if (page_ == Page::Cart) { prepareCart(); return; }
   static constexpr Scene stores[] = {Scene::Cart, Scene::Cafe, Scene::Press, Scene::Both};
   switch (page_) {
-    case Page::Cart: prepareCart(); break;
+    case Page::Live: prepareLive(); break;
     case Page::Home: picture_.prepare(stores[(int)s_.gear]); break;
     case Page::Preview: picture_.prepare(stores[(int)pick_]); break;
     case Page::Map: picture_.prepare(Scene::Map); break;
-    case Page::Price: case Page::Pour: picture_.prepare(s_.place == Place::Park ? Scene::Pair : Scene::Buyers); break;
+    case Page::Price: case Page::Pour: picture_.prepare(crowdScene()); break;
     case Page::Extra: picture_.prepare(readers() ? Scene::Readers : Scene::Pair); break;
     case Page::Square: case Page::Story: picture_.prepare(s_.dogs ? Scene::Dogs : Scene::Picnic); break;
     case Page::Move: picture_.prepare(pets_ ? Scene::Dogs : Scene::Picnic); break;
@@ -113,7 +122,7 @@ void Game::show(Page p) {
   frames_.reset();
   keys_ = layout();
   prepare();
-  if (p == Page::How || p == Page::Cart) return;
+  if (p == Page::How || p == Page::Cart || p == Page::Live) return;
   const Step step = p == Page::Why ? Step::Till : p <= Page::Story ? Step(p) : Step::Home;
   if (s_.step != step) dirty_ = true;
   s_.step = step;
@@ -134,8 +143,7 @@ void Game::countCoins(const Input& in) {
 void Game::update(uint32_t now, uint32_t ms, const Input& raw) {
   ms_ = ms;
   today_ = os::dayOf(now);
-  if (page_ == Page::Cart && !comparing_ && !pouring_ && dawn(s_.daily, today_))
-    cartPage(s_.daily.stage);
+  checkMorning();
   Input in = raw;
   gate_.filter(in, ms);
   down_ = ui::pressingSign(in) ? -1 : 0;
@@ -155,17 +163,22 @@ void Game::update(uint32_t now, uint32_t ms, const Input& raw) {
 void Game::choose(const Input& in) {
   if (page_ == Page::Price || page_ == Page::Pour || page_ == Page::Extra) countCoins(in);
   int chosen = 0;
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < int(keys_.size()); ++i) {
     if (!keys_[i].w) continue;
     if (ui::pressing(in, box(keys_[i]))) down_ = i + 1;
     if (ui::clicked(in, box(keys_[i]))) chosen = i + 1;
   }
   if (!chosen) return;
-  if (page_ == Page::Cart) cartAction(chosen);
+  if (page_ == Page::Live) {
+    const Stop step = s_.live.step;
+    liveAction(chosen);
+    if (page_ == Page::Live && s_.live.step != step) gate_.shownAt(ms_,in.x,in.y);
+  } else if (page_ == Page::Cart) cartAction(chosen);
   else act(chosen);
 }
 
 void Game::goBack() {
+  if (page_ == Page::Live) { liveBack(); return; }
   if (page_ == Page::Cart) { cartBack(); return; }
   if (page_ == Page::How || page_ == Page::Home) { exit_ = true; return; }
   if (page_ == Page::Paint) { show(fromMenu_ ? Page::Menu : Page::Home); return; }

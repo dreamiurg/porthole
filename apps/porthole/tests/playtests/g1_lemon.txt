@@ -16,15 +16,16 @@ tap 80 124
 wait 620
 tap 80 132
 wait 620
-tap 125 89
+repeat 4
+tap 80 130
+wait 610
+tap 80 131
+wait 610
+end
+expect-screen lemon_ledger
+tap 80 130
 wait 620
-tap 35 89
-wait 620
-tap 80 132
-wait 3140
-tap 104 131
-wait 620
-tap 104 131
+tap 105 129
 wait 620
 expect-screen lemon_home
 ui-check lemon_home
