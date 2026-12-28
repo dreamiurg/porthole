@@ -10,6 +10,9 @@ class Picture {
   void draw() const;
   // Buyers, with physical x centers and hop bits in mouse, bear, rabbit, fox order.
   void counter(const int* xs, int hopMask, int lift) const;
+  // Buyers at the live stand. Draw the scenery between the stall and its customers.
+  void stall() const;
+  void visitor(int face, int x, int lift, bool first) const;
   void mouse() const;  // Close-up on Pair.
   void drop() { image_.drop(); pixels_ = nullptr; }
 

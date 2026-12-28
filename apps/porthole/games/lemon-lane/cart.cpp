@@ -20,13 +20,19 @@ const char* Game::cartScreen() const {
 void Game::openCart() {
   Daily& d = s_.daily;
   if (!d.active) { d.active = 1; dirty_ = urgent_ = true; }
-  if (dawn(d, today_)) dirty_ = true;
+  // Let an outstanding group quote or receipt finish on its original terms.
+  if (s_.live.day || (d.stage == Stage::Stand && !hasRest(d)) || d.stage >= Stage::Sample) {
+    beginLive();
+    return;
+  }
+  if (d.stage <= Stage::Thanks && dawn(d,today_)) dirty_ = true;
   comparing_ = false;
   show(Page::Cart);
 }
 
 void Game::cartPage(Stage stage) {
   s_.daily.stage = stage;
+  if (stage == Stage::Stand && !hasRest(s_.daily)) { beginLive(); return; }
   comparing_ = false;
   dirty_ = true;
   show(Page::Cart);
@@ -167,10 +173,7 @@ void Game::cartAction(int i) {
   Daily& d = s_.daily;
   if (comparing_ || d.stage == Stage::Line) { priceAction(i); return; }
   if (((d.stage == Stage::Gift || d.stage == Stage::Stand) && i == 3) || (d.stage == Stage::Stand && closed(d) && i == 2)) {
-    d.active = 0;
-    d.town = 1;
-    dirty_ = urgent_ = true;
-    show(Page::Home);
+    showTown();
     return;
   }
   switch (d.stage) {
@@ -187,7 +190,7 @@ void Game::lesson(int i) {
     case Stage::Gift: cartPage(Stage::Mix); break;
     case Stage::Mix: d.lemons = 4; cartPage(Stage::Mouse); break;
     case Stage::Mouse: d.cash = 2; urgent_ = true; cartPage(Stage::Thanks); break;
-    case Stage::Thanks: cartPage(Stage::Line); break;
+    case Stage::Thanks: beginLive(); break;
     case Stage::Sample: cartPage(Stage::Taste); break;
     case Stage::Taste:
       if (i == 2) { cartPage(Stage::Sweet); break; }

@@ -11,6 +11,7 @@ namespace {
 // Hand-traced on the Buyers scene at 165px. Each strip covers [left,right) without storing another picture.
 struct Strip { uint8_t y, left, right; };
 constexpr int SIDE = 240, LINE = 165, COUNTER = 228, PAWS = 117, MAX_LIFT = 9;
+constexpr int STALL = 244;
 constexpr Strip MOUSE[] = {
   {74,31,39}, {75,30,40}, {76,6,13}, {76,29,41}, {77,5,15}, {77,29,42}, {78,4,16}, {78,28,42}, {79,3,17},
   {79,28,42}, {80,3,18}, {80,28,43}, {81,2,18}, {81,21,43}, {82,2,42}, {83,2,42}, {84,1,42}, {85,2,42},
@@ -55,6 +56,8 @@ static_assert([] {
     if (strip.left >= strip.right || strip.right > LINE || strip.y >= LINE) return false;
     const int y = COUNTER + 2*(strip.y - PAWS);
     if (y < MAX_LIFT || y+1 >= gfx565::H) return false;
+    const int front = STALL + 3*(strip.y - PAWS);
+    if (front < MAX_LIFT || front+2 >= gfx565::H) return false;
   }
   return true;
 }());
@@ -80,16 +83,18 @@ void backdrop(const uint8_t* pixels, Crop source, int first, int end) {
 }
 
 int sample(int x) { return (2*x + 1) * SIDE / (LINE*2); }
-void customer(const uint8_t* pixels, const Guest& guest, int x, int lift) {
-  const int dx = x/2 - guest.center;
+void customer(const uint8_t* pixels, const Guest& guest, int x, int baseline, int scale) {
+  const int dx = x/scale - guest.center;
+  const int limit = gfx565::W/scale - dx;
   for (auto strip : guest.strips) {
-    const int y = COUNTER + 2*(strip.y - PAWS - lift/2);
-    const int end = std::min<int>(strip.right, SIDE - dx);
+    const int y = baseline + scale*(strip.y - PAWS);
+    const int end = std::min<int>(strip.right, limit);
     const auto* src = pixels + sample(strip.y) * SIDE;
     auto* row = gfx565::fb + y * gfx565::W;
     for (int u = std::max<int>(strip.left, -dx); u < end; ++u) {
-      const int col = 2*(dx + u);
-      row[col] = row[col+1] = row[gfx565::W+col] = row[gfx565::W+col+1] = PALETTE[src[sample(u)]];
+      const int col = scale*(dx + u);
+      for (int i = 0; i < scale; ++i)
+        std::fill_n(row + i*gfx565::W + col, scale, PALETTE[src[sample(u)]]);
     }
   }
 }
@@ -111,13 +116,25 @@ void Picture::draw() const {
   }
 }
 
+static void market(const uint8_t* pixels, int y) {
+  if (!pixels) { gfx565::clear(PALETTE[0]); return; }
+  backdrop(pixels, {700, 110, 10}, 0, y-2);
+  gfx565::rect(0, y-2, gfx565::W, 2, PALETTE[103]);
+  backdrop(pixels, {1000, 260, 715}, y, gfx565::H);
+}
+
 void Picture::counter(const int* xs, int hopMask, int lift) const {
-  if (!pixels_) { gfx565::clear(PALETTE[0]); return; }
-  backdrop(pixels_, {700, 110, 10}, 0, COUNTER-2);
-  gfx565::rect(0, COUNTER-2, gfx565::W, 2, PALETTE[103]);
-  backdrop(pixels_, {1000, 260, 715}, COUNTER, gfx565::H);
+  market(pixels_, COUNTER);
+  if (!pixels_) return;
   lift = std::clamp(lift, 0, MAX_LIFT);
-  for (int i = 0; i < 4; ++i) customer(pixels_, GUESTS[i], xs[i], (hopMask & (1 << i)) ? lift : 0);
+  for (int i = 0; i < 4; ++i)
+    customer(pixels_, GUESTS[i], xs[i], COUNTER - ((hopMask & (1 << i)) ? lift/2*2 : 0), 2);
+}
+
+void Picture::stall() const { market(pixels_, STALL); }
+
+void Picture::visitor(int face, int x, int lift, bool first) const {
+  if (pixels_) customer(pixels_, GUESTS[face], x, STALL - std::clamp(lift, 0, MAX_LIFT), first ? 3 : 2);
 }
 
 void Picture::mouse() const {

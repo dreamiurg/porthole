@@ -54,6 +54,8 @@ struct Visit {
   void at(const char* page) { assert(!strcmp(g.screenName(),page)); }
 };
 
+#include "lemon_projects.h"
+
 void cart() {
   Visit v;
   Save& s = v.slots[0];
@@ -67,21 +69,188 @@ void cart() {
   v.tap(80,132);
   v.tap(80,124);
   v.tap(80,132);
-  v.tap(80,108);
-  v.at("lemon_line");
-  v.tap(80,132);
-  v.at("lemon_serve");
+  v.at("lemon_offer");
+  v.tap(126,104);
+  v.tap(80,130);
+  v.at("lemon_reply");
+  v.frame(185,true,81,130);
+  v.frame(60);
+  v.at("lemon_reply");
   v.store(0);
-  assert(s.daily.cash == 11 && s.daily.lemons == 1);
+  assert(s.live.cash == 5 && s.live.lemons == 3);
+  v.enter(0);
+  v.at("lemon_reply");
+  v.tap(80,131);
+  v.tap(126,104);
+  v.tap(80,130);
+  v.at("lemon_reply");
+  v.store(0);
+  assert(s.live.cash == 5 && s.live.index == 3 && !s.live.sold);
+  v.enter(0);
+  v.tap(80,131);
+  v.at("lemon_offer");
+  v.tap(34,104);
+  v.tap(80,130);
+  v.store(0);
+  assert(s.live.cash == 8 && s.live.price == 3 && s.live.mixed == 2);
+}
+
+// Frozen v2 bytes. An open day with paid fruit.
+void fromGroupCart() {
+  uint8_t data[80] = {0,0,0,0,0,0,0,0, 23,0,0,0, 7,0,1,0, 0,0,0,0, 0,0,2,0};
+  data[36] = 17;  // Cart purse, distinct from Town.
+  data[56] = 4;   // Stand
+  data[57] = 1;
+  data[59] = 4;
+  data[61] = 3;
+  data[62] = 2;
+  data[63] = 3;
+  data[64] = 1;
+  os::save::seal(data,sizeof data,MAGIC,2);
+  Visit v;
+  Save& s = v.slots[0];
+  assert(load(s,data,sizeof data));
+  seal(s);
+  v.enter(0);
+  v.at("lemon_counter");
+  v.tap(55,129);
+  v.tap(80,130);
+  v.at("lemon_offer");
+  v.store(0);
+  assert(s.cash == 23 && s.live.cash == 17 && s.live.lemons == 2);
+  assert(s.live.red == 3 && s.live.mix == 1 && s.live.day == 4);
+}
+
+void suspendedGroup(bool nextDay) {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily = {.today=os::dayOf(v.now),.cash=8,.stage=Stage::Line,.day=4,.turns=3,
+             .lemons=4,.cubes=2,.sweet=1,.changed=1};
+  assert(sell(s.daily));
+  seal(s);
+  if (nextDay) v.now += os::DAY_SEC;
   v.enter(0);
   v.at("lemon_bill");
-  v.tap(56,131);
-  v.tap(35,89);
+  v.tap(104,131);
+  if (nextDay) {
+    v.at("lemon_event");
+    v.store(0);
+    assert(s.live.day == 5 && s.live.cash == 12 && s.live.lemons == 2);
+    return;
+  }
+  v.at("lemon_closed");
+  v.tap(55,129);
+  v.store(0);
+  assert(s.live.cash == 12 && s.live.lemons == 2 && s.live.opening == 8 && s.live.income == 4);
+  v.now += 5*os::DAY_SEC;
+  v.enter(0);
+  v.at("lemon_ledger");
+  v.tap(80,130);
+  v.frame(600);
+  v.at("lemon_event");
+  v.store(0);
+  assert(s.live.day == 5 && s.live.cash == 12 && s.live.lemons == 2);
+}
+
+void pausedGroup() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily = {.today=os::dayOf(v.now),.cash=8,.stage=Stage::Line,.day=4,.price=1,
+             .lemons=4,.cubes=4,.sweet=1,.changed=1};
+  assert(sell(s.daily) && hasRest(s.daily));
+  seal(s);
+  v.enter(0);
+  v.tap(104,131);
+  v.at("lemon_line");
   v.tap(80,12);
+  v.at("lemon_stand");
+  v.store(0);
+  v.now += os::DAY_SEC;
+  v.enter(0);
+  v.at("lemon_stand");
+  v.tap(80,132);
+  v.at("lemon_line");
+  v.tap(125,89);
+  v.tap(102,132);
+  v.frame(3200);
   v.at("lemon_bill");
   v.tap(104,131);
+  v.at("lemon_counter");
   v.store(0);
-  assert(s.daily.cash == 11 && s.daily.lemons == 1 && s.daily.price == 3);
+  assert(s.live.cash == 15 && !s.live.lemons && !s.live.red);
+}
+
+void matchRush() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.live = {.seed=284,.cash=18,.opening=18,.day=5,.event=Rush::Match,.step=Stop::Poster};
+  seal(s);
+  v.enter(0);
+  v.tap(80,130);
+  v.tap(80,130);
+  v.tap(80,12);
+  v.at("lemon_counter");
+  v.tap(80,130);
+  v.tap(80,130);
+  v.tap(55,129);
+  v.tap(80,130);
+  v.tap(126,105);
+  for (int i = 0; i < 3; ++i) { v.tap(106,130); v.tap(80,131); }
+  v.tap(126,105);
+  v.tap(126,105);
+  v.tap(106,130);
+  v.at("lemon_reply");
+  v.store(0);
+  assert(s.live.price == 5 && s.live.sold && s.live.index == 4);
+  assert(s.live.cash == 28 && s.live.income == 14 && !s.live.lemons);
+  v.enter(0);
+  v.tap(80,131);
+  v.at("lemon_counter");
+}
+
+void lastRefill() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.live = {.seed=284,.cash=36,.opening=36,.day=5,.event=Rush::Match,.step=Stop::Stand};
+  s.live.index = remaining(s.live)-2;
+  seal(s);
+  v.enter(0);
+  v.tap(80,130);
+  v.tap(76,128);
+  v.tap(82,131);
+  v.at("lemon_make");
+  v.tap(79,127);
+  v.at("lemon_offer");
+  v.store(0);
+  assert(s.live.mixed == 2 && s.live.bought == 2 && s.live.cash == 34);
+}
+
+void berryOrders() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.live = {.cash=11,.opening=11,.day=6,.event=Rush::School,.step=Stop::Offer,.lemons=5,.mixed=4};
+  seal(s);
+  v.enter(0);
+  v.tap(46,130);
+  v.tap(80,130);
+  v.tap(72,130);
+  v.tap(80,130);
+  v.tap(126,105);
+  v.tap(126,105);
+  v.tap(106,130);
+  v.store(0);
+  assert(s.live.sold && s.live.red == 1 && s.live.blue == 1 && s.live.lastCost == 3);
+  v.enter(0);
+  v.tap(80,131);
+  v.frame(200,true,46,130);
+  v.frame(60);
+  v.frame(200,true,72,130);
+  v.frame(60);
+  v.store(0);
+  assert(!s.live.mix && s.live.cash == 11);
 }
 
 void wallets() {
@@ -214,6 +383,14 @@ int main() {
   static uint16_t panel[480*480];
   gfx565::target(panel);
   cart();
+  fromGroupCart();
+  suspendedGroup(false);
+  suspendedGroup(true);
+  pausedGroup();
+  matchRush();
+  berryOrders();
+  lastRefill();
+  projects();
   wallets();
   interruptions();
   press();

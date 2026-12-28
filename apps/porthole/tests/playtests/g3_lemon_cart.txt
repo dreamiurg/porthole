@@ -1,4 +1,4 @@
-# Four mornings. Revisit the same line, lose one coin, then change the price.
+# Four mornings. A refusal, a sale, unsold juice, and a drink sold at a loss.
 reset
 profile Jo 7
 app lemon
@@ -28,197 +28,206 @@ ui-check cart_4_thanks
 snap cart_4_thanks
 tap 80 132
 wait 620
-expect-screen lemon_line
-ui-check cart_5_line
-snap cart_5_line
-tap 125 89
+expect-screen lemon_offer
+ui-check choose
+snap choose
+repeat 3
+tap 126 104
 wait 620
-expect-screen lemon_line
-ui-check cart_6_line
-snap cart_6_line
-tap 125 89
+end
+tap 80 130
 wait 620
-tap 125 89
+expect-screen lemon_reply
+ui-check refused
+snap refused
+expect coins=2
+tap 80 130
 wait 620
-expect-screen lemon_line
-ui-check cart_7_line
-snap cart_7_line
-tap 35 89
+repeat 3
+tap 34 104
 wait 620
-tap 35 89
+end
+tap 80 130
 wait 620
-tap 35 89
+expect-screen lemon_reply
+ui-check sold
+snap sold
+expect coins=4
+repeat 3
+tap 80 130
 wait 620
-tap 80 132
-wait 600
-expect-screen lemon_serve
-ui-check cart_8_serve
-snap cart_8_serve
-wait 2400
-expect-screen lemon_bill
-ui-check cart_9_bill
-snap cart_9_bill
+tap 80 130
+wait 620
+end
+tap 80 130
+wait 620
+expect-screen lemon_ledger
+ui-check gift
+snap gift
 expect coins=10
-tap 56 131
+tap 80 130
 wait 620
-tap 125 89
-wait 620
-expect-screen lemon_compare
-ui-check cart_10_compare
-snap cart_10_compare
-expect coins=10
-tap 80 132
-wait 620
-tap 104 131
-wait 620
-expect-screen lemon_stand
-ui-check cart_11_stand
-snap cart_11_stand
-expect coins=10
-skip 86400
-wait 650
-expect-screen lemon_stand
-ui-check cart_12_stand
-snap cart_12_stand
-tap 80 132
-wait 620
-expect-screen lemon_shop
-ui-check cart_13_shop
-snap cart_13_shop
-tap 35 73
-wait 620
-tap 125 73
-wait 620
-tap 80 109
-wait 620
-expect-screen lemon_stand
-ui-check cart_14_stand
-snap cart_14_stand
-expect coins=6
-tap 80 132
-wait 620
-expect-screen lemon_line
-ui-check cart_15_line
-snap cart_15_line
-tap 80 132
-wait 3020
-expect-screen lemon_bill
-ui-check cart_16_bill
-snap cart_16_bill
-tap 104 131
-wait 620
-tap 80 132
-wait 620
-tap 80 109
-wait 620
-tap 80 132
-wait 620
-expect-screen lemon_line
-ui-check cart_17_line
-snap cart_17_line
-tap 35 89
-wait 620
-tap 80 132
-wait 3020
-expect-screen lemon_bill
-ui-check cart_18_bill
-snap cart_18_bill
-tap 104 131
-wait 620
-expect-screen lemon_stand
-ui-check cart_19_stand
-snap cart_19_stand
-skip 86400
-wait 650
-expect-screen lemon_sample
-ui-check cart_20_sample
-snap cart_20_sample
-tap 80 132
-wait 620
-expect-screen lemon_taste
-ui-check cart_21_taste
-snap cart_21_taste
-tap 80 132
-wait 620
-expect-screen lemon_taste
-ui-check cart_22_taste
-snap cart_22_taste
-tap 104 131
-wait 620
-expect-screen lemon_sweet
-ui-check cart_23_sweet
-snap cart_23_sweet
-tap 80 132
-wait 620
-expect-screen lemon_stand
-ui-check cart_24_stand
-snap cart_24_stand
+expect-screen lemon_closed
+ui-check tomorrow
+snap tomorrow
 skip 86400
 wait 660
-expect-screen lemon_stand
-ui-check cart_25_stand
-snap cart_25_stand
-tap 104 131
+expect-screen lemon_counter
+ui-check restock
+snap restock
+tap 80 130
 wait 620
-expect-screen lemon_shop
-ui-check cart_26_shop
-snap cart_26_shop
-tap 80 109
+expect-screen lemon_fruit
+ui-check lemons
+snap lemons
+tap 35 74
 wait 620
-expect-screen lemon_stand
-ui-check cart_27_stand
-snap cart_27_stand
-tap 80 132
+tap 125 74
 wait 620
-expect-screen lemon_line
-ui-check cart_29_line
-snap cart_29_line
-tap 56 132
+tap 80 130
 wait 620
-expect-screen lemon_line
-ui-check cart_30_line
-snap cart_30_line
-tap 56 132
+expect coins=6
+tap 55 129
 wait 620
-tap 35 89
+expect-screen lemon_make
+ui-check quantity
+snap quantity
+tap 80 130
 wait 620
-tap 35 89
+repeat 4
+tap 126 104
 wait 620
-expect-screen lemon_line
-ui-check cart_31_line
-snap cart_31_line
-tap 102 132
-wait 3000
-expect-screen lemon_bill
-ui-check cart_32_bill
-snap cart_32_bill
-expect turns=0
-tap 104 131
+end
+repeat 8
+tap 80 130
 wait 620
-expect-screen lemon_line
-ui-check cart_33_line
-snap cart_33_line
-tap 125 89
+tap 80 130
 wait 620
-tap 125 89
+end
+expect-screen lemon_waste
+ui-check waste
+snap waste
+tap 80 130
 wait 620
-tap 102 132
-wait 3040
-expect-screen lemon_bill
-ui-check cart_34_bill
-snap cart_34_bill
-expect turns=1
-tap 56 131
-wait 650
-tap 56 132
-wait 610
-ui-check cart_net
-expect-screen lemon_compare
-tap 80 12
+expect-screen lemon_ledger
+ui-check close
+snap close
+expect coins=6
+tap 80 130
 wait 620
-expect-screen lemon_bill
-tap 104 131
+expect-screen lemon_closed
+skip 86400
+wait 660
+expect-screen lemon_berry
+ui-check berry
+snap berry
+tap 80 130
 wait 620
+expect-screen lemon_try
+ui-check taste
+snap taste
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+expect-screen lemon_fruit
+tap 80 130
+wait 620
+expect-screen lemon_counter
+tap 55 129
+wait 620
+expect-screen lemon_make
+tap 80 130
+wait 620
+expect-screen lemon_offer
+tap 34 104
+wait 620
+repeat 4
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+end
+tap 80 130
+wait 620
+expect-screen lemon_fruit
+tap 80 130
+wait 620
+expect-screen lemon_counter
+tap 55 129
+wait 620
+expect-screen lemon_make
+tap 80 130
+wait 620
+expect-screen lemon_offer
+repeat 4
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+end
+tap 80 130
+wait 620
+expect-screen lemon_fruit
+tap 80 130
+wait 620
+expect-screen lemon_counter
+tap 55 129
+wait 620
+expect-screen lemon_make
+tap 80 130
+wait 620
+expect-screen lemon_offer
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+tap 80 130
+wait 620
+expect-screen lemon_ledger
+tap 80 130
+wait 620
+expect-screen lemon_closed
+skip 86400
+wait 660
+tap 80 130
+wait 620
+expect-screen lemon_fruit
+tap 80 130
+wait 620
+expect-screen lemon_counter
+tap 55 129
+wait 620
+expect-screen lemon_make
+tap 80 130
+wait 620
+expect-screen lemon_offer
+ui-check add
+snap add
+tap 56 130
+wait 620
+expect-screen lemon_fruit
+ui-check strawberries
+snap strawberries
+tap 80 130
+wait 620
+tap 34 104
+wait 620
+tap 94 130
+wait 620
+expect-screen lemon_reply
+ui-check loss
+snap loss
+expect red=1
+tap 80 130
+wait 620
+tap 56 130
+wait 620
+expect-screen lemon_offer
+ui-check plain
+snap plain
 tap 80 12
 wait 620
 expect-screen launcher

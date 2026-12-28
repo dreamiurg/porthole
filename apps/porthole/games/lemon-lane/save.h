@@ -1,14 +1,14 @@
 #pragma once
 #include <algorithm>
 #include <save.h>
-#include "daily.h"
+#include "projects.h"
 #include "market.h"
 
 namespace lemon {
 constexpr const char* STORE = "lemon";
 constexpr uint32_t MAGIC = 0x4C454D4E;
 constexpr int SHOP = 12, BOTH = 16, STAMPS = 11;
-constexpr size_t SAVE_V1_SIZE = 32;
+constexpr size_t SAVE_V1_SIZE = 32, SAVE_V2_SIZE = 80;
 enum class Step : uint8_t { Home, Price, Pour, Extra, Sign, Till, Story };
 
 // Append only. A receipt keeps the small deltas needed to replay the comparison, never a pending payout.
@@ -23,10 +23,12 @@ struct Save {
   Step step = Step::Home;
   uint8_t branch = 0, posted = 0, used = 0, gain = 0;
   Daily daily{};
+  Live live{};
   uint32_t crc = 0;
 };
-static_assert(offsetof(Save, daily) == SAVE_V1_SIZE - 4 && sizeof(Save) == 80);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 2); }
+static_assert(offsetof(Save, daily) == SAVE_V1_SIZE - 4);
+static_assert(offsetof(Save, live) == SAVE_V2_SIZE - 4 && sizeof(Save) == 120);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 3); }
 inline Stand stand(const Save& s) {
   return {s.cash, s.turn, s.berries, s.price, s.place, s.gear, s.special != 0};
 }
@@ -86,19 +88,51 @@ inline bool validDaily(const Daily& d) {
   if (d.rest && (closed(d) || d.demo != d.last.demo)) return false;
   return validOrder(order(d), d.day) && validStage(d) && validBill(d);
 }
+inline bool validStock(const Live& l) {
+  if (l.mixed > l.lemons || l.free > l.lemons || std::max({l.lemons,l.red,l.blue,l.waste}) > 6) return false;
+  if ((l.day < 4 && l.red) || (l.day < 5 && l.blue) || lemonsForSale(l) < 0) return false;
+  return l.price && l.price <= 6 && canMix(l,l.mix);
+}
+inline bool validReply(const Live& l) {
+  if (!l.index || l.sold > 1 || l.lastMix > 3 || l.lastCost > 3) return false;
+  return l.sold == (l.price <= willingToPay(customer(l,l.index-1),l.lastMix));
+}
+inline bool validLiveStop(const Live& l) {
+  switch (l.step) {
+    case Stop::Offer: return l.mixed && !finished(l);
+    case Stop::Reply: return validReply(l);
+    case Stop::Buy: return l.qty && l.qty <= capacity(l,l.fruit);
+    case Stop::Make: return !l.mixed && l.qty && l.qty <= mixLimit(l);
+    case Stop::Waste: return l.waste && finished(l);
+    case Stop::Book: return finished(l);
+    case Stop::Sample: case Stop::Taste: return l.day == 3;
+    case Stop::Poster: return l.day >= 5;
+    default: return l.step <= Stop::Score;
+  }
+}
+inline bool validLive(const Live& l) {
+  if (!l.day) return l.step == Stop::Stand;
+  if (l.cash < 0 || l.cash > MAX_CASH || l.opening < 0 || l.opening > MAX_CASH) return false;
+  if (l.opening + l.income - l.invested - l.bought - l.berries != l.cash) return false;
+  if (l.event > Rush::Boat || !validProject(l) || remaining(l) < 0) return false;
+  if (l.day <= 6 && l.event != outing(l.day,l.seed)) return false;
+  if (l.step == Stop::Closed && !finished(l)) return false;
+  return validStock(l) && validLiveStop(l);
+}
 inline bool load(Save& out, const void* data, size_t n) {
   os::save::Head head;
-  if (!os::save::mine(data, n, MAGIC, 2, &head)) return false;
-  if (n != (head.version == 1 ? SAVE_V1_SIZE : sizeof(Save))) return false;
+  if (!os::save::mine(data, n, MAGIC, 3, &head)) return false;
+  constexpr size_t sizes[] = {0,SAVE_V1_SIZE,SAVE_V2_SIZE,sizeof(Save)};
+  if (n != sizes[head.version]) return false;
   Save s;
-  memcpy(&s, data, head.version == 1 ? SAVE_V1_SIZE - sizeof s.crc : n);
+  memcpy(&s, data, head.version < 3 ? n - sizeof s.crc : n);
   if (head.version == 1) {
     s.daily.active = s.step == Step::Home;
     s.daily.town = 1;
   }
   if (s.stamp >= STAMPS || !(s.stamps & (1 << s.stamp)) || s.stamps >= (1 << STAMPS) ||
       (s.stamps & 7) != 7 || s.tint > 2 || s.dogs > 1) return false;
-  if (!validStand(s) || !validStep(s) || !validDaily(s.daily)) return false;
+  if (!validStand(s) || !validStep(s) || !validDaily(s.daily) || !validLive(s.live)) return false;
   out = s;
   return true;
 }
