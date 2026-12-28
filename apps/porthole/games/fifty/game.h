@@ -71,6 +71,8 @@ class Game final : public App {
   int nearTap(Near* near) const;
   void pickOnMap();
   const char* advice(Verdict v) const;
+  const char* look(int x, int y) const;   // which way from there the state asked is, on the glass already
+  bool pulls() const;                // the arrow shows: not for a state in plain view
   void missed(Verdict v, int land);
   bool away() const;                 // the state asked lies in another part: a key leads there, no pull
   int keyTo() const;

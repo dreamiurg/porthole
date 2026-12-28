@@ -25,6 +25,8 @@ constexpr Shore SHORES[] = {
   {SHORE_ALASKA, std::size(SHORE_ALASKA), -150, -168, 71.3f, -130, 53.4f, 2.1f},
   {SHORE_HAWAII, std::size(SHORE_HAWAII), -157, 0, 0, 0, 0, 0}};   // too rough to draw
 
+Geo near(const Shore& s, const Geo& g) { return {s.lon + remainderf(g.lon - s.lon, 360), g.lat}; }   // Alaska runs on past 180
+
 struct Off { Geo from; float by; };   // the nearest place inside, and how far away it is; degrees
 Off off(const Shore& s, const Geo& at) {
   const float narrow = cosf(at.lat * RAD);
@@ -42,19 +44,23 @@ Off off(const Shore& s, const Geo& at) {
 }  // namespace
 
 Part partOf(const Geo& at) {
-  const float lon = remainderf(at.lon + 150, 360) - 150;   // Alaska runs on past 180
-  return at.lat > 50.5f && lon < -128 ? Part::ALASKA : at.lat < 35 && lon < -140 ? Part::HAWAII : Part::LOWER;
+  int nearest = 0;
+  float least = 1e9f;
+  for (int i = 0; i < (int)std::size(SHORES); i++) if (const float by = off(SHORES[i], near(SHORES[i], at)).by; by < least) { least = by; nearest = i; }
+  return (Part)nearest;
 }
 
 Geo stay(const earth::View& now, const Geo& to) {
   const Shore& s = SHORES[(int)partOf(now.middle)];
-  auto near = [&s](const Geo& g) { return Geo{s.lon + remainderf(g.lon - s.lon, 360), g.lat}; };
-  const Geo want = near(to);
+  const Geo want = near(s, to);
+  const Geo at = near(s, now.middle);
   const Off out = off(s, want);
-  const float was = off(s, near(now.middle)).by, most = 10 / now.zoom;   // 2 degrees at the play scale
+  const float was = off(s, at).by, most = std::min(2.f, 10 / now.zoom);   // degrees
   if (out.by <= was) return to;   // a flight may have ended further out: from there it only gets nearer
   const float by = std::max(was, std::min(most, was + (out.by - was) * std::max(0.f, 1 - was / most))), k = by / out.by;
-  return {out.from.lon + (want.lon - out.from.lon) * k, out.from.lat + (want.lat - out.from.lat) * k};
+  auto between = [](float x, float a, float b) { return std::clamp(x, std::min(a, b), std::max(a, b)); };   // a pull to the side never slides it up a slanting shore
+  const Geo got = {between(out.from.lon + (want.lon - out.from.lon) * k, at.lon, want.lon), between(out.from.lat + (want.lat - out.from.lat) * k, at.lat, want.lat)};
+  return off(s, got).by > std::max(was, most) ? at : got;
 }
 
 void eachRun(Part part, int size, const std::function<void(int, int, int)>& run) {

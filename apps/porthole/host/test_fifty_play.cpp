@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -247,6 +248,7 @@ static void shores(Kid& k) {   // wherever a finger or a flick takes the map the
     k.with(0); k.start(0);
     if (part) { k.tap(view::KEYS[part - 1]); k.wait(2500); }
     CHECK((int)partOf(k.g.globe().now().middle) == part);
+    const auto from = k.g.globe().now().middle;
     for (int i = 0; i < 12; i++) {
       for (int j = 0; j <= 5; j++) {
         const auto was = k.g.globe().now();
@@ -256,6 +258,8 @@ static void shores(Kid& k) {   // wherever a finger or a flick takes the map the
       k.lift(80 + way[0], 85 + way[1]); k.wait(i % 2 ? 1500 : 40);   // flicks, one into the next too
     }
     k.wait(1500); k.whole();
+    if (way[1] == 0) CHECK(fabsf(k.g.globe().now().middle.lat - from.lat) < 0.5f);   // straight to the side, no slide along a slanting shore
+    if (way[0] == 0) CHECK(fabsf(k.g.globe().now().middle.lon - from.lon) < 0.5f);
     CHECK(sees(k) && !k.g.globe().moving() && (int)partOf(k.g.globe().now().middle) == part && !k.r().misses());
     const auto edge = k.g.globe().now().middle;
     for (int j = 0; j <= 8; j++) k.touch(80 + way[0] * j / 8, 85 + way[1] * j / 8);   // on against it, then back without letting go
@@ -264,6 +268,73 @@ static void shores(Kid& k) {   // wherever a finger or a flick takes the map the
     for (int j = 7; j >= 4; j--) k.touch(80 + way[0] * j / 8, 85 + way[1] * j / 8);
     CHECK(earth::apart(held, k.g.globe().now().middle) > 1);
     k.lift(80 + way[0] / 2, 85 + way[1] / 2); k.wait(400);
+    k.g.leave();
+  }
+}
+
+static void panhandle(Kid& k) {   // the long way round, along Alaska's shore toward Canada, and on the menu
+  k.with(0); k.start(0);
+  k.tap(view::KEYS[0]); k.wait(2500);
+  for (auto [dx, dy] : {std::pair{-40, 0}, {-40, 0}, {0, -40}, {-40, 0}, {-40, 0}, {-40, 0}, {-40, 0}, {-40, 0}, {0, -40}, {-40, 0}}) { k.drag(dx, dy); CHECK(partOf(k.g.globe().now().middle) == Part::ALASKA && sees(k)); }
+  k.back();
+  for (int i = 0; i < 10; i++) k.drag(28, 28);
+  CHECK(k.at("fifty_menu") && partOf(k.g.globe().now().middle) == Part::LOWER && k.g.globe().now().middle.lat < 51.5f);
+  k.g.leave();
+}
+
+static void inTheClear(Kid& k) {   // no question starts with its state under a key
+  uint64_t asked = 0;
+  for (int n = 0; n < 120; n++) {
+    k.now += 61;
+    k.with(~0ull >> 14); k.start(0);
+    for (int i = 0; i < 2; i++) {
+      const int state = k.r().now().state;
+      asked |= bitOf(state);
+      const auto s = k.spot(state);
+      CHECK(!s.front || !onKey(s.x / 3, s.y / 3));
+      if (i || state < 2) break;
+      k.answer(); k.wait(2800);
+      if (!k.at("fifty_fact")) break;
+      k.tap(view::NEXT); k.wait(1800);
+    }
+    k.g.leave();
+  }
+  int west = 0;
+  for (int s = 0; s < N_STATES; s++) west += has(asked, s) && (!strcmp(LANDS[s].code, "WY") || !strcmp(LANDS[s].code, "NM"));
+  CHECK(west && count(asked) > 30);
+}
+
+static void inPlainView(Kid& k) {   // whatever the drags after a miss, no arrow leads away from a state in plain view
+  int seen = 0;
+  for (int n = 0; n < 12; n++) {
+    k.now += 61;
+    k.with(0); k.start(0);
+    miss(k); k.wait(1500);
+    const int state = k.r().now().state;
+    if (state < 2 || k.r().misses() != 1) { k.g.leave(); continue; }
+    for (auto [x, y] : {std::pair{100, 240}, {380, 240}, {130, 290}}) {
+      for (int i = 0; i < 5; i++) { const auto at = k.spot(state); if (hypotf(x - (float)at.x, y - (float)at.y) > 36) k.drag(std::clamp((x - at.x) / 3, -50, 50), std::clamp((y - at.y) / 3, -40, 40)); }
+      k.wait(200);
+      const auto s = k.spot(state);
+      if (hypotf(s.x - (float)x, s.y - (float)y) > 36) continue;   // at a shore the map stops
+      seen++;
+      const uint32_t before = rows(k, 150, 330);
+      k.wait(440);   // the arrow's fingertip slides, the ring stands still
+      k.whole(); CHECK(rows(k, 150, 330) == before);
+    }
+    if (!n) k.shot("plain_view");
+    k.g.leave();
+  }
+  CHECK(seen > 5);
+}
+
+static void touchedEarly(Kid& k) {   // a touch at the whole country brings the map closer there
+  for (auto [x, y] : {std::pair{25, 70}, {135, 75}, {80, 100}}) {
+    k.with(0); k.tap(view::MENU[0]); k.wait(700);
+    CHECK(k.g.globe().now().zoom < 3);
+    const auto at = k.g.globe().earth().at(x * 3 + 1, y * 3 + 1);
+    k.tap(x, y); k.wait(1500);
+    CHECK(k.g.globe().now().zoom == PLAY && earth::apart(k.g.globe().now().middle, at) < 8 && !k.r().misses());
     k.g.leave();
   }
 }
@@ -667,7 +738,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); shores(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); shores(k); panhandle(k); inTheClear(k); inPlainView(k); touchedEarly(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }

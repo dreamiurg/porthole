@@ -144,7 +144,24 @@ got out of a round in six touches and eight seconds, and out of a road trip in t
 something to press, then for what to do. Kept: two seconds is short for a slow reader, but every tap on the arrow brings
 the words back, and they stand where the question does.
 
+## Plays 11 and 12
+
+After the map came to stop at the shores and the two round keys came. Wren (6, big swipes) and Abel (8, clumsy), both
+new to the game, on build `0b35d02b`. Both reached Alaska, Hawaii and the way back untold, by the picture on the key;
+"dots means Hawaii" was a favourite. Neither lost the map: there was always land in view, and turned back it followed at
+once. No press of a key by accident cost anything.
+
+| Major | Now |
+| --- | --- |
+| The arrow sent big swipes past New York, back, and past it again, with New York in view | No arrow for a state in plain view: the words say where on the glass it is |
+| California, touched while the whole country showed, was zoomed off the glass | The map comes closer where the finger was |
+
+Also changed: a sideways flick no longer slides the map up a slanting shore. Kept: a key covers a bit of the west until the
+map is dragged; a tap while the map still flies picks nothing; the ring can hold a bigger neighbour.
+
 ## The code, read cold
 
 A `reviewer` found two majors: the touch that ends the look at the whole country could count as an answer, and a quick
 tap on the way home during it left the menu over the close map. Both are fixed and tested in `host/test_fifty_play.cpp`.
+Of the keys and the shores it found two more: a key could lie on the state asked as a question started, and the map could
+slip from Alaska's south-east into Canada. Fixed and tested there too.

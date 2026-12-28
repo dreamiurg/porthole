@@ -66,8 +66,11 @@ bool inTheOpen(const view::Spot& s, bool band) {   // clear of the three shapes 
 bool underSign(const view::Spot& s) { return s.front && s.y < 150 && abs(s.x - 240) < 150; }   // the green one
 bool underKey(const view::Spot& s) { return std::any_of(std::begin(view::KEYS), std::end(view::KEYS), [&](const canvas::Box& b) { return hypotf(s.x - (b.x0 + b.x1) / 2.f, s.y - (b.y0 + b.y1) / 2.f) < 40; }); }
 bool plainToSee(const view::Spot& s) { return s.front && !underKey(s) && gfx565::inCircle(s.x, s.y, 38) && !underSign(s) && s.y < 330; }   // not under the hint either
-earth::View clearOf(earth::View v, int state) {   // the state asked is not under it as a question starts
-  if (underSign(earth::Earth::spot(v.middle, v.zoom, middleOf(state)))) v.middle.lat += 5;
+earth::View clearOf(earth::View v, int state) {   // the state asked is not under it, or a key, as a question starts
+  auto at = [&] { return earth::Earth::spot(v.middle, v.zoom, middleOf(state)); };
+  if (underKey(at())) v.middle.lon -= 6;
+  if (underSign(at())) v.middle.lat += 5;
+  if (underKey(at())) v.middle.lon -= 6;   // it may have come down there
   return v;
 }
 earth::View closeUp(int state, int up) { return lookAt(state, up, LANDS[state].small ? CLOSE * 0.7f : PLAY); }
@@ -166,10 +169,12 @@ bool Game::opening() {   // a finger on the glass ends it early
   if (!opening_) return false;
   if (globe_.moving() || (ms_ - since_ < OPEN_MS && !in_.pressed)) return true;
   opening_ = false;
-  if (in_.pressed && !signTouch_) gate_.shown(ms_);   // that touch is no answer
+  const bool touched = in_.pressed && !signTouch_;
+  if (touched) gate_.shown(ms_);   // that touch is no answer
   if (onTrip()) { go(lookAt(trip_->at())); return true; }
   if (isShape(round_->now().way)) { face(); return true; }
-  toStart();
+  if (touched) go(clearOf({stay(globe_.now(), globe_.earth().at(in_.downX * 3 + 1, in_.downY * 3 + 1)), PLAY}, asked()));   // but the map comes closer there, or it would take away what they reached for
+  else toStart();
   return true;
 }
 
@@ -352,7 +357,7 @@ int Game::nearTap(Near* near) const {
 
 bool Game::onWords() const {
   auto in = [this](const canvas::Box& b) { return b.x1 && began(in_, b, 12); };   // a finger meant for them that lands a little off
-  if (!in(asked_) && !(*said_ && in(told_)) && !(lead_.sign() == Lead::Sign::PULL && in(arrow_))) return false;
+  if (!in(asked_) && !(*said_ && in(told_)) && !(pulls() && in(arrow_))) return false;
   Near near[NEARBY];   // what lies under words hides nothing: a tap on the state itself counts
   const int n = nearTap(near), land = under(near, n);
   return onTrip() ? !trip_->lit(land - 1) : land != landOf(asked());
@@ -369,14 +374,16 @@ bool Game::led() const {   // the words lead to the state
 
 bool Game::away() const { return partOf(globe_.now().middle) != partOf(middleOf(asked())); }
 
+bool Game::pulls() const { return lead_.sign() == Lead::Sign::PULL && !plainToSee(spot(asked())); }
+
 void Game::guide() {   // after a first miss, while the map is dragged
   switch (lead_.follow(globe_, in_, middleOf(asked()), round_->glowing())) {
     case Lead::Say::AS_IT_WAS: return;
     case Lead::Say::NOTHING: say(""); break;
     case Lead::Say::GLOWS: say("Tap the glowing one!"); break;
     case Lead::Say::IN_RING: say(IN_RING); break;
-    case Lead::Say::PULL_IN: say(PULL[(int)lead_.to()]); break;
-    case Lead::Say::OTHER_WAY: say("Pull it the other way!"); break;
+    case Lead::Say::PULL_IN: say(pulls() ? PULL[(int)lead_.to()] : look(240, 240)); break;
+    case Lead::Say::OTHER_WAY: say(pulls() ? "Pull it the other way!" : look(240, 240)); break;
   }
   stale_ = 2;
 }
@@ -442,8 +449,12 @@ const char* Game::advice(Verdict v) const {   // what to do after a miss
   if (away()) return KEY;
   if (lead_.sign() == Lead::Sign::RING) return IN_RING;
   if (lead_.sign() == Lead::Sign::PULL) return PULL[(int)lead_.to()];
-  const view::Spot s = spot(asked());   // on the glass already
-  const int dx = s.x - in_.downX * 3, dy = s.y - in_.downY * 3;
+  return look(in_.downX * 3, in_.downY * 3);
+}
+
+const char* Game::look(int x, int y) const {
+  const view::Spot s = spot(asked());
+  const int dx = s.x - x, dy = s.y - y;
   return abs(dx) > abs(dy) ? dx < 0 ? "Look to the left!" : "Look to the right!" : dy < 0 ? "Look higher!" : "Look lower!";
 }
 
@@ -704,7 +715,7 @@ void Game::drawHunt() {
     if (!leaveAt_) asked_ = view::ask(text);
   }
   if (!opening_) drawKeys();
-  if (lead_.sign() == Lead::Sign::PULL) drawArrow();
+  if (pulls()) drawArrow();
   else if (lead_.sign() == Lead::Sign::RING) view::ring({240, 240, true}, Lead::RING);
   drawLow(round_->zoomed());
   view::dots(round_->at());
