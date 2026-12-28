@@ -41,14 +41,14 @@ void Game::checkMorning() {
     cartPage(s_.daily.stage);
 }
 void Game::beginLive() {
-  if (!s_.live.day) {
-    bringCart(s_.live,s_.daily);
+  if (!s_.cart().day) {
+    bringCart(s_.cart(),s_.daily);
     dirty_ = urgent_ = true;
   }
   show(Page::Live);
 }
 void Game::livePage(Stop step) {
-  s_.live.step = step;
+  s_.cart().step = step;
   dirty_ = urgent_ = true;
   show(Page::Live);
 }
@@ -62,7 +62,7 @@ void Game::showTown() {
 }
 void Game::prepareLive() {
   using art::Scene;
-  const Stop step = s_.live.step;
+  const Stop step = s_.cart().step;
   movedAt_ = ms_;
   if (step >= Stop::Projects) picture_.prepare(projectScene());
   else if (step == Stop::Offer || step == Stop::Reply) picture_.prepare(Scene::Buyers);
@@ -75,27 +75,33 @@ const char* Game::liveScreen() const {
     "lemon_counter","lemon_fruit","lemon_make","lemon_offer","lemon_reply","lemon_waste",
     "lemon_ledger","lemon_closed","lemon_berry","lemon_try","lemon_event"
   };
-  return s_.live.step >= Stop::Projects ? projectScreen() : names[int(s_.live.step)];
+  const Stop step = s_.cart().step;
+  if (s_.replaying && step == Stop::Closed) return "lemon_replay_result";
+  return step >= Stop::Projects ? projectScreen() : names[int(step)];
+}
+static Keys receiptKeys(const Live& l, bool replaying) {
+  if (replaying && l.day == 5 && l.step == Stop::Book) return {NEXT,Key{},Key{},TROPHY};
+  const bool town = !replaying && l.step == Stop::Closed;
+  return {Key{55,129,46,22},{105,129,46,22},town ? TOWN : Key{},TROPHY};
 }
 Keys Game::liveKeys() const {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   if (l.step >= Stop::Projects) return projectKeys();
   if (l.step == Stop::Offer || l.step == Stop::Reply) return offerKeys();
   if (l.step == Stop::Stand) {
     Keys keys = {NEXT,Key{},Key{},TROPHY};
     // Keep Make under the same finger after a refill. Restocking is a separate tap.
     if (l.lemons && l.lemons < remaining(l) && capacity(l,0)) keys[1] = {80,104,56,22};
-    if (s_.daily.town) keys[2] = TOWN;
+    if (!s_.replaying && s_.daily.town) keys[2] = TOWN;
     return keys;
   }
   if (l.step == Stop::Make || l.step == Stop::Buy) return batchKeys(l);
-  if (l.step == Stop::Book || l.step == Stop::Closed)
-    return {Key{55,129,46,22},{105,129,46,22},l.step == Stop::Closed ? TOWN : Key{},TROPHY};
+  if (l.step == Stop::Book || l.step == Stop::Closed) return receiptKeys(l,s_.replaying);
   return {NEXT};
 }
 
 void Game::buyFruit(int fruit) {
-  Live& l = s_.live;
+  Live& l = s_.cart();
   const int cap = capacity(l,fruit);
   if (!cap) return;
   l.fruit = fruit;
@@ -103,7 +109,7 @@ void Game::buyFruit(int fruit) {
   livePage(Stop::Buy);
 }
 void Game::standChoice(int i) {
-  Live& l = s_.live;
+  Live& l = s_.cart();
   if (!l.lemons && !l.cash) {
     l.lemons = l.free = 1;
     livePage(Stop::Stand);
@@ -114,7 +120,7 @@ void Game::standChoice(int i) {
   }
 }
 void Game::setQuantity(int i) {
-  Live& l = s_.live;
+  Live& l = s_.cart();
   if (i != 3) {
     l.qty += i == 1 ? -1 : 1;
     dirty_ = true;
@@ -127,11 +133,11 @@ void Game::setQuantity(int i) {
 }
 
 void Game::offerAction(int i) {
-  Live& l = s_.live;
+  Live& l = s_.cart();
   if (i == 5) {
     if (!offerCup(l)) return;
     recordDay(s_);
-    if (teach_ && l.sold) teach_->done();
+    if (!s_.replaying && teach_ && l.sold) teach_->done();
     livePage(Stop::Reply);
     return;
   }
@@ -150,13 +156,45 @@ Stop afterReply(const Live& l) {
 }
 }  // namespace
 
+bool Game::newReplay() const {
+  return news_ && news_->isNew("replay") && canReplay(s_);
+}
+
+void Game::openScores(bool five) {
+  five = five || newReplay();
+  if (news_) {
+    news_->seen("scores");
+    if (five && canReplay(s_)) news_->seen("replay");
+  }
+  show(five ? Page::FirstFive : Page::BestDay);
+}
+
+void Game::boardAction(int i) {
+  if (page_ == Page::BestDay) openScores(true);
+  else if (page_ == Page::FirstFive && i == 1) show(Page::BestDay);
+  else if (page_ == Page::FirstFive && !s_.replay.day) show(Page::Replay);
+  else {
+    startReplay(s_);
+    livePage(s_.cart().step);
+  }
+}
+
+void Game::returnToCart(Page page) {
+  leaveReplay(s_);
+  // My cart goes to the stall. My coins there still opens the original receipt.
+  if (page == Page::Live && s_.live.step == Stop::Book) s_.live.step = Stop::Closed;
+  dirty_ = urgent_ = true;
+  show(page);
+}
+
 void Game::counterAction(int i) {
-  Live& l = s_.live;
-  if (i == 4) {
-    if (news_) news_->seen("scores");
-    show(Page::BestDay);
-  } else if (i == 3) showTown();
+  Live& l = s_.cart();
+  if (i == 4) openScores(s_.replay.day || (l.day == 5 && completed(l)));
+  else if (i == 3) showTown();
   else if (l.step == Stop::Stand) standChoice(i);
+  else if (s_.replaying && l.step == Stop::Closed) returnToCart(i == 1 ? Page::Live : Page::Replay);
+  else if (s_.replaying && l.day == 5) livePage(Stop::Closed);
+  else if (s_.replaying && i == 1) returnToCart(Page::FirstFive);
   else if (i == 1) livePage(l.step == Stop::Book ? Stop::Closed : Stop::Book);
   else {
     startMorning(l);
@@ -165,7 +203,7 @@ void Game::counterAction(int i) {
 }
 
 void Game::liveAction(int i) {
-  Live& l = s_.live;
+  Live& l = s_.cart();
   switch (l.step) {
     case Stop::Make: case Stop::Buy: setQuantity(i); break;
     case Stop::Offer: offerAction(i); break;
@@ -179,14 +217,15 @@ void Game::liveAction(int i) {
 }
 
 bool Game::liveHome() const {
-  const Stop step = s_.live.step;
+  const Stop step = s_.cart().step;
   return step == Stop::Stand || step == Stop::Closed || step == Stop::Book ||
          step == Stop::Reply || step == Stop::Offer ||
          step == Stop::Waste || step == Stop::Sample || step == Stop::Poster || step == Stop::Projects;
 }
 void Game::liveBack() {
-  const Live& l = s_.live;
-  if (liveHome()) exit_ = true;
+  const Live& l = s_.cart();
+  if (s_.replaying && liveHome()) returnToCart(Page::FirstFive);
+  else if (liveHome()) exit_ = true;
   else if (l.step >= Stop::Projects) projectBack();
   else if (l.step == Stop::Taste) livePage(Stop::Sample);
   else livePage(l.mixed ? Stop::Offer : Stop::Stand);

@@ -240,7 +240,7 @@ void headband(const Face& f, int x, int y, bool first) {
 }  // namespace
 
 Keys Game::offerKeys() const {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   if (l.step == Stop::Reply) return {Key{80,131,58,22}};
   Keys k = {Key{34,105,30}, {126,105,30}, {}, {}, {80,130,62,22}};
   if (l.price <= 1) k[0] = {};
@@ -255,7 +255,7 @@ Keys Game::offerKeys() const {
 }
 
 void Game::drawOffer() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   const bool reply = l.step == Stop::Reply;
   const int i = l.index-reply, frame = std::min<uint32_t>(12,(ms_-movedAt_)/40);
   const Guest g = customer(l,i);
@@ -272,6 +272,7 @@ void Game::drawOffer() {
   }
   expression(FACES[g.face],219,244-jump,mood);
   marketDay(l,g,i);
+  if (s_.replaying) tag(Number("%d/5",l.day),96,FONT22);
   speech(l,g,mood);
   supplies(l);
   if (reply) {
@@ -284,7 +285,7 @@ void Game::drawOffer() {
 }
 
 void Game::drawOfferKeys() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   for (int n = 0; n < 2; ++n) {
     const char* symbol = n ? "+" : "-";
     if (keys_[n].w) button(n+1,symbol);

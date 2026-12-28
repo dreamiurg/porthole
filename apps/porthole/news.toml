@@ -325,3 +325,10 @@ game = "lemon-lane"
 size = "new"
 spot = "scores"
 text = "Tap the trophy!"
+
+[[news]]
+date = "2026-12-27"
+game = "lemon-lane"
+size = "big"
+spot = "replay"
+text = "Beat your score!"
