@@ -63,6 +63,8 @@ class Game final : public App {
   void guide();
   void shorten();
   void alone();
+  void backAndForth();
+  void bringIt();
   bool led() const;
   bool onButton() const;
   bool hurried() const;
@@ -72,7 +74,7 @@ class Game final : public App {
   void pickOnMap();
   const char* advice(Verdict v) const;
   const char* look(int x, int y) const;   // which way from there the state asked is, on the glass already
-  bool pulls() const;                // the arrow shows: not for a state in plain view
+  bool pulls() const;                // the arrow shows once the map rests: not for a state in plain view
   void missed(Verdict v, int land);
   bool away() const;                 // the state asked lies in another part: a key leads there, no pull
   int keyTo() const;
@@ -118,6 +120,7 @@ class Game final : public App {
   Paint paint_;                      // before globe_, which reads it
   earth::Spin globe_{80};
   earth::Lead lead_;
+  uint8_t pulled_ = 0;               // the ways the arrow has pointed since the miss, a bit each
   std::optional<Round> round_;       // one of the two, or neither
   std::optional<Trip> trip_;
   Save save_ = {};

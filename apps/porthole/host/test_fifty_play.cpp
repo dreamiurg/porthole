@@ -357,6 +357,58 @@ static void inPlainView(Kid& k) {   // whatever the drags after a miss, no arrow
   CHECK(seen > 5);
 }
 
+static bool plain(const Kid& k, int state) {   // well in view, under nothing
+  const auto s = k.spot(state);
+  return s.front && gfx565::inCircle(s.x, s.y, 38) && s.y >= 150 && s.y < 330 && !onKey(s.x / 3, s.y / 3);
+}
+
+static void bigSwipes(Kid& k) {   // pulls as long as the glass, always as the arrow says: they get there, never back and forth
+  constexpr int INWARD[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+  int most = 0, rounds = 0;
+  for (int n = 0; n < 60; n++) {
+    k.now += 61;
+    k.with(~0ull >> 14); k.start(0);
+    miss(k); k.wait(1500);
+    const int state = k.r().now().state;
+    if (state < 2 || k.r().misses() != 1) { k.g.leave(); continue; }
+    int pulls = 0;
+    for (; !plain(k, state) && pulls < 12; pulls++) {
+      const int* way = INWARD[(int)earth::toward(k.g.globe().now().middle, middleOf(state))];
+      const int x = 80 - way[0] * 43, y = 80 - way[1] * 43;
+      for (int i = 0; i <= 4; i++) k.touch(x + way[0] * 87 * i / 4, y + way[1] * 87 * i / 4);
+      k.lift(x + way[0] * 87, y + way[1] * 87);
+      k.wait(1500);
+    }
+    CHECK(plain(k, state) && k.r().misses() == 1);
+    most = std::max(most, pulls); rounds++;
+    k.g.leave();
+  }
+  CHECK(rounds > 30 && most <= 6);
+  printf("big swipes: %d at most in %d rounds\n", most, rounds);
+}
+
+static bool hinted() { return gfx565::fb[396 * gfx565::W + 240] == view::YELLOW; }
+
+static void helpStays(Kid& k) {   // "Look to the left!" and the map pulled away from it: an arrow comes
+  int came = 0;
+  for (int n = 0; n < 60; n++) {
+    k.now += 61;
+    k.with(0); k.start(0);
+    miss(k); k.wait(1500);
+    const int state = k.r().now().state;
+    if (state < 2 || k.r().misses() != 1 || !plain(k, state)) { k.g.leave(); continue; }
+    const int away = k.spot(state).x < 240 ? -1 : 1;
+    for (int i = 0; i < 2 && plain(k, state); i++) { k.drag(away * 50, 0); k.wait(300); }
+    if (plain(k, state)) { k.g.leave(); continue; }
+    k.wait(8000); k.whole();   // long enough for words said before to go
+    k.shot("help_stays");
+    CHECK(hinted());
+    came++;
+    k.g.leave();
+  }
+  CHECK(came > 2);
+}
+
 static void touchedEarly(Kid& k) {   // a touch at the whole country brings the map closer there
   for (auto [x, y] : {std::pair{25, 70}, {135, 75}, {80, 100}}) {
     k.with(0); k.tap(view::MENU[0]); k.wait(700);
@@ -364,6 +416,15 @@ static void touchedEarly(Kid& k) {   // a touch at the whole country brings the 
     const auto at = k.g.globe().earth().at(x * 3 + 1, y * 3 + 1);
     k.tap(x, y); k.wait(1500);
     CHECK(k.g.globe().now().zoom == PLAY && earth::apart(k.g.globe().now().middle, at) < 8 && !k.r().misses());
+    k.g.leave();
+  }
+  for (int n = 0; n < 60; n++) {   // whatever is asked, what they reached for stays in view
+    k.now += 61;
+    k.with(~0ull >> 14); k.tap(view::MENU[0]); k.wait(700);
+    const auto texas = k.g.globe().earth().at(70 * 3 + 1, 100 * 3 + 1);
+    k.tap(70, 100); k.wait(1500);
+    const auto s = earth::Earth::spot(k.g.globe().now().middle, k.g.globe().now().zoom, texas);
+    CHECK(gfx565::inCircle(s.x, s.y, 60));
     k.g.leave();
   }
 }
@@ -767,7 +828,7 @@ static void pressTwice(Kid& k) {   // a slow second press on the button that bro
 
 int main() {
   static Kid k;
-  opening(k); everyWay(k); ladder(k); hands(k); shores(k); panhandle(k); obeying(k); inTheClear(k); inPlainView(k); touchedEarly(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
+  opening(k); everyWay(k); ladder(k); hands(k); shores(k); panhandle(k); obeying(k); inTheClear(k); inPlainView(k); bigSwipes(k); helpStays(k); touchedEarly(k); keys(k); firstVisit(k); led(k); small(k); roads(k); wall(k); quiet(k); shapesInView(k); last(k); firstTap(k); wobbles(k); crowded(); shortPull(k); offButtons(k); holdToLeave(k); questionComesBack(k); pokeTheWords(k); holdAnyTime(k); pressTwice(k);
   printf("test_fifty_play: %d checks passed\n", checks);
   return 0;
 }

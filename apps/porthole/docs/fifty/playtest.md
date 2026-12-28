@@ -168,8 +168,20 @@ A touch as a round began, the keys and the edge of the map worked.
 | --- | --- |
 | Right after Florida, "Pull the map right!" did nothing, six times: the Gulf shore caught the map | The limit has no bays, and along a shore the map slides. A test pulls from every state to every other as the arrow says: 5 big pulls at most, and each one moves it |
 
-Also changed: "Pull it the other way!" only beside an arrow that points back; a state asked never starts out hidden behind
-the sign.
+Also changed: "Pull it the other way!" only beside an arrow that points back; a question no longer starts with its state
+behind the sign.
+
+## Play 14
+
+Ivo (7), new to the game, misses once in every question and then obeys, in swipes as long as the glass, on build `e6783068`.
+All 15 questions were found and the map always moved as the words said.
+
+| Major | Now |
+| --- | --- |
+| A long swipe went past the state, so "Pull the map down!" and "Pull the map up!" took turns for good (3 of 15 questions) | Once the arrow has pointed both ways, the map goes there by itself, at no cost |
+| "Look to the left!" was read as a swipe; the state left the glass and no help came | The arrow comes back as soon as the state is out of view |
+
+Kept: the ring can hold a bigger neighbour; the next hint settles it.
 
 ## The code, read cold
 
@@ -177,3 +189,6 @@ A `reviewer` found two majors: the touch that ends the look at the whole country
 tap on the way home during it left the menu over the close map. Both are fixed and tested in `host/test_fifty_play.cpp`.
 Of the keys and the shores it found two more: a key could lie on the state asked as a question started, and the map could
 slip from Alaska's south-east into Canada. Fixed and tested there too.
+
+The fixes after Play 13 were read once more. A touch at the start of a round could still lose its place when the state asked
+lay far to the north: the map now moves for the sign only when the state really is behind it.
