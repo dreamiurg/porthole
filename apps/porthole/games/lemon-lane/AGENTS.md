@@ -3,7 +3,7 @@
 Cart serves one guest at a time. The day seed, venue and sign fix the entire line before pricing.
 A drink changes hands only on acceptance. Save the visitor index, stock, purse and reply together.
 A mistake costs a chance, never a second payment. Discard only prepared leftovers on closing.
-A different local date advances one closed day. Keep unfinished offers and receipts intact.
+Only Next day advances a finished cart. Keep offers and receipts intact across clock changes.
 Each project is paid once. Only a sign's picture, venue and visitors change with the day.
 
 Town keeps the original game, wallet and stamps. Players choose a location and one price for a whole crowd,
@@ -15,7 +15,7 @@ can serve the ferry crowd. Neither is a permanent fork.
   nobody buys. The `Why?` comparison uses the same visitors, with no second sale.
 - Store `lemon` in nvs2. The v3 live counter follows the v2 Cart and v1 Town before the checksum.
   Keep pending v2 groups including a paused loss and the last receipt until they reach the stand.
-  New stock, prices and sales belong to Live. Daily still owns the date and the Cart and Town switches.
+  New stock, prices and sales belong to Live. Daily keeps the date for Town routing only after handoff.
   The order of saved steps, places, gear, stamp bits, tints and story choices is permanent.
   A branch is a binary tree index. Page labels and menu navigation may change independently.
 - No calendar rewards or spoilage. A story outcome adds one stamp to a collection. Rereading and changing

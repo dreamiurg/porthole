@@ -1,4 +1,4 @@
-# Four mornings. A refusal, a sale, unsold juice, and a drink sold at a loss.
+# Four mornings in one visit. A refusal, a sale, unsold juice, and a drink sold at a loss.
 reset
 profile Jo 7
 app lemon
@@ -65,14 +65,16 @@ expect-screen lemon_ledger
 ui-check gift
 snap gift
 expect coins=10
-tap 80 130
+tap 55 129
 wait 620
 expect-screen lemon_closed
-ui-check tomorrow
-snap tomorrow
-skip 86400
-wait 660
+ui-check first_close
+snap first_close
+tap 105 129
+wait 620
 expect-screen lemon_counter
+expect day=2
+expect coins=10
 ui-check restock
 snap restock
 tap 80 130
@@ -113,12 +115,11 @@ expect-screen lemon_ledger
 ui-check close
 snap close
 expect coins=6
-tap 80 130
+tap 105 129
 wait 620
-expect-screen lemon_closed
-skip 86400
-wait 660
 expect-screen lemon_berry
+expect day=3
+expect coins=6
 ui-check berry
 snap berry
 tap 80 130
@@ -187,11 +188,10 @@ wait 620
 tap 80 130
 wait 620
 expect-screen lemon_ledger
-tap 80 130
+tap 105 129
 wait 620
-expect-screen lemon_closed
-skip 86400
-wait 660
+expect-screen lemon_counter
+expect day=4
 tap 80 130
 wait 620
 expect-screen lemon_fruit
