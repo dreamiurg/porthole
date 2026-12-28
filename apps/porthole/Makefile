@@ -74,6 +74,7 @@ test_timezone_SRC := os/timezone.cpp
 test_clock_SRC := os/timezone.cpp
 test_tilt_SRC :=
 test_facedown_SRC :=
+test_usb_host_SRC :=
 test_steer_SRC :=
 test_howto_SRC := $(OS_SRC) shell/teach.cpp shell/profiles.cpp shell/migrate.cpp games/pets-club/pet.cpp
 test_rimshot_SRC := $(OS_SRC) $(wildcard games/rimshot/*.cpp)

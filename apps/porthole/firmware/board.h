@@ -66,7 +66,7 @@ Woken sleepUntilWoken();
 // The battery's voltage in mV (GPIO4 behind a 1:3 divider on the cell's side of the power switch), 16 reads averaged.
 // The only battery reading the board has: os/battery.h infers the rest.
 uint16_t batteryMv();
-bool usbHost();   // a computer on the ESP32-S3's own USB port (its SOFs); the CH343 port can't be seen from here
+bool usbHost();   // a computer on the ESP32-S3's own USB port (its SOFs), this instant: os/usb_host.h decides; the CH343 port can't be seen
 void buzzer(bool on);
 
 // NVS blobs addressed by (namespace, key). Namespaces are at most 15 chars, keys at most 15.
