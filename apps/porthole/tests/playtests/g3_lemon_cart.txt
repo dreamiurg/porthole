@@ -1,4 +1,4 @@
-# Four mornings in one visit. A refusal, a sale, unsold juice, and a drink sold at a loss.
+# A refusal, a sale, unsold juice, a drink sold at a loss and a five-day replay.
 reset
 profile Jo 7
 app lemon
@@ -251,3 +251,67 @@ tap 80 12
 wait 620
 expect-screen launcher
 sheet cart
+
+# Finish the two days at one coin per cup. Restock after every four drinks.
+app lemon
+wait 720
+expect-screen lemon_offer
+repeat 30
+tap 97 130
+wait 620
+end
+expect-screen lemon_ledger
+expect day=4
+tap 105 129
+wait 620
+repeat 5
+tap 80 130
+wait 620
+end
+expect-screen lemon_offer
+tap 34 104
+wait 620
+repeat 26
+tap 97 130
+wait 620
+end
+expect-screen lemon_ledger
+expect day=5
+expect coins=4
+tap 118 32
+wait 620
+expect-screen lemon_first_five
+ui-check again
+snap again
+tap 103 130
+wait 620
+expect-screen lemon_replay
+ui-check ready
+snap ready
+tap 80 123
+wait 620
+expect-screen lemon_offer
+expect day=1
+expect coins=0
+expect lemons=5
+ui-check replay
+snap replay
+tap 126 105
+wait 620
+tap 80 12
+wait 620
+expect-screen lemon_first_five
+ui-check paused
+snap paused
+tap 103 130
+wait 620
+expect-screen lemon_offer
+expect price=3
+tap 80 12
+wait 620
+tap 80 12
+wait 620
+expect-screen lemon_ledger
+expect day=5
+expect coins=4
+sheet replay

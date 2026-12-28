@@ -105,6 +105,50 @@ void oldScores() {
   }
 }
 
+void replay() {
+  // A v4 simulator receipt with a best day of 12 and 34 coins after five days.
+  const uint8_t data[] = {
+    78,77,69,76,4,0,128,0,0,0,0,0,7,0,0,0,
+    0,0,0,0,0,0,2,0,0,0,0,0,237,80,0,0,
+    43,75,194,64,2,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,3,1,0,1,0,2,4,0,
+    0,0,0,0,0,0,0,0,1,0,0,141,143,179,44,181,
+    34,0,0,0,22,0,0,0,5,0,1,6,0,0,0,0,
+    0,0,0,0,0,0,4,11,0,0,1,0,4,8,0,20,
+    3,38,183,4,12,0,5,0,34,0,0,0,129,159,161,227,
+  };
+  Save s;
+  assert(load(s,data,sizeof data));
+  assert(!s.replaying && s.records.firstFive == 34 && s.records.best == 12);
+  for (int net : {9,16,16,8}) {
+    startReplay(s);
+    assert(s.replaying && s.cart().day == 1 && !s.cart().cash && s.cart().free == 5);
+    seal(s);
+    assert(load(s,&s,sizeof s) && s.records.day == 5);
+    Live& l = s.cart();
+    l = morning(5,42);
+    l.opening = 22;
+    l.income = net;
+    l.cash = l.opening+net;
+    l.index = remaining(l);
+    l.step = Stop::Book;
+    const int previous = s.records.firstFive;
+    recordDay(s);
+    assert(s.previousBest == previous);
+    assert(s.records.firstFive == std::max(previous,int(l.cash)));
+    assert(s.live.cash == 34 && s.live.step == Stop::Book);
+    l.step = Stop::Closed;
+    leaveReplay(s);
+    seal(s);
+    assert(load(s,&s,sizeof s) && !s.replaying && !s.replay.day);
+  }
+  assert(s.records.best == 16 && s.records.firstFive == 38);
+  startReplay(s);
+  s.replay = morning(6,42);
+  seal(s);
+  assert(!load(s,&s,sizeof s));
+}
+
 void dayLimit() {
   Save s;
   Live& l = s.live;
@@ -160,6 +204,7 @@ void scores() {
 }  // namespace
 int main() {
   oldScores();
+  replay();
   dayLimit();
   scores();
   mixes();

@@ -64,5 +64,36 @@ void Game::drawScores() {
     if (s_.records.firstFive < 0) fiveProgress(s_,n);
   } else if (!s_.records.day) small("Finish a day to join!",n ? 339 : 288);
   else if (n < 4) small("Coins earned = End - Start",339);
-  button(1,five ? "Best day" : "First 5 days",true);
+  if (keys_[1].w) {
+    button(1,"Best day");
+    button(2,s_.replay.day ? "Resume" : "Play again",true);
+  } else button(1,five ? "Best day" : "First 5 days",true);
+}
+
+void Game::drawReplay() {
+  panel("Play 5 days");
+  trophy(240,166);
+  const int best = s_.records.firstFive;
+  if (best >= 0) amount("Your best",Number("%d",best),219,GREEN);
+  else small("Set your first score!",219,GREEN);
+  pill(240,270,282,54,PAPER[0]);
+  text("5",155,270);
+  lemonIcon(197,270);
+  text("0",282,270);
+  coin(324,269,16);
+  small("Your cart stays safe.",319);
+  button(1,"Start",true);
+}
+
+void Game::drawResult() {
+  const bool better = s_.replay.cash > s_.previousBest;
+  panel(better ? "New best!" : "Well done!",FONT22);
+  trophy(240,172);
+  if (s_.previousBest >= 0)
+    amount(better ? "Old best" : "This time",Number("%d",better ? s_.previousBest : s_.replay.cash),232,INK);
+  else small("Your first score!",232);
+  pill(240,288,314,46,PAPER[1]);
+  amount("Your best",Number("%d",s_.records.firstFive),288,GREEN);
+  button(1,"My cart");
+  button(2,"Play again",true);
 }

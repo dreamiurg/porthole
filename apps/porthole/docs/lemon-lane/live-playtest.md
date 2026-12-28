@@ -92,3 +92,23 @@ strategies. In this run Bo earned 8 on day two and had 18 coins. The best day wa
 with 10. At the match Bo finished third for a single day with 12 and first over five days with 34.
 Another run checked the saved results at each of 15 closings. The best rose from 11 to 12 on day
 seven. The five-day score stayed at 33 while the balance grew to 106.
+
+## Playing the first five days again
+
+The first simulator player found Play again, but the results trophy opened the single-day score.
+Returning to the shop also took two taps. The final build opens the five-day board from the results
+and returns directly to the stall. A separate visual review covered 38 frames.
+The [replay screens](replay.png) show the start, a pause and a return to the original cart.
+
+| Choice | Result |
+| --- | --- |
+| Cancel before Start | The original day-five receipt still had 22 coins. |
+| Change a price, pause and come back | The trophy gained a play badge. Resume kept the same guest and price. |
+| Finish three tries in one profile | Scores of 34, 5 and 34 raised the original 22 to 34 only once. The best single day stayed at 14. The original cart still had 22 on day six. |
+| Leave a later cart | The host test returned to the same day-ten line, sign, berries, lemons and balance after a profile switch, a date change and a replay. |
+
+In the independent retest Bo resumed a sale after rebooting with two coins, four cups and nine guests
+left. From a separate last-guest checkpoint Bo reached 36, saw first place and returned to the original
+22-coin cart in one tap. An older profile without a day-five total could also replay and return
+to day seven with all 51 coins. These were simulator runs. The final host build had SHA-256
+`9ced1d48443819352d0fbaefb4234a177480a21555fd3ec6e60ecf80b8881744`.

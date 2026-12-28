@@ -9,7 +9,7 @@
 namespace lemon {
 enum class Page : uint8_t {
   Home, Price, Pour, Extra, Sign, Till, Story, How, Map, Why, Build, Menu,
-  Gear, Preview, Berries, Crate, Paint, Square, Move, Cart, Live, BestDay, FirstFive
+  Gear, Preview, Berries, Crate, Paint, Square, Move, Cart, Live, BestDay, FirstFive, Replay
 };
 struct Key { int x, y, w, h = 24; };  // centre, logical pixels
 using Keys = std::array<Key,5>;
@@ -150,7 +150,13 @@ class Game final : public App {
   const char* projectScreen() const;
   art::Scene projectScene() const;
 
-  bool onBoard() const { return page_ == Page::BestDay || page_ == Page::FirstFive; }
+  bool onBoard() const { return page_ >= Page::BestDay; }
+  bool newReplay() const;
+  void openScores(bool five);
+  void boardAction(int i);
+  void returnToCart(Page page);
+  void drawReplay();
+  void drawResult();
   void counterAction(int i);
   void drawTrophy();
   void drawScores();

@@ -744,12 +744,18 @@ void Game::drawTrophy() {
   const Key& k = keys_[3];
   button(4,"");
   trophy(k.x*3,k.y*3+(down_ == 4 ? 3 : -3));
-  if (news_ && news_->isNew("scores")) ui::newDot565({k.x-k.w/2,k.y-k.h/2,k.w,k.h});
+  if (!s_.replaying && s_.replay.day) {
+    const int x = k.x*3+23, y = k.y*3+17;
+    canvas::disc(x,y,15,GREEN);
+    const int play[] = {x-5,y-8,x+8,y,x-5,y+8};
+    canvas::poly(play,3,CREAM);
+  } else if ((news_ && news_->isNew("scores")) || newReplay())
+    ui::newDot565({k.x-k.w/2,k.y-k.h/2,k.w,k.h});
 }
 
 void Game::draw() {
   switch (page_) {
-    case Page::BestDay: case Page::FirstFive: drawScores(); break;
+    case Page::Replay: drawReplay(); break;
     case Page::Live: drawLive(); return;
     case Page::Cart: drawCart(); return;
     case Page::How: how(startCart()); break;
@@ -759,12 +765,12 @@ void Game::draw() {
     case Page::Sign: drawSign(); break;
     case Page::Till: drawTill(); break;
     case Page::Why: drawWhy(); break;
-    default: drawShop(); break;
+    default: if (onBoard()) drawScores(); else drawShop(); break;
   }
   ui::sign565(page_ != Page::Home && page_ != Page::How,down_ == -1);
 }
 void Game::render() {
-  const bool serving = page_ == Page::Live && (s_.live.step == Stop::Offer || s_.live.step == Stop::Reply);
+  const bool serving = page_ == Page::Live && (s_.cart().step == Stop::Offer || s_.cart().step == Stop::Reply);
   const uint32_t phase = serving ? std::min<uint32_t>(12,(ms_-movedAt_)/40) : page_ == Page::Cart ? cartFrame() : pouring_ ? pourMs() + 1 :
                          (page_ == Page::How && startCart());
   frames_.render(nullptr,0,(phase << 10) | (counts_ << 4) | (down_+1),[this]{ draw(); });

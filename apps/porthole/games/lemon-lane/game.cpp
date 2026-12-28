@@ -17,6 +17,7 @@ const gfx::Sprite& Game::icon() const { return LAUNCHER_ICON; }
 const char* Game::screenName() const {
   if (page_ == Page::BestDay) return "lemon_best_day";
   if (page_ == Page::FirstFive) return "lemon_first_five";
+  if (page_ == Page::Replay) return "lemon_replay";
   if (page_ == Page::Live) return liveScreen();
   if (page_ == Page::Cart) return cartScreen();
   static const char* const N[] = {
@@ -28,7 +29,7 @@ const char* Game::screenName() const {
 }
 void Game::debugPrint() {
   if (page_ == Page::Live) {
-    const Live& l = s_.live;
+    const Live& l = s_.cart();
     printf("[lemon day=%d coins=%d lemons=%d cups=%d red=%d blue=%d price=%d guests=%d projects=%d]\n",
            l.day, int(l.cash), l.lemons, l.mixed, l.red, l.blue, l.price, remaining(l), l.projects);
     return;
@@ -90,7 +91,9 @@ Keys Game::shopKeys() const {
   switch (page_) {
     case Page::Menu: return {Key{51, 65, 56, 36}, {109, 65, 56, 36}, {51, 105, 56, 36}, {109, 105, 56, 36}};
     case Page::Build: case Page::Gear: return {Key{50, 81, 56, 48}, {110, 81, 56, 48}, {80, 124, 78}};
-    case Page::BestDay: case Page::FirstFive: case Page::Preview: return {ONE};
+    case Page::FirstFive: return canReplay(s_) ? PAIR : Keys{ONE};
+    case Page::Replay: return {Key{80,123,62,24}};
+    case Page::BestDay: case Page::Preview: return {ONE};
     case Page::Berries: return {ONE, s_.berries ? Key{80, 101, 88} : Key{}};
     case Page::Crate: return {Key{53, 112, 48}, {107, 112, 48}};
     default: return {};
@@ -171,16 +174,16 @@ void Game::choose(const Input& in) {
   }
   if (!chosen) return;
   if (page_ == Page::Live) {
-    const Stop step = s_.live.step;
+    const Stop step = s_.cart().step;
     liveAction(chosen);
-    if (page_ == Page::Live && s_.live.step != step) gate_.shownAt(ms_,in.x,in.y);
+    if (page_ == Page::Live && s_.cart().step != step) gate_.shownAt(ms_,in.x,in.y);
   } else if (page_ == Page::Cart) cartAction(chosen);
-  else if (onBoard()) show(page_ == Page::BestDay ? Page::FirstFive : Page::BestDay);
+  else if (onBoard()) boardAction(chosen);
   else act(chosen);
 }
 
 void Game::goBack() {
-  if (onBoard()) { show(Page::Live); return; }
+  if (onBoard()) { show(page_ == Page::Replay ? Page::FirstFive : Page::Live); return; }
   if (page_ == Page::Live) { liveBack(); return; }
   if (page_ == Page::Cart) { cartBack(); return; }
   if (page_ == Page::How || page_ == Page::Home) { exit_ = true; return; }

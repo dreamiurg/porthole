@@ -29,11 +29,12 @@ struct Visit {
     }
   }
 
-  void enter(int who) {
+  void enter(int who, NewSpots* news = nullptr) {
     Profile kids[2] = {{0,"Bo",0,7,0},{1,"Joy",1,9,0}};
     SaveSlot saves[2] = {{slots,sizeof(Save)},{slots+1,sizeof(Save)}};
     AppEnter e{kids+who,kids,saves,2,now,ms,true,nullptr};
     e.teach = &teacher;
+    e.news = news;
     g.enter(e);
   }
   void store(int who) {
@@ -235,9 +236,9 @@ void lastGuest() {
   v.store(0);
   v.enter(0);
   v.tap(118,32);
-  v.at("lemon_best_day");
-  v.tap(80,132);
   v.at("lemon_first_five");
+  v.tap(57,130);
+  v.at("lemon_best_day");
   v.tap(80,12);
   v.at("lemon_ledger");
   const void* data;
@@ -246,6 +247,84 @@ void lastGuest() {
   v.tap(105,129);
   v.store(0);
   assert(s.live.day == 6 && s.live.cash == 31 && s.records.firstFive == 31);
+}
+
+void replayNews() {
+  struct Spots : NewSpots {
+    bool fresh = true;
+    bool isNew(const char* spot) const override { return fresh && !strcmp(spot,"replay"); }
+    void seen(const char* spot) override { if (isNew(spot)) fresh = false; }
+  } spots;
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.live = {.day=7,.step=Stop::Stand};
+  seal(s);
+  v.enter(0,&spots);
+  v.tap(118,32);
+  v.at("lemon_first_five");
+  assert(!spots.fresh);
+  v.tap(80,12);
+  v.tap(118,32);
+  v.at("lemon_best_day");
+}
+
+void replayFromShop() {
+  Visit v;
+  Save& s = v.slots[0];
+  s.daily.active = 1;
+  s.cash = 17;
+  s.live = {.seed=284,.cash=61,.opening=65,.day=10,.step=Stop::Stand,.projects=yard::SIGN,
+            .sign=1,.lemons=4,.red=1,.blue=2,.index=2,.bought=4};
+  s.records = {19,8,34};
+  const Live original = s.live;
+  seal(s);
+  v.enter(0);
+  v.tap(118,32); v.tap(80,132); v.tap(103,130);
+  v.at("lemon_replay");
+  v.tap(80,12);
+  v.at("lemon_first_five");
+  v.tap(103,130); v.tap(80,123);
+  v.at("lemon_offer");
+  v.tap(126,104);
+  v.store(0);
+  assert(s.replaying && s.replay.price == 3 && s.replay.cash == 0 && !s.replay.projects);
+  v.enter(1);
+  v.at("lemon_home");
+  v.now += os::DAY_SEC;
+  v.enter(0);
+  v.at("lemon_offer");
+  v.tap(80,12); v.tap(80,12);
+  v.at("lemon_counter");
+  v.store(0);
+  assert(!s.replaying && s.replay.price == 3 && !memcmp(&s.live,&original,sizeof original));
+  v.enter(0);
+  v.tap(118,32); v.at("lemon_first_five"); v.tap(103,130);
+  v.at("lemon_offer");
+  v.store(0);
+  assert(s.replaying && s.replay.price == 3 && s.replay.index == 0);
+  s.replay = {.seed=284,.cash=35,.opening=22,.day=5,.event=Rush::Match,.step=Stop::Offer,
+              .lemons=1,.mixed=1,.price=1,.bought=6,.income=19};
+  s.replay.index = remaining(s.replay)-1;
+  seal(s);
+  v.enter(0);
+  v.tap(105,130);
+  v.store(0);
+  assert(s.records.firstFive == 36 && s.records.best == 19 && s.records.day == 8);
+  v.enter(0);
+  v.tap(80,130); v.tap(80,130);
+  v.at("lemon_replay_result");
+  v.store(0);
+  v.enter(0);
+  v.at("lemon_replay_result");
+  v.tap(118,32);
+  v.at("lemon_first_five");
+  v.tap(80,12);
+  v.tap(55,129);
+  v.at("lemon_counter");
+  v.store(0);
+  assert(s.records.firstFive == 36 && s.cash == 17 && !s.replaying && !s.replay.day);
+  assert(!memcmp(&s.live,&original,sizeof original));
 }
 
 void pausedGroup() {
@@ -485,6 +564,8 @@ int main() {
   savedClosing();
   leaderboards();
   lastGuest();
+  replayNews();
+  replayFromShop();
   pausedGroup();
   matchRush();
   berryOrders();

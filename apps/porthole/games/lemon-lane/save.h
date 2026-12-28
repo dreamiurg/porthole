@@ -8,7 +8,7 @@ namespace lemon {
 constexpr const char* STORE = "lemon";
 constexpr uint32_t MAGIC = 0x4C454D4E;
 constexpr int SHOP = 12, BOTH = 16, STAMPS = 11;
-constexpr size_t SAVE_V1_SIZE = 32, SAVE_V2_SIZE = 80, SAVE_V3_SIZE = 120;
+constexpr size_t SAVE_V1_SIZE = 32, SAVE_V2_SIZE = 80, SAVE_V3_SIZE = 120, SAVE_V4_SIZE = 128;
 enum class Step : uint8_t { Home, Price, Pour, Extra, Sign, Till, Story };
 
 struct Records {
@@ -31,12 +31,19 @@ struct Save {
   Daily daily{};
   Live live{};
   Records records{};
+  Live replay{};
+  int32_t previousBest = -1;
+  uint8_t replaying = 0;
   uint32_t crc = 0;
+
+  Live& cart() { return replaying ? replay : live; }
+  const Live& cart() const { return replaying ? replay : live; }
 };
 static_assert(offsetof(Save, daily) == SAVE_V1_SIZE - 4);
 static_assert(offsetof(Save, live) == SAVE_V2_SIZE - 4);
-static_assert(offsetof(Save, records) == SAVE_V3_SIZE - 4 && sizeof(Save) == 128);
-inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 4); }
+static_assert(offsetof(Save, records) == SAVE_V3_SIZE - 4);
+static_assert(offsetof(Save, replay) == SAVE_V4_SIZE - 4 && sizeof(Save) == 176);
+inline void seal(Save& s) { os::save::seal(&s, sizeof s, MAGIC, 5); }
 inline Stand stand(const Save& s) {
   return {s.cash, s.turn, s.berries, s.price, s.place, s.gear, s.special != 0};
 }
@@ -142,11 +149,30 @@ inline int daysDone(const Live& l) {
 }
 inline bool partialDay(const Save& s) {
   // An imported group receipt may cover only the final sale of that day.
-  return s.daily.day == s.live.day && (s.live.day > 1 || closed(s.daily));
+  return !s.replaying && s.daily.day == s.live.day && (s.live.day > 1 || closed(s.daily));
+}
+inline bool canReplay(const Save& s) {
+  return !s.replaying && daysDone(s.live) >= 5;
+}
+inline void startReplay(Save& s) {
+  if (!canReplay(s)) return;
+  // Keep the original line of guests. A paused run keeps its exact offer or receipt.
+  if (!s.replay.day) {
+    s.previousBest = s.records.firstFive;
+    s.replay = {.seed=s.daily.seed,.day=1,.step=Stop::Offer,.lemons=5,.free=5,.mixed=5};
+  }
+  s.replaying = 1;
+}
+inline void leaveReplay(Save& s) {
+  s.replaying = 0;
+  if (s.replay.step == Stop::Closed) {
+    s.replay = {};
+    s.previousBest = -1;
+  }
 }
 
 inline void recordDay(Save& s) {
-  const Live& l = s.live;
+  const Live& l = s.cart();
   if (!completed(l) || partialDay(s)) return;
   Records& r = s.records;
   const int net = l.cash - l.opening;
@@ -155,7 +181,7 @@ inline void recordDay(Save& s) {
     r.day = l.day;
   }
   // Cart starts at zero. Each closing balance becomes the next opening balance.
-  if (l.day == 5 && s.daily.day == 1) r.firstFive = l.cash;
+  if (l.day == 5 && (s.replaying || s.daily.day == 1)) r.firstFive = std::max(r.firstFive,l.cash);
 }
 
 inline void importRecords(Save& s) {
@@ -179,13 +205,24 @@ inline bool validRecords(const Save& s) {
   return days >= 5 && r.firstFive >= 0 && r.firstFive <= MAX_CASH;
 }
 
+inline bool validReplay(const Save& s) {
+  const Live& l = s.replay;
+  if (!l.day) return !s.replaying && s.previousBest == -1;
+  if (l.day > 5 || daysDone(s.live) < 5 || s.replaying > 1) return false;
+  if (s.replaying && !s.daily.active) return false;
+  if (l.step == Stop::Closed && (l.day != 5 || !s.replaying)) return false;
+  if (s.previousBest < -1 || !validLive(l)) return false;
+  const int32_t result = daysDone(l) == 5 ? l.cash : -1;
+  return s.records.firstFive == std::max(s.previousBest,result);
+}
+
 inline bool load(Save& out, const void* data, size_t n) {
   os::save::Head head;
-  if (!os::save::mine(data, n, MAGIC, 4, &head)) return false;
-  constexpr size_t sizes[] = {0,SAVE_V1_SIZE,SAVE_V2_SIZE,SAVE_V3_SIZE,sizeof(Save)};
+  if (!os::save::mine(data, n, MAGIC, 5, &head)) return false;
+  constexpr size_t sizes[] = {0,SAVE_V1_SIZE,SAVE_V2_SIZE,SAVE_V3_SIZE,SAVE_V4_SIZE,sizeof(Save)};
   if (n != sizes[head.version]) return false;
   Save s;
-  memcpy(&s, data, head.version < 4 ? n - sizeof s.crc : n);
+  memcpy(&s, data, head.version < 5 ? n - sizeof s.crc : n);
   if (head.version == 1) {
     s.daily.active = s.step == Step::Home;
     s.daily.town = 1;
@@ -193,7 +230,7 @@ inline bool load(Save& out, const void* data, size_t n) {
   if (!validStamps(s)) return false;
   if (!validStand(s) || !validStep(s) || !validDaily(s.daily) || !validLive(s.live)) return false;
   if (head.version == 3) importRecords(s);
-  if (!validRecords(s)) return false;
+  if (!validRecords(s) || !validReplay(s)) return false;
   out = s;
   return true;
 }

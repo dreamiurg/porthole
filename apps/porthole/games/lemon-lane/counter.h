@@ -1,7 +1,7 @@
 #pragma once
 // The same paints and type as Town, on Cart's smaller, one-choice screens.
 void Game::drawBatch() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   const bool buy = l.step == Stop::Buy;
   const int guests = remaining(l);
   const char* shop[] = {"Buy lemons","Buy strawberries","Buy blueberries"};
@@ -35,10 +35,10 @@ void Game::drawBatch() {
 }
 
 void Game::drawRestock() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   picture_.draw();
   if (keys_[2].w) button(3,"Town");
-  tag(Number("Day %d",l.day),102,l.day < 100 ? FONT28 : FONT22);
+  tag(Number(s_.replaying ? "Day %d/5" : "Day %d",l.day),102,l.day < 100 ? FONT28 : FONT22);
   const int y = keys_[1].w ? 244 : 275;
   tray(y,302,54);
   lemonIcon(133,y);
@@ -80,7 +80,7 @@ const char* comingUp(int day) {
 }  // namespace
 
 void Game::drawLedger() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   if (l.step == Stop::Waste) {
     panel("Closing time");
     for (int i = 0; i < l.waste; ++i) cup(240+(2*i+1-l.waste)*22,176,false,40);
@@ -92,7 +92,7 @@ void Game::drawLedger() {
   }
   const bool partial = partialDay(s_);
   if (partial) panel(closed(s_.daily) ? "Last sale" : "Since update",FONT22);
-  else panel(Number("Day %d",l.day),l.day >= 100 ? FONT22 : FONT28);
+  else panel(Number(s_.replaying ? "Day %d/5" : "Day %d",l.day),l.day >= 100 ? FONT22 : FONT28);
   const int lines = 1 + (l.invested != 0) + (l.bought != 0) + (l.berries != 0);
   const int gap = std::min(41,116/lines);
   int y = 146;
@@ -105,12 +105,15 @@ void Game::drawLedger() {
   pill(240,end,314,38,PAPER[0]);
   amount("End",Number("= %d",l.cash),end,INK);
   if (!partial) earnings(l.cash-l.opening,end+36);
-  button(1,"My cart");
-  button(2,"Next day",true);
+  if (keys_[1].w) {
+    button(1,s_.replaying ? "Pause" : "My cart");
+    button(2,"Next day",true);
+  } else button(1,"See results",true);
 }
 
 void Game::drawClosing() {
-  const Live& l = s_.live;
+  if (s_.replaying) { drawResult(); return; }
+  const Live& l = s_.cart();
   picture_.draw();
   button(3,"Town");
   pill(240,102,144,46,INK);
@@ -124,7 +127,7 @@ void Game::drawClosing() {
 }
 
 void Game::drawSpecial() {
-  const Live& l = s_.live;
+  const Live& l = s_.cart();
   if (l.step == Stop::Poster) {
     static const char* const names[] = {"","Soccer game","School trip","Beach party","Picnic","Boat rush"};
     static const char* const clues[] = {"","Players get very thirsty!","Kids have just a few coins.",
@@ -151,7 +154,7 @@ void Game::drawSpecial() {
 }
 
 void Game::drawLive() {
-  switch (s_.live.step) {
+  switch (s_.cart().step) {
     case Stop::Stand: drawRestock(); drawTrophy(); break;
     case Stop::Buy: case Stop::Make: drawBatch(); break;
     case Stop::Offer: case Stop::Reply: drawOffer(); break;
@@ -161,5 +164,5 @@ void Game::drawLive() {
     case Stop::Poster: case Stop::Sample: case Stop::Taste: drawSpecial(); break;
     default: drawProject(); break;
   }
-  ui::sign565(!liveHome(),down_ == -1);
+  ui::sign565(s_.replaying || !liveHome(),down_ == -1);
 }

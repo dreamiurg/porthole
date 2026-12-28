@@ -44,12 +44,22 @@ board. Equal scores share a place. Back returns to the same step, with the same 
   closing coins, so buying fruit or building something counts on the day it was paid for.
 - **First 5 days** compares total earnings through the soccer match, before the changing events and
   building choices. Everyone starts at zero, so this is the closing balance on day five. Until then,
-  show progress. Later sales and purchases leave this result alone.
+  show progress. Later sales and purchases at the original cart leave this result alone.
+
+After day five, **Play again** on the five-day board offers a fresh try with five lemons and no coins.
+Use the same line of guests so a player can try another price against the same budgets. Mouse still
+comes first, but the player names the price right away instead of repeating the lesson. The original
+cart keeps its money, stock, projects and place in line. Both records can improve. A tie keeps the
+earlier record.
+
+Back from a sale or Pause on the receipt saves the try. The play badge on the trophy leads to
+**Resume**. The fifth receipt leads to a comparison with the player's best, then **My cart** returns
+to the original stall. Players can try again as often as they like.
 
 Save both results with the last guest's reply, even if the guest says no. Older profiles can recover
 the last full receipt and, on mornings two and six, the previous balance gives the day-one or day-five
 result. Leave unknown results blank. An older group lesson that repeated a day has no comparable
-five-day total. Town's separate wallet never counts.
+five-day total until the player completes a replay. Town's separate wallet never counts.
 
 ## Town
 
@@ -74,7 +84,7 @@ try the other price next time.
   and remaining capacity before a decision. It can pay, break even or waste coins.
 - The square is an activity with the till closed. A book picnic and a dog walk each have four endings. Opening the
   other neighbor keeps every stamp. There is no destructive reset in the game. Players have separate profiles.
-- The 128-byte v4 profile adds eight bytes of records after v1 Town, v2 group Cart and the v3 live counter.
+- The 176-byte v5 profile adds a replay after v1 Town, v2 group Cart, the v3 live counter and v4 records.
   Old group sales, partial orders and comparisons keep their original terms until the stand. At handoff
   each unused cube becomes one strawberry. On an already closed day only the last sale is known, so show
   that receipt. A mid-day handoff starts the new account from the transferred balance.
