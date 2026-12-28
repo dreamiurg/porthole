@@ -3,6 +3,7 @@
 void Game::drawBatch() {
   const Live& l = s_.live;
   const bool buy = l.step == Stop::Buy;
+  const int guests = remaining(l);
   const char* shop[] = {"Buy lemons","Buy strawberries","Buy blueberries"};
   panel(buy ? shop[l.fruit] : "Make lemonade");
   if (buy) {
@@ -21,14 +22,14 @@ void Game::drawBatch() {
     pill(240,287,314,50,PAPER[0]);
     text(cash,221,287,INK,FONT22);
     coin(363,286,15);
-    small(Number("%d guests. Save extra fruit.",remaining(l)),333,GREEN);
+    small(guests == 1 ? "1 guest. Save extra fruit." : Number("%d guests. Save extra fruit.",guests).str,333,GREEN);
     button(3,Number("Buy for %d",l.qty),true);
     return;
   }
   text("=",254,222);
   text(Number("%d",l.qty),286,222,INK,FONT36);
   cup(320,222,false,36);
-  small(Number("%d people may stop by.",remaining(l)),281,GREEN);
+  small(guests == 1 ? "1 person may stop by." : Number("%d people may stop by.",guests).str,281,GREEN);
   small("Leftover drinks go to waste.",319,RED);
   button(3,Number(l.qty == 1 ? "Make %d cup" : "Make %d cups",l.qty),true);
 }
@@ -37,7 +38,7 @@ void Game::drawRestock() {
   const Live& l = s_.live;
   picture_.draw();
   if (keys_[2].w) button(3,"Town");
-  tag(Number("Day %d",l.day),102);
+  tag(Number("Day %d",l.day),102,l.day < 100 ? FONT28 : FONT22);
   const int y = keys_[1].w ? 244 : 275;
   tray(y,302,54);
   lemonIcon(133,y);
@@ -58,6 +59,11 @@ void amount(const char* label, const char* value, int y, uint16_t color) {
   text(label,158,y,color,FONT22);
   text(value,301,y,color,FONT22);
   coin(370,y,12);
+}
+void earnings(int net, int y) {
+  const Number earned(net < 0 ? "You lost %d" : "You earned %d",net < 0 ? -net : net);
+  small(earned,y,net < 0 ? RED : GREEN);
+  coin(260+font::textWidth(FONT22,earned)/2,y,12);
 }
 const char* comingUp(int day) {
   switch (day) {
@@ -84,19 +90,21 @@ void Game::drawLedger() {
     button(1,"My coins",true);
     return;
   }
-  const bool old = s_.daily.day == l.day && l.day > 1;
-  const bool last = s_.daily.day == l.day && closed(s_.daily);
-  panel(last ? "Last sale" : old ? "Since update" : Number("Day %d",l.day).str);
-  const int gap = l.invested && l.bought && l.berries ? 34 : 41;
+  const bool partial = partialDay(s_);
+  if (partial) panel(closed(s_.daily) ? "Last sale" : "Since update",FONT22);
+  else panel(Number("Day %d",l.day),l.day >= 100 ? FONT22 : FONT28);
+  const int lines = 1 + (l.invested != 0) + (l.bought != 0) + (l.berries != 0);
+  const int gap = std::min(41,116/lines);
   int y = 146;
   amount("Start",Number("%d",l.opening),y,INK);
   if (l.invested) amount("Building",Number("- %d",l.invested),y+=gap,RED);
   if (l.bought) amount("Lemons",Number("- %d",l.bought),y+=gap,RED);
   if (l.berries) amount("Berries",Number("- %d",l.berries),y+=gap,RED);
   amount("Sales",Number("+ %d",l.income),y+=gap,GREEN);
-  const int end = std::min(y+62,323);
-  pill(240,end,314,44,PAPER[0]);
+  const int end = std::min(y+52,300);
+  pill(240,end,314,38,PAPER[0]);
   amount("End",Number("= %d",l.cash),end,INK);
+  if (!partial) earnings(l.cash-l.opening,end+36);
   button(1,"My cart");
   button(2,"Next day",true);
 }
@@ -105,8 +113,8 @@ void Game::drawClosing() {
   const Live& l = s_.live;
   picture_.draw();
   button(3,"Town");
-  pill(278,102,206,48,INK);
-  text(Number("Day %d done!",l.day),278,102,CREAM,FONT22);
+  pill(240,102,144,46,INK);
+  text(Number(l.day < 100 ? "Day %d done!" : "Day %d",l.day),240,102,CREAM,FONT22);
   tray(275,248,52);
   coin(164,274,17);
   text(Number("%d",l.cash),254,275);
@@ -144,11 +152,12 @@ void Game::drawSpecial() {
 
 void Game::drawLive() {
   switch (s_.live.step) {
-    case Stop::Stand: drawRestock(); break;
+    case Stop::Stand: drawRestock(); drawTrophy(); break;
     case Stop::Buy: case Stop::Make: drawBatch(); break;
     case Stop::Offer: case Stop::Reply: drawOffer(); break;
-    case Stop::Book: case Stop::Waste: drawLedger(); break;
-    case Stop::Closed: drawClosing(); break;
+    case Stop::Book: drawLedger(); drawTrophy(); break;
+    case Stop::Waste: drawLedger(); break;
+    case Stop::Closed: drawClosing(); drawTrophy(); break;
     case Stop::Poster: case Stop::Sample: case Stop::Taste: drawSpecial(); break;
     default: drawProject(); break;
   }

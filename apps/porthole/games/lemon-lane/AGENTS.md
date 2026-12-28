@@ -13,7 +13,8 @@ can serve the ferry crowd. Neither is a permanent fork.
 - In Town a complete sale is one decision. Back before the receipt can change it. After settlement the receipt is read-only.
   Keep inventory and cash together. Supplies come from each sale, fruit is prepaid and a sign costs two even if
   nobody buys. The `Why?` comparison uses the same visitors, with no second sale.
-- Store `lemon` in nvs2. The v3 live counter follows the v2 Cart and v1 Town before the checksum.
+- Store `lemon` in nvs2. The v4 records follow v3 Live, v2 Cart and v1 Town before the checksum.
+  Score the cart once at closing. Keep the best day's cash gain and the day-five balance local to each profile.
   Keep pending v2 groups including a paused loss and the last receipt until they reach the stand.
   New stock, prices and sales belong to Live. Daily keeps the date for Town routing only after handoff.
   The order of saved steps, places, gear, stamp bits, tints and story choices is permanent.

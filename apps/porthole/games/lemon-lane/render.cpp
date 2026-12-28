@@ -4,6 +4,7 @@
 #include "generated/fonts.h"
 #include "howto.h"
 #include "stamps.h"
+#include "uk_fonts.h"
 
 namespace lemon {
 namespace {
@@ -81,12 +82,12 @@ void awning() {
     canvas::disc(i*60+30, 48, 30, c);
   }
 }
-void panel(const char* title) {
+void panel(const char* title, const font::Font& f = FONT28) {
   awning();
   pill(240, 249, 358, 304, INK);
   pill(240, 245, 352, 300, CREAM);
   for (int i = -8; i <= 8; ++i) canvas::disc(240+i*19, 395, 6, SEA);
-  tag(title, 104);
+  tag(title, 104, f);
 }
 void how(bool cart) {
   gfx565::clear(rgb(0x1e8796));
@@ -737,9 +738,18 @@ void Game::drawCart() {
 #include "offer.h"
 #include "projects_ui.h"
 #include "counter.h"
+#include "scores_ui.h"
+
+void Game::drawTrophy() {
+  const Key& k = keys_[3];
+  button(4,"");
+  trophy(k.x*3,k.y*3+(down_ == 4 ? 3 : -3));
+  if (news_ && news_->isNew("scores")) ui::newDot565({k.x-k.w/2,k.y-k.h/2,k.w,k.h});
+}
 
 void Game::draw() {
   switch (page_) {
+    case Page::BestDay: case Page::FirstFive: drawScores(); break;
     case Page::Live: drawLive(); return;
     case Page::Cart: drawCart(); return;
     case Page::How: how(startCart()); break;

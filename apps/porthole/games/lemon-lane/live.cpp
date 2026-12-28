@@ -3,7 +3,7 @@
 namespace lemon {
 namespace {
 constexpr Key NEXT = {80,130,68,22};
-constexpr Keys CHOICE = {Key{55,129,46,22},{105,129,46,22}};
+constexpr Key TROPHY = {118,32,24,24};
 constexpr Key TOWN = {41,34,28,22};
 
 Keys batchKeys(const Live& l) {
@@ -82,15 +82,15 @@ Keys Game::liveKeys() const {
   if (l.step >= Stop::Projects) return projectKeys();
   if (l.step == Stop::Offer || l.step == Stop::Reply) return offerKeys();
   if (l.step == Stop::Stand) {
-    Keys keys = {NEXT};
+    Keys keys = {NEXT,Key{},Key{},TROPHY};
     // Keep Make under the same finger after a refill. Restocking is a separate tap.
     if (l.lemons && l.lemons < remaining(l) && capacity(l,0)) keys[1] = {80,104,56,22};
     if (s_.daily.town) keys[2] = TOWN;
     return keys;
   }
   if (l.step == Stop::Make || l.step == Stop::Buy) return batchKeys(l);
-  if (l.step == Stop::Book) return CHOICE;
-  if (l.step == Stop::Closed) return {CHOICE[0],CHOICE[1],TOWN};
+  if (l.step == Stop::Book || l.step == Stop::Closed)
+    return {Key{55,129,46,22},{105,129,46,22},l.step == Stop::Closed ? TOWN : Key{},TROPHY};
   return {NEXT};
 }
 
@@ -104,7 +104,6 @@ void Game::buyFruit(int fruit) {
 }
 void Game::standChoice(int i) {
   Live& l = s_.live;
-  if (i == 3) { showTown(); return; }
   if (!l.lemons && !l.cash) {
     l.lemons = l.free = 1;
     livePage(Stop::Stand);
@@ -131,6 +130,7 @@ void Game::offerAction(int i) {
   Live& l = s_.live;
   if (i == 5) {
     if (!offerCup(l)) return;
+    recordDay(s_);
     if (teach_ && l.sold) teach_->done();
     livePage(Stop::Reply);
     return;
@@ -150,22 +150,28 @@ Stop afterReply(const Live& l) {
 }
 }  // namespace
 
+void Game::counterAction(int i) {
+  Live& l = s_.live;
+  if (i == 4) {
+    if (news_) news_->seen("scores");
+    show(Page::BestDay);
+  } else if (i == 3) showTown();
+  else if (l.step == Stop::Stand) standChoice(i);
+  else if (i == 1) livePage(l.step == Stop::Book ? Stop::Closed : Stop::Book);
+  else {
+    startMorning(l);
+    livePage(l.step);
+  }
+}
+
 void Game::liveAction(int i) {
   Live& l = s_.live;
   switch (l.step) {
-    case Stop::Stand: standChoice(i); break;
     case Stop::Make: case Stop::Buy: setQuantity(i); break;
     case Stop::Offer: offerAction(i); break;
     case Stop::Reply: livePage(afterReply(l)); break;
     case Stop::Waste: livePage(Stop::Book); break;
-    case Stop::Book: case Stop::Closed:
-      if (i == 1) livePage(l.step == Stop::Book ? Stop::Closed : Stop::Book);
-      else if (i == 3) showTown();
-      else {
-        startMorning(l);
-        livePage(l.step);
-      }
-      break;
+    case Stop::Stand: case Stop::Book: case Stop::Closed: counterAction(i); break;
     case Stop::Sample: livePage(Stop::Taste); break;
     case Stop::Taste: case Stop::Poster: livePage(Stop::Stand); break;
     default: projectAction(i); break;

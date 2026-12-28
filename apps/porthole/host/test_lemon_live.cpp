@@ -76,8 +76,92 @@ void rejectDamage() {
   ++l.cash;
   assert(!validLive(l));
 }
+void oldScores() {
+  // Real v3 day-five receipt from the host simulator.
+  uint8_t data[] = {
+    78,77,69,76,3,0,120,0,0,0,0,0,7,0,0,0,0,0,0,0,
+    0,0,2,0,0,0,0,0,237,80,0,0,43,75,194,64,2,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,1,0,1,
+    0,2,4,0,0,0,0,0,0,0,0,0,1,0,0,0,143,179,44,181,
+    33,0,0,0,22,0,0,0,5,0,1,6,0,0,0,0,0,0,0,0,
+    0,0,2,11,1,0,1,0,3,11,0,22,0,0,0,0,135,239,161,132,
+  };
+  Save s;
+  assert(load(s,data,sizeof data));
+  assert(s.records.day == 5 && s.records.best == 11 && s.records.firstFive == 33);
+  startMorning(s.live);
+  seal(s);
+  assert(load(s,&s,sizeof s) && s.records.firstFive == 33);
+  // A v3 player already on day six still has the opening balance. Day seven has lost it.
+  for (int day : {6,7}) {
+    data[84] = 33;  // Opening cash
+    data[88] = day;
+    data[90] = uint8_t(outing(day,0xb52cb38f));
+    data[91] = uint8_t(Stop::Poster);
+    memset(data+103,0,13);  // No customers or purchases yet
+    os::save::seal(data,sizeof data,MAGIC,3);
+    assert(load(s,data,sizeof data));
+    assert(!s.records.day && s.records.firstFive == (day == 6 ? 33 : -1));
+  }
+}
+
+void dayLimit() {
+  Save s;
+  Live& l = s.live;
+  l = morning(UINT16_MAX,42);
+  l.step = Stop::Book;
+  l.index = remaining(l);
+  recordDay(s);
+  startMorning(l);
+  seal(s);
+  assert(load(s,&s,sizeof s) && s.records.day == UINT16_MAX && s.records.best == 0);
+}
+
+void scores() {
+  Save s;
+  Live& l = s.live;
+  l = morning(5,42);
+  l.income = 25;
+  l.bought = 8;
+  l.berries = 6;
+  l.cash = l.opening + 11;
+  l.step = Stop::Offer;
+  l.lemons = l.mixed = 1;
+  l.index = remaining(l)-1;
+  recordDay(s);
+  assert(!s.records.day && s.records.firstFive == -1);
+  l.price = 6;
+  assert(offerCup(l) && !l.sold);
+  recordDay(s);
+  recordDay(s);
+  assert(s.records.day == 5 && s.records.best == 11 && s.records.firstFive == 29);
+  startMorning(l);
+  l.index = remaining(l);
+  l.step = Stop::Book;
+  l.cash -= 2;
+  l.bought = 2;
+  recordDay(s);
+  assert(s.records.day == 5 && s.records.best == 11 && s.records.firstFive == 29);
+  startMorning(l);
+  l.index = remaining(l);
+  l.step = Stop::Book;
+  l.income = 40;
+  l.invested = 24;
+  l.projects = yard::SIGN;
+  l.cash += 16;
+  recordDay(s);
+  seal(s);
+  assert(load(s,&s,sizeof s));
+  assert(s.records.day == 7 && s.records.best == 16 && s.records.firstFive == 29);
+  ++s.records.day;
+  seal(s);
+  assert(!load(s,&s,sizeof s));
+}
 }  // namespace
 int main() {
+  oldScores();
+  dayLimit();
+  scores();
   mixes();
   closing();
   rejectDamage();

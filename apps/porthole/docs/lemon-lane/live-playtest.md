@@ -75,3 +75,20 @@ A separate simulator run alternated the two routes through 15 closings without a
 Every new morning through day 16 kept the preceding balance. The single-day spending and supply limits
 still apply. Two older counter issues remain outside this transition. A last refusal can show zero cups
 before the waste message, and two separate taps can confirm the default quantity when buying lemons.
+
+## Cart records
+
+The first review found a confusing difference between the balance, today's earnings and the best
+day. The receipt now gives today's gain or loss. The board says which day earned the most.
+The final simulator had SHA-256 `f6e79f00ec3d1b55c6040685f11b2812b6c7398c2448e8d8f7b1f602873c10d5`.
+The visual review covered 23 frames, including an empty board, long names and tied scores on a full board.
+
+An independent player started as Bo with one guest left at the match. From 22 coins, Bo spent 8 on
+lemons and 1 on berries, sold 23 coins' worth of drinks and closed with 36. The trophy showed a
+three-way tie for first at 14 earned. Switching boards put Bo alone in first at 36.
+
+The [two receipts and rankings](scores.png) come from separate simulator runs with four pricing
+strategies. In this run Bo earned 8 on day two and had 18 coins. The best day was still day one
+with 10. At the match Bo finished third for a single day with 12 and first over five days with 34.
+Another run checked the saved results at each of 15 closings. The best rose from 11 to 12 on day
+seven. The five-day score stayed at 33 while the balance grew to 106.
