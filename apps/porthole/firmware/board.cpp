@@ -179,7 +179,7 @@ void expand(const uint8_t* fb160, const uint16_t* pal565) {
 }
 uint16_t* backBuffer() { g_expanded[g_frames.back()].palette = nullptr; return g_fbs[g_frames.back()]; }
 bool beginUpdateDisplay() { return update_scanout::begin(); }
-void drawUpdateProgress(const char* label, bool cancellable) { update_scanout::draw(label, cancellable); }
+void drawUpdateProgress(const board::UpdateProgress& progress) { update_scanout::draw(progress); }
 bool hitUpdateCancel(int x, int y) { return update_scanout::hitCancel(x, y); }
 void endUpdateDisplay() {
   update_scanout::stop();

@@ -30,8 +30,9 @@ uint16_t* backBuffer();
 void presentHires();
 const uint16_t* frontBuffer();   // the frame on the glass (the serial frame dump)
 // Explicit updates keep a small SRAM-backed progress display scanning while flash is unavailable.
+struct UpdateProgress;
 bool beginUpdateDisplay();   // false: leave normal display intact and do not start the update
-void drawUpdateProgress(const char* label, bool cancellable);
+void drawUpdateProgress(const board::UpdateProgress& progress);
 bool hitUpdateCancel(int logicalX, int logicalY);
 void endUpdateDisplay();
 

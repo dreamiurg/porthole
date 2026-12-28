@@ -1,5 +1,6 @@
 // Physical sparse scanout and the visible progress/back contract, without ESP32 headers.
 #include "host/check.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,7 +9,9 @@
 #include "firmware/update_picture.h"
 
 using board::UpdatePicture;
-using Strip = UpdatePicture::Strip;
+using board::UpdateProgress;
+using Frame = std::vector<uint16_t>;
+static uint16_t scratch[UpdatePicture::W * UpdatePicture::SCRATCH_ROWS];
 
 // The board's allocation, on the host: every chunk on its own, zeroed and 64-byte aligned.
 struct Picture : UpdatePicture {
@@ -18,62 +21,17 @@ struct Picture : UpdatePicture {
       assert(c);
       memset(c, 0, CHUNK_BYTES);
     });
+    gfx565::target(scratch);
+    prepare();
   }
   ~Picture() { eachChunk([](uint16_t*& c) { free(c); }); }
   Picture(const Picture&) = delete;
   Picture& operator=(const Picture&) = delete;
 };
 
-static uint16_t& at(const Strip strip, int x, int y) { return UpdatePicture::row(strip, y)[x]; }
-
-static std::vector<uint16_t> pixels(const Strip strip) {
-  std::vector<uint16_t> out;
-  for (int y = 0; y < UpdatePicture::TEXT_ROWS; y++)
-    out.insert(out.end(), UpdatePicture::row(strip, y), UpdatePicture::row(strip, y) + UpdatePicture::W);
-  return out;
-}
-
 static bool inCircle(int x, int y, int center, int radius) {
   int dx = x - center, dy = y - center;
   return dx * dx + dy * dy <= radius * radius;
-}
-
-static void checkInk(const Strip stripe, int top) {
-  int ink = 0;
-  for (int y = 0; y < UpdatePicture::TEXT_ROWS; y++) {
-    for (int x = 0; x < UpdatePicture::W; x++) {
-      uint16_t pixel = at(stripe, x, y);
-      assert(pixel == 0 || pixel == 0xffff);
-      if (!pixel) continue;
-      assert(inCircle(x, top + y, 240, 240));
-      ink++;
-    }
-  }
-  assert(ink > 0);
-}
-
-static void checkLabels() {
-  Picture picture;
-  picture.drawBack();
-  std::vector<uint16_t> back = pixels(picture.back);
-  for (int percent = 0; percent <= 100; percent++) {
-    char label[32];
-    snprintf(label, sizeof label, "Downloading %d%%", percent);
-    picture.drawProgress(0, label);
-    checkInk(picture.progress[0], UpdatePicture::PROGRESS_Y);
-    for (uint16_t pixel : pixels(picture.progress[1])) assert(pixel == 0);
-    assert(pixels(picture.back) == back);
-  }
-  const char* labels[] = {"Checking...", "Verifying...", "Stopping..."};
-  std::vector<uint16_t> saved = pixels(picture.progress[0]);
-  for (const char* label : labels) {
-    picture.drawProgress(1, label);
-    checkInk(picture.progress[1], UpdatePicture::PROGRESS_Y);
-    assert(pixels(picture.progress[0]) == saved);
-  }
-  picture.drawProgress(1, "");
-  for (uint16_t pixel : pixels(picture.progress[1])) assert(pixel == 0);
-  checkInk(picture.back, UpdatePicture::BACK_Y);
 }
 
 static void checkBack() {
@@ -88,86 +46,87 @@ static void checkBack() {
   assert(!UpdatePicture::hitBack(UpdatePicture::BACK_X + UpdatePicture::BACK_W, UpdatePicture::BACK_TOP));
   assert(!UpdatePicture::hitBack(UpdatePicture::BACK_X, UpdatePicture::BACK_TOP - 1));
   assert(!UpdatePicture::hitBack(UpdatePicture::BACK_X, UpdatePicture::BACK_TOP + UpdatePicture::BACK_H));
-  Picture picture;
-  picture.drawBack();
-  for (int y = 0; y < UpdatePicture::TEXT_ROWS; y++) {
-    for (int x = 0; x < UpdatePicture::W; x++) {
-      if (at(picture.back, x, y)) assert(UpdatePicture::hitBack(x / 3, (UpdatePicture::BACK_Y + y) / 3));
+}
+
+static Frame frame(Picture& picture, int bank, UpdateProgress p, int phase = 0) {
+  Frame out;
+  out.reserve(480 * 480);
+  int nodes = 0;
+  picture.scan(bank, p, phase, [&](uint16_t* ptr, int n) {
+    assert((uintptr_t)ptr % 64 == 0 && n > 0 && n % 32 == 0 && n * 2 <= 4092);
+    bool owned = false;
+    picture.eachChunk([&](uint16_t* c) {
+      uintptr_t offset = (uintptr_t)ptr - (uintptr_t)c;
+      if (offset < picture.CHUNK_BYTES && offset + n * 2 <= picture.CHUNK_BYTES) owned = true;
+    });
+    assert(owned);
+    out.insert(out.end(), ptr, ptr + n);
+    nodes++;
+  });
+  assert(nodes == picture.NODES && out.size() == 480 * 480);
+  return out;
+}
+
+static void checkRing(const Frame& pixels, int lit) {
+  for (int i = 0; i < 25; i++) {
+    double a = (i - 12) * 3.141592653589793 / 15;
+    int x = 240 + (int)lround(196 * sin(a)), y = 240 - (int)lround(196 * cos(a));
+    Col expected = i >= lit ? C_SLATE : i == lit - 1 ? C_WHITE : C_MINT;
+    assert(pixels[y * 480 + x] == sysui::scol(expected));
+  }
+}
+
+static void checkDownload(Picture& picture) {
+  Frame prev;
+  for (int pct = 0; pct <= 100; pct++) {
+    UpdateProgress p{UpdateProgress::Downloading, (uint8_t)pct};
+    picture.drawProgress(1, p);
+    auto f = frame(picture, 1, p);
+    assert(f != prev);
+    for (int y = 156; y < 200; ++y) {
+      assert(f[y * 480 + 160] == sysui::scol(C_NAVY));
+      assert(f[y * 480 + 319] == sysui::scol(C_NAVY));
     }
-  }
-}
-
-static std::vector<uint16_t> frame(UpdatePicture& picture, int bank) {
-  std::vector<uint16_t> pixels(UpdatePicture::W * UpdatePicture::H);
-  int chunks = 0;
-  for (int y = 0; y < UpdatePicture::H; y += UpdatePicture::CHUNK_ROWS) {
-    uint16_t* chunk = picture.chunk(y, bank);
-    assert((uintptr_t)chunk % 64 == 0);
-    memcpy(pixels.data() + y * UpdatePicture::W, chunk, UpdatePicture::CHUNK_BYTES);
-    chunks++;
-  }
-  assert(chunks == 120 && chunks * UpdatePicture::CHUNK_BYTES == 480 * 480 * 2);
-  return pixels;
-}
-
-static void checkChunkPointers(UpdatePicture& picture, int bank) {
-  for (int y = 0; y < UpdatePicture::H; y += UpdatePicture::CHUNK_ROWS) {
-    uint16_t* expected = picture.black;
-    if (y >= UpdatePicture::PROGRESS_Y && y < UpdatePicture::PROGRESS_Y + UpdatePicture::TEXT_ROWS)
-      expected = UpdatePicture::row(picture.progress[bank], y - UpdatePicture::PROGRESS_Y);
-    if (y >= UpdatePicture::BACK_Y && y < UpdatePicture::BACK_Y + UpdatePicture::TEXT_ROWS)
-      expected = UpdatePicture::row(picture.back, y - UpdatePicture::BACK_Y);
-    assert(picture.chunk(y, bank) == expected);
-  }
-  assert(picture.chunk(0, bank) == picture.black);
-  assert(picture.chunk(476, bank) == picture.black);
-  assert(picture.chunk(UpdatePicture::PROGRESS_Y, bank) == picture.progress[bank][0]);
-  assert(picture.chunk(UpdatePicture::BACK_Y, bank) == picture.back[0]);
-}
-
-static void checkFramePixels(UpdatePicture& picture, int bank) {
-  auto pixels = frame(picture, bank);
-  for (int y = 0; y < UpdatePicture::H; y++) {
-    for (int x = 0; x < UpdatePicture::W; x++) {
-      uint16_t expected = 0;
-      if (y >= UpdatePicture::PROGRESS_Y && y < UpdatePicture::PROGRESS_Y + UpdatePicture::TEXT_ROWS)
-        expected = at(picture.progress[bank], x, y - UpdatePicture::PROGRESS_Y);
-      if (y >= UpdatePicture::BACK_Y && y < UpdatePicture::BACK_Y + UpdatePicture::TEXT_ROWS)
-        expected = at(picture.back, x, y - UpdatePicture::BACK_Y);
-      assert(pixels[y * UpdatePicture::W + x] == expected);
-    }
+    checkRing(f, pct / 4);
+    assert(f[328 * 480 + 185] == sysui::scol(C_SKY));
+    prev.swap(f);
   }
 }
 
 static void checkScanout() {
   Picture picture;
-  for (uint16_t pixel : frame(picture, 0)) assert(pixel == 0);
-  for (uint16_t pixel : frame(picture, 1)) assert(pixel == 0);
-  for (int i = 0; i < UpdatePicture::W * UpdatePicture::TEXT_ROWS; i++) {
-    int x = i % UpdatePicture::W, y = i / UpdatePicture::W;
-    at(picture.progress[0], x, y) = (uint16_t)(i + 1);
-    at(picture.progress[1], x, y) = (uint16_t)(i + 20000);
-    at(picture.back, x, y) = (uint16_t)(i + 40000);
-  }
-  for (int bank = 0; bank < 2; bank++) {
-    checkChunkPointers(picture, bank);
-    checkFramePixels(picture, bank);
+  int pieces = 0;
+  picture.eachChunk([&](uint16_t*&) { pieces++; });
+  assert(pieces == UpdatePicture::PIECES);
+  picture.drawProgress(0, {});
+  auto initial = frame(picture, 0, {});
+  assert(initial != frame(picture, 0, {}, 1));
+  checkDownload(picture);
+  assert(initial == frame(picture, 0, {}));   // preparing a new frame never paints over the active one
+  for (auto stage : {UpdateProgress::Verifying, UpdateProgress::Stopping}) {
+    UpdateProgress p{stage};
+    picture.drawProgress(1, p);
+    auto f = frame(picture, 1, p);
+    assert((f != frame(picture, 1, p, 1)) == (stage == UpdateProgress::Verifying));
+    for (int y = 294; y < 366; y++) for (int x = 160; x < 320; x++) {
+      assert(f[y * 480 + x] == sysui::scol(C_NAVY));
+      if (initial[y * 480 + x] != sysui::scol(C_NAVY)) assert(picture.hitBack(x / 3, y / 3));
+    }
   }
 }
 
 static void preview(const char* path) {
   Picture picture;
-  picture.drawProgress(0, "Downloading 42%");
-  picture.drawBack();
-  auto pixels = frame(picture, 0);
+  UpdateProgress p{UpdateProgress::Downloading, 64};
+  picture.drawProgress(0, p);
+  auto pixels = frame(picture, 0, p);
   FILE* output = fopen(path, "wb");
   assert(output);
   fprintf(output, "P6\n480 480\n255\n");
   for (int y = 0; y < 480; y++) {
     for (int x = 0; x < 480; x++) {
-      unsigned char value = pixels[y * 480 + x] ? 255 : 0;
-      unsigned char rgb[3] = {value, value, value};
-      if (!inCircle(x, y, 240, 240)) rgb[0] = rgb[1] = rgb[2] = 32;
+      uint32_t c = gfx565::inCircle(x, y) ? gfx565::rgb888(pixels[y * 480 + x]) : 0x202020;
+      unsigned char rgb[3] = {uint8_t(c >> 16), uint8_t(c >> 8), uint8_t(c)};
       assert(fwrite(rgb, sizeof rgb, 1, output) == 1);
     }
   }
@@ -177,15 +136,8 @@ static void preview(const char* path) {
 int main(int argc, char** argv) {
   static_assert(std::is_trivial<UpdatePicture>::value && std::is_aggregate<UpdatePicture>::value,
                 "The board keeps one zeroed UpdatePicture of chunk pointers");
-  {
-    Picture picture;
-    int pieces = 0;
-    picture.eachChunk([&](uint16_t*&) { pieces++; });
-    assert(pieces == UpdatePicture::PIECES);   // main.cpp's boot check budgets this many chunks
-  }
-  checkLabels();
   checkBack();
   checkScanout();
   if (argc == 3 && strcmp(argv[1], "--preview") == 0) preview(argv[2]);
-  puts("update picture: progress, back target and full sparse scanout passed");
+  puts("update picture: dial, cancel target and full sparse scanout passed");
 }

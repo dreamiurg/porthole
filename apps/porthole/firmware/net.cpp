@@ -295,7 +295,8 @@ void run(shell::Channel ch) {
   uint32_t now = g_checkNow, prev = 0;
   board::loadBlob(NS, "last", &prev, sizeof prev);
   board::saveBlob(NS, "last", &now, sizeof now);   // before connecting: a crash below can't retry on every boot
-  portENTER_CRITICAL(&g_mux); g_st.lastCheck = now; portEXIT_CRITICAL(&g_mux);
+  char previous[sizeof g_st.available];
+  portENTER_CRITICAL(&g_mux); strcpy(previous, g_st.available); g_st.lastCheck = now; portEXIT_CRITICAL(&g_mux);
   setState(shell::UP_CHECKING);
   if (joinWifi(w, checkStopped)) {
     if (!checkStopped()) syncConnected();
@@ -303,10 +304,10 @@ void run(shell::Channel ch) {
   } else if (!g_woke) setState(shell::UP_NO_WIFI);
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
-  if (!g_woke) return;
+  if (!g_woke && !g_screen.cancelled()) return;   // Cancel can still win while wifi shuts down
   // Not today's attempt after all: put the last check back so the next dark spell tries again.
   board::saveBlob(NS, "last", &prev, sizeof prev);
-  portENTER_CRITICAL(&g_mux); g_st.lastCheck = prev; portEXIT_CRITICAL(&g_mux);
+  portENTER_CRITICAL(&g_mux); strcpy(g_st.available, previous); g_st.lastCheck = prev; portEXIT_CRITICAL(&g_mux);
   setState(shell::UP_IDLE);
   Serial.println("[net] check cancelled or screen woke: download stopped");
 }

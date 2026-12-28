@@ -179,7 +179,10 @@ def audit(tag, screen, regions, texts, full):
 
     if full:
         add("WARN", "audit", "registry full: some regions or texts were not recorded")
-    if not regions and screen not in TAP_ANYWHERE | NOTICES:
+    if screen == "sys_verifying":
+        if regions or len(texts) != 2:
+            add("FAIL", "update verification", "expected status and power reminder with no active controls")
+    elif not regions and screen not in TAP_ANYWHERE | NOTICES:
         add("WARN", "dead screen", "nothing tappable")
     for r in regions:
         x, y, w, h = r

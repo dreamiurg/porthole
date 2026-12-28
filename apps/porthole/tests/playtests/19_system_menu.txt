@@ -35,18 +35,55 @@ tap 107 40
 wait 450
 expect sys_chan=beta
 tap 80 108
+# Check now and Cancel overlap. The second tap must not cancel the check.
+tap 80 108
 wait 100
 expect sys_checks=1
 expect sys_state=checking
 ui-check sys_updates-checking
 snap 04_checking
+# The dial owns the screen. Back cannot leave it, and a second tap on Cancel cannot start a new check.
+tap 80 12
+expect-screen sys_updates
+wait 450
+tap 80 108
+tap 80 108
+wait 450
+expect sys_checks=1
+expect sys_state=idle
+expect sys_last=0
+tap 80 108
+wait 100
+expect sys_checks=2
+expect sys_state=checking
 sys newest 0.16.0
 sys download 42
 wait 100
 ui-check sys_updates-downloading
 snap 05_downloading
+# Cancel restores the previous check time and version together.
+wait 450
+tap 80 108
+wait 450
+expect sys_state=idle
+expect sys_last=0
+expect sys_newest=-
+tap 80 108
+wait 500
+expect sys_checks=3
+sys newest 0.16.0
+# Once verification has begun the old Cancel spot does nothing, even through the return to Restart now.
+sys download 100
+wait 100
+ui-check sys_updates-verifying
+snap 05b_verifying
+tap 80 108
+expect sys_state=downloading
+down 80 108
 sys ready
 wait 100
+up
+expect sys_restarts=0
 ui-check sys_updates-ready
 snap 06_ready
 # the channel stays put with an image waiting

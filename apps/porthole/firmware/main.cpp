@@ -22,6 +22,7 @@
 #include "trace.h"
 #include "update_picture.h"
 #include "update_scanout.h"
+#include "hal/dma_types.h"
 
 #if !CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE || !CONFIG_APP_ROLLBACK_ENABLE
 #error "Porthole requires OTA rollback and deferred boot confirmation"
@@ -56,7 +57,6 @@ static net::Radar g_feed;   // Radar's planes; shares the radio with g_sys
 static net::Nearby g_nearby;// games played together (Rally) over ESP-NOW; shares the radio too
 static Shell& g_shell = psram::make<Shell>();   // ~12 KB kept off static internal RAM
 static InputTracker g_input;
-static ui::FreshGate g_updateInputGate;
 static uint16_t g_pal[TINT_COUNT][C_COUNT];
 static ActivityTracker g_activity;   // raw touch (even a swallowed one) or a move of the board: wakes and keeps it lit
 static uint8_t g_backlight = 0;   // board::init() leaves it off; the first lit frame goes through dimWhenIdle, like a wake
@@ -179,8 +179,9 @@ extern "C" bool verifyRollbackLater() { return true; }
 // Every update needs internal RAM (fastmem::UPDATE_RAM). A firmware short of it can never install the next one, so it
 // locks the board out of updates for good: 0.26.1 and 0.27.0 did, once games kept big buffers in internal RAM. Such a
 // firmware is never marked valid.
-static_assert(fastmem::UPDATE_PICTURE == board::UpdatePicture::PIECES * board::UpdatePicture::CHUNK_BYTES,
-              "fastmem.h must count the update screen's real size");
+static_assert(fastmem::UPDATE_PICTURE >= board::UpdatePicture::PIECES * board::UpdatePicture::CHUNK_BYTES +
+              2 * board::UpdatePicture::NODES * sizeof(dma_descriptor_align4_t),
+              "Update pixels and both DMA lists must fit the reserved RAM");
 static bool canUpdate() {
   const size_t need = fastmem::UPDATE_RAM;
   const size_t have = heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
@@ -458,23 +459,28 @@ static void sleepWhenAsked(uint32_t ms) {
   g_sleepAsked = true; g_wakeGate.quiet(ms);
 }
 
-static bool updateDisplay(const Input& in) {
+static bool updateDisplay(Input& in) {
   static bool active = false;
-  if (!g_sys.progressRequested()) {
-    if (active) { board::endUpdateDisplay(); active = false; g_updateInputGate.shown(millis()); }
-    return false;
+  static ui::FreshGate gate;
+  if (g_sys.progressRequested()) {
+    if (!active) {
+      active = board::beginUpdateDisplay();
+      if (active) gate.shown(millis());
+    }
+    g_sys.progressReady(active);   // no flash writes until scan-out is independent of PSRAM
+  } else if (active) {
+    board::endUpdateDisplay(); active = false; gate.shown(millis());
   }
-  if (!active) active = board::beginUpdateDisplay();
-  g_sys.progressReady(active);   // no NVS, calibration, or image writes until scan-out is independent of PSRAM
+  gate.filter(in, millis());   // Check now, Cancel and Restart now share the same spot
   if (!active) return false;
   if (in.tap && board::hitUpdateCancel(in.x, in.y)) g_sys.cancelCheck();
   shell::UpdStatus status = g_sys.status();
-  char label[24];
-  if (g_sys.cancelling()) snprintf(label, sizeof label, "Stopping...");
-  else if (status.state != shell::UP_DOWNLOADING) snprintf(label, sizeof label, "Checking...");
-  else if (status.pct >= 100) snprintf(label, sizeof label, "Verifying...");
-  else snprintf(label, sizeof label, "Downloading %u%%", (unsigned)status.pct);
-  board::drawUpdateProgress(label, !g_sys.committing() && !g_sys.cancelling());
+  using Progress = board::UpdateProgress;
+  Progress progress;
+  if (g_sys.cancelling()) progress.stage = Progress::Stopping;
+  else if (g_sys.committing()) progress.stage = Progress::Verifying;
+  else if (status.state == shell::UP_DOWNLOADING) progress = {Progress::Downloading, status.pct};
+  board::drawUpdateProgress(progress);
   return true;
 }
 
@@ -831,10 +837,9 @@ void loop() {
   if (touch || !g_sleepAsked) g_activity.step(in, touch, ms);
   uint32_t t1 = micros();
   board::stage(crumb::ST_UPDATE_SCREEN);
-  bool progress = updateDisplay(in);
-  board::stage(crumb::ST_SHELL);
   Input shellInput = in;
-  g_updateInputGate.filter(shellInput, millis());   // a Cancel release must never become Check now or Restart now
+  bool progress = updateDisplay(shellInput);
+  board::stage(crumb::ST_SHELL);
   updateShell(shellInput, ms, progress);
   sleepWhenAsked(ms);
   board::screen(g_shell.screenName());
