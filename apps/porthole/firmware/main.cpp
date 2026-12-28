@@ -22,6 +22,7 @@
 #include "trace.h"
 #include "update_picture.h"
 #include "update_scanout.h"
+#include "usb_host.h"
 #include "hal/dma_types.h"
 
 #if !CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE || !CONFIG_APP_ROLLBACK_ENABLE
@@ -210,6 +211,7 @@ static void markValid() {
   Serial.println("[porthole] new firmware started; marked valid");
 }
 
+static UsbHost g_usb;   // a computer on the chip's own USB port (batteryTick asks the chip, every pass)
 static battery::Calibration g_batCal;   // the board's battery scale and full, loaded in setup (readBattery, below)
 static battery::Gauge& g_battery = psram::make<battery::Gauge>();
 static uint8_t g_batPct = 0xFF;   // the percent last kept in NVS "sys"/"batpct" (keepPct, below)
@@ -321,7 +323,7 @@ static void trackCharge(const battery::Reading& r, uint32_t utc) {
   static bool usb = false;   // a computer on the USB port at any point of the charge: its current, not the charger's
   if (!r.present()) return;
   if (r.charging && !prev.charging && prev.present()) { from = prev; fromUtc = utc; usb = false; }
-  usb = usb || board::usbHost();
+  usb = usb || g_usb.here();
   if (!r.charging && prev.charging && fromUtc && utc > fromUtc && telemetry::active()) {
     using telemetry::P;
     const telemetry::Prop p[] = {P("minutes", (long)((utc - fromUtc) / 60)), P("from_mv", from.mv), P("from_pct", from.pct),
@@ -335,7 +337,7 @@ static void trackCharge(const battery::Reading& r, uint32_t utc) {
 static battery::Reading readBattery() {
   const uint32_t utc = utcNow();
   g_batRaw = board::batteryMv();
-  g_battery.powered(board::usbHost());
+  g_battery.powered(g_usb.here());
   g_battery.sample(utc, battery::calibrated(g_batRaw, g_batCal.scale));
   learnFull();
   const battery::Reading r = g_battery.now();
@@ -352,13 +354,14 @@ static void tellBattery(const battery::Reading& r, const char* at, long sleptS) 
   // raw left out for vpct (telemetry::MAX_PROPS): it is mv * 10000 / scale.
   const telemetry::Prop p[] = {P("mv", r.mv), P("pct", r.pct), P("vpct", battery::percent(r.mv, g_battery.full())),
                                P("charging", r.charging ? 1 : 0), P("backlight", g_backlight), P("scale", g_batCal.scale),
-                               P("full", g_battery.full()), P("usb", board::usbHost() ? 1 : 0), P("at", at),
+                               P("full", g_battery.full()), P("usb", g_usb.here() ? 1 : 0), P("at", at),
                                P("slept_s", sleptS)};
   if (r.present() && telemetry::active()) telemetry::slot()->record("battery", p, sizeof p / sizeof p[0] - (sleptS < 0));   // slept_s last
 }
 static void batteryTick(uint32_t ms) {
   static uint32_t next = 0, tell = 0;
-  if (os::before(ms, next)) return;
+  g_usb.step(board::usbHost(), ms);
+  if (os::before(ms, next) || g_usb.unsure()) return;
   next = ms + BATTERY_MS;
   const battery::Reading r = readBattery();
   // Lit only: a board kept awake in the dark (a computer on USB) would fill the queue with nothing new.
@@ -411,7 +414,7 @@ static bool awakeLeft(uint32_t ms) { return g_awake && (int32_t)(g_awakeUntil - 
 static void heard() { if (!awakeLeft(HEARD_MS)) awakeFor(HEARD_MS); }
 static bool computerHere() {
   g_awake = awakeLeft(0);
-  return g_awake || board::usbHost();
+  return g_awake || g_usb.here();
 }
 static void sleepWhenIdle(bool progress, uint32_t ms) {
   if (g_backlight) g_sleepAsked = false;   // lit again before it could sleep: the ask is spent
@@ -436,6 +439,7 @@ static void sleepWhenIdle(bool progress, uint32_t ms) {
   g_wakeGate.quiet(millis());   // the finger may be up before the loop sees it: a double tap's second touch still waits
   // millis() counts the sleep on the RC slow clock, which drifts: hours of it are worth the RTC's word.
   if (g_rtcUtcReady && board::rtcValid()) { g_bootUtcEpoch = board::rtcNow(); g_bootMillis = millis(); }
+  g_usb.step(by == board::Woken::USB || board::usbHost(), millis());
   const battery::Reading w = readBattery();
   tellBattery(w, "wake", (long)(utcNow() - before));
   char line[40]; snprintf(line, sizeof line, "[porthole] woke after %lu s", (unsigned long)((millis() - ms) / 1000));

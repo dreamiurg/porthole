@@ -6,6 +6,7 @@
 //   - the touch that wakes a dark glass never reaches the shell, and the screen does not change until a touch passes;
 //   - a sleep adds no play time (the shell's dt after a jump), and nothing runs while asleep (the loop is stopped);
 //   - every game save is on flash when the board sleeps (a power cut while asleep loses nothing);
+//   - with a computer on its USB it never sleeps and the bolt never goes, also when the chip loses sight of it for moments;
 //   - the percent shown moves by the Gauge's documented rules: a step a minute awake (but once to the reading's own as
 //     the cable comes out after a boot on the charger), never up across a sleep without a charger, up by no more than a
 //     charge could add with one, no bolt without a charger, and no bolt missing while one charges.
@@ -25,6 +26,7 @@
 #include "profiles.h"
 #include "shell.h"
 #include "system.h"
+#include "usb_host.h"
 
 namespace {
 
@@ -40,6 +42,7 @@ struct Room {
   int socLo, socHi; // the cell's charge at the start, %
   bool hard;        // every outcome fails (clean rooms); else the excusable ones are counted
   uint32_t restLo = 4100, restHi = 4100;   // where the cell's full rests, mV: the sweep's cells were all 4100 until one board's was 4150
+  bool computer = false;   // the cable goes to a computer, which the chip loses sight of for moments
 };
 constexpr Room ROOMS[] = {
     {"clean",   AT_GAME,   0,  0,  0,  0, 30, 90, true},
@@ -53,6 +56,7 @@ constexpr Room ROOMS[] = {
     {"noisy",   AT_GAME,  30, 20, 10,  0,  5, 95, false},
     {"cells",   AT_GAME,   5, 40, 10,  0, 40, 99, true, 4080, 4170},
     {"cellsup", AT_UPDATE, 5, 40, 10,  0, 40, 99, true, 4080, 4170},
+    {"computer", AT_GAME,  5, 60,  5,  0,  2, 99, true, 4100, 4100, true},
 };
 
 struct Stats {   // all uint64_t (chaos::forked adds them up)
@@ -138,7 +142,7 @@ constexpr uint16_t BROWNOUT_MV = 3300;   // the regulator lets go about here und
 
 struct Board {
   const Room& room; Stats& st; chaos::Rng rng, own;   // own: what came after the seeds were filed, so they keep their draws
-  Flash flash; Sys sys; Cell cell;
+  Flash flash; Sys sys; Cell cell; UsbHost usb; uint32_t quietUntil = 0;
   std::unique_ptr<Shell> sh;
   WakeGate gate; InputTracker input; ActivityTracker act; battery::Gauge gauge;
   uint32_t ms = 1000, utc = START_UTC, nextBattery = 0;   // ms: millis(), which counts through light sleep as on the board
@@ -171,6 +175,12 @@ bool hard(const Board& b) { return b.room.hard || chaos::strict(); }
 
 // ------------------------------------------------------------------ the board's loop (firmware/main.cpp's order)
 void readBattery(Board& b);
+// The chip's answer to "is a computer there", as batteryTick asks it: with the cable in, a no for up to 2 s now and then.
+void askUsb(Board& b) {
+  if (!b.room.computer) return;
+  if (b.usb.here() && !b.usb.unsure() && b.own.permille(5)) b.quietUntil = b.ms + b.own.range(1, 2000);
+  b.usb.step(b.cell.plugged && !os::before(b.ms, b.quietUntil), b.ms);
+}
 void powerOn(Board& b) {
   b.sh.reset(new Shell());
   b.sh->begin(b.flash, APPS, N_APPS, &b.sys, APP_IDS);
@@ -180,6 +190,7 @@ void powerOn(Board& b) {
   b.backlight = 100; b.sleepAsked = false; b.charged = b.cell.plugged; b.bootUtc = b.utc; b.nextBattery = b.ms;
   b.shown = {}; b.sleptSince = b.plugSince = b.settled = b.cableOut = false; b.rests = 0; b.waking = false; b.uneven();
   b.act.step(Input{}, true, b.ms);
+  b.usb = UsbHost(); b.quietUntil = b.ms; askUsb(b);
   readBattery(b);
 }
 
@@ -200,6 +211,7 @@ bool mayHold(const Board& b, const battery::Reading& r) {
 void checkBolt(Board& b, const battery::Reading& r) {
   if (b.cell.plugged) b.rests = 0;
   if (b.cell.ocv(b.cell.soc) + b.cell.noise + 5 >= b.gauge.full() + battery::Gauge::ABOVE_MV) b.highUtc = b.utc;
+  if (b.room.computer && b.cell.plugged) assert(r.charging);   // power known for sure: no blink
   if (!r.charging) return;
   if (!b.charged) { b.st.falseBolts++; assert(b.room.noiseMv && !chaos::strict()); }
   if (!b.cell.plugged && b.utc - b.unplugUtc > 1800) {
@@ -274,6 +286,7 @@ void checkShown(Board& b, const battery::Reading& r) {
   assert(awakeStep(b, was, r));
 }
 void readBattery(Board& b) {
+  b.gauge.powered(b.usb.here());
   b.gauge.sample(b.utc, b.cell.mv(b.backlight > 0, b.utc, b.rng));
   const battery::Reading r = b.gauge.now();
   static const bool trace = getenv("CHAOS_TRACE");
@@ -339,6 +352,7 @@ void cable(Board& b, uint32_t utc) {
 }
 // board::sleepUntilWoken: the loop stops; the clocks run on for `gap` seconds; the cell rests (and charges if plugged).
 void lightSleep(Board& b, uint32_t gap) {
+  assert(!b.room.computer || !b.cell.plugged);   // it would stop the chip's USB
   b.sleepAsked = false;
   readBattery(b);   // "sleep", at the dark load
   checkSaved(b);
@@ -356,7 +370,9 @@ void lightSleep(Board& b, uint32_t gap) {
   b.gate.quiet(b.ms); b.uneven();
   readBattery(b);   // "wake"
 }
-bool mayLightSleep(const Board& b) {
+bool mayLightSleep(Board& b) {
+  askUsb(b);
+  if (b.usb.here()) return false;
   if (b.backlight || b.sys.downloading || !shell::sleepFor(b.sh->asleep(), lightIdle(b))) return false;
   return !sleepQuiet(b);
 }
@@ -391,7 +407,8 @@ bool tick(Board& b, uint32_t stepMs) {
   b.cell.age(stepMs / 1000 + (b.rng.below(1000) < stepMs % 1000), b.backlight > 0, false, b.utc);
   b.utc += (b.ms + stepMs) / 1000 - b.ms / 1000;
   b.ms += stepMs;
-  if (os::before(b.ms, b.nextBattery)) return true;
+  askUsb(b);
+  if (os::before(b.ms, b.nextBattery) || b.usb.unsure()) return true;
   b.nextBattery = b.ms + BATTERY_MS;
   readBattery(b);
   return b.cell.plugged || b.shown.mv >= BROWNOUT_MV;
