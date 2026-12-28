@@ -12,7 +12,7 @@
 // tilt sets the motion sensor's gravity (milli-g, Input::gx/gy/gz; upright (0 1000 0) until set), shake jolts it for a
 // few frames, perf prints the average update and render time per frame since the last perf. reboot is a power cycle
 // (saves kept). sys sets the stub wireless updates (SimSystem below): version V (the running firmware; the shell reads
-// it at boot) | newest V (the channel's newest) | nowifi | current | download PCT | ready | failed, and for wifi setup
+// it at boot) | newest V (the channel's newest) | nowifi | current | download PCT (100 verifies) | ready | failed, and for wifi setup
 // scan (the running scan ends with canned networks) | scanempty (with none) | joinok | joinfail (the running test join
 // ends so) | savefail (the next saveWifi fails) | timeok [UTCepoch] | timefail (complete a clock sync). `debug` adds its sys_ver/sys_chan/sys_state/sys_checks/sys_restarts/
 // sys_last and sys_ssid/sys_pass/sys_scans/sys_nets/sys_tests/sys_tried/sys_tested. A reboot keeps lastCheck and the saved network (both in NVS).
@@ -42,6 +42,7 @@
 #include <string>
 #include <vector>
 #include "games/apps.h"
+#include "firmware/update_picture.h"
 #include "host/record.h"
 #include "host/spool_tags.h"
 #include "gfx565.h"
@@ -145,9 +146,29 @@ struct SimSystem : shell::System {
     o.heapFree = 187392; o.sd = true; o.wifiSaved = ssid[0] != 0; snprintf(o.ssid, sizeof o.ssid, "%s", ssid);
   }
   shell::UpdStatus status() override { return st; }
+  bool manualCheck = false;
+  shell::UpdStatus previousCheck;
+  ui::FreshGate updateGate;
   void checkNow() override {
     if (!radioFree()) return;   // a scan or a test holds the radio: the contract says nothing happens
+    previousCheck = st;
     checks++; st.state = ssid[0] ? shell::UP_CHECKING : shell::UP_NO_WIFI; st.lastCheck = now();
+    manualCheck = updating();   // a background `sys download` alone does not take over the glass
+    if (manualCheck) updateGate.shown(simulatedMs());
+  }
+  bool verifying() const { return manualCheck && st.state == shell::UP_DOWNLOADING && st.pct >= 100; }
+  bool updateDisplay(Input& in, board::UpdateProgress& progress) {
+    using Picture = board::UpdatePicture;
+    using Progress = board::UpdateProgress;
+    if (manualCheck && !updating()) { manualCheck = false; updateGate.shown(simulatedMs()); }
+    updateGate.filter(in, simulatedMs());
+    if (!manualCheck) return false;
+    if (st.state == shell::UP_DOWNLOADING) progress = {verifying() ? Progress::Verifying : Progress::Downloading, st.pct};
+    if (progress.cancellable() && in.tapIn(Picture::BACK_X, Picture::BACK_TOP, Picture::BACK_W, Picture::BACK_H)) {
+      st = previousCheck; st.state = shell::UP_IDLE; st.pct = 0;
+      progress.stage = Progress::Stopping;
+    }
+    return true;
   }
   bool startScan() override { if (!radioFree()) return false; scans++; nNets = -1; return true; }
   int scanResult(shell::Network* out, int max) override {
@@ -303,6 +324,7 @@ struct SimSystem : shell::System {
     if (st.state == shell::UP_READY) { snprintf(version, sizeof version, "%s", st.available); slot ^= 1; }
     const uint32_t last = st.lastCheck;
     st = {}; rebootDue = false; st.lastCheck = last; nNets = tested = looked = 0;
+    manualCheck = false; updateGate = {};
     FileStore store; timezones::Settings saved{};
     zoneSettings = timezones::settings(timezones::DEFAULT_ZONE, true);
     const bool loaded = store.load("sys", "tz", &saved, sizeof saved) == sizeof saved && timezones::validSettings(saved);
@@ -342,8 +364,9 @@ struct SimSystem : shell::System {
            clock.zone, clock.automaticZone, ZONE[clock.zoneState], detections, zoneSettings.reserved[0], (unsigned long)utcNow(), (unsigned long)now());
     static const char* const S[] = {"idle", "nowifi", "checking", "current", "downloading", "ready", "failed"};
     static_assert(sizeof S / sizeof S[0] == shell::UP_COUNT, "one name per UpdState");
-    printf("[sys sys_ver=%s sys_chan=%s sys_state=%s sys_checks=%d sys_restarts=%d sys_last=%lu]\n", version,
-           ch == shell::CH_BETA ? "beta" : "stable", S[st.state], checks, restarts, (unsigned long)st.lastCheck);
+    printf("[sys sys_ver=%s sys_chan=%s sys_state=%s sys_checks=%d sys_restarts=%d sys_last=%lu sys_newest=%s]\n", version,
+           ch == shell::CH_BETA ? "beta" : "stable", S[st.state], checks, restarts, (unsigned long)st.lastCheck,
+           st.available[0] ? st.available : "-");
     printf("[sys sys_ssid=\"%s\" sys_pass=\"%s\" sys_scans=%d sys_nets=%d sys_tests=%d sys_tried=\"%s\" sys_tested=%d]\n", ssid,
            pass, scans, nNets, tests, tried, tested);
     printf("[sys sys_home=%d sys_lat=%.4f sys_lon=%.4f sys_lookups=%d sys_addr=\"%s\"]\n", homeSet, homeAt.lat, homeAt.lon,
@@ -680,6 +703,29 @@ static uint64_t frameHash() {
   }
   return h;
 }
+// Play the board's sparse DMA list into the simulator framebuffer.
+static void drawUpdate(board::UpdateProgress progress) {
+  using Picture = board::UpdatePicture;
+  alignas(64) static uint16_t chunks[Picture::PIECES][Picture::CHUNK];
+  static Picture picture{};
+  canvas::clip(canvas::FULL);
+  if (!picture.navy) {
+    int i = 0;
+    picture.eachChunk([&](uint16_t*& c) { c = chunks[i++]; });
+    picture.prepare(Picture::BACK_TOP);
+  }
+  picture.drawProgress(0, progress, 54, 78);
+  uint16_t* out = gfx565::fb;
+  picture.scan(0, progress, g_ms / 200 % Picture::DOTS, [&](uint16_t* pixels, int n) {
+    memcpy(out, pixels, n * sizeof(*out)); out += n;
+  });
+}
+static void renderFrame(bool updating, board::UpdateProgress progress) {
+  g_shown ^= 1;
+  g_hires = updating || g_shell.surface() == SURFACE_RGB565;
+  if (g_hires) { gfx565::target(g_fb565[g_shown]); g_expanded[g_shown].palette = nullptr; }
+  if (updating) drawUpdate(progress); else g_shell.render();
+}
 static void frame(bool down, int x, int y) {   // the shell writes saves itself, through g_store
 #ifndef __EMSCRIPTEN__
   if (g_touch) { const board::Touch t = g_touch->step(down, x, y); down = t.down; x = t.x; y = t.y; }
@@ -694,17 +740,16 @@ static void frame(bool down, int x, int y) {   // the shell writes saves itself,
 #ifndef __EMSCRIPTEN__
   if (g_chaos) g_chaos->pump(g_ms);
 #endif
-  g_shell.update(now(), g_ms, in);
+  board::UpdateProgress progress;
+  const bool updating = g_sys.updateDisplay(in, progress);
+  if (!updating) g_shell.update(now(), g_ms, in);
 #ifdef __EMSCRIPTEN__
   island::web::pump();   // the reads of this frame are what the page on show still needs
 #endif
   if (g_shell.takeSleep()) { g_dark = true; g_wakeGate.quiet(g_ms); printf("[sim] sleep\n"); }
   g_updateMs += since(t);
   t = std::chrono::steady_clock::now();
-  g_shown ^= 1;
-  g_hires = g_shell.surface() == SURFACE_RGB565;
-  if (g_hires) { gfx565::target(g_fb565[g_shown]); g_expanded[g_shown].palette = nullptr; }
-  g_shell.render();
+  renderFrame(updating, progress);
   g_renderMs += since(t); g_perfFrames++;
   if (!g_hires) upscale(g_fb565[g_shown], g_pal565[g_shell.tint()]);
   const bool sound = g_shell.soundOn(g_ms);   // the firmware asks every frame (board::buzzer): the playtests and the monkey run that path too
@@ -857,7 +902,8 @@ static void watch(int ms, const Finger& f) {
 static void audit(const Finger& f) {  // one audited frame: every hit region and text box the screen touched
   UiAudit::enabled = true; gfx::textLogEnabled = true; UiAudit::reset(); gfx::textLogReset();
   step(f.down, f.x, f.y);
-  printf("ui screen=%s regions=%d texts=%d\n", g_shell.screenName(), UiAudit::count, gfx::textLogCount);
+  const char* screen = g_sys.verifying() ? "sys_verifying" : g_shell.screenName();
+  printf("ui screen=%s regions=%d texts=%d\n", screen, UiAudit::count, gfx::textLogCount);
   for (int i = 0; i < UiAudit::count; i++) printf("region %d %d %d %d\n", UiAudit::regions[i].x, UiAudit::regions[i].y, UiAudit::regions[i].w, UiAudit::regions[i].h);
   for (int i = 0; i < gfx::textLogCount; i++) {
     const gfx::TextBox& t = gfx::textLog[i];
