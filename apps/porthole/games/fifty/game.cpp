@@ -217,6 +217,7 @@ void Game::comeBack() {
 void Game::ask() {
   const Question& q = round_->now();
   lead_.off();
+  brought_ = false;
   clue_ = 1;
   asked_ = told_ = {};
   say("");
@@ -372,7 +373,7 @@ void Game::blink() {
 }
 
 bool Game::led() const {   // the words lead to the state
-  return round_->now().way != Way::SHAPE_ON_MAP && (lead_.on() || round_->misses() >= (away() ? 1 : 2));
+  return round_->now().way != Way::SHAPE_ON_MAP && (lead_.on() || brought_ || round_->misses() >= (away() ? 1 : 2));
 }
 
 bool Game::away() const { return partOf(globe_.now().middle) != partOf(middleOf(asked())); }
@@ -427,6 +428,7 @@ void Game::alone() {   // nobody touched the glass for a while
 
 void Game::bringIt() {   // no luck with the arrow: the map goes there by itself, at no cost
   pulled_ = 0;
+  brought_ = true;
   lead_.off();
   if (!LANDS[asked()].small) round_->zoomOut();   // it goes there from the closer look
   go(closeUp(asked(), 0));

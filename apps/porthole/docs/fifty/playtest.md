@@ -183,6 +183,18 @@ All 15 questions were found and the map always moved as the words said.
 
 Kept: the ring can hold a bigger neighbour; the next hint settles it.
 
+## Play 15
+
+Mika (6), new to the game, mixes short and long swipes, waits, and presses the wrong key by accident, on build `65930b5e`.
+All 15 questions were found, no pull went back and forth, and every key pressed by mistake led on.
+
+| Major | Now |
+| --- | --- |
+| After the map had brought the state in by itself, "Look in the middle!" left after 3 s and "Drag to move the map" came | The words stay, and an arrow leads back if the state is pulled away. Tested with long waits |
+
+Kept: a tap on the words clears them, since they may hide a state; "Look to the left!" has no picture; a tap 2 mm beside the
+state asked counts.
+
 ## The code, read cold
 
 A `reviewer` found two majors: the touch that ends the look at the whole country could count as an answer, and a quick

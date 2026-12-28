@@ -120,6 +120,7 @@ class Game final : public App {
   Paint paint_;                      // before globe_, which reads it
   earth::Spin globe_{80};
   earth::Lead lead_;
+  bool brought_ = false;             // the map went to the state asked by itself: the words stay, and lead back to it
   uint8_t pulled_ = 0;               // the ways the arrow has pointed since the miss, a bit each
   std::optional<Round> round_;       // one of the two, or neither
   std::optional<Trip> trip_;
