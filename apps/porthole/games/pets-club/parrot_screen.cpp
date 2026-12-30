@@ -16,7 +16,7 @@
 using namespace gfx;
 using parrot::LINES;
 
-static const Sprite* const PARROT_ART[parrot::LOOKS][parrot::POSES] = {
+static const PackedSprite* const PARROT_ART[parrot::LOOKS][parrot::POSES] = {
   {&SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG, &SPR_PARROT_EGG},
   {&SPR_PARROT_CHICK_IDLE, &SPR_PARROT_CHICK_TALK, &SPR_PARROT_CHICK_FLAP, &SPR_PARROT_CHICK_TILT, &SPR_PARROT_CHICK_SLEEP},
   {&SPR_PARROT_YOUNG_IDLE, &SPR_PARROT_YOUNG_TALK, &SPR_PARROT_YOUNG_FLAP, &SPR_PARROT_YOUNG_TILT, &SPR_PARROT_YOUNG_SLEEP},
@@ -55,7 +55,7 @@ static void parrotStage(const pt_services* svc, int look) { telemetry::emit(svc,
 bool Game::parrotAsleep() const {
   return parrot::asleep(save_.asleep, save_.hasDog, !daylight_ && pet::isNightHour(pet::hourOf(now_)));
 }
-const Sprite& Game::parrotFrame(parrot::Look look, int pose) const { return *PARROT_ART[look][pose]; }
+const PackedSprite& Game::parrotFrame(parrot::Look look, int pose) const { return *PARROT_ART[look][pose]; }
 int Game::parrotPose() const {
   if (parrotAsleep()) return parrot::SLEEP;
   return os::before(ms_, parrotActUntil_) ? parrotAct_ : int(parrot::IDLE);
@@ -77,7 +77,7 @@ void Game::drawSwing(int cx, int top, int bar, int sway) {
 }
 void Game::drawParrotOnSwing(int cx, int bar, int scale, int pose) {
   const parrot::Look look = parrot::lookOf(parrot_);
-  const Sprite* f = &parrotFrame(look, pose);
+  const PackedSprite* f = &parrotFrame(look, pose);
   int x = cx - f->w * scale / 2;
   if (look == parrot::EGG && parrot::hatchDue(parrot_, now_)) {   // the day it hatches: it rocks, and cracks at the end
     x += ((ms_ / 250) % 2 ? 1 : -1) * scale;
@@ -348,7 +348,7 @@ void Game::wordRight(int w) {
 }
 
 // ---------------------------------------------------------------- word pictures (Find it)
-static const Sprite* const WORD_ART[parrot::NUM_WORDS] = {
+static const PackedSprite* const WORD_ART[parrot::NUM_WORDS] = {
   &SPR_BALL, &SPR_BOWL, &SPR_WORD_WINDOW, &SPR_WORD_DOOR, &SPR_LAMP_ON, &SPR_WORD_RUG, &SPR_WORD_SHELF, nullptr,
   nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,   // the dog's commands: no pictures
   &SPR_BONE, &SPR_COOKIE, &SPR_CAKE, &SPR_WORD_APPLE, &SPR_WORD_CARROT, &SPR_WORD_MILK, &SPR_WORD_CHEESE, &SPR_WORD_FISH,
@@ -363,13 +363,13 @@ static void drawCount(int n, int cx, int cy) {   // that many dots, in rows of f
   }
 }
 void Game::drawWordPic(int w, int cx, int cy) {
-  if (w == parrot::W_DOG) { const Sprite& d = DOG_PORTRAIT_SMALL[save_.breed]; blitScaled(d, cx - d.w, cy - d.h, 2); return; }
+  if (w == parrot::W_DOG) { const PackedSprite& d = DOG_PORTRAIT_SMALL[save_.breed]; blitScaled(d, cx - d.w, cy - d.h, 2); return; }
   if (w >= parrot::W_RED && w <= parrot::W_ORANGE) {   // a splash of the colour
     rect(cx - 11, cy - 8, 22, 16, C_DKBROWN); rect(cx - 10, cy - 7, 20, 14, WORD_COLOR[w - parrot::W_RED]);
     return;
   }
   if (w >= parrot::W_ONE && w <= parrot::W_EIGHT) { drawCount(w - parrot::W_ONE + 1, cx, cy); return; }
-  const Sprite* f = WORD_ART[w];
+  const PackedSprite* f = WORD_ART[w];
   if (!f) return;
   if (f == &SPR_BUTTERFLY0 && (ms_ / 250) % 2) f = &SPR_BUTTERFLY1;   // it flaps: a butterfly, not a shape
   const int k = f->w <= 16 && f->h <= 15 ? 2 : 1;
@@ -441,7 +441,7 @@ void Game::drawFind() {
     drawBackButton();
     return;
   }
-  const Sprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
+  const PackedSprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
   blitScaled(bird, 34 - bird.w, 56 - bird.h * 2, 2);
   drawBubble(94, 32, -1);
   for (int i = 0; i < 3; i++) {
@@ -510,7 +510,7 @@ void Game::drawTellDog() {
   drawDog(TELL_DOG_X, TELL_DOG_BASE, (dogPhase_ == 3 && (ms_ / 250) % 2) ? P_IDLE1 : pose, flip);
   char b[48];
   if (dogPhase_ == 0) {   // the parrot calls it, the dog does it
-    const Sprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
+    const PackedSprite& bird = parrotFrame(parrot::lookOf(parrot_), parrot::TALK);
     blitScaled(bird, 44 - bird.w, 120 - bird.h * 2, 2);
     drawBubble(100, 92, -1);
   } else if (dogPhase_ == 3) {

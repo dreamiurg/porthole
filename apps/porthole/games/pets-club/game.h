@@ -14,6 +14,7 @@
 #include "ui.h"
 
 namespace learn { int lines(int y, const char* s, uint8_t col, int maxLines = 3, int width = 124); }   // learn.cpp
+struct PackedSprite;   // sprites.h
 namespace dogcycle { int walk(uint32_t ms); int rest(uint32_t ms); }   // the dog's walk and idle pose at a time (game.cpp)
 
 enum Sound : uint8_t { SND_NONE = 0, SND_TAP, SND_YIP, SND_HAPPY, SND_SAD, SND_CHIME, SND_BARK, SND_FANFARE };
@@ -175,7 +176,7 @@ class Game final : public App {
   bool debugBooks(const char* cmd);
   void debugAge(const char* cmd);
   int dogSize() const;
-  const gfx::Sprite& dogFrame(int pose) const;
+  const PackedSprite& dogFrame(int pose) const;
   void drawDog(int x, int y, int pose, bool flip, int scale = 1);
   void drawHat(int x, int y, int pose, bool flip, int scale);
   int wornHat() const;
@@ -186,7 +187,7 @@ class Game final : public App {
   bool backClicked();   // the back button on release, however long it was held
   void drawToast();
   void drawHearts(int cx, int y, int hearts);
-  void drawStatPips(int x, int y, int value, const gfx::Sprite& icon, uint8_t col);
+  void drawStatPips(int x, int y, int value, const PackedSprite& icon, uint8_t col);
   void drawRoom();
   void drawWindow(int x, int y, int w, int h);
   void drawShelf(int x, int y);
@@ -264,7 +265,7 @@ class Game final : public App {
   void parrotChanged(bool urgent = false) { parrotDirty_ = true; urgent_ |= urgent; }   // urgent: the egg, hatching, its name
   bool parrotHere() const { return parrot::hasEgg(parrot_); }
   bool parrotAsleep() const;
-  const gfx::Sprite& parrotFrame(parrot::Look look, int pose) const;
+  const PackedSprite& parrotFrame(parrot::Look look, int pose) const;
   int parrotPose() const;
   void parrotBrain();
   void drawSwing(int cx, int top, int bar, int sway);
