@@ -17,7 +17,12 @@ REPO = Path(__file__).resolve().parents[1]
 # American, as most of the code always was.
 SPELLING = {"colour": "color", "grey": "gray", "centre": "center", "centred": "centered", "neighbour": "neighbor", "favourite": "favorite"}
 # Where the rule holds (a path from the repository's root, "" for all of it), and {the other word: the one we use}.
-WORDS = (("", SPELLING),)
+WORDS = (
+    ("", SPELLING),
+    ("apps/porthole/games/goldwake/", {"clash": "battle"}),
+    *((f, {"customer": "guest", "visitor": "guest"}) for f in ("apps/porthole/games/lemon-lane/", "apps/porthole/host/lemon", "apps/porthole/host/test_lemon")),
+    ("apps/porthole/host/test_chaos", {"rally": "racing"}),  # the folder's word; Rally is its name on the screen
+)
 SOURCES = {".h", ".cpp", ".inc", ".py", ".js", ".mjs"}
 SKIP = re.compile(r"/(docs|vendor|generated)/")  # old playtest scripts, others' code, tools' output
 QUOTED = r'"(?:\\.|[^"\\\n])*"|(?<!\d)\'(?:\\.|[^\'\\\n])*\''

@@ -267,7 +267,7 @@ void lineUp(const Boat* row, int y, int selected) {
     for (int k = 0; k < b.hull; ++k) gfx565::rect(left+k*18+2,y+38,14,10,y < 200 ? PLUM : FOAM);
   }
 }
-void threat(const Clash& c) {
+void threat(const Battle& c) {
   int x = slotX(c.foes,c.gunner), to = slotX(c.ours,c.mark);
   for (int t = 0; t <= 40; ++t) canvas::disc(x+(to-x)*t/40,218+t,6,INK);
   for (int t = 0; t <= 40; ++t) canvas::disc(x+(to-x)*t/40,218+t,4,RED);
@@ -285,7 +285,7 @@ void ball(int x, int y) {
 }  // namespace
 
 void Game::drawBattle() {
-  const Clash& c = effect_ ? before_ : clash_;
+  const Battle& c = effect_ ? before_ : battle_;
   lineUp(c.foes,168,down_-2);
   lineUp(c.ours,305,-1);
   if (!effect_) {
@@ -305,7 +305,7 @@ void Game::drawBattle() {
   if (dt < 300) {
     ball(x+(to-x)*dt/300,305-137*dt/300);
     tag(Label("Hit %d",c.power),98,GOLD);
-  } else if (!clash_.foes[c.gunner].hull) tag("Shot stopped!",98,GOLD);
+  } else if (!battle_.foes[c.gunner].hull) tag("Shot stopped!",98,GOLD);
   else {
     int from = slotX(c.foes,c.gunner);
     ball(from+(x-from)*(dt-300)/300,168+137*(dt-300)/300);

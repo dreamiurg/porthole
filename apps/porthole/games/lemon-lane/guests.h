@@ -5,7 +5,7 @@ namespace lemon {
 enum class Rush : uint8_t { None, Match, School, Beach, Picnic, Boat };
 struct Guest {
   int face = 0, budget = 0, bonus = 0, order = 0;
-  Rush crowd = Rush::None;
+  Rush event = Rush::None;
   bool packed = false, plainOnly = false, afterMatch = false;
 };
 
@@ -32,7 +32,7 @@ struct Roll {
 };
 }  // namespace line
 
-inline int visitors(int day, uint32_t seed, Rush event) {
+inline int guests(int day, uint32_t seed, Rush event) {
   static constexpr int size[] = {0, 10, 8, 10, 12};
   if (day < 1) return 0;
   if (day < 5) return size[day];
@@ -61,7 +61,7 @@ inline Guest opening(Roll random, int index) {
 
 inline Guest boat(Roll random, int index) {
   Guest v;
-  v.crowd = Rush::Boat;
+  v.event = Rush::Boat;
   for (int i = 0; i <= index; ++i) {
     v.face = (v.face + 1 + random(3)) % 4;
     v.budget = (i < 3 ? 4 : 3) + random(2);
@@ -73,7 +73,7 @@ inline Guest boat(Roll random, int index) {
 }
 
 inline void atEvent(Guest& v, Rush event, int i, Roll& random) {
-  v.crowd = event;
+  v.event = event;
   if (event == Rush::Match) {
     static constexpr int budgets[] = {4, 5, 5, 6};
     v.budget = i == 3 ? 5 : budgets[random(4)];
@@ -99,7 +99,7 @@ inline int groupBudget(Roll& random, bool quiet, int day) {
 }
 
 inline bool asksForFruit(const Guest& v) {
-  return v.packed || v.crowd == Rush::Beach || v.bonus >= 2;
+  return v.packed || v.event == Rush::Beach || v.bonus >= 2;
 }
 
 struct Demand {
@@ -110,12 +110,12 @@ struct Demand {
   int typical = 0;
 
   void budget(Guest& v, int i, int n) {
-    if (fruity && !v.packed && v.crowd != Rush::School) {
+    if (fruity && !v.packed && v.event != Rush::School) {
       v.budget = prices(10) ? 1 : 2;
       v.bonus = 2 + prices(2);
       return;
     }
-    if (v.crowd != Rush::None) return;
+    if (v.event != Rush::None) return;
     if (day == 5) {
       v.afterMatch = i >= 3;
       v.budget = v.afterMatch ? 2 + (prices(6) == 0) : 2 + (prices(3) != 0);
@@ -144,7 +144,7 @@ struct Demand {
 // Draws are in the same order as the six-day simulator, including the rolls
 // replaced by group prices. Rebuild one guest without storing the whole line.
 inline Guest guest(int day, uint32_t seed, Rush event, int index) {
-  const int n = visitors(day, seed, event);
+  const int n = guests(day, seed, event);
   if (index < 0 || index >= n) return {};
   if (day == 1) return line::opening({seed}, index);
   if (event == Rush::Boat) return line::boat({seed}, index);

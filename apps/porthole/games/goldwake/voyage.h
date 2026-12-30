@@ -49,12 +49,12 @@ struct Duel {
 };
 
 struct Boat { int pic, hull; };
-struct Clash {
+struct Battle {
   Boat ours[3]{}, foes[3]{};
   int rival = Plum, turn = 0, gunner = 0, mark = 0, incoming = 1, power = 1;
   bool charged = false;
-  Clash() = default;
-  Clash(const Voyage& ship, int place);
+  Battle() = default;
+  Battle(const Voyage& ship, int place);
   int move(Voyage& ship, int aim);  // -1 for guard. Returns gold on victory, -1 on retreat, 0 otherwise.
 };
 }  // namespace goldwake

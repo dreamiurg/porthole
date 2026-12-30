@@ -151,7 +151,7 @@ int Duel::hit(Voyage& ship) {
   return left ? 0 : ship.win(rival, false);
 }
 
-Clash::Clash(const Voyage& ship, int place) : rival(place) {
+Battle::Battle(const Voyage& ship, int place) : rival(place) {
   ours[0] = {ship.sails ? 4 : 3, 3};
   if (ship.turtle) ours[1] = {12, 4};
   if (ship.spark) ours[ship.turtle ? 2 : 1] = {13, 2};
@@ -168,7 +168,7 @@ static int nextBoat(const Boat boats[3], int turn) {
   return n ? live[turn % n] : -1;
 }
 
-int Clash::move(Voyage& ship, int aim) {
+int Battle::move(Voyage& ship, int aim) {
   if (gunner < 0 || mark < 0 || !ship.visible(rival)) return 0;
   if (aim == -1) {
     if (charged) return 0;

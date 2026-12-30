@@ -202,7 +202,7 @@ void Game::drawSign() {
   pill(148,219,105,136,SEA);
   cup(148,212,false,73);
   text("+2 guests",308,161);
-  int budget = crowd(stand(s_)).visitors[0];
+  int budget = crowd(stand(s_)).signGuests[0];
   text(Number("Have %d and %d",budget,budget),308,200,INK,FONT22);
   const int room = sale(stand(s_),false).room;
   text(Number(room == 1 ? "%d cup left" : "%d cups left",room),308,237,RED,FONT22);
@@ -604,7 +604,7 @@ void Game::drawMarket() {
   text(cash,259,403,CREAM,FONT22);
 }
 
-void Game::drawVisitors(const Quote& q) {
+void Game::drawGuests(const Quote& q) {
   int xs[4];
   const int t = pouring_ ? 10 : int(cartFrame());
   for (int i = 0; i < 4; ++i)
@@ -693,7 +693,7 @@ void Game::drawChoices(const Quote& q) {
 }
 void Game::drawLine() {
   Quote q = orders();
-  drawVisitors(q);
+  drawGuests(q);
   if (pouring_) drawServing(q);
   else if (s_.daily.stage == Stage::Taste) drawTaste(q);
   else drawChoices(q);

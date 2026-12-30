@@ -1,5 +1,5 @@
 #pragma once
-#include "visitors.h"
+#include "guests.h"
 
 namespace lemon {
 // Persist the result, not an action to replay on the next boot.
@@ -20,10 +20,10 @@ struct Live {
 };
 
 inline int remaining(const Live& l) {
-  return visitors(l.day,l.seed,l.event) + (l.sign ? 2 : 0) - l.index;
+  return guests(l.day,l.seed,l.event) + (l.sign ? 2 : 0) - l.index;
 }
 
-inline Guest customer(const Live& l, int i) {
+inline Guest guest(const Live& l, int i) {
   if (!l.sign) return guest(l.day,l.seed,l.event,i);
   if (i >= 2) return guest(l.day,l.seed,l.event,i-2);
   // A picture attracts two early orders, not two guaranteed sales.
@@ -79,7 +79,7 @@ inline void giveCup(Live& l) {
 inline bool offerCup(Live& l) {
   if (l.step != Stop::Offer || !l.mixed || finished(l) || !canMix(l,l.mix)) return false;
   if (!l.price || l.price > 6) return false;
-  l.sold = l.price <= willingToPay(customer(l,l.index),l.mix);
+  l.sold = l.price <= willingToPay(guest(l,l.index),l.mix);
   l.lastMix = l.mix;
   l.lastCost = !l.free + (l.mix & 1) + (l.mix >> 1);
   ++l.index;
