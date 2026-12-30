@@ -8,13 +8,14 @@ void seal(Save& p) { os::save::seal(&p, sizeof p, MAGIC, VERSION); }
 
 bool load(const void* data, size_t n, Save& out) {
   os::save::Head h;
-  if (!os::save::mine(data, n, MAGIC, VERSION, &h) || n != sizeof(Save)) return false;
-  memcpy(&out, data, sizeof out);
+  if (!os::save::mine(data, n, MAGIC, VERSION, &h) || n != (h.version == 1 ? SAVE_V1_SIZE : sizeof(Save))) return false;
+  memset(&out, 0, sizeof out);
+  memcpy(&out, data, n - sizeof out.crc);   // an older one: the words it had no room for are new
   out.hatched = out.hatched ? 1 : 0;
   if (out.look >= LOOKS || out.look < CHICK) out.look = CHICK;   // a hatched parrot is at least a chick
   out.name[NAME_BYTES - 1] = 0;
   if (!out.eggDay) out.hatched = 0;
-  for (int w = 0; w < MAX_WORDS; w++) if (out.hits[w] > 15) out.hits[w] = 15;
+  for (int w = 0; w < MAX_WORDS; w++) if (hits(out, w) > 15) hits(out, w) = 15;
   if (out.seedsToday > SEEDS_A_DAY) out.seedsToday = SEEDS_A_DAY;
   return true;
 }
@@ -26,7 +27,7 @@ int learnedCount(const Save& p) {
 }
 int learningCount(const Save& p) {
   int n = 0;
-  for (int w = 0; w < NUM_WORDS; w++) n += p.hits[w] && !learned(p, w);
+  for (int w = 0; w < NUM_WORDS; w++) n += hits(p, w) && !learned(p, w);
   return n;
 }
 void grow(Save& p) {
@@ -35,10 +36,10 @@ void grow(Save& p) {
 }
 bool right(Save& p, int w, uint32_t now) {
   const uint16_t d = today(now);
-  if (w < 0 || w >= NUM_WORDS || (p.lastDay[w] && !os::newDay(d, p.lastDay[w]))) return false;
+  if (w < 0 || w >= NUM_WORDS || (lastDay(p, w) && !os::newDay(d, lastDay(p, w)))) return false;
   const bool was = learned(p, w);
-  if (p.hits[w] < 15) p.hits[w]++;
-  p.lastDay[w] = d;
+  if (hits(p, w) < 15) hits(p, w)++;
+  lastDay(p, w) = d;
   p.lang = LANG_UK;
   grow(p);
   return !was && learned(p, w);
@@ -46,10 +47,10 @@ bool right(Save& p, int w, uint32_t now) {
 // Days a word rests after its n-th right day before it is due again.
 static constexpr uint8_t DUE_DAYS[] = {0, 1, 2, 4, 7, 14, 30};
 bool due(const Save& p, int w, uint16_t today) {
-  if (!p.hits[w]) return false;
-  if (today < p.lastDay[w]) return true;   // the clock went back: never wait on a day it once ran ahead to
-  const int h = p.hits[w] < (int)sizeof DUE_DAYS ? p.hits[w] : (int)sizeof DUE_DAYS - 1;
-  return today - p.lastDay[w] >= DUE_DAYS[h];
+  if (!hits(p, w)) return false;
+  if (today < lastDay(p, w)) return true;   // the clock went back: never wait on a day it once ran ahead to
+  const int h = hits(p, w) < (int)sizeof DUE_DAYS ? hits(p, w) : (int)sizeof DUE_DAYS - 1;
+  return today - lastDay(p, w) >= DUE_DAYS[h];
 }
 static uint32_t next(uint32_t& r) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return r; }
 void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n) {
@@ -60,9 +61,9 @@ void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n) {
   int k = 0, fresh = 0;
   auto take = [&](auto want) { for (int i = 0; i < m && k < n; i++) if (order[i] >= 0 && want(order[i])) { out[k++] = order[i]; order[i] = -1; } };
   take([&](int w) { return due(p, w, today); });
-  take([&](int w) { return !p.hits[w] && fresh++ < 3; });
-  take([&](int w) { return p.hits[w] && !learned(p, w); });   // still being learned
-  take([&](int w) { return p.hits[w] != 0; });                // learned, for practice
+  take([&](int w) { return !hits(p, w) && fresh++ < 3; });
+  take([&](int w) { return hits(p, w) && !learned(p, w); });   // still being learned
+  take([&](int w) { return hits(p, w) != 0; });                // learned, for practice
   take([](int) { return true; });                             // a short pack: more new ones
 }
 bool lineKnown(const Save& p, int line) {
