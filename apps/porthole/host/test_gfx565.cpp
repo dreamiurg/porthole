@@ -3,6 +3,7 @@
 // lv_txt_get_width and its paginate(), and checksums of two framebuffer captures from the panel (a story page and a
 // discovery page) that the renderer reproduces pixel for pixel.
 #include "host/check.h"
+#include <zlib.h>
 #include <initializer_list>
 #include <stdio.h>
 #include <string.h>
@@ -131,6 +132,29 @@ static void packedGlyph() {
     assert(!memcmp(want, g_fb, sizeof want));
   }
   font::clip(0, 0, W, H);
+}
+
+// A zlib bitmap draws what its plain form does, is unpacked again after dropKept(), and more fonts than are kept at once
+// still draw right.
+static void zlibBitmap() {
+  static const uint8_t ROW[] = {0x3F, 0xF7};   // one glyph, 4 x 1
+  static const uint8_t NO_CLASS[3] = {};
+  static const int8_t NO_KERN[1] = {};
+  uint8_t streams[20][32];
+  const font::Glyph rows[] = {{}, {}, {0, 64, 4, 1, 0, 0}};
+  static uint16_t want[W * H];
+  target(want); clear(0x1234); font::text({ROW, rows, nullptr, 0, NO_CLASS, NO_CLASS, NO_KERN, 0, 3, 0}, "!", 100, 99, INK);
+  target(g_fb);
+  for (int round = 0; round < 2; round++) {
+    for (auto& stream : streams) {
+      uLongf n = sizeof stream;
+      assert(compress(stream, &n, ROW, sizeof ROW) == Z_OK);
+      const font::Glyph packed[] = {{sizeof ROW, (uint16_t)n, 0, 0, 0, 0}, {}, rows[2]};
+      clear(0x1234); font::text({stream, packed, nullptr, 0, NO_CLASS, NO_CLASS, NO_KERN, 0, 3, 0}, "!", 100, 99, INK);
+      assert(!memcmp(want, g_fb, sizeof want));
+    }
+    font::dropKept();
+  }
 }
 
 static void drawing() {
@@ -366,6 +390,7 @@ int main() {
   ukrainianNames();
   pages();
   packedGlyph();
+  zlibBitmap();
   drawing();
   clipped();
   audit();

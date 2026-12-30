@@ -1,8 +1,10 @@
 #include "font.h"
 #include <ctype.h>
+#include <iterator>
 #include <string.h>
 #include "gfx.h"
 #include "gfx565.h"
+#include "packed_image.h"
 
 #ifdef ESP_PLATFORM
 #pragma GCC optimize("O2")   // the board builds -Os; this draws every frame
@@ -13,7 +15,7 @@
 namespace font {
 namespace {
 constexpr uint32_t NO_BREAK = 0xFFFFFFFFu;
-struct Pen { int x, y; int x0, y0, x1, y1; uint16_t fg; };   // the pen position, a half-open clip box and the color
+struct Pen { int x, y; int x0, y0, x1, y1; uint16_t fg; const uint8_t* bitmap; };   // the pen position, a half-open clip box, the color, the letters
 
 uint32_t next(const char* s, uint32_t& i) {   // _lv_txt_utf8_next: a malformed sequence reads as 0 (zero width)
   uint8_t c = (uint8_t)s[i++];
@@ -26,6 +28,17 @@ uint32_t next(const char* s, uint32_t& i) {   // _lv_txt_utf8_next: a malformed 
     cp = cp << 6 | ((uint8_t)s[i++] & 0x3F);
   }
   return cp;
+}
+// The fonts this visit has unpacked. A game sets its text in four at most, with the runtime's and the math cards' beside.
+struct Unpacked { const uint8_t* of; packed565::Kept bytes; } unpacked[12];
+const uint8_t* bitmap(const Font& f) {   // null: no memory for it
+  const uint32_t size = f.glyphs[0].bitmapIndex;
+  if (!size) return f.bitmap;
+  Unpacked* slot = unpacked;
+  while (slot != std::end(unpacked) && slot->of && slot->of != f.bitmap) slot++;
+  if (slot == std::end(unpacked)) { dropKept(); slot = unpacked; }
+  slot->of = f.bitmap;
+  return slot->bytes.get({f.bitmap, f.glyphs[0].advW, size});
 }
 bool invisible(uint32_t cp) { return cp < 0x20 || cp == 0xF8FF || cp == 0x200C; }   // LVGL: no width, no placeholder
 int kern(const Font& f, int left, int right) {   // get_kern_value, class tables
@@ -101,7 +114,7 @@ uint16_t mix(uint16_t fg, uint16_t bg, uint8_t opa) {   // lv_color_mix for 16-b
 int clipX0 = 0, clipY0 = 0, clipX1 = gfx565::W, clipY1 = gfx565::H;   // font::clip, inside the surface
 Pen pen(const Font& f, int x, int y, int w, int h) {
   int e = f.lineHeight / 4, x0 = x - e, y0 = y - e, x1 = x + w + e, y1 = y + h + e;
-  return {x, y, x0 < clipX0 ? clipX0 : x0, y0 < clipY0 ? clipY0 : y0, x1 > clipX1 ? clipX1 : x1, y1 > clipY1 ? clipY1 : y1, 0};
+  return {x, y, x0 < clipX0 ? clipX0 : x0, y0 < clipY0 ? clipY0 : y0, x1 > clipX1 ? clipX1 : x1, y1 > clipY1 ? clipY1 : y1, 0, bitmap(f)};
 }
 void fill(const Pen& p, int x, int y, int w, int h) {
   int x0 = x > p.x0 ? x : p.x0, y0 = y > p.y0 ? y : p.y0, x1 = x + w < p.x1 ? x + w : p.x1, y1 = y + h < p.y1 ? y + h : p.y1;
@@ -140,8 +153,8 @@ void drawGlyph(const Font& f, uint32_t cp, const Pen& p) {   // lv_draw_sw_lette
   const int c0 = gx < p.x0 ? p.x0 - gx : 0, c1 = gx + g.boxW > p.x1 ? p.x1 - gx : g.boxW;
   const int r0 = gy < p.y0 ? p.y0 - gy : 0, r1 = gy + g.boxH > p.y1 ? p.y1 - gy : g.boxH;
   if (c1 <= c0 || r1 <= r0) return;
-  if (g.bitmapIndex & PACKED) return drawPacked(f.bitmap + (g.bitmapIndex & ~PACKED), g.boxW, {c0, c1, r0, r1}, gfx565::fb + gy * gfx565::W + gx, p.fg);
-  const uint8_t* bm = f.bitmap + g.bitmapIndex;
+  if (g.bitmapIndex & PACKED) return drawPacked(p.bitmap + (g.bitmapIndex & ~PACKED), g.boxW, {c0, c1, r0, r1}, gfx565::fb + gy * gfx565::W + gx, p.fg);
+  const uint8_t* bm = p.bitmap + g.bitmapIndex;
   for (int row = r0; row < r1; row++) {
     uint16_t* d = gfx565::fb + (gy + row) * gfx565::W + gx + c0;
     uint32_t at = (uint32_t)(row * g.boxW + c0);   // in nibbles: 4 bpp, the high nibble first
@@ -154,7 +167,7 @@ void drawGlyph(const Font& f, uint32_t cp, const Pen& p) {   // lv_draw_sw_lette
 int drawLine(const Font& f, const char* s, uint32_t len, Pen& p) {   // lv_draw_label's letter loop
   for (uint32_t i = 0; i < len;) {
     uint32_t c = next(s, i), j = i;
-    drawGlyph(f, c, p);
+    if (p.bitmap) drawGlyph(f, c, p);
     p.x += advance(f, c, next(s, j));
   }
   return p.x;
@@ -207,6 +220,9 @@ char* balance(const Box& b, char* prev, char* last, int minLast) {
 void clip(int x0, int y0, int x1, int y1) {
   clipX0 = x0 < 0 ? 0 : x0; clipY0 = y0 < 0 ? 0 : y0;
   clipX1 = x1 > gfx565::W ? gfx565::W : x1; clipY1 = y1 > gfx565::H ? gfx565::H : y1;
+}
+void dropKept() {
+  for (auto& slot : unpacked) { slot.of = nullptr; slot.bytes.drop(); }
 }
 int glyphIndex(const Font& f, uint32_t cp) {
   if (cp >= 32 && cp <= 126) return (int)cp - 31;

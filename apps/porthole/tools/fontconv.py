@@ -101,7 +101,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from fontpack import Bitmap
+from fontpack import Bitmap, deflated
 
 
 class Game(NamedTuple):
@@ -113,6 +113,7 @@ class Game(NamedTuple):
     keep: str | None  # the only glyphs with bitmaps, or None for all
     lines: dict[int, int] | None = None  # line height per size, kept as ASCII had it: Й Ї Ґ would grow it, moving text
     runs_from: int | None = None  # px: this size and up is packed (fontpack.py says when to)
+    shell: tuple[int, ...] = ()  # px: the sizes the shell draws, outside any game: never zlib, which a game's visit keeps
 
 
 GAMES = {
@@ -140,6 +141,7 @@ GAMES = {
         "Copyright 2020 Braille Institute of America, Inc.",
         "see shell/fonts/OFL.txt",
         None,
+        shell=(24, 28, 32),
     ),
     "cards": Game(
         "games/times-cards/generated/fonts.h",
@@ -221,6 +223,7 @@ GAMES = {
         "see os/fonts/OFL.txt",
         None,
         runs_from=48,
+        shell=(18, 24, 36),
     ),
 }
 
@@ -324,6 +327,9 @@ def convert(path: Path, game: Game) -> tuple[int, str, list[int], bool]:
     glyphs, bitmap = keep_only(glyphs, array(src, "glyph_bitmap"), game.keep, extras)
     if game.runs_from and size >= game.runs_from:
         glyphs, bitmap = in_runs(glyphs, bitmap)
+    if size not in game.shell:
+        bitmap, first = deflated(bitmap)
+        glyphs = [tuple(map(str, first)), *glyphs[1:]]
     n = f"FONT{size}"
     line = (game.lines or {}).get(size, field(src, "line_height"))
     glyph_rows = ",\n".join("  {" + ", ".join(g) + "}" for g in glyphs)
