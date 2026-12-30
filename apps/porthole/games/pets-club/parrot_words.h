@@ -16,7 +16,7 @@ struct Word { const char* uk; const char* en; Theme theme; };
 struct Line { const char* uk; const char* en; int8_t need[2]; };   // need: the words this kid must have learned, -1 none
 
 constexpr uint8_t LANG_UK = 1;
-constexpr int MAX_WORDS = 160;   // the save keeps this many words; a bigger pack needs a new save version
+constexpr int MAX_WORDS = 96;   // the save keeps this many words; a bigger pack needs a new save version
 
 // Words: six themes of eight. The dog's commands are in the order of the tricks (content.h's TRICK_NAMES).
 inline constexpr Word WORDS[] = {
@@ -38,7 +38,7 @@ inline constexpr Word WORDS[] = {
 };
 constexpr int NUM_WORDS = (int)(sizeof WORDS / sizeof WORDS[0]);
 static_assert(NUM_WORDS <= MAX_WORDS, "the parrot's save keeps MAX_WORDS words");
-static_assert(NUM_WORDS <= 127, "word ids are int8_t here, in pickRound and in game.h");
+static_assert(MAX_WORDS <= 127, "word ids are int8_t here, in pickRound and in game.h");
 
 // Word ids the game names things by.
 enum : int8_t {

@@ -46,7 +46,7 @@ struct Save {
   uint16_t lastDayMore[MAX_WORDS - V1_WORDS];   // and lastDay() below
   uint32_t crc;
 };
-static_assert(offsetof(Save, hitsMore) == SAVE_V1_SIZE - 4 && sizeof(Save) == 532, "parrot::Save is append-only");
+static_assert(offsetof(Save, hitsMore) == SAVE_V1_SIZE - 4 && sizeof(Save) == 340, "parrot::Save is append-only");
 
 inline uint8_t& hits(Save& p, int w) { return w < V1_WORDS ? p.hits[w] : p.hitsMore[w - V1_WORDS]; }
 inline uint8_t hits(const Save& p, int w) { return w < V1_WORDS ? p.hits[w] : p.hitsMore[w - V1_WORDS]; }
