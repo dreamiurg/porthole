@@ -123,12 +123,15 @@ static void roundsInADay() {
   int8_t out[ROUND]; pickRound(q, d0, 3, out, ROUND);
   CHECK(out[0] == W_CAT && out[1] == W_FROG && !moreTomorrow(q, d0));
   right(q, W_CAT, DAY0); CHECK(!moreTomorrow(q, d0));   // that was its last day
+  hits(q, W_CAT) = 1; CHECK(moreTomorrow(q, d0) && !moreTomorrow(q, (uint16_t)(d0 - 5)));   // the clock set back: it counts again
 }
 static void firstWordToLearn() {
   Save p{}; CHECK(firstToLearn(p) == 0);
   for (int w = 0; w < NUM_WORDS; w++) hits(p, w) = LEARN_DAYS;
   CHECK(firstToLearn(p) == 0);
-  hits(p, W_FROG) = 1; CHECK(firstToLearn(p) == W_FROG);
+  const int command = commandWord(0);
+  hits(p, command) = 0; CHECK(firstToLearn(p) == command);
+  hits(p, W_FROG) = 1; CHECK(firstToLearn(p) == W_FROG);   // commands wait for the dog's tricks
 }
 
 static void linesAndSeeds() {

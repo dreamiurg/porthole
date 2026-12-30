@@ -31,8 +31,10 @@ int learningCount(const Save& p) {
   return n;
 }
 int firstToLearn(const Save& p) {
-  for (int w = 0; w < NUM_WORDS; w++) if (!learned(p, w)) return w;
-  return 0;
+  int command = 0;
+  for (int w = NUM_WORDS - 1; w >= 0; w--) if (!learned(p, w) && WORDS[w].theme == TH_COMMAND) command = w;
+  for (int w = 0; w < NUM_WORDS; w++) if (!learned(p, w) && WORDS[w].theme != TH_COMMAND) return w;
+  return command;
 }
 void grow(Save& p) {
   const Look l = lookFor(learnedCount(p));

@@ -81,7 +81,7 @@ inline Look lookFor(int learnedWords) { return learnedWords >= YOUNG_WORDS ? YOU
 inline bool learned(const Save& p, int w) { return hits(p, w) >= LEARN_DAYS; }
 int learnedCount(const Save& p);
 int learningCount(const Save& p);   // got right on some day, not learned yet
-int firstToLearn(const Save& p);    // the first word not learned yet; 0 when all are
+int firstToLearn(const Save& p);    // the first word not learned yet, a dog command only after the rest; 0: none
 void grow(Save& p);                 // the look its learned words earn, once hatched; never smaller
 // The kid picked word w right. Counts once a day; true when that made the word learned. Grows the look.
 bool right(Save& p, int w, uint32_t now);
@@ -92,7 +92,8 @@ inline bool counts(const Save& p, int w, uint16_t today) { return !lastDay(p, w)
 // Find it has taught all it can today: words are on their way, and none left to learn counts before tomorrow.
 bool moreTomorrow(const Save& p, uint16_t today);
 // Find it's words, never a dog command: those due, up to three new ones, then the others that count today (still being
-// learned, learned, more new ones), and only then those already right today. `r` seeds the order. Fills out[0..n) with distinct word ids.
+// learned, learned, more new ones), and only then those already right today. `r` seeds the order.
+// Fills out[0..n) with distinct word ids.
 void pickRound(const Save& p, uint16_t today, uint32_t r, int8_t* out, int n);
 // A line the parrot may say now: every word it needs learned.
 bool lineKnown(const Save& p, int line);
